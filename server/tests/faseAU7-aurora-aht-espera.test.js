@@ -32,7 +32,9 @@ function falso(filas, { extra = {}, dia404 = [], diaNoJson = null } = {}) {
   };
   return f;
 }
-const correr = (f, mes, destino) => M.correrModulo('flujo_hora', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica' });
+const pausas = [];
+const dormir = async (ms) => { pausas.push(ms); }; // Fase AU10: sin esperar de verdad en las pruebas
+const correr = (f, mes, destino) => M.correrModulo('flujo_hora', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica', dormir });
 function flujo(campana, fecha, skill) {
   db.prepare("INSERT OR REPLACE INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES (?, ?, ?, 40, 38, '2026-11-30T00:00:00Z')").run(campana, fecha, skill);
 }
@@ -122,5 +124,15 @@ test('AU9: solo la réplica de Aurora va día por día; el tope cuenta 31 consul
   for (const k of ['real', 'orlant_replica']) assert.ok(!D.DESTINOS[k].skill7PorDia, k);
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'wolkvox-modulos.js'), 'utf8');
   assert.ok(src.includes("nombre === 'flujo_hora' && dest.skill7PorDia ? 31"));
+});
+
+test('AU10: 2 s entre las consultas de días seguidos (no antes del primero)', async () => {
+  assert.equal(D.DESTINOS.aurora_replica.skill7EsperaMs, 2000);
+  pausas.length = 0;
+  const f = falso([]);
+  const r = await correr(f, '2026-06');
+  assert.equal(r.consultas, 30);
+  assert.equal(pausas.length, 29);
+  assert.ok(pausas.every((ms) => ms === 2000));
 });
 

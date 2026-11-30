@@ -215,7 +215,12 @@ async function correrFlujoHora(opts, partes, res) {
       // Un 404 de un día sin llamadas en el Flujo cuenta como «sin registros» (la misma regla de la Fase AU6).
       data = [];
       let sinLlamadas = 0;
+      // Fase AU10 (30/11/2026): espera entre consultas de días seguidos (`skill7EsperaMs`); seguidas sin pausa, Wolkvox
+      // respondía algo que no es JSON a partir del 5.º día. `opts.dormir` se reemplaza en las pruebas.
+      const espera = Number(dest.skill7EsperaMs) || 0;
+      const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
       for (const d of dias) {
+        if (espera && d !== dias[0]) await dormir(espera);
         res.consultas++;
         let r;
         try {
@@ -812,7 +817,7 @@ async function correrModulo(nombre, opts) {
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal }, partes, res);
+    await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir }, partes, res);
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';
