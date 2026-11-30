@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.306.0 — Noviembre 2026
+
+**Gestión STA (ORLANT): los Excel traen el historial de gestiones de cada caso.**
+
+- En **«Exportar a Excel»** de Gestionados y en **«Descargar»** del Historial de cargas, al final de cada fila van ahora
+  «Total gestiones» y, por cada gestión en orden, su fecha, codificación, asesora y hora (Gestión 1, Gestión 2…).
+- Así se puede filtrar en Excel, por ejemplo, los casos con 4 «No contesta».
+- «Descargar» guarda el archivo de la carga con el nombre «… (con historial).xlsx»; el archivo guardado en la
+  plataforma no cambia. Si por algo no se puede agregar el historial, se descarga el original, como antes.
+
 ## v1.305.0 — Noviembre 2026
 
 **Gestión STA (ORLANT): se ve la última codificación de cada caso y su historial completo.**

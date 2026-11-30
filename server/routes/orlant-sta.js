@@ -142,6 +142,11 @@ router.get(BASE + '/casos/:numero/gestiones', requireActor, h((req, res) => {
   }
   res.json({ numero, gestiones: STA.gestionesDe(db, numero) });
 }));
+// Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones (fecha y hora, codificación, asesora) para el
+// historial al final de cada fila en el Excel de Gestionados y en el de «Descargar». Solo el gestor.
+router.get(BASE + '/gestiones', requireActor, soloGestor, h((req, res) => {
+  res.json({ gestiones: STA.todasLasGestiones(db) });
+}));
 router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req, res) => {
   res.json(STA.avisoRellamada(db, req.actor.id, req.params.numero, (req.body || {}).accion));
 }));

@@ -55,6 +55,17 @@ function _staApi(vista) {
     codificar: function (n, datos) { return apiRequest('POST', caso(n) + '/codificar', datos); },
     rellamada: function (n, accion) { return apiRequest('POST', caso(n) + '/rellamada', { accion: accion }); },
     gestiones: function (n) { return apiRequest('GET', caso(n) + '/gestiones'); }, // Fase STA18: «Ver gestión»
+    gestionesTodas: function () { return apiRequest('GET', STA_BASE + '/gestiones'); }, // Fase STA19: Excel con historial
+    // Fase STA19: el archivo original de una carga, para agregarle el historial antes de guardarlo.
+    archivoCarga: async function (id) {
+      try {
+        var r = await fetch(API_BASE + STA_BASE + '/cargas/' + encodeURIComponent(id) + '/archivo', { headers: apiHeaders(false) });
+        if (!r.ok) return null;
+        var cd = r.headers.get('Content-Disposition') || '';
+        var m = cd.match(/filename\*=UTF-8''([^;]+)/i);
+        return { nombre: m ? decodeURIComponent(m[1]) : 'base_sta.xlsx', datos: await r.arrayBuffer() };
+      } catch (e) { return null; }
+    },
   };
 }
 

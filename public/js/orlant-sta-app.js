@@ -360,7 +360,23 @@ async function borrarCarga(id){
   cerrarModal(); await refrescar(); pintarBase(); if(!r) return;
   $('cargaMsg').innerHTML=`<div class="msg ok">Se eliminaron <b>${r.eliminados}</b> casos de la carga.${r.conservados?` Se conservaron <b>${r.conservados}</b> gestionados.`:''}</div>`;
 }
-async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }
+async function descargarCarga(id){
+  const a=await API.archivoCarga(id); if(!a){ toast('No se pudo descargar el archivo'); return; }
+  const sinExt=String(a.nombre).replace(/\.(xlsx|xlsm|xls|csv)$/i,'');
+  try{
+    const wb=XLSX.read(a.datos,{type:'array',cellDates:true}), hoja=wb.SheetNames[0];
+    const H=await historialPorCaso(); if(!H) throw new Error('sin historial');
+    const filas=filasConHistorial(XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,defval:'',raw:true}),H);
+    if(!filas) throw new Error('sin la columna Numero Autorizacion');
+    wb.Sheets[hoja]=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});
+    XLSX.writeFile(wb,sinExt+' (con historial).xlsx');
+  }catch(e){
+    // Sin historial (archivo que no se pudo leer): se descarga el original, como antes.
+    const u=URL.createObjectURL(new Blob([a.datos])), en=document.createElement('a'); en.href=u; en.download=a.nombre;
+    document.body.appendChild(en); en.click(); en.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000);
+    toast('Se descargó el archivo original, sin el historial');
+  }
+}
 function descargarPlantilla(){
   if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
   const ws=XLSX.utils.aoa_to_sheet([CAMPOS.slice()]); ws['!cols']=CAMPOS.map(c=>({wch:Math.max(14,c.length+2)}));
@@ -905,9 +921,34 @@ async function regresarSel(){
   const r=await accion(()=>API.regresar({numeros:ids}),'No se pudo regresar');
   await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(`${r.regresados} casos regresados a disponibles`);
 }
-function exportarGestionados(){
+async function historialPorCaso(){
+  let r; try{ r=await API.gestionesTodas(); }catch(e){ toast('No se pudo leer el historial de gestiones: '+e.message); return null; }
+  const m=new Map(); ((r&&r.gestiones)||[]).forEach(g=>{ const k=normClave(g.numero); if(!m.has(k)) m.set(k,[]); m.get(k).push(g); });
+  return m;
+}
+function colsHistorial(max){ const h=['Total gestiones']; for(let i=1;i<=max;i++) h.push(`Gestión ${i} · Fecha`,`Gestión ${i} · Codificación`,`Gestión ${i} · Asesora`,`Gestión ${i} · Hora`); return h; }
+function celdasHistorial(gs,max){ const out=[gs.length]; for(let i=0;i<max;i++){ const g=gs[i]; out.push(g?verFecha(g.fg):'', g?g.tipi:'', g?(g.asesora||'sin dato'):'', g?horaG(g.fg):''); } return out; }
+function maxHistorial(hist){ return hist.reduce((m,x)=>Math.max(m,x.length),0); }
+function hojaConHistorial(objs,hist){
+  const max=maxHistorial(hist), cols=colsHistorial(max), base=objs.length?Object.keys(objs[0]):[];
+  const filas=objs.map((o,i)=>{ const c=celdasHistorial(hist[i]||[],max), r=Object.assign({},o); cols.forEach((k,j)=>{ r[k]=c[j]; }); return r; });
+  return XLSX.utils.json_to_sheet(filas,{header:base.concat(cols)});
+}
+// Filas del Excel original (hoja 1, como arreglos) con el historial al final de cada fila con número de autorización.
+function filasConHistorial(filas,H){
+  const hi=filas.findIndex(r=>(r||[]).some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0) return null;
+  const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), ancho=filas[hi].length;
+  const vacia=f=>!f||f.every(v=>v===''||v==null);
+  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(normClave(f[iN]))||[]):[]);
+  const max=maxHistorial(hist);
+  return filas.map((f,r)=>{ const g=(f||[]).slice(); if(r<hi||(r>hi&&vacia(f))) return g; while(g.length<ancho) g.push('');
+    return r===hi ? g.concat(colsHistorial(max)) : g.concat(celdasHistorial(hist[r],max)); });
+}
+async function exportarGestionados(){
   const l=gestSupLista(); if(!l.length) return toast('No hay gestiones para exportar');
-  const ws=XLSX.utils.json_to_sheet(l.map(c=>({'Fecha':verFecha(c._fg),'Hora':c._fg.slice(11,19),'Numero Autorizacion':c['Numero Autorizacion'],'Codificación':c._tipi,'Citas agendadas':c._citas||'','Observación':c._obs||'','Volver a llamar':c._rell&&c._rell.estado==='pendiente'?verFecha(c._rell.cuando,true):'','Gestiones anteriores':(c._prev||[]).map(p=>`${verFecha(p.fg,true)} ${p.tipi}: ${p.obs||''}`).join(' | '),'Agente':nombreAgente(c._agente)})));
+  const H=await historialPorCaso(); if(!H) return;
+  const ws=hojaConHistorial(l.map(c=>({'Fecha':verFecha(c._fg),'Hora':c._fg.slice(11,19),'Numero Autorizacion':c['Numero Autorizacion'],'Codificación':c._tipi,'Citas agendadas':c._citas||'','Observación':c._obs||'','Volver a llamar':c._rell&&c._rell.estado==='pendiente'?verFecha(c._rell.cuando,true):'','Gestiones anteriores':(c._prev||[]).map(p=>`${verFecha(p.fg,true)} ${p.tipi}: ${p.obs||''}`).join(' | '),'Agente':nombreAgente(c._agente)})), l.map(c=>H.get(normClave(c['Numero Autorizacion']))||[]));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Gestionados'); XLSX.writeFile(wb,`Gestionados_STA_${ahora().slice(0,10)}.xlsx`);
 }
 
@@ -947,7 +988,7 @@ const dropEst=$('dropEst');
 dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });
 $('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });
 
-var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
+var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, historialPorCaso, colsHistorial, celdasHistorial, maxHistorial, hojaConHistorial, filasConHistorial, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
 return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; } };
 }
