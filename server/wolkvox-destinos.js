@@ -56,7 +56,9 @@ const DESTINOS = Object.freeze({
   // hora y solo toma las skills del Flujo de Edwin). Nunca el Aurora real.
   // Fase AU9 (ampliación escrita de la AU7-autorización, 30/11/2026): `skill7PorDia`: skill_7 un día por consulta
   // (más de un día, Wolkvox responde algo que no es JSON en esta operación).
-  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 2000 }),
+  // Fase AU10 (usuario, 30/11/2026, dentro de la AU7-autorización): `skill7EsperaMs`, 2 s entre días, y
+  // `skill7ReintentosMs`, hasta 3 reintentos por día que no es JSON; si sigue fallando, el día queda «sin dato skill_7».
+  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 2000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]) }),
 });
 const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA]);
 

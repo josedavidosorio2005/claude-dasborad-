@@ -219,22 +219,38 @@ async function correrFlujoHora(opts, partes, res) {
       // respondía algo que no es JSON a partir del 5.º día. `opts.dormir` se reemplaza en las pruebas.
       const espera = Number(dest.skill7EsperaMs) || 0;
       const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+      // Fase AU10b (usuario, 30/11/2026, dentro de la AU7-autorización): si un día responde algo que no es JSON, se
+      // reintenta hasta 3 veces (5 s, 15 s, 30 s). Si sigue igual, ese día queda «sin dato skill_7» (su AHT y su espera
+      // no se tocan: nunca se inventan) y el mes se guarda con los demás días; el Historial dice qué días faltan.
+      const reintentos = Array.isArray(dest.skill7ReintentosMs) ? dest.skill7ReintentosMs : [];
+      const sinDato = [];
       for (const d of dias) {
         if (espera && d !== dias[0]) await dormir(espera);
-        res.consultas++;
-        let r;
-        try {
-          r = await _pedir(opts, 'skill_7', d, d);
-        } catch (e) {
-          if (!tramoCdrSinLlamadas(opts.db, dest, mes, [d], e)) throw e;
-          sinLlamadas++;
-          continue;
+        let r = null;
+        for (let intento = 0; ; intento++) {
+          res.consultas++;
+          try {
+            r = await _pedir(opts, 'skill_7', d, d);
+            break;
+          } catch (e) {
+            if (tramoCdrSinLlamadas(opts.db, dest, mes, [d], e)) { sinLlamadas++; r = null; break; }
+            const noJson = e instanceof wv.WolkvoxError && e.codigo === 'respuesta_invalida';
+            if (!noJson || !reintentos.length) throw e;
+            if (intento >= reintentos.length) { sinDato.push(d); r = null; break; }
+            await dormir(reintentos[intento]);
+          }
         }
+        if (!r) continue;
         for (const x of r.data) data.push(x);
         if (r.data.length && !cuerpo) cuerpo = r.cuerpo;
       }
       if (!cuerpo) cuerpo = { data: [] };
       if (sinLlamadas) partes.push(mes + ': ' + sinLlamadas + ' días sin llamadas en el Flujo (404 de Wolkvox = sin registros)');
+      if (sinDato.length) {
+        res.diasSinDato = (res.diasSinDato || []).concat(sinDato);
+        if (res.estado === 'ok') res.estado = 'parcial';
+        partes.push(mes + ': sin dato skill_7 en ' + sinDato.length + ' días (' + sinDato.map((x) => x.slice(8, 10)).join(', ') + '; no es JSON tras ' + reintentos.length + ' reintentos; su AHT y espera no se tocan)');
+      }
     } else {
       res.consultas++;
       ({ data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]));
@@ -814,7 +830,7 @@ async function correrModulo(nombre, opts) {
   const meses = A.planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
   // Fase AU9: en Aurora, flujo_hora pide un día por consulta (hasta 31 por mes).
-  const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 : (mod.consultasPorMes || 1);
+  const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
     await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir }, partes, res);

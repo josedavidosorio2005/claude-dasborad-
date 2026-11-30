@@ -365,6 +365,12 @@ asumir en qué quedó una fase anterior.
     operación de Aurora, `skill_7` de más de un día responde algo que no es JSON (mes y semana); un día responde
     bien (diagnóstico del 30/11). Un día que responde 404 cuenta como «sin registros» solo si no tiene llamadas en
     el Flujo (la regla de la Fase AU6). El histórico de junio a octubre se carga partido en 2 días.
+  - **Ampliación (usuario, 30/11/2026, por escrito, Fase AU10):** 2 s entre días y, si un día responde algo que no
+    es JSON, hasta 3 reintentos (5 s, 15 s y 30 s). Si sigue igual, ese día queda «sin dato skill_7» (no se inventa
+    ni se toca su AHT/espera) y el mes se guarda con los demás días: **para `skill_7` deja de ser todo o nada por
+    mes**, con aviso en el Historial de qué días faltan. El tope del día cuenta 31 × 4 consultas por mes. Mismo
+    alcance (solo la réplica, solo AHT y espera). Histórico de octubre a junio con el método que funcione, respetando
+    el tope y fuera de 12:40–13:20.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
