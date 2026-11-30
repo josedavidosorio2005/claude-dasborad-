@@ -354,6 +354,18 @@ function tramosCdr(dias, n) {
 function consultasCdrPorMes(dest) {
   return tramosCdr(new Array(31).fill(0), dest && dest.cdrDiasPorConsulta).length;
 }
+// Fase AU6: ¿este 404 de cdr_1 es un tramo sin llamadas? Solo destinos por tramos (cdrDiasPorConsulta), solo
+// 404, solo si el Flujo de la campaña tiene filas en ese mes (la carga del Flujo corrió) y ninguna llamada en los
+// días del tramo. `tramo`: días AAAA-MM-DD.
+function tramoCdrSinLlamadas(db, dest, mes, tramo, e) {
+  if (!dest || !dest.cdrDiasPorConsulta) return false;
+  if (!(e instanceof wv.WolkvoxError) || e.httpStatus !== 404) return false;
+  if (!Array.isArray(tramo) || !tramo.length) return false;
+  const enMes = db.prepare('SELECT COUNT(*) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha,1,7) = ?').get(dest.campana, mes).n;
+  if (!enMes) return false;
+  const llamadas = db.prepare('SELECT COALESCE(SUM(totalLlamadas), 0) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha >= ? AND fecha <= ?').get(dest.campana, tramo[0], tramo[tramo.length - 1]).n;
+  return llamadas === 0;
+}
 async function correrCdr(opts, partes, res) {
   const { cargarTipificaciones } = require('./tipificaciones');
   const meses = _auto().planDe(opts);
@@ -364,12 +376,26 @@ async function correrCdr(opts, partes, res) {
     // 80 filas): una sola consulta por mes, del 1 a ayer.
     // Fase AU3 (26/11): si el destino lo pide (Aurora, cdrDiasPorConsulta), el mes va por tramos de N días;
     // las filas se juntan en memoria y el mes se escribe una sola vez: si un tramo falla, el mes queda sin cambios.
-    for (const tramo of tramosCdr(dias, D.destino(opts.destino).cdrDiasPorConsulta)) {
+    const dest = D.destino(opts.destino);
+    const tramosSinLlamadas = [];
+    for (const tramo of tramosCdr(dias, dest.cdrDiasPorConsulta)) {
       res.consultas++;
-      const r = await _pedir(opts, 'cdr_1', tramo[0], tramo[tramo.length - 1]);
+      let r;
+      try {
+        r = await _pedir(opts, 'cdr_1', tramo[0], tramo[tramo.length - 1]);
+      } catch (e) {
+        // Fase AU6 (30/11/2026, OK del usuario): Wolkvox responde 404 a un tramo sin registros (p. ej. solo el
+        // domingo 29/11) con un mensaje que SIN_REGISTROS no reconoce, y el mes entero quedaba sin cambios.
+        // SOLO en ese caso: destino por tramos + 404 + el Flujo del mes tiene datos + ninguna llamada en el
+        // Flujo de esos días → el tramo cuenta como «sin registros». Cualquier otro error sigue siendo error.
+        if (!tramoCdrSinLlamadas(opts.db, dest, mes, tramo, e)) throw e;
+        tramosSinLlamadas.push(tramo.length === 1 ? tramo[0].slice(8) : tramo[0].slice(8) + '–' + tramo[tramo.length - 1].slice(8));
+        continue;
+      }
       for (const x of r.data) data.push(x);
       if (r.data.length && !campos.length) campos = wv.resumenSinValores(r.cuerpo).campos;
     }
+    if (tramosSinLlamadas.length) partes.push(mes + ': ' + (tramosSinLlamadas.length === 1 ? 'tramo ' : 'tramos ') + tramosSinLlamadas.join(', ') + ' sin llamadas en el Flujo (404 de Wolkvox = sin registros)');
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo llamadas, sin cambios'); continue; }
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
@@ -748,6 +774,7 @@ async function correrModulo(nombre, opts) {
 
 module.exports = {
   tramosCdr, consultasCdrPorMes, // Fase AU3
+  tramoCdrSinLlamadas, // Fase AU6
   hojaWhatsapp, WA_DESCARTADAS, // Fase N3
   // Fase A26: cuentas de prueba (las listas solo se cambian en pruebas)
   esCuentaPrueba, quitarCuentasPrueba, vaciarMes, PRUEBA_HUELLAS, PRUEBA_IDS,

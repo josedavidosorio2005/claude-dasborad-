@@ -23251,3 +23251,18 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **`inco-cli-migracion`:** en el repo nada lo usa (solo dos documentos históricos de septiembre); no hay perfiles de AWS CLI en el equipo. Se puede desactivar sin riesgo para la plataforma; lo decide el usuario.
 - Sin llaves, IDs de llaves ni secretos en el repo. Solo docs, sin cambio de versión.
 
+## Réplica de Aurora: tramo de cdr_1 sin llamadas (Fase AU6, v1.301.2, 2026-11-30)
+
+- **Hallazgo (comparación de solo lectura del 30/11, Historial `WOLKVOX_MODULO`):** el `cdr_1` de «CLINICA AURORA PRUEBAS API» falló en las corridas del 29/11 a las 7:00 (tiempo agotado) y del 30/11 a las 00:05 y a las 7:00 («error http 404», 5 consultas). El mes va por tramos de 7 días (AU3): el 30/11 el último tramo era solo el domingo 29/11, sin llamadas, y Wolkvox responde 404 con un mensaje que `SIN_REGISTROS` no reconoce (como `skill_2` en la Fase A22). Por «todo o nada», la tipificación de noviembre quedó hasta el 28/11.
+- **Arreglo (OK del usuario, 30/11) — `server/wolkvox-modulos.js`, `tramoCdrSinLlamadas`:** un 404 de un tramo de `cdr_1` cuenta como «sin registros» **solo si** se cumplen las cuatro condiciones:
+  - el destino pide el CDR por tramos (`cdrDiasPorConsulta`, hoy solo la réplica de Aurora);
+  - el error es un `WolkvoxError` 404;
+  - el Flujo de la campaña tiene filas en ese mes (la carga del Flujo corrió);
+  - el Flujo no tiene ninguna llamada en los días del tramo.
+
+  El detalle de la corrida lo dice («tramo 29 sin llamadas en el Flujo (404 de Wolkvox = sin registros)»). Cualquier otro error sigue deteniendo el mes sin cambios y sin reintento. MOBILIZE, ORLANT y el Aurora real no cambian.
+- **Pruebas:** `faseAU6-aurora-cdr-tramo-sin-llamadas.test.js` (5), con Wolkvox falso y datos inventados:
+  - el tramo final sin llamadas se salta y el mes se escribe;
+  - un 404 con llamadas, un mes sin Flujo y un 500 siguen siendo error;
+  - la regla solo vale para destinos por tramos.
+
