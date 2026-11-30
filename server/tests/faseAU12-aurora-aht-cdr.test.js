@@ -47,7 +47,9 @@ test('módulo cdr: AHT por día = promedio redondeado de time_seg de entrada con
   flujo(R, '2026-08-04', SK, null);
   flujo(R, '2026-08-05', SK, 333); // sin llamadas en el CDR: se queda
   flujo(AU, '2026-08-03', SK, 218);
-  const r = await M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes: '2026-08', fetchImpl: falso().fetch, logEvent: () => {}, destino: 'aurora_replica' });
+  const pausas = [];
+  const r = await M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes: '2026-08', fetchImpl: falso().fetch, logEvent: () => {}, destino: 'aurora_replica', dormir: async (ms) => { pausas.push(ms); } });
+  assert.deepEqual(pausas, [5000, 5000, 5000, 5000], '5 s entre los 5 tramos de cdr_1');
   assert.equal(aht(R, '2026-08-03'), 151, '(100 + 201) / 2 = 150,5 → 151');
   assert.equal(aht(R, '2026-08-04'), 60);
   assert.equal(aht(R, '2026-08-05'), 333, 'nunca se inventa');

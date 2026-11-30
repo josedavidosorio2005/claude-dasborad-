@@ -450,7 +450,13 @@ async function correrCdr(opts, partes, res) {
     // las filas se juntan en memoria y el mes se escribe una sola vez: si un tramo falla, el mes queda sin cambios.
     const dest = D.destino(opts.destino);
     const tramosSinLlamadas = [];
+    // Fase AU12 (pedido del usuario: mínimo 5 s entre consultas): `cdrEsperaMs` entre tramos (réplica de Aurora).
+    const esperaCdr = Number(dest.cdrEsperaMs) || 0;
+    const dormirCdr = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+    let primerTramo = true;
     for (const tramo of tramosCdr(dias, dest.cdrDiasPorConsulta)) {
+      if (esperaCdr && !primerTramo) await dormirCdr(esperaCdr);
+      primerTramo = false;
       res.consultas++;
       let r;
       try {

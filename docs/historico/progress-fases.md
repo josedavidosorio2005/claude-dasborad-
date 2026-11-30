@@ -23450,7 +23450,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `wolkvox-modulos.js`: `ahtDesdeCdr` (mismas reglas que el diagnóstico, que ahora lo usa) y
     `actualizarAhtDesdeCdr` (respaldo; solo filas de la skill del Flujo; un día sin CDR no se toca). `correrCdr`, con
     `ahtDesdeCdr` en el destino, lo calcula ANTES del filtro de agentes de Inconexión (el AHT es de la línea).
-  - `wolkvox-destinos.js`: `ahtDesdeCdr: true` solo en `aurora_replica`.
+  - `wolkvox-destinos.js`: `ahtDesdeCdr: true` y `cdrEsperaMs: 5000` (5 s entre tramos de `cdr_1`) solo en `aurora_replica`.
   - `db.js`: migración `faseAU12_aurora_aht_desde_cdr_titulo_v1` (`subtabsTitulos.aht` de la pestaña Tráfico de la
     réplica).
 - **Pruebas:** `faseAU12-aurora-aht-cdr` (4); `fase153`/`fase160` declaran la migración.
