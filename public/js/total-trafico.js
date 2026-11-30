@@ -84,6 +84,7 @@ function _ttPintarPanel(p, i){
     html += '<p class="lu-aviso tt-nota-citas">Sin agendas cargadas en '+esc(s.mesesSinCitas.map(mesNombreLargo).join(', '))+
       (s.citasAsignadas !== null ? ': las citas y la efectividad de agendamiento cuentan solo los meses con agendas.' : '.')+'</p>';
   }
+  if(p.notaWhatsappSalida) html += '<p class="lu-aviso tt-nota-wpp">WhatsApp de salida en 0: '+esc(p.notaWhatsappSalida)+'.</p>'; // Fase AU13
   // Fase 297: Aurora y HLM, lineas de ingreso por mes con su propio titulo.
   if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(campana)){ // Fase 300: + ORLANT
     html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes</div>';

@@ -14,9 +14,10 @@
 'use strict';
 
 // Salida en lineas (con variacion mes a mes): Aurora y HLM.
-var GRAFICAS_LINEAS_CLIENTES = ['CLINICA AURORA', 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']; // Fase 354: + las 2 sedes de HLM
+var GRAFICAS_LINEAS_CLIENTES = ['CLINICA AURORA', 'CLINICA AURORA PRUEBAS API', 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']; // Fase 354: + las 2 sedes de HLM
+// Fase AU13: + la réplica de Aurora (mismas gráficas que la real).
 // Total trafico en 3 lineas de ingreso: Aurora, HLM y, desde la Fase 300, ORLANT.
-var TOTAL_TRAFICO_LINEAS_CLIENTES = ['CLINICA AURORA', 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'ORLANT']; // Fase 354
+var TOTAL_TRAFICO_LINEAS_CLIENTES = ['CLINICA AURORA', 'CLINICA AURORA PRUEBAS API', 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'ORLANT']; // Fase 354
 
 function _glNorm(c) { return String(c || '').trim().toUpperCase(); }
 function graficasLineasAplica(campana) {

@@ -23454,3 +23454,22 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `db.js`: migración `faseAU12_aurora_aht_desde_cdr_titulo_v1` (`subtabsTitulos.aht` de la pestaña Tráfico de la
     réplica).
 - **Pruebas:** `faseAU12-aurora-aht-cdr` (4); `fase153`/`fase160` declaran la migración.
+
+## Réplica de Aurora: Salida y Total tráfico (Fase AU13, v1.309.0, 2026-11-30)
+
+- **Pedido (usuario, 30/11):** la réplica con las mismas pestañas que la Aurora real, salvo Calidad. AU13 hace las que
+  salen de la API: «Llamadas y WhatsApp de salida» y «Total tráfico» (Tipificación ya estaba).
+- **Lectura previa en producción (solo GET):** la real tiene Tráfico de Llamadas, Tráfico de WhatsApp, Salida (oculta),
+  Total tráfico, Agendas (oculta), Inasistencia, Encuestas, Errores, Tipificación (oculta), Calidad (oculta) y Gestión
+  de líneas internas. Las rutas de salida y total ya calculaban la réplica: llamadas de salida jul–oct 2.726 / 3.638 /
+  5.214 / 4.459 contra 2.719 / 3.640 / 5.211 / 4.449 de la real. Total tráfico de Aurora no muestra citas (solo ORLANT),
+  así que no hay citas que leer de la real.
+- **Cambio:**
+  - `tipificaciones.js`: perfil de salida de la réplica = el de Aurora (regla del «-», sin líneas) con
+    `whatsappSalidaPendiente` (WhatsApp de salida siempre 0; no se infiere ninguna cola).
+  - `db.js`: `pestanasDesdeAuroraReal` (copia pestañas del tablero real, en su orden y con su estado oculta) y la
+    migración `faseAU13_aurora_replica_total_salida_v1` (Salida y Total tráfico leyendo de la réplica, con
+    `notaWhatsappSalida`).
+  - `salida.js` y `total-trafico.js`: la nota «WhatsApp de salida en 0: pendiente definición de colas.»;
+    `graficas-lineas-logic.js`: la réplica con las gráficas de línea de Aurora.
+- **Pruebas:** `faseAU13-aurora-replica-total-salida` (2); `faseAU1`, `fase220`, `fase153` y `fase160` ajustadas.
