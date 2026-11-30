@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.301.2 — Noviembre 2026
+
+**Copia de pruebas de Aurora (API de Wolkvox): la tipificación de llamadas ya no se queda atascada por un domingo.**
+
+- La tipificación de llamadas se pide a Wolkvox por semanas. Cuando la última semana del mes caía solo en días sin
+  llamadas (por ejemplo, el domingo 29/11), Wolkvox respondía «no encontrado» y el mes entero dejaba de actualizarse.
+- Ahora, si el Flujo de esos días no tiene ninguna llamada, ese pedazo cuenta como «sin llamadas» y el resto del mes
+  se guarda normal. Cualquier otro error sigue deteniendo la carga del mes, como antes.
+- Solo aplica a la copia de pruebas de Aurora. La Aurora real no cambia.
+
 ## v1.301.1 — Noviembre 2026
 
 **Inventario de sistemas en el celular y la tableta: los botones de abajo ya no tapan nada.**
