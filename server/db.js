@@ -5894,3 +5894,16 @@ runOnceMigration('faseAU13_aurora_replica_total_salida_v1', totalSalidaAuroraRep
 module.exports.totalSalidaAuroraReplica = totalSalidaAuroraReplica;
 module.exports.pestanasDesdeAuroraReal = pestanasDesdeAuroraReal;
 module.exports.NOTA_WHATSAPP_SALIDA_PENDIENTE = NOTA_WHATSAPP_SALIDA_PENDIENTE;
+
+// Fase AU14 (OK escrito del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» muestra Agendas, Inasistencia
+// y Encuestas LEYENDO (solo GET) los datos ya cargados en la Aurora real: sus paneles apuntan a «CLINICA AURORA», sin
+// copiar ni modificar nada de la real. Esas bases no salen de Wolkvox. La réplica no gana módulos de carga (sin casillas
+// en el Centro de cargas). Cada panel lleva la nota «datos de la Aurora real (solo lectura)». Idempotente.
+const NOTA_FUENTE_AURORA_REAL = 'Datos de la Clínica Aurora real (solo lectura): esta réplica no los copia ni los modifica.';
+function pestanasLeenAuroraRealReplica() {
+  const n = pestanasDesdeAuroraReal(['agendas_usuaria', 'inasistencia_au', 'encuestas_au'], (p) => Object.assign(p, { campana: REPLICA_API_AURORA.original, leeDeReal: true, notaFuente: NOTA_FUENTE_AURORA_REAL }));
+  if (!config.isTest) console.log('[db] Migracion faseAU14_aurora_replica_lee_real_v1 aplicada (' + n + ' pestañas).');
+}
+runOnceMigration('faseAU14_aurora_replica_lee_real_v1', pestanasLeenAuroraRealReplica);
+module.exports.pestanasLeenAuroraRealReplica = pestanasLeenAuroraRealReplica;
+module.exports.NOTA_FUENTE_AURORA_REAL = NOTA_FUENTE_AURORA_REAL;

@@ -1122,7 +1122,7 @@ async function _gdBootstrap(conservar){
       if(p.tipo === 'calidad_resumen_panel' && typeof _calResCargar === 'function') fuentesSoloPanel.push(function(){ return _calResCargar(camp).then(function(r){ return (r.meses || []).map(function(m){ return m.mes; }); }); });
       if(p.tipo === 'encuesta_panel' && typeof _encuestaCargarOpciones === 'function') fuentesSoloPanel.push(function(){ return _encuestaCargarOpciones(camp).then(function(r){ return r.meses; }); });
       // Fase 259: Agendas por usuaria -- sus meses entran en MESES y su pestaña se destapa (en memoria) al tener datos.
-      if(p.tipo === 'agendas_usuaria_panel' && typeof _auCargarOpciones === 'function') fuentesSoloPanel.push(function(){ return _auCargarOpciones(camp).then(function(r){ if(r.meses.length && camp === _gd.cliente){ var tabAu = (_gd.config.layout.tabs || []).find(function(t){ return t.key === 'agendas_usuaria'; }); if(tabAu) tabAu.oculta = false; } return r.meses; }); });
+      if(p.tipo === 'agendas_usuaria_panel' && typeof _auCargarOpciones === 'function') fuentesSoloPanel.push(function(){ return _auCargarOpciones(camp).then(function(r){ if(r.meses.length && (camp === _gd.cliente || p.leeDeReal)){ var tabAu = (_gd.config.layout.tabs || []).find(function(t){ return t.key === 'agendas_usuaria'; }); if(tabAu) tabAu.oculta = false; } return r.meses; }); });
       // Fase 306: Inasistencia y Encuestas de Aurora -- sus meses entran en MESES.
       if(p.tipo === 'aurora_inasistencia_panel' && typeof _abCargarOpciones === 'function') fuentesSoloPanel.push(function(){ return _abCargarOpciones('inasistencia', camp).then(function(r){ return r.meses; }); });
       if(p.tipo === 'aurora_encuestas_panel' && typeof _abCargarOpciones === 'function') fuentesSoloPanel.push(function(){ return _abCargarOpciones('encuestas', camp).then(function(r){ return r.meses; }); });
@@ -1914,6 +1914,7 @@ function renderGenericTab(key){
       var liTorta = (p.tipo === 'aurora_li_cdr_panel' || p.tipo === 'aurora_li_whatsapp_panel');
       if(liTorta && !liTortasAbierto){ html += '<div class="li-tortas">'; liTortasAbierto = true; }
       if(!liTorta && liTortasAbierto){ html += '</div>'; liTortasAbierto = false; }
+      if(p.notaFuente) html += '<p class="lu-aviso gd-nota-fuente">'+esc(p.notaFuente)+'</p>'; // Fase AU14: réplica que lee la real
       html += '<div id="gd-p'+i+'"'+(claseSec ? ' class="'+claseSec+'"' : '')+'></div>';
     } else if(p.tipo === 'nota_kpi'){
       // KPI anual con texto explicativo (ej. efectividad de ordenamiento

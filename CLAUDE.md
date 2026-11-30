@@ -384,6 +384,14 @@ asumir en qué quedó una fase anterior.
     La sub-pestaña AHT de la réplica dice «calculado desde el detalle de llamadas». **`skill_7` queda fuera de la
     carga automática** (el usuario quitó `flujo_hora` de `WOLKVOX_AURORA_AUTO_MODULOS`; dos ráfagas de `skill_7` dieron
     403 el 30/11). Pasar al Aurora real = autorización nueva por escrito.
+- **Réplica de Aurora con las pestañas de la real (usuario, 30/11/2026, por escrito, Fases AU13–AU14):** la réplica
+  «CLINICA AURORA PRUEBAS API» tiene las pestañas de la Aurora real salvo Calidad (y sin Errores ni Líneas internas).
+  - **Salida y Total tráfico (AU13):** de los datos de la API de la réplica. El **WhatsApp de salida queda en 0**
+    («pendiente definición de colas») hasta que Edwin diga qué colas cuentan; no se infiere.
+  - **Agendas, Inasistencia y Encuestas (AU14):** sus paneles **LEEN (solo GET) la Aurora real** («CLINICA AURORA»),
+    sin copiar ni modificar nada, con la nota «datos de la Clínica Aurora real (solo lectura)». La réplica no tiene
+    casillas de carga para esas bases (sus módulos no cambian). Es la única excepción a «ningún panel de la réplica lee
+    la Aurora real» (prueba de AU1, relajada solo para esas 3 pestañas). Total tráfico de Aurora no muestra citas.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
