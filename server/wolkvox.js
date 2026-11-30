@@ -216,6 +216,34 @@ function _fetchPorDefecto(env) {
   return (url, opts) => fetch(url, opts);
 }
 
+// Fase AU8 (30/11/2026, OK del usuario): cómo es una respuesta de Wolkvox que NO es JSON, para diagnosticar (solo
+// «Probar» lo muestra). Solo: tipo de contenido, tamaño en bytes y los primeros 120 caracteres con el token, el
+// servidor, las URL y las cadenas largas ocultos y TODOS los dígitos como «#». Nunca datos, token ni URL.
+const DIAG_CARACTERES = 120;
+function _ocultar(s, cred) {
+  let t = String(s == null ? '' : s);
+  for (const secreto of [cred && cred.token, cred && cred.servidor]) {
+    if (!secreto) continue;
+    // Sin distinguir mayúsculas y sin armar una expresión regular con el secreto.
+    const bajo = String(secreto).toLowerCase();
+    let k;
+    while ((k = t.toLowerCase().indexOf(bajo)) !== -1) t = t.slice(0, k) + '[oculto]' + t.slice(k + bajo.length);
+  }
+  return t.replace(/https?:\/\/\S*/gi, '[url]').replace(/[A-Za-z0-9_\-]{20,}/g, '[…]').replace(/\d/g, '#');
+}
+function diagnosticoNoJson(resp, texto, cred) {
+  let tipo = null;
+  try { tipo = resp && resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('content-type') : null; } catch (e) { tipo = null; }
+  const crudo = typeof texto === 'string' ? texto : null;
+  const inicio = crudo === null ? null : _ocultar(crudo.slice(0, 1000).replace(/[\u0000-\u001f\u007f]+/g, ' '), cred).replace(/\s+/g, ' ').trim().slice(0, DIAG_CARACTERES);
+  return {
+    tipo: tipo ? _ocultar(String(tipo), cred).slice(0, 80) : null,
+    bytes: crudo === null ? null : Buffer.byteLength(crudo, 'utf8'),
+    vacio: crudo === null ? null : crudo.trim() === '',
+    inicio,
+  };
+}
+
 // Devuelve { httpStatus, cuerpo, duracionMs }. Lanza WolkvoxError con un codigo y un texto fijo.
 async function consultarReporte(opts) {
   const { db, operacion, api, dateIni, dateEnd } = opts;
@@ -281,13 +309,22 @@ async function consultarReporte(opts) {
       if (det) { err.wolkvoxCode = det.code; err.wolkvoxMsg = det.msg; }
       throw err;
     }
-    let cuerpo;
-    try { cuerpo = await resp.json(); } catch (e) { cuerpo = undefined; }
+    // Fase AU8 (30/11/2026, OK del usuario): se lee como texto para poder describir una respuesta que no es JSON
+    // (diagnosticoNoJson). Sin `text()` (algunos fetch falsos de las pruebas), como antes.
+    let cuerpo, texto = null;
+    if (typeof resp.text === 'function') {
+      try { texto = await resp.text(); } catch (e) { texto = null; }
+      try { cuerpo = texto === null ? undefined : JSON.parse(texto); } catch (e) { cuerpo = undefined; }
+    } else {
+      try { cuerpo = await resp.json(); } catch (e) { cuerpo = undefined; }
+    }
     const duracionMs = Date.now() - t0;
     if (agotado) { _log(operacion, api, 'tiempo agotado', null, duracionMs); throw errAgotado(); }
     if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
       _log(operacion, api, st, null, duracionMs);
-      throw new WolkvoxError('respuesta_invalida', 'Wolkvox respondió algo que no es el JSON esperado', st);
+      const err = new WolkvoxError('respuesta_invalida', 'Wolkvox respondió algo que no es el JSON esperado', st);
+      err.diagnostico = diagnosticoNoJson(resp, texto, cred);
+      throw err;
     }
     _log(operacion, api, st, Array.isArray(cuerpo.data) ? cuerpo.data.length : null, duracionMs);
     return { httpStatus: st, cuerpo, duracionMs };
@@ -444,6 +481,7 @@ function operacionDeCampana(campana) {
 }
 
 module.exports = {
+  diagnosticoNoJson, // Fase AU8
   LIMITE_LICENCIA_DIA,
   TOPE_POR_DEFECTO,
   REPORTES,

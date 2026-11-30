@@ -23288,3 +23288,16 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Para encenderlo:** el usuario añade `flujo_hora` a `WOLKVOX_AURORA_AUTO_MODULOS` en SSM. Después, el histórico
   de junio a octubre se carga con «Ejecutar ahora» por mes (5 consultas en total).
 
+## «Probar» describe una respuesta que no es JSON (Fase AU8, v1.302.1, 2026-11-30)
+
+- **Contexto:** tras AU7, «Ejecutar ahora» de `flujo_hora` (octubre, mes completo) y un «Probar» de `skill_7` de una semana (01–07/10, la consulta de diagnóstico autorizada) devolvieron «Wolkvox respondió algo que no es el JSON esperado» (200, unos 9 s). No es el tamaño: una semana falla igual. El servidor nunca devuelve el cuerpo crudo.
+- **Cambio (OK del usuario, 30/11):**
+  - `server/wolkvox.js`: `consultarReporte` lee la respuesta como texto y la convierte a JSON.
+  - Si no es JSON, el error lleva `diagnostico` (`diagnosticoNoJson`):
+    - el tipo de contenido;
+    - el tamaño en bytes y si está vacía;
+    - los primeros 120 caracteres, con el token, el servidor (sin distinguir mayúsculas), las URL y las cadenas de 20 caracteres o más ocultos, y todos los dígitos como «#».
+  - Solo `POST /wolkvox/probar` lo devuelve. El Historial y la consulta automática no cambian.
+- **Pruebas:** `faseAU8-probar-diagnostico-no-json.test.js` (3): HTML con token, servidor, URL y números, respuesta vacía, JSON válido sin diagnóstico.
+- **Después:** con OK del usuario, una consulta de «Probar» `skill_7` de 1 día (01/10) para ver qué responde Wolkvox.
+
