@@ -17,12 +17,18 @@ const ENV = { NODE_ENV: 'test', WOLKVOX_AURORA_TOKEN: 'TOKEN-FALSO-AU7-no-es-rea
 const ok = (cuerpo) => Promise.resolve({ status: 200, json: () => Promise.resolve(cuerpo) });
 const fila = (date, hour, skill, inb, ans, ab, extra) => ({ date, hour, skill_id: '5', skill_name: skill, inbound_calls: String(inb), answer_calls: String(ans), abandon_calls: String(ab), wait_time: '0:0:10', aht: '0:3:0', service_level_20seg: '90 %', ...extra });
 
-function falso(filas) {
-  const f = { apis: [], urls: [] };
+// Fase AU9: skill_7 va un día por consulta: el falso devuelve solo las filas del día pedido (`extra`: filas que se
+// cuelan en la respuesta de ese día; `dia404`: días que responden 404; `diaNoJson`: día que responde algo no JSON).
+function falso(filas, { extra = {}, dia404 = [], diaNoJson = null } = {}) {
+  const f = { apis: [], urls: [], dias: [] };
   f.fetch = (url) => {
     const u = new URL(url);
-    f.apis.push(u.searchParams.get('api')); f.urls.push(url);
-    return ok({ code: 200, msg: filas.length + ' records were found', data: filas });
+    const dia = u.searchParams.get('date_ini').slice(0, 8);
+    f.apis.push(u.searchParams.get('api')); f.urls.push(url); f.dias.push(dia);
+    if (dia404.includes(dia)) return Promise.resolve({ status: 404, json: () => Promise.resolve({ code: 404, msg: 'Mensaje inventado' }) });
+    if (dia === diaNoJson) return Promise.resolve({ status: 200, json: () => Promise.reject(new Error('no es JSON')) });
+    const del = filas.filter((x) => x.date === dia).concat(extra[dia] || []);
+    return ok({ code: 200, msg: del.length + ' records were found', data: del });
   };
   return f;
 }
@@ -53,8 +59,9 @@ test('septiembre: 1 consulta; AHT y espera ponderados solo de la skill del Flujo
   ]);
   const r = await correr(f, '2026-09');
   assert.equal(r.estado, 'ok', r.detalle);
-  assert.equal(r.consultas, 1, 'una consulta al mes');
-  assert.deepEqual(f.apis, ['skill_7']);
+  assert.equal(r.consultas, 30, 'Fase AU9: un día por consulta (septiembre, 30 días)');
+  assert.ok(f.apis.every((a) => a === 'skill_7'));
+  assert.equal(f.urls.filter((u) => new URL(u).searchParams.get('date_ini').slice(0, 8) !== new URL(u).searchParams.get('date_end').slice(0, 8)).length, 0, 'cada consulta es de un solo día');
   assert.deepEqual(ahtDe(R, '2026-09-03', SK), { ahtSegundos: 180, waitTimeSegundos: 17 }); // (120·3+360·1)/4; (20·4+5·1)/5
   assert.deepEqual(ahtDe(R, '2026-09-04', SK), { ahtSegundos: 240, waitTimeSegundos: 30 });
   assert.equal(db.prepare('SELECT COUNT(*) n FROM flujo_hora WHERE campana = ?').get(R).n, 0, 'no escribe flujo por hora');
@@ -78,9 +85,42 @@ test('solo otras skills: sin cambios; nunca toca el Flujo del Aurora real', asyn
 
 test('una fila fuera del mes pedido: error y sin cambios', async () => {
   const antes = ahtDe(R, '2026-09-03', SK);
-  const f = falso([fila('20260903', 8, SK, 1, 1, 0, { aht: '0:9:0' }), fila('20261001', 8, SK, 1, 1, 0)]);
+  const f = falso([fila('20260903', 8, SK, 1, 1, 0, { aht: '0:9:0' })], { extra: { 20260903: [fila('20261001', 8, SK, 1, 1, 0)] } });
   const r = await correr(f, '2026-09');
   assert.equal(r.estado, 'error');
   assert.match(r.detalle, /1 filas fuera del rango pedido, sin cambios/);
   assert.deepEqual(ahtDe(R, '2026-09-03', SK), antes);
 });
+
+// ── Fase AU9 (ampliación escrita de la AU7-autorización, 30/11/2026): skill_7 un día por consulta ──
+test('AU9: un 404 en un día SIN llamadas en el Flujo se salta; el mes se escribe', async () => {
+  flujo(R, '2026-08-10', SK);
+  const f = falso([fila('20260810', 9, SK, 3, 3, 0, { aht: '0:5:0', wait_time: '0:0:12' })], { dia404: ['20260816'] }); // 16/08: sin Flujo
+  const r = await correr(f, '2026-08');
+  assert.equal(r.estado, 'ok', r.detalle);
+  assert.equal(r.consultas, 31);
+  assert.match(r.detalle, /2026-08: 1 días sin llamadas en el Flujo \(404 de Wolkvox = sin registros\)/);
+  assert.deepEqual(ahtDe(R, '2026-08-10', SK), { ahtSegundos: 300, waitTimeSegundos: 12 });
+});
+
+test('AU9: un 404 en un día CON llamadas, o una respuesta que no es JSON, es error y el mes queda igual', async () => {
+  flujo(R, '2026-07-07', SK);
+  const f = falso([fila('20260707', 9, SK, 3, 3, 0, { aht: '0:7:0' })], { dia404: ['20260707'] });
+  const r = await correr(f, '2026-07');
+  assert.equal(r.estado, 'error');
+  assert.equal(f.dias.length, 7, 'se detiene en el primer día que falla, sin reintento');
+  assert.deepEqual(ahtDe(R, '2026-07-07', SK), { ahtSegundos: null, waitTimeSegundos: null });
+  const f2 = falso([fila('20260707', 9, SK, 3, 3, 0, { aht: '0:7:0' })], { diaNoJson: '20260710' });
+  const r2 = await correr(f2, '2026-07');
+  assert.equal(r2.estado, 'error');
+  assert.match(r2.detalle, /respuesta_invalida/);
+  assert.deepEqual(ahtDe(R, '2026-07-07', SK), { ahtSegundos: null, waitTimeSegundos: null }, 'todo o nada por mes');
+});
+
+test('AU9: solo la réplica de Aurora va día por día; el tope cuenta 31 consultas por mes', () => {
+  assert.equal(D.DESTINOS.aurora_replica.skill7PorDia, true);
+  for (const k of ['real', 'orlant_replica']) assert.ok(!D.DESTINOS[k].skill7PorDia, k);
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'wolkvox-modulos.js'), 'utf8');
+  assert.ok(src.includes("nombre === 'flujo_hora' && dest.skill7PorDia ? 31"));
+});
+
