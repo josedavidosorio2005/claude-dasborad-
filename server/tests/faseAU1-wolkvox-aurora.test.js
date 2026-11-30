@@ -68,13 +68,14 @@ test('migración: réplica interna de Aurora con 3 pestañas copiadas de Aurora,
   const cfg = fila('dashboards_config', R);
   assert.ok(cfg, 'tiene tablero');
   const layout = JSON.parse(cfg.layout);
-  assert.deepEqual(layout.tabs.map((t) => t.key), ['trafico', 'trafico_whatsapp', 'tipificacion'], 'solo Tráfico de Llamadas, de WhatsApp y Tipificación');
+  // Fase AU13: + Llamadas y WhatsApp de salida y Total tráfico (de la réplica), en el orden de la real.
+  assert.deepEqual(layout.tabs.map((t) => t.key).filter((k) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(k)), ['trafico', 'trafico_whatsapp', 'tipificacion'], 'Tráfico de Llamadas, de WhatsApp y Tipificación');
   assert.ok(layout.tabs.every((t) => t.panels.every((p) => p.campana === R)), 'cada panel lee de la réplica');
   assert.ok(!cfg.layout.includes('"' + AU + '"'), 'ningún panel lee filas de Aurora');
   // Las mismas pestañas que Aurora (mismos paneles y opciones), salvo la campaña.
   const auTabs = JSON.parse(fila('dashboards_config', AU).layout).tabs.filter((t) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(t.key));
   // Fase AU12: salvo el título de la sub-pestaña AHT de la réplica («calculado desde el detalle de llamadas»).
-  const sinTituloAht = JSON.parse(JSON.stringify(layout.tabs));
+  const sinTituloAht = JSON.parse(JSON.stringify(layout.tabs.filter((t) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(t.key))));
   for (const t of sinTituloAht) for (const pn of t.panels) if (pn.subtabsTitulos && /detalle de llamadas/.test(pn.subtabsTitulos.aht || '')) { delete pn.subtabsTitulos.aht; if (!Object.keys(pn.subtabsTitulos).length) delete pn.subtabsTitulos; }
   assert.equal(JSON.stringify(auTabs).split('"' + AU + '"').join('"' + R + '"'), JSON.stringify(sinTituloAht));
   for (const t of ['calidad_nivel_servicio_diario', 'trafico_whatsapp', 'whatsapp_tiempos', 'tipificaciones']) {

@@ -84,6 +84,10 @@ const SALIDA_POR_CLIENTE = {
   // (Confirmaciones whatsapp) y 4063 (Recordaciones 3 dias) ademas del SKILL_ID 0.
   // 4019 (Whatsapp de entrada) no es salida. Llamadas igual.
   'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'] },
+  // Fase AU13 (pedido del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» con la misma regla de
+  // llamadas de salida que Aurora (solo el total), pero el WhatsApp de salida queda en 0 («pendiente definición de
+  // colas») hasta que Edwin diga qué colas cuentan: no se infiere nada de la Tipificación de WhatsApp de la API.
+  'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaPendiente: true },
   'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // provisional (Fase 229)
   // Fase 354: cada sede de Hospital La Maria, la misma regla que el padre.
   'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true },
@@ -105,6 +109,7 @@ function condSalidaLlamadasSql(campana) { return salidaPorGuion(campana) ? COND_
 // como outbound_ma). Con whatsappSalidaSkillIds, tambien esas colas (por SKILL_ID,
 // o por "Skill <ID>" si la fila no trae el SKILL_ID).
 function condSalidaWhatsappSql(campana) {
+  if ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaPendiente) return '(1 = 0)'; // Fase AU13: 0 hasta definir colas
   const ids = ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaSkillIds || []).map((x) => String(x).replace(/[^0-9]/g, '')).filter((x) => x && x !== '0');
   if (!ids.length) return "tipoInteraccion = 'outbound_ma'";
   const lista = ids.map((x) => "'" + x + "'").join(', ');

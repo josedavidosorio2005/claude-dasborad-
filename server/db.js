@@ -5858,3 +5858,39 @@ function tituloAhtDesdeCdrAuroraReplica() {
 runOnceMigration('faseAU12_aurora_aht_desde_cdr_titulo_v1', tituloAhtDesdeCdrAuroraReplica);
 module.exports.tituloAhtDesdeCdrAuroraReplica = tituloAhtDesdeCdrAuroraReplica;
 module.exports.TITULO_AHT_DESDE_CDR = TITULO_AHT_DESDE_CDR;
+
+// Fase AU13 (pedido del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» recibe, copiadas del tablero de
+// la Aurora real, las pestañas «Llamadas y WhatsApp de salida» y «Total tráfico», con cada panel leyendo de la RÉPLICA
+// (salen de lo que ya trae la API: Flujo, Tráfico de WhatsApp y la salida de la Tipificación del CDR). El WhatsApp de
+// salida de la réplica queda en 0 con la nota «pendiente definición de colas» (SALIDA_POR_CLIENTE). Mismo orden y
+// mismo estado (oculta o no) que en la real. La Aurora real no cambia. Idempotente: una pestaña que ya está no se toca.
+const NOTA_WHATSAPP_SALIDA_PENDIENTE = 'pendiente definición de colas';
+function pestanasDesdeAuroraReal(claves, mapearPanel) {
+  const R = REPLICA_API_AURORA;
+  const leer = (c) => { const r = db.prepare('SELECT layout FROM dashboards_config WHERE cliente = ?').get(c); if (!r) return null; try { return JSON.parse(r.layout); } catch (e) { return null; } };
+  const real = leer(R.original);
+  const rep = leer(R.nombre);
+  if (!real || !rep || !Array.isArray(real.tabs) || !Array.isArray(rep.tabs)) return 0;
+  let n = 0;
+  for (const k of claves) {
+    if (rep.tabs.some((t) => t && t.key === k)) continue;
+    const t = real.tabs.find((x) => x && x.key === k);
+    if (!t || !Array.isArray(t.panels) || !t.panels.length || !t.panels.every((p) => p && p.campana === R.original)) continue;
+    rep.tabs.push(Object.assign({}, JSON.parse(JSON.stringify(t)), { panels: t.panels.map((p) => mapearPanel(JSON.parse(JSON.stringify(p)))) }));
+    n++;
+  }
+  if (!n) return 0;
+  const orden = real.tabs.map((t) => t && t.key);
+  const pos = (t) => { const i = orden.indexOf(t.key); return i === -1 ? orden.length : i; };
+  rep.tabs = rep.tabs.map((t, i) => ({ t, i })).sort((a, b) => pos(a.t) - pos(b.t) || a.i - b.i).map((x) => x.t);
+  db.prepare('UPDATE dashboards_config SET layout = ?, updatedAt = ? WHERE cliente = ?').run(JSON.stringify(rep), new Date().toISOString(), R.nombre);
+  return n;
+}
+function totalSalidaAuroraReplica() {
+  const n = pestanasDesdeAuroraReal(['salida', 'total_trafico'], (p) => Object.assign(p, { campana: REPLICA_API_AURORA.nombre, notaWhatsappSalida: NOTA_WHATSAPP_SALIDA_PENDIENTE }));
+  if (!config.isTest) console.log('[db] Migracion faseAU13_aurora_replica_total_salida_v1 aplicada (' + n + ' pestañas).');
+}
+runOnceMigration('faseAU13_aurora_replica_total_salida_v1', totalSalidaAuroraReplica);
+module.exports.totalSalidaAuroraReplica = totalSalidaAuroraReplica;
+module.exports.pestanasDesdeAuroraReal = pestanasDesdeAuroraReal;
+module.exports.NOTA_WHATSAPP_SALIDA_PENDIENTE = NOTA_WHATSAPP_SALIDA_PENDIENTE;

@@ -82,6 +82,7 @@ async function _salidaRenderPanel(p, i){
   var notaVar = (typeof graficasLineasAplica === 'function' && graficasLineasAplica(campana)) ? '<p class="gl-nota">▲ ▼ = variación frente al mes anterior (no es un porcentaje del total).</p>' : '';
   html += gdGraficaHtml('Llamadas de salida', '<div class="aurora-chart-wrap" style="height:280px"><canvas id="sal-llam-'+i+'" data-titulo="Llamadas de salida"></canvas></div>' + notaVar, { destacado: true, acciones: '<div id="sal-lin-llamadas-'+i+'"></div>' });
   html += gdGraficaHtml('WhatsApp de salida', '<div class="aurora-chart-wrap" style="height:280px"><canvas id="sal-wpp-'+i+'" data-titulo="WhatsApp de salida"></canvas></div>' + notaVar, { destacado: true, acciones: '<div id="sal-lin-wpp-'+i+'"></div>' });
+  if(p.notaWhatsappSalida) html += '<p class="lu-aviso sal-nota-wpp">WhatsApp de salida en 0: '+esc(p.notaWhatsappSalida)+'.</p>'; // Fase AU13
   html += '<div id="sal-tabla-'+i+'"></div>';
   html += '</div>';
   host.innerHTML = html;

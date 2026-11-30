@@ -7,7 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.308.0 — Noviembre 2026
+## v1.309.0 — Noviembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): dos pestañas más, como en la Aurora real.**
+
+- «Llamadas y WhatsApp de salida» y «Total tráfico», armadas con lo que ya trae la API (llamadas, WhatsApp y el
+  detalle de llamadas).
+- El WhatsApp de salida queda en 0 con la nota «pendiente definición de colas», hasta que Edwin confirme qué colas
+  cuentan.
+- La Clínica Aurora real no cambia.
+
 
 **Réplica de Clínica Aurora (pruebas con la API): el AHT de las llamadas ya se llena solo.**
 
