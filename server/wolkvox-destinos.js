@@ -44,7 +44,10 @@ const DESTINOS = Object.freeze({
   // Fase N6 (23/11/2026): SOLO la réplica de ORLANT, y solo Flujo (skill_1), Flujo por hora (skill_7),
   // Tipificación (cdr_1, sin datos sensibles) y No conectadas (cdr_5). Encuesta y abandonadas no están
   // autorizadas para ORLANT. Interruptor y lista de módulos propios; arranca apagada.
-  orlant_replica: Object.freeze({ clave: 'orlant_replica', campana: CAMPANA_REPLICA_ORLANT, operacion: 'ORLANT', interna: true, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' orlant', modulosPermitidos: Object.freeze(['flujo_hora', 'cdr', 'no_conectadas', 'whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true }), // Fase N3b: el Flujo también va por la lista («flujo»)
+  orlant_replica: Object.freeze({ clave: 'orlant_replica', campana: CAMPANA_REPLICA_ORLANT, operacion: 'ORLANT', interna: true, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' orlant', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
+    // Fase N12 (OK escrito del usuario, 30/11/2026): cada 2 horas, día por día (hoy; a las 00:05, ayer), 5 s entre
+    // consultas; sin skill_7 (flujo_hora fuera: bloquea el token); espera = ASA de skill_1 y AHT desde cdr_1 por skill.
+    cadaDosHoras: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }), // Fase N3b: el Flujo también va por la lista («flujo»)
   // Fase AU2 (26/11/2026): SOLO la réplica de Aurora: Flujo (skill_1), Tipificación de llamadas (cdr_1) y WhatsApp
   // (chat_1: tráfico, tiempos y Tipificación de WhatsApp). Con los filtros de Edwin. Arranca apagada; el Flujo
   // también va por la lista («flujo»). El CDR con el perfil de ORLANT (Aurora usa su regla, provisional).

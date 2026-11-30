@@ -255,6 +255,26 @@ asumir en qué quedó una fase anterior.
     se pide a Wolkvox.
   - Pasar al ORLANT real (N9), WhatsApp por API o asesores (`agent_*`) =
     autorización nueva por escrito.
+- **Réplica de ORLANT cada 2 horas y con las pestañas de la real (usuario, 30/11/2026, por escrito, Fases N12–N14):**
+  cambia N6 solo para la réplica «ORLANT PRUEBAS API» (Aurora y MOBILIZE no cambian):
+  - **N12 (v1.311.0):** la consulta automática corre **cada 2 horas** (00:05, 2:00, 4:00, …, 22:00), **día por día**:
+    a las 00:05 cierra AYER y en las demás reemplaza HOY (solo ese día, con respaldo). **Sin `skill_7`**
+    (`flujo_hora` fuera de sus módulos), 5 s entre consultas, espera = ASA de `skill_1` y AHT desde `cdr_1` por día
+    y skill, sin constantes. Unas 4 consultas por corrida (~50 al día). «Ejecutar ahora» sigue por meses cerrados.
+  - **N13 (pendiente):** Tráfico de WhatsApp, Salida y Total tráfico de la API; WhatsApp de salida y abandono en 0
+    con «pendiente definición».
+  - **N14 (pendiente):** lo que no sale de Wolkvox (Agendamiento, Inasistencia, Efectividad de Citas, Gestión de la
+    base STA, Equidad, citas de Total tráfico y la clasificación de asesores General/3P de la salida) se LEE en solo
+    lectura de ORLANT real, como AU14. Calidad fuera.
+  - Encender: `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS=flujo,cdr,no_conectadas,whatsapp` en
+    SSM, **solo el usuario** y después de N13–N14. Histórico ago–nov en tandas, 5 s entre consultas, al primer 403
+    se para; después se compara con la real mes a mes.
+- **Estado para retomar (30/11/2026, 17:30):** N12 quedó en un **PR en BORRADOR, sin mergear** (rama
+  `faseN12-orlant-cada-2h`, ver `gh pr list`). Pasan las pruebas de Wolkvox en local (276) y la de N12 (3), pero la
+  suite completa no terminó y el CI quedó por ver. Retomar: revisar el CI, sacar el PR de borrador, mergear con
+  `--match-head-commit` y después N13 y N14. No se creó ni cambió nada en SSM ni en producción. Aurora: la revisión
+  programada del 01/12 a las 7:25 se perdió al apagar el PC; hacerla a mano (si la corrida de las 7:00 respondió,
+  cargar jun–oct del AHT con `cdr_1`; si dio 403, no insistir).
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.

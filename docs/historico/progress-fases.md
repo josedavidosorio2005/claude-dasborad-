@@ -23483,3 +23483,15 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   en «CLINICA AURORA», `leeDeReal` y `notaFuente`); `dashboard-generic.js` muestra la nota sobre el panel y deja que
   Agendas se destape con los meses de la real (como en la real). Los módulos de la réplica no cambian.
 - **Pruebas:** `faseAU14-aurora-replica-lee-real` (1); `faseAU1`, `fase153` y `fase160` ajustadas. `CLAUDE.md` lo anota.
+
+## Réplica de ORLANT cada 2 horas, día por día (Fase N12, v1.311.0, 2026-11-30)
+
+- **OK escrito del usuario (30/11):** réplica de ORLANT con las pestañas de la real salvo Calidad, cada 2 horas, día
+  por día, sin `skill_7`, 5 s entre consultas, AHT desde `cdr_1` y espera desde el ASA; lo que no sale de Wolkvox se
+  lee de la real (N14). Lectura previa: token y servidor de ORLANT ya en SSM; interruptor sin crear; réplica vacía con
+  2 pestañas; ORLANT real con datos hasta el 23/11.
+- **Cambio:** `HORAS_CADA_2H` y un segundo reloj en el programador (solo ORLANT); `planDia` (00:05 = ayer, demás =
+  hoy) solo en corridas programadas; `reemplazarMesFlujo` y los módulos escriben solo el rango del plan (y filtran
+  filas de otro día); un 404 de un día sin llamadas en el Flujo es «sin registros»; `flujo_hora` fuera de ORLANT;
+  `ahtDesdeCdr` por día y skill; `dormir` en «Ejecutar ahora».
+- **Pruebas:** `faseN12-orlant-cada-2h` (3); `faseN6`, `faseN3b`, `faseA20`, `faseAU11` y `faseAU12` ajustadas.

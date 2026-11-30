@@ -7,7 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.310.0 — Noviembre 2026
+## v1.311.0 — Noviembre 2026
+
+**Réplica de ORLANT (pruebas con la API): se actualiza cada 2 horas.**
+
+- Cuando se encienda, la réplica de ORLANT trae de Wolkvox el día de hoy cada 2 horas, y a las 00:05 cierra el día
+  anterior. Cada vez reemplaza solo ese día.
+- El tiempo de espera sale del ASA y el AHT del detalle de llamadas, como en la réplica de Aurora. Ya no usa el
+  reporte por hora de Wolkvox.
+- Sigue apagada hasta que se encienda. El ORLANT real no cambia.
+
 
 **Réplica de Clínica Aurora (pruebas con la API): Agendas, Inasistencia y Encuestas.**
 

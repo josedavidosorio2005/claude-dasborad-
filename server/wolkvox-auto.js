@@ -32,6 +32,8 @@ const API = 'skill_1';
 // Fase A9 (pedido de Edwin 18/11): además 00:05, para cerrar el día anterior (el plan pide hasta
 // «ayer», que a esa hora es el día que acaba de terminar).
 const HORAS_COLOMBIA = [0, 7, 13];
+// Fase N12 (OK escrito del usuario, 30/11/2026): la réplica de ORLANT corre cada 2 horas (00:05, 2:00, …, 22:00).
+const HORAS_CADA_2H = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 const MINUTO_MEDIANOCHE = 5;
 const ARCHIVO = 'API Wolkvox (consulta automática)';
 const QUIEN = 'Consulta automática Wolkvox';
@@ -45,9 +47,9 @@ function horaColombia(ahora) {
   return new Date(d.getTime() - 5 * 3600 * 1000).getUTCHours();
 }
 // 'AAAA-MM-DD 07' si ahora cae en una franja de consulta (la hora completa), si no null.
-function franjaActual(ahora) {
+function franjaActual(ahora, horas) {
   const h = horaColombia(ahora);
-  if (!HORAS_COLOMBIA.includes(h)) return null;
+  if (!(horas || HORAS_COLOMBIA).includes(h)) return null;
   if (h === 0 && new Date((ahora || new Date()).getTime() - 5 * 3600 * 1000).getUTCMinutes() < MINUTO_MEDIANOCHE) return null;
   return fechaLimitesHoyColombia(ahora) + ' ' + String(h).padStart(2, '0');
 }
@@ -76,6 +78,21 @@ function plan(ahora) {
   return out;
 }
 
+// Fase N12: el día de la corrida. A las 00:05 (hora 0) se cierra AYER; en las demás, HOY (incompleto: se
+// reemplaza en cada corrida). [{ mes, dias: [d], desde: d, hasta: d }]: solo ese día se escribe.
+function planDia(ahora) {
+  const hoy = fechaLimitesHoyColombia(ahora);
+  let d = hoy;
+  if (horaColombia(ahora) === 0) {
+    const t = new Date(hoy + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); d = t.toISOString().slice(0, 10);
+  }
+  return [{ mes: d.slice(0, 7), dias: [d], desde: d, hasta: d }];
+}
+// Rango que escribe una entrada del plan: sus días (día por día) o el mes completo.
+function rangoEscritura(entrada) {
+  return entrada.desde ? { desde: entrada.desde, hasta: entrada.hasta } : { desde: entrada.mes + '-01', hasta: ing.ultimoDiaDelMes(entrada.mes) };
+}
+
 // Fase A20 (19/11): un mes pasado COMPLETO, pedido a mano con «Ejecutar ahora» (solo la réplica).
 // Solo meses ya cerrados y como mucho MESES_ATRAS_MAX hacia atrás. Devuelve el plan o null si no vale.
 const MESES_ATRAS_MAX = 12;
@@ -96,6 +113,8 @@ function planDe(opts) {
     if (D.destino(opts.destino).clave !== 'real' || !D.huecoPermitido(opts.mes, opts.huecoReal)) return [];
     return planMes(opts.mes, opts.ahora) || [];
   }
+  // Fase N12: destino día por día (réplica de ORLANT), corrida programada: solo un día, con su rango de escritura.
+  if (opts && opts.programada && !opts.mes && opts.destino && D.destino(opts.destino).porDia) return D.recortarPlan(opts.destino, planDia(opts.ahora));
   const base = opts && opts.mes ? (planMes(opts.mes, opts.ahora) || []) : plan(opts && opts.ahora);
   return D.recortarPlan(opts && opts.destino, base);
 }
@@ -282,7 +301,7 @@ async function correrUnaVez(opts) {
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
 
-  const meses = planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal });
+  const meses = planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
   const necesarias = meses.reduce((n, m) => n + m.dias.length, 0);
   if (!necesarias) { res.estado = 'omitida'; return terminar(); }
   const maximo = Math.min(MAX_CONSULTAS_POR_CORRIDA, Number.isInteger(opts.maxConsultas) && opts.maxConsultas > 0 ? opts.maxConsultas : MAX_CONSULTAS_POR_CORRIDA);
@@ -295,11 +314,15 @@ async function correrUnaVez(opts) {
     return terminar();
   }
 
-  for (const { mes, dias } of meses) {
+  const esperaMs = Number(dest.esperaEntreConsultasMs) || 0; // Fase N12: 5 s entre consultas (ORLANT)
+  const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  for (const entrada of meses) {
+    const { mes, dias } = entrada;
     const filas = [];
     let omitidas = 0, sinLlamadas = 0;
     try {
       for (const dia of dias) {
+        if (esperaMs && res.consultas) await dormir(esperaMs);
         res.consultas++;
         let cuerpo;
         try {
@@ -363,13 +386,13 @@ async function correrUnaVez(opts) {
     // Fase AU11 (usuario, 30/11/2026): en la réplica de Aurora la espera es el ASA de skill_1 sin decimales (truncado),
     // como la Aurora real (114 de 114 días iguales en jul–nov). Sin ASA, la espera queda como estaba (nunca inventada).
     if (dest.esperaDesdeAsa) for (const f of v.filas) if (Number.isFinite(f.asaSegundos)) f.waitTimeSegundos = Math.floor(f.asaSegundos);
-    const w = ing.reemplazarMesFlujo(db, { mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA });
+    const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}));
     if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
       const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
       partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
     }
     res.meses.push({ mes, estado: 'ok', dias: dias.length, sinLlamadas, filas: w.filas, skills: w.skills, reemplazadas: w.reemplazadas, conservados: w.conservados });
-    partes.push(mes + ': ' + dias.length + ' días, ' + w.filas + ' filas, ' + w.skills + ' skills, reemplazó ' + w.reemplazadas +
+    partes.push(mes + ': ' + (entrada.desde ? 'día ' + entrada.desde + ', ' : dias.length + ' días, ') + w.filas + ' filas, ' + w.skills + ' skills, reemplazó ' + w.reemplazadas +
       (w.conservados ? ', ' + w.conservados + ' AHT/espera del archivo' : '') + (omitidas ? ', ' + omitidas + ' filas de total omitidas' : '') + (sinLlamadas ? ', ' + sinLlamadas + ' filas sin llamadas descartadas' : '') + (sinMapeo ? ', ' + sinMapeo + ' filas de skills sin mapear fuera' : '') + ', con respaldo');
   }
   return terminar();
@@ -404,7 +427,7 @@ async function ejecutarAhora(opts) {
     const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + ')' : '');
     const correrFlujo = () => correrUnaVez({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
-      franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, destino: dest,
+      franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, destino: dest, dormir: opts.dormir,
     });
     if (opts.modulo === 'todos') {
       // Fase A20: el Flujo y luego cada módulo encendido, en el orden de MODULOS (flujo_hora completa
@@ -418,7 +441,7 @@ async function ejecutarAhora(opts) {
       for (const [nombre, encendido] of pasos) {
         if (!encendido) { out.partes.push({ modulo: nombre, estado: 'apagado' }); continue; }
         const r = nombre === 'flujo' ? await correrFlujo()
-          : await M.correrModulo(nombre, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest });
+          : await M.correrModulo(nombre, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir });
         out.consultas += r.consultas || 0;
         out.partes.push({ modulo: nombre, estado: r.estado, consultas: r.consultas || 0, meses: r.meses, error: r.error || null, detalle: r.detalle });
         if (r.estado !== 'ok') { out.estado = out.partes.some((p) => p.estado === 'ok') ? 'parcial' : r.estado; out.error = r.error || r.estado; break; }
@@ -432,7 +455,7 @@ async function ejecutarAhora(opts) {
       let lista;
       try { lista = M.modulosDe(await (opts.leerValor || leerValor)(env, dest.modulos)); } catch (e) { return { estado: 'sin_interruptor' }; }
       if (!lista.includes(opts.modulo)) return { estado: 'apagada' };
-      return await M.correrModulo(opts.modulo, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest });
+      return await M.correrModulo(opts.modulo, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir });
     }
     if (!activo) return { estado: 'apagada' };
     if (dest.flujoPorModulos) {
@@ -458,21 +481,29 @@ function iniciar(db, deps) {
   async function tick() {
     if (_enCurso) return null;
     const ahora = reloj();
-    const franja = franjaActual(ahora);
-    if (!franja || revisadas.has(franja)) return null;
-    revisadas.add(franja); // una sola revision por franja, este o no encendida
-    if (revisadas.size > 20) revisadas.delete(revisadas.values().next().value);
-    if (franjaYaCorrida(db, franja)) return null;
+    // Fase N12: dos relojes. El de siempre (00:05, 7:00, 13:00) para el MOBILIZE real y Aurora; cada 2 horas
+    // para la réplica de ORLANT. Cada uno se revisa una sola vez por franja.
+    const fb = franjaActual(ahora);
+    const f2 = franjaActual(ahora, HORAS_CADA_2H);
+    const tocaBase = !!fb && !revisadas.has(fb);
+    const toca2h = !!f2 && !revisadas.has('2h ' + f2);
+    if (!tocaBase && !toca2h) return null;
+    if (tocaBase) revisadas.add(fb); // una sola revision por franja, este o no encendida
+    if (toca2h) revisadas.add('2h ' + f2);
+    while (revisadas.size > 40) revisadas.delete(revisadas.values().next().value);
+    const corrBase = tocaBase && !franjaYaCorrida(db, fb);
+    if (!corrBase && !toca2h) return null;
     _enCurso = true;
     try {
+      let r = null;
       // Fase W10: ya no hay réplica de MOBILIZE (ni su interruptor WOLKVOX_AUTO_ACTIVO, ni su lista
       // WOLKVOX_AUTO_MODULOS, ni el login por agent_7). Cada destino lee SU interruptor; apagado: no deja rastro.
       // Fase A24: el MOBILIZE real, con su propio interruptor.
-      const r = await correrReal({ db, env, ahora, franja, deps, leer });
-      // Fase N6: la réplica de ORLANT, con SU interruptor (apagada: no deja rastro).
-      await correrReplicaOrlant({ db, env, ahora, franja, deps, leer });
+      if (corrBase) r = await correrReal({ db, env, ahora, franja: fb, deps, leer });
+      // Fase N6 / N12: la réplica de ORLANT, cada 2 horas, con SU interruptor (apagada: no deja rastro).
+      if (toca2h) await correrReplicaOrlant({ db, env, ahora, franja: f2, deps, leer });
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
-      await correrReplicaInterna('aurora_replica', { db, env, ahora, franja, deps, leer });
+      if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
       return r;
     } catch (e) {
       console.error('[wolkvox-auto] error inesperado en la corrida (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + ')');
@@ -529,9 +560,14 @@ async function correrReplicaInterna(clave, { db, env, ahora, franja, deps, leer 
   if (!leida) return null;
   const mods = M.modulosDe(valor);
   let r = null;
-  if (D.flujoEnLista(dest, valor)) r = await correrUnaVez({ db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+  const espera = Number(dest.esperaEntreConsultasMs) || 0; // Fase N12: 5 s también entre un reporte y el siguiente
+  const dormir = deps.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  let antes = false;
+  if (D.flujoEnLista(dest, valor)) { r = await correrUnaVez({ db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true }); antes = true; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n) && D.moduloPermitido(dest, n))) {
-    await M.correrModulo(m, { db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+    if (espera && antes) await dormir(espera);
+    await M.correrModulo(m, { db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true });
+    antes = true;
   }
   return r;
 }
@@ -591,7 +627,7 @@ function estado(db, env, destino) {
   // «%MOBILIZE · %» no coincide con «… PRUEBAS API · …»: cada destino ve solo SUS corridas.
   const ultima = db.prepare('SELECT franja, inicio, fin, estado, consultas, detalle FROM wolkvox_auto_corridas WHERE detalle LIKE ? ORDER BY inicio DESC LIMIT 1').get('%' + d.campana + ' · %') || null;
   return {
-    horariosColombia: HORAS_COLOMBIA.map((h) => String(h).padStart(2, '0') + (h === 0 ? ':0' + MINUTO_MEDIANOCHE : ':00')),
+    horariosColombia: (d.cadaDosHoras ? HORAS_CADA_2H : HORAS_COLOMBIA).map((h) => String(h).padStart(2, '0') + (h === 0 ? ':0' + MINUTO_MEDIANOCHE : ':00')),
     reporte: API, campana: d.campana, interruptor: d.interruptor, listaModulos: d.modulos,
     modulosPermitidos: d.modulosPermitidos ? d.modulosPermitidos.slice() : null,
     desdeMes: d.desdeMes || null,
@@ -600,7 +636,7 @@ function estado(db, env, destino) {
 }
 
 module.exports = {
-  OPERACION, API, HORAS_COLOMBIA, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
+  OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
   leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,

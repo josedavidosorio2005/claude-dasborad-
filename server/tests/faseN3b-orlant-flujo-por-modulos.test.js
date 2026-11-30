@@ -30,10 +30,10 @@ function crearFalso() {
   return f;
 }
 // 05/11/2026 07:05 Colombia: el Flujo pediría del 1 al 4 de noviembre.
-const AHORA = new Date('2026-11-05T12:05:00Z');
-async function tick(env, falso) {
-  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-05 07%'").run();
-  const p = auto.iniciar(db, { reloj: () => AHORA, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: () => {} });
+const AHORA = new Date('2026-11-05T13:05:00Z'); // Fase N12: 08:05, franja de cada 2 horas (pide HOY, 05/11)
+async function tick(env, falso, ahora) {
+  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-05 08%' OR franja LIKE '2026-11-05 07%'").run();
+  const p = auto.iniciar(db, { reloj: () => ahora || AHORA, dormir: async () => {}, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: () => {} });
   try { return await p.tick(); } finally { p.detener(); }
 }
 auto.asegurarTablas(db);
@@ -68,7 +68,7 @@ test('programador ORLANT: sin lista (o vacía) no corre nada, ni el Flujo; con �
   }
   const falso = crearFalso();
   await tick(Object.assign({}, ENV, { WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'flujo,whatsapp' }), falso);
-  assert.deepEqual(falso.llamadas.map((x) => x.api), ['skill_1', 'skill_1', 'skill_1', 'skill_1', 'chat_1']);
+  assert.deepEqual(falso.llamadas.map((x) => x.api), ['skill_1', 'chat_1']); // Fase N12: un día
   // Con el interruptor apagado, ni con «flujo» en la lista.
   const apagado = crearFalso();
   await tick(Object.assign({}, ENV, { WOLKVOX_ORLANT_AUTO_MODULOS: 'flujo,whatsapp' }), apagado);
@@ -77,7 +77,7 @@ test('programador ORLANT: sin lista (o vacía) no corre nada, ni el Flujo; con �
 
 test('MOBILIZE sin cambios: el real corre el Flujo con el interruptor aunque su lista de módulos esté vacía', async () => {
   const falso = crearFalso();
-  await tick(Object.assign({}, ENV, { WOLKVOX_REAL_ACTIVO: '1' }), falso); // Fase W10: antes la réplica
+  await tick(Object.assign({}, ENV, { WOLKVOX_REAL_ACTIVO: '1' }), falso, new Date('2026-11-05T12:05:00Z')); // Fase W10: antes la réplica; N12: 07:05, la franja del real
   assert.deepEqual(falso.llamadas.map((x) => x.api), ['skill_1', 'skill_1', 'skill_1', 'skill_1'], 'Flujo del MOBILIZE real (1–4/11), sin lista');
   assert.ok(falso.llamadas.every((x) => x.token === TOKEN_MOB));
 });
