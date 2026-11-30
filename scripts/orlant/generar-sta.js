@@ -666,6 +666,58 @@ L("  else { const rows=asesAg.map(a=>{ const o=dat(a.id); return {label:a.nombre
 L("    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)},{nombre:'Citas',color:'#eda100',vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).reduce((t,c)=>t+(c._citas||0),0))}];\n    $('grDia').innerHTML=lineaSVG('grDia',dias,serD)+leyenda(serD);",
   "    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)}];\n    $('grDia').innerHTML=lineaSVG('grDia',dias,serD);");
 
+// 8l) Fase STA18 (pedido de Edwin, 30/11/2026): «Última codificación» y el ojo «Ver gestión» en la bandeja de la
+// asesora, en «Casos pendientes por agente» y en Gestionados. El ojo abre el historial del caso (sta_gestiones, Fase
+// STA17): cuántas veces se gestionó, días, horas, asesoras, codificaciones y observaciones, con un resumen tipo
+// «4 × No contesta». El servidor manda en cada caso _ng (cuántas gestiones) y _ult (la última: codificación y fecha).
+L('function misPendientes(){', `const OJO='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function tagTipi(t){ return \`<span class="tag \${S.efectivas.includes(t)?'v':''}">\${esc(t)}</span>\`; }
+function horaG(fg){ const h=String(fg||'').slice(11,19); return h==='00:00:00'?'':h; }
+function botonOjo(c){ if(!c||!c._ng) return '';
+  const id=String(c._id).replace(/#h\\d+$/,''), n=c._ng;
+  return \`<button type="button" class="btn sm sta-ojo" title="Ver gestión" aria-label="Ver gestión del caso \${esc(c['Numero Autorizacion'])} (\${n} \${n===1?'gestión':'gestiones'})" onclick="verGestion(\${jsArg(id)})">\${OJO}<span>\${n}</span></button>\`; }
+function ultimaCod(c){
+  if(!c._ng||!c._ult) return '<span class="muted">—</span>';
+  return \`<span class="sta-ult">\${tagTipi(c._ult.tipi)}<small class="muted nw">\${verFecha(c._ult.fg)}</small>\${botonOjo(c)}</span>\`;
+}
+async function verGestion(id){
+  const c=S.casos[id], num=c?c['Numero Autorizacion']:id;
+  let r; try{ r=await API.gestiones(id); }catch(e){ toast('No se pudo leer el historial: '+e.message); return; }
+  const g=(r&&r.gestiones)||[], cnt={};
+  g.forEach(x=>{ cnt[x.tipi]=(cnt[x.tipi]||0)+1; });
+  const resumen=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([t,n])=>\`<span class="tag \${S.efectivas.includes(t)?'v':''}">\${n} × \${esc(t)}</span>\`).join(' ');
+  $('modal').innerHTML=\`<div class="modal-bg" onclick="if(event.target===this)cerrarModal()"><div class="modal sta-historial" role="dialog" aria-modal="true" aria-label="Historial del caso \${esc(num)}">
+    <header><h3>Historial del caso · \${esc(num)}</h3><button class="x" aria-label="Cerrar" onclick="cerrarModal()">×</button></header>
+    <div class="bd">\${!g.length?'<p class="muted" style="margin:0">Este caso aún no tiene gestiones.</p>':\`
+      <p class="sta-hist-res"><b>\${g.length}</b> \${g.length===1?'gestión':'gestiones'}: \${resumen}</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Asesora</th><th>Codificación</th><th>Citas</th><th>Observación</th></tr></thead><tbody>
+      \${g.map((x,i)=>\`<tr><td>\${i+1}</td><td class="nw">\${verFecha(x.fg)}</td><td class="nw">\${horaG(x.fg)}</td><td>\${x.asesora?esc(x.asesora):'<span class="muted">sin dato</span>'}</td><td>\${tagTipi(x.tipi)}\${x.origen==='historico'?' <small class="muted">(histórico)</small>':''}</td><td>\${x.citas||''}</td><td>\${esc(x.obs||'')}</td></tr>\`).join('')}
+      </tbody></table></div>\`}</div>
+    <footer><button class="btn" onclick="cerrarModal()">Cerrar</button></footer>
+  </div></div>\`;
+  const x=ROOT.querySelector('.sta-historial .x'); if(x) x.focus();
+}
+function misPendientes(){`);
+// Bandeja de la asesora: la columna va junto a «Codificar», para verla sin desplazar la tabla.
+L("<thead><tr><th></th>${S.columnas.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Asignado</th>",
+  "<thead><tr><th></th><th>Última codificación</th>${S.columnas.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Asignado</th>");
+L('Codificar</button></td>\n', 'Codificar</button></td><td>${ultimaCod(c)}</td>\n');
+// Casos pendientes por agente (supervisor).
+L('<th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Fecha Ingreso Sta</th><th>Asignado</th>',
+  '<th>Numero Autorizacion</th><th>Última codificación</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Fecha Ingreso Sta</th><th>Asignado</th>');
+L("<td class=\"nw\">${esc(c['Numero Autorizacion'])}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td>",
+  "<td class=\"nw\">${esc(c['Numero Autorizacion'])}</td><td>${ultimaCod(c)}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td>");
+// Gestionados (supervisor): la fila ya trae su codificación; el ojo abre todo el historial del caso.
+L('<th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead>', '<th>Codificación</th><th>Citas</th><th>Agente</th><th>Ver gestión</th></tr></thead>');
+L("<td>${esc(nombreAgente(c._agente))}</td></tr>`).join('')}", "<td>${esc(nombreAgente(c._agente))}</td><td>${botonOjo(c)}</td></tr>`).join('')}");
+css = una(css, '@media(max-width:820px){.sta-cargas-dos{grid-template-columns:minmax(0,1fr)}}', `@media(max-width:820px){.sta-cargas-dos{grid-template-columns:minmax(0,1fr)}}
+/* Fase STA18 (pedido de Edwin, 30/11/2026): «Última codificación» y el ojo «Ver gestión». */
+.sta-ult{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sta-ojo{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 8px}
+.btn.sta-ojo svg{flex:0 0 auto}
+.sta-historial{max-width:880px}
+.sta-hist-res{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}`);
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 const nombres = [...new Set([...js.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]))];
 const reLlamada = new RegExp('(^|[^.\\w$])(' + nombres.join('|') + ')\\(', 'g');

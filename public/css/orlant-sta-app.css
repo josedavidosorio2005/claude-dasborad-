@@ -219,3 +219,9 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
 .sta-cargas-dos .drop{padding:22px 14px}
 .sta-no-existen{display:block;max-height:140px;overflow:auto;margin-top:6px;font-size:12px;word-break:break-word}
 @media(max-width:820px){.sta-cargas-dos{grid-template-columns:minmax(0,1fr)}}
+/* Fase STA18 (pedido de Edwin, 30/11/2026): «Última codificación» y el ojo «Ver gestión». */
+.sta-ult{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.sta-ojo{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 8px}
+.btn.sta-ojo svg{flex:0 0 auto}
+.sta-historial{max-width:880px}
+.sta-hist-res{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}

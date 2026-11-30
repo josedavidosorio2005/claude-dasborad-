@@ -117,6 +117,33 @@ function tabAgente(t){
   $('tBandeja').classList.toggle('hidden',t!=='bandeja'); $('tGestionados').classList.toggle('hidden',t!=='gestionados'); $('tRellamadas').classList.toggle('hidden',t!=='rellamadas');
   pintarBandeja(); pintarGestionados(); pintarRellamadas();
 }
+const OJO='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function tagTipi(t){ return `<span class="tag ${S.efectivas.includes(t)?'v':''}">${esc(t)}</span>`; }
+function horaG(fg){ const h=String(fg||'').slice(11,19); return h==='00:00:00'?'':h; }
+function botonOjo(c){ if(!c||!c._ng) return '';
+  const id=String(c._id).replace(/#h\d+$/,''), n=c._ng;
+  return `<button type="button" class="btn sm sta-ojo" title="Ver gestión" aria-label="Ver gestión del caso ${esc(c['Numero Autorizacion'])} (${n} ${n===1?'gestión':'gestiones'})" onclick="STAapp.verGestion(${jsArg(id)})">${OJO}<span>${n}</span></button>`; }
+function ultimaCod(c){
+  if(!c._ng||!c._ult) return '<span class="muted">—</span>';
+  return `<span class="sta-ult">${tagTipi(c._ult.tipi)}<small class="muted nw">${verFecha(c._ult.fg)}</small>${botonOjo(c)}</span>`;
+}
+async function verGestion(id){
+  const c=S.casos[id], num=c?c['Numero Autorizacion']:id;
+  let r; try{ r=await API.gestiones(id); }catch(e){ toast('No se pudo leer el historial: '+e.message); return; }
+  const g=(r&&r.gestiones)||[], cnt={};
+  g.forEach(x=>{ cnt[x.tipi]=(cnt[x.tipi]||0)+1; });
+  const resumen=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([t,n])=>`<span class="tag ${S.efectivas.includes(t)?'v':''}">${n} × ${esc(t)}</span>`).join(' ');
+  $('modal').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)STAapp.cerrarModal()"><div class="modal sta-historial" role="dialog" aria-modal="true" aria-label="Historial del caso ${esc(num)}">
+    <header><h3>Historial del caso · ${esc(num)}</h3><button class="x" aria-label="Cerrar" onclick="STAapp.cerrarModal()">×</button></header>
+    <div class="bd">${!g.length?'<p class="muted" style="margin:0">Este caso aún no tiene gestiones.</p>':`
+      <p class="sta-hist-res"><b>${g.length}</b> ${g.length===1?'gestión':'gestiones'}: ${resumen}</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Asesora</th><th>Codificación</th><th>Citas</th><th>Observación</th></tr></thead><tbody>
+      ${g.map((x,i)=>`<tr><td>${i+1}</td><td class="nw">${verFecha(x.fg)}</td><td class="nw">${horaG(x.fg)}</td><td>${x.asesora?esc(x.asesora):'<span class="muted">sin dato</span>'}</td><td>${tagTipi(x.tipi)}${x.origen==='historico'?' <small class="muted">(histórico)</small>':''}</td><td>${x.citas||''}</td><td>${esc(x.obs||'')}</td></tr>`).join('')}
+      </tbody></table></div>`}</div>
+    <footer><button class="btn" onclick="STAapp.cerrarModal()">Cerrar</button></footer>
+  </div></div>`;
+  const x=ROOT.querySelector('.sta-historial .x'); if(x) x.focus();
+}
 function misPendientes(){ return Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='pendiente')
   .sort((a,b)=>(a['Fecha Ingreso Sta']||'').localeCompare(b['Fecha Ingreso Sta']||'')); }
 function pintarBandeja(){
@@ -125,8 +152,8 @@ function pintarBandeja(){
   const lista=q? todos.filter(c=>S.columnas.some(k=>String(c[k]??'').toLowerCase().includes(q))) : todos;
   $('agBuscarInfo').textContent = q? `${lista.length} de ${todos.length}` : '';
   if(!todos.length){ $('agTabla').innerHTML=`<div class="card vacio">No tienes casos pendientes en tu bandeja.</div>`; return; }
-  $('agTabla').innerHTML = `<div class="tw"><table><thead><tr><th></th>${S.columnas.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Asignado</th></tr></thead><tbody>
-    ${lista.map(c=>`<tr><td><button class="btn pri sm" onclick="STAapp.abrirCodificar(${jsArg(c._id)})">Codificar</button></td>
+  $('agTabla').innerHTML = `<div class="tw"><table><thead><tr><th></th><th>Última codificación</th>${S.columnas.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Asignado</th></tr></thead><tbody>
+    ${lista.map(c=>`<tr><td><button class="btn pri sm" onclick="STAapp.abrirCodificar(${jsArg(c._id)})">Codificar</button></td><td>${ultimaCod(c)}</td>
       ${S.columnas.map(k=>`<td class="${CAMPOS_FECHA.includes(k)||k==='Numero Autorizacion'?'nw':''}">${verValor(k,c[k])}</td>`).join('')}
       <td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
   </tbody></table></div>`;
@@ -458,8 +485,8 @@ function pintarPendTodos(){
           <select class="inp" id="dest_${a.id}" aria-label="Pasar a otro agente" style="padding:5px 8px"><option value="">Pasar a…</option>${otros.map(o=>`<option value="${o.id}">${esc(o.nombre)}</option>`).join('')}</select>
           <button class="btn sm pri" onclick="STAapp.pasarSel('${a.id}')">Pasar</button>
         </div>
-        <div class="tw" style="max-height:340px"><table><thead><tr><th style="width:34px"><input type="checkbox" aria-label="Seleccionar todos" ${todos?'checked':''} onclick="STAapp.selTodos('${a.id}',this.checked)" title="Seleccionar todos"></th><th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Fecha Ingreso Sta</th><th>Asignado</th></tr></thead><tbody>
-        ${pend.slice(0,500).map(c=>`<tr><td><input type="checkbox" aria-label="Seleccionar ${esc(c['Numero Autorizacion'])}" ${sel.has(c._id)?'checked':''} onchange="STAapp.selUno('${a.id}',${jsArg(c._id)},this.checked)"></td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td><td>${esc(c['Descripcion Cups'])}</td><td class="nw">${verFecha(c['Fecha Ingreso Sta'],true)}</td><td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
+        <div class="tw" style="max-height:340px"><table><thead><tr><th style="width:34px"><input type="checkbox" aria-label="Seleccionar todos" ${todos?'checked':''} onclick="STAapp.selTodos('${a.id}',this.checked)" title="Seleccionar todos"></th><th>Numero Autorizacion</th><th>Última codificación</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Fecha Ingreso Sta</th><th>Asignado</th></tr></thead><tbody>
+        ${pend.slice(0,500).map(c=>`<tr><td><input type="checkbox" aria-label="Seleccionar ${esc(c['Numero Autorizacion'])}" ${sel.has(c._id)?'checked':''} onchange="STAapp.selUno('${a.id}',${jsArg(c._id)},this.checked)"></td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${ultimaCod(c)}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td><td>${esc(c['Descripcion Cups'])}</td><td class="nw">${verFecha(c['Fecha Ingreso Sta'],true)}</td><td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
         </tbody></table></div>${pend.length>500?`<p class="muted">Mostrando 500 de ${pend.length} (Seleccionar todos toma los ${pend.length})</p>`:''}`}</div>`}
     </div>`; }).join('');
 }
@@ -851,8 +878,8 @@ function pintarGestSup(){
     + (l.length>max?` · Se muestran las últimas ${max}. Para ver todas usa <b>Exportar a Excel</b>.`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
   const vis=l.slice(0,max), marcables=vis.filter(c=>!c._virtual), todos=marcables.length>0&&marcables.every(c=>selGest.has(c._id));
-  $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" ${todos?'checked':''} onchange="STAapp.marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
-    ${vis.map(c=>`<tr><td><input type="checkbox" aria-label="Marcar ${esc(c['Numero Autorizacion'])}" ${selGest.has(c._id)?'checked':''}${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="STAapp.marcarGest(${jsArg(c._id)},this.checked)"></td><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td></tr>`).join('')}
+  $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" ${todos?'checked':''} onchange="STAapp.marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th><th>Ver gestión</th></tr></thead><tbody>
+    ${vis.map(c=>`<tr><td><input type="checkbox" aria-label="Marcar ${esc(c['Numero Autorizacion'])}" ${selGest.has(c._id)?'checked':''}${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="STAapp.marcarGest(${jsArg(c._id)},this.checked)"></td><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td><td>${botonOjo(c)}</td></tr>`).join('')}
   </tbody></table></div>${l.length>max?`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas ${max} de ${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="STAapp.exportarGestionados()">Descargar todas (Excel)</button></div>`:''}`;
 }
 const selGest=new Set();
@@ -920,7 +947,7 @@ const dropEst=$('dropEst');
 dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });
 $('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });
 
-var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
+var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
 return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; } };
 }
