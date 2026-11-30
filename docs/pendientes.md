@@ -7,9 +7,26 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 30/11/2026 (producción 1.301.1)
+
+- **Mergeados el 30/11** (CI verde, `--match-head-commit`):
+  - #902, B1 de ORLANT (1.301.0). Las 4 preguntas a Edwin siguen en el bloque 2.
+  - #995, Inventario en el celular (1.301.1).
+  - #996, H-08 (solo docs).
+- **Cerrados hoy en esta lista** (revisado contra el código y el CHANGELOG):
+  - la contraseña temporal de CLIENTES_DASH (la cambió el usuario);
+  - los 429 de Docker (los secretos de Docker Hub ya existen);
+  - W10 y #966 (mergeados el 27/11 y el 25/11);
+  - del pedido 8 del 23/11: la plantilla de la base STA, el filtro «Servicio» al asignar y la plataforma de Gestión
+    humana y Sistemas;
+  - las vistas extra del Panel del Inventario (GH5).
+- **H-08:** A hecho, B bloqueado y C preparado (`docs/infraestructura.md`).
+- **Gestión humana:** el rol GESTION_HUMANA está encendido (`GH_ROL_ACTIVO=1`) y tiene su primera cuenta. Talento
+  humano aún no tiene empleados cargados.
+
 ## Estado al 26/11/2026 (producción 1.283.2)
 
-- **Fase W10 (borrar la réplica «MOBILIZE PRUEBAS API», v1.284.0):** PR con CI verde, SIN mergear. Falta: revisar el
+- ~~**Fase W10 (borrar la réplica «MOBILIZE PRUEBAS API», v1.284.0):** PR con CI verde, SIN mergear.~~ **Mergeado el 27/11** (#978, v1.298.0), con «OK borrar» y respaldo; queda solo lo de SSM de abajo. Texto original: falta revisar el
   dry-run con las cifras de producción y el «OK borrar» escrito del usuario; el merge lo hace el usuario (respaldo de
   menos de 24 h antes). Después, el usuario borra de SSM los parámetros que quedan sin uso: `WOLKVOX_AUTO_ACTIVO`,
   `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`.
@@ -44,13 +61,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - marcarle los clientes, Gerencia y Tickets se hace con la sesión del usuario;
   - **falta dejar anotada la verificación con «Ver como»**.
 - **PR abiertos, sin mergear:**
-  - **#966** (1.276.0): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico. Espera el OK del usuario.
-  - **#902** (B1): espera a Edwin.
+  - ~~**#966** (1.276.0)~~: mergeado.
+  - ~~**#902** (B1)~~: mergeado el 30/11 (v1.301.0).
 - **Para revisar (bajo):** en una captura a 375 px del portal de la asesora, una gráfica de Calidad salió montada sobre «Mis codificaciones» del STA. Parece un efecto de la captura por elemento, pero no se ha confirmado a mano.
 - **Sigue igual:**
   - WhatsApp de ORLANT por API (N3) apagado;
   - el buscador de autorización del STA más visible, para después;
-  - esperan a Edwin: #902, el mapa de skills de ORLANT, los nombres de las 14 asesoras de SURA y la lista de entidades de Isa.
+  - esperan a Edwin: ~~#902~~ (mergeado el 30/11), el mapa de skills de ORLANT, los nombres de las 14 asesoras de SURA y la lista de entidades de Isa.
 
 ## Estado al 25/11/2026 (producción 1.269.0)
 
@@ -59,14 +76,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - Noviembre (24/11 → 25/11): Flujo 23 → 24 días, 16 → 17 filas · Flujo por hora 58 → 61 · Tipificación 124 → 131 llamadas (salida 55 → 58, únicas 57 → 61) · Encuesta 78 → 83 · No conectadas 48 → 50 · Abandonadas 1 → 1.
   - La corrida de las 7:00 del 25/11 dio los mismos números. Cada corrida gasta unas 58 consultas (29 la réplica y 29 el real), lejos del tope de 2.800.
 - **Mergeados y desplegados el 25/11** (con OK del usuario, de a uno): #953 y #954 (docs y prueba), #952 «Ver como» en el celular (1.267.2), #955 accesibilidad (1.267.3), #956 Historial ligero (1.267.4), #957 Equidad con el estilo de la plataforma (1.268.0) y #950 Equidad para el cliente (1.269.0).
-- **PR abiertos, sin mergear:** **#902** (B1, citas asignadas en Total tráfico): espera a Edwin.
+- **PR abiertos, sin mergear:** ~~**#902** (B1, citas asignadas en Total tráfico): espera a Edwin.~~ Mergeado el 30/11.
 - **Equidad profesionales:**
   - Las 3 bases reales están cargadas en producción (24/11). **No recargar.**
   - **Visible para la cuenta cliente de ORLANT desde el 25/11** (OK de Edwin). La opción se activó por la interfaz, con la sesión del usuario.
   - Se verificó con «Ver como»: la pestaña aparece justo después de «Gestión de la base STA», con 403 / 305 / 256 citas e índices de 44,7 / 39,6 / 53,7 %.
 - **WhatsApp de ORLANT por API (N3):** sigue **apagado**. No se crea nada en SSM sin OK explícito.
 - **Gestión STA, para después (pedido de Edwin, 25/11):** que el buscador de autorización se vea más (hoy está en «Gestionados», arriba de la tabla).
-- **Esperan a Edwin:** #902, el mapa de skills de ORLANT, los nombres completos de las 14 asesoras de SURA con nombre estilo login y la lista de entidades de Isa (Equidad).
+- **Esperan a Edwin:** ~~#902~~ (mergeado el 30/11), el mapa de skills de ORLANT, los nombres completos de las 14 asesoras de SURA con nombre estilo login y la lista de entidades de Isa (Equidad).
 
 ## Estado al 24/11/2026 (producción 1.260.0)
 
@@ -86,7 +103,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **Mergeados el 24/11 con OK del usuario:** #932 (estos pendientes), #930 GH8 (v1.259.1) y #931 Fase M1, malla «casos especiales» A+B+C (v1.260.0).
 - **Malla, festivos (Fase M1):** con «festivo = descanso» no cambió ningún número. Lectura en producción del 24/11: la réplica no tiene malla en semanas con festivo; SURA tiene malla en las semanas del 02/11 y el 16/11 (lunes), pero ningún grupo trabaja los lunes.
   **Al armar diciembre:** a los grupos de SURA que trabajen el **08/12** o el **25/12**, marcarles la fila «Festivos» (con su horario). Si no, ese día les sale descanso.
-- **Esperan a Edwin:** **#902** (ORLANT, citas asignadas en Total tráfico). ~~**N2** (rama local).~~ N2 está en producción desde la v1.264.0 (#941).
+- **Esperan a Edwin:** ~~**#902** (ORLANT, citas asignadas en Total tráfico).~~ Mergeado el 30/11. ~~**N2** (rama local).~~ N2 está en producción desde la v1.264.0 (#941).
 - **Mobilize, Calidad de encuestas sin ID desde noviembre (causa encontrada el 24/11, solo lectura):**
   - Desde el 21/11 la consulta automática reemplaza la Encuesta de noviembre del MOBILIZE real, y ese módulo guardaba las encuestas **sin CONN_ID**.
   - Por eso noviembre tiene 16 mal calificadas «sin ID» y 0 pendientes.
@@ -117,7 +134,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - **réplica por la API:** sigue apagada (`WOLKVOX_LOGIN_ACTIVO`) hasta el OK del usuario;
   - **SURA por archivo:** funciona (falta su malla, ver arriba);
   - **MOBILIZE real:** necesita autorización nueva por escrito.
-- **Esperando a Edwin:** Malla fase 3 (Portal Asesor ampliado), N2 y #902 — ver el bloque 2.
+- **Esperando a Edwin:** Malla fase 3 (Portal Asesor ampliado). ~~N2 y #902~~ (en producción) — ver el bloque 2.
 - **Plan B de Wolkvox (agente en la oficina):** B1 hecho (v1.206.0, endpoint apagado). Decidido (18/11): `skill_1` día a día.
 - **Réplica completa con la API (pedido del 18/11):** Flujo, Flujo por hora, Tipificación de ingreso, Eficacia y únicas contestadas ya salen de la API (7/8 o mejor contra el manual); Encuesta 8/8. **Falta:** salida, abandonadas con detalle y WhatsApp. Detalle en `docs/plan-api-wolkvox.md` §10.9–10.10.
 
@@ -228,28 +245,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     `televentas-grabaciones` (falta saber dónde está configurada);
   - **C, sudo: preparado sin aplicar** (`docs/h08-parte-c-sudo.md`);
   - `inco-cli-migracion`: sin uso, se puede desactivar (lo decide el usuario).
-- **Contraseña temporal del usuario CLIENTES_DASH** — Prioridad ALTA.
-  Cómo se cierra: la cambias desde la propia plataforma (nunca queda en
-  el repo/commits/logs). Anotado 2026-10-02 (Fase 112), sigue sin
-  hacerse. **Fase 295 (09/11/2026):** el valor estaba escrito en la
-  bitácora desde la Fase 137; se retiró del archivo y una prueba
-  (`fase295-sin-contrasenas-en-docs`) impide que vuelva, pero sigue en
-  el historial de git de un repo público — rotarla ya no es opcional.
-  No va en una variable de entorno: las cuentas de la plataforma
-  guardan solo el hash bcrypt en la base y se rotan sin tocar código
-  (solo el admin maestro vive en `MASTER_ADMIN_PASSWORD_HASH`). Paso
-  manual: entrar como administrador › Usuarios › la cuenta de cliente
-  de ORLANT › menú de acciones de la fila (⋯) › «Cambiar contraseña» › escribir una nueva (12+
-  caracteres, no reutilizada) › Guardar; entregarla al cliente por un
-  canal privado (nunca por el chat de Claude ni por GitHub). Repetir
-  con cualquier otra cuenta que haya recibido esa misma clave. Efecto concreto más reciente: la verificación de cierre de
-  la Fase 137 (Parte C) no pudo confirmar el lado CLIENTES_DASH de
-  producción (`scripts/produccion/revision-final.js` espera 2 sesiones,
-  una por cada rol) — solo se verificó ADMINISTRADOR, en verde. Igual en
-  la Fase 139 (2026-10-13): el lado del cliente de Llamadas Únicas
-  (filtro Asesor oculto, mismos números que el admin) se confirmó en
-  local con el usuario demo; en producción queda pendiente hasta que
-  cambies la contraseña y avises (`revision-final.js` ya lo revisa).
+- ~~**Contraseña temporal del usuario CLIENTES_DASH**~~ — **Cerrado el 30/11/2026:** el usuario la cambió desde la
+  plataforma. La clave vieja sigue en el historial de git del repo público, pero ya no sirve. Opcional: correr
+  el lado del cliente de `scripts/produccion/revision-final.js`, que antes no se pudo por esta clave.
 - **Denominador del FCR por confirmar con Camila** (Fase 147, Parte C) —
   hoy la tarjeta usa la base "total" (todas las encuestas del mes, pedido de
   Edwin: 3 de 45 = 6,7 % en septiembre). La otra opción es "respondieron"
@@ -262,17 +260,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   al terminar el respaldo manual del 15/10/2026, el workflow dejó el puerto
   22 abierto solo para una IP, que parece ser la que ya estaba permitida
   antes. Confirmar a quién pertenece y si debe seguir ahí.
-- **Descargas de imágenes Docker con error 429 en CI/deploy** — Prioridad
-  MEDIA (hoy se resuelve relanzando el job). Elegiste la opción 1 (cuenta
-  gratuita de Docker Hub): el login condicionado (`docker/login-action`,
-  solo si existen los secretos `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`)
-  ya está en `main` desde la v1.40.1 (PR #403, 15/10/2026). Mientras no
-  existan los 2 secretos, el paso se salta y node se baja de ECR Public
-  como siempre. Cómo se cierra: creas el token y los 2 secretos (pasos en la
-  descripción del PR #403); el siguiente deploy ya inicia sesión.
-  Las 3 opciones están en `docs/historico/progress-fases.md`, Fase 139
-  (cierre). El 2026-10-14 (Fase 145) el 429 de `public.ecr.aws` volvió
-  a tumbar el docker-build 4 veces; en cada caso pasó al relanzar el job.
+- ~~**Descargas de imágenes Docker con error 429 en CI/deploy**~~ — **Cerrado (comprobado el 30/11/2026):** los
+  secretos `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` existen en el repo (revisado solo por nombre), así que el login
+  a Docker Hub del PR #403 ya corre. Si vuelve un 429, se relanza solo ese job, como siempre.
 - **Nombres de asesor para el cliente en Llamadas Únicas y de Salida** —
   decidido el 2026-10-14 (Fase 147, "OK nombres para cliente"): el cliente
   de **Mobilize** ve y filtra por asesor en las dos mitades (lista cerrada
@@ -401,21 +391,21 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     - qué hace hoy el HTML (cálculos y gráficas) que deba quedar igual.
 
   Cómo se cierra: respuestas de Edwin, y entonces se ajusta B1 antes de mergear y se arman B2, B3 y Equidad.
-- **Pedidos de Edwin del 23/11/2026 que solo se anotan** (pedido 8 de esa reunión; ninguno tiene código aún):
-  - **Plantilla de la base STA:** un archivo de ejemplo para descargar desde Gestión STA, con las columnas
+- **Pedidos de Edwin del 23/11/2026 que solo se anotan** (pedido 8 de esa reunión). **Actualización del 30/11: los 3 están hechos.**
+  - ~~**Plantilla de la base STA:**~~ **Hecho:** «Descargar plantilla» en Gestión STA › Cargar base (y otra para «Actualizar estado»). Texto original: un archivo de ejemplo para descargar desde Gestión STA, con las columnas
     que espera la carga. La única obligatoria hoy es `Numero Autorizacion` (`server/orlant-sta.js`, `cargar`);
     las que usan las gráficas son `Entidad`, `Servicio`, `Estado`, `Descripcion Cups`, `Fecha Ingreso Sta`,
     `Fecha Autorizacion` y `Fecha Expiracion`. Falta que Edwin confirme qué columnas lleva la plantilla y en
     qué orden, y si trae filas de ejemplo (inventadas, nunca reales).
-  - **Filtro «Servicio» en la asignación del STA:** al asignar casos, poder elegir solo los de uno o varios
+  - ~~**Filtro «Servicio» en la asignación del STA:**~~ **Hecho:** está en «Agentes y asignación» (y se corrigió para que muestre solo los servicios de la entidad elegida, ver CHANGELOG). Texto original: al asignar casos, poder elegir solo los de uno o varios
     servicios (columna `Servicio` de la base). Falta que Edwin diga si se combina con los filtros que ya hay
     y si aplica también a «Devolver» y «Pasar».
-  - **Plataforma de Gestión humana y Sistemas:** Edwin va a mandar un HTML con la idea. Se espera el
+  - ~~**Plataforma de Gestión humana y Sistemas:**~~ **Hecho:** llegó el HTML y se hizo por fases: Talento humano (GH1–GH8) e Inventario de sistemas (INV1–INV7). Texto original: Edwin va a mandar un HTML con la idea. Se espera el
     archivo; no se empieza nada hasta tenerlo. Cuando llegue: se revisa fuera del repo (puede traer datos
     reales) y se propone por fases, como se hizo con el Inventario.
   Cómo se cierra cada uno: respuesta de Edwin → fase propia con su PR.
 
-- **Inventario (diseño de Edwin), después de la I6** (19/11/2026): las 6 fases quedaron hechas (1.227.0–1.232.0). Lo único
+- ~~**Inventario (diseño de Edwin), después de la I6**~~ — **Cerrado:** las vistas extra del Panel se hicieron en GH5 (dona por estado, barras por tipo, sede y operación, ver CHANGELOG). Texto original (19/11/2026): las 6 fases quedaron hechas (1.227.0–1.232.0). Lo único
   del diseño que no se pasó son **vistas extra del Panel** (gráficas de estado por tipo y por sede); el Panel ya tiene
   los estados y el rendimiento. Preguntarle a Edwin si las quiere y cuáles, antes de hacerlas.
 
