@@ -7,7 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.306.0 — Noviembre 2026
+## v1.306.1 — Noviembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): el AHT y la espera de llamadas ya no se pierden por un día malo.**
+
+- Wolkvox a veces responde mal un día del reporte por hora. Ahora la plataforma espera 2 segundos entre días y,
+  si un día responde mal, lo vuelve a pedir hasta 3 veces (a los 5, 15 y 30 segundos).
+- Si ese día sigue fallando, queda marcado «sin dato» (no se inventa ningún número) y el resto del mes sí se guarda.
+  El Historial dice qué días faltan.
+- Solo la réplica de pruebas; la Clínica Aurora real no cambia.
+
 
 **Gestión STA (ORLANT): los Excel traen el historial de gestiones de cada caso.**
 

@@ -23395,3 +23395,22 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Verificación local:** arnés con la app real, SheetJS real y una API falsa (Brave): el Excel descargado trae las
   columnas en orden; sin errores de consola.
 - **Sigue:** el filtro de «N o más No contesta» espera a Edwin.
+
+## Réplica de Aurora: skill_7 con espera y reintentos por día (Fase AU10, v1.306.1, 2026-11-30)
+
+- **Contexto:** con un día por consulta (AU9), skill_7 siguió fallando en algunos días (el 3.er día de noviembre en la
+  franja de las 13:00; «Probar» del 05/10 también, aunque sea un solo día): HTTP 200 con un cuerpo que no es JSON. El
+  01/10, 01/11 y 02/11 responden bien. El mes quedaba sin AHT ni espera por un solo día.
+- **Pedido (usuario, 30/11, por escrito, dentro de la AU7-autorización):** resolverlo sin depender de soporte:
+  espaciado de 2 s, reintento por día (5 s, 15 s, 30 s) y, si sigue, «sin dato skill_7» sin inventar; el mes se guarda
+  con los demás días (para skill_7 deja de ser todo o nada) y el Historial dice qué días faltan. Anotado en `CLAUDE.md`.
+- **Cambio:**
+  - `wolkvox-destinos.js`: `skill7EsperaMs: 2000` y `skill7ReintentosMs: [5000, 15000, 30000]`, solo en
+    `aurora_replica`.
+  - `wolkvox-modulos.js`, `correrFlujoHora`: reintenta solo `respuesta_invalida` (no JSON); un 404 sigue la regla de
+    AU6 y cualquier otro error (404 con llamadas, tope, red) detiene el mes sin cambios, como antes. Los días sin dato
+    van a `res.diasSinDato`, la corrida queda «parcial» y el detalle dice «sin dato skill_7 en N días (dd, dd…)».
+    Su AHT y espera no se tocan. El tope del día cuenta 31 × 4 consultas por mes.
+  - MOBILIZE y ORLANT siguen igual (una consulta al mes, sin reintentos).
+- **Pruebas:** `faseAU7-aurora-aht-espera` (+4 casos AU10): espera de 2 s; un día que responde a la 3.ª vez entra;
+  un día que nunca responde queda sin dato y los demás se guardan; otros errores no se reintentan.

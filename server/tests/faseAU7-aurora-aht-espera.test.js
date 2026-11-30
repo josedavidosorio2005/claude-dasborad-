@@ -32,7 +32,9 @@ function falso(filas, { extra = {}, dia404 = [], diaNoJson = null } = {}) {
   };
   return f;
 }
-const correr = (f, mes, destino) => M.correrModulo('flujo_hora', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica' });
+const pausas = [];
+const dormir = async (ms) => { pausas.push(ms); }; // Fase AU10: sin esperar de verdad en las pruebas
+const correr = (f, mes, destino) => M.correrModulo('flujo_hora', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica', dormir });
 function flujo(campana, fecha, skill) {
   db.prepare("INSERT OR REPLACE INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES (?, ?, ?, 40, 38, '2026-11-30T00:00:00Z')").run(campana, fecha, skill);
 }
@@ -103,24 +105,80 @@ test('AU9: un 404 en un día SIN llamadas en el Flujo se salta; el mes se escrib
   assert.deepEqual(ahtDe(R, '2026-08-10', SK), { ahtSegundos: 300, waitTimeSegundos: 12 });
 });
 
-test('AU9: un 404 en un día CON llamadas, o una respuesta que no es JSON, es error y el mes queda igual', async () => {
+test('AU9: un 404 en un día CON llamadas es error y el mes queda igual', async () => {
   flujo(R, '2026-07-07', SK);
   const f = falso([fila('20260707', 9, SK, 3, 3, 0, { aht: '0:7:0' })], { dia404: ['20260707'] });
   const r = await correr(f, '2026-07');
   assert.equal(r.estado, 'error');
   assert.equal(f.dias.length, 7, 'se detiene en el primer día que falla, sin reintento');
   assert.deepEqual(ahtDe(R, '2026-07-07', SK), { ahtSegundos: null, waitTimeSegundos: null });
-  const f2 = falso([fila('20260707', 9, SK, 3, 3, 0, { aht: '0:7:0' })], { diaNoJson: '20260710' });
-  const r2 = await correr(f2, '2026-07');
-  assert.equal(r2.estado, 'error');
-  assert.match(r2.detalle, /respuesta_invalida/);
-  assert.deepEqual(ahtDe(R, '2026-07-07', SK), { ahtSegundos: null, waitTimeSegundos: null }, 'todo o nada por mes');
 });
 
 test('AU9: solo la réplica de Aurora va día por día; el tope cuenta 31 consultas por mes', () => {
   assert.equal(D.DESTINOS.aurora_replica.skill7PorDia, true);
   for (const k of ['real', 'orlant_replica']) assert.ok(!D.DESTINOS[k].skill7PorDia, k);
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'wolkvox-modulos.js'), 'utf8');
-  assert.ok(src.includes("nombre === 'flujo_hora' && dest.skill7PorDia ? 31"));
+  assert.ok(src.includes("nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length))"));
 });
 
+test('AU10: 2 s entre las consultas de días seguidos (no antes del primero)', async () => {
+  assert.equal(D.DESTINOS.aurora_replica.skill7EsperaMs, 2000);
+  pausas.length = 0;
+  const f = falso([]);
+  const r = await correr(f, '2026-06');
+  assert.equal(r.consultas, 30);
+  assert.equal(pausas.length, 29);
+  assert.ok(pausas.every((ms) => ms === 2000));
+});
+
+
+// ── Fase AU10 (usuario, 30/11/2026, dentro de la AU7-autorización): reintentos y «sin dato skill_7» ──
+function falsoNoJson(filas, fallos) {
+  // fallos: { 'AAAAMMDD': n } → ese día responde algo no JSON las primeras n veces (Infinity = siempre)
+  const f = falso(filas);
+  const base = f.fetch;
+  const vistos = {};
+  f.fetch = (url) => {
+    const dia = new URL(url).searchParams.get('date_ini').slice(0, 8);
+    vistos[dia] = (vistos[dia] || 0) + 1;
+    if (fallos[dia] && vistos[dia] <= fallos[dia]) { f.dias.push(dia); return Promise.resolve({ status: 200, json: () => Promise.reject(new Error('no es JSON')) }); }
+    return base(url);
+  };
+  return f;
+}
+
+test('AU10: un día que no es JSON se reintenta con 5, 15 y 30 s y, si responde, entra al mes', async () => {
+  assert.deepEqual([...D.DESTINOS.aurora_replica.skill7ReintentosMs], [5000, 15000, 30000]);
+  flujo(R, '2026-05-05', SK);
+  pausas.length = 0;
+  const f = falsoNoJson([fila('20260505', 9, SK, 3, 3, 0, { aht: '0:4:0', wait_time: '0:0:20' })], { '20260505': 2 });
+  const r = await correr(f, '2026-05');
+  assert.equal(r.estado, 'ok', r.detalle);
+  assert.equal(r.consultas, 33);
+  assert.deepEqual(pausas.filter((ms) => ms !== 2000), [5000, 15000]);
+  assert.deepEqual(ahtDe(R, '2026-05-05', SK), { ahtSegundos: 240, waitTimeSegundos: 20 });
+});
+
+test('AU10: si sigue sin ser JSON tras 3 reintentos, ese día queda «sin dato skill_7» y el mes se guarda con los demás', async () => {
+  flujo(R, '2026-04-03', SK);
+  flujo(R, '2026-04-06', SK);
+  db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = 111, waitTimeSegundos = 9 WHERE campana = ? AND fecha = ?').run(R, '2026-04-06');
+  pausas.length = 0;
+  const f = falsoNoJson([fila('20260403', 9, SK, 3, 3, 0, { aht: '0:2:0', wait_time: '0:0:05' }), fila('20260406', 9, SK, 3, 3, 0, { aht: '0:9:0' })], { '20260406': Infinity, '20260415': Infinity });
+  const r = await correr(f, '2026-04');
+  assert.equal(r.estado, 'parcial', r.detalle);
+  assert.equal(r.consultas, 30 + 6);
+  assert.deepEqual(r.diasSinDato, ['2026-04-06', '2026-04-15']);
+  assert.match(r.detalle, /2026-04: sin dato skill_7 en 2 días \(06, 15; no es JSON tras 3 reintentos; su AHT y espera no se tocan\)/);
+  assert.deepEqual(ahtDe(R, '2026-04-03', SK), { ahtSegundos: 120, waitTimeSegundos: 5 }, 'los demás días se guardan');
+  assert.deepEqual(ahtDe(R, '2026-04-06', SK), { ahtSegundos: 111, waitTimeSegundos: 9 }, 'el día sin dato no se toca ni se inventa');
+});
+
+test('AU10: otros errores (404 con llamadas, tope) no se reintentan', async () => {
+  flujo(R, '2026-03-02', SK);
+  const f = falso([], { dia404: ['20260302'] });
+  const r = await correr(f, '2026-03');
+  assert.equal(r.estado, 'error');
+  assert.equal(f.dias.length, 2);
+  for (const k of ['real', 'orlant_replica']) assert.ok(!D.DESTINOS[k].skill7ReintentosMs, k);
+});
