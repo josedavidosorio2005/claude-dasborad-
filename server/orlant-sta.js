@@ -66,6 +66,22 @@ function asegurarTablas(db) {
     CREATE INDEX IF NOT EXISTS idx_sta_casos_agente ON sta_casos (campana, agenteId, estado);
     CREATE INDEX IF NOT EXISTS idx_sta_casos_carga ON sta_casos (cargaId);
     -- (pedido 3 de Edwin, 23/11: eliminadaAt / eliminadaPor se agregan abajo si faltan)
+    -- Fase STA17 (pedido de Edwin, 30/11/2026): una fila por gestión, SOLO DE AGREGAR (nada la borra ni la
+    -- reescribe; regresar a disponibles no la toca). asesora = nombre en ese momento ('' = sin dato).
+    CREATE TABLE IF NOT EXISTS sta_gestiones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      numero TEXT NOT NULL,
+      fg TEXT NOT NULL,
+      agenteId INTEGER,
+      asesora TEXT NOT NULL DEFAULT '',
+      tipi TEXT NOT NULL,
+      obs TEXT NOT NULL DEFAULT '',
+      citas INTEGER NOT NULL DEFAULT 0,
+      origen TEXT NOT NULL,
+      createdAt TEXT NOT NULL
+    ); -- sin clave única: dos gestiones iguales el mismo día (p. ej. del histórico, sin hora) son dos gestiones
+    CREATE INDEX IF NOT EXISTS idx_sta_gestiones_numero ON sta_gestiones (campana, numero);
     CREATE TABLE IF NOT EXISTS sta_config (
       campana TEXT PRIMARY KEY,
       tipis TEXT NOT NULL,
@@ -374,9 +390,11 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
         if (cuenta) { res.cuentanDisponibles++; res.citas += citas; }
         const prev = JSON.stringify([Object.assign({ tipi, obs, fg: fgHora, citas: cuenta ? citas : 0, agente: agenteId, historico: true }, cuenta ? { cuenta: true } : {})]);
         if (!dryRun) ins.run(CAMPANA, k, JSON.stringify(d), cargaId, hoy, null, '', 'pendiente', '', '', '', 0, prev, hist);
+        if (!dryRun && tipi) registrarGestion(db, { numero: k, fg: fgHora, agenteId, tipi, obs, citas: cuenta ? citas : 0, origen: 'historico' }); // Fase STA17
       } else {
         res.gestionados++; res.citas += citas;
         if (!dryRun) ins.run(CAMPANA, k, JSON.stringify(d), cargaId, hoy, agenteId, fgHora, 'gestionado', tipi, obs, fgHora, citas, null, hist);
+        if (!dryRun && tipi) registrarGestion(db, { numero: k, fg: fgHora, agenteId, tipi, obs, citas, origen: 'historico' }); // Fase STA17
       }
     }
     if (!dryRun) {
@@ -497,6 +515,51 @@ function pasar(db, { agenteId, destinoId, cantidad, numeros }) {
   return { pasados: n };
 }
 
+// ── Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones que NUNCA se pierde ──
+// Cada gestión queda en sta_gestiones (solo se agrega). Nombre de la asesora del momento; sin asesora conocida, ''.
+function _nombreAsesora(db, agenteId) {
+  if (agenteId === null || agenteId === undefined || agenteId === '') return '';
+  const u = db.prepare('SELECT nombre FROM users WHERE id = ?').get(Number(agenteId));
+  return u && u.nombre ? String(u.nombre).slice(0, 120) : '';
+}
+function registrarGestion(db, { numero, fg, agenteId, tipi, obs, citas, origen }, soloSiNoExiste) {
+  if (!numero || !fg || !tipi) return false;
+  const ag = agenteId === null || agenteId === undefined || agenteId === '' || !Number.isFinite(Number(agenteId)) ? null : Number(agenteId);
+  // La migración no duplica (misma gestión: caso, fecha y hora, codificación); lo nuevo siempre se agrega.
+  if (soloSiNoExiste && db.prepare('SELECT 1 FROM sta_gestiones WHERE campana = ? AND numero = ? AND fg = ? AND tipi = ?').get(CAMPANA, String(numero), String(fg), String(tipi).slice(0, 200))) return false;
+  return db.prepare('INSERT INTO sta_gestiones (campana, numero, fg, agenteId, asesora, tipi, obs, citas, origen, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(CAMPANA, String(numero), String(fg), ag, _nombreAsesora(db, ag), String(tipi).slice(0, 200), String(obs || '').slice(0, MAX_OBS), Number(citas) || 0, String(origen), new Date().toISOString()).changes === 1;
+}
+// Migración (una vez, idempotente): lo que ya existe en sta_casos (gestiones anteriores «prev» y la gestión actual)
+// pasa a sta_gestiones. No inventa nada: sin asesora guardada queda '' («sin dato»). No cambia sta_casos.
+function migrarGestiones(db) {
+  asegurarTablas(db);
+  const out = { casos: 0, desdeAnteriores: 0, actuales: 0, sinAsesora: 0, yaEstaban: 0 };
+  db.transaction(() => {
+    for (const r of db.prepare('SELECT numero, agenteId, tipi, obs, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA)) {
+      out.casos++;
+      let prev = [];
+      try { prev = r.prev ? JSON.parse(r.prev) || [] : []; } catch (e) { prev = []; }
+      for (const g of prev) {
+        if (!g || !g.fg || !g.tipi) continue;
+        const ag = g.agente === undefined ? null : g.agente;
+        if (ag === null) out.sinAsesora++;
+        if (registrarGestion(db, { numero: r.numero, fg: g.fg, agenteId: ag, tipi: g.tipi, obs: g.obs, citas: g.citas, origen: g.historico ? 'historico' : 'anterior' }, true)) out.desdeAnteriores++; else out.yaEstaban++;
+      }
+      if (r.fg && r.tipi) {
+        if (registrarGestion(db, { numero: r.numero, fg: r.fg, agenteId: r.agenteId, tipi: r.tipi, obs: r.obs, citas: r.citas, origen: 'asesora' }, true)) out.actuales++; else out.yaEstaban++;
+      }
+    }
+  })();
+  return out;
+}
+// Historial de un caso, en orden (la primera gestión primero).
+function gestionesDe(db, numero) {
+  asegurarTablas(db);
+  return db.prepare('SELECT fg, agenteId, asesora, tipi, obs, citas, origen FROM sta_gestiones WHERE campana = ? AND numero = ? ORDER BY fg, id')
+    .all(CAMPANA, normClave(numero));
+}
+
 // ── Pedido de Edwin (23/11/2026): «Regresar a disponibles» desde Gestionados ──
 // Por codificación (todos los gestionados con esa tipificación, también las efectivas como «Agendado»)
 // o por casos marcados uno a uno. Cada caso vuelve a la bolsa libre (sin asesor, pendiente) para
@@ -566,10 +629,11 @@ function codificar(db, agenteId, numero, body, d) {
     if (!r || r.agenteId !== Number(agenteId) || (r.estado !== 'pendiente' && !esRell)) throw new StaError(409, 'Este caso ya no está en tu bandeja');
     let prev = r.prev ? JSON.parse(r.prev) : [];
     let nuevaRell = rell;
-    if (esRell) { prev = prev.concat([{ tipi: r.tipi, obs: r.obs, fg: r.fg, citas: r.citas || 0, rell: rell.cuando }]); nuevaRell = Object.assign({}, rell, { estado: 'hecha' }); }
+    if (esRell) { prev = prev.concat([{ tipi: r.tipi, obs: r.obs, fg: r.fg, citas: r.citas || 0, rell: rell.cuando, agente: r.agenteId }]); nuevaRell = Object.assign({}, rell, { estado: 'hecha' }); } // Fase STA17: + asesora
     if (cuando) nuevaRell = { cuando, estado: 'pendiente', avisado: false };
     db.prepare("UPDATE sta_casos SET estado = 'gestionado', tipi = ?, obs = ?, fg = ?, citas = ?, rell = ?, prev = ? WHERE id = ?")
       .run(tipi, obs, hoy, citas, nuevaRell ? JSON.stringify(nuevaRell) : null, prev.length ? JSON.stringify(prev) : null, r.id);
+    registrarGestion(db, { numero: r.numero, fg: hoy, agenteId: Number(agenteId), tipi, obs, citas, origen: 'asesora' }); // Fase STA17
     out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id));
   })();
   return out;
@@ -681,6 +745,7 @@ function resumen(db) {
 
 module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, esVolver,
+  registrarGestion, migrarGestiones, gestionesDe, // Fase STA17
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.303.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.304.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -634,6 +634,7 @@ mismo orden):
 - Fase AU8 — «Probar» describe una respuesta de Wolkvox que no es JSON (tipo, tamaño, inicio oculto) (v1.302.1, 2026-11-30)
 - Fase AU9 — Réplica de Aurora: skill_7 un día por consulta (ampliación de la AU7-autorización) (v1.302.2, 2026-11-30)
 - Fase STA16 — Gestión STA: «Regresar a disponibles (codificación · n)» en vez de «Regresar todos» (v1.303.0, 2026-11-30)
+- Fase STA17 — Gestión STA: historial de gestiones en `sta_gestiones` (solo de agregar) con migración y asesora en «volver a llamar» (v1.304.0, 2026-11-30)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
 - Fase STA (parte 3) — Pendientes de la prueba local (devolver/pasar/quitar, filtros, búsqueda e histórico, aviso con gestión abierta, 768 px) y tema oscuro con contraste AA; guion para Edwin (v1.240.0, 2026-11-21)
 - Fase A31 — Primeras franjas del MOBILIZE real con la API (21/11 00:05 y 7:00): noviembre real = réplica día por día, respaldo del manual guardado (8/25/67/35/33), julio y octubre intactos; corrección de horas de la A28 y sondeo nov/2025–jun/2026 (solo docs, 2026-11-21)
