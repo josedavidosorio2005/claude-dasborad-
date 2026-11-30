@@ -346,6 +346,20 @@ asumir en qué quedó una fase anterior.
     por el token de Aurora. Si una consulta pasa los 30 s, se para y se
     propone partir el mes (no se sube el tiempo máximo).
   - Por la sesión del usuario en el navegador, nunca por un workflow.
+- **AU7-autorización (escrita del usuario, 30/11/2026, Fase AU7):**
+  - **Qué se autoriza:** que la consulta automática (y «Ejecutar ahora» por meses cerrados) use `skill_7` (módulo
+    `flujo_hora`, **una consulta al mes**) **solo en la réplica «CLINICA AURORA PRUEBAS API»**, para completar el
+    **AHT y el tiempo de espera** de las llamadas en su Flujo diario.
+  - **Alcance:**
+    - solo las skills del Flujo del mapeo de Edwin (`LINEA DE ENTRADA`);
+    - **no** escribe la tabla de flujo por hora (`flujoHoraSoloAht`).
+  - **Reglas:** las mismas de AU2 (respaldo, todo o nada por mes, sin reintentos, tope de 2.800 consultas al día
+    por el token de Aurora).
+  - **Encendido:** se enciende añadiendo `flujo_hora` a `WOLKVOX_AURORA_AUTO_MODULOS` en SSM, y lo hace el
+    usuario.
+  - **Histórico:** junio a octubre de 2026 se cargan con «Ejecutar ahora» (`modulo: flujo_hora`), por la sesión
+    del usuario.
+  - **Aurora real:** sigue excluida. Pasar al real u otro uso de `skill_7` = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

@@ -205,10 +205,33 @@ function actualizarAhtEspera(db, mes, porDia, campana) {
 
 async function correrFlujoHora(opts, partes, res) {
   const meses = _auto().planDe(opts);
+  const dest = D.destino(opts.destino);
   for (const { mes, dias } of meses) {
     res.consultas++;
-    const { data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]);
+    let { data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]);
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo filas, sin cambios'); continue; }
+    // Fase AU7 (AU7-autorización, 30/11/2026): en la réplica de Aurora, skill_7 solo completa el AHT y la espera del
+    // Flujo diario: solo las skills del Flujo de Edwin y SIN escribir la tabla de flujo por hora.
+    if (dest.flujoHoraSoloAht) {
+      const AG = require('./wolkvox-agentes');
+      const skills = (dest.filtros && dest.filtros.flujoSkills) || [];
+      const antes = data.length;
+      data = data.filter((r) => r && typeof r === 'object' && AG.enLista(skills, String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name'))));
+      const fueraSk = antes - data.length;
+      if (!data.length) { partes.push(mes + ': ' + fueraSk + ' filas de otras skills fuera; ninguna del Flujo, sin cambios'); continue; }
+      const p0 = FH.flujoHoraParseFilas(hojaFlujoHora(data));
+      if (p0.error || (p0.avisos && p0.avisos.length)) {
+        res.estado = 'error'; res.error = 'respuesta_invalida';
+        partes.push(mes + ': respuesta no esperada (' + (p0.avisos && p0.avisos.length ? p0.avisos.length + ' filas inválidas' : 'faltan columnas') + '; campos: ' + wv.resumenSinValores(cuerpo).campos.join(',').slice(0, 300) + '), sin cambios');
+        return;
+      }
+      const fuera0 = p0.filas.filter((f) => f[0].slice(0, 7) !== mes || f[0] > dias[dias.length - 1]);
+      if (fuera0.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera0.length + ' filas fuera del rango pedido, sin cambios'); return; }
+      const ahtN = actualizarAhtEspera(opts.db, mes, ahtEsperaDiarios(data), opts.campana);
+      res.meses.push({ mes, filas: data.length, ahtEspera: ahtN });
+      partes.push(mes + ': ' + data.length + ' filas día-hora de la skill del Flujo (' + fueraSk + ' de otras skills fuera), AHT/espera en ' + ahtN + ' filas del Flujo, sin flujo por hora, con respaldo');
+      continue;
+    }
     const p = FH.flujoHoraParseFilas(hojaFlujoHora(data));
     if (p.error || (p.avisos && p.avisos.length)) {
       res.estado = 'error'; res.error = 'respuesta_invalida';

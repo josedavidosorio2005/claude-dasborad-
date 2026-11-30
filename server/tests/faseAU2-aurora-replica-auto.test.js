@@ -68,7 +68,8 @@ test('destino: réplica interna de Aurora, operación AURORA, apagada, con su li
   assert.equal(d.modulos, 'WOLKVOX_AURORA_AUTO_MODULOS');
   assert.equal(d.flujoPorModulos, true);
   for (const m of ['flujo', 'cdr', 'whatsapp']) assert.equal(D.moduloPermitido(d, m), true, m);
-  for (const m of ['flujo_hora', 'encuesta', 'no_conectadas', 'abandonadas']) assert.equal(D.moduloPermitido(d, m), false, m);
+  assert.equal(D.moduloPermitido(d, 'flujo_hora'), true, 'Fase AU7: skill_7 solo para AHT y espera'); // AU7-autorización (30/11)
+  for (const m of ['encuesta', 'no_conectadas', 'abandonadas']) assert.equal(D.moduloPermitido(d, m), false, m);
   assert.deepEqual([...d.filtros.flujoSkills], ['LINEA DE ENTRADA']);
   assert.deepEqual([...d.filtros.cdrSkills], ['LINEA DE ENTRADA', '-']);
   assert.deepEqual([...d.filtros.waSkills], ['CONFIRMACIONES WHATSAPP', 'RECORDACIONES 3 DIAS', 'WHATSAPP']);

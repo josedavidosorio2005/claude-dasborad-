@@ -23266,3 +23266,25 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - un 404 con llamadas, un mes sin Flujo y un 500 siguen siendo error;
   - la regla solo vale para destinos por tramos.
 
+## Réplica de Aurora: AHT y espera con skill_7 (Fase AU7, v1.302.0, 2026-11-30)
+
+- **Pedido y autorización (usuario, 30/11, «AU7-autorización» en `CLAUDE.md`):**
+  - usar `skill_7` (`flujo_hora`, una consulta al mes) solo en «CLINICA AURORA PRUEBAS API», para el AHT y la espera
+    de llamadas;
+  - la Aurora real sigue excluida;
+  - motivo: la comparación del 30/11 mostró que la real tiene AHT y espera (del archivo manual) y la réplica no,
+    porque `skill_1` no los trae.
+- **Cambio:**
+  - `server/wolkvox-destinos.js`: `flujo_hora` entra a `modulosPermitidos` de `aurora_replica`, con `flujoHoraSoloAht: true`;
+  - `server/wolkvox-modulos.js`, `correrFlujoHora`: con esa marca filtra a las skills del Flujo de Edwin
+    (`AG.enLista`, la misma regla que el Flujo), valida fechas y columnas, y **solo** completa `ahtSegundos` y
+    `waitTimeSegundos` del Flujo diario (`actualizarAhtEspera`, con respaldo). No escribe la tabla `flujo_hora`
+    (el tablero de Aurora no tiene esa pestaña y no estaba autorizado).
+  - MOBILIZE y ORLANT siguen igual.
+- **Pruebas:**
+  - nueva `faseAU7-aurora-aht-espera` (4): destino, ponderado con otras skills fuera, sin flujo por hora, el Aurora
+    real intacto, y una fila fuera del mes da error sin cambios;
+  - `faseAU2-aurora-replica-auto` ajustada.
+- **Para encenderlo:** el usuario añade `flujo_hora` a `WOLKVOX_AURORA_AUTO_MODULOS` en SSM. Después, el histórico
+  de junio a octubre se carga con «Ejecutar ahora» por mes (5 consultas en total).
+

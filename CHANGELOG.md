@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.302.0 — Noviembre 2026
+
+**Copia de pruebas de Aurora (API de Wolkvox): ya trae el AHT y el tiempo de espera de las llamadas.**
+
+- La copia de pruebas de Aurora pide a Wolkvox, una vez al mes, el reporte que trae el AHT (duración promedio de la
+  llamada) y el tiempo de espera, y los pone en «Tráfico de Llamadas».
+- Solo de la línea de entrada, como el resto del Flujo. No agrega pestañas nuevas.
+- Solo la copia de pruebas; la Aurora real no cambia.
+
 ## v1.301.2 — Noviembre 2026
 
 **Copia de pruebas de Aurora (API de Wolkvox): la tipificación de llamadas ya no se queda atascada por un domingo.**
