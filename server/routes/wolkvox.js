@@ -110,6 +110,38 @@ router.post(
   })
 );
 
+// Fase AU11 (autorización escrita del usuario, 30/11/2026): diagnóstico del AHT con cdr_1, solo la réplica de Aurora
+// (`diagnosticoAhtCdr` en su destino). Calcula en memoria, por día, el promedio de time_seg de las llamadas de entrada
+// contestadas; no guarda nada. Solo el administrador completo, una vez cada 2 min. Historial: solo conteos.
+const _ultimoDiagAht = new Map();
+router.post(
+  '/wolkvox/diagnostico-aht',
+  requireActor,
+  wrap(async (req, res) => {
+    const b = req.body || {};
+    const op = operacionPermitida(req, res, b.campana);
+    if (!op) return;
+    const D = require('../wolkvox-destinos');
+    const dest = D.destinoInterno(b.campana);
+    const wvAuto = require('../wolkvox-auto');
+    if (!dest || !dest.diagnosticoAhtCdr) return res.status(400).json({ error: 'El diagnóstico del AHT solo es para la réplica de Aurora', codigo: 'parametro' });
+    if (!wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
+    const espera = (_ultimoDiagAht.get(op) || 0) + 2 * 60 * 1000 - Date.now();
+    if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a pedirlo', codigo: 'espera' });
+    _ultimoDiagAht.set(op, Date.now());
+    try {
+      const r = await require('../wolkvox-modulos').diagnosticoAhtCdr({ db, mes: b.mes, destino: dest, fetchImpl: req.app.locals.wolkvoxFetch, dormir: req.app.locals.wolkvoxDormir });
+      logEvent('WOLKVOX_PRUEBA', null, actorLabel(req.actor), op + ' · diagnóstico AHT (cdr_1) · ' + r.mes + ' · ' + r.consultas + ' consultas · ' + r.llamadas + ' llamadas de entrada contestadas · sin guardar');
+      res.json(Object.assign({ ok: true, usoHoy: wv.usoDelDia(db, op) }, r));
+    } catch (e) {
+      if (!(e instanceof wv.WolkvoxError)) throw e;
+      logEvent('WOLKVOX_PRUEBA', null, actorLabel(req.actor), op + ' · diagnóstico AHT (cdr_1) · ' + b.mes + ' · error ' + e.codigo + (e.httpStatus ? ' ' + e.httpStatus : ''));
+      const status = e.codigo === 'sin_configurar' ? 409 : e.codigo === 'tope' || e.codigo === 'limite_wolkvox' ? 429 : e.codigo === 'rango' || e.codigo === 'reporte' ? 400 : 502;
+      res.status(status).json({ ok: false, error: e.message, codigo: e.codigo, httpStatus: e.httpStatus || null, consultas: e.consultas || null, usoHoy: wv.usoDelDia(db, op) });
+    }
+  })
+);
+
 // Fase W3 (17/11): «Diagnóstico de red». Mismo permiso que «Probar conexión» (admin + réplica
 // interna). Solo DNS, conexión TCP al 443 y saludo TLS: no envía token ni petición HTTP y no
 // gasta consultas del día. Una vez cada 30 s. Queda en el Historial (solo códigos).

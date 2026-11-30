@@ -7,7 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.306.1 — Noviembre 2026
+## v1.307.0 — Noviembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): el tiempo de espera de las llamadas ya está completo.**
+
+- La espera de cada día sale ahora del mismo reporte del Flujo, sin decimales, igual a como la muestra la Clínica
+  Aurora real (se comparó día por día de julio a noviembre: iguales los 114 días). Se completa también en los meses
+  ya cargados.
+- El reporte por hora queda solo para el AHT, con 5 segundos entre consultas.
+- Nueva revisión, solo para el administrador, que calcula el AHT con el detalle de llamadas sin guardar nada, para
+  compararlo con el de la Clínica Aurora real.
+- La Clínica Aurora real no cambia.
+
 
 **Réplica de Clínica Aurora (pruebas con la API): el AHT y la espera de llamadas ya no se pierden por un día malo.**
 

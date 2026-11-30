@@ -5823,3 +5823,14 @@ module.exports.agregarStaGestionOrlant = agregarStaGestionOrlant; // Fase STA: p
 module.exports.corregirItemSede33HLM = corregirItemSede33HLM; // Fase CM1: prueba
 module.exports.crearCampanasCalidadCM2 = crearCampanasCalidadCM2; // Fase CM2: prueba
 module.exports.CAMPANAS_CM2 = CAMPANAS_CM2;
+
+// Fase AU11 (usuario, 30/11/2026, dentro de la AU2/AU7-autorización): en la réplica «CLINICA AURORA PRUEBAS API» la
+// espera del Flujo de llamadas es el ASA de skill_1 sin decimales (truncado), como la Aurora real (114 de 114 días
+// iguales en jul–nov). Completa todos los meses ya cargados. Solo la réplica; nunca la Aurora real ni otra campaña.
+// Idempotente: CAST(asa AS INTEGER) es el mismo valor cada vez. Sin ASA, la espera no se toca.
+function esperaDesdeAsaAuroraReplica() {
+  const n = db.prepare("UPDATE calidad_nivel_servicio_diario SET waitTimeSegundos = CAST(asaSegundos AS INTEGER) WHERE campana = 'CLINICA AURORA PRUEBAS API' AND asaSegundos IS NOT NULL AND asaSegundos >= 0").run().changes;
+  if (n) console.log('[db] Fase AU11: espera desde el ASA en ' + n + ' filas del Flujo de la réplica de Aurora');
+}
+runOnceMigration('faseAU11_aurora_espera_desde_asa_v1', esperaDesdeAsaAuroraReplica);
+module.exports.esperaDesdeAsaAuroraReplica = esperaDesdeAsaAuroraReplica;

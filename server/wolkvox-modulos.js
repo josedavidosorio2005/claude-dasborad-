@@ -187,17 +187,20 @@ function reemplazarMesFlujoHora(db, mes, filas, campana) {
 
 // Pone AHT y espera en las filas del Flujo diario de la réplica que ya existen (las escribe skill_1).
 // Con respaldo del mes antes de cambiar. -> cuántas filas se actualizaron.
-function actualizarAhtEspera(db, mes, porDia, campana) {
+function actualizarAhtEspera(db, mes, porDia, campana, soloAht) {
   const CAMPANA = _campanaPermitida(campana);
   const desde = mes + '-01', hasta = ing.ultimoDiaDelMes(mes);
   let n = 0;
   db.transaction(() => {
     respaldarAntesDeCambiar(db, 'calidad_nivel_servicio_diario', { campana: CAMPANA, desde, hasta, guardadoPorNombre: QUIEN });
-    const up = db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = ?, waitTimeSegundos = ? WHERE campana = ? AND fecha = ? AND skillName = ?');
+    // Fase AU11: `soloAht` (réplica de Aurora): la espera sale del ASA de skill_1, skill_7 solo pone el AHT.
+    const up = soloAht
+      ? db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = ? WHERE campana = ? AND fecha = ? AND skillName = ?')
+      : db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = ?, waitTimeSegundos = ? WHERE campana = ? AND fecha = ? AND skillName = ?');
     for (const [k, v] of porDia) {
       const [fecha, skill] = k.split('|');
       if (fecha < desde || fecha > hasta) continue;
-      n += up.run(v.aht, v.espera, CAMPANA, fecha, skill).changes;
+      n += (soloAht ? up.run(v.aht, CAMPANA, fecha, skill) : up.run(v.aht, v.espera, CAMPANA, fecha, skill)).changes;
     }
   })();
   return n;
@@ -273,9 +276,9 @@ async function correrFlujoHora(opts, partes, res) {
       }
       const fuera0 = p0.filas.filter((f) => f[0].slice(0, 7) !== mes || f[0] > dias[dias.length - 1]);
       if (fuera0.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera0.length + ' filas fuera del rango pedido, sin cambios'); return; }
-      const ahtN = actualizarAhtEspera(opts.db, mes, ahtEsperaDiarios(data), opts.campana);
+      const ahtN = actualizarAhtEspera(opts.db, mes, ahtEsperaDiarios(data), opts.campana, !!dest.esperaDesdeAsa);
       res.meses.push({ mes, filas: data.length, ahtEspera: ahtN });
-      partes.push(mes + ': ' + data.length + ' filas día-hora de la skill del Flujo (' + fueraSk + ' de otras skills fuera), AHT/espera en ' + ahtN + ' filas del Flujo, sin flujo por hora, con respaldo');
+      partes.push(mes + ': ' + data.length + ' filas día-hora de la skill del Flujo (' + fueraSk + ' de otras skills fuera), ' + (dest.esperaDesdeAsa ? 'AHT' : 'AHT/espera') + ' en ' + ahtN + ' filas del Flujo, sin flujo por hora, con respaldo');
       continue;
     }
     const p = FH.flujoHoraParseFilas(hojaFlujoHora(data));
@@ -843,7 +846,55 @@ async function correrModulo(nombre, opts) {
   return terminar();
 }
 
+// Fase AU11 (autorización escrita del usuario, 30/11/2026): diagnóstico del AHT con cdr_1, SOLO de la réplica de Aurora
+// (`diagnosticoAhtCdr`). Pide cdr_1 del mes cerrado por tramos (como la Tipificación), con 5 s entre consultas, y
+// calcula EN MEMORIA, por día, el promedio de time_seg de las llamadas de ENTRADA contestadas (skill del Flujo, con
+// agente y time_seg > 0). No guarda nada: solo devuelve días, cantidad de llamadas y promedios en segundos.
+async function diagnosticoAhtCdr(opts) {
+  const db = opts.db;
+  const dest = D.destino(opts.destino);
+  if (!dest.diagnosticoAhtCdr) throw new wv.WolkvoxError('reporte', 'El diagnóstico del AHT solo es para la réplica de Aurora');
+  const plan = _auto().planMes(opts.mes, opts.ahora);
+  if (!plan) throw new wv.WolkvoxError('rango', 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + _auto().MESES_ATRAS_MAX);
+  const { mes, dias } = plan[0];
+  const env = opts.env || process.env;
+  const tramos = tramosCdr(dias, dest.cdrDiasPorConsulta);
+  if (wv.usoDelDia(db, dest.operacion, opts.ahora) + tramos.length > wv.topeDiario(env)) throw new wv.WolkvoxError('tope', 'No alcanza el tope de consultas de hoy');
+  const cred = opts.credenciales || wv.credenciales(dest.operacion, env);
+  if (!cred) throw new wv.WolkvoxError('sin_configurar', 'Falta el token o el servidor de Wolkvox de esta operación');
+  const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  const AG = require('./wolkvox-agentes');
+  const skills = (dest.filtros && dest.filtros.flujoSkills) || [];
+  const acc = new Map();
+  let consultas = 0, filas = 0, fuera = 0;
+  const o = { db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, cred, destino: dest.clave };
+  for (const t of tramos) {
+    if (consultas) await dormir(5000);
+    consultas++;
+    let data;
+    try { data = (await _pedir(o, 'cdr_1', t[0], t[t.length - 1])).data; }
+    catch (e) { if (tramoCdrSinLlamadas(db, dest, mes, t, e)) continue; e.consultas = consultas; throw e; }
+    for (const r of data) {
+      filas++;
+      if (!r || typeof r !== 'object') { fuera++; continue; }
+      const salida = _SALIDA.includes(String(_v(r, 'type_interaction') || '').trim().toLowerCase());
+      const skill = String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name'));
+      const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim();
+      const seg = Number(_v(r, 'time_seg'));
+      const dia = String(_v(r, 'date') || '').slice(0, 10);
+      if (salida || !agente || !(seg > 0) || !AG.enLista(skills, skill) || dia.slice(0, 7) !== mes) { fuera++; continue; }
+      const a = acc.get(dia) || { n: 0, s: 0 };
+      a.n++; a.s += seg;
+      acc.set(dia, a);
+    }
+  }
+  const porDia = [...acc.keys()].sort().map((d) => ({ dia: d, llamadas: acc.get(d).n, promedioSeg: Math.round(acc.get(d).s / acc.get(d).n) }));
+  const tot = porDia.reduce((x, d) => ({ n: x.n + d.llamadas, s: x.s + acc.get(d.dia).s }), { n: 0, s: 0 });
+  return { mes, consultas, filas, fuera, porDia, llamadas: tot.n, promedioMesSeg: tot.n ? Math.round(tot.s / tot.n) : null };
+}
+
 module.exports = {
+  diagnosticoAhtCdr, // Fase AU11
   tramosCdr, consultasCdrPorMes, // Fase AU3
   tramoCdrSinLlamadas, // Fase AU6
   hojaWhatsapp, WA_DESCARTADAS, // Fase N3

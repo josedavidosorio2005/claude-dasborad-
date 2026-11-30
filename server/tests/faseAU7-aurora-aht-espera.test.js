@@ -64,10 +64,10 @@ test('septiembre: 1 consulta; AHT y espera ponderados solo de la skill del Flujo
   assert.equal(r.consultas, 30, 'Fase AU9: un día por consulta (septiembre, 30 días)');
   assert.ok(f.apis.every((a) => a === 'skill_7'));
   assert.equal(f.urls.filter((u) => new URL(u).searchParams.get('date_ini').slice(0, 8) !== new URL(u).searchParams.get('date_end').slice(0, 8)).length, 0, 'cada consulta es de un solo día');
-  assert.deepEqual(ahtDe(R, '2026-09-03', SK), { ahtSegundos: 180, waitTimeSegundos: 17 }); // (120·3+360·1)/4; (20·4+5·1)/5
-  assert.deepEqual(ahtDe(R, '2026-09-04', SK), { ahtSegundos: 240, waitTimeSegundos: 30 });
+  assert.deepEqual(ahtDe(R, '2026-09-03', SK), { ahtSegundos: 180, waitTimeSegundos: null }); // (120·3+360·1)/4; AU11: la espera sale del ASA, no de skill_7
+  assert.deepEqual(ahtDe(R, '2026-09-04', SK), { ahtSegundos: 240, waitTimeSegundos: null });
   assert.equal(db.prepare('SELECT COUNT(*) n FROM flujo_hora WHERE campana = ?').get(R).n, 0, 'no escribe flujo por hora');
-  assert.match(r.detalle, /2026-09: 3 filas día-hora de la skill del Flujo \(1 de otras skills fuera\), AHT\/espera en 2 filas del Flujo, sin flujo por hora, con respaldo/);
+  assert.match(r.detalle, /2026-09: 3 filas día-hora de la skill del Flujo \(1 de otras skills fuera\), AHT en 2 filas del Flujo, sin flujo por hora, con respaldo/);
 });
 
 test('solo otras skills: sin cambios; nunca toca el Flujo del Aurora real', async () => {
@@ -81,7 +81,7 @@ test('solo otras skills: sin cambios; nunca toca el Flujo del Aurora real', asyn
   const f2 = falso([fila('20261005', 8, SK, 5, 5, 0, { aht: '0:1:0', wait_time: '0:0:2' })]);
   const r2 = await correr(f2, '2026-10');
   assert.equal(r2.estado, 'ok', r2.detalle);
-  assert.deepEqual(ahtDe(R, '2026-10-05', SK), { ahtSegundos: 60, waitTimeSegundos: 2 });
+  assert.deepEqual(ahtDe(R, '2026-10-05', SK), { ahtSegundos: 60, waitTimeSegundos: null });
   assert.deepEqual(ahtDe(AU, '2026-10-05', SK), { ahtSegundos: null, waitTimeSegundos: null }, 'el Aurora real no cambia');
 });
 
@@ -102,7 +102,7 @@ test('AU9: un 404 en un día SIN llamadas en el Flujo se salta; el mes se escrib
   assert.equal(r.estado, 'ok', r.detalle);
   assert.equal(r.consultas, 31);
   assert.match(r.detalle, /2026-08: 1 días sin llamadas en el Flujo \(404 de Wolkvox = sin registros\)/);
-  assert.deepEqual(ahtDe(R, '2026-08-10', SK), { ahtSegundos: 300, waitTimeSegundos: 12 });
+  assert.deepEqual(ahtDe(R, '2026-08-10', SK), { ahtSegundos: 300, waitTimeSegundos: null });
 });
 
 test('AU9: un 404 en un día CON llamadas es error y el mes queda igual', async () => {
@@ -121,14 +121,14 @@ test('AU9: solo la réplica de Aurora va día por día; el tope cuenta 31 consul
   assert.ok(src.includes("nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length))"));
 });
 
-test('AU10: 2 s entre las consultas de días seguidos (no antes del primero)', async () => {
-  assert.equal(D.DESTINOS.aurora_replica.skill7EsperaMs, 2000);
+test('AU10/AU11: 5 s entre las consultas de días seguidos (no antes del primero)', async () => {
+  assert.equal(D.DESTINOS.aurora_replica.skill7EsperaMs, 5000); // AU11: mínimo 5 s (pedido del usuario)
   pausas.length = 0;
   const f = falso([]);
   const r = await correr(f, '2026-06');
   assert.equal(r.consultas, 30);
   assert.equal(pausas.length, 29);
-  assert.ok(pausas.every((ms) => ms === 2000));
+  assert.ok(pausas.every((ms) => ms === 5000));
 });
 
 
@@ -155,8 +155,8 @@ test('AU10: un día que no es JSON se reintenta con 5, 15 y 30 s y, si responde,
   const r = await correr(f, '2026-05');
   assert.equal(r.estado, 'ok', r.detalle);
   assert.equal(r.consultas, 33);
-  assert.deepEqual(pausas.filter((ms) => ms !== 2000), [5000, 15000]);
-  assert.deepEqual(ahtDe(R, '2026-05-05', SK), { ahtSegundos: 240, waitTimeSegundos: 20 });
+  assert.deepEqual(pausas.slice(0, 7), [5000, 5000, 5000, 5000, 5000, 15000, 5000], 'días 1–4 con 5 s; el 5 se reintenta a los 5 y 15 s');
+  assert.deepEqual(ahtDe(R, '2026-05-05', SK), { ahtSegundos: 240, waitTimeSegundos: null });
 });
 
 test('AU10: si sigue sin ser JSON tras 3 reintentos, ese día queda «sin dato skill_7» y el mes se guarda con los demás', async () => {
@@ -170,7 +170,7 @@ test('AU10: si sigue sin ser JSON tras 3 reintentos, ese día queda «sin dato s
   assert.equal(r.consultas, 30 + 6);
   assert.deepEqual(r.diasSinDato, ['2026-04-06', '2026-04-15']);
   assert.match(r.detalle, /2026-04: sin dato skill_7 en 2 días \(06, 15; no es JSON tras 3 reintentos; su AHT y espera no se tocan\)/);
-  assert.deepEqual(ahtDe(R, '2026-04-03', SK), { ahtSegundos: 120, waitTimeSegundos: 5 }, 'los demás días se guardan');
+  assert.deepEqual(ahtDe(R, '2026-04-03', SK), { ahtSegundos: 120, waitTimeSegundos: null }, 'los demás días se guardan');
   assert.deepEqual(ahtDe(R, '2026-04-06', SK), { ahtSegundos: 111, waitTimeSegundos: 9 }, 'el día sin dato no se toca ni se inventa');
 });
 
