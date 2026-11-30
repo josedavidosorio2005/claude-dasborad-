@@ -371,6 +371,12 @@ asumir en qué quedó una fase anterior.
     mes**, con aviso en el Historial de qué días faltan. El tope del día cuenta 31 × 4 consultas por mes. Mismo
     alcance (solo la réplica, solo AHT y espera). Histórico de octubre a junio con el método que funcione, respetando
     el tope y fuera de 12:40–13:20.
+  - **Ampliación (usuario, 30/11/2026, por escrito, Fase AU11):** en la réplica, la **espera** del Flujo sale del
+    ASA de `skill_1` sin decimales (como la Aurora real: 114 de 114 días iguales en jul–nov), también en los meses ya
+    cargados (migración); `skill_7` queda solo para el AHT, con **mínimo 5 s entre consultas**. Diagnóstico del AHT
+    con `cdr_1` (`POST /api/wolkvox/diagnostico-aht`, solo administrador, solo la réplica): promedio de `time_seg`
+    de las llamadas de entrada contestadas, **en memoria, sin guardar**, para compararlo con la real; usarlo como
+    fuente del AHT necesita OK nuevo.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

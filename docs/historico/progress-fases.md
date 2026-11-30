@@ -23414,3 +23414,24 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - MOBILIZE y ORLANT siguen igual (una consulta al mes, sin reintentos).
 - **Pruebas:** `faseAU7-aurora-aht-espera` (+4 casos AU10): espera de 2 s; un día que responde a la 3.ª vez entra;
   un día que nunca responde queda sin dato y los demás se guardan; otros errores no se reintentan.
+
+## Réplica de Aurora: espera desde el ASA y diagnóstico del AHT con cdr_1 (Fase AU11, v1.307.0, 2026-11-30)
+
+- **Contexto:** comparación de solo lectura (30/11) del Flujo diario de LINEA DE ENTRADA, jul–nov: la espera de la
+  Aurora real es exactamente el ASA de `skill_1` truncado (114 de 114 días), y el ASA de la réplica es igual al de la
+  real. El AHT no sale de `skill_1`.
+- **Pedido (usuario, 30/11, por escrito):** espera desde el ASA de `skill_1` en la réplica para todos los meses;
+  diagnóstico del AHT con `cdr_1` (promedio de `time_seg` de entrada contestadas, en memoria, sin guardar) para
+  comparar con la real; mínimo 5 s entre consultas. Anotado en `CLAUDE.md`.
+- **Cambio:**
+  - `wolkvox-destinos.js` (`aurora_replica`): `esperaDesdeAsa`, `diagnosticoAhtCdr` y `skill7EsperaMs: 5000`.
+  - `wolkvox-auto.js` (Flujo): con `esperaDesdeAsa`, `waitTimeSegundos = floor(asa)`; sin ASA, no se inventa.
+  - `wolkvox-modulos.js`: `actualizarAhtEspera(..., soloAht)` (skill_7 solo pone el AHT en la réplica de Aurora);
+    `diagnosticoAhtCdr`: cdr_1 del mes cerrado por tramos de 7 días con 5 s entre consultas; por día, llamadas y
+    promedio de `time_seg` (entrada, con agente, skill del Flujo, `time_seg` > 0). No guarda nada ni devuelve datos
+    sensibles.
+  - `routes/wolkvox.js`: `POST /wolkvox/diagnostico-aht` (`{ campana, mes }`), solo administrador y solo la réplica
+    de Aurora, una vez cada 2 min; Historial `WOLKVOX_PRUEBA` solo con conteos.
+  - `db.js`: migración `faseAU11_aurora_espera_desde_asa_v1` (espera = ASA truncado en la réplica, todos los meses).
+- **Pruebas:** `faseAU11-aurora-espera-asa` (5); `faseAU7-aurora-aht-espera` ajustada (skill_7 ya no toca la espera
+  en Aurora); `fase118-matriz-acceso` declara la ruta.
