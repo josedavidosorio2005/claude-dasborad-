@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.302.1 — Noviembre 2026
+
+**Wolkvox: «Probar conexión» describe mejor una respuesta rara.**
+
+- Cuando Wolkvox contesta algo que no es lo esperado, «Probar conexión» ahora dice de qué tipo era, cuánto pesaba y
+  cómo empieza, con los números, las direcciones y las claves tapados. Sirve para saber qué pasa con el reporte del
+  AHT de la copia de pruebas de Aurora. No cambia ningún dato.
+
 ## v1.302.0 — Noviembre 2026
 
 **Copia de pruebas de Aurora (API de Wolkvox): ya trae el AHT y el tiempo de espera de las llamadas.**
