@@ -21715,6 +21715,31 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - **No revisado en producción:** las vistas de asesora y cliente (sin su sesión). Se probaron en local y quedan para la prueba con Edwin (`docs/orlant/sta/guia-prueba-edwin.md`).
   - Las capturas, que tenían nombres de asesoras, se borraron.
 
+## Fase B1 — ORLANT, plan de acción «mejoras»: citas y efectividad de agendamiento en Total tráfico (hecha el 2026-11-21 como v1.241.0; sale como v1.301.0, PR #902)
+
+- **Pedido (usuario, 21/11; plan de acción fuera del repo):**
+  - «Mejoras» (27/11) es el dashboard actual de ORLANT, en tres partes:
+    - **B1:** tarjetas «Citas asignadas» y «Efectividad de agendamiento» en Total tráfico, con efectividad = citas asignadas ÷ interacciones atendidas y realizadas (entrada + salida, llamadas + WhatsApp);
+    - **B2:** asistencia de citas con corte mensual (espera a Edwin);
+    - **B3:** filtro Total / Línea General / 3P / Llamadas / WhatsApp en esas tarjetas.
+  - «Equidad» (30/11) es el HTML de Equidad de Isa con carga semanal de su Excel (espera esos archivos).
+  - Para hoy: en local, revisar los datos, decir si B1 sale con lo que hay y, si se puede, empezarlo sin mergear.
+- **Datos que ya existen:**
+  - **Citas:** la tabla `agendas` (base cruda del Agendamiento, una fila por cita con `tipoLinea` General / 3P y la fecha de solicitud, sin canal). Es la misma que usa la Efectividad de Citas de la Fase 212 (agendas ÷ contestados de entrada).
+  - **Interacciones:** Total tráfico (Fase 219) ya calcula «Total contestados» = llamadas y WhatsApp contestados de entrada + todas las salidas (General + 3P + sin clasificar).
+  - Conclusión: **B1 sale con lo que hay**, sin archivo nuevo.
+- **Cambio:**
+  - **Servidor:** `totalTraficoPorMes` agrega por mes `citasAsignadas` (y la división General / 3P) y `efectividadAgendamiento` = citas ÷ contestados. Un mes sin agendas queda en `null`, nunca en 0.
+  - **Suma de varios meses:** suma las citas y las divide entre los contestados de esos mismos meses; nunca promedia porcentajes. Avisa qué meses no tienen agendas.
+  - **Pantalla:** dos tarjetas nuevas en Total tráfico, solo ORLANT (`TT_CITAS_CLIENTES`); Aurora y HLM no cambian. La exportación trae las dos columnas.
+- **Verificación local** (base desechable, datos ficticios; producción sin tocar):
+  - Con 875 citas (septiembre y octubre) sobre 3.690 contestados la efectividad da 23,7 %. Noviembre, sin agendas, sale en el aviso.
+  - Revisado a 1440 y 375 px, en claro y en oscuro: sin scroll horizontal y consola sin errores.
+- **Pruebas:**
+  - nueva `faseB1-orlant-citas-total-trafico` (3): por mes, suma de varios meses, servidor = pantalla, ruta y textos;
+  - `fase219-total-trafico` ajustada a los campos nuevos.
+- **Abierto:** las preguntas para Edwin del lunes 23/11 (definición de citas, denominador, si reemplaza a la Efectividad de Citas) están en `docs/pendientes.md`, junto con lo que falta para B2, B3 y Equidad.
+
 ## Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21, PR sin mergear)
 
 - **Pedido (usuario, 21/11):**
@@ -23196,3 +23221,9 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Monitoreos cargados** con la carga masiva: Bivett 3, Sascha Fitness 109 (42 WhatsApp/chat, 67 correo; 2 fechas mal escritas saltadas), Infondo 96, Cartera 95 (sin la fila de 2023-10). Todos enlazados a su cuenta (0 sin usuario). El de Consultorios **no se cargó** hasta que Edwin diga de qué consultorio es.
 - **Hospital La María:** los 2 archivos se volvieron a subir para completar la Codificación. Solo se actualizaron filas existentes (0 nuevas): siguen 16 en Sede 33 y 33 en Castilla, y las 49 tienen la codificación. Los 4 de Camila Zapata Ríos siguen sin usuario.
 - **Pendiente:** el formulario «Calificar» solo muestra el selector de canal en ORLANT (`canal` no es un campo de plantilla), así que un monitoreo de Sascha calificado a mano queda como «Llamada». Hoy «Correo» solo llega por la carga masiva.
+
+### Fase B1 — merge (30/11/2026, PR #902, v1.301.0)
+
+- **Pedido (usuario, 30/11):** mergear #902 hoy, con su autorización escrita: actualizar la rama con `main`, quitar «NO MERGEAR aún» y renumerar a la siguiente versión libre.
+- **Rama actualizada con `main`** (1.300.0 → **1.301.0**). Único conflicto de código, `public/js/total-trafico.js`: mientras B1 esperaba, `main` recibió el selector de canal de B3 (Total / Llamadas / WhatsApp, solo ORLANT). Se juntaron las dos: `totalTraficoSumaFilas(filas, canal)` suma ingresados y contestados del canal elegido, y las citas siguen divididas entre los contestados **totales** de los meses con agendas (las citas no traen canal). Con «Llamadas» o «WhatsApp» la tarjeta de efectividad dice «(todos los canales)». El servidor y la exportación no cambian respecto de B1.
+- **Siguen abiertas** con Edwin las preguntas 1–4 de `docs/pendientes.md` (definición de citas, denominador, si convive con la Efectividad de Citas, exportación/PDF); si cambia algo, va en una fase nueva.

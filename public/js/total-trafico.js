@@ -9,6 +9,10 @@
 'use strict';
 
 var _ttCampanaPorPanel = {};
+// Fase B1 (plan de accion, «mejoras» 27/11): tarjetas de citas solo donde las
+// pidieron (ORLANT: su tabla agendas es la base cruda del aplicativo).
+var TT_CITAS_CLIENTES = ['ORLANT'];
+function totalTraficoMuestraCitas(campana){ return TT_CITAS_CLIENTES.indexOf(campana) !== -1; }
 // B3 del plan de ORLANT (21/11/2026), parte «canal»: Total / Llamadas / WhatsApp en las tarjetas y la
 // gráfica de Total tráfico, solo para ORLANT. Sale de los mismos datos (cada mes ya viene separado por
 // canal desde el servidor). La parte «línea» (General / 3P) espera a Edwin: la entrada no trae línea.
@@ -71,7 +75,15 @@ function _ttPintarPanel(p, i){
     kpi(delMeses.length ? gdFmtValor(s.ingresados) : '—', 'Total ingresados · '+cTxt.ingresados+' · '+lbl) +
     kpi(delMeses.length ? gdFmtValor(s.contestados) : '—', 'Total contestados · '+cTxt.contestados+' · '+lbl) +
     kpi(delMeses.length && s.nivelAtencion !== null ? gdFmtValor(s.nivelAtencion*100, '%') : '—', 'Nivel de atención total · contestados ÷ ingresados · '+lbl) +
+    (totalTraficoMuestraCitas(campana) ?
+      kpi(s.citasAsignadas !== null ? gdFmtValor(s.citasAsignadas) : '—', 'Citas asignadas · agendas de Línea General y 3P · '+lbl) +
+      kpi(s.efectividadAgendamiento !== null ? gdFmtValor(s.efectividadAgendamiento*100, '%') : '—', 'Efectividad de agendamiento · citas asignadas ÷ interacciones atendidas y realizadas' + (canal && canal !== 'total' ? ' (todos los canales)' : '') + ' · '+lbl)
+      : '') +
     '</div>';
+  if(totalTraficoMuestraCitas(campana) && delMeses.length && s.mesesSinCitas.length){
+    html += '<p class="lu-aviso tt-nota-citas">Sin agendas cargadas en '+esc(s.mesesSinCitas.map(mesNombreLargo).join(', '))+
+      (s.citasAsignadas !== null ? ': las citas y la efectividad de agendamiento cuentan solo los meses con agendas.' : '.')+'</p>';
+  }
   // Fase 297: Aurora y HLM, lineas de ingreso por mes con su propio titulo.
   if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(campana)){ // Fase 300: + ORLANT
     html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes</div>';
@@ -108,10 +120,19 @@ function totalTraficoFilaCanal(f, canal){
   if(canal === 'whatsapp') return { ingresados: (f.whatsappEntrada||0) + (f.whatsappSalida||0), contestados: (f.whatsappContestados||0) + (f.whatsappSalida||0) };
   return { ingresados: f.ingresados || 0, contestados: f.contestados || 0 };
 }
+// Fase B1: citas solo de los meses con agendas, contra los contestados TOTALES de esos
+// mismos meses (igual que totalTraficoSuma del servidor). Las citas no tienen canal, así
+// que la efectividad de agendamiento no cambia con el botón Llamadas / WhatsApp.
 function totalTraficoSumaFilas(filas, canal){
-  var ing = 0, con = 0;
-  (filas || []).forEach(function(f){ var x = totalTraficoFilaCanal(f, canal); ing += x.ingresados; con += x.contestados; });
-  return { ingresados: ing, contestados: con, nivelAtencion: ing > 0 ? con / ing : null };
+  var ing = 0, con = 0, citas = null, conCitas = 0, sinCitas = [];
+  (filas || []).forEach(function(f){
+    var x = totalTraficoFilaCanal(f, canal); ing += x.ingresados; con += x.contestados;
+    if(f.citasAsignadas === null || f.citasAsignadas === undefined){ sinCitas.push(f.mes); return; }
+    citas = (citas || 0) + f.citasAsignadas; conCitas += f.contestados || 0;
+  });
+  return { ingresados: ing, contestados: con, nivelAtencion: ing > 0 ? con / ing : null,
+    citasAsignadas: citas, contestadosConCitas: conCitas,
+    efectividadAgendamiento: citas !== null && conCitas > 0 ? citas / conCitas : null, mesesSinCitas: sinCitas };
 }
 function totalTraficoCanalTexto(canal){
   if(canal === 'llamadas') return { ingresados: 'solo llamadas, de entrada y de salida', contestados: 'solo llamadas, incluye las de salida' };
@@ -175,5 +196,5 @@ function _ttDibujarLineas(i, filas, canal){
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoFilaCanal: totalTraficoFilaCanal, totalTraficoCanalTexto: totalTraficoCanalTexto, totalTraficoCanalAplica: totalTraficoCanalAplica, TT_CANALES: TT_CANALES };
+  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoMuestraCitas: totalTraficoMuestraCitas, totalTraficoFilaCanal: totalTraficoFilaCanal, totalTraficoCanalTexto: totalTraficoCanalTexto, totalTraficoCanalAplica: totalTraficoCanalAplica, TT_CANALES: TT_CANALES };
 }

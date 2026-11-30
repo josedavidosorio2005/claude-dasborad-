@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.301.0 — Noviembre 2026
+
+**ORLANT: dos tarjetas nuevas en «Total tráfico».**
+
+- **Citas asignadas:** cuántas citas se agendaron en los meses elegidos (Línea General y 3P).
+- **Efectividad de agendamiento:** citas asignadas ÷ interacciones atendidas y realizadas (llamadas y
+  WhatsApp, de entrada y de salida).
+- Si un mes todavía no tiene agendas cargadas, se avisa y ese mes no entra en el porcentaje.
+- Las citas no dicen por qué canal llegaron: con los botones «Llamadas» o «WhatsApp», estas dos tarjetas
+  siguen contando todos los canales (y lo dicen).
+- La exportación de «Total tráfico» trae las dos columnas nuevas.
+
 ## v1.300.0 — Noviembre 2026
 
 **Calidad: campañas nuevas de Edwin y la carga masiva lee más columnas.**
