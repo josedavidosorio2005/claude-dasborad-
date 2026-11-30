@@ -13,10 +13,20 @@ var _ttCampanaPorPanel = {};
 // pidieron (ORLANT: su tabla agendas es la base cruda del aplicativo).
 var TT_CITAS_CLIENTES = ['ORLANT'];
 function totalTraficoMuestraCitas(campana){ return TT_CITAS_CLIENTES.indexOf(campana) !== -1; }
+// B3 del plan de ORLANT (21/11/2026), parte «canal»: Total / Llamadas / WhatsApp en las tarjetas y la
+// gráfica de Total tráfico, solo para ORLANT. Sale de los mismos datos (cada mes ya viene separado por
+// canal desde el servidor). La parte «línea» (General / 3P) espera a Edwin: la entrada no trae línea.
+var _ttFilasPorPanel = {};
+var _ttTituloPorPanel = {};
+var _ttCanalPorPanel = {};
+var TT_CANALES = [{ v: 'total', t: 'Total' }, { v: 'llamadas', t: 'Llamadas' }, { v: 'whatsapp', t: 'WhatsApp' }];
+function totalTraficoCanalAplica(campana){ return String(campana || '').trim().toUpperCase() === 'ORLANT'; }
 
 async function _totalTraficoRenderPanel(p, i){
   var campana = p.campana;
+  if(_ttCampanaPorPanel[i] !== campana) delete _ttCanalPorPanel[i]; // otra campaña en el mismo panel: vuelve a «Total»
   _ttCampanaPorPanel[i] = campana;
+  _ttTituloPorPanel[i] = p.titulo;
   var host = document.getElementById('gd-p'+i);
   if(!host) return;
   var titulo = p.titulo || 'Total tráfico';
@@ -26,6 +36,17 @@ async function _totalTraficoRenderPanel(p, i){
   var filas = [];
   try{ filas = await apiRequest('GET','/calidad/total-trafico/mensual?campana='+encodeURIComponent(campana)) || []; }
   catch(e){ showToast(e.message, 'error'); }
+  _ttFilasPorPanel[i] = filas;
+  _ttPintarPanel(p, i);
+}
+
+function _ttPintarPanel(p, i){
+  var campana = p.campana;
+  var host = document.getElementById('gd-p'+i);
+  if(!host) return;
+  var titulo = p.titulo || 'Total tráfico';
+  var filas = _ttFilasPorPanel[i] || [];
+  var canal = totalTraficoCanalAplica(campana) ? (_ttCanalPorPanel[i] || 'total') : 'total';
   if(!filas.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       avisoPendienteHtml('Total tráfico', 'Sin tráfico cargado todavía (Tráfico de Llamadas, Tráfico de WhatsApp o Llamadas y WhatsApp de salida).') + '</div>'; // Fase 296
@@ -40,16 +61,23 @@ async function _totalTraficoRenderPanel(p, i){
     html += _gdAvisoSinDatosMesHtml('Total tráfico', _gdMeses().slice(-1)[0] || '', conDatos[conDatos.length-1], mesNombreLargo);
   }
   var delMeses = filas.filter(function(f){ return mesesTt.indexOf(f.mes) !== -1; });
-  var s = totalTraficoSumaFilas(delMeses);
+  var s = totalTraficoSumaFilas(delMeses, canal);
   var lbl = esc(gdMesesTarjetasTexto(mesesTt, !_gdMeses().length, mesNombreLargo));
+  var cTxt = totalTraficoCanalTexto(canal);
+  if(totalTraficoCanalAplica(campana)){
+    html += '<div class="gd-subtabs gd-botones-resaltados tt-canal" role="group" aria-label="Canal de Total tráfico">' + TT_CANALES.map(function(c){
+      var on = c.v === canal;
+      return '<button type="button" class="gd-subtab-btn' + (on ? ' on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-tt-canal="' + c.v + '" data-i="' + i + '">' + esc(c.t) + '</button>';
+    }).join('') + '</div>';
+  }
   var kpi = function(valor, etiqueta){ return '<div class="aurora-kpi gd-kpi"><div class="kv">'+valor+'</div><div class="kl">'+etiqueta+'</div></div>'; };
   html += '<div class="aurora-kpis">' +
-    kpi(delMeses.length ? gdFmtValor(s.ingresados) : '—', 'Total ingresados · llamadas y WhatsApp, de entrada y de salida · '+lbl) +
-    kpi(delMeses.length ? gdFmtValor(s.contestados) : '—', 'Total contestados · incluye todas las salidas · '+lbl) +
+    kpi(delMeses.length ? gdFmtValor(s.ingresados) : '—', 'Total ingresados · '+cTxt.ingresados+' · '+lbl) +
+    kpi(delMeses.length ? gdFmtValor(s.contestados) : '—', 'Total contestados · '+cTxt.contestados+' · '+lbl) +
     kpi(delMeses.length && s.nivelAtencion !== null ? gdFmtValor(s.nivelAtencion*100, '%') : '—', 'Nivel de atención total · contestados ÷ ingresados · '+lbl) +
     (totalTraficoMuestraCitas(campana) ?
       kpi(s.citasAsignadas !== null ? gdFmtValor(s.citasAsignadas) : '—', 'Citas asignadas · agendas de Línea General y 3P · '+lbl) +
-      kpi(s.efectividadAgendamiento !== null ? gdFmtValor(s.efectividadAgendamiento*100, '%') : '—', 'Efectividad de agendamiento · citas asignadas ÷ interacciones atendidas y realizadas · '+lbl)
+      kpi(s.efectividadAgendamiento !== null ? gdFmtValor(s.efectividadAgendamiento*100, '%') : '—', 'Efectividad de agendamiento · citas asignadas ÷ interacciones atendidas y realizadas' + (canal && canal !== 'total' ? ' (todos los canales)' : '') + ' · '+lbl)
       : '') +
     '</div>';
   if(totalTraficoMuestraCitas(campana) && delMeses.length && s.mesesSinCitas.length){
@@ -65,16 +93,40 @@ async function _totalTraficoRenderPanel(p, i){
   host.innerHTML = html;
 
   var filasMeses = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(filas, function(f){ return f.mes; }) : filas);
-  _ttDibujarGrafica(i, filasMeses);
+  _ttDibujarGrafica(i, filasMeses, canal);
+}
+
+// Cambiar de canal repinta con las filas ya traídas (sin volver a pedirlas al servidor).
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('[data-tt-canal]');
+    if(!b) return;
+    var i = b.getAttribute('data-i');
+    var canal = b.getAttribute('data-tt-canal');
+    if(!_ttFilasPorPanel[i] || _ttCanalPorPanel[i] === canal) return;
+    _ttCanalPorPanel[i] = canal;
+    _ttPintarPanel({ campana: _ttCampanaPorPanel[i], titulo: _ttTituloPorPanel[i] }, i);
+    var nb = document.querySelector('[data-tt-canal="'+canal+'"][data-i="'+i+'"]');
+    if(nb) nb.focus();
+  });
 }
 
 // Totales sumados de varios meses (nunca el promedio de los %).
-// Fase B1: citas solo de los meses con agendas, contra los contestados de esos
-// mismos meses (igual que totalTraficoSuma del servidor).
-function totalTraficoSumaFilas(filas){
+// B3 (canal): 'total' (por defecto, igual que antes), 'llamadas' o 'whatsapp'. Cada salida cuenta
+// como contestada (decisión de Edwin, Fase 219), también dentro de su canal.
+function totalTraficoFilaCanal(f, canal){
+  f = f || {};
+  if(canal === 'llamadas') return { ingresados: (f.llamadasEntrada||0) + (f.llamadasSalida||0), contestados: (f.llamadasContestadas||0) + (f.llamadasSalida||0) };
+  if(canal === 'whatsapp') return { ingresados: (f.whatsappEntrada||0) + (f.whatsappSalida||0), contestados: (f.whatsappContestados||0) + (f.whatsappSalida||0) };
+  return { ingresados: f.ingresados || 0, contestados: f.contestados || 0 };
+}
+// Fase B1: citas solo de los meses con agendas, contra los contestados TOTALES de esos
+// mismos meses (igual que totalTraficoSuma del servidor). Las citas no tienen canal, así
+// que la efectividad de agendamiento no cambia con el botón Llamadas / WhatsApp.
+function totalTraficoSumaFilas(filas, canal){
   var ing = 0, con = 0, citas = null, conCitas = 0, sinCitas = [];
   (filas || []).forEach(function(f){
-    ing += f.ingresados || 0; con += f.contestados || 0;
+    var x = totalTraficoFilaCanal(f, canal); ing += x.ingresados; con += x.contestados;
     if(f.citasAsignadas === null || f.citasAsignadas === undefined){ sinCitas.push(f.mes); return; }
     citas = (citas || 0) + f.citasAsignadas; conCitas += f.contestados || 0;
   });
@@ -82,11 +134,16 @@ function totalTraficoSumaFilas(filas){
     citasAsignadas: citas, contestadosConCitas: conCitas,
     efectividadAgendamiento: citas !== null && conCitas > 0 ? citas / conCitas : null, mesesSinCitas: sinCitas };
 }
+function totalTraficoCanalTexto(canal){
+  if(canal === 'llamadas') return { ingresados: 'solo llamadas, de entrada y de salida', contestados: 'solo llamadas, incluye las de salida' };
+  if(canal === 'whatsapp') return { ingresados: 'solo WhatsApp, de entrada y de salida', contestados: 'solo WhatsApp, incluye los de salida' };
+  return { ingresados: 'llamadas y WhatsApp, de entrada y de salida', contestados: 'incluye todas las salidas' };
+}
 
 // 2 barras por mes: Total llamadas + WhatsApp (ingresados) y Total contestados.
 // Fase 297: Aurora y HLM, 3 lineas de ingreso (_ttDibujarLineas).
-function _ttDibujarGrafica(i, filas){
-  if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(_ttCampanaPorPanel[i])){ _ttDibujarLineas(i, filas); return; } // Fase 300: + ORLANT
+function _ttDibujarGrafica(i, filas, canal){
+  if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(_ttCampanaPorPanel[i])){ _ttDibujarLineas(i, filas, canal); return; } // Fase 300: + ORLANT
   var ds = [
     { label: 'Total llamadas + WhatsApp', data: filas.map(function(f){ return f.ingresados; }), backgroundColor: (typeof colorSerie==='function' ? colorSerie('principal') : '#004150'), borderRadius: 4 },
     { label: 'Total contestados', data: filas.map(function(f){ return f.contestados; }), backgroundColor: (typeof colorSerie==='function' ? colorSerie('secundaria') : '#3DA2DB'), borderRadius: 4 },
@@ -111,7 +168,7 @@ function _ttDibujarGrafica(i, filas){
 // llamadas ingresadas + WhatsApp ingresados, Llamadas ingresadas (naranja) y
 // WhatsApp ingresados (verde). Valor encima de cada punto, leyenda abajo. Sin
 // contestados ni salida: esos siguen en las tarjetas de arriba.
-function _ttDibujarLineas(i, filas){
+function _ttDibujarLineas(i, filas, canal){
   var s = totalTraficoSeriesIngreso(filas);
   var col = graficasLineasColores(typeof temaActual === 'function' && temaActual() === 'dark');
   var linea = function(label, data, color, orden){
@@ -124,6 +181,9 @@ function _ttDibujarLineas(i, filas){
     linea('Llamadas ingresadas', s.llamadas, col.llamadas, 2),
     linea('WhatsApp ingresados', s.whatsapp, col.whatsapp, 3),
   ];
+  // B3 (canal): con «Llamadas» o «WhatsApp» queda solo esa línea.
+  if(canal === 'llamadas') ds = [ds[1]];
+  else if(canal === 'whatsapp') ds = [ds[2]];
   var o = loFmt(lo());
   o.plugins.legend = { position: 'bottom', labels: { font: { size: 12 }, boxWidth: 12, padding: 10, usePointStyle: true, color: leyendaColorTexto() } };
   o.plugins.datalabels = Object.assign({}, o.plugins.datalabels, { align: 'top', anchor: 'center', offset: 4,
@@ -136,5 +196,5 @@ function _ttDibujarLineas(i, filas){
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoMuestraCitas: totalTraficoMuestraCitas };
+  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoMuestraCitas: totalTraficoMuestraCitas, totalTraficoFilaCanal: totalTraficoFilaCanal, totalTraficoCanalTexto: totalTraficoCanalTexto, totalTraficoCanalAplica: totalTraficoCanalAplica, TT_CANALES: TT_CANALES };
 }

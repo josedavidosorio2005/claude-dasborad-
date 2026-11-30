@@ -7,64 +7,128 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 19/11/2026 (producción 1.223.0)
+## Estado al 26/11/2026 (producción 1.283.2)
 
-- **Hecho hoy (19/11):**
-  - **Wolkvox, consulta automática:** las corridas de las 00:05 y las 7:00 terminaron bien. En cada una
-    corrieron los 4 reportes: Flujo (`skill_1`), flujo_hora (`skill_7`), cdr (`cdr_1`) y encuesta (`diagram_4`),
-    todos con respaldo y 21 consultas por corrida. Ya no hay bloqueo de red con Wolkvox.
-  - **Comparación de la réplica con el manual** (solo lectura, 8 días comunes del 03 al 12/11):
-    - iguales en todos los días: Flujo (llamadas, contestadas, abandonadas y NS 20 s), Flujo por hora
-      (25/25 celdas) y Encuesta (8/8);
-    - AHT 7/8 y espera 8/8, con una diferencia de ±1 s (el 03/11, AHT 269 contra 272 s);
-    - Tipificación de ingreso, Eficacia y únicas contestadas 7/8: el 04/11 falta una llamada en la API.
-  - **Horarios de SURA (noviembre, por archivo):** 10 días, 25 agentes y 161 sesiones.
-    - 4 agentes se enlazaron solos por nombre exacto;
-    - 19 se enlazaron a mano con OK del usuario (`MALLA_ENLACE`, tabla `malla_agente_enlace`);
-    - quedan 2 sin enlace a propósito: los agentes de prueba de Wolkvox;
-    - las 23 asesoras activas de SURA quedaron enlazadas.
-  - **Revisión en producción**, solo lectura, con «Ver como» (admin, supervisor, asesora y sistemas) a 1440 y 375 px:
-    - funcionan el menú en cuadrícula (4 columnas en 1440 y 1 en 375), Tickets, las ventanas a pantalla completa
-      (no se cierran con Escape ni con clic afuera, sí con «Cerrar»), Calidad sin heredar plantillas al cambiar
-      de usuario, la Malla con selector de mes, «Mi malla» de la asesora y el Inventario con las actas;
-    - 0 errores de consola y sin desborde lateral.
-  - **Fase 372 (v1.223.0):** Inventario de sistemas E4, formularios editables por Sistemas.
+- **Fase W10 (borrar la réplica «MOBILIZE PRUEBAS API», v1.284.0):** PR con CI verde, SIN mergear. Falta: revisar el
+  dry-run con las cifras de producción y el «OK borrar» escrito del usuario; el merge lo hace el usuario (respaldo de
+  menos de 24 h antes). Después, el usuario borra de SSM los parámetros que quedan sin uso: `WOLKVOX_AUTO_ACTIVO`,
+  `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`.
+
+## Estado al 25/11/2026, cierre de la tarde (producción 1.275.1)
+
+- **Mergeados y desplegados el 25/11 en la tarde** (CI verde, `--match-head-commit`, `/api/health` comprobado):
+  - #959, «Actualizar estado» del STA (1.270.0);
+  - #960, usuarios de Gerencia con «Acceso a clientes», para Jairo (1.271.0);
+  - #961, cédula y nombre en el Inventario (1.272.0);
+  - #962, Equidad por mes (1.273.0);
+  - #963, trazabilidad, filtro «Mes» e histórico del STA (1.274.0);
+  - #964, la gestión del histórico de los disponibles con codificación cuenta (1.275.0);
+  - #965, «Cargar histórico» hasta 8 MB (1.275.1).
+- **Equidad profesionales:**
+  - visible para la cuenta cliente de ORLANT (#950, OK de Edwin);
+  - desde la 1.273.0 se carga por base y mes, con filtro «Mes» en el dashboard;
+  - lo ya cargado quedó en el mes de sus citas, por migración.
+- **Gestión STA de ORLANT:**
+  - «Actualizar estado»: solo «En proceso» y «Sin contacto» se gestionan, el resto queda «Fuera de gestión»;
+  - «Cambios de estado» dice quién hizo cada cambio;
+  - «Gráficas» y «Gestionados» tienen filtro «Mes».
+- **Histórico del STA cargado en producción** (OK del usuario, por la interfaz, con su sesión, en el orden noviembre → octubre → septiembre). Cada archivo cuadró con la revisión aprobada antes de confirmarlo.
+  - La base quedó con **6.770 casos**:
+    - 5.425 gestionados (septiembre 4.009, octubre 1.132, noviembre 284);
+    - 1.102 disponibles sin asignar;
+    - 243 asignados pendientes.
+  - Las gestiones del histórico de casos disponibles que cuentan son **1.102** (noviembre 345, octubre 367, septiembre 390).
+  - Septiembre primero dio 413 por tamaño, sin escribir nada; se cargó después de #965.
+- **Jairo (Gerencia):**
+  - el código está en producción desde la 1.271.0;
+  - marcarle los clientes, Gerencia y Tickets se hace con la sesión del usuario;
+  - **falta dejar anotada la verificación con «Ver como»**.
+- **PR abiertos, sin mergear:**
+  - **#966** (1.276.0): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico. Espera el OK del usuario.
+  - **#902** (B1): espera a Edwin.
+- **Para revisar (bajo):** en una captura a 375 px del portal de la asesora, una gráfica de Calidad salió montada sobre «Mis codificaciones» del STA. Parece un efecto de la captura por elemento, pero no se ha confirmado a mano.
+- **Sigue igual:**
+  - WhatsApp de ORLANT por API (N3) apagado;
+  - el buscador de autorización del STA más visible, para después;
+  - esperan a Edwin: #902, el mapa de skills de ORLANT, los nombres de las 14 asesoras de SURA y la lista de entidades de Isa.
+
+## Estado al 25/11/2026 (producción 1.269.0)
+
+- **Lectura del 25/11** (solo lectura, solo conteos, sesión del administrador en un perfil aparte de Brave, borrado al terminar):
+  - La consulta automática de Wolkvox de las **00:05** salió igual que la del 24/11: los **6 módulos bien** en la réplica y en el MOBILIZE real, sin errores y con respaldo. Los números de la réplica y del real son idénticos.
+  - Noviembre (24/11 → 25/11): Flujo 23 → 24 días, 16 → 17 filas · Flujo por hora 58 → 61 · Tipificación 124 → 131 llamadas (salida 55 → 58, únicas 57 → 61) · Encuesta 78 → 83 · No conectadas 48 → 50 · Abandonadas 1 → 1.
+  - La corrida de las 7:00 del 25/11 dio los mismos números. Cada corrida gasta unas 58 consultas (29 la réplica y 29 el real), lejos del tope de 2.800.
+- **Mergeados y desplegados el 25/11** (con OK del usuario, de a uno): #953 y #954 (docs y prueba), #952 «Ver como» en el celular (1.267.2), #955 accesibilidad (1.267.3), #956 Historial ligero (1.267.4), #957 Equidad con el estilo de la plataforma (1.268.0) y #950 Equidad para el cliente (1.269.0).
+- **PR abiertos, sin mergear:** **#902** (B1, citas asignadas en Total tráfico): espera a Edwin.
+- **Equidad profesionales:**
+  - Las 3 bases reales están cargadas en producción (24/11). **No recargar.**
+  - **Visible para la cuenta cliente de ORLANT desde el 25/11** (OK de Edwin). La opción se activó por la interfaz, con la sesión del usuario.
+  - Se verificó con «Ver como»: la pestaña aparece justo después de «Gestión de la base STA», con 403 / 305 / 256 citas e índices de 44,7 / 39,6 / 53,7 %.
+- **WhatsApp de ORLANT por API (N3):** sigue **apagado**. No se crea nada en SSM sin OK explícito.
+- **Gestión STA, para después (pedido de Edwin, 25/11):** que el buscador de autorización se vea más (hoy está en «Gestionados», arriba de la tabla).
+- **Esperan a Edwin:** #902, el mapa de skills de ORLANT, los nombres completos de las 14 asesoras de SURA con nombre estilo login y la lista de entidades de Isa (Equidad).
+
+## Estado al 24/11/2026 (producción 1.260.0)
+
+- **Hecho del 20 al 24/11** (detalle en `PROGRESS.md` y `docs/historico/progress-fases.md`):
+  - **Gestión humana:**
+    - «Talento humano» (la app de Edwin dentro de SinCo) guarda en la plataforma, también los soportes (GH1–GH3).
+    - Salario y sede son obligatorios (GH6, v1.258.1, #928).
+    - El Inventario de sistemas ve las «Novedades de Gestión Humana» (GH4).
+    - El Inventario se ve como el diseño de Edwin (GH5, v1.258.0, #927).
+    - La Gestión humana anterior (personal por campaña) se retiró (GH7, v1.259.0, #929). Respaldo antes del merge, fuera del repo: 0 registros. `GH_ROL_ACTIVO` sigue apagado.
+  - **Verificado en producción el 24/11** (solo lectura, sesión del administrador, escrituras bloqueadas):
+    - #927 (todas las vistas del Inventario), #928 (avisos de salario y sede) y #929 (tarjeta y menú fuera, `/gh/personal` 410, tablero 404).
+    - Talento humano, el Inventario, Gerencia y los 8 tableros de clientes abren con 0 errores de consola.
+    - Mobilize «Calidad de encuestas» (Fase 331): pestaña con 0 pendientes y 20 resueltas, sin teléfonos, aviso de las 16 sin ID; filtro «Origen» con 3 opciones; botón «Monitoreo» en las 4 preguntas de la Encuesta, el modal abre y cierra con Escape. Sin desborde a 1440 ni a 375 px.
+  - **STA de ORLANT:** el filtro «Servicio» va en cascada (STA7) y hay «Descargar plantilla» (STA8). Ticket #3 de SURA (ID de agente automático en Calificar).
+  - **Wolkvox:** el MOBILIZE real llena noviembre por la API (A29); el hueco de julio y las no conectadas (A30–A32); la réplica de ORLANT con la API (N6, apagada hasta el OK).
+- **Mergeados el 24/11 con OK del usuario:** #932 (estos pendientes), #930 GH8 (v1.259.1) y #931 Fase M1, malla «casos especiales» A+B+C (v1.260.0).
+- **Malla, festivos (Fase M1):** con «festivo = descanso» no cambió ningún número. Lectura en producción del 24/11: la réplica no tiene malla en semanas con festivo; SURA tiene malla en las semanas del 02/11 y el 16/11 (lunes), pero ningún grupo trabaja los lunes.
+  **Al armar diciembre:** a los grupos de SURA que trabajen el **08/12** o el **25/12**, marcarles la fila «Festivos» (con su horario). Si no, ese día les sale descanso.
+- **Esperan a Edwin:** **#902** (ORLANT, citas asignadas en Total tráfico). ~~**N2** (rama local).~~ N2 está en producción desde la v1.264.0 (#941).
+- **Mobilize, Calidad de encuestas sin ID desde noviembre (causa encontrada el 24/11, solo lectura):**
+  - Desde el 21/11 la consulta automática reemplaza la Encuesta de noviembre del MOBILIZE real, y ese módulo guardaba las encuestas **sin CONN_ID**.
+  - Por eso noviembre tiene 16 mal calificadas «sin ID» y 0 pendientes.
+  - Los 5 monitoreos de noviembre que se calificaron con el archivo manual quedaron sin su encuesta: 25 monitoreos de origen «encuesta» contra 20 resueltas.
+  - **Decisión del usuario (24/11, opción a):** el módulo de Encuesta del MOBILIZE real guarda el CONN_ID (solo el ID de la llamada; teléfono y comentarios se siguen descartando). Va en un PR aparte, que espera el OK del merge. **Hecho:** #933, en producción desde la v1.260.1 (24/11). Falta mirar en «Calidad de encuestas» que las encuestas de noviembre ya traen el ID.
+- **Auditoría del 24/11, puntos de prioridad baja (solo anotados):**
+  - ~~Talento humano: en el celular, las pestañas miden 41 px y los botones 35 px.~~ Arreglado en v1.267.1 (24/11) por su generador; el HTML de Edwin no se tocó.
+  - ~~Botones chicos (`.btn-sm`) de la malla y el «Ver» del aviso de monitoreos nuevos del Portal Asesor (36×24 px).~~ Arreglado en v1.267.1 (24/11): 44 px en ≤768 px.
+  - ~~En Talento humano, una novedad sin fecha de fin no sale como «ausente» en el Inventario.~~ Arreglado en v1.264.1 (24/11): cuenta como ausente desde su inicio, «sin fecha de regreso». El HTML de Edwin no se tocó.
+  - ~~En modo demostración, la franja de aviso tapa parte del botón de cerrar del Inventario.~~ Arreglado en v1.264.1 (24/11), en las 13 ventanas de pantalla completa.
 - **Pendiente, del usuario:**
-  - **Actas de prueba, opción A: HECHA (Fase 383, 20/11, OK del usuario).** Pasos que se siguieron:
-    1. devolver el elemento #1 (motivo «Prueba 371b», queda «Malo»);
-    2. darlo de baja;
-    3. desactivar el agente #1.
-    El acta #1 y su PDF se quedan. **20/11 (Fase 383, OK del usuario):** los 3 pasos hechos; las actas
-    automáticas que crearon (2, devolución; 3, baja) se anularon con motivo «Prueba 371b». Panel: 1 de baja, 0 agentes
-    activos, 0 por firmar.
+  - **Docker Hub:** crear los 2 secretos de GitHub (`DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`) para quitar los 429 de CI y deploy (24/11, en curso con el usuario, paso a paso). El token nunca va al chat ni al repo.
   - **SURA no tiene malla de turnos.** Sin turnos, la puntualidad no da a tiempo ni tarde: las asesoras salen en
-    «con ingreso sin turno» (158 días-asesora del 26/10 al 22/11) y «Mi malla» dice «Todavía no tienes turno
-    asignado». Hay que armar la malla de SURA (supervisor o administrador) o que Edwin diga los turnos.
+    «con ingreso sin turno» y «Mi malla» dice «Todavía no tienes turno asignado». Hay que armar la malla de SURA
+    (supervisor o administrador) o que Edwin diga los turnos.
   - **Wolkvox, reportes que faltan** (salida, abandonadas con detalle y WhatsApp):
     1. el usuario revisa en el Manager las pantallas sugeridas (CDR 1 y su filtro de salida, Campañas, el
        detalle de abandonadas y Chats 1 con su rango de fechas);
     2. después se proponen las consultas de prueba con un número exacto, y se espera su OK.
-  - **MOBILIZE real por la API:** autorizado (20/11) y **encendido en SSM** por el usuario el 20/11
-    (`WOLKVOX_REAL_ACTIVO=1`, 5 módulos). **Desde la Fase A29 (v1.237.1) llena noviembre**: primera franja
-    21/11 00:05 (del 1 al 20/11); octubre y anteriores no se tocan. **Falta:** revisar las corridas del 21/11;
-    el supervisor no sube archivos manuales de noviembre ni diciembre a MOBILIZE; alias de MOBILIZE (2/2/1 nombres) por decidir. Ver `docs/plan-api-wolkvox.md` §10.24.
+  - **MOBILIZE real por la API:** encendido (20/11). **Falta:** que el supervisor no suba archivos manuales de
+    noviembre ni diciembre a MOBILIZE, y decidir los alias de MOBILIZE (2/2/1 nombres). Ver `docs/plan-api-wolkvox.md` §10.24.
+  - **Para después (24/11, decisión del usuario):** H-08 (llave de AWS y sudo), inventario de la cuenta AWS vieja y la política IAM, y las decisiones pequeñas del bloque 1.
   - **Pregunta para Edwin:** si quiere ver el nivel de servicio a 10 s y a 30 s (ya se guarda).
-- **Detalle visual menor, sin arreglar:** la franja de «Ver como» mide 178 px de alto a 375 px (el texto ocupa
-  5 líneas). No tapa el botón «Cerrar» de las ventanas.
-- **Inventario de sistemas:** E1–E4 hechos (Fases 369–372); las actas firmadas en S3 funcionan desde el 18/11.
-  **El Inventario anterior se retiró** (Fase 383, 20/11; Edwin aprobó; no tenía datos): 410 en `/inventario/*`,
-  sin tarjeta, menú ni tablero; las tablas se quedan. Opcional: quitar el rol INVENTARIO (sin usuarios) y el código
-  de la ventana anterior.
+- ~~**Detalle visual menor, sin arreglar:** la franja de «Ver como» mide 178 px de alto a 375 px (el texto ocupa
+  5 líneas). No tapa el botón «Cerrar» de las ventanas.~~ Arreglado en el PR #952 (v1.267.2, 25/11, sin mergear): 58 px a 375 px y una sola fila en tablet.
+- **Inventario anterior:** retirado (Fase 383); las tablas se quedan. Opcional: quitar el rol INVENTARIO (sin usuarios) y el código de su ventana.
 - **Malla fase 2 (puntualidad, Fase 363):**
   - **réplica por la API:** sigue apagada (`WOLKVOX_LOGIN_ACTIVO`) hasta el OK del usuario;
-  - **SURA por archivo:** ya funciona (ver arriba).
+  - **SURA por archivo:** funciona (falta su malla, ver arriba);
   - **MOBILIZE real:** necesita autorización nueva por escrito.
-- **Esperando a Edwin:** Malla fases 2 (puntualidad) y 3 (Portal Asesor ampliado) — ver el bloque 2.
+- **Esperando a Edwin:** Malla fase 3 (Portal Asesor ampliado), N2 y #902 — ver el bloque 2.
 - **Plan B de Wolkvox (agente en la oficina):** B1 hecho (v1.206.0, endpoint apagado). Decidido (18/11): `skill_1` día a día.
-- **Réplica completa con la API (pedido del 18/11):** Flujo, Flujo por hora, Tipificación de ingreso, Eficacia y únicas contestadas ya salen de la API (7/8 o mejor contra el manual). Encuesta con `diagram_4` encendida el 18/11 (8/8 días iguales). **Falta:** salida (ningún reporte probado cuadra: preguntar a Wolkvox el de llamadas de salida/campaña); abandonadas con detalle (`skill_9` solo da conteos); WhatsApp (`chat_1` rechaza el formato de fechas). Detalle en `docs/plan-api-wolkvox.md` §10.9–10.10.
-- **Plan A de Wolkvox (consulta automática desde el servidor):** **ENCENDIDA** desde el 18/11 (`WOLKVOX_AUTO_ACTIVO=1`, solo la réplica). Primera corrida (18/11) y comparación con el Flujo manual: SKILL SAC 8/8 días iguales; `flujo_hora` tras la corrida de las 13:00: 25/25 celdas día-hora iguales, espera 8/8, AHT 7/8 (un día 3 s). Comparado otra vez el 19/11 tras la corrida de las 7:00 (mismo resultado, ver arriba). **MOBILIZE real:** autorizado y encendido el 20/11; desde noviembre (Fase A29, §10.25), primera franja el 21/11 00:05. **Falta:** preguntar a Edwin si quiere ver el nivel de servicio a 10 s y 30 s (ya se guarda). Detalle en `docs/plan-api-wolkvox.md`, sección 10.
+- **Réplica completa con la API (pedido del 18/11):** Flujo, Flujo por hora, Tipificación de ingreso, Eficacia y únicas contestadas ya salen de la API (7/8 o mejor contra el manual); Encuesta 8/8. **Falta:** salida, abandonadas con detalle y WhatsApp. Detalle en `docs/plan-api-wolkvox.md` §10.9–10.10.
 
 ## 1. Esperando una decisión tuya
+
+- **Usuario «test» y el STA de ORLANT** (pedido 4 de Edwin, 23/11/2026; lectura en producción autorizada
+  por el usuario, solo lectura): el usuario «test» (id 39, activo) es **ASESOR de MOBILIZE**, no de ORLANT.
+  Tiene **4 casos del STA, todos «gestionado», 0 pendientes**, pero no aparece en la lista de asesoras del STA
+  (solo salen las de ORLANT, 20). O sea, gestionó esos casos cuando era de ORLANT y luego lo cambiaron de
+  campaña. No se cambió nada. Falta que el usuario decida: dejarlo así, devolverlo a ORLANT o regresar esos
+  4 casos a disponibles. Cualquier escritura en producción necesita su OK.
 
 - ~~**Wolkvox: bloqueo de red del lado de Wolkvox hacia el servidor de producción**~~ — **RESUELTO** (18/11/2026): la consulta automática corre desde producción (corridas del 18 y 19/11 bien). Se deja el detalle como histórico. (17/11/2026).
   En local funciona (13/11): «Probar conexión» en la réplica «MOBILIZE PRUEBAS API» dio código 200 y 20 campos de `cdr_1`.
@@ -291,7 +355,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   sigue sin logo (lo necesitaría cuando sus pestañas queden visibles para el
   cliente); SURA usa su tablero propio.
 
-- **Mobilize, Calidad de encuestas: verificar en producción con sesión** (Fase 331, 11/11) —
+- ~~**Mobilize, Calidad de encuestas: verificar en producción con sesión**~~ — **HECHO** (24/11/2026,
+  solo lectura, sesión del administrador, escrituras bloqueadas, 1440 y 375 px, 0 errores de consola):
+  pestaña con 0 pendientes y 20 resueltas, sin teléfonos; filtro «Origen» con 3 opciones; botón
+  «Monitoreo» en las 4 preguntas. Queda por revisar la diferencia entre 20 resueltas y los 25
+  monitoreos de origen «encuesta» (ver arriba). Pedido original (Fase 331, 11/11):
   la pestaña, el filtro de origen y el botón «Monitoreo» se verificaron en local (claro/oscuro,
   375/768/1440) y en producción solo por la versión y el 401 sin sesión. Falta mirarlos con tu sesión
   (solo lectura, sin calificar ninguna llamada de prueba). Para ver la hora de las encuestas ya
@@ -308,7 +376,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ## 2. Esperando una respuesta de Edwin
 
 - **Plan de acción de ORLANT — preguntas para el lunes 23/11** (anotado el 21/11/2026) — Prioridad ALTA (entregas 27/11 y 30/11).
-  - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (hecho en la rama `faseB1-orlant-citas-total-trafico`, PR sin mergear). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:
+  - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (en producción desde v1.301.0, PR #902, mergeado el 30/11 con autorización del usuario; las preguntas siguen abiertas). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:
     1. ¿«Citas asignadas» son las agendas del aplicativo (fecha de solicitud), o las citas por fecha de la cita?
     2. ¿La salida suma completa en el denominador (cada salida cuenta como «realizada»), o solo las conectadas?
     3. ¿Reemplaza a la «Efectividad de Citas» actual (agendas ÷ contestados de entrada) o conviven las dos? Hoy dan números distintos porque esta suma la salida.
@@ -330,6 +398,19 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     - qué hace hoy el HTML (cálculos y gráficas) que deba quedar igual.
 
   Cómo se cierra: respuestas de Edwin, y entonces se ajusta B1 antes de mergear y se arman B2, B3 y Equidad.
+- **Pedidos de Edwin del 23/11/2026 que solo se anotan** (pedido 8 de esa reunión; ninguno tiene código aún):
+  - **Plantilla de la base STA:** un archivo de ejemplo para descargar desde Gestión STA, con las columnas
+    que espera la carga. La única obligatoria hoy es `Numero Autorizacion` (`server/orlant-sta.js`, `cargar`);
+    las que usan las gráficas son `Entidad`, `Servicio`, `Estado`, `Descripcion Cups`, `Fecha Ingreso Sta`,
+    `Fecha Autorizacion` y `Fecha Expiracion`. Falta que Edwin confirme qué columnas lleva la plantilla y en
+    qué orden, y si trae filas de ejemplo (inventadas, nunca reales).
+  - **Filtro «Servicio» en la asignación del STA:** al asignar casos, poder elegir solo los de uno o varios
+    servicios (columna `Servicio` de la base). Falta que Edwin diga si se combina con los filtros que ya hay
+    y si aplica también a «Devolver» y «Pasar».
+  - **Plataforma de Gestión humana y Sistemas:** Edwin va a mandar un HTML con la idea. Se espera el
+    archivo; no se empieza nada hasta tenerlo. Cuando llegue: se revisa fuera del repo (puede traer datos
+    reales) y se propone por fases, como se hizo con el Inventario.
+  Cómo se cierra cada uno: respuesta de Edwin → fase propia con su PR.
 
 - **Inventario (diseño de Edwin), después de la I6** (19/11/2026): las 6 fases quedaron hechas (1.227.0–1.232.0). Lo único
   del diseño que no se pasó son **vistas extra del Panel** (gráficas de estado por tipo y por sede); el Panel ya tiene

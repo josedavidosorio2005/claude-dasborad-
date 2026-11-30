@@ -4,12 +4,12 @@
 //   - sin SheetJS embebido (usa js/vendor/xlsx-0.20.3.full.min.js de la plataforma);
 //   - corre dentro de un Shadow DOM (ROOT);
 //   - lo que guardaba IndexedDB va a la API /api/orlant/sta (objeto API, orlant-sta.js); la vista
-//     (supervisor o asesor) la decide el servidor;
+//     (supervisor, asesor o cliente: solo «Gráficas», de solo lectura) la decide el servidor;
 //   - sin agregar/renombrar/eliminar ni cambiar de agente (son los ASESOR de ORLANT), sin respaldo,
 //     restaurar ni borrar todo; «Descargar» el Excel de cada carga;
 //   - los manejadores en línea llaman a STAapp.<función> (un solo nombre global).
 /* eslint-disable */
-var STA_MARKUP = "<div class=\"sta-app\">\n<!-- ================= AGENTE ================= -->\n<section id=\"vAgente\" class=\"hidden\">\n  <header class=\"top\">\n    <div><div class=\"tit\">Visual de agente</div><div class=\"sub\" id=\"agNombreTop\"></div></div>\n    <div class=\"esp\"></div>\n    <button class=\"btn ghost sm\" onclick=\"STAapp.salir()\">Salir</button>\n  </header>\n  <div id=\"agElegir\" class=\"hidden\">\n    <main><div class=\"card\" style=\"max-width:460px;margin:40px auto\">\n      <h3>¿Quién eres?</h3>\n      <div id=\"agElegirLista\"></div>\n    </div></main>\n  </div>\n  <div id=\"agPanel\" class=\"hidden\">\n    <nav class=\"tabs\">\n      <button data-t=\"bandeja\" class=\"act\" onclick=\"STAapp.tabAgente('bandeja')\">Mi bandeja<span class=\"cnt\" id=\"cntBandeja\">0</span></button>\n      <button data-t=\"rellamadas\" onclick=\"STAapp.tabAgente('rellamadas')\">Volver a llamar<span class=\"cnt\" id=\"cntRell\">0</span></button>\n      <button data-t=\"gestionados\" onclick=\"STAapp.tabAgente('gestionados')\">Gestionados<span class=\"cnt\" id=\"cntGest\">0</span></button>\n    </nav>\n    <main>\n      <div id=\"tBandeja\">\n        <div class=\"fila\" style=\"margin-bottom:12px\">\n          <input class=\"inp\" id=\"agBuscar\" aria-label=\"Buscar en mi bandeja\" placeholder=\"Buscar por autorización, entidad, CUPS…\" style=\"width:340px\" oninput=\"STAapp.pintarBandeja()\">\n          <span class=\"muted\" id=\"agBuscarInfo\"></span>\n        </div>\n        <div id=\"agTabla\"></div>\n      </div>\n      <div id=\"tRellamadas\" class=\"hidden\"><div id=\"rellTabla\"></div></div>\n      <div id=\"tGestionados\" class=\"hidden\">\n        <div class=\"ag-gest\">\n          <div>\n            <div class=\"fila\" style=\"margin-bottom:10px\">\n              <input class=\"inp\" id=\"agGestBuscar\" aria-label=\"Buscar por número de autorización\" placeholder=\"Buscar por Numero Autorizacion\" style=\"width:300px\" oninput=\"STAapp.pintarGestionados()\">\n              <span class=\"muted\" id=\"agGestInfo\" style=\"font-size:13px\"></span>\n            </div>\n            <div id=\"agGestTabla\"></div>\n          </div>\n          <div id=\"agResumen\"></div>\n        </div>\n      </div>\n    </main>\n  </div>\n</section>\n\n<!-- ================= SUPERVISOR ================= -->\n<section id=\"vSupervisor\" class=\"hidden\">\n  <header class=\"top\">\n    <div><div class=\"tit\">Visual de supervisor</div><div class=\"sub\">Base, asignación y tipificaciones</div></div>\n    <div class=\"esp\"></div>\n    <button class=\"btn ghost sm\" onclick=\"STAapp.salir()\">Salir</button>\n  </header>\n  <nav class=\"tabs\">\n    <button data-t=\"base\" class=\"act\" onclick=\"STAapp.tabSup('base')\">Cargar base</button>\n    <button data-t=\"asignar\" onclick=\"STAapp.tabSup('asignar')\">Agentes y asignación</button>\n    <button data-t=\"graficas\" onclick=\"STAapp.tabSup('graficas')\">Gráficas</button>\n    <button data-t=\"gestionados\" onclick=\"STAapp.tabSup('gestionados')\">Gestionados</button>\n    <button data-t=\"tipis\" onclick=\"STAapp.tabSup('tipis')\">Tipificaciones</button>\n  </nav>\n  <main>\n    <!-- BASE -->\n    <div id=\"sBase\">\n      <div class=\"kpis\" id=\"kpisBase\"></div>\n      <div class=\"card\">\n        <h3>Cargar base de datos</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Puedes montar la base completa cada día. Los casos cuyo <b>Numero Autorizacion</b> ya exista no se vuelven a cargar.</p>\n        <div class=\"drop\" id=\"drop\" onclick=\"STAapp.$('archivo').click()\">\n          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class=\"muted\">.xlsx, .xls o .csv</span>\n        </div>\n        <input type=\"file\" id=\"archivo\" accept=\".xlsx,.xls,.csv\" class=\"hidden\">\n        <div id=\"cargaMsg\"></div>\n      </div>\n      <div class=\"card\">\n        <h3>Historial de cargas</h3>\n        <div id=\"histCargas\"></div>\n      </div>\n    </div>\n\n    <!-- ASIGNAR -->\n    <div id=\"sAsignar\" class=\"hidden\">\n      <div class=\"kpis\" id=\"kpisAsig\"></div>\n      <div class=\"asig\">\n        <div class=\"card\">\n          <h3>Agentes</h3>\n          <p class=\"muted\" style=\"margin-top:0;font-size:12px\">Los agentes son los usuarios ASESOR de ORLANT de la plataforma.</p>\n          <div class=\"ag-list\" id=\"agLista\"></div>\n        </div>\n        <div id=\"asigPanel\"></div>\n      </div>\n      <div class=\"card\" style=\"margin-top:16px\"><h3>Casos pendientes por agente</h3><p class=\"nota\" style=\"color:var(--muted);font-size:12px;margin:-6px 0 10px\">Da clic en un agente para ver su listado. Selecciona casos para devolverlos a disponibles o pasarlos a otro agente.</p><div id=\"pendTodos\"></div></div>\n    </div>\n\n    <!-- GRAFICAS -->\n    <div id=\"sGraficas\" class=\"hidden\">\n      <div class=\"card fila filtros-gr\">\n        <label class=\"f\">Agente<select class=\"inp\" id=\"grAg\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Entidad<select class=\"inp\" id=\"grEnt\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Servicio<select class=\"inp\" id=\"grServ\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Gestión desde<input type=\"date\" class=\"inp\" id=\"grD\" onchange=\"STAapp.pintarGraficas()\"></label>\n        <label class=\"f\">hasta<input type=\"date\" class=\"inp\" id=\"grH\" onchange=\"STAapp.pintarGraficas()\"></label>\n        <button class=\"btn\" style=\"align-self:flex-end\" onclick=\"STAapp.limpiarGr()\">Limpiar</button>\n        <span style=\"flex:1\"></span>\n        <span class=\"muted\" style=\"align-self:flex-end;font-size:12px\" id=\"grEfInfo\"></span>\n      </div>\n      <div class=\"kpis\" id=\"grKpis\"></div>\n\n      <div class=\"sec-gest\">\n        <div class=\"sec-h\"><span class=\"pill\">Gestión</span><div><h2>Gestión de los asesores</h2><p>Lo que se está gestionando según los filtros de arriba</p></div></div>\n        <div class=\"card\"><h3>Agendas por asesor</h3><p class=\"nota\">Casos agendados por cada asesor y citas que dio</p><div id=\"grAgAs\"></div></div>\n        <div class=\"gr-grid\">\n          <div class=\"card\"><h3>Codificación general</h3><p class=\"nota\">Distribución de todas las gestiones por tipificación</p><div id=\"grDona\"></div></div>\n          <div class=\"card\"><h3>Efectividad por asesor</h3><p class=\"nota\">Citas brindadas ÷ casos gestionados por el asesor</p><div id=\"grEfec\"></div></div>\n          <div class=\"card ancho\"><h3>Gestiones por día</h3><p class=\"nota\">Casos codificados y citas dadas cada día hábil</p><div id=\"grDia\"></div></div>\n        </div>\n      </div>\n\n      <div class=\"gr-sec\">\n        <div class=\"sec-h\"><span class=\"pill base\">Base</span><div><h2>Análisis por campos de la base</h2><p class=\"nota\" id=\"univInfo\"></p></div></div>\n      </div>\n      <div class=\"gr-grid\">\n        <div class=\"card\"><h3>Por Entidad</h3><div id=\"grEnt2\"></div></div>\n        <div class=\"card\"><h3>Por Servicio</h3><div id=\"grServ2\"></div></div>\n        <div class=\"card\"><h3>Por Estado</h3><div id=\"grEst\"></div></div>\n        <div class=\"card\"><h3>Por Descripción CUPS</h3><p class=\"nota\">Las 10 con más casos</p><div id=\"grCups\"></div></div>\n        <div class=\"card ancho\"><h3>Por Fecha Ingreso Sta</h3><p class=\"nota\">Casos según el día en que ingresaron al STA</p><div id=\"grIng\"></div></div>\n        <div class=\"card\"><h3>Por Fecha Autorización</h3><p class=\"nota\">Casos por mes de autorización</p><div id=\"grAut\"></div></div>\n        <div class=\"card\"><h3>Por Fecha Expiración</h3><p class=\"nota\">Casos por mes de expiración</p><div id=\"grExp\"></div></div>\n      </div>\n    </div>\n\n    <!-- GESTIONADOS -->\n    <div id=\"sGestionados\" class=\"hidden\">\n      <div class=\"card fila\" style=\"padding:12px 16px\">\n        <label class=\"f\">Buscar<input class=\"inp\" id=\"gsQ\" placeholder=\"Numero Autorizacion\" oninput=\"STAapp.pintarGestSup()\"></label>\n        <label class=\"f\">Agente<select class=\"inp\" id=\"gsAg\" onchange=\"STAapp.pintarGestSup()\"></select></label>\n        <label class=\"f\">Codificación<select class=\"inp\" id=\"gsTi\" onchange=\"STAapp.pintarGestSup()\"></select></label>\n        <label class=\"f\">Desde<input type=\"date\" class=\"inp\" id=\"gsD\" onchange=\"STAapp.pintarGestSup()\"></label>\n        <label class=\"f\">Hasta<input type=\"date\" class=\"inp\" id=\"gsH\" onchange=\"STAapp.pintarGestSup()\"></label>\n        <span style=\"flex:1\"></span>\n        <button class=\"btn pri\" style=\"align-self:flex-end\" onclick=\"STAapp.exportarGestionados()\">Exportar a Excel</button>\n      </div>\n      <p class=\"muted\" id=\"gsInfo\" style=\"margin:0 0 10px\"></p>\n      <div id=\"gsTabla\"></div>\n    </div>\n\n    <!-- TIPIS -->\n    <div id=\"sTipis\" class=\"hidden\">\n      <div class=\"card\" style=\"max-width:620px\">\n        <h3>Tipificaciones para codificar</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Estas son las opciones que verá el agente al codificar un caso. Marca como <b>efectiva</b> las que cuentan como agenda: al elegirlas, el agente debe escribir la cantidad de citas agendadas, y cuentan como agenda en las gráficas.</p>\n        <div class=\"fila\" style=\"margin-bottom:14px;flex-wrap:nowrap\">\n          <input class=\"inp\" id=\"nuevaTipi\" aria-label=\"Nueva tipificación\" placeholder=\"Nueva tipificación\" style=\"flex:1\" onkeydown=\"if(event.key==='Enter')STAapp.crearTipi()\">\n          <button class=\"btn pri\" onclick=\"STAapp.crearTipi()\">Agregar</button>\n        </div>\n        <div id=\"tipiLista\"></div>\n      </div>\n    </div>\n  </main>\n</section>\n\n<div id=\"modal\"></div>\n<div id=\"dlg\"></div>\n<div id=\"toast\"></div>\n<div id=\"tip\"></div>\n<div id=\"avisoRell\">📞 Tienes una llamada por devolver. Te la muestro al terminar esta gestión.</div>\n</div>";
+var STA_MARKUP = "<div class=\"sta-app\">\n<!-- ================= AGENTE ================= -->\n<section id=\"vAgente\" class=\"hidden\">\n  <header class=\"top\">\n    <div><div class=\"tit\">Visual de agente</div><div class=\"sub\" id=\"agNombreTop\"></div></div>\n    <div class=\"esp\"></div>\n    <button class=\"btn ghost sm\" onclick=\"STAapp.salir()\">Salir</button>\n  </header>\n  <div id=\"agElegir\" class=\"hidden\">\n    <main><div class=\"card\" style=\"max-width:460px;margin:40px auto\">\n      <h3>¿Quién eres?</h3>\n      <div id=\"agElegirLista\"></div>\n    </div></main>\n  </div>\n  <div id=\"agPanel\" class=\"hidden\">\n    <nav class=\"tabs\">\n      <button data-t=\"bandeja\" class=\"act\" onclick=\"STAapp.tabAgente('bandeja')\">Mi bandeja<span class=\"cnt\" id=\"cntBandeja\">0</span></button>\n      <button data-t=\"rellamadas\" onclick=\"STAapp.tabAgente('rellamadas')\">Volver a llamar<span class=\"cnt\" id=\"cntRell\">0</span></button>\n      <button data-t=\"gestionados\" onclick=\"STAapp.tabAgente('gestionados')\">Gestionados<span class=\"cnt\" id=\"cntGest\">0</span></button>\n    </nav>\n    <main>\n      <div id=\"tBandeja\">\n        <div class=\"fila\" style=\"margin-bottom:12px\">\n          <input class=\"inp\" id=\"agBuscar\" aria-label=\"Buscar en mi bandeja\" placeholder=\"Buscar por autorización, entidad, CUPS…\" style=\"width:340px\" oninput=\"STAapp.pintarBandeja()\">\n          <span class=\"muted\" id=\"agBuscarInfo\"></span>\n        </div>\n        <div id=\"agTabla\"></div>\n      </div>\n      <div id=\"tRellamadas\" class=\"hidden\"><div id=\"rellTabla\"></div></div>\n      <div id=\"tGestionados\" class=\"hidden\">\n        <div class=\"ag-gest\">\n          <div>\n            <div class=\"fila\" style=\"margin-bottom:10px\">\n              <input class=\"inp\" id=\"agGestBuscar\" aria-label=\"Buscar por número de autorización\" placeholder=\"Buscar por Numero Autorizacion\" style=\"width:300px\" oninput=\"STAapp.pintarGestionados()\">\n              <span class=\"muted\" id=\"agGestInfo\" style=\"font-size:13px\"></span>\n            </div>\n            <div id=\"agGestTabla\"></div>\n          </div>\n          <div id=\"agResumen\"></div>\n        </div>\n      </div>\n    </main>\n  </div>\n</section>\n\n<!-- ================= SUPERVISOR ================= -->\n<section id=\"vSupervisor\" class=\"hidden\">\n  <header class=\"top\">\n    <div><div class=\"tit\">Visual de supervisor</div><div class=\"sub\">Base, asignación y tipificaciones</div></div>\n    <div class=\"esp\"></div>\n    <button class=\"btn ghost sm\" onclick=\"STAapp.salir()\">Salir</button>\n  </header>\n  <nav class=\"tabs\">\n    <button data-t=\"base\" class=\"act\" onclick=\"STAapp.tabSup('base')\">Cargar base</button>\n    <button data-t=\"asignar\" onclick=\"STAapp.tabSup('asignar')\">Agentes y asignación</button>\n    <button data-t=\"graficas\" onclick=\"STAapp.tabSup('graficas')\">Gráficas</button>\n    <button data-t=\"gestionados\" onclick=\"STAapp.tabSup('gestionados')\">Gestionados</button>\n    <button data-t=\"tipis\" onclick=\"STAapp.tabSup('tipis')\">Tipificaciones</button>\n  </nav>\n  <main>\n    <!-- BASE -->\n    <div id=\"sBase\">\n      <div class=\"kpis\" id=\"kpisBase\"></div>\n      <div class=\"sta-cargas-dos\">\n      <div class=\"card sta-carga-base\">\n        <h3>Cargar base de datos</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Puedes montar la base completa cada día. Los casos cuyo <b>Numero Autorizacion</b> ya exista no se vuelven a cargar.</p>\n        <div class=\"drop\" id=\"drop\" onclick=\"STAapp.$('archivo').click()\">\n          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class=\"muted\">.xlsx, .xls o .csv</span>\n        </div>\n        <div class=\"fila sta-plantilla\" style=\"margin-top:10px;align-items:center\"><span class=\"muted\" style=\"flex:1;min-width:200px\">¿Primera vez? Descarga la plantilla con las 8 columnas que pide la carga.</span><button class=\"btn sm\" type=\"button\" onclick=\"STAapp.descargarPlantilla()\">Descargar plantilla</button></div>\n        <input type=\"file\" id=\"archivo\" accept=\".xlsx,.xls,.csv\" class=\"hidden\">\n        <div id=\"cargaMsg\"></div>\n      </div>\n      <div class=\"card sta-act-estado\">\n        <h3>Actualizar estado</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Excel con 2 columnas: <b>Numero Autorizacion</b> y <b>Estado</b>. Cambia el estado de los casos que ya están en la base; los que no existan se reportan y no se crean. Solo <b>En proceso</b> y <b>Sin contacto</b> se gestionan: con otro estado, el caso sale de asignados, pendientes y sin asignar.</p>\n        <div class=\"drop\" id=\"dropEst\" onclick=\"STAapp.$('archivoEst').click()\">\n          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class=\"muted\">.xlsx, .xls o .csv</span>\n        </div>\n        <div class=\"fila sta-plantilla\" style=\"margin-top:10px;align-items:center\"><span class=\"muted\" style=\"flex:1;min-width:200px\">Plantilla con las 2 columnas.</span><button class=\"btn sm\" type=\"button\" onclick=\"STAapp.descargarPlantillaEstado()\">Descargar plantilla</button></div>\n        <input type=\"file\" id=\"archivoEst\" accept=\".xlsx,.xls,.csv\" class=\"hidden\" aria-label=\"Archivo para actualizar estado\">\n        <div id=\"estadoMsg\"></div>\n      </div>\n      </div>\n      <div class=\"card sta-historico\">\n        <h3>Cargar histórico (con gestión)</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Para los archivos de meses anteriores que ya traen la gestión: los campos de la base más <b>CODIFICACION</b>, <b>OBSERVACION</b>, <b>FECHA GESTION</b> (o FECHA) y <b>ASESOR</b>. Cárgalos del más reciente al más antiguo: una autorización que ya existe se rechaza. Primero se muestra la revisión; nada se guarda hasta que confirmes.</p>\n        <div class=\"drop\" id=\"dropHist\" onclick=\"STAapp.$('archivoHist').click()\">\n          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class=\"muted\">.xlsx, .xls o .csv</span>\n        </div>\n        <input type=\"file\" id=\"archivoHist\" accept=\".xlsx,.xls,.csv\" class=\"hidden\" aria-label=\"Archivo del histórico\">\n        <div id=\"histMsg\"></div>\n      </div>\n      <div class=\"card\">\n        <h3>Historial de cargas</h3>\n        <div id=\"histCargas\"></div>\n      </div>\n    </div>\n\n    <!-- ASIGNAR -->\n    <div id=\"sAsignar\" class=\"hidden\">\n      <div class=\"kpis\" id=\"kpisAsig\"></div>\n      <div class=\"asig\">\n        <div class=\"card\">\n          <h3>Agentes</h3>\n          <p class=\"muted\" style=\"margin-top:0;font-size:12px\">Los agentes son los usuarios ASESOR de ORLANT de la plataforma.</p>\n          <div class=\"ag-list\" id=\"agLista\"></div>\n        </div>\n        <div id=\"asigPanel\"></div>\n      </div>\n      <div class=\"card\" style=\"margin-top:16px\"><h3>Casos pendientes por agente</h3><p class=\"nota\" style=\"color:var(--muted);font-size:12px;margin:-6px 0 10px\">Da clic en un agente para ver su listado. Selecciona casos para devolverlos a disponibles o pasarlos a otro agente.</p><div id=\"pendTodos\"></div></div>\n    </div>\n\n    <!-- GRAFICAS -->\n    <div id=\"sGraficas\" class=\"hidden\">\n      <div class=\"card fila filtros-gr\">\n        <label class=\"f\">Agente<select class=\"inp\" id=\"grAg\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Entidad<select class=\"inp\" id=\"grEnt\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Servicio<select class=\"inp\" id=\"grServ\" onchange=\"STAapp.pintarGraficas()\"></select></label>\n        <label class=\"f\">Mes<select class=\"inp\" id=\"grMes\" aria-label=\"Mes de gestión\" onchange=\"STAapp.elegirMes('gr')\"></select></label>\n        <label class=\"f\">Gestión desde<input type=\"date\" class=\"inp\" id=\"grD\" onchange=\"STAapp.pintarGraficas()\"></label>\n        <label class=\"f\">hasta<input type=\"date\" class=\"inp\" id=\"grH\" onchange=\"STAapp.pintarGraficas()\"></label>\n        <button class=\"btn\" style=\"align-self:flex-end\" onclick=\"STAapp.limpiarGr()\">Limpiar</button>\n        <span style=\"flex:1\"></span>\n        <span class=\"muted\" style=\"align-self:flex-end;font-size:12px\" id=\"grEfInfo\"></span>\n      </div>\n      <div class=\"kpis\" id=\"grKpis\"></div>\n\n      <div class=\"sec-gest\">\n        <div class=\"sec-h\"><span class=\"pill\">Gestión</span><div><h2>Gestión de los asesores</h2><p>Lo que se está gestionando según los filtros de arriba</p></div></div>\n        <div class=\"card\"><h3>Agendas por asesor</h3><p class=\"nota\">Agendas de cada asesor</p><div id=\"grAgAs\"></div></div>\n        <div class=\"gr-grid\">\n          <div class=\"card\"><h3>Agendas por entidad</h3><p class=\"nota\">Agendas de las gestiones efectivas, por entidad</p><div id=\"grAgEnt\"></div></div>\n          <div class=\"card\"><h3>Agendas por servicio</h3><p class=\"nota\">Agendas de las gestiones efectivas, por servicio</p><div id=\"grAgServ\"></div></div>\n          <div class=\"card\"><h3>Codificación general</h3><p class=\"nota\">Distribución de todas las gestiones por tipificación</p><div id=\"grDona\"></div></div>\n          <div class=\"card\"><h3>Gestiones por entidad</h3><p class=\"nota\">Casos codificados por entidad</p><div id=\"grGeEnt\"></div></div>\n          <div class=\"card\"><h3>Gestiones por servicio</h3><p class=\"nota\">Casos codificados por servicio</p><div id=\"grGeServ\"></div></div>\n          <div class=\"card\"><h3>Efectividad por asesor</h3><p class=\"nota\">Citas brindadas ÷ casos gestionados por el asesor</p><div id=\"grEfec\"></div></div>\n          <div class=\"card ancho\"><h3>Gestiones por día</h3><p class=\"nota\">Casos codificados cada día hábil</p><div id=\"grDia\"></div></div>\n        </div>\n      </div>\n\n      <div class=\"gr-sec\">\n        <div class=\"sec-h\"><span class=\"pill base\">Base</span><div><h2>Análisis por campos de la base</h2><p class=\"nota\" id=\"univInfo\"></p></div></div>\n      </div>\n      <div class=\"gr-grid\">\n        <div class=\"card\"><h3>Por Entidad</h3><div id=\"grEnt2\"></div></div>\n        <div class=\"card\"><h3>Por Servicio</h3><div id=\"grServ2\"></div></div>\n        <div class=\"card\"><h3>Por Estado</h3><div id=\"grEst\"></div></div>\n        <div class=\"card\"><h3>Por Descripción CUPS</h3><p class=\"nota\">Las 10 con más casos</p><div id=\"grCups\"></div></div>\n      </div>\n    </div>\n\n    <!-- GESTIONADOS -->\n    <div id=\"sGestionados\" class=\"hidden\">\n      <div class=\"card fila\" style=\"padding:12px 16px\">\n        <label class=\"f\">Buscar<input class=\"inp\" id=\"gsQ\" placeholder=\"Numero Autorizacion\" oninput=\"STAapp.pintarGestSup()\"></label>\n        <label class=\"f\">Agente<select class=\"inp\" id=\"gsAg\" onchange=\"STAapp.pintarGestSup()\"></select></label>\n        <label class=\"f\">Codificación<select class=\"inp\" id=\"gsTi\" onchange=\"STAapp.pintarGestSup()\"></select></label>\n        <label class=\"f\">Mes<select class=\"inp\" id=\"gsMes\" aria-label=\"Mes de gestión\" onchange=\"STAapp.elegirMes('gs')\"></select></label>\n        <label class=\"f\">Desde<input type=\"date\" class=\"inp\" id=\"gsD\" onchange=\"STAapp.pintarGestSup()\"></label>\n        <label class=\"f\">Hasta<input type=\"date\" class=\"inp\" id=\"gsH\" onchange=\"STAapp.pintarGestSup()\"></label>\n        <span style=\"flex:1\"></span>\n        <button class=\"btn pri\" style=\"align-self:flex-end\" onclick=\"STAapp.exportarGestionados()\">Exportar a Excel</button>\n      </div>\n      <div class=\"card fila gs-regresar\" style=\"padding:12px 16px\">\n        <label class=\"f\">Regresar a disponibles por codificación<select class=\"inp\" id=\"gsRegTi\"></select></label>\n        <button class=\"btn\" style=\"align-self:flex-end\" onclick=\"STAapp.regresarPorTipi()\">Regresar todos</button>\n        <span style=\"flex:1\"></span>\n        <button class=\"btn\" style=\"align-self:flex-end\" id=\"gsRegSelBtn\" onclick=\"STAapp.regresarSel()\" disabled>Regresar marcados</button>\n      </div>\n      <p class=\"muted\" style=\"margin:-4px 0 10px;font-size:12px\">Los casos vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».</p>\n      <p class=\"muted\" id=\"gsInfo\" style=\"margin:0 0 10px\"></p>\n      <div id=\"gsTabla\"></div>\n      <div class=\"card sta-cambios\" style=\"margin-top:16px\">\n        <h3>Cambios de estado</h3>\n        <p class=\"muted\" style=\"margin-top:0;font-size:12px\">Lo que cambió «Actualizar estado» o la carga de la base, con quién lo hizo (no la asesora). El buscador de arriba filtra por Numero Autorizacion.</p>\n        <div id=\"gsCambios\"></div>\n      </div>\n    </div>\n\n    <!-- TIPIS -->\n    <div id=\"sTipis\" class=\"hidden\">\n      <div class=\"card\" style=\"max-width:620px\">\n        <h3>Tipificaciones para codificar</h3>\n        <p class=\"muted\" style=\"margin-top:0\">Estas son las opciones que verá el agente al codificar un caso. Marca como <b>efectiva</b> las que cuentan como agenda: al elegirlas, el agente debe escribir la cantidad de citas agendadas, y cuentan como agenda en las gráficas.</p>\n        <div class=\"fila\" style=\"margin-bottom:14px;flex-wrap:nowrap\">\n          <input class=\"inp\" id=\"nuevaTipi\" aria-label=\"Nueva tipificación\" placeholder=\"Nueva tipificación\" style=\"flex:1\" onkeydown=\"if(event.key==='Enter')STAapp.crearTipi()\">\n          <button class=\"btn pri\" onclick=\"STAapp.crearTipi()\">Agregar</button>\n        </div>\n        <div id=\"tipiLista\"></div>\n      </div>\n    </div>\n  </main>\n</section>\n\n<div id=\"modal\"></div>\n<div id=\"dlg\"></div>\n<div id=\"toast\"></div>\n<div id=\"tip\"></div>\n<div id=\"avisoRell\">📞 Tienes una llamada por devolver. Te la muestro al terminar esta gestión.</div>\n</div>";
 
 function staCrearApp(ROOT, API, ABIERTO, CERRAR){
 /* =====================================================================
@@ -32,6 +32,8 @@ async function cargarEstado(){
         columnas:(cfg.columnas||CAMPOS).slice(), casos:{}, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1 };
   for(const c of (r.casos||[])){ c._agente = c._agente==null ? null : String(c._agente); c._cargaId = c._cargaId==null ? null : String(c._cargaId); S.casos[c._id]=c; }
   if(VISTA==='asesor' && r.yo){ YO=r.yo; S.agentes=[{id:String(r.yo.id),nombre:r.yo.nombre,activo:true}]; agenteActual=String(r.yo.id); }
+  // STA14: gestiones del histórico que cuentan a nombre de esta asesora (el caso puede estar disponible o con otra).
+  S.histCuenta = VISTA==='asesor' ? (r.histCuenta||[]).map((h,i)=>({_id:'h'+i,_virtual:true,_estado:'gestionado',_agente:agenteActual,'Numero Autorizacion':h.numero,_tipi:h.tipi||'',_fg:h.fg,_citas:h.citas||0})) : [];
 }
 // Cada acción guarda con su propia llamada a la API; esto solo vuelve a pintar con lo del servidor.
 async function accion(fn, msgError){ try{ return await fn(); }catch(e){ toast((msgError||'No se pudo guardar')+': '+e.message); return null; } }
@@ -43,6 +45,7 @@ async function refrescar(){ try{ await cargarEstado(); }catch(e){ toast('No se p
 ===================================================================== */
 const $ = id => ROOT.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsArg = v => esc(JSON.stringify(String(v??'')));
 const p2 = n => String(n).padStart(2,'0');
 function isoLocal(d){ return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; }
 function ahora(){ return isoLocal(new Date()); }
@@ -95,7 +98,7 @@ const pedirTexto=(titulo,valor='',o={})=>dialogo({titulo,input:valor,...o});
 let agenteActual = null; const TITULO=document.title;
 function mostrar(id){ ['vAgente','vSupervisor'].forEach(x=>$(x).classList.toggle('hidden',x!==id)); }
 function salir(){ CERRAR(); }
-async function iniciar(){ await cargarEstado(); if(VISTA==='supervisor'){ mostrar('vSupervisor'); tabSup('base'); } else { mostrar('vAgente'); abrirPanelAgente(); } }
+async function iniciar(){ await cargarEstado(); ROOT.querySelector('.sta-app').classList.toggle('sta-cliente', VISTA==='cliente'); if(VISTA==='cliente'){ mostrar('vSupervisor'); tabSup('graficas'); } else if(VISTA==='supervisor'){ mostrar('vSupervisor'); tabSup('base'); } else { mostrar('vAgente'); abrirPanelAgente(); } }
 
 
 /* =====================================================================
@@ -123,7 +126,7 @@ function pintarBandeja(){
   $('agBuscarInfo').textContent = q? `${lista.length} de ${todos.length}` : '';
   if(!todos.length){ $('agTabla').innerHTML=`<div class="card vacio">No tienes casos pendientes en tu bandeja.</div>`; return; }
   $('agTabla').innerHTML = `<div class="tw"><table><thead><tr><th></th>${S.columnas.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Asignado</th></tr></thead><tbody>
-    ${lista.map(c=>`<tr><td><button class="btn pri sm" onclick="STAapp.abrirCodificar('${esc(c._id)}')">Codificar</button></td>
+    ${lista.map(c=>`<tr><td><button class="btn pri sm" onclick="STAapp.abrirCodificar(${jsArg(c._id)})">Codificar</button></td>
       ${S.columnas.map(k=>`<td class="${CAMPOS_FECHA.includes(k)||k==='Numero Autorizacion'?'nw':''}">${verValor(k,c[k])}</td>`).join('')}
       <td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
   </tbody></table></div>`;
@@ -143,7 +146,7 @@ function abrirCodificar(id){
       <label class="f" style="margin-top:14px">Observación *<textarea class="inp" id="codObs" rows="3" placeholder="Describe lo que pasó en la llamada"></textarea></label>
       <p class="muted" style="font-size:12px;margin-bottom:0">La fecha y hora se registran automáticamente al guardar.</p>
     </div>
-    <footer><button class="btn" onclick="STAapp.cerrarModal()">Cancelar</button><button class="btn ok" onclick="STAapp.guardarCodificacion('${esc(id)}')">Guardar gestión</button></footer>
+    <footer><button class="btn" onclick="STAapp.cerrarModal()">Cancelar</button><button class="btn ok" onclick="STAapp.guardarCodificacion(${jsArg(id)})">Guardar gestión</button></footer>
   </div></div>`;
 }
 function pideCitas(t){ return S.efectivas.includes(t); }
@@ -177,7 +180,7 @@ function pintarRellamadas(){
   $('cntRell').style.background = venc?'var(--red)':''; $('cntRell').style.color = venc?'#fff':'';
   $('rellTabla').innerHTML = !l.length ? `<div class="card vacio">No tienes llamadas pendientes por devolver.</div>` :
     `<div class="tw"><table><thead><tr><th></th><th>Llamar el</th><th>Numero Autorizacion</th><th>Entidad</th><th>Descripcion Cups</th><th>Observación anterior</th></tr></thead><tbody>
-    ${l.map(c=>{ const v=c._rell.cuando<=now; return `<tr><td><button class="btn ${v?'ok':'pri'} sm" onclick="STAapp.abrirCodificar('${esc(c._id)}')">Gestionar</button></td>
+    ${l.map(c=>{ const v=c._rell.cuando<=now; return `<tr><td><button class="btn ${v?'ok':'pri'} sm" onclick="STAapp.abrirCodificar(${jsArg(c._id)})">Gestionar</button></td>
       <td class="nw">${v?'<span class="tag" style="background:#fbe5e5;color:#8d2626">Ahora</span> ':''}${verFecha(c._rell.cuando,true)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Descripcion Cups'])}</td><td>${esc(c._obs)}</td></tr>`; }).join('')}
     </tbody></table></div>`;
 }
@@ -215,7 +218,7 @@ async function revisarRellamadas(){
 setInterval(revisarRellamadas,20000);
 
 function pintarGestionados(){
-  const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort((a,b)=>b._fg.localeCompare(a._fg));
+  const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').concat(S.histCuenta||[]).sort((a,b)=>b._fg.localeCompare(a._fg));
   $('cntGest').textContent=todos.length;
   // resumen del asesor
   const citas=todos.reduce((t,c)=>t+(c._citas||0),0), ag=todos.filter(c=>S.efectivas.includes(c._tipi)).length;
@@ -258,12 +261,12 @@ function tabSup(t){
 /* ---------- Base ---------- */
 function pintarBase(){
   const v=Object.values(S.casos);
-  const sinAsig=v.filter(c=>!c._agente).length, pend=v.filter(c=>c._agente&&c._estado==='pendiente').length, gest=v.filter(c=>c._estado==='gestionado').length;
-  $('kpisBase').innerHTML = [['Total en base',v.length],['Sin asignar',sinAsig],['Asignados pendientes',pend],['Gestionados',gest]]
+  const sinAsig=v.filter(c=>!c._agente&&c._estado==='pendiente').length, pend=v.filter(c=>c._agente&&c._estado==='pendiente').length, gest=v.filter(c=>c._estado==='gestionado').length, fuera=v.filter(c=>c._estado==='fuera').length;
+  $('kpisBase').innerHTML = [['Total en base',v.length],['Sin asignar',sinAsig],['Asignados pendientes',pend],['Gestionados',gest],['Fuera de gestión',fuera]]
     .map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b.toLocaleString('es-CO')}</b></div>`).join('');
   $('histCargas').innerHTML = S.cargas.length
     ? `<div class="tw" style="max-height:300px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Filas leídas</th><th>Cargados</th><th>No cargados (ya existían)</th><th>Estado actualizado</th><th>Sin número</th><th>Casos actuales</th><th></th></tr></thead><tbody>
-      ${S.cargas.slice().reverse().map(c=>`<tr><td class="nw">${verFecha(c.fecha,true)}</td><td>${esc(c.archivo)}</td><td>${c.leidas}</td><td><span class="tag v">${c.nuevos}</span></td><td><span class="tag a">${c.dup}</span></td><td>${c.actEst||0}</td><td>${c.sinNum||0}</td><td>${casosDeCarga(c.id).length}</td><td class="nw">${c.tieneArchivo?`<button class="btn sm" onclick="STAapp.descargarCarga('${c.id}')">Descargar</button> `:''}<button class="btn sm peligro" onclick="STAapp.pedirBorrarCarga('${c.id}')">Eliminar carga</button></td></tr>`).join('')}
+      ${S.cargas.slice().reverse().map(c=>`<tr${c.eliminadaAt?' class="sta-fila-eliminada"':''}><td class="nw">${verFecha(c.fecha,true)}</td><td>${esc(c.archivo)}</td><td>${c.leidas}</td><td><span class="tag v">${c.nuevos}</span></td><td><span class="tag a">${c.dup}</span></td><td>${c.actEst||0}</td><td>${c.sinNum||0}</td><td>${casosDeCarga(c.id).length}</td><td class="nw">${c.eliminadaAt?`<span class="tag sta-eliminada">Eliminada</span> <span class="muted" style="font-size:12px">${verFecha(c.eliminadaAt,true)}${c.eliminadaPor?' · '+esc(c.eliminadaPor):''}</span>`:`${c.tieneArchivo?`<button class="btn sm" onclick="STAapp.descargarCarga('${c.id}')">Descargar</button> `:''}<button class="btn sm peligro" onclick="STAapp.pedirBorrarCarga('${c.id}')">Eliminar carga</button>`}</td></tr>`).join('')}
       </tbody></table></div>`
     : `<p class="muted">Todavía no se ha cargado ninguna base.</p>`;
 }
@@ -307,7 +310,7 @@ function casosDeCarga(id){ return Object.values(S.casos).filter(c=>c._cargaId===
 function pedirBorrarCarga(id){
   const cg=S.cargas.find(c=>c.id===id); if(!cg) return;
   const l=casosDeCarga(id);
-  const sin=l.filter(c=>!c._agente).length, pen=l.filter(c=>c._agente&&c._estado==='pendiente').length, ges=l.filter(c=>c._estado==='gestionado').length;
+  const sin=l.filter(c=>!c._agente&&c._estado==='pendiente').length, pen=l.filter(c=>c._agente&&c._estado==='pendiente').length, ges=l.filter(c=>c._estado==='gestionado').length;
   $('modal').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)STAapp.cerrarModal()"><div class="modal" style="width:min(520px,100%)">
     <header><h3>Eliminar carga</h3><button class="x" onclick="STAapp.cerrarModal()">×</button></header>
     <div class="bd">
@@ -331,11 +334,79 @@ async function borrarCarga(id){
   $('cargaMsg').innerHTML=`<div class="msg ok">Se eliminaron <b>${r.eliminados}</b> casos de la carga.${r.conservados?` Se conservaron <b>${r.conservados}</b> gestionados.`:''}</div>`;
 }
 async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }
+function descargarPlantilla(){
+  if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
+  const ws=XLSX.utils.aoa_to_sheet([CAMPOS.slice()]); ws['!cols']=CAMPOS.map(c=>({wch:Math.max(14,c.length+2)}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Base STA'); XLSX.writeFile(wb,'Plantilla_base_STA.xlsx');
+}
+// Pedido de Edwin (25/11): «Actualizar estado». Lee Numero Autorizacion y Estado; el resto lo hace el servidor.
+async function procesarEstados(file){
+  const box=$('estadoMsg'); box.innerHTML=`<div class="msg warn">Leyendo ${esc(file.name)}…</div>`;
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo leer el archivo: ${esc(e.message)}</div>`; return; }
+  const hi=filas.findIndex(r=>r.some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Numero Autorizacion</b> en el archivo.</div>'; return; }
+  const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), iE=filas[hi].findIndex(h=>normHeader(h)==='estado');
+  if(iE<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Estado</b> en el archivo.</div>'; return; }
+  const objs=[];
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f || f.every(v=>v===''||v==null)) continue;
+    const n=f[iN], e=f[iE]; objs.push({numero:typeof n==='number'?String(n):String(n??'').trim(), estado:String(e??'').trim()}); }
+  if(!objs.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
+  box.innerHTML=`<div class="msg warn">Actualizando ${objs.length.toLocaleString('es-CO')} estados…</div>`;
+  let R; try{ R=await API.estados(file.name, objs); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo actualizar: ${esc(e.message)}</div>`; return; }
+  await refrescar(); pintarBase();
+  const cambios=Object.entries(R.cambios||{});
+  box.innerHTML=`<div class="msg ok">${esc(R.mensaje)}.</div>`
+    + (cambios.length?`<div class="msg ok" style="font-size:13px">${cambios.map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ')}</div>`:'')
+    + (R.sinNum||R.sinEstado||R.repetidos?`<div class="msg warn">${[R.sinNum?R.sinNum+' sin número':'',R.sinEstado?R.sinEstado+' sin estado':'',R.repetidos?R.repetidos+' repetidas en el archivo (cuenta la primera)':''].filter(Boolean).join(' · ')}.</div>`:'')
+    + (R.noExisten?`<div class="msg err"><b>${R.noExisten.toLocaleString('es-CO')}</b> números de autorización no existen en la base y no se crearon:<br><span class="sta-no-existen">${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'');
+}
+function descargarPlantillaEstado(){
+  if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
+  const ws=XLSX.utils.aoa_to_sheet([['Numero Autorizacion','Estado']]); ws['!cols']=[{wch:22},{wch:18}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Actualizar estado'); XLSX.writeFile(wb,'Plantilla_actualizar_estado_STA.xlsx');
+}
+let histPendiente=null;
+async function revisarHistorico(file){
+  const box=$('histMsg'); histPendiente=null; box.innerHTML=`<div class="msg warn">Leyendo ${esc(file.name)}…</div>`;
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo leer el archivo: ${esc(e.message)}</div>`; return; }
+  const hi=filas.findIndex(r=>r.some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Numero Autorizacion</b> en el archivo.</div>'; return; }
+  const enc=filas[hi].map(normHeader), col=(...ns)=>enc.findIndex(h=>ns.includes(h));
+  const iC=col('codificacion'), iO=col('observacion'), iF=col('fecha gestion','fecha'), iA=col('asesor');
+  const faltan=[[iC,'CODIFICACION'],[iF,'FECHA GESTION'],[iA,'ASESOR']].filter(([i])=>i<0).map(([,n])=>n);
+  if(faltan.length){ box.innerHTML=`<div class="msg err">Faltan columnas de la gestión: <b>${faltan.join(', ')}</b>.</div>`; return; }
+  const base=CAMPOS.map(c=>[c,enc.indexOf(normHeader(c))]);
+  const objs=[];
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f || f.every(v=>v===''||v==null)) continue;
+    const o={}; base.forEach(([c,i])=>{ let v=i<0?'':f[i]; if(CAMPOS_FECHA.includes(c)) v=aFecha(v); else if(v instanceof Date) v=isoLocal(v); else v=typeof v==='string'?v.trim():v; o[c]=v; });
+    const fg=aFecha(f[iF]); o.fechaGestion=fg?String(fg).slice(0,10):''; o.codificacion=String(f[iC]??'').trim(); o.observacion=iO<0?'':(f[iO] instanceof Date?isoLocal(f[iO]).slice(0,10):String(f[iO]??'').trim()); o.asesor=String(f[iA]??'').trim();
+    objs.push(o); }
+  if(!objs.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
+  box.innerHTML=`<div class="msg warn">Revisando ${objs.length.toLocaleString('es-CO')} filas…</div>`;
+  let R; try{ R=await API.historico(file.name, objs, true); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo revisar: ${esc(e.message)}</div>`; return; }
+  histPendiente={ nombre:file.name, objs };
+  box.innerHTML=resumenHistorico(R)+(R.nuevos?`<div class="fila" style="margin-top:8px"><button type="button" class="btn pri" onclick="STAapp.confirmarHistorico()">Cargar ${R.nuevos.toLocaleString('es-CO')} casos</button><button type="button" class="btn" onclick="STAapp.cancelarHistorico()">Cancelar</button></div>`:'');
+}
+function resumenHistorico(R){
+  const lista=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ');
+  return `<div class="msg ${R.dryRun?'warn':'ok'}">${esc(R.mensaje)}.</div>`
+    + (Object.keys(R.porEstado||{}).length?`<div class="msg ok" style="font-size:13px">Por estado: ${lista(R.porEstado)}. Citas (Agenda InConexion = 1): <b>${R.citas}</b>.</div>`:'')
+    + (R.sinAsesor?`<div class="msg err">Asesoras sin usuario en la plataforma (no entran): ${lista(R.asesoresSinUsuario)}</div>`:'')
+    + (Object.keys(R.codificacionDesconocida||{}).length?`<div class="msg warn">Codificaciones que no están en la lista: ${lista(R.codificacionDesconocida)}</div>`:'')
+    + (R.sinNum||R.sinFecha?`<div class="msg warn">${R.sinNum?R.sinNum+' sin número':''}${R.sinNum&&R.sinFecha?' · ':''}${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'');
+}
+async function confirmarHistorico(){
+  if(!histPendiente) return; const box=$('histMsg'), p=histPendiente; histPendiente=null;
+  box.innerHTML=`<div class="msg warn">Cargando ${esc(p.nombre)}…</div>`;
+  let R; try{ R=await API.historico(p.nombre, p.objs, false); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo cargar: ${esc(e.message)}</div>`; return; }
+  await refrescar(); pintarBase(); box.innerHTML=resumenHistorico(R);
+}
+function cancelarHistorico(){ histPendiente=null; $('histMsg').innerHTML='<div class="msg warn">No se cargó nada.</div>'; }
 function exportarExcel(){
   const v=Object.values(S.casos); if(!v.length) return toast('No hay datos para exportar');
   const filas=v.map(c=>{ const o={}; S.columnas.forEach(k=>o[k]=CAMPOS_FECHA.includes(k)?verFecha(c[k],k==='Fecha Ingreso Sta'):c[k]);
     o['Agente asignado']=c._agente?nombreAgente(c._agente):''; o['Fecha asignación']=verFecha(c._asignado,true);
-    o['Estado gestión']=!c._agente?'Sin asignar':(c._estado==='gestionado'?'Gestionado':'Pendiente');
+    o['Estado gestión']=c._estado==='fuera'?'Fuera de gestión':!c._agente?'Sin asignar':(c._estado==='gestionado'?'Gestionado':'Pendiente');
     o['Tipificación']=c._tipi; o['Citas agendadas']=c._citas||''; o['Observación']=c._obs; o['Fecha gestión']=c._fg?verFecha(c._fg):''; o['Hora gestión']=c._fg?c._fg.slice(11,19):'';
     o['Fecha carga']=verFecha(c._carga,true); return o; });
   const ws=XLSX.utils.json_to_sheet(filas), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Base STA');
@@ -352,7 +423,7 @@ const F = {cant:'', ent:null, serv:null, cups:null, ingD:'', ingH:'', autD:'', a
 function contar(id){ let p=0,g=0; for(const c of Object.values(S.casos)) if(c._agente===id){ c._estado==='gestionado'?g++:p++; } return [p,g]; }
 function pintarAsignar(){
   const activos=S.agentes.filter(a=>a.activo!==false);
-  const v=Object.values(S.casos), libres=v.filter(c=>!c._agente).length, pendT=v.filter(c=>c._agente&&c._estado==='pendiente').length;
+  const v=Object.values(S.casos), libres=v.filter(c=>!c._agente&&c._estado==='pendiente').length, pendT=v.filter(c=>c._agente&&c._estado==='pendiente').length;
   $('kpisAsig').innerHTML=[['Órdenes libres (sin asignar)',libres,'var(--green)'],['Asignadas pendientes',pendT],['Gestionadas',v.filter(c=>c._estado==='gestionado').length],['Total en base',v.length]]
     .map(([a,b,col])=>`<div class="kpi" ${col?`style="border-left:4px solid ${col}"`:''}><small>${a}</small><b>${b.toLocaleString('es-CO')}</b></div>`).join('');
   $('agLista').innerHTML = activos.length ? activos.map(a=>{ const [p,g]=contar(a.id);
@@ -388,7 +459,7 @@ function pintarPendTodos(){
           <button class="btn sm pri" onclick="STAapp.pasarSel('${a.id}')">Pasar</button>
         </div>
         <div class="tw" style="max-height:340px"><table><thead><tr><th style="width:34px"><input type="checkbox" aria-label="Seleccionar todos" ${todos?'checked':''} onclick="STAapp.selTodos('${a.id}',this.checked)" title="Seleccionar todos"></th><th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Fecha Ingreso Sta</th><th>Asignado</th></tr></thead><tbody>
-        ${pend.slice(0,500).map(c=>`<tr><td><input type="checkbox" aria-label="Seleccionar ${esc(c['Numero Autorizacion'])}" ${sel.has(c._id)?'checked':''} onchange="STAapp.selUno('${a.id}','${esc(c._id)}',this.checked)"></td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td><td>${esc(c['Descripcion Cups'])}</td><td class="nw">${verFecha(c['Fecha Ingreso Sta'],true)}</td><td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
+        ${pend.slice(0,500).map(c=>`<tr><td><input type="checkbox" aria-label="Seleccionar ${esc(c['Numero Autorizacion'])}" ${sel.has(c._id)?'checked':''} onchange="STAapp.selUno('${a.id}',${jsArg(c._id)},this.checked)"></td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${esc(c['Entidad'])}</td><td>${esc(c['Servicio'])}</td><td>${esc(c['Descripcion Cups'])}</td><td class="nw">${verFecha(c['Fecha Ingreso Sta'],true)}</td><td class="nw">${verFecha(c._asignado,true)}</td></tr>`).join('')}
         </tbody></table></div>${pend.length>500?`<p class="muted">Mostrando 500 de ${pend.length} (Seleccionar todos toma los ${pend.length})</p>`:''}`}</div>`}
     </div>`; }).join('');
 }
@@ -419,18 +490,19 @@ async function pasarSel(ag){
 }
 
 function selAgente(id){ agSel=id; pintarAsignar(); }
-function disponibles(){ return Object.values(S.casos).filter(c=>!c._agente); }
-function filtrar(){
-  const d=x=>x?x:null;
+function disponibles(){ return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'); }
+function filtrar(sin){ // sin: filtro de lista que no se aplica (para armar sus propias opciones)
   return disponibles().filter(c=>{
-    if(F.ent && !F.ent.has(c['Entidad']||'')) return false;
-    if(F.serv && !F.serv.has(c['Servicio']||'')) return false;
-    if(F.cups && !F.cups.has(c['Descripcion Cups']||'')) return false;
+    if(sin!=='ent' && F.ent && !F.ent.has(c['Entidad']||'')) return false;
+    if(sin!=='serv' && F.serv && !F.serv.has(c['Servicio']||'')) return false;
+    if(sin!=='cups' && F.cups && !F.cups.has(c['Descripcion Cups']||'')) return false;
     const rng=(v,a,b)=>{ const s=(v||'').slice(0,10); if(a&&(!s||s<a)) return false; if(b&&(!s||s>b)) return false; return true; };
     return rng(c['Fecha Ingreso Sta'],F.ingD,F.ingH) && rng(c['Fecha Autorizacion'],F.autD,F.autH) && rng(c['Fecha Expiracion'],F.expD,F.expH);
   }).sort((a,b)=>(a['Fecha Ingreso Sta']||'').localeCompare(b['Fecha Ingreso Sta']||''));
 }
-function opciones(campo){ const m=new Map(); disponibles().forEach(c=>{ const v=c[campo]||''; m.set(v,(m.get(v)||0)+1); });
+function opciones(campo){ const m=new Map(), k=Object.keys(MS_CAMPO).find(x=>MS_CAMPO[x]===campo);
+  filtrar(k).forEach(c=>{ const v=c[campo]||''; m.set(v,(m.get(v)||0)+1); });
+  if(k && F[k]) F[k].forEach(v=>{ if(!m.has(v)) m.set(v,0); });
   return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es')); }
 function msHTML(key,titulo,campo){
   const set=F[key], ops=opciones(campo);
@@ -448,7 +520,7 @@ function toggleMs(k){ ROOT.querySelectorAll('.ms-pan').forEach(p=>{ if(p.parentE
 function filtrarMs(k,q){ q=q.toLowerCase(); ROOT.querySelectorAll(`#ms_${k} .ms-list label`).forEach(l=>l.style.display=l.dataset.v.includes(q)?'':'none'); }
 // F[k] === null significa "todas marcadas" (incluye opciones nuevas que lleguen en otra carga)
 function msTodos(k){ return opciones(MS_CAMPO[k]).map(o=>o[0]); }
-function msNormalizar(k){ if(F[k] && F[k].size===msTodos(k).length) F[k]=null; }
+function msNormalizar(k){ const t=msTodos(k); if(F[k] && F[k].size===t.length && t.every(v=>F[k].has(v))) F[k]=null; }
 function msTexto(k){ const s=F[k]; if(!s) return 'Todos'; if(!s.size) return 'Ninguno';
   return s.size===1 ? ([...s][0]||'(vacío)') : `${s.size} de ${msTodos(k).length}`; }
 function msRefrescarTexto(k){ ROOT.querySelector(`#ms_${k} .ms-btn span`).textContent=msTexto(k); actualizarConteo(); }
@@ -485,7 +557,7 @@ function pintarPanelAsig(){
       <h3 style="margin:0">Asignar casos a ${esc(a.nombre)}</h3>
     </div>
     <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin:10px 0 14px">
-      <div class="kpi" style="border-left:4px solid var(--green)"><small>Órdenes libres</small><b>${Object.values(S.casos).filter(c=>!c._agente).length.toLocaleString('es-CO')}</b></div>
+      <div class="kpi" style="border-left:4px solid var(--green)"><small>Órdenes libres</small><b>${Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente').length.toLocaleString('es-CO')}</b></div>
       <div class="kpi"><small>Total asignado a ${esc(a.nombre)}</small><b>${(p+g).toLocaleString('es-CO')}</b></div>
       <div class="kpi"><small>Pendientes en bandeja</small><b>${p.toLocaleString('es-CO')}</b></div>
       <div class="kpi"><small>Gestionados</small><b>${g.toLocaleString('es-CO')}</b></div>
@@ -545,14 +617,25 @@ async function quitarPendientes(){
 /* ---------- Gráficas ---------- */
 const PAL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
 const OTRO='#9aa5ab', C_EF='#2a78d6', C_NOEF='#a9c9ef';
-const C_UNIV={'Gestionado':'#2a78d6','Pendiente':'#eda100','Sin asignar':'#c3ccd1'};
+const C_UNIV={'Gestionado':'#2a78d6','Pendiente':'#eda100','Sin asignar':'#c3ccd1','Fuera de gestión':'#7a6a8f'};
 /* Paleta de la sección Gestión (verdes InConexion) */
 const G_AG='#4f9a43', G_CIT='#9bd08c', G_LIN='#2e7d32';
 function tipShow(e,h){ const t=$('tip'); t.innerHTML=h; t.classList.add('on'); const x=e.clientX+14, y=e.clientY+14;
   t.style.left=Math.min(x,innerWidth-t.offsetWidth-10)+'px'; t.style.top=Math.min(y,innerHeight-t.offsetHeight-10)+'px'; }
 ROOT.addEventListener('mousemove',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); if(el) tipShow(e,el.dataset.tip); else $('tip').classList.remove('on'); });
 let rzT; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(!$('sGraficas').classList.contains('hidden')) pintarGraficas(); },200); });
+const NOMBRE_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function mesActualSta(){ return ahora().slice(0,7); }
+function rangoMes(m){ const [y,mm]=m.split('-').map(Number); const fin=new Date(y,mm,0).getDate(); return [m+'-01', m+'-'+p2(fin)]; }
+function mesesConGestion(){ const s=new Set([mesActualSta()]); Object.values(S.casos).forEach(c=>{ if(c._fg) s.add(c._fg.slice(0,7)); (c._prev||[]).forEach(g=>{ if(g&&g.fg) s.add(String(g.fg).slice(0,7)); }); }); return [...s].filter(m=>/^[0-9]{4}-[0-9]{2}$/.test(m)).sort().reverse(); }
+const mesIniciado={};
+function llenarMeses(pref){ const sel=$(pref+'Mes'); if(!sel) return; const v=mesIniciado[pref]?sel.value:mesActualSta();
+  sel.innerHTML=mesesConGestion().map(m=>`<option value="${m}">${NOMBRE_MES[Number(m.slice(5,7))-1]} ${m.slice(0,4)}</option>`).join('')+'<option value="">Todos los meses</option>';
+  sel.value=v; if(!mesIniciado[pref]){ mesIniciado[pref]=true; ponerRango(pref, v); } }
+function ponerRango(pref, m){ const r=m?rangoMes(m):['','']; $(pref+'D').value=r[0]; $(pref+'H').value=r[1]; }
+function elegirMes(pref){ ponerRango(pref, $(pref+'Mes').value); if(pref==='gr') pintarGraficas(); else pintarGestSup(); }
 function llenarSelects(){
+  llenarMeses('gr'); llenarMeses('gs');
   const ags=S.agentes.map(a=>`<option value="${a.id}">${esc(a.nombre)}${a.activo===false?' (inactivo)':''}</option>`).join('');
   ['grAg','gsAg'].forEach(id=>{ const v=$(id).value; $(id).innerHTML=`<option value="">Todos</option>`+ags; $(id).value=v; });
   const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._tipi).map(c=>c._tipi)])];
@@ -561,8 +644,9 @@ function llenarSelects(){
     const ops=[...new Set(Object.values(S.casos).map(c=>c[campo]||''))].sort((a,b)=>a.localeCompare(b,'es'));
     $(id).innerHTML=`<option value="">Todas</option>`+ops.map(o=>`<option value="${esc(o)}">${esc(o||'(vacío)')}</option>`).join(''); $(id).value=v; });
 }
-function limpiarGr(){ ['grAg','grEnt','grServ','grD','grH'].forEach(id=>$(id).value=''); pintarGraficas(); }
-function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado' && (!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }
+function limpiarGr(){ ['grAg','grEnt','grServ','grD','grH','grMes'].forEach(id=>$(id).value=''); pintarGraficas(); }
+function gestHistCuenta(){ const out=[]; for(const c of Object.values(S.casos)) (c._prev||[]).forEach((p,i)=>{ if(p&&p.cuenta&&p.fg) out.push(Object.assign({},c,{_id:c._id+'#h'+i,_virtual:true,_estado:'gestionado',_agente:p.agente==null?null:String(p.agente),_tipi:p.tipi||'',_obs:p.obs||'',_fg:p.fg,_citas:p.citas||0,_rell:null})); }); return out; }
+function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado').concat(gestHistCuenta()).filter(c=>(!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }
 function diasHabiles(a,b){ const out=[]; const d=new Date(a+'T00:00:00'), f=new Date(b+'T00:00:00');
   while(d<=f && out.length<400){ const w=d.getDay(); if(w!==0&&w!==6) out.push(`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`); d.setDate(d.getDate()+1); } return out; }
 const dm=s=>`${s.slice(8,10)}/${s.slice(5,7)}`;
@@ -606,9 +690,31 @@ function donaSVG(items,total,centro){
     else { const lg=a1-a0>Math.PI?1:0, P=(rad,a)=>`${cx+rad*Math.cos(a)},${cy+rad*Math.sin(a)}`;
       segs+=`<path d="M${P(R,a0)} A${R},${R} 0 ${lg} 1 ${P(R,a1)} L${P(r,a1)} A${r},${r} 0 ${lg} 0 ${P(r,a0)}Z" fill="${it.color}" style="stroke:var(--card)" stroke-width="2" data-tip="${esc(tip)}"/>`; }
     a0=a1; });
+  segs+=etiquetasDona(items,total,cx,cy,(R+r)/2);
   return `<div class="dona"><svg width="200" height="200" viewBox="0 0 200 200">${segs}<text x="${cx}" y="${cy+2}" text-anchor="middle" style="font-size:26px;font-weight:700;fill:var(--sta-titulo,#003C50)">${fmt(total)}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" style="font-size:12px;fill:var(--muted)">${centro}</text></svg>
     <div class="leyenda">${items.map(it=>`<div data-tip="${esc(`<b>${esc(it.nombre)}</b><br>${fmt(it.n)} · ${pct(it.n,total)} %`)}"><span><i style="background:${it.color}"></i>${esc(corta(it.nombre,34))}</span><span><b>${fmt(it.n)}</b> <span class="muted">${pct(it.n,total)} %</span></span></div>`).join('')}</div></div>`;
 }
+// Pedido de Edwin (26/11): el número sobre cada porción. Solo donde cabe (≥ 4 % de la dona); el resto sigue en la leyenda.
+function etiquetasDona(items,total,cx,cy,rad){
+  if(!total) return ''; let a0=-Math.PI/2, g='';
+  items.forEach(it=>{ const a=it.n/total*Math.PI*2, md=a0+a/2; a0+=a;
+    if(items.length>1&&it.n/total<0.04) return;
+    const x=items.length===1?cx:cx+rad*Math.cos(md), y=items.length===1?cy-rad:cy+rad*Math.sin(md);
+    g+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" class="val-dona" style="pointer-events:none">${fmt(it.n)}</text>`; });
+  return g;
+}
+// Color de una codificación: las 8 primeras de la lista con su color de siempre; las demás, la paleta en orden (ya no «Otros»).
+function colTipiN(t,k){ const i=S.tipis.indexOf(t); return i>=0&&i<8? PAL[i] : PAL[k%PAL.length]; }
+// Barras por un campo de la base (Entidad, Servicio) de una lista de gestiones.
+// conCitas (agendas): pedido de Edwin (27/11, Fase STA14): UN solo número por barra, el más alto entre casos agendados
+// y citas (las citas, que suelen ser más), con la etiqueta «agendas»; el largo y el orden van por ese número.
+function valAgendas(o){ return Math.max(o.n,o.citas); }
+function filasCampoGest(lista,campo,conCitas){ const mp=new Map();
+  lista.forEach(c=>{ const k=String(c[campo]||'').trim()||'(vacío)'; const o=mp.get(k)||{n:0,citas:0}; o.n++; o.citas+=(c._citas||0); mp.set(k,o); });
+  const v=o=>conCitas?valAgendas(o):o.n;
+  return [...mp.entries()].sort((x,y)=>v(y[1])-v(x[1])||x[0].localeCompare(y[0],'es')).map(([k,o])=>({label:k,vals:[v(o)],
+    etq:conCitas?`${fmt(v(o))} agendas`:fmt(o.n),
+    tip:`<b>${esc(k)}</b><br>${conCitas?`Agendas: <b>${fmt(v(o))}</b>`:`Gestiones: <b>${fmt(o.n)}</b>`}`})); }
 function agrupar(lista,fn,max=7){ const m=new Map(); lista.forEach(c=>{ const k=fn(c)||'(vacío)'; m.set(k,(m.get(k)||0)+1); });
   let a=[...m.entries()].sort((x,y)=>y[1]-x[1]); if(a.length>max+1){ const r=a.slice(max).reduce((s,x)=>s+x[1],0); a=a.slice(0,max).concat([['Otros',r]]); } return a; }
 /* Líneas */
@@ -625,7 +731,8 @@ function lineaSVG(id,cats,series,{fmtX=dm,tipX=d=>`${dm(d)}/${d.slice(0,4)}`}={}
   const cw=cats.length<2? iw : iw/(cats.length-1);
   cats.forEach((d,i)=>{ const tip=`<b>${tipX(d)}</b><br>`+series.map(s=>`<span style="color:${s.color}">●</span> ${esc(s.nombre)}: <b>${fmt(s.vals[i])}</b>`).join('<br>');
     g+=`<rect x="${x(i)-cw/2}" y="${T}" width="${cw}" height="${ih}" fill="transparent" data-tip="${esc(tip)}"/>`; });
-  if(series.length<=4&&cats.length) series.forEach(s=>{ const v=s.vals[s.vals.length-1]; g+=`<text x="${x(cats.length-1)+8}" y="${y(v)-8}" class="val">${fmt(v)}</text>`; });
+  if(cats.length<=45&&iw/Math.max(1,cats.length)>=26) series.forEach((s,k)=>s.vals.forEach((v,i)=>{ if(series.length>2&&!v) return; g+=`<text x="${x(i)}" y="${k%2?y(v)+16:y(v)-8}" text-anchor="middle" class="val">${fmt(v)}</text>`; }));
+  else if(series.length<=4&&cats.length) series.forEach(s=>{ const v=s.vals[s.vals.length-1]; g+=`<text x="${x(cats.length-1)+8}" y="${y(v)-8}" class="val">${fmt(v)}</text>`; });
   return `<svg class="ch" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 /* Columnas apiladas */
@@ -641,7 +748,7 @@ function colSVG(id,cats,series,{fmtX=mesTxt}={}){
     vis.forEach((z,j)=>{ const y0=y(base), y1=y(base+z.v), h=Math.max(y0-y1-(j<vis.length-1?2:0),1);
       const tip=`<b>${fmtX(c)}</b><br><span style="color:${series[z.k].color}">●</span> ${esc(series[z.k].nombre)}: <b>${fmt(z.v)}</b>${series.length>1?`<br>Total: ${fmt(tots[i])}`:''}`;
       g+=`<rect x="${cx-bw/2}" y="${y1}" width="${bw}" height="${h}" rx="${j===vis.length-1?4:1}" fill="${series[z.k].color}" data-tip="${esc(tip)}"/>`; base+=z.v; });
-    if(tots[i]&&cats.length<=14) g+=`<text x="${cx}" y="${y(tots[i])-6}" text-anchor="middle" class="val">${fmt(tots[i])}</text>`;
+    if(tots[i]&&(cats.length<=14||iw/cats.length>=30)) g+=`<text x="${cx}" y="${y(tots[i])-6}" text-anchor="middle" class="val">${fmt(tots[i])}</text>`;
     if(i%paso===0) g+=`<text x="${cx}" y="${H-10}" text-anchor="middle">${fmtX(c)}</text>`; });
   return `<svg class="ch" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
@@ -654,7 +761,7 @@ function pintarGraficas(){
   $('grEfInfo').textContent = S.efectivas.length? `Efectivas: ${S.efectivas.join(', ')}` : 'No hay tipificaciones marcadas como efectivas';
   const todos=Object.values(S.casos).filter(pasaBase);
   const pend=todos.filter(c=>c._agente&&c._estado==='pendiente'&&(!ag||c._agente===ag)).length, nEf=gs.filter(esEf).length, citas=gs.reduce((t,c)=>t+(c._citas||0),0);
-  $('grKpis').innerHTML=[['Gestionados',fmt(gs.length)],['Agendas (efectivas)',fmt(nEf)],['Citas agendadas',fmt(citas)],['Efectividad (citas ÷ gestiones)',fmt(pct(citas,gs.length))+' %'],['Pendientes en bandejas',fmt(pend)],['Sin asignar',fmt(todos.filter(c=>!c._agente).length)]]
+  $('grKpis').innerHTML=[['Gestionados',fmt(gs.length)],['Agendas',fmt(citas)],['Efectividad (citas ÷ gestiones)',fmt(pct(citas,gs.length))+' %'],['Pendientes en bandejas',fmt(pend)],['Sin asignar',fmt(todos.filter(c=>!c._agente&&c._estado==='pendiente').length)]]
     .map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join('');
 
   // asesores a mostrar
@@ -663,34 +770,40 @@ function pintarGraficas(){
   const dat=id=>porAg.get(id)||{g:0,e:0,citas:0,t:{}};
 
   // 1. Agendas por asesor
-  if(!ases.length) $('grAgAs').innerHTML=vacioG('No hay asesores.');
-  else { const rows=ases.map(a=>{ const o=dat(a.id); return {label:a.nombre,vals:[o.e],etq:`${fmt(o.e)} agendas · ${fmt(o.citas)} citas`,
-      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(o.e)}</b><br>Citas: <b>${fmt(o.citas)}</b><br>Gestionados: ${fmt(o.g)}<br>Efectividad: ${pct(o.citas,o.g)} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
+  const asesAg=ases.filter(a=>{ const o=dat(a.id); return o.e>0||o.citas>0; }); // pedido de Edwin 25/11: solo con agendas o citas
+  if(!asesAg.length) $('grAgAs').innerHTML=vacioG(ases.length?'Ninguna asesora tiene agendas con estos filtros.':'No hay asesores.');
+  else { const rows=asesAg.map(a=>{ const o=dat(a.id), v=valAgendas({n:o.e,citas:o.citas}); return {label:a.nombre,vals:[v],etq:`${fmt(v)} agendas`,
+      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(v)}</b><br>Gestionados: ${fmt(o.g)}<br>Efectividad: ${pct(o.citas,o.g)} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]||x.label.localeCompare(y.label,'es'));
     $('grAgAs').innerHTML=hbarSVG('grAgAs',rows,[{nombre:'Agendas',color:G_AG}]); }
+
+  // Pedido de Edwin (26/11): agendas y gestiones por entidad y por servicio (mismos filtros de arriba).
+  const agen=gs.filter(esEf);
+  [['grAgEnt','Entidad'],['grAgServ','Servicio']].forEach(([id,campo])=>{ $(id).innerHTML= agen.length? hbarSVG(id,filasCampoGest(agen,campo,true),[{nombre:'Agendas',color:G_AG}],{maxLabel:30}) : vacioG('No hay agendas con estos filtros.'); });
+  [['grGeEnt','Entidad'],['grGeServ','Servicio']].forEach(([id,campo])=>{ $(id).innerHTML= gs.length? hbarSVG(id,filasCampoGest(gs,campo,false),[{nombre:'Gestiones',color:G_LIN}],{maxLabel:30}) : vacioG(); });
 
   const asesCon=ases.filter(a=>dat(a.id).g>0);
   if(!gs.length){ ['grDona','grEfec','grDia'].forEach(id=>$(id).innerHTML=vacioG()); }
   else {
     // 3. Dona general
-    const cnt=agrupar(gs,c=>c._tipi,7);
-    $('grDona').innerHTML=donaSVG(cnt.map(([t,n])=>({nombre:t,n,color:t==='Otros'?OTRO:colTipi(t)})),gs.length,'gestiones');
+    const cnt=agrupar(gs,c=>c._tipi,Infinity); // pedido de Edwin (26/11): TODAS las codificaciones, sin «Otros»
+    $('grDona').innerHTML=donaSVG(cnt.map(([t,n],k)=>({nombre:t,n,color:colTipiN(t,k)})),gs.length,'gestiones');
     // 4. Efectividad
     const rowsE=asesCon.map(a=>{ const o=dat(a.id), p=pct(o.citas,o.g); return {label:a.nombre,vals:[p],etq:`${p} %`,tip:`<b>${esc(a.nombre)}</b><br>${fmt(o.citas)} citas ÷ ${fmt(o.g)} gestionados<br>Efectividad: <b>${p} %</b>`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
     $('grEfec').innerHTML=hbarSVG('grEfec',rowsE,[{nombre:'Efectividad',color:'#2e7d32'}],{maxFijo:Math.max(100,...rowsE.map(r=>r.vals[0]))});
     // 5. Por día
     const fechas=gs.map(c=>c._fg.slice(0,10)).sort();
     const dias=diasHabiles(d||fechas[0],h||fechas[fechas.length-1]); fechas.forEach(f=>{ if(!dias.includes(f)) dias.push(f); }); dias.sort();
-    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)},{nombre:'Citas',color:'#eda100',vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).reduce((t,c)=>t+(c._citas||0),0))}];
-    $('grDia').innerHTML=lineaSVG('grDia',dias,serD)+leyenda(serD);
+    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)}];
+    $('grDia').innerHTML=lineaSVG('grDia',dias,serD);
   }
 
   // ---- Por campos de la base
   const U = todos; // toda la base (solo aplican los filtros de Entidad y Servicio)
-  const est=c=> c._estado==='gestionado'?'Gestionado':(c._agente?'Pendiente':'Sin asignar');
-  const SER = ['Gestionado','Pendiente','Sin asignar'].map(n=>({nombre:n,color:C_UNIV[n]}));
-  const parte = c=>['Gestionado','Pendiente','Sin asignar'].indexOf(est(c));
-  $('univInfo').textContent = `Composición de toda la base: ${fmt(U.length)} casos${ent||serv?' (filtrada por Entidad/Servicio)':''}. Las barras se dividen en gestionado, pendiente y sin asignar.`;
-  const ids=['grEnt2','grServ2','grEst','grCups','grIng','grAut','grExp'];
+  const est=c=> c._estado==='gestionado'?'Gestionado':c._estado==='fuera'?'Fuera de gestión':(c._agente?'Pendiente':'Sin asignar');
+  const SER = ['Gestionado','Pendiente','Sin asignar','Fuera de gestión'].map(n=>({nombre:n,color:C_UNIV[n]}));
+  const parte = c=>['Gestionado','Pendiente','Sin asignar','Fuera de gestión'].indexOf(est(c));
+  $('univInfo').textContent = `Composición de toda la base: ${fmt(U.length)} casos${ent||serv?' (filtrada por Entidad/Servicio)':''}. Las barras se dividen en gestionado, pendiente, sin asignar y fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»).`;
+  const ids=['grEnt2','grServ2','grEst','grCups'];
   if(!U.length){ ids.forEach(id=>$(id).innerHTML=vacioG()); return; }
   const filasPor=(campo,max)=>{ const m=new Map(); U.forEach(c=>{ const k=c[campo]||'(vacío)'; if(!m.has(k)) m.set(k,SER.map(()=>0)); m.get(k)[parte(c)]++; });
     let a=[...m.entries()].sort((x,y)=>y[1].reduce((s,v)=>s+v,0)-x[1].reduce((s,v)=>s+v,0));
@@ -702,20 +815,24 @@ function pintarGraficas(){
   const estG=agrupar(U,c=>(c['Estado']||'').trim(),7);
   $('grEst').innerHTML=donaSVG(estG.map(([t,n],i)=>({nombre:t,n,color:t==='Otros'?OTRO:PAL[i%8]})),U.length,'casos');
   $('grCups').innerHTML=hbarSVG('grCups',filasPor('Descripcion Cups',10),SER,{maxLabel:30})+leyenda(SER);
-  // fecha ingreso por día
-  const fi=U.map(c=>(c['Fecha Ingreso Sta']||'').slice(0,10)).filter(Boolean).sort();
-  if(!fi.length) $('grIng').innerHTML=vacioG('Sin fechas de ingreso.');
-  else { const dI=[...new Set(fi)];
-    const ser=SER.map((s,k)=>({...s,vals:dI.map(x=>U.filter(c=>(c['Fecha Ingreso Sta']||'').startsWith(x)&&parte(c)===k).length)}));
-    $('grIng').innerHTML = dI.length>20 ? lineaSVG('grIng',dI,ser)+leyenda(ser) : colSVG('grIng',dI,ser,{fmtX:dm})+leyenda(ser); }
-  const porMes=(campo,id)=>{ const ms=[...new Set(U.map(c=>(c[campo]||'').slice(0,7)).filter(Boolean))].sort();
-    if(!ms.length){ $(id).innerHTML=vacioG('Sin fechas.'); return; }
-    const ser=SER.map((s,k)=>({...s,vals:ms.map(m=>U.filter(c=>(c[campo]||'').startsWith(m)&&parte(c)===k).length)}));
-    $(id).innerHTML=colSVG(id,ms,ser)+leyenda(ser); };
-  porMes('Fecha Autorizacion','grAut'); porMes('Fecha Expiracion','grExp');
 }
 
 /* ---------- Gestionados (supervisor) ---------- */
+function cambiosEstado(){
+  const q=$('gsQ').value.trim().toLowerCase(), d=$('gsD').value, h=$('gsH').value, out=[];
+  Object.values(S.casos).forEach(c=>(c._hist||[]).forEach(x=>{ if(!x||!x.fecha||!(x.origen==='actualizar'||x.origen==='carga')) return;
+    const f=String(x.fecha).slice(0,10); if((d&&f<d)||(h&&f>h)) return;
+    if(q&&!String(c['Numero Autorizacion']).toLowerCase().includes(q)) return;
+    out.push({c,x}); }));
+  return out.sort((a,b)=>String(b.x.fecha).localeCompare(String(a.x.fecha)));
+}
+function pintarCambios(){
+  const l=cambiosEstado(), max=50, box=$('gsCambios'); if(!box) return;
+  if(!l.length){ box.innerHTML='<p class="muted" style="margin:0">No hay cambios de estado con estos filtros.</p>'; return; }
+  box.innerHTML=`<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Cambio</th><th>Efecto</th><th>Hecho por</th><th>Cómo</th></tr></thead><tbody>
+    ${l.slice(0,max).map(({c,x})=>`<tr><td class="nw">${verFecha(x.fecha)}</td><td class="nw">${String(x.fecha).slice(11,19)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td>${esc(x.de||'(vacío)')} → ${esc(x.a||'')}</td><td>${x.sale?'Salió de la gestión'+(x.agente?' (era de '+esc(nombreAgente(String(x.agente)))+')':''):x.vuelve?'Volvió a disponibles':'—'}</td><td>${esc(x.por||'—')}</td><td>${x.origen==='actualizar'?'Actualizar estado':'Carga de la base'}</td></tr>`).join('')}
+  </tbody></table></div>${l.length>max?`<p class="muted" style="margin:8px 0 0;font-size:12px">Se muestran los ${max} más recientes de ${l.length.toLocaleString('es-CO')}. Usa el buscador o las fechas para acotar.</p>`:''}`;
+}
 function gestSupLista(){
   const q=$('gsQ').value.trim().toLowerCase(), ti=$('gsTi').value;
   return gestFiltradas($('gsAg').value,$('gsD').value,$('gsH').value)
@@ -723,14 +840,36 @@ function gestSupLista(){
     .sort((a,b)=>b._fg.localeCompare(a._fg));
 }
 function pintarGestSup(){
-  const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length;
+  pintarCambios();
+  const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length+gestHistCuenta().length;
   const max=20;
+  const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
+  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; return `<option value="${esc(t)}">${esc(t)} (${n.toLocaleString('es-CO')})</option>`; }).join(''); $('gsRegTi').value=vr;
+  const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
+  $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=selGest.size?`Regresar marcados (${selGest.size})`:'Regresar marcados';
   $('gsInfo').innerHTML = `${l.length.toLocaleString('es-CO')} gestiones${l.length!==tot?` (de ${tot.toLocaleString('es-CO')} en total)`:''}`
     + (l.length>max?` · Se muestran las últimas ${max}. Para ver todas usa <b>Exportar a Excel</b>.`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
-  $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
-    ${l.slice(0,max).map(c=>`<tr><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td></tr>`).join('')}
+  const vis=l.slice(0,max), marcables=vis.filter(c=>!c._virtual), todos=marcables.length>0&&marcables.every(c=>selGest.has(c._id));
+  $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" ${todos?'checked':''} onchange="STAapp.marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
+    ${vis.map(c=>`<tr><td><input type="checkbox" aria-label="Marcar ${esc(c['Numero Autorizacion'])}" ${selGest.has(c._id)?'checked':''}${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="STAapp.marcarGest(${jsArg(c._id)},this.checked)"></td><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">${esc(c['Numero Autorizacion'])}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td></tr>`).join('')}
   </tbody></table></div>${l.length>max?`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas ${max} de ${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="STAapp.exportarGestionados()">Descargar todas (Excel)</button></div>`:''}`;
+}
+const selGest=new Set();
+function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
+function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
+async function regresarPorTipi(){
+  const t=$('gsRegTi').value; if(!t) return toast('Elige la codificación');
+  const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; if(!n) return toast('No hay gestionados con esa codificación');
+  if(!await confirmar(`¿Regresar a disponibles los ${n.toLocaleString('es-CO')} casos gestionados como «${t}»? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar({tipi:t}),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(`${r.regresados} casos regresados a disponibles`);
+}
+async function regresarSel(){
+  const ids=[...selGest]; if(!ids.length) return toast('Marca al menos un caso');
+  if(!await confirmar(`¿Regresar a disponibles los ${ids.length} casos marcados? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar({numeros:ids}),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(`${r.regresados} casos regresados a disponibles`);
 }
 function exportarGestionados(){
   const l=gestSupLista(); if(!l.length) return toast('No hay gestiones para exportar');
@@ -763,10 +902,20 @@ const drop=$('drop');
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on');}));
 drop.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarCarga(f); });
 $('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });
+const dropHist=$('dropHist');
+['dragenter','dragover'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.add('on');}));
+['dragleave','drop'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.remove('on');}));
+dropHist.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) revisarHistorico(f); });
+$('archivoHist').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) revisarHistorico(f); e.target.value=''; });
+const dropEst=$('dropEst');
+['dragenter','dragover'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.add('on');}));
+['dragleave','drop'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.remove('on');}));
+dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });
+$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });
 
-var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, llenarSelects, limpiarGr, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, agrupar, lineaSVG, colSVG, pintarGraficas, gestSupLista, pintarGestSup, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
+var STAapp = { estadoVacio, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, misPendientes, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
-return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; } };
+return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; } };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { STA_MARKUP: STA_MARKUP, staCrearApp: staCrearApp };

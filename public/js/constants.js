@@ -43,7 +43,7 @@ var DASH_MODULES = [
   {key:'Calidad',      label:'Calidad',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg>', sub:'Control de Calidad',     cls:'mod-calidad'},
   // Fase 383: el módulo «Inventario» (anterior) se retiró; lo reemplaza el «Inventario de sistemas».
   {key:'Gerencia',     label:'Gerencia',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-chart-column"></use></svg>',sub:'Indicadores Ejecutivos',  cls:'mod-gerencia'},
-  {key:'GestionHumana',label:'Gestión Humana',     icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-contact"></use></svg>',sub:'Personal por Campaña',     cls:'mod-gerencia'},
+  // Fase GH7: el módulo «Gestión Humana» (personal por campaña) se retiró; lo reemplaza «Talento humano».
   {key:'ClientesDash', label:'Dashboard Clientes', icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg>',sub:'Seguimiento de Clientes', cls:'mod-clientes'}
 ];
 
@@ -94,7 +94,7 @@ var ROL_DESCRIPCION = {
   ADMIN: 'Acceso completo a la plataforma.',
   CALIDAD: 'Califica monitoreos en Calidad, solo en las campañas y plantillas que marques abajo.',
   INVENTARIO: 'Maneja el módulo de Inventario.',
-  GERENCIA: 'Ve los resultados de Calidad y el módulo de Gerencia (solo lectura).',
+  GERENCIA: 'Ve los dashboards de los clientes que se le marquen y el módulo de Gerencia (solo lectura). Calidad, solo si se le da.',
   GESTION_HUMANA: 'Maneja el módulo de Gestión Humana.',
   CLIENTES_DASH: 'Ve los dashboards de los clientes que marques.',
   REPORTES: 'Ve los reportes de Calidad y puede corregir o eliminar monitoreos.',

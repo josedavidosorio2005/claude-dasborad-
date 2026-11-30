@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.241.0 — Noviembre 2026
+## v1.301.0 — Noviembre 2026
 
 **ORLANT: dos tarjetas nuevas en «Total tráfico».**
 
@@ -15,7 +15,766 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Efectividad de agendamiento:** citas asignadas ÷ interacciones atendidas y realizadas (llamadas y
   WhatsApp, de entrada y de salida).
 - Si un mes todavía no tiene agendas cargadas, se avisa y ese mes no entra en el porcentaje.
+- Las citas no dicen por qué canal llegaron: con los botones «Llamadas» o «WhatsApp», estas dos tarjetas
+  siguen contando todos los canales (y lo dicen).
 - La exportación de «Total tráfico» trae las dos columnas nuevas.
+
+## v1.300.0 — Noviembre 2026
+
+**Calidad: campañas nuevas de Edwin y la carga masiva lee más columnas.**
+
+- Campañas nuevas, por ahora solo para el administrador: Clínica Bivett,
+  Consultorio Dr. Julián Molano, Consultorio Dr. Andrés Yépes, Infondo, Sascha
+  Fitness y Cartera. Tienen Calidad; su plantilla se importa en Calidad ›
+  Plantillas.
+- La carga masiva de monitoreos reconoce los encabezados de esas plantillas
+  («Nombres y apellidos», «Fecha de monitoreo», «Medio de comunicación», «ID
+  chat», «Enlace chat o identificador», «ID / Llamada», «Número teléfono»).
+- La columna «Codificación» del archivo ahora se guarda (antes se ignoraba).
+- Nuevo canal «Correo» en Calidad (Sascha Fitness), además de Llamada y
+  WhatsApp / Chat.
+
+## v1.299.0 — Noviembre 2026
+
+**Calidad: la carga masiva deja elegir la plantilla.**
+
+- En Calidad › Carga masiva, si la campaña tiene más de una plantilla (como
+  Hospital La María, con Sede Castilla y Sede 33), aparece «Plantilla con la
+  que se califica el archivo». El archivo se lee y se califica con esa
+  plantilla, y cada monitoreo queda guardado con ella. El Excel de ejemplo
+  también se descarga con la plantilla elegida.
+- Las campañas con tablero y varias plantillas (como Hospital La María) ahora
+  ven esa pestaña. En «Cargar datos», la hoja de monitoreos de esas campañas
+  avisa que se cargue en Calidad › Carga masiva, para no calificar todo con
+  una sola plantilla. Las demás hojas se cargan igual.
+- Con una sola plantilla todo sigue igual.
+- Hospital La María · Sede 33: el ítem 3 ahora dice «Confirmación de datos»
+  (decía «Conformación»). Los pesos y los puntajes no cambian.
+
+## v1.298.0 — Noviembre 2026
+
+**MOBILIZE: se borra la copia de pruebas «MOBILIZE PRUEBAS API».**
+
+- La copia de pruebas de MOBILIZE ya cumplió su función: el MOBILIZE real se
+  actualiza solo con Wolkvox. Al desplegar esta versión, la plataforma guarda
+  un respaldo y después borra su tablero y sus datos. Nada del MOBILIZE real
+  cambia.
+- El panel de Wolkvox (estado, «Probar conexión» y «Diagnóstico de red») pasa
+  al tablero del MOBILIZE real, solo para el administrador, y muestra la
+  última consulta automática.
+
+## v1.297.0 — Noviembre 2026
+
+**Inventario de sistemas: agentes desde Gestión humana y entrega de varios elementos con una sola acta, como en el diseño de Edwin.**
+
+- En **Agentes** hay un buscador **«Buscar en Gestión humana»**: se escribe la cédula o el nombre y salen las
+  personas activas de Gestión humana. Al elegir una se llenan su nombre y su cédula. Si la persona no está, el
+  agente se sigue pudiendo escribir a mano (con el aviso de siempre).
+- La lista de agentes tiene la columna **«Gestión humana»**: Activo en GH, Retirado, Vacaciones, Ausente, Sale
+  pronto o No está en GH. La ficha de cada agente lo explica con fechas.
+- A una persona que Gestión humana tiene como **retirada** no se le entrega, cambia ni reasigna nada: solo se le
+  reciben sus elementos con «Devolver».
+- En la ficha del agente, **«Entregar elementos»**: una fila por tipo con los elementos libres, se elige uno por
+  tipo, se escriben la fecha y la observación de la entrega, y se genera **una sola acta** con todo, ya lista para
+  imprimir y firmar («Por firmar»).
+- Las alertas de Gestión humana siguen en Actas › «Novedades de GH».
+- Funciona igual con el acceso de Gestión humana a Talento humano apagado o prendido. No cambia ningún dato
+  guardado.
+
+## v1.296.0 — Noviembre 2026
+
+**Inventario: hojas para imprimir, como en el diseño de Edwin (primera parte).**
+
+- Cada elemento tiene el botón **«Imprimir ficha»**: una hoja con todos sus datos (también los de su tipo), a
+  quién está asignado y desde cuándo, y sus últimos movimientos. Si está asignado, trae las firmas de entrega y
+  recibo, como la ficha de Edwin.
+- En **Agentes** están los botones **Excel** y **PDF** de la hoja «Agentes y equipos asignados»: cada agente con
+  su documento, operación, sede, lo que tiene asignado hoy y si está activo.
+
+## v1.295.0 — Noviembre 2026
+
+**Inventario: copia de seguridad (.json) y estados con el nombre que se quiera, como en el diseño de Edwin.**
+
+- En «Ajustes y datos» está la tarjeta **«Copia de seguridad (.json)»**: descarga todo el inventario (tipos,
+  elementos, historial, agentes, asignaciones, actas y listas) en un archivo para guardarlo aparte. Solo se
+  descarga: los datos siguen en el servidor, con su respaldo diario, y no se restauran desde ese archivo.
+- La tarjeta **«Estados»** ahora deja cambiarles el nombre (por ejemplo, «Libre» → «Disponible»). No se agregan
+  ni se quitan estados, porque de ellos dependen las actas. Dejarlo vacío vuelve al nombre de siempre.
+- El nombre nuevo se ve en los filtros, en los elementos, en las actas nuevas, en el Excel y al importar.
+- No cambia ningún dato guardado.
+
+## v1.294.0 — Noviembre 2026
+
+**Inventario de sistemas: las actas se completan antes de imprimirlas, como en el diseño de Edwin.**
+
+- Cada acta que se crea sola (al asignar, devolver, cambiar, mandar a reparación, recibir de reparación, marcar
+  malo o dar de baja) queda primero **«Por completar»**.
+- Con «Completar y generar PDF» se escriben la fecha del acta, quién entrega o recibe por Sistemas, el técnico o
+  proveedor (en reparación y en el recibo de reparación) y, si se quiere, observaciones. Al generar el PDF el acta
+  pasa a **«Por firmar»**; firmada y subida, queda **«Firmada»**.
+- El PDF del acta trae esa fecha, quién entrega o recibe por Sistemas y las observaciones.
+- Actas tiene la tarjeta «Por completar» y la pestaña «Actas pendientes» muestra las por completar y las por
+  firmar. El conteo del menú y del Panel general también suma las dos.
+- Las actas hechas a mano y las que ya estaban impresas siguen «Por firmar». No se borra ni cambia ningún dato.
+
+## v1.293.0 — Noviembre 2026
+
+**Inventario de sistemas: campos obligatorios y tecnologías que se asignan a agentes.**
+
+- Al registrar un elemento, todos los campos son obligatorios, como en el diseño de Edwin. Si falta
+  alguno, el formulario dice cuáles («Todos los campos son obligatorios. Faltan: …») y los marca.
+- El precio se pide a los elementos propios (InConexion®) y la renta mensual a los de un proveedor:
+  el formulario muestra solo el que aplica según el propietario.
+- «Nueva tecnología» tiene la casilla «Se asigna a agentes»: si está marcada, la tecnología funciona
+  como un portátil (se asigna a un agente, con acta); si no, es un componente del inventario. No se
+  puede cambiar cuando ya hay elementos de ese tipo.
+- Los tipos de siempre siguen igual: torres, monitores, teclados, mouse, diademas y portátiles se
+  asignan; los equipos administrables y los inmuebles, no.
+- La importación desde Excel sigue aceptando filas incompletas (quedan en «Con datos pendientes»).
+- No cambia ningún dato guardado.
+
+## v1.292.0 — Noviembre 2026
+
+**Inventario de sistemas: se ve como el HTML de Edwin.**
+
+- El Inventario de sistemas se ve siempre en tema oscuro, como el diseño de Edwin. Solo su
+  ventana: el resto de la plataforma sigue con el tema que cada uno eligió.
+- El «Panel general» ya no cuenta los dados de baja (siguen en la lista y en el Historial).
+- El menú del Inventario tiene secciones que se pliegan («Menú», «Ciclo de elementos» y
+  «Gestión»), con los pasos del 1 al 5, cuántos elementos hay en cada estado y, al pie,
+  el usuario con el que se entró.
+- Desde la vista «Inventario» hay un botón «Volver» a la pantalla de antes.
+- Botones a la izquierda: «Menú» (muestra u oculta el menú) e «Inicio» (sale del Inventario).
+  Abajo a la derecha, el botón «Inventario» abre la vista Inventario y, si ya está abierta,
+  vuelve a la pantalla de antes. Solo aparecen dentro del Inventario.
+- No cambia ningún dato.
+
+## v1.291.0 — Noviembre 2026
+
+**ORLANT · Centro de cargas: «Equidad profesionales» como un cuadrito más (pedido de Edwin).**
+
+- En el Centro de cargas de ORLANT hay un cuadrito «Equidad profesionales» al lado del de Calidad,
+  con el mismo estilo: «Al día» o «Pendiente», cuántos meses tienen datos en el año y la última carga.
+- La sección de Equidad (explicación, botones Pólizas / Medicina prepagada / Particulares y los meses)
+  sale solo al hacer clic en el cuadrito, como Calidad; «Módulos» vuelve a los cuadritos.
+- No cambia cómo se cargan las bases ni ningún dato.
+
+## v1.288.0 — Noviembre 2026
+
+**Malla de turnos: la asesora ve su horario y sus pausas en columnas (pedido de Edwin).**
+
+- En «Mi malla» (lo que ve la asesora) el horario ya no sale pegado a las pausas: cada día muestra
+  Horario | Pausa 1 | Almuerzo | Pausa 2 en columnas con su encabezado, separadas por una línea suave.
+- Los días de descanso dicen «Descanso» en Horario y dejan las demás columnas vacías.
+- En el celular cada día muestra el horario y debajo una pausa por línea, sin salirse de la pantalla.
+- «Puntual» y las novedades siguen igual. No cambia ningún dato.
+
+## v1.287.0 — Noviembre 2026
+
+**ORLANT · Gestión STA: «Agendas por asesor» y «Gestiones por día» más simples (pedido de Edwin).**
+
+- «Agendas por asesor» queda igual que por entidad y por servicio: un solo número por barra, con la
+  palabra «agendas» (por ejemplo «79 agendas»). El largo y el orden de las barras van por ese número.
+- «Gestiones por día» muestra solo la línea de gestiones (sin la de citas ni su leyenda).
+- Vale para «Gráficas» del administrador y para la pestaña del cliente de ORLANT. No cambia ningún dato.
+
+## v1.286.0 — Noviembre 2026
+
+**ORLANT · Gestión STA: gráficas de agendas más simples (pedido de Edwin).**
+
+- En «Agendas por entidad» y «Agendas por servicio» cada barra muestra un solo número, con la
+  palabra «agendas» (por ejemplo «71 agendas»): es el número de citas, que es el más alto. El largo
+  y el orden de las barras van por ese número.
+- Recuadros de arriba: se quitaron «Agendas (efectivas)» y «Fuera de gestión»; el de citas
+  agendadas ahora se llama «Agendas». Las gráficas de gestiones por entidad y por servicio
+  muestran solo el número de gestiones.
+- Se quitaron del final de las gráficas «Por fecha ingreso STA», «Por fecha autorización» y
+  «Por fecha expiración».
+- Vale para «Gráficas» del administrador y para la pestaña del cliente de ORLANT. No cambia ningún dato.
+
+## v1.285.0 — Noviembre 2026
+
+**ORLANT · Gestión STA: más gráficas y con los números a la vista.**
+
+- En «Gráficas» (administrador) y en la pestaña del cliente de ORLANT hay cuatro gráficas
+  nuevas: agendas por entidad y por servicio, y, después de «Codificación general»,
+  gestiones por entidad y por servicio. Usan los mismos filtros de arriba.
+- Todas las gráficas del STA muestran el número sobre cada barra, columna, punto o porción
+  (en la dona, las porciones muy chicas lo muestran en la leyenda).
+- «Codificación general» muestra todas las codificaciones, sin juntar las pequeñas en «Otros».
+- No cambia ningún dato.
+
+## v1.284.0 — Noviembre 2026
+
+**Clínica Aurora (copia de pruebas): el Tráfico de WhatsApp trae las abandonadas y el ATA.**
+
+- En la copia de pruebas de Aurora, el Tráfico de WhatsApp ya no queda sin
+  abandonadas ni sin ATA: los toma del mismo reporte de skills de Wolkvox que
+  trae el Flujo (igual que el archivo con el que se carga el Aurora real).
+  Nunca se calculan restando contestados de recibidos.
+- El nivel de servicio sigue fuera (sale de otra base) y el AHT (TMO) y la
+  espera siguen vacíos: ese reporte no los trae.
+
+## v1.283.3 — Noviembre 2026
+
+**Administración: revisión previa al borrado de la copia de pruebas de MOBILIZE.**
+
+- Una consulta solo para el administrador cuenta cuántos datos tiene la copia
+  de pruebas «MOBILIZE PRUEBAS API» (y, para comparar, el MOBILIZE real). No
+  cambia ni borra nada.
+
+## v1.283.2 — Noviembre 2026
+
+**Clínica Aurora (copia de pruebas): el histórico se carga más rápido.**
+
+- En la copia de pruebas de Aurora, «Ejecutar ahora» espera 2 minutos entre
+  una carga y la siguiente (antes 10). Las demás campañas siguen igual.
+
+## v1.283.1 — Noviembre 2026
+
+**Clínica Aurora (copia de pruebas): las llamadas de un mes grande ya no se quedan sin traer.**
+
+- Wolkvox tardaba más de 30 segundos en mandar las llamadas de un mes completo (pasó con octubre) y la consulta se cortaba.
+- Ahora se piden por semanas (5 consultas en un mes de 31 días, 4 en febrero) y el mes se guarda solo cuando llegaron todas las semanas. Si una falla, el mes queda como estaba.
+- Solo la copia de pruebas de Aurora. MOBILIZE y ORLANT siguen igual (una consulta por mes).
+
+**Copias de pruebas (WhatsApp): un chat que empezó el mes anterior ya no bloquea el mes.**
+
+- Wolkvox a veces trae chats que empezaron el último día del mes anterior. Antes, por eso no se guardaba nada del mes; ahora esos chats se dejan fuera (y se dice cuántos) y el resto del mes se guarda.
+
+## v1.283.0 — Noviembre 2026
+
+**ORLANT, Equidad profesionales: ahora es un cuadro dentro de su pestaña.**
+
+- Se quita la tarjeta «Equidad profesionales» del menú principal.
+- En la pestaña «Equidad profesionales» del Dashboard de ORLANT aparece un cuadro con ese título, las 3 bases y cuántas citas hay. Al hacer clic se abre la vista de siempre: por mes, con sus 3 pestañas. Se cierra con «X Cerrar» o Escape y se vuelve al Dashboard.
+- No cambia la carga de las bases ni los datos.
+
+**Conexión con Wolkvox: los botones de la ventana caben en el celular.**
+
+- A 375 px, «Probar» quedaba cortado. Ahora los 4 botones van en 2 columnas.
+
+## v1.282.0 — Noviembre 2026
+
+**Clínica Aurora (copia de pruebas): la conexión con Wolkvox ya puede traer datos solos, pero queda apagada.**
+
+- En «Clínica Aurora pruebas API» (oculta, solo el administrador) la plataforma podrá traer sola, a las 00:05, 7:00 y 13:00, el Flujo de llamadas, el Tráfico de WhatsApp y la Tipificación de llamadas y de WhatsApp, como lo definió Edwin: solo la línea de entrada, los 3 skills de WhatsApp y, en la Tipificación, solo los agentes de InConexión.
+- La lista de agentes de InConexión se elige en la ventana de Wolkvox («Agentes de Inconexión»). Mientras no se elija ninguno, la Tipificación no se guarda.
+- Queda **apagada** hasta que el usuario la encienda. No toca la Clínica Aurora real.
+
+## v1.281.0 — Noviembre 2026
+
+**Malla de turnos: el horario y las pausas en un solo cuadro, con la duración de cada pausa.**
+
+- En cada grupo, cada día es una sola fila: Trabaja, Entrada, Salida, Pausa activa 1, Almuerzo, Pausa activa 2 y Horas. Ya no hay un segundo cuadro de pausas que repita los días.
+- El líder elige cuánto dura cada pausa activa: 5, 10, 15, 20 o 30 minutos. Si no elige, quedan 15 y 10 minutos, como antes. El almuerzo sigue siendo de 30 minutos o 1 hora.
+- La cuenta de horas no cambia (salida − entrada − almuerzo) ni el aviso si la semana no da 42 h.
+- En «Mi malla», la asesora ve cada pausa con su hora de inicio y de fin.
+- En el celular cada día se ve como una tarjeta. Las mallas ya guardadas siguen igual.
+
+## v1.280.0 — Noviembre 2026
+
+**ORLANT, Equidad profesionales: ahora tiene su tarjeta en el menú principal.**
+
+- En el menú aparece la tarjeta «Equidad profesionales», como «Gestión STA». Al hacer clic abre la vista de siempre: por mes, con sus 3 pestañas (Pólizas, Medicina prepagada y Particulares).
+- La ve quien ya podía ver Equidad. La pestaña del Dashboard de ORLANT sigue igual.
+- No cambia la carga de las bases ni los datos.
+
+## v1.279.0 — Noviembre 2026
+
+**MOBILIZE: se retira la copia de pruebas de la conexión con Wolkvox.**
+
+- «MOBILIZE PRUEBAS API» (la copia oculta que solo veía el administrador) ya no aparece entre los tableros, y sus consultas automáticas quedaron apagadas.
+- No se borró ningún dato: la copia y lo que tenía siguen guardados.
+- El MOBILIZE real sigue trayendo sus datos de Wolkvox igual que antes: a las 00:05, 7:00 y 13:00.
+
+## v1.278.0 — Noviembre 2026
+
+**Clínica Aurora: primera conexión de prueba con Wolkvox (oculta).**
+
+- Se crea «Clínica Aurora pruebas API», una copia oculta y vacía de Aurora, que solo ve el administrador. Tiene Tráfico de Llamadas, Tráfico de WhatsApp y Tipificación, igual que Aurora.
+- Desde ahí el administrador puede revisar la conexión con el Wolkvox de Aurora («Diagnóstico de red») y hacer una consulta de prueba («Probar»), que solo muestra nombres de campos y de skills.
+- No guarda datos de Wolkvox ni toca la Clínica Aurora real. Funciona cuando se configuren el token y el servidor de Aurora.
+
+## v1.277.0 — Noviembre 2026
+
+**ORLANT, conexión con Wolkvox (réplica de pruebas): WhatsApp se puede encender solo.**
+
+- En la réplica oculta «ORLANT PRUEBAS API», el Flujo diario ahora se enciende igual que los demás reportes: hay que incluir «flujo» en la lista de módulos. Antes corría siempre que la conexión estuviera encendida.
+- Así se puede probar solo WhatsApp, sin gastar las consultas del Flujo (una por día del mes).
+- MOBILIZE no cambia. Todo sigue apagado hasta el OK del usuario.
+
+## v1.276.0 — Noviembre 2026
+
+**ORLANT, Gestión STA: la asesora ve en «Gestionados» sus gestiones del histórico.**
+
+- Las gestiones del histórico que cuentan («En proceso» o «Sin contacto» con codificación) ya aparecen en la pestaña «Gestionados» de su asesora y suman en «Mi efectividad» y en «Mis codificaciones», en su fecha.
+- El caso sigue disponible para asignar. La asesora solo ve el número de autorización, la fecha, la codificación y las citas, sin la observación.
+
+## v1.275.1 — Noviembre 2026
+
+**ORLANT, Gestión STA: el histórico de septiembre ya se puede cargar.**
+
+- «Cargar histórico (con gestión)» rechazaba los archivos grandes con el aviso «Cuerpo de la petición demasiado grande» (le pasó a septiembre, con casi 5.000 filas). Ahora acepta lo mismo que la carga de la base del STA: hasta 8 MB.
+- Ese rechazo no guardó nada.
+
+## v1.275.0 — Noviembre 2026
+
+**ORLANT, Gestión STA: la gestión del histórico de los casos disponibles también cuenta.**
+
+- En «Cargar histórico (con gestión)», un caso «En proceso» o «Sin contacto» que trae codificación sigue quedando disponible para asignar, pero ahora su gestión suma:
+  - en las gráficas y en «Gestionados»;
+  - en la productividad de su asesora;
+  - en la fecha de esa gestión.
+- Si «Agenda InConexion» es la codificación, cuenta 1 cita.
+- Si la fila no trae codificación, la gestión no suma.
+- En «Gestionados», esas gestiones no se pueden marcar ni regresar porque el caso ya está disponible.
+- La revisión previa dice cuántos casos disponibles llegan con su gestión contada.
+
+## v1.274.0 — Noviembre 2026
+
+**ORLANT, Gestión STA: quién cambió cada estado, filtro por mes y carga del histórico (pedidos de Edwin, 25/11).**
+
+- En «Gestionados» hay un cuadro nuevo, «Cambios de estado». Muestra cada cambio hecho con «Actualizar estado» o con la carga de la base, con la fecha y quién lo hizo (la líder o el administrador, no la asesora). El buscador de autorización también lo filtra.
+- En «Gráficas» y en «Gestionados» hay un filtro «Mes» al lado de las fechas. Arranca en el mes actual, y también permite elegir otro mes o ver todos.
+- Nuevo cuadro «Cargar histórico (con gestión)» para los archivos de meses anteriores que traen codificación, observación, fecha de gestión y asesor. Primero muestra la revisión y solo carga cuando se confirma.
+  - Una autorización que ya existe se rechaza.
+  - Los casos «En proceso» y «Sin contacto» quedan disponibles para asignar.
+  - Los demás entran gestionados a nombre de su asesora, en su fecha, y suman en las gráficas con su estado.
+
+## v1.273.0 — Noviembre 2026
+
+**ORLANT, Equidad profesionales por mes (pedido de Edwin, 27/11).**
+
+- En «Cargar bases» → ORLANT → «Equidad profesionales», cada base (Pólizas, Medicina prepagada y Particulares) se carga por mes, con la misma cuadrícula de meses de las demás cargas. Subir un mes no borra los otros, y «Reemplazar» cambia solo esa base en ese mes.
+- Si el archivo trae citas de otro mes, no se carga nada y se dice de qué meses son.
+- En el dashboard, la Equidad tiene un filtro «Mes», que arranca en el último mes cargado. También se puede ver «Todos los meses (acumulado)».
+- Lo que ya estaba cargado queda en el mes de sus citas: no se pierde nada.
+- La pantalla de carga se ve como las demás: con márgenes, la cuadrícula de meses y un selector de base.
+
+## v1.272.0 — Noviembre 2026
+
+**Inventario: la cédula trae el nombre desde Talento humano (pedido de Edwin, 25/11).**
+
+- Al crear un agente nuevo en el Inventario (en «Agentes» o al asignar un elemento), al escribir la cédula se busca en Talento humano y se llena el nombre. Se puede corregir.
+- Si la cédula no está en Talento humano, sale el aviso «No se encontró en Talento humano» y se puede crear el agente con el nombre escrito a mano.
+- Solo lo pueden usar Sistemas y el administrador, con un límite de búsquedas. La cédula no queda en el Historial.
+
+## v1.271.0 — Noviembre 2026
+
+**Usuarios de Gerencia: eligen sus clientes (pedido de Edwin, 25/11).**
+
+- Al crear o editar un usuario de Gerencia ahora aparece «Acceso a clientes», como en las cuentas de cliente: los clientes marcados son los dashboards que ve en «Dashboard Clientes».
+- Gerencia ya no recibe Calidad a la fuerza ni necesita una campaña de Calidad marcada.
+- Gerencia ya no ve el módulo operativo de «Gestión STA». Si tiene ORLANT, ve sus gráficas dentro del dashboard del cliente, de solo lectura.
+
+## v1.270.0 — Noviembre 2026
+
+**ORLANT, Gestión STA: «Actualizar estado» y agendas por asesora (pedidos de Edwin, 25/11).**
+
+- En «Cargar base» hay un cuadro nuevo, «Actualizar estado», al lado del de la base: recibe un Excel con «Numero Autorizacion» y «Estado» (con su plantilla para descargar) y cambia el estado de los casos que ya están cargados. Los números que no existen se muestran en una lista y no se crean.
+- Solo los casos «En proceso» y «Sin contacto» se gestionan. Si un caso pasa a otro estado (agendada, cumplida, anulada, facturado…), sale solo de asignados, pendientes y sin asignar, y no le cuenta productividad a la asesora que lo tenía. Queda como «Fuera de gestión» y se ve en la gráfica «Por Estado».
+- Si después la base normal lo trae otra vez «En proceso», vuelve a quedar disponible.
+- «Agendas por asesor» muestra solo las asesoras que tienen agendas o citas.
+
+## v1.269.0 — Noviembre 2026
+
+**ORLANT, Equidad profesionales: la cuenta cliente ya puede verla (OK de Edwin, 25/11).**
+
+- En «Cargar bases» → ORLANT → «Equidad profesionales» hay una casilla, solo para el administrador: «La cuenta cliente de ORLANT ve “Equidad profesionales”».
+- Viene apagada: el cliente no ve la pestaña hasta que alguien la marque. Se enciende y se apaga al instante, sin actualizar la plataforma.
+- El cliente solo puede verla, nunca cargar.
+
+## v1.268.0 — Noviembre 2026
+
+**ORLANT, Equidad profesionales con el estilo de la plataforma (pedido de Edwin).**
+
+- La pestaña «Equidad profesionales» ya no se ve distinta: usa los mismos colores, tarjetas, pestañas y botones que el resto de ORLANT, en tema claro y oscuro.
+- Las 3 pestañas (Pólizas, Medicina prepagada y Particulares), los cálculos y las cifras siguen iguales.
+- El mapa de calor se puede recorrer con el teclado.
+
+## v1.267.4 — Noviembre 2026
+
+**El Historial ya no hace esperar al entrar.**
+
+- Al iniciar sesión, la plataforma ya no descarga todo el Historial: lo pide solo cuando abres su pestaña.
+- La pestaña muestra los 1.000 eventos más recientes, con el más nuevo arriba, y dice cuántos hay en total.
+- Nuevo: filtrar el Historial por fecha («Desde» y «Hasta»). El filtro por tipo de evento busca en todo el Historial, no solo en lo que está en pantalla.
+- Las alertas de seguridad no cambian.
+
+## v1.267.3 — Noviembre 2026
+
+**Más fácil de usar con el teclado y con lector de pantalla.**
+
+- En el Historial, la tabla se puede mover con las flechas del teclado en el celular y en tablet.
+- La tarjeta «Sugerencias / Tickets» del menú se anuncia con su mismo texto, y dice cuántos tickets nuevos hay.
+- Se quitó un resto del Inventario anterior que ya no se usaba.
+
+## v1.267.2 — Noviembre 2026
+
+**«Ver como» ocupa menos en el celular.**
+
+- La franja de abajo que avisa «Viendo como …» pasa de 5 líneas a 2 y queda pegada al borde de la pantalla, con un botón «Volver».
+- En tablet ahora cabe en una sola fila.
+- En computador se ve igual que antes.
+
+## v1.267.1 — Noviembre 2026
+
+**Botones más fáciles de tocar en el celular.**
+
+- En Talento humano, las pestañas y los botones ahora miden lo mismo que en el resto de la plataforma.
+- En la malla, «+ Agregar novedad», «Horario especial», «Quitar todas las semanas» y la «×» de cada registro son más grandes.
+- En el Portal Asesor, el botón «Ver» del aviso de monitoreos nuevos también.
+- En computador no cambia nada.
+
+## v1.267.0 — Noviembre 2026
+
+**ORLANT: nueva pestaña «Equidad profesionales», con el diseño de Edwin.**
+
+- Muestra si las citas se reparten parejo entre los profesionales, en tres pestañas: Pólizas, Medicina prepagada y Particulares.
+- Trae el índice de equidad, el mapa de calor por día, quién está sobreasignado, quién es equitativo y quién tiene baja asignación, y el reparto por sede y por entidad.
+- Filtros: sede, especialidad, entidad (menos en Particulares), profesional y fechas, con «Limpiar filtros».
+- Las bases se suben en «Cargar bases» → ORLANT, y cada una actualiza solo su pestaña. De Particulares no se guarda ningún dato del paciente.
+- También hay una lista, que se puede cambiar, de qué entidades son pólizas y cuáles prepagadas.
+- Por ahora la ven el administrador, el supervisor de ORLANT y gerencia, y aparece cuando se carga la primera base.
+
+## v1.266.0 — Noviembre 2026
+
+**Malla del supervisor: el horario y las asesoras juntos, y un botón más visible.**
+
+- La lista de asesoras de cada grupo queda justo debajo de su horario, repartida en 2 o 3 columnas (en el celular, una).
+- «Novedades y horarios especiales» ahora se ve como un botón ámbar: al darle clic se abre la lista para agregar novedades u horarios especiales.
+
+## v1.265.0 — Noviembre 2026
+
+**ORLANT, pruebas internas: WhatsApp puede llegar solo desde Wolkvox (todavía apagado).**
+
+- La copia de pruebas de ORLANT (no la que ve el cliente) ya puede traer de Wolkvox los chats de WhatsApp de entrada: cuántos llegaron y cuántos se contestaron por día y por cola, y en cuánto tiempo se respondió cada uno.
+- Los datos del cliente (nombre, correo, teléfono y comentarios) se descartan y nunca se guardan.
+- El abandono de WhatsApp queda pendiente de que Edwin diga cómo se cuenta.
+- Está apagado: no corre hasta que se encienda a propósito. MOBILIZE no cambia.
+## v1.264.1 — Noviembre 2026
+
+**Dos arreglos pequeños.**
+
+- Inventario de sistemas, «Novedades de Gestión Humana»: una persona con una novedad que todavía no tiene fecha de regreso ahora sí aparece como ausente, con el aviso «sin fecha de regreso».
+- En modo de demostración, la franja naranja de aviso ya no tapa la parte de arriba (ni la equis de cerrar) del Inventario, la Malla, las Cargas y las demás ventanas que ocupan toda la pantalla.
+
+## v1.264.0 — Noviembre 2026
+
+**ORLANT · Tablero nuevo (en prueba, solo el administrador): llamadas de entrada más completas.**
+
+- Llamadas de entrada, con el flujo de llamadas y el CDR, que Edwin confirmó como fuentes:
+  - tarjetas de recibidas, nivel de servicio a 20 s, nivel de atención, abandono y TMO;
+  - en «Ver más», contestadas, ASA y la variación contra el período anterior.
+- Primera gráfica: llamadas por período (contestadas y abandonadas) con la línea del nivel de servicio a 20 s.
+- Participación por skill y tipificación de las llamadas de entrada (las 15 más frecuentes y «Otras»).
+- Lo que todavía depende de una definición de Edwin dice «Pendiente de Edwin»:
+  - Línea General y 3P, que salen del «Mapa de skills»;
+  - WhatsApp por línea;
+  - citas por canal;
+  - back office.
+- El tablero que usa hoy ORLANT no cambia.
+## v1.263.1 — Noviembre 2026
+
+**Arreglos de la revisión de diseño del 24/11.**
+
+- Inventario de sistemas:
+  - los títulos de las gráficas del «Panel general» se leen mejor;
+  - en modo oscuro, la opción seleccionada del menú ya no queda blanca sobre celeste;
+  - en el celular, los filtros y los botones «Excel» y «Registrar ingreso» son más grandes para tocarlos con el dedo.
+- Inventario de sistemas: el gráfico de movimientos de los últimos 6 meses cuenta cada movimiento en su mes según la hora de Colombia (antes, lo hecho después de las 7 p. m. del último día del mes salía en el mes siguiente).
+- Malla de turnos: en el celular, los campos de entrada y salida son más grandes, como los de las pausas.
+- Calidad: en el celular, los selectores de campaña y de mes son más grandes.
+- Portal Asesor: en modo oscuro, el número rojo de monitoreos nuevos se lee mejor.
+
+## v1.263.0 — Noviembre 2026
+
+**Malla de turnos: pausas activas, almuerzo y horas de la semana (pedido de Edwin).**
+
+- En el horario de cada grupo, por día: pausa activa 1 (en la mañana, 15 min), almuerzo (la hora y si dura 30 min o 1 h) y pausa activa 2 (en la tarde, 10 min). Todo es opcional.
+- Se ven las horas de cada día y el total de la semana: salida menos entrada menos almuerzo. Si la semana no suma 42 horas, sale un aviso en ámbar, pero se puede guardar igual.
+- La asesora ve en «Mi malla», debajo del horario de cada día, una línea corta con sus pausas y su almuerzo, y al final las horas de la semana.
+- Los horarios que ya estaban guardados siguen funcionando igual.
+
+## v1.262.0 — Noviembre 2026
+
+**Malla de turnos: «Novedades» y «Horario especial» en ámbar; Talento humano sin el aviso del encabezado (pedidos de Edwin).**
+
+- En la ventana del supervisor, los botones «+ Agregar novedad» y «Horario especial», las novedades y horarios especiales ya guardados y el título «Novedades y horarios especiales» se ven en color ámbar, para que resalten.
+- Talento humano: el encabezado ya no dice «Se guarda en la plataforma, también los soportes adjuntos.». Solo aparece un aviso si algún día los soportes adjuntos no se pudieran guardar en la plataforma.
+
+## v1.261.1 — Noviembre 2026
+
+**Seguridad: el límite de intentos para entrar ya no se puede subir en el servidor.**
+
+- Después de 10 contraseñas equivocadas seguidas para el mismo usuario desde el mismo lugar, la plataforma pide esperar unos minutos antes de volver a intentar. La configuración del servidor podía subir ese número; ahora nunca pasa de 10.
+- Para quien entra con su contraseña correcta no cambia nada.
+
+## v1.261.0 — Noviembre 2026
+
+**Malla de turnos: la ventana del supervisor es más compacta (pedido de Edwin).**
+
+- Los filtros van en una sola fila: campaña, semana con flechas, «Ir al mes» y una lista con las semanas del mes. Las fichas de semanas se quitaron.
+- Las pestañas «Turnos» y «Puntualidad» se ven como pestañas, bien marcadas.
+- Cada grupo ocupa menos espacio:
+  - el nombre y los botones van arriba, en una fila;
+  - el horario y la lista de asesoras quedan lado a lado en pantallas anchas;
+  - la lista de asesoras tiene su propio scroll.
+- Cada asesora tiene botones pequeños «+ Agregar novedad» y «Horario especial».
+- En Puntualidad, si la asesora tiene una novedad ese día (o de toda la semana) y no entró, se muestra la novedad (por ejemplo, «Novedad: Suspensión») en lugar de «Sin ingreso». El resumen la cuenta aparte, como «Con novedad».
+- «Novedades de la semana» ya no aparece encima de Puntualidad.
+- La vista de la asesora («Mi malla») no cambia.
+
+## v1.260.2 — Noviembre 2026
+
+**SURA, Cumplimiento › «Ventas por mes»: con «Ver por = Día» ya no salen los porcentajes de crecimiento o caída (pedido de Edwin).**
+
+- Al ver las ventas día por día, la gráfica muestra solo los valores. Con «Ver por = Mes» los porcentajes se quedan igual que antes.
+- Solo cambia esa gráfica.
+
+## v1.260.1 — Noviembre 2026
+
+**Mobilize, Calidad de encuestas: las encuestas de noviembre vuelven a traer el ID de la llamada.**
+
+- Desde el 21/11, las encuestas de noviembre de Mobilize llegan solas desde Wolkvox, pero llegaban sin el ID de la llamada. Por eso «Calidad de encuestas» no mostraba pendientes de noviembre (salían como «sin ID»), y 5 monitoreos de noviembre habían perdido su encuesta.
+- Ahora se guarda el ID de la llamada, y solo eso: el teléfono y los comentarios se siguen descartando.
+- En la siguiente consulta automática, esos monitoreos vuelven a enlazarse solos, y las encuestas mal calificadas de noviembre aparecen como pendientes.
+
+## v1.260.0 — Noviembre 2026
+
+**Malla de turnos: «casos especiales» (pedido de Edwin).**
+
+- **Más tipos de excepción.** Además de incapacidad, vacaciones y permiso, ahora hay licencia (maternidad, paternidad, luto), calamidad doméstica, capacitación, compensatorio, suspensión y día de la familia.
+  - El administrador puede crear tipos nuevos, cambiarles el nombre o desactivarlos, en Malla › Puntualidad › «Tipos de excepción». Un tipo no se borra: se desactiva, y lo ya registrado conserva su nombre.
+  - Cada tipo dice si «cuenta como día trabajado» (por ejemplo, una capacitación). El resumen de puntualidad lo muestra aparte.
+- **Festivos de Colombia.** La malla ya conoce los festivos del año (los fijos, los que se pasan al lunes y los de Semana Santa).
+  - **Por defecto, el festivo es descanso**: ya no sale «Sin ingreso» a quien no trabaja ese día.
+  - Si un grupo sí trabaja los festivos, se marca la fila «Festivos» en su horario, con la hora de entrada y de salida.
+  - La semana de la malla avisa qué día es festivo, y la asesora lo ve en «Mi malla».
+  - El administrador puede agregar un festivo o quitar uno, en el botón «Festivos».
+  - El horario especial de una asesora sigue mandando sobre el festivo.
+- **Horario especial que se repite.** Al guardar un horario especial se puede elegir «Repetir cada semana hasta» una fecha (hasta 26 semanas). Ejemplo: una asesora que estudia y todos los martes entra a las 10:00 ya no se carga semana por semana.
+  - Se puede quitar un solo día o «Quitar todas las semanas» de una vez.
+- No cambia nada de lo ya guardado.
+
+## v1.259.1 — Noviembre 2026
+
+**Limpieza: sale el código que quedó de la «Gestión Humana — Personal por Campaña» anterior.**
+
+- Se quitaron las pantallas ocultas que ya nadie podía abrir (la lista de personal, el formulario «Nueva persona» y su ventana). No se ve ningún cambio.
+- Talento humano, el Inventario, Gerencia, Calidad y los dashboards de los clientes siguen igual. No se borró ningún dato: la tabla vieja se conserva.
+
+## v1.259.0 — Noviembre 2026
+
+**Se retiró la «Gestión Humana — Personal por Campaña» anterior.**
+
+- Ya no aparece su tarjeta ni su entrada en el menú. La reemplaza «Talento humano», que no cambia.
+- No tenía datos en la plataforma (0 personas registradas). Su tabla se conserva por si algún día hiciera falta.
+
+## v1.258.1 — Noviembre 2026
+
+**Talento humano: salario y sede son obligatorios (pedido de Edwin).**
+
+- La ficha del empleado no se guarda sin salario (mayor que 0) ni sin sede. El aviso sale debajo del campo: «El salario es obligatorio…» y «La sede es obligatoria…».
+- Un empleado viejo al que le falten, al editarlo, pide completarlos antes de guardar.
+- Las gráficas del panel ya no fallan con empleados viejos sin salario o sin sede: salen como «Sin dato».
+- No cambia ningún dato guardado.
+
+## v1.258.0 — Noviembre 2026
+
+**Inventario de sistemas: el «Panel general» ahora se ve como el diseño de Edwin.**
+
+- Arriba están los botones «Ver gráficas de» (Todos o un solo tipo) y los botones Excel y Registrar ingreso.
+- Las tarjetas muestran equipos asignados, libres, en reparación, malos, torres, portátiles, agentes y actas pendientes. Cada una abre su vista.
+- Gráficas nuevas:
+  - una dona con el estado de los equipos y otra con el rendimiento por memoria RAM;
+  - barras por tipo, por sede y por operación, separadas por estado;
+  - marcas más comunes;
+  - valor del inventario propio y renta mensual de los equipos de proveedores;
+  - calidad de los datos: sin sede, sin operación, códigos repetidos, agentes incompletos y actas por firmar o atrasadas;
+  - movimientos de los últimos 6 meses.
+- **«Registrar ingreso»** también cambia:
+  - tiene una tarjeta por tipo, con cuántos hay registrados y cuántos libres;
+  - cada tarjeta trae los botones Registrar, Ver inventario y Editar formulario;
+  - hay una tarjeta «Nueva tecnología», un botón «Importar desde Excel» y la lista «Últimos ingresos»;
+  - el formulario se abre al elegir el tipo y queda en ese tipo para registrar el siguiente.
+- En las listas (Libres, Asignados, etc.), el conteo dice cuántos hay de cada tipo: «22 elementos con estos filtros · 4 monitor · 2 portátil».
+- Las listas (Libres, Asignados, En reparación y Malos) tienen las columnas de Edwin: Tipo, Código, Nombre, Equipo (con el serial debajo), Procesador, RAM, Sede y Operación. En Asignados también Agente, Cédula y «Asignado desde».
+- Cada fila trae los botones «Estado» (cambiar el estado) y, en Asignados, «Recibir» (devolver el equipo). «Ver» sigue abriendo el detalle.
+- «Inventario completo» ahora se llama «Inventario»: arriba tiene una tarjeta por tipo con libres, en uso, reparación y malos; «Ver detalle» filtra la lista por ese tipo.
+- **Actas** tiene pestañas como en el diseño de Edwin: «Actas pendientes», «Actas firmadas», «Todas» y «Novedades de GH» (con cuántas hay). Las novedades de Gestión Humana ya no están en el menú: se ven dentro de Actas. El botón «Generar acta manual» lleva a Agentes, donde se elige a quién.
+- **Ajustes y datos** ahora va en tarjetas, como el diseño de Edwin: Excel (exportar todo e importar), Sedes, Operaciones, Propietarios / proveedores, Motivos frecuentes, Estados (fijos, solo para ver), Formularios por tipo y Textos del acta. Todo funciona igual que antes.
+- Solo cambia cómo se ve. Los elementos, agentes y actas guardados no se tocan.
+
+## v1.257.0 — Noviembre 2026
+
+**Gestión STA de ORLANT: botón «Descargar plantilla» para la carga de la base.**
+
+- En «Cargar base de datos» hay un botón nuevo, «Descargar plantilla». Baja un Excel vacío (`Plantilla_base_STA.xlsx`) que solo trae las 8 columnas que pide la carga, en el mismo orden: Fecha Ingreso Sta, Entidad, Numero Autorizacion, Estado, Descripcion Cups, Fecha Autorizacion, Fecha Expiracion y Servicio.
+- Se llena y se sube como siempre.
+
+## v1.256.1 — Noviembre 2026
+
+**Gestión STA (ORLANT): el filtro «Servicio» de la asignación ya solo muestra lo que corresponde.**
+
+- Al asignar casos, si se elegía una Entidad, la lista de «Servicio» seguía mostrando servicios de toda la base, por ejemplo Audífonos aunque esa entidad no tuviera ninguno libre. Al marcarlos no salía ningún caso.
+- Ahora cada lista (Entidad, Servicio y Descripción CUPS) muestra solo lo que queda con los otros filtros puestos, con su cantidad de casos libres.
+- Si algo ya marcado se queda sin casos, sigue apareciendo con 0 para poder quitarlo.
+## v1.256.0 — Noviembre 2026
+
+**Calidad: el «ID de agente» se llena solo al elegir el asesor (ticket #3 de SURA).**
+
+- En «Calificar», cuando la plantilla trae el campo «ID de agente», al elegir el asesor el ID aparece solo. Sale del enlace con Wolkvox de esa campaña o, si no lo hay, del último monitoreo de ese asesor.
+- Debajo del campo se ve de dónde salió. Se puede cambiar a mano.
+- Si el asesor no tiene ID registrado, el formulario lo dice en lugar de dejarlo vacío sin aviso. El ID que se escriba queda para la próxima vez.
+- Al editar un monitoreo ya guardado, su ID de agente no se cambia.
+
+## v1.255.0 — Noviembre 2026
+
+**Inventario de sistemas: «Novedades de Gestión Humana» (cuarta parte de Talento humano).**
+
+- Nueva opción en el menú del Inventario de sistemas. Muestra a los agentes que tienen equipos asignados y que, según Talento humano:
+  - **se retiraron de la empresa**: hay que recoger sus equipos, con el botón «Recibir elementos»;
+  - **están ausentes hoy** (vacaciones o novedad): el equipo sigue asignado y se puede aprovechar para mantenimiento;
+  - **se ausentarán en los próximos 7 días**.
+- También avisa qué agentes con equipos no aparecen registrados en Talento humano.
+- El número junto a la opción del menú cuenta los retirados y los ausentes de hoy.
+- Sistemas solo ve el nombre, el documento, las fechas y los equipos. Nunca ve el salario, el cargo ni el motivo de una ausencia (por ejemplo, una incapacidad).
+- Se cruza por la cédula; por el nombre, solo si el agente no tiene cédula registrada.
+
+## v1.254.0 — Noviembre 2026
+
+**Talento humano: los soportes adjuntos también se guardan en la plataforma (tercera parte).**
+
+- Los soportes (incapacidades, licencias, cartas de retiro, en PDF, imagen o Word, hasta 8 MB) se guardan en un almacenamiento privado de la plataforma, no en el navegador. Nadie los puede abrir con un enlace: solo desde Talento humano.
+- Solo se aceptan PDF, imágenes (JPG, PNG, WEBP) y Word, revisando el archivo por dentro.
+- Queda registro de quién subió o borró un soporte y cuándo, sin copiar el archivo ni su nombre.
+- **Todavía está apagado:** hasta que se configure el almacenamiento, los soportes siguen quedando en el navegador como antes, y la barra de arriba lo dice.
+
+## v1.253.0 — Noviembre 2026
+
+**Talento humano guarda en la plataforma (segunda parte).**
+
+- Lo que se registra en Talento humano (empleados, vacaciones, novedades, ausentismo y su configuración) ahora se guarda en la plataforma, no en el navegador. Se ve igual desde cualquier computador.
+- Si dos personas lo tienen abierto y una guarda primero, a la otra le sale un aviso para volver a abrirlo. Así nunca se borra lo que guardó la otra persona.
+- Queda registro de quién guardó y cuándo, sin copiar los datos.
+- Los soportes adjuntos (PDF, imágenes) siguen quedando solo en el navegador hasta la próxima parte.
+- Ya está lista para el rol de Gestión humana, pero **todavía no se le abre**: por ahora la ve solo el administrador.
+
+## v1.252.0 — Noviembre 2026
+
+**Talento humano: la app de Gestión humana de Edwin, dentro de SinCo (primera parte, de prueba).**
+
+- En el menú hay una tarjeta nueva, «Talento humano», por ahora solo para el administrador.
+- Abre la app de Gestión humana que diseñó Edwin, tal cual se ve, con el menú y la barra de SinCo: panel, empleados, incapacidades y ausentismos, costos, alertas, vacaciones, cumpleaños, retirados, administrativo y copias de seguridad.
+- Entra **sin los datos de prueba** y sin los botones para cargarlos.
+- «⌂ Menú principal» vuelve al menú de SinCo.
+- Todavía es de prueba: lo que se registre queda solo en el navegador de quien lo use. No hay que cargar datos reales hasta la siguiente parte, que los guarda en la plataforma y la abre a Gestión humana.
+
+## v1.251.0 — Noviembre 2026
+
+**ORLANT: en «Total tráfico» se puede ver Total, solo Llamadas o solo WhatsApp.**
+
+- Arriba de las tarjetas hay tres botones: Total, Llamadas y WhatsApp. Con «Llamadas», las tarjetas y la gráfica muestran solo las llamadas (de entrada y de salida); con «WhatsApp», solo los WhatsApp.
+- «Total» muestra lo mismo de siempre.
+- Por ahora es solo para ORLANT. Ver por Línea General / 3P queda para cuando Edwin confirme cómo se sabe la línea de la entrada.
+
+## v1.250.0 — Noviembre 2026
+
+**Calidad, portal de la asesora: «Sin ver» en los monitoreos que todavía no abrió.**
+
+- En «Resultados de Calidad», cada monitoreo que la asesora no ha abierto con «Ver Detalle» se marca en rojo con la etiqueta «Sin ver».
+- Arriba de la lista sale «Te faltan N por ver». Al abrir un monitoreo con «Ver Detalle», su marca desaparece y el número baja.
+- No cambia cuándo se cuenta como visto (sigue siendo al abrir «Ver Detalle»), ni la pestaña «Vistos» del supervisor.
+
+## v1.249.0 — Noviembre 2026
+
+**Tickets: «Ruta de ingreso» y un archivo adjunto.**
+
+- Al crear un ticket hay un campo nuevo, «Ruta de ingreso», para decir por dónde se llegó a la pantalla donde pasó el problema (por ejemplo: Dashboard › ORLANT › Flujo). Es opcional.
+- También se puede adjuntar un archivo: una imagen (PNG o JPG) o un PDF de hasta 3 MB, como en el Inventario de sistemas. Es opcional y va uno por ticket.
+- Al abrir el ticket se ve la ruta y el adjunto: si es una imagen, se muestra ahí mismo, y también se puede descargar. Solo lo ven quien lo envió y quienes gestionan los tickets.
+
+## v1.248.0 — Noviembre 2026
+
+**SURA: en Cumplimiento, «Ventas por mes» también se puede ver por día.**
+
+- Nuevo «Ver por: Mes / Día». Con «Día» eliges el mes (por ejemplo, noviembre) y ves las ventas día a día, según la fecha de la venta.
+- Usa los mismos filtros de la sección: agente, pólizas o producción, campaña, validación, ciudades, departamentos, productos y días hábiles.
+
+## v1.247.0 — Noviembre 2026
+
+**Gestión STA: una base eliminada se ve como «Eliminada» en el historial de cargas.**
+
+- Al eliminar una base, ya no desaparece del historial (ni se queda igual que antes): muestra «Eliminada», con la fecha y quién la eliminó.
+- Sus casos se quitan como siempre (o se conservan los gestionados, si así se elige) y también se borra el archivo original.
+
+## v1.246.0 — Noviembre 2026
+
+**Gestión STA: «Regresar a disponibles» en Gestionados.**
+
+- Por codificación: eliges una (por ejemplo «No contesta» o «Agendado») y vuelven todos esos casos.
+- O marcando los casos uno a uno con las casillas.
+- Los casos vuelven a la bolsa libre para asignarlos de nuevo. La gestión que tenían no se pierde: queda en «Gestiones anteriores».
+- Queda en el Historial quién lo hizo.
+
+## v1.245.0 — Noviembre 2026
+
+**ORLANT: la pestaña «Gestión de la base STA» del cliente se ve igual que las «Gráficas» del panel de Gestión STA.**
+
+- Mismas gráficas que ve el supervisor: agendas por asesor, codificación general, efectividad por asesor, gestiones por día y el análisis por campos de la base.
+- Con los mismos filtros (asesor, entidad, servicio y fechas de gestión).
+- Es solo para mirar: el cliente no puede cambiar nada.
+- No se muestran números de autorización ni datos de los pacientes.
+
+## v1.244.0 — Noviembre 2026
+
+**ORLANT: la réplica de pruebas ya puede llenarse sola con Wolkvox (todavía apagada) y mapa de skills.**
+
+- La réplica oculta «ORLANT PRUEBAS API» tiene su consulta automática, igual que la de MOBILIZE:
+  - pide el Flujo, el Flujo por hora, la Tipificación y las llamadas no conectadas;
+  - usa los mismos horarios, la clave de ORLANT y su propio límite de consultas.
+- **Está apagada:** no consulta nada hasta que se encienda en AWS con autorización. Nunca toca el ORLANT
+  real.
+- Nueva sección «Mapa de skills» en el tablero nuevo de ORLANT (solo el administrador):
+  - cada skill se marca como Línea General, 3P o «No cuenta»;
+  - la plataforma propone una línea según el nombre, pero solo cuenta lo que se guarde;
+  - se pueden agregar skills a mano;
+  - queda listo para cuando Edwin confirme.
+- MOBILIZE sigue igual.
+
+## v1.243.0 — Noviembre 2026
+
+**ORLANT: preparación para conectar Wolkvox (todavía sin consultas).**
+
+- Nueva réplica oculta «ORLANT PRUEBAS API», igual que la de MOBILIZE: solo la ve el administrador,
+  está vacía y no tiene consulta automática (está apagada).
+- En esa réplica, el botón de Wolkvox tiene «Diagnóstico de red» para comprobar que el servidor llega al
+  Wolkvox de ORLANT. No usa la clave ni gasta consultas: solo necesita saber el nombre del servidor.
+- «Probar» queda listo para cuando la clave de ORLANT esté guardada. Hasta entonces sale desactivado.
+- MOBILIZE sigue exactamente igual: misma consulta automática, mismos horarios y mismo contador.
+
+## v1.242.0 — Noviembre 2026
+
+**ORLANT: primer borrador del tablero nuevo (solo lo ve el administrador).**
+
+- Tarjeta nueva en el inicio, «ORLANT · Tablero nuevo», con menú a la izquierda: Tráfico inbound,
+  Tráfico outbound, Back office y Asesores.
+- Filtros de línea (Total, Línea General, 3P), de fechas (con atajos: hoy, ayer, esta semana, este mes,
+  mes anterior, últimos 3 meses) y «Ver por» día, semana o mes.
+- Pocas tarjetas arriba y el botón «Ver más indicadores» para el detalle.
+- Botones de Excel, PDF y pantalla completa.
+- Por ahora usa lo que ya se carga a mano:
+  - llamadas: recibidas, nivel de atención, nivel de servicio a 20 s, abandono y participación por skill;
+  - WhatsApp: atendidos en 0–3, 3–5 y más de 5 minutos, abandono y espera;
+  - citas: General y 3P;
+  - salida: por mes.
+- Lo que falta (asesores, back office, TMO, línea de la entrada) aparece con un aviso.
+- El abandono de WhatsApp se calcula igual que en la pestaña «Tráfico de WhatsApp» y en el PDF (con los
+  abandonados del archivo).
+- WhatsApp cargado por mes ya no aparece entero en el primer día: si un período no cabe en el día, la
+  semana o las fechas elegidas, el tablero lo avisa.
 
 ## v1.240.0 — Noviembre 2026
 

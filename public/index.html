@@ -64,7 +64,7 @@
 <!-- Fase 357 (D): «Ver como este usuario» (solo lectura). Fija abajo, sobre todo lo demás. -->
 <div id="ver-como-banner" class="ver-como-banner hidden" role="status" aria-live="polite">
   <span id="ver-como-texto"></span>
-  <button type="button" id="ver-como-volver" class="ver-como-volver" onclick="verComoVolver()">Volver a mi sesión</button>
+  <button type="button" id="ver-como-volver" class="ver-como-volver" onclick="verComoVolver()">Volver<span class="ver-como-volver-mas"> a mi sesión</span></button>
 </div>
 
 <!-- ADMIN PANEL -->
@@ -103,7 +103,6 @@
         <li id="menu-cargas-li" class="hidden"><a id="menu-cargas" role="button" tabindex="0" onclick="openCentroCargas()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-upload"></use></svg></span> Cargar Datos</a></li>
         <li id="menu-dashboards-li" class="hidden"><a id="menu-dashboards" role="button" tabindex="0" onclick="showSection('dashboards')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg></span> Dashboards</a></li>
         <li id="menu-gerencia-li" class="hidden"><a id="menu-gerencia" role="button" tabindex="0" onclick="showSection('gerencia')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-chart-column"></use></svg></span> Gerencia</a></li>
-        <li id="menu-gestionhumana-li" class="hidden"><a id="menu-gestionhumana" role="button" tabindex="0" onclick="showSection('gestionhumana')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-contact"></use></svg></span> Gestión Humana</a></li>
       </ul>
     </aside>
     <div class="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -194,7 +193,7 @@
             <h3>Registro de eventos</h3>
             <div class="header-actions">
               <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="hist-search" aria-label="Buscar en el historial" placeholder="Buscar..." oninput="filterHist()"></div>
-              <select class="hist-filter-sel" id="hist-filter" aria-label="Filtrar por tipo de evento" onchange="filterHist()">
+              <select class="hist-filter-sel" id="hist-filter" aria-label="Filtrar por tipo de evento" onchange="filterHistServidor()">
                 <option value="">Todos los eventos</option>
                 <option value="CREADO">Usuario creado</option>
                 <option value="EDITADO">Usuario editado</option>
@@ -239,10 +238,13 @@
                 <option value="GH_PERSONAL_EDIT">Gestión Humana: persona editada</option>
                 <option value="GH_PERSONAL_DEL">Gestión Humana: persona eliminada</option>
               </select>
+              <label class="hist-fecha">Desde <input type="date" class="hist-filter-sel" id="hist-desde" onchange="filterHistServidor()"></label>
+              <label class="hist-fecha">Hasta <input type="date" class="hist-filter-sel" id="hist-hasta" onchange="filterHistServidor()"></label>
               <button class="btn-secondary" id="hist-export-btn" onclick="exportHistorial()" title="Descargar el historial en Excel"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg> Descargar</button>
             </div>
           </div>
-          <div class="table-wrap">
+          <div class="hist-aviso hidden" id="hist-aviso" role="status"></div>
+          <div class="table-wrap" id="hist-table-wrap" tabindex="0" role="region" aria-label="Tabla del historial de eventos (se desplaza con las flechas)">
             <table><thead><tr>
               <th>Fecha y Hora</th><th>Usuario afectado</th><th>Rol</th>
               <th>Acción</th><th>Realizado por</th><th>Detalle</th>
@@ -671,36 +673,12 @@
           <div class="section-header">
             <h3>Items de Inventario</h3>
             <div class="header-actions">
-              <button class="btn-cancel" onclick="openInventario()">Ver módulo completo</button>
               <button class="btn-primary" onclick="invNuevoItem()">+ Nuevo item</button>
             </div>
           </div>
           <div class="table-wrap">
             <table><thead><tr><th>Nombre</th><th>Categoría</th><th>Cantidad</th><th>Unidad</th><th>Estado</th><th>Costo</th><th></th></tr></thead>
             <tbody id="inv-admin-tbody"></tbody></table>
-          </div>
-        </div>
-      </div>
-
-      <!-- GESTION HUMANA SECTION -->
-      <div id="section-gestionhumana" class="hidden">
-        <div class="page-title">Gestión Humana</div>
-        <div class="page-subtitle">Registro de personal por campaña: ingresos, salidas, rotacion, costo de nomina y rentabilidad.</div>
-        <div class="stats-grid" id="gh-admin-stats"></div>
-        <div class="section-card">
-          <div class="section-header">
-            <h3>Personal</h3>
-            <div class="header-actions">
-              <button class="btn-cancel" onclick="openGenericDashboard('GESTION_HUMANA')">Ver dashboard</button>
-              <button class="btn-primary" onclick="ghNuevaPersona()">+ Nueva persona</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table><thead><tr>
-              <th>Nombre</th><th>Cargo</th><th>Campaña</th><th>Ingreso</th><th>Salida</th>
-              <th>Estado</th><th>Costo/mes</th><th></th>
-            </tr></thead>
-            <tbody id="gh-admin-tbody"></tbody></table>
           </div>
         </div>
       </div>
@@ -1046,6 +1024,47 @@
   </div>
 </div>
 
+<!-- ══ ORLANT · TABLERO NUEVO (Fase N1, solo ADMIN; orlant-tablero.js) ══ -->
+<div role="dialog" aria-modal="true" aria-labelledby="ot-title" id="ot-overlay">
+  <div id="ot-modal">
+    <div class="aurora-header">
+      <div>
+        <h2 id="ot-title">ORLANT · Tablero nuevo</h2>
+        <div class="aurora-sub" id="ot-sub">En prueba: solo lo ve el administrador. Datos de las cargas manuales.</div>
+      </div>
+      <div class="gd-header-derecha">
+        <div class="gd-header-acciones ot-acciones">
+          <button class="aurora-close" type="button" onclick="otExcel()">Excel</button>
+          <button class="aurora-close" type="button" onclick="otPdf()">PDF</button>
+          <button class="aurora-close" type="button" onclick="otPantallaCompleta()" aria-label="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+          <button class="aurora-close" id="ot-cerrar-btn" type="button" onclick="closeOrlantTablero()">X Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="ot-host"></div>
+    <span class="sr-only" tabindex="0">Fin del tablero nuevo de ORLANT</span>
+  </div>
+</div>
+
+<!-- ══ EQUIDAD PROFESIONALES (ORLANT, pedido de Edwin 26/11): tarjeta del menú → la vista por mes (orlant-equidad.js) ══ -->
+<div role="dialog" aria-modal="true" aria-labelledby="eq-title" id="eq-overlay">
+  <div id="eq-modal">
+    <div class="aurora-header">
+      <div>
+        <h2 id="eq-title">Equidad profesionales</h2>
+        <div class="aurora-sub">ORLANT · Citas por profesional, por mes</div>
+      </div>
+      <div class="gd-header-derecha">
+        <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
+          <button class="aurora-close" id="eq-cerrar-btn" type="button" onclick="closeOrlantEquidad()">X Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="eq-host"></div>
+    <span class="sr-only" tabindex="0">Fin de Equidad profesionales</span>
+  </div>
+</div>
+
 <!-- ══ GESTIÓN STA (ORLANT, Fase STA): HTML de Edwin en un Shadow DOM (orlant-sta.js) ══ -->
 <div role="dialog" aria-modal="true" aria-labelledby="sta-title" id="sta-overlay">
   <div id="sta-modal">
@@ -1141,6 +1160,7 @@
       <div class="aurora-card">
         <div class="aurora-card-title">Cargar monitoreos desde Excel</div>
         <div class="aurora-sub">Descarga la plantilla de esta campaña (hoja <strong>Monitoreos</strong> para diligenciar, + <strong>Diccionario</strong> y <strong>Resumen por Asesor</strong> de apoyo), llenala y vuelve a subirla. Solo se procesa la hoja "Monitoreos"; las otras dos son de referencia.</div>
+        <div id="cm-plantilla-sel"></div>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
           <button class="btn-cancel" onclick="descargarPlantillaMonitoreos()">Descargar plantilla (Excel)</button>
           <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
@@ -1453,40 +1473,6 @@
   </div>
 </div>
 
-<!-- MODAL: Nueva/Editar Persona (Gestion Humana) -->
-<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gh-modal-title" id="gh-person-modal">
-  <div class="modal" style="max-width:620px">
-    <h3 id="gh-modal-title">Nueva persona</h3>
-    <div class="form-row">
-      <div class="ig"><label for="gh-nombre">Nombre *</label><input type="text" id="gh-nombre" placeholder="Nombre completo"></div>
-      <div class="ig"><label for="gh-documento">Documento</label><input type="text" id="gh-documento" placeholder="Cédula / ID"></div>
-    </div>
-    <div class="form-row">
-      <div class="ig"><label for="gh-cargo">Cargo</label><input type="text" id="gh-cargo" placeholder="Ej: Asesor"></div>
-      <div class="ig"><label for="gh-campana">Campaña / área *</label><input type="text" id="gh-campana" placeholder="Ej: ORLANT"></div>
-      <div class="ig"><label for="gh-supervisor">Supervisor</label><input type="text" id="gh-supervisor" placeholder="Nombre del supervisor"></div>
-    </div>
-    <div class="form-row">
-      <div class="ig"><label for="gh-ingreso">Fecha de ingreso *</label><input type="date" id="gh-ingreso"></div>
-      <div class="ig"><label for="gh-salida">Fecha de salida</label><input type="date" id="gh-salida"></div>
-      <div class="ig"><label for="gh-motivo">Motivo de salida</label><input type="text" id="gh-motivo" placeholder="Solo si se retiro"></div>
-    </div>
-    <div class="form-row">
-      <div class="ig"><label for="gh-costo-hora">Costo por hora *</label><input type="number" id="gh-costo-hora" min="0" step="1" placeholder="0"></div>
-      <div class="ig"><label for="gh-horas-mes">Horas / mes</label><input type="number" id="gh-horas-mes" min="0" step="1" value="192"></div>
-      <div class="ig"><label for="gh-salario">Salario (opcional)</label><input type="number" id="gh-salario" min="0" step="1" placeholder="Informativo"></div>
-    </div>
-    <div class="form-row">
-      <div class="ig" style="flex:1"><label for="gh-observaciones">Observaciones</label><input type="text" id="gh-observaciones" placeholder="Notas"></div>
-    </div>
-    <p style="font-size:0.78rem;color:var(--c-text-muted);margin:2px 0 0">Costo mensual = costo/hora x horas/mes. Se usa para la rentabilidad por campaña del dashboard.</p>
-    <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeGhPersonModal()">Cancelar</button>
-      <button class="btn-primary" onclick="ghGuardarPersona()">Guardar</button>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL: Nuevo Movimiento -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="inv-mov-modal-title" id="inv-mov-modal">
   <div class="modal" style="max-width:520px">
@@ -1581,31 +1567,6 @@
   </div>
 </div>
 
-<!-- OVERLAY: Gestion Humana (para roles no-admin, desde el dashboard) -->
-<div id="gestionhumana-overlay">
-  <div id="gestionhumana-modal">
-    <div class="aurora-header">
-      <div>
-        <h2>&#128101; Gestión Humana</h2>
-        <div class="aurora-sub">Personal por campaña: ingresos, salidas, rotacion y costo de nomina</div>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button class="aurora-close" onclick="closeGestionHumana();openGenericDashboard('GESTION_HUMANA')">Ver dashboard</button>
-        <button class="aurora-close" onclick="closeGestionHumana()">X Cerrar</button>
-      </div>
-    </div>
-    <div class="aurora-kpis" id="gh-ov-kpis"></div>
-    <div class="aurora-card">
-      <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
-        <button class="btn-primary" onclick="ghNuevaPersona()">+ Nueva persona</button>
-      </div>
-      <div style="overflow-x:auto">
-        <table class="aurora-rank-table" id="gh-ov-table"></table>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL: Nuevo/Editar KPI -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ger-kpi-modal-title" id="ger-kpi-modal">
   <div class="modal" style="max-width:520px">
@@ -1654,6 +1615,7 @@
     <div id="cc-stv-host" hidden></div>
     <div id="sa-host" hidden></div><!-- Fase 374: «Alias de asesores» de SURA (solo administrador) -->
     <div id="cc-horarios" hidden></div><!-- Fase 367 (D2): «Horarios» (Login/Logout de Wolkvox) en campañas con puntualidad -->
+    <div id="cc-equidad" hidden></div><!-- Equidad profesionales (ORLANT, 24/11): 3 bases y lista de entidades -->
     <div id="cc-dialogo"></div>
   </div>
 </div>
@@ -1743,7 +1705,7 @@
       <div class="sidebar-title">Mi Portal</div>
       <ul class="sidebar-menu" id="asesor-sidebar-menu">
         <li><a id="asesor-menu-calidad" role="button" tabindex="0" onclick="showAsesorSection('calidad')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-trophy"></use></svg></span> Resultados de Calidad
-          <span id="asesor-menu-calidad-badge" class="hidden" style="background:var(--c-danger-dark);color:var(--c-on-brand);border-radius:10px;padding:1px 7px;font-size:var(--fs-note);font-weight:700;margin-left:6px"></span>
+          <span id="asesor-menu-calidad-badge" class="hidden asesor-badge-nuevos"></span>
         </a></li>
         <li><a id="asesor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
         <!-- Fase STA: «Gestión STA» (solo ASESOR de ORLANT; lo muestra enterAsesorPage) -->
@@ -1807,6 +1769,8 @@
 
         <div class="aurora-card">
           <div class="aurora-card-title">Historial de mis Monitoreos</div>
+          <!-- Pedido de Edwin (23/11/2026): cuántos le faltan por abrir con «Ver detalle». -->
+          <p class="mr-sin-ver-resumen hidden" id="mr-sin-ver" role="status"></p>
           <div style="overflow-x:auto"><table class="aurora-rank-table" id="mr-table"></table></div>
         </div>
       </div>
@@ -1980,6 +1944,7 @@
     <dl class="wv-estado">
       <dt>Token y servidor guardados</dt><dd id="wv-estado-config">…</dd>
       <dt>Consultas de hoy</dt><dd id="wv-estado-uso">…</dd>
+      <dt>Última consulta automática</dt><dd id="wv-estado-ultima">…</dd>
     </dl>
     <dl class="wv-estado wv-diagnostico hidden" id="wv-diagnostico" aria-label="Qué falta revisar">
       <dt>Token encontrado</dt><dd id="wv-d-token"></dd>
@@ -2021,6 +1986,18 @@
       <p class="wv-campos-titulo">Consulta automática ejecutada ahora (Flujo del mes, con respaldo):</p>
       <dl class="wv-estado" id="wv-auto-dl"></dl>
     </div>
+    <!-- Fase AU2: agentes de Inconexión de la réplica de Aurora (solo nombres; la Tipificación solo entra con los elegidos). -->
+    <details class="wv-agentes hidden" id="wv-agentes">
+      <summary>Agentes de Inconexión (Tipificación) · <span id="wv-agentes-cuenta"></span></summary>
+      <p class="wv-ayuda">La Tipificación de llamadas y de WhatsApp de la consulta automática solo entra con los agentes marcados. La lista trae los agentes que vio cada corrida (solo el nombre); el tráfico de WhatsApp no se filtra por agente.</p>
+      <div class="wv-agentes-lista" id="wv-agentes-lista" role="group" aria-label="Agentes de Inconexión" tabindex="0"></div>
+      <div class="wv-agentes-agregar">
+        <div class="ig"><label for="wv-agente-nuevo">Agregar a mano</label><input type="text" id="wv-agente-nuevo" maxlength="120" autocomplete="off"></div>
+        <button class="btn-cancel" type="button" onclick="wvAgentesAgregar()">Agregar</button>
+        <button class="btn-primary" type="button" onclick="wvAgentesGuardar()">Guardar agentes</button>
+      </div>
+      <p class="wv-ayuda" id="wv-agentes-nota" role="status" aria-live="polite"></p>
+    </details>
     <div class="modal-btns">
       <button class="btn-cancel" type="button" onclick="wvPruebaCerrar()">Cerrar</button>
       <button class="btn-cancel" type="button" id="wv-red-btn" onclick="wvDiagnosticoRed()">Diagnóstico de red</button>
@@ -2042,14 +2019,15 @@
         <span id="ml-semana-txt" aria-live="polite"></span>
         <button type="button" class="btn-cancel" onclick="mallaMoverSemana(1)" aria-label="Semana siguiente">›</button>
       </div>
-      <!-- Fase 366 (D1): elegir cualquier semana, también futura (p. ej. diciembre). -->
+      <!-- Fase 366 (D1): elegir cualquier semana, también futura (p. ej. diciembre). Pedido de Edwin (24/11): todo en
+           una fila; las semanas del mes en una lista (antes, una ficha por semana). -->
       <div class="ig ml-mes"><label for="ml-mes">Ir al mes</label><input type="month" id="ml-mes" onchange="mallaElegirMes()"></div>
+      <div class="ig ml-semanas-mes" id="ml-semanas-mes"><label for="ml-sem-sel">Semana del mes</label><select id="ml-sem-sel" onchange="mallaElegirSemanaMes()"></select></div>
     </div>
-    <div class="ml-semanas-mes" id="ml-semanas-mes" role="group" aria-label="Semanas del mes"></div>
-    <!-- Fase 363: «Turnos» / «Puntualidad» (solo en campañas con puntualidad). -->
+    <!-- Fase 363: «Turnos» / «Puntualidad» (solo en campañas con puntualidad). Pedido de Edwin (24/11): pestañas visibles. -->
     <div class="ml-vistas hidden" id="ml-vistas" role="group" aria-label="Vista">
-      <button type="button" class="btn-cancel" id="ml-vista-turnos" aria-pressed="true" onclick="mpMostrar('turnos')">Turnos</button>
-      <button type="button" class="btn-cancel" id="ml-vista-punt" aria-pressed="false" onclick="mpMostrar('puntualidad')">Puntualidad</button>
+      <button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true" onclick="mpMostrar('turnos')">Turnos</button>
+      <button type="button" class="ml-tab" id="ml-vista-punt" aria-pressed="false" onclick="mpMostrar('puntualidad')">Puntualidad</button>
     </div>
     <div class="ml-acciones hidden" id="ml-acciones">
       <button type="button" class="btn-primary" onclick="mallaNuevoGrupo()">Nuevo grupo</button>
@@ -2058,7 +2036,10 @@
         <select id="ml-copiar-a"></select>
         <button type="button" class="btn-cancel" id="ml-copiar-btn" onclick="mallaCopiar(false)">Copiar</button>
       </span>
+      <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
+      <button type="button" class="btn-cancel hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
     </div>
+    <section id="ml-festivos-admin" class="aurora-card hidden" aria-labelledby="ml-festivos-tit"></section>
     <div class="ml-confirmar hidden" id="ml-confirmar" role="alertdialog" aria-labelledby="ml-confirmar-txt">
       <span id="ml-confirmar-txt"></span>
       <button type="button" class="btn-danger" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
@@ -2066,9 +2047,23 @@
     </div>
     <p class="wv-error hidden" id="ml-error" role="alert"></p>
     <p class="ml-nota" id="ml-nota" role="status" aria-live="polite"></p>
+    <p id="ml-festivos" class="ml-festivos hidden"></p><!-- Fase M1 (B): festivos de la semana -->
     <div id="ml-grupos"></div>
     <section id="ml-novedades" class="aurora-card hidden" aria-labelledby="ml-novedades-tit"></section><!-- Fase 373: historial de «Novedades de la semana» -->
     <div id="ml-puntualidad" class="hidden" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- Fase GH1 (pedido de Edwin 23/11): «Talento humano», su app de Gestión humana tal cual, en un iframe del
+     mismo origen (generada por scripts/gestion-humana/generar-talento-humano.js). Pantalla completa, solo «Cerrar». -->
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="th-title" id="th-overlay">
+  <div class="modal modal-th">
+    <div class="th-barra">
+      <h3 id="th-title">Talento humano</h3>
+      <p class="th-aviso" id="th-aviso" hidden></p>
+      <button class="tk-cerrar" type="button" onclick="talentoHumanoCerrar()" aria-label="Cerrar">×</button>
+    </div>
+    <iframe id="th-frame" class="th-frame" title="Talento humano"></iframe>
   </div>
 </div>
 
@@ -2086,6 +2081,7 @@
     <section id="ac-p-panel" aria-label="Panel"></section>
     <section id="ac-p-elementos" class="hidden" aria-label="Elementos">
       <div id="ac-lista-zona">
+        <div id="ac-inv-tipos" class="hidden" aria-label="Inventario por tipo"></div>
         <div class="ac-filtros">
           <div class="ig"><label for="ac-f-tipo">Tipo</label><select id="ac-f-tipo" onchange="activosBuscar()"></select></div>
           <div class="ig" id="ac-f-estado-ig"><label for="ac-f-estado">Estado</label><select id="ac-f-estado" onchange="activosBuscar()"></select></div>
@@ -2109,9 +2105,14 @@
     <!-- Fase 370 (E2): agentes y asignación por elemento. -->
     <section id="ac-p-agentes" class="hidden" aria-label="Agentes">
       <div id="ac-ag-zona">
+        <div class="ac-gh-buscar" id="ac-ag-gh"><!-- Fase INV3 (HTML de Edwin): los agentes salen de Gestión humana -->
+          <div class="ig"><label for="ac-ag-gh-q">Buscar en Gestión humana</label><input type="search" id="ac-ag-gh-q" maxlength="60" placeholder="Cédula o nombre" autocomplete="off" aria-describedby="ac-ag-gh-ayuda" aria-controls="ac-ag-gh-res" oninput="activosGhBuscarDiferido()"></div>
+          <p class="vis-ayuda" id="ac-ag-gh-ayuda">Los agentes salen de las personas activas de Gestión humana: elige una y se llenan su nombre y cédula. Si no está, escríbelo a mano.</p>
+          <ul id="ac-ag-gh-res" class="ac-gh-res" aria-live="polite"></ul>
+        </div>
         <form id="ac-ag-form" class="ac-filtros" onsubmit="activosCrearAgente(event)" novalidate>
           <div class="ig"><label for="ac-ag-nombre">Nombre del agente</label><input type="text" id="ac-ag-nombre" maxlength="80" required></div>
-          <div class="ig"><label for="ac-ag-documento">Documento (opcional)</label><input type="text" id="ac-ag-documento" maxlength="20" inputmode="numeric"></div>
+          <div class="ig"><label for="ac-ag-documento">Documento (opcional)</label><input type="text" id="ac-ag-documento" maxlength="20" inputmode="numeric" autocomplete="off" aria-describedby="ac-ag-doc-aviso" onchange="activosCedulaGh('ac-ag-documento','ac-ag-nombre','ac-ag-doc-aviso')"><p class="ac-gh-aviso" id="ac-ag-doc-aviso" role="status" aria-live="polite"></p></div>
           <div class="ig"><label for="ac-ag-sede">Sede</label><select id="ac-ag-sede"></select></div>
           <div class="ig"><label for="ac-ag-operacion">Operación</label><select id="ac-ag-operacion"></select></div>
           <button type="submit" class="btn-primary ac-btn">Agregar agente</button>
@@ -2120,25 +2121,28 @@
           <div class="ig"><label for="ac-ag-q">Buscar agente</label><input type="search" id="ac-ag-q" maxlength="60" placeholder="Nombre o documento" onchange="activosBuscarAgentes()"></div>
           <label class="ac-check"><input type="checkbox" id="ac-ag-todos" onchange="activosBuscarAgentes()"> Ver también los inactivos</label>
         </div>
+        <div class="ac-chips"><p class="vis-ayuda">Hoja «Agentes y equipos asignados» con estos filtros.</p><div class="ac-export" role="group" aria-label="Descargar"><button type="button" class="btn-cancel ac-btn" onclick="activosExportar('agentes', 'xlsx')">Excel</button><button type="button" class="btn-cancel ac-btn" onclick="activosExportar('agentes', 'pdf')">PDF</button></div></div>
         <div id="ac-ag-lista" aria-live="polite"></div>
       </div>
       <div id="ac-ag-detalle" class="hidden"></div>
     </section>
     <section id="ac-p-registrar" class="hidden" aria-label="Registrar">
+      <div id="ac-r-tarjetas"></div><!-- Fase GH5b: una tarjeta por tipo, como el diseño de Edwin -->
       <form id="ac-r-form" onsubmit="activosRegistrar(event)" novalidate>
+        <p class="vis-ayuda">Todos los campos son obligatorios. El precio es de los elementos propios (InConexion®) y la renta mensual, de los de un proveedor.</p>
         <div class="ac-filtros">
           <div class="ig"><label for="ac-r-tipo">Tipo de elemento</label><select id="ac-r-tipo" onchange="activosCambioTipo()"></select></div>
           <div class="ig"><label for="ac-r-codigo">Código (etiqueta)</label><input type="text" id="ac-r-codigo" maxlength="40" required aria-describedby="ac-r-codigo-ayuda"><p class="vis-ayuda hidden" id="ac-r-codigo-ayuda">Equipo administrable: déjalo vacío y se asigna solo según el tipo (servidor desde 5001, switch 6001, DVR / NVR 7001, router o firewall 8001, access point 9001, UPS 4001, otro 4501).</p></div>
           <div class="ig"><label for="ac-r-estado">Entra como</label><select id="ac-r-estado"><option value="libre">Libre</option><option value="en_reparacion">En reparación</option><option value="malo">Malo</option></select></div>
-          <div class="ig"><label for="ac-r-marca">Marca</label><input type="text" id="ac-r-marca" maxlength="60"></div>
-          <div class="ig"><label for="ac-r-modelo">Modelo</label><input type="text" id="ac-r-modelo" maxlength="60"></div>
-          <div class="ig"><label for="ac-r-serial">Serial</label><input type="text" id="ac-r-serial" maxlength="80"></div>
-          <div class="ig"><label for="ac-r-sede">Sede</label><select id="ac-r-sede"></select></div>
-          <div class="ig"><label for="ac-r-operacion">Operación</label><select id="ac-r-operacion"></select></div>
-          <div class="ig"><label for="ac-r-proveedor">Propietario / proveedor</label><select id="ac-r-proveedor"></select></div>
+          <div class="ig"><label for="ac-r-marca">Marca</label><input type="text" id="ac-r-marca" maxlength="60" aria-required="true"></div>
+          <div class="ig"><label for="ac-r-modelo">Modelo</label><input type="text" id="ac-r-modelo" maxlength="60" aria-required="true"></div>
+          <div class="ig"><label for="ac-r-serial">Serial</label><input type="text" id="ac-r-serial" maxlength="80" aria-required="true"></div>
+          <div class="ig"><label for="ac-r-sede">Sede</label><select id="ac-r-sede" aria-required="true"></select></div>
+          <div class="ig"><label for="ac-r-operacion">Operación</label><select id="ac-r-operacion" aria-required="true"></select></div>
+          <div class="ig"><label for="ac-r-proveedor">Propietario / proveedor</label><select id="ac-r-proveedor" aria-required="true" onchange="activosAjustarPrecioRenta()"></select></div>
         </div>
         <div class="ac-filtros" id="ac-r-campos"></div>
-        <div class="ig"><label for="ac-r-obs">Observaciones</label><textarea id="ac-r-obs" rows="2" maxlength="500"></textarea></div>
+        <div class="ig"><label for="ac-r-obs">Observaciones</label><textarea id="ac-r-obs" rows="2" maxlength="500" aria-required="true"></textarea></div>
         <p class="ml-nota" id="ac-r-nota" role="status" aria-live="polite"></p>
         <div class="modal-btns"><button type="submit" class="btn-primary">Registrar</button></div>
       </form>
@@ -2156,14 +2160,18 @@
     </section>
     <section id="ac-p-actas" class="hidden" aria-label="Actas"><!-- Fase 379 (I4): todas las actas, automáticas y manuales -->
       <div id="ac-actas-kpis"></div>
+      <div class="ac-chips ac-actas-cab"><div id="ac-ac-pestanas" class="acp-chips" role="group" aria-label="Ver actas"></div><button type="button" class="btn-primary ac-btn" onclick="activosActaManual()">Generar acta manual</button></div><!-- Fase GH5d -->
+      <div id="ac-ac-zona">
       <div class="ac-filtros">
-        <div class="ig"><label for="ac-ac-estado">Estado</label><select id="ac-ac-estado" onchange="activosActasBuscar()"><option value="">Todas</option><option value="pendiente">Por firmar</option><option value="atrasada">Atrasadas</option><option value="firmada">Firmadas</option><option value="anulada">Anuladas</option></select></div>
+        <div class="ig"><label for="ac-ac-estado">Estado</label><select id="ac-ac-estado" onchange="activosActasBuscar()"><option value="">Todas</option><option value="sincerrar">Pendientes (por completar o firmar)</option><option value="completar">Por completar</option><option value="pendiente">Por firmar</option><option value="atrasada">Atrasadas</option><option value="firmada">Firmadas</option><option value="anulada">Anuladas</option></select></div>
         <div class="ig"><label for="ac-ac-tipo">Tipo</label><select id="ac-ac-tipo" onchange="activosActasBuscar()"></select></div>
         <div class="ig"><label for="ac-ac-q">Buscar</label><input type="search" id="ac-ac-q" maxlength="60" placeholder="Número, agente, código, motivo…" onchange="activosActasBuscar()"></div>
       </div>
       <div class="ac-chips"><p id="ac-ac-conteo" class="vis-ayuda"></p><div class="ac-export" role="group" aria-label="Descargar"><button type="button" class="btn-cancel ac-btn" onclick="activosExportar('actas', 'xlsx')">Excel</button><button type="button" class="btn-cancel ac-btn" onclick="activosExportar('actas', 'pdf')">PDF</button></div></div>
       <div id="ac-ac-lista" aria-live="polite"></div>
       <div id="ac-ac-anular"></div>
+      </div>
+      <div id="ac-p-novedadesgh" class="hidden" aria-label="Novedades de Gestión Humana" aria-live="polite"></div><!-- Fase GH4; GH5d: dentro de Actas -->
     </section>
     <section id="ac-p-historial" class="hidden" aria-label="Historial"><!-- Fase 381 (I6) -->
       <div class="ac-filtros">
@@ -2176,6 +2184,10 @@
       <div id="ac-h-lista" aria-live="polite"></div>
     </section>
     <section id="ac-p-ajustes" class="hidden" aria-label="Ajustes">
+      <!-- Fase GH5d: Ajustes en tarjetas, como el diseño de Edwin. Mismos campos y funciones de antes. -->
+      <div class="aj-grid">
+      <article class="acp-card aj-card aj-ancha"><h4>Excel</h4><p class="acp-ayuda">Descarga todo el inventario o importa elementos nuevos desde una plantilla.</p>
+        <div class="acr-acc"><button type="button" class="acp-btn" onclick="activosAjustesExcel()">Exportar todo a Excel</button></div>
       <div class="ac-import"><!-- Fase 381 (I6): importar desde Excel con vista previa -->
         <h5 class="ac-sub">Importar elementos desde Excel</h5>
         <p class="vis-ayuda" id="ac-imp-ayuda">Elige el tipo, descarga la plantilla, llénala y súbela. Primero verás una revisión fila por fila; nada se guarda hasta que confirmes. Columnas: Código, Marca, Modelo, Serial, Sede, Operación, Propietario / proveedor, Estado (Libre, En reparación o Malo), Observaciones y los campos del tipo.</p>
@@ -2186,26 +2198,50 @@
         </div>
         <div id="ac-imp-res" aria-live="polite"></div>
       </div>
-      <p class="vis-ayuda">Un valor por línea. Se usan en las listas de Registrar y en los filtros.</p>
-      <div class="ac-filtros">
+      </article>
+      <article class="acp-card aj-card"><h4>Sedes</h4><p class="acp-ayuda">Un valor por línea. Se usan al registrar y en los filtros.</p>
         <div class="ig"><label for="ac-l-sedes">Sedes</label><textarea id="ac-l-sedes" rows="6"></textarea><button type="button" class="btn-cancel ac-btn" onclick="activosGuardarLista('sedes')">Guardar sedes</button></div>
+      </article>
+      <article class="acp-card aj-card"><h4>Operaciones</h4><p class="acp-ayuda">Un valor por línea.</p>
         <div class="ig"><label for="ac-l-operaciones">Operaciones</label><textarea id="ac-l-operaciones" rows="6"></textarea><button type="button" class="btn-cancel ac-btn" onclick="activosGuardarLista('operaciones')">Guardar operaciones</button></div>
+      </article>
+      <article class="acp-card aj-card"><h4>Propietarios / proveedores</h4><p class="acp-ayuda">Un valor por línea: la empresa y los proveedores que rentan equipos.</p>
         <div class="ig"><label for="ac-l-proveedores">Proveedores</label><textarea id="ac-l-proveedores" rows="6"></textarea><button type="button" class="btn-cancel ac-btn" onclick="activosGuardarLista('proveedores')">Guardar proveedores</button></div>
+      </article>
+      <article class="acp-card aj-card"><h4>Motivos frecuentes</h4>
         <div class="ig"><label for="ac-l-motivos">Motivos frecuentes</label><textarea id="ac-l-motivos" rows="6" aria-describedby="ac-l-motivos-ayuda"></textarea><span class="vis-ayuda" id="ac-l-motivos-ayuda">Se sugieren al escribir un motivo; se puede escribir otro.</span><button type="button" class="btn-cancel ac-btn" onclick="activosGuardarLista('motivos')">Guardar motivos</button></div>
+      </article>
+      <article class="acp-card aj-card"><h4>Estados</h4><p class="acp-ayuda">Puedes cambiarles el nombre; no se agregan ni se quitan (de ellos dependen las actas). Vale para los dos inventarios; vacío = el nombre de siempre.</p>
+        <ul id="ac-aj-estados" class="aj-estados"></ul><button type="button" class="btn-cancel ac-btn" onclick="activosGuardarEstados()">Guardar nombres</button>
+      </article>
+      <article class="acp-card aj-card"><h4>Copia de seguridad (.json)</h4><p class="acp-ayuda">Descarga todo este inventario en un archivo para guardarlo aparte. Solo se descarga: los datos siguen en el servidor, con respaldo diario, y no se restauran desde aquí.</p>
+        <div class="acr-acc"><button type="button" class="acp-btn" onclick="activosDescargarCopia()">Descargar copia (.json)</button></div>
+      </article>
       </div>
+      <article class="acp-card aj-card aj-ancha">
       <!-- Fase 372 (E4): formularios editables (tipos y campos) y textos del acta. -->
       <h4 class="ac-sub">Formularios por tipo</h4>
       <p class="vis-ayuda">Un campo no se borra: se oculta y lo ya guardado se conserva. El tipo de dato de un campo no cambia. Un tipo se desactiva solo si no tiene elementos sin dar de baja.</p>
       <div id="ac-tipos"></div>
       <div id="ac-tipo-editor" class="hidden"></div>
+      </article>
+      <article class="acp-card aj-card aj-ancha">
       <h4 class="ac-sub">Textos del acta</h4>
       <p class="vis-ayuda">Cada acta guarda el texto vigente al crearla: cambiarlo no altera las actas ya creadas.</p>
       <div id="ac-textos" class="ac-filtros"></div>
+      </article>
     </section>
     <datalist id="ac-motivos-lista"></datalist>
     </div><!-- .ac-main -->
     </div><!-- .ac-layout -->
   </div>
+  <!-- Fase INV1 (HTML de Edwin): botones laterales solo dentro del Inventario. Van después del .modal para
+       que el foco inicial siga siendo la ventana; la trampa de Tab de la ventana también los recorre. -->
+  <div class="ac-rail ac-rail-izq">
+    <button type="button" class="ac-rail-btn" id="ac-rail-menu" aria-controls="ac-menu" aria-expanded="true" onclick="activosAlternarMenu()" title="Ocultar el menú"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg><span>Menú</span></button>
+    <button type="button" class="ac-rail-btn ac-rail-inicio" id="ac-rail-inicio" onclick="activosCerrar()" title="Volver al inicio de SinCo"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg><span>Inicio</span></button>
+  </div>
+  <button type="button" class="ac-rail-btn ac-rail-fab" id="ac-rail-inv" aria-pressed="false" onclick="activosAlternarInventario()" title="Abrir el inventario"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-package"></use></svg><span>Inventario</span></button>
 </div>
 
 <!-- Fase 356: «Sugerencias / Tickets» (cualquier usuario con sesión; ADMIN y REPORTES gestionan). -->
@@ -2230,6 +2266,11 @@
           <label for="tk-desc">Descripción</label>
           <textarea id="tk-desc" rows="6" maxlength="2000" required aria-describedby="tk-aviso tk-desc-cont"></textarea>
           <div class="tk-ayuda"><span id="tk-aviso" class="tk-aviso"></span><span id="tk-desc-cont" class="tk-cont" aria-live="polite"></span></div>
+        </div>
+        <!-- Pedido 7 de Edwin (23/11/2026): «Ruta de ingreso» y 1 adjunto (imagen o PDF), ambos opcionales. -->
+        <div class="tk-fila">
+          <div class="ig"><label for="tk-ruta">Ruta de ingreso <span class="tk-opcional">(opcional)</span></label><input type="text" id="tk-ruta" maxlength="200" autocomplete="off" placeholder="Ej.: Dashboard › ORLANT › Flujo" aria-describedby="tk-ruta-ayuda"><span id="tk-ruta-ayuda" class="tk-ayuda-txt">Por dónde entraste a la pantalla donde pasó.</span></div>
+          <div class="ig"><label for="tk-adjunto">Adjunto <span class="tk-opcional">(opcional)</span></label><input type="file" id="tk-adjunto" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" aria-describedby="tk-adjunto-ayuda"><span id="tk-adjunto-ayuda" class="tk-ayuda-txt">Una imagen (PNG o JPG) o un PDF, hasta 3 MB.</span></div>
         </div>
         <div class="modal-btns"><button class="btn-primary" type="submit" id="tk-enviar-btn">Enviar</button></div>
       </form>
@@ -2256,6 +2297,12 @@
       <h4 id="tk-det-titulo" class="tk-det-titulo"></h4>
       <p class="tk-meta" id="tk-det-meta"></p>
       <p class="tk-texto tk-det-desc" id="tk-det-desc"></p>
+      <p class="tk-meta hidden" id="tk-det-ruta"></p>
+      <div class="tk-adjunto hidden" id="tk-det-adjunto">
+        <span id="tk-det-adj-nombre"></span>
+        <button type="button" class="btn-cancel" id="tk-adj-btn" onclick="ticketsDescargarAdjunto()">Descargar adjunto</button>
+        <img id="tk-det-adj-img" class="tk-adj-img hidden" alt="Imagen adjunta al ticket">
+      </div>
       <div class="tk-gestion hidden" id="tk-gestion">
         <div class="ig"><label for="tk-det-estado">Estado</label><select id="tk-det-estado"></select></div>
         <button type="button" class="btn-primary" id="tk-estado-btn" onclick="ticketsGuardarEstado()">Guardar estado</button>
@@ -2439,7 +2486,10 @@
 <script src="js/malla-puntualidad.js"></script>
 <script src="js/horarios-logic.js"></script>
 <script src="js/centro-horarios.js"></script>
+<script src="js/equidad-logic.js"></script>
+<script src="js/centro-equidad.js"></script>
 <script src="js/activos.js"></script>
+<script src="js/talento-humano.js"></script>
 <script src="js/dashboard-generic.js"></script>
 <script src="js/sura-televentas-app.js"></script>
 <script src="js/sura-televentas-paleta-logic.js"></script>
@@ -2447,7 +2497,10 @@
 <script src="js/sura-televentas.js"></script>
 <script src="js/orlant-sta-app.js"></script>
 <script src="js/orlant-sta.js"></script>
+<script src="js/orlant-tablero.js"></script>
 <script src="js/orlant-sta-dashboard.js"></script>
+<script src="js/orlant-equidad-app.js"></script>
+<script src="js/orlant-equidad.js"></script>
 <script src="js/sura-alias.js"></script>
 <script src="js/aviso-pendiente-logic.js"></script>
 <script src="js/trafico.js"></script>
@@ -2469,7 +2522,6 @@
 <script src="js/dashboards-admin.js"></script>
 <script src="js/inventario.js"></script>
 <script src="js/gerencia.js"></script>
-<script src="js/gestion-humana.js"></script>
 <script src="js/a11y-logic.js"></script>
 <script src="js/a11y-teclado.js"></script>
 </body>

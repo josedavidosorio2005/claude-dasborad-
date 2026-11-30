@@ -83,7 +83,21 @@ ${css.trim()}
   --muted:var(--c-text-2); color-scheme:dark;
 }
 .btn.peligro{color:var(--c-danger-text,#b02a1d)}
+/* Pedido 3 de Edwin (23/11/2026): carga eliminada en el historial */
+.tag.sta-eliminada{color:var(--c-danger-text,#b02a1d);background:var(--c-danger-bg,#fdecea)}
+.sta-fila-eliminada td{color:var(--muted)}
 :host([data-theme="dark"]) .sec-gest,:host([data-theme="dark"]) .sec-gest .card,:host([data-theme="dark"]) .kpi.dest{border-color:var(--c-border)}
+/* Pedido de Edwin (23/11/2026): vista del CLIENTE de ORLANT = solo «Gráficas» del supervisor, de solo lectura
+   (sin la cabecera «Visual de supervisor» ni las demás pestañas). */
+.sta-app.sta-cliente #vSupervisor > header.top,.sta-app.sta-cliente #vSupervisor nav.tabs{display:none}
+.sta-app.sta-cliente #vSupervisor main{padding-top:0}
+/* Pedido de Edwin (25/11/2026): «Cargar base de datos» y «Actualizar estado» lado a lado (uno debajo del otro en
+   el celular y la tableta angosta). */
+.sta-cargas-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.sta-cargas-dos>.card{margin-top:0}
+.sta-cargas-dos .drop{padding:22px 14px}
+.sta-no-existen{display:block;max-height:140px;overflow:auto;margin-top:6px;font-size:12px;word-break:break-word}
+@media(max-width:820px){.sta-cargas-dos{grid-template-columns:minmax(0,1fr)}}
 `;
 
 // ── Marcado ────────────────────────────────────────────────────────────
@@ -97,7 +111,62 @@ M(`          <div class="fila" style="margin-bottom:12px;flex-wrap:nowrap">
           </div>
 `, '          <p class="muted" style="margin-top:0;font-size:12px">Los agentes son los usuarios ASESOR de ORLANT de la plataforma.</p>\n');
 M(`onclick="document.getElementById('archivo').click()"`, `onclick="STAapp.$('archivo').click()"`);
+// Pendiente del STA (23/11): «Descargar plantilla» en el panel de carga — un Excel vacío con los 8 encabezados
+// que pide la carga (CAMPOS, los mismos que exige server/orlant-sta.js), sin filas de ejemplo.
+M(`        <input type="file" id="archivo" accept=".xlsx,.xls,.csv" class="hidden">`, `        <div class="fila sta-plantilla" style="margin-top:10px;align-items:center"><span class="muted" style="flex:1;min-width:200px">¿Primera vez? Descarga la plantilla con las 8 columnas que pide la carga.</span><button class="btn sm" type="button" onclick="descargarPlantilla()">Descargar plantilla</button></div>
+        <input type="file" id="archivo" accept=".xlsx,.xls,.csv" class="hidden">`);
+// Pedidos de Edwin (25/11/2026, 2:45 p. m.): filtro por mes (arranca en el mes actual) junto a las fechas, y en
+// Gestionados el cuadro «Cambios de estado» con quién hizo cada cambio (buscable por Numero Autorizacion).
+M(`<label class="f">Gestión desde<input type="date" class="inp" id="grD" onchange="pintarGraficas()">`,
+  `<label class="f">Mes<select class="inp" id="grMes" aria-label="Mes de gestión" onchange="elegirMes('gr')"></select></label>
+        <label class="f">Gestión desde<input type="date" class="inp" id="grD" onchange="pintarGraficas()">`);
+M(`<label class="f">Desde<input type="date" class="inp" id="gsD" onchange="pintarGestSup()">`,
+  `<label class="f">Mes<select class="inp" id="gsMes" aria-label="Mes de gestión" onchange="elegirMes('gs')"></select></label>
+        <label class="f">Desde<input type="date" class="inp" id="gsD" onchange="pintarGestSup()">`);
+M(`      <div id="gsTabla"></div>`, `      <div id="gsTabla"></div>
+      <div class="card sta-cambios" style="margin-top:16px">
+        <h3>Cambios de estado</h3>
+        <p class="muted" style="margin-top:0;font-size:12px">Lo que cambió «Actualizar estado» o la carga de la base, con quién lo hizo (no la asesora). El buscador de arriba filtra por Numero Autorizacion.</p>
+        <div id="gsCambios"></div>
+      </div>`);
+// Pedido de Edwin (25/11/2026): «Cargar base de datos» y «Actualizar estado» en dos cuadros lado a lado.
+M(`      <div class="card">
+        <h3>Cargar base de datos</h3>`, `      <div class="sta-cargas-dos">
+      <div class="card sta-carga-base">
+        <h3>Cargar base de datos</h3>`);
+M(`        <div id="cargaMsg"></div>
+      </div>`, `        <div id="cargaMsg"></div>
+      </div>
+      <div class="card sta-act-estado">
+        <h3>Actualizar estado</h3>
+        <p class="muted" style="margin-top:0">Excel con 2 columnas: <b>Numero Autorizacion</b> y <b>Estado</b>. Cambia el estado de los casos que ya están en la base; los que no existan se reportan y no se crean. Solo <b>En proceso</b> y <b>Sin contacto</b> se gestionan: con otro estado, el caso sale de asignados, pendientes y sin asignar.</p>
+        <div class="drop" id="dropEst" onclick="STAapp.$('archivoEst').click()">
+          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv</span>
+        </div>
+        <div class="fila sta-plantilla" style="margin-top:10px;align-items:center"><span class="muted" style="flex:1;min-width:200px">Plantilla con las 2 columnas.</span><button class="btn sm" type="button" onclick="STAapp.descargarPlantillaEstado()">Descargar plantilla</button></div>
+        <input type="file" id="archivoEst" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo para actualizar estado">
+        <div id="estadoMsg"></div>
+      </div>
+      </div>
+      <div class="card sta-historico">
+        <h3>Cargar histórico (con gestión)</h3>
+        <p class="muted" style="margin-top:0">Para los archivos de meses anteriores que ya traen la gestión: los campos de la base más <b>CODIFICACION</b>, <b>OBSERVACION</b>, <b>FECHA GESTION</b> (o FECHA) y <b>ASESOR</b>. Cárgalos del más reciente al más antiguo: una autorización que ya existe se rechaza. Primero se muestra la revisión; nada se guarda hasta que confirmes.</p>
+        <div class="drop" id="dropHist" onclick="STAapp.$('archivoHist').click()">
+          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv</span>
+        </div>
+        <input type="file" id="archivoHist" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo del histórico">
+        <div id="histMsg"></div>
+      </div>`);
 M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input class="inp" id="nuevaTipi" aria-label="Nueva tipificación" placeholder="Nueva tipificación"');
+// Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
+M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div class="card fila gs-regresar" style="padding:12px 16px">
+        <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi"></select></label>
+        <button class="btn" style="align-self:flex-end" onclick="regresarPorTipi()">Regresar todos</button>
+        <span style="flex:1"></span>
+        <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados</button>
+      </div>
+      <p class="muted" style="margin:-4px 0 10px;font-size:12px">Los casos vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».</p>
+      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`);
 markup = `<div class="sta-app">\n${markup.trim()}\n</div>`;
 
 // ── Lógica ─────────────────────────────────────────────────────────────
@@ -134,6 +203,8 @@ async function cargarEstado(){
         columnas:(cfg.columnas||CAMPOS).slice(), casos:{}, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1 };
   for(const c of (r.casos||[])){ c._agente = c._agente==null ? null : String(c._agente); c._cargaId = c._cargaId==null ? null : String(c._cargaId); S.casos[c._id]=c; }
   if(VISTA==='asesor' && r.yo){ YO=r.yo; S.agentes=[{id:String(r.yo.id),nombre:r.yo.nombre,activo:true}]; agenteActual=String(r.yo.id); }
+  // STA14: gestiones del histórico que cuentan a nombre de esta asesora (el caso puede estar disponible o con otra).
+  S.histCuenta = VISTA==='asesor' ? (r.histCuenta||[]).map((h,i)=>({_id:'h'+i,_virtual:true,_estado:'gestionado',_agente:agenteActual,'Numero Autorizacion':h.numero,_tipi:h.tipi||'',_fg:h.fg,_citas:h.citas||0})) : [];
 }
 // Cada acción guarda con su propia llamada a la API; esto solo vuelve a pintar con lo del servidor.
 async function accion(fn, msgError){ try{ return await fn(); }catch(e){ toast((msgError||'No se pudo guardar')+': '+e.message); return null; } }
@@ -155,7 +226,7 @@ L("document.addEventListener('mousemove',e=>{", "ROOT.addEventListener('mousemov
 // 3) Navegación: sin pantalla de inicio ni «elegir agente»; la vista la da el servidor.
 L("function mostrar(id){ ['inicio','vAgente','vSupervisor'].forEach(", "function mostrar(id){ ['vAgente','vSupervisor'].forEach(");
 L("function salir(){ agenteActual=null; mostrar('inicio'); document.title=TITULO; }", 'function salir(){ CERRAR(); }');
-funcion('irAgente', 'async function iniciar(){ await cargarEstado(); if(VISTA===\'supervisor\'){ mostrar(\'vSupervisor\'); tabSup(\'base\'); } else { mostrar(\'vAgente\'); abrirPanelAgente(); } }');
+funcion('irAgente', 'async function iniciar(){ await cargarEstado(); ROOT.querySelector(\'.sta-app\').classList.toggle(\'sta-cliente\', VISTA===\'cliente\'); if(VISTA===\'cliente\'){ mostrar(\'vSupervisor\'); tabSup(\'graficas\'); } else if(VISTA===\'supervisor\'){ mostrar(\'vSupervisor\'); tabSup(\'base\'); } else { mostrar(\'vAgente\'); abrirPanelAgente(); } }');
 funcion('irSupervisor', '');
 funcion('cambiarAgente', '');
 funcion('elegirAgente', '');
@@ -179,16 +250,58 @@ L(`  const faltan=CAMPOS.filter(c=>!mapa.some(m=>m[1]===c));
   box.innerHTML = \`<div class="msg ok">\${esc(R.mensaje)}.</div>\``);
 L(js.slice(js.indexOf("  mapa.forEach(([,c])=>{ if(!S.columnas.includes(c)) S.columnas.push(c); });"), js.indexOf("  box.innerHTML = `<div class=\"msg ok\">Se cargaron <b>${nuevos}</b> casos nuevos.</div>`\n")), '');
 L("  box.innerHTML = `<div class=\"msg ok\">Se cargaron <b>${nuevos}</b> casos nuevos.</div>`\n    + (dup?", "    + (dup?");
+// Pedido 3 de Edwin (23/11/2026): una carga eliminada queda en el registro como «Eliminada» (sin botones).
 L(`<td><button class="btn sm peligro" onclick="pedirBorrarCarga('\${c.id}')">Eliminar carga</button></td>`,
-  `<td class="nw">\${c.tieneArchivo?\`<button class="btn sm" onclick="descargarCarga('\${c.id}')">Descargar</button> \`:''}<button class="btn sm peligro" onclick="pedirBorrarCarga('\${c.id}')">Eliminar carga</button></td>`);
+  `<td class="nw">\${c.eliminadaAt?\`<span class="tag sta-eliminada">Eliminada</span> <span class="muted" style="font-size:12px">\${verFecha(c.eliminadaAt,true)}\${c.eliminadaPor?' · '+esc(c.eliminadaPor):''}</span>\`:\`\${c.tieneArchivo?\`<button class="btn sm" onclick="descargarCarga('\${c.id}')">Descargar</button> \`:''}<button class="btn sm peligro" onclick="pedirBorrarCarga('\${c.id}')">Eliminar carga</button>\`}</td>`);
+L(`\${S.cargas.slice().reverse().map(c=>\`<tr><td class="nw">`, `\${S.cargas.slice().reverse().map(c=>\`<tr\${c.eliminadaAt?' class="sta-fila-eliminada"':''}><td class="nw">`);
 funcion('borrarCarga', `async function borrarCarga(id){
   const conservar = $('conservarGes') ? $('conservarGes').checked : false;
   const r = await accion(()=>API.borrarCarga(id, conservar), 'No se pudo eliminar');
   cerrarModal(); await refrescar(); pintarBase(); if(!r) return;
   $('cargaMsg').innerHTML=\`<div class="msg ok">Se eliminaron <b>\${r.eliminados}</b> casos de la carga.\${r.conservados?\` Se conservaron <b>\${r.conservados}</b> gestionados.\`:''}</div>\`;
 }
-async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }`);
+async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }
+function descargarPlantilla(){
+  if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
+  const ws=XLSX.utils.aoa_to_sheet([CAMPOS.slice()]); ws['!cols']=CAMPOS.map(c=>({wch:Math.max(14,c.length+2)}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Base STA'); XLSX.writeFile(wb,'Plantilla_base_STA.xlsx');
+}`);
 funcion('descargarRespaldo', '');
+
+// Pedido de Edwin (23/11/2026): Gestionados con casillas y «Regresar a disponibles». Misma tabla de
+// Edwin (últimas 20, «Descargar todas»), más una columna de casillas y «marcar todos los mostrados».
+funcion('pintarGestSup', `function pintarGestSup(){
+  pintarCambios();
+  const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length+gestHistCuenta().length;
+  const max=20;
+  const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
+  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr;
+  const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
+  $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=selGest.size?\`Regresar marcados (\${selGest.size})\`:'Regresar marcados';
+  $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
+    + (l.length>max?\` · Se muestran las últimas \${max}. Para ver todas usa <b>Exportar a Excel</b>.\`:'');
+  if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
+  const vis=l.slice(0,max), marcables=vis.filter(c=>!c._virtual), todos=marcables.length>0&&marcables.every(c=>selGest.has(c._id));
+  $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" \${todos?'checked':''} onchange="marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
+    \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
+  </tbody></table></div>\${l.length>max?\`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas \${max} de \${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="exportarGestionados()">Descargar todas (Excel)</button></div>\`:''}\`;
+}
+const selGest=new Set();
+function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
+function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
+async function regresarPorTipi(){
+  const t=$('gsRegTi').value; if(!t) return toast('Elige la codificación');
+  const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; if(!n) return toast('No hay gestionados con esa codificación');
+  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar({tipi:t}),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
+}
+async function regresarSel(){
+  const ids=[...selGest]; if(!ids.length) return toast('Marca al menos un caso');
+  if(!await confirmar(\`¿Regresar a disponibles los \${ids.length} casos marcados? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar({numeros:ids}),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
+}`);
 funcion('restaurarRespaldo', '');
 funcion('borrarTodo', '');
 
@@ -280,6 +393,272 @@ L('<input type="checkbox" ${sel.has(c._id)?', '<input type="checkbox" aria-label
 L('<input class="inp" placeholder="Buscar…" ', '<input class="inp" aria-label="Buscar opciones" placeholder="Buscar…" ');
 L('<input class="inp" id="dlgIn" ', '<input class="inp" id="dlgIn" aria-label="${esc(titulo)}" ');
 
+// 8b) Seguridad (revisión del 23/11): el número del caso viene del Excel que se sube. Dentro de un
+// manejador en línea, esc() no basta: el navegador decodifica &#39; y la comilla rompe el string de JS.
+// Se pasa como texto JSON (comillas y barras escapadas) y después se escapa para HTML: jsArg().
+L("const esc = s => String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));",
+  "const esc = s => String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst jsArg = v => esc(JSON.stringify(String(v??'')));");
+js = todas(js, "'${esc(c._id)}'", '${jsArg(c._id)}', 1);
+js = todas(js, "'${esc(id)}'", '${jsArg(id)}', 1);
+{
+  const m = js.match(/on(?:click|change|input|keydown)=\\?"[^"]*'\$\{esc\(/);
+  if (m) throw new Error('quedó un valor con esc() dentro de un string de un manejador en línea: ' + m[0].slice(0, 80));
+}
+
+// 8c) Asignar, filtros Entidad / Servicio / Descripción CUPS (pendiente del 23/11: Isa vio en «Servicio»
+// opciones como Audífonos que no correspondían). Causa: opciones() contaba TODOS los casos libres, sin
+// los otros filtros puestos; con una Entidad elegida, «Servicio» seguía ofreciendo servicios que esa
+// entidad no tiene (y sus conteos eran de toda la base), y al marcarlos no salía ningún caso.
+// Ahora cada lista sale de los casos libres que pasan los DEMÁS filtros (los suyos no), como en un
+// filtro en cascada; una opción ya marcada que se queda sin casos se sigue mostrando (con 0) para poder
+// quitarla. msNormalizar compara los valores, no solo el tamaño.
+L(`function filtrar(){
+  const d=x=>x?x:null;
+  return disponibles().filter(c=>{
+    if(F.ent && !F.ent.has(c['Entidad']||'')) return false;
+    if(F.serv && !F.serv.has(c['Servicio']||'')) return false;
+    if(F.cups && !F.cups.has(c['Descripcion Cups']||'')) return false;`, `function filtrar(sin){ // sin: filtro de lista que no se aplica (para armar sus propias opciones)
+  return disponibles().filter(c=>{
+    if(sin!=='ent' && F.ent && !F.ent.has(c['Entidad']||'')) return false;
+    if(sin!=='serv' && F.serv && !F.serv.has(c['Servicio']||'')) return false;
+    if(sin!=='cups' && F.cups && !F.cups.has(c['Descripcion Cups']||'')) return false;`);
+L(`function opciones(campo){ const m=new Map(); disponibles().forEach(c=>{ const v=c[campo]||''; m.set(v,(m.get(v)||0)+1); });`,
+  `function opciones(campo){ const m=new Map(), k=Object.keys(MS_CAMPO).find(x=>MS_CAMPO[x]===campo);
+  filtrar(k).forEach(c=>{ const v=c[campo]||''; m.set(v,(m.get(v)||0)+1); });
+  if(k && F[k]) F[k].forEach(v=>{ if(!m.has(v)) m.set(v,0); });`);
+L(`function msNormalizar(k){ if(F[k] && F[k].size===msTodos(k).length) F[k]=null; }`,
+  `function msNormalizar(k){ const t=msTodos(k); if(F[k] && F[k].size===t.length && t.every(v=>F[k].has(v))) F[k]=null; }`);
+
+// 8d) Pedidos de Edwin (llamada del 25/11/2026).
+//   - Solo «En proceso» y «Sin contacto» se gestionan: un caso con otro Estado queda «Fuera de gestión»
+//     (_estado 'fuera', server/orlant-sta.js) y no cuenta como sin asignar, pendiente ni asignado.
+//   - «Actualizar estado»: un segundo cuadro junto a «Cargar base de datos» que recibe un Excel con
+//     Numero Autorizacion y Estado; el servidor cambia el Estado de los casos existentes (los que no
+//     existan se reportan y no se crean).
+//   - «Agendas por asesor»: solo las asesoras con agendas o citas.
+L("function disponibles(){ return Object.values(S.casos).filter(c=>!c._agente); }",
+  "function disponibles(){ return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'); }");
+L("const sinAsig=v.filter(c=>!c._agente).length, pend=v.filter(c=>c._agente&&c._estado==='pendiente').length, gest=v.filter(c=>c._estado==='gestionado').length;\n  $('kpisBase').innerHTML = [['Total en base',v.length],['Sin asignar',sinAsig],['Asignados pendientes',pend],['Gestionados',gest]]",
+  "const sinAsig=v.filter(c=>!c._agente&&c._estado==='pendiente').length, pend=v.filter(c=>c._agente&&c._estado==='pendiente').length, gest=v.filter(c=>c._estado==='gestionado').length, fuera=v.filter(c=>c._estado==='fuera').length;\n  $('kpisBase').innerHTML = [['Total en base',v.length],['Sin asignar',sinAsig],['Asignados pendientes',pend],['Gestionados',gest],['Fuera de gestión',fuera]]");
+L("const sin=l.filter(c=>!c._agente).length, pen=", "const sin=l.filter(c=>!c._agente&&c._estado==='pendiente').length, pen=");
+L("o['Estado gestión']=!c._agente?'Sin asignar':", "o['Estado gestión']=c._estado==='fuera'?'Fuera de gestión':!c._agente?'Sin asignar':");
+L("libres=v.filter(c=>!c._agente).length, pendT=", "libres=v.filter(c=>!c._agente&&c._estado==='pendiente').length, pendT=");
+L("<small>Órdenes libres</small><b>${Object.values(S.casos).filter(c=>!c._agente).length", "<small>Órdenes libres</small><b>${Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente').length");
+L("['Sin asignar',fmt(todos.filter(c=>!c._agente).length)]", "['Sin asignar',fmt(todos.filter(c=>!c._agente&&c._estado==='pendiente').length)],['Fuera de gestión',fmt(todos.filter(c=>c._estado==='fuera').length)]");
+L("const C_UNIV={'Gestionado':'#2a78d6','Pendiente':'#eda100','Sin asignar':'#c3ccd1'};", "const C_UNIV={'Gestionado':'#2a78d6','Pendiente':'#eda100','Sin asignar':'#c3ccd1','Fuera de gestión':'#7a6a8f'};");
+L("const est=c=> c._estado==='gestionado'?'Gestionado':(c._agente?'Pendiente':'Sin asignar');\n  const SER = ['Gestionado','Pendiente','Sin asignar'].map(n=>({nombre:n,color:C_UNIV[n]}));\n  const parte = c=>['Gestionado','Pendiente','Sin asignar'].indexOf(est(c));",
+  "const est=c=> c._estado==='gestionado'?'Gestionado':c._estado==='fuera'?'Fuera de gestión':(c._agente?'Pendiente':'Sin asignar');\n  const SER = ['Gestionado','Pendiente','Sin asignar','Fuera de gestión'].map(n=>({nombre:n,color:C_UNIV[n]}));\n  const parte = c=>['Gestionado','Pendiente','Sin asignar','Fuera de gestión'].indexOf(est(c));");
+L("Las barras se dividen en gestionado, pendiente y sin asignar.", "Las barras se dividen en gestionado, pendiente, sin asignar y fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»).");
+L("  if(!ases.length) $('grAgAs').innerHTML=vacioG('No hay asesores.');\n  else { const rows=ases.map(a=>{",
+  "  const asesAg=ases.filter(a=>{ const o=dat(a.id); return o.e>0||o.citas>0; }); // pedido de Edwin 25/11: solo con agendas o citas\n  if(!asesAg.length) $('grAgAs').innerHTML=vacioG(ases.length?'Ninguna asesora tiene agendas ni citas con estos filtros.':'No hay asesores.');\n  else { const rows=asesAg.map(a=>{");
+L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });",
+  "$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });\n"
+  + "const dropEst=$('dropEst');\n"
+  + "['dragenter','dragover'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.add('on');}));\n"
+  + "['dragleave','drop'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.remove('on');}));\n"
+  + "dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });\n"
+  + "$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });");
+L("function exportarExcel(){", `// Pedido de Edwin (25/11): «Actualizar estado». Lee Numero Autorizacion y Estado; el resto lo hace el servidor.
+async function procesarEstados(file){
+  const box=$('estadoMsg'); box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo leer el archivo: \${esc(e.message)}</div>\`; return; }
+  const hi=filas.findIndex(r=>r.some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Numero Autorizacion</b> en el archivo.</div>'; return; }
+  const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), iE=filas[hi].findIndex(h=>normHeader(h)==='estado');
+  if(iE<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Estado</b> en el archivo.</div>'; return; }
+  const objs=[];
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f || f.every(v=>v===''||v==null)) continue;
+    const n=f[iN], e=f[iE]; objs.push({numero:typeof n==='number'?String(n):String(n??'').trim(), estado:String(e??'').trim()}); }
+  if(!objs.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
+  box.innerHTML=\`<div class="msg warn">Actualizando \${objs.length.toLocaleString('es-CO')} estados…</div>\`;
+  let R; try{ R=await API.estados(file.name, objs); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo actualizar: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase();
+  const cambios=Object.entries(R.cambios||{});
+  box.innerHTML=\`<div class="msg ok">\${esc(R.mensaje)}.</div>\`
+    + (cambios.length?\`<div class="msg ok" style="font-size:13px">\${cambios.map(([k,n])=>\`\${esc(k)}: <b>\${n}</b>\`).join(' · ')}</div>\`:'')
+    + (R.sinNum||R.sinEstado||R.repetidos?\`<div class="msg warn">\${[R.sinNum?R.sinNum+' sin número':'',R.sinEstado?R.sinEstado+' sin estado':'',R.repetidos?R.repetidos+' repetidas en el archivo (cuenta la primera)':''].filter(Boolean).join(' · ')}.</div>\`:'')
+    + (R.noExisten?\`<div class="msg err"><b>\${R.noExisten.toLocaleString('es-CO')}</b> números de autorización no existen en la base y no se crearon:<br><span class="sta-no-existen">\${R.noExistenLista.map(esc).join(', ')}\${R.noExisten>R.noExistenLista.length?' …':''}</span></div>\`:'');
+}
+function descargarPlantillaEstado(){
+  if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
+  const ws=XLSX.utils.aoa_to_sheet([['Numero Autorizacion','Estado']]); ws['!cols']=[{wch:22},{wch:18}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Actualizar estado'); XLSX.writeFile(wb,'Plantilla_actualizar_estado_STA.xlsx');
+}
+function exportarExcel(){`);
+
+// 8e) Pedidos de Edwin (25/11/2026, 2:45 p. m.): «Mes» (arranca en el mes actual; llena Desde/Hasta) y trazabilidad.
+L("function limpiarGr(){ ['grAg','grEnt','grServ','grD','grH'].forEach(id=>$(id).value=''); pintarGraficas(); }",
+  "function limpiarGr(){ ['grAg','grEnt','grServ','grD','grH','grMes'].forEach(id=>$(id).value=''); pintarGraficas(); }");
+L("function llenarSelects(){", `const NOMBRE_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function mesActualSta(){ return ahora().slice(0,7); }
+function rangoMes(m){ const [y,mm]=m.split('-').map(Number); const fin=new Date(y,mm,0).getDate(); return [m+'-01', m+'-'+p2(fin)]; }
+function mesesConGestion(){ const s=new Set([mesActualSta()]); Object.values(S.casos).forEach(c=>{ if(c._fg) s.add(c._fg.slice(0,7)); (c._prev||[]).forEach(g=>{ if(g&&g.fg) s.add(String(g.fg).slice(0,7)); }); }); return [...s].filter(m=>/^[0-9]{4}-[0-9]{2}$/.test(m)).sort().reverse(); }
+const mesIniciado={};
+function llenarMeses(pref){ const sel=$(pref+'Mes'); if(!sel) return; const v=mesIniciado[pref]?sel.value:mesActualSta();
+  sel.innerHTML=mesesConGestion().map(m=>\`<option value="\${m}">\${NOMBRE_MES[Number(m.slice(5,7))-1]} \${m.slice(0,4)}</option>\`).join('')+'<option value="">Todos los meses</option>';
+  sel.value=v; if(!mesIniciado[pref]){ mesIniciado[pref]=true; ponerRango(pref, v); } }
+function ponerRango(pref, m){ const r=m?rangoMes(m):['','']; $(pref+'D').value=r[0]; $(pref+'H').value=r[1]; }
+function elegirMes(pref){ ponerRango(pref, $(pref+'Mes').value); if(pref==='gr') pintarGraficas(); else pintarGestSup(); }
+function llenarSelects(){
+  llenarMeses('gr'); llenarMeses('gs');`);
+// Cambios de estado: del historial de cada caso (server/orlant-sta.js, aplicarEstado), con quién lo hizo.
+L("function gestSupLista(){", `function cambiosEstado(){
+  const q=$('gsQ').value.trim().toLowerCase(), d=$('gsD').value, h=$('gsH').value, out=[];
+  Object.values(S.casos).forEach(c=>(c._hist||[]).forEach(x=>{ if(!x||!x.fecha||!(x.origen==='actualizar'||x.origen==='carga')) return;
+    const f=String(x.fecha).slice(0,10); if((d&&f<d)||(h&&f>h)) return;
+    if(q&&!String(c['Numero Autorizacion']).toLowerCase().includes(q)) return;
+    out.push({c,x}); }));
+  return out.sort((a,b)=>String(b.x.fecha).localeCompare(String(a.x.fecha)));
+}
+function pintarCambios(){
+  const l=cambiosEstado(), max=50, box=$('gsCambios'); if(!box) return;
+  if(!l.length){ box.innerHTML='<p class="muted" style="margin:0">No hay cambios de estado con estos filtros.</p>'; return; }
+  box.innerHTML=\`<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Cambio</th><th>Efecto</th><th>Hecho por</th><th>Cómo</th></tr></thead><tbody>
+    \${l.slice(0,max).map(({c,x})=>\`<tr><td class="nw">\${verFecha(x.fecha)}</td><td class="nw">\${String(x.fecha).slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td>\${esc(x.de||'(vacío)')} → \${esc(x.a||'')}</td><td>\${x.sale?'Salió de la gestión'+(x.agente?' (era de '+esc(nombreAgente(String(x.agente)))+')':''):x.vuelve?'Volvió a disponibles':'—'}</td><td>\${esc(x.por||'—')}</td><td>\${x.origen==='actualizar'?'Actualizar estado':'Carga de la base'}</td></tr>\`).join('')}
+  </tbody></table></div>\${l.length>max?\`<p class="muted" style="margin:8px 0 0;font-size:12px">Se muestran los \${max} más recientes de \${l.length.toLocaleString('es-CO')}. Usa el buscador o las fechas para acotar.</p>\`:''}\`;
+}
+function gestSupLista(){`);
+
+// 8f) Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. Primero revisa (dryRun) y luego carga.
+L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });",
+  "$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });\n"
+  + "const dropHist=$('dropHist');\n"
+  + "['dragenter','dragover'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.add('on');}));\n"
+  + "['dragleave','drop'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.remove('on');}));\n"
+  + "dropHist.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) revisarHistorico(f); });\n"
+  + "$('archivoHist').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) revisarHistorico(f); e.target.value=''; });");
+L("function exportarExcel(){", `let histPendiente=null;
+async function revisarHistorico(file){
+  const box=$('histMsg'); histPendiente=null; box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo leer el archivo: \${esc(e.message)}</div>\`; return; }
+  const hi=filas.findIndex(r=>r.some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Numero Autorizacion</b> en el archivo.</div>'; return; }
+  const enc=filas[hi].map(normHeader), col=(...ns)=>enc.findIndex(h=>ns.includes(h));
+  const iC=col('codificacion'), iO=col('observacion'), iF=col('fecha gestion','fecha'), iA=col('asesor');
+  const faltan=[[iC,'CODIFICACION'],[iF,'FECHA GESTION'],[iA,'ASESOR']].filter(([i])=>i<0).map(([,n])=>n);
+  if(faltan.length){ box.innerHTML=\`<div class="msg err">Faltan columnas de la gestión: <b>\${faltan.join(', ')}</b>.</div>\`; return; }
+  const base=CAMPOS.map(c=>[c,enc.indexOf(normHeader(c))]);
+  const objs=[];
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f || f.every(v=>v===''||v==null)) continue;
+    const o={}; base.forEach(([c,i])=>{ let v=i<0?'':f[i]; if(CAMPOS_FECHA.includes(c)) v=aFecha(v); else if(v instanceof Date) v=isoLocal(v); else v=typeof v==='string'?v.trim():v; o[c]=v; });
+    const fg=aFecha(f[iF]); o.fechaGestion=fg?String(fg).slice(0,10):''; o.codificacion=String(f[iC]??'').trim(); o.observacion=iO<0?'':(f[iO] instanceof Date?isoLocal(f[iO]).slice(0,10):String(f[iO]??'').trim()); o.asesor=String(f[iA]??'').trim();
+    objs.push(o); }
+  if(!objs.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
+  box.innerHTML=\`<div class="msg warn">Revisando \${objs.length.toLocaleString('es-CO')} filas…</div>\`;
+  let R; try{ R=await API.historico(file.name, objs, true); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  histPendiente={ nombre:file.name, objs };
+  box.innerHTML=resumenHistorico(R)+(R.nuevos?\`<div class="fila" style="margin-top:8px"><button type="button" class="btn pri" onclick="STAapp.confirmarHistorico()">Cargar \${R.nuevos.toLocaleString('es-CO')} casos</button><button type="button" class="btn" onclick="STAapp.cancelarHistorico()">Cancelar</button></div>\`:'');
+}
+function resumenHistorico(R){
+  const lista=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>\`\${esc(k)}: <b>\${n}</b>\`).join(' · ');
+  return \`<div class="msg \${R.dryRun?'warn':'ok'}">\${esc(R.mensaje)}.</div>\`
+    + (Object.keys(R.porEstado||{}).length?\`<div class="msg ok" style="font-size:13px">Por estado: \${lista(R.porEstado)}. Citas (Agenda InConexion = 1): <b>\${R.citas}</b>.</div>\`:'')
+    + (R.sinAsesor?\`<div class="msg err">Asesoras sin usuario en la plataforma (no entran): \${lista(R.asesoresSinUsuario)}</div>\`:'')
+    + (Object.keys(R.codificacionDesconocida||{}).length?\`<div class="msg warn">Codificaciones que no están en la lista: \${lista(R.codificacionDesconocida)}</div>\`:'')
+    + (R.sinNum||R.sinFecha?\`<div class="msg warn">\${R.sinNum?R.sinNum+' sin número':''}\${R.sinNum&&R.sinFecha?' · ':''}\${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>\`:'');
+}
+async function confirmarHistorico(){
+  if(!histPendiente) return; const box=$('histMsg'), p=histPendiente; histPendiente=null;
+  box.innerHTML=\`<div class="msg warn">Cargando \${esc(p.nombre)}…</div>\`;
+  let R; try{ R=await API.historico(p.nombre, p.objs, false); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo cargar: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase(); box.innerHTML=resumenHistorico(R);
+}
+function cancelarHistorico(){ histPendiente=null; $('histMsg').innerHTML='<div class="msg warn">No se cargó nada.</div>'; }
+function exportarExcel(){`);
+
+// 8g) Ajuste del usuario (25/11): la gestión del histórico de un caso que quedó disponible («En proceso» o
+// «Sin contacto» con codificación) cuenta en las gráficas y en Gestionados, a nombre de su asesora y en su
+// fecha, como una gestión «virtual» (no se puede marcar ni regresar: el caso ya está disponible).
+L("function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado' && (!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }",
+  "function gestHistCuenta(){ const out=[]; for(const c of Object.values(S.casos)) (c._prev||[]).forEach((p,i)=>{ if(p&&p.cuenta&&p.fg) out.push(Object.assign({},c,{_id:c._id+'#h'+i,_virtual:true,_estado:'gestionado',_agente:p.agente==null?null:String(p.agente),_tipi:p.tipi||'',_obs:p.obs||'',_fg:p.fg,_citas:p.citas||0,_rell:null})); }); return out; }\n"
+  + "function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado').concat(gestHistCuenta()).filter(c=>(!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }");
+
+// 8h) STA14 (25/11): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico que cuentan.
+L("const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort(",
+  "const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').concat(S.histCuenta||[]).sort(");
+
+// 8i) Pedidos de Edwin (reunión 26/11/2026), Gráficas (admin y cliente): agendas por entidad y por servicio; después de
+// Codificación, gestiones por entidad y por servicio; números sobre barras, columnas, puntos y porciones; Codificación
+// con TODAS las codificaciones (sin «Otros»). Solo visual: no cambia datos.
+M('          <div class="card"><h3>Codificación general</h3><p class="nota">Distribución de todas las gestiones por tipificación</p><div id="grDona"></div></div>\n',
+  '          <div class="card"><h3>Agendas por entidad</h3><p class="nota">Agendas de las gestiones efectivas, por entidad</p><div id="grAgEnt"></div></div>\n' +
+  '          <div class="card"><h3>Agendas por servicio</h3><p class="nota">Agendas de las gestiones efectivas, por servicio</p><div id="grAgServ"></div></div>\n' +
+  '          <div class="card"><h3>Codificación general</h3><p class="nota">Distribución de todas las gestiones por tipificación</p><div id="grDona"></div></div>\n' +
+  '          <div class="card"><h3>Gestiones por entidad</h3><p class="nota">Casos codificados por entidad</p><div id="grGeEnt"></div></div>\n' +
+  '          <div class="card"><h3>Gestiones por servicio</h3><p class="nota">Casos codificados por servicio</p><div id="grGeServ"></div></div>\n');
+L("    a0=a1; });\n  return `<div class=\"dona\">", "    a0=a1; });\n  segs+=etiquetasDona(items,total,cx,cy,(R+r)/2);\n  return `<div class=\"dona\">");
+L('function agrupar(lista,fn,max=7){', `// Pedido de Edwin (26/11): el número sobre cada porción. Solo donde cabe (≥ 4 % de la dona); el resto sigue en la leyenda.
+function etiquetasDona(items,total,cx,cy,rad){
+  if(!total) return ''; let a0=-Math.PI/2, g='';
+  items.forEach(it=>{ const a=it.n/total*Math.PI*2, md=a0+a/2; a0+=a;
+    if(items.length>1&&it.n/total<0.04) return;
+    const x=items.length===1?cx:cx+rad*Math.cos(md), y=items.length===1?cy-rad:cy+rad*Math.sin(md);
+    g+=\`<text x="\${x.toFixed(1)}" y="\${(y+4).toFixed(1)}" text-anchor="middle" class="val-dona" style="pointer-events:none">\${fmt(it.n)}</text>\`; });
+  return g;
+}
+// Color de una codificación: las 8 primeras de la lista con su color de siempre; las demás, la paleta en orden (ya no «Otros»).
+function colTipiN(t,k){ const i=S.tipis.indexOf(t); return i>=0&&i<8? PAL[i] : PAL[k%PAL.length]; }
+// Barras por un campo de la base (Entidad, Servicio) de una lista de gestiones.
+// conCitas (agendas): pedido de Edwin (27/11, Fase STA14): UN solo número por barra, el más alto entre casos agendados
+// y citas (las citas, que suelen ser más), con la etiqueta «agendas»; el largo y el orden van por ese número.
+function valAgendas(o){ return Math.max(o.n,o.citas); }
+function filasCampoGest(lista,campo,conCitas){ const mp=new Map();
+  lista.forEach(c=>{ const k=String(c[campo]||'').trim()||'(vacío)'; const o=mp.get(k)||{n:0,citas:0}; o.n++; o.citas+=(c._citas||0); mp.set(k,o); });
+  const v=o=>conCitas?valAgendas(o):o.n;
+  return [...mp.entries()].sort((x,y)=>v(y[1])-v(x[1])||x[0].localeCompare(y[0],'es')).map(([k,o])=>({label:k,vals:[v(o)],
+    etq:conCitas?\`\${fmt(v(o))} agendas\`:fmt(o.n),
+    tip:\`<b>\${esc(k)}</b><br>\${conCitas?\`Agendas: <b>\${fmt(v(o))}</b>\`:\`Gestiones: <b>\${fmt(o.n)}</b>\`}\`})); }
+function agrupar(lista,fn,max=7){`);
+L(`  const asesCon=ases.filter(a=>dat(a.id).g>0);`, `  // Pedido de Edwin (26/11): agendas y gestiones por entidad y por servicio (mismos filtros de arriba).
+  const agen=gs.filter(esEf);
+  [['grAgEnt','Entidad'],['grAgServ','Servicio']].forEach(([id,campo])=>{ $(id).innerHTML= agen.length? hbarSVG(id,filasCampoGest(agen,campo,true),[{nombre:'Agendas',color:G_AG}],{maxLabel:30}) : vacioG('No hay agendas con estos filtros.'); });
+  [['grGeEnt','Entidad'],['grGeServ','Servicio']].forEach(([id,campo])=>{ $(id).innerHTML= gs.length? hbarSVG(id,filasCampoGest(gs,campo,false),[{nombre:'Gestiones',color:G_LIN}],{maxLabel:30}) : vacioG(); });
+
+  const asesCon=ases.filter(a=>dat(a.id).g>0);`);
+L(`    const cnt=agrupar(gs,c=>c._tipi,7);
+    $('grDona').innerHTML=donaSVG(cnt.map(([t,n])=>({nombre:t,n,color:t==='Otros'?OTRO:colTipi(t)})),gs.length,'gestiones');`,
+`    const cnt=agrupar(gs,c=>c._tipi,Infinity); // pedido de Edwin (26/11): TODAS las codificaciones, sin «Otros»
+    $('grDona').innerHTML=donaSVG(cnt.map(([t,n],k)=>({nombre:t,n,color:colTipiN(t,k)})),gs.length,'gestiones');`);
+L('if(tots[i]&&cats.length<=14) g+=`<text x="${cx}" y="${y(tots[i])-6}" text-anchor="middle" class="val">${fmt(tots[i])}</text>`;',
+  'if(tots[i]&&(cats.length<=14||iw/cats.length>=30)) g+=`<text x="${cx}" y="${y(tots[i])-6}" text-anchor="middle" class="val">${fmt(tots[i])}</text>`;');
+L("  if(series.length<=4&&cats.length) series.forEach(s=>{ const v=s.vals[s.vals.length-1]; g+=`<text x=\"${x(cats.length-1)+8}\" y=\"${y(v)-8}\" class=\"val\">${fmt(v)}</text>`; });",
+  "  if(cats.length<=45&&iw/Math.max(1,cats.length)>=26) series.forEach((s,k)=>s.vals.forEach((v,i)=>{ if(series.length>2&&!v) return; g+=`<text x=\"${x(i)}\" y=\"${k%2?y(v)+16:y(v)-8}\" text-anchor=\"middle\" class=\"val\">${fmt(v)}</text>`; }));\n  else if(series.length<=4&&cats.length) series.forEach(s=>{ const v=s.vals[s.vals.length-1]; g+=`<text x=\"${x(cats.length-1)+8}\" y=\"${y(v)-8}\" class=\"val\">${fmt(v)}</text>`; });");
+css = una(css, 'svg.ch text.val{fill:var(--txt);font-size:12px;font-weight:600}', 'svg.ch text.val{fill:var(--txt);font-size:12px;font-weight:600}\n.dona svg text.val-dona{fill:#fff;font-size:12px;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:2.5px}');
+
+// 8j) Pedido de Edwin (27/11, Fase STA14): fuera las tres gráficas del final de la Gestión STA («Por Fecha Ingreso
+// Sta», «Por Fecha Autorización» y «Por Fecha Expiración»), en Gráficas (admin) y en la vista del cliente.
+M('\n        <div class="card ancho"><h3>Por Fecha Ingreso Sta</h3><p class="nota">Casos según el día en que ingresaron al STA</p><div id="grIng"></div></div>', '');
+M('\n        <div class="card"><h3>Por Fecha Autorización</h3><p class="nota">Casos por mes de autorización</p><div id="grAut"></div></div>', '');
+M('\n        <div class="card"><h3>Por Fecha Expiración</h3><p class="nota">Casos por mes de expiración</p><div id="grExp"></div></div>', '');
+L("  const ids=['grEnt2','grServ2','grEst','grCups','grIng','grAut','grExp'];", "  const ids=['grEnt2','grServ2','grEst','grCups'];");
+L(`  // fecha ingreso por día
+  const fi=U.map(c=>(c['Fecha Ingreso Sta']||'').slice(0,10)).filter(Boolean).sort();
+  if(!fi.length) $('grIng').innerHTML=vacioG('Sin fechas de ingreso.');
+  else { const dI=[...new Set(fi)];
+    const ser=SER.map((s,k)=>({...s,vals:dI.map(x=>U.filter(c=>(c['Fecha Ingreso Sta']||'').startsWith(x)&&parte(c)===k).length)}));
+    $('grIng').innerHTML = dI.length>20 ? lineaSVG('grIng',dI,ser)+leyenda(ser) : colSVG('grIng',dI,ser,{fmtX:dm})+leyenda(ser); }
+  const porMes=(campo,id)=>{ const ms=[...new Set(U.map(c=>(c[campo]||'').slice(0,7)).filter(Boolean))].sort();
+    if(!ms.length){ $(id).innerHTML=vacioG('Sin fechas.'); return; }
+    const ser=SER.map((s,k)=>({...s,vals:ms.map(m=>U.filter(c=>(c[campo]||'').startsWith(m)&&parte(c)===k).length)}));
+    $(id).innerHTML=colSVG(id,ms,ser)+leyenda(ser); };
+  porMes('Fecha Autorizacion','grAut'); porMes('Fecha Expiracion','grExp');
+`, '');
+
+// Recuadros de arriba (pedido de Edwin, 27/11): fuera «Agendas (efectivas)» y «Fuera de gestión»; el de citas se llama «Agendas».
+L("[['Gestionados',fmt(gs.length)],['Agendas (efectivas)',fmt(nEf)],['Citas agendadas',fmt(citas)],", "[['Gestionados',fmt(gs.length)],['Agendas',fmt(citas)],");
+L(",['Fuera de gestión',fmt(todos.filter(c=>c._estado==='fuera').length)]]", "]");
+
+// 8k) Pedido de Edwin (27/11, Fase STA15): «Agendas por asesor» como por entidad y por servicio (un solo número,
+// «N agendas», con el valor de citas: valAgendas; largo y orden por ese número; sin «citas») y «Gestiones por día» solo
+// con la línea de Gestiones (sin la de Citas ni su leyenda).
+M('<p class="nota">Casos agendados por cada asesor y citas que dio</p>', '<p class="nota">Agendas de cada asesor</p>');
+M('<p class="nota">Casos codificados y citas dadas cada día hábil</p>', '<p class="nota">Casos codificados cada día hábil</p>');
+L("vacioG(ases.length?'Ninguna asesora tiene agendas ni citas con estos filtros.':'No hay asesores.')", "vacioG(ases.length?'Ninguna asesora tiene agendas con estos filtros.':'No hay asesores.')");
+L("  else { const rows=asesAg.map(a=>{ const o=dat(a.id); return {label:a.nombre,vals:[o.e],etq:`${fmt(o.e)} agendas · ${fmt(o.citas)} citas`,\n      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(o.e)}</b><br>Citas: <b>${fmt(o.citas)}</b><br>Gestionados: ${fmt(o.g)}<br>Efectividad: ${pct(o.citas,o.g)} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);",
+  "  else { const rows=asesAg.map(a=>{ const o=dat(a.id), v=valAgendas({n:o.e,citas:o.citas}); return {label:a.nombre,vals:[v],etq:`${fmt(v)} agendas`,\n      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(v)}</b><br>Gestionados: ${fmt(o.g)}<br>Efectividad: ${pct(o.citas,o.g)} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]||x.label.localeCompare(y.label,'es'));");
+L("    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)},{nombre:'Citas',color:'#eda100',vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).reduce((t,c)=>t+(c._citas||0),0))}];\n    $('grDia').innerHTML=lineaSVG('grDia',dias,serD)+leyenda(serD);",
+  "    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)}];\n    $('grDia').innerHTML=lineaSVG('grDia',dias,serD);");
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 const nombres = [...new Set([...js.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]))];
 const reLlamada = new RegExp('(^|[^.\\w$])(' + nombres.join('|') + ')\\(', 'g');
@@ -297,7 +676,7 @@ const app = `// orlant-sta-app.js — Fase STA: «Gestión STA» de ORLANT (HTML
 //   - sin SheetJS embebido (usa js/vendor/xlsx-0.20.3.full.min.js de la plataforma);
 //   - corre dentro de un Shadow DOM (ROOT);
 //   - lo que guardaba IndexedDB va a la API /api/orlant/sta (objeto API, orlant-sta.js); la vista
-//     (supervisor o asesor) la decide el servidor;
+//     (supervisor, asesor o cliente: solo «Gráficas», de solo lectura) la decide el servidor;
 //   - sin agregar/renombrar/eliminar ni cambiar de agente (son los ASESOR de ORLANT), sin respaldo,
 //     restaurar ni borrar todo; «Descargar» el Excel de cada carga;
 //   - los manejadores en línea llaman a STAapp.<función> (un solo nombre global).
@@ -309,7 +688,7 @@ ${js.trim()}
 
 var STAapp = { ${nombres.join(', ')}, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
-return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; } };
+return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; } };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { STA_MARKUP: STA_MARKUP, staCrearApp: staCrearApp };

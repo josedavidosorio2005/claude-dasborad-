@@ -6,6 +6,10 @@
 // STATE
 // ═══════════════════════════════════════════════════════════
 var users=[], historial=[], nextId=10, currentUser=null, currentRole=null;
+// 25/11/2026: el Historial ya no se descarga al iniciar sesión. Al abrir su pestaña llegan las 1.000
+// filas más recientes que cumplan el tipo y las fechas (filtros del servidor). historialInfo trae los
+// totales; historialTotal es solo el número de la tarjeta «Eventos».
+var historialInfo = { total: 0, totalFiltrado: 0, limite: 1000, recortado: false }, historialTotal = null;
 
 // ═══════════════════════════════════════════════════════════
 // PERMISSIONS
@@ -21,8 +25,8 @@ function buildPerms(rol, clientChecks, campaignChecks) {
   var defMod = ROLE_DEFAULT[rol];
   p = {}; // Fase 239: sin "var" repetido (la de arriba ya la declara; ESLint no-redeclare)
   DASH_MODULES.forEach(function(m){ p[m.key] = (m.key === defMod); });
-  if (rol === 'GERENCIA') { p['Calidad'] = true; } // ve resultados de Calidad, solo lectura
-  if (rol === 'CLIENTES_DASH' || rol === 'SUPERVISOR') {
+  // 25/11/2026 (pedido de Edwin, usuario de Jairo): GERENCIA ya no recibe Calidad a la fuerza y elige sus clientes.
+  if (rol === 'CLIENTES_DASH' || rol === 'SUPERVISOR' || rol === 'GERENCIA') {
     CLIENTES_LIST.forEach(function(c){
       p['cliente_' + c] = clientChecks ? (clientChecks[c] === true) : false; // Fase 222: sin casillas, ninguno
     });
@@ -45,8 +49,7 @@ function ensurePerms(u) {
   }
   var defMod = ROLE_DEFAULT[u.rol];
   DASH_MODULES.forEach(function(m){ if(u.perms[m.key]===undefined) u.perms[m.key]=(m.key===defMod); });
-  if (u.rol==='GERENCIA') { u.perms.Calidad = true; }
-  if (u.rol==='CLIENTES_DASH' || u.rol==='SUPERVISOR') {
+  if (u.rol==='CLIENTES_DASH' || u.rol==='SUPERVISOR' || u.rol==='GERENCIA') { // 25/11: GERENCIA sin Calidad forzada, con clientes
     CLIENTES_LIST.forEach(function(c){ if(u.perms['cliente_'+c]===undefined) u.perms['cliente_'+c]=false; });
   }
   if (u.rol==='CALIDAD' || u.rol==='REPORTES' || u.rol==='SUPERVISOR') {
@@ -86,9 +89,17 @@ async function loadData() {
 }
 
 async function loadHist() {
+  var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
   try {
-    historial = await apiRequest('GET', '/historial');
-  } catch(e){ historial = []; }
+    var r = await apiRequest('GET', histConsulta(v('hist-filter'), v('hist-desde'), v('hist-hasta')));
+    historial = (r && r.filas) || [];
+    historialInfo = { total: r.total || 0, totalFiltrado: r.totalFiltrado || 0, limite: r.limite || 1000, recortado: !!r.recortado };
+    historialTotal = historialInfo.total;
+  } catch(e){ historial = []; historialInfo = { total: 0, totalFiltrado: 0, limite: 1000, recortado: false }; if (e && e.message) showToast(e.message, 'error'); }
+}
+// Solo el número de eventos (tarjeta «Eventos» del panel): una cuenta, sin descargar filas.
+async function loadHistTotal() {
+  try { historialTotal = (await apiRequest('GET', '/historial/total')).total; } catch(e){ historialTotal = null; }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -164,12 +175,23 @@ function aplicarOffsetSeedDemoBanner() {
   // medida para que el borde de abajo no quede fuera del viewport (el
   // modal ya tiene overflow-y:auto, con margin-top solo y SIN este ajuste
   // de height su contenido de mas abajo quedaria inalcanzable).
-  var gdModal = document.getElementById('gd-modal');
-  if (gdModal) {
-    gdModal.style.marginTop = topPx;
-    gdModal.style.height = alto ? 'calc(100dvh - ' + alto + 'px)' : '';
-  }
+  // Auditoría 24/11 (bajo): las 13 ventanas de módulo en pantalla completa (styles.css, Fase 364) fijan
+  // margin y height con !important, así que el ajuste va con 'important' en TODAS (antes solo Talento
+  // humano): sin esto la franja tapaba la barra con «Cerrar» del Inventario, Malla, Cargas, etc.
+  document.querySelectorAll(SEED_DEMO_MODALES_PANTALLA_COMPLETA).forEach(function (m) {
+    if (alto) {
+      m.style.setProperty('margin-top', topPx, 'important');
+      m.style.setProperty('height', 'calc(100dvh - ' + alto + 'px)', 'important');
+    } else {
+      m.style.removeProperty('margin-top');
+      m.style.removeProperty('height');
+    }
+  });
 }
+// Misma lista que la regla «ventanas de módulo en pantalla completa» de styles.css (una prueba las compara).
+var SEED_DEMO_MODALES_PANTALLA_COMPLETA = '#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,' +
+  '#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,' +
+  '#activos-overlay > .modal,#th-overlay > .modal';
 
 function renderSeedDemoBanner() {
   var el = ensureSeedDemoBannerEl();

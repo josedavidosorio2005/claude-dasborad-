@@ -1,13 +1,25 @@
 // wolkvox-prueba.js — Fase W2 (docs/plan-api-wolkvox.md): botón «Probar conexión» con Wolkvox
 // en el encabezado del tablero. SOLO para el administrador completo y SOLO en una campaña interna
-// (la réplica oculta «MOBILIZE PRUEBAS API»); el servidor lo vuelve a exigir (403/404).
+// (las réplicas ocultas «ORLANT PRUEBAS API» y, desde la Fase AU1, «CLINICA AURORA PRUEBAS API») o,
+// desde la Fase W10 (la réplica «MOBILIZE PRUEBAS API» se borró), en el MOBILIZE real. El servidor lo
+// vuelve a exigir (403/404).
 // Muestra code, msg, cuántas filas y los NOMBRES de los campos: nunca un valor. Todo lo que llega
 // del servidor se pinta con textContent.
 
 function wvPruebaVisible(cliente) {
   var admin = typeof isFullAdmin === 'function' && isFullAdmin();
   var interno = typeof esClienteInterno === 'function' && esClienteInterno(cliente);
-  return !!(admin && interno);
+  return !!(admin && (interno || cliente === 'MOBILIZE')); // Fase W10: + el MOBILIZE real
+}
+
+// Fase W10 (26/11/2026): «Última consulta automática» del destino (el MOBILIZE real o la réplica). Puro (se prueba
+// en Node): fecha y hora de Colombia, estado y consultas; nunca el detalle.
+function wvUltimaTexto(auto) {
+  if (!auto) return '—';
+  var u = auto.ultimaCorrida;
+  if (!u || !u.inicio) return 'Ninguna todavía';
+  var t = new Date(new Date(u.inicio).getTime() - 5 * 3600 * 1000).toISOString();
+  return t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) + ' ' + t.slice(11, 16) + ' · ' + (u.estado || '—') + ' · ' + (Number(u.consultas) || 0) + ' consultas';
 }
 
 function wvPruebaPintarBoton(cliente) {
@@ -27,9 +39,65 @@ function _wvPintarEstado(e) {
   var diag = _wvEl('wv-diagnostico');
   if (diag) diag.classList.toggle('hidden', !!e.configurado || !d);
   if (d) { _wvTexto('wv-d-token', sn(d.tokenEncontrado)); _wvTexto('wv-d-servidor', sn(d.servidorEncontrado)); _wvTexto('wv-d-formato', sn(d.servidorFormatoValido)); }
+  _wvTexto('wv-estado-ultima', wvUltimaTexto(e.auto));
   _wvTexto('wv-estado-uso', e.usoHoy + ' de ' + e.tope + ' (límite de Wolkvox: ' + e.limiteLicencia + ' por día)');
   var btn = _wvEl('wv-probar-btn');
   if (btn) btn.disabled = !e.configurado;
+  // Fase N5: «Ejecutar ahora» solo en la réplica de MOBILIZE (la de ORLANT no tiene consulta automática).
+  var auto = _wvEl('wv-auto-btn');
+  if (auto) auto.classList.toggle('hidden', e.autoDisponible === false);
+  // Fase AU2: lista de agentes de Inconexión (solo la réplica de Aurora).
+  var ag = _wvEl('wv-agentes');
+  if (ag) { ag.classList.toggle('hidden', !e.agentesDisponible); if (e.agentesDisponible) wvAgentesCargar(); }
+}
+
+// ── Fase AU2 (26/11/2026): agentes de Inconexión de la réplica de Aurora ──
+// La Tipificación de llamadas y de WhatsApp de la consulta automática solo entra con los agentes ELEGIDOS aquí. La
+// lista trae los agentes que vio cada corrida (solo el nombre) y los que se agregan a mano. Todo con textContent.
+var _wvAg = { lista: [], nuevos: [] };
+// Pura: filas para pintar (vistos + agregados a mano sin guardar), ordenadas por nombre, sin repetir.
+function wvAgentesFilas(lista, nuevos) {
+  var vistos = {};
+  var out = (lista || []).map(function (a) { vistos[String(a.nombre).toUpperCase()] = true; return { nombre: a.nombre, incluido: !!a.incluido, nuevo: false }; });
+  (nuevos || []).forEach(function (n) { if (!vistos[String(n).toUpperCase()]) { vistos[String(n).toUpperCase()] = true; out.push({ nombre: n, incluido: true, nuevo: true }); } });
+  return out.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+}
+function _wvAgPintar() {
+  var cont = _wvEl('wv-agentes-lista');
+  if (!cont) return;
+  cont.textContent = '';
+  var filas = wvAgentesFilas(_wvAg.lista, _wvAg.nuevos);
+  if (!filas.length) { var p = document.createElement('p'); p.className = 'wv-ayuda'; p.textContent = 'Todavía no hay agentes: aparecen después de la primera corrida, o agrégalos a mano.'; cont.appendChild(p); }
+  filas.forEach(function (f, i) {
+    var l = document.createElement('label'); l.className = 'wv-agente';
+    var c = document.createElement('input'); c.type = 'checkbox'; c.checked = f.incluido; c.dataset.nombre = f.nombre; c.dataset.nuevo = f.nuevo ? '1' : ''; c.id = 'wv-ag-' + i;
+    l.appendChild(c); l.appendChild(document.createTextNode(' ' + f.nombre + (f.nuevo ? ' (nuevo)' : '')));
+    cont.appendChild(l);
+  });
+  var cuenta = filas.filter(function (f) { return f.incluido; }).length;
+  _wvTexto('wv-agentes-cuenta', cuenta + ' de ' + filas.length + ' elegidos');
+}
+async function wvAgentesCargar() {
+  try { var r = await apiRequest('GET', '/wolkvox/agentes?campana=' + encodeURIComponent(_wvCampana)); _wvAg.lista = r.agentes || []; _wvAg.nuevos = []; _wvAgPintar(); }
+  catch (e) { _wvTexto('wv-agentes-nota', 'No se pudo leer la lista: ' + e.message); }
+}
+function wvAgentesAgregar() {
+  var i = _wvEl('wv-agente-nuevo');
+  var n = i ? i.value.replace(/\s+/g, ' ').trim() : '';
+  if (!n) return;
+  if (n.length > 120) { _wvTexto('wv-agentes-nota', 'El nombre es muy largo (máximo 120 caracteres).'); return; }
+  _wvAg.nuevos.push(n); i.value = '';
+  _wvAgPintar(); _wvTexto('wv-agentes-nota', 'Agregado. Falta «Guardar agentes».');
+}
+async function wvAgentesGuardar() {
+  var marcas = Array.prototype.slice.call(document.querySelectorAll('#wv-agentes-lista input[type="checkbox"]'));
+  var incluidos = marcas.filter(function (c) { return c.checked && !c.dataset.nuevo; }).map(function (c) { return c.dataset.nombre; });
+  var agregar = marcas.filter(function (c) { return c.checked && c.dataset.nuevo; }).map(function (c) { return c.dataset.nombre; });
+  try {
+    var r = await apiRequest('PUT', '/wolkvox/agentes', { campana: _wvCampana, incluidos: incluidos, agregar: agregar });
+    _wvAg.lista = r.agentes || []; _wvAg.nuevos = []; _wvAgPintar();
+    _wvTexto('wv-agentes-nota', 'Guardado: ' + r.incluidos + ' de ' + r.total + ' agentes elegidos como de Inconexión.');
+  } catch (e) { _wvTexto('wv-agentes-nota', 'No se pudo guardar: ' + e.message); }
 }
 
 async function wvPruebaAbrir() {
@@ -209,5 +277,5 @@ if (typeof document !== 'undefined') { // Fase W3: el archivo también se carga 
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { wvPruebaVisible: wvPruebaVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes };
+  module.exports = { wvUltimaTexto: wvUltimaTexto, wvPruebaVisible: wvPruebaVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes, wvAgentesFilas: wvAgentesFilas };
 }

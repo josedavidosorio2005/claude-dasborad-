@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { completar, crearIncompleto } = require('./helpers-activos'); // Fase INV2: registrar exige todos los campos
 const A = require('../activos');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -19,7 +20,7 @@ before(async () => {
   tk = await tokenFor('f377_sis', 'Clave#2026x');
 });
 const get = (url) => request(app).get('/api' + url).set(H(tk));
-const post = (url, b) => request(app).post('/api' + url).set(H(tk)).send(b);
+const post = (url, b) => request(app).post('/api' + url).set(H(tk)).send(url === '/activos' ? completar(b) : b);
 const codigos = async (q) => (await get('/activos?ambito=sistemas&' + q)).body.activos.map((a) => a.codigo).sort();
 
 test('campos nuevos en su lugar y propietarios precargados (migración)', async () => {
@@ -49,14 +50,15 @@ test('agregar los campos es idempotente y respeta lo que Sistemas ocultó o reno
 test('rendimiento según la RAM en la lista, el detalle y el panel', async () => {
   assert.deepEqual([A.rendimientoDe(4), A.rendimientoDe(7.9), A.rendimientoDe(8), A.rendimientoDe(15), A.rendimientoDe(16), A.rendimientoDe(undefined), A.rendimientoDe(0)], ['bajo', 'bajo', 'medio', 'medio', 'alto', 'sin', 'sin']);
   for (const [codigo, ram] of [['T-1', 4], ['T-2', 8], ['T-3', 16], ['T-4', null]]) {
-    const r = await post('/activos', { tipo: 'TORRE', codigo, sede: 'Medellín', operacion: 'Mobilize', marca: 'MarcaX', modelo: 'M1', serial: 'S-' + codigo, proveedor: 'Alcom', datos: ram ? { ram_gb: ram, velocidad: '2,9 GHz', precio: 1500000, renta_mensual: 90000 } : {} });
+    const b = { tipo: 'TORRE', codigo, sede: 'Medellín', operacion: 'Mobilize', marca: 'MarcaX', modelo: 'M1', serial: 'S-' + codigo, proveedor: 'Alcom', datos: ram ? { ram_gb: ram, velocidad: '2,9 GHz', precio: 1500000, renta_mensual: 90000 } : {} };
+    const r = ram ? await post('/activos', b) : crearIncompleto(b); // Fase INV2: sin RAM solo llega por la importación
     assert.equal(r.status, 201, JSON.stringify(r.body));
   }
-  const p = await post('/activos', { tipo: 'PORTATIL', codigo: 'P-1', datos: { ram_gb: 12, tipo_disco: 'SSD' } });
+  const p = crearIncompleto({ tipo: 'PORTATIL', codigo: 'P-1', datos: { ram_gb: 12, tipo_disco: 'SSD' } }); // datos pendientes (importación)
   assert.equal(p.status, 201, JSON.stringify(p.body));
   assert.equal(p.body.activo.rendimiento, 'medio');
   assert.equal(p.body.activo.datos.tipo_disco, 'SSD');
-  const m = await post('/activos', { tipo: 'MONITOR', codigo: 'MO-1', serial: 'S-T-1', datos: { precio: 400000 } });
+  const m = crearIncompleto({ tipo: 'MONITOR', codigo: 'MO-1', serial: 'S-T-1', datos: { precio: 400000 } });
   assert.equal(m.body.activo.rendimiento, null, 'un monitor no lleva rendimiento');
   assert.deepEqual(await codigos('rend=bajo'), ['T-1']);
   assert.deepEqual(await codigos('rend=medio'), ['P-1', 'T-2']);
@@ -90,10 +92,10 @@ test('interfaz: consulta, columna de rendimiento y tarjetas del panel (escapadas
     const config = { tipos: [{ codigo: 'TORRE', nombre: 'Torre', campos: [] }, { codigo: 'MOUSE', nombre: 'Mouse', campos: [] }], estados: A.ESTADOS, rendimientos: A.RENDIMIENTOS };
     const fila = { id: 1, codigo: '<b>', tipo: 'TORRE', estado: 'libre', marca: '', modelo: '', serial: '', sede: '', operacion: '<i>', datos: { ram_gb: 4 }, rendimiento: 'bajo', agente: null };
     const html = UI.activosListaHtml([fila], config);
-    assert.ok(html.includes('<th scope="col">Rendimiento</th>') && html.includes('vis-rojo') && html.includes('4 GB'));
+    assert.ok(html.includes('<th scope="col">RAM</th>') /* GH5c: el rendimiento va en la columna RAM */ && html.includes('vis-rojo') && html.includes('4 GB'));
     assert.ok(!html.includes('<b>') && !html.includes('<i>'));
     const sinRam = UI.activosListaHtml([Object.assign({}, fila, { tipo: 'MOUSE', rendimiento: null, datos: {} })], config);
-    assert.ok(!sinRam.includes('Rendimiento'), 'sin elementos con RAM no hay columna');
+    assert.ok(!sinRam.includes('>RAM<'), 'sin elementos con RAM no hay columna');
     const panel = UI.activosPanelHtml({ total: 2, porEstado: { libre: 2 }, porTipo: { TORRE: { libre: 2 } }, porSede: [], porRendimiento: { bajo: 1, medio: 0, alto: 1, sin: 0 } }, config);
     assert.ok(panel.includes('Rendimiento según la RAM') && panel.includes("activosVerRendimiento('alto')") && panel.includes('16 GB o más'));
     assert.ok(!UI.activosPanelHtml({ total: 1, porEstado: { libre: 1 }, porTipo: {}, porSede: [], porRendimiento: null }, config).includes('Rendimiento según'));

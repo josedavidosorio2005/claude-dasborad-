@@ -11,7 +11,7 @@ const wv = require('../wolkvox');
 const rutaWv = require('../routes/wolkvox');
 const { wvRedFilas } = require('../../public/js/wolkvox-prueba.js');
 
-const R = 'MOBILIZE PRUEBAS API';
+const R = 'MOBILIZE'; // Fase W10: antes la réplica «MOBILIZE PRUEBAS API» (borrada); ahora el destino real
 const TOKEN = 'TOKEN-FALSO-W3-no-es-real-0987654321';
 const SERVIDOR = 'servidorfalso03';
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -91,7 +91,7 @@ test('«Probar conexión» con falla de red: la causa va al log, al Historial y 
 
 test('diagnóstico: solo administrador y solo la réplica (cliente 403, otra campaña 404)', async () => {
   assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(cliente)).send({ campana: R })).status, 403);
-  assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'MOBILIZE' })).status, 404);
+  assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'ORLANT' })).status, 404); // Fase W10: el panel pasó al MOBILIZE real; el ORLANT real sigue sin él
   assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').send({ campana: R })).status, 401);
   assert.equal(red.llamadas.length, 0, 'sin permiso no se toca la red');
 });
@@ -144,10 +144,12 @@ test('diagnóstico: se cuelga al abrir la conexión → TIEMPO_AGOTADO sin TLS; 
   assert.deepEqual(r.body.wolkvox.ipv4, { omitido: 'sin DNS' });
 });
 
-test('diagnóstico sin token o servidor configurado: 409 y no toca la red', async () => {
-  delete process.env.WOLKVOX_MOBILIZE_TOKEN;
+// Fase N5 (23/11): el diagnóstico solo necesita el SERVIDOR (no usa el token); sin token corre
+// igual (ver faseN5-wolkvox-orlant.test.js). Sin servidor: 409 y no toca la red.
+test('diagnóstico sin servidor configurado: 409 y no toca la red', async () => {
+  delete process.env.WOLKVOX_MOBILIZE_SERVIDOR;
   const r = await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: R });
-  process.env.WOLKVOX_MOBILIZE_TOKEN = TOKEN;
+  process.env.WOLKVOX_MOBILIZE_SERVIDOR = SERVIDOR;
   assert.equal(r.status, 409);
   assert.equal(red.llamadas.length, 0);
 });

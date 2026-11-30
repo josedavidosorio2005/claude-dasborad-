@@ -21715,7 +21715,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - **No revisado en producción:** las vistas de asesora y cliente (sin su sesión). Se probaron en local y quedan para la prueba con Edwin (`docs/orlant/sta/guia-prueba-edwin.md`).
   - Las capturas, que tenían nombres de asesoras, se borraron.
 
-## Fase B1 — ORLANT, plan de acción «mejoras»: citas y efectividad de agendamiento en Total tráfico (v1.241.0, 2026-11-21, PR sin mergear)
+## Fase B1 — ORLANT, plan de acción «mejoras»: citas y efectividad de agendamiento en Total tráfico (hecha el 2026-11-21 como v1.241.0; sale como v1.301.0, PR #902)
 
 - **Pedido (usuario, 21/11; plan de acción fuera del repo):**
   - «Mejoras» (27/11) es el dashboard actual de ORLANT, en tres partes:
@@ -21740,3 +21740,1490 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `fase219-total-trafico` ajustada a los campos nuevos.
 - **Abierto:** las preguntas para Edwin del lunes 23/11 (definición de citas, denominador, si reemplaza a la Efectividad de Citas) están en `docs/pendientes.md`, junto con lo que falta para B2, B3 y Equidad.
 
+## Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21, PR sin mergear)
+
+- **Pedido (usuario, 21/11):**
+  - Actualizar el plan `docs/orlant/nuevo-dashboard/plan.md`: la API de ORLANT funciona (operación `inconexion-orlant`, servidor `wv0034`, `skill_1` del 20/11 con 200 y 19 skills, probado por el usuario en Postman; el token va a SSM el lunes).
+  - Empezar N1: el tablero nuevo con los datos manuales, oculto y solo para ADMIN, probado en local con datos ficticios a 1440 y 375 px, en claro y en oscuro; PR sin mergear.
+  - Además (pregunta del usuario, solo lectura): cómo se resolvió el firewall de Wolkvox con MOBILIZE y qué hacer con ORLANT. Quedó en la sección 7 del plan.
+- **Servidor:**
+  - `server/orlant-tablero.js` y `GET /api/orlant/tablero?desde&hasta&gran` (solo `isFullAdmin`; otro rol 403).
+  - Solo lectura de lo que ya existe:
+    - llamadas: `calidad_nivel_servicio_diario`, con recibidas, contestadas, NS 20 s (solo filas con el dato), nivel de atención, abandono y participación por skill;
+    - WhatsApp: `trafico_whatsapp` + `whatsapp_tiempos`, con rangos 0–3 / 3–5 / >5 min y ASA ponderado por atendidos;
+    - salida: `salidaCombinadaPorMes`, por mes y línea;
+    - citas: `agendas`, General / 3P.
+  - Granularidad día, semana (lunes) o mes. Fechas inválidas se ignoran. Sin tablas ni migraciones nuevas.
+  - Declarada en la matriz de acceso de la Fase 118 como `admin`.
+- **Pantalla:**
+  - `public/js/orlant-tablero.js`: ventana a pantalla completa desde la tarjeta «ORLANT · Tablero nuevo» (solo `isFullAdmin()`).
+  - Menú vertical de 4 secciones; Inbound con Llamadas / WhatsApp / Citas; línea Total / General / 3P.
+  - La entrada sin línea muestra un aviso hasta tener el mapa de skills (N2).
+  - Fechas con atajos y «Ver por»; «Ver más indicadores» (recordado en el navegador).
+  - Excel (5 hojas), PDF (impresión de la vista con el detalle abierto) y pantalla completa.
+  - Back office y Asesores muestran qué falta.
+  - Estilos con los tokens del sistema de diseño; objetivos de 44 px.
+- **Verificación local** (base desechable, datos ficticios; producción sin tocar):
+  - Brave a 1440 y 375 px, claro y oscuro, recorriendo las 8 vistas. La primera pasada encontró desborde lateral a 375 px (la grilla con `1fr`); se corrigió con `minmax(0,1fr)` y campos que se acomodan. Después: 0 desbordes, 0 textos con contraste bajo dentro del tablero y consola sin errores.
+  - Los botones del encabezado (los mismos `.aurora-close` de todos los tableros) se excluyeron de la medición automática porque el fondo es un degradado que el script no lee; a ojo se ven blancos sobre el azul oscuro.
+- **Pruebas:**
+  - nueva `faseN1-orlant-tablero` (5): cálculos, rangos de fechas, semanas, acceso por rol, vista y Excel;
+  - `fase118-matriz-acceso` con la ruta nueva.
+- **Versión:** 1.242.0, para no chocar con el PR #902 (B1, 1.241.0, sin mergear). Si uno entra antes, el otro ajusta su versión y su CHANGELOG.
+- **Sigue (lunes 23/11):** token en SSM, IP 3.85.54.96 para `wv0034` (plan §7), N2 (mapa de skills → línea, TMO/ASA) y N5 (motor por operación + réplica «ORLANT PRUEBAS API»).
+
+### Fase N1 — revisión de la versión final (2026-11-21)
+
+- **Pedido (usuario):** volver a mirar en local la versión final del PR #904 (después de pasar tamaños y bordes a los tokens), a 1440 y 375 px, en claro y oscuro, y corregir en la misma rama.
+- **Revisión** (Brave, base desechable, datos ficticios): 9 vistas × 4 combinaciones, más la descarga de Excel.
+  - Esta vez el contraste incluye el encabezado: el script ya lee los degradados y mezcla las transparencias.
+  - Resultado: contraste 0 fallas, sin desborde lateral, consola sin errores y Excel descargado en las 4.
+  - **Falló un punto:** a 1440 px, los botones del encabezado (Excel, PDF, pantalla completa, Cerrar) medían menos de 44 px.
+- **Arreglo:** `.ot-acciones .aurora-close` con mínimo 44 × 44 px y sin partir el texto (`nowrap`, como pide la prueba de la Fase 144), solo en este tablero; los demás tableros no cambian. Además, «20 s», «95 s» y «78,7 %» llevan espacio que no se corta, para que la unidad no quede sola en otra línea. Repetida la revisión: 0 fallas. Suite 3413/0.
+- **Plan:** la IP 3.85.54.96 quedó agregada como permanente en el firewall del Manager de `wv0034` (usuario, 21/11). Anotado en la §7 del plan.
+
+### Fase N1 — arreglos de la revisión del 23/11 (2026-11-23, mismo PR #904, sin mergear)
+
+- **Pedido (usuario, 23/11):** corregir en #904 los 4 hallazgos de la revisión, con pruebas. El abandono de WhatsApp tiene que usar la columna `abandonados`, igual que la pestaña y el PDF. CI en verde, sin mergear.
+- **1. WhatsApp por período** (`server/orlant-tablero.js`). Cada fila de `trafico_whatsapp` es una cola por un período, de un día o de un mes.
+  - Una fila entra a un rango de fechas solo si cae completa dentro; si cruza el borde, se cuenta en `parciales`.
+  - En la serie entra solo si cabe en un período de la granularidad; si no, se cuenta en `fueraDeGrano`, pero sigue en el total.
+  - El tablero avisa en los dos casos. Un mes cargado en una fila ya no aparece entero en el día 1, y «Ayer» ya no suma el mes.
+- **2. Abandono de WhatsApp:** suma de `abandonados`, como `trafico-whatsapp.js` y `reporte-pdf-logic.js`. Si ninguna fila la trae, sale null («—», con la nota «el archivo no trae abandonados»), nunca recibidos − contestados.
+- **3. Carrera en `otCargar`:** cada carga lleva un número, y la respuesta vieja se descarta.
+- **4. Selector de línea:** pasa a `role="group"` con `aria-pressed`, igual que los canales. Ya no tiene `role="tab"` sin panel.
+- **Pruebas:** `faseN1-orlant-tablero` pasa de 5 a 10. Cubren:
+  - una fila mensual vista por día, por mes, con un rango que la corta y con «ayer»;
+  - el abandono con la columna y sin ella;
+  - la respuesta vieja descartada;
+  - el selector sin `role="tab"`;
+  - los textos de los avisos.
+
+## Fase N5 — ORLANT y Wolkvox: motor por operación, réplica «ORLANT PRUEBAS API» apagada y «Diagnóstico de red» sin token (v1.243.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** empezar N5 (`docs/orlant/nuevo-dashboard/plan.md` §4 y §7) en una rama nueva desde `main`, **solo en local**, sin consultas reales a Wolkvox. Motor por operación sin cambiar MOBILIZE, réplica oculta «ORLANT PRUEBAS API» apagada y «Diagnóstico de red» para `wv0034`. Mostrar el texto de la autorización para `CLAUDE.md` antes de tocar producción. El token de ORLANT **todavía no está en SSM**: el diagnóstico tiene que funcionar sin token, y «Probar» queda para después.
+- **Rama:** `faseN5-wolkvox-por-operacion` (desde `main` 59784be). Sin push ni PR.
+- **Cambios:**
+  - `server/wolkvox.js`: `OPERACION_DE_CAMPANA` (congelada) suma `'ORLANT PRUEBAS API' → 'ORLANT'`, así que el token y el servidor son `WOLKVOX_ORLANT_TOKEN` / `WOLKVOX_ORLANT_SERVIDOR`, y el contador del día (`wolkvox_uso`) es por operación, o sea por token. Nuevo `servidorDe()`: con eso el «Diagnóstico de red» (DNS, TCP 443 y TLS, sin token ni HTTP) **solo necesita el servidor**. Sin servidor da 409, como antes.
+  - `server/wolkvox-destinos.js`: cada destino lleva su `operacion` (los dos siguen siendo de MOBILIZE) e `interna`. Nuevo `operacionDe()`. `wolkvox-auto.js` y `wolkvox-modulos.js` toman la operación del destino en vez de la constante. La lista cerrada de destinos **no cambia** (réplica y real de MOBILIZE).
+  - `server/routes/wolkvox.js`: `GET /wolkvox/estado` devuelve `autoDisponible` (solo la réplica de MOBILIZE), `auto` (`null` fuera de ella) y `servidorEncontrado`. «Ejecutar ahora» en la réplica de ORLANT sigue respondiendo 404. `public/js/wolkvox-prueba.js` oculta «Ejecutar ahora» cuando no hay consulta automática.
+  - `server/db.js`: migración idempotente `faseN5_replica_orlant_api_v1`, que crea la réplica interna (`interno: true`, `replicaDe: 'ORLANT'`) con los módulos Tráfico de Llamadas y Tipificación, vacía.
+    - La plantilla de ORLANT trae pestañas fijas al ORLANT real («Gestión STA», «Total tráfico»). La réplica se queda solo con las pestañas cuyos paneles leen de ella misma, así que nunca muestra datos del ORLANT real.
+    - No toca ORLANT, usuarios, permisos ni datos.
+  - **Apagada:** la réplica de ORLANT no tiene consulta automática ni interruptor. Eso llega en la N6, con su propia autorización.
+- **Pruebas:** nueva `faseN5-wolkvox-orlant` (11), que cubre:
+  - la migración: tablero, que ORLANT queda intacto y que es idempotente;
+  - el mapa de operaciones y que los destinos de MOBILIZE no cambian;
+  - el contador separado por operación y el estado de la réplica;
+  - el diagnóstico sin token: corre, no hace HTTP y no gasta consultas;
+  - sin servidor, 409; «Probar» sin token, 409 sin llamar a Wolkvox; «Ejecutar ahora», 404;
+  - el cliente con el permiso marcado recibe 403, y el ORLANT real 404;
+  - `servidorDe` solo acepta un nombre corto.
+
+  Se ajustó `faseW3-diagnostico-red` (ahora el 409 es por falta de servidor, no de token) y las listas exactas de clientes de 7 archivos (+ «ORLANT PRUEBAS API»). Suite completa en local: 3.420 pruebas, 0 fallas.
+- **Verificación visual (local, Playwright con Brave, copia desechable de la base demo, Wolkvox bloqueado con servidores inválidos):** réplica de ORLANT y ventana «Probar conexión» a 375, 768 y 1440 px.
+  - Solo la pestaña Tráfico de Llamadas. «Ejecutar ahora» no aparece, «Probar» sale desactivado sin token y «Diagnóstico de red» está disponible.
+  - Sin errores de consola ni scroll horizontal, y **0 peticiones** a probar, diagnóstico o ejecutar.
+- **Diagnóstico de red real: no se corrió.** Tiene que salir desde el servidor de producción (IP 3.85.54.96, la que se autorizó en el firewall de `wv0034`); desde el PC no prueba el firewall. Corre después del deploy de N5 y de cargar `WOLKVOX_ORLANT_SERVIDOR` en SSM, con el OK del usuario (máximo 1 diagnóstico y, si sale en Sí, 1 «Probar»).
+- **Autorización (usuario, 23/11):** texto aprobado tal cual y agregado a `CLAUDE.md` («Excepción escrita (usuario, 23/11/2026, ORLANT por API, Fase N5)»).
+- **Versión:** v1.243.0, después de #902 (v1.241.0) y #904 (v1.242.0). Al mergear después de ellos hay que resolver `server/package.json`, `CHANGELOG.md`, `PROGRESS.md` y la bitácora, conservando las tres entradas.
+- **Pendiente:**
+  - PR con CI en verde, **sin mergear** hasta el OK del usuario.
+  - Después del deploy: cargar `WOLKVOX_ORLANT_SERVIDOR` (y el token) en SSM; lo hace el usuario cuando tenga acceso a AWS.
+  - Con su OK: 1 diagnóstico de red desde producción y, solo si sale en Sí, 1 «Probar».
+- **#904 en producción (23/11):** mergeado con `--match-head-commit` (merge `6a7e253`); CI de `main` y deploy OK a la primera; `/api/health` muestra 1.242.0. Después se actualizó #905 con `main` (merge, sin force push), conservando las entradas de las dos fases en versión, CHANGELOG, PROGRESS y bitácora.
+
+### Fase N5 — producción: merges, deploy y la única prueba contra Wolkvox de ORLANT (2026-11-23)
+
+- **Merges (OK del usuario, 23/11), de a uno, con `git ls-remote` + `--match-head-commit`:**
+  - #904 (N1, v1.242.0): merge `6a7e253`, CI de `main` y deploy OK a la primera, `/api/health` 1.242.0.
+  - Después se actualizó #905 con `main` (merge, sin force push): CI verde sobre `493f998`.
+  - #905 (N5, v1.243.0): merge `d960d3e`, deploy OK a la primera, `/api/health` 1.243.0.
+  - #902 sigue abierto, esperando las respuestas de Edwin; ajusta su versión al mergear.
+- **SSM:** el usuario cargó `WOLKVOX_ORLANT_SERVIDOR` y `WOLKVOX_ORLANT_TOKEN` (SecureString) el 23/11, antes del deploy de #905.
+- **Prueba autorizada (usuario, 23/11): 1 «Diagnóstico de red» y, solo si salía en Sí, 1 «Probar» (`skill_1` del 20/11), en «ORLANT PRUEBAS API».** Se hizo con Brave visible, con un contexto nuevo en el que el usuario inició sesión a mano. El script bloqueaba toda escritura salvo una POST a cada ruta autorizada.
+  - **Intento 1 (9:15):** el script esperaba un usuario con rol ADMIN, pero el administrador maestro deja `currentUser` en null y nunca lo detectó. Se detuvo **sin ninguna petición a Wolkvox** y se corrigió la detección con `isFullAdmin()` + token de sesión.
+  - **Estado (9:25):** token y servidor guardados: Sí; consultas del día de ORLANT: 0 de 2.800; «Ejecutar ahora» oculto.
+  - **Diagnóstico de red (9:25, 0 consultas):** todo en Sí; la IP 3.85.54.96 sí pasa el firewall de `wv0034` (21/11).
+    - DNS: 1 IPv4, 0 IPv6.
+    - TCP 443 por IPv4: 5 ms.
+    - TLS por IPv4: 30 ms.
+    - IPv6: sin dirección.
+    - Control de salida a internet: 3 ms.
+  - **«Probar» (9:25, 1 consulta):** `skill_1` del 20/11, día completo. Respondió HTTP 200, code 200, en 7,2 s.
+    - 19 filas, 12 campos y 19 skills: igual que la prueba de Postman del 21/11.
+    - Solo se vieron conteos y nombres de campos, nunca valores.
+    - Consultas de ORLANT hoy: 1 de 2.800.
+  - Se usaron exactamente 1 diagnóstico y 1 «Probar». No hubo otras peticiones bloqueadas ni errores de consola. La sesión se cerró con el navegador y no se guardó nada en ninguna campaña.
+- **Siguiente (N6, autorización nueva):** consulta automática de la réplica de ORLANT (`WOLKVOX_ORLANT_AUTO_ACTIVO`, apagada) y el mapa de skills a línea (General / 3P). Nada más contra Wolkvox de ORLANT sin un OK nuevo.
+
+## Fase N6 — ORLANT: consulta automática de la réplica (apagada) y mapa de skills a línea (v1.244.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):**
+  - Autorización N6 «OK tal cual, con fecha 23/11/2026»: agregarla a `CLAUDE.md`.
+  - Empezar N6 **en local**: consulta automática de la réplica de ORLANT, apagada, y el mapa de skills en la plataforma, editable para cuando Edwin responda.
+  - Sin tocar producción, sin crear parámetros en SSM y sin consultar Wolkvox.
+  - Los 19 nombres de skill no llegaron (el espacio del pedido quedó vacío): la tabla de #907 sigue con 6 conocidos y 13 por completar.
+- **Rama:** `faseN6-orlant-replica-auto` (desde `main` 16382dd). Sin push ni PR.
+- **`CLAUDE.md`:** «Excepción escrita (usuario, 23/11/2026, réplica de ORLANT con la API, Fase N6)», el texto propuesto en #907 tal cual.
+- **Motor** (`wolkvox-destinos.js`, `wolkvox-auto.js`, `wolkvox-modulos.js`, `routes/wolkvox.js`):
+  - **Destino nuevo `orlant_replica`** («ORLANT PRUEBAS API», operación ORLANT, interno):
+    - interruptor `WOLKVOX_ORLANT_AUTO_ACTIVO` y lista `WOLKVOX_ORLANT_AUTO_MODULOS`;
+    - módulos permitidos: `flujo_hora`, `cdr` y `no_conectadas`, más el Flujo. La encuesta y las abandonadas no están autorizadas para ORLANT y se rechazan.
+    - `CAMPANAS_PERMITIDAS` suma la réplica de ORLANT; el ORLANT real nunca. El agente B1 no pasa campaña, así que sigue solo en la réplica de MOBILIZE.
+  - **Programador:** después del MOBILIZE real, `correrReplicaOrlant`.
+    - Solo con el interruptor exactamente en «1», leído fresco. Si no, no consulta ni deja rastro.
+    - Primero el Flujo y después los módulos encendidos y permitidos, en el orden de MODULOS.
+    - Usa el token, el servidor y el contador de ORLANT.
+  - **«Ejecutar ahora»:**
+    - Busca la réplica por campaña (`destinoInterno`). La de ORLANT exige su interruptor para todo.
+    - Un módulo no permitido da 400 o `no_permitido`.
+    - Un destino real se rechaza sin consultar. Antes se ignoraba el destino pedido; la prueba de A24 se actualizó con esa regla, más estricta.
+  - **CDR por perfil (`PERFILES_CDR`):** ORLANT se lee como su carga manual (`public/js/cargas.js`).
+    - Sin opciones: no excluye «PRUEBA», no marca únicas y no lee ni el teléfono.
+    - Sin agrupar «sin tipificación»/TIMEOUTACW como «Otros_motivos», que fue una decisión de MOBILIZE (A22).
+  - **Cuenta de pruebas** (agent_id 12319 y su huella): es de MOBILIZE y solo se quita en sus destinos. En ORLANT ese id puede ser otra persona.
+  - **Estado:** `/wolkvox/estado` da para ORLANT su interruptor, sus módulos permitidos y su última corrida.
+- **Mapa de skills** (`server/skill-linea.js`, tabla `skill_linea`, `GET`/`PUT /api/orlant/skills-linea`, solo el administrador completo):
+  - Líneas: GENERAL, 3P o NO_CUENTA.
+  - Sin fila = «sin definir». La propuesta por nombre (`lineaDeSkill`) se muestra, pero nunca se aplica sola.
+  - La réplica usa el mapa de ORLANT (`replicaDe`). Cada guardado queda en el Historial (`SKILL_LINEA`, solo conteos).
+  - Pantalla «Mapa de skills» en el tablero nuevo de ORLANT:
+    - una tabla con la línea de cada skill para elegir, la propuesta y dónde aparece (días de carga manual y de la réplica);
+    - se pueden agregar skills a mano;
+    - «Guardar N cambios».
+- **Pruebas:**
+  - Nueva `faseN6-orlant-replica-auto` (10), que cubre:
+    - los destinos y los módulos permitidos;
+    - el programador apagado con 4 valores: ni una consulta;
+    - el programador encendido: la secuencia `skill_1` ×4, `skill_7`, `cdr_1`; siempre el token y el servidor de ORLANT; escribe solo en la réplica; ORLANT real intacto; contador de ORLANT +6 y MOBILIZE igual; sin datos sensibles guardados; la fila del agent_id 12319 se queda;
+    - «Ejecutar ahora» y su ruta;
+    - el perfil del CDR, el estado, el mapa, sus rutas y la pantalla (con escape del nombre).
+  - `faseN5-wolkvox-orlant`, `faseA24` y la matriz de acceso se ajustaron a lo nuevo.
+- **Pendiente:**
+  - Los 19 nombres (Postman del 20/11) y las respuestas de Edwin para llenar el mapa.
+  - Push y PR cuando el usuario lo pida.
+  - Después del deploy, encender `WOLKVOX_ORLANT_AUTO_ACTIVO` y los módulos solo con su OK explícito (no se creó nada en SSM).
+
+## Fase STA (parte 4) — Pedido 1 de Edwin (reunión 23/11): la pestaña STA del cliente con la visual de «Gráficas» (v1.245.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11, urgente):** en el Dashboard del cliente ORLANT, la pestaña STA tiene que mostrar la MISMA visual de «Gráficas» del panel de Gestión STA, de solo lectura. Cambios solo por `scripts/orlant/generar-sta.js`; el HTML de Edwin no se toca.
+- **Decisión del usuario (23/11):** se muestran los **nombres reales de las asesoras**, igual que en el panel de Edwin. Hasta ahora el resumen del cliente los excluía y ORLANT tiene `asesorVisibleCliente = false`; esta excepción es solo para la pestaña STA.
+- **Cambios:**
+  - Servidor: `GET /api/orlant/sta/estado?vista=cliente` (`STA.estadoCliente`). Lo pueden pedir el cliente de ORLANT y quienes gestionan el STA.
+    - Los casos van **recortados**: los 7 campos que se grafican (`CAMPOS_CLIENTE`) y estado, asesora, codificación, fecha de gestión y citas.
+    - Nunca van el número de autorización, otras columnas de la base, observaciones, rellamadas ni historial.
+    - El id es un consecutivo sin relación con el caso.
+  - Generador: vista `cliente`, que muestra solo «Gráficas» y oculta la cabecera y las demás pestañas (`.sta-cliente`).
+  - Generador: `activar()`. La instancia que recibe el clic, el foco o la tecla se vuelve la activa (`window.STAapp`), así el overlay y la pestaña no se pisan los manejadores en línea.
+  - `orlant-sta.js`: `staMontarCliente`, que monta la app de Edwin en un Shadow DOM propio dentro del panel. Todos los anfitriones siguen el tema.
+  - `orlant-sta-dashboard.js`: el panel `sta_resumen_panel` monta esa visual. El resumen de agregados sigue para destapar la pestaña y para «Exportar».
+- **Pruebas:**
+  - Nueva `faseSTA4-cliente-graficas` (4): permisos, casos recortados (con una columna de paciente inventada que no sale), solo lectura y cableado del navegador.
+  - La guardiana del generador reproduce lo publicado.
+- **Revisión visual (local, Brave, copia desechable de la base demo con una base STA inventada de 40 casos y 4 gestiones):** a 375, 768 y 1440 px, en claro y oscuro.
+  - Se ve solo «Gráficas»: 6 indicadores y 11 gráficas, con el nombre de la asesora.
+  - No aparece ningún número de autorización en la página. Los filtros repintan con el panel del supervisor abierto antes.
+  - Sin scroll horizontal y 0 errores de consola.
+
+## Fase STA (parte 5) — Pedido 2 de Edwin: «Regresar a disponibles» en Gestionados (v1.246.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** en Gestionados, un botón «Regresar a disponibles»:
+  - (a) por codificación: se elige la tipificación y vuelven todos esos casos;
+  - (b) marcando casos uno a uno;
+  - para todas las codificaciones, incluida la de agenda.
+  Los casos vuelven a la bolsa libre, el historial se conserva y el Historial registra quién lo hizo.
+- **Servidor** (`STA.regresarGestionados`, `POST /api/orlant/sta/gestionados/regresar`, solo quien gestiona el STA):
+  - Recibe una codificación (`tipi`) o una lista (`numeros`), nunca las dos. Hasta 5.000 casos.
+  - Cada caso gestionado vuelve a `pendiente`, sin asesor. La gestión (codificación, observación, fecha, citas y asesora) pasa a `prev` («Gestiones anteriores»), con la fecha y quién lo regresó.
+  - Una rellamada pendiente queda «regresada».
+  - Historial `STA_REGRESAR`: cuántos casos y por qué vía, nunca números de casos.
+- **Generador:** en Gestionados, la barra «Regresar a disponibles por codificación» (con el conteo de cada una) y «Regresar marcados». La tabla de Edwin suma la columna de casillas y «marcar todos los mostrados». Las dos acciones piden confirmación.
+- **Pruebas:** nueva `faseSTA5-regresar-gestionados` (5).
+  - Permisos y validación.
+  - Por codificación: el caso queda libre, la gestión va a «Gestiones anteriores», el Historial dice quién y otra asesora recibe el caso con su gestión anterior.
+  - Marcados, incluido un Agendado con citas; los pendientes o inexistentes no cuentan.
+  - El navegador.
+  - La guardiana del generador sigue en verde.
+- **Seguridad (revisión automática del 23/11):** el número del caso viene del Excel que se sube, y dentro de un manejador en línea `esc()` no basta: el navegador decodifica `&#39;` y la comilla rompe el string de JS. Una base armada podía ejecutar código en la sesión de otro gestor.
+  - El generador agrega `jsArg()`, que pasa el valor como texto JSON y después lo escapa para HTML.
+  - Corrige el caso nuevo (`marcarGest`) y los 3 que ya venían del HTML de Edwin (`selUno`, `abrirCodificar`, `guardarCodificacion`).
+  - El generador falla si vuelve a quedar el patrón. La prueba lo verifica con un número malicioso.
+
+## Fase STA (parte 6) — Pedido 3 de Edwin: base eliminada como «Eliminada» en el historial de cargas (v1.247.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** cuando se elimina una base, el registro de cargas tiene que mostrarla como «Eliminada». Antes, sin gestionados desaparecía del historial y con gestionados conservados quedaba igual.
+- **Servidor** (`STA.borrarCarga`):
+  - La carga ya no se borra del registro: guarda `eliminadaAt`, `eliminadaPor` y los `eliminados` sumados. Las columnas se agregan solas a una base vieja (`ALTER TABLE` en `asegurarTablas`).
+  - El Excel original se borra (`archivoGz = NULL`), porque eliminar la base es quitar sus datos.
+  - Eliminar dos veces da 409. Los casos se quitan como antes, con «conservar gestionados» opcional.
+- **Generador:** en el historial de cargas, la fila eliminada muestra la etiqueta «Eliminada», la fecha y quién, sin botones de descargar ni eliminar, y en gris.
+- **Pruebas:** nueva `faseSTA6-base-eliminada` (3). La de eliminar carga de la Fase STA sigue en verde.
+- **Revisión visual de los pedidos 2 y 3** (local, Brave, 375, 768 y 1440 px, claro y oscuro, datos inventados):
+  - La fila «Eliminada» muestra fecha y quién, sin botones.
+  - Gestionados tiene la barra «Regresar a disponibles» con el conteo de cada codificación, y las casillas.
+  - «Regresar marcados (1)» y «Regresar todos» por «Rechaza» funcionaron: quedó 1 gestionado y los 3 regresados conservan «Gestiones anteriores».
+  - Sin scroll horizontal, campos con nombre accesible y 0 errores.
+## Fase SURA (23/11) — Pedido 5 de Edwin: ventas por día en Cumplimiento (v1.248.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** filtro «por día» por fecha de venta en las ventas del dashboard del cliente SURA. Ya existía «📅 Ventas por día» en Agentes (Fase 375). El usuario eligió agregar «Por día» en Cumplimiento › «📅 Ventas por mes».
+- **Cambio (por el generador, regla de la Fase 360):** selector «Ver por: Mes / Día». Con «Día» se elige el mes y se usa `draw4dia()`: la serie día a día por `fecha_venta` (`r[1]`), con los mismos filtros de la sección. Usa el mismo gráfico de líneas y la misma tabla de Edwin. El CSS no cambió (guarda de la Fase 345). La guardiana del generador reproduce lo publicado byte a byte.
+- **Pruebas:** nueva `faseSURA-ventas-por-dia-cumplimiento` (3).
+- **Revisión visual (local, 23/11, Brave vía Playwright):** con dos bases de SURA inventadas (septiembre y octubre de 2026, una con un asesor llamado `<img src=x onerror=…>`), a 375, 768 y 1440 px: el selector de mes solo aparece con «Día»; octubre da 31 días y septiembre 30; «Todos» da una línea por asesor; el nombre con HTML se ve como texto (sin XSS); la página no se desplaza a lo ancho; volver a «Mes» oculta el selector; 0 errores de consola (27/27). Las bases de prueba se borraron al terminar.
+- **Revisión de seguridad (en línea, 23/11):** todo texto que entra en `innerHTML` pasa por `esc()` (opciones de mes, nombres de la tabla, leyenda y `<title>` de `line()`); el título va por `textContent`; días y cifras son numéricos. Sin hallazgos.
+
+## Fase TK (23/11) — Pedido 7 de Edwin: «Ruta de ingreso» y 1 adjunto en Tickets (v1.249.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** en Tickets, el campo «Ruta de ingreso» y 1 adjunto (imagen o PDF), como en el Inventario de sistemas.
+- **Ruta de ingreso:** texto opcional de hasta 200 caracteres (columna nueva `tickets.rutaIngreso`; agregar una columna no cambia ningún dato). Se muestra en el detalle del ticket por `textContent`.
+- **Adjunto:** opcional, 1 por ticket, PNG, JPG o PDF de hasta 3 MB. El tipo se decide por el **contenido** del archivo (firma), no por la extensión: un «.png» que en realidad es HTML se rechaza, y un PDF llamado «.png» queda como PDF. El nombre se limpia (sin rutas ni caracteres raros).
+  - Se guarda en la base, en una tabla aparte (`tickets_adjuntos`; la lista nunca lee el contenido), como el Excel original del STA. No se usó S3 porque el permiso de la instancia solo cubre `actas/*`, y ampliarlo es un cambio de IAM que hace el usuario.
+  - Descarga (`GET /api/tickets/:id/adjunto`): las mismas reglas de ver (el autor y quienes gestionan; otro usuario recibe 404). Siempre como descarga, con su tipo real, `nosniff` y CSP `sandbox`. Las imágenes se ven en el detalle (vista previa `data:`, la CSP no permite `blob:`).
+  - Tope: 20 adjuntos por persona en 24 horas (429). Sin adjunto se puede seguir enviando.
+  - `/api/tickets` pasa al límite de cuerpo de 8 MB (3 MB en base64 ≈ 4 MB). Borrar un ticket borra su adjunto.
+- **Pruebas:** nueva `faseTK-ruta-adjunto` (9). `fase356-tickets-interfaz` ahora exige UN solo campo de archivo, opcional. `fase118-matriz-acceso` declara la ruta nueva.
+- **Revisión visual (local, Brave vía Playwright, datos inventados):** a 1440 (claro), 768 (oscuro) y 375 (claro):
+  - un .txt se avisa antes de enviar;
+  - la lista dice «con adjunto» y el detalle muestra la ruta, «Adjunto: nombre (13 KB)» y la imagen;
+  - la descarga trae los mismos bytes;
+  - sin desplazamiento horizontal y 0 errores de consola (22/22).
+  - Los tickets de prueba se borraron al terminar.
+
+## Fase CAL (23/11) — Calidad: «Sin ver» en el portal de la asesora (v1.250.0, 2026-11-23)
+
+- **Pedido (Edwin, 23/11):** en la lista de resultados de calidad de la asesora, marcar en rojo los monitoreos que aún no abrió con «Ver detalle». La marca se va al abrirlo, y arriba sale «Te faltan N por ver». No cambia cuándo cuenta como visto, ni la pestaña «Vistos» del supervisor, ni los datos.
+- **Servidor:** `GET /monitoreos/mios` agrega `sinVer`, un campo calculado; no se guarda nada.
+  - Usa el mismo criterio que la alerta `/mios/nuevos` y la pestaña «Vistos»: sin `vistoPorAsesorAt` y con `id` posterior al corte de la Fase 95, así que los viejos y los de prueba nunca salen en rojo.
+- **Interfaz (`mis-resultados.js`):**
+  - Etiqueta «Sin ver» (`vis-pill vis-rojo`, la de «Vistos») y un borde rojo en la fila; el texto acompaña al color.
+  - Resumen `#mr-sin-ver` (`role="status"`) con el total de todos los meses.
+  - Al abrir «Ver detalle», si el PUT `/visto` responde bien, la marca se quita sin recargar. Con «Ver como» el servidor bloquea el PUT y la marca se queda, que es lo correcto.
+  - Colores: rojo del semáforo (`--c-danger*`). `paleta.css` no lleva rojo a propósito (Fase 345): el rojo es de estados.
+  - Contraste: claro 5,9:1 y oscuro 8,5:1.
+- **Pruebas:** nueva `faseCAL-sin-ver-asesora` (3); `fase357c` y `fase95-tema-c` siguen en verde.
+- **Revisión visual (local, Brave vía Playwright, base demo, `demo_asesor` con 22 sin ver):** a 1440 claro, 768 oscuro y 375 claro, 13/13 y 0 errores de consola.
+  - En cada ancho: al abrir uno, la marca se va y el resumen baja en 1; al recargar la lista se mantiene.
+  - Los 3 vistos que marcó la prueba se devolvieron a «sin ver» en la base local.
+## Fase B3 (canal) — ORLANT: Total / Llamadas / WhatsApp en Total tráfico (v1.251.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** avanzar sin Edwin lo que se pueda del plan de ORLANT (B2 asistencia mensual, B3 filtro línea/canal). B2 necesita el archivo y la definición de Edwin, y no se tocó. De B3 se hizo solo la parte **canal**: el servidor ya da cada mes separado por canal. La parte **línea** (General / 3P) espera a Edwin, porque la entrada no trae línea.
+- **Cambio (solo interfaz, `public/js/total-trafico.js`):** grupo de botones `gd-botones-resaltados` (44 px, «✓» en el activo, `aria-pressed`), solo para ORLANT.
+  - Con «Llamadas» o «WhatsApp», cada tarjeta suma la entrada y la salida de ese canal (cada salida cuenta como contestada, Fase 219) y la gráfica deja solo esa línea.
+  - Cambiar de canal no vuelve a pedir datos al servidor.
+  - La exportación sigue con el total.
+  - No depende de B1 (#902). Si B1 entra después, hay que rebasar `total-trafico.js`, la versión y el CHANGELOG.
+- **Pruebas:** nueva `faseB3-orlant-filtro-canal` (3). `fase219-total-trafico` revisa el texto de siempre en su nuevo lugar.
+- **Revisión visual (local, Brave vía Playwright, base demo):** a 1440 claro, 768 oscuro y 375 claro, 19/19 sin errores de consola.
+  - Primera versión: el botón activo quedaba azul sobre teal con el puntero encima, porque una regla `.gd-subtab-btn:hover` posterior pisaba el color. Se corrigió usando la variante `gd-botones-resaltados`, que ya existía; medido: blanco sobre teal en reposo, con foco y con el puntero encima.
+
+## Fase GH1 — «Talento humano»: la app de Gestión humana de Edwin dentro de SinCo (v1.252.0, 2026-11-23)
+
+- **Pedido:** Edwin, reunión del 23/11. Plan aprobado por el usuario (#918, `docs/gestion-humana/plan.md`).
+  - Montar su app de Gestión humana en SinCo con su visual tal cual, usando el menú y la barra de SinCo y sin datos de prueba.
+  - GH1 corre en local y **no se mergea** sin OK.
+- **El HTML original:** el usuario lo copió de Descargas a `docs/gestion-humana/Plataforma_InConexion.html`, ruta ignorada por git (`git status --ignored` la marca `!!`).
+- **Generador `scripts/gestion-humana/generar-talento-humano.js`:** solo lee la app `app-gh`. El inventario (`app-inv`, con datos reales en `SEED_RAW`) nunca se lee. Genera `public/gestion-humana/talento-humano.{html,css}` y `talento-humano-app.js`, con estos cambios:
+  - **Sin datos de prueba.** Se cambian por funciones vacías:
+    - `demoData` (empleados de ejemplo);
+    - `demoVN` (vacaciones y novedades);
+    - `ausDemo`, `ausCargarDemo` y `ausQuitarDemo` (ausentismo);
+    - `impDemo` (indicadores de impacto).
+
+    El arranque las sigue llamando, pero con la base vacía no siembra nada. Salen los 2 botones «Cargar datos de prueba».
+  - **Sin su inicio ni el aviso de «vista previa».** Ese aviso bloqueaba las descargas dentro de un marco.
+  - **Sin SheetJS embebido:** usa el de SinCo (0.20.3).
+  - **«⌂ Menú principal»** llama a `talentoHumanoCerrar` de SinCo.
+  - Falla si un reemplazo no encuentra su texto exacto. Solo imprime tamaños.
+- **Por qué iframe y no Shadow DOM** (el plan decía Shadow DOM, como Televentas):
+  - La app tiene 135 `onclick` en línea que llaman funciones globales; en Shadow DOM habría que reescribirlos.
+  - El iframe del mismo origen aísla igual su CSS y su JS sin tocar su lógica.
+  - La CSP ya lo permite (`frame-ancestors 'self'`, `default-src 'self'`) y no hubo que cambiarla. La página generada no tiene `<script>` en línea.
+- **SinCo:**
+  - Tarjeta «Talento humano» (`i-contact`), **solo para el administrador** en GH1, porque guarda en el navegador. En GH2 pasa al servidor y se abre al rol GESTION_HUMANA.
+  - Ventana de módulo `#th-overlay` en pantalla completa:
+    - barra de SinCo con el aviso «Versión de prueba… No cargues datos reales todavía» y «Cerrar» de 44 px;
+    - el iframe carga `gestion-humana/talento-humano.html?v=<build>` una sola vez por página.
+  - Se cierra con «Cerrar», con «⌂ Menú principal», al salir y con «Ver como» (`cerrar-ventanas.js`). Escape no la cierra (`motion-helpers.js`).
+  - `state.js`: el corrimiento de la franja «DATOS DE DEMOSTRACIÓN» (solo en bases demo) también se aplica a esta ventana, con `important`, porque la regla de ventanas de módulo fija `margin` y `height`.
+- **Pruebas:**
+  - Nueva `faseGH1-talento-humano` (6), sobre lo generado. Revisa:
+    - que no queden datos ni botones de prueba;
+    - que no haya cédulas, celulares ni correos;
+    - el SheetJS de SinCo, sin scripts en línea;
+    - «⌂ Menú principal»;
+    - la tarjeta solo para ADMIN;
+    - el cierre;
+    - el `.gitignore`.
+  - Ajustada `fase357b-menu-unico` (tarjeta nueva).
+- **Revisión local** (Brave vía Playwright, base demo, navegador nuevo), a 1440 claro, 768 oscuro y 375 claro: 24/24, 0 errores de consola. En cada ancho:
+  - la app carga con 0 empleados y sin botones de prueba;
+  - sus 10 vistas abren;
+  - «Cerrar» mide 44×44, el iframe ocupa todo el ancho y no hay scroll horizontal;
+  - «⌂ Menú principal» y «Cerrar» funcionan y Escape no la cierra.
+
+  Además, su «Exportar» (indicadores de impacto) descarga el `.xlsx` desde el iframe.
+- **Sigue:** GH2 (guardar en el servidor por clave con versión, permisos por rol), GH3 (soportes en S3 privado), GH4 (Inventario: «Novedades desde Gestión Humana»), GH5 y GH6.
+
+## Fase GH2 — «Talento humano» guarda en el servidor (v1.253.0, 2026-11-23)
+
+- **Pedido:** el usuario, 23/11: GH2 en local, sin mergear. Guardar en el servidor (`gh_estado` por clave con versión, bitácora sin contenido, permisos GESTION_HUMANA + ADMIN) con el adaptador en el generador. La tarjeta queda preparada para el rol GESTION_HUMANA, pero no se abre a nadie en producción sin su OK.
+- **Servidor:**
+  - `server/gh-estado.js`, con dos tablas:
+    - `gh_estado (clave, valor, version, actualizadoPor, actualizadoAt)`;
+    - `gh_bitacora (clave, version, usuario, fecha, bytes, elementos)`, **sin el contenido**.
+  - Lista cerrada de 6 claves: `inconexion_gh_empleados_v1` y sus sufijos `_vac`, `_nov`, `_aus`, `_auscfg` y `_cfg`. Las marcas internas de la app (`_init*`, `_impdemo`, `_lastcopy`) siguen en el navegador.
+  - Rutas en `routes/gh-estado.js`, todas sin caché:
+    - `GET /api/gh/acceso`;
+    - `GET /api/gh/estado`;
+    - `PUT /api/gh/estado/:clave`, que pide `{valor, version}` y responde 409 con la versión actual si otra persona guardó antes (todo o nada en una transacción);
+    - `GET /api/gh/bitacora`, solo para el administrador.
+  - Validaciones: clave de la lista, versión entera, valor JSON (lista u objeto) de hasta 6 MB (413). El cuerpo de esa ruta usa el límite de 8 MB.
+  - **Permisos:** el administrador completo siempre. **GESTION_HUMANA solo con `GH_ROL_ACTIVO=1`**, que se agregó a `SSM_KEYS` y lo crea el usuario con su OK. Se lee en cada petición, pero desde SSM solo al arrancar: después de crearlo hace falta reiniciar o redesplegar. El resto de roles recibe 403.
+- **Navegador:**
+  - `public/gestion-humana/talento-humano-api.js` (a mano) define `GH_STORE`:
+    - lee todo con `GET` antes de cargar la app, que lee de forma sincrónica al arrancar;
+    - guarda cada sección 600 ms después del último cambio, y nunca la manda si no cambió;
+    - con 409 deja de guardar esa sección y avisa que hay que volver a abrir, sin pisar lo del otro;
+    - con un error de red avisa y lo intenta de nuevo con el próximo cambio o al cerrar (sin bucle).
+  - Las peticiones usan `apiRequest` de SinCo (`window.parent`): misma sesión y mismo token.
+  - El generador cambia los 22 `localStorage.` por `GH_STORE.` (falla si el conteo cambia), cambia el texto del pie («Los datos se guardan en la plataforma…») y la página carga el adaptador en vez de la app.
+- **SinCo:**
+  - Al cerrar (con «Cerrar», «⌂ Menú principal», salir de sesión o «Ver como») se manda lo pendiente y **se descarga el iframe**, para que no queden datos en memoria para la siguiente sesión.
+  - Cada apertura lee lo último del servidor.
+  - El rol GESTION_HUMANA pide `/gh/acceso` al pintar el menú y la tarjeta aparece solo si `puede:true`.
+  - El aviso de la barra dice que se guarda en la plataforma y que los soportes adjuntos siguen solo en el navegador hasta GH3.
+- **Pruebas:**
+  - Nueva `faseGH2-talento-humano-servidor` (8):
+    - permisos con el interruptor apagado, encendido (solo con el valor «1») y otra vez apagado;
+    - versiones y 409 sin pisar;
+    - validaciones y 413;
+    - bitácora sin contenido;
+    - `GH_STORE` con una API falsa: junta cambios, no gasta versión sin cambios, 409 bloquea, error de red sin bucle;
+    - lo generado, sin `localStorage`.
+  - Ajustada `faseGH1`.
+- **Revisión local** (Brave vía Playwright, base demo, datos FICTICIOS; al final se vaciaron `gh_estado` y `gh_bitacora` locales):
+  - **Sin interruptor (13/13):**
+    - el administrador guarda; los datos no quedan en el navegador;
+    - al cerrar se descarga el iframe y al reabrir lee del servidor;
+    - el conflicto entre dos sesiones avisa y no pisa;
+    - la bitácora no lleva contenido;
+    - un cambio pendiente al cerrar enseguida sí se guarda;
+    - a 768 y 375 sin scroll horizontal;
+    - GESTION_HUMANA no tiene tarjeta y recibe 403.
+  - **Con `GH_ROL_ACTIVO=1`, solo en local (6/6):** GESTION_HUMANA ve la tarjeta, abre, lee y guarda; la bitácora le responde 403; GERENCIA no tiene tarjeta y recibe 403.
+  - 0 errores de consola, salvo el 409 esperado de la prueba de conflicto.
+  - **Observación:** un empleado sin salario ni sede hace que los gráficos de Edwin muestren errores de SVG (`NaN`) en la consola. Es su código y no se tocó.
+- **Producción:** sin `GH_ROL_ACTIVO`, nadie más que el administrador entra. Encenderlo necesita el OK del usuario.
+- **Sigue:** GH3 (soportes en S3 privado), GH4, GH5 y GH6.
+
+## Fase GH3 — «Talento humano»: soportes adjuntos a S3 privado (v1.254.0, 2026-11-23)
+
+- **Pedido:** el usuario, 23/11: GH3 en local, sin mergear, como las actas. Antes de crear o cambiar algo en AWS, pasos clic por clic (consola en español) y esperar su «listo».
+- **Servidor:**
+  - `server/gh-archivos.js` crea la tabla `gh_archivos` (id, empId, nombre, tipo, bytes, s3Key, quién y cuándo subió y borró).
+  - Rutas en `routes/gh-estado.js`, con los mismos permisos de Talento humano:
+    - `POST /api/gh/archivos`;
+    - `GET /api/gh/archivos/:id`;
+    - `DELETE /api/gh/archivos/:id`.
+  - El tipo se revisa por el contenido: PDF, PNG, JPG, WEBP, DOC o DOCX, hasta 8 MB (el mismo tope de la app). El cuerpo de esa ruta acepta 12 MB por el base64.
+  - La clave en S3 es `talento-humano/soportes/<id>-<fecha>.<ext>`, con `AES256` y sin el nombre del archivo.
+  - Subir el mismo id otra vez no duplica; un id borrado no revive.
+  - Borrar marca la fila y deja el objeto (sin `s3:DeleteObject`).
+  - Si S3 falla, responde 502 sin detalles y no guarda la fila.
+  - La bitácora anota «soporte:subido» y «soporte:borrado», sin nombre ni contenido.
+  - `GET /api/gh/estado` devuelve también `soportesActivos`.
+  - **Apagado** sin `GH_SOPORTES_S3_BUCKET`, que se agregó a `SSM_KEYS`; subir responde 503.
+- **Navegador:**
+  - `ghCrearArchivos` en `talento-humano-api.js` reemplaza el IndexedDB de la app con la misma forma (`put`, `get` y `del`).
+  - Encendido, sube y trae del servidor. Si el servidor no tiene el soporte (404), lo busca en el navegador: son los guardados antes de encender S3.
+  - Apagado, todo sigue en el navegador, como antes.
+  - El generador deja su `IDB` como `IDB_LOCAL`, agrega `const IDB=ghArchivos(IDB_LOCAL)` y cambia «No se encontró el archivo en este equipo» por «No se encontró el soporte».
+  - El pie ya no dice «solo en este navegador»; la barra de SinCo dice según el estado si los soportes van a la plataforma o siguen en el navegador.
+- **AWS (lo hace el usuario):** guía en `docs/gestion-humana/soportes-s3.md`:
+  - bucket aparte `inconexion-talento-humano-2026` (privado, con versiones, SSE-S3);
+  - declaración `TalentoHumanoSoportesS3` en `deploy/iam-policy-instance.json`, solo `PutObject` y `GetObject` sobre `talento-humano/*`;
+  - parámetro `/inconexion/prod/GH_SOPORTES_S3_BUCKET`;
+  - después, reiniciar.
+  - No se creó nada en AWS.
+- **Pruebas:**
+  - Nueva `faseGH3-talento-humano-soportes` (7), con un S3 falso:
+    - apagado responde 503;
+    - sube, cifra, no duplica, entrega, borra y no revive;
+    - tipo por contenido, ids y 8 MB;
+    - permisos con y sin `GH_ROL_ACTIVO`;
+    - S3 caído da 502 sin fila;
+    - `ghCrearArchivos` encendido, apagado y con respaldo local;
+    - lo generado.
+  - Declaradas en fase118.
+- **Revisión local** (Brave vía Playwright, base demo, S3 falso en memoria, archivos SINTÉTICOS; al final se vaciaron las tablas `gh_*` locales):
+  - la barra dice «también los soportes adjuntos»;
+  - el soporte sube y vuelve igual, sin copia en IndexedDB;
+  - el put va cifrado a `talento-humano/soportes/`, sin el nombre;
+  - la descarga de la app trae el archivo;
+  - un soporte guardado antes en el navegador se abre y se borra;
+  - lo borrado ya no se entrega;
+  - la bitácora no lleva el nombre;
+  - un archivo que no es PDF, imagen ni Word recibe 400;
+  - a 768 y 375 sin scroll horizontal;
+  - sin errores, salvo el 400 y los 404 esperados.
+- **Producción:** 1.253.0 (#920). GH3 sin mergear; espera el OK del usuario y los pasos de AWS.
+
+### Fase GH3 — verificación en producción (2026-11-23)
+
+- **AWS:** el usuario creó, el 23/11, el bucket `inconexion-talento-humano-2026` (privado, con versiones y SSE-S3), la política insertada `TalentoHumanoSoportesS3` y el parámetro `/inconexion/prod/GH_SOPORTES_S3_BUCKET`.
+- **#921 mergeado** (`ls-remote` + `--match-head-commit`). Deploy OK a la primera, sin timeouts de SSH. `/api/health`: `ok:true`, versión 1.254.0.
+- **Prueba autorizada por el usuario**, en Brave y como administrador (él inició sesión), con 1 PDF INVENTADO, sin empleados ni datos de personas. Resultado, 11/11:
+  - `soportesActivos:true`, así que el servidor leyó el parámetro;
+  - la barra dice «también los soportes adjuntos»;
+  - subir: guardado en S3, sin copia en el navegador;
+  - abrir: vuelve igual (nombre, tipo, tamaño y contenido), y la descarga de la app funciona;
+  - borrar: ya no se entrega;
+  - la bitácora anota «subido» y «borrado», sin el nombre;
+  - sin errores de consola, salvo el 404 esperado después de borrar.
+- **Cifrado:** el servidor sube con `ServerSideEncryption: AES256` y el bucket tiene SSE-S3 por defecto. Desde este equipo no hay acceso a AWS; la propiedad del objeto la confirma el usuario en la consola.
+- **Lo que queda de la prueba:**
+  - el objeto `talento-humano/soportes/prueba-gh3-1795461819691-*.pdf` sigue en el bucket, porque el servidor no tiene `DeleteObject`;
+  - en la base quedan una fila de `gh_archivos` marcada como borrada y 2 registros en la bitácora.
+- `GH_ROL_ACTIVO` sigue apagado.
+
+## Fase GH4 — Inventario: «Novedades de Gestión Humana» (v1.255.0, 2026-11-23)
+
+- **Pedido:** el usuario, 23/11: GH4 del plan en local, sin mergear (`docs/gestion-humana/plan.md`: «Novedades desde Gestión Humana» en el Inventario de SinCo, solo lectura entre módulos).
+- **Lógica:** la misma del HTML de Edwin (`alertasGH`, `GH.estadoHoy` y `GH.proxima`; se leyó solo el código, nunca `SEED_RAW`).
+  - Por cada agente con elementos asignados, cuatro grupos: **retirados** (`estado: 'Retirado'`), **ausentes hoy** (vacaciones de tipo «Disfrute» o novedad vigente hoy, sin anuladas), **próximos 7 días** y **sin registro**.
+  - «Hoy» es la fecha de Colombia.
+  - Dos cambios a propósito frente al HTML:
+    - el cruce va por documento normalizado y, por nombre (sin tildes ni mayúsculas), **solo si el agente no tiene documento**;
+    - a Sistemas le llega **lo mínimo**: nombre y documento del agente, un texto con fechas y sus elementos. Nunca salario, cargo, contacto ni el **tipo** de novedad (puede ser una incapacidad).
+- **Servidor:**
+  - `server/gh-novedades.js` lee `gh_estado`; con JSON dañado no se rompe.
+  - Nueva ruta `GET /api/activos/novedades-gh` (ADMIN y SISTEMAS, como el resto del Inventario; GESTION_HUMANA no entra ni con `GH_ROL_ACTIVO`).
+  - `/activos/resumen?ambito=sistemas` trae `novedadesGH {retirados, ausentes}` para el conteo del menú.
+  - Declarada en fase118.
+- **Interfaz:**
+  - Opción «Novedades de Gestión Humana» en el menú del Inventario de sistemas (no en el de inmuebles), con un conteo de retirados + ausentes hoy.
+  - Una tarjeta por grupo, con el texto de Edwin adaptado.
+  - Los retirados tienen el botón «Recibir elementos», que abre el agente en «Agentes» con «Devolver» y su acta. El resto tiene «Ver agente».
+  - «Sin registro» va plegado.
+  - Si Talento humano está vacío, lo dice en vez de listar a todos como «sin registro».
+  - Estilos solo con tokens.
+- **Pruebas:** nueva `faseGH4-novedades-gestion-humana` (5):
+  - Talento humano vacío;
+  - el cruce por documento con puntos y por nombre;
+  - los cuatro grupos;
+  - anuladas fuera;
+  - nada de salario, cargo, contacto, tipo ni diagnóstico;
+  - conteo del menú y vista (con escape);
+  - permisos;
+  - datos dañados.
+  - Suite completa: 3496/0. `npm audit`: 0.
+- **Revisión local** (Brave vía Playwright, base demo, 4 agentes y 8 elementos INVENTADOS, que se borraron al final junto con sus actas, historial y `gh_*` locales), 10/10:
+  - conteo 2 en el menú;
+  - los tres grupos con sus elementos y fechas, y «sin registro»;
+  - sin salario;
+  - «Recibir elementos» abre el agente con «Devolver»;
+  - a 768 y 375 sin scroll horizontal;
+  - 0 errores de consola.
+- **Producción:** sin cambios hasta el OK del usuario. Hoy Talento humano no tiene empleados, así que la vista diría «aún no tiene empleados».
+
+## Ticket #3 de SURA — Calidad: «ID de agente» automático en «Calificar» (v1.256.0, 2026-11-23)
+
+- **Pedido:** ticket #3 de SURA (supervisora, 23/11): en «Calificar», al elegir el asesor, el campo «ID de agente» debe llenarse solo (hoy se busca a mano). El usuario pidió revisar primero si ya se enlazaba y, si no, llenarlo editable en todas las campañas donde exista el campo y avisar cuando no haya dato.
+- **Qué había:**
+  - El campo es `idAgente` (`calidad-campos.js`, «ID de agente», en `extras`). Según `docs/calidad-plan-edwin-nov.md`, está en las plantillas de SURA, Mobilize, Clínica Aurora y Hospital La María.
+  - **No se enlazaba con nada:** al elegir el asesor (`_cc2AsesorElegido`) solo se mostraban la campaña y el usuario.
+  - El usuario de la plataforma no guarda un ID de agente.
+  - Lo único que une un agente con un usuario es `malla_agente_enlace` (agent_id de Wolkvox ↔ usuario por campaña, para la puntualidad; lo hace una persona).
+- **Cambio:**
+  - `server/calidad-id-agente.js` busca en este orden:
+    1. el enlace con Wolkvox de esa campaña;
+    2. el último `extras.idAgente` no vacío de un monitoreo de ese asesor en esa campaña;
+    3. si no hay ninguno, `null`.
+  - Ruta `GET /api/calidad/id-agente?campana&userId`: solo quien puede calificar esa campaña (`canEvaluateCampaign`) y solo para un asesor de esa campaña (404 si es de otra). Sin caché.
+  - Formulario (`calidad-calificar.js`):
+    - si la plantilla trae el campo, al elegir el asesor lo llena y dice de dónde salió («enlace con Wolkvox» o «último monitoreo»);
+    - si no hay dato, avisa en color de advertencia («no tiene ID de agente registrado: escríbelo a mano»);
+    - sigue editable y no pisa lo que se escribió;
+    - si se cambia de asesor, quita el que se llenó solo;
+    - al editar un monitoreo guardado no se autollena.
+- **Pruebas:** nueva `faseSURA-ticket3-id-agente` (5):
+  - el orden de las fuentes, con vacíos y otra campaña;
+  - permisos: Calidad de otra campaña, Reportes, asesor de otra campaña, sin sesión;
+  - el formulario con un DOM mínimo (llena, avisa, cambia de asesor, no pisa, al editar no pide).
+  - Declarada en fase118.
+- **Revisión local** (Brave vía Playwright, base demo): la plantilla local de ORLANT recibió campos con «ID de agente» solo durante la prueba y volvió a `NULL`; el enlace inventado se borró. Resultado 8/8:
+  - sin dato: vacío y con aviso;
+  - con enlace: se llena solo y dice de dónde salió;
+  - sigue editable;
+  - a 1440, 768 y 375 sin scroll horizontal;
+  - 0 errores de consola.
+## Fase STA7 — Gestión STA: filtro «Servicio» de la asignación (v1.256.1, 2026-11-23)
+
+- **Pedido:** el usuario, 23/11, pendiente del STA: en la asignación, el filtro «Servicio» muestra opciones que no corresponden (Isa lo vio con Audífonos). Hay que encontrar la causa y corregirla con una prueba, por el generador y sin editar el HTML de Edwin.
+- **Causa:** en el HTML de Edwin, `opciones(campo)` contaba **todos** los casos libres sin aplicar los demás filtros. Con una Entidad elegida, «Servicio» seguía ofreciendo servicios que esa entidad no tiene libres (con conteos de toda la base), y al marcarlos el conteo de disponibles daba 0. El servidor filtra igual que la pantalla (`disponiblesFiltrados`), así que la asignación nunca tomó casos equivocados: el problema era solo de las opciones que se mostraban.
+- **Cambio** (`scripts/orlant/generar-sta.js`, paso 8c; `public/js/orlant-sta-app.js` regenerado):
+  - `filtrar(sin)` deja fuera un filtro de lista;
+  - las opciones de Entidad, Servicio y Descripción CUPS salen de los casos libres que pasan los **demás** filtros, incluidas las fechas (filtro en cascada); la lista propia no se recorta, para poder ampliar la selección;
+  - una opción marcada que se queda sin casos se muestra con 0, para poder quitarla;
+  - `msNormalizar` compara los valores y no solo el tamaño.
+- **Pruebas:** nueva `faseSTA7-filtro-servicio-asignacion` (6). Corre las funciones reales del archivo generado en un `vm`, con casos inventados:
+  - sin filtros;
+  - Entidad → Servicio y CUPS, y Servicio → Entidad;
+  - una opción marcada que queda en 0;
+  - `msNormalizar`;
+  - la guardiana del generador.
+
+## Fase STA8 — Gestión STA de ORLANT: «Descargar plantilla» (v1.257.0, 2026-11-23)
+
+- **Pedido:** pendiente (b) del STA. En el panel de carga, un botón «Descargar plantilla» que baje un Excel vacío solo con los 8 encabezados que pide la carga.
+- **Cambio:**
+  - Todo por `scripts/orlant/generar-sta.js`; el HTML de Edwin no se tocó.
+  - En la tarjeta «Cargar base de datos», debajo de la zona de arrastre, hay un botón con una línea de ayuda.
+  - La nueva función `descargarPlantilla()` arma con SheetJS (ya cargado en `index.html`) la hoja «Base STA». Lleva solo la fila de encabezados `CAMPOS`, que es la misma lista que exige `server/orlant-sta.js`, con un ancho de columna legible.
+  - El archivo se llama `Plantilla_base_STA.xlsx`.
+  - Si SheetJS no está, avisa en vez de romperse.
+- **Pruebas:** nueva `faseSTA8-plantilla-base` (3):
+  - los encabezados de la app son iguales a los del servidor, en el mismo orden;
+  - el Excel generado se vuelve a leer con SheetJS: una sola fila y la hoja correcta, más el aviso sin SheetJS;
+  - el botón está en el panel de carga y en `STAapp`.
+- **Revisión local** (Brave vía Playwright, base demo con 5 casos inventados que se borraron al final), 7/7:
+  - el botón está en el panel;
+  - descarga `Plantilla_base_STA.xlsx` con los 8 encabezados exactos y sin filas;
+  - sin scroll horizontal a 768 y 375 px;
+  - 0 errores de consola.
+- **PR sin mergear** (pedido del usuario).
+
+## Fase GH5 — Inventario de sistemas: «Panel general» como el diseño de Edwin (v1.258.0, 2026-11-23)
+
+- **Pedido (usuario, 23/11):** comparar pantalla por pantalla el Inventario del HTML de Edwin de hoy (`docs/gestion-humana/Plataforma_InConexion.html`, en `.gitignore`) con el «Inventario de sistemas» de SinCo, dar la lista de diferencias e implementarlas, conservando los datos y actas del servidor. Rama nueva, PR sin mergear.
+- **Comparación:** la app de Edwin se abrió en Brave desde una copia fuera del repo, con su plantilla real (`SEED_RAW`) reemplazada por datos INVENTADOS de la misma forma. SinCo se revisó con la base demo local y elementos inventados.
+  - La lista de 10 diferencias está en `docs/gestion-humana/inventario-diferencias.md`, sin datos reales.
+  - Dos de ellas son decisiones del usuario: el tema oscuro fijo y que los agentes salgan de Gestión Humana.
+- **Cambio de esta fase (diferencia 1, la más grande):**
+  - `server/activos-panel.js` (solo lectura) y `GET /api/activos/panel?ambito&tipo` (ADMIN y SISTEMAS, igual que el resto del inventario). Calculan:
+    - estados y tipos;
+    - RAM, sin los dados de baja;
+    - sede y operación por estado;
+    - marcas;
+    - valor de los propios: proveedor vacío o InConexión, sin baja;
+    - renta de los de proveedores;
+    - calidad de los datos y movimientos de 6 meses (del historial del inventario).
+  - `activosPanel2Html` en `public/js/activos.js` dibuja:
+    - chips «Ver gráficas de», tarjetas, donas con `conic-gradient`, barras apiladas y la línea de 6 meses en SVG;
+    - los botones abren la vista correspondiente;
+    - Excel descarga el inventario (del tipo elegido).
+  - El panel ya no muestra los pasos del ciclo; siguen en «Registrar ingreso».
+  - `activosPanelHtml` y `/activos/resumen` se quedan como estaban (los usan el menú y otras pruebas).
+  - El CSS (`.acp-*`) usa solo tokens: azul y verde de marca, aviso, peligro y gris, en claro y oscuro.
+- **Pruebas:** nueva `faseGH5-inventario-panel` (4):
+  - conteos, valor y renta, sede y operación, calidad, marcas y movimientos;
+  - chips por tipo e inmuebles;
+  - permisos (ADMIN, SISTEMAS, 403 y 401);
+  - la interfaz.
+  - Ruta declarada en fase118.
+- **Revisión local** (Brave vía Playwright, base demo, 11 elementos inventados que se borraron al final):
+  - las 12 secciones del panel;
+  - renta 90.000 y valor 12.100.000, que cuadran con lo creado;
+  - el chip «Torres» filtra;
+  - sin scroll horizontal a 1440, 768 y 375;
+  - 0 errores de consola.
+- **GH5b (mismo PR), diferencia 3, «Registrar ingreso»:**
+  - `activosRegistrarTarjetasHtml` dibuja una tarjeta por tipo activo: «N registrados · M libres» y los botones Registrar, Ver inventario (Ver equipos en administrables) y Editar formulario.
+  - Además: la tarjeta «Nueva tecnología», «Importar desde Excel» y «Últimos ingresos» (las 5 últimas acciones «Ingreso» del historial).
+  - El formulario de siempre se abre al elegir el tipo. Después de registrar se queda en ese tipo (antes `reset()` lo devolvía al primero) y refresca las tarjetas.
+  - Prueba agregada a `faseGH5-inventario-panel`.
+  - Revisión local, 11/11: tarjetas, abrir el formulario, registrar, últimos ingresos, Ver inventario filtrado, Editar formulario y sin scroll horizontal a 768 y 375. El elemento inventado se borró.
+- **GH5c (parte, mismo PR):**
+  - `activosConteoTexto` agrega a la línea de conteo de las listas el detalle por tipo, como la línea de resumen de Edwin.
+  - Prueba agregada.
+  - Revisión local OK, 0 errores; los 3 elementos inventados se borraron.
+- **GH5c (resto, mismo PR), diferencias 4 y 5:**
+  - Decisiones del usuario (23/11): tema = el de SinCo; agentes desde Gestión Humana = todavía no.
+  - `activosListaHtml(lista, config, vista)`: columnas de Edwin (Tipo, Código, Nombre, Equipo con el serial debajo, Procesador, RAM, Sede, Operación; Asignados + Agente, Cédula y «Asignado desde»; la vista completa + Estado y Agente). Acciones «Estado» y, en Asignados, «Recibir» (abren el detalle en el formulario que toca); «Ver» se conserva.
+  - Servidor: el `agente` de cada elemento trae también `documento` y `desde` (asignación abierta). Solo lectura, mismos permisos.
+  - «Inventario completo» pasa a «Inventario», con chips y una tarjeta por tipo (`activosInvTiposHtml`, `#ac-inv-tipos`); «Ver detalle» filtra la lista.
+  - Pruebas: 2 nuevas en `faseGH5-inventario-panel` (API y HTML); `fase376` ajustada al nuevo nombre del menú.
+  - Revisión local en Brave a 375, 768 y 1440 (base demo, 4 elementos inventados `QA-GH5C-*`): sin scroll horizontal de la página (la tabla se desplaza dentro de su caja), «Recibir» abre «Quitar asignación», «Estado» enfoca el selector, «Ver detalle» filtra el tipo, 0 errores de consola. Los elementos inventados se borraron de la base local.
+- **GH5d (parte, mismo PR), diferencias 7 y 10:**
+  - Actas con pestañas (`activosActasPestanasHtml`, `activosActasPestana`): Actas pendientes, Actas firmadas, Todas y Novedades de GH (con el conteo de retirados + ausentes). Las tarjetas siguen filtrando.
+  - «Novedades de Gestión Humana» sale del menú; la vista vieja `novedadesgh` abre Actas en esa pestaña. «Generar acta manual» lleva a Agentes (el acta manual es por agente).
+  - Arreglo visual: el chip activo (`.acp-chip.on`) perdía el fondo al pasar el mouse (venía del Panel general de GH5).
+  - Pruebas: `faseGH4` ajustada (las novedades ya no están en el menú; pestañas con conteo).
+  - Revisión local a 375, 768 y 1440: sin scroll horizontal, pestañas y ruta vieja OK, 0 errores de consola. Datos inventados borrados de la base local.
+- **GH5d (resto, mismo PR), diferencias 8 y 9:**
+  - Historial se queda como está, con más columnas que el de Edwin (decisión del usuario, 23/11).
+  - Ajustes en tarjetas (`.aj-grid`, `.aj-card`): Excel (nuevo «Exportar todo a Excel», `activosAjustesExcel`, archivo `inventario-de-sistemas-todo.xlsx`; la importación de antes), Sedes, Operaciones, Propietarios / proveedores, Motivos frecuentes, Estados (solo lectura, `activosAjEstadosHtml`), Formularios por tipo y Textos del acta. Mismos ids y funciones; no se traen Usuario, Copia .json ni Zona de cuidado.
+  - Prueba nueva en `faseGH5-inventario-panel` (tarjetas, ids y estados sin controles).
+  - Revisión local a 375, 768 y 1440: 8 tarjetas, sin scroll horizontal, la descarga de Excel funciona, 0 errores de consola. Elementos inventados borrados de la base local.
+- **Estado:** la lista de 10 diferencias queda cerrada salvo las decisiones 2 (tema: el de SinCo) y 6 (agentes desde Gestión Humana: todavía no). **PR sin mergear** (pedido del usuario).
+
+## Fase GH6 — Talento humano: salario y sede obligatorios (v1.258.1, 2026-11-23)
+
+- **Pedido:** Edwin confirmó (23/11) que en Talento humano el salario y la sede son OBLIGATORIOS: la ficha no debe guardarse sin ellos, con aviso claro en el campo, y las gráficas no deben fallar con registros viejos que no los tengan.
+- **Hallazgo:** la app de Edwin ya marcaba todos los campos de la ficha como obligatorios, pero un salario `0` pasaba y el aviso era «Campo obligatorio». En las gráficas, «Nómina mensual por cargo» dividía por 0 cuando ningún activo tenía salario (NaN en el SVG), y `uniq`/`uniqA` (listas de sedes, cargos) fallaban si un registro traía un número (`localeCompare`).
+- **Cambio (en el generador, `scripts/gestion-humana/generar-talento-humano.js`, paso 5; lo generado no se edita a mano):**
+  - `validate`: salario `> 0` («El salario es obligatorio: escriba el salario mensual (mayor que 0)») y sede no vacía («La sede es obligatoria: elija la sede donde trabaja»).
+  - `cols`: máximo `||1`, sin dividir por 0.
+  - `uniq` y `uniqA`: ordenan con `String(...)`.
+  - Antes de cambiar se comprobó que el generador, con el HTML de Edwin de hoy, reproduce exactamente lo commiteado.
+- **Pruebas:** nueva `faseGH6-th-salario-sede` (4): ejecuta en una VM las funciones generadas con datos inventados (ficha con salario vacío/0/negativo/texto y sede vacía; gráfica sin salarios sin NaN; listas con una sede numérica).
+- **Revisión local** en Brave a 375, 768 y 1440 (dos empleados inventados solo en memoria): panel sin NaN y con «Sin dato», sin scroll horizontal; al guardar un registro viejo no se guarda y marca salario y sede con su aviso; 0 errores de consola. La app inicializó su estado vacío en la base local (4 claves, 0 empleados); se borró al final.
+- **PR sin mergear** (pedido del usuario). Se trajo `main` con #927 (1.258.0) y subió a 1.258.1.
+
+## Fase GH7 — Retiro de la Gestión humana anterior (v1.259.0, 2026-11-23)
+
+- **OK del usuario (23/11):** retirar la Gestión humana de la Fase 10 (personal por campaña), distinta de Talento humano.
+- **Conteos en producción antes del retiro** (23/11, 17:22, solo lectura, solo GET, sesión del administrador):
+  - `gestion_humana_personal`: 0 registros;
+  - historial: 0 eventos `GH_PERSONAL*`;
+  - usuarios: 0 con el rol `GESTION_HUMANA` y 1 con el permiso `GestionHumana`, de 67;
+  - el tablero `GESTION_HUMANA` respondía 200 (vacío).
+- **Cambio:**
+  - `routes/gestion-humana.js`: `/gh/personal*` y `/gh/resumen` responden 410 con un aviso que lleva a Talento humano. Se conserva el `no-store` de `/gh`, que también usa Talento humano.
+  - `dashboard-adapters.js`: sin `GESTION_HUMANA`, así que `/dashboard/GESTION_HUMANA` da 404.
+  - Interfaz: sin la tarjeta (`DASH_MODULES`) y con la entrada del menú siempre oculta.
+  - Se conservan la tabla `gestion_humana_personal`, el rol `GESTION_HUMANA` y el permiso en la matriz.
+  - No se tocan Talento humano (`/gh/estado`, `/gh/acceso`, `/gh/bitacora`, `/gh/archivos`), los dashboards de clientes, Calidad, STA ni el Inventario.
+  - Mismo patrón que el Inventario anterior (Fase 383).
+- **Respaldo antes del merge (pendiente):**
+  - exportar `GET /api/gh/personal`, que hoy devuelve `[]`;
+  - confirmar que el último respaldo diario a S3 tiene menos de 24 h (workflow «Salud del servidor»).
+- **Pruebas:**
+  - `gestion-humana.test.js` reescrita: 410, 404, tabla y Talento humano intactos, tarjeta y menú ocultos.
+  - `fase118` y `role-matrix` ajustadas.
+  - `fase225-gh-meses` salió con el módulo.
+  - Suite local: 3502 pasan, 0 fallan.
+- **Respaldo antes de mergear (24/11, solo GET, sesión del administrador):** `GET /api/gh/personal` = 0 registros y `GET /api/gh/resumen` todo en 0, guardados FUERA del repo (`C:\Users\filid\Documents\trabajo inconexion\respaldos\gh-vieja-pr929-2026-11-24\`). «Salud del servidor» (run 45400286187): último respaldo diario hace 9 h, subida a S3 OK.
+- **Merge con OK del usuario (24/11)**, después de traer `main` (#928, 1.258.1); queda en 1.259.0.
+
+
+## Fase GH8 — Limpieza del HTML oculto de la Gestión humana anterior (v1.259.1, 2026-11-24)
+
+- **Pedido (usuario, 24/11):** PR pequeño que quite el HTML oculto del módulo retirado en la Fase GH7. Rama nueva, sin mergear.
+- **Por qué también sale el JS:** `public/js/gestion-humana.js` registraba un evento sobre `#gestionhumana-overlay` al cargar la página; sin el HTML habría fallado. Nada lo abría desde la GH7.
+- **Cambio:**
+  - `public/index.html`: sin la entrada del menú (`menu-gestionhumana-li`), la sección `section-gestionhumana`, el formulario `gh-person-modal`, la ventana `gestionhumana-overlay` y el `<script>`.
+  - Sale `public/js/gestion-humana.js`.
+  - Sin sus referencias en `session.js`, `ui-core.js`, `dashboards-core.js`, `cerrar-ventanas.js`, `motion-helpers.js` y `styles.css`.
+  - **No se tocan:** el servidor (rutas 410, tablero 404), la tabla `gestion_humana_personal`, el rol `GESTION_HUMANA`, Talento humano, Inventario, Calidad, STA ni los dashboards de clientes.
+- **Pruebas:** `gestion-humana.test.js` con una prueba nueva (sin el HTML ni el JS, Talento humano sigue); `fase144`, `fase145` y `fase152` sin los ids retirados. Suite local: 3515 pasan, 0 fallan (la única falla, `fase145`, se corrigió y pasa).
+- **Revisión local** (copia de la base demo, Brave sin ventana, 1440/768/375): login, las 9 secciones del panel, Gerencia, Inventario y Talento humano abren y cierran con Escape; sin menú ni tarjeta vieja; 0 errores de consola; sin scroll horizontal.
+- **PR sin mergear** (pedido del usuario).
+
+## Fase M1 — Malla: «casos especiales» A + B + C (v1.260.0, 2026-11-24)
+
+- **Pedido:** 6 de Edwin (reunión del 23/11), «Casos especiales» de la malla.
+- **Alcance:** A + B + C de `docs/propuesta-malla-casos-especiales.md`, aprobado por el usuario el 24/11.
+- **Forma de trabajo:** rama nueva, un commit por parte, PR sin mergear.
+- **A. Tipos de excepción editables** (`server/malla-casos.js`).
+  - Tabla nueva `malla_tipos_excepcion`, sembrada con los 3 de siempre (mismo código) y 6 nuevos: licencia, calamidad, capacitación, compensatorio, suspensión y día de la familia.
+  - Cada tipo dice si «cuenta como día trabajado»; el resumen de puntualidad trae `excepcionTrabajada`.
+  - Rutas `GET/POST/PUT /malla/tipos-excepcion`. Para leer basta con leer alguna malla; para cambiar hay que ser ADMIN completo. Todo queda en el Historial.
+  - Un tipo no se borra, se desactiva, y siempre debe quedar uno activo.
+  - `POST /malla/excepciones` solo acepta tipos activos.
+  - En la pantalla, la tarjeta «Tipos de excepción» (solo el ADMIN) pasa a tarjetas en celular.
+- **B. Festivos de Colombia.**
+  - `mallaFestivosColombia(anio)` en `malla-logic.js` calcula los fijos, los de Ley Emiliani y los de Pascua; 2026 da igual al calendario oficial (18 días).
+  - Los cambios del ADMIN (agregar o quitar) van en la tabla `malla_festivos_ajuste`; el calendario de ley no se guarda.
+  - Por grupo: clave opcional `festivo` en el horario. Sin la clave, el festivo descansa (por defecto); con ella, trabaja de HH:MM a HH:MM. Un festivo en un día que el grupo no trabaja sigue siendo descanso.
+  - Se aplica en la puntualidad, en «Mi malla» (`turnoDe` devuelve `festivos`) y en la semana de la malla (aviso).
+  - El horario especial de la asesora manda sobre el festivo. Copiar la semana conserva el horario de festivo.
+  - Rutas `GET/POST /malla/festivos` y `DELETE /malla/festivos/:fecha` (cambiar: solo ADMIN, con Historial).
+  - **Cambio de comportamiento:** antes un festivo era un día normal (salía «Sin ingreso»). Hoy la puntualidad está solo en la réplica y en SURA (por archivo).
+- **C. Horario especial que se repite.**
+  - `PUT /malla/ajustes` acepta `repetirHasta` (máximo 26 semanas). Crea los mismos días en cada semana, con una misma `serie`.
+  - La serie es una columna nueva de `malla_ajustes`; se agrega con ALTER si falta y no borra nada.
+  - Basta con que la asesora esté en un grupo la primera semana: en las siguientes se aplica cuando quede asignada.
+  - `DELETE /malla/ajustes/serie/:serie` quita toda la repetición. El Historial va resumido (primer y último día, cuántos).
+- **Pruebas:**
+  - `faseM1-malla-casos` (A, 5), `faseM1-malla-festivos` (B, 5) y `faseM1-malla-repetir` (C, 5), con personas y fechas inventadas (2031).
+  - `fase118` declara las 7 rutas nuevas.
+  - Las pruebas de la malla de antes siguen en verde.
+- **Revisión local** (copia de la base demo, asesoras inventadas, Brave a 1440, 768 y 375 px):
+  - aviso del festivo (martes 08/12, Inmaculada Concepción);
+  - fila «Festivos» del grupo;
+  - formulario «Repetir cada semana hasta» (con su mínimo y su máximo);
+  - chip «se repite» con «Quitar todas las semanas»;
+  - panel de festivos (18);
+  - puntualidad con «día trabajado: 1»;
+  - tabla de tipos (9);
+  - 0 errores de consola, sin scroll lateral de la página ni de la ventana.
+  - A 375 px la tabla de tipos desbordaba la ventana; se pasó a tarjetas y se volvió a revisar.
+- **No se tocó** producción ni otros módulos. `GH_ROL_ACTIVO` sigue apagado.
+- **Antes del merge** (24/11, lectura en producción, solo conteos): ningún grupo trabajó un festivo de 2026.
+  - La réplica no tiene malla en semanas con festivo.
+  - SURA tiene malla en las semanas del 02/11 y el 16/11, que caen en lunes, y ningún grupo trabaja los lunes.
+  - Con «festivo = descanso» no cambió ningún número.
+  - Pendiente: al armar diciembre, marcar «Festivos» a los grupos de SURA que trabajen el 08/12 o el 25/12.
+- **Merge con OK del usuario (24/11)**, después de traer `main` (#930, 1.259.1); queda en 1.260.0.
+
+
+## Fase A33 — MOBILIZE real: la Encuesta de la API guarda el CONN_ID (v1.260.1, 2026-11-24)
+
+- **Causa** (investigada el 24/11, solo lectura en producción):
+  - Calidad de encuestas de Mobilize mostraba 20 resueltas, pero había 25 monitoreos de origen «encuesta».
+  - Desde el 21/11 la consulta automática reemplaza la Encuesta de noviembre del MOBILIZE real (Fase A29), y el módulo `diagram_4` la guardaba sin CONN_ID.
+  - Noviembre quedó con 16 mal calificadas «sin ID» y 0 pendientes.
+  - Los 5 monitoreos de noviembre (calificados con el archivo manual) perdieron su encuesta. Agosto a octubre no cambiaron: 1, 1 y 18 resueltas.
+- **Autorización escrita del usuario (24/11, opción a):** el módulo de Encuesta del MOBILIZE real guarda el CONN_ID, solo el ID de la llamada. Teléfono y comentarios se siguen descartando. Anotado en `CLAUDE.md`.
+- **Cambio:**
+  - `wolkvox-destinos.js`: el destino real tiene `encuestaConnId: true`; la réplica y la réplica de ORLANT, `false`.
+  - `wolkvox-modulos.js`: `hojaEncuesta(data, conConnId)` agrega `CONN_ID` solo en el real. Pasa por el mismo lector del archivo manual (`encuestaParseFilas`).
+  - `encuesta-monitoreo.js`: el enlace compara el «ID limpio» (`claveId`: sin comillas ni espacios al inicio, criterio de la Fase 348). Así el ID del archivo (a veces con comilla) y el de la API (texto o número) son la misma llamada. Aplica en `listar`, `monitoreoDeLlamada` (tampoco se puede calificar dos veces), `fechasLlamada` e `impactoRecarga`.
+- **Confirmado en local con datos inventados:**
+  - 2 monitoreos guardados con el ID del archivo (`'A33-CONN-0001` y `900000333`) vuelven a enlazarse después de una corrida del real con la API (texto, número y con espacios): 2 resueltas, 0 sin ID.
+  - Una mal calificada nueva sale «pendiente».
+  - La réplica sigue sin CONN_ID. Nunca se guardan teléfono, documento, cliente ni comentario.
+- **Pruebas:** `faseA33-encuesta-conn-id-real` (5); `faseA11`, `fase331` y `fase344` siguen en verde.
+- **Falta, después del merge:** la próxima corrida automática del real (00:05, 7:00 o 13:00) vuelve a traer noviembre con el ID. Verificar en producción, solo lectura, que los 5 monitoreos se enlazan y cuántas pendientes aparecen.
+- **PR sin mergear** (OK del usuario).
+
+
+## Pedido a de Edwin (24/11) — SURA «Ventas por día» sin porcentajes (v1.260.2, 2026-11-24)
+
+- **Pedido:** en Cumplimiento › «Ventas por mes», con «Ver por = Día», no mostrar los porcentajes de crecimiento o caída. Con «Mes» se quedan. Solo esa gráfica.
+- **Cambio, por el generador** (`scripts/sura/generar-televentas.js`, regla de la Fase 360):
+  - `draw4dia` llama `line(S,X,f,false)`; antes era `S.length===1`, que con una sola serie mostraba ▲/▼ día a día.
+  - Por mes, `draw4` sigue con `line(S,X,f,one)`.
+  - Antes de cambiar se comprobó que el generador, con el HTML de Edwin, reproduce el tablero publicado byte a byte.
+- **Prueba:** `faseSURA-ventas-por-dia-cumplimiento` (+1 prueba). Las pruebas de SURA siguen en verde (85).
+- **Revisión local:** copia de la base demo, 2 bases de ventas SINTÉTICAS (sep y oct), Brave a 1440, 768 y 375 px.
+  - «Total equipo» por mes: 1 porcentaje. Por día: 0. «Todos» por día: 0.
+  - 0 errores de consola y sin scroll lateral.
+- **Sin cambio** (no se pidió): con valores chicos, el eje Y de esa gráfica repite etiquetas por el redondeo.
+
+## Pedido b de Edwin (24/11) — Malla del supervisor más compacta (v1.261.0, 2026-11-24)
+
+- **Pedido:** vista del supervisor más compacta (la de la asesora queda igual). Además, en Puntualidad, la novedad del día en vez de «Sin ingreso». Con capturas antes y después.
+- **Cambio:**
+  - **Filtros:** una fila con campaña, ‹ semana ›, «Ir al mes» y «Semana del mes». La semana ahora es una lista (`#ml-sem-sel`); salen las fichas `.ml-sem-btn`.
+  - **Pestañas:** «Turnos» y «Puntualidad» como pestañas (`.ml-tab`, con `aria-pressed`).
+  - **Grupo:** cabecera `.ml-grupo-cab` con el nombre y los botones. El cuerpo `.ml-grupo-cuerpo` va en 2 columnas desde 1024 px: horario y asesoras. La lista de asesoras (`.ml-asesoras-lista`) tiene scroll propio (286 px), se puede enfocar con el teclado y tiene nombre accesible.
+  - **Botones por asesora:** «+ Agregar novedad» y «Horario especial» son `.ml-btn-sm`, con `aria-label` que nombra a la asesora.
+  - **Tamaños:** en escritorio, controles de 36 px (la regla del sistema de diseño pide al menos 24). En celular (≤768 px) los principales vuelven a 44 px. A 768 px la barra queda en 2 columnas; a 375 px, en una.
+  - **Puntualidad** (`puntualidad.js`):
+    - Si el estado es «Sin ingreso» y la asesora tiene una novedad vigente ese día o de toda la semana, el estado pasa a `novedad` y la fila trae su texto. El resumen la cuenta como `novedad`.
+    - «Mi puntualidad» (la asesora) sigue viendo «Sin ingreso».
+    - «Novedades de la semana» se oculta en la vista de Puntualidad; antes tapaba el resumen.
+- **Pruebas:** `faseE2-malla-compacta` (3) y las de la malla de antes siguen en verde.
+- **Revisión local:** copia de la base demo, 12 asesoras, novedades y logins INVENTADOS, Brave a 1440, 768 y 375 px.
+  - El grupo pasó de 1574 a 1043 px de alto en 1440, y de 1752 a 1232 en 768.
+  - Las fichas de semanas pasaron de 6 a 0. La barra quedó en 1 fila en 1440 y en 2 en 768.
+  - «Novedad: Suspensión (inventada)» en vez de «Sin ingreso».
+  - 0 errores de consola y sin scroll lateral.
+  - Las capturas antes y después quedan fuera del repo (regla de la Fase 112).
+- **Merge con OK del usuario (24/11)**, después de #934 (1.260.2), trayendo main; queda en 1.261.0.
+
+## Pedido de Edwin (24/11) — Encuesta de Mobilize: monitorear si falla cualquier pregunta (solo prueba, sin cambio de versión)
+
+- **Pedido:** una encuesta sale para monitorear si se contestó mal CUALQUIER pregunta (P1 a P4), no solo la 1. Revisar el módulo automático de Encuesta del real y compararlo con la carga manual de antes.
+- **Revisión del código:** ya era así por los dos caminos.
+  - «Mal calificada» = alguna de las 4 reglas de `encuesta_monitoreo_reglas` (Fase 331: P1 de 0 a 5, P2 y P4 de 1 a 3, P3 = No). `listar` arma un OR de las 4.
+  - El módulo automático (`diagram_4`) y el archivo manual pasan por el mismo lector (`encuestaParseFilas`).
+  - Las reglas no se pueden cambiar desde la interfaz; solo las crea la migración.
+- **Prueba nueva** `faseE3-encuesta-cualquier-pregunta` (2), con datos inventados. Una corrida del real con la API (Wolkvox falso) y la misma encuesta cargada por archivo dan la misma lista: 4 pendientes (solo P1, solo P2, solo P3 y solo P4), y ninguna para «todo bien» ni «P2 sin respuesta». El botón «Monitoreo» de cada pregunta trae la suya.
+- **Causa probable de lo que vio Edwin** (por confirmar en producción, solo lectura y solo conteos): desde el 21/11, noviembre del real venía de la API sin CONN_ID. Por eso las mal calificadas caían en «sin ID» y no salían en la lista (Fase A33). Con A33 en producción (1.260.1), la siguiente corrida las trae con ID.
+
+## Pedido de Edwin (24/11, 11 a. m.) — Malla: «Novedades» y «Horario especial» en ámbar; Talento humano sin el aviso del encabezado (v1.262.0)
+
+- **Malla del supervisor:** los botones «+ Agregar novedad» y «Horario especial» (`ml-btn-ambar`), los registros guardados (`ml-chip-ambar`) y el título del bloque se ven en ámbar.
+  - Usa los mismos tokens que la pastilla «Horario especial» de la asesora (`--c-warning-bg`, `--c-warning-text`, `--c-warning`).
+  - «Mi malla» de la asesora no cambia.
+- **Talento humano:** el encabezado ya no dice «Se guarda en la plataforma, también los soportes adjuntos.».
+  - Ese texto no sale del generador: está en el marco de SinCo (`public/index.html`, `#th-aviso`, que llena `talento-humano-api.js`, escrito a mano). El generador y el HTML de Edwin no cambian.
+  - La barra queda oculta. Solo aparece el aviso «los soportes adjuntos, por ahora, quedan solo en este navegador» si los soportes estuvieran apagados.
+- **Pruebas:** se actualizaron `faseE2-malla-compacta`, `faseGH1` y `faseGH3`, y se agregó la prueba del ámbar (+1). Malla y Talento humano: 88/88.
+- **Revisión local** (Brave, página con el `styles.css` real y el HTML de `mallaGrupoHtml`, datos inventados), a 375, 768 y 1440 px, en claro y oscuro:
+  - 0 errores de consola;
+  - contraste del texto ámbar: 6,08:1 o más en claro y 8,28:1 o más en oscuro;
+  - el aviso de Talento humano no se ve (`display:none`).
+
+## Pedido de Edwin (24/11, 11 a. m.) — Malla: pausas activas, almuerzo y horas por día y semana (v1.263.0)
+
+- **Modelo** (`malla-logic.js`): cada día del horario puede traer, **opcional**, `pausa1` (15 min), `almuerzo` + `almuerzoMin` (30 o 60) y `pausa2` (10 min). Viajan dentro del mismo JSON del horario: no hay migración, y un horario guardado antes (solo entrada y salida) se valida y se guarda idéntico.
+  - Validación: cada pausa y el almuerzo deben quedar dentro del turno, en orden pausa 1 → almuerzo → pausa 2. El horario de festivos sigue solo con entrada y salida.
+  - `mallaMinutosDia` = salida − entrada − almuerzo (las pausas no se descuentan). `mallaHorasSemana` suma los 7 días (el festivo no cuenta).
+  - `mallaAvisoHoras`: si la semana no da 42 h, muestra un aviso **que no bloquea**.
+- **Supervisor:** bloque «Pausas, almuerzo y horas» debajo del horario, con las horas de cada día, el total y el aviso en ámbar.
+  - Se recalcula al escribir. Las pausas quedan deshabilitadas en los días de descanso.
+  - En el celular, cada día es una tarjeta (día y horas, las 2 pausas y el almuerzo) y los días de descanso no se muestran.
+- **Asesora («Mi malla»):** una línea discreta por día («Pausa 10:00 · Almuerzo 12:30–13:30 · Pausa 15:30»), solo si el grupo las tiene, y «Horas de la semana» al final. El total se oculta si hay un horario especial, que no trae almuerzo.
+- Puntualidad, el horario especial, copiar semana y los festivos no cambian: solo leen entrada y salida, o copian el día completo.
+- **Pruebas:** `faseE5-malla-pausas` (7). En `fase368` se agregaron las funciones nuevas que usa «Mi malla».
+- **Revisión local** (Brave, con los JS y el `styles.css` reales y datos inventados), a 375, 768 y 1440 px, en claro y oscuro:
+  - 42 h sin aviso; con el almuerzo en 30 min, 42 h 30 min y el aviso aparece;
+  - sábado de descanso deshabilitado;
+  - 0 errores de consola, sin scroll lateral, campos de 44 px en el celular y la tableta, y contraste de 5,9:1 o más.
+  - Se corrigieron durante la revisión: los campos medían menos de 44 px a 768, el selector del almuerzo se cortaba a 375 y la vista de celular quedaba larga.
+
+## Auditoría de diseño y bugs del 24/11 (v1.263.1, 2026-11-24, PR sin mergear)
+
+- **Pedido (usuario, 24/11):** auditoría en local, con datos inventados, de las pantallas que cambiaron esta semana, a 375, 768 y 1440 px en claro y oscuro, más una revisión del código de esos cambios. Arreglar lo de prioridad alta y media en una rama, con un commit por arreglo y su prueba; los bajos solo se anotan. Producción no se tocó.
+  - Pantallas: malla (supervisor y asesora), Inventario de sistemas, Talento humano, STA, SURA, Calidad «Calificar» y «Calidad de encuestas».
+- **Cómo se revisó:**
+  - Base desechable en el scratchpad con `seed:demo` más datos inventados: 2 grupos de malla con pausas, una novedad, 5 elementos de inventario, 30 casos de STA, 12 encuestas de MOBILIZE y una base de ventas sintética de SURA.
+  - Brave con Playwright: 8 pantallas × 3 anchos × 2 temas, buscando errores de consola, scroll horizontal, elementos fuera de pantalla, textos cortados, contraste AA y controles de menos de 44 px.
+  - Primera pasada: 0 errores de consola y 0 pantallas con scroll horizontal.
+- **Arreglos** (un commit cada uno; pruebas en `faseQA-auditoria-24nov.test.js`):
+  1. **Alta.** Inventario: los títulos de las gráficas usaban `--c-brand-blue` como texto (2,84:1; el sistema de diseño lo prohíbe). En oscuro, el menú seleccionado quedaba blanco sobre `--c-primary` claro (1,90:1). Ahora usan `--c-primary` y `--c-brand`.
+  2. **Media.** `activos-panel.js`: los movimientos se agrupaban por mes con la hora del servidor (UTC). Ahora usan la hora de Colombia. La prueba corre con `TZ=UTC`, falla sin el arreglo y pasa con él.
+  3. **Media.** Inventario: los filtros y los botones del Panel general miden 44 px en ≤768 px.
+  4. **Media.** Malla: la entrada y la salida miden 44 px en ≤768 px, igual que las pausas de E5.
+  5. **Media.** Calidad: los selectores de campaña y de mes (24 px de alto) miden 44 px en ≤768 px.
+  6. **Media.** Portal Asesor: la insignia de monitoreos nuevos tenía 2,77:1 en oscuro. El estilo pasó a la clase `.asesor-badge-nuevos`, con la misma versión oscura que `.cen-badge`. Se ajustó `fase144-a5`.
+- **Bajos (solo anotados, en `docs/pendientes.md`):**
+  - Talento humano: pestañas de 41 px y botones de 35 px en el celular. Es el HTML de Edwin y no se toca.
+  - `.btn-sm` de 30 px en la malla, «Ver» (36×24 px) del aviso de monitoreos nuevos y «×» de 32 px en los chips: el sistema de diseño exime a los `.btn-sm`.
+  - `gh-novedades.js`: una novedad sin fecha de fin no sale como «ausente». Es la misma lógica que el HTML de Edwin; falta preguntarle.
+  - En modo demostración, la franja «DATOS DE DEMOSTRACIÓN» tapa parte del botón de cerrar del Inventario. Solo pasa en demo.
+- **Revisión de código** (fechas, divisiones por 0, nulos y permisos) de la malla (pausas, casos especiales, festivos, excepciones), inventario, novedades de Gestión Humana, STA, ID de agente y encuestas:
+  - fuera del arreglo 2, no se encontraron más bugs;
+  - las divisiones están protegidas;
+  - las fechas de malla, STA y novedades ya van en hora de Colombia;
+  - las rutas nuevas revisan el rol.
+- **Verificación final:** nueva pasada local de las pantallas afectadas, con 0 problemas de contraste y 0 controles principales de menos de 44 px. Suite completa y `npm audit` en el PR.
+
+## Fase N2 — ORLANT, tablero nuevo: llamadas de entrada con el flujo y el CDR (v1.264.0, 2026-11-24, PR sin mergear)
+
+- **Pedido (usuario, 24/11):** Edwin confirmó que el flujo de llamadas y el CDR siguen siendo las fuentes de la primera gráfica. Avanzar todo lo que sale de esas dos fuentes y dejar marcado «Pendiente de Edwin» lo que dependa de otras fuentes o del mapa de skills. Sin activar nada automático (no se creó `WOLKVOX_ORLANT_AUTO_ACTIVO`).
+- **Del flujo** (`calidad_nivel_servicio_diario`), con las mismas reglas que «Tráfico de Llamadas»:
+  - recibidas, contestadas y abandonadas por fila;
+  - NS 20 s y nivel de atención;
+  - abandono;
+  - TMO y ASA, ponderados por contestadas;
+  - variación contra el período anterior;
+  - participación por skill.
+- **Del CDR** (`tipificaciones`, canal Llamadas, sin la salida): tipificación de la entrada, las 15 más frecuentes y «Otras».
+- **Primera gráfica:** «Llamadas por período», con contestadas y abandonadas apiladas y el NS 20 s como línea en el eje derecho. Usa `_gdChart`, con su botón «Ver datos», y un `aria-label` de resumen. No inventa los días sin NS.
+- **«Pendiente de Edwin»** (`_otPendiente`, etiqueta ámbar):
+  - Línea General y 3P, del mapa de skills; también las llamadas de skills «Sin definir»;
+  - WhatsApp por línea, que depende del mapa de colas;
+  - citas por canal (N4);
+  - back office (N10).
+  - Lo que espera la API (N3, N7 y N8) sigue con su aviso de fase.
+- **Pruebas:** `faseN2-orlant-inbound` (+2: gráfica y marcas) y `faseN1` ajustada. ORLANT: 37/37.
+- **Revisión local** (base desechable en el scratchpad, datos inventados, Brave) a 375, 768 y 1440 px, en claro y oscuro, en Total y en 3P:
+  - la gráfica se dibuja en todas;
+  - «Pendiente de Edwin» sale en 3P;
+  - 0 errores de consola y nada se sale de la pantalla, fuera del menú de secciones, que tiene su propio scroll lateral (así quedó en N1).
+- **PR sin mergear** (pedido del usuario).
+
+## Equidad ORLANT: EQ1 adelantado sin esperar a Isa (v1.266.0, 2026-11-24, en el PR #937, sin mergear)
+
+- **Pedido (usuario, 24/11):** adelantar en #937 lo que no dependa de las respuestas de Isa, de modo que cambiar una respuesta sea solo una opción de configuración.
+- **Hecho:** `server/equidad-agendamiento.js`:
+  - lector de los formatos completo (17 columnas) y corto (6), reconocidos por los encabezados;
+  - la observación nunca sale; el usuario que agenda y la entidad de Particulares solo si su opción lo pide;
+  - cálculos del HTML: citas, médicos, promedio, sedes, mayor participación, detalle con «vs. promedio», entidades y fechas;
+  - guardado en `equidad_citas`, todo o nada, reemplazando los meses del grupo.
+  - Cada pregunta abierta (5, 6, 7, 11, A–F) es una opción de `OPCIONES_POR_DEFECTO`, con el valor del HTML de Isa por defecto. Tabla en `docs/orlant/equidad/propuesta.md` §10.
+- **Sin ruta, pantalla ni pestaña:** dependen de las preguntas 7 y 8.
+- **Prueba en local con los 6 Excel reales** (solo conteos): noviembre suma 568, igual que el HTML de Isa.
+- **Hallazgo:** `FECHA_CITA` trae solo la fecha. Con el formato corto no se pueden detectar las repetidas; el lector lo avisa (pregunta C).
+- **Pruebas:** `faseEQ1-equidad-lector` (6), con los ejemplos inventados.
+
+## Auditoría del 24/11: dos bajos arreglados (v1.264.1, 2026-11-24, PR sin mergear)
+
+- **Pedido (usuario, 24/11):** de los bajos de la auditoría, arreglar la novedad sin fecha de fin y la franja de demostración.
+- **Novedad sin fecha de fin** (`server/gh-novedades.js`):
+  - una novedad con inicio y sin fin cuenta como vigente desde su inicio;
+  - antes, `'' >= hoy` daba falso y nunca salía en «Novedades de Gestión Humana» del Inventario;
+  - el texto dice «Ausente desde el …, sin fecha de regreso»; la próxima ausencia sin fin, igual;
+  - el HTML de Edwin no se tocó.
+- **Franja de demostración** (`public/js/state.js`):
+  - el ajuste (margin-top y height con `!important`) ahora va a las 13 ventanas de pantalla completa de la regla de la Fase 364, no solo a Talento humano;
+  - el Panel de gestión ya lo tenía, pero sin `!important`, así que la regla de pantalla completa le ganaba.
+- **Pruebas:** `faseQA-bajos-24nov` (4), que compara la lista de `state.js` con la de `styles.css`; `fase103` ajustada.
+- **Verificación local** (Brave, base desechable con datos inventados, 375, 768 y 1440 px, modo demostración): en Inventario, Malla y Talento humano, el «Cerrar» queda debajo de la franja, sin desborde horizontal ni errores de página.
+- **PR sin mergear.**
+
+## Fase N3 — ORLANT, WhatsApp por API en la réplica, apagado (v1.265.0, 2026-11-24, PR sin mergear)
+
+- **Sondeo** (autorizado por escrito por el usuario el 24/11; 3 consultas desde «ORLANT PRUEBAS API», solo estado, filas y columnas):
+  - `chat_1` del 23/11: 200, 624 chats;
+  - `chat_13` del 23/11: 200, 1 fila;
+  - `chat_1` del 1 al 23/11: 200, 8.180 chats.
+  - El «Validate dates entered» de antes era por usar el token de MOBILIZE, que no tiene WhatsApp. Detalle en `docs/plan-api-wolkvox.md` 10.27.
+- **Pedido (usuario, 24/11):** preparar N3, WhatsApp por API (`chat_1`) en la réplica de ORLANT, APAGADO.
+  - Descartar en memoria `customer_name`, `customer_email`, `customer_phone`, `comment`, `comments` y `extra_field`.
+  - El abandono queda «¿Edwin?».
+  - No crear `WOLKVOX_ORLANT_AUTO_ACTIVO`.
+- **Hecho:**
+  - módulo `whatsapp` en `wolkvox-modulos.js`, con `hojaWhatsapp` como lógica pura;
+  - una consulta por mes;
+  - guarda en `trafico_whatsapp` (por día y cola: recibidos, contestados y ASA) y en `whatsapp_tiempos` (primera respuesta de cada chat contestado);
+  - reemplazo del mes con respaldo, las dos tablas en una sola transacción;
+  - la salida (`skill_id` 0) y las filas sin fecha quedan fuera.
+  - `wolkvox-destinos.js`: `whatsapp` solo en `orlant_replica`; MOBILIZE (réplica y real) pasa de «todos» a su lista cerrada de 5 módulos.
+  - La excepción escrita quedó en `CLAUDE.md`.
+- **Pruebas** (`faseN3-orlant-whatsapp-api`, 4; `faseN6` ajustada; Wolkvox falso y datos inventados):
+  - los datos del cliente se borran en memoria y no llegan ni a la base ni al Historial;
+  - MOBILIZE no tiene el módulo y no consulta a Wolkvox;
+  - apagado, no corre;
+  - el ORLANT real no cambia;
+  - volver a correr el mes lo reemplaza, sin duplicar.
+- **PR sin mergear.** Nada encendido en SSM.
+
+## Cierre del 24/11 — Estado al final del día (solo docs, 2026-11-24)
+
+- **Producción:** `1.265.0` (`/api/health`, leído al cierre).
+- **Mergeados y desplegados hoy** (uno a la vez):
+  - #934 (1.260.2), #935 (1.261.0), #936 H-08 tope de login (1.261.1), #938 prueba de la Encuesta de Mobilize (sin versión), #939 (1.262.0), #940 (1.263.0), #944 (1.263.1), #941 N2 (1.264.0), #946 (1.264.1) y #945 N3 (1.265.0).
+  - Solo docs: #942 (B6, retención de datos) y #943 (C2, ficha de fórmulas de ORLANT).
+  - Las entradas de arriba que dicen «PR sin mergear» (auditoría del 24/11, N2, auditoría de bajos y N3) quedaron mergeadas con los PR de esta lista.
+- **H-08 (#936):** en producción el login queda en máximo 10 intentos por IP y 30 por usuario, con un aviso al arrancar si `app.env` pide más. Los pasos en AWS y en el servidor (permisos, rotar la llave, sudo) siguen sin tocar: los hace el usuario, uno a la vez y con su OK.
+- **N3:** el módulo `whatsapp` está en producción pero **apagado**. No se creó `WOLKVOX_ORLANT_AUTO_ACTIVO` ni se añadió `whatsapp` a `WOLKVOX_ORLANT_AUTO_MODULOS`.
+- **Siguen abiertos:**
+  - #937, propuesta de Equidad de ORLANT (solo docs): espera la respuesta de Isa. Entrega el viernes 27/11.
+  - #902 (B1): espera las respuestas de Edwin.
+- **Pendiente para el 25/11:** leer, solo conteos, la corrida de las 00:05 de MOBILIZE (réplica y real).
+
+## Pedido de Edwin (24/11, 3:30 p. m.) — Malla: asesoras debajo del horario y «Novedades y horarios especiales» como botón (v1.266.0, 2026-11-24, PR #948, sin mergear)
+
+- **Pedido:**
+  - a) que el cuadro del horario del grupo y la lista de asesoras queden juntos: la lista justo debajo, en 2 o 3 columnas;
+  - b) que «Novedades y horarios especiales» parezca un botón (nadie le daba clic).
+- **Hecho (`public/js/malla.js`, `styles.css`):**
+  - la lista va justo después de la tabla del horario: 3 columnas desde 1024 px, 2 desde 560 px y 1 en el celular;
+  - la ayuda de festivos y las pausas quedan después;
+  - el `summary` es un botón ámbar (tokens `--c-warning*`, 44 px, flecha que gira al abrir, foco visible), sin transición ni `rgba` literal (pruebas de CSS de las Fases 141 y 175).
+- **Pruebas:** `faseE2-malla-compacta` (+1); CI verde.
+- **Verificación local** (Brave, base desechable, 14 personas inventadas), en claro y oscuro a 375, 768 y 1440 px:
+  - la lista queda debajo de la tabla, con 1, 2 o 3 columnas;
+  - el botón mide 44 px;
+  - sin desborde y 0 errores de consola.
+
+## Equidad profesionales de ORLANT con el diseño de Edwin (v1.267.0, 2026-11-24, en el PR #937, sin mergear)
+
+- **Pedido (Edwin, llamada del 24/11 a las 3:30 p. m.; el usuario autorizó abrir sus archivos y la excepción del tablero congelado):**
+  - su HTML y sus 3 bases reemplazan la propuesta con el formato de Isa;
+  - la pestaña «Equidad profesionales» va debajo de «Gestión STA», con Pólizas, Medicina prepagada y Particulares;
+  - la carga va por «Cargar bases», y la lista de entidades (pólizas / prepagadas) es configurable.
+- **Hecho:**
+  - generador `scripts/orlant/generar-equidad.js`: el HTML de Edwin (fuera del repo) pasa a un Shadow DOM, sin sus datos;
+  - lector `public/js/equidad-logic.js`, con 5 columnas, y 4 en Particulares;
+  - servidor `server/orlant-equidad.js` y `routes/orlant-equidad.js`;
+  - migración `faseEQ_orlant_equidad_tab_v1`;
+  - sección «Equidad profesionales» en el Centro de cargas (`centro-equidad.js`);
+  - filtro «Profesional»; sin «Entidad» en Particulares.
+  - Sale lo de la propuesta anterior: el lector del formato de Isa, los ejemplos y la maqueta. Detalle en `docs/orlant/equidad/propuesta.md`.
+- **Verificación local:**
+  - Las bases reales, solo en conteos: 403 / 305 / 256 citas e índice 44,7 / 39,6 / 53,7 %, iguales al HTML de Edwin.
+  - Con bases inventadas, cargadas por la interfaz, a 375, 768 y 1440 px: sin desborde y 0 errores de consola.
+- **Pruebas:** `faseEQ2-equidad-profesionales` (8).
+- **Pendiente:** la lista de entidades de Isa y si la ve la cuenta cliente.
+
+### Merges del 24/11 en la tarde (con OK del usuario)
+
+- **#948** (malla) mergeado y desplegado: producción **1.266.0** (`/api/health`).
+- **#937** (Equidad profesionales): antes del merge, la revisión de seguridad pidió que cargar exija acceso a ORLANT también con `cargarDatos`. Quedó hecho y probado (un usuario con `cargarDatos` sin ORLANT recibe 403).
+  - `VISIBLE_PARA_CLIENTE` sigue en `false`.
+  - Este mismo PR actualiza `PROGRESS.md` a 1.267.0.
+
+## Auditoría del 24/11: los bajos que quedaban (v1.267.1, 2026-11-24, PR sin mergear)
+
+- **Pedido (usuario, 24/11):** arreglar los hallazgos bajos de la auditoría que no hicieron #944 ni #946, sin tocar los HTML de Edwin (solo por sus generadores). Cada arreglo en su commit, con prueba (`faseQA-bajos-tactiles.test.js`).
+  1. **Talento humano:** las pestañas (41 px) y los botones (35 px) pasan a 44 px en ≤768 px. El bloque lo añade `scripts/gestion-humana/generar-talento-humano.js` al final de su hoja. Se regeneró con el HTML de siempre (`docs/gestion-humana/`, ignorado por git); sin el bloque, el generador reproducía exacto lo que había.
+  2. **Malla:** «+ Agregar novedad», «Horario especial», «Quitar todas las semanas» (30 px) y la «×» de los registros (32 px) pasan a 44 px en ≤768 px.
+  3. **Portal Asesor:** el «Ver» del aviso de monitoreos nuevos (36×24 px) pasa a 44 px en ≤768 px.
+- **Verificación local** (Brave, base desechable, personas inventadas):
+  - a 375 y 768 px, los tres controles miden 44 px;
+  - a 1440 px no cambian;
+  - sin desborde y 0 errores de consola.
+
+
+## Después del cierre del 24/11 — #949 y #951 mergeados (2026-11-24)
+
+- **#949** (los bajos de la auditoría, v1.267.1) mergeado con OK del usuario. Deploy verde y `/api/health` en **1.267.1**.
+  - Un `git add -A` de la carpeta `docs` metió por error el archivo local `docs/revision-bugs-2026-11-03.md` en un commit de la rama.
+  - Con OK del usuario, otro commit lo sacó antes del merge: no está en `main`, pero queda en el historial de GitHub. Se revisó: 0 correos, teléfonos, IPs, tokens o cédulas.
+  - Lección: agregar archivo por archivo y revisar `git status` antes de commitear; nunca `git add -A <carpeta>`.
+- **#951** (solo `.gitignore`) mergeado con OK: ignora ese archivo local y los originales de Equidad de Edwin. Producción sigue en 1.267.1.
+
+## Arranque del 25/11 — Corrida de las 00:05, #950 al día y dos PR nuevos (2026-11-25)
+
+- **Corrida de Wolkvox de las 00:05** (solo lectura, solo conteos):
+  - Se leyó el Historial con la sesión del administrador, en un perfil aparte de Brave que se borró al terminar.
+  - Los 6 módulos (Flujo, Flujo por hora, Tipificación, Encuesta, No conectadas y Abandonadas) salieron bien en la réplica y en el MOBILIZE real, igual que el 24/11, con respaldo y sin errores.
+  - Réplica y real con los mismos números. Noviembre, del 24/11 al 25/11:
+
+    | Módulo | 24/11 00:05 | 25/11 00:05 |
+    |---|---|---|
+    | Flujo | 23 días, 16 filas | 24 días, 17 filas |
+    | Flujo por hora | 58 | 61 |
+    | Tipificación | 124 (55 de salida, 57 únicas) | 131 (58 de salida, 61 únicas) |
+    | Encuesta | 78 | 83 |
+    | No conectadas | 48 | 50 |
+    | Abandonadas | 1 | 1 |
+
+  - La corrida de las 7:00 del 25/11 dio lo mismo. Unas 58 consultas por corrida.
+- **Producción:** `/api/health` en 1.267.1; `main` limpio.
+- **#950** (Equidad para el cliente, apagada): se le trajo `main` con un merge, sin force. Conflictos resueltos con 1.268.0 encima de 1.267.1 (versión, CHANGELOG y bitácora). Suite 3.589 en verde y `npm audit` limpio. **Sigue sin mergear hasta el sí de Edwin**; `visibleCliente` sigue apagado por defecto.
+- **#952** (v1.267.2): la franja de «Ver como» en el celular.
+  - En ≤600 px es una barra pegada abajo, de 2 líneas, con el botón «Volver» de 44 px. El lector de pantalla sigue leyendo «Volver a mi sesión».
+  - Se centra con márgenes en vez de `left:50%` + `translate`, que la dejaba en media pantalla de ancho y en tablet la partía en 2 filas.
+  - Verificado en local (base de demostración, Brave sin ventana) en claro y oscuro: 375 px 178 → 58 px, 768 px 116 → 68 px y 1440 px sin cambios (68 px). 0 errores de consola y sin desborde.
+  - Sin colores nuevos: los tokens de aviso de siempre. 4 pruebas nuevas (`faseQA-ver-como-movil.test.js`). Sin mergear.
+- **Esperan a Edwin:** #950, #902, el mapa de skills, los 14 nombres de SURA y la lista de entidades de Isa. WhatsApp de ORLANT sigue apagado (nada en SSM).
+
+## Merges del 25/11 y prueba del cambio de mes de Wolkvox (solo pruebas, 2026-11-25, PR sin mergear)
+
+- **Merges con OK del usuario**, de a uno y con `--match-head-commit`:
+  - **#953** (docs): CI y deploy en verde.
+  - **#952** («Ver como» en el celular): CI y deploy en verde; **producción 1.267.2** (`/api/health`).
+  - Ningún deploy tuvo timeout.
+- **#950:** se le volvió a traer `main`; 1.268.0 queda encima de 1.267.2. CI en verde, **sigue sin mergear** hasta el sí de Edwin.
+- **Prueba nueva** `faseQA-wolkvox-cambio-mes.test.js` (3 pruebas). Usa el programador real (`iniciar`/`tick`), un Wolkvox falso y datos inventados, con la réplica y el MOBILIZE real encendidos y los 5 módulos.
+  - **01/12 a las 00:05:** cada destino cierra noviembre completo (30 días) en las 6 tablas.
+  - **Consultas:** 70 (2 × (30 de `skill_1` + 5 módulos)), todas de noviembre; ninguna fila ni respaldo de diciembre.
+  - **El real:** respalda noviembre antes de reemplazarlo, reemplaza el día manual sin duplicar y deja octubre intacto.
+  - **Las 12 corridas** quedan en «ok».
+  - **A las 7:00 del mismo día:** vuelve a cerrar noviembre con las mismas filas, y la franja de las 00:05 no se repite.
+  - **Resultado:** no encontró ningún fallo; no se cambió código de la app.
+- **`PROGRESS.md`** pasa a 1.267.2.
+
+## Equidad profesionales: opción para la cuenta cliente de ORLANT, apagada (v1.268.0, 2026-11-24, PR sin mergear)
+
+- **Pedido (usuario, 24/11):** dejar listo, en una rama aparte, que la cuenta cliente de ORLANT pueda ver la Equidad detrás de una opción, apagada por defecto, para activarla rápido si Edwin dice que sí.
+- **Hecho:**
+  - `VISIBLE_PARA_CLIENTE` (una constante) pasa a ser una opción guardada en la plataforma: tabla `equidad_opciones`, clave `visibleCliente`; sin fila = apagada.
+  - `PUT /api/orlant/equidad/opciones` es solo del administrador y queda en el Historial (`EQUIDAD_OPCIONES`).
+  - Casilla en «Cargar bases» → ORLANT → «Equidad profesionales», visible solo para el administrador.
+  - Encendida, la cuenta `CLIENTES_DASH` con acceso a ORLANT ve la pestaña. No carga, y el cliente de otra campaña no la ve.
+  - Se activa sin redesplegar. **Encenderla en producción necesita el OK de Edwin y del usuario.**
+- **Pruebas:** `faseEQ3-equidad-cliente` (3); `fase118` declara la ruta.
+- **Verificación local** (Brave, base desechable), a 375, 768 y 1440 px:
+  - la casilla arranca apagada, se enciende y se apaga, y mide 44 px o más;
+  - sin desborde y 0 errores de consola.
+
+- **25/11:** Edwin dio el OK para que la cuenta cliente de ORLANT vea la Equidad (autorización escrita del usuario). Al mergear, este PR pasó a **v1.269.0** (la 1.268.0 la tomó #957, el estilo de la plataforma). La opción se activa por la interfaz, solo para ORLANT.
+
+## Cierre del 25/11 — Accesibilidad, Historial ligero y Equidad para el cliente de ORLANT (v1.267.3 → v1.269.0, 2026-11-25)
+
+- **Merges con OK del usuario**, de a uno, con `git ls-remote` + `--match-head-commit`, trayendo main antes a cada uno. CI y deploy en verde, sin timeouts de SSH.
+  - **#955** (v1.267.3), accesibilidad, a partir de la revisión con axe-core:
+    - la tabla del Historial se desplaza con el teclado;
+    - la tarjeta «Sugerencias / Tickets» se anuncia con su texto visible;
+    - se quitó `openInventario()`, después de comprobar que nada vigente la usaba.
+  - **#956** (v1.267.4), Historial ligero:
+    - al iniciar sesión solo se pide el total (`/historial/total`);
+    - la pestaña trae las 1.000 más recientes, la más nueva arriba (decisión del usuario), con el total;
+    - los filtros por tipo y por fecha se aplican en el servidor; las alertas de seguridad no cambian.
+    - Medición local con un año inventado: el inicio de sesión baja de 0,77 a ~0,3 s y abrir la pestaña, de 1,5 a ~0,7 s.
+  - **#957** (v1.268.0), Equidad profesionales con el estilo de la plataforma (pedido de Edwin), por el generador:
+    - los colores del HTML pasan a los tokens de `paleta.css` y a los de estado de `styles.css` (aprobados por el usuario);
+    - 0 colores fijos;
+    - axe 0 en 18 casos, con datos inventados, y cifras idénticas a la versión anterior.
+    - GitHub dio error 500 al crear el PR durante unos 20 minutos; se creó en un reintento a los 10 minutos.
+  - **#950** (v1.269.0): la opción `visibleCliente`. Pasó de 1.268.0 a 1.269.0 porque #957 tomó la 1.268.0.
+- **Equidad visible para la cuenta cliente de ORLANT** (OK de Edwin, 25/11; autorización escrita del usuario):
+  - la casilla se activó por la interfaz («Cargar bases» → ORLANT → «Equidad profesionales»), con la sesión del usuario en Brave (perfil aparte, borrado al terminar);
+  - verificado con «Ver como» (solo lectura) la única cuenta cliente activa de ORLANT: la pestaña está justo después de «Gestión de la base STA»;
+  - Pólizas 403 citas y 44,7 %; Medicina prepagada 305 y 39,6 %; Particulares 256 y 53,7 %; 0 errores de consola.
+  - Solo conteos, sin nombres ni capturas. Las bases no se recargaron.
+- **`PROGRESS.md`** pasa a 1.269.0; en **`docs/pendientes.md`** sale «#950 espera a Edwin».
+
+## Gestión STA de ORLANT: «Actualizar estado», estados gestionables y «Agendas por asesor» (v1.270.0, 2026-11-25, PR sin mergear)
+
+- **Pedidos de Edwin** (llamada del 25/11, 11:30 a. m.). Los cambios de la app van por `scripts/orlant/generar-sta.js`; el HTML de Edwin no se tocó.
+  1. **«Actualizar estado»:** en «Cargar base», un cuadro nuevo junto al de la base, con su plantilla (2 columnas: Numero Autorizacion y Estado). `POST /api/orlant/sta/estados` (solo quien gestiona el STA, Historial `STA_ESTADOS`) busca cada fila por Numero Autorizacion y le cambia el Estado. Los números que no existen se reportan (lista de hasta 500) y **no se crean**; también se cuentan las filas sin número, sin estado y las repetidas.
+  2. **Solo «En proceso» y «Sin contacto» se gestionan** (sin importar mayúsculas ni tildes):
+     - con otro Estado, un caso pendiente o sin asignar pasa a `fuera` («Fuera de gestión»): sin asesora, fuera de asignados, pendientes, sin asignar y disponibles, y sin contar productividad para la asesora que lo tenía (el historial del caso guarda de quién era);
+     - un caso **ya gestionado conserva su gestión**; solo se cierra su «volver a llamar» pendiente;
+     - la base normal aplica la misma regla a los casos del archivo (también sin cambio de Estado), y los nuevos con otro Estado entran «fuera»;
+     - si la base o «Actualizar estado» lo traen otra vez «En proceso» o «Sin contacto», vuelve a quedar disponible;
+     - Estado vacío: no decide nada;
+     - el resumen del cliente lleva `fueraGestion` aparte, y la gráfica «Por Estado» refleja el cambio.
+  3. **«Agendas por asesor»** muestra solo las asesoras con agendas o citas.
+- **Pruebas:**
+  - `faseSTA9-actualizar-estado.test.js` (9);
+  - las pruebas STA anteriores pasan los estados inventados de «AUTORIZADA» a «En proceso» (con la regla nueva, «AUTORIZADA» queda fuera de gestión);
+  - suite completa en verde.
+- **Revisión local** (base de demostración + 40 casos inventados, 2 asesoras inventadas), a 375, 768 y 1440 px, en claro y oscuro:
+  - los dos cuadros quedan lado a lado a 1440 px y uno debajo del otro a 375 y 768 px;
+  - con el CSV: 3 actualizados, 3 fuera de gestión y 1 que no existe (no creado); 40 = 23 + 10 + 4 + 3;
+  - «Agendas por asesor» muestra solo la asesora con agendas;
+  - 0 errores de consola y sin desborde.
+- **Antes de mergear, revisar en producción (solo lectura) qué valores trae la columna Estado de la base real.** Si el estado «de trabajo» no se llama «En proceso» ni «Sin contacto», la próxima carga dejaría esos casos fuera de gestión. Los casos que ya están en producción no cambian hasta la próxima carga o «Actualizar estado».
+
+## Usuarios de Gerencia: clientes propios, sin Calidad forzada ni STA operativo (v1.271.0, 2026-11-25, PR sin mergear)
+
+- **Diagnóstico (solo lectura en producción, 25/11, con la sesión del usuario):** el usuario de Jairo (id 49) es GERENCIA. Tiene Calidad, «Dashboard Clientes» y campañas de Calidad de los 5 clientes, pero **ningún `cliente_*`**: el menú «Dashboard Clientes» lista solo los clientes con ese permiso, así que no le salía ninguno.
+  - El formulario de usuario no ofrecía «Acceso a clientes» a GERENCIA (solo a CLIENTES_DASH).
+  - El rol, además, forzaba Calidad y daba el módulo operativo de Gestión STA.
+- **Pedido de Edwin:** que Jairo vea solo Clientes (dashboards), Tickets y Gerencia, con todos los clientes.
+- **Cambio (autorizado por el usuario):**
+  - `state.js`: GERENCIA sin Calidad forzada y con sus `cliente_*`.
+  - `users.js`: casillas «Acceso a clientes» para GERENCIA al crear, editar y cambiar de rol; la campaña de Calidad ya no es obligatoria; la lista de usuarios muestra sus clientes.
+  - `routes/orlant-sta.js`, `cargas-simultaneas.js` y `orlant-sta.js`: GERENCIA ya no es gestor del STA ni ve su tarjeta. Con ORLANT ve las gráficas del STA dentro del Dashboard del cliente, como el cliente: solo lectura.
+- **Pruebas:**
+  - `faseQA-gerencia-clientes.test.js` (4);
+  - se ajustaron fase144-a5 (un uso más del token verde), fase283 («Acceso a clientes» también para GERENCIA), faseSTA-app y faseSTA (GERENCIA ya no gestiona el STA);
+  - suite completa en verde.
+- **Después del merge, con OK y la sesión del usuario:** marcarle a Jairo todos los clientes, Gerencia y Tickets, quitarle Calidad y verificar con «Ver como».
+
+## Inventario: la cédula del agente nuevo trae el nombre desde Talento humano (v1.272.0, 2026-11-25, PR sin mergear)
+
+- **Pedido de Edwin** (llamada del 25/11): al poner la cédula de un agente en el Inventario, que traiga el nombre desde Talento humano. Antes no existía: el cruce por documento solo lo usaban las «Novedades de Gestión Humana».
+- **Servidor:**
+  - `gh-novedades.nombrePorDocumento`: coincidencia **exacta** del documento sin puntos ni espacios. Devuelve **solo el nombre**, nada más del empleado.
+  - `POST /api/activos/gh-nombre`: solo ADMIN y SISTEMAS. La cédula va en el cuerpo; el log de accesos registra solo la ruta.
+  - **Límite propio**: 20 búsquedas por usuario cada 10 minutos.
+  - Sin Historial. Los errores no repiten la cédula.
+- **Regla si no está en Talento humano:** `CEDULA_SIN_GH = 'avisar'` (decisión del usuario). Se crea el agente con el nombre escrito a mano y aviso. Pasar a `'bloquear'` es cambiar esa constante; la rama ya está en `crearAgente`, por donde pasan las dos formas de crear un agente.
+- **Navegador:** los dos formularios de agente nuevo («Agentes» y «Agente nuevo…» al asignar) buscan al cambiar la cédula.
+  - Llenan el nombre, que se puede corregir, con un aviso verde («Nombre tomado de Talento humano») o ámbar («No se encontró en Talento humano»).
+  - Un nombre corregido a mano no se pisa con otra búsqueda (encontrado en la revisión local).
+- **Pruebas:** `faseGH9-cedula-nombre-inventario.test.js` (7), con cédulas y nombres inventados. Cubren:
+  - encuentra el nombre;
+  - no encontrada: aviso y deja crear;
+  - 403 para otros roles y 401 sin sesión;
+  - formato inválido sin eco;
+  - el límite corta por usuario;
+  - la cédula no aparece en consola ni en el Historial.
+  - **Fallan las 7 contra `main`** (comprobado en un worktree).
+- **Revisión local** (base de demostración y un empleado inventado), a 375, 768 y 1440 px, en claro y oscuro: encontrado, no encontrado y nombre conservado; 0 errores de consola y sin desborde. Capturas fuera del repo, ya borradas.
+
+## Equidad profesionales por mes (v1.273.0, 2026-11-26, PR sin mergear)
+
+- **Pedido de Edwin** (para el 27/11):
+  - cada base se carga por mes, con el selector de mes de las demás cargas;
+  - cargar un mes reemplaza solo ese mes de esa base;
+  - el dashboard filtra por mes, con el último cargado por defecto;
+  - lo ya cargado en producción queda en su mes;
+  - la pantalla de carga «le quedó como rara».
+- **Servidor** (`server/orlant-equidad.js`):
+  - `equidad_citas` gana la columna `mes` (AAAA-MM) y un índice por base y mes;
+  - nueva tabla `equidad_cargas_mes` (base y mes: archivo, citas, fecha y quién cargó);
+  - la carga exige el mes y reemplaza solo esa base en ese mes; si alguna cita no es de ese mes, no carga nada y dice de qué meses son.
+- **Migración idempotente:** cada cita existente toma el mes de **su fecha**, y cada base cargada se registra en los meses que trae. No borra nada; la tabla `equidad_cargas` queda.
+  - Si un archivo traía varios meses, sus citas quedan repartidas por fecha. Es una propuesta: falta decidirlo.
+- **Pantalla de carga** (`centro-equidad.js`):
+  - selector de las 3 bases (con cuántos meses tiene cada una) y la cuadrícula de 12 meses del año elegido arriba, con «Subir» o «Reemplazar» por mes, igual que las demás cargas;
+  - arreglos de lo que se veía raro: la sección no tenía márgenes (vive fuera de `#cc-body`), las tarjetas eran desiguales y el bloque de entidades y la casilla tenían otro estilo.
+- **Dashboard** (por el generador, `scripts/orlant/generar-equidad.js`): filtro «Mes» en la barra de la pestaña. Arranca en el último mes cargado de cada base, y «Todos los meses (acumulado)» suma todos. Los cálculos usan las citas filtradas.
+- **Pruebas:**
+  - `faseEQ5-equidad-por-mes.test.js` (7), con datos inventados. Cubren:
+    - dos meses no se borran;
+    - reemplazar un mes no toca los demás;
+    - una cita de otro mes rechaza la carga;
+    - el estado del dashboard y el filtro de mes de la app generada;
+    - la migración desde el esquema anterior conserva todo y se puede repetir.
+  - **Fallan las 7 contra `main`** (comprobado en un worktree).
+  - EQ2 y EQ3 se ajustaron: las cargas llevan mes y la pantalla tiene cuadrícula.
+- **Revisión local** (base de demostración y citas inventadas de octubre y noviembre), a 375, 768 y 1440 px, en claro y oscuro:
+  - el filtro arranca en noviembre (90 citas); octubre da 120 y «Todos», 210;
+  - 0 errores de consola y sin desborde.
+
+## Gestión STA: trazabilidad de «Actualizar estado», filtro por mes y carga del histórico (v1.274.0, 2026-11-26)
+
+- **Pedidos de Edwin** (llamada del 25/11, 2:45 p. m.). La app cambia solo por `scripts/orlant/generar-sta.js`.
+  1. **Trazabilidad:** cada cambio de estado («Actualizar estado» o la carga de la base) guarda en el historial del caso **quién lo hizo** (`por`: líder o administrador, nunca la asesora). En «Gestionados», el cuadro «Cambios de estado» los lista con fecha, número, cambio, efecto, quién y cómo, filtrado por el buscador de autorización y las fechas.
+  2. **Filtro «Mes»** en «Gráficas» y en «Gestionados», junto a las fechas. Arranca en el mes actual, llena «Desde» y «Hasta», ofrece los meses con gestión y «Todos los meses».
+  3. **Histórico con gestión:** `POST /api/orlant/sta/historico` (solo gestores; `dryRun` revisa sin escribir) y el cuadro «Cargar histórico (con gestión)», que primero muestra la revisión y carga al confirmar. Decisiones del usuario (26/11):
+     - gana la más reciente: orden noviembre → octubre → septiembre, se rechaza lo que ya existe y, dentro del archivo, gana la fecha de gestión más reciente;
+     - «En proceso» y «Sin contacto» quedan **disponibles**, con la gestión vieja en «Gestiones anteriores»: no suman;
+     - el resto entra **gestionado a nombre de su asesora**, en su fecha sin hora, y suma en las gráficas con su estado;
+     - «Agenda InConexion» cuenta **1 cita**;
+     - la asesora se reconoce por el nombre de su usuario de ORLANT;
+     - cada archivo es una carga propia, que se puede eliminar.
+- **Revisión en local, solo lectura** (archivos de Edwin fuera del repo; solo conteos):
+  - noviembre 444 filas, octubre 1.757 y septiembre 4.933;
+  - los 20 asesores coinciden con usuarias de ORLANT, y las 13 codificaciones existen en producción.
+- **Dry-run exacto** (copia local con los 527 casos, las asesoras y las codificaciones de producción, leídos en solo lectura):
+
+  | Archivo | Entran | Gestionados | Disponibles | Citas | Ya existían | Repetidas en el archivo |
+  |---|---|---|---|---|---|---|
+  | Noviembre | 345 | 0 | 345 | 0 | 99 | 0 |
+  | Octubre | 1.499 | 1.132 | 367 | 125 | 226 | 32 |
+  | Septiembre | 4.399 | 4.009 | 390 | 1.348 | 496 | 37 |
+
+  - En total entran **6.243** casos y la base queda con 6.770.
+  - En septiembre también queda fuera 1 fila sin fecha de gestión.
+  - **Ojo:** en noviembre todos los casos están «En proceso» o «Sin contacto», así que quedan disponibles y su gestión de noviembre no suma.
+- **Pruebas:**
+  - `faseSTA10-trazabilidad-mes.test.js` (3);
+  - `faseSTA11-historico-gestion.test.js` (6);
+  - la matriz de acceso declara `/historico`.
+- **Revisión local** (base de demostración y datos inventados), a 375, 768 y 1440 px, en claro y oscuro:
+  - el mes arranca en noviembre;
+  - «Cambios de estado» muestra quién lo hizo y el buscador filtra;
+  - 0 errores de consola y sin desborde.
+- **Pendiente:** la carga en producción espera el «OK cargar» del usuario, con un respaldo de menos de 24 horas.
+
+## Gestión STA: la gestión del histórico de los casos disponibles cuenta (v1.275.0, 2026-11-25)
+
+- **Ajuste del usuario (25/11)** a la carga del histórico (v1.274.0): si una fila «En proceso» o «Sin contacto» trae codificación, el caso sigue quedando **disponible**, pero su gestión **cuenta**:
+  - en las gráficas, en «Gestionados» y en la productividad de su asesora (supervisor), en su fecha;
+  - en el resumen del cliente de ORLANT (`/resumen`, `porTipi`, `porDia`, agendas, citas y efectividad).
+  - Sin codificación, la gestión no suma (igual que antes).
+- **Cómo:** la gestión vieja va a `prev` con la marca `cuenta: true` (y `citas` = 1 si es «Agenda InConexion»). La app la suma como una gestión «virtual» (`gestHistCuenta`); en «Gestionados» no se puede marcar ni regresar. La vista del cliente (`vista=cliente`) solo lleva esas gestiones recortadas (sin observación).
+- La revisión (`dryRun`) informa `cuentanDisponibles`.
+- **Pruebas:** `faseSTA11-historico-gestion.test.js` (7).
+- **Fuera de alcance:** la pestaña «Gestionados» de la propia asesora sigue mostrando solo los casos que tiene a su nombre.
+
+## Gestión STA: límite de 8 MB para «Cargar histórico» (v1.275.1, 2026-11-25)
+
+- **Carga real del histórico (OK del usuario, 25/11)**, por la interfaz y con la sesión del usuario en Brave. Antes de confirmar cada archivo se comprobó que la revisión diera los números aprobados:
+  - Noviembre: 345 entran, todos disponibles y con su gestión contada, 117 citas, 99 ya existían. **Cargado**; cuadró igual en la revisión y en la carga.
+  - Octubre: 1.499 entran (1.132 gestionados y 367 disponibles que cuentan), 130 citas, 226 ya existían y 32 repetidas. **Cargado**; también cuadró.
+  - Septiembre: la revisión respondió 413 («Cuerpo de la petición demasiado grande»). Sus 4.933 filas pesan unos 2,4 MB y `/api/orlant/sta/historico` tenía el límite normal de 2 MB. No se escribió nada y la carga **se detuvo**.
+  - Producción quedó con 2.371 casos (527 + 345 + 1.499).
+- **Arreglo:** `/api/orlant/sta/historico` pasa a `RUTAS_LIMITE_MAYOR` (8 MB), igual que `/api/orlant/sta/cargas`.
+- **Pruebas:** `faseSTA13-limite-historico.test.js` (2): más de 2 MB entra; más de 8 MB sigue dando 413.
+- **Pendiente:** cargar septiembre después del deploy. Hay que recargar Brave y volver a iniciar sesión.
+
+## Cierre del 25/11 en la tarde: histórico del STA en producción y PR del día (solo docs, 2026-11-25)
+
+- **Estado de los PR del día:** las entradas de arriba quedaron con «PR sin mergear». Ya están mergeados y desplegados, y producción va en **1.275.1**:
+  - #959 (1.270.0);
+  - #960 (1.271.0, Gerencia para Jairo);
+  - #961 (1.272.0);
+  - #962 (1.273.0, Equidad por mes);
+  - #963 (1.274.0);
+  - #964 (1.275.0);
+  - #965 (1.275.1).
+  - Cada uno con CI verde, `git ls-remote` + `--match-head-commit` y `/api/health` comprobado. Los deploys salieron al primer intento.
+- **Respaldo antes de la carga:** el último era del 25/11 a las 03:17 UTC (menos de 24 h, subida a S3 OK), así que no hizo falta uno inmediato.
+- **Histórico del STA cargado** por la interfaz, con la sesión del usuario en un perfil aparte de Brave (borrado al terminar):
+  - noviembre: 345 casos (todos disponibles con su gestión contada) y 117 citas;
+  - octubre: 1.499 casos (1.132 gestionados y 367 disponibles que cuentan) y 130 citas;
+  - septiembre: 4.399 casos (4.009 gestionados y 390 disponibles que cuentan) y 1.418 citas;
+  - el script comparaba la revisión con la tabla aprobada antes de pulsar «Cargar», y la carga real dio lo mismo;
+  - resultado: 6.770 casos y resumen del cliente con 1.736 agendas, 1.738 citas y 26,6 % de efectividad;
+  - entre octubre y septiembre se asignaron 12 casos disponibles (actividad normal de la plataforma).
+- **Equidad para el cliente y por mes:** en producción (#950 y #962).
+- **Pendiente:** verificar con «Ver como» los permisos de Jairo (clientes, Gerencia y Tickets, sin Calidad).
+- **Sin mergear:** #966 («Gestionados» de la asesora con el histórico, 1.276.0).
+
+## Gestión STA: «Gestionados» de la asesora con sus gestiones del histórico (v1.276.0, 2026-11-25, PR sin mergear)
+
+- **Faltaba:** la v1.275.0 sumaba las gestiones del histórico que cuentan en lo que ve la supervisora y en el resumen del cliente. La asesora solo recibía sus casos asignados (`estadoAsesor`), así que su «Gestionados», «Mi efectividad» y «Mis codificaciones» no las mostraban.
+- **Arreglo:** `estadoAsesor` devuelve `histCuenta`. Son las gestiones con `cuenta: true` cuyo `agente` es ella, de cualquier caso, y llevan solo número, codificación, fecha y citas. La app las suma (`S.histCuenta`) en «Gestionados».
+- **Riesgo bajo:** la asesora ve el número de autorización de casos que ya no tiene asignados. Ella misma los gestionó, y no recibe observación ni datos del caso. El caso no entra en su bandeja.
+- **Pruebas:** `faseSTA11-historico-gestion.test.js` (9). Revisión local con base demo y datos inventados a 375, 768 y 1440 px, en claro y oscuro: 10 reales + 5 del histórico = 15 en el contador, la lista y «Gestiones»; 0 errores de consola y sin desborde.
+
+## Wolkvox ORLANT: el Flujo también va por la lista de módulos (Fase N3b, v1.277.0, 2026-11-26, PR sin mergear)
+
+- **Pedido del usuario (26/11):** poder encender WhatsApp (`chat_1`) solo en la réplica «ORLANT PRUEBAS API». Antes, con `WOLKVOX_ORLANT_AUTO_ACTIVO=1`, el Flujo (`skill_1`, una consulta por día) corría siempre.
+- **Cambio:** el destino `orlant_replica` lleva `flujoPorModulos: true` y `flujoEnLista()` (`server/wolkvox-destinos.js`). El programador y «Ejecutar ahora» (suelto y «todos») de ORLANT corren el Flujo solo con `flujo` en `WOLKVOX_ORLANT_AUTO_MODULOS`. Si la lista no se puede leer, no corre nada. La ruta responde 409 con «no está «flujo» en WOLKVOX_ORLANT_AUTO_MODULOS».
+- **MOBILIZE sin cambios:** réplica y real siguen corriendo el Flujo solo con su interruptor (probado).
+- **Pruebas:** `faseN3b-orlant-flujo-por-modulos.test.js` (6) con Wolkvox falso y datos inventados; `faseN6` ajustada (su lista ahora incluye `flujo`).
+- **Nada creado en SSM ni encendido.** Encender WhatsApp sigue esperando el OK del usuario.
+
+## Aurora por API: réplica oculta y operación AURORA (Fase AU1, v1.278.0, 2026-11-26, PR sin mergear)
+
+- **Autorización escrita del usuario (26/11):** solo la réplica oculta «CLINICA AURORA PRUEBAS API»; el Aurora real NO. Anotada en `CLAUDE.md`.
+- **Migración `faseAU1_replica_aurora_api_v1`** (`server/db.js`): fila interna con `replicaDe: 'CLINICA AURORA'`, módulos de tráfico de llamadas, de WhatsApp (con tiempos) y Tipificación, y el tablero con SOLO las pestañas Tráfico de Llamadas, Tráfico de WhatsApp y Tipificación copiadas del tablero de Aurora, con los paneles apuntando a la réplica. Aurora no tiene perfil en `plantillas-cliente`, por eso se copia su tablero actual. Idempotente; solo LEE Aurora.
+- **Operación `AURORA`** en `OPERACION_DE_CAMPANA` (`server/wolkvox.js`): «Diagnóstico de red» (solo el servidor) y «Probar» (1 consulta). Sin consulta automática: Aurora no es un destino, «Ejecutar ahora» da 404.
+- **SSM:** `WOLKVOX_AURORA_TOKEN` y `WOLKVOX_AURORA_SERVIDOR`, por crear por el usuario. Nada creado.
+- **Pruebas:** `faseAU1-wolkvox-aurora.test.js` (10) con red y fetch falsos y datos inventados; listas de clientes ajustadas en 7 pruebas viejas (la réplica aparece solo para el administrador).
+- **Límite conocido:** las reglas que dependen del nombre «CLINICA AURORA» (salida provisional, skills con nombre) no se aplican solas a la réplica; se revisan en la fase del destino automático.
+
+## Se retira la réplica «MOBILIZE PRUEBAS API» (Fase W9, v1.279.0, 2026-11-26, PR sin mergear)
+
+- **Pedido del usuario (26/11):** retirar la réplica (tablero y corridas) y dejar el MOBILIZE real exactamente igual.
+- **SSM (lo hizo el usuario, 26/11):** `WOLKVOX_AUTO_ACTIVO=0` y `WOLKVOX_AUTO_MODULOS=ninguno`. El real sigue con `WOLKVOX_REAL_ACTIVO=1`.
+- **Migración `faseW9_retirar_replica_mobilize_v1`:** `dashboard = 0` en su fila del registro. Sale de las tarjetas de tableros (`listaClientes`). Su fila (sigue interna), su `dashboards_config` y todos sus datos quedan: no se borró nada. Idempotente.
+- **Sin cambios en el programador ni en el código del real.** Revisado: sin la réplica no se escribe la marca de su franja, pero el real y cada módulo tienen la suya, así que un reinicio en la misma hora no repite consultas.
+- **Se pierde:** «Ejecutar ahora» (solo réplica), puntualidad por `agent_7` (apagada), entrada del agente de la oficina (apagada) y la tarjeta de la réplica. `/api/wolkvox/estado?campana=MOBILIZE PRUEBAS API` sigue sirviendo para revisar el real.
+- **Pruebas:** `faseW9-retirar-replica-mobilize.test.js` (3): migración sin borrar e idempotente; réplica en 0 y real en 1 corre una vez por franja, también tras un reinicio en la misma hora; `/wolkvox/estado` sigue. Ajustadas 5 pruebas de listas de clientes.
+
+## ORLANT, tarjeta «Equidad profesionales» en el menú (Fase EQ3, v1.280.0, 2026-11-26, PR sin mergear)
+
+- **Pedido de Edwin (reunión 26/11, aclarado por el usuario):** una tarjeta «Equidad profesionales», igual que las demás del menú (como «Gestión STA»), que al hacer clic abra la vista por mes con sus 3 pestañas.
+- **Cambio:** `public/js/orlant-equidad.js` suma `eqPintarTarjeta()` (la pone en el menú solo si `GET /api/orlant/equidad/estado` responde: el servidor decide quién la ve), `openOrlantEquidad()` / `closeOrlantEquidad()` y la pantalla `#eq-overlay` en `index.html` (mismo armazón que STA, cierra con Escape). La vista es la misma de la pestaña (`EQ_MARKUP` + `eqCrearApp`). La pestaña del Dashboard, la carga y los datos no cambian.
+- **Pruebas:** `faseEQ3-equidad-tarjeta.test.js` (5).
+- **Revisión visual local** (copia de la base demo + citas inventadas, Brave sin ventana): 375, 768 y 1440 px, claro y oscuro; la tarjeta aparece, abre la vista con sus 3 pestañas y «Noviembre 2026», sin desborde horizontal, cierra con Escape, 0 errores de consola.
+
+## Malla de turnos: horario y pausas en un solo cuadro, con duración de pausas (Fase M2, v1.281.0, 2026-11-26, PR sin mergear)
+
+- **Pedido de Edwin (reunión 26/11), OK del usuario a la propuesta:** «Pausas, almuerzo y horas» a la derecha del cuadro principal, en un solo lugar y sin duplicar; un campo de duración que elija el líder.
+- **Cambio:** `mallaHorarioTablaHtml()` / `mallaFilaDiaHtml()` (`public/js/malla.js`): una fila por día con Trabaja, Entrada, Salida, Pausa activa 1 (hora + duración), Almuerzo (hora + 30 min/1 h), Pausa activa 2 (hora + duración) y Horas; festivos sin pausas. Se quita el `<details>` aparte. `malla-logic.js`: `MALLA_PAUSA_OPCIONES` (5, 10, 15, 20, 30), `mallaPausaMin()`, `pausa1Min`/`pausa2Min` validados y guardados (sin elegir: 15 y 10, como antes); la duración cuenta para «dentro del turno» y el orden del día. El texto de la asesora muestra inicio y fin de cada pausa. Horas sin cambios. Sin migración: lo guardado antes se lee con 15 y 10.
+- **CSS:** `.ml-tabla-dia`; ≤900 px cada día es una tarjeta (un día de descanso muestra solo «Trabaja»); ≤600 px cada pausa en su fila; 44 px en el celular.
+- **Pruebas:** `faseM2-malla-pausas-un-cuadro.test.js` (6); ajustadas `faseE5-malla-pausas` y `faseQA-auditoria-24nov`.
+- **Revisión visual local** (copia de la base demo + un grupo inventado, Brave sin ventana): 375, 768 y 1440 px, claro y oscuro; una sola tabla, sin desborde, desmarcar un día deja solo «Trabaja», la duración elegida se lee bien, 0 errores de consola.
+
+## Aurora por API: destino de la réplica, apagado (Fase AU2, v1.282.0, 2026-11-26, PR sin mergear)
+
+- **Autorización escrita del usuario (26/11):** consulta automática de `skill_1`, `cdr_1` y `chat_1` de `inconexion-aurora` (`wv0071`), guardando SOLO en «CLINICA AURORA PRUEBAS API» Flujo, Tráfico y Tipificación de llamadas y WhatsApp; apagada hasta su OK. Anotada en `CLAUDE.md`.
+- **Prueba autorizada en producción (26/11, sesión del usuario en Brave, perfil aparte borrado):** estado Sí/Sí (tras el deploy de 1.281.0, que recargó SSM); «Diagnóstico de red» DNS/TCP/TLS OK; 3 «Probar» del 25/11, 3 consultas: `skill_1` 13 skills (entre ellas LINEA DE ENTRADA, CONFIRMACIONES WHATSAPP, RECORDACIONES 3 DIAS y WHATSAPP; campos con `skill_id` y `skill_name`), `cdr_1` 361 filas (con `skill_name` y `agent_name`), `chat_1` 290 filas (con `skill_id`, sin `skill_name`). Sin valores ni datos de pacientes.
+- **Cambio:** destino `aurora_replica` (`server/wolkvox-destinos.js`, módulos `cdr` y `whatsapp`, Flujo por la lista, `filtros` de Edwin); `server/wolkvox-agentes.js` (lista editable de agentes, mapa `skill_id` → nombre desde `skill_1`, filtros); Flujo solo LINEA DE ENTRADA; CDR solo LINEA DE ENTRADA y «-» y agentes elegidos; `chat_1`: tráfico y tiempos de los 3 skills sin filtro de agente y Tipificación de WhatsApp con filtro; sin agentes elegidos, la Tipificación no se escribe. Programador: `correrReplicaInterna('aurora_replica')` después de ORLANT. Rutas `GET/PUT /api/wolkvox/agentes` (solo admin; Historial `WOLKVOX_AGENTES`). Ventana de Wolkvox: sección «Agentes de Inconexión».
+- **Pruebas:** `faseAU2-aurora-replica-auto.test.js` (8) con Wolkvox falso y datos inventados; ajustadas `faseAU1`, `faseN5`, `faseA24` y la matriz de acceso.
+- **Revisión visual local** (sección de agentes, agentes inventados): 375, 768 y 1440 px, claro y oscuro; agregar y guardar funcionan; 0 errores de consola. Visto de paso: en 375 px los 4 botones de abajo de la ventana de Wolkvox no caben («Probar» queda cortado); ya pasaba antes, no se tocó.
+- **Nada creado en SSM ni encendido.**
+
+## ORLANT Equidad: cuadro en la pestaña que abre la vista; botones de Wolkvox en el celular (Fase EQ4, v1.283.0, 2026-11-26, PR sin mergear)
+
+- **Pedido del usuario (26/11):** quitar la tarjeta «Equidad profesionales» del menú principal (v1.280.0); dentro del Dashboard de ORLANT, en su pestaña, un cuadro con ese título que al hacer clic abra la vista por mes con sus 3 pestañas. Sin cambiar la carga ni los datos.
+- **Cambio:** `equidadCuadroHtml()` (`public/js/orlant-equidad.js`): un `<button>` `aurora-card` con el título, las bases y el total de citas; abre `#eq-overlay` (la misma vista: `EQ_MARKUP` + `eqCrearApp`). Se quitan `eqPintarTarjeta`, `EQ_TARJETA` y el gancho de `dashboards-core.js`. Al cerrar encima del Dashboard, el fondo sigue sin scroll y el foco vuelve al cuadro.
+- **De paso:** ventana de Wolkvox a ≤480 px: los botones en 2 columnas de 44 px (antes «Probar» quedaba cortado), en el orden de siempre.
+- **Pruebas:** `faseEQ4-equidad-cuadro-pestana.test.js` (6); se retira `faseEQ3-equidad-tarjeta.test.js`.
+- **Revisión visual local** (copia de la base demo + citas y agentes inventados, Brave sin ventana): 375, 768 y 1440 px, claro y oscuro; sin tarjeta en el menú, el cuadro abre la vista con Enter, Escape cierra solo la vista y el foco vuelve al cuadro, sin desborde; los botones de Wolkvox caben; 0 errores de consola.
+
+## Aurora réplica: CDR por semanas (Fase AU3, v1.283.1, 2026-11-26, PR sin mergear)
+
+- **Por qué:** en el histórico de 2026 de la réplica «CLINICA AURORA PRUEBAS API» (autorización escrita del usuario, 26/11), el `cdr_1` del mes completo de octubre pasó los 30 s (`tiempo_agotado`); junio tardó 27,7 s.
+- **Cambio:** el destino `aurora_replica` lleva `cdrDiasPorConsulta: 7`; `correrCdr` pide el mes en tramos de 7 días (`tramosCdr`), junta las filas en memoria y escribe el mes una sola vez. Si un tramo falla, el mes queda sin cambios y no se piden más tramos (sin reintentos). El tope del día cuenta 5 consultas por mes para el CDR de Aurora (`consultasCdrPorMes`). MOBILIZE (réplica y real) y ORLANT siguen con 1 consulta por mes. No se sube el tiempo máximo de 30 s.
+- **Consultas:** 5 por mes de 29–31 días, 4 en febrero; las corridas automáticas (00:05, 7:00 y 13:00) del mes en curso gastan hasta 5 en vez de 1.
+- **Chats de otro mes (OK del usuario, 26/11):** el `chat_1` de octubre de Aurora trajo 3 grupos día-cola de otro mes y el mes se rechazaba entero. Ahora esos chats se descartan y se cuentan en el Historial («N chats de otro mes fuera»); el mes solo se rechaza si ninguno cae dentro. Vale para las réplicas con WhatsApp (Aurora y ORLANT).
+- **Pruebas:** `faseAU3-aurora-cdr-por-semanas.test.js` (5) con Wolkvox falso y datos inventados.
+
+## Aurora réplica: espera de 2 min en «Ejecutar ahora» (Fase AU4, v1.283.2, 2026-11-26)
+
+- **Por qué:** autorización escrita del usuario (26/11) para acelerar el histórico de 2026 de la réplica «CLINICA AURORA PRUEBAS API».
+- **Cambio:** el destino `aurora_replica` lleva `esperaEjecutarMs: 2 min`; la ruta `POST /wolkvox/auto/ejecutar` usa la espera del destino (los demás, 10 min). El candado (una consulta detrás de otra) no cambia. Anotado en `CLAUDE.md` (ampliación de la excepción del histórico de Aurora).
+- **Pruebas:** `faseAU4-aurora-espera-2min.test.js` (2): Aurora pide 2 min, ORLANT réplica 10 min, Aurora real 404.
+
+## Dry-run del borrado de la réplica de MOBILIZE (Fase W10a, v1.283.3, 2026-11-26, SOLO LECTURA)
+
+- **Por qué:** el PR del borrado (Fase W10, #978) necesita el inventario con las cifras de producción antes del «OK borrar». Este PR solo trae la lectura, para desplegarla antes.
+- **Cambio:** `server/inventario-replica-mobilize.js` (solo `SELECT COUNT(*)`) y `GET /api/wolkvox/replica-mobilize/inventario` (solo administrador completo): por tabla con `campana`/`cliente`, filas de la réplica y del MOBILIZE real; registro, login de agentes, asesoras, permisos e Historial que la nombra. Solo conteos.
+- **Pruebas:** `faseW10a-inventario-replica-mobilize.test.js` (3): no escribe nada (huella de toda la base antes y después, también por la ruta), el módulo no tiene escrituras, cliente 403 y sin sesión 401. `fase118` declara la ruta.
+
+## Aurora réplica: abandonadas y ATA del WhatsApp desde skill_1 (Fase AU5, v1.284.0, 2026-11-26, PR SIN mergear)
+
+- **Pedido:** revisar Tráfico de Llamadas, Tráfico de WhatsApp y Tipificación de la réplica «CLINICA AURORA PRUEBAS API» contra el Aurora real y llenar lo que ya venga en `skill_1`, `cdr_1` o `chat_1` (sin consultas nuevas). Nivel de servicio fuera (Edwin: sale de otra base).
+- **Revisión (por el código y los campos conocidos):**
+  - Tráfico de Llamadas (`skill_1`): total, contestadas, abandonadas, % abandono, ASA y ATA ya se llenan. **AHT (TMO) y WAIT_TIME vacíos:** no vienen en `skill_1` ni en `cdr_1` ni en `chat_1`; en MOBILIZE salen de `skill_7`, que no está autorizado para Aurora. `cdr_1` trae la duración de cada llamada (`time_seg`), pero no es el AHT de Wolkvox: no se usa.
+  - Tráfico de WhatsApp (`chat_1`): recibidos, contestados y ASA (primera respuesta) se llenan. **Abandonadas y ATA estaban vacíos** y sí vienen en `skill_1` (una fila por skill y día también para las skills de WhatsApp, como el archivo de Skills con el que se carga el Aurora real): se agregan. **AHT vacío:** `chat_1` trae `time_on_agent` y `chat_duration`, pero no se sabe cuál equivale al AHT del real: queda para Edwin.
+  - Tipificación (`cdr_1`, `chat_1`): pasa por el mismo lector que la carga manual; no hay indicadores vacíos (la pestaña no muestra duraciones; las «únicas» son solo de MOBILIZE).
+- **Cambio:** `server/wolkvox-wa-skill1.js`. El Flujo de Aurora guarda, antes de descartar las skills de WhatsApp de la lista, solo abandonadas y ATA por día y skill en `wolkvox_wa_skill1_dia`, y completa el Tráfico de WhatsApp ya cargado. El módulo WhatsApp completa sus filas día-cola con esos números antes de escribir. Sirve en los dos órdenes. Nunca recibidos − contestados; sin dato, vacío. ORLANT y MOBILIZE no cambian.
+- **Después del merge:** el histórico ya cargado necesita el Flujo de cada mes otra vez (31 consultas por mes) para completar el WhatsApp; las corridas automáticas lo hacen solas para el mes en curso.
+- **Pruebas:** `faseAU5-aurora-whatsapp-abandono.test.js` (4), Wolkvox falso y datos inventados.
+
+## Gestión STA: gráficas pedidas por Edwin (Fase STA13, v1.285.0, 2026-11-26)
+
+- **Pedido (Edwin, reunión 26/11, urgente: Jairo entrega el STA el 27/11):** en Gráficas (admin) y en la vista del cliente de ORLANT, 2 gráficas de barras de agendas (por entidad y por servicio) y, después de Codificación, 2 de gestiones (por entidad y por servicio); números sobre barras y porciones en todas las gráficas del STA; Codificación con TODAS las codificaciones (sin «Otros»). Sin cambiar datos.
+- **Cambio:** solo visual, en el generador `scripts/orlant/generar-sta.js` (sección 8i) y lo regenerado (`public/js/orlant-sta-app.js`, `public/css/orlant-sta-app.css`). Agendas = gestiones efectivas (con sus citas en la etiqueta); gestiones = todas las filtradas. Dona: número sobre las porciones de ≥ 4 % (las demás, en la leyenda). Columnas con más de 14: si caben (≥ 30 px). Líneas: número en cada punto si caben (≥ 26 px por punto; con más de 2 series, sin los ceros). Todo a 12 px o más (regla de contraste).
+- **Pruebas:** `faseSTA13-graficas-edwin.test.js` (5) y las del STA (el generador reproduce exactamente lo publicado). Revisión visual local con Playwright y Brave, datos INVENTADOS (600 casos, 12 codificaciones, 9 entidades), 375/768/1440 en claro y oscuro: sin errores de consola, 12 codificaciones en la dona, sin «Otros». A 375 px el arnés ya tenía desborde horizontal antes del cambio (los filtros), no lo trae este cambio.
+
+## Gestión STA: agendas con un solo número y sin gráficas por fecha (Fase STA14, v1.286.0, 2026-11-27)
+
+- **Pedido (Edwin, 27/11, urgente, antes del Inventario):** en Gráficas (admin) y en la vista del cliente de ORLANT, (1) en «Agendas por entidad» y «Agendas por servicio», un solo número por barra: el de citas (el más alto), con la etiqueta «agendas» («71 agendas» en vez de «70 agendas · 71 citas»); largo y orden por ese número; sin la palabra «citas» en esas gráficas, ni en el subtítulo. (2) gestiones por entidad y por servicio solo con el número de gestiones (ya era así: se deja con prueba); (3) recuadros de arriba sin «Agendas (efectivas)» ni «Fuera de gestión», y «Citas agendadas» pasa a llamarse «Agendas»; (4) quitar «Por fecha ingreso STA», «Por fecha autorización» y «Por fecha expiración». Sin cambiar datos.
+- **Cambio:** solo en el generador `scripts/orlant/generar-sta.js` (sección 8i y nueva 8j) y lo regenerado (`public/js/orlant-sta-app.js`). `valAgendas(o) = max(casos agendados, citas)`: en la práctica las citas; si un grupo tuviera menos citas registradas que casos agendados (gestiones viejas sin citas), no muestra menos agendas que casos. Subtítulo: «Agendas de las gestiones efectivas, por entidad/servicio». «Agendas por asesor» no se tocó (no estaba en el pedido; sigue con «N agendas · M citas»). Las dos vistas montan el mismo `STA_MARKUP`.
+- **Recuadros:** `L()` en la sección 8j sobre `grKpis` (el «Fuera de gestión» lo había agregado la sección 8 del generador). La Efectividad sigue como «citas ÷ gestiones» (no estaba en el pedido).
+- **Pruebas:** `faseSTA14-agendas-un-numero.test.js` (6, corre la función publicada con gestiones inventadas) y las del STA (el generador reproduce exactamente lo publicado).
+- **Revisión visual local** (copia de la base demo con 400 casos INVENTADOS: 58 agendados, 79 citas; Playwright con Brave sin ventana): admin › Gráficas y vista del cliente, 375/768/1440 en claro y oscuro. Barras «N agendas» que suman 79, sin «citas» en esas tarjetas, sin las 3 gráficas por fecha, sin desborde y 0 errores de consola.
+
+## Gestión STA: agendas por asesor con un solo número y gestiones por día sin citas (Fase STA15, v1.287.0, 2026-11-27)
+
+- **Pedido (Edwin, 27/11, urgente):** «Agendas por asesor» igual que por entidad y por servicio (un solo número, «N agendas» con el valor de citas, largo y orden por ese número, sin «citas» ni en el subtítulo); «Gestiones por día» solo con la línea de Gestiones (sin la de Citas ni su leyenda) y subtítulo «Casos codificados cada día hábil». En Gráficas (admin) y vista del cliente de ORLANT. Sin cambiar datos.
+- **Cambio:** sección 8k del generador `scripts/orlant/generar-sta.js` y lo regenerado (`public/js/orlant-sta-app.js`). Usa el mismo `valAgendas` de la STA14 (max(casos agendados, citas)); subtítulo «Agendas de cada asesor»; el aviso vacío ya no dice «ni citas». La Efectividad (citas ÷ gestiones) no cambia.
+- **Pruebas:** `faseSTA15-agendas-asesor-gestiones-dia.test.js` (3); ajustada la del aviso vacío en la prueba del 25/11.
+- **Revisión visual local** (copia de la base demo con 400 casos INVENTADOS, Playwright con Brave): admin y cliente, 375/768/1440 en claro y oscuro: «79 agendas» por asesor, una sola línea por día, sin «citas» en esas tarjetas, 0 errores de consola.
+
+## Malla de la asesora: horario y pausas en columnas (Fase M3, v1.288.0, 2026-11-27)
+
+- **Pedido (Edwin, 27/11):** en «Mi malla» («Esta semana») el horario salía pegado a las pausas («08:30 – 17:30Pausa 10:30–10:45 · Almuerzo…»). Columnas con encabezado y línea vertical suave: Horario | Pausa 1 | Almuerzo | Pausa 2; en descanso, «Descanso» en Horario y lo demás vacío; en el celular (375 px), el horario y debajo una pausa por línea, sin desbordar. «Puntual» y novedades igual. Sin cambiar datos.
+- **Cambio:** `public/js/malla-logic.js` (`mallaPausasPartes`, `mallaColsPausaSemana`: solo las columnas que tiene la semana, en orden), `public/js/malla.js` (`mallaMiaHtml`: una celda por columna, `data-etq` para el celular; la celda de puntualidad sigue al final) y `public/css/styles.css` (línea `border-left` con `--c-border-soft`; ≤ 600 px cada día es un bloque y cada pausa lleva su nombre; celdas vacías ocultas en el celular).
+- **Pruebas:** `faseM3-malla-asesor-columnas.test.js` (3); ajustada `faseE5-malla-pausas` (antes esperaba la línea pegada).
+- **Revisión visual local** (la función real con un horario INVENTADO, estilos de la app, un día «Puntual»; Playwright con Brave): 375/768/1440 en claro y oscuro: columnas con encabezado, descanso solo en Horario, en 375 una pausa por línea, sin desborde y 0 errores de consola.
+## Centro de cargas: cuadrito «Equidad profesionales» (Fase EQ6, v1.291.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (Edwin, 27/11):** en el Centro de cargas de ORLANT, un cuadrito «Equidad profesionales» al lado del de Calidad, con el mismo estilo (estado «Al día» o «Pendiente», meses con datos en 2026 y última carga); la sección de Equidad sale solo al hacer clic, como Calidad, y no siempre abierta. Sin cambiar la carga ni los datos.
+- **Cambio:** `public/js/centro-equidad.js` (`ccEquidadResumenAnio`, `ccEquidadTarjetaHtml`, `CC_EQUIDAD_ID = 'equidad'`, `ccEquidadMostrar`; `#cc-equidad` queda oculto salvo con el cuadrito abierto) y `public/js/centro-cargas.js` (el cuadrito va después de Calidad o al final; `_ccEsEquidad` / `_ccRenderEquidad` con migas y «Módulos»). «Al día»: cada base tiene el mes anterior cargado (en un año pasado, si tiene datos); si no, «Pendiente». Mismas rutas de carga.
+- **Pruebas:** `faseEQ6-equidad-cuadrito-centro.test.js` (3).
+- **Revisión visual local** (copia de la base demo, 72 citas INVENTADAS por la API en sep y oct de 2026, Playwright con Brave): 375/768/1440 en claro y oscuro: el cuadrito sale después de Calidad («Al día», 2 meses, última carga), la sección cerrada hasta el clic, abierta con 3 bases y 12 meses, «Módulos» la vuelve a cerrar; sin desborde y 0 errores de consola.
+## Inventario de sistemas con la apariencia del HTML de Edwin (Fase INV1, v1.292.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (Edwin, 26/11; parte 1 del usuario, 27/11):** que el Inventario de sistemas se vea como su HTML (`docs/gestion-humana/Plataforma_InConexion.html`, ignorado), sin cambiar datos.
+- **Cambios (`public/js/activos.js`, `public/css/styles.css`, `public/css/paleta.css`, `public/index.html`):**
+  - Tema oscuro siempre, solo dentro de `#activos-overlay`. No copia colores: `#activos-overlay` se suma al selector de cada bloque `:root[data-theme="dark"]` de `paleta.css` y `styles.css` (la primera versión los copiaba y rompía 9 pruebas de la paleta, de tokens y del bloque claro de la Fase 348, que debe ser el último de la hoja).
+  - Panel general sin los dados de baja (siguen en la lista y el Historial).
+  - Menú en secciones plegables («Menú», «Ciclo de elementos», «Gestión») con los pasos 1–5, contadores y «Usuario: …» al pie. En el celular se ve todo. La revisión visual encontró que plegar no ocultaba nada (`.ac-menu-btn{display:flex}` iba después de `.ac-menu-oculto`): ahora `.ac-menu-btn.ac-menu-oculto`.
+  - «← Volver a …» desde la vista «Inventario».
+  - Botones laterales del HTML de Edwin dentro de `#activos-overlay` (después del `.modal`, así entran en la trampa de Tab y desaparecen al cerrar): «Menú» (muestra u oculta el menú, `aria-expanded`), «Inicio» (cierra el Inventario y vuelve a SinCo, como el «Volver al menú principal» de Edwin) y el flotante «Inventario» (abre la vista Inventario; si ya está abierta, vuelve a la anterior; `aria-pressed`). En ≤ 760 px van abajo, solo con ícono (44 px). Hover solo con mouse.
+- **Pruebas:** `faseINV1-inventario-oscuro` (3), `faseINV1-panel-sin-baja`, `faseINV1-menu-usuario`, `faseINV1-volver`, `faseINV1-menu-plegable` y `faseINV1-botones-laterales` (4). Suite completa: 3733 pruebas, 0 fallos.
+- **Revisión visual local** (copia de la base demo en el puerto 3456, 18 elementos, 3 agentes y movimientos INVENTADOS por la API; Playwright con Brave sin ventana): 375, 768 y 1440 px con SinCo en claro y en oscuro; panel, menú plegable con usuario, «Volver», Libres/Asignados/En reparación/Malos, Agentes, Actas, Ajustes, Historial y Registrar. 0 errores de consola, sin scroll horizontal, ningún control queda tapado por los botones (al centrarlo), plegar y desplegar funcionan, «Inicio» cierra y SinCo conserva su tema. Las 39 capturas son idénticas con SinCo en claro y en oscuro. Teclado: los 3 botones se alcanzan con Tab y el foco no sale de la ventana.
+## Inventario: campos obligatorios y «Se asigna a agentes» (Fase INV2, v1.293.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (parte 2 del usuario, 27/11):** todos los campos obligatorios y tecnologías nuevas asignables a agentes, como el HTML de Edwin (`reqCheck`: «Todos los campos son obligatorios. Faltan: …»; editor de tipos con «Se asigna a agentes», bloqueado si ya hay registros). Va después de #982 (INV1, 1.287.0).
+- **Servidor:** `validar(..., { completo })` en `POST /activos` y `PUT /activos/:id`: los de siempre (marca, modelo, serial, sede, operación, propietario), los campos visibles del tipo y observaciones; precio solo si es propio (InConexion o vacío), renta mensual solo si es de un proveedor. Error con los nombres (`faltanTexto`). `importar()` no cambia (filas incompletas = «datos pendientes»). Columna `activos_tipos.asignable` (se agrega una vez en `crearTablas`, sin borrar nada: 1 para todos, 0 para ADMINISTRABLE e inmuebles); `asignar()` la respeta; `validarTipo` acepta `asignable` (por defecto Sí, no cambia si el tipo tiene elementos, nunca en administrables ni inmuebles); `/activos/config` trae `elementos` por tipo en `tiposTodos`.
+- **Interfaz:** Registrar marca los campos que faltan (`.ac-falta`, `aria-invalid`), enfoca el primero y oculta precio o renta según el propietario; editor de tipos con la casilla; tarjetas «Se asigna a agentes.» / «Componente del inventario…»; asignar desde el agente y desde el elemento solo para los tipos que se asignan.
+- **Pruebas:** `faseINV2-obligatorios-tecnologias.test.js` (6). Las pruebas del Inventario que creaban elementos con datos mínimos usan `tests/helpers-activos.js` (`completar`, `completarEdicion`; `crearIncompleto` = como la importación, para las de datos pendientes, RAM sin dato y calidad de los datos).
+- **Revisión visual local** (copia de la base demo, datos INVENTADOS, Playwright con Brave): 375, 768 y 1440 en claro y oscuro: registrar vacío marca los campos y dice cuáles faltan, precio/renta cambian con el propietario, el registro completo entra, «Nueva tecnología» marcada por defecto, Torre bloqueada, sin casilla en administrables, la tecnología «Cargador demo» (no asignable) no sale para asignar; 0 errores de consola, sin desborde.
+- **Pendiente de decidir:** si los proveedores, sedes u operaciones de producción están vacíos, no se podrá registrar hasta llenarlos en Ajustes (el mensaje lo dice).
+
+## Inventario: actas «Por completar» (Fase INV4, v1.294.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (parte 4 del Inventario, HTML de Edwin):** el acta automática nace «Por completar»; se completa (fecha del acta, quién entrega o recibe por Sistemas, técnico o proveedor en reparación y recibo, observaciones), se genera el PDF y queda «Por firmar»; subida la firmada, «Firmada». Es lo que `docs/gestion-humana/inventario-diferencias.md` (fila 7) dejaba sin equivalente.
+- **Servidor (`server/activos-actas.js`, `server/routes/activos.js`, `server/activos-panel.js`):** columnas nuevas `generadaEn`, `generadaPor`, `fechaActa`, `entrega`, `observaciones` (solo agrega columnas; las manuales y las ya firmadas quedan como generadas, es decir «por firmar»/«firmada»; las automáticas sin firmar quedan «por completar»). `POST /activos/actas/:id/completar` (mismo permiso que las demás rutas del Inventario, valida fecha no futura, quién ≥ 3 letras, técnico en reparación/retorno, observaciones ≤ 500). No se sube la firmada de un acta sin completar. Estados del filtro: `completar`, `pendiente` (por firmar), `sincerrar` (las dos). El conteo del menú y del Panel general suma por completar y por firmar; las atrasadas cuentan las dos.
+- **Pantalla (`public/js/activos.js`, `public/index.html`):** tarjeta «Por completar»; «Actas pendientes» = sin cerrar; en cada acta por completar el botón «Completar y generar PDF» (sin «Imprimir» hasta completarla) abre el formulario y, al generar, el PDF para imprimir; desde la ficha del agente el mismo botón lleva a Actas con el formulario abierto. El PDF muestra la fecha del acta, quién entrega o recibe por Sistemas y las observaciones.
+- **Pruebas:** `faseINV4-actas-por-completar.test.js` (3; al fusionar con INV2 crea los elementos con `completar()` de `helpers-activos`, porque ahora todos los campos son obligatorios); ajustadas `fase379-inventario-i4` y `fase118-matriz-acceso`.
+- **Revisión visual local** (copia de la base demo, puerto 3456, diademas y un agente INVENTADOS; Playwright con Brave): 375/768/1440 en claro y oscuro: tarjeta y filtro «Pendientes», botón, formulario con fecha de hoy y el usuario, al generar se abre el PDF con los datos y el acta pasa a «Por firmar»; sin desborde y 0 errores de consola.
+
+## Inventario: copia .json y estados renombrables (Fase INV6, v1.295.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (parte 6 del Inventario, HTML de Edwin):** «Copia de seguridad (.json)» solo para descargar (sin restaurar) y «Estados» editables, pero solo el nombre (sin agregar ni quitar). Es lo que `docs/gestion-humana/inventario-diferencias.md` (fila 9) dejaba fuera.
+- **Estados (`server/activos.js`):** tabla nueva `activos_estados` (solo los renombrados; el código no cambia). `estados(db)` devuelve código, nombre y nombre de siempre (`base`); `PUT /activos/config/estados` con `{ nombres: { codigo: nombre } }`: rechaza códigos desconocidos (no se agregan ni quitan), nombres de 1 o más de 40 caracteres y dos estados con el mismo nombre; vacío = el de siempre (borra la fila). Vale para los dos inventarios. Actas nuevas, importación desde Excel (acepta el nombre nuevo y el mensaje de error lo usa) y `/activos/config` usan el nombre propio.
+- **Copia (`server/activos-copia.js`, `GET /activos/copia?ambito=`):** tipos (también los desactivados), elementos, historial, listas y estados del inventario; en Sistemas también agentes, asignaciones, actas (sin la ruta del PDF firmado en S3) y textos del acta. `Cache-Control: no-store`; se registra en la bitácora (`ACTIVO_COPIA_JSON`). Mismo permiso que el resto del Inventario. No hay ruta para restaurar.
+- **Pantalla (`public/js/activos.js`, `public/index.html`, `public/css/styles.css`):** tarjeta «Estados» con un campo por estado («antes «Libre»» si se renombró) y «Guardar nombres»; tarjeta «Copia de seguridad (.json)» con «Descargar copia (.json)» (`inventario-sistemas-AAAA-MM-DD.json`). El Excel y las tarjetas por tipo usan el nombre nuevo solo si se renombró (si no, el texto de siempre de esa vista).
+- **Pruebas:** `faseINV6-copia-json-estados.test.js` (4; al fusionar con INV2 crea su elemento con `completar()` de `helpers-activos`); `fase118-matriz-acceso` declara las 2 rutas; `faseGH5-inventario-panel` (GH5d) ahora exige un campo por estado y nada para agregar o quitar (antes exigía solo lectura).
+- **Revisión visual local** (copia de la base demo, nombres de estado INVENTADOS; Playwright con Brave): 375/768/1440 en claro y oscuro: renombrar desde la pantalla cambia las pastillas y el filtro, la copia se descarga con su nombre y sin `firmadaKey` (el archivo se borró después), sin desborde y 0 errores de consola. La primera pasada mostró los campos sin el estilo de la app y el nombre montado sobre el campo; se corrigió (nombre arriba, campo debajo).
+
+## Inventario: hojas imprimibles (Fase INV5, v1.296.0, 2026-11-27, PR SIN mergear)
+
+- **Pedido (parte 5 del Inventario, HTML de Edwin):** componentes, armado de equipos de escritorio y hojas imprimibles. Este tramo hace solo las **hojas imprimibles**, que no cambian el modelo de datos.
+- **Ficha del elemento** (`printFicha` de Edwin): botón «Imprimir ficha» en el detalle (`activosFichaPrintHtml` en `public/js/activos.js`): datos en pares (también los campos del tipo con valor), asignación actual (agente, documento, desde), observaciones, los 20 movimientos más recientes y, si está asignado, las firmas «Entrega (Sistemas)» / «Recibe (agente)» como la de Edwin. Pie: las entregas se firman en su acta.
+- **«Agentes y equipos asignados»** (`printAgentes` de Edwin): Excel y PDF en Agentes, con los filtros de la vista. `GET /activos/agentes?equipos=1` agrega a cada agente lo que tiene asignado hoy (una consulta, sin cambiar la respuesta sin el parámetro).
+- **El acta por agente** (`printActaAgente`) ya existe en SinCo (acta manual de entrega por agente).
+- **Componentes y armado de equipos — NO se hacen (decisión de Edwin, 27/11/2026):** el Inventario sigue con cada elemento por separado, sin «equipo de mesa» (lo mismo que aprobó el 18/11 en E1/E2). En su HTML un «equipo de mesa» era una torre con monitor, teclado, mouse y diadema asignados juntos, con «Cambiar/Quitar/Agregar componente» y sus actas; hoy ese HTML trae `COMPS = []`. **La parte 5 queda completa con este PR (#990).** Volver a armar equipos = pedido nuevo de Edwin.
+- **Pruebas:** `faseINV5-hojas-imprimibles.test.js` (3; al fusionar con INV2 crea sus elementos con `completar()` de `helpers-activos`).
+- **Revisión visual local** (copia de la base demo, 3 elementos y un agente INVENTADOS; Playwright con Brave): 375/768/1440 en claro y oscuro: botones Excel/PDF en Agentes y «Imprimir ficha» en el detalle; la hoja y la ficha salen con los datos; sin desborde y 0 errores de consola.
+
+## Inventario: agentes desde Gestión humana y entrega múltiple (Fase INV3, v1.297.0, 2026-11-27)
+
+- **Pedido (parte 3 del Inventario, HTML de Edwin):** agentes que salen de Gestión humana, entregas múltiples y alertas de Gestión humana. Debe funcionar igual con `GH_ROL_ACTIVO` apagado (como hoy) y prendido.
+- **Antes, el 27/11:** con OK escrito del usuario se mergearon en orden, cada uno con `main` fusionado y renumerado: #982 INV1 (1.292.0), #984 INV2 (1.293.0), #988 INV4 (1.294.0), #989 INV6 (1.295.0) y #990 INV5 (1.296.0); los 5 deploys bien. Al fusionar, INV2 (campos obligatorios) obligó a ajustar las pruebas de INV4, INV5 e INV6 con `completar()` de `helpers-activos`. Lectura en producción (solo conteos, sesión del usuario en Brave): 3 actas, 2 automáticas anuladas y 1 manual firmada; ninguna sin firmar con la que comprobar «Por completar»/«Por firmar».
+- **Gestión humana (`server/gh-novedades.js`):** `indice` (cruce por documento; por nombre solo si el agente no tiene documento, igual que GH4), `estadoAgente` (activo, retiro, vacaciones, ausente, próximo o sin registro; null si Talento humano no tiene a nadie, para no alarmar), `personas` (busca entre los NO retirados por nombre o cédula, 3 a 60 caracteres, máximo 20; devuelve solo nombre, documento y si ya es agente). Lee `gh_estado` sin mirar `GH_ROL_ACTIVO` (ese interruptor solo abre Talento humano al rol GESTION_HUMANA). `novedades` usa el mismo índice (sin cambio de resultado).
+- **Rutas (`server/routes/activos.js`):** `GET /activos/gh-personas?q=` (ADMIN y SISTEMAS, límite propio, sin caché); la lista y el detalle de agentes traen `gh`; `POST /activos/agentes/:id/entregar` `{ ids, fecha, observaciones }`: uno por tipo, máximo 20, todo o nada, UNA acta de entrega ya completada (fecha, quién entrega = el usuario, observaciones) que queda «Por firmar».
+- **Reglas (`server/activos.js`):** `ghNoRecibe`: a quien Gestión humana tiene como retirado no se le asigna, reasigna, cambia ni entrega (solo «Devolver»). Si no está en Gestión humana se sigue avisando sin bloquear (`CEDULA_SIN_GH = 'avisar'`, decisión de Edwin del 25/11). `entregar` reutiliza las validaciones de `asignar` (`_noAsignable`).
+- **Pantalla (`public/js/activos.js`, `public/index.html`, `public/css/styles.css`):** buscador «Buscar en Gestión humana» sobre «Agregar agente» (llena nombre y cédula; si ya es agente, lo busca en la lista); columna «Gestión humana» con pastilla (solo si hay datos); caja de estado en la ficha; «Entregar elementos» (una fila por tipo asignable con sus libres y lo que ya tiene, resumen, fecha, observación y «Entregar N elemento(s) y generar acta», que abre el PDF). Reemplaza el formulario de asignar de a uno de la ficha del agente (asignar desde el detalle del elemento sigue igual). Al retirado no se le muestra la entrega ni «Cambiar elemento». Solo tokens del sistema de diseño.
+- **Pruebas:** `faseINV3-agentes-gh-entrega.test.js` (5): sin datos de Gestión humana nada cambia; con datos, estados, búsqueda (solo activos, sin cargo ni salario) y bloqueo del retirado, con `GH_ROL_ACTIVO` apagado y prendido dando el mismo resultado; permisos (GESTION_HUMANA no entra ni con el interruptor); entrega múltiple con sus validaciones y una sola acta «Por firmar»; pantalla. `fase118-matriz-acceso` declara las 2 rutas nuevas. Suite completa: 3768.
+- **Revisión visual local** (copia de la base demo, personas, agentes y elementos INVENTADOS, `GH_ROL_ACTIVO` apagado; Playwright con Brave): 375/768/1440 en claro y oscuro: búsqueda con 3 personas activas (el retirado no sale) y llenado del formulario, pastillas en la lista, entrega con resumen y botón «Entregar 2 elemento(s)…», una entrega real (2 elementos, 1 acta) y la ficha del retirado (caja roja, sin entrega ni «Cambiar elemento»). Sin errores de consola ni desborde. Se corrigió en la revisión: faltaba el punto entre frases de la caja del retirado y se ocultó «Cambiar elemento».
+## Borrar la réplica «MOBILIZE PRUEBAS API» (Fase W10, v1.298.0, 2026-11-26, PR SIN mergear: lo mergea el usuario tras su «OK borrar»)
+
+- **Pedido:** borrar del todo la réplica (fue solo para pruebas; el MOBILIZE real ya se actualiza solo). Riesgo explicado al usuario antes del PR.
+- **Código:** sale el destino `replica` (`wolkvox-destinos.js`; `D.destino()` sin destino ahora lanza «Falta el destino de Wolkvox»), la entrada B1 (`POST /api/wolkvox/agente/flujo`, `wolkvox-ingesta.js` queda como librería), el login por API (`agent_7`, `correrLogin`), la campaña de la réplica en `puntualidad.js`, `OPERACION_DE_CAMPANA` y la creación al arrancar (W1). `wolkvox-auto.estado(db, env, destino)` es genérico. El panel de Wolkvox pasa al MOBILIZE real (estado con «Última consulta automática», Probar y Diagnóstico; sin «Ejecutar ahora»).
+- **Llamadas sin destino (revisadas una por una):** todas las funciones que dependen del destino (`destino`, `operacionDe`, `moduloPermitido`, `flujoEnLista`, `campanaLista`, `perfilCdr`, `planDe` con hueco, `correrUnaVez`, `correrModulo`, `ejecutarAhora`, `estado`) pasan por `D.destino()` y ya no tienen uno por defecto: sin destino, lanzan (falla cerrada). Única excepción: `quitarCuentasPrueba(data)` sin destino sigue quitando la cuenta de pruebas de MOBILIZE (lo usa la Encuesta, que solo existe en el MOBILIZE real): falla hacia el lado seguro.
+- **Migración:** `borrarReplicaMobilizeApi` (al arrancar, idempotente): si la réplica existe, respaldo `VACUUM INTO` en `antes-de-borrar/faseW10-replica-mobilize-<fecha>.db` (si falla o queda vacío, no borra nada); después, en una sola transacción, borra sus filas de cada tabla con `campana`/`cliente`, su tablero, su fila del registro, los logins de `wolkvox_login_diario` de MOBILIZE (solo si ninguna puntualidad los usa) y la clave de la réplica en los permisos de usuarios. Compara una huella del MOBILIZE real antes y después: si cambia, deshace todo. No toca Historial, usuarios (salvo esa clave), `schema_migrations` ni `wolkvox_auto_corridas`. No borra si hay asesoras de la réplica.
+- **Dry-run:** `GET /api/wolkvox/replica-mobilize/inventario` (solo administrador completo, solo conteos) — las cifras de producción se leen con esa ruta una vez desplegada, o antes con un PR de solo lectura aparte.
+- **Pruebas:** `faseW10-borrar-replica-mobilize.test.js` (7) y las de la réplica pasadas al MOBILIZE real o a la réplica de ORLANT; se quitaron las que solo probaban la réplica (B1, W9, agent_7).
+- **Pendiente del usuario (SSM, no lo toco):** quedan sin uso `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`.
+- **Fusión con main (27/11, v1.284.0 → 1.298.0):** `main` ya traía W10a (#979, v1.283.3): la ruta `GET /api/wolkvox/replica-mobilize/inventario` queda con `inventario-replica-mobilize.js` (el de producción, solo lectura); `borrar-replica-mobilize.js` conserva su copia para el control del real antes y después. `faseW10a` siembra la réplica con `crearReplicaMobilizeApi()` (ya no se crea al arrancar). Suite completa: 3760.
+- **Cierre (27/11, 3:09 p. m.):** con el «OK borrar» escrito del usuario y su autorización escrita para que el merge lo hiciera el agente esta vez, #978 mergeado (`git ls-remote` = API, `--match-head-commit`). Deploy bien a la primera; `/api/health` 1.298.0. Inventario después: la réplica no existe, 0 filas y 0 permisos; las 18 tablas del MOBILIZE real con las mismas cifras de antes (2.101 filas antes y después). El borrado solo ocurre si el respaldo existe y pesa más de 0, así que el respaldo quedó creado (carpeta `antes-de-borrar` del disco de datos). Las 5 variables de SSM sin uso las borra el usuario.
+
+## Calidad: la carga masiva elige la plantilla (Fase CM1, v1.299.0, 2026-11-27)
+
+- **Pedido:** Edwin mandó los monitoreos de noviembre de Hospital La María en dos archivos, uno por sede, y la campaña tiene dos plantillas (Sede Castilla, principal, y Sede 33). La carga masiva siempre usaba la principal: el archivo de Sede 33 se habría calificado con los 7 primeros ítems de Castilla (otros pesos y críticos).
+- **Servidor:** `POST /api/monitoreos/bulk` acepta `plantillaId` (opcional): la plantilla tiene que ser de la campaña y estar activa (si no, 400) y el usuario tener acceso a ella (`canUsePlantilla`, si no, 403), igual que `POST /monitoreos`. Cada monitoreo se califica con esa plantilla y la guarda (`plantillaId`, NULL solo para la principal sin campos, como al calificar uno); al volver a subir el mismo archivo se actualiza y conserva la plantilla. El Historial dice con qué plantilla se cargó.
+- **Pantalla:** en Calidad › Carga masiva, «Plantilla con la que se califica el archivo» si la campaña tiene 2 o más plantillas que el usuario puede usar (la principal por defecto); cambiarla limpia la vista previa. La descarga del Excel y la lectura del archivo usan la elegida; la vista previa la nombra.
+- **Migración `faseCM1_hlm_sede33_confirmacion_v1`:** en «Hospital La María · Sede 33», el ítem 3 «Conformación de datos» pasa a «Confirmación de datos» (solo si el texto es exactamente ese; las respuestas se guardan por número de ítem: puntajes, pesos y críticos no cambian). Hoy no hay monitoreos de Hospital La María.
+- **Dónde se ve:** las campañas con tablero tenían la pestaña «Carga masiva» oculta (cargan por «Cargar datos», que solo califica con la principal). Ahora se ve también cuando la campaña tiene 2+ plantillas usables (`_calCargaMasivaVisible`), y en «Cargar datos» la hoja «Monitoreos» de esas campañas da un aviso en vez de guardar con la principal (las demás hojas siguen igual; hoja vacía, sin aviso).
+- **Pruebas:** `faseCM1-carga-masiva-plantilla.test.js` (7), datos inventados; ajustadas `fase153`/`fase160` (lista de migraciones posteriores), `fase237` (la carga masiva usa la principal o la elegida). Suite completa: 3767. Revisión visual en local (copia de la base demo, 2 plantillas inventadas en Hospital La María) a 375/768/1440, claro y oscuro: selector, vista previa con la plantilla, guardado con su `plantillaId`, cambiar de plantilla limpia la vista previa; sin errores de consola ni desborde.
+- **Hallazgo de la revisión:** en el motor estándar, un ítem crítico en NO aporta su peso − 20 (no 0): es la regla de siempre.
+
+## Calidad: campañas nuevas de Edwin (Fase CM2, v1.300.0, 2026-11-27)
+
+- **Pedido:** Edwin mandó plantillas y monitoreos de Clínica Bivett, Consultorios (Dr. Julián Molano y Dr. Andrés Yépes, la misma plantilla), Sascha Fitness, Infondo y Cartera. Los archivos reales viven fuera del repo.
+- **Migración `faseCM2_campanas_calidad_edwin_v1`:** crea las 6 campañas como Aurora/HLM: ficha en el registro con solo el módulo Calidad y tablero desde la plantilla con la pestaña oculta; sin usuarios, permisos, plantillas ni datos. Idempotente.
+- **Carga masiva:** `CM_COLUMNAS_FIJAS` acepta los encabezados de esas plantillas y lee «Codificación» (antes ninguna campaña la guardaba; los 49 de HLM se vuelven a subir para completarla, actualizando las mismas filas). `cmCanal`: correo/e-mail → CORREO; WhatsApp/chat → WPP; el resto → LLAMADA.
+- **Canal CORREO:** `canal` acepta LLAMADA, WPP o CORREO (monitoreo uno a uno, edición y carga masiva); etiqueta «✉️ Correo» en las listas de Calidad, «Mis resultados» y el formulario. En las metas de los líderes, CORREO cuenta del lado de llamada (realizados − WhatsApp), como cualquier canal que no sea WPP.
+- **Comprobado en local con los 5 Excel (sin subir nada):** el motor estándar da el mismo puntaje y los mismos fallos que el Excel en las 307 filas.
+- **Pruebas:** `faseCM2-campanas-calidad-edwin.test.js` (4), datos inventados; actualizadas las que fijan la lista de clientes (`dashboard`, `fase134`, `fase153-*`, `fase160`, `fase256`) y `fase343` (encabezados de Teléfono). Suite completa: 3771.
+
+### Fase CM2 — cierre en producción (27/11/2026, sesión del usuario en Brave)
+
+- v1.300.0 en producción (PR #993; deploy a la primera; `/api/health` 1.300.0).
+- **Plantillas importadas** (Calidad › Plantillas, motor estándar, principales): Clínica Bivett (12 ítems), los 2 consultorios (la misma de Consultorios, 11 cada uno), Sascha Fitness (10), Infondo (11), Cartera (14).
+- **11 cuentas ASESOR** con contraseña temporal (cambio obligatorio al entrar); los `.txt` por campaña quedaron en el Escritorio del usuario, fuera del repo. Isabel Ruiz tiene una cuenta en cada consultorio; Beatriz Chica una en Infondo y otra en Cartera; Susana Rico de Infondo es una cuenta aparte de la de Hospital La María (pendiente: Edwin confirma si es la misma persona).
+- **Monitoreos cargados** con la carga masiva: Bivett 3, Sascha Fitness 109 (42 WhatsApp/chat, 67 correo; 2 fechas mal escritas saltadas), Infondo 96, Cartera 95 (sin la fila de 2023-10). Todos enlazados a su cuenta (0 sin usuario). El de Consultorios **no se cargó** hasta que Edwin diga de qué consultorio es.
+- **Hospital La María:** los 2 archivos se volvieron a subir para completar la Codificación. Solo se actualizaron filas existentes (0 nuevas): siguen 16 en Sede 33 y 33 en Castilla, y las 49 tienen la codificación. Los 4 de Camila Zapata Ríos siguen sin usuario.
+- **Pendiente:** el formulario «Calificar» solo muestra el selector de canal en ORLANT (`canal` no es un campo de plantilla), así que un monitoreo de Sascha calificado a mano queda como «Llamada». Hoy «Correo» solo llega por la carga masiva.
+
+### Fase B1 — merge (30/11/2026, PR #902, v1.301.0)
+
+- **Pedido (usuario, 30/11):** mergear #902 hoy, con su autorización escrita: actualizar la rama con `main`, quitar «NO MERGEAR aún» y renumerar a la siguiente versión libre.
+- **Rama actualizada con `main`** (1.300.0 → **1.301.0**). Único conflicto de código, `public/js/total-trafico.js`: mientras B1 esperaba, `main` recibió el selector de canal de B3 (Total / Llamadas / WhatsApp, solo ORLANT). Se juntaron las dos: `totalTraficoSumaFilas(filas, canal)` suma ingresados y contestados del canal elegido, y las citas siguen divididas entre los contestados **totales** de los meses con agendas (las citas no traen canal). Con «Llamadas» o «WhatsApp» la tarjeta de efectividad dice «(todos los canales)». El servidor y la exportación no cambian respecto de B1.
+- **Siguen abiertas** con Edwin las preguntas 1–4 de `docs/pendientes.md` (definición de citas, denominador, si convive con la Efectividad de Citas, exportación/PDF); si cambia algo, va en una fase nueva.

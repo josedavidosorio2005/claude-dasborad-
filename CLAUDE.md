@@ -137,6 +137,32 @@ asumir en qué quedó una fase anterior.
   `cdr_1` los datos sensibles (teléfonos, datos del cliente,
   comentarios) se descartan en memoria antes de guardar. Calidad queda
   fuera. Cada módulo arranca apagado y se enciende con OK del usuario.
+- **Réplica «MOBILIZE PRUEBAS API» RETIRADA (usuario, 26/11/2026, Fase
+  W9):** el usuario puso en SSM `WOLKVOX_AUTO_ACTIVO=0` y
+  `WOLKVOX_AUTO_MODULOS=ninguno`, y la migración
+  `faseW9_retirar_replica_mobilize_v1` la sacó de los tableros
+  (`dashboard = 0`). **No se borró nada**: su fila (sigue interna), su
+  tablero y sus datos siguen en la base; borrarlos es una migración
+  destructiva aparte (inventario, dry-run, respaldo y «OK borrar»). El
+  MOBILIZE real sigue igual (`WOLKVOX_REAL_ACTIVO`, 00:05, 7:00 y 13:00) y
+  se revisa con `/api/wolkvox/estado?campana=MOBILIZE PRUEBAS API` y el
+  Historial. Volver a encender la réplica (o lo que colgaba de ella:
+  «Ejecutar ahora», puntualidad por `agent_7`, entrada del agente de la
+  oficina) = OK nuevo del usuario.
+- **Réplica «MOBILIZE PRUEBAS API» BORRADA (pedido del usuario, 26/11/2026,
+  Fase W10, v1.284.0):** el destino `replica` salió del código (sin
+  destino, `D.destino()` lanza), con la entrada del agente de la oficina
+  (B1, `POST /api/wolkvox/agente/flujo`) y el login por API (`agent_7`,
+  Fase 363). La migración `borrarReplicaMobilizeApi` (`server/db.js`)
+  hace un respaldo (`VACUUM INTO`, carpeta `antes-de-borrar/`) y después
+  borra su tablero, su fila y sus datos en una sola transacción; si cambia
+  una cifra del MOBILIZE real, se deshace. El Historial no se toca. Las
+  excepciones B1, A1 (réplica), Fase 363 (`agent_7`) y «llenar la réplica»
+  quedan sin efecto. El panel de Wolkvox (estado, Probar, Diagnóstico)
+  pasó al **MOBILIZE real**, sin «Ejecutar ahora»; se revisa con
+  `/api/wolkvox/estado?campana=MOBILIZE`. Dry-run: `GET
+  /api/wolkvox/replica-mobilize/inventario` (solo conteos). El PR lo
+  mergea el usuario tras su «OK borrar».
 - **Excepción escrita (usuario, 20/11/2026, Wolkvox al MOBILIZE real,
   Fase A24, `docs/plan-api-wolkvox.md` §10.19–10.20):** la consulta
   automática puede pedir y REEMPLAZAR en el **MOBILIZE real**, **desde
@@ -154,6 +180,11 @@ asumir en qué quedó una fase anterior.
   y los módulos en `WOLKVOX_REAL_MODULOS` (SSM). Crear esos parámetros
   necesita OK explícito del usuario. Ampliar a otro reporte o cliente =
   autorización nueva por escrito.
+  **Ampliación (usuario, 24/11/2026, Fase A33):** la Encuesta (`diagram_4`)
+  del **MOBILIZE real** guarda también el CONN_ID (solo el ID de la llamada,
+  para enlazar Calidad de encuestas con sus monitoreos). El teléfono (ANI),
+  los comentarios y los demás datos se siguen descartando. La réplica sigue
+  sin CONN_ID.
 - **Excepción escrita (usuario, 20/11/2026, hueco de julio de 2026 del
   MOBILIZE real con la API, Fase A30):** un administrador puede lanzar a
   mano (`POST /api/wolkvox/real/hueco`), una sola vez por pestaña, la
@@ -177,6 +208,144 @@ asumir en qué quedó una fase anterior.
   consulta de `cdr_5` terminó bien sin dejar filas queda «consultado»
   (`llamadas_no_conectadas_meses`) y la pestaña lo muestra como 0, no
   «Pendiente».
+- **Excepción escrita (usuario, 23/11/2026, ORLANT por API, Fase N5):** el
+  deploy de la Fase N5 puede crear por migración la réplica oculta «ORLANT
+  PRUEBAS API» (interna, vacía, solo el administrador completo). Desde esa
+  réplica, un administrador puede usar contra la operación de Wolkvox
+  `inconexion-orlant` (servidor `wv0034`):
+  - «Diagnóstico de red»: DNS, TCP 443 y TLS; sin token, sin petición HTTP
+    y sin gastar consultas.
+  - «Probar»: `skill_1` de un día ya cerrado, 1 consulta; solo muestra
+    nombres de campos y de skills, nunca valores.
+
+  Token y servidor en SSM (`WOLKVOX_ORLANT_TOKEN` SecureString,
+  `WOLKVOX_ORLANT_SERVIDOR`); los crea el usuario. Hasta nuevo OK, máximo 1
+  diagnóstico y 1 «Probar». No guarda datos de Wolkvox en ninguna campaña y
+  no toca el ORLANT real ni otro cliente. Mismo tope de 2.800 consultas al
+  día por token. La consulta automática de ORLANT (Fase N6,
+  `WOLKVOX_ORLANT_AUTO_ACTIVO`) y pasar al ORLANT real necesitan
+  autorización nueva por escrito.
+- **Excepción escrita (usuario, 23/11/2026, réplica de ORLANT con la API,
+  Fase N6):** la consulta automática del servidor puede pedir a Wolkvox, de
+  la operación `inconexion-orlant` (`wv0034`), y GUARDAR, **solo en la
+  réplica oculta «ORLANT PRUEBAS API»**:
+  - Flujo (`skill_1`, un día por consulta);
+  - Flujo por hora (`skill_7`);
+  - Tipificación (`cdr_1`): teléfonos, datos del cliente y comentarios se
+    descartan en memoria antes de guardar;
+  - No conectadas (`cdr_5`).
+
+  Reglas:
+  - Mismos horarios que la réplica de MOBILIZE (00:05, 7:00 y 13:00, hora
+    de Colombia).
+  - Reemplaza el mes completo: respaldo antes, todo o nada por mes, sin
+    reintentos en bucle.
+  - Tope de 2.800 consultas al día **por el token de ORLANT**, aparte del de
+    MOBILIZE.
+  - «Ejecutar ahora» también vale en esa réplica, para un mes ya cerrado de
+    los últimos 12, y solo para meses que Wolkvox acepte.
+  - Arranca **APAGADA**: solo corre con `WOLKVOX_ORLANT_AUTO_ACTIVO=1` en
+    SSM (se lee antes de cada corrida; borrarlo o ponerle `0` la apaga sin
+    redesplegar). Cada módulo se enciende aparte, en
+    `WOLKVOX_ORLANT_AUTO_MODULOS`. Crear esos parámetros necesita OK
+    explícito del usuario.
+  - Nunca escribe en el **ORLANT real** ni en otro cliente, y no toca
+    Calidad, Agendamiento, STA ni WhatsApp.
+  - El mapa de skills a línea se guarda en la plataforma (configuración), no
+    se pide a Wolkvox.
+  - Pasar al ORLANT real (N9), WhatsApp por API o asesores (`agent_*`) =
+    autorización nueva por escrito.
+- **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
+  ORLANT, Fase N3):**
+  - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.
+    Se hicieron el 24/11 y funcionaron.
+  - **Qué se autoriza:** que la consulta automática pida `chat_1` (módulo
+    `whatsapp`) y GUARDE, **solo en la réplica «ORLANT PRUEBAS API»**:
+    - el tráfico de WhatsApp de entrada por día y cola, en `trafico_whatsapp`;
+    - el tiempo de primera respuesta de cada chat contestado, en
+      `whatsapp_tiempos`.
+  - **Datos sensibles:** `customer_name`, `customer_email`, `customer_phone`,
+    `comment`, `comments` y `extra_field` se descartan en memoria antes de
+    guardar, como en `cdr_1`.
+  - **Abandono:** queda vacío y marcado «¿Edwin?». `chat_1` no lo trae, y
+    nunca se calcula como recibidos − contestados.
+  - **Reglas:** las mismas de N6. Arranca **APAGADO**, y no se crea
+    `WOLKVOX_ORLANT_AUTO_ACTIVO` sin OK explícito; se enciende añadiendo
+    `whatsapp` a `WOLKVOX_ORLANT_AUTO_MODULOS`, también con OK.
+  - **Flujo como módulo (Fase N3b, 26/11/2026):** en la réplica de ORLANT el
+    Flujo (`skill_1`) tampoco corre solo con el interruptor: necesita `flujo`
+    en `WOLKVOX_ORLANT_AUTO_MODULOS`. Así `whatsapp` puede correr solo. El
+    Flujo de MOBILIZE (réplica y real) sigue igual.
+  - **MOBILIZE** (réplica y real) no tiene este módulo: su lista de módulos es
+    cerrada.
+  - Pasarlo al ORLANT real = autorización nueva por escrito.
+- **Excepción escrita (usuario, 26/11/2026, Aurora por API, Fase AU1):** el
+  deploy de la Fase AU1 puede crear por migración la réplica oculta
+  «CLINICA AURORA PRUEBAS API» (interna, vacía, solo el administrador
+  completo; pestañas Tráfico de Llamadas, Tráfico de WhatsApp y Tipificación
+  copiadas del tablero de Aurora). Desde esa réplica, un administrador puede
+  usar contra la operación de Wolkvox de Aurora (`AURORA`):
+  - «Diagnóstico de red»: DNS, TCP 443 y TLS; sin token, sin petición HTTP
+    y sin gastar consultas.
+  - «Probar»: `skill_1` de un día ya cerrado, 1 consulta; solo muestra
+    nombres de campos y de skills, nunca valores.
+
+  Token y servidor en SSM (`WOLKVOX_AURORA_TOKEN` SecureString,
+  `WOLKVOX_AURORA_SERVIDOR`); los crea el usuario. Hasta nuevo OK, máximo 1
+  diagnóstico y 1 «Probar». No guarda datos de Wolkvox en ninguna campaña y
+  **no toca el Aurora real** (autorización expresamente negada) ni otro
+  cliente. Tope de 2.800 consultas al día por el token de Aurora. La
+  consulta automática de la réplica de Aurora (interruptor y módulos
+  propios) y pasar al Aurora real necesitan autorización nueva por escrito.
+- **Excepción escrita (usuario, 26/11/2026, réplica de Aurora con la API,
+  Fase AU2):**
+  - **Qué se autoriza:** que la consulta automática pida a Wolkvox, de la
+    operación `inconexion-aurora` (servidor `wv0071`, token
+    `WOLKVOX_AURORA_TOKEN`), `skill_1`, `cdr_1` y `chat_1`, y GUARDE **solo
+    en la réplica «CLINICA AURORA PRUEBAS API»**: Flujo de llamadas,
+    Tráfico de WhatsApp y Tipificación de llamadas y de WhatsApp.
+  - **Mapeo de Edwin (26/11):** Flujo = skill `4009-LINEA DE ENTRADA`;
+    Tráfico de WhatsApp = solo los skills «Confirmaciones WhatsApp»,
+    «Recordaciones 3 Días» y «WhatsApp», **sin filtro de agente**;
+    Tipificación de llamadas = skill LINEA DE ENTRADA y «-» (salida) y
+    Tipificación de WhatsApp = esos 3 skills, las dos **solo con los
+    agentes de Inconexión** de una lista editable en la plataforma. Total
+    tráfico y salida se calculan solos. Nivel de servicio, Agendas,
+    Inasistencia, Encuestas, Calidad, Errores y Líneas internas, fuera.
+  - **Datos sensibles:** teléfonos, datos del cliente/paciente y
+    comentarios se descartan en memoria antes de guardar (como `cdr_1` y
+    `chat_1` en las otras réplicas).
+  - **Reglas:** las mismas de N6 (horarios 00:05, 7:00 y 13:00, respaldo,
+    todo o nada por mes, sin reintentos, tope de 2.800 por el token de
+    Aurora). Arranca **APAGADA**: `WOLKVOX_AURORA_AUTO_ACTIVO` y
+    `WOLKVOX_AURORA_AUTO_MODULOS` en SSM, creados por el usuario con OK
+    explícito.
+  - **«Probar» ampliado:** 3 consultas (`skill_1`, `cdr_1`, `chat_1`) del
+    25/11/2026, más 1 «Diagnóstico de red». Solo nombres de campos, skills
+    y agentes; nunca datos de pacientes.
+  - Nunca el **Aurora real** ni otro cliente. Pasar al real = autorización
+    nueva por escrito.
+- **Excepción escrita (usuario, 26/11/2026, histórico de 2026 de la réplica
+  de Aurora):** un administrador puede lanzar «Ejecutar ahora» por meses
+  (`POST /api/wolkvox/auto/ejecutar` con `mes` y `modulo`: `flujo`, `cdr`,
+  `whatsapp` o `todos`) para cargar el histórico de 2026 (meses cerrados que
+  Wolkvox acepte) **solo en la réplica «CLINICA AURORA PRUEBAS API»**, con
+  el mapeo de la Fase AU2. **Nunca el Aurora real** ni otro cliente.
+  - Por tandas: un mes cada 10 min (la espera del servidor), parando en el
+    primer error; fuera de 12:45–13:15 y lejos de las 00:05 y las 7:00.
+  - **Ampliación (usuario, 26/11/2026, Fase AU4):** la espera entre «Ejecutar
+    ahora» baja a **2 minutos SOLO para la réplica «CLINICA AURORA PRUEBAS
+    API»** (`esperaEjecutarMs` de su destino). MOBILIZE, ORLANT (réplica y
+    real) y el Aurora real siguen igual (10 min o sin «Ejecutar ahora»); las
+    consultas siguen una detrás de otra. El deploy que lo trae se lanza entre
+    dos pasos, nunca con uno en curso, y lejos de la corrida automática.
+  - Antes, un sondeo de 1 consulta (CDR de junio de 2026) para saber si
+    Wolkvox acepta meses viejos.
+  - Mismas reglas de AU2: respaldo, todo o nada por mes, sin reintentos,
+    datos sensibles descartados en memoria y tope de 2.800 consultas al día
+    por el token de Aurora. Si una consulta pasa los 30 s, se para y se
+    propone partir el mes (no se sube el tiempo máximo).
+  - Por la sesión del usuario en el navegador, nunca por un workflow.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
@@ -272,6 +441,12 @@ asumir en qué quedó una fase anterior.
   han llegado.
 - El repositorio es público por decisión del jefe (29/09/2026); no
   reportarlo como pendiente.
+- **Inventario de sistemas: cada elemento por separado, sin «equipo de mesa»**
+  (decisión de Edwin, 18/11/2026, confirmada el 27/11/2026). No armar equipos
+  de escritorio (torre + monitor + teclado + mouse + diadema) ni componentes
+  dentro de un equipo, aunque el HTML de Edwin los tenga: cada elemento se
+  asigna, devuelve y lleva su acta por separado. Volver a armarlos = pedido
+  nuevo y escrito de Edwin.
 
 ## Sistema de diseño
 

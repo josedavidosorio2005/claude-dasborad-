@@ -65,6 +65,7 @@ function asegurarTablas(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_sta_casos_agente ON sta_casos (campana, agenteId, estado);
     CREATE INDEX IF NOT EXISTS idx_sta_casos_carga ON sta_casos (cargaId);
+    -- (pedido 3 de Edwin, 23/11: eliminadaAt / eliminadaPor se agregan abajo si faltan)
     CREATE TABLE IF NOT EXISTS sta_config (
       campana TEXT PRIMARY KEY,
       tipis TEXT NOT NULL,
@@ -73,6 +74,10 @@ function asegurarTablas(db) {
       updatedAt TEXT NOT NULL
     );
   `);
+  // Pedido 3 de Edwin (23/11/2026): una carga eliminada queda en el registro como «Eliminada».
+  const cols = new Set(db.prepare('PRAGMA table_info(sta_cargas)').all().map((c) => c.name));
+  if (!cols.has('eliminadaAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaAt TEXT');
+  if (!cols.has('eliminadaPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaPor TEXT');
 }
 
 // ── utilidades (las del HTML) ──
@@ -86,6 +91,47 @@ function normClave(v) { return String(v == null ? '' : v).trim().replace(/\.0+$/
 function normHeader(h) { return String(h == null ? '' : h).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function esVolver(t) { return normHeader(t).includes('volver a llamar'); }
 const RE_FECHA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+
+// ── Pedido de Edwin (llamada del 25/11/2026): solo se gestionan los casos «En proceso» y «Sin contacto» ──
+// Con otro Estado (agendada, cumplida, anulada, facturado…) el caso sale de la gestión: estado 'fuera'
+// («Fuera de gestión»), sin asesora, y no cuenta en asignados, pendientes ni sin asignar. Si una carga
+// posterior lo trae otra vez «En proceso» o «Sin contacto», vuelve a quedar disponible (siempre por
+// Numero Autorizacion). Un caso ya GESTIONADO conserva su gestión (es trabajo hecho); solo se cierra su
+// «volver a llamar» pendiente. Estado vacío: no decide nada (el caso sigue como está).
+const ESTADOS_GESTION = ['en proceso', 'sin contacto'];
+function esGestionable(estado) { const n = normHeader(estado); return !n || ESTADOS_GESTION.includes(n); }
+// Cambios de la fila según el Estado nuevo. r: fila de sta_casos. Devuelve null si no cambia la gestión.
+function efectoEstado(r, nuevoEstado) {
+  const n = normHeader(nuevoEstado);
+  if (!n) return null;
+  const gestionable = ESTADOS_GESTION.includes(n);
+  if (!gestionable && r.estado === 'pendiente') return { estado: 'fuera', agenteId: null, asignado: '', rell: r.rell, sale: true, agenteAntes: r.agenteId };
+  if (!gestionable && r.estado === 'gestionado' && r.rell) {
+    const rell = JSON.parse(r.rell);
+    if (rell && rell.estado === 'pendiente') return { estado: r.estado, agenteId: r.agenteId, asignado: r.asignado, rell: JSON.stringify(Object.assign(rell, { estado: 'cerrada' })), rellCerrada: true };
+  }
+  if (gestionable && r.estado === 'fuera') return { estado: 'pendiente', agenteId: null, asignado: '', rell: r.rell, vuelve: true };
+  return null;
+}
+// Aplica un Estado nuevo a una fila existente (dato de la base + gestión). Devuelve { cambio, efecto } o null.
+function aplicarEstado(db, r, nuevoEstado, hoy, origen, por) {
+  const d = JSON.parse(r.datos);
+  const antes = String(d['Estado'] == null ? '' : d['Estado']).trim();
+  const nuevo = String(nuevoEstado == null ? '' : nuevoEstado).trim();
+  const cambio = !!nuevo && antes !== nuevo;
+  const ef = efectoEstado(r, nuevo);
+  if (!cambio && !ef) return null;
+  const h = { fecha: hoy, de: antes, a: nuevo || antes, origen };
+  if (por) h.por = String(por).slice(0, 120); // quién lo hizo (líder o administrador), nunca la asesora
+  if (ef && ef.sale) { h.sale = true; if (ef.agenteAntes) h.agente = ef.agenteAntes; }
+  if (ef && ef.vuelve) h.vuelve = true;
+  const hist = (r.hist ? JSON.parse(r.hist) : []).concat([h]);
+  if (cambio) d['Estado'] = nuevo;
+  const e = ef || { estado: r.estado, agenteId: r.agenteId, asignado: r.asignado, rell: r.rell };
+  db.prepare('UPDATE sta_casos SET datos = ?, hist = ?, estado = ?, agenteId = ?, asignado = ?, rell = ? WHERE id = ?')
+    .run(JSON.stringify(d), JSON.stringify(hist), e.estado, e.agenteId, e.asignado, e.rell || null, r.id);
+  return { cambio, antes, nuevo, efecto: ef };
+}
 class StaError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 function config(db) {
@@ -151,7 +197,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     gz = zlib.gzipSync(Buffer.from(archivoB64, 'base64'));
   }
   const hoy = ahora();
-  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan };
+  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0 };
   db.transaction(() => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
@@ -159,9 +205,9 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     guardarConfig(db, c);
     const cargaId = db.prepare('INSERT INTO sta_cargas (campana, fecha, archivo, archivoGz, cargadoPorNombre, createdAt) VALUES (?,?,?,?,?,?)')
       .run(CAMPANA, hoy, nombre, gz, por || null, new Date().toISOString()).lastInsertRowid;
-    const leer = db.prepare('SELECT id, datos, hist FROM sta_casos WHERE campana = ? AND numero = ?');
-    const actualizar = db.prepare('UPDATE sta_casos SET datos = ?, hist = ? WHERE id = ?');
-    const insertar = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha) VALUES (?,?,?,?,?)');
+    const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
+    const insertar = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES (?,?,?,?,?,?)');
+    const conEstado = cols.includes('Estado');
     const vistos = new Set();
     for (const f of filas) {
       if (!f || typeof f !== 'object' || Array.isArray(f)) continue;
@@ -181,35 +227,173 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       if (ex || vistos.has(k)) {
         res.dup++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
-        if (ex && !vistos.has(k) && cols.includes('Estado') && nuevoEst) {
-          const d = JSON.parse(ex.datos);
-          const antes = String(d['Estado'] == null ? '' : d['Estado']).trim();
-          if (antes !== nuevoEst) {
-            const clave = `${d['Estado'] || '(vacío)'} → ${nuevoEst}`;
+        if (ex && !vistos.has(k) && conEstado && nuevoEst) {
+          // Pedido de Edwin (25/11): también sin cambio de Estado, para que la regla se cumpla con la base del día.
+          const a = aplicarEstado(db, ex, nuevoEst, hoy, 'carga', por);
+          if (a && a.cambio) {
+            const clave = `${a.antes || '(vacío)'} → ${a.nuevo}`;
             res.cambios[clave] = (res.cambios[clave] || 0) + 1;
-            const hist = (ex.hist ? JSON.parse(ex.hist) : []).concat([{ fecha: hoy, de: d['Estado'] || '', a: nuevoEst }]);
-            d['Estado'] = nuevoEst;
-            actualizar.run(JSON.stringify(d), JSON.stringify(hist), ex.id);
             res.actEst++;
           }
+          if (a && a.efecto && a.efecto.sale) res.salieron++;
+          if (a && a.efecto && a.efecto.vuelve) res.volvieron++;
         }
         vistos.add(k);
         continue;
       }
       vistos.add(k);
-      insertar.run(CAMPANA, k, JSON.stringify(o), cargaId, hoy);
+      const fuera = conEstado && !esGestionable(o['Estado']);
+      insertar.run(CAMPANA, k, JSON.stringify(o), cargaId, hoy, fuera ? 'fuera' : 'pendiente');
       res.nuevos++;
+      if (fuera) res.nuevosFuera++;
     }
     db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ? WHERE id = ?').run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, cargaId);
     res.cargaId = Number(cargaId);
   })();
-  res.mensaje = `Se cargaron ${res.nuevos} nuevos, ${res.dup} ya existían, ${res.actEst} actualizados`;
+  res.mensaje = `Se cargaron ${res.nuevos} nuevos, ${res.dup} ya existían, ${res.actEst} actualizados`
+    + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
+    + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '');
+  return res;
+}
+
+// ── Pedido de Edwin (25/11/2026): «Actualizar estado» ──
+// filas: [{ numero, estado }] leídas por el navegador. Cada fila busca su caso por Numero Autorizacion y le
+// cambia el Estado (con la regla de arriba). Las que no existan se reportan y NO se crean.
+const MAX_NO_EXISTEN = 500;
+function actualizarEstados(db, { archivo, filas, por }) {
+  asegurarTablas(db);
+  const nombre = String(archivo || '').trim().slice(0, 200);
+  if (!nombre) throw new StaError(400, 'Falta el nombre del archivo');
+  if (!Array.isArray(filas) || !filas.length) throw new StaError(400, 'El archivo está vacío');
+  if (filas.length > MAX_FILAS) throw new StaError(400, 'Máximo ' + MAX_FILAS + ' filas por archivo');
+  const hoy = ahora();
+  const res = { leidas: 0, actualizados: 0, sinCambio: 0, sinNum: 0, sinEstado: 0, repetidos: 0, noExisten: 0, noExistenLista: [], salieron: 0, volvieron: 0, cambios: {} };
+  const texto = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+  db.transaction(() => {
+    const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
+    const vistos = new Set();
+    for (const f of filas) {
+      if (!f || typeof f !== 'object' || Array.isArray(f)) continue;
+      const k = normClave(texto(f.numero));
+      const est = texto(f.estado).trim().slice(0, 80);
+      if (!k && !est) continue;
+      res.leidas++;
+      if (!k || k.length > 80) { res.sinNum++; continue; }
+      if (!est) { res.sinEstado++; continue; }
+      if (vistos.has(k)) { res.repetidos++; continue; }
+      vistos.add(k);
+      const r = leer.get(CAMPANA, k);
+      if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_NO_EXISTEN) res.noExistenLista.push(k); continue; }
+      const a = aplicarEstado(db, r, est, hoy, 'actualizar', por);
+      if (!a) { res.sinCambio++; continue; }
+      res.actualizados++;
+      if (a.cambio) { const clave = `${a.antes || '(vacío)'} → ${a.nuevo}`; res.cambios[clave] = (res.cambios[clave] || 0) + 1; }
+      if (a.efecto && a.efecto.sale) res.salieron++;
+      if (a.efecto && a.efecto.vuelve) res.volvieron++;
+    }
+  })();
+  res.mensaje = `${res.actualizados} casos actualizados, ${res.sinCambio} sin cambio`
+    + (res.salieron ? `; ${res.salieron} salieron de la gestión` : '') + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
+    + (res.noExisten ? `; ${res.noExisten} no existen en la base (no se crearon)` : '');
+  return res;
+}
+
+// ── Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión (STA - SEPTIEMBRE / OCTUBRE / NOVIEMBRE) ──
+// filas: los campos de la base más { codificacion, observacion, fechaGestion: 'AAAA-MM-DD', asesor: nombre }.
+// Reglas (decisión del usuario, 26/11):
+//  - una autorización que ya existe se rechaza (sin duplicados). Se cargan en orden NOVIEMBRE → OCTUBRE →
+//    SEPTIEMBRE, así gana la más reciente; dentro de un archivo, la de fecha de gestión más reciente;
+//  - «En proceso» / «Sin contacto»: quedan disponibles (sin asesora) y la gestión vieja va a «Gestiones
+//    anteriores». Ajuste del usuario (25/11): si la fila trae codificación, esa gestión CUENTA (gráficas,
+//    Gestionados y productividad de su asesora, en su fecha) con la marca `cuenta`; sin codificación no suma;
+//  - otro estado: entran GESTIONADOS a nombre de su asesora, en su fecha y sin hora (00:00:00), y suman en las
+//    gráficas con su estado; «Agenda InConexion» (efectiva) cuenta 1 cita;
+//  - el asesor se reconoce por el nombre de su usuario ASESOR de ORLANT; si no coincide, la fila no entra;
+//  - todo o nada por archivo, con su propio registro de carga (se puede eliminar como cualquier carga);
+//  - dryRun: hace las mismas cuentas sin escribir nada.
+const RE_DIA_HIST = /^\d{4}-\d{2}-\d{2}$/;
+function cargarHistorico(db, { archivo, filas, por, dryRun }) {
+  asegurarTablas(db);
+  const nombre = String(archivo || '').trim().slice(0, 200);
+  if (!nombre) throw new StaError(400, 'Falta el nombre del archivo');
+  if (!Array.isArray(filas) || !filas.length) throw new StaError(400, 'El archivo está vacío');
+  if (filas.length > MAX_FILAS) throw new StaError(400, 'Máximo ' + MAX_FILAS + ' filas por carga');
+  const c = config(db);
+  const ef = new Set(c.efectivas);
+  const tipisNorm = new Map(c.tipis.map((t) => [normHeader(t), t]));
+  const ases = new Map();
+  db.prepare("SELECT id, nombre, user FROM users WHERE rol = 'ASESOR' AND asesorCampana = ?").all(CAMPANA)
+    .forEach((u) => { ases.set(normHeader(u.nombre), u.id); if (u.user) ases.set(normHeader(u.user), u.id); });
+  const txt = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, n) : '');
+  const res = { leidas: 0, nuevos: 0, disponibles: 0, gestionados: 0, citas: 0, existen: 0, repetidasArchivo: 0, sinNum: 0, sinFecha: 0,
+    sinAsesor: 0, cuentanDisponibles: 0, asesoresSinUsuario: {}, codificacionDesconocida: {}, porEstado: {}, dryRun: !!dryRun };
+  // 1) Filas válidas; dentro del archivo, la de fecha de gestión más reciente.
+  const elegidas = new Map();
+  for (const f of filas) {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) continue;
+    res.leidas++;
+    const k = normClave(txt(f['Numero Autorizacion'], 80));
+    if (!k) { res.sinNum++; continue; }
+    const fg = txt(f.fechaGestion, 10);
+    if (!RE_DIA_HIST.test(fg)) { res.sinFecha++; continue; }
+    const prev = elegidas.get(k);
+    if (prev) { res.repetidasArchivo++; if (prev.fg >= fg) continue; }
+    elegidas.set(k, { f, fg });
+  }
+  const hoy = ahora();
+  const quien = String(por || '').slice(0, 120);
+  const existe = db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? AND numero = ?');
+  const trabajo = () => {
+    let cargaId = null;
+    if (!dryRun) {
+      cargaId = db.prepare('INSERT INTO sta_cargas (campana, fecha, archivo, cargadoPorNombre, createdAt) VALUES (?,?,?,?,?)')
+        .run(CAMPANA, hoy, 'Histórico · ' + nombre, quien || null, new Date().toISOString()).lastInsertRowid;
+    }
+    const ins = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, agenteId, asignado, estado, tipi, obs, fg, citas, prev, hist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    for (const [k, { f, fg }] of elegidas) {
+      if (existe.get(CAMPANA, k)) { res.existen++; continue; }
+      const asesorTxt = txt(f.asesor, 120);
+      const agenteId = ases.get(normHeader(asesorTxt));
+      if (!agenteId) { res.sinAsesor++; res.asesoresSinUsuario[asesorTxt || '(vacío)'] = (res.asesoresSinUsuario[asesorTxt || '(vacío)'] || 0) + 1; continue; }
+      const codTxt = txt(f.codificacion, 200);
+      const tipi = tipisNorm.get(normHeader(codTxt)) || codTxt;
+      if (codTxt && !tipisNorm.has(normHeader(codTxt))) res.codificacionDesconocida[codTxt] = (res.codificacionDesconocida[codTxt] || 0) + 1;
+      const d = {};
+      for (const col of CAMPOS) d[col] = txt(f[col], MAX_TEXTO);
+      d['Numero Autorizacion'] = k;
+      const estadoBase = d['Estado'];
+      const obs = txt(f.observacion, MAX_OBS);
+      const fgHora = fg + ' 00:00:00';
+      const citas = ef.has(tipi) ? 1 : 0;
+      const hist = JSON.stringify([{ fecha: hoy, de: '', a: estadoBase, origen: 'historico', por: quien }]);
+      res.porEstado[estadoBase || '(vacío)'] = (res.porEstado[estadoBase || '(vacío)'] || 0) + 1;
+      res.nuevos++;
+      if (esGestionable(estadoBase)) {
+        res.disponibles++;
+        const cuenta = !!tipi;
+        if (cuenta) { res.cuentanDisponibles++; res.citas += citas; }
+        const prev = JSON.stringify([Object.assign({ tipi, obs, fg: fgHora, citas: cuenta ? citas : 0, agente: agenteId, historico: true }, cuenta ? { cuenta: true } : {})]);
+        if (!dryRun) ins.run(CAMPANA, k, JSON.stringify(d), cargaId, hoy, null, '', 'pendiente', '', '', '', 0, prev, hist);
+      } else {
+        res.gestionados++; res.citas += citas;
+        if (!dryRun) ins.run(CAMPANA, k, JSON.stringify(d), cargaId, hoy, agenteId, fgHora, 'gestionado', tipi, obs, fgHora, citas, null, hist);
+      }
+    }
+    if (!dryRun) {
+      db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ? WHERE id = ?').run(res.leidas, res.nuevos, res.existen + res.repetidasArchivo, res.sinNum, cargaId);
+      res.cargaId = Number(cargaId);
+    }
+  };
+  db.transaction(trabajo)();
+  res.mensaje = (dryRun ? 'Revisión (no se cargó nada): ' : '') + `${res.nuevos} casos nuevos (${res.gestionados} gestionados, ${res.disponibles} disponibles`
+    + (res.cuentanDisponibles ? `, de ellos ${res.cuentanDisponibles} con su gestión contada` : '') + `), ${res.existen} ya existían (rechazados)`
+    + (res.repetidasArchivo ? `, ${res.repetidasArchivo} repetidas en el archivo` : '') + (res.sinAsesor ? `, ${res.sinAsesor} sin asesora reconocida` : '');
   return res;
 }
 
 function cargas(db) {
   asegurarTablas(db);
-  return db.prepare(`SELECT c.id, c.fecha, c.archivo, c.leidas, c.nuevos, c.dup, c.sinNum, c.actEst, c.eliminados, c.cargadoPorNombre,
+  return db.prepare(`SELECT c.id, c.fecha, c.archivo, c.leidas, c.nuevos, c.dup, c.sinNum, c.actEst, c.eliminados, c.cargadoPorNombre, c.eliminadaAt, c.eliminadaPor,
                             (c.archivoGz IS NOT NULL) tieneArchivo, (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id) casosActuales,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.agenteId IS NULL) sinAsignar,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.agenteId IS NOT NULL AND s.estado = 'pendiente') pendientes,
@@ -224,11 +408,14 @@ function archivoDeCarga(db, id) {
   return { nombre: r.archivo, contenido: zlib.gunzipSync(r.archivoGz) };
 }
 // borrarCarga del HTML: se borran los casos que entraron con esa carga (también los de las bandejas);
-// con conservar=true se quedan los gestionados y la carga queda en el histórico con «eliminados».
-function borrarCarga(db, id, conservar) {
+// con conservar=true se quedan los gestionados.
+// Pedido 3 de Edwin (23/11/2026): la carga YA NO desaparece del registro: queda «Eliminada» (fecha y
+// quién), con «eliminados» sumados, y sin el Excel original (eliminar la base es quitar sus datos).
+function borrarCarga(db, id, conservar, por) {
   asegurarTablas(db);
-  const cg = db.prepare('SELECT id FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(id));
+  const cg = db.prepare('SELECT id, eliminadaAt FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(id));
   if (!cg) throw new StaError(404, 'Esa carga no existe');
+  if (cg.eliminadaAt) throw new StaError(409, 'Esa carga ya fue eliminada');
   let n = 0, k = 0;
   db.transaction(() => {
     if (conservar) {
@@ -237,8 +424,7 @@ function borrarCarga(db, id, conservar) {
     } else {
       n = db.prepare('DELETE FROM sta_casos WHERE cargaId = ?').run(cg.id).changes;
     }
-    if (!k) db.prepare('DELETE FROM sta_cargas WHERE id = ?').run(cg.id);
-    else db.prepare('UPDATE sta_cargas SET eliminados = eliminados + ? WHERE id = ?').run(n, cg.id);
+    db.prepare('UPDATE sta_cargas SET eliminados = eliminados + ?, eliminadaAt = ?, eliminadaPor = ?, archivoGz = NULL WHERE id = ?').run(n, ahora(), String(por || '').slice(0, 120), cg.id);
   })();
   return { eliminados: n, conservados: k };
 }
@@ -255,7 +441,7 @@ function disponiblesFiltrados(db, filtros) {
   const f = filtros || {};
   const ent = _lista(f.entidad), serv = _lista(f.servicio), cups = _lista(f.cups);
   const rangos = [['Fecha Ingreso Sta', _dia(f.ingD), _dia(f.ingH)], ['Fecha Autorizacion', _dia(f.autD), _dia(f.autH)], ['Fecha Expiracion', _dia(f.expD), _dia(f.expH)]];
-  return db.prepare('SELECT numero, datos FROM sta_casos WHERE campana = ? AND agenteId IS NULL').all(CAMPANA)
+  return db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND agenteId IS NULL AND estado = 'pendiente'").all(CAMPANA)
     .map((r) => ({ numero: r.numero, d: JSON.parse(r.datos) }))
     .filter(({ d }) => {
       if (ent && !ent.has(String(d['Entidad'] || ''))) return false;
@@ -309,6 +495,43 @@ function pasar(db, { agenteId, destinoId, cantidad, numeros }) {
     for (const k of _pendientesDe(db, agenteId, cantidad, numeros)) n += up.run(Number(destinoId), h, CAMPANA, k, Number(agenteId)).changes;
   })();
   return { pasados: n };
+}
+
+// ── Pedido de Edwin (23/11/2026): «Regresar a disponibles» desde Gestionados ──
+// Por codificación (todos los gestionados con esa tipificación, también las efectivas como «Agendado»)
+// o por casos marcados uno a uno. Cada caso vuelve a la bolsa libre (sin asesor, pendiente) para
+// reasignarlo; la gestión que tenía NO se pierde: pasa a «Gestiones anteriores» (prev), con la fecha y
+// quién lo regresó. Una rellamada pendiente queda cerrada («regresado»).
+const MAX_REGRESAR = 5000;
+function regresarGestionados(db, { tipi, numeros, por }) {
+  asegurarTablas(db);
+  const porTipi = tipi !== undefined && tipi !== null && tipi !== '';
+  const porLista = Array.isArray(numeros);
+  if (porTipi === porLista) throw new StaError(400, 'Elige una codificación o marca los casos');
+  let filas;
+  if (porTipi) {
+    const t = String(tipi).trim();
+    if (!t || t.length > 200) throw new StaError(400, 'Codificación inválida');
+    filas = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND estado = 'gestionado' AND tipi = ?").all(CAMPANA, t);
+  } else {
+    if (!numeros.length || numeros.length > MAX_REGRESAR) throw new StaError(400, 'Marca de 1 a ' + MAX_REGRESAR + ' casos');
+    const sel = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND estado = 'gestionado'");
+    filas = [...new Set(numeros.map(normClave))].map((n) => sel.get(CAMPANA, n)).filter(Boolean);
+  }
+  const hoy = ahora();
+  const quien = String(por || '').slice(0, 120);
+  let n = 0;
+  db.transaction(() => {
+    const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = NULL, asignado = '', tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado'");
+    for (const r of filas) {
+      const prev = r.prev ? JSON.parse(r.prev) : [];
+      const rell = r.rell ? JSON.parse(r.rell) : null;
+      prev.push(Object.assign({ tipi: r.tipi, obs: r.obs, fg: r.fg, citas: r.citas || 0, agente: r.agenteId, regresado: hoy, por: quien },
+        rell ? { rell: rell.cuando, rellEstado: rell.estado === 'pendiente' ? 'regresado' : rell.estado } : {}));
+      n += up.run(esGestionable(JSON.parse(r.datos)['Estado']) ? 'pendiente' : 'fuera', JSON.stringify(prev), r.id).changes; // 25/11: si ya no se gestiona, «fuera»
+    }
+  })();
+  return { regresados: n, pedidos: porLista ? numeros.length : n };
 }
 
 // ── Codificar (guardarCodificacion del HTML) ── solo el asesor dueño del caso.
@@ -377,8 +600,45 @@ function estadoAsesor(db, agenteId) {
   asegurarTablas(db);
   return {
     casos: db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND agenteId = ? ORDER BY id').all(CAMPANA, Number(agenteId)).map(filaCaso),
-    config: config(db), ahora: ahora(), histMax: HIST_ASESOR,
+    config: config(db), ahora: ahora(), histMax: HIST_ASESOR, histCuenta: histCuentaDe(db, agenteId),
   };
+}
+// STA14 (25/11): las gestiones del histórico que cuentan («En proceso»/«Sin contacto» con codificación) son de su
+// asesora aunque el caso esté disponible o lo tenga otra. Para su «Gestionados» y «Mi efectividad» van SOLO el
+// número de autorización, la codificación, la fecha y las citas (nada más del caso ni la observación).
+function histCuentaDe(db, agenteId) {
+  const out = [];
+  for (const r of db.prepare(`SELECT numero, prev FROM sta_casos WHERE campana = ? AND prev LIKE '%"cuenta":true%' ORDER BY id`).all(CAMPANA)) {
+    for (const p of prevQueCuenta(r.prev)) if (p.agente != null && String(p.agente) === String(agenteId)) out.push({ numero: r.numero, tipi: p.tipi || '', fg: p.fg, citas: p.citas || 0 });
+  }
+  return out;
+}
+// Pedido de Edwin (23/11/2026): la pestaña STA del CLIENTE de ORLANT muestra la MISMA visual de
+// «Gráficas» del supervisor (el código de Edwin), de solo lectura. Para eso el navegador necesita los
+// casos, pero RECORTADOS a lo que usan las gráficas: los 7 campos de la base que se grafican y estado,
+// asesor, codificación, fecha de gestión y citas. NUNCA el número de autorización, otras columnas de
+// la base (pueden traer datos del paciente), observaciones, rellamadas ni historial; el id es un
+// consecutivo sin relación con el caso. Los nombres de las asesoras sí van (decisión del usuario,
+// 23/11/2026: como en el panel de Edwin).
+const CAMPOS_CLIENTE = ['Entidad', 'Servicio', 'Estado', 'Descripcion Cups', 'Fecha Ingreso Sta', 'Fecha Autorizacion', 'Fecha Expiracion'];
+function estadoCliente(db) {
+  asegurarTablas(db);
+  const c = config(db);
+  const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map((r, i) => {
+    const d = JSON.parse(r.datos);
+    const o = { _id: 'c' + (i + 1), _agente: r.agenteId, _estado: r.estado, _tipi: r.estado === 'gestionado' ? r.tipi : '', _fg: r.estado === 'gestionado' ? r.fg : '', _citas: r.estado === 'gestionado' ? r.citas || 0 : 0 };
+    for (const k of CAMPOS_CLIENTE) o[k] = d[k] === undefined ? '' : d[k];
+    const gh = prevQueCuenta(r.prev).map((p) => ({ cuenta: true, agente: p.agente, tipi: p.tipi, fg: p.fg, citas: p.citas || 0 }));
+    if (gh.length) o._prev = gh;
+    return o;
+  });
+  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora() };
+}
+
+// Gestiones del histórico que cuentan aunque el caso esté disponible (ajuste del usuario, 25/11).
+function prevQueCuenta(prev) {
+  if (!prev) return [];
+  try { return (JSON.parse(prev) || []).filter((p) => p && p.cuenta && p.fg); } catch { return []; }
 }
 // Cliente de ORLANT (gráficas del STA en su Dashboard): SOLO agregados, sin números de
 // autorización, observaciones ni nombres de asesor.
@@ -386,14 +646,14 @@ function resumen(db) {
   asegurarTablas(db);
   const c = config(db);
   const ef = new Set(c.efectivas);
-  const rows = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas FROM sta_casos WHERE campana = ?').all(CAMPANA);
-  const out = { total: rows.length, sinAsignar: 0, pendientes: 0, gestionados: 0, agendas: 0, citas: 0, porTipi: {}, porDia: {}, porEntidad: {}, porServicio: {}, porEstado: {}, efectivas: c.efectivas };
-  const parte = (r) => (r.estado === 'gestionado' ? 'gestionado' : r.agenteId ? 'pendiente' : 'sinAsignar');
-  const sumar = (m, k, p) => { const x = m[k] || (m[k] = { gestionado: 0, pendiente: 0, sinAsignar: 0 }); x[p]++; };
+  const rows = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ?').all(CAMPANA);
+  const out = { total: rows.length, sinAsignar: 0, pendientes: 0, gestionados: 0, fueraGestion: 0, agendas: 0, citas: 0, porTipi: {}, porDia: {}, porEntidad: {}, porServicio: {}, porEstado: {}, efectivas: c.efectivas };
+  const parte = (r) => (r.estado === 'gestionado' ? 'gestionado' : r.estado === 'fuera' ? 'fuera' : r.agenteId ? 'pendiente' : 'sinAsignar');
+  const sumar = (m, k, p) => { const x = m[k] || (m[k] = { gestionado: 0, pendiente: 0, sinAsignar: 0, fuera: 0 }); x[p]++; };
   for (const r of rows) {
     const d = JSON.parse(r.datos);
     const p = parte(r);
-    out[p === 'gestionado' ? 'gestionados' : p === 'pendiente' ? 'pendientes' : 'sinAsignar']++;
+    out[p === 'gestionado' ? 'gestionados' : p === 'pendiente' ? 'pendientes' : p === 'fuera' ? 'fueraGestion' : 'sinAsignar']++;
     sumar(out.porEntidad, String(d['Entidad'] || '(vacío)'), p);
     sumar(out.porServicio, String(d['Servicio'] || '(vacío)'), p);
     sumar(out.porEstado, String(d['Estado'] || '(vacío)'), p);
@@ -405,13 +665,23 @@ function resumen(db) {
       if (ef.has(r.tipi)) out.agendas++;
       out.citas += r.citas || 0;
     }
+    for (const p of prevQueCuenta(r.prev)) {
+      out.gestionesHistorico = (out.gestionesHistorico || 0) + 1;
+      out.porTipi[p.tipi] = (out.porTipi[p.tipi] || 0) + 1;
+      const x = out.porDia[p.fg.slice(0, 10)] || (out.porDia[p.fg.slice(0, 10)] = { gestiones: 0, citas: 0 });
+      x.gestiones++; x.citas += p.citas || 0;
+      if (ef.has(p.tipi)) out.agendas++;
+      out.citas += p.citas || 0;
+    }
   }
-  out.efectividad = out.gestionados ? Math.round(out.citas * 1000 / out.gestionados) / 10 : 0;
+  const gestiones = out.gestionados + (out.gestionesHistorico || 0);
+  out.efectividad = gestiones ? Math.round(out.citas * 1000 / gestiones) / 10 : 0;
   return out;
 }
 
 module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, esVolver,
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
-  asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen,
+  asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
+  ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
 };

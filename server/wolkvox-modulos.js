@@ -18,8 +18,7 @@ const { respaldarAntesDeCambiar } = require('./cargas-versiones');
 const FH = require('../public/js/flujo-hora-logic.js');
 const D = require('./wolkvox-destinos'); // Fase A24: réplica o MOBILIZE real (lista cerrada)
 
-const CAMPANA = ing.CAMPANA_INGESTA;
-const OPERACION = 'MOBILIZE';
+// Fase N5: la operación de Wolkvox sale del destino (D.operacionDe), ya no de una constante.
 const QUIEN = 'Consulta automática Wolkvox';
 
 // ── Fase A26 (20/11/2026, pedido de Edwin): cuentas de PRUEBA de Wolkvox ──
@@ -46,7 +45,9 @@ function esCuentaPrueba(fila) {
   return !!(nombre && String(nombre).trim() && _pruebaHuellas.includes(_huella(nombre)));
 }
 // -> { data (sin las filas de prueba), quitadas, ids (agent_id vistos en esas filas, solo [A-Za-z0-9_.-]) }
-function quitarCuentasPrueba(data) {
+function quitarCuentasPrueba(data, dest) {
+  // Fase N6: la cuenta de pruebas es de MOBILIZE (su agent_id puede ser otra persona en ORLANT).
+  if (dest !== undefined && !D.destino(dest).cuentasPrueba) return { data, quitadas: 0, ids: [] };
   const out = [];
   const ids = new Set();
   let quitadas = 0;
@@ -111,7 +112,7 @@ async function _pedir(opts, api, desde, hasta) {
   let cuerpo;
   try {
     cuerpo = (await wv.consultarReporte({
-      db: opts.db, operacion: OPERACION, api, env: opts.env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, credenciales: opts.cred,
+      db: opts.db, operacion: D.operacionDe(opts.destino), api, env: opts.env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, credenciales: opts.cred,
       dateIni: wv.fechaWolkvox(desde, '00:00:00'), dateEnd: wv.fechaWolkvox(hasta, '23:59:59'),
     })).cuerpo;
   } catch (e) {
@@ -162,9 +163,10 @@ function ahtEsperaDiarios(data) {
   return out;
 }
 
-// Fase A24: `campana` (por defecto la réplica) solo de la lista cerrada de wolkvox-destinos.js.
+// Fase A24: `campana` solo de la lista cerrada de wolkvox-destinos.js. Fase W10: obligatoria (antes, sin ella,
+// era la réplica de MOBILIZE, que se borró).
 function _campanaPermitida(campana) {
-  const c = campana === undefined ? CAMPANA : campana;
+  const c = campana;
   if (!D.CAMPANAS_PERMITIDAS.includes(c)) throw new Error('Campaña no permitida para Wolkvox');
   return c;
 }
@@ -254,13 +256,15 @@ const _SALIDA = ['outbound_ma', 'out_pre'];
 const TIPIFICACION_OTROS = 'Otros_motivos';
 const _COMO_OTROS = ['timeoutacw'];
 const _vacio = (v) => v === undefined || v === null || String(v).trim() === '';
-function hojaCdr(data) {
-  return [CDR_COLUMNAS.map((c) => c[1])].concat(data.map((r) => {
+function hojaCdr(data, perfil) {
+  const pf = perfil || PERFILES_CDR.mobilize;
+  const cols = pf.telefono ? CDR_COLUMNAS : CDR_COLUMNAS.filter((c) => c[0] !== 'telephone'); // N6: ORLANT ni lo lee
+  return [cols.map((c) => c[1])].concat(data.map((r) => {
     const salida = _SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase());
-    return CDR_COLUMNAS.map(([api]) => {
+    return cols.map(([api]) => {
       const v = _v(r || {}, api);
       if (salida && (api === 'skill_name' || api === 'skill_id') && _vacio(v)) return '-';
-      if (api === 'description_cod_act' && (_vacio(v) || _COMO_OTROS.includes(String(v).trim().toLowerCase()))) return TIPIFICACION_OTROS;
+      if (pf.otros && api === 'description_cod_act' && (_vacio(v) || _COMO_OTROS.includes(String(v).trim().toLowerCase()))) return TIPIFICACION_OTROS;
       return v === undefined || v === null ? '' : v;
     });
   }));
@@ -310,7 +314,46 @@ function conteoCdr(data) {
 function opcionesCdrMobilize() {
   return { codificacionesExcluidas: T.TIPIFICACION_CDR_EXCLUIR_POR_DEFECTO, marcarUnicasDia: true, conservarSalidaGuion: true };
 }
+// Fase N6: el CDR de cada destino se lee como la carga manual de su cliente (public/js/cargas.js).
+// ORLANT: sin opciones (no excluye «PRUEBA», no marca únicas, no lee el teléfono) y sin agrupar
+// «sin tipificación»/TIMEOUTACW como «Otros_motivos» (eso fue una decisión de MOBILIZE, Fase A22).
+const PERFILES_CDR = {
+  mobilize: { opciones: opcionesCdrMobilize, otros: true, telefono: true },
+  orlant: { opciones: () => undefined, otros: false, telefono: false },
+};
+function perfilCdr(dest) { return PERFILES_CDR[D.destino(dest).perfilCdr] || PERFILES_CDR.mobilize; }
 
+// Fase AU2 (mapeo de Edwin, 26/11): en la réplica de Aurora el CDR solo deja la skill de entrada y «-» (la salida,
+// que cdr_1 trae sin skill) y solo los agentes de Inconexión elegidos en la lista editable. Los agentes vistos (solo
+// el nombre) quedan anotados para elegirlos. Sin agentes elegidos no se escribe nada (lo dice el Historial).
+function _skillCdr(r) {
+  const salida = _SALIDA.includes(String(_v(r, 'type_interaction') || '').trim().toLowerCase());
+  const s = _v(r, 'skill_name');
+  return salida && _vacio(s) ? '-' : (s == null ? '' : String(s));
+}
+function filtrarCdrAurora(db, dest, data) {
+  const AG = require('./wolkvox-agentes');
+  const f = dest.filtros;
+  const enSkill = data.filter((r) => AG.enLista(f.cdrSkills, _skillCdr(r || {})));
+  const otrasSkills = data.length - enSkill.length;
+  const vistos = AG.registrarVistos(db, dest.campana, enSkill.map((r) => _v(r || {}, 'agent_name')));
+  const elegidos = AG.incluidos(db, dest.campana);
+  if (!elegidos.size) return { data: [], otrasSkills, otrosAgentes: 0, aviso: otrasSkills + ' de otras skills fuera; ' + vistos + ' agentes vistos y ninguno elegido como de Inconexión (elígelos en «Agentes de Inconexión»)' };
+  const out = enSkill.filter((r) => elegidos.has(AG.norm(_v(r || {}, 'agent_name'))));
+  return { data: out, otrasSkills, otrosAgentes: enSkill.length - out.length, aviso: out.length ? null : otrasSkills + ' de otras skills y ' + (enSkill.length - out.length) + ' de otros agentes fuera; ninguna de los agentes elegidos' };
+}
+
+// Fase AU3: los días del mes en tramos de `n` días seguidos (sin `n`: el mes completo en uno).
+function tramosCdr(dias, n) {
+  if (!n || !(n > 0)) return [dias];
+  const out = [];
+  for (let i = 0; i < dias.length; i += n) out.push(dias.slice(i, i + n));
+  return out;
+}
+// Consultas de cdr_1 que gasta un mes de 31 días en ese destino (para el tope del día).
+function consultasCdrPorMes(dest) {
+  return tramosCdr(new Array(31).fill(0), dest && dest.cdrDiasPorConsulta).length;
+}
 async function correrCdr(opts, partes, res) {
   const { cargarTipificaciones } = require('./tipificaciones');
   const meses = _auto().planDe(opts);
@@ -319,18 +362,27 @@ async function correrCdr(opts, partes, res) {
     let campos = [];
     // Fase A9 (18/11): cdr_1 acepta el mes completo (prueba autorizada: 1–17/11 en una consulta,
     // 80 filas): una sola consulta por mes, del 1 a ayer.
-    {
+    // Fase AU3 (26/11): si el destino lo pide (Aurora, cdrDiasPorConsulta), el mes va por tramos de N días;
+    // las filas se juntan en memoria y el mes se escribe una sola vez: si un tramo falla, el mes queda sin cambios.
+    for (const tramo of tramosCdr(dias, D.destino(opts.destino).cdrDiasPorConsulta)) {
       res.consultas++;
-      const r = await _pedir(opts, 'cdr_1', dias[0], dias[dias.length - 1]);
-      data = r.data;
-      if (r.data.length) campos = wv.resumenSinValores(r.cuerpo).campos;
+      const r = await _pedir(opts, 'cdr_1', tramo[0], tramo[tramo.length - 1]);
+      for (const x of r.data) data.push(x);
+      if (r.data.length && !campos.length) campos = wv.resumenSinValores(r.cuerpo).campos;
     }
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo llamadas, sin cambios'); continue; }
-    const prC = quitarCuentasPrueba(data); // Fase A26
+    const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC); continue; }
+    let filtroAu = null;
+    if (D.destino(opts.destino).filtros) { // Fase AU2: Aurora
+      filtroAu = filtrarCdrAurora(opts.db, D.destino(opts.destino), data);
+      data = filtroAu.data;
+      if (filtroAu.aviso) { partes.push(mes + ': ' + filtroAu.aviso + ', sin cambios'); continue; }
+    }
     const conteo = conteoCdr(data); // Fase A12: solo números
-    let p = T.tipificacionParseFilas(hojaCdr(data), null, 'LLAMADAS', opcionesCdrMobilize());
+    const pf = perfilCdr(opts.destino); // Fase N6
+    let p = T.tipificacionParseFilas(hojaCdr(data, pf), null, 'LLAMADAS', pf.opciones());
     data = null; // los teléfonos y demás datos crudos no se guardan ni se quedan en memoria
     if (p.error) {
       res.estado = 'error'; res.error = 'respuesta_invalida';
@@ -348,7 +400,8 @@ async function correrCdr(opts, partes, res) {
     });
     const unicas = p.unicasDia ? p.unicasDia.unicas : null;
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas, excluidas: p.excluidas || 0, unicas, salida: p.salida || 0, prueba: prC.quitadas });
-    partes.push(mes + ': ' + w.insertadas + ' llamadas (' + (p.salida || 0) + ' de salida' + (unicas !== null ? ', ' + unicas + ' únicas de ingreso' : '') + (p.excluidas ? ', ' + p.excluidas + ' de prueba fuera' : '') + _textoPrueba(prC) + '), reemplazó ' + w.borradas + ', con respaldo · ' + conteo);
+    partes.push(mes + ': ' + w.insertadas + ' llamadas (' + (p.salida || 0) + ' de salida' + (unicas !== null ? ', ' + unicas + ' únicas de ingreso' : '') + (p.excluidas ? ', ' + p.excluidas + ' de prueba fuera' : '') + _textoPrueba(prC) +
+      (filtroAu ? ', ' + filtroAu.otrasSkills + ' de otras skills y ' + filtroAu.otrosAgentes + ' de otros agentes fuera' : '') + '), reemplazó ' + w.borradas + ', con respaldo · ' + conteo);
     p = null;
   }
 }
@@ -357,22 +410,26 @@ async function correrCdr(opts, partes, res) {
 // Solo entran asesor, skill, fecha y hora, y Q01–Q04. NUNCA el teléfono (ANI), AGENT_DNI, CUSTOMER_ID,
 // el comentario (VOICE_MESSAGE) ni el CONN_ID: en la réplica Calidad de encuestas queda sin teléfono ni
 // comentarios (pedido del usuario, 18/11: los datos sensibles nunca se guardan). Una consulta por mes.
+// Fase A33 (autorización escrita del usuario, 24/11/2026): en el MOBILIZE REAL (destino con `encuestaConnId`)
+// también entra el CONN_ID, SOLO el ID de la llamada, para que Calidad de encuestas enlace las mal calificadas
+// con sus monitoreos. El teléfono (ANI), los comentarios y lo demás se siguen descartando. La réplica, igual que antes.
 const EN = require('../public/js/encuesta-logic.js');
 const ENCUESTA_COLUMNAS_API = [['agent_name', 'AGENT_NAME'], ['skill_name', 'SKILL_NAME'], ['q01', 'Q01'], ['q02', 'Q02'], ['q03', 'Q03'], ['q04', 'Q04']];
 const ENCUESTA_DESCARTADAS = ['ani', 'agent_dni', 'agent_id', 'customer_id', 'conn_id', 'voice_message', 'voice_message_duration', 'feeling', 'result', 'skill_id', 'type_interaction', 'q05', 'q06', 'q07', 'q08', 'q09', 'q10'];
-function hojaEncuesta(data) {
-  const cab = ['AGENT_NAME', 'SKILL_NAME', 'DATE', 'Q01', 'Q02', 'Q03', 'Q04'];
+function hojaEncuesta(data, conConnId) {
+  const cab = ['AGENT_NAME', 'SKILL_NAME', 'DATE', 'Q01', 'Q02', 'Q03', 'Q04'].concat(conConnId ? ['CONN_ID'] : []);
   return [cab].concat(data.map((r) => {
     const g = (k) => { const v = _v(r || {}, k); return v === undefined || v === null ? '' : v; };
     let fecha = String(g('date')).trim();
     const hora = String(g('time')).trim();
     if (fecha && !fecha.includes(':') && /^\d{1,2}:\d{2}/.test(hora)) fecha += ' ' + hora;
-    return [g('agent_name'), g('skill_name'), fecha, g('q01'), g('q02'), g('q03'), g('q04')];
+    return [g('agent_name'), g('skill_name'), fecha, g('q01'), g('q02'), g('q03'), g('q04')].concat(conConnId ? [String(g('conn_id')).trim()] : []);
   }));
 }
 
 async function correrEncuesta(opts, partes, res) {
   const { cargarEncuestas } = require('./encuestas');
+  const conConnId = require('./wolkvox-destinos').destino(opts.destino).encuestaConnId === true; // Fase A33: solo el real
   for (const { mes, dias } of _auto().planDe(opts)) {
     res.consultas++;
     let { data, cuerpo } = await _pedir(opts, 'diagram_4', dias[0], dias[dias.length - 1]);
@@ -381,14 +438,14 @@ async function correrEncuesta(opts, partes, res) {
     data = prE.data;
     if (!data.length) { cuerpo = null; _soloPrueba(opts, partes, res, 'encuestas', mes, prE); continue; }
     const campos = wv.resumenSinValores(cuerpo).campos;
-    let p = EN.encuestaParseFilas(hojaEncuesta(data));
+    let p = EN.encuestaParseFilas(hojaEncuesta(data, conConnId));
     data = null; cuerpo = null; // lo crudo (teléfonos, comentarios) no se queda en memoria
     if (p.error) {
       res.estado = 'error'; res.error = 'respuesta_invalida';
       partes.push(mes + ': respuesta no esperada (' + String(p.error).slice(0, 120) + '; campos: ' + campos.join(',').slice(0, 300) + '), sin cambios');
       return;
     }
-    const filas = p.filas.map((f) => { const x = f.slice(); x[7] = ''; x[8] = ''; x[10] = ''; return x; }); // sin comentario, conn_id ni teléfono
+    const filas = p.filas.map((f) => { const x = f.slice(); x[7] = ''; if (!conConnId) x[8] = ''; x[10] = ''; return x; }); // sin comentario ni teléfono; conn_id solo en el real (A33)
     const fuera = filas.filter((f) => String(f[0]).slice(0, 7) !== mes);
     if (fuera.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera.length + ' encuestas fuera del mes, sin cambios'); return; }
     if (!filas.length) { partes.push(mes + ': ninguna encuesta válida, sin cambios'); continue; }
@@ -419,7 +476,7 @@ async function correrNoConectadas(opts, partes, res) {
     res.consultas++;
     let { data } = await _pedir(opts, 'cdr_5', dias[0], dias[dias.length - 1]);
     if (!data.length) { marcar(mes, 0); partes.push(mes + ': Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)'); continue; }
-    const prN = quitarCuentasPrueba(data); // Fase A26
+    const prN = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prN.data;
     if (!data.length) {
       if (_huecoOcupado(opts, mes, partes, res)) continue;
@@ -481,12 +538,165 @@ async function correrAbandonadas(opts, partes, res) {
   }
 }
 
+// ── Fase N3 (autorización escrita del usuario, 24/11/2026): chat_1 → WhatsApp de ENTRADA, solo la réplica de ORLANT ──
+// chat_1 = una fila por chat atendido por personas (32 columnas; sondeo del 24/11: 624 chats el 23/11 y 8.180
+// del 1 al 23/11 en UNA consulta). Los datos del cliente (WA_DESCARTADAS) se descartan EN MEMORIA y nunca se
+// guardan. Se arma, por día y cola (skill_id → nombre con el mapa «Skills de WhatsApp»; 0 = salida, fuera):
+//  - trafico_whatsapp: recibidos, contestados (con asesor) y ASA (promedio de first_response_time de los
+//    contestados). Abandonados: NULL — ¿Edwin? (chat_1 no trae la columna; NUNCA recibidos − contestados).
+//  - whatsapp_tiempos: una fila por chat contestado con su first_response_time (rangos 0–3 / 3–5 / >5 min).
+// Reemplaza el mes (respaldo antes, todo o nada: las dos tablas en una transacción).
+const WA_DESCARTADAS = ['customer_name', 'customer_email', 'customer_phone', 'comment', 'comments', 'extra_field'];
+const WA_SKILL_SALIDA = '0';
+// Segundos desde un número, «123.4» o «HH:MM:SS»; null si no se entiende (¿Edwin?: unidad por confirmar con datos).
+function _waSegundos(v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+  const s = String(v).trim();
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s));
+  const h = s.match(/^(\d{1,3}):(\d{2}):(\d{2})$/);
+  return h ? Number(h[1]) * 3600 + Number(h[2]) * 60 + Number(h[3]) : null;
+}
+// «2026-11-23 08:15:02», «2026-11-23T08:15:02» o «20261123081502» → { fecha, hora } (hora local de Wolkvox).
+function _waFechaHora(v) {
+  const s = String(v == null ? '' : v).trim();
+  const m = s.match(/^(\d{4})-?(\d{2})-?(\d{2})(?:[ T]?(\d{2}):?(\d{2}))?/);
+  if (!m) return null;
+  const fecha = m[1] + '-' + m[2] + '-' + m[3];
+  const d = new Date(fecha + 'T00:00:00Z');
+  if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== fecha) return null; // fecha real
+  const hora = m[4] !== undefined ? Number(m[4]) : 0;
+  return hora <= 23 ? { fecha, hora } : null;
+}
+const _waConAsesor = (f) => { const a = String(_v(f, 'agent_id') == null ? '' : _v(f, 'agent_id')).trim(); const n = String(_v(f, 'agent_name') == null ? '' : _v(f, 'agent_name')).trim(); return (a !== '' && a !== '0') || n !== ''; };
+// Puro (se prueba): data cruda → { trafico, tiempos, salida, sinFecha, sinTiempo }. No guarda nada crudo.
+function hojaWhatsapp(data, mapaSkills) {
+  const nombre = (id) => (mapaSkills && mapaSkills.get(id)) || ('Skill ' + id);
+  const grupos = new Map(); const tiempos = [];
+  let salida = 0, sinFecha = 0, sinTiempo = 0;
+  for (const fila of data) {
+    for (const k of Object.keys(fila)) if (WA_DESCARTADAS.includes(k.toLowerCase())) delete fila[k]; // en memoria
+    const skill = String(_v(fila, 'skill_id') == null ? '' : _v(fila, 'skill_id')).trim();
+    if (skill === WA_SKILL_SALIDA) { salida++; continue; }
+    const fh = _waFechaHora(_v(fila, 'date'));
+    if (!fh) { sinFecha++; continue; }
+    const cola = nombre(skill || '?');
+    const k = fh.fecha + '|' + cola;
+    if (!grupos.has(k)) grupos.set(k, { colaWhatsapp: cola, fecha: fh.fecha, recibidos: 0, contestados: 0, asaN: 0, asaD: 0 });
+    const g = grupos.get(k);
+    g.recibidos++;
+    if (!_waConAsesor(fila)) continue;
+    g.contestados++;
+    const seg = _waSegundos(_v(fila, 'first_response_time'));
+    if (seg === null) { sinTiempo++; continue; }
+    g.asaN += seg; g.asaD++;
+    tiempos.push([cola, fh.fecha, fh.hora, seg]);
+  }
+  const trafico = [...grupos.values()].sort((a, b) => (a.fecha + a.colaWhatsapp).localeCompare(b.fecha + b.colaWhatsapp)).map((g) => ({
+    colaWhatsapp: g.colaWhatsapp, fechaInicio: g.fecha, fechaFin: g.fecha, totalWhatsapp: g.recibidos, contestados: g.contestados,
+    abandonados: null, // ¿Edwin?: chat_1 no trae el abandono
+    serviceLevel10secPct: null, serviceLevel20secPct: null, serviceLevel30secPct: null, serviceLevel5minPct: null,
+    asaSegundos: g.asaD ? Math.round((g.asaN / g.asaD) * 10) / 10 : null, ataSegundos: null, ahtSegundos: null,
+  }));
+  return { trafico, tiempos, salida, sinFecha, sinTiempo };
+}
+async function correrWhatsapp(opts, partes, res) {
+  const { cargarTraficoWhatsapp } = require('./trafico-whatsapp');
+  const { cargarWhatsappTiempos } = require('./whatsapp-tiempos');
+  const { listarSkillsWhatsapp } = require('./skills-whatsapp');
+  const base = require('./clientes-registro').replicaDe(opts.db, opts.campana) || opts.campana; // el mapa es del cliente original
+  const mapa = new Map(listarSkillsWhatsapp(opts.db, base).map((s) => [String(s.codigo), s.nombre]));
+  const dest = D.destino(opts.destino);
+  // Fase AU2: en Aurora el nombre de cada skill_id sale también de las respuestas de skill_1 (Flujo) de la operación.
+  if (dest.filtros) for (const [id, n] of require('./wolkvox-agentes').mapaSkills(opts.db, dest.operacion)) if (!mapa.has(id)) mapa.set(id, n);
+  const ARCHIVO = 'API Wolkvox (chat_1)';
+  for (const { mes, dias } of _auto().planDe(opts)) {
+    res.consultas++;
+    let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
+    if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    const llegaron = data.length;
+    let tipAu = null;
+    if (dest.filtros) { // Fase AU2: solo los 3 skills de WhatsApp; la Tipificación además solo con los agentes elegidos
+      const f = filtrarChatsAurora(opts.db, dest, data, mapa);
+      if (f.aviso) { partes.push(mes + ': ' + f.aviso + ', sin cambios'); continue; }
+      data = f.data;
+      tipAu = f.tipificacion;
+    }
+    let h = hojaWhatsapp(data, mapa);
+    data = null; // datos del cliente y demás datos crudos no se guardan ni se quedan en memoria
+    // Fase AU3 (26/11, OK del usuario): Wolkvox puede traer chats que empezaron en otro mes (octubre de Aurora trajo 3
+    // grupos día-cola de otro mes, p. ej. abiertos el 30/09 y cerrados en octubre). Esos chats se descartan y se dicen;
+    // el mes solo se rechaza si NINGÚN chat cae en el mes pedido.
+    const enMes = h.trafico.filter((t) => t.fechaInicio.slice(0, 7) === mes);
+    const fuera = h.trafico.length - enMes.length;
+    const chatsFuera = h.trafico.filter((t) => t.fechaInicio.slice(0, 7) !== mes).reduce((a, t) => a + t.totalWhatsapp, 0);
+    if (fuera && !enMes.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera + ' grupos de chats fuera del mes y ninguno dentro, sin cambios'); return; }
+    if (fuera) { h.trafico = enMes; h.tiempos = h.tiempos.filter((t) => String(t[1]).slice(0, 7) === mes); }
+    if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); continue; }
+    let wT = { insertadas: 0, borradas: 0 }, wTi = { insertadas: 0, borradas: 0 }, wTip = null;
+    const tipFilas = tipAu ? tipificacionChatsMes(tipAu.hoja, mes) : null;
+    if (tipFilas && tipFilas.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(tipFilas.error).slice(0, 120) + '), sin cambios'); return; }
+    // Fase AU5: en Aurora, abandonadas y ATA de cada día-cola salen de skill_1 (lo guardó el Flujo), nunca de una resta.
+    const completadas = dest.filtros && dest.filtros.waSkills ? require('./wolkvox-wa-skill1').completarTrafico(opts.db, opts.campana, mes, h.trafico) : null;
+    opts.db.transaction(() => {
+      wT = cargarTraficoWhatsapp(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.trafico });
+      if (h.tiempos.length) wTi = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.tiempos });
+      if (tipFilas && tipFilas.filas.length) {
+        wTip = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: tipFilas.filas, desde: mes + '-01', hasta: ing.ultimoDiaDelMes(mes) });
+      }
+    })();
+    const recibidos = h.trafico.reduce((a, t) => a + t.totalWhatsapp, 0), contestados = h.trafico.reduce((a, t) => a + t.contestados, 0);
+    res.meses.push({ mes, filas: h.trafico.length, tiempos: h.tiempos.length });
+    if (completadas !== null) partes.push(mes + ': abandonadas y ATA de skill_1 en ' + completadas + ' de ' + h.trafico.length + ' filas día-cola' + (completadas ? '' : ' (corre el Flujo del mes para traerlas)'));
+    partes.push(mes + ': ' + llegaron + ' chats → ' + recibidos + ' de entrada (' + contestados + ' con asesor) en ' + h.trafico.length + ' filas día-cola, ' + h.tiempos.length + ' tiempos de primera respuesta; ' + h.salida + ' de salida y ' + h.sinFecha + ' sin fecha fuera, ' + h.sinTiempo + ' sin tiempo' + (chatsFuera ? ', ' + chatsFuera + ' chats de otro mes fuera' : '') + (completadas ? '' : '; abandono sin dato (¿Edwin?)') +
+      (tipAu ? '; ' + tipAu.otrasSkills + ' de otras skills fuera; tipificación: ' + (tipAu.sinAgentes ? tipAu.vistos + ' agentes vistos y ninguno elegido, sin escribir' : (wTip ? wTip.insertadas : 0) + ' chats de ' + tipAu.agentesElegidos + ' agentes (' + tipAu.otrosAgentes + ' de otros agentes fuera' + (tipFilas && tipFilas.fuera ? ', ' + tipFilas.fuera + ' de otro mes' : '') + ')') : '') + '; con respaldo');
+    h = null;
+  }
+}
+
+// Fase AU2 (mapeo de Edwin, 26/11): chats de la réplica de Aurora. Tráfico y tiempos: solo los 3 skills de WhatsApp,
+// SIN filtro de agente. Tipificación de WhatsApp: esos 3 skills y solo los agentes de Inconexión elegidos (los vistos
+// quedan anotados). Si no se conoce ningún skill_id de esos 3 (el mapa sale del Flujo, skill_1), no se escribe nada.
+const CHAT_TIPIF_COLUMNAS = [['agent_name', 'AGENT_NAME'], ['date', 'DATE'], ['date_close', 'DATE_CLOSE'], ['description_cod_act', 'DESCRIPTION_COD_ACT'], ['skill_name', 'SKILL_NAME'], ['cod_act', 'COD_ACT'], ['skill_id', 'SKILL_ID'], ['channel', 'CHANNEL']];
+function filtrarChatsAurora(db, dest, data, mapa) {
+  const AG = require('./wolkvox-agentes');
+  const f = dest.filtros;
+  const ids = new Set([...mapa].filter(([, n]) => AG.enLista(f.waSkills, n)).map(([id]) => id));
+  if (!ids.size) return { aviso: 'no se conoce el skill_id de ' + f.waSkills.join(', ') + ' (enciende «flujo» para que skill_1 los traiga, o llena «Skills de WhatsApp»)' };
+  const enSkill = data.filter((r) => ids.has(String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim()));
+  const otrasSkills = data.length - enSkill.length;
+  const conAgente = enSkill.filter((r) => !_vacio(_v(r || {}, 'agent_name')));
+  const vistos = AG.registrarVistos(db, dest.campana, conAgente.map((r) => _v(r, 'agent_name')));
+  const elegidos = AG.incluidos(db, dest.campana);
+  const deInconexion = elegidos.size ? conAgente.filter((r) => elegidos.has(AG.norm(_v(r, 'agent_name')))) : [];
+  // La hoja de Tipificación lleva SOLO estas columnas (ni cliente, ni teléfono, ni comentarios).
+  const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(deInconexion.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
+    if (api === 'skill_name') return mapa.get(String(_v(r, 'skill_id')).trim()) || '';
+    const v = _v(r, api);
+    return v === undefined || v === null ? '' : v;
+  })));
+  return {
+    data: enSkill,
+    tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: conAgente.length - deInconexion.length },
+  };
+}
+// Hoja de chats → filas de Tipificación del mes (las de otro mes quedan fuera y se cuentan).
+function tipificacionChatsMes(hoja, mes) {
+  if (hoja.length < 2) return { filas: [], fuera: 0 };
+  const p = T.tipificacionParseFilas(hoja, null, 'WHATSAPP');
+  if (p.error) return { error: p.error };
+  const todas = p.filas.map(T.tipificacionFilaComoArray);
+  const filas = todas.filter((f) => String(f[1]).slice(0, 7) === mes);
+  return { filas, fuera: todas.length - filas.length };
+}
+
 const MODULOS = {
   flujo_hora: { api: 'skill_7', descripcion: 'Flujo por hora + AHT y espera', correr: correrFlujoHora },
   cdr: { api: 'cdr_1', descripcion: 'Tipificación, Eficacia, únicas contestadas y conectadas de salida', correr: correrCdr },
   encuesta: { api: 'diagram_4', descripcion: 'Encuesta (HistIVR) sin teléfono ni comentarios', correr: correrEncuesta }, // Fase A11
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
+  whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
 };
 function modulosDe(valor) {
   return String(valor == null ? '' : valor).split(',').map((s) => s.trim().toLowerCase()).filter((s) => Object.prototype.hasOwnProperty.call(MODULOS, s));
@@ -516,12 +726,15 @@ async function correrModulo(nombre, opts) {
     res.detalle = detalle;
     return res;
   };
-  if (!D.campanaLista(db, dest)) { res.estado = 'omitida'; partes.push(dest.clave === 'replica' ? 'la réplica no existe' : 'la campaña no existe o es interna'); return terminar(); }
+  if (!D.campanaLista(db, dest)) { res.estado = 'omitida'; partes.push(dest.interna ? 'la réplica no existe' : 'la campaña no existe o es interna'); return terminar(); }
+  // Fase N6: cada destino solo corre sus módulos autorizados (ORLANT: flujo_hora, cdr, no_conectadas).
+  if (!D.moduloPermitido(dest, nombre)) { res.estado = 'omitida'; partes.push('módulo no autorizado para esta campaña'); return terminar(); }
+  const OPERACION = dest.operacion; // Fase N5: del destino
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
   const meses = A.planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
-  if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * (mod.consultasPorMes || 1) > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
+  if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * (nombre === 'cdr' ? consultasCdrPorMes(dest) : (mod.consultasPorMes || 1)) > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
     await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal }, partes, res);
   } catch (e) {
@@ -534,8 +747,10 @@ async function correrModulo(nombre, opts) {
 }
 
 module.exports = {
+  tramosCdr, consultasCdrPorMes, // Fase AU3
+  hojaWhatsapp, WA_DESCARTADAS, // Fase N3
   // Fase A26: cuentas de prueba (las listas solo se cambian en pruebas)
   esCuentaPrueba, quitarCuentasPrueba, vaciarMes, PRUEBA_HUELLAS, PRUEBA_IDS,
   _configurarPruebaParaPruebas: (huellas, ids) => { _pruebaHuellas = huellas || PRUEBA_HUELLAS; _pruebaIds = ids || PRUEBA_IDS; },
   _huellaParaPruebas: _huella,
-  conteoCdr, MODULOS, modulosDe, correrModulo, hojaFlujoHora, ahtEsperaDiarios, reemplazarMesFlujoHora, actualizarAhtEspera, hojaCdr, CDR_COLUMNAS, CDR_DESCARTADAS, opcionesCdrMobilize, hojaEncuesta, ENCUESTA_DESCARTADAS, hojaNoConectadas, NC_DESCARTADAS, hojaAbandonadas, AB_DESCARTADAS };
+  conteoCdr, MODULOS, modulosDe, correrModulo, perfilCdr, PERFILES_CDR, hojaFlujoHora, ahtEsperaDiarios, reemplazarMesFlujoHora, actualizarAhtEspera, hojaCdr, CDR_COLUMNAS, CDR_DESCARTADAS, opcionesCdrMobilize, hojaEncuesta, ENCUESTA_DESCARTADAS, hojaNoConectadas, NC_DESCARTADAS, hojaAbandonadas, AB_DESCARTADAS };

@@ -1,9 +1,10 @@
 // routes/orlant-sta.js — Fase STA (20/11/2026): «Gestión STA» de ORLANT (ver orlant-sta.js).
 // Quién puede qué (pedido del usuario):
-//  - GESTOR (supervisor de ORLANT, ADMIN, GERENCIA): todo — base, histórico de cargas (descargar y
+//  - GESTOR (supervisor de ORLANT y ADMIN; desde el 25/11/2026 ya no GERENCIA): todo — base, histórico de cargas (descargar y
 //    eliminar), asignar / devolver / pasar, gráficas, gestiones y tipificaciones.
 //  - ASESOR de ORLANT: SOLO sus casos (bandeja, codificar, volver a llamar, histórico, indicadores).
-//  - CLIENTE de ORLANT (CLIENTES_DASH): solo /resumen (agregados para las gráficas de su Dashboard).
+//  - CLIENTE de ORLANT (CLIENTES_DASH): /resumen (agregados) y /estado?vista=cliente (la visual de
+//    «Gráficas» de Edwin, solo lectura, con los casos recortados: ver estadoCliente).
 //  - Nadie más (403).
 'use strict';
 const express = require('express');
@@ -17,14 +18,15 @@ const BASE = '/orlant/sta';
 
 function esGestor(actor) {
   if (!actor) return false;
-  if (isFullAdmin(actor) || actor.rol === 'GERENCIA') return true;
+  if (isFullAdmin(actor)) return true; // 25/11 (pedido de Edwin): GERENCIA ya no gestiona el STA
   return actor.rol === 'SUPERVISOR' && campaignAccess(actor, STA.CAMPANA);
 }
 function esAsesorSta(actor) {
   return !!actor && actor.rol === 'ASESOR' && actor.asesorCampana === STA.CAMPANA && Number.isInteger(Number(actor.id));
 }
 function esClienteSta(actor) {
-  return !!actor && actor.rol === 'CLIENTES_DASH' && campaignAccess(actor, STA.CAMPANA);
+  // 25/11: GERENCIA con ORLANT ve el STA como el cliente (pestaña del Dashboard, solo lectura).
+  return !!actor && (actor.rol === 'CLIENTES_DASH' || actor.rol === 'GERENCIA') && campaignAccess(actor, STA.CAMPANA);
 }
 const soloGestor = (req, res, next) => (esGestor(req.actor) ? next() : res.status(403).json({ error: 'Solo el supervisor de ORLANT o un administrativo' }));
 const soloAsesor = (req, res, next) => (esAsesorSta(req.actor) ? next() : res.status(403).json({ error: 'Solo los asesores de ORLANT' }));
@@ -44,6 +46,12 @@ router.use(BASE, (req, res, next) => { res.set('Cache-Control', 'no-store'); nex
 
 // Qué ve quien pregunta: el navegador decide la vista con «vista».
 router.get(BASE + '/estado', requireActor, h((req, res) => {
+  // Pedido de Edwin (23/11/2026): la pestaña STA del Dashboard pide «vista=cliente» (solo «Gráficas»,
+  // casos recortados). La ven el cliente de ORLANT y quienes gestionan el STA (mismo Dashboard).
+  if (req.query.vista === 'cliente') {
+    if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a las gráficas STA' });
+    return res.json(Object.assign({ vista: 'cliente' }, STA.estadoCliente(db)));
+  }
   if (esGestor(req.actor)) return res.json(Object.assign({ vista: 'supervisor' }, STA.estadoSupervisor(db)));
   if (esAsesorSta(req.actor)) return res.json(Object.assign({ vista: 'asesor', yo: { id: Number(req.actor.id), nombre: req.actor.nombre || '' } }, STA.estadoAsesor(db, req.actor.id)));
   return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
@@ -61,6 +69,20 @@ router.post(BASE + '/cargas', requireActor, soloGestor, h((req, res) => {
   log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número`);
   res.json(r);
 }));
+// Pedido de Edwin (25/11/2026): «Actualizar estado» (Numero Autorizacion + Estado), solo casos existentes.
+router.post(BASE + '/estados', requireActor, soloGestor, h((req, res) => {
+  const b = req.body || {};
+  const r = STA.actualizarEstados(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor) });
+  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen`);
+  res.json(r);
+}));
+// Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. dryRun = revisar sin escribir.
+router.post(BASE + '/historico', requireActor, soloGestor, h((req, res) => {
+  const b = req.body || {};
+  const r = STA.cargarHistorico(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor), dryRun: b.dryRun === true });
+  if (!r.dryRun) log(req, 'STA_HISTORICO', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos (${r.gestionados} gestionados, ${r.disponibles} disponibles), ${r.existen} ya existían, ${r.sinAsesor} sin asesora`);
+  res.json(r);
+}));
 router.get(BASE + '/cargas', requireActor, soloGestor, h((req, res) => res.json({ cargas: STA.cargas(db) })));
 router.get(BASE + '/cargas/:id/archivo', requireActor, soloGestor, h((req, res) => {
   const a = STA.archivoDeCarga(db, req.params.id);
@@ -69,7 +91,7 @@ router.get(BASE + '/cargas/:id/archivo', requireActor, soloGestor, h((req, res) 
   res.send(a.contenido);
 }));
 router.delete(BASE + '/cargas/:id', requireActor, soloGestor, h((req, res) => {
-  const r = STA.borrarCarga(db, req.params.id, req.query.conservar === '1');
+  const r = STA.borrarCarga(db, req.params.id, req.query.conservar === '1', actorLabel(req.actor));
   log(req, 'STA_CARGA_ELIMINAR', `${STA.CAMPANA} · carga ${Number(req.params.id)}: ${r.eliminados} casos eliminados, ${r.conservados} gestionados conservados`);
   res.json(r);
 }));
@@ -83,6 +105,13 @@ router.post(BASE + '/devolver', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.devolver(db, { agenteId: b.agenteId, cantidad: b.cantidad, numeros: b.numeros });
   log(req, 'STA_DEVOLVER', `${STA.CAMPANA} · ${r.devueltos} casos del asesor ${Number(b.agenteId)} a libres`);
+  res.json(r);
+}));
+// Pedido de Edwin (23/11/2026): regresar gestionados a disponibles (por codificación o marcados).
+router.post(BASE + '/gestionados/regresar', requireActor, soloGestor, h((req, res) => {
+  const b = req.body || {};
+  const r = STA.regresarGestionados(db, { tipi: b.tipi, numeros: b.numeros, por: actorLabel(req.actor) });
+  log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${r.regresados} gestionados regresados a disponibles · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»'));
   res.json(r);
 }));
 router.post(BASE + '/pasar', requireActor, soloGestor, h((req, res) => {

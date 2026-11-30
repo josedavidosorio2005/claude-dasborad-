@@ -264,7 +264,7 @@ const createMonitoreoBody = z.object({
   // siendo obligatoria en el body porque el formulario la sigue mostrando
   // (bloqueada, con hoy ya puesto) y la carga masiva reusa este schema.
   fecha: fechaSchema,
-  canal: z.enum(['LLAMADA', 'WPP']).default('LLAMADA'),
+  canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).default('LLAMADA'), // Fase CM2: + CORREO (Sascha Fitness)
   idLlamada: textoCortoOpt,
   telefono: textoCortoOpt,
   codificacion: textoCortoOpt,
@@ -292,6 +292,7 @@ const monitoreoBulkFila = createMonitoreoBody.omit({ campana: true, encuestaConn
 const monitoreoBulkBody = z.object({
   campana: campanaSchema,
   archivoNombre: z.string().trim().max(300).optional().default(''),
+  plantillaId: z.coerce.number().int().positive().optional(), // Fase CM1: sin ella, la principal de la campaña
   filas: z
     .array(monitoreoBulkFila)
     .min(1, 'El archivo no tiene filas validas')
@@ -340,7 +341,7 @@ const updateMonitoreoBody = z
     // Fase 95 (tema A): el servidor solo aplica un cambio de fecha si el
     // actor es administrador completo (correcciones) -- ver routes/calidad.js.
     fecha: fechaSchema.optional(),
-    canal: z.enum(['LLAMADA', 'WPP']).optional(),
+    canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(),
     idLlamada: z.string().trim().max(200).optional(),
     telefono: z.string().trim().max(200).optional(),
     codificacion: z.string().trim().max(200).optional(),
@@ -1732,6 +1733,8 @@ const errorGuardarBody = z.strictObject({
 
 // Fase 356: «Sugerencias / Tickets». Texto de 1 a 2.000 caracteres (sin adjuntos).
 const TICKET_TEXTO_MAX = 2000;
+const TICKET_RUTA_MAX = 200; // Pedido 7 de Edwin (23/11/2026)
+const TICKET_ADJUNTO_B64_MAX = Math.ceil((3 * 1024 * 1024) / 3) * 4 + 4; // 3 MB en base64
 const TICKET_TIPOS = ['SUGERENCIA', 'PROBLEMA', 'PREGUNTA'];
 const TICKET_ESTADOS = ['NUEVO', 'EN_REVISION', 'RESUELTO'];
 const ticketTexto = z.string().trim()
@@ -1741,6 +1744,13 @@ const ticketCrearBody = z.strictObject({
   tipo: z.string({ message: 'Elige el tipo' }).trim().regex(/^[A-Z0-9_]{1,40}$/, 'Elige el tipo'), // Fase 364: lista editable (el servidor revisa que esté activo)
   campana: z.string().trim().min(1, 'Elige la campaña').max(120),
   descripcion: ticketTexto,
+  // Pedido 7 de Edwin (23/11/2026): ambos opcionales. El contenido del adjunto lo revisa
+  // server/tickets.js (leerAdjunto: PNG, JPG o PDF reales, hasta 3 MB).
+  rutaIngreso: z.string().trim().max(TICKET_RUTA_MAX, 'La ruta de ingreso puede tener hasta ' + TICKET_RUTA_MAX + ' caracteres').optional(),
+  adjunto: z.strictObject({
+    nombre: z.string().trim().min(1).max(200),
+    datos: z.string().min(1).max(TICKET_ADJUNTO_B64_MAX, 'El adjunto pesa más de 3 MB'),
+  }, { message: 'Adjunto no válido' }).optional(),
 });
 const ticketRespuestaBody = z.strictObject({
   texto: z.string().trim()

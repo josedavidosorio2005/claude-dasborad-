@@ -158,6 +158,9 @@ function createApp() {
     '/api/calidad/llamadas-no-conectadas/carga', '/api/calidad/llamadas-no-conectadas/carga/impacto', // Fase 194
     '/api/calidad/whatsapp-tiempos/carga', '/api/calidad/whatsapp-tiempos/carga/impacto',
     '/api/orlant/sta/cargas', // Fase STA: base de Gestión STA (filas leídas + Excel original)
+    '/api/orlant/sta/historico', // STA13 (25/11): histórico con gestión; septiembre (4.933 filas) pesa ≈2,4 MB
+    '/api/orlant/equidad/cargas/polizas', '/api/orlant/equidad/cargas/prepagada', '/api/orlant/equidad/cargas/particulares', // Equidad profesionales (24/11)
+    '/api/tickets', // pedido 7 de Edwin (23/11/2026): ticket con 1 adjunto de hasta 3 MB (≈4 MB en base64)
   ];
   const jsonLimiteNormal = express.json({ limit: '2mb' });
   const jsonLimiteMayor = express.json({ limit: '8mb' });
@@ -167,6 +170,8 @@ function createApp() {
   // leer el cuerpo).
   const RUTA_SURA_BASE = /^\/api\/sura-televentas\/[^/]+\/bases\/[^/]+\/[^/]+$/;
   const jsonLimiteSura = express.json({ limit: '40mb' });
+  // Fase GH3: un soporte de Talento humano de hasta 8 MB llega en base64 (≈10,7 MB).
+  const jsonLimiteSoportes = express.json({ limit: '12mb' });
   // Fase 154: el login es la unica ruta que lee un cuerpo sin sesion; su
   // cuerpo es usuario + contrasena, nunca mas de unos pocos KB.
   const jsonLogin = express.json({ limit: '16kb' });
@@ -229,6 +234,9 @@ function createApp() {
     if (req.method === 'POST' && RUTA_SURA_BASE.test(rutaNormalizada(req))) return jsonLimiteSura(req, res, next);
     // Fase 371 (E3): el acta firmada llega en base64 (PDF de hasta 5 MB).
     if (req.method === 'POST' && /^\/api\/activos\/actas\/[1-9]\d{0,9}\/firmada$/.test(rutaNormalizada(req))) return jsonLimiteMayor(req, res, next);
+    // Fase GH2: cada sección de Talento humano va entera (hasta 6 MB; la revisa gh-estado.js).
+    if (req.method === 'PUT' && /^\/api\/gh\/estado\/[a-z0-9_]{1,60}$/.test(rutaNormalizada(req))) return jsonLimiteMayor(req, res, next);
+    if (req.method === 'POST' && rutaNormalizada(req) === '/api/gh/archivos') return jsonLimiteSoportes(req, res, next);
     return jsonLimiteNormal(req, res, next);
   }
 
@@ -293,9 +301,8 @@ function createApp() {
     responderSinLeerCuerpo,
   });
   // Fase 357 (D): con un token «ver como» (solo lectura) no pasa nada que no sea leer.
-  // Plan B de Wolkvox (B1): ingesta del agente de la oficina, con clave propia y sin sesion.
-  // Va ANTES de exigirSesionParaCuerpo; queda bajo el limitador por IP (anonLimiter).
-  require('./wolkvox-ingesta').montarIngesta(app, db, { responderSinLeerCuerpo });
+  // Fase W10 (26/11/2026): la entrada B1 del agente de la oficina (POST /api/wolkvox/agente/flujo) se retiró
+  // con la réplica «MOBILIZE PRUEBAS API», que era su único destino.
   app.use('/api', require('./auth').bloqueoSoloLecturaVerComo);
   app.use(exigirSesionParaCuerpo);
   app.use(topeCargas.middleware);
@@ -374,6 +381,8 @@ function createApp() {
   api.use(require('./routes/total-trafico')); // Fase 219
   api.use(require('./routes/sura-televentas')); // Fase 215
   api.use(require('./routes/orlant-sta')); // Fase STA: «Gestión STA» de ORLANT
+  api.use(require('./routes/orlant-equidad')); // Equidad profesionales de ORLANT (pedido de Edwin, 24/11)
+  api.use(require('./routes/orlant-tablero')); // Fase N1: tablero nuevo de ORLANT (solo ADMIN)
   api.use(require('./routes/dashboards'));
   api.use(require('./routes/centro-cargas')); // Fase 153: Centro de cargas
   api.use(require('./routes/inventario'));
@@ -385,6 +394,7 @@ function createApp() {
   api.use(require('./routes/admin'));
   api.use(require('./routes/wolkvox')); // Fase W2: probar conexion (solo admin, solo la replica)
   api.use(require('./routes/activos')); // Fase 369: «Inventario de sistemas» (ADMIN y SISTEMAS)
+  api.use(require('./routes/gh-estado')); // Fase GH2: «Talento humano» (ADMIN; GESTION_HUMANA con GH_ROL_ACTIVO=1)
   api.use(require('./routes/tickets')); // Fase 356: Sugerencias / Tickets
   api.use(require('./routes/malla')); // Fase 358: Malla de turnos
 
@@ -528,8 +538,8 @@ function start() {
     }
   }, 24 * 3600 * 1000);
   purgaVersiones.unref();
-  // Fase A1 (Plan A de Wolkvox): consulta automatica 7:00 y 13:00 (Colombia), solo la replica y
-  // solo Flujo. APAGADA salvo WOLKVOX_AUTO_ACTIVO=1 en SSM (se lee fresco antes de cada corrida).
+  // Fase A1 (Plan A de Wolkvox): consulta automatica 00:05, 7:00 y 13:00 (Colombia). Desde la Fase W10 corre
+  // el MOBILIZE real y las replicas de ORLANT y Aurora, cada uno con su interruptor en SSM (apagado por defecto).
   const wolkvoxAuto = config.isTest ? null : require('./wolkvox-auto').iniciar(db, { logEvent: require('./routes/shared').logEvent });
 
   let shuttingDown = false;

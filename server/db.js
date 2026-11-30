@@ -82,6 +82,10 @@ CREATE TABLE IF NOT EXISTS historial (
   actor TEXT,
   detalle TEXT
 );
+-- 25/11/2026: el Historial se pide por páginas (las 5.000 más recientes, filtros por tipo y fecha en el
+-- servidor). Índices solo de lectura: no cambian ninguna fila.
+CREATE INDEX IF NOT EXISTS idx_historial_ts ON historial(ts, id);
+CREATE INDEX IF NOT EXISTS idx_historial_accion_ts ON historial(accion, ts);
 
 CREATE TABLE IF NOT EXISTS schema_migrations (
   name TEXT PRIMARY KEY,
@@ -752,6 +756,23 @@ INSERT OR IGNORE INTO ticket_tipos (codigo, nombre, activo, orden) VALUES ('SUGE
 if (!db.prepare('PRAGMA table_info(tickets)').all().some((c) => c.name === 'tipoCodigo')) {
   db.exec('ALTER TABLE tickets ADD COLUMN tipoCodigo TEXT');
 }
+// Pedido 7 de Edwin (23/11/2026): «Ruta de ingreso» (texto opcional: por dónde entró a la plataforma)
+// y 1 adjunto opcional (imagen PNG/JPG o PDF, hasta 3 MB). Agregar una columna y una tabla nueva no
+// cambia ningún dato existente. El adjunto va en su propia tabla (la lista de tickets nunca lo lee) y
+// en la base, como el Excel original del STA: no hace falta tocar permisos de S3 (solo cubren actas/*).
+if (!db.prepare('PRAGMA table_info(tickets)').all().some((c) => c.name === 'rutaIngreso')) {
+  db.exec('ALTER TABLE tickets ADD COLUMN rutaIngreso TEXT');
+}
+db.exec(`
+CREATE TABLE IF NOT EXISTS tickets_adjuntos (
+  ticketId INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+  nombre TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('image/png','image/jpeg','application/pdf')),
+  bytes INTEGER NOT NULL,
+  datos BLOB NOT NULL,
+  createdAt TEXT NOT NULL
+);
+`);
 
 // Fase 153 (Paso 1): registro de clientes. La semilla (ORLANT y MOBILIZE tal
 // como estaban en las listas fijas) corre una sola vez; despues el registro
@@ -770,9 +791,12 @@ require('./cargas-versiones').crearTabla(db);
 require('./sura-televentas').crearTablas(db);
 // Fase 369 (E1): «Inventario de sistemas» (activos tecnológicos). Tablas vacías; solo se siembran los tipos.
 require('./activos').crearTablas(db);
+require('./gh-estado').crearTablas(db);
+require('./gh-archivos').crearTablas(db); // Fase GH3: soportes de Talento humano (el archivo va a S3) // Fase GH2: Talento humano en el servidor
 require('./activos-actas').crearTablas(db); // Fase 371 (E3): actas
 require('./activos-formularios').crearTablas(db); // Fase 372 (E4): textos del acta editables
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
+require('./malla-casos').crearTablas(db); // Fase M1: casos especiales de la malla (tipos de excepción, festivos)
 {
   const vencidas = require('./cargas-versiones').purgar(db);
   if (vencidas && !config.isTest) console.log('[db] cargas_versiones: ' + vencidas + ' version(es) vencida(s) borrada(s).');
@@ -5289,7 +5313,156 @@ function crearReplicaMobilizeApi() {
   })();
   if (!config.isTest) console.log('[db] Migracion faseW1_replica_mobilize_api_v1 aplicada.');
 }
-runOnceMigration('faseW1_replica_mobilize_api_v1', crearReplicaMobilizeApi);
+// Fase W10 (26/11/2026): la réplica se BORRÓ (ver borrarReplicaMobilizeApi más abajo). Ya no se crea al arrancar
+// (en producción esta migración ya corrió el 12/11); la función queda solo para que las pruebas armen una réplica.
+
+// Fase N5 (23/11/2026, docs/orlant/nuevo-dashboard/plan.md §4): replica OCULTA de ORLANT para
+// probar la API de Wolkvox de ORLANT (operacion `inconexion-orlant`, servidor wv0034), «ORLANT
+// PRUEBAS API». Mismo patron que la de MOBILIZE (Fase W1): fila nueva en el registro con los
+// modulos de ORLANT que van a salir de Wolkvox (Trafico de Llamadas y Tipificacion), los
+// parametros que ORLANT tiene HOY mas `interno: true` (solo el administrador completo la ve) y
+// `replicaDe: 'ORLANT'`, y su tablero con la plantilla de ORLANT, VACIO. APAGADA: no tiene
+// consulta automatica (eso es la Fase N6, con su propio interruptor y autorizacion escrita); solo
+// «Diagnostico de red» y «Probar». No toca ninguna fila de ORLANT, no crea usuarios, permisos,
+// datos ni plantillas de Calidad. Idempotente: si la fila o el tablero ya existen, no hace nada.
+const REPLICA_API_ORLANT = {
+  nombre: 'ORLANT PRUEBAS API',
+  titulo: 'ORLANT pruebas API',
+  modulos: ['flujo_llamadas', 'tipificacion'],
+};
+function crearReplicaOrlantApi() {
+  const { generarLayout, PERFILES_ACTUALES } = require('./plantillas-cliente');
+  const base = PERFILES_ACTUALES.ORLANT;
+  const perfil = Object.assign({}, base, {
+    nombre: REPLICA_API_ORLANT.nombre,
+    titulo: REPLICA_API_ORLANT.titulo,
+    modulos: REPLICA_API_ORLANT.modulos,
+    visibles: (base.visibles || []).filter((m) => REPLICA_API_ORLANT.modulos.includes(m)),
+  });
+  const orl = db.prepare("SELECT parametros, logo FROM clientes_registro WHERE nombre = 'ORLANT'").get();
+  let parametros = {};
+  try { parametros = orl && orl.parametros ? JSON.parse(orl.parametros) : {}; } catch (e) { parametros = {}; }
+  parametros = Object.assign({}, parametros, { interno: true, replicaDe: 'ORLANT' });
+  const now = new Date().toISOString();
+  const maxOrden = db.prepare('SELECT COALESCE(MAX(orden), 0) AS m FROM clientes_registro').get().m;
+  db.transaction(() => {
+    db.prepare(
+      `INSERT OR IGNORE INTO clientes_registro
+         (nombre, orden, dashboard, modulos, parametros, logo, activo, createdAt, updatedAt)
+       VALUES (?, ?, 1, ?, ?, ?, 1, ?, ?)`
+    ).run(REPLICA_API_ORLANT.nombre, maxOrden + 1, JSON.stringify(REPLICA_API_ORLANT.modulos), JSON.stringify(parametros), orl ? orl.logo : null, now, now);
+    if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ?').get(REPLICA_API_ORLANT.nombre)) {
+      const cfg = generarLayout(perfil);
+      // La plantilla de ORLANT trae pestañas fijas al ORLANT real («Gestión STA», «Total tráfico»)
+      // y otras del resumen manual: la réplica se queda SOLO con las pestañas cuyos paneles leen
+      // de ella misma (Tráfico de Llamadas y Tipificación). Nunca muestra datos del ORLANT real.
+      cfg.layout.tabs = cfg.layout.tabs.filter((t) => Array.isArray(t.panels) && t.panels.length > 0 &&
+        t.panels.every((p) => p && p.campana === REPLICA_API_ORLANT.nombre));
+      db.prepare(
+        `INSERT INTO dashboards_config (cliente, titulo, vista, secciones, layout, activo, createdAt, updatedAt)
+         VALUES (?, ?, NULL, ?, ?, 1, ?, ?)`
+      ).run(REPLICA_API_ORLANT.nombre, cfg.titulo, JSON.stringify(cfg.secciones), JSON.stringify(cfg.layout), now, now);
+    }
+  })();
+  if (!config.isTest) console.log('[db] Migracion faseN5_replica_orlant_api_v1 aplicada.');
+}
+runOnceMigration('faseN5_replica_orlant_api_v1', crearReplicaOrlantApi);
+
+// Fase AU1 (autorizacion escrita del usuario, 26/11/2026, CLAUDE.md): replica OCULTA de Clinica
+// Aurora para probar la API de Wolkvox de Aurora, «CLINICA AURORA PRUEBAS API». Mismo patron que
+// la de ORLANT (Fase N5): fila nueva en el registro con los modulos de Aurora que van a salir de
+// Wolkvox (Trafico de Llamadas, Trafico de WhatsApp con sus tiempos y Tipificacion), los
+// parametros que Aurora tiene HOY mas `interno: true` (solo el administrador completo la ve) y
+// `replicaDe: 'CLINICA AURORA'`, y su tablero VACIO: Aurora no tiene perfil en
+// plantillas-cliente, asi que se copian del tablero actual de Aurora SOLO las pestañas Trafico de
+// Llamadas, Trafico de WhatsApp y Tipificacion, con sus paneles apuntando a la replica (nunca a
+// Aurora). APAGADA: sin consulta automatica; solo «Diagnostico de red» y «Probar». No toca
+// ninguna fila de Aurora, no crea usuarios, permisos, datos ni plantillas de Calidad. El
+// Aurora real NO esta autorizado. Idempotente: si la fila o el tablero ya existen, no hace nada.
+const REPLICA_API_AURORA = {
+  nombre: 'CLINICA AURORA PRUEBAS API',
+  titulo: 'Clínica Aurora pruebas API',
+  original: 'CLINICA AURORA',
+  modulos: ['flujo_llamadas', 'flujo_whatsapp', 'whatsapp_tiempos', 'tipificacion'],
+  pestanas: ['trafico', 'trafico_whatsapp', 'tipificacion'],
+};
+function crearReplicaAuroraApi() {
+  const R = REPLICA_API_AURORA;
+  const au = db.prepare('SELECT parametros, logo FROM clientes_registro WHERE nombre = ?').get(R.original);
+  if (!au) return; // sin Aurora no hay de donde copiar (no pasa en produccion)
+  let parametros = {};
+  try { parametros = au.parametros ? JSON.parse(au.parametros) : {}; } catch (e) { parametros = {}; }
+  parametros = Object.assign({}, parametros, { interno: true, replicaDe: R.original });
+  const cfgAu = db.prepare('SELECT secciones, layout FROM dashboards_config WHERE cliente = ?').get(R.original);
+  const now = new Date().toISOString();
+  const maxOrden = db.prepare('SELECT COALESCE(MAX(orden), 0) AS m FROM clientes_registro').get().m;
+  db.transaction(() => {
+    db.prepare(
+      `INSERT OR IGNORE INTO clientes_registro
+         (nombre, orden, dashboard, modulos, parametros, logo, activo, createdAt, updatedAt)
+       VALUES (?, ?, 1, ?, ?, ?, 1, ?, ?)`
+    ).run(R.nombre, maxOrden + 1, JSON.stringify(R.modulos), JSON.stringify(parametros), au.logo || null, now, now);
+    if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ?').get(R.nombre)) {
+      let layout = { kpis: [], tabs: [] };
+      try { layout = cfgAu && cfgAu.layout ? JSON.parse(cfgAu.layout) : layout; } catch (e) { layout = { kpis: [], tabs: [] }; }
+      const tabs = (Array.isArray(layout.tabs) ? layout.tabs : [])
+        .filter((t) => t && R.pestanas.includes(t.key) && Array.isArray(t.panels) && t.panels.length > 0 &&
+          t.panels.every((p) => p && p.campana === R.original))
+        .map((t) => Object.assign({}, t, { panels: t.panels.map((p) => Object.assign({}, p, { campana: R.nombre })) }));
+      db.prepare(
+        `INSERT INTO dashboards_config (cliente, titulo, vista, secciones, layout, activo, createdAt, updatedAt)
+         VALUES (?, ?, NULL, ?, ?, 1, ?, ?)`
+      ).run(R.nombre, R.titulo, (cfgAu && cfgAu.secciones) || '{}', JSON.stringify({ kpis: [], tabs }), now, now);
+    }
+  })();
+  if (!config.isTest) console.log('[db] Migracion faseAU1_replica_aurora_api_v1 aplicada.');
+}
+runOnceMigration('faseAU1_replica_aurora_api_v1', crearReplicaAuroraApi);
+
+// Fase W9 (26/11/2026, pedido del usuario): se retira la replica «MOBILIZE PRUEBAS API». Sus corridas
+// ya se apagaron en SSM (WOLKVOX_AUTO_ACTIVO=0, WOLKVOX_AUTO_MODULOS=ninguno); aqui SOLO sale de los
+// tableros (`dashboard = 0`). NO borra nada: la fila del registro (sigue interna, asi /wolkvox/estado
+// y el Historial siguen sirviendo para revisar el MOBILIZE real), su tablero y todos sus datos se
+// quedan. El MOBILIZE real no cambia. Idempotente: si ya esta en 0 o no existe, no hace nada.
+function retirarReplicaMobilizeApi() {
+  const r = db.prepare('UPDATE clientes_registro SET dashboard = 0, updatedAt = ? WHERE nombre = ? AND dashboard <> 0')
+    .run(new Date().toISOString(), REPLICA_API.nombre);
+  if (!config.isTest) console.log('[db] Migracion faseW9_retirar_replica_mobilize_v1 aplicada (' + r.changes + ' fila).');
+}
+runOnceMigration('faseW9_retirar_replica_mobilize_v1', retirarReplicaMobilizeApi);
+
+// Fase W10 (26/11/2026, pedido del usuario; migración DESTRUCTIVA: el merge lo hace el usuario con su «OK borrar»):
+// se BORRA del todo la réplica «MOBILIZE PRUEBAS API»: su tablero, su fila del registro y sus datos en todas las
+// tablas con `campana`/`cliente`, el login de agentes por API (operación MOBILIZE, solo de la réplica) y las claves de
+// permisos que la nombran. El MOBILIZE real no se toca (borrar-replica-mobilize.js lo cuenta antes y después y, si
+// cambia una cifra, deshace todo). El Historial y las corridas de Wolkvox se quedan (auditoría).
+// Idempotente y SIN runOnceMigration: en cada arranque, si la réplica existe, PRIMERO un respaldo completo de la base
+// (VACUUM INTO, en data/antes-de-borrar/) y solo si salió bien, el borrado. Si el respaldo o el borrado fallan, no se
+// borra nada, se anota en el log y se reintenta en el próximo arranque (la app arranca igual).
+function borrarReplicaMobilizeApi(opts) {
+  const B = require('./borrar-replica-mobilize');
+  if (!db.prepare('SELECT 1 FROM clientes_registro WHERE nombre = ?').get(B.NOMBRE)) return { estado: 'nada' };
+  const respaldar = (opts && opts.respaldar) || ((archivo) => db.exec("VACUUM INTO '" + archivo.replace(/'/g, "''") + "'"));
+  const dir = (opts && opts.dirRespaldo) || path.join(path.dirname(DB_PATH), 'antes-de-borrar');
+  let archivo;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    archivo = path.join(dir, 'faseW10-replica-mobilize-' + new Date().toISOString().replace(/[:.]/g, '-') + '.db');
+    respaldar(archivo);
+    if (!fs.existsSync(archivo) || fs.statSync(archivo).size === 0) throw new Error('respaldo vacío');
+  } catch (e) {
+    console.error('[db] Fase W10: no se pudo hacer el respaldo; NO se borra la réplica (se reintenta al próximo arranque).');
+    return { estado: 'sin_respaldo' };
+  }
+  let r;
+  try { r = B.borrar(db); } catch (e) {
+    console.error('[db] Fase W10: el borrado de la réplica se deshizo (' + String(e && e.message).slice(0, 120) + ').');
+    return { estado: 'error', respaldo: path.basename(archivo) };
+  }
+  if (!config.isTest) console.log('[db] Fase W10: réplica «' + B.NOMBRE + '» ' + r.estado + ' (' + JSON.stringify(r.borradas || r.motivo || {}) + '); respaldo ' + path.basename(archivo) + '.');
+  return Object.assign({ respaldo: path.basename(archivo) }, r);
+}
+borrarReplicaMobilizeApi();
 
 // Fase 353 (C, aprobado por el usuario el 13/11 con dry-run): los monitoreos sin usuario cuyo
 // asesor coincide EXACTO (mayusculas y espacios al borde aparte) con un UNICO usuario ASESOR
@@ -5440,6 +5613,27 @@ function agregarStaGestionOrlant() {
 }
 runOnceMigration('faseSTA_orlant_gestion_base_v1', agregarStaGestionOrlant);
 
+// Equidad profesionales (pedido de Edwin, llamada del 24/11/2026; excepción del tablero congelado autorizada por
+// el usuario el 24/11): pestaña nueva «Equidad profesionales» en ORLANT, justo debajo de «Gestión STA» (después de
+// «Gestión de la base STA» si existe). Un solo panel equidad_panel (el HTML de Edwin generado en
+// orlant-equidad-app.js). Oculta: el tablero la destapa en memoria cuando hay citas cargadas y quien mira tiene
+// acceso (routes/orlant-equidad.js). Idempotente; no toca otro cliente ni otra pestaña.
+function agregarEquidadOrlant() {
+  const row = db.prepare("SELECT layout FROM dashboards_config WHERE cliente = 'ORLANT'").get();
+  if (!row) return;
+  let layout;
+  try { layout = JSON.parse(row.layout); } catch (e) { return; }
+  const tabs = layout && layout.tabs;
+  if (!Array.isArray(tabs) || tabs.some((t) => t && t.key === 'equidad')) return;
+  let i = tabs.findIndex((t) => t && t.key === 'sta_gestion');
+  if (i === -1) i = tabs.findIndex((t) => t && t.key === 'sta');
+  if (i === -1) return; // un layout sin «Gestión STA» no es el de ORLANT de siempre: no se toca
+  tabs.splice(i + 1, 0, { key: 'equidad', label: 'Equidad profesionales', oculta: true, panels: [{ tipo: 'equidad_panel', campana: 'ORLANT', titulo: 'Equidad profesionales' }] });
+  db.prepare("UPDATE dashboards_config SET layout = ?, updatedAt = ? WHERE cliente = 'ORLANT'").run(JSON.stringify(layout), new Date().toISOString());
+  if (!config.isTest) console.log('[db] Migracion faseEQ_orlant_equidad_tab_v1 aplicada.');
+}
+runOnceMigration('faseEQ_orlant_equidad_tab_v1', agregarEquidadOrlant);
+
 // Fase A32 (usuario 21/11/2026): «mes consultado» de las no conectadas. llamadas_no_conectadas guarda una
 // fila por llamada, así que un mes en el que Wolkvox (cdr_5) respondió bien pero sin llamadas válidas
 // (ninguna, o solo de la cuenta de pruebas) no se distinguía de un mes nunca consultado y la pestaña
@@ -5458,6 +5652,63 @@ function crearNoConectadasMeses() {
   asegurarDatosVersion();
 }
 runOnceMigration('faseA32_no_conectadas_meses_v1', crearNoConectadasMeses);
+
+// Fase CM1 (27/11/2026, pedido de Edwin con OK del usuario): en la plantilla «Hospital La María · Sede 33» el ítem 3
+// quedó «Conformación de datos»; el diccionario de Edwin dice «Confirmación de datos». Solo cambia ese texto (las
+// respuestas se guardan por número de ítem: puntajes, pesos y críticos no cambian). Solo si el texto es exactamente el
+// de hoy; si la plantilla no existe o ya se corrigió, no hace nada.
+function corregirItemSede33HLM() {
+  const rows = db.prepare("SELECT id, items FROM calidad_plantillas WHERE campana = 'HOSPITAL LA MARIA' AND nombre = 'Hospital La María · Sede 33'").all();
+  let n = 0;
+  for (const r of rows) {
+    let items;
+    try { items = JSON.parse(r.items); } catch (e) { continue; }
+    if (!Array.isArray(items)) continue;
+    let cambio = false;
+    for (const it of items) if (it && it.label === 'Conformación de datos') { it.label = 'Confirmación de datos'; cambio = true; }
+    if (cambio) { db.prepare('UPDATE calidad_plantillas SET items = ?, updatedAt = ? WHERE id = ?').run(JSON.stringify(items), new Date().toISOString(), r.id); n++; }
+  }
+  if (!config.isTest) console.log('[db] Fase CM1: ítem «Confirmación de datos» de la Sede 33 de Hospital La María: ' + n + ' plantilla(s) corregida(s).');
+  return n;
+}
+runOnceMigration('faseCM1_hlm_sede33_confirmacion_v1', corregirItemSede33HLM);
+
+// Fase CM2 (27/11/2026, pedido de Edwin con OK del usuario): campañas nuevas de Calidad, como Aurora (Fase 153) y
+// Hospital La María (Fase 160): ficha en el registro y tablero desde la plantilla, SOLO con el módulo Calidad, la
+// pestaña oculta y sin datos. No crea usuarios, permisos ni plantillas (las plantillas se importan en Calidad ›
+// Plantillas): nadie las ve salvo el administrador completo. Idempotente (si la fila o el tablero existen, no hace nada).
+const CAMPANAS_CM2 = [
+  ['CLINICA BIVETT', 'Dashboard Clínica Bivett'],
+  ['CONSULTORIO DR. JULIAN MOLANO', 'Dashboard Consultorio Dr. Julián Molano'],
+  ['CONSULTORIO DR. ANDRES YEPES', 'Dashboard Consultorio Dr. Andrés Yépes'],
+  ['INFONDO', 'Dashboard Infondo'],
+  ['SASCHA FITNESS', 'Dashboard Sascha Fitness'],
+  ['CARTERA', 'Dashboard Cartera'],
+];
+function crearCampanasCalidadCM2() {
+  const { generarLayout } = require('./plantillas-cliente');
+  const now = new Date().toISOString();
+  let creadas = 0;
+  db.transaction(() => {
+    for (const [nombre, titulo] of CAMPANAS_CM2) {
+      const maxOrden = db.prepare('SELECT COALESCE(MAX(orden), 0) AS m FROM clientes_registro').get().m;
+      creadas += db.prepare(
+        `INSERT OR IGNORE INTO clientes_registro (nombre, orden, dashboard, modulos, parametros, logo, activo, createdAt, updatedAt)
+         VALUES (?, ?, 1, ?, ?, NULL, 1, ?, ?)`
+      ).run(nombre, maxOrden + 1, JSON.stringify(['calidad']), JSON.stringify({ sedes: [], asesorVisibleCliente: false, traficoDosHojas: false, especificos: [] }), now, now).changes;
+      if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ?').get(nombre)) {
+        const cfg = generarLayout({ nombre, titulo, modulos: ['calidad'], visibles: [] });
+        db.prepare(
+          `INSERT INTO dashboards_config (cliente, titulo, vista, secciones, layout, activo, createdAt, updatedAt)
+           VALUES (?, ?, NULL, ?, ?, 1, ?, ?)`
+        ).run(nombre, cfg.titulo, JSON.stringify(cfg.secciones), JSON.stringify(cfg.layout), now, now);
+      }
+    }
+  })();
+  if (!config.isTest) console.log('[db] Fase CM2: ' + creadas + ' campaña(s) nueva(s) de Calidad (ocultas, solo administrador).');
+  return creadas;
+}
+runOnceMigration('faseCM2_campanas_calidad_edwin_v1', crearCampanasCalidadCM2);
 
 // Cierre ordenado (graceful shutdown / tests). Idempotente.
 function closeDb() {
@@ -5553,8 +5804,16 @@ module.exports.TABLAS_SIN_VERSION_DATOS = TABLAS_SIN_VERSION_DATOS;
 // Fase 155: idem (prueba que la migracion es idempotente).
 module.exports.recalcularPctAtencionAbandono = recalcularPctAtencionAbandono;
 module.exports.orlantCalidadSoloNueva = orlantCalidadSoloNueva; // Fase 332: prueba de idempotencia
-module.exports.crearReplicaMobilizeApi = crearReplicaMobilizeApi; // Fase W1
+module.exports.crearReplicaMobilizeApi = crearReplicaMobilizeApi; // Fase W1 (desde W10, solo para pruebas)
+module.exports.borrarReplicaMobilizeApi = borrarReplicaMobilizeApi; // Fase W10
+module.exports.crearReplicaOrlantApi = crearReplicaOrlantApi; // Fase N5
+module.exports.crearReplicaAuroraApi = crearReplicaAuroraApi; // Fase AU1
+module.exports.REPLICA_API_AURORA = REPLICA_API_AURORA;
+module.exports.retirarReplicaMobilizeApi = retirarReplicaMobilizeApi; // Fase W9
 module.exports.REPLICA_API = REPLICA_API;
 module.exports.crearSedesHospitalLaMaria = crearSedesHospitalLaMaria; // Fase 354: prueba de idempotencia
 module.exports.prenderDatosAnterioresHlm = prenderDatosAnterioresHlm; // Fase 354b
 module.exports.agregarStaGestionOrlant = agregarStaGestionOrlant; // Fase STA: prueba de idempotencia
+module.exports.corregirItemSede33HLM = corregirItemSede33HLM; // Fase CM1: prueba
+module.exports.crearCampanasCalidadCM2 = crearCampanasCalidadCM2; // Fase CM2: prueba
+module.exports.CAMPANAS_CM2 = CAMPANAS_CM2;

@@ -41,6 +41,7 @@ function renderDashGrid(){
       (esTk?'<span class="tk-badge tk-badge-tarjeta hidden" data-tk-badge aria-hidden="true"></span>':'')+
       '<div class="dash-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#'+t.icon+'"></use></svg></div>'+
       '<div class="dash-label">'+t.label+'</div>'+
+      (esTk?'<span class="sr-only" data-tk-sr></span>':'')+ // 25/11: los nuevos, para el lector de pantalla (sin aria-label que tape el texto visible)
       '<div class="dash-sub">'+t.sub+'</div></div>';
   };
   // «Administración» y «Mi portal» primero; «Cargar Datos» al final, como antes.
@@ -54,6 +55,14 @@ function renderDashGrid(){
     var cal = grid.querySelector('[onclick="onDashBtn(\'Calidad\')"]');
     if (cal) cal.insertAdjacentHTML('afterend', staHtml); else grid.insertAdjacentHTML('afterbegin', staHtml);
   }
+  // Fase N1: tablero nuevo de ORLANT, en prueba: SOLO el administrador completo (el servidor lo revisa).
+  if (typeof orlantTableroVeTarjeta === 'function' && orlantTableroVeTarjeta(isFullAdmin())) {
+    var otHtml = tarjetaEntrada({ key: 'orlant_tablero', label: 'ORLANT · Tablero nuevo', sub: 'En prueba: inbound, outbound, back office y asesores', icon: 'i-layout-dashboard', accion: 'openOrlantTablero' });
+    var staT = grid.querySelector('[data-entrada="sta"]');
+    if (staT) staT.insertAdjacentHTML('afterend', otHtml); else grid.insertAdjacentHTML('beforeend', otHtml);
+  }
+  // Fase GH2: «Talento humano» para el rol GESTION_HUMANA, solo si el servidor lo deja (GH_ROL_ACTIVO).
+  if (typeof talentoHumanoTarjetaRol === 'function') talentoHumanoTarjetaRol(rolActual, isFullAdmin(), grid, tarjetaEntrada);
   // Sin ningun modulo (ni tarjetas de entrada) -> mensaje claro, sin tarjetas.
   var vacio=document.getElementById('dash-grid-vacio');
   var sinNada = modulos.length===0 && extra.length===0;
@@ -69,9 +78,7 @@ function onDashBtn(key){
   }
   if(key==='ClientesDash'){openClientsModal();return;}
   if(key==='Calidad'){openCalidad();return;}
-  if(key==='Inventario'){openInventario();return;}
   if(key==='Gerencia'){openGerencia();return;}
-  if(key==='GestionHumana'){openGestionHumana();return;}
   showToast('El modulo '+(m?m.label:key)+' todavia no esta disponible.');
 }
 

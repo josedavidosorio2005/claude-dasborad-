@@ -1,7 +1,8 @@
 // routes/wolkvox.js — Fase W2 (docs/plan-api-wolkvox.md): «Probar conexión» con Wolkvox.
-// SOLO el administrador completo (isFullAdmin) y SOLO en una campaña interna que tenga operacion
-// de Wolkvox (hoy, la replica oculta «MOBILIZE PRUEBAS API»). El Mobilize real y los demas
-// clientes no tienen nada aqui: para ellos, 404.
+// SOLO el administrador completo (isFullAdmin) y SOLO en una campaña con operacion de Wolkvox: las
+// replicas ocultas («ORLANT PRUEBAS API», Fase N5; «CLINICA AURORA PRUEBAS API», Fase AU1) y, desde la
+// Fase W10 (26/11/2026, la réplica «MOBILIZE PRUEBAS API» se borró), el MOBILIZE real (estado, «Probar»
+// y «Diagnóstico de red»; sin «Ejecutar ahora»). Los demas clientes no tienen nada aqui: para ellos, 404.
 // La respuesta al navegador trae code, msg, cuantas filas y los NOMBRES de los campos; nunca un
 // valor de los datos, ni el token, ni el servidor, ni la URL.
 'use strict';
@@ -23,7 +24,10 @@ const _ultimaPrueba = new Map();
 function operacionPermitida(req, res, campana) {
   if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return null; }
   const op = typeof campana === 'string' ? wv.operacionDeCampana(campana) : null;
-  if (!op || !esCampanaInterna(db, campana)) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
+  // Fase W10: una réplica tiene que ser interna; el MOBILIZE real tiene que existir y NO ser interno.
+  const D = require('../wolkvox-destinos');
+  const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : esCampanaInterna(db, campana);
+  if (!op || !ok) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
   return op;
 }
 
@@ -39,6 +43,14 @@ router.get(
   wrap((req, res) => {
     const op = operacionPermitida(req, res, req.query.campana);
     if (!op) return;
+    // Fase N6: la consulta automática (y «Ejecutar ahora») es de las réplicas (destinos internos):
+    // MOBILIZE y, desde la Fase N6, ORLANT (apagada hasta WOLKVOX_ORLANT_AUTO_ACTIVO=1).
+    const wvAuto = require('../wolkvox-auto');
+    const D = require('../wolkvox-destinos');
+    const dest = D.destinoInterno(req.query.campana);
+    const autoDisponible = !!dest && dest.operacion === op;
+    // Fase W10: el MOBILIZE real muestra el estado de SU consulta automática (solo lectura: sin «Ejecutar ahora»).
+    const destEstado = autoDisponible ? dest : (req.query.campana === D.CAMPANA_REAL ? D.DESTINOS.real : null);
     res.json({
       configurado: wv.estaConfigurado(op),
       diagnostico: wv.diagnostico(op), // solo si/no: token encontrado, servidor encontrado, servidor con formato valido
@@ -48,7 +60,10 @@ router.get(
       fechaSugerida: ayerColombia(),
       reportes: Object.keys(wv.REPORTES),
       reportesNombres: wv.REPORTES, // Fase A5: para la lista de «Probar»
-      auto: require('../wolkvox-auto').estado(db), // Fase A1: horarios, interruptor al arrancar, ultima corrida (sin secretos)
+      autoDisponible, // Fase N5
+      auto: destEstado ? wvAuto.estado(db, undefined, destEstado) : null, // Fase A1: horarios, interruptor al arrancar, ultima corrida (sin secretos)
+      agentesDisponible: autoDisponible && !!(dest && dest.filtros && dest.filtros.agentes), // Fase AU2: lista de agentes de Inconexión
+      servidorEncontrado: wv.servidorDe(op) !== null, // Fase N5: basta para el «Diagnóstico de red» (sin token)
     });
   })
 );
@@ -124,6 +139,9 @@ router.post(
 // y `maxConsultas` opcional (1 a 62) como tope de esta corrida. Queda en el Historial
 // (WOLKVOX_AUTO, «Ejecutar ahora», con quien la pidio). Responde solo conteos y codigos.
 const ESPERA_ENTRE_EJECUCIONES_MS = 10 * 60 * 1000;
+// Fase AU4 (autorización escrita del usuario, 26/11/2026): la réplica de Aurora espera 2 min entre «Ejecutar ahora»
+// (para cargar su histórico de 2026). Sale del destino (`esperaEjecutarMs`); los demás, 10 min como siempre.
+const esperaDe = (dest) => (dest && dest.esperaEjecutarMs) || ESPERA_ENTRE_EJECUCIONES_MS;
 const _ultimaEjecucion = new Map();
 router.post(
   '/wolkvox/auto/ejecutar',
@@ -133,9 +151,13 @@ router.post(
     const op = operacionPermitida(req, res, b.campana);
     if (!op) return;
     const wvAuto = require('../wolkvox-auto');
-    if (op !== wvAuto.OPERACION || b.campana !== wvAuto.CAMPANA) return res.status(404).json({ error: 'Esta campaña no tiene consulta automática' });
+    const D = require('../wolkvox-destinos');
+    // Fase N6: solo una réplica (destino interno) de la misma operación; nunca un real.
+    const dest = D.destinoInterno(b.campana);
+    if (!dest || dest.operacion !== op) return res.status(404).json({ error: 'Esta campaña no tiene consulta automática' });
     const modulo = b.modulo === undefined ? 'flujo' : b.modulo;
     if (modulo !== 'flujo' && modulo !== 'todos' && !Object.prototype.hasOwnProperty.call(require('../wolkvox-modulos').MODULOS, modulo)) return res.status(400).json({ error: 'Ese módulo no existe', codigo: 'parametro' });
+    if (modulo !== 'todos' && !D.moduloPermitido(dest, modulo)) return res.status(400).json({ error: 'Ese módulo no está autorizado para esta campaña', codigo: 'parametro' });
     // Fase A20: `mes` (AAAA-MM) pide un mes pasado completo (hasta 12 atrás); «todos» exige mes.
     if (b.mes !== undefined && !wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
     if (modulo === 'todos' && b.mes === undefined) return res.status(400).json({ error: '«todos» necesita un mes', codigo: 'parametro' });
@@ -144,14 +166,15 @@ router.post(
       maxConsultas = Number(b.maxConsultas);
       if (!Number.isInteger(maxConsultas) || maxConsultas < 1 || maxConsultas > wvAuto.MAX_CONSULTAS_POR_CORRIDA) return res.status(400).json({ error: 'maxConsultas debe ser un entero de 1 a ' + wvAuto.MAX_CONSULTAS_POR_CORRIDA, codigo: 'parametro' });
     }
-    const espera = (_ultimaEjecucion.get(op) || 0) + ESPERA_ENTRE_EJECUCIONES_MS - Date.now();
+    const espera = (_ultimaEjecucion.get(op) || 0) + esperaDe(dest) - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 60000) + ' min antes de volver a ejecutar', codigo: 'espera' });
     _ultimaEjecucion.set(op, Date.now());
     const r = await wvAuto.ejecutarAhora({
-      db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: b.mes,
+      db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: b.mes, destino: dest,
       fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, leerValor: req.app.locals.wolkvoxValor,
     });
-    if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: modulo === 'flujo' || modulo === 'todos' ? 'La consulta automática está apagada (WOLKVOX_AUTO_ACTIVO no es 1 en SSM)' : 'El módulo ' + modulo + ' está apagado (no está en WOLKVOX_AUTO_MODULOS en SSM)' });
+    if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: r.porLista ? 'El Flujo está apagado (no está «flujo» en ' + dest.modulos + ' en SSM)' : modulo === 'flujo' || modulo === 'todos' || dest !== D.DESTINOS.replica ? 'La consulta automática está apagada (' + dest.interruptor + ' no es 1 en SSM)' : 'El módulo ' + modulo + ' está apagado (no está en ' + dest.modulos + ' en SSM)' });
+    if (r.estado === 'no_permitido') return res.status(400).json({ ok: false, codigo: 'parametro', error: 'Ese módulo no está autorizado para esta campaña' });
     if (r.estado === 'ocupada') return res.status(409).json({ ok: false, codigo: 'ocupada', error: 'Ya hay una corrida en curso' });
     if (r.estado === 'sin_interruptor') return res.status(503).json({ ok: false, codigo: 'sin_interruptor', error: 'No se pudo leer el interruptor en SSM; no se consultó' });
     res.json({ ok: r.estado === 'ok', estado: r.estado, error: r.error || null, consultas: r.consultas, meses: r.meses, partes: r.partes, mes: b.mes || null, detalle: r.detalle, usoHoy: wv.usoDelDia(db, op), tope: wv.topeDiario() });
@@ -183,6 +206,51 @@ router.post(
     if (r.estado === 'sin_interruptor') return res.status(503).json({ ok: false, codigo: 'sin_interruptor', error: 'No se pudo leer el interruptor en SSM; no se consultó' });
     if (r.estado === 'no_permitido') return res.status(400).json({ ok: false, codigo: 'parametro', error: 'Ese mes no está en la lista de huecos autorizados' });
     res.json({ ok: r.estado === 'ok', estado: r.estado, error: r.error || null, consultas: r.consultas, partes: r.partes, mes: b.mes, detalle: r.detalle, usoHoy: wv.usoDelDia(db, 'MOBILIZE'), tope: wv.topeDiario() });
+  })
+);
+
+// Fase AU2 (autorización escrita del usuario, 26/11/2026): lista EDITABLE de agentes de Inconexión de la réplica de
+// Aurora (solo nombres). Solo el administrador completo y solo un destino interno con filtro de agentes. La
+// Tipificación (llamadas y WhatsApp) de la consulta automática solo entra con los agentes elegidos aquí.
+function destinoConAgentes(req, res, campana) {
+  const op = operacionPermitida(req, res, campana);
+  if (!op) return null;
+  const D = require('../wolkvox-destinos');
+  const dest = D.destinoInterno(campana);
+  if (!dest || dest.operacion !== op || !(dest.filtros && dest.filtros.agentes)) { res.status(404).json({ error: 'Esta campaña no tiene lista de agentes' }); return null; }
+  return dest;
+}
+router.get(
+  '/wolkvox/agentes',
+  requireActor,
+  wrap((req, res) => {
+    const dest = destinoConAgentes(req, res, req.query.campana);
+    if (!dest) return;
+    res.json({ campana: dest.campana, agentes: require('../wolkvox-agentes').listar(db, dest.campana) });
+  })
+);
+router.put(
+  '/wolkvox/agentes',
+  requireActor,
+  wrap((req, res) => {
+    const b = req.body || {};
+    const dest = destinoConAgentes(req, res, b.campana);
+    if (!dest) return;
+    let r;
+    try { r = require('../wolkvox-agentes').guardar(db, dest.campana, b, actorLabel(req.actor)); } catch (e) { return res.status(400).json({ error: e.message, codigo: 'parametro' }); }
+    logEvent('WOLKVOX_AGENTES', null, actorLabel(req.actor), dest.campana + ' · ' + r.incluidos + ' de ' + r.total + ' agentes elegidos como de Inconexión');
+    res.json(Object.assign({ ok: true }, r, { agentes: require('../wolkvox-agentes').listar(db, dest.campana) }));
+  })
+);
+
+// Fase W10a (26/11/2026): dry-run del borrado de la réplica «MOBILIZE PRUEBAS API». SOLO LECTURA: cuenta sus filas
+// por tabla y, como control, las del MOBILIZE real. Solo conteos, nunca datos; solo el administrador completo.
+router.get(
+  '/wolkvox/replica-mobilize/inventario',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
+    res.json(require('../inventario-replica-mobilize').inventario(db));
   })
 );
 

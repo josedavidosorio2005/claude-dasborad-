@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.241.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.301.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -199,6 +199,7 @@ desde la Fase 130 (ver `docs/pendientes.md`, sección 1).
 
 | Indicador | Valor | Fase |
 |---|---|---|
+| Gestión STA de ORLANT, tras el histórico (25/11) | 6.770 casos: 5.425 gestionados (sep 4.009 · oct 1.132 · nov 284), 1.102 disponibles y 243 asignados; 1.102 gestiones del histórico de disponibles que cuentan (nov 345 · oct 367 · sep 390) | STA12 / STA13 |
 | MESES en ORLANT (v1.94.0, Ago+Sep suman) | Tráfico de Llamadas 20.891 / 19.638 / 1.253 · WhatsApp 15.358 · Agendas 24.186, 40,52 % · Inasistencia 7,03 % · Efectividad de Citas 72,12 % (ago 70,57 % · sep 73,54 %; fórmula anterior, ver la fila de la Fase 212) · Tipificación 34.661 llamadas / 25.319 WhatsApp; verificado en producción | 207 |
 | Tipificación de Llamadas (ORLANT) | Ago 14.940 · Sep 19.721 (recargado del CDR, mismas filas) | 116 / 174 |
 | Llamadas de salida en Tipificación (ORLANT, sep) | 10.791 = 5.687 conectadas + 5.104 no conectadas (regla anterior) | 174 / 177 |
@@ -625,10 +626,78 @@ mismo orden):
 - Fase A30 — Hueco de julio de 2026 del MOBILIZE real llenado con la API (34 consultas, igual a la réplica; agosto–noviembre intactos); nov/2025–jun/2026 Wolkvox los rechaza (v1.238.0, 2026-11-20)
 - Fase STA (parte 1) — «Gestión STA» de ORLANT, servidor: tablas sta_*, rutas /api/orlant/sta/*, permisos por rol y Tickets fuera para el cliente de ORLANT; interfaz en la parte 2 (v1.239.0, 2026-11-20)
 - Fase STA (parte 2) — «Gestión STA» en la plataforma (supervisor, asesor) y gráficas para el cliente de ORLANT en su Dashboard; base real cargada el 21/11: 1.322 casos nuevos (v1.239.0, 2026-11-21)
-- Fase B1 — ORLANT, plan de acción «mejoras»: «Citas asignadas» y «Efectividad de agendamiento» (citas ÷ interacciones atendidas y realizadas) en Total tráfico (v1.241.0, 2026-11-21)
+- Fase B1 — ORLANT, plan de acción «mejoras»: «Citas asignadas» y «Efectividad de agendamiento» (citas ÷ interacciones atendidas y realizadas) en Total tráfico (v1.301.0; hecha el 2026-11-21, mergeada el 2026-11-30 con autorización del usuario, PR #902)
+- Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
 - Fase STA (parte 3) — Pendientes de la prueba local (devolver/pasar/quitar, filtros, búsqueda e histórico, aviso con gestión abierta, 768 px) y tema oscuro con contraste AA; guion para Edwin (v1.240.0, 2026-11-21)
 - Fase A31 — Primeras franjas del MOBILIZE real con la API (21/11 00:05 y 7:00): noviembre real = réplica día por día, respaldo del manual guardado (8/25/67/35/33), julio y octubre intactos; corrección de horas de la A28 y sondeo nov/2025–jun/2026 (solo docs, 2026-11-21)
 - Fase A32 — MOBILIZE: «mes consultado» de no conectadas (0, no «Pendiente») y julio de 2026 del real en el hueco (v1.239.1, 2026-11-21)
+- Fase N5 — ORLANT y Wolkvox: motor por operación (MOBILIZE igual), réplica oculta «ORLANT PRUEBAS API» apagada y «Diagnóstico de red» sin token; en producción, diagnóstico y «Probar» de wv0034 en Sí (v1.243.0, 2026-11-23, PR #905)
+- Fase N6 — ORLANT: consulta automática de la réplica «ORLANT PRUEBAS API» (apagada; Flujo, Flujo por hora, Tipificación y No conectadas) y «Mapa de skills» editable; en producción el 23/11, PR #908 (v1.244.0, 2026-11-23)
+- Fase STA (parte 4) — ORLANT: la pestaña STA del cliente muestra la misma visual de «Gráficas» del panel de Gestión STA, de solo lectura, con casos recortados (pedido de Edwin 23/11) (v1.245.0, 2026-11-23)
+- Fase STA (parte 5) — Gestión STA: «Regresar a disponibles» en Gestionados, por codificación o marcados, con la gestión en «Gestiones anteriores» (pedido de Edwin 23/11) (v1.246.0, 2026-11-23)
+- Fase STA (parte 6) — Gestión STA: una base eliminada queda en el historial de cargas como «Eliminada» (fecha y quién), sin su archivo (pedido de Edwin 23/11) (v1.247.0, 2026-11-23)
+- Fase SURA (23/11) — Televentas: «Ver por: Mes / Día» en Cumplimiento › Ventas por mes, por fecha de venta (pedido de Edwin 23/11) (v1.248.0, 2026-11-23)
+- Fase TK (23/11) — Tickets: «Ruta de ingreso» y 1 adjunto (imagen o PDF, hasta 3 MB) (pedido 7 de Edwin 23/11) (v1.249.0, 2026-11-23)
+- Fase CAL (23/11) — Calidad, portal de la asesora: «Sin ver» en rojo y «Te faltan N por ver» (pedido de Edwin 23/11) (v1.250.0, 2026-11-23)
+- Fase B3 (canal) — ORLANT, Total tráfico: botones Total / Llamadas / WhatsApp (plan de acción ORLANT; la parte General / 3P espera a Edwin) (v1.251.0, 2026-11-23)
+- Fase GH1 — «Talento humano»: la app de Gestión humana de Edwin dentro de SinCo, sin datos de prueba, de prueba solo para ADMIN (plan en `docs/gestion-humana/plan.md`) (v1.252.0, 2026-11-23)
+- Fase GH2 — «Talento humano» guarda en el servidor (`/api/gh/estado`, versión por sección, bitácora sin contenido); rol GESTION_HUMANA preparado tras `GH_ROL_ACTIVO=1` (apagado) (v1.253.0, 2026-11-23)
+- Fase GH3 — «Talento humano»: soportes adjuntos a S3 privado (`/api/gh/archivos`, tipo por contenido, bitácora sin nombre); apagado sin `GH_SOPORTES_S3_BUCKET` (v1.254.0, 2026-11-23)
+- Fase GH4 — Inventario de sistemas: «Novedades de Gestión Humana» (retirados, ausentes hoy y próximos 7 días con elementos asignados; solo lectura y lo mínimo, `/api/activos/novedades-gh`) (v1.255.0, 2026-11-23)
+- Ticket #3 SURA — Calidad, «Calificar»: «ID de agente» se llena solo al elegir el asesor (enlace con Wolkvox o último monitoreo; editable; aviso si no hay dato) (v1.256.0, 2026-11-23)
+- Fase STA7 — Gestión STA: filtros de la asignación (Entidad, Servicio, CUPS) en cascada; «Servicio» ya no ofrece servicios que no corresponden (v1.256.1, 2026-11-23)
+- Fase STA8 — Gestión STA de ORLANT: «Descargar plantilla» en la carga (Excel vacío con las 8 columnas) (v1.257.0, 2026-11-23)
+- Fase GH5 — Inventario de sistemas: «Panel general», «Registrar ingreso», listas, «Inventario» por tipo, Actas con pestañas y Ajustes en tarjetas como el diseño de Edwin; lista de diferencias en `docs/gestion-humana/inventario-diferencias.md` (v1.258.0, 2026-11-23)
+- Fase GH6 — Talento humano: salario y sede obligatorios en la ficha; gráficas sin fallar con registros viejos (v1.258.1, 2026-11-23)
+- Fase GH7 — Retiro de la Gestión humana anterior (personal por campaña): rutas 410, tablero 404, tabla y rol conservados (v1.259.0, 2026-11-23)
+- Fase GH8 — Limpieza: sale el HTML oculto y el JS de la Gestión humana anterior (sin cambio visible; tabla conservada) (v1.259.1, 2026-11-24)
+- Fase M1 — Malla, «casos especiales» (pedido 6 de Edwin): A tipos de excepción editables, B festivos de Colombia, C horario especial que se repite (v1.260.0, 2026-11-24)
+- Fase A33 — MOBILIZE real: la Encuesta de la API guarda el CONN_ID (solo el ID de la llamada); Calidad de encuestas enlaza por el ID limpio (v1.260.1, 2026-11-24)
+- Pedido a de Edwin (24/11) — SURA «Ventas por día» sin porcentajes con «Ver por = Día» (v1.260.2, 2026-11-24)
+- Pedido b de Edwin (24/11) — Malla del supervisor compacta; en Puntualidad, la novedad en vez de «Sin ingreso» (v1.261.0, 2026-11-24)
+- Fase H-08 (L-03) — Tope de intentos de login en producción: `LOGIN_RATE_LIMIT_MAX` ≤ 10 y `LOGIN_RATE_LIMIT_USUARIO_MAX` ≤ 30, con aviso al arrancar (v1.261.1, 2026-11-24)
+- Pedido de Edwin (24/11) — Encuesta de Mobilize: monitorear si falla cualquier pregunta (solo prueba, sin cambio de versión)
+- Pedido de Edwin (24/11, 11 a. m.) — Malla: «Novedades» y «Horario especial» en ámbar; Talento humano sin el aviso del encabezado (v1.262.0, 2026-11-24)
+- Pedido de Edwin (24/11, 11 a. m.) — Malla: pausas activas, almuerzo y horas por día y semana (v1.263.0, 2026-11-24)
+- Auditoría de diseño y bugs del 24/11 — 6 arreglos: contraste AA, 44 px en el celular, meses en hora de Colombia (v1.263.1, 2026-11-24)
+- B6 y C2 (24/11) — Borradores de la política de retención de datos y de la ficha de fórmulas del tablero nuevo de ORLANT (solo docs)
+- Fase N2 — ORLANT, tablero nuevo: llamadas de entrada con el flujo y el CDR (v1.264.0, 2026-11-24)
+- Auditoría del 24/11 — Novedad sin fecha de fin y franja de demostración (v1.264.1, 2026-11-24)
+- Fase N3 — ORLANT, WhatsApp por API (`chat_1`) en la réplica, apagado (v1.265.0, 2026-11-24)
+- Cierre del 24/11 — Estado al final del día: producción 1.265.0 (solo docs)
+- Pedido de Edwin (24/11, 3:30 p. m.) — Malla: asesoras justo debajo del horario (2-3 columnas) y «Novedades y horarios especiales» como botón ámbar, PR #948 (v1.266.0, 2026-11-24)
+- Equidad profesionales de ORLANT con el diseño de Edwin — pestaña debajo de «Gestión STA» (Pólizas / Medicina prepagada / Particulares), carga por «Cargar bases» y lista de entidades; la cuenta cliente aún no la ve, PR #937 (v1.267.0, 2026-11-24)
+- Auditoría del 24/11 — Los bajos que quedaban: 44 px en el celular en Talento humano, la malla y el «Ver» del Portal Asesor, PR #949 (v1.267.1, 2026-11-24)
+- `.gitignore` — La revisión de bugs local del 03/11 y los originales de Equidad de Edwin quedan fuera de git, PR #951 (solo `.gitignore`, 2026-11-24)
+- Arranque del 25/11 — Lectura de la corrida de Wolkvox de las 00:05 (6/6 módulos bien, réplica = real), #950 al día con main y pendientes al día (solo docs, 2026-11-25)
+- «Ver como» en el celular: barra de 2 líneas pegada abajo (178 → 58 px a 375 px) y una sola fila en tablet, PR #952 (v1.267.2, 2026-11-25)
+- Prueba de punta a punta de la corrida de Wolkvox del 01/12 a las 00:05 (cambio de mes): noviembre completo en la réplica y el real, nada de diciembre (solo pruebas, 2026-11-25)
+- Accesibilidad: tabla del Historial con teclado, tarjeta «Sugerencias / Tickets» y fuera `openInventario()`, PR #955 (v1.267.3, 2026-11-25)
+- Historial ligero: no se descarga al entrar; las 1.000 más recientes (la más nueva arriba) con el total y filtros por tipo y fecha en el servidor, PR #956 (v1.267.4, 2026-11-25)
+- Equidad profesionales con el estilo de la plataforma (pedido de Edwin), PR #957 (v1.268.0, 2026-11-25)
+- Equidad profesionales visible para la cuenta cliente de ORLANT (OK de Edwin), PR #950, opción activada y verificada en producción (v1.269.0, 2026-11-25)
+- Gestión STA de ORLANT (pedidos de Edwin del 25/11): «Actualizar estado» (Numero Autorizacion + Estado), solo «En proceso» y «Sin contacto» se gestionan («Fuera de gestión» para el resto) y «Agendas por asesor» solo con agendas o citas (v1.270.0, 2026-11-25)
+- Usuarios de Gerencia: «Acceso a clientes», sin Calidad forzada y sin el STA operativo (usuario de Jairo, pedido de Edwin) (v1.271.0, 2026-11-25)
+- Inventario: la cédula del agente nuevo trae el nombre desde Talento humano (búsqueda exacta, solo ADMIN y SISTEMAS, con límite propio, sin la cédula en logs ni Historial) (v1.272.0, 2026-11-25)
+- Equidad profesionales por mes: carga por base y mes (cuadrícula del Centro de cargas), filtro «Mes» en el dashboard (último mes por defecto) y migración de lo ya cargado a su mes (v1.273.0, 2026-11-26)
+- Gestión STA: «Cambios de estado» con quién lo hizo, filtro «Mes» (mes actual por defecto) y «Cargar histórico (con gestión)» con revisión previa (v1.274.0, 2026-11-26)
+- Gestión STA: en el histórico, la gestión de un caso «En proceso» o «Sin contacto» con codificación cuenta (gráficas, Gestionados, productividad) y el caso queda disponible (v1.275.0, 2026-11-25)
+- Gestión STA: «Cargar histórico» acepta archivos grandes (hasta 8 MB, como la carga de la base); septiembre daba «Cuerpo demasiado grande» (v1.275.1, 2026-11-25)
+- Cierre del 25/11 en la tarde — histórico del STA cargado en producción (6.770 casos), #959–#965 en producción y pendientes al día (solo docs, 2026-11-25)
+- Gestión STA: «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico que cuentan (v1.276.0, 2026-11-25)
+- Fase STA14 — Gestión STA (pedido de Edwin, 27/11): agendas por entidad y por servicio con un solo número («N agendas», el de las citas), recuadros sin «Agendas (efectivas)» ni «Fuera de gestión» («Citas agendadas» → «Agendas») y sin las gráficas por fecha de ingreso, autorización y expiración (v1.286.0, 2026-11-27)
+- Fase STA15 — Gestión STA (pedido de Edwin, 27/11): «Agendas por asesor» con un solo número («N agendas», el de las citas) y «Gestiones por día» solo con la línea de gestiones (v1.287.0, 2026-11-27)
+- Fase M3 — Malla de la asesora («Mi malla»): Horario | Pausa 1 | Almuerzo | Pausa 2 en columnas; en el celular, una pausa por línea (v1.288.0, 2026-11-27)
+- Fase EQ6 — Centro de cargas de ORLANT: cuadrito «Equidad profesionales» al lado del de Calidad; la sección de Equidad sale solo al abrirlo (v1.291.0, 2026-11-27, #986)
+- Fase INV1 — Inventario de sistemas con la apariencia del HTML de Edwin: siempre oscuro (solo su ventana), panel sin dados de baja, menú plegable con pasos, contadores y usuario, «Volver», botones laterales «Menú»/«Inicio» y botón flotante «Inventario» (v1.292.0, 2026-11-27, #982)
+- Fase INV2 — Inventario: todos los campos obligatorios al registrar y editar (precio para los propios, renta para los de un proveedor) y «Se asigna a agentes» por tipo en «Nueva tecnología» (v1.293.0, 2026-11-27, #984)
+- Fase INV4 — Inventario (parte 4, HTML de Edwin): actas «Por completar» → «Por firmar» → «Firmada»; completar (fecha, quién entrega o recibe por Sistemas, técnico, observaciones) y generar el PDF (v1.294.0, 2026-11-27, #988)
+- Fase INV6 — Inventario (parte 6, HTML de Edwin): copia de seguridad en .json (solo descargar) y estados que se pueden renombrar (sin agregar ni quitar) (v1.295.0, 2026-11-27, #989)
+- Fase INV5 — Inventario (parte 5, HTML de Edwin, completa): hojas imprimibles: ficha de cada elemento y «Agentes y equipos asignados» (Excel y PDF); sin armado de equipos ni componentes por decisión de Edwin (27/11: cada elemento por separado, sin «equipo de mesa») (v1.296.0, 2026-11-27, #990)
+- Fase INV3 — Inventario (parte 3, HTML de Edwin): agentes desde las personas activas de Gestión humana, estado de Gestión humana de cada agente, a un retirado no se le entrega nada y entrega de varios elementos con una sola acta (v1.297.0, 2026-11-27)
+- Fase W10 — Borrar la réplica oculta «MOBILIZE PRUEBAS API» (migración destructiva con respaldo, todo o nada y control del MOBILIZE real); panel de Wolkvox de MOBILIZE pasa al real (v1.298.0, 2026-11-27, PR #978, «OK borrar» del usuario; en producción 27/11: réplica borrada, MOBILIZE real igual)
+- Fase CM1 — Calidad › Carga masiva: elegir la plantilla con la que se califica el archivo (campañas con varias, como las dos sedes de Hospital La María); «Confirmación de datos» en la Sede 33 (v1.299.0, 2026-11-27)
+- Fase CM2 — Calidad: 6 campañas nuevas de Edwin (Clínica Bivett, los 2 consultorios, Infondo, Sascha Fitness, Cartera; ocultas, solo administrador), la carga masiva lee sus encabezados y la «Codificación», canal «Correo» (v1.300.0, 2026-11-27); en producción: 6 plantillas, 11 cuentas y 303 monitoreos cargados; codificación de HLM completada
 - Fase 309 — Revisión de seguridad: el cliente ya no recibe el nombre de los líderes en `GET /metas`; resto en `docs/revision-seguridad-2026-11-09.md` (v1.154.1, 2026-11-10)
 - Fase 308 — Revisión antes de la reunión con clientes y pendientes del supervisor (solo docs, 2026-11-10)
 - Fase 307 — Calidad para que los líderes evalúen: ORLANT conserva su Calidad y suma «Resultado de los monitoreos» al final; Aurora ya lo tenía (se muestra con el primer monitoreo) (v1.154.0, 2026-11-10)

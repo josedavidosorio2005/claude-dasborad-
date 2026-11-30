@@ -112,7 +112,7 @@ document.addEventListener('click', function(e){
 // NAVIGATION
 // ═══════════════════════════════════════════════════════════
 function showSection(sec){
-  ['users','perms','hist','metas','aliases','umbrales','reportesrole','dashboards','inventario','gerencia','gestionhumana'].forEach(function(s){
+  ['users','perms','hist','metas','aliases','umbrales','reportesrole','dashboards','inventario','gerencia'].forEach(function(s){
     var el=document.getElementById('section-'+s);
     var mel=document.getElementById('menu-'+s);
     if(el) el.classList.toggle('hidden',s!==sec);
@@ -127,7 +127,6 @@ function showSection(sec){
   if(sec==='dashboards'){ renderDashboardsSection(); }
   if(sec==='inventario'){ renderInventarioSection(); }
   if(sec==='gerencia'){ renderGerenciaSection(); }
-  if(sec==='gestionhumana'){ renderGestionHumanaSection(); }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -137,7 +136,7 @@ function updateStats(){
   document.getElementById('stat-active').textContent=users.filter(function(u){return u.active;}).length;
   document.getElementById('stat-suspended').textContent=users.filter(function(u){return !u.active;}).length;
   document.getElementById('stat-total').textContent=users.length;
-  document.getElementById('stat-hist').textContent=historial.length;
+  document.getElementById('stat-hist').textContent=historialTotal==null?'-':Number(historialTotal).toLocaleString('es-CO'); // 25/11: total del servidor
 }
 
 // ═══════════════════════════════════════════════════════════

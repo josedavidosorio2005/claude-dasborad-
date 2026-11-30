@@ -1,4 +1,6 @@
 // wolkvox-auto.js — Plan A de Wolkvox, fase A1 (18/11/2026): CONSULTA AUTOMATICA desde el
+// [Fase W10, 26/11/2026: la réplica «MOBILIZE PRUEBAS API» se borró; hoy corren el MOBILIZE real y las réplicas
+// de ORLANT y Aurora, cada una con su interruptor. Lo de abajo es la historia de la fase A1.]
 // servidor. Dos veces al dia (7:00 a.m. y 1:00 p.m., hora Colombia) pide `skill_1` un dia por
 // consulta, del dia 1 del mes en curso hasta ayer (y, los dias 1 a 3, todo el mes anterior), y
 // reemplaza el Flujo de ese mes en la replica oculta «MOBILIZE PRUEBAS API». SOLO esa replica y
@@ -22,11 +24,9 @@
 
 const wv = require('./wolkvox');
 const ing = require('./wolkvox-ingesta');
-const { esCampanaInterna } = require('./clientes-registro');
 const { fechaLimitesHoyColombia } = require('./fecha-limites');
-const D = require('./wolkvox-destinos'); // Fase A24: réplica o MOBILIZE real (lista cerrada)
+const D = require('./wolkvox-destinos'); // Fase A24: lista cerrada de destinos (real y réplicas)
 
-const CAMPANA = ing.CAMPANA_INGESTA; // 'MOBILIZE PRUEBAS API'
 const OPERACION = 'MOBILIZE';
 const API = 'skill_1';
 // Fase A9 (pedido de Edwin 18/11): además 00:05, para cerrar el día anterior (el plan pide hasta
@@ -277,7 +277,8 @@ async function correrUnaVez(opts) {
     return res;
   };
 
-  if (!D.campanaLista(db, dest)) { res.estado = 'omitida'; partes.push(dest.clave === 'replica' ? 'la réplica no existe' : 'la campaña no existe o es interna'); return terminar(); }
+  if (!D.campanaLista(db, dest)) { res.estado = 'omitida'; partes.push(dest.interna ? 'la réplica no existe' : 'la campaña no existe o es interna'); return terminar(); }
+  const OPERACION = dest.operacion; // Fase N5: del destino (hoy MOBILIZE en los dos)
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
 
@@ -312,6 +313,8 @@ async function correrUnaVez(opts) {
           else throw e;
         }
         const d = filasDelDia(cuerpo, dia);
+        // Fase AU2: en Aurora, el mapa skill_id → nombre de la operación (chat_1 solo trae skill_id).
+        if (dest.filtros) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data);
         omitidas += d.omitidas;
         sinLlamadas += d.sinLlamadas;
         filas.push(...d.filas);
@@ -325,6 +328,16 @@ async function correrUnaVez(opts) {
       partes.push(mes + ': error ' + e.codigo + (e.causa ? ' (' + e.causa + ')' : '') + (e.httpStatus ? ' ' + e.httpStatus : '') +
         (e.campos ? ' campos: ' + e.campos.join(',').slice(0, 300) : '') + ', mes sin cambios, sin reintento');
       return terminar();
+    }
+    // Fase AU2 (mapeo de Edwin, 26/11): en Aurora solo entran las skills del Flujo de la lista (LINEA DE ENTRADA).
+    let filasWa = null;
+    if (dest.filtros && dest.filtros.flujoSkills) {
+      const AG = require('./wolkvox-agentes');
+      // Fase AU5: antes de descartarlas, las filas de las skills de WhatsApp dan sus abandonadas y su ATA.
+      if (dest.filtros.waSkills) filasWa = require('./wolkvox-wa-skill1').filasWhatsapp(filas, dest.filtros.waSkills);
+      const antes = filas.length;
+      for (let i = filas.length - 1; i >= 0; i--) if (!AG.enLista(dest.filtros.flujoSkills, filas[i].skillName)) filas.splice(i, 1);
+      if (antes !== filas.length) partes.push(mes + ': ' + (antes - filas.length) + ' filas de otras skills fuera');
     }
     // Fase A24: en el real solo entran las skills que el mapeo ya tiene a nombre de MOBILIZE (sin tocarlo).
     let sinMapeo = 0;
@@ -348,6 +361,10 @@ async function correrUnaVez(opts) {
       if (ya) { res.meses.push({ mes, estado: 'con_datos' }); partes.push(mes + ': ya tiene ' + ya + ' filas (carga), no se toca'); continue; }
     }
     const w = ing.reemplazarMesFlujo(db, { mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA });
+    if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
+      const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
+      partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
+    }
     res.meses.push({ mes, estado: 'ok', dias: dias.length, sinLlamadas, filas: w.filas, skills: w.skills, reemplazadas: w.reemplazadas, conservados: w.conservados });
     partes.push(mes + ': ' + dias.length + ' días, ' + w.filas + ' filas, ' + w.skills + ' skills, reemplazó ' + w.reemplazadas +
       (w.conservados ? ', ' + w.conservados + ' AHT/espera del archivo' : '') + (omitidas ? ', ' + omitidas + ' filas de total omitidas' : '') + (sinLlamadas ? ', ' + sinLlamadas + ' filas sin llamadas descartadas' : '') + (sinMapeo ? ', ' + sinMapeo + ' filas de skills sin mapear fuera' : '') + ', con respaldo');
@@ -355,89 +372,8 @@ async function correrUnaVez(opts) {
   return terminar();
 }
 
-// ── Fase 363 (Malla fase 2): login/logout de los agentes (agent_7) ──
-// Autorizacion escrita del usuario (18/11): solo para la replica «MOBILIZE PRUEBAS API» al
-// principio. Interruptor propio WOLKVOX_LOGIN_ACTIVO=1 (SSM). Una consulta por tramo: del 1 del mes
-// en curso hasta AHORA (los logins de hoy cuentan) y, los dias 1 a 3, todo el mes anterior. Todo o
-// nada por tramo; sin reintentos; Historial WOLKVOX_LOGIN solo con conteos.
-const API_LOGIN = 'agent_7';
-function planLogin(ahora) {
-  ahora = ahora || new Date();
-  const hoy = fechaLimitesHoyColombia(ahora);
-  const d = new Date(ahora.getTime() - 5 * 3600 * 1000);
-  const hora = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
-  const mes = hoy.slice(0, 7);
-  const out = [];
-  if (Number(hoy.slice(8, 10)) <= 3) {
-    const ant = _mesAnterior(mes);
-    out.push({ mes: ant, desde: ant + '-01', hasta: ing.ultimoDiaDelMes(ant), hastaMomento: ing.ultimoDiaDelMes(ant) + ' 23:59:59' });
-  }
-  out.push({ mes, desde: mes + '-01', hasta: hoy, hastaMomento: hoy + ' ' + hora });
-  return out;
-}
-async function correrLogin(opts) {
-  const P = require('./puntualidad');
-  const { db } = opts;
-  const env = opts.env || process.env;
-  const ahora = opts.ahora || new Date();
-  const franja = (opts.franja || 'manual ' + new Date().toISOString()) + ' login';
-  asegurarTablas(db);
-  if (db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)').run(franja, new Date().toISOString(), 'corriendo').changes === 0) return { estado: 'ya_corrida', consultas: 0 };
-  const t0 = Date.now();
-  const res = { estado: 'ok', consultas: 0, tramos: [] };
-  const partes = [];
-  const terminar = () => {
-    const detalle = (opts.etiqueta ? opts.etiqueta + ' · ' : '') + CAMPANA + ' · ' + API_LOGIN + ' · ' + (partes.join(' · ') || 'nada que pedir') + ' · ' + res.consultas + ' consultas · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-    db.prepare('UPDATE wolkvox_auto_corridas SET fin = ?, estado = ?, consultas = ?, detalle = ? WHERE franja = ?').run(new Date().toISOString(), res.estado, res.consultas, detalle, franja);
-    console.log('[wolkvox-auto] ' + detalle);
-    if (typeof opts.logEvent === 'function') { try { opts.logEvent('WOLKVOX_LOGIN', null, opts.actor || QUIEN, detalle); } catch (e) { console.error('[wolkvox-auto] no se pudo escribir en el Historial'); } }
-    res.detalle = detalle;
-    return res;
-  };
-  const cfg = P.config(CAMPANA);
-  if (!cfg || !esCampanaInterna(db, CAMPANA)) { res.estado = 'omitida'; partes.push('la réplica no existe o no tiene puntualidad'); return terminar(); }
-  const cred = opts.credenciales || wv.credenciales(cfg.operacion, env);
-  if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
-  const tramos = planLogin(ahora);
-  if (wv.usoDelDia(db, cfg.operacion, ahora) + tramos.length > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
-  for (const t of tramos) {
-    let cuerpo;
-    try {
-      res.consultas++;
-      cuerpo = (await wv.consultarReporte({
-        db, operacion: cfg.operacion, api: API_LOGIN, env, ahora, fetchImpl: opts.fetchImpl, credenciales: cred,
-        dateIni: wv.fechaWolkvox(t.desde, '00:00:00'), dateEnd: wv.fechaWolkvox(t.hasta, t.hastaMomento.slice(11)),
-      })).cuerpo;
-    } catch (e) {
-      if (!(e instanceof wv.WolkvoxError)) throw e;
-      if (e.httpStatus === 404 && SIN_REGISTROS.test(e.wolkvoxMsg || '')) cuerpo = { data: [] };
-      else {
-        res.estado = res.tramos.length ? 'parcial' : 'error';
-        res.error = e.codigo;
-        partes.push(t.mes + ': error ' + e.codigo + (e.causa ? ' (' + e.causa + ')' : '') + (e.httpStatus ? ' ' + e.httpStatus : '') + ', sin cambios, sin reintento');
-        return terminar();
-      }
-    }
-    let data = cuerpo && cuerpo.data;
-    if ((data === undefined || data === null || data === '') && SIN_REGISTROS.test(String((cuerpo && cuerpo.msg) || ''))) data = [];
-    const r = P.resumirSesiones(data);
-    if (r.error) {
-      res.estado = 'error';
-      res.error = 'respuesta_invalida';
-      partes.push(t.mes + ': respuesta no esperada (' + r.error + '; campos: ' + wv.resumenSinValores(cuerpo).campos.join(',').slice(0, 300) + '), sin cambios');
-      return terminar();
-    }
-    // Sin sesiones: no se toca lo guardado ni se mueve el «hasta» (como el Flujo con un mes vacío);
-    // si no, un día sin datos de Wolkvox se vería como «Sin ingreso».
-    if (!r.dias.size) { res.tramos.push({ mes: t.mes, filas: 0, agentes: 0, sesiones: 0 }); partes.push(t.mes + ': Wolkvox no trajo sesiones, sin cambios'); continue; }
-    const n = P.guardarResumen(db, cfg.operacion, t.desde, t.hasta, r.dias, t.hastaMomento, new Date().toISOString());
-    const agentesN = new Set([...r.dias.values()].map((x) => x.agentId)).size;
-    const sesiones = [...r.dias.values()].reduce((s, x) => s + x.sesiones, 0);
-    res.tramos.push({ mes: t.mes, filas: n, agentes: agentesN, sesiones });
-    partes.push(t.mes + ': ' + sesiones + ' sesiones, ' + agentesN + ' agentes, ' + n + ' agente-días');
-  }
-  return terminar();
-}
+// Fase W10 (26/11/2026): el login de agentes por API (agent_7, Fase 363, interruptor WOLKVOX_LOGIN_ACTIVO) era
+// solo de la réplica de MOBILIZE y se retiró con ella. La puntualidad por ARCHIVO (SURA) sigue en puntualidad.js.
 
 // Candado comun: el programador y «Ejecutar ahora» nunca corren a la vez.
 let _enCurso = false;
@@ -452,28 +388,34 @@ async function ejecutarAhora(opts) {
   _enCurso = true;
   try {
     const env = opts.env || process.env;
+    // Fase N6: el destino interno (una réplica: ORLANT o Aurora desde la Fase W10). Nunca un real.
+    // Fase W10: sin destino ya no hay réplica por defecto: D.destino lanza.
+    const dest = D.destino(opts.destino);
+    if (!dest.interna) return { estado: 'no_permitido' };
     let activo = false;
-    if (!opts.modulo || opts.modulo === 'flujo' || opts.modulo === 'todos') {
-      try { activo = await (opts.leerInterruptor || leerInterruptor)(env); } catch (e) { return { estado: 'sin_interruptor' }; }
-    }
+    // Cada réplica exige SU interruptor para todo (también para un módulo suelto).
+    try { activo = await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor); } catch (e) { return { estado: 'sin_interruptor' }; }
+    if (!activo) return { estado: 'apagada' };
+    if (opts.modulo && opts.modulo !== 'todos' && !D.moduloPermitido(dest, opts.modulo)) return { estado: 'no_permitido' };
     // Fase A20: `mes` (AAAA-MM, un mes pasado completo) cambia el plan; la etiqueta lo dice.
     const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + ')' : '');
     const correrFlujo = () => correrUnaVez({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
-      franja: 'manual ' + new Date().toISOString(), etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes,
+      franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, destino: dest,
     });
     if (opts.modulo === 'todos') {
       // Fase A20: el Flujo y luego cada módulo encendido, en el orden de MODULOS (flujo_hora completa
       // el AHT del Flujo, por eso va después). Lo apagado se salta. La primera falla detiene el resto.
       const M = require('./wolkvox-modulos');
-      let lista;
-      try { lista = M.modulosDe(await (opts.leerValor || leerValor)(env, 'WOLKVOX_AUTO_MODULOS')); } catch (e) { return { estado: 'sin_interruptor' }; }
+      let lista, valorLista;
+      try { valorLista = await (opts.leerValor || leerValor)(env, dest.modulos); lista = M.modulosDe(valorLista); } catch (e) { return { estado: 'sin_interruptor' }; }
       const out = { estado: 'ok', consultas: 0, meses: [], partes: [] };
-      const pasos = [['flujo', activo]].concat(Object.keys(M.MODULOS).map((n) => [n, lista.includes(n)]));
+      // Fase N3b: en ORLANT el Flujo también necesita «flujo» en la lista.
+      const pasos = [['flujo', activo && D.flujoEnLista(dest, valorLista)]].concat(Object.keys(M.MODULOS).filter((n) => D.moduloPermitido(dest, n)).map((n) => [n, lista.includes(n)]));
       for (const [nombre, encendido] of pasos) {
         if (!encendido) { out.partes.push({ modulo: nombre, estado: 'apagado' }); continue; }
         const r = nombre === 'flujo' ? await correrFlujo()
-          : await M.correrModulo(nombre, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor });
+          : await M.correrModulo(nombre, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest });
         out.consultas += r.consultas || 0;
         out.partes.push({ modulo: nombre, estado: r.estado, consultas: r.consultas || 0, meses: r.meses, error: r.error || null, detalle: r.detalle });
         if (r.estado !== 'ok') { out.estado = out.partes.some((p) => p.estado === 'ok') ? 'parcial' : r.estado; out.error = r.error || r.estado; break; }
@@ -482,14 +424,20 @@ async function ejecutarAhora(opts) {
       return out;
     }
     if (opts.modulo && opts.modulo !== 'flujo') {
-      // Paso 1+ (llenar la réplica): el módulo tiene que estar en WOLKVOX_AUTO_MODULOS.
+      // Un módulo suelto: tiene que estar en la lista de módulos de la réplica.
       const M = require('./wolkvox-modulos');
       let lista;
-      try { lista = M.modulosDe(await (opts.leerValor || leerValor)(env, 'WOLKVOX_AUTO_MODULOS')); } catch (e) { return { estado: 'sin_interruptor' }; }
+      try { lista = M.modulosDe(await (opts.leerValor || leerValor)(env, dest.modulos)); } catch (e) { return { estado: 'sin_interruptor' }; }
       if (!lista.includes(opts.modulo)) return { estado: 'apagada' };
-      return await M.correrModulo(opts.modulo, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor });
+      return await M.correrModulo(opts.modulo, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest });
     }
     if (!activo) return { estado: 'apagada' };
+    if (dest.flujoPorModulos) {
+      // Fase N3b: en la réplica de ORLANT el Flujo suelto también exige «flujo» en su lista.
+      let valorLista;
+      try { valorLista = await (opts.leerValor || leerValor)(env, dest.modulos); } catch (e) { return { estado: 'sin_interruptor' }; }
+      if (!D.flujoEnLista(dest, valorLista)) return { estado: 'apagada', porLista: true };
+    }
     return await correrFlujo();
   } finally {
     _enCurso = false;
@@ -514,24 +462,14 @@ function iniciar(db, deps) {
     if (franjaYaCorrida(db, franja)) return null;
     _enCurso = true;
     try {
-      let activo = false;
-      try { activo = await leer(env); } catch (e) {
-        console.error('[wolkvox-auto] no se pudo leer el interruptor en SSM (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + '); no se consulta');
-        return null;
-      }
-      let r = null;
-      if (activo) r = await correrUnaVez({ db, env, ahora, franja, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
-      // Fase 363: login de agentes (agent_7), con su propio interruptor. Apagado: no deja rastro.
-      let login = false;
-      try { login = await leer(env, 'WOLKVOX_LOGIN_ACTIVO'); } catch (e) { login = false; }
-      if (login) await correrLogin({ db, env, ahora, franja, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
-      // Llenar la réplica: módulos encendidos en WOLKVOX_AUTO_MODULOS (lista). Apagado: no deja rastro.
-      const M = require('./wolkvox-modulos');
-      let mods = [];
-      try { mods = M.modulosDe(await (deps.leerValor || leerValor)(env, 'WOLKVOX_AUTO_MODULOS')); } catch (e) { mods = []; }
-      for (const m of mods) await M.correrModulo(m, { db, env, ahora, franja, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
-      // Fase A24: el MOBILIZE real, con su propio interruptor (después de la réplica).
-      await correrReal({ db, env, ahora, franja, deps, leer });
+      // Fase W10: ya no hay réplica de MOBILIZE (ni su interruptor WOLKVOX_AUTO_ACTIVO, ni su lista
+      // WOLKVOX_AUTO_MODULOS, ni el login por agent_7). Cada destino lee SU interruptor; apagado: no deja rastro.
+      // Fase A24: el MOBILIZE real, con su propio interruptor.
+      const r = await correrReal({ db, env, ahora, franja, deps, leer });
+      // Fase N6: la réplica de ORLANT, con SU interruptor (apagada: no deja rastro).
+      await correrReplicaOrlant({ db, env, ahora, franja, deps, leer });
+      // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
+      await correrReplicaInterna('aurora_replica', { db, env, ahora, franja, deps, leer });
       return r;
     } catch (e) {
       console.error('[wolkvox-auto] error inesperado en la corrida (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + ')');
@@ -563,6 +501,34 @@ async function correrReal({ db, env, ahora, franja, deps, leer }) {
   try { mods = M.modulosDe(await (deps.leerValor || leerValor)(env, real.modulos)); } catch (e) { mods = []; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n))) {
     await M.correrModulo(m, { db, env, ahora, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+  }
+  return r;
+}
+
+// ── Fase N6 (autorización escrita del usuario, 23/11/2026): la réplica «ORLANT PRUEBAS API» ──
+// Mismas franjas que MOBILIZE. SOLO si WOLKVOX_ORLANT_AUTO_ACTIVO es exactamente «1» (leído fresco);
+// sin el parámetro, con otro valor o si SSM falla, no corre ni deja rastro. Primero el Flujo y después
+// los módulos de WOLKVOX_ORLANT_AUTO_MODULOS que estén autorizados para ORLANT, en el orden de MODULOS.
+// Su propio token y su propio contador del día (operación ORLANT). Nunca el ORLANT real.
+async function correrReplicaOrlant(args) { return correrReplicaInterna('orlant_replica', args); }
+// Fase AU2: lo mismo para cualquier réplica interna con interruptor y lista propios (ORLANT y Aurora).
+async function correrReplicaInterna(clave, { db, env, ahora, franja, deps, leer }) {
+  const dest = D.DESTINOS[clave];
+  let activo = false;
+  try { activo = (await leer(env, dest.interruptor)) === true; } catch (e) { activo = false; }
+  if (!activo) return null;
+  const fr = franja + dest.sufijoFranja;
+  const M = require('./wolkvox-modulos');
+  // Fase N3b: el Flujo (skill_1) también va por la lista: solo con «flujo» en WOLKVOX_ORLANT_AUTO_MODULOS.
+  // Si la lista no se puede leer, no corre nada (ni el Flujo).
+  let valor, leida = true;
+  try { valor = await (deps.leerValor || leerValor)(env, dest.modulos); } catch (e) { leida = false; }
+  if (!leida) return null;
+  const mods = M.modulosDe(valor);
+  let r = null;
+  if (D.flujoEnLista(dest, valor)) r = await correrUnaVez({ db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+  for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n) && D.moduloPermitido(dest, n))) {
+    await M.correrModulo(m, { db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
   }
   return r;
 }
@@ -613,21 +579,26 @@ async function rellenarHuecoReal(opts) {
   }
 }
 
-// Para /wolkvox/estado (solo admin): horarios, interruptor al arrancar y la ultima corrida.
-function estado(db, env) {
+// Para /wolkvox/estado (solo admin): horarios, interruptor al arrancar y la última corrida DEL DESTINO.
+// Fase W10: siempre de un destino (el MOBILIZE real o una réplica); sin destino, D.destino lanza.
+function estado(db, env, destino) {
   env = env || process.env;
+  const d = D.destino(destino);
+  asegurarTablas(db);
+  // «%MOBILIZE · %» no coincide con «… PRUEBAS API · …»: cada destino ve solo SUS corridas.
+  const ultima = db.prepare('SELECT franja, inicio, fin, estado, consultas, detalle FROM wolkvox_auto_corridas WHERE detalle LIKE ? ORDER BY inicio DESC LIMIT 1').get('%' + d.campana + ' · %') || null;
   return {
     horariosColombia: HORAS_COLOMBIA.map((h) => String(h).padStart(2, '0') + (h === 0 ? ':0' + MINUTO_MEDIANOCHE : ':00')),
-    reporte: API,
-    activoAlArrancar: _activo(env.WOLKVOX_AUTO_ACTIVO),
-    ultimaCorrida: ultimaCorrida(db),
-    real: { campana: D.CAMPANA_REAL, desdeMes: D.DESDE_MES_REAL, interruptor: D.DESTINOS.real.interruptor, activoAlArrancar: _activo(env.WOLKVOX_REAL_ACTIVO) }, // Fase A24
+    reporte: API, campana: d.campana, interruptor: d.interruptor, listaModulos: d.modulos,
+    modulosPermitidos: d.modulosPermitidos ? d.modulosPermitidos.slice() : null,
+    desdeMes: d.desdeMes || null,
+    activoAlArrancar: _activo(env[d.interruptor]), ultimaCorrida: ultima,
   };
 }
 
 module.exports = {
-  CAMPANA, OPERACION, API, HORAS_COLOMBIA, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
+  OPERACION, API, HORAS_COLOMBIA, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
-  asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora, correrLogin, planLogin, API_LOGIN,
-  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal,
+  asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
+  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,
 };

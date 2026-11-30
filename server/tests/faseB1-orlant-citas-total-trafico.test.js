@@ -61,8 +61,24 @@ test('ruta: trae las citas; solo ORLANT muestra las tarjetas; textos y exportaci
   const RAIZ = path.join(__dirname, '..', '..', 'public', 'js');
   const js = fs.readFileSync(path.join(RAIZ, 'total-trafico.js'), 'utf8');
   assert.match(js, /'Citas asignadas · agendas de Línea General y 3P · '/);
-  assert.match(js, /'Efectividad de agendamiento · citas asignadas ÷ interacciones atendidas y realizadas · '/);
+  assert.match(js, /'Efectividad de agendamiento · citas asignadas ÷ interacciones atendidas y realizadas' \+ \(canal && canal !== 'total' \? ' \(todos los canales\)' : ''\) \+ ' · '/);
   const gen = fs.readFileSync(path.join(RAIZ, 'dashboard-generic.js'), 'utf8');
   assert.ok(gen.includes("o['Citas asignadas'] ="));
   assert.ok(gen.includes("o['Efectividad de agendamiento (citas ÷ interacciones atendidas y realizadas)'] ="));
+});
+
+test('con el filtro de canal (B3): las tarjetas siguen el canal; citas y efectividad, siempre contra el total', () => {
+  const filas = [
+    { mes: '2026-10', ingresados: 100, contestados: 80, llamadasEntrada: 50, llamadasContestadas: 40, llamadasSalida: 10, whatsappEntrada: 30, whatsappContestados: 20, whatsappSalida: 10, citasAsignadas: 16 },
+    { mes: '2026-11', ingresados: 50, contestados: 40, llamadasEntrada: 30, llamadasContestadas: 25, llamadasSalida: 5, whatsappEntrada: 10, whatsappContestados: 5, whatsappSalida: 5, citasAsignadas: null },
+  ];
+  const tot = front.totalTraficoSumaFilas(filas);
+  const lla = front.totalTraficoSumaFilas(filas, 'llamadas');
+  const wpp = front.totalTraficoSumaFilas(filas, 'whatsapp');
+  assert.deepEqual([lla.ingresados, lla.contestados], [95, 80]);
+  assert.deepEqual([wpp.ingresados, wpp.contestados], [55, 40]);
+  for (const x of [tot, lla, wpp]) {
+    assert.deepEqual([x.citasAsignadas, x.contestadosConCitas, x.efectividadAgendamiento], [16, 80, 16 / 80]);
+    assert.deepEqual(x.mesesSinCitas, ['2026-11']);
+  }
 });

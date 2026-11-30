@@ -87,12 +87,14 @@ test('contador de rol en oscuro (--c-text-2) y texto verde de campañas (--c-suc
   assert.ok(contrasteRazon(token('--c-text-2', true), '#1c3e49') >= 4.5);
   const users = leer('js/users.js');
   assert.doesNotMatch(users, /'var\(--c-success\)'/, '--c-success es token de RELLENO, no de texto');
-  assert.equal((users.match(/'var\(--c-success-text\)'/g) || []).length, 3); // Fase 283: + "Supervisa: …" (mismo token AA)
+  assert.equal((users.match(/'var\(--c-success-text\)'/g) || []).length, 4); // Fase 283: + "Supervisa: …"; 25/11: + "Clientes: …" de GERENCIA (mismo token AA)
   assert.ok(contrasteRazon(token('--c-success-text'), '#ffffff') >= 4.5);
   assert.ok(contrasteRazon(token('--c-success-text', true), token('--c-surface', true)) >= 4.5);
 });
 
 test('badge de monitoreos nuevos del asesor: texto blanco sobre --c-danger-dark (>=4.5:1)', () => {
-  assert.match(leer('index.html'), /id="asesor-menu-calidad-badge"[^>]*background:var\(--c-danger-dark\);color:var\(--c-on-brand\)/);
+  // Auditoría 24/11: el estilo pasó de en línea a la clase .asesor-badge-nuevos (con su versión oscura).
+  assert.match(leer('index.html'), /id="asesor-menu-calidad-badge" class="hidden asesor-badge-nuevos"/);
+  assert.match(css, /\.asesor-badge-nuevos\{background:var\(--c-danger-dark\);color:var\(--c-on-brand\)/);
   assert.ok(contrasteRazon('#ffffff', token('--c-danger-dark')) >= 4.5);
 });
