@@ -5612,6 +5612,12 @@ function agregarStaGestionOrlant() {
   if (!config.isTest) console.log('[db] Migracion faseSTA_orlant_gestion_base_v1 aplicada.');
 }
 runOnceMigration('faseSTA_orlant_gestion_base_v1', agregarStaGestionOrlant);
+// Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones del STA en sta_gestiones (solo de agregar),
+// desde lo que ya existe (gestiones anteriores y actual). No cambia sta_casos ni inventa asesoras.
+runOnceMigration('faseSTA17_gestiones_v1', () => {
+  const r = require('./orlant-sta').migrarGestiones(db);
+  if (!config.isTest) console.log('[db] Fase STA17: ' + r.desdeAnteriores + ' gestiones anteriores + ' + r.actuales + ' actuales al historial (' + r.sinAsesora + ' sin asesora).');
+});
 
 // Equidad profesionales (pedido de Edwin, llamada del 24/11/2026; excepción del tablero congelado autorizada por
 // el usuario el 24/11): pestaña nueva «Equidad profesionales» en ORLANT, justo debajo de «Gestión STA» (después de

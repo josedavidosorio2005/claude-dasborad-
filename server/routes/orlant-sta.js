@@ -130,6 +130,18 @@ router.put(BASE + '/config/tipis', requireActor, soloGestor, h((req, res) => {
 router.post(BASE + '/casos/:numero/codificar', requireActor, soloAsesor, h((req, res) => {
   res.json({ caso: STA.codificar(db, req.actor.id, req.params.numero, req.body) });
 }));
+// Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones de un caso (solo lectura). El gestor ve cualquiera;
+// la asesora, solo los casos de su bandeja.
+router.get(BASE + '/casos/:numero/gestiones', requireActor, h((req, res) => {
+  const numero = STA.normClave(req.params.numero);
+  if (!numero || numero.length > 80) return res.status(400).json({ error: 'Número de autorización inválido' });
+  if (!esGestor(req.actor)) {
+    if (!esAsesorSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
+    const r = db.prepare('SELECT agenteId FROM sta_casos WHERE campana = ? AND numero = ?').get(STA.CAMPANA, numero);
+    if (!r || Number(r.agenteId) !== Number(req.actor.id)) return res.status(403).json({ error: 'Este caso no está en tu bandeja' });
+  }
+  res.json({ numero, gestiones: STA.gestionesDe(db, numero) });
+}));
 router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req, res) => {
   res.json(STA.avisoRellamada(db, req.actor.id, req.params.numero, (req.body || {}).accion));
 }));

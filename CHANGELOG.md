@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.304.0 — Noviembre 2026
+
+**Gestión STA (ORLANT): el historial de gestiones de cada caso queda guardado para siempre.**
+
+- Cada vez que una asesora codifica un caso queda registrado aparte: fecha, hora, asesora, codificación, observación y
+  citas. Ese registro no se borra ni se cambia nunca, tampoco al regresar casos a disponibles.
+- Lo que ya había (las gestiones de antes de regresar un caso y el histórico de Isabel) pasa a ese registro al
+  actualizar la plataforma, sin inventar nada: si no se sabía quién la hizo, queda «sin dato».
+- Al cerrar un «volver a llamar», la gestión anterior ahora también guarda quién la hizo.
+- Todavía no cambia ninguna pantalla: la columna «Última codificación», el «Ver gestión» y el Excel con el historial
+  vienen en las próximas versiones.
+
 ## v1.303.0 — Noviembre 2026
 
 **Gestión STA (ORLANT): el botón para regresar casos dice qué va a hacer.**

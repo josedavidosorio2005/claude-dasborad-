@@ -23325,3 +23325,32 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `regresarPorTipi` sigue igual, con su confirmación.
 - **Pruebas:** `faseSTA16-regresar-texto.test.js` (2), con datos inventados. Las pruebas STA anteriores pasan (79).
 
+## Gestión STA: historial de gestiones que nunca se pierde (Fase STA17, v1.304.0, 2026-11-30)
+
+- **Pedido (Edwin, reunión del 30/11, punto 6):** que nunca se pierda lo que se hizo con cada caso: fecha, hora, asesora y codificación de cada gestión (por ejemplo, 1.ª «No contesta», 2.ª «Agenda»), para decisiones como «los que tienen 4 No contesta no se vuelven a llamar».
+- **Lo que había (revisado antes de diseñar):**
+  - cada caso guarda su gestión actual;
+  - al regresarlo a disponibles, esa gestión pasaba a `prev` («Gestiones anteriores»), con asesora, quién lo regresó y cuándo; también el histórico de Isabel;
+  - **no se perdía**, pero ninguna pantalla ni Excel mostraba `prev`;
+  - hueco: la gestión anterior a un «volver a llamar» no guardaba la asesora.
+- **Cambio (`server/orlant-sta.js`):**
+  - tabla `sta_gestiones` **solo de agregar**: una fila por gestión, con fecha y hora, asesora (id y nombre del momento), codificación, observación, citas y origen (`asesora`, `anterior` o `historico`);
+  - ningún código hace UPDATE ni DELETE sobre ella (una prueba lo revisa). No tiene clave única: dos gestiones iguales el mismo día son dos gestiones;
+  - `registrarGestion` se llama al codificar y al cargar el histórico;
+  - `prev` de «volver a llamar» guarda la asesora;
+  - `GET /orlant/sta/casos/:numero/gestiones`: el gestor ve cualquier caso; la asesora, solo los de su bandeja.
+- **Migración `faseSTA17_gestiones_v1`** (`migrarGestiones`):
+  - pasa a `sta_gestiones` cada gestión de `prev` y la actual de cada caso;
+  - sin asesora guardada queda «sin dato» (`''`), sin inventar;
+  - no cambia `sta_casos` y no duplica si se corre otra vez.
+- **Pruebas:** `faseSTA17-historial-gestiones.test.js` (6):
+  - gestión → regresar → otra gestión: 2 filas, con sus asesoras;
+  - «volver a llamar» guarda la asesora;
+  - permisos de la ruta;
+  - migración sin inventar e idempotente;
+  - solo de agregar;
+  - gestiones iguales no se juntan.
+
+  `fase118-matriz-acceso` declara la ruta nueva.
+- **Sigue (respuestas de Edwin, 30/11):** STA18 (columna «Última codificación» y «Ver gestión»; la asesora también ve el historial en su bandeja) y STA19 (historial al final de cada fila en el Excel de Gestionados y en el de «Descargar bases»). El filtro de «N o más No contesta» espera a Edwin.
+
