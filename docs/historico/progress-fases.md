@@ -23236,3 +23236,18 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Verificación local:** las 7 pestañas del Inventario × 375/768/1440 × claro/oscuro, con y sin la franja demo (84 combinaciones), recorriendo todo el scroll y mirando con `elementFromPoint` si un control visible queda bajo un botón: 0 tapados, sin desborde lateral, 0 errores de consola. La misma medición con `main` sí encuentra los tapados de 375 px (control). A 1440 px la captura es idéntica byte a byte a la de `main`.
 - **Pruebas:** `faseINV7-inventario-movil.test.js` (2).
 
+## H-08: estado de A, B y C y preparación de la parte C (solo docs, 2026-11-30)
+
+- **Pedido (usuario, 30/11):** documentar lo que revisó en la consola de IAM y en CloudShell, preparar la parte C sin aplicarla y revisar si algo usa `inco-cli-migracion`. Sin tocar AWS ni el servidor.
+- **A (permisos mínimos): hecho.** `inconexion-instance` tiene solo 3 políticas inline (`inconexion-instance-minpriv`, `ActasFirmadasS3` y la de soportes de Talento humano), ninguna amplia.
+- **B (rotar la llave): bloqueado.** `inconexion-instance` tiene 2 llaves activas (el máximo de IAM): la del servidor (14/09, en uso) y «Llamdas Televentas» (10/11, creada con root), que otro sistema usa para leer grabaciones de Televentas en un bucket de `us-east-2`. El usuario creó `televentas-grabaciones` (solo lectura de esas grabaciones); falta saber dónde está configurada la llave para cambiarla. Hasta entonces no hay cupo para la llave nueva.
+- **C (sudo): preparado, sin aplicar.** `docs/h08-parte-c-sudo.md`:
+  - el inventario de cada `sudo -n` de los workflows;
+  - el contenido exacto de `/etc/sudoers.d/91-inconexion-respaldo`: solo los comandos fijos del respaldo y las lecturas de metadatos que `salud-servidor` necesita para no fallar con `sin-backup-encontrado`;
+  - el paso a paso para la terminal SSH de Lightsail, con una ventana root abierta como red de seguridad;
+  - las pruebas y cómo deshacerlo, incluso sin root ni contraseña, con la imagen de la app por el grupo `docker`.
+
+  `activar-timer` no se exceptúa: escribir unidades de systemd equivale a root.
+- **`inco-cli-migracion`:** en el repo nada lo usa (solo dos documentos históricos de septiembre); no hay perfiles de AWS CLI en el equipo. Se puede desactivar sin riesgo para la plataforma; lo decide el usuario.
+- Sin llaves, IDs de llaves ni secretos en el repo. Solo docs, sin cambio de versión.
+

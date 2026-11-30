@@ -108,7 +108,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     2. después se proponen las consultas de prueba con un número exacto, y se espera su OK.
   - **MOBILIZE real por la API:** encendido (20/11). **Falta:** que el supervisor no suba archivos manuales de
     noviembre ni diciembre a MOBILIZE, y decidir los alias de MOBILIZE (2/2/1 nombres). Ver `docs/plan-api-wolkvox.md` §10.24.
-  - **Para después (24/11, decisión del usuario):** H-08 (llave de AWS y sudo), inventario de la cuenta AWS vieja y la política IAM, y las decisiones pequeñas del bloque 1.
+  - **Para después (24/11, decisión del usuario):** H-08 (llave de AWS y sudo; estado al 30/11 en `docs/infraestructura.md`: A hecho, B bloqueado, C preparado), inventario de la cuenta AWS vieja y la política IAM, y las decisiones pequeñas del bloque 1.
   - **Pregunta para Edwin:** si quiere ver el nivel de servicio a 10 s y a 30 s (ya se guarda).
 - ~~**Detalle visual menor, sin arreglar:** la franja de «Ver como» mide 178 px de alto a 375 px (el texto ocupa
   5 líneas). No tapa el botón «Cerrar» de las ventanas.~~ Arreglado en el PR #952 (v1.267.2, 25/11, sin mergear): 58 px a 375 px y una sola fila en tablet.
@@ -221,10 +221,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **Una cuenta SUPERVISOR que nunca ingresó** (creada el 29/09/2026) —
   decidir si se suspende.
 - **Llave de AWS de la instancia y sudo del usuario de deploy** (Fase 151,
-  H-08) — revisar permisos mínimos, rotar la llave y limitar sudo. Plan
-  privado fuera del repo; arranca cuando digas "empecemos H-08". Va junto
-  con bajar el límite de intentos de login en la configuración de la
-  instancia (hoy está por encima del valor por defecto del código).
+  H-08). Estado al 30/11/2026, detalle en `docs/infraestructura.md` («Seguridad de la instancia (H-08)»):
+  - el tope de login está en producción (#936);
+  - **A, permisos mínimos: hecho**;
+  - **B, rotar la llave: bloqueado** hasta mover la segunda llave («Llamdas Televentas») al usuario
+    `televentas-grabaciones` (falta saber dónde está configurada);
+  - **C, sudo: preparado sin aplicar** (`docs/h08-parte-c-sudo.md`);
+  - `inco-cli-migracion`: sin uso, se puede desactivar (lo decide el usuario).
 - **Contraseña temporal del usuario CLIENTES_DASH** — Prioridad ALTA.
   Cómo se cierra: la cambias desde la propia plataforma (nunca queda en
   el repo/commits/logs). Anotado 2026-10-02 (Fase 112), sigue sin

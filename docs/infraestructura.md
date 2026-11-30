@@ -29,7 +29,7 @@ cómo se llegó aquí, o para reconstruir todo desde cero, usar el histórico.
 | S3 backups | `inconexion-backups-877538609452` (versionado activo) |
 | SSM `/inconexion/prod/*` | `JWT_SECRET`, `CORS_ORIGIN`, `MASTER_ADMIN_USER`, `MASTER_ADMIN_PASSWORD_HASH`; desde la Fase W2, `WOLKVOX_MOBILIZE_TOKEN` y `WOLKVOX_MOBILIZE_SERVIDOR` (SecureString con `alias/aws/ssm`, creados por el usuario en la consola el 17/11/2026; `secrets.js` carga todo lo que empiece por `WOLKVOX_` y `/wolkvox/estado` dice «Sí»; la conexión con Wolkvox desde producción no abre: bloqueo de red del lado de Wolkvox hacia la IP estática 3.85.54.96, en revisión por su soporte desde el 17/11; ver `docs/pendientes.md`). Los valores nunca van al repo |
 | IAM rol de deploy (OIDC) | `inconexion-github-deploy` |
-| IAM usuario de instancia | `inconexion-instance` (access key, no rol — Lightsail no soporta instance profiles; rotar periódicamente) |
+| IAM usuario de instancia | `inconexion-instance` (access key, no rol — Lightsail no soporta instance profiles; rotar periódicamente). Estado de permisos, llaves y sudo: sección «Seguridad de la instancia (H-08)» |
 
 ## Cómo se despliega
 
@@ -101,6 +101,52 @@ Secrets/variables de GitHub Actions: `AWS_DEPLOY_ROLE_ARN`,
 `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (secrets),
 `AWS_REGION` (variable). Nunca se imprimen ni se piden por variable de
 entorno en texto plano en un comando que quede en el historial.
+
+## Seguridad de la instancia (H-08)
+
+H-08 es el hallazgo L-03 de la auditoría de la Fase 151. La instancia usa una **llave fija de AWS** del usuario IAM
+`inconexion-instance` (Lightsail no admite roles), y el usuario de deploy `ubuntu` tiene `sudo` total sin
+contraseña. Quien obtenga la llave SSH de deploy es root y tiene esa llave. El tope de intentos de login, la parte
+de código, está en producción desde la v1.261.1 (#936). Las partes A, B y C son pasos manuales del usuario, sin
+llaves ni secretos en el repo.
+
+Estado al **30/11/2026**, revisado por el usuario en la consola de IAM y en CloudShell:
+
+| Parte | Qué es | Estado |
+|---|---|---|
+| **A. Permisos mínimos** | Que la llave del servidor solo sirva para lo que la app necesita | **Hecho.** `inconexion-instance` tiene solo 3 políticas inline: `inconexion-instance-minpriv`, `ActasFirmadasS3` y la de soportes de Talento humano. Ninguna política amplia. La plantilla del repo es `deploy/iam-policy-instance.json` |
+| **B. Rotar la llave** | Cambiar la llave del servidor por una nueva sin cortar el servicio y borrar la vieja | **Bloqueado.** Ver abajo |
+| **C. Limitar sudo** | `sudo` con contraseña para `ubuntu`, salvo los comandos fijos del respaldo | **Preparado, sin aplicar.** Procedimiento, contenido exacto del sudoers y cómo deshacerlo: `docs/h08-parte-c-sudo.md` |
+
+**Por qué B está bloqueado.** `inconexion-instance` tiene **2 llaves activas**, y IAM permite como máximo 2 por
+usuario, así que no queda cupo para crear la nueva:
+
+1. **La del servidor.** Creada el 14/09/2026 con el usuario de la migración (`inco-cli-migracion`) y en uso hoy.
+   Es la que hay que rotar.
+2. **«Llamdas Televentas».** Creada el 10/11/2026 con la cuenta root. Se usa para leer, desde otro sistema, las
+   grabaciones de Televentas que un proveedor replica en un bucket de otra región (`us-east-2`). No la usa la
+   plataforma. Para sacarla de `inconexion-instance`, el usuario creó el usuario IAM propio
+   **`televentas-grabaciones`**, con solo lectura de las grabaciones de Televentas. Falta saber dónde está
+   configurada la llave, para cambiarla allá (se espera la respuesta de quien lo configuró).
+
+Orden para desbloquear B:
+
+1. Crear la llave de `televentas-grabaciones` y ponerla donde hoy está «Llamdas Televentas».
+2. Comprobar que ese sistema sigue leyendo las grabaciones.
+3. Marcar «Llamdas Televentas» como **Inactiva** en `inconexion-instance`, esperar unos días y borrarla.
+4. Con el cupo libre, rotar la llave del servidor (B): crear la nueva, cambiarla en `/home/ubuntu/.aws/credentials`
+   y `/root/.aws/credentials`, reiniciar la app y el agente de CloudWatch, comprobar el respaldo, desactivar la vieja,
+   esperar 24 h y borrarla. Anotar aquí **solo la fecha** de la rotación; nunca la llave.
+
+**Otros hallazgos del 30/11/2026:**
+
+- El usuario IAM **`inco-cli-migracion`** no tiene uso desde hace 60 días. En el repo nada lo usa: ningún workflow,
+  script ni configuración (los workflows usan el rol OIDC `inconexion-github-deploy`), y el equipo de trabajo no
+  tiene perfiles de AWS CLI. Solo lo nombran dos documentos históricos de septiembre (`AWS_DEPLOY_REPORT.md` §14,
+  «no borrar» durante la migración, que ya terminó). Se puede **desactivar** sus llaves sin riesgo para la
+  plataforma: primero marcarlas Inactivas, esperar unos días y después borrarlas. Lo decide y lo hace el usuario.
+- La llave «Llamdas Televentas» se creó con la cuenta **root**. Conviene no usar root para el trabajo diario (y
+  tener MFA en root).
 
 ## Qué NO está aquí
 
