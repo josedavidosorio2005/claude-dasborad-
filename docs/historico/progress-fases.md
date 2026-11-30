@@ -23301,3 +23301,17 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Pruebas:** `faseAU8-probar-diagnostico-no-json.test.js` (3): HTML con token, servidor, URL y números, respuesta vacía, JSON válido sin diagnóstico.
 - **Después:** con OK del usuario, una consulta de «Probar» `skill_7` de 1 día (01/10) para ver qué responde Wolkvox.
 
+## Réplica de Aurora: skill_7 un día por consulta (Fase AU9, v1.302.2, 2026-11-30)
+
+- **Diagnóstico (30/11, con AU8):** «Probar» `skill_7` de 1 día (01/10) respondió bien: JSON, 36 filas, 4 skills (entre ellas `LINEA DE ENTRADA`), con `aht` y `wait_time`, 0,6 s. El mes y la semana (01–07/10, unas 250 filas) responden algo que no es JSON. No es el tamaño: en esta operación `skill_7` solo acepta un día por consulta.
+- **Autorización:** ampliación escrita de la AU7-autorización (usuario, 30/11), anotada en `CLAUDE.md`: un día por consulta, el mismo alcance.
+- **Cambio:**
+  - `wolkvox-destinos.js`: `skill7PorDia: true` en la réplica de Aurora.
+  - `wolkvox-modulos.js`, `correrFlujoHora`:
+    - con esa marca, un día por consulta, todo junto en memoria y el mes se escribe una sola vez;
+    - si un día falla, el mes queda sin cambios y sin reintento;
+    - un 404 de un día sin llamadas en el Flujo cuenta como «sin registros» (`tramoCdrSinLlamadas`, la regla de AU6).
+  - El tope del día cuenta 31 consultas por mes para ese módulo.
+  - MOBILIZE y ORLANT siguen con una consulta por mes.
+- **Pruebas:** `faseAU7-aurora-aht-espera` pasa a día por día (+3 casos AU9): un 404 de un día sin llamadas se salta; un 404 con llamadas o una respuesta no JSON da error sin cambios; tope.
+

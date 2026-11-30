@@ -207,8 +207,33 @@ async function correrFlujoHora(opts, partes, res) {
   const meses = _auto().planDe(opts);
   const dest = D.destino(opts.destino);
   for (const { mes, dias } of meses) {
-    res.consultas++;
-    let { data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]);
+    let data, cuerpo;
+    if (dest.skill7PorDia) {
+      // Fase AU9 (ampliación escrita de la AU7-autorización, 30/11/2026): en la operación de Aurora, skill_7 de más
+      // de un día responde algo que no es JSON (mes y semana); un día responde bien. Se pide un día por consulta (como
+      // skill_1), se junta en memoria y el mes se escribe una sola vez: si un día falla, el mes queda sin cambios.
+      // Un 404 de un día sin llamadas en el Flujo cuenta como «sin registros» (la misma regla de la Fase AU6).
+      data = [];
+      let sinLlamadas = 0;
+      for (const d of dias) {
+        res.consultas++;
+        let r;
+        try {
+          r = await _pedir(opts, 'skill_7', d, d);
+        } catch (e) {
+          if (!tramoCdrSinLlamadas(opts.db, dest, mes, [d], e)) throw e;
+          sinLlamadas++;
+          continue;
+        }
+        for (const x of r.data) data.push(x);
+        if (r.data.length && !cuerpo) cuerpo = r.cuerpo;
+      }
+      if (!cuerpo) cuerpo = { data: [] };
+      if (sinLlamadas) partes.push(mes + ': ' + sinLlamadas + ' días sin llamadas en el Flujo (404 de Wolkvox = sin registros)');
+    } else {
+      res.consultas++;
+      ({ data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]));
+    }
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo filas, sin cambios'); continue; }
     // Fase AU7 (AU7-autorización, 30/11/2026): en la réplica de Aurora, skill_7 solo completa el AHT y la espera del
     // Flujo diario: solo las skills del Flujo de Edwin y SIN escribir la tabla de flujo por hora.
@@ -783,7 +808,9 @@ async function correrModulo(nombre, opts) {
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
   const meses = A.planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
-  if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * (nombre === 'cdr' ? consultasCdrPorMes(dest) : (mod.consultasPorMes || 1)) > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
+  // Fase AU9: en Aurora, flujo_hora pide un día por consulta (hasta 31 por mes).
+  const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 : (mod.consultasPorMes || 1);
+  if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
     await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal }, partes, res);
   } catch (e) {

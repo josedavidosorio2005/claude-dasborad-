@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.302.2 — Noviembre 2026
+
+**Copia de pruebas de Aurora: el AHT y la espera se piden día por día.**
+
+- Wolkvox solo entrega bien el reporte del AHT de Aurora si se pide de a un día. Ahora se pide así (unas 30
+  consultas al mes) y el mes se guarda completo o no se guarda.
+- Solo la copia de pruebas de Aurora; la Aurora real no cambia.
+
 ## v1.302.1 — Noviembre 2026
 
 **Wolkvox: «Probar conexión» describe mejor una respuesta rara.**

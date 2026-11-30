@@ -360,6 +360,11 @@ asumir en qué quedó una fase anterior.
   - **Histórico:** junio a octubre de 2026 se cargan con «Ejecutar ahora» (`modulo: flujo_hora`), por la sesión
     del usuario.
   - **Aurora real:** sigue excluida. Pasar al real u otro uso de `skill_7` = autorización nueva por escrito.
+  - **Ampliación (usuario, 30/11/2026, por escrito, Fase AU9):** `skill_7` se pide **un día por consulta** (unas
+    30 consultas al mes, como `skill_1`), con el mismo alcance (solo AHT y espera, solo la réplica). Motivo: en la
+    operación de Aurora, `skill_7` de más de un día responde algo que no es JSON (mes y semana); un día responde
+    bien (diagnóstico del 30/11). Un día que responde 404 cuenta como «sin registros» solo si no tiene llamadas en
+    el Flujo (la regla de la Fase AU6). El histórico de junio a octubre se carga partido en 2 días.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
