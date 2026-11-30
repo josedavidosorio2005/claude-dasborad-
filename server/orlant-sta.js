@@ -553,6 +553,21 @@ function migrarGestiones(db) {
   })();
   return out;
 }
+// Fase STA18 (pedido de Edwin, 30/11/2026): para las tablas, cuántas gestiones tiene cada caso y la última
+// (codificación y fecha). Con agenteId, solo los casos de esa asesora.
+function resumenGestiones(db, agenteId) {
+  asegurarTablas(db);
+  const filas = agenteId === undefined
+    ? db.prepare('SELECT numero, fg, tipi FROM sta_gestiones WHERE campana = ? ORDER BY fg, id').all(CAMPANA)
+    : db.prepare('SELECT g.numero, g.fg, g.tipi FROM sta_gestiones g JOIN sta_casos c ON c.campana = g.campana AND c.numero = g.numero WHERE g.campana = ? AND c.agenteId = ? ORDER BY g.fg, g.id').all(CAMPANA, Number(agenteId));
+  const m = new Map();
+  for (const r of filas) { const o = m.get(r.numero) || { n: 0 }; o.n++; o.tipi = r.tipi; o.fg = r.fg; m.set(r.numero, o); }
+  return m;
+}
+function conResumenGestiones(casos, m) {
+  for (const c of casos) { const o = m.get(c._id); c._ng = o ? o.n : 0; c._ult = o ? { tipi: o.tipi, fg: o.fg } : null; }
+  return casos;
+}
 // Historial de un caso, en orden (la primera gestión primero).
 function gestionesDe(db, numero) {
   asegurarTablas(db);
@@ -655,7 +670,7 @@ function avisoRellamada(db, agenteId, numero, accion, d) {
 function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
-    casos: db.prepare('SELECT * FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map(filaCaso),
+    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db)), // + STA18
     agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
   };
 }
@@ -663,7 +678,7 @@ function estadoSupervisor(db) {
 function estadoAsesor(db, agenteId) {
   asegurarTablas(db);
   return {
-    casos: db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND agenteId = ? ORDER BY id').all(CAMPANA, Number(agenteId)).map(filaCaso),
+    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND agenteId = ? ORDER BY id').all(CAMPANA, Number(agenteId)).map(filaCaso), resumenGestiones(db, agenteId)), // + STA18
     config: config(db), ahora: ahora(), histMax: HIST_ASESOR, histCuenta: histCuentaDe(db, agenteId),
   };
 }
@@ -745,7 +760,7 @@ function resumen(db) {
 
 module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, esVolver,
-  registrarGestion, migrarGestiones, gestionesDe, // Fase STA17
+  registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, // Fases STA17 y STA18
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,

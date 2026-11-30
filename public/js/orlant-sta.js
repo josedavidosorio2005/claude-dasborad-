@@ -54,6 +54,7 @@ function _staApi(vista) {
     tipis: function (tipis, efectivas) { return apiRequest('PUT', STA_BASE + '/config/tipis', { tipis: tipis, efectivas: efectivas }); },
     codificar: function (n, datos) { return apiRequest('POST', caso(n) + '/codificar', datos); },
     rellamada: function (n, accion) { return apiRequest('POST', caso(n) + '/rellamada', { accion: accion }); },
+    gestiones: function (n) { return apiRequest('GET', caso(n) + '/gestiones'); }, // Fase STA18: «Ver gestión»
   };
 }
 

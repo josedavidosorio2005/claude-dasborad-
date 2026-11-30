@@ -23354,3 +23354,25 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   `fase118-matriz-acceso` declara la ruta nueva.
 - **Sigue (respuestas de Edwin, 30/11):** STA18 (columna «Última codificación» y «Ver gestión»; la asesora también ve el historial en su bandeja) y STA19 (historial al final de cada fila en el Excel de Gestionados y en el de «Descargar bases»). El filtro de «N o más No contesta» espera a Edwin.
 
+## Gestión STA: «Última codificación» y «Ver gestión» (Fase STA18, v1.305.0, 2026-11-30)
+
+- **Pedido (Edwin, 30/11, respuestas sobre el punto 6):** una columna «Última codificación» y un ojo «Ver gestión» en las
+  tablas de casos (Gestionados, pendientes por agente y la bandeja de la asesora). El ojo abre el historial del caso:
+  cuántas veces se gestionó, días, horas, asesoras, codificaciones y observaciones, con un resumen tipo «4 × No contesta».
+- **Servidor (`server/orlant-sta.js`):** `resumenGestiones` (una lectura de `sta_gestiones`) agrega a cada caso del
+  estado `_ng` (cuántas gestiones) y `_ult` (la última: codificación y fecha). El supervisor, de todos; la asesora,
+  solo de sus casos. No escribe nada. El historial se abre con la ruta de la Fase STA17 (la asesora, solo su caso).
+- **Interfaz, solo en `scripts/orlant/generar-sta.js`** (sección 8l; nunca el HTML de Edwin), `orlant-sta-app.js` y
+  `.css` regenerados:
+  - bandeja de la asesora: «Última codificación» junto a «Codificar»;
+  - «Casos pendientes por agente»: después del número de autorización;
+  - Gestionados (supervisor): columna «Ver gestión» (la fila ya trae su codificación); una gestión del histórico
+    abre el historial del caso real;
+  - el ojo dice cuántas gestiones hay; el número va como texto JSON (`jsArg`); el diálogo tiene nombre accesible y
+    lleva el foco a «Cerrar».
+- **Pruebas:** `faseSTA18-ver-gestion.test.js` (4), con datos inventados: estado con `_ng`/`_ult` (supervisor y
+  asesora, sin casos ajenos), columnas, escape del número, resumen y «sin dato». Las pruebas del STA pasan (202).
+- **Verificación visual local** (arnés con la app real y una API falsa, datos inventados; Brave a 375, 768 y 1440 px):
+  sin errores de consola ni desborde horizontal; a 375 px la tabla del historial se desplaza dentro del diálogo.
+- **Sigue:** STA19 (historial al final de cada fila en el Excel de Gestionados y en el de «Descargar bases»). El filtro
+  de «N o más No contesta» espera a Edwin.

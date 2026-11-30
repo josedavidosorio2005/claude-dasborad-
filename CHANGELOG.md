@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.305.0 — Noviembre 2026
+
+**Gestión STA (ORLANT): se ve la última codificación de cada caso y su historial completo.**
+
+- En la bandeja de la asesora y en «Casos pendientes por agente» hay una columna nueva, **«Última codificación»**: la
+  última codificación que tuvo el caso y su fecha (por ejemplo, un caso que volvió a disponibles como «No contesta»).
+- Junto a ella, y en «Gestionados», está el ojo **«Ver gestión»** con el número de gestiones del caso. Al abrirlo se ve
+  el historial completo: cuántas veces se gestionó, en qué días y a qué hora, qué asesora, cómo se codificó y la
+  observación, con un resumen arriba (por ejemplo, «3 × No contesta»). Si no se sabe quién hizo una gestión vieja,
+  dice «sin dato».
+- La asesora ve el historial de los casos de su bandeja, también lo que hicieron otras asesoras antes con ese caso.
+- El Excel con el historial viene en la próxima versión.
+
 ## v1.304.0 — Noviembre 2026
 
 **Gestión STA (ORLANT): el historial de gestiones de cada caso queda guardado para siempre.**
