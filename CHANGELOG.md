@@ -7,7 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.307.0 — Noviembre 2026
+## v1.308.0 — Noviembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): el AHT de las llamadas ya se llena solo.**
+
+- El AHT de cada día sale ahora del detalle de llamadas que ya se trae: el promedio de duración de las llamadas de
+  entrada contestadas. Queda unos 4 segundos por debajo del AHT de la Clínica Aurora real (que también cuenta otros
+  tiempos de Wolkvox); no se le suma nada para igualarlo.
+- La gráfica del AHT lo dice en su título: «calculado desde el detalle de llamadas».
+- El reporte por hora de Wolkvox ya no se usa en la carga automática.
+- La Clínica Aurora real no cambia.
+
 
 **Réplica de Clínica Aurora (pruebas con la API): el tiempo de espera de las llamadas ya está completo.**
 
