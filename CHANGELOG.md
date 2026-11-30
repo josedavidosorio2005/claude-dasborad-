@@ -7,7 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.309.0 — Noviembre 2026
+## v1.310.0 — Noviembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): Agendas, Inasistencia y Encuestas.**
+
+- Estas tres pestañas no salen de Wolkvox: la réplica muestra los datos ya cargados en la Clínica Aurora real, solo
+  para verlos. No los copia ni los cambia, y cada pestaña lo dice.
+- En la réplica no hay casillas para subir esas bases: se siguen subiendo solo en la Aurora real.
+
 
 **Réplica de Clínica Aurora (pruebas con la API): dos pestañas más, como en la Aurora real.**
 

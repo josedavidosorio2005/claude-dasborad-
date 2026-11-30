@@ -23473,3 +23473,13 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `salida.js` y `total-trafico.js`: la nota «WhatsApp de salida en 0: pendiente definición de colas.»;
     `graficas-lineas-logic.js`: la réplica con las gráficas de línea de Aurora.
 - **Pruebas:** `faseAU13-aurora-replica-total-salida` (2); `faseAU1`, `fase220`, `fase153` y `fase160` ajustadas.
+
+## Réplica de Aurora: Agendas, Inasistencia y Encuestas leyendo la real (Fase AU14, v1.310.0, 2026-11-30)
+
+- **OK escrito del usuario (30/11):** la réplica lee (solo GET) Agendas, Inasistencia y Encuestas de la Aurora real, sin
+  copiar ni modificar nada y sin casillas de carga en la réplica; la prueba de AU1 se relaja solo para esas 3 pestañas.
+  Las citas de Total tráfico: la pestaña de Aurora no muestra citas (solo ORLANT), así que no hay nada que leer.
+- **Cambio:** migración `faseAU14_aurora_replica_lee_real_v1` (copia esas 3 pestañas del tablero real con los paneles
+  en «CLINICA AURORA», `leeDeReal` y `notaFuente`); `dashboard-generic.js` muestra la nota sobre el panel y deja que
+  Agendas se destape con los meses de la real (como en la real). Los módulos de la réplica no cambian.
+- **Pruebas:** `faseAU14-aurora-replica-lee-real` (1); `faseAU1`, `fase153` y `fase160` ajustadas. `CLAUDE.md` lo anota.

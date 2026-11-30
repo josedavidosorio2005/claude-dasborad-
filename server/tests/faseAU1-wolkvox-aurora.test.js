@@ -70,8 +70,12 @@ test('migración: réplica interna de Aurora con 3 pestañas copiadas de Aurora,
   const layout = JSON.parse(cfg.layout);
   // Fase AU13: + Llamadas y WhatsApp de salida y Total tráfico (de la réplica), en el orden de la real.
   assert.deepEqual(layout.tabs.map((t) => t.key).filter((k) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(k)), ['trafico', 'trafico_whatsapp', 'tipificacion'], 'Tráfico de Llamadas, de WhatsApp y Tipificación');
-  assert.ok(layout.tabs.every((t) => t.panels.every((p) => p.campana === R)), 'cada panel lee de la réplica');
-  assert.ok(!cfg.layout.includes('"' + AU + '"'), 'ningún panel lee filas de Aurora');
+  // Fase AU14 (OK del usuario, 30/11): SOLO Agendas, Inasistencia y Encuestas leen (GET) la Aurora real.
+  const LEEN_REAL = ['agendas_usuaria', 'inasistencia_au', 'encuestas_au'];
+  const propias = layout.tabs.filter((t) => !LEEN_REAL.includes(t.key));
+  assert.ok(propias.every((t) => t.panels.every((p) => p.campana === R)), 'cada panel lee de la réplica');
+  assert.ok(!JSON.stringify(propias).includes('"' + AU + '"'), 'ningún otro panel lee filas de Aurora');
+  assert.ok(layout.tabs.filter((t) => LEEN_REAL.includes(t.key)).every((t) => t.panels.every((p) => p.campana === AU && p.leeDeReal === true)), 'las 3 que leen la real lo dicen');
   // Las mismas pestañas que Aurora (mismos paneles y opciones), salvo la campaña.
   const auTabs = JSON.parse(fila('dashboards_config', AU).layout).tabs.filter((t) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(t.key));
   // Fase AU12: salvo el título de la sub-pestaña AHT de la réplica («calculado desde el detalle de llamadas»).
