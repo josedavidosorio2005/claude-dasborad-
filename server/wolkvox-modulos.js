@@ -472,6 +472,17 @@ async function correrCdr(opts, partes, res) {
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC); continue; }
+    // Fase AU12 (decisión escrita del usuario, 30/11/2026): en la réplica de Aurora el AHT del Flujo sale de este
+    // mismo cdr_1 (promedio de time_seg de las de entrada contestadas, todas las del día, sin sumar constantes),
+    // antes del filtro de agentes. Solo números; el resto de los datos crudos no se guarda.
+    if (dest.ahtDesdeCdr) {
+      const skillsF = (dest.filtros && dest.filtros.flujoSkills) || [];
+      const ax = ahtDesdeCdr(data, mes, skillsF);
+      const nAht = actualizarAhtDesdeCdr(opts.db, mes, ax.porDia, opts.campana, skillsF);
+      const llam = [...ax.porDia.values()].reduce((t, a) => t + a.n, 0);
+      res.ahtCdr = (res.ahtCdr || 0) + nAht;
+      partes.push(mes + ': AHT desde el detalle de llamadas en ' + nAht + ' filas del Flujo (' + llam + ' llamadas de entrada contestadas, ' + ax.porDia.size + ' días), con respaldo');
+    }
     let filtroAu = null;
     if (D.destino(opts.destino).filtros) { // Fase AU2: Aurora
       filtroAu = filtrarCdrAurora(opts.db, D.destino(opts.destino), data);
@@ -850,6 +861,46 @@ async function correrModulo(nombre, opts) {
 // (`diagnosticoAhtCdr`). Pide cdr_1 del mes cerrado por tramos (como la Tipificación), con 5 s entre consultas, y
 // calcula EN MEMORIA, por día, el promedio de time_seg de las llamadas de ENTRADA contestadas (skill del Flujo, con
 // agente y time_seg > 0). No guarda nada: solo devuelve días, cantidad de llamadas y promedios en segundos.
+// Fase AU12 (decisión escrita del usuario, 30/11/2026): AHT por día desde cdr_1, sin sumar constantes. Llamadas de
+// ENTRADA contestadas: skill del Flujo, con agente, time_seg > 0, del mes. Todas las del día (sin el filtro de agentes
+// de Inconexión: el AHT es de la línea). -> { porDia: Map(dia -> { n, s }), fuera }. Solo números, en memoria.
+function ahtDesdeCdr(data, mes, skills) {
+  const AG = require('./wolkvox-agentes');
+  const porDia = new Map();
+  let fuera = 0;
+  for (const r of data) {
+    if (!r || typeof r !== 'object') { fuera++; continue; }
+    const salida = _SALIDA.includes(String(_v(r, 'type_interaction') || '').trim().toLowerCase());
+    const skill = String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name'));
+    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim();
+    const seg = Number(_v(r, 'time_seg'));
+    const dia = String(_v(r, 'date') || '').slice(0, 10);
+    if (salida || !agente || !(seg > 0) || !AG.enLista(skills, skill) || dia.slice(0, 7) !== mes) { fuera++; continue; }
+    const a = porDia.get(dia) || { n: 0, s: 0 };
+    a.n++; a.s += seg;
+    porDia.set(dia, a);
+  }
+  return { porDia, fuera };
+}
+// Pone el AHT (promedio redondeado) en las filas del Flujo diario de esa campaña cuya skill es del Flujo de Edwin.
+// Con respaldo del mes. Un día sin llamadas en el CDR no se toca (nunca se inventa). -> filas actualizadas.
+function actualizarAhtDesdeCdr(db, mes, porDia, campana, skills) {
+  const CAMPANA = _campanaPermitida(campana);
+  const AG = require('./wolkvox-agentes');
+  const desde = mes + '-01', hasta = ing.ultimoDiaDelMes(mes);
+  let n = 0;
+  db.transaction(() => {
+    respaldarAntesDeCambiar(db, 'calidad_nivel_servicio_diario', { campana: CAMPANA, desde, hasta, guardadoPorNombre: QUIEN });
+    const up = db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = ? WHERE id = ?');
+    for (const f of db.prepare('SELECT id, fecha, skillName FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha BETWEEN ? AND ?').all(CAMPANA, desde, hasta)) {
+      const a = porDia.get(f.fecha);
+      if (!a || !a.n || !AG.enLista(skills, f.skillName)) continue;
+      n += up.run(Math.round(a.s / a.n), f.id).changes;
+    }
+  })();
+  return n;
+}
+
 async function diagnosticoAhtCdr(opts) {
   const db = opts.db;
   const dest = D.destino(opts.destino);
@@ -863,7 +914,6 @@ async function diagnosticoAhtCdr(opts) {
   const cred = opts.credenciales || wv.credenciales(dest.operacion, env);
   if (!cred) throw new wv.WolkvoxError('sin_configurar', 'Falta el token o el servidor de Wolkvox de esta operación');
   const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
-  const AG = require('./wolkvox-agentes');
   const skills = (dest.filtros && dest.filtros.flujoSkills) || [];
   const acc = new Map();
   let consultas = 0, filas = 0, fuera = 0;
@@ -874,19 +924,10 @@ async function diagnosticoAhtCdr(opts) {
     let data;
     try { data = (await _pedir(o, 'cdr_1', t[0], t[t.length - 1])).data; }
     catch (e) { if (tramoCdrSinLlamadas(db, dest, mes, t, e)) continue; e.consultas = consultas; throw e; }
-    for (const r of data) {
-      filas++;
-      if (!r || typeof r !== 'object') { fuera++; continue; }
-      const salida = _SALIDA.includes(String(_v(r, 'type_interaction') || '').trim().toLowerCase());
-      const skill = String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name'));
-      const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim();
-      const seg = Number(_v(r, 'time_seg'));
-      const dia = String(_v(r, 'date') || '').slice(0, 10);
-      if (salida || !agente || !(seg > 0) || !AG.enLista(skills, skill) || dia.slice(0, 7) !== mes) { fuera++; continue; }
-      const a = acc.get(dia) || { n: 0, s: 0 };
-      a.n++; a.s += seg;
-      acc.set(dia, a);
-    }
+    filas += data.length;
+    const x = ahtDesdeCdr(data, mes, skills);
+    fuera += x.fuera;
+    for (const [dia, a] of x.porDia) { const b = acc.get(dia) || { n: 0, s: 0 }; b.n += a.n; b.s += a.s; acc.set(dia, b); }
   }
   const porDia = [...acc.keys()].sort().map((d) => ({ dia: d, llamadas: acc.get(d).n, promedioSeg: Math.round(acc.get(d).s / acc.get(d).n) }));
   const tot = porDia.reduce((x, d) => ({ n: x.n + d.llamadas, s: x.s + acc.get(d.dia).s }), { n: 0, s: 0 });
@@ -895,6 +936,7 @@ async function diagnosticoAhtCdr(opts) {
 
 module.exports = {
   diagnosticoAhtCdr, // Fase AU11
+  ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
   tramosCdr, consultasCdrPorMes, // Fase AU3
   tramoCdrSinLlamadas, // Fase AU6
   hojaWhatsapp, WA_DESCARTADAS, // Fase N3

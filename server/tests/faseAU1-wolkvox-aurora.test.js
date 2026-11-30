@@ -73,7 +73,10 @@ test('migración: réplica interna de Aurora con 3 pestañas copiadas de Aurora,
   assert.ok(!cfg.layout.includes('"' + AU + '"'), 'ningún panel lee filas de Aurora');
   // Las mismas pestañas que Aurora (mismos paneles y opciones), salvo la campaña.
   const auTabs = JSON.parse(fila('dashboards_config', AU).layout).tabs.filter((t) => ['trafico', 'trafico_whatsapp', 'tipificacion'].includes(t.key));
-  assert.equal(JSON.stringify(auTabs).split('"' + AU + '"').join('"' + R + '"'), JSON.stringify(layout.tabs));
+  // Fase AU12: salvo el título de la sub-pestaña AHT de la réplica («calculado desde el detalle de llamadas»).
+  const sinTituloAht = JSON.parse(JSON.stringify(layout.tabs));
+  for (const t of sinTituloAht) for (const pn of t.panels) if (pn.subtabsTitulos && /detalle de llamadas/.test(pn.subtabsTitulos.aht || '')) { delete pn.subtabsTitulos.aht; if (!Object.keys(pn.subtabsTitulos).length) delete pn.subtabsTitulos; }
+  assert.equal(JSON.stringify(auTabs).split('"' + AU + '"').join('"' + R + '"'), JSON.stringify(sinTituloAht));
   for (const t of ['calidad_nivel_servicio_diario', 'trafico_whatsapp', 'whatsapp_tiempos', 'tipificaciones']) {
     assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE campana = ?`).get(R).n, 0, 'sin datos en ' + t);
   }

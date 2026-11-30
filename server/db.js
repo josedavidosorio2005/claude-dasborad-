@@ -5834,3 +5834,27 @@ function esperaDesdeAsaAuroraReplica() {
 }
 runOnceMigration('faseAU11_aurora_espera_desde_asa_v1', esperaDesdeAsaAuroraReplica);
 module.exports.esperaDesdeAsaAuroraReplica = esperaDesdeAsaAuroraReplica;
+
+// Fase AU12 (decisión escrita del usuario, 30/11/2026): en la réplica «CLINICA AURORA PRUEBAS API» el AHT sale del
+// detalle de llamadas (cdr_1). La sub-pestaña AHT de su Tráfico de Llamadas lo dice en el título. Solo la réplica;
+// la Aurora real y los demás tableros no cambian. Idempotente.
+const TITULO_AHT_DESDE_CDR = 'AHT — tiempo promedio de atencion (calculado desde el detalle de llamadas)';
+function tituloAhtDesdeCdrAuroraReplica() {
+  const row = db.prepare('SELECT layout FROM dashboards_config WHERE cliente = ?').get('CLINICA AURORA PRUEBAS API');
+  if (!row) return;
+  let layout;
+  try { layout = JSON.parse(row.layout || '{}'); } catch (e) { return; }
+  let cambios = 0;
+  for (const t of (Array.isArray(layout.tabs) ? layout.tabs : [])) {
+    if (!t || t.key !== 'trafico' || !Array.isArray(t.panels)) continue;
+    for (const p of t.panels) {
+      if (!p || (p.subtabsTitulos && p.subtabsTitulos.aht === TITULO_AHT_DESDE_CDR)) continue;
+      p.subtabsTitulos = Object.assign({}, p.subtabsTitulos || {}, { aht: TITULO_AHT_DESDE_CDR });
+      cambios++;
+    }
+  }
+  if (cambios) db.prepare('UPDATE dashboards_config SET layout = ?, updatedAt = ? WHERE cliente = ?').run(JSON.stringify(layout), new Date().toISOString(), 'CLINICA AURORA PRUEBAS API');
+}
+runOnceMigration('faseAU12_aurora_aht_desde_cdr_titulo_v1', tituloAhtDesdeCdrAuroraReplica);
+module.exports.tituloAhtDesdeCdrAuroraReplica = tituloAhtDesdeCdrAuroraReplica;
+module.exports.TITULO_AHT_DESDE_CDR = TITULO_AHT_DESDE_CDR;

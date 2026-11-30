@@ -61,7 +61,9 @@ const DESTINOS = Object.freeze({
   // Fase AU11 (usuario, 30/11/2026): `esperaDesdeAsa`: la espera del Flujo = ASA de skill_1 sin decimales (en jul–nov es
   // idéntica a la de la Aurora real los 114 días); skill_7 ya solo completa el AHT. 5 s entre días de skill_7 (pedido
   // del usuario: mínimo 5 s entre consultas). `diagnosticoAhtCdr`: diagnóstico del AHT con cdr_1, en memoria, sin guardar.
-  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true }),
+  // Fase AU12 (decisión escrita del usuario, 30/11/2026): `ahtDesdeCdr`: el AHT del Flujo sale de cdr_1 (módulo cdr);
+  // skill_7 (flujo_hora) queda fuera de la carga automática (el usuario lo quitó de WOLKVOX_AURORA_AUTO_MODULOS).
+  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true, ahtDesdeCdr: true }),
 });
 const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA]);
 

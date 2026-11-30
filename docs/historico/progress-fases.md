@@ -23435,3 +23435,22 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - `db.js`: migración `faseAU11_aurora_espera_desde_asa_v1` (espera = ASA truncado en la réplica, todos los meses).
 - **Pruebas:** `faseAU11-aurora-espera-asa` (5); `faseAU7-aurora-aht-espera` ajustada (skill_7 ya no toca la espera
   en Aurora); `fase118-matriz-acceso` declara la ruta.
+
+## Réplica de Aurora: AHT desde el detalle de llamadas (Fase AU12, v1.308.0, 2026-11-30)
+
+- **Diagnóstico (30/11, AU11, 10 consultas de `cdr_1`, sin guardar):** las llamadas de entrada contestadas del CDR son
+  exactamente las contestadas de la Aurora real (948 en octubre, 850 en septiembre). El promedio de `time_seg` queda
+  siempre por debajo del AHT real: 1 a 7 s por día (mediana 4); mes 213 contra 218 (oct) y 224 contra 228 (sep).
+- **403 con `skill_7`:** la carga de octubre se cortó con 403 tras 14 consultas (~107 s), también con el token nuevo;
+  antes, a las 14:24, lo mismo. `skill_1` y `cdr_1` respondieron bien.
+- **Decisión (usuario, 30/11, por escrito):** el AHT de la réplica sale de `cdr_1`, sin sumar constantes; `skill_7`
+  fuera de la carga automática (quitado de SSM por el usuario); título de la sub-pestaña AHT «calculado desde el
+  detalle de llamadas». Anotado en `CLAUDE.md`.
+- **Cambio:**
+  - `wolkvox-modulos.js`: `ahtDesdeCdr` (mismas reglas que el diagnóstico, que ahora lo usa) y
+    `actualizarAhtDesdeCdr` (respaldo; solo filas de la skill del Flujo; un día sin CDR no se toca). `correrCdr`, con
+    `ahtDesdeCdr` en el destino, lo calcula ANTES del filtro de agentes de Inconexión (el AHT es de la línea).
+  - `wolkvox-destinos.js`: `ahtDesdeCdr: true` solo en `aurora_replica`.
+  - `db.js`: migración `faseAU12_aurora_aht_desde_cdr_titulo_v1` (`subtabsTitulos.aht` de la pestaña Tráfico de la
+    réplica).
+- **Pruebas:** `faseAU12-aurora-aht-cdr` (4); `fase153`/`fase160` declaran la migración.

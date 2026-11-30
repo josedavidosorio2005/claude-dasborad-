@@ -377,6 +377,13 @@ asumir en qué quedó una fase anterior.
     con `cdr_1` (`POST /api/wolkvox/diagnostico-aht`, solo administrador, solo la réplica): promedio de `time_seg`
     de las llamadas de entrada contestadas, **en memoria, sin guardar**, para compararlo con la real; usarlo como
     fuente del AHT necesita OK nuevo.
+  - **Decisión (usuario, 30/11/2026, por escrito, Fase AU12):** el **AHT** de la réplica sale de `cdr_1` (promedio
+    de `time_seg` de las llamadas de entrada contestadas de la skill del Flujo, todas las del día, **sin sumar
+    constantes**), en el mismo módulo `cdr` (sin consultas extra), con respaldo; un día sin llamadas en el CDR no se
+    toca. Queda unos 4 s por debajo del AHT de la real (oct 213 contra 218, sep 224 contra 228; llamadas iguales).
+    La sub-pestaña AHT de la réplica dice «calculado desde el detalle de llamadas». **`skill_7` queda fuera de la
+    carga automática** (el usuario quitó `flujo_hora` de `WOLKVOX_AURORA_AUTO_MODULOS`; dos ráfagas de `skill_7` dieron
+    403 el 30/11). Pasar al Aurora real = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
