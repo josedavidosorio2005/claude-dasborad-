@@ -23315,3 +23315,13 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - MOBILIZE y ORLANT siguen con una consulta por mes.
 - **Pruebas:** `faseAU7-aurora-aht-espera` pasa a día por día (+3 casos AU9): un 404 de un día sin llamadas se salta; un 404 con llamadas o una respuesta no JSON da error sin cambios; tope.
 
+## Gestión STA: el botón de regresar dice qué regresa (Fase STA16, v1.303.0, 2026-11-30)
+
+- **Pedido (Edwin, reunión del 30/11, punto 5):** «Regresar todos» confundía (no se sabía si eran todos o los marcados). Debe decir la codificación y cuántos casos regresa, actualizarse al cambiar la codificación y mantener la confirmación; «Regresar marcados» con su número.
+- **Cambio, solo en `scripts/orlant/generar-sta.js`** (nunca el HTML de Edwin) y `public/js/orlant-sta-app.js` regenerado:
+  - el botón tiene `id="gsRegTiBtn"` y dice «Regresar a disponibles (<codificación> · <n>)»;
+  - `pintarRegTiBtn()` lo actualiza al cambiar el selector (`onchange`) y al pintar Gestionados; queda desactivado sin codificación o sin casos;
+  - «Regresar marcados (n)» lleva siempre su número;
+  - `regresarPorTipi` sigue igual, con su confirmación.
+- **Pruebas:** `faseSTA16-regresar-texto.test.js` (2), con datos inventados. Las pruebas STA anteriores pasan (79).
+

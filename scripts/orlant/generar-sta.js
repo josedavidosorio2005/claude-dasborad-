@@ -160,10 +160,10 @@ M(`        <div id="cargaMsg"></div>
 M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input class="inp" id="nuevaTipi" aria-label="Nueva tipificación" placeholder="Nueva tipificación"');
 // Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
 M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div class="card fila gs-regresar" style="padding:12px 16px">
-        <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi"></select></label>
-        <button class="btn" style="align-self:flex-end" onclick="regresarPorTipi()">Regresar todos</button>
+        <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi" onchange="pintarRegTiBtn()"></select></label>
+        <button class="btn" style="align-self:flex-end" id="gsRegTiBtn" onclick="regresarPorTipi()" disabled>Regresar a disponibles</button>
         <span style="flex:1"></span>
-        <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados</button>
+        <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados (0)</button>
       </div>
       <p class="muted" style="margin:-4px 0 10px;font-size:12px">Los casos vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».</p>
       <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`);
@@ -275,9 +275,9 @@ funcion('pintarGestSup', `function pintarGestSup(){
   const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length+gestHistCuenta().length;
   const max=20;
   const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
-  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr;
+  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr; pintarRegTiBtn();
   const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
-  $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=selGest.size?\`Regresar marcados (\${selGest.size})\`:'Regresar marcados';
+  $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=\`Regresar marcados (\${selGest.size.toLocaleString('es-CO')})\`;
   $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
     + (l.length>max?\` · Se muestran las últimas \${max}. Para ver todas usa <b>Exportar a Excel</b>.\`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
@@ -287,6 +287,13 @@ funcion('pintarGestSup', `function pintarGestSup(){
   </tbody></table></div>\${l.length>max?\`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas \${max} de \${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="exportarGestionados()">Descargar todas (Excel)</button></div>\`:''}\`;
 }
 const selGest=new Set();
+// Fase STA16 (pedido de Edwin, 30/11): el botón dice qué codificación y cuántos casos regresa, y se actualiza al cambiarla.
+function pintarRegTiBtn(){
+  const b=$('gsRegTiBtn'); if(!b) return;
+  const t=$('gsRegTi').value, n=t?Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length:0;
+  b.textContent=t?\`Regresar a disponibles (\${t} · \${n.toLocaleString('es-CO')})\`:'Regresar a disponibles';
+  b.disabled=!t||!n;
+}
 function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
 function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
 async function regresarPorTipi(){

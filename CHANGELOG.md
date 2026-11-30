@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.303.0 — Noviembre 2026
+
+**Gestión STA (ORLANT): el botón para regresar casos dice qué va a hacer.**
+
+- En «Gestionados», el botón «Regresar todos» se llama ahora **«Regresar a disponibles (Cirugía · 352)»**: muestra la
+  codificación elegida y cuántos casos va a regresar, y cambia al elegir otra codificación. Si no hay codificación
+  elegida, o no hay casos, queda apagado.
+- «Regresar marcados» muestra siempre cuántos están marcados.
+- Antes de regresar se sigue pidiendo confirmación.
+
 ## v1.302.2 — Noviembre 2026
 
 **Copia de pruebas de Aurora: el AHT y la espera se piden día por día.**
