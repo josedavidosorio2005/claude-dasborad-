@@ -23376,3 +23376,22 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   sin errores de consola ni desborde horizontal; a 375 px la tabla del historial se desplaza dentro del diálogo.
 - **Sigue:** STA19 (historial al final de cada fila en el Excel de Gestionados y en el de «Descargar bases»). El filtro
   de «N o más No contesta» espera a Edwin.
+
+## Gestión STA: el historial en los Excel (Fase STA19, v1.306.0, 2026-11-30)
+
+- **Pedido (Edwin, 30/11):** al exportar, al final de cada fila las gestiones en orden: fecha, codificación, asesora y
+  hora. En el Excel de Gestionados y en el de «Descargar bases» (Historial de cargas).
+- **Servidor:** `GET /orlant/sta/gestiones` (solo el gestor): número, fecha y hora, asesora y codificación de todas las
+  gestiones de `sta_gestiones`, en orden. Sin observaciones. Solo lectura.
+- **Interfaz, solo en `scripts/orlant/generar-sta.js`** (sección 8m; nunca el HTML de Edwin):
+  - «Exportar a Excel» (Gestionados): «Total gestiones» y «Gestión n · Fecha / Codificación / Asesora / Hora»;
+  - «Descargar» (Historial de cargas): el navegador lee el archivo original, agrega las mismas columnas a la hoja 1
+    junto a cada número de autorización y lo guarda como «… (con historial).xlsx». El archivo del servidor no cambia;
+    si no se puede leer, se descarga el original, como antes;
+  - asesora desconocida = «sin dato»; hora 00:00:00 (histórico sin hora) va vacía.
+- **Pruebas:** `faseSTA19-excel-historial.test.js` (4, datos inventados): permisos y orden de la ruta, columnas del
+  Excel de Gestionados, archivo de la carga (filas vacías, cortas y sin columna) y el respaldo al original.
+  `fase118-matriz-acceso` declara la ruta.
+- **Verificación local:** arnés con la app real, SheetJS real y una API falsa (Brave): el Excel descargado trae las
+  columnas en orden; sin errores de consola.
+- **Sigue:** el filtro de «N o más No contesta» espera a Edwin.

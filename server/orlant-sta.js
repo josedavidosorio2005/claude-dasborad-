@@ -564,6 +564,11 @@ function resumenGestiones(db, agenteId) {
   for (const r of filas) { const o = m.get(r.numero) || { n: 0 }; o.n++; o.tipi = r.tipi; o.fg = r.fg; m.set(r.numero, o); }
   return m;
 }
+// Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones, en orden, para los Excel (solo el gestor).
+function todasLasGestiones(db) {
+  asegurarTablas(db);
+  return db.prepare('SELECT numero, fg, asesora, tipi FROM sta_gestiones WHERE campana = ? ORDER BY fg, id').all(CAMPANA);
+}
 function conResumenGestiones(casos, m) {
   for (const c of casos) { const o = m.get(c._id); c._ng = o ? o.n : 0; c._ult = o ? { tipi: o.tipi, fg: o.fg } : null; }
   return casos;
@@ -760,7 +765,7 @@ function resumen(db) {
 
 module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, esVolver,
-  registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, // Fases STA17 y STA18
+  registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, todasLasGestiones, // Fases STA17, STA18 y STA19
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
