@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.301.1 — Noviembre 2026
+
+**Inventario de sistemas en el celular y la tableta: los botones de abajo ya no tapan nada.**
+
+- En el celular, los botones flotantes «Menú», «Inicio» e «Inventario» tapaban parte de la pantalla al
+  bajar (por ejemplo, la fila «Actas pendientes / Actas firmadas» en Actas, o Excel y PDF en la tableta).
+  Ahora tienen su propia franja abajo y la pantalla del Inventario termina justo encima.
+- En el computador se ve igual que antes.
+
 ## v1.301.0 — Noviembre 2026
 
 **ORLANT: dos tarjetas nuevas en «Total tráfico».**

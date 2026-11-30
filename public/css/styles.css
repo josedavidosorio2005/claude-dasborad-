@@ -3064,6 +3064,17 @@ circle.acp-l-ingresos{fill:var(--c-brand-blue)}circle.acp-l-asignaciones{fill:va
   .ac-rail-fab{right:12px;bottom:16px;padding:10px 16px}
   .ac-rail-fab span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
 }
+/* Fase INV7 (30/11/2026): en móvil y tableta los botones flotantes tapaban controles al hacer scroll (a 375 px,
+   la fila «Actas pendientes / Actas firmadas»; a 768 px, Excel y PDF). La ventana termina encima de una franja
+   propia para los botones, con el mismo fondo y un filo de paleta.css. En escritorio (más de 1024 px) no cambia.
+   Va con max-height (no height): la franja «modo demo» de state.js fija height en línea; --seed-demo-alto la descuenta. */
+@media (max-width:1024px){
+  #activos-overlay{background:var(--c-bg)}
+  #activos-overlay > .modal.modal-activos{max-height:calc(100dvh - 96px - var(--seed-demo-alto, 0px)) !important;padding-bottom:24px;border-bottom:1px solid var(--btn-suave-borde)}
+}
+@media (max-width:760px){
+  #activos-overlay > .modal.modal-activos{max-height:calc(100dvh - 76px - var(--seed-demo-alto, 0px)) !important}
+}
 /* Fase INV2 (HTML de Edwin): campo obligatorio que falta al registrar. */
 .modal-activos .ig.ac-falta input,.modal-activos .ig.ac-falta select,.modal-activos .ig.ac-falta textarea{border-color:var(--c-danger);box-shadow:0 0 0 1px var(--c-danger)}
 .modal-activos .ig.ac-falta label{color:var(--c-danger-text)}
