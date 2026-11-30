@@ -628,6 +628,7 @@ mismo orden):
 - Fase STA (parte 2) — «Gestión STA» en la plataforma (supervisor, asesor) y gráficas para el cliente de ORLANT en su Dashboard; base real cargada el 21/11: 1.322 casos nuevos (v1.239.0, 2026-11-21)
 - Fase B1 — ORLANT, plan de acción «mejoras»: «Citas asignadas» y «Efectividad de agendamiento» (citas ÷ interacciones atendidas y realizadas) en Total tráfico (v1.301.0; hecha el 2026-11-21, mergeada el 2026-11-30 con autorización del usuario, PR #902)
 - Fase INV7 — Inventario en celular y tableta: los botones flotantes con su propia franja abajo, ya no tapan controles (v1.301.1, 2026-11-30)
+- H-08 — Estado de A (hecho), B (bloqueado) y C (preparado en `docs/h08-parte-c-sudo.md`, sin aplicar) (solo docs, 2026-11-30)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
 - Fase STA (parte 3) — Pendientes de la prueba local (devolver/pasar/quitar, filtros, búsqueda e histórico, aviso con gestión abierta, 768 px) y tema oscuro con contraste AA; guion para Edwin (v1.240.0, 2026-11-21)
 - Fase A31 — Primeras franjas del MOBILIZE real con la API (21/11 00:05 y 7:00): noviembre real = réplica día por día, respaldo del manual guardado (8/25/67/35/33), julio y octubre intactos; corrección de horas de la A28 y sondeo nov/2025–jun/2026 (solo docs, 2026-11-21)
