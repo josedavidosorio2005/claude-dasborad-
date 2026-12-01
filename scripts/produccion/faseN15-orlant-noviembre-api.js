@@ -14,7 +14,9 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'server', 'node_modules', 'playwright'));
 
 const BASE = 'https://sinco.inconexion.com.co';
-const MES = (process.argv.find((a) => a.startsWith('--mes=')) || '=2026-11').split('=')[1]; // --mes=AAAA-MM (por defecto noviembre)
+// --meses=2026-10,2026-09 (uno por tanda, con foto antes y después de cada uno); --mes=AAAA-MM para uno solo.
+const MESES = ((process.argv.find((a) => a.startsWith('--meses=')) || '').split('=')[1] || (process.argv.find((a) => a.startsWith('--mes=')) || '=2026-11').split('=')[1]).split(',');
+let MES = MESES[0];
 // --tandas=01-15,16-30 (por defecto, de 7 días).
 const TANDAS = ((process.argv.find((a) => a.startsWith('--tandas=')) || '').split('=')[1] || '01-07,08-14,15-21,22-28,29-30').split(',').map((x) => x.split('-'));
 const ESPERA_TANDAS_MS = Number((process.argv.find((a) => a.startsWith('--espera-min=')) || '=10.25').split('=')[1]) * 60 * 1000; // entre tandas
@@ -88,14 +90,18 @@ async function foto(page) {
     if (!ok) throw new Error('Sin sesión de administrador (o el ORLANT real no tiene Wolkvox todavía)');
     const est = (await api(page, 'GET', '/wolkvox/estado?campana=ORLANT')).body;
     console.log('Estado:', JSON.stringify({ autoDisponible: est.autoDisponible, usoHoy: est.usoHoy, tope: est.tope, interruptor: est.auto && est.auto.interruptor, activo: est.auto && est.auto.activoAlArrancar }));
+    let parar = false;
+    for (const mesActual of MESES) {
+    MES = mesActual;
+    console.log('=== ' + MES + ' ===');
     const antes = await foto(page);
     console.log('ANTES (carga manual):', JSON.stringify(antes, null, 1));
     const SAL = process.env.N15_SALIDA || '';
-    if (SAL) require('fs').writeFileSync(SAL + '-antes-t' + DESDE_TANDA + '.json', JSON.stringify(antes, null, 1));
-    if (!CARGAR) return;
+    if (SAL) require('fs').writeFileSync(SAL + '-' + MES + '-antes.json', JSON.stringify(antes, null, 1));
+    if (!CARGAR) continue;
     const NO_ANTES = (process.argv.find((x) => x.startsWith('--no-antes=')) || '').split('=')[1]; // HH:MM de Colombia
     if (NO_ANTES) { const [hh, mm] = NO_ANTES.split(':').map(Number); while (horaColombia() < hh * 60 + mm) { console.log('Espero a las ' + NO_ANTES + ' (corrida automática)'); await page.waitForTimeout(30000); } }
-    let parar = false;
+    parar = false;
     for (const [d, h] of TANDAS.slice(DESDE_TANDA - 1, SOLO_PRIMERA ? DESDE_TANDA : TANDAS.length)) {
       while (!ventanaPermitida()) { console.log('Fuera de ventana (12:40–13:20 o cerca de una corrida automática); espero 1 min'); await page.waitForTimeout(60 * 1000); }
       for (const modulo of (MODULOS.length ? MODULOS : ['todos'])) {
@@ -119,7 +125,9 @@ async function foto(page) {
     }
     const despues = await foto(page);
     console.log('DESPUÉS (API):', JSON.stringify(despues, null, 1));
-    if (SAL) require('fs').writeFileSync(SAL + '-despues-t' + DESDE_TANDA + (SOLO_PRIMERA ? '-sola' : '') + '.json', JSON.stringify(despues, null, 1));
+    if (SAL) require('fs').writeFileSync(SAL + '-' + MES + '-despues.json', JSON.stringify(despues, null, 1));
+    if (parar) break;
+    }
   } finally {
     await browser.close();
   }

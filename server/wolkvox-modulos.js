@@ -442,6 +442,25 @@ function consultasCdrPorMes(dest) {
 // Fase AU6: ¿este 404 de cdr_1 es un tramo sin llamadas? Solo destinos por tramos (cdrDiasPorConsulta), solo
 // 404, solo si el Flujo de la campaña tiene filas en ese mes (la carga del Flujo corrió) y ninguna llamada en los
 // días del tramo. `tramo`: días AAAA-MM-DD.
+// Fase N20: ¿saltar este día del CDR? Solo destinos con `saltarDiaValidate`, solo un día, solo 404 «Validate dates entered».
+function saltarDiaCdr(dest, tramo, e) {
+  return !!(dest && dest.saltarDiaValidate && Array.isArray(tramo) && tramo.length === 1 && e instanceof wv.WolkvoxError && e.httpStatus === 404 && /validate dates entered/i.test(String(e.wolkvoxMsg || '')));
+}
+// Fase N20: el rango {desde, hasta} partido en tramos que no incluyen los días dados.
+function segmentosSin(rg, dias) {
+  const fuera = new Set(dias || []);
+  if (!fuera.size) return [rg];
+  const out = [];
+  let ini = null, ant = null;
+  for (let d = new Date(rg.desde + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= rg.hasta; d.setUTCDate(d.getUTCDate() + 1)) {
+    const k = d.toISOString().slice(0, 10);
+    if (fuera.has(k)) { if (ini) out.push({ desde: ini, hasta: ant }); ini = null; continue; }
+    if (!ini) ini = k;
+    ant = k;
+  }
+  if (ini) out.push({ desde: ini, hasta: ant });
+  return out;
+}
 function tramoCdrSinLlamadas(db, dest, mes, tramo, e) {
   if (!dest || !dest.cdrDiasPorConsulta) return false;
   if (!(e instanceof wv.WolkvoxError) || e.httpStatus !== 404) return false;
@@ -464,6 +483,7 @@ async function correrCdr(opts, partes, res) {
     // las filas se juntan en memoria y el mes se escribe una sola vez: si un tramo falla, el mes queda sin cambios.
     const dest = D.destino(opts.destino);
     const tramosSinLlamadas = [];
+    const diasSaltados = []; // Fase N20: días que Wolkvox rechaza («Validate dates entered»); se quedan como estaban
     // Fase AU12 (pedido del usuario: mínimo 5 s entre consultas): `cdrEsperaMs` entre tramos (réplica de Aurora).
     const esperaCdr = Number(dest.cdrEsperaMs) || 0;
     const dormirCdr = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
@@ -480,6 +500,9 @@ async function correrCdr(opts, partes, res) {
         // domingo 29/11) con un mensaje que SIN_REGISTROS no reconoce, y el mes entero quedaba sin cambios.
         // SOLO en ese caso: destino por tramos + 404 + el Flujo del mes tiene datos + ninguna llamada en el
         // Flujo de esos días → el tramo cuenta como «sin registros». Cualquier otro error sigue siendo error.
+        // Fase N20 (OK del usuario, 01/12/2026): en el ORLANT real, el 404 «Validate dates entered» del CDR de UN día
+        // (pasó en festivos: 12/10 y 02/11) salta ese día; su tipificación y su AHT se quedan como estaban (manual).
+        if (saltarDiaCdr(dest, tramo, e)) { diasSaltados.push(tramo[0]); continue; }
         if (!tramoCdrSinLlamadas(opts.db, dest, mes, tramo, e)) throw e;
         tramosSinLlamadas.push(tramo.length === 1 ? tramo[0].slice(8) : tramo[0].slice(8) + '–' + tramo[tramo.length - 1].slice(8));
         continue;
@@ -487,6 +510,7 @@ async function correrCdr(opts, partes, res) {
       for (const x of r.data) data.push(x);
       if (r.data.length && !campos.length) campos = wv.resumenSinValores(r.cuerpo).campos;
     }
+    if (diasSaltados.length) partes.push(mes + ': ' + (diasSaltados.length === 1 ? 'día ' : 'días ') + diasSaltados.map((d) => d.slice(8)).join(', ') + ' saltados (Wolkvox: «Validate dates entered»), se quedan como estaban');
     if (tramosSinLlamadas.length) partes.push(mes + ': ' + (tramosSinLlamadas.length === 1 ? 'tramo ' : 'tramos ') + tramosSinLlamadas.join(', ') + ' sin llamadas en el Flujo (404 de Wolkvox = sin registros)');
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo llamadas, sin cambios'); continue; }
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
@@ -528,10 +552,17 @@ async function correrCdr(opts, partes, res) {
     if (fuera.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera.length + ' llamadas fuera del mes, sin cambios'); return; }
     if (!filas.length) { partes.push(mes + ': ninguna llamada válida, sin cambios'); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue;
-    const w = cargarTipificaciones(opts.db, {
-      campana: opts.campana, canal: 'LLAMADAS', archivoNombre: 'API Wolkvox (cdr_1)', cargadoPorNombre: QUIEN, filas,
-      desde: rg.desde, hasta: rg.hasta,
-    });
+    // Fase N20: con días saltados, se escribe por tramos SIN esos días (su tipificación manual no se borra).
+    const w = { insertadas: 0, borradas: 0 };
+    for (const seg of segmentosSin(rg, diasSaltados)) {
+      const fs_ = filas.filter((f) => String(f[1]).slice(0, 10) >= seg.desde && String(f[1]).slice(0, 10) <= seg.hasta);
+      if (!fs_.length) continue;
+      const x = cargarTipificaciones(opts.db, {
+        campana: opts.campana, canal: 'LLAMADAS', archivoNombre: 'API Wolkvox (cdr_1)', cargadoPorNombre: QUIEN, filas: fs_,
+        desde: seg.desde, hasta: seg.hasta,
+      });
+      w.insertadas += x.insertadas; w.borradas += x.borradas;
+    }
     const unicas = p.unicasDia ? p.unicasDia.unicas : null;
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas, excluidas: p.excluidas || 0, unicas, salida: p.salida || 0, prueba: prC.quitadas });
     partes.push(mes + ': ' + w.insertadas + ' llamadas (' + (p.salida || 0) + ' de salida' + (unicas !== null ? ', ' + unicas + ' únicas de ingreso' : '') + (p.excluidas ? ', ' + p.excluidas + ' de prueba fuera' : '') + _textoPrueba(prC) +
@@ -1050,6 +1081,7 @@ async function diagnosticoAhtCdr(opts) {
 
 module.exports = {
   tiemposNivelWhatsapp, tipificacionChatsOrlant, // Fase N15
+  segmentosSin, saltarDiaCdr, // Fase N20
   diagnosticoAhtCdr, // Fase AU11
   ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
   tramosCdr, consultasCdrPorMes, // Fase AU3

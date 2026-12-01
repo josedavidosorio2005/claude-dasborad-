@@ -70,3 +70,33 @@ test('Fase N18: 404 de un día con 0 llamadas en las skills de Edwin (aunque hay
   const r3 = await M.correrModulo('cdr', Object.assign({}, base, { fetchImpl: err, desde: d1, hasta: d1, franja: 'prueba n18 c' }));
   assert.equal(r3.estado, 'error', 'un 403 siempre para');
 });
+
+// Fase N20 (OK del usuario, 01/12/2026): el 404 «Validate dates entered» del CDR de UN día (festivos: 12/10 y 02/11) salta
+// ese día; su tipificación manual se queda; los demás días se escriben; cualquier otro error sigue parando.
+test('Fase N20: día con «Validate dates entered» se salta y conserva lo manual; otro 404 con llamadas sigue parando', async () => {
+  const M = require('../wolkvox-modulos');
+  const T = require('../tipificaciones');
+  const [d1, d2, d3] = ['2026-10-11', '2026-10-12', '2026-10-13'];
+  db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES ('ORLANT', ?, 'CALL INBOUND ORLANT GENERAL', 30, 30, 'x')").run(d2);
+  const manual = [['ASESORA MANUAL N20', d2 + ' 10:00:00', 'CITA MANUAL', 'CALL INBOUND ORLANT GENERAL']];
+  T.cargarTipificaciones(db, { campana: 'ORLANT', canal: 'LLAMADAS', archivoNombre: 'manual', cargadoPorNombre: 'Prueba N20', filas: manual.map((f) => { const o = new Array(T.CAMPOS_FILA ? T.CAMPOS_FILA.length : 12).fill(''); o[0] = f[0]; o[1] = f[1]; o[2] = f[2]; o[3] = f[3]; return o; }), desde: d2, hasta: d2 });
+  const antesD2 = db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = 'ORLANT' AND canal = 'LLAMADAS' AND substr(fecha,1,10) = ?").get(d2).n;
+  assert.ok(antesD2 >= 1);
+  const fetch = (url) => {
+    const u = new URL(url); const dia = u.searchParams.get('date_ini').slice(0, 8); const f = dia.slice(0, 4) + '-' + dia.slice(4, 6) + '-' + dia.slice(6, 8);
+    if (f === d2) return Promise.resolve({ status: 404, json: () => Promise.resolve({ code: 404, msg: 'Validate dates entered' }) });
+    return Promise.resolve({ status: 200, json: () => Promise.resolve({ code: 200, msg: '1 records were found', data: [cdr('CALL INBOUND ORLANT GENERAL', 120, '09:00:00')].map((r) => Object.assign({}, r, { date: f + ' 09:00:00' })) }) });
+  };
+  const notas = [];
+  const r = await M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-12-01T16:00:00Z'), mes: '2026-10', desde: d1, hasta: d3, fetchImpl: fetch, logEvent: (a, b, c, det) => notas.push(det), destino: 'orlant_real', franja: 'prueba n20 a', dormir: async () => {} });
+  assert.equal(r.estado, 'ok', r.detalle);
+  assert.match(r.detalle, /día 12 saltados \(Wolkvox: «Validate dates entered»\)/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = 'ORLANT' AND canal = 'LLAMADAS' AND substr(fecha,1,10) = ?").get(d2).n, antesD2, 'el festivo conserva lo manual');
+  for (const d of [d1, d3]) assert.equal(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = 'ORLANT' AND canal = 'LLAMADAS' AND substr(fecha,1,10) = ? AND archivoNombre = 'API Wolkvox (cdr_1)'").get(d).n, 1, d);
+  assert.ok(notas.some((x) => /saltados/.test(x)), 'queda en el Historial');
+  // Otro 404 (mensaje distinto) en un día con llamadas de Edwin: para.
+  const otro = () => Promise.resolve({ status: 404, json: () => Promise.resolve({ code: 404, msg: 'Otra cosa' }) });
+  const r2 = await M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-12-01T16:00:00Z'), mes: '2026-10', desde: d2, hasta: d2, fetchImpl: otro, logEvent: () => {}, destino: 'orlant_real', franja: 'prueba n20 b', dormir: async () => {} });
+  assert.equal(r2.estado, 'error');
+  assert.deepEqual(M.segmentosSin({ desde: '2026-10-01', hasta: '2026-10-05' }, ['2026-10-03']), [{ desde: '2026-10-01', hasta: '2026-10-02' }, { desde: '2026-10-04', hasta: '2026-10-05' }]);
+});
