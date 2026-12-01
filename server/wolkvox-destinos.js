@@ -53,6 +53,13 @@ function skillFlujoOrlant(nombre) { const n = _norm(nombre); return FILTROS_ORLA
 function colaTraficoWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') || n.includes('CONFIRMACION'); }
 // Nivel de servicio de WhatsApp: lo que diga WHATSAPP, sin Confirmaciones.
 function colaNivelWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') && !n.includes('CONFIRMACION'); }
+// Fase AU16 (usuario, 01/12/2026, por escrito): la réplica de Aurora como el ORLANT real. Flujo: solo reemplaza sus
+// skills (LINEA DE ENTRADA); Nivel de servicio de WhatsApp desde skill_10 (ANSWER_TIME): los skills de WhatsApp de
+// Edwin que digan WHATSAPP, sin Confirmaciones (como ORLANT).
+function skillFlujoAurora(nombre) { return FILTROS_AURORA.flujoSkills.map(_norm).includes(_norm(nombre)); }
+// Las colas de WhatsApp de la réplica (sus 3 skills): las únicas cuyos tiempos reemplaza la API (también los que dejó chat_1).
+function colaPropiaWaAurora(nombre) { return FILTROS_AURORA.waSkills.map(_norm).includes(_norm(nombre)); }
+function colaNivelWaAurora(nombre) { const n = _norm(nombre); return FILTROS_AURORA.waSkills.map(_norm).includes(n) && n.includes('WHATSAPP') && !n.includes('CONFIRMACION'); }
 
 // Fase N3 (autorización escrita del usuario, 24/11/2026): WhatsApp por API (chat_1) SOLO en la réplica de
 // ORLANT. Por eso MOBILIZE (réplica y real) pasa de «todos» (null) a su lista cerrada de siempre: ningún módulo
@@ -104,7 +111,10 @@ const DESTINOS = Object.freeze({
   // del usuario: mínimo 5 s entre consultas). `diagnosticoAhtCdr`: diagnóstico del AHT con cdr_1, en memoria, sin guardar.
   // Fase AU12 (decisión escrita del usuario, 30/11/2026): `ahtDesdeCdr`: el AHT del Flujo sale de cdr_1 (módulo cdr);
   // skill_7 (flujo_hora) queda fuera de la carga automática (el usuario lo quitó de WOLKVOX_AURORA_AUTO_MODULOS).
-  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true, ahtDesdeCdr: true, cdrEsperaMs: 5000 }),
+  aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA,
+    // Fase AU16: nivel de WhatsApp desde skill_10 (chat_1 ya no escribe los tiempos), festivos del CDR saltados, y la API solo
+    // reemplaza las filas de sus skills (Flujo y tiempos).
+    colaNivelWa: colaNivelWaAurora, colasPropiasWa: colaPropiaWaAurora, tiemposDesdeSkill10: true, saltarDiaValidate: true, soloSkillFlujo: skillFlujoAurora, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true, ahtDesdeCdr: true, cdrEsperaMs: 5000 }),
 });
 const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT]);
 
@@ -195,4 +205,4 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
