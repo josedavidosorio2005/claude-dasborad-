@@ -39,6 +39,16 @@ narrativo de cada fase, fase por fase, vive en
   6 modales unificados.
 - **Producción**: `https://sinco.inconexion.com.co` (único dominio
   desde la Fase 139, 13/10/2026).
+- **Wolkvox al día (cierre del 01/12/2026, v1.314.0):**
+  - **ORLANT real entregado con la API** (decisión de Edwin, N15–N22): una corrida al día a las **7:00** con el día
+    anterior completo; desde agosto de 2026 todos los módulos (Flujo y Tráfico de WhatsApp de `skill_1`, nivel de
+    WhatsApp de `skill_10`, Tipificación de `cdr_1` y `chat_1`); noviembre completo (3P 3.729 = Wolkvox). Los festivos
+    que Wolkvox rechaza (02/11, 16/11, 12/10) se saltan y se cargan a mano si hacen falta.
+  - **Réplica «CLINICA AURORA PRUEBAS API» completa** (AU16, #1021): nivel de WhatsApp desde `skill_10` idéntico a la
+    real ago–nov, festivos saltados por día, la API solo reemplaza sus skills; horario 00:05, 7:00 y 13:00. WhatsApp de
+    salida en 0 hasta que Edwin defina las colas. La Aurora real no se toca.
+  - **Calidad** (CAL1, #1022): la sesión se renueva con el monitoreo abierto, borrador local y nuevo inicio de sesión
+    encima al guardar con la sesión vencida.
 - **Clientes**: **ORLANT** y **MOBILIZE** tienen datos reales.
   **Hospital La María** (Fase 160) tiene el Flujo de agosto (Fase 163)
   y desde la Fase 354 se divide en **Sede Castilla** y **Sede 33** (dos campañas hijas,
