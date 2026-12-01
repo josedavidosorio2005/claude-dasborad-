@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.5 — Diciembre 2026
+
+**ORLANT: los días sin llamadas (domingos y festivos) ya no frenan la carga de Wolkvox.**
+
+- Si Wolkvox no trae el detalle de llamadas de un día en que 3P, General y Régimen especiales no tuvieron llamadas, ese día se toma como vacío y la carga sigue.
+- Cualquier otro error sigue deteniendo la carga.
+
 ## v1.311.4 — Diciembre 2026
 
 **ORLANT: la tipificación de llamadas de Wolkvox se pide día por día.**

@@ -23536,3 +23536,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Cambio (OK del usuario):** `cdrDiasPorConsulta: 1` en `orlant_real` (como pide la regla: se parte la consulta, no se sube el tiempo máximo). 5 s entre consultas.
 - **Scripts de producción** (sesión del usuario, Brave): `faseN15-orlant-noviembre-api.js` (foto, tandas y comparación), `faseN16-deshacer-flujo-noviembre.js` («Deshacer» por la interfaz: Cancelaciones volvió a 758) y `faseN16-verificar-orlant.js` (revisión solo lectura).
 - **Pruebas:** `faseN15` (+1, y la de tandas ajustada).
+
+## ORLANT real: 404 de un día sin llamadas de las skills de Edwin = sin registros (Fase N18) (v1.311.5, 2026-12-01)
+
+- **Hallazgo (recarga de noviembre, 01/12, 10:27):** con el CDR por día, el 02/11 (festivo) respondió 404; como ese día había filas manuales de otra skill, la regla de la AU6/N12 lo tomó como error y la tanda paró.
+- **Cambio (OK del usuario):** `llamadasEnRango`: en el ORLANT real solo cuentan las skills de Edwin para decidir si un 404 de un día (o tramo) es «sin registros». Cualquier otro error sigue parando; en Aurora y MOBILIZE nada cambia.
+- **Scripts:** la carga imprime el detalle del error; la verificación tiene `--solo-historial`.
+- **Pruebas:** `faseN16` (+1).

@@ -52,3 +52,21 @@ test('sin `soloSkill` (MOBILIZE, réplicas) el reemplazo sigue siendo del rango 
   ing.reemplazarMesFlujo(db, { mes: '2026-11', desde: d, hasta: d, campana: 'MOBILIZE', cargadoPorNombre: 'Prueba N16', filas: [{ fecha: d, skillName: 'NUEVA N16', totalLlamadas: 2, contestadas: 2 }] });
   assert.equal(db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = 'MOBILIZE' AND fecha = ? AND skillName = 'OTRA N16'").get(d).n, 0);
 });
+
+// Fase N18 (OK del usuario, 01/12/2026): un 404 de cdr_1 en un día cuenta como «sin registros» si las 3 skills de Edwin
+// tienen 0 llamadas ese día (las manuales no cuentan). Hallazgo real: el 02/11 (festivo) paraba la recarga.
+test('Fase N18: 404 de un día con 0 llamadas en las skills de Edwin (aunque haya Cancelaciones manuales) = sin registros; con llamadas, error', async () => {
+  const M = require('../wolkvox-modulos');
+  const d1 = '2026-11-02', d2 = '2026-11-03';
+  db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES ('ORLANT', ?, 'CANCELACIONES Y REPROGRAMACION', 12, 12, 'x')").run(d1);
+  db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES ('ORLANT', ?, 'CALL INBOUND ORLANT 3P', 40, 40, 'x')").run(d2);
+  const no = () => Promise.resolve({ status: 404, json: () => Promise.resolve({ code: 404, msg: 'Not found' }) });
+  const base = { db, env: ENV, ahora: new Date('2026-12-01T16:00:00Z'), mes: '2026-11', fetchImpl: no, logEvent: () => {}, destino: 'orlant_real', dormir: async () => {} };
+  const r1 = await M.correrModulo('cdr', Object.assign({}, base, { desde: d1, hasta: d1, franja: 'prueba n18 a' }));
+  assert.equal(r1.estado, 'ok', 'festivo: sin registros, sigue');
+  const r2 = await M.correrModulo('cdr', Object.assign({}, base, { desde: d2, hasta: d2, franja: 'prueba n18 b' }));
+  assert.equal(r2.estado, 'error', 'día con llamadas de Edwin: el 404 sigue siendo error');
+  const err = () => Promise.resolve({ status: 403, json: () => Promise.resolve({}) });
+  const r3 = await M.correrModulo('cdr', Object.assign({}, base, { fetchImpl: err, desde: d1, hasta: d1, franja: 'prueba n18 c' }));
+  assert.equal(r3.estado, 'error', 'un 403 siempre para');
+});
