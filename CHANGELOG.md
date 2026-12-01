@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.6 — Diciembre 2026
+
+**ORLANT: la API de Wolkvox puede cargar desde agosto de 2026.**
+
+- La carga con la API del ORLANT real ahora puede ir desde agosto de 2026 (antes desde noviembre), en todos los módulos.
+- Lo anterior a agosto se queda con la carga manual: Wolkvox no entrega esos meses del detalle de llamadas, chats ni del reporte 10.
+
 ## v1.311.5 — Diciembre 2026
 
 **ORLANT: los días sin llamadas (domingos y festivos) ya no frenan la carga de Wolkvox.**

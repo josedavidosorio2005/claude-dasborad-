@@ -14,12 +14,16 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'server', 'node_modules', 'playwright'));
 
 const BASE = 'https://sinco.inconexion.com.co';
-const MES = '2026-11';
+const MES = (process.argv.find((a) => a.startsWith('--mes=')) || '=2026-11').split('=')[1]; // --mes=AAAA-MM (por defecto noviembre)
 // --tandas=01-15,16-30 (por defecto, de 7 días).
 const TANDAS = ((process.argv.find((a) => a.startsWith('--tandas=')) || '').split('=')[1] || '01-07,08-14,15-21,22-28,29-30').split(',').map((x) => x.split('-'));
 const ESPERA_TANDAS_MS = Number((process.argv.find((a) => a.startsWith('--espera-min=')) || '=10.25').split('=')[1]) * 60 * 1000; // entre tandas
 const SIN_VENTANA_2H = process.argv.includes('--sin-ventana-2h'); // no esperar lejos de la corrida: si está corriendo, el servidor dice «ocupada» y se reintenta
 const CARGAR = process.argv.includes('--cargar');
+// --modulos=whatsapp,whatsapp_nivel: solo esos módulos sueltos (cada uno con su «Ejecutar ahora»), sin el Flujo ni el CDR.
+const MODULOS = ((process.argv.find((a) => a.startsWith('--modulos=')) || '').split('=')[1] || '').split(',').filter(Boolean);
+// --probar=cdr_1:2026-11-02: al final, UNA consulta de diagnóstico con «Probar» (no escribe nada; solo código, mensaje y cuántas filas).
+const PROBAR = (process.argv.find((a) => a.startsWith('--probar=')) || '').split('=')[1] || '';
 const SOLO_PRIMERA = process.argv.includes('--solo-primera'); // solo la tanda 1 (para revisar el AHT antes de seguir)
 const DESDE_TANDA = Math.max(1, Number((process.argv.find((a) => a.startsWith('--desde-tanda=')) || '=1').split('=')[1]) || 1);
 
@@ -91,17 +95,27 @@ async function foto(page) {
     if (!CARGAR) return;
     const NO_ANTES = (process.argv.find((x) => x.startsWith('--no-antes=')) || '').split('=')[1]; // HH:MM de Colombia
     if (NO_ANTES) { const [hh, mm] = NO_ANTES.split(':').map(Number); while (horaColombia() < hh * 60 + mm) { console.log('Espero a las ' + NO_ANTES + ' (corrida automática)'); await page.waitForTimeout(30000); } }
+    let parar = false;
     for (const [d, h] of TANDAS.slice(DESDE_TANDA - 1, SOLO_PRIMERA ? DESDE_TANDA : TANDAS.length)) {
       while (!ventanaPermitida()) { console.log('Fuera de ventana (12:40–13:20 o cerca de una corrida automática); espero 1 min'); await page.waitForTimeout(60 * 1000); }
-      const cuerpo = { campana: 'ORLANT', mes: MES, modulo: 'todos', desde: MES + '-' + d, hasta: MES + '-' + h };
+      for (const modulo of (MODULOS.length ? MODULOS : ['todos'])) {
+      const cuerpo = { campana: 'ORLANT', mes: MES, modulo, desde: MES + '-' + d, hasta: MES + '-' + h };
       let r = await api(page, 'POST', '/wolkvox/auto/ejecutar', cuerpo);
       // «ocupada» (la corrida automática en curso) o «espera» (la pausa del servidor): no son errores de Wolkvox; se
       // reintenta cada 30 s sin consultar a Wolkvox (hasta 20 min).
       for (let i = 0; i < 40 && r.body && (r.body.codigo === 'ocupada' || r.body.codigo === 'espera'); i++) { console.log('Servidor: ' + r.body.codigo + '; reintento en 30 s'); await page.waitForTimeout(30000); r = await api(page, 'POST', '/wolkvox/auto/ejecutar', cuerpo); }
       const b = r.body || {};
-      console.log('Tanda ' + d + '–' + h + ': HTTP ' + r.status + ' · ' + (b.estado || b.codigo) + ' · ' + (b.consultas || 0) + ' consultas · ' + (b.detalle || b.error || ''));
-      if (r.status !== 200 || b.estado !== 'ok') { (b.partes || []).filter((x) => x.estado !== 'ok').forEach((x) => console.log('  ' + x.modulo + ': ' + x.estado + ' · ' + String(x.detalle || x.error || '').slice(0, 500))); console.log('Se para (regla de Edwin: al primer error no se insiste).'); break; }
+      console.log('Tanda ' + d + '–' + h + ' (' + modulo + '): HTTP ' + r.status + ' · ' + (b.estado || b.codigo) + ' · ' + (b.consultas || 0) + ' consultas · ' + String(b.detalle || b.error || '').slice(0, 400));
+      if (r.status !== 200 || b.estado !== 'ok') { (b.partes || []).filter((x) => x.estado !== 'ok').forEach((x) => console.log('  ' + x.modulo + ': ' + x.estado + ' · ' + String(x.detalle || x.error || '').slice(0, 500))); console.log('Se para (regla de Edwin: al primer error no se insiste).'); parar = true; break; }
+      }
+      if (parar) break;
       if (!SOLO_PRIMERA && h !== TANDAS[TANDAS.length - 1][1]) await page.waitForTimeout(ESPERA_TANDAS_MS);
+    }
+    if (PROBAR && !parar) { // si algo paró (403 incluido), no se consulta más
+      const [rep, dia] = PROBAR.split(':');
+      const pr = await api(page, 'POST', '/wolkvox/probar', { campana: 'ORLANT', reporte: rep, fecha: dia });
+      const x = pr.body || {};
+      console.log('Probar ' + rep + ' ' + dia + ': HTTP ' + pr.status + ' · wolkvox ' + (x.httpStatus || '') + ' · code ' + (x.code || x.codigo || '') + ' · msg ' + String(x.msg || x.error || '').slice(0, 200) + ' · filas ' + (x.filas ?? '') + ' · ' + (x.duracionMs || '') + ' ms');
     }
     const despues = await foto(page);
     console.log('DESPUÉS (API):', JSON.stringify(despues, null, 1));
