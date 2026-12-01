@@ -494,6 +494,8 @@ async function correrCdr(opts, partes, res) {
       const skillsF = (dest.filtros && dest.filtros.flujoSkills) || [];
       // Fase N12: ORLANT (ahtPorSkill), el promedio de cada día y skill va a la fila de esa skill en el Flujo.
       const ax = dest.ahtPorSkill ? ahtDesdeCdr(data, mes, null, true) : ahtDesdeCdr(data, mes, skillsF);
+      // Fase N16: en el ORLANT real el AHT solo va a las skills de Edwin (Cancelaciones y demás conservan el del archivo).
+      if (dest.skillFlujo) for (const k of [...ax.porDia.keys()]) if (!dest.skillFlujo(k.split('|').slice(1).join('|'))) ax.porDia.delete(k);
       const nAht = actualizarAhtDesdeCdr(opts.db, mes, ax.porDia, opts.campana, dest.ahtPorSkill ? null : skillsF, rg);
       const llam = [...ax.porDia.values()].reduce((t, a) => t + a.n, 0);
       res.ahtCdr = (res.ahtCdr || 0) + nAht;
@@ -886,7 +888,8 @@ async function correrWhatsappNivel(opts, partes, res) {
     const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
     const fuera = t.filas.length - filas.length;
     if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
-    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas });
+    // Fase N16: solo se reemplazan las colas de nivel de servicio (WHATSAPP sin Confirmaciones); las demás, intactas.
+    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: dest.colaNivelWa });
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
     partes.push(mes + ': Nivel de servicio de WhatsApp: ' + w.insertadas + ' contestadas (' + t.otras + ' de otros skills fuera' + (fuera ? ', ' + fuera + ' de otro día' : '') + (t.sinDato ? ', ' + t.sinDato + ' sin dato' : '') + '; reemplazó ' + w.borradas + ', con respaldo)');
   }
