@@ -23529,3 +23529,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Hallazgo (primera tanda de noviembre, 01/12):** el reemplazo del día borraba las filas manuales de «CANCELACIONES Y REPROGRAMACION» del Tráfico de llamadas (noviembre bajó de 758 a 528 recibidas, días 3–6) y el AHT desde el CDR también le cambiaba el AHT.
 - **Cambio (OK del usuario):** `reemplazarMesFlujo` con `soloSkill` (en el ORLANT real, las skills de Edwin); el AHT desde `cdr_1` solo va a esas skills; `cargarWhatsappTiempos` con `soloSkill` y el rango pedido (solo colas WHATSAPP sin Confirmaciones). Sin `soloSkill` (MOBILIZE, réplicas, carga manual) todo sigue igual.
 - **Pruebas:** `faseN16-orlant-solo-sus-skills` (2). Después: «Deshacer» de noviembre por la interfaz y recarga por tandas.
+
+## ORLANT real: CDR de un día por consulta (Fase N17) (v1.311.4, 2026-12-01)
+
+- **Hallazgo (recarga de noviembre, 01/12, 10:02):** la tanda 1–15 cortó el `cdr_1` del tramo 8–14 a los 35 s (`tiempo_agotado`); el Flujo de esa tanda sí quedó y coincide con lo manual. No fue un 403.
+- **Cambio (OK del usuario):** `cdrDiasPorConsulta: 1` en `orlant_real` (como pide la regla: se parte la consulta, no se sube el tiempo máximo). 5 s entre consultas.
+- **Scripts de producción** (sesión del usuario, Brave): `faseN15-orlant-noviembre-api.js` (foto, tandas y comparación), `faseN16-deshacer-flujo-noviembre.js` («Deshacer» por la interfaz: Cancelaciones volvió a 758) y `faseN16-verificar-orlant.js` (revisión solo lectura).
+- **Pruebas:** `faseN15` (+1, y la de tandas ajustada).
