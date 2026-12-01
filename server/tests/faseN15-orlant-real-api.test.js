@@ -49,7 +49,9 @@ test('filtros de Edwin: skills de llamadas, colas de tráfico de WhatsApp (con C
   assert.ok(D.colaTraficoWaOrlant('CONFIRMACIONES') && D.colaTraficoWaOrlant('WhatsApp Foniatria') && !D.colaTraficoWaOrlant('CALL INBOUND ORLANT 3P'));
   assert.ok(D.colaNivelWaOrlant('WHATSAPP ORLANT 3P') && !D.colaNivelWaOrlant('CONFIRMACIONES WHATSAPP') && !D.colaNivelWaOrlant('CONFIRMACIONES'));
   const o = D.DESTINOS.orlant_real;
-  assert.equal(o.campana, 'ORLANT'); assert.equal(o.interna, false); assert.equal(o.desdeMes, '2026-11');
+  assert.equal(o.campana, 'ORLANT'); assert.equal(o.interna, false); assert.equal(o.desdeMes, '2026-08'); // Fase N19: desde agosto de 2026
+  assert.equal(D.DESTINOS.real.desdeMes, '2026-11', 'MOBILIZE no cambia');
+  assert.deepEqual(D.recortarPlan(o, [{ mes: '2026-07', dias: [] }, { mes: '2026-08', dias: [] }]).map((x) => x.mes), ['2026-08'], 'julio y antes: manual');
   assert.equal(D.moduloPermitido(o, 'flujo_hora'), false, 'nunca skill_7');
   assert.equal(o.interruptor, 'WOLKVOX_ORLANT_AUTO_ACTIVO');
   assert.equal(D.destinoAuto('ORLANT'), o);

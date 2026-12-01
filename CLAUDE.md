@@ -283,8 +283,8 @@ asumir en qué quedó una fase anterior.
     - Siguen solos (calculados): Total tráfico, Llamadas y WhatsApp de salida, Efectividad de citas y Gestión base
       STA. Siguen por carga de base: Agendamiento, Inasistencia, Calidad y Equidad de profesionales.
   - **Reglas:** nunca `skill_7`; 5 s entre consultas, sin ráfagas; al primer 403 (o 401/429) se para y no se vuelve a
-    consultar ese día; cada 2 horas con el día actual (a las 00:05 cierra el día anterior); solo desde noviembre de
-    2026; respaldo antes de reemplazar; datos sensibles de `cdr_1`, `chat_1` y `skill_10` descartados en memoria.
+    consultar ese día; cada 2 horas con el día actual (a las 00:05 cierra el día anterior); desde agosto de
+    2026 (cambio escrito del usuario, 01/12/2026, Fase N19: todos los módulos; antes de agosto, manual); respaldo antes de reemplazar; datos sensibles de `cdr_1`, `chat_1` y `skill_10` descartados en memoria.
     «Ejecutar ahora» (solo administrador): un mes cerrado o una tanda de días de ese mes.
   - **La carga manual sigue funcionando** (si Wolkvox bloquea, se carga a mano): la API solo reemplaza el día o la tanda
     que pide. No recargar Equidad de octubre, STA ni Calidad.

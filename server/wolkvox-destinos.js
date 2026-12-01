@@ -38,6 +38,10 @@ const DESDE_MES_REAL = '2026-11'; // Fase A29 (20/11/2026): antes '2026-12'
 //  4. Tipificación de llamadas: cdr_1. 5. Tipificación de WhatsApp: chat_1 («Interacciones y Chats, 1. Chats»).
 //  6. Sin filtro de agentes: en ORLANT todos son de Inconexión (el filtro de agentes propios es solo de Aurora).
 const CAMPANA_ORLANT = 'ORLANT';
+// Fase N19 (usuario, 01/12/2026, por escrito): el ORLANT real con la API desde el 1 de agosto de 2026, todos los módulos
+// (antes noviembre). Enero y abril de 2026: Wolkvox rechaza el reporte 10, Chats y CDR («Validate dates entered»);
+// lo de antes de agosto se queda manual.
+const DESDE_MES_ORLANT = '2026-08';
 const FILTROS_ORLANT = Object.freeze({
   flujoContiene: Object.freeze(['INBOUND ORLANT 3P', 'INBOUND ORLANT GENERAL', 'REGIMEN ESPECIAL']),
   agentes: false,
@@ -78,7 +82,7 @@ const DESTINOS = Object.freeze({
   // corre en el programador). Desde noviembre de 2026 (nunca octubre ni antes). La carga manual sigue igual: la API
   // solo reemplaza el día (o el rango de «Ejecutar ahora») que pide. «Ejecutar ahora»: un mes cerrado o una tanda de
   // días de ese mes, solo el administrador completo.
-  orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_REAL, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
+  orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_ORLANT, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
     filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, cdrDiasPorConsulta: 1, // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
     cadaDosHoras: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }),
   // Fase AU2 (26/11/2026): SOLO la réplica de Aurora: Flujo (skill_1), Tipificación de llamadas (cdr_1) y WhatsApp
@@ -190,4 +194,4 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

@@ -23543,3 +23543,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Cambio (OK del usuario):** `llamadasEnRango`: en el ORLANT real solo cuentan las skills de Edwin para decidir si un 404 de un día (o tramo) es «sin registros». Cualquier otro error sigue parando; en Aurora y MOBILIZE nada cambia.
 - **Scripts:** la carga imprime el detalle del error; la verificación tiene `--solo-historial`.
 - **Pruebas:** `faseN16` (+1).
+
+## ORLANT real: API desde agosto de 2026 (Fase N19) (v1.311.6, 2026-12-01)
+
+- **Sondeo (solo lectura, 01/12, 12 «Probar»):** reporte 3 (`skill_1`) responde en enero, abril y agosto de 2026; reporte 10, Chats y CDR rechazan enero y abril («Validate dates entered») y responden en agosto. Sin 403.
+- **Cambio (usuario, por escrito):** `desdeMes` del ORLANT real = `2026-08` (MOBILIZE sigue en noviembre). Antes de agosto, manual. CLAUDE.md actualizado.
+- **Scripts:** `faseN19-probar-meses-orlant.js` (sondeo); la carga acepta `--mes`, `--modulos` y `--probar`.
+- **Pruebas:** `faseN15` ajustada.
