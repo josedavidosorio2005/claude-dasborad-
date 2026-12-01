@@ -26,7 +26,9 @@ function ultimoDiaDelMes(mes) {
 const CONSERVABLES = ['ahtSegundos', 'waitTimeSegundos'];
 // Fase A24 (20/11): `campana` solo puede ser una de la lista cerrada de wolkvox-destinos.js.
 // Fase W10: es obligatoria (antes, sin ella, era la réplica de MOBILIZE, que se borró).
-function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, conservar, campana, desde: desdeDia, hasta: hastaDia }) {
+// Fase N16 (OK del usuario, 01/12/2026): `soloSkill` (función nombre → bool): solo se borran y reemplazan las filas de
+// esas skills; las demás del rango (en ORLANT: Cancelaciones, Tutelas…, cargadas a mano) quedan intactas.
+function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, conservar, campana, desde: desdeDia, hasta: hastaDia, soloSkill }) {
   const campanaDestino = campana;
   if (!CAMPANAS_PERMITIDAS.includes(campanaDestino)) throw new Error('Campaña no permitida para Wolkvox');
   // Fase N12: `desde`/`hasta` (días del mismo mes) reemplazan solo esos días (réplica de ORLANT, día por día).
@@ -36,6 +38,7 @@ function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, c
     desde = desdeDia; hasta = hastaDia;
     filas = filas.filter((f) => f.fecha >= desde && f.fecha <= hasta);
   }
+  if (typeof soloSkill === 'function') filas = filas.filter((f) => soloSkill(f.skillName));
   let borradasMes = 0, resultado, conservados = 0;
   db.transaction(() => {
     // Respaldo del mes completo ANTES de borrar (Deshacer 30 dias del Centro de cargas).
@@ -55,7 +58,12 @@ function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, c
       });
     }
     // Lo que no venga en este envío (otra skill, otro día del mes) también sale: el mes queda igual a lo enviado.
-    borradasMes = db.prepare('DELETE FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha BETWEEN ? AND ?').run(campanaDestino, desde, hasta).changes;
+    if (typeof soloSkill === 'function') { // Fase N16: solo las filas de las skills de la API
+      const del = db.prepare('DELETE FROM calidad_nivel_servicio_diario WHERE id = ?');
+      for (const r of db.prepare('SELECT id, skillName FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha BETWEEN ? AND ?').all(campanaDestino, desde, hasta)) {
+        if (soloSkill(r.skillName)) borradasMes += del.run(r.id).changes;
+      }
+    } else borradasMes = db.prepare('DELETE FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha BETWEEN ? AND ?').run(campanaDestino, desde, hasta).changes;
     resultado = cargarNivelServicioDiario(db, { campana: campanaDestino, sede: null, archivoNombre: archivoNombre || 'API Wolkvox', cargadoPorNombre, filas });
   })();
   return { mes, filas: filas.length, skills: new Set(filas.map((f) => f.skillName)).size, reemplazadas: borradasMes, insertadas: resultado.diario.insertadas, conservados };

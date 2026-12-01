@@ -23523,3 +23523,9 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Causa:** no había tope; las columnas salían hasta la gestión más larga de los datos (hoy 3).
 - **Cambio (por el generador `scripts/orlant/generar-sta.js`):** sin la tarjeta ni sus eventos (la ruta del servidor sigue); `maxHistorial` arranca en 10 (más si un caso tiene más).
 - **Pruebas:** `faseSTA19` ajustada (+1). No se recargó STA.
+
+## Wolkvox en el ORLANT real: solo reemplaza sus skills (Fase N16) (v1.311.3, 2026-12-01)
+
+- **Hallazgo (primera tanda de noviembre, 01/12):** el reemplazo del día borraba las filas manuales de «CANCELACIONES Y REPROGRAMACION» del Tráfico de llamadas (noviembre bajó de 758 a 528 recibidas, días 3–6) y el AHT desde el CDR también le cambiaba el AHT.
+- **Cambio (OK del usuario):** `reemplazarMesFlujo` con `soloSkill` (en el ORLANT real, las skills de Edwin); el AHT desde `cdr_1` solo va a esas skills; `cargarWhatsappTiempos` con `soloSkill` y el rango pedido (solo colas WHATSAPP sin Confirmaciones). Sin `soloSkill` (MOBILIZE, réplicas, carga manual) todo sigue igual.
+- **Pruebas:** `faseN16-orlant-solo-sus-skills` (2). Después: «Deshacer» de noviembre por la interfaz y recarga por tandas.

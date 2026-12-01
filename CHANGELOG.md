@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.3 — Diciembre 2026
+
+**ORLANT: la carga automática de Wolkvox ya no borra Cancelaciones ni otras skills.**
+
+- La API de Wolkvox solo reemplaza sus skills (3P, General y Régimen especiales). Cancelaciones y reprogramación, Tutelas y las demás skills cargadas a mano quedan como estaban, con su AHT.
+- Lo mismo en el nivel de servicio de WhatsApp: solo se reemplazan las colas que trae la API.
+
 ## v1.311.2 — Diciembre 2026
 
 **ORLANT, Gestión STA: sin «Cargar histórico» y trazabilidad de 10 gestiones.**

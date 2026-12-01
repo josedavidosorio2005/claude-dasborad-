@@ -70,10 +70,13 @@ function impactoWhatsappTiempos(db, { campana, filas }) {
 
 // Reemplaza por PERIODO (campaña + primera..ultima fecha del archivo) en una
 // sola transaccion. Cargar septiembre nunca borra agosto.
-function cargarWhatsappTiempos(db, { campana, archivoNombre, cargadoPorNombre, filas }) {
+// Fase N16: `soloSkill` (función) + `desde`/`hasta`: solo se borran las filas de esas colas en ese rango (la API de
+// ORLANT); sin ellos, como siempre (la carga manual reemplaza todo el rango del archivo).
+function cargarWhatsappTiempos(db, { campana, archivoNombre, cargadoPorNombre, filas, soloSkill, desde: desdeR, hasta: hastaR }) {
   const ts = nowStr();
   const filasObj = filas.map(filaArrayAObjeto);
-  const { desde, hasta } = rangoFechas(filasObj);
+  const r0 = rangoFechas(filasObj);
+  const desde = typeof soloSkill === 'function' && desdeR ? desdeR : r0.desde, hasta = typeof soloSkill === 'function' && hastaR ? hastaR : r0.hasta;
   const del = db.prepare('DELETE FROM whatsapp_tiempos WHERE campana = ? AND fecha >= ? AND fecha <= ?');
   const insert = db.prepare(
     `INSERT INTO whatsapp_tiempos (campana, skill, fecha, hora, segundos, archivoNombre, cargadoPorNombre, createdAt)
@@ -83,7 +86,10 @@ function cargarWhatsappTiempos(db, { campana, archivoNombre, cargadoPorNombre, f
   db.transaction(() => {
     // Fase 153 (Centro de cargas, PR 2): guarda el/los mes(es) completo(s) antes de cambiarlos (Deshacer 30 dias).
     respaldarAntesDeCambiar(db, 'whatsapp_tiempos', { campana, desde, hasta, guardadoPorNombre: cargadoPorNombre });
-    borradas = del.run(campana, desde, hasta).changes;
+    if (typeof soloSkill === 'function') {
+      const delId = db.prepare('DELETE FROM whatsapp_tiempos WHERE id = ?');
+      for (const r of db.prepare('SELECT id, skill FROM whatsapp_tiempos WHERE campana = ? AND fecha >= ? AND fecha <= ?').all(campana, desde, hasta)) if (soloSkill(r.skill)) borradas += delId.run(r.id).changes;
+    } else borradas = del.run(campana, desde, hasta).changes;
     for (const f of filasObj) {
       insert.run({
         campana, skill: f.skill, fecha: f.fecha, hora: f.hora, segundos: f.segundos,

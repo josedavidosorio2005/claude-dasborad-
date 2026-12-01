@@ -1,0 +1,54 @@
+// faseN16-orlant-solo-sus-skills.test.js — Fase N16 (OK del usuario, 01/12/2026): en el ORLANT real la API de Wolkvox
+// solo reemplaza las filas de SUS skills. Hallazgo real de la primera tanda de noviembre: el reemplazo del día borraba
+// las filas manuales de «CANCELACIONES Y REPROGRAMACION» del Tráfico de llamadas. Ahora Cancelaciones, Tutelas y demás
+// (filas, AHT) y los tiempos de WhatsApp de otras colas quedan intactos. Wolkvox FALSO y datos INVENTADOS.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { db } = require('./helpers');
+const auto = require('../wolkvox-auto');
+const ing = require('../wolkvox-ingesta');
+
+const R = 'ORLANT';
+const DIA = '2026-11-16';
+const ENV = { NODE_ENV: 'test', WOLKVOX_ORLANT_TOKEN: 'TOKEN-FALSO-N16-no-es-real', WOLKVOX_ORLANT_SERVIDOR: 'servidorfalson16', WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'flujo,cdr,whatsapp_nivel' };
+const ok = (c) => Promise.resolve({ status: 200, json: () => Promise.resolve(c) });
+auto.asegurarTablas(db);
+
+const s1 = (skill, rec, con) => ({ skill_name: skill, inbound_calls: String(rec), answer_calls: String(con), abandon_calls: String(rec - con), service_level_20seg: '90.0 %', asa: '5.0' });
+const cdr = (skill, seg, hora) => ({ agent_id: '1', agent_name: 'ASESORA N16', description_cod_act: 'CITA', skill_name: skill, skill_id: '9', type_interaction: 'inbound', date: DIA + ' ' + hora, time_seg: String(seg), time_min: 1, cod_act: '1', hang_up: 'agent' });
+const falso = {
+  fetch: (url) => {
+    const api = new URL(url).searchParams.get('api');
+    if (api === 'skill_1') return ok({ code: 200, msg: '2 records were found', data: [s1('CALL INBOUND ORLANT 3P', 20, 19), s1('CANCELACIONES Y REPROGRAMACION', 50, 50)] });
+    if (api === 'cdr_1') return ok({ code: 200, msg: '2 records were found', data: [cdr('CALL INBOUND ORLANT 3P', 100, '09:00:00'), cdr('CANCELACIONES Y REPROGRAMACION', 300, '10:00:00')] });
+    if (api === 'skill_10') return ok({ code: 200, msg: '1 records were found', data: [{ skill_name: 'WHATSAPP ORLANT 3P', date: DIA + ' 09:00:00', answer_time: '40' }] });
+    return ok({ code: 200, msg: '0 records were found', data: [] });
+  },
+};
+const fila = (skill, total, aht) => db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, ahtSegundos, createdAt) VALUES (?, ?, ?, ?, ?, ?, '2026-11-17T00:00:00Z')").run(R, DIA, skill, total, total, aht);
+const tiempo = (skill, seg) => db.prepare("INSERT INTO whatsapp_tiempos (campana, skill, fecha, hora, segundos, archivoNombre, cargadoPorNombre, createdAt) VALUES (?, ?, ?, 9, ?, 'manual', 'Prueba N16', 'x')").run(R, skill, DIA, seg);
+const g = (skill) => db.prepare('SELECT totalLlamadas t, ahtSegundos a FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = ? AND skillName = ?').get(R, DIA, skill);
+
+test('la corrida del ORLANT real reemplaza solo sus skills: Cancelaciones y Tutelas (filas y AHT) y otras colas de tiempos quedan intactas', async () => {
+  fila('CALL INBOUND ORLANT 3P', 7, 999);
+  fila('CANCELACIONES Y REPROGRAMACION', 33, 82);
+  fila('ATENCION TUTELAS', 1, null);
+  tiempo('WHATSAPP ORLANT 3P', 999);
+  tiempo('CONFIRMACIONES WHATSAPP', 55);
+  // 16/11/2026 a las 10:00 de Colombia: corrida del día.
+  const p = auto.iniciar(db, { reloj: () => new Date(DIA + 'T15:00:00Z'), cadaMs: 3600 * 1000, env: ENV, fetchImpl: falso.fetch, logEvent: () => {}, dormir: async () => {} });
+  try { await p.tick(); } finally { p.detener(); }
+  assert.deepEqual(g('CALL INBOUND ORLANT 3P'), { t: 20, a: 100 }, 'la skill de Edwin: datos y AHT de la API');
+  assert.deepEqual(g('CANCELACIONES Y REPROGRAMACION'), { t: 33, a: 82 }, 'Cancelaciones: la fila manual, sin tocar (ni el AHT)');
+  assert.deepEqual(g('ATENCION TUTELAS'), { t: 1, a: null }, 'Tutelas: intacta');
+  const ti = db.prepare('SELECT skill, segundos FROM whatsapp_tiempos WHERE campana = ? AND fecha = ? ORDER BY skill').all(R, DIA).map((r) => [r.skill, r.segundos]);
+  assert.deepEqual(ti, [['CONFIRMACIONES WHATSAPP', 55], ['WHATSAPP ORLANT 3P', 40]], 'tiempos: solo la cola de la API se reemplaza');
+});
+
+test('sin `soloSkill` (MOBILIZE, réplicas) el reemplazo sigue siendo del rango completo', () => {
+  const d = '2026-11-18';
+  db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES ('MOBILIZE', ?, 'OTRA N16', 3, 3, 'x')").run(d);
+  ing.reemplazarMesFlujo(db, { mes: '2026-11', desde: d, hasta: d, campana: 'MOBILIZE', cargadoPorNombre: 'Prueba N16', filas: [{ fecha: d, skillName: 'NUEVA N16', totalLlamadas: 2, contestadas: 2 }] });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = 'MOBILIZE' AND fecha = ? AND skillName = 'OTRA N16'").get(d).n, 0);
+});
