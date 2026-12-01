@@ -100,7 +100,7 @@ async function foto(page) {
       for (let i = 0; i < 40 && r.body && (r.body.codigo === 'ocupada' || r.body.codigo === 'espera'); i++) { console.log('Servidor: ' + r.body.codigo + '; reintento en 30 s'); await page.waitForTimeout(30000); r = await api(page, 'POST', '/wolkvox/auto/ejecutar', cuerpo); }
       const b = r.body || {};
       console.log('Tanda ' + d + '–' + h + ': HTTP ' + r.status + ' · ' + (b.estado || b.codigo) + ' · ' + (b.consultas || 0) + ' consultas · ' + (b.detalle || b.error || ''));
-      if (r.status !== 200 || b.estado !== 'ok') { console.log('Se para (regla de Edwin: al primer error no se insiste).'); break; }
+      if (r.status !== 200 || b.estado !== 'ok') { (b.partes || []).filter((x) => x.estado !== 'ok').forEach((x) => console.log('  ' + x.modulo + ': ' + x.estado + ' · ' + String(x.detalle || x.error || '').slice(0, 500))); console.log('Se para (regla de Edwin: al primer error no se insiste).'); break; }
       if (!SOLO_PRIMERA && h !== TANDAS[TANDAS.length - 1][1]) await page.waitForTimeout(ESPERA_TANDAS_MS);
     }
     const despues = await foto(page);

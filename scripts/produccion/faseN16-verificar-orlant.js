@@ -35,6 +35,7 @@ fs.mkdirSync(SAL, { recursive: true });
     console.log('Historial WOLKVOX_MODULO (ORLANT, últimas 6):');
     (Array.isArray(filasH) ? filasH : []).filter((x) => /ORLANT ·/.test(x.detalle || '')).slice(0, 6).forEach((x) => console.log('  ' + String(x.fecha || x.ts || '') + ' · ' + String(x.detalle).slice(0, 400)));
 
+    if (process.argv.includes('--solo-historial')) return; // solo leer el Historial
     const abrirTablero = async () => { await page.evaluate(() => openGenericDashboard('ORLANT')); await page.waitForSelector('#gd-tabs button[data-gdtab]', { timeout: 30000 }); await page.waitForTimeout(2500); };
     await abrirTablero();
     const tabs = await page.$$eval('#gd-tabs button[data-gdtab]', (bs) => bs.map((b) => ({ key: b.dataset.gdtab, label: b.textContent.trim(), visible: !!b.offsetParent })));

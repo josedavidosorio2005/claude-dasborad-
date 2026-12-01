@@ -105,8 +105,14 @@ function _v(fila, clave) {
 }
 
 // Fase N12: ¿el Flujo guardado de ese día no tiene llamadas (o no tiene filas)?
-function diaSinLlamadas(db, campana, dia) {
-  return db.prepare('SELECT COALESCE(SUM(totalLlamadas), 0) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = ?').get(campana, dia).n === 0;
+function diaSinLlamadas(db, campana, dia, dest) {
+  return llamadasEnRango(db, dest || { campana }, dia, dia) === 0;
+}
+// Fase N18 (OK del usuario, 01/12/2026): llamadas del Flujo guardado en esos días. En el ORLANT real solo cuentan las
+// skills de Edwin (las manuales, como Cancelaciones o Tutelas, no deciden si un 404 de Wolkvox es «sin registros»).
+function llamadasEnRango(db, dest, desde, hasta) {
+  const filas = db.prepare('SELECT skillName, totalLlamadas FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha >= ? AND fecha <= ?').all(dest.campana, desde, hasta);
+  return filas.filter((r) => typeof dest.skillFlujo !== 'function' || dest.skillFlujo(r.skillName)).reduce((a, r) => a + (Number(r.totalLlamadas) || 0), 0);
 }
 // Una consulta de un tramo (dentro de un mes). Devuelve la lista `data` o lanza WolkvoxError.
 // Fase A22 (19/11, OK del usuario): skill_2 responde 404 en un mes SIN abandonadas (septiembre: 0 en el
@@ -123,7 +129,7 @@ async function _pedir(opts, api, desde, hasta) {
     if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && (_404_ES_VACIO.includes(api) || _auto().SIN_REGISTROS.test(e.wolkvoxMsg || ''))) return { data: [], cuerpo: { data: [] } };
     // Fase N12: día por día (réplica de ORLANT), un 404 de un día SIN llamadas en el Flujo ya guardado (la corrida
     // de las 2:00, un domingo…) cuenta como «sin registros». Con llamadas en el Flujo, sigue siendo error.
-    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && D.destino(opts.destino).porDia && desde === hasta && diaSinLlamadas(opts.db, D.destino(opts.destino).campana, desde)) return { data: [], cuerpo: { data: [] } };
+    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && D.destino(opts.destino).porDia && desde === hasta && diaSinLlamadas(opts.db, D.destino(opts.destino).campana, desde, D.destino(opts.destino))) return { data: [], cuerpo: { data: [] } };
     throw e;
   }
   let data = cuerpo && cuerpo.data;
@@ -442,8 +448,7 @@ function tramoCdrSinLlamadas(db, dest, mes, tramo, e) {
   if (!Array.isArray(tramo) || !tramo.length) return false;
   const enMes = db.prepare('SELECT COUNT(*) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha,1,7) = ?').get(dest.campana, mes).n;
   if (!enMes) return false;
-  const llamadas = db.prepare('SELECT COALESCE(SUM(totalLlamadas), 0) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha >= ? AND fecha <= ?').get(dest.campana, tramo[0], tramo[tramo.length - 1]).n;
-  return llamadas === 0;
+  return llamadasEnRango(db, dest, tramo[0], tramo[tramo.length - 1]) === 0; // Fase N18: en el ORLANT real, solo sus skills
 }
 async function correrCdr(opts, partes, res) {
   const { cargarTipificaciones } = require('./tipificaciones');
