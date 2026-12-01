@@ -62,16 +62,17 @@ test('GET /orlant/sta/gestiones: el gestor ve todas, en orden; la asesora no', a
   assert.equal((await request(app).get(B + '/gestiones').set(H(tA))).status, 403);
 });
 
+const COLS = (n) => { const h = ['Total gestiones']; for (let i = 1; i <= n; i++) h.push('Gestión ' + i + ' · Fecha', 'Gestión ' + i + ' · Codificación', 'Gestión ' + i + ' · Asesora', 'Gestión ' + i + ' · Hora'); return h; };
+const VACIAS = (n) => new Array(n * 4).fill('');
 test('Excel de Gestionados: «Total gestiones» y fecha, codificación, asesora, hora de cada gestión, en orden', () => {
   const { hojaConHistorial } = funcs();
   const ws = hojaConHistorial([{ 'Numero Autorizacion': 'A1', 'Codificación': 'Agendado' }, { 'Numero Autorizacion': 'A2', 'Codificación': 'No contesta' }],
     [[G('2026-11-20 08:10:00', 'No contesta', ''), G('2026-11-28 10:30:00', 'Agendado', 'Asesora Inventada')], [G('2026-11-25 00:00:00', 'No contesta', 'Otra Inventada')]]);
   const a = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-  assert.deepEqual(a[0], ['Numero Autorizacion', 'Codificación', 'Total gestiones',
-    'Gestión 1 · Fecha', 'Gestión 1 · Codificación', 'Gestión 1 · Asesora', 'Gestión 1 · Hora',
-    'Gestión 2 · Fecha', 'Gestión 2 · Codificación', 'Gestión 2 · Asesora', 'Gestión 2 · Hora']);
-  assert.deepEqual(a[1], ['A1', 'Agendado', 2, '20/11/2026', 'No contesta', 'sin dato', '08:10:00', '28/11/2026', 'Agendado', 'Asesora Inventada', '10:30:00']);
-  assert.deepEqual(a[2], ['A2', 'No contesta', 1, '25/11/2026', 'No contesta', 'Otra Inventada', '', '', '', '', '']);
+  // Pedido de Edwin (01/12/2026): la trazabilidad siempre llega a 10 gestiones (columnas vacías si hay menos).
+  assert.deepEqual(a[0], ['Numero Autorizacion', 'Codificación'].concat(COLS(10)));
+  assert.deepEqual(a[1], ['A1', 'Agendado', 2, '20/11/2026', 'No contesta', 'sin dato', '08:10:00', '28/11/2026', 'Agendado', 'Asesora Inventada', '10:30:00'].concat(VACIAS(8)));
+  assert.deepEqual(a[2], ['A2', 'No contesta', 1, '25/11/2026', 'No contesta', 'Otra Inventada', '', '', '', '', ''].concat(VACIAS(8)));
 });
 
 test('«Descargar»: el archivo de la carga con el historial al final de cada fila; sin la columna, nada', () => {
@@ -80,10 +81,10 @@ test('«Descargar»: el archivo de la carga con el historial al final de cada fi
   const filas = [['Reporte inventado'], ['Entidad', 'Numero Autorizacion', 'Estado'], ['ENT', 12345, 'En proceso'], ['', '', ''], ['ENT', 'SIN-GESTION']];
   const out = filasConHistorial(filas, Hm);
   assert.deepEqual(out[0], ['Reporte inventado'], 'lo de arriba del encabezado no cambia');
-  assert.deepEqual(out[1], ['Entidad', 'Numero Autorizacion', 'Estado', 'Total gestiones', 'Gestión 1 · Fecha', 'Gestión 1 · Codificación', 'Gestión 1 · Asesora', 'Gestión 1 · Hora']);
-  assert.deepEqual(out[2], ['ENT', 12345, 'En proceso', 1, '28/11/2026', 'No contesta', 'Asesora Inventada', '09:15:00'], 'número leído como número');
+  assert.deepEqual(out[1], ['Entidad', 'Numero Autorizacion', 'Estado'].concat(COLS(10)));
+  assert.deepEqual(out[2], ['ENT', 12345, 'En proceso', 1, '28/11/2026', 'No contesta', 'Asesora Inventada', '09:15:00'].concat(VACIAS(9)), 'número leído como número');
   assert.deepEqual(out[3], ['', '', ''], 'fila vacía sin tocar');
-  assert.deepEqual(out[4], ['ENT', 'SIN-GESTION', '', 0, '', '', '', ''], 'fila corta se completa antes del historial');
+  assert.deepEqual(out[4], ['ENT', 'SIN-GESTION', '', 0].concat(VACIAS(10)), 'fila corta se completa antes del historial');
   assert.equal(filasConHistorial([['Otra cosa']], Hm), null);
 });
 
@@ -94,4 +95,10 @@ test('el cambio vive en el generador; exportar y descargar usan el historial; si
   assert.match(d, /API\.archivoCarga\(id\)/);
   assert.match(d, /filasConHistorial\(/);
   assert.match(d, /catch\(e\)\{[\s\S]*en\.download=a\.nombre/, 'si no se puede, el archivo original');
+});
+
+// Pedido de Edwin (01/12/2026): sin el botón «Cargar histórico» en la vista del supervisor (la ruta del servidor sigue).
+test('sin «Cargar histórico»: ni la tarjeta ni su archivo en la vista; el generador lo quita', () => {
+  for (const x of ['sta-historico', 'Cargar histórico (con gestión)', 'archivoHist', 'dropHist']) assert.ok(!APP.includes(x), x);
+  assert.ok(GEN.includes('sin el botón «Cargar histórico»'));
 });

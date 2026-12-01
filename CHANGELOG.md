@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.2 — Diciembre 2026
+
+**ORLANT, Gestión STA: sin «Cargar histórico» y trazabilidad de 10 gestiones.**
+
+- Se quitó el botón «Cargar histórico» de la vista del supervisor.
+- Al descargar o exportar, la trazabilidad llega a 10 gestiones por caso (antes llegaba solo hasta la gestión más larga, 3).
+
 ## v1.311.1 — Diciembre 2026
 
 **ORLANT: Equidad profesionales se ve directo en su pestaña.**

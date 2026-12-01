@@ -147,15 +147,6 @@ M(`        <div id="cargaMsg"></div>
         <input type="file" id="archivoEst" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo para actualizar estado">
         <div id="estadoMsg"></div>
       </div>
-      </div>
-      <div class="card sta-historico">
-        <h3>Cargar histórico (con gestión)</h3>
-        <p class="muted" style="margin-top:0">Para los archivos de meses anteriores que ya traen la gestión: los campos de la base más <b>CODIFICACION</b>, <b>OBSERVACION</b>, <b>FECHA GESTION</b> (o FECHA) y <b>ASESOR</b>. Cárgalos del más reciente al más antiguo: una autorización que ya existe se rechaza. Primero se muestra la revisión; nada se guarda hasta que confirmes.</p>
-        <div class="drop" id="dropHist" onclick="STAapp.$('archivoHist').click()">
-          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv</span>
-        </div>
-        <input type="file" id="archivoHist" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo del histórico">
-        <div id="histMsg"></div>
       </div>`);
 M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input class="inp" id="nuevaTipi" aria-label="Nueva tipificación" placeholder="Nueva tipificación"');
 // Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
@@ -529,11 +520,7 @@ function gestSupLista(){`);
 // 8f) Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. Primero revisa (dryRun) y luego carga.
 L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });",
   "$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });\n"
-  + "const dropHist=$('dropHist');\n"
-  + "['dragenter','dragover'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.add('on');}));\n"
-  + "['dragleave','drop'].forEach(e=>dropHist.addEventListener(e,ev=>{ev.preventDefault();dropHist.classList.remove('on');}));\n"
-  + "dropHist.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) revisarHistorico(f); });\n"
-  + "$('archivoHist').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) revisarHistorico(f); e.target.value=''; });");
+  + "// Pedido de Edwin (01/12/2026): sin el botón «Cargar histórico» (la ruta del servidor no cambia).");
 L("function exportarExcel(){", `let histPendiente=null;
 async function revisarHistorico(file){
   const box=$('histMsg'); histPendiente=null; box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
@@ -730,7 +717,7 @@ L("function exportarGestionados(){\n  const l=gestSupLista(); if(!l.length) retu
 }
 function colsHistorial(max){ const h=['Total gestiones']; for(let i=1;i<=max;i++) h.push(\`Gestión \${i} · Fecha\`,\`Gestión \${i} · Codificación\`,\`Gestión \${i} · Asesora\`,\`Gestión \${i} · Hora\`); return h; }
 function celdasHistorial(gs,max){ const out=[gs.length]; for(let i=0;i<max;i++){ const g=gs[i]; out.push(g?verFecha(g.fg):'', g?g.tipi:'', g?(g.asesora||'sin dato'):'', g?horaG(g.fg):''); } return out; }
-function maxHistorial(hist){ return hist.reduce((m,x)=>Math.max(m,x.length),0); }
+function maxHistorial(hist){ return hist.reduce((m,x)=>Math.max(m,x.length),10); } // Pedido de Edwin (01/12/2026): la trazabilidad llega a 10 gestiones (más si un caso tiene más)
 function hojaConHistorial(objs,hist){
   const max=maxHistorial(hist), cols=colsHistorial(max), base=objs.length?Object.keys(objs[0]):[];
   const filas=objs.map((o,i)=>{ const c=celdasHistorial(hist[i]||[],max), r=Object.assign({},o); cols.forEach((k,j)=>{ r[k]=c[j]; }); return r; });
