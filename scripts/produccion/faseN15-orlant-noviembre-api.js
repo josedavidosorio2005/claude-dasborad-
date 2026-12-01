@@ -92,7 +92,9 @@ async function foto(page) {
     console.log('Estado:', JSON.stringify({ autoDisponible: est.autoDisponible, usoHoy: est.usoHoy, tope: est.tope, interruptor: est.auto && est.auto.interruptor, activo: est.auto && est.auto.activoAlArrancar }));
     let parar = false;
     for (const mesActual of MESES) {
-    MES = mesActual;
+    // «2026-11:cdr» = ese mes solo con ese módulo.
+    const [mesSolo, modMes] = mesActual.split(':');
+    MES = mesSolo;
     console.log('=== ' + MES + ' ===');
     const antes = await foto(page);
     console.log('ANTES (carga manual):', JSON.stringify(antes, null, 1));
@@ -104,7 +106,7 @@ async function foto(page) {
     parar = false;
     for (const [d, h] of TANDAS.slice(DESDE_TANDA - 1, SOLO_PRIMERA ? DESDE_TANDA : TANDAS.length)) {
       while (!ventanaPermitida()) { console.log('Fuera de ventana (12:40–13:20 o cerca de una corrida automática); espero 1 min'); await page.waitForTimeout(60 * 1000); }
-      for (const modulo of (MODULOS.length ? MODULOS : ['todos'])) {
+      for (const modulo of (modMes ? [modMes] : MODULOS.length ? MODULOS : ['todos'])) {
       const cuerpo = { campana: 'ORLANT', mes: MES, modulo, desde: MES + '-' + d, hasta: MES + '-' + h };
       let r = await api(page, 'POST', '/wolkvox/auto/ejecutar', cuerpo);
       // «ocupada» (la corrida automática en curso) o «espera» (la pausa del servidor): no son errores de Wolkvox; se

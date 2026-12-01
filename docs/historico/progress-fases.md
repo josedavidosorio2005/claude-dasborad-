@@ -23557,3 +23557,12 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Cambio (OK del usuario):** `saltarDiaValidate` en el ORLANT real: ese 404 exacto, en una consulta de un solo día, salta el día (anotado en el Historial); la Tipificación se escribe por tramos sin esos días (`segmentosSin`), así lo manual de ese día no se borra; su AHT tampoco se toca. Cualquier otro error sigue parando.
 - **Scripts:** la carga acepta `--meses` (un mes por tanda, foto antes y después de cada uno).
 - **Pruebas:** `faseN16` (+1).
+
+## ORLANT real ago–oct y CDR de noviembre con la API; réplica de Aurora, AHT jun–oct desde `cdr_1` (Fase N21) (solo scripts y docs, 2026-12-01)
+
+- **ORLANT real (OK del usuario, 01/12, desde las 13:21):** «Ejecutar ahora» un mes por tanda, 5 s entre consultas, sin 403: octubre (65 consultas), septiembre (63) y agosto (65), todos los módulos; noviembre solo `cdr` (30; días 02 y 16 saltados por «Validate dates entered», festivos, sin filas).
+- **Comparación con lo manual (foto antes/después):** llamadas recibidas, contestadas, días y espera idénticas en las 3 skills de Edwin los 3 meses; AHT de la API 3–6 % menor; WhatsApp contestados idénticos, recibidos +1,1 % (sep) y +2,7 % (ago) sin Confirmaciones, que ahora entra al Tráfico de WhatsApp (definición de Edwin); Tipificación −0,5 a −1,3 %; nivel de WhatsApp idéntico. **El usuario decidió que agosto, septiembre y octubre se quedan con la API.**
+- **Noviembre, Tipificación de llamadas por día (solo lectura, `/centro-cargas/…/conteo`):** días 1–23 de la API = 11.162 contra 11.204 de lo manual (−42, −0,4 %); días 24–30 = 3.912 (no estaban en lo manual). Total 15.074.
+- **Réplica de Aurora:** AHT jun–oct desde `cdr_1` (25 consultas, 5 s, sin `skill_7`): jul 217/222, ago 226/231, sep 224/228, oct 213/218 (réplica/real), llamadas idénticas; junio 185 (la real no tiene junio). El usuario decidió no deshacerlo.
+- **Hallazgo (error del script):** `faseAU15-aurora-aht-cdr-jun-oct.js` leía `h.filas` sobre la LISTA que devuelve `GET /historial` y siempre contaba 0 corridas; no vio el 403 de las 00:05 de Aurora (las de 7:00 y 13:00 respondieron bien). Ni el servidor, ni SSM, ni los deploys de ORLANT cambiaron el programador de Aurora. **Arreglo:** el script lee la lista (o `{ filas }`) y, si no puede leer el Historial, no consulta.
+- **Scripts:** `faseN15-orlant-noviembre-api.js` acepta `--meses=AAAA-MM:modulo` (un mes con un solo módulo); `faseAU15-aurora-aht-cdr-jun-oct.js` (nuevo).
