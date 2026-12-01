@@ -23516,3 +23516,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Pedido de Edwin (01/12):** Equidad salía como un botón; debe mostrar por defecto el último mes cargado.
 - **Cambio:** `_equidadRenderPanel` monta la app de Edwin (`eqCrearApp`) dentro de la pestaña, en su Shadow DOM, con los datos ya leídos; la app arranca en el último mes (`eqMesesDeFilas`). Sin citas, el cuadro con su aviso. La pantalla aparte sigue.
 - **Pruebas:** `faseEQ4` ajustada. No se recargó Equidad.
+
+## Gestión STA: sin «Cargar histórico» y trazabilidad de 10 gestiones (Fase STA20) (v1.311.2, 2026-12-01)
+
+- **Pedido de Edwin (01/12):** quitar el botón «Cargar histórico» y que la trazabilidad de la descarga llegue a 10 gestiones (llegaba a 3).
+- **Causa:** no había tope; las columnas salían hasta la gestión más larga de los datos (hoy 3).
+- **Cambio (por el generador `scripts/orlant/generar-sta.js`):** sin la tarjeta ni sus eventos (la ruta del servidor sigue); `maxHistorial` arranca en 10 (más si un caso tiene más).
+- **Pruebas:** `faseSTA19` ajustada (+1). No se recargó STA.
