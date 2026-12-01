@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.313.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.314.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -652,6 +652,7 @@ mismo orden):
 - Fase N21 — ORLANT real ago–oct y CDR de noviembre con la API (se quedan; llamadas idénticas a lo manual); réplica de Aurora, AHT jun–oct desde cdr_1; arreglo del Historial en el script de Aurora (solo scripts y docs, 2026-12-01)
 - Fase N22 — ORLANT real: una corrida al día a las 7:00 con el día anterior completo (antes cada 2 h); Probar con ID de skill; noviembre completo (24–30 faltaban) (v1.312.0, 2026-12-01)
 - Fase AU16 — Réplica de Aurora: Nivel de servicio de WhatsApp desde skill_10, festivos del CDR saltados por día y la API solo reemplaza sus skills (v1.313.0, 2026-12-01)
+- Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
 - Fase STA (parte 3) — Pendientes de la prueba local (devolver/pasar/quitar, filtros, búsqueda e histórico, aviso con gestión abierta, 768 px) y tema oscuro con contraste AA; guion para Edwin (v1.240.0, 2026-11-21)

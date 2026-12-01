@@ -33,6 +33,9 @@ function cc2Sync() {
   if (!_cc2.plantilla || _cc2.plantilla.id !== p.id) { _cc2.answers = {}; if (!_cc2.editId) _cc2.editId = null; }
   _cc2.plantilla = p;
   cc2Render();
+  if (typeof svBorradorBase === 'function') svBorradorBase(); // Fase CAL1: el formulario recién abierto
+  // Fase CAL1: si quedó un monitoreo sin guardar en este navegador (sesión vencida, página cerrada), se recupera.
+  if (!_cc2.editId && !Object.keys(_cc2.answers).length && typeof svBorradorRecuperar === 'function') svBorradorRecuperar();
   return true;
 }
 
@@ -356,11 +359,14 @@ async function cc2Guardar() {
   if (deEncuesta) Object.assign(body, cenCampoGuardar());
   var btn = document.getElementById('cc2-guardar');
   try {
+    // Fase CAL1: si la sesión venció (401), una ventana encima pide la contraseña y se reintenta con lo mismo.
     await withButtonLoading(btn, 'Guardando...', function () {
-      return editando ? apiRequest('PUT', '/monitoreos/' + _cc2.editId, body) : apiRequest('POST', '/monitoreos', body);
+      var enviar = function () { return editando ? apiRequest('PUT', '/monitoreos/' + _cc2.editId, body) : apiRequest('POST', '/monitoreos', body); };
+      return typeof svGuardarConReintento === 'function' ? svGuardarConReintento(enviar, typeof svReautenticar === 'function' ? svReautenticar : null) : enviar();
     });
   } catch (e) { showToast(e.message, 'error'); return; }
   showToast(editando ? 'Monitoreo actualizado' : 'Monitoreo guardado');
+  if (typeof svBorradorBorrar === 'function') svBorradorBorrar(); // Fase CAL1: ya está en el servidor
   cc2Limpiar();
   await loadCalData(_ccampana, _cmesFiltro || undefined);
   renderCalKpis();
@@ -368,6 +374,7 @@ async function cc2Guardar() {
 }
 
 function cc2Limpiar() {
+  if (typeof svBorradorBorrar === 'function') svBorradorBorrar(); // Fase CAL1: «Limpiar» descarta el borrador
   var salirEdicion = !!_cc2.editId;
   _cc2.answers = {}; _cc2.editId = null;
   if (salirEdicion) _calPlantillaElegida[_ccampana] = null;
@@ -403,6 +410,8 @@ function cc2Editar(m) {
   CC2_EXTRAS.forEach(function (k) { set(k, ex[k]); }); // Fase 322
   cc2ActualizarContadores(); // Fase 352
   cc2Pintar();
+  if (typeof svBorradorBase === 'function') svBorradorBase(); // Fase CAL1: lo guardado no cuenta como borrador
+  if (typeof svBorradorRecuperar === 'function' && svBorradorRecuperar()) return true; // Fase CAL1: cambios sin guardar de esta edición
   showToast('Editando el monitoreo de ' + textoFormatoNombre(m.asesor) + ' (' + (m.fecha || '-') + ')');
   return true;
 }

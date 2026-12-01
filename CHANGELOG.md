@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.314.0 — Diciembre 2026
+
+**Calidad: un monitoreo ya no se pierde si la sesión vence mientras se llena.**
+
+- Mientras el formulario de monitoreo está abierto y se está usando, la sesión se renueva sola antes de vencer.
+- El monitoreo se guarda como borrador en este computador cada pocos segundos; si se cierra la página o se vence la sesión, al volver a abrir «Calificar» se recupera. «Limpiar» lo descarta y al guardar se borra.
+- Si igual vence, al guardar sale una ventana encima para poner la contraseña (misma cuenta) y se guarda con lo que ya estaba lleno, sin salir de la página.
+
 ## v1.313.0 — Diciembre 2026
 
 **Clínica Aurora (réplica de pruebas): nivel de servicio de WhatsApp desde Wolkvox, festivos y solo sus líneas, como ORLANT.**
