@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.4 — Diciembre 2026
+
+**ORLANT: la tipificación de llamadas de Wolkvox se pide día por día.**
+
+- El detalle de llamadas de ORLANT se pide a Wolkvox de un día por consulta. Pedir 7 días de una vez tardaba más de 30 s y se cortaba.
+- Las corridas automáticas ya iban día por día: no cambian.
+
 ## v1.311.3 — Diciembre 2026
 
 **ORLANT: la carga automática de Wolkvox ya no borra Cancelaciones ni otras skills.**

@@ -98,7 +98,7 @@ test('«Ejecutar ahora» por tandas: solo días del mes cerrado pedido, y solo e
   const f = falso();
   const r = await auto.ejecutarAhora({ db, env: ENV, ahora: new Date('2026-12-01T15:00:00Z'), fetchImpl: f.fetch, logEvent: () => {}, destino: 'orlant_real', mes: '2026-11', desde: '2026-11-03', hasta: '2026-11-04', modulo: 'todos', leerInterruptor: async () => true, leerValor: async () => 'flujo,cdr', dormir: async () => {} });
   assert.equal(r.estado, 'ok', JSON.stringify(r.partes));
-  assert.deepEqual(f.apis, ['skill_1', 'skill_1', 'cdr_1'], 'un skill_1 por día; el CDR de la tanda en una consulta');
+  assert.deepEqual(f.apis, ['skill_1', 'skill_1', 'cdr_1', 'cdr_1'], 'un skill_1 por día; Fase N17: el CDR también, un día por consulta');
   assert.equal(n("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha IN ('2026-11-03', '2026-11-04')", R), 6);
   assert.equal(n("SELECT totalLlamadas n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = '2026-11-20'", R), 99, 'fuera de la tanda: carga manual intacta');
 });
@@ -112,4 +112,14 @@ test('lector de skill_10: ANSWER_TIME en segundos o HH:MM:SS; sin fecha o sin ti
   ], D.colaNivelWaOrlant);
   assert.deepEqual(t.filas, [['WHATSAPP ORLANT GENERAL', '2026-11-05', 10, 125]]);
   assert.equal(t.otras, 1); assert.equal(t.sinDato, 2);
+});
+
+// Fase N17 (OK del usuario, 01/12/2026): el cdr_1 de 7 días del ORLANT real pasó los 30 s; ahora un día por consulta.
+test('Fase N17: el CDR del ORLANT real va de un día por consulta (cada consulta con el mismo día de inicio y fin)', async () => {
+  assert.equal(D.DESTINOS.orlant_real.cdrDiasPorConsulta, 1);
+  const dias = [];
+  const f = { fetch: (url) => { const u = new URL(url); if (u.searchParams.get('api') === 'cdr_1') dias.push(u.searchParams.get('date_ini').slice(0, 8) + '-' + u.searchParams.get('date_end').slice(0, 8)); return ok({ code: 200, msg: '0 records were found', data: [] }); } };
+  const r = await M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-12-01T16:00:00Z'), mes: '2026-11', desde: '2026-11-09', hasta: '2026-11-11', fetchImpl: f.fetch, logEvent: () => {}, destino: 'orlant_real', franja: 'prueba n17', dormir: async () => {} });
+  assert.equal(r.consultas, 3);
+  assert.deepEqual(dias, ['20261109-20261109', '20261110-20261110', '20261111-20261111']);
 });
