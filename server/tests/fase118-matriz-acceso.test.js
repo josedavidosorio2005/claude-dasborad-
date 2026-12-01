@@ -166,7 +166,7 @@ declarar(['GET /orlant/sta/estado', 'GET /orlant/sta/resumen', 'POST /orlant/sta
 // cargarDatos y supervisor de ORLANT. Probado rol por rol en faseEQ2-equidad-profesionales.test.js.
 declarar(['GET /orlant/equidad/estado', 'GET /orlant/equidad/resumen', 'POST /orlant/equidad/cargas/:grupo', 'PUT /orlant/equidad/entidades', 'PUT /orlant/equidad/opciones'], 'skip'); // opciones: solo admin (faseEQ3)
 // Fase W10: la entrada B1 (POST /api/wolkvox/agente/flujo) se retiró con la réplica de MOBILIZE.
-declarar(['PUT /auth/password', 'POST /auth/logout', 'GET /seed-demo/estado', 'GET /guia-uso'], 'open');
+declarar(['PUT /auth/password', 'POST /auth/logout', 'POST /auth/renovar' /* Fase CAL1 */, 'GET /seed-demo/estado', 'GET /guia-uso'], 'open');
 declarar(['GET /users'], 'open'); // ver routes/usuarios.js: perms/lastLogin se redactan adentro, no 403
 declarar(['GET /historial', 'GET /historial/total' /* 25/11: el número de la tarjeta «Eventos» */, 'GET /seguridad/alertas'], 'admin');
 // Fase N1 (21/11/2026): tablero nuevo de ORLANT, en prueba, solo el administrador completo.

@@ -1980,6 +1980,11 @@ html[data-motion="off"] #gd-panels .aurora-kpi,html[data-motion="off"] #gd-panel
 .cc2-dlg{background:var(--c-surface);color:var(--c-text);border-radius:var(--r-lg);padding:20px;max-width:520px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,0.25)}
 .cc2-dlg h3{margin:0 0 10px;font-size:var(--fs-h3)}
 .cc2-dlg p,.cc2-dlg li{font-size:var(--fs-body);line-height:1.5}
+/* Fase CAL1: ventana «Tu sesión venció» (iniciar sesión sin salir del monitoreo) */
+.sv-campo{margin-top:10px}
+.sv-campo input{width:100%;box-sizing:border-box}
+.sv-campo input[readonly]{background:var(--c-surface-alt, var(--c-surface));color:var(--c-text-muted)}
+.sv-err{color:var(--c-danger-dark);font-size:var(--fs-small);margin:10px 0 0}
 .cc2-crit-sub{color:var(--c-text-muted);font-size:var(--fs-small)!important}
 @media (max-width:900px){
   .cc2-grid{grid-template-columns:minmax(0,1fr)}

@@ -241,6 +241,24 @@ router.put(
   })
 );
 
+// Fase CAL1 (bug de Calidad, 01/12/2026): renovar la sesión ANTES de que venza (el navegador lo pide solo con el
+// formulario de monitoreo abierto y con actividad). Exige un token válido (no vencido, no revocado, con la versión de
+// contraseña vigente, cuenta activa: requireActor); devuelve uno nuevo con los mismos datos y revoca el anterior.
+// Nunca para una sesión «ver como» (solo lectura, 30 min fijos).
+router.post(
+  '/auth/renovar',
+  requireActor,
+  wrap((req, res) => {
+    if (req.auth.verComo || req.auth.soloLectura) return res.status(403).json({ error: 'Una sesión «ver como» no se renueva' });
+    const a = req.auth;
+    const token = a.isMasterAdmin
+      ? signToken({ isMasterAdmin: true, rol: 'ADMIN' })
+      : signToken({ isMasterAdmin: false, userId: a.userId, rol: req.actor.rol, tokenVersion: a.tokenVersion });
+    revocarToken(a);
+    res.json({ token });
+  })
+);
+
 // Fase 113 (tema A): "cierre de sesion, si existe ese flujo" -- antes no
 // existia ningun endpoint de logout (JWT sin estado, el frontend solo
 // limpiaba variables en memoria). Se agrega este endpoint minimo SOLO para
