@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.1 — Diciembre 2026
+
+**ORLANT: Equidad profesionales se ve directo en su pestaña.**
+
+- La pestaña «Equidad profesionales» ya no es un botón: muestra la vista de una vez, en el último mes cargado.
+- La carga de bases y los datos no cambian.
+
 ## v1.311.0 — Noviembre 2026
 
 **ORLANT: los datos llegan solos desde Wolkvox, cada 2 horas (decisión de Edwin).**

@@ -23510,3 +23510,9 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   ORLANT se recalcula tras el Flujo.
 - **Pruebas:** `faseN15-orlant-real-api` (5); `faseN5`, `faseN6`, `faseN12`, `faseA1`, `faseA5`, `faseA24`, `faseAU1`,
   `faseAU11` y `faseAU12` ajustadas al nuevo destino.
+
+## Equidad profesionales directo en la pestaña (Fase EQ5) (v1.311.1, 2026-12-01)
+
+- **Pedido de Edwin (01/12):** Equidad salía como un botón; debe mostrar por defecto el último mes cargado.
+- **Cambio:** `_equidadRenderPanel` monta la app de Edwin (`eqCrearApp`) dentro de la pestaña, en su Shadow DOM, con los datos ya leídos; la app arranca en el último mes (`eqMesesDeFilas`). Sin citas, el cuadro con su aviso. La pantalla aparte sigue.
+- **Pruebas:** `faseEQ4` ajustada. No se recargó Equidad.

@@ -27,11 +27,13 @@ test('el cuadro: un botón con el título «Equidad profesionales» que abre la 
   assert.match(E.equidadCuadroHtml({ total: 1, meses: ['2026-11'], grupos: [{ nombre: '<b>x</b>' }] }), /&lt;b&gt;x&lt;\/b&gt;/, 'nombres escapados');
 });
 
-test('la pestaña pinta el cuadro (no la vista adentro) y la vista se abre en su pantalla con la misma app', () => {
+test('pedido de Edwin (01/12): con citas, la pestaña monta la vista adentro (último mes cargado); sin citas, el cuadro', () => {
   const js = leer('js/orlant-equidad.js');
   const panel = js.slice(js.indexOf('async function _equidadRenderPanel'), js.indexOf('// «Exportar»'));
-  assert.match(panel, /host\.innerHTML = equidadCuadroHtml\(datos\);/);
-  assert.ok(!/attachShadow/.test(panel), 'la pestaña ya no monta la vista adentro');
+  assert.match(panel, /host\.innerHTML = equidadCuadroHtml\(datos\); return;/, 'sin citas: el cuadro');
+  assert.match(panel, /attachShadow\(\{ mode: 'open' \}\)/, 'con citas: la vista adentro, en su Shadow DOM');
+  assert.match(panel, /eqCrearApp\(root, /);
+  assert.match(leer('js/orlant-equidad-app.js'), /T\.f\.mes=meses\[0\]\|\|''/, 'la vista arranca en el último mes cargado');
   const abrir = js.slice(js.indexOf('async function openOrlantEquidad'), js.indexOf('function closeOrlantEquidad'));
   assert.match(abrir, /_eqOv\.root\.innerHTML = _eqHojaCss\(\) \+ EQ_MARKUP;/);
   assert.match(abrir, /eqCrearApp\(_eqOv\.root, \{ estado: _eqCargarEstado \}\)/);
