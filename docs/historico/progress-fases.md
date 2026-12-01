@@ -23550,3 +23550,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Cambio (usuario, por escrito):** `desdeMes` del ORLANT real = `2026-08` (MOBILIZE sigue en noviembre). Antes de agosto, manual. CLAUDE.md actualizado.
 - **Scripts:** `faseN19-probar-meses-orlant.js` (sondeo); la carga acepta `--mes`, `--modulos` y `--probar`.
 - **Pruebas:** `faseN15` ajustada.
+
+## ORLANT real: saltar el día del CDR con «Validate dates entered» (Fase N20) (v1.311.7, 2026-12-01)
+
+- **Hallazgo:** la carga de octubre (01/12, 12:02) paró en el CDR del 12/10 con 404 «Validate dates entered», igual que el 02/11; los dos son festivos y sí tienen llamadas en el reporte 3. El Flujo y el WhatsApp de octubre quedaron idénticos a lo manual.
+- **Cambio (OK del usuario):** `saltarDiaValidate` en el ORLANT real: ese 404 exacto, en una consulta de un solo día, salta el día (anotado en el Historial); la Tipificación se escribe por tramos sin esos días (`segmentosSin`), así lo manual de ese día no se borra; su AHT tampoco se toca. Cualquier otro error sigue parando.
+- **Scripts:** la carga acepta `--meses` (un mes por tanda, foto antes y después de cada uno).
+- **Pruebas:** `faseN16` (+1).

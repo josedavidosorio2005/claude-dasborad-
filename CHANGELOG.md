@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.311.7 — Diciembre 2026
+
+**ORLANT: los festivos que Wolkvox rechaza ya no frenan la carga del detalle de llamadas.**
+
+- Si Wolkvox no entrega el detalle de llamadas de un día (pasa en festivos), ese día se salta: su tipificación y su AHT se quedan como estaban y la carga sigue con los demás días.
+- Los días saltados quedan anotados en el Historial. Cualquier otro error sigue deteniendo la carga.
+
 ## v1.311.6 — Diciembre 2026
 
 **ORLANT: la API de Wolkvox puede cargar desde agosto de 2026.**
