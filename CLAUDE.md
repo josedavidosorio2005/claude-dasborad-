@@ -269,12 +269,27 @@ asumir en qué quedó una fase anterior.
   - Encender: `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS=flujo,cdr,no_conectadas,whatsapp` en
     SSM, **solo el usuario** y después de N13–N14. Histórico ago–nov en tandas, 5 s entre consultas, al primer 403
     se para; después se compara con la real mes a mes.
-- **Estado para retomar (30/11/2026, 17:30):** N12 quedó en un **PR en BORRADOR, sin mergear** (rama
-  `faseN12-orlant-cada-2h`, ver `gh pr list`). Pasan las pruebas de Wolkvox en local (276) y la de N12 (3), pero la
-  suite completa no terminó y el CI quedó por ver. Retomar: revisar el CI, sacar el PR de borrador, mergear con
-  `--match-head-commit` y después N13 y N14. No se creó ni cambió nada en SSM ni en producción. Aurora: la revisión
-  programada del 01/12 a las 7:25 se perdió al apagar el PC; hacerla a mano (si la corrida de las 7:00 respondió,
-  cargar jun–oct del AHT con `cdr_1`; si dio 403, no insistir).
+- **Excepción escrita (AUTORIZADA POR EDWIN, 01/12/2026, transmitida por escrito por el usuario; Fase N15):** la API
+  de Wolkvox va **DIRECTO al ORLANT real** («ORLANT»), sin pasar por la réplica y sin pruebas previas. Reemplaza N13 y
+  N14 (la réplica de ORLANT ya no corre en el programador; sus datos siguen ahí, sin tocar).
+  - **Fuentes exactas** (operación `inconexion-orlant`):
+    - Tráfico de llamadas: `skill_1` (reporte 3), skills CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y
+      REGIMEN ESPECIALES.
+    - Tráfico de WhatsApp: el mismo `skill_1`, CONFIRMACIONES y todos los skills que digan WHATSAPP.
+    - Nivel de servicio de WhatsApp: `skill_10` («10. Detalle de llamadas contestadas»), cada skill que diga WHATSAPP
+      (sin Confirmaciones), ANSWER_TIME en segundos, por cola (rangos de la pestaña).
+    - Tipificación de llamadas: `cdr_1`. Tipificación de WhatsApp: `chat_1`. Dos bases separadas.
+    - Sin filtro de agentes (en ORLANT todos son de Inconexión; el filtro de agentes propios es solo de Aurora).
+    - Siguen solos (calculados): Total tráfico, Llamadas y WhatsApp de salida, Efectividad de citas y Gestión base
+      STA. Siguen por carga de base: Agendamiento, Inasistencia, Calidad y Equidad de profesionales.
+  - **Reglas:** nunca `skill_7`; 5 s entre consultas, sin ráfagas; al primer 403 (o 401/429) se para y no se vuelve a
+    consultar ese día; cada 2 horas con el día actual (a las 00:05 cierra el día anterior); solo desde noviembre de
+    2026; respaldo antes de reemplazar; datos sensibles de `cdr_1`, `chat_1` y `skill_10` descartados en memoria.
+    «Ejecutar ahora» (solo administrador): un mes cerrado o una tanda de días de ese mes.
+  - **La carga manual sigue funcionando** (si Wolkvox bloquea, se carga a mano): la API solo reemplaza el día o la tanda
+    que pide. No recargar Equidad de octubre, STA ni Calidad.
+  - **Encendido:** `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, solo el usuario.
+  - Otro cliente u otro reporte = autorización nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.

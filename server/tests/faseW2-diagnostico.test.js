@@ -62,7 +62,7 @@ test('estado: el diagnostico no sale para nadie mas (403) ni para el Mobilize re
   const s = await request(app).get('/api/wolkvox/estado?campana=' + encodeURIComponent(R)).set(H(supervisor));
   assert.equal(s.status, 403);
   assert.ok(!s.text.includes('diagnostico'));
-  const m = await request(app).get('/api/wolkvox/estado?campana=ORLANT').set(H(admin)); // Fase W10: el MOBILIZE real ya tiene panel
+  const m = await request(app).get('/api/wolkvox/estado?campana=SURA').set(H(admin)); // Fase W10: el MOBILIZE real ya tiene panel; Fase N15: el ORLANT real también
   assert.equal(m.status, 404);
   assert.ok(!m.text.includes('diagnostico'));
 });

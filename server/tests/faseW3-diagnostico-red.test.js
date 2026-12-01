@@ -91,7 +91,7 @@ test('«Probar conexión» con falla de red: la causa va al log, al Historial y 
 
 test('diagnóstico: solo administrador y solo la réplica (cliente 403, otra campaña 404)', async () => {
   assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(cliente)).send({ campana: R })).status, 403);
-  assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'ORLANT' })).status, 404); // Fase W10: el panel pasó al MOBILIZE real; el ORLANT real sigue sin él
+  assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'SURA' })).status, 404); // Fase W10: el panel pasó al MOBILIZE real; Fase N15: el ORLANT real también lo tiene
   assert.equal((await request(app).post('/api/wolkvox/diagnostico-red').send({ campana: R })).status, 401);
   assert.equal(red.llamadas.length, 0, 'sin permiso no se toca la red');
 });

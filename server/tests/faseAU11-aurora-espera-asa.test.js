@@ -21,7 +21,7 @@ auto.asegurarTablas(db);
 
 test('destino: solo la réplica de Aurora saca la espera del ASA', () => {
   assert.equal(D.DESTINOS.aurora_replica.esperaDesdeAsa, true);
-  for (const k of Object.keys(D.DESTINOS)) if (k !== 'aurora_replica' && k !== 'orlant_replica') assert.ok(!D.DESTINOS[k].esperaDesdeAsa, k); // Fase N12: ORLANT también
+  for (const k of Object.keys(D.DESTINOS)) if (k !== 'aurora_replica' && k !== 'orlant_replica' && k !== 'orlant_real') assert.ok(!D.DESTINOS[k].esperaDesdeAsa, k); // Fase N12: ORLANT también
 });
 
 test('Flujo de skill_1: la espera es el ASA truncado; sin ASA no se inventa', async () => {

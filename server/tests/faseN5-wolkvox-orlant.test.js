@@ -77,22 +77,24 @@ test('migración: crea la réplica interna de ORLANT con su tablero, vacía; ORL
   if (orl) assert.notEqual(JSON.parse(orl.parametros || '{}').interno, true, 'ORLANT real no es interno');
 });
 
-test('operación por campaña: las réplicas y (Fase W10) el MOBILIZE real; el ORLANT real nunca', () => {
+test('operación por campaña: las réplicas, (Fase W10) el MOBILIZE real y (Fase N15, Edwin 01/12/2026) el ORLANT real', () => {
   assert.equal(wv.operacionDeCampana(R), 'ORLANT');
   assert.equal(wv.operacionDeCampana('MOBILIZE PRUEBAS API'), null); // Fase W10: borrada
-  assert.equal(wv.operacionDeCampana('ORLANT'), null);
+  assert.equal(wv.operacionDeCampana('ORLANT'), 'ORLANT'); // Fase N15
+  assert.equal(wv.operacionDeCampana('SURA'), null);
   assert.equal(wv.operacionDeCampana('MOBILIZE'), 'MOBILIZE'); // Fase W10: el panel pasó al real
   assert.ok(Object.isFrozen(wv.OPERACION_DE_CAMPANA));
 });
 
 // Fase N6 (23/11): la réplica de ORLANT pasa a ser un destino (apagado); MOBILIZE sigue igual.
 test('MOBILIZE sin cambios: sus dos destinos siguen de MOBILIZE; ORLANT solo como réplica', () => {
-  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'aurora_replica']); // Fase AU2: + la réplica de Aurora (apagada) // Fase W10: sin la réplica de MOBILIZE
+  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica']); // Fase N15: + el ORLANT real // Fase AU2: + la réplica de Aurora (apagada) // Fase W10: sin la réplica de MOBILIZE
   assert.equal(D.operacionDe('real'), 'MOBILIZE');
   assert.equal(D.operacionDe('orlant_replica'), 'ORLANT');
   assert.equal(wvAuto.OPERACION, 'MOBILIZE');
   assert.throws(() => D.destino('orlant'), /no permitido/);
-  assert.ok(!D.CAMPANAS_PERMITIDAS.includes('ORLANT'), 'nunca el ORLANT real');
+  assert.equal(D.operacionDe('orlant_real'), 'ORLANT'); // Fase N15
+  assert.ok(D.CAMPANAS_PERMITIDAS.includes('ORLANT'), 'Fase N15: el ORLANT real, por decisión de Edwin');
 });
 
 test('contador del día por operación: gastar de ORLANT no toca el de MOBILIZE', () => {
@@ -162,12 +164,12 @@ test('«Ejecutar ahora» en la réplica de ORLANT apagada: 409 y ninguna consult
   assert.equal(fetchLlamadas.length, 0);
 });
 
-test('solo el administrador: el cliente con el permiso marcado recibe 403; el ORLANT real no tiene Wolkvox (404)', async () => {
+test('solo el administrador: el cliente con el permiso marcado recibe 403; otro cliente no tiene Wolkvox (404)', async () => {
   for (const [m, url, body] of [['get', '/api/wolkvox/estado?campana=' + encodeURIComponent(R)], ['post', '/api/wolkvox/diagnostico-red', { campana: R }], ['post', '/api/wolkvox/probar', { campana: R }]]) {
     const r = await request(app)[m](url).set(H(cliente)).send(body);
     assert.equal(r.status, 403, m + ' ' + url);
   }
-  const real = await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'ORLANT' });
+  const real = await request(app).post('/api/wolkvox/diagnostico-red').set(H(admin)).send({ campana: 'SURA' }); // Fase N15: el ORLANT real sí tiene Wolkvox
   assert.equal(real.status, 404);
   assert.equal(red.llamadas.length, 0);
   assert.equal(fetchLlamadas.length, 0);

@@ -642,7 +642,7 @@ mismo orden):
 - Fase AU12 — Réplica de Aurora: AHT desde el detalle de llamadas (cdr_1, promedio de time_seg de entrada contestadas, sin constantes); skill_7 fuera de la carga automática; título «calculado desde el detalle de llamadas» (v1.308.0, 2026-11-30)
 - Fase AU13 — Réplica de Aurora: «Llamadas y WhatsApp de salida» y «Total tráfico» con los datos de la API; WhatsApp de salida en 0, «pendiente definición de colas» (v1.309.0, 2026-11-30)
 - Fase AU14 — Réplica de Aurora: Agendas, Inasistencia y Encuestas leyendo (solo lectura) la Aurora real (v1.310.0, 2026-11-30)
-- Fase N12 — Réplica de ORLANT: consulta cada 2 horas, día por día, sin skill_7, 5 s entre consultas; espera del ASA y AHT desde cdr_1 (v1.311.0, 2026-11-30)
+- Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
 - Fase STA (parte 3) — Pendientes de la prueba local (devolver/pasar/quitar, filtros, búsqueda e histórico, aviso con gestión abierta, 768 px) y tema oscuro con contraste AA; guion para Edwin (v1.240.0, 2026-11-21)
 - Fase A31 — Primeras franjas del MOBILIZE real con la API (21/11 00:05 y 7:00): noviembre real = réplica día por día, respaldo del manual guardado (8/25/67/35/33), julio y octubre intactos; corrección de horas de la A28 y sondeo nov/2025–jun/2026 (solo docs, 2026-11-21)

@@ -9,14 +9,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## v1.311.0 — Noviembre 2026
 
-**Réplica de ORLANT (pruebas con la API): se actualiza cada 2 horas.**
+**ORLANT: los datos llegan solos desde Wolkvox, cada 2 horas (decisión de Edwin).**
 
-- Cuando se encienda, la réplica de ORLANT trae de Wolkvox el día de hoy cada 2 horas, y a las 00:05 cierra el día
-  anterior. Cada vez reemplaza solo ese día.
-- El tiempo de espera sale del ASA y el AHT del detalle de llamadas, como en la réplica de Aurora. Ya no usa el
-  reporte por hora de Wolkvox.
-- Sigue apagada hasta que se encienda. El ORLANT real no cambia.
-
+- Cuando se encienda, ORLANT trae de Wolkvox el día de hoy cada 2 horas, y a las 00:05 cierra el día anterior. Cada
+  vez reemplaza solo ese día.
+- Tráfico de llamadas (3P, General y Régimen especiales), Tráfico de WhatsApp (Confirmaciones y las colas de
+  WhatsApp), Nivel de servicio de WhatsApp por cola, y la Tipificación de llamadas y de WhatsApp.
+- Total tráfico, Salida, Efectividad de citas y Gestión base STA se calculan solos con esos datos. Agendamiento,
+  Inasistencia, Calidad y Equidad siguen con su carga de base.
+- Si Wolkvox bloquea, se puede seguir cargando a mano como siempre.
 
 **Réplica de Clínica Aurora (pruebas con la API): Agendas, Inasistencia y Encuestas.**
 

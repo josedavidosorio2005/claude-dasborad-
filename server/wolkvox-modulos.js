@@ -500,7 +500,7 @@ async function correrCdr(opts, partes, res) {
       partes.push(mes + ': AHT desde el detalle de llamadas en ' + nAht + ' filas del Flujo (' + llam + ' llamadas de entrada contestadas, ' + ax.porDia.size + ' días), con respaldo');
     }
     let filtroAu = null;
-    if (D.destino(opts.destino).filtros) { // Fase AU2: Aurora
+    if (D.destino(opts.destino).filtros && D.destino(opts.destino).filtros.agentes) { // Fase AU2: Aurora (N15: ORLANT, todos los agentes y skills)
       filtroAu = filtrarCdrAurora(opts.db, D.destino(opts.destino), data);
       data = filtroAu.data;
       if (filtroAu.aviso) { partes.push(mes + ': ' + filtroAu.aviso + ', sin cambios'); continue; }
@@ -749,6 +749,14 @@ async function correrWhatsapp(opts, partes, res) {
     res.consultas++;
     let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
+      const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
+      data = null;
+      if (r.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(r.error).slice(0, 120) + '), sin cambios'); return; }
+      res.meses.push({ mes, filas: r.insertadas });
+      partes.push(mes + ': Tipificación de WhatsApp: ' + r.llegaron + ' chats → ' + r.insertadas + ' filas' + (r.fuera ? ' (' + r.fuera + ' de otro día o mes fuera)' : '') + ' (reemplazó ' + r.borradas + ', con respaldo)');
+      continue;
+    }
     const llegaron = data.length;
     let tipAu = null;
     if (dest.filtros) { // Fase AU2: solo los 3 skills de WhatsApp; la Tipificación además solo con los agentes elegidos
@@ -819,6 +827,71 @@ function filtrarChatsAurora(db, dest, data, mapa) {
     tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: conAgente.length - deInconexion.length },
   };
 }
+// Fase N15 (Edwin, 01/12/2026): ORLANT real. La Tipificación de WhatsApp sale de chat_1 («1. Chats»), todos los chats y
+// todos los agentes (en ORLANT todos son de Inconexión), solo con las columnas de la hoja (ni cliente, ni teléfono, ni
+// comentarios). Reemplaza solo los días pedidos (`rg`).
+function tipificacionChatsOrlant(opts, data, mapa, mes, rg, archivo) {
+  const llegaron = data.length;
+  const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(data.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
+    if (api === 'skill_name') { const sn = _v(r || {}, 'skill_name'); return !_vacio(sn) ? sn : (mapa.get(String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim()) || ''); }
+    const v = _v(r || {}, api);
+    return v === undefined || v === null ? '' : v;
+  })));
+  const t = tipificacionChatsMes(hoja, mes);
+  if (t.error) return { error: t.error };
+  const filas = t.filas.filter((f) => String(f[1]).slice(0, 10) >= rg.desde && String(f[1]).slice(0, 10) <= rg.hasta);
+  const fuera = t.fuera + (t.filas.length - filas.length);
+  if (!filas.length) return { llegaron, insertadas: 0, borradas: 0, fuera };
+  const w = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: archivo, cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta });
+  return { llegaron, insertadas: w.insertadas, borradas: w.borradas, fuera };
+}
+
+// Fase N15 (Edwin, 01/12/2026): Nivel de servicio de WhatsApp de ORLANT (pestaña aparte, por rangos de minutos) desde
+// skill_10 («10. Detalle de llamadas contestadas»): cada fila contestada de un skill que diga WHATSAPP (sin
+// Confirmaciones) → [cola, fecha, hora, ANSWER_TIME en segundos] en whatsapp_tiempos. Solo esos cuatro datos.
+function _segundosRespuesta(v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+  const t = String(v).trim();
+  const m = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(t);
+  if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+function tiemposNivelWhatsapp(data, esCola) {
+  const filas = []; let otras = 0, sinDato = 0;
+  for (const r of data) {
+    if (!r || typeof r !== 'object') { sinDato++; continue; }
+    const cola = String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name')).trim();
+    if (!cola || !esCola(cola)) { otras++; continue; }
+    const fh = _waFechaHora(_v(r, 'date') !== undefined ? _v(r, 'date') : _v(r, 'date_ini'));
+    const seg = _segundosRespuesta(_v(r, 'answer_time'));
+    if (!fh || seg === null) { sinDato++; continue; }
+    filas.push([cola, fh.fecha, fh.hora, seg]);
+  }
+  return { filas, otras, sinDato };
+}
+async function correrWhatsappNivel(opts, partes, res) {
+  const dest = D.destino(opts.destino);
+  if (!dest.colaNivelWa) { partes.push('sin colas de nivel de servicio para esta campaña'); return; }
+  const { cargarWhatsappTiempos } = require('./whatsapp-tiempos');
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    const rg = _auto().rangoEscritura(entrada);
+    res.consultas++;
+    let { data } = await _pedir(opts, 'skill_10', dias[0], dias[dias.length - 1]);
+    if (!data.length) { partes.push(mes + ': Wolkvox no trajo contestadas, sin cambios'); continue; }
+    const t = tiemposNivelWhatsapp(data, dest.colaNivelWa);
+    data = null;
+    const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
+    const fuera = t.filas.length - filas.length;
+    if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
+    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas });
+    res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
+    partes.push(mes + ': Nivel de servicio de WhatsApp: ' + w.insertadas + ' contestadas (' + t.otras + ' de otros skills fuera' + (fuera ? ', ' + fuera + ' de otro día' : '') + (t.sinDato ? ', ' + t.sinDato + ' sin dato' : '') + '; reemplazó ' + w.borradas + ', con respaldo)');
+  }
+}
+
 // Hoja de chats → filas de Tipificación del mes (las de otro mes quedan fuera y se cuentan).
 function tipificacionChatsMes(hoja, mes) {
   if (hoja.length < 2) return { filas: [], fuera: 0 };
@@ -835,6 +908,7 @@ const MODULOS = {
   encuesta: { api: 'diagram_4', descripcion: 'Encuesta (HistIVR) sin teléfono ni comentarios', correr: correrEncuesta }, // Fase A11
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
+  whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME), solo ORLANT real', correr: correrWhatsappNivel }, // Fase N15
   whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
 };
 function modulosDe(valor) {
@@ -871,13 +945,13 @@ async function correrModulo(nombre, opts) {
   const OPERACION = dest.operacion; // Fase N5: del destino
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
-  const meses = A.planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
+  const meses = A.planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
   // Fase AU9: en Aurora, flujo_hora pide un día por consulta (hasta 31 por mes).
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada }, partes, res);
+    await mod.correr({ db, env, ahora, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada }, partes, res);
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';
@@ -967,6 +1041,7 @@ async function diagnosticoAhtCdr(opts) {
 }
 
 module.exports = {
+  tiemposNivelWhatsapp, tipificacionChatsOrlant, // Fase N15
   diagnosticoAhtCdr, // Fase AU11
   ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
   tramosCdr, consultasCdrPorMes, // Fase AU3

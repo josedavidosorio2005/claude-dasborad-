@@ -23495,3 +23495,18 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   filas de otro día); un 404 de un día sin llamadas en el Flujo es «sin registros»; `flujo_hora` fuera de ORLANT;
   `ahtDesdeCdr` por día y skill; `dormir` en «Ejecutar ahora».
 - **Pruebas:** `faseN12-orlant-cada-2h` (3); `faseN6`, `faseN3b`, `faseA20`, `faseAU11` y `faseAU12` ajustadas.
+
+## Wolkvox directo al ORLANT real (Fase N15, mismo PR que N12, v1.311.0, 2026-12-01)
+
+- **Decisión de Edwin (01/12, por escrito del usuario):** la API va directo al ORLANT real, sin réplica, con entrega
+  para el 02/12. Fuentes: Flujo y Tráfico de WhatsApp de `skill_1` (reporte 3), nivel de servicio de WhatsApp de
+  `skill_10` (ANSWER_TIME), Tipificación de `cdr_1` (llamadas) y `chat_1` (WhatsApp); sin filtro de agentes.
+- **Cambio:** destino nuevo `orlant_real` (campaña «ORLANT», no interna, desde 2026-11, mismo interruptor y lista que
+  tenía la réplica); el reloj de cada 2 horas pasa de la réplica al real. Filtros por nombre (sin tildes): skills de
+  llamadas de Edwin; colas de tráfico de WhatsApp (WHATSAPP o CONFIRMACIONES); colas de nivel de servicio (WHATSAPP sin
+  Confirmaciones). Módulo nuevo `whatsapp_nivel` (`skill_10` → `whatsapp_tiempos`). En ORLANT, `chat_1` solo escribe la
+  Tipificación de WhatsApp. Al primer 401/403/429 la corrida se para y el destino no vuelve a consultar ese día (ni
+  «Ejecutar ahora»). «Ejecutar ahora» del real por mes cerrado o por tanda de días (`desde`/`hasta`). El «resumen» de
+  ORLANT se recalcula tras el Flujo.
+- **Pruebas:** `faseN15-orlant-real-api` (5); `faseN5`, `faseN6`, `faseN12`, `faseA1`, `faseA5`, `faseA24`, `faseAU1`,
+  `faseAU11` y `faseAU12` ajustadas al nuevo destino.

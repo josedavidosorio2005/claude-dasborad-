@@ -26,7 +26,8 @@ function operacionPermitida(req, res, campana) {
   const op = typeof campana === 'string' ? wv.operacionDeCampana(campana) : null;
   // Fase W10: una réplica tiene que ser interna; el MOBILIZE real tiene que existir y NO ser interno.
   const D = require('../wolkvox-destinos');
-  const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : esCampanaInterna(db, campana);
+  // Fase N15: el ORLANT real tiene que existir y NO ser interno (como el MOBILIZE real).
+  const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : campana === D.CAMPANA_ORLANT ? D.campanaLista(db, D.DESTINOS.orlant_real) : esCampanaInterna(db, campana);
   if (!op || !ok) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
   return op;
 }
@@ -47,7 +48,7 @@ router.get(
     // MOBILIZE y, desde la Fase N6, ORLANT (apagada hasta WOLKVOX_ORLANT_AUTO_ACTIVO=1).
     const wvAuto = require('../wolkvox-auto');
     const D = require('../wolkvox-destinos');
-    const dest = D.destinoInterno(req.query.campana);
+    const dest = D.destinoAuto(req.query.campana); // Fase N15: + ORLANT real
     const autoDisponible = !!dest && dest.operacion === op;
     // Fase W10: el MOBILIZE real muestra el estado de SU consulta automática (solo lectura: sin «Ejecutar ahora»).
     const destEstado = autoDisponible ? dest : (req.query.campana === D.CAMPANA_REAL ? D.DESTINOS.real : null);
@@ -185,8 +186,8 @@ router.post(
     if (!op) return;
     const wvAuto = require('../wolkvox-auto');
     const D = require('../wolkvox-destinos');
-    // Fase N6: solo una réplica (destino interno) de la misma operación; nunca un real.
-    const dest = D.destinoInterno(b.campana);
+    // Fase N6: solo una réplica (destino interno) de la misma operación. Fase N15: o el ORLANT real (Edwin, 01/12/2026).
+    const dest = D.destinoAuto(b.campana);
     if (!dest || dest.operacion !== op) return res.status(404).json({ error: 'Esta campaña no tiene consulta automática' });
     const modulo = b.modulo === undefined ? 'flujo' : b.modulo;
     if (modulo !== 'flujo' && modulo !== 'todos' && !Object.prototype.hasOwnProperty.call(require('../wolkvox-modulos').MODULOS, modulo)) return res.status(400).json({ error: 'Ese módulo no existe', codigo: 'parametro' });
@@ -194,6 +195,8 @@ router.post(
     // Fase A20: `mes` (AAAA-MM) pide un mes pasado completo (hasta 12 atrás); «todos» exige mes.
     if (b.mes !== undefined && !wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
     if (modulo === 'todos' && b.mes === undefined) return res.status(400).json({ error: '«todos» necesita un mes', codigo: 'parametro' });
+    // Fase N15: tanda de días (desde/hasta, AAAA-MM-DD del mismo mes cerrado), solo para el ORLANT real.
+    if ((b.desde !== undefined || b.hasta !== undefined) && (!dest.ejecutarAhora || !wvAuto.planTanda(b.mes, b.desde, b.hasta))) return res.status(400).json({ error: 'desde y hasta deben ser días (AAAA-MM-DD) del mes pedido, ya cerrado', codigo: 'parametro' });
     let maxConsultas;
     if (b.maxConsultas !== undefined) {
       maxConsultas = Number(b.maxConsultas);
@@ -203,12 +206,13 @@ router.post(
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 60000) + ' min antes de volver a ejecutar', codigo: 'espera' });
     _ultimaEjecucion.set(op, Date.now());
     const r = await wvAuto.ejecutarAhora({
-      db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: b.mes, destino: dest,
+      db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: b.mes, desde: b.desde, hasta: b.hasta, destino: dest,
       fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, leerValor: req.app.locals.wolkvoxValor,
       dormir: req.app.locals.wolkvoxDormir, // Fase N12: en las pruebas, sin esperar los 5 s
     });
     if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: r.porLista ? 'El Flujo está apagado (no está «flujo» en ' + dest.modulos + ' en SSM)' : modulo === 'flujo' || modulo === 'todos' || dest !== D.DESTINOS.replica ? 'La consulta automática está apagada (' + dest.interruptor + ' no es 1 en SSM)' : 'El módulo ' + modulo + ' está apagado (no está en ' + dest.modulos + ' en SSM)' });
     if (r.estado === 'no_permitido') return res.status(400).json({ ok: false, codigo: 'parametro', error: 'Ese módulo no está autorizado para esta campaña' });
+    if (r.estado === 'bloqueada_403') return res.status(409).json({ ok: false, codigo: 'bloqueada_403', error: 'Wolkvox rechazó una consulta hoy (403): no se insiste hasta mañana; carga a mano si hace falta' });
     if (r.estado === 'ocupada') return res.status(409).json({ ok: false, codigo: 'ocupada', error: 'Ya hay una corrida en curso' });
     if (r.estado === 'sin_interruptor') return res.status(503).json({ ok: false, codigo: 'sin_interruptor', error: 'No se pudo leer el interruptor en SSM; no se consultó' });
     res.json({ ok: r.estado === 'ok', estado: r.estado, error: r.error || null, consultas: r.consultas, meses: r.meses, partes: r.partes, mes: b.mes || null, detalle: r.detalle, usoHoy: wv.usoDelDia(db, op), tope: wv.topeDiario() });

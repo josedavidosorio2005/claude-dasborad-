@@ -8,8 +8,8 @@ const { db } = require('./helpers');
 const auto = require('../wolkvox-auto');
 const D = require('../wolkvox-destinos');
 
-const R = 'ORLANT PRUEBAS API';
-const SK = 'SKILL INVENTADA N12';
+const R = 'ORLANT'; // Fase N15 (Edwin, 01/12/2026): el reloj de la N12 corre ahora en el ORLANT real
+const SK = 'CALL INBOUND ORLANT GENERAL';
 const ENV = { NODE_ENV: 'test', WOLKVOX_ORLANT_TOKEN: 'TOKEN-FALSO-N12-no-es-real', WOLKVOX_ORLANT_SERVIDOR: 'servidorfalson12', WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'flujo,cdr,flujo_hora' };
 const ok = (c) => Promise.resolve({ status: 200, json: () => Promise.resolve(c) });
 auto.asegurarTablas(db);
@@ -34,7 +34,7 @@ async function tick(ahora, f, pausas) {
 }
 
 test('destino y reloj: ORLANT cada 2 horas, sin skill_7; MOBILIZE y Aurora con sus franjas de siempre', () => {
-  const o = D.DESTINOS.orlant_replica;
+  const o = D.DESTINOS.orlant_real;
   assert.equal(D.moduloPermitido(o, 'flujo_hora'), false);
   assert.equal(o.esperaEntreConsultasMs, 5000);
   assert.deepEqual(auto.HORAS_CADA_2H, [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]);
@@ -61,7 +61,7 @@ test('corrida de las 10:00: solo HOY, 5 s entre consultas, sin skill_7; reemplaz
   assert.equal(db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = '2026-11-10'").get(R).n, 1);
 });
 
-test('a las 7:00 (franja de MOBILIZE y Aurora) la réplica de ORLANT no corre', async () => {
+test('a las 7:00 (franja de MOBILIZE y Aurora) el ORLANT real no corre', async () => {
   const f = falso();
   await tick(new Date('2026-11-11T12:05:00Z'), f, []);
   assert.deepEqual(f.apis, []);
