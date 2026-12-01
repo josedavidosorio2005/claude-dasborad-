@@ -23575,3 +23575,9 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Tipificación de noviembre:** llamadas = `cdr_1` (API 15.146 filas → 15.074; días 02 y 16 rechazados por Wolkvox, festivos); WhatsApp 8–30 = `chat_1` (2.611 + 6.125 = 8.736, igual al tablero), 1–7 manual.
 - **Cambio (pedido de Edwin):** `orlant_real` con `horasProgramadas: [7]` y `diaAnterior: true` (antes `cadaDosHoras`): una corrida al día, 7:00, ayer completo. Aurora y MOBILIZE sin cambios. «Probar» devuelve `skillsConId` (ID · nombre).
 - **Pruebas:** `faseN22-orlant-7am-dia-anterior` (2) y N3b, N6, N12, N15, N16 ajustadas al nuevo horario.
+
+## Réplica de Aurora como el ORLANT real (Fase AU16) (v1.313.0, 2026-12-01)
+
+- **Pedido del usuario (01/12, por escrito):** terminar la réplica «CLINICA AURORA PRUEBAS API» con lo aprendido en ORLANT (N15–N20). El Aurora real no se toca; horario 00:05, 7:00 y 13:00 sin cambios.
+- **Cambio:** `aurora_replica` con `whatsapp_nivel` (skill_10, colas WHATSAPP sin Confirmaciones de los skills de Edwin), `tiemposDesdeSkill10` (chat_1 ya no escribe tiempos; sigue con Tráfico y Tipificación de WhatsApp, que ya estaba desde AU2), `colasPropiasWa` (los tiempos solo reemplazan sus 3 colas), `saltarDiaValidate` (el 404 «Validate dates entered» de un tramo de 7 días se parte en días y salta solo el festivo) y `soloSkillFlujo` (el Flujo solo reemplaza LINEA DE ENTRADA). CLAUDE.md actualizado.
+- **Pruebas:** `faseAU16-aurora-como-orlant` (5).

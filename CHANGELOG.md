@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.313.0 — Diciembre 2026
+
+**Clínica Aurora (réplica de pruebas): nivel de servicio de WhatsApp desde Wolkvox, festivos y solo sus líneas, como ORLANT.**
+
+- El nivel de servicio de WhatsApp de la réplica sale del reporte de contestadas de Wolkvox (tiempo de respuesta por cola), igual que en ORLANT.
+- Si Wolkvox no entrega el detalle de llamadas de un festivo, ese día se salta (queda anotado) y la carga sigue con los demás.
+- La carga automática solo reemplaza las líneas de la réplica. La Clínica Aurora real no cambia.
+
 ## v1.312.0 — Diciembre 2026
 
 **ORLANT: la consulta automática de Wolkvox corre una vez al día, a las 7:00, con el día anterior completo.**

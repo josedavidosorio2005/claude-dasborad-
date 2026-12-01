@@ -503,6 +503,19 @@ async function correrCdr(opts, partes, res) {
         // Fase N20 (OK del usuario, 01/12/2026): en el ORLANT real, el 404 «Validate dates entered» del CDR de UN día
         // (pasó en festivos: 12/10 y 02/11) salta ese día; su tipificación y su AHT se quedan como estaban (manual).
         if (saltarDiaCdr(dest, tramo, e)) { diasSaltados.push(tramo[0]); continue; }
+        // Fase AU16: en un destino por tramos de varios días (réplica de Aurora), ese mismo 404 parte el tramo en días:
+        // cada día se pide solo (con la espera entre consultas) y solo el día con «Validate dates entered» se salta.
+        if (saltarDiaCdr(dest, [tramo[0]], e) && tramo.length > 1) {
+          for (const dia of tramo) {
+            if (esperaCdr) await dormirCdr(esperaCdr);
+            res.consultas++;
+            let rd;
+            try { rd = await _pedir(opts, 'cdr_1', dia, dia); } catch (e2) { if (saltarDiaCdr(dest, [dia], e2)) { diasSaltados.push(dia); continue; } if (tramoCdrSinLlamadas(opts.db, dest, mes, [dia], e2)) { tramosSinLlamadas.push(dia.slice(8)); continue; } throw e2; }
+            for (const x of rd.data) data.push(x);
+            if (rd.data.length && !campos.length) campos = wv.resumenSinValores(rd.cuerpo).campos;
+          }
+          continue;
+        }
         if (!tramoCdrSinLlamadas(opts.db, dest, mes, tramo, e)) throw e;
         tramosSinLlamadas.push(tramo.length === 1 ? tramo[0].slice(8) : tramo[0].slice(8) + '–' + tramo[tramo.length - 1].slice(8));
         continue;
@@ -805,6 +818,8 @@ async function correrWhatsapp(opts, partes, res) {
     }
     let h = hojaWhatsapp(data, mapa);
     data = null; // datos del cliente y demás datos crudos no se guardan ni se quedan en memoria
+    // Fase AU16: en la réplica de Aurora los tiempos del Nivel de servicio salen de skill_10 (módulo whatsapp_nivel), no de chat_1.
+    if (dest.tiemposDesdeSkill10) h.tiempos = [];
     // Fase AU3 (26/11, OK del usuario): Wolkvox puede traer chats que empezaron en otro mes (octubre de Aurora trajo 3
     // grupos día-cola de otro mes, p. ej. abiertos el 30/09 y cerrados en octubre). Esos chats se descartan y se dicen;
     // el mes solo se rechaza si NINGÚN chat cae en el mes pedido.
@@ -925,7 +940,7 @@ async function correrWhatsappNivel(opts, partes, res) {
     const fuera = t.filas.length - filas.length;
     if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
     // Fase N16: solo se reemplazan las colas de nivel de servicio (WHATSAPP sin Confirmaciones); las demás, intactas.
-    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: dest.colaNivelWa });
+    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: dest.colasPropiasWa || dest.colaNivelWa }); // Fase AU16: Aurora, sus 3 colas
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
     partes.push(mes + ': Nivel de servicio de WhatsApp: ' + w.insertadas + ' contestadas (' + t.otras + ' de otros skills fuera' + (fuera ? ', ' + fuera + ' de otro día' : '') + (t.sinDato ? ', ' + t.sinDato + ' sin dato' : '') + '; reemplazó ' + w.borradas + ', con respaldo)');
   }
@@ -947,7 +962,7 @@ const MODULOS = {
   encuesta: { api: 'diagram_4', descripcion: 'Encuesta (HistIVR) sin teléfono ni comentarios', correr: correrEncuesta }, // Fase A11
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
-  whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME), solo ORLANT real', correr: correrWhatsappNivel }, // Fase N15
+  whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME): ORLANT real y réplica de Aurora (AU16)', correr: correrWhatsappNivel }, // Fase N15
   whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
 };
 function modulosDe(valor) {

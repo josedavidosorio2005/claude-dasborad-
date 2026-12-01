@@ -420,6 +420,16 @@ asumir en qué quedó una fase anterior.
     La sub-pestaña AHT de la réplica dice «calculado desde el detalle de llamadas». **`skill_7` queda fuera de la
     carga automática** (el usuario quitó `flujo_hora` de `WOLKVOX_AURORA_AUTO_MODULOS`; dos ráfagas de `skill_7` dieron
     403 el 30/11). Pasar al Aurora real = autorización nueva por escrito.
+- **Réplica de Aurora como el ORLANT real (usuario, 01/12/2026, por escrito, Fase AU16):** solo en la réplica «CLINICA
+  AURORA PRUEBAS API» (el Aurora real sigue excluido):
+  - **Nivel de servicio de WhatsApp desde `skill_10`** (módulo `whatsapp_nivel`, ANSWER_TIME en segundos, por cola): los
+    skills de WhatsApp de Edwin que dicen WHATSAPP, sin Confirmaciones. `chat_1` sigue con el Tráfico y la Tipificación de
+    WhatsApp pero ya no escribe los tiempos. Se enciende añadiendo `whatsapp_nivel` a `WOLKVOX_AURORA_AUTO_MODULOS` (lo
+    hace el usuario).
+  - **Festivos del CDR:** el 404 «Validate dates entered» parte el tramo de 7 días en días y salta solo ese día (anotado
+    en el Historial); cualquier otro error sigue parando.
+  - **Solo sus skills:** el Flujo reemplaza solo LINEA DE ENTRADA y los tiempos solo sus 3 colas de WhatsApp.
+  - Mismas reglas de AU2 (5 s entre consultas, nada de `skill_7`, horario 00:05, 7:00 y 13:00 sin cambios).
 - **Réplica de Aurora con las pestañas de la real (usuario, 30/11/2026, por escrito, Fases AU13–AU14):** la réplica
   «CLINICA AURORA PRUEBAS API» tiene las pestañas de la Aurora real salvo Calidad (y sin Errores ni Líneas internas).
   - **Salida y Total tráfico (AU13):** de los datos de la API de la réplica. El **WhatsApp de salida queda en 0**
