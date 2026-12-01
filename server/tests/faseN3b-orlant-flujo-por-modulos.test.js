@@ -30,9 +30,9 @@ function crearFalso() {
   return f;
 }
 // 05/11/2026 07:05 Colombia: el Flujo pediría del 1 al 4 de noviembre.
-const AHORA = new Date('2026-11-05T13:05:00Z'); // Fase N12: 08:05, franja de cada 2 horas (pide HOY, 05/11)
+const AHORA = new Date('2026-11-06T12:05:00Z'); // Fase N22: 06/11 07:05, la franja del ORLANT real (pide AYER, 05/11)
 async function tick(env, falso, ahora) {
-  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-05 08%' OR franja LIKE '2026-11-05 07%'").run();
+  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-06 07%' OR franja LIKE '2026-11-05 07%'").run();
   const p = auto.iniciar(db, { reloj: () => ahora || AHORA, dormir: async () => {}, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: () => {} });
   try { return await p.tick(); } finally { p.detener(); }
 }

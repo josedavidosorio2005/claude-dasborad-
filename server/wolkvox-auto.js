@@ -80,10 +80,11 @@ function plan(ahora) {
 
 // Fase N12: el día de la corrida. A las 00:05 (hora 0) se cierra AYER; en las demás, HOY (incompleto: se
 // reemplaza en cada corrida). [{ mes, dias: [d], desde: d, hasta: d }]: solo ese día se escribe.
-function planDia(ahora) {
+// Fase N22: `diaAnterior` (ORLANT real, 7:00) = siempre AYER completo.
+function planDia(ahora, diaAnterior) {
   const hoy = fechaLimitesHoyColombia(ahora);
   let d = hoy;
-  if (horaColombia(ahora) === 0) {
+  if (diaAnterior || horaColombia(ahora) === 0) {
     const t = new Date(hoy + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); d = t.toISOString().slice(0, 10);
   }
   return [{ mes: d.slice(0, 7), dias: [d], desde: d, hasta: d }];
@@ -125,7 +126,7 @@ function planDe(opts) {
   // Fase N15: tanda de días de un mes cerrado («Ejecutar ahora» por tandas).
   if (opts && opts.mes && (opts.desde || opts.hasta)) return D.recortarPlan(opts.destino, planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) || []);
   // Fase N12: destino día por día (réplica de ORLANT), corrida programada: solo un día, con su rango de escritura.
-  if (opts && opts.programada && !opts.mes && opts.destino && D.destino(opts.destino).porDia) return D.recortarPlan(opts.destino, planDia(opts.ahora));
+  if (opts && opts.programada && !opts.mes && opts.destino && D.destino(opts.destino).porDia) return D.recortarPlan(opts.destino, planDia(opts.ahora, D.destino(opts.destino).diaAnterior));
   const base = opts && opts.mes ? (planMes(opts.mes, opts.ahora) || []) : plan(opts && opts.ahora);
   return D.recortarPlan(opts && opts.destino, base);
 }
@@ -522,10 +523,12 @@ function iniciar(db, deps) {
   async function tick() {
     if (_enCurso) return null;
     const ahora = reloj();
-    // Fase N12: dos relojes. El de siempre (00:05, 7:00, 13:00) para el MOBILIZE real y Aurora; cada 2 horas
-    // para la réplica de ORLANT. Cada uno se revisa una sola vez por franja.
+    // Fase N12: dos relojes. El de siempre (00:05, 7:00, 13:00) para el MOBILIZE real y Aurora; el del ORLANT real
+    // aparte. Fase N22 (Edwin, 01/12/2026): el del ORLANT real es solo las 7:00 (`horasProgramadas`), con el día
+    // anterior completo. Cada uno se revisa una sola vez por franja.
+    const orl = D.DESTINOS.orlant_real;
     const fb = franjaActual(ahora);
-    const f2 = franjaActual(ahora, HORAS_CADA_2H);
+    const f2 = franjaActual(ahora, orl.horasProgramadas || HORAS_CADA_2H);
     const tocaBase = !!fb && !revisadas.has(fb);
     const toca2h = !!f2 && !revisadas.has('2h ' + f2);
     if (!tocaBase && !toca2h) return null;
@@ -533,7 +536,10 @@ function iniciar(db, deps) {
     if (toca2h) revisadas.add('2h ' + f2);
     while (revisadas.size > 40) revisadas.delete(revisadas.values().next().value);
     const corrBase = tocaBase && !franjaYaCorrida(db, fb);
-    if (!corrBase && !toca2h) return null;
+    // Fase N22: una vez al día; si la franja ya quedó (reinicio por deploy dentro de la hora), cada reporte responde
+    // «ya_corrida» sin consultar (INSERT OR IGNORE de su franja).
+    const corrOrl = toca2h;
+    if (!corrBase && !corrOrl) return null;
     _enCurso = true;
     try {
       let r = null;
@@ -543,7 +549,7 @@ function iniciar(db, deps) {
       if (corrBase) r = await correrReal({ db, env, ahora, franja: fb, deps, leer });
       // Fase N6 / N12: la réplica de ORLANT, cada 2 horas, con SU interruptor (apagada: no deja rastro).
       // Fase N15 (Edwin, 01/12/2026): el ORLANT REAL (ya no la réplica), con el mismo interruptor y lista.
-      if (toca2h) await correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer });
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
       if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
       return r;
@@ -684,7 +690,7 @@ function estado(db, env, destino) {
   // «%MOBILIZE · %» no coincide con «… PRUEBAS API · …»: cada destino ve solo SUS corridas.
   const ultima = db.prepare('SELECT franja, inicio, fin, estado, consultas, detalle FROM wolkvox_auto_corridas WHERE detalle LIKE ? ORDER BY inicio DESC LIMIT 1').get('%' + d.campana + ' · %') || null;
   return {
-    horariosColombia: (d.cadaDosHoras ? HORAS_CADA_2H : HORAS_COLOMBIA).map((h) => String(h).padStart(2, '0') + (h === 0 ? ':0' + MINUTO_MEDIANOCHE : ':00')),
+    horariosColombia: (d.horasProgramadas || (d.cadaDosHoras ? HORAS_CADA_2H : HORAS_COLOMBIA)).map((h) => String(h).padStart(2, '0') + (h === 0 ? ':0' + MINUTO_MEDIANOCHE : ':00')),
     reporte: API, campana: d.campana, interruptor: d.interruptor, listaModulos: d.modulos,
     modulosPermitidos: d.modulosPermitidos ? d.modulosPermitidos.slice() : null,
     desdeMes: d.desdeMes || null,
