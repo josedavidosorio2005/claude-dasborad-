@@ -58,9 +58,9 @@ test('filtros de Edwin: skills de llamadas, colas de tráfico de WhatsApp (con C
   assert.equal(D.destinoAuto('SURA'), null);
 });
 
-test('corrida de las 10:00 en el ORLANT real: Flujo (3 skills), Tráfico de WhatsApp de skill_1, tipificación de llamadas y de chats, nivel de servicio de skill_10', async () => {
+test('corrida de las 7:00 (Fase N22: el día anterior) en el ORLANT real: Flujo (3 skills), Tráfico de WhatsApp de skill_1, tipificación de llamadas y de chats, nivel de servicio de skill_10', async () => {
   const f = falso();
-  await tick(new Date('2026-11-10T15:00:00Z'), f);
+  await tick(new Date('2026-11-11T12:00:00Z'), f);
   assert.deepEqual(f.apis, ['skill_1', 'cdr_1', 'skill_10', 'chat_1'], 'un día, sin skill_7');
   const skills = db.prepare("SELECT skillName FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = '2026-11-10' ORDER BY skillName").all(R).map((r) => r.skillName);
   assert.deepEqual(skills, ['CALL INBOUND ORLANT 3P', 'CALL INBOUND ORLANT GENERAL', 'REGIMEN ESPECIALES']);
@@ -78,16 +78,16 @@ test('corrida de las 10:00 en el ORLANT real: Flujo (3 skills), Tráfico de What
 
 test('al primer 403 se para (sin los demás reportes) y no se vuelve a consultar ese día; «Ejecutar ahora» tampoco', async () => {
   const f = falso({ prohibido: 'skill_1' });
-  await tick(new Date('2026-11-12T15:00:00Z'), f);
+  await tick(new Date('2026-11-13T12:00:00Z'), f);
   assert.deepEqual(f.apis, ['skill_1'], 'nada después del 403');
   const f2 = falso();
-  await tick(new Date('2026-11-12T17:00:00Z'), f2);
-  assert.deepEqual(f2.apis, [], 'a las 12:00 del mismo día no insiste');
-  const r = await auto.ejecutarAhora({ db, env: ENV, ahora: new Date('2026-11-12T18:00:00Z'), fetchImpl: f2.fetch, logEvent: () => {}, destino: 'orlant_real', mes: '2026-10', leerInterruptor: async () => true, leerValor: async () => 'flujo' });
+  await tick(new Date('2026-11-13T12:40:00Z'), f2);
+  assert.deepEqual(f2.apis, [], 'el mismo día no insiste');
+  const r = await auto.ejecutarAhora({ db, env: ENV, ahora: new Date('2026-11-13T18:00:00Z'), fetchImpl: f2.fetch, logEvent: () => {}, destino: 'orlant_real', mes: '2026-10', leerInterruptor: async () => true, leerValor: async () => 'flujo' });
   assert.equal(r.estado, 'bloqueada_403');
   assert.deepEqual(f2.apis, []);
   const f3 = falso();
-  await tick(new Date('2026-11-13T15:00:00Z'), f3);
+  await tick(new Date('2026-11-14T12:00:00Z'), f3);
   assert.ok(f3.apis.length > 0, 'al día siguiente vuelve a correr');
 });
 

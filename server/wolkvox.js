@@ -388,6 +388,20 @@ function nombresDeSkill(cuerpo) {
   }
   return [...nombres].sort();
 }
+// Fase N22 (revisión de Edwin, 01/12/2026): «ID · nombre» de cada skill (skill_id y skill_name, nada más de la fila),
+// para ver si hay otra skill con el mismo nombre o un ID que no estamos sumando. Únicos, ordenados, con tope.
+function skillsConId(cuerpo) {
+  const data = Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [];
+  const out = new Set();
+  for (const fila of data) {
+    if (!fila || typeof fila !== 'object' || Array.isArray(fila) || typeof fila.skill_name !== 'string') continue;
+    const n = fila.skill_name.replace(/[^\p{L}\p{N} .,:;()_&/-]/gu, '').trim().slice(0, 80);
+    const id = String(fila.skill_id === undefined || fila.skill_id === null ? '' : fila.skill_id).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 20);
+    if (n) out.add((id || '?') + ' · ' + n);
+    if (out.size >= 50) break;
+  }
+  return [...out].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+}
 
 // ── Fase W3 (17/11): «Diagnóstico de red» ──
 // Desde el servidor, hacia <servidor>.wolkvox.com: resolver el nombre (DNS), abrir una conexion
@@ -504,6 +518,7 @@ module.exports = {
   consultarReporte,
   resumenSinValores,
   nombresDeSkill, // Fase A2
+  skillsConId, // Fase N22
   operacionDeCampana,
   causaDeRed, diagnosticarRed, resumenDiagnostico, DIAG_TIEMPO_MS, // Fase W3
   _reiniciarArchivoLocal: () => { _archivoLocalLeido = false; }, // solo pruebas

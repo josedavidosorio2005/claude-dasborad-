@@ -33,36 +33,43 @@ async function tick(ahora, f, pausas) {
   try { return await p.tick(); } finally { p.detener(); }
 }
 
-test('destino y reloj: ORLANT cada 2 horas, sin skill_7; MOBILIZE y Aurora con sus franjas de siempre', () => {
+test('destino y reloj: ORLANT a las 7:00 con el día anterior (Fase N22), sin skill_7; MOBILIZE y Aurora con sus franjas de siempre', () => {
   const o = D.DESTINOS.orlant_real;
   assert.equal(D.moduloPermitido(o, 'flujo_hora'), false);
   assert.equal(o.esperaEntreConsultasMs, 5000);
   assert.deepEqual(auto.HORAS_CADA_2H, [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]);
   assert.deepEqual(auto.HORAS_COLOMBIA, [0, 7, 13]);
+  assert.deepEqual([...o.horasProgramadas], [7], 'Fase N22: una corrida al día, 7:00');
+  assert.equal(o.diaAnterior, true);
+  assert.deepEqual(auto.estado(db, {}, 'orlant_real').horariosColombia, ['07:00'], 'el panel muestra 7:00');
+  assert.deepEqual(auto.planDia(new Date('2026-11-10T12:00:00Z'), true).map((x) => x.dias), [['2026-11-09']], 'Fase N22: 7:00 = ayer completo');
   assert.deepEqual(auto.planDia(new Date('2026-11-10T05:05:00Z')).map((x) => x.dias), [['2026-11-09']], '00:05: ayer');
   assert.deepEqual(auto.planDia(new Date('2026-11-10T15:00:00Z')).map((x) => x.dias), [['2026-11-10']], '10:00: hoy');
   assert.deepEqual(auto.planDia(new Date('2026-12-01T05:05:00Z'))[0], { mes: '2026-11', dias: ['2026-11-30'], desde: '2026-11-30', hasta: '2026-11-30' }, 'cambio de mes');
 });
 
-test('corrida de las 10:00: solo HOY, 5 s entre consultas, sin skill_7; reemplaza solo ese día; espera = ASA; AHT por skill desde cdr_1', async () => {
+test('corrida de las 7:00 (Fase N22): solo AYER, 5 s entre consultas, sin skill_7; reemplaza solo ese día; espera = ASA; AHT por skill desde cdr_1', async () => {
   const fila = (fecha, aht) => db.prepare("INSERT OR REPLACE INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, ahtSegundos, createdAt) VALUES (?, ?, ?, 5, 5, ?, '2026-11-01T00:00:00Z')").run(R, fecha, SK, aht);
   fila('2026-11-09', 333);
   const f = falso(); const pausas = [];
-  await tick(new Date('2026-11-10T15:00:00Z'), f, pausas);
-  assert.deepEqual(f.apis, ['skill_1:20261110', 'cdr_1:20261110'], 'un día, sin skill_7');
+  await tick(new Date('2026-11-11T12:01:00Z'), f, pausas);
+  assert.deepEqual(f.apis, ['skill_1:20261110', 'cdr_1:20261110'], 'el día anterior, sin skill_7');
   assert.deepEqual(pausas, [5000], '5 s entre consultas');
   const g = (fecha) => db.prepare('SELECT totalLlamadas t, waitTimeSegundos w, ahtSegundos a FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = ? AND skillName = ?').get(R, fecha, SK);
   assert.deepEqual(g('2026-11-10'), { t: 10, w: 12, a: 151 }, 'espera = ASA truncado; AHT (100 + 201) / 2');
   assert.deepEqual(g('2026-11-09'), { t: 5, w: null, a: 333 }, 'el día anterior no se toca');
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = ? AND fecha LIKE '2026-11-10%'").get(R).n, 2);
-  // Otra corrida del mismo día (12:00): reemplaza el día, no duplica.
-  await tick(new Date('2026-11-10T17:00:00Z'), falso(), []);
+  // La misma franja otra vez (reinicio por deploy dentro de la hora): no repite. Y a las 10:00 ya no corre.
+  const f2 = falso();
+  await tick(new Date('2026-11-11T12:30:00Z'), f2, []);
+  await tick(new Date('2026-11-11T15:00:00Z'), f2, []);
+  assert.deepEqual(f2.apis, [], 'una sola corrida al día');
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = ? AND fecha LIKE '2026-11-10%'").get(R).n, 2);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = '2026-11-10'").get(R).n, 1);
 });
 
-test('a las 7:00 (franja de MOBILIZE y Aurora) el ORLANT real no corre', async () => {
+test('Fase N22: a las 00:05, 10:00 y 13:00 el ORLANT real no corre (solo a las 7:00)', async () => {
   const f = falso();
-  await tick(new Date('2026-11-11T12:05:00Z'), f, []);
+  for (const t of ['2026-11-12T05:06:00Z', '2026-11-12T15:00:00Z', '2026-11-12T18:00:00Z']) await tick(new Date(t), f, []);
   assert.deepEqual(f.apis, []);
 });

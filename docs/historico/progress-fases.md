@@ -23566,3 +23566,12 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Réplica de Aurora:** AHT jun–oct desde `cdr_1` (25 consultas, 5 s, sin `skill_7`): jul 217/222, ago 226/231, sep 224/228, oct 213/218 (réplica/real), llamadas idénticas; junio 185 (la real no tiene junio). El usuario decidió no deshacerlo.
 - **Hallazgo (error del script):** `faseAU15-aurora-aht-cdr-jun-oct.js` leía `h.filas` sobre la LISTA que devuelve `GET /historial` y siempre contaba 0 corridas; no vio el 403 de las 00:05 de Aurora (las de 7:00 y 13:00 respondieron bien). Ni el servidor, ni SSM, ni los deploys de ORLANT cambiaron el programador de Aurora. **Arreglo:** el script lee la lista (o `{ filas }`) y, si no puede leer el Historial, no consulta.
 - **Scripts:** `faseN15-orlant-noviembre-api.js` acepta `--meses=AAAA-MM:modulo` (un mes con un solo módulo); `faseAU15-aurora-aht-cdr-jun-oct.js` (nuevo).
+
+## ORLANT real: una corrida al día a las 7:00 con el día anterior; noviembre completo (Fase N22) (v1.312.0, 2026-12-01)
+
+- **Revisión de Edwin (01/12):** 3P de noviembre en Wolkvox (reporte 3, 1–30/11) = 3.729 ingresadas; el tablero tenía 2.836.
+- **Causa (solo lectura + recarga autorizada):** al Flujo de noviembre le faltaban los días 24 a 30 (lo manual llegaba al 23; la API de noviembre se había dejado para después). Los días 1–23 eran idénticos a Wolkvox en las 3 skills. No hay otra skill 3P: los 19 skills de la operación en noviembre son ATENCION TUTELAS, CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL, CANCELACIONES Y REPROGRAMACION, CONFIRMACION AUD ESPECIALIZADA-SIN INTERACCION, CONFIRMACIONES, ORLANT PRIVADO, REGIMEN ESPECIALES, REVISION - NOVEDADES, 8 de WHATSAPP, «Wolk» y «pruebas».
+- **Recarga (Ejecutar ahora, Flujo 1–30/11, 30 consultas, 5 s, sin 403):** 3P 2.836 → 3.729 (contestadas 3.697), General 2.882 → 3.823, Régimen especiales 446 → 481; Tráfico de WhatsApp 5.825 → 7.738 (30 días).
+- **Tipificación de noviembre:** llamadas = `cdr_1` (API 15.146 filas → 15.074; días 02 y 16 rechazados por Wolkvox, festivos); WhatsApp 8–30 = `chat_1` (2.611 + 6.125 = 8.736, igual al tablero), 1–7 manual.
+- **Cambio (pedido de Edwin):** `orlant_real` con `horasProgramadas: [7]` y `diaAnterior: true` (antes `cadaDosHoras`): una corrida al día, 7:00, ayer completo. Aurora y MOBILIZE sin cambios. «Probar» devuelve `skillsConId` (ID · nombre).
+- **Pruebas:** `faseN22-orlant-7am-dia-anterior` (2) y N3b, N6, N12, N15, N16 ajustadas al nuevo horario.

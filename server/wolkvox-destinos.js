@@ -84,7 +84,8 @@ const DESTINOS = Object.freeze({
   // días de ese mes, solo el administrador completo.
   orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_ORLANT, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
     filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, saltarDiaValidate: true /* Fase N20 */, cdrDiasPorConsulta: 1, // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
-    cadaDosHoras: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }),
+    // Fase N22 (Edwin, 01/12/2026): una sola corrida al día, a las 7:00, con el día ANTERIOR completo (antes cada 2 h).
+    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }),
   // Fase AU2 (26/11/2026): SOLO la réplica de Aurora: Flujo (skill_1), Tipificación de llamadas (cdr_1) y WhatsApp
   // (chat_1: tráfico, tiempos y Tipificación de WhatsApp). Con los filtros de Edwin. Arranca apagada; el Flujo
   // también va por la lista («flujo»). El CDR con el perfil de ORLANT (Aurora usa su regla, provisional).

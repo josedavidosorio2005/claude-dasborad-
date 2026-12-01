@@ -43,7 +43,7 @@ function crearFalso() {
 // 05/11/2026 07:05 Colombia: pide del 1 al 4 de noviembre (los lectores rechazan fechas futuras).
 const AHORA = new Date('2026-11-05T12:05:00Z');
 // Fase N12: la réplica de ORLANT corre cada 2 horas; a las 00:05 del 03/11 cierra AYER (el 02/11).
-const AHORA_2H = new Date('2026-11-03T05:05:00Z');
+const AHORA_2H = new Date('2026-11-03T12:05:00Z'); // Fase N22: 07:05, el ORLANT real cierra AYER (02/11)
 async function tick(env, falso) {
   const p = auto.iniciar(db, { reloj: () => AHORA_2H, dormir: async () => {}, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: require('../routes/shared').logEvent });
   try { return await p.tick(); } finally { p.detener(); }

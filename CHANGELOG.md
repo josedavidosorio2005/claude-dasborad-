@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.312.0 — Diciembre 2026
+
+**ORLANT: la consulta automática de Wolkvox corre una vez al día, a las 7:00, con el día anterior completo.**
+
+- Antes corría cada 2 horas con el día en curso (incompleto). Ahora, a las 7:00, carga el día de ayer ya cerrado. Pedido de Edwin.
+- Clínica Aurora y MOBILIZE no cambian.
+- «Probar» de Wolkvox muestra también el número (ID) de cada skill.
+- Noviembre del ORLANT real quedó completo con la API: faltaban los días 24 a 30 en el Tráfico de llamadas y de WhatsApp (3P: 3.729 ingresadas, igual que Wolkvox).
+
 ## v1.311.7 — Diciembre 2026
 
 **ORLANT: los festivos que Wolkvox rechaza ya no frenan la carga del detalle de llamadas.**

@@ -36,8 +36,8 @@ test('la corrida del ORLANT real reemplaza solo sus skills: Cancelaciones y Tute
   fila('ATENCION TUTELAS', 1, null);
   tiempo('WHATSAPP ORLANT 3P', 999);
   tiempo('CONFIRMACIONES WHATSAPP', 55);
-  // 16/11/2026 a las 10:00 de Colombia: corrida del día.
-  const p = auto.iniciar(db, { reloj: () => new Date(DIA + 'T15:00:00Z'), cadaMs: 3600 * 1000, env: ENV, fetchImpl: falso.fetch, logEvent: () => {}, dormir: async () => {} });
+  // Fase N22: 17/11/2026 a las 7:00 de Colombia: corrida del día anterior (16/11).
+  const p = auto.iniciar(db, { reloj: () => new Date('2026-11-17T12:00:00Z'), cadaMs: 3600 * 1000, env: ENV, fetchImpl: falso.fetch, logEvent: () => {}, dormir: async () => {} });
   try { await p.tick(); } finally { p.detener(); }
   assert.deepEqual(g('CALL INBOUND ORLANT 3P'), { t: 20, a: 100 }, 'la skill de Edwin: datos y AHT de la API');
   assert.deepEqual(g('CANCELACIONES Y REPROGRAMACION'), { t: 33, a: 82 }, 'Cancelaciones: la fila manual, sin tocar (ni el AHT)');
