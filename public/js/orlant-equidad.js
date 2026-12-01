@@ -39,11 +39,20 @@ function equidadCuadroHtml(datos) {
     '<span class="eq-cuadro-abrir" aria-hidden="true">Abrir →</span></button>';
 }
 
+// Pedido de Edwin (01/12/2026): la pestaña ya no sale como un botón: muestra la vista de siempre DENTRO de la pestaña,
+// en el último mes cargado (la app arranca en ese mes: eqMesesDeFilas). Shadow DOM propio: ids y estilos no chocan.
+// Sin citas, el cuadro de siempre con su aviso. La pantalla aparte (#eq-overlay) sigue para quien la abra.
 async function _equidadRenderPanel(p, i) {
   var host = document.getElementById('gd-p' + i); if (!host) return;
   var datos = _eqTab.datos;
   if (!datos) { try { datos = await _eqCargarEstado(); } catch (e) { datos = null; } }
-  host.innerHTML = equidadCuadroHtml(datos);
+  if (!datos || !(Number(datos.total) > 0) || typeof eqCrearApp !== 'function' || typeof EQ_MARKUP === 'undefined') { host.innerHTML = equidadCuadroHtml(datos); return; }
+  host.innerHTML = '<div class="eq-en-pestana"></div>';
+  var caja = host.firstChild;
+  var root = caja.attachShadow({ mode: 'open' });
+  root.innerHTML = _eqHojaCss() + EQ_MARKUP;
+  var app = eqCrearApp(root, { estado: function () { return Promise.resolve(datos); } });
+  try { await app.iniciar(); } catch (e) { host.innerHTML = equidadCuadroHtml(datos); }
 }
 
 // «Exportar»: por base, los profesionales con sus citas, % del promedio y estado (mismos cálculos que la pestaña,
