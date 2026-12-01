@@ -255,6 +255,41 @@ asumir en qué quedó una fase anterior.
     se pide a Wolkvox.
   - Pasar al ORLANT real (N9), WhatsApp por API o asesores (`agent_*`) =
     autorización nueva por escrito.
+- **Réplica de ORLANT cada 2 horas y con las pestañas de la real (usuario, 30/11/2026, por escrito, Fases N12–N14):**
+  cambia N6 solo para la réplica «ORLANT PRUEBAS API» (Aurora y MOBILIZE no cambian):
+  - **N12 (v1.311.0):** la consulta automática corre **cada 2 horas** (00:05, 2:00, 4:00, …, 22:00), **día por día**:
+    a las 00:05 cierra AYER y en las demás reemplaza HOY (solo ese día, con respaldo). **Sin `skill_7`**
+    (`flujo_hora` fuera de sus módulos), 5 s entre consultas, espera = ASA de `skill_1` y AHT desde `cdr_1` por día
+    y skill, sin constantes. Unas 4 consultas por corrida (~50 al día). «Ejecutar ahora» sigue por meses cerrados.
+  - **N13 (pendiente):** Tráfico de WhatsApp, Salida y Total tráfico de la API; WhatsApp de salida y abandono en 0
+    con «pendiente definición».
+  - **N14 (pendiente):** lo que no sale de Wolkvox (Agendamiento, Inasistencia, Efectividad de Citas, Gestión de la
+    base STA, Equidad, citas de Total tráfico y la clasificación de asesores General/3P de la salida) se LEE en solo
+    lectura de ORLANT real, como AU14. Calidad fuera.
+  - Encender: `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS=flujo,cdr,no_conectadas,whatsapp` en
+    SSM, **solo el usuario** y después de N13–N14. Histórico ago–nov en tandas, 5 s entre consultas, al primer 403
+    se para; después se compara con la real mes a mes.
+- **Excepción escrita (AUTORIZADA POR EDWIN, 01/12/2026, transmitida por escrito por el usuario; Fase N15):** la API
+  de Wolkvox va **DIRECTO al ORLANT real** («ORLANT»), sin pasar por la réplica y sin pruebas previas. Reemplaza N13 y
+  N14 (la réplica de ORLANT ya no corre en el programador; sus datos siguen ahí, sin tocar).
+  - **Fuentes exactas** (operación `inconexion-orlant`):
+    - Tráfico de llamadas: `skill_1` (reporte 3), skills CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y
+      REGIMEN ESPECIALES.
+    - Tráfico de WhatsApp: el mismo `skill_1`, CONFIRMACIONES y todos los skills que digan WHATSAPP.
+    - Nivel de servicio de WhatsApp: `skill_10` («10. Detalle de llamadas contestadas»), cada skill que diga WHATSAPP
+      (sin Confirmaciones), ANSWER_TIME en segundos, por cola (rangos de la pestaña).
+    - Tipificación de llamadas: `cdr_1`. Tipificación de WhatsApp: `chat_1`. Dos bases separadas.
+    - Sin filtro de agentes (en ORLANT todos son de Inconexión; el filtro de agentes propios es solo de Aurora).
+    - Siguen solos (calculados): Total tráfico, Llamadas y WhatsApp de salida, Efectividad de citas y Gestión base
+      STA. Siguen por carga de base: Agendamiento, Inasistencia, Calidad y Equidad de profesionales.
+  - **Reglas:** nunca `skill_7`; 5 s entre consultas, sin ráfagas; al primer 403 (o 401/429) se para y no se vuelve a
+    consultar ese día; cada 2 horas con el día actual (a las 00:05 cierra el día anterior); solo desde noviembre de
+    2026; respaldo antes de reemplazar; datos sensibles de `cdr_1`, `chat_1` y `skill_10` descartados en memoria.
+    «Ejecutar ahora» (solo administrador): un mes cerrado o una tanda de días de ese mes.
+  - **La carga manual sigue funcionando** (si Wolkvox bloquea, se carga a mano): la API solo reemplaza el día o la tanda
+    que pide. No recargar Equidad de octubre, STA ni Calidad.
+  - **Encendido:** `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, solo el usuario.
+  - Otro cliente u otro reporte = autorización nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.

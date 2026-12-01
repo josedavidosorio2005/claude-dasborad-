@@ -26,10 +26,16 @@ function ultimoDiaDelMes(mes) {
 const CONSERVABLES = ['ahtSegundos', 'waitTimeSegundos'];
 // Fase A24 (20/11): `campana` solo puede ser una de la lista cerrada de wolkvox-destinos.js.
 // Fase W10: es obligatoria (antes, sin ella, era la réplica de MOBILIZE, que se borró).
-function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, conservar, campana }) {
+function reemplazarMesFlujo(db, { mes, filas, cargadoPorNombre, archivoNombre, conservar, campana, desde: desdeDia, hasta: hastaDia }) {
   const campanaDestino = campana;
   if (!CAMPANAS_PERMITIDAS.includes(campanaDestino)) throw new Error('Campaña no permitida para Wolkvox');
-  const desde = mes + '-01', hasta = ultimoDiaDelMes(mes);
+  // Fase N12: `desde`/`hasta` (días del mismo mes) reemplazan solo esos días (réplica de ORLANT, día por día).
+  let desde = mes + '-01', hasta = ultimoDiaDelMes(mes);
+  if (desdeDia || hastaDia) {
+    if (!(desdeDia >= desde && hastaDia <= hasta && desdeDia <= hastaDia)) throw new Error('Rango de días fuera del mes');
+    desde = desdeDia; hasta = hastaDia;
+    filas = filas.filter((f) => f.fecha >= desde && f.fecha <= hasta);
+  }
   let borradasMes = 0, resultado, conservados = 0;
   db.transaction(() => {
     // Respaldo del mes completo ANTES de borrar (Deshacer 30 dias del Centro de cargas).

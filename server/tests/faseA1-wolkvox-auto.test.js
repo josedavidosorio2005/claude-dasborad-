@@ -280,6 +280,6 @@ test('estado del administrador: horarios y ultima corrida, sin secretos; el rest
   assert.ok(r.body.reportes.includes('skill_1'));
   const txt = JSON.stringify(r.body);
   for (const s of [TOKEN, SERVIDOR, SKILL_A]) assert.ok(!txt.includes(s));
-  const m = await request(app).get('/api/wolkvox/estado?campana=ORLANT').set({ Authorization: 'Bearer ' + admin }); // Fase W10: el MOBILIZE real ya tiene panel
+  const m = await request(app).get('/api/wolkvox/estado?campana=SURA').set({ Authorization: 'Bearer ' + admin }); // Fase W10: el MOBILIZE real ya tiene panel; Fase N15: el ORLANT real también
   assert.equal(m.status, 404);
 });

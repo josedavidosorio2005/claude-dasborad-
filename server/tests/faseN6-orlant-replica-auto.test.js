@@ -31,7 +31,8 @@ function crearFalso() {
     const u = new URL(url);
     const api = u.searchParams.get('api');
     f.llamadas.push({ api, host: u.hostname, token: opts && opts.headers && opts.headers['wolkvox-token'] });
-    if (api === 'skill_1') return ok({ code: 200, msg: '1 records were found', data: [{ skill_name: SK, inbound_calls: '3', answer_calls: '2', abandon_calls: '1', service_level_20seg: '80.0 %' }] });
+    // Fase N15: SK no es de las skills de Edwin (en el ORLANT real queda fuera); CALL INBOUND ORLANT 3P sí.
+    if (api === 'skill_1') return ok({ code: 200, msg: '2 records were found', data: [{ skill_name: SK, inbound_calls: '3', answer_calls: '2', abandon_calls: '1', service_level_20seg: '80.0 %' }, { skill_name: 'CALL INBOUND ORLANT 3P', inbound_calls: '4', answer_calls: '3', abandon_calls: '1', service_level_20seg: '75.0 %' }] });
     if (api === 'skill_7') return ok({ code: 200, msg: '1 records were found', data: [fh(8)] });
     // agent_id 12319 es la cuenta de pruebas de MOBILIZE: en ORLANT NO se quita (puede ser otra persona).
     if (api === 'cdr_1') return ok({ code: 200, msg: '2 records were found', data: [cdr(), cdr({ agent_name: 'OTRA ASESORA INVENTADA N6', date: '2026-11-03 09:00:00', description_cod_act: '' })] });
@@ -41,12 +42,17 @@ function crearFalso() {
 }
 // 05/11/2026 07:05 Colombia: pide del 1 al 4 de noviembre (los lectores rechazan fechas futuras).
 const AHORA = new Date('2026-11-05T12:05:00Z');
+// Fase N12: la réplica de ORLANT corre cada 2 horas; a las 00:05 del 03/11 cierra AYER (el 02/11).
+const AHORA_2H = new Date('2026-11-03T05:05:00Z');
 async function tick(env, falso) {
-  const p = auto.iniciar(db, { reloj: () => AHORA, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: require('../routes/shared').logEvent });
+  const p = auto.iniciar(db, { reloj: () => AHORA_2H, dormir: async () => {}, cadaMs: 3600 * 1000, env, fetchImpl: falso.fetch, logEvent: require('../routes/shared').logEvent });
   try { return await p.tick(); } finally { p.detener(); }
 }
 function huellaOrlantReal() {
   return ['calidad_nivel_servicio_diario', 'flujo_hora', 'tipificaciones', 'llamadas_no_conectadas'].map((t) => t + ':' + n('SELECT COUNT(*) n FROM ' + t + ' WHERE campana = ?', 'ORLANT')).join(' ');
+}
+function huellaReplica() { // Fase N15: la réplica ya no corre en el programador
+  return ['calidad_nivel_servicio_diario', 'flujo_hora', 'tipificaciones', 'llamadas_no_conectadas'].map((t) => t + ':' + n('SELECT COUNT(*) n FROM ' + t + ' WHERE campana = ?', R)).join(' ');
 }
 auto.asegurarTablas(db);
 let admin;
@@ -59,8 +65,8 @@ test('destinos: la réplica de ORLANT es interna, de la operación ORLANT y con 
   assert.equal(d.interna, true);
   assert.equal(d.interruptor, 'WOLKVOX_ORLANT_AUTO_ACTIVO');
   assert.equal(d.modulos, 'WOLKVOX_ORLANT_AUTO_MODULOS');
-  for (const m of ['flujo', 'flujo_hora', 'cdr', 'no_conectadas']) assert.equal(D.moduloPermitido(d, m), true, m);
-  for (const m of ['encuesta', 'abandonadas']) assert.equal(D.moduloPermitido(d, m), false, m + ' no está autorizado para ORLANT');
+  for (const m of ['flujo', 'cdr', 'no_conectadas']) assert.equal(D.moduloPermitido(d, m), true, m);
+  for (const m of ['encuesta', 'abandonadas', 'flujo_hora']) assert.equal(D.moduloPermitido(d, m), false, m + ' no está autorizado para ORLANT');
   assert.equal(D.destinoInterno(R), d);
   assert.equal(D.destinoInterno('ORLANT'), null, 'nunca el ORLANT real');
   assert.equal(D.destinoInterno('MOBILIZE'), null);
@@ -73,41 +79,42 @@ test('programador APAGADO (sin WOLKVOX_ORLANT_AUTO_ACTIVO, o con otro valor que 
     const falso = crearFalso();
     const env = Object.assign({}, ENV, valor === undefined ? {} : { WOLKVOX_ORLANT_AUTO_ACTIVO: valor }, { WOLKVOX_ORLANT_AUTO_MODULOS: 'cdr,flujo_hora' });
     const antes = n("SELECT COUNT(*) n FROM wolkvox_auto_corridas WHERE franja LIKE '% orlant%'");
-    db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja = '2026-11-05 07'").run();
+    db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja = '2026-11-03 00'").run();
     await tick(env, falso);
     assert.equal(falso.llamadas.length, 0, 'valor ' + valor);
     assert.equal(n("SELECT COUNT(*) n FROM wolkvox_auto_corridas WHERE franja LIKE '% orlant%'"), antes);
   }
 });
 
-test('programador ENCENDIDO: Flujo + módulos autorizados, con el token de ORLANT, solo en la réplica; ni encuesta ni abandonadas; MOBILIZE apagado intacto', async () => {
+test('programador ENCENDIDO (Fase N15: en el ORLANT REAL): Flujo + módulos autorizados, con el token de ORLANT; la réplica no se toca; ni encuesta ni abandonadas; MOBILIZE apagado intacto', async () => {
   const falso = crearFalso();
-  const realAntes = huellaOrlantReal();
-  const usoMob = wv.usoDelDia(db, 'MOBILIZE', AHORA);
-  const usoOrl = wv.usoDelDia(db, 'ORLANT', AHORA);
-  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-05 07%'").run();
+  const replicaAntes = huellaReplica();
+  const usoMob = wv.usoDelDia(db, 'MOBILIZE', AHORA_2H);
+  const usoOrl = wv.usoDelDia(db, 'ORLANT', AHORA_2H);
+  db.prepare("DELETE FROM wolkvox_auto_corridas WHERE franja LIKE '2026-11-03 00%'").run();
   await tick(Object.assign({}, ENV, { WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'flujo,encuesta,cdr,abandonadas,flujo_hora,nada' }), falso); // Fase N3b: el Flujo también va por la lista
   const apis = falso.llamadas.map((x) => x.api);
-  assert.deepEqual(apis, ['skill_1', 'skill_1', 'skill_1', 'skill_1', 'skill_7', 'cdr_1'], 'Flujo (1–4/11) y después flujo_hora y cdr; encuesta y abandonadas nunca');
+  assert.deepEqual(apis, ['skill_1', 'cdr_1'], 'Fase N12: Flujo y cdr de AYER (02/11); skill_7, encuesta y abandonadas nunca');
   assert.ok(falso.llamadas.every((x) => x.token === TOKEN_ORL && x.host === 'servidorfalson6.wolkvox.com'), 'siempre el token y el servidor de ORLANT');
-  // Escribió en la réplica de ORLANT, nunca en el ORLANT real.
-  assert.equal(n("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha LIKE '2026-11%'", R), 4);
-  assert.equal(n("SELECT COUNT(*) n FROM flujo_hora WHERE campana = ? AND fecha LIKE '2026-11%'", R), 1);
-  assert.equal(huellaOrlantReal(), realAntes);
+  // Fase N15: escribió en el ORLANT real (solo la skill de Edwin), nunca en la réplica.
+  assert.equal(n("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = 'ORLANT' AND fecha LIKE '2026-11%'"), 1);
+  assert.equal(n("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = 'ORLANT' AND skillName = ?", SK), 0, 'otra skill fuera');
+  assert.equal(n("SELECT COUNT(*) n FROM flujo_hora WHERE campana = 'ORLANT' AND fecha LIKE '2026-11%'"), 0, 'sin skill_7');
+  assert.equal(huellaReplica(), replicaAntes);
   // CDR como la carga manual de ORLANT: la fila del agent_id 12319 se queda; la que no trae tipificación
   // no se convierte en «Otros_motivos» (eso es de MOBILIZE).
-  const tip = db.prepare("SELECT tipificacion FROM tipificaciones WHERE campana = ? AND fecha LIKE '2026-11%' AND canal = 'LLAMADAS'").all(R).map((r) => r.tipificacion);
+  const tip = db.prepare("SELECT tipificacion FROM tipificaciones WHERE campana = ? AND fecha LIKE '2026-11%' AND canal = 'LLAMADAS'").all('ORLANT').map((r) => r.tipificacion);
   assert.ok(tip.includes('CITA INVENTADA'), JSON.stringify(tip));
   assert.ok(!tip.includes('Otros_motivos'));
   // Ningún dato sensible guardado en ninguna columna de la réplica.
-  const txt = JSON.stringify(db.prepare('SELECT * FROM tipificaciones WHERE campana = ?').all(R));
+  const txt = JSON.stringify(db.prepare('SELECT * FROM tipificaciones WHERE campana = ?').all('ORLANT'));
   for (const x of ['3000000066', 'CLIENTE-INVENTADO', 'COMENTARIO INVENTADO']) assert.ok(!txt.includes(x), x);
   // Contadores: el de ORLANT sube 6; el de MOBILIZE no cambia.
-  assert.equal(wv.usoDelDia(db, 'ORLANT', AHORA), usoOrl + 6);
-  assert.equal(wv.usoDelDia(db, 'MOBILIZE', AHORA), usoMob);
+  assert.equal(wv.usoDelDia(db, 'ORLANT', AHORA_2H), usoOrl + 2);
+  assert.equal(wv.usoDelDia(db, 'MOBILIZE', AHORA_2H), usoMob);
   // Historial: solo la réplica de ORLANT, sin token ni servidor.
-  const h = db.prepare("SELECT detalle FROM historial WHERE accion IN ('WOLKVOX_AUTO', 'WOLKVOX_MODULO') AND detalle LIKE ? ORDER BY id").all('%' + R + ' ·%').map((r) => r.detalle).join('\n');
-  assert.match(h, /ORLANT PRUEBAS API · skill_1/);
+  const h = db.prepare("SELECT detalle FROM historial WHERE accion IN ('WOLKVOX_AUTO', 'WOLKVOX_MODULO') AND detalle LIKE ? ORDER BY id").all('%ORLANT · %').map((r) => r.detalle).join('\n'); // Fase N15: el ORLANT real
+  assert.match(h, /ORLANT · skill_1/);
   assert.ok(!h.includes(TOKEN_ORL) && !h.includes('servidorfalson6'));
 });
 
@@ -128,14 +135,18 @@ test('«Ejecutar ahora»: la réplica de ORLANT exige SU interruptor; módulos n
   assert.equal(falso.llamadas.length, 0);
 });
 
-test('ruta «Ejecutar ahora»: módulo no autorizado para ORLANT da 400; el ORLANT real 404', async () => {
+test('ruta «Ejecutar ahora»: módulo no autorizado para ORLANT da 400; el ORLANT real (Fase N15) exige su interruptor', async () => {
   process.env.WOLKVOX_ORLANT_TOKEN = TOKEN_ORL; process.env.WOLKVOX_ORLANT_SERVIDOR = 'servidorfalson6';
   try {
     require('../routes/wolkvox')._reiniciarEspera();
     const r = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: R, modulo: 'encuesta' });
     assert.equal(r.status, 400);
+    require('../routes/wolkvox')._reiniciarEspera();
     const real = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: 'ORLANT' });
-    assert.equal(real.status, 404);
+    assert.equal(real.status, 409, 'apagado: sin WOLKVOX_ORLANT_AUTO_ACTIVO');
+    require('../routes/wolkvox')._reiniciarEspera();
+    const otro = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: 'SURA' });
+    assert.equal(otro.status, 404);
   } finally { delete process.env.WOLKVOX_ORLANT_TOKEN; delete process.env.WOLKVOX_ORLANT_SERVIDOR; }
 });
 
@@ -160,7 +171,8 @@ test('estado de la réplica de ORLANT: su interruptor, sus módulos y su última
   const e = auto.estado(db, { WOLKVOX_ORLANT_AUTO_ACTIVO: '0' }, 'orlant_replica');
   assert.equal(e.campana, R);
   assert.equal(e.interruptor, 'WOLKVOX_ORLANT_AUTO_ACTIVO');
-  assert.deepEqual(e.modulosPermitidos, ['flujo_hora', 'cdr', 'no_conectadas', 'whatsapp']); // Fase N3: + WhatsApp (chat_1)
+  assert.deepEqual(e.modulosPermitidos, ['cdr', 'no_conectadas', 'whatsapp']); // Fase N3: + WhatsApp (chat_1); Fase N12: sin skill_7
+  assert.equal(e.horariosColombia.length, 12, 'Fase N12: cada 2 horas');
   assert.equal(e.activoAlArrancar, false);
   assert.ok(!e.ultimaCorrida || e.ultimaCorrida.detalle.includes(R));
   assert.equal(auto.estado(db, undefined, 'real').campana, 'MOBILIZE', 'el de MOBILIZE sigue igual'); // Fase W10: estado por destino
@@ -177,8 +189,8 @@ test('mapa de skills: sin definir hasta que se guarda; la réplica usa el de ORL
   assert.equal(gen.linea, null, 'nunca se aplica la propuesta sola');
   assert.equal(gen.propuesta, 'GENERAL');
   assert.ok(gen.diasManual >= 1);
-  const deApi = l.skills.find((s) => s.skill === SK);
-  assert.ok(deApi && deApi.diasApi >= 1 && deApi.propuesta === '3P', 'los skills de la réplica también aparecen');
+  const deApi = l.skills.find((s) => s.skill === 'CALL INBOUND ORLANT 3P');
+  assert.ok(deApi && deApi.propuesta === '3P', 'Fase N15: el skill que trajo la API al ORLANT real aparece');
   const g = skillLinea.guardar(db, 'ORLANT', [{ skill: 'CALL INBOUND ORLANT GENERAL', linea: 'GENERAL' }, { skill: '  SKILL   NUEVO N6 ', linea: 'NO_CUENTA' }], 'Prueba N6');
   assert.deepEqual([g.guardados, g.quitados], [2, 0]);
   assert.equal(skillLinea.mapa(db, R).get('CALL INBOUND ORLANT GENERAL'), 'GENERAL', 'la réplica lee el mapa de ORLANT');

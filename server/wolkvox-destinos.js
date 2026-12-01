@@ -28,6 +28,28 @@ const FILTROS_AURORA = Object.freeze({
 });
 const DESDE_MES_REAL = '2026-11'; // Fase A29 (20/11/2026): antes '2026-12'
 
+// Fase N15 (decisión de Edwin, 01/12/2026, por escrito del usuario; CLAUDE.md): la API de Wolkvox va DIRECTO al
+// ORLANT real (operación inconexion-orlant), sin pasar por la réplica. Fuentes exactas de Edwin:
+//  1. Tráfico de llamadas: skill_1 («3. Llamadas y nivel de servicio por día»), skills CALL INBOUND ORLANT 3P,
+//     CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES.
+//  2. Tráfico de WhatsApp: el mismo skill_1, CONFIRMACIONES y todos los skills cuyo nombre diga WHATSAPP.
+//  3. Nivel de servicio de WhatsApp (pestaña aparte): skill_10 («10. Detalle de llamadas contestadas»), cada skill
+//     que diga WHATSAPP (sin Confirmaciones), con ANSWER_TIME en segundos (los rangos de la pestaña, por cola).
+//  4. Tipificación de llamadas: cdr_1. 5. Tipificación de WhatsApp: chat_1 («Interacciones y Chats, 1. Chats»).
+//  6. Sin filtro de agentes: en ORLANT todos son de Inconexión (el filtro de agentes propios es solo de Aurora).
+const CAMPANA_ORLANT = 'ORLANT';
+const FILTROS_ORLANT = Object.freeze({
+  flujoContiene: Object.freeze(['INBOUND ORLANT 3P', 'INBOUND ORLANT GENERAL', 'REGIMEN ESPECIAL']),
+  agentes: false,
+});
+function _norm(v) { return String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+// ¿La skill del Flujo es de las de Edwin? (contiene alguno de los nombres, sin tildes ni mayúsculas)
+function skillFlujoOrlant(nombre) { const n = _norm(nombre); return FILTROS_ORLANT.flujoContiene.some((x) => n.includes(x)); }
+// Tráfico de WhatsApp: CONFIRMACIONES y todo skill que diga WHATSAPP.
+function colaTraficoWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') || n.includes('CONFIRMACION'); }
+// Nivel de servicio de WhatsApp: lo que diga WHATSAPP, sin Confirmaciones.
+function colaNivelWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') && !n.includes('CONFIRMACION'); }
+
 // Fase N3 (autorización escrita del usuario, 24/11/2026): WhatsApp por API (chat_1) SOLO en la réplica de
 // ORLANT. Por eso MOBILIZE (réplica y real) pasa de «todos» (null) a su lista cerrada de siempre: ningún módulo
 // nuevo le llega solo. MOBILIZE no maneja WhatsApp (usuario, 19/11).
@@ -44,7 +66,21 @@ const DESTINOS = Object.freeze({
   // Fase N6 (23/11/2026): SOLO la réplica de ORLANT, y solo Flujo (skill_1), Flujo por hora (skill_7),
   // Tipificación (cdr_1, sin datos sensibles) y No conectadas (cdr_5). Encuesta y abandonadas no están
   // autorizadas para ORLANT. Interruptor y lista de módulos propios; arranca apagada.
-  orlant_replica: Object.freeze({ clave: 'orlant_replica', campana: CAMPANA_REPLICA_ORLANT, operacion: 'ORLANT', interna: true, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' orlant', modulosPermitidos: Object.freeze(['flujo_hora', 'cdr', 'no_conectadas', 'whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true }), // Fase N3b: el Flujo también va por la lista («flujo»)
+  // Fase N15 (01/12/2026): la réplica ya NO corre en el programador (lo hace el ORLANT real con este interruptor);
+  // queda para «Probar», el diagnóstico y «Ejecutar ahora» de meses cerrados. Sus datos no se tocan.
+  orlant_replica: Object.freeze({ clave: 'orlant_replica', campana: CAMPANA_REPLICA_ORLANT, operacion: 'ORLANT', interna: true, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' orlant', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
+    // Fase N12 (OK escrito del usuario, 30/11/2026): cada 2 horas, día por día (hoy; a las 00:05, ayer), 5 s entre
+    // consultas; sin skill_7 (flujo_hora fuera: bloquea el token); espera = ASA de skill_1 y AHT desde cdr_1 por skill.
+    cadaDosHoras: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }), // Fase N3b: el Flujo también va por la lista («flujo»)
+  // Fase N15 (decisión de Edwin, 01/12/2026, CLAUDE.md): el ORLANT REAL, con el reloj de la N12 (cada 2 horas, día
+  // por día, 5 s entre consultas, sin skill_7; al primer 403 se para y no se vuelve a consultar ese día) y el mismo
+  // interruptor y lista que tenía la réplica (WOLKVOX_ORLANT_AUTO_ACTIVO y WOLKVOX_ORLANT_AUTO_MODULOS: la réplica ya no
+  // corre en el programador). Desde noviembre de 2026 (nunca octubre ni antes). La carga manual sigue igual: la API
+  // solo reemplaza el día (o el rango de «Ejecutar ahora») que pide. «Ejecutar ahora»: un mes cerrado o una tanda de
+  // días de ese mes, solo el administrador completo.
+  orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_REAL, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true,
+    filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, cdrDiasPorConsulta: 7,
+    cadaDosHoras: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true }),
   // Fase AU2 (26/11/2026): SOLO la réplica de Aurora: Flujo (skill_1), Tipificación de llamadas (cdr_1) y WhatsApp
   // (chat_1: tráfico, tiempos y Tipificación de WhatsApp). Con los filtros de Edwin. Arranca apagada; el Flujo
   // también va por la lista («flujo»). El CDR con el perfil de ORLANT (Aurora usa su regla, provisional).
@@ -65,7 +101,7 @@ const DESTINOS = Object.freeze({
   // skill_7 (flujo_hora) queda fuera de la carga automática (el usuario lo quitó de WOLKVOX_AURORA_AUTO_MODULOS).
   aurora_replica: Object.freeze({ clave: 'aurora_replica', campana: CAMPANA_REPLICA_AURORA, operacion: 'AURORA', interna: true, interruptor: 'WOLKVOX_AURORA_AUTO_ACTIVO', modulos: 'WOLKVOX_AURORA_AUTO_MODULOS', desdeMes: null, sufijoFranja: ' aurora', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'flujo_hora']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true, ahtDesdeCdr: true, cdrEsperaMs: 5000 }),
 });
-const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA]);
+const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT]);
 
 // Acepta la clave ('real' | 'orlant_replica' | 'aurora_replica') o el objeto de la lista.
 // Fase W10: SIN destino ya no hay valor por defecto (antes era la réplica de MOBILIZE, que se borró): lanza, así
@@ -102,6 +138,11 @@ function flujoEnLista(dest, valor) {
 // Fase N6: el destino INTERNO (réplica) de una campaña, o null. Lo usan «Ejecutar ahora» y el estado.
 function destinoInterno(campana) {
   return Object.values(DESTINOS).find((d) => d.interna && d.campana === campana) || null;
+}
+
+// Fase N15: el destino con consulta automática y «Ejecutar ahora» de una campaña: su réplica, o el ORLANT real.
+function destinoAuto(campana) {
+  return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null);
 }
 
 // ¿La campaña destino está lista para recibir datos? La réplica tiene que existir y ser INTERNA;
@@ -149,4 +190,4 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

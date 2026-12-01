@@ -57,14 +57,14 @@ async function tick(ahora, deps) {
   try { return await p.tick(); } finally { p.detener(); }
 }
 
-test('lista cerrada: la réplica, el MOBILIZE real y (Fase N6) la réplica de ORLANT; nunca el ORLANT real', () => {
-  assert.deepEqual([...D.CAMPANAS_PERMITIDAS], ['MOBILIZE', 'ORLANT PRUEBAS API', 'CLINICA AURORA PRUEBAS API']); // Fase AU2: + la réplica de Aurora // Fase W10: sin la réplica de MOBILIZE
+test('lista cerrada: el MOBILIZE real, las réplicas y (Fase N15, Edwin 01/12/2026) el ORLANT real; nunca otro cliente', () => {
+  assert.deepEqual([...D.CAMPANAS_PERMITIDAS], ['MOBILIZE', 'ORLANT PRUEBAS API', 'CLINICA AURORA PRUEBAS API', 'ORLANT']); // Fase AU2: + la réplica de Aurora // Fase W10: sin la réplica de MOBILIZE
   assert.throws(() => D.destino(), /Falta el destino/);
   assert.equal(D.destino('real').campana, 'MOBILIZE');
-  for (const malo of ['ORLANT', 'SURA', 'MOBILIZE', { campana: 'MOBILIZE' }, 'toString', 5]) assert.throws(() => D.destino(malo), /no permitido/, String(malo));
+  for (const malo of ['SURA', 'MOBILIZE', { campana: 'MOBILIZE' }, 'toString', 5]) assert.throws(() => D.destino(malo), /no permitido/, String(malo));
   const filas = [{ fecha: '2026-12-01', skillName: 'X', totalLlamadas: 1, contestadas: 1 }];
-  assert.throws(() => ing.reemplazarMesFlujo(db, { mes: '2026-12', filas, cargadoPorNombre: 'x', campana: 'ORLANT' }), /no permitida/);
-  assert.throws(() => M.reemplazarMesFlujoHora(db, '2026-12', [], 'ORLANT'), /no permitida/);
+  assert.throws(() => ing.reemplazarMesFlujo(db, { mes: '2026-12', filas, cargadoPorNombre: 'x', campana: 'SURA' }), /no permitida/);
+  assert.throws(() => M.reemplazarMesFlujoHora(db, '2026-12', [], 'SURA'), /no permitida/);
   assert.throws(() => M.actualizarAhtEspera(db, '2026-12', new Map(), 'SURA'), /no permitida/);
   assert.equal(D.campanaLista(db, 'real'), true);
   assert.throws(() => D.campanaLista(db, 'replica'), /no permitido/); // Fase W10

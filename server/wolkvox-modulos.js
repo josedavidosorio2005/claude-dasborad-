@@ -67,11 +67,11 @@ const _VACIAR = {
   encuestas: { filtro: null, extra: '' },
   llamadas_no_conectadas: { filtro: null, extra: '' },
 };
-function vaciarMes(db, tabla, campana, mes) {
+function vaciarMes(db, tabla, campana, mes, rango) {
   const cfg = _VACIAR[tabla];
   if (!cfg) throw new Error('Tabla no permitida');
   const c = _campanaPermitida(campana);
-  const desde = mes + '-01', hasta = ing.ultimoDiaDelMes(mes);
+  const desde = rango ? rango.desde : mes + '-01', hasta = rango ? rango.hasta : ing.ultimoDiaDelMes(mes); // Fase N12
   let n = 0;
   db.transaction(() => {
     respaldarAntesDeCambiar(db, tabla, Object.assign({ campana: c, desde, hasta, guardadoPorNombre: QUIEN }, cfg.filtro ? { filtro: cfg.filtro } : {}));
@@ -79,8 +79,8 @@ function vaciarMes(db, tabla, campana, mes) {
   })();
   return n;
 }
-function _soloPrueba(opts, partes, res, tabla, mes, pr) {
-  const n = vaciarMes(opts.db, tabla, opts.campana, mes);
+function _soloPrueba(opts, partes, res, tabla, mes, pr, rango) {
+  const n = vaciarMes(opts.db, tabla, opts.campana, mes, rango);
   res.meses.push({ mes, filas: 0, reemplazadas: n, prueba: pr.quitadas });
   partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(pr) + ', mes vaciado (borró ' + n + '), con respaldo');
 }
@@ -104,6 +104,10 @@ function _v(fila, clave) {
   return undefined;
 }
 
+// Fase N12: ¿el Flujo guardado de ese día no tiene llamadas (o no tiene filas)?
+function diaSinLlamadas(db, campana, dia) {
+  return db.prepare('SELECT COALESCE(SUM(totalLlamadas), 0) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = ?').get(campana, dia).n === 0;
+}
 // Una consulta de un tramo (dentro de un mes). Devuelve la lista `data` o lanza WolkvoxError.
 // Fase A22 (19/11, OK del usuario): skill_2 responde 404 en un mes SIN abandonadas (septiembre: 0 en el
 // Flujo) con un mensaje que SIN_REGISTROS no reconoce. Para skill_2, todo 404 = «sin registros».
@@ -117,6 +121,9 @@ async function _pedir(opts, api, desde, hasta) {
     })).cuerpo;
   } catch (e) {
     if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && (_404_ES_VACIO.includes(api) || _auto().SIN_REGISTROS.test(e.wolkvoxMsg || ''))) return { data: [], cuerpo: { data: [] } };
+    // Fase N12: día por día (réplica de ORLANT), un 404 de un día SIN llamadas en el Flujo ya guardado (la corrida
+    // de las 2:00, un domingo…) cuenta como «sin registros». Con llamadas en el Flujo, sigue siendo error.
+    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && D.destino(opts.destino).porDia && desde === hasta && diaSinLlamadas(opts.db, D.destino(opts.destino).campana, desde)) return { data: [], cuerpo: { data: [] } };
     throw e;
   }
   let data = cuerpo && cuerpo.data;
@@ -441,7 +448,9 @@ function tramoCdrSinLlamadas(db, dest, mes, tramo, e) {
 async function correrCdr(opts, partes, res) {
   const { cargarTipificaciones } = require('./tipificaciones');
   const meses = _auto().planDe(opts);
-  for (const { mes, dias } of meses) {
+  for (const entrada of meses) {
+    const { mes, dias } = entrada;
+    const rg = _auto().rangoEscritura(entrada); // Fase N12: el día (día por día) o el mes
     let data = [];
     let campos = [];
     // Fase A9 (18/11): cdr_1 acepta el mes completo (prueba autorizada: 1–17/11 en una consulta,
@@ -477,20 +486,21 @@ async function correrCdr(opts, partes, res) {
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo llamadas, sin cambios'); continue; }
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
-    if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC); continue; }
+    if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC, rg); continue; }
     // Fase AU12 (decisión escrita del usuario, 30/11/2026): en la réplica de Aurora el AHT del Flujo sale de este
     // mismo cdr_1 (promedio de time_seg de las de entrada contestadas, todas las del día, sin sumar constantes),
     // antes del filtro de agentes. Solo números; el resto de los datos crudos no se guarda.
     if (dest.ahtDesdeCdr) {
       const skillsF = (dest.filtros && dest.filtros.flujoSkills) || [];
-      const ax = ahtDesdeCdr(data, mes, skillsF);
-      const nAht = actualizarAhtDesdeCdr(opts.db, mes, ax.porDia, opts.campana, skillsF);
+      // Fase N12: ORLANT (ahtPorSkill), el promedio de cada día y skill va a la fila de esa skill en el Flujo.
+      const ax = dest.ahtPorSkill ? ahtDesdeCdr(data, mes, null, true) : ahtDesdeCdr(data, mes, skillsF);
+      const nAht = actualizarAhtDesdeCdr(opts.db, mes, ax.porDia, opts.campana, dest.ahtPorSkill ? null : skillsF, rg);
       const llam = [...ax.porDia.values()].reduce((t, a) => t + a.n, 0);
       res.ahtCdr = (res.ahtCdr || 0) + nAht;
       partes.push(mes + ': AHT desde el detalle de llamadas en ' + nAht + ' filas del Flujo (' + llam + ' llamadas de entrada contestadas, ' + ax.porDia.size + ' días), con respaldo');
     }
     let filtroAu = null;
-    if (D.destino(opts.destino).filtros) { // Fase AU2: Aurora
+    if (D.destino(opts.destino).filtros && D.destino(opts.destino).filtros.agentes) { // Fase AU2: Aurora (N15: ORLANT, todos los agentes y skills)
       filtroAu = filtrarCdrAurora(opts.db, D.destino(opts.destino), data);
       data = filtroAu.data;
       if (filtroAu.aviso) { partes.push(mes + ': ' + filtroAu.aviso + ', sin cambios'); continue; }
@@ -504,14 +514,16 @@ async function correrCdr(opts, partes, res) {
       partes.push(mes + ': respuesta no esperada (' + String(p.error).slice(0, 120) + '; campos: ' + campos.join(',').slice(0, 300) + '), sin cambios');
       return;
     }
-    const filas = p.filas.map(T.tipificacionFilaComoArray);
+    let filas = p.filas.map(T.tipificacionFilaComoArray);
     const fuera = filas.filter((f) => String(f[1]).slice(0, 7) !== mes);
+    // Fase N12: día por día, solo entran las llamadas del día que se reemplaza (nunca filas fuera del rango).
+    if (entrada.desde && !fuera.length) { const k = filas.length; filas = filas.filter((f) => String(f[1]).slice(0, 10) >= rg.desde && String(f[1]).slice(0, 10) <= rg.hasta); if (k !== filas.length) partes.push(mes + ': ' + (k - filas.length) + ' llamadas de otro día fuera'); }
     if (fuera.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera.length + ' llamadas fuera del mes, sin cambios'); return; }
     if (!filas.length) { partes.push(mes + ': ninguna llamada válida, sin cambios'); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue;
     const w = cargarTipificaciones(opts.db, {
       campana: opts.campana, canal: 'LLAMADAS', archivoNombre: 'API Wolkvox (cdr_1)', cargadoPorNombre: QUIEN, filas,
-      desde: mes + '-01', hasta: ing.ultimoDiaDelMes(mes),
+      desde: rg.desde, hasta: rg.hasta,
     });
     const unicas = p.unicasDia ? p.unicasDia.unicas : null;
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas, excluidas: p.excluidas || 0, unicas, salida: p.salida || 0, prueba: prC.quitadas });
@@ -586,28 +598,34 @@ async function correrNoConectadas(opts, partes, res) {
   const { cargarLlamadasNoConectadas, marcarNoConectadasConsultado } = require('./llamadas-salida');
   // Fase A32: la consulta del mes terminó bien -> el mes queda «consultado» (0 si no dejó filas).
   const marcar = (mes, filas) => marcarNoConectadasConsultado(opts.db, { campana: opts.campana, mes, filas, archivoNombre: 'API Wolkvox (cdr_5)' });
-  for (const { mes, dias } of _auto().planDe(opts)) {
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    const rg = _auto().rangoEscritura(entrada); // Fase N12
+    // Fase N12: día por día, el mes queda «consultado» con lo que tiene guardado (no con lo de un solo día).
+    const marcarMes = (n) => marcar(mes, entrada.desde ? opts.db.prepare("SELECT COUNT(*) AS n FROM llamadas_no_conectadas WHERE campana = ? AND substr(fecha,1,7) = ?").get(opts.campana, mes).n : n);
     if (_huecoOcupado(opts, mes, partes, res)) continue; // Fase A32: hueco del real (julio de 2026)
     res.consultas++;
     let { data } = await _pedir(opts, 'cdr_5', dias[0], dias[dias.length - 1]);
-    if (!data.length) { marcar(mes, 0); partes.push(mes + ': Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)'); continue; }
+    if (!data.length) { marcarMes(0); partes.push(mes + ': Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)'); continue; }
     const prN = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prN.data;
     if (!data.length) {
       if (_huecoOcupado(opts, mes, partes, res)) continue;
       // En un hueco (vacío por definición) no hay nada que vaciar: solo se anota el mes, como cdr.
       if (opts.huecoReal) { res.meses.push({ mes, filas: 0, reemplazadas: 0, prueba: prN.quitadas }); partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prN) + ', mes consultado: 0 no conectadas'); }
-      else _soloPrueba(opts, partes, res, 'llamadas_no_conectadas', mes, prN);
-      marcar(mes, 0); continue;
+      else _soloPrueba(opts, partes, res, 'llamadas_no_conectadas', mes, prN, rg);
+      marcarMes(0); continue;
     }
     let p = LS.llamadasNoConectadasParseFilas(hojaNoConectadas(data));
     data = null; // teléfonos y demás datos crudos no se guardan ni se quedan en memoria
     if (p.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': respuesta no esperada (' + String(p.error).slice(0, 120) + '), sin cambios'); return; }
     const fuera = p.filas.filter((f) => String(f[0]).slice(0, 7) !== mes);
     if (fuera.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera.length + ' llamadas fuera del mes, sin cambios'); return; }
+    if (entrada.desde) p.filas = p.filas.filter((f) => String(f[0]).slice(0, 10) >= rg.desde && String(f[0]).slice(0, 10) <= rg.hasta); // Fase N12
+    if (!p.filas.length) { marcarMes(0); partes.push(mes + ': ninguna no conectada del día, sin cambios'); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue; // Fase A32: se vuelve a mirar justo antes de escribir
-    const w = cargarLlamadasNoConectadas(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (cdr_5)', cargadoPorNombre: QUIEN, filas: p.filas, desde: mes + '-01', hasta: ing.ultimoDiaDelMes(mes) });
-    marcar(mes, w.insertadas);
+    const w = cargarLlamadasNoConectadas(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (cdr_5)', cargadoPorNombre: QUIEN, filas: p.filas, desde: rg.desde, hasta: rg.hasta });
+    marcarMes(w.insertadas);
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas, prueba: prN.quitadas });
     partes.push(mes + ': ' + w.insertadas + ' no conectadas (reemplazó ' + w.borradas + _textoPrueba(prN) + ', con respaldo)');
     p = null;
@@ -725,10 +743,20 @@ async function correrWhatsapp(opts, partes, res) {
   // Fase AU2: en Aurora el nombre de cada skill_id sale también de las respuestas de skill_1 (Flujo) de la operación.
   if (dest.filtros) for (const [id, n] of require('./wolkvox-agentes').mapaSkills(opts.db, dest.operacion)) if (!mapa.has(id)) mapa.set(id, n);
   const ARCHIVO = 'API Wolkvox (chat_1)';
-  for (const { mes, dias } of _auto().planDe(opts)) {
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    const rg = _auto().rangoEscritura(entrada); // Fase N12
     res.consultas++;
     let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
+      const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
+      data = null;
+      if (r.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(r.error).slice(0, 120) + '), sin cambios'); return; }
+      res.meses.push({ mes, filas: r.insertadas });
+      partes.push(mes + ': Tipificación de WhatsApp: ' + r.llegaron + ' chats → ' + r.insertadas + ' filas' + (r.fuera ? ' (' + r.fuera + ' de otro día o mes fuera)' : '') + ' (reemplazó ' + r.borradas + ', con respaldo)');
+      continue;
+    }
     const llegaron = data.length;
     let tipAu = null;
     if (dest.filtros) { // Fase AU2: solo los 3 skills de WhatsApp; la Tipificación además solo con los agentes elegidos
@@ -747,6 +775,10 @@ async function correrWhatsapp(opts, partes, res) {
     const chatsFuera = h.trafico.filter((t) => t.fechaInicio.slice(0, 7) !== mes).reduce((a, t) => a + t.totalWhatsapp, 0);
     if (fuera && !enMes.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera + ' grupos de chats fuera del mes y ninguno dentro, sin cambios'); return; }
     if (fuera) { h.trafico = enMes; h.tiempos = h.tiempos.filter((t) => String(t[1]).slice(0, 7) === mes); }
+    if (entrada.desde) { // Fase N12: día por día, solo los chats del día
+      const dentro = (f) => String(f).slice(0, 10) >= rg.desde && String(f).slice(0, 10) <= rg.hasta;
+      h.trafico = h.trafico.filter((t) => dentro(t.fechaInicio)); h.tiempos = h.tiempos.filter((t) => dentro(t[1]));
+    }
     if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); continue; }
     let wT = { insertadas: 0, borradas: 0 }, wTi = { insertadas: 0, borradas: 0 }, wTip = null;
     const tipFilas = tipAu ? tipificacionChatsMes(tipAu.hoja, mes) : null;
@@ -757,7 +789,7 @@ async function correrWhatsapp(opts, partes, res) {
       wT = cargarTraficoWhatsapp(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.trafico });
       if (h.tiempos.length) wTi = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.tiempos });
       if (tipFilas && tipFilas.filas.length) {
-        wTip = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: tipFilas.filas, desde: mes + '-01', hasta: ing.ultimoDiaDelMes(mes) });
+        wTip = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: tipFilas.filas, desde: rg.desde, hasta: rg.hasta });
       }
     })();
     const recibidos = h.trafico.reduce((a, t) => a + t.totalWhatsapp, 0), contestados = h.trafico.reduce((a, t) => a + t.contestados, 0);
@@ -795,6 +827,71 @@ function filtrarChatsAurora(db, dest, data, mapa) {
     tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: conAgente.length - deInconexion.length },
   };
 }
+// Fase N15 (Edwin, 01/12/2026): ORLANT real. La Tipificación de WhatsApp sale de chat_1 («1. Chats»), todos los chats y
+// todos los agentes (en ORLANT todos son de Inconexión), solo con las columnas de la hoja (ni cliente, ni teléfono, ni
+// comentarios). Reemplaza solo los días pedidos (`rg`).
+function tipificacionChatsOrlant(opts, data, mapa, mes, rg, archivo) {
+  const llegaron = data.length;
+  const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(data.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
+    if (api === 'skill_name') { const sn = _v(r || {}, 'skill_name'); return !_vacio(sn) ? sn : (mapa.get(String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim()) || ''); }
+    const v = _v(r || {}, api);
+    return v === undefined || v === null ? '' : v;
+  })));
+  const t = tipificacionChatsMes(hoja, mes);
+  if (t.error) return { error: t.error };
+  const filas = t.filas.filter((f) => String(f[1]).slice(0, 10) >= rg.desde && String(f[1]).slice(0, 10) <= rg.hasta);
+  const fuera = t.fuera + (t.filas.length - filas.length);
+  if (!filas.length) return { llegaron, insertadas: 0, borradas: 0, fuera };
+  const w = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: archivo, cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta });
+  return { llegaron, insertadas: w.insertadas, borradas: w.borradas, fuera };
+}
+
+// Fase N15 (Edwin, 01/12/2026): Nivel de servicio de WhatsApp de ORLANT (pestaña aparte, por rangos de minutos) desde
+// skill_10 («10. Detalle de llamadas contestadas»): cada fila contestada de un skill que diga WHATSAPP (sin
+// Confirmaciones) → [cola, fecha, hora, ANSWER_TIME en segundos] en whatsapp_tiempos. Solo esos cuatro datos.
+function _segundosRespuesta(v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+  const t = String(v).trim();
+  const m = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(t);
+  if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+function tiemposNivelWhatsapp(data, esCola) {
+  const filas = []; let otras = 0, sinDato = 0;
+  for (const r of data) {
+    if (!r || typeof r !== 'object') { sinDato++; continue; }
+    const cola = String(_v(r, 'skill_name') == null ? '' : _v(r, 'skill_name')).trim();
+    if (!cola || !esCola(cola)) { otras++; continue; }
+    const fh = _waFechaHora(_v(r, 'date') !== undefined ? _v(r, 'date') : _v(r, 'date_ini'));
+    const seg = _segundosRespuesta(_v(r, 'answer_time'));
+    if (!fh || seg === null) { sinDato++; continue; }
+    filas.push([cola, fh.fecha, fh.hora, seg]);
+  }
+  return { filas, otras, sinDato };
+}
+async function correrWhatsappNivel(opts, partes, res) {
+  const dest = D.destino(opts.destino);
+  if (!dest.colaNivelWa) { partes.push('sin colas de nivel de servicio para esta campaña'); return; }
+  const { cargarWhatsappTiempos } = require('./whatsapp-tiempos');
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    const rg = _auto().rangoEscritura(entrada);
+    res.consultas++;
+    let { data } = await _pedir(opts, 'skill_10', dias[0], dias[dias.length - 1]);
+    if (!data.length) { partes.push(mes + ': Wolkvox no trajo contestadas, sin cambios'); continue; }
+    const t = tiemposNivelWhatsapp(data, dest.colaNivelWa);
+    data = null;
+    const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
+    const fuera = t.filas.length - filas.length;
+    if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
+    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas });
+    res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
+    partes.push(mes + ': Nivel de servicio de WhatsApp: ' + w.insertadas + ' contestadas (' + t.otras + ' de otros skills fuera' + (fuera ? ', ' + fuera + ' de otro día' : '') + (t.sinDato ? ', ' + t.sinDato + ' sin dato' : '') + '; reemplazó ' + w.borradas + ', con respaldo)');
+  }
+}
+
 // Hoja de chats → filas de Tipificación del mes (las de otro mes quedan fuera y se cuentan).
 function tipificacionChatsMes(hoja, mes) {
   if (hoja.length < 2) return { filas: [], fuera: 0 };
@@ -811,6 +908,7 @@ const MODULOS = {
   encuesta: { api: 'diagram_4', descripcion: 'Encuesta (HistIVR) sin teléfono ni comentarios', correr: correrEncuesta }, // Fase A11
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
+  whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME), solo ORLANT real', correr: correrWhatsappNivel }, // Fase N15
   whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
 };
 function modulosDe(valor) {
@@ -847,13 +945,13 @@ async function correrModulo(nombre, opts) {
   const OPERACION = dest.operacion; // Fase N5: del destino
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
-  const meses = A.planDe({ mes: opts.mes, ahora, destino: dest, huecoReal: opts.huecoReal });
+  const meses = A.planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
   // Fase AU9: en Aurora, flujo_hora pide un día por consulta (hasta 31 por mes).
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir }, partes, res);
+    await mod.correr({ db, env, ahora, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada }, partes, res);
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';
@@ -870,7 +968,7 @@ async function correrModulo(nombre, opts) {
 // Fase AU12 (decisión escrita del usuario, 30/11/2026): AHT por día desde cdr_1, sin sumar constantes. Llamadas de
 // ENTRADA contestadas: skill del Flujo, con agente, time_seg > 0, del mes. Todas las del día (sin el filtro de agentes
 // de Inconexión: el AHT es de la línea). -> { porDia: Map(dia -> { n, s }), fuera }. Solo números, en memoria.
-function ahtDesdeCdr(data, mes, skills) {
+function ahtDesdeCdr(data, mes, skills, porSkill) {
   const AG = require('./wolkvox-agentes');
   const porDia = new Map();
   let fuera = 0;
@@ -881,26 +979,28 @@ function ahtDesdeCdr(data, mes, skills) {
     const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim();
     const seg = Number(_v(r, 'time_seg'));
     const dia = String(_v(r, 'date') || '').slice(0, 10);
-    if (salida || !agente || !(seg > 0) || !AG.enLista(skills, skill) || dia.slice(0, 7) !== mes) { fuera++; continue; }
-    const a = porDia.get(dia) || { n: 0, s: 0 };
+    if (salida || !agente || !(seg > 0) || (!porSkill && !AG.enLista(skills, skill)) || !skill.trim() || dia.slice(0, 7) !== mes) { fuera++; continue; }
+    const k = porSkill ? dia + '|' + skill : dia; // Fase N12: ORLANT, por día y skill
+    const a = porDia.get(k) || { n: 0, s: 0 };
     a.n++; a.s += seg;
-    porDia.set(dia, a);
+    porDia.set(k, a);
   }
   return { porDia, fuera };
 }
 // Pone el AHT (promedio redondeado) en las filas del Flujo diario de esa campaña cuya skill es del Flujo de Edwin.
 // Con respaldo del mes. Un día sin llamadas en el CDR no se toca (nunca se inventa). -> filas actualizadas.
-function actualizarAhtDesdeCdr(db, mes, porDia, campana, skills) {
+function actualizarAhtDesdeCdr(db, mes, porDia, campana, skills, rango) {
   const CAMPANA = _campanaPermitida(campana);
   const AG = require('./wolkvox-agentes');
-  const desde = mes + '-01', hasta = ing.ultimoDiaDelMes(mes);
+  const desde = rango ? rango.desde : mes + '-01', hasta = rango ? rango.hasta : ing.ultimoDiaDelMes(mes); // Fase N12
+  const porSkill = skills === null; // Fase N12: claves «día|skill»
   let n = 0;
   db.transaction(() => {
     respaldarAntesDeCambiar(db, 'calidad_nivel_servicio_diario', { campana: CAMPANA, desde, hasta, guardadoPorNombre: QUIEN });
     const up = db.prepare('UPDATE calidad_nivel_servicio_diario SET ahtSegundos = ? WHERE id = ?');
     for (const f of db.prepare('SELECT id, fecha, skillName FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha BETWEEN ? AND ?').all(CAMPANA, desde, hasta)) {
-      const a = porDia.get(f.fecha);
-      if (!a || !a.n || !AG.enLista(skills, f.skillName)) continue;
+      const a = porDia.get(porSkill ? f.fecha + '|' + f.skillName : f.fecha);
+      if (!a || !a.n || (!porSkill && !AG.enLista(skills, f.skillName))) continue;
       n += up.run(Math.round(a.s / a.n), f.id).changes;
     }
   })();
@@ -941,6 +1041,7 @@ async function diagnosticoAhtCdr(opts) {
 }
 
 module.exports = {
+  tiemposNivelWhatsapp, tipificacionChatsOrlant, // Fase N15
   diagnosticoAhtCdr, // Fase AU11
   ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
   tramosCdr, consultasCdrPorMes, // Fase AU3

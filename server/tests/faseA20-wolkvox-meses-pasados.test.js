@@ -14,9 +14,10 @@ const H = (t) => ({ Authorization: 'Bearer ' + t });
 process.env.WOLKVOX_ORLANT_TOKEN = 'TOKEN-FALSO-A20-no-es-real-0123456789';
 process.env.WOLKVOX_ORLANT_SERVIDOR = 'servidorfalsoa20';
 const urls = [];
-let modulos = 'flujo,flujo_hora,cdr,no_conectadas';
+let modulos = 'flujo,cdr,no_conectadas'; // Fase N12: ORLANT sin skill_7
 app.locals.wolkvoxInterruptor = async () => true;
 app.locals.wolkvoxValor = async () => modulos;
+app.locals.wolkvoxDormir = async () => {}; // Fase N12: ORLANT espera 5 s entre consultas; aquí no
 // Respuesta vacía («sin registros»): ningún módulo escribe, solo se cuentan las consultas.
 app.locals.wolkvoxFetch = (url) => { urls.push(url); return Promise.resolve({ status: 200, json: () => Promise.resolve({ code: 200, msg: '0 records were found', data: [] }) }); };
 const ejecutar = (t, extra) => request(app).post('/api/wolkvox/auto/ejecutar').set(H(t)).send(Object.assign({ campana: R }, extra || {}));
@@ -64,19 +65,19 @@ test('ruta: «todos» con mes corre Flujo (un día por consulta) y luego cada m�
   let [y, m] = hoy.slice(0, 7).split('-').map(Number); m -= 1; if (!m) { m = 12; y -= 1; }
   const elMes = y + '-' + String(m).padStart(2, '0');
   const dias = auto.planMes(elMes)[0].dias.length;
-  modulos = 'flujo,flujo_hora,cdr'; // no_conectadas apagado: se salta
+  modulos = 'flujo,cdr'; // no_conectadas apagado: se salta (Fase N12: ORLANT sin skill_7)
   rutaWv._reiniciarEspera();
   urls.length = 0;
   const r = await ejecutar(admin, { modulo: 'todos', mes: elMes });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.mes, elMes);
   const partes = r.body.partes.map((p) => [p.modulo, p.estado]);
-  assert.deepEqual(partes.filter((p) => p[1] === 'ok'), [['flujo', 'ok'], ['flujo_hora', 'ok'], ['cdr', 'ok']], JSON.stringify(partes));
+  assert.deepEqual(partes.filter((p) => p[1] === 'ok'), [['flujo', 'ok'], ['cdr', 'ok']], JSON.stringify(partes));
   assert.ok(partes.some((p) => p[0] === 'no_conectadas' && p[1] === 'apagado'), JSON.stringify(partes));
   const apis = urls.map((u) => new URL(u).searchParams.get('api'));
   assert.equal(apis.filter((a) => a === 'skill_1').length, dias);
-  assert.deepEqual(apis.filter((a) => a !== 'skill_1'), ['skill_7', 'cdr_1']);
-  assert.ok(apis.indexOf('skill_7') > apis.lastIndexOf('skill_1'), 'flujo_hora después del Flujo');
+  assert.deepEqual(apis.filter((a) => a !== 'skill_1'), ['cdr_1']);
+  assert.ok(apis.indexOf('cdr_1') > apis.lastIndexOf('skill_1'), 'cdr después del Flujo');
   for (const u of urls) assert.equal(new URL(u).searchParams.get('date_ini').slice(0, 6), elMes.replace('-', ''));
   const h = db.prepare("SELECT detalle FROM historial WHERE accion = 'WOLKVOX_MODULO' ORDER BY id DESC LIMIT 1").get();
   assert.ok(h.detalle.startsWith('Ejecutar ahora (mes ' + elMes + ')'), h.detalle);

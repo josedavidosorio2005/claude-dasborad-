@@ -48,6 +48,7 @@ const REPORTES = {
   diagram_4: 'Detalle de encuestas (HistIVR, Diagram 4, probable)', // Fase A10b
   cdr_4: 'Detalle de llamadas de salida / campaña (CDR 4, probable)', // Fase A10b
   skill_2: 'Detalle de llamadas abandonadas (Skills 2, probable)', // Fase A18
+  skill_10: 'Detalle de llamadas contestadas (Skills 10; ANSWER_TIME)', // Fase N15: nivel de servicio de WhatsApp de ORLANT
 };
 
 // Campaña de la plataforma -> operacion de Wolkvox (de quien es el token). SOLO las réplicas
@@ -59,7 +60,8 @@ const REPORTES = {
 // consulta automática. El Aurora real no tiene nada aquí.
 // Fase W10 (26/11/2026, pedido del usuario): la réplica «MOBILIZE PRUEBAS API» se borró; su panel (estado, «Probar» y
 // «Diagnóstico de red») pasa al MOBILIZE real (operación MOBILIZE, mismo token). El real no tiene «Ejecutar ahora».
-const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA' });
+// Fase N15 (Edwin, 01/12/2026): + el ORLANT real (la API va directo a la real; mismo token de ORLANT).
+const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {
