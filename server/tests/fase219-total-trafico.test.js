@@ -14,15 +14,16 @@ const { totalTraficoPorMes, totalTraficoSuma } = require('../total-trafico');
 after(cleanup);
 const ahora = new Date().toISOString();
 const insLlam = db.prepare('INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, createdAt) VALUES (?,?,?,?,?,?)');
+// Fase E8: en ORLANT solo cuentan 3P, GENERAL y REGIMEN ESPECIALES; la skill inventada usa uno de esos nombres.
 const insWpp = db.prepare('INSERT INTO trafico_whatsapp (campana, colaWhatsapp, fechaInicio, fechaFin, totalWhatsapp, contestados, createdAt) VALUES (?,?,?,?,?,?,?)');
 const insSal = db.prepare('INSERT INTO salida_mensual (campana, mes, llamadas3p, llamadasGeneral, wpp3p, wppGeneral, createdAt) VALUES (?,?,?,?,?,?,?)');
 // Agosto: llamadas 100 / 90 (2 dias), WhatsApp 40 / 30, salida 10 + 5 llamadas y 3 + 2 WhatsApp.
-insLlam.run('ORLANT', '2026-08-01', 'SKILL A', 60, 55, ahora);
-insLlam.run('ORLANT', '2026-08-02', 'SKILL A', 40, 35, ahora);
+insLlam.run('ORLANT', '2026-08-01', 'CALL INBOUND ORLANT 3P', 60, 55, ahora);
+insLlam.run('ORLANT', '2026-08-02', 'CALL INBOUND ORLANT 3P', 40, 35, ahora);
 insWpp.run('ORLANT', 'COLA', '2026-08-01', '2026-08-31', 40, 30, ahora);
 insSal.run('ORLANT', '2026-08', 10, 5, 3, 2, ahora);
 // Septiembre: solo entrada de llamadas (sin WhatsApp ni salida).
-insLlam.run('ORLANT', '2026-09-01', 'SKILL A', 50, 25, ahora);
+insLlam.run('ORLANT', '2026-09-01', 'CALL INBOUND ORLANT 3P', 50, 25, ahora);
 // Otro cliente: no se mezcla.
 insLlam.run('MOBILIZE', '2026-08-01', 'SKILL M', 999, 999, ahora);
 

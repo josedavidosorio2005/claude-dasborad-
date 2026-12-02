@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.318.2 — Diciembre 2026
+
+**ORLANT: Total tráfico cuadra con Tráfico de llamadas.** Las llamadas de entrada de Total tráfico cuentan solo CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, igual que la pestaña Tráfico de llamadas. No se borró ni se recargó ninguna base.
+
 ## v1.318.1 — Diciembre 2026
 
 **Réplica de Clínica Aurora (pruebas con la API): WhatsApp de salida y Tráfico de WhatsApp como Wolkvox.** Pedidos de Edwin (02/12):
