@@ -87,7 +87,8 @@ const SALIDA_POR_CLIENTE = {
   // Fase AU13 (pedido del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» con la misma regla de
   // llamadas de salida que Aurora (solo el total), pero el WhatsApp de salida queda en 0 («pendiente definición de
   // colas») hasta que Edwin diga qué colas cuentan: no se infiere nada de la Tipificación de WhatsApp de la API.
-  'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaPendiente: true },
+  // Fase AU17 (Edwin, 02/12/2026): sin «pendiente»: el WhatsApp de salida es el código de skill 0, como el ORLANT real (#1028).
+  'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true },
   'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // provisional (Fase 229)
   // Fase 354: cada sede de Hospital La Maria, la misma regla que el padre.
   'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true },

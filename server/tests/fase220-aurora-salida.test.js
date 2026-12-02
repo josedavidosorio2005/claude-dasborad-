@@ -36,7 +36,7 @@ test('la regla de salida esta en un solo lugar: ORLANT y Aurora (provisional) co
   assert.deepEqual(t.SALIDA_POR_CLIENTE, {
     ORLANT: { regla: 'guion', clasificacionAsesores: true },
     'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'] }, // Fases 277-278
-    'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaPendiente: true }, // Fase AU13
+    'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true }, // Fase AU17: sin «pendiente» (antes AU13)
     'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // Fase 229, provisional
     'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true }, // Fase 354: cada sede, como el padre
     'HOSPITAL LA MARIA - SEDE 33': { regla: 'guion', clasificacionAsesores: true },

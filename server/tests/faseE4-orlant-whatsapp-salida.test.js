@@ -39,6 +39,6 @@ test('Fase E4: meses YA cargados (sin la marca) cuentan la salida por el SKILL_I
   assert.equal(oct.wpp3p + oct.wppGeneral + oct.wppSinAsignar, 7, 'Llamadas y WhatsApp de salida (y Total tráfico) ya no en 0');
 });
 
-test('Fase E4: la réplica de Aurora sigue en 0 («pendiente definición de colas»)', () => {
-  assert.equal(tip.condSalidaWhatsappSql ? tip.condSalidaWhatsappSql('CLINICA AURORA PRUEBAS API') : '(1 = 0)', '(1 = 0)');
+test('Fase AU17: la réplica de Aurora ya cuenta el código de skill 0 como salida (antes «pendiente»)', () => {
+  assert.equal(tip.condSalidaWhatsappSql('CLINICA AURORA PRUEBAS API'), "(tipoInteraccion = 'outbound_ma' OR TRIM(COALESCE(skillId, '')) = '0')");
 });

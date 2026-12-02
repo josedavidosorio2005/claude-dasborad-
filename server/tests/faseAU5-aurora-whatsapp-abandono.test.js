@@ -51,8 +51,8 @@ test('lector: solo las skills de WhatsApp de la lista, con solo abandonadas y AT
     { fecha: '2026-10-02', skillName: 'LINEA DE ENTRADA', totalLlamadas: 10, contestadas: 9, llamadasAbandonadas: 1 },
     { fecha: '2026-10-02', skillName: 'Confirmaciones WhatsApp', totalLlamadas: 5, contestadas: 5 }];
   assert.deepEqual(WA.filasWhatsapp(filas, ['CONFIRMACIONES WHATSAPP', 'WHATSAPP']), [
-    { fecha: '2026-10-02', skill: 'WHATSAPP', abandonados: 3, ataSegundos: 120 },
-    { fecha: '2026-10-02', skill: 'Confirmaciones WhatsApp', abandonados: null, ataSegundos: null },
+    { fecha: '2026-10-02', skill: 'WHATSAPP', abandonados: 3, ataSegundos: 120, recibidos: 20, contestados: 17 }, // Fase AU17: + recibidos y contestados
+    { fecha: '2026-10-02', skill: 'Confirmaciones WhatsApp', abandonados: null, ataSegundos: null, recibidos: 5, contestados: 5 },
   ]);
 });
 
@@ -63,11 +63,13 @@ test('Flujo y después WhatsApp: el Tráfico de WhatsApp lleva las abandonadas y
   assert.equal(n("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha LIKE '2026-10%' AND skillName <> 'LINEA DE ENTRADA'", R), 0, 'el Flujo sigue solo con LINEA DE ENTRADA');
   const r2 = await whatsapp(falso());
   assert.equal(r2.estado, 'ok', r2.detalle);
-  assert.match(r2.detalle, /abandonadas y ATA de skill_1 en 2 de 2 filas día-cola/);
+  assert.match(r2.detalle, /abandonadas y ATA de skill_1 en (\d+) de \1 filas día-cola/); // Fase AU17: + los días que solo trae skill_1
   assert.ok(!/abandono sin dato/.test(r2.detalle));
   const t = traf();
   const wa02 = t.find((x) => x.fechaInicio === '2026-10-02' && x.colaWhatsapp === 'WHATSAPP');
-  assert.deepEqual([wa02.totalWhatsapp, wa02.contestados, wa02.abandonados, wa02.ataSegundos], [2, 1, 3, 120], 'abandonadas 3 de skill_1, no 2 − 1');
+  assert.deepEqual([wa02.totalWhatsapp, wa02.contestados, wa02.abandonados, wa02.ataSegundos], [20, 17, 3, 120], 'Fase AU17: recibidos y contestados de skill_1 (no los 2 chats con asesor); abandonadas 3 de skill_1, no la resta');
+  const wa05 = t.find((x) => x.fechaInicio === '2026-10-05' && x.colaWhatsapp === 'WHATSAPP');
+  assert.deepEqual([wa05.totalWhatsapp, wa05.contestados], [20, 17], 'Fase AU17: un día sin chats en chat_1 pero con skill_1 también entra');
   const conf03 = t.find((x) => x.fechaInicio === '2026-10-03');
   assert.deepEqual([conf03.colaWhatsapp, conf03.abandonados, conf03.ataSegundos], ['CONFIRMACIONES WHATSAPP', 0, 0]);
   assert.equal(n("SELECT COUNT(*) n FROM wolkvox_wa_skill1_dia WHERE campana = ? AND skill = 'AREA PATOLOGIA'", R), 0, 'otras skills, nada');
@@ -75,6 +77,7 @@ test('Flujo y después WhatsApp: el Tráfico de WhatsApp lleva las abandonadas y
 
 test('WhatsApp antes que el Flujo: el Flujo completa las filas ya cargadas; sin Flujo quedan vacías', async () => {
   db.prepare("DELETE FROM wolkvox_wa_skill1_dia WHERE campana = ?").run(R);
+  db.prepare("DELETE FROM trafico_whatsapp WHERE campana = ?").run(R); // Fase AU17: la prueba anterior dejó días que solo trae skill_1
   const r = await whatsapp(falso());
   assert.match(r.detalle, /en 0 de 2 filas día-cola \(corre el Flujo del mes para traerlas\)/);
   assert.ok(traf().every((x) => x.abandonados === null && x.ataSegundos === null), 'sin skill_1, vacío (nunca la resta)');

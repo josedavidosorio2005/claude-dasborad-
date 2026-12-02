@@ -837,7 +837,7 @@ async function correrWhatsapp(opts, partes, res) {
     const tipFilas = tipAu ? tipificacionChatsMes(tipAu.hoja, mes) : null;
     if (tipFilas && tipFilas.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(tipFilas.error).slice(0, 120) + '), sin cambios'); return; }
     // Fase AU5: en Aurora, abandonadas y ATA de cada día-cola salen de skill_1 (lo guardó el Flujo), nunca de una resta.
-    const completadas = dest.filtros && dest.filtros.waSkills ? require('./wolkvox-wa-skill1').completarTrafico(opts.db, opts.campana, mes, h.trafico) : null;
+    const completadas = dest.filtros && dest.filtros.waSkills ? require('./wolkvox-wa-skill1').completarTrafico(opts.db, opts.campana, mes, h.trafico, entrada.desde ? rg : null) : null;
     opts.db.transaction(() => {
       wT = cargarTraficoWhatsapp(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.trafico });
       if (h.tiempos.length) wTi = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.tiempos });
@@ -868,10 +868,13 @@ function filtrarChatsAurora(db, dest, data, mapa) {
   const conAgente = enSkill.filter((r) => !_vacio(_v(r || {}, 'agent_name')));
   const vistos = AG.registrarVistos(db, dest.campana, conAgente.map((r) => _v(r, 'agent_name')));
   const elegidos = AG.incluidos(db, dest.campana);
-  const deInconexion = elegidos.size ? conAgente.filter((r) => elegidos.has(AG.norm(_v(r, 'agent_name')))) : [];
+  // Fase AU17 (Edwin, 02/12/2026): la Tipificación también lleva los chats de SALIDA (código de skill 0) de los agentes de
+  // Inconexión, para que el WhatsApp de salida aparezca (antes se descartaban como «otras skills»). El Tráfico no cambia.
+  const salidaConAgente = data.filter((r) => String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim() === '0' && !_vacio(_v(r || {}, 'agent_name')));
+  const deInconexion = elegidos.size ? conAgente.concat(salidaConAgente).filter((r) => elegidos.has(AG.norm(_v(r, 'agent_name')))) : [];
   // La hoja de Tipificación lleva SOLO estas columnas (ni cliente, ni teléfono, ni comentarios).
   const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(deInconexion.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
-    if (api === 'skill_name') return mapa.get(String(_v(r, 'skill_id')).trim()) || '';
+    if (api === 'skill_name') { const id = String(_v(r, 'skill_id')).trim(); return mapa.get(id) || (id === '0' ? 'WHATSAPP DE SALIDA' : ''); }
     const v = _v(r, api);
     return v === undefined || v === null ? '' : v;
   })));
