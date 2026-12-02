@@ -19,6 +19,8 @@ test('tablero: la réplica tiene Salida y Total tráfico de la réplica, con la 
   const antesAu = JSON.stringify(lay(AU));
   dbMod.totalSalidaAuroraReplica();
   dbMod.totalSalidaAuroraReplica();
+  dbMod.quitarNotaSalidaAuroraReplica(); // Fase AU17: sin la nota «pendiente definición de colas»
+  for (const tb of lay(R).tabs) for (const p of tb.panels || []) assert.equal(p.notaWhatsappSalida, undefined, 'Fase AU17: sin nota de salida pendiente');
   const tabs = lay(R).tabs;
   const real = lay(AU).tabs.map((x) => x.key);
   for (const k of ['salida', 'total_trafico']) {
@@ -28,7 +30,7 @@ test('tablero: la réplica tiene Salida y Total tráfico de la réplica, con la 
     const tr = lay(AU).tabs.find((x) => x.key === k);
     assert.equal(tab.label, tr.label);
     assert.equal(!!tab.oculta, !!tr.oculta, 'mismo estado que en la real');
-    for (const p of tab.panels) { assert.equal(p.campana, R); assert.equal(p.notaWhatsappSalida, 'pendiente definición de colas'); }
+    for (const p of tab.panels) { assert.equal(p.campana, R); }
   }
   const pos = tabs.map((x) => real.indexOf(x.key)).filter((i) => i !== -1);
   assert.deepEqual(pos, [...pos].sort((a, b) => a - b), 'orden de la real');
@@ -43,11 +45,11 @@ test('salida y total: llamadas de salida con la regla de Aurora (solo el total);
   const oct = salidaCombinadaPorMes(db, R).find((f) => f.mes === '2026-10');
   assert.equal(oct.llamadasSinAsignar, 4);
   assert.deepEqual([oct.llamadas3p, oct.llamadasGeneral], [0, 0]);
-  assert.deepEqual([oct.wpp3p, oct.wppGeneral, oct.wppSinAsignar], [0, 0, 0], 'pendiente definición de colas');
+  assert.equal(oct.wpp3p + oct.wppGeneral + oct.wppSinAsignar, 5, 'Fase AU17: el código de skill 0 es salida (ya no «pendiente»); 4062 no');
   assert.equal(oct.sinLineas, true);
   assert.equal(oct.asesoresSinAsignar, 0);
   const tt = totalTraficoPorMes(db, R).find((f) => f.mes === '2026-10');
   assert.equal(tt.llamadasSalida, 4);
-  assert.equal(tt.whatsappSalida, 0);
+  assert.equal(tt.whatsappSalida, 5);
   assert.equal(t.condSalidaWhatsappSql(AU).includes('4062'), true, 'la Aurora real sigue con sus colas');
 });

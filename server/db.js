@@ -5891,6 +5891,19 @@ function totalSalidaAuroraReplica() {
   if (!config.isTest) console.log('[db] Migracion faseAU13_aurora_replica_total_salida_v1 aplicada (' + n + ' pestañas).');
 }
 runOnceMigration('faseAU13_aurora_replica_total_salida_v1', totalSalidaAuroraReplica);
+// Fase AU17 (Edwin, 02/12/2026): la réplica de Aurora ya cuenta el WhatsApp de salida (código de skill 0): se quita la
+// nota «WhatsApp de salida en 0: pendiente definición de colas» de sus paneles. Solo la réplica; idempotente.
+function quitarNotaSalidaAuroraReplica() {
+  const r = db.prepare('SELECT layout FROM dashboards_config WHERE cliente = ?').get(REPLICA_API_AURORA.nombre);
+  if (!r) return;
+  let lay; try { lay = JSON.parse(r.layout); } catch (e) { return; }
+  let n = 0;
+  for (const t of lay.tabs || []) for (const p of (t && t.panels) || []) if (p && p.notaWhatsappSalida) { delete p.notaWhatsappSalida; n++; }
+  if (n) db.prepare('UPDATE dashboards_config SET layout = ?, updatedAt = ? WHERE cliente = ?').run(JSON.stringify(lay), new Date().toISOString(), REPLICA_API_AURORA.nombre);
+  if (!config.isTest) console.log('[db] Migracion faseAU17_aurora_replica_sin_nota_salida_v1 aplicada (' + n + ' paneles).');
+}
+runOnceMigration('faseAU17_aurora_replica_sin_nota_salida_v1', quitarNotaSalidaAuroraReplica);
+module.exports.quitarNotaSalidaAuroraReplica = quitarNotaSalidaAuroraReplica;
 module.exports.totalSalidaAuroraReplica = totalSalidaAuroraReplica;
 module.exports.pestanasDesdeAuroraReal = pestanasDesdeAuroraReal;
 module.exports.NOTA_WHATSAPP_SALIDA_PENDIENTE = NOTA_WHATSAPP_SALIDA_PENDIENTE;
