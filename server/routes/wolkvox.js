@@ -143,6 +143,42 @@ router.post(
   })
 );
 
+// Fase OC2 (OK del usuario, 02/12/2026): diagnóstico de la ocupación del ORLANT real. UNA consulta de agent_1 del mes
+// completo (como el informe «1. Agente tiempo por estado» de Edwin), sin guardar: por asesor, la OCCUPANCY y los tiempos
+// de Wolkvox junto a lo que calcula el tablero. Solo el administrador; una vez cada 2 min. Historial: solo conteos.
+const _ultimoDiagOcup = new Map();
+router.post(
+  '/wolkvox/diagnostico-ocupacion',
+  requireActor,
+  wrap(async (req, res) => {
+    const b = req.body || {};
+    const op = operacionPermitida(req, res, b.campana);
+    if (!op) return;
+    const D = require('../wolkvox-destinos');
+    const wvAuto = require('../wolkvox-auto');
+    const OC = require('../ocupacion');
+    if (b.campana !== D.CAMPANA_ORLANT || !OC.CAMPANAS.includes(b.campana)) return res.status(400).json({ error: 'El diagnóstico de la ocupación solo es para el ORLANT real', codigo: 'parametro' });
+    if (!wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
+    const espera = (_ultimoDiagOcup.get(op) || 0) + 2 * 60 * 1000 - Date.now();
+    if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a pedirlo', codigo: 'espera' });
+    _ultimoDiagOcup.set(op, Date.now());
+    const hasta = require('../wolkvox-ingesta').ultimoDiaDelMes(b.mes);
+    try {
+      const r = await wv.consultarReporte({ db, operacion: op, api: 'agent_1', dateIni: wv.fechaWolkvox(b.mes + '-01', '00:00:00'), dateEnd: wv.fechaWolkvox(hasta, '23:59:59'), fetchImpl: req.app.locals.wolkvoxFetch });
+      const d = OC.diagnosticoMes(r.cuerpo && r.cuerpo.data);
+      if (d.error) return res.status(502).json({ ok: false, error: d.error, codigo: 'respuesta_invalida' });
+      const t = OC.tableroPorAsesor(db, b.campana, b.mes);
+      logEvent('WOLKVOX_PRUEBA', null, actorLabel(req.actor), op + ' · diagnóstico ocupación (agent_1) · ' + b.mes + ' completo · ' + r.httpStatus + ' · ' + d.filas.length + ' asesores · sin guardar');
+      res.json({ ok: true, mes: b.mes, httpStatus: r.httpStatus, asesores: d.filas.map((f) => Object.assign({}, f, { tablero: t[f.agente] || null })), usoHoy: wv.usoDelDia(db, op) });
+    } catch (e) {
+      if (!(e instanceof wv.WolkvoxError)) throw e;
+      logEvent('WOLKVOX_PRUEBA', null, actorLabel(req.actor), op + ' · diagnóstico ocupación (agent_1) · ' + b.mes + ' · error ' + e.codigo + (e.httpStatus ? ' ' + e.httpStatus : ''));
+      const status = e.codigo === 'sin_configurar' ? 409 : e.codigo === 'tope' || e.codigo === 'limite_wolkvox' ? 429 : 502;
+      res.status(status).json({ ok: false, error: e.message, codigo: e.codigo, httpStatus: e.httpStatus || null, usoHoy: wv.usoDelDia(db, op) });
+    }
+  })
+);
+
 // Fase W3 (17/11): «Diagnóstico de red». Mismo permiso que «Probar conexión» (admin + réplica
 // interna). Solo DNS, conexión TCP al 443 y saludo TLS: no envía token ni petición HTTP y no
 // gasta consultas del día. Una vez cada 30 s. Queda en el Historial (solo códigos).

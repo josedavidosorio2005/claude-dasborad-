@@ -915,6 +915,13 @@ function traficoOrdenTarjetas(orden, conEficacia) {
 }
 
 // Doble modo: global en el navegador, require() en Node para las pruebas.
+// Fase OC2 (OK del usuario, 02/12/2026): un asesor-día cuenta solo si estuvo conectado (tiempo de conexión > 0; sin el
+// dato, cuenta) y nunca la cuenta de pruebas («Pruebas»): Wolkvox devuelve una fila con 0 % los días sin conexión.
+var OCUPACION_CUENTAS_PRUEBA = /^\s*pruebas?\s*$/i;
+function ocupacionCuenta(f) {
+  if (!f || OCUPACION_CUENTAS_PRUEBA.test(String(f.agente || ''))) return false;
+  return f.loginSeg == null || Number(f.loginSeg) > 0;
+}
 // ── Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas (agent_1 de Wolkvox), una fila por asesor y día ──
 // filas: [{ fecha, agente, ocupacion (0–100) }]. opts: { desde, hasta, meses (lista AAAA-MM o vacío = todos),
 // granularidad: 'dia' | 'mes' | 'anio' }. Promedio = promedio simple de los valores asesor-día del período (como la
@@ -926,6 +933,7 @@ function ocupacionAgregar(filas, opts) {
   var dentro = (filas || []).filter(function (f) {
     var d = String(f.fecha || '').slice(0, 10);
     if (!d || typeof f.ocupacion !== 'number' || !isFinite(f.ocupacion)) return false;
+    if (!ocupacionCuenta(f)) return false; // Fase OC2: solo días conectados y sin la cuenta de pruebas
     if (opts.desde && d < opts.desde) return false;
     if (opts.hasta && d > opts.hasta) return false;
     return !meses || meses.indexOf(d.slice(0, 7)) !== -1;
@@ -992,5 +1000,6 @@ if (typeof module !== 'undefined' && module.exports) {
     traficoModoDisplaySkills: traficoModoDisplaySkills,
     traficoValidarNuevoMapeo: traficoValidarNuevoMapeo,
     ocupacionAgregar: ocupacionAgregar,
+    ocupacionCuenta: ocupacionCuenta,
   };
 }
