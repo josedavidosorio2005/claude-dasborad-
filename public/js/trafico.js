@@ -677,7 +677,7 @@ async function _traficoRenderPanel(p, i){
       // a la vez, mismo patron .gd-subtabs que las pestanas normales del
       // dashboard (dashboard-generic.js).
       '<div class="gd-subtabs" id="tv-subtabs-'+i+'">' +
-        _traficoSubtabsNavHTML('tv', i, subActivo, '_traficoSwitchSubtab', 'trafsub', p.subtabs) +
+        _traficoSubtabsNavHTML('tv', i, subActivo, '_traficoSwitchSubtab', 'trafsub', _traficoSubtabsConOcupacion(campana, p.subtabs)) + // Fase OC1
       '</div>' +
       '<div id="tv-content-'+i+'"></div>' +
     '</div>';
@@ -723,6 +723,7 @@ var TRAFICO_WPP_SUBTAB_TITULOS = Object.assign({}, TRAFICO_SUBTAB_TITULOS, {
   sl: 'Nivel de Servicio',
 });
 var TRAFICO_SUBTAB_CANVAS_SUFIJO = {
+  ocupacion: '-canvas-ocup-', // Fase OC1
   abandono: '-canvas-ab-', aht: '-canvas-aht-', asaata: '-canvas-asaata-', sl: '-canvas-sl-',
   oneanddone: '-canvas-oad-', eficacia: '-canvas-ef-',
 };
@@ -763,6 +764,13 @@ function _traficoSubtabContentHTML(prefijo, i, activo, titulos, resumenSeccionId
     var tituloFlujo = prefijo === 'tww' ? 'Flujo de WhatsApp' : 'Flujo de llamadas';
     return '<div class="aurora-kpis" id="'+prefijo+'-kpis-'+i+'"></div>' +
       gdGraficaHtml(tituloFlujo, '<div class="aurora-chart-wrap" style="height:280px"><canvas id="'+prefijo+'-canvas-'+i+'" data-titulo="'+tituloFlujo+'"></canvas></div>');
+  }
+  if(activo === 'ocupacion' && prefijo === 'tv'){ // Fase OC1: línea en el tiempo + tabla por asesor
+    return '<div id="tv-ocup-kpi-'+i+'" class="aurora-kpis" style="margin-bottom:10px"></div>' +
+      gdGraficaHtml('Ocupación de llamadas (promedio de los asesores)',
+        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas" role="img" aria-label="Ocupación de llamadas en el tiempo"></canvas></div>' +
+        '<p class="trafico-rango" style="margin:8px 0 0">'+esc(TRAFICO_NOTA_OCUPACION)+'</p>') +
+      gdGraficaHtml('Ocupación por asesor', '<div id="tv-ocup-tabla-'+i+'"></div>');
   }
   if(activo === 'oneanddone'){
     return gdGraficaHtml(esc(titulos[activo]),
@@ -1284,6 +1292,55 @@ function _traficoTotalesLlamadas(filas){
   };
 }
 
+// ── Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas (Wolkvox agent_1, columna OCCUPANCY por asesor y día) ──
+// Solo ORLANT: botón «Ocupación» después de «Flujo de Llamadas» y recuadro «Promedio ocupación llamadas» al final de
+// las tarjetas. Respeta Desde/Hasta, la granularidad y el filtro de meses de la pestaña.
+var TRAFICO_CAMPANAS_OCUPACION = ['ORLANT'];
+var TRAFICO_NOTA_OCUPACION = 'Promedio simple del % de ocupación (columna OCCUPANCY de Wolkvox, «Agentes › 1. Agente tiempo por estado») de cada asesor y día del período.';
+var _traficoOcupDatos = {};
+function _traficoSubtabsConOcupacion(campana, subtabs){
+  var l = (subtabs || TRAFICO_SUBTABS).slice();
+  if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1 || l.some(function(s){ return s.key === 'ocupacion'; })) return l;
+  var k = l.findIndex(function(s){ return s.key === 'resumen'; });
+  l.splice(k + 1, 0, { key: 'ocupacion', label: 'Ocupación' });
+  return l;
+}
+async function _traficoOcupacion(i, campana, estado, mesesTarj){
+  if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
+  var kpisEl = document.getElementById('tv-kpis-'+i), canvas = document.getElementById('tv-canvas-ocup-'+i);
+  if(!kpisEl && !canvas) return;
+  if(!_traficoOcupDatos[campana]){
+    try{ _traficoOcupDatos[campana] = await apiRequest('GET', '/calidad/ocupacion?campana='+encodeURIComponent(campana)) || []; }
+    catch(e){ _traficoOcupDatos[campana] = []; }
+  }
+  var filas = _traficoOcupDatos[campana];
+  var tarj = ocupacionAgregar(filas, { desde: estado.desde, hasta: estado.hasta, meses: mesesTarj || [], granularidad: 'mes' });
+  var card = function(id){ return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(tarj.promedio == null ? '—' : tarj.promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">Promedio ocupación llamadas</div></div>'; };
+  if(kpisEl && !document.getElementById('tv-ocup-res-'+i)) kpisEl.insertAdjacentHTML('beforeend', card('tv-ocup-res-'+i));
+  var kOc = document.getElementById('tv-ocup-kpi-'+i);
+  if(kOc) kOc.innerHTML = card('tv-ocup-kpi-c-'+i);
+  if(!canvas) return;
+  var mesesGraf = _gdMeses().length ? gdMesesTarjetasActual() : [];
+  var ag = ocupacionAgregar(filas, { desde: estado.desde, hasta: estado.hasta, meses: estado.granularidad === 'anio' ? [] : mesesGraf, granularidad: estado.granularidad });
+  var tabla = document.getElementById('tv-ocup-tabla-'+i);
+  if(!ag.n){
+    canvas.parentNode.innerHTML = '<div class="gd-panel-vacio">Sin datos de ocupación para el período seleccionado. Se cargan desde Wolkvox (un día por consulta).</div>';
+    if(tabla) tabla.innerHTML = '';
+    return;
+  }
+  var C = colorSerie('principal');
+  var o = (typeof lo === 'function') ? lo(null, 60) : { responsive: true, maintainAspectRatio: false, plugins: {}, scales: { y: { ticks: {} } } };
+  var fmt = function(v){ return v == null ? '' : v.toLocaleString('es-CO') + ' %'; };
+  if(typeof loDatalabelsAuto === 'function') loDatalabelsAuto(o, fmt); else o.plugins.datalabels = { display: false };
+  o.scales.y.ticks.callback = function(v){ return v + ' %'; };
+  o.scales.y.suggestedMin = 0; o.scales.y.suggestedMax = 100;
+  o.plugins.tooltip = { callbacks: { label: function(ctx){ return 'Ocupación: ' + fmt(ctx.parsed.y); } } };
+  if(typeof _gdChart === 'function') _gdChart('tv-canvas-ocup-'+i, { type: 'line', data: { labels: ag.serie.map(function(a){ return a.periodo; }),
+    datasets: [{ label: 'Ocupación promedio', data: ag.serie.map(function(a){ return a.promedio; }), borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false }] }, options: o });
+  if(tabla) tabla.innerHTML = '<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Asesor</th><th scope="col">Días con dato</th><th scope="col">Ocupación promedio</th></tr></thead><tbody>' +
+    ag.porAsesor.map(function(a){ return '<tr><td>'+esc(a.agente)+'</td><td>'+a.dias+'</td><td>'+esc(fmt(a.promedio))+'</td></tr>'; }).join('') + '</tbody></table></div>';
+}
+
 function _traficoRenderContenido(campana, sede, i){
   var claveEstado = _traficoClaveEstado(campana, sede);
   var datosCampana = _trafico[campana];
@@ -1346,6 +1403,7 @@ function _traficoRenderContenido(campana, sede, i){
       nivelServicioNota: 'Promedio simple de la columna SERVICE_LEVEL_20SEC del reporte de Wolkvox (llamadas contestadas dentro de los primeros 20 segundos) en el periodo/filtro actual. No se pondera por llamadas.' }, campana, pCfgKpis.resumenOcultar, contextoKpis);
 
   _traficoDibujarResumenChart('tv', i, agregado, estado.combinar, pCfgKpis.etiquetaTotal || 'Total Llamadas', 'Llamadas Contestadas', campana);
+  _traficoOcupacion(i, campana, estado, mesesTarj); // Fase OC1: recuadro y sub-pestaña «Ocupación» (solo ORLANT)
   // Fase 147 (Parte C): tarjeta FCR desde la Encuesta, solo si el panel la
   // pide (`fcrBase`, hoy solo Mobilize) -- ver _encuestaDibujarFcr (encuesta.js).
   if(pCfgKpis.fcrBase && typeof _encuestaDibujarFcr === 'function') _encuestaDibujarFcr(i, campana, estado.desde, estado.hasta, pCfgKpis.fcrBase, !!pCfgKpis.resumenSoloTitulos);

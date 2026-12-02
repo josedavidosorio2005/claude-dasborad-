@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.318.0 — Diciembre 2026
+
+**ORLANT: ocupación de llamadas.** Pedido de Edwin (02/12): en Tráfico de llamadas hay un botón nuevo «Ocupación», justo después de «Flujo de Llamadas», con la ocupación en el tiempo (por día, mes o año, según la granularidad) y una tabla por asesor. Al final de los recuadros de arriba aparece «Promedio ocupación llamadas». Respeta el filtro de meses. El dato sale de Wolkvox (Agentes › 1. Agente tiempo por estado, columna OCCUPANCY), un día a la vez, y se carga solo cada mañana con el día anterior una vez que se encienda. La ocupación de WhatsApp queda pendiente.
+
 ## v1.317.1 — Diciembre 2026
 
 **ORLANT: Tráfico de llamadas solo con las 3 líneas de Edwin.** La pestaña cuenta solo CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, en todos los meses. Las bases de agosto a noviembre traían además CONFIRMACIONES, CANCELACIONES Y REPROGRAMACION y ATENCION TUTELAS, que se sumaban. No se borró ni se recargó ninguna base: esas filas siguen guardadas, solo no se cuentan en esta pestaña.

@@ -1,0 +1,96 @@
+// ocupacion.js — Fase OC1 (Edwin, 02/12/2026, autorizado por escrito por el usuario): ocupación de llamadas de los
+// asesores de ORLANT desde Wolkvox «Agentes › 1. Agente tiempo por estado» (agent_1), un día por consulta (agent_1 no
+// trae la fecha por fila). Se guarda SOLO: fecha, id y nombre del asesor, % de ocupación y tiempo logueado (segundos).
+// Nunca la cédula (agent_dni) ni los demás tiempos. Reemplazo por día con respaldo (wolkvox_ocupacion_respaldo).
+'use strict';
+
+const CAMPANAS = Object.freeze(['ORLANT']); // lista cerrada: ampliar = autorización nueva
+
+function asegurarTabla(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      agenteId TEXT NOT NULL DEFAULT '',
+      agente TEXT NOT NULL,
+      ocupacion REAL NOT NULL,
+      loginSeg INTEGER,
+      archivoNombre TEXT,
+      createdAt TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_wolkvox_ocupacion ON wolkvox_ocupacion (campana, fecha);
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion_respaldo (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL, fecha TEXT NOT NULL, agenteId TEXT, agente TEXT, ocupacion REAL, loginSeg INTEGER,
+      guardadoEn TEXT NOT NULL
+    );
+  `);
+}
+
+const _v = (r, k) => { if (!r || typeof r !== 'object') return undefined; if (k in r) return r[k]; const kk = Object.keys(r).find((x) => x.toLowerCase() === k); return kk === undefined ? undefined : r[kk]; };
+// «85.3 %», «85,3», 85.3 -> 85.3. Una fracción (0.853) se detecta por día (todas ≤ 1) en filasDeAgent1.
+function numero(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  if (typeof v !== 'string') return NaN;
+  const m = v.trim().match(/^(-?\d+(?:[.,]\d+)?)\s*%?$/);
+  return m ? Number(m[1].replace(',', '.')) : NaN;
+}
+function conPorcentaje(v) { return typeof v === 'string' && v.includes('%'); }
+// «0:1:5», «00:01:05», 65 -> segundos
+function segundos(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v) : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s));
+  const m = s.match(/^(\d{1,4}):(\d{1,2}):(\d{1,2})$/);
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+}
+
+// Respuesta de agent_1 de UN día -> { filas: [{ agenteId, agente, ocupacion, loginSeg }], sinDato, formato } o { error }.
+// Solo asesores con nombre y ocupación numérica entre 0 y 100. La cédula y lo demás se descartan aquí, en memoria.
+function filasDeAgent1(data) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  if (data.length && !data.some((r) => _v(r, 'occupancy') !== undefined)) return { error: 'falta la columna occupancy' };
+  const crudas = [];
+  let sinDato = 0;
+  for (const r of data) {
+    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120);
+    const occ = _v(r, 'occupancy');
+    const n = numero(occ);
+    if (!agente || !Number.isFinite(n) || n < 0) { sinDato++; continue; }
+    crudas.push({ agenteId: String(_v(r, 'agent_id') == null ? '' : _v(r, 'agent_id')).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30), agente, n, pct: conPorcentaje(occ), loginSeg: segundos(_v(r, 'login_time')) });
+  }
+  // Formato: con «%» o > 1 en algún valor = porcentaje; todos ≤ 1 y sin «%» = fracción (se pasa a %).
+  const fraccion = crudas.length > 0 && !crudas.some((c) => c.pct || c.n > 1);
+  const filas = [];
+  for (const c of crudas) {
+    const pct = fraccion ? c.n * 100 : c.n;
+    if (pct > 100) { sinDato++; continue; }
+    filas.push({ agenteId: c.agenteId, agente: c.agente, ocupacion: Math.round(pct * 100) / 100, loginSeg: c.loginSeg });
+  }
+  return { filas, sinDato, formato: fraccion ? 'fracción (0–1, pasada a %)' : (crudas.some((c) => c.pct) ? 'porcentaje con «%»' : 'número 0–100') };
+}
+
+// Reemplaza la ocupación de UN día de la campaña (respaldo antes). -> { insertadas, borradas }
+function cargarDia(db, { campana, fecha, filas, archivoNombre }) {
+  if (!CAMPANAS.includes(campana)) throw new Error('Campaña no autorizada para la ocupación');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) throw new Error('Fecha inválida');
+  asegurarTabla(db);
+  const ahora = new Date().toISOString();
+  let borradas = 0;
+  db.transaction(() => {
+    db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
+    borradas = db.prepare('DELETE FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(campana, fecha).changes;
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?)');
+    for (const f of filas) ins.run(campana, fecha, f.agenteId || '', f.agente, f.ocupacion, f.loginSeg == null ? null : f.loginSeg, archivoNombre || null, ahora);
+  })();
+  return { insertadas: filas.length, borradas };
+}
+
+function listar(db, campana) {
+  asegurarTabla(db);
+  return db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
+}
+
+module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos };

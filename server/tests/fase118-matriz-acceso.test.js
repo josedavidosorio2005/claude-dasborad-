@@ -233,6 +233,7 @@ declarar(['POST /metas', 'PUT /metas/:id', 'DELETE /metas/:id'], 'admin');
 declarar(['GET /calidad/nivel-servicio'], 'scopedReadOrAdmin');
 declarar(['POST /calidad/nivel-servicio', 'PUT /calidad/nivel-servicio/:id', 'DELETE /calidad/nivel-servicio/:id'], 'cargaCampana'); // Fase 299
 declarar(['GET /calidad/nivel-servicio/diario'], 'scopedRead');
+declarar(['GET /calidad/ocupacion'], 'scopedRead'); // Fase OC1
 declarar(['POST /calidad/nivel-servicio/carga-diaria'], 'cargaManual');
 
 // Trafico / Trafico WhatsApp / Agendas / Efectividad x2 / Tipificacion / Inasistencia

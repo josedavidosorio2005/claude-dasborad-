@@ -915,6 +915,38 @@ function traficoOrdenTarjetas(orden, conEficacia) {
 }
 
 // Doble modo: global en el navegador, require() en Node para las pruebas.
+// ── Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas (agent_1 de Wolkvox), una fila por asesor y día ──
+// filas: [{ fecha, agente, ocupacion (0–100) }]. opts: { desde, hasta, meses (lista AAAA-MM o vacío = todos),
+// granularidad: 'dia' | 'mes' | 'anio' }. Promedio = promedio simple de los valores asesor-día del período (como la
+// columna OCCUPANCY de Wolkvox, sin ponderar). -> { serie: [{ periodo, promedio, n }], porAsesor: [{ agente, dias,
+// promedio }], promedio, n }
+function ocupacionAgregar(filas, opts) {
+  opts = opts || {};
+  var meses = opts.meses && opts.meses.length ? opts.meses : null;
+  var dentro = (filas || []).filter(function (f) {
+    var d = String(f.fecha || '').slice(0, 10);
+    if (!d || typeof f.ocupacion !== 'number' || !isFinite(f.ocupacion)) return false;
+    if (opts.desde && d < opts.desde) return false;
+    if (opts.hasta && d > opts.hasta) return false;
+    return !meses || meses.indexOf(d.slice(0, 7)) !== -1;
+  });
+  var red = function (x) { return Math.round(x * 10) / 10; };
+  var porPer = {}, porAs = {}, suma = 0;
+  dentro.forEach(function (f) {
+    var per = traficoPeriodoDe(String(f.fecha).slice(0, 10), opts.granularidad || 'dia');
+    (porPer[per] = porPer[per] || { s: 0, n: 0 }); porPer[per].s += f.ocupacion; porPer[per].n++;
+    var a = String(f.agente || '');
+    (porAs[a] = porAs[a] || { s: 0, n: 0, dias: {} }); porAs[a].s += f.ocupacion; porAs[a].n++; porAs[a].dias[String(f.fecha).slice(0, 10)] = 1;
+    suma += f.ocupacion;
+  });
+  return {
+    serie: Object.keys(porPer).sort().map(function (k) { return { periodo: k, promedio: red(porPer[k].s / porPer[k].n), n: porPer[k].n }; }),
+    porAsesor: Object.keys(porAs).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (k) { return { agente: k, dias: Object.keys(porAs[k].dias).length, promedio: red(porAs[k].s / porAs[k].n) }; }),
+    promedio: dentro.length ? red(suma / dentro.length) : null,
+    n: dentro.length,
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     traficoAbandonoEtiquetaBarra: traficoAbandonoEtiquetaBarra,
@@ -959,5 +991,6 @@ if (typeof module !== 'undefined' && module.exports) {
     traficoResolverSkillsControles: traficoResolverSkillsControles,
     traficoModoDisplaySkills: traficoModoDisplaySkills,
     traficoValidarNuevoMapeo: traficoValidarNuevoMapeo,
+    ocupacionAgregar: ocupacionAgregar,
   };
 }

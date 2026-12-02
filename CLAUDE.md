@@ -291,6 +291,19 @@ asumir en qué quedó una fase anterior.
     que pide. No recargar Equidad de octubre, STA ni Calidad.
   - **Encendido:** `WOLKVOX_ORLANT_AUTO_ACTIVO=1` y `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, solo el usuario.
   - Otro cliente u otro reporte = autorización nueva por escrito.
+- **Excepción escrita (AUTORIZADA POR EDWIN, 02/12/2026, transmitida por escrito por el usuario; Fase OC1):** ocupación
+  de llamadas del **ORLANT real** desde Wolkvox `agent_1` («Agentes › 1. Agente tiempo por estado», operación
+  `inconexion-orlant`), módulo `ocupacion` de la consulta automática de las 7:00 (día anterior) y «Ejecutar ahora» por
+  meses para el histórico de agosto a noviembre de 2026.
+  - **Un día por consulta** (agent_1 no trae fecha por fila), 5 s entre consultas, al primer 403 (o 401/429) se para;
+    tope de 2.800 consultas al día por el token de ORLANT. Antes, 1 «Probar» del 30/11 (hecho el 02/12: 18 filas, con
+    `occupancy`).
+  - **Solo se guarda** fecha, id y nombre del asesor, % de ocupación (OCCUPANCY) y tiempo logueado
+    (`wolkvox_ocupacion`, respaldo por día en `wolkvox_ocupacion_respaldo`). La cédula (`agent_dni`) y lo demás se
+    descartan en memoria.
+  - Se enciende añadiendo `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).
+  - La ocupación de WhatsApp queda pendiente de Edwin. Otro cliente, otro reporte `agent_*` o la réplica = autorización
+    nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.
