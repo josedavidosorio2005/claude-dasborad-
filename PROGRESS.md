@@ -53,11 +53,13 @@ narrativo de cada fase, fase por fase, vive en
   con 3P, General y Régimen especiales (E7–E8); **ocupación de llamadas** desde Wolkvox `agent_1` (OC1–OC4): módulo
   `ocupacion` encendido en SSM (corre a las 7:00 con el día anterior), pestaña Ocupación con gráfica por línea y por
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
-  sin «Pruebas», Agent Sistemas ni Bryan Sierra; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
+  sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
   **Pendiente para el 03/12:** recargar la ocupación de octubre y noviembre con la fórmula exacta (agosto y septiembre
   ya quedaron; script de «Ejecutar ahora» por mes, 10 min entre meses); decidir con Edwin «Régimen especiales» en
-  Clasificación de asesores (hoy solo 3P y General); revisar asesores «Sin línea» y otros usuarios que no sean de ORLANT.
+  Clasificación de asesores (hoy solo 3P y General); revisar asesores «Sin línea» y otros usuarios que no sean de ORLANT;
+  sacar del código público la lista de usuarios excluidos de la ocupación (#1037 la dejó en `trafico-logic.js`) y pasarla
+  a configuración.
 - **Cambios de Edwin en ORLANT (reunión 02/12/2026, v1.315.0–1.317.0):** Tipificación sin el filtro de Línea (E1);
   filtro de meses dentro de cada pestaña (E2); WhatsApp de salida de vuelta, por el SKILL_ID 0 (E4); STA con
   «Descargar bases», listado de «Sin asignar» y regreso por servicio (E5). Pendiente de Edwin: volver a montar las

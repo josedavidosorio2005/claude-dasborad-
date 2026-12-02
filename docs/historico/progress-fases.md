@@ -23645,11 +23645,12 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   ACW) ÷ Σ(conectado − aux), error 0,02 pts en 20 asesores. Se guardan `ocupadoSeg` y `baseSeg`; los días anteriores
   pesan por tiempo conectado (0,33 pts). Recarga exacta: agosto y septiembre hechos; octubre y noviembre, pendientes.
 - **OC4 (#1037, v1.319.0):** gráfica por línea (Clasificación de asesores) + promedio general, gráfica de línea por
-  asesor (sin la tabla ni «Días con dato»), sin Agent Sistemas ni Bryan Sierra Espinal.
+  asesor (sin la tabla ni «Días con dato»), sin dos usuarios de Wolkvox que no son asesores de ORLANT.
 - **AU17 (#1034, v1.318.1):** réplica de Aurora: WhatsApp de salida (código 0, agentes de Inconexión) y Tráfico de
   WhatsApp con recibidos y contestados de `skill_1` (antes solo chats con asesor; 01/12 WHATSAPP 45 contra 52).
 - **Otros:** Excel de monitoreos de SURA de noviembre en el Escritorio del usuario (297, fuera del repo); credenciales
   de la demo local rotadas.
 - **Pendientes:** recarga de ocupación oct–nov; «Régimen especiales» en Clasificación de asesores (la tabla solo
   admite 3P y GENERAL); asesores «Sin línea» y usuarios que no sean de ORLANT; la Aurora real cuenta 4062/4063 como
-  salida y la réplica solo el código 0 (decisión de Edwin).
+  salida y la réplica solo el código 0 (decisión de Edwin); la lista de usuarios excluidos de la ocupación quedó en el
+  código público (`OCUPACION_EXCLUIDOS`): pasarla a configuración.
