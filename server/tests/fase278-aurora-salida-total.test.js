@@ -55,9 +55,11 @@ test('ORLANT no cambia: WhatsApp de salida solo el SKILL_ID 0, con sus lineas', 
   const oct = salidaCombinadaPorMes(db, 'ORLANT').find((f) => f.mes === '2026-10');
   assert.equal(oct.wpp3p + oct.wppGeneral + oct.wppSinAsignar, 9);
   assert.equal(oct.sinLineas, undefined);
-  assert.equal(tip.condSalidaWhatsappSql('ORLANT'), "tipoInteraccion = 'outbound_ma'");
-  assert.equal(tip.condSalidaWhatsappSql('MOBILIZE'), "tipoInteraccion = 'outbound_ma'");
-  assert.equal(tip.condSalidaWhatsappSql('HOSPITAL LA MARIA'), "tipoInteraccion = 'outbound_ma'");
+  // Fase E4: + el SKILL_ID 0 guardado (la API no marca outbound_ma).
+  const conCero = "(tipoInteraccion = 'outbound_ma' OR TRIM(COALESCE(skillId, '')) = '0')";
+  assert.equal(tip.condSalidaWhatsappSql('ORLANT'), conCero);
+  assert.equal(tip.condSalidaWhatsappSql('MOBILIZE'), conCero);
+  assert.equal(tip.condSalidaWhatsappSql('HOSPITAL LA MARIA'), conCero);
 });
 
 test('Aurora › Tipificación «Entrada o salida» usa la misma regla: salida 41, entrada 42 (= 83)', () => {

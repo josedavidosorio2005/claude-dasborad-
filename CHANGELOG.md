@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.316.1 — Diciembre 2026
+
+**ORLANT: vuelve el WhatsApp de salida.** En «Llamadas y WhatsApp de salida», Total tráfico y Tipificación de WhatsApp, el WhatsApp de salida salía en 0 en todos los meses desde que la información llega por la API de Wolkvox: los chats de salida (cola «WHATSAPP DE SALIDA», código 0) se contaban como de entrada. Ahora cuentan como salida, también en los meses ya cargados, sin volver a cargar nada.
+
 ## v1.316.0 — Diciembre 2026
 
 **ORLANT: el filtro de meses ahora está dentro de cada pestaña.** Pedido de Edwin (reunión del 02/12): el filtro «MESES» del encabezado quedaba olvidado. Ahora cada pestaña (Tráfico de llamadas, Tráfico de WhatsApp, Total tráfico, Salida, Agendamiento, Inasistencia, Efectividad y Tipificación) tiene arriba sus botones de meses: «Todos», un mes o varios a la vez, como en SURA y Calidad. Cada pestaña recuerda los meses que se eligieron en ella, y los recuadros principales (llamadas ingresadas, contestadas, abandono) siguen a esos meses. STA y Calidad quedan como estaban.

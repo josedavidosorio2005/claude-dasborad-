@@ -108,13 +108,18 @@ function condSalidaLlamadasSql(campana) { return salidaPorGuion(campana) ? COND_
 // Fase 278: WhatsApp de salida de un cliente. Por defecto, el SKILL_ID 0 (se guarda
 // como outbound_ma). Con whatsappSalidaSkillIds, tambien esas colas (por SKILL_ID,
 // o por "Skill <ID>" si la fila no trae el SKILL_ID).
+// Fase E4 (Edwin, reunión 02/12/2026): el SKILL_ID 0 también cuenta como salida aunque la fila no venga marcada como
+// outbound_ma. La API (chat_1) arma la hoja CON el nombre del skill y el lector solo marcaba la salida por SKILL_ID
+// cuando faltaba SKILL_NAME (HistChat): desde la carga por API, el WhatsApp de salida de ORLANT salía en 0 en todos
+// los meses. Cada chat guarda su SKILL_ID, así que esto corrige también los meses ya cargados, sin recargar nada.
+const SALIDA_WA_SKILL_ID_0_SQL = "TRIM(COALESCE(skillId, '')) = '0'";
 function condSalidaWhatsappSql(campana) {
   if ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaPendiente) return '(1 = 0)'; // Fase AU13: 0 hasta definir colas
   const ids = ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaSkillIds || []).map((x) => String(x).replace(/[^0-9]/g, '')).filter((x) => x && x !== '0');
-  if (!ids.length) return "tipoInteraccion = 'outbound_ma'";
+  if (!ids.length) return `(tipoInteraccion = 'outbound_ma' OR ${SALIDA_WA_SKILL_ID_0_SQL})`;
   const lista = ids.map((x) => "'" + x + "'").join(', ');
   const nombres = ids.map((x) => "'Skill " + x + "'").join(', ');
-  return `(tipoInteraccion = 'outbound_ma' OR TRIM(COALESCE(skillId, '')) IN (${lista}) OR TRIM(skill) IN (${nombres}))`;
+  return `(tipoInteraccion = 'outbound_ma' OR ${SALIDA_WA_SKILL_ID_0_SQL} OR TRIM(COALESCE(skillId, '')) IN (${lista}) OR TRIM(skill) IN (${nombres}))`;
 }
 function condSalidaCanalSql(campana, canal) { return canal === 'WHATSAPP' ? condSalidaWhatsappSql(campana) : condSalidaLlamadasSql(campana); }
 // Fase 278: el cliente muestra solo el total de salida (sin lineas General / 3P).
