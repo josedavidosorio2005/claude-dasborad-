@@ -152,6 +152,7 @@ M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input
 // Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
 M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div class="card fila gs-regresar" style="padding:12px 16px">
         <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi" onchange="pintarRegTiBtn()"></select></label>
+        <label class="f">Servicio<select class="inp" id="gsRegServ" onchange="pintarRegTiBtn()"></select></label>
         <button class="btn" style="align-self:flex-end" id="gsRegTiBtn" onclick="regresarPorTipi()" disabled>Regresar a disponibles</button>
         <span style="flex:1"></span>
         <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados (0)</button>
@@ -266,32 +267,39 @@ funcion('pintarGestSup', `function pintarGestSup(){
   const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length+gestHistCuenta().length;
   const max=20;
   const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
-  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr; pintarRegTiBtn();
+  const vs=$('gsRegServ').value, servs=serviciosSTA(Object.values(S.casos).filter(c=>c._estado==='gestionado')); // Fase E5: por servicio
+  $('gsRegServ').innerHTML='<option value="">Todos los servicios</option>'+servs.map(x=>\`<option value="\${esc(x)}">\${esc(x)}</option>\`).join(''); $('gsRegServ').value=servs.includes(vs)?vs:'';
+  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=gestParaRegresar(t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr; pintarRegTiBtn();
   const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
   $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=\`Regresar marcados (\${selGest.size.toLocaleString('es-CO')})\`;
   $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
     + (l.length>max?\` · Se muestran las últimas \${max}. Para ver todas usa <b>Exportar a Excel</b>.\`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
   const vis=l.slice(0,max), marcables=vis.filter(c=>!c._virtual), todos=marcables.length>0&&marcables.every(c=>selGest.has(c._id));
-  $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" \${todos?'checked':''} onchange="marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
-    \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
+  $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" \${todos?'checked':''} onchange="marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Servicio</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
+    \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td>\${esc(c['Servicio']||'')}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
   </tbody></table></div>\${l.length>max?\`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas \${max} de \${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="exportarGestionados()">Descargar todas (Excel)</button></div>\`:''}\`;
 }
 const selGest=new Set();
 // Fase STA16 (pedido de Edwin, 30/11): el botón dice qué codificación y cuántos casos regresa, y se actualiza al cambiarla.
+// Fase E5 (Edwin, 02/12/2026): servicios de una lista de casos (columna Servicio de la base), ordenados.
+function serviciosSTA(lista){ return [...new Set(lista.map(c=>String(c['Servicio']||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')); }
+// Fase E5: gestionados con esa codificación y, si se eligió, de ese servicio.
+function gestParaRegresar(t){ const sv=($('gsRegServ')||{}).value||''; return Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t&&(!sv||String(c['Servicio']||'').trim()===sv)); }
 function pintarRegTiBtn(){
   const b=$('gsRegTiBtn'); if(!b) return;
-  const t=$('gsRegTi').value, n=t?Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length:0;
-  b.textContent=t?\`Regresar a disponibles (\${t} · \${n.toLocaleString('es-CO')})\`:'Regresar a disponibles';
+  const t=$('gsRegTi').value, sv=($('gsRegServ')||{}).value||'', n=t?gestParaRegresar(t).length:0;
+  b.textContent=t?\`Regresar a disponibles (\${t}\${sv?' · '+sv:''} · \${n.toLocaleString('es-CO')})\`:'Regresar a disponibles';
   b.disabled=!t||!n;
 }
 function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
 function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
 async function regresarPorTipi(){
   const t=$('gsRegTi').value; if(!t) return toast('Elige la codificación');
-  const n=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length; if(!n) return toast('No hay gestionados con esa codificación');
-  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
-  const r=await accion(()=>API.regresar({tipi:t}),'No se pudo regresar');
+  const sv=($('gsRegServ')||{}).value||'';
+  const n=gestParaRegresar(t).length; if(!n) return toast(sv?'No hay gestionados con esa codificación en ese servicio':'No hay gestionados con esa codificación');
+  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»\${sv?\` del servicio «\${sv}»\`:''}? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar(sv?{tipi:t,servicio:sv}:{tipi:t}),'No se pudo regresar');
   await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
 }
 async function regresarSel(){
@@ -758,6 +766,68 @@ L("async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se 
     toast('Se descargó el archivo original, sin el historial');
   }
 }`);
+
+// Fase E5 (Edwin, reunión 02/12/2026), en «Base»: (a) descargar todas las bases cargadas con filtro por fecha de
+// carga (desde/hasta) y servicio, en el Historial de cargas; (b) en la tarjeta «Sin asignar», el listado de los casos
+// disponibles con filtro por servicio y Exportar. Solo leen lo que ya está en el navegador (S.casos): no cambian nada.
+M(`        <h3>Historial de cargas</h3>
+        <div id="histCargas"></div>`, `        <h3>Historial de cargas</h3>
+        <div class="fila sta-desc-bases" style="align-items:flex-end;margin:0 0 12px">
+          <label class="f">Cargadas desde<input class="inp" type="date" id="dbDesde"></label>
+          <label class="f">Hasta<input class="inp" type="date" id="dbHasta"></label>
+          <label class="f">Servicio<select class="inp" id="dbServ"></select></label>
+          <button class="btn pri" type="button" style="align-self:flex-end" onclick="descargarBases()">Descargar bases (Excel)</button>
+        </div>
+        <div id="histCargas"></div>`);
+L("  $('histCargas').innerHTML = S.cargas.length", "  pintarExtrasBase(); // Fase E5\n  $('histCargas').innerHTML = S.cargas.length");
+L('function exportarExcel(){', `// Fase E5: una fila de Excel por caso (las mismas columnas de «Exportar a Excel», más el archivo de su carga).
+function filaExcelSTA(c){ const o={}; S.columnas.forEach(k=>o[k]=CAMPOS_FECHA.includes(k)?verFecha(c[k],k==='Fecha Ingreso Sta'):c[k]);
+  o['Agente asignado']=c._agente?nombreAgente(c._agente):''; o['Fecha asignación']=verFecha(c._asignado,true);
+  o['Estado gestión']=c._estado==='fuera'?'Fuera de gestión':!c._agente?'Sin asignar':(c._estado==='gestionado'?'Gestionado':'Pendiente');
+  o['Tipificación']=c._tipi; o['Citas agendadas']=c._citas||''; o['Observación']=c._obs; o['Fecha gestión']=c._fg?verFecha(c._fg):''; o['Hora gestión']=c._fg?c._fg.slice(11,19):'';
+  o['Fecha carga']=verFecha(c._carga,true); const cg=S.cargas.find(x=>x.id===c._cargaId); o['Archivo de carga']=cg?cg.archivo:''; return o; }
+function nombreArchivoSTA(s){ return String(s).replace(/[^0-9A-Za-zÁÉÍÓÚÑáéíóúñ _.-]+/g,'-').slice(0,90)+'.xlsx'; }
+function opcionesServicio(servs,sel){ return '<option value="">Todos los servicios</option>'+servs.map(x=>'<option value="'+esc(x)+'"'+(x===sel?' selected':'')+'>'+esc(x)+'</option>').join(''); }
+function pintarExtrasBase(){
+  const k=[...$('kpisBase').querySelectorAll('.kpi')].find(x=>(x.querySelector('small')||{}).textContent==='Sin asignar');
+  if(k&&!k.querySelector('button')) k.insertAdjacentHTML('beforeend','<button class="btn sm" type="button" style="margin-top:8px" onclick="verSinAsignar()">Ver listado</button>');
+  const sel=$('dbServ'); if(!sel) return; const v=sel.value, servs=serviciosSTA(Object.values(S.casos));
+  sel.innerHTML=opcionesServicio(servs,servs.includes(v)?v:'');
+}
+function descargarBases(){
+  const d=$('dbDesde').value, h=$('dbHasta').value, sv=$('dbServ').value;
+  if(d&&h&&d>h) return toast('La fecha «Cargadas desde» no puede ser posterior a «Hasta»');
+  const l=Object.values(S.casos).filter(c=>{ const f=String(c._carga||'').slice(0,10); return c._cargaId!=null&&(!d||f>=d)&&(!h||f<=h)&&(!sv||String(c['Servicio']||'').trim()===sv); });
+  if(!l.length) return toast('No hay casos cargados con esos filtros');
+  const ws=XLSX.utils.json_to_sheet(l.map(filaExcelSTA)), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Bases STA');
+  XLSX.writeFile(wb,nombreArchivoSTA('Bases_STA_'+(d||'inicio')+'_a_'+(h||ahora().slice(0,10))+(sv?'_'+sv:'')));
+  toast(l.length.toLocaleString('es-CO')+' casos descargados');
+}
+function sinAsignarLista(){ const sv=($('saServ')||{}).value||''; return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'&&(!sv||String(c['Servicio']||'').trim()===sv)); }
+function verSinAsignar(){
+  const servs=serviciosSTA(Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'));
+  $('modal').innerHTML='<div class="modal-bg" onclick="if(event.target===this)STAapp.cerrarModal()"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="saTit" style="width:min(1000px,100%)">'
+    +'<header><h3 id="saTit">Casos sin asignar (disponibles)</h3><button class="x" type="button" aria-label="Cerrar" onclick="cerrarModal()">×</button></header>'
+    +'<div class="bd"><div class="fila" style="align-items:flex-end;margin-bottom:10px">'
+    +'<label class="f">Servicio<select class="inp" id="saServ" onchange="pintarSinAsignar()">'+opcionesServicio(servs,'')+'</select></label>'
+    +'<span style="flex:1"></span><button class="btn pri" type="button" onclick="exportarSinAsignar()">Exportar (Excel)</button></div>'
+    +'<p class="muted" id="saInfo" style="margin:0 0 8px"></p><div id="saTabla"></div></div></div></div>';
+  pintarSinAsignar();
+  const s=$('saServ'); if(s) s.focus();
+}
+function pintarSinAsignar(){
+  const l=sinAsignarLista(), max=200, vis=l.slice(0,max);
+  $('saInfo').textContent=l.length.toLocaleString('es-CO')+' casos sin asignar'+(l.length>max?' · se muestran los primeros '+max+'; «Exportar» descarga todos.':'');
+  $('saTabla').innerHTML=l.length?'<div class="tw" style="max-height:420px"><table><thead><tr><th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Estado</th><th>Fecha Ingreso Sta</th><th>Fecha Expiracion</th></tr></thead><tbody>'
+    +vis.map(c=>'<tr><td class="nw">'+esc(c['Numero Autorizacion'])+'</td><td>'+esc(c['Entidad']||'')+'</td><td>'+esc(c['Servicio']||'')+'</td><td>'+esc(c['Descripcion Cups']||'')+'</td><td>'+esc(c['Estado']||'')+'</td><td class="nw">'+verFecha(c['Fecha Ingreso Sta'],true)+'</td><td class="nw">'+verFecha(c['Fecha Expiracion'])+'</td></tr>').join('')
+    +'</tbody></table></div>':'<div class="card vacio">No hay casos sin asignar con ese filtro.</div>';
+}
+function exportarSinAsignar(){
+  const l=sinAsignarLista(), sv=($('saServ')||{}).value||''; if(!l.length) return toast('No hay casos para exportar');
+  const ws=XLSX.utils.json_to_sheet(l.map(filaExcelSTA)), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sin asignar');
+  XLSX.writeFile(wb,nombreArchivoSTA('Sin_asignar_STA_'+ahora().slice(0,10)+(sv?'_'+sv:'')));
+}
+function exportarExcel(){`);
 
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 const nombres = [...new Set([...js.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]))];

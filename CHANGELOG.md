@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.317.0 — Diciembre 2026
+
+**Gestión STA: descargas y filtro por servicio.** Pedidos de Edwin (reunión del 02/12):
+- En «Historial de cargas», el botón «Descargar bases (Excel)» descarga todas las bases cargadas, con filtro por fecha de carga (desde y hasta) y por servicio.
+- En la tarjeta «Sin asignar», «Ver listado» muestra los casos disponibles, con filtro por servicio y botón para exportarlos.
+- En Gestionados, «Regresar a disponibles por codificación» tiene ahora filtro por servicio (por ejemplo, regresar «No contesta» solo de un servicio), y la tabla muestra la columna Servicio.
+
+Los casos ya gestionados no cambian.
+
 ## v1.316.1 — Diciembre 2026
 
 **ORLANT: vuelve el WhatsApp de salida.** En «Llamadas y WhatsApp de salida», Total tráfico y Tipificación de WhatsApp, el WhatsApp de salida salía en 0 en todos los meses desde que la información llega por la API de Wolkvox: los chats de salida (cola «WHATSAPP DE SALIDA», código 0) se contaban como de entrada. Ahora cuentan como salida, también en los meses ya cargados, sin volver a cargar nada.
