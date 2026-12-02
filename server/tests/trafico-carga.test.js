@@ -55,7 +55,8 @@ test('skill nueva (sin mapear) se guarda igual, bajo "(SIN ASIGNAR)", sin romper
 
 test('mapear una skill re-atribuye su historico ya guardado (sin volver a subir el archivo) y recalcula el mensual', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
-  const skill = 'SKILL REMAP ' + Math.random().toString(36).slice(2, 8);
+  // Fase E7: en ORLANT, Tráfico de llamadas solo muestra 3P, GENERAL y REGIMEN ESPECIALES: la skill inventada lo dice.
+  const skill = 'CALL INBOUND ORLANT 3P REMAP ' + Math.random().toString(36).slice(2, 8);
   const campanaDestino = 'ORLANT';
 
   // Sube 2 dias sin mapear -> caen en (SIN ASIGNAR).
@@ -128,7 +129,7 @@ test('idempotencia: volver a subir el mismo archivo actualiza, no duplica', asyn
 
 test('un archivo con varias skills mapeadas a campanas distintas se reparte correctamente en un solo POST', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
-  const skillA = 'SKILL MULTI A ' + Math.random().toString(36).slice(2, 6);
+  const skillA = 'CALL INBOUND ORLANT GENERAL MULTI A ' + Math.random().toString(36).slice(2, 6);
   const skillB = 'SKILL MULTI B ' + Math.random().toString(36).slice(2, 6);
 
   await request(app).put('/api/calidad/trafico/skills/' + encodeURIComponent(skillA)).set(auth(admin)).send({ campana: 'ORLANT' });
