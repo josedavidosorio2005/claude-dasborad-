@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.318.1 — Diciembre 2026
+
+**Réplica de Clínica Aurora (pruebas con la API): WhatsApp de salida y Tráfico de WhatsApp como Wolkvox.** Pedidos de Edwin (02/12):
+- El WhatsApp de salida ya aparece: los chats con código de skill 0 de las asesoras de Inconexión cuentan como salida, igual que en ORLANT. Se quitó el aviso «pendiente definición de colas».
+- El Tráfico de WhatsApp toma los recibidos y contestados del reporte de Wolkvox por skill y día, incluidos los chats que nadie atendió y los domingos. Antes contaba solo los chats que tuvieron asesor, y por eso salían menos (por ejemplo, 45 en vez de 52).
+
+La Clínica Aurora real no cambia.
+
 ## v1.318.0 — Diciembre 2026
 
 **ORLANT: ocupación de llamadas.** Pedido de Edwin (02/12): en Tráfico de llamadas hay un botón nuevo «Ocupación», justo después de «Flujo de Llamadas», con la ocupación en el tiempo (por día, mes o año, según la granularidad) y una tabla por asesor. Al final de los recuadros de arriba aparece «Promedio ocupación llamadas». Respeta el filtro de meses. El dato sale de Wolkvox (Agentes › 1. Agente tiempo por estado, columna OCCUPANCY), un día a la vez, y se carga solo cada mañana con el día anterior una vez que se encienda. La ocupación de WhatsApp queda pendiente.
