@@ -19,10 +19,21 @@
 'use strict';
 
 const { salidaCombinadaPorMes } = require('./salida-cdr');
+const { CAMPANA_ORLANT, skillFlujoOrlant } = require('./wolkvox-destinos'); // Fase E8
 
 function totalTraficoPorMes(db, campana) {
   const porMes = (sql) => new Map(db.prepare(sql).all(campana).map((r) => [r.mes, r]));
-  const llam = porMes('SELECT substr(fecha,1,7) AS mes, SUM(totalLlamadas) AS ing, SUM(contestadas) AS con FROM calidad_nivel_servicio_diario WHERE campana = ? GROUP BY mes');
+  // Fase E8 (Edwin, 02/12/2026, OK del usuario): en ORLANT las llamadas de entrada cuentan solo CALL INBOUND ORLANT 3P,
+  // CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, igual que Tráfico de llamadas (Fase E7). Las otras skills siguen
+  // guardadas; solo no se suman. Otros clientes, igual que siempre.
+  const llam = new Map();
+  const soloSkills = campana === CAMPANA_ORLANT ? skillFlujoOrlant : null;
+  for (const r of db.prepare('SELECT substr(fecha,1,7) AS mes, skillName, SUM(totalLlamadas) AS ing, SUM(contestadas) AS con FROM calidad_nivel_servicio_diario WHERE campana = ? GROUP BY mes, skillName').all(campana)) {
+    if (soloSkills && !soloSkills(r.skillName)) continue;
+    const m = llam.get(r.mes) || { mes: r.mes, ing: 0, con: 0 };
+    m.ing += r.ing || 0; m.con += r.con || 0;
+    llam.set(r.mes, m);
+  }
   const wpp = porMes('SELECT substr(fechaInicio,1,7) AS mes, SUM(totalWhatsapp) AS ing, SUM(contestados) AS con FROM trafico_whatsapp WHERE campana = ? GROUP BY mes');
   const sal = new Map(salidaCombinadaPorMes(db, campana).map((f) => [f.mes, f]));
   const citas = new Map(db.prepare(
