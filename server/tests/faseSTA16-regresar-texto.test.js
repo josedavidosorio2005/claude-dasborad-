@@ -37,7 +37,8 @@ test('pintarRegTiBtn: texto con codificación y número; desactivado sin codific
     a: { _estado: 'gestionado', _tipi: 'Cirugía' }, b: { _estado: 'gestionado', _tipi: 'Cirugía' },
     c: { _estado: 'pendiente', _tipi: 'Cirugía' }, d: { _estado: 'gestionado', _tipi: 'No contesta' },
   } };
-  const f = new Function('$', 'S', funcionDe(APP, 'pintarRegTiBtn') + '\nreturn pintarRegTiBtn;')((id) => el[id], S);
+  // Fase E5: el conteo sale de gestParaRegresar (codificación y, si se elige, servicio).
+  const f = new Function('$', 'S', funcionDe(APP, 'gestParaRegresar') + '\n' + funcionDe(APP, 'pintarRegTiBtn') + '\nreturn pintarRegTiBtn;')((id) => el[id], S);
   f();
   assert.deepEqual([el.gsRegTiBtn.textContent, el.gsRegTiBtn.disabled], ['Regresar a disponibles', true]);
   el.gsRegTi.value = 'Cirugía'; f();

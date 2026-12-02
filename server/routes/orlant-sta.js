@@ -110,8 +110,8 @@ router.post(BASE + '/devolver', requireActor, soloGestor, h((req, res) => {
 // Pedido de Edwin (23/11/2026): regresar gestionados a disponibles (por codificación o marcados).
 router.post(BASE + '/gestionados/regresar', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const r = STA.regresarGestionados(db, { tipi: b.tipi, numeros: b.numeros, por: actorLabel(req.actor) });
-  log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${r.regresados} gestionados regresados a disponibles · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»'));
+  const r = STA.regresarGestionados(db, { tipi: b.tipi, numeros: b.numeros, servicio: b.servicio, por: actorLabel(req.actor) }); // Fase E5: + servicio
+  log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${r.regresados} gestionados regresados a disponibles · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»' + (b.servicio ? ' del servicio «' + String(b.servicio).slice(0, 80) + '»' : '')));
   res.json(r);
 }));
 router.post(BASE + '/pasar', requireActor, soloGestor, h((req, res) => {
