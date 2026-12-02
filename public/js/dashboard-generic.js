@@ -1482,6 +1482,7 @@ function _gdActualizarCompararContra(){
 // depende de el (subtitulo, Comparar contra, tarjetas y la pestaña); la lista
 // de MESES no se redibuja, asi el foco se queda en la casilla.
 function _gdMesDesdeMeses(){
+  if(typeof _gdMesesPorPestana === 'function' && _gdMesesPorPestana() && _gd.tab){ _gd.mesesPorTab = _gd.mesesPorTab || {}; _gd.mesesPorTab[_gd.tab] = _gdMeses().slice(); } // Fase E2
   _gdPintarSubtitulo();
   _gdPintarCompararContra();
   renderGenericKpis();
@@ -1624,6 +1625,40 @@ function _gdMesesBoton(){
   _gdFiltrosHeaderTexto(); // Fase 175
   var wrap = document.getElementById('gd-meses-wrap');
   if(wrap) wrap.classList.toggle('gd-meses-activo', _gdMeses().length > 0);
+  // Fase E2: en ORLANT el filtro de meses va dentro de cada pestaña; el del encabezado se oculta.
+  if(wrap && wrap.style) wrap.style.display = (typeof _gdMesesPorPestana === 'function' && _gdMesesPorPestana()) ? 'none' : 'flex';
+}
+
+// ── Fase E2 (Edwin, reunión 02/12/2026): filtro de meses dentro de cada pestaña (ORLANT) ──
+// Usa el mismo estado de siempre (_gd.mesesSel, lo leen las tarjetas y cada panel), pero cada pestaña guarda
+// el suyo (_gd.mesesPorTab) y lo vuelve a poner al entrar. Selección múltiple: Todos, uno o varios meses.
+function _gdMesesPorPestana(){ return !!(typeof _gd !== 'undefined' && _gd && typeof gdMesesPorPestanaCliente === 'function' && gdMesesPorPestanaCliente(_gd.cliente)); }
+function gdMesesPestanaHtml(tab){
+  if(!_gdMesesPorPestana() || !gdTabConMesesPropios(_gd.cliente, tab)) return '';
+  var sel = _gdMeses();
+  var meses = (_gd.periodos || []).slice().sort();
+  var btn = function(valor, texto, on){ return '<button type="button" class="gd-subtab-btn' + (on ? ' on' : '') + '" data-gdmes="' + esc(valor) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(texto) + '</button>'; };
+  return '<div class="gd-meses-pestana" role="group" aria-label="Meses de esta pestaña"><span class="gd-meses-pestana-lbl">Meses</span>' +
+    btn('', 'Todos', !sel.length) + meses.map(function(m){ return btn(m, _gdMesLargo(m), sel.indexOf(m) !== -1); }).join('') + '</div>';
+}
+function gdMesesPestanaClick(mes){
+  _gd.mesesSel = gdMesesAlternar(_gdMeses(), mes);
+  _gdMesesBoton();
+  _gdMesDesdeMeses();
+  var b = document.querySelector('#gd-panels button[data-gdmes="' + (window.CSS && CSS.escape ? CSS.escape(mes) : mes) + '"]');
+  if(b) b.focus(); // el foco se queda en el mes que se acaba de tocar (teclado)
+}
+// Al cambiar de pestaña: guarda los meses de la que se deja y pone los de la nueva (Todos si nunca se eligió).
+function _gdMesesAlCambiarTab(anterior, nueva){
+  if(!_gdMesesPorPestana()) return;
+  _gd.mesesPorTab = _gd.mesesPorTab || {};
+  if(anterior) _gd.mesesPorTab[anterior] = _gdMeses().slice();
+  var tabs = (_gd.config && _gd.config.layout && _gd.config.layout.tabs) || [];
+  var t = tabs.find(function(x){ return x.key === nueva; });
+  _gd.mesesSel = gdTabConMesesPropios(_gd.cliente, t) ? (_gd.mesesPorTab[nueva] || []).filter(function(m){ return (_gd.periodos || []).indexOf(m) !== -1; }) : [];
+  _gdMesesBoton();
+  _gdPintarSubtitulo();
+  renderGenericKpis();
 }
 
 // La lista se cierra al hacer clic afuera, y con Escape: en fase de CAPTURA,
@@ -1806,6 +1841,8 @@ document.getElementById('gd-panels').addEventListener('click', function(e){
   if(btn) _calDashAplicarFiltros(btn.dataset.camp, Number(btn.dataset.i));
   var subBtn = e.target.closest('button[data-gdsubtab]');
   if(subBtn) switchGenericSubtab(subBtn.dataset.gdsubtab);
+  var mesBtn = e.target.closest('button[data-gdmes]'); // Fase E2
+  if(mesBtn) gdMesesPestanaClick(mesBtn.dataset.gdmes);
 });
 
 // Fase 136 (PR 6): transicion de entrada SOLO al cambiar de pestana/sub-
@@ -1817,7 +1854,9 @@ document.getElementById('gd-panels').addEventListener('click', function(e){
 // animacion (ver docs/auditoria-ui-fase135.md, Paso 4: "nada que retrase
 // ver un numero"). motionEnter() esta en motion-helpers.js.
 function switchGenericTab(key){
+  var anterior = _gd.tab;
   _gd.tab = key;
+  if(anterior !== key && typeof _gdMesesAlCambiarTab === 'function') _gdMesesAlCambiarTab(anterior, key); // Fase E2: cada pestaña con sus meses (ORLANT)
   _gd.subtab = null; // cada pestana nueva empieza en su primera sub-pestana (si tiene)
   document.querySelectorAll('#gd-tabs .atab').forEach(function(el){ el.classList.toggle('atab-active', el.dataset.gdtab===key); });
   _gdActualizarBotonAparte(); // Fase 314
@@ -1878,7 +1917,7 @@ function renderGenericTab(key){
   }
 
   // KPI-row panels van fuera de la rejilla; el resto en una rejilla de 2 columnas
-  var html = subtabsHtml;
+  var html = (typeof gdMesesPestanaHtml === 'function' ? gdMesesPestanaHtml(tab) : '') + subtabsHtml; // Fase E2: meses de la pestaña (ORLANT), arriba de todo
   // Fase 307: en una pestaña que tambien tiene graficas en la rejilla (Calidad de
   // ORLANT: indicadores + torta + barras), «Resultado de los monitoreos» va al
   // FINAL, despues de la rejilla, para no correr lo que ya se veia. Sin rejilla
