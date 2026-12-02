@@ -298,7 +298,8 @@ asumir en qué quedó una fase anterior.
   - **Un día por consulta** (agent_1 no trae fecha por fila), 5 s entre consultas, al primer 403 (o 401/429) se para;
     tope de 2.800 consultas al día por el token de ORLANT. Antes, 1 «Probar» del 30/11 (hecho el 02/12: 18 filas, con
     `occupancy`).
-  - **Solo se guarda** fecha, id y nombre del asesor, % de ocupación (OCCUPANCY) y tiempo logueado
+  - **Solo se guarda** fecha, id y nombre del asesor, % de ocupación (OCCUPANCY), tiempo logueado y, desde la Fase
+    OC3, tiempo ocupado (entrante + saliente + ACW) y base (conectado − auxiliares) para la fórmula de Wolkvox
     (`wolkvox_ocupacion`, respaldo por día en `wolkvox_ocupacion_respaldo`). La cédula (`agent_dni`) y lo demás se
     descartan en memoria.
   - Se enciende añadiendo `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).

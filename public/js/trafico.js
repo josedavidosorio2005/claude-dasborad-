@@ -1296,7 +1296,7 @@ function _traficoTotalesLlamadas(filas){
 // Solo ORLANT: botón «Ocupación» después de «Flujo de Llamadas» y recuadro «Promedio ocupación llamadas» al final de
 // las tarjetas. Respeta Desde/Hasta, la granularidad y el filtro de meses de la pestaña.
 var TRAFICO_CAMPANAS_OCUPACION = ['ORLANT'];
-var TRAFICO_NOTA_OCUPACION = 'Promedio simple del % de ocupación (columna OCCUPANCY de Wolkvox, «Agentes › 1. Agente tiempo por estado») de cada asesor y día del período.';
+var TRAFICO_NOTA_OCUPACION = 'Como el informe de Wolkvox «Agentes › 1. Agente tiempo por estado» (OCCUPANCY): (tiempo en llamada entrante y saliente + ACW) ÷ (tiempo conectado − auxiliares), sumando los días del período en que el asesor estuvo conectado. Sin la cuenta de pruebas.';
 var _traficoOcupDatos = {};
 function _traficoSubtabsConOcupacion(campana, subtabs){
   var l = (subtabs || TRAFICO_SUBTABS).slice();
