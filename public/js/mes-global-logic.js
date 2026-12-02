@@ -306,6 +306,26 @@ var GD_TIPOS_SIGUEN_MESES = ['kpi_row', 'line', 'bar', 'area', 'pie', 'combo', '
   'llamadas_unicas_panel', 'encuesta_panel', 'calidad_resumen_panel', 'calidad_monitoreos_panel', 'agendas_usuaria_panel', 'flujo_hora_panel', 'errores_panel', 'aurora_inasistencia_panel', 'aurora_encuestas_panel', 'aurora_li_flujo_panel', 'aurora_li_cdr_panel', 'aurora_li_whatsapp_panel',
   'sta_resumen_panel', 'equidad_panel']; // Fase 306 // Fase STA: muestra toda la base STA (no filtra por mes y lo dice en su nota) // Equidad: sus propias fechas desde/hasta
 
+// Fase E2 (Edwin, reunión 02/12/2026): en ORLANT el filtro de meses va DENTRO de cada pestaña (como SURA y
+// Calidad), con selección múltiple, y sale del encabezado. Cada pestaña recuerda sus meses. STA, Calidad y
+// Equidad quedan como estaban (sin filtro de meses propio).
+var GD_CLIENTES_MESES_POR_PESTANA = ['ORLANT'];
+var GD_TIPOS_SIN_MESES_POR_PESTANA = ['sta_resumen_panel', 'calidad_kpis', 'calidad_pie', 'calidad_bar_asesores', 'calidad_resumen_panel', 'calidad_monitoreos_panel', 'equidad_panel'];
+function gdMesesPorPestanaCliente(cliente) { return GD_CLIENTES_MESES_POR_PESTANA.indexOf(String(cliente || '')) !== -1; }
+function gdTabConMesesPropios(cliente, tab) {
+  if (!gdMesesPorPestanaCliente(cliente) || !tab || !Array.isArray(tab.panels) || !tab.panels.length) return false;
+  if (['sta', 'calidad', 'equidad'].indexOf(String(tab.key || '')) !== -1) return false;
+  return !tab.panels.some(function (p) { return p && GD_TIPOS_SIN_MESES_POR_PESTANA.indexOf(p.tipo) !== -1; });
+}
+// Marca o desmarca un mes ('' = Todos, sin ninguno marcado). Devuelve una lista nueva, ordenada.
+function gdMesesAlternar(sel, mes) {
+  if (!mes) return [];
+  var l = (sel || []).slice();
+  var k = l.indexOf(mes);
+  if (k === -1) l.push(mes); else l.splice(k, 1);
+  return l.sort();
+}
+
 // En el navegador: meses de las tarjetas del tablero abierto.
 function gdMesesTarjetasActual() {
   if (typeof _gd === 'undefined' || !_gd) return [];
@@ -364,6 +384,11 @@ if (typeof module !== 'undefined' && module.exports) {
     gdFiltrarPorMes: gdFiltrarPorMes,
     gdMesesTexto: gdMesesTexto,
     gdAplicarFiltroMeses: gdAplicarFiltroMeses,
+    GD_CLIENTES_MESES_POR_PESTANA: GD_CLIENTES_MESES_POR_PESTANA,
+    GD_TIPOS_SIN_MESES_POR_PESTANA: GD_TIPOS_SIN_MESES_POR_PESTANA,
+    gdMesesPorPestanaCliente: gdMesesPorPestanaCliente,
+    gdTabConMesesPropios: gdTabConMesesPropios,
+    gdMesesAlternar: gdMesesAlternar,
     gdMesActual: gdMesActual,
     gdEsMesEnCurso: gdEsMesEnCurso,
     gdMesAnterior: gdMesAnterior,

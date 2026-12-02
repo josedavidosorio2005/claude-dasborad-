@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.316.0 — Diciembre 2026
+
+**ORLANT: el filtro de meses ahora está dentro de cada pestaña.** Pedido de Edwin (reunión del 02/12): el filtro «MESES» del encabezado quedaba olvidado. Ahora cada pestaña (Tráfico de llamadas, Tráfico de WhatsApp, Total tráfico, Salida, Agendamiento, Inasistencia, Efectividad y Tipificación) tiene arriba sus botones de meses: «Todos», un mes o varios a la vez, como en SURA y Calidad. Cada pestaña recuerda los meses que se eligieron en ella, y los recuadros principales (llamadas ingresadas, contestadas, abandono) siguen a esos meses. STA y Calidad quedan como estaban.
+
 ## v1.315.0 — Diciembre 2026
 
 **ORLANT: Tipificación sin el filtro «Línea (General / 3P)».** Pedido de Edwin (reunión del 02/12): el filtro de Salida General / Salida 3P / Salida sin clasificar se quitó de Tipificación de llamadas y de WhatsApp, porque al aplicarlo los datos desaparecían. Las tarjetas por línea y la «Clasificación de asesores» siguen igual.
