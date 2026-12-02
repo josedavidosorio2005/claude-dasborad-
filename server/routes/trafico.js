@@ -150,7 +150,7 @@ router.get(
     if (!OC.CAMPANAS.includes(campana)) return res.json([]);
     let filas = OC.listar(db, campana);
     const priv = require('../privacidad-cliente');
-    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(filas.map((f) => f.agente)); filas = filas.map((f) => ({ fecha: f.fecha, agenteId: '', agente: s(f.agente), ocupacion: f.ocupacion, loginSeg: f.loginSeg })); }
+    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(filas.map((f) => f.agente)); filas = filas.map((f) => ({ fecha: f.fecha, agenteId: '', agente: s(f.agente), ocupacion: f.ocupacion, loginSeg: f.loginSeg, ocupadoSeg: f.ocupadoSeg, baseSeg: f.baseSeg })); }
     res.set('Cache-Control', 'private, no-cache');
     res.json(filas);
   })

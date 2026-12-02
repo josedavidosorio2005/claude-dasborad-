@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.318.4 — Diciembre 2026
+
+**ORLANT: la ocupación se calcula igual que Wolkvox.** El informe de Wolkvox «1. Agente tiempo por estado» calcula la ocupación del mes como (tiempo en llamada entrante y saliente + ACW) ÷ (tiempo conectado − auxiliares), sumando todo el mes; no es el promedio de los días. El tablero, el recuadro y la gráfica usan ahora esa misma forma: se comprobó con noviembre y coincide en los 20 asesores. Los días cargados antes pesan por su tiempo conectado.
+
 ## v1.318.3 — Diciembre 2026
 
 **ORLANT: la ocupación cuenta solo los días en que el asesor estuvo conectado.** Wolkvox trae una fila con 0 % los días en que el asesor no se conectó (domingos, festivos, descansos), y eso bajaba el promedio. Ahora esos días no cuentan, y tampoco la cuenta de pruebas («Pruebas»). No se volvió a cargar nada.

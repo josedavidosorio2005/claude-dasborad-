@@ -924,9 +924,10 @@ function ocupacionCuenta(f) {
 }
 // ── Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas (agent_1 de Wolkvox), una fila por asesor y día ──
 // filas: [{ fecha, agente, ocupacion (0–100) }]. opts: { desde, hasta, meses (lista AAAA-MM o vacío = todos),
-// granularidad: 'dia' | 'mes' | 'anio' }. Promedio = promedio simple de los valores asesor-día del período (como la
-// columna OCCUPANCY de Wolkvox, sin ponderar). -> { serie: [{ periodo, promedio, n }], porAsesor: [{ agente, dias,
-// promedio }], promedio, n }
+// granularidad: 'dia' | 'mes' | 'anio' }. Fase OC3 (validado contra el informe de Wolkvox de noviembre, 20 asesores):
+// como Wolkvox, la ocupación de un período es Σ (entrante + saliente + ACW) ÷ Σ (conectado − auxiliares) de sus días.
+// Un día sin esos dos tiempos (cargado antes de la Fase OC3) pesa por su tiempo conectado (o 1 si tampoco lo tiene).
+// -> { serie: [{ periodo, promedio, n }], porAsesor: [{ agente, dias, promedio }], promedio, n }
 function ocupacionAgregar(filas, opts) {
   opts = opts || {};
   var meses = opts.meses && opts.meses.length ? opts.meses : null;
@@ -939,18 +940,21 @@ function ocupacionAgregar(filas, opts) {
     return !meses || meses.indexOf(d.slice(0, 7)) !== -1;
   });
   var red = function (x) { return Math.round(x * 10) / 10; };
-  var porPer = {}, porAs = {}, suma = 0;
+  // Peso de cada asesor-día: su base (conectado − aux) si la tiene; si no, su tiempo conectado; si no, 1.
+  var peso = function (f) { var b = Number(f.baseSeg), l = Number(f.loginSeg); return f.baseSeg != null && b > 0 ? b : (f.loginSeg != null && l > 0 ? l : 1); };
+  var sumar = function (o, f) { var w = peso(f); o.s += f.ocupacion * w; o.w += w; o.n++; };
+  var porPer = {}, porAs = {}, total = { s: 0, w: 0, n: 0 };
   dentro.forEach(function (f) {
     var per = traficoPeriodoDe(String(f.fecha).slice(0, 10), opts.granularidad || 'dia');
-    (porPer[per] = porPer[per] || { s: 0, n: 0 }); porPer[per].s += f.ocupacion; porPer[per].n++;
+    sumar(porPer[per] = porPer[per] || { s: 0, w: 0, n: 0 }, f);
     var a = String(f.agente || '');
-    (porAs[a] = porAs[a] || { s: 0, n: 0, dias: {} }); porAs[a].s += f.ocupacion; porAs[a].n++; porAs[a].dias[String(f.fecha).slice(0, 10)] = 1;
-    suma += f.ocupacion;
+    sumar(porAs[a] = porAs[a] || { s: 0, w: 0, n: 0, dias: {} }, f); porAs[a].dias[String(f.fecha).slice(0, 10)] = 1;
+    sumar(total, f);
   });
   return {
-    serie: Object.keys(porPer).sort().map(function (k) { return { periodo: k, promedio: red(porPer[k].s / porPer[k].n), n: porPer[k].n }; }),
-    porAsesor: Object.keys(porAs).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (k) { return { agente: k, dias: Object.keys(porAs[k].dias).length, promedio: red(porAs[k].s / porAs[k].n) }; }),
-    promedio: dentro.length ? red(suma / dentro.length) : null,
+    serie: Object.keys(porPer).sort().map(function (k) { return { periodo: k, promedio: red(porPer[k].s / porPer[k].w), n: porPer[k].n }; }),
+    porAsesor: Object.keys(porAs).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (k) { return { agente: k, dias: Object.keys(porAs[k].dias).length, promedio: red(porAs[k].s / porAs[k].w) }; }),
+    promedio: dentro.length ? red(total.s / total.w) : null,
     n: dentro.length,
   };
 }

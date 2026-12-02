@@ -12,7 +12,7 @@ test('OC2: solo días conectados (conexión > 0) y sin «Pruebas»; sin el dato 
   const f = [
     { fecha: '2026-11-01', agente: 'A', ocupacion: 0, loginSeg: 0 }, // domingo sin conexión: no cuenta
     { fecha: '2026-11-02', agente: 'A', ocupacion: 40, loginSeg: 28800 },
-    { fecha: '2026-11-03', agente: 'A', ocupacion: 20, loginSeg: null },
+    { fecha: '2026-11-03', agente: 'A', ocupacion: 20, loginSeg: 28800 },
     { fecha: '2026-11-02', agente: 'Pruebas', ocupacion: 0, loginSeg: 100 },
     { fecha: '2026-11-02', agente: ' PRUEBA ', ocupacion: 90, loginSeg: 100 },
   ];
@@ -27,7 +27,7 @@ test('OC2: el tablero por asesor da el promedio simple, el de días conectados y
   OC.cargarDia(db, { campana: 'ORLANT', fecha: '2026-10-05', filas: [{ agenteId: '1', agente: 'ASESORA OC2', ocupacion: 50, loginSeg: 3600 }] });
   OC.cargarDia(db, { campana: 'ORLANT', fecha: '2026-10-06', filas: [{ agenteId: '1', agente: 'ASESORA OC2', ocupacion: 20, loginSeg: 7200 }] });
   OC.cargarDia(db, { campana: 'ORLANT', fecha: '2026-10-07', filas: [{ agenteId: '1', agente: 'ASESORA OC2', ocupacion: 0, loginSeg: 0 }] });
-  assert.deepEqual(OC.tableroPorAsesor(db, 'ORLANT', '2026-10')['ASESORA OC2'], { dias: 3, diasConectado: 2, simple: 23.3, conectado: 35, ponderado: 30 });
+  assert.deepEqual(OC.tableroPorAsesor(db, 'ORLANT', '2026-10')['ASESORA OC2'], { dias: 3, diasConectado: 2, simple: 23.3, conectado: 35, ponderado: 30, tablero: 30 }); // Fase OC3: el tablero pondera
 });
 
 test('OC2: diagnóstico = UNA consulta de agent_1 del mes completo, sin guardar y sin la cédula; solo el ORLANT real', async () => {

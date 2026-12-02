@@ -26,6 +26,10 @@ function asegurarTabla(db) {
       guardadoEn TEXT NOT NULL
     );
   `);
+  // Fase OC3: los dos tiempos de la fórmula de Wolkvox (ocupado = entrante + saliente + ACW; base = conectado − aux).
+  const cols = db.prepare('PRAGMA table_info(wolkvox_ocupacion)').all().map((c) => c.name);
+  if (!cols.includes('ocupadoSeg')) db.exec('ALTER TABLE wolkvox_ocupacion ADD COLUMN ocupadoSeg INTEGER');
+  if (!cols.includes('baseSeg')) db.exec('ALTER TABLE wolkvox_ocupacion ADD COLUMN baseSeg INTEGER');
 }
 
 const _v = (r, k) => { if (!r || typeof r !== 'object') return undefined; if (k in r) return r[k]; const kk = Object.keys(r).find((x) => x.toLowerCase() === k); return kk === undefined ? undefined : r[kk]; };
@@ -59,7 +63,13 @@ function filasDeAgent1(data) {
     const occ = _v(r, 'occupancy');
     const n = numero(occ);
     if (!agente || !Number.isFinite(n) || n < 0) { sinDato++; continue; }
-    crudas.push({ agenteId: String(_v(r, 'agent_id') == null ? '' : _v(r, 'agent_id')).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30), agente, n, pct: conPorcentaje(occ), loginSeg: segundos(_v(r, 'login_time')) });
+    // Fase OC3 (validado el 02/12/2026 contra el informe de Wolkvox de noviembre, 20 asesores, error 0,02 pts):
+    // OCCUPANCY = (inbound_time + outbound_time + acw_time) ÷ (login_time − aux_time).
+    const loginSeg = segundos(_v(r, 'login_time')), aux = segundos(_v(r, 'aux_time'));
+    const partes = ['inbound_time', 'outbound_time', 'acw_time'].map((k) => segundos(_v(r, k)));
+    const ocupadoSeg = partes.every((x) => x != null) ? partes.reduce((a, b) => a + b, 0) : null;
+    const baseSeg = loginSeg != null && aux != null ? Math.max(0, loginSeg - aux) : null;
+    crudas.push({ agenteId: String(_v(r, 'agent_id') == null ? '' : _v(r, 'agent_id')).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30), agente, n, pct: conPorcentaje(occ), loginSeg, ocupadoSeg, baseSeg });
   }
   // Formato: con «%» o > 1 en algún valor = porcentaje; todos ≤ 1 y sin «%» = fracción (se pasa a %).
   const fraccion = crudas.length > 0 && !crudas.some((c) => c.pct || c.n > 1);
@@ -67,7 +77,7 @@ function filasDeAgent1(data) {
   for (const c of crudas) {
     const pct = fraccion ? c.n * 100 : c.n;
     if (pct > 100) { sinDato++; continue; }
-    filas.push({ agenteId: c.agenteId, agente: c.agente, ocupacion: Math.round(pct * 100) / 100, loginSeg: c.loginSeg });
+    filas.push({ agenteId: c.agenteId, agente: c.agente, ocupacion: Math.round(pct * 100) / 100, loginSeg: c.loginSeg, ocupadoSeg: c.ocupadoSeg, baseSeg: c.baseSeg });
   }
   return { filas, sinDato, formato: fraccion ? 'fracción (0–1, pasada a %)' : (crudas.some((c) => c.pct) ? 'porcentaje con «%»' : 'número 0–100') };
 }
@@ -82,15 +92,16 @@ function cargarDia(db, { campana, fecha, filas, archivoNombre }) {
   db.transaction(() => {
     db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
     borradas = db.prepare('DELETE FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(campana, fecha).changes;
-    const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?)');
-    for (const f of filas) ins.run(campana, fecha, f.agenteId || '', f.agente, f.ocupacion, f.loginSeg == null ? null : f.loginSeg, archivoNombre || null, ahora);
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    const n = (x) => (x == null ? null : x);
+    for (const f of filas) ins.run(campana, fecha, f.agenteId || '', f.agente, f.ocupacion, n(f.loginSeg), n(f.ocupadoSeg), n(f.baseSeg), archivoNombre || null, ahora);
   })();
   return { insertadas: filas.length, borradas };
 }
 
 function listar(db, campana) {
   asegurarTabla(db);
-  return db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
+  return db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
 }
 
 // Fase OC2 (OK del usuario, 02/12/2026): respuesta de agent_1 de un MES completo (como el informe de Edwin) -> por asesor
@@ -116,7 +127,9 @@ function tableroPorAsesor(db, campana, mes) {
     if (f.loginSeg > 0) { a.sp += f.ocupacion * f.loginSeg; a.lp += f.loginSeg; }
   }
   const r = (x) => Math.round(x * 10) / 10;
-  return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null }]));
+  const L = require('../public/js/trafico-logic.js');
+  const del = listar(db, campana).filter((f) => f.fecha.slice(0, 7) === mes);
+  return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null, tablero: L.ocupacionAgregar(del.filter((f) => f.agente === k), {}).promedio }]));
 }
 
 module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor };
