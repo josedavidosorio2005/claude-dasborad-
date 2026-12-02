@@ -19,6 +19,7 @@ const { requireActor, campaignAccess, canLoadData, canLoadModule, campanaDeCarga
 const { validate, schemas } = require('../validation');
 const traficoSkills = require('../trafico-skills');
 const { wrap, logEvent, actorLabel } = require('./shared');
+const { CAMPANA_ORLANT, skillFlujoOrlant } = require('../wolkvox-destinos'); // Fase E7
 
 const router = express.Router();
 
@@ -145,9 +146,14 @@ router.get(
     if (!campaignAccess(req.actor, campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    const rows = db
+    let rows = db
       .prepare('SELECT * FROM calidad_nivel_servicio_diario WHERE campana = ? ORDER BY fecha, skillName')
       .all(campana);
+    // Fase E7 (Edwin, 02/12/2026, OK del usuario): en ORLANT, Tráfico de llamadas cuenta SOLO CALL INBOUND ORLANT 3P,
+    // CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES (la misma regla de la API), en todos los meses. Las filas de
+    // otras skills de las bases manuales (CONFIRMACIONES, CANCELACIONES Y REPROGRAMACION, ATENCION TUTELAS) siguen
+    // guardadas: solo no se muestran ni se suman aquí.
+    if (campana === CAMPANA_ORLANT) rows = rows.filter((r) => skillFlujoOrlant(r.skillName));
     res.json(rows.map(toTraficoDiarioRow));
   })
 );

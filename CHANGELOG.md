@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.317.1 — Diciembre 2026
+
+**ORLANT: Tráfico de llamadas solo con las 3 líneas de Edwin.** La pestaña cuenta solo CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, en todos los meses. Las bases de agosto a noviembre traían además CONFIRMACIONES, CANCELACIONES Y REPROGRAMACION y ATENCION TUTELAS, que se sumaban. No se borró ni se recargó ninguna base: esas filas siguen guardadas, solo no se cuentan en esta pestaña.
+
 ## v1.317.0 — Diciembre 2026
 
 **Gestión STA: descargas y filtro por servicio.** Pedidos de Edwin (reunión del 02/12):
