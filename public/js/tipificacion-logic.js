@@ -520,6 +520,9 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
     var tipoInteraccion = null;
     if (porSkillId) {
       tipoInteraccion = skillIdWpp === TIPIFICACION_SKILL_ID_SALIDA_WHATSAPP ? 'outbound_ma' : 'inbound';
+    } else if (canal === 'WHATSAPP' && map.skillId !== undefined && tipificacionNormTexto(row[map.skillId]) === TIPIFICACION_SKILL_ID_SALIDA_WHATSAPP) {
+      // Fase E4: con SKILL_NAME y SKILL_ID (la hoja que arma la API desde chat_1), el SKILL_ID 0 sigue siendo salida.
+      tipoInteraccion = 'outbound_ma';
     } else if (map.tipoInteraccion !== undefined) {
       var tipoCrudo = tipificacionNormTexto(row[map.tipoInteraccion]).toLowerCase();
       if (tipoCrudo === '') {
