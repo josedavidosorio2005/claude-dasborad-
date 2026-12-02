@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.314.1 — Diciembre 2026
+
+**Historial: «Ejecutar ahora» por tandas muestra los días reales.** Si se pedía hasta un día que no existe (por ejemplo el 31 de septiembre), el Historial lo repetía tal cual; ahora dice el último día real del mes (30 de septiembre). Los datos cargados no cambian.
+
 ## v1.314.0 — Diciembre 2026
 
 **Calidad: un monitoreo ya no se pierde si la sesión vence mientras se llena.**
