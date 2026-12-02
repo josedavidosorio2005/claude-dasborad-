@@ -23600,3 +23600,33 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Producción:** v1.314.0. En el día: N15–N22 (ORLANT real con la API, una corrida al día a las 7:00 con el día anterior; ago–nov cargados y comparados con lo manual), N23 (revisión de entrega, sin errores de consola), AU15–AU16 (réplica de Aurora: AHT jun–oct desde `cdr_1`, nivel de WhatsApp desde `skill_10` ago–nov idéntico a la real, festivos y solo sus skills; PR #1021) y CAL1 (monitoreo de Calidad a salvo de la sesión vencida; PR #1022).
 - **Pendientes con Edwin:** colas del WhatsApp de salida (Aurora y ORLANT en 0); CDR de los festivos 02/11 y 16/11 de ORLANT a mano si los quiere; citas General/3P en Total tráfico de ORLANT en 0; diferencia del reporte 10 contra el reporte 3 en ORLANT (contestadas de WhatsApp).
 - **Repo:** sin cambios sin commitear ni PR abiertos. Rama local vieja `fase301-agendas-aurora-3-bases` (de la Fase 301/302, ya integrada por otros PR) sin tocar.
+
+## Fases E1–E6: cambios de Edwin en ORLANT real (reunión 02/12/2026)
+
+- **E1 (#1026, v1.315.0):** Tipificación de llamadas y de WhatsApp de ORLANT sin el filtro «Línea (General / 3P)»
+  (al aplicarlo los datos desaparecían). Siguen las tarjetas por línea y «Clasificación de asesores».
+- **E2 (#1027, v1.316.0):** el filtro MESES sale del encabezado en ORLANT y va dentro de cada pestaña (Tráfico de
+  llamadas y de WhatsApp, Total tráfico, Salida, Agendamiento, Inasistencia, Efectividad y Tipificación): Todos, uno o
+  varios meses, como SURA y Calidad; cada pestaña recuerda los suyos y las tarjetas los siguen. STA, Calidad y Equidad
+  sin cambios. Verificado en local a 1440/768/375 (Todos 23.925 → Sep 1.912 → Ago+Sep 6.429 ingresadas, demo).
+- **E3 (solo lectura, sin PR):** skills de ORLANT en producción. Tráfico de WhatsApp: solo CONFIRMACIONES y colas que
+  dicen WHATSAPP (bien). Tráfico de llamadas: además de 3P, GENERAL y REGIMEN ESPECIALES, las bases manuales de Flujo
+  traen CONFIRMACIONES (ago 1.045, sep 988, oct 717), CANCELACIONES Y REPROGRAMACION (ago 455, sep 436, oct 121,
+  nov 758) y ATENCION TUTELAS (sep 13, oct 6, nov 3); la pestaña suma todas las skills por defecto. No se borró nada:
+  Edwin elimina y vuelve a montar esas bases. Antes de agosto no hay Flujo ni Tráfico de WhatsApp de ORLANT.
+- **E4 (#1028, v1.316.1):** el WhatsApp de salida de ORLANT salía en 0 en todos los meses: la hoja que arma la API
+  (`chat_1`) trae SKILL_NAME y el lector solo marcaba la salida por SKILL_ID 0 sin SKILL_NAME. Ahora el SKILL_ID 0 es
+  salida al leer y en la regla SQL (corrige los meses cargados sin recargar). 01/12: 169 chats de «WHATSAPP DE SALIDA».
+- **E4b (solo lectura):** Tipificación de llamadas del 01/12: 790 = 446 entrada + 344 salida; Wolkvox 791 = 1 llamada
+  sin tipificación (descartada al leer). 3P cuadra: entrada 185, salida 94. General: entrada 187, salida 249. «Sin
+  clasificar» = 1 llamada de salida de una asesora sin línea General/3P en «Clasificación de asesores» (la clasifica
+  el administrador). WhatsApp del 01/12: 573 chats de Wolkvox, 55 de otro día fuera, 515 filas (3 descartadas al leer, sin comprobar la causa).
+- **E5 (#1029, v1.317.0):** Gestión STA, por el generador (Gestion_STA.html sin tocar): «Descargar bases (Excel)» en
+  el Historial de cargas con desde/hasta por fecha de carga y servicio; «Ver listado» en la tarjeta «Sin asignar» con
+  filtro por servicio y Exportar; «Regresar a disponibles por codificación» con filtro por servicio (también en el
+  servidor) y columna Servicio en Gestionados. Verificado en local a 1440 y 375 con una base inventada.
+- **E6 (solo investigación):** ocupación. En la documentación de la API (`docs/plan-api-wolkvox.md`): «Agentes 8 ·
+  Estados hora a hora» = `agent_8` (fecha, hora, asesor, ready/inbound/outbound/acw/ring/login/aux_time, aht,
+  occupancy); también `agent_5` (por hora y agente) y `agent_1` (tiempo por estado, con occupancy). El hold no aparece
+  en las columnas documentadas; el tiempo en llamada del CDR sale de `cdr_1` (`time_seg`). Ninguna consulta hecha;
+  usar `agent_*` en ORLANT necesita autorización nueva por escrito. Edwin lo define con Jairo.

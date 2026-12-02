@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.314.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.317.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -49,6 +49,11 @@ narrativo de cada fase, fase por fase, vive en
     salida en 0 hasta que Edwin defina las colas. La Aurora real no se toca.
   - **Calidad** (CAL1, #1022): la sesión se renueva con el monitoreo abierto, borrador local y nuevo inicio de sesión
     encima al guardar con la sesión vencida.
+- **Cambios de Edwin en ORLANT (reunión 02/12/2026, v1.315.0–1.317.0):** Tipificación sin el filtro de Línea (E1);
+  filtro de meses dentro de cada pestaña (E2); WhatsApp de salida de vuelta, por el SKILL_ID 0 (E4); STA con
+  «Descargar bases», listado de «Sin asignar» y regreso por servicio (E5). Pendiente de Edwin: volver a montar las
+  bases manuales de Flujo de ago–nov que traen CONFIRMACIONES, CANCELACIONES Y REPROGRAMACION y ATENCION TUTELAS (E3),
+  clasificar la asesora «sin clasificar» del 01/12 y definir la ocupación (`agent_8`) con Jairo (E6).
 - **Clientes**: **ORLANT** y **MOBILIZE** tienen datos reales.
   **Hospital La María** (Fase 160) tiene el Flujo de agosto (Fase 163)
   y desde la Fase 354 se divide en **Sede Castilla** y **Sede 33** (dos campañas hijas,
@@ -662,6 +667,7 @@ mismo orden):
 - Fase N21 — ORLANT real ago–oct y CDR de noviembre con la API (se quedan; llamadas idénticas a lo manual); réplica de Aurora, AHT jun–oct desde cdr_1; arreglo del Historial en el script de Aurora (solo scripts y docs, 2026-12-01)
 - Fase N22 — ORLANT real: una corrida al día a las 7:00 con el día anterior completo (antes cada 2 h); Probar con ID de skill; noviembre completo (24–30 faltaban) (v1.312.0, 2026-12-01)
 - Fase AU16 — Réplica de Aurora: Nivel de servicio de WhatsApp desde skill_10, festivos del CDR saltados por día y la API solo reemplaza sus skills (v1.313.0, 2026-12-01)
+- Fases E1–E6 — ORLANT: Tipificación sin Línea, meses por pestaña, WhatsApp de salida (SKILL_ID 0), STA con descargas y servicio; skills y ocupación revisadas en solo lectura (v1.315.0–1.317.0, 2026-12-02)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
