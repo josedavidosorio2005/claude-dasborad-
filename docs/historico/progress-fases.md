@@ -23630,3 +23630,27 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   occupancy); también `agent_5` (por hora y agente) y `agent_1` (tiempo por estado, con occupancy). El hold no aparece
   en las columnas documentadas; el tiempo en llamada del CDR sale de `cdr_1` (`time_seg`). Ninguna consulta hecha;
   usar `agent_*` en ORLANT necesita autorización nueva por escrito. Edwin lo define con Jairo.
+
+## Tarde del 02/12/2026: E7–E8, OC1–OC4 y AU17
+
+- **E7 (#1031, v1.317.1) y E8 (#1032, v1.318.2):** Tráfico de llamadas y Total tráfico de ORLANT cuentan solo CALL
+  INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES (las otras skills de las bases manuales siguen
+  guardadas). Ingresadas ago/sep/oct/nov: 10.411→8.911, 10.480→9.043, 9.666→8.822, 8.794→8.033. GitHub Actions tuvo
+  una caída mayor al mediodía: #1032 se mergeó a las 14:24, fuera de 12:40–13:20.
+- **OC1 (#1033, v1.318.0):** ocupación de llamadas de ORLANT desde `agent_1` (autorizado por Edwin): módulo `ocupacion`
+  (un día por consulta, 5 s, al primer 403 se para), botón «Ocupación» y recuadro «Promedio ocupación llamadas». El
+  usuario agregó `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS`. Histórico ago–nov cargado (122 consultas, sin 403).
+- **OC2 (#1035, v1.318.3):** solo días conectados y sin «Pruebas»; diagnóstico de 1 consulta del mes completo.
+- **OC3 (#1036, v1.318.4):** validado contra el informe de Wolkvox de noviembre: OCCUPANCY = Σ(entrante + saliente +
+  ACW) ÷ Σ(conectado − aux), error 0,02 pts en 20 asesores. Se guardan `ocupadoSeg` y `baseSeg`; los días anteriores
+  pesan por tiempo conectado (0,33 pts). Recarga exacta: agosto y septiembre hechos; octubre y noviembre, pendientes.
+- **OC4 (#1037, v1.319.0):** gráfica por línea (Clasificación de asesores) + promedio general, gráfica de línea por
+  asesor (sin la tabla ni «Días con dato»), sin dos usuarios de Wolkvox que no son asesores de ORLANT.
+- **AU17 (#1034, v1.318.1):** réplica de Aurora: WhatsApp de salida (código 0, agentes de Inconexión) y Tráfico de
+  WhatsApp con recibidos y contestados de `skill_1` (antes solo chats con asesor; 01/12 WHATSAPP 45 contra 52).
+- **Otros:** Excel de monitoreos de SURA de noviembre en el Escritorio del usuario (297, fuera del repo); credenciales
+  de la demo local rotadas.
+- **Pendientes:** recarga de ocupación oct–nov; «Régimen especiales» en Clasificación de asesores (la tabla solo
+  admite 3P y GENERAL); asesores «Sin línea» y usuarios que no sean de ORLANT; la Aurora real cuenta 4062/4063 como
+  salida y la réplica solo el código 0 (decisión de Edwin); la lista de usuarios excluidos de la ocupación quedó en el
+  código público (`OCUPACION_EXCLUIDOS`): pasarla a configuración.
