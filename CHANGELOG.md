@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.319.0 — Diciembre 2026
+
+**ORLANT: pestaña Ocupación con gráficas por línea y por asesor.** Ajustes de Edwin (02/12):
+- La gráfica de arriba muestra una línea por cada línea de atención (3P y General, según «Clasificación de asesores»), más el promedio general.
+- «Ocupación por asesor» pasa de tabla a gráfica de línea en el tiempo, con un asesor por serie; en la leyenda se muestra u oculta cada uno. «Ver datos» sigue dando la tabla, ahora sin la columna «Días con dato».
+- «Agent Sistemas» y «Bryan Sierra Espinal» ya no cuentan: no son asesores de ORLANT.
+- Respeta el filtro de meses y la granularidad.
+
 ## v1.318.4 — Diciembre 2026
 
 **ORLANT: la ocupación se calcula igual que Wolkvox.** El informe de Wolkvox «1. Agente tiempo por estado» calcula la ocupación del mes como (tiempo en llamada entrante y saliente + ACW) ÷ (tiempo conectado − auxiliares), sumando todo el mes; no es el promedio de los días. El tablero, el recuadro y la gráfica usan ahora esa misma forma: se comprobó con noviembre y coincide en los 20 asesores. Los días cargados antes pesan por su tiempo conectado.
