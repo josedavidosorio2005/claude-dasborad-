@@ -148,9 +148,12 @@ router.get(
     if (!campaignAccess(req.actor, campana)) return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     const OC = require('../ocupacion');
     if (!OC.CAMPANAS.includes(campana)) return res.json([]);
-    let filas = OC.listar(db, campana);
+    // Fase OC4 (Edwin, 02/12/2026): la línea de cada asesor sale de «Clasificación de asesores» (General / 3P).
+    const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const lineas = new Map(db.prepare('SELECT agente, linea FROM asesor_clasificacion WHERE campana = ?').all(campana).map((r) => [norm(r.agente), r.linea]));
+    let filas = OC.listar(db, campana).map((f) => Object.assign({}, f, { linea: lineas.get(norm(f.agente)) || null }));
     const priv = require('../privacidad-cliente');
-    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(filas.map((f) => f.agente)); filas = filas.map((f) => ({ fecha: f.fecha, agenteId: '', agente: s(f.agente), ocupacion: f.ocupacion, loginSeg: f.loginSeg, ocupadoSeg: f.ocupadoSeg, baseSeg: f.baseSeg })); }
+    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(filas.map((f) => f.agente)); filas = filas.map((f) => ({ fecha: f.fecha, agenteId: '', agente: s(f.agente), linea: f.linea, ocupacion: f.ocupacion, loginSeg: f.loginSeg, ocupadoSeg: f.ocupadoSeg, baseSeg: f.baseSeg })); }
     res.set('Cache-Control', 'private, no-cache');
     res.json(filas);
   })
