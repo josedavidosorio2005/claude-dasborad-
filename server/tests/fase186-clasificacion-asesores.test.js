@@ -167,8 +167,7 @@ test('vista: boton solo para el administrador (en la cabecera), filtro de Línea
   // Fase 299: el administrador o el supervisor de la campana.
   assert.ok(s.includes("(clasif && ((typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana))) ? '<button type=\"button\" class=\"btn-sm\" onclick=\"tipifAbrirClasificacion('+i+')\">Clasificación de asesores</button>' : '')"));
   assert.ok(s.includes('onclick="tipifAbrirClasificacion(\'+i+\')">Clasificación de asesores</button>'));
-  assert.ok(s.includes("<label for=\"tipif-f-linea-'+i+'-'+c.canal+'\">Línea (General / 3P)</label>")); // Fase 232: en cada mitad
-  assert.ok(s.includes("linea: v('tipif-f-linea-'+i+'-'+canal)"), 'el filtro es de cada mitad');
+  assert.ok(!s.includes("Línea (General / 3P)</label>"), 'Fase E1: sin el filtro de línea');
   assert.ok(s.includes("if(deCanal.linea) params.set('linea', deCanal.linea);"));
   assert.ok(s.includes("if(conLineas) params.set('lineas', '1');")); // Fase 267: viene en /totales
   // Fase 190: la torta "salida por línea" salio (ver fase190-tipif-sin-tortas-linea.test.js).

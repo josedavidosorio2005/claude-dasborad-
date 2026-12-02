@@ -248,11 +248,8 @@ async function _tipificacionRenderPanel(p, i){
         ? '<div class="ig" style="min-width:140px;margin-bottom:0"><label for="tipif-f-tipo-'+i+'-'+c.canal+'">Entrada o salida</label><select id="tipif-f-tipo-'+i+'-'+c.canal+'">'+_tipificacionSentidoOptionsHtml(estadoCanal.tipo)+'</select></div>'
         : '<div class="ig" style="min-width:140px;margin-bottom:0"><label for="tipif-f-tipo-'+i+'-'+c.canal+'">Tipo</label><select id="tipif-f-tipo-'+i+'-'+c.canal+'">'+_tipificacionTipoOptionsHtml(estadoCanal.tipo)+'</select></div>';
     }
-    // Fase 232: la Linea (General / 3P) es ahora un filtro de cada mitad
-    // (antes, uno solo arriba para las 2). Las 3 lineas filtran solo la salida.
-    if(clasif){
-      html += '<div class="ig" style="min-width:150px;margin-bottom:0"><label for="tipif-f-linea-'+i+'-'+c.canal+'">Línea (General / 3P)</label><select id="tipif-f-linea-'+i+'-'+c.canal+'">'+_tipificacionLineaOptionsHtml(estadoCanal.linea)+'</select></div>';
-    }
+    // Fase E1 (Edwin, reunión 02/12/2026): sin el filtro «Línea (General / 3P)» en las dos mitades (al aplicarlo los
+    // datos desaparecían). Siguen las tarjetas por línea y «Clasificación de asesores».
     html += '<div class="ig" style="margin-bottom:0"><button class="btn-sm" onclick="_tipificacionAplicarFiltroCanal('+i+',\''+c.canal+'\')">Aplicar</button></div>';
     html += '</div>';
     // Fase 141 (pedido de Edwin, reunion 13/10): con tabla, torta a la
@@ -275,17 +272,11 @@ async function _tipificacionRenderPanel(p, i){
 
 function _tipificacionLeerFiltroCompartido(i){
   function v(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; }
-  return { mes: v('tipif-f-mes-'+i), desde: v('tipif-f-desde-'+i), hasta: v('tipif-f-hasta-'+i), linea: v('tipif-f-linea-'+i) };
+  return { mes: v('tipif-f-mes-'+i), desde: v('tipif-f-desde-'+i), hasta: v('tipif-f-hasta-'+i), linea: '' };
 }
 function _tipificacionLeerFiltroCanal(i, canal){
   function v(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; }
-  return { agente: v('tipif-f-agente-'+i+'-'+canal), skill: v('tipif-f-skill-'+i+'-'+canal), tipo: v('tipif-f-tipo-'+i+'-'+canal), linea: v('tipif-f-linea-'+i+'-'+canal) };
-}
-// Fase 232: opciones del filtro Linea de cada mitad (antes, arriba).
-function _tipificacionLineaOptionsHtml(sel){
-  return [['', 'Todas'], ['GENERAL', 'Salida General'], ['3P', 'Salida 3P'], ['SIN', 'Salida sin clasificar']].map(function(o){
-    return '<option value="'+o[0]+'"'+(o[0]===(sel||'')?' selected':'')+'>'+o[1]+'</option>';
-  }).join('');
+  return { agente: v('tipif-f-agente-'+i+'-'+canal), skill: v('tipif-f-skill-'+i+'-'+canal), tipo: v('tipif-f-tipo-'+i+'-'+canal), linea: '' };
 }
 // Fase 232: /por-tipo y /salida-por-linea con los meses de MESES. Con meses no
 // seguidos, un pedido por tramo (tipificacionTramosMeses) y la suma; si no, uno solo.
