@@ -137,6 +137,25 @@ router.get(
 // por skill, rango de fechas y granularidad lo hace el navegador —
 // public/js/trafico-logic.js — asi que aqui se devuelve todo lo que haya
 // para la campana, sin recortar).
+// Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas por asesor y día (agent_1 de Wolkvox). Quien ve la campaña;
+// una cuenta de cliente con los asesores ocultos recibe «Asesor N» y sin id.
+router.get(
+  '/calidad/ocupacion',
+  requireActor,
+  wrap((req, res) => {
+    const campana = req.query.campana;
+    if (!campana || typeof campana !== 'string') return res.status(400).json({ error: 'Indica una campana' });
+    if (!campaignAccess(req.actor, campana)) return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
+    const OC = require('../ocupacion');
+    if (!OC.CAMPANAS.includes(campana)) return res.json([]);
+    let filas = OC.listar(db, campana);
+    const priv = require('../privacidad-cliente');
+    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(filas.map((f) => f.agente)); filas = filas.map((f) => ({ fecha: f.fecha, agenteId: '', agente: s(f.agente), ocupacion: f.ocupacion, loginSeg: f.loginSeg })); }
+    res.set('Cache-Control', 'private, no-cache');
+    res.json(filas);
+  })
+);
+
 router.get(
   '/calidad/nivel-servicio/diario',
   requireActor,
