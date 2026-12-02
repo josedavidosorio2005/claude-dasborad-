@@ -19,7 +19,7 @@ test('sin las tortas "salida por línea": ni canvas ni grafica', () => {
 test('lo demas sigue: tarjetas por linea, filtro de Línea (en cada mitad desde la Fase 232) y la torta de tipificacion', () => {
   assert.ok(s.includes("id=\"tipif-lineas-'+i+'-'+c.canal+'\""));
   assert.ok(!s.includes('tipif-lineas-nota'), 'Fase 232: sin la nota "Salida de ..."');
-  assert.ok(s.includes("<label for=\"tipif-f-linea-'+i+'-'+c.canal+'\">Línea (General / 3P)</label>")); // Fase 232
+  assert.ok(!s.includes("Línea (General / 3P)</label>")); // Fase E1: Edwin lo quitó
   assert.ok(s.includes("if(conLineas) params.set('lineas', '1');")); // Fase 267: viene en /totales
   assert.ok(s.includes("<canvas id=\"tipif-c-'+i+'-'+c.canal+'\"></canvas>"));
 });

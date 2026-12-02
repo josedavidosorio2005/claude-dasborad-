@@ -71,10 +71,10 @@ test('Aurora: sin filtro Línea, sin tarjetas por línea y sin «Clasificación 
   assert.doesNotMatch(html, /tipif-f-desde-/);
 });
 
-test('ORLANT: todo como antes (filtro Línea, tarjetas por línea y Clasificación de asesores)', async () => {
+test('ORLANT: tarjetas por línea y Clasificación de asesores (sin el filtro Línea desde la Fase E1)', async () => {
   cargar('ORLANT');
   const html = await renderPanel('ORLANT');
-  assert.match(html, /Línea \(General \/ 3P\)/);
+  assert.doesNotMatch(html, /Línea \(General \/ 3P\)/);
   assert.match(html, /tipif-lineas-0-WHATSAPP/);
   assert.match(html, /Clasificación de asesores/);
   assert.match(html, />Entrada o salida</);

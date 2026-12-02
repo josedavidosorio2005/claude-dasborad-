@@ -71,11 +71,11 @@ test('ORLANT: sin la fila de arriba (Mes, Desde, Hasta, Línea, Aplicar filtros)
   assert.match(html, /<div class="aurora-card-title tipif-cabecera">Tipificación<button type="button" class="btn-sm" onclick="tipifAbrirClasificacion\(0\)">Clasificación de asesores<\/button><\/div>/);
   // cada mitad: Agente, Skill/Cola, Entrada o salida, Línea y Aplicar
   for (const canal of ['LLAMADAS', 'WHATSAPP']) {
-    for (const id of ['agente', 'skill', 'tipo', 'linea']) assert.ok(html.includes(`id="tipif-f-${id}-0-${canal}"`), canal + ' ' + id);
+    for (const id of ['agente', 'skill', 'tipo']) assert.ok(html.includes(`id="tipif-f-${id}-0-${canal}"`), canal + ' ' + id);
+    assert.ok(!html.includes(`id="tipif-f-linea-0-${canal}"`), 'Fase E1: sin Línea');
     assert.ok(html.includes(`_tipificacionAplicarFiltroCanal(0,'${canal}')`));
   }
-  assert.match(html, /<label for="tipif-f-linea-0-LLAMADAS">Línea \(General \/ 3P\)<\/label>/);
-  assert.match(html, /<option value="" selected>Todas<\/option><option value="GENERAL">Salida General<\/option>/);
+  assert.ok(!html.includes('Salida General</option>'), 'Fase E1: sin las opciones de Línea');
   assert.match(html, />Entrada o salida</);
 });
 
