@@ -463,7 +463,9 @@ async function ejecutarAhora(opts) {
     if (!activo) return { estado: 'apagada' };
     if (opts.modulo && opts.modulo !== 'todos' && !D.moduloPermitido(dest, opts.modulo)) return { estado: 'no_permitido' };
     // Fase A20: `mes` (AAAA-MM, un mes pasado completo) cambia el plan; la etiqueta lo dice.
-    const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
+    // Revisión 02/12/2026: la tanda dice sus días REALES (planTanda), no lo que se pidió («2026-09-31» no existe).
+    const tanda = opts.mes && (opts.desde || opts.hasta) ? planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) : null;
+    const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
     const correrFlujo = () => correrUnaVez({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
       franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, destino: dest, dormir: opts.dormir,
