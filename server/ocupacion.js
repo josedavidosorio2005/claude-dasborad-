@@ -93,4 +93,30 @@ function listar(db, campana) {
   return db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
 }
 
-module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos };
+// Fase OC2 (OK del usuario, 02/12/2026): respuesta de agent_1 de un MES completo (como el informe de Edwin) -> por asesor
+// la OCCUPANCY de Wolkvox y sus tiempos en segundos (sin la cédula ni el id), en memoria, sin guardar.
+function diagnosticoMes(data) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  const T = ['login_time', 'inbound_time', 'outbound_time', 'acw_time', 'ready_time', 'aux_time', 'ring_time'];
+  return { filas: data.map((r) => {
+    const o = { agente: String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120), occupancy: numero(_v(r, 'occupancy')), occupancyTexto: String(_v(r, 'occupancy') == null ? '' : _v(r, 'occupancy')).slice(0, 12) };
+    for (const k of T) o[k.replace('_time', 'Seg')] = segundos(_v(r, k));
+    return o;
+  }).filter((o) => o.agente) };
+}
+// Lo que muestra el tablero, por asesor, para el mes: promedio simple (todos los días), solo días conectados y ponderado
+// por tiempo conectado (Σ ocupación × conexión ÷ Σ conexión).
+function tableroPorAsesor(db, campana, mes) {
+  const out = {};
+  for (const f of listar(db, campana)) {
+    if (f.fecha.slice(0, 7) !== mes) continue;
+    const a = out[f.agente] = out[f.agente] || { n: 0, s: 0, nc: 0, sc: 0, sp: 0, lp: 0 };
+    a.n++; a.s += f.ocupacion;
+    if (f.loginSeg == null || f.loginSeg > 0) { a.nc++; a.sc += f.ocupacion; }
+    if (f.loginSeg > 0) { a.sp += f.ocupacion * f.loginSeg; a.lp += f.loginSeg; }
+  }
+  const r = (x) => Math.round(x * 10) / 10;
+  return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null }]));
+}
+
+module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor };

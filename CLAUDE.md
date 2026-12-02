@@ -302,6 +302,9 @@ asumir en qué quedó una fase anterior.
     (`wolkvox_ocupacion`, respaldo por día en `wolkvox_ocupacion_respaldo`). La cédula (`agent_dni`) y lo demás se
     descartan en memoria.
   - Se enciende añadiendo `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).
+  - **Diagnóstico (OK del usuario, 02/12/2026, Fase OC2):** 1 consulta de `agent_1` del mes completo (como el informe
+    de Edwin), sin guardar, para comparar la OCCUPANCY de Wolkvox con el tablero (`POST /wolkvox/diagnostico-ocupacion`,
+    solo administrador). La ocupación cuenta solo los días conectados y nunca la cuenta «Pruebas».
   - La ocupación de WhatsApp queda pendiente de Edwin. Otro cliente, otro reporte `agent_*` o la réplica = autorización
     nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de

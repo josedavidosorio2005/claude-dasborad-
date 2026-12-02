@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.318.3 — Diciembre 2026
+
+**ORLANT: la ocupación cuenta solo los días en que el asesor estuvo conectado.** Wolkvox trae una fila con 0 % los días en que el asesor no se conectó (domingos, festivos, descansos), y eso bajaba el promedio. Ahora esos días no cuentan, y tampoco la cuenta de pruebas («Pruebas»). No se volvió a cargar nada.
+
 ## v1.318.2 — Diciembre 2026
 
 **ORLANT: Total tráfico cuadra con Tráfico de llamadas.** Las llamadas de entrada de Total tráfico cuentan solo CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, igual que la pestaña Tráfico de llamadas. No se borró ni se recargó ninguna base.
