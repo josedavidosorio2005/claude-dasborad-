@@ -102,6 +102,14 @@ nav.tabs button{flex:0 0 auto;white-space:nowrap}
 .sedes>div{min-width:0;overflow-x:auto}
 #chart{overflow-x:auto}
 #chart svg{min-width:620px}
+/* Revisión 03/12/2026 (visto en producción a 375 px): con una sola columna (menos de 1100 px), la gráfica de 620 px
+   estiraba las tarjetas de .grid2 más que la pantalla y .eq-app las cortaba (textos y leyenda a medias). Las tarjetas
+   se encogen al ancho de la pantalla y la gráfica se desliza de lado dentro de la suya (#chart ya tiene overflow-x). */
+.grid2>.card{min-width:0}
+/* «Citas por entidad» (tabla .entc, unos 380 px) tampoco cabe a 375 px: se desliza de lado dentro de su tarjeta. */
+.entc-desliza{overflow-x:auto}
+/* Las zonas que se deslizan (mapa de calor, gráfica y «Citas por entidad») reciben el foco: contorno como el resto. */
+[role="region"][tabindex]:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
 .eq-cargando,.eq-error{padding:40px 16px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:768px){nav.tabs button,.btn,select,input[type=date]{min-height:44px}}
@@ -226,6 +234,10 @@ js = js.replace(/font-size:(10|11)px/g, 'font-size:12px').replace(/font-size="(1
   T('celdas más oscuras = más citas', 'celdas más intensas = más citas');
   // El mapa de calor se desplaza de lado: con el teclado también (axe, scrollable-region-focusable).
   T('<div class="heat">', '<div class="heat" tabindex="0" role="region" aria-label="Mapa de calor: citas por profesional y día (se desplaza con las flechas)">');
+  // Revisión 03/12/2026 (375 px): «Citas por entidad» y la gráfica «Citas por profesional» se deslizan de lado en el
+  // celular; con el teclado también.
+  T('${entChartHTML(rows,T)}</div>', '<div class="entc-desliza" tabindex="0" role="region" aria-label="Citas por entidad (se desplaza con las flechas)">${entChartHTML(rows,T)}</div></div>');
+  T('<div id="chart"></div>', '<div id="chart" tabindex="0" role="region" aria-label="Gráfica de citas por profesional (se desplaza con las flechas)"></div>');
   const quedan = js.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-zA-Z])|rgba?\(|hsla?\(/g);
   if (quedan) throw new Error('quedaron colores fijos en el JS: ' + [...new Set(quedan)].join(' '));
 }
