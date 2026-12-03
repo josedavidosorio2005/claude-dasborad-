@@ -9,7 +9,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## v1.322.5 — Diciembre 2026
 
-**Limpieza interna: sin nombres de personas reales en ejemplos y pruebas.** Unos ejemplos del código y de las pruebas automáticas usaban nombres de personas reales; ahora usan nombres inventados, y en la bitácora interna esos nombres quedaron como «[nombre omitido]». La plataforma funciona igual: no cambia nada de lo que se ve ni de los datos.
+**Limpieza interna: sin nombres de personas reales en ejemplos y pruebas.** Unos ejemplos del código y de las pruebas automáticas usaban nombres de personas reales; ahora usan nombres inventados, y en la bitácora interna esos nombres quedaron como «[nombre omitido]». La plataforma funciona igual y los datos no cambian. En la «Guía de uso», el contacto de «A quién escribir si algo falla» ahora es el área de sistemas.
 
 ## v1.322.1 — Diciembre 2026
 
