@@ -698,7 +698,7 @@ function abrirVerDatos(canvasId){
   var completo = (tipo === 'pie' || tipo === 'doughnut') && chart.data.datasets[0] && chart.data.datasets[0].verDatosTodas;
   var tabla = completo
     ? { columnas: ['Categoría', 'Cantidad (%)'], filas: completo.filas.map(function(f){ return [f.etiqueta, tipificacionCantidadPct(f.cantidad, completo.total)]; }) }
-    : verDatosTabla(chart.data, { formatear: formatear, primeraColumna: (tipo === 'pie' || tipo === 'doughnut') ? 'Categoría' : (horizontal ? 'Nombre' : 'Período') });
+    : verDatosTabla(chart.data, { formatear: formatear, primeraColumna: (el.dataset && el.dataset.verDatosCol) || ((tipo === 'pie' || tipo === 'doughnut') ? 'Categoría' : (horizontal ? 'Nombre' : 'Período')) }); // Fase OC6: data-ver-datos-col (opcional)
   document.getElementById('modal-ver-datos-title').textContent = 'Datos de ' + titulo;
   document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(tabla, 'Datos de ' + titulo);
   openModal('modal-ver-datos');
