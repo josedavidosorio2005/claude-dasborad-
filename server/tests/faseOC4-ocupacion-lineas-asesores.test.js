@@ -67,6 +67,8 @@ test('OC6: pantalla: ocupación general por mes, asesores en el eje X con su %, 
   assert.ok(T.includes("labels: v.porAsesor.map(function(a){ return a.agente; })"), 'asesores (nombre completo) en el eje X');
   assert.ok(T.includes("{ autoSkip: false, maxRotation: 60, minRotation: 45 }"), 'todos los nombres en el eje X');
   assert.ok(T.includes('data-ver-datos-col="Asesor"'), '«Ver datos»: columna Asesor');
+  assert.ok(T.includes("wrapAs.style.minWidth = (v.porAsesor.length * TRAFICO_OCUP_PX_ASESOR) + 'px'") && T.includes('<div class="gd-tabla-scroll"><div class="aurora-chart-wrap" id="tv-ocup-as-wrap-'), 'OC6b: en el celular se desplaza a lo ancho');
+  assert.ok(T.includes('tension: 0, fill: false'), 'OC6b: línea recta, sin curvas que bajen entre puntos');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'dashboard-generic.js'), 'utf8').includes('el.dataset.verDatosCol'), 'Ver datos lee la columna del canvas');
   assert.ok(T.includes("display: true, align: 'top', anchor: 'end', formatter: fmt"), '% encima de cada punto');
   assert.ok(T.includes("ocupacionAgregar(filas, { meses: _gdMeses().slice(), granularidad: 'mes' })"), 'solo el filtro de meses, por mes');

@@ -7,9 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.320.1 — Diciembre 2026
+## v1.320.2 — Diciembre 2026
 
 **ORLANT: la lista de usuarios que no cuentan en la Ocupación pasa a la configuración.** Los nombres ya no están en el código público; se guardan en la configuración del servidor y se pueden cambiar sin tocar el programa. La pestaña se ve igual.
+
+## v1.320.1 — Diciembre 2026
+
+**ORLANT: arreglos de la gráfica «Ocupación por asesor».** La línea ahora va recta de un asesor al siguiente (antes la curva parecía bajar entre dos asesores). En el celular la gráfica se desliza a lo ancho para que los nombres y los porcentajes no se monten.
 
 ## v1.320.0 — Diciembre 2026
 
