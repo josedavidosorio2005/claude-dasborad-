@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.1 — Diciembre 2026
+
+**Gestión STA: «Gestiones por día» legible en el celular.** En pantallas angostas la gráfica salía muy pequeña; ahora mantiene su tamaño y se desliza de lado para ver todos los días.
+
 ## v1.322.0 — Diciembre 2026
 
 **Gestión STA: «Regresar a disponibles» por fecha de gestión.** Junto a la codificación y el servicio hay ahora «Gestión desde» y «hasta». Así se regresan solo los casos gestionados en esos días; por ejemplo, de los «No acepta cita» se dejan por fuera los que se llamaron ayer. Antes de confirmar, la pantalla dice cuántos casos se regresan de los que tiene esa codificación.
