@@ -111,9 +111,14 @@ router.post(BASE + '/devolver', requireActor, soloGestor, h((req, res) => {
 router.post(BASE + '/gestionados/regresar', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   // Fase E5: + servicio; Fase E12: + rango de fecha de gestión (desde/hasta)
-  const r = STA.regresarGestionados(db, { tipi: b.tipi, numeros: b.numeros, servicio: b.servicio, desde: b.desde, hasta: b.hasta, por: actorLabel(req.actor) });
-  log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${r.regresados} gestionados regresados a disponibles · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»' + (b.servicio ? ' del servicio «' + String(b.servicio).slice(0, 80) + '»' : '') +
-    (b.desde || b.hasta ? ' gestionados ' + (b.desde ? 'desde ' + String(b.desde).slice(0, 10) : '') + (b.desde && b.hasta ? ' ' : '') + (b.hasta ? 'hasta ' + String(b.hasta).slice(0, 10) : '') : '')));
+  // Fase E13: + Descripción CUPS (lista) y asesor opcional (se asignan de una vez a ese asesor)
+  const r = STA.regresarGestionados(db, { tipi: b.tipi, numeros: b.numeros, servicio: b.servicio, cups: b.cups, desde: b.desde, hasta: b.hasta, agenteId: b.agenteId, por: actorLabel(req.actor) });
+  const que = r.agente !== undefined
+    ? `${r.asignados} gestionados asignados a «${String(r.agente).slice(0, 80)}»` + (r.regresados > r.asignados ? ` (${r.regresados - r.asignados} fuera de gestión)` : '')
+    : `${r.regresados} gestionados regresados a disponibles`;
+  log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${que} · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»' + (b.servicio ? ' del servicio «' + String(b.servicio).slice(0, 80) + '»' : '') +
+    (b.desde || b.hasta ? ' gestionados ' + (b.desde ? 'desde ' + String(b.desde).slice(0, 10) : '') + (b.desde && b.hasta ? ' ' : '') + (b.hasta ? 'hasta ' + String(b.hasta).slice(0, 10) : '') : '') +
+    (Array.isArray(b.cups) ? ` · ${b.cups.length} descripción(es) CUPS` : '')));
   res.json(r);
 }));
 router.post(BASE + '/pasar', requireActor, soloGestor, h((req, res) => {

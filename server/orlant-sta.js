@@ -586,7 +586,7 @@ function gestionesDe(db, numero) {
 // reasignarlo; la gestión que tenía NO se pierde: pasa a «Gestiones anteriores» (prev), con la fecha y
 // quién lo regresó. Una rellamada pendiente queda cerrada («regresado»).
 const MAX_REGRESAR = 5000;
-function regresarGestionados(db, { tipi, numeros, servicio, desde, hasta, por }) {
+function regresarGestionados(db, { tipi, numeros, servicio, cups, desde, hasta, agenteId, por }) {
   asegurarTablas(db);
   const porTipi = tipi !== undefined && tipi !== null && tipi !== '';
   const porLista = Array.isArray(numeros);
@@ -594,6 +594,14 @@ function regresarGestionados(db, { tipi, numeros, servicio, desde, hasta, por })
   // Fase E5 (Edwin, 02/12/2026): con la codificación, opcionalmente solo un servicio (columna Servicio de la base).
   const conServicio = servicio !== undefined && servicio !== null && servicio !== '';
   if (conServicio && (!porTipi || typeof servicio !== 'string' || !servicio.trim() || servicio.length > 200)) throw new StaError(400, 'Servicio inválido');
+  // Fase E13 (usuario, 03/12/2026): con la codificación, opcionalmente solo unas «Descripcion Cups» (selección múltiple;
+  // la pantalla arma sus opciones según el servicio elegido). Lista vacía = ninguna.
+  const conCups = cups !== undefined && cups !== null;
+  if (conCups && (!porTipi || !Array.isArray(cups) || cups.length > 2000 || cups.some((x) => typeof x !== 'string' || x.length > MAX_TEXTO))) throw new StaError(400, 'Descripción CUPS inválida');
+  // Fase E13: opcionalmente, en vez de dejarlos en la bolsa libre, se asignan de una vez a un asesor ACTIVO de ORLANT.
+  const conAgente = agenteId !== undefined && agenteId !== null && agenteId !== '';
+  const agId = conAgente && (typeof agenteId === 'number' || (typeof agenteId === 'string' && /^\d{1,12}$/.test(agenteId))) ? Number(agenteId) : NaN;
+  if (conAgente && (!Number.isInteger(agId) || !esAsesorSta(db, agId))) throw new StaError(400, 'Ese asesor no es de ORLANT o está inactivo');
   // Fase E12 (Edwin, reunión 03/12/2026): con la codificación, opcionalmente solo los gestionados en un rango de FECHA DE
   // GESTIÓN (desde/hasta, AAAA-MM-DD, cada uno opcional), para no regresar —y volver a llamar— a los gestionados ayer.
   const fechaOk = (v) => v === undefined || v === null || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
@@ -607,6 +615,7 @@ function regresarGestionados(db, { tipi, numeros, servicio, desde, hasta, por })
     filas = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND estado = 'gestionado' AND tipi = ?").all(CAMPANA, t);
     if (conServicio) { const sv = servicio.trim(); filas = filas.filter((r) => { try { return String(JSON.parse(r.datos)['Servicio'] || '').trim() === sv; } catch (e) { return false; } }); }
     if (conFecha) filas = filas.filter((r) => { const f = String(r.fg || '').slice(0, 10); return !!f && (!desde || f >= desde) && (!hasta || f <= hasta); }); // Fase E12
+    if (conCups) { const cs = new Set(cups.map((x) => x.trim())); filas = filas.filter((r) => { try { return cs.has(String(JSON.parse(r.datos)['Descripcion Cups'] || '').trim()); } catch (e) { return false; } }); } // Fase E13
   } else {
     if (!numeros.length || numeros.length > MAX_REGRESAR) throw new StaError(400, 'Marca de 1 a ' + MAX_REGRESAR + ' casos');
     const sel = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND estado = 'gestionado'");
@@ -614,18 +623,21 @@ function regresarGestionados(db, { tipi, numeros, servicio, desde, hasta, por })
   }
   const hoy = ahora();
   const quien = String(por || '').slice(0, 120);
-  let n = 0;
+  let n = 0, asignados = 0;
   db.transaction(() => {
-    const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = NULL, asignado = '', tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado'");
+    const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = ?, asignado = ?, tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado'");
     for (const r of filas) {
       const prev = r.prev ? JSON.parse(r.prev) : [];
       const rell = r.rell ? JSON.parse(r.rell) : null;
       prev.push(Object.assign({ tipi: r.tipi, obs: r.obs, fg: r.fg, citas: r.citas || 0, agente: r.agenteId, regresado: hoy, por: quien },
         rell ? { rell: rell.cuando, rellEstado: rell.estado === 'pendiente' ? 'regresado' : rell.estado } : {}));
-      n += up.run(esGestionable(JSON.parse(r.datos)['Estado']) ? 'pendiente' : 'fuera', JSON.stringify(prev), r.id).changes; // 25/11: si ya no se gestiona, «fuera»
+      const nuevo = esGestionable(JSON.parse(r.datos)['Estado']) ? 'pendiente' : 'fuera'; // 25/11: si ya no se gestiona, «fuera»
+      const aAsesor = conAgente && nuevo === 'pendiente'; // Fase E13: un caso «fuera» de gestión no se asigna a nadie
+      const c = up.run(nuevo, aAsesor ? agId : null, aAsesor ? hoy : '', JSON.stringify(prev), r.id).changes;
+      n += c; if (aAsesor) asignados += c;
     }
   })();
-  return { regresados: n, pedidos: porLista ? numeros.length : n };
+  return Object.assign({ regresados: n, pedidos: porLista ? numeros.length : n }, conAgente ? { asignados, agente: _nombreAsesora(db, agId) } : {});
 }
 
 // ── Codificar (guardarCodificacion del HTML) ── solo el asesor dueño del caso.

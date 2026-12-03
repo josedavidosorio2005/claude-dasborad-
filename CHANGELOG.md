@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.323.0 — Diciembre 2026
+
+**Gestión STA: «Regresar a disponibles» con filtro de Descripción CUPS y asesor opcional.** En Gestionados, junto a la codificación, el servicio y las fechas de gestión, hay ahora:
+
+- **Descripción CUPS**, con selección múltiple. La lista muestra solo las descripciones del servicio elegido, con cuántos casos tiene cada una; al cambiar de servicio vuelve a «Todas».
+- **Asignar a (opcional)**, con los asesores activos de ORLANT. Si se deja en «Nadie», los casos vuelven a disponibles como hasta ahora. Si se elige un asesor, los casos se le asignan de una vez y quedan pendientes en su bandeja. También vale para «Regresar marcados».
+
+Antes de confirmar, la pantalla dice «Se regresan N a disponibles» o «Se asignan N a (asesor)», con los filtros elegidos. Si algún caso ya no se gestiona por su estado, la pantalla lo avisa: ese caso queda «Fuera de gestión» y no se asigna a nadie. La gestión anterior de cada caso sigue en «Gestiones anteriores».
+
 ## v1.322.5 — Diciembre 2026
 
 **Limpieza interna: sin nombres de personas reales en ejemplos y pruebas.** Unos ejemplos del código y de las pruebas automáticas usaban nombres de personas reales; ahora usan nombres inventados, y en la bitácora interna esos nombres quedaron como «[nombre omitido]». La plataforma funciona igual y los datos no cambian. En la «Guía de uso», el contacto de «A quién escribir si algo falla» ahora es el área de sistemas.

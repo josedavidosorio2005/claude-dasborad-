@@ -152,9 +152,17 @@ M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input
 // Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
 M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div class="card fila gs-regresar" style="padding:12px 16px">
         <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi" onchange="pintarRegTiBtn()"></select></label>
-        <label class="f">Servicio<select class="inp" id="gsRegServ" onchange="pintarRegTiOpciones()"></select></label>
+        <label class="f">Servicio<select class="inp" id="gsRegServ" onchange="cambiarRegServ()"></select></label>
+        <div class="f" style="min-width:200px"><span id="gsRegCupsLbl">Descripción CUPS</span><div class="ms" id="ms_regCups">
+          <button type="button" class="inp ms-btn" id="gsRegCupsBtn" aria-labelledby="gsRegCupsLbl gsRegCupsVal" onclick="toggleRegCups()"><span id="gsRegCupsVal">Todas</span><span aria-hidden="true">▾</span></button>
+          <div class="ms-pan hidden" id="gsRegCupsPan">
+            <input class="inp" aria-label="Buscar descripción CUPS" placeholder="Buscar…" oninput="filtrarRegCups(this.value)">
+            <div class="ms-list" id="gsRegCupsList"></div>
+            <div class="ms-acc"><span><a href="#" onclick="todoRegCups(true);return false">Seleccionar todo</a> · <a href="#" onclick="todoRegCups(false);return false">Quitar todo</a></span><a href="#" onclick="cerrarRegCups();return false"><b>Listo</b></a></div>
+          </div></div></div>
         <label class="f">Gestión desde<input type="date" class="inp" id="gsRegD" aria-label="Regresar: gestión desde" onchange="pintarRegTiOpciones()"></label>
         <label class="f">hasta<input type="date" class="inp" id="gsRegH" aria-label="Regresar: gestión hasta" onchange="pintarRegTiOpciones()"></label>
+        <label class="f">Asignar a (opcional)<select class="inp" id="gsRegAse" onchange="pintarRegTiBtn()"></select></label>
         <button class="btn" style="align-self:flex-end" id="gsRegTiBtn" onclick="regresarPorTipi()" disabled>Regresar a disponibles</button>
         <span class="muted gs-reg-info" id="gsRegInfo" role="status" aria-live="polite" style="align-self:flex-end;font-size:13px"></span>
         <span style="flex:1"></span>
@@ -272,9 +280,12 @@ funcion('pintarGestSup', `function pintarGestSup(){
   const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
   const vs=$('gsRegServ').value, servs=serviciosSTA(Object.values(S.casos).filter(c=>c._estado==='gestionado')); // Fase E5: por servicio
   $('gsRegServ').innerHTML='<option value="">Todos los servicios</option>'+servs.map(x=>\`<option value="\${esc(x)}">\${esc(x)}</option>\`).join(''); $('gsRegServ').value=servs.includes(vs)?vs:'';
+  // Fase E13 (usuario, 03/12/2026): asesor opcional, solo los ASESOR ACTIVOS de ORLANT.
+  const va=$('gsRegAse').value, act=S.agentes.filter(a=>a.activo!==false);
+  $('gsRegAse').innerHTML='<option value="">Nadie: quedan disponibles</option>'+act.map(a=>\`<option value="\${esc(a.id)}">\${esc(a.nombre)}</option>\`).join(''); $('gsRegAse').value=act.some(a=>a.id===va)?va:'';
   pintarRegTiOpciones(tis);
   const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
-  $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=\`Regresar marcados (\${selGest.size.toLocaleString('es-CO')})\`;
+  pintarRegSelBtn(); // Fase E13: «Asignar marcados a <asesor>» si se eligió uno
   $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
     + (l.length>max?\` · Se muestran las últimas \${max}. Para ver todas usa <b>Exportar a Excel</b>.\`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
@@ -294,7 +305,46 @@ function rangoRegresar(){ return {d:($('gsRegD')||{}).value||'', h:($('gsRegH')|
 function enRangoRegresar(c,rg){ if(!rg.d&&!rg.h) return true; const f=String(c._fg||'').slice(0,10); return !!f&&(!rg.d||f>=rg.d)&&(!rg.h||f<=rg.h); }
 function rangoRegresarTxt(rg){ const f=x=>x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4);
   return rg.d&&rg.h? \`gestionados del \${f(rg.d)} al \${f(rg.h)}\` : rg.d? \`gestionados desde el \${f(rg.d)}\` : rg.h? \`gestionados hasta el \${f(rg.h)}\` : ''; }
-function gestParaRegresar(t){ const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(); return Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t&&(!sv||String(c['Servicio']||'').trim()===sv)&&enRangoRegresar(c,rg)); }
+// Fase E13 (usuario, 03/12/2026): y, si se eligieron, solo unas «Descripcion Cups» (regCups: null = todas).
+function gestParaRegresar(t){ return gestRegresarBase(t,false); }
+// t === null: cualquier codificación (para armar las opciones de CUPS); sinCups: sin aplicar el filtro de CUPS.
+function gestRegresarBase(t,sinCups){ const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar();
+  return Object.values(S.casos).filter(c=>c._estado==='gestionado'&&(t===null||c._tipi===t)&&(!sv||String(c['Servicio']||'').trim()===sv)&&enRangoRegresar(c,rg)&&(sinCups||!regCups||regCups.has(cupsSTA(c)))); }
+function cupsSTA(c){ return String(c['Descripcion Cups']||'').trim(); }
+// Fase E13: como el servidor (esGestionable): sin estado, «En proceso» o «Sin contacto» vuelven a la bolsa (o al asesor);
+// con otro estado el caso queda «Fuera de gestión» y no se asigna a nadie.
+function gestionableSTA(c){ const n=String(c['Estado']==null?'':c['Estado']).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase().replace(/\\s+/g,' '); return !n||n==='en proceso'||n==='sin contacto'; }
+// Fase E13: asesor opcional (solo ASESOR activos de ORLANT); sin asesor, a disponibles como siempre.
+function asesorRegresar(){ const id=($('gsRegAse')||{}).value||''; if(!id) return null; const a=S.agentes.find(x=>x.id===id&&x.activo!==false); return a?{id:a.id,nombre:a.nombre}:null; }
+// Fase E13: «Descripción CUPS» con selección múltiple; sus opciones salen de los gestionados del servicio elegido (y de la
+// codificación y las fechas), con su cantidad. Mismo aspecto que los filtros de «Asignar».
+var regCups=null;
+function opcionesRegCups(){ const m=new Map(); gestRegresarBase(($('gsRegTi')||{}).value||null,true).forEach(c=>{ const v=cupsSTA(c); m.set(v,(m.get(v)||0)+1); });
+  if(regCups) regCups.forEach(v=>{ if(!m.has(v)) m.set(v,0); });
+  return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es')); }
+function regCupsTexto(){ if(!regCups) return 'Todas'; if(!regCups.size) return 'Ninguna'; return regCups.size===1?([...regCups][0]||'(vacío)'):\`\${regCups.size} de \${opcionesRegCups().length}\`; }
+function pintarRegCupsLista(){ const l=$('gsRegCupsList'); if(!l) return; const ops=opcionesRegCups();
+  l.innerHTML=ops.length?ops.map(([v,n])=>\`<label data-v="\${esc(String(v).toLowerCase())}"><input type="checkbox" value="\${esc(v)}" \${!regCups||regCups.has(v)?'checked':''} onchange="marcarRegCups(this)"> <span>\${esc(v||'(vacío)')} <span class="muted">(\${n.toLocaleString('es-CO')})</span></span></label>\`).join(''):'<p class="muted" style="padding:6px">Sin opciones</p>'; }
+function toggleRegCups(){ const p=$('gsRegCupsPan'); if(!p) return; if(p.classList.contains('hidden')){ pintarRegCupsLista(); const q=p.querySelector('input'); if(q) q.value=''; } p.classList.toggle('hidden'); }
+function cerrarRegCups(){ const p=$('gsRegCupsPan'); if(p) p.classList.add('hidden'); }
+function filtrarRegCups(q){ q=String(q||'').toLowerCase(); ROOT.querySelectorAll('#gsRegCupsList label').forEach(l=>l.style.display=l.dataset.v.includes(q)?'':'none'); }
+function regCupsNormalizar(){ const t=opcionesRegCups().map(o=>o[0]); if(regCups&&regCups.size===t.length&&t.every(v=>regCups.has(v))) regCups=null; }
+function marcarRegCups(el){ if(!regCups) regCups=new Set(opcionesRegCups().map(o=>o[0])); if(el.checked) regCups.add(el.value); else regCups.delete(el.value); regCupsNormalizar(); pintarRegTiOpciones(); }
+function todoRegCups(on){ if(!regCups) regCups=new Set(opcionesRegCups().map(o=>o[0]));
+  ROOT.querySelectorAll('#gsRegCupsList label').forEach(l=>{ if(l.style.display==='none') return; const cb=l.querySelector('input'); cb.checked=on; if(on) regCups.add(cb.value); else regCups.delete(cb.value); });
+  regCupsNormalizar(); pintarRegTiOpciones(); }
+// Fase E13: la lista de CUPS depende del servicio; al cambiarlo vuelve a «Todas».
+function cambiarRegServ(){ regCups=null; pintarRegTiOpciones(); }
+// Fase E13: el conteo antes de confirmar: «Se regresan N a disponibles» o «Se asignan N a <asesor>», con los filtros.
+function textoRegresar(t,l,a){
+  const sv=($('gsRegServ')||{}).value||'', rt=rangoRegresarTxt(rangoRegresar()), nf=x=>x.toLocaleString('es-CO');
+  const tot=Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length;
+  const fuera=l.filter(c=>!gestionableSTA(c)).length, n=l.length-fuera;
+  const det=\`de \${nf(tot)} casos «\${t}»\${sv?\` del servicio «\${sv}»\`:''}\${regCups?\`, \${regCups.size===1?'1 descripción CUPS':nf(regCups.size)+' descripciones CUPS'}\`:''}\${rt?', '+rt:''}\`;
+  return (a?\`Se asignan \${nf(n)} a \${a.nombre}\`:\`Se regresan \${nf(n)} a disponibles\`)+\` (\${det})\`+(fuera?\`; \${nf(fuera)} \${fuera===1?'queda':'quedan'} «Fuera de gestión» por su estado\`:'')+'.';
+}
+function resultadoRegresar(r){ return r.agente!==undefined? \`\${r.asignados} casos asignados a \${r.agente}\`+(r.regresados>r.asignados?\` (\${r.regresados-r.asignados} fuera de gestión)\`:'') : \`\${r.regresados} casos regresados a disponibles\`; }
+function pintarRegSelBtn(){ const bs=$('gsRegSelBtn'); if(!bs) return; const a=asesorRegresar(); bs.disabled=!selGest.size; bs.textContent=\`\${a?'Asignar marcados a '+a.nombre:'Regresar marcados'} (\${selGest.size.toLocaleString('es-CO')})\`; }
 // Fase E12: las cantidades del selector siguen al servicio y a las fechas elegidas.
 function pintarRegTiOpciones(tis){
   tis=tis||[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
@@ -302,31 +352,36 @@ function pintarRegTiOpciones(tis){
 }
 function pintarRegTiBtn(){
   const b=$('gsRegTiBtn'); if(!b) return;
-  const rg=rangoRegresar(), mal=!!(rg.d&&rg.h&&rg.d>rg.h);
-  const t=$('gsRegTi').value, sv=($('gsRegServ')||{}).value||'', n=t&&!mal?gestParaRegresar(t).length:0;
-  b.textContent=t?\`Regresar a disponibles (\${t}\${sv?' · '+sv:''} · \${n.toLocaleString('es-CO')})\`:'Regresar a disponibles';
+  const rg=rangoRegresar(), mal=!!(rg.d&&rg.h&&rg.d>rg.h), a=asesorRegresar(); // Fase E13: + asesor opcional
+  const t=$('gsRegTi').value, sv=($('gsRegServ')||{}).value||'', l=t&&!mal?gestParaRegresar(t):[], n=l.length;
+  const accionTxt=a?'Asignar a '+a.nombre:'Regresar a disponibles';
+  b.textContent=t?\`\${accionTxt} (\${t}\${sv?' · '+sv:''} · \${n.toLocaleString('es-CO')})\`:accionTxt;
   b.disabled=!t||!n;
-  // Fase E12: antes de confirmar, cuántos se regresan de los que tiene esa codificación.
+  const cv=$('gsRegCupsVal'); if(cv) cv.textContent=regCupsTexto(); // Fase E13
+  pintarRegSelBtn();
+  // Fase E12 + E13: antes de confirmar, cuántos se regresan (o se asignan al asesor elegido) y con qué filtros.
   const info=$('gsRegInfo'); if(!info) return;
-  const tot=t?Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length:0, rt=rangoRegresarTxt(rg);
-  info.textContent= mal? 'La fecha «desde» es posterior a «hasta».' : !t? '' : \`Se regresan \${n.toLocaleString('es-CO')} de \${tot.toLocaleString('es-CO')} casos «\${t}»\${sv?\` del servicio «\${sv}»\`:''}\${rt?' '+rt:''}.\`;
+  info.textContent= mal? 'La fecha «desde» es posterior a «hasta».' : !t? '' : textoRegresar(t,l,a);
 }
 function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
 function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
 async function regresarPorTipi(){
   const t=$('gsRegTi').value; if(!t) return toast('Elige la codificación');
-  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), rt=rangoRegresarTxt(rg);
+  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), rt=rangoRegresarTxt(rg), a=asesorRegresar();
   if(rg.d&&rg.h&&rg.d>rg.h) return toast('La fecha «desde» es posterior a «hasta»');
-  const n=gestParaRegresar(t).length; if(!n) return toast(sv||rt?'No hay gestionados con esa codificación y esos filtros':'No hay gestionados con esa codificación');
-  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»\${sv?\` del servicio «\${sv}»\`:''}\${rt?' ('+rt+')':''}? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
-  const r=await accion(()=>API.regresar(Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{})),'No se pudo regresar'); // Fase E12: + fechas
-  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
+  const l=gestParaRegresar(t); if(!l.length) return toast(sv||rt||regCups?'No hay gestionados con esa codificación y esos filtros':'No hay gestionados con esa codificación');
+  // Fase E12: + fechas; Fase E13: + Descripción CUPS y asesor opcional
+  const cuerpo=Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{},regCups?{cups:[...regCups]}:{},a?{agenteId:a.id}:{});
+  if(!await confirmar(textoRegresar(t,l,a)+(a?' Quedan pendientes en su bandeja; su gestión queda en «Gestiones anteriores».':' Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».'),{titulo:a?'Asignar a '+a.nombre:'Regresar a disponibles',ok:a?'Asignar':'Regresar'})) return;
+  const r=await accion(()=>API.regresar(cuerpo),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(resultadoRegresar(r));
 }
 async function regresarSel(){
   const ids=[...selGest]; if(!ids.length) return toast('Marca al menos un caso');
-  if(!await confirmar(\`¿Regresar a disponibles los \${ids.length} casos marcados? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
-  const r=await accion(()=>API.regresar({numeros:ids}),'No se pudo regresar');
-  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
+  const a=asesorRegresar(); // Fase E13: el asesor elegido también vale para los marcados
+  if(!await confirmar(a?\`¿Asignar a \${a.nombre} los \${ids.length} casos marcados? Quedan pendientes en su bandeja; su gestión queda en «Gestiones anteriores».\`:\`¿Regresar a disponibles los \${ids.length} casos marcados? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:a?'Asignar a '+a.nombre:'Regresar a disponibles',ok:a?'Asignar':'Regresar'})) return;
+  const r=await accion(()=>API.regresar(a?{numeros:ids,agenteId:a.id}:{numeros:ids}),'No se pudo regresar');
+  await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(resultadoRegresar(r));
 }`);
 funcion('restaurarRespaldo', '');
 funcion('borrarTodo', '');
