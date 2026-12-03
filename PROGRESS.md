@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.322.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.323.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,6 +55,18 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **Cierre del 03/12/2026 (v1.322.2–1.323.0):**
+  - **Revisión técnica**, 4 PRs apilados, mergeados uno a uno con CI verde y `--match-head-commit`, cada uno
+    verificado en `/api/health`:
+    - #1052, 1.322.2: Efectividad de Citas con las 3 skills de Tráfico de llamadas;
+    - #1053, 1.322.3: el respaldo de la ocupación guarda el tiempo ocupado y la base;
+    - #1054, 1.322.4: Equidad profesionales completa en el celular;
+    - #1055, 1.322.5: sin nombres de personas reales en pruebas y bitácora; la guía dice «Área de sistemas».
+  - **Gestión STA (E13, #1056, 1.323.0):** «Regresar a disponibles» con «Descripción CUPS» (selección múltiple, según
+    el servicio) y asesor opcional (solo activos de ORLANT). Sin asesor, a disponibles; con asesor, se le asignan de
+    una vez. El conteo dice «Se regresan N a disponibles» o «Se asignan N a …».
+  - **Aurora real con la API:** Edwin lo aprobó; el plan para el 04/12 está en
+    [`docs/plan-aurora-real-api.md`](docs/plan-aurora-real-api.md). Hoy no se tocó SSM ni producción.
 - **Tarde del 03/12/2026 (v1.320.4–1.322.1), pedidos de Edwin (reunión 03/12):** Ocupación de ORLANT aprobada y sin
   la nota de la fórmula (E9, #1046); Tipificación de WhatsApp de ORLANT solo con colas de WhatsApp: `chat_1` traía unos
   pocos chats con colas de llamadas, ahora filtrados al leer, sin tocar la base (E10, #1047); Gestión STA: «Gestiones por
@@ -695,6 +707,9 @@ mismo orden):
 - Fases E1–E6 — ORLANT: Tipificación sin Línea, meses por pestaña, WhatsApp de salida (SKILL_ID 0), STA con descargas y servicio; skills y ocupación revisadas en solo lectura (v1.315.0–1.317.0, 2026-12-02)
 - Fases E7–E8, OC1–OC4 y AU17 — ORLANT: Tráfico y Total tráfico con 3 skills; ocupación de llamadas (agent_1, fórmula de Wolkvox, gráficas por línea y asesor); réplica de Aurora: WhatsApp de salida y Tráfico desde skill_1 (v1.317.1–1.319.0, 2026-12-02)
 - Fases E9–E12 — ORLANT: Ocupación sin nota, Tipificación de WhatsApp solo con colas de WhatsApp; Gestión STA: gestiones por día con todos los días y regresar por fecha de gestión; revisión técnica (candado, cdr_1 de Aurora, ocupación) (v1.320.4–1.322.1, 2026-12-03)
+- Revisión 03/12 — Efectividad de Citas con 3 skills, respaldo de ocupación con tiempo ocupado y base, Equidad en el celular, sin nombres reales y «Área de sistemas» en la guía (#1052–#1055, v1.322.2–1.322.5, 2026-12-03)
+- Fase E13 — Gestión STA: «Regresar a disponibles» con Descripción CUPS (múltiple, según servicio) y asesor opcional (solo activos); conteo «Se regresan N a disponibles» / «Se asignan N a …» (#1056, v1.323.0, 2026-12-03)
+- Plan Aurora real — conectar la Clínica Aurora real a la API como la réplica: SSM, noviembre, costo en consultas, meses por pestaña (solo plan, docs/plan-aurora-real-api.md, 2026-12-03)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
