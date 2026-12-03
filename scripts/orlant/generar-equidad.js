@@ -102,6 +102,10 @@ nav.tabs button{flex:0 0 auto;white-space:nowrap}
 .sedes>div{min-width:0;overflow-x:auto}
 #chart{overflow-x:auto}
 #chart svg{min-width:620px}
+/* Revisión 03/12/2026 (visto en producción a 375 px): con una sola columna (menos de 1100 px), la gráfica de 620 px
+   estiraba las tarjetas de .grid2 más que la pantalla y .eq-app las cortaba (textos y leyenda a medias). Las tarjetas
+   se encogen al ancho de la pantalla y la gráfica se desliza de lado dentro de la suya (#chart ya tiene overflow-x). */
+.grid2>.card{min-width:0}
 .eq-cargando,.eq-error{padding:40px 16px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:768px){nav.tabs button,.btn,select,input[type=date]{min-height:44px}}
