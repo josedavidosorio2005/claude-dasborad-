@@ -23679,3 +23679,10 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   en la clasificación; los 2 usuarios excluidos tienen línea asignada.
 - **#1039 (v1.320.2):** lista de excluidos de la ocupación en SSM (`OCUPACION_EXCLUIDOS`); el CHANGELOG ya no nombra a
   nadie. Espera que el usuario cree el parámetro antes del merge.
+- **#1039 mergeado (v1.320.2):** el usuario creó `/inconexion/prod/OCUPACION_EXCLUIDOS` en SSM. Verificado en
+  producción: 0 filas de los 2 usuarios excluidos en la API y en la gráfica, 0 errores de consola.
+- **OC7 (#1043, v1.320.3):** la cuenta de respaldo «_falla» (otro id de Wolkvox, 01/08–10/09) y la principal (desde el
+  10/09; un solo día en las dos) son la misma persona: `OC.listar` quita el sufijo «_falla» y sus días se suman. Antes →
+  después en producción: agosto 32,2 % / 19 asesores → igual (la asesora pasa de la cuenta «_falla», 34,2 %, a su
+  nombre, 34,2 %); septiembre 29,2 % / 21 → 29,2 % / 20 asesores (25,5 % en 16 días y 30,4 % en 9 días → 27,2 % en 24
+  días). La base no cambió.
