@@ -99,9 +99,20 @@ function cargarDia(db, { campana, fecha, filas, archivoNombre }) {
   return { insertadas: filas.length, borradas };
 }
 
+// Fase OC5 (usuario, 03/12/2026): los usuarios de Wolkvox que no son asesores de la campaña (no cuentan en la
+// ocupación) viven en configuración, no en el código público: OCUPACION_EXCLUIDOS (SSM), nombres separados por «;»
+// o saltos de línea. Se comparan sin tildes, mayúsculas ni espacios de más. Sus filas siguen en la base (no se borran);
+// solo no salen de listar() — ni al tablero, ni a la API, ni al diagnóstico por asesor.
+function normNombre(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+function excluidos() {
+  return new Set(String(process.env.OCUPACION_EXCLUIDOS || '').split(/[;\n]/).map(normNombre).filter(Boolean));
+}
+
 function listar(db, campana) {
   asegurarTabla(db);
-  return db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
+  const fuera = excluidos();
+  const filas = db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
+  return fuera.size ? filas.filter((f) => !fuera.has(normNombre(f.agente))) : filas;
 }
 
 // Fase OC2 (OK del usuario, 02/12/2026): respuesta de agent_1 de un MES completo (como el informe de Edwin) -> por asesor
@@ -132,4 +143,4 @@ function tableroPorAsesor(db, campana, mes) {
   return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null, tablero: L.ocupacionAgregar(del.filter((f) => f.agente === k), {}).promedio }]));
 }
 
-module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor };
+module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre };

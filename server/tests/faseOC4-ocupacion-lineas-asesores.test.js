@@ -1,6 +1,6 @@
 // faseOC4-ocupacion-lineas-asesores.test.js — Fase OC4 (Edwin, 02/12/2026) y OC6 (Edwin, 03/12/2026, revierte la parte
 // por línea): pestaña Ocupación de ORLANT con la ocupación general por mes y una línea con los asesores en el eje X y su
-// % encima (sin «Días con dato»; «Ver datos» da la tabla); solo el filtro de meses; sin «Agent Sistemas» ni «Bryan Sierra Espinal». Datos INVENTADOS.
+// % encima (sin «Días con dato»; «Ver datos» da la tabla); solo el filtro de meses; sin los usuarios excluidos (Fase OC5: lista en configuración). Datos INVENTADOS.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,9 +27,28 @@ test('OC6: general por mes y por asesor del período, solo con el filtro de mese
   assert.equal(L.ocupacionLineaTexto, undefined, 'sin agrupación por línea');
 });
 
-test('OC4: «Agent Sistemas» y «Bryan Sierra Espinal» no cuentan (con o sin tildes, mayúsculas o espacios)', () => {
-  for (const a of ['Agent Sistemas', ' AGENT  SISTEMAS ', 'Bryan Sierra Espinal', 'BRYAN SIERRA ESPÍNAL']) assert.equal(L.ocupacionCuenta({ agente: a, loginSeg: 100 }), false, a);
+test('OC5: los excluidos salen de configuración (OCUPACION_EXCLUIDOS), sin nombres en el código', async () => {
+  const antes = process.env.OCUPACION_EXCLUIDOS;
+  process.env.OCUPACION_EXCLUIDOS = ['Usuario Ficticio Uno; USUARIO FICTÍCIO  DOS', 'USUARIO TRES'].join(String.fromCharCode(10));
+  try {
+    OC.cargarDia(db, { campana: 'ORLANT', fecha: '2026-09-11', filas: [
+      { agenteId: '1', agente: ' usuario ficticio uno ', ocupacion: 50, loginSeg: 3600 },
+      { agenteId: '2', agente: 'Usuario Ficticio Dos', ocupacion: 50, loginSeg: 3600 },
+      { agenteId: '3', agente: 'Usuario Tres', ocupacion: 50, loginSeg: 3600 },
+      { agenteId: '4', agente: 'ASESORA OC5', ocupacion: 20, loginSeg: 3600 }] });
+    const enLista = OC.listar(db, 'ORLANT').filter((f) => f.fecha === '2026-09-11').map((f) => f.agente);
+    assert.deepEqual(enLista, ['ASESORA OC5'], 'con o sin tildes, mayúsculas o espacios');
+    const t = await tokenFor('admin', MASTER_PASSWORD);
+    const r = await request(app).get('/api/calidad/ocupacion?campana=ORLANT').set('Authorization', 'Bearer ' + t);
+    assert.deepEqual(r.body.filter((f) => f.fecha === '2026-09-11').map((f) => f.agente), ['ASESORA OC5']);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM wolkvox_ocupacion WHERE campana = 'ORLANT' AND fecha = '2026-09-11'").get().n, 4, 'no se borra nada de la base');
+    delete process.env.OCUPACION_EXCLUIDOS;
+    assert.equal(OC.listar(db, 'ORLANT').filter((f) => f.fecha === '2026-09-11').length, 4, 'sin configuración no excluye a nadie');
+  } finally { if (antes === undefined) delete process.env.OCUPACION_EXCLUIDOS; else process.env.OCUPACION_EXCLUIDOS = antes; }
   assert.equal(L.ocupacionCuenta({ agente: 'ASESORA DE ORLANT', loginSeg: 100 }), true);
+  assert.equal(L.ocupacionCuenta({ agente: 'Pruebas', loginSeg: 100 }), false);
+  assert.equal(L.OCUPACION_EXCLUIDOS, undefined, 'el navegador ya no trae la lista');
+  assert.ok(require('../secrets').SSM_KEYS.includes('OCUPACION_EXCLUIDOS'));
 });
 
 test('OC4: la API devuelve la línea de «Clasificación de asesores»', async () => {
