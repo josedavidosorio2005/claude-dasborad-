@@ -49,7 +49,7 @@ test('registro de ORLANT y MOBILIZE identico a la semilla; tableros identicos a 
 });
 
 test('regla de salida: ORLANT con la suya ("-" con cualquier tipo, out_pre en su skill), Mobilize con la general', () => {
-  assert.deepEqual(t.SALIDA_POR_CLIENTE.ORLANT, { regla: 'guion', clasificacionAsesores: true });
+  assert.deepEqual(t.SALIDA_POR_CLIENTE.ORLANT, { regla: 'guion', clasificacionAsesores: true, waSoloColasWhatsapp: true });
   assert.equal(t.SALIDA_POR_CLIENTE.MOBILIZE, undefined);
   const orl = t.tipificacionesResumenSalida(db, { campana: 'ORLANT', mes: '2026-07' });
   const mob = t.tipificacionesResumenSalida(db, { campana: 'MOBILIZE', mes: '2026-07' });

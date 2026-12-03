@@ -34,7 +34,7 @@ t.cargarTipificaciones(db, { campana: AURORA, canal: 'WHATSAPP', archivoNombre: 
 
 test('la regla de salida esta en un solo lugar: ORLANT y Aurora (provisional) con la de ORLANT; los demas, no', () => {
   assert.deepEqual(t.SALIDA_POR_CLIENTE, {
-    ORLANT: { regla: 'guion', clasificacionAsesores: true },
+    ORLANT: { regla: 'guion', clasificacionAsesores: true, waSoloColasWhatsapp: true }, // Fase E10
     'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'] }, // Fases 277-278
     'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true }, // Fase AU17: sin «pendiente» (antes AU13)
     'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // Fase 229, provisional

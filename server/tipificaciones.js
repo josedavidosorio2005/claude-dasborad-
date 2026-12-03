@@ -76,7 +76,8 @@ const COND_SALIDA_SQL = "(UPPER(TRIM(skill)) IN (" + SKILLS_SALIDA_EQUIVALENTES.
 // CLINICA AURORA y HOSPITAL LA MARIA (Fase 229) usan la regla de ORLANT SOLO MIENTRAS Edwin confirma la suya
 // (docs/pendientes.md). Para cambiarla, se cambia esta linea.
 const SALIDA_POR_CLIENTE = {
-  ORLANT: { regla: 'guion', clasificacionAsesores: true },
+  // Fase E10 (Edwin, reunión 03/12/2026): la Tipificación de WhatsApp muestra solo colas de WhatsApp (ver waSoloColasSql).
+  ORLANT: { regla: 'guion', clasificacionAsesores: true, waSoloColasWhatsapp: true },
   // Fase 277 (pedido de Edwin, 06/11): en Aurora no hay lineas General / 3P (sin filtro
   // Linea ni tarjetas por linea en Tipificacion). La regla de salida sigue igual.
   // Fase 278 (pedido de Edwin, 06/11): en "Llamadas y WhatsApp de salida" de Aurora,
@@ -121,6 +122,16 @@ function condSalidaWhatsappSql(campana) {
   const lista = ids.map((x) => "'" + x + "'").join(', ');
   const nombres = ids.map((x) => "'Skill " + x + "'").join(', ');
   return `(tipoInteraccion = 'outbound_ma' OR ${SALIDA_WA_SKILL_ID_0_SQL} OR TRIM(COALESCE(skillId, '')) IN (${lista}) OR TRIM(skill) IN (${nombres}))`;
+}
+// Fase E10 (Edwin, reunión 03/12/2026): chat_1 de Wolkvox trae unos pocos chats con el SKILL_NAME de una cola de
+// LLAMADAS (ATENCION TUTELAS, CALL INBOUND ORLANT 3P / GENERAL, CANCELACIONES Y REPROGRAMACION) y salían en el selector
+// de cola y en las cifras de la Tipificación de WhatsApp. En ORLANT, el canal WhatsApp lee solo las colas que dicen
+// WHATSAPP, la salida (la regla del cliente: código de skill 0) y las colas sin mapear de una carga manual («Skill
+// <código>», para que no se pierdan antes de agregarlas a «Skills de WhatsApp»). Es un filtro de lectura: la base no
+// cambia (nada se borra ni se recarga).
+function waSoloColasSql(campana, canal) {
+  if (canal !== 'WHATSAPP' || !(SALIDA_POR_CLIENTE[campana] || {}).waSoloColasWhatsapp) return '';
+  return "(UPPER(COALESCE(skill, '')) LIKE '%WHATSAPP%' OR TRIM(COALESCE(skill, '')) LIKE 'Skill %' OR " + condSalidaWhatsappSql(campana) + ')';
 }
 function condSalidaCanalSql(campana, canal) { return canal === 'WHATSAPP' ? condSalidaWhatsappSql(campana) : condSalidaLlamadasSql(campana); }
 // Fase 278: el cliente muestra solo el total de salida (sin lineas General / 3P).
@@ -235,6 +246,7 @@ function cargarTipificaciones(db, { campana, canal, archivoNombre, cargadoPorNom
 function tipificacionesWhereClausulas(q) {
   const clausulas = ['campana = @campana', 'canal = @canal'];
   const params = { campana: q.campana, canal: q.canal };
+  if (waSoloColasSql(q.campana, q.canal)) clausulas.push(waSoloColasSql(q.campana, q.canal)); // Fase E10
   if (q.mes) {
     // Fase 88: rango directo sobre `fecha` (columna sin hora, 'AAAA-MM-DD')
     // en vez de `substr(fecha,1,7) = @mes` -- mismo resultado, pero ahora
@@ -375,10 +387,11 @@ function skillOpcionesSql(campana) {
   return salidaPorGuion(campana) ? SKILL_GUION_SQL : `CASE WHEN ${COND_SALIDA_SQL} THEN '${SKILL_SALIDA}' ELSE skill END`;
 }
 function tipificacionesOpciones(db, campana, canal) {
+  const soloWa = waSoloColasSql(campana, canal) ? ' AND ' + waSoloColasSql(campana, canal) : ''; // Fase E10
   const distintos = (columna) =>
-    db.prepare(`SELECT DISTINCT ${columna} AS v FROM tipificaciones WHERE campana = ? AND canal = ? ORDER BY v`).all(campana, canal).map((r) => r.v);
+    db.prepare(`SELECT DISTINCT ${columna} AS v FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa} ORDER BY v`).all(campana, canal).map((r) => r.v);
   return {
-    meses: db.prepare('SELECT DISTINCT substr(fecha,1,7) AS v FROM tipificaciones WHERE campana = ? AND canal = ? ORDER BY v').all(campana, canal).map((r) => r.v),
+    meses: db.prepare(`SELECT DISTINCT substr(fecha,1,7) AS v FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa} ORDER BY v`).all(campana, canal).map((r) => r.v),
     agentes: distintos('agente'),
     // Fase 169: en Llamadas, los nombres de salida de meses anteriores se
     // muestran una sola vez, como LLAMADAS DE SALIDA.
@@ -423,6 +436,7 @@ module.exports = {
   salidaSinLineas,
   usaClasificacionAsesores,
   tipificacionesWhereClausulas,
+  waSoloColasSql,
   salidaPorGuion,
   SKILL_SALIDA,
   esSkillSalida,
