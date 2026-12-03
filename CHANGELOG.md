@@ -11,6 +11,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 **Ocupación: el respaldo guarda los mismos datos que se cargan.** Antes de reemplazar un día de ocupación, la plataforma guarda una copia de lo que había. Esa copia no incluía el tiempo ocupado ni el tiempo base que usa la fórmula de Wolkvox, así que un día restaurado desde ahí no habría coincidido con Wolkvox. Ahora se guardan también. Las cifras del tablero no cambian.
 
+## v1.322.2 — Diciembre 2026
+
+**ORLANT: «Efectividad de Citas» con las mismas llamadas que Tráfico de llamadas.** Desde el 02/12, Tráfico de llamadas y Total tráfico cuentan solo las líneas Call Inbound ORLANT 3P, Call Inbound ORLANT General y Régimen Especiales, pero Efectividad de Citas seguía sumando además las llamadas de otras colas de las bases manuales (en noviembre, 8.605 contestadas en vez de 7.915). Ahora usa las mismas que las otras dos pestañas, así que su porcentaje sube un poco. No se borró ningún dato.
+
 ## v1.322.1 — Diciembre 2026
 
 **Gestión STA: «Gestiones por día» legible en el celular.** En pantallas angostas la gráfica salía muy pequeña; ahora mantiene su tamaño y se desliza de lado para ver todos los días.
