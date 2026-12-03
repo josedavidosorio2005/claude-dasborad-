@@ -23686,3 +23686,52 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   después en producción: agosto 32,2 % / 19 asesores → igual (la asesora pasa de la cuenta «_falla», 34,2 %, a su
   nombre, 34,2 %); septiembre 29,2 % / 21 → 29,2 % / 20 asesores (25,5 % en 16 días y 30,4 % en 9 días → 27,2 % en 24
   días). La base no cambió.
+
+## Tarde del 03/12/2026: revisión técnica y pedidos de Edwin E9–E12 (v1.320.4–1.322.1)
+
+**Revisión técnica (sin funciones nuevas):**
+- **Candado programador ↔ «Ejecutar ahora» (#1045, solo prueba):** ya no pueden correr a la vez. `_enCurso` de
+  `server/wolkvox-auto.js` lo comparten el programador, «Ejecutar ahora» y el hueco del real; se toma de forma síncrona,
+  y cada franja se reserva con `INSERT OR IGNORE`. La prueba nueva lo demuestra en los dos sentidos. Sin el candado
+  fallan 2 de 2. Observación sin cambio: «Probar» y los diagnósticos consultan Wolkvox fuera del candado (no escriben).
+- **`cdr_1` de la réplica de Aurora:** a las 7:00 una consulta de 7 días pasó los 30 s (sin cambios, sin reintento).
+  A las 13:00 terminó bien: noviembre completo, 5.152 llamadas y el AHT de 23 días, con respaldo. Fue puntual: no se
+  cambió nada. Si se repite, la propuesta es partir en días el tramo que agota el tiempo, como ya se hace con el 404 de
+  AU16.
+- **Ocupación de noviembre de una asesora (23,6 contra 22,88 de Wolkvox):** no es un error del cálculo. Cada día
+  guardado cuadra con la OCCUPANCY diaria de Wolkvox, y Σ ocupado ÷ Σ base = 62.650 ÷ 265.896 = 23,56. El informe
+  mensual de Wolkvox cuenta unos 7.900 s (≈2 h 12 min) más de conexión, sin llamadas ni auxiliares, que no salen en los
+  informes diarios. Solo se explicó.
+
+**Pedidos de Edwin (reunión 03/12):**
+- **E9 (#1046, v1.320.4):** la pestaña Ocupación de ORLANT queda aprobada y sin la nota de la fórmula, que era el único
+  texto descriptivo siempre visible. Los avisos de estado se quedan.
+- **E10 (#1047, v1.320.5):**
+  - Problema: el selector de cola de la Tipificación de WhatsApp de ORLANT mostraba 4 colas de llamadas (Atención
+    Tutelas, Call Inbound ORLANT 3P y General, Cancelaciones y Reprogramación).
+  - De dónde salían: `chat_1` de Wolkvox (N15) trae unos pocos chats con el SKILL_NAME de una cola de llamadas. Además,
+    «ATENCION TUTELAS» (4362) está en la lista «Skills de WhatsApp» de la plataforma.
+  - Arreglo, solo de lectura: en ORLANT el canal WhatsApp lee solo las colas que dicen WHATSAPP, la salida y las colas
+    sin mapear «Skill N». La base no cambió.
+  - Total de WhatsApp en producción, antes → después: ago 11.970 → 11.966, sep 13.050 → 13.043, oct 11.850 → 11.837,
+    nov 10.994 → 10.983, dic 968 → 967.
+- **E11 (#1048, v1.321.0) y E11b (#1050, v1.322.1):** Gestión STA, «Gestiones por día».
+  - Todos los días seguidos del rango, también sábado y domingo, en 0 si no hubo gestión.
+  - Cada día con su etiqueta: derechas, giradas −55° o con desliz de lado.
+  - Los días después de hoy no se pintan (la línea se corta en hoy).
+  - E11b: en producción, a 375 px, la tarjeta de la grilla se estiraba al ancho del SVG y la gráfica salía diminuta.
+    Se arregló con `.gr-grid>.card{min-width:0}`.
+  - Todo va en el generador; el HTML de Edwin no se tocó.
+- **E12 (#1049, v1.322.0):** «Regresar a disponibles» con rango de fecha de gestión (desde/hasta, cada lado
+  opcional), además de la codificación y el servicio. El servidor valida y filtra por `fg`, y el Historial anota el
+  rango. Antes de confirmar, la pantalla dice «Se regresan N de M casos…». En producción solo se llenaron las casillas,
+  no se regresó nada.
+
+**Verificación:**
+- Local: Brave a 1440, 768 y 375, datos inventados.
+- Producción, solo lectura, 1.322.0:
+  - sin la nota de la fórmula;
+  - selector de WhatsApp solo con colas de WhatsApp;
+  - las 31 etiquetas de diciembre y 3 puntos;
+  - el conteo de «Regresar» cambia con la fecha;
+  - 0 errores de consola.

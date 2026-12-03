@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.320.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.322.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,6 +55,14 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **Tarde del 03/12/2026 (v1.320.4–1.322.1), pedidos de Edwin (reunión 03/12):** Ocupación de ORLANT aprobada y sin
+  la nota de la fórmula (E9, #1046); Tipificación de WhatsApp de ORLANT solo con colas de WhatsApp: `chat_1` traía unos
+  pocos chats con colas de llamadas, ahora filtrados al leer, sin tocar la base (E10, #1047); Gestión STA: «Gestiones por
+  día» con todos los días seguidos, cada uno con su etiqueta y la línea cortada en hoy (E11, #1048), y «Regresar a
+  disponibles» con rango de fecha de gestión y conteo antes de confirmar (E12, #1049); en el celular la gráfica se desliza de lado (E11b, #1050). Revisión técnica: el candado
+  programador ↔ «Ejecutar ahora» ya existía, ahora con prueba (#1045); `cdr_1` de la réplica de Aurora completo a las
+  13:00 (el corte de las 7:00 fue puntual); la diferencia de ocupación de una asesora en noviembre (23,6 contra 22,88)
+  viene del informe mensual de Wolkvox (≈2 h 12 min más de conexión sin llamadas que los informes diarios), no del cálculo.
 - **Mañana del 03/12/2026 (v1.320.0–1.320.1):** pestaña Ocupación de ORLANT según Edwin (OC6, #1040, revierte la
   parte por línea de OC4): ocupación general por mes, línea con los asesores en el eje X y su % encima, solo el filtro de
   meses; OC6b (#1041): línea recta y desplazamiento horizontal en el celular. Ocupación de octubre y noviembre recargada
@@ -686,6 +694,7 @@ mismo orden):
 - Fase AU16 — Réplica de Aurora: Nivel de servicio de WhatsApp desde skill_10, festivos del CDR saltados por día y la API solo reemplaza sus skills (v1.313.0, 2026-12-01)
 - Fases E1–E6 — ORLANT: Tipificación sin Línea, meses por pestaña, WhatsApp de salida (SKILL_ID 0), STA con descargas y servicio; skills y ocupación revisadas en solo lectura (v1.315.0–1.317.0, 2026-12-02)
 - Fases E7–E8, OC1–OC4 y AU17 — ORLANT: Tráfico y Total tráfico con 3 skills; ocupación de llamadas (agent_1, fórmula de Wolkvox, gráficas por línea y asesor); réplica de Aurora: WhatsApp de salida y Tráfico desde skill_1 (v1.317.1–1.319.0, 2026-12-02)
+- Fases E9–E12 — ORLANT: Ocupación sin nota, Tipificación de WhatsApp solo con colas de WhatsApp; Gestión STA: gestiones por día con todos los días y regresar por fecha de gestión; revisión técnica (candado, cdr_1 de Aurora, ocupación) (v1.320.4–1.322.1, 2026-12-03)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
