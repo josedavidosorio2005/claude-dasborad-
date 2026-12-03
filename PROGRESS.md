@@ -65,6 +65,9 @@ narrativo de cada fase, fase por fase, vive en
   - **Gestión STA (E13, #1056, 1.323.0):** «Regresar a disponibles» con «Descripción CUPS» (selección múltiple, según
     el servicio) y asesor opcional (solo activos de ORLANT). Sin asesor, a disponibles; con asesor, se le asignan de
     una vez. El conteo dice «Se regresan N a disponibles» o «Se asignan N a …».
+  - **E13 verificado en producción** (solo lectura, 17:04): funciona. Hallazgo para Edwin: «Regresar» de codificaciones ya
+    resueltas manda casi todo a «Fuera de gestión» por el estado de la base («Bajar autorizacion STA» 41 de 1.159 a
+    disponibles; «Sin agenda disponible» 326 de 326). Detalle en `docs/historico/progress-fases.md`.
   - **Aurora real con la API:** Edwin lo aprobó; el plan para el 04/12 está en
     [`docs/plan-aurora-real-api.md`](docs/plan-aurora-real-api.md). Hoy no se tocó SSM ni producción.
 - **Tarde del 03/12/2026 (v1.320.4–1.322.1), pedidos de Edwin (reunión 03/12):** Ocupación de ORLANT aprobada y sin

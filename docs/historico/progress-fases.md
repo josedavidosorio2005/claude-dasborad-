@@ -23800,3 +23800,32 @@ lectura: [`docs/plan-aurora-real-api.md`](../plan-aurora-real-api.md). No se toc
 - **Siguen manuales:** Agendas, Inasistencia y Encuestas (también Calidad, Errores y Gestión líneas internas).
 
 **Para el 04/12:** el plan de Aurora real, paso a paso (§5 del plan).
+
+## Verificación en producción de la Fase E13 (03/12/2026, 17:03–17:04, v1.323.0)
+
+Solo lectura en Brave, con la sesión del usuario. Todo lo que no fuera GET quedó bloqueado, salvo el login: ninguna
+petición bloqueada, nada confirmado y 0 errores de consola.
+
+**Lo que funciona:**
+- «Descripción CUPS» sigue al servicio y vuelve a «Todas» al cambiarlo.
+- El selector «Asignar a» trae 20 asesores activos de ORLANT.
+- El conteo cambia con las CUPS y con el asesor: «Se regresan N a disponibles» o «Se asignan N a …».
+- La barra cabe en 1440, 768 y 375 px.
+
+**Hallazgo para Edwin.** Así funciona «Regresar» desde el 25/11: un caso cuya fila de la base ya no está «En
+proceso» ni «Sin contacto» pasa a «Fuera de gestión», no a disponibles. Con E13 se ve antes de confirmar; antes, el
+texto decía «Se regresan 1.159 de 1.159». Reparto en producción, todos los servicios:
+
+| Codificación | Gestionados | Volverían a disponibles | Pasarían a «Fuera de gestión» |
+|---|---|---|---|
+| Bajar autorizacion STA | 1.159 | 41 | 1.118 |
+| Ya tiene cita | 699 | 11 | 688 |
+| Paciente atendido | 553 | 3 | 550 |
+| Terapias - Pendiente asignar | 510 | 2 | 508 |
+| Sin agenda disponible | 326 | 326 | 0 |
+| Autorizacion anulada | 89 | 3 | 86 |
+| Autorizacion vencida | 80 | 4 | 76 |
+| Escalada Area Encargada | 65 | 37 | 28 |
+| Cirugia | 13 | 4 | 9 |
+
+No se cambió nada. Si Edwin quiere otro comportamiento para las codificaciones ya resueltas, es un pedido nuevo.
