@@ -109,6 +109,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:va
 .gr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .gr-grid .card{margin-bottom:0}
 .gr-grid .ancho{grid-column:1/-1}
+.gr-grid>.card{min-width:0}
 @media(max-width:1000px){.gr-grid{grid-template-columns:1fr}}
 .card .nota{color:var(--muted);font-size:12px;margin:-6px 0 10px}
 svg.ch{display:block;overflow:visible;max-width:100%}

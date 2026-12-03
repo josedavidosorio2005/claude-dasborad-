@@ -56,3 +56,11 @@ test('E11: el día sin gestión (pasado o de hoy) sí sale en 0', () => {
   assert.match(SRC, /vals:dias\.map\(x=>x>hoyD\? null : gs\.filter\(c=>c\._fg\.startsWith\(x\)\)\.length\)/);
   assert.match(SRC, /const dias=diasSeguidos\(d\|\|fechas\[0\],h\|\|fechas\[fechas\.length-1\]\);/);
 });
+
+test('E11b: en el celular la tarjeta no se estira al ancho de la gráfica (la grilla deja encoger sus tarjetas)', () => {
+  // Visto en producción el 03/12: con columnas 1fr, la tarjeta tomaba el ancho del SVG y el desliz nunca se activaba.
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'css', 'orlant-sta-app.css'), 'utf8');
+  assert.match(css, /\.gr-grid \.ancho\{grid-column:1\/-1\}\n\.gr-grid>\.card\{min-width:0\}/);
+  const gen = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'orlant', 'generar-sta.js'), 'utf8');
+  assert.ok(gen.includes(".gr-grid>.card{min-width:0}"), 'el cambio vive en el generador');
+});
