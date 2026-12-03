@@ -17,6 +17,9 @@ const CAMPANA_REPLICA_ORLANT = 'ORLANT PRUEBAS API';
 const CAMPANA_REAL = 'MOBILIZE';
 // Fase AU2 (autorización escrita del usuario, 26/11/2026, CLAUDE.md): réplica oculta de Clínica Aurora.
 const CAMPANA_REPLICA_AURORA = 'CLINICA AURORA PRUEBAS API';
+// Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026; plan: docs/plan-aurora-real-api.md): la Aurora REAL.
+const CAMPANA_AURORA = 'CLINICA AURORA';
+const DESDE_MES_AURORA_REAL = '2026-12'; // corte en diciembre (recomendado): noviembre y antes quedan con la carga manual
 // Mapeo de Edwin (26/11): qué skills entran en cada reporte de Aurora (nombres tal como los da Wolkvox; en el
 // «Probar» del 25/11 la skill de entrada se llama «LINEA DE ENTRADA»). «-» = salida (cdr_1 la trae sin skill).
 // Tipificación (llamadas y WhatsApp) solo con los agentes de Inconexión de la lista editable (wolkvox-agentes.js).
@@ -115,8 +118,17 @@ const DESTINOS = Object.freeze({
     // Fase AU16: nivel de WhatsApp desde skill_10 (chat_1 ya no escribe los tiempos), festivos del CDR saltados, y la API solo
     // reemplaza las filas de sus skills (Flujo y tiempos).
     colaNivelWa: colaNivelWaAurora, colasPropiasWa: colaPropiaWaAurora, tiemposDesdeSkill10: true, saltarDiaValidate: true, soloSkillFlujo: skillFlujoAurora, cdrDiasPorConsulta: 7, esperaEjecutarMs: 2 * 60 * 1000, flujoHoraSoloAht: true, skill7PorDia: true, skill7EsperaMs: 5000, skill7ReintentosMs: Object.freeze([5000, 15000, 30000]), esperaDesdeAsa: true, diagnosticoAhtCdr: true, ahtDesdeCdr: true, cdrEsperaMs: 5000 }),
+  // Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026): la Aurora REAL con la API, igual que la réplica
+  // (mapeo de Edwin AU2–AU16: Flujo de LINEA DE ENTRADA con espera = ASA y AHT desde cdr_1; WhatsApp de sus 3 colas;
+  // nivel de WhatsApp desde skill_10; Tipificación solo con los agentes de Inconexión) y con el reloj del ORLANT real
+  // (una corrida a las 7:00 con el día anterior, 5 s entre consultas, nunca skill_7, al primer 403 se para).
+  // Interruptor y lista PROPIOS: arranca APAGADA; solo corre con WOLKVOX_AURORA_REAL_ACTIVO=1 en SSM (lo crea el usuario).
+  // Desde diciembre de 2026: noviembre y antes no se tocan. La carga manual sigue funcionando.
+  aurora_real: Object.freeze({ clave: 'aurora_real', campana: CAMPANA_AURORA, operacion: 'AURORA', interna: false, interruptor: 'WOLKVOX_AURORA_REAL_ACTIVO', modulos: 'WOLKVOX_AURORA_REAL_MODULOS', desdeMes: DESDE_MES_AURORA_REAL, sufijoFranja: ' aurora real', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA,
+    colaNivelWa: colaNivelWaAurora, colasPropiasWa: colaPropiaWaAurora, tiemposDesdeSkill10: true, saltarDiaValidate: true, soloSkillFlujo: skillFlujoAurora, cdrDiasPorConsulta: 7, ejecutarAhora: true, pararEn403: true,
+    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true }),
 });
-const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT]);
+const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA]);
 
 // Acepta la clave ('real' | 'orlant_replica' | 'aurora_replica') o el objeto de la lista.
 // Fase W10: SIN destino ya no hay valor por defecto (antes era la réplica de MOBILIZE, que se borró): lanza, así
@@ -157,7 +169,7 @@ function destinoInterno(campana) {
 
 // Fase N15: el destino con consulta automática y «Ejecutar ahora» de una campaña: su réplica, o el ORLANT real.
 function destinoAuto(campana) {
-  return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null);
+  return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null) || (campana === CAMPANA_AURORA ? DESTINOS.aurora_real : null); // Fase AUR1: + Aurora real
 }
 
 // ¿La campaña destino está lista para recibir datos? La réplica tiene que existir y ser INTERNA;
@@ -205,4 +217,4 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

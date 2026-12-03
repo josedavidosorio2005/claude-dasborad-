@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.324.0 — Diciembre 2026
+
+- **Clínica Aurora lista para llenarse sola desde Wolkvox (todavía apagada).** La Aurora real queda preparada para
+  traer sus datos de Wolkvox igual que su réplica de pruebas: Flujo de llamadas (LINEA DE ENTRADA), Tráfico y nivel de
+  servicio de WhatsApp y Tipificación (solo con los asesores de Inconexión). Correría una vez al día, a las 7:00, con
+  el día anterior, y solo desde diciembre de 2026: noviembre y los meses anteriores no se tocan. No se enciende sola: la
+  activa el área de sistemas. Agendas, Inasistencia, Encuestas y Calidad siguen con la carga manual.
+- **Aurora con meses por pestaña:** como en ORLANT, cada pestaña de la Clínica Aurora puede mostrar sus propios meses.
+
 ## v1.323.0 — Diciembre 2026
 
 **Gestión STA: «Regresar a disponibles» con filtro de Descripción CUPS y asesor opcional.** En Gestionados, junto a la codificación, el servicio y las fechas de gestión, hay ahora:

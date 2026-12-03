@@ -552,6 +552,9 @@ function iniciar(db, deps) {
       // Fase N6 / N12: la réplica de ORLANT, cada 2 horas, con SU interruptor (apagada: no deja rastro).
       // Fase N15 (Edwin, 01/12/2026): el ORLANT REAL (ya no la réplica), con el mismo interruptor y lista.
       if (corrOrl) await correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer });
+      // Fase AUR1: la Aurora REAL, con el reloj del ORLANT real (7:00, día anterior) y SU interruptor (apagada: no deja
+      // rastro). Va después del ORLANT real y antes de la réplica de Aurora: nunca dos consultas a la vez.
+      if (corrOrl) await correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer });
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
       if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
       return r;

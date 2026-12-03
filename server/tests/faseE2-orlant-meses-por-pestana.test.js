@@ -11,9 +11,10 @@ const L = require('../../public/js/mes-global-logic.js');
 const G = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'dashboard-generic.js'), 'utf8');
 const seed = require('../dashboard-config-seed');
 
-test('Fase E2: solo ORLANT usa meses por pestaña', () => {
+test('Fase E2: solo ORLANT (y desde la Fase AUR1 la Aurora real) usa meses por pestaña', () => {
   assert.equal(L.gdMesesPorPestanaCliente('ORLANT'), true);
-  for (const c of ['MOBILIZE', 'CLINICA AURORA', 'HOSPITAL LA MARIA', 'SURA', 'ORLANT PRUEBAS API', '']) assert.equal(L.gdMesesPorPestanaCliente(c), false, c);
+  assert.equal(L.gdMesesPorPestanaCliente('CLINICA AURORA'), true); // Fase AUR1
+  for (const c of ['MOBILIZE', 'CLINICA AURORA PRUEBAS API', 'HOSPITAL LA MARIA', 'SURA', 'ORLANT PRUEBAS API', '']) assert.equal(L.gdMesesPorPestanaCliente(c), false, c);
 });
 
 test('Fase E2: las 8 pestañas pedidas llevan el filtro; STA, Calidad y Equidad no', () => {

@@ -107,9 +107,9 @@ test('operación por campaña: la réplica de Aurora es AURORA; Aurora real y lo
 });
 
 // Fase AU2 (autorización escrita del usuario, 26/11): la réplica de Aurora pasa a ser un destino (apagado); el real no.
-test('la réplica de Aurora es un destino interno (AU2, apagado); el Aurora real nunca; MOBILIZE y ORLANT no cambian', () => {
-  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica']); // Fase W10; N15: + el ORLANT real
-  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && !D.CAMPANAS_PERMITIDAS.includes(AU));
+test('la réplica de Aurora es un destino interno (AU2, apagado); la Aurora real solo con su destino propio (AUR1, apagado); MOBILIZE y ORLANT no cambian', () => {
+  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica', 'aurora_real']); // Fase W10; N15: + el ORLANT real; AUR1: + la Aurora real
+  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && D.CAMPANAS_PERMITIDAS.includes(AU)); // Fase AUR1
   assert.equal(D.destinoInterno(R), D.DESTINOS.aurora_replica);
   assert.equal(D.destinoInterno(AU), null);
 });
