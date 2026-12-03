@@ -210,10 +210,10 @@ function renderResultados(){
     <div class="card"><h3>Citas por profesional vs. promedio equitativo</h3>
       <div class="desc">La línea punteada es el reparto equitativo; la franja sombreada es la tolerancia de ±${f.tol}%.</div>
       <div class="legend"><span style="--c:var(--green)">Equitativo</span><span style="--c:var(--red)">Sobreasignado</span><span style="--c:var(--amber)">Baja asignación</span><span style="--c:var(--gray)">No medido</span></div>
-      <div id="chart"></div></div>
+      <div id="chart" tabindex="0" role="region" aria-label="Gráfica de citas por profesional (se desplaza con las flechas)"></div></div>
   </div>
   <div class="sedes sede-cards">${sedesHTML(T,'sede',true)}</div>
-  ${ents.length?`<div class="card"><h3>Citas por entidad</h3><div class="desc">Cantidad de citas de cada entidad y su porcentaje sobre el total de citas del filtro.</div>${entChartHTML(rows,T)}</div>`:''}
+  ${ents.length?`<div class="card"><h3>Citas por entidad</h3><div class="desc">Cantidad de citas de cada entidad y su porcentaje sobre el total de citas del filtro.</div><div class="entc-desliza" tabindex="0" role="region" aria-label="Citas por entidad (se desplaza con las flechas)">${entChartHTML(rows,T)}</div></div>`:''}
 `;
   $('#main').innerHTML=html;
   $('#chart').innerHTML=chartSVG(A,T);

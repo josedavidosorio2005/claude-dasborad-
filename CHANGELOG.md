@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.4 — Diciembre 2026
+
+**ORLANT: «Equidad profesionales» se ve completa en el celular.** En pantallas angostas, las tarjetas «¿Cómo está el reparto?» y «Citas por profesional vs. promedio equitativo» quedaban más anchas que la pantalla y se cortaban: el texto, la leyenda y el título quedaban a medias. Ahora caben en la pantalla, y la gráfica y la tabla «Citas por entidad» se deslizan de lado dentro de su tarjeta (también con las flechas del teclado). En el computador se ve igual.
+
 ## v1.322.3 — Diciembre 2026
 
 **Ocupación: el respaldo guarda los mismos datos que se cargan.** Antes de reemplazar un día de ocupación, la plataforma guarda una copia de lo que había. Esa copia no incluía el tiempo ocupado ni el tiempo base que usa la fórmula de Wolkvox, así que un día restaurado desde ahí no habría coincidido con Wolkvox. Ahora se guardan también. Las cifras del tablero no cambian.
