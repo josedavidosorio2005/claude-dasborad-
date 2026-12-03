@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.319.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.320.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,11 +55,16 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
-  **Pendiente para el 03/12:** recargar la ocupación de octubre y noviembre con la fórmula exacta (agosto y septiembre
-  ya quedaron; script de «Ejecutar ahora» por mes, 10 min entre meses); decidir con Edwin «Régimen especiales» en
-  Clasificación de asesores (hoy solo 3P y General); revisar asesores «Sin línea» y otros usuarios que no sean de ORLANT;
-  sacar del código público la lista de usuarios excluidos de la ocupación (#1037 la dejó en `trafico-logic.js`) y pasarla
-  a configuración.
+- **Mañana del 03/12/2026 (v1.320.0–1.320.1):** pestaña Ocupación de ORLANT según Edwin (OC6, #1040, revierte la
+  parte por línea de OC4): ocupación general por mes, línea con los asesores en el eje X y su % encima, solo el filtro de
+  meses; OC6b (#1041): línea recta y desplazamiento horizontal en el celular. Ocupación de octubre y noviembre recargada
+  con la fórmula exacta (61 consultas, sin 403, con respaldo): ago 32,2 · sep 29,2 · oct 28,5 · nov 30,8 %; noviembre
+  por asesor contra Wolkvox: 19 de 20 a ≤ 0,05 pts, 1 a 0,72. Réplica de Aurora (#1034): WhatsApp de salida visible
+  (nov 1.023, dic 120) y Tráfico de WhatsApp igual a la real el 30/11.
+  **Pendientes:** #1039 (lista de excluidos de la ocupación a SSM, `OCUPACION_EXCLUIDOS`) espera que el usuario cree el
+  parámetro; Edwin: «Régimen especiales» en Clasificación de asesores, 2 asesores sin línea, una cuenta duplicada
+  «_falla» en la ocupación, los 2 usuarios excluidos tienen línea asignada, WHATSAPP del 01/12 en la réplica (57 contra
+  52 que vio Edwin) y las colas de salida de la Aurora real (4062/4063).
 - **Cambios de Edwin en ORLANT (reunión 02/12/2026, v1.315.0–1.317.0):** Tipificación sin el filtro de Línea (E1);
   filtro de meses dentro de cada pestaña (E2); WhatsApp de salida de vuelta, por el SKILL_ID 0 (E4); STA con
   «Descargar bases», listado de «Sin asignar» y regreso por servicio (E5). Pendiente de Edwin: volver a montar las

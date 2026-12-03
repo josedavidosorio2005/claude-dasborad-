@@ -23654,3 +23654,28 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   admite 3P y GENERAL); asesores «Sin línea» y usuarios que no sean de ORLANT; la Aurora real cuenta 4062/4063 como
   salida y la réplica solo el código 0 (decisión de Edwin); la lista de usuarios excluidos de la ocupación quedó en el
   código público (`OCUPACION_EXCLUIDOS`): pasarla a configuración.
+
+## Mañana del 03/12/2026: OC6, OC6b, recarga de ocupación oct–nov y revisiones
+
+- **OC6 (#1040, v1.320.0):** cambio de Edwin a la pestaña Ocupación de ORLANT (revierte la parte por línea de OC4):
+  arriba la ocupación general por mes; «Ocupación por asesor» es una línea con los asesores en el eje X (nombre
+  completo) y su % del período encima de cada punto; «Ver datos» da la tabla Asesor / Ocupación. En la sub-pestaña solo
+  queda el filtro de meses (se esconden línea, Desde/Hasta, granularidad, el botón «Filtros (N)» del celular y el
+  rango). Verificado en local (Brave, 1440/768/375) y en producción: 0 errores de consola, sin «Días con dato», sin la
+  agrupación por línea, sin los usuarios excluidos.
+- **OC6b (#1041, v1.320.1):** visto en producción: la curva bajaba entre asesores y a 375 px los 22 nombres se
+  montaban. Línea recta y ancho mínimo de 46 px por asesor con desplazamiento horizontal (en escritorio cabe completa).
+- **Recarga de ocupación (autorizada por el usuario):** «Ejecutar ahora» de ORLANT, octubre (31 consultas, 714 filas,
+  6 sin dato) y noviembre (30 consultas, 611 filas); un día por consulta, 5 s, sin 403, respaldo por día. Las 2.847
+  filas ago–nov tienen los dos tiempos de la fórmula exacta. Promedio por mes: ago 32,2 · sep 29,2 · oct 28,5 (antes
+  29,4) · nov 30,8 % (antes 32,3). Noviembre por asesor contra el informe de Wolkvox: 19 de 20 a ≤ 0,05 pts; uno a
+  0,72 pts.
+- **Réplica de Aurora (#1034), solo lectura:** WhatsApp de salida visible (nov 1.023, dic 120; Total tráfico lo
+  suma). Tráfico de WhatsApp del 30/11 igual a la real en las 3 colas. 01/12: CONFIRMACIONES 137 (= Wolkvox, antes 130–
+  131), WHATSAPP 57 (Edwin vio 52; antes 45). La corrida de las 7:00 del 03/12 tuvo un `tiempo_agotado` en `cdr_1`
+  (sin cambios, sin reintento).
+- **Clasificación de asesores de ORLANT, solo lectura:** 29 asesores (3P 7, General 20, sin línea 2). En la ocupación
+  aparecen, además, la cuenta de pruebas (ya excluida) y una cuenta duplicada con sufijo «_falla» (ago–sep) que no está
+  en la clasificación; los 2 usuarios excluidos tienen línea asignada.
+- **#1039 (v1.320.2):** lista de excluidos de la ocupación en SSM (`OCUPACION_EXCLUIDOS`); el CHANGELOG ya no nombra a
+  nadie. Espera que el usuario cree el parámetro antes del merge.
