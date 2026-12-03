@@ -1,6 +1,6 @@
-// faseOC4-ocupacion-lineas-asesores.test.js — Fase OC4 (Edwin, 02/12/2026): pestaña Ocupación de ORLANT con una serie por
-// línea («Clasificación de asesores») más el promedio general; abajo una gráfica de línea por asesor (sin la tabla ni
-// «Días con dato»; «Ver datos» da la tabla); sin «Agent Sistemas» ni «Bryan Sierra Espinal». Datos INVENTADOS.
+// faseOC4-ocupacion-lineas-asesores.test.js — Fase OC4 (Edwin, 02/12/2026) y OC6 (Edwin, 03/12/2026, revierte la parte
+// por línea): pestaña Ocupación de ORLANT con la ocupación general por mes y una línea con los asesores en el eje X y su
+// % encima (sin «Días con dato»; «Ver datos» da la tabla); solo el filtro de meses; sin «Agent Sistemas» ni «Bryan Sierra Espinal». Datos INVENTADOS.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,18 +11,20 @@ const L = require('../../public/js/trafico-logic.js');
 const OC = require('../ocupacion');
 const T = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'trafico.js'), 'utf8');
 
-test('OC4: series por línea y promedio general, con la misma fórmula, meses y granularidad', () => {
+test('OC6: general por mes y por asesor del período, solo con el filtro de meses (misma fórmula)', () => {
   const f = [
-    { fecha: '2026-11-03', agente: 'A', linea: '3P', ocupacion: 40, loginSeg: 3600 },
-    { fecha: '2026-11-03', agente: 'B', linea: 'GENERAL', ocupacion: 20, loginSeg: 3600 },
-    { fecha: '2026-11-04', agente: 'C', linea: null, ocupacion: 10, loginSeg: 3600 },
-    { fecha: '2026-10-04', agente: 'A', linea: '3P', ocupacion: 90, loginSeg: 3600 },
+    { fecha: '2026-11-03', agente: 'Asesora A', ocupacion: 40, loginSeg: 3600 },
+    { fecha: '2026-11-04', agente: 'Asesora A', ocupacion: 60, loginSeg: 3600 },
+    { fecha: '2026-11-03', agente: 'Asesor B', ocupacion: 20, loginSeg: 3600 },
+    { fecha: '2026-10-04', agente: 'Asesora A', ocupacion: 90, loginSeg: 3600 },
   ];
-  const s = L.ocupacionSeries(f, { granularidad: 'mes', meses: ['2026-11'] }, (x) => L.ocupacionLineaTexto(x.linea));
-  assert.deepEqual(s.periodos, ['2026-11']);
-  assert.deepEqual(s.series, [{ nombre: '3P', datos: [40] }, { nombre: 'General', datos: [20] }, { nombre: 'Sin línea', datos: [10] }]);
-  assert.deepEqual(s.general, [23.3]);
-  assert.equal(L.ocupacionLineaTexto('REGIMEN ESPECIALES'), 'Régimen especiales');
+  const nov = L.ocupacionAgregar(f, { meses: ['2026-11'], granularidad: 'mes' });
+  assert.deepEqual(nov.serie.map((x) => [x.periodo, x.promedio]), [['2026-11', 40]]);
+  assert.deepEqual(nov.porAsesor.map((x) => [x.agente, x.promedio]), [['Asesor B', 20], ['Asesora A', 50]], 'un punto por asesor');
+  const todos = L.ocupacionAgregar(f, { meses: [], granularidad: 'mes' });
+  assert.deepEqual(todos.serie.map((x) => x.periodo), ['2026-10', '2026-11'], 'Todos = todos los meses, en el tiempo');
+  assert.equal(L.ocupacionSeries, undefined, 'sin series por línea');
+  assert.equal(L.ocupacionLineaTexto, undefined, 'sin agrupación por línea');
 });
 
 test('OC4: «Agent Sistemas» y «Bryan Sierra Espinal» no cuentan (con o sin tildes, mayúsculas o espacios)', () => {
@@ -40,12 +42,17 @@ test('OC4: la API devuelve la línea de «Clasificación de asesores»', async (
   assert.equal(de('SIN LINEA OC4').linea, null);
 });
 
-test('OC4: pantalla: gráfica por línea y gráfica de línea por asesor con leyenda; sin la tabla ni «Días con dato»', () => {
-  assert.ok(T.includes("gdGraficaHtml('Ocupación de llamadas por línea'"));
-  assert.ok(T.includes("<canvas id=\"tv-canvas-ocup-as-'+i+'\""), 'gráfica por asesor');
-  assert.ok(T.includes("serie('Promedio general', porLinea.general"), 'promedio general');
-  assert.ok(!T.includes('Días con dato'), 'sin la columna Días con dato');
-  assert.ok(!T.includes('tv-ocup-tabla-'), 'sin la tabla (la da «Ver datos»)');
-  assert.ok(T.includes("o.plugins.legend = Object.assign({}, o.plugins.legend || {}, { display: true, position: 'bottom' });"), 'leyenda para mostrar u ocultar');
-  assert.ok(T.includes("granularidad: estado.granularidad };") && T.includes("meses: estado.granularidad === 'anio' ? [] : mesesGraf"), 'respeta meses y granularidad');
+test('OC6: pantalla: ocupación general por mes, asesores en el eje X con su %, solo el filtro de meses', () => {
+  assert.ok(T.includes("gdGraficaHtml('Ocupación de llamadas',"), 'gráfica general');
+  assert.ok(!T.includes('Ocupación de llamadas por línea') && !T.includes('porLinea') && !T.includes("'Promedio general'"), 'sin la agrupación por línea');
+  assert.ok(T.includes("labels: v.porAsesor.map(function(a){ return a.agente; })"), 'asesores (nombre completo) en el eje X');
+  assert.ok(T.includes("{ autoSkip: false, maxRotation: 60, minRotation: 45 }"), 'todos los nombres en el eje X');
+  assert.ok(T.includes('data-ver-datos-col="Asesor"'), '«Ver datos»: columna Asesor');
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'dashboard-generic.js'), 'utf8').includes('el.dataset.verDatosCol'), 'Ver datos lee la columna del canvas');
+  assert.ok(T.includes("display: true, align: 'top', anchor: 'end', formatter: fmt"), '% encima de cada punto');
+  assert.ok(T.includes("ocupacionAgregar(filas, { meses: _gdMeses().slice(), granularidad: 'mes' })"), 'solo el filtro de meses, por mes');
+  assert.ok(T.includes("host.classList.toggle('tv-solo-meses', soloMeses)"), 'se esconden los demás filtros (línea, fechas, granularidad)');
+  const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'css', 'styles.css'), 'utf8');
+  assert.ok(CSS.includes('.tv-solo-meses .trafico-filtros,.tv-solo-meses .gd-filtros-toggle,.tv-solo-meses [id^="tv-rango-"]{display:none !important;}'), 'también el botón «Filtros (N)» del celular');
+  assert.ok(!T.includes('Días con dato') && !T.includes('tv-ocup-tabla-'), 'sin «Días con dato» ni tabla fija («Ver datos» la da)');
 });

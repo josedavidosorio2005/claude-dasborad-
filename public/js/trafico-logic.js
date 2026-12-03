@@ -932,29 +932,6 @@ function ocupacionCuenta(f) {
 // como Wolkvox, la ocupación de un período es Σ (entrante + saliente + ACW) ÷ Σ (conectado − auxiliares) de sus días.
 // Un día sin esos dos tiempos (cargado antes de la Fase OC3) pesa por su tiempo conectado (o 1 si tampoco lo tiene).
 // -> { serie: [{ periodo, promedio, n }], porAsesor: [{ agente, dias, promedio }], promedio, n }
-// Fase OC4: series en el tiempo agrupadas por `clave(f)` (línea del asesor, o el asesor), con la misma fórmula y los
-// mismos filtros que ocupacionAgregar. -> { periodos: [...], series: [{ nombre, datos: [% | null por periodo] }] }
-function ocupacionSeries(filas, opts, clave) {
-  opts = opts || {};
-  var base = ocupacionAgregar(filas, opts);
-  var periodos = base.serie.map(function (s) { return s.periodo; });
-  var grupos = {};
-  (filas || []).forEach(function (f) { var k = clave(f); if (k == null || k === '') return; (grupos[k] = grupos[k] || []).push(f); });
-  var series = Object.keys(grupos).sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (k) {
-    var porPer = {};
-    ocupacionAgregar(grupos[k], opts).serie.forEach(function (s) { porPer[s.periodo] = s.promedio; });
-    return { nombre: k, datos: periodos.map(function (p) { return porPer[p] === undefined ? null : porPer[p]; }) };
-  }).filter(function (s) { return s.datos.some(function (v) { return v !== null; }); });
-  return { periodos: periodos, series: series, general: base.serie.map(function (s) { return s.promedio; }) };
-}
-// Nombre visible de la línea del asesor («Clasificación de asesores»).
-function ocupacionLineaTexto(linea) {
-  var l = String(linea || '').toUpperCase();
-  if (l === '3P') return '3P';
-  if (l === 'GENERAL') return 'General';
-  if (l.indexOf('REGIMEN') === 0) return 'Régimen especiales';
-  return 'Sin línea';
-}
 function ocupacionAgregar(filas, opts) {
   opts = opts || {};
   var meses = opts.meses && opts.meses.length ? opts.meses : null;
@@ -1032,8 +1009,6 @@ if (typeof module !== 'undefined' && module.exports) {
     traficoValidarNuevoMapeo: traficoValidarNuevoMapeo,
     ocupacionAgregar: ocupacionAgregar,
     ocupacionCuenta: ocupacionCuenta,
-    ocupacionSeries: ocupacionSeries,
-    ocupacionLineaTexto: ocupacionLineaTexto,
     OCUPACION_EXCLUIDOS: OCUPACION_EXCLUIDOS,
   };
 }

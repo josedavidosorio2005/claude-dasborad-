@@ -765,14 +765,13 @@ function _traficoSubtabContentHTML(prefijo, i, activo, titulos, resumenSeccionId
     return '<div class="aurora-kpis" id="'+prefijo+'-kpis-'+i+'"></div>' +
       gdGraficaHtml(tituloFlujo, '<div class="aurora-chart-wrap" style="height:280px"><canvas id="'+prefijo+'-canvas-'+i+'" data-titulo="'+tituloFlujo+'"></canvas></div>');
   }
-  if(activo === 'ocupacion' && prefijo === 'tv'){ // Fase OC1: línea en el tiempo + tabla por asesor
+  if(activo === 'ocupacion' && prefijo === 'tv'){ // Fase OC6 (Edwin, 03/12/2026): general por mes + asesores en el eje X
     return '<div id="tv-ocup-kpi-'+i+'" class="aurora-kpis" style="margin-bottom:10px"></div>' +
-      gdGraficaHtml('Ocupación de llamadas por línea',
-        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas por línea" role="img" aria-label="Ocupación de llamadas por línea en el tiempo"></canvas></div>' +
+      gdGraficaHtml('Ocupación de llamadas',
+        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas" data-ver-datos-col="Mes" role="img" aria-label="Ocupación general de llamadas por mes"></canvas></div>' +
         '<p class="trafico-rango" style="margin:8px 0 0">'+esc(TRAFICO_NOTA_OCUPACION)+'</p>') +
       gdGraficaHtml('Ocupación por asesor',
-        '<div class="aurora-chart-wrap" style="height:360px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" role="img" aria-label="Ocupación de cada asesor en el tiempo"></canvas></div>' +
-        '<p class="trafico-rango" style="margin:8px 0 0">Toca un asesor en la leyenda para mostrarlo u ocultarlo.</p>');
+        '<div class="aurora-chart-wrap" style="height:420px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de cada asesor en los meses elegidos"></canvas></div>');
   }
   if(activo === 'oneanddone'){
     return gdGraficaHtml(esc(titulos[activo]),
@@ -816,6 +815,11 @@ function _traficoRenderSubtabContent(i){
   var titulos = p.subtabsTitulos ? Object.assign({}, TRAFICO_SUBTAB_TITULOS, p.subtabsTitulos) : TRAFICO_SUBTAB_TITULOS;
   var resumenSeccionId = p.resumenPorSeccion ? ('tv-resumen-sec-'+i) : null;
   content.innerHTML = _traficoSubtabContentHTML('tv', i, activo, titulos, resumenSeccionId);
+  // Fase OC6 (Edwin, 03/12/2026): en «Ocupación» solo cuenta el filtro de meses de la pestaña; los filtros del panel
+  // (línea, Desde/Hasta, granularidad) y el texto del rango se esconden, y no depende del tráfico del rango.
+  var soloMeses = activo === 'ocupacion';
+  if(host) host.classList.toggle('tv-solo-meses', soloMeses); // styles.css esconde filtros, «Filtros (N)» y el rango
+  if(soloMeses){ _traficoOcupacionPestana(i, campana); return; }
   _traficoRenderContenido(campana, sede, i);
 }
 
@@ -1307,51 +1311,64 @@ function _traficoSubtabsConOcupacion(campana, subtabs){
   l.splice(k + 1, 0, { key: 'ocupacion', label: 'Ocupación' });
   return l;
 }
-async function _traficoOcupacion(i, campana, estado, mesesTarj){
-  if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
-  var kpisEl = document.getElementById('tv-kpis-'+i), canvas = document.getElementById('tv-canvas-ocup-'+i);
-  if(!kpisEl && !canvas) return;
+async function _traficoOcupacionFilas(campana){
   if(!_traficoOcupDatos[campana]){
     try{ _traficoOcupDatos[campana] = await apiRequest('GET', '/calidad/ocupacion?campana='+encodeURIComponent(campana)) || []; }
     catch(e){ _traficoOcupDatos[campana] = []; }
   }
-  var filas = _traficoOcupDatos[campana];
+  return _traficoOcupDatos[campana];
+}
+function _traficoOcupacionCard(id, promedio){
+  return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(promedio == null ? '—' : promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">Promedio ocupación llamadas</div></div>';
+}
+// Recuadro «Promedio ocupación llamadas» al final de las tarjetas del Resumen (con los filtros del panel).
+async function _traficoOcupacion(i, campana, estado, mesesTarj){
+  if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
+  var kpisEl = document.getElementById('tv-kpis-'+i);
+  if(!kpisEl) return;
+  var filas = await _traficoOcupacionFilas(campana);
   var tarj = ocupacionAgregar(filas, { desde: estado.desde, hasta: estado.hasta, meses: mesesTarj || [], granularidad: 'mes' });
-  var card = function(id){ return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(tarj.promedio == null ? '—' : tarj.promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">Promedio ocupación llamadas</div></div>'; };
-  if(kpisEl && !document.getElementById('tv-ocup-res-'+i)) kpisEl.insertAdjacentHTML('beforeend', card('tv-ocup-res-'+i));
-  var kOc = document.getElementById('tv-ocup-kpi-'+i);
-  if(kOc) kOc.innerHTML = card('tv-ocup-kpi-c-'+i);
+  if(!document.getElementById('tv-ocup-res-'+i)) kpisEl.insertAdjacentHTML('beforeend', _traficoOcupacionCard('tv-ocup-res-'+i, tarj.promedio));
+}
+// Fase OC6 (Edwin, 03/12/2026; revierte la parte por línea de OC4): sub-pestaña «Ocupación» solo con el filtro de
+// meses. Arriba la ocupación general por mes, en el tiempo; abajo una línea con los asesores en el eje X (nombre
+// completo) y su % del período elegido encima de cada punto. «Ver datos» da la tabla (Asesor y Ocupación).
+async function _traficoOcupacionPestana(i, campana){
+  if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
+  var canvas = document.getElementById('tv-canvas-ocup-'+i);
   if(!canvas) return;
-  var mesesGraf = _gdMeses().length ? gdMesesTarjetasActual() : [];
-  var ag = ocupacionAgregar(filas, { desde: estado.desde, hasta: estado.hasta, meses: estado.granularidad === 'anio' ? [] : mesesGraf, granularidad: estado.granularidad });
+  var filas = await _traficoOcupacionFilas(campana);
+  var v = ocupacionAgregar(filas, { meses: _gdMeses().slice(), granularidad: 'mes' });
+  var kOc = document.getElementById('tv-ocup-kpi-'+i);
+  if(kOc) kOc.innerHTML = _traficoOcupacionCard('tv-ocup-kpi-c-'+i, v.promedio);
   var canvasAs = document.getElementById('tv-canvas-ocup-as-'+i);
-  if(!ag.n){
-    canvas.parentNode.innerHTML = '<div class="gd-panel-vacio">Sin datos de ocupación para el período seleccionado. Se cargan desde Wolkvox (un día por consulta).</div>';
+  if(!v.n){
+    canvas.parentNode.innerHTML = '<div class="gd-panel-vacio">Sin datos de ocupación para los meses elegidos. Se cargan desde Wolkvox (un día por consulta).</div>';
     if(canvasAs) canvasAs.parentNode.innerHTML = '';
     return;
   }
-  // Fase OC4 (Edwin, 02/12/2026): arriba una serie por línea (Clasificación de asesores) más el promedio general; abajo
-  // una serie por asesor (la leyenda los muestra u oculta). «Ver datos» de cada gráfica da su tabla.
-  var optsSerie = { desde: estado.desde, hasta: estado.hasta, meses: estado.granularidad === 'anio' ? [] : mesesGraf, granularidad: estado.granularidad };
-  var porLinea = ocupacionSeries(filas, optsSerie, function(f){ return ocupacionLineaTexto(f.linea); });
-  var porAsesor = ocupacionSeries(filas, optsSerie, function(f){ return f.agente; });
-  var colores = (typeof PC !== 'undefined' && PC.length ? PC.concat(typeof PC_EXTRA !== 'undefined' ? PC_EXTRA : []) : [colorSerie('principal'), colorSerie('secundaria'), colorSerie('linea')]);
-  var fmt = function(v){ return v == null ? '' : v.toLocaleString('es-CO') + ' %'; };
-  var opciones = function(etiquetas){
-    var o = (typeof lo === 'function') ? lo(null, 60) : { responsive: true, maintainAspectRatio: false, plugins: {}, scales: { y: { ticks: {} } } };
-    if(typeof loDatalabelsAuto === 'function' && etiquetas) loDatalabelsAuto(o, fmt); else o.plugins.datalabels = { display: false };
-    o.scales.y.ticks.callback = function(v){ return v + ' %'; };
+  var C = colorSerie('principal');
+  var fmt = function(x){ return x == null ? '' : x.toLocaleString('es-CO') + ' %'; };
+  var opciones = function(xrot){
+    var o = (typeof lo === 'function') ? lo(null, xrot) : { responsive: true, maintainAspectRatio: false, plugins: {}, scales: { x: { ticks: {} }, y: { ticks: {} } } };
+    o.plugins.datalabels = Object.assign({}, o.plugins.datalabels || {}, { display: true, align: 'top', anchor: 'end', formatter: fmt });
+    o.scales.y.ticks.callback = function(x){ return x + ' %'; };
     o.scales.y.suggestedMin = 0; o.scales.y.suggestedMax = 100;
-    o.plugins.legend = Object.assign({}, o.plugins.legend || {}, { display: true, position: 'bottom' });
-    o.plugins.tooltip = { callbacks: { label: function(ctx){ return ctx.dataset.label + ': ' + fmt(ctx.parsed.y); } } };
+    o.plugins.legend = { display: false };
+    o.layout = { padding: { top: 22, left: 12, right: 28 } }; // el % del primer y último punto no se corta
+    o.plugins.tooltip = { callbacks: { label: function(ctx){ return 'Ocupación: ' + fmt(ctx.parsed.y); } } };
     return o;
   };
-  var serie = function(nombre, datos, k, extra){ var c = colores[k % colores.length]; return Object.assign({ label: nombre, data: datos, borderColor: c, backgroundColor: c, borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false, spanGaps: true }, extra || {}); };
-  var C = colorSerie('principal');
-  var dsLinea = porLinea.series.map(function(s, k){ return serie(s.nombre, s.datos, k + 1); })
-    .concat([serie('Promedio general', porLinea.general, 0, { borderColor: C, backgroundColor: C, borderDash: [6, 4], borderWidth: 3 })]);
-  if(typeof _gdChart === 'function') _gdChart('tv-canvas-ocup-'+i, { type: 'line', data: { labels: porLinea.periodos, datasets: dsLinea }, options: opciones(porLinea.series.length <= 3) });
-  if(canvasAs && typeof _gdChart === 'function') _gdChart('tv-canvas-ocup-as-'+i, { type: 'line', data: { labels: porAsesor.periodos, datasets: porAsesor.series.map(function(s, k){ return serie(s.nombre, s.datos, k); }) }, options: opciones(false) });
+  var linea = function(datos){ return [{ label: 'Ocupación', data: datos, borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 4, tension: 0.3, fill: false }]; };
+  if(typeof _gdChart !== 'function') return;
+  _gdChart('tv-canvas-ocup-'+i, { type: 'line', data: { labels: v.serie.map(function(s){ return typeof mesNombreLargo === 'function' ? mesNombreLargo(s.periodo) : s.periodo; }),
+    datasets: linea(v.serie.map(function(s){ return s.promedio; })) }, options: opciones(0) });
+  if(canvasAs){
+    var oAs = opciones(60);
+    oAs.scales.x.ticks = Object.assign({}, oAs.scales.x.ticks || {}, { autoSkip: false, maxRotation: 60, minRotation: 45 });
+    _gdChart('tv-canvas-ocup-as-'+i, { type: 'line', data: { labels: v.porAsesor.map(function(a){ return a.agente; }),
+      datasets: linea(v.porAsesor.map(function(a){ return a.promedio; })) }, options: oAs });
+  }
 }
 
 function _traficoRenderContenido(campana, sede, i){

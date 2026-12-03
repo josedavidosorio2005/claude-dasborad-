@@ -85,5 +85,5 @@ test('OC1: pantalla: «Ocupación» después de «Flujo de Llamadas» (solo ORLA
   assert.ok(T.includes("l.splice(k + 1, 0, { key: 'ocupacion', label: 'Ocupación' });"), 'justo después de resumen');
   assert.ok(T.includes('Promedio ocupación llamadas'));
   assert.ok(T.includes("kpisEl.insertAdjacentHTML('beforeend'"), 'después de las tarjetas que ya están');
-  assert.ok(T.includes("meses: mesesTarj || []") && T.includes("_gdMeses().length ? gdMesesTarjetasActual() : []"), 'respeta el filtro de meses');
+  assert.ok(T.includes("meses: mesesTarj || []") && T.includes("meses: _gdMeses().slice()"), 'respeta el filtro de meses (OC6: en la sub-pestaña, solo ese filtro)');
 });
