@@ -918,12 +918,10 @@ function traficoOrdenTarjetas(orden, conEficacia) {
 // Fase OC2 (OK del usuario, 02/12/2026): un asesor-día cuenta solo si estuvo conectado (tiempo de conexión > 0; sin el
 // dato, cuenta) y nunca la cuenta de pruebas («Pruebas»): Wolkvox devuelve una fila con 0 % los días sin conexión.
 var OCUPACION_CUENTAS_PRUEBA = /^\s*pruebas?\s*$/i;
-// Fase OC4 (Edwin, 02/12/2026): usuarios de Wolkvox que no son asesores de ORLANT (no cuentan en la ocupación).
-var OCUPACION_EXCLUIDOS = ['AGENT SISTEMAS', 'BRYAN SIERRA ESPINAL'];
-function ocupacionNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+// Fase OC4/OC5: los usuarios de Wolkvox que no son asesores de ORLANT los quita el servidor (OCUPACION_EXCLUIDOS en
+// configuración, server/ocupacion.js); aquí no hay nombres.
 function ocupacionCuenta(f) {
   if (!f || OCUPACION_CUENTAS_PRUEBA.test(String(f.agente || ''))) return false;
-  if (OCUPACION_EXCLUIDOS.indexOf(ocupacionNorm(f.agente)) !== -1) return false;
   return f.loginSeg == null || Number(f.loginSeg) > 0;
 }
 // ── Fase OC1 (Edwin, 02/12/2026): ocupación de llamadas (agent_1 de Wolkvox), una fila por asesor y día ──
@@ -1034,6 +1032,5 @@ if (typeof module !== 'undefined' && module.exports) {
     ocupacionCuenta: ocupacionCuenta,
     ocupacionSeries: ocupacionSeries,
     ocupacionLineaTexto: ocupacionLineaTexto,
-    OCUPACION_EXCLUIDOS: OCUPACION_EXCLUIDOS,
   };
 }

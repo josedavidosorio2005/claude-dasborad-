@@ -7,12 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.319.1 — Diciembre 2026
+
+**ORLANT: la lista de usuarios que no cuentan en la Ocupación pasa a la configuración.** Los nombres ya no están en el código público; se guardan en la configuración del servidor y se pueden cambiar sin tocar el programa. La pestaña se ve igual.
+
 ## v1.319.0 — Diciembre 2026
 
 **ORLANT: pestaña Ocupación con gráficas por línea y por asesor.** Ajustes de Edwin (02/12):
 - La gráfica de arriba muestra una línea por cada línea de atención (3P y General, según «Clasificación de asesores»), más el promedio general.
 - «Ocupación por asesor» pasa de tabla a gráfica de línea en el tiempo, con un asesor por serie; en la leyenda se muestra u oculta cada uno. «Ver datos» sigue dando la tabla, ahora sin la columna «Días con dato».
-- «Agent Sistemas» y «Bryan Sierra Espinal» ya no cuentan: no son asesores de ORLANT.
+- Dos usuarios de Wolkvox que no son asesores de ORLANT ya no cuentan.
 - Respeta el filtro de meses y la granularidad.
 
 ## v1.318.4 — Diciembre 2026
