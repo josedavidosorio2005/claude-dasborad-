@@ -11,6 +11,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 **ORLANT: la Tipificación de WhatsApp muestra solo colas de WhatsApp.** Wolkvox traía unos pocos chats marcados con colas de llamadas (Atención Tutelas, Call Inbound ORLANT 3P y General, Cancelaciones y Reprogramación). Ya no salen en el selector de cola ni en las cifras de WhatsApp. No se borró ni se recargó nada; Llamadas sigue igual.
 
+## v1.320.4 — Diciembre 2026
+
+**ORLANT: pestaña Ocupación sin el texto de la fórmula.** Edwin aprobó la pestaña; se quitó la explicación larga que salía debajo de la gráfica general. Las gráficas y los números no cambian.
+
 ## v1.320.3 — Diciembre 2026
 
 **ORLANT: Ocupación sin cuentas duplicadas.** Cuando un asesor usó en Wolkvox una cuenta de respaldo (la que termina en «_falla»), sus días ahora se suman a su cuenta normal: sale una sola vez en la gráfica por asesor, con su ocupación de todos esos días. No se borró nada.

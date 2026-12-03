@@ -76,4 +76,5 @@ test('OC6: pantalla: ocupación general por mes, asesores en el eje X con su %, 
   const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'css', 'styles.css'), 'utf8');
   assert.ok(CSS.includes('.tv-solo-meses .trafico-filtros,.tv-solo-meses .gd-filtros-toggle,.tv-solo-meses [id^="tv-rango-"]{display:none !important;}'), 'también el botón «Filtros (N)» del celular');
   assert.ok(!T.includes('Días con dato') && !T.includes('tv-ocup-tabla-'), 'sin «Días con dato» ni tabla fija («Ver datos» la da)');
+  assert.ok(!T.includes('TRAFICO_NOTA_OCUPACION') && !T.includes('OCCUPANCY): (tiempo'), 'Fase E9 (Edwin, 03/12): sin la nota explicativa de la fórmula');
 });
