@@ -97,7 +97,7 @@ test('(b) marcados uno a uno, también una efectiva (Agendado); los no gestionad
 
 test('navegador: barra «Regresar a disponibles» y casillas en Gestionados (por el generador)', () => {
   const appJs = fs.readFileSync(path.join(__dirname, '..', '..', 'public/js/orlant-sta-app.js'), 'utf8');
-  for (const x of ['id=\\"gsRegTi\\"', 'STAapp.regresarPorTipi()', 'STAapp.regresarSel()', 'STAapp.marcarGestTodos(this.checked)', 'API.regresar(sv?{tipi:t,servicio:sv}:{tipi:t})','API.regresar({numeros:ids})']) assert.ok(appJs.includes(x), x);
+  for (const x of ['id=\\"gsRegTi\\"', 'STAapp.regresarPorTipi()', 'STAapp.regresarSel()', 'STAapp.marcarGestTodos(this.checked)', 'API.regresar(Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{}))' /* Fase E12: + fechas de gestión */,'API.regresar({numeros:ids})']) assert.ok(appJs.includes(x), x);
   const mont = fs.readFileSync(path.join(__dirname, '..', '..', 'public/js/orlant-sta.js'), 'utf8');
   assert.match(mont, /regresar: function \(cuerpo\) \{ return apiRequest\('POST', STA_BASE \+ '\/gestionados\/regresar', cuerpo\); \}/);
 });

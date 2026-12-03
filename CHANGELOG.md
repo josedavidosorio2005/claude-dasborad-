@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.0 — Diciembre 2026
+
+**Gestión STA: «Regresar a disponibles» por fecha de gestión.** Junto a la codificación y el servicio hay ahora «Gestión desde» y «hasta». Así se regresan solo los casos gestionados en esos días; por ejemplo, de los «No acepta cita» se dejan por fuera los que se llamaron ayer. Antes de confirmar, la pantalla dice cuántos casos se regresan de los que tiene esa codificación.
+
 ## v1.320.3 — Diciembre 2026
 
 **ORLANT: Ocupación sin cuentas duplicadas.** Cuando un asesor usó en Wolkvox una cuenta de respaldo (la que termina en «_falla»), sus días ahora se suman a su cuenta normal: sale una sola vez en la gráfica por asesor, con su ocupación de todos esos días. No se borró nada.

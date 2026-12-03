@@ -586,7 +586,7 @@ function gestionesDe(db, numero) {
 // reasignarlo; la gestión que tenía NO se pierde: pasa a «Gestiones anteriores» (prev), con la fecha y
 // quién lo regresó. Una rellamada pendiente queda cerrada («regresado»).
 const MAX_REGRESAR = 5000;
-function regresarGestionados(db, { tipi, numeros, servicio, por }) {
+function regresarGestionados(db, { tipi, numeros, servicio, desde, hasta, por }) {
   asegurarTablas(db);
   const porTipi = tipi !== undefined && tipi !== null && tipi !== '';
   const porLista = Array.isArray(numeros);
@@ -594,12 +594,19 @@ function regresarGestionados(db, { tipi, numeros, servicio, por }) {
   // Fase E5 (Edwin, 02/12/2026): con la codificación, opcionalmente solo un servicio (columna Servicio de la base).
   const conServicio = servicio !== undefined && servicio !== null && servicio !== '';
   if (conServicio && (!porTipi || typeof servicio !== 'string' || !servicio.trim() || servicio.length > 200)) throw new StaError(400, 'Servicio inválido');
+  // Fase E12 (Edwin, reunión 03/12/2026): con la codificación, opcionalmente solo los gestionados en un rango de FECHA DE
+  // GESTIÓN (desde/hasta, AAAA-MM-DD, cada uno opcional), para no regresar —y volver a llamar— a los gestionados ayer.
+  const fechaOk = (v) => v === undefined || v === null || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const conFecha = !!(desde || hasta);
+  if (!fechaOk(desde) || !fechaOk(hasta) || (conFecha && !porTipi)) throw new StaError(400, 'Fecha de gestión inválida');
+  if (desde && hasta && desde > hasta) throw new StaError(400, 'La fecha «desde» es posterior a «hasta»');
   let filas;
   if (porTipi) {
     const t = String(tipi).trim();
     if (!t || t.length > 200) throw new StaError(400, 'Codificación inválida');
     filas = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND estado = 'gestionado' AND tipi = ?").all(CAMPANA, t);
     if (conServicio) { const sv = servicio.trim(); filas = filas.filter((r) => { try { return String(JSON.parse(r.datos)['Servicio'] || '').trim() === sv; } catch (e) { return false; } }); }
+    if (conFecha) filas = filas.filter((r) => { const f = String(r.fg || '').slice(0, 10); return !!f && (!desde || f >= desde) && (!hasta || f <= hasta); }); // Fase E12
   } else {
     if (!numeros.length || numeros.length > MAX_REGRESAR) throw new StaError(400, 'Marca de 1 a ' + MAX_REGRESAR + ' casos');
     const sel = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND estado = 'gestionado'");
