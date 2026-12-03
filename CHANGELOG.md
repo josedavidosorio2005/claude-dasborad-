@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.3 — Diciembre 2026
+
+**Ocupación: el respaldo guarda los mismos datos que se cargan.** Antes de reemplazar un día de ocupación, la plataforma guarda una copia de lo que había. Esa copia no incluía el tiempo ocupado ni el tiempo base que usa la fórmula de Wolkvox, así que un día restaurado desde ahí no habría coincidido con Wolkvox. Ahora se guardan también. Las cifras del tablero no cambian.
+
 ## v1.322.1 — Diciembre 2026
 
 **Gestión STA: «Gestiones por día» legible en el celular.** En pantallas angostas la gráfica salía muy pequeña; ahora mantiene su tamaño y se desliza de lado para ver todos los días.
