@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.321.0 — Diciembre 2026
+
+**Gestión STA: «Gestiones por día» con todos los días.** La gráfica muestra cada día del rango con su fecha, también sábados y domingos (en 0 si no hubo gestión). Si las fechas no caben, se giran; en el celular la gráfica se desliza de lado. Los días que aún no llegan ya no aparecen en 0: la línea termina en hoy.
+
 ## v1.320.5 — Diciembre 2026
 
 **ORLANT: la Tipificación de WhatsApp muestra solo colas de WhatsApp.** Wolkvox traía unos pocos chats marcados con colas de llamadas (Atención Tutelas, Call Inbound ORLANT 3P y General, Cancelaciones y Reprogramación). Ya no salen en el selector de cola ni en las cifras de WhatsApp. No se borró ni se recargó nada; Llamadas sigue igual.
