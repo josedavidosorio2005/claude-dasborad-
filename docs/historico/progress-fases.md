@@ -23735,3 +23735,68 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - las 31 etiquetas de diciembre y 3 puntos;
   - el conteo de «Regresar» cambia con la fecha;
   - 0 errores de consola.
+
+## Cierre del 03/12/2026: revisión técnica (#1052–#1055), Fase E13 y plan de Aurora real (v1.322.2–1.323.0)
+
+**Merges de la revisión del 03/12.** Los PRs estaban apilados (cada uno contenía el anterior). Los choques de
+`package.json` y del CHANGELOG ya estaban resueltos: quedaron todas las entradas y la versión más alta.
+
+Para cada uno, en orden y uno a la vez:
+1. Se comprobó que el merge con `main` daba el mismo árbol que probó CI (`git merge-tree`).
+2. Se comprobó que `git ls-remote` y `head.sha` de la API coincidían.
+3. Se mergeó con `--match-head-commit` y se esperó el deploy.
+4. Se verificó la versión en `/api/health`.
+
+| PR | Qué | Versión en producción |
+|---|---|---|
+| #1052 | Efectividad de Citas de ORLANT con las 3 skills de Tráfico de llamadas (ya mergeado al empezar) | 1.322.2 |
+| #1053 | El respaldo de la ocupación guarda el tiempo ocupado y la base | 1.322.3 |
+| #1054 | «Equidad profesionales» completa en el celular | 1.322.4 |
+| #1055 | Sin nombres de personas reales en pruebas, comentarios y bitácora (los nombres pasan a «[nombre omitido]»); «A quién escribir si algo falla» de la guía dice «Área de sistemas» | 1.322.5 |
+
+**Fase E13 (#1056, v1.323.0), pedido del usuario:** Gestión STA › Gestionados › «Regresar a disponibles».
+- **Descripción CUPS:**
+  - selección múltiple, con el mismo aspecto que los filtros de «Asignar»;
+  - las opciones salen de los gestionados del servicio elegido (y de la codificación y las fechas), con su cantidad;
+  - al cambiar de servicio vuelve a «Todas».
+- **Asignar a (opcional):**
+  - solo asesores ACTIVOS de ORLANT;
+  - con «Nadie», los casos vuelven a disponibles como antes;
+  - con un asesor, se le asignan de una vez (pendientes, con fecha de asignación); también vale para «Regresar
+    marcados»;
+  - un caso que ya no se gestiona por su estado queda «fuera» y no se asigna; la pantalla lo avisa antes.
+- **Conteo antes de confirmar:** «Se regresan N a disponibles (…)» o «Se asignan N a (asesor) (…)», con los filtros.
+- **Servidor:** `regresarGestionados` acepta `cups` (lista, solo con codificación) y `agenteId` (validado con
+  `esAsesorSta`). El Historial anota el asesor y cuántas CUPS. La gestión anterior sigue en «Gestiones anteriores».
+- **Pantalla:** por el generador (`scripts/orlant/generar-sta.js`); el HTML de Edwin no se tocó.
+- **Pruebas:** nueva `faseE13-sta-regresar-cups-asesor.test.js` (datos inventados); se ajustaron las aserciones de
+  texto de STA5, STA16, E5 y E12. En local pasan 296 pruebas de STA y relacionadas. CI verde.
+- **Verificación local** (Brave a 1440, 768 y 375 px, base temporal con datos inventados):
+  - las CUPS siguen al servicio (3 de AUDIOLOGIA, sin las de OTORRINO);
+  - el selector de asesor solo trae activos;
+  - los dos textos del conteo salen bien;
+  - la barra no se sale de la pantalla;
+  - 0 errores de consola;
+  - al confirmar en local, los 5 casos quedaron asignados a la asesora elegida.
+- **Verificación en producción:** solo llenando las casillas, sin confirmar. Su resultado queda en el resumen de
+  cierre del 03/12 y se anota el 04/12.
+
+**Aurora real con la API (decisión de Edwin, transmitida por el usuario el 03/12).** Hoy solo el plan, en solo
+lectura: [`docs/plan-aurora-real-api.md`](../plan-aurora-real-api.md). No se tocó SSM ni producción. Lo principal:
+- **Destino nuevo `aurora_real`** como la réplica (Flujo, Tráfico de WhatsApp, nivel de WhatsApp y Tipificación de
+  llamadas y WhatsApp), con el reloj del ORLANT real: 7:00 con el día anterior, 5 s entre consultas y parar al primer
+  403.
+- **SSM:** interruptor y lista propios, que crea el usuario: `WOLKVOX_AURORA_REAL_ACTIVO` y
+  `WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`. El token y el servidor de Aurora no cambian.
+- **Datos manuales del 16 al 30/11:** si la API pasa por esos días, se reemplazan con respaldo («Deshacer» del Centro
+  de cargas). Se recomienda corte en diciembre (noviembre queda manual), después de comparar réplica contra real sin
+  gastar consultas.
+- **Costo en consultas:**
+  - 4 al día;
+  - del 01/12 al 03/12: 6;
+  - noviembre completo: 37;
+  - de junio a octubre: 188.
+- **Filtro de meses por pestaña** como ORLANT (E2).
+- **Siguen manuales:** Agendas, Inasistencia y Encuestas (también Calidad, Errores y Gestión líneas internas).
+
+**Para el 04/12:** el plan de Aurora real, paso a paso (§5 del plan).

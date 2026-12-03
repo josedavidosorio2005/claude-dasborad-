@@ -7,6 +7,18 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 03/12/2026, cierre (producción 1.323.0)
+
+- **Mergeados el 03/12 por la tarde** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
+  - #1052 a #1055, la revisión técnica (1.322.2–1.322.5);
+  - #1056, Fase E13 de Gestión STA (1.323.0).
+- **Para el 04/12, esperando al usuario:** conectar la Aurora real a la API según
+  [`docs/plan-aurora-real-api.md`](plan-aurora-real-api.md):
+  - decidir noviembre: corte en diciembre (recomendado), noviembre completo o del 16 al 30/11;
+  - crear en SSM `WOLKVOX_AURORA_REAL_MODULOS` y `WOLKVOX_AURORA_REAL_ACTIVO`, después del deploy del código;
+  - elegir los agentes de Inconexión del real;
+  - decidir cuándo apagar la réplica.
+
 ## Estado al 30/11/2026 (producción 1.301.1)
 
 - **Mergeados el 30/11** (CI verde, `--match-head-commit`):
