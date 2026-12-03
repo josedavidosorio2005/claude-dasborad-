@@ -6,6 +6,7 @@
 // efectividad-agendamiento.js/inasistencia.js.
 'use strict';
 const { respaldarAntesDeCambiar } = require('./cargas-versiones');
+const { CAMPANA_ORLANT, skillFlujoOrlant } = require('./wolkvox-destinos'); // Revisión 03/12/2026 (como Fase E8)
 
 function nowStr() {
   const d = new Date();
@@ -85,7 +86,16 @@ function usaEfectividadDesdeContactos(campana) { return CLIENTES_EFECTIVIDAD_DES
 function efectividadCitasDesdeContactos(db, campana) {
   const porMes = (sql) => new Map(db.prepare(sql).all(campana).map((r) => [r.mes, r.n]));
   const agendas = porMes('SELECT substr(fechaSolicitud,1,7) AS mes, COUNT(*) AS n FROM agendas WHERE campana = ? GROUP BY mes');
-  const llamadas = porMes('SELECT substr(fecha,1,7) AS mes, SUM(contestadas) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? GROUP BY mes');
+  // Revisión 03/12/2026: las llamadas contestadas son las de Tráfico de Llamadas. En ORLANT, desde la Fase E7, esa
+  // pestaña cuenta solo CALL INBOUND ORLANT 3P, CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES (y Total tráfico
+  // igual, Fase E8); aquí se sumaban todas las skills guardadas (noviembre: 8.605 contra 7.915). Las otras filas
+  // siguen en la base: solo no se suman. Otros clientes no pasan por aquí (usan el archivo CITAS_ATENDIDAS).
+  const llamadas = new Map();
+  const soloSkills = campana === CAMPANA_ORLANT ? skillFlujoOrlant : null;
+  for (const r of db.prepare('SELECT substr(fecha,1,7) AS mes, skillName, SUM(contestadas) AS n FROM calidad_nivel_servicio_diario WHERE campana = ? GROUP BY mes, skillName').all(campana)) {
+    if (soloSkills && !soloSkills(r.skillName)) continue;
+    llamadas.set(r.mes, (llamadas.get(r.mes) || 0) + (r.n || 0));
+  }
   const whatsapp = porMes('SELECT substr(fechaInicio,1,7) AS mes, SUM(contestados) AS n FROM trafico_whatsapp WHERE campana = ? GROUP BY mes');
   return [...agendas.keys()].sort().map((mes) => {
     const l = llamadas.get(mes) || 0;
