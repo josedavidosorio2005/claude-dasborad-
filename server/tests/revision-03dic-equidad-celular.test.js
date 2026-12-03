@@ -24,3 +24,18 @@ test('Equidad en el celular: las tarjetas de .grid2 se encogen y la gráfica anc
   const g = js.indexOf('<div class="grid2">');
   assert.ok(g > 0 && js.indexOf('id="chart"', g) > g && js.split('class="grid2"').length === 2);
 });
+
+test('Equidad en el celular: «Citas por entidad» se desliza dentro de su tarjeta y las zonas que se deslizan reciben el foco', () => {
+  // La tabla .entc (unos 380 px) tampoco cabía a 375 px: va dentro de .entc-desliza, que se desliza de lado.
+  const css = fs.readFileSync(path.join(RAIZ, 'public', 'css', 'orlant-equidad-app.css'), 'utf8');
+  assert.ok(css.includes('\n.entc-desliza{overflow-x:auto}\n'));
+  assert.ok(css.includes('\n[role="region"][tabindex]:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}\n'));
+  const js = fs.readFileSync(path.join(RAIZ, 'public', 'js', 'orlant-equidad-app.js'), 'utf8');
+  assert.equal(js.split('${entChartHTML(rows,T)}').length, 2, 'una sola tabla de entidades');
+  assert.ok(js.includes('<div class="entc-desliza" tabindex="0" role="region" aria-label="Citas por entidad (se desplaza con las flechas)">${entChartHTML(rows,T)}</div></div>'));
+  // La gráfica y el mapa de calor también se recorren con el teclado (axe: scrollable-region-focusable).
+  assert.ok(js.includes('<div id="chart" tabindex="0" role="region" aria-label="Gráfica de citas por profesional (se desplaza con las flechas)"></div>'));
+  assert.ok(js.includes('<div class="heat" tabindex="0" role="region"'));
+  const gen = fs.readFileSync(path.join(RAIZ, 'scripts', 'orlant', 'generar-equidad.js'), 'utf8');
+  assert.ok(gen.includes('.entc-desliza{overflow-x:auto}') && gen.includes('class="entc-desliza"'), 'el cambio vive en el generador');
+});

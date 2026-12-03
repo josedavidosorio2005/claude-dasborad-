@@ -9,7 +9,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## v1.322.4 — Diciembre 2026
 
-**ORLANT: «Equidad profesionales» se ve completa en el celular.** En pantallas angostas, las tarjetas «¿Cómo está el reparto?» y «Citas por profesional vs. promedio equitativo» quedaban más anchas que la pantalla y se cortaban: el texto, la leyenda y el título quedaban a medias. Ahora caben en la pantalla y la gráfica se desliza de lado dentro de su tarjeta. En el computador se ve igual.
+**ORLANT: «Equidad profesionales» se ve completa en el celular.** En pantallas angostas, las tarjetas «¿Cómo está el reparto?» y «Citas por profesional vs. promedio equitativo» quedaban más anchas que la pantalla y se cortaban: el texto, la leyenda y el título quedaban a medias. Ahora caben en la pantalla, y la gráfica y la tabla «Citas por entidad» se deslizan de lado dentro de su tarjeta (también con las flechas del teclado). En el computador se ve igual.
 
 ## v1.322.1 — Diciembre 2026
 
