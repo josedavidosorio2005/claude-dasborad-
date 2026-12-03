@@ -152,8 +152,11 @@ M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación"', '<input
 // Pedido de Edwin (23/11/2026): «Regresar a disponibles» en Gestionados (por codificación o marcados).
 M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div class="card fila gs-regresar" style="padding:12px 16px">
         <label class="f">Regresar a disponibles por codificación<select class="inp" id="gsRegTi" onchange="pintarRegTiBtn()"></select></label>
-        <label class="f">Servicio<select class="inp" id="gsRegServ" onchange="pintarRegTiBtn()"></select></label>
+        <label class="f">Servicio<select class="inp" id="gsRegServ" onchange="pintarRegTiOpciones()"></select></label>
+        <label class="f">Gestión desde<input type="date" class="inp" id="gsRegD" aria-label="Regresar: gestión desde" onchange="pintarRegTiOpciones()"></label>
+        <label class="f">hasta<input type="date" class="inp" id="gsRegH" aria-label="Regresar: gestión hasta" onchange="pintarRegTiOpciones()"></label>
         <button class="btn" style="align-self:flex-end" id="gsRegTiBtn" onclick="regresarPorTipi()" disabled>Regresar a disponibles</button>
+        <span class="muted gs-reg-info" id="gsRegInfo" role="status" aria-live="polite" style="align-self:flex-end;font-size:13px"></span>
         <span style="flex:1"></span>
         <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados (0)</button>
       </div>
@@ -269,7 +272,7 @@ funcion('pintarGestSup', `function pintarGestSup(){
   const tis=[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
   const vs=$('gsRegServ').value, servs=serviciosSTA(Object.values(S.casos).filter(c=>c._estado==='gestionado')); // Fase E5: por servicio
   $('gsRegServ').innerHTML='<option value="">Todos los servicios</option>'+servs.map(x=>\`<option value="\${esc(x)}">\${esc(x)}</option>\`).join(''); $('gsRegServ').value=servs.includes(vs)?vs:'';
-  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=gestParaRegresar(t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr; pintarRegTiBtn();
+  pintarRegTiOpciones(tis);
   const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
   $('gsRegSelBtn').disabled=!selGest.size; $('gsRegSelBtn').textContent=\`Regresar marcados (\${selGest.size.toLocaleString('es-CO')})\`;
   $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
@@ -285,21 +288,38 @@ const selGest=new Set();
 // Fase E5 (Edwin, 02/12/2026): servicios de una lista de casos (columna Servicio de la base), ordenados.
 function serviciosSTA(lista){ return [...new Set(lista.map(c=>String(c['Servicio']||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')); }
 // Fase E5: gestionados con esa codificación y, si se eligió, de ese servicio.
-function gestParaRegresar(t){ const sv=($('gsRegServ')||{}).value||''; return Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t&&(!sv||String(c['Servicio']||'').trim()===sv)); }
+// Fase E12 (Edwin, reunión 03/12/2026): y, si se eligió, solo los gestionados en un rango de FECHA DE GESTIÓN (cada lado
+// opcional), para no regresar —y volver a llamar— a los que se gestionaron ayer.
+function rangoRegresar(){ return {d:($('gsRegD')||{}).value||'', h:($('gsRegH')||{}).value||''}; }
+function enRangoRegresar(c,rg){ if(!rg.d&&!rg.h) return true; const f=String(c._fg||'').slice(0,10); return !!f&&(!rg.d||f>=rg.d)&&(!rg.h||f<=rg.h); }
+function rangoRegresarTxt(rg){ const f=x=>x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4);
+  return rg.d&&rg.h? \`gestionados del \${f(rg.d)} al \${f(rg.h)}\` : rg.d? \`gestionados desde el \${f(rg.d)}\` : rg.h? \`gestionados hasta el \${f(rg.h)}\` : ''; }
+function gestParaRegresar(t){ const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(); return Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t&&(!sv||String(c['Servicio']||'').trim()===sv)&&enRangoRegresar(c,rg)); }
+// Fase E12: las cantidades del selector siguen al servicio y a las fechas elegidas.
+function pintarRegTiOpciones(tis){
+  tis=tis||[...new Set([...S.tipis,...Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi).map(c=>c._tipi)])];
+  const vr=$('gsRegTi').value; $('gsRegTi').innerHTML='<option value="">Elige la codificación</option>'+tis.map(t=>{ const n=gestParaRegresar(t).length; return \`<option value="\${esc(t)}">\${esc(t)} (\${n.toLocaleString('es-CO')})</option>\`; }).join(''); $('gsRegTi').value=vr; pintarRegTiBtn();
+}
 function pintarRegTiBtn(){
   const b=$('gsRegTiBtn'); if(!b) return;
-  const t=$('gsRegTi').value, sv=($('gsRegServ')||{}).value||'', n=t?gestParaRegresar(t).length:0;
+  const rg=rangoRegresar(), mal=!!(rg.d&&rg.h&&rg.d>rg.h);
+  const t=$('gsRegTi').value, sv=($('gsRegServ')||{}).value||'', n=t&&!mal?gestParaRegresar(t).length:0;
   b.textContent=t?\`Regresar a disponibles (\${t}\${sv?' · '+sv:''} · \${n.toLocaleString('es-CO')})\`:'Regresar a disponibles';
   b.disabled=!t||!n;
+  // Fase E12: antes de confirmar, cuántos se regresan de los que tiene esa codificación.
+  const info=$('gsRegInfo'); if(!info) return;
+  const tot=t?Object.values(S.casos).filter(c=>c._estado==='gestionado'&&c._tipi===t).length:0, rt=rangoRegresarTxt(rg);
+  info.textContent= mal? 'La fecha «desde» es posterior a «hasta».' : !t? '' : \`Se regresan \${n.toLocaleString('es-CO')} de \${tot.toLocaleString('es-CO')} casos «\${t}»\${sv?\` del servicio «\${sv}»\`:''}\${rt?' '+rt:''}.\`;
 }
 function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
 function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
 async function regresarPorTipi(){
   const t=$('gsRegTi').value; if(!t) return toast('Elige la codificación');
-  const sv=($('gsRegServ')||{}).value||'';
-  const n=gestParaRegresar(t).length; if(!n) return toast(sv?'No hay gestionados con esa codificación en ese servicio':'No hay gestionados con esa codificación');
-  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»\${sv?\` del servicio «\${sv}»\`:''}? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
-  const r=await accion(()=>API.regresar(sv?{tipi:t,servicio:sv}:{tipi:t}),'No se pudo regresar');
+  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), rt=rangoRegresarTxt(rg);
+  if(rg.d&&rg.h&&rg.d>rg.h) return toast('La fecha «desde» es posterior a «hasta»');
+  const n=gestParaRegresar(t).length; if(!n) return toast(sv||rt?'No hay gestionados con esa codificación y esos filtros':'No hay gestionados con esa codificación');
+  if(!await confirmar(\`¿Regresar a disponibles los \${n.toLocaleString('es-CO')} casos gestionados como «\${t}»\${sv?\` del servicio «\${sv}»\`:''}\${rt?' ('+rt+')':''}? Vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».\`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>API.regresar(Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{})),'No se pudo regresar'); // Fase E12: + fechas
   await refrescar(); selGest.clear(); pintarGestSup(); if(r) toast(\`\${r.regresados} casos regresados a disponibles\`);
 }
 async function regresarSel(){

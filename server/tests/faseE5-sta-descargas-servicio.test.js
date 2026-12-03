@@ -60,7 +60,7 @@ test('(c) servidor: el servicio solo vale con una codificación y con texto vál
 test('(c) pantalla: selector de servicio junto a la codificación y columna Servicio en Gestionados', () => {
   assert.ok(APP.includes('id=\\"gsRegServ\\"'), 'select de servicio');
   assert.ok(APP.includes('<th>Numero Autorizacion</th><th>Servicio</th><th>Codificación</th>'), 'columna Servicio');
-  assert.ok(APP.includes("API.regresar(sv?{tipi:t,servicio:sv}:{tipi:t})"), 'manda el servicio al servidor');
+  assert.ok(APP.includes('API.regresar(Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{}))' /* Fase E12: + fechas de gestión */), 'manda el servicio al servidor');
   assert.ok(APP.includes('function gestParaRegresar(t)'), 'cuenta por codificación y servicio');
 });
 
