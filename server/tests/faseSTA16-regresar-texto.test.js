@@ -39,7 +39,7 @@ test('pintarRegTiBtn: texto con codificación y número; desactivado sin codific
   } };
   // Fase E5: el conteo sale de gestParaRegresar (codificación y, si se elige, servicio).
   // Fase E12: y del rango de fecha de gestión (aquí sin las casillas de fecha: sin rango).
-  const f = new Function('$', 'S', ['rangoRegresar', 'enRangoRegresar', 'rangoRegresarTxt', 'gestParaRegresar', 'pintarRegTiBtn'].map((n) => funcionDe(APP, n)).join('\n') + '\nreturn pintarRegTiBtn;')((id) => el[id], S);
+  const f = new Function('$', 'S', ['rangoRegresar', 'enRangoRegresar', 'rangoRegresarTxt', 'gestParaRegresar', 'pintarRegSelBtn', 'pintarRegTiBtn'] /* Fase E13: + pintarRegSelBtn */.map((n) => funcionDe(APP, n)).join('\n') + '\nreturn pintarRegTiBtn;')((id) => el[id], S);
   f();
   assert.deepEqual([el.gsRegTiBtn.textContent, el.gsRegTiBtn.disabled], ['Regresar a disponibles', true]);
   el.gsRegTi.value = 'Cirugía'; f();

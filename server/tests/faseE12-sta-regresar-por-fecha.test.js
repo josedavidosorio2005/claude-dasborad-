@@ -70,8 +70,8 @@ test('E12 pantalla: fechas desde/hasta junto al servicio, conteo antes de confir
   assert.ok(APP.includes('>Gestión desde<input type=\\"date\\" class=\\"inp\\" id=\\"gsRegD\\"'));
   assert.ok(APP.includes('id=\\"gsRegInfo\\" role=\\"status\\" aria-live=\\"polite\\"'), 'el conteo se anuncia');
   assert.ok(APP.includes('onchange=\\"STAapp.pintarRegTiOpciones()\\"'), 'las cantidades siguen a las fechas y al servicio');
-  assert.ok(APP.includes("API.regresar(Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{}))"));
-  assert.match(APP, /info\.textContent= mal\? 'La fecha «desde» es posterior a «hasta»\.' : !t\? '' : `Se regresan \$\{n\.toLocaleString\('es-CO'\)\} de \$\{tot\.toLocaleString\('es-CO'\)\} casos/);
+  assert.ok(APP.includes("const cuerpo=Object.assign({tipi:t},sv?{servicio:sv}:{},rg.d?{desde:rg.d}:{},rg.h?{hasta:rg.h}:{},") && APP.includes('API.regresar(cuerpo)')); // Fase E13: + CUPS y asesor
+  assert.match(APP, /info\.textContent= mal\? 'La fecha «desde» es posterior a «hasta»\.' : !t\? '' : textoRegresar\(t,l,a\);/); // Fase E13: el texto («Se regresan N a disponibles») vive en textoRegresar
   assert.ok(GEN.includes('function rangoRegresar(){'), 'el cambio vive en el generador');
   // El filtro del navegador es el mismo del servidor: fecha de gestión (los 10 primeros caracteres), cada lado opcional.
   const enRango = new Function(APP.match(/function enRangoRegresar\(c,rg\)\{[^\n]*\}/)[0] + '; return enRangoRegresar;')();
