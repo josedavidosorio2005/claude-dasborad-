@@ -30,6 +30,11 @@ function asegurarTabla(db) {
   const cols = db.prepare('PRAGMA table_info(wolkvox_ocupacion)').all().map((c) => c.name);
   if (!cols.includes('ocupadoSeg')) db.exec('ALTER TABLE wolkvox_ocupacion ADD COLUMN ocupadoSeg INTEGER');
   if (!cols.includes('baseSeg')) db.exec('ALTER TABLE wolkvox_ocupacion ADD COLUMN baseSeg INTEGER');
+  // Revisión 03/12/2026: el respaldo guarda también esos dos tiempos; sin ellos, un día restaurado pesaría por el tiempo
+  // conectado y ya no cuadraría con Wolkvox. Solo agrega columnas (las filas de respaldo que ya existen quedan igual).
+  const colsR = db.prepare('PRAGMA table_info(wolkvox_ocupacion_respaldo)').all().map((c) => c.name);
+  if (!colsR.includes('ocupadoSeg')) db.exec('ALTER TABLE wolkvox_ocupacion_respaldo ADD COLUMN ocupadoSeg INTEGER');
+  if (!colsR.includes('baseSeg')) db.exec('ALTER TABLE wolkvox_ocupacion_respaldo ADD COLUMN baseSeg INTEGER');
 }
 
 const _v = (r, k) => { if (!r || typeof r !== 'object') return undefined; if (k in r) return r[k]; const kk = Object.keys(r).find((x) => x.toLowerCase() === k); return kk === undefined ? undefined : r[kk]; };
@@ -90,7 +95,7 @@ function cargarDia(db, { campana, fecha, filas, archivoNombre }) {
   const ahora = new Date().toISOString();
   let borradas = 0;
   db.transaction(() => {
-    db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
+    db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
     borradas = db.prepare('DELETE FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(campana, fecha).changes;
     const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)');
     const n = (x) => (x == null ? null : x);
