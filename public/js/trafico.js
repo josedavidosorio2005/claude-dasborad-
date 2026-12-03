@@ -771,7 +771,7 @@ function _traficoSubtabContentHTML(prefijo, i, activo, titulos, resumenSeccionId
         '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas" data-ver-datos-col="Mes" role="img" aria-label="Ocupación general de llamadas por mes"></canvas></div>' +
         '<p class="trafico-rango" style="margin:8px 0 0">'+esc(TRAFICO_NOTA_OCUPACION)+'</p>') +
       gdGraficaHtml('Ocupación por asesor',
-        '<div class="aurora-chart-wrap" style="height:420px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de cada asesor en los meses elegidos"></canvas></div>');
+        '<div class="gd-tabla-scroll"><div class="aurora-chart-wrap" id="tv-ocup-as-wrap-'+i+'" style="height:420px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de cada asesor en los meses elegidos"></canvas></div></div>');
   }
   if(activo === 'oneanddone'){
     return gdGraficaHtml(esc(titulos[activo]),
@@ -1304,6 +1304,7 @@ function _traficoTotalesLlamadas(filas){
 var TRAFICO_CAMPANAS_OCUPACION = ['ORLANT'];
 var TRAFICO_NOTA_OCUPACION = 'Como el informe de Wolkvox «Agentes › 1. Agente tiempo por estado» (OCCUPANCY): (tiempo en llamada entrante y saliente + ACW) ÷ (tiempo conectado − auxiliares), sumando los días del período en que el asesor estuvo conectado. Sin la cuenta de pruebas.';
 var _traficoOcupDatos = {};
+var TRAFICO_OCUP_PX_ASESOR = 46; // Fase OC6b: ancho mínimo por asesor en la gráfica por asesor
 function _traficoSubtabsConOcupacion(campana, subtabs){
   var l = (subtabs || TRAFICO_SUBTABS).slice();
   if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1 || l.some(function(s){ return s.key === 'ocupacion'; })) return l;
@@ -1355,15 +1356,19 @@ async function _traficoOcupacionPestana(i, campana){
     o.scales.y.ticks.callback = function(x){ return x + ' %'; };
     o.scales.y.suggestedMin = 0; o.scales.y.suggestedMax = 100;
     o.plugins.legend = { display: false };
-    o.layout = { padding: { top: 22, left: 12, right: 28 } }; // el % del primer y último punto no se corta
+    o.layout = { padding: { top: 22, left: 24, right: 28 } }; // el % del primer y último punto no se corta
     o.plugins.tooltip = { callbacks: { label: function(ctx){ return 'Ocupación: ' + fmt(ctx.parsed.y); } } };
     return o;
   };
-  var linea = function(datos){ return [{ label: 'Ocupación', data: datos, borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 4, tension: 0.3, fill: false }]; };
+  var linea = function(datos){ return [{ label: 'Ocupación', data: datos, borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 4, tension: 0, fill: false }]; }; // Fase OC6b: recta (la curva bajaba entre puntos)
   if(typeof _gdChart !== 'function') return;
   _gdChart('tv-canvas-ocup-'+i, { type: 'line', data: { labels: v.serie.map(function(s){ return typeof mesNombreLargo === 'function' ? mesNombreLargo(s.periodo) : s.periodo; }),
     datasets: linea(v.serie.map(function(s){ return s.promedio; })) }, options: opciones(0) });
   if(canvasAs){
+    // Fase OC6b: en pantallas angostas la gráfica se desplaza a lo ancho (mínimo 46 px por asesor) para que no se monten
+    // los nombres ni los porcentajes.
+    var wrapAs = document.getElementById('tv-ocup-as-wrap-'+i);
+    if(wrapAs) wrapAs.style.minWidth = (v.porAsesor.length * TRAFICO_OCUP_PX_ASESOR) + 'px';
     var oAs = opciones(60);
     oAs.scales.x.ticks = Object.assign({}, oAs.scales.x.ticks || {}, { autoSkip: false, maxRotation: 60, minRotation: 45 });
     _gdChart('tv-canvas-ocup-as-'+i, { type: 'line', data: { labels: v.porAsesor.map(function(a){ return a.agente; }),
