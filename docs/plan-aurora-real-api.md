@@ -165,3 +165,23 @@ Todo queda muy por debajo del tope.
 > noviembre. «Ejecutar ahora» (solo administrador): un mes cerrado o una tanda de días. Interruptor y lista propios
 > (`WOLKVOX_AURORA_REAL_ACTIVO`, `WOLKVOX_AURORA_REAL_MODULOS`), creados por el usuario. Otro reporte u otro cliente
 > = autorización nueva por escrito.
+
+## 8. Comparación de la réplica con la real, del 16 al 30/11 (03/12, 17:09, solo lectura)
+
+Datos tomados de la base de producción (solo GET, sin gastar consultas de Wolkvox).
+
+| Módulo | Aurora real | Réplica (API) | Resultado |
+|---|---|---|---|
+| Flujo de LINEA DE ENTRADA (13 días) | 623 recibidas, 603 contestadas, 20 abandonadas | igual | 13 de 13 días con las mismas cifras y la misma espera; el AHT de la réplica es 5 s menor en promedio (de 0 a 8 s) |
+| Tráfico de WhatsApp: Confirmaciones | 1.409 recibidos, 1.403 contestados | igual | igual |
+| Tráfico de WhatsApp: Recordaciones 3 días | 140 / 139, en 11 días | 141 / 140, en 12 días | la réplica tiene 1 de más (un día más) |
+| Tráfico de WhatsApp: WhatsApp | 662 / 639 | igual | igual |
+| Nivel de WhatsApp (noviembre completo) | 1.209 chats, 79,6 % en 0 a 3 min | igual | igual |
+| Tipificación de llamadas | 2.886 | 2.884 | 2 menos en la réplica (\*) |
+| Tipificación de WhatsApp | 2.779 | 2.773 | 6 menos en la réplica (\*) |
+
+(\*) Es el total que da la pestaña. No confirmé que ese total respete el rango del 16 al 30/11.
+
+**Conclusión para el 04/12:** reemplazar del 16 al 30/11 con la API casi no cambia las cifras. Lo único que sí
+cambiaría es el AHT (unos 5 s menos), y noviembre quedaría medido de dos formas. Por eso se mantiene la recomendación
+del corte en diciembre (opción a).
