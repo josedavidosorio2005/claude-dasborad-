@@ -768,8 +768,7 @@ function _traficoSubtabContentHTML(prefijo, i, activo, titulos, resumenSeccionId
   if(activo === 'ocupacion' && prefijo === 'tv'){ // Fase OC6 (Edwin, 03/12/2026): general por mes + asesores en el eje X
     return '<div id="tv-ocup-kpi-'+i+'" class="aurora-kpis" style="margin-bottom:10px"></div>' +
       gdGraficaHtml('Ocupación de llamadas',
-        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas" data-ver-datos-col="Mes" role="img" aria-label="Ocupación general de llamadas por mes"></canvas></div>' +
-        '<p class="trafico-rango" style="margin:8px 0 0">'+esc(TRAFICO_NOTA_OCUPACION)+'</p>') +
+        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tv-canvas-ocup-'+i+'" data-titulo="Ocupación de llamadas" data-ver-datos-col="Mes" role="img" aria-label="Ocupación general de llamadas por mes"></canvas></div>') + // Fase E9: sin la nota de la fórmula
       gdGraficaHtml('Ocupación por asesor',
         '<div class="gd-tabla-scroll"><div class="aurora-chart-wrap" id="tv-ocup-as-wrap-'+i+'" style="height:420px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de cada asesor en los meses elegidos"></canvas></div></div>');
   }
@@ -1302,7 +1301,6 @@ function _traficoTotalesLlamadas(filas){
 // Solo ORLANT: botón «Ocupación» después de «Flujo de Llamadas» y recuadro «Promedio ocupación llamadas» al final de
 // las tarjetas. Respeta Desde/Hasta, la granularidad y el filtro de meses de la pestaña.
 var TRAFICO_CAMPANAS_OCUPACION = ['ORLANT'];
-var TRAFICO_NOTA_OCUPACION = 'Como el informe de Wolkvox «Agentes › 1. Agente tiempo por estado» (OCCUPANCY): (tiempo en llamada entrante y saliente + ACW) ÷ (tiempo conectado − auxiliares), sumando los días del período en que el asesor estuvo conectado. Sin la cuenta de pruebas.';
 var _traficoOcupDatos = {};
 var TRAFICO_OCUP_PX_ASESOR = 46; // Fase OC6b: ancho mínimo por asesor en la gráfica por asesor
 function _traficoSubtabsConOcupacion(campana, subtabs){
