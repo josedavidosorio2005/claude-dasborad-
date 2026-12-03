@@ -108,10 +108,17 @@ function excluidos() {
   return new Set(String(process.env.OCUPACION_EXCLUIDOS || '').split(/[;\n]/).map(normNombre).filter(Boolean));
 }
 
+// Fase OC7 (usuario, 03/12/2026): una cuenta de respaldo de Wolkvox con el sufijo «_falla» es la misma persona que la
+// cuenta sin el sufijo: sus días se suman a esa (mismo nombre en la API, el tablero y el diagnóstico; la fórmula
+// Σ ocupado ÷ Σ base las junta sola). La base no cambia: las filas siguen guardadas con su nombre de Wolkvox.
+const SUFIJO_RESPALDO = /\s*_\s*falla\s*$/i;
+function nombreAsesor(s) { return String(s == null ? '' : s).replace(SUFIJO_RESPALDO, '').trim(); }
+
 function listar(db, campana) {
   asegurarTabla(db);
   const fuera = excluidos();
-  const filas = db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana);
+  const filas = db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana)
+    .map((f) => (SUFIJO_RESPALDO.test(f.agente) ? Object.assign(f, { agente: nombreAsesor(f.agente) }) : f));
   return fuera.size ? filas.filter((f) => !fuera.has(normNombre(f.agente))) : filas;
 }
 
@@ -143,4 +150,4 @@ function tableroPorAsesor(db, campana, mes) {
   return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null, tablero: L.ocupacionAgregar(del.filter((f) => f.agente === k), {}).promedio }]));
 }
 
-module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre };
+module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };
