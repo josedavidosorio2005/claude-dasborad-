@@ -23,10 +23,11 @@ const LLAMADAS = [
   ...fila('CALL INBOUND ORLANT 3P', 'inbound', '4308', 6),
   ...fila('CALL INBOUND ORLANT 3P', null, '4308', 3),     // entrada sin tipo
 ];
+// Fase E10: la cola inventada dice WHATSAPP (la vista de WhatsApp de ORLANT solo lee colas de WhatsApp).
 const WHATSAPP = [
-  ...fila('WPP ORLANT', 'outbound_ma', '0', 5), // salida (SKILL_ID 0)
-  ...fila('WPP ORLANT', 'inbound', '12', 7),
-  ...fila('WPP ORLANT', null, '12', 2),          // sin tipo: entrada (antes se perdia con NOT)
+  ...fila('WHATSAPP ORLANT', 'outbound_ma', '0', 5), // salida (SKILL_ID 0)
+  ...fila('WHATSAPP ORLANT', 'inbound', '12', 7),
+  ...fila('WHATSAPP ORLANT', null, '12', 2),          // sin tipo: entrada (antes se perdia con NOT)
 ];
 
 for (const campana of ['ORLANT', 'MOBILIZE']) {
