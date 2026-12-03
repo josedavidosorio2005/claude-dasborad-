@@ -782,4 +782,4 @@ por llegar:
 
 ## 9. A quién escribir si algo falla
 
-Jose David Osorio — (completar).
+Área de sistemas — (completar).

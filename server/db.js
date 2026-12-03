@@ -463,7 +463,7 @@ CREATE TABLE IF NOT EXISTS alias_asesores (
   createdPorNombre TEXT NOT NULL DEFAULT '-'
 );
 -- Unicidad case/espacios-insensible por campana (mismo criterio que
--- calidad_codificaciones): pegar "Isabel Correa" dos veces no debe crear 2
+-- calidad_codificaciones): pegar "Asesora Ejemplo" dos veces no debe crear 2
 -- filas para el mismo alias.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_alias_asesores_unico
   ON alias_asesores(campana, lower(trim(alias)));

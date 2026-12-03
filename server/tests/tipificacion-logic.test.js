@@ -34,7 +34,7 @@ test('tipificacionColIndexMap: empareja por nombre de columna, no por posicion',
 
 test('tipificacionNormTexto: quita espacios al inicio/fin y colapsa dobles internos, sin cambiar nada mas', () => {
   assert.equal(tipificacionNormTexto('  AGENDADA_InConexion  '), 'AGENDADA_InConexion');
-  assert.equal(tipificacionNormTexto('SARA   RAMIREZ    LOPEZ'), 'SARA RAMIREZ LOPEZ');
+  assert.equal(tipificacionNormTexto('ASESOR   PRUEBA    UNO'), 'ASESOR PRUEBA UNO');
   assert.equal(tipificacionNormTexto(null), '');
 });
 

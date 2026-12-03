@@ -6340,7 +6340,7 @@ así que un reload no habría cambiado nada):
 | Tipificación | Llamadas totales | 14.940 | **14.940** ✓ |
 | Tipificación | Top 3 | AGENDADA InConexion 4.467, NO CONTESTAN 1.956, BUZON 1.278 | **idéntico** ✓ |
 | Tipificación | Por skill | SALIDA 6.560, 3P 3.957, GENERAL 3.229, REGIMEN ESP. 804, CANCEL./REPROG. 390 | **idéntico** ✓ |
-| Tipificación | Ejemplo de Edwin (salida + Sara Ramírez López + 15–20 ago) | 40 | **40** ✓ |
+| Tipificación | Ejemplo de Edwin (salida + [nombre omitido] + 15–20 ago) | 40 | **40** ✓ |
 | Tipificación | WhatsApp | sin datos | **sin datos** (total 0) ✓ |
 | Tráfico Llamadas | Total/Contestadas/Abandonadas | 8.061 / 7.159 / 902 | **8.061 / 7.159 / 902** ✓ |
 | Tráfico WhatsApp | Total/Contestados/Abandonados | 7.305 / 7.109 / 196 | **7.305 / 7.109 / 196** ✓ |
@@ -9925,8 +9925,8 @@ Inasistencia).
   encabezados (el archivo real de Edwin trae su hoja como "Hoja1"). La
   columna EFECTIVIDAD del archivo nunca se guarda — siempre se recalcula,
   con advertencia en la confirmación si no coincide.
-- La fila "MICHELL GARCIA SERNA_falla" se deja TAL CUAL llega, sin
-  fusionarla con "MICHELL GARCIA SERNA" — pregunta pendiente para Edwin
+- La fila "[nombre omitido]_falla" se deja TAL CUAL llega, sin
+  fusionarla con "[nombre omitido]" — pregunta pendiente para Edwin
   (son la misma persona?), documentada en la guía de uso.
 - `public/js/mes-nombre-logic.js` (nuevo, compartido con el Tema B): mes
   en texto sin año infiere el año más reciente en que ese mes no es
@@ -9935,8 +9935,8 @@ Inasistencia).
 
 Control real (Sep-26, dado por Edwin/InCo): 20 filas, gestiones 18.566,
 agendas 8.319, efectividad del equipo 44,81 % (nunca 51,59 %, el promedio
-simple); 1er puesto Santiago Londoño Rúa 97,36 % (369/379), último Mariana
-Ramirez Cano 12,18 % (254/2.086).
+simple); 1er puesto [nombre omitido] 97,36 % (369/379), último [nombre omitido]
+12,18 % (254/2.086).
 
 ### Tema B — Efectividad de Citas Atendidas (PR #246)
 
@@ -10018,8 +10018,8 @@ la contraseña), por la interfaz normal de "Cargar Datos" → ORLANT:
 - Verificado en el dashboard real (API autenticada + capturas, fuera del
   repo en `bases edwin\capturas-produccion\fase111-efectividad\`):
   ranking con los 20 asesores, gestiones 18.566, agendas 8.319, efectividad
-  del equipo 44,81 %, 1er puesto Santiago Londoño Rúa 97,36 % (369/379),
-  último Mariana Ramirez Cano 12,18 % (254/2.086), la fila "..._falla"
+  del equipo 44,81 %, 1er puesto [nombre omitido] 97,36 % (369/379),
+  último [nombre omitido] 12,18 % (254/2.086), la fila "..._falla"
   presente y separada — **todo exacto contra el control de Edwin**.
   Efectividad de Citas: Ene-26 93,67 %, Feb-26 84,32 %, Mar-26 85,54 %,
   período 86,01 % (1.108/953) — exacto. El mes global (Ago-26, el que no
@@ -10062,8 +10062,8 @@ la contraseña), por la interfaz normal de "Cargar Datos" → ORLANT:
 
 ### Preguntas para Edwin
 
-- La fila "MICHELL GARCIA SERNA_falla" del archivo de Efectividad de
-  Agendamiento: es la misma persona que "MICHELL GARCIA SERNA" (y qué
+- La fila "[nombre omitido]_falla" del archivo de Efectividad de
+  Agendamiento: es la misma persona que "[nombre omitido]" (y qué
   significa el sufijo "_falla"), o son 2 asesores distintos?
 
 ### Estado final de la Fase 111
@@ -19628,11 +19628,11 @@ nombraba a una persona real: se rehízo con ejemplos inventados (el repo es púb
 
 **Nombre completo de la cuenta de Edwin (escritura autorizada, 06/11).** Por
 Administración › Usuarios › Editar, con la sesión de admin del usuario en Brave:
-solo «Nombre completo», «edwin» → «Edwin García». El script solo dejaba pasar UNA
+solo «Nombre completo», «edwin» → «[nombre omitido]». El script solo dejaba pasar UNA
 escritura (`PUT /api/users/<id>`) y solo si el rol, el usuario y los permisos eran
 idénticos y sin contraseña; comparado campo por campo antes y después: solo cambió
 `nombre` (permisos idénticos). El encabezado del Portal Supervisor, armado en
-pantalla con ese registro, muestra «Edwin García · SUPERVISOR».
+pantalla con ese registro, muestra «[nombre omitido] · SUPERVISOR».
 
 **SURA «PRÓXIMAMENTE» en el Portal Supervisor (PR #698).** Visto en esa misma
 vista: la lista del Portal Supervisor (`renderSupervisorClientsGrid`, session.js)
@@ -19654,7 +19654,7 @@ Local en Brave 1440/375, 6 roles, 0 errores.
 **Producción (1.140.3, solo lectura):** selector de clientes y Portal Supervisor
 (con el registro de la cuenta de Edwin, que tiene acceso a SURA) iguales a 1440 y
 375: ORLANT, MOBILIZE, CLINICA AURORA, HOSPITAL LA MARIA y SURA, ninguno
-«Próximamente»; encabezado «Edwin García»; SURA abre desde el selector; los 4
+«Próximamente»; encabezado «[nombre omitido]»; SURA abre desde el selector; los 4
 tableros sin vistas vacías ni scroll horizontal; 0 escrituras, 0 pedidos fallidos,
 0 errores de consola.
 
@@ -23217,9 +23217,9 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 - v1.300.0 en producción (PR #993; deploy a la primera; `/api/health` 1.300.0).
 - **Plantillas importadas** (Calidad › Plantillas, motor estándar, principales): Clínica Bivett (12 ítems), los 2 consultorios (la misma de Consultorios, 11 cada uno), Sascha Fitness (10), Infondo (11), Cartera (14).
-- **11 cuentas ASESOR** con contraseña temporal (cambio obligatorio al entrar); los `.txt` por campaña quedaron en el Escritorio del usuario, fuera del repo. Isabel Ruiz tiene una cuenta en cada consultorio; Beatriz Chica una en Infondo y otra en Cartera; Susana Rico de Infondo es una cuenta aparte de la de Hospital La María (pendiente: Edwin confirma si es la misma persona).
+- **11 cuentas ASESOR** con contraseña temporal (cambio obligatorio al entrar); los `.txt` por campaña quedaron en el Escritorio del usuario, fuera del repo. [persona A] tiene una cuenta en cada consultorio; [persona B] una en Infondo y otra en Cartera; [persona C] de Infondo es una cuenta aparte de la de Hospital La María (pendiente: Edwin confirma si es la misma persona).
 - **Monitoreos cargados** con la carga masiva: Bivett 3, Sascha Fitness 109 (42 WhatsApp/chat, 67 correo; 2 fechas mal escritas saltadas), Infondo 96, Cartera 95 (sin la fila de 2023-10). Todos enlazados a su cuenta (0 sin usuario). El de Consultorios **no se cargó** hasta que Edwin diga de qué consultorio es.
-- **Hospital La María:** los 2 archivos se volvieron a subir para completar la Codificación. Solo se actualizaron filas existentes (0 nuevas): siguen 16 en Sede 33 y 33 en Castilla, y las 49 tienen la codificación. Los 4 de Camila Zapata Ríos siguen sin usuario.
+- **Hospital La María:** los 2 archivos se volvieron a subir para completar la Codificación. Solo se actualizaron filas existentes (0 nuevas): siguen 16 en Sede 33 y 33 en Castilla, y las 49 tienen la codificación. Los 4 de [nombre omitido] siguen sin usuario.
 - **Pendiente:** el formulario «Calificar» solo muestra el selector de canal en ORLANT (`canal` no es un campo de plantilla), así que un monitoreo de Sascha calificado a mano queda como «Llamada». Hoy «Correo» solo llega por la carga masiva.
 
 ### Fase B1 — merge (30/11/2026, PR #902, v1.301.0)

@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.5 — Diciembre 2026
+
+**Limpieza interna: sin nombres de personas reales en ejemplos y pruebas.** Unos ejemplos del código y de las pruebas automáticas usaban nombres de personas reales; ahora usan nombres inventados, y en la bitácora interna esos nombres quedaron como «[nombre omitido]». La plataforma funciona igual y los datos no cambian. En la «Guía de uso», el contacto de «A quién escribir si algo falla» ahora es el área de sistemas.
+
 ## v1.322.4 — Diciembre 2026
 
 **ORLANT: «Equidad profesionales» se ve completa en el celular.** En pantallas angostas, las tarjetas «¿Cómo está el reparto?» y «Citas por profesional vs. promedio equitativo» quedaban más anchas que la pantalla y se cortaban: el texto, la leyenda y el título quedaban a medias. Ahora caben en la pantalla, y la gráfica y la tabla «Citas por entidad» se deslizan de lado dentro de su tarjeta (también con las flechas del teclado). En el computador se ve igual.
