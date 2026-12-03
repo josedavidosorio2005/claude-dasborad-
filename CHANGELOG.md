@@ -7,9 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## v1.319.1 — Diciembre 2026
+## v1.320.1 — Diciembre 2026
 
 **ORLANT: la lista de usuarios que no cuentan en la Ocupación pasa a la configuración.** Los nombres ya no están en el código público; se guardan en la configuración del servidor y se pueden cambiar sin tocar el programa. La pestaña se ve igual.
+
+## v1.320.0 — Diciembre 2026
+
+**ORLANT: pestaña Ocupación más simple.** Cambio de Edwin (03/12):
+- La gráfica de arriba vuelve a mostrar la ocupación general por mes, en el tiempo (ya no se separa por línea).
+- «Ocupación por asesor» es una línea con los asesores en el eje de abajo (nombre completo) y su porcentaje de los meses elegidos encima de cada punto. «Ver datos» sigue dando la tabla.
+- En esta pestaña solo queda el filtro de meses; los demás filtros (línea, fechas y granularidad) no se muestran aquí.
 
 ## v1.319.0 — Diciembre 2026
 

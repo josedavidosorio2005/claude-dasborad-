@@ -924,6 +924,9 @@ tbody td{padding:10px 16px;font-size:var(--fs-body);color:var(--c-text);}
   #gd-modal .gd-subtab-btn{min-height:44px;}
   #gd-modal .gd-filtros-plegables input[type="checkbox"]{width:22px;height:22px;}
 }
+/* Fase OC6 (Edwin, 03/12/2026): en la sub-pestaña «Ocupación» de ORLANT solo queda el filtro de meses: sin los
+   filtros del panel (línea, fechas, granularidad), su botón «Filtros (N)» del celular ni el texto del rango. */
+.tv-solo-meses .trafico-filtros,.tv-solo-meses .gd-filtros-toggle,.tv-solo-meses [id^="tv-rango-"]{display:none !important;}
 /* Fase 152 (B9): "Ver datos" -- boton discreto bajo cada grafica (objetivo
    tactil >= 44 px en pantallas tactiles, ver regla de objetivos tactiles) y
    tabla con su propio scroll horizontal. */
