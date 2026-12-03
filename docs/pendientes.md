@@ -184,7 +184,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Decide el usuario con Edwin. Los nombres se ven solo en la plataforma, nunca en el repo.
 - ~~**Nombre completo de la cuenta de Edwin**~~ — **HECHO** (06/11, con tu OK):
   por Administración › Usuarios › Editar, solo el campo «Nombre completo»
-  («edwin» → «Edwin García»); usuario, rol, estado y permisos sin cambio. El
+  («edwin» → «[nombre omitido]»); usuario, rol, estado y permisos sin cambio. El
   encabezado del Portal Supervisor lo muestra. Detalle en
   `docs/historico/progress-fases.md` (Fase 281).
 

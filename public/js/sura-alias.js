@@ -6,7 +6,7 @@
 
 var _sa = { cliente: null, alias: {}, nombres: [], gen: 0 };
 
-// «lina_maria_piedrahita_parra» → «Lina Maria Piedrahita Parra» (solo para mostrar).
+// «alfa_beta_gamma_delta» → «Alfa Beta Gamma Delta» (solo para mostrar).
 function suraAliasBonito(n) {
   return String(n || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
 }

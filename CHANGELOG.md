@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.322.5 — Diciembre 2026
+
+**Limpieza interna: sin nombres de personas reales en ejemplos y pruebas.** Unos ejemplos del código y de las pruebas automáticas usaban nombres de personas reales; ahora usan nombres inventados, y en la bitácora interna esos nombres quedaron como «[nombre omitido]». La plataforma funciona igual: no cambia nada de lo que se ve ni de los datos.
+
 ## v1.322.1 — Diciembre 2026
 
 **Gestión STA: «Gestiones por día» legible en el celular.** En pantallas angostas la gráfica salía muy pequeña; ahora mantiene su tamaño y se desliza de lado para ver todos los días.

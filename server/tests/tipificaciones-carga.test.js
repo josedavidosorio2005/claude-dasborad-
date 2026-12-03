@@ -142,20 +142,20 @@ test('filtros de agente y skill se respetan de forma independiente', async () =>
   await request(app).post('/api/calidad/tipificacion/carga').set(auth(admin)).send({
     campana: 'ORLANT', canal: 'LLAMADAS',
     filas: [
-      fila({ 0: 'SARA RAMIREZ LOPEZ', 1: '2025-10-05', 4: tip, 5: 'LLAMADAS DE SALIDA' }),
+      fila({ 0: 'ASESOR PRUEBA UNO', 1: '2025-10-05', 4: tip, 5: 'LLAMADAS DE SALIDA' }),
       fila({ 0: 'OTRO ASESOR', 1: '2025-10-05', 4: tip, 5: 'LLAMADAS DE SALIDA' }),
-      fila({ 0: 'SARA RAMIREZ LOPEZ', 1: '2025-10-05', 4: tip, 5: 'CALL INBOUND ORLANT 3P' }),
+      fila({ 0: 'ASESOR PRUEBA UNO', 1: '2025-10-05', 4: tip, 5: 'CALL INBOUND ORLANT 3P' }),
     ],
   });
-  const porAgente = await request(app).get('/api/calidad/tipificacion/por-tipo?campana=ORLANT&canal=LLAMADAS&mes=2025-10&agente=' + encodeURIComponent('SARA RAMIREZ LOPEZ')).set(auth(admin));
+  const porAgente = await request(app).get('/api/calidad/tipificacion/por-tipo?campana=ORLANT&canal=LLAMADAS&mes=2025-10&agente=' + encodeURIComponent('ASESOR PRUEBA UNO')).set(auth(admin));
   const total1 = porAgente.body.datos.filter((r) => r.tipificacion === tip).reduce((a, r) => a + r.cantidad, 0);
-  assert.equal(total1, 2, 'solo las 2 filas de SARA, sin importar el skill');
+  assert.equal(total1, 2, 'solo las 2 filas de ASESOR, sin importar el skill');
 
   const porSkill = await request(app).get('/api/calidad/tipificacion/por-tipo?campana=ORLANT&canal=LLAMADAS&mes=2025-10&skill=' + encodeURIComponent('LLAMADAS DE SALIDA')).set(auth(admin));
   const total2 = porSkill.body.datos.filter((r) => r.tipificacion === tip).reduce((a, r) => a + r.cantidad, 0);
   assert.equal(total2, 2, 'solo las 2 filas de LLAMADAS DE SALIDA, sin importar el agente');
 
-  const combinado = await request(app).get('/api/calidad/tipificacion/por-tipo?campana=ORLANT&canal=LLAMADAS&mes=2025-10&agente=' + encodeURIComponent('SARA RAMIREZ LOPEZ') + '&skill=' + encodeURIComponent('LLAMADAS DE SALIDA')).set(auth(admin));
+  const combinado = await request(app).get('/api/calidad/tipificacion/por-tipo?campana=ORLANT&canal=LLAMADAS&mes=2025-10&agente=' + encodeURIComponent('ASESOR PRUEBA UNO') + '&skill=' + encodeURIComponent('LLAMADAS DE SALIDA')).set(auth(admin));
   const total3 = combinado.body.datos.filter((r) => r.tipificacion === tip).reduce((a, r) => a + r.cantidad, 0);
   assert.equal(total3, 1, 'solo la fila que cumple los 2 filtros a la vez');
 });

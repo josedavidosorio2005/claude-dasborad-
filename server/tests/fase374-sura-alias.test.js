@@ -23,8 +23,8 @@ const put = (valor, t = tAdmin) => request(app).put(`${API}/config/agalias`).set
 const hist = () => db.prepare("SELECT detalle FROM historial WHERE accion = 'SURA_ALIAS_ASESOR' ORDER BY id DESC").all();
 
 test('normalizado igual al del tablero', () => {
-  assert.equal(sura.normAsesor('  Lina   Piedrahita '), 'lina_piedrahita');
-  assert.equal(sura.normAsesor('LÍNA MARÍA Piedrahíta'), 'lina_maria_piedrahita');
+  assert.equal(sura.normAsesor('  Alfa   Gamma '), 'alfa_gamma');
+  assert.equal(sura.normAsesor('ÁLFA BÉTA Gámma'), 'alfa_beta_gamma');
   assert.deepEqual(sura.difAlias({ a: 'b', c: 'd' }, { a: 'x', e: 'f' }), ['+ a → x', '+ e → f', '− c']);
 });
 
@@ -48,8 +48,8 @@ test('interfaz: tabla y sugerencias escapadas, nombres bonitos', () => {
   global.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try {
     const UI = require(path.join(__dirname, '..', '..', 'public', 'js', 'sura-alias.js'));
-    assert.equal(UI.suraAliasBonito('lina_maria_x'), 'Lina Maria X');
-    assert.equal(UI.suraAliasNorm(' Lína  María '), 'lina_maria');
+    assert.equal(UI.suraAliasBonito('alfa_beta_x'), 'Alfa Beta X');
+    assert.equal(UI.suraAliasNorm(' Álfa  Béta '), 'alfa_beta');
     const h = UI.suraAliasHtml({ 'a_<b>': 'c_d' }, ['n_<i>']);
     assert.ok(h.includes('A &lt;b&gt;') && !h.includes('<b>') && h.includes('N &lt;i&gt;') && h.includes('C D'));
     assert.ok(UI.suraAliasHtml({}, []).includes('Sin alias todavía'));
