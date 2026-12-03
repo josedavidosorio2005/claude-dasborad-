@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.321.0 — Diciembre 2026
+
+**Gestión STA: «Gestiones por día» con todos los días.** La gráfica muestra cada día del rango con su fecha, también sábados y domingos (en 0 si no hubo gestión). Si las fechas no caben, se giran; en el celular la gráfica se desliza de lado. Los días que aún no llegan ya no aparecen en 0: la línea termina en hoy.
+
 ## v1.320.3 — Diciembre 2026
 
 **ORLANT: Ocupación sin cuentas duplicadas.** Cuando un asesor usó en Wolkvox una cuenta de respaldo (la que termina en «_falla»), sus días ahora se suman a su cuenta normal: sale una sola vez en la gráfica por asesor, con su ocupación de todos esos días. No se borró nada.
