@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.324.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.324.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,7 +55,7 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
-- **04/12/2026 (v1.324.0–1.324.1), plan del usuario:**
+- **04/12/2026 (v1.324.0–1.324.2), plan del usuario:**
   - **Aurora real con la API (Fase AUR1, #1059, 1.324.0):**
     - Revisada antes del merge. Se arregló que las rutas de Wolkvox no reconocían «CLINICA AURORA»: estado,
       «Ejecutar ahora» y la lista de agentes daban 404.
@@ -80,6 +80,9 @@ narrativo de cada fase, fase por fase, vive en
     asesor» de septiembre ya tienen su asesor (cruce con el CDR de septiembre por el ID de llamada) y una asesora nueva
     pasó a Línea 3P en la Clasificación de asesores. «Cumplimiento individual» sale vacío porque no hay metas
     configuradas (no es un error).
+  - **Historial de WhatsApp de Aurora (#1063, 1.324.2):** ya no dice «-N de otros agentes fuera» (real y réplica). La
+    cuenta se hace sobre los mismos chats de la Tipificación (entrada + salida de la AU17). Solo el texto; los datos no
+    cambian. Prueba nueva con Wolkvox falso.
 - **Cierre del 03/12/2026 (v1.322.2–1.323.0):**
   - **Revisión técnica**, 4 PRs apilados, mergeados uno a uno con CI verde y `--match-head-commit`, cada uno
     verificado en `/api/health`:
@@ -740,6 +743,7 @@ mismo orden):
 - Plan Aurora real — conectar la Clínica Aurora real a la API como la réplica: SSM, noviembre, costo en consultas, meses por pestaña (solo plan, docs/plan-aurora-real-api.md, 2026-12-03)
 - Fase AUR1 — Aurora real con la API de Wolkvox (como su réplica, desde diciembre, 7:00 con el día anterior), panel y lista propia de agentes de Inconexión para el administrador (#1059, v1.324.0, 2026-12-04)
 - Revisión 03/12 (arreglo) — SURA › Tipificaciones en el celular: nombres completos y barras visibles (#1060, v1.324.1, 2026-12-04)
+- Revisión 04/12 (arreglo) — Historial de WhatsApp de Aurora (real y réplica) sin «-N de otros agentes fuera»: la cuenta incluye los chats de salida (#1063, v1.324.2, 2026-12-04)
 - 04/12 — Calidad de ORLANT: los 16 «Sin asesor» de septiembre corregidos con el CDR (ruta de la Fase 333) y una asesora a Línea 3P; «Cumplimiento individual» vacío por falta de metas (sin código, 2026-12-04)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)

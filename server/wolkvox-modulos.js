@@ -871,7 +871,10 @@ function filtrarChatsAurora(db, dest, data, mapa) {
   // Fase AU17 (Edwin, 02/12/2026): la Tipificación también lleva los chats de SALIDA (código de skill 0) de los agentes de
   // Inconexión, para que el WhatsApp de salida aparezca (antes se descartaban como «otras skills»). El Tráfico no cambia.
   const salidaConAgente = data.filter((r) => String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim() === '0' && !_vacio(_v(r || {}, 'agent_name')));
-  const deInconexion = elegidos.size ? conAgente.concat(salidaConAgente).filter((r) => elegidos.has(AG.norm(_v(r, 'agent_name')))) : [];
+  // Revisión del 04/12/2026: «de otros agentes fuera» se cuenta sobre estos mismos chats (entrada + salida). Antes se
+  // restaba solo de los de entrada y el Historial decía «-188». Solo cambia el texto: la hoja es la misma.
+  const candidatos = conAgente.concat(salidaConAgente);
+  const deInconexion = elegidos.size ? candidatos.filter((r) => elegidos.has(AG.norm(_v(r, 'agent_name')))) : [];
   // La hoja de Tipificación lleva SOLO estas columnas (ni cliente, ni teléfono, ni comentarios).
   const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(deInconexion.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
     if (api === 'skill_name') { const id = String(_v(r, 'skill_id')).trim(); return mapa.get(id) || (id === '0' ? 'WHATSAPP DE SALIDA' : ''); }
@@ -880,7 +883,7 @@ function filtrarChatsAurora(db, dest, data, mapa) {
   })));
   return {
     data: enSkill,
-    tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: conAgente.length - deInconexion.length },
+    tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: candidatos.length - deInconexion.length },
   };
 }
 // Fase N15 (Edwin, 01/12/2026): ORLANT real. La Tipificación de WhatsApp sale de chat_1 («1. Chats»), todos los chats y

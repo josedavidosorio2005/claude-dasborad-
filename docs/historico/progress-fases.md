@@ -23981,3 +23981,25 @@ paso a las 10:42:52). Sin código, sin versión nueva y sin recargar ninguna bas
   - llamadas: 3P de 2.125 a 2.160 y «Sin clasificar» de 35 a 0;
   - WhatsApp: 3P de 634 a 647 y «Sin clasificar» de 13 a 0;
   - los totales no cambian (6.281 y 3.334).
+
+## 04/12/2026: Historial de WhatsApp de Aurora sin «-N de otros agentes fuera» (#1063, v1.324.2)
+
+Pedido del usuario (04/12): terminar el arreglo que quedó a medio hacer en la rama `revision-04dic-historial-wa-aurora`
+(cambios sin commit), con una prueba, y mergearlo después del #1062.
+
+- **Qué pasaba:** en la primera corrida de la Aurora real, la línea de WhatsApp del Historial decía «-188 de otros
+  agentes fuera», en la real y en la réplica. Desde la AU17, la Tipificación de WhatsApp toma los chats con asesor de
+  los 3 skills de Edwin **más** los de salida (código de skill 0). Pero «otros agentes» restaba ese total solo de los
+  de entrada, y daba negativo.
+- **Arreglo** (`filtrarChatsAurora`, `server/wolkvox-modulos.js`): la cuenta se hace sobre los mismos chats que se
+  filtran (entrada + salida). La hoja de Tipificación, los datos y las cifras de los tableros no cambian. El ORLANT real
+  no usa esta función.
+- **Prueba nueva** (`server/tests/revision-04dic-historial-wa-otros-agentes.test.js`, Wolkvox falso, agentes y datos
+  inventados):
+  - en la real y en la réplica, con 7 chats con asesor (3 de entrada y 4 de salida) y 5 de la asesora de Inconexión,
+    dice «2 de otros agentes fuera» (antes, «-2»);
+  - la Tipificación guardada es la de antes;
+  - sin chats de salida, la cuenta no cambia.
+- Suite local completa: 3.936 pruebas OK, 1 saltada, 0 fallas. CI del PR en verde (Node 24 + docker-build).
+- Sin escrituras en producción ni recargas de bases. El texto nuevo se verá en la próxima corrida de la Aurora real
+  (05/12, 7:00).
