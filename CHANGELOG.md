@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.326.0 — Diciembre 2026
+
+- **Clínica Aurora › Gestión líneas internas › Flujo WhatsApp de entrada (pedido de Edwin, 04/12):** ya puede llenarse
+  solo con la conexión a Wolkvox, desde diciembre. Toma las 5 áreas (las colas cuyo nombre empieza por «AREA»:
+  Enfermería, Farmacia, Patología, Programación y Reportes Médicos) del mismo reporte «3. Llamadas y nivel de servicio
+  por día» que ya se descarga cada mañana para el Flujo, así que **no gasta consultas nuevas**. Queda un registro por día y
+  por área, y los botones de área funcionan igual que con la carga manual. Noviembre y los meses anteriores no cambian, y
+  la carga manual sigue funcionando. Se enciende desde la configuración de Wolkvox (lo hace el administrador).
+
 ## v1.325.1 — Diciembre 2026
 
 - **Clínica Aurora › Tipificación › WhatsApp (pedido de Edwin, 04/12):** ahora muestra solo las 3 colas del Tráfico de

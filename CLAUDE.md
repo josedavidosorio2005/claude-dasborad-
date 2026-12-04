@@ -474,6 +474,18 @@ asumir en qué quedó una fase anterior.
     consultan nada), más **su propia lista de agentes de Inconexión**, aparte de la de la réplica. Con la lista vacía,
     la Tipificación no se escribe. Nunca `skill_7` ni el diagnóstico del AHT.
   - Otro cliente u otro reporte = autorización nueva por escrito.
+- **Excepción escrita (pedidos de Edwin en la reunión del 04/12/2026, transmitidos por escrito por el usuario):**
+  «Gestión líneas internas» de la **Aurora real** con la API, **sin consultas nuevas** (reutiliza las descargas de
+  `skill_1`, `cdr_1` y `chat_1` que la Aurora real ya hace) y **solo desde diciembre de 2026** (noviembre y antes,
+  manuales, no se tocan):
+  - Flujo WhatsApp de entrada (`aurora_li_flujo`): las skills de `skill_1` cuyo nombre empieza por «AREA», un registro por
+    día y por área, con el lector de la carga manual (`server/wolkvox-lineas-internas.js`, v1.326.0).
+  - CDR llamadas y CDR WhatsApp de líneas internas (`cdr_1` y `chat_1`): solo las filas cuyo AGENT_NAME esté en la lista
+    de líneas internas, que se guarda en la base (editable en el panel de Wolkvox), nunca en el código; sin distinguir
+    mayúsculas ni tildes.
+  - Reemplaza solo los días que trae la descarga, con respaldo; la carga manual sigue funcionando. Se enciende añadiendo
+    `lineas_internas` a `WOLKVOX_AURORA_REAL_MODULOS` en SSM (lo hace el usuario). Otro cliente u otro reporte =
+    autorización nueva por escrito.
 - **Réplica «CLINICA AURORA PRUEBAS API» RETIRADA (pedido del usuario, 04/12/2026, v1.325.0):** el usuario la apagó en
   SSM (`WOLKVOX_AURORA_AUTO_ACTIVO=0`) y la Aurora real queda como la única. La migración
   `ret04dic_retirar_replica_aurora_v1` pone `activo = 0` en su fila de `clientes_registro`: ese es el ÚNICO valor que la
