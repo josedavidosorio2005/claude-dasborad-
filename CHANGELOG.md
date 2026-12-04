@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.1 — Diciembre 2026
+
+- **Tableros más rápidos (pedido de Edwin):** tres arreglos para que los tableros carguen más rápido, sobre todo en las
+  horas en que las asesoras trabajan en Gestión STA:
+  - cada vez que una asesora codificaba un caso en STA, se borraba la memoria de respuestas de todos los tableros y la
+    siguiente persona tenía que esperar a que se volvieran a calcular. Ahora STA ya no la borra;
+  - el navegador guarda los archivos de la plataforma hasta la próxima versión, en vez de volver a pedirlos cada 5
+    minutos. Cuando sale una versión nueva, se descargan solos otra vez;
+  - «Total tráfico» también queda en esa memoria, como las demás pestañas.
+  No cambia ningún dato ni ninguna cifra.
+
 ## v1.327.0 — Diciembre 2026
 
 - **Clínica Aurora › Gestión líneas internas › CDR llamadas y WhatsApp (pedido de Edwin, 04/12):** también pueden llenarse
