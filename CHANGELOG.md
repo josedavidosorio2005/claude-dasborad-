@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.324.2 — Diciembre 2026
+
+- **Wolkvox de la Clínica Aurora (solo el administrador):** en el Historial, la carga de WhatsApp ya no muestra un
+  número negativo de «otros agentes fuera» (decía, por ejemplo, «-188»). Ahora cuenta bien los chats de asesores que
+  no son de Inconexión, también los de salida. Pasa igual en la Aurora real y en su réplica de pruebas. Solo cambia
+  ese texto: los datos y las cifras de los tableros no cambian.
+
 ## v1.324.1 — Diciembre 2026
 
 - **SURA › Tipificaciones en el celular:** en «Resultados por cantidad» los nombres se ven completos (antes salían
