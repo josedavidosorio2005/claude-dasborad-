@@ -23,6 +23,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   y la réplica solo el código 0 (188). Esas colas también suman en el Tráfico de WhatsApp de entrada. ¿Cuál regla queda?
 - **Técnico (bajo):** el texto del Historial de WhatsApp de Aurora dice «-N de otros agentes fuera» (resta mal los chats
   de salida de la AU17). Solo el texto; los datos están bien.
+- **Calidad de ORLANT, hecho el 04/12 (sin código):** los 16 «Sin asesor» de septiembre corregidos y una asesora a
+  Línea 3P (detalle en `docs/historico/progress-fases.md`).
 
 ## Estado al 03/12/2026, cierre (producción 1.323.0)
 
@@ -387,15 +389,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   (solo lectura, sin calificar ninguna llamada de prueba). Para ver la hora de las encuestas ya
   cargadas, el supervisor debe volver a subir agosto, septiembre y octubre de Encuesta.
 
-- **ORLANT, Calidad: 16 monitoreos de septiembre «Sin asesor»** (Fases 332–333, 11/11) — de los 32
-  con «Invalid Date», los 16 de octubre se corrigieron (solo el asesor) cruzando con el Excel de
-  octubre del equipo; los 16 de septiembre (carga del 07/10) no tienen Excel con qué cruzarlos y
-  quedan como están en la base, en pantalla «Sin asesor» (cuentan en el total y en el promedio, no
-  como un asesor). Decisión del usuario: no se piden archivos ni se vuelve a subir el mes. Si algún
-  día aparece el Excel de septiembre, se corrigen con la misma ruta acotada
-  (`PUT /monitoreos/:id/asesor`, solo administrador).
-
 ## 2. Esperando una respuesta de Edwin
+
+- **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
+  - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».
+  - Aunque haya metas, las cargas masivas de la cuenta maestra no traen el usuario evaluador (ORLANT sep–oct, HLM nov
+    y otras campañas) y darían 0 %. Propuesta: contar también por el nombre del evaluador, como «solo lo mío».
+  - Cómo se cierra: el usuario lo habla con Edwin; no se hace sin su OK.
 
 - **Plan de acción de ORLANT — preguntas para el lunes 23/11** (anotado el 21/11/2026) — Prioridad ALTA (entregas 27/11 y 30/11).
   - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (en producción desde v1.301.0, PR #902, mergeado el 30/11 con autorización del usuario; las preguntas siguen abiertas). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:
