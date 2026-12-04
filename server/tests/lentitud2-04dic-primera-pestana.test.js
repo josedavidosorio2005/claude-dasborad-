@@ -68,7 +68,7 @@ test('El flujo de _gdBootstrap: dibujo temprano, final igual que antes y sin red
   const boot = cuerpo('async function _gdBootstrap(conservar)');
   // Solo al abrir (no al «Actualizar datos»), apenas terminan Tráfico de Llamadas y los umbrales.
   assert.match(boot, /var tabTemprana = conservar \? null : _gdPrimeraPestanaTemprana\(\);/);
-  assert.match(boot, /Promise\.all\(\[tareaUmbrales\.catch\(function\(\)\{\}\)\]\.concat\(Object\.keys\(tareasTrafico\)/);
+  assert.match(boot, /Promise\.all\(\[tareaUmbrales\.catch\(function\(\)\{\}\), tareaUltimaActualizacion\]\.concat\(Object\.keys\(tareasTrafico\)/, 'también «Última actualización» (cabecera): sin ella las pestañas saltaban');
   assert.match(boot, /if\(bootstrapListo \|\| _gd\.generacion !== generacion\) return;/);
   // Al terminar todo: mismos cálculos de siempre (meses, pestañas visibles, pestaña elegida)...
   assert.match(boot, /await Promise\.all\(tareasBootstrap\);\n  bootstrapListo = true;/);

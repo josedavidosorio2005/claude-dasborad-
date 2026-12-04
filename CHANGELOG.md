@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.5 — Diciembre 2026
+
+- **Arreglo:** al abrir un tablero, la barra de pestañas a veces bajaba unos píxeles un instante después de aparecer
+  (llegaba tarde la «Última actualización» de la cabecera). Ahora la primera pestaña espera también ese dato.
+
 ## v1.327.4 — Diciembre 2026
 
 - **Las páginas pesan menos al abrir:** el lector de Excel de la plataforma (casi 1 MB) ya no se descarga cada vez que

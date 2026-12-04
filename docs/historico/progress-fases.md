@@ -24218,3 +24218,10 @@ del servidor fría (después de un deploy).
 | Pestañas de ORLANT | 11 | las mismas 11 |
 
 - Las demás peticiones dependen de la carga del servidor en ese momento (antes, varias tardaron 2–4 s).
+
+**Arreglo (#1073, 1.327.5).** En el PR de la bitácora, el job `pantallas` de CI falló: «salto de pestañas» al abrir
+ORLANT (la barra pasó de 161 a 165 px). Era intermitente: en #1071 y #1072 había pasado.
+- **Causa:** el dibujo temprano pintaba la cabecera antes de que llegara «Última actualización». Al llegar, la cabecera
+  crecía y movía las pestañas.
+- **Arreglo:** el dibujo temprano espera también esa petición, que es pequeña.
+- **Prueba:** `lentitud2-04dic-primera-pestana.test.js` lo exige.
