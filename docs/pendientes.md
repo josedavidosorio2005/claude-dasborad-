@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 04/12/2026 (producción 1.324.1)
+## Estado al 04/12/2026 (producción 1.324.2)
 
 - **Mergeados el 04/12** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
   - #1059, Aurora real con la API (1.324.0), apagada hasta que el usuario cree el SSM;
@@ -21,8 +21,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   la primera corrida automática de la real (05/12, 7:00). La comparación del 01 al 03/12 cuadró en todo lo que trae la API.
 - **Para Edwin:** el WhatsApp de salida de la Aurora real cuenta el código 0 + las colas 4062/4063 (507 del 01 al 03/12)
   y la réplica solo el código 0 (188). Esas colas también suman en el Tráfico de WhatsApp de entrada. ¿Cuál regla queda?
-- **Técnico (bajo):** el texto del Historial de WhatsApp de Aurora dice «-N de otros agentes fuera» (resta mal los chats
-  de salida de la AU17). Solo el texto; los datos están bien.
+- **Técnico, hecho el 04/12 (#1063, 1.324.2):** el Historial de WhatsApp de Aurora ya no dice «-N de otros agentes
+  fuera»; la cuenta incluye los chats de salida de la AU17. Solo el texto; los datos no cambian.
 - **Calidad de ORLANT, hecho el 04/12 (sin código):** los 16 «Sin asesor» de septiembre corregidos y una asesora a
   Línea 3P (detalle en `docs/historico/progress-fases.md`).
 
