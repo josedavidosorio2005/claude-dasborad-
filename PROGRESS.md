@@ -55,6 +55,17 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **Revisión rápida, solo lectura (04/12/2026, 16:42–16:58, v1.327.5):**
+  - **Tableros en producción (ORLANT, Aurora con «Gestión líneas internas», Mobilize, SURA y Calidad, a 1440 px):**
+    **no se hizo**. El script quedó listo (solo GET, sin recargar), pero no hubo inicio de sesión en Brave antes de las
+    16:58. Queda pendiente para el 05/12.
+  - **Corrida de las 7:00 del 05/12, revisada en el código** (`server/wolkvox-auto.js`, reloj `horasProgramadas` del
+    ORLANT real): primero corre el ORLANT real y después la Aurora real, con el día anterior. Cada uno lee su
+    interruptor y su lista de módulos de SSM justo antes de correr. La réplica de Aurora solo corre con
+    `WOLKVOX_AURORA_AUTO_ACTIVO=1`, y el usuario la dejó en `0` el 04/12 (además, está retirada: `activo = 0`).
+    `lineas_internas` está en `WOLKVOX_AURORA_REAL_MODULOS` según la bitácora del 04/12 (lo puso el usuario).
+  - **Sin verificar en vivo:** el estado de los interruptores por `/api/wolkvox/estado` necesita sesión, y SSM no se
+    leyó (pedido del usuario). Confirmarlo en el Historial después de las 7:00 del 05/12.
 - **Lentitud, parte 2 (04/12/2026, v1.327.2–1.327.5, #1070–#1073):** sin funciones nuevas ni cambios de datos.
   - **#1070:** Equidad y STA deciden si se muestra su pestaña con `/hay` (sí o no), sin descargar sus datos.
   - **#1071:** la primera pestaña del tablero (Tráfico de Llamadas) se dibuja apenas llegan sus datos; al final, mismas
