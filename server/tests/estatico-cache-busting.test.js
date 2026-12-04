@@ -69,5 +69,8 @@ test('la URL versionada de un script sirve el archivo real (la query string no r
   assert.equal(versionado.status, 200);
   assert.equal(sinVersion.status, 200);
   assert.equal(versionado.text, sinVersion.text, 'el contenido debe ser identico con o sin ?v=');
-  assert.equal(versionado.headers['cache-control'], 'public, max-age=300');
+  // Lentitud (pedido del usuario, 04/12/2026, punto 4): con el ?v= de este proceso, un año e inmutable (el próximo deploy
+  // cambia el ?v=); sin ?v=, 5 minutos como siempre.
+  assert.equal(versionado.headers['cache-control'], 'public, max-age=31536000, immutable');
+  assert.equal(sinVersion.headers['cache-control'], 'public, max-age=300');
 });
