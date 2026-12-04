@@ -197,7 +197,7 @@ test('rutas: solo el administrador completo; otros roles 403 aunque tengan el pe
 
 test('rutas: el Mobilize real y los demas clientes no tienen conexion (404), ni para el admin', async () => {
   const antes = falso.llamadas;
-  for (const c of [/* Fase N15: el ORLANT real ya tiene panel */ 'SURA', /* Fase W10: el MOBILIZE real ya tiene panel */ 'CLINICA AURORA', 'NO EXISTE', '']) {
+  for (const c of [/* Fase N15: el ORLANT real ya tiene panel */ 'SURA', /* Fase W10: el MOBILIZE real ya tiene panel */ /* Fase AUR1: la Aurora real también */ 'HOSPITAL LA MARIA', 'NO EXISTE', '']) {
     const e = await request(app).get('/api/wolkvox/estado?campana=' + encodeURIComponent(c)).set(H(admin));
     assert.equal(e.status, 404, c);
     const p = await request(app).post('/api/wolkvox/probar').set(H(admin)).send({ campana: c });

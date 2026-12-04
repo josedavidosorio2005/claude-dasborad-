@@ -34,7 +34,10 @@ test('ruta: Aurora pide esperar 2 min; ORLANT réplica, 10 min', async () => {
   const o2 = await ej('ORLANT PRUEBAS API');
   assert.equal(o2.status, 429);
   assert.match(o2.body.error, /^Espera 10 min/);
-  // El Aurora real no tiene «Ejecutar ahora».
-  assert.equal((await ej('CLINICA AURORA')).status, 404);
+  // Fase AUR1: antes 404; la Aurora real sí tiene «Ejecutar ahora», pero sin la espera corta de la réplica (comparten la
+  // operación AURORA, así que espera los 10 min de siempre).
+  const real = await ej('CLINICA AURORA');
+  assert.equal(real.status, 429);
+  assert.match(real.body.error, /^Espera 10 min/);
   rutaWv._reiniciarEspera();
 });

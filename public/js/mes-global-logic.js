@@ -309,7 +309,7 @@ var GD_TIPOS_SIGUEN_MESES = ['kpi_row', 'line', 'bar', 'area', 'pie', 'combo', '
 // Fase E2 (Edwin, reunión 02/12/2026): en ORLANT el filtro de meses va DENTRO de cada pestaña (como SURA y
 // Calidad), con selección múltiple, y sale del encabezado. Cada pestaña recuerda sus meses. STA, Calidad y
 // Equidad quedan como estaban (sin filtro de meses propio).
-var GD_CLIENTES_MESES_POR_PESTANA = ['ORLANT'];
+var GD_CLIENTES_MESES_POR_PESTANA = ['ORLANT', 'CLINICA AURORA']; // Fase AUR1: + Aurora real
 var GD_TIPOS_SIN_MESES_POR_PESTANA = ['sta_resumen_panel', 'calidad_kpis', 'calidad_pie', 'calidad_bar_asesores', 'calidad_resumen_panel', 'calidad_monitoreos_panel', 'equidad_panel'];
 function gdMesesPorPestanaCliente(cliente) { return GD_CLIENTES_MESES_POR_PESTANA.indexOf(String(cliente || '')) !== -1; }
 function gdTabConMesesPropios(cliente, tab) {

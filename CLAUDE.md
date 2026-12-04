@@ -455,6 +455,25 @@ asumir en qué quedó una fase anterior.
     sin copiar ni modificar nada, con la nota «datos de la Clínica Aurora real (solo lectura)». La réplica no tiene
     casillas de carga para esas bases (sus módulos no cambian). Es la única excepción a «ningún panel de la réplica lee
     la Aurora real» (prueba de AU1, relajada solo para esas 3 pestañas). Total tráfico de Aurora no muestra citas.
+- **Excepción escrita (AUTORIZADA POR EDWIN, transmitida por escrito por el usuario el 03/12/2026; Fase AUR1, plan en
+  `docs/plan-aurora-real-api.md`):** la consulta automática puede pedir a Wolkvox (operación de Aurora, token
+  `WOLKVOX_AURORA_TOKEN`) y REEMPLAZAR en la **Aurora real** («CLINICA AURORA») lo mismo que en su réplica (mapeo de
+  Edwin, AU2–AU16):
+  - Flujo (`skill_1`, LINEA DE ENTRADA; espera = ASA y AHT desde `cdr_1`), Tráfico de WhatsApp de sus 3 colas, Nivel de
+    servicio de WhatsApp (`skill_10`) y Tipificación de llamadas y de WhatsApp (`cdr_1`, `chat_1`) solo con los agentes
+    de Inconexión de su lista. Salida y Total tráfico se calculan solos.
+  - **Reglas:** las del ORLANT real: una corrida a las 7:00 con el día anterior, 5 s entre consultas, nunca `skill_7`,
+    al primer 403 (o 401/429) se para, respaldo antes de reemplazar, datos sensibles descartados en memoria y tope de
+    2.800 consultas al día por el token de Aurora (compartido con la réplica).
+  - **Desde diciembre de 2026:** noviembre y antes no se tocan (carga manual). Siguen manuales Agendas, Inasistencia,
+    Encuestas, Calidad, Errores y Gestión de líneas internas.
+  - **Encendido:** `WOLKVOX_AURORA_REAL_ACTIVO=1` y `WOLKVOX_AURORA_REAL_MODULOS` en SSM, solo el usuario. Sin el
+    interruptor no consulta ni deja rastro.
+  - **Panel del administrador completo** (botón Wolkvox de su tablero; las rutas, como el ORLANT real): estado,
+    «Probar», «Diagnóstico de red» y «Ejecutar ahora» (el mes en curso hasta ayer, desde diciembre; noviembre y antes no
+    consultan nada), más **su propia lista de agentes de Inconexión**, aparte de la de la réplica. Con la lista vacía,
+    la Tipificación no se escribe. Nunca `skill_7` ni el diagnóstico del AHT.
+  - Otro cliente u otro reporte = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

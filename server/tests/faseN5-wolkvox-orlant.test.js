@@ -88,7 +88,7 @@ test('operación por campaña: las réplicas, (Fase W10) el MOBILIZE real y (Fas
 
 // Fase N6 (23/11): la réplica de ORLANT pasa a ser un destino (apagado); MOBILIZE sigue igual.
 test('MOBILIZE sin cambios: sus dos destinos siguen de MOBILIZE; ORLANT solo como réplica', () => {
-  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica']); // Fase N15: + el ORLANT real // Fase AU2: + la réplica de Aurora (apagada) // Fase W10: sin la réplica de MOBILIZE
+  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica', 'aurora_real']); // Fase AUR1: + la Aurora real (apagada) // Fase N15: + el ORLANT real // Fase AU2: + la réplica de Aurora (apagada) // Fase W10: sin la réplica de MOBILIZE
   assert.equal(D.operacionDe('real'), 'MOBILIZE');
   assert.equal(D.operacionDe('orlant_replica'), 'ORLANT');
   assert.equal(wvAuto.OPERACION, 'MOBILIZE');

@@ -98,18 +98,19 @@ test('migración: réplica interna de Aurora con 3 pestañas copiadas de Aurora,
   assert.notEqual(JSON.parse(fila('clientes_registro', AU).parametros || '{}').interno, true, 'Aurora real no es interna');
 });
 
-test('operación por campaña: la réplica de Aurora es AURORA; Aurora real y los demás reales, nunca', () => {
+test('operación por campaña: la réplica de Aurora es AURORA; desde la Fase AUR1 la Aurora real también (misma operación); los demás, nunca', () => {
   assert.equal(wv.operacionDeCampana(R), 'AURORA');
-  assert.equal(wv.operacionDeCampana(AU), null);
+  assert.equal(wv.operacionDeCampana(AU), 'AURORA'); // Fase AUR1 (Edwin, 03/12/2026): antes null
+  for (const otro of ['HOSPITAL LA MARIA', 'SURA', 'NO EXISTE', '']) assert.equal(wv.operacionDeCampana(otro), null, otro); // Fase AUR1
   assert.equal(wv.operacionDeCampana('ORLANT PRUEBAS API'), 'ORLANT');
   assert.equal(wv.operacionDeCampana('MOBILIZE PRUEBAS API'), null); // Fase W10: borrada
   assert.ok(Object.isFrozen(wv.OPERACION_DE_CAMPANA));
 });
 
 // Fase AU2 (autorización escrita del usuario, 26/11): la réplica de Aurora pasa a ser un destino (apagado); el real no.
-test('la réplica de Aurora es un destino interno (AU2, apagado); el Aurora real nunca; MOBILIZE y ORLANT no cambian', () => {
-  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica']); // Fase W10; N15: + el ORLANT real
-  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && !D.CAMPANAS_PERMITIDAS.includes(AU));
+test('la réplica de Aurora es un destino interno (AU2, apagado); la Aurora real solo con su destino propio (AUR1, apagado); MOBILIZE y ORLANT no cambian', () => {
+  assert.deepEqual(Object.keys(D.DESTINOS), ['real', 'orlant_replica', 'orlant_real', 'aurora_replica', 'aurora_real']); // Fase W10; N15: + el ORLANT real; AUR1: + la Aurora real
+  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && D.CAMPANAS_PERMITIDAS.includes(AU)); // Fase AUR1
   assert.equal(D.destinoInterno(R), D.DESTINOS.aurora_replica);
   assert.equal(D.destinoInterno(AU), null);
 });
@@ -170,26 +171,41 @@ test('«Probar» de Aurora con token: 1 consulta con el token y el servidor de A
   for (const c of [R, AU]) assert.equal(db.prepare('SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ?').get(c).n, 0, c);
 });
 
-test('«Ejecutar ahora»: la réplica de Aurora apagada da 409 (AU2); el Aurora real 404; nada consulta', async () => {
+test('«Ejecutar ahora»: la réplica de Aurora apagada da 409 (AU2); la Aurora real apagada da 409 con SU interruptor (AUR1); nada consulta', async () => {
   process.env.WOLKVOX_AURORA_TOKEN = TOKEN;
   rutaWv._reiniciarEspera();
   const r = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: R });
   assert.equal(r.status, 409);
   assert.match(r.body.error, /WOLKVOX_AURORA_AUTO_ACTIVO/);
   rutaWv._reiniciarEspera();
-  assert.equal((await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: AU })).status, 404);
+  // Fase AUR1: antes 404; ahora la Aurora real tiene «Ejecutar ahora», apagado mientras no exista SU interruptor.
+  const real = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: AU });
+  assert.equal(real.status, 409);
+  assert.match(real.body.error, /WOLKVOX_AURORA_REAL_ACTIVO/);
   assert.equal(fetchLlamadas.length, 0);
 });
 
-test('solo el administrador: el cliente con el permiso marcado recibe 403; Aurora real no tiene Wolkvox (404)', async () => {
+test('solo el administrador: el cliente con el permiso marcado recibe 403; la Aurora real (AUR1) solo responde al administrador', async () => {
   for (const [m, url, body] of [['get', '/api/wolkvox/estado?campana=' + encodeURIComponent(R)], ['post', '/api/wolkvox/diagnostico-red', { campana: R }], ['post', '/api/wolkvox/probar', { campana: R }]]) {
     const r = await request(app)[m](url).set(H(cliente)).send(body);
     assert.equal(r.status, 403, m + ' ' + url);
   }
+  // Fase AUR1: antes la Aurora real daba 404 aquí; ahora tiene conexión (como el ORLANT real), solo para el administrador.
   for (const [m, url, body] of [['get', '/api/wolkvox/estado?campana=' + encodeURIComponent(AU)], ['post', '/api/wolkvox/diagnostico-red', { campana: AU }], ['post', '/api/wolkvox/probar', { campana: AU }]]) {
-    const r = await request(app)[m](url).set(H(admin)).send(body);
-    assert.equal(r.status, 404, 'Aurora real: ' + m + ' ' + url);
+    const r = await request(app)[m](url).set(H(cliente)).send(body);
+    assert.equal(r.status, 403, 'Aurora real, cliente: ' + m + ' ' + url);
   }
+  const e = await request(app).get('/api/wolkvox/estado').query({ campana: AU }).set(H(admin));
+  assert.equal(e.status, 200);
+  assert.equal(e.body.autoDisponible, true);
+  assert.equal(e.body.agentesDisponible, true);
+  assert.equal(e.body.auto.campana, AU);
+  assert.equal(e.body.auto.interruptor, 'WOLKVOX_AURORA_REAL_ACTIVO');
+  assert.deepEqual(e.body.auto.horariosColombia, ['07:00']);
+  assert.equal(e.body.auto.activoAlArrancar, false);
+  assert.equal(e.body.auto.desdeMes, '2026-12');
+  const p = await request(app).post('/api/wolkvox/probar').set(H(admin)).send({ campana: AU });
+  assert.equal(p.status, 409, 'sin token, «Probar» no consulta');
   assert.equal(red.llamadas.length, 0);
   assert.equal(fetchLlamadas.length, 0);
 });

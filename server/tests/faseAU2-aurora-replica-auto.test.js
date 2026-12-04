@@ -59,7 +59,7 @@ auto.asegurarTablas(db);
 let admin;
 before(async () => { admin = await tokenFor('admin', MASTER_PASSWORD); });
 
-test('destino: réplica interna de Aurora, operación AURORA, apagada, con su lista y los filtros de Edwin; nunca el real', () => {
+test('destino: réplica interna de Aurora, operación AURORA, apagada, con su lista y los filtros de Edwin; el real va aparte (AUR1)', () => {
   const d = D.DESTINOS.aurora_replica;
   assert.equal(d.campana, R);
   assert.equal(d.operacion, 'AURORA');
@@ -74,8 +74,9 @@ test('destino: réplica interna de Aurora, operación AURORA, apagada, con su li
   assert.deepEqual([...d.filtros.cdrSkills], ['LINEA DE ENTRADA', '-']);
   assert.deepEqual([...d.filtros.waSkills], ['CONFIRMACIONES WHATSAPP', 'RECORDACIONES 3 DIAS', 'WHATSAPP']);
   assert.equal(D.destinoInterno(R), d);
-  assert.equal(D.destinoInterno(AU), null, 'nunca el Aurora real');
-  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && !D.CAMPANAS_PERMITIDAS.includes(AU));
+  assert.equal(D.destinoInterno(AU), null, 'la Aurora real no es interna');
+  assert.equal(D.destinoAuto(AU), D.DESTINOS.aurora_real, 'Fase AUR1: la Aurora real con su destino propio');
+  assert.ok(D.CAMPANAS_PERMITIDAS.includes(R) && D.CAMPANAS_PERMITIDAS.includes(AU));
   assert.equal(D.campanaLista(db, d), true, 'la réplica existe (migración AU1) y es interna');
 });
 
@@ -138,7 +139,12 @@ test('rutas de agentes: solo el administrador; solo la réplica de Aurora; datos
   assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: R }).set(H(sup))).status, 403);
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(sup)).send({ campana: R, incluidos: [] })).status, 403);
   assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: 'ORLANT PRUEBAS API' }).set(H(admin))).status, 404, 'ORLANT no tiene lista');
-  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(admin))).status, 404, 'el Aurora real no');
+  // Fase AUR1: antes 404; ahora la Aurora real tiene SU lista (aparte de la de la réplica). El ORLANT real no tiene lista.
+  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(sup))).status, 403);
+  const auReal = await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(admin));
+  assert.equal(auReal.status, 200);
+  assert.equal(auReal.body.campana, AU);
+  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: 'ORLANT' }).set(H(admin))).status, 404, 'el ORLANT real no tiene lista');
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: 'UNO' })).status, 400);
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: [''] })).status, 400);
   const a = await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: [UNO], agregar: ['AGENTE AGREGADO A MANO'] });
