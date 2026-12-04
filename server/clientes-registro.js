@@ -193,6 +193,20 @@ function esCampanaInterna(db, nombre) {
   return !!r && _json(r.parametros, {}).interno === true;
 }
 
+// Retiro del 04/12/2026 (pedido del usuario): una campaña RETIRADA es una fila del registro con `activo = 0`. Ningún
+// código ponía ese valor (todas las filas nacen en 1), así que hoy solo aplica a la réplica «CLINICA AURORA PRUEBAS
+// API» (migración `ret04dic_retirar_replica_aurora_v1`, db.js). Se oculta para TODOS los roles, también el
+// administrador completo: sale de las listas del registro (leerRegistro ya pide `activo = 1`: tarjetas, menú, Centro
+// de cargas, permisos, «Supervisa», Calidad, Malla y Tickets), de la lista de tableros de /dashboard/clientes
+// («Cargar datos» y abrir el tablero), de clienteAccess (routes/dashboards.js) y del panel de Wolkvox
+// (routes/wolkvox.js). NO borra nada: su fila, su tablero, sus datos y su lista de agentes se quedan. Volver a
+// mostrarla = poner `activo = 1` en su fila (un solo valor, por migración).
+function esCampanaRetirada(db, nombre) {
+  if (typeof nombre !== 'string' || !nombre) return false;
+  const r = db.prepare('SELECT activo FROM clientes_registro WHERE nombre = ?').get(nombre);
+  return !!r && Number(r.activo) === 0;
+}
+
 // Fase A10: de qué campaña es réplica una campaña INTERNA (parametros.replicaDe), o null.
 function replicaDe(db, nombre) {
   if (typeof nombre !== 'string' || !nombre) return null;
@@ -270,4 +284,5 @@ module.exports = {
   listaClientes,
   campanasCalidad,
   esCampanaInterna, // Fase W1
+  esCampanaRetirada, // Retiro del 04/12/2026
 };

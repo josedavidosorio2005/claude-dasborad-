@@ -33,7 +33,8 @@ async function clientesDe(token) {
 const SOLO_ORLANT = { clientes: ['ORLANT'], listaClientes: ['ORLANT'], campanasCalidad: ['ORLANT'], registro: ['ORLANT'] };
 // Todos: lo que tenga el registro (no una lista fija).
 const todos = () => ({
-  clientes: db.prepare('SELECT cliente FROM dashboards_config WHERE activo = 1 ORDER BY cliente').all().map((r) => r.cliente),
+  clientes: db.prepare('SELECT cliente FROM dashboards_config WHERE activo = 1 ORDER BY cliente').all().map((r) => r.cliente)
+    .filter((c) => !clientesRegistro.esCampanaRetirada(db, c)), // Retiro 04/12: la réplica de Aurora no sale
   listaClientes: clientesRegistro.listaClientes(db),
   campanasCalidad: clientesRegistro.campanasCalidad(db),
   registro: clientesRegistro.registroParaNavegador(db).map((c) => c.nombre),

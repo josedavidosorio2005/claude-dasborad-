@@ -474,6 +474,17 @@ asumir en qué quedó una fase anterior.
     consultan nada), más **su propia lista de agentes de Inconexión**, aparte de la de la réplica. Con la lista vacía,
     la Tipificación no se escribe. Nunca `skill_7` ni el diagnóstico del AHT.
   - Otro cliente u otro reporte = autorización nueva por escrito.
+- **Réplica «CLINICA AURORA PRUEBAS API» RETIRADA (pedido del usuario, 04/12/2026, v1.325.0):** el usuario la apagó en
+  SSM (`WOLKVOX_AURORA_AUTO_ACTIVO=0`) y la Aurora real queda como la única. La migración
+  `ret04dic_retirar_replica_aurora_v1` pone `activo = 0` en su fila de `clientes_registro`: ese es el ÚNICO valor que la
+  oculta (`esCampanaRetirada`, `server/clientes-registro.js`).
+  - Sale de todas las listas para todos los roles, también el administrador completo: tarjetas, menú, «Cargar datos»,
+    Centro de cargas, permisos, «Supervisa», Malla y Tickets. Su tablero no se abre (403) y su panel de Wolkvox responde
+    404 (estado, «Probar», «Diagnóstico de red», «Ejecutar ahora» y su lista de agentes).
+  - **No se borró nada:** su fila, su tablero, sus datos y su lista de agentes siguen en la base. El Historial no se
+    toca (es la auditoría). El programador no cambió: la réplica solo corre con su interruptor en SSM.
+  - Volver a mostrarla = `activo = 1` en esa fila, por migración, con OK del usuario. Encender otra vez su consulta
+    automática = OK nuevo. Borrarla = migración destructiva aparte (inventario, dry-run, respaldo y «OK borrar»).
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

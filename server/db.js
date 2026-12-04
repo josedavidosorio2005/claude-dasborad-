@@ -5920,3 +5920,19 @@ function pestanasLeenAuroraRealReplica() {
 runOnceMigration('faseAU14_aurora_replica_lee_real_v1', pestanasLeenAuroraRealReplica);
 module.exports.pestanasLeenAuroraRealReplica = pestanasLeenAuroraRealReplica;
 module.exports.NOTA_FUENTE_AURORA_REAL = NOTA_FUENTE_AURORA_REAL;
+
+// Retiro del 04/12/2026 (pedido del usuario): se retira la réplica «CLINICA AURORA PRUEBAS API». Su consulta automática
+// ya está apagada en SSM (WOLKVOX_AURORA_AUTO_ACTIVO=0) y la Aurora real queda como la única. Aquí SOLO se oculta para
+// todos los roles: `activo = 0` en su fila del registro (ver esCampanaRetirada, clientes-registro.js). NO borra nada: su
+// fila, su tablero (dashboards_config), sus datos y su lista de agentes de Inconexión se quedan. Nunca toca la Aurora
+// real («CLINICA AURORA»): solo la fila que es réplica interna de ella. Volver a mostrarla = `activo = 1` en esa fila
+// (un solo valor), con otra migración. Idempotente: si ya está en 0 o no existe, no hace nada.
+function retirarReplicaAuroraApi() {
+  const R = REPLICA_API_AURORA;
+  if (clientesRegistro.replicaDe(db, R.nombre) !== R.original) return; // solo la réplica interna de Aurora
+  const r = db.prepare('UPDATE clientes_registro SET activo = 0, updatedAt = ? WHERE nombre = ? AND activo <> 0')
+    .run(new Date().toISOString(), R.nombre);
+  if (!config.isTest) console.log('[db] Migracion ret04dic_retirar_replica_aurora_v1 aplicada (' + r.changes + ' fila).');
+}
+runOnceMigration('ret04dic_retirar_replica_aurora_v1', retirarReplicaAuroraApi);
+module.exports.retirarReplicaAuroraApi = retirarReplicaAuroraApi;
