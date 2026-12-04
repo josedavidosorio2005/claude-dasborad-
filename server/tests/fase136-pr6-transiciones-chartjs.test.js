@@ -35,7 +35,7 @@ test('#gd-panels: estado base invisible + .motion-show lo revela, solo opacity/t
 
 test('switchGenericTab y switchGenericSubtab llaman a motionEnter -- las demas llamadas a renderGenericTab (mes/comparar/vista/tema) NO', async () => {
   const texto = await js('dashboard-generic.js');
-  const bloqueTab = texto.match(/function switchGenericTab\(key\)\{([\s\S]*?)\n\}/)[1];
+  const bloqueTab = texto.match(/function switchGenericTab\(key(?:, op)?\)\{([\s\S]*?)\n\}/)[1]; // Lentitud 04/12 (parte 2): op opcional
   const bloqueSubtab = texto.match(/function switchGenericSubtab\(key\)\{([\s\S]*?)\n\}/)[1];
   assert.match(bloqueTab, /motionEnter\(document\.getElementById\('gd-panels'\)\)/);
   assert.match(bloqueSubtab, /motionEnter\(document\.getElementById\('gd-panels'\)\)/);

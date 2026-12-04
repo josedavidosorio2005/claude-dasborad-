@@ -980,13 +980,17 @@ async function _gdBootstrap(conservar){
       }
     }catch(e){} })());
   });
+  // Lentitud 04/12, parte 2 (punto 3): lo que necesita la primera pestaña (ver _gdPrimeraPestanaTemprana).
+  var tareasTrafico = {};
   Object.keys(campanasTraficoLlamadas).forEach(function(campT){
-    tareasBootstrap.push((async function(){ try{ if(typeof _traficoCargarDatos === 'function') await _traficoCargarDatos(campT); }catch(e){} })());
+    tareasTrafico[campT] = (async function(){ try{ if(typeof _traficoCargarDatos === 'function') await _traficoCargarDatos(campT); }catch(e){} })();
+    tareasBootstrap.push(tareasTrafico[campT]);
   });
   Object.keys(campanasTraficoWpp).forEach(function(campW){
     tareasBootstrap.push((async function(){ try{ if(typeof _traficoWppCargarDatos === 'function') await _traficoWppCargarDatos(campW); }catch(e){} })());
   });
-  tareasBootstrap.push(_gdCargarUmbrales());
+  var tareaUmbrales = _gdCargarUmbrales();
+  tareasBootstrap.push(tareaUmbrales);
   // Fase 131 (Parte 4, pedido explicito): "Ultima actualizacion" = la
   // carga mas reciente de ESTE cliente, en cualquiera de sus fuentes de
   // datos reales -- independiente del resto (un fallo aqui nunca debe
@@ -1147,7 +1151,31 @@ async function _gdBootstrap(conservar){
     })());
   });
 
+  // Lentitud 04/12, parte 2 (punto 3): la primera pestaña se dibuja apenas llegan SUS datos (Tráfico de
+  // Llamadas y los umbrales), sin esperar las demás peticiones. Al terminar todo, el tablero queda igual que
+  // antes: mismas pestañas visibles, mismos meses y misma pestaña elegida (se vuelve a dibujar solo si cambió algo).
+  var tabAntes = _gd.tab;
+  var generacion = _gd.generacion = (_gd.generacion || 0) + 1;
+  var bootstrapListo = false;
+  var temprano = null; // { key, firma } de la pestaña ya dibujada
+  var tabTemprana = conservar ? null : _gdPrimeraPestanaTemprana();
+  if(tabTemprana){
+    Promise.all([tareaUmbrales.catch(function(){})].concat(Object.keys(tareasTrafico).map(function(c){ return tareasTrafico[c]; }))).then(function(){
+      if(bootstrapListo || _gd.generacion !== generacion) return;
+      try{
+        _gd.periodos = gdMesesUnion([_gdMesesDeCargas(), _gdMesesTraficoLlamadas(campanasTraficoLlamadas)]);
+        _gd.mesesSel = _gdMeses().filter(function(m){ return _gd.periodos.indexOf(m) !== -1; });
+        renderGenericHeader();
+        renderGenericTabs();
+        switchGenericTab(tabTemprana.key, { anterior: tabAntes });
+        temprano = { key: tabTemprana.key, firma: _gdFirmaPestana() };
+      }catch(e){ temprano = null; }
+    });
+  }
+
   await Promise.all(tareasBootstrap);
+  bootstrapListo = true;
+  if(_gd.generacion !== generacion) return; // se abrió otro tablero mientras tanto: ese manda
 
   var mesesCargas = {};
   Object.keys(_gd.cargas).forEach(function(s){ (_gd.cargas[s]||[]).forEach(function(c){ mesesCargas[c.periodo] = true; }); });
@@ -1187,8 +1215,48 @@ async function _gdBootstrap(conservar){
   renderGenericTabs();
   var visibles = _gdTabsVisibles();
   var tabSel = (conservar && visibles.some(function(t){ return t.key === conservar.tab; })) ? conservar.tab : (visibles[0] ? visibles[0].key : null);
-  switchGenericTab(tabSel);
+  if(!temprano){
+    switchGenericTab(tabSel);
+  }else if(_gd.tab !== temprano.key && visibles.some(function(t){ return t.key === _gd.tab; })){
+    // Mientras cargaba, la persona ya pasó a otra pestaña: se queda ahí, ahora con todos los datos.
+    switchGenericTab(_gd.tab, { anterior: _gd.tab, siIgual: null });
+  }else{
+    // La primera pestaña ya está dibujada: solo se vuelve a dibujar si cambiaron los meses o los filtros.
+    switchGenericTab(tabSel, { anterior: temprano.key, siIgual: temprano.key === tabSel ? temprano.firma : null });
+  }
   renderGenericBanner();
+}
+
+// Lentitud 04/12, parte 2 (punto 3): la pestaña que se puede dibujar antes de que lleguen todos los datos. Solo
+// si es la PRIMERA de todas (también contando las ocultas, que se destapan al llegar sus datos: así nunca queda
+// por delante otra que aparezca después), está visible y solo tiene «Tráfico de Llamadas», que pide sus propios
+// datos. Sin franja de indicadores arriba (dependen de todas las fuentes). Si no, se espera todo como antes.
+function _gdPrimeraPestanaTemprana(){
+  var layout = (_gd.config && _gd.config.layout) || {};
+  if((layout.kpis || []).length) return null;
+  var todas = layout.tabs || [];
+  var ordenadas = typeof pestanasOrdenCliente === 'function' ? pestanasOrdenCliente(todas, _gd.cliente) : todas;
+  var t = ordenadas[0];
+  if(!t || t.oculta || GD_TABS_BOTON_APARTE.indexOf(t.key) !== -1) return null;
+  var panels = (t.panels || []).filter(function(p){ return !gdPanelOculto(p); });
+  if(!panels.length || panels.some(function(p){ return p.tipo !== 'trafico_combo'; })) return null;
+  return t;
+}
+function _gdMesesDeCargas(){
+  var meses = {};
+  Object.keys(_gd.cargas || {}).forEach(function(s){ (_gd.cargas[s] || []).forEach(function(c){ meses[c.periodo] = true; }); });
+  return Object.keys(meses);
+}
+function _gdMesesTraficoLlamadas(campanas){
+  var meses = [];
+  Object.keys(campanas || {}).forEach(function(c){
+    ((typeof _trafico !== 'undefined' && _trafico[c] && _trafico[c].filas) || []).forEach(function(f){ meses.push(f.fecha); });
+  });
+  return meses;
+}
+// Lo que cambia lo que se ve en una pestaña ya dibujada: meses disponibles y elegidos, comparar y vista.
+function _gdFirmaPestana(){
+  return JSON.stringify([_gd.periodos || [], _gd.mesesSel || [], _gd.compSel || '', _gd.vistaSel || '']);
 }
 
 function closeGenericDashboard(){
@@ -1853,16 +1921,23 @@ document.getElementById('gd-panels').addEventListener('click', function(e){
 // los usa para leer una cifra rapido, frecuentes, no deben esperar una
 // animacion (ver docs/auditoria-ui-fase135.md, Paso 4: "nada que retrase
 // ver un numero"). motionEnter() esta en motion-helpers.js.
-function switchGenericTab(key){
-  var anterior = _gd.tab;
+// `op` (Lentitud 04/12, parte 2; solo lo usa _gdBootstrap): `anterior` = la pestaña de la que se viene (por
+// defecto _gd.tab); `siIgual` = la firma (_gdFirmaPestana) con la que ya está dibujada: si no cambió, no se vuelve
+// a dibujar (y si cambió, se redibuja sin la animación de entrada: la pestaña ya estaba a la vista).
+function switchGenericTab(key, op){
+  op = op || {};
+  var anterior = ('anterior' in op) ? op.anterior : _gd.tab;
   _gd.tab = key;
   if(anterior !== key && typeof _gdMesesAlCambiarTab === 'function') _gdMesesAlCambiarTab(anterior, key); // Fase E2: cada pestaña con sus meses (ORLANT)
-  _gd.subtab = null; // cada pestana nueva empieza en su primera sub-pestana (si tiene)
+  var redibujar = !(op.siIgual && op.siIgual === _gdFirmaPestana() && document.getElementById('gd-panels').children.length);
+  if(redibujar) _gd.subtab = null; // cada pestana nueva empieza en su primera sub-pestana (si tiene)
   document.querySelectorAll('#gd-tabs .atab').forEach(function(el){ el.classList.toggle('atab-active', el.dataset.gdtab===key); });
   _gdActualizarBotonAparte(); // Fase 314
-  Object.keys(_gd.charts).forEach(function(k){ try{_gd.charts[k].destroy();}catch(e){} delete _gd.charts[k]; });
-  renderGenericTab(key);
-  if (typeof motionEnter === 'function') motionEnter(document.getElementById('gd-panels'));
+  if(redibujar){
+    Object.keys(_gd.charts).forEach(function(k){ try{_gd.charts[k].destroy();}catch(e){} delete _gd.charts[k]; });
+    renderGenericTab(key);
+    if (!('siIgual' in op)) { if (typeof motionEnter === 'function') motionEnter(document.getElementById('gd-panels')); }
+  }
   _gdActualizarCompararContra();
 }
 

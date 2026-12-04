@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.3 — Diciembre 2026
+
+- **Los tableros se ven antes:** al abrir un tablero, la primera pestaña («Tráfico de Llamadas») aparece apenas
+  llegan sus datos, sin esperar a que terminen de cargar las demás pestañas. Cuando termina todo, el tablero queda
+  igual que antes: las mismas pestañas, los mismos meses y la misma pestaña elegida. No cambia ninguna cifra.
+
 ## v1.327.2 — Diciembre 2026
 
 - **ORLANT abre más rápido:** para decidir si muestra las pestañas «Equidad profesionales» y «Gestión de la base STA»,
