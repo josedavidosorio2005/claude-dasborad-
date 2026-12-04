@@ -47,6 +47,8 @@ router.use(['/dashboard', '/dashboards'], (req, res, next) => {
 // ningun otro rol (REPORTES incluido) puede subir a un cliente fuera de
 // su cliente_/campana_.
 function clienteAccess(actor, cliente) {
+  // Retiro del 04/12/2026: una campaña retirada (`activo = 0` en el registro) no se abre, ni para el administrador.
+  if (clientesRegistro.esCampanaRetirada(db, cliente)) return false;
   if (isFullAdmin(actor)) return true;
   if (!actor || !actor.perms) return false;
   if (esCampanaInterna(cliente)) return false; // Fase W1: replica interna, solo el administrador completo
@@ -132,8 +134,10 @@ router.get(
     const suyo = (c) => (veTodos && (isFullAdmin(a) || !esCampanaInterna(c))) || clienteAccess(a, c) ||
       sedesDe(c).some((x) => x && typeof x.campana === 'string' && clienteAccess(a, x.campana));
     const rows = db.prepare('SELECT cliente FROM dashboards_config WHERE activo = 1 ORDER BY cliente').all();
+    // Retiro del 04/12/2026: el tablero de una campaña retirada sale de «Cargar datos» y no se puede abrir (las demás
+    // listas ya la dejan fuera: salen del registro, que solo lee `activo = 1`).
     res.json({
-      clientes: rows.map((r) => r.cliente).filter(suyo),
+      clientes: rows.map((r) => r.cliente).filter((c) => !clientesRegistro.esCampanaRetirada(db, c)).filter(suyo),
       listaClientes: clientesRegistro.listaClientes(db).filter(suyo),
       campanasCalidad: clientesRegistro.campanasCalidad(db).filter(suyo),
       registro: clientesRegistro.registroParaNavegador(db).filter((c) => suyo(c.nombre)),

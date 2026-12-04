@@ -31,7 +31,10 @@ function operacionPermitida(req, res, campana) {
   // Fase AUR1: la Aurora real, igual (estado, «Probar», «Diagnóstico de red», «Ejecutar ahora» y su lista de agentes).
   const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : campana === D.CAMPANA_ORLANT ? D.campanaLista(db, D.DESTINOS.orlant_real)
     : campana === D.CAMPANA_AURORA ? D.campanaLista(db, D.DESTINOS.aurora_real) : esCampanaInterna(db, campana);
-  if (!op || !ok) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
+  // Retiro del 04/12/2026: una campaña retirada (la réplica de Aurora) no tiene panel de Wolkvox (estado, «Probar»,
+  // «Diagnóstico de red», «Ejecutar ahora» ni su lista de agentes, que se queda guardada). La Aurora real no cambia.
+  const retirada = require('../clientes-registro').esCampanaRetirada(db, campana);
+  if (!op || !ok || retirada) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
   return op;
 }
 

@@ -24003,3 +24003,47 @@ Pedido del usuario (04/12): terminar el arreglo que quedó a medio hacer en la r
 - Suite local completa: 3.936 pruebas OK, 1 saltada, 0 fallas. CI del PR en verde (Node 24 + docker-build).
 - Sin escrituras en producción ni recargas de bases. El texto nuevo se verá en la próxima corrida de la Aurora real
   (05/12, 7:00).
+
+## 04/12/2026: retiro de la réplica «CLINICA AURORA PRUEBAS API» (v1.325.0)
+
+Pedido del usuario (04/12): retirar el tablero de pruebas de Aurora. Ya estaba apagado en SSM
+(`WOLKVOX_AURORA_AUTO_ACTIVO=0`) y la Aurora real queda como la única. Condiciones: ocultarlo para todos los roles, que
+se pueda volver a mostrar cambiando un solo valor, sin borrar filas, tablas ni su lista de agentes, y sin tocar nada de
+la Aurora real ni su corrida de las 7:00.
+
+**1. Dónde aparecía (revisión de solo lectura del código) y cómo se oculta.** La réplica ya era interna (Fase AU1):
+ningún rol la veía salvo el administrador completo.
+
+| Lugar | De dónde sale | Cómo se oculta |
+| --- | --- | --- |
+| Tarjetas de clientes, menú y portal del supervisor | `listaClientes` y `registro` de `GET /dashboard/clientes` (registro de clientes) | `leerRegistro` ya pide `activo = 1` |
+| «Cargar datos» y abrir el tablero (también por la URL) | `clientes` (tabla `dashboards_config`) | `/dashboard/clientes` quita las retiradas; `clienteAccess` las niega (403) |
+| Centro de cargas | `CLIENTES_LIST` | igual que las tarjetas |
+| Panel de Wolkvox (estado, «Probar», «Diagnóstico de red», «Ejecutar ahora», agentes) | botón del encabezado de su tablero y rutas `/wolkvox/*` | `operacionPermitida` responde 404 |
+| Consulta automática | programador, solo con `WOLKVOX_AURORA_AUTO_ACTIVO=1` | ya apagada en SSM; el programador no se tocó (comparte la función con la Aurora real de las 7:00) |
+| Historial | solo líneas viejas, sin filtro por campaña | no se oculta: es la auditoría (solo se agrega). Apagada y sin panel, no escribe líneas nuevas |
+| Permisos y «Supervisa» | `clientesAsignables` | ya no salía (interna, Fase W1) |
+| Calidad | plantillas y `campanasCalidad` | ya no salía (sin módulo ni plantilla de Calidad) |
+| Malla y Tickets (encontrados en la revisión) | todas las filas activas del registro | `leerRegistro` (`activo = 1`) |
+
+**2. El cambio.** El único valor es `activo` en la fila de la réplica en `clientes_registro`. Ningún código lo ponía
+en 0: todas las filas nacen en 1.
+- La migración `ret04dic_retirar_replica_aurora_v1` lo pone en 0. Solo actúa si la fila es la réplica interna de
+  «CLINICA AURORA».
+- `esCampanaRetirada` (`server/clientes-registro.js`) lo lee en `GET /dashboard/clientes`, en `clienteAccess`
+  (`server/routes/dashboards.js`) y en el panel de Wolkvox (`server/routes/wolkvox.js`).
+- No se borró nada: fila, tablero (`dashboards_config`), datos y lista de agentes se quedan.
+- Volver a mostrarla = `activo = 1` por migración (las pruebas viejas del panel de la réplica lo hacen así).
+- Lo único que queda alcanzable son las rutas de datos de la réplica, para el administrador completo y escribiendo la
+  URL a mano: ninguna pantalla lleva a ellas.
+
+**Pruebas.**
+- Nueva: `server/tests/retiro-04dic-replica-aurora.test.js`.
+  - Retirada después de todas las migraciones.
+  - No borra nada, comparando todas las tablas con columna campaña o cliente. La Aurora real queda igual.
+  - Nadie la ve: administrador, quien gestiona usuarios y alguien con el permiso metido a mano. Tampoco en Malla ni en
+    Tickets.
+  - Su tablero da 403 y su panel de Wolkvox 404, mientras los de la Aurora real siguen en 200.
+  - Con `activo = 1` reaparece.
+- 11 pruebas viejas ajustadas: las listas ya no traen la réplica, y las del panel de la réplica la vuelven a mostrar
+  con ese único valor.

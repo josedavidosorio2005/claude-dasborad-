@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.325.0 — Diciembre 2026
+
+- **Clínica Aurora › se retira el tablero de pruebas (solo el administrador lo veía):** «CLINICA AURORA PRUEBAS API», la
+  copia que se usó para probar la conexión con Wolkvox, ya no aparece en ningún lado: ni en la lista de clientes ni en
+  el menú, ni en «Cargar datos», ni en el panel de Wolkvox, ni en permisos o «Supervisa». La Clínica Aurora real queda
+  como la única y no cambia: sus datos, sus pestañas y su consulta diaria de las 7:00 siguen igual. No se borró nada del
+  tablero de pruebas: si hiciera falta, se puede volver a mostrar.
+
 ## v1.324.2 — Diciembre 2026
 
 - **Wolkvox de la Clínica Aurora (solo el administrador):** en el Historial, la carga de WhatsApp ya no muestra un

@@ -7,6 +7,9 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { db, app, request, tokenFor, MASTER_PASSWORD } = require('./helpers');
+// Retiro del 04/12/2026: la réplica quedó oculta para todos (`activo = 0` en su fila del registro). Esta prueba es de
+// su panel: la vuelve a mostrar con ese único valor, como lo haría la migración que la devuelva.
+require('./helpers').db.prepare("UPDATE clientes_registro SET activo = 1 WHERE nombre = 'CLINICA AURORA PRUEBAS API'").run();
 const auto = require('../wolkvox-auto');
 const D = require('../wolkvox-destinos');
 const wv = require('../wolkvox');
