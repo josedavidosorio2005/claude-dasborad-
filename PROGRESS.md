@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.325.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -87,6 +87,26 @@ narrativo de cada fase, fase por fase, vive en
     = 0` en su fila del registro, migración `ret04dic_retirar_replica_aurora_v1`). Sale de tarjetas, menú, «Cargar
     datos», Centro de cargas, permisos, Malla y Tickets; su tablero no se abre y su panel de Wolkvox da 404. No se borró
     nada y la Aurora real no cambia (ni su corrida de las 7:00).
+- **Tarde del 04/12/2026 (v1.325.1–1.327.1), pedidos de Edwin para la Aurora real (reunión 04/12) y lentitud:**
+  - **Tipificación de WhatsApp de la Aurora real** solo con las 3 colas del Tráfico de WhatsApp (Confirmaciones,
+    Recordaciones 3 días y WhatsApp) más la salida, igual que ORLANT (#1065, 1.325.1). Verificado en producción.
+  - **«Gestión líneas internas» con la API, sin consultas nuevas y desde diciembre:**
+    - Flujo WhatsApp de entrada desde `skill_1`: las 5 skills «AREA», un registro por día y área (#1066, 1.326.0).
+    - CDR llamadas y CDR WhatsApp desde `cdr_1` y `chat_1`: solo las líneas de la lista, guardada en la base (#1067,
+      1.327.0).
+    - Encendido el 04/12: `lineas_internas` en `WOLKVOX_AURORA_REAL_MODULOS`, puesto por el usuario en SSM.
+    - La lista de 16 líneas se guardó por la pantalla, con autorización escrita del usuario.
+  - **Del 1 al 3/12 con «Ejecutar ahora»** (5 consultas, con OK del usuario):
+    - Flujo de las áreas: 23 recibidos, igual a lo que trajo `skill_1`.
+    - CDR llamadas: 143 registros de 6 líneas, todos de salida.
+    - CDR WhatsApp: 82 registros de 8 líneas.
+    - 0 nombres fuera de la lista.
+    - El 4/12 llega con la corrida del 05/12 a las 7:00.
+  - **Lentitud (#1068, 1.327.1), puntos 1, 4 y 7 del informe:**
+    - STA ya no vacía la caché de los tableros.
+    - Los JS/CSS versionados quedan en caché hasta la próxima versión.
+    - Total tráfico entra a la caché.
+    - ORLANT medido antes y después (detalle en `docs/historico/progress-fases.md`). El punto 2 (STA) queda pendiente.
 - **Cierre del 03/12/2026 (v1.322.2–1.323.0):**
   - **Revisión técnica**, 4 PRs apilados, mergeados uno a uno con CI verde y `--match-head-commit`, cada uno
     verificado en `/api/health`:
@@ -749,6 +769,10 @@ mismo orden):
 - Revisión 03/12 (arreglo) — SURA › Tipificaciones en el celular: nombres completos y barras visibles (#1060, v1.324.1, 2026-12-04)
 - Revisión 04/12 (arreglo) — Historial de WhatsApp de Aurora (real y réplica) sin «-N de otros agentes fuera»: la cuenta incluye los chats de salida (#1063, v1.324.2, 2026-12-04)
 - Retiro 04/12 — réplica «CLINICA AURORA PRUEBAS API» oculta para todos con activo = 0 en el registro, sin borrar nada; la Aurora real es la única (v1.325.0, 2026-12-04)
+- Edwin 04/12 (1) — Tipificación de WhatsApp de la Aurora real solo con las 3 colas del Tráfico de WhatsApp, más la salida (#1065, v1.325.1, 2026-12-04)
+- Edwin 04/12 (2) — Gestión líneas internas › Flujo WhatsApp de entrada desde la API: skills «AREA» de skill_1, sin consultas nuevas, desde diciembre (#1066, v1.326.0, 2026-12-04)
+- Edwin 04/12 (3) — Gestión líneas internas › CDR llamadas y CDR WhatsApp desde la API: cdr_1 y chat_1 ya descargados, lista de líneas en la base (#1067, v1.327.0, 2026-12-04)
+- Lentitud 04/12 — STA no vacía la caché, JS/CSS versionados con caché larga y Total tráfico en caché; ORLANT medido antes y después (#1068, v1.327.1, 2026-12-04)
 - 04/12 — Calidad de ORLANT: los 16 «Sin asesor» de septiembre corregidos con el CDR (ruta de la Fase 333) y una asesora a Línea 3P; «Cumplimiento individual» vacío por falta de metas (sin código, 2026-12-04)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)

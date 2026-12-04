@@ -24047,3 +24047,102 @@ en 0: todas las filas nacen en 1.
   - Con `activo = 1` reaparece.
 - 11 pruebas viejas ajustadas: las listas ya no traen la réplica, y las del panel de la réplica la vuelven a mostrar
   con ese único valor.
+
+## 04/12/2026, tarde: pedidos de Edwin para la Aurora real (#1065–#1067) y lentitud de los tableros (#1068) (v1.325.1–1.327.1)
+
+**Pedido.** Reunión de Edwin del 04/12 sobre la Aurora real, transmitida por escrito por el usuario.
+- **Reglas del usuario:**
+  - un PR por punto, con prueba y CI en verde;
+  - merge con `--match-head-commit`, uno a la vez, esperando el deploy del anterior;
+  - nada de deploys entre 12:40 y 13:20;
+  - no borrar ni recargar bases: se conecta desde diciembre, sin tocar los meses cargados a mano;
+  - los nombres de las líneas van en la base, nunca en el código;
+  - decir antes cuántas consultas nuevas suma cada punto.
+- **Consultas nuevas por día:** 0 en los tres puntos, porque reutilizan `skill_1`, `cdr_1` y `chat_1` de la corrida de
+  las 7:00.
+
+**1. Tipificación de WhatsApp de la Aurora real (#1065, 1.325.1).**
+- Solo las 3 colas del Tráfico de WhatsApp (Confirmaciones, Recordaciones 3 días y WhatsApp: 4019, 4062 y 4063), más
+  la salida, igual que ORLANT (E10, #1047).
+- Se filtra al leer (`waSoloColasTrafico` en `SALIDA_POR_CLIENTE`, `server/tipificaciones.js`), sin tocar la base.
+- **Pruebas:**
+  - nueva: `edwin04dic-tipif-wa-aurora-3-colas.test.js`;
+  - ajustadas: fase220, fase230, fase275, fase278 y faseE10.
+- **En producción** (solo lectura, 14:31): el filtro de skills de la Tipificación de WhatsApp de Aurora trae solo esas
+  colas (por nombre o como «Skill 4019/4062/4063») y «WHATSAPP DE SALIDA».
+
+**2. Gestión líneas internas › Flujo WhatsApp de entrada (#1066, 1.326.0).**
+- Sale de la misma descarga de `skill_1` del Flujo de la Aurora real: las skills cuyo nombre empieza por «AREA».
+- Un registro por día y por área, leído con el lector de la carga manual (`liFlujoParse`), así que los botones de área
+  siguen funcionando.
+- Reemplaza solo los días que trae la descarga, con respaldo.
+- Módulo `server/wolkvox-lineas-internas.js`. `lineas_internas` es una marca de la lista de módulos, no un módulo:
+  no consulta nada propio.
+- Excepción escrita en `CLAUDE.md`.
+- **Prueba:** `edwin04dic-li-flujo-api.test.js` (6).
+- **Códigos:** Wolkvox los confirmó por nombre en la primera corrida: 4165 AREA FARMACIA, 4166 AREA PROGRAMACION,
+  4169 AREA PATOLOGIA, 4170 AREA ENFERMERIA y 4171 AREA REPORTES MEDICOS.
+
+**3. Gestión líneas internas › CDR llamadas y CDR WhatsApp (#1067, 1.327.0).**
+- Salen de las mismas descargas de `cdr_1` y `chat_1`. Solo se guardan las filas cuyo AGENT_NAME está en la lista de
+  líneas internas, sin distinguir mayúsculas ni tildes.
+- **La lista:** se guarda en la base (`wolkvox_lineas_internas`) y se edita en el panel de Wolkvox de la Aurora real,
+  solo el administrador completo. Rutas `GET/PUT /api/wolkvox/lineas-internas`, declaradas en la matriz de acceso.
+- **Por día:** columna `fecha` nueva. La pestaña suma por mes, como con la carga manual.
+- **Lo que no se toca:** un mes con carga manual. Con la lista vacía no escribe nada.
+- Los datos sensibles se descartan en memoria.
+- **Prueba:** `edwin04dic-li-cdr-whatsapp-api.test.js` (8).
+- En la suite completa fallaron 3 pruebas viejas, arregladas antes del merge: las rutas sin declarar en la matriz de
+  acceso, y `outline:none` y la transición del cuadro de texto.
+- La lista de 16 líneas no está en el repo.
+
+**Encendido y carga del 1 al 3/12** (con autorización escrita del usuario, por la interfaz y la sesión del usuario en
+Brave):
+- El usuario puso `lineas_internas` en `WOLKVOX_AURORA_REAL_MODULOS`.
+- La lista de 16 líneas se guardó por el panel. Se verificó leyendo de nuevo con la ruta y reabriendo el panel: 16
+  de 16.
+- «Ejecutar ahora», con la espera de 10 min del servidor entre módulos, 5 consultas, sin 403:
+  - Flujo (botón del panel, 14:35, 3 de `skill_1`);
+  - CDR (14:45, 1 de `cdr_1`);
+  - WhatsApp (14:56, 1 de `chat_1`).
+- Diciembre de líneas internas no tenía cargas manuales.
+- **Flujo WhatsApp de entrada:**
+  - 01/12: 6 recibidos;
+  - 02/12: 7;
+  - 03/12: 10;
+  - total 23 (19 contestados y 4 abandonados) en 12 filas día-área, igual a lo que trajo `skill_1` («23 recibidos,
+    5 áreas» en el Historial).
+- **CDR llamadas:** 143 registros de 6 líneas, todos de salida. 869 filas de otros agentes omitidas.
+- **CDR WhatsApp:** 82 registros de 8 líneas. 694 filas de otros agentes omitidas y 5 de prueba fuera.
+- En los dos CDR, 0 nombres fuera de la lista.
+- El 4/12 llega con la corrida del 05/12 a las 7:00.
+- Preguntas para Edwin en `docs/pendientes.md`.
+
+**Lentitud (#1068, 1.327.1).** El usuario eligió los puntos 1, 4 y 7 del informe; el 2 (STA) queda para después.
+- **1. STA no vacía la caché.** Las tablas de la app de STA salen del contador `datos_version`, y sus disparadores
+  viejos se quitan al arrancar (no toca datos). Ninguna respuesta en caché lee esas tablas.
+- **4. Caché larga de JS/CSS.** Con el `?v=` del proceso, `public, max-age=31536000, immutable`. Sin `?v=` o con otro,
+  5 minutos. `index.html` sigue en `no-cache`.
+- **7. Total tráfico en la caché de datos.** La caché es por usuario y se vacía cuando cambian los datos.
+- **Pruebas:**
+  - nueva: `lentitud-04dic-cache.test.js`;
+  - ajustada: `estatico-cache-busting.test.js`.
+- **Medición de ORLANT en producción** (Brave, 1440 px, solo lectura). Antes: 12:20–12:37, v1.325.0. Después:
+  14:25–14:32, v1.327.1, recién desplegada.
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| Total tráfico, tiempo de servidor | 135 ms cada vez | 0–5 ms (caché) |
+| Total tráfico, primera gráfica | 1.222 ms | 237 ms (92 ms al volver a abrir) |
+| Sondeo de caché (7 veces, cada 20 s) | 3 recalculadas (184–190 ms) | 0 (74–80 ms, solo la red) |
+| Servidor, 10 rutas más pesadas | 732 ms | 539 ms |
+| Segunda visita 5 min después: JS/CSS por la red | 159 (caché de 5 min; por el encabezado, no medido) | 0 (159 del disco, 1 KB; carga 492 ms) |
+| ORLANT › abrir, primera gráfica | 1.607–3.991 ms | 1.823 ms (706 ms al volver a abrir) |
+| Pestaña Gestión de la base STA | 514 ms | 442–469 ms (sin cambio esperado: punto 2) |
+| Primera visita sin caché | 1.200 ms, 170 peticiones, 1.427 KB | 1.208 ms, 170 peticiones, 1.428 KB |
+
+- **Cómo se midió:**
+  - la medición bloquea toda petición que no sea GET. Como Playwright desactiva la caché del navegador cuando intercepta
+    peticiones, la segunda visita se midió aparte, sin interceptar y sin iniciar sesión;
+  - en el sondeo de después hubo codificaciones de STA en esa hora (6 entre las 14:00 y las 14:30), pero no se puede
+    asegurar que alguna cayera dentro de esos 2 minutos.
