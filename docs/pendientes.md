@@ -7,6 +7,19 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 04/12/2026 (producción 1.324.1)
+
+- **Mergeados el 04/12** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
+  - #1059, Aurora real con la API (1.324.0), apagada hasta que el usuario cree el SSM;
+  - #1060, SURA › Tipificaciones en el celular (1.324.1).
+- **Aurora real, decidido:**
+  - corte en diciembre (noviembre y antes, manual);
+  - lista propia de 6 agentes de Inconexión, guardada con OK del usuario.
+- **Aurora real, esperando al usuario:**
+  - crear en SSM `WOLKVOX_AURORA_REAL_MODULOS` y `WOLKVOX_AURORA_REAL_ACTIVO=1`;
+  - después, «Ejecutar ahora» de diciembre y comparación con la réplica;
+  - decidir cuándo apagar la réplica (se propone tras la comparación; no se apaga sin su OK).
+
 ## Estado al 03/12/2026, cierre (producción 1.323.0)
 
 - **Mergeados el 03/12 por la tarde** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):

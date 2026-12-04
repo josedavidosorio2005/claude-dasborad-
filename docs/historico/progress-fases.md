@@ -23829,3 +23829,74 @@ texto decía «Se regresan 1.159 de 1.159». Reparto en producción, todos los s
 | Cirugia | 13 | 4 | 9 |
 
 No se cambió nada. Si Edwin quiere otro comportamiento para las codificaciones ya resueltas, es un pedido nuevo.
+
+## 04/12/2026: Aurora real con la API (AUR1, #1059) y SURA en el celular (#1060) (v1.324.0–1.324.1)
+
+Plan escrito del usuario para el 04/12. Reglas del día:
+- merge solo con CI verde y `--match-head-commit`, uno a la vez;
+- nada de deploys entre 12:40 y 13:20;
+- no tocar Equidad de octubre, STA ni Calidad de ORLANT;
+- sin reescribir historial ni nombres reales en el repo.
+
+**1. Fase AUR1 (#1059, v1.324.0): revisión antes del merge.**
+- Se revisaron las 6 pruebas viejas que cambiaban («nunca la Aurora real»: A24, AU1, AU11, AU12, AU2, N5, más E2 por los
+  meses por pestaña) y la excepción de CLAUDE.md. Las relajaciones eran mínimas y correctas.
+- **Hueco encontrado y arreglado en el mismo PR:**
+  - las rutas de Wolkvox no reconocían «CLINICA AURORA»: estado, «Ejecutar ahora» y la lista de agentes daban 404;
+  - la lista de agentes de la real no se podía guardar y su Tipificación nunca se habría escrito.
+- **Ahora la Aurora real tiene:**
+  - lo mismo que el ORLANT real (estado, «Probar», «Diagnóstico de red» y «Ejecutar ahora»);
+  - su propia lista de agentes de Inconexión, aparte de la de la réplica;
+  - el botón Wolkvox en su tablero, solo para el administrador completo.
+
+  El diagnóstico del AHT sigue solo en la réplica. Por este arreglo se ajustaron 5 pruebas viejas más (AU1 ×3, AU2,
+  AU4, AU11, W2), solo donde decían que la Aurora real no tenía rutas.
+- **Prueba nueva con la conexión ENCENDIDA contra un Wolkvox falso** (`faseAUR1-aurora-real-api.test.js`):
+  - a las 7:00 del 01/12 la real no consulta nada y noviembre queda igual;
+  - a las 7:00 del 02/12 va primero todo el ORLANT real, después la Aurora real (`skill_1`, `cdr_1`, `skill_10` y
+    `chat_1`, solo del 01/12) y al final la réplica;
+  - nunca hay dos consultas a la vez;
+  - nunca `skill_7`, aunque la lista de SSM pida `flujo_hora`, `encuesta`, `no_conectadas`, `abandonadas` y `ocupacion`;
+  - usa su propia lista de agentes y no guarda datos sensibles;
+  - «Ejecutar ahora» de noviembre (mes, tanda, módulo o «todos») hace 0 consultas;
+  - sin mes, «Ejecutar ahora» pide del 01/12 a ayer, con 6 consultas;
+  - `flujo_hora` da «no permitido».
+- **Verificación:**
+  - `npm test`: 3.930 pasan, 0 fallan;
+  - `npm audit`: 0 vulnerabilidades;
+  - revisión visual local (Brave, 375/768/1440, base copiada con datos inventados): las 7 pestañas de Aurora con
+    su barra de meses, cada pestaña guarda su mes, la ventana Wolkvox con la lista de agentes, sin scroll lateral ni
+    errores de consola.
+- **Merge y deploy:** CI verde en `56a4abbe`, merge a las 09:33 (`a3cf19eb`), deploy correcto. `/api/health` = 1.324.0.
+
+**2. Agentes de la Aurora real (solo lectura).**
+- Diciembre aún no tiene Tipificación en la real, así que se usó noviembre: 5.152 filas de llamadas y 4.995 de WhatsApp.
+- Aparecen 6 agentes, y son exactamente los 6 que la réplica tiene elegidos como de Inconexión (su lista: 29 vistos,
+  6 elegidos). La Tipificación manual de la real ya venía solo con los agentes de Inconexión.
+
+**3. Lista propia de la real** (OK escrito del usuario: «guarda los 6 … con la misma escritura que tienen en la réplica»).
+- Antes de escribir se comprobó que la réplica tenía esos 6 y que la lista de la real estaba vacía.
+- Una sola escritura (`PUT /wolkvox/agentes`, campaña «CLINICA AURORA»), HTTP 200.
+- Verificado en solo lectura: 6 de 6 elegidos, con la misma escritura que la réplica; la réplica sin cambios.
+- La real seguía apagada. Comandos de CloudShell dados al usuario (los crea él):
+  - `WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`;
+  - `WOLKVOX_AURORA_REAL_ACTIVO=1`.
+
+**5. SURA › Tipificaciones en el celular (#1060, v1.324.1)**, hallazgo bajo de la revisión del 03/12.
+- **Problema:** en «Resultados por cantidad», a 375 px, los nombres salían con «…» y la barra medía 0 px. La regla de
+  Edwin `#rc .bar` pide 120 px de nombre + barra + 120 px de cifra, y no cabe.
+- **Arreglo:** en 600 px o menos, el nombre va completo arriba y la barra con su cifra debajo; en escritorio, igual.
+  - Por el generador; el CSS publicado se regeneró desde el HTML de Edwin (fuera del repo).
+  - Solo cambió esa regla; el JS quedó idéntico (`fase360` byte a byte pasa).
+- **Pruebas:**
+  - nueva: `revision-03dic-sura-tipificaciones-movil.test.js`;
+  - `fase293`: su regla ya no es la última del bloque, pero sigue dentro de él;
+  - `fase345`: la hoja del tablero puede cambiar por el generador, pero sin colores nuevos (antes no admitía ningún
+    cambio frente a `origin/main`).
+- **Verificación local** (base de ventas sintética): a 375 px pasó de 5 de 7 nombres cortados y barras de 0 px a 0
+  cortados y barras de 201–206 px; en 768 y 1440 px, igual que antes.
+- **Merge y deploy:** CI verde en `7c518518`, merge a las 09:47 (`c93cea61`). Deploy correcto: `/api/health` = 1.324.1 a las 09:54 y el CSS publicado trae la regla nueva.
+
+**4. Pendiente al escribir esto:** el usuario crea los parámetros de SSM; después, «Ejecutar ahora» de diciembre en la
+real (flujo → cdr → nivel de WhatsApp → WhatsApp, 6 consultas, 10 min entre cada una) y comparación del 01 al 03/12
+con la réplica, módulo por módulo (solo lectura). Si cuadran, se propone cómo apagar la réplica, sin apagarla.
