@@ -24146,3 +24146,82 @@ Brave):
     peticiones, la segunda visita se midió aparte, sin interceptar y sin iniciar sesión;
   - en el sondeo de después hubo codificaciones de STA en esa hora (6 entre las 14:00 y las 14:30), pero no se puede
     asegurar que alguna cayera dentro de esos 2 minutos.
+
+## 04/12/2026, tarde: lentitud de los tableros, parte 2 (#1070–#1072) (v1.327.2–1.327.4)
+
+**Pedido.** Puntos 3, 5 y 8 del informe de lentitud, sin funciones nuevas, sin tocar `Gestion_STA.html` ni el punto 2.
+- **Reglas del usuario:**
+  - un PR por punto, con prueba y CI en verde;
+  - merge con `--match-head-commit`, uno a la vez, esperando el deploy;
+  - último merge a más tardar a las 16:45;
+  - no borrar ni recargar bases, no tocar SSM, no gastar consultas de Wolkvox;
+  - revisar a 1440 y 375 px que no cambie nada visible.
+- Los 3 PR se apilaron (#1071 sobre #1070, #1072 sobre #1071) y se mergearon en orden. Cada uno se verificó en
+  `/api/health`: 1.327.2 a las 15:59, 1.327.3 a las 16:06 y 1.327.4 a las 16:13.
+
+**Punto 5 — Equidad y STA con `/hay` (#1070, 1.327.2).**
+- `GET /api/orlant/equidad/hay` y `GET /api/orlant/sta/hay` responden `{ hay }`. Tienen el mismo permiso que
+  `/estado` y `/resumen`, y la cabecera `no-store`.
+- `hay` es igual a `total > 0`, pero sin leer las filas.
+- La pestaña pide sus datos al pintarse; el «Exportar» también, si aún no los tiene.
+- **Pruebas:**
+  - nueva: `lentitud2-04dic-hay-equidad-sta.test.js`;
+  - las 2 rutas, declaradas en la matriz de acceso (`fase118`). La primera corrida de CI falló por eso.
+
+**Punto 3 — primera pestaña antes (#1071, 1.327.3).**
+- `_gdBootstrap` dibuja la primera pestaña en cuanto terminan Tráfico de Llamadas y los umbrales.
+- Solo se adelanta si:
+  - es la primera de todas, contando las ocultas (así ninguna que se destape después queda por delante);
+  - está visible;
+  - solo tiene `trafico_combo`;
+  - el tablero no tiene franja de indicadores.
+- Al terminar todo, se calcula como antes. La pestaña solo se vuelve a dibujar si cambió su firma (meses, comparar o
+  vista).
+- Si la persona cambió de pestaña mientras cargaba, se queda en la que eligió.
+- «Actualizar datos» no cambia.
+- **Pruebas:**
+  - nueva: `lentitud2-04dic-primera-pestana.test.js`;
+  - ajustada: `fase136` (firma `switchGenericTab(key, op)`).
+- **Local** (base demo; ORLANT, MOBILIZE y Clínica Aurora; 1440 y 375 px): capturas finales idénticas a `main`,
+  0 errores. Con las demás peticiones retrasadas 4 s, la pestaña aparece en ~0,1 s; en `main` tardaba ~28 s.
+
+**Punto 8 — SheetJS solo al subir o exportar (#1072, 1.327.4).**
+- `js/xlsx-perezoso.js` reemplaza el `<script>` de `index.html`. Usa la misma huella `integrity` y el `?v=`
+  del build.
+- **Cuándo se carga:**
+  - al elegir un archivo de Excel o CSV: el `change` espera y se relanza una vez;
+  - al arrastrar un archivo;
+  - en las 17 funciones que exportan;
+  - al abrir STA y Televentas, desde sus envoltorios. Los `-app.js` generados no cambian.
+- Talento humano no cambia.
+- **Pruebas:**
+  - nueva: `lentitud2-04dic-xlsx-perezoso.test.js` (la huella es el sha384 real del archivo);
+  - ajustada: `estatico-cache-busting`.
+- **Local:**
+  - al entrar, `XLSX` no existe y el archivo no se pide;
+  - «Exportar › Excel» del tablero descarga el archivo;
+  - subir un Excel inventado llama al manejador una vez, ya con SheetJS;
+  - capturas iguales a `main`.
+
+**Medición de ORLANT en producción** (Brave, 1440 px, solo lectura, misma cuenta, con un inicio de sesión nuevo para
+cargar el JS nuevo). Antes: 15:52, v1.327.1. Después: 16:17, v1.327.4. En los dos casos, primera apertura con la caché
+del servidor fría (después de un deploy).
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| Abrir ORLANT › primera pestaña dibujada | 4.346 ms | 228 ms |
+| Abrir ORLANT › todas las peticiones | 4.514 ms (23) | 785 ms (23) |
+| Datos de la API al abrir | 116 KB | 69 KB |
+| Equidad + STA para decidir la pestaña | `/estado` 3.956 ms (10 KB) + `/resumen` 3.511 ms | `/hay` 213 + 214 ms (0 KB) |
+| Segunda apertura › primera pestaña | 625 ms | 165 ms |
+| SheetJS en la página | cargado (930 KB) | no se descarga |
+| Pestañas de ORLANT | 11 | las mismas 11 |
+
+- Las demás peticiones dependen de la carga del servidor en ese momento (antes, varias tardaron 2–4 s).
+
+**Arreglo (#1073, 1.327.5).** En el PR de la bitácora, el job `pantallas` de CI falló: «salto de pestañas» al abrir
+ORLANT (la barra pasó de 161 a 165 px). Era intermitente: en #1071 y #1072 había pasado.
+- **Causa:** el dibujo temprano pintaba la cabecera antes de que llegara «Última actualización». Al llegar, la cabecera
+  crecía y movía las pestañas.
+- **Arreglo:** el dibujo temprano espera también esa petición, que es pequeña.
+- **Prueba:** `lentitud2-04dic-primera-pestana.test.js` lo exige.

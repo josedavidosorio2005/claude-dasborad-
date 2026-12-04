@@ -996,10 +996,13 @@ async function _gdBootstrap(conservar){
   // datos reales -- independiente del resto (un fallo aqui nunca debe
   // tumbar el resto del dashboard).
   _gd.ultimaActualizacion = null;
-  tareasBootstrap.push((async function(){
+  // Lentitud 04/12 (parte 2): el dibujo temprano también la espera: es parte de la cabecera y, si llegaba después,
+  // la cabecera crecía y movía las pestañas (salto que detectó ci-pantallas-orlant.js).
+  var tareaUltimaActualizacion = (async function(){
     try{ _gd.ultimaActualizacion = await apiRequest('GET', '/dashboard/ultima-actualizacion?campana='+encodeURIComponent(_gd.cliente)); }
     catch(e){ _gd.ultimaActualizacion = null; }
-  })());
+  })();
+  tareasBootstrap.push(tareaUltimaActualizacion);
 
   // Agendas/Tipificacion: ademas de juntar sus meses (abajo), este mismo
   // GET ya destapa el tab en memoria cuando corresponde (Fases 77/78 --
@@ -1160,7 +1163,7 @@ async function _gdBootstrap(conservar){
   var temprano = null; // { key, firma } de la pestaña ya dibujada
   var tabTemprana = conservar ? null : _gdPrimeraPestanaTemprana();
   if(tabTemprana){
-    Promise.all([tareaUmbrales.catch(function(){})].concat(Object.keys(tareasTrafico).map(function(c){ return tareasTrafico[c]; }))).then(function(){
+    Promise.all([tareaUmbrales.catch(function(){}), tareaUltimaActualizacion].concat(Object.keys(tareasTrafico).map(function(c){ return tareasTrafico[c]; }))).then(function(){
       if(bootstrapListo || _gd.generacion !== generacion) return;
       try{
         _gd.periodos = gdMesesUnion([_gdMesesDeCargas(), _gdMesesTraficoLlamadas(campanasTraficoLlamadas)]);

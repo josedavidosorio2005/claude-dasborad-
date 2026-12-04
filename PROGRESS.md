@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.327.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.5` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,6 +55,15 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **Lentitud, parte 2 (04/12/2026, v1.327.2–1.327.5, #1070–#1073):** sin funciones nuevas ni cambios de datos.
+  - **#1070:** Equidad y STA deciden si se muestra su pestaña con `/hay` (sí o no), sin descargar sus datos.
+  - **#1071:** la primera pestaña del tablero (Tráfico de Llamadas) se dibuja apenas llegan sus datos; al final, mismas
+    pestañas, meses y pestaña elegida que antes.
+  - **#1072:** SheetJS (952 KB) se carga solo al subir o exportar un archivo (`js/xlsx-perezoso.js`, misma huella).
+  - **#1073 (1.327.5):** el dibujo temprano espera también «Última actualización»; sin eso, la barra de pestañas bajaba
+    4 px (lo detectó el job `pantallas` de CI).
+  - **ORLANT en producción** (Brave, solo lectura, primera apertura): primera pestaña de 4.346 a 228 ms, todas las
+    peticiones de 4.514 a 785 ms, 116 a 69 KB, sin los 930 KB de SheetJS. Detalle en el histórico.
 - **04/12/2026 (v1.324.0–1.325.0), plan del usuario:**
   - **Aurora real con la API (Fase AUR1, #1059, 1.324.0):**
     - Revisada antes del merge. Se arregló que las rutas de Wolkvox no reconocían «CLINICA AURORA»: estado,
