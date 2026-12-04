@@ -375,6 +375,9 @@ async function correrUnaVez(opts) {
         (e.campos ? ' campos: ' + e.campos.join(',').slice(0, 300) : '') + ', mes sin cambios, sin reintento');
       return terminar();
     }
+    // Pedido de Edwin (04/12/2026): «Gestión líneas internas» de la Aurora real con esta MISMA descarga (sin consultas
+    // nuevas): las skills «AREA», un registro por día y por área, antes de dejar solo LINEA DE ENTRADA.
+    if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeFlujo(db, dest, { mes, dias, filas, quien: QUIEN }));
     // Fase AU2 (mapeo de Edwin, 26/11): en Aurora solo entran las skills del Flujo de la lista (LINEA DE ENTRADA).
     let filasWa = null;
     // Fase N15 (Edwin, 01/12/2026): ORLANT real. Flujo = solo las skills de llamadas de Edwin (por nombre contenido);
@@ -466,10 +469,11 @@ async function ejecutarAhora(opts) {
     // Revisión 02/12/2026: la tanda dice sus días REALES (planTanda), no lo que se pidió («2026-09-31» no existe).
     const tanda = opts.mes && (opts.desde || opts.hasta) ? planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) : null;
     const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
-    const correrFlujo = () => correrUnaVez({
+    const correrFlujo = (extra) => correrUnaVez(Object.assign({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
       franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, destino: dest, dormir: opts.dormir,
-    });
+    }, extra || {}));
+    const LIA = require('./wolkvox-lineas-internas'); // Pedido de Edwin (04/12/2026): «lineas_internas» en la lista
     if (opts.modulo === 'todos') {
       // Fase A20: el Flujo y luego cada módulo encendido, en el orden de MODULOS (flujo_hora completa
       // el AHT del Flujo, por eso va después). Lo apagado se salta. La primera falla detiene el resto.
@@ -484,8 +488,9 @@ async function ejecutarAhora(opts) {
         if (!encendido) { out.partes.push({ modulo: nombre, estado: 'apagado' }); continue; }
         if (previo && dest.esperaEntreConsultasMs) await (opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms))))(dest.esperaEntreConsultasMs); // Fase N15
         previo = true;
-        const r = nombre === 'flujo' ? await correrFlujo()
-          : await M.correrModulo(nombre, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
+        const li = LIA.enLista(dest, valorLista);
+        const r = nombre === 'flujo' ? await correrFlujo({ lineasInternas: li })
+          : await M.correrModulo(nombre, { lineasInternas: li, db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
         out.consultas += r.consultas || 0;
         out.partes.push({ modulo: nombre, estado: r.estado, consultas: r.consultas || 0, meses: r.meses, error: r.error || null, detalle: r.detalle });
         if (r.estado !== 'ok') { out.estado = out.partes.some((p) => p.estado === 'ok') ? 'parcial' : r.estado; out.error = r.error || r.estado; break; }
@@ -496,10 +501,10 @@ async function ejecutarAhora(opts) {
     if (opts.modulo && opts.modulo !== 'flujo') {
       // Un módulo suelto: tiene que estar en la lista de módulos de la réplica.
       const M = require('./wolkvox-modulos');
-      let lista;
-      try { lista = M.modulosDe(await (opts.leerValor || leerValor)(env, dest.modulos)); } catch (e) { return { estado: 'sin_interruptor' }; }
+      let lista, valorMod;
+      try { valorMod = await (opts.leerValor || leerValor)(env, dest.modulos); lista = M.modulosDe(valorMod); } catch (e) { return { estado: 'sin_interruptor' }; }
       if (!lista.includes(opts.modulo)) return { estado: 'apagada' };
-      return await M.correrModulo(opts.modulo, { db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
+      return await M.correrModulo(opts.modulo, { lineasInternas: LIA.enLista(dest, valorMod), db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
     }
     if (!activo) return { estado: 'apagada' };
     if (dest.flujoPorModulos) {
@@ -507,6 +512,7 @@ async function ejecutarAhora(opts) {
       let valorLista;
       try { valorLista = await (opts.leerValor || leerValor)(env, dest.modulos); } catch (e) { return { estado: 'sin_interruptor' }; }
       if (!D.flujoEnLista(dest, valorLista)) return { estado: 'apagada', porLista: true };
+      return await correrFlujo({ lineasInternas: LIA.enLista(dest, valorLista) });
     }
     return await correrFlujo();
   } finally {
@@ -614,15 +620,16 @@ async function correrReplicaInterna(clave, { db, env, ahora, franja, deps, leer 
   try { valor = await (deps.leerValor || leerValor)(env, dest.modulos); } catch (e) { leida = false; }
   if (!leida) return null;
   const mods = M.modulosDe(valor);
+  const lineasInternas = require('./wolkvox-lineas-internas').enLista(dest, valor); // Pedido de Edwin (04/12/2026)
   let r = null;
   const espera = Number(dest.esperaEntreConsultasMs) || 0; // Fase N12: 5 s también entre un reporte y el siguiente
   const dormir = deps.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
   let antes = false;
   const bloqueo = (x) => dest.pararEn403 && x && ERRORES_PARAR.includes(x.error); // Fase N15
-  if (D.flujoEnLista(dest, valor)) { r = await correrUnaVez({ db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true }); antes = true; if (bloqueo(r)) return r; }
+  if (D.flujoEnLista(dest, valor)) { r = await correrUnaVez({ lineasInternas, db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true }); antes = true; if (bloqueo(r)) return r; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n) && D.moduloPermitido(dest, n))) {
     if (espera && antes) await dormir(espera);
-    const rm = await M.correrModulo(m, { db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true });
+    const rm = await M.correrModulo(m, { lineasInternas, db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true });
     antes = true;
     if (bloqueo(rm)) break;
   }

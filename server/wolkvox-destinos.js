@@ -126,7 +126,10 @@ const DESTINOS = Object.freeze({
   // Desde diciembre de 2026: noviembre y antes no se tocan. La carga manual sigue funcionando.
   aurora_real: Object.freeze({ clave: 'aurora_real', campana: CAMPANA_AURORA, operacion: 'AURORA', interna: false, interruptor: 'WOLKVOX_AURORA_REAL_ACTIVO', modulos: 'WOLKVOX_AURORA_REAL_MODULOS', desdeMes: DESDE_MES_AURORA_REAL, sufijoFranja: ' aurora real', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA,
     colaNivelWa: colaNivelWaAurora, colasPropiasWa: colaPropiaWaAurora, tiemposDesdeSkill10: true, saltarDiaValidate: true, soloSkillFlujo: skillFlujoAurora, cdrDiasPorConsulta: 7, ejecutarAhora: true, pararEn403: true,
-    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true }),
+    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true,
+    // Pedidos de Edwin (04/12/2026): «Gestión líneas internas» desde las mismas descargas (sin consultas nuevas), con
+    // «lineas_internas» en WOLKVOX_AURORA_REAL_MODULOS (wolkvox-lineas-internas.js). Flujo: las skills que empiezan por «AREA».
+    lineasInternas: Object.freeze({ prefijoFlujo: 'AREA' }) }),
 });
 const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA]);
 

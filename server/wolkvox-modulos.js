@@ -1040,7 +1040,7 @@ async function correrModulo(nombre, opts) {
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada }, partes, res);
+    await mod.correr({ db, env, ahora, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res);
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';
