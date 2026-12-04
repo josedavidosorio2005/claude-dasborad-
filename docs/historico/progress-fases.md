@@ -23878,9 +23878,10 @@ Plan escrito del usuario para el 04/12. Reglas del día:
 - Antes de escribir se comprobó que la réplica tenía esos 6 y que la lista de la real estaba vacía.
 - Una sola escritura (`PUT /wolkvox/agentes`, campaña «CLINICA AURORA»), HTTP 200.
 - Verificado en solo lectura: 6 de 6 elegidos, con la misma escritura que la réplica; la réplica sin cambios.
-- La real seguía apagada. Comandos de CloudShell dados al usuario (los crea él):
-  - `WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`;
-  - `WOLKVOX_AURORA_REAL_ACTIVO=1`.
+- **Encendido.** El usuario aclaró que los 2 parámetros ya existían desde el 03/12, creados por él como SecureString
+  (`WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`). El 04/12, hacia las 10:05, puso
+  `WOLKVOX_AURORA_REAL_ACTIVO=1` con `--overwrite`. El servidor los lee descifrados (`WithDecryption`) antes de cada
+  corrida, sin deploy.
 
 **5. SURA › Tipificaciones en el celular (#1060, v1.324.1)**, hallazgo bajo de la revisión del 03/12.
 - **Problema:** en «Resultados por cantidad», a 375 px, los nombres salían con «…» y la barra medía 0 px. La regla de
@@ -23897,6 +23898,37 @@ Plan escrito del usuario para el 04/12. Reglas del día:
   cortados y barras de 201–206 px; en 768 y 1440 px, igual que antes.
 - **Merge y deploy:** CI verde en `7c518518`, merge a las 09:47 (`c93cea61`). Deploy correcto: `/api/health` = 1.324.1 a las 09:54 y el CSS publicado trae la regla nueva.
 
-**4. Pendiente al escribir esto:** el usuario crea los parámetros de SSM; después, «Ejecutar ahora» de diciembre en la
-real (flujo → cdr → nivel de WhatsApp → WhatsApp, 6 consultas, 10 min entre cada una) y comparación del 01 al 03/12
-con la réplica, módulo por módulo (solo lectura). Si cuadran, se propone cómo apagar la réplica, sin apagarla.
+**4. Primera corrida de la Aurora real** («Ejecutar ahora», 10:12–10:43, sesión del administrador en Brave).
+- **Antes:** diciembre de la real estaba vacío (sin Flujo, Tráfico ni nivel de WhatsApp, ni Tipificación). La API no
+  reemplazó nada manual: «reemplazó 0» en los 4 pasos, cada uno con respaldo.
+- **Las 4 ejecuciones**, en el orden del programador, con 10 min entre cada una (el servidor lo exige). 6 consultas en
+  total, sin 403:
+  - flujo (`skill_1`, 3 consultas): 3 días de LINEA DE ENTRADA; 22 filas de otras skills fuera;
+  - cdr (`cdr_1`, 1): AHT de los 3 días (147 llamadas de entrada contestadas) y 865 llamadas tipificadas de los 6
+    agentes (718 de salida);
+  - whatsapp_nivel (`skill_10`, 1): 162 chats contestados (494 de otros skills fuera);
+  - whatsapp (`chat_1`, 1): 487 chats de entrada en 9 filas día-cola; Tipificación, 665 chats de los 6 agentes.
+- **Comparación del 01 al 03/12, réplica contra real** (solo lectura). Iguales:
+  - Flujo de los 3 días: recibidas, contestadas, AHT y espera;
+  - Tráfico de WhatsApp: 9 filas día-cola;
+  - Nivel de servicio de WhatsApp: 162, con los mismos rangos;
+  - Tipificación de llamadas (865) y de WhatsApp (665);
+  - salida de llamadas (718).
+- **Única diferencia, el WhatsApp de salida del Total tráfico:** réplica 188, real 507. No viene de los datos sino de la
+  regla de cada campaña:
+  - la real cuenta el código 0 + las colas 4062 y 4063 (Confirmaciones y Recordaciones; Fase 278, Edwin 06/11);
+  - la réplica cuenta solo el código 0 (AU17, Edwin 02/12);
+  - 507 = 188 del código 0 + 319 de esas dos colas. Con el mapeo de Edwin (AU2), esas colas también suman en el Tráfico
+    de WhatsApp de entrada, así que con la regla de la real esos chats cuentan como entrada y como salida.
+
+  Ya estaba en los pendientes de Edwin («colas de salida de la Aurora real»): lo decide él. No se cambió nada.
+- **Hallazgo bajo (sin arreglar):** el Historial de WhatsApp dice «-188 de otros agentes fuera». La resta no tiene en
+  cuenta los chats de salida (código 0) que la AU17 agregó a la Tipificación. Solo es el texto; los datos están bien
+  (665 = 665) y pasa igual en la réplica.
+- **Propuesta para apagar la réplica** (NO se apagó; lo decide el usuario):
+  - esperar la primera corrida automática de la real (05/12, 7:00, con el 04/12) y comparar el 04/12 con la réplica;
+  - si cuadra, `WOLKVOX_AURORA_AUTO_ACTIVO=0` en SSM, por ejemplo el 05/12 antes de las 12:40, para que no corra a las 13:00;
+  - sin deploy; sus datos y su tablero se quedan (nada se borra); se vuelve a encender con 1.
+
+**Verificación de #1060 en producción** (solo lectura, sesión del administrador): SURA › Tipificaciones a 375 px, 38
+barras, 0 nombres cortados, barras de 162–188 px, sin desplazamiento lateral.

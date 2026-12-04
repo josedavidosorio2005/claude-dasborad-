@@ -15,10 +15,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **Aurora real, decidido:**
   - corte en diciembre (noviembre y antes, manual);
   - lista propia de 6 agentes de Inconexión, guardada con OK del usuario.
-- **Aurora real, esperando al usuario:**
-  - crear en SSM `WOLKVOX_AURORA_REAL_MODULOS` y `WOLKVOX_AURORA_REAL_ACTIVO=1`;
-  - después, «Ejecutar ahora» de diciembre y comparación con la réplica;
-  - decidir cuándo apagar la réplica (se propone tras la comparación; no se apaga sin su OK).
+- **Aurora real encendida el 04/12** (`WOLKVOX_AURORA_REAL_ACTIVO=1`, módulos flujo, cdr, whatsapp y whatsapp_nivel).
+  Primera corrida automática: 05/12 a las 7:00.
+- **Esperando al usuario:** apagar la réplica de Aurora (`WOLKVOX_AURORA_AUTO_ACTIVO=0` en SSM), después de comprobar
+  la primera corrida automática de la real (05/12, 7:00). La comparación del 01 al 03/12 cuadró en todo lo que trae la API.
+- **Para Edwin:** el WhatsApp de salida de la Aurora real cuenta el código 0 + las colas 4062/4063 (507 del 01 al 03/12)
+  y la réplica solo el código 0 (188). Esas colas también suman en el Tráfico de WhatsApp de entrada. ¿Cuál regla queda?
+- **Técnico (bajo):** el texto del Historial de WhatsApp de Aurora dice «-N de otros agentes fuera» (resta mal los chats
+  de salida de la AU17). Solo el texto; los datos están bien.
 
 ## Estado al 03/12/2026, cierre (producción 1.323.0)
 

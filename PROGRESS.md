@@ -64,12 +64,18 @@ narrativo de cada fase, fase por fase, vive en
       consulta a la vez, nunca `skill_7`.
     - Lista propia guardada con OK del usuario: 6 agentes, los mismos que elige la réplica. En noviembre, la
       Tipificación manual de la real trae solo esos 6.
-    - Comandos de SSM dados al usuario (`WOLKVOX_AURORA_REAL_MODULOS` y `WOLKVOX_AURORA_REAL_ACTIVO=1`).
-    - Primera corrida automática: 7:00 del día siguiente al encendido.
+    - **Encendida el 04/12:** los 2 parámetros de SSM ya existían desde el 03/12 (SecureString, creados por el usuario,
+      `WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`). El 04/12 el usuario puso
+      `WOLKVOX_AURORA_REAL_ACTIVO=1`. Primera corrida automática: 05/12 a las 7:00, con el 04/12.
   - **SURA › Tipificaciones en el celular (#1060, 1.324.1):** a 375 px, nombres completos y barras visibles. Antes
     salían con «…» y las barras medían 0 px. Hecho por el generador.
-  - **Punto 4 (en curso):** «Ejecutar ahora» de diciembre en la real (1–3/12) y comparación con la réplica, cuando el
-    usuario cree los parámetros de SSM. Si cuadran, se propone cómo apagar la réplica, sin apagarla.
+  - **Primera corrida de la real** («Ejecutar ahora», 01–03/12, 6 consultas, sin 403):
+    - Flujo, Tráfico y nivel de WhatsApp, Tipificación de llamadas (865) y de WhatsApp (665) y salida de llamadas (718):
+      iguales a la réplica.
+    - Única diferencia: el WhatsApp de salida del Total tráfico (réplica 188, real 507), por la regla de cada campaña
+      (real: código 0 + colas 4062/4063; réplica: solo código 0). Pendiente de Edwin.
+    - Réplica todavía encendida: se propuso apagarla tras la primera corrida automática de la real (05/12, 7:00).
+  - **SURA a 375 px verificado en producción:** 38 barras, 0 nombres cortados.
 - **Cierre del 03/12/2026 (v1.322.2–1.323.0):**
   - **Revisión técnica**, 4 PRs apilados, mergeados uno a uno con CI verde y `--match-head-commit`, cada uno
     verificado en `/api/health`:
