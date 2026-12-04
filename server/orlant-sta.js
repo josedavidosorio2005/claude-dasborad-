@@ -749,6 +749,13 @@ function prevQueCuenta(prev) {
 }
 // Cliente de ORLANT (gráficas del STA en su Dashboard): SOLO agregados, sin números de
 // autorización, observaciones ni nombres de asesor.
+// Lentitud 04/12 (parte 2): ¿la base tiene casos? Lo mismo que resumen(db).total > 0, sin leer la base: el
+// tablero de ORLANT solo lo usa para decidir si muestra la pestaña.
+function hayCasos(db) {
+  asegurarTablas(db);
+  return !!db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? LIMIT 1').get(CAMPANA);
+}
+
 function resumen(db) {
   asegurarTablas(db);
   const c = config(db);
@@ -790,6 +797,6 @@ module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, esVolver,
   registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, todasLasGestiones, // Fases STA17, STA18 y STA19
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
-  asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
+  asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
 };

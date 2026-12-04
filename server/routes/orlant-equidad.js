@@ -1,6 +1,7 @@
 // routes/orlant-equidad.js — «Equidad profesionales» de ORLANT (pedido de Edwin, 24/11/2026). Ver
 // server/orlant-equidad.js.
 //   GET  /api/orlant/equidad/estado      -> las 3 bases para la pestaña (quien ve el tablero de ORLANT, sin el cliente por ahora)
+//   GET  /api/orlant/equidad/hay         -> { hay } para decidir si se muestra la pestaña (mismo permiso que /estado)
 //   GET  /api/orlant/equidad/resumen     -> conteos para «Cargar bases» (quien carga)
 //   POST /api/orlant/equidad/cargas/:grupo -> reemplaza esa base (quien carga)
 //   PUT  /api/orlant/equidad/entidades   -> lista de entidades pólizas / prepagadas (quien carga)
@@ -46,6 +47,12 @@ router.use(BASE, (req, res, next) => { res.set('Cache-Control', 'no-store'); nex
 router.get(BASE + '/estado', requireActor, h((req, res) => {
   if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso a Equidad profesionales' });
   res.json(EQ.estado(db));
+}));
+
+// Lentitud 04/12 (parte 2): ¿se muestra la pestaña? Solo sí o no (mismo permiso que /estado), sin las citas.
+router.get(BASE + '/hay', requireActor, h((req, res) => {
+  if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso a Equidad profesionales' });
+  res.json({ hay: EQ.hayCitas(db) });
 }));
 
 router.get(BASE + '/resumen', requireActor, soloCarga, h((req, res) => res.json(EQ.resumen(db))));

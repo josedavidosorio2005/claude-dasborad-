@@ -83,9 +83,10 @@ function _staResCargar() {
 }
 
 // Al abrir el tablero: si la base STA tiene casos, se destapa la pestaña (en memoria).
+// Lentitud 04/12 (parte 2): pregunta solo «¿hay?» (/hay); el resumen se pide al exportar.
 function staResumenDestapar(tabs) {
-  return _staResCargar().then(function (r) {
-    if (r && r.total > 0) { var t = (tabs || []).find(function (x) { return x.key === 'sta_gestion'; }); if (t) t.oculta = false; }
+  return apiRequest('GET', '/orlant/sta/hay').then(function (r) {
+    if (r && r.hay === true) { var t = (tabs || []).find(function (x) { return x.key === 'sta_gestion'; }); if (t) t.oculta = false; }
     return [];
   }).catch(function () { return []; });
 }
