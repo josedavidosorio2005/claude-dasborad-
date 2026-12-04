@@ -2,7 +2,8 @@
 // SOLO el administrador completo (isFullAdmin) y SOLO en una campaña con operacion de Wolkvox: las
 // replicas ocultas («ORLANT PRUEBAS API», Fase N5; «CLINICA AURORA PRUEBAS API», Fase AU1) y, desde la
 // Fase W10 (26/11/2026, la réplica «MOBILIZE PRUEBAS API» se borró), el MOBILIZE real (estado, «Probar»
-// y «Diagnóstico de red»; sin «Ejecutar ahora»). Los demas clientes no tienen nada aqui: para ellos, 404.
+// y «Diagnóstico de red»; sin «Ejecutar ahora»). Desde la Fase N15, el ORLANT real, y desde la Fase AUR1, la Aurora
+// real («CLINICA AURORA», con su propia lista de agentes). Los demas clientes no tienen nada aqui: para ellos, 404.
 // La respuesta al navegador trae code, msg, cuantas filas y los NOMBRES de los campos; nunca un
 // valor de los datos, ni el token, ni el servidor, ni la URL.
 'use strict';
@@ -27,7 +28,9 @@ function operacionPermitida(req, res, campana) {
   // Fase W10: una réplica tiene que ser interna; el MOBILIZE real tiene que existir y NO ser interno.
   const D = require('../wolkvox-destinos');
   // Fase N15: el ORLANT real tiene que existir y NO ser interno (como el MOBILIZE real).
-  const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : campana === D.CAMPANA_ORLANT ? D.campanaLista(db, D.DESTINOS.orlant_real) : esCampanaInterna(db, campana);
+  // Fase AUR1: la Aurora real, igual (estado, «Probar», «Diagnóstico de red», «Ejecutar ahora» y su lista de agentes).
+  const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : campana === D.CAMPANA_ORLANT ? D.campanaLista(db, D.DESTINOS.orlant_real)
+    : campana === D.CAMPANA_AURORA ? D.campanaLista(db, D.DESTINOS.aurora_real) : esCampanaInterna(db, campana);
   if (!op || !ok) { res.status(404).json({ error: 'Esta campaña no tiene conexión con Wolkvox' }); return null; }
   return op;
 }
@@ -284,13 +287,14 @@ router.post(
 );
 
 // Fase AU2 (autorización escrita del usuario, 26/11/2026): lista EDITABLE de agentes de Inconexión de la réplica de
-// Aurora (solo nombres). Solo el administrador completo y solo un destino interno con filtro de agentes. La
+// Aurora (solo nombres). Solo el administrador completo y solo un destino con filtro de agentes. La
 // Tipificación (llamadas y WhatsApp) de la consulta automática solo entra con los agentes elegidos aquí.
+// Fase AUR1: también la Aurora real, con SU lista (campaña «CLINICA AURORA»), aparte de la de la réplica.
 function destinoConAgentes(req, res, campana) {
   const op = operacionPermitida(req, res, campana);
   if (!op) return null;
   const D = require('../wolkvox-destinos');
-  const dest = D.destinoInterno(campana);
+  const dest = D.destinoAuto(campana);
   if (!dest || dest.operacion !== op || !(dest.filtros && dest.filtros.agentes)) { res.status(404).json({ error: 'Esta campaña no tiene lista de agentes' }); return null; }
   return dest;
 }

@@ -2,14 +2,14 @@
 // en el encabezado del tablero. SOLO para el administrador completo y SOLO en una campaña interna
 // (las réplicas ocultas «ORLANT PRUEBAS API» y, desde la Fase AU1, «CLINICA AURORA PRUEBAS API») o,
 // desde la Fase W10 (la réplica «MOBILIZE PRUEBAS API» se borró), en el MOBILIZE real. El servidor lo
-// vuelve a exigir (403/404).
+// vuelve a exigir (403/404). Fase AUR1: también la Aurora real («CLINICA AURORA»), para elegir sus agentes de Inconexión.
 // Muestra code, msg, cuántas filas y los NOMBRES de los campos: nunca un valor. Todo lo que llega
 // del servidor se pinta con textContent.
 
 function wvPruebaVisible(cliente) {
   var admin = typeof isFullAdmin === 'function' && isFullAdmin();
   var interno = typeof esClienteInterno === 'function' && esClienteInterno(cliente);
-  return !!(admin && (interno || cliente === 'MOBILIZE')); // Fase W10: + el MOBILIZE real
+  return !!(admin && (interno || cliente === 'MOBILIZE' || cliente === 'CLINICA AURORA')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
 }
 
 // Fase W10 (26/11/2026): «Última consulta automática» del destino (el MOBILIZE real o la réplica). Puro (se prueba

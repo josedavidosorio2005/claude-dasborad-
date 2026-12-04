@@ -469,6 +469,10 @@ asumir en qué quedó una fase anterior.
     Encuestas, Calidad, Errores y Gestión de líneas internas.
   - **Encendido:** `WOLKVOX_AURORA_REAL_ACTIVO=1` y `WOLKVOX_AURORA_REAL_MODULOS` en SSM, solo el usuario. Sin el
     interruptor no consulta ni deja rastro.
+  - **Panel del administrador completo** (botón Wolkvox de su tablero; las rutas, como el ORLANT real): estado,
+    «Probar», «Diagnóstico de red» y «Ejecutar ahora» (el mes en curso hasta ayer, desde diciembre; noviembre y antes no
+    consultan nada), más **su propia lista de agentes de Inconexión**, aparte de la de la réplica. Con la lista vacía,
+    la Tipificación no se escribe. Nunca `skill_7` ni el diagnóstico del AHT.
   - Otro cliente u otro reporte = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente

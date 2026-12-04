@@ -61,7 +61,8 @@ const REPORTES = {
 // Fase W10 (26/11/2026, pedido del usuario): la réplica «MOBILIZE PRUEBAS API» se borró; su panel (estado, «Probar» y
 // «Diagnóstico de red») pasa al MOBILIZE real (operación MOBILIZE, mismo token). El real no tiene «Ejecutar ahora».
 // Fase N15 (Edwin, 01/12/2026): + el ORLANT real (la API va directo a la real; mismo token de ORLANT).
-const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT' });
+// Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026): + la Aurora real, misma operación que su réplica.
+const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {

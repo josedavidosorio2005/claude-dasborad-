@@ -139,7 +139,12 @@ test('rutas de agentes: solo el administrador; solo la réplica de Aurora; datos
   assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: R }).set(H(sup))).status, 403);
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(sup)).send({ campana: R, incluidos: [] })).status, 403);
   assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: 'ORLANT PRUEBAS API' }).set(H(admin))).status, 404, 'ORLANT no tiene lista');
-  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(admin))).status, 404, 'el Aurora real no');
+  // Fase AUR1: antes 404; ahora la Aurora real tiene SU lista (aparte de la de la réplica). El ORLANT real no tiene lista.
+  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(sup))).status, 403);
+  const auReal = await request(app).get('/api/wolkvox/agentes').query({ campana: AU }).set(H(admin));
+  assert.equal(auReal.status, 200);
+  assert.equal(auReal.body.campana, AU);
+  assert.equal((await request(app).get('/api/wolkvox/agentes').query({ campana: 'ORLANT' }).set(H(admin))).status, 404, 'el ORLANT real no tiene lista');
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: 'UNO' })).status, 400);
   assert.equal((await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: [''] })).status, 400);
   const a = await request(app).put('/api/wolkvox/agentes').set(H(admin)).send({ campana: R, incluidos: [UNO], agregar: ['AGENTE AGREGADO A MANO'] });

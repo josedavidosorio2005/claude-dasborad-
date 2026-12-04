@@ -98,7 +98,9 @@ test('ruta diagnóstico AHT: solo el administrador y solo la réplica de Aurora'
   app.locals.wolkvoxDormir = async () => {};
   try {
     const malo = await request(app).post('/api/wolkvox/diagnostico-aht').set({ Authorization: 'Bearer ' + admin }).send({ campana: AU, mes: '2026-10' });
-    assert.equal(malo.status, 404, 'la Aurora real no tiene conexión');
+    // Fase AUR1: la Aurora real ya tiene conexión (antes 404), pero el diagnóstico del AHT sigue siendo solo de la réplica.
+    assert.equal(malo.status, 400, 'la Aurora real no tiene el diagnóstico del AHT');
+    assert.match(malo.body.error, /solo es para la réplica de Aurora/);
     const r = await request(app).post('/api/wolkvox/diagnostico-aht').set({ Authorization: 'Bearer ' + admin }).send({ campana: R, mes: '2026-10' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.llamadas, 3);

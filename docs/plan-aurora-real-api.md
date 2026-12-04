@@ -40,6 +40,12 @@ y Gestión líneas internas.
   - `cdrDiasPorConsulta: 7`, como la réplica;
   - `ejecutarAhora` solo para el administrador completo: un mes cerrado o una tanda de días;
   - `desdeMes: '2026-12'`, o `'2026-11'` si se decide reemplazar noviembre (§4).
+- **Panel del administrador (agregado en la revisión del 04/12):** el PR del 03/12 no abría las rutas de Wolkvox para
+  «CLINICA AURORA» (estado, «Ejecutar ahora» y agentes daban 404), así que la lista de agentes del real no se podía
+  guardar y su Tipificación nunca se habría escrito. Ahora la Aurora real tiene lo mismo que el ORLANT real (estado,
+  «Probar», «Diagnóstico de red» y «Ejecutar ahora»), su propia lista de agentes y el botón Wolkvox en su tablero, solo
+  para el administrador completo. El diagnóstico del AHT sigue solo en la réplica. «Ejecutar ahora» por tanda solo
+  acepta meses cerrados: para diciembre se usa sin mes (el mes en curso hasta ayer), un módulo por vez.
 - **El MOBILIZE real, ORLANT y la réplica no cambian.** Hay que revisar en el programador que el real y la réplica
   nunca consulten a la vez a las 7:00: una consulta detrás de otra, con el mismo candado de hoy.
 - **Filtro de meses por pestaña, como ORLANT (Fase E2):**

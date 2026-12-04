@@ -15,6 +15,8 @@ sepan que hay nuevo, que se corrigio y que falta.
   el día anterior, y solo desde diciembre de 2026: noviembre y los meses anteriores no se tocan. No se enciende sola: la
   activa el área de sistemas. Agendas, Inasistencia, Encuestas y Calidad siguen con la carga manual.
 - **Aurora con meses por pestaña:** como en ORLANT, cada pestaña de la Clínica Aurora puede mostrar sus propios meses.
+- **Botón Wolkvox en la Clínica Aurora (solo el administrador):** muestra cómo va la conexión y permite elegir qué
+  asesores son de Inconexión. Esa lista es propia de la Aurora real: la de la réplica de pruebas no cambia.
 
 ## v1.323.0 — Diciembre 2026
 
