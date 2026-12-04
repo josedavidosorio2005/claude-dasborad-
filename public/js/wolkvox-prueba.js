@@ -49,6 +49,44 @@ function _wvPintarEstado(e) {
   // Fase AU2: lista de agentes de Inconexión (solo la réplica de Aurora).
   var ag = _wvEl('wv-agentes');
   if (ag) { ag.classList.toggle('hidden', !e.agentesDisponible); if (e.agentesDisponible) wvAgentesCargar(); }
+  // Pedido de Edwin (04/12/2026): lista de líneas internas (solo la Aurora real).
+  var li = _wvEl('wv-lineas');
+  if (li) { li.classList.toggle('hidden', !e.lineasInternasDisponible); if (e.lineasInternasDisponible) wvLineasCargar(); }
+}
+
+// ── Pedido de Edwin (04/12/2026): líneas internas de la Aurora real ──
+// El CDR llamadas y el CDR WhatsApp de «Gestión líneas internas» de la consulta automática solo guardan las filas de estas
+// líneas (nombres de agente de Wolkvox). La lista vive en la base. Todo con textContent / value.
+// Pura: el texto del cuadro -> nombres (un renglón por línea, sin vacíos ni repetidos sin mayúsculas ni tildes).
+function wvLineasDeTexto(t) {
+  var vistos = {}, out = [];
+  String(t == null ? '' : t).split(/\r?\n/).forEach(function (l) {
+    var n = l.replace(/\s+/g, ' ').trim();
+    if (!n) return;
+    var k = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    if (vistos[k]) return;
+    vistos[k] = true; out.push(n);
+  });
+  return out;
+}
+function _wvLineasPintar(lineas) {
+  var el = _wvEl('wv-lineas-texto');
+  if (el) el.value = (lineas || []).join('\n');
+  _wvTexto('wv-lineas-cuenta', (lineas || []).length + ' guardadas');
+}
+async function wvLineasCargar() {
+  try { var r = await apiRequest('GET', '/wolkvox/lineas-internas?campana=' + encodeURIComponent(_wvCampana)); _wvLineasPintar(r.lineas); _wvTexto('wv-lineas-nota', ''); }
+  catch (e) { _wvTexto('wv-lineas-nota', 'No se pudo leer la lista: ' + e.message); }
+}
+async function wvLineasGuardar() {
+  var el = _wvEl('wv-lineas-texto');
+  var lineas = wvLineasDeTexto(el ? el.value : '');
+  if (lineas.some(function (n) { return n.length > 120; })) { _wvTexto('wv-lineas-nota', 'Hay una línea de más de 120 caracteres.'); return; }
+  try {
+    var r = await apiRequest('PUT', '/wolkvox/lineas-internas', { campana: _wvCampana, lineas: lineas });
+    _wvLineasPintar(r.lineas);
+    _wvTexto('wv-lineas-nota', 'Guardado: ' + (r.lineas || []).length + ' líneas internas.');
+  } catch (e) { _wvTexto('wv-lineas-nota', 'No se pudo guardar: ' + e.message); }
 }
 
 // ── Fase AU2 (26/11/2026): agentes de Inconexión de la réplica de Aurora ──
@@ -277,5 +315,5 @@ if (typeof document !== 'undefined') { // Fase W3: el archivo también se carga 
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { wvUltimaTexto: wvUltimaTexto, wvPruebaVisible: wvPruebaVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes, wvAgentesFilas: wvAgentesFilas };
+  module.exports = { wvLineasDeTexto: wvLineasDeTexto, wvUltimaTexto: wvUltimaTexto, wvPruebaVisible: wvPruebaVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes, wvAgentesFilas: wvAgentesFilas };
 }

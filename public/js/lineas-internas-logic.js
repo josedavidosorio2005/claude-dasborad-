@@ -174,11 +174,14 @@ function liFlujoParse(hojas, archivo) {
 
 // ── B) y C) Tipificacion (HistCDR / HistChat) -> { filas:[{mes,agente,skill,tipo,
 // tipificacion,n}], registros, excluidas, porSkill:{clave:n}, avisos, error }
+// Pedido de Edwin (04/12/2026): con opciones.porDia (la API de Wolkvox, que reemplaza dia por
+// dia) cada fila lleva tambien su `fecha` y se agrupa por dia. La carga manual no lo usa (por mes).
 // Fase 315: columnas que delatan la base equivocada (el HistCDR tambien trae AGENT_NAME,
 // DATE, DESCRIPTION_COD_ACT y SKILL_ID, asi que pasaba como WhatsApp).
 var LI_DELATA = { whatsapp: { cols: ['type interaction', 'telephone', 'skill name'], es: 'el CDR de llamadas', va: 'CDR líneas internas' },
   cdr: { cols: ['channel', 'date close'], es: 'el HistChat de WhatsApp', va: 'WhatsApp líneas internas' } };
-function _liTipifParse(hojas, archivo, canal) {
+function _liTipifParse(hojas, archivo, canal, opciones) {
+  var porDia = !!(opciones && opciones.porDia);
   var mapa = canal === 'whatsapp' ? LI_MAPA_WHATSAPP : LI_MAPA_CDR;
   var del = LI_DELATA[canal];
   for (var q = 0; q < (hojas || []).length; q++) {
@@ -209,8 +212,9 @@ function _liTipifParse(hojas, archivo, canal) {
         else skill = liClaveSkill(cod, nom);
       }
       var agente = _liTexto(row[e.map.agente]) || 'Sin agente';
-      var k = [f.slice(0, 7), agente, skill, tipo, tipif].join('\u0001');
-      var a = agg[k] || (agg[k] = { mes: f.slice(0, 7), agente: agente, skill: skill, tipo: tipo, tipificacion: tipif, n: 0 });
+      var k = [porDia ? f : f.slice(0, 7), agente, skill, tipo, tipif].join('\u0001');
+      var a = agg[k] || (agg[k] = porDia ? { mes: f.slice(0, 7), fecha: f, agente: agente, skill: skill, tipo: tipo, tipificacion: tipif, n: 0 }
+        : { mes: f.slice(0, 7), agente: agente, skill: skill, tipo: tipo, tipificacion: tipif, n: 0 });
       a.n++;
       out.registros++;
       out.porSkill[skill] = (out.porSkill[skill] || 0) + 1;
@@ -225,8 +229,8 @@ function _liTipifParse(hojas, archivo, canal) {
   out.filas = Object.keys(agg).map(function (k) { return agg[k]; });
   return out;
 }
-function liCdrParse(hojas, archivo) { return _liTipifParse(hojas, archivo, 'cdr'); }
-function liWhatsappParse(hojas, archivo) { return _liTipifParse(hojas, archivo, 'whatsapp'); }
+function liCdrParse(hojas, archivo, opciones) { return _liTipifParse(hojas, archivo, 'cdr', opciones); }
+function liWhatsappParse(hojas, archivo, opciones) { return _liTipifParse(hojas, archivo, 'whatsapp', opciones); }
 
 // ── Vistas ──
 function _liDelMes(filas, meses) {

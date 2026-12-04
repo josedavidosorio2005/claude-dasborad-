@@ -529,6 +529,12 @@ async function correrCdr(opts, partes, res) {
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC, rg); continue; }
+    // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR llamadas de la Aurora real con esta MISMA descarga (sin
+    // consultas nuevas), antes del filtro de agentes de Inconexión: solo las líneas internas de la lista de la base. Los
+    // días que Wolkvox rechazó («Validate dates entered») se quedan como estaban.
+    if (opts.lineasInternas && dest.lineasInternas) {
+      partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'cdr', { mes, dias: dias.filter((d) => !diasSaltados.includes(d)), data, quien: QUIEN, tiposSalida: _SALIDA }));
+    }
     // Fase AU12 (decisión escrita del usuario, 30/11/2026): en la réplica de Aurora el AHT del Flujo sale de este
     // mismo cdr_1 (promedio de time_seg de las de entrada contestadas, todas las del día, sin sumar constantes),
     // antes del filtro de agentes. Solo números; el resto de los datos crudos no se guarda.
@@ -800,6 +806,9 @@ async function correrWhatsapp(opts, partes, res) {
     res.consultas++;
     let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR WhatsApp de la Aurora real con esta MISMA descarga de
+    // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
+    if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'whatsapp', { mes, dias, data, quien: QUIEN }));
     if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
       const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
       data = null;

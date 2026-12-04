@@ -5030,6 +5030,10 @@ function auroraLineasInternas() {
   if (!config.isTest) console.log('[db] Migracion fase311_aurora_lineas_internas_v1 aplicada.');
 }
 runOnceMigration('fase311_aurora_lineas_internas_v1', auroraLineasInternas);
+// Pedido de Edwin (04/12/2026): la lista de líneas internas (en la base, nunca en el código) y la columna `fecha` del CDR
+// y del WhatsApp de líneas internas (la API reemplaza día por día; una carga manual, por mes, queda con `fecha` NULL).
+// Idempotente y sin borrar nada: corre en cada arranque.
+require('./wolkvox-lineas-internas').asegurarTablas(db);
 
 // Fase 317 (pedido del supervisor, 10/11): la cuenta cliente de Clinica Aurora ve los
 // nombres reales en Agendas («Usuario que registra»). Opcion por modulo del registro
