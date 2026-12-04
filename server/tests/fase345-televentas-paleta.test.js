@@ -58,6 +58,12 @@ test('desde afuera: sura-televentas.js agrega la capa DESPUES de la hoja del tab
   let cambios = null;
   // Fase 359: el año del tablero (sura-televentas-app.js y su generador) sí cambió, autorizado por
   // el usuario; la paleta sigue viniendo SOLO de afuera, así que la hoja del tablero no se toca.
-  try { cambios = execSync('git diff --name-only origin/main -- public/css/sura-televentas-app.css', { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { /* sin git: se omite */ }
-  if (cambios !== null) assert.equal(cambios.trim(), '', 'la hoja de estilos del tablero no cambia (la paleta va desde afuera)');
+  // Revisión del 03/12 (arreglo del 04/12): la hoja sí puede cambiar por el generador para arreglos de diseño (SURA ›
+  // Tipificaciones en el celular), pero SIN colores nuevos: la paleta sigue viniendo SOLO de afuera.
+  try { cambios = execSync('git diff -U0 origin/main -- public/css/sura-televentas-app.css', { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { /* sin git: se omite */ }
+  if (cambios !== null) {
+    const agregadas = cambios.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
+    const COLOR = /(?:^|[:,\s(])#[0-9a-f]{3}(?:[0-9a-f]{3}(?:[0-9a-f]{2})?)?\b|\b(?:rgba?|hsla?|color-mix)\(/i;
+    assert.deepEqual(agregadas.filter((l) => COLOR.test(l)), [], 'la hoja de estilos del tablero no trae colores nuevos (la paleta va desde afuera)');
+  }
 });
