@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.323.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.324.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,6 +55,27 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **04/12/2026 (v1.324.0–1.324.1), plan del usuario:**
+  - **Aurora real con la API (Fase AUR1, #1059, 1.324.0):**
+    - Revisada antes del merge. Se arregló que las rutas de Wolkvox no reconocían «CLINICA AURORA»: estado,
+      «Ejecutar ahora» y la lista de agentes daban 404.
+    - Ahora tiene panel y su propia lista de agentes de Inconexión, solo para el administrador.
+    - Prueba nueva con la conexión ENCENDIDA (Wolkvox falso): solo desde diciembre, después del ORLANT real, una
+      consulta a la vez, nunca `skill_7`.
+    - Lista propia guardada con OK del usuario: 6 agentes, los mismos que elige la réplica. En noviembre, la
+      Tipificación manual de la real trae solo esos 6.
+    - **Encendida el 04/12:** los 2 parámetros de SSM ya existían desde el 03/12 (SecureString, creados por el usuario,
+      `WOLKVOX_AURORA_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`). El 04/12 el usuario puso
+      `WOLKVOX_AURORA_REAL_ACTIVO=1`. Primera corrida automática: 05/12 a las 7:00, con el 04/12.
+  - **SURA › Tipificaciones en el celular (#1060, 1.324.1):** a 375 px, nombres completos y barras visibles. Antes
+    salían con «…» y las barras medían 0 px. Hecho por el generador.
+  - **Primera corrida de la real** («Ejecutar ahora», 01–03/12, 6 consultas, sin 403):
+    - Flujo, Tráfico y nivel de WhatsApp, Tipificación de llamadas (865) y de WhatsApp (665) y salida de llamadas (718):
+      iguales a la réplica.
+    - Única diferencia: el WhatsApp de salida del Total tráfico (réplica 188, real 507), por la regla de cada campaña
+      (real: código 0 + colas 4062/4063; réplica: solo código 0). Pendiente de Edwin.
+    - Réplica todavía encendida: se propuso apagarla tras la primera corrida automática de la real (05/12, 7:00).
+  - **SURA a 375 px verificado en producción:** 38 barras, 0 nombres cortados.
 - **Cierre del 03/12/2026 (v1.322.2–1.323.0):**
   - **Revisión técnica**, 4 PRs apilados, mergeados uno a uno con CI verde y `--match-head-commit`, cada uno
     verificado en `/api/health`:
@@ -713,6 +734,8 @@ mismo orden):
 - Revisión 03/12 — Efectividad de Citas con 3 skills, respaldo de ocupación con tiempo ocupado y base, Equidad en el celular, sin nombres reales y «Área de sistemas» en la guía (#1052–#1055, v1.322.2–1.322.5, 2026-12-03)
 - Fase E13 — Gestión STA: «Regresar a disponibles» con Descripción CUPS (múltiple, según servicio) y asesor opcional (solo activos); conteo «Se regresan N a disponibles» / «Se asignan N a …» (#1056, v1.323.0, 2026-12-03)
 - Plan Aurora real — conectar la Clínica Aurora real a la API como la réplica: SSM, noviembre, costo en consultas, meses por pestaña (solo plan, docs/plan-aurora-real-api.md, 2026-12-03)
+- Fase AUR1 — Aurora real con la API de Wolkvox (como su réplica, desde diciembre, 7:00 con el día anterior), panel y lista propia de agentes de Inconexión para el administrador (#1059, v1.324.0, 2026-12-04)
+- Revisión 03/12 (arreglo) — SURA › Tipificaciones en el celular: nombres completos y barras visibles (#1060, v1.324.1, 2026-12-04)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)

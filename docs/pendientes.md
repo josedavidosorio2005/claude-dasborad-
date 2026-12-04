@@ -7,6 +7,23 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 04/12/2026 (producción 1.324.1)
+
+- **Mergeados el 04/12** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
+  - #1059, Aurora real con la API (1.324.0), apagada hasta que el usuario cree el SSM;
+  - #1060, SURA › Tipificaciones en el celular (1.324.1).
+- **Aurora real, decidido:**
+  - corte en diciembre (noviembre y antes, manual);
+  - lista propia de 6 agentes de Inconexión, guardada con OK del usuario.
+- **Aurora real encendida el 04/12** (`WOLKVOX_AURORA_REAL_ACTIVO=1`, módulos flujo, cdr, whatsapp y whatsapp_nivel).
+  Primera corrida automática: 05/12 a las 7:00.
+- **Esperando al usuario:** apagar la réplica de Aurora (`WOLKVOX_AURORA_AUTO_ACTIVO=0` en SSM), después de comprobar
+  la primera corrida automática de la real (05/12, 7:00). La comparación del 01 al 03/12 cuadró en todo lo que trae la API.
+- **Para Edwin:** el WhatsApp de salida de la Aurora real cuenta el código 0 + las colas 4062/4063 (507 del 01 al 03/12)
+  y la réplica solo el código 0 (188). Esas colas también suman en el Tráfico de WhatsApp de entrada. ¿Cuál regla queda?
+- **Técnico (bajo):** el texto del Historial de WhatsApp de Aurora dice «-N de otros agentes fuera» (resta mal los chats
+  de salida de la AU17). Solo el texto; los datos están bien.
+
 ## Estado al 03/12/2026, cierre (producción 1.323.0)
 
 - **Mergeados el 03/12 por la tarde** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
