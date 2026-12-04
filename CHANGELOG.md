@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.2 — Diciembre 2026
+
+- **ORLANT abre más rápido:** para decidir si muestra las pestañas «Equidad profesionales» y «Gestión de la base STA»,
+  el tablero ya no descarga todas las citas ni toda la base STA: solo pregunta «¿hay datos?». Los datos se piden
+  cuando se abre la pestaña (o al exportar). Las pestañas se muestran y ocultan igual que antes y no cambia ninguna cifra.
+
 ## v1.327.1 — Diciembre 2026
 
 - **Tableros más rápidos (pedido de Edwin):** tres arreglos para que los tableros carguen más rápido, sobre todo en las

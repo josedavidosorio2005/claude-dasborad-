@@ -166,6 +166,15 @@ function estado(db) {
   return { grupos, total: grupos.reduce((a, g) => a + g.filas.length, 0), meses: [...todos].sort() };
 }
 
+// Lentitud 04/12 (parte 2): ¿hay citas? Lo mismo que estado(db).total > 0 (un grupo con un mes cargado), sin
+// leer las filas: el tablero de ORLANT solo lo usa para decidir si muestra la pestaña.
+function hayCitas(db) {
+  asegurarTablas(db);
+  const ids = L.EQ_GRUPOS.map((g) => g.id);
+  if (!ids.length) return false;
+  return !!db.prepare(`SELECT 1 FROM equidad_citas WHERE grupo IN (${ids.map(() => '?').join(',')}) AND mes <> '' LIMIT 1`).get(...ids);
+}
+
 // Opción «la ve la cuenta cliente de ORLANT» (pregunta abierta a Edwin). APAGADA por defecto: sin fila = no.
 // La enciende o apaga solo el administrador, desde «Cargar bases» (sin deploy).
 function visibleParaCliente(db) {
@@ -198,4 +207,4 @@ function resumen(db) {
   };
 }
 
-module.exports = { CAMPANA, EquidadError, asegurarTablas, cargar, estado, resumen, entidades, guardarEntidades, mapaEntidades, visibleParaCliente, cambiarVisibleParaCliente };
+module.exports = { CAMPANA, EquidadError, asegurarTablas, cargar, estado, hayCitas, resumen, entidades, guardarEntidades, mapaEntidades, visibleParaCliente, cambiarVisibleParaCliente };

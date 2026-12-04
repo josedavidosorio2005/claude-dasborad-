@@ -16,9 +16,10 @@ function _eqCargarEstado() {
 }
 
 // Al abrir el tablero: si hay citas y hay acceso, se destapa la pestaña (en memoria). No aporta meses.
+// Lentitud 04/12 (parte 2): pregunta solo «¿hay?» (/hay); las citas se piden al pintar la pestaña o exportar.
 function equidadDestapar(tabs) {
-  return _eqCargarEstado().then(function (r) {
-    if (r && r.total > 0) { var t = (tabs || []).find(function (x) { return x.key === 'equidad'; }); if (t) t.oculta = false; }
+  return apiRequest('GET', '/orlant/equidad/hay').then(function (r) {
+    if (r && r.hay === true) { var t = (tabs || []).find(function (x) { return x.key === 'equidad'; }); if (t) t.oculta = false; }
     return [];
   }).catch(function () { return []; });
 }

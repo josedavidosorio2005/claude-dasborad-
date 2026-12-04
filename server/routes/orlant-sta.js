@@ -57,6 +57,12 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
   return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
 }));
 
+// Lentitud 04/12 (parte 2): ¿se muestra la pestaña del tablero? Solo sí o no (mismo permiso que /resumen).
+router.get(BASE + '/hay', requireActor, h((req, res) => {
+  if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso al resumen STA' });
+  res.json({ hay: STA.hayCasos(db) });
+}));
+
 router.get(BASE + '/resumen', requireActor, h((req, res) => {
   if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso al resumen STA' });
   res.json(STA.resumen(db));
