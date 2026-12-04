@@ -7,6 +7,25 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 04/12/2026, tarde (producción 1.327.1)
+
+- **Mergeados el 04/12 por la tarde**, uno a la vez, con CI en verde, `--match-head-commit` y deploy verificado en
+  `/api/health`:
+  - #1065 (1.325.1), #1066 (1.326.0) y #1067 (1.327.0): pedidos de Edwin para la Aurora real;
+  - #1068 (1.327.1): lentitud, puntos 1, 4 y 7.
+- **Líneas internas de la Aurora real encendidas:** `lineas_internas` en SSM (lo puso el usuario) y la lista de 16 líneas
+  guardada por la pantalla. Del 1 al 3/12, cargados con «Ejecutar ahora» (5 consultas).
+  - Revisar la corrida del 05/12 a las 7:00, la primera automática con líneas internas, que trae el 4/12.
+- **Para Edwin (líneas internas, 1 al 3/12):**
+  - El CDR llamadas de las líneas sale todo de salida (143): ninguna llamada de entrada quedó a nombre de una línea.
+    ¿Así es en Wolkvox, o las llamadas de entrada de las líneas llegan con otro nombre de agente?
+  - Enfermería (4170): 4 chats recibidos y 0 contestados.
+  - Solo 6 líneas tuvieron llamadas y 8 tuvieron chats. Con el mes completo se verá si alguna nunca aparece, por
+    ejemplo porque en Wolkvox se escribe distinto.
+- **Lentitud, pendiente:** el punto 2 del informe (Gestión STA) no se hizo, por decisión del usuario.
+  `/api/orlant/sta/estado` sigue siendo la ruta más lenta: unos 350 ms de servidor y cerca de 7 MB sin comprimir en
+  la vista del supervisor.
+
 ## Estado al 04/12/2026 (producción 1.325.0)
 
 - **Mergeados el 04/12** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
