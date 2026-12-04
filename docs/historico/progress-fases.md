@@ -23921,10 +23921,11 @@ Plan escrito del usuario para el 04/12. Reglas del día:
   - 507 = 188 del código 0 + 319 de esas dos colas. Con el mapeo de Edwin (AU2), esas colas también suman en el Tráfico
     de WhatsApp de entrada, así que con la regla de la real esos chats cuentan como entrada y como salida.
 
-  Ya estaba en los pendientes de Edwin («colas de salida de la Aurora real»): lo decide él. No se cambió nada.
+  Ya estaba anotado como pendiente de Edwin en la bitácora del 02/12 («la Aurora real cuenta 4062/4063 como salida y
+  la réplica solo el código 0»): lo decide él. No se cambió nada.
 - **Hallazgo bajo (sin arreglar):** el Historial de WhatsApp dice «-188 de otros agentes fuera». La resta no tiene en
   cuenta los chats de salida (código 0) que la AU17 agregó a la Tipificación. Solo es el texto; los datos están bien
-  (665 = 665) y pasa igual en la réplica.
+  (665 = 665). La réplica pasa por el mismo filtro (`filtrarChatsAurora`), así que su texto tiene la misma falla.
 - **Propuesta para apagar la réplica** (NO se apagó; lo decide el usuario):
   - esperar la primera corrida automática de la real (05/12, 7:00, con el 04/12) y comparar el 04/12 con la réplica;
   - si cuadra, `WOLKVOX_AURORA_AUTO_ACTIVO=0` en SSM, por ejemplo el 05/12 antes de las 12:40, para que no corra a las 13:00;
