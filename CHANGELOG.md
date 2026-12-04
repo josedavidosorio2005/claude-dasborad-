@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.324.1 — Diciembre 2026
+
+- **SURA › Tipificaciones en el celular:** en «Resultados por cantidad» los nombres se ven completos (antes salían
+  cortados con «…») y cada barra se ve con su cifra debajo del nombre (antes, en un teléfono, la barra no se veía).
+  En computador queda igual.
+
 ## v1.324.0 — Diciembre 2026
 
 - **Clínica Aurora lista para llenarse sola desde Wolkvox (todavía apagada).** La Aurora real queda preparada para

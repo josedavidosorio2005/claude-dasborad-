@@ -23,5 +23,7 @@ test('el CSS de SURA trae la regla y queda DESPUES de la .agrid original (la pis
 test('el generador produce la misma regla al final del bloque layout', () => {
   const g = fs.readFileSync(path.join(RAIZ, 'scripts', 'sura', 'generar-televentas.js'), 'utf8');
   assert.ok(g.includes(".stv-cargando{padding:40px 16px;text-align:center;color:var(--mut)}\n/* Fase 293"), 'en el mismo lugar que el CSS');
-  assert.ok(g.includes(REGLA + '\n`;'));
+  // Revisión del 03/12 (arreglo del 04/12): después va la regla de Tipificaciones en el celular; esta sigue en el bloque.
+  const i = g.indexOf(REGLA + '\n');
+  assert.ok(i !== -1 && i < g.indexOf("\n`;\ncss = tokens + css.trim() + '\\n' + layout;"), 'dentro del bloque de estilos del final');
 });

@@ -164,3 +164,5 @@ th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:right}th:firs
 .stv-cargando{padding:40px 16px;text-align:center;color:var(--mut)}
 /* Fase 293 (revision del 07/11, #10): tarjetas de Agentes nunca mas anchas que el panel (375 px) */
 .agrid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+/* Revision del 03/12 (arreglo del 04/12): Tipificaciones en el celular, el nombre completo arriba (sin «…») y la barra con su cifra debajo */
+@media(max-width:600px){#rc .bar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n n" "t v";row-gap:4px}#rc .bar .n{grid-area:n;white-space:normal;overflow-wrap:anywhere}#rc .bar .t{grid-area:t}#rc .bar .v{grid-area:v}}
