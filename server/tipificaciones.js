@@ -84,7 +84,9 @@ const SALIDA_POR_CLIENTE = {
   // solo el total (sinLineas) y el WhatsApp de salida suma las colas 4062
   // (Confirmaciones whatsapp) y 4063 (Recordaciones 3 dias) ademas del SKILL_ID 0.
   // 4019 (Whatsapp de entrada) no es salida. Llamadas igual.
-  'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'] },
+  // Pedido de Edwin (reunión 04/12/2026): la Tipificación de WhatsApp de la Aurora real muestra solo las 3 colas del Tráfico
+  // de WhatsApp (los nombres de FILTROS_AURORA.waSkills, wolkvox-destinos.js, o sus códigos) y la salida (ver waSoloColasSql).
+  'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] } },
   // Fase AU13 (pedido del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» con la misma regla de
   // llamadas de salida que Aurora (solo el total), pero el WhatsApp de salida queda en 0 («pendiente definición de
   // colas») hasta que Edwin diga qué colas cuentan: no se infiere nada de la Tipificación de WhatsApp de la API.
@@ -129,9 +131,25 @@ function condSalidaWhatsappSql(campana) {
 // WHATSAPP, la salida (la regla del cliente: código de skill 0) y las colas sin mapear de una carga manual («Skill
 // <código>», para que no se pierdan antes de agregarlas a «Skills de WhatsApp»). Es un filtro de lectura: la base no
 // cambia (nada se borra ni se recarga).
+// Pedido de Edwin (reunión 04/12/2026), igual que la E10: en la Aurora real el canal WhatsApp lee solo las 3 colas del
+// Tráfico de WhatsApp (Confirmaciones, Recordaciones 3 días y WhatsApp: por nombre, sin distinguir mayúsculas ni tildes,
+// o por su código, también «Skill <código>» de una carga manual sin mapear) y la salida (la regla del cliente). Las
+// demás colas (por ejemplo las de líneas internas) no salen. Filtro de lectura: la base no cambia.
+function _sqlTexto(v) { return "'" + String(v).replace(/'/g, "''") + "'"; }
 function waSoloColasSql(campana, canal) {
-  if (canal !== 'WHATSAPP' || !(SALIDA_POR_CLIENTE[campana] || {}).waSoloColasWhatsapp) return '';
-  return "(UPPER(COALESCE(skill, '')) LIKE '%WHATSAPP%' OR TRIM(COALESCE(skill, '')) LIKE 'Skill %' OR " + condSalidaWhatsappSql(campana) + ')';
+  const cfg = SALIDA_POR_CLIENTE[campana] || {};
+  if (canal !== 'WHATSAPP') return '';
+  if (cfg.waSoloColasWhatsapp) {
+    return "(UPPER(COALESCE(skill, '')) LIKE '%WHATSAPP%' OR TRIM(COALESCE(skill, '')) LIKE 'Skill %' OR " + condSalidaWhatsappSql(campana) + ')';
+  }
+  if (cfg.waSoloColasTrafico) {
+    const { claveNombre } = require('./enlace-asesor');
+    const nombres = require('./wolkvox-destinos').FILTROS_AURORA.waSkills.map((n) => _sqlTexto(claveNombre(n))).join(', ');
+    const ids = cfg.waSoloColasTrafico.skillIds.map((x) => String(x).replace(/[^0-9]/g, '')).filter(Boolean);
+    return '(nombre_clave(skill) IN (' + nombres + ") OR TRIM(COALESCE(skillId, '')) IN (" + ids.map(_sqlTexto).join(', ') +
+      ") OR TRIM(COALESCE(skill, '')) IN (" + ids.map((x) => _sqlTexto('Skill ' + x)).join(', ') + ') OR ' + condSalidaWhatsappSql(campana) + ')';
+  }
+  return '';
 }
 function condSalidaCanalSql(campana, canal) { return canal === 'WHATSAPP' ? condSalidaWhatsappSql(campana) : condSalidaLlamadasSql(campana); }
 // Fase 278: el cliente muestra solo el total de salida (sin lineas General / 3P).

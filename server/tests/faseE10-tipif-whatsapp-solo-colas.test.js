@@ -19,9 +19,9 @@ function sembrar(campana) {
   ins.run(campana, 'WHATSAPP', '2026-10-06', 'LLAMADA_EN_WA_FICTICIA', 'CALL INBOUND ORLANT 3P', '4001', null);
   ins.run(campana, 'LLAMADAS', '2026-11-05', 'LLAMADA_FICTICIA', 'CALL INBOUND ORLANT GENERAL', '4000', 'inbound');
 }
-db.prepare("DELETE FROM tipificaciones WHERE campana IN ('ORLANT', 'CLINICA AURORA')").run();
+db.prepare("DELETE FROM tipificaciones WHERE campana IN ('ORLANT', 'HOSPITAL LA MARIA')").run();
 sembrar('ORLANT');
-sembrar('CLINICA AURORA');
+sembrar('HOSPITAL LA MARIA'); // 04/12: Aurora ya tiene su propio filtro (pedido de Edwin), el «otro cliente» es HLM
 
 let token;
 const get = async (ruta) => {
@@ -50,7 +50,7 @@ test('E10: las cifras de la vista de WhatsApp de ORLANT no cuentan los chats de 
 test('E10: Llamadas de ORLANT y el WhatsApp de otro cliente siguen igual; la base no cambia', async () => {
   const ll = await get('/calidad/tipificacion/opciones?campana=ORLANT&canal=LLAMADAS');
   assert.ok(ll.skills.includes('CALL INBOUND ORLANT GENERAL'));
-  const au = await get('/calidad/tipificacion/opciones?campana=' + encodeURIComponent('CLINICA AURORA') + '&canal=WHATSAPP');
+  const au = await get('/calidad/tipificacion/opciones?campana=' + encodeURIComponent('HOSPITAL LA MARIA') + '&canal=WHATSAPP');
   assert.ok(au.skills.includes('ATENCION TUTELAS'), 'el filtro es solo de ORLANT');
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = 'ORLANT' AND canal = 'WHATSAPP'").get().n, 7, 'nada se borra');
 });
