@@ -27,9 +27,11 @@ test('index.html trae los scripts/estilos locales con ?v= (cache-busting), sin C
   // Fase 114: SheetJS se sirve ahora desde la propia app (public/js/vendor/,
   // con integrity) -- ya no hay ningun script/estilo externo que versionar
   // distinto, y ningun <script src="https://..."> deberia quedar en la pagina.
-  const xlsxTag = res.text.match(/src="(js\/vendor\/xlsx-[^"]+)"[^>]*integrity="(sha384-[^"]+)"/);
-  assert.ok(xlsxTag, 'no se encontro el script vendorizado de xlsx con su atributo integrity');
-  assert.ok(xlsxTag[1].includes('?v='), 'el xlsx vendorizado deberia llevar ?v=<build id> igual que cualquier script local');
+  // Lentitud 04/12 (parte 2): el xlsx vendorizado ya no va como <script> fijo; lo carga js/xlsx-perezoso.js
+  // (versionado como cualquier script local) con su integrity y el ?v= del build (lentitud2-04dic-xlsx-perezoso.test.js).
+  assert.ok(!/src="js\/vendor\/xlsx-/.test(res.text), 'SheetJS ya no se descarga al abrir la pagina');
+  const perezoso = res.text.match(/src="(js\/xlsx-perezoso\.js[^"]*)"/);
+  assert.ok(perezoso && perezoso[1].includes('?v='), 'js/xlsx-perezoso.js deberia llevar ?v=<build id>');
 
   assert.ok(!/src="https:\/\//.test(res.text), 'no deberia quedar ningun <script src="https://..."> externo');
 });

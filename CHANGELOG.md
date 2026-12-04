@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.4 — Diciembre 2026
+
+- **Las páginas pesan menos al abrir:** el lector de Excel de la plataforma (casi 1 MB) ya no se descarga cada vez que
+  se abre la plataforma: se descarga solo la primera vez que se sube o se exporta un archivo de Excel. Subir y exportar
+  funcionan igual que antes.
+
 ## v1.327.3 — Diciembre 2026
 
 - **Los tableros se ven antes:** al abrir un tablero, la primera pestaña («Tráfico de Llamadas») aparece apenas
