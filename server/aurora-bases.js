@@ -150,6 +150,12 @@ function opciones(db, tipo, campana) {
 
 function datos(db, tipo, campana) {
   const t = TIPOS[tipo];
+  // Pedido de Edwin (04/12/2026): el CDR y el WhatsApp de líneas internas que trae la API llegan por día (columna `fecha`):
+  // se suman por mes, así la pestaña recibe lo mismo que con una carga manual (una fila por mes, agente, skill, tipo y
+  // tipificación).
+  if (t.columnas.includes('agente')) {
+    return { filas: db.prepare(`SELECT mes, agente, skill, tipo, tipificacion, SUM(n) AS n FROM ${t.tabla} WHERE campana = ? GROUP BY mes, agente, skill, tipo, tipificacion ORDER BY mes`).all(campana) };
+  }
   return { filas: db.prepare(`SELECT ${t.columnas.join(', ')} FROM ${t.tabla} WHERE campana = ? ORDER BY mes`).all(campana) };
 }
 

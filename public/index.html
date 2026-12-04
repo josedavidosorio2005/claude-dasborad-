@@ -1998,6 +1998,17 @@
       </div>
       <p class="wv-ayuda" id="wv-agentes-nota" role="status" aria-live="polite"></p>
     </details>
+    <!-- Pedido de Edwin (04/12/2026): líneas internas de la Aurora real (CDR llamadas y CDR WhatsApp de «Gestión líneas internas»). -->
+    <details class="wv-agentes hidden" id="wv-lineas">
+      <summary>Líneas internas (Gestión líneas internas) · <span id="wv-lineas-cuenta"></span></summary>
+      <p class="wv-ayuda">El CDR llamadas y el CDR WhatsApp de «Gestión líneas internas» solo guardan las filas cuyo agente de Wolkvox esté en esta lista (sin distinguir mayúsculas ni tildes). Una línea por renglón. No gasta consultas: usa las descargas de la consulta automática.</p>
+      <label class="wv-lineas-label" for="wv-lineas-texto">Líneas internas, una por renglón</label>
+      <textarea class="wv-lineas-texto" id="wv-lineas-texto" rows="8" autocomplete="off" spellcheck="false"></textarea>
+      <div class="wv-agentes-agregar">
+        <button class="btn-primary" type="button" onclick="wvLineasGuardar()">Guardar líneas internas</button>
+      </div>
+      <p class="wv-ayuda" id="wv-lineas-nota" role="status" aria-live="polite"></p>
+    </details>
     <div class="modal-btns">
       <button class="btn-cancel" type="button" onclick="wvPruebaCerrar()">Cerrar</button>
       <button class="btn-cancel" type="button" id="wv-red-btn" onclick="wvDiagnosticoRed()">Diagnóstico de red</button>

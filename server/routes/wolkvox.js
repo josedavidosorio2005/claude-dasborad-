@@ -70,6 +70,7 @@ router.get(
       autoDisponible, // Fase N5
       auto: destEstado ? wvAuto.estado(db, undefined, destEstado) : null, // Fase A1: horarios, interruptor al arrancar, ultima corrida (sin secretos)
       agentesDisponible: autoDisponible && !!(dest && dest.filtros && dest.filtros.agentes), // Fase AU2: lista de agentes de Inconexión
+      lineasInternasDisponible: autoDisponible && !!(dest && dest.lineasInternas), // Pedido de Edwin (04/12/2026): lista de líneas internas
       servidorEncontrado: wv.servidorDe(op) !== null, // Fase N5: basta para el «Diagnóstico de red» (sin token)
     });
   })
@@ -321,6 +322,40 @@ router.put(
     try { r = require('../wolkvox-agentes').guardar(db, dest.campana, b, actorLabel(req.actor)); } catch (e) { return res.status(400).json({ error: e.message, codigo: 'parametro' }); }
     logEvent('WOLKVOX_AGENTES', null, actorLabel(req.actor), dest.campana + ' · ' + r.incluidos + ' de ' + r.total + ' agentes elegidos como de Inconexión');
     res.json(Object.assign({ ok: true }, r, { agentes: require('../wolkvox-agentes').listar(db, dest.campana) }));
+  })
+);
+
+// Pedido de Edwin (04/12/2026): lista de líneas internas de la Aurora real (solo nombres de las líneas, en la BASE, nunca en
+// el código). El CDR llamadas y el CDR WhatsApp de «Gestión líneas internas» de la consulta automática solo guardan las filas
+// de estas líneas. Solo el administrador completo y solo un destino con líneas internas.
+function destinoConLineas(req, res, campana) {
+  const op = operacionPermitida(req, res, campana);
+  if (!op) return null;
+  const D = require('../wolkvox-destinos');
+  const dest = D.destinoAuto(campana);
+  if (!dest || dest.operacion !== op || !dest.lineasInternas) { res.status(404).json({ error: 'Esta campaña no tiene líneas internas' }); return null; }
+  return dest;
+}
+router.get(
+  '/wolkvox/lineas-internas',
+  requireActor,
+  wrap((req, res) => {
+    const dest = destinoConLineas(req, res, req.query.campana);
+    if (!dest) return;
+    res.json({ campana: dest.campana, lineas: require('../wolkvox-lineas-internas').listar(db, dest.campana) });
+  })
+);
+router.put(
+  '/wolkvox/lineas-internas',
+  requireActor,
+  wrap((req, res) => {
+    const b = req.body || {};
+    const dest = destinoConLineas(req, res, b.campana);
+    if (!dest) return;
+    let lineas;
+    try { lineas = require('../wolkvox-lineas-internas').guardar(db, dest.campana, b.lineas, actorLabel(req.actor)); } catch (e) { return res.status(400).json({ error: e.message, codigo: 'parametro' }); }
+    logEvent('WOLKVOX_LINEAS_INTERNAS', null, actorLabel(req.actor), dest.campana + ' · ' + lineas.length + ' líneas internas guardadas');
+    res.json({ ok: true, lineas });
   })
 );
 

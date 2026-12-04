@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.0 — Diciembre 2026
+
+- **Clínica Aurora › Gestión líneas internas › CDR llamadas y WhatsApp (pedido de Edwin, 04/12):** también pueden llenarse
+  solos con la conexión a Wolkvox, desde diciembre. Usan las mismas descargas de llamadas y de chats que ya se hacen cada
+  mañana para la Tipificación, así que **no gastan consultas nuevas**. Solo se guardan las llamadas y chats de las líneas
+  internas de una lista que el administrador escribe en el panel de Wolkvox (botón «Wolkvox» del tablero, sección «Líneas
+  internas»); los nombres no distinguen mayúsculas ni tildes. Todo lo demás se omite. Noviembre y los meses anteriores no
+  cambian; si un mes ya tiene una carga manual de estas bases, la conexión no lo toca.
+
 ## v1.326.0 — Diciembre 2026
 
 - **Clínica Aurora › Gestión líneas internas › Flujo WhatsApp de entrada (pedido de Edwin, 04/12):** ya puede llenarse
