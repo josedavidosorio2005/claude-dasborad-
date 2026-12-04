@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.325.1 — Diciembre 2026
+
+- **Clínica Aurora › Tipificación › WhatsApp (pedido de Edwin, 04/12):** ahora muestra solo las 3 colas del Tráfico de
+  WhatsApp (Confirmaciones, Recordaciones 3 días y WhatsApp) y los chats de salida, igual que en ORLANT. Las demás colas
+  (por ejemplo las de líneas internas) ya no se mezclan ni en el selector de cola ni en las cifras. Solo cambia lo que se
+  muestra: no se borró ni se recargó ninguna base, y no gasta consultas de Wolkvox. Las llamadas no cambian.
+
 ## v1.325.0 — Diciembre 2026
 
 - **Clínica Aurora › se retira el tablero de pruebas (solo el administrador lo veía):** «CLINICA AURORA PRUEBAS API», la

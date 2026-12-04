@@ -81,12 +81,14 @@ test('conteos: elegir cada opcion del filtro da exactamente lo mismo antes y des
   const despues = opciones(opcionesHtml(skills, (v) => T.tipificacionEtiquetaSkill(v, AURORA))).map((o) => [o.valor, contar(o.valor)]);
   assert.deepEqual(despues, antes, 'mismos conteos y mismas tipificaciones por opcion');
   const total = (v) => despues.find((x) => x[0] === v)[1].total;
-  assert.equal(total(''), 58, 'Todos');
+  // 04/12/2026 (Edwin): la Tipificación de WhatsApp de la Aurora real cuenta solo las 3 colas del Tráfico de WhatsApp y la
+  // salida; las de líneas internas (4166, 4169) ya no (antes: Todos 58, 4166 = 5, 4169 = 3). Antes = después sigue igual.
+  assert.equal(total(''), 50, 'Todos');
   assert.equal(total('Skill 4019'), 23);
   assert.equal(total('Skill 4062'), 11);
   assert.equal(total('Skill 4063'), 7);
-  assert.equal(total('Skill 4166'), 5);
-  assert.equal(total('Skill 4169'), 3);
+  assert.equal(total('Skill 4166'), 0);
+  assert.equal(total('Skill 4169'), 0);
   assert.equal(total('WHATSAPP DE SALIDA'), 9);
 });
 

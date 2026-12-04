@@ -29,13 +29,15 @@ t.cargarTipificaciones(db, { campana: AURORA, canal: 'LLAMADAS', archivoNombre: 
 ] });
 t.cargarTipificaciones(db, { campana: AURORA, canal: 'WHATSAPP', archivoNombre: 'chat.xlsx', cargadoPorNombre: 'test', filas: [
   ...fila('ASESOR A', 'WPP AURORA', 'outbound_ma', '0', 3),
-  ...fila('ASESOR B', 'WPP AURORA', 'inbound', '12', 5),
+  // 04/12/2026 (Edwin): la Tipificación de WhatsApp de Aurora cuenta solo las 3 colas del Tráfico de WhatsApp: la entrada va
+  // en la cola WhatsApp (4019), no en una inventada.
+  ...fila('ASESOR B', 'WHATSAPP', 'inbound', '4019', 5),
 ] });
 
 test('la regla de salida esta en un solo lugar: ORLANT y Aurora (provisional) con la de ORLANT; los demas, no', () => {
   assert.deepEqual(t.SALIDA_POR_CLIENTE, {
     ORLANT: { regla: 'guion', clasificacionAsesores: true, waSoloColasWhatsapp: true }, // Fase E10
-    'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'] }, // Fases 277-278
+    'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] } }, // Fases 277-278; 04/12: solo las 3 colas
     'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true }, // Fase AU17: sin «pendiente» (antes AU13)
     'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // Fase 229, provisional
     'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true }, // Fase 354: cada sede, como el padre

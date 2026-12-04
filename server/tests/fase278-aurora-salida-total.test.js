@@ -62,11 +62,13 @@ test('ORLANT no cambia: WhatsApp de salida solo el SKILL_ID 0, con sus lineas', 
   assert.equal(tip.condSalidaWhatsappSql('HOSPITAL LA MARIA'), conCero);
 });
 
-test('Aurora › Tipificación «Entrada o salida» usa la misma regla: salida 41, entrada 42 (= 83)', () => {
+// 04/12/2026 (Edwin): solo las 3 colas del Tráfico de WhatsApp (y la salida): 4166 (línea interna) ya no cuenta como entrada
+// (antes: entrada 42 = 40 + 2, total 83).
+test('Aurora › Tipificación «Entrada o salida» usa la misma regla: salida 41, entrada 40 (= 81)', () => {
   const q = { campana: AURORA, canal: 'WHATSAPP', mes: '2026-10' };
   assert.equal(tip.tipificacionesPorTipo(db, { ...q, sentido: 'salida' }).total, 41);
-  assert.equal(tip.tipificacionesPorTipo(db, { ...q, sentido: 'entrada' }).total, 40 + 2);
-  assert.equal(tip.tipificacionesPorTipo(db, q).total, 83);
+  assert.equal(tip.tipificacionesPorTipo(db, { ...q, sentido: 'entrada' }).total, 40);
+  assert.equal(tip.tipificacionesPorTipo(db, q).total, 81);
 });
 
 test('tabla de la pestaña sin lineas: solo «Total … de salida» y «Fuente» por canal', () => {
