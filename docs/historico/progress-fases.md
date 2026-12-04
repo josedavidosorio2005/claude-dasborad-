@@ -23933,3 +23933,51 @@ Plan escrito del usuario para el 04/12. Reglas del día:
 
 **Verificación de #1060 en producción** (solo lectura, sesión del administrador): SURA › Tipificaciones a 375 px, 38
 barras, 0 nombres cortados, barras de 162–188 px, sin desplazamiento lateral.
+
+## 04/12/2026: Calidad de ORLANT, los 16 «Sin asesor» de septiembre corregidos y una asesora a Línea 3P (v1.324.1)
+
+Pedido y OK escritos del usuario (04/12). Escrituras en producción por las rutas de la plataforma, con la sesión de
+administrador del usuario en Brave, a las 10:43, después de que terminó el «Ejecutar ahora» de la Aurora real (último
+paso a las 10:42:52). Sin código, sin versión nueva y sin recargar ninguna base.
+
+**1. Calidad › «Cumplimiento individual» vacío (solo lectura, sin cambios).**
+- No es un error. La tabla de metas (`cronograma_metas`) está vacía en las 11 campañas con Calidad, y por eso la
+  gráfica dice «Sin metas programadas». Las metas se configuran en Admin › «Metas Calidad».
+- Además, el cumplimiento cuenta los monitoreos por el usuario evaluador (`evaluadorUserId`). Las cargas masivas de la
+  cuenta maestra no lo traen (ORLANT septiembre y octubre, entre otras), así que darían 0 % aunque haya metas.
+- El arreglo sería contar también por el nombre del evaluador, como ya hace «solo lo mío» (`FILTRO_PROPIOS`). Queda
+  para después de que el usuario lo hable con Edwin (ver `docs/pendientes.md`).
+
+**2. Los 16 monitoreos «Invalid Date» de septiembre (Fases 332–333).**
+- Lo que estaba mal era el asesor, no la fecha: la fecha (12 al 21/09) estaba bien guardada. El nombre se perdió en la
+  carga masiva del 07/10.
+- El nombre salió del CDR de septiembre de ORLANT (Excel de Wolkvox, fuera del repo). Se cruzó el ID de llamada de cada
+  monitoreo con el CONN_ID, que en el Excel empieza con un apóstrofo: coinciden 16 de 16, una fila cada uno y con la
+  misma fecha. Son 9 asesores.
+- Se escribió con la ortografía que ya tienen sus monitoreos de septiembre y octubre, por la ruta acotada
+  `PUT /monitoreos/:id/asesor` (Fase 333): solo el administrador, solo un monitoreo que dice «Invalid Date» y solo un
+  nombre que ya existe en la campaña.
+- Antes de escribir, el script revisó todo o nada: los 16 existen, siguen en «Invalid Date», coinciden en fecha e ID de
+  llamada y cada uno tiene un solo nombre posible. En la red solo pasaban esas 16 escrituras, una vez cada una.
+- Después de cada escritura comprobó que la nota, la fecha, el ID de llamada, el evaluador, las respuestas y las
+  observaciones seguían iguales. 16 de 16 OK; quedan en el Historial como `MONITOREO_ASESOR_CORREGIDO`.
+- **Verificación (solo lectura):**
+  - ORLANT: 258 monitoreos, 0 «Invalid Date».
+  - Septiembre y octubre: 153 monitoreos, promedio 95,52. En pantalla: 95,5 %, 21 asesores y ningún «Sin asesor», a
+    1440 y 375 px, con 0 errores de consola.
+  - Todos los meses: 258 monitoreos, 95,1 %, 22 asesores.
+- **«Enlazar» de ORLANT pasó de 3 a 10 grupos.** Desapareció el de «Invalid Date» y aparecieron 8 asesores con usuario,
+  con 15 de estos monitoreos, que ya les llegan a su portal por el nombre. El monitoreo restante es de un asesor sin
+  usuario que ya estaba en la lista. Enlazarlos por id es opcional y no se hizo.
+
+**3. Clasificación de asesores de ORLANT.**
+- Con autorización del usuario, una asesora nueva de noviembre pasa a Línea 3P. En noviembre atendió llamadas 3P (110)
+  y salida (35), y WhatsApp 3P (1.016), confirmaciones (176) y salida (13).
+- La ruta de la pantalla (`PUT /calidad/tipificacion/clasificacion-asesores`) reemplaza la lista completa. Por eso se
+  reenvió la lista de antes sin cambios, salvo esa fila, y se comparó fila por fila: solo cambió ella.
+- Quedan 29 asesores: General 20, 3P 8 y 1 sin clasificar. Es otra asesora sin actividad en noviembre (solo WhatsApp de
+  agosto), que queda así por decisión del usuario.
+- Salida de noviembre:
+  - llamadas: 3P de 2.125 a 2.160 y «Sin clasificar» de 35 a 0;
+  - WhatsApp: 3P de 634 a 647 y «Sin clasificar» de 13 a 0;
+  - los totales no cambian (6.281 y 3.334).
