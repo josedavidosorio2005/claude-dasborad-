@@ -468,6 +468,12 @@ function createApp() {
           res.set('Cache-Control', 'no-cache');
         } else if (rel.startsWith('img/')) {
           res.set('Cache-Control', 'public, max-age=604800');
+        } else if (/^(js|css)\//.test(rel) && res.req && res.req.query && res.req.query.v === BUILD_ID) {
+          // Lentitud (pedido del usuario, 04/12/2026, punto 4): un JS/CSS pedido con el ?v= de ESTE proceso (el que pone
+          // indiceHtmlConVersion) no cambia hasta el próximo deploy, que cambia el ?v=: un año e inmutable, sin volver a
+          // preguntar. Solo si el ?v= es el de este proceso: un ?v= viejo, ajeno o ausente sigue con 5 minutos (así un
+          // proceso viejo nunca deja en caché, con el ?v= nuevo, un archivo viejo). index.html sigue sin caché (no-cache).
+          res.set('Cache-Control', 'public, max-age=31536000, immutable');
         } else {
           res.set('Cache-Control', 'public, max-age=300');
         }

@@ -38,6 +38,7 @@ const RUTAS = [
   /^\/calidad\/trafico\/whatsapp$/,
   /^\/calidad\/whatsapp-tiempos\/(rangos|resumen)$/,
   /^\/calidad\/calidad-resumen\/mensual$/, // Fase 172
+  /^\/calidad\/total-trafico\/mensual$/, // Lentitud (pedido del usuario, 04/12/2026, punto 7): Total tráfico
 ];
 const MAX_ENTRADAS = 2000;
 const MAX_BYTES_RESPUESTA = 2 * 1024 * 1024;

@@ -4097,7 +4097,12 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // una tabla sus triggers se pierden).
 // Fase 331: + encuesta_monitoreo_bloqueos ("la esta calificando otra persona": se renueva
 // mientras el formulario esta abierto y no cambia ningun dato que se muestre en cache).
-const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos'];
+// Lentitud (pedido del usuario, 04/12/2026, punto 1): + las tablas de la app de STA (Gestión STA). Se escriben cada vez que
+// una asesora codifica un caso (~300 al día; en las horas pico, una cada 1,5 a 2 minutos) y ninguna respuesta en caché las
+// lee (las rutas de STA son no-store y no están en cache-datos ni cache-opciones): antes cada codificación vaciaba la caché
+// de todos los tableros. Sus disparadores viejos se quitan al arrancar (DROP TRIGGER IF EXISTS: no toca ningún dato).
+const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones'];
+const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos'].concat(TABLAS_STA_SIN_VERSION);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
   db.prepare('INSERT OR IGNORE INTO datos_version (id, n) VALUES (1, 0)').run();
@@ -4107,6 +4112,10 @@ function asegurarDatosVersion() {
     .map((r) => r.name)
     .filter((t) => /^[a-z0-9_]+$/.test(t) && !TABLAS_SIN_VERSION_DATOS.includes(t));
   db.transaction(() => {
+    // Una tabla que pasó a la lista de excluidas (STA, 04/12/2026) pierde los disparadores que ya tenía.
+    for (const t of TABLAS_SIN_VERSION_DATOS.filter((x) => /^[a-z0-9_]+$/.test(x))) {
+      for (const op of ['insert', 'update', 'delete']) db.exec(`DROP TRIGGER IF EXISTS dv_${t}_${op}`);
+    }
     for (const t of tablas) {
       for (const op of ['INSERT', 'UPDATE', 'DELETE']) {
         db.exec(
@@ -5811,6 +5820,7 @@ module.exports.AURORA = AURORA;
 // Fase 161: idem (prueba de idempotencia y de que las tablas de datos tienen sus triggers).
 module.exports.asegurarDatosVersion = asegurarDatosVersion;
 module.exports.TABLAS_SIN_VERSION_DATOS = TABLAS_SIN_VERSION_DATOS;
+module.exports.asegurarDatosVersion = asegurarDatosVersion; // Lentitud 04/12/2026 (pruebas)
 // Fase 155: idem (prueba que la migracion es idempotente).
 module.exports.recalcularPctAtencionAbandono = recalcularPctAtencionAbandono;
 module.exports.orlantCalidadSoloNueva = orlantCalidadSoloNueva; // Fase 332: prueba de idempotencia
