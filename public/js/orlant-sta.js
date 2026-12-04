@@ -108,6 +108,7 @@ async function openOrlantSta() {
   }
   if (!_sta.app) {
     _sta.root.innerHTML = _staHojaCss() + STA_MARKUP;
+    if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2): SheetJS para subir y exportar
     _sta.app = staCrearApp(_sta.root, _staApi(), function () { return _sta.abierto; }, closeOrlantSta);
     _staRegistrarHost(_sta.host, _sta.app);
   }
@@ -142,6 +143,7 @@ async function staMontarCliente(contenedor) {
   contenedor.appendChild(host);
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML = _staHojaCss() + STA_MARKUP;
+  if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
   var app = staCrearApp(root, _staApi('cliente'), function () { return document.body.contains(host); }, function () {});
   _staRegistrarHost(host, app);
   app.activar();

@@ -2382,7 +2382,9 @@
      ya que el paquete de npm quedo congelado en 0.18.5. integrity verifica
      que el archivo servido coincide byte a byte con el descargado y
      verificado (ver public/js/vendor/README.md). -->
-<script src="js/vendor/xlsx-0.20.3.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"></script>
+<!-- Lentitud 04/12 (parte 2): ese archivo (952 KB) ya no se carga aquí, en cada página: lo carga
+     js/xlsx-perezoso.js (con la misma huella integrity) al subir o exportar un archivo. -->
+<script src="js/xlsx-perezoso.js"></script>
 
 <!-- Codigo de la app. El orden importa: state/constantes antes que el resto. -->
 <script src="js/esc.js"></script>

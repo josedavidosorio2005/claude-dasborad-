@@ -253,6 +253,7 @@ async function openSuraTeleventas(cliente) {
     _stv.root.innerHTML = _stvHojaCss() + STV_MARKUP;
     _stv.cliente = cliente;
     _stv.listo = false;
+    if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2): SheetJS para subir y exportar
     _stv.app = stvCrearApp(_stv.root, _stvApi(cliente), function () { return _stv.abierto; });
   }
   // Fase 273: hasta que el servidor diga que pestañas van (y con que datos),
@@ -300,6 +301,7 @@ async function stvMontarCarga(host, cliente) {
     _stvCarga.root.innerHTML = _stvHojaCss() + STV_MARKUP;
     _stvCarga.root.querySelector('.wrap').classList.add('stv-solo-carga');
     _stvCarga.cliente = cliente;
+    if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
     _stvCarga.app = stvCrearApp(_stvCarga.root, _stvApi(cliente), function () { return _stvCarga.abierto; });
   }
   var r = await _stvCarga.app.cargar();
