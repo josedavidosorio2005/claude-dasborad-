@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 05/12/2026, sábado (producción 1.327.9)
+## Estado al 05/12/2026, sábado (producción 1.327.11)
 
 - **Día de deuda técnica, fallas y seguridad** (pedido del usuario): sin funciones nuevas ni datos de prueba, sin tocar
   SSM, las bases ni las consultas de Wolkvox.
@@ -20,6 +20,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
       `express-rate-limit` 8.7.5 y `supertest` 7.3.2;
     - #1078 (solo pruebas): «hoy» con la hora de Colombia en 30 pruebas (de noche fallaban 68 de 182);
     - #1079 (1.327.9): el historial de Inventario filtra por el día de Colombia.
+  - **Parte 2, pedida por el usuario el mismo día:**
+    - #1081 (1.327.10), errores no capturados: un rechazo se anota con detalle y el servidor sigue; una excepción se
+      anota y el proceso sale con código 1 para que Docker lo reinicie;
+    - #1082 (1.327.11): `@aws-sdk` 3.1185;
+    - #1083 (solo pruebas): `playwright` 1.65.2, con la imagen del job `pantallas` fijada al digest de `v1.65.2-noble`.
   - Lo que no alcanzó, por prioridad: § 3, «Revisión de deuda técnica, fallas y seguridad del 05/12/2026».
 
 ## Estado al 04/12/2026, tarde (producción 1.327.1)
@@ -957,27 +962,32 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,
   cookies, cabeceras, límite de tasa, adjuntos ni archivos sin usar. `npm audit`: 0 vulnerabilidades.
-  1. **(media) Manejador global de `unhandledRejection` / `uncaughtException`.** Necesita tu decisión.
-     - Hoy no hay ninguno: en Node 24, una promesa rechazada sin capturar cierra el servidor. Docker lo levanta en
-       segundos, pero el corte es para todos, y Node escribe en el log el error completo.
-     - El único caso conocido (el reloj de Wolkvox) se arregló en #1076.
-     - Recomendación: anotar solo el nombre del error y cerrar ordenadamente (dejar terminar unos segundos las
-       peticiones en curso) para que Docker reinicie.
-     - Costo: bajo. Riesgo: medio (cambia cómo termina el proceso).
+  1. ~~**(media) Manejador global de `unhandledRejection` / `uncaughtException`.**~~ — **hecho el mismo día en #1081
+     (v1.327.10)**, con la decisión del usuario:
+     - un rechazo se anota con detalle y el servidor sigue;
+     - una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
+
+     **Falta (baja, necesita OK): ver la política de reinicio del contenedor en vivo** (`docker inspect`). Hoy se
+     confirmó solo en la configuración:
+     - `deploy/docker-compose.prod.yml` tiene `restart: unless-stopped`;
+     - `AWS_DEPLOY_REPORT.md` dice que el archivo de la instancia se copió de esa plantilla;
+     - verlo en la instancia exige tocar un workflow con SSH.
   2. **(media) Dependencias con versión nueva** (sin vulnerabilidades conocidas):
-     - `@aws-sdk/client-s3` y `@aws-sdk/client-ssm` 3.1156 → 3.1185 (menores). Tocan el arranque (SSM) y S3 (actas,
-       Gestión humana, respaldos). Después de subirlas, revisar en producción el arranque, la descarga de un acta
-       firmada y el respaldo del día siguiente.
-     - `playwright` 1.64.1 → 1.65.2. El job `pantallas` usa la imagen de Playwright fijada a SHA en `ci.yml`, así que
-       también hay que cambiarla; eso toca `.github/workflows/` y se consulta antes.
+     - ~~`@aws-sdk/client-s3` y `@aws-sdk/client-ssm` 3.1156 → 3.1185~~ — **hecho en #1082 (v1.327.11)**. El arranque,
+       que lee SSM, quedó verificado en producción. Falta:
+       - revisar mañana en «Salud del servidor» (6 a.m.) que el respaldo haya subido a S3;
+       - descargar un acta firmada con sesión.
+     - ~~`playwright` 1.64.1 → 1.65.2~~ — **hecho en #1083**, con la imagen de `pantallas` fijada al digest de
+       `v1.65.2-noble`. El tag `v1.64.1-noble` ya apuntaba a otro digest, porque Microsoft reconstruye las imágenes:
+       por eso se fija por digest.
      - `better-sqlite3` 12 → 13 y `dotenv` 17 → 18 (mayores): leer antes sus notas de cambios. Riesgo alto.
-  3. **(baja) Errores de la API que se ven como «sin datos».** Necesita OK, porque cambia lo que se ve cuando algo
-     falla.
+  3. **(baja) Errores de la API que se ven como «sin datos».** El usuario pidió no tocarlo por ahora (05/12).
+     Necesita OK, porque cambia lo que se ve cuando algo falla.
      - De los 60 `catch` vacíos del navegador, unos 13 de `public/js/dashboard-generic.js` se tragan un error de la
        API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
        Tipificación e Inasistencia.
      - En esos casos, la pestaña dice «sin datos» en vez de «no se pudo cargar».
-  4. **(baja) Código de la réplica de MOBILIZE, ya borrada.** Necesita OK.
+  4. **(baja) Código de la réplica de MOBILIZE, ya borrada.** El usuario pidió no tocarlo por ahora (05/12). Necesita OK.
      - Son `server/borrar-replica-mobilize.js` (migración de una sola vez), `server/inventario-replica-mobilize.js`,
        la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
      - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
