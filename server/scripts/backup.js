@@ -34,15 +34,21 @@ async function uploadToS3(filePath) {
   const prefix = (process.env.BACKUP_S3_PREFIX || 'db-backups').replace(/^\/+|\/+$/g, '');
   const key = `${prefix}/${path.basename(filePath)}`;
   const client = new S3Client({ region });
-  await client.send(
-    new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: fs.createReadStream(filePath),
-      ContentType: 'application/x-sqlite3',
-    })
-  );
+  await client.send(new PutObjectCommand(parametrosSubida(bucket, key, filePath)));
   return `s3://${bucket}/${key}`;
+}
+
+// Cifrado en reposo del lado de S3 (AES256), igual que las actas y los
+// soportes de Talento Humano: se pide en cada subida, sin depender de la
+// configuracion del bucket.
+function parametrosSubida(bucket, key, filePath) {
+  return {
+    Bucket: bucket,
+    Key: key,
+    Body: fs.createReadStream(filePath),
+    ContentType: 'application/x-sqlite3',
+    ServerSideEncryption: 'AES256',
+  };
 }
 
 function parseArgs(argv) {
@@ -113,7 +119,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('[backup] Fallo:', err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[backup] Fallo:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { parametrosSubida, uploadToS3 };
