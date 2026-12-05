@@ -28,6 +28,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - **Parte 3, cifrado, pedida por el usuario el mismo día:**
     - #1085 (1.327.12): el respaldo de la base se sube a S3 cifrado (AES256);
     - #1086 (1.327.13): bcrypt costo 12 (346 ms medidos en producción), con re-hash al iniciar sesión y tope de 72 bytes.
+  - **Revisión de solo lectura del mismo día (11:20–11:55), sin mergear:** el TLS del sitio ya es poscuántico
+    (X25519MLKEM768) y el tablero nuevo de ORLANT tiene lista de preguntas para Edwin el lunes 07/12 (entrega del
+    09/12). Detalle en § 3, puntos 8 y 9.
   - Lo que no alcanzó, por prioridad: § 3, «Revisión de deuda técnica, fallas y seguridad del 05/12/2026».
 
 ## Estado al 04/12/2026, tarde (producción 1.327.1)
@@ -1008,6 +1011,74 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        `server/contrasenas.js` (y `COSTO` en `server/hash-password.js`). El re-hash funciona en los dos sentidos, así que nadie tiene que cambiar su contraseña.
      - No se hicieron, por pedido del usuario: la rotación del JWT, la regla del bucket que exige cifrado y el workflow
        con SSH.
+  8. **(baja) Cifrado poscuántico del sitio — revisado el 05/12 (solo lectura). Respuesta: sí.**
+     - El TLS de `sinco.inconexion.com.co` negocia **X25519MLKEM768** (intercambio de claves híbrido, TLS 1.3):
+       - Brave 158 (Chromium), leído del protocolo de DevTools: grupo `X25519MLKEM768`, `AES_128_GCM`;
+       - OpenSSL 3.5.7 de este equipo, ofreciéndolo solo y con sus grupos por defecto: «Negotiated TLS1.3 group:
+         X25519MLKEM768».
+     - **Caddy 2.11.9 (casi seguro):**
+       - la plantilla (`deploy/docker-compose.prod.yml`) usa `caddy:2`, y cada deploy hace `docker compose pull`;
+       - en Docker Hub, `caddy:2` es hoy la misma imagen que `2.11.9`, `2.11` y `latest` (publicada el 16/11);
+       - el último deploy fue el 05/12 a las 11:17.
+     - **Go 1.27:** Caddy 2.11.9 (05/11) se compila con Go `~1.27.0` (`release.yml` del tag; `go.mod` exige 1.26).
+       Desde Go 1.24 y Caddy 2.10, X25519MLKEM768 viene encendido por defecto.
+     - **Sin confirmar en la instancia:** `caddy version` y `caddy build-info` necesitan el workflow con SSH
+       (`dominio-produccion.yml`, modo `revisar`). No se corrió.
+     - **Qué haría falta:** para tenerlo, nada. Para no perderlo ni cambiarlo sin aviso:
+       - fijar Caddy a versión y digest (`caddy:2.11.9@sha256:…`) en la plantilla y en la instancia. Hoy cada deploy
+         trae la `2.x` más nueva. Toca el compose de la instancia: necesita OK;
+       - repetir la prueba de vez en cuando con OpenSSL 3.5 o más nuevo (`openssl s_client -groups X25519MLKEM768`).
+     - **Límites:**
+       - solo el intercambio de claves es poscuántico; el certificado (Let's Encrypt YE1, ECDSA) sigue siendo
+         clásico, porque la web pública aún no tiene certificados poscuánticos;
+       - un navegador viejo cae a X25519, sin error.
+  9. **(alta) Tablero nuevo de ORLANT (propuesta de Teleacción), llamadas de entrada: entrega del 09/12.** Revisado
+     el 05/12 en solo lectura: sin crear nada, sin datos de prueba y sin gastar consultas de Wolkvox.
+     - **Lo que la API ya trae al ORLANT real** (N15–N22 y OC1; desde agosto de 2026; una corrida a las 7:00 con el
+       día anterior):
+       - **Flujo (`skill_1`)** → `calidad_nivel_servicio_diario`, por día y skill, de CALL INBOUND ORLANT 3P, CALL
+         INBOUND ORLANT GENERAL y REGIMEN ESPECIALES: recibidas, contestadas, abandonadas, NS 20 s (el % de Wolkvox) y
+         espera (ASA). Agosto a noviembre completos; recibidas, contestadas y espera idénticas a lo manual (N21). Los
+         festivos que Wolkvox rechaza (12/10, 02/11 y 16/11) quedan sin dato.
+       - **CDR (`cdr_1`)** → la tipificación de llamadas (`tipificaciones`, canal Llamadas) y el AHT del Flujo
+         (promedio de `time_seg` de las contestadas, por día y skill). Ese AHT sale entre 3 y 6 % por debajo del
+         manual. Teléfonos y datos del cliente se descartan.
+       - **No conectadas (`cdr_5`):** sirven para la salida (contactabilidad), no para la entrada. Corren a diario;
+         agosto a octubre se cargaron con «Ejecutar ahora». Noviembre está por confirmar en el Historial de Wolkvox,
+         con sesión.
+       - Además: ocupación por asesor (`agent_1`, OC1–OC6) y WhatsApp (`chat_1`, `skill_10`).
+     - **El tablero nuevo** (N1–N2, solo para el administrador completo) ya lee esas tablas. Muestra recibidas, NS
+       20 s, atención, abandono, TMO, ASA, participación por skill, tendencia por día, semana o mes, y tipificación.
+     - **Lo que falta según el plan** (`docs/orlant/nuevo-dashboard/plan.md` y `ficha-formulas.md`):
+       1. **Que el total cuadre con «Tráfico de llamadas».** El tablero suma todos los skills del Flujo, salvo los
+          marcados «No cuenta» en el Mapa de skills. Desde E7–E8 (02/12), Tráfico de llamadas cuenta solo los 3
+          skills: en agosto, 8.911 recibidas contra 10.411 con todos. Si el Mapa no marca los demás como «No
+          cuenta», los dos totales no coinciden. Para cerrarlo, revisar el Mapa en producción (solo lectura, con
+          sesión) o alinear el tablero con E7–E8 (cambio de código, con OK).
+       2. **Línea General / 3P:** depende del Mapa de skills. Régimen especiales no tiene línea.
+       3. **Tendencia por hora o por franja de 30 min:** no hay de dónde sacarla. `skill_7` está prohibido para
+          ORLANT; saldría de la hora de `cdr_1`, que hoy no se guarda.
+       4. **Metas y semáforos:** NS, abandono, TMO y ASA.
+       5. **Quién lo ve el 09/12:** hoy solo el administrador completo. Abrirlo a Jairo (GERENCIA) necesita OK; el
+          del 25/11 se canceló.
+       6. **Talk, Hold y ACW:** `agent_1` no trae Hold, y el ACW solo se guarda sumado dentro de la ocupación.
+     - **Preguntas para Edwin (lunes 07/12):**
+       1. ¿Qué skills cuentan en el tablero nuevo? ¿Solo los 3 de Tráfico de llamadas (3P, General y Régimen
+          especiales), como desde E7–E8, o también Confirmaciones, Cancelaciones y Reprogramación, Tutelas y los
+          demás?
+       2. ¿Régimen especiales es de la Línea General, de 3P o una línea aparte?
+       3. NS 20 s: ¿vale el % de Wolkvox (sobre las recibidas) o hay que descontar los abandonos cortos? ¿De cuántos
+          segundos? ¿Cuál es la meta (¿80/20?)?
+       4. TMO: el de la API (CDR, solo conversación) sale entre 3 y 6 % por debajo del manual. ¿Cuál es el oficial?
+          ¿Debe incluir Hold y ACW?
+       5. Abandono: ¿todas las abandonadas o sin las cortas? ¿Cuál es la meta?
+       6. ¿El 09/12 hace falta la tendencia por hora o por franja de 30 min? Saldría del CDR, que hoy no se guarda
+          por hora.
+       7. Tipificación: ¿«Sin tipificación» va en el denominador? Hoy sí va.
+       8. Número de asesores: ¿los que contestaron (CDR) o los que se conectaron (`agent_1`)?
+       9. ¿Quién ve el tablero el 09/12: solo el administrador, Jairo (GERENCIA) o el cliente ORLANT?
+       10. El 08/12 es festivo. Si Wolkvox lo rechaza, como el 12/10, el 02/11 y el 16/11, ¿ORLANT atiende ese día?
+           ¿Se carga a mano?
 
 - ~~**La misma comparación de nombres en otras dos partes**~~ — **resuelto en la Fase 361 (v1.205.1, 17/11/2026)**: una sola clave (`calClaveNombre`) en el servidor y en el navegador. Lo que sigue es el detalle original (revisión de la Fase 353b, 13/11/2026):
   - El conteo «propios» del evaluador (`/monitoreos/total`) compara con `lower()` de SQLite en
