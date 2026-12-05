@@ -915,7 +915,7 @@ if (count === 0 && !config.isProduction) {
         user: r.user,
         rol: r.rol,
         active: 1,
-        password_hash: bcrypt.hashSync(r.password, 10),
+        password_hash: require('./contrasenas').hashContrasenaSync(r.password),
         perms: JSON.stringify(r.perms),
         asesorCampana: null,
         createdAt: nowStr

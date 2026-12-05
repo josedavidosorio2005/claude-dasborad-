@@ -12,6 +12,12 @@
 var API_BASE = '/api';
 var authToken = null; // JWT de la sesion actual (en memoria, no en localStorage)
 var PASSWORD_MIN = 8; // politica minima de contrasena (debe coincidir con el servidor)
+// 05/12/2026: bcrypt solo usa los primeros 72 bytes (debe coincidir con el servidor).
+var PASSWORD_MAX_BYTES = 72;
+function contrasenaMuyLarga(p) {
+  if (new TextEncoder().encode(String(p)).length <= PASSWORD_MAX_BYTES) return '';
+  return 'La contrasena es demasiado larga: maximo ' + PASSWORD_MAX_BYTES + ' bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o mas)';
+}
 
 function apiHeaders(json){
   var h = {};

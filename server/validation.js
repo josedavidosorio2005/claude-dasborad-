@@ -46,12 +46,18 @@ const ROLES = [
 // Politica minima de contrasena: longitud. (No forzamos clases de caracteres
 // para no bloquear frases-contrasena largas, que son mas seguras.)
 const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 128;
+// 72 (antes 128, 05/12/2026): bcrypt solo usa los primeros 72 bytes, asi que
+// una contrasena mas larga se rechaza en vez de cortarse sin avisar.
+const PASSWORD_MAX = 72;
 
 const passwordSchema = z
   .string(reqStr('La contrasena es obligatoria', 'La contrasena debe ser texto'))
   .min(PASSWORD_MIN, `La contrasena debe tener al menos ${PASSWORD_MIN} caracteres`)
-  .max(PASSWORD_MAX, `La contrasena no puede superar ${PASSWORD_MAX} caracteres`);
+  .max(PASSWORD_MAX, `La contrasena no puede superar ${PASSWORD_MAX} caracteres`)
+  // Con tildes, ñ o emojis, 72 caracteres pueden ser mas de 72 bytes.
+  .refine((s) => Buffer.byteLength(s, 'utf8') <= PASSWORD_MAX, {
+    message: `La contrasena es demasiado larga: maximo ${PASSWORD_MAX} bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o mas)`,
+  });
 
 const userSchema = z
   .string(reqStr('El usuario es obligatorio', 'El usuario debe ser texto'))
