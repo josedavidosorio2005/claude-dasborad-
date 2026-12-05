@@ -7,6 +7,21 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 05/12/2026, sábado (producción 1.327.9)
+
+- **Día de deuda técnica, fallas y seguridad** (pedido del usuario): sin funciones nuevas ni datos de prueba, sin tocar
+  SSM, las bases ni las consultas de Wolkvox.
+  - Primero, un diagnóstico de solo lectura. Después, arreglos en lotes, uno a la vez, con CI en verde,
+    `--match-head-commit` y deploy verificado en `/api/health`:
+    - #1075 (1.327.6): la API responde `Cache-Control: no-store`, también en 401, 404 y 429;
+    - #1076 (1.327.7): el reloj de la consulta automática ya no puede tumbar el servidor, y el AHT de ORLANT cuenta
+      días reales;
+    - #1077 (1.327.8): pruebas sin esperas reales (`test (24)` de unos 6 min a entre 3 min 20 s y 5 min),
+      `express-rate-limit` 8.7.5 y `supertest` 7.3.2;
+    - #1078 (solo pruebas): «hoy» con la hora de Colombia en 30 pruebas (de noche fallaban 68 de 182);
+    - #1079 (1.327.9): el historial de Inventario filtra por el día de Colombia.
+  - Lo que no alcanzó, por prioridad: § 3, «Revisión de deuda técnica, fallas y seguridad del 05/12/2026».
+
 ## Estado al 04/12/2026, tarde (producción 1.327.1)
 
 - **Mergeados el 04/12 por la tarde**, uno a la vez, con CI en verde, `--match-head-commit` y deploy verificado en
@@ -938,6 +953,39 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   ve errores.
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
+
+- **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
+  sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,
+  cookies, cabeceras, límite de tasa, adjuntos ni archivos sin usar. `npm audit`: 0 vulnerabilidades.
+  1. **(media) Manejador global de `unhandledRejection` / `uncaughtException`.** Necesita tu decisión.
+     - Hoy no hay ninguno: en Node 24, una promesa rechazada sin capturar cierra el servidor. Docker lo levanta en
+       segundos, pero el corte es para todos, y Node escribe en el log el error completo.
+     - El único caso conocido (el reloj de Wolkvox) se arregló en #1076.
+     - Recomendación: anotar solo el nombre del error y cerrar ordenadamente (dejar terminar unos segundos las
+       peticiones en curso) para que Docker reinicie.
+     - Costo: bajo. Riesgo: medio (cambia cómo termina el proceso).
+  2. **(media) Dependencias con versión nueva** (sin vulnerabilidades conocidas):
+     - `@aws-sdk/client-s3` y `@aws-sdk/client-ssm` 3.1156 → 3.1185 (menores). Tocan el arranque (SSM) y S3 (actas,
+       Gestión humana, respaldos). Después de subirlas, revisar en producción el arranque, la descarga de un acta
+       firmada y el respaldo del día siguiente.
+     - `playwright` 1.64.1 → 1.65.2. El job `pantallas` usa la imagen de Playwright fijada a SHA en `ci.yml`, así que
+       también hay que cambiarla; eso toca `.github/workflows/` y se consulta antes.
+     - `better-sqlite3` 12 → 13 y `dotenv` 17 → 18 (mayores): leer antes sus notas de cambios. Riesgo alto.
+  3. **(baja) Errores de la API que se ven como «sin datos».** Necesita OK, porque cambia lo que se ve cuando algo
+     falla.
+     - De los 60 `catch` vacíos del navegador, unos 13 de `public/js/dashboard-generic.js` se tragan un error de la
+       API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
+       Tipificación e Inasistencia.
+     - En esos casos, la pestaña dice «sin datos» en vez de «no se pudo cargar».
+  4. **(baja) Código de la réplica de MOBILIZE, ya borrada.** Necesita OK.
+     - Son `server/borrar-replica-mobilize.js` (migración de una sola vez), `server/inventario-replica-mobilize.js`,
+       la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
+     - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
+     - Retirarlo toca el rastro del borrado de la Fase W10.
+  5. **(baja) Código repetido menor.** `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js` (9 tramos);
+     `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7). Unificarlos sin un pedido no vale el riesgo.
+  6. **(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`): 1 falla en unas 150 corridas
+     (04/12), corregida en #1073.
 
 - ~~**La misma comparación de nombres en otras dos partes**~~ — **resuelto en la Fase 361 (v1.205.1, 17/11/2026)**: una sola clave (`calClaveNombre`) en el servidor y en el navegador. Lo que sigue es el detalle original (revisión de la Fase 353b, 13/11/2026):
   - El conteo «propios» del evaluador (`/monitoreos/total`) compara con `lower()` de SQLite en

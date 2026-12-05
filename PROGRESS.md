@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.327.5` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.9` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -55,6 +55,18 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
+- **Deuda técnica, fallas y seguridad (sábado 05/12/2026, v1.327.6–1.327.9, #1075–#1079):** sin funciones nuevas ni
+  datos de prueba, sin tocar SSM, bases ni Wolkvox. Diagnóstico de solo lectura, luego un lote por PR.
+  - **#1075 (1.327.6):** la API responde `Cache-Control: no-store` (también 401, 404 y 429).
+  - **#1076 (1.327.7):** el reloj de la consulta automática ya no puede tumbar el servidor (una lectura de la base
+    estaba fuera del `try`), y el AHT del Historial de ORLANT cuenta días reales.
+  - **#1077 (1.327.8):** pruebas sin esperas reales (`test (24)` de unos 6 min a entre 3 min 20 s y 5 min), más
+    `express-rate-limit` 8.7.5 y `supertest` 7.3.2.
+  - **#1078 (solo pruebas):** «hoy» con la hora de Colombia en 30 pruebas; con el reloj a las 21:00 fallaban 68 de 182.
+  - **#1079 (1.327.9):** el historial de Inventario filtra por el día de Colombia (antes, un movimiento después de las
+    19:00 quedaba en el día siguiente).
+  - Pantallas a 1440 y 375 px iguales a `main` en cada lote (solo cambia la etiqueta de versión). Lo que no alcanzó:
+    `docs/pendientes.md` § 3.
 - **Revisión del sábado 05/12/2026, solo lectura (v1.327.5; la del 04/12 quedó sin hacer, sin sesión):**
   - **Corrida de las 7:00 con el 04/12 (Historial de Wolkvox), todo bien y sin 403:** ORLANT real 6 consultas
     (`skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1`) y Aurora real 4 (`skill_1`, `cdr_1`, `skill_10`,
@@ -68,8 +80,8 @@ narrativo de cada fase, fase por fase, vive en
     STA» (SVG, aparte, tras #1070): 12 gráficas, todas con datos, en 0,5 s.
   - **Aurora real, líneas internas del 04/12:** 32 registros en 7 de las 16 líneas (14 llamadas, todas de salida, y 18
     WhatsApp); Flujo WhatsApp de entrada 13 recibidos. La tabla por línea se le dio al usuario en el chat (no va al repo).
-  - **Hallazgos menores, sin arreglar:** el Historial del ORLANT real dice «3 días» en el AHT del CDR cuando es 1 día
-    con 3 skills (cuenta pares día-skill). El script de revisión del 04/12 bloqueaba el `POST /api/auth/login`; se
+  - **Hallazgos menores:** el Historial del ORLANT real decía «3 días» en el AHT del CDR cuando era 1 día con 3 skills
+    (contaba pares día-skill); se arregló el mismo día en #1076 (1.327.7). El script de revisión del 04/12 bloqueaba el `POST /api/auth/login`; se
     corrigió fuera del repo.
 - **Lentitud, parte 2 (04/12/2026, v1.327.2–1.327.5, #1070–#1073):** sin funciones nuevas ni cambios de datos.
   - **#1070:** Equidad y STA deciden si se muestra su pestaña con `/hay` (sí o no), sin descargar sus datos.
@@ -801,6 +813,7 @@ mismo orden):
 - 04/12 — Calidad de ORLANT: los 16 «Sin asesor» de septiembre corregidos con el CDR (ruta de la Fase 333) y una asesora a Línea 3P; «Cumplimiento individual» vacío por falta de metas (sin código, 2026-12-04)
 - Lentitud 04/12 (parte 2) — Equidad y STA con `/hay`, primera pestaña antes y SheetJS solo al subir o exportar; arreglo del salto de pestañas (#1070–#1073, v1.327.2–1.327.5, 2026-12-04)
 - Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
+- Deuda técnica 05/12 — API sin caché del navegador, reloj de Wolkvox sin caídas y AHT con días reales, pruebas sin esperas y con la hora de Colombia, express-rate-limit 8.7.5 e historial de Inventario por día de Colombia (#1075–#1079, v1.327.6–1.327.9, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
