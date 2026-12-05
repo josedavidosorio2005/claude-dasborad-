@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.11 — Diciembre 2026
+
+- **Mantenimiento:** se actualizó el componente de Amazon con el que la plataforma lee su configuración segura al
+  arrancar y guarda en la nube las actas firmadas, los soportes de Talento humano y los respaldos (arreglos menores de
+  su fabricante). No cambia nada de lo que se ve.
+
 ## v1.327.10 — Diciembre 2026
 
 - **Mantenimiento (estabilidad):** si una tarea interna que corre en segundo plano falla de una forma no prevista, la
