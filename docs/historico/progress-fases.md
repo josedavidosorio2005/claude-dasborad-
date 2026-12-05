@@ -24395,3 +24395,63 @@ prioridad):
 - El filtro de Inventario (#1079) solo se probó con las pruebas, no en producción con sesión: el historial pide
   iniciar sesión.
 - Este cierre (solo docs) va en su propio PR.
+
+## 05/12/2026 (sábado), parte 2: errores no capturados, @aws-sdk y Playwright (v1.327.10–1.327.11, #1081–#1083)
+
+Pedido del usuario (seguir hasta las 11:45, mismas reglas: un PR por punto con su prueba, CI en verde,
+`--match-head-commit` y un deploy a la vez; sin tocar SSM, bases, Wolkvox ni el STA de Edwin; tampoco la réplica de
+MOBILIZE ni el texto «no se pudo cargar»).
+
+**1. Errores no capturados (#1081, v1.327.10). Decisión del usuario:**
+- un rechazo de promesa se anota con detalle y el servidor sigue;
+- una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
+
+Política de reinicio:
+- Antes de cambiar nada, se revisó la política de reinicio. `deploy/docker-compose.prod.yml:15` tiene
+  `restart: unless-stopped`, y `docs/historico/AWS_DEPLOY_REPORT.md:458` y `:524` dicen que el archivo de la instancia se
+  copió de esa plantilla.
+- El deploy hace `docker compose up -d` con el archivo de la instancia, que no copia. Verlo en vivo (`docker inspect`)
+  exigiría tocar un workflow con SSH, así que queda pendiente con OK.
+- Con Node 24, la salida con código 1 ante una excepción es la misma de antes; lo único que cambia es que un rechazo ya
+  no tumba el servidor.
+
+Lo que se hizo:
+- `server/errores-proceso.js`, instalado solo desde `start()`: `bootstrap.js` o `node server.js`, nunca al cargar la app
+  en las pruebas.
+- Prueba `faseDT7-errores-proceso.test.js` (6): proceso falso y procesos reales de Node.
+  - Sin manejador, un rechazo tumba el proceso (código 1); con él, el proceso sigue; una excepción sale con 1.
+  - `start()` los instala: sin esa línea falla 1 de 6.
+
+**2a. `@aws-sdk/client-s3` y `client-ssm` 3.1156 → 3.1185 (#1082, v1.327.11).**
+- Versión menor; el lock solo cambia versiones (ningún paquete nuevo); `npm audit` en 0.
+- Prueba `faseDT8-aws-sdk.test.js`, con el SDK nuevo real contra servidores falsos locales, sin salir a internet:
+  - SSM: `hydrateEnv()` (el arranque) y `leerValor()` (los interruptores de Wolkvox) en un proceso aparte, con
+    `AWS_ENDPOINT_URL_SSM`: `GetParametersByPath`, firma SigV4, 2 páginas y solo los nombres permitidos.
+  - S3: el acta (Buffer, AES256) y el respaldo (flujo de archivo, `aws-chunked`) vuelven byte por byte; una clave
+    inexistente da `NoSuchKey`.
+- Las pruebas que ya existían sobre S3 y SSM: 58 de 58.
+
+**2b. `playwright` 1.64.1 → 1.65.2 y la imagen del job `pantallas` (#1083, solo pruebas, sin versión).**
+- Digest del índice multiarquitectura de `v1.65.2-noble` (`d25b33f3…`), leído del registro de Microsoft y comprobado con
+  el sha256 del índice descargado, como en la Fase 182.
+- Hallazgo: el tag `v1.64.1-noble` ya apunta a otro digest (`2f05f8a7…` y no `47b510dd…`), porque Microsoft reconstruye
+  las imágenes. Por eso se fija por digest.
+- Prueba `faseDT9-playwright-imagen-ci.test.js`: la imagen está fijada por digest y es la misma versión que `playwright`
+  y `playwright-core` en el lock; con la imagen vieja y el lock nuevo falla.
+- En local, Playwright 1.65.2 con Brave da las 8 capturas idénticas a las de 1.64.1.
+
+**Pantallas (los 3 PRs).** A 1440 y 375 px, iguales a `main` salvo la etiqueta de versión; 0 errores de consola o de
+API. El efecto del puntero sobre la tarjeta «Administración» (`inicio` a 375 px) sale o no al azar en cada captura: salió
+en `main`, en `dt8` y en `dt9`, y no en `dt7`. No viene del código; esas ramas no tocan `public/`.
+
+**Producción al cierre (10:23).**
+- Los 3 deploys terminaron en éxito: `e6e8fc62` (#1081), `5e64ab5c` (#1082) y `741bbf31` (#1083).
+- `/api/health`: 1.327.11, `ok: true`. Como producción carga sus secretos de SSM al arrancar (`bootstrap.js`), que haya
+  levantado confirma que el SDK nuevo lee SSM.
+- La app (`/`) responde 200, y la API sin sesión responde 401 con `no-store`.
+
+**Pendiente** (en `docs/pendientes.md` § 3, puntos 1 y 2):
+- ver en vivo la política de reinicio (OK, toca un workflow con SSH);
+- revisar mañana a las 6 a.m. que el respaldo haya subido a S3 con el SDK nuevo;
+- descargar un acta firmada con sesión;
+- `better-sqlite3` 13 y `dotenv` 18 (mayores).

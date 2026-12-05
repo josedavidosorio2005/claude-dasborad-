@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.327.9` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.11` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -67,6 +67,14 @@ narrativo de cada fase, fase por fase, vive en
     19:00 quedaba en el día siguiente).
   - Pantallas a 1440 y 375 px iguales a `main` en cada lote (solo cambia la etiqueta de versión). Lo que no alcanzó:
     `docs/pendientes.md` § 3.
+  - **Parte 2 (mismo día, v1.327.10–1.327.11, #1081–#1083):**
+    - **#1081 (1.327.10), errores no capturados**, con la decisión del usuario: un rechazo se anota con detalle y el
+      servidor sigue; una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie. La política
+      de reinicio (`restart: unless-stopped`) se confirmó en la configuración, no en vivo.
+    - **#1082 (1.327.11):** `@aws-sdk` 3.1185, probado contra servidores falsos locales. El arranque con SSM quedó
+      verificado en producción.
+    - **#1083 (solo pruebas):** `playwright` 1.65.2, con la imagen del job `pantallas` fijada al digest de
+      `v1.65.2-noble`.
 - **Revisión del sábado 05/12/2026, solo lectura (v1.327.5; la del 04/12 quedó sin hacer, sin sesión):**
   - **Corrida de las 7:00 con el 04/12 (Historial de Wolkvox), todo bien y sin 403:** ORLANT real 6 consultas
     (`skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1`) y Aurora real 4 (`skill_1`, `cdr_1`, `skill_10`,
@@ -814,6 +822,7 @@ mismo orden):
 - Lentitud 04/12 (parte 2) — Equidad y STA con `/hay`, primera pestaña antes y SheetJS solo al subir o exportar; arreglo del salto de pestañas (#1070–#1073, v1.327.2–1.327.5, 2026-12-04)
 - Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
 - Deuda técnica 05/12 — API sin caché del navegador, reloj de Wolkvox sin caídas y AHT con días reales, pruebas sin esperas y con la hora de Colombia, express-rate-limit 8.7.5 e historial de Inventario por día de Colombia (#1075–#1079, v1.327.6–1.327.9, 2026-12-05)
+- Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
