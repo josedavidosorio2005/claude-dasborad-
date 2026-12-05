@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.13 — Diciembre 2026
+
+- **Seguridad:** las contraseñas se guardan con una protección más fuerte. Nadie tiene que cambiar la suya: se
+  actualiza sola la próxima vez que cada persona inicia sesión.
+- Una contraseña nueva puede tener hasta 72 caracteres (las letras con tilde, la ñ y los emojis cuentan doble). Si
+  se pasa, la plataforma lo avisa al crearla o cambiarla.
+
 ## v1.327.12 — Diciembre 2026
 
 - **Seguridad:** la copia de seguridad diaria de la base que se guarda en Amazon ahora se pide cifrada, igual
