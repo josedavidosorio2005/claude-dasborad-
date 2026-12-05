@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.7 — Diciembre 2026
+
+- **Arreglo:** si la base de datos estaba ocupada justo cuando la consulta automática de Wolkvox revisaba su horario,
+  la plataforma podía reiniciarse sola por unos segundos. Ahora lo anota y vuelve a revisar al minuto siguiente, sin
+  gastar consultas de más y corriendo una sola vez por horario, como siempre.
+- **Arreglo:** en el Historial de ORLANT, el renglón del AHT contaba «días» de más (un día con 3 líneas decía
+  «3 días»). Ahora dice los días reales.
+
 ## v1.327.6 — Diciembre 2026
 
 - **Seguridad:** los datos que la plataforma envía al navegador (historial, alertas, cargas, estado de Wolkvox y

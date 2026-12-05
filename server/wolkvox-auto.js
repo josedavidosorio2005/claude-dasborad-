@@ -543,7 +543,18 @@ function iniciar(db, deps) {
     if (tocaBase) revisadas.add(fb); // una sola revision por franja, este o no encendida
     if (toca2h) revisadas.add('2h ' + f2);
     while (revisadas.size > 40) revisadas.delete(revisadas.values().next().value);
-    const corrBase = tocaBase && !franjaYaCorrida(db, fb);
+    // Deuda técnica (05/12/2026): esta lectura de la base estaba fuera del try de abajo; si fallaba (p. ej. la base
+    // ocupada), la promesa quedaba rechazada sin capturar y Node 24 cerraba el servidor. Ahora se anota y la franja se
+    // vuelve a revisar al minuto siguiente (aún no se consultó nada a Wolkvox, y la franja sigue corriendo una vez).
+    let corrBase;
+    try {
+      corrBase = tocaBase && !franjaYaCorrida(db, fb);
+    } catch (e) {
+      if (tocaBase) revisadas.delete(fb);
+      if (toca2h) revisadas.delete('2h ' + f2);
+      console.error('[wolkvox-auto] no se pudo revisar la franja (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + '); se reintenta en el próximo minuto');
+      return null;
+    }
     // Fase N22: una vez al día; si la franja ya quedó (reinicio por deploy dentro de la hora), cada reporte responde
     // «ya_corrida» sin consultar (INSERT OR IGNORE de su franja).
     const corrOrl = toca2h;
@@ -571,7 +582,10 @@ function iniciar(db, deps) {
       _enCurso = false;
     }
   }
-  const t = setInterval(() => { tick(); }, deps.cadaMs || 60 * 1000);
+  // Nunca una promesa rechazada sin capturar (en Node 24 cierra el servidor): cualquier error se anota.
+  const t = setInterval(() => {
+    tick().catch((e) => console.error('[wolkvox-auto] error al revisar la franja (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + ')'));
+  }, deps.cadaMs || 60 * 1000);
   t.unref();
   return { detener: () => clearInterval(t), tick };
 }
