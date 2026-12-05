@@ -11,7 +11,7 @@ const encMon = require('../encuesta-monitoreo');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#Fase331x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, evA, evB, evOrlant, sup, reportes, asesor, cliente;
 
 async function crear(user, rol, perms, extra) {

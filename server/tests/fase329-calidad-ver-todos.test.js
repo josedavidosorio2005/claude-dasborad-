@@ -9,7 +9,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#Fase329x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, evA, evB, evOtra, sup, asesor, asesorOtro, cliente;
 
 async function crear(user, rol, perms, extra) {

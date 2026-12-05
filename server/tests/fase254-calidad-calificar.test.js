@@ -11,7 +11,7 @@ const F = require('../../public/js/calidad-calificar-logic.js');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase254x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, calA, calB, sup, plantillaId;
 
 const ITEMS = [

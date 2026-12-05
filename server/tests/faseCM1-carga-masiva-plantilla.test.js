@@ -13,7 +13,7 @@ const dbMod = require('../db');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#FaseCM1xyz';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, principalId, segundaId, inactivaId, ajenaId;
 
 async function crear(user, rol, perms) {

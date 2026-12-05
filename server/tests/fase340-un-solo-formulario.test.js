@@ -12,7 +12,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f), 'utf8');
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin;
 before(async () => { admin = await tokenFor('admin', MASTER_PASSWORD); });
 

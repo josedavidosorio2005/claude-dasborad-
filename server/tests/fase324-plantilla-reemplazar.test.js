@@ -49,7 +49,7 @@ test('con monitoreos, otra campaña, plantilla inexistente o sin ser administrad
   assert.equal((await request(app).post('/api/calidad/plantillas/importar').set(H(admin)).send({ archivo: otra, reemplazarId: id, confirmar: true })).status, 400);
   assert.equal((await request(app).post('/api/calidad/plantillas/importar').set(H(admin)).send({ archivo: V2, reemplazarId: 999999, confirmar: true })).status, 404);
   assert.equal((await request(app).post('/api/calidad/plantillas/importar').set(H(sup)).send({ archivo: V2, reemplazarId: id, confirmar: true })).status, 403);
-  const m = await request(app).post('/api/monitoreos').set(H(sup)).send({ campana: 'SURA', asesor: 'Asesor Ficticio', fecha: new Date().toISOString().slice(0, 10), canal: 'LLAMADA', observaciones: 'Obs ficticia', answers: { 1: 'SI', 2: 'SI', 3: 'SI' }, extras: {} });
+  const m = await request(app).post('/api/monitoreos').set(H(sup)).send({ campana: 'SURA', asesor: 'Asesor Ficticio', fecha: require('../fecha-limites').fechaLimitesHoyColombia(), canal: 'LLAMADA', observaciones: 'Obs ficticia', answers: { 1: 'SI', 2: 'SI', 3: 'SI' }, extras: {} });
   assert.equal(m.status, 201, JSON.stringify(m.body));
   const antes = fila();
   const r = await request(app).post('/api/calidad/plantillas/importar').set(H(admin)).send({ archivo: V1, reemplazarId: id, confirmar: true });

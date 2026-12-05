@@ -11,7 +11,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 let admin;
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 
 before(async () => {
   admin = await tokenFor('admin', MASTER_PASSWORD);

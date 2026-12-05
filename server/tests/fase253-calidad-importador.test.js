@@ -11,7 +11,7 @@ const imp = require('../calidad-plantilla-import');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase253x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, cal, calSinPlantilla;
 
 function archivo(extra) {

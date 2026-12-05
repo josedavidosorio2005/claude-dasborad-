@@ -11,7 +11,7 @@ const L = require('../../public/js/calidad-carga-masiva-logic.js');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const NUEVAS = ['CLINICA BIVETT', 'CONSULTORIO DR. JULIAN MOLANO', 'CONSULTORIO DR. ANDRES YEPES', 'INFONDO', 'SASCHA FITNESS', 'CARTERA'];
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin;
 
 before(async () => { admin = await tokenFor('admin', MASTER_PASSWORD); });

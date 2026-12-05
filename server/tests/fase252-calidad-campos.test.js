@@ -13,7 +13,7 @@ const L = require('../calidad-campos');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase252x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, cal1, cal2, plantillaId;
 
 // 6 items sinteticos, 2 criticos, pesos 100

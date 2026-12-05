@@ -13,7 +13,7 @@ const { db, request, app, tokenFor, MASTER_PASSWORD, SEED } = require('./helpers
 const { fechaLimitesHoyColombia } = require('../fecha-limites');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
-const MES = new Date().toISOString().slice(0, 7);
+const MES = fechaLimitesHoyColombia().slice(0, 7);
 const RESP_TODO_SI = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), 'SI']));
 const HOY = fechaLimitesHoyColombia();
 

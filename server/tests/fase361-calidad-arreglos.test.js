@@ -107,7 +107,7 @@ test('2: index.html carga calidad-nombre-clave.js antes de los archivos que la u
 // Servidor: «propios» del evaluador en monitoreos viejos sin id (comparación por nombre).
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#Fase361x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, cal, viejo;
 before(async () => {
   admin = await tokenFor('admin', MASTER_PASSWORD);

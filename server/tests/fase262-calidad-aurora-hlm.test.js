@@ -56,7 +56,7 @@ test('plantillas sinteticas: Aurora sin item 2 (12 items) y dos de HLM, la prime
   assert.deepEqual(todas.map((p) => [p.nombre, p.activo, p.usable]).sort(), [['HLM Castilla sintetica', true, true], ['HLM Sede 33 sintetica', true, true]]);
   // monitoreo con Aurora: item 2 no existe, faltar 1 de los 12 -> 400
   const resp = Object.fromEntries(nums.map((n) => [n, 'SI']));
-  const ok = await request(app).post('/api/monitoreos').set(auth(admin)).send({ campana: AURORA, plantillaId: a.body.plantilla.id, asesor: 'Asesor Sintetico', fecha: new Date().toISOString().slice(0, 10), canal: 'LLAMADA', answers: resp, observaciones: 'ok' });
+  const ok = await request(app).post('/api/monitoreos').set(auth(admin)).send({ campana: AURORA, plantillaId: a.body.plantilla.id, asesor: 'Asesor Sintetico', fecha: require('../fecha-limites').fechaLimitesHoyColombia(), canal: 'LLAMADA', answers: resp, observaciones: 'ok' });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   assert.equal(ok.body.puntaje, 100);
 });

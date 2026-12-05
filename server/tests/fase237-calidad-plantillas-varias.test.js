@@ -13,7 +13,7 @@ const dbMod = require('../db');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase237x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin;
 let orlantPrincipalId;
 let orlantSegundaId;
