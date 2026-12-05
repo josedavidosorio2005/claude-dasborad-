@@ -1,6 +1,6 @@
 {
   "name": "inconexion-backend",
-  "version": "1.327.7",
+  "version": "1.327.8",
   "description": "Backend seguro para InConexion Platform",
   "main": "server.js",
   "engines": {
@@ -24,7 +24,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.3.0",
-    "express-rate-limit": "^8.7.1",
+    "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.12.1",
@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "playwright": "^1.64.1",
-    "supertest": "^7.3.1"
+    "supertest": "^7.3.2"
   },
   "overrides": {
     "qs": "^6.16.0"

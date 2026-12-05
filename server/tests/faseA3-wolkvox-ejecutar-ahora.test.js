@@ -16,6 +16,8 @@ const H = (t) => ({ Authorization: 'Bearer ' + t });
 process.env.WOLKVOX_ORLANT_TOKEN = TOKEN;
 process.env.WOLKVOX_ORLANT_SERVIDOR = SERVIDOR;
 app.locals.wolkvoxValor = async () => 'flujo'; // Fase N3b: el Flujo de ORLANT va por la lista
+// Deuda técnica (05/12/2026): sin la espera real de 5 s entre consultas (esta prueba tardaba 5 s × días del mes).
+app.locals.wolkvoxDormir = async () => {};
 let llamadas = 0;
 let encendido = false;
 app.locals.wolkvoxInterruptor = async () => encendido;
@@ -84,7 +86,8 @@ test('candado: «Ejecutar ahora» no corre si hay otra corrida; interruptor ileg
   let soltar;
   const lento = () => new Promise((ok) => { soltar = () => ok({ status: 200, json: () => Promise.resolve({ code: 200, msg: '0 records were found' }) }); });
   const env = { NODE_ENV: 'test', WOLKVOX_ORLANT_TOKEN: TOKEN, WOLKVOX_ORLANT_SERVIDOR: SERVIDOR };
-  const O = { destino: 'orlant_replica', leerValor: async () => 'flujo' };
+  // Deuda técnica (05/12/2026): sin la espera real de 5 s entre consultas (tardaba 160 s).
+  const O = { destino: 'orlant_replica', leerValor: async () => 'flujo', dormir: async () => {} };
   const primera = auto.ejecutarAhora({ ...O, db, env, ahora: new Date('2026-11-03T12:00:00Z'), fetchImpl: lento, leerInterruptor: async () => true });
   await new Promise((ok) => setImmediate(ok));
   await new Promise((ok) => setImmediate(ok));

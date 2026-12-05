@@ -37,7 +37,8 @@ function falso({ dia404, dia500 } = {}) {
   };
   return f;
 }
-const correr = (f, mes) => M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: 'aurora_replica' });
+// Deuda técnica (05/12/2026): `dormir` falso, sin la espera real de 5 s entre consultas.
+const correr = (f, mes) => M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-30T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: 'aurora_replica', dormir: async () => {} });
 const llamadas = (mes) => n("SELECT COUNT(*) n FROM tipificaciones WHERE campana = ? AND canal = 'LLAMADAS' AND substr(fecha, 1, 7) = ?", R, mes);
 // Flujo inventado de la réplica: una fila con llamadas en cada uno de esos días.
 function flujo(dias) {
