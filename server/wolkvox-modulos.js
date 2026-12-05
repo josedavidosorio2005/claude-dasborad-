@@ -547,7 +547,8 @@ async function correrCdr(opts, partes, res) {
       const nAht = actualizarAhtDesdeCdr(opts.db, mes, ax.porDia, opts.campana, dest.ahtPorSkill ? null : skillsF, rg);
       const llam = [...ax.porDia.values()].reduce((t, a) => t + a.n, 0);
       res.ahtCdr = (res.ahtCdr || 0) + nAht;
-      partes.push(mes + ': AHT desde el detalle de llamadas en ' + nAht + ' filas del Flujo (' + llam + ' llamadas de entrada contestadas, ' + ax.porDia.size + ' días), con respaldo');
+      const nDias = diasDeAht(ax.porDia);
+      partes.push(mes + ': AHT desde el detalle de llamadas en ' + nAht + ' filas del Flujo (' + llam + ' llamadas de entrada contestadas, ' + nDias + (nDias === 1 ? ' día' : ' días') + '), con respaldo');
     }
     let filtroAu = null;
     if (D.destino(opts.destino).filtros && D.destino(opts.destino).filtros.agentes) { // Fase AU2: Aurora (N15: ORLANT, todos los agentes y skills)
@@ -1085,6 +1086,11 @@ function ahtDesdeCdr(data, mes, skills, porSkill) {
   }
   return { porDia, fuera };
 }
+// Días distintos de un porDia de ahtDesdeCdr. En ORLANT (por skill) la clave es «día|skill»: contar las claves daba
+// «3 días» para un día con 3 skills en el Historial (deuda técnica, 05/12/2026).
+function diasDeAht(porDia) {
+  return new Set([...porDia.keys()].map((k) => String(k).split('|')[0])).size;
+}
 // Pone el AHT (promedio redondeado) en las filas del Flujo diario de esa campaña cuya skill es del Flujo de Edwin.
 // Con respaldo del mes. Un día sin llamadas en el CDR no se toca (nunca se inventa). -> filas actualizadas.
 function actualizarAhtDesdeCdr(db, mes, porDia, campana, skills, rango) {
@@ -1143,6 +1149,7 @@ module.exports = {
   segmentosSin, saltarDiaCdr, // Fase N20
   diagnosticoAhtCdr, // Fase AU11
   ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
+  diasDeAht, // deuda técnica 05/12/2026
   tramosCdr, consultasCdrPorMes, // Fase AU3
   tramoCdrSinLlamadas, // Fase AU6
   hojaWhatsapp, WA_DESCARTADAS, // Fase N3
