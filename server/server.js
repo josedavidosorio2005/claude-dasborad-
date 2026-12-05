@@ -527,6 +527,9 @@ function createApp() {
 // ARRANQUE (solo si se ejecuta directamente)
 // ══════════════════════════════════════════════════════════════
 function start() {
+  // Deuda técnica 05/12/2026 (decisión del usuario): un rechazo sin capturar se anota y el servidor sigue; una
+  // excepción sin capturar se anota y el proceso sale con código 1 para que Docker lo reinicie.
+  require('./errores-proceso').instalarManejadoresProceso();
   const app = createApp();
   const server = app.listen(config.port, () => {
     console.log(
