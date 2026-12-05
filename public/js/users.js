@@ -371,6 +371,7 @@ async function saveUserModal(){
   if(pass && pass.length < PASSWORD_MIN){
     showToast('La contrasena debe tener al menos '+PASSWORD_MIN+' caracteres');return;
   }
+  if(pass && contrasenaMuyLarga(pass)){ showToast(contrasenaMuyLarga(pass), 'error'); return; }
   // Fase 222: el acceso se marca a mano; sin ninguno no se guarda.
   var algunoMarcado=function(checks){ return Object.keys(checks).some(function(k){ return checks[k]===true; }); };
   if(rol==='CLIENTES_DASH' && !algunoMarcado(getClientChecks())){
@@ -470,6 +471,7 @@ async function savePass(){
   var cp=document.getElementById('pass-confirm').value;
   if(!np){showToast('Ingresa una contrasena');return;}
   if(np.length < PASSWORD_MIN){showToast('La contrasena debe tener al menos '+PASSWORD_MIN+' caracteres');return;}
+  if(contrasenaMuyLarga(np)){showToast(contrasenaMuyLarga(np), 'error');return;}
   if(np!==cp){showToast('Las contrasenas no coinciden');return;}
   var btnP=document.querySelector('#modal-pass .btn-primary');
   try{

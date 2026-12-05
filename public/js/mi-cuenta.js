@@ -60,6 +60,7 @@ async function submitCambiarPasswordPropia() {
   var confirmar = document.getElementById('cop-confirmar').value;
   if (!actual || !nueva) { showToast('Completa la contrasena actual y la nueva'); return; }
   if (nueva.length < PASSWORD_MIN) { showToast('La nueva contrasena debe tener al menos ' + PASSWORD_MIN + ' caracteres'); return; }
+  if (contrasenaMuyLarga(nueva)) { showToast(contrasenaMuyLarga(nueva), 'error'); return; }
   if (nueva !== confirmar) { showToast('Las contrasenas nuevas no coinciden'); return; }
 
   var btn = document.querySelector('#modal-change-own-password .btn-primary');

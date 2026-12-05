@@ -2,7 +2,7 @@
 // InConexion, #3): solo se movio el cableado HTTP, sin tocar ninguna regla
 // de negocio.
 const express = require('express');
-const bcrypt = require('bcryptjs');
+const { hashContrasena } = require('../contrasenas');
 const db = require('../db');
 const config = require('../config');
 const { requireAuth, requirePermission, requireActor, isFullAdmin, can, esCampanaInterna } = require('../auth');
@@ -148,7 +148,7 @@ router.post(
     const exists = db.prepare('SELECT id FROM users WHERE user = ? COLLATE NOCASE').get(user); // Fase 310: sin distinguir mayusculas
     if (exists) return res.status(409).json({ error: 'Ese usuario ya existe' });
 
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await hashContrasena(password);
     const info = db
       .prepare(
         // Fase 151: contrasena puesta por otra persona -> cambio obligatorio al entrar.
@@ -217,7 +217,7 @@ router.put(
     if (accesoACampanaInterna(perms, asesorCampana, JSON.parse(row.perms || '{}'))) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
 
 
-    const newHash = password ? await bcrypt.hash(password, 10) : row.password_hash;
+    const newHash = password ? await hashContrasena(password) : row.password_hash;
     const effectiveRol = rol ?? row.rol;
     const basePerms = perms ?? JSON.parse(row.perms || '{}');
     db.prepare(
@@ -260,7 +260,7 @@ router.put(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede cambiar la contrasena de un usuario ADMIN o AUX_ADMIN' });
     }
-    const hash = await bcrypt.hash(req.body.password, 10);
+    const hash = await hashContrasena(req.body.password);
     // Fase 113 (tema B): un reseteo de admin tambien invalida los tokens ya
     // emitidos de ese usuario -- igual que el cambio de contrasena propio
     // (routes/auth.js), solo que aqui quien cambia la contrasena NO es quien

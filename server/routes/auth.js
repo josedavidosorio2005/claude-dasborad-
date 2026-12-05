@@ -1,8 +1,8 @@
 // routes/auth.js — Login. Extraido de server.js (Radiografia InConexion, #3):
 // solo se movio el cableado HTTP, sin tocar ninguna regla de negocio.
-const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const { hashContrasena, necesitaRehash, compararIgualandoTiempo, compararSinUsuario } = require('../contrasenas');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const config = require('../config');
 const db = require('../db');
@@ -25,9 +25,10 @@ const router = express.Router();
 // que si existe pero con password incorrecta si hacia el bcrypt.compare
 // (mas lento). Eso deja un canal de tiempo: alguien con acceso de red
 // preciso podria inferir que usuarios existen midiendo cuanto tarda cada
-// intento. Se genera un hash dummy una sola vez al arrancar (nunca se
-// compara contra una password real, solo sirve para igualar el tiempo).
-const DUMMY_HASH_PARA_TIMING = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
+// intento. Se compara contra un hash dummy (nunca contra una password real,
+// solo sirve para igualar el tiempo). Desde el 05/12/2026 eso vive en
+// contrasenas.js (compararSinUsuario / compararIgualandoTiempo): con costo 12,
+// una cuenta que aun tiene su hash viejo (10) tarda lo mismo al fallar.
 
 // Fase 130 (Parte 7, hallazgo real: "demasiados intentos" bloqueaba a toda
 // una oficina por el error de UNA sola persona, porque la llave era solo
@@ -127,7 +128,7 @@ router.post(
 
     // Admin maestro: su hash vive SOLO en variables de entorno.
     if (user === MASTER_ADMIN_USER) {
-      const ok = await bcrypt.compare(password, MASTER_ADMIN_PASSWORD_HASH);
+      const ok = await compararIgualandoTiempo(password, MASTER_ADMIN_PASSWORD_HASH);
       if (!ok) {
         registrarLogin(req, 'LOGIN_FALLIDO', { nombre: '-', user, rol: '-' }, 'Contrasena incorrecta');
         return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
@@ -144,11 +145,11 @@ router.post(
     // Crear/renombrar rechaza un nombre que ya exista con otras mayusculas, asi que hay a lo sumo uno.
     const row = db.prepare('SELECT * FROM users WHERE user = ? COLLATE NOCASE ORDER BY id LIMIT 1').get(user);
     if (!row) {
-      await bcrypt.compare(password, DUMMY_HASH_PARA_TIMING);
+      await compararSinUsuario(password);
       registrarLogin(req, 'LOGIN_FALLIDO', { nombre: '-', user, rol: '-' }, 'Usuario no existe');
       return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
     }
-    const ok = await bcrypt.compare(password, row.password_hash);
+    const ok = await compararIgualandoTiempo(password, row.password_hash);
     if (!ok) {
       registrarLogin(req, 'LOGIN_FALLIDO', row, 'Contrasena incorrecta');
       return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
@@ -159,6 +160,21 @@ router.post(
       // motivo real queda solo en el Historial.
       registrarLogin(req, 'LOGIN_FALLIDO', row, 'Usuario suspendido');
       return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
+    }
+
+    // 05/12/2026: si su hash tiene otro costo (las de antes, 10), se re-hashea
+    // con el actual (12) ahora que tenemos la contrasena correcta. Sin pedirle
+    // una nueva, sin tocar token_version (las sesiones abiertas siguen) y sin
+    // cambiar nada mas; el WHERE con el hash viejo evita pisar un cambio de
+    // contrasena que llegue al mismo tiempo. Si fallara, el inicio de sesion
+    // sigue igual. El admin maestro no aplica (su hash vive en la configuracion).
+    if (necesitaRehash(row.password_hash)) {
+      try {
+        const nuevo = await hashContrasena(password);
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?').run(nuevo, row.id, row.password_hash);
+      } catch (e) {
+        console.error('[auth] no se pudo actualizar el costo del hash:', e.message);
+      }
     }
 
     const ahora = fechaLimitesAhoraColombiaStr();
@@ -218,7 +234,7 @@ router.put(
       return res.status(400).json({ error: 'La nueva contrasena no puede ser igual al nombre de usuario' });
     }
 
-    const hash = await bcrypt.hash(newPassword, 10);
+    const hash = await hashContrasena(newPassword);
     // Fase 151: cambiarla tambien cumple el cambio obligatorio pendiente.
     db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, debe_cambiar_password = 0 WHERE id = ?').run(hash, row.id);
     const actualizado = db.prepare('SELECT token_version FROM users WHERE id = ?').get(row.id);
