@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.10 — Diciembre 2026
+
+- **Mantenimiento (estabilidad):** si una tarea interna que corre en segundo plano falla de una forma no prevista, la
+  plataforma lo anota con todo el detalle y sigue funcionando, en vez de reiniciarse y cortar a todos por unos
+  segundos. Si el error es grave, se reinicia sola en segundos, como antes. No cambia nada de lo que se ve.
+
 ## v1.327.9 — Diciembre 2026
 
 - **Arreglo (Inventario):** en el historial general, el filtro por fechas dejaba por fuera los movimientos hechos
