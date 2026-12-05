@@ -584,8 +584,15 @@ function agenteParaAsignar(db, b) {
 // Historial de todos los elementos del inventario abierto, con filtros (desde/hasta AAAA-MM-DD, acción, texto).
 function historialGeneral(db, q) {
   const where = ['a.tipo IN (SELECT codigo FROM activos_tipos WHERE ambito = ?)'], p = [ambitoDe(q.ambito)];
-  if (q.desde && /^\d{4}-\d{2}-\d{2}$/.test(q.desde)) { where.push('h.fecha >= ?'); p.push(q.desde); }
-  if (q.hasta && /^\d{4}-\d{2}-\d{2}$/.test(q.hasta)) { where.push('h.fecha < ?'); p.push(q.hasta + 'T99'); }
+  // Deuda técnica (05/12/2026): `fecha` se guarda en UTC (toISOString) y la pantalla la muestra en hora de Colombia,
+  // pero el filtro comparaba el día en UTC: una acción después de las 19:00 quedaba en el día siguiente. Ahora el día
+  // va de 00:00 a 24:00 de Colombia (UTC-5 fijo), como el Historial general (routes/historial.js).
+  const inicioDia = (d) => { // ms del inicio del día; NaN si la fecha no existe (31/02 no pasa al 03/03)
+    const ms = Date.parse(d + 'T00:00:00-05:00');
+    return Number.isFinite(ms) && new Date(ms + 5 * 3600 * 1000).toISOString().slice(0, 10) === d ? ms : NaN;
+  };
+  if (q.desde && /^\d{4}-\d{2}-\d{2}$/.test(q.desde) && Number.isFinite(inicioDia(q.desde))) { where.push('h.fecha >= ?'); p.push(new Date(inicioDia(q.desde)).toISOString()); }
+  if (q.hasta && /^\d{4}-\d{2}-\d{2}$/.test(q.hasta) && Number.isFinite(inicioDia(q.hasta))) { where.push('h.fecha < ?'); p.push(new Date(inicioDia(q.hasta) + 24 * 3600 * 1000).toISOString()); }
   if (q.accion) { where.push('h.accion = ?'); p.push(String(q.accion).slice(0, 60)); }
   if (q.q) { const t = '%' + String(q.q).slice(0, 60).replace(/[%_]/g, '') + '%'; where.push('(a.codigo LIKE ? OR h.motivo LIKE ? OR h.quien LIKE ?)'); p.push(t, t, t); }
   const filas = db.prepare('SELECT h.id, h.fecha, h.accion, h.estadoAntes, h.estadoDespues, h.motivo, h.quien, a.id AS activoId, a.tipo, a.codigo FROM activos_historial h JOIN activos a ON a.id = h.activoId WHERE ' +
