@@ -24225,3 +24225,74 @@ ORLANT (la barra pasó de 161 a 165 px). Era intermitente: en #1071 y #1072 hab�
   crecía y movía las pestañas.
 - **Arreglo:** el dibujo temprano espera también esa petición, que es pequeña.
 - **Prueba:** `lentitud2-04dic-primera-pestana.test.js` lo exige.
+
+
+## 05/12/2026 (sábado): revisión de solo lectura en producción (v1.327.5)
+
+**Pedido.** Revisión del sábado hasta las 12:00, sin escribir nada en producción.
+- **Reglas del usuario:**
+  - merge solo con CI verde y `--match-head-commit`;
+  - no borrar ni recargar bases, no tocar SSM, no gastar consultas de Wolkvox;
+  - nada de nombres reales en el repo.
+- Todo por la sesión del usuario en Brave, a 1440 px, sin recargar (el token vive en memoria). El script queda fuera
+  del repo.
+- **Solo GET:** después del inicio de sesión, el script bloqueaba cualquier petición `/api/` que no fuera GET. No hubo
+  ninguna.
+- **Arreglo del script del 04/12:** bloqueaba todo lo que no fuera GET desde ANTES del inicio de sesión, y el login es
+  `POST /api/auth/login`: nadie habría podido entrar. Ahora el bloqueo empieza después del inicio de sesión.
+
+**1. Corrida de las 7:00 del 05/12 (Historial de Wolkvox).**
+
+| Campaña | Hora | Día | Reportes | Consultas | Uso del día del token |
+| --- | --- | --- | --- | --- | --- |
+| ORLANT real | 07:00:21–07:00:57 | 04/12 | `skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1` | 6 | 6 |
+| Aurora real | 07:01:01–07:01:22 | 04/12 | `skill_1`, `cdr_1`, `skill_10`, `chat_1` | 4 | 4 |
+| MOBILIZE real | 00:05 y 07:00 | diciembre | `skill_1` (4 días), `cdr_1`, `skill_7`, `skill_2`, `cdr_5`, `diagram_4` | 9 + 9 | 18 |
+
+- Todo terminó bien: sin 403, sin errores, cada módulo «con respaldo».
+- **Líneas internas de la Aurora real** (dentro de esas 4 consultas, sin consultas extra):
+  - Flujo WhatsApp de entrada: 5 filas día-área (13 recibidos, 5 áreas);
+  - CDR llamadas: 14 registros (9 filas);
+  - CDR WhatsApp: 18 registros (14 filas).
+  - Antes de escribir quedó el respaldo de cada tabla (12, 29 y 35 filas: las del 01 al 03/12). El 04/12 no tenía
+    filas («reemplazó 0»).
+  - En «Descargar lo cargado», diciembre suma igual que el Historial: 01–03/12 = 143 llamadas, 82 WhatsApp y 23 del
+    Flujo (como el «Ejecutar ahora» del 04/12), más el 04/12.
+- **Las réplicas no corrieron:** el 05/12 no hay ninguna fila de «CLINICA AURORA PRUEBAS API» ni de «ORLANT PRUEBAS
+  API». El token de Aurora (compartido con su réplica) gastó 4 en el día, las mismas 4 de la Aurora real. El panel de
+  Wolkvox de la réplica de Aurora sigue en 404 (retirada).
+- El 05/12 no hubo «Probar» ni «Diagnóstico de red».
+
+**2. Tableros a 1440 px** (Brave, solo GET, 08:09–08:14).
+- 60 pestañas: ORLANT 11, Aurora 11 (con «Gestión líneas internas»), Mobilize 6, SURA 7 y Calidad de ORLANT,
+  Mobilize, Aurora y SURA (25: monitoreos, resumen, detalle, diccionario, reportes, vistos y, en Mobilize, encuestas).
+- **0 errores de consola y 0 respuestas 4xx/5xx**, salvo el 404 esperado: el script pidió a propósito el estado de
+  Wolkvox de la réplica retirada.
+- **Ninguna escritura:** el script bloqueaba lo que no fuera GET y la app no intentó ninguna.
+- **Gráficas vacías:** solo «Cumplimiento individual» (Calidad › Reportes), en las 4 campañas. Muestra «Sin metas
+  programadas» porque `cronograma_metas` no tiene filas (falta configurar Admin › «Metas Calidad»; anotado el 04/12).
+- Sin gráficas por diseño: Equidad profesionales (mapa de calor, con datos en la captura) y Mobilize › Flujo por
+  hora (tabla). «Última actualización» de ORLANT y Mobilize: 05/12/2026 07:00; de Aurora: 07:01.
+- «Gestión líneas internas» de Aurora: diciembre en los meses, 3 gráficas con datos.
+- **ORLANT › «Gestión de la base STA»**, aparte (08:15, segundo inicio de sesión): la visual de Edwin dibuja SVG dentro
+  de un *shadow root* que el primer script no veía. Era la pestaña que más importaba: #1070 (04/12) cambió cómo decide
+  mostrarse y cuándo pide sus datos. Resultado: 12 gráficas SVG, todas con datos, dibujadas en 0,5 s; sin avisos de
+  vacío, sin errores, sin 4xx/5xx y sin escrituras.
+
+**3. Aurora real, «Gestión líneas internas» del 04/12** (para Edwin). En el repo, solo totales; la tabla por línea
+se le pasó al usuario por el chat.
+- 16 líneas en la lista; 7 con movimiento el 04/12: 32 registros.
+  - 14 llamadas, todas de salida;
+  - 18 WhatsApp.
+- Flujo WhatsApp de entrada: 13 recibidos, 11 contestados, 2 abandonados (los 2 en un área).
+- El 04/12 hubo menos llamadas de salida que del 01 al 03/12, también en las de Inconexión (124 contra unas 240 al
+  día). Las de entrada sí están como los otros días (48 contestadas contra unas 49), así que no parece una descarga
+  incompleta: es lo que trajo Wolkvox para ese día.
+
+**4. Cierre.** Solo docs (`PROGRESS.md` y esta bitácora), en el PR #1074: se mergea con CI en verde y
+`--match-head-commit`, y después se revisa `/api/health`.
+- **Hallazgos menores, sin arreglar (no son graves):**
+  - el Historial del ORLANT real dice «AHT desde el detalle de llamadas en 3 filas del Flujo (…, 3 días)» cuando es
+    1 día con 3 skills: `wolkvox-modulos.js` cuenta `ax.porDia.size`, que en ORLANT (`ahtPorSkill`) son pares
+    día-skill. Solo texto; los datos están bien.
+  - el script de revisión del 04/12 bloqueaba el inicio de sesión (arriba); se corrigió fuera del repo.

@@ -55,17 +55,22 @@ narrativo de cada fase, fase por fase, vive en
   asesor, fórmula de Wolkvox Σ(entrante + saliente + ACW) ÷ Σ(conectado − aux) validada contra noviembre (20 asesores),
   sin «Pruebas» ni dos usuarios que no son asesores de ORLANT; réplica de Aurora con WhatsApp de salida (código 0) y Tráfico de
   WhatsApp desde `skill_1` (AU17).
-- **Revisión rápida, solo lectura (04/12/2026, 16:42–16:58, v1.327.5):**
-  - **Tableros en producción (ORLANT, Aurora con «Gestión líneas internas», Mobilize, SURA y Calidad, a 1440 px):**
-    **no se hizo**. El script quedó listo (solo GET, sin recargar), pero no hubo inicio de sesión en Brave antes de las
-    16:58. Queda pendiente para el 05/12.
-  - **Corrida de las 7:00 del 05/12, revisada en el código** (`server/wolkvox-auto.js`, reloj `horasProgramadas` del
-    ORLANT real): primero corre el ORLANT real y después la Aurora real, con el día anterior. Cada uno lee su
-    interruptor y su lista de módulos de SSM justo antes de correr. La réplica de Aurora solo corre con
-    `WOLKVOX_AURORA_AUTO_ACTIVO=1`, y el usuario la dejó en `0` el 04/12 (además, está retirada: `activo = 0`).
-    `lineas_internas` está en `WOLKVOX_AURORA_REAL_MODULOS` según la bitácora del 04/12 (lo puso el usuario).
-  - **Sin verificar en vivo:** el estado de los interruptores por `/api/wolkvox/estado` necesita sesión, y SSM no se
-    leyó (pedido del usuario). Confirmarlo en el Historial después de las 7:00 del 05/12.
+- **Revisión del sábado 05/12/2026, solo lectura (v1.327.5; la del 04/12 quedó sin hacer, sin sesión):**
+  - **Corrida de las 7:00 con el 04/12 (Historial de Wolkvox), todo bien y sin 403:** ORLANT real 6 consultas
+    (`skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1`) y Aurora real 4 (`skill_1`, `cdr_1`, `skill_10`,
+    `chat_1`), con las líneas internas dentro de esas 4. El uso del día de cada token es el mismo (6 y 4): **las réplicas
+    no corrieron** (ninguna fila de «PRUEBAS API» el 05/12; el panel de la réplica de Aurora sigue en 404). MOBILIZE
+    real: 9 a las 00:05 y 9 a las 7:00.
+  - **Tableros a 1440 px** (Brave, solo GET; el script bloqueaba cualquier escritura y no hubo ninguna): ORLANT,
+    Aurora (con «Gestión líneas internas»), Mobilize, SURA y Calidad de las 4 campañas, 60 pestañas. 0 errores de
+    consola y 0 respuestas 4xx/5xx, salvo el 404 esperado de la réplica retirada. Única gráfica vacía: «Cumplimiento
+    individual» de Calidad › Reportes, porque no hay metas configuradas (ya anotado el 04/12). «Gestión de la base
+    STA» (SVG, aparte, tras #1070): 12 gráficas, todas con datos, en 0,5 s.
+  - **Aurora real, líneas internas del 04/12:** 32 registros en 7 de las 16 líneas (14 llamadas, todas de salida, y 18
+    WhatsApp); Flujo WhatsApp de entrada 13 recibidos. La tabla por línea se le dio al usuario en el chat (no va al repo).
+  - **Hallazgos menores, sin arreglar:** el Historial del ORLANT real dice «3 días» en el AHT del CDR cuando es 1 día
+    con 3 skills (cuenta pares día-skill). El script de revisión del 04/12 bloqueaba el `POST /api/auth/login`; se
+    corrigió fuera del repo.
 - **Lentitud, parte 2 (04/12/2026, v1.327.2–1.327.5, #1070–#1073):** sin funciones nuevas ni cambios de datos.
   - **#1070:** Equidad y STA deciden si se muestra su pestaña con `/hay` (sí o no), sin descargar sus datos.
   - **#1071:** la primera pestaña del tablero (Tráfico de Llamadas) se dibuja apenas llegan sus datos; al final, mismas
@@ -794,6 +799,8 @@ mismo orden):
 - Edwin 04/12 (3) — Gestión líneas internas › CDR llamadas y CDR WhatsApp desde la API: cdr_1 y chat_1 ya descargados, lista de líneas en la base (#1067, v1.327.0, 2026-12-04)
 - Lentitud 04/12 — STA no vacía la caché, JS/CSS versionados con caché larga y Total tráfico en caché; ORLANT medido antes y después (#1068, v1.327.1, 2026-12-04)
 - 04/12 — Calidad de ORLANT: los 16 «Sin asesor» de septiembre corregidos con el CDR (ruta de la Fase 333) y una asesora a Línea 3P; «Cumplimiento individual» vacío por falta de metas (sin código, 2026-12-04)
+- Lentitud 04/12 (parte 2) — Equidad y STA con `/hay`, primera pestaña antes y SheetJS solo al subir o exportar; arreglo del salto de pestañas (#1070–#1073, v1.327.2–1.327.5, 2026-12-04)
+- Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
 - Fase N1 — ORLANT, tablero nuevo con las cargas manuales, solo ADMIN (v1.242.0, 2026-11-21; arreglos de la revisión y producción el 23/11, PR #904)
