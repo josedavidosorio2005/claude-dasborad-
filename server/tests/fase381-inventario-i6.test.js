@@ -66,7 +66,7 @@ test('historial general: filtros por acción, texto, fechas y ámbito', async ()
   assert.equal((await G('/activos/historial?accion=' + encodeURIComponent('Ingreso (importado)'))).body.historial.length, 4);
   assert.deepEqual((await G('/activos/historial?q=IMP-2')).body.historial.map((h) => h.codigo), ['IMP-2']);
   assert.equal((await G('/activos/historial?hasta=2020-01-01')).body.historial.length, 0);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = require('../fecha-limites').fechaLimitesHoyColombia(); // el filtro usa el día de Colombia (DT5)
   assert.equal((await G('/activos/historial?desde=' + hoy + '&hasta=' + hoy)).body.historial.length, todo.historial.length);
   assert.equal((await G('/activos/historial?ambito=inmuebles')).body.historial.length, 0);
   assert.equal((await G('/activos/historial', tkSup)).status, 403);

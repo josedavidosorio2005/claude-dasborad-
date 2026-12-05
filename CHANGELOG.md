@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.9 — Diciembre 2026
+
+- **Arreglo (Inventario):** en el historial general, el filtro por fechas dejaba por fuera los movimientos hechos
+  después de las 7 de la noche: los contaba como del día siguiente, aunque la lista los mostraba con su hora real. Ahora
+  cada día va de 00:00 a 24:00, hora de Colombia, igual que en el Historial de la plataforma.
+
 ## v1.327.8 — Diciembre 2026
 
 - **Mantenimiento:** se actualizó el componente que limita los intentos de entrada y las peticiones seguidas (arreglos
