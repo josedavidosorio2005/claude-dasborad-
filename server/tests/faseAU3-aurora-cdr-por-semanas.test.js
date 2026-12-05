@@ -32,7 +32,8 @@ function falso(fallaEn) {
   };
   return f;
 }
-const correr = (f, mes, destino) => M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-26T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica' });
+// Deuda técnica (05/12/2026): `dormir` falso, sin la espera real de 5 s entre consultas.
+const correr = (f, mes, destino) => M.correrModulo('cdr', { db, env: ENV, ahora: new Date('2026-11-26T20:00:00Z'), mes, fetchImpl: f.fetch, logEvent: () => {}, destino: destino || 'aurora_replica', dormir: async () => {} });
 const llamadas = (mes) => n("SELECT COUNT(*) n FROM tipificaciones WHERE campana = ? AND canal = 'LLAMADAS' AND substr(fecha, 1, 7) = ?", R, mes);
 
 auto.asegurarTablas(db);
@@ -84,7 +85,7 @@ test('WhatsApp: los chats de otro mes se descartan (y se dicen); solo si ninguno
   AG.registrarSkills(db, 'AURORA', [{ skill_id: '50', skill_name: 'WHATSAPP' }]);
   const chat = (date) => ({ conn_id: 'c', channel: 'whatsapp', date, date_close: date, agent_id: '1', agent_name: UNO, skill_id: '50', first_response_time: '30', cod_act: '7', description_cod_act: 'CITA INVENTADA', customer_phone: '3000000000' });
   const f = (data) => (url) => new URL(url).searchParams.get('api') === 'chat_1' ? ok({ code: 200, msg: 'x records were found', data }) : ok({ code: 200, msg: '0 records were found', data: [] });
-  const wa = (data) => M.correrModulo('whatsapp', { db, env: ENV, ahora: new Date('2026-11-26T20:00:00Z'), mes: '2026-10', fetchImpl: f(data), logEvent: () => {}, destino: 'aurora_replica' });
+  const wa = (data) => M.correrModulo('whatsapp', { db, env: ENV, ahora: new Date('2026-11-26T20:00:00Z'), mes: '2026-10', fetchImpl: f(data), logEvent: () => {}, destino: 'aurora_replica', dormir: async () => {} });
   const traf = () => db.prepare("SELECT fechaInicio, totalWhatsapp FROM trafico_whatsapp WHERE campana = ? AND substr(fechaInicio, 1, 7) IN ('2026-09', '2026-10') ORDER BY fechaInicio").all(R);
   let r = await wa([chat('2026-09-30 23:50:00'), chat('2026-10-02 08:00:00'), chat('2026-10-02 09:00:00')]);
   assert.equal(r.estado, 'ok', r.detalle);

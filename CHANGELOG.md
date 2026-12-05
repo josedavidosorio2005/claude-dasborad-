@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.8 — Diciembre 2026
+
+- **Mantenimiento:** se actualizó el componente que limita los intentos de entrada y las peticiones seguidas (arreglos
+  menores de su fabricante). Las revisiones automáticas que se corren antes de publicar cada cambio ya no esperan de
+  verdad entre consultas de prueba, así que terminan antes. No cambia nada de lo que se ve.
+
 ## v1.327.7 — Diciembre 2026
 
 - **Arreglo:** si la base de datos estaba ocupada justo cuando la consulta automática de Wolkvox revisaba su horario,

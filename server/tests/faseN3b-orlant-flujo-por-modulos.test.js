@@ -84,7 +84,8 @@ test('MOBILIZE sin cambios: el real corre el Flujo con el interruptor aunque su 
 
 test('«Ejecutar ahora» ORLANT: el Flujo exige «flujo» en la lista (suelto y en «todos»); MOBILIZE igual que antes', async () => {
   const falso = crearFalso();
-  const base = { db, env: ENV, ahora: AHORA, fetchImpl: falso.fetch, logEvent: () => {}, destino: 'orlant_replica', leerInterruptor: async () => true };
+  // Deuda técnica (05/12/2026): `dormir` falso, sin la espera real de 5 s entre consultas.
+  const base = { db, env: ENV, ahora: AHORA, fetchImpl: falso.fetch, logEvent: () => {}, destino: 'orlant_replica', leerInterruptor: async () => true, dormir: async () => {} };
   const lista = (v) => async (e, nombre) => (nombre === 'WOLKVOX_ORLANT_AUTO_MODULOS' ? v : undefined);
   const r1 = await auto.ejecutarAhora(Object.assign({}, base, { leerValor: lista('whatsapp') }));
   assert.equal(r1.estado, 'apagada');
