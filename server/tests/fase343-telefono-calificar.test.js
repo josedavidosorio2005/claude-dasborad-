@@ -13,7 +13,7 @@ const CM = require('../../public/js/calidad-carga-masiva-logic.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f), 'utf8');
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 const PW = 'Clave#Fase343x';
 const TEL = '3000000343';
 let admin;

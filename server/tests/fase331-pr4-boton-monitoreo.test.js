@@ -14,7 +14,7 @@ const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f), 'utf8');
 const PW = 'Clave#Fase331p4';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, cliente, sup;
 const lista = (tok, q) => request(app).get('/api/calidad/encuestas/monitoreo').query(Object.assign({ campana: 'MOBILIZE', estado: 'todas' }, q)).set(H(tok));
 

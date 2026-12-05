@@ -16,7 +16,7 @@ const encMon = require('../encuesta-monitoreo');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#Fase344x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f), 'utf8');
 const TEL_A = '3000000441';
 const TEL_C = '3000000443';

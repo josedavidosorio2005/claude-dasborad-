@@ -126,7 +126,7 @@ before(async () => {
 test('servidor: importar en SURA, calificar con opciones, cédula enmascarada, respuestas inválidas 400, Mis resultados del asesor', async () => {
   const i = await request(app).post('/api/calidad/plantillas/importar').set(H(admin)).send({ archivo: ARCHIVO, confirmar: true, principal: true });
   assert.equal(i.status, 201, JSON.stringify(i.body));
-  const base = { campana: 'SURA', asesor: 'asesor_ficticio_322', asesorUserId: idAses, fecha: new Date().toISOString().slice(0, 10), canal: 'LLAMADA', observaciones: 'Observación ficticia',
+  const base = { campana: 'SURA', asesor: 'asesor_ficticio_322', asesorUserId: idAses, fecha: require('../fecha-limites').fechaLimitesHoyColombia(), canal: 'LLAMADA', observaciones: 'Observación ficticia',
     extras: { cedula: '1.098.765.432', idContacto: 'C-1', estrategia: 'Estrategia ficticia', motivoTexto: 'Motivo ficticio', causa: 'Causa ficticia', idAgente: 'A-9' } };
   const m = await request(app).post('/api/monitoreos').set(H(sup)).send(Object.assign({}, base, { answers: Object.assign(TODO(), { 1: 'OP1', 9: 'OP3' }) }));
   assert.equal(m.status, 201, JSON.stringify(m.body));

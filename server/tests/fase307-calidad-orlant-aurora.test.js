@@ -15,7 +15,7 @@ const { generarLayout, PERFILES_ACTUALES } = require('../plantillas-cliente');
 
 const AURORA = 'CLINICA AURORA';
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 const layoutDe = (c) => JSON.parse(db.prepare('SELECT layout FROM dashboards_config WHERE cliente = ?').get(c).layout);
 const calidadDe = (c) => layoutDe(c).tabs.find((t) => t.key === 'calidad');
 const monitoreo = (campana) => ({ campana, asesor: 'Asesor Ficticio', fecha: hoy, canal: 'LLAMADA', observaciones: 'Observacion ficticia', answers: campana === AURORA ? { 1: 'SI', 2: 'SI', 3: 'NO', 4: 'N/A' } : { 1: 'SI', 3: 'NO' } }); // Aurora (plantilla nueva): monitoreo completo

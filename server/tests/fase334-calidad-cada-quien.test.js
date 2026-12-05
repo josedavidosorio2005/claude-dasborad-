@@ -11,7 +11,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#Fase334x';
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 const mes = hoy.slice(0, 7);
 let admin, cal1, cal2, sup, rep, asesor, cliente;
 const ids = async (tok, q) => { const r = await request(app).get('/api/monitoreos').query(Object.assign({ campana: 'MOBILIZE' }, q || {})).set(H(tok)); return { status: r.status, ids: Array.isArray(r.body) ? r.body.map((m) => m.id).sort((a, b) => a - b) : [], body: r.body }; };

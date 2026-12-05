@@ -11,7 +11,7 @@ const config = require('../config');
 const L = require('../../public/js/sesion-viva-logic.js');
 
 const auth = (t) => ({ Authorization: 'Bearer ' + t });
-const MES = new Date().toISOString().slice(0, 7);
+const MES = require('../fecha-limites').fechaLimitesHoyColombia().slice(0, 7);
 const RESP = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), 'SI']));
 async function usuarioCalidad() {
   const admin = await tokenFor('admin', MASTER_PASSWORD);

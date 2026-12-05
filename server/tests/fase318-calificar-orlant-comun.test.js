@@ -61,7 +61,7 @@ test('nota en vivo del formulario comun = calculo del servidor de ORLANT para un
 
 test('guardar como lo manda el formulario comun para ORLANT: sin plantillaId (la principal), canal elegido, mismo puntaje que el servidor; editar conserva respuestas', async () => {
   const answers = Object.fromEntries(orlant.items.map((i) => [i.n, i.n === 6 ? 'NO' : (i.n === 17 ? 'N/A' : 'SI')]));
-  const body = { campana: 'ORLANT', asesor: 'Asesor Ficticio 318', fecha: new Date().toISOString().slice(0, 10), canal: 'WPP', idLlamada: 'ID-FICTICIO', telefono: '', codificacion: '', observaciones: 'Observación ficticia', answers, extras: {}, evaluador: 'Administrador' };
+  const body = { campana: 'ORLANT', asesor: 'Asesor Ficticio 318', fecha: require('../fecha-limites').fechaLimitesHoyColombia(), canal: 'WPP', idLlamada: 'ID-FICTICIO', telefono: '', codificacion: '', observaciones: 'Observación ficticia', answers, extras: {}, evaluador: 'Administrador' };
   const r = await request(app).post('/api/monitoreos').set(H(admin)).send(body);
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const fila = db.prepare('SELECT * FROM monitoreos WHERE id = ?').get(r.body.id);

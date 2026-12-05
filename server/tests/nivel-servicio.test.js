@@ -7,7 +7,7 @@ const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const calc = require('../calidad-logic');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
-const MES = new Date().toISOString().slice(0, 7);
+const MES = require('../fecha-limites').fechaLimitesHoyColombia().slice(0, 7);
 
 async function calidadUser(adminToken, campana, sufijo) {
   const user = 'ns_' + sufijo + '_' + Math.random().toString(36).slice(2, 7);

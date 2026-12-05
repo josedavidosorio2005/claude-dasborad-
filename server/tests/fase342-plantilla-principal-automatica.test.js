@@ -9,7 +9,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const auth = require('../auth');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 const PW = 'Clave#Fase342x';
 let admin, prMob, prOrl, segundaMob;
 before(async () => {

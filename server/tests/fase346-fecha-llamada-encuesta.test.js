@@ -12,7 +12,7 @@ const L = require('../../public/js/calidad-equipo-logic.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f), 'utf8');
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = require('../fecha-limites').fechaLimitesHoyColombia();
 let admin, cli, idEnc, idManual;
 
 before(async () => {
