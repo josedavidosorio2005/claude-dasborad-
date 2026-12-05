@@ -10,6 +10,17 @@ narrativo de cada fase, fase por fase, vive en
 
 - **Versión**: `1.327.13` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
+  - **Respaldo cifrado del 06/12:** en «Salud del servidor» de las 6 a.m., confirmar que el respaldo de las 3:15 subió
+    a S3 bien. Es la primera subida con AES256 (#1085). Esa corrida es también la primera después de los deploys de
+    1.327.12 y 1.327.13.
+  - **Tablero nuevo de ORLANT, llamadas de entrada (entrega del 09/12):** hacerle a Edwin las 10 preguntas de
+    `docs/pendientes.md` § 3, punto 9. Antes, revisar con sesión el Mapa de skills: el total del tablero no cuadra con
+    Tráfico de llamadas si los otros skills no están en «No cuenta».
+  - **Necesitan el OK del usuario** (nada se hace sin él):
+    - fijar Caddy por digest (`caddy:2.11.9@sha256:…`); hoy cada deploy trae la `2.x` más nueva;
+    - rotar el `JWT_SECRET` (cierra todas las sesiones) y la clave IAM;
+    - pasar el hash del admin maestro a costo 12: generarlo con `node hash-password.js` y reemplazarlo en SSM.
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
   tipografía Quicksand autoalojada en `public/fonts/`, tokens de color
@@ -831,6 +842,7 @@ mismo orden):
 - Lentitud 04/12 (parte 2) — Equidad y STA con `/hay`, primera pestaña antes y SheetJS solo al subir o exportar; arreglo del salto de pestañas (#1070–#1073, v1.327.2–1.327.5, 2026-12-04)
 - Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
 - Deuda técnica 05/12 — API sin caché del navegador, reloj de Wolkvox sin caídas y AHT con días reales, pruebas sin esperas y con la hora de Colombia, express-rate-limit 8.7.5 e historial de Inventario por día de Colombia (#1075–#1079, v1.327.6–1.327.9, 2026-12-05)
+- Revisión y cierre 05/12 — TLS poscuántico (sí: X25519MLKEM768, Caddy 2.11.9), preguntas a Edwin del tablero nuevo de ORLANT de entrada y lista para el lunes 07/12 (#1088, solo docs, 2026-12-05)
 - Cifrado 05/12 — respaldo de la base cifrado en S3 (AES256) y bcrypt costo 12 con re-hash al iniciar sesión, mismo tiempo al fallar y tope de 72 bytes; 346 ms medidos en producción (#1085–#1086, v1.327.12–1.327.13, 2026-12-05)
 - Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
