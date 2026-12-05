@@ -73,20 +73,23 @@ async function compararSinUsuario(texto) {
 }
 
 // ── Cuanto tarda bcrypt en ESTE servidor ──────────────────────────────────
-// /api/health lo muestra (bcrypt.ms): la mediana de 3 hashes con el costo
+// /api/health lo muestra (bcrypt.ms): la mediana de 5 hashes con el costo
 // actual, con la misma funcion asincrona que usa el inicio de sesion, medida
-// 30 s despues de arrancar (lejos del arranque). No escribe nada.
-const medida = { costo: COSTO, ms: null };
+// 90 s despues de arrancar (cuando ya termino el precalentado de opciones,
+// que si no se intercalaria y la inflaria); bcrypt.muestras trae las 5.
+// No escribe nada.
+const medida = { costo: COSTO, ms: null, muestras: [] };
 
-async function medirCosto(veces = 3) {
+async function medirCosto(veces = 5) {
   const tiempos = [];
   for (let i = 0; i < veces; i++) {
     const t0 = process.hrtime.bigint();
     await bcrypt.hash(crypto.randomBytes(16).toString('hex'), COSTO);
     tiempos.push(Number(process.hrtime.bigint() - t0) / 1e6);
   }
-  tiempos.sort((a, b) => a - b);
-  medida.ms = Math.round(tiempos[Math.floor(tiempos.length / 2)]);
+  medida.muestras = tiempos.map((t) => Math.round(t));
+  const orden = [...tiempos].sort((a, b) => a - b);
+  medida.ms = Math.round(orden[Math.floor(orden.length / 2)]);
   return medida.ms;
 }
 
@@ -95,8 +98,8 @@ if (!config.isTest) {
   // que tardaria de mas): el del costo actual y los del relleno de 10 en adelante.
   for (let c = Math.min(10, COSTO); c <= COSTO; c++) dummyDeCosto(c);
   setTimeout(() => {
-    medirCosto(3).catch((e) => console.error('[contrasenas] no se pudo medir bcrypt:', e.message));
-  }, 30000).unref();
+    medirCosto(5).catch((e) => console.error('[contrasenas] no se pudo medir bcrypt:', e.message));
+  }, 90000).unref();
 }
 
 module.exports = {

@@ -108,8 +108,10 @@ test('cambiar contrasena (la propia y la de otro): mas de 72 bytes se rechaza; u
 });
 
 test('/api/health muestra el costo y, tras medir, cuanto tarda bcrypt (sin escribir nada)', async () => {
-  const ms = await contrasenas.medirCosto(1);
+  const ms = await contrasenas.medirCosto(3);
   assert.equal(typeof ms, 'number');
+  assert.equal(contrasenas.medida.muestras.length, 3);
+  assert.equal(ms, [...contrasenas.medida.muestras].sort((a, b) => a - b)[1], 'la mediana');
   const r = await request(app).get('/api/health');
   assert.equal(r.status, 200);
   assert.equal(r.body.bcrypt.costo, contrasenas.COSTO);
