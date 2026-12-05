@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.6 — Diciembre 2026
+
+- **Seguridad:** los datos que la plataforma envía al navegador (historial, alertas, cargas, estado de Wolkvox y
+  demás) ya no se guardan en la memoria del navegador del computador. Así, en un equipo compartido, nadie puede
+  recuperarlos después de que la persona cierre su sesión. No cambia nada de lo que se ve.
+
 ## v1.327.5 — Diciembre 2026
 
 - **Arreglo:** al abrir un tablero, la barra de pestañas a veces bajaba unos píxeles un instante después de aparecer

@@ -291,6 +291,10 @@ function createApp() {
   });
 
   const api = express.Router();
+  // 05/12/2026 (deuda técnica, seguridad): ninguna respuesta de la API se guarda en el navegador por defecto (equipos
+  // compartidos): `no-store` en todo /api, también en los errores (401, 403, 404, 429). Va antes del límite de tasa
+  // para cubrir su 429. Una ruta con otra política la pone ella misma después (p. ej. «private, no-cache»).
+  app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   // Fase 154: limite de tasa -> sesion -> tope de cargas -> cuerpo -> rutas.
   app.use('/api', authLimiter, anonLimiter);
   // Fase 154: tope de cargas simultaneas, despues de la sesion y antes de
