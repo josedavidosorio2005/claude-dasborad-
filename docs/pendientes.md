@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 05/12/2026, sábado (producción 1.327.11)
+## Estado al 05/12/2026, sábado (producción 1.327.13)
 
 - **Día de deuda técnica, fallas y seguridad** (pedido del usuario): sin funciones nuevas ni datos de prueba, sin tocar
   SSM, las bases ni las consultas de Wolkvox.
@@ -25,6 +25,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
       anota y el proceso sale con código 1 para que Docker lo reinicie;
     - #1082 (1.327.11): `@aws-sdk` 3.1185;
     - #1083 (solo pruebas): `playwright` 1.65.2, con la imagen del job `pantallas` fijada al digest de `v1.65.2-noble`.
+  - **Parte 3, cifrado, pedida por el usuario el mismo día:**
+    - #1085 (1.327.12): el respaldo de la base se sube a S3 cifrado (AES256);
+    - #1086 (1.327.13): bcrypt costo 12 (346 ms medidos en producción), con re-hash al iniciar sesión y tope de 72 bytes.
   - Lo que no alcanzó, por prioridad: § 3, «Revisión de deuda técnica, fallas y seguridad del 05/12/2026».
 
 ## Estado al 04/12/2026, tarde (producción 1.327.1)
@@ -996,6 +999,15 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
      `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7). Unificarlos sin un pedido no vale el riesgo.
   6. **(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`): 1 falla en unas 150 corridas
      (04/12), corregida en #1073.
+  7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
+     - Revisar el 06/12 en «Salud del servidor» (6 a.m.) que el respaldo de las 3:15 haya subido bien: es la primera
+       subida con `AES256`. Que el objeto quedó cifrado solo se puede ver en S3.
+     - El admin maestro sigue con su hash de costo 10: vive en SSM y no se tocó. Para pasarlo a 12, generar uno nuevo
+       con `node hash-password.js` y reemplazarlo en SSM. Lo hace el usuario.
+     - Si algún día el ingreso pasa de 500 ms (`/api/health` → `bcrypt.ms`), bajar `COSTO_PRODUCCION` a 11 en
+       `server/contrasenas.js` (y `COSTO` en `server/hash-password.js`). El re-hash funciona en los dos sentidos, así que nadie tiene que cambiar su contraseña.
+     - No se hicieron, por pedido del usuario: la rotación del JWT, la regla del bucket que exige cifrado y el workflow
+       con SSH.
 
 - ~~**La misma comparación de nombres en otras dos partes**~~ — **resuelto en la Fase 361 (v1.205.1, 17/11/2026)**: una sola clave (`calClaveNombre`) en el servidor y en el navegador. Lo que sigue es el detalle original (revisión de la Fase 353b, 13/11/2026):
   - El conteo «propios» del evaluador (`/monitoreos/total`) compara con `lower()` de SQLite en

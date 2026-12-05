@@ -24455,3 +24455,68 @@ en `main`, en `dt8` y en `dt9`, y no en `dt7`. No viene del código; esas ramas 
 - revisar mañana a las 6 a.m. que el respaldo haya subido a S3 con el SDK nuevo;
 - descargar un acta firmada con sesión;
 - `better-sqlite3` 13 y `dotenv` 18 (mayores).
+
+## 05/12/2026 (sábado), parte 3: cifrado del respaldo y bcrypt costo 12 (v1.327.12–1.327.13, #1085–#1086)
+
+Pedido del usuario: OK a dos mejoras de cifrado, un PR por punto con su prueba, CI en verde y `--match-head-commit`
+(autorizado), último merge a las 11:45. Sin tocar SSM ni bases. Fuera, por pedido expreso: la rotación del JWT, la
+regla del bucket y el workflow con SSH.
+
+**1. Respaldo cifrado en S3 (#1085, v1.327.12).**
+- `server/scripts/backup.js` pide `ServerSideEncryption: 'AES256'` en el `PutObject`, igual que las actas
+  (`activos-actas.js`) y los soportes de Talento Humano (`gh-archivos.js`).
+- `main()` corre solo al ejecutar el script directamente; el servicio `inconexion-backup` lo sigue llamando igual. El
+  script exporta `parametrosSubida` y `uploadToS3` para la prueba.
+- Prueba `faseCIF2-respaldo-cifrado-s3.test.js` (2): `S3Client.send` interceptado, sin red; el `PutObject` lleva
+  `AES256` y el archivo se lee entero.
+- En producción desde las 10:53 (`37d09bf3`). La primera subida cifrada es la del respaldo de las 3:15 del 06/12.
+  «Salud del servidor» (6 a.m.) dice si subió bien; que el objeto quedó cifrado solo se ve en S3, y desde aquí no hay
+  acceso.
+
+**2. bcrypt costo 12 (#1086, v1.327.13).**
+- `server/contrasenas.js` es el único lugar del hash: costo 12 en producción y 10 en las pruebas, para no volver lenta
+  la suite (la prueba confirma el 12). Lo usan crear, editar y resetear usuario, «Cambiar mi contraseña» y los usuarios de
+  ejemplo de `db.js` (`seed-demo` sigue en 10 y se re-hashea al ingresar); `hash-password.js` (el hash del admin maestro) genera costo 12 sin cargar la configuración.
+- **Re-hash transparente:** un ingreso correcto con un hash de otro costo (todos los de hoy son 10) lo re-hashea con el
+  actual. No pide contraseña nueva ni toca `token_version`, así que las sesiones abiertas siguen. El `UPDATE` lleva el
+  hash viejo en el `WHERE` para no pisar un cambio de contraseña simultáneo. El re-hash funciona en los dos sentidos
+  (si algún día se baja a 11). El admin maestro no aplica: su hash vive en SSM.
+- **Mismo tiempo al fallar (Fase 72, N1).** Un usuario que no existe se compara contra un hash de mentira de costo 12.
+  Sin más, una cuenta con el hash viejo que falla tardaría la cuarta parte y delataría que existe. Al fallar, se
+  completa el trabajo con comparaciones de costo 10 y 11: 2^10 + 2^10 + 2^11 = 2^12. Vale también para el admin
+  maestro. Los hashes de mentira se crean al arrancar.
+- **72 bytes:**
+  - En el servidor (`passwordSchema`), `PASSWORD_MAX` pasa de 128 a 72, más una regla de bytes para tildes, ñ y emojis.
+  - En el navegador, `contrasenaMuyLarga` (`public/js/api.js`) avisa antes de llamar a la API en crear, resetear y
+    «Cambiar mi contraseña».
+  - El ingreso no cambia: una contraseña vieja más larga sigue entrando.
+- **Medición en producción, sin escribir nada:** `/api/health` trae `bcrypt: { costo, ms, muestras }`. Es la mediana de
+  5 hashes asíncronos (la misma función del ingreso), 90 s después de arrancar, cuando ya terminó el precalentado de
+  opciones (si no, se intercalaría y la inflaría).
+  - Resultado del 05/12 a las 11:06: **346 ms** (muestras 344–350).
+  - La red desde este equipo suma unos 70 ms por petición con la conexión abierta (`curl` a `/api/health`).
+  - El ingreso queda en unos 420 ms, por debajo de los 500 ms del pedido: **se quedó en 12**.
+  - El primer ingreso de cada persona suma además el re-hash, una sola vez (unos 87 + 346 ms).
+- Prueba `faseCIF1-bcrypt-costo.test.js` (9 casos):
+  - costo 12 y 72 bytes; `necesitaRehash` en los dos sentidos;
+  - el relleno suma 2^COSTO;
+  - re-hash al ingresar sin tocar `token_version`, y sin repetirse;
+  - un ingreso fallido no toca el hash;
+  - 72 bytes en crear, resetear y la propia;
+  - `/api/health`;
+  - `hash-password.js` (costo 12 y tope de 72 bytes).
+- Antes del PR, en local: 282 de 282 en los 27 archivos de pruebas que tocan el ingreso, usuarios y `/api/health`.
+- Navegador local (Brave, copia de la base demo con secretos efímeros, sin el programador de Wolkvox), a 375, 768 y
+  1440 px: el aviso sale en los 3 formularios, sin llamar a la API y con 0 errores de consola.
+
+**Producción al cierre (11:07).**
+- `/api/health`: 1.327.13 y `bcrypt.costo` 12. `/` responde 200, y la API sin sesión 401 con `no-store`.
+- `api.js` se sirve con el aviso y con el `buildId` nuevo.
+- Pantalla de ingreso en Brave a 375, 768 y 1440 px: 0 errores de consola, y el aviso de 72 bytes ya cargado.
+- No se inició sesión: no hay credenciales y no se escribe en producción. El re-hash lo cubren las pruebas; en
+  producción ocurre en el siguiente ingreso de cada persona.
+
+**Pendiente** (en `docs/pendientes.md` § 3, punto 7):
+- revisar el respaldo del 06/12;
+- el hash del admin maestro (costo 10, en SSM) lo cambia el usuario si quiere;
+- la rotación del JWT, la regla del bucket y el workflow con SSH quedaron fuera por pedido del usuario.

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.327.11` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.13` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
   fuera del repo, nunca commiteados), favicon en `public/favicon*`,
@@ -75,6 +75,15 @@ narrativo de cada fase, fase por fase, vive en
       verificado en producción.
     - **#1083 (solo pruebas):** `playwright` 1.65.2, con la imagen del job `pantallas` fijada al digest de
       `v1.65.2-noble`.
+  - **Parte 3, cifrado (mismo día, v1.327.12–1.327.13, #1085–#1086):**
+    - **#1085 (1.327.12):** el respaldo diario de la base se sube a S3 con `ServerSideEncryption: AES256`, como las
+      actas. La primera subida cifrada es la de las 3:15 del 06/12.
+    - **#1086 (1.327.13):** bcrypt con costo 12 (`server/contrasenas.js`). Cada hash viejo (10) se re-hashea solo en
+      el siguiente ingreso correcto, sin pedir contraseña nueva ni cerrar sesiones. Los intentos fallidos tardan lo
+      mismo aunque la cuenta tenga el hash viejo (Fase 72, N1). Contraseñas de 72 bytes como máximo, con aviso al
+      crearlas o cambiarlas.
+    - Medido en producción (`/api/health` → `bcrypt`): 346 ms por hash con costo 12. Con unos 70 ms de red, el
+      ingreso queda en unos 420 ms, por debajo de 500 ms, así que se quedó en 12.
 - **Revisión del sábado 05/12/2026, solo lectura (v1.327.5; la del 04/12 quedó sin hacer, sin sesión):**
   - **Corrida de las 7:00 con el 04/12 (Historial de Wolkvox), todo bien y sin 403:** ORLANT real 6 consultas
     (`skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1`) y Aurora real 4 (`skill_1`, `cdr_1`, `skill_10`,
@@ -822,6 +831,7 @@ mismo orden):
 - Lentitud 04/12 (parte 2) — Equidad y STA con `/hay`, primera pestaña antes y SheetJS solo al subir o exportar; arreglo del salto de pestañas (#1070–#1073, v1.327.2–1.327.5, 2026-12-04)
 - Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
 - Deuda técnica 05/12 — API sin caché del navegador, reloj de Wolkvox sin caídas y AHT con días reales, pruebas sin esperas y con la hora de Colombia, express-rate-limit 8.7.5 e historial de Inventario por día de Colombia (#1075–#1079, v1.327.6–1.327.9, 2026-12-05)
+- Cifrado 05/12 — respaldo de la base cifrado en S3 (AES256) y bcrypt costo 12 con re-hash al iniciar sesión, mismo tiempo al fallar y tope de 72 bytes; 346 ms medidos en producción (#1085–#1086, v1.327.12–1.327.13, 2026-12-05)
 - Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
 - Fase N12/N15 — Wolkvox directo al ORLANT real (decisión de Edwin, 01/12): cada 2 horas, día por día, sin skill_7, 5 s entre consultas, para al primer 403; Flujo y Tráfico de WhatsApp de skill_1, nivel de servicio de WhatsApp de skill_10, Tipificación de cdr_1 y chat_1 (v1.311.0, 2026-12-01)
