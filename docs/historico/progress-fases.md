@@ -24296,3 +24296,102 @@ se le pasó al usuario por el chat.
     1 día con 3 skills: `wolkvox-modulos.js` cuenta `ax.porDia.size`, que en ORLANT (`ahtPorSkill`) son pares
     día-skill. Solo texto; los datos están bien.
   - el script de revisión del 04/12 bloqueaba el inicio de sesión (arriba); se corrigió fuera del repo.
+
+## 05/12/2026 (sábado): deuda técnica, fallas y seguridad (v1.327.6–1.327.9, #1075–#1079)
+
+Pedido del usuario: día de deuda técnica, fallas y seguridad hasta las 12:00. Sin funciones nuevas ni datos de prueba,
+sin tocar el `Gestion_STA.html` de Edwin, SSM, las bases ni las consultas de Wolkvox, y sin force-push. Primero un
+diagnóstico de solo lectura (30 min). Después, arreglos en lotes pequeños (seguridad > fallas > deuda): un PR por lote
+con su prueba, CI en verde y merge con `--match-head-commit`, uno a la vez y esperando el deploy. Nada podía cambiar lo
+que se ve en pantalla.
+
+**1. Diagnóstico (08:40–08:50, solo lectura).**
+- `npm audit`: 0 vulnerabilidades. Desactualizadas:
+  - parches: `express-rate-limit` 8.7.1 → 8.7.5 y `supertest` 7.3.1 → 7.3.2;
+  - menores: `@aws-sdk/*` 3.1156 → 3.1185 y `playwright` 1.64.1 → 1.65.2;
+  - mayores: `better-sqlite3` 13 y `dotenv` 18.
+- **Seguridad, sin hallazgos:**
+  - inyección SQL: 71 expresiones interpoladas en SQL, todas constantes o `?`, ninguna sale de `req`;
+  - XSS: ningún `innerHTML` con datos sin `esc()`;
+  - permisos: de 331 rutas, solo el login funciona sin sesión;
+  - cookies: no hay; el token vive en memoria;
+  - CORS con lista cerrada;
+  - cabeceras en producción: HSTS con preload, CSP, nosniff, protección de marcos, COOP/CORP, Permissions-Policy y
+    sin `X-Powered-By`;
+  - límites de tasa: por usuario, por IP y doble en el login, y el login no delata qué usuarios existen (hash
+    ficticio);
+  - JWT con algoritmo fijo;
+  - adjuntos: el tipo se lee del contenido, el nombre se limpia y se descargan en sandbox;
+  - plantillas solo de una lista cerrada; sin `eval` ni procesos hijos.
+- **Hallazgos:**
+  1. `/api` sin `Cache-Control: no-store` en historial, alertas de seguridad, centro de cargas, estado de Wolkvox,
+     salud y errores;
+  2. el reloj de la consulta automática leía la base fuera de su `try` (una promesa rechazada sin capturar cierra Node
+     24);
+  3. el Historial de ORLANT contaba «días» del AHT como día × skill;
+  4. pruebas lentas: una dormía 160 s y otras 7, de 10 a 20 s;
+  5. dependencias;
+  6. CSP con `'unsafe-inline'` (ya conocido);
+  7. sin manejador global de errores del proceso;
+  8. 60 `catch` vacíos en el navegador (unos 13 muestran «sin datos» cuando falla la API).
+- **Intermitencia:** en unas 150 corridas de CI hubo 3 fallas, y las 3 fueron reales: el salto de 4 px, corregido en
+  #1073; una ruta sin política en la matriz; y una prueba de vista de un PR.
+- Código muerto: ningún archivo sin usar. Duplicado: el bloque mayor está entre los dos archivos de la réplica de
+  MOBILIZE ya borrada.
+- Producción: monitor externo con 100 de 100 corridas en verde; salud del 04/12 con discos al 15 % y 13 % y 34 días de
+  certificado.
+
+**2. Arreglos (cada lote con su prueba, CI en verde, `--match-head-commit` y `/api/health` con la versión nueva;
+en #1078, solo pruebas, con el build nuevo).**
+- **#1075 (1.327.6, seguridad):** `Cache-Control: no-store` en todo `/api`, también en 401, 404 y 429. El middleware
+  va antes del límite de tasa; las rutas con política propia la conservan (ocupación: `private, no-cache`).
+  - Prueba `faseDT1-api-no-store.test.js`.
+  - En producción: salud y 401 con `no-store`; estáticos con `max-age=300`.
+- **#1076 (1.327.7, fallas):**
+  - Si falla la consulta «¿ya corrió esta franja?», el reloj responde null, anota solo el nombre del error y vuelve a
+    revisar al minuto siguiente; el intervalo lleva `.catch`. No se gasta ninguna consulta de Wolkvox: el fallo ocurre
+    antes de pedir nada.
+  - El AHT del Historial cuenta días distintos (`diasDeAht`), con el singular «1 día».
+  - Prueba `faseDT2-wolkvox-reloj-y-dias.test.js`: contra el código anterior fallan 2 de 3. Las 51 pruebas de
+    Wolkvox: 251 de 251.
+- **#1077 (1.327.8, deuda):**
+  - `dormir` falso, o el gancho que ya existía `app.locals.wolkvoxDormir`, en faseA3, AU3, AU6 y N3b: los 4 archivos
+    bajan de unos 160 s a 2,4 s.
+  - `express-rate-limit` 8.7.5: según sus commits, solo arreglos (errores del almacén sin capturar, clientes vencidos
+    en `MemoryStore`, contaminación del prototipo). `supertest` 7.3.2.
+  - **En el CI, el job `test (24)` bajó de 343–385 s (promedio 369 s, 8 corridas) a 200–304 s (promedio 255 s,
+    5 corridas): unos 2 minutos menos por corrida.**
+- **#1078 (solo pruebas, sin versión):** 30 pruebas, sobre todo de Calidad, tomaban «hoy» en UTC, mientras que el
+  servidor valida con la hora de Colombia («La fecha del monitoreo no puede ser futura»). Con un reloj simulado a las
+  21:00 (precarga que corre `Date`) fallaban 68 de 182. Con `fechaLimitesHoyColombia()`: 182 de 182 a las 21:00, a la
+  hora real y el 31/12 a las 21:00. En 300 corridas de CI ninguna cayó en esa franja: estaba latente.
+- **#1079 (1.327.9, falla encontrada al hacer #1078):** el historial general de Inventario guarda en UTC y la
+  pantalla muestra la hora de Bogotá, pero «desde / hasta» comparaba el día en UTC; un movimiento después de las 19:00
+  quedaba en el día siguiente. Ahora el día va de 00:00 a 24:00 de Colombia, como el Historial general, y una fecha
+  que no existe no filtra.
+  - Prueba `faseDT5-...` con los 4 bordes del día: contra el código anterior fallan 2 de 3.
+  - Inventario: 114 de 114 a la hora real y a las 21:00.
+
+**3. Pantallas.** Script local de comparación píxel a píxel (Playwright + Brave, copia de la base demo local,
+interruptores de Wolkvox en 0 y sin SSM): login, inicio, ORLANT y MOBILIZE a 1440 y 375 px.
+- Dos corridas de `main` salen idénticas entre sí.
+- En cada lote, la única diferencia fue la etiqueta de versión de la barra (`inicio` a 1440 px, filas 59–70),
+  revisada en un recorte.
+- 0 errores de consola o de API.
+
+**4. Pendiente** (en `docs/pendientes.md` § 3, «Revisión de deuda técnica, fallas y seguridad del 05/12/2026», por
+prioridad):
+- manejador global de errores del proceso (decisión);
+- dependencias (`@aws-sdk`, `playwright` con `ci.yml`, versiones mayores);
+- errores de la API que se ven como «sin datos» (OK);
+- código de la réplica de MOBILIZE borrada (OK);
+- código repetido menor;
+- vigilar el salto de pestañas.
+
+**5. Producción al cierre (09:38).**
+- Los 5 deploys del día terminaron en éxito: `bf4bc6c1`, `7873e8f7`, `2e8abe21`, `233ddbe2` y `a53a7ff5`.
+- `/api/health`: 1.327.9, `ok: true`.
+- `/api/health` y un 401 de la API responden con `Cache-Control: no-store`; los estáticos siguen con `max-age=300`.
+- El filtro de Inventario (#1079) solo se probó con las pruebas, no en producción con sesión: el historial pide
+  iniciar sesión.
+- Este cierre (solo docs) va en su propio PR.
