@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.12 — Diciembre 2026
+
+- **Seguridad:** la copia de seguridad diaria de la base que se guarda en Amazon ahora se pide cifrada, igual
+  que las actas del inventario. No cambia nada para quien usa la plataforma.
+
 ## v1.327.11 — Diciembre 2026
 
 - **Mantenimiento:** se actualizó el componente de Amazon con el que la plataforma lee su configuración segura al
