@@ -1013,7 +1013,10 @@ function ocupacionWhatsappAgregar(filas, opts) {
   var meses = opts.meses && opts.meses.length ? opts.meses : null;
   var dentro = (filas || []).filter(function (f) {
     var d = String(f && f.fecha || '').slice(0, 10);
-    return d && !OCUPACION_CUENTAS_PRUEBA.test(String(f.agente || '')) && (!meses || meses.indexOf(d.slice(0, 7)) !== -1);
+    if (!d || OCUPACION_CUENTAS_PRUEBA.test(String(f.agente || ''))) return false;
+    if (opts.desde && d < opts.desde) return false;
+    if (opts.hasta && d > opts.hasta) return false;
+    return !meses || meses.indexOf(d.slice(0, 7)) !== -1;
   });
   var red = function (x) { return Math.round(x * 10) / 10; };
   // Suma por asesor y deja solo los que tienen tiempo disponible.

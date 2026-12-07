@@ -463,6 +463,7 @@ function _traficoWppRenderContenido(i){
   // abandono). La 2a tarjeta de nivel de servicio (20 s, si hay 5 min) sigue al final.
   contextoKpis.orden = TRAFICO_ORDEN_TARJETAS_LLAMADAS;
   _traficoDibujarKpis('tww', i, kpiTotales, kpiLabels, campana, null, contextoKpis);
+  _traficoOcupacion(i, campana, estado, mesesTarjWpp, 'tww'); // «Promedio ocupación WhatsApp», al final (solo ORLANT)
 
   _traficoDibujarResumenChart('tww', i, agregado, estado.combinar, 'Total WhatsApp', 'WhatsApp Contestados', campana);
 
