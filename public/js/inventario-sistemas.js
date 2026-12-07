@@ -1,8 +1,7 @@
-// inventario-sistemas.js — P1 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026): abre el Inventario de activos
-// tecnológicos de Edwin dentro de SinCo, tal cual su HTML. La app vive en public/gestion-humana/ (GENERADA por
+// inventario-sistemas.js — docs/plan-gh-sistemas-desde-cero.md (07/12/2026): «Inventario de sistemas» (ADMIN y
+// SISTEMAS, P4) abre el Inventario de activos tecnológicos de Edwin dentro de SinCo, tal cual su HTML. La app vive en public/gestion-humana/ (GENERADA por
 // scripts/gestion-humana/generar-inventario.js; no se edita a mano) y corre en un iframe del mismo origen, como
-// «Talento humano». En prueba: solo el administrador completo («Inventario (nuevo)»). P2: guarda en el servidor
-// (/api/inv/estado, por inventario-api.js dentro del iframe).
+// «Talento humano». Guarda en el servidor (/api/inv/estado, por inventario-api.js dentro del iframe).
 'use strict';
 
 // Ruta de la app, con la versión del build para no quedarse con una copia vieja en caché.

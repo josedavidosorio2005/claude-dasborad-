@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.331.0 — Diciembre 2026
+
+- **«Inventario de sistemas» ya es el de Edwin, tal cual su HTML,** para el administrador y Sistemas. Empieza vacío y
+  guarda en SinCo, para todas las personas de Sistemas. Los agentes salen de las personas activas de Talento humano.
+- El inventario de antes solo tenía pruebas y ya no tiene tarjeta. No se borró nada.
+
 ## v1.330.0 — Diciembre 2026
 
 - **Arreglo en Talento humano:** al registrar un retiro siempre decía «Sin elementos pendientes en Sistemas», aunque la

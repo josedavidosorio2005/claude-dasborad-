@@ -95,15 +95,13 @@ function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets) {
   // Fase 358: «Malla de turnos» (ADMIN y supervisor editan; Reportes la ve).
   if (esFullAdmin || rol === 'SUPERVISOR' || rol === 'REPORTES') t.push({ key: 'malla', label: 'Malla de turnos', sub: 'Horarios por semana y grupos de asesoras', icon: 'i-calendar', accion: 'mallaAbrir' });
   if (puedeCargar) t.push({ key: 'cargar', label: 'Cargar Datos', sub: 'Subir Excel de los dashboards', icon: 'i-upload', accion: 'openCentroCargas' });
-  // Fase 369 (E1): «Inventario de sistemas» (activos), para ADMIN y SISTEMAS.
-  if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'activos', label: 'Inventario de sistemas', sub: 'Equipos y elementos tecnológicos', icon: 'i-package', accion: 'activosAbrir' });
+  // «Inventario de sistemas», para ADMIN y SISTEMAS. P4 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): abre el de Edwin, tal cual su HTML.
+  if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'activos', label: 'Inventario de sistemas', sub: 'Equipos y elementos tecnológicos', icon: 'i-package', accion: 'inventarioSistemasAbrir' });
   // Fase 376 (I1, Edwin 19/11): «Inventario de inmuebles» (sillas, mesas, papeleras), mismo motor, por ahora vacío.
   if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'inmuebles', label: 'Inventario de inmuebles', sub: 'Sillas, mesas, papeleras', icon: 'i-armchair', accion: 'activosAbrirInmuebles' });
   // Fase GH1 (pedido de Edwin 23/11): «Talento humano» (su app de Gestión humana). Aquí solo el
   // administrador; el rol GESTION_HUMANA la recibe aparte (talento-humano.js), solo con GH_ROL_ACTIVO=1.
   if (esFullAdmin) t.push({ key: 'talento', label: 'Talento humano', sub: 'Empleados, ausentismos y vacaciones', icon: 'i-contact', accion: 'talentoHumanoAbrir' });
-  // P1 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): el Inventario de Edwin tal cual su HTML, en prueba: solo el administrador.
-  if (esFullAdmin) t.push({ key: 'inventario_nuevo', label: 'Inventario (nuevo)', sub: 'En prueba: el de Edwin, todavía vacío', icon: 'i-package', accion: 'inventarioSistemasAbrir' });
   // Fase 364 (pedido de Edwin 18/11, B2): «Sugerencias / Tickets» como tarjeta propia (antes en la barra superior).
   // Fase STA (usuario, 20/11/2026): el cliente de ORLANT no ve Tickets (sinTickets).
   if (!sinTickets) t.push({ key: 'tickets', label: 'Sugerencias / Tickets', sub: 'Reporta un problema, una pregunta o una idea', icon: 'i-message-circle', accion: 'ticketsAbrir' });
