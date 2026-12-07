@@ -1042,7 +1042,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        - **Flujo (`skill_1`)** → `calidad_nivel_servicio_diario`, por día y skill, de CALL INBOUND ORLANT 3P, CALL
          INBOUND ORLANT GENERAL y REGIMEN ESPECIALES: recibidas, contestadas, abandonadas, NS 20 s (el % de Wolkvox) y
          espera (ASA). Agosto a noviembre completos; recibidas, contestadas y espera idénticas a lo manual (N21). Los
-         festivos que Wolkvox rechaza (12/10, 02/11 y 16/11) quedan sin dato.
+         festivos cuyo CDR rechaza Wolkvox (17/08, 12/10, 02/11 y 16/11) no tienen contestadas ni AHT.
        - **CDR (`cdr_1`)** → la tipificación de llamadas (`tipificaciones`, canal Llamadas) y el AHT del Flujo
          (promedio de `time_seg` de las contestadas, por día y skill). Ese AHT sale entre 3 y 6 % por debajo del
          manual. Teléfonos y datos del cliente se descartan.
@@ -1069,8 +1069,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        indicador sale de lo ya cargado, qué falta, qué reporte de Wolkvox lo trae, qué depende de cada pregunta y la
        estructura propuesta. **Hallazgos:**
        - el Mapa de skills no tiene ninguna línea guardada;
-       - el CDR de General trae entre 16 y 23 % menos contestadas que el Flujo;
-       - en noviembre, el AHT falta en 8 días;
+       - ~~el CDR de General trae entre 16 y 23 % menos contestadas que el Flujo~~ — **explicado el 07/12 (N24):** son
+         las `internalcall*`, guardadas como «otro». La entrada es `inbound` + «otro», y con eso el CDR cuadra con el
+         Flujo. Falta preguntarle a Edwin si las transferidas entre colas cuentan dos veces en el total;
+       - ~~en noviembre, el AHT falta en 8 días~~ — **corregido el 07/12 (N24):** eran 6 días (los otros 2 son festivos
+         sin contestadas), y ya está completo. Desde v1.327.14, el Flujo completa solo un día nuevo sin AHT;
        - las llamadas sin tipificación de ORLANT no se guardan.
      - **Preguntas para Edwin (lunes 07/12):**
        1. ¿Qué skills cuentan en el tablero nuevo? ¿Solo los 3 de Tráfico de llamadas (3P, General y Régimen

@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.327.14 — Diciembre 2026
+
+- **ORLANT, TMO de las llamadas:** en noviembre faltaba el AHT (TMO) de 6 días, del 24 al 30. Ya está completo, y
+  el TMO del mes por cola quedó así: 3P 3:24, General 4:21 y Régimen especiales 4:41.
+- Si los datos de Wolkvox se cargan en otro orden (primero el detalle de llamadas y después el Flujo), el día nuevo
+  ya no se queda sin TMO: se calcula con el detalle de llamadas que ya está guardado, y el Historial lo dice.
+
 ## v1.327.13 — Diciembre 2026
 
 - **Seguridad:** las contraseñas se guardan con una protección más fuerte. Nadie tiene que cambiar la suya: se

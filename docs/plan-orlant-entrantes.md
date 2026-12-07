@@ -2,6 +2,11 @@
 
 Escrito el 07/12/2026, mientras Edwin responde las 10 preguntas (`docs/pendientes.md` § 3, punto 9). Entrega: 09/12.
 
+**Actualizado el 07/12 (Fase N24):**
+- **CDR de General: confirmado y explicado.** No faltan llamadas: las que no son `inbound` se guardan como «otro».
+  **La entrada es `inbound` + «otro»** (§ 2.2).
+- **AHT de noviembre: faltaban 6 días, no 8,** y ya está completo (§ 2.1).
+
 **Es solo un plan.** No hay pantallas nuevas, datos de prueba, módulos nuevos en SSM ni consultas nuevas a Wolkvox.
 Todo lo de este documento se leyó en solo lectura:
 - **El código:** qué guarda cada módulo de la API.
@@ -47,12 +52,19 @@ OC1). En los 3 skills no hay filas manuales de agosto en adelante.
 
 - **Cada fila trae:** recibidas, contestadas, abandonadas, NS a 10, 20 y 30 s (el % de Wolkvox), ASA, ATA y espera.
   Todos los días tienen esos datos, salvo 1 día sin ASA de General en noviembre.
-- **AHT:** sale del CDR (promedio de `time_seg` de las contestadas, Fase N15). **Falta en algunos días:**
-  - agosto: 1 día en 3P y otro en General;
-  - octubre: 1 día en 3P;
-  - **noviembre: solo 17 de 25 días en 3P, 17 de 24 en General y 17 de 22 en Régimen.** Hay que revisarlo antes del
-    09/12 (§ 6, punto 3).
-- **Sin datos:** los domingos (ORLANT no atiende) y los festivos que Wolkvox rechaza (12/10, 02/11 y 16/11).
+- **AHT:** sale del CDR: promedio de `time_seg` de las contestadas de entrada, `inbound` y «otro» (Fase N15).
+  - **Desde el 07/12, todos los días con contestadas tienen AHT,** de agosto a diciembre.
+  - **Festivos sin AHT (no aplica):** 17/08, 12/10, 02/11 y 16/11. El Flujo trae recibidas pero 0 contestadas, así que
+    no hay nada que promediar, y Wolkvox rechaza su CDR («Validate dates entered»).
+  - **Noviembre faltaban 6 días** (24, 25, 26, 27, 28 y 30/11): 17 filas, 6 en 3P, 6 en General y 5 en Régimen.
+    - **La causa fue el orden de la carga a mano del 01/12.** El `cdr` de noviembre corrió a las 14:04, antes que el
+      Flujo del 24 al 30 (14:27). El AHT solo se escribía en filas del Flujo que ya existían, aunque el CDR de esos
+      días estaba guardado.
+    - **Se corrigió el 07/12** con «Ejecutar ahora» de `cdr` del 24 al 30/11 (7 consultas).
+    - **Desde v1.327.14,** el Flujo calcula el AHT de un día nuevo con el CDR ya guardado y lo anota en el Historial.
+  - **TMO de noviembre, antes → después:** 3P 3:20 → 3:24, General 4:30 → 4:21, Régimen 4:41 → 4:41. Total del
+    tablero: 3:42 → 3:44.
+- **Sin datos:** los domingos (ORLANT no atiende) y los festivos cuyo CDR rechaza Wolkvox (17/08, 12/10, 02/11 y 16/11).
 - **Otros skills del Flujo** (no son de entrada de estos 3): CONFIRMACIONES, CANCELACIONES Y REPROGRAMACION y ATENCION
   TUTELAS. Hoy sí suman en el tablero nuevo (§ 2.4).
 
@@ -62,21 +74,36 @@ OC1). En los 3 skills no hay filas manuales de agosto en adelante.
 tipo de interacción y quién colgó (`customer`, `agent` o `agent_tran`, que es transferida). No guarda el teléfono, el
 cliente ni los comentarios. Todas las filas de entrada de los 3 skills tienen hora y duración.
 
-| Mes | Contestadas de entrada en el CDR (3P / General / Régimen) | Contestadas en el Flujo | Diferencia de General |
-|---|---|---|---|
-| Ago | 3.866 / 2.629 / 739 | 3.937 / 3.222 / 802 | −593 (−18 %) |
-| Sep | 4.120 / 3.120 / 633 | 4.214 / 3.958 / 711 | −838 (−21 %) |
-| Oct | 4.002 / 3.165 / 498 | 4.073 / 4.087 / 533 | −922 (−23 %) |
-| Nov | 3.596 / 2.924 / 435 | 3.697 / 3.744 / 474 | −820 (−22 %) |
-| Dic (1–5) | 684 / 604 / 103 | 696 / 723 / 112 | −119 (−16 %) |
+**La entrada en el CDR es `inbound` + «otro»** (confirmado el 07/12, solo lectura):
 
-- **General pierde un 16–23 % de contestadas en el CDR; 3P y Régimen, entre 1 y 11 %.**
-  - **Hipótesis por confirmar:** el lector guarda como «otro» los tipos de interacción que no son `inbound` ni de
-    salida (`internalcall_que`, `internalcall_inb` e `internalcall`). Son entre 699 y 985 filas al mes, del mismo orden
-    que la diferencia de General. Pueden ser llamadas de la cola que llegan transferidas: 3P tiene entre 115 y 250
-    transferidas al mes.
-  - **Hasta confirmarlo,** todo lo que sale del CDR (por hora, por asesor, TMO y tipificación) **no cuadra con el
-    Flujo en General.** Ver § 6, punto 1.
+| Mes | CDR `inbound` (3P / General / Régimen) | CDR «otro» (3P / General / Régimen) | Contestadas en el Flujo | General, CDR − Flujo: solo `inbound` → con «otro» |
+|---|---|---|---|---|
+| Ago | 3.866 / 2.629 / 739 | 63 / 575 / 61 | 3.937 / 3.222 / 802 | −593 (−18,4 %) → −18 (−0,6 %) |
+| Sep | 4.120 / 3.120 / 633 | 77 / 816 / 81 | 4.214 / 3.958 / 711 | −838 (−21,2 %) → −22 (−0,6 %) |
+| Oct | 4.002 / 3.165 / 498 | 45 / 903 / 37 | 4.073 / 4.087 / 533 | −922 (−22,6 %) → −19 (−0,5 %) |
+| Nov | 3.596 / 2.924 / 435 | 90 / 817 / 40 | 3.697 / 3.744 / 474 | −820 (−21,9 %) → −3 (−0,1 %) |
+| Dic (1–5) | 684 / 604 / 103 | 13 / 121 / 9 | 696 / 723 / 112 | −119 (−16,5 %) → +2 (+0,3 %) |
+
+- **«Otro» son las `internalcall_que` de Wolkvox,** más unas pocas `internalcall_inb` e `internalcall`. El lector las
+  guarda como «otro» porque no son `inbound` ni de salida.
+  - **Todas son de los 3 skills de entrada.**
+  - **Según el Historial, la API trajo** 728, 1.004, 1.017 y 984 al mes de agosto a noviembre, y 149 del 1 al 5/12.
+  - Las 29 a 37 al mes que no se guardaron parecen ser de las que llegan sin tipificación, que no se guardan (ver
+    «Sin tipificación», abajo).
+  - **Son llamadas de clientes:** la mayoría las cuelga el cliente (546 de 817 en General en noviembre) y duran como
+    las demás.
+  - Por el nombre, parecen llamadas que llegan a la cola por transferencia interna. **Falta confirmarlo con Edwin.**
+- **Con «otro», el CDR cuadra con el Flujo:**
+  - por mes, 0,6 % de diferencia o menos en las 3 colas;
+  - por día, nunca más de 4 llamadas de diferencia. En General, de 103 días, 41 dan exacto.
+- **Las pantallas de hoy ya las cuentan como entrada:**
+  - el tablero nuevo no filtra por tipo;
+  - la Tipificación de ORLANT separa «Entrada o salida» con la regla de salida (Fase 219), no con el tipo;
+  - el AHT del Flujo las incluye.
+
+  **El tablero de entrantes debe contar igual:** todo lo que no es salida en los 3 skills, nunca solo `inbound`.
+- **Pendiente con Edwin:** si muchas «otro» son transferencias entre colas de ORLANT, el total de las 3 colas las
+  cuenta dos veces, igual que el Flujo de Wolkvox.
 - **Días:** en agosto y noviembre, el CDR tiene 1 o 2 días menos que el Flujo.
 - **Asesores distintos al mes, por skill:** 3P entre 6 y 13, General entre 9 y 13, Régimen entre 7 y 11.
 - **«Sin tipificación»:**
@@ -127,7 +154,7 @@ Por línea: 3P, General y Régimen. «Total» es la suma de los 3 (o lo que diga
 | % Abandono (todas) | abandonadas / recibidas | Flujo | ✔ |
 | NS 20 s (también a 10 y 30 s) | Σ (NS × recibidas) / Σ recibidas | Flujo (% de Wolkvox) | ✔ |
 | ASA y espera | ponderadas por contestadas | Flujo | ✔ |
-| TMO (solo conversación) | Σ (AHT × contestadas) / Σ contestadas | Flujo (AHT desde el CDR) | ◐ faltan días de noviembre (§ 2.1); en General el CDR tiene menos llamadas (§ 2.2) |
+| TMO (solo conversación) | Σ (AHT × contestadas) / Σ contestadas | Flujo (AHT desde el CDR) | ✔ todos los días con contestadas (§ 2.1) |
 | TMO con ACW | (conversación + ACW) / contestadas | `agent_1` `acw_time` | ◐ el dato llega a diario, pero solo se guarda sumado en la ocupación |
 | TMO con Hold | + Hold | Agentes 9 o 10 (§ 4) | ✖ |
 | Abandono sin las cortas (< 10 s, < 20 s …) | (abandonadas − cortas) / (recibidas − cortas) | `skill_9` (rangos de 10 s) o `skill_2` (tiempo por llamada) | ✖ |
@@ -137,8 +164,8 @@ Por línea: 3P, General y Régimen. «Total» es la suma de los 3 (o lo que diga
 
 | Indicador | Fuente | Estado |
 |---|---|---|
-| Contestadas por hora o por cualquier franja | CDR (hora de cada llamada) | ✔ 3P y Régimen; ◐ General (§ 2.2) |
-| TMO por hora | CDR (duración de cada llamada) | ✔ / ◐ igual que arriba |
+| Contestadas por hora o por cualquier franja | CDR (hora de cada llamada) | ✔ con la entrada = `inbound` + «otro» (§ 2.2) |
+| TMO por hora | CDR (duración de cada llamada) | ✔ igual que arriba |
 | **Recibidas y abandonadas por hora** | No se guarda: el Flujo es por día y el CDR solo trae contestadas | ✖ |
 | **NS por hora** | No se guarda | ✖ |
 
@@ -146,7 +173,7 @@ Por línea: 3P, General y Régimen. «Total» es la suma de los 3 (o lo que diga
 
 | Indicador | Fuente | Estado |
 |---|---|---|
-| Contestadas, TMO, % transferidas y % colgadas por el asesor | CDR (asesor, duración, `hungUp`) | ✔ 3P y Régimen; ◐ General (§ 2.2) |
+| Contestadas, TMO, % transferidas y % colgadas por el asesor | CDR (asesor, duración, `hungUp`) | ✔ con la entrada = `inbound` + «otro» (§ 2.2) |
 | Tipificación por asesor | CDR | ✔ (sin las «sin tipificación», que no se guardan) |
 | Ocupación, horas conectadas y base | `agent_1` | ✔ (es de todas sus llamadas, no solo de entrada) |
 | Línea del asesor | Clasificación de asesores | ✔ (1 asesor sin línea) |
@@ -158,7 +185,7 @@ Por línea: 3P, General y Régimen. «Total» es la suma de los 3 (o lo que diga
 
 | Indicador | Fuente | Estado |
 |---|---|---|
-| Motivos (top 15 y «Otras»), por línea | CDR | ✔ / ◐ General |
+| Motivos (top 15 y «Otras»), por línea | CDR | ✔ |
 | «Sin tipificación» y su % | El Historial la cuenta, pero la fila se descarta | ◐ cambio de código para guardarla como «Sin tipificación», más recargar ago–nov (unas 4 consultas de `cdr_1`) |
 | TIMEOUTACW (el asesor no tipificó a tiempo) | CDR | ✔ |
 
@@ -210,9 +237,9 @@ Las preguntas son las de `docs/pendientes.md` § 3, punto 9.
 | 1 | ¿Qué skills cuentan? | Con los 3: guardar en el Mapa a Confirmaciones, Cancelaciones y Tutelas como «No cuenta», con lo que el total cuadra con Tráfico de llamadas. Con más skills: Tráfico de llamadas (E7–E8) y el tablero dejan de coincidir, y hay que decir cuál manda. |
 | 2 | ¿Régimen especiales es General, 3P o una línea aparte? | Define el filtro de línea (2 o 3 botones) y el Mapa de Régimen, que hoy no tiene propuesta. |
 | 3 | NS 20 s: ¿el % de Wolkvox o sin abandonos cortos? ¿Meta? | Si vale el de Wolkvox: ✔ hoy. Si hay que descontar las cortas: § 4.1 opción A o `skill_9` (✖). La meta da el semáforo. |
-| 4 | TMO: ¿el del CDR o el manual? ¿Con Hold y ACW? | Solo conversación: ✔ (después de cerrar § 6, puntos 1 y 3). Con ACW: ◐ (`agent_1`). Con Hold: ✖ (Agentes 9 o 10). |
+| 4 | TMO: ¿el del CDR o el manual? ¿Con Hold y ACW? | Solo conversación: ✔. Con ACW: ◐ (`agent_1`). Con Hold: ✖ (Agentes 9 o 10). |
 | 5 | Abandono: ¿todas o sin las cortas? ¿Meta? | Todas: ✔. Sin las cortas: ✖ (`skill_9` o `skill_2`). |
-| 6 | ¿Tendencia por hora o por 30 min para el 09/12? | Solo contestadas y TMO por hora: ✔ hoy desde el CDR (General con la diferencia de § 2.2). Recibidas, abandonadas o NS por franja: ✖ (§ 4.1); no llega al 09/12. |
+| 6 | ¿Tendencia por hora o por 30 min para el 09/12? | Solo contestadas y TMO por hora: ✔ hoy desde el CDR. Recibidas, abandonadas o NS por franja: ✖ (§ 4.1); no llega al 09/12. |
 | 7 | ¿«Sin tipificación» va en el denominador? | Hoy esas llamadas no se guardan (§ 2.2): si cuentan, es cambio de código y recarga (◐). |
 | 8 | Número de asesores: ¿los que contestaron o los conectados? | Contestaron: CDR, por skill y línea. Conectados: `agent_1`, por línea de la clasificación. Los dos ✔. |
 | 9 | ¿Quién lo ve el 09/12? | Solo el administrador: nada que hacer. Jairo (GERENCIA) o el cliente: OK del usuario y revisar la privacidad de asesores (seudónimos, como en Ocupación). |
@@ -220,13 +247,16 @@ Las preguntas son las de `docs/pendientes.md` § 3, punto 9.
 
 ## 6. Antes de construir (sin depender de Edwin)
 
-1. **Diferencia del CDR de General (§ 2.2).** Contar, en solo lectura, cuántas filas «otro» son de General y de qué tipo
-   (`internalcall_que` …). Si son llamadas de la cola, decidir con el usuario si el tablero las cuenta como entrada.
-   Para eso el lector tendría que guardar el tipo real en vez de «otro»: es un cambio de código.
+1. ~~Diferencia del CDR de General~~ — **hecho el 07/12 (§ 2.2).**
+   - Son las `internalcall*` guardadas como «otro»; con ellas el CDR cuadra con el Flujo.
+   - La entrada es `inbound` + «otro».
+   - No hace falta guardar el tipo real ni recargar nada.
 2. **Mapa de skills (§ 2.4):** guardarlo según la pregunta 1. Es configuración en la plataforma y la hace el
    administrador.
-3. **AHT de noviembre (§ 2.1):** ver en el Historial por qué 8 días no tienen AHT; puede ser el tope de un tramo del CDR.
-   Recargar noviembre con «Ejecutar ahora» necesita OK.
+3. ~~AHT de noviembre~~ — **hecho el 07/12 (§ 2.1).**
+   - Eran 6 días, no 8: los otros 2 son festivos sin contestadas.
+   - Se corrigió con «Ejecutar ahora» de `cdr` del 24 al 30/11.
+   - Desde v1.327.14, el Flujo completa solo un día nuevo sin AHT.
 4. **«Sin tipificación» (§ 3.4):** guardarla en ORLANT, con OK. La de MOBILIZE no cambia.
 
 ## 7. Propuesta de estructura (sin construir)
@@ -250,7 +280,7 @@ cuando Edwin responda.
   | NS 20 s | ✔ |
   | % Abandono | ✔ |
   | Nivel de atención | ✔ |
-  | TMO | ◐ |
+  | TMO | ✔ |
 
 - **2 gráficas:**
   - tendencia por día: contestadas y abandonadas en barras apiladas, y el NS 20 s como línea contra la meta;
@@ -262,8 +292,8 @@ cuando Edwin responda.
 | Bloque | Contenido | Estado |
 |---|---|---|
 | Tiempos | ASA, espera, NS a 10 y 30 s, TMO por línea | ✔ |
-| Por hora | Mapa de calor día × hora de contestadas y TMO por hora | ✔ / ◐ General; recibidas, abandonadas y NS ✖ |
-| Asesores | Tabla: contestadas, TMO, % transferidas, % colgadas por el asesor, ocupación, horas conectadas, línea | ✔ / ◐ General |
+| Por hora | Mapa de calor día × hora de contestadas y TMO por hora | ✔; recibidas, abandonadas y NS ✖ |
+| Asesores | Tabla: contestadas, TMO, % transferidas, % colgadas por el asesor, ocupación, horas conectadas, línea | ✔ |
 | Motivos | Tipificación top 15 + «Otras», TIMEOUTACW aparte | ✔ («Sin tipificación» ◐) |
 | Cierre de la llamada | Colgó el cliente, colgó el asesor, transferida | ✔ |
 | Comparativo | Mes contra mes anterior, por línea | ✔ |
@@ -285,10 +315,11 @@ cuando Edwin responda.
   - tipificación, transferidas y colgadas;
   - ocupación y horas conectadas;
   - número de asesores.
+- **Resuelto el 07/12 (Fase N24):**
+  - la diferencia del CDR de General: la entrada es `inbound` + «otro»;
+  - el AHT de 6 días de noviembre.
 - **Necesita un arreglo o un cambio de código** (sin reporte nuevo, con OK):
   - el Mapa de skills;
-  - la diferencia del CDR de General;
-  - el AHT de 8 días de noviembre;
   - guardar «Sin tipificación»;
   - guardar el ACW y la conversación de `agent_1`.
 - **Necesita un reporte nuevo de Wolkvox** (autorización por escrito):

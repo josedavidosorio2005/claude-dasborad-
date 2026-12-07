@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.327.13` (ver `server/package.json`, expuesta en
+- **Versión**: `1.327.14` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
@@ -95,6 +95,18 @@ narrativo de cada fase, fase por fase, vive en
       crearlas o cambiarlas.
     - Medido en producción (`/api/health` → `bcrypt`): 346 ms por hash con costo 12. Con unos 70 ms de red, el
       ingreso queda en unos 420 ms, por debajo de 500 ms, así que se quedó en 12.
+- **Fase N24 (07/12/2026, OK del usuario): ORLANT, CDR de General y AHT de noviembre (v1.327.14):**
+  - **CDR de General, confirmado (solo lectura):** las contestadas que «faltaban» (16–23 % bajo el Flujo) son las
+    `internalcall*` de Wolkvox, que el lector guarda como «otro». Con ellas, el CDR cuadra con el Flujo: 0,6 % o menos
+    al mes y ±4 llamadas al día. Las pantallas de hoy ya las cuentan como entrada; el tablero de entrantes debe contar
+    `inbound` + «otro».
+  - **AHT de noviembre:** faltaban 6 días (24–28 y 30/11, 17 filas). Los otros 2 (02 y 16/11) son festivos sin
+    contestadas. La causa: el `cdr` del 01/12 corrió antes que el Flujo de esos días. Se corrigió con «Ejecutar ahora»
+    de `cdr` del 24 al 30/11 (7 consultas, sin 403).
+    - TMO de noviembre: 3P 3:20 → 3:24, General 4:30 → 4:21, Régimen 4:41 → 4:41.
+  - **Código:** si el Flujo crea un día sin AHT y el CDR ya está guardado, calcula el AHT con ese CDR y lo anota en el
+    Historial. Es solo para el ORLANT real; Aurora no, porque su Tipificación guardada solo tiene sus agentes.
+  - Detalle en `docs/historico/progress-fases.md` y en `docs/plan-orlant-entrantes.md` (§ 2.1, § 2.2 y § 6).
 - **Revisión del lunes 07/12/2026, solo lectura (v1.327.13, sin PRs abiertos):**
   - **Corridas de las 7:00 del 06 y 07/12 (Historial de Wolkvox), todas «ok» y sin 403:** ORLANT real 6 consultas y
     Aurora real 4 (con las líneas internas dentro), cada día con el día anterior.
@@ -860,6 +872,7 @@ mismo orden):
 - Revisión y cierre 05/12 — TLS poscuántico (sí: X25519MLKEM768, Caddy 2.11.9), preguntas a Edwin del tablero nuevo de ORLANT de entrada y lista para el lunes 07/12 (#1088, solo docs, 2026-12-05)
 - Plan 07/12 — ORLANT, tablero de llamadas de entrada (Teleacción): datos reales en la base, qué falta, reportes de Wolkvox, qué depende de cada pregunta a Edwin y estructura propuesta (`docs/plan-orlant-entrantes.md`, solo docs, 2026-12-07)
 - Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
+- Fase N24 — ORLANT: el CDR de General cuadra con el Flujo si se cuenta «otro» (`internalcall*`), el AHT del 24 al 30/11 completo con «Ejecutar ahora» de `cdr`, y el Flujo calcula el AHT de un día nuevo con el CDR ya guardado (v1.327.14, 2026-12-07)
 - Cifrado 05/12 — respaldo de la base cifrado en S3 (AES256) y bcrypt costo 12 con re-hash al iniciar sesión, mismo tiempo al fallar y tope de 72 bytes; 346 ms medidos en producción (#1085–#1086, v1.327.12–1.327.13, 2026-12-05)
 - Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
