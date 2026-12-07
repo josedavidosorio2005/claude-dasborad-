@@ -69,6 +69,28 @@ function opcionesConCache(db, clave, calcular) {
   return structuredClone(e.entradas.get(clave));
 }
 
+// Precalentado en un hilo aparte (07/12/2026): guarda resultados calculados FUERA de este hilo
+// (opciones-precalentar-hilo.js, con una conexion de solo lectura) solo si la firma de los datos
+// sigue siendo la misma con la que se calcularon; si cambio algo mientras tanto, no guarda nada.
+// Una clave que ya calculo una ruta se deja como esta. Devuelve cuantas guardo.
+function guardarOpciones(db, firma, pares) {
+  const e = estadoDe(db);
+  const actual = firmaActual(db, e);
+  if (actual !== firma) return 0;
+  if (e.firma !== actual) {
+    e.entradas.clear();
+    e.firma = actual;
+  }
+  let n = 0;
+  for (const [clave, valor] of pares) {
+    if (e.entradas.has(clave)) continue;
+    if (e.entradas.size >= MAX_ENTRADAS) break;
+    e.entradas.set(clave, valor);
+    n++;
+  }
+  return n;
+}
+
 // Fase 161: la misma firma la usa la cache de respuestas de datos
 // (cache-datos.js), asi las dos se invalidan juntas.
 function firmaDatos(db) {
@@ -80,4 +102,4 @@ function tamanoCache(db) {
   return estadoDe(db).entradas.size;
 }
 
-module.exports = { opcionesConCache, firmaDatos, tamanoCache };
+module.exports = { opcionesConCache, firmaDatos, tamanoCache, guardarOpciones };

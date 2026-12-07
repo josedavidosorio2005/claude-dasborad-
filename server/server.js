@@ -541,7 +541,9 @@ function start() {
   // Fase 294 (revision 07/11, #7): llena la cache de opciones en segundo
   // plano (una consulta por turno, sin bloquear el arranque ni /api/health),
   // asi la primera apertura de un tablero tras un deploy no espera ~4 s.
-  const cancelarPrecalentado = require('./opciones-precalentar').precalentarEnSegundoPlano(db);
+  // 07/12/2026 (pedido del usuario): tambien despues de cada cambio de datos (cargas de Wolkvox o
+  // Excel), y en un hilo aparte con una conexion de solo lectura, sin bloquear a nadie.
+  const cancelarPrecalentado = require('./opciones-precalentar').precalentarCuandoHagaFalta(db);
   // Fase 153 (Centro de cargas): las versiones de Deshacer vencen a los 30
   // dias; ademas de al arrancar (db.js), se limpian una vez al dia.
   const purgaVersiones = setInterval(() => {
