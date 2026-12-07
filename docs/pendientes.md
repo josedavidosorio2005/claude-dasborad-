@@ -437,13 +437,6 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## 2. Esperando una respuesta de Edwin
 
-- **ORLANT: ocupación de WhatsApp** (pedido de Edwin, 07/12/2026) — Prioridad ALTA. Montada (v1.333.0).
-  - **Decisión del usuario (07/12): opción B.** Tiempo con al menos un chat abierto, una sola vez y dentro del disponible. La
-    fórmula de `chat_16` daba 770 % en noviembre (suma todos los chats aunque estén abiertos a la vez) y se descartó.
-  - **Cada día se llena sola**, con la descarga de `chat_1` que ya se hacía. Sin consultas nuevas ni cambios en SSM.
-  - **Falta el histórico:** de los chats de agosto a noviembre no se guardó la hora de apertura. Son **4 consultas** (1 por mes) y
-    una más para diciembre del 1 al 6, con OK del usuario. Después, la tabla mensual para Edwin.
-
 - ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
   Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.
   - **Edwin respondió el 07/12** («tal cual» en TODO) y se hicieron las fases P1 a P6.
@@ -983,6 +976,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   ve errores.
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
+
+- **ORLANT: ocupación de WhatsApp, cargar el histórico** (07/12/2026) — Prioridad ALTA. Montada en la v1.333.0 con la
+  **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible. Ya no espera a Edwin.
+  - Cada día se llena sola, con la descarga de chats que ya se hacía, sin consultas nuevas.
+  - **Falta:** agosto a noviembre y diciembre del 1 al 6, porque de esos chats no se guardó la hora de apertura. Son
+    **5 consultas, autorizadas por el usuario el 07/12**, después del deploy del #1100 y con su sesión. Luego, la tabla
+    mensual para Edwin.
 
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,
