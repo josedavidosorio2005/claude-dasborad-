@@ -437,6 +437,17 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## 2. Esperando una respuesta de Edwin
 
+- **Gestión humana y Sistemas desde cero, tal cual su HTML** (anotado el 07/12/2026) — Prioridad ALTA. Edwin dice
+  que lo actual quedó mal montado y se dañó con los vínculos entre los dos.
+  - **Plan:** [`docs/plan-gh-sistemas-desde-cero.md`](plan-gh-sistemas-desde-cero.md), solo docs.
+  - **Roto hoy:** al registrar un retiro, Talento humano siempre dice «sin elementos pendientes en Sistemas», aunque
+    la persona tenga equipos.
+  - **Falta:**
+    - que Edwin responda las preguntas de § 5, sobre todo de la 1 a la 4;
+    - que el usuario dé el OK para empezar P0 (respaldo y conteo, solo lectura);
+    - confirmar a qué decisión vieja se refiere «16» (no está en la bitácora).
+  - Cómo se cierra: respuestas de Edwin → fases P0–P6, cada una con su PR.
+
 - **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
   - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».
   - Aunque haya metas, las cargas masivas de la cuenta maestra no traen el usuario evaluador (ORLANT sep–oct, HLM nov

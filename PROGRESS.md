@@ -107,6 +107,15 @@ narrativo de cada fase, fase por fase, vive en
   - **Código:** si el Flujo crea un día sin AHT y el CDR ya está guardado, calcula el AHT con ese CDR y lo anota en el
     Historial. Es solo para el ORLANT real; Aurora no, porque su Tipificación guardada solo tiene sus agentes.
   - Detalle en `docs/historico/progress-fases.md` y en `docs/plan-orlant-entrantes.md` (§ 2.1, § 2.2 y § 6).
+- **Plan del 07/12/2026: Gestión humana y Sistemas desde cero, tal cual el HTML de Edwin (solo docs, sin código):**
+  [`docs/plan-gh-sistemas-desde-cero.md`](docs/plan-gh-sistemas-desde-cero.md).
+  - El HTML que mandó es el mismo del 23/11, byte a byte. Talento humano ya es su código; el Inventario es una versión
+    propia de SinCo.
+  - **Roto:** al registrar un retiro, Talento humano siempre dice «sin elementos pendientes en Sistemas», porque busca
+    el Inventario en el navegador. Además, los agentes no salen solos de Gestión humana.
+  - **Propuesta:** el Inventario generado de su HTML (sin sus datos reales), guardado en el servidor y unido a Talento
+    humano por el servidor con lo mínimo. Fases P0–P6, sin borrar nada.
+  - **Espera:** el OK del usuario y las respuestas de Edwin (§ 5, sobre todo de la 1 a la 4).
 - **Revisión del lunes 07/12/2026, solo lectura (v1.327.13, sin PRs abiertos):**
   - **Corridas de las 7:00 del 06 y 07/12 (Historial de Wolkvox), todas «ok» y sin 403:** ORLANT real 6 consultas y
     Aurora real 4 (con las líneas internas dentro), cada día con el día anterior.
@@ -873,6 +882,7 @@ mismo orden):
 - Plan 07/12 — ORLANT, tablero de llamadas de entrada (Teleacción): datos reales en la base, qué falta, reportes de Wolkvox, qué depende de cada pregunta a Edwin y estructura propuesta (`docs/plan-orlant-entrantes.md`, solo docs, 2026-12-07)
 - Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
 - Fase N24 — ORLANT: el CDR de General cuadra con el Flujo si se cuenta «otro» (`internalcall*`), el AHT del 24 al 30/11 completo con «Ejecutar ahora» de `cdr`, y el Flujo calcula el AHT de un día nuevo con el CDR ya guardado (v1.327.14, 2026-12-07)
+- Plan 07/12 — Gestión humana y Sistemas desde cero, tal cual el HTML de Edwin: análisis del HTML (el mismo del 23/11), comparación con SinCo (el aviso de equipos al retirar está roto), fases P0–P6 sin perder datos, decisiones viejas y preguntas para Edwin (`docs/plan-gh-sistemas-desde-cero.md`, solo docs, 2026-12-07)
 - Cifrado 05/12 — respaldo de la base cifrado en S3 (AES256) y bcrypt costo 12 con re-hash al iniciar sesión, mismo tiempo al fallar y tope de 72 bytes; 346 ms medidos en producción (#1085–#1086, v1.327.12–1.327.13, 2026-12-05)
 - Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)
