@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.332.0 — Diciembre 2026
+
+- **Se retiró el inventario de antes** (solo tenía pruebas): queda únicamente «Inventario de sistemas», el de Edwin.
+- **Se quitó «Inventario de inmuebles»** por ahora, como pidió Edwin.
+- No se borró ningún dato.
+
 ## v1.331.0 — Diciembre 2026
 
 - **«Inventario de sistemas» ya es el de Edwin, tal cual su HTML,** para el administrador y Sistemas. Empieza vacío y

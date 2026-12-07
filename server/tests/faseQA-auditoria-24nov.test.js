@@ -24,42 +24,6 @@ function token(nombre, oscuro) {
   return token(nombre, false); // no cambia en oscuro
 }
 
-test('Inventario: títulos de las gráficas y menú seleccionado con contraste AA en claro y oscuro', () => {
-  assert.match(regla('.acp-card h4'), /color:var\(--c-primary\)/, 'no --c-brand-blue como texto (sistema de diseño)');
-  assert.match(regla('.ac-menu-btn[aria-current="page"]'), /background:var\(--c-brand\);color:var\(--c-on-brand\)/);
-  for (const oscuro of [false, true]) {
-    assert.ok(contraste(token('c-primary', oscuro), token('c-surface', oscuro)) >= 4.5, 'título sobre la tarjeta, oscuro=' + oscuro);
-    assert.ok(contraste(token('c-brand', oscuro), token('c-on-brand', oscuro)) >= 4.5, 'menú seleccionado, oscuro=' + oscuro);
-  }
-});
-
-test('Inventario, movimientos por mes: en hora de Colombia, no en la del servidor (UTC)', async () => {
-  const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-  const P = require('../activos-panel');
-  const { completar } = require('./helpers-activos'); // Fase INV2: registrar exige todos los campos
-  const admin = await tokenFor('admin', MASTER_PASSWORD);
-  const r = await request(app).post('/api/activos').set({ Authorization: 'Bearer ' + admin }).send(completar({ tipo: 'MOUSE', codigo: 'QA-24NOV-1' }));
-  assert.equal(r.status, 201, JSON.stringify(r.body));
-  const id = r.body.activo.id;
-  db.prepare('DELETE FROM activos_historial WHERE activoId = ?').run(id); // solo el movimiento de la prueba
-  // 30/11 a las 11:30 p. m. en Colombia = 1/12 a las 4:30 a. m. UTC.
-  const ts = Date.parse('2026-12-01T04:30:00Z');
-  db.prepare('INSERT INTO activos_historial (activoId, ts, fecha, accion, estadoAntes, estadoDespues, motivo, quien) VALUES (?,?,?,?,?,?,?,?)')
-    .run(id, ts, '2026-11-30', 'Ingreso', null, 'libre', 'inventado', 'prueba');
-  // «Ahora» = 30/11 a las 10 p. m. en Colombia (1/12 a las 3 a. m. UTC): el último mes del gráfico es noviembre.
-  const p = P.panel(db, 'sistemas', '', '2026-12-01T03:00:00Z');
-  assert.deepEqual(p.movimientos.map((m) => m.mes), ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
-  assert.equal(p.movimientos[5].ingresos, 1, 'el ingreso del 30/11 en la noche cuenta en noviembre');
-  // El 1/12 a las 12:30 a. m. de Colombia ya es diciembre, y el ingreso del 30/11 sigue en noviembre.
-  const q = P.panel(db, 'sistemas', '', '2026-12-01T05:30:00Z');
-  assert.equal(q.movimientos[5].mes, '2026-12');
-  assert.equal(q.movimientos[4].ingresos, 1);
-});
-
-test('Inventario, Panel general: filtros y botones (Excel, Registrar ingreso) de 44 px en el celular', () => {
-  assert.ok(CSS.includes('@media (max-width:768px){.acp-chip,.acp-btn{min-height:44px}}'));
-});
-
 test('Malla del supervisor: entrada y salida de 44 px en el celular (como las pausas)', () => {
   assert.ok(CSS.includes('.ml-tabla-dia input[type="time"],.ml-tabla input[type="time"]{min-height:44px}')); // 26/11: el cuadro único
 });

@@ -79,7 +79,7 @@ test('SinCo: tarjeta solo para el administrador; ventana de módulo; se cierra a
   assert.ok(index.includes('<script src="js/talento-humano.js"></script>'));
   assert.ok(!index.includes('Se guarda en la plataforma'), 'pedido de Edwin 24/11: el encabezado ya no lo dice');
   assert.ok(leer('js', 'cerrar-ventanas.js').includes("'th-overlay': 'talentoHumanoCerrar', // Fase GH1"));
-  assert.ok(leer('js', 'motion-helpers.js').includes("'activos-overlay', 'th-overlay']"));
+  assert.ok(leer('js', 'motion-helpers.js').includes("'is-overlay', 'th-overlay']"));
 });
 
 test('el HTML original de Edwin nunca va al repo', () => {

@@ -24846,3 +24846,18 @@ dos veces, igual que el Flujo de Wolkvox.
 - **Verificación local** (Brave, rol SISTEMAS): ve la tarjeta, abre vacío, guarda y cierra, a 375, 768 y 1440 px y sin
   errores. GERENCIA no la ve y el servidor le responde 403.
 - **Sin cambios** en la base ni en SSM.
+
+## 07/12/2026 (lunes): Gestión humana y Sistemas desde cero, P5 (v1.332.0)
+
+- **P3 y P6 en producción** (#1096, 1.330.0) y **P4** (#1097, 1.331.0), mergeados con `--match-head-commit`.
+- **Se retiran el inventario anterior (Fases 369 a INV7) y el de inmuebles,** como respondió Edwin:
+  - **Servidor:** toda ruta `/activos/*` responde 410 con un aviso (401 sin sesión), como en la Fase 383 y GH7. Se van
+    `activos-actas.js`, `activos-copia.js`, `activos-formularios.js`, `activos-panel.js` y `gh-novedades.js`.
+  - **Interfaz:** fuera su ventana, `public/js/activos.js`, sus estilos y la tarjeta «Inventario de inmuebles».
+  - **Las 9 tablas `activos*` y los PDF de S3 no se tocan.** `server/activos.js` queda solo con lo que crea esas tablas y lo
+    que usan sus 2 migraciones: en una base nueva salen idénticas a las de antes (comparado).
+- **`CLAUDE.md`:** la regla del Inventario ahora es «el HTML de Edwin, tal cual».
+- **Pruebas:** se van 26 archivos del inventario anterior (y su ayudante) y entra `faseP5-retiro-inventario.test.js`.
+- **Verificación local** (Brave, datos inventados, 375, 768 y 1440 px): tarjetas sin inmuebles, el Inventario abre y guarda, el
+  caso del retiro funciona, y Malla, Tickets y Talento humano se ven bien en claro y en oscuro.
+- **Volver atrás:** revertir el PR de P5; los datos siguen en las tablas.

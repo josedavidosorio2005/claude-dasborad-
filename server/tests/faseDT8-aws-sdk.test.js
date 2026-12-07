@@ -112,7 +112,7 @@ test('S3: sube y lee de vuelta un acta (Buffer, cifrada) y un respaldo (flujo de
   try {
     const cliente = new S3Client({ region: 'us-east-1', endpoint: s3.url, forcePathStyle: true,
       credentials: { accessKeyId: 'AKIDINVENTADA', secretAccessKey: 'clave-inventada' } });
-    // Acta firmada (activos-actas.js) y soporte de Talento humano (gh-archivos.js): Buffer con tipo y cifrado.
+    // Acta firmada (inv-archivos.js) y soporte de Talento humano (gh-archivos.js): Buffer con tipo y cifrado.
     const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), crypto.randomBytes(4096)]);
     await cliente.send(new PutObjectCommand({ Bucket: 'bucket-inventado', Key: 'actas/000001-ENTREGA-1.pdf', Body: pdf,
       ContentType: 'application/pdf', ServerSideEncryption: 'AES256' }));

@@ -1,5 +1,9 @@
 # Actas firmadas en S3 privado (Fase 371, E3)
 
+> **Desde el 07/12/2026 (v1.332.0)** el inventario anterior se retiró. «Inventario de sistemas» es la app de Edwin y sus
+> actas firmadas (PDF de hasta 8 MB) van al mismo bucket, en `actas/`, con el mismo parámetro y permiso (`server/inv-archivos.js`).
+> Las firmadas de antes siguen guardadas en el bucket. Los pasos de AWS de abajo siguen valiendo.
+
 Las actas de entrega y devolución del **Inventario de sistemas** se imprimen desde la plataforma
 («Imprimir / PDF»). La versión **firmada** (escaneada en PDF, hasta 5 MB) se sube en
 Inventario de sistemas → Agentes → (agente) → Actas, y la plataforma la guarda en un bucket S3

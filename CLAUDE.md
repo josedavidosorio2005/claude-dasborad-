@@ -592,12 +592,20 @@ asumir en qué quedó una fase anterior.
   han llegado.
 - El repositorio es público por decisión del jefe (29/09/2026); no
   reportarlo como pendiente.
-- **Inventario de sistemas: cada elemento por separado, sin «equipo de mesa»**
-  (decisión de Edwin, 18/11/2026, confirmada el 27/11/2026). No armar equipos
-  de escritorio (torre + monitor + teclado + mouse + diadema) ni componentes
-  dentro de un equipo, aunque el HTML de Edwin los tenga: cada elemento se
-  asigna, devuelve y lleva su acta por separado. Volver a armarlos = pedido
-  nuevo y escrito de Edwin.
+- **Inventario de sistemas = el HTML de Edwin, tal cual** (respuestas de
+  Edwin, 07/12/2026, `docs/plan-gh-sistemas-desde-cero.md`). Lo genera
+  `scripts/gestion-humana/generar-inventario.js` en `public/gestion-humana/`
+  (no se edita a mano) y guarda en el servidor (`inv_estado`). **El HTML manda
+  también en las reglas**, sobre las decisiones viejas 16, 18, 19 y 20; lo único
+  que se agrega es una confirmación antes de «Restaurar» y de «Reemplazar todo».
+  Su HTML trae datos reales (`SEED_RAW`): no entra al repo, no se imprime y no
+  se copia. Sigue «cada elemento por separado, sin "equipo de mesa"» (18/11 y
+  27/11): su HTML hace lo mismo.
+  - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
+    retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
+    tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una
+    migración destructiva aparte (inventario, dry-run, respaldo y «OK
+    borrar»). Los inmuebles vuelven solo con pedido de Edwin.
 
 ## Sistema de diseño
 

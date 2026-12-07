@@ -100,7 +100,7 @@ var ROL_DESCRIPCION = {
   REPORTES: 'Ve los reportes de Calidad y puede corregir o eliminar monitoreos.',
   ASESOR: 'Solo ve sus propios resultados de Calidad (Mis resultados).',
   SUPERVISOR: 'Ve los dashboards de sus clientes y también puede calificar monitoreos.',
-  SISTEMAS: 'Equipo de sistemas. Por ahora sin módulos; luego verá el inventario de sistemas.', // Fase 357
+  SISTEMAS: 'Equipo de sistemas. Ve el Inventario de sistemas.', // Fase 357
   AUX_ADMIN: 'Ayuda a administrar usuarios con los permisos que le des.'
 };
 var RL = {};

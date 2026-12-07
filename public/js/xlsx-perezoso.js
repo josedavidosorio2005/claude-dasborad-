@@ -40,7 +40,7 @@ function xlsxConCarga(fn) {
 
 // Funciones (globales) que arman un Excel al hacer clic en «Exportar», «Excel» o «Descargar plantilla».
 var GD_XLSX_EXPORTAN = [
-  'activosExportar', 'activosImportarPlantilla', '_auExportExcel', 'descargarPlantillaMonitoreos', 'descargarReporteGeneral',
+  '_auExportExcel', 'descargarPlantillaMonitoreos', 'descargarReporteGeneral',
   'descargarPlantillaConsolidada', 'ccDescargarCargado', '_gdExportExcel', '_encuestaExportExcel', 'gerDescargarPlantilla',
   'exportHistorial', 'invDescargarPlantillaItems', 'invDescargarPlantillaMovimientos', 'otExcel', '_traficoWppExportExcel',
   '_traficoExportExcel', '_wppTiemposExportExcel',

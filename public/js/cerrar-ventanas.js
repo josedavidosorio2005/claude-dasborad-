@@ -21,7 +21,6 @@ var CERRAR_VENTANAS_FUNCIONES = {
   'clients-modal-overlay': 'closeClientsModal',
   'gerencia-overlay': 'closeGerencia',
   'inventario-overlay': 'closeInventario',
-  'activos-overlay': 'activosCerrar', // Fase 369
   'th-overlay': 'talentoHumanoCerrar', // Fase GH1
   'is-overlay': 'inventarioSistemasCerrar', // P1 (07/12/2026)
   'eq-overlay': 'closeOrlantEquidad', // Equidad profesionales (ORLANT, 26/11)
