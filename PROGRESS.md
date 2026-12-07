@@ -892,6 +892,7 @@ mismo orden):
 - Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
 - ORLANT, Flujo de WhatsApp — tarjeta «Promedio ocupación WhatsApp» después de «Tasa de abandono», con los filtros de fecha (v1.334.0, 2026-12-07)
 - Lentitud 07/12 — «Última actualización» en la caché de datos y umbrales pedidos una sola vez al abrir un tablero; medido en local antes y después (v1.334.1, 2026-12-07)
+- Rendimiento 07/12 en producción — medición de solo lectura (5 más lentas) e índices para «Última actualización» descartados: ganarían ~2–3 ms (solo docs, 2026-12-07)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
 - Fase P5 (GH y Sistemas desde cero) — se retiran el inventario anterior (Fases 369 a INV7) y el de inmuebles: `/activos/*` responde 410; tablas y PDF de S3 intactos (v1.332.0, 2026-12-07)

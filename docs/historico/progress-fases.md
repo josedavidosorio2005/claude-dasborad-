@@ -24958,3 +24958,34 @@ Servidor = tiempos del registro de peticiones. Script fuera del repo (un solo us
 - Con la base demo (1,6 MB) el tiempo total cambia menos que el ruido de la máquina: SURA, que no se tocó, varió igual.
   Lo seguro es una petición menos por apertura y «Última actualización» sin recalcular entre cambios de datos.
 - **Pruebas:** nueva `lentitud3-07dic.test.js` (5); suite completa en local 3992, 0 fallos.
+
+## 07/12/2026 (lunes), tarde: rendimiento medido en producción, solo lectura (producción 1.334.1, solo docs)
+
+**Pedido.** Medir en producción, en solo lectura, la apertura (fría y tibia) y los cambios de pestaña de ORLANT, Clínica
+Aurora, MOBILIZE y SURA, con el mismo método que en local. Dar las 5 más lentas y decir si los índices para «Última
+actualización» valen la pena, sin aplicarlos.
+
+**Cómo se midió.**
+- Fue de 17:16 a 17:18, en Brave visible a 1440 px. El usuario inició sesión a mano.
+- La página nunca se recargó: la sesión vive en memoria.
+- Desde el inicio de sesión, toda petición que no fuera GET se rechazaba dentro de la página. Se usó eso y no la
+  intercepción de Playwright, que desactiva la caché del navegador.
+- Resultado: 0 escrituras bloqueadas y 0 enviadas. Brave se cerró al terminar.
+- El servidor se midió como la espera hasta el primer byte, red incluida (~77 ms de piso).
+
+**Resultado** (detalle en `docs/pendientes.md`, «Estado al 07/12/2026, tarde»).
+- **Las más lentas** son las aperturas en frío:
+  - ORLANT: 3.535 ms; sus 22 respuestas llegaron juntas a ~2,7 s, porque el servidor calculó todo con la caché fría;
+  - SURA: 3.049 ms, con 3,4 MB de bases y 1.350 ms de JavaScript;
+  - Clínica Aurora: 1.645 ms.
+- **En tibia:** SURA tarda 1.605 ms y MOBILIZE 1.148 ms.
+- **Índices `(campana, id)`: no valen la pena.**
+  - En producción, la consulta cuesta ~2–3 ms: 80 ms calculada contra 77 ms desde la caché.
+  - El banco local (base temporal) da el riesgo: crear el índice tarda ~1 ms por cada 1.000 filas y ocupa ~23 KB por cada
+    1.000 filas; las cargas grandes van ~30 % más lentas.
+  - No se aplicaron.
+- **Corrección a la entrada anterior (v1.334.1):** las tablas que ordenan todas las filas del cliente son **21**, no 22.
+  De las 24 fuentes, `agendas`, `tipificaciones` y `whatsapp_tiempos` ya tienen el índice `(campana, id)`.
+- **Pendientes técnicos anotados:**
+  - precalentar también después de cada cambio de datos (la primera apertura de ORLANT espera ~2,6 s de servidor);
+  - SURA: bases y JavaScript, por el generador.
