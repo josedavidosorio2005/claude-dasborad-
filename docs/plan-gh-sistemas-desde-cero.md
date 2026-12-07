@@ -2,7 +2,11 @@
 
 **Fecha:** 07/12/2026.
 
-**Alcance:** solo plan. Sin código, sin cambios en la base ni en SSM y sin consultas a producción.
+**Alcance:** plan, sin código y sin cambios en la base ni en SSM.
+
+**Actualizado el 07/12, en la tarde:**
+- P0 hecho, en solo lectura (§ 3.2);
+- revisadas las decisiones vigentes 16, 18, 19 y 20 del usuario (§ 4.1).
 
 **Pedido (usuario, 07/12):** Edwin pide volver a montar DESDE CERO «Gestión humana» y «Sistemas» (Inventario de
 activos tecnológicos) tal cual su HTML, porque lo actual «quedó mal montado y se dañó con vínculos entre los dos».
@@ -33,16 +37,23 @@ activos tecnológicos) tal cual su HTML, porque lo actual «quedó mal montado y
   Talento humano se vuelve a generar del mismo HTML, con el vínculo arreglado.
 - **Nada se borra:** respaldo y conteo antes de empezar, y las tablas viejas se quedan. Las rutas viejas responden 410,
   como con el Inventario anterior (Fase 383) y la Gestión humana anterior (GH7).
-- **Datos reales a cuidar.** Último conteo, del 30/11:
-  - Talento humano: 0 empleados;
-  - Inventario: solo lo de prueba (1 elemento de baja, 0 agentes activos y 3 actas, 2 de ellas anuladas).
+- **Datos reales a cuidar: ninguno** (P0, 07/12, en solo lectura):
+  - Talento humano: 0 empleados, solo sus catálogos;
+  - Inventario: solo lo de prueba de noviembre, más 1 torre libre del 26/11 que solo tiene el código.
 
-  Desde entonces no se volvió a contar: es lo primero que se hace (P0).
+  Por eso se empieza vacío (P4), con las tablas viejas y las copias como respaldo.
 - **Decisiones viejas (§ 4):**
+  - **las 4 decisiones vigentes del usuario (27/11) cambian si va «tal cual»:**
+    - 16: importar asignaciones solo para previsualizar. Su HTML importa y guarda enseguida;
+    - 18: el `.json` solo se descarga. Su HTML también restaura;
+    - 19: sin Zona de cuidado. Su HTML la tiene;
+    - 20: los estados solo se renombran. Su HTML no deja renombrarlos, pero sí agregar.
+
+    Se recomienda mantenerlas con ajustes chicos en el generador;
   - el HTML **no** reabre «cada elemento por separado, sin equipo de mesa» (18/11 y parte 5);
   - **sí** cambia los agentes a mano, entregar desde el elemento, las actas de reparación, malo y baja, y el aviso (sin
     bloqueo) para una cédula que no está en Gestión humana.
-- **Preguntas para Edwin en § 5.** No conviene empezar P1 sin sus respuestas a las preguntas 1 a 4.
+- **Preguntas para Edwin en § 5.** **P1 no empieza hasta que Edwin responda las preguntas 1 a 4** (usuario, 07/12).
 
 ## 1. Qué trae el HTML
 
@@ -268,20 +279,28 @@ retira como se retiró el anterior: sin borrar tablas.
 
 ### 3.2 Qué datos reales hay que cuidar
 
-| Dónde | Qué | Último conteo conocido (30/11) |
+**Conteo de P0 (07/12/2026):** en solo lectura, con la sesión del usuario. Solo GET y solo cifras.
+
+| Dónde | Qué | Hoy |
 |---|---|---|
-| `gh_estado` | Empleados, vacaciones, novedades, ausentismo y configuración de Talento humano. | 0 empleados. |
-| `gh_archivos` + S3 | Soportes de Gestión humana. | Sin empleados, no se esperan soportes. |
-| `activos*` | Elementos, agentes, asignaciones, actas e historial. | 1 elemento de baja, 0 agentes activos y 3 actas de prueba (1 firmada y 2 anuladas). |
-| S3 de actas | PDF firmados. | El del acta de prueba firmada. |
+| `gh_estado` | Empleados, vacaciones, novedades, ausentismo y configuración de Talento humano. | **0 empleados**, 0 vacaciones, 0 novedades y 0 ausentismos. Solo hay configuración: 14 catálogos con 83 opciones. Nada se guarda desde el 23/11 (6 guardados, todos ese día). |
+| `gh_archivos` + S3 | Soportes de Gestión humana. | 0. El 23/11 se subió y se borró 1 de prueba (GH3). |
+| `activos*` (sistemas) | Elementos, agentes, asignaciones, actas e historial. | 2 torres: 1 de baja (la prueba del 18 al 20/11) y 1 libre, creada el 26/11 por otra cuenta, **solo con el código** (sin marca, modelo, serial, sede ni operación). 1 agente de prueba, inactivo y sin documento. 0 asignaciones abiertas. 5 movimientos de historial. |
+| `activos_actas` + S3 | Actas y PDF firmados. | 3 de prueba: 1 firmada (PDF de 149 bytes) y 2 anuladas («Prueba 371b»). |
+| `activos*` (inmuebles) | Tipos sembrados. | 3 tipos, 0 elementos. |
 
-Desde el 30/11 no se volvió a contar. Lo hace P0.
+**Respaldos:**
+- **el diario está bien:** la «Salud del servidor» del 06/12 dice respaldo de las 03:15, 183,6 MB, servicio
+  `success` y subida a S3 bien. El del 07/12 se ve en la Salud de esa tarde;
+- **copias `.json` fuera del repo,** en `C:\Users\filid\datos-inconexion\p0-gh-sistemas-2026-12-07\`: Talento humano
+  (2.965 bytes), Inventario de sistemas (8.713) e inmuebles (1.161).
 
-- **Talento humano no se convierte:** sus datos ya tienen el formato de Edwin y siguen en las mismas 6 llaves de
-  `gh_estado`. Volver a generar el código no los toca.
-- **Inventario:**
-  - si P0 encuentra solo lo de prueba, se empieza vacío;
-  - si encuentra datos reales, se convierten (P4).
+**Conclusión: no hay datos reales que convertir.**
+- **Talento humano no se convierte:** lo que tiene (su configuración) ya está en el formato de Edwin y sigue en las
+  mismas llaves de `gh_estado`. Volver a generar el código no lo toca.
+- **Inventario: se empieza vacío** (P4). Las tablas viejas y las copias quedan como respaldo. Si la torre libre del
+  26/11 es real, Sistemas la vuelve a registrar: solo tiene el código.
+- **Justo antes de P4 se cuenta otra vez,** por si alguien carga datos mientras tanto.
 
 ### 3.3 Fases
 
@@ -290,7 +309,7 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
 - nada de deploys entre 12:40 y 13:20, ni cerca de la corrida de las 7:00;
 - la regla «cada elemento por separado» no cambia.
 
-**P0 — Respaldo y conteo (solo lectura, ½ día).**
+**P0 — Respaldo y conteo (solo lectura). Hecho el 07/12: resultado en § 3.2.**
 - Conteo en producción por la interfaz, solo GET y solo cifras (nunca nombres):
   - Talento humano: empleados (activos y retirados), vacaciones, novedades y soportes;
   - Inventario: elementos por tipo y estado, agentes, asignaciones abiertas, y actas por estado y firmadas.
@@ -299,7 +318,8 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
 - Copias `.json` de los 2 módulos (`GET /activos/copia` y la «Copia de seguridad» de Talento humano), **fuera del
   repo**.
 - Lista de los PDF en S3: solo cuántos son y cuánto pesan.
-- Con esas cifras se decide P4: convertir los datos o empezar vacío.
+- Con esas cifras se decide P4: convertir los datos o empezar vacío. **Resultado:** no hay datos reales, así que P4
+  empieza vacío.
 
 **P1 — Inventario generado del HTML (1 día).**
 - Un generador nuevo, `scripts/gestion-humana/generar-inventario.js`, igual al de Talento humano:
@@ -313,6 +333,12 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
   `onclick` en línea necesitan funciones globales, igual que Talento humano.
 - Mientras tanto **solo lo ve el administrador completo**, como «Inventario (nuevo)» y vacío. Sistemas sigue con el de
   hoy.
+- **Las decisiones vigentes del usuario (§ 4.1), si se mantienen, se cumplen con ajustes en el generador:**
+  - «Importar Excel» corre primero sobre una copia y muestra el resumen; nada se guarda sin confirmar (16);
+  - sin «Restaurar» la copia `.json` (18);
+  - sin la tarjeta «Zona de cuidado» (19). Además, en SinCo su «Restaurar datos de la plantilla» cargaría una plantilla
+    vacía, es decir, borraría todo;
+  - la tarjeta «Estados» queda de solo lectura (20).
 - **Revisión de seguridad:** el código de Edwin corre con el mismo origen que SinCo, así que un nombre con código podría
   leer la sesión de SinCo.
   - Todo texto que escribe una persona tiene que pasar por su función `esc()` antes de pintarse.
@@ -347,8 +373,9 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
   se vuelven a aplicar en el generador solo si Edwin los quiere (pregunta 6).
 
 **P4 — Convertir los datos o empezar vacío, y cambiar (½ a 1 día).**
-- **Si P0 encuentra solo lo de prueba:** se empieza vacío, y las tablas viejas quedan como respaldo. Es lo recomendado.
-- **Si hay datos reales:** un script los convierte al formato de Edwin.
+- **P0 (07/12) encontró solo lo de prueba: se empieza vacío,** y las tablas viejas quedan como respaldo. Justo antes se
+  cuenta otra vez.
+- **Si para entonces aparecen datos reales:** un script los convierte al formato de Edwin.
   - **Qué pasa:** elementos por tipo con sus campos, agentes (unidos a Gestión humana por cédula), asignaciones
     abiertas, actas con su PDF en S3, listas y tipos propios.
   - **El historial completo se guarda aparte,** para que no se pierda aunque el HTML muestre menos columnas.
@@ -368,7 +395,7 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
 - Se revisa con Edwin qué cambios de SinCo se quedan (§ 2.4, pregunta 8).
 - Sus datos no se tocan: ya tienen el formato de Edwin.
 
-**Total aproximado:** 5 a 6 días de trabajo, sin contar las respuestas de Edwin.
+**Total aproximado:** de 4½ a 5 días de trabajo, sin contar P0 (hecho) ni las respuestas de Edwin.
 
 **Orden:** P0 → P1 → P2 → P3 y P6 → P4 → P5.
 
@@ -387,11 +414,22 @@ Desde el 30/11 no se volvió a contar. Lo hace P0.
 
 ## 4. Decisiones viejas del Inventario: ¿el HTML las cambia?
 
-**Cómo leí los números del pedido:** 18, 19 y 20 son las fechas de noviembre de las fases E1–E4, I1–I6 y 383. «Parte 5»
-es INV5.
+### 4.1 Las decisiones vigentes del usuario (27/11): 16, 18, 19 y 20
 
-**«16»:** no encontré en la bitácora ninguna decisión del Inventario con ese número ni con esa fecha (16/11). La más
-cercana es la del 17/11: el rol «Sistemas» (Fase 357, punto A). Hay que confirmar con el usuario a qué se refiere.
+- Son las «Decisiones vigentes» que el usuario fijó el 27/11, al pedir las partes del Inventario (INV1–INV7).
+- No estaban en la bitácora. El usuario las confirmó el 07/12: no eran fechas, como se leyó en la primera versión de
+  este plan.
+
+| Decisión | ¿El HTML la cambia? | Cómo mantenerla |
+|---|---|---|
+| **16) Importar asignaciones solo para previsualizar, sin escribir hasta el OK del usuario con el archivo.** Hoy SinCo no importa asignaciones: su Excel solo crea elementos nuevos, y antes muestra la revisión. | **Sí.** «Importar Excel» guarda enseguida, sin vista previa: elementos, equipos administrables, agentes (los crea, aunque deberían salir de Gestión humana) y el historial de asignaciones. Tiene 2 modos: «Combinar» (actualiza por código y agrega) y «Reemplazar todo el inventario», que solo pide confirmar. | **En el generador:** la importación corre primero sobre una copia y muestra el resumen, y nada se guarda sin confirmar. **Además,** cargar asignaciones reales sigue necesitando el OK del usuario con el archivo. |
+| **18) El `.json` solo se descarga.** | **Sí.** Tiene «Restaurar», que reemplaza todos los datos, también las actas firmadas que trae la copia. | Sin el botón «Restaurar». Si Edwin lo necesita, solo para el administrador completo y con un respaldo antes (pregunta 9). |
+| **19) Zona de cuidado: NO.** | **Sí.** Tiene «Restaurar datos de la plantilla» y «Borrar todo». En SinCo la plantilla va vacía (sin `SEED_RAW`), así que «Restaurar datos de la plantilla» también borraría todo. | Sin la tarjeta. |
+| **20) Los estados solo se pueden renombrar.** | **Sí, al revés.** En el HTML, los 5 estados de siempre vuelven solos al abrir: no se pueden renombrar ni quitar. Sí se pueden agregar estados nuevos, pero las vistas no los usan. | La tarjeta «Estados» queda de solo lectura, con los 5 de siempre. Renombrar como en INV6 obligaría a tocar su código en muchas partes: solo si el usuario lo pide. |
+
+**Recomendación:** mantener las 4. Protegen los datos reales y cuestan poco en el generador.
+
+### 4.2 Otras decisiones viejas del Inventario
 
 | Decisión | Fecha y fase | ¿El HTML la cambia? |
 |---|---|---|
@@ -408,7 +446,7 @@ cercana es la del 17/11: el rol «Sistemas» (Fase 357, punto A). Hay que confir
 | **Retiro del Inventario anterior** (tablas quietas, rutas con 410). | 20/11 (Fase 383) | **No.** Este plan repite ese patrón con el Inventario de hoy (P5). |
 | **Parte 5:** sin componentes ni armado de equipos; solo hojas imprimibles. | 27/11 (INV5, decisión de Edwin) | **No.** El HTML es igual, y sus hojas imprimibles (`printFicha` y `printAgentes`) vienen dentro. |
 | **Cédula que no está en Gestión humana:** avisar, no bloquear (`CEDULA_SIN_GH = 'avisar'`). | 25/11 (Edwin) | **Sí.** En el HTML no hay agentes a mano, así que no hay cédulas sueltas. |
-| **Sin «Usuario», sin copia `.json` ni Zona de cuidado** (GH5), **y Historial con más columnas** (decisión del usuario). INV6 agregó después la copia, solo para descargar. | 23/11 (`docs/gestion-humana/inventario-diferencias.md`, filas 8 y 9); INV6 el 27/11 | **Sí, si es «tal cual».** El HTML tiene «Usuario», restaurar copia y Zona de cuidado, y un historial más corto (preguntas 7, 9 y 10). El tema oscuro ya se igualó en INV1. |
+| **Sin «Usuario», sin copia `.json` ni Zona de cuidado** (GH5), **y Historial con más columnas** (decisión del usuario). INV6 agregó después la copia, solo para descargar. | 23/11 (`docs/gestion-humana/inventario-diferencias.md`, filas 8 y 9); INV6 el 27/11 | **Sí, si es «tal cual».** El HTML tiene «Usuario», restaurar copia y Zona de cuidado (decisiones 18 y 19, § 4.1), y un historial más corto (preguntas 7, 9 y 10). El tema oscuro ya se igualó en INV1. |
 
 ## 5. Preguntas para Edwin
 
@@ -422,8 +460,11 @@ cercana es la del 17/11: el rol «Sistemas» (Fase 357, punto A). Hay que confir
    - torre y portátil cuentan como un solo «equipo de cómputo».
 
    ¿Las 4 quedan como en su HTML?
-3. **¿Hay datos reales cargados desde el 30/11**, en Talento humano o en el Inventario de SinCo? ¿Y en su HTML, en
-   algún computador? Si los hay en su HTML, ¿se suben a SinCo? Sería con su «Copia de seguridad», por la interfaz.
+3. **Datos reales.** En SinCo no hay (P0, 07/12): Talento humano está vacío, y el Inventario solo tiene lo de prueba
+   más 1 torre libre del 26/11, con solo el código.
+   - ¿Esa torre es real?
+   - ¿Tiene datos reales en su HTML, en algún computador?
+   - Si los tiene, ¿se suben a SinCo? Sería por la interfaz y con el OK del usuario sobre el archivo (decisión 16).
 4. **Inmuebles:** su HTML no los tiene. ¿Se quitan del Inventario?
 5. **¿Sistemas debe ver el cargo y el celular de la persona?** Su HTML los copia al agente; SinCo hoy no se los muestra.
 6. **¿Se quedan los ajustes de SinCo a sus reglas?**
@@ -432,14 +473,17 @@ cercana es la del 17/11: el rol «Sistemas» (Fase 357, punto A). Hay que confir
 7. **El «Usuario» del Inventario:** ¿se llena solo con la cuenta de SinCo, o lo escribe cada uno, como en su HTML?
 8. **Los cambios de SinCo en Talento humano** (§ 2.4): ¿se quedan el salario y la sede obligatorios, y los tamaños para
    celular?
-9. **«Zona de cuidado» y «Restaurar copia»** (borrar todo y reemplazar todo): ¿los quiere en SinCo? La recomendación es
-   dejarlos solo al administrador completo, con un respaldo antes, o no ponerlos.
+9. **«Zona de cuidado» y «Restaurar copia»** (borrar todo y reemplazar todo): el usuario decidió no tenerlos
+   (decisiones 19 y 18 del 27/11). ¿Edwin los necesita? Si los necesita, solo el administrador completo y con un
+   respaldo antes.
 10. **Historial:** el de SinCo tiene más columnas (estado antes y después, y motivo). ¿Le sirve el suyo, más corto, o
     se guardan las 2 cosas?
 11. **Portada «¿A dónde quiere ir?»:** en SinCo, cada rol ve su tarjeta en el menú. ¿Le basta así?
 
 ## 6. Cómo se sigue
 
-1. El usuario revisa el plan y le hace las preguntas a Edwin (sobre todo de la 1 a la 4).
-2. Con su OK, se empieza por P0, en solo lectura.
-3. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.
+1. **P0 está hecho (07/12):** no hay datos reales (§ 3.2).
+2. El usuario le hace las preguntas a Edwin. **P1 no empieza hasta que Edwin responda las preguntas 1 a 4** (usuario,
+   07/12).
+3. Con las respuestas, se ajusta el plan y se sigue por P1, cada fase con su PR.
+4. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.
