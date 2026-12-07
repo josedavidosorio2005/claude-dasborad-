@@ -174,4 +174,58 @@ function diagnosticoChat16(db, campana, data, desde, hasta) {
   }) };
 }
 
-module.exports = { diagnosticoChat16, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };
+// Ocupación de WhatsApp, opción B (usuario, 07/12/2026), diagnóstico sin guardar: respuesta de chat_1 («1. Chats») -> por
+// asesor, el tiempo con AL MENOS UN chat abierto (varios a la vez cuentan una sola vez), dentro de su tiempo disponible
+// de cada día (conectado − auxiliares, agent_1). De cada chat solo se leen el asesor, el cierre y el tiempo con el asesor:
+// estuvo abierto de «cierre − time_on_agent» a «cierre». Nada del cliente.
+//  - bDiaSeg: unión del día completo, con tope en el disponible (cuenta también la noche de un chat que quedó abierto);
+//  - bJornadaSeg: lo mismo, pero solo entre el primer y el último movimiento de chats del asesor ese día, de 6:00 a 20:00.
+function _segFechaHora(v) {
+  const m = String(v == null ? '' : v).trim().match(/^(\d{4})-?(\d{2})-?(\d{2})[ T]?(\d{2}):?(\d{2}):?(\d{2})/);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null;
+}
+function unirIntervalos(l) {
+  const o = [];
+  for (const i of l.slice().sort((a, b) => a[0] - b[0])) { const q = o[o.length - 1]; if (q && i[0] <= q[1]) q[1] = Math.max(q[1], i[1]); else o.push(i.slice()); }
+  return o;
+}
+function _dentroDe(l, desde, hasta) { return l.reduce((t, i) => t + Math.max(0, Math.min(i[1], hasta) - Math.max(i[0], desde)), 0); }
+function diagnosticoChatsAbiertos(db, campana, data, desde, hasta) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  if (data.length && !data.some((r) => _v(r, 'time_on_agent') !== undefined && _v(r, 'date_close') !== undefined)) return { error: 'faltan date_close o time_on_agent' };
+  const asesores = new Map();
+  for (const f of listar(db, campana)) {
+    if (f.fecha < desde || f.fecha > hasta || /^\s*pruebas?\s*$/i.test(f.agente)) continue;
+    const k = normNombre(f.agente);
+    if (!asesores.has(k)) asesores.set(k, { agente: f.agente, base: {}, chats: [] });
+    const a = asesores.get(k);
+    a.base[f.fecha] = (a.base[f.fecha] || 0) + (f.baseSeg || 0);
+  }
+  let sinDato = 0, otros = 0, incoherentes = 0;
+  for (const r of data) {
+    const c = _segFechaHora(_v(r, 'date_close')), t = segundos(_v(r, 'time_on_agent')), ini = _segFechaHora(_v(r, 'date'));
+    const a = asesores.get(normNombre(nombreAsesor(_v(r, 'agent_name'))));
+    if (!a) { otros++; continue; }
+    if (c == null || t == null || t < 0) { sinDato++; continue; }
+    if (ini != null && c - t < ini - 60) incoherentes++; // el asesor no pudo tenerlo antes de que empezara
+    if (t > 0) a.chats.push([c - t, c]);
+  }
+  const L = require('../public/js/trafico-logic.js');
+  const mias = listar(db, campana).filter((f) => f.fecha >= desde && f.fecha <= hasta);
+  const llamadas = (fs) => L.ocupacionAgregar(fs, {}).promedio;
+  const filas = [...asesores.values()].map((a) => {
+    const union = unirIntervalos(a.chats);
+    const o = { agente: a.agente, chats: a.chats.length, baseSeg: 0, sumaSeg: a.chats.reduce((x, i) => x + i[1] - i[0], 0), bDiaSeg: 0, bJornadaSeg: 0, llamadasPct: llamadas(mias.filter((f) => f.agente === a.agente)) };
+    for (const [fecha, base] of Object.entries(a.base)) {
+      o.baseSeg += base;
+      const d0 = _segFechaHora(fecha + ' 00:00:00'), h6 = d0 + 6 * 3600, h20 = d0 + 20 * 3600;
+      const mov = a.chats.reduce((x, i) => x.concat(i), []).filter((p) => p >= h6 && p <= h20);
+      o.bDiaSeg += Math.min(base, _dentroDe(union, d0, d0 + 86400));
+      if (mov.length) o.bJornadaSeg += Math.min(base, _dentroDe(union, Math.min(...mov), Math.max(...mov)));
+    }
+    return o;
+  }).filter((o) => o.baseSeg > 0);
+  return { filas, chats: data.length, sinDato, otros, incoherentes, llamadasPct: llamadas(mias) };
+}
+
+module.exports = { diagnosticoChatsAbiertos, unirIntervalos, diagnosticoChat16, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };

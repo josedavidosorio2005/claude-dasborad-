@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.332.2 — Diciembre 2026
+
+- **ORLANT:** otra revisión de la ocupación de WhatsApp, solo para el administrador: cuánto tiempo tuvo cada asesor al menos
+  un chat abierto. No guarda nada.
+
 ## v1.332.1 — Diciembre 2026
 
 - **ORLANT:** primer paso de la ocupación de WhatsApp: una revisión, solo para el administrador, de cómo llega el tiempo de

@@ -24866,3 +24866,12 @@ dos veces, igual que el Flujo de Wolkvox.
 
 - Pedido de Edwin. Antes de montar hay que ver la unidad del tiempo en WhatsApp, así que primero va un diagnóstico de
   `chat_16` que no guarda nada. Lo que falta está en `docs/pendientes.md` («ORLANT: ocupación de WhatsApp»).
+
+## 07/12/2026 (lunes): ORLANT, ocupación de WhatsApp, unidad confirmada y diagnóstico de la opción B (v1.332.2)
+
+- **Unidad:** el tiempo de `chat_16` viene en horas:minutos:segundos. La fórmula A (Edwin) da **770 %** en noviembre (18.894 h
+  contra 2.453 h disponibles): suma la duración de cada chat aunque estén abiertos a la vez. El montaje (#1100) queda
+  en borrador hasta que Edwin decida.
+- **Opción B (pedido del usuario, solo lectura):** tiempo con al menos un chat abierto, una sola vez y dentro del disponible.
+  Como no se guarda la apertura de los chats, se vuelve a leer `chat_1`: `POST /api/wolkvox/diagnostico-ocupacion` con
+  `reporte: 'chat_1'`, 1 consulta por mes, en memoria, sin guardar.
