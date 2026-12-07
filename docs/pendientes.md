@@ -1035,8 +1035,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
      - ~~Revisar el 06/12 en «Salud del servidor» que el respaldo de las 3:15 haya subido bien~~ — **revisado el
        07/12:** respaldo del 06/12 a las 03:15, 183,6 MB, servicio `success` y `BACKUP_S3=OK` (primera subida con
-       `AES256`, desde 1.327.13). **Falta, en S3 (sin `aws` en este equipo y sin la Política 1 de IAM):** ver la
-       cabecera de cifrado del objeto y leerlo con el SDK.
+       `AES256`, desde 1.327.13).
+     - ~~Ver en S3 el cifrado del objeto~~ — **hecho el 07/12:** los respaldos del 06 y del 07/12 están cifrados con
+       `AES256` (verificado por el usuario en S3). **Falta:** leer uno con el SDK.
      - El admin maestro sigue con su hash de costo 10: vive en SSM y no se tocó. Para pasarlo a 12, generar uno nuevo
        con `node hash-password.js` y reemplazarlo en SSM. Lo hace el usuario.
      - Si algún día el ingreso pasa de 500 ms (`/api/health` → `bcrypt.ms`), bajar `COSTO_PRODUCCION` a 11 en
