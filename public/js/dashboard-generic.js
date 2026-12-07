@@ -1567,7 +1567,7 @@ function _gdMesDesdeMeses(){
 // tipo de grafica (no es un filtro) ni el tema.
 var GD_ESTADO_A_REINICIAR = [
   '_traficoEstado', '_traficoMesSincronizado', '_traficoSinDatosMesGlobal', '_traficoSubtabActivo', '_trafico', '_traficoAgregadoActual',
-  '_traficoWppEstado', '_traficoWppMesSincronizado', '_traficoWppSinDatosMesGlobal', '_traficoWppSubtabActivo', '_traficoWpp', '_traficoWppAgregadoActual', '_traficoOcupDatos',
+  '_traficoWppEstado', '_traficoWppMesSincronizado', '_traficoWppSinDatosMesGlobal', '_traficoWppSubtabActivo', '_traficoWpp', '_traficoWppAgregadoActual', '_traficoOcupDatos', '_traficoOcupWppDatos',
   '_tipificacionEstadoCompartido', '_tipificacionEstadoCanal', '_tipificacionMesSincronizado', '_tipificacionSinDatosMesGlobal', '_tipificacionOpciones', '_tipificacionMesesTarjetas',
   '_agendasEstado', '_agendasMesSincronizado', '_agendasSinDatosMesGlobal', '_agendasOpciones',
   '_inasistenciaEstado', '_inasistenciaOpciones', '_ecOpciones', '_eaOpciones', '_eaBusqueda', '_eaUltimoRanking', '_eaLinea',
@@ -1656,7 +1656,7 @@ function gdReiniciarFiltros(){
 // cliente esta abierto, se vuelve a armar con el mismo MES, MESES y pestaña
 // (si siguen existiendo). Sin el tablero abierto, solo se vacian las caches.
 function gdCachesDatos(){
-  return GD_ESTADO_A_REINICIAR.filter(function(n){ return /Opciones$/.test(n) || n === '_trafico' || n === '_traficoWpp' || n === '_traficoOcupDatos'; }); // Fase OC1: «Actualizar datos» relee la ocupación
+  return GD_ESTADO_A_REINICIAR.filter(function(n){ return /Opciones$/.test(n) || n === '_trafico' || n === '_traficoWpp' || n === '_traficoOcupDatos' || n === '_traficoOcupWppDatos'; }); // Fase OC1: «Actualizar datos» relee la ocupación (y la de WhatsApp)
 }
 async function gdDatosCambiaron(cliente){
   var g = (typeof window !== 'undefined') ? window : globalThis;

@@ -1336,14 +1336,22 @@ async function _traficoOcupacionWppFilas(campana){
 function _traficoOcupacionCard(id, promedio, etiqueta){
   return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(promedio == null ? '—' : promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">'+(etiqueta || 'Promedio ocupación llamadas')+'</div></div>';
 }
-// Recuadro «Promedio ocupación llamadas» al final de las tarjetas del Resumen (con los filtros del panel).
-async function _traficoOcupacion(i, campana, estado, mesesTarj){
+// Recuadro «Promedio ocupación llamadas» al final de las tarjetas del Resumen (con los filtros del panel). `pre` 'tww'
+// (07/12/2026): «Promedio ocupación WhatsApp», el mismo % general de su sub-pestaña «Ocupación» con las fechas del panel.
+var _traficoOcupVez = {};
+async function _traficoOcupacion(i, campana, estado, mesesTarj, pre){
+  pre = pre || 'tv';
   if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
-  var kpisEl = document.getElementById('tv-kpis-'+i);
+  var kpisEl = document.getElementById(pre+'-kpis-'+i);
   if(!kpisEl) return;
-  var filas = await _traficoOcupacionFilas(campana);
-  var tarj = ocupacionAgregar(filas, { desde: estado.desde, hasta: estado.hasta, meses: mesesTarj || [], granularidad: 'mes' });
-  if(!document.getElementById('tv-ocup-res-'+i)) kpisEl.insertAdjacentHTML('beforeend', _traficoOcupacionCard('tv-ocup-res-'+i, tarj.promedio));
+  var esWpp = pre === 'tww', id = pre+'-ocup-res-'+i, desde = estado.desde, hasta = estado.hasta;
+  var vez = _traficoOcupVez[id] = (_traficoOcupVez[id] || 0) + 1;
+  var filas = esWpp ? await _traficoOcupacionWppFilas(campana) : await _traficoOcupacionFilas(campana);
+  // Cambió el filtro o el panel mientras llegaban los datos: lo dibuja la llamada más nueva.
+  if(vez !== _traficoOcupVez[id] || document.getElementById(pre+'-kpis-'+i) !== kpisEl) return;
+  var op = { desde: desde, hasta: hasta, meses: mesesTarj || [], granularidad: 'mes' };
+  var tarj = esWpp ? ocupacionWhatsappAgregar(filas, op) : ocupacionAgregar(filas, op);
+  if(!document.getElementById(id)) kpisEl.insertAdjacentHTML('beforeend', _traficoOcupacionCard(id, tarj.promedio, esWpp ? 'Promedio ocupación WhatsApp' : ''));
 }
 // Fase OC6 (Edwin, 03/12/2026; revierte la parte por línea de OC4): sub-pestaña «Ocupación» solo con el filtro de
 // meses. Arriba la ocupación general por mes, en el tiempo; abajo una línea con los asesores en el eje X (nombre

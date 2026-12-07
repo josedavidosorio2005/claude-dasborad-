@@ -24913,3 +24913,10 @@ dos veces, igual que el Flujo de Wolkvox.
 - **#1102 (v1.333.1)** mergeado y en producción. Los meses cargados con Excel se revisaron en producción, solo lectura: sin
   daño. No se recargó nada.
 - **Queda para Edwin:** el AHT de WhatsApp de Aurora (julio a noviembre) y de Hospital La María (agosto).
+
+## 07/12/2026 (lunes): ORLANT, tarjeta «Promedio ocupación WhatsApp» (v1.334.0)
+
+- En Tráfico de WhatsApp › Flujo de WhatsApp, después de «Tasa de abandono», igual a la de llamadas. Es el % general de la
+  opción B (el de «Ocupación») con el Desde/Hasta y los meses del panel. Solo ORLANT.
+- Usa la misma función de la tarjeta de llamadas. De paso: si se cambia el filtro mientras llegan los datos, vale el último;
+  y «Actualizar datos» vuelve a pedir la ocupación de WhatsApp, que antes se quedaba con la primera lectura.

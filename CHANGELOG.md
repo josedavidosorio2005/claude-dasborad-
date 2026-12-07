@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.0 — Diciembre 2026
+
+- **ORLANT, Flujo de WhatsApp:** tarjeta nueva «Promedio ocupación WhatsApp», después de «Tasa de abandono». Cambia con los
+  filtros de fecha.
+
 ## v1.333.1 — Diciembre 2026
 
 Arreglos al subir archivos de Excel:
