@@ -24674,3 +24674,36 @@ administrador, sin reintentos).
 
 **Pendiente con Edwin:** si muchas «otro» son transferencias entre colas de ORLANT, el total de las 3 colas las cuenta
 dos veces, igual que el Flujo de Wolkvox.
+
+## 07/12/2026 (lunes): plan de Gestión humana y Sistemas desde cero (solo docs, sin código)
+
+- **Pedido (usuario, 07/12):** Edwin pide volver a montar desde cero «Gestión humana» y «Sistemas» (Inventario de
+  activos tecnológicos) tal cual su HTML, porque lo actual «quedó mal montado y se dañó con vínculos entre los dos».
+  Hoy solo el plan, en `docs/plan-gh-sistemas-desde-cero.md`, con un PR de solo docs.
+- **El HTML** (`Plataforma_InConexion (2).html`, en el equipo del usuario) no entró al repo ni se editó.
+  - Tiene la misma huella SHA-256 que la copia del 23/11 (`docs/gestion-humana/Plataforma_InConexion.html`, ignorada
+    por git): es el mismo archivo.
+  - Se leyó en una copia fuera del repo, separando sus 2 apps sin ejecutarlas.
+  - De la plantilla con datos reales (`SEED_RAW`) solo se miró la forma (columnas y conteos), nunca valores.
+- **Hallazgos:**
+  - Talento humano ya es el código de Edwin (GH1–GH3). El Inventario es una versión propia de SinCo (9 tablas y
+    37 rutas) que imita su apariencia.
+  - **Roto:** `equiposSistemas` de Talento humano busca el Inventario en el navegador, donde en SinCo nunca está, y al
+    registrar un retiro siempre dice «sin elementos pendientes en Sistemas».
+  - **Distinto:** en el HTML, los agentes salen solos de Gestión humana; se entrega solo desde Agentes, uno por tipo
+    contando lo que la persona ya tiene; las actas solo se hacen al entregar y al recibir. Las reglas de las Novedades
+    de GH están escritas 2 veces (código de Edwin y `server/gh-novedades.js`).
+- **Propuesta:** fases P0–P6.
+  - P0: respaldo y conteo, solo lectura.
+  - P1: el Inventario generado del HTML sin `SEED_RAW`.
+  - P2: guardado en el servidor por secciones, con versión y 409.
+  - P3: vínculo por el servidor con lo mínimo y en solo lectura, que arregla el retiro.
+  - P4: convertir los datos o empezar vacío.
+  - P5: retirar el Inventario de SinCo sin borrar tablas.
+  - P6: Talento humano regenerado.
+- **Decisiones viejas:** el HTML no reabre «cada elemento por separado» (18/11 y parte 5). Sí cambia los agentes a
+  mano, la entrega desde el elemento, las actas automáticas y el aviso por cédula sin Gestión humana. «16» no apareció
+  en la bitácora: queda por confirmar con el usuario.
+- **Preguntas para Edwin:** 11, en § 5 del plan.
+- **Sin cambios** en código, base, SSM ni producción. El último conteo conocido de datos es del 30/11 (0 empleados;
+  Inventario solo con lo de prueba): se repite en P0.
