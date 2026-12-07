@@ -10,6 +10,7 @@ var _umbralesAll = [];       // todas las filas
 var _editingUmbralId = null; // id en edicion, o null
 
 async function renderUmbralesSection(){
+  if(typeof _gdUmbralesOlvidar === 'function') _gdUmbralesOlvidar(); // Lentitud 07/12: el tablero vuelve a pedirlos
   try{
     _umbralesAll = (await apiRequest('GET','/umbrales')) || [];
   }catch(e){ _umbralesAll = []; showToast('No se pudo cargar los umbrales: '+e.message); }

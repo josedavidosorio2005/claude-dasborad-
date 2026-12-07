@@ -48,10 +48,22 @@ function _gdFmt(v, formato){
 // color que existian antes (k.semaforo binario, barra de meta hardcodeada,
 // promedio de Calidad hardcodeado): todas pasan ahora por _gdSemaforoColor.
 var _gdUmbrales = [];
-async function _gdCargarUmbrales(){
-  try{ _gdUmbrales = (await apiRequest('GET','/umbrales')) || []; }
-  catch(e){ _gdUmbrales = []; }
-  return _gdUmbrales;
+// Lentitud 07/12/2026: al abrir un tablero, _gdBootstrap y loadCalData (Calidad) los pedían dos veces casi a la vez.
+// Se reusa la misma petición (en curso o de hace menos de 3 s); la pantalla Umbrales la olvida al cargar, guardar o
+// borrar (renderUmbralesSection), así que un cambio de umbral se sigue viendo al instante.
+var _gdUmbralesTarea = null, _gdUmbralesHora = 0;
+function _gdUmbralesOlvidar(){ _gdUmbralesTarea = null; }
+function _gdCargarUmbrales(){
+  var ahora = Date.now();
+  if(_gdUmbralesTarea && ahora - _gdUmbralesHora < 3000) return _gdUmbralesTarea;
+  _gdUmbralesHora = ahora;
+  var tarea = (async function(){
+    try{ _gdUmbrales = (await apiRequest('GET','/umbrales')) || []; }
+    catch(e){ _gdUmbrales = []; if(_gdUmbralesTarea === tarea) _gdUmbralesTarea = null; }
+    return _gdUmbrales;
+  })();
+  _gdUmbralesTarea = tarea;
+  return tarea;
 }
 // Identificador de metrica: k.metrica explicito si existe (recomendado), si
 // no se deriva del titulo. Logica pura compartida en semaforo-logic.js (con
