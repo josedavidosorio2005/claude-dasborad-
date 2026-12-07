@@ -24906,3 +24906,10 @@ dos veces, igual que el Flujo de Wolkvox.
 - **Sin cambios a propósito:** las fechas de WhatsApp (mes primero) y sus porcentajes calculados.
 - **Punto 6:** cerrado; ninguna falla desde el 04/12.
 - **Pruebas:** `deuda07dic-lectores-excel.test.js` (18).
+
+## 07/12/2026 (lunes): cierre del día (producción 1.333.1)
+
+- **ORLANT, ocupación de WhatsApp:** las 5 consultas autorizadas salieron bien y la tabla mensual ya se le mandó a Edwin.
+- **#1102 (v1.333.1)** mergeado y en producción. Los meses cargados con Excel se revisaron en producción, solo lectura: sin
+  daño. No se recargó nada.
+- **Queda para Edwin:** el AHT de WhatsApp de Aurora (julio a noviembre) y de Hospital La María (agosto).
