@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.329.0 — Diciembre 2026
+
+- **«Inventario (nuevo)» ya guarda en SinCo** (sigue en prueba, solo para el administrador): lo que se registra queda
+  para todas las personas de Sistemas, y las actas firmadas en PDF van a la nube privada (hasta 8 MB).
+- Dos personas pueden trabajar a la vez sin borrarse los cambios. Si las dos cambian el mismo elemento, queda lo de
+  quien guardó primero y a la otra se le avisa.
+- Antes de un cambio grande («Restaurar» o «Reemplazar todo») queda guardada una copia, por si acaso. Sistemas sigue
+  usando el inventario de hoy.
+
 ## v1.328.0 — Diciembre 2026
 
 - **Inventario de sistemas, desde cero y tal cual el HTML de Edwin (en prueba):** el administrador ya ve la tarjeta

@@ -1,0 +1,85 @@
+// routes/inv-estado.js — P2 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026): guardado del Inventario de activos
+// tecnológicos de Edwin en el servidor (inv-estado.js) y sus actas firmadas en S3 privado (inv-archivos.js).
+// Administrador completo y SISTEMAS. Sin caché. La bitácora y los logs nunca llevan el contenido.
+'use strict';
+const express = require('express');
+const db = require('../db');
+const { requireActor, isFullAdmin } = require('../auth');
+const E = require('../inv-estado');
+const AR = require('../inv-archivos');
+const { wrap, actorLabel, logEvent } = require('./shared');
+
+const router = express.Router();
+router.use('/inv', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+function permitido(req, res) {
+  if (!E.puede(req.actor)) { res.status(403).json({ error: 'Solo Sistemas o el administrador' }); return false; }
+  return true;
+}
+function soloAdmin(req, res) {
+  if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return false; }
+  return true;
+}
+
+// ?rev=: lo que ya tiene quien pregunta. Si nadie ha guardado desde entonces, no se manda todo otra vez.
+router.get('/inv/estado', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const secciones = E.leerTodo(db);
+  const rev = E.revision(secciones);
+  if (req.query.rev === String(rev)) return res.json({ igual: true });
+  res.json({ secciones, yo: req.actor.user, actasActivas: !!AR.bucket() });
+}));
+
+router.put('/inv/estado', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const r = E.guardar(db, req.body, actorLabel(req.actor));
+  if (r.status === 409) return res.status(409).json({ error: r.error, secciones: r.secciones });
+  if (r.status !== 200) return res.status(r.status).json({ error: r.error });
+  if (r.respaldo) logEvent('INVENTARIO_CAMBIO_GRANDE', { nombre: 'inventario de sistemas', user: '-', rol: 'inventario' }, actorLabel(req.actor), r.afectados + ' registros quitados o cambiados en un solo guardado; quedó la copia ' + r.respaldo);
+  res.json({ versiones: r.versiones });
+}));
+
+// ── Actas firmadas en S3 privado (apagado sin ACTAS_S3_BUCKET) ──
+// El cliente S3 de pruebas lo pone solo el test (app.locals.invS3Cliente); en producción es el real.
+const s3 = (req) => ({ cliente: req.app.locals.invS3Cliente });
+const fallaS3 = (res, que, e) => { console.error('[inv] no se pudo ' + que + ' en S3: ' + (e && e.name)); res.status(502).json({ error: 'No se pudo ' + que + ' el acta firmada. Intenta de nuevo.' }); };
+
+router.post('/inv/archivos', requireActor, wrap(async (req, res) => {
+  if (!permitido(req, res)) return;
+  let r;
+  try { r = await AR.subir(db, req.body, actorLabel(req.actor), s3(req)); } catch (e) { return fallaS3(res, 'guardar', e); }
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.status(r.status).json(r.archivo);
+}));
+
+router.get('/inv/archivos/:id', requireActor, wrap(async (req, res) => {
+  if (!permitido(req, res)) return;
+  let r;
+  try { r = await AR.leerArchivo(db, String(req.params.id || ''), s3(req)); } catch (e) { return fallaS3(res, 'traer', e); }
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.json(r.archivo);
+}));
+
+router.delete('/inv/archivos/:id', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const r = AR.borrar(db, String(req.params.id || ''), actorLabel(req.actor));
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.json({ borrado: r.borrado });
+}));
+
+// Quién guardó y cuándo (sin contenido), y las copias de antes de un cambio grande. Solo el administrador.
+router.get('/inv/bitacora', requireActor, wrap((req, res) => {
+  if (!soloAdmin(req, res)) return;
+  res.json(E.bitacora(db, req.query.limite));
+}));
+router.get('/inv/respaldos', requireActor, wrap((req, res) => {
+  if (!soloAdmin(req, res)) return;
+  res.json(E.respaldos(db));
+}));
+router.get('/inv/respaldos/:id', requireActor, wrap((req, res) => {
+  if (!soloAdmin(req, res)) return;
+  const d = /^[1-9]\d{0,9}$/.test(String(req.params.id)) ? E.respaldo(db, Number(req.params.id)) : null;
+  if (!d) return res.status(404).json({ error: 'No existe esa copia' });
+  res.json(d);
+}));
+
+module.exports = router;

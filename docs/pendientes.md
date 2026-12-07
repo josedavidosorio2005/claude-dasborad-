@@ -439,8 +439,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 - **Gestión humana y Sistemas desde cero, tal cual su HTML** (anotado el 07/12/2026) — Prioridad ALTA. Edwin dice
   que lo actual quedó mal montado y se dañó con los vínculos entre los dos.
-  - **Edwin respondió el 07/12** («tal cual» en TODO) y las fases empezaron: P1 hecha (v1.328.0) → P2 → P3 y P6 → P4
-    → P5.
+  - **Edwin respondió el 07/12** («tal cual» en TODO) y las fases empezaron: P1 y P2 hechas (v1.329.0) → P3 y P6
+    → P4 → P5.
   - **Plan:** [`docs/plan-gh-sistemas-desde-cero.md`](plan-gh-sistemas-desde-cero.md).
   - **Roto hoy (lo arregla P3):** al registrar un retiro, Talento humano siempre dice «sin elementos pendientes en Sistemas», aunque
     la persona tenga equipos.
@@ -448,7 +448,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     - no hay datos reales: Talento humano tiene 0 empleados, y el Inventario solo lo de prueba (Edwin confirmó que la
       torre del 26/11 tampoco es real);
     - copias `.json` fuera del repo.
-  - Cómo se cierra: fases P2–P6, cada una con su PR.
+  - Cómo se cierra: fases P3–P6, cada una con su PR.
 
 - **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
   - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».

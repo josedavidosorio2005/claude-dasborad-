@@ -571,7 +571,7 @@ function vSettings(){
   let size=0;try{size=(INV_STORE.getItem(LS)||'').length}catch(e){}
   $('#view').innerHTML=header('Ajustes y datos','Listas desplegables, importación y exportación de Excel y copias de seguridad.','')+`<div class="grid set">
    <div class="card"><h3>Usuario</h3><p>Nombre que queda registrado en el historial de movimientos.</p><div class="f"><input id="usr" value="${esc(DB.user)}" placeholder="Ej.: Sistemas - Juan Pérez"></div></div>
-   <div class="card"><h3>Copia de seguridad</h3><p>Versión de prueba: todavía no guarda, y lo que registres se pierde al cerrar (${(size/1024).toFixed(0)} KB). Descarga una copia si quieres conservarlo.</p><div class="btns"><button class="btn pri" ${A('backupJSON')}>Descargar copia (.json)</button><button class="btn" ${A('pickFile','fileJson')}>Restaurar copia</button></div><p style="margin-top:12px">Última copia: <b style="color:#fff">${DB.lastBackup?esc(fmtDT(DB.lastBackup)):'nunca'}</b></p></div>
+   <div class="card"><h3>Copia de seguridad</h3><p>Los datos se guardan en SinCo (${(size/1024).toFixed(0)} KB), para todas las personas de Sistemas. Descarga una copia cuando quieras y restáurala si la necesitas.</p><div class="btns"><button class="btn pri" ${A('backupJSON')}>Descargar copia (.json)</button><button class="btn" ${A('pickFile','fileJson')}>Restaurar copia</button></div><p style="margin-top:12px">Última copia: <b style="color:#fff">${DB.lastBackup?esc(fmtDT(DB.lastBackup)):'nunca'}</b></p></div>
    <div class="card"><h3>Excel</h3><p>Exporta todo el inventario con la estructura de la plantilla, o importa un archivo con las mismas hojas.</p><div class="btns"><button class="btn pri" ${A('exportAll')}>${ic('xls')} Exportar inventario</button></div>
      <div class="f" style="margin-top:14px"><label>Al importar</label><select id="impMode"><option value="merge">Combinar: actualizar por código y agregar nuevos</option><option value="replace">Reemplazar todo el inventario</option></select></div>
      <div class="btns" style="margin-top:10px"><button class="btn" ${A('pickFile','fileXlsx')}>Importar Excel</button></div></div>
@@ -1061,7 +1061,7 @@ function vPanel(){
   ${header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',
     `<button class="btn" ${A('exportAll')}>${ic('xls')} Excel</button><button class="btn" ${A('go','ingreso')}>${ic('ingreso')} Registrar ingreso</button>`,
     `<div class="pfilter"><span class="pfl">Ver gráficas de:</span><div class="pills">${panelTypes().map(([kk,l])=>`<button class="pillbtn ${t===kk?'on':''}" ${A('setPT',kk)}>${t===kk?'✓ ':''}${esc(l)}</button>`).join('')}</div></div>`)}
-  ${!DB.lastBackup?`<div class="banner"><span>Versión de prueba: todavía no guarda. Lo que registres se pierde al cerrar.</span><button class="btn sm" ${A('backupJSON')}>Descargar copia</button></div>`:''}
+  ${!DB.lastBackup?`<div class="banner"><span>Los datos se guardan en SinCo, para todas las personas de Sistemas. Si quieres una copia, descárgala aquí.</span><button class="btn sm" ${A('backupJSON')}>Descargar copia</button></div>`:''}
   <div class="grid kpis">${k.map(x=>`<div class="card kpi" ${A('go',x[0])}><div class="l">${ic(x[0])}${x[1]}</div><div class="v">${x[2]}</div><div class="d">${x[3]}</div></div>`).join('')}</div>
   <div class="grid two">
     ${card(`¿En qué estado están ${t==='admin'?'los equipos administrables':t?(fem(t)?'las ':'los ')+esc(tl.toLowerCase()):'los equipos y elementos'}?`,t==='admin'?'Servidores, switches, DVR/NVR, routers, access points y UPS: activos, disponibles, en mantenimiento, fuera de servicio o dados de baja.':`${esc(tl)}: cuántos están en uso, libres, en reparación, malos o dados de baja.${t&&!isEq(t)?' Las instaladas en un equipo toman el estado de ese equipo.':''}${!t?' Los administrables activos cuentan como en uso.':''}`,donut(est,elemW),`<span class="sum">${pct(est[0].value,tot)}% en uso · ${est[1].value} libres para entregar</span><button class="btn" ${A('goC','libres',t)}>Ver libres</button>`)}
@@ -1197,7 +1197,7 @@ async function delTipo(sk){const t=DB.tipos.find(x=>x.key===sk);if(DB[sk]&&DB[sk
 const IDB=SINCO_INV.archivos();/* SinCo: en vez de IndexedDB */
 const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 const dataToBlob=d=>SINCO_INV.dataABlob(d);/* SinCo: la CSP no deja pedir data: con fetch */
-async function openFile(fileId,name){try{const b=await IDB.get(fileId);if(!b){toast('No se encontró el archivo en este navegador.',true);return}
+async function openFile(fileId,name){try{const b=await IDB.get(fileId);if(!b){toast('No se encontró el acta firmada en SinCo.',true);return}
   const url=URL.createObjectURL(b);const w=window.open(url,'_blank');if(!w)download(name||'acta.pdf',b);setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){toast('No se pudo abrir el archivo: '+e.message,true)}}
 /* ========= Elementos entregados a un agente ========= */
 const COMP_SERIAL={monitor:'serialm',teclado:'serialtcd',mouse:'serialmouse',diadema:''};
@@ -1260,9 +1260,9 @@ let UPL=null;
 function pickFirma(aid,keys,actaId){UPL={aid,keys:String(keys||'').split(',').filter(Boolean),actaId:actaId||''};$('#filePdf').click()}
 async function onPdf(file){if(!file||!UPL)return;const {aid,actaId}=UPL;let keys=UPL.keys;UPL=null;
   if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name)){toast('Solo se permiten archivos PDF.',true);return}
-  if(file.size>15*1024*1024){toast('El PDF pesa más de 15 MB. Escanéalo con menor resolución.',true);return}
+  if(file.size>8*1024*1024){toast('El PDF pesa más de 8 MB. Escanéalo con menor resolución.',true);return}
   const acta=actaId?DB.actas.find(x=>x.id===actaId):null;if(acta)keys=acta.items.map(i=>i.key);
-  const fileId='f'+uid();try{await IDB.put(fileId,file)}catch(e){toast('Este navegador no permite guardar archivos aquí. Abre el aplicativo directamente en Chrome o Edge.',true);return}
+  const fileId='f'+uid();try{await IDB.put(fileId,file)}catch(e){toast('No se pudo guardar el acta firmada: '+e.message,true);return}
   const a=findAg(aid);keys.forEach(k=>DB.firmas.push({id:uid(),agenteId:aid,itemKey:k,fileId,fileName:file.name,size:file.size,fecha:nowLocal(),actaId:actaId||''}));
   if(acta){acta.firmada={fileId,fileName:file.name,size:file.size,fecha:nowLocal()}}
   log('Acta firmada subida','agente',a?a.cedula:'',`${file.name} · ${keys.length} elemento(s)${acta?' · '+acta.numero:''}`);save();
@@ -1401,6 +1401,9 @@ function vInventario(){const ts=invTypes();
     <div class="btns"><button class="btn sm">Ver detalle</button></div></div>`}).join('')}</div>`}
 function openInventario(){if(inInv(CUR))closeInv();else go('inventario')}
 function openInvTab(){let w=null;try{w=window.open(location.href.split('#')[0]+'#inventario','_blank')}catch(e){}if(!w)toast('El navegador no permitió abrir otra pestaña.',true)}
+/* varias pestañas abiertas: mantener los datos sincronizados */
+window.addEventListener('storage',e=>{if(e.key===LS&&e.newValue){try{DB=Object.assign(blankDB(),JSON.parse(e.newValue));applyCustom();render()}catch(err){}}});
+
 /* ========= Delegación de clics: todos los botones ========= */
 const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};
 const acGoLate=()=>{ACUI.est='late';go('actas')};

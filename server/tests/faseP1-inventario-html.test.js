@@ -117,32 +117,21 @@ test('seguridad: los textos de las personas que se pintaban sin pasar por esc()'
 });
 
 // ── El adaptador (inventario-api.js, a mano) ──
-test('el adaptador: guarda en memoria, la preferencia del menú en el navegador y nada de Gestión humana', () => {
-  const nav = {};
-  const a = api.crearAlmacen({ getItem: (k) => (k in nav ? nav[k] : null), setItem: (k, v) => { nav[k] = v; } });
-  assert.equal(a.getItem(api.LLAVE), null);
-  a.setItem(api.LLAVE, '{"v":2}');
-  assert.equal(a.getItem(api.LLAVE), '{"v":2}');
-  a.setItem(api.PREFERENCIA, '{"x":1}');
-  assert.equal(a.getItem(api.PREFERENCIA), '{"x":1}');
-  a.setItem('inconexion_gh_empleados_v1', '[1]');
-  assert.equal(a.getItem('inconexion_gh_empleados_v1'), null);
-  assert.equal(a.getItem('__proto__'), null);
-  assert.deepEqual(Object.keys(nav), [api.PREFERENCIA], 'en el navegador solo queda la preferencia del menú');
-  assert.equal(api.crearAlmacen({ getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); } }).getItem(api.PREFERENCIA), null);
-});
-
 test('el adaptador: los archivos siempre son PDF (un archivo de una copia no se abre como página)', async () => {
   const b = await api.dataABlob('data:text/html;base64,' + Buffer.from('<script>1</script>').toString('base64'));
   assert.equal(b.type, 'application/pdf');
   assert.equal(await b.text(), '<script>1</script>');
   for (const malo of ['https://ejemplo', 'data:text/html,hola', '', null]) await assert.rejects(api.dataABlob(malo), /archivo no válido/);
-  const ar = api.crearArchivos();
-  assert.equal(await ar.get('f1'), undefined);
-  await ar.put('f1', new Blob(['x'], { type: 'text/html' }));
-  assert.equal((await ar.get('f1')).type, 'application/pdf');
+  const pedidos = [];
+  const ar = api.crearArchivos({ aBase64: () => 'JVBERi0=', api: (m, r, c) => { pedidos.push([m, r, c]); return m === 'GET' ? (r.endsWith('/f1') ? Promise.resolve({ base64: 'JVBERi0=' }) : Promise.reject(Object.assign(new Error('no'), { status: r.endsWith('/f2') ? 404 : 502 }))) : Promise.resolve({}); } });
+  await ar.put('f1', { name: 'acta.html', type: 'text/html' });
+  assert.deepEqual(pedidos[0], ['POST', '/inv/archivos', { id: 'f1', nombre: 'acta.html', base64: 'JVBERi0=' }]);
+  const pdf = await ar.get('f1');
+  assert.deepEqual([pdf.type, await pdf.text()], ['application/pdf', '%PDF-']);
+  assert.equal(await ar.get('f2'), undefined, 'ya no está');
+  await assert.rejects(ar.get('f3'), 'un error del servidor no es «no está»');
   await ar.del('f1');
-  assert.equal(await ar.get('f1'), undefined);
+  assert.deepEqual(pedidos.at(-1).slice(0, 2), ['DELETE', '/inv/archivos/f1']);
 });
 
 test('el adaptador: una copia .json con códigos internos alterados no se restaura', () => {
@@ -156,21 +145,26 @@ test('el adaptador: una copia .json con códigos internos alterados no se restau
   assert.ok(app.includes('SINCO_INV.revisarCopia(d);'), 'se revisa antes de preguntar');
 });
 
-test('sin SinCo (suelta) no carga la app', () => {
+test('sin SinCo (suelta) no carga la app; dentro, primero lee del servidor', async () => {
   const src = leer('gestion-humana', 'inventario-api.js');
-  const view = { innerHTML: '', firstChild: { textContent: '' } };
-  const cargados = [];
-  const doc = { getElementById: (id) => (id === 'view' ? view : null), createElement: () => ({}), body: { appendChild: (s) => cargados.push(s.src) } };
-  const suelta = { localStorage: {} }; suelta.parent = suelta;
-  vm.runInNewContext(src, { window: suelta, document: doc, location: { search: '' } });
-  assert.equal(view.firstChild.textContent, 'Abre el Inventario desde SinCo (menú principal).');
-  assert.deepEqual(cargados, []);
-  const dentro = { localStorage: {}, parent: { apiRequest() {} } };
-  vm.runInNewContext(src, { window: dentro, document: doc, location: { search: '?v=1' } });
-  return new Promise((ok) => setImmediate(ok)).then(() => {
-    assert.deepEqual(cargados, ['inventario-app.js?v=1'], 'primero la app; el vínculo, cuando termina de cargar');
-    assert.ok(dentro.INV_STORE && dentro.SINCO_INV);
-  });
+  const abrir = async (win) => {
+    const view = { innerHTML: '', firstChild: { textContent: '' } };
+    const cargados = [];
+    const doc = { getElementById: (id) => (id === 'view' ? view : null), createElement: () => ({}), body: { appendChild: (s) => cargados.push(s.src) } };
+    vm.runInNewContext(src, { window: win, document: doc, location: { search: '?v=1' } });
+    await new Promise((ok) => setTimeout(ok, 5));
+    return { texto: view.firstChild.textContent, cargados };
+  };
+  const ventana = (apiRequest) => ({ localStorage: {}, addEventListener() {}, parent: { apiRequest } });
+  const suelta = ventana(); suelta.parent = suelta;
+  assert.deepEqual(await abrir(suelta), { texto: 'Abre el Inventario desde SinCo (menú principal).', cargados: [] });
+  const dentro = ventana((m, r) => Promise.resolve({ m, r, yo: 'admin', secciones: { torre: { valor: '[{"id":"t1"}]', version: 3 } } }));
+  assert.deepEqual((await abrir(dentro)).cargados, ['inventario-app.js?v=1'], 'primero la app; el vínculo, cuando termina de cargar');
+  assert.deepEqual(JSON.parse(dentro.INV_STORE.getItem(api.LLAVE)), { v: 2, torre: [{ id: 't1' }], user: '', lastBackup: '' });
+  assert.ok(dentro.SINCO_INV);
+  const no = await abrir(ventana(() => Promise.reject(Object.assign(new Error('x'), { status: 403 }))));
+  assert.deepEqual(no, { texto: 'No tienes acceso al Inventario.', cargados: [] });
+  assert.match((await abrir(ventana(() => Promise.reject(new Error('sin red'))))).texto, /^No se pudo abrir el Inventario: sin red\./);
 });
 
 // ── SinCo: la tarjeta y la ventana ──

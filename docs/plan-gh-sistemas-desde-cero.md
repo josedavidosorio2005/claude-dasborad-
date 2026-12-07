@@ -385,7 +385,7 @@ retira como se retiró el anterior: sin borrar tablas.
     ninguno corrió. Además, una copia `.json` con los códigos internos alterados no se restaura, y los archivos que
     trae una copia solo se abren como PDF.
 
-**P2 — Guardar en el servidor (1 a 1½ días).**
+**P2 — Guardar en el servidor (1 a 1½ días). Hecho el 07/12 (v1.329.0).**
 - **Adaptador `INV_STORE`** (como `GH_STORE`): la llave `inventario_activos_inconexion_v1` va al servidor.
   - Tablas nuevas `inv_estado` e `inv_bitacora`, aparte de las de Gestión humana, para que cada una tenga sus permisos.
 - **El documento se parte por secciones:** cada tipo de elemento, agentes, asignaciones, actas, historial y listas.
@@ -394,6 +394,14 @@ retira como se retiró el anterior: sin borrar tablas.
 - **Actas firmadas** (su IndexedDB): van a S3 privado, en el bucket de actas que ya existe (`ACTAS_S3_BUCKET`). El tipo
   se revisa por el contenido (PDF) y el tope es de 8 MB.
 - Entran ADMIN y SISTEMAS, como hoy. Su «Usuario» lo escribe cada quien, como en su HTML (pregunta 7).
+- **Cómo quedó:**
+  - Solo viaja la sección que cambió. Si 2 personas guardan a la vez, se juntan los cambios registro por registro. Si
+    las 2 cambiaron el mismo elemento, queda el de la primera y a la otra se le avisa.
+  - Su código ya sabía tomar lo que guardaba «otra pestaña»: ahora toma así lo que guarda otra persona.
+  - Antes de un cambio grande (20 registros o más quitados o cambiados de una vez: «Restaurar», «Reemplazar todo»,
+    «Borrar todo»), el servidor deja una copia completa en `inv_respaldo`. Se recupera con «Restaurar copia».
+  - «Usuario» y la fecha de la última copia son de cada persona: quedan en su navegador. Los datos, nunca.
+  - La tarjeta sigue solo para el administrador hasta P4.
 
 **P3 — El vínculo por el servidor, con lo mínimo (1 día). Arregla lo roto.**
 - **Inventario ← Gestión humana:** una ruta de solo lectura (ADMIN y SISTEMAS).
@@ -531,5 +539,6 @@ retira como se retiró el anterior: sin borrar tablas.
 3. **Las fases van en orden,** cada una con su PR: P1 → P2 → P3 y P6 → P4 → P5.
    - P1: el Inventario de Edwin se abre en SinCo, vacío y sin guardar, solo para el administrador («Inventario
      (nuevo)»).
-   - Sigue P2: guardar en el servidor.
+   - P2: guarda en el servidor, para todas las personas de Sistemas. La tarjeta sigue solo para el administrador.
+   - Sigue P3 y P6: el vínculo con Gestión humana, que arregla el aviso del retiro.
 4. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.

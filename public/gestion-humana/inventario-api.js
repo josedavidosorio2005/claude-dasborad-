@@ -1,10 +1,13 @@
-// inventario-api.js — P1 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026). Escrito a mano (NO lo genera el script):
-// lo que el Inventario de Edwin (inventario-app.js e inventario-gh.js, generados) necesita de SinCo.
-//   - INV_STORE: lo que su código guardaba en localStorage. En P1, solo en memoria (en prueba: al cerrar se pierde);
-//   - SINCO_INV.archivos(): lo que guardaba en IndexedDB (los PDF firmados). En P1, también en memoria;
+// inventario-api.js — docs/plan-gh-sistemas-desde-cero.md (P1 y P2, 07/12/2026). Escrito a mano (NO lo genera el
+// script): lo que el Inventario de Edwin (inventario-app.js e inventario-gh.js, generados) necesita de SinCo.
+//   - INV_STORE: lo que su código guardaba en localStorage va al servidor (/api/inv/estado), por secciones con versión;
+//   - SINCO_INV.archivos(): lo que guardaba en IndexedDB (los PDF firmados) va a S3 privado (/api/inv/archivos);
 //   - SINCO_INV.revisarCopia(): antes de «Restaurar», que los códigos internos de la copia .json sean códigos;
 //   - SINCO_INV.CONFIRMAR: la confirmación de más de «Restaurar» y «Reemplazar todo» (Edwin, 07/12/2026).
-// Va dentro de una función: su código usa muchos nombres globales (inv…, INV…) y no se pueden repetir.
+// Dos personas a la vez: si la otra guardó antes (409), se juntan los cambios registro por registro y se vuelve a
+// guardar. Solo si las dos cambiaron lo mismo gana la que guardó primero, y a la otra se le avisa.
+// El servidor usa de aquí las secciones y revisarCopia (inv-estado.js): la regla es una sola.
+// Va dentro de una función: el código de Edwin usa muchos nombres globales (inv…, INV…) y no se pueden repetir.
 (function () {
   'use strict';
 
@@ -16,6 +19,20 @@
     plantilla: '<b>Confirma otra vez.</b> En SinCo la plantilla está vacía: se borran los elementos, los agentes, las actas y el historial, para <b>todas</b> las personas de Sistemas, y no se puede deshacer. ¿Restaurar?',
     excel: '<b>Confirma otra vez.</b> Se borra el inventario actual para <b>todas</b> las personas de Sistemas y queda solo lo que trae el Excel. No se puede deshacer. ¿Reemplazar todo?',
   };
+  var TEXTOS = {
+    error: 'No se pudo guardar en SinCo. Se intentará de nuevo con tu próximo cambio o al cerrar. ',
+    choque: 'Otra persona de Sistemas cambió lo mismo que tú y guardó primero. Tu último cambio no se guardó: ya ves lo que guardó la otra persona. Revísalo y hazlo de nuevo si hace falta. Si acabas de generar un acta, no la uses.',
+  };
+
+  // ── Las secciones del documento de Edwin que van al servidor ──
+  // `user` (el nombre que cada quien escribe en Ajustes) y `lastBackup` son de cada persona: quedan en su navegador.
+  var LISTAS = ['portatil', 'torre', 'monitor', 'diadema', 'teclado', 'mouse', 'tipos', 'admin', 'actas', 'firmas', 'agentes', 'asig', 'log'];
+  var OBJETOS = ['extra', 'baseMods', 'lists'];
+  var TIPO_PROPIO = /^t[a-z0-9]{1,20}$/; // los tipos de tecnología que crean las personas
+  function esObjeto(k) { return OBJETOS.indexOf(k) !== -1; }
+  function esSeccion(k) { return LISTAS.indexOf(k) !== -1 || esObjeto(k) || TIPO_PROPIO.test(k); }
+  function vacio(k) { return esObjeto(k) ? '{}' : '[]'; }
+  function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // Su código pinta sin esc() los códigos internos (los crea él mismo). Una copia .json alterada podría traer ahí código
   // que se ejecute: si un código no es de letras, números y _ . : -, la copia no se restaura.
@@ -40,39 +57,245 @@
     return Promise.resolve(new Blob([u], { type: 'application/pdf' }));
   }
 
-  // Misma forma que localStorage. `local`: el localStorage del navegador, solo para la preferencia del menú.
-  function crearAlmacen(local) {
-    var datos = {};
+  // ── Dos personas a la vez ──
+  // Los registros de una sección: código → texto. null si alguno no tiene código o está repetido.
+  function indice(texto) {
+    var v = JSON.parse(texto), m = new Map();
+    if (!Array.isArray(v)) { Object.keys(v).forEach(function (k) { m.set(k, JSON.stringify(v[k])); }); return m; }
+    for (var i = 0; i < v.length; i++) {
+      var id = v[i] && typeof v[i] === 'object' ? v[i].id || v[i].key : null;
+      if (!id || m.has(id)) return null;
+      m.set(id, JSON.stringify(v[i]));
+    }
+    return m;
+  }
+  // Junta lo mío (base → mio) con lo de otra persona (base → suyo). null: las dos cambiaron lo mismo.
+  function unir(base, mio, suyo) {
+    if (suyo === base || mio === suyo) return mio;
+    if (mio === base) return suyo;
+    var B = indice(base), M = indice(mio), S = indice(suyo);
+    if (!B || !M || !S) return null;
+    var choque = false, quedan = [], ini = [], fin = [], yaHubo = false;
+    S.forEach(function (s, id) {
+      if (!B.has(id)) { quedan.push([id, s]); return; } // nuevo de la otra persona
+      var b = B.get(id), m = M.get(id);
+      if (m === undefined) { if (s !== b) choque = true; return; } // yo lo quité
+      if (m !== b && s !== b && m !== s) choque = true;
+      quedan.push([id, s === b ? m : s]);
+    });
+    B.forEach(function (b, id) { if (!S.has(id) && M.has(id) && M.get(id) !== b) choque = true; }); // lo quitó y yo lo cambié
+    if (choque) return null;
+    // Los míos nuevos, al inicio o al final, como estaban (su historial y sus actas van de lo más nuevo a lo más viejo).
+    M.forEach(function (m, id) {
+      if (B.has(id)) yaHubo = true;
+      else if (!S.has(id)) (yaHubo ? fin : ini).push([id, m]);
+    });
+    var todo = ini.concat(quedan, fin);
+    if (Array.isArray(JSON.parse(suyo))) return '[' + todo.map(function (x) { return x[1]; }).join(',') + ']';
+    return '{' + todo.map(function (x) { return JSON.stringify(x[0]) + ':' + x[1]; }).join(',') + '}';
+  }
+
+  // ── INV_STORE: misma forma que localStorage ──
+  // opts: api(método, ruta, cuerpo) → Promise (error con .status y .data); local: el localStorage del navegador;
+  //   yo: la cuenta de SinCo; pintar(texto): la app toma ese documento (lo que su código hacía cuando otra pestaña
+  //   guardaba); ocupada(): hay una ventana abierta o alguien está escribiendo; alAviso(tipo, texto); esperaMs.
+  function crearAlmacen(opts) {
+    var esperaMs = opts.esperaMs === undefined ? 500 : opts.esperaMs;
+    // Por sección, en texto JSON: srv = lo último que se sabe del servidor; app = lo que tiene la app en pantalla;
+    // ahora = lo que debe quedar guardado (lo de la app y lo que guardaron otras personas).
+    var srv = {}, app = {}, ahora = {};
+    var timer = null, enVuelo = null, fallo = false, choques = 0, subiendo = 0, revisado = 0;
+    var llavePersona = LLAVE + '_persona_' + (opts.yo || ''), persona = { user: '', lastBackup: '' };
+    function aviso(tipo, texto) { if (opts.alAviso) opts.alAviso(tipo, texto || ''); }
+    function ocupada() { return subiendo > 0 || !!(opts.ocupada && opts.ocupada()); }
+    function de(o, k) { return tiene(o, k) ? o[k] : vacio(k); }
+    function guardadoDe(k) { return tiene(srv, k) ? srv[k].valor : vacio(k); }
+
+    function leerLocal(k) { try { return opts.local.getItem(k); } catch (e) { return null; } }
+    function ponerLocal(k, v) { try { opts.local.setItem(k, v); } catch (e) { /* navegador sin permiso: nada */ } }
+    function ponerPersona(d) { persona = { user: String((d && d.user) || ''), lastBackup: String((d && d.lastBackup) || '') }; }
+    try { ponerPersona(JSON.parse(leerLocal(llavePersona))); } catch (e) { /* nada */ }
+
+    function cargar(secciones) {
+      srv = {}; app = {}; ahora = {}; choques = 0; fallo = false;
+      Object.keys(secciones || {}).filter(esSeccion).forEach(function (k) {
+        srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 };
+        app[k] = ahora[k] = srv[k].valor;
+      });
+    }
+    // El documento de Edwin, armado con las secciones.
+    function documento() {
+      var ks = Object.keys(app);
+      if (!ks.length && !persona.user && !persona.lastBackup) return null;
+      return '{"v":2' + ks.map(function (k) { return ',' + JSON.stringify(k) + ':' + app[k]; }).join('') +
+        ',"user":' + JSON.stringify(persona.user) + ',"lastBackup":' + JSON.stringify(persona.lastBackup) + '}';
+    }
+    function getItem(k) {
+      if (k === LLAVE) return documento();
+      return k === PREFERENCIA ? leerLocal(k) : null;
+    }
+    function setItem(k, v) {
+      if (k === PREFERENCIA) { ponerLocal(k, v); return; }
+      if (k !== LLAVE) return; // nada más: el Inventario no escribe en Gestión humana
+      var d = JSON.parse(v), choque = false;
+      ponerPersona(d);
+      ponerLocal(llavePersona, JSON.stringify(persona));
+      // Las que trae y las que ya no trae (un tipo de tecnología que se eliminó: queda vacía).
+      Object.keys(d).filter(esSeccion).concat(Object.keys(app).filter(function (x) { return !tiene(d, x); })).forEach(function (x) {
+        var antes = de(app, x), nuevo = tiene(d, x) ? JSON.stringify(d[x]) : vacio(x);
+        if (nuevo === antes) return;
+        var u = unir(antes, nuevo, de(ahora, x));
+        if (u === null) choque = true;
+        else ahora[x] = u;
+        app[x] = nuevo;
+      });
+      if (choque) { Promise.resolve(enVuelo).then(perder); return; }
+      if (pendiente()) programar(esperaMs);
+    }
+
+    function pendiente() { return Object.keys(ahora).some(function (k) { return ahora[k] !== guardadoDe(k); }); }
+    function programar(ms) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; enviar(); }, ms);
+    }
+    // Manda todo lo que falta por guardar, en una sola petición que sale ya (al cerrar la sesión el token sigue vigente).
+    function enviar() {
+      if (enVuelo) return enVuelo;
+      var cambios = {}, pedido;
+      Object.keys(ahora).forEach(function (k) {
+        if (ahora[k] !== guardadoDe(k)) cambios[k] = { valor: ahora[k], version: tiene(srv, k) ? srv[k].version : 0 };
+      });
+      if (!Object.keys(cambios).length) return Promise.resolve();
+      fallo = false;
+      try { pedido = Promise.resolve(opts.api('PUT', '/inv/estado', { cambios: cambios })); } catch (e) { pedido = Promise.reject(e); }
+      enVuelo = pedido.then(function (r) {
+        choques = 0;
+        Object.keys(cambios).forEach(function (k) { srv[k] = { valor: cambios[k].valor, version: r.versiones[k] }; });
+        aviso('guardado');
+      }).catch(function (e) {
+        if (e && e.status === 409 && e.data && e.data.secciones) return juntar(e.data.secciones);
+        fallo = true; // se reintenta con el próximo cambio, al volver a la ventana o al cerrar: sin bucle
+        aviso('error', TEXTOS.error + ((e && e.message) || ''));
+      }).then(function () {
+        enVuelo = null;
+        if (!fallo && pendiente() && !timer) programar(choques ? 0 : esperaMs);
+        ponerAlDia();
+      });
+      return enVuelo;
+    }
+    // Otra persona guardó antes: se junta con lo mío y se vuelve a guardar.
+    function juntar(secciones) {
+      var u = {}, ks = Object.keys(secciones).filter(esSeccion);
+      choques += 1;
+      ks.forEach(function (k) { u[k] = unir(guardadoDe(k), de(ahora, k), String(secciones[k].valor)); });
+      if (choques > 5 || !ks.length || ks.some(function (k) { return u[k] === null; })) return perder();
+      ks.forEach(function (k) { srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 }; ahora[k] = u[k]; });
+    }
+    // Las dos cambiamos lo mismo: queda lo de la otra persona, completo (lo mío se guardaba todo junto).
+    function perder() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      return Promise.resolve(opts.api('GET', '/inv/estado')).then(function (r) {
+        cargar(r.secciones);
+        opts.pintar(documento());
+        aviso('choque', TEXTOS.choque);
+      }, function (e) {
+        fallo = true;
+        aviso('error', TEXTOS.error + ((e && e.message) || ''));
+      });
+    }
+    // Lleva a la pantalla lo que guardaron otras personas, cuando no interrumpe a quien trabaja. Puede esperar: lo que
+    // esta persona cambie mientras tanto se junta igual.
+    function ponerAlDia() {
+      var falta = Object.keys(ahora).some(function (k) { return ahora[k] !== de(app, k); });
+      if (!falta || ocupada()) return;
+      Object.keys(ahora).forEach(function (k) { app[k] = ahora[k]; });
+      opts.pintar(documento());
+    }
+    // Al volver a la ventana: lo que faltó por guardar, o lo nuevo de otras personas.
+    function revisar() {
+      if (enVuelo || timer) return Promise.resolve();
+      if (pendiente()) return enviar();
+      if (ocupada() || Date.now() - revisado < 15000) return Promise.resolve();
+      revisado = Date.now();
+      var rev = Object.keys(srv).reduce(function (n, k) { return n + srv[k].version; }, 0);
+      return Promise.resolve(opts.api('GET', '/inv/estado?rev=' + rev)).then(function (r) {
+        if (r.igual || enVuelo || pendiente() || ocupada()) return;
+        cargar(r.secciones);
+        opts.pintar(documento());
+      }).catch(function () { /* sin red: se vuelve a mirar después */ });
+    }
+    // Manda YA lo pendiente (al cerrar la ventana o salir).
+    function vaciar() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      return enVuelo ? enVuelo.then(function () { if (timer) { clearTimeout(timer); timer = null; } return enviar(); }) : enviar();
+    }
+    // Mientras sube un PDF no se cambia el documento debajo de su código: sigue con el acta cuando termina de subir.
+    function subida(promesa) {
+      subiendo += 1;
+      var listo = function () { setTimeout(function () { subiendo -= 1; }, 0); };
+      promesa.then(listo, listo);
+      return promesa;
+    }
+    return { cargar: cargar, getItem: getItem, setItem: setItem, vaciar: vaciar, revisar: revisar, subida: subida,
+      hayPendientes: function () { return !!enVuelo || !!timer || pendiente(); } };
+  }
+
+  // ── Las actas firmadas: misma forma que su IDB ──
+  // put(id, archivo), get(id) → archivo PDF | undefined, del(id). opts: api; aBase64(archivo) → Promise<texto>.
+  function crearArchivos(opts) {
+    var ruta = function (id) { return '/inv/archivos/' + encodeURIComponent(id); };
     return {
-      getItem: function (k) {
-        if (k === PREFERENCIA) { try { return local.getItem(k); } catch (e) { return null; } }
-        return Object.prototype.hasOwnProperty.call(datos, k) ? datos[k] : null;
+      put: function (id, b) {
+        var p = Promise.resolve(opts.aBase64(b)).then(function (b64) { return opts.api('POST', '/inv/archivos', { id: String(id), nombre: b.name || '', base64: b64 }); });
+        return opts.subida ? opts.subida(p) : p;
       },
-      setItem: function (k, v) {
-        if (k === PREFERENCIA) { try { local.setItem(k, v); } catch (e) { /* nada */ } return; }
-        if (k === LLAVE) datos[k] = String(v); // nada más: el Inventario no escribe en Gestión humana
+      get: function (id) {
+        return opts.api('GET', ruta(id)).then(function (r) { return dataABlob('data:application/pdf;base64,' + r.base64); },
+          function (e) { if (e && e.status === 404) return undefined; throw e; });
       },
+      del: function (id) { return opts.api('DELETE', ruta(id)); },
     };
   }
 
-  // Misma forma que su IDB: put(id, archivo), get(id) → archivo | undefined, del(id).
-  function crearArchivos() {
-    var m = {};
-    return {
-      put: function (id, b) { m[id] = b; return Promise.resolve(); },
-      get: function (id) { return Promise.resolve(m[id] && new Blob([m[id]], { type: 'application/pdf' })); },
-      del: function (id) { delete m[id]; return Promise.resolve(); },
-    };
+  // ── En el navegador: leer del servidor y después cargar la app de Edwin, en orden ──
+  function aBase64(blob) {
+    return new Promise(function (ok, ko) {
+      var r = new FileReader();
+      r.onload = function () { var s = String(r.result || ''); ok(s.slice(s.indexOf(',') + 1)); };
+      r.onerror = function () { ko(r.error); };
+      r.readAsDataURL(blob);
+    });
   }
-
-  // ── En el navegador: preparar y cargar la app de Edwin, en orden ──
   function mensaje(texto) {
     var v = document.getElementById('view');
     if (!v) return;
     v.innerHTML = '<div class="card" style="padding:24px" role="alert"></div>';
     v.firstChild.textContent = texto;
   }
-  function cargar(nombres) {
+  function alAviso(tipo, texto) {
+    if (tipo === 'choque' && typeof window.modal === 'function') {
+      window.modal('Otra persona guardó primero', '<p style="margin:0" role="alert"></p>', '<button class="btn pri" data-act="closeModal">Entendido</button>', true);
+      document.querySelector('#mbody p').textContent = texto;
+      return;
+    }
+    var el = document.getElementById('inv-aviso');
+    if (!el) {
+      if (!texto) return;
+      el = document.createElement('div');
+      el.id = 'inv-aviso';
+      el.setAttribute('role', 'alert');
+      el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:min(620px,calc(100vw - 32px));' +
+        'background:var(--card2);border:1px solid var(--bad);color:var(--ink);padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.45';
+      document.body.appendChild(el);
+    }
+    el.textContent = texto;
+    el.hidden = !texto;
+  }
+  function ocupada() {
+    var abierta = function (id) { var e = document.getElementById(id); return !!e && !e.classList.contains('hide'); };
+    return abierta('modal') || abierta('ask') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  }
+  function cargarApp(nombres) {
     return nombres.reduce(function (antes, n) {
       return antes.then(function () {
         return new Promise(function (ok, ko) {
@@ -86,18 +309,29 @@
     }, Promise.resolve());
   }
   function arrancar() {
-    var enSinco = false;
-    try { enSinco = window.parent !== window && typeof window.parent.apiRequest === 'function'; } catch (e) { enSinco = false; }
-    if (!enSinco) { mensaje('Abre el Inventario desde SinCo (menú principal).'); return; }
-    window.INV_STORE = crearAlmacen(window.localStorage);
-    window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob, archivos: crearArchivos };
-    cargar(['inventario-app.js', 'inventario-gh.js']).catch(function (e) {
-      mensaje('No se pudo abrir el Inventario: ' + e.message + '. Cierra y vuelve a intentarlo.');
+    var padre = null;
+    try { padre = window.parent !== window && typeof window.parent.apiRequest === 'function' ? window.parent : null; } catch (e) { padre = null; }
+    if (!padre) { mensaje('Abre el Inventario desde SinCo (menú principal).'); return Promise.resolve(); }
+    var api = function (m, p, b) { return padre.apiRequest(m, p, b); };
+    return api('GET', '/inv/estado').then(function (r) {
+      var almacen = crearAlmacen({ api: api, local: window.localStorage, yo: r.yo, alAviso: alAviso, ocupada: ocupada,
+        // Su código ya sabe tomar el documento que guardó «otra pestaña»: aquí, otra persona.
+        pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc })); } });
+      almacen.cargar(r.secciones);
+      window.INV_STORE = almacen;
+      window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob,
+        archivos: function () { return crearArchivos({ api: api, aBase64: aBase64, subida: almacen.subida }); } };
+      window.addEventListener('focus', almacen.revisar);
+      window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
+      return cargarApp(['inventario-app.js', 'inventario-gh.js']);
+    }).catch(function (e) {
+      mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { LLAVE: LLAVE, PREFERENCIA: PREFERENCIA, CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob, crearAlmacen: crearAlmacen, crearArchivos: crearArchivos };
+    module.exports = { LLAVE: LLAVE, PREFERENCIA: PREFERENCIA, CONFIRMAR: CONFIRMAR, TEXTOS: TEXTOS, LISTAS: LISTAS, OBJETOS: OBJETOS, esSeccion: esSeccion, esObjeto: esObjeto, vacio: vacio,
+      revisarCopia: revisarCopia, dataABlob: dataABlob, unir: unir, crearAlmacen: crearAlmacen, crearArchivos: crearArchivos };
   } else {
     arrancar();
   }
