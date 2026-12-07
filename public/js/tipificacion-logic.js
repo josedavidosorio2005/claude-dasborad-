@@ -9,6 +9,8 @@
 
 // fecha-limites-logic.js: global en el navegador, require() en Node --
 // ver ese archivo para el criterio de "fecha futura".
+// trafico-logic.js: global en el navegador (index.html lo carga antes), require() en Node.
+var _tipificacionTraficoLogica = (typeof require === 'function') ? require('./trafico-logic.js') : (typeof window !== 'undefined' ? window : this);
 var _tipificacionFechaLimites = (typeof require === 'function') ? require('./fecha-limites-logic.js') : (typeof window !== 'undefined' ? window : this);
 // texto-formato-logic.js (Fase 87, tema C): mismo doble modo, para que
 // tipificacionEtiqueta use la MISMA regla de mayuscula inicial/siglas que
@@ -422,11 +424,13 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
   var avisos = [];
   var excluidasPorCodificacion = {}; // Fase 131, Parte 3 -- {codificacion: cantidad}
   var otroTipoInteraccionAvisado = false; // 1 solo aviso resumen, no uno por fila
+  // Con filas en blanco en medio, la fila de `aoa` no es la de la hoja: sin esto se tomaba la fecha de OTRA fila.
+  var pos = _tipificacionTraficoLogica.traficoPosicionCeldas(aoa, ws);
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
     filasLeidas++;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
 
     var agente = tipificacionNormTexto(row[map.agente]);
     var tipificacion = tipificacionNormTexto(row[map.tipificacion]);
@@ -455,7 +459,7 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
       if (cierreCrudo !== null && cierreCrudo !== undefined && String(cierreCrudo).trim() !== '' && String(cierreCrudo).trim() !== '-') colFecha = map.fechaCierre;
       else sinFechaCierre++;
     }
-    var fechaCrudo = ws ? tipificacionValorCrudoSiFechaBoxeada(row[colFecha], ws, i, colFecha) : row[colFecha];
+    var fechaCrudo = pos ? tipificacionValorCrudoSiFechaBoxeada(row[colFecha], ws, pos.fila(i), pos.col(colFecha)) : row[colFecha];
     var fecha = tipificacionParseFecha(fechaCrudo);
     // Sin columna HORA propia (export completo HistCDR, Fase 116): si DATE
     // trae fraccion de dia (hora real pegada a la fecha), se saca de ahi --

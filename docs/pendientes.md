@@ -1024,10 +1024,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
      - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
      - Retirarlo toca el rastro del borrado de la Fase W10.
-  5. **(baja) Código repetido menor.** `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js` (9 tramos);
-     `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7). Unificarlos sin un pedido no vale el riesgo.
-  6. **(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`): 1 falla en unas 150 corridas
-     (04/12), corregida en #1073.
+  5. ~~**(baja) Código repetido menor: `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js`.**~~ — **hecho el 07/12
+     (v1.333.1).** No era solo repetición: escondía fallas al leer archivos de Excel (detalle en
+     `docs/historico/progress-fases.md`).
+     - **Falta saber si alguna carga vieja salió afectada:** no se revisó producción. Solo pudo pasar con un archivo con filas
+       en blanco en medio, o con los tiempos de WhatsApp como hora. Se corrige volviendo a subir ese archivo.
+     - `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7 tramos): se deja así, no vale el riesgo.
+  6. ~~**(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`)~~ — **cerrado el 07/12:** desde el 04/12
+     van unas 95 corridas de CI y ninguna falla después de ese día.
   7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
      - ~~Revisar el 06/12 en «Salud del servidor» que el respaldo de las 3:15 haya subido bien~~ — **revisado el
        07/12:** respaldo del 06/12 a las 03:15, 183,6 MB, servicio `success` y `BACKUP_S3=OK` (primera subida con
