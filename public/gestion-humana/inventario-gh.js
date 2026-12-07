@@ -118,7 +118,7 @@ window.openGestion=function(sk,id,tab){const r=find(sk,id),asg=!!(r.agenteId||re
   _openGestion(sk,id,tab);if(!asg)return;
   const pills=document.querySelector('[data-gt]');if(pills&&pills.parentNode)pills.parentNode.style.display='none';
   const mt=document.getElementById('mtitle');if(mt)mt.textContent='Quitar asignación · '+cap(S[sk].one)+' '+title(sk,r);
-  const acta=(pid)=>`<div class="f req ghacta"><label>Acta firmada (PDF)<\/label><label class="ghdrop"><input type="file" id="${pid}" accept="application/pdf,.pdf" hidden>📎 <b>Seleccionar el acta firmada<\/b><span id="${pid}N">Obligatoria para continuar · máximo 15 MB<\/span><\/label><\/div>`;
+  const acta=(pid)=>`<div class="f req ghacta"><label>Acta firmada (PDF)<\/label><label class="ghdrop"><input type="file" id="${pid}" accept="application/pdf,.pdf" hidden>📎 <b>Seleccionar el acta firmada<\/b><span id="${pid}N">Obligatoria para continuar · máximo 8 MB<\/span><\/label><\/div>`;
   const wire=pid=>{const i=document.getElementById(pid);if(i)i.onchange=()=>{const f=i.files[0];document.getElementById(pid+'N').innerHTML=f?`✓ <b>${esc(f.name)}<\/b> (${Math.round(f.size/1024)} KB)`:'Obligatoria para continuar';const d=i.closest('.ghdrop');d.classList.toggle('ok',!!f);d.classList.remove('bad')}};
   const q=document.querySelector('[data-pane="quitar"]');
   if(q){q.innerHTML=`<p style="margin-top:0">El agente <b>entrega<\/b> este equipo a Sistemas: queda <b>Libre<\/b> y se registra en su historial. Si necesita otro, asígneselo luego desde <b>Libres<\/b>.<\/p>

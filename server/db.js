@@ -793,6 +793,8 @@ require('./sura-televentas').crearTablas(db);
 require('./activos').crearTablas(db);
 require('./gh-estado').crearTablas(db);
 require('./gh-archivos').crearTablas(db); // Fase GH3: soportes de Talento humano (el archivo va a S3) // Fase GH2: Talento humano en el servidor
+require('./inv-estado').crearTablas(db); // P2 (07/12/2026): el Inventario de Edwin en el servidor
+require('./inv-archivos').crearTablas(db); // y sus actas firmadas (el PDF va a S3)
 require('./activos-actas').crearTablas(db); // Fase 371 (E3): actas
 require('./activos-formularios').crearTablas(db); // Fase 372 (E4): textos del acta editables
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
@@ -4102,7 +4104,7 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // lee (las rutas de STA son no-store y no están en cache-datos ni cache-opciones): antes cada codificación vaciaba la caché
 // de todos los tableros. Sus disparadores viejos se quitan al arrancar (DROP TRIGGER IF EXISTS: no toca ningún dato).
 const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones'];
-const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos'].concat(TABLAS_STA_SIN_VERSION);
+const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos'].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
   db.prepare('INSERT OR IGNORE INTO datos_version (id, n) VALUES (1, 0)').run();

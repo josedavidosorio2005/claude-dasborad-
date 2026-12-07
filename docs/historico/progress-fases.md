@@ -24778,3 +24778,31 @@ dos veces, igual que el Flujo de Wolkvox.
   formas y cerrar con «Menú principal». Consola limpia a 375, 768 y 1440 px.
 - **Pruebas:** `server/tests/faseP1-inventario-html.test.js` (14).
 - **Sin cambios** en la base, SSM ni las tablas del inventario de hoy.
+
+## 07/12/2026 (lunes): Gestión humana y Sistemas desde cero, P2 (v1.329.0)
+
+- **P1 en producción:** #1094 mergeado a las 11:06 con `--match-head-commit`; CI y deploy bien, `/api/health` en 1.328.0.
+- **P2: el Inventario de Edwin guarda en el servidor.**
+  - `server/inv-estado.js`: su documento se parte en secciones (cada tipo de elemento, agentes, asignaciones, actas,
+    historial, listas), cada una con su versión. Un guardado lleva solo lo que cambió y es todo o nada. Si una sección
+    cambió entre tanto, 409 con lo que hay.
+  - `public/gestion-humana/inventario-api.js` (`INV_STORE`): en un 409 junta lo de las 2 personas, registro por
+    registro, y vuelve a guardar. Si las 2 cambiaron el mismo, queda lo de la primera y a la otra se le avisa con una
+    ventana. Sin red avisa y guarda con el próximo cambio, al volver a la ventana o al cerrar, sin insistir en bucle.
+  - Su listener de «varias pestañas» se conserva: ahora recibe lo que guardó otra persona, y nunca con una ventana
+    abierta, escribiendo o subiendo un PDF.
+  - `server/inv-archivos.js`: las actas firmadas van a `ACTAS_S3_BUCKET`, bajo `actas/inventario/` (el permiso del
+    servidor solo deja `actas/*`), cifradas, sin el nombre del archivo en la clave. PDF por el contenido, hasta 8 MB.
+    Borrar solo marca.
+  - Copia completa en `inv_respaldo` antes de quitar o cambiar 20 registros o más de una vez, con «INVENTARIO_CAMBIO_GRANDE»
+    en el Historial. La bitácora lleva quién, cuándo y cuántos, nunca el contenido.
+  - Rutas `/api/inv/*`: administrador completo y SISTEMAS; bitácora y copias, solo el administrador.
+- **4 tablas nuevas y vacías** (`CREATE TABLE IF NOT EXISTS`): `inv_estado`, `inv_bitacora`, `inv_respaldo` e
+  `inv_archivos`. Las del inventario de hoy no se tocan, y guardar no vacía la caché de los tableros.
+- **Verificación local** (Brave, base vacía, S3 falso, datos inventados): el recorrido completo de P1 otra vez, y al
+  reabrir todo sigue ahí; 2 personas a la vez (1440 y 375 px) con cambios distintos, el mismo elemento y sin red; y la
+  prueba de seguridad de P1 otra vez, con 0 fallas.
+- **Límite conocido:** si alguien saliera de la sesión menos de medio segundo después de un cambio, ese cambio no
+  alcanza a guardarse (la sesión ya está cerrada en el servidor). En la práctica no pasa: la ventana tapa el botón de
+  salir y al cerrarla guarda primero.
+- **Pruebas:** `server/tests/faseP2-inventario-servidor.test.js` (19); las de P1, ajustadas (13).

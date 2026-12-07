@@ -17,7 +17,8 @@
 //   - sin su portada ni el aviso de «vista previa»; «⌂ Menú principal» e «Inicio» vuelven a SinCo;
 //   - SheetJS y jsPDF de SinCo (js/vendor/), en vez de los de 2022 que trae dentro;
 //   - empieza vacío (sin la plantilla);
-//   - todo localStorage pasa a INV_STORE y su IndexedDB a SINCO_INV.archivos() (inventario-api.js, a mano);
+//   - todo localStorage pasa a INV_STORE y su IndexedDB a SINCO_INV.archivos() (inventario-api.js, a mano): guarda en el
+//     servidor (P2). Lo que hacía cuando otra pestaña guardaba, ahora lo hace cuando guarda otra persona;
 //   - sin «Abrir en otra pestaña»: la sesión de SinCo vive en su pestaña, y dos copias abiertas chocarían al guardar;
 //   - una confirmación más antes de «Restaurar» y de «Reemplazar todo» (pedido de Edwin, 07/12/2026);
 //   - seguridad: los textos que se pintaban sin pasar por su esc(), y revisar los códigos de una copia .json;
@@ -102,15 +103,17 @@ function adaptarApp(js) {
   js = una(js, '\nif(!load())seedDB();\n', '\nif(!load())DB=blankDB();/* SinCo (P1): empieza vacío */\n');
   // b) Dónde guarda: INV_STORE (inventario-api.js, a mano) en vez del navegador; los PDF, SINCO_INV.archivos().
   js = veces(js, 'localStorage.', 5, 'INV_STORE.');
-  js = tramo(js, '/* varias pestañas abiertas: mantener los datos sincronizados */', '/* ========= Delegación de clics', '');
   js = tramo(js, 'const IDB={db:null,open(){', 'const blobToData=', 'const IDB=SINCO_INV.archivos();/* SinCo: en vez de IndexedDB */\n');
   js = una(js, 'const dataToBlob=d=>fetch(d).then(r=>r.blob());', 'const dataToBlob=d=>SINCO_INV.dataABlob(d);/* SinCo: la CSP no deja pedir data: con fetch */');
   js = una(js, '<button class="btn sm ghost" ${A(\'openInvTab\')}>Abrir en otra pestaña</button>', '');
   // c) Textos que en SinCo no serían ciertos.
   js = una(js, 'Los datos se guardan solo en este navegador. Descarga una copia de seguridad con frecuencia.',
-    'Versión de prueba: todavía no guarda. Lo que registres se pierde al cerrar.');
+    'Los datos se guardan en SinCo, para todas las personas de Sistemas. Si quieres una copia, descárgala aquí.');
   js = una(js, 'Los datos viven en este navegador (${(size/1024).toFixed(0)} KB). Descarga una copia con frecuencia y restáurala para pasar la información a otro PC.',
-    'Versión de prueba: todavía no guarda, y lo que registres se pierde al cerrar (${(size/1024).toFixed(0)} KB). Descarga una copia si quieres conservarlo.');
+    'Los datos se guardan en SinCo (${(size/1024).toFixed(0)} KB), para todas las personas de Sistemas. Descarga una copia cuando quieras y restáurala si la necesitas.');
+  js = una(js, 'No se encontró el archivo en este navegador.', 'No se encontró el acta firmada en SinCo.');
+  js = una(js, "toast('Este navegador no permite guardar archivos aquí. Abre el aplicativo directamente en Chrome o Edge.',true)", "toast('No se pudo guardar el acta firmada: '+e.message,true)");
+  js = una(js, "if(file.size>15*1024*1024){toast('El PDF pesa más de 15 MB.", "if(file.size>8*1024*1024){toast('El PDF pesa más de 8 MB.");
   // d) Una confirmación más antes de «Restaurar» y de «Reemplazar todo» (Edwin, 07/12/2026).
   js = una(js, " portátiles). ¿Continuar?`,'Restaurar',true))return;", " portátiles). ¿Continuar?`,'Restaurar',true))return;\n  if(!await ask(SINCO_INV.CONFIRMAR.copia,'Sí, restaurar',true))return;/* SinCo */");
   js = una(js, "por los de la plantilla original. ¿Continuar?','Restaurar',true))return;", "por los de la plantilla original. ¿Continuar?','Restaurar',true))return;if(!await ask(SINCO_INV.CONFIRMAR.plantilla,'Sí, restaurar',true))return;/* SinCo */");
@@ -135,6 +138,7 @@ function adaptarApp(js) {
 }
 function adaptarVinculo(js) {
   js = una(js, 'localStorage.', 'INV_STORE.');
+  js = una(js, 'máximo 15 MB', 'máximo 8 MB');
   js = una(js, '`${cap(S[sk]?S[sk].one:sk)} ${esc(title(sk,r))}`', '`${esc(cap(S[sk]?S[sk].one:sk))} ${esc(title(sk,r))}`');
   return js;
 }

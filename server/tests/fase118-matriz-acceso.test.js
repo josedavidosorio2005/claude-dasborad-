@@ -390,6 +390,9 @@ declarar(['POST /gerencia/kpis', 'PUT /gerencia/kpis/:id', 'DELETE /gerencia/kpi
 // rol por rol (apagado y encendido) en faseGH2-talento-humano-servidor.test.js.
 declarar(['GET /gh/acceso', 'GET /gh/estado', 'PUT /gh/estado/:clave', 'GET /gh/bitacora',
   'POST /gh/archivos', 'GET /gh/archivos/:id', 'DELETE /gh/archivos/:id'], 'skip'); // Fase GH3: en faseGH3-talento-humano-soportes.test.js
+// P2 (07/12/2026): el Inventario de Edwin en el servidor -- ADMIN y SISTEMAS; bitácora y copias, solo ADMIN; probado
+// rol por rol en faseP2-inventario-servidor.test.js.
+declarar(['GET /inv/estado', 'PUT /inv/estado', 'POST /inv/archivos', 'GET /inv/archivos/:id', 'DELETE /inv/archivos/:id', 'GET /inv/bitacora', 'GET /inv/respaldos', 'GET /inv/respaldos/:id'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 

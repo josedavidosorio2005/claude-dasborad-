@@ -237,6 +237,9 @@ function createApp() {
     // Fase GH2: cada sección de Talento humano va entera (hasta 6 MB; la revisa gh-estado.js).
     if (req.method === 'PUT' && /^\/api\/gh\/estado\/[a-z0-9_]{1,60}$/.test(rutaNormalizada(req))) return jsonLimiteMayor(req, res, next);
     if (req.method === 'POST' && rutaNormalizada(req) === '/api/gh/archivos') return jsonLimiteSoportes(req, res, next);
+    // P2 (07/12/2026): el Inventario manda las secciones que cambiaron, y sus actas firmadas (PDF de hasta 8 MB).
+    if (req.method === 'PUT' && rutaNormalizada(req) === '/api/inv/estado') return jsonLimiteMayor(req, res, next);
+    if (req.method === 'POST' && rutaNormalizada(req) === '/api/inv/archivos') return jsonLimiteSoportes(req, res, next);
     return jsonLimiteNormal(req, res, next);
   }
 
@@ -399,6 +402,7 @@ function createApp() {
   api.use(require('./routes/wolkvox')); // Fase W2: probar conexion (solo admin, solo la replica)
   api.use(require('./routes/activos')); // Fase 369: «Inventario de sistemas» (ADMIN y SISTEMAS)
   api.use(require('./routes/gh-estado')); // Fase GH2: «Talento humano» (ADMIN; GESTION_HUMANA con GH_ROL_ACTIVO=1)
+  api.use(require('./routes/inv-estado')); // P2 (07/12/2026): el Inventario de Edwin (ADMIN y SISTEMAS)
   api.use(require('./routes/tickets')); // Fase 356: Sugerencias / Tickets
   api.use(require('./routes/malla')); // Fase 358: Malla de turnos
 
