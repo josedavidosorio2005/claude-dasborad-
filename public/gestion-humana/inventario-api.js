@@ -1,6 +1,7 @@
 // inventario-api.js — docs/plan-gh-sistemas-desde-cero.md (P1 y P2, 07/12/2026). Escrito a mano (NO lo genera el
 // script): lo que el Inventario de Edwin (inventario-app.js e inventario-gh.js, generados) necesita de SinCo.
 //   - INV_STORE: lo que su código guardaba en localStorage va al servidor (/api/inv/estado), por secciones con versión;
+//   - P3: las personas de Gestión humana, que su código leía de localStorage, llegan con el Inventario (solo lectura);
 //   - SINCO_INV.archivos(): lo que guardaba en IndexedDB (los PDF firmados) va a S3 privado (/api/inv/archivos);
 //   - SINCO_INV.revisarCopia(): antes de «Restaurar», que los códigos internos de la copia .json sean códigos;
 //   - SINCO_INV.CONFIRMAR: la confirmación de más de «Restaurar» y «Reemplazar todo» (Edwin, 07/12/2026).
@@ -13,6 +14,7 @@
 
   var LLAVE = 'inventario_activos_inconexion_v1';
   var PREFERENCIA = LLAVE + '_navc'; // secciones del menú plegadas: es de cada navegador
+  var DE_GH = { inconexion_gh_empleados_v1: 'empleados', inconexion_gh_empleados_v1_vac: 'vac', inconexion_gh_empleados_v1_nov: 'nov' };
 
   var CONFIRMAR = {
     copia: '<b>Confirma otra vez.</b> Se cambia el Inventario completo para <b>todas</b> las personas de Sistemas, también el historial y las actas, y no se puede deshacer. ¿Restaurar la copia?',
@@ -103,7 +105,7 @@
     var esperaMs = opts.esperaMs === undefined ? 500 : opts.esperaMs;
     // Por sección, en texto JSON: srv = lo último que se sabe del servidor; app = lo que tiene la app en pantalla;
     // ahora = lo que debe quedar guardado (lo de la app y lo que guardaron otras personas).
-    var srv = {}, app = {}, ahora = {};
+    var srv = {}, app = {}, ahora = {}, gh = {}, revGH = 0;
     var timer = null, enVuelo = null, fallo = false, choques = 0, subiendo = 0, revisado = 0;
     var llavePersona = LLAVE + '_persona_' + (opts.yo || ''), persona = { user: '', lastBackup: '' };
     function aviso(tipo, texto) { if (opts.alAviso) opts.alAviso(tipo, texto || ''); }
@@ -116,7 +118,11 @@
     function ponerPersona(d) { persona = { user: String((d && d.user) || ''), lastBackup: String((d && d.lastBackup) || '') }; }
     try { ponerPersona(JSON.parse(leerLocal(llavePersona))); } catch (e) { /* nada */ }
 
-    function cargar(secciones) {
+    function cargar(secciones, deGH) {
+      if (deGH) {
+        revGH = deGH.rev;
+        Object.keys(DE_GH).forEach(function (k) { gh[k] = JSON.stringify(deGH[DE_GH[k]] || []); });
+      }
       srv = {}; app = {}; ahora = {}; choques = 0; fallo = false;
       Object.keys(secciones || {}).filter(esSeccion).forEach(function (k) {
         srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 };
@@ -132,6 +138,7 @@
     }
     function getItem(k) {
       if (k === LLAVE) return documento();
+      if (tiene(gh, k)) return gh[k];
       return k === PREFERENCIA ? leerLocal(k) : null;
     }
     function setItem(k, v) {
@@ -195,7 +202,7 @@
     function perder() {
       if (timer) { clearTimeout(timer); timer = null; }
       return Promise.resolve(opts.api('GET', '/inv/estado')).then(function (r) {
-        cargar(r.secciones);
+        cargar(r.secciones, r.gh);
         opts.pintar(documento());
         aviso('choque', TEXTOS.choque);
       }, function (e) {
@@ -218,9 +225,9 @@
       if (ocupada() || Date.now() - revisado < 15000) return Promise.resolve();
       revisado = Date.now();
       var rev = Object.keys(srv).reduce(function (n, k) { return n + srv[k].version; }, 0);
-      return Promise.resolve(opts.api('GET', '/inv/estado?rev=' + rev)).then(function (r) {
+      return Promise.resolve(opts.api('GET', '/inv/estado?rev=' + rev + '.' + revGH)).then(function (r) {
         if (r.igual || enVuelo || pendiente() || ocupada()) return;
-        cargar(r.secciones);
+        cargar(r.secciones, r.gh);
         opts.pintar(documento());
       }).catch(function () { /* sin red: se vuelve a mirar después */ });
     }
@@ -317,7 +324,7 @@
       var almacen = crearAlmacen({ api: api, local: window.localStorage, yo: r.yo, alAviso: alAviso, ocupada: ocupada,
         // Su código ya sabe tomar el documento que guardó «otra pestaña»: aquí, otra persona.
         pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc })); } });
-      almacen.cargar(r.secciones);
+      almacen.cargar(r.secciones, r.gh);
       window.INV_STORE = almacen;
       window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob,
         archivos: function () { return crearArchivos({ api: api, aBase64: aBase64, subida: almacen.subida }); } };

@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.330.0 — Diciembre 2026
+
+- **Arreglo en Talento humano:** al registrar un retiro siempre decía «Sin elementos pendientes en Sistemas», aunque la
+  persona tuviera equipos. Ahora dice cuáles son y deja listo el recordatorio para copiar. Los toma de «Inventario
+  (nuevo)», que Sistemas empieza a usar pronto.
+- **«Inventario (nuevo)»:** los agentes salen solos de las personas activas de Talento humano, y Sistemas ve quién se
+  retiró, quién está ausente y quién sale a vacaciones. Nunca ve salarios, datos de salud ni contactos de emergencia.
+
 ## v1.329.0 — Diciembre 2026
 
 - **«Inventario (nuevo)» ya guarda en SinCo** (sigue en prueba, solo para el administrador): lo que se registra queda

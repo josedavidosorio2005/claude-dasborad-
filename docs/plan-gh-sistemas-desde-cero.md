@@ -403,7 +403,7 @@ retira como se retiró el anterior: sin borrar tablas.
   - «Usuario» y la fecha de la última copia son de cada persona: quedan en su navegador. Los datos, nunca.
   - La tarjeta sigue solo para el administrador hasta P4.
 
-**P3 — El vínculo por el servidor, con lo mínimo (1 día). Arregla lo roto.**
+**P3 — El vínculo por el servidor, con lo mínimo (1 día). Arregla lo roto. Hecho el 07/12 (v1.330.0).**
 - **Inventario ← Gestión humana:** una ruta de solo lectura (ADMIN y SISTEMAS).
   - Entrega las 3 llaves que lee el Inventario, **recortadas** a los campos de § 1.5.
   - Nunca van salario, EPS, contacto de emergencia, diagnóstico ni el tipo de novedad.
@@ -419,6 +419,14 @@ retira como se retiró el anterior: sin borrar tablas.
 - **`server/gh-novedades.js` deja de calcular su propia versión** (§ 2.2, punto 3). La regla queda una sola vez, la de
   Edwin. Los ajustes de SinCo (no buscar por nombre si la cédula no aparece, y la novedad sin fecha de fin como ausente)
   no se vuelven a aplicar: «tal cual en TODO» (pregunta 6).
+- **Cómo quedó:**
+  - Las personas llegan al Inventario con sus datos (`GET /api/inv/estado`). De quien se retiró va solo su estado y la
+    fecha; de las ausencias, solo las de hoy en adelante y sin el tipo.
+  - Gestión humana lee `GET /api/gh/inventario` al abrir y **otra vez antes de cada retiro**. Si no puede leerlo, no abre
+    el retiro y lo dice: si lo abriera, su aviso diría «sin elementos pendientes» sin saberlo, que era el error.
+  - El agente que sale de Gestión humana lleva siempre el mismo código, para que no quede 2 veces si 2 personas de
+    Sistemas abren a la vez.
+  - `server/gh-novedades.js` ya no lo usa nadie en lo nuevo: solo el inventario de hoy, y se va con él en P5.
 
 **P4 — Convertir los datos o empezar vacío, y cambiar (½ a 1 día).**
 - **P0 (07/12) encontró solo lo de prueba: se empieza vacío,** y las tablas viejas quedan como respaldo. Justo antes se
@@ -438,7 +446,7 @@ retira como se retiró el anterior: sin borrar tablas.
   respaldo y «OK borrar».
 - Se actualiza la regla del Inventario en `CLAUDE.md`.
 
-**P6 — Talento humano regenerado (½ día, junto con P3).**
+**P6 — Talento humano regenerado (½ día, junto con P3). Hecho el 07/12: salió idéntico, sin un solo cambio.**
 - Como el HTML es el mismo, el generador debe dar el mismo código: se comprueba.
 - Se revisa con Edwin qué cambios de SinCo se quedan (§ 2.4, pregunta 8).
 - Sus datos no se tocan: ya tienen el formato de Edwin.
@@ -540,5 +548,6 @@ retira como se retiró el anterior: sin borrar tablas.
    - P1: el Inventario de Edwin se abre en SinCo, vacío y sin guardar, solo para el administrador («Inventario
      (nuevo)»).
    - P2: guarda en el servidor, para todas las personas de Sistemas. La tarjeta sigue solo para el administrador.
-   - Sigue P3 y P6: el vínculo con Gestión humana, que arregla el aviso del retiro.
+   - P3 y P6: el aviso del retiro ya dice qué tiene la persona en el Inventario nuevo, y Sistemas ve la novedad.
+   - Sigue P4: contar otra vez y que la tarjeta «Inventario de sistemas» abra el nuevo.
 4. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.

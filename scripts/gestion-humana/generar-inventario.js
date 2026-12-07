@@ -142,6 +142,10 @@ function adaptarVinculo(js) {
   js = una(js, '`${cap(S[sk]?S[sk].one:sk)} ${esc(title(sk,r))}`', '`${esc(cap(S[sk]?S[sk].one:sk))} ${esc(title(sk,r))}`');
   return js;
 }
+// El agente que sale de Gestión humana lleva siempre el mismo código: si 2 personas abren a la vez, no queda 2 veces.
+function adaptarEntrega(js) {
+  return una(js, "a={id:uid(),nombre:e.nombre,cedula:c,", "a={id:'gh-'+e.id,nombre:e.nombre,cedula:c,");
+}
 
 // Solo para el celular (≤768 px) y al final de su hoja: objetivos táctiles de 44 px (docs/sistema-de-diseno.md) y que
 // nada se salga de lado. El escritorio queda igual a su HTML.
@@ -160,6 +164,10 @@ const CSS_CELULAR = `
   .fl.grow,.dleg{min-width:min(100%,180px)}
   .hrow{grid-template-columns:90px 1fr 44px}
   .ferow{grid-template-columns:1fr 1fr}
+  .ghsec .ghrow{flex-wrap:wrap} /* novedades de Gestión humana: el botón, debajo */
+  .ghsec .ghm{flex:1 1 calc(100% - 48px)}
+  .ghsec .ghm small{white-space:normal}
+  .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
 }`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
@@ -193,7 +201,7 @@ ${p.marcado}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    adaptarVinculo(p.vinculo).trim() + '\n' + p.entrega.trim() + '\n';
+    adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
   const archivos = { 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo };
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {

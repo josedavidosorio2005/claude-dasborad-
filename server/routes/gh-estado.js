@@ -7,6 +7,7 @@ const db = require('../db');
 const { requireActor } = require('../auth');
 const G = require('../gh-estado');
 const GA = require('../gh-archivos');
+const V = require('../inv-vinculo');
 const { wrap, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -31,6 +32,12 @@ router.put('/gh/estado/:clave', requireActor, wrap((req, res) => {
   const r = G.guardar(db, String(req.params.clave || ''), req.body, actorLabel(req.actor));
   if (r.status !== 200) return res.status(r.status).json(r.version !== undefined ? { error: r.error, version: r.version } : { error: r.error });
   res.json({ version: r.version });
+}));
+
+// P3 (07/12/2026): qué tiene cada persona en el Inventario de sistemas, para el aviso del retiro. Solo tipo y código.
+router.get('/gh/inventario', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  res.json({ inventario: V.paraTalentoHumano(db) });
 }));
 
 // ── Fase GH3: soportes adjuntos en S3 privado (apagado sin GH_SOPORTES_S3_BUCKET) ──

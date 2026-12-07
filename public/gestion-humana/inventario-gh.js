@@ -225,7 +225,7 @@ const descEq=(sk,r)=>{const i=itemsEq(sk,r)[0];return (i&&i.desc)||eqName(r)||''
 // --- sincroniza Agentes con Gestión Humana
 function syncGH(){let ch=false;GH.todos().forEach(e=>{const c=ced_(e.numId);if(!c)return;const est=e.estado==='Retirado'?'Retirado':'Activo';
   let a=DB.agentes.find(x=>x.ghId===e.id)||DB.agentes.find(x=>cleanCed(x.cedula)===c);
-  if(!a){if(est==='Retirado')return;a={id:uid(),nombre:e.nombre,cedula:c,operacion:e.centro||'',sede:e.sede||'',cargo:e.cargo||'Agente',telefono:e.celular||'',estado:est,notas:'',creado:nowLocal(),ghId:e.id};DB.agentes.push(a);ch=true;return}
+  if(!a){if(est==='Retirado')return;a={id:'gh-'+e.id,nombre:e.nombre,cedula:c,operacion:e.centro||'',sede:e.sede||'',cargo:e.cargo||'Agente',telefono:e.celular||'',estado:est,notas:'',creado:nowLocal(),ghId:e.id};DB.agentes.push(a);ch=true;return}
   const u={ghId:e.id,nombre:e.nombre,cedula:c,operacion:e.centro||a.operacion||'',sede:e.sede||a.sede||'',cargo:e.cargo||a.cargo||'',estado:est};
   for(const k in u)if(a[k]!==u[k]){a[k]=u[k];ch=true}
   // los equipos asignados reflejan el nombre / cédula / operación actuales de GH

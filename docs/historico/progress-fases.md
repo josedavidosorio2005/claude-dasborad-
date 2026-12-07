@@ -24806,3 +24806,28 @@ dos veces, igual que el Flujo de Wolkvox.
   alcanza a guardarse (la sesión ya está cerrada en el servidor). En la práctica no pasa: la ventana tapa el botón de
   salir y al cerrarla guarda primero.
 - **Pruebas:** `server/tests/faseP2-inventario-servidor.test.js` (19); las de P1, ajustadas (13).
+
+## 07/12/2026 (lunes): Gestión humana y Sistemas desde cero, P3 y P6 (v1.330.0)
+
+- **P2 en producción:** #1095 mergeado a las 11:26 con `--match-head-commit`, después de avisarle al usuario (crea 4
+  tablas vacías).
+- **P3: el vínculo entre los dos módulos de Edwin va por el servidor** (`server/inv-vinculo.js`), con lo mínimo y en solo
+  lectura. No hay reglas nuevas: las reglas son las de su código, sin tocarlo.
+  - **Inventario ← Gestión humana:** con `GET /api/inv/estado` llegan las personas (código, nombre, cédula, operación,
+    cargo, sede, estado y celular). De quien se retiró, solo su estado y la fecha. De vacaciones y novedades, solo las
+    fechas de hoy en adelante, sin el tipo (puede ser una incapacidad). Nunca salario, EPS, contactos ni diagnósticos.
+  - **Gestión humana ← Inventario:** `GET /api/gh/inventario` (administrador y GESTION_HUMANA con su interruptor): los
+    agentes y lo que cada uno tiene, tipo y código.
+  - **El error del retiro:** `equiposSistemas` buscaba el Inventario en el navegador, y allí nunca estaba. Ahora lo lee
+    del servidor justo antes de cada retiro. Si no puede, el retiro no se abre y lo dice, para no volver a afirmar «sin
+    elementos pendientes» sin saberlo.
+  - El agente que sale de Gestión humana lleva siempre el mismo código (`gh-…`): 2 personas que abren a la vez no lo
+    dejan repetido.
+  - En el celular, el botón de cada novedad ya no tapa el texto.
+- **P6:** Talento humano se volvió a generar del HTML de Edwin y salió idéntico, sin un solo cambio.
+- **`server/gh-novedades.js`** (la versión propia de SinCo) ya solo lo usa el inventario de hoy: se va con él en P5.
+- **Verificación local** (Brave, base vacía, datos inventados): 3 personas en Talento humano → salen solas como agentes →
+  se le entregan una torre y un monitor a una → se registran 2 retiros por la pantalla. La que tenía equipos dio «⚠
+  Elementos pendientes por devolver a Sistemas» con los 2; la otra, «✓ Sin elementos pendientes». Sistemas vio la novedad.
+  Sin red, el retiro no abre. Sin errores a 375, 768 y 1440 px.
+- **Pruebas:** `server/tests/faseP3-vinculo-gh-inventario.test.js` (13), con el código real de Edwin.
