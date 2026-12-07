@@ -962,8 +962,8 @@ function ocupacionAgregar(filas, opts) {
 }
 
 // ── Ocupación de WhatsApp (pedido de Edwin, 07/12/2026) ──
-// filas: [{ fecha, agente, waSeg, baseSeg }] -> Σ tiempo en WhatsApp ÷ Σ tiempo disponible (conectado − auxiliares) de
-// los asesores con tiempo disponible en el período. Puede pasar de 100 %. Mismo resultado que ocupacionAgregar.
+// filas: [{ fecha, agente, waSeg, baseSeg }] -> Σ tiempo con al menos un chat abierto ÷ Σ tiempo disponible (conectado −
+// auxiliares) de todos los asesores. El servidor ya topa cada día en el disponible: no pasa de 100 %.
 function ocupacionWhatsappAgregar(filas, opts) {
   opts = opts || {};
   var meses = opts.meses && opts.meses.length ? opts.meses : null;

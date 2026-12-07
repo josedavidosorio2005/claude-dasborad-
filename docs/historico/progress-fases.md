@@ -24869,10 +24869,16 @@ dos veces, igual que el Flujo de Wolkvox.
 
 ## 07/12/2026 (lunes): ORLANT, ocupación de WhatsApp, paso 2 (v1.333.0)
 
-- **Datos:** módulo `ocupacion_whatsapp` (`chat_16`, un día por consulta, solo el ORLANT real), apagado hasta que el usuario lo
-  agregue en SSM. Tabla `wolkvox_ocupacion_whatsapp` y su respaldo: solo fecha, asesor y segundos.
-- **Cálculo:** Σ tiempo en WhatsApp ÷ Σ (conectado − auxiliares) de los asesores de la ocupación de llamadas, así salen el
-  chat bot y los excluidos y se unen las cuentas «_falla». El general divide por el tiempo de **todos** esos asesores, con
-  o sin chats: es la misma base de llamadas y por eso las dos se pueden sumar. Un día sin `chat_16` cargado no cuenta.
+- **Unidad:** el tiempo de `chat_16` viene en horas:minutos:segundos. Pero suma la duración de cada chat aunque estén abiertos a
+  la vez: noviembre daba **770 %** (18.894 h contra 2.453 h disponibles). **Decisión del usuario: opción B.** Se retiraron
+  `chat_16` y su diagnóstico; el #1101 (diagnóstico de la B) ya no hace falta.
+- **Datos:** en la corrida diaria del módulo `whatsapp`, la misma descarga de `chat_1` deja en `wolkvox_ocupacion_chats` una
+  fila por chat: asesor, apertura (cierre − `time_on_agent`) y cierre. Nada del cliente. Con respaldo. Se guarda por
+  chat, y no el total del día, porque un chat que cierra hoy pudo estar abierto desde ayer.
+- **Cálculo:** por asesor y día, unión de los tramos, entre el primer y el último movimiento de chats (6:00 a 20:00, porque
+  Wolkvox no da las horas de entrada y salida) y con tope en el disponible. El general divide por el disponible de
+  **todos** los asesores, con las mismas exclusiones y «_falla» de llamadas. Un día sin chats descargados no cuenta.
+- **Histórico:** módulo `ocupacion_whatsapp` solo para «Ejecutar ahora» (1 consulta por mes, sin tocar la Tipificación). No
+  va en SSM ni en el programador.
 - **Pantallas:** «Ocupación» en Tráfico de WhatsApp y «Total ocupación» en Total tráfico (solo meses con las dos).
 - **Verificado:** Brave local a 375, 768 y 1440, claro y oscuro, con datos inventados, sin errores de consola.

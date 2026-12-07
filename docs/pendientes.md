@@ -437,16 +437,12 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## 2. Esperando una respuesta de Edwin
 
-- **ORLANT: ocupación de WhatsApp** (pedido de Edwin, 07/12/2026) — Prioridad ALTA. EMPEZADO.
-  - **Fórmula:** tiempo en WhatsApp ÷ (logueo − auxiliares), por asesor, día y mes; puede pasar de 100 %. Con
-    `OCUPACION_EXCLUIDOS` y las cuentas «_falla» unidas. El disponible ya se guarda (`wolkvox_ocupacion.baseSeg`).
-  - **Fuente:** `chat_16` («Interacciones y Chats › 16. Productividad de agentes»): un total por agente, sin fecha. Gasta
-    **1 consulta al día** (ORLANT pasa de 6 a 7); agosto–noviembre son 122 consultas.
-  - **Hecho (v1.332.1):** diagnóstico sin guardar, `POST /api/wolkvox/diagnostico-ocupacion` con `reporte: 'chat_16'`,
-    `mes` y `dia` opcional, para ver los campos y la unidad.
-  - **Montado (v1.333.0):** módulo `ocupacion_whatsapp` (apagado), botón «Ocupación» en WhatsApp y línea «Total ocupación».
-  - **Falta:** (1) mirar noviembre real para confirmar la unidad, **antes de mergear la 1.333.0**; (2) que el usuario agregue
-    `ocupacion_whatsapp` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM; (3) cargar agosto–noviembre y dar la tabla mensual.
+- **ORLANT: ocupación de WhatsApp** (pedido de Edwin, 07/12/2026) — Prioridad ALTA. Montada (v1.333.0).
+  - **Decisión del usuario (07/12): opción B.** Tiempo con al menos un chat abierto, una sola vez y dentro del disponible. La
+    fórmula de `chat_16` daba 770 % en noviembre (suma todos los chats aunque estén abiertos a la vez) y se descartó.
+  - **Cada día se llena sola**, con la descarga de `chat_1` que ya se hacía. Sin consultas nuevas ni cambios en SSM.
+  - **Falta el histórico:** de los chats de agosto a noviembre no se guardó la hora de apertura. Son **4 consultas** (1 por mes) y
+    una más para diciembre del 1 al 6, con OK del usuario. Después, la tabla mensual para Edwin.
 
 - ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
   Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.

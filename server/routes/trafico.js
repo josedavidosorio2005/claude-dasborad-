@@ -159,7 +159,7 @@ router.get(
   })
 );
 
-// Ocupación de WhatsApp (Edwin, 07/12/2026): tiempo en WhatsApp (chat_16) y disponible (agent_1) por asesor y día. Mismas
+// Ocupación de WhatsApp (07/12/2026): tiempo con al menos un chat abierto y disponible, por asesor y día. Mismas
 // reglas que la de llamadas; los «Asesor N» del cliente son los mismos en las dos.
 router.get(
   '/calidad/ocupacion-whatsapp',
