@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.332.1 — Diciembre 2026
+
+- **ORLANT:** primer paso de la ocupación de WhatsApp: una revisión, solo para el administrador, de cómo llega el tiempo de
+  cada asesor en WhatsApp desde Wolkvox. No guarda nada.
+
 ## v1.332.0 — Diciembre 2026
 
 - **Se retiró el inventario de antes** (solo tenía pruebas): queda únicamente «Inventario de sistemas», el de Edwin.

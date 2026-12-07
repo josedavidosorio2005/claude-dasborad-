@@ -24861,3 +24861,8 @@ dos veces, igual que el Flujo de Wolkvox.
 - **Verificación local** (Brave, datos inventados, 375, 768 y 1440 px): tarjetas sin inmuebles, el Inventario abre y guarda, el
   caso del retiro funciona, y Malla, Tickets y Talento humano se ven bien en claro y en oscuro.
 - **Volver atrás:** revertir el PR de P5; los datos siguen en las tablas.
+
+## 07/12/2026 (lunes): ORLANT, ocupación de WhatsApp, paso 1 (v1.332.1)
+
+- Pedido de Edwin. Antes de montar hay que ver la unidad del tiempo en WhatsApp, así que primero va un diagnóstico de
+  `chat_16` que no guarda nada. Lo que falta está en `docs/pendientes.md` («ORLANT: ocupación de WhatsApp»).
