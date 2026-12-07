@@ -981,7 +981,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   2. **(media) Dependencias con versión nueva** (sin vulnerabilidades conocidas):
      - ~~`@aws-sdk/client-s3` y `@aws-sdk/client-ssm` 3.1156 → 3.1185~~ — **hecho en #1082 (v1.327.11)**. El arranque,
        que lee SSM, quedó verificado en producción. Falta:
-       - revisar mañana en «Salud del servidor» (6 a.m.) que el respaldo haya subido a S3;
+       - ~~revisar en «Salud del servidor» que el respaldo haya subido a S3~~ — **hecho el 07/12**: el del 06/12
+         subió bien (ver punto 7);
        - descargar un acta firmada con sesión.
      - ~~`playwright` 1.64.1 → 1.65.2~~ — **hecho en #1083**, con la imagen de `pantallas` fijada al digest de
        `v1.65.2-noble`. El tag `v1.64.1-noble` ya apuntaba a otro digest, porque Microsoft reconstruye las imágenes:
@@ -1003,8 +1004,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   6. **(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`): 1 falla en unas 150 corridas
      (04/12), corregida en #1073.
   7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
-     - Revisar el 06/12 en «Salud del servidor» (6 a.m.) que el respaldo de las 3:15 haya subido bien: es la primera
-       subida con `AES256`. Que el objeto quedó cifrado solo se puede ver en S3.
+     - ~~Revisar el 06/12 en «Salud del servidor» que el respaldo de las 3:15 haya subido bien~~ — **revisado el
+       07/12:** respaldo del 06/12 a las 03:15, 183,6 MB, servicio `success` y `BACKUP_S3=OK` (primera subida con
+       `AES256`, desde 1.327.13). **Falta, en S3 (sin `aws` en este equipo y sin la Política 1 de IAM):** ver la
+       cabecera de cifrado del objeto y leerlo con el SDK.
      - El admin maestro sigue con su hash de costo 10: vive en SSM y no se tocó. Para pasarlo a 12, generar uno nuevo
        con `node hash-password.js` y reemplazarlo en SSM. Lo hace el usuario.
      - Si algún día el ingreso pasa de 500 ms (`/api/health` → `bcrypt.ms`), bajar `COSTO_PRODUCCION` a 11 en
