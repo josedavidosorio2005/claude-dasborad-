@@ -24707,3 +24707,38 @@ dos veces, igual que el Flujo de Wolkvox.
 - **Preguntas para Edwin:** 11, en § 5 del plan.
 - **Sin cambios** en código, base, SSM ni producción. El último conteo conocido de datos es del 30/11 (0 empleados;
   Inventario solo con lo de prueba): se repite en P0.
+
+## 07/12/2026 (lunes, tarde): Gestión humana y Sistemas, P0 y decisiones 16, 18, 19 y 20 (solo docs)
+
+- **Pedido (usuario, 07/12):**
+  - mergear #1092;
+  - OK a P0 (respaldo y conteo, solo lectura);
+  - revisar si el HTML cambia sus decisiones 16, 18, 19 y 20 y anotarlo en el plan;
+  - no empezar P1 hasta que Edwin responda las preguntas 1 a 4.
+- **#1092:** mergeado a las 10:10, con `git ls-remote` igual a la API y `--match-head-commit`. El deploy salió bien:
+  `/api/health` en 1.327.14, con build nuevo.
+- **P0 (solo lectura, con la sesión del usuario en Brave):**
+  - El script bloqueó todo lo que no era GET después del login, imprimió solo cifras y nunca el token.
+  - **Talento humano:** 0 empleados, vacaciones, novedades y ausentismos. Solo hay configuración: 14 catálogos con
+    83 opciones. Los 6 guardados de su bitácora son del 23/11, incluido un soporte de prueba subido y borrado (GH3).
+  - **Inventario de sistemas:**
+    - 2 torres: 1 de baja (prueba del 18 al 20/11) y 1 libre, creada el 26/11 por otra cuenta solo con el código;
+    - 1 agente de prueba, inactivo;
+    - 3 actas de prueba: 1 firmada (PDF de 149 bytes) y 2 anuladas («Prueba 371b»);
+    - 5 movimientos de historial.
+  - **Inmuebles:** 0 elementos.
+  - **Respaldo diario:** la Salud del 06/12 lo da bien (03:15, 183,6 MB, `success`, S3 bien).
+  - **Copias `.json`:** fuera del repo, en `C:\Users\filid\datos-inconexion\p0-gh-sistemas-2026-12-07\`. Al bajarlas,
+    el Historial anotó «ACTIVO_COPIA_JSON», la auditoría normal de esa ruta.
+  - **Conclusión:** no hay datos reales que convertir, así que P4 empieza vacío y se vuelve a contar justo antes.
+- **Decisiones 16, 18, 19 y 20:** son las «Decisiones vigentes» del usuario del 27/11, no fechas (la primera versión
+  del plan las leyó como fechas). En el HTML, las 4 cambian:
+  - 16, importar asignaciones solo para previsualizar: su «Importar Excel» guarda enseguida (también agentes y
+    asignaciones), con «Combinar» o «Reemplazar todo»;
+  - 18, el `.json` solo se descarga: tiene «Restaurar»;
+  - 19, sin Zona de cuidado: la tiene, y en SinCo su «Restaurar datos de la plantilla» borraría todo, porque la
+    plantilla va vacía;
+  - 20, los estados solo se renombran: en el HTML los 5 de siempre vuelven solos y se pueden agregar otros.
+
+  Se recomienda mantener las 4 con ajustes chicos en el generador (plan, § 4.1 y P1).
+- **El HTML de Edwin** se volvió a leer en una copia temporal fuera del repo, que se borró después. No entró al repo.
