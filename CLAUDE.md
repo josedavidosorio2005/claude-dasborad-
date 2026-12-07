@@ -306,7 +306,13 @@ asumir en qué quedó una fase anterior.
   - **Diagnóstico (OK del usuario, 02/12/2026, Fase OC2):** 1 consulta de `agent_1` del mes completo (como el informe
     de Edwin), sin guardar, para comparar la OCCUPANCY de Wolkvox con el tablero (`POST /wolkvox/diagnostico-ocupacion`,
     solo administrador). La ocupación cuenta solo los días conectados y nunca la cuenta «Pruebas».
-  - La ocupación de WhatsApp queda pendiente de Edwin. Otro cliente, otro reporte `agent_*` o la réplica = autorización
+  - **Ocupación de WhatsApp (decisión escrita del usuario, 07/12/2026, opción B):** tiempo con al menos un chat abierto (los
+    que se cruzan cuentan una vez, tope en el disponible de cada día) ÷ (conectado − auxiliares). Sale de la **misma
+    descarga diaria de `chat_1`** del módulo `whatsapp`, solo el ORLANT real: **sin consultas nuevas ni cambios en SSM**,
+    y nunca `chat_16`. De cada chat se guarda solo el asesor y sus horas (`wolkvox_ocupacion_chats`). Para el histórico,
+    «Ejecutar ahora» con `ocupacion_whatsapp` (1 consulta de `chat_1` por mes, sin tocar la Tipificación): decirle al
+    usuario cuántas consultas son antes de pedirlas.
+  - Otro cliente, otro reporte `agent_*` o la réplica = autorización
     nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**

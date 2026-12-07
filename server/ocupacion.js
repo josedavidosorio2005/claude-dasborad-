@@ -25,6 +25,24 @@ function asegurarTabla(db) {
       campana TEXT NOT NULL, fecha TEXT NOT NULL, agenteId TEXT, agente TEXT, ocupacion REAL, loginSeg INTEGER,
       guardadoEn TEXT NOT NULL
     );
+    -- Ocupación de WhatsApp (decisión del 07/12/2026): cuándo tuvo cada asesor un chat abierto. Una fila por chat (chat_1),
+    -- solo el asesor y las horas (segundos, hora de Colombia); nada del cliente. «cierre» es el día en que se cerró.
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion_chats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      cierre TEXT NOT NULL,
+      agente TEXT NOT NULL,
+      ini INTEGER NOT NULL,
+      fin INTEGER NOT NULL,
+      archivoNombre TEXT,
+      createdAt TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_wolkvox_ocupacion_chats ON wolkvox_ocupacion_chats (campana, cierre);
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion_chats_respaldo (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL, cierre TEXT NOT NULL, agente TEXT NOT NULL, ini INTEGER NOT NULL, fin INTEGER NOT NULL, archivoNombre TEXT, createdAt TEXT,
+      guardadoEn TEXT NOT NULL
+    );
   `);
   // Fase OC3: los dos tiempos de la fórmula de Wolkvox (ocupado = entrante + saliente + ACW; base = conectado − aux).
   const cols = db.prepare('PRAGMA table_info(wolkvox_ocupacion)').all().map((c) => c.name);
@@ -127,6 +145,114 @@ function listar(db, campana) {
   return fuera.size ? filas.filter((f) => !fuera.has(normNombre(f.agente))) : filas;
 }
 
+// ── Ocupación de WhatsApp (decisión del usuario, 07/12/2026: opción B) ──
+// Ocupación WhatsApp % = tiempo con AL MENOS UN chat abierto ÷ tiempo disponible (conectado − auxiliares, el baseSeg de
+// agent_1). Los chats que se cruzan cuentan una sola vez y nunca más que el tiempo disponible del día: no pasa de 100 %.
+// Sale de la misma descarga de chat_1 de la Tipificación de WhatsApp, sin consultas nuevas.
+// «2026-11-23 08:15:02», «2026-11-23T08:15:02» o «20261123081502» -> segundos (hora de Colombia, sin convertir).
+function segFechaHora(v) {
+  const m = String(v == null ? '' : v).trim().match(/^(\d{4})-?(\d{2})-?(\d{2})[ T]?(\d{2}):?(\d{2}):?(\d{2})/);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null;
+}
+const _dia = (s) => new Date(s * 1000).toISOString().slice(0, 10);
+// Respuesta de chat_1 -> { filas: [{ cierre, agente, ini, fin }], sinDato, fuera } o { error }. El asesor tuvo el chat desde
+// «cierre − time_on_agent» (nunca antes de que empezara) hasta el cierre. Lo demás del chat se descarta aquí, en memoria.
+// (Medido con 13.218 chats reales de septiembre: ese tramo cabe en el chat en el 97–99 % de los casos.)
+function chatsAbiertos(data, { desde, hasta }) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  if (data.length && !data.some((r) => _v(r, 'time_on_agent') !== undefined && _v(r, 'date_close') !== undefined)) return { error: 'faltan date_close o time_on_agent' };
+  const filas = [];
+  let sinDato = 0, fuera = 0;
+  for (const r of data) {
+    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120);
+    const canal = String(_v(r, 'channel') == null ? '' : _v(r, 'channel'));
+    if (canal && !/whatsapp/i.test(canal)) { fuera++; continue; }
+    const fin = segFechaHora(_v(r, 'date_close')), t = segundos(_v(r, 'time_on_agent')), abre = segFechaHora(_v(r, 'date'));
+    if (!agente || fin == null || t == null || !(t > 0)) { sinDato++; continue; }
+    const cierre = _dia(fin);
+    if (cierre < desde || cierre > hasta) { fuera++; continue; }
+    const ini = abre != null && abre < fin ? Math.max(fin - t, abre) : fin - t;
+    filas.push({ cierre, agente, ini, fin });
+  }
+  return { filas, sinDato, fuera };
+}
+// Reemplaza los chats cerrados de «desde» a «hasta» (respaldo antes). Sin filas, no cambia nada. -> { insertadas, borradas }
+function cargarChats(db, { campana, desde, hasta, filas, archivoNombre }) {
+  if (!CAMPANAS.includes(campana)) throw new Error('Campaña no autorizada para la ocupación');
+  if (![desde, hasta].every((f) => /^\d{4}-\d{2}-\d{2}$/.test(String(f)))) throw new Error('Fecha inválida');
+  asegurarTabla(db);
+  if (!filas.length) return { insertadas: 0, borradas: 0 };
+  const ahora = new Date().toISOString();
+  let borradas = 0;
+  db.transaction(() => {
+    db.prepare('INSERT INTO wolkvox_ocupacion_chats_respaldo (campana, cierre, agente, ini, fin, archivoNombre, createdAt, guardadoEn) SELECT campana, cierre, agente, ini, fin, archivoNombre, createdAt, ? FROM wolkvox_ocupacion_chats WHERE campana = ? AND cierre BETWEEN ? AND ?').run(ahora, campana, desde, hasta);
+    borradas = db.prepare('DELETE FROM wolkvox_ocupacion_chats WHERE campana = ? AND cierre BETWEEN ? AND ?').run(campana, desde, hasta).changes;
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion_chats (campana, cierre, agente, ini, fin, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?)');
+    for (const f of filas) ins.run(campana, f.cierre, f.agente, f.ini, f.fin, archivoNombre || null, ahora);
+  })();
+  return { insertadas: filas.length, borradas };
+}
+// [[8,10],[9,12],[15,16]] -> [[8,12],[15,16]]
+function unirIntervalos(l) {
+  const o = [];
+  for (const i of l.slice().sort((a, b) => a[0] - b[0])) { const q = o[o.length - 1]; if (q && i[0] <= q[1]) q[1] = Math.max(q[1], i[1]); else o.push(i.slice()); }
+  return o;
+}
+// Una fila por asesor y día con tiempo disponible: { fecha, agente, waSeg, baseSeg }, waSeg ≤ baseSeg. Los asesores son los
+// de la ocupación de llamadas (agent_1): mismas exclusiones y cuentas «_falla» unidas (sus chats se cruzan como uno solo).
+// Wolkvox no da las horas de entrada y salida, así que de cada día cuenta solo entre el primer y el último movimiento de
+// chats del asesor (apertura o cierre, de 6:00 a 20:00): la noche de un chat que quedó abierto no cuenta. Solo los días
+// con chats cargados: un día sin descargar no baja el porcentaje.
+function _calcularWhatsapp(db, campana) {
+  const chats = db.prepare('SELECT cierre, agente, ini, fin FROM wolkvox_ocupacion_chats WHERE campana = ?').all(campana);
+  const dias = new Set(chats.map((c) => c.cierre));
+  const por = new Map();
+  for (const f of listar(db, campana)) {
+    const k = normNombre(f.agente);
+    if (!por.has(k)) por.set(k, { agente: f.agente, base: new Map(), ints: [], mov: new Map() });
+    // Sin baseSeg (días anteriores a la Fase OC3), el tiempo conectado, como en la ocupación de llamadas.
+    if (dias.has(f.fecha)) { const b = por.get(k).base; b.set(f.fecha, (b.get(f.fecha) || 0) + ((f.baseSeg != null ? f.baseSeg : f.loginSeg) || 0)); }
+  }
+  const claves = new Map(); // nombre de Wolkvox -> clave del asesor (son pocos nombres y muchos chats)
+  for (const c of chats) {
+    if (!claves.has(c.agente)) claves.set(c.agente, normNombre(nombreAsesor(c.agente)));
+    const a = por.get(claves.get(c.agente));
+    if (!a) continue;
+    a.ints.push([c.ini, c.fin]);
+    for (const p of [c.ini, c.fin]) {
+      const hora = p % 86400; // las fechas se leen como si fueran UTC: el resultado no depende de la zona del servidor
+      if (hora < 6 * 3600 || hora > 20 * 3600) continue;
+      const d = Math.floor(p / 86400), m = a.mov.get(d);
+      if (!m) a.mov.set(d, [p, p]); else { m[0] = Math.min(m[0], p); m[1] = Math.max(m[1], p); }
+    }
+  }
+  const out = [];
+  for (const a of por.values()) {
+    // Cada tramo se reparte solo en los días que toca (con un año de chats, recorrer todos los tramos por día tardaba 1 s).
+    const abierto = new Map();
+    for (const [ini, fin] of unirIntervalos(a.ints)) {
+      for (let d = Math.floor(ini / 86400); d <= Math.floor(fin / 86400); d++) {
+        const m = a.mov.get(d);
+        if (m) abierto.set(d, (abierto.get(d) || 0) + Math.max(0, Math.min(fin, m[1]) - Math.max(ini, m[0])));
+      }
+    }
+    for (const [fecha, baseSeg] of a.base) {
+      if (baseSeg > 0) out.push({ fecha, agente: a.agente, waSeg: Math.min(baseSeg, abierto.get(Date.parse(fecha) / 86400000) || 0), baseSeg });
+    }
+  }
+  const es = new Intl.Collator('es');
+  return out.sort((x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : es.compare(x.agente, y.agente)));
+}
+// Se guarda el último cálculo mientras no cambien los datos ni los excluidos (son decenas de miles de chats).
+let _memoWa = null;
+function listarWhatsapp(db, campana) {
+  asegurarTabla(db);
+  const marca = (t) => Object.values(db.prepare('SELECT COUNT(*) n, MAX(id) m FROM ' + t + ' WHERE campana = ?').get(campana)).join(':');
+  const clave = [campana, marca('wolkvox_ocupacion_chats'), marca('wolkvox_ocupacion'), process.env.OCUPACION_EXCLUIDOS || ''].join('|');
+  if (!_memoWa || _memoWa.db !== db || _memoWa.clave !== clave) _memoWa = { db, clave, filas: _calcularWhatsapp(db, campana) };
+  return _memoWa.filas;
+}
+
 // Fase OC2 (OK del usuario, 02/12/2026): respuesta de agent_1 de un MES completo (como el informe de Edwin) -> por asesor
 // la OCCUPANCY de Wolkvox y sus tiempos en segundos (sin la cédula ni el id), en memoria, sin guardar.
 function diagnosticoMes(data) {
@@ -155,23 +281,4 @@ function tableroPorAsesor(db, campana, mes) {
   return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null, tablero: L.ocupacionAgregar(del.filter((f) => f.agente === k), {}).promedio }]));
 }
 
-// Ocupación de WhatsApp (Edwin, 07/12/2026), diagnóstico sin guardar: respuesta de chat_16 («16. Productividad de
-// agentes») -> por agente, solo los campos con forma de número, porcentaje o tiempo, tal como llegan (para ver la unidad),
-// y su tiempo disponible (conectado − auxiliares) del mismo rango. Nunca la cédula, teléfonos, correos ni textos.
-function diagnosticoChat16(db, campana, data, desde, hasta) {
-  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
-  const base = {};
-  for (const f of listar(db, campana)) if (f.fecha >= desde && f.fecha <= hasta) { const b = base[normNombre(f.agente)] = base[normNombre(f.agente)] || { baseSeg: 0, loginSeg: 0, dias: 0 }; b.baseSeg += f.baseSeg || 0; b.loginSeg += f.loginSeg || 0; if (f.loginSeg > 0) b.dias++; }
-  return { filas: data.filter((r) => r && typeof r === 'object').map((r) => {
-    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120);
-    const valores = {};
-    for (const k of Object.keys(r)) {
-      if (!/^[A-Za-z0-9_]{1,40}$/.test(k) || /dni|phone|mail|customer|(^|_)id$/i.test(k)) continue;
-      const v = r[k], t = typeof v;
-      if ((t === 'number' || t === 'string') && /^-?[\d.,: ]{1,16}\s*%?$/.test(String(v))) valores[k] = { tipo: t, valor: String(v) };
-    }
-    return { agente, excluido: excluidos().has(normNombre(nombreAsesor(agente))), valores, disponible: base[normNombre(nombreAsesor(agente))] || null };
-  }) };
-}
-
-module.exports = { diagnosticoChat16, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };
+module.exports = { chatsAbiertos, cargarChats, unirIntervalos, listarWhatsapp, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };

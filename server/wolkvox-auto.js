@@ -512,7 +512,9 @@ async function ejecutarAhora(opts) {
       const M = require('./wolkvox-modulos');
       let lista, valorMod;
       try { valorMod = await (opts.leerValor || leerValor)(env, dest.modulos); lista = M.modulosDe(valorMod); } catch (e) { return { estado: 'sin_interruptor' }; }
-      if (!lista.includes(opts.modulo)) return { estado: 'apagada' };
+      // Ocupación de WhatsApp (07/12/2026): sin interruptor propio; vale si está encendido el módulo que baja su reporte.
+      const requerido = (M.MODULOS[opts.modulo] && M.MODULOS[opts.modulo].conModulo) || opts.modulo;
+      if (!lista.includes(requerido)) return { estado: 'apagada' };
       return await M.correrModulo(opts.modulo, { lineasInternas: LIA.enLista(dest, valorMod), db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
     }
     if (!activo) return { estado: 'apagada' };

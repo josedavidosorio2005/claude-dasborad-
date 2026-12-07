@@ -267,6 +267,7 @@ async function _traficoWppRenderPanel(p, i) {
     _traficoWppSubtabActivo[campana] = 'resumen';
   }
   var subtabsWpp = _traficoWppMostrarAht[campana] ? TRAFICO_WPP_SUBTABS : TRAFICO_WPP_SUBTABS.filter(function(s){ return s.key !== 'aht'; });
+  subtabsWpp = _traficoSubtabsConOcupacion(campana, subtabsWpp); // Edwin, 07/12/2026: «Ocupación» al lado de «Flujo de WhatsApp» (ORLANT)
   host.innerHTML =
     '<div class="aurora-card">' +
       '<div class="aurora-card-title">Tráfico de WhatsApp (Wolkvox)</div>' +
@@ -305,6 +306,7 @@ function _traficoWppRenderSubtabContent(i){
   var campana = host ? host.dataset.campana : null;
   var activo = _traficoWppSubtabActivo[campana] || 'resumen';
   if (activo === 'aht' && !_traficoWppMostrarAht[campana]) activo = 'resumen';
+  if(host) host.classList.toggle('tv-solo-meses', activo === 'ocupacion'); // como en llamadas: solo el filtro de meses
   // Fase 142 (punto 4, ORLANT): "Nivel de Servicio" se muestra por rangos de
   // minutos (whatsapp-tiempos.js), con su propio filtro de Mes/Cola.
   if (activo === 'sl' && typeof wppTiemposUsa === 'function' && wppTiemposUsa(campana)) {
@@ -314,6 +316,7 @@ function _traficoWppRenderSubtabContent(i){
   }
   if (typeof _wppTiemposFiltrosPanel === 'function') _wppTiemposFiltrosPanel(i, false);
   content.innerHTML = _traficoSubtabContentHTML('tww', i, activo, TRAFICO_WPP_SUBTAB_TITULOS);
+  if (activo === 'ocupacion') { _traficoOcupacionPestana(i, campana, 'tww'); return; }
   _traficoWppRenderContenido(i);
 }
 

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.332.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.333.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
@@ -890,6 +890,7 @@ mismo orden):
 - Revisión y cierre 05/12 — TLS poscuántico (sí: X25519MLKEM768, Caddy 2.11.9), preguntas a Edwin del tablero nuevo de ORLANT de entrada y lista para el lunes 07/12 (#1088, solo docs, 2026-12-05)
 - Plan 07/12 — ORLANT, tablero de llamadas de entrada (Teleacción): datos reales en la base, qué falta, reportes de Wolkvox, qué depende de cada pregunta a Edwin y estructura propuesta (`docs/plan-orlant-entrantes.md`, solo docs, 2026-12-07)
 - Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
+- ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
 - Fase P5 (GH y Sistemas desde cero) — se retiran el inventario anterior (Fases 369 a INV7) y el de inmuebles: `/activos/*` responde 410; tablas y PDF de S3 intactos (v1.332.0, 2026-12-07)
 - Fase P4 (GH y Sistemas desde cero) — recuento en producción (nada real) y «Inventario de sistemas» abre el de Edwin, vacío, para el administrador y SISTEMAS (v1.331.0, 2026-12-07)
 - Fases P3 y P6 (GH y Sistemas desde cero) — el vínculo entre Talento humano y el Inventario nuevo, por el servidor y con lo mínimo: se arregla el aviso del retiro («sin elementos pendientes en Sistemas»); Talento humano regenerado sale idéntico (v1.330.0, 2026-12-07)

@@ -810,6 +810,7 @@ async function correrWhatsapp(opts, partes, res) {
     // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR WhatsApp de la Aurora real con esta MISMA descarga de
     // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
     if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'whatsapp', { mes, dias, data, quien: QUIEN }));
+    if (dest.modulosPermitidos && dest.modulosPermitidos.includes('ocupacion_whatsapp')) partes.push(guardarOcupacionWhatsapp(opts, data, mes, rg).texto); // ORLANT real: con esta MISMA descarga
     if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
       const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
       data = null;
@@ -962,6 +963,41 @@ async function correrWhatsappNivel(opts, partes, res) {
   }
 }
 
+// ── Ocupación de WhatsApp del ORLANT real (decisión del usuario, 07/12/2026): cuándo tuvo cada asesor un chat abierto ──
+// Corre sola dentro del módulo «whatsapp» (la descarga de chat_1 de cada día), sin consultas nuevas. Un problema aquí no
+// daña la Tipificación: solo se anota en el Historial.
+function guardarOcupacionWhatsapp(opts, data, mes, rg) {
+  const OC = require('./ocupacion');
+  const c = OC.chatsAbiertos(data, rg);
+  if (c.error || !c.filas.length) {
+    // Llegaron chats y ninguno sirvió: se anota solo la FORMA de los dos campos (9 = cifra, a = letra), nunca su valor.
+    const forma = (k) => { const v = _v(data.find((r) => r && !_vacio(_v(r, k))) || {}, k); return k + ' ' + (v === undefined ? 'vacío' : '«' + String(v).replace(/\d/g, '9').replace(/\p{L}/gu, 'a').slice(0, 20) + '»'); };
+    const motivo = c.error || 'ningún chat con asesor y tiempo' + (data.length ? ': ' + data.length + ' chats, ' + forma('date_close') + ', ' + forma('time_on_agent') : '');
+    return { insertadas: 0, error: c.error || data.length ? 'respuesta_invalida' : null, texto: mes + ': ocupación de WhatsApp sin cambios (' + motivo + ')' };
+  }
+  let w;
+  try {
+    w = OC.cargarChats(opts.db, { campana: opts.campana, desde: rg.desde, hasta: rg.hasta, filas: c.filas, archivoNombre: 'API Wolkvox (chat_1)' });
+  } catch (e) {
+    console.error('[wolkvox-modulos] ocupación de WhatsApp sin guardar:', e && e.code ? e.code : 'error');
+    return { insertadas: 0, error: 'no_guardado', texto: mes + ': ocupación de WhatsApp sin cambios (no se pudo guardar en la base)' };
+  }
+  return { insertadas: w.insertadas, texto: mes + ': ocupación de WhatsApp: ' + w.insertadas + ' chats' + (c.sinDato ? ', ' + c.sinDato + ' sin dato' : '') + (c.fuera ? ', ' + c.fuera + ' de otro día o canal' : '') + ' (reemplazó ' + w.borradas + ', con respaldo)' };
+}
+// Para el histórico, con «Ejecutar ahora»: chat_1 del mes (1 consulta) SOLO para la ocupación, sin tocar la Tipificación ya
+// cargada. No va en la lista de SSM ni en el programador: basta con que «whatsapp» esté encendido (`conModulo`).
+async function correrOcupacionWhatsapp(opts, partes, res) {
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    res.consultas++;
+    const { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
+    const g = guardarOcupacionWhatsapp(opts, data, mes, _auto().rangoEscritura(entrada));
+    partes.push(g.texto);
+    if (g.error) { res.estado = 'error'; res.error = g.error; return; }
+    res.meses.push({ mes, filas: g.insertadas });
+  }
+}
+
 // Hoja de chats → filas de Tipificación del mes (las de otro mes quedan fuera y se cuentan).
 function tipificacionChatsMes(hoja, mes) {
   if (hoja.length < 2) return { filas: [], fuera: 0 };
@@ -1007,11 +1043,12 @@ const MODULOS = {
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
   whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME): ORLANT real y réplica de Aurora (AU16)', correr: correrWhatsappNivel }, // Fase N15
-  whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp },
-  ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1 // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
+  whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
+  ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1
+  ocupacion_whatsapp: { api: 'chat_1', descripcion: 'Ocupación de WhatsApp (histórico): solo ORLANT real', correr: correrOcupacionWhatsapp, conModulo: 'whatsapp' }, // 07/12/2026
 };
 function modulosDe(valor) {
-  return String(valor == null ? '' : valor).split(',').map((s) => s.trim().toLowerCase()).filter((s) => Object.prototype.hasOwnProperty.call(MODULOS, s));
+  return String(valor == null ? '' : valor).split(',').map((s) => s.trim().toLowerCase()).filter((s) => Object.prototype.hasOwnProperty.call(MODULOS, s) && !MODULOS[s].conModulo);
 }
 
 // Una corrida de un módulo (programada o «Ejecutar ahora»). Registro en wolkvox_auto_corridas y

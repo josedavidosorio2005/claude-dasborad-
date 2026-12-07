@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.333.0 — Diciembre 2026
+
+- **ORLANT, Tráfico de WhatsApp:** botón nuevo «Ocupación», al lado de «Flujo de WhatsApp», con el porcentaje general, por mes
+  y por asesor. Es el tiempo con al menos un chat abierto dividido por el tiempo disponible; no pasa de 100 %.
+- **ORLANT, Total tráfico:** línea nueva «Total ocupación» arriba de la gráfica: ocupación de llamadas más ocupación de
+  WhatsApp.
+
 ## v1.332.1 — Diciembre 2026
 
 - **ORLANT:** primer paso de la ocupación de WhatsApp: una revisión, solo para el administrador, de cómo llega el tiempo de

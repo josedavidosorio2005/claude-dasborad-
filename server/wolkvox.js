@@ -48,7 +48,6 @@ const REPORTES = {
   diagram_4: 'Detalle de encuestas (HistIVR, Diagram 4, probable)', // Fase A10b
   cdr_4: 'Detalle de llamadas de salida / campaña (CDR 4, probable)', // Fase A10b
   skill_2: 'Detalle de llamadas abandonadas (Skills 2, probable)', // Fase A18
-  chat_16: 'Productividad de agentes en chats (Interacciones y Chats 16)', // Ocupación de WhatsApp de ORLANT (Edwin, 07/12/2026)
   skill_10: 'Detalle de llamadas contestadas (Skills 10; ANSWER_TIME)', // Fase N15: nivel de servicio de WhatsApp de ORLANT
 };
 

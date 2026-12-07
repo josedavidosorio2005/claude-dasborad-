@@ -159,6 +159,25 @@ router.get(
   })
 );
 
+// Ocupación de WhatsApp (07/12/2026): tiempo con al menos un chat abierto y disponible, por asesor y día. Mismas
+// reglas que la de llamadas; los «Asesor N» del cliente son los mismos en las dos.
+router.get(
+  '/calidad/ocupacion-whatsapp',
+  requireActor,
+  wrap((req, res) => {
+    const campana = req.query.campana;
+    if (!campana || typeof campana !== 'string') return res.status(400).json({ error: 'Indica una campana' });
+    if (!campaignAccess(req.actor, campana)) return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
+    const OC = require('../ocupacion');
+    if (!OC.CAMPANAS.includes(campana)) return res.json([]);
+    let filas = OC.listarWhatsapp(db, campana);
+    const priv = require('../privacidad-cliente');
+    if (priv.ocultaAsesores(db, req.actor, campana)) { const s = priv.seudonimos(OC.listar(db, campana).map((f) => f.agente)); filas = filas.map((f) => Object.assign({}, f, { agente: s(f.agente) })); }
+    res.set('Cache-Control', 'private, no-cache');
+    res.json(filas);
+  })
+);
+
 router.get(
   '/calidad/nivel-servicio/diario',
   requireActor,

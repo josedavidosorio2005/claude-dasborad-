@@ -961,8 +961,51 @@ function ocupacionAgregar(filas, opts) {
   };
 }
 
+// ── Ocupación de WhatsApp (pedido de Edwin, 07/12/2026) ──
+// filas: [{ fecha, agente, waSeg, baseSeg }] -> Σ tiempo con al menos un chat abierto ÷ Σ tiempo disponible (conectado −
+// auxiliares) de todos los asesores. El servidor ya topa cada día en el disponible: no pasa de 100 %.
+function ocupacionWhatsappAgregar(filas, opts) {
+  opts = opts || {};
+  var meses = opts.meses && opts.meses.length ? opts.meses : null;
+  var dentro = (filas || []).filter(function (f) {
+    var d = String(f && f.fecha || '').slice(0, 10);
+    return d && !OCUPACION_CUENTAS_PRUEBA.test(String(f.agente || '')) && (!meses || meses.indexOf(d.slice(0, 7)) !== -1);
+  });
+  var red = function (x) { return Math.round(x * 10) / 10; };
+  // Suma por asesor y deja solo los que tienen tiempo disponible.
+  var deUnGrupo = function (fs) {
+    var por = {};
+    fs.forEach(function (f) {
+      var a = por[f.agente] = por[f.agente] || { agente: String(f.agente || ''), wa: 0, base: 0, dias: {} };
+      a.wa += Number(f.waSeg) || 0; a.base += Number(f.baseSeg) || 0; a.dias[String(f.fecha).slice(0, 10)] = 1;
+    });
+    var l = Object.keys(por).map(function (k) { return por[k]; }).filter(function (a) { return a.base > 0; });
+    var wa = l.reduce(function (t, a) { return t + a.wa; }, 0), base = l.reduce(function (t, a) { return t + a.base; }, 0);
+    return { asesores: l, promedio: base > 0 ? red(wa / base * 100) : null, n: l.length };
+  };
+  var porPer = {};
+  dentro.forEach(function (f) { var k = String(f.fecha).slice(0, 7); (porPer[k] = porPer[k] || []).push(f); });
+  var total = deUnGrupo(dentro);
+  return {
+    serie: Object.keys(porPer).sort().map(function (k) { var g = deUnGrupo(porPer[k]); return { periodo: k, promedio: g.promedio, n: g.n }; }).filter(function (s) { return s.promedio !== null; }),
+    porAsesor: total.asesores.sort(function (a, b) { return a.agente.localeCompare(b.agente, 'es'); }).map(function (a) { return { agente: a.agente, dias: Object.keys(a.dias).length, promedio: red(a.wa / a.base * 100) }; }),
+    promedio: total.promedio,
+    n: total.n,
+  };
+}
+// «Total ocupación» de Total tráfico: por mes, ocupación de llamadas % + ocupación de WhatsApp % (SUMA, no promedio;
+// pedido de Edwin). Un mes sin una de las dos no sale: medio total se leería como una caída.
+function ocupacionTotalPorMes(filasLlamadas, filasWhatsapp, meses) {
+  var wpp = {};
+  ocupacionWhatsappAgregar(filasWhatsapp, { meses: meses }).serie.forEach(function (s) { wpp[s.periodo] = s.promedio; });
+  return ocupacionAgregar(filasLlamadas, { meses: meses, granularidad: 'mes' }).serie.filter(function (s) { return wpp[s.periodo] !== undefined; }).map(function (s) {
+    return { mes: s.periodo, llamadas: s.promedio, whatsapp: wpp[s.periodo], total: Math.round((s.promedio + wpp[s.periodo]) * 10) / 10 };
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    ocupacionWhatsappAgregar: ocupacionWhatsappAgregar, ocupacionTotalPorMes: ocupacionTotalPorMes,
     traficoAbandonoEtiquetaBarra: traficoAbandonoEtiquetaBarra,
     traficoAbandonoEscalas: traficoAbandonoEscalas,
     TRAFICO_ABANDONO_BARRAS_ALTO: TRAFICO_ABANDONO_BARRAS_ALTO, TRAFICO_ABANDONO_LINEA_DESDE: TRAFICO_ABANDONO_LINEA_DESDE, TRAFICO_ABANDONO_LINEA_HASTA: TRAFICO_ABANDONO_LINEA_HASTA,
