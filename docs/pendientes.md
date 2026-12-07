@@ -7,6 +7,12 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 07/12/2026, cierre (producción 1.333.1)
+
+- **ORLANT, ocupación de WhatsApp:** histórico cargado (agosto al 6 de diciembre) y tabla mensual ya enviada a Edwin.
+- **Meses cargados con Excel** (la falla corregida en la v1.333.1): revisados, **sin daño**. No se recarga nada.
+- **Falta preguntarle a Edwin** por el AHT de WhatsApp de Aurora y de Hospital La María (bloque 2).
+
 ## Estado al 05/12/2026, sábado (producción 1.327.13)
 
 - **Día de deuda técnica, fallas y seguridad** (pedido del usuario): sin funciones nuevas ni datos de prueba, sin tocar
@@ -436,6 +442,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   cargadas, el supervisor debe volver a subir agosto, septiembre y octubre de Encuesta.
 
 ## 2. Esperando una respuesta de Edwin
+
+- **AHT de WhatsApp de Aurora (julio a noviembre) y de Hospital La María (agosto)** (07/12/2026). En la plataforma está vacío en
+  todos esos meses. Puede que Wolkvox no lo diera o que el lector de Excel de antes lo perdiera (se corrigió en la v1.333.1).
+  - **Preguntar:** ¿el reporte de WhatsApp de esos meses trae el AHT? Si lo trae, que mande los archivos.
+  - No se recarga nada sin OK del usuario.
 
 - ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
   Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.
@@ -977,18 +988,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
 
-- **ORLANT: ocupación de WhatsApp, cargar el histórico** (07/12/2026) — Prioridad ALTA. Montada en la v1.333.0 con la
-  **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible. Ya no espera a Edwin.
-  - Cada día se llena sola, con la descarga de chats que ya se hacía, sin consultas nuevas.
-  - **Falta el histórico:** de agosto a noviembre y los días de diciembre no se guardó la hora de apertura de los chats. Son
-    **5 consultas, autorizadas por el usuario el 07/12**. Pasos (hoy, o el miércoles 09/12 si no alcanza):
-    1. CI del #1100 en verde (si no arranca, cerrar y reabrir el PR) y merge con `--match-head-commit`, fuera de 12:40–13:20.
-    2. Esperar la 1.333.0 en `/api/health`.
-    3. Avisarle al usuario **justo antes de abrir Brave** y correr `ocb-cargar.js` (fuera del repo, probado contra un servidor
-       local). Inicia sesión el usuario, y la ventana queda abierta unos 45 min: el servidor exige 10 min entre consultas.
-    4. Se para solo al primer error, sin reintentar, y dice cómo seguir. Con un 403, no se vuelve a pedir ese día.
-    5. Al final imprime la tabla mensual para Edwin (llamadas, WhatsApp y total) y cuántos asesores pasan de 100 %.
-    6. Cerrar esta entrada.
+- ~~**ORLANT: ocupación de WhatsApp, cargar el histórico**~~ — **hecho el 07/12/2026.** Montada en la v1.333.0 con la
+  **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible.
+  - Histórico cargado con las 5 consultas autorizadas (agosto a noviembre y diciembre hasta el 6); ningún asesor pasa de 100 %.
+  - La tabla mensual ya se le mandó a Edwin. Cada día se llena sola, sin consultas nuevas.
 
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,
@@ -1027,8 +1030,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   5. ~~**(baja) Código repetido menor: `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js`.**~~ — **hecho el 07/12
      (v1.333.1).** No era solo repetición: escondía fallas al leer archivos de Excel (detalle en
      `docs/historico/progress-fases.md`).
-     - **Falta saber si alguna carga vieja salió afectada:** no se revisó producción. Solo pudo pasar con un archivo con filas
-       en blanco en medio, o con los tiempos de WhatsApp como hora. Se corrige volviendo a subir ese archivo.
+     - **Cargas viejas: revisadas el 07/12, cerrado como «sin daño»** (decisión del usuario). Lectura de producción: ningún mes
+       con señales de datos corridos. No se recarga nada.
      - `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7 tramos): se deja así, no vale el riesgo.
   6. ~~**(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`)~~ — **cerrado el 07/12:** desde el 04/12
      van unas 95 corridas de CI y ninguna falla después de ese día.
