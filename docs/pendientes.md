@@ -1065,6 +1065,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        5. **Quién lo ve el 09/12:** hoy solo el administrador completo. Abrirlo a Jairo (GERENCIA) necesita OK; el
           del 25/11 se canceló.
        6. **Talk, Hold y ACW:** `agent_1` no trae Hold, y el ACW solo se guarda sumado dentro de la ocupación.
+     - **Plan de datos (07/12, solo lectura):** [`docs/plan-orlant-entrantes.md`](plan-orlant-entrantes.md). Dice qué
+       indicador sale de lo ya cargado, qué falta, qué reporte de Wolkvox lo trae, qué depende de cada pregunta y la
+       estructura propuesta. **Hallazgos:**
+       - el Mapa de skills no tiene ninguna línea guardada;
+       - el CDR de General trae entre 16 y 23 % menos contestadas que el Flujo;
+       - en noviembre, el AHT falta en 8 días;
+       - las llamadas sin tipificación de ORLANT no se guardan.
      - **Preguntas para Edwin (lunes 07/12):**
        1. ¿Qué skills cuentan en el tablero nuevo? ¿Solo los 3 de Tráfico de llamadas (3P, General y Régimen
           especiales), como desde E7–E8, o también Confirmaciones, Cancelaciones y Reprogramación, Tutelas y los

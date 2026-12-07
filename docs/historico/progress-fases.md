@@ -24564,3 +24564,31 @@ abiertos.
 reinicio en vivo (workflow con SSH), rotar el `JWT_SECRET` (y el hash del admin maestro a costo 12), el inventario y
 borrado del bucket de respaldos de la cuenta AWS vieja (destructivo: inventario, dry-run, respaldo y «OK borrar») y
 fijar Caddy por digest.
+
+
+## 07/12/2026 (lunes): plan de datos del tablero de llamadas de entrada de ORLANT (solo docs)
+
+**Pedido.** Preparar la base del tablero de Teleacción (entrega del 09/12) mientras Edwin responde las 10 preguntas:
+sin pantallas, sin datos falsos, sin módulos nuevos en SSM y en solo lectura en producción.
+
+**Cómo.**
+- Código: qué guarda cada módulo de la API de ORLANT.
+- Producción: script fuera del repo en Brave, con sesión del administrador. Solo GET y solo conteos por mes, sin
+  nombres. Leyó el Flujo, el CDR de llamadas, la ocupación y el Mapa de skills, de agosto a diciembre.
+- Centro de ayuda de Wolkvox: columnas de Skills 1, 2, 3, 4, 4.1, 4.2 y 9, Agentes 5, 8, 9 y 10, y CDR 1.
+
+**Resultado:** [`docs/plan-orlant-entrantes.md`](../plan-orlant-entrantes.md).
+- **Ya sale de lo cargado:**
+  - por día y línea: recibidas, contestadas, abandonadas, NS a 10, 20 y 30 s, ASA y espera;
+  - por hora y por asesor: contestadas y TMO, desde la hora y la duración de cada llamada del CDR;
+  - tipificación, transferidas, ocupación y número de asesores.
+- **Hallazgos:**
+  - el Mapa de skills no tiene ninguna línea guardada: el tablero nuevo deja todo en «Sin definir» y suma
+    Confirmaciones, Cancelaciones y Tutelas;
+  - el CDR de General trae entre 16 y 23 % menos contestadas que el Flujo. La hipótesis son las filas `internalcall*`,
+    que el lector guarda como «otro»;
+  - en noviembre, el AHT falta en 8 de unos 25 días;
+  - las llamadas sin tipificación de ORLANT no se guardan.
+- **Por hora (recibidas, abandonadas y NS), abandonos cortos, Hold y estados por hora** necesitan un reporte nuevo
+  (`skill_10` de voz + `skill_2`, o `skill_4`; `skill_9`; Agentes 9 o 10; `agent_8`), con autorización escrita.
+  `skill_7` sigue prohibido.
