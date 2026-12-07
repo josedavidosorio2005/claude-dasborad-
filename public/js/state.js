@@ -193,7 +193,7 @@ function aplicarOffsetSeedDemoBanner() {
 // Misma lista que la regla «ventanas de módulo en pantalla completa» de styles.css (una prueba las compara).
 var SEED_DEMO_MODALES_PANTALLA_COMPLETA = '#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,' +
   '#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,' +
-  '#activos-overlay > .modal,#th-overlay > .modal';
+  '#activos-overlay > .modal,#th-overlay > .modal,#is-overlay > .modal';
 
 function renderSeedDemoBanner() {
   var el = ensureSeedDemoBannerEl();

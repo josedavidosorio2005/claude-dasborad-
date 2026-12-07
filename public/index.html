@@ -2078,6 +2078,19 @@
   </div>
 </div>
 
+<!-- P1 (07/12/2026): el Inventario de Edwin tal cual, en un iframe del mismo origen (generado por
+     scripts/gestion-humana/generar-inventario.js). Pantalla completa, solo «Cerrar». -->
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="is-title" id="is-overlay">
+  <div class="modal modal-th">
+    <div class="th-barra">
+      <h3 id="is-title">Inventario (nuevo)</h3>
+      <p class="th-aviso" id="is-aviso">En prueba: todavía no guarda. Lo que registres se pierde al cerrar.</p>
+      <button class="tk-cerrar" type="button" onclick="inventarioSistemasCerrar()" aria-label="Cerrar">×</button>
+    </div>
+    <iframe id="is-frame" class="th-frame" title="Inventario (nuevo)"></iframe>
+  </div>
+</div>
+
 <!-- Fase 369 (E1): «Inventario de sistemas» (ADMIN y SISTEMAS). Pantalla completa, solo se cierra con «Cerrar». -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="activos-title" id="activos-overlay">
   <div class="modal modal-activos">
@@ -2505,6 +2518,7 @@
 <script src="js/centro-equidad.js"></script>
 <script src="js/activos.js"></script>
 <script src="js/talento-humano.js"></script>
+<script src="js/inventario-sistemas.js"></script>
 <script src="js/dashboard-generic.js"></script>
 <script src="js/sura-televentas-app.js"></script>
 <script src="js/sura-televentas-paleta-logic.js"></script>

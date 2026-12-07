@@ -1,0 +1,210 @@
+// scripts/gestion-humana/generar-inventario.js — P1 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026).
+// Genera el Inventario de activos tecnológicos de Edwin (la app `app-inv` de su «Plataforma InConexion») para
+// abrirlo DENTRO de SinCo, tal cual:
+//   public/gestion-humana/inventario.html   (su marcado)
+//   public/gestion-humana/inventario.css    (su hoja)
+//   public/gestion-humana/inventario-app.js (su lógica)
+//   public/gestion-humana/inventario-gh.js  (su integración con Gestión humana y su entrega desde Agentes)
+// desde el HTML original, que vive FUERA del repo o en docs/gestion-humana/ (ignorado por git).
+//
+//   node scripts/gestion-humana/generar-inventario.js <ruta del HTML de Edwin> <raíz del repo>
+//
+// DATOS REALES: su Inventario trae una plantilla con datos reales (`const SEED_RAW=…`, en un <script> propio). Aquí
+// NUNCA se lee, se copia ni se imprime: se salta por posición, y la app queda con `const SEED_RAW={}`. Si el HTML trae
+// otros bloques que los conocidos, falla sin imprimir nada de ellos.
+//
+// Cambios (y nada más; sus reglas, textos y pantallas no se tocan: «tal cual en TODO», Edwin, 07/12/2026):
+//   - sin su portada ni el aviso de «vista previa»; «⌂ Menú principal» e «Inicio» vuelven a SinCo;
+//   - SheetJS y jsPDF de SinCo (js/vendor/), en vez de los de 2022 que trae dentro;
+//   - empieza vacío (sin la plantilla);
+//   - todo localStorage pasa a INV_STORE y su IndexedDB a SINCO_INV.archivos() (inventario-api.js, a mano);
+//   - sin «Abrir en otra pestaña»: la sesión de SinCo vive en su pestaña, y dos copias abiertas chocarían al guardar;
+//   - una confirmación más antes de «Restaurar» y de «Reemplazar todo» (pedido de Edwin, 07/12/2026);
+//   - seguridad: los textos que se pintaban sin pasar por su esc(), y revisar los códigos de una copia .json;
+//   - en el celular, objetivos táctiles de 44 px (como Talento humano), al final de su hoja.
+// Corre en un iframe del mismo origen. Falla si un reemplazo no encuentra su texto exacto (el HTML cambió): revisar el
+// reemplazo antes de forzarlo. No imprime datos, solo tamaños.
+// Prueba guardiana: server/tests/faseP1-inventario-html.test.js (con un HTML de datos inventados).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+// Los mensajes solo nombran textos de ESTE archivo, nunca del HTML.
+function veces(s, a, n, b) {
+  const hay = s.split(a).length - 1;
+  if (hay !== n) throw new Error(`"${a.slice(0, 60)}" aparece ${hay} veces (se esperaban ${n})`);
+  return s.split(a).join(b);
+}
+function una(s, a, b) { return veces(s, a, 1, b); }
+// Reemplaza desde `ini` (incluido) hasta `fin` (excluido); los dos deben aparecer una sola vez.
+function tramo(s, ini, fin, nuevo) {
+  const a = s.indexOf(ini), b = s.indexOf(fin);
+  if (a < 0 || s.indexOf(ini, a + 1) >= 0) throw new Error(`inicio "${ini.slice(0, 60)}" no aparece una sola vez`);
+  if (b < 0 || s.indexOf(fin, b + 1) >= 0) throw new Error(`fin "${fin.slice(0, 60)}" no aparece una sola vez`);
+  if (b <= a) throw new Error(`fin antes del inicio: "${ini.slice(0, 40)}"`);
+  return s.slice(0, a) + nuevo + s.slice(b);
+}
+function entre(s, a, b) {
+  const i = s.indexOf(a); if (i < 0) throw new Error(`no encontré "${a.slice(0, 50)}"`);
+  const j = s.indexOf(b, i + a.length); if (j < 0) throw new Error(`no encontré "${b.slice(0, 50)}"`);
+  return s.slice(i + a.length, j);
+}
+
+// Los <script> de `app-inv`, en orden y por cómo empiezan. Solo se copian los que tienen `usar`.
+const BLOQUES = [
+  { es: 'aviso de vista previa', empieza: '(function(){var enMarco=false;' },
+  { es: 'SheetJS', empieza: '/*! xlsx.js' },
+  { es: 'jsPDF', empieza: '/** @license' },
+  { es: 'plantilla con datos reales', empieza: 'const SEED_RAW=' },
+  { es: 'app', empieza: '\n"use strict";\n/* ========= Utilidades ========= */', usar: 'app' },
+  { es: 'volver al menú', empieza: 'window.volverMenu=' },
+  { es: 'integración con Gestión humana', empieza: '/* ===== Integración con Gestión Humana', usar: 'vinculo' },
+  { es: 'entrega desde Agentes', empieza: '/* ===== Flujo de entrega desde Agentes', usar: 'entrega' },
+];
+
+// ── 1) Extraer, por posición: la plantilla con datos reales no se lee ──
+function extraer(html) {
+  const marca = '<script type="application/json" id="app-inv">';
+  const i = html.indexOf(marca);
+  if (i < 0 || html.indexOf(marca, i + 1) >= 0) throw new Error('no encontré una sola app del Inventario (app-inv)');
+  let doc;
+  try { doc = JSON.parse(html.slice(i + marca.length, html.indexOf('</script>', i))); } catch (e) { throw new Error('app-inv no es un JSON válido'); } // el mensaje de JSON.parse copiaría un trozo
+  const piezas = {};
+  let resto = '', pos = 0, n = 0;
+  for (;;) {
+    const a = doc.indexOf('<script', pos);
+    if (a < 0) { resto += doc.slice(pos); break; }
+    const b = doc.indexOf('</script>', a);
+    const bloque = BLOQUES[n];
+    if (b < 0 || !bloque || !doc.startsWith('<script>' + bloque.empieza, a)) throw new Error(`el bloque ${n + 1} no es el esperado (${bloque ? bloque.es : 'sobra'}): el HTML cambió, revisarlo`);
+    if (bloque.usar) piezas[bloque.usar] = doc.slice(a + '<script>'.length, b);
+    resto += doc.slice(pos, a);
+    pos = b + '</script>'.length;
+    n += 1;
+  }
+  if (n !== BLOQUES.length) throw new Error(`hay ${n} bloques (se esperaban ${BLOQUES.length}): el HTML cambió, revisarlo`);
+  piezas.css = entre(resto, '<style>\n', '\n</style>');
+  piezas.marcado = entre(resto, '<body>\n', '</body>').trim();
+  if (!piezas.css.startsWith(':root{\n  --bg:#0a171e;')) throw new Error('la hoja no empieza como se esperaba');
+  if (/SEED_RAW\s*=/.test(piezas.app + piezas.vinculo + piezas.entrega + piezas.css + piezas.marcado)) throw new Error('quedó la plantilla en una pieza: revisar');
+  return piezas;
+}
+
+// ── 2) Adaptar a SinCo ──
+// Va después de su "use strict", que tiene que seguir siendo lo primero del archivo.
+const VOLVER = `/* SinCo: «⌂ Menú principal» e «Inicio» cierran la ventana de SinCo que contiene esta página. */
+window.volverMenu=function(){try{if(window.parent!==window&&typeof window.parent.inventarioSistemasCerrar==='function')window.parent.inventarioSistemasCerrar()}catch(e){/* otro origen: nada */}};
+`;
+function adaptarApp(js) {
+  // a) Sin la plantilla: empieza vacío y no guarda nada hasta el primer cambio.
+  js = una(js, '\n"use strict";\n', '"use strict";\n' + VOLVER + '/* SinCo (P1): la plantilla de Edwin trae datos reales; aquí va vacía. */\nconst SEED_RAW={};\n');
+  js = una(js, "'Datos importados de la plantilla Nuevo_Inventario_Activos_Tecnologicos_2026'", "'Inventario vacío (SinCo no trae los datos de la plantilla)'");
+  js = una(js, '\nif(!load())seedDB();\n', '\nif(!load())DB=blankDB();/* SinCo (P1): empieza vacío */\n');
+  // b) Dónde guarda: INV_STORE (inventario-api.js, a mano) en vez del navegador; los PDF, SINCO_INV.archivos().
+  js = veces(js, 'localStorage.', 5, 'INV_STORE.');
+  js = tramo(js, '/* varias pestañas abiertas: mantener los datos sincronizados */', '/* ========= Delegación de clics', '');
+  js = tramo(js, 'const IDB={db:null,open(){', 'const blobToData=', 'const IDB=SINCO_INV.archivos();/* SinCo: en vez de IndexedDB */\n');
+  js = una(js, 'const dataToBlob=d=>fetch(d).then(r=>r.blob());', 'const dataToBlob=d=>SINCO_INV.dataABlob(d);/* SinCo: la CSP no deja pedir data: con fetch */');
+  js = una(js, '<button class="btn sm ghost" ${A(\'openInvTab\')}>Abrir en otra pestaña</button>', '');
+  // c) Textos que en SinCo no serían ciertos.
+  js = una(js, 'Los datos se guardan solo en este navegador. Descarga una copia de seguridad con frecuencia.',
+    'Versión de prueba: todavía no guarda. Lo que registres se pierde al cerrar.');
+  js = una(js, 'Los datos viven en este navegador (${(size/1024).toFixed(0)} KB). Descarga una copia con frecuencia y restáurala para pasar la información a otro PC.',
+    'Versión de prueba: todavía no guarda, y lo que registres se pierde al cerrar (${(size/1024).toFixed(0)} KB). Descarga una copia si quieres conservarlo.');
+  // d) Una confirmación más antes de «Restaurar» y de «Reemplazar todo» (Edwin, 07/12/2026).
+  js = una(js, " portátiles). ¿Continuar?`,'Restaurar',true))return;", " portátiles). ¿Continuar?`,'Restaurar',true))return;\n  if(!await ask(SINCO_INV.CONFIRMAR.copia,'Sí, restaurar',true))return;/* SinCo */");
+  js = una(js, "por los de la plantilla original. ¿Continuar?','Restaurar',true))return;", "por los de la plantilla original. ¿Continuar?','Restaurar',true))return;if(!await ask(SINCO_INV.CONFIRMAR.plantilla,'Sí, restaurar',true))return;/* SinCo */");
+  js = una(js, "por el contenido del Excel. ¿Continuar?','Reemplazar',true))return;", "por el contenido del Excel. ¿Continuar?','Reemplazar',true))return;\n    if(mode==='replace'&&!await ask(SINCO_INV.CONFIRMAR.excel,'Sí, reemplazar todo',true))return;/* SinCo */");
+  // e) Seguridad: una copia .json con códigos internos raros no se restaura; y los textos sin esc().
+  js = una(js, "throw new Error('El archivo no es una copia de este inventario.');", "throw new Error('El archivo no es una copia de este inventario.');SINCO_INV.revisarCopia(d);/* SinCo */");
+  js = una(js, '<div class="ingt">${t}</div><p>${d}</p>', '<div class="ingt">${esc(t)}</div><p>${esc(d)}</p>');
+  js = una(js, '`${tl}: cuántos están en uso', '`${esc(tl)}: cuántos están en uso');
+  js = una(js, '`${tl}: lo que ingresa', '`${esc(tl)}: lo que ingresa');
+  js = una(js, 'card(`${cap(elemW)} por sede`', 'card(`${esc(cap(elemW))} por sede`');
+  js = una(js, 'card(`${cap(elemW)} por operación`', 'card(`${esc(cap(elemW))} por operación`');
+  js = una(js, '<td class="code">${tipoL(h.sk)} ${esc(h.codigo)}</td>', '<td class="code">${esc(tipoL(h.sk))} ${esc(h.codigo)}</td>');
+  js = una(js, '<h1>Inventario de ${INV_L[tag].toLowerCase()}</h1>', '<h1>Inventario de ${esc(INV_L[tag].toLowerCase())}</h1>');
+  js = veces(js, '${DB.lastBackup?fmtDT(DB.lastBackup):', 2, '${DB.lastBackup?esc(fmtDT(DB.lastBackup)):');
+  js = una(js, '${S[c].short} (${DB[c].length})', '${esc(S[c].short)} (${DB[c].length})');
+  js = una(js, 'Tomar de ${TAG_LABEL[tag]} (', 'Tomar de ${esc(TAG_LABEL[tag])} (');
+  js = una(js, 'pasa automáticamente a ${TAG_LABEL[tag]}.', 'pasa automáticamente a ${esc(TAG_LABEL[tag])}.');
+  js = una(js, ":cap(lbl)+' a entregar'}", ":esc(cap(lbl))+' a entregar'}");
+  if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
+  if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
+  return js;
+}
+function adaptarVinculo(js) {
+  js = una(js, 'localStorage.', 'INV_STORE.');
+  js = una(js, '`${cap(S[sk]?S[sk].one:sk)} ${esc(title(sk,r))}`', '`${esc(cap(S[sk]?S[sk].one:sk))} ${esc(title(sk,r))}`');
+  return js;
+}
+
+// Solo para el celular (≤768 px) y al final de su hoja: objetivos táctiles de 44 px (docs/sistema-de-diseno.md) y que
+// nada se salga de lado. El escritorio queda igual a su HTML.
+const CSS_CELULAR = `
+/* SinCo: el celular. */
+@media (max-width:768px){
+  .btn,.pillbtn,.home-btn,.menu button.it,.menu .sec,.filters input,.filters select,.f input:not([type=checkbox]):not([type=radio]),.f select,main .acseg button{min-height:44px;box-sizing:border-box}
+  .menu .sec{align-items:center}
+  .btn.sm{min-width:44px;justify-content:center}
+  .mhead .x,#side .tog{min-width:44px;min-height:44px}
+  .headrow>*{min-width:0!important} /* su HTML lo trae en línea */
+  .grid>*,fieldset,.ferow>*{min-width:0}
+  .htitle{display:block;min-width:0}
+  .two,.set{grid-template-columns:minmax(0,1fr)}
+  .banner,.invtop,.legend,main .acseg{flex-wrap:wrap}
+  .fl.grow,.dleg{min-width:min(100%,180px)}
+  .hrow{grid-template-columns:90px 1fr 44px}
+  .ferow{grid-template-columns:1fr 1fr}
+}`;
+
+const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
+// de Edwin: ${que}. Sin los datos de su plantilla. No editar a mano.
+/* eslint-disable */
+`;
+
+// Los 4 archivos que se sirven, desde las piezas del HTML.
+function generar(html) {
+  const p = extraer(html);
+  if (!p.marcado.includes('<button class="home-btn" onclick="volverMenu()"')) throw new Error('no encontré «⌂ Menú principal»');
+  const pagina = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- GENERADO por scripts/gestion-humana/generar-inventario.js desde el HTML de Edwin. No editar a mano. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario de sistemas · InConexion</title>
+<link rel="stylesheet" href="inventario.css">
+</head>
+<body>
+${p.marcado}
+
+<script src="../js/vendor/xlsx-0.20.3.full.min.js" defer></script>
+<script src="../js/vendor/jspdf-4.2.1.umd.min.js" defer></script>
+<!-- Carga inventario-app.js y después inventario-gh.js, en ese orden. -->
+<script src="inventario-api.js"></script>
+</body>
+</html>
+`;
+  // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
+  const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
+  const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
+    adaptarVinculo(p.vinculo).trim() + '\n' + p.entrega.trim() + '\n';
+  const archivos = { 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo };
+  // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
+  for (const [nombre, t] of Object.entries(archivos)) {
+    if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
+  }
+  return archivos;
+}
+
+module.exports = { BLOQUES, extraer, generar };
+
+if (require.main === module) {
+  const [, , origen, repo] = process.argv;
+  if (!origen || !repo) { console.error('uso: node generar-inventario.js <HTML de Edwin> <raíz del repo>'); process.exit(1); }
+  const archivos = generar(fs.readFileSync(origen, 'utf8'));
+  const dir = path.join(repo, 'public', 'gestion-humana');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [nombre, t] of Object.entries(archivos)) { fs.writeFileSync(path.join(dir, nombre), t); console.log(nombre, t.length); }
+}

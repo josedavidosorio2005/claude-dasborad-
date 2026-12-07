@@ -102,6 +102,8 @@ function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets) {
   // Fase GH1 (pedido de Edwin 23/11): «Talento humano» (su app de Gestión humana). Aquí solo el
   // administrador; el rol GESTION_HUMANA la recibe aparte (talento-humano.js), solo con GH_ROL_ACTIVO=1.
   if (esFullAdmin) t.push({ key: 'talento', label: 'Talento humano', sub: 'Empleados, ausentismos y vacaciones', icon: 'i-contact', accion: 'talentoHumanoAbrir' });
+  // P1 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): el Inventario de Edwin tal cual su HTML, en prueba: solo el administrador.
+  if (esFullAdmin) t.push({ key: 'inventario_nuevo', label: 'Inventario (nuevo)', sub: 'En prueba: el de Edwin, todavía vacío', icon: 'i-package', accion: 'inventarioSistemasAbrir' });
   // Fase 364 (pedido de Edwin 18/11, B2): «Sugerencias / Tickets» como tarjeta propia (antes en la barra superior).
   // Fase STA (usuario, 20/11/2026): el cliente de ORLANT no ve Tickets (sinTickets).
   if (!sinTickets) t.push({ key: 'tickets', label: 'Sugerencias / Tickets', sub: 'Reporta un problema, una pregunta o una idea', icon: 'i-message-circle', accion: 'ticketsAbrir' });

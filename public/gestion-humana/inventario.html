@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- GENERADO por scripts/gestion-humana/generar-inventario.js desde el HTML de Edwin. No editar a mano. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario de sistemas · InConexion</title>
+<link rel="stylesheet" href="inventario.css">
+</head>
+<body>
+<aside id="side">
+  <button class="tog" data-act="toggleMenu" title="Cerrar menú" id="togBtn">✕ Cerrar menú</button>
+  <div class="sidecard">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="6" cy="7" r="3.2" fill="#3CA0DC"/><circle cx="19" cy="6" r="2.6" fill="#64B450"/><circle cx="13" cy="19" r="3.6" fill="#fff"/><path d="M6 7 19 6M6 7l7 12M19 6l-6 13" stroke="#6f97a8" stroke-width="1.3" fill="none"/></svg>
+      <div><b>InConexion</b><small>Inventario de activos TI</small></div>
+    </div>
+    <button class="home-btn" onclick="volverMenu()" title="Volver al menú principal">⌂ Menú principal</button>
+    <nav class="menu" id="menu"></nav>
+    <div class="sidefoot" id="sidefoot"></div>
+  </div>
+</aside>
+<main id="view"></main>
+<div id="navov" data-act="toggleMenu"></div>
+<button class="railbtn left home" onclick="volverMenu()" title="Volver al menú principal (Sistemas / Gestión Humana)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></button>
+<button class="railbtn left" id="railMenu" data-act="toggleMenu" title="Abrir el menú"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menú</span></button>
+<nav id="rail">
+<button class="railbtn" id="invFab" data-act="openInventario" title="Abrir o cerrar el inventario"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg><span>Inventario</span></button></nav>
+<div id="modal" class="ov hide"><div class="box" id="mbox"><div class="mhead"><h2 id="mtitle"></h2><button class="x" data-act="closeModal">×</button></div><div class="mbody" id="mbody"></div><div class="mfoot" id="mfoot"></div></div></div>
+<div id="ask" class="ov hide"><div class="box sm"><div class="mhead"><h2>Confirmar</h2><button class="x" id="ano">×</button></div><div class="mbody" id="abody"></div><div class="mfoot"><button class="btn ghost" id="ano2">Cancelar</button><button class="btn pri" id="ayes">Aceptar</button></div></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+<input type="file" id="fileXlsx" accept=".xlsx,.xls,.xlsm" hidden>
+<input type="file" id="fileJson" accept=".json" hidden>
+<input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>
+
+<script src="../js/vendor/xlsx-0.20.3.full.min.js" defer></script>
+<script src="../js/vendor/jspdf-4.2.1.umd.min.js" defer></script>
+<!-- Carga inventario-app.js y después inventario-gh.js, en ese orden. -->
+<script src="inventario-api.js"></script>
+</body>
+</html>

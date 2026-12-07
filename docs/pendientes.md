@@ -439,18 +439,16 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 - **Gestión humana y Sistemas desde cero, tal cual su HTML** (anotado el 07/12/2026) — Prioridad ALTA. Edwin dice
   que lo actual quedó mal montado y se dañó con los vínculos entre los dos.
-  - **Plan:** [`docs/plan-gh-sistemas-desde-cero.md`](plan-gh-sistemas-desde-cero.md), solo docs.
-  - **Roto hoy:** al registrar un retiro, Talento humano siempre dice «sin elementos pendientes en Sistemas», aunque
+  - **Edwin respondió el 07/12** («tal cual» en TODO) y las fases empezaron: P1 hecha (v1.328.0) → P2 → P3 y P6 → P4
+    → P5.
+  - **Plan:** [`docs/plan-gh-sistemas-desde-cero.md`](plan-gh-sistemas-desde-cero.md).
+  - **Roto hoy (lo arregla P3):** al registrar un retiro, Talento humano siempre dice «sin elementos pendientes en Sistemas», aunque
     la persona tenga equipos.
   - **P0, hecho el 07/12, en solo lectura:**
-    - no hay datos reales: Talento humano tiene 0 empleados, y el Inventario solo lo de prueba más 1 torre libre con
-      solo el código;
+    - no hay datos reales: Talento humano tiene 0 empleados, y el Inventario solo lo de prueba (Edwin confirmó que la
+      torre del 26/11 tampoco es real);
     - copias `.json` fuera del repo.
-  - **Decisiones 16, 18, 19 y 20:** son las vigentes del usuario del 27/11. Cambian si va «tal cual»; se recomienda
-    mantenerlas (plan, § 4.1).
-  - **Falta:** que Edwin responda las preguntas de § 5. **P1 no empieza hasta que responda las preguntas 1 a 4**
-    (usuario, 07/12).
-  - Cómo se cierra: respuestas de Edwin → fases P1–P6, cada una con su PR.
+  - Cómo se cierra: fases P2–P6, cada una con su PR.
 
 - **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
   - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».
