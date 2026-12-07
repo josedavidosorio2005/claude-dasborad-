@@ -46,7 +46,7 @@ ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
   cd .. && node scripts/qa/verificar-xss-sura-local.js
   ```
 
-## scripts/gestion-humana/ — «Talento humano» de Edwin (Fase GH1)
+## scripts/gestion-humana/ — «Talento humano» (Fase GH1) e Inventario (P1) de Edwin
 
 - **`generar-talento-humano.js`** — regenera `public/gestion-humana/` (`talento-humano.html`, `.css` y `-app.js`) desde el HTML de Edwin (`Plataforma_InConexion.html`).
   - Ese HTML está en `.gitignore`: su inventario trae datos reales. Solo lee la app de Gestión humana (`app-gh`).
@@ -61,6 +61,16 @@ ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
   ```
 
   Todo cambio a esa app se hace en el generador, nunca a mano en `public/gestion-humana/`.
+
+- **`generar-inventario.js`** — P1 (07/12/2026): regenera el Inventario de activos tecnológicos de Edwin en `public/gestion-humana/` (`inventario.html`, `.css`, `-app.js` y `-gh.js`), del mismo HTML.
+  - Solo lee `app-inv` y **nunca su plantilla con datos reales** (`SEED_RAW`): la salta por posición y la app queda con la plantilla vacía.
+  - Usa SheetJS y jsPDF de `public/js/vendor/`. Lo que guarda pasa por `public/gestion-humana/inventario-api.js`, escrito a mano, que el generador no toca.
+  - Falla, sin imprimir nada del HTML, si cambió donde hay un reemplazo o si trae un bloque que no conoce.
+  - Después, correr `server/tests/faseP1-inventario-html.test.js`.
+
+  ```
+  node scripts/gestion-humana/generar-inventario.js docs/gestion-humana/Plataforma_InConexion.html .
+  ```
 
 ## scripts/sura/ — tablero Televentas de SURA (Fase 215)
 

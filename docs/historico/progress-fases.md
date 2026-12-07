@@ -24742,3 +24742,39 @@ dos veces, igual que el Flujo de Wolkvox.
 
   Se recomienda mantener las 4 con ajustes chicos en el generador (plan, § 4.1 y P1).
 - **El HTML de Edwin** se volvió a leer en una copia temporal fuera del repo, que se borró después. No entró al repo.
+
+## 07/12/2026 (lunes): Gestión humana y Sistemas desde cero, P1 (v1.328.0)
+
+- **Pedido (usuario, 07/12):** anotar las respuestas de Edwin y arrancar las fases en orden, P1 → P2 → P3 y P6 → P4 →
+  P5. Cada una en su PR y con pruebas, y mergearla con `--match-head-commit` cuando el CI esté en verde. Condiciones:
+  nunca borrar tablas, el HTML de Edwin no entra al repo, avisar antes de cada fase que escriba en producción y nada de
+  deploys entre 12:40 y 13:20.
+- **Respuestas de Edwin:**
+  - no recuerda qué se dañó: la referencia es el error del retiro;
+  - «tal cual» en TODO, también en las reglas. El HTML manda sobre las decisiones 16, 18, 19 y 20; solo se agrega una
+    confirmación antes de «Restaurar» y de «Reemplazar todo»;
+  - no hay datos reales, tampoco la torre del 26/11;
+  - sin inmuebles por ahora.
+- **P1: el Inventario sale del HTML de Edwin.**
+  - Generador nuevo, `scripts/gestion-humana/generar-inventario.js`: lee los 8 bloques de `app-inv` por posición y solo
+    copia los 3 que son su código. La plantilla con datos reales (`SEED_RAW`) no se copia ni se imprime; si el HTML
+    cambia, falla sin mostrar nada de él.
+  - Sale en `public/gestion-humana/`: `inventario.html`, `.css`, `-app.js` y `-gh.js`. Sus scripts siguen clásicos y en
+    el mismo orden, porque el vínculo con Gestión humana reemplaza funciones globales de la app.
+  - SheetJS y jsPDF (4.2.1, nuevo en `public/js/vendor/`) son los de SinCo, no los de 2022 que trae dentro.
+  - Adaptador a mano, `inventario-api.js`: por ahora guarda solo en memoria, y la página lo avisa en 3 partes.
+  - Tarjeta «Inventario (nuevo)», solo para el administrador completo. Sistemas sigue con el inventario de hoy.
+- **Lo que cambia frente a su HTML, y nada más:** la confirmación de más en 3 botones; sin «Abrir en otra pestaña» (la
+  sesión vive en la pestaña de SinCo y 2 copias chocarían al guardar); y, solo en el celular, botones de 44 px y que
+  nada se salga de lado.
+- **Seguridad:** su código corre con el mismo origen que SinCo.
+  - Se revisó cada texto que se pinta sin `esc()` (545 casos) y se protegieron los que venían de una persona.
+  - Prueba en Brave con textos que intentan ejecutar código en todos los campos, por «Restaurar copia» y con 22 vistas,
+    todas las ventanas y las hojas de impresión: encontró 1 hueco (el nombre de un tipo de tecnología nuevo), que se
+    corrigió. Después, 0.
+  - Una copia `.json` con los códigos internos alterados no se restaura, y los archivos que trae solo se abren como PDF.
+- **Verificación local** (Brave, base vacía, datos inventados): registrar 3 elementos, entregar 2 con su acta en PDF,
+  subir la firmada y abrirla, la novedad de un retiro, Excel (exportar, combinar y reemplazar), «Restaurar» en sus 2
+  formas y cerrar con «Menú principal». Consola limpia a 375, 768 y 1440 px.
+- **Pruebas:** `server/tests/faseP1-inventario-html.test.js` (14).
+- **Sin cambios** en la base, SSM ni las tablas del inventario de hoy.

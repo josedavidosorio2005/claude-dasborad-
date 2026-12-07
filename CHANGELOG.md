@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.328.0 — Diciembre 2026
+
+- **Inventario de sistemas, desde cero y tal cual el HTML de Edwin (en prueba):** el administrador ya ve la tarjeta
+  nueva «Inventario (nuevo)», con las pantallas, los textos y las reglas de su archivo. Empieza vacío.
+- **Todavía no guarda:** lo que se registre ahí se pierde al cerrar. Guarda desde la próxima versión. Sistemas sigue
+  usando el inventario de hoy, sin cambios.
+- Antes de «Restaurar» y de «Reemplazar todo» pregunta una vez más, como pidió Edwin.
+
 ## v1.327.14 — Diciembre 2026
 
 - **ORLANT, TMO de las llamadas:** en noviembre faltaba el AHT (TMO) de 6 días, del 24 al 30. Ya está completo, y

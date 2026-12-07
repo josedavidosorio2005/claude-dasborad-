@@ -27,3 +27,18 @@ oficial de npm (misma verificación cruzada de arriba), recalcular el hash
 (`openssl dgst -sha384 -binary archivo.js | openssl base64 -A`), reemplazar
 el archivo y el atributo `integrity` del `<script>` en `public/index.html`
 en el mismo commit.
+
+## jspdf-4.2.1.umd.min.js (jsPDF)
+
+P1 de `docs/plan-gh-sistemas-desde-cero.md` (07/12/2026): la usa el Inventario
+de Edwin (`public/gestion-humana/inventario.html`) para el PDF de las actas,
+en vez de la versión vieja que trae su HTML dentro. Licencia MIT.
+
+- Origen: paquete oficial `jspdf@4.2.1` de npm, `package/dist/jspdf.umd.min.js`
+  (el sha512 del tarball es el que publica npm; `npm audit` sin alertas).
+- `sha384` (hex): `aa8bc9c1205b4433cfe5c1230a9f12d143faeb0aef9e369aeb45cc386cd335a9eb4e172b19f5df9d992f818f0dd4a4f7`
+
+Para actualizar: bajar el paquete de npm, recalcular el hash, cambiar el
+archivo, este README y el nombre en `scripts/gestion-humana/generar-inventario.js`
+(y volver a generar) en el mismo commit. Lo comprueba
+`server/tests/faseP1-inventario-html.test.js`.
