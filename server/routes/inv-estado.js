@@ -7,6 +7,7 @@ const db = require('../db');
 const { requireActor, isFullAdmin } = require('../auth');
 const E = require('../inv-estado');
 const AR = require('../inv-archivos');
+const V = require('../inv-vinculo');
 const { wrap, actorLabel, logEvent } = require('./shared');
 
 const router = express.Router();
@@ -20,13 +21,13 @@ function soloAdmin(req, res) {
   return true;
 }
 
-// ?rev=: lo que ya tiene quien pregunta. Si nadie ha guardado desde entonces, no se manda todo otra vez.
+// Con las personas de Gestión humana (P3, recortadas: inv-vinculo.js), que es de donde salen los agentes.
+// ?rev=: lo que ya tiene quien pregunta (Inventario.GestiónHumana). Si nadie ha guardado, no se manda todo otra vez.
 router.get('/inv/estado', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const secciones = E.leerTodo(db);
-  const rev = E.revision(secciones);
-  if (req.query.rev === String(rev)) return res.json({ igual: true });
-  res.json({ secciones, yo: req.actor.user, actasActivas: !!AR.bucket() });
+  if (req.query.rev === E.revision(secciones) + '.' + V.revGH(db)) return res.json({ igual: true });
+  res.json({ secciones, gh: V.paraInventario(db), yo: req.actor.user, actasActivas: !!AR.bucket() });
 }));
 
 router.put('/inv/estado', requireActor, wrap((req, res) => {

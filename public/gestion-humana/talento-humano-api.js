@@ -7,22 +7,29 @@
 //   - si falla la red, avisa y lo vuelve a intentar con el siguiente cambio o al cerrar (sin bucle);
 //   - las marcas internas de la app (_init*, _impdemo, _lastcopy) siguen en el navegador;
 //   - GH3: ghArchivos reemplaza el IndexedDB de los soportes (a S3 privado si está encendido).
+//   - P3 (07/12/2026): lo que cada persona tiene en el Inventario de sistemas (que su código buscaba en el navegador)
+//     llega de GET /api/gh/inventario, solo para leerlo. Se vuelve a leer antes de registrar un retiro.
 // Las peticiones van por apiRequest de SinCo (window.parent, mismo origen): misma sesión y token.
 'use strict';
 
 var GH_CLAVES = ['inconexion_gh_empleados_v1', 'inconexion_gh_empleados_v1_vac', 'inconexion_gh_empleados_v1_nov',
   'inconexion_gh_empleados_v1_aus', 'inconexion_gh_empleados_v1_auscfg', 'inconexion_gh_empleados_v1_cfg'];
 
+// La llave del Inventario, que su código solo lee (equiposSistemas).
+var GH_INVENTARIO = 'inventario_activos_inconexion_v1';
+
 var GH_TEXTOS = {
   conflicto: 'Otra persona guardó cambios en Talento humano mientras lo tenías abierto. Tus últimos cambios NO se guardaron: cierra y vuelve a abrir Talento humano para ver lo último.',
   error: 'No se pudo guardar en la plataforma. Se intentará de nuevo con tu próximo cambio o al cerrar. ',
   guardado: '',
+  inventario: 'No se pudo consultar qué equipos tiene en Sistemas. Revisa tu conexión e inténtalo de nuevo.',
 };
 
 // opts: api(method, path, body) -> Promise (error con .status); local: almacén para lo que no es dato
 // (localStorage); alAviso(tipo, texto); esperaMs: pausa antes de guardar (junta cambios seguidos).
 function ghCrearAlmacen(opts) {
   var esperaMs = opts.esperaMs === undefined ? 600 : opts.esperaMs;
+  var inventario = null;
   var datos = {}, versiones = {}, pendientes = {}, enVuelo = {}, bloqueadas = {}, fallo = {}, timers = {};
   var esDato = function (k) { return GH_CLAVES.indexOf(k) !== -1; };
   var tiene = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -37,11 +44,13 @@ function ghCrearAlmacen(opts) {
   }
   function getItem(k) {
     k = String(k);
+    if (k === GH_INVENTARIO) return inventario;
     if (!esDato(k)) { try { return opts.local ? opts.local.getItem(k) : null; } catch (e) { return null; } }
     return tiene(datos, k) ? datos[k] : null;
   }
   function setItem(k, v) {
     k = String(k); v = String(v);
+    if (k === GH_INVENTARIO) return; // Gestión humana no escribe en el Inventario
     if (!esDato(k)) { try { if (opts.local) opts.local.setItem(k, v); } catch (e) { /* nada */ } return; }
     if (bloqueadas[k]) { aviso('conflicto', GH_TEXTOS.conflicto); return; }
     if (datos[k] === v && !tiene(pendientes, k)) return; // sin cambios: no gasta una versión
@@ -51,6 +60,7 @@ function ghCrearAlmacen(opts) {
   }
   function removeItem(k) {
     k = String(k);
+    if (k === GH_INVENTARIO) return;
     if (!esDato(k)) { try { if (opts.local) opts.local.removeItem(k); } catch (e) { /* nada */ } }
   }
   function programar(k) {
@@ -94,7 +104,20 @@ function ghCrearAlmacen(opts) {
     return Object.keys(pendientes).length > 0 || Object.keys(enVuelo).some(function (k) { return enVuelo[k]; });
   }
   return { cargar: cargar, getItem: getItem, setItem: setItem, removeItem: removeItem, vaciar: vaciar, hayPendientes: hayPendientes,
+    ponerInventario: function (d) { inventario = d ? JSON.stringify(d) : null; },
     _version: function (k) { return versiones[k] || 0; }, _bloqueada: function (k) { return !!bloqueadas[k]; } };
+}
+
+// P3: antes de abrir «Registrar retiro» se lee el Inventario otra vez. Si no se puede, no se abre: su aviso diría
+// «sin elementos pendientes en Sistemas» sin saberlo, que es el error que tenía. abrir = su función `retirar`.
+function ghRetirarConInventario(abrir, leer, avisar) {
+  var leyendo = false;
+  return function () {
+    var yo = this, args = arguments;
+    if (leyendo) return Promise.resolve();
+    leyendo = true;
+    return Promise.resolve().then(leer).then(function () { leyendo = false; abrir.apply(yo, args); }, function () { leyendo = false; avisar(GH_TEXTOS.inventario); });
+  };
 }
 
 // ── Fase GH3: soportes adjuntos ──
@@ -173,9 +196,12 @@ function ghArrancar() {
   try { padre = window.parent !== window && typeof window.parent.apiRequest === 'function' ? window.parent : null; } catch (e) { padre = null; }
   if (!padre) { _ghMensajeInicio('Abre Talento humano desde SinCo (menú principal).'); return; }
   var api = function (m, p, b) { return padre.apiRequest(m, p, b); };
-  api('GET', '/gh/estado').then(function (r) {
+  var leerInventario = function () { return api('GET', '/gh/inventario').then(function (r) { return r.inventario; }); };
+  Promise.all([api('GET', '/gh/estado'), leerInventario().catch(function () { return null; })]).then(function (rs) {
+    var r = rs[0];
     var almacen = ghCrearAlmacen({ api: api, local: window.localStorage, alAviso: _ghAviso });
     almacen.cargar(r && r.claves);
+    almacen.ponerInventario(rs[1]);
     window.GH_STORE = almacen;
     var activos = !!(r && r.soportesActivos);
     window.ghArchivos = function (idbLocal) {
@@ -184,6 +210,9 @@ function ghArrancar() {
     try { var barra = padre.document.getElementById('th-aviso'); if (barra) { barra.textContent = activos ? GH_AVISO_BARRA.activos : GH_AVISO_BARRA.apagados; barra.hidden = !barra.textContent; } } catch (e) { /* nada */ }
     var s = document.createElement('script');
     s.src = 'talento-humano-app.js' + (location.search || '');
+    s.onload = function () {
+      window.retirar = ghRetirarConInventario(window.retirar, function () { return leerInventario().then(almacen.ponerInventario); }, window.toast);
+    };
     document.body.appendChild(s);
   }, function (e) {
     _ghMensajeInicio(e && e.status === 403 ? 'No tienes acceso a Talento humano.' : 'No se pudo abrir Talento humano: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
@@ -191,7 +220,7 @@ function ghArrancar() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { GH_CLAVES: GH_CLAVES, GH_TEXTOS: GH_TEXTOS, GH_AVISO_BARRA: GH_AVISO_BARRA, ghCrearAlmacen: ghCrearAlmacen, ghCrearArchivos: ghCrearArchivos };
+  module.exports = { GH_CLAVES: GH_CLAVES, GH_INVENTARIO: GH_INVENTARIO, ghRetirarConInventario: ghRetirarConInventario, GH_TEXTOS: GH_TEXTOS, GH_AVISO_BARRA: GH_AVISO_BARRA, ghCrearAlmacen: ghCrearAlmacen, ghCrearArchivos: ghCrearArchivos };
 } else if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   ghArrancar();
 }

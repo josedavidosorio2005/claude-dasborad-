@@ -66,7 +66,7 @@ test('permisos: el administrador y SISTEMAS; nadie más', async () => {
 
 test('guardar: varias secciones a la vez, cada una con su versión, y sin caché', async () => {
   const vacio = await leer(tk.sis);
-  assert.deepEqual(vacio.body, { secciones: {}, yo: 'p2_sis', actasActivas: false });
+  assert.deepEqual(vacio.body, { secciones: {}, gh: { rev: 0, empleados: [], vac: [], nov: [] }, yo: 'p2_sis', actasActivas: false });
   assert.equal(vacio.headers['cache-control'], 'no-store');
   let r = await poner(tk.sis, { torre: sec(torres(2)), log: sec([{ id: 'l1' }]), lists: sec({ sedes: ['Medellin'] }) });
   assert.deepEqual([r.status, r.body], [200, { versiones: { torre: 1, log: 1, lists: 1 } }]);
@@ -76,8 +76,8 @@ test('guardar: varias secciones a la vez, cada una con su versión, y sin caché
   assert.deepEqual(Object.keys(g.body.secciones).sort(), ['lists', 'log', 'tabc1234', 'torre']);
   assert.equal(JSON.parse(g.body.secciones.torre.valor).length, 3);
   // Si nadie ha guardado, no manda todo otra vez.
-  assert.deepEqual((await request(app).get('/api/inv/estado?rev=5').set(H(tk.sis))).body, { igual: true });
-  assert.ok((await request(app).get('/api/inv/estado?rev=4').set(H(tk.sis))).body.secciones);
+  assert.deepEqual((await request(app).get('/api/inv/estado?rev=5.0').set(H(tk.sis))).body, { igual: true });
+  assert.ok((await request(app).get('/api/inv/estado?rev=4.0').set(H(tk.sis))).body.secciones);
 });
 
 test('guardar: si otra persona guardó antes UNA sección, 409 con lo que hay y no se guarda NADA', async () => {
@@ -224,7 +224,7 @@ function mundo() {
     if (s.caido) return Promise.reject(new Error('sin red'));
     if (m === 'GET') {
       const rev = Object.values(s.secciones).reduce((n, x) => n + x.version, 0);
-      return Promise.resolve(ruta === '/inv/estado?rev=' + rev ? { igual: true } : JSON.parse(J({ secciones: s.secciones })));
+      return Promise.resolve(ruta === '/inv/estado?rev=' + rev + '.0' ? { igual: true } : JSON.parse(J({ secciones: s.secciones })));
     }
     const choques = {};
     for (const [k, c] of Object.entries(cuerpo.cambios)) { const f = s.secciones[k] || { valor: api.vacio(k), version: 0 }; if (f.version !== c.version) choques[k] = f; }

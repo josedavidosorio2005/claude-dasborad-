@@ -226,4 +226,8 @@ main{padding-right:44px;padding-left:40px}
   .fl.grow,.dleg{min-width:min(100%,180px)}
   .hrow{grid-template-columns:90px 1fr 44px}
   .ferow{grid-template-columns:1fr 1fr}
+  .ghsec .ghrow{flex-wrap:wrap} /* novedades de Gestión humana: el botón, debajo */
+  .ghsec .ghm{flex:1 1 calc(100% - 48px)}
+  .ghsec .ghm small{white-space:normal}
+  .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
 }

@@ -388,7 +388,7 @@ declarar(['GET /gerencia/kpis', 'GET /gerencia/periodos', 'GET /gerencia/resumen
 declarar(['POST /gerencia/kpis', 'PUT /gerencia/kpis/:id', 'DELETE /gerencia/kpis/:id', 'POST /gerencia/carga'], 'moduloYcarga:Gerencia');
 // Fase GH2: «Talento humano» (app de Edwin) -- ADMIN; GESTION_HUMANA solo con GH_ROL_ACTIVO=1; probado
 // rol por rol (apagado y encendido) en faseGH2-talento-humano-servidor.test.js.
-declarar(['GET /gh/acceso', 'GET /gh/estado', 'PUT /gh/estado/:clave', 'GET /gh/bitacora',
+declarar(['GET /gh/acceso', 'GET /gh/estado', 'GET /gh/inventario' /* P3: faseP3-vinculo-gh-inventario.test.js */, 'PUT /gh/estado/:clave', 'GET /gh/bitacora',
   'POST /gh/archivos', 'GET /gh/archivos/:id', 'DELETE /gh/archivos/:id'], 'skip'); // Fase GH3: en faseGH3-talento-humano-soportes.test.js
 // P2 (07/12/2026): el Inventario de Edwin en el servidor -- ADMIN y SISTEMAS; bitácora y copias, solo ADMIN; probado
 // rol por rol en faseP2-inventario-servidor.test.js.
