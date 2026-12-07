@@ -39,6 +39,9 @@ const RUTAS = [
   /^\/calidad\/whatsapp-tiempos\/(rangos|resumen)$/,
   /^\/calidad\/calidad-resumen\/mensual$/, // Fase 172
   /^\/calidad\/total-trafico\/mensual$/, // Lentitud (pedido del usuario, 04/12/2026, punto 7): Total tráfico
+  // Lentitud 07/12/2026: «Última actualización» (la espera el primer dibujo del tablero) leía 24 tablas y ordenaba todas
+  // las filas del cliente en cada apertura. Sus 24 tablas tienen disparadores de datos_version (prueba lentitud3-07dic).
+  /^\/dashboard\/ultima-actualizacion$/,
 ];
 const MAX_ENTRADAS = 2000;
 const MAX_BYTES_RESPUESTA = 2 * 1024 * 1024;

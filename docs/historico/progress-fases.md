@@ -24920,3 +24920,41 @@ dos veces, igual que el Flujo de Wolkvox.
   opción B (el de «Ocupación») con el Desde/Hasta y los meses del panel. Solo ORLANT.
 - Usa la misma función de la tarjeta de llamadas. De paso: si se cambia el filtro mientras llegan los datos, vale el último;
   y «Actualizar datos» vuelve a pedir la ocupación de WhatsApp, que antes se quedaba con la primera lectura.
+
+## 07/12/2026 (lunes), tarde: rendimiento de las pestañas, parte 3 (v1.334.1)
+
+**Pedido.** Medir en local la primera pestaña y cada cambio de pestaña de ORLANT, Aurora, MOBILIZE y SURA (servidor y
+navegador) y arreglar lo que se pueda sin cambiar lo que se ve. Sin tocar `Gestion_STA.html` ni cachear escrituras de STA.
+
+**Cómo se midió.** Base demo local (no hay copia de producción en este equipo), Brave sin ventana, 1440 px, cuenta de
+administrador. Por cliente, dos rondas: «fría» (primera apertura tras arrancar el servidor) y «tibia» (otra sesión).
+Navegador = desde el clic hasta que no quedan peticiones y el DOM (también el shadow root de SURA) lleva 500 ms quieto.
+Servidor = tiempos del registro de peticiones. Script fuera del repo (un solo uso).
+
+**Hallazgos.**
+- Lo más lento, en los 4 clientes, es abrir el tablero (primera pestaña): 160–345 ms en la demo, con 19–22 peticiones.
+  Los cambios de pestaña quedan por debajo de 130 ms.
+- `GET /api/umbrales` se pedía **dos veces** en cada apertura: `_gdBootstrap` y `loadCalData` (Calidad).
+- `GET /api/dashboard/ultima-actualizacion` (la espera el primer dibujo) era la ruta más lenta de la apertura en la
+  demo (6–16 ms): lee 24 tablas y en 22 de ellas ordena todas las filas del cliente («USE TEMP B-TREE FOR ORDER BY»).
+  En producción, con miles de filas por tabla, pesa más.
+
+**Arreglos.**
+- **«Última actualización» en la caché de datos** (`cache-datos.js`): por usuario y se vacía cuando cambia un dato. Sus 24
+  tablas tienen disparadores de `datos_version` (la prueba lo exige); las de STA no están entre ellas.
+- **Umbrales una sola vez** (`_gdCargarUmbrales`): se reusa la petición en curso o de hace menos de 3 s. La pantalla
+  Umbrales la olvida al cargar, guardar o borrar; un error no se queda guardado.
+- No se tocó STA, ni SURA (su HTML sale del generador), ni ninguna pantalla.
+
+**Medición en local (antes = `main` 1.334.0; después = esta rama; misma base demo).**
+
+| Apertura | Peticiones | «Última actualización», servidor | Navegador (ruidoso) |
+| --- | --- | --- | --- |
+| ORLANT, fría / tibia | 22 → 21 | 6,0 / 15,9 ms → 9,0 / 4,5 ms (tibia desde la caché) | 237 / 344 → 442 / 248 ms |
+| Clínica Aurora, fría / tibia | 22 → 21 | 5,0 / 3,0 ms → 14,7 / 1,6 ms | 215 / 170 → 330 / 166 ms |
+| MOBILIZE, fría / tibia | 19 → 18 | 5,8 / 3,8 ms → 10,8 / 3,0 ms | 327 / 265 → 461 / 339 ms |
+| SURA (no se tocó), fría / tibia | 2 → 2 | — | 201 / 162 → 331 / 185 ms |
+
+- Con la base demo (1,6 MB) el tiempo total cambia menos que el ruido de la máquina: SURA, que no se tocó, varió igual.
+  Lo seguro es una petición menos por apertura y «Última actualización» sin recalcular entre cambios de datos.
+- **Pruebas:** nueva `lentitud3-07dic.test.js` (5); suite completa en local 3992, 0 fallos.

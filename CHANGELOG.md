@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.1 — Diciembre 2026
+
+- **Tableros más rápidos al abrir (ORLANT, Clínica Aurora, MOBILIZE y los demás):** «Última actualización» ya no se
+  recalcula en cada apertura (se recalcula sola cuando llega un dato nuevo) y los colores del semáforo se piden una sola vez
+  en vez de dos. No cambia nada de lo que se ve.
+
 ## v1.334.0 — Diciembre 2026
 
 - **ORLANT, Flujo de WhatsApp:** tarjeta nueva «Promedio ocupación WhatsApp», después de «Tasa de abandono». Cambia con los
