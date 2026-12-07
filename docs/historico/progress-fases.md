@@ -24882,3 +24882,10 @@ dos veces, igual que el Flujo de Wolkvox.
   va en SSM ni en el programador.
 - **Pantallas:** «Ocupación» en Tráfico de WhatsApp y «Total ocupación» en Total tráfico (solo meses con las dos).
 - **Verificado:** Brave local a 375, 768 y 1440, claro y oscuro, con datos inventados, sin errores de consola.
+- **Revisión antes de mergear** (07/12, en local):
+  - si la base no dejaba guardar los chats, se perdía también la Tipificación de ese día: ya no;
+  - si Wolkvox cambiara el formato, el histórico decía «ok» con 0 chats: ahora es error y anota la forma de los campos, sin
+    valores;
+  - el cálculo era lento con muchos chats: con un año, de 1 s a 0,5 s, y solo cuando cambian los datos;
+  - pruebas nuevas: los 4 casos que pidió el usuario, cambio de mes, zona horaria y 400 chats al azar contra un cálculo aparte;
+  - con el archivo real de septiembre (solo conteos): Wolkvox filtra los chats por su cierre y ninguno dura más de un día.

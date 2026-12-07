@@ -969,8 +969,19 @@ async function correrWhatsappNivel(opts, partes, res) {
 function guardarOcupacionWhatsapp(opts, data, mes, rg) {
   const OC = require('./ocupacion');
   const c = OC.chatsAbiertos(data, rg);
-  if (c.error || !c.filas.length) return { insertadas: 0, error: c.error || null, texto: mes + ': ocupación de WhatsApp sin cambios (' + (c.error || 'ningún chat con asesor y tiempo') + ')' };
-  const w = OC.cargarChats(opts.db, { campana: opts.campana, desde: rg.desde, hasta: rg.hasta, filas: c.filas, archivoNombre: 'API Wolkvox (chat_1)' });
+  if (c.error || !c.filas.length) {
+    // Llegaron chats y ninguno sirvió: se anota solo la FORMA de los dos campos (9 = cifra, a = letra), nunca su valor.
+    const forma = (k) => { const v = _v(data.find((r) => r && !_vacio(_v(r, k))) || {}, k); return k + ' ' + (v === undefined ? 'vacío' : '«' + String(v).replace(/\d/g, '9').replace(/\p{L}/gu, 'a').slice(0, 20) + '»'); };
+    const motivo = c.error || 'ningún chat con asesor y tiempo' + (data.length ? ': ' + data.length + ' chats, ' + forma('date_close') + ', ' + forma('time_on_agent') : '');
+    return { insertadas: 0, error: c.error || data.length ? 'respuesta_invalida' : null, texto: mes + ': ocupación de WhatsApp sin cambios (' + motivo + ')' };
+  }
+  let w;
+  try {
+    w = OC.cargarChats(opts.db, { campana: opts.campana, desde: rg.desde, hasta: rg.hasta, filas: c.filas, archivoNombre: 'API Wolkvox (chat_1)' });
+  } catch (e) {
+    console.error('[wolkvox-modulos] ocupación de WhatsApp sin guardar:', e && e.code ? e.code : 'error');
+    return { insertadas: 0, error: 'no_guardado', texto: mes + ': ocupación de WhatsApp sin cambios (no se pudo guardar en la base)' };
+  }
   return { insertadas: w.insertadas, texto: mes + ': ocupación de WhatsApp: ' + w.insertadas + ' chats' + (c.sinDato ? ', ' + c.sinDato + ' sin dato' : '') + (c.fuera ? ', ' + c.fuera + ' de otro día o canal' : '') + ' (reemplazó ' + w.borradas + ', con respaldo)' };
 }
 // Para el histórico, con «Ejecutar ahora»: chat_1 del mes (1 consulta) SOLO para la ocupación, sin tocar la Tipificación ya
@@ -982,7 +993,7 @@ async function correrOcupacionWhatsapp(opts, partes, res) {
     const { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
     const g = guardarOcupacionWhatsapp(opts, data, mes, _auto().rangoEscritura(entrada));
     partes.push(g.texto);
-    if (g.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; return; }
+    if (g.error) { res.estado = 'error'; res.error = g.error; return; }
     res.meses.push({ mes, filas: g.insertadas });
   }
 }

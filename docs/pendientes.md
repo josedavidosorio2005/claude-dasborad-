@@ -980,9 +980,15 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **ORLANT: ocupación de WhatsApp, cargar el histórico** (07/12/2026) — Prioridad ALTA. Montada en la v1.333.0 con la
   **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible. Ya no espera a Edwin.
   - Cada día se llena sola, con la descarga de chats que ya se hacía, sin consultas nuevas.
-  - **Falta:** agosto a noviembre y diciembre del 1 al 6, porque de esos chats no se guardó la hora de apertura. Son
-    **5 consultas, autorizadas por el usuario el 07/12**, después del deploy del #1100 y con su sesión. Luego, la tabla
-    mensual para Edwin.
+  - **Falta el histórico:** de agosto a noviembre y los días de diciembre no se guardó la hora de apertura de los chats. Son
+    **5 consultas, autorizadas por el usuario el 07/12**. Pasos (hoy, o el miércoles 09/12 si no alcanza):
+    1. CI del #1100 en verde (si no arranca, cerrar y reabrir el PR) y merge con `--match-head-commit`, fuera de 12:40–13:20.
+    2. Esperar la 1.333.0 en `/api/health`.
+    3. Avisarle al usuario **justo antes de abrir Brave** y correr `ocb-cargar.js` (fuera del repo, probado contra un servidor
+       local). Inicia sesión el usuario, y la ventana queda abierta unos 45 min: el servidor exige 10 min entre consultas.
+    4. Se para solo al primer error, sin reintentar, y dice cómo seguir. Con un 403, no se vuelve a pedir ese día.
+    5. Al final imprime la tabla mensual para Edwin (llamadas, WhatsApp y total) y cuántos asesores pasan de 100 %.
+    6. Cerrar esta entrada.
 
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,

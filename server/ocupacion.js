@@ -213,28 +213,35 @@ function _calcularWhatsapp(db, campana) {
     // Sin baseSeg (días anteriores a la Fase OC3), el tiempo conectado, como en la ocupación de llamadas.
     if (dias.has(f.fecha)) { const b = por.get(k).base; b.set(f.fecha, (b.get(f.fecha) || 0) + ((f.baseSeg != null ? f.baseSeg : f.loginSeg) || 0)); }
   }
+  const claves = new Map(); // nombre de Wolkvox -> clave del asesor (son pocos nombres y muchos chats)
   for (const c of chats) {
-    const a = por.get(normNombre(nombreAsesor(c.agente)));
+    if (!claves.has(c.agente)) claves.set(c.agente, normNombre(nombreAsesor(c.agente)));
+    const a = por.get(claves.get(c.agente));
     if (!a) continue;
     a.ints.push([c.ini, c.fin]);
     for (const p of [c.ini, c.fin]) {
-      const hora = p % 86400;
+      const hora = p % 86400; // las fechas se leen como si fueran UTC: el resultado no depende de la zona del servidor
       if (hora < 6 * 3600 || hora > 20 * 3600) continue;
-      const d = _dia(p), m = a.mov.get(d);
+      const d = Math.floor(p / 86400), m = a.mov.get(d);
       if (!m) a.mov.set(d, [p, p]); else { m[0] = Math.min(m[0], p); m[1] = Math.max(m[1], p); }
     }
   }
   const out = [];
   for (const a of por.values()) {
-    const union = unirIntervalos(a.ints);
+    // Cada tramo se reparte solo en los días que toca (con un año de chats, recorrer todos los tramos por día tardaba 1 s).
+    const abierto = new Map();
+    for (const [ini, fin] of unirIntervalos(a.ints)) {
+      for (let d = Math.floor(ini / 86400); d <= Math.floor(fin / 86400); d++) {
+        const m = a.mov.get(d);
+        if (m) abierto.set(d, (abierto.get(d) || 0) + Math.max(0, Math.min(fin, m[1]) - Math.max(ini, m[0])));
+      }
+    }
     for (const [fecha, baseSeg] of a.base) {
-      if (!(baseSeg > 0)) continue;
-      const m = a.mov.get(fecha);
-      const abierto = m ? union.reduce((t, i) => t + Math.max(0, Math.min(i[1], m[1]) - Math.max(i[0], m[0])), 0) : 0;
-      out.push({ fecha, agente: a.agente, waSeg: Math.min(baseSeg, abierto), baseSeg });
+      if (baseSeg > 0) out.push({ fecha, agente: a.agente, waSeg: Math.min(baseSeg, abierto.get(Date.parse(fecha) / 86400000) || 0), baseSeg });
     }
   }
-  return out.sort((x, y) => x.fecha.localeCompare(y.fecha) || x.agente.localeCompare(y.agente, 'es'));
+  const es = new Intl.Collator('es');
+  return out.sort((x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : es.compare(x.agente, y.agente)));
 }
 // Se guarda el último cálculo mientras no cambien los datos ni los excluidos (son decenas de miles de chats).
 let _memoWa = null;
