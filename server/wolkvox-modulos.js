@@ -975,8 +975,10 @@ function tipificacionChatsMes(hoja, mes) {
 // ── Fase OC1 (Edwin, 02/12/2026, autorizado por escrito): agent_1 → ocupación de llamadas por asesor y día ──
 // agent_1 no trae la fecha por fila: UNA consulta por día, 5 s entre consultas, al primer error se para (sin reintentos).
 // Solo se guarda fecha, asesor, % de ocupación y tiempo logueado (ocupacion.js); la cédula se descarta en memoria.
-async function correrOcupacion(opts, partes, res) {
+// Ocupación de WhatsApp (Edwin, 07/12/2026): lo mismo con chat_16 (`R`), que tampoco trae la fecha por fila.
+async function correrOcupacion(opts, partes, res, R) {
   const OC = require('./ocupacion');
+  R = R || { api: 'agent_1', leer: OC.filasDeAgent1, guardar: OC.cargarDia, texto: 'ocupación' };
   const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
   const espera = D.destino(opts.destino).esperaEntreConsultasMs || 5000;
   let consultas = 0;
@@ -987,17 +989,22 @@ async function correrOcupacion(opts, partes, res) {
     for (const dia of dias) {
       if (consultas) await dormir(espera);
       consultas++; res.consultas++;
-      const { data } = await _pedir(opts, 'agent_1', dia, dia);
-      const p = OC.filasDeAgent1(data);
-      if (p.error) { res.estado = res.meses.length || diasConDatos ? 'parcial' : 'error'; res.error = 'respuesta_invalida'; partes.push(dia + ': ocupación no esperada (' + p.error + '), se para'); return; }
+      const { data } = await _pedir(opts, R.api, dia, dia);
+      const p = R.leer(data);
+      if (p.error) { res.estado = res.meses.length || diasConDatos ? 'parcial' : 'error'; res.error = 'respuesta_invalida'; partes.push(dia + ': ' + R.texto + ' no esperada (' + p.error + '), se para'); return; }
       sinDato += p.sinDato; formato = p.formato;
       if (!p.filas.length) continue; // un día sin asesores (domingo, festivo) no borra nada
-      const w = OC.cargarDia(opts.db, { campana: opts.campana, fecha: dia, filas: p.filas, archivoNombre: 'API Wolkvox (agent_1)' });
+      const w = R.guardar(opts.db, { campana: opts.campana, fecha: dia, filas: p.filas, archivoNombre: 'API Wolkvox (' + R.api + ')' });
       filasMes += w.insertadas; diasConDatos++;
     }
     res.meses.push({ mes: entrada.mes, filas: filasMes });
-    partes.push(entrada.mes + ': ocupación de ' + diasConDatos + ' de ' + dias.length + ' días, ' + filasMes + ' filas asesor-día' + (sinDato ? ', ' + sinDato + ' sin dato' : '') + (formato ? ' (formato: ' + formato + ')' : '') + ', con respaldo');
+    partes.push(entrada.mes + ': ' + R.texto + ' de ' + diasConDatos + ' de ' + dias.length + ' días, ' + filasMes + ' filas asesor-día' + (sinDato ? ', ' + sinDato + ' sin dato' : '') + (formato ? ' (formato: ' + formato + ')' : '') + ', con respaldo');
   }
+}
+
+function correrOcupacionWhatsapp(opts, partes, res) {
+  const OC = require('./ocupacion');
+  return correrOcupacion(opts, partes, res, { api: 'chat_16', leer: OC.filasDeChat16, guardar: OC.cargarDiaWhatsapp, texto: 'ocupación de WhatsApp' });
 }
 
 const MODULOS = {
@@ -1007,8 +1014,9 @@ const MODULOS = {
   no_conectadas: { api: 'cdr_5', descripcion: 'Llamadas de salida no conectadas (sin teléfono)', correr: correrNoConectadas }, // Fase A15
   abandonadas: { api: 'skill_2', descripcion: 'Llamadas únicas: abandonadas (sin teléfono)', correr: correrAbandonadas }, // Fase A19
   whatsapp_nivel: { api: 'skill_10', descripcion: 'Nivel de servicio de WhatsApp por cola (ANSWER_TIME): ORLANT real y réplica de Aurora (AU16)', correr: correrWhatsappNivel }, // Fase N15
-  whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp },
-  ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1 // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
+  whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
+  ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1
+  ocupacion_whatsapp: { api: 'chat_16', descripcion: 'Tiempo en WhatsApp por asesor y día: solo ORLANT real', correr: correrOcupacionWhatsapp, consultasPorMes: 31 }, // Edwin, 07/12/2026
 };
 function modulosDe(valor) {
   return String(valor == null ? '' : valor).split(',').map((s) => s.trim().toLowerCase()).filter((s) => Object.prototype.hasOwnProperty.call(MODULOS, s));

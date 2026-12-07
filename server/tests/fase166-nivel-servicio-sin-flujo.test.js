@@ -21,7 +21,7 @@ async function dibujar({ campana, mesSel, filas, usaTiempos }) {
   const el = {};
   const tiempos = [];
   const ctx = {
-    document: { getElementById: (id) => (el[id] = el[id] || { id, innerHTML: '', dataset: {} }), querySelector: () => null },
+    document: { getElementById: (id) => (el[id] = el[id] || { id, innerHTML: '', dataset: {}, classList: { toggle() {} } }), querySelector: () => null },
     window: { location: { search: '', pathname: '/' }, history: { replaceState() {} } },
     URLSearchParams,
     // Fase 207: MESES con ese mes marcado.
@@ -44,6 +44,7 @@ async function dibujar({ campana, mesSel, filas, usaTiempos }) {
     traficoRangoTexto: (d, h) => 'Mostrando: ' + d + ' – ' + h,
     _traficoFiltroLineaHTML: () => '',
     _traficoSubtabContentHTML: () => '',
+    _traficoSubtabsConOcupacion: (c, l) => l, // «Ocupación» (07/12/2026): su propia prueba
     TRAFICO_WPP_SUBTAB_TITULOS: {},
   };
   vm.createContext(ctx);

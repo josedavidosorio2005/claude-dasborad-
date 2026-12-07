@@ -772,6 +772,13 @@ function _traficoSubtabContentHTML(prefijo, i, activo, titulos, resumenSeccionId
       gdGraficaHtml('Ocupación por asesor',
         '<div class="gd-tabla-scroll"><div class="aurora-chart-wrap" id="tv-ocup-as-wrap-'+i+'" style="height:420px"><canvas id="tv-canvas-ocup-as-'+i+'" data-titulo="Ocupación por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de cada asesor en los meses elegidos"></canvas></div></div>');
   }
+  if(activo === 'ocupacion' && prefijo === 'tww'){ // Ocupación de WhatsApp (Edwin, 07/12/2026): igual que la de llamadas
+    return '<div id="tww-ocup-kpi-'+i+'" class="aurora-kpis" style="margin-bottom:10px"></div>' +
+      gdGraficaHtml('Ocupación de WhatsApp',
+        '<div class="aurora-chart-wrap" style="height:300px"><canvas id="tww-canvas-ocup-'+i+'" data-titulo="Ocupación de WhatsApp" data-ver-datos-col="Mes" role="img" aria-label="Ocupación general de WhatsApp por mes"></canvas></div>') +
+      gdGraficaHtml('Ocupación de WhatsApp por asesor',
+        '<div class="gd-tabla-scroll"><div class="aurora-chart-wrap" id="tww-ocup-as-wrap-'+i+'" style="height:420px"><canvas id="tww-canvas-ocup-as-'+i+'" data-titulo="Ocupación de WhatsApp por asesor" data-ver-datos-col="Asesor" role="img" aria-label="Ocupación de WhatsApp de cada asesor en los meses elegidos"></canvas></div></div>');
+  }
   if(activo === 'oneanddone'){
     return gdGraficaHtml(esc(titulos[activo]),
       '<div id="'+prefijo+'-oad-kpi-'+i+'" class="aurora-kpis" style="margin-bottom:10px"></div>' +
@@ -1317,8 +1324,17 @@ async function _traficoOcupacionFilas(campana){
   }
   return _traficoOcupDatos[campana];
 }
-function _traficoOcupacionCard(id, promedio){
-  return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(promedio == null ? '—' : promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">Promedio ocupación llamadas</div></div>';
+// Ocupación de WhatsApp (Edwin, 07/12/2026): tiempo en WhatsApp y disponible por asesor y día.
+var _traficoOcupWppDatos = {};
+async function _traficoOcupacionWppFilas(campana){
+  if(!_traficoOcupWppDatos[campana]){
+    try{ _traficoOcupWppDatos[campana] = await apiRequest('GET', '/calidad/ocupacion-whatsapp?campana='+encodeURIComponent(campana)) || []; }
+    catch(e){ _traficoOcupWppDatos[campana] = []; }
+  }
+  return _traficoOcupWppDatos[campana];
+}
+function _traficoOcupacionCard(id, promedio, etiqueta){
+  return '<div class="aurora-kpi" id="'+id+'"><div class="kv">'+(promedio == null ? '—' : promedio.toLocaleString('es-CO')+' %')+'</div><div class="kl">'+(etiqueta || 'Promedio ocupación llamadas')+'</div></div>';
 }
 // Recuadro «Promedio ocupación llamadas» al final de las tarjetas del Resumen (con los filtros del panel).
 async function _traficoOcupacion(i, campana, estado, mesesTarj){
@@ -1332,15 +1348,19 @@ async function _traficoOcupacion(i, campana, estado, mesesTarj){
 // Fase OC6 (Edwin, 03/12/2026; revierte la parte por línea de OC4): sub-pestaña «Ocupación» solo con el filtro de
 // meses. Arriba la ocupación general por mes, en el tiempo; abajo una línea con los asesores en el eje X (nombre
 // completo) y su % del período elegido encima de cada punto. «Ver datos» da la tabla (Asesor y Ocupación).
-async function _traficoOcupacionPestana(i, campana){
+// `pre` (07/12/2026): 'tv' = llamadas; 'tww' = WhatsApp, con sus propios datos.
+async function _traficoOcupacionPestana(i, campana, pre){
+  pre = pre || 'tv';
   if(TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) === -1) return;
-  var canvas = document.getElementById('tv-canvas-ocup-'+i);
-  if(!canvas) return;
-  var filas = await _traficoOcupacionFilas(campana);
-  var v = ocupacionAgregar(filas, { meses: _gdMeses().slice(), granularidad: 'mes' });
-  var kOc = document.getElementById('tv-ocup-kpi-'+i);
-  if(kOc) kOc.innerHTML = _traficoOcupacionCard('tv-ocup-kpi-c-'+i, v.promedio);
-  var canvasAs = document.getElementById('tv-canvas-ocup-as-'+i);
+  if(!document.getElementById(pre+'-canvas-ocup-'+i)) return;
+  var esWpp = pre === 'tww';
+  var filas = esWpp ? await _traficoOcupacionWppFilas(campana) : await _traficoOcupacionFilas(campana);
+  var canvas = document.getElementById(pre+'-canvas-ocup-'+i);
+  if(!canvas) return; // cambió de sub-pestaña mientras llegaban los datos
+  var v = esWpp ? ocupacionWhatsappAgregar(filas, { meses: _gdMeses().slice() }) : ocupacionAgregar(filas, { meses: _gdMeses().slice(), granularidad: 'mes' });
+  var kOc = document.getElementById(pre+'-ocup-kpi-'+i);
+  if(kOc) kOc.innerHTML = _traficoOcupacionCard(pre+'-ocup-kpi-c-'+i, v.promedio, esWpp ? 'Ocupación de WhatsApp' : '');
+  var canvasAs = document.getElementById(pre+'-canvas-ocup-as-'+i);
   if(!v.n){
     canvas.parentNode.innerHTML = '<div class="gd-panel-vacio">Sin datos de ocupación para los meses elegidos. Se cargan desde Wolkvox (un día por consulta).</div>';
     if(canvasAs) canvasAs.parentNode.innerHTML = '';
@@ -1353,6 +1373,7 @@ async function _traficoOcupacionPestana(i, campana){
     o.plugins.datalabels = Object.assign({}, o.plugins.datalabels || {}, { display: true, align: 'top', anchor: 'end', formatter: fmt });
     o.scales.y.ticks.callback = function(x){ return x + ' %'; };
     o.scales.y.suggestedMin = 0; o.scales.y.suggestedMax = 100;
+    if(esWpp) o.scales.x.offset = true; // el primer % no se monta en el eje
     o.plugins.legend = { display: false };
     o.layout = { padding: { top: 22, left: 24, right: 28 } }; // el % del primer y último punto no se corta
     o.plugins.tooltip = { callbacks: { label: function(ctx){ return 'Ocupación: ' + fmt(ctx.parsed.y); } } };
@@ -1360,16 +1381,16 @@ async function _traficoOcupacionPestana(i, campana){
   };
   var linea = function(datos){ return [{ label: 'Ocupación', data: datos, borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 4, tension: 0, fill: false }]; }; // Fase OC6b: recta (la curva bajaba entre puntos)
   if(typeof _gdChart !== 'function') return;
-  _gdChart('tv-canvas-ocup-'+i, { type: 'line', data: { labels: v.serie.map(function(s){ return typeof mesNombreLargo === 'function' ? mesNombreLargo(s.periodo) : s.periodo; }),
+  _gdChart(pre+'-canvas-ocup-'+i, { type: 'line', data: { labels: v.serie.map(function(s){ return typeof mesNombreLargo === 'function' ? mesNombreLargo(s.periodo) : s.periodo; }),
     datasets: linea(v.serie.map(function(s){ return s.promedio; })) }, options: opciones(0) });
   if(canvasAs){
     // Fase OC6b: en pantallas angostas la gráfica se desplaza a lo ancho (mínimo 46 px por asesor) para que no se monten
     // los nombres ni los porcentajes.
-    var wrapAs = document.getElementById('tv-ocup-as-wrap-'+i);
+    var wrapAs = document.getElementById(pre+'-ocup-as-wrap-'+i);
     if(wrapAs) wrapAs.style.minWidth = (v.porAsesor.length * TRAFICO_OCUP_PX_ASESOR) + 'px';
     var oAs = opciones(60);
     oAs.scales.x.ticks = Object.assign({}, oAs.scales.x.ticks || {}, { autoSkip: false, maxRotation: 60, minRotation: 45 });
-    _gdChart('tv-canvas-ocup-as-'+i, { type: 'line', data: { labels: v.porAsesor.map(function(a){ return a.agente; }),
+    _gdChart(pre+'-canvas-ocup-as-'+i, { type: 'line', data: { labels: v.porAsesor.map(function(a){ return a.agente; }),
       datasets: linea(v.porAsesor.map(function(a){ return a.promedio; })) }, options: oAs });
   }
 }

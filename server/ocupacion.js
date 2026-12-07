@@ -25,6 +25,22 @@ function asegurarTabla(db) {
       campana TEXT NOT NULL, fecha TEXT NOT NULL, agenteId TEXT, agente TEXT, ocupacion REAL, loginSeg INTEGER,
       guardadoEn TEXT NOT NULL
     );
+    -- Ocupación de WhatsApp (Edwin, 07/12/2026): tiempo en WhatsApp por asesor y día (chat_16).
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion_whatsapp (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      agente TEXT NOT NULL,
+      seg INTEGER NOT NULL,
+      archivoNombre TEXT,
+      createdAt TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_wolkvox_ocupacion_whatsapp ON wolkvox_ocupacion_whatsapp (campana, fecha);
+    CREATE TABLE IF NOT EXISTS wolkvox_ocupacion_whatsapp_respaldo (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL, fecha TEXT NOT NULL, agente TEXT NOT NULL, seg INTEGER NOT NULL, archivoNombre TEXT, createdAt TEXT,
+      guardadoEn TEXT NOT NULL
+    );
   `);
   // Fase OC3: los dos tiempos de la fórmula de Wolkvox (ocupado = entrante + saliente + ACW; base = conectado − aux).
   const cols = db.prepare('PRAGMA table_info(wolkvox_ocupacion)').all().map((c) => c.name);
@@ -127,6 +143,59 @@ function listar(db, campana) {
   return fuera.size ? filas.filter((f) => !fuera.has(normNombre(f.agente))) : filas;
 }
 
+// ── Ocupación de WhatsApp (pedido de Edwin, 07/12/2026) ──
+// Ocupación WhatsApp % = tiempo en WhatsApp ÷ tiempo disponible (conectado − auxiliares, el baseSeg de agent_1). Puede
+// pasar de 100 %: los asesores dejan chats abiertos en la bandeja.
+// Respuesta de chat_16 («Interacciones y Chats › 16. Productividad de agentes») de UN día -> { filas: [{ agente, seg }],
+// sinDato } o { error }. Solo el nombre y el tiempo; el id, los chats y lo demás se descartan aquí, en memoria.
+function filasDeChat16(data) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  if (data.length && !data.some((r) => _v(r, 'time') !== undefined)) return { error: 'falta la columna time' };
+  const filas = [];
+  let sinDato = 0;
+  for (const r of data) {
+    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120);
+    const seg = segundos(_v(r, 'time'));
+    if (!agente || seg == null || seg < 0) { sinDato++; continue; }
+    filas.push({ agente, seg });
+  }
+  return { filas, sinDato, formato: '' };
+}
+// Reemplaza el tiempo en WhatsApp de UN día de la campaña (respaldo antes). -> { insertadas, borradas }
+function cargarDiaWhatsapp(db, { campana, fecha, filas, archivoNombre }) {
+  if (!CAMPANAS.includes(campana)) throw new Error('Campaña no autorizada para la ocupación');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) throw new Error('Fecha inválida');
+  asegurarTabla(db);
+  const ahora = new Date().toISOString();
+  let borradas = 0;
+  db.transaction(() => {
+    db.prepare('INSERT INTO wolkvox_ocupacion_whatsapp_respaldo (campana, fecha, agente, seg, archivoNombre, createdAt, guardadoEn) SELECT campana, fecha, agente, seg, archivoNombre, createdAt, ? FROM wolkvox_ocupacion_whatsapp WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
+    borradas = db.prepare('DELETE FROM wolkvox_ocupacion_whatsapp WHERE campana = ? AND fecha = ?').run(campana, fecha).changes;
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion_whatsapp (campana, fecha, agente, seg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?)');
+    for (const f of filas) ins.run(campana, fecha, f.agente, f.seg, archivoNombre || null, ahora);
+  })();
+  return { insertadas: filas.length, borradas };
+}
+// Una fila por asesor y día: { fecha, agente, waSeg, baseSeg }. Los asesores son los de la ocupación de llamadas
+// (agent_1): así quedan fuera el chat bot, los de OCUPACION_EXCLUIDOS y se unen las cuentas «_falla». Solo los días que
+// ya tienen chat_16 cargado: un día sin consultar no baja el porcentaje.
+function listarWhatsapp(db, campana) {
+  const llamadas = listar(db, campana);
+  const tiempos = db.prepare('SELECT fecha, agente, seg FROM wolkvox_ocupacion_whatsapp WHERE campana = ? ORDER BY fecha, agente').all(campana);
+  const dias = new Set(tiempos.map((t) => t.fecha));
+  const nombres = new Map(llamadas.map((f) => [normNombre(f.agente), f.agente]));
+  const out = new Map();
+  const fila = (fecha, agente) => {
+    const k = fecha + '|' + normNombre(agente);
+    if (!out.has(k)) out.set(k, { fecha, agente, waSeg: 0, baseSeg: 0 });
+    return out.get(k);
+  };
+  // Sin baseSeg (días anteriores a la Fase OC3), el tiempo conectado, como en la ocupación de llamadas.
+  for (const f of llamadas) if (dias.has(f.fecha)) fila(f.fecha, nombres.get(normNombre(f.agente))).baseSeg += (f.baseSeg != null ? f.baseSeg : f.loginSeg) || 0;
+  for (const t of tiempos) { const n = nombres.get(normNombre(nombreAsesor(t.agente))); if (n) fila(t.fecha, n).waSeg += t.seg; }
+  return [...out.values()].filter((f) => f.waSeg > 0 || f.baseSeg > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.agente.localeCompare(b.agente, 'es'));
+}
+
 // Fase OC2 (OK del usuario, 02/12/2026): respuesta de agent_1 de un MES completo (como el informe de Edwin) -> por asesor
 // la OCCUPANCY de Wolkvox y sus tiempos en segundos (sin la cédula ni el id), en memoria, sin guardar.
 function diagnosticoMes(data) {
@@ -174,4 +243,4 @@ function diagnosticoChat16(db, campana, data, desde, hasta) {
   }) };
 }
 
-module.exports = { diagnosticoChat16, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };
+module.exports = { diagnosticoChat16, filasDeChat16, cargarDiaWhatsapp, listarWhatsapp, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };

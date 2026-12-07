@@ -85,6 +85,8 @@ function _ttPintarPanel(p, i){
       (s.citasAsignadas !== null ? ': las citas y la efectividad de agendamiento cuentan solo los meses con agendas.' : '.')+'</p>';
   }
   if(p.notaWhatsappSalida) html += '<p class="lu-aviso tt-nota-wpp">WhatsApp de salida en 0: '+esc(p.notaWhatsappSalida)+'.</p>'; // Fase AU13
+  // «Total ocupación» (Edwin, 07/12/2026), encima de las gráficas de siempre. Se llena sola si hay datos.
+  if(_ttMuestraOcupacion(campana)) html += '<div id="tt-ocup-'+i+'" hidden></div>';
   // Fase 297: Aurora y HLM, lineas de ingreso por mes con su propio titulo.
   if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(campana)){ // Fase 300: + ORLANT
     html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes</div>';
@@ -95,6 +97,37 @@ function _ttPintarPanel(p, i){
 
   var filasMeses = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(filas, function(f){ return f.mes; }) : filas);
   _ttDibujarGrafica(i, filasMeses, canal);
+  if(_ttMuestraOcupacion(campana)) _ttOcupacion(i, campana);
+}
+
+// «Total ocupación» (pedido de Edwin, 07/12/2026, ORLANT): una línea por mes con ocupación de llamadas % + ocupación de
+// WhatsApp % (SUMA; puede pasar de 100 %). Sin datos de las dos, no sale. No cambia con Llamadas / WhatsApp.
+function _ttMuestraOcupacion(campana){
+  return typeof TRAFICO_CAMPANAS_OCUPACION !== 'undefined' && TRAFICO_CAMPANAS_OCUPACION.indexOf(campana) !== -1;
+}
+async function _ttOcupacion(i, campana){
+  var d = await Promise.all([_traficoOcupacionFilas(campana), _traficoOcupacionWppFilas(campana)]);
+  var caja = document.getElementById('tt-ocup-'+i);
+  if(!caja || _ttCampanaPorPanel[i] !== campana) return;
+  var filas = ocupacionTotalPorMes(d[0], d[1], _gdMeses().slice());
+  if(!filas.length) return;
+  caja.innerHTML = '<div class="aurora-chart-title gl-titulo">Total ocupación</div>' +
+    '<div class="aurora-chart-wrap" style="height:280px"><canvas id="tt-ocup-c-'+i+'" data-titulo="Total ocupación" data-ver-datos-col="Mes" role="img" aria-label="Total ocupación por mes: ocupación de llamadas más ocupación de WhatsApp"></canvas></div>';
+  caja.hidden = false;
+  var fmt = function(x){ return x == null ? '' : x.toLocaleString('es-CO') + ' %'; };
+  var C = colorSerie('principal');
+  var o = lo(null, 0);
+  o.plugins.legend = { display: false };
+  o.plugins.datalabels = Object.assign({}, o.plugins.datalabels || {}, { display: true, align: 'top', anchor: 'end', formatter: fmt });
+  o.plugins.tooltip = { callbacks: {
+    label: function(ctx){ return 'Total ocupación: ' + fmt(ctx.parsed.y); },
+    afterLabel: function(ctx){ var f = filas[ctx.dataIndex]; return f ? ['Llamadas: ' + fmt(f.llamadas), 'WhatsApp: ' + fmt(f.whatsapp)] : ''; } } };
+  o.scales.y.ticks.callback = function(x){ return x + ' %'; };
+  o.scales.x.offset = true; // el primer % no se monta en el eje
+  o.scales.y.beginAtZero = true; o.scales.y.suggestedMax = 100;
+  o.layout = { padding: { top: 22, left: 24, right: 28 } };
+  _gdChart('tt-ocup-c-'+i, { type: 'line', data: { labels: filas.map(function(f){ return mesNombreLargo(f.mes); }),
+    datasets: [{ label: 'Total ocupación', data: filas.map(function(f){ return f.total; }), borderColor: C, backgroundColor: C, borderWidth: 2.5, pointRadius: 4, tension: 0, fill: false }] }, options: o });
 }
 
 // Cambiar de canal repinta con las filas ya traídas (sin volver a pedirlas al servidor).
