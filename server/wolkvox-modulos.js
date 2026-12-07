@@ -1111,6 +1111,40 @@ function actualizarAhtDesdeCdr(db, mes, porDia, campana, skills, rango) {
   return n;
 }
 
+// Fase N24 (OK del usuario, 07/12/2026): el AHT de las filas que el Flujo acaba de crear SIN AHT, con el CDR que YA está
+// guardado (Tipificación de llamadas). Pasó el 01/12: el `cdr` de noviembre corrió antes que el Flujo del 24 al 30, y
+// como el AHT solo se escribe en filas que ya existen, esos 6 días quedaron sin AHT aunque su CDR estaba guardado.
+// Misma regla que ahtDesdeCdr: llamadas de entrada (la salida no cuenta) con asesor y duración > 0, por día y skill.
+// Diferencia: lo guardado no tiene las llamadas sin tipificación (el lector del ORLANT las descarta), así que puede
+// salir unos segundos distinto; el próximo `cdr` de esos días lo cambia por el de la API.
+// Nunca toca un AHT que ya está (de la API o del archivo), ni un día con 0 contestadas, ni otras skills. Solo destinos
+// con `ahtDesdeCdrGuardado` (el ORLANT real). -> { completadas, sinCdr } (filas del Flujo).
+function completarAhtDesdeCdrGuardado(db, destino, rango) {
+  const dest = D.destino(destino);
+  if (!dest.ahtDesdeCdrGuardado || typeof dest.skillFlujo !== 'function' || !rango) return { completadas: 0, sinCdr: 0 };
+  const CAMPANA = _campanaPermitida(dest.campana);
+  const clave = (dia, skill) => dia + '|' + String(skill == null ? '' : skill).trim();
+  const pendientes = new Map(); // «día|skill» (sin espacios de más) -> «día|skillName» tal cual está en el Flujo
+  for (const f of db.prepare('SELECT fecha, skillName FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha >= ? AND fecha <= ? AND ahtSegundos IS NULL AND contestadas > 0').all(CAMPANA, rango.desde, rango.hasta)) {
+    if (dest.skillFlujo(f.skillName)) pendientes.set(clave(f.fecha, f.skillName), f.fecha + '|' + f.skillName);
+  }
+  if (!pendientes.size) return { completadas: 0, sinCdr: 0 };
+  const porDia = new Map();
+  const filas = db.prepare(`SELECT fecha, skill, COUNT(*) AS n, SUM(duracionSeg) AS s FROM tipificaciones
+    WHERE campana = ? AND canal = 'LLAMADAS' AND fecha >= ? AND fecha <= ? AND duracionSeg > 0 AND TRIM(agente) <> ''
+      AND COALESCE(tipoInteraccion, '') <> 'outbound_ma'
+    GROUP BY fecha, skill`).all(CAMPANA, rango.desde, rango.hasta);
+  for (const r of filas) {
+    const k = pendientes.get(clave(r.fecha, r.skill));
+    if (!k || !(r.n > 0)) continue;
+    const a = porDia.get(k) || { n: 0, s: 0 };
+    a.n += r.n; a.s += r.s;
+    porDia.set(k, a);
+  }
+  const completadas = porDia.size ? actualizarAhtDesdeCdr(db, rango.desde.slice(0, 7), porDia, CAMPANA, null, rango) : 0;
+  return { completadas, sinCdr: pendientes.size - completadas };
+}
+
 async function diagnosticoAhtCdr(opts) {
   const db = opts.db;
   const dest = D.destino(opts.destino);
@@ -1149,6 +1183,7 @@ module.exports = {
   segmentosSin, saltarDiaCdr, // Fase N20
   diagnosticoAhtCdr, // Fase AU11
   ahtDesdeCdr, actualizarAhtDesdeCdr, // Fase AU12
+  completarAhtDesdeCdrGuardado, // Fase N24
   diasDeAht, // deuda técnica 05/12/2026
   tramosCdr, consultasCdrPorMes, // Fase AU3
   tramoCdrSinLlamadas, // Fase AU6

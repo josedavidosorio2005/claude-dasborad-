@@ -24592,3 +24592,85 @@ sin pantallas, sin datos falsos, sin módulos nuevos en SSM y en solo lectura en
 - **Por hora (recibidas, abandonadas y NS), abandonos cortos, Hold y estados por hora** necesitan un reporte nuevo
   (`skill_10` de voz + `skill_2`, o `skill_4`; `skill_9`; Agentes 9 o 10; `agent_8`), con autorización escrita.
   `skill_7` sigue prohibido.
+
+
+## 07/12/2026 (lunes): ORLANT, CDR de General y AHT de noviembre (Fase N24, v1.327.14)
+
+**Pedido (usuario, 07/12).**
+1. En solo lectura: confirmar por qué el CDR de General tiene entre 16 y 23 % menos contestadas que el Flujo, y por qué
+   falta el AHT de 8 días de noviembre.
+2. Con OK escrito:
+   - A: «Ejecutar ahora» del ORLANT real, mes 2026-11, solo `cdr`, del 24 al 30/11;
+   - B: que el Flujo calcule el AHT de un día nuevo con el CDR guardado y lo diga en el Historial, con pruebas;
+   - D: corregir `docs/plan-orlant-entrantes.md`.
+
+**1. Diagnóstico (producción, solo GET, Brave con la sesión del administrador, sin nombres de asesores).**
+- **CDR de General:** las contestadas que faltan son las `internalcall_que` (más unas pocas `internalcall_inb` e
+  `internalcall`), que el lector guarda como «otro».
+  - **Todas son de los 3 skills de entrada.** En General hay 575, 816, 903 y 817 al mes de agosto a noviembre, y 121
+    del 1 al 5/12.
+  - **La API las trajo** (Historial): 728, 1.004, 1.017 y 984 al mes, y 149 del 1 al 5/12. Las 29 a 37 al mes que no
+    se guardaron caben en las que llegan sin tipificación, que el lector de ORLANT descarta.
+  - **Con «otro», el CDR cuadra con el Flujo:** 0,6 % o menos al mes en las 3 colas y nunca más de 4 llamadas al día.
+    En General, de 103 días, 41 dan exacto, 59 difieren en 1–3 y 3 en 4.
+  - **Las pantallas de hoy ya las contaban como entrada:** el tablero nuevo no filtra por tipo, la Tipificación de
+    ORLANT separa «Entrada o salida» con la regla de salida (Fase 219) y el AHT las incluye. La diferencia solo salía
+    al contar `tipoInteraccion = 'inbound'`, como se hizo para el plan.
+- **AHT de noviembre:** en 3P faltaban 8 días, en General 7 y en Régimen 5.
+  - **02/11 y 16/11, festivos:** 0 contestadas y CDR rechazado por Wolkvox. No hay AHT que calcular.
+  - **24, 25, 26, 27, 28 y 30/11 (17 filas):** el CDR estaba guardado, pero el AHT no se había escrito. Fue el orden de
+    las cargas a mano del 01/12:
+    - 14:04, `cdr` de noviembre: escribió el AHT en «51 filas del Flujo (… 68 días)», porque el Flujo llegaba solo
+      hasta el 23/11;
+    - 14:27, Flujo del 1 al 30/11: creó esas filas sin AHT. El AHT solo se escribía en filas que ya existían.
+  - Antes del arreglo, el TMO de noviembre dejaba fuera el 23,9 % de las contestadas de 3P, el 24,5 % de General y el
+    7,2 % de Régimen.
+
+**2. A: «Ejecutar ahora» de `cdr`, 2026-11, del 24 al 30/11** (07/12, 9:11–9:12, una sola llamada desde la sesión del
+administrador, sin reintentos).
+- **Resultado:** 7 consultas, «ok» y sin 403. Consultas del día de ORLANT: 6 → 13 de 2.800.
+- **AHT:** se escribió en las 17 filas, con «1.859 llamadas de entrada contestadas, 6 días».
+- **CDR de esos días:** reemplazado con respaldo por los mismos datos (3.912 → 3.912 llamadas, mismo desglose).
+- **Ya no queda ningún día de noviembre con contestadas y sin AHT.**
+
+| TMO de noviembre | Antes | Después |
+|---|---|---|
+| 3P | 199,5 s (3:20) | 204,4 s (3:24) |
+| General | 269,9 s (4:30) | 261,4 s (4:21) |
+| Régimen especiales | 281,1 s (4:41) | 281,5 s (4:41) |
+| Total del tablero nuevo | 222,3 s (3:42) | 223,7 s (3:44) |
+
+**3. B: código (v1.327.14).**
+- **`completarAhtDesdeCdrGuardado`** (`server/wolkvox-modulos.js`): pone el AHT de las filas del Flujo del rango que no
+  lo tienen y tienen contestadas, solo de las skills de Edwin.
+  - **Usa el CDR guardado:** llamadas de entrada con asesor y duración > 0, por día y skill. La salida no cuenta.
+  - **Nunca toca** un AHT que ya está, un día con 0 contestadas ni otras skills.
+  - **Puede salir unos segundos distinto al de la API,** porque lo guardado no tiene las llamadas sin tipificación. El
+    próximo `cdr` de esos días lo reemplaza.
+  - Hace un respaldo antes de escribir.
+- **Solo en el ORLANT real** (`ahtDesdeCdrGuardado` en `server/wolkvox-destinos.js`). En Aurora no sirve: su
+  Tipificación guardada solo tiene los agentes de Inconexión.
+- **El Flujo lo llama al terminar cada mes o tanda** (`server/wolkvox-auto.js`), y el Historial lo dice: «AHT de N
+  filas nuevas desde el CDR ya guardado».
+- **Aviso con el Flujo suelto:** si un día queda sin AHT porque su CDR no está guardado, el Historial dice «corre «cdr»
+  para ese rango». A las 7:00 y en «todos» no avisa, porque el `cdr` corre justo después.
+- **Pruebas:** `server/tests/faseN24-orlant-aht-cdr-guardado.test.js` (5), con Wolkvox falso y datos inventados:
+  - el `cdr` antes que el Flujo: el día nuevo toma el AHT de lo guardado (200), y un `cdr` posterior lo cambia por el
+    de la API (375);
+  - no toca un AHT existente, un día con 0 contestadas ni otra skill;
+  - el aviso del Flujo suelto, y que la corrida de las 7:00 no avisa;
+  - solo el ORLANT real tiene la marca.
+  - Sin el cambio, 4 de las 5 fallan.
+
+**4. D: docs.**
+- **`docs/plan-orlant-entrantes.md`:**
+  - § 2.1: AHT completo, los festivos y el TMO de antes y después;
+  - § 2.2: tabla con «otro» y la regla «la entrada es `inbound` + «otro»»;
+  - § 3, § 5 y § 7: las marcas ◐ de General y del TMO pasan a ✔;
+  - § 6, puntos 1 y 3: hechos;
+  - § 8: actualizado.
+- **`docs/pendientes.md`:** los dos hallazgos, tachados con su explicación, y los festivos (17/08, 12/10, 02/11 y
+  16/11).
+
+**Pendiente con Edwin:** si muchas «otro» son transferencias entre colas de ORLANT, el total de las 3 colas las cuenta
+dos veces, igual que el Flujo de Wolkvox.

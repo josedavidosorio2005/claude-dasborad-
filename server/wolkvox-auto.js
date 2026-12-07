@@ -435,6 +435,15 @@ async function correrUnaVez(opts) {
     res.meses.push({ mes, estado: 'ok', dias: dias.length, sinLlamadas, filas: w.filas, skills: w.skills, reemplazadas: w.reemplazadas, conservados: w.conservados });
     partes.push(mes + ': ' + (entrada.desde ? 'día ' + entrada.desde + ', ' : dias.length + ' días, ') + w.filas + ' filas, ' + w.skills + ' skills, reemplazó ' + w.reemplazadas +
       (w.conservados ? ', ' + w.conservados + ' AHT/espera del archivo' : '') + (omitidas ? ', ' + omitidas + ' filas de total omitidas' : '') + (sinLlamadas ? ', ' + sinLlamadas + ' filas sin llamadas descartadas' : '') + (sinMapeo ? ', ' + sinMapeo + ' filas de skills sin mapear fuera' : '') + ', con respaldo');
+    // Fase N24 (OK del usuario, 07/12/2026): un día nuevo del Flujo sin AHT toma el AHT del CDR ya guardado (ORLANT real).
+    // Pasó el 01/12: el `cdr` de noviembre corrió antes que el Flujo del 24 al 30 y esos días quedaron sin AHT.
+    if (dest.ahtDesdeCdrGuardado) {
+      const c = require('./wolkvox-modulos').completarAhtDesdeCdrGuardado(db, dest, rangoEscritura(entrada));
+      res.meses[res.meses.length - 1].ahtCdrGuardado = c.completadas;
+      if (c.completadas) partes.push(mes + ': AHT de ' + c.completadas + (c.completadas === 1 ? ' fila nueva' : ' filas nuevas') + ' desde el CDR ya guardado (sin las llamadas sin tipificación), con respaldo');
+      // Solo con el Flujo suelto («Ejecutar ahora»): a las 7:00 y en «todos», el `cdr` corre justo después y pone el AHT.
+      if (c.sinCdr && opts.avisarAhtPendiente) partes.push(mes + ': ' + c.sinCdr + (c.sinCdr === 1 ? ' fila queda' : ' filas quedan') + ' sin AHT: el CDR de esos días no está guardado (corre «cdr» para ese rango)');
+    }
   }
   return terminar();
 }
@@ -512,7 +521,8 @@ async function ejecutarAhora(opts) {
       let valorLista;
       try { valorLista = await (opts.leerValor || leerValor)(env, dest.modulos); } catch (e) { return { estado: 'sin_interruptor' }; }
       if (!D.flujoEnLista(dest, valorLista)) return { estado: 'apagada', porLista: true };
-      return await correrFlujo({ lineasInternas: LIA.enLista(dest, valorLista) });
+      // Fase N24: el Flujo suelto avisa en el Historial si deja días sin AHT (no hay `cdr` después en esta corrida).
+      return await correrFlujo({ lineasInternas: LIA.enLista(dest, valorLista), avisarAhtPendiente: true });
     }
     return await correrFlujo();
   } finally {
