@@ -7,6 +7,59 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 07/12/2026, tarde: rendimiento medido en producción (producción 1.334.1)
+
+- **Medición en producción, solo lectura** (17:16–17:18, Brave a 1440 px, cuenta de administrador, sin recargar la
+  página). Se bloqueó toda petición que no fuera GET y no salió ninguna. Fría = primera apertura en la sesión;
+  tibia = cerrar y volver a abrir. La red sola ya pone unos 77 ms a cada petición.
+
+  | # | Paso | Navegador | Peticiones / datos | Espera máxima del servidor | Por qué |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | ORLANT, abrir (fría) | 3.535 ms | 22 / 108 KB | 2.737 ms | Las 22 respuestas llegaron juntas, a ~2,7 s: el servidor (un solo hilo) calculó una por una las opciones y los datos, con la caché fría |
+  | 2 | SURA, abrir (fría) | 3.049 ms | 18 / 3.381 KB | 530 ms | Descarga 3,4 MB de bases (octubre a diciembre) y el navegador pasa 1.350 ms procesándolas |
+  | 3 | Clínica Aurora, abrir (fría) | 1.645 ms | 19 / 23 KB | 995 ms | Lo mismo que ORLANT, con ~0,9 s de servidor |
+  | 4 | SURA, abrir (tibia) | 1.605 ms | 18 / 2 KB | 253 ms | Ya no descarga nada, pero el navegador sigue ocupado 803 ms |
+  | 5 | MOBILIZE, abrir (tibia) | 1.148 ms | 12 / 14 KB | 86 ms | 313 ms de trabajo del navegador |
+
+  - **Tibia:** ORLANT abre en 894 ms y Clínica Aurora en 1.039 ms.
+  - **Cambios de pestaña más lentos (fría / tibia):**
+    - ORLANT › Tipificación: 958 / 139 ms (514 ms en `/calidad/tipificacion/totales`);
+    - SURA › Calidad: 754 / 704 ms;
+    - ORLANT › Gestión de la base STA: 737 / 575 ms (490 ms en `/orlant/sta/estado`);
+    - ORLANT › Tráfico de WhatsApp: 687 / 61 ms;
+    - Clínica Aurora › Tipificación: 581 / 121 ms.
+  - Los demás cambios de pestaña tardan menos de 460 ms. Las pestañas de SURA, sin Calidad, tardan menos de 35 ms.
+- **Índices `(campana, id)` para «Última actualización»: NO vale la pena** (decisión pendiente del usuario).
+  - **Corrección:** son 21 tablas, no 22. De las 24 fuentes, `agendas`, `tipificaciones` y `whatsapp_tiempos` ya tienen
+    ese índice.
+  - **Ganancia en producción:**
+    - con 5 llamadas que se calculan (un parámetro distinto cada vez) y 5 repetidas que salen de la caché, la mediana
+      fue 80 contra 77 ms (ORLANT), 80 contra 78 ms (Aurora) y 79 contra 77 ms (MOBILIZE);
+    - la consulta cuesta unos **2–3 ms**, y eso es lo máximo que ahorraría el índice en cada apertura fría;
+    - una sola llamada, la primera de ORLANT, tardó 182 ms (disco frío).
+  - **Banco local** (base temporal con datos inventados; una tabla con 10.000, 50.000 y 200.000 filas):
+    - la consulta de hoy: 0,4, 2,4 y 9,1 ms; con el índice, 0,005 ms;
+    - crear el índice: 6, 30 y 191 ms; ocupa 0,2, 1,1 y 4,6 MB;
+    - 5.000 filas nuevas pasan de ~21 a ~27,5 ms (~30 % más lento, desde 50.000 filas).
+  - **Riesgo de la migración:** bajo, pero no nulo.
+    - Toca las 21 tablas de datos al arrancar: unos segundos, y no se puede escribir mientras se crean.
+    - La base y el respaldo crecen.
+    - Las cargas grandes (Wolkvox, Excel) se vuelven un poco más lentas.
+    - No borra datos y se deshace con `DROP INDEX`.
+  - **Alternativa sin migración, si algún día hiciera falta:** reescribir la consulta con `MAX(id)`, que lee solo el
+    índice que ya existe (−30 % en el banco).
+- **Pendiente técnico, sin dueño:**
+  - **Primera apertura de cada persona después de un cambio de datos o de un deploy.** En ORLANT tarda ~2,6 s; en
+    Aurora, ~0,9 s. Mientras tanto, el servidor no atiende a nadie más.
+    - La caché de datos es por usuario, así que cada persona lo paga una vez.
+    - El precalentado de la Fase 294 solo cubre las opciones (comunes a todos) y solo corre al arrancar el servidor.
+    - Propuesta, sin aplicar: medir qué rutas pesan (`Server-Timing` o el registro del servidor) y, según eso, precalentar
+      también unos segundos después de cada cambio de datos o abaratar esas rutas.
+  - **SURA (3,4 MB y 0,8–1,35 s de JavaScript en cada apertura).** Su app sale del generador
+    (`scripts/sura/generar-televentas.js`); cualquier cambio va por ahí.
+    - Propuesta, sin aplicar: pedir solo los meses del año elegido y revisar si esas respuestas viajan comprimidas.
+  - **STA:** sigue fuera, por decisión del usuario.
+
 ## Estado al 07/12/2026, cierre (producción 1.333.1)
 
 - **ORLANT, ocupación de WhatsApp:** histórico cargado (agosto al 6 de diciembre) y tabla mensual ya enviada a Edwin.
