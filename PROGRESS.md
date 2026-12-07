@@ -11,9 +11,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Versión**: `1.327.13` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
-  - **Respaldo cifrado del 06/12:** en «Salud del servidor» de las 6 a.m., confirmar que el respaldo de las 3:15 subió
-    a S3 bien. Es la primera subida con AES256 (#1085). Esa corrida es también la primera después de los deploys de
-    1.327.12 y 1.327.13.
+  - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
+    03:15, 183,6 MB, servicio `success` y subida a S3 OK (primera con AES256, desde 1.327.13). Que el objeto quedó
+    cifrado y que el SDK lo lee solo se puede ver en S3 (sin `aws` en este equipo y sin la Política 1 de IAM).
   - **Tablero nuevo de ORLANT, llamadas de entrada (entrega del 09/12):** hacerle a Edwin las 10 preguntas de
     `docs/pendientes.md` § 3, punto 9. Antes, revisar con sesión el Mapa de skills: el total del tablero no cuadra con
     Tráfico de llamadas si los otros skills no están en «No cuenta».
@@ -95,6 +95,21 @@ narrativo de cada fase, fase por fase, vive en
       crearlas o cambiarlas.
     - Medido en producción (`/api/health` → `bcrypt`): 346 ms por hash con costo 12. Con unos 70 ms de red, el
       ingreso queda en unos 420 ms, por debajo de 500 ms, así que se quedó en 12.
+- **Revisión del lunes 07/12/2026, solo lectura (v1.327.13, sin PRs abiertos):**
+  - **Corridas de las 7:00 del 06 y 07/12 (Historial de Wolkvox), todas «ok» y sin 403:** ORLANT real 6 consultas y
+    Aurora real 4 (con las líneas internas dentro), cada día con el día anterior.
+    - 06/12 (día 05/12): ORLANT Flujo 3 filas, WhatsApp 66 recibidos, 105 llamadas, 3 no conectadas, 62 contestadas
+      de WhatsApp, 59 filas de tipificación de WhatsApp y ocupación de 4 asesores; Aurora con líneas internas (1 Flujo
+      WhatsApp, 1 llamada, 9 WhatsApp).
+    - 07/12 (día 06/12, **domingo**): Wolkvox sin llamadas en ORLANT ni en Aurora (el mes sin cambios, como cualquier
+      domingo); solo la ocupación de 8 asesores en ORLANT y algo de líneas internas en Aurora.
+  - **Réplicas apagadas:** «ORLANT PRUEBAS API» sin ninguna corrida (`ultimaCorrida` vacía; su panel ve encendido el
+    interruptor que comparte con el real); la réplica de Aurora responde 404 (retirada). MOBILIZE real normal a las
+    00:05 y 7:00 (22 consultas el 07/12).
+  - **Respaldo del 06/12:** ver arriba («Para el lunes 07/12»).
+  - **PR #1088:** ya estaba mergeado el 05/12 a las 11:36, con CI en verde.
+  - Navegador: Brave (`executablePath`); el Chromium de Playwright 1.65.2 no está descargado en este equipo y no se
+    instala (pedido del usuario).
 - **Revisión del sábado 05/12/2026, solo lectura (v1.327.5; la del 04/12 quedó sin hacer, sin sesión):**
   - **Corrida de las 7:00 con el 04/12 (Historial de Wolkvox), todo bien y sin 403:** ORLANT real 6 consultas
     (`skill_1`, `cdr_1`, `cdr_5`, `skill_10`, `chat_1`, `agent_1`) y Aurora real 4 (`skill_1`, `cdr_1`, `skill_10`,
@@ -843,6 +858,7 @@ mismo orden):
 - Revisión 05/12 — sábado, solo lectura: corrida de las 7:00 de ORLANT y Aurora real con el 04/12 (6 y 4 consultas, réplicas sin correr), tableros a 1440 px y líneas internas de Aurora del 04/12 (solo docs, 2026-12-05)
 - Deuda técnica 05/12 — API sin caché del navegador, reloj de Wolkvox sin caídas y AHT con días reales, pruebas sin esperas y con la hora de Colombia, express-rate-limit 8.7.5 e historial de Inventario por día de Colombia (#1075–#1079, v1.327.6–1.327.9, 2026-12-05)
 - Revisión y cierre 05/12 — TLS poscuántico (sí: X25519MLKEM768, Caddy 2.11.9), preguntas a Edwin del tablero nuevo de ORLANT de entrada y lista para el lunes 07/12 (#1088, solo docs, 2026-12-05)
+- Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
 - Cifrado 05/12 — respaldo de la base cifrado en S3 (AES256) y bcrypt costo 12 con re-hash al iniciar sesión, mismo tiempo al fallar y tope de 72 bytes; 346 ms medidos en producción (#1085–#1086, v1.327.12–1.327.13, 2026-12-05)
 - Deuda técnica 05/12, parte 2 — errores no capturados (un rechazo se anota y el servidor sigue; una excepción sale con 1 y Docker lo reinicia), @aws-sdk 3.1185 y playwright 1.65.2 con la imagen de pantallas fijada por digest (#1081–#1083, v1.327.10–1.327.11, 2026-12-05)
 - Fase CAL1 — Calidad: sesión renovada con el formulario abierto, borrador local del monitoreo e inicio de sesión encima al guardar con la sesión vencida (v1.314.0, 2026-12-01)

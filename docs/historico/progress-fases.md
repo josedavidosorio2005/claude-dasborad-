@@ -24520,3 +24520,47 @@ regla del bucket y el workflow con SSH.
 - revisar el respaldo del 06/12;
 - el hash del admin maestro (costo 10, en SSM) lo cambia el usuario si quiere;
 - la rotación del JWT, la regla del bucket y el workflow con SSH quedaron fuera por pedido del usuario.
+
+
+## 07/12/2026 (lunes): revisión de solo lectura en producción (v1.327.13)
+
+**Pedido.** Revisar las corridas de las 7:00 del 06 y 07/12, el primer respaldo cifrado en S3 y el PR #1088; resumen
+del estado. Sin deploys entre 12:40 y 13:20 y sin recargar Equidad de octubre, STA ni los monitoreos de Calidad de
+ORLANT.
+
+**Cómo.** Script fuera del repo con Playwright desde Node sobre **Brave** (`executablePath`): el Chromium de Playwright
+1.65.2 no está descargado en este equipo y el usuario pidió no instalarlo. El usuario inició sesión a mano; desde ahí
+el script bloqueaba todo lo que no fuera GET. Leyó el Historial del 05 al 07/12 (174 filas, sin recorte) y
+`/api/wolkvox/estado` de ORLANT, CLINICA AURORA, MOBILIZE y las dos réplicas. No escribió nada ni gastó consultas de
+Wolkvox.
+
+**Corridas de las 7:00 (Historial `WOLKVOX_AUTO` + `WOLKVOX_MODULO`), todas «ok» y sin 403:**
+- **06/12, con el 05/12:**
+  - ORLANT real, 6 consultas: `skill_1` (Flujo 3 filas; Tráfico de WhatsApp 4 filas día-cola, 66 recibidos),
+    `cdr_1` (105 llamadas, 29 de salida; AHT en 3 filas del Flujo), `cdr_5` (3), `skill_10` (62 contestadas),
+    `chat_1` (59 filas) y `agent_1` (4 filas asesor-día).
+  - Aurora real, 4 consultas: `skill_1` (Flujo 1 fila; líneas internas 1 fila día-área), `cdr_1` (21 llamadas, 10 de
+    salida; líneas internas 1 registro), `skill_10` (9 contestadas) y `chat_1` (líneas internas 9 registros;
+    tipificación 25 chats de 6 agentes).
+- **07/12, con el 06/12 (domingo):** las mismas 6 y 4 consultas. Wolkvox no trajo llamadas en ninguna de las dos
+  campañas («mes sin cambios»), como cualquier domingo. Solo entraron la ocupación de 8 asesores-día de ORLANT y, en
+  Aurora, 2 filas día-área de Flujo WhatsApp (4 recibidos) y 1 registro de WhatsApp de líneas internas.
+- **Réplicas:** ninguna fila de «PRUEBAS API». «ORLANT PRUEBAS API» tiene `ultimaCorrida` vacía; su panel marca
+  `activoAlArrancar` porque lee `WOLKVOX_ORLANT_AUTO_ACTIVO`, que desde N15 es el interruptor del ORLANT real. La
+  réplica de Aurora responde 404 (retirada el 04/12).
+- **MOBILIZE real:** 00:05, 7:00 y 13:00 normales; 22 consultas el 07/12 hasta las 7:00.
+
+**Respaldo cifrado del 06/12 («Salud del servidor», corrida programada del 06/12 a las 19:00 UTC):** respaldo del
+06/12 a las 03:15, 183,6 MB, `inconexion-backup.service` en `success`, timer activo y habilitado, `BACKUP_S3=OK`.
+Discos al 15 % y 14 %, memoria al 45 %. Lo subió el contenedor de 1.327.13 (`@aws-sdk` 3.1185), que pide
+`ServerSideEncryption: AES256` en cada subida; S3 lo aceptó.
+- **Sin verificar:** la cabecera de cifrado del objeto y una lectura con el SDK. Este equipo no tiene `aws`, y la
+  Política 1 de IAM (`s3:GetObject` acotado) sigue pendiente. Se ve en la consola de S3.
+
+**PR #1088:** ya estaba mergeado (05/12, 11:36; `test (24)`, `docker-build` y `pantallas` en verde). No había PRs
+abiertos.
+
+**Siguen esperando el OK del usuario:** rotar la llave IAM (bloqueada por la segunda llave), ver la política de
+reinicio en vivo (workflow con SSH), rotar el `JWT_SECRET` (y el hash del admin maestro a costo 12), el inventario y
+borrado del bucket de respaldos de la cuenta AWS vieja (destructivo: inventario, dry-run, respaldo y «OK borrar») y
+fijar Caddy por digest.
