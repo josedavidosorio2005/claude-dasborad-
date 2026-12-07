@@ -24866,3 +24866,13 @@ dos veces, igual que el Flujo de Wolkvox.
 
 - Pedido de Edwin. Antes de montar hay que ver la unidad del tiempo en WhatsApp, así que primero va un diagnóstico de
   `chat_16` que no guarda nada. Lo que falta está en `docs/pendientes.md` («ORLANT: ocupación de WhatsApp»).
+
+## 07/12/2026 (lunes): ORLANT, ocupación de WhatsApp, paso 2 (v1.333.0)
+
+- **Datos:** módulo `ocupacion_whatsapp` (`chat_16`, un día por consulta, solo el ORLANT real), apagado hasta que el usuario lo
+  agregue en SSM. Tabla `wolkvox_ocupacion_whatsapp` y su respaldo: solo fecha, asesor y segundos.
+- **Cálculo:** Σ tiempo en WhatsApp ÷ Σ (conectado − auxiliares) de los asesores de la ocupación de llamadas, así salen el
+  chat bot y los excluidos y se unen las cuentas «_falla». El general divide por el tiempo de **todos** esos asesores, con
+  o sin chats: es la misma base de llamadas y por eso las dos se pueden sumar. Un día sin `chat_16` cargado no cuenta.
+- **Pantallas:** «Ocupación» en Tráfico de WhatsApp y «Total ocupación» en Total tráfico (solo meses con las dos).
+- **Verificado:** Brave local a 375, 768 y 1440, claro y oscuro, con datos inventados, sin errores de consola.

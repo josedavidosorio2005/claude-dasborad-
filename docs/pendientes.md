@@ -444,9 +444,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     **1 consulta al día** (ORLANT pasa de 6 a 7); agosto–noviembre son 122 consultas.
   - **Hecho (v1.332.1):** diagnóstico sin guardar, `POST /api/wolkvox/diagnostico-ocupacion` con `reporte: 'chat_16'`,
     `mes` y `dia` opcional, para ver los campos y la unidad.
-  - **Falta:** (1) mirar noviembre real con él; (2) guardar por día (módulo nuevo, apagado; lo enciende el usuario en SSM);
-    (3) botón «Ocupación» al lado de «Flujo de WhatsApp», con su tarjeta; (4) línea «Total ocupación» = llamadas % +
-    WhatsApp % (suma), encima de las gráficas de Total tráfico; (5) cargar agosto–noviembre y dar la tabla mensual.
+  - **Montado (v1.333.0):** módulo `ocupacion_whatsapp` (apagado), botón «Ocupación» en WhatsApp y línea «Total ocupación».
+  - **Falta:** (1) mirar noviembre real para confirmar la unidad, **antes de mergear la 1.333.0**; (2) que el usuario agregue
+    `ocupacion_whatsapp` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM; (3) cargar agosto–noviembre y dar la tabla mensual.
 
 - ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
   Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.
