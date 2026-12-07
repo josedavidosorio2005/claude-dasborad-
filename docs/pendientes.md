@@ -1024,15 +1024,20 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
      - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
      - Retirarlo toca el rastro del borrado de la Fase W10.
-  5. **(baja) Código repetido menor.** `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js` (9 tramos);
-     `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7). Unificarlos sin un pedido no vale el riesgo.
-  6. **(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`): 1 falla en unas 150 corridas
-     (04/12), corregida en #1073.
+  5. ~~**(baja) Código repetido menor: `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js`.**~~ — **hecho el 07/12
+     (v1.333.1).** No era solo repetición: escondía fallas al leer archivos de Excel (detalle en
+     `docs/historico/progress-fases.md`).
+     - **Falta saber si alguna carga vieja salió afectada:** no se revisó producción. Solo pudo pasar con un archivo con filas
+       en blanco en medio, o con los tiempos de WhatsApp como hora. Se corrige volviendo a subir ese archivo.
+     - `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7 tramos): se deja así, no vale el riesgo.
+  6. ~~**(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`)~~ — **cerrado el 07/12:** desde el 04/12
+     van unas 95 corridas de CI y ninguna falla después de ese día.
   7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
      - ~~Revisar el 06/12 en «Salud del servidor» que el respaldo de las 3:15 haya subido bien~~ — **revisado el
        07/12:** respaldo del 06/12 a las 03:15, 183,6 MB, servicio `success` y `BACKUP_S3=OK` (primera subida con
-       `AES256`, desde 1.327.13). **Falta, en S3 (sin `aws` en este equipo y sin la Política 1 de IAM):** ver la
-       cabecera de cifrado del objeto y leerlo con el SDK.
+       `AES256`, desde 1.327.13).
+     - ~~Ver en S3 el cifrado del objeto~~ — **hecho el 07/12:** los respaldos del 06 y del 07/12 están cifrados con
+       `AES256` (verificado por el usuario en S3). **Falta:** leer uno con el SDK.
      - El admin maestro sigue con su hash de costo 10: vive en SSM y no se tocó. Para pasarlo a 12, generar uno nuevo
        con `node hash-password.js` y reemplazarlo en SSM. Lo hace el usuario.
      - Si algún día el ingreso pasa de 500 ms (`/api/health` → `bcrypt.ms`), bajar `COSTO_PRODUCCION` a 11 en

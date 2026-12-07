@@ -117,10 +117,7 @@ function traficoWppNorm(s) {
 
 // Mismo criterio que traficoEsFilaTotal (trafico-logic.js): nunca confiar en
 // una fila TOTAL/resumen de la base como si fuera una cola real.
-var TRAFICO_WPP_COLA_TOTAL_RE = /^(gran\s+)?total(es)?(\s+general(es)?)?$/i;
-function traficoWppEsFilaTotal(colaWhatsapp) {
-  return TRAFICO_WPP_COLA_TOTAL_RE.test(String(colaWhatsapp == null ? '' : colaWhatsapp).trim());
-}
+function traficoWppEsFilaTotal(colaWhatsapp) { return _traficoWppLogicaLlamadas.traficoEsFilaTotal(colaWhatsapp); }
 
 // Fase 87 (tema B): el emparejamiento por nombre ahora tambien acepta
 // `aliases` ademas del `label` principal -- un encabezado real de Wolkvox
@@ -142,16 +139,9 @@ function traficoWppColIndexMap(headerRow) {
 }
 
 // ── Conversiones puras (mismas que trafico-logic.js donde aplica) ───────
-function traficoWppFechaDesdeSerial(serial) {
-  var n = Number(serial);
-  if (!Number.isFinite(n)) return null;
-  var d = new Date(Math.round((n - 25569) * 86400000));
-  if (isNaN(d.getTime())) return null;
-  var y = d.getUTCFullYear();
-  if (y < 1970 || y > 2200) return null;
-  var m = d.getUTCMonth() + 1, day = d.getUTCDate();
-  return y + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
-}
+// Revision del 07/12/2026: eran copias y los arreglos de Llamadas no llegaban aqui (AHT con formato de hora, texto
+// "H:MM:SS" o segundos). Ahora son las mismas funciones de trafico-logic.js.
+function traficoWppFechaDesdeSerial(serial) { return _traficoWppLogicaLlamadas.traficoFechaDesdeSerial(serial); }
 
 // FECHA INICIO / FECHA FIN: en la plantilla real vienen como texto corto
 // (ej. "8/1/26"), no como fecha nativa de Excel -- a diferencia de DATE en
@@ -182,54 +172,11 @@ function traficoWppParseFecha(v) {
   return null;
 }
 
-// AHT: hora nativa de Excel = fraccion de dia (0.002488... -> 3:35 -> 215s),
-// mismo formato ya usado por WAIT_TIME/AHT en la plantilla de voz
-// (traficoSegundosDesdeFraccionDia, trafico-logic.js) -- pedido explicito
-// del cliente (Fase 67: "formato de HORA de Excel, nunca segundos como
-// numero"). Vacio -> null (no 0 segundos, que seria un dato real).
-function traficoWppSegundosDesdeFraccionDia(v) {
-  if (v === null || v === undefined || v === '') return null;
-  var n = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.'));
-  if (!Number.isFinite(n)) return null;
-  return Math.round(n * 86400);
-}
-
-// Fase 88: mismos helpers que trafico-logic.js (duplicados a proposito,
-// mismo criterio que el resto de este archivo "gemelo") -- referencia de
-// celda sin depender de la libreria XLSX, y clasificacion por FORMATO
-// real de la celda (nunca por su valor).
-function traficoWppCeldaRef(fila0based, col0based) {
-  var col = '';
-  var n = col0based;
-  do {
-    col = String.fromCharCode(65 + (n % 26)) + col;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return col + (fila0based + 1);
-}
-function traficoWppClasificarCeldaNumerica(ws, fila0based, col0based) {
-  if (!ws) return null;
-  var cell = ws[traficoWppCeldaRef(fila0based, col0based)];
-  if (!cell || cell.t !== 'n') return null;
-  return (cell.z && cell.z.indexOf('%') !== -1) ? 'porcentaje' : 'numero';
-}
-
-// SERVICE_LEVEL_10/20/30SEC/5MIN: texto "31.73 %" (con o sin espacio antes
-// del %) -- ese camino NO CAMBIA con la Fase 88. `clasificacion`
-// (opcional): ver traficoPctDesdeTexto (trafico-logic.js) para el detalle
-// completo -- mismo criterio exacto, solo importa cuando `v` es NUMERO.
-function traficoWppPctDesdeTexto(v, clasificacion) {
-  if (v === null || v === undefined) return null;
-  if (typeof v === 'number' && clasificacion === 'porcentaje') {
-    return Number.isFinite(v) ? Math.round(v * 10000) / 100 : null;
-  }
-  var s = String(v).trim();
-  if (s === '') return null;
-  var m = s.match(/^(-?\d+(?:[.,]\d+)?)\s*%?$/);
-  if (!m) return null;
-  var n = parseFloat(m[1].replace(',', '.'));
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
-}
+// AHT de la plantilla por periodo: hora de Excel (fraccion de dia), texto "H:MM:SS" o segundos (un numero >= 1 no puede
+// ser hora de Excel). Vacio -> null (no 0 segundos, que seria un dato real).
+function traficoWppSegundosDesdeFraccionDia(v) { return _traficoWppLogicaLlamadas.traficoSegundosDesdeFraccionDia(v); }
+// SERVICE_LEVEL_*: texto "31.73 %" o numero segun el formato real de la celda (Fase 88).
+function traficoWppPctDesdeTexto(v, clasificacion) { return _traficoWppLogicaLlamadas.traficoPctDesdeTexto(v, clasificacion); }
 
 // ASA / ATA / TOTAL WHATSAPP / etc.: numero, venga como numero o como texto
 // (la plantilla real trae ASA/ATA con separador de miles, ej. "9,230.35").
@@ -239,6 +186,11 @@ function traficoWppNumero(v) {
   // Fase 163: tambien el formato de Colombia ("9.230,35"), ver traficoTextoANumero.
   var n = _traficoWppLogicaLlamadas.traficoTextoANumero(v, true);
   return Number.isFinite(n) ? n : null;
+}
+// ASA / ATA (y AHT del formato diario): segundos, como siempre, o texto "H:MM:SS" / "MM:SS" igual que en Llamadas.
+function traficoWppTiempo(v) {
+  var n = traficoWppNumero(v);
+  return n !== null ? n : _traficoWppLogicaLlamadas.traficoSegundosDesdeTextoOTexto(v);
 }
 
 // ── Parseo de filas (aoa = array-of-arrays, fila 0 = encabezados) ───────
@@ -268,31 +220,13 @@ function traficoWppParseFilasPeriodo(aoa, ws) {
   var colasSet = {};
   var periodosSet = {};
 
-  // Fase 88: mismo criterio que traficoParseFilas -- ver ese comentario
-  // para el detalle completo.
-  if (ws) {
-    ['serviceLevel10secPct', 'serviceLevel20secPct', 'serviceLevel30secPct', 'serviceLevel5minPct'].forEach(function (key) {
-      if (map[key] === undefined) return;
-      var col = TRAFICO_WPP_COLUMNAS.filter(function (c) { return c.key === key; })[0];
-      var valoresSinFormato = [];
-      for (var r = 1; r < aoa.length; r++) {
-        var raw = aoa[r] ? aoa[r][map[key]] : undefined;
-        if (typeof raw !== 'number') continue;
-        if (traficoWppClasificarCeldaNumerica(ws, r, map[key]) === 'numero') valoresSinFormato.push(raw);
-      }
-      if (valoresSinFormato.length && valoresSinFormato.every(function (v) { return v <= 1; })) {
-        avisos.push(
-          'La columna "' + col.label + '" trae valores numericos <= 1 sin formato de porcentaje en Excel ' +
-          '(ej. 0.56) -- no se adivino si son fracciones (x100) o ya estan en escala 0-100. Revisa esta columna antes de confirmar.'
-        );
-      }
-    });
-  }
+  var pos = _traficoWppLogicaLlamadas.traficoPosicionCeldas(aoa, ws);
+  avisos = _traficoWppLogicaLlamadas.traficoAvisosPctAmbiguo(aoa, ws, pos, map, TRAFICO_WPP_COLUMNAS);
 
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v == null; })) continue;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
 
     var colaWhatsapp = row[map.colaWhatsapp] == null ? '' : String(row[map.colaWhatsapp]).trim();
     var fechaInicio = traficoWppParseFecha(row[map.fechaInicio]);
@@ -328,15 +262,14 @@ function traficoWppParseFilasPeriodo(aoa, ws) {
       ['serviceLevel20secPct', traficoWppPctDesdeTexto, null],
       ['serviceLevel30secPct', traficoWppPctDesdeTexto, null],
       ['serviceLevel5minPct', traficoWppPctDesdeTexto, null],
-      ['asaSegundos', traficoWppNumero, null],
-      ['ataSegundos', traficoWppNumero, null],
+      ['asaSegundos', traficoWppTiempo, null],
+      ['ataSegundos', traficoWppTiempo, null],
       ['ahtSegundos', traficoWppSegundosDesdeFraccionDia, null],
     ];
     opcionales.forEach(function (spec) {
       var key = spec[0], parse = spec[1], post = spec[2];
       if (map[key] === undefined) return; // columna no vino en el archivo -> no se toca
-      var clasif = ws ? traficoWppClasificarCeldaNumerica(ws, i, map[key]) : null;
-      var val = parse(row[map[key]], clasif);
+      var val = _traficoWppLogicaLlamadas.traficoLeerOpcional(row, i, map, key, parse, ws, pos);
       if (val !== null) fila[key] = post ? post(val) : val;
     });
 
@@ -392,10 +325,13 @@ function traficoWppParseFilasDiario(aoa, ws) {
   var colasSet = {};
   var periodosSet = {};
 
+  var pos = _traficoWppLogicaLlamadas.traficoPosicionCeldas(aoa, ws);
+  avisos = _traficoWppLogicaLlamadas.traficoAvisosPctAmbiguo(aoa, ws, pos, map, TRAFICO_WPP_COLUMNAS_DIARIO);
+
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v == null; })) continue;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
 
     var colaWhatsapp = row[map.colaWhatsapp] == null ? '' : String(row[map.colaWhatsapp]).trim();
     var fecha = traficoWppParseFecha(row[map.fecha]);
@@ -424,14 +360,14 @@ function traficoWppParseFilasDiario(aoa, ws) {
       ['serviceLevel20secPct', traficoWppPctDesdeTexto, null],
       ['serviceLevel30secPct', traficoWppPctDesdeTexto, null],
       ['serviceLevel5minPct', traficoWppPctDesdeTexto, null],
-      ['asaSegundos', traficoWppNumero, null],
-      ['ataSegundos', traficoWppNumero, null],
-      ['ahtSegundos', traficoWppNumero, null],
+      ['asaSegundos', traficoWppTiempo, null],
+      ['ataSegundos', traficoWppTiempo, null],
+      ['ahtSegundos', traficoWppTiempo, null],
     ];
     opcionales.forEach(function (spec) {
       var key = spec[0], parse = spec[1], post = spec[2];
       if (map[key] === undefined) return;
-      var val = parse(row[map[key]]);
+      var val = _traficoWppLogicaLlamadas.traficoLeerOpcional(row, i, map, key, parse, ws, pos);
       if (val !== null) fila[key] = post ? post(val) : val;
     });
 
@@ -631,8 +567,6 @@ if (typeof module !== 'undefined' && module.exports) {
     traficoWppFechaDesdeSerial: traficoWppFechaDesdeSerial,
     traficoWppParseFecha: traficoWppParseFecha,
     traficoWppPctDesdeTexto: traficoWppPctDesdeTexto,
-    traficoWppCeldaRef: traficoWppCeldaRef,
-    traficoWppClasificarCeldaNumerica: traficoWppClasificarCeldaNumerica,
     traficoWppNumero: traficoWppNumero,
     traficoWppSegundosDesdeFraccionDia: traficoWppSegundosDesdeFraccionDia,
     traficoWppParseFilas: traficoWppParseFilas,

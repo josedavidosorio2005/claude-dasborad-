@@ -24889,3 +24889,20 @@ dos veces, igual que el Flujo de Wolkvox.
   - el cálculo era lento con muchos chats: con un año, de 1 s a 0,5 s, y solo cuando cambian los datos;
   - pruebas nuevas: los 4 casos que pidió el usuario, cambio de mes, zona horaria y 400 chats al azar contra un cálculo aparte;
   - con el archivo real de septiembre (solo conteos): Wolkvox filtra los chats por su cierre y ninguno dura más de un día.
+
+## 07/12/2026 (lunes): deuda técnica, lectores de Excel (v1.333.1)
+
+- **De dónde sale:** puntos 5 y 6 de la revisión del 05/12 (`docs/pendientes.md` § 3). El lector de WhatsApp era una copia del
+  de Llamadas y no recibió sus arreglos.
+- **Fallas encontradas y corregidas** (cada una con una prueba que falla con el código de antes):
+  - **WhatsApp:** AHT, ASA y ATA con formato de hora o como texto «0:03:35» se perdían; en la plantilla por periodo, un AHT de
+    215 segundos se leía como 18.576.000. El % con formato de Excel del reporte diario se guardaba como fracción (0,8).
+  - **Llamadas:** ASA y ATA con formato de hora de Excel se guardaban como fracción de día.
+  - **Filas en blanco en medio** (Llamadas, WhatsApp, Agendas y Tipificación): la hoja se lee saltándolas, pero el formato y
+    las fechas se buscaban contando sin ellas. Se tomaba la celda de otra fila: el AHT o el % de otro día y, en Agendas y
+    Tipificación, **la fecha de otra fila**. Igual si la tabla no empezaba en A1.
+- **Cómo:** `traficoPosicionCeldas` (`public/js/trafico-logic.js`) da la fila y la columna reales; si no cuadran, no adivina.
+  WhatsApp usa ahora los ayudantes de Llamadas. La API de Wolkvox no pasa por ahí: sigue igual.
+- **Sin cambios a propósito:** las fechas de WhatsApp (mes primero) y sus porcentajes calculados.
+- **Punto 6:** cerrado; ninguna falla desde el 04/12.
+- **Pruebas:** `deuda07dic-lectores-excel.test.js` (18).

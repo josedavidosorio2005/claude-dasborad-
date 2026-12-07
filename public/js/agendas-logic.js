@@ -16,6 +16,8 @@
 
 // fecha-limites-logic.js: global en el navegador, require() en Node --
 // ver ese archivo para el criterio de "fecha futura".
+// trafico-logic.js: global en el navegador (index.html lo carga antes), require() en Node.
+var _agendasTraficoLogica = (typeof require === 'function') ? require('./trafico-logic.js') : (typeof window !== 'undefined' ? window : this);
 var _agendasFechaLimites = (typeof require === 'function') ? require('./fecha-limites-logic.js') : (typeof window !== 'undefined' ? window : this);
 // duplicados-exactos-logic.js: global en el navegador, require() en Node.
 var _agendasDuplicadosExactos = (typeof require === 'function') ? require('./duplicados-exactos-logic.js') : (typeof window !== 'undefined' ? window : this);
@@ -171,10 +173,12 @@ function agendasParseFilas(aoa, ws, opciones) {
   var filas = [];
   var avisos = [];
   var asesoresSinDato = 0;
+  // Con filas en blanco en medio, la fila de `aoa` no es la de la hoja: sin esto se tomaba la fecha de OTRA fila.
+  var pos = _agendasTraficoLogica.traficoPosicionCeldas(aoa, ws);
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
 
     var asesorCruda = agendasNormTexto(row[map.asesor]);
     var sede = agendasNormTexto(row[map.sede]);
@@ -183,7 +187,7 @@ function agendasParseFilas(aoa, ws, opciones) {
     var profesional = agendasNormTexto(row[map.profesional]);
     var tipoLinea = agendasNormTexto(row[map.tipoLinea]);
     var entidad = map.entidad !== undefined ? agendasNormTexto(row[map.entidad]) : '';
-    var fechaCrudaSolicitud = ws ? agendasValorCrudoSiFechaBoxeada(row[map.fechaSolicitud], ws, i, map.fechaSolicitud) : row[map.fechaSolicitud];
+    var fechaCrudaSolicitud = pos ? agendasValorCrudoSiFechaBoxeada(row[map.fechaSolicitud], ws, pos.fila(i), pos.col(map.fechaSolicitud)) : row[map.fechaSolicitud];
     var fechaSolicitud = agendasParseFechaSolicitud(fechaCrudaSolicitud);
 
     if (!sede || !examen || !especialidad || !profesional) {
@@ -322,10 +326,12 @@ function agendasParseFilasCruda(aoa, ws, opciones) {
   var vistasCrudas = {};
   var duplicadas = 0, usuariosSinDato = 0, codigosFueraDeLista = 0, codigosVacios = 0;
   var usuarios = {};
+  // Con filas en blanco en medio, la fila de `aoa` no es la de la hoja: sin esto se tomaba la fecha de OTRA fila.
+  var pos = _agendasTraficoLogica.traficoPosicionCeldas(aoa, ws);
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
     // Duplicado exacto en TODAS las columnas del archivo (no solo en las 8
     // que se guardan: dos citas de pacientes distintos pueden coincidir en
     // esas 8 y son agendas reales distintas).
@@ -341,7 +347,7 @@ function agendasParseFilasCruda(aoa, ws, opciones) {
       avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (sede/examen/especialidad/profesional), se omitio.');
       continue;
     }
-    var fechaCruda = ws ? agendasValorCrudoSiFechaBoxeada(row[map.fechaSolicitud], ws, i, map.fechaSolicitud) : row[map.fechaSolicitud];
+    var fechaCruda = pos ? agendasValorCrudoSiFechaBoxeada(row[map.fechaSolicitud], ws, pos.fila(i), pos.col(map.fechaSolicitud)) : row[map.fechaSolicitud];
     var fechaSolicitud = agendasParseFechaSolicitud(fechaCruda);
     if (!fechaSolicitud) {
       avisos.push('Fila ' + filaNum + ': FECHA_SOL invalida o vacia, se omitio.');

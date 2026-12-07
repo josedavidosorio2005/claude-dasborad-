@@ -272,6 +272,76 @@ function traficoValorCrudoSiFechaBoxeada(v, ws, fila0based, col0based) {
   return (cell && cell.t === 'n' && typeof cell.v === 'number') ? cell.v : v;
 }
 
+// Revision del 07/12/2026: fila y columna REALES de la hoja para cada fila de
+// `aoa`. sheet_to_json se lee con blankrows:false (salta las filas vacias) y
+// arranca donde empiezan los datos; contar desde `aoa` apuntaba a la celda de
+// OTRA fila y, con una fila vacia en medio, el AHT de un dia quedaba en el
+// siguiente. Devuelve { fila(i), col(c) }, o null si no se puede saber (ahi no
+// se usa el formato de la celda: mejor sin dato que con el de otra fila).
+function traficoPosicionCeldas(aoa, ws) {
+  if (!ws) return null;
+  var m = /^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/.exec(String(ws['!ref'] || '').replace(/\$/g, ''));
+  if (!m) return { fila: function (i) { return i; }, col: function (c) { return c; } }; // hoja armada a mano, sin rango
+  var num = function (letras) { return letras.split('').reduce(function (n, x) { return n * 26 + x.charCodeAt(0) - 64; }, 0) - 1; };
+  var c0 = num(m[1]), c1 = m[3] ? num(m[3]) : c0, r0 = Number(m[2]) - 1, r1 = m[4] ? Number(m[4]) - 1 : r0;
+  var col = function (c) { return c0 + c; };
+  if (r1 - r0 + 1 === aoa.length) return { fila: function (i) { return r0 + i; }, col: col };
+  var reales = [];
+  for (var r = r0; r <= r1; r++) {
+    for (var c = c0; c <= c1; c++) {
+      var cell = ws[traficoCeldaRef(r, c)];
+      if (cell && cell.t !== 'z' && cell.t !== 'e' && cell.v !== undefined && cell.v !== null) { reales.push(r); break; }
+    }
+  }
+  return reales.length === aoa.length ? { fila: function (i) { return reales[i]; }, col: col } : null;
+}
+
+// Revision del 07/12/2026: un TIEMPO (ASA, ATA, espera, AHT) escrito con formato
+// de hora de Excel -> segundos, sin depender de la zona horaria. Cualquier otro
+// valor se devuelve tal cual. Una fecha de calendario en una columna de tiempo
+// (31 dias o mas) no es un tiempo: null.
+function traficoTiempoDeCelda(v, ws, fila0based, col0based) {
+  if (!(v instanceof Date)) return v;
+  var crudo = traficoValorCrudoSiFechaBoxeada(v, ws, fila0based, col0based);
+  return typeof crudo === 'number' && crudo >= 0 && crudo < 31 ? Math.round(crudo * 86400) : null;
+}
+
+// Fase 88: si TODOS los valores numericos de una columna SERVICE_LEVEL_* que
+// llegan SIN formato de porcentaje son <=1, es ambiguo (fraccion o ya 0-100):
+// se avisa UNA vez por columna; el valor leido no cambia. La usan Llamadas y
+// los dos formatos de WhatsApp.
+function traficoAvisosPctAmbiguo(aoa, ws, pos, map, columnas) {
+  var avisos = [];
+  if (!ws || !pos) return avisos;
+  columnas.forEach(function (col) {
+    if (!/^serviceLevel.*Pct$/.test(col.key) || map[col.key] === undefined) return;
+    var valoresSinFormato = [];
+    for (var r = 1; r < aoa.length; r++) {
+      var raw = aoa[r] ? aoa[r][map[col.key]] : undefined;
+      if (typeof raw !== 'number') continue;
+      if (traficoClasificarCeldaNumerica(ws, pos.fila(r), pos.col(map[col.key])) === 'numero') valoresSinFormato.push(raw);
+    }
+    if (valoresSinFormato.length && valoresSinFormato.every(function (v) { return v <= 1; })) {
+      avisos.push(
+        'La columna "' + col.label + '" trae valores numericos <= 1 sin formato de porcentaje en Excel ' +
+        '(ej. 0.56) -- no se adivino si son fracciones (x100) o ya estan en escala 0-100. Revisa esta columna antes de confirmar.'
+      );
+    }
+  });
+  return avisos;
+}
+
+// Valor de una columna opcional de Trafico ya interpretado (Llamadas y WhatsApp):
+// los tiempos (clave terminada en "Segundos") con formato de hora, a segundos; los
+// porcentajes, segun el formato real de la celda.
+function traficoLeerOpcional(row, i, map, key, parse, ws, pos) {
+  var f = pos ? pos.fila(i) : 0, c = pos ? pos.col(map[key]) : 0;
+  var hoja = pos ? ws : null;
+  var v = row[map[key]];
+  if (/Segundos$/.test(key)) v = traficoTiempoDeCelda(v, hoja, f, c);
+  return parse(v, hoja ? traficoClasificarCeldaNumerica(hoja, f, c) : null);
+}
+
 // SERVICE_LEVEL_10/20/30SEC: texto "86.49 %" / "1.62%" (con o sin espacio
 // antes del %, ambos formatos aparecen en el mismo archivo real de Edwin
 // -- ese camino NO CAMBIA con la Fase 88, sigue igual).
@@ -382,37 +452,13 @@ function traficoParseFilas(aoa, ws) {
   var skillsSet = {};
   var mesesSet = {};
 
-  // Fase 88: si TODOS los valores numericos de una columna SERVICE_LEVEL_*
-  // que llegan SIN formato de porcentaje son <=1 (ej. toda la columna en
-  // 0.x), es ambiguo -- podria ser una fraccion (multiplicar x100) o un
-  // valor real ya en escala 0-100 (un service level de menos del 1% es
-  // posible pero raro). En vez de adivinar, se avisa UNA vez por columna
-  // para que la persona revise antes de confirmar la carga; el valor
-  // parseado NO cambia (mismo comportamiento de siempre).
-  if (ws) {
-    ['serviceLevel10secPct', 'serviceLevel20secPct', 'serviceLevel30secPct'].forEach(function (key) {
-      if (map[key] === undefined) return;
-      var col = TRAFICO_COLUMNAS.filter(function (c) { return c.key === key; })[0];
-      var valoresSinFormato = [];
-      for (var r = 1; r < aoa.length; r++) {
-        var raw = aoa[r] ? aoa[r][map[key]] : undefined;
-        if (typeof raw !== 'number') continue;
-        if (traficoClasificarCeldaNumerica(ws, r, map[key]) === 'numero') valoresSinFormato.push(raw);
-      }
-      if (valoresSinFormato.length && valoresSinFormato.every(function (v) { return v <= 1; })) {
-        avisos.push(
-          'La columna "' + col.label + '" trae valores numericos <= 1 sin formato de porcentaje en Excel ' +
-          '(ej. 0.56) -- no se adivino si son fracciones (x100) o ya estan en escala 0-100. Revisa esta columna antes de confirmar.'
-        );
-      }
-    });
-  }
-
+  var pos = traficoPosicionCeldas(aoa, ws);
+  avisos = traficoAvisosPctAmbiguo(aoa, ws, pos, map, TRAFICO_COLUMNAS);
 
   for (var i = 1; i < aoa.length; i++) {
     var row = aoa[i];
     if (!row || row.every(function (v) { return v === '' || v == null; })) continue;
-    var filaNum = i + 1;
+    var filaNum = (pos ? pos.fila(i) : i) + 1; // la fila que se ve en Excel
 
     var fecha = traficoParseFecha(row[map.fecha]);
     var skillName = row[map.skillName] == null ? '' : String(row[map.skillName]).trim();
@@ -454,9 +500,7 @@ function traficoParseFilas(aoa, ws) {
     opcionales.forEach(function (spec) {
       var key = spec[0], parse = spec[1], post = spec[2];
       if (map[key] === undefined) return; // columna no vino en el archivo -> no se toca (queda ausente, no null explicito)
-      var clasif = ws ? traficoClasificarCeldaNumerica(ws, i, map[key]) : null;
-      var crudo = traficoValorCrudoSiFechaBoxeada(row[map[key]], ws, i, map[key]);
-      var val = parse(crudo, clasif);
+      var val = traficoLeerOpcional(row, i, map, key, parse, ws, pos);
       if (val !== null) fila[key] = post ? post(val) : val;
     });
 
@@ -1034,6 +1078,10 @@ if (typeof module !== 'undefined' && module.exports) {
     traficoCeldaRef: traficoCeldaRef,
     traficoClasificarCeldaNumerica: traficoClasificarCeldaNumerica,
     traficoValorCrudoSiFechaBoxeada: traficoValorCrudoSiFechaBoxeada,
+    traficoPosicionCeldas: traficoPosicionCeldas,
+    traficoTiempoDeCelda: traficoTiempoDeCelda,
+    traficoAvisosPctAmbiguo: traficoAvisosPctAmbiguo,
+    traficoLeerOpcional: traficoLeerOpcional,
     traficoParseFilas: traficoParseFilas,
     traficoVentana12Meses: traficoVentana12Meses,
     traficoFinDeMes: traficoFinDeMes,

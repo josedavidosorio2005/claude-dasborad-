@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.333.1 — Diciembre 2026
+
+Arreglos al subir archivos de Excel:
+
+- **Filas en blanco en medio del archivo:** la fecha de una cita o de una llamada, o el tiempo y el porcentaje de un día, podían
+  tomarse de otra fila. Ya no.
+- **Tráfico de WhatsApp:** el tiempo de atención y el de espera se leen bien aunque vengan como hora («0:03:35») o en segundos.
+- **Tráfico de llamadas:** el tiempo de espera se lee bien cuando viene como hora de Excel.
+- Los avisos dicen el número de fila que se ve en Excel.
+
 ## v1.333.0 — Diciembre 2026
 
 - **ORLANT, Tráfico de WhatsApp:** botón nuevo «Ocupación», al lado de «Flujo de WhatsApp», con el porcentaje general, por mes
