@@ -1,5 +1,5 @@
 // faseP1-inventario-html.test.js — P1 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026): el Inventario de activos
-// tecnológicos de Edwin, tal cual su HTML, dentro de SinCo («Inventario (nuevo)», en prueba, solo el administrador).
+// tecnológicos de Edwin, tal cual su HTML, dentro de SinCo («Inventario de sistemas»).
 // Prueba guardiana de lo GENERADO por scripts/gestion-humana/generar-inventario.js y del adaptador escrito a mano.
 // No lee el HTML original de Edwin (vive fuera del repo: su plantilla trae datos reales); usa uno inventado.
 'use strict';
@@ -168,21 +168,18 @@ test('sin SinCo (suelta) no carga la app; dentro, primero lee del servidor', asy
 });
 
 // ── SinCo: la tarjeta y la ventana ──
-test('SinCo: «Inventario (nuevo)» solo para el administrador completo, en su ventana', () => {
+test('SinCo: «Inventario de sistemas» abre el de Edwin, para el administrador completo y SISTEMAS (P4)', () => {
   const L = require('../../public/js/dashboards-logic.js');
-  const t = L.dashTarjetasEntrada('ADMIN', true, false).find((x) => x.key === 'inventario_nuevo');
-  assert.equal(t.label, 'Inventario (nuevo)');
-  assert.equal(t.accion, 'inventarioSistemasAbrir');
-  for (const r of ['SISTEMAS', 'GESTION_HUMANA', 'GERENCIA', 'AUX_ADMIN', 'SUPERVISOR', 'REPORTES', 'CALIDAD', 'CLIENTES_DASH', 'ADMIN']) {
-    assert.ok(!L.dashTarjetasEntrada(r, false, true).some((x) => x.key === 'inventario_nuevo'), r);
-  }
-  // El inventario de hoy sigue igual hasta P4.
-  assert.equal(L.dashTarjetasEntrada('SISTEMAS', false, false).find((x) => x.key === 'activos').accion, 'activosAbrir');
+  const abren = (rol, admin) => L.dashTarjetasEntrada(rol, admin, true).filter((x) => x.accion === 'inventarioSistemasAbrir').map((x) => x.label);
+  assert.deepEqual(abren('ADMIN', true), ['Inventario de sistemas']);
+  assert.deepEqual(abren('SISTEMAS', false), ['Inventario de sistemas']);
+  for (const r of ['GESTION_HUMANA', 'GERENCIA', 'AUX_ADMIN', 'SUPERVISOR', 'REPORTES', 'CALIDAD', 'CLIENTES_DASH', 'ADMIN']) assert.deepEqual(abren(r, false), [], r);
+  assert.doesNotMatch(JSON.stringify(L.dashTarjetasEntrada('ADMIN', true, true)), /nuevo|prueba/, 'ya no está en prueba');
   const { inventarioSistemasUrl } = require('../../public/js/inventario-sistemas.js');
   assert.equal(inventarioSistemasUrl(''), 'gestion-humana/inventario.html');
   assert.equal(inventarioSistemasUrl('12 3'), 'gestion-humana/inventario.html?v=12%203');
   const index = leer('index.html');
-  assert.ok(index.includes('<iframe id="is-frame" class="th-frame" title="Inventario (nuevo)"></iframe>'));
+  assert.ok(index.includes('<iframe id="is-frame" class="th-frame" title="Inventario de sistemas"></iframe>'));
   assert.ok(index.includes('<script src="js/inventario-sistemas.js"></script>'));
   assert.ok(leer('js', 'cerrar-ventanas.js').includes("'is-overlay': 'inventarioSistemasCerrar'"), 'se cierra al salir y con «Ver como»');
   assert.ok(leer('js', 'motion-helpers.js').includes("'is-overlay'"));

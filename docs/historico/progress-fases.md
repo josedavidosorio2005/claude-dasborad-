@@ -24831,3 +24831,18 @@ dos veces, igual que el Flujo de Wolkvox.
   Elementos pendientes por devolver a Sistemas» con los 2; la otra, «✓ Sin elementos pendientes». Sistemas vio la novedad.
   Sin red, el retiro no abre. Sin errores a 375, 768 y 1440 px.
 - **Pruebas:** `server/tests/faseP3-vinculo-gh-inventario.test.js` (13), con el código real de Edwin.
+
+## 07/12/2026 (lunes): Gestión humana y Sistemas desde cero, P4 (v1.331.0)
+
+- **Recuento en producción** (11:35, solo lectura, con la sesión del usuario en Brave; después del login el script bloqueó
+  todo lo que no era GET): lo mismo que P0.
+  - Inventario de antes: 2 elementos (1 libre y 1 de baja), ninguno con agente; 1 agente, 3 actas y 5 movimientos, el
+    último del 26/11. Inmuebles: 0.
+  - Talento humano: 0 empleados. Inventario nuevo: 0 secciones y 0 guardados. Actas firmadas en S3: encendidas.
+  - **Se empieza vacío,** como respondió Edwin. Nada que convertir.
+- **El cambio:** la tarjeta «Inventario de sistemas» (administrador completo y SISTEMAS) abre el de Edwin. «Inventario
+  (nuevo)» desaparece y su ventana toma el nombre. El de antes se queda sin tarjeta; sus rutas y sus tablas siguen igual
+  hasta P5.
+- **Verificación local** (Brave, rol SISTEMAS): ve la tarjeta, abre vacío, guarda y cierra, a 375, 768 y 1440 px y sin
+  errores. GERENCIA no la ve y el servidor le responde 403.
+- **Sin cambios** en la base ni en SSM.

@@ -428,7 +428,7 @@ retira como se retiró el anterior: sin borrar tablas.
     Sistemas abren a la vez.
   - `server/gh-novedades.js` ya no lo usa nadie en lo nuevo: solo el inventario de hoy, y se va con él en P5.
 
-**P4 — Convertir los datos o empezar vacío, y cambiar (½ a 1 día).**
+**P4 — Convertir los datos o empezar vacío, y cambiar (½ a 1 día). Hecho el 07/12 (v1.331.0): empezó vacío.**
 - **P0 (07/12) encontró solo lo de prueba: se empieza vacío,** y las tablas viejas quedan como respaldo. Justo antes se
   cuenta otra vez.
 - **Si para entonces aparecen datos reales:** un script los convierte al formato de Edwin.
@@ -549,5 +549,6 @@ retira como se retiró el anterior: sin borrar tablas.
      (nuevo)»).
    - P2: guarda en el servidor, para todas las personas de Sistemas. La tarjeta sigue solo para el administrador.
    - P3 y P6: el aviso del retiro ya dice qué tiene la persona en el Inventario nuevo, y Sistemas ve la novedad.
-   - Sigue P4: contar otra vez y que la tarjeta «Inventario de sistemas» abra el nuevo.
+   - P4: se contó otra vez (nada real) y «Inventario de sistemas» ya abre el de Edwin, para el administrador y Sistemas.
+   - Sigue P5: retirar el inventario de antes, sin borrar sus tablas, y quitar los inmuebles.
 4. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.330.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.331.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
@@ -112,14 +112,14 @@ narrativo de cada fase, fase por fase, vive en
   - **Respuestas de Edwin (07/12):** «tal cual» en TODO, también en las reglas (el HTML manda sobre las decisiones 16,
     18, 19 y 20; solo se agrega una confirmación antes de «Restaurar» y de «Reemplazar todo»); no hay datos reales; sin
     inmuebles por ahora; la referencia de lo dañado es el error del retiro.
-  - **Fases:** P1 (v1.328.0), P2 (v1.329.0), P3 y P6 (v1.330.0), hechas → P4 → P5. El usuario autorizó mergear cada una con el CI en verde,
+  - **Fases:** P1 (v1.328.0), P2 (v1.329.0), P3 y P6 (v1.330.0) y P4 (v1.331.0), hechas → P5. El usuario autorizó mergear cada una con el CI en verde,
     avisándole antes de las que escriban en producción.
-  - **P1:** `scripts/gestion-humana/generar-inventario.js` saca el Inventario de su HTML, sin sus datos reales. Solo lo
-    ve el administrador completo, como «Inventario (nuevo)», vacío.
-  - **P2:** guarda en el servidor (`inv_estado`, por secciones con versión) y las actas firmadas en S3 privado. No guardar
-    datos de prueba en producción: P4 empieza vacío.
+  - **P1:** `scripts/gestion-humana/generar-inventario.js` saca el Inventario de su HTML, sin sus datos reales.
+  - **P2:** guarda en el servidor (`inv_estado`, por secciones con versión) y las actas firmadas en S3 privado.
   - **P3 y P6:** el vínculo va por el servidor (`server/inv-vinculo.js`), con lo mínimo y en solo lectura. El aviso del
     retiro ya dice qué equipos tiene la persona. Talento humano, regenerado, sale idéntico.
+  - **P4:** «Inventario de sistemas» abre el de Edwin, vacío, para el administrador completo y SISTEMAS. El de antes ya no
+    tiene tarjeta; sus tablas quedan como respaldo.
   - El HTML que mandó es el mismo del 23/11, byte a byte. Talento humano ya es su código; el Inventario es una versión
     propia de SinCo.
   - **Estaba roto (lo arregló P3):** al registrar un retiro, Talento humano siempre decía «sin elementos pendientes en
@@ -894,6 +894,7 @@ mismo orden):
 - Revisión y cierre 05/12 — TLS poscuántico (sí: X25519MLKEM768, Caddy 2.11.9), preguntas a Edwin del tablero nuevo de ORLANT de entrada y lista para el lunes 07/12 (#1088, solo docs, 2026-12-05)
 - Plan 07/12 — ORLANT, tablero de llamadas de entrada (Teleacción): datos reales en la base, qué falta, reportes de Wolkvox, qué depende de cada pregunta a Edwin y estructura propuesta (`docs/plan-orlant-entrantes.md`, solo docs, 2026-12-07)
 - Revisión 07/12 — lunes, solo lectura: corridas de las 7:00 del 06 y 07/12 de ORLANT y Aurora real (6 y 4 consultas, domingo sin llamadas, réplicas sin correr) y primer respaldo cifrado en S3 del 06/12 (solo docs, 2026-12-07)
+- Fase P4 (GH y Sistemas desde cero) — recuento en producción (nada real) y «Inventario de sistemas» abre el de Edwin, vacío, para el administrador y SISTEMAS (v1.331.0, 2026-12-07)
 - Fases P3 y P6 (GH y Sistemas desde cero) — el vínculo entre Talento humano y el Inventario nuevo, por el servidor y con lo mínimo: se arregla el aviso del retiro («sin elementos pendientes en Sistemas»); Talento humano regenerado sale idéntico (v1.330.0, 2026-12-07)
 - Fase P2 (GH y Sistemas desde cero) — el Inventario nuevo guarda en el servidor, por secciones con versión: 2 personas a la vez sin pisarse, copia antes de un cambio grande y actas firmadas en S3 privado (v1.329.0, 2026-12-07)
 - Fase P1 (GH y Sistemas desde cero) — el Inventario de Edwin generado de su HTML, sin sus datos reales: «Inventario (nuevo)», solo el administrador, vacío y sin guardar; respuestas de Edwin en el plan (v1.328.0, 2026-12-07)
