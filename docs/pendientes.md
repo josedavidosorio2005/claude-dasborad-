@@ -7,6 +7,27 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 07/12/2026, 17:40: primera apertura lenta de ORLANT y Aurora (producción 1.334.1)
+
+- **Causa, medida en producción** (orden de llegada de las respuestas de la apertura fría de las 17:16; el servidor
+  atiende de a una petición):
+  - ORLANT: `/calidad/efectividad-agendamiento/opciones` ~1,6 s y `/calidad/salida/opciones` ~0,7 s; las otras 20
+    rutas suman menos de 0,3 s.
+  - Aurora: `salida/opciones` ~0,3 s, `/monitoreos` ~0,24 s y `tipificacion/meses` ~0,17 s.
+  - En local, con la base demo, ninguna pasa de 11 ms: la demo no lo reproduce.
+  - Todas son de la caché de **opciones**, que es común a todos los usuarios (no por usuario). Ya están en el
+    precalentado de la Fase 294, pero ese solo corre al arrancar. Cualquier cambio de datos vacía la caché y la
+    siguiente apertura las vuelve a calcular en el único hilo del servidor.
+- **Arreglo en curso, PR ABIERTO para el miércoles 09/12** (rama `precalentar-tras-cargas-07dic`):
+  - repetir el precalentado después del arranque y después de cada cambio de datos (cargas de Wolkvox o Excel), cuando
+    la versión de datos lleve unos segundos quieta;
+  - calcularlo en un hilo aparte con una conexión de solo lectura, sin bloquear a nadie;
+  - guardar en la caché solo si los datos no cambiaron mientras tanto;
+  - STA no lo dispara (no sube la versión de datos) y no cambia nada de lo que se ve.
+  - No se mergeó hoy: el deploy no alcanzaba a verificarse antes de las 17:55.
+  - **El miércoles:** revisar el CI, mergear con `--match-head-commit`, verificar el deploy y medir otra vez la
+    apertura fría de ORLANT en producción (hoy: 3.535 ms).
+
 ## Estado al 07/12/2026, tarde: rendimiento medido en producción (producción 1.334.1)
 
 - **Medición en producción, solo lectura** (17:16–17:18, Brave a 1440 px, cuenta de administrador, sin recargar la
