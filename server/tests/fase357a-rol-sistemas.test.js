@@ -46,7 +46,7 @@ test('interfaz: el rol aparece en el formulario y entra al menú de tarjetas sin
   const bloque = (nombre) => src.slice(src.indexOf('var ' + nombre + ' = ['), src.indexOf('];', src.indexOf('var ' + nombre + ' = [')));
   assert.match(bloque('REGULAR_ROLES'), /\{key:'SISTEMAS',\s*label:'SISTEMAS'/);
   assert.match(bloque('ALL_ROLES'), /\{key:'SISTEMAS',\s*label:'SISTEMAS'/);
-  assert.match(src, /SISTEMAS: '[^']*sin módulos/);
+  assert.match(src, /SISTEMAS: '[^']*Inventario de sistemas/); // P5 (07/12/2026)
   assert.doesNotMatch(src.slice(src.indexOf('var ROLE_DEFAULT'), src.indexOf('};', src.indexOf('var ROLE_DEFAULT'))), /SISTEMAS/, 'sin módulo por defecto');
   // Con permisos vacíos no se ve ninguna tarjeta (los módulos se ven solo por permiso).
   const modulos = [{ key: 'Calidad', label: 'Calidad' }, { key: 'Inventario', label: 'Inventario' }, { key: 'Gerencia', label: 'Gerencia' }, { key: 'ClientesDash', label: 'Dashboard' }];

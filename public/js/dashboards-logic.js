@@ -97,8 +97,6 @@ function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets) {
   if (puedeCargar) t.push({ key: 'cargar', label: 'Cargar Datos', sub: 'Subir Excel de los dashboards', icon: 'i-upload', accion: 'openCentroCargas' });
   // «Inventario de sistemas», para ADMIN y SISTEMAS. P4 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): abre el de Edwin, tal cual su HTML.
   if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'activos', label: 'Inventario de sistemas', sub: 'Equipos y elementos tecnológicos', icon: 'i-package', accion: 'inventarioSistemasAbrir' });
-  // Fase 376 (I1, Edwin 19/11): «Inventario de inmuebles» (sillas, mesas, papeleras), mismo motor, por ahora vacío.
-  if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'inmuebles', label: 'Inventario de inmuebles', sub: 'Sillas, mesas, papeleras', icon: 'i-armchair', accion: 'activosAbrirInmuebles' });
   // Fase GH1 (pedido de Edwin 23/11): «Talento humano» (su app de Gestión humana). Aquí solo el
   // administrador; el rol GESTION_HUMANA la recibe aparte (talento-humano.js), solo con GH_ROL_ACTIVO=1.
   if (esFullAdmin) t.push({ key: 'talento', label: 'Talento humano', sub: 'Empleados, ausentismos y vacaciones', icon: 'i-contact', accion: 'talentoHumanoAbrir' });

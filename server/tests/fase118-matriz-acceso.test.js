@@ -375,15 +375,8 @@ declarar(['POST /admin/ver-como/fin'], 'skip');
 
 // Inventario / Gerencia / Gestion Humana (modulos internos globales, sin campana)
 // Fase 383: el Inventario anterior (/inventario/*) se retiró: ya no tiene rutas (un middleware responde 410
-// a todos), probado en inventario-gerencia.test.js y abajo.
-// Fase 369 (E1): Inventario de sistemas -- ADMIN y SISTEMAS, probado rol por rol en fase369-inventario-sistemas.test.js.
-declarar(['GET /activos/config', 'GET /activos/resumen', 'GET /activos/novedades-gh' /* Fase GH4 */, 'GET /activos/panel' /* Fase GH5 */, 'GET /activos', 'POST /activos', 'PUT /activos/:id', 'POST /activos/:id/estado', 'GET /activos/:id/historial', 'PUT /activos/listas/:lista',
-  // Fase 370 (E2): agentes y asignación, también probados rol por rol en fase370-inventario-agentes.test.js.
-  'GET /activos/agentes', 'POST /activos/agentes', 'POST /activos/gh-nombre' /* 25/11: nombre desde Talento humano */, 'GET /activos/gh-personas', 'POST /activos/agentes/:id/entregar' /* Fase INV3 */, 'GET /activos/agentes/:id', 'PUT /activos/agentes/:id', 'POST /activos/:id/asignar', 'POST /activos/:id/reasignar', 'POST /activos/:id/devolver', 'POST /activos/:id/cambiar',
-  // Fase 371 (E3): actas, probadas rol por rol en fase371-inventario-actas.test.js.
-  'GET /activos/agentes/:id/actas', 'POST /activos/agentes/:id/actas', 'GET /activos/actas', 'POST /activos/actas/:id/anular', 'GET /activos/historial', 'POST /activos/importar', 'GET /activos/actas/:id', 'POST /activos/actas/:id/completar' /* Fase INV4 */, 'POST /activos/actas/:id/firmada', 'GET /activos/actas/:id/firmada',
-  // Fase 372 (E4): formularios y textos, probados rol por rol en fase372-inventario-formularios.test.js.
-  'PUT /activos/config/estados', 'GET /activos/copia' /* Fase INV6 */, 'POST /activos/config/tipos', 'PUT /activos/config/tipos/:codigo', 'PUT /activos/config/tipos/:codigo/activo', 'PUT /activos/config/textos/:clave'], 'skip');
+// a todos), probado en inventario-gerencia.test.js y abajo. P5 (07/12/2026): igual el de las Fases 369 a INV7
+// (/activos/*), probado en faseP5-retiro-inventario.test.js.
 declarar(['GET /gerencia/kpis', 'GET /gerencia/periodos', 'GET /gerencia/resumen'], 'modulo:Gerencia');
 declarar(['POST /gerencia/kpis', 'PUT /gerencia/kpis/:id', 'DELETE /gerencia/kpis/:id', 'POST /gerencia/carga'], 'moduloYcarga:Gerencia');
 // Fase GH2: «Talento humano» (app de Edwin) -- ADMIN; GESTION_HUMANA solo con GH_ROL_ACTIVO=1; probado

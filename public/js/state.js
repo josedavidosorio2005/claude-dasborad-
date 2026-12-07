@@ -171,8 +171,6 @@ function aplicarOffsetSeedDemoBanner() {
   var alto = (seedDemoActivo && el) ? Math.ceil(el.getBoundingClientRect().height) : 0;
   var topPx = alto ? alto + 'px' : '';
   document.querySelectorAll('.navbar').forEach(function (nb) { nb.style.top = topPx; });
-  // Fase INV7: el Inventario en móvil/tableta reserva abajo la franja de sus botones y descuenta esta franja (styles.css).
-  document.documentElement.style.setProperty('--seed-demo-alto', alto + 'px');
   // margin-top EMPUJA el modal hacia abajo -- height se reduce en la misma
   // medida para que el borde de abajo no quede fuera del viewport (el
   // modal ya tiene overflow-y:auto, con margin-top solo y SIN este ajuste
@@ -193,7 +191,7 @@ function aplicarOffsetSeedDemoBanner() {
 // Misma lista que la regla «ventanas de módulo en pantalla completa» de styles.css (una prueba las compara).
 var SEED_DEMO_MODALES_PANTALLA_COMPLETA = '#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,' +
   '#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,' +
-  '#activos-overlay > .modal,#th-overlay > .modal,#is-overlay > .modal';
+  '#th-overlay > .modal,#is-overlay > .modal';
 
 function renderSeedDemoBanner() {
   var el = ensureSeedDemoBannerEl();

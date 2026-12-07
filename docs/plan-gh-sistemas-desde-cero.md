@@ -440,7 +440,7 @@ retira como se retiró el anterior: sin borrar tablas.
   - **Ensayo** con una copia de la base en local, y revisión con Playwright y Brave a 375, 768 y 1440 px.
 - **El cambio:** la tarjeta «Inventario de sistemas» abre el nuevo, para ADMIN y SISTEMAS.
 
-**P5 — Retirar el Inventario de SinCo (½ día).**
+**P5 — Retirar el Inventario de SinCo (½ día). Hecho el 07/12 (v1.332.0).**
 - Las rutas `/activos/*` responden 410 con un aviso, como en la Fase 383 y GH7.
 - Las 9 tablas y los PDF en S3 se quedan. Borrarlos sería otra migración destructiva, con inventario, dry-run,
   respaldo y «OK borrar».
@@ -550,5 +550,5 @@ retira como se retiró el anterior: sin borrar tablas.
    - P2: guarda en el servidor, para todas las personas de Sistemas. La tarjeta sigue solo para el administrador.
    - P3 y P6: el aviso del retiro ya dice qué tiene la persona en el Inventario nuevo, y Sistemas ve la novedad.
    - P4: se contó otra vez (nada real) y «Inventario de sistemas» ya abre el de Edwin, para el administrador y Sistemas.
-   - Sigue P5: retirar el inventario de antes, sin borrar sus tablas, y quitar los inmuebles.
+   - P5: se retiró el inventario de antes (rutas con 410, tablas y PDF quietos) y se quitaron los inmuebles. **Plan terminado.**
 4. Cada fase se anota en `docs/historico/progress-fases.md`, como siempre.

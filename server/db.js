@@ -789,14 +789,12 @@ const CAMPANAS_CALIDAD = clientesRegistro.campanasCalidad(db);
 require('./cargas-versiones').crearTabla(db);
 // Fase 215: tablas del tablero Televentas de SURA (antes de asegurarDatosVersion: llevan sus triggers).
 require('./sura-televentas').crearTablas(db);
-// Fase 369 (E1): «Inventario de sistemas» (activos tecnológicos). Tablas vacías; solo se siembran los tipos.
+// Inventario anterior (Fases 369 a INV7), retirado en P5 (07/12/2026): sus tablas se quedan.
 require('./activos').crearTablas(db);
 require('./gh-estado').crearTablas(db);
 require('./gh-archivos').crearTablas(db); // Fase GH3: soportes de Talento humano (el archivo va a S3) // Fase GH2: Talento humano en el servidor
 require('./inv-estado').crearTablas(db); // P2 (07/12/2026): el Inventario de Edwin en el servidor
 require('./inv-archivos').crearTablas(db); // y sus actas firmadas (el PDF va a S3)
-require('./activos-actas').crearTablas(db); // Fase 371 (E3): actas
-require('./activos-formularios').crearTablas(db); // Fase 372 (E4): textos del acta editables
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
 require('./malla-casos').crearTablas(db); // Fase M1: casos especiales de la malla (tipos de excepción, festivos)
 {
