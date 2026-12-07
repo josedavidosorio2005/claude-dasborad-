@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.332.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.332.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las

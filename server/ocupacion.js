@@ -155,4 +155,23 @@ function tableroPorAsesor(db, campana, mes) {
   return Object.fromEntries(Object.entries(out).map(([k, a]) => [k, { dias: a.n, diasConectado: a.nc, simple: r(a.s / a.n), conectado: a.nc ? r(a.sc / a.nc) : null, ponderado: a.lp ? r(a.sp / a.lp) : null, tablero: L.ocupacionAgregar(del.filter((f) => f.agente === k), {}).promedio }]));
 }
 
-module.exports = { CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };
+// Ocupación de WhatsApp (Edwin, 07/12/2026), diagnóstico sin guardar: respuesta de chat_16 («16. Productividad de
+// agentes») -> por agente, solo los campos con forma de número, porcentaje o tiempo, tal como llegan (para ver la unidad),
+// y su tiempo disponible (conectado − auxiliares) del mismo rango. Nunca la cédula, teléfonos, correos ni textos.
+function diagnosticoChat16(db, campana, data, desde, hasta) {
+  if (!Array.isArray(data)) return { error: 'sin lista de datos' };
+  const base = {};
+  for (const f of listar(db, campana)) if (f.fecha >= desde && f.fecha <= hasta) { const b = base[normNombre(f.agente)] = base[normNombre(f.agente)] || { baseSeg: 0, loginSeg: 0, dias: 0 }; b.baseSeg += f.baseSeg || 0; b.loginSeg += f.loginSeg || 0; if (f.loginSeg > 0) b.dias++; }
+  return { filas: data.filter((r) => r && typeof r === 'object').map((r) => {
+    const agente = String(_v(r, 'agent_name') == null ? '' : _v(r, 'agent_name')).trim().slice(0, 120);
+    const valores = {};
+    for (const k of Object.keys(r)) {
+      if (!/^[A-Za-z0-9_]{1,40}$/.test(k) || /dni|phone|mail|customer|(^|_)id$/i.test(k)) continue;
+      const v = r[k], t = typeof v;
+      if ((t === 'number' || t === 'string') && /^-?[\d.,: ]{1,16}\s*%?$/.test(String(v))) valores[k] = { tipo: t, valor: String(v) };
+    }
+    return { agente, excluido: excluidos().has(normNombre(nombreAsesor(agente))), valores, disponible: base[normNombre(nombreAsesor(agente))] || null };
+  }) };
+}
+
+module.exports = { diagnosticoChat16, CAMPANAS, asegurarTabla, filasDeAgent1, cargarDia, listar, numero, segundos, diagnosticoMes, tableroPorAsesor, excluidos, normNombre, nombreAsesor };

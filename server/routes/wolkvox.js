@@ -166,11 +166,23 @@ router.post(
     const OC = require('../ocupacion');
     if (b.campana !== D.CAMPANA_ORLANT || !OC.CAMPANAS.includes(b.campana)) return res.status(400).json({ error: 'El diagnóstico de la ocupación solo es para el ORLANT real', codigo: 'parametro' });
     if (!wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
+    // Ocupación de WhatsApp (Edwin, 07/12/2026): con reporte chat_16, el mes o un solo día de ese mes. 1 consulta, sin guardar.
+    const deChats = b.reporte === 'chat_16';
+    if (b.reporte !== undefined && b.reporte !== 'agent_1' && !deChats) return res.status(400).json({ error: 'El reporte es agent_1 o chat_16', codigo: 'parametro' });
+    if (b.dia !== undefined && (!deChats || typeof b.dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.dia) || b.dia.slice(0, 7) !== b.mes)) return res.status(400).json({ error: 'dia debe ser AAAA-MM-DD, de ese mes', codigo: 'parametro' });
     const espera = (_ultimoDiagOcup.get(op) || 0) + 2 * 60 * 1000 - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a pedirlo', codigo: 'espera' });
     _ultimoDiagOcup.set(op, Date.now());
     const hasta = require('../wolkvox-ingesta').ultimoDiaDelMes(b.mes);
     try {
+      if (deChats) {
+        const d0 = b.dia || b.mes + '-01', d1 = b.dia || hasta;
+        const rc = await wv.consultarReporte({ db, operacion: op, api: 'chat_16', dateIni: wv.fechaWolkvox(d0, '00:00:00'), dateEnd: wv.fechaWolkvox(d1, '23:59:59'), fetchImpl: req.app.locals.wolkvoxFetch });
+        const dc = OC.diagnosticoChat16(db, b.campana, rc.cuerpo && rc.cuerpo.data, d0, d1);
+        if (dc.error) return res.status(502).json({ ok: false, error: dc.error, codigo: 'respuesta_invalida' });
+        logEvent('WOLKVOX_PRUEBA', null, actorLabel(req.actor), op + ' · diagnóstico ocupación de WhatsApp (chat_16) · ' + d0 + ' a ' + d1 + ' · ' + rc.httpStatus + ' · ' + dc.filas.length + ' agentes · sin guardar');
+        return res.json({ ok: true, desde: d0, hasta: d1, httpStatus: rc.httpStatus, campos: wv.resumenSinValores(rc.cuerpo).campos, agentes: dc.filas, usoHoy: wv.usoDelDia(db, op) });
+      }
       const r = await wv.consultarReporte({ db, operacion: op, api: 'agent_1', dateIni: wv.fechaWolkvox(b.mes + '-01', '00:00:00'), dateEnd: wv.fechaWolkvox(hasta, '23:59:59'), fetchImpl: req.app.locals.wolkvoxFetch });
       const d = OC.diagnosticoMes(r.cuerpo && r.cuerpo.data);
       if (d.error) return res.status(502).json({ ok: false, error: d.error, codigo: 'respuesta_invalida' });

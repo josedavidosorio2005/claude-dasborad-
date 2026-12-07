@@ -437,6 +437,17 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## 2. Esperando una respuesta de Edwin
 
+- **ORLANT: ocupación de WhatsApp** (pedido de Edwin, 07/12/2026) — Prioridad ALTA. EMPEZADO.
+  - **Fórmula:** tiempo en WhatsApp ÷ (logueo − auxiliares), por asesor, día y mes; puede pasar de 100 %. Con
+    `OCUPACION_EXCLUIDOS` y las cuentas «_falla» unidas. El disponible ya se guarda (`wolkvox_ocupacion.baseSeg`).
+  - **Fuente:** `chat_16` («Interacciones y Chats › 16. Productividad de agentes»): un total por agente, sin fecha. Gasta
+    **1 consulta al día** (ORLANT pasa de 6 a 7); agosto–noviembre son 122 consultas.
+  - **Hecho (v1.332.1):** diagnóstico sin guardar, `POST /api/wolkvox/diagnostico-ocupacion` con `reporte: 'chat_16'`,
+    `mes` y `dia` opcional, para ver los campos y la unidad.
+  - **Falta:** (1) mirar noviembre real con él; (2) guardar por día (módulo nuevo, apagado; lo enciende el usuario en SSM);
+    (3) botón «Ocupación» al lado de «Flujo de WhatsApp», con su tarjeta; (4) línea «Total ocupación» = llamadas % +
+    WhatsApp % (suma), encima de las gráficas de Total tráfico; (5) cargar agosto–noviembre y dar la tabla mensual.
+
 - ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
   Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.
   - **Edwin respondió el 07/12** («tal cual» en TODO) y se hicieron las fases P1 a P6.
