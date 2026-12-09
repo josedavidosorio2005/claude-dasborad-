@@ -37,7 +37,7 @@ function asegurarTablas(db) {
   `);
 }
 
-// La meta con un decimal como mucho (la validación de la ruta ya exige 0 < meta <= 100).
+// La meta con un decimal como mucho (la validación de la ruta ya exige de 1 a 100).
 function redondear(v) {
   return Math.round(Number(v) * 10) / 10;
 }

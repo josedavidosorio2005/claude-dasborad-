@@ -171,7 +171,7 @@ test('solo el administrador cambia la meta; valores inválidos se rechazan; cada
     assert.equal((await request(app).get('/api/calidad/meta-nota/admin').set(H(tok))).status, 403);
     assert.equal((await request(app).delete('/api/calidad/meta-nota/asesor/1').set(H(tok))).status, 403);
   }
-  for (const metaPct of [0, -5, 101, 'abc', '', null, true]) {
+  for (const metaPct of [0, 0.5, -5, 101, 'abc', '', null, true]) {
     const r = await request(app).put('/api/calidad/meta-nota/campana').set(H(admin)).send({ campana: 'ORLANT', metaPct });
     assert.equal(r.status, 400, JSON.stringify(metaPct));
   }

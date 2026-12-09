@@ -176,8 +176,9 @@ async function loadCalData(camp, mes){
     d.cumplimiento[mes] = (cu && cu.lideres) || [];
   }catch(e){ d.cumplimiento[mes] = d.cumplimiento[mes] || []; }
   // 09/12/2026 (Edwin): la meta de nota por asesor (85 % por campaña si nadie la cambió; la puesta a mano gana).
+  // Si no se puede leer, se usa la de por defecto (y la tarjeta lo dice), nunca la de una lectura vieja.
   try{ d.metaNota = await apiRequest('GET','/calidad/meta-nota?'+q); d.metaNotaError = false; }
-  catch(e){ d.metaNotaError = true; }
+  catch(e){ d.metaNota = null; d.metaNotaError = true; }
   try{
     d.codificaciones = (await apiRequest('GET','/calidad/codificaciones?'+q)) || [];
   }catch(e){ d.codificaciones = d.codificaciones || []; }
@@ -256,7 +257,7 @@ function calMetaNotaKpisHtml(camp){
   var etiqueta = (typeof mesNombreLargo === 'function') ? mesNombreLargo(mes) : mes;
   var cls = r.total ? (r.noCumplen===0 ? 'kpi-green' : 'kpi-org') : '';
   return '<div class="aurora-kpi '+cls+'"><div class="kv">'+(r.total ? r.cumplen+' de '+r.total : '—')+'</div>'+
-      '<div class="kl">Asesores que cumplen la meta de nota ('+esc(etiqueta)+')</div></div>'+
+      '<div class="kl">Asesores que cumplen la meta de nota ('+esc(etiqueta)+')'+(calVeSoloPropios()?' · de mis monitoreos':'')+'</div></div>'+
     '<div class="aurora-kpi kpi-pur"><div class="kv">'+calPctTxt(r.metaCampana)+'</div><div class="kl">Meta de nota de la campaña</div></div>';
 }
 
@@ -914,7 +915,7 @@ function renderCalMetaNota(){
   ['cal-mn-mes-1','cal-mn-mes-2','cal-mn-mes-3'].forEach(function(id){ var el = document.getElementById(id); if(el) el.textContent = '— '+etiqueta; });
   var nota = 'Meta de la campaña: '+calPctTxt(r.metaCampana)+(r.metaCampanaDe==='campana' ? '' : ' (la de por defecto)')+
     '. Cumple quien tiene su nota promedio del mes igual o por encima de su meta; una meta puesta a mano para un asesor gana sobre la de la campaña.';
-  if(!_cmesFiltro) nota += ' Mes: '+etiqueta+', el último con monitoreos.';
+  if(!_cmesFiltro && r.total) nota += ' Mes: '+etiqueta+', el último con monitoreos.';
   if(calVeSoloPropios()) nota += ' Con los monitoreos que usted hizo.';
   if(d.metaNotaError) nota += ' No se pudo leer la meta configurada: se muestra la de por defecto.';
   var notaEl = document.getElementById('cal-mn-nota'); if(notaEl) notaEl.textContent = nota;

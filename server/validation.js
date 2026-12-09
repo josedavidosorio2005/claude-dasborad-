@@ -418,14 +418,14 @@ const updateMetaBody = metaBody.partial().refine((b) => Object.keys(b).length > 
   message: 'Nada que actualizar',
 });
 
-// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (server/calidad-meta-nota.js). Mayor que 0 y
-// hasta 100; acepta coma decimal ("87,5").
+// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (server/calidad-meta-nota.js). De 1 a 100 (se
+// guarda con un decimal); acepta coma decimal ("87,5").
 const metaNotaPctSchema = z.preprocess(
   (v) => (typeof v === 'string' ? Number(v.trim().replace(',', '.')) : typeof v === 'number' ? v : NaN),
   z.number({ error: 'La meta debe ser un numero' })
     .refine((n) => Number.isFinite(n), 'La meta debe ser un numero')
-    .refine((n) => n > 0, 'La meta debe ser mayor que 0')
-    .refine((n) => n <= 100, 'La meta no puede pasar de 100')
+    .refine((n) => n >= 1, 'La meta debe ser de 1 a 100')
+    .refine((n) => n <= 100, 'La meta debe ser de 1 a 100')
 );
 const metaNotaCampanaBody = z.object({ campana: campanaSchema, metaPct: metaNotaPctSchema });
 const metaNotaAsesorBody = z.object({
