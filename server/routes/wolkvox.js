@@ -30,7 +30,9 @@ function operacionPermitida(req, res, campana) {
   // Fase N15: el ORLANT real tiene que existir y NO ser interno (como el MOBILIZE real).
   // Fase AUR1: la Aurora real, igual (estado, «Probar», «Diagnóstico de red», «Ejecutar ahora» y su lista de agentes).
   const ok = campana === D.CAMPANA_REAL ? D.campanaLista(db, D.DESTINOS.real) : campana === D.CAMPANA_ORLANT ? D.campanaLista(db, D.DESTINOS.orlant_real)
-    : campana === D.CAMPANA_AURORA ? D.campanaLista(db, D.DESTINOS.aurora_real) : esCampanaInterna(db, campana);
+    : campana === D.CAMPANA_AURORA ? D.campanaLista(db, D.DESTINOS.aurora_real)
+    : campana === D.CAMPANA_HLM_CASTILLA ? D.campanaLista(db, D.DESTINOS.hlm_castilla) // HLM real (09/12/2026)
+    : campana === D.CAMPANA_HLM_SEDE33 ? D.campanaLista(db, D.DESTINOS.hlm_sede33) : esCampanaInterna(db, campana);
   // Retiro del 04/12/2026: una campaña retirada (la réplica de Aurora) no tiene panel de Wolkvox (estado, «Probar»,
   // «Diagnóstico de red», «Ejecutar ahora» ni su lista de agentes, que se queda guardada). La Aurora real no cambia.
   const retirada = require('../clientes-registro').esCampanaRetirada(db, campana);
@@ -102,6 +104,8 @@ router.post(
     // (nombres de skill en la respuesta solo para los reportes skill_*)
     const api = b.reporte === undefined ? 'skill_1' : b.reporte;
     if (typeof api !== 'string' || !Object.prototype.hasOwnProperty.call(wv.REPORTES, api)) return res.status(400).json({ error: 'Ese reporte no está en la lista', codigo: 'reporte' });
+    // HLM real (pedido del usuario, 09/12/2026): nunca skill_7 en Hospital La María.
+    if (op === 'HLM' && api === 'skill_7') return res.status(400).json({ error: 'skill_7 no se usa en Hospital La María', codigo: 'reporte' });
     try {
       const r = await wv.consultarReporte({ db, operacion: op, api, dateIni, dateEnd, fetchImpl: req.app.locals.wolkvoxFetch });
       const s = wv.resumenSinValores(r.cuerpo);

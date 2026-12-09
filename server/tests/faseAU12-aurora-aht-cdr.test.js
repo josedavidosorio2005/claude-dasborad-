@@ -39,7 +39,7 @@ function falso() {
 
 test('destino: solo la réplica de Aurora saca el AHT del CDR', () => {
   assert.equal(D.DESTINOS.aurora_replica.ahtDesdeCdr, true);
-  for (const k of Object.keys(D.DESTINOS)) if (k !== 'aurora_replica' && k !== 'orlant_replica' && k !== 'orlant_real' && k !== 'aurora_real') assert.ok(!D.DESTINOS[k].ahtDesdeCdr, k); // Fase AUR1: la Aurora real, como la réplica // Fase N12: ORLANT también
+  for (const k of Object.keys(D.DESTINOS)) if (k !== 'aurora_replica' && k !== 'orlant_replica' && k !== 'orlant_real' && k !== 'aurora_real' && !D.DESTINOS[k].sedeHlm) assert.ok(!D.DESTINOS[k].ahtDesdeCdr, k); // Fase AUR1: la Aurora real, como la réplica // Fase N12: ORLANT también
 });
 
 test('módulo cdr: AHT por día = promedio redondeado de time_seg de entrada contestadas (todas, sin filtro de agentes); un día sin CDR no se toca; la Aurora real no cambia', async () => {

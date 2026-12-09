@@ -31,6 +31,23 @@ const FILTROS_AURORA = Object.freeze({
 });
 const DESDE_MES_REAL = '2026-11'; // Fase A29 (20/11/2026): antes '2026-12'
 
+// HLM real por API (pedido escrito del usuario, 09/12/2026; plan: docs/plan-hlm-real-api.md): Hospital La María con
+// la API de Wolkvox, como la Aurora real. Operación de Wolkvox «inconexion-hospital-lamaria» (servidor wv0063); en
+// SSM: WOLKVOX_HLM_TOKEN / WOLKVOX_HLM_SERVIDOR. Cada sede es su campaña hija (Fase 354) y su propio destino, con sus
+// skills de llamadas (por skill_id: 4032 = Castilla, 4316 = Sede 33). Decisiones del usuario (09/12/2026):
+//  - las colas de WhatsApp de cada sede arrancan VACÍAS: los módulos whatsapp y whatsapp_nivel no consultan ni
+//    escriben nada hasta que Edwin diga cuáles son (se agregan aquí, en `codigosWhatsapp`);
+//  - Tipificación de llamadas: solo las de ENTRADA del skill de la sede, de todos los agentes (como ORLANT); la
+//    salida (sin skill) no se asigna a ninguna sede hasta que Edwin diga cómo.
+// Arranca APAGADA: solo corre con WOLKVOX_HLM_REAL_ACTIVO=1 en SSM (lo crea el usuario). Nunca skill_7.
+const CAMPANA_HLM_CASTILLA = 'HOSPITAL LA MARIA - CASTILLA';
+const CAMPANA_HLM_SEDE33 = 'HOSPITAL LA MARIA - SEDE 33';
+const DESDE_MES_HLM_REAL = '2026-12'; // corte en diciembre (recomendado): noviembre y antes quedan con la carga manual
+const SEDES_HLM = Object.freeze({
+  castilla: Object.freeze({ etiqueta: 'Sede Castilla', codigosLlamadas: Object.freeze(['4032']), codigosWhatsapp: Object.freeze([]) }),
+  sede33: Object.freeze({ etiqueta: 'Sede 33', codigosLlamadas: Object.freeze(['4316']), codigosWhatsapp: Object.freeze([]) }),
+});
+
 // Fase N15 (decisión de Edwin, 01/12/2026, por escrito del usuario; CLAUDE.md): la API de Wolkvox va DIRECTO al
 // ORLANT real (operación inconexion-orlant), sin pasar por la réplica. Fuentes exactas de Edwin:
 //  1. Tráfico de llamadas: skill_1 («3. Llamadas y nivel de servicio por día»), skills CALL INBOUND ORLANT 3P,
@@ -134,8 +151,18 @@ const DESTINOS = Object.freeze({
     // Pedidos de Edwin (04/12/2026): «Gestión líneas internas» desde las mismas descargas (sin consultas nuevas), con
     // «lineas_internas» en WOLKVOX_AURORA_REAL_MODULOS (wolkvox-lineas-internas.js). Flujo: las skills que empiezan por «AREA».
     lineasInternas: Object.freeze({ prefijoFlujo: 'AREA' }) }),
+  // HLM real (09/12/2026): una por sede, con el reloj de la Aurora real (7:00, día anterior, después de ORLANT y Aurora),
+  // interruptor y lista compartidos. `sufijo403`: un 403 en una sede también para la otra ese día (mismo token).
+  hlm_castilla: _destinoHlm('hlm_castilla', CAMPANA_HLM_CASTILLA, ' hlm real castilla', SEDES_HLM.castilla),
+  hlm_sede33: _destinoHlm('hlm_sede33', CAMPANA_HLM_SEDE33, ' hlm real sede33', SEDES_HLM.sede33),
 });
-const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA]);
+function _destinoHlm(clave, campana, sufijoFranja, sede) {
+  return Object.freeze({ clave, campana, operacion: 'HLM', interna: false, interruptor: 'WOLKVOX_HLM_REAL_ACTIVO', modulos: 'WOLKVOX_HLM_REAL_MODULOS', desdeMes: DESDE_MES_HLM_REAL, sufijoFranja, sufijo403: ' hlm real ',
+    modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, sedeHlm: sede,
+    chatSoloTipificacion: true, saltarDiaValidate: true, cdrDiasPorConsulta: 7, ejecutarAhora: true, pararEn403: true,
+    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true });
+}
+const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33]);
 
 // Acepta la clave ('real' | 'orlant_replica' | 'aurora_replica') o el objeto de la lista.
 // Fase W10: SIN destino ya no hay valor por defecto (antes era la réplica de MOBILIZE, que se borró): lanza, así
@@ -176,7 +203,8 @@ function destinoInterno(campana) {
 
 // Fase N15: el destino con consulta automática y «Ejecutar ahora» de una campaña: su réplica, o el ORLANT real.
 function destinoAuto(campana) {
-  return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null) || (campana === CAMPANA_AURORA ? DESTINOS.aurora_real : null); // Fase AUR1: + Aurora real
+  return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null) || (campana === CAMPANA_AURORA ? DESTINOS.aurora_real : null) // Fase AUR1: + Aurora real
+    || (campana === CAMPANA_HLM_CASTILLA ? DESTINOS.hlm_castilla : null) || (campana === CAMPANA_HLM_SEDE33 ? DESTINOS.hlm_sede33 : null); // HLM real (09/12/2026)
 }
 
 // ¿La campaña destino está lista para recibir datos? La réplica tiene que existir y ser INTERNA;
@@ -224,4 +252,4 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

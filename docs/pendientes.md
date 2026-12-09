@@ -7,6 +7,21 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 14:40: HLM real por API, APAGADO (v1.340.0)
+
+- **Hecho:**
+  - el código de las dos sedes (`hlm_castilla` 4032 y `hlm_sede33` 4316), como la Aurora real;
+  - SSM ya creado por el usuario: token, servidor `wv0063`, `ACTIVO=0` y `MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`;
+  - la IP del servidor ya está en el firewall de Wolkvox de HLM; falta que Jhojan la deje permanente.
+- **⛔ Esperan OK del usuario:**
+  - la primera consulta real («Ejecutar ahora» de 1 día, por sede);
+  - poner `WOLKVOX_HLM_REAL_ACTIVO=1`.
+- **Esperan a Edwin:**
+  - las colas de WhatsApp de cada sede (sin ellas, `whatsapp` y `whatsapp_nivel` no consultan);
+  - la regla de la salida de llamadas. Ojo: `cdr` reemplaza la Tipificación de llamadas de los días que trae;
+  - confirmar que la espera de HLM es el ASA.
+- **Detalle:** `docs/plan-hlm-real-api.md`.
+
 ## Estado al 09/12/2026, 12:35: Inventario de sistemas con el logo (v1.338.0)
 
 - **Pedido de Edwin (09/12):** quitar el encabezado y el texto de arriba, con el título «Inventario Sistemas» y el
