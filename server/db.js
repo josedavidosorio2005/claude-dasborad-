@@ -5863,3 +5863,13 @@ function retirarReplicaAuroraApi() {
 }
 runOnceMigration('ret04dic_retirar_replica_aurora_v1', retirarReplicaAuroraApi);
 module.exports.retirarReplicaAuroraApi = retirarReplicaAuroraApi;
+
+// 09/12/2026 (pedido de Edwin): «Canal auditado» (LLAMADA | WPP | CORREO) en cada monitoreo de Calidad, de todas las
+// plantillas. Columna NUEVA y nullable: los monitoreos de antes quedan en NULL («Sin dato»); no se toca ninguna fila
+// (la columna `canal` de siempre sigue igual). Idempotente.
+function agregarCanalAuditado() {
+  const cols = db.prepare('PRAGMA table_info(monitoreos)').all().map((c) => c.name);
+  if (!cols.includes('canalAuditado')) db.exec('ALTER TABLE monitoreos ADD COLUMN canalAuditado TEXT');
+  if (!config.isTest) console.log('[db] Migracion canal_auditado_09dic_v1 aplicada.');
+}
+runOnceMigration('canal_auditado_09dic_v1', agregarCanalAuditado);

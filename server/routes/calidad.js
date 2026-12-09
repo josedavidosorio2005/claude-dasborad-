@@ -169,6 +169,7 @@ function toMonitoreo(row) {
     fecha: row.fecha,
     mes: row.mes,
     canal: row.canal,
+    canalAuditado: row.canalAuditado || null, // 09/12/2026: null = «Sin dato» (los monitoreos de antes)
     idLlamada: row.idLlamada || '',
     telefono: row.telefono || '',
     codificacion: row.codificacion || '',
@@ -768,10 +769,10 @@ router.post(
     const insertar = () => db
       .prepare(
         `INSERT INTO monitoreos
-           (campana, asesor, asesorUserId, fecha, mes, canal, idLlamada, telefono, codificacion,
+           (campana, asesor, asesorUserId, fecha, mes, canal, canalAuditado, idLlamada, telefono, codificacion,
             evaluador, evaluadorUserId, answers, puntaje, clasificacion, fallos,
             nivelCritico, observaciones, createdAt, plantillaId, extras, origen, encuestaConnId)
-         VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@idLlamada,@telefono,@codificacion,
+         VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@canalAuditado,@idLlamada,@telefono,@codificacion,
                  @evaluador,@evaluadorUserId,@answers,@puntaje,@clasificacion,@fallos,
                  @nivelCritico,@observaciones,@createdAt,@plantillaId,@extras,@origen,@encuestaConnId)`
       )
@@ -786,7 +787,8 @@ router.post(
         asesorUserId,
         fecha,
         mes: calc.monthKey(fecha),
-        canal: b.canal,
+        canal: b.canalAuditado || b.canal, // 09/12/2026: el canal auditado manda (los conteos por canal siguen igual)
+        canalAuditado: b.canalAuditado || null,
         idLlamada: b.idLlamada || connEnc || null,
         // Fase 343: vuelve a guardarse (lo ven solo quienes califican). Fase 344: el de una
         // llamada de Calidad de encuestas, si el formulario no lo trae, sale del ANI de la encuesta.
@@ -859,16 +861,16 @@ router.post(
     );
     const insertar = db.prepare(
       `INSERT INTO monitoreos
-         (campana, asesor, asesorUserId, fecha, mes, canal, idLlamada, telefono, codificacion,
+         (campana, asesor, asesorUserId, fecha, mes, canal, canalAuditado, idLlamada, telefono, codificacion,
           evaluador, evaluadorUserId, answers, puntaje, clasificacion, fallos,
           nivelCritico, observaciones, createdAt, plantillaId)
-       VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@idLlamada,@telefono,@codificacion,
+       VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@canalAuditado,@idLlamada,@telefono,@codificacion,
                @evaluador,@evaluadorUserId,@answers,@puntaje,@clasificacion,@fallos,
                @nivelCritico,@observaciones,@createdAt,@plantillaId)`
     );
     const actualizar = db.prepare(
       `UPDATE monitoreos SET
-         canal=@canal, telefono=@telefono, codificacion=@codificacion, evaluador=@evaluador,
+         canal=@canal, canalAuditado=COALESCE(@canalAuditado, canalAuditado), telefono=@telefono, codificacion=@codificacion, evaluador=@evaluador,
          evaluadorUserId=@evaluadorUserId, answers=@answers, puntaje=@puntaje,
          clasificacion=@clasificacion, fallos=@fallos, nivelCritico=@nivelCritico,
          observaciones=@observaciones, asesorUserId=COALESCE(asesorUserId, @asesorUserId), plantillaId=@plantillaId
@@ -904,7 +906,8 @@ router.post(
           asesorUserId: idPorNombre(fila.asesor),
           fecha: fila.fecha,
           mes: calc.monthKey(fila.fecha),
-          canal: fila.canal,
+          canal: fila.canalAuditado || fila.canal,
+          canalAuditado: fila.canalAuditado || null, // 09/12/2026: de la columna CANAL del archivo; sin ella, «Sin dato»
           idLlamada: fila.idLlamada || null,
           telefono: fila.telefono || null,
           codificacion: fila.codificacion || null,
@@ -1077,7 +1080,7 @@ router.put(
     if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
     db.prepare(
       `UPDATE monitoreos SET
-         asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, idLlamada=?, telefono=?, codificacion=?,
+         asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, canalAuditado=?, idLlamada=?, telefono=?, codificacion=?,
          answers=?, puntaje=?, clasificacion=?, fallos=?, nivelCritico=?,
          observaciones=?, updatedAt=?, extras=?
        WHERE id=?`
@@ -1086,7 +1089,8 @@ router.put(
       asesorUserId,
       fecha,
       calc.monthKey(fecha),
-      b.canal ?? row.canal,
+      b.canalAuditado ?? b.canal ?? row.canal,
+      b.canalAuditado ?? row.canalAuditado ?? null, // 09/12/2026: al editar se elige (los de antes siguen «Sin dato» hasta entonces)
       (b.idLlamada ?? row.idLlamada) || null,
       (b.telefono ?? row.telefono) || null, // Fase 343: se puede corregir al editar
       codificacion,

@@ -28,7 +28,7 @@ test('formulario: el telefono sale en ORLANT, en las genericas y en las plantill
   const k = (p) => L.cc2CamposDe(p).map((c) => c.k);
   assert.deepEqual(k({ campana: 'ORLANT', campos: null }).slice(2, 4), ['idLlamada', 'telefono']);
   assert.deepEqual(k({ campana: 'OTRA', campos: null }).slice(2, 4), ['idLlamada', 'telefono']);
-  assert.deepEqual(k({ campana: 'CLINICA AURORA', campos: [{ k: 'asesor' }, { k: 'fecha' }, { k: 'telefono' }, { k: 'codificacion' }, { k: 'idLlamada' }] }), ['asesor', 'fecha', 'codificacion', 'idLlamada', 'telefono']);
+  assert.deepEqual(k({ campana: 'CLINICA AURORA', campos: [{ k: 'asesor' }, { k: 'fecha' }, { k: 'telefono' }, { k: 'codificacion' }, { k: 'idLlamada' }] }), ['asesor', 'fecha', 'canal', 'codificacion', 'idLlamada', 'telefono']); // 09/12/2026: + «Canal auditado»
   assert.ok(!k({ campana: 'SURA', campos: [{ k: 'asesor' }, { k: 'idLlamada' }] }).includes('telefono'), 'una plantilla que no lo trae sigue sin el');
   const cc2 = PUB('js/calidad-calificar.js');
   assert.match(cc2, /telefono: document\.getElementById\('cc2-f-telefono'\) \? _cc2Val\('telefono'\) : undefined/, 'se manda solo si el formulario tiene el campo (si no, editar no borra el guardado)');

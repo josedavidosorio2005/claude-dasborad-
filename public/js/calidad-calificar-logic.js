@@ -150,9 +150,31 @@ var CC2_CAMPOS_GENERICOS = [
 // Campos con que se dibuja el formulario comun para esta plantilla (null solo sin plantilla).
 // Fase 343 (corrige la Fase 340): el telefono SI se usa en Calidad para ubicar la llamada. Sale en las
 // plantillas que lo traen (y en ORLANT y las genericas), siempre justo despues del ID de la llamada.
+// 09/12/2026 (pedido de Edwin): «Canal auditado» en TODAS las plantillas. La que no lo trae lo recibe después del
+// evaluador (o de la fecha), antes de los detalles. La plantilla guardada no se toca.
+var CC2_CANAL_AUDITADO = { k: 'canal', etiqueta: 'Canal auditado' };
+function cc2ConCanalAuditado(lista) {
+  if (lista.some(function (c) { return c.k === 'canal'; })) return lista;
+  var ks = lista.map(function (c) { return c.k; });
+  var i = ks.indexOf('evaluador'); if (i === -1) i = ks.indexOf('fecha'); if (i === -1) i = ks.indexOf('asesor');
+  var out = lista.slice();
+  out.splice(i === -1 ? 0 : i + 1, 0, CC2_CANAL_AUDITADO);
+  return out;
+}
+// Opciones del «Canal auditado» (valor guardado → texto). Sin valor = «Sin dato» (los monitoreos de antes).
+var CC2_CANALES_AUDITADOS = [['LLAMADA', 'Llamada'], ['WPP', 'WhatsApp'], ['CORREO', 'Correo']];
+function cc2CanalAuditadoTexto(v) {
+  for (var i = 0; i < CC2_CANALES_AUDITADOS.length; i++) if (CC2_CANALES_AUDITADOS[i][0] === v) return CC2_CANALES_AUDITADOS[i][1];
+  return 'Sin dato';
+}
+// Filtro de la lista de monitoreos por canal auditado ('' = todos; 'SIN' = sin dato).
+function cc2FiltrarCanalAuditado(lista, valor) {
+  if (!valor) return lista;
+  return (lista || []).filter(function (m) { return valor === 'SIN' ? !m.canalAuditado : m.canalAuditado === valor; });
+}
 function cc2CamposDe(p) {
   if (!p) return null;
-  var lista = (p.campos || CC2_CAMPOS_POR_CAMPANA[p.campana] || CC2_CAMPOS_GENERICOS).filter(Boolean);
+  var lista = cc2ConCanalAuditado((p.campos || CC2_CAMPOS_POR_CAMPANA[p.campana] || CC2_CAMPOS_GENERICOS).filter(Boolean));
   var tel = lista.filter(function (c) { return c.k === 'telefono'; })[0];
   var iId = lista.map(function (c) { return c.k; }).indexOf('idLlamada');
   if (!tel || iId === -1) return lista.slice();
@@ -175,5 +197,6 @@ function cc2Bloques(campos) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { cc2EsDescuento: cc2EsDescuento, cc2Opciones: cc2Opciones, cc2Faltantes: cc2Faltantes, cc2Deducciones: cc2Deducciones, cc2Nota: cc2Nota, cc2Clase: cc2Clase, cc2Alerta: cc2Alerta,
     cc2SubItem: cc2SubItem, cc2Motivo: cc2Motivo, cc2SugerirObs: cc2SugerirObs, cc2PorCategoria: cc2PorCategoria, cc2Bloques: cc2Bloques,
-    CC2_CAMPOS_POR_CAMPANA: CC2_CAMPOS_POR_CAMPANA, CC2_CAMPOS_GENERICOS: CC2_CAMPOS_GENERICOS, cc2CamposDe: cc2CamposDe };
+    CC2_CAMPOS_POR_CAMPANA: CC2_CAMPOS_POR_CAMPANA, CC2_CAMPOS_GENERICOS: CC2_CAMPOS_GENERICOS, cc2CamposDe: cc2CamposDe,
+    cc2ConCanalAuditado: cc2ConCanalAuditado, CC2_CANALES_AUDITADOS: CC2_CANALES_AUDITADOS, cc2CanalAuditadoTexto: cc2CanalAuditadoTexto, cc2FiltrarCanalAuditado: cc2FiltrarCanalAuditado };
 }
