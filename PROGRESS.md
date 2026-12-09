@@ -8,9 +8,19 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.334.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.334.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
-- **Para el lunes 07/12/2026 (cierre del sábado 05/12):**
+- **Revisión del miércoles 09/12/2026** (detalle en `docs/pendientes.md`, sección del 09/12):
+  - **Corridas de las 7:00:** el 08/12 (consulta el 07/12) todo bien. El 09/12 (consulta el 08/12, festivo) dio 404 en
+    `cdr_5` y `skill_10` de ORLANT y en `skill_10` de Aurora. No se perdió nada: el 08/12 no tuvo nada contestado.
+    Desde la v1.334.3 (#1109) ese caso queda «ok» con una nota, no como error.
+  - **Precalentado en un hilo aparte (#1108, v1.334.2):** en producción. La apertura fría de ORLANT bajó de 3.535 ms a
+    unos 1.000 ms y la de Aurora, de 1.645 ms a unos 1.000 ms. Falta ver la línea «[precalentar] hilo aparte» en el
+    registro (CloudShell, lo hace el usuario).
+  - **SURA abre más rápido (#1110, v1.334.4):** en fría, de 2.453 ms a 2.064 ms; en tibia, de 1.488 ms a 1.129 ms. Lo
+    que queda son sus 3,4 MB de bases (propuestas en `docs/pendientes.md`).
+  - **Meses de Excel de antes del #1102:** revisados en solo lectura, sin daño.
+- **Siguen abiertos desde el cierre del sábado 05/12:**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
     03:15, 183,6 MB, servicio `success` y subida a S3 OK (primera con AES256, desde 1.327.13). Que el objeto quedó
     cifrado y que el SDK lo lee solo se puede ver en S3 (sin `aws` en este equipo y sin la Política 1 de IAM).
@@ -894,6 +904,10 @@ mismo orden):
 - Lentitud 07/12 — «Última actualización» en la caché de datos y umbrales pedidos una sola vez al abrir un tablero; medido en local antes y después (v1.334.1, 2026-12-07)
 - Rendimiento 07/12 en producción — medición de solo lectura (5 más lentas) e índices para «Última actualización» descartados: ganarían ~2–3 ms (solo docs, 2026-12-07)
 - Primera apertura lenta de ORLANT y Aurora — precalentado de la caché de opciones en un hilo aparte, después del arranque y de cada cambio de datos (v1.334.2, 2026-12-07)
+- Revisión 09/12 — miércoles: corridas de las 7:00 del 08/12 (bien) y del 09/12 (festivo: 404 de `cdr_5` y `skill_10` sin nada que perder); #1108 mergeado y apertura fría de ORLANT 3.535 → ~1.000 ms (v1.334.2, 2026-12-09)
+- Wolkvox en festivos — el 404 de `cdr_5` y `skill_10` de un día sin nada contestado ya no es error (#1109, v1.334.3, 2026-12-09)
+- SURA Televentas abre más rápido — un solo dibujo al abrir, un solo formateador de números y el filtro de campaña leído una vez, por el generador (#1110, v1.334.4, 2026-12-09)
+- Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
 - Fase P5 (GH y Sistemas desde cero) — se retiran el inventario anterior (Fases 369 a INV7) y el de inmuebles: `/activos/*` responde 410; tablas y PDF de S3 intactos (v1.332.0, 2026-12-07)

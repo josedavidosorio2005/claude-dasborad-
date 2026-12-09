@@ -7,6 +7,122 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 9:30: revisión del miércoles (producción 1.334.4)
+
+- **Corridas de las 7:00** (Historial, solo lectura). ORLANT corre 6 módulos y la Aurora real 5; `lineas_internas` no
+  hace consultas propias.
+  - **08/12** (consulta el 07/12): ORLANT, 6 consultas; Aurora real, 4. Todas bien.
+  - **09/12** (consulta el 08/12, festivo):
+    - `cdr_1` saltó el día por «Validate dates entered» (regla N20), como en los otros festivos.
+    - Quedaron como error, con 404: `cdr_5` y `skill_10` de ORLANT, y `skill_10` de Aurora.
+    - **No se perdió nada.** El 08/12 no tuvo llamadas ni WhatsApp contestados, así que no hay que volver a consultar.
+  - **Arreglo (#1109, v1.334.3).** El 404 de `cdr_5` o `skill_10` queda «ok», sin escribir nada y con la nota «día DD
+    sin llamadas ni WhatsApp contestados (festivo o sin atención)…». Solo si se cumple todo esto:
+    - es una corrida de un solo día;
+    - el Flujo de ese día tiene llamadas y ninguna contestada;
+    - el WhatsApp tampoco tiene contestados.
+
+    En cualquier otro caso sigue siendo error: algo contestado, una tanda de varios días u otro reporte.
+  - **MOBILIZE** (00:05, 7:00 y 13:00): bien. Su consulta incluye `skill_7` (Flujo por hora, autorización A24), como
+    siempre. En esta revisión no se le pidió nada a Wolkvox a mano.
+- **Precalentado en un hilo aparte (#1108, v1.334.2):** revisado con `/code-review high`, sin fallas que frenaran el
+  merge. Se mergeó a las 8:11 con `--match-head-commit` y está desplegado.
+  - **Falta (lo hace el usuario):** ver en CloudShell la línea «[precalentar] hilo aparte» del registro, con el comando
+    de solo lectura que se pasó en el chat.
+    - La medición ya lo respalda de forma indirecta: al abrir ORLANT, las rutas de opciones ya no esperan (máximo
+      ~0,3 s; el 07/12 una sola tardaba 1,6 s).
+  - **A tener en cuenta:** se repite después de **cualquier** cambio de datos, también al guardar un monitoreo de
+    Calidad. Es lo previsto: unos segundos de un segundo hilo, sin bloquear a nadie.
+  - **Nota de proceso:** `/code-review` revisó con un subagente de tipo `fork`. Lo lanza la propia herramienta, y
+    `CLAUDE.md` lo prohíbe en este repo.
+    - No cambió nada: se verificó con `git status` y el diff.
+    - La próxima vez: revisar el diff sin esa herramienta, o pedir el OK antes.
+- **Mediciones en producción.**
+  - **Cómo se midió:** Brave a 1440 px, cuenta de administrador, solo lectura. Toda petición que no fuera GET quedaba
+    bloqueada, y no salió ninguna.
+  - **Fría** = primera apertura de la sesión. **Tibia** = cerrar y volver a abrir.
+
+  | Abrir el tablero | 07/12 (1.334.1), fría / tibia | 09/12 8:18 (1.334.2), fría / tibia | 09/12 9:03 (1.334.4), fría / tibia |
+  | --- | --- | --- | --- |
+  | ORLANT | 3.535 / 894 ms | 1.028 / 877 ms | 974 / 914 ms |
+  | Clínica Aurora | 1.645 / 1.039 ms | 997 / 863 ms | 1.071 / 894 ms |
+  | MOBILIZE | — / 1.148 ms | 919 / 861 ms | 957 / 884 ms |
+  | SURA | 3.049 / 1.605 ms | 2.453 / 1.488 ms | 2.064 / 1.129 ms |
+
+  - **ORLANT:** la espera máxima del servidor al abrir bajó de 2.737 ms a unos 290 ms.
+  - **SURA:** el trabajo del navegador (tareas largas) bajó de 800 a 316 ms en fría y de 667 a 279 ms en tibia.
+  - Las dos mediciones del 09/12 se hicieron unos 2 minutos después de un deploy.
+- **Cambios de pestaña de ORLANT, lentos en frío justo después de un deploy** (8:18 / 9:03):
+
+  | Pestaña | 8:18 | 9:03 |
+  | --- | --- | --- |
+  | Total tráfico | 3.102 ms | 1.747 ms |
+  | Agendamiento | 1.443 ms | 1.522 ms |
+  | Tipificación | 811 ms | 1.273 ms |
+  | Llamadas y WhatsApp de salida | 837 ms | 1.249 ms |
+  | Gestión de la base STA | 2.069 ms | 661 ms |
+
+  - El 07/12 tardaban menos de 460 ms, salvo Tipificación (958 ms) y STA (737 ms).
+  - Las cuatro primeras están en la caché por usuario (`cache-datos.js`): cada persona las calcula una vez después de
+    cada cambio de datos o deploy.
+  - Ninguna de esas rutas cambió en estos PR. Lo más probable es el disco frío después de tres deploys seguidos.
+  - **Propuesta, sin aplicar:** medirlas otra vez lejos de un deploy. Si siguen por encima de 1 s, abaratar esas
+    consultas o precalentarlas también.
+- **SURA (#1110, v1.334.4), por el generador:**
+  - **Causas** (perfilador del navegador en producción, solo lectura):
+    1. Se dibujaba todo dos veces al abrir: primero `cargar()` y enseguida `anio()` con el mismo año.
+    2. Se creaba un formateador de números nuevo por cada número pintado (~110 ms).
+    3. «Detalle de ventas» leía el filtro de campaña una vez por cada registro de la base inicial.
+  - **Arreglo:**
+    - `anio()` con el año ya dibujado solo pinta las metas;
+    - un solo formateador de números;
+    - el filtro de campaña se lee una vez.
+
+    El HTML de Edwin no se toca: regenerado, el tablero sale igual byte a byte.
+  - **No cambia nada de lo que se ve** (prueba local con 12 bases inventadas, 3,2 MB):
+    - 13 de 13 fotos iguales a 1440, 768 y 375 px: al abrir, las 7 pestañas, «Base inicial», «Análisis inteligente»,
+      el filtro de campaña y el cambio de año;
+    - coinciden los valores de 137 selectores y casillas; el HTML solo difiere en el atributo `selected` de la opción
+      que ya estaba elegida;
+    - sin errores de consola;
+    - apertura (mediana): de 724 a 467 ms.
+  - **En producción** (9:05, solo lectura), a 1440, 768 y 375 px: las 7 pestañas con contenido, sin avisos de error,
+    sin desborde horizontal y 0 errores de consola.
+  - **Lo que sigue pesando son las bases, no la app.** En fría son 18 peticiones y 3.381 KB comprimidos (unos 13 MB de
+    JSON):
+
+    | Base | Meses | Tamaño |
+    | --- | --- | --- |
+    | Ventas | 10 | 1.891 KB |
+    | Base inicial | 3 | 936 KB |
+    | Estrategias | 3 | 554 KB |
+
+    - Todas son de 2026, así que pedir solo el año elegido hoy no ahorra nada.
+    - En tibia no se descargan (responden 304), pero se vuelven a pedir y a procesar.
+  - **Propuestas, sin aplicar** (cada una en su PR, con la misma comparación de fotos):
+    - (a) guardar en memoria las bases ya leídas mientras no cambien, para que la tibia no las vuelva a procesar;
+    - (b) mandar solo las columnas que la app usa: es lo que más ahorra, pero hay que probar cada pantalla;
+    - (c) pedir la base inicial y las estrategias solo cuando una pestaña las necesite.
+- **Meses de Excel cargados antes del #1102** (fase 4: solo lectura en producción, 62 meses de ORLANT, MOBILIZE,
+  Aurora y HLM; no se escribió nada):
+  - **Agendas de ORLANT** (agosto a noviembre): todas las filas tienen hora y ninguna cae en domingo.
+  - **Tipificación de llamadas:** se revisó qué parte de las llamadas seguidas de un mismo asesor se pisan en el
+    tiempo. Da lo mismo en los meses del Excel que en los de la API, así que no hay huella de celdas corridas.
+
+    | Campaña | Excel | API |
+    | --- | --- | --- |
+    | Aurora | 8,4–10,7 % | 8,3 % |
+    | MOBILIZE | 0–4,7 % | 0–3,8 % |
+    | ORLANT | — (todo de la API) | 15–17,4 % |
+  - **Flujo:**
+    - los ASA de 0,17–0,48 s son reales;
+    - en HLM (agosto), los porcentajes de nivel de servicio son conteos exactos (por ejemplo, 1 de 150 = 0,67 %);
+    - en ORLANT, CONFIRMACIONES no tiene AHT en ningún mes: es de ese skill, no de la falla.
+  - **Sigue pendiente (bloque 2, Edwin):** el AHT de WhatsApp de Aurora (julio a noviembre) y de HLM (agosto) está
+    vacío en todas las filas.
+    - Primero, preguntarle a Edwin si sus archivos lo traen.
+    - Recargar esas bases, si hiciera falta, necesita el OK del usuario.
+
 ## Estado al 07/12/2026, 17:40: primera apertura lenta de ORLANT y Aurora (producción 1.334.1)
 
 - **Causa, medida en producción** (orden de llegada de las respuestas de la apertura fría de las 17:16; el servidor
@@ -18,15 +134,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - Todas son de la caché de **opciones**, que es común a todos los usuarios (no por usuario). Ya están en el
     precalentado de la Fase 294, pero ese solo corre al arrancar. Cualquier cambio de datos vacía la caché y la
     siguiente apertura las vuelve a calcular en el único hilo del servidor.
-- **Arreglo en curso, PR ABIERTO para el miércoles 09/12** (rama `precalentar-tras-cargas-07dic`):
-  - repetir el precalentado después del arranque y después de cada cambio de datos (cargas de Wolkvox o Excel), cuando
-    la versión de datos lleve unos segundos quieta;
-  - calcularlo en un hilo aparte con una conexión de solo lectura, sin bloquear a nadie;
-  - guardar en la caché solo si los datos no cambiaron mientras tanto;
-  - STA no lo dispara (no sube la versión de datos) y no cambia nada de lo que se ve.
-  - No se mergeó hoy: el deploy no alcanzaba a verificarse antes de las 17:55.
-  - **El miércoles:** revisar el CI, mergear con `--match-head-commit`, verificar el deploy y medir otra vez la
-    apertura fría de ORLANT en producción (hoy: 3.535 ms).
+- **Arreglo: hecho el 09/12** (#1108, v1.334.2). El precalentado se repite después del arranque y de cada cambio de
+  datos, en un hilo aparte. La apertura fría de ORLANT bajó de 3.535 a unos 1.000 ms (ver la sección del 09/12).
 
 ## Estado al 07/12/2026, tarde: rendimiento medido en producción (producción 1.334.1)
 
@@ -70,15 +179,12 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - **Alternativa sin migración, si algún día hiciera falta:** reescribir la consulta con `MAX(id)`, que lee solo el
     índice que ya existe (−30 % en el banco).
 - **Pendiente técnico, sin dueño:**
-  - **Primera apertura de cada persona después de un cambio de datos o de un deploy.** En ORLANT tarda ~2,6 s; en
-    Aurora, ~0,9 s. Mientras tanto, el servidor no atiende a nadie más.
-    - La caché de datos es por usuario, así que cada persona lo paga una vez.
-    - El precalentado de la Fase 294 solo cubre las opciones (comunes a todos) y solo corre al arrancar el servidor.
-    - Propuesta, sin aplicar: medir qué rutas pesan (`Server-Timing` o el registro del servidor) y, según eso, precalentar
-      también unos segundos después de cada cambio de datos o abaratar esas rutas.
-  - **SURA (3,4 MB y 0,8–1,35 s de JavaScript en cada apertura).** Su app sale del generador
-    (`scripts/sura/generar-televentas.js`); cualquier cambio va por ahí.
-    - Propuesta, sin aplicar: pedir solo los meses del año elegido y revisar si esas respuestas viajan comprimidas.
+  - **Primera apertura de cada persona después de un cambio de datos o de un deploy.** Las opciones ya se precalientan
+    (#1108, 09/12) y ORLANT abre en ~1 s. Quedan las rutas de la caché por usuario (Total tráfico, Agendamiento,
+    Tipificación y Salida): ver la sección del 09/12.
+  - **SURA.** El trabajo del navegador ya bajó (#1110, 09/12) y las respuestas sí viajan comprimidas. Quedan los
+    3,4 MB de bases: las propuestas están en la sección del 09/12. Su app sale del generador
+    (`scripts/sura/generar-televentas.js`), así que cualquier cambio va por ahí.
   - **STA:** sigue fuera, por decisión del usuario.
 
 ## Estado al 07/12/2026, cierre (producción 1.333.1)
