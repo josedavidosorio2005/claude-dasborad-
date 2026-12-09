@@ -1,5 +1,5 @@
 // fase363-malla-puntualidad.test.js — Fase 363 (Malla fase 2): puntualidad con el login de
-// Wolkvox (agent_7). Solo la replica «MOBILIZE PRUEBAS API» (con las asesoras de MOBILIZE, solo
+// Wolkvox (agent_7). Empezó con la replica «MOBILIZE PRUEBAS API»; hoy, una campaña interna de ejemplo (con las asesoras de MOBILIZE, solo
 // lectura). Wolkvox FALSO; personas, agentes y horas INVENTADOS.
 'use strict';
 const { test, before } = require('node:test');
@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const P = require('../puntualidad');
 const auto = require('../wolkvox-auto');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2030-02-04'; // lunes, lejos de «hoy»
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: null, 5: { entrada: '08:00', salida: '17:00' }, 6: null, 7: null };
 const ENV = { NODE_ENV: 'test', WOLKVOX_MOBILIZE_TOKEN: 'TOKEN-FALSO-363-no-es-real-0123456789', WOLKVOX_MOBILIZE_SERVIDOR: 'servidorfalso363' };
@@ -80,8 +80,9 @@ test('la réplica usa las asesoras de MOBILIZE solo para leerlas; sus cuentas no
   assert.ok(mia.body.semanas.every((s) => s.turno === null));
 });
 
-// Fase W10: el login por API (agent_7, correrLogin) se retiró con la réplica. Los mismos logins inventados se guardan
-// con el lector y el guardado de puntualidad.js (los que usa la carga por archivo), para las pruebas que siguen.
+// Fase W10: el login por API (agent_7, correrLogin) se retiró con la réplica, y el 09/12/2026 también su guardado
+// (guardarResumen). Los mismos logins inventados pasan por el lector de puntualidad.js (el de la carga por archivo) y
+// se escriben aquí, solo en la base de la prueba, igual que los guardaba la app.
 test('logins inventados guardados con el lector de puntualidad (antes venían de agent_7)', () => {
   const P = require('../puntualidad');
   const r = P.resumirSesiones([
@@ -90,7 +91,10 @@ test('logins inventados guardados con el lector de puntualidad (antes venían de
     { agent_id: '9002', agent_name: 'AGENTE INVENTADO SIN PAR', date: '2030-02-05', login: '2030-02-05 08:03:00', logout: '2030-02-05 17:00:00', login_time: '8:57:00' },
   ]);
   assert.equal(r.dias.size, 2);
-  P.guardarResumen(db, 'MOBILIZE', '2030-02-01', '2030-02-10', r.dias, '2030-02-10 10:00:00', new Date().toISOString());
+  const ins = db.prepare('INSERT INTO wolkvox_login_diario (operacion, fecha, agentId, agentName, primerLogin, ultimoLogout, sesiones, segundos) VALUES (?,?,?,?,?,?,?,?)');
+  for (const d of r.dias.values()) ins.run('MOBILIZE', d.fecha, d.agentId, d.agentName, d.primerLogin, d.ultimoLogout, d.sesiones, d.segundos);
+  db.prepare('INSERT INTO wolkvox_login_hasta (operacion, hasta, actualizado) VALUES (?,?,?) ON CONFLICT(operacion) DO UPDATE SET hasta = excluded.hasta, actualizado = excluded.actualizado').run('MOBILIZE', '2030-02-10 10:00:00', new Date().toISOString());
+  assert.equal(P.guardarResumen, undefined, 'la escritura por API salió con la réplica');
   assert.equal(db.prepare("SELECT COUNT(*) n FROM wolkvox_login_diario WHERE operacion = 'MOBILIZE'").get().n, 2);
 });
 

@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const P = require('../puntualidad');
 const L = require('../../public/js/malla-logic.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2031-06-02'; // lunes
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: null, 5: null, 6: null, 7: null };
 const PUB = path.join(__dirname, '..', '..', 'public');

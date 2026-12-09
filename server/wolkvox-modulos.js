@@ -1,9 +1,10 @@
-// wolkvox-modulos.js — llenar la réplica «MOBILIZE PRUEBAS API» con la API de Wolkvox, módulo por
-// módulo (plan aprobado el 18/11/2026, docs/plan-api-wolkvox.md 10.5). Autorización escrita del
-// usuario (CLAUDE.md): solo la réplica, NUNCA el MOBILIZE real; Calidad fuera.
+// wolkvox-modulos.js — los módulos de la consulta automática de Wolkvox (plan del 18/11/2026,
+// docs/plan-api-wolkvox.md 10.5). Nació para la réplica «MOBILIZE PRUEBAS API» (borrada en la Fase W10; su código salió
+// el 09/12/2026). Hoy escribe en los destinos de wolkvox-destinos.js (MOBILIZE, ORLANT y Aurora reales, y la réplica de
+// Aurora), cada uno con su autorización escrita (CLAUDE.md); Calidad fuera.
 //
 // Reglas comunes (las mismas del Flujo, wolkvox-auto.js):
-//  - cada módulo se enciende aparte: WOLKVOX_AUTO_MODULOS en SSM, lista separada por comas
+//  - cada módulo se enciende aparte en la lista de SU destino en SSM (p. ej. WOLKVOX_REAL_MODULOS), separada por comas
 //    (p. ej. «flujo_hora,cdr»), leída fresca antes de cada franja; sin la palabra, apagado;
 //  - el reporte se convierte a las MISMAS columnas del Excel y pasa por el MISMO lector
 //    (public/js/*-logic.js); se escribe con la campaña de la réplica y SIN tocar el mapeo de skills;

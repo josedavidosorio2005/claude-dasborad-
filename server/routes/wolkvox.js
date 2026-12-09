@@ -211,8 +211,8 @@ router.post(
   })
 );
 
-// Fase A3 (18/11): «Ejecutar ahora» de la consulta automatica. Mismo permiso (admin + replica
-// interna). Exige el interruptor WOLKVOX_AUTO_ACTIVO=1 (leido fresco de SSM), una vez cada 10 min,
+// Fase A3 (18/11): «Ejecutar ahora» de la consulta automatica. Mismo permiso (admin + una campaña con destino
+// automático). Exige el interruptor DE ESE DESTINO (leido fresco de SSM), una vez cada 10 min,
 // y `maxConsultas` opcional (1 a 62) como tope de esta corrida. Queda en el Historial
 // (WOLKVOX_AUTO, «Ejecutar ahora», con quien la pidio). Responde solo conteos y codigos.
 const ESPERA_ENTRE_EJECUCIONES_MS = 10 * 60 * 1000;
@@ -359,16 +359,8 @@ router.put(
   })
 );
 
-// Fase W10a (26/11/2026): dry-run del borrado de la réplica «MOBILIZE PRUEBAS API». SOLO LECTURA: cuenta sus filas
-// por tabla y, como control, las del MOBILIZE real. Solo conteos, nunca datos; solo el administrador completo.
-router.get(
-  '/wolkvox/replica-mobilize/inventario',
-  requireActor,
-  wrap((req, res) => {
-    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
-    res.json(require('../inventario-replica-mobilize').inventario(db));
-  })
-);
+// La ruta de solo lectura GET /wolkvox/replica-mobilize/inventario (Fase W10a) salió con el código de la réplica de
+// MOBILIZE (09/12/2026): ya no hay réplica que contar.
 
 module.exports = router;
 module.exports._reiniciarEspera = () => { _ultimaPrueba.clear(); _ultimoDiagnostico.clear(); _ultimaEjecucion.clear(); }; // solo pruebas

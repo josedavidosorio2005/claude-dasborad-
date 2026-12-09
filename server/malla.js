@@ -23,8 +23,8 @@ function campanasDe(db, actor) {
   return leerRegistro(db).map((c) => c.nombre).filter((n) => puedeLeer(actor, n));
 }
 
-// Fase 363: la replica «MOBILIZE PRUEBAS API» usa las asesoras de MOBILIZE, solo para leerlas
-// (sus cuentas no cambian); ver puntualidad.js. El resto, las asesoras de su propia campaña.
+// Fase 363: una campaña con puntualidad puede usar las asesoras de otra, solo para leerlas (sus cuentas no cambian;
+// ver puntualidad.js, `asesorasDe`). La réplica de MOBILIZE, que lo usaba, salió el 09/12/2026. El resto, las suyas.
 function asesorasDe(db, campana) {
   return require('./puntualidad').asesorasDe(db, campana);
 }

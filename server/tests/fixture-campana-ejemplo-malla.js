@@ -1,13 +1,14 @@
-// fixture-campana-ejemplo-malla.js — Fase W10 (26/11/2026): la réplica «MOBILIZE PRUEBAS API» se borró del código y
-// de producción. Las pruebas de la malla y la puntualidad la usaban como campaña de ejemplo (con las asesoras de
-// MOBILIZE, solo lectura): aquí se vuelve a armar SOLO en la base temporal de la prueba, con su configuración de
-// puntualidad de entonces. No es código de la app.
+// fixture-campana-ejemplo-malla.js — campaña de ejemplo de las pruebas de la malla y la puntualidad.
+// Hasta el 09/12/2026 era la réplica «MOBILIZE PRUEBAS API» (borrada en la Fase W10), armada con una función de la
+// app. Su código salió de la app (Edwin lo autorizó, por escrito del usuario): ahora es una campaña interna con las
+// mismas propiedades (fixture-campana-interna.js), con las asesoras de MOBILIZE solo para leerlas y la configuración de
+// puntualidad que tenía la réplica. Solo en la base temporal de la prueba; no es código de la app.
 'use strict';
-const db = require('../db');
 const P = require('../puntualidad');
-const R = 'MOBILIZE PRUEBAS API';
+const { crearCampanaInterna } = require('./fixture-campana-interna');
+const R = 'CAMPANA EJEMPLO MALLA';
 function montar() {
-  db.crearReplicaMobilizeApi();
+  crearCampanaInterna(R);
   P._configurarParaPruebas({
     [R]: { operacion: 'MOBILIZE', asesorasDe: 'MOBILIZE', asesoraVe: false },
     SURA: { operacion: 'ARCHIVO_SURA', asesorasDe: 'SURA', asesoraVe: true },
