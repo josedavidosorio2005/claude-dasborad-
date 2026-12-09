@@ -7,6 +7,16 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 15:10: Calidad, «Canal auditado» (v1.341.0)
+
+- **Hecho:** campo obligatorio en todas las plantillas, con columna `canalAuditado` (nullable). Los monitoreos de antes
+  quedan en NULL («Sin dato») y no se tocó ninguna fila. Hay columna y filtro en el Historial de Monitoreos. La carga
+  masiva lo toma de la columna CANAL.
+- **A tener en cuenta:**
+  - Lo exige el **formulario** (no se guarda sin elegirlo). La API lo valida si viene, pero no lo exige: así no se
+    rompen la carga masiva ni las integraciones de antes.
+  - En la carga masiva, una fila sin canal queda «Sin dato», con aviso en la vista previa.
+
 ## Estado al 09/12/2026, 14:40: HLM real por API, APAGADO (v1.340.0)
 
 - **Hecho:**

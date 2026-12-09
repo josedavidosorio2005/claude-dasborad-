@@ -24,7 +24,7 @@ var _cmMesGlobal = (typeof require === 'function') ? require('./mes-global-logic
 var CM_COLUMNAS_FIJAS = [
   { key: 'asesor', label: 'ASESOR', labelAlt: ['NOMBRE DEL ASESOR', 'NOMBRES Y APELLIDOS'] },
   { key: 'fecha', label: 'FECHA', labelAlt: ['FECHA DE MONITOREO'] },
-  { key: 'canal', label: 'CANAL', labelAlt: ['CANAL (CHAT/CORREO)', 'MEDIO DE COMUNICACION'] },
+  { key: 'canal', label: 'CANAL', labelAlt: ['CANAL AUDITADO', 'CANAL (CHAT/CORREO)', 'MEDIO DE COMUNICACION'] }, // 09/12: + «Canal auditado»
   { key: 'idLlamada', label: 'ID LLAMADA', labelAlt: ['ID / LLAMADA - WPP', 'ID/LLAMADA - WPP', 'ID / LLAMADA', 'ID CHAT', 'ENLACE CHAT O IDENTIFICADOR'] },
   { key: 'telefono', label: 'TELEFONO', labelAlt: ['# TELEFONO', 'NUMERO TELEFONO', 'NUMERO DE TELEFONO'] },
   { key: 'codificacion', label: 'CODIFICACION' },
@@ -37,6 +37,11 @@ function cmCanal(v){
   if(s.indexOf('correo')!==-1 || s.indexOf('email')!==-1 || s.indexOf('e-mail')!==-1) return 'CORREO';
   if(s.indexOf('wpp')!==-1 || s.indexOf('whatsapp')!==-1 || s.indexOf('chat')!==-1) return 'WPP';
   return 'LLAMADA';
+}
+// 09/12/2026: aviso de las filas sin canal auditado (quedan «Sin dato»). '' si no hay.
+function cmAvisoSinCanal(n){
+  if(!n) return '';
+  return n+(n===1?' fila sin':' filas sin')+' canal auditado (columna CANAL vacía o sin la columna): '+(n===1?'queda':'quedan')+' como «Sin dato».';
 }
 var CM_LABELS_OBLIGATORIAS = ['asesor', 'fecha'];
 // Cuantas filas (desde el principio de la hoja) se revisan buscando el
@@ -140,6 +145,7 @@ function cmParseRows(aoa, items){
 
   var filas = [];
   var avisos = [];
+  var sinCanal = 0; // 09/12/2026: filas sin canal auditado («Sin dato»)
   for(var i=filaEncabezado+1;i<aoa.length;i++){
     var row = aoa[i];
     if(!row || row.every(function(v){ return v===''||v==null; })) continue;
@@ -169,6 +175,9 @@ function cmParseRows(aoa, items){
     if(_cmFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA '+fecha+' es anterior a 2020, revisa si esta bien digitada (no se omitio).'); }
 
     var canal = map.fijas.canal!==undefined ? cmCanal(row[map.fijas.canal]) : 'LLAMADA';
+    // 09/12/2026 (pedido de Edwin): el canal auditado sale de la columna CANAL; una fila sin él queda «Sin dato» (con aviso).
+    var celdaCanal = map.fijas.canal!==undefined && row[map.fijas.canal]!=null ? String(row[map.fijas.canal]).trim() : '';
+    var canalAuditado = celdaCanal ? canal : undefined;
 
     var answers = {};
     var respondidos = 0;
@@ -177,11 +186,13 @@ function cmParseRows(aoa, items){
       if(r){ answers[it.n] = r; respondidos++; }
     });
     if(respondidos===0){ avisos.push('Fila '+fila+' ('+asesor+', '+fecha+'): ningun item respondido (SI/NO/N-A), se omitio.'); continue; }
+    if(!canalAuditado) sinCanal++;
 
     filas.push({
       asesor: asesor,
       fecha: fecha,
       canal: canal,
+      canalAuditado: canalAuditado,
       idLlamada: map.fijas.idLlamada!==undefined ? (row[map.fijas.idLlamada]==null?'':String(row[map.fijas.idLlamada]).trim()) : '',
       telefono: map.fijas.telefono!==undefined ? (row[map.fijas.telefono]==null?'':String(row[map.fijas.telefono]).trim()) : '',
       codificacion: map.fijas.codificacion!==undefined ? (row[map.fijas.codificacion]==null?'':String(row[map.fijas.codificacion]).trim().slice(0,120)) : '',
@@ -191,7 +202,7 @@ function cmParseRows(aoa, items){
     });
   }
   if(filas.length===0) return { error: 'La hoja "Monitoreos" no tiene filas de datos validas.' };
-  return { filas: filas, avisos: avisos };
+  return { filas: filas, avisos: avisos, sinCanal: sinCanal }; // 09/12/2026: el aviso de las filas sin canal lo arma la pantalla
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -199,6 +210,8 @@ if (typeof module !== 'undefined' && module.exports) {
     CM_COLUMNAS_FIJAS: CM_COLUMNAS_FIJAS,
     CM_LABELS_OBLIGATORIAS: CM_LABELS_OBLIGATORIAS,
     cmCanal: cmCanal, // Fase CM2
+    cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
+    cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
     cmHeaderItemNumero: cmHeaderItemNumero,
     cmColIndexMap: cmColIndexMap,
     cmDetectarFilaEncabezado: cmDetectarFilaEncabezado,

@@ -25475,3 +25475,33 @@ También agregó la IP del servidor en el firewall de Wolkvox de HLM (operación
 
 Se ajustaron 5 pruebas viejas que listan los destinos.
 
+**#1121 en producción.** CI verde a las 14:45; mergeado a las 14:50 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 15:10: Calidad, «Canal auditado» (v1.341.0)
+
+**Pedido de Edwin.** En TODAS las plantillas de Calidad, un campo obligatorio «Canal auditado» (WhatsApp, Llamada o
+Correo), guardado en cada monitoreo y visible o filtrable en los reportes. Los monitoreos viejos, «Sin dato», sin
+modificarlos.
+
+**Qué cambió:**
+- **Base:** columna nueva `monitoreos.canalAuditado`, nullable y sin valor por defecto (migración
+  `canal_auditado_09dic_v1`). La columna `canal` de siempre no cambia y, en los nuevos, sigue al canal auditado (los
+  conteos por canal siguen igual).
+- **Servidor:** `canalAuditado` en crear, editar (no se borra si no viene) y carga masiva (del archivo), y en la
+  lista (`null` = «Sin dato»).
+- **Formulario:** `cc2CamposDe` agrega «Canal auditado» a toda plantilla que no lo trae, sin tocar la plantilla
+  guardada. El campo es un `select` obligatorio, sin valor por defecto, y no se guarda sin él. Uno de antes se edita
+  eligiendo su canal.
+- **Historial de Monitoreos y Supervisión individual:** columna «Canal auditado» («Sin dato» en gris e itálica) y
+  filtro (Todos, Llamada, WhatsApp, Correo, Sin dato).
+
+**Pruebas.**
+- `server/tests/calidad-canal-auditado-09dic.test.js` (5); se ajustaron 6 pruebas viejas.
+- Revisión local en Brave a 1440, 768 y 375 px:
+  - el `select` es obligatorio y tiene 44 px de alto;
+  - sin canal no guarda y lo dice;
+  - el filtro funciona;
+  - 0 errores y sin desbordes.
+

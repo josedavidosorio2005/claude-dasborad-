@@ -1252,6 +1252,17 @@
           </select>
           <span class="cen-nota" id="cal-origen-nota"></span>
         </div>
+        <!-- 09/12/2026 (pedido de Edwin): filtro por «Canal auditado» (solo la lista; ningún promedio cambia) -->
+        <div class="cal-origen-fil" id="cal-canal-fil">
+          <label for="cal-canal-sel">Canal auditado</label>
+          <select id="cal-canal-sel" onchange="renderCalMonitoreosTable()">
+            <option value="">Todos</option>
+            <option value="LLAMADA">Llamada</option>
+            <option value="WPP">WhatsApp</option>
+            <option value="CORREO">Correo</option>
+            <option value="SIN">Sin dato (monitoreos de antes)</option>
+          </select>
+        </div>
         <div class="ca-filtros" id="cal-monitoreos-buscar"></div>
         <div style="overflow-x:auto">
           <table class="aurora-rank-table" id="cal-monitoreos-table"></table>

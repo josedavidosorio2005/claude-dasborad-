@@ -492,11 +492,22 @@ async function calMonitoreosDelete(id){
   renderCalKpis();
 }
 
+// 09/12/2026 (pedido de Edwin): «Canal auditado» del monitoreo; los de antes (sin el campo) dicen «Sin dato».
+function calCanalAuditadoHtml(m){
+  var v = m && m.canalAuditado;
+  if(!v) return '<span class="cal-sin-dato">Sin dato</span>';
+  return calEstadoHtml(v==='WPP' ? '💬 WhatsApp' : v==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+}
+
 function renderCalMonitoreosTable(){
   var arr = calFilterByMonth(calMonModulo(_ccampana), _cmesFiltro).slice().sort(function(a,b){return b.id-a.id;});
   // Fase 331 (PR 3): filtro por origen y marca de los de Calidad de encuestas (solo esta lista).
   var conOrigen = typeof cenPrepararFiltroOrigen==='function' ? cenPrepararFiltroOrigen(arr) : null;
   if(conOrigen) arr = conOrigen.lista;
+  // 09/12/2026 (pedido de Edwin): filtro por canal auditado (los de antes, «Sin dato»).
+  var canalSel = document.getElementById('cal-canal-sel');
+  var canalFil = canalSel ? canalSel.value : '';
+  if(canalFil && typeof cc2FiltrarCanalAuditado==='function') arr = cc2FiltrarCanalAuditado(arr, canalFil);
   var canManage = calCanManageMonitoreos();
   // Fase 254: Calidad edita lo que ella califico con plantillas nuevas.
   var puedeAlguno = !canManage && typeof cc2PuedeEditar==='function' && arr.some(function(m){ return cc2PuedeEditar(m); });
@@ -510,14 +521,14 @@ function renderCalMonitoreosTable(){
   clPonerBuscador(document.getElementById('cal-monitoreos-buscar'), 'mon', conTelBusca);
   var totalSinBuscar = arr.length;
   arr = clBuscar('mon', arr, clCamposMonitoreo, conTelBusca);
-  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificacion</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Fallos</th><th>Nivel Critico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
+  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificacion</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Fallos</th><th>Nivel Critico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
   // Fase 348 (C1): 10 filas por pagina (o 20); los KPIs siguen contando todas.
   var corte = clCortar('mon', arr);
   if(arr.length===0){
-    html += '<tr><td colspan="'+((verTel?12:11)+(conAcciones?1:0))+'" style="text-align:center;color:var(--c-text-muted)">'+(totalSinBuscar&&clSinResultadosTexto('mon')?esc(clSinResultadosTexto('mon')):'Sin monitoreos registrados'+(_cmesFiltro?' en '+_cmesFiltro:'')+(conOrigen&&conOrigen.origen?' con ese origen':''))+'</td></tr>';
+    html += '<tr><td colspan="'+((verTel?12:11)+(conAcciones?1:0))+'" style="text-align:center;color:var(--c-text-muted)">'+(totalSinBuscar&&clSinResultadosTexto('mon')?esc(clSinResultadosTexto('mon')):'Sin monitoreos registrados'+(_cmesFiltro?' en '+_cmesFiltro:'')+(conOrigen&&conOrigen.origen?' con ese origen':'')+(canalFil?' con ese canal auditado':''))+'</td></tr>';
   } else {
     corte.filas.forEach(function(m){
-      var canalLbl = calEstadoHtml(m.canal==='WPP' ? '💬 WPP' : m.canal==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+      var canalLbl = calCanalAuditadoHtml(m); // 09/12/2026: canal auditado («Sin dato» en los de antes)
       html += '<tr><td>'+esc(textoFormatoNombre(m.asesor))+(m.origen==='encuesta'?' <span class="cen-marca" title="Monitoreo originado en una encuesta mal calificada">Encuesta</span>':'')+'</td><td>'+(typeof ceFechaConLlamadaHtml==='function'?ceFechaConLlamadaHtml(m,esc):esc(m.fecha||'-'))+'</td><td>'+canalLbl+'</td><td>'+esc(m.idLlamada||'-')+'</td>'+(verTel?'<td>'+esc(m.telefono||'—')+'</td>':'')+'<td>'+esc(m.codificacion||'-')+'</td><td>'+esc(m.evaluador||'-')+'</td>'+
         '<td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+m.fallos+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td>'+
         (conAcciones?('<td class="cal-acciones cl-acc"><div class="cl-acc-btns">'+
@@ -854,12 +865,12 @@ function verSupervisionLider(camp, mes, liderNombre){
   var misMon = arr.filter(function(m){
     return calMonthKey(m.fecha)===mes && String(m.evaluadorUserId)===String(l.liderId);
   }).sort(function(a,b){ return (b.fecha||'').localeCompare(a.fecha||''); });
-  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th></tr>';
+  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal auditado</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th></tr>';
   if(misMon.length===0){
     html += '<tr><td colspan="6" style="text-align:center;color:var(--c-text-muted)">Sin monitoreos registrados este mes</td></tr>';
   } else {
     misMon.forEach(function(m){
-      var canalLbl = calEstadoHtml(m.canal==='WPP' ? '💬 WPP' : m.canal==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+      var canalLbl = calCanalAuditadoHtml(m); // 09/12/2026: canal auditado («Sin dato» en los de antes)
       html += '<tr><td>'+(typeof ceFechaConLlamadaHtml==='function'?ceFechaConLlamadaHtml(m,esc):esc(m.fecha||'-'))+'</td><td>'+esc(textoFormatoNombre(m.asesor))+'</td><td>'+canalLbl+'</td><td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td></tr>';
     });
   }

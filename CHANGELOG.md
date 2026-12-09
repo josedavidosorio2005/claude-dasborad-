@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.341.0 — 09/12/2026
+
+- **Calidad: «Canal auditado» en todas las plantillas.** Al calificar hay que elegir siempre el canal: **Llamada,
+  WhatsApp o Correo**. Sin elegirlo, el monitoreo no se guarda.
+- En el Historial de Monitoreos hay una columna **«Canal auditado»** y un filtro para ver solo un canal.
+- Los monitoreos de antes dicen **«Sin dato»** y no se cambiaron. Al editar uno, se elige su canal.
+- En la carga masiva, el canal sale de la columna CANAL del archivo; si falta, la fila queda «Sin dato» y se avisa.
+
 ## 1.340.0 — 09/12/2026
 
 - **Hospital La María conectado a Wolkvox, pero APAGADO.** Ya está listo, en cada sede (Castilla con su línea 4032 y
