@@ -50,7 +50,7 @@ async function _salCargarOpciones(campana){
   if(_salOpciones[campana]) return _salOpciones[campana];
   var op = { meses: [] };
   try{ op = await apiRequest('GET','/calidad/salida/opciones?campana='+encodeURIComponent(campana)); }
-  catch(e){ /* sin datos o sin acceso -- el panel muestra "sin datos" */ }
+  catch(e){ return { meses: [], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   _salOpciones[campana] = op;
   return op;
 }
@@ -64,6 +64,7 @@ async function _salidaRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var opciones = await _salCargarOpciones(campana);
+  if(opciones.error){ gdMostrarErrorCarga(i, titulo); return; }
   if(!opciones.meses || !opciones.meses.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       avisoPendienteHtml('Llamadas y WhatsApp de salida', 'Sin datos de Llamadas y WhatsApp de salida cargados todavía. Un usuario con permiso de administrador debe subir el archivo de Llamadas y WhatsApp de salida desde "Cargar Datos".') + '</div>'; // Fase 296
@@ -103,7 +104,7 @@ async function _salDibujar(campana, i, opciones){
 
   var filas = [];
   try{ filas = await apiRequest('GET','/calidad/salida/mensual?campana='+encodeURIComponent(campana)) || []; }
-  catch(e){ showToast(e.message, 'error'); }
+  catch(e){ gdMostrarErrorCarga(i, 'Llamadas y WhatsApp de salida'); return; } // 09/12
 
   if(avisoEl){
     avisoEl.innerHTML = !mesesSal.length

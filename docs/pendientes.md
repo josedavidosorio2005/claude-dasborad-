@@ -7,7 +7,21 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 11:30: las metas de Calidad se ponen solas (#1115, v1.335.0)
+## Estado al 09/12/2026, 12:00: aviso de error de carga con Reintentar (#1116, v1.335.1)
+
+- **OK del usuario (09/12)** al § 3 punto 3: cuando la consulta de un panel falla, se ve «No se pudo cargar, intenta
+  de nuevo» con un botón **Reintentar**, distinto del «Sin datos» real. No cambia datos ni números.
+- **Dónde:**
+  - Tráfico de Llamadas y de WhatsApp, Total tráfico y Agendas.
+  - Ranking de asesores, Efectividad de citas e Inasistencia (por mes y por especialidad).
+  - Tipificación, Llamadas y WhatsApp de salida, Llamadas únicas y Llamadas de salida.
+  - Las listas de meses ya no guardan un fallo como «vacío»: Reintentar vuelve a preguntar.
+  - Exportar a Excel: las 10 consultas que se tragaban el error dejan «No se pudo cargar» en su hoja.
+- **Sin tocar:** las cargas previas del arranque del tablero (sus paneles muestran el aviso al dibujarse) y los
+  `catch` que no son de lectura de datos (gráficas, preferencias, tema).
+- **Pruebas:** `aviso-error-carga-09dic.test.js` (19), más una revisión local en Brave a 1440, 768 y 375 px: 0
+  errores, sin desbordes, y Reintentar vuelve a cargar.
+
 
 - **Decisión de Edwin (09/12):** una meta por campaña, igual para todos sus asesores: 85 %. El usuario eligió «Nota
   por asesor» y «Promedio contra meta»: cumple el asesor cuya nota promedio del mes llega a su meta.
@@ -1292,8 +1306,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        `v1.65.2-noble`. El tag `v1.64.1-noble` ya apuntaba a otro digest, porque Microsoft reconstruye las imágenes:
        por eso se fija por digest.
      - `better-sqlite3` 12 → 13 y `dotenv` 17 → 18 (mayores): leer antes sus notas de cambios. Riesgo alto.
-  3. **(baja) Errores de la API que se ven como «sin datos».** El usuario pidió no tocarlo por ahora (05/12).
-     Necesita OK, porque cambia lo que se ve cuando algo falla.
+  3. ~~**(baja) Errores de la API que se ven como «sin datos».**~~ — **hecho el 09/12 (#1116, v1.335.1)**, con el
+     OK del usuario: aviso «No se pudo cargar, intenta de nuevo» con Reintentar (detalle en la sección de las 12:00).
      - De los 60 `catch` vacíos del navegador, unos 13 de `public/js/dashboard-generic.js` se tragan un error de la
        API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
        Tipificación e Inasistencia.

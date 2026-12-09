@@ -104,7 +104,7 @@ async function _traficoWppCargarDatos(campana) {
   if (_traficoWpp[campana]) return _traficoWpp[campana];
   var filas = [];
   try { filas = await apiRequest('GET', '/calidad/trafico/whatsapp?campana=' + encodeURIComponent(campana)) || []; }
-  catch (e) { filas = []; }
+  catch (e) { return { filas: [], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   _traficoWpp[campana] = { filas: filas };
   return _traficoWpp[campana];
 }
@@ -182,6 +182,7 @@ async function _traficoWppRenderPanel(p, i) {
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var datosCampana = await _traficoWppCargarDatos(campana);
+  if (datosCampana.error) { gdMostrarErrorCarga(i, 'Tráfico de WhatsApp (Wolkvox)'); return; } // 09/12
   if (!datosCampana.filas.length) {
     var avisoSinFlujo = avisoPendienteHtml('Flujo de WhatsApp', 'Sin datos de Flujo de WhatsApp cargados todavía.'); // Fase 296
     if (_traficoWppSoloNivelServicio(host, i, campana, avisoSinFlujo)) return;

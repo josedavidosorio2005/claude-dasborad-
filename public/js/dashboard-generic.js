@@ -1818,6 +1818,28 @@ var _gdFinDeMes = gdFinDeMes;
 // (mes-nombre-logic.js) para mostrar el nombre completo ("Septiembre
 // 2026"), pedido textual de Edwin -- sin este parametro, el comportamiento
 // es EXACTAMENTE igual al de siempre.
+// 09/12/2026 (OK del usuario): cuando la API FALLA, el panel lo dice claro y ofrece Reintentar -- distinto del
+// «Sin datos» real (la consulta respondió bien y no hay filas). No cambia datos ni números: solo el aviso.
+var GD_ERROR_CARGA_TXT = 'No se pudo cargar, intenta de nuevo.';
+function gdErrorCargaHtml(i){
+  return '<div class="gd-aviso-error" role="alert"><span>'+GD_ERROR_CARGA_TXT+'</span> '+
+    '<button type="button" class="btn-sm gd-reintentar" onclick="gdReintentarPanel('+Number(i)+')">Reintentar</button></div>';
+}
+// Pinta el aviso en el contenedor del panel, dentro de su tarjeta con el título.
+function gdErrorCargaCardHtml(titulo, i){
+  return '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+gdErrorCargaHtml(i)+'</div>';
+}
+function gdMostrarErrorCarga(i, titulo){
+  var host = document.getElementById('gd-p'+i);
+  if(host) host.innerHTML = gdErrorCargaCardHtml(titulo, i);
+}
+// Vuelve a dibujar SOLO ese panel de la pestaña abierta (las cargas que fallaron no quedaron guardadas).
+function gdReintentarPanel(i){
+  if(typeof _gd === 'undefined' || !_gd.config) return;
+  var tab = (_gd.config.layout.tabs || []).find(function(t){ return t.key === _gd.tab; });
+  if(tab && tab.panels && tab.panels[i]) _gdRenderPanel(tab.panels[i], i);
+}
+
 function _gdAvisoSinDatosMesHtml(etiqueta, mesElegido, ultimoMesConDatos, formatearMes){
   var fmt = formatearMes || _gdMesLargo;
   var msg = 'Sin datos de ' + esc(etiqueta) + ' para ' + esc(fmt(mesElegido)) + '.';
@@ -2575,6 +2597,11 @@ function _gdDatosKpis(){
 // (_agendasEstado[campana], el mismo que ya usa _agendasDibujar) -- no el
 // de un panel puntual -- para que quede igual sin importar cual de las 4
 // sub-pestañas se visito ultimo.
+// 09/12/2026: si una consulta de la exportación falla, la hoja lo dice (nunca «Sin datos»).
+function _gdAvisoErrorExport(titulo){
+  return { titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'No se pudo cargar, intenta de nuevo (vuelve a exportar).' };
+}
+
 async function _gdExportarAgendas(p, i){
   var campana = p.campana;
   var vista = p.vista || 'especialidad';
@@ -2584,7 +2611,7 @@ async function _gdExportarAgendas(p, i){
   if(!def) return [];
 
   var datos = [];
-  try{ datos = await apiRequest('GET', def.endpoint+'?'+_agendasQueryString(campana, filtros, def.incluirMes)) || []; }catch(e){}
+  try{ datos = await apiRequest('GET', def.endpoint+'?'+_agendasQueryString(campana, filtros, def.incluirMes)) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   if(!datos.length){
     return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Agendas para el mes/filtros actuales.' }];
   }
@@ -2617,7 +2644,7 @@ async function _gdExportarEfectividadAgendamiento(p, i){
   var mesesEaExp = (typeof _eaMesesPanel === 'function') ? _eaMesesPanel(_eaOpciones[campana] || { meses: [] }) : []; // Fase 207
   if(!mesesEaExp.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Efectividad de agendamiento para los meses elegidos.' }];
   var ranking = { filas: [], equipo: { gestiones: 0, agendas: 0, efectividad: 0 } };
-  try{ ranking = await apiRequest('GET', (typeof _eaRankingUrl === 'function') ? _eaRankingUrl(campana, mesesEaExp) : '/calidad/efectividad-agendamiento/ranking?campana='+encodeURIComponent(campana)+'&meses='+encodeURIComponent(mesesEaExp.join(','))) || ranking; }catch(e){}
+  try{ ranking = await apiRequest('GET', (typeof _eaRankingUrl === 'function') ? _eaRankingUrl(campana, mesesEaExp) : '/calidad/efectividad-agendamiento/ranking?campana='+encodeURIComponent(campana)+'&meses='+encodeURIComponent(mesesEaExp.join(','))) || ranking; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   if(!ranking.filas || !ranking.filas.length){
     return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Efectividad de agendamiento para ' + gdMesesTarjetasTexto(mesesEaExp, false, mesNombreLargo) + '.' }];
   }
@@ -2652,7 +2679,7 @@ async function _gdExportarEfectividadAgendamiento(p, i){
 async function _gdExportarTotalTrafico(p, i){
   var titulo = p.titulo || 'Total tráfico';
   var filas = [];
-  try{ filas = await apiRequest('GET', '/calidad/total-trafico/mensual?campana='+encodeURIComponent(p.campana)) || []; }catch(e){}
+  try{ filas = await apiRequest('GET', '/calidad/total-trafico/mensual?campana='+encodeURIComponent(p.campana)) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   var filasM = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(filas, function(f){ return f.mes; }) : filas);
   if(!filasM.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin tráfico para los meses elegidos.' }];
   var conCitas = typeof totalTraficoMuestraCitas === 'function' && totalTraficoMuestraCitas(p.campana); // Fase B1
@@ -2680,7 +2707,7 @@ async function _gdExportarEfectividadCitas(p, i){
   var campana = p.campana;
   var titulo = p.titulo || 'Efectividad de Citas';
   var filas = [];
-  try{ filas = await apiRequest('GET', '/calidad/efectividad-citas/mensual?campana='+encodeURIComponent(campana)) || []; }catch(e){}
+  try{ filas = await apiRequest('GET', '/calidad/efectividad-citas/mensual?campana='+encodeURIComponent(campana)) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   if(!filas.length){
     return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Efectividad de citas para el periodo actual.' }];
   }
@@ -2714,7 +2741,7 @@ async function _gdExportarEfectividadCitas(p, i){
 async function _gdExportarSalida(p, i){
   var campana = p.campana;
   var filas = [];
-  try{ filas = await apiRequest('GET', '/calidad/salida/mensual?campana='+encodeURIComponent(campana)) || []; }catch(e){}
+  try{ filas = await apiRequest('GET', '/calidad/salida/mensual?campana='+encodeURIComponent(campana)) || []; }catch(e){ return [_gdAvisoErrorExport('Llamadas y WhatsApp de salida')]; }
   if(!filas.length){
     return [{ titulo: 'Llamadas y WhatsApp de salida', tipo: 'aviso', filas: [], mensaje: 'Sin datos de Llamadas y WhatsApp de salida para el periodo actual.' }];
   }
@@ -2745,7 +2772,7 @@ async function _gdExportarSalida(p, i){
 async function _gdExportarLlamadasUnicas(p, i){
   var campana = p.campana;
   var porMes = [];
-  try{ porMes = await apiRequest('GET', '/calidad/llamadas-unicas/por-mes?campana='+encodeURIComponent(campana)) || []; }catch(e){}
+  try{ porMes = await apiRequest('GET', '/calidad/llamadas-unicas/por-mes?campana='+encodeURIComponent(campana)) || []; }catch(e){ return [_gdAvisoErrorExport('Llamadas de ingreso únicas')]; }
   if(!porMes.length){
     return [{ titulo: 'Llamadas de ingreso únicas', tipo: 'aviso', filas: [], mensaje: 'Sin llamadas únicas cargadas todavía.' }];
   }
@@ -2771,7 +2798,7 @@ function _gdExportarEncuesta(p, i){
 // (sin nombres de asesor, para cualquier rol).
 async function _gdExportarLlamadasSalida(campana){
   var porMes = [];
-  try{ porMes = await apiRequest('GET', '/calidad/llamadas-salida/por-mes?campana='+encodeURIComponent(campana)) || []; }catch(e){}
+  try{ porMes = await apiRequest('GET', '/calidad/llamadas-salida/por-mes?campana='+encodeURIComponent(campana)) || []; }catch(e){ return [_gdAvisoErrorExport('Llamadas de salida')]; }
   if(!porMes.length){
     return [{ titulo: 'Llamadas de salida', tipo: 'aviso', filas: [], mensaje: 'Sin llamadas de salida cargadas todavía.' }];
   }
@@ -2798,8 +2825,9 @@ async function _gdExportarTipificacion(p, i){
     var deCanal = _tipificacionEstadoCanal[i+'::'+def.canal] || {};
     var resultado = { datos: [], total: 0 };
     // Fase 232: mismos meses que la pantalla (con meses no seguidos, suma por tramos).
-    try{ resultado = await _tipificacionPorTipo(campana, def.canal, compartido, deCanal) || resultado; }catch(e){}
     var titulo = 'Tipificación de ' + def.titulo;
+    try{ resultado = await _tipificacionPorTipo(campana, def.canal, compartido, deCanal) || resultado; }
+    catch(e){ out.push(_gdAvisoErrorExport(titulo)); continue; }
     if(resultado.total){
       // Fase 205: el listado completo (una por fila, sin "Otras").
       out.push({ titulo: titulo, tipo: 'tabla', filas: (resultado.todas || resultado.datos).map(function(r){ return { Tipificacion: (typeof tipificacionEtiqueta==='function'?tipificacionEtiqueta(r.tipificacion):r.tipificacion), Cantidad: r.cantidad }; }) });
@@ -2837,7 +2865,7 @@ async function _gdExportarInasistencia(p, i){
     if(estado.sede) paramsEsp.set('sede', estado.sede);
     if(estado.entidad) paramsEsp.set('entidad', estado.entidad);
     var filasEsp = [];
-    try{ filasEsp = await apiRequest('GET', '/calidad/inasistencia/especialidad?'+paramsEsp.toString()) || []; }catch(e){}
+    try{ filasEsp = await apiRequest('GET', '/calidad/inasistencia/especialidad?'+paramsEsp.toString()) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
     if(!filasEsp.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia para ' + gdMesesTarjetasTexto(mesesEspExp, false, mesNombreLargo) + ' con estos filtros.' }];
     var conPct = filasEsp.map(function(f){ return { especialidad: f.especialidad, pct: inasistenciaPctPonderado(f.inasistencia, f.pendiente, f.total), total: f.total }; });
     var ordenadas = inasistenciaPorPct(conPct); // Fase 213: sin base baja
@@ -2852,7 +2880,7 @@ async function _gdExportarInasistencia(p, i){
   if(estado.especialidad) paramsMes.set('especialidad', estado.especialidad);
   if(estado.entidad) paramsMes.set('entidad', estado.entidad);
   var datosPorMes = [];
-  try{ datosPorMes = await apiRequest('GET', '/calidad/inasistencia/mensual?'+paramsMes.toString()) || []; }catch(e){}
+  try{ datosPorMes = await apiRequest('GET', '/calidad/inasistencia/mensual?'+paramsMes.toString()) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   var agregado = inasistenciaAgregarPorMes(datosPorMes);
   if(!agregado.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia todavia.' }];
   // Fase 109: "Exportar trae los mismos valores de la tabla" -- la tabla de

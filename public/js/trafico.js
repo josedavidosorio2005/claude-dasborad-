@@ -426,7 +426,7 @@ async function _traficoCargarDatos(campana){
   if(_trafico[campana]) return _trafico[campana];
   var filas = [];
   try{ filas = await apiRequest('GET','/calidad/nivel-servicio/diario?campana='+encodeURIComponent(campana)) || []; }
-  catch(e){ filas = []; }
+  catch(e){ return { filas: [], skills: [], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   var skills = [];
   var visto = {};
   filas.forEach(function(f){ if(!visto[f.skillName]){ visto[f.skillName]=true; skills.push(f.skillName); } });
@@ -569,6 +569,7 @@ async function _traficoRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var datosCampana = await _traficoCargarDatos(campana);
+  if(datosCampana.error){ gdMostrarErrorCarga(i, 'Tráfico de Llamadas (Wolkvox)'); return; } // 09/12
   var filasSede = sede ? datosCampana.filas.filter(function(f){ return f.sede===sede; }) : datosCampana.filas;
   var skillsSede = sede ? datosCampana.skills.filter(function(s){
     return filasSede.some(function(f){ return f.skillName===s; });

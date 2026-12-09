@@ -50,7 +50,7 @@ async function _inasistenciaCargarOpciones(campana){
   if(_inasistenciaOpciones[campana]) return _inasistenciaOpciones[campana];
   var op = { meses:[], sedes:[], especialidades:[], entidades:[], mesesFormatoViejo:[] };
   try{ op = await apiRequest('GET','/calidad/inasistencia/opciones?campana='+encodeURIComponent(campana)); }
-  catch(e){ /* sin datos o sin acceso -- se queda vacio, el panel muestra "sin datos" */ }
+  catch(e){ return { meses:[], sedes:[], especialidades:[], entidades:[], mesesFormatoViejo:[], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   _inasistenciaOpciones[campana] = op;
   return op;
 }
@@ -136,6 +136,7 @@ async function _inasistenciaRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var opciones = await _inasistenciaCargarOpciones(campana);
+  if(opciones.error){ gdMostrarErrorCarga(i, titulo); return; } // 09/12
   if(!opciones.meses || !opciones.meses.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       avisoPendienteHtml('Inasistencia', 'Sin inasistencia cargada todavía. Un usuario con permiso de administrador debe subir la hoja INASISTENCIA desde "Cargar Datos".') + '</div>'; // Fase 296
@@ -212,7 +213,7 @@ async function _inasistenciaDibujarPorMes(campana, i, opciones){
   if(estado.especialidad) params.set('especialidad', estado.especialidad);
   if(estado.entidad) params.set('entidad', estado.entidad);
   var datos = [];
-  try{ datos = await apiRequest('GET','/calidad/inasistencia/mensual?'+params.toString()) || []; }catch(e){ showToast(e.message, 'error'); }
+  try{ datos = await apiRequest('GET','/calidad/inasistencia/mensual?'+params.toString()) || []; }catch(e){ gdMostrarErrorCarga(i, 'Inasistencia por Mes'); return; } // 09/12
   var agregado = inasistenciaAgregarPorMes(datos);
   var mesesIna = estado.meses || [];
   var mesSel = mesesIna.length === 1 ? mesesIna[0] : ''; // solo para resaltar el mes en la grafica y la tabla
@@ -357,7 +358,7 @@ async function _inasistenciaDibujarPorEspecialidad(campana, i, opciones){
   if(estado.sede) params.set('sede', estado.sede);
   if(estado.entidad) params.set('entidad', estado.entidad);
   var filas = [];
-  try{ filas = await apiRequest('GET','/calidad/inasistencia/especialidad?'+params.toString()) || []; }catch(e){ showToast(e.message, 'error'); }
+  try{ filas = await apiRequest('GET','/calidad/inasistencia/especialidad?'+params.toString()) || []; }catch(e){ gdMostrarErrorCarga(i, 'Inasistencia por Especialidad'); return; } // 09/12
 
   var conPct = filas.map(function(f){
     return { especialidad: f.especialidad, pct: inasistenciaPctPonderado(f.inasistencia, f.pendiente, f.total), total: f.total };

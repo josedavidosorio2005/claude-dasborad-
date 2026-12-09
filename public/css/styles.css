@@ -1691,6 +1691,9 @@ html[data-motion="off"] #gd-panels .aurora-kpi,html[data-motion="off"] #gd-panel
    vacio). Solo tokens existentes. */
 .gd-aviso-mes{text-align:center;color:var(--c-text-muted);padding:24px 8px;font-size:var(--fs-body-lg);}
 .aurora-kpis > .gd-aviso-mes{grid-column:1 / -1;flex-basis:100%;}
+.gd-aviso-error{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--c-danger-text);background:var(--c-danger-bg);border-radius:var(--r-md);padding:20px 12px;font-size:var(--fs-body-lg);}
+.gd-aviso-error .gd-reintentar{min-height:44px;min-width:44px;}
+.aurora-kpis > .gd-aviso-error{grid-column:1 / -1;flex-basis:100%;}
 /* Fase 235: el resumen de Flujo de Llamadas de Mobilize (8 tarjetas solo con
    cifra y titulo, resumenSoloTitulos) en una sola fila desde 1024 px; abajo
    de eso, la grilla de siempre (el celular no cambia). */
