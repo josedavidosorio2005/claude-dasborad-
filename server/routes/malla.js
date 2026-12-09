@@ -112,13 +112,15 @@ router.post('/malla/copiar', requireActor, wrap((req, res) => {
   res.json({ ok: true, grupos: r.grupos, asesoras: r.asesoras, reemplazados: r.reemplazados });
 }));
 
-// La asesora: su turno de esta semana y de la siguiente (solo lo suyo).
+// La asesora: su turno de esta semana y de la siguiente (solo lo suyo). 09/12: también la persona de Calidad (rol
+// CALIDAD), con la malla del «Equipo Calidad».
 router.get('/malla/mia', requireActor, wrap((req, res) => {
-  if (req.actor.rol !== 'ASESOR' || !req.actor.id || !req.actor.asesorCampana) return res.json({ semanas: [] });
+  const campana = req.actor.rol === 'CALIDAD' ? M.EQUIPO_CALIDAD : (req.actor.rol === 'ASESOR' ? req.actor.asesorCampana : null);
+  if (!req.actor.id || !campana) return res.json({ semanas: [] });
   const actual = L.mallaLunesDe(fechaLimitesHoyColombia());
-  const semanas = [actual, L.mallaSumarSemanas(actual, 1)].map((s) => ({ semana: s, turno: M.turnoDe(db, req.actor.id, req.actor.asesorCampana, s),
-    novedades: X.novedadesDeAsesora(db, req.actor.id, req.actor.asesorCampana, s) })); // Fase 373: sus novedades
-  res.json({ campana: req.actor.asesorCampana, semanas });
+  const semanas = [actual, L.mallaSumarSemanas(actual, 1)].map((s) => ({ semana: s, turno: M.turnoDe(db, req.actor.id, campana, s),
+    novedades: X.novedadesDeAsesora(db, req.actor.id, campana, s) })); // Fase 373: sus novedades
+  res.json({ campana, semanas });
 }));
 
 // ── Fase 373 (Edwin 19/11): novedades por asesora y horario especial. Quien edita la malla de la

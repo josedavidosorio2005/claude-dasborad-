@@ -1177,7 +1177,10 @@
           </select>
         </div>
       </div>
-      <button class="aurora-close" onclick="closeCalidad()">X Cerrar</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="aurora-close hidden" id="cal-btn-mi-malla" onclick="mallaMiaAbrir()">Mi malla</button><!-- 09/12 (Edwin): rol CALIDAD -->
+        <button class="aurora-close" onclick="closeCalidad()">X Cerrar</button>
+      </div>
     </div>
 
     <div class="aurora-kpis" id="cal-kpis-strip"></div>
@@ -2080,6 +2083,15 @@
 </div>
 
 <!-- Fase 358: «Malla de turnos» (ADMIN y supervisor editan; Reportes solo ve). -->
+<!-- 09/12 (Edwin): «Mi malla» de la persona de Calidad (rol CALIDAD), desde su tarjeta. -->
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-mia-title" id="modal-malla-mia">
+  <div class="modal modal-malla">
+    <button class="tk-cerrar" type="button" onclick="closeModal('modal-malla-mia')" aria-label="Cerrar">×</button>
+    <h3 id="modal-malla-mia-title">Mi malla</h3>
+    <p class="page-subtitle">Tu horario de esta semana y de la siguiente.</p>
+    <div id="malla-mia-calidad" aria-live="polite"></div>
+  </div>
+</div>
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-title" id="modal-malla">
   <div class="modal modal-malla">
     <button class="tk-cerrar" type="button" onclick="mallaCerrar()" aria-label="Cerrar">×</button>

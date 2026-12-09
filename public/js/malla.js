@@ -153,7 +153,7 @@ function mallaGrupoHtml(g, puedeEditar, asesoras, idx, datos) { // datos: la sem
     (puedeEditar ? '<div class="ml-grupo-btns"><button type="button" class="btn-cancel ml-borrar" onclick="mallaBorrarGrupo(' + idx + ')">' + (g.id ? 'Eliminar grupo' : 'Descartar') + '</button>' +
       '<button type="button" class="btn-primary" onclick="mallaGuardarGrupo(' + idx + ')">Guardar grupo</button></div>' : '') + '</div>' +
     '<div class="ml-grupo-cuerpo"><div class="ml-grupo-horario">' + mallaHorarioTablaHtml(g, pre, dis) + '</div>' +
-    '<fieldset class="ml-asesoras"><legend>Asesoras (' + (g.asesoras || []).length + ')</legend><div class="ml-asesoras-lista" tabindex="0" role="group" aria-label="Asesoras de la campaña (con scroll)">' + lista + '</div></fieldset></div>' +
+    '<fieldset class="ml-asesoras"><legend>' + (g.campana === 'Equipo Calidad' ? 'Personas de Calidad' : 'Asesoras') + ' (' + (g.asesoras || []).length + ')</legend><div class="ml-asesoras-lista" tabindex="0" role="group" aria-label="' + (g.campana === 'Equipo Calidad' ? 'Personas del equipo de Calidad' : 'Asesoras de la campaña') + ' (con scroll)">' + lista + '</div></fieldset></div>' +
     (g.id && (g.asesoras || []).length ? mallaCasosHtml(g, idx, puedeEditar, datos) : '') +
     '</section>';
 }
@@ -469,13 +469,18 @@ function mallaMiaHtml(r) {
       (esp.length ? '' : '<p class="ml-mia-total">Horas de la semana: <strong>' + mallaHorasTexto(hs.minutos) + '</strong></p>') + nov + '</section>';
   }).join('');
 }
-async function mallaMiaRender() {
-  var c = _mlEl('malla-mia');
+// 09/12: la persona de Calidad abre «Mi malla» desde su tarjeta (la misma vista que la asesora, en una ventana).
+async function mallaMiaAbrir() {
+  openModal('modal-malla-mia');
+  await mallaMiaRender('malla-mia-calidad');
+}
+async function mallaMiaRender(idContenedor) {
+  var c = _mlEl(idContenedor || 'malla-mia');
   if (!c) return;
   c.innerHTML = '<p class="vis-vacio">Cargando…</p>';
   try { c.innerHTML = mallaMiaHtml(await apiRequest('GET', '/malla/mia')); }
   catch (e) { c.innerHTML = '<p class="vis-vacio">' + esc(e.message || 'No se pudo cargar tu malla') + '</p>'; }
-  if (typeof mpMiaRender === 'function') mpMiaRender(); // Fase 363: «Mi puntualidad»
+  if (!idContenedor && typeof mpMiaRender === 'function') mpMiaRender(); // Fase 363: «Mi puntualidad» (solo la asesora)
 }
 
 if (typeof module !== 'undefined' && module.exports) {
