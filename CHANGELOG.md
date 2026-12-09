@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.6 — Diciembre 2026
+
+- **Se quitó de la plataforma el código de la réplica de pruebas de Mobilize** («MOBILIZE PRUEBAS API»), como autorizó
+  Edwin el 9 de diciembre. Esa réplica solo sirvió para probar la conexión con Wolkvox y ya se había borrado el 30 de
+  noviembre. El Mobilize real no cambia: se sigue actualizando solo a las 12:05 a. m., 7:00 a. m. y 1:00 p. m. No se
+  borró ningún dato.
+
 ## v1.334.5 — Diciembre 2026
 
 - **Gestión STA responde más rápido para el supervisor:** después de cada acción (asignar, devolver, pasar, regresar,

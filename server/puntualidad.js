@@ -12,8 +12,8 @@
 //  - el agente de Wolkvox se une al usuario por agent_id, y lo decide una persona (solo se sugiere
 //    por nombre exacto); un turno sin agente enlazado es «Sin enlace», no «Sin ingreso»;
 //  - el cliente no ve la puntualidad; la asesora solo la suya (cuando su campaña lo tenga);
-//  - al principio SOLO la replica «MOBILIZE PRUEBAS API» (con las asesoras de MOBILIZE, solo para
-//    leerlas). Ampliar = autorizacion nueva por escrito (CLAUDE.md).
+//  - empezó con la réplica «MOBILIZE PRUEBAS API» (API agent_7), que se borró en la Fase W10 y cuyo código salió el
+//    09/12/2026. Hoy solo SURA, por ARCHIVO (Fase 367). Ampliar = autorizacion nueva por escrito (CLAUDE.md).
 'use strict';
 
 const L = require('../public/js/malla-logic.js');
@@ -96,25 +96,8 @@ function resumirSesiones(data) {
   return { dias };
 }
 
-// Reemplaza los dias [desdeDia..hastaDia] de la operacion con el resumen (todo o nada) y mueve el
-// «hasta» de los datos. Es una copia que se puede volver a pedir a Wolkvox: no lleva respaldo.
-function guardarResumen(db, operacion, desdeDia, hastaDia, dias, hastaMomento, ahoraIso) {
-  let n = 0;
-  db.transaction(() => {
-    db.prepare('DELETE FROM wolkvox_login_diario WHERE operacion = ? AND fecha BETWEEN ? AND ?').run(operacion, desdeDia, hastaDia);
-    const ins = db.prepare('INSERT INTO wolkvox_login_diario (operacion, fecha, agentId, agentName, primerLogin, ultimoLogout, sesiones, segundos) VALUES (?,?,?,?,?,?,?,?)');
-    for (const d of dias.values()) {
-      if (d.fecha < desdeDia || d.fecha > hastaDia) continue;
-      ins.run(operacion, d.fecha, d.agentId, d.agentName, d.primerLogin, d.ultimoLogout, d.sesiones, d.segundos);
-      n++;
-    }
-    const prev = db.prepare('SELECT hasta FROM wolkvox_login_hasta WHERE operacion = ?').get(operacion);
-    if (!prev || hastaMomento > prev.hasta) {
-      db.prepare('INSERT INTO wolkvox_login_hasta (operacion, hasta, actualizado) VALUES (?,?,?) ON CONFLICT(operacion) DO UPDATE SET hasta = excluded.hasta, actualizado = excluded.actualizado').run(operacion, hastaMomento, ahoraIso);
-    }
-  })();
-  return n;
-}
+// La escritura por la API (guardarResumen, agent_7) era solo de la réplica de MOBILIZE y salió con ella (09/12/2026).
+// Hoy los logins solo entran por ARCHIVO (cargarArchivo, más abajo).
 
 // ── Asesoras, enlaces y excepciones ──
 function asesorasDe(db, campana) {
@@ -332,7 +315,7 @@ function resumenMeses(db, campana, anio) {
 module.exports = {
   cargarArchivo, resumenMeses, enlacesEfectivos, MAX_FILAS_ARCHIVO, // Fase 367
   CAMPANAS, TIPOS_EXCEPCION, MAX_DIAS_EXCEPCION, MAX_DIAS_CONSULTA,
-  config, campanasConPuntualidad, momento, segundosDe, resumirSesiones, guardarResumen,
+  config, campanasConPuntualidad, momento, segundosDe, resumirSesiones,
   asesorasDe, enlaces, agentes, excepcionesEnRango, diasEntre, estadoDelDia, calcular,
   _configurarParaPruebas: (c) => { _config = c || CAMPANAS; },
 };

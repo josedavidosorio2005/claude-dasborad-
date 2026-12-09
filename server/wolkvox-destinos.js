@@ -65,7 +65,7 @@ function colaPropiaWaAurora(nombre) { return FILTROS_AURORA.waSkills.map(_norm).
 function colaNivelWaAurora(nombre) { const n = _norm(nombre); return FILTROS_AURORA.waSkills.map(_norm).includes(n) && n.includes('WHATSAPP') && !n.includes('CONFIRMACION'); }
 
 // Fase N3 (autorización escrita del usuario, 24/11/2026): WhatsApp por API (chat_1) SOLO en la réplica de
-// ORLANT. Por eso MOBILIZE (réplica y real) pasa de «todos» (null) a su lista cerrada de siempre: ningún módulo
+// ORLANT. Por eso MOBILIZE pasa de «todos» (null) a su lista cerrada de siempre: ningún módulo
 // nuevo le llega solo. MOBILIZE no maneja WhatsApp (usuario, 19/11).
 const MODULOS_MOBILIZE = Object.freeze(['flujo_hora', 'cdr', 'encuesta', 'no_conectadas', 'abandonadas']);
 
@@ -74,7 +74,7 @@ const DESTINOS = Object.freeze({
   // MOBILIZE (agent_id/huella, Fase A26; es de esa operación). `perfilCdr`: opciones del lector del CDR,
   // las mismas de la carga manual de cada cliente (public/js/cargas.js).
   // Fase A33 (autorización escrita del usuario, 24/11/2026): `encuestaConnId` = la Encuesta (diagram_4) guarda el
-  // CONN_ID (solo el ID de la llamada, para Calidad de encuestas). SOLO el MOBILIZE real; la réplica sigue sin él.
+  // CONN_ID (solo el ID de la llamada, para Calidad de encuestas). SOLO el MOBILIZE real.
   real: Object.freeze({ clave: 'real', campana: CAMPANA_REAL, operacion: 'MOBILIZE', interna: false, interruptor: 'WOLKVOX_REAL_ACTIVO', modulos: 'WOLKVOX_REAL_MODULOS', desdeMes: DESDE_MES_REAL, sufijoFranja: ' real', modulosPermitidos: MODULOS_MOBILIZE, cuentasPrueba: true, perfilCdr: 'mobilize', encuestaConnId: true }),
   // Fase N3 (24/11/2026): + WhatsApp (chat_1), sin datos del cliente.
   // Fase N6 (23/11/2026): SOLO la réplica de ORLANT, y solo Flujo (skill_1), Flujo por hora (skill_7),
@@ -163,7 +163,7 @@ function moduloPermitido(dest, modulo) {
 }
 // Fase N3b (26/11/2026, pedido del usuario): en la réplica de ORLANT el Flujo (skill_1) se enciende como
 // un módulo más: solo corre si «flujo» está en su lista (WOLKVOX_ORLANT_AUTO_MODULOS), además del
-// interruptor. Así WhatsApp puede correr solo. MOBILIZE (réplica y real) no cambia: su Flujo va con el interruptor.
+// interruptor. Así WhatsApp puede correr solo. MOBILIZE no cambia: su Flujo va con el interruptor.
 function flujoEnLista(dest, valor) {
   const d = destino(dest);
   if (!d.flujoPorModulos) return true;

@@ -1,6 +1,8 @@
 // wolkvox-auto.js — Plan A de Wolkvox, fase A1 (18/11/2026): CONSULTA AUTOMATICA desde el
-// [Fase W10, 26/11/2026: la réplica «MOBILIZE PRUEBAS API» se borró; hoy corren el MOBILIZE real y las réplicas
-// de ORLANT y Aurora, cada una con su interruptor. Lo de abajo es la historia de la fase A1.]
+// [HOY (09/12/2026): corren el MOBILIZE real (00:05, 7:00 y 13:00, WOLKVOX_REAL_ACTIVO y WOLKVOX_REAL_MODULOS), el
+// ORLANT real y la Aurora real (7:00, día anterior) y la réplica de Aurora si su interruptor lo pide; cada destino con
+// SU interruptor (wolkvox-destinos.js). La réplica «MOBILIZE PRUEBAS API» se borró en la Fase W10 y su código salió
+// el 09/12/2026; WOLKVOX_AUTO_ACTIVO y WOLKVOX_AUTO_MODULOS ya no los lee nadie. Lo de abajo es la historia de la A1.]
 // servidor. Dos veces al dia (7:00 a.m. y 1:00 p.m., hora Colombia) pide `skill_1` un dia por
 // consulta, del dia 1 del mes en curso hasta ayer (y, los dias 1 a 3, todo el mes anterior), y
 // reemplaza el Flujo de ese mes en la replica oculta «MOBILIZE PRUEBAS API». SOLO esa replica y
@@ -262,11 +264,13 @@ function ultimaCorrida(db) {
 
 // ── Interruptor ──
 function _activo(valor) { return typeof valor === 'string' && valor.trim() === '1'; }
-// Lee WOLKVOX_AUTO_ACTIVO fresco de SSM (mismo camino y permiso que bootstrap: por prefijo).
+// Lee fresco de SSM el interruptor de un destino (mismo camino y permiso que bootstrap: por prefijo).
 // Sin SSM_PARAM_PREFIX (local), de process.env. Lanza si SSM falla: quien llama NO corre.
-// Fase 363: `nombre` permite leer otro interruptor (WOLKVOX_LOGIN_ACTIVO, agent_7).
+// 09/12/2026: el nombre es obligatorio. Antes, sin nombre, leía WOLKVOX_AUTO_ACTIVO, el de la réplica de MOBILIZE
+// (borrada); sin nombre ahora da «apagado».
 async function leerInterruptor(env, nombre) {
-  return _activo(await leerValor(env, nombre || 'WOLKVOX_AUTO_ACTIVO'));
+  if (!nombre) return false;
+  return _activo(await leerValor(env, nombre));
 }
 // Valor de un parámetro WOLKVOX_* leído fresco de SSM (o de process.env sin SSM). Lanza si SSM falla.
 async function leerValor(env, nombre) {

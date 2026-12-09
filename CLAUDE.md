@@ -163,6 +163,15 @@ asumir en qué quedó una fase anterior.
   `/api/wolkvox/estado?campana=MOBILIZE`. Dry-run: `GET
   /api/wolkvox/replica-mobilize/inventario` (solo conteos). El PR lo
   mergea el usuario tras su «OK borrar».
+  **Código quitado (Edwin lo autorizó el 09/12/2026, por escrito del
+  usuario; v1.334.6):** salieron de la app las migraciones de la réplica
+  (crear, retirar y `borrarReplicaMobilizeApi`), `borrar-` e
+  `inventario-replica-mobilize.js` con su ruta (ya no existe), el
+  respaldo de Eficacia por `replicaDe` y la escritura de logins por API.
+  No se borró ninguna tabla ni dato. `WOLKVOX_AUTO_ACTIVO`,
+  `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` ya no los lee nadie
+  (quedan en SSM; borrarlos lo decide el usuario). El MOBILIZE real no
+  cambia.
 - **Excepción escrita (usuario, 20/11/2026, Wolkvox al MOBILIZE real,
   Fase A24, `docs/plan-api-wolkvox.md` §10.19–10.20):** la consulta
   automática puede pedir y REEMPLAZAR en el **MOBILIZE real**, **desde
