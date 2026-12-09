@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.334.6` (ver `server/package.json`, expuesta en
+- **Versión**: `1.335.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -16,6 +16,11 @@ narrativo de cada fase, fase por fase, vive en
   Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). **Medido en producción a las
   10:57** (Brave, solo lectura): la lectura completa pesa 8,3 MB de JSON (378 KB por la red, 423 ms de servidor) y la
   parcial, 7,9 KB (2 KB, ~90 ms); volver a abrir, ~160 ms.
+- **Las metas de Calidad se ponen solas (#1115, v1.335.0, 09/12; decisión de Edwin):** meta de NOTA por asesor, 85 %
+  por campaña (en el código: no se escribió ninguna meta en producción). Cumple quien tiene su nota promedio del mes
+  igual o por encima de su meta. Un administrador la cambia en Admin › Metas Calidad › «Meta de nota», por campaña o
+  a mano para un asesor (esa gana). «Cumplimiento individual» (Calidad › Reportes) deja de salir vacío. El cronograma
+  de evaluadores no cambia y sale solo si alguien lo programó.
 - **Código de la réplica «MOBILIZE PRUEBAS API» quitado (#1114, v1.334.6, 09/12; Edwin lo autorizó):** salieron sus
   migraciones (crear, retirar y borrar), el inventario y su ruta, el respaldo de Eficacia por `replicaDe` y
   `puntualidad.guardarResumen`. **No se borró ninguna tabla ni dato**; el MOBILIZE real sigue igual (00:05, 7:00 y
@@ -920,6 +925,7 @@ mismo orden):
 - SURA Televentas abre más rápido — un solo dibujo al abrir, un solo formateador de números y el filtro de campaña leído una vez, por el generador (#1110, v1.334.4, 2026-12-09)
 - Gestión STA — el supervisor pide solo los casos que cambiaron (tabla `sta_cambios` con disparadores, `rev` y `epoca`), no los ~7 MB en cada acción (#1112, v1.334.5, 2026-12-09)
 - Réplica de MOBILIZE — se quitó su código (migraciones W1, W9 y W10, inventario y su ruta, Eficacia por `replicaDe`, login por `agent_7`) sin borrar tablas ni datos; medición de Gestión STA y ORLANT en producción a las 10:57 (#1114, v1.334.6, 2026-12-09)
+- Calidad — las metas se ponen solas: meta de nota por asesor, 85 % por campaña (en el código), editable por el administrador en Admin › Metas Calidad › «Meta de nota»; «Cumplimiento individual» por asesor (#1115, v1.335.0, 2026-12-09)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
