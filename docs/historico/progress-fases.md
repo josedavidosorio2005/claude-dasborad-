@@ -25408,3 +25408,26 @@ imprime su plantilla de datos):
 **Pruebas.** `server/tests/inventario-logo-09dic.test.js` (6). Revisión local en Brave a 1440, 768 y 375 px: 0
 errores, sin desbordes.
 
+**#1119 en producción.** CI verde a las 12:34; mergeado a las 12:34 y desplegado a las 12:39 (`/api/health`:
+1.338.0). En producción, solo lectura, la malla ofrece «Equipo Calidad» al administrador con 3 personas de Calidad y
+ningún grupo creado.
+
+---
+
+## 09/12/2026 (miércoles), 13:00: el logo de InConexion en todos los módulos (v1.339.0)
+
+**Pedido.** OK del usuario: poner el logo de InConexion, como en Talento humano y en el Inventario, en los 9 módulos
+anotados sin logo. Un solo PR, sin cambiar funciones ni datos, y sin editar el HTML de Edwin de Gestión STA.
+
+**Qué cambió** (`public/index.html` y `public/css/styles.css`):
+- `img.mod-logo` (`logo-horizontal-blanco`), antes del título, en las cabeceras oscuras:
+  - Calidad, Centro de cargas, Gestión STA, ORLANT · Tablero nuevo, Equidad y Gerencia;
+  - Supervisión individual.
+- En las ventanas claras (Malla de turnos, Mi malla y Sugerencias / Tickets), `span.mod-logo-claro` con el logo de
+  color y el blanco para el tema oscuro.
+- 130 px de ancho (110 px a 768 px o menos).
+- Gestión STA: el logo va en la cabecera de SinCo (`#sta-overlay`), así que el HTML de Edwin no se tocó.
+
+**Pruebas.** `server/tests/logo-modulos-09dic.test.js` (3). Revisión local en Brave a 1440, 768 y 375 px, con Malla y
+Tickets también en tema oscuro: los 10 logos visibles y cargados, dentro de la pantalla, y 0 errores.
+

@@ -22,6 +22,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ### Módulos sin el logo de InConexion (regla nueva de Edwin, 09/12: «todos los módulos llevan el logo»)
 
+**Hecho el 09/12 (v1.339.0, con OK del usuario):** los 9 de la lista de abajo ya llevan el logo, arriba del título.
+Va en blanco en las cabeceras oscuras; en color en Malla, Mi malla y Tickets, y en blanco en el tema oscuro. El HTML de
+Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo. Prueba: `logo-modulos-09dic.test.js` (3).
+Revisión local a 1440, 768 y 375 px: 0 errores.
+
 Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido del usuario):
 
 - **Con logo:** inicio, Administración, portal de la asesora, portal del supervisor, tableros, SURA Televentas,
@@ -37,7 +42,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   8. Malla de turnos (`modal-malla`) y «Mi malla» de Calidad (`modal-malla-mia`).
   9. Sugerencias / Tickets (`modal-tickets`).
 - Las ventanas chicas de confirmación o de formulario (usuario, contraseña, borrar, etc.) no se cuentan como módulo.
-- Cómo se cierra: el usuario dice cuándo y en qué orden.
+- ~~Cómo se cierra: el usuario dice cuándo y en qué orden.~~ Hecho (v1.339.0).
 
 
 - **Pedido de Edwin (09/12):**

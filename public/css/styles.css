@@ -3222,6 +3222,14 @@ html.ver-como-activo body{padding-bottom:84px}
 .cm-plantilla-sel{max-width:440px;margin:6px 0 12px}
 .cm-plantilla-sel select{width:100%}
 
+/* 09/12/2026 (Edwin: «todos los módulos llevan el logo de la empresa»): logo oficial arriba del título de cada módulo.
+   En la cabecera oscura, el blanco; en las ventanas claras, el de color (y el blanco en el tema oscuro). */
+.mod-logo{display:block;width:130px;height:26px;object-fit:contain;margin:0 0 6px;}
+.mod-logo-claro .mod-logo-tema-oscuro{display:none;}
+[data-theme="dark"] .mod-logo-claro .mod-logo-tema-claro{display:none;}
+[data-theme="dark"] .mod-logo-claro .mod-logo-tema-oscuro{display:block;}
+@media (max-width:768px){.mod-logo{width:110px;height:22px;}}
+
 /* Fase 348 (E): TEMA CLARO — las tarjetas y bloques se confundian con el fondo (gris muy claro contra
    blanco). Sombra suave en dos capas + un aro de 1px casi invisible que marca el borde, y un poco
    mas de aire entre tarjetas. Solo en claro (el oscuro no cambia) y sin colores nuevos: las sombras
@@ -3235,4 +3243,3 @@ html.ver-como-activo body{padding-bottom:84px}
 :root:not([data-theme="dark"]) .gd-grafica{box-shadow:var(--e-sombra-suave)}
 :root:not([data-theme="dark"]) .aurora-kpis{gap:12px}
 :root:not([data-theme="dark"]) .gd-sec > .aurora-card + .aurora-card{margin-top:18px}
-
