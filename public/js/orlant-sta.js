@@ -22,7 +22,11 @@ function _staApi(vista) {
   var num = function (x) { return Number(x); };
   return {
     // Pedido de Edwin (23/11): la pestaña del Dashboard pide la vista «cliente» (solo «Gráficas»).
-    estado: function () { return apiRequest('GET', STA_BASE + '/estado' + (vista === 'cliente' ? '?vista=cliente' : '')); },
+    // 09/12/2026 (lentitud): «desde» y «epoca» = los de la última lectura; el servidor manda solo lo que cambió (supervisor).
+    estado: function (desde, epoca) {
+      var q = vista === 'cliente' ? '?vista=cliente' : (desde != null ? '?desde=' + encodeURIComponent(desde) + '&epoca=' + encodeURIComponent(epoca == null ? '' : epoca) : '');
+      return apiRequest('GET', STA_BASE + '/estado' + q);
+    },
     cargar: async function (file, columnas, filas) {
       var buf = await file.arrayBuffer();
       var b64 = await _staBase64(buf);

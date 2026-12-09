@@ -198,13 +198,27 @@ function funcion(nombre, nuevo) {
 L(js.slice(js.indexOf('const DB = {'), js.indexOf('// relee antes de cada acción')),
   `/* Fase STA: lo que guardaba IndexedDB vive en el servidor (API /api/orlant/sta, server/orlant-sta.js). */
 let VISTA = null, YO = null;
+// 09/12/2026 (lentitud): el supervisor guarda el rev de su última lectura y después pide solo lo que cambió (casos que
+// cambiaron, borrados y los que entraron); el servidor manda todo cuando no puede. Una acción ya no vuelve a descargar
+// todos los casos, y el orden y el contenido quedan iguales que con el estado completo.
+let REV = null, EPOCA = null;
+function normCaso(c){ c._agente = c._agente==null ? null : String(c._agente); c._cargaId = c._cargaId==null ? null : String(c._cargaId); return c; }
 async function cargarEstado(){
-  const r = await API.estado();
+  const desde = (REV!=null && EPOCA && S && S.casos && VISTA==='supervisor') ? REV : null;
+  let r = await API.estado(desde, desde===null ? null : EPOCA);
+  if(r.parcial && (desde===null || REV===null || r.vista!==VISTA || r.epoca!==EPOCA || r.desde>REV)) r = await API.estado(null); // sin base para mezclar: todo
+  if(r.parcial && r.rev<REV) return; // llegó después de una lectura más nueva: no se aplica
   VISTA = r.vista;
   const cfg = r.config || {};
+  const casos = r.parcial ? S.casos : {};
   S = { agentes:(r.agentes||[]).map(a=>({id:String(a.id),nombre:a.nombre,activo:a.activo!==false})), tipis:(cfg.tipis||[]).slice(), efectivas:(cfg.efectivas||[]).slice(),
-        columnas:(cfg.columnas||CAMPOS).slice(), casos:{}, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1 };
-  for(const c of (r.casos||[])){ c._agente = c._agente==null ? null : String(c._agente); c._cargaId = c._cargaId==null ? null : String(c._cargaId); S.casos[c._id]=c; }
+        columnas:(cfg.columnas||CAMPOS).slice(), casos, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1 };
+  if(r.parcial){
+    const mover = new Set(r.mover||[]);
+    for(const n of (r.borrados||[])) delete casos[n];
+    for(const c of (r.casos||[])){ normCaso(c); if(mover.has(c._id)) delete casos[c._id]; casos[c._id]=c; }
+  } else for(const c of (r.casos||[])){ normCaso(c); casos[c._id]=c; }
+  REV = r.rev==null ? null : r.rev; EPOCA = r.epoca || null;
   if(VISTA==='asesor' && r.yo){ YO=r.yo; S.agentes=[{id:String(r.yo.id),nombre:r.yo.nombre,activo:true}]; agenteActual=String(r.yo.id); }
   // STA14: gestiones del histórico que cuentan a nombre de esta asesora (el caso puede estar disponible o con otra).
   S.histCuenta = VISTA==='asesor' ? (r.histCuenta||[]).map((h,i)=>({_id:'h'+i,_virtual:true,_estado:'gestionado',_agente:agenteActual,'Numero Autorizacion':h.numero,_tipi:h.tipi||'',_fg:h.fg,_citas:h.citas||0})) : [];

@@ -52,7 +52,12 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
     if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a las gráficas STA' });
     return res.json(Object.assign({ vista: 'cliente' }, STA.estadoCliente(db)));
   }
-  if (esGestor(req.actor)) return res.json(Object.assign({ vista: 'supervisor' }, STA.estadoSupervisor(db)));
+  // 09/12/2026 (lentitud): con «desde» y «epoca» (los de su última lectura) el supervisor recibe solo lo que cambió;
+  // si no se puede (rev viejo, de otro arranque o demasiados cambios), el estado completo, como siempre.
+  if (esGestor(req.actor)) {
+    const parcial = req.query.desde !== undefined ? STA.estadoSupervisorDesde(db, req.query.desde, req.query.epoca) : null;
+    return res.json(Object.assign({ vista: 'supervisor' }, parcial || STA.estadoSupervisor(db)));
+  }
   if (esAsesorSta(req.actor)) return res.json(Object.assign({ vista: 'asesor', yo: { id: Number(req.actor.id), nombre: req.actor.nombre || '' } }, STA.estadoAsesor(db, req.actor.id)));
   return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
 }));

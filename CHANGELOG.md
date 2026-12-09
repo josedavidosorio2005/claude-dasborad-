@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.5 — Diciembre 2026
+
+- **Gestión STA responde más rápido para el supervisor:** después de cada acción (asignar, devolver, pasar, regresar,
+  cargar la base o actualizar estados), la pantalla volvía a descargar todos los casos, unos 7 MB. Ahora pide solo los
+  casos que cambiaron. En una prueba con 10.000 casos inventados, después de asignar 200 casos la respuesta pasó de
+  10,4 MB y 0,30 s a 0,2 MB y 0,02 s, y si no cambió nada, a casi 0. Volver a abrir Gestión STA también es más rápido.
+  No cambia ningún dato ni lo que se ve: el orden y el contenido de los casos quedan iguales que antes.
+
 ## v1.334.4 — Diciembre 2026
 
 - **SURA Televentas abre más rápido:** al abrir, el tablero se dibujaba dos veces seguidas igual; ahora se dibuja una
