@@ -943,6 +943,8 @@ function renderCalMetaNota(){
     o.plugins.datalabels.anchor = 'end';
     o.plugins.datalabels.align = 'end';
     o.plugins.datalabels.formatter = function(v){ return v===null||v===undefined ? '' : calPctTxt(v); };
+    // Cada asesor tiene valor en una sola de las dos series (cumple / no cumple): la otra no dibuja etiqueta.
+    o.plugins.datalabels.display = function(ctx){ var v = ctx.dataset.data[ctx.dataIndex]; return v===null||v===undefined ? false : 'auto'; };
     o.plugins.tooltip = {callbacks:{label:function(ctx){
       var f = filas[ctx.dataIndex]; if(!f) return '';
       if(ctx.dataset.type==='line') return 'Meta: '+calPctTxt(f.metaPct)+' ('+cmnMetaDeTexto(f.metaDe).toLowerCase()+')';
