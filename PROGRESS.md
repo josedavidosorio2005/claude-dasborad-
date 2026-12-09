@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.342.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.342.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -960,7 +960,8 @@ mismo orden):
 - Logo de InConexion en los 9 módulos que faltaban, sin cambiar funciones ni datos (#1120, v1.339.0, 2026-12-09)
 - HLM real por API, apagado: las dos sedes listas como la Aurora real (#1121, v1.340.0, 2026-12-09)
 - Calidad: «Canal auditado» obligatorio en todas las plantillas, con columna y filtro; los de antes «Sin dato» (#1122, v1.341.0, 2026-12-09)
-- HLM: prueba de un día con «Ejecutar ahora», sin encender, con candado en SSM (v1.342.0, 2026-12-09)
+- HLM: prueba de un día con «Ejecutar ahora», sin encender, con candado en SSM (#1123, v1.342.0, 2026-12-09)
+- Wolkvox: «Probar» muestra la forma del ASA y del ATA, sin valores (v1.342.1, 2026-12-09)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

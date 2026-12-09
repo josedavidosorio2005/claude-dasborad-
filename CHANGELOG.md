@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.342.1 — 09/12/2026
+
+- **Wolkvox, «Probar»:** ahora muestra cómo viene escrito el tiempo de espera (ASA) de cada línea, sin mostrar el valor.
+  Sirve para averiguar por qué el ASA de Hospital La María Castilla del 7/12 llegó vacío.
+
 ## 1.342.0 — 09/12/2026
 
 - **Hospital La María por API: prueba de un solo día, sin encender la consulta automática.** El administrador puede
