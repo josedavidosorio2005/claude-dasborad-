@@ -160,7 +160,10 @@ function _destinoHlm(clave, campana, sufijoFranja, sede) {
   return Object.freeze({ clave, campana, operacion: 'HLM', interna: false, interruptor: 'WOLKVOX_HLM_REAL_ACTIVO', modulos: 'WOLKVOX_HLM_REAL_MODULOS', desdeMes: DESDE_MES_HLM_REAL, sufijoFranja, sufijo403: ' hlm real ',
     modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, sedeHlm: sede,
     chatSoloTipificacion: true, saltarDiaValidate: true, cdrDiasPorConsulta: 7, ejecutarAhora: true, pararEn403: true,
-    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true });
+    horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true, ahtPorSkill: true,
+    // Decisión del usuario (09/12/2026): prueba de UN día del mes en curso con «Ejecutar ahora», sin el interruptor, solo si
+    // este parámetro de SSM trae ese mismo día (lo crea y lo borra el usuario). El programador de las 7:00 sigue apagado.
+    pruebaDia: 'WOLKVOX_HLM_PRUEBA_DIA' });
 }
 const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33]);
 

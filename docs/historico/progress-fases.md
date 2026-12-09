@@ -25505,3 +25505,30 @@ modificarlos.
   - el filtro funciona;
   - 0 errores y sin desbordes.
 
+**#1122 en producción.** CI verde a las 15:03; mergeado con `--match-head-commit`; deploy OK (v1.341.0).
+
+---
+
+## 09/12/2026 (miércoles), 15:50: HLM, prueba de un día sin encender (v1.342.0)
+
+**Pedido del usuario.** OK a la primera consulta real de HLM: UN día hábil de diciembre ya cargado a mano (07/12),
+primero Castilla y luego Sede 33, con respaldo, comparado con la carga manual. **Sin `ACTIVO=1`.**
+
+**Problema.** El «Ejecutar ahora» de v1.340.0 solo aceptaba meses cerrados (o el mes en curso completo hasta ayer) y
+exigía `WOLKVOX_HLM_REAL_ACTIVO=1`.
+
+**Decisión del usuario:** un parámetro de un día. Qué cambió:
+- La ruta acepta `dia` (sola, sin `mes`, `desde` ni `hasta`): un día de este mes, hasta ayer, solo para las sedes de
+  HLM (`pruebaDia` del destino).
+- `ejecutarAhora` no lee el interruptor: exige `WOLKVOX_HLM_PRUEBA_DIA` (leído fresco de SSM) igual a ese día. Si no,
+  responde 409 `sin_prueba_dia` y no consulta.
+- `planDe` arma el plan de ese único día; todos los módulos usan el mismo plan.
+- El programador no cambió: sin `ACTIVO=1`, nada.
+
+**Pruebas.** `server/tests/hlm-prueba-dia-09dic.test.js` (7), con Wolkvox falso:
+- solo ese día de la sede, 2 consultas, con respaldo, sin WhatsApp ni `skill_7`;
+- otro día y la otra sede, sin tocar;
+- sin el parámetro o con otro día, 0 consultas;
+- el programador sigue apagado;
+- la ruta rechaza hoy, el día junto con `mes` y otra campaña.
+

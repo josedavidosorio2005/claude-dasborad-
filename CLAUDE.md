@@ -526,6 +526,10 @@ asumir en qué quedó una fase anterior.
   - **Encendido:** `WOLKVOX_HLM_REAL_ACTIVO=1` y `WOLKVOX_HLM_REAL_MODULOS` en SSM, solo el usuario.
   - ⛔ Cualquier consulta real («Probar», «Diagnóstico de red», «Ejecutar ahora» o el encendido) necesita OK
     explícito del usuario.
+  - **Prueba de un día (decisión del usuario, 09/12/2026):**
+    - «Ejecutar ahora» con `dia` (un día de este mes, hasta ayer, una sede por vez) corre sin `ACTIVO=1`.
+    - Solo corre si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese mismo día; lo crea y lo borra el usuario.
+    - El programador de las 7:00 sigue apagado.
   - Otro reporte, otra sede o colas nuevas = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente

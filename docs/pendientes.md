@@ -7,6 +7,15 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 15:50: HLM, prueba de un día (v1.342.0)
+
+- **Hecho:** «Ejecutar ahora» de HLM acepta `dia`: un día de este mes, hasta ayer, una sede por vez. Corre sin
+  `ACTIVO=1`, solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día.
+- **Pendiente:**
+  - el usuario crea ese parámetro con el día de la prueba;
+  - la prueba del 07/12 (Castilla y después Sede 33) y la tabla para el usuario;
+  - después, el usuario borra el parámetro. `ACTIVO` sigue en 0 hasta que él decida.
+
 ## Estado al 09/12/2026, 15:10: Calidad, «Canal auditado» (v1.341.0)
 
 - **Hecho:** campo obligatorio en todas las plantillas, con columna `canalAuditado` (nullable). Los monitoreos de antes
