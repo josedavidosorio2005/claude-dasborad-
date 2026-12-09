@@ -24989,3 +24989,39 @@ actualización» valen la pena, sin aplicarlos.
 - **Pendientes técnicos anotados:**
   - precalentar también después de cada cambio de datos (la primera apertura de ORLANT espera ~2,6 s de servidor);
   - SURA: bases y JavaScript, por el generador.
+
+## 07/12/2026 (lunes), 17:35–18:00: primera apertura lenta de ORLANT y Aurora (v1.334.2, PR abierto para el miércoles)
+
+**Pedido.**
+- Medir qué ruta de la apertura de ORLANT pesa más en frío.
+- Precalentar la caché del servidor solo cuando haga falta (después del arranque y de cada carga de datos), en segundo
+  plano, sin bloquear a nadie, sin tocar STA y sin cambiar lo que se ve.
+- Mergear solo si el deploy alcanzaba a verificarse antes de las 17:55.
+
+**Medición.**
+- **Local** (base demo, caché vaciada a propósito): ninguna ruta pasa de 11 ms. La demo no lo reproduce.
+- **Producción** (la apertura fría de las 17:16, solo lectura, ordenada por llegada; el servidor atiende de a una):
+  - ORLANT: `/calidad/efectividad-agendamiento/opciones` ~1,6 s y `/calidad/salida/opciones` ~0,7 s; las otras 20
+    rutas suman menos de 0,3 s;
+  - Aurora: `salida/opciones` ~0,3 s, `/monitoreos` ~0,24 s y `tipificacion/meses` ~0,17 s.
+- Todas son de la caché de **opciones**, que es común a todos los usuarios. Las pesadas ya estaban en la lista de la
+  Fase 294, que solo corría al arrancar; cualquier cambio de datos vacía esa caché.
+
+**Arreglo (v1.334.2).**
+- `precalentarCuandoHagaFalta` (`opciones-precalentar.js`) revisa la versión de datos cada 5 s. Corre al arrancar y,
+  después de un cambio, cuando la versión lleva 15 s quieta. Uno a la vez; si falla, no reintenta hasta el siguiente
+  cambio.
+- El cálculo va en un Worker (`opciones-precalentar-hilo.js`):
+  - misma base, en solo lectura, sin `db.js` ni migraciones;
+  - las mismas funciones y claves que las rutas, en una sola lectura (una foto de la base);
+  - registra `nombre_clave` igual que `db.js`.
+- `guardarOpciones` (`cache-opciones.js`) guarda solo si la versión de datos sigue igual.
+- STA y el Inventario no suben la versión, así que no lo disparan. La caché por usuario no se toca: sus rutas
+  costaban ~2 ms.
+- Con una base en memoria se usa el precalentado de antes.
+- **Local:** 252 de 252 opciones al arrancar (116 ms) y otra vez después de una carga simulada (91 ms).
+- **Pruebas:** nueva `precalentar-tras-cargas-07dic.test.js` (5), junto con `fase294`.
+
+**Estado:** PR abierto, sin mergear. El deploy no alcanzaba a verificarse antes de las 17:55. Anotado en
+`docs/pendientes.md` (#1107). El miércoles: mergear, verificar y medir otra vez la apertura fría de ORLANT en
+producción.

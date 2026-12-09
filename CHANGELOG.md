@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.2 — Diciembre 2026
+
+- **Tableros, primera apertura después de una carga de datos:** ORLANT y Clínica Aurora ya no esperan unos segundos la primera
+  vez que se abren después de una carga de Wolkvox o de Excel. El servidor prepara antes, en segundo plano y sin hacer
+  esperar a nadie, las listas que más tardaban. No cambia nada de lo que se ve.
+
 ## v1.334.1 — Diciembre 2026
 
 - **Tableros más rápidos al abrir (ORLANT, Clínica Aurora, MOBILIZE y los demás):** «Última actualización» ya no se

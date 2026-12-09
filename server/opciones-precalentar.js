@@ -94,4 +94,83 @@ function precalentarEnSegundoPlano(db, { demoraMs = 3000, pausaMs = 20, log = co
   return () => { cancelado = true; if (timer) clearTimeout(timer); };
 }
 
-module.exports = { tareas, tareasDe, precalentarYa, precalentarEnSegundoPlano };
+// Pedido del usuario (07/12/2026): precalentar SOLO cuando haga falta (despues del arranque y despues de cada cambio
+// de datos, como una carga de Wolkvox o de Excel) y sin bloquear a nadie. La firma de datos (datos_version) sube con
+// cualquier escritura de datos y vacia la cache de opciones; STA y el Inventario no la suben, asi que no lo disparan.
+// Cada `cadaMs` se mira la firma (una lectura de una fila). Si cambio desde el ultimo precalentado y lleva `quietoMs`
+// sin cambiar (una carga escribe en rafagas), se calcula en un hilo aparte (opciones-precalentar-hilo.js, solo
+// lectura) y se guarda con guardarOpciones, que no guarda nada si los datos cambiaron mientras tanto (entonces se
+// vuelve a intentar cuando se queden quietos). Uno a la vez. Al arrancar corre a los `demoraMs`. Si el hilo falla, se
+// registra y no se reintenta hasta el siguiente cambio de datos. Una base en memoria (sin archivo) no puede abrirse
+// desde otro hilo: ahi se usa el precalentado de antes, en este hilo, solo al arrancar.
+// `crearHilo` solo para las pruebas. Devuelve una funcion para cancelarlo (cierre del servidor).
+function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs = 3000, cadaMs = 5000, quietoMs = 15000, log = console, crearHilo = null } = {}) {
+  if (!crearHilo && (!archivo || archivo === ':memory:' || db.memory)) return precalentarEnSegundoPlano(db, { demoraMs, log });
+  const path = require('path');
+  const { firmaDatos, guardarOpciones } = require('./cache-opciones');
+  const nuevoHilo = crearHilo || ((datos) => new (require('worker_threads').Worker)(path.join(__dirname, 'opciones-precalentar-hilo.js'), { workerData: datos }));
+  let cancelado = false;
+  let hilo = null;
+  let hecha = null; // firma ya precalentada (o que fallo: no se reintenta hasta que cambie)
+  let vista = null;
+  let vistaDesde = -Infinity; // al arrancar no se espera a que se quede quieta
+  let intervalo = null;
+
+  const lanzar = (firmaInicio) => {
+    const t0 = Date.now();
+    let fin = false;
+    const terminar = () => { fin = true; hilo = null; };
+    try {
+      hilo = nuevoHilo({ archivo });
+      if (hilo.unref) hilo.unref();
+    } catch (e) {
+      hecha = firmaInicio;
+      hilo = null;
+      log.error('[precalentar] no se pudo crear el hilo: ' + e.message);
+      return;
+    }
+    hilo.once('message', (r) => {
+      if (fin) return;
+      const guardadas = guardarOpciones(db, r.firma, r.pares || []);
+      if (r.firma === firmaDatos(db)) hecha = r.firma; // si cambio mientras tanto, se repite cuando se quede quieta
+      log.log(`[precalentar] hilo aparte: ${guardadas} de ${(r.pares || []).length} opciones guardadas en ${Date.now() - t0} ms${r.errores ? ', ' + r.errores + ' con error' : ''}${guardadas ? '' : ' (los datos cambiaron mientras tanto o ya estaban)'}.`);
+      terminar();
+    });
+    hilo.once('error', (e) => {
+      if (fin) return;
+      hecha = firmaInicio;
+      log.error('[precalentar] el hilo fallo: ' + e.message);
+      terminar();
+    });
+    hilo.once('exit', () => { if (!fin) { if (hecha !== firmaInicio) hecha = firmaInicio; terminar(); } });
+  };
+
+  const revisar = () => {
+    if (cancelado || hilo) return;
+    let firma;
+    try { firma = firmaDatos(db); } catch (e) { return; }
+    const ahora = Date.now();
+    if (firma !== vista) {
+      // Al arrancar (vista === null) no se espera; despues de un cambio, se espera a que se quede quieta.
+      if (vista !== null) vistaDesde = ahora;
+      vista = firma;
+    }
+    if (firma !== hecha && ahora - vistaDesde >= quietoMs) lanzar(firma);
+  };
+
+  const inicio = setTimeout(() => {
+    if (cancelado) return;
+    revisar();
+    intervalo = setInterval(revisar, cadaMs);
+    if (intervalo.unref) intervalo.unref();
+  }, demoraMs);
+  if (inicio.unref) inicio.unref();
+  return () => {
+    cancelado = true;
+    clearTimeout(inicio);
+    if (intervalo) clearInterval(intervalo);
+    if (hilo && hilo.terminate) hilo.terminate().catch(() => {});
+  };
+}
+
+module.exports = { tareas, tareasDe, precalentarYa, precalentarEnSegundoPlano, precalentarCuandoHagaFalta };
