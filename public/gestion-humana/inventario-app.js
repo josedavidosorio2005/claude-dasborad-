@@ -1058,7 +1058,7 @@ function vPanel(){
   const card=(ttl,s,body,foot,wide)=>`<div class="card chartcard" ${wide?'style="grid-column:1/-1"':''}><div class="top"><span class="ttl">${ttl}</span></div>${sub(s)}${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
   const tot=P.length;
   $('#view').innerHTML=`
-  ${header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',
+  ${header('Panel general','',
     `<button class="btn" ${A('exportAll')}>${ic('xls')} Excel</button><button class="btn" ${A('go','ingreso')}>${ic('ingreso')} Registrar ingreso</button>`,
     `<div class="pfilter"><span class="pfl">Ver gráficas de:</span><div class="pills">${panelTypes().map(([kk,l])=>`<button class="pillbtn ${t===kk?'on':''}" ${A('setPT',kk)}>${t===kk?'✓ ':''}${esc(l)}</button>`).join('')}</div></div>`)}
   ${!DB.lastBackup?`<div class="banner"><span>Los datos se guardan en SinCo, para todas las personas de Sistemas. Si quieres una copia, descárgala aquí.</span><button class="btn sm" ${A('backupJSON')}>Descargar copia</button></div>`:''}

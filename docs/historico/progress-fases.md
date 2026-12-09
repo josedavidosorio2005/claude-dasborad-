@@ -25379,3 +25379,32 @@ personas ni turnos en producción (los carga Edwin).
 - `faseGH3`, ajustada: el aviso ya no vive en `index.html`.
 - Revisión local en Brave a 1440, 768 y 375 px: 0 errores, sin desbordes.
 
+**#1118 en producción.** CI verde a las 12:22; mergeado a las 12:22 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 12:35: Inventario de sistemas con el logo (v1.338.0)
+
+**Pedido de Edwin (09/12).** En el Inventario de sistemas:
+- quitar el encabezado y el texto de arriba;
+- dejar como título «Inventario Sistemas»;
+- poner el logo de InConexion en un lugar visible.
+
+Regla nueva: todos los módulos llevan el logo de la empresa. Se revisaron los que no lo tienen; quedan anotados en
+`docs/pendientes.md`, sin cambiarlos.
+
+**Decisión del usuario.** Salen la barra blanca de SinCo («Inventario de sistemas ×») y el texto «Resumen del
+inventario…» del Panel general. Se usa el logo oficial (`public/img/marca/logo-horizontal-blanco.png`).
+
+**Qué cambió** (en `scripts/gestion-humana/generar-inventario.js`, regenerado con el HTML de Edwin; nunca se lee ni se
+imprime su plantilla de datos):
+- `<main id="view">` va dentro de `.sinco-col`, con un `header.sinco-marca` (logo y `<h1>Inventario Sistemas</h1>`)
+  que se ve en todas las vistas;
+- el menú lateral lleva el logo;
+- `header('Panel general','',…)`, con `.hdesc:empty` oculto;
+- `CSS_MARCA`: Quicksand y el diseño en el celular;
+- `#is-overlay` sin barra, con un `h3` solo para el lector de pantalla.
+
+**Pruebas.** `server/tests/inventario-logo-09dic.test.js` (6). Revisión local en Brave a 1440, 768 y 375 px: 0
+errores, sin desbordes.
+

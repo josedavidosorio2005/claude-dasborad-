@@ -96,7 +96,22 @@ function extraer(html) {
 const VOLVER = `/* SinCo: «⌂ Menú principal» e «Inicio» cierran la ventana de SinCo que contiene esta página. */
 window.volverMenu=function(){try{if(window.parent!==window&&typeof window.parent.inventarioSistemasCerrar==='function')window.parent.inventarioSistemasCerrar()}catch(e){/* otro origen: nada */}};
 `;
+// Pedido de Edwin (09/12/2026): el logo arriba, con el título del módulo en la letra de la marca (Quicksand, de SinCo).
+const CSS_MARCA = `
+/* SinCo (09/12): logo de InConexion y título «Inventario Sistemas», siempre arriba. */
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/quicksand-latin-700.woff2') format('woff2')}
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/quicksand-latin-500.woff2') format('woff2')}
+.sinco-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.sinco-marca{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 44px 0 40px}
+.sinco-marca h1{margin:0;font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:700;font-size:22px;color:#fff;letter-spacing:.2px}
+.sinco-logo{display:block;width:170px;height:auto}
+.sinco-logo-menu{display:block;width:150px;height:auto;margin-bottom:4px}
+.hdesc:empty{display:none}
+@media (max-width:768px){.sinco-marca{padding:4px 8px 0}.sinco-marca h1{font-size:19px}.sinco-logo{width:140px}}`;
+
 function adaptarApp(js) {
+  // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
+  js = una(js, "header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',", "header('Panel general','',");
   // a) Sin la plantilla: empieza vacío y no guarda nada hasta el primer cambio.
   js = una(js, '\n"use strict";\n', '"use strict";\n' + VOLVER + '/* SinCo (P1): la plantilla de Edwin trae datos reales; aquí va vacía. */\nconst SEED_RAW={};\n');
   js = una(js, "'Datos importados de la plantilla Nuevo_Inventario_Activos_Tecnologicos_2026'", "'Inventario vacío (SinCo no trae los datos de la plantilla)'");
@@ -179,6 +194,13 @@ const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-h
 function generar(html) {
   const p = extraer(html);
   if (!p.marcado.includes('<button class="home-btn" onclick="volverMenu()"')) throw new Error('no encontré «⌂ Menú principal»');
+  // Pedido de Edwin (09/12/2026): «todos los módulos llevan el logo de la empresa». Arriba, siempre visible, el logo
+  // oficial y el título «Inventario Sistemas» (la barra de SinCo salió); el menú lateral lleva también el logo.
+  p.marcado = una(p.marcado, '<main id="view"></main>',
+    '<div class="sinco-col">\n<header class="sinco-marca"><img class="sinco-logo" src="../img/marca/logo-horizontal-blanco.png" srcset="../img/marca/logo-horizontal-blanco.png 1x, ../img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"><h1>Inventario Sistemas</h1></header>\n<main id="view"></main>\n</div>');
+  p.marcado = p.marcado.replace(/<div class="brand">\s*<svg[\s\S]*?<\/svg>\s*<div><b>InConexion<\/b><small>Inventario de activos TI<\/small><\/div>\s*<\/div>/, () =>
+    '<div class="brand"><div><img class="sinco-logo-menu" src="../img/marca/logo-horizontal-blanco.png" srcset="../img/marca/logo-horizontal-blanco.png 1x, ../img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"><small>Inventario de activos TI</small></div></div>');
+  if (!p.marcado.includes('sinco-logo-menu')) throw new Error('no encontré la marca del menú lateral');
   const pagina = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -202,7 +224,7 @@ ${p.marcado}
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
     adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
-  const archivos = { 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo };
+  const archivos = { 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo };
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);

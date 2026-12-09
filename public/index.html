@@ -2149,13 +2149,11 @@
 </div>
 
 <!-- P1 (07/12/2026): «Inventario de sistemas» (ADMIN y SISTEMAS), el de Edwin tal cual, en un iframe del mismo origen (generado por
-     scripts/gestion-humana/generar-inventario.js). Pantalla completa, solo «Cerrar». -->
+     scripts/gestion-humana/generar-inventario.js). Pantalla completa.
+     09/12 (Edwin): sin la barra de arriba; el título y el logo van dentro, y se sale con «Inicio» o «⌂ Menú principal». -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="is-title" id="is-overlay">
   <div class="modal modal-th">
-    <div class="th-barra">
-      <h3 id="is-title">Inventario de sistemas</h3>
-      <button class="tk-cerrar" type="button" onclick="inventarioSistemasCerrar()" aria-label="Cerrar">×</button>
-    </div>
+    <h3 id="is-title" class="sr-only">Inventario Sistemas</h3>
     <iframe id="is-frame" class="th-frame" title="Inventario de sistemas"></iframe>
   </div>
 </div>
