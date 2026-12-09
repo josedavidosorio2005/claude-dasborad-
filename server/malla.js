@@ -11,21 +11,29 @@ const L = require('../public/js/malla-logic.js');
 const X = require('./malla-extra'); // Fase 373
 // Fase 373 (Edwin 19/11): cada grupo con un color distinto (serie 1 a 8 de la paleta, por su orden en la semana).
 const COLORES = 8;
+// Pedido de Edwin (09/12/2026): la malla del equipo de Calidad. No es una campaña del registro: sus integrantes son
+// los usuarios activos con rol CALIDAD; la edita y la ve solo el administrador, y cada persona de Calidad ve su turno.
+const EQUIPO_CALIDAD = 'Equipo Calidad';
+const esEquipoCalidad = (c) => c === EQUIPO_CALIDAD;
 
 function puedeEditar(actor, campana) {
+  if (esEquipoCalidad(campana)) return isFullAdmin(actor);
   return isFullAdmin(actor) || (!!actor && actor.rol === 'SUPERVISOR' && campaignAccess(actor, campana));
 }
 function puedeLeer(actor, campana) {
+  if (esEquipoCalidad(campana)) return isFullAdmin(actor);
   return puedeEditar(actor, campana) || (!!actor && actor.rol === 'REPORTES' && campaignAccess(actor, campana));
 }
 // Campañas en las que esta persona puede ver la malla (solo activas del registro).
 function campanasDe(db, actor) {
-  return leerRegistro(db).map((c) => c.nombre).filter((n) => puedeLeer(actor, n));
+  const lista = leerRegistro(db).map((c) => c.nombre).filter((n) => puedeLeer(actor, n));
+  return puedeLeer(actor, EQUIPO_CALIDAD) ? lista.concat([EQUIPO_CALIDAD]) : lista; // 09/12: al final, después de las campañas
 }
 
 // Fase 363: una campaña con puntualidad puede usar las asesoras de otra, solo para leerlas (sus cuentas no cambian;
 // ver puntualidad.js, `asesorasDe`). La réplica de MOBILIZE, que lo usaba, salió el 09/12/2026. El resto, las suyas.
 function asesorasDe(db, campana) {
+  if (esEquipoCalidad(campana)) return db.prepare("SELECT id, nombre FROM users WHERE rol = 'CALIDAD' AND active = 1 ORDER BY nombre").all();
   return require('./puntualidad').asesorasDe(db, campana);
 }
 
@@ -126,4 +134,4 @@ function turnoDe(db, asesorId, campana, lunes) {
   return { semana: g.semana, grupo: g.nombre, horario: aj.horario, especiales: aj.especiales, festivos: fe.festivos, color: (orden.indexOf(g.id) % COLORES) + 1 };
 }
 
-module.exports = { L, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };
+module.exports = { L, EQUIPO_CALIDAD, esEquipoCalidad, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };

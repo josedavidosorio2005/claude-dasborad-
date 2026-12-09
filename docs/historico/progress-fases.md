@@ -25311,3 +25311,40 @@ mostrar un aviso claro de error de carga («No se pudo cargar, intenta de nuevo�
 visual local en Brave a 1440, 768 y 375 px, con fallas simuladas solo en local: 0 errores, sin desbordes, y
 Reintentar vuelve a cargar.
 
+---
+
+## 09/12/2026 (miércoles), 12:10: malla de turnos del equipo de Calidad (v1.336.0)
+
+**Pedido.** Edwin (09/12, urgente) quiere armar desde su cuenta la malla de turnos del equipo de Calidad, desde el 5
+de diciembre, y que cada persona de Calidad vea la suya al entrar. Sin cambiar las mallas existentes. No se crean
+personas ni turnos en producción (los carga Edwin).
+
+**Cómo era.**
+- La malla (Fase 358) es por campaña del registro: `server/malla.js` (`puedeEditar`, `puedeLeer`, `campanasDe`,
+  `asesorasDe`).
+- La editan el ADMIN y el SUPERVISOR de la campaña, y la lee REPORTES.
+- Sus integrantes son las asesoras (rol ASESOR con `asesorCampana`). `GET /malla/mia` respondía solo a la asesora.
+
+**Qué cambió.**
+- **Servidor:**
+  - `EQUIPO_CALIDAD = 'Equipo Calidad'`, una entrada más de la malla, no del registro: la editan y la leen solo el
+    administrador; `campanasDe` la agrega al final y `asesorasDe` da los usuarios activos con rol CALIDAD;
+  - `GET /malla/mia` también responde a la persona de Calidad, con su turno del equipo;
+  - las campañas siguen con sus mismas reglas.
+- **Pantalla:**
+  - botón «Mi malla» en la barra del módulo de Calidad (solo rol CALIDAD; entran directo ahí);
+  - tarjeta «Mi malla» en su inicio y ventana `modal-malla-mia` con la misma vista de la asesora;
+  - en el equipo, la lista dice «Personas de Calidad».
+
+**Pruebas.**
+- `server/tests/malla-equipo-calidad-09dic.test.js` (6):
+  - quién ve y edita el equipo;
+  - integrantes (solo CALIDAD activos);
+  - armar, asignar y copiar;
+  - «Mi malla» de cada persona, sin ver a otras;
+  - la asesora y el supervisor de campaña siguen igual;
+  - la pantalla.
+- Ajustada la tarjeta de CALIDAD en `fase357b-menu-unico`.
+- Suite: 4.038 de 4.039 (1 omitida).
+- Revisión local en Brave a 1440, 768 y 375 px, con datos inventados: 0 errores, sin desbordes.
+

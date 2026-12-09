@@ -7,7 +7,24 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 12:00: aviso de error de carga con Reintentar (#1116, v1.335.1)
+## Estado al 09/12/2026, 12:10: malla de turnos del equipo de Calidad (v1.336.0)
+
+- **Pedido de Edwin (09/12, urgente):** armar desde su cuenta la malla del equipo de Calidad, desde el 5 de diciembre,
+  y que cada persona de Calidad vea la suya al entrar.
+- **Cómo era:** la malla es por campaña. La editan el ADMIN y el SUPERVISOR de la campaña, la lee REPORTES, y sus
+  integrantes son las asesoras (rol ASESOR) de la campaña. Las personas de Calidad no tenían malla ni «Mi malla».
+- **Qué se agregó:**
+  - **«Equipo Calidad»**, al final de la lista de campañas (solo para el administrador, que es el único que la ve y la
+    edita). Sus integrantes son los usuarios activos con rol CALIDAD. Todo lo de la malla funciona igual: grupos,
+    horarios, pausas, copiar semana, festivos, novedades y horario especial. Puntualidad no aplica.
+  - **«Mi malla»** para el rol CALIDAD: un botón arriba en su módulo de Calidad (entran directo ahí) y una tarjeta en
+    su inicio. Muestran su turno de esta semana y de la siguiente, como la asesora.
+- **Sin tocar:** las mallas de las campañas, sus permisos y lo que ve la asesora.
+- **Pruebas:** `malla-equipo-calidad-09dic.test.js` (6) y las 213 de la malla. Revisión local en Brave a 1440, 768 y
+  375 px: 0 errores, sin desbordes.
+- ⛔ **En producción no se creó ninguna persona ni turno:** los carga Edwin. Si algún analista de Calidad tiene otro
+  rol (por ejemplo, SUPERVISOR), no aparece en el equipo: hay que decidir si se suma.
+
 
 - **OK del usuario (09/12)** al § 3 punto 3: cuando la consulta de un panel falla, se ve «No se pudo cargar, intenta
   de nuevo» con un botón **Reintentar**, distinto del «Sin datos» real. No cambia datos ni números.

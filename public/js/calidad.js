@@ -350,6 +350,9 @@ function populateCalCampanaSelect(){
 async function openCalidad(campana){
   if(typeof campana === 'string' && campana) _ccampana = campana;
   document.getElementById('calidad-overlay').classList.add('show');
+  // 09/12 (Edwin): la persona de Calidad entra directo aquí; desde este botón ve su turno del «Equipo Calidad».
+  var btnMalla = document.getElementById('cal-btn-mi-malla');
+  if(btnMalla) btnMalla.classList.toggle('hidden', !(typeof currentUser !== 'undefined' && currentUser && currentUser.rol === 'CALIDAD'));
   if (typeof motionAbrirModal === 'function') motionAbrirModal('calidad-modal');
   await calLoadPlantillas();
   await _calCargarClientesConDashboard();

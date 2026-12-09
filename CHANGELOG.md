@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.336.0 — 09/12/2026
+
+- **Malla de turnos del equipo de Calidad.** En «Malla de turnos», el administrador ve ahora, además de las campañas,
+  **«Equipo Calidad»**: ahí arma los grupos y horarios de las personas de Calidad, igual que con las asesoras (crear
+  grupo, asignar personas, copiar la semana, novedades y horario especial). Cada persona de Calidad ve su propio turno
+  en **«Mi malla»**: un botón arriba en el módulo de Calidad y una tarjeta en su pantalla de inicio. Las mallas de las
+  campañas no cambian.
+
 ## 1.335.1 — 09/12/2026
 
 - **Cuando algo falla al cargar, el tablero lo dice.** Antes, si la consulta de una pestaña fallaba (por ejemplo, el
