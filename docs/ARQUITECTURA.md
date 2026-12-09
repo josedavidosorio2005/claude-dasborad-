@@ -138,6 +138,8 @@ con el tiempo sin que este documento tenga que actualizarse línea por línea.
 | `calidad_plantillas` | La plantilla de evaluación (ítems, pesos, críticos, motor de puntaje) de cada campaña de Calidad — única fuente de verdad del formato, el frontend la consume por API. |
 | `monitoreos` | Un monitoreo de Calidad por asesor/campaña/fecha, con las respuestas y el puntaje ya calculado en el servidor (nunca confía en el puntaje que mande el cliente). Ver §6 para la carga masiva. |
 | `cronograma_metas` | Metas mensuales de monitoreo por campaña/líder responsable (cuántos monitoreos debe hacer cada quien). |
+| `calidad_meta_nota_campana` | Meta de NOTA de Calidad de una campaña, puesta por un administrador (09/12/2026). Sin fila, la campaña usa 85 % (vive en el código, `server/calidad-meta-nota.js`). |
+| `calidad_meta_nota_asesor` | Meta de nota puesta a mano para un asesor; gana sobre la de su campaña. Se busca por la clave de nombre de la Fase 361. |
 | `calidad_nivel_servicio` | Nivel de servicio **mensual** por campaña (contestadas ≤20s / total del mes) — se recalcula siempre a partir de `calidad_nivel_servicio_diario`, nunca se edita a mano cuando hay datos diarios. |
 | `calidad_nivel_servicio_diario` | Nivel de servicio **diario** por campaña/skill, tal cual viene del export del conmutador/PBX (incluye las columnas ampliadas del export real de Wolkvox — ver §5). Es la tabla que sobrevivió a la decisión de Wolkvox: se extendió en vez de crear una tabla nueva, porque ya compartía la llave natural (campaña+fecha+skill) y el flujo de recálculo mensual. |
 | `trafico_skill_mapeo` | Mapeo administrable de `SKILL_NAME` (tal cual lo nombra Wolkvox) → campaña/cliente de InConexion — ver §5. |

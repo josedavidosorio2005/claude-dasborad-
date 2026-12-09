@@ -214,6 +214,9 @@
                 <option value="META">Calidad: meta de cronograma creada</option>
                 <option value="META_EDIT">Calidad: meta de cronograma editada</option>
                 <option value="META_DEL">Calidad: meta de cronograma eliminada</option>
+                <option value="META_NOTA">Calidad: meta de nota de una campaña</option>
+                <option value="META_NOTA_ASESOR">Calidad: meta de nota de un asesor</option>
+                <option value="META_NOTA_ASESOR_DEL">Calidad: meta de nota de un asesor quitada</option>
                 <option value="NIVEL_SERVICIO">Calidad: nivel de servicio cargado</option>
                 <option value="NIVEL_SERVICIO_EDIT">Calidad: nivel de servicio editado</option>
                 <option value="NIVEL_SERVICIO_DEL">Calidad: nivel de servicio eliminado</option>
@@ -268,6 +271,7 @@
           <button class="atab atab-active" data-metastab="cronograma" onclick="switchMetasTab('cronograma')">Cronograma</button>
           <button class="atab" data-metastab="nivelservicio" onclick="switchMetasTab('nivelservicio')">Nivel de Servicio</button>
           <button class="atab" data-metastab="trafico" onclick="switchMetasTab('trafico')">Trafico / Wolkvox</button>
+          <button class="atab" data-metastab="notaasesor" onclick="switchMetasTab('notaasesor')">Meta de nota</button>
         </div>
 
         <div id="metas-panel-cronograma">
@@ -528,6 +532,51 @@
             </tr></thead>
             <tbody id="tv-cobertura-tbody"></tbody></table>
           </div>
+        </div>
+        </div>
+
+        <!-- 09/12/2026 (decisión de Edwin): meta de NOTA por asesor. 85 % por campaña si nadie la cambia (en el código,
+             no en la base); aquí un administrador la cambia por campaña o la pone a mano para un asesor (esa gana). -->
+        <div id="metas-panel-notaasesor" class="hidden">
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Meta de nota por campaña</h3>
+          </div>
+          <p class="mn-ayuda">Cada asesor tiene la meta de su campaña: <strong>85 %</strong> si nadie la cambia. Cumple si su nota promedio del mes llega a la meta. Los asesores nuevos la toman solos. Se ve en Calidad › Reportes, «Cumplimiento individual».</p>
+          <div class="table-wrap">
+            <table><thead><tr>
+              <th>Campaña</th><th>Meta de nota</th><th>De dónde sale</th><th>Cambiar a (%)</th><th></th>
+            </tr></thead>
+            <tbody id="mn-campanas-tbody"></tbody></table>
+          </div>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Meta de un asesor (puesta a mano)</h3>
+          </div>
+          <p class="mn-ayuda">Una meta puesta a mano para un asesor siempre gana sobre la de su campaña. Si la quita, el asesor vuelve a la de su campaña.</p>
+          <div class="form-row">
+            <div class="ig"><label for="mn-campana-sel">Campaña</label>
+              <select id="mn-campana-sel" onchange="mnCargarNombres()"></select>
+            </div>
+            <div class="ig"><label for="mn-asesor-input">Asesor</label>
+              <input type="text" id="mn-asesor-input" list="mn-asesores-list" maxlength="120" autocomplete="off">
+              <datalist id="mn-asesores-list"></datalist>
+            </div>
+            <div class="ig"><label for="mn-meta-input">Meta de nota (%)</label>
+              <input type="number" id="mn-meta-input" min="1" max="100" step="0.1" style="max-width:140px">
+            </div>
+          </div>
+          <div class="modal-btns">
+            <button class="btn-primary" id="mn-asesor-guardar" onclick="mnGuardarAsesor()">Guardar meta del asesor</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr>
+              <th>Asesor</th><th>Campaña</th><th>Meta de nota</th><th>Puesta por</th><th></th>
+            </tr></thead>
+            <tbody id="mn-asesores-tbody"></tbody></table>
+          </div>
+          <div class="no-results hidden" id="mn-asesores-vacio">Ningún asesor tiene una meta puesta a mano: todos usan la de su campaña.</div>
         </div>
         </div>
       </div>
@@ -1247,13 +1296,25 @@
           <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-clasificacion"></canvas></div>
         </div>
         <div class="aurora-card">
-          <div class="aurora-card-title">Cumplimiento Individual por Persona de Calidad (%)</div>
-          <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-cumplimiento"></canvas></div>
+          <div class="aurora-card-title">Asesores que cumplen la meta de nota <span id="cal-mn-mes-1"></span></div>
+          <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-meta-nota"></canvas></div>
         </div>
       </div>
+      <!-- 09/12/2026 (decisión de Edwin): «Cumplimiento individual» por asesor: su nota promedio del mes contra su meta
+           (la de su campaña, 85 % si nadie la cambió, o la puesta a mano en Admin › Metas Calidad › «Meta de nota»). -->
       <div class="aurora-card">
-        <div class="aurora-card-title">Detalle de Cumplimiento Individual — Mes Seleccionado</div>
-        <table class="aurora-rank-table" id="cal-cumplimiento-table"></table>
+        <div class="aurora-card-title">Cumplimiento Individual por Asesor: nota promedio contra su meta <span id="cal-mn-mes-2"></span></div>
+        <p class="cal-mn-nota" id="cal-mn-nota"></p>
+        <div class="aurora-chart-wrap" id="cal-mn-wrap" style="height:220px"><canvas id="cch-cumplimiento"></canvas></div>
+      </div>
+      <div class="aurora-card">
+        <div class="aurora-card-title">Detalle de Cumplimiento Individual por Asesor <span id="cal-mn-mes-3"></span></div>
+        <div class="table-wrap"><table class="aurora-rank-table" id="cal-meta-nota-table"></table></div>
+      </div>
+      <!-- La meta de monitoreos de los evaluadores (cronograma): sale solo si alguien la programó. -->
+      <div class="aurora-card" id="cal-cronograma-card" hidden>
+        <div class="aurora-card-title">Cumplimiento del Cronograma por Persona de Calidad / Supervisor — Mes Seleccionado</div>
+        <div class="table-wrap"><table class="aurora-rank-table" id="cal-cumplimiento-table"></table></div>
       </div>
       <div class="aurora-card" style="background:var(--c-surface-subtle)">
         <div class="aurora-card-title">Reporte General de Cumplimiento (Todas las Campañas)</div>
@@ -2256,6 +2317,7 @@
 <script src="js/gd-combo-logic.js"></script>
 <script src="js/xlsx-export-helpers.js"></script>
 <script src="js/calidad-nombre-clave.js"></script>
+<script src="js/calidad-meta-nota-logic.js"></script>
 <script src="js/calidad-dashboard-logic.js"></script>
 <script src="js/cargas-turno-logic.js"></script>
 <script src="js/api.js"></script>

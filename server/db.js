@@ -643,6 +643,11 @@ CREATE TABLE IF NOT EXISTS umbrales_semaforo (
 );
 `);
 
+// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (85 % por campaña; la puesta a mano para un
+// asesor gana). Solo tablas nuevas (IF NOT EXISTS): no toca datos ni escribe ninguna meta (la de 85 % vive en el
+// código, server/calidad-meta-nota.js). cronograma_metas (metas de monitoreos de los evaluadores) sigue igual.
+require('./calidad-meta-nota').asegurarTablas(db);
+
 // Fase 356: «Sugerencias / Tickets». Solo tablas nuevas (IF NOT EXISTS): no toca datos.
 // autorId es NULL para el administrador maestro (no tiene fila en users); por eso se guarda
 // tambien autorUser. campana = 'GENERAL' cuando es de la plataforma. Sin adjuntos.

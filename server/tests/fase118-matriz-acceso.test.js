@@ -230,6 +230,10 @@ declarar(['GET /alias-asesores', 'POST /alias-asesores', 'PUT /alias-asesores/:i
 declarar(['GET /metas/cumplimiento', 'GET /metas/mi-meta'], 'scopedRead');
 declarar(['GET /metas'], 'scopedReadOrAdmin'); // con campana: scoped: sin campana: admin
 declarar(['POST /metas', 'PUT /metas/:id', 'DELETE /metas/:id'], 'admin');
+// 09/12/2026 (Edwin): meta de NOTA por asesor (85 % por campaña; la cambia solo el administrador). Probado rol por rol
+// en calidad-meta-nota-09dic.test.js.
+declarar(['GET /calidad/meta-nota'], 'scopedRead');
+declarar(['GET /calidad/meta-nota/admin', 'PUT /calidad/meta-nota/campana', 'PUT /calidad/meta-nota/asesor', 'DELETE /calidad/meta-nota/asesor/:id'], 'admin');
 declarar(['GET /calidad/nivel-servicio'], 'scopedReadOrAdmin');
 declarar(['POST /calidad/nivel-servicio', 'PUT /calidad/nivel-servicio/:id', 'DELETE /calidad/nivel-servicio/:id'], 'cargaCampana'); // Fase 299
 declarar(['GET /calidad/nivel-servicio/diario'], 'scopedRead');
