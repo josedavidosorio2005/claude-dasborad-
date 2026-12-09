@@ -7,7 +7,26 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 12:10: malla de turnos del equipo de Calidad (v1.336.0)
+## Estado al 09/12/2026, 12:30: Talento humano con el logo y sin la barra de arriba (v1.337.0)
+
+- **Pedido de Edwin (09/12):**
+  - quitar el encabezado que repite «InConexion · Módulo de gestión humana»;
+  - poner el logo de InConexion con la tipografía de la marca;
+  - quitar la «X» que no lleva a ninguna parte.
+- **Decisiones del usuario (09/12):**
+  - la «X» es la de la barra blanca de SinCo arriba, que repetía «⌂ Menú principal»: salen la barra entera y la «X»;
+  - el logo es el oficial (`public/img/marca/logo-horizontal-blanco.png`). En `public/` no había ninguna «O» con
+    degradado.
+- **Qué cambió:**
+  - el logo reemplaza el texto «InConexion» del menú, con «Módulo de Gestión Humana» en Quicksand;
+  - el Panel ya no lleva «InConexion · Gestión Humana»;
+  - sin barra ni «×» (la salida es «⌂ Menú principal»);
+  - el aviso de los soportes adjuntos, si aplica, va al pie del menú.
+- Todo sale del generador; el HTML no se editó a mano.
+- **Pruebas:** `gh-logo-sin-barra-09dic.test.js` (5) y las de Talento humano (GH1 a GH6). Revisión local en Brave a
+  1440, 768 y 375 px: 0 errores, sin desbordes.
+- **#1117 (malla del equipo de Calidad):** mergeado a las 12:10.
+
 
 - **Pedido de Edwin (09/12, urgente):** armar desde su cuenta la malla del equipo de Calidad, desde el 5 de diciembre,
   y que cada persona de Calidad vea la suya al entrar.

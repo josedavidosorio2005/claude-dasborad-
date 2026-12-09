@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.337.0 — 09/12/2026
+
+- **Talento humano, más limpio y con el logo.** Arriba del menú ahora va el **logo de InConexion**, con «Módulo de
+  Gestión Humana» en la letra de la marca. El Panel ya no repite «InConexion · Gestión Humana» y salió la barra blanca
+  de arriba con su «×»: para salir se usa **«⌂ Menú principal»**, como antes. El aviso de los soportes adjuntos, si
+  aplica, pasó al pie del menú. No cambia ningún dato.
+
 ## 1.336.0 — 09/12/2026
 
 - **Malla de turnos del equipo de Calidad.** En «Malla de turnos», el administrador ve ahora, además de las campañas,

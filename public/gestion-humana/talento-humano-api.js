@@ -207,7 +207,12 @@ function ghArrancar() {
     window.ghArchivos = function (idbLocal) {
       return ghCrearArchivos({ api: api, local: idbLocal, activo: activos, aBase64: _ghABase64, deBase64: _ghDeBase64 });
     };
-    try { var barra = padre.document.getElementById('th-aviso'); if (barra) { barra.textContent = activos ? GH_AVISO_BARRA.activos : GH_AVISO_BARRA.apagados; barra.hidden = !barra.textContent; } } catch (e) { /* nada */ }
+    // 09/12 (Edwin): sin la barra de SinCo arriba; el aviso de los soportes va al pie del menú de la app.
+    try {
+      var texto = activos ? GH_AVISO_BARRA.activos : GH_AVISO_BARRA.apagados;
+      var pie = document.querySelector('aside .foot');
+      if (pie && texto) { var p = document.createElement('p'); p.className = 'foot-aviso'; p.textContent = texto; pie.appendChild(p); }
+    } catch (e) { /* nada */ }
     var s = document.createElement('script');
     s.src = 'talento-humano-app.js' + (location.search || '');
     s.onload = function () {

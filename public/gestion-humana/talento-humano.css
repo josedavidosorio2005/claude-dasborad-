@@ -418,3 +418,9 @@ tr.cc-cur td{background:rgba(60,160,220,.06)}tr.cc-ret td{background:rgba(239,11
   .btn,.filters input,.filters select,select.btn{min-height:44px;box-sizing:border-box}
   .btn.sm,.btn.ic{min-width:44px;justify-content:center}
 }
+/* SinCo (09/12): logo de InConexion y tipografía de la marca. */
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/quicksand-latin-500.woff2') format('woff2')}
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/quicksand-latin-700.woff2') format('woff2')}
+.brand-logo{display:block;width:170px;max-width:100%;height:auto;margin-bottom:8px}
+.brand span{font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:500;font-size:13px;letter-spacing:.2px}
+.foot-aviso{margin:8px 0 0;color:var(--muted)}
