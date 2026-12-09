@@ -18,6 +18,7 @@ servidor `wv0063`. Por ahora no es permanente: Jhojan la deja permanente.
 | `/inconexion/prod/WOLKVOX_HLM_SERVIDOR` | String | `wv0063` |
 | `/inconexion/prod/WOLKVOX_HLM_REAL_ACTIVO` | String | `0` hasta el OK; `1` enciende |
 | `/inconexion/prod/WOLKVOX_HLM_REAL_MODULOS` | String | `flujo,cdr` (y `whatsapp,whatsapp_nivel` cuando haya colas) |
+| `/inconexion/prod/WOLKVOX_HLM_PRUEBA_DIA` | String | solo durante la prueba de un día: ese día (`AAAA-MM-DD`); después se borra |
 
 El servidor lee todo lo que empieza por `WOLKVOX_` (`server/secrets.js`), y el interruptor y la lista los lee frescos
 antes de cada corrida (`wolkvox-auto.js`). Por eso no hace falta tocar `deploy.yml` ni redesplegar para encender o
@@ -88,6 +89,15 @@ El tope es de **2.800 consultas al día por el token de HLM**, aparte de ORLANT,
    - «Ejecutar ahora» del 01/12 a ayer, una sede por vez;
    - comparar en solo lectura con la carga manual de diciembre (llamadas, contestadas, abandono, espera y AHT).
 6. Al día siguiente a las 7:00, la primera corrida automática. Se revisa en el Historial.
+
+**Prueba de un día, sin encender (decisión del usuario, 09/12/2026):**
+- Antes del paso 5, «Ejecutar ahora» puede pedir UN día de este mes, hasta ayer, con `{"campana": <sede>,
+  "modulo": "todos", "dia": "AAAA-MM-DD"}`.
+- **No usa `WOLKVOX_HLM_REAL_ACTIVO`:** solo corre si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese mismo día (lo crea y lo
+  borra el usuario). Con otro valor o sin el parámetro, responde 409 y no consulta.
+- Son 2 consultas por sede (`skill_1` y `cdr_1`; sin colas, WhatsApp no consulta). Hay respaldo antes de reemplazar.
+- Hay una espera de 10 minutos entre una sede y la otra.
+- El programador de las 7:00 sigue apagado.
 
 **Apagar en cualquier momento,** sin redesplegar:
 `aws ssm put-parameter --name /inconexion/prod/WOLKVOX_HLM_REAL_ACTIVO --type String --value 0 --overwrite`.

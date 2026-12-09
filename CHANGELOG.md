@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.342.0 — 09/12/2026
+
+- **Hospital La María por API: prueba de un solo día, sin encender la consulta automática.** El administrador puede
+  pedir a Wolkvox UN día de este mes (hasta ayer) para una sede, y comparar el resultado con la carga manual.
+- Solo funciona si el usuario deja en la configuración del servidor ese mismo día; si no, no consulta nada.
+- La consulta automática de las 7:00 sigue apagada.
+
 ## 1.341.0 — 09/12/2026
 
 - **Calidad: «Canal auditado» en todas las plantillas.** Al calificar hay que elegir siempre el canal: **Llamada,

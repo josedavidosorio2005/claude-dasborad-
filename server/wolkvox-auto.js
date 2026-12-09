@@ -118,12 +118,30 @@ function planTanda(mes, desde, hasta, ahora) {
 }
 // El plan de una corrida: el mes pedido (opts.mes) o el normal (mes en curso hasta ayer).
 // Fase A24: recortado al corte del destino (el MOBILIZE real: solo desde 2026-11, Fase A29).
+// HLM (decisión del usuario, 09/12/2026): plan de UN día del mes en curso, hasta ayer, para la prueba con «Ejecutar
+// ahora» (solo destinos con `pruebaDia`, respetando su corte). null si no vale. El candado (el parámetro de SSM con ese
+// mismo día) lo revisa ejecutarAhora.
+function planDiaPrueba(dest, dia, ahora) {
+  const d = D.destino(dest);
+  if (!d.pruebaDia || typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
+  const t = new Date(dia + 'T12:00:00Z');
+  if (isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== dia) return null;
+  const hoy = fechaLimitesHoyColombia(ahora);
+  if (dia >= hoy || dia.slice(0, 7) !== hoy.slice(0, 7)) return null;
+  const p = D.recortarPlan(d, [{ mes: dia.slice(0, 7), dias: [dia], desde: dia, hasta: dia }]);
+  return p.length ? p : null;
+}
 function planDe(opts) {
   // Fase A30: hueco del real (lista cerrada HUECOS_REAL): el mes pedido completo, solo para el real y
   // solo si (mes, pestaña) está en la lista. No pasa por el corte de 2026-11 (es un mes anterior).
   if (opts && opts.huecoReal) {
     if (D.destino(opts.destino).clave !== 'real' || !D.huecoPermitido(opts.mes, opts.huecoReal)) return [];
     return planMes(opts.mes, opts.ahora) || [];
+  }
+  // HLM (09/12/2026): la prueba de un día del mes en curso (desde = hasta, destino con `pruebaDia`).
+  if (opts && opts.mes && opts.desde && opts.desde === opts.hasta && opts.destino && D.destino(opts.destino).pruebaDia) {
+    const p = planDiaPrueba(opts.destino, opts.desde, opts.ahora);
+    if (p && p[0].mes === opts.mes) return p;
   }
   // Fase N15: tanda de días de un mes cerrado («Ejecutar ahora» por tandas).
   if (opts && opts.mes && (opts.desde || opts.hasta)) return D.recortarPlan(opts.destino, planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) || []);
@@ -488,14 +506,24 @@ async function ejecutarAhora(opts) {
     if (!dest.interna && !dest.ejecutarAhora) return { estado: 'no_permitido' }; // Fase N15: + ORLANT real
     if (dest.pararEn403 && hubo403Hoy(opts.db, dest, opts.ahora)) return { estado: 'bloqueada_403' };
     let activo = false;
-    // Cada réplica exige SU interruptor para todo (también para un módulo suelto).
-    try { activo = await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor); } catch (e) { return { estado: 'sin_interruptor' }; }
+    if (opts.diaPrueba) {
+      // HLM (decisión del usuario, 09/12/2026): la prueba de un día no usa el interruptor; exige que el parámetro del
+      // destino (WOLKVOX_HLM_PRUEBA_DIA, leído fresco de SSM) traiga ESE MISMO día.
+      if (!planDiaPrueba(dest, opts.diaPrueba, opts.ahora) || opts.mes !== opts.diaPrueba.slice(0, 7) || opts.desde !== opts.diaPrueba || opts.hasta !== opts.diaPrueba) return { estado: 'no_permitido' };
+      let v;
+      try { v = await (opts.leerValor || leerValor)(env, dest.pruebaDia); } catch (e) { return { estado: 'sin_interruptor' }; }
+      if (String(v == null ? '' : v).trim() !== opts.diaPrueba) return { estado: 'sin_prueba_dia' };
+      activo = true;
+    } else {
+      // Cada réplica exige SU interruptor para todo (también para un módulo suelto).
+      try { activo = await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor); } catch (e) { return { estado: 'sin_interruptor' }; }
+    }
     if (!activo) return { estado: 'apagada' };
     if (opts.modulo && opts.modulo !== 'todos' && !D.moduloPermitido(dest, opts.modulo)) return { estado: 'no_permitido' };
     // Fase A20: `mes` (AAAA-MM, un mes pasado completo) cambia el plan; la etiqueta lo dice.
     // Revisión 02/12/2026: la tanda dice sus días REALES (planTanda), no lo que se pidió («2026-09-31» no existe).
     const tanda = opts.mes && (opts.desde || opts.hasta) ? planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) : null;
-    const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
+    const etiqueta = opts.diaPrueba ? 'Ejecutar ahora (prueba de un día, ' + opts.diaPrueba + ')' : 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
     const correrFlujo = (extra) => correrUnaVez(Object.assign({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
       franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, destino: dest, dormir: opts.dormir,
@@ -759,7 +787,7 @@ function estado(db, env, destino) {
 }
 
 module.exports = {
-  OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
+  OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
   leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,
