@@ -110,7 +110,7 @@ test('pantalla: tarjeta «Mi malla» para Calidad, botón en su módulo y ventan
   for (const r of ['ASESOR', 'SUPERVISOR', 'REPORTES', 'GERENCIA']) assert.ok(!keys(r, false).includes('mimalla'), r);
   assert.ok(!keys('ADMIN', true).includes('mimalla'));
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /id="modal-malla-mia"[\s\S]{0,400}id="malla-mia-calidad"/);
+  assert.match(html, /id="modal-malla-mia"[\s\S]{0,1500}id="malla-mia-calidad"/);
   assert.match(html, /id="cal-btn-mi-malla" onclick="mallaMiaAbrir\(\)">Mi malla<\/button>/);
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'malla.js'), 'utf8');
   assert.match(js, /async function mallaMiaAbrir\(\)/);

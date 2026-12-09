@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.339.0 — 09/12/2026
+
+- **El logo de InConexion en todos los módulos.** Ahora también lo llevan, arriba del título: Calidad, Centro de
+  cargas, Gestión STA, ORLANT · Tablero nuevo, Equidad profesionales, Gerencia, Supervisión individual, Malla de
+  turnos, Mi malla y Sugerencias / Tickets. En las ventanas claras va el logo de color, y en el tema oscuro, el blanco.
+  No cambia ninguna función ni ningún dato.
+
 ## 1.338.0 — 09/12/2026
 
 - **Inventario de sistemas con el logo.** Arriba, siempre a la vista, va ahora el **logo de InConexion** con el

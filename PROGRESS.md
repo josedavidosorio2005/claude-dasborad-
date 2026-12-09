@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.338.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.339.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -16,7 +16,10 @@ narrativo de cada fase, fase por fase, vive en
   Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). **Medido en producción a las
   10:57** (Brave, solo lectura): la lectura completa pesa 8,3 MB de JSON (378 KB por la red, 423 ms de servidor) y la
   parcial, 7,9 KB (2 KB, ~90 ms); volver a abrir, ~160 ms.
-- **Inventario de sistemas con el logo (v1.338.0, 09/12; pedido de Edwin):** logo oficial y título «Inventario
+- **Logo de InConexion en todos los módulos (v1.339.0, 09/12; OK del usuario):** los 9 que faltaban (Calidad,
+  Centro de cargas, Gestión STA, Tablero nuevo, Equidad, Gerencia, Supervisión individual, Malla y Mi malla, Tickets),
+  arriba del título. El HTML de Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo.
+- **Inventario de sistemas con el logo (#1119, v1.338.0, 09/12; pedido de Edwin):** logo oficial y título «Inventario
   Sistemas» arriba, siempre visibles, y logo en el menú lateral. Sin la barra blanca de arriba ni el texto del Panel
   general. Regla nueva de Edwin: todos los módulos llevan el logo; los que faltan están en `docs/pendientes.md`.
 - **Talento humano con el logo y sin la barra de arriba (#1118, v1.337.0, 09/12; pedido de Edwin):** logo oficial de
@@ -944,7 +947,8 @@ mismo orden):
 - Tablero — aviso «No se pudo cargar, intenta de nuevo» con Reintentar cuando la API falla, distinto del «Sin datos» real; también en la exportación (#1116, v1.335.1, 2026-12-09)
 - Malla — «Equipo Calidad»: el administrador arma la malla de las personas con rol CALIDAD y cada una ve su turno en «Mi malla» (#1117, v1.336.0, 2026-12-09)
 - Talento humano — logo de InConexion en el menú, sin el encabezado repetido ni la barra de arriba con «×» (#1118, v1.337.0, 2026-12-09)
-- Inventario de sistemas — logo de InConexion y título «Inventario Sistemas» arriba, sin la barra ni el texto del Panel; módulos sin logo anotados (v1.338.0, 2026-12-09)
+- Inventario de sistemas — logo de InConexion y título «Inventario Sistemas» arriba, sin la barra ni el texto del Panel; módulos sin logo anotados (#1119, v1.338.0, 2026-12-09)
+- Logo de InConexion en los 9 módulos que faltaban, sin cambiar funciones ni datos (v1.339.0, 2026-12-09)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
