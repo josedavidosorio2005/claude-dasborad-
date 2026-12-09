@@ -338,6 +338,22 @@ X('function draw4(){', [
   'function draw4(){if($("g4p").value==="d")return draw4dia();$("g4ml").hidden=true;',
 ].join('\n'), 1);
 
+// ── 09/12/2026 (lentitud de SURA): la misma vista con menos trabajo al abrir. No cambia ningún dato ni ningún número.
+//  1) Un solo formateador de números: antes se creaba un Intl.NumberFormat por cada número que se pintaba
+//     (unos 110 ms por apertura, medido con el perfilador en producción). Mismo resultado: «es-CO», sin opciones.
+//  2) «Detalle de ventas» (drawDvIni) y «Base inicial» (drawIni) leen el filtro de campaña una vez, no una vez por
+//     registro de la base inicial (miles por mes).
+//  3) cargar() anota con qué año dibujó todo (PINTADO). Al abrir, sura-televentas.js llama anio() con ese mismo
+//     año (stvAnioPreparar) y se dibujaba todo otra vez, igual: ahora anio() con el año ya dibujado solo pinta las
+//     metas (como antes). Con otro año, o si cargar() no terminó, dibuja todo como siempre.
+X('const fmt=n=>new Intl.NumberFormat("es-CO").format(Math.round(n));', 'const NFCO=new Intl.NumberFormat("es-CO"),fmt=n=>NFCO.format(Math.round(n)); // 09/12/2026: un solo formateador', 1);
+X('function drawDvIni(){\n  const ks=MKF().filter(k=>INI()[k]);', 'function drawDvIni(){\n  const CFV=$("cf").value; // 09/12/2026: el filtro de campaña se lee una vez\n  const ks=MKF().filter(k=>INI()[k]);', 1);
+X('d.ids.forEach((id,i)=>{if($("cf").value&&camp.get(id)!==$("cf").value)return;', 'd.ids.forEach((id,i)=>{if(CFV&&camp.get(id)!==CFV)return;', 1);
+X('function drawIni(){\n  const ks=MKF().filter(k=>INI()[k]);', 'function drawIni(){\n  const CFV=$("cf").value; // 09/12/2026: el filtro de campaña se lee una vez\n  const ks=MKF().filter(k=>INI()[k]);', 1);
+X('d.ids.forEach((id,i)=>{const cp=camp.get(id);if($("cf").value&&cp!==$("cf").value)return;', 'd.ids.forEach((id,i)=>{const cp=camp.get(id);if(CFV&&cp!==CFV)return;', 1);
+X('const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;', 'PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;', 1);
+X('  agFixDB();renderMonths();renderEst();renderIni();refresh();\n  return R;', '  agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR; // 09/12/2026: año con el que quedó dibujado\n  return R;', 1);
+
 {
   // sin imprimir contexto (podria traer datos): solo cual quedo
   const m = js.match(/SEED|save\(\)|idb\(|origPut|origDel|load\(\)|document\.body\.classList/i);
@@ -392,12 +408,14 @@ ${LIMPIAR}
 function stvCrearApp(ROOT, API, ABIERTO){
 const BLOQUEO = {}; // el overlay de la plataforma ya bloquea el scroll del fondo
 let PERM = null;
+let PINTADO = null; // 09/12/2026: año con el que cargar() o anio() dibujaron todo (null: hay que dibujar)
 ${js.trim()}
 
 // leer: las 3 lecturas de Excel del HTML, para las pruebas con archivos sinteticos.
 // Fase 359: años con bases (todas) y elegir el año que se ve; los meses de otros años no se mezclan.
 function anios(){return [...new Set(MKT().map(k=>k.slice(0,4)))].sort()}
-function anio(a){if(a===undefined)return YEAR;const n=Number(a);if(!(n>=2000&&n<=2099))return YEAR;YEAR=n;renderMonths();renderEst();renderIni();refresh();try{renderMetas();renderMetaA()}catch(e){}return YEAR}
+// 09/12/2026: con el año que ya está dibujado no se vuelve a dibujar todo (al abrir pasaba dos veces seguidas).
+function anio(a){if(a===undefined)return YEAR;const n=Number(a);if(!(n>=2000&&n<=2099))return YEAR;if(n!==YEAR||PINTADO!==n){YEAR=n;renderMonths();renderEst();renderIni();refresh();PINTADO=n}try{renderMetas();renderMetaA()}catch(e){}return YEAR}
 return { cargar: cargar, anios: anios, anio: anio, leer: { parseBook: parseBook, parseIni: parseIni, parseEst: parseEst } };
 }
 

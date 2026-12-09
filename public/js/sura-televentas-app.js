@@ -41,6 +41,7 @@ function stvLimpiarTexto(o) {
 function stvCrearApp(ROOT, API, ABIERTO){
 const BLOQUEO = {}; // el overlay de la plataforma ya bloquea el scroll del fondo
 let PERM = null;
+let PINTADO = null; // 09/12/2026: año con el que cargar() o anio() dibujaron todo (null: hay que dibujar)
 const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 let YEAR=2026; // Fase 359: el año lo elige el encabezado de la plataforma (anio())
 let DB={}; // {"2026-09":{file,at,rows:[[agente,fecha,cant,prod,producto]]}}
@@ -50,7 +51,7 @@ const $=id=>ROOT.getElementById(id);
 const esc=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 // Fase 218: el recuadro emergente nunca se sale de la pantalla (8 px de margen).
 const tipPos=(m,x,y)=>{x=Math.max(8,Math.min(x,innerWidth-m.offsetWidth-8));y=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-8));m.style.left=x+"px";m.style.top=y+"px"};
-const fmt=n=>new Intl.NumberFormat("es-CO").format(Math.round(n));
+const NFCO=new Intl.NumberFormat("es-CO"),fmt=n=>NFCO.format(Math.round(n)); // 09/12/2026: un solo formateador
 const money=n=>"$"+fmt(n);
 const pretty=s=>String(s||"Sin agente").replace(/_/g," ").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 
@@ -1006,6 +1007,7 @@ const INIF=[
 ];
 let INID="pct";
 function drawIni(){
+  const CFV=$("cf").value; // 09/12/2026: el filtro de campaña se lee una vez
   const ks=MKF().filter(k=>INI()[k]);
   const avail=INIF.filter(F=>ks.some(k=>INI()[k].cols.some(c=>F.m(c.k))));if(!avail.some(F=>F.id===INID)&&avail.length)INID=avail[0].id;
   $("inidim").innerHTML=avail.map(F=>`<button class="btn${F.id===INID?" on":""}" type="button" data-i="${F.id}">${F.t}</button>`).join("");
@@ -1014,7 +1016,7 @@ function drawIni(){
   ks.forEach(k=>{const d=INI()[k],c=d.cols.find(c=>F.m(c.k));if(!c)return;
     const sold=new Map();rowsOf(k).forEach(r=>{if(r[11])sold.set(r[11],(sold.get(r[11])||0)+r[2])});
     const p=DB[k]&&DB[k].pr,camp=new Map();if(p&&p.K)p.ids.forEach((id,j)=>camp.set(id,p.K[p.k[j]]));
-    d.ids.forEach((id,i)=>{const cp=camp.get(id);if($("cf").value&&cp!==$("cf").value)return;const raw=c.n?c.n[i]:c.V[c.x[i]],n=F.f(raw);let o=M.get(n);if(!o){o={n,reg:0,v:0};M.set(n,o)}o.reg++;TR++;const v=sold.get(id)||0;o.v+=v;TV+=v})});
+    d.ids.forEach((id,i)=>{const cp=camp.get(id);if(CFV&&cp!==CFV)return;const raw=c.n?c.n[i]:c.V[c.x[i]],n=F.f(raw);let o=M.get(n);if(!o){o={n,reg:0,v:0};M.set(n,o)}o.reg++;TR++;const v=sold.get(id)||0;o.v+=v;TV+=v})});
   let L=[...M.values()];L.forEach(o=>o.ef=o.reg?o.v/o.reg:0);
   if(F.ord)L.sort((a,b)=>{const x=F.ord(a.n),y=F.ord(b.n);return (x<0?99:x)>(y<0?99:y)?1:-1});else L.sort((a,b)=>b.reg-a.reg);
   const P=L.filter(o=>o.reg>=200).map(o=>o.ef),best=L.filter(o=>o.reg>=200).sort((a,b)=>b.ef-a.ef)[0];
@@ -1029,6 +1031,7 @@ $("inidim").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 
 /* ---------- Detalle ventas › datos de la base inicial ---------- */
 function drawDvIni(){
+  const CFV=$("cf").value; // 09/12/2026: el filtro de campaña se lee una vez
   const ks=MKF().filter(k=>INI()[k]);
   const R=rows(true),FS=["dep","ciu","sexo","ec","oc","ing","saldo","pct"].map(id=>INIF.find(F=>F.id===id)),COL={dep:"#1f6feb",ciu:"#8b5cf6",sexo:"#e255a1",ec:"#a05cd6",oc:"#2aa6c9",ing:"#12a37f",saldo:"#c9a227",pct:"#e5833b"};
   const KP={};DVD=[];
@@ -1037,7 +1040,7 @@ function drawDvIni(){
       gdata(dim).forEach(x=>{if(!x.reg&&!x.v)return;const n=x.n[0]==="("?x.n:pretty(x.n);M.set(n,{n,reg:x.reg,v:x.v,p:x.p,ag:AG[x.n]||{},pr:PG[x.n]||{}});TR+=x.reg;TV+=x.v;TP+=x.p})}
     else ks.forEach(k=>{const d=INI()[k],c=d.cols.find(c=>F.m(c.k));if(!c)return;const sold=new Map();R.forEach(r=>{if(r.k!==k||!r[11])return;const o=sold.get(r[11])||{v:0,p:0,ag:{},pr:{}};o.v+=r[2];o.p+=r[3];const a=r[0]||"";o.ag[a]=(o.ag[a]||0)+r[2];const pn=prodName(r[4]);o.pr[pn]=(o.pr[pn]||0)+r[2];sold.set(r[11],o)});
       const p=DB[k]&&DB[k].pr,camp=new Map();if(p&&p.K)p.ids.forEach((id,j)=>camp.set(id,p.K[p.k[j]]));
-      d.ids.forEach((id,i)=>{if($("cf").value&&camp.get(id)!==$("cf").value)return;const n=F.f(c.n?c.n[i]:c.V[c.x[i]]);let o=M.get(n);if(!o){o={n,reg:0,v:0,p:0,ag:{},pr:{}};M.set(n,o)}o.reg++;TR++;const sv=sold.get(id);if(sv){o.v+=sv.v;o.p+=sv.p;TV+=sv.v;TP+=sv.p;for(const a in sv.ag)o.ag[a]=(o.ag[a]||0)+sv.ag[a];for(const q in sv.pr)o.pr[q]=(o.pr[q]||0)+sv.pr[q]}})});
+      d.ids.forEach((id,i)=>{if(CFV&&camp.get(id)!==CFV)return;const n=F.f(c.n?c.n[i]:c.V[c.x[i]]);let o=M.get(n);if(!o){o={n,reg:0,v:0,p:0,ag:{},pr:{}};M.set(n,o)}o.reg++;TR++;const sv=sold.get(id);if(sv){o.v+=sv.v;o.p+=sv.p;TV+=sv.v;TP+=sv.p;for(const a in sv.ag)o.ag[a]=(o.ag[a]||0)+sv.ag[a];for(const q in sv.pr)o.pr[q]=(o.pr[q]||0)+sv.pr[q]}})});
     let L=[...M.values()];L.forEach(o=>o.ef=o.reg?o.v/o.reg:0);
     if(F.ord)L.sort((a,b)=>{const x=F.ord(a.n),y=F.ord(b.n);return (x<0?99:x)>(y<0?99:y)?1:-1});else if(F.id==="dep"||F.id==="ciu")L.sort((a,b)=>((b.reg>=200)-(a.reg>=200))||b.ef-a.ef||b.v-a.v);else L.sort((a,b)=>b.reg-a.reg);
     const LF=L;let extra="",tot=L.length;if((F.id==="dep"||F.id==="ciu")&&!DVX.has(F.id)&&L.length>10)L=L.slice(0,10);if(false){const r=L.slice(15),o={n:`Otras ${r.length} ciudades`,reg:0,v:0,p:0,ag:{},pr:{}};r.forEach(x=>{o.reg+=x.reg;o.v+=x.v;o.p+=x.p;for(const a in x.ag)o.ag[a]=(o.ag[a]||0)+x.ag[a];for(const q in x.pr)o.pr[q]=(o.pr[q]||0)+x.pr[q]});o.ef=o.reg?o.v/o.reg:0;o.otras=true;L=L.slice(0,15).concat([o])}
@@ -1319,11 +1322,11 @@ ROOT.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{CURTAB=
 }));
 
 async function cargar(){ // Fase 215: todo sale de la API (resumen + cada base por mes)
-  const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;
+  PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;
   DB={};if(cfg.metas)DB.__metas=cfg.metas;if(cfg.metasI)DB.__metasI=cfg.metasI;if(cfg.agc)DB.__agc=cfg.agc;if(cfg.dic)DB.__dic=cfg.dic;if(cfg.tip)DB.__tip=cfg.tip;AGALIAS=cfg.agalias||{};
   const L=R.bases.slice();
   await Promise.all([0,1,2,3].map(async()=>{while(L.length){const b=L.shift(),d=stvLimpiarTexto(await API.base(b.tipo,b.mes));if(b.tipo==="ventas")DB[b.mes]=d;else if(b.tipo==="inicial")INI()[b.mes]=d;else EST()[b.mes]=d}}));
-  agFixDB();renderMonths();renderEst();renderIni();refresh();
+  agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR; // 09/12/2026: año con el que quedó dibujado
   return R;
 }
 
@@ -1334,7 +1337,8 @@ async function cargar(){ // Fase 215: todo sale de la API (resumen + cada base p
 // leer: las 3 lecturas de Excel del HTML, para las pruebas con archivos sinteticos.
 // Fase 359: años con bases (todas) y elegir el año que se ve; los meses de otros años no se mezclan.
 function anios(){return [...new Set(MKT().map(k=>k.slice(0,4)))].sort()}
-function anio(a){if(a===undefined)return YEAR;const n=Number(a);if(!(n>=2000&&n<=2099))return YEAR;YEAR=n;renderMonths();renderEst();renderIni();refresh();try{renderMetas();renderMetaA()}catch(e){}return YEAR}
+// 09/12/2026: con el año que ya está dibujado no se vuelve a dibujar todo (al abrir pasaba dos veces seguidas).
+function anio(a){if(a===undefined)return YEAR;const n=Number(a);if(!(n>=2000&&n<=2099))return YEAR;if(n!==YEAR||PINTADO!==n){YEAR=n;renderMonths();renderEst();renderIni();refresh();PINTADO=n}try{renderMetas();renderMetaA()}catch(e){}return YEAR}
 return { cargar: cargar, anios: anios, anio: anio, leer: { parseBook: parseBook, parseIni: parseIni, parseEst: parseEst } };
 }
 

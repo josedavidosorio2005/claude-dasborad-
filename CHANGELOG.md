@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.4 — Diciembre 2026
+
+- **SURA Televentas abre más rápido:** al abrir, el tablero se dibujaba dos veces seguidas igual; ahora se dibuja una
+  sola vez. También se aceleró cómo se escriben los números y el «Detalle de ventas». En una prueba con bases inventadas
+  del mismo tamaño, abrirlo pasó de unos 0,72 s a 0,47 s. No cambia ningún dato ni ningún número de lo que se ve.
+
 ## v1.334.3 — Diciembre 2026
 
 - **Consulta automática de Wolkvox en festivos (ORLANT y Clínica Aurora):** el 8 de diciembre (festivo) la corrida de las
