@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.334.3 — Diciembre 2026
+
+- **Consulta automática de Wolkvox en festivos (ORLANT y Clínica Aurora):** el 8 de diciembre (festivo) la corrida de las
+  7:00 marcó como error «No conectadas» y «Nivel de servicio de WhatsApp». No faltaba nada: ese día nadie contestó llamadas
+  ni WhatsApp, y Wolkvox responde así cuando no tiene nada que entregar. Desde ahora, un día con llamadas pero ninguna
+  contestada (y ningún WhatsApp contestado) queda en el Historial como «sin llamadas ni WhatsApp contestados», sin error y
+  sin cambiar ningún dato. Si ese día hubo algo contestado, sigue apareciendo como error.
+
 ## v1.334.2 — Diciembre 2026
 
 - **Tableros, primera apertura después de una carga de datos:** ORLANT y Clínica Aurora ya no esperan unos segundos la primera
