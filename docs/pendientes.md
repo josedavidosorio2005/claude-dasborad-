@@ -7,6 +7,32 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 10:10: Gestión STA con lectura parcial (producción 1.334.5)
+
+- **#1112 (v1.334.5):** Gestión STA ya no descarga los ~7,1 MB de casos después de cada acción del supervisor; pide
+  solo lo que cambió (`GET /api/orlant/sta/estado?desde=<rev>&epoca=<época>`).
+  - Cada cambio de `sta_casos` y `sta_gestiones` lo anota un disparador en la tabla nueva `sta_cambios`: solo campaña,
+    número de autorización y tipo de cambio, nunca datos del caso. Guarda los últimos 100.000 y no cuenta para
+    `datos_version`.
+  - Si no se puede leer por partes, devuelve el estado completo, como antes. Pasa con un `rev` inválido, futuro o ya
+    podado, con otra `epoca` (otro arranque del servidor) o con más de 20.000 casos cambiados.
+  - El HTML de Edwin no se toca: el cambio va en el generador (`scripts/orlant/generar-sta.js`) y en el envoltorio
+    (`public/js/orlant-sta.js`). La vista de la asesora y la del cliente no cambian.
+  - **Local** (7.000 casos inventados, 7,29 MB; tiempos de servidor, mediana):
+
+    | Lectura del supervisor | Antes | Ahora |
+    | --- | --- | --- |
+    | Sin cambios | 7,29 MB · 237 ms | 0,00 MB · 12 ms |
+    | Después de asignar 200 casos | 7,29 MB · 237 ms | 0,21 MB · 20 ms |
+    | Primera apertura o después de un deploy | 7,29 MB | 7,29 MB (completa) |
+
+  - Pruebas: `sta-estado-parcial-09dic.test.js` (7); suite del servidor 4.013 de 4.014 (1 omitida: SURA byte a byte,
+    que necesita el HTML de Edwin).
+  - Mergeado a las 9:52 con `--match-head-commit`; CI y deploy en verde; `/api/health` dice 1.334.5.
+  - **Falta:** medirlo en producción con Brave y en solo lectura (lectura completa y después la parcial: bytes y ms),
+    lejos del deploy. En la misma sesión, medir otra vez las 4 pestañas de ORLANT que salieron lentas en frío (ver
+    abajo).
+
 ## Estado al 09/12/2026, 9:30: revisión del miércoles (producción 1.334.4)
 
 - **Corridas de las 7:00** (Historial, solo lectura). ORLANT corre 6 módulos y la Aurora real 5; `lineas_internas` no

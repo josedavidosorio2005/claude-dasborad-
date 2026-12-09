@@ -25110,3 +25110,50 @@ producción.
 - el AHT de WhatsApp (Edwin, ⛔);
 - medir otra vez las pestañas lentas lejos de un deploy;
 - el peso de las bases de SURA (propuestas).
+
+## 09/12/2026 (miércoles), media mañana: Gestión STA con lectura parcial (#1112, v1.334.5)
+
+**Qué pasaba.** Después de cada acción del supervisor (asignar, devolver, pasar, regresar, cargar una base, actualizar
+estados o cambiar tipificaciones), Gestión STA de ORLANT volvía a pedir `GET /api/orlant/sta/estado` completo: unos
+**7,1 MB** de JSON con todos los casos.
+
+**Qué cambió.**
+- **Servidor** (`server/orlant-sta.js`, `server/routes/orlant-sta.js`):
+  - tabla nueva `sta_cambios`, llenada por disparadores de `sta_casos` y `sta_gestiones` (valen para cualquier ruta,
+    carga o migración). Solo guarda campaña, número de autorización y tipo de cambio, nunca datos del caso; se poda sola
+    a los últimos 100.000 y no cuenta para `datos_version`;
+  - `GET /estado?desde=<rev>&epoca=<época>` (solo la vista del supervisor) responde `parcial: true` con los casos que
+    cambiaron (mismo formato y orden que la lectura completa), `borrados` y `mover`;
+  - con un `rev` inválido, futuro o podado, otra `epoca` (otro arranque) o más de 20.000 casos cambiados, responde el
+    estado completo, como antes.
+- **App:** el HTML de Edwin (`docs/orlant/sta/Gestion_STA.html`) no se toca. El cambio va en el generador
+  (`scripts/orlant/generar-sta.js`, que regenera `public/js/orlant-sta-app.js`) y en el envoltorio
+  (`public/js/orlant-sta.js`). La app guarda `rev` y `epoca`, mezcla lo que cambió en `S.casos` con el mismo orden de
+  claves y, si no puede mezclar, pide todo. Las vistas de la asesora y del cliente no cambian.
+
+**Medición local** (base temporal con 7.000 casos inventados de 20 columnas; tiempos de servidor, mediana):
+
+| Lectura del supervisor | Antes (siempre completa) | Ahora |
+| --- | --- | --- |
+| Sin cambios desde la última | 7,29 MB · 237 ms | 0,00 MB · 12 ms |
+| Después de asignar 200 casos | 7,29 MB · 237 ms | 0,21 MB · 20 ms |
+| Después de asignar 200 y codificar 1 | 7,29 MB · 237 ms | 0,21 MB · 18 ms |
+| Primera apertura (o después de un deploy) | 7,29 MB | 7,29 MB (completa) |
+
+Los disparadores casi no pesan en una carga: 7.000 casos en 329 ms; con 10.000, 361 ms antes y 368 ms ahora.
+
+**Pruebas.**
+- `server/tests/sta-estado-parcial-09dic.test.js` (7): corre la lectura de la app publicada contra la ruta real y,
+  después de cada acción, la compara con una lectura completa (mismas claves, mismo orden, mismo contenido). Cubre
+  también `desde`/`epoca` inválidos, futuros o de otro arranque, la poda, `datos_version`, respuestas viejas, huecos,
+  el envoltorio y el generador.
+- Suite del servidor: 4.013 de 4.014 pasan, 1 omitida (SURA byte a byte, necesita el HTML de Edwin).
+- `faseSTA-orlant-gestion-sta-app` sigue comparando byte a byte el generador con la app publicada.
+- Revisión del diff en línea, sin `/code-review` ni subagentes.
+
+**Estado:** #1112 mergeado a las 9:52 con `--match-head-commit`; CI (Node 24, pantallas, docker-build) y deploy en
+verde; `/api/health` responde 1.334.5.
+
+**Pendiente:** medir en producción, con Brave y en solo lectura, la lectura completa y la parcial (bytes y ms), lejos
+del deploy, y en la misma sesión las 4 pestañas de ORLANT que salieron lentas en frío (Total tráfico, Agendamiento,
+Tipificación y Salida).
