@@ -16,6 +16,7 @@
 'use strict';
 
 const zlib = require('zlib');
+const crypto = require('crypto');
 
 const CAMPANA = 'ORLANT';
 const CAMPOS = ['Fecha Ingreso Sta', 'Entidad', 'Numero Autorizacion', 'Estado', 'Descripcion Cups', 'Fecha Autorizacion', 'Fecha Expiracion', 'Servicio'];
@@ -94,6 +95,58 @@ function asegurarTablas(db) {
   const cols = new Set(db.prepare('PRAGMA table_info(sta_cargas)').all().map((c) => c.name));
   if (!cols.has('eliminadaAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaAt TEXT');
   if (!cols.has('eliminadaPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaPor TEXT');
+  asegurarCambios(db);
+}
+
+// Lentitud de Gestión STA (pedido del usuario, 09/12/2026): después de cada acción la app del supervisor volvía a
+// descargar todos los casos (~7 MB de JSON). Ahora el servidor anota en sta_cambios el número de cada caso que cambia
+// (disparadores: valen para cualquier ruta, migración o carga) y /estado?desde=<rev> devuelve solo esos casos.
+//   op: 'i' alta, 'u' cambio, 'd' baja (de sta_casos) y 'g' gestión (sta_gestiones: cambia _ng y _ult).
+// La tabla no cuenta para datos_version (db.js, TABLAS_STA_SIN_VERSION): como el resto de STA, no vacía la caché de
+// los tableros. Solo guarda números de autorización, nunca datos del caso, y se poda sola: queda con los últimos
+// CAMBIOS_GUARDADOS; quien pida desde antes recibe el estado completo.
+const CAMBIOS_GUARDADOS = 100000;
+const MAX_PARCIAL = 20000; // más casos cambiados que esto: mejor el estado completo
+// Cambia en cada arranque del servidor. Si la base se restaurara de un respaldo, los números de cambio podrían repetirse
+// con otros datos: con otra época la app recibe el estado completo (una vez por arranque).
+const EPOCA = crypto.randomBytes(6).toString('hex');
+function asegurarCambios(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sta_cambios (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      numero TEXT NOT NULL,
+      op TEXT NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_casos_i AFTER INSERT ON sta_casos BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) VALUES (NEW.campana, NEW.numero, 'i');
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_casos_u AFTER UPDATE ON sta_casos BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) SELECT OLD.campana, OLD.numero, 'd' WHERE OLD.numero <> NEW.numero OR OLD.campana <> NEW.campana;
+      INSERT INTO sta_cambios (campana, numero, op) SELECT NEW.campana, NEW.numero, CASE WHEN OLD.numero <> NEW.numero OR OLD.campana <> NEW.campana THEN 'i' ELSE 'u' END;
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_casos_d AFTER DELETE ON sta_casos BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) VALUES (OLD.campana, OLD.numero, 'd');
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_gestiones_i AFTER INSERT ON sta_gestiones BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) VALUES (NEW.campana, NEW.numero, 'g');
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_gestiones_u AFTER UPDATE ON sta_gestiones BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) SELECT OLD.campana, OLD.numero, 'g' WHERE OLD.numero <> NEW.numero OR OLD.campana <> NEW.campana;
+      INSERT INTO sta_cambios (campana, numero, op) VALUES (NEW.campana, NEW.numero, 'g');
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_gestiones_d AFTER DELETE ON sta_gestiones BEGIN
+      INSERT INTO sta_cambios (campana, numero, op) VALUES (OLD.campana, OLD.numero, 'g');
+    END;
+    CREATE TRIGGER IF NOT EXISTS sta_cambios_poda AFTER INSERT ON sta_cambios WHEN NEW.seq % 1000 = 0 BEGIN
+      DELETE FROM sta_cambios WHERE seq <= NEW.seq - ${CAMBIOS_GUARDADOS};
+    END;
+  `);
+}
+// Último número de cambio (0 si nunca cambió nada). sqlite_sequence sigue aunque la poda borre filas.
+function revActual(db) {
+  const r = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'sta_cambios'").get();
+  return r ? Number(r.seq) : 0;
 }
 
 // ── utilidades (las del HTML) ──
@@ -564,6 +617,17 @@ function resumenGestiones(db, agenteId) {
   for (const r of filas) { const o = m.get(r.numero) || { n: 0 }; o.n++; o.tipi = r.tipi; o.fg = r.fg; m.set(r.numero, o); }
   return m;
 }
+// 09/12/2026 (lectura parcial): lo mismo que resumenGestiones, solo para esos números (mismo orden: fg, id).
+function resumenGestionesDe(db, numeros) {
+  const m = new Map();
+  const lista = [...numeros];
+  for (let i = 0; i < lista.length; i += 500) {
+    const parte = lista.slice(i, i + 500);
+    const filas = db.prepare(`SELECT numero, fg, tipi FROM sta_gestiones WHERE campana = ? AND numero IN (${parte.map(() => '?').join(',')}) ORDER BY fg, id`).all(CAMPANA, ...parte);
+    for (const r of filas) { const o = m.get(r.numero) || { n: 0 }; o.n++; o.tipi = r.tipi; o.fg = r.fg; m.set(r.numero, o); }
+  }
+  return m;
+}
 // Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones, en orden, para los Excel (solo el gestor).
 function todasLasGestiones(db) {
   asegurarTablas(db);
@@ -700,6 +764,48 @@ function estadoSupervisor(db) {
   return {
     casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db)), // + STA18
     agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
+    rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
+  };
+}
+// 09/12/2026 (lentitud de Gestión STA): lo que cambió desde «desde» (un rev que dio este servidor). null = no se
+// puede (rev inválido, de otro arranque del servidor o ya podado, o demasiados cambios): la ruta manda el estado completo.
+//   casos: los que cambiaron y siguen en la base, en orden de id y con el mismo formato que estadoSupervisor;
+//   borrados: los que ya no están; mover: los que entraron (nuevos o borrados y vueltos a cargar), que la app quita y
+//   vuelve a poner al final para que el orden quede igual que en el estado completo.
+// Lo demás (asesores, cargas, configuración y hora) va completo: es poco.
+function estadoSupervisorDesde(db, desde, epoca) {
+  asegurarTablas(db);
+  if (epoca !== EPOCA) return null;
+  const txt = typeof desde === 'string' || typeof desde === 'number' ? String(desde) : '';
+  if (!/^\d{1,15}$/.test(txt)) return null;
+  const d = Number(txt);
+  const rev = revActual(db);
+  if (d > rev) return null;
+  if (d < rev) {
+    const min = db.prepare('SELECT MIN(seq) AS m FROM sta_cambios').get().m;
+    if (min === null || d < Number(min) - 1) return null;
+  }
+  const ops = new Map();
+  for (const c of db.prepare('SELECT numero, op FROM sta_cambios WHERE campana = ? AND seq > ? ORDER BY seq').iterate(CAMPANA, d)) {
+    const o = ops.get(c.numero) || { entro: false };
+    if (c.op === 'i' || c.op === 'd') o.entro = true;
+    ops.set(c.numero, o);
+    if (ops.size > MAX_PARCIAL) return null;
+  }
+  const lista = [...ops.keys()];
+  const filas = [];
+  for (let i = 0; i < lista.length; i += 500) {
+    const parte = lista.slice(i, i + 500);
+    filas.push(...db.prepare(`SELECT * FROM sta_casos WHERE campana = ? AND numero IN (${parte.map(() => '?').join(',')})`).all(CAMPANA, ...parte));
+  }
+  filas.sort((a, b) => a.id - b.id);
+  const siguen = new Set(filas.map((r) => r.numero));
+  return {
+    parcial: true, desde: d, rev, epoca: EPOCA,
+    casos: conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen)),
+    borrados: lista.filter((n) => !siguen.has(n)),
+    mover: filas.filter((r) => ops.get(r.numero).entro).map((r) => r.numero),
+    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
   };
 }
 // Asesor: SOLO sus casos (pendientes, gestionados y rellamadas), sin los de nadie más.
@@ -799,4 +905,5 @@ module.exports = {
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
+  estadoSupervisorDesde, revActual, CAMBIOS_GUARDADOS, MAX_PARCIAL, EPOCA, // 09/12/2026: lectura parcial del supervisor
 };

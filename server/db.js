@@ -4101,7 +4101,8 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // una asesora codifica un caso (~300 al día; en las horas pico, una cada 1,5 a 2 minutos) y ninguna respuesta en caché las
 // lee (las rutas de STA son no-store y no están en cache-datos ni cache-opciones): antes cada codificación vaciaba la caché
 // de todos los tableros. Sus disparadores viejos se quitan al arrancar (DROP TRIGGER IF EXISTS: no toca ningún dato).
-const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones'];
+// 09/12/2026: + sta_cambios (los números de los casos que cambian, para la lectura parcial de Gestión STA).
+const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones', 'sta_cambios'];
 const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos'].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
