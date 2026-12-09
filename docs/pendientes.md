@@ -56,6 +56,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     las 00:05, 7:00 y 13:00, y no a las 00:04, 9:00, 12:59 ni 22:00). Las pruebas que usaban la réplica como campaña de
     ejemplo (W1, malla y puntualidad) la arman con un fixture neutro, solo en la base temporal. Suite del servidor:
     4.006 de 4.007 (1 omitida: SURA byte a byte).
+  - **En producción:** mergeado a las 11:06 con `--match-head-commit` y desplegado a las 11:12 (`/api/health`:
+    1.334.6). Revisado en solo lectura: el estado de Wolkvox de MOBILIZE sigue con 00:05, 7:00 y 13:00,
+    `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS`, y su última corrida es la de las 07:01 (bien). **Falta:** ver en el
+    Historial la corrida de las 13:00, la primera después del deploy.
 - **Medición en producción** (Brave, solo lectura, 10:57; sesión iniciada a mano por el usuario; 0 escrituras):
   - **Gestión STA:** la lectura completa (primera apertura) pesa 8.282,7 KB de JSON, 378 KB por la red, con 423 ms de
     servidor y 851 ms en el navegador. La parcial (volver a abrir, 3 veces) pesa 7,9 KB, 2 KB por la red, con ~90 ms

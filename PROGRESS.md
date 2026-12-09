@@ -24,8 +24,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Código de la réplica «MOBILIZE PRUEBAS API» quitado (#1114, v1.334.6, 09/12; Edwin lo autorizó):** salieron sus
   migraciones (crear, retirar y borrar), el inventario y su ruta, el respaldo de Eficacia por `replicaDe` y
   `puntualidad.guardarResumen`. **No se borró ninguna tabla ni dato**; el MOBILIZE real sigue igual (00:05, 7:00 y
-  13:00). En producción, la réplica ya no tenía fila ni datos (inventario de solo lectura, 10:58). ⛔ Quedan sin uso en
-  SSM `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` (borrarlos lo decide el usuario).
+  13:00). En producción, la réplica ya no tenía fila ni datos (inventario de solo lectura, 10:58). Desplegado a las
+  11:12 (1.334.6); falta ver la corrida de las 13:00 del MOBILIZE real en el Historial. ⛔ Quedan sin uso en SSM
+  `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` (borrarlos lo decide el usuario).
 - **Revisión del miércoles 09/12/2026** (detalle en `docs/pendientes.md`, sección del 09/12):
   - **Corridas de las 7:00:** el 08/12 (consulta el 07/12) todo bien. El 09/12 (consulta el 08/12, festivo) dio 404 en
     `cdr_5` y `skill_10` de ORLANT y en `skill_10` de Aurora. No se perdió nada: el 08/12 no tuvo nada contestado.

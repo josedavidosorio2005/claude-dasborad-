@@ -25277,3 +25277,8 @@ si la nota promedio del mes es igual o mayor que la meta).
   - a 1440, 768 y 375 px, sin desbordar la página;
   - poner 90 % en ORLANT y 80 % a mano a una asesora se refleja en Reportes;
   - 0 errores de consola y 0 respuestas con error.
+
+**#1114 en producción (anotado con #1115).** Mergeado a las 11:06 con `--match-head-commit`; CI y deploy en verde a las
+11:12 (`/api/health`: 1.334.6). En solo lectura, `/api/wolkvox/estado?campana=MOBILIZE` sigue con 00:05, 7:00 y 13:00,
+`WOLKVOX_REAL_ACTIVO`, `WOLKVOX_REAL_MODULOS` y los mismos módulos; su última corrida es la de las 07:01 (bien). Falta
+ver en el Historial la corrida de las 13:00, la primera después del deploy.
