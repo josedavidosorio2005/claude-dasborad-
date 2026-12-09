@@ -8,13 +8,19 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.334.5` (ver `server/package.json`, expuesta en
+- **Versión**: `1.334.6` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
   casos inventados: sin cambios, de 7,29 MB · 237 ms a 0,00 MB · 12 ms; después de asignar 200, a 0,21 MB · 20 ms.
-  Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). Falta medirlo en producción
-  (solo lectura, lejos del deploy).
+  Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). **Medido en producción a las
+  10:57** (Brave, solo lectura): la lectura completa pesa 8,3 MB de JSON (378 KB por la red, 423 ms de servidor) y la
+  parcial, 7,9 KB (2 KB, ~90 ms); volver a abrir, ~160 ms.
+- **Código de la réplica «MOBILIZE PRUEBAS API» quitado (#1114, v1.334.6, 09/12; Edwin lo autorizó):** salieron sus
+  migraciones (crear, retirar y borrar), el inventario y su ruta, el respaldo de Eficacia por `replicaDe` y
+  `puntualidad.guardarResumen`. **No se borró ninguna tabla ni dato**; el MOBILIZE real sigue igual (00:05, 7:00 y
+  13:00). En producción, la réplica ya no tenía fila ni datos (inventario de solo lectura, 10:58). ⛔ Quedan sin uso en
+  SSM `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` (borrarlos lo decide el usuario).
 - **Revisión del miércoles 09/12/2026** (detalle en `docs/pendientes.md`, sección del 09/12):
   - **Corridas de las 7:00:** el 08/12 (consulta el 07/12) todo bien. El 09/12 (consulta el 08/12, festivo) dio 404 en
     `cdr_5` y `skill_10` de ORLANT y en `skill_10` de Aurora. No se perdió nada: el 08/12 no tuvo nada contestado.
@@ -913,6 +919,7 @@ mismo orden):
 - Wolkvox en festivos — el 404 de `cdr_5` y `skill_10` de un día sin nada contestado ya no es error (#1109, v1.334.3, 2026-12-09)
 - SURA Televentas abre más rápido — un solo dibujo al abrir, un solo formateador de números y el filtro de campaña leído una vez, por el generador (#1110, v1.334.4, 2026-12-09)
 - Gestión STA — el supervisor pide solo los casos que cambiaron (tabla `sta_cambios` con disparadores, `rev` y `epoca`), no los ~7 MB en cada acción (#1112, v1.334.5, 2026-12-09)
+- Réplica de MOBILIZE — se quitó su código (migraciones W1, W9 y W10, inventario y su ruta, Eficacia por `replicaDe`, login por `agent_7`) sin borrar tablas ni datos; medición de Gestión STA y ORLANT en producción a las 10:57 (#1114, v1.334.6, 2026-12-09)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

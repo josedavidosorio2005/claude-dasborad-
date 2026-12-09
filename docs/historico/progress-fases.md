@@ -25157,3 +25157,68 @@ verde; `/api/health` responde 1.334.5.
 **Pendiente:** medir en producción, con Brave y en solo lectura, la lectura completa y la parcial (bytes y ms), lejos
 del deploy, y en la misma sesión las 4 pestañas de ORLANT que salieron lentas en frío (Total tráfico, Agendamiento,
 Tipificación y Salida).
+
+---
+
+## 09/12/2026 (miércoles), 11:15: código de la réplica de MOBILIZE quitado (#1114, v1.334.6) y medición en producción
+
+**Pedido.** Edwin autorizó el 09/12 (transmitido por escrito por el usuario) quitar el código de la réplica «MOBILIZE
+PRUEBAS API». Mobilize real no se toca y sigue igual (00:05, 7:00 y 13:00). No se borran tablas ni datos. Las
+variables de SSM que queden sin uso se listan y no se borran.
+
+**Réplica frente a MOBILIZE real.**
+- **Réplica (sale):** las migraciones de `server/db.js`: crear (W1, solo la usaban las pruebas), retirar (W9) y
+  `borrarReplicaMobilizeApi` (W10, revisaba en cada arranque si la fila seguía); `server/borrar-replica-mobilize.js`;
+  `server/inventario-replica-mobilize.js` y su ruta `GET /api/wolkvox/replica-mobilize/inventario`; el respaldo de
+  Eficacia por `replicaDe` (solo MOBILIZE tiene códigos, así que solo servía a la réplica); y `puntualidad.guardarResumen`
+  (login por la API `agent_7`). Además, `leerInterruptor` sin nombre leía `WOLKVOX_AUTO_ACTIVO`, el interruptor de la
+  réplica; ahora da «apagado».
+- **MOBILIZE real (igual):** el destino `real` de `server/wolkvox-destinos.js`, `correrReal` con `WOLKVOX_REAL_ACTIVO` y
+  `WOLKVOX_REAL_MODULOS`, su panel de Wolkvox y sus módulos. `replicaDe` y las campañas internas siguen: las usan las
+  réplicas de ORLANT y Aurora.
+- **Pantallas y Admin:** solo quedaban comentarios (la W10 ya había quitado lo visible).
+
+**Producción antes de quitarlo** (Brave, solo lectura, sesión iniciada a mano por el usuario, 10:58–10:59):
+- Inventario: la réplica no existe; 0 filas en sus tablas, 0 logins de agentes de la operación MOBILIZE, 0 asesoras y 0
+  usuarios con permiso. El Historial la nombra 176 veces (auditoría, no se toca).
+- Recorrido de MOBILIZE (todas sus pestañas), su panel de Wolkvox (última corrida: 09/12 07:01, ok), la Malla (la
+  réplica ya no sale en las campañas) y el Centro de cargas: 0 avisos «No se pudo cargar», 0 respuestas con error y 0
+  escrituras. El aviso no venía de la réplica; los 13 `catch` vacíos de `dashboard-generic.js` (§ 3, punto 3 de
+  `docs/pendientes.md`) siguen esperando el OK del usuario.
+
+**Lo que queda sin uso (no se borra):** las marcas de las migraciones W1, W9 y W10; las filas del Historial; el respaldo
+`antes-de-borrar/` del 26/11 en el disco de datos; las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` (siguen
+porque las usa la puntualidad por archivo de SURA). ⛔ En SSM: `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS`,
+`WOLKVOX_LOGIN_ACTIVO` y, si existen, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`. Borrarlas lo decide el
+usuario.
+
+**Pruebas.**
+- Nueva `server/tests/quitar-replica-mobilize-09dic.test.js` (6):
+  - la app ya no trae el código, los módulos ni la ruta de la réplica (404 al administrador);
+  - el MOBILIZE real corre a las 00:05, 7:00 y 13:00 (franjas `… 00 real`, `… 07 real` y `… 13 real`) y no a las
+    00:04, 9:00, 12:59 ni 22:00;
+  - los interruptores viejos no encienden nada;
+  - la Eficacia de MOBILIZE sigue igual;
+  - `replicaDe` sigue para las réplicas de ORLANT y Aurora.
+- Las pruebas que usaban la réplica como campaña interna de ejemplo (W1, malla E2 y M1, puntualidad 363) la arman con
+  `server/tests/fixture-campana-interna.js`, solo en la base temporal.
+- Borradas: W10, W10a y A10 (probaban justo el código que sale; lo genérico de A10 pasó a la prueba nueva).
+- Suite del servidor: 4.006 de 4.007 pasan, 1 omitida (SURA byte a byte).
+
+**Medición en producción** (Brave, solo lectura, 10:57, lejos del deploy de #1112; 0 escrituras):
+- Gestión STA, primera apertura (lectura completa): 8.282,7 KB de JSON, 378 KB por la red, 423 ms de servidor y 851 ms
+  en el navegador. Volver a abrir (parcial, 3 veces): 7,9 KB, 2 KB por la red, ~90 ms de servidor y ~160 ms en el
+  navegador.
+- ORLANT (ms del navegador · ms de servidor; antes = 9:03, ahora = 10:57):
+
+| Pestaña | Fría antes | Fría ahora | Tibia antes | Tibia ahora |
+| --- | --- | --- | --- | --- |
+| Abrir el tablero | 974 · 295 | 835 · 178 | 914 · 165 | 1.323 · 706 |
+| Total tráfico | 1.747 · 1.703 | 269 · 224 | 127 · 83 | 259 · 220 |
+| Agendamiento | 1.522 · 1.394 | 468 · 315 | 119 · 82 | 145 · 97 |
+| Tipificación | 1.273 · 1.134 | 816 · 478 | 129 · 85 | 1.168 · 1.145 |
+| Salida | 1.249 · 1.116 | 1.018 · 763 | 113 · 83 | 232 · 200 |
+
+- En fría, las 4 pestañas lentas bajaron. En tibia, Tipificación y la apertura subieron. A las 10:57 había usuarios
+  trabajando; la causa no está confirmada (puede ser que sus cambios vacíen la caché de datos). Volver a medir en otra
+  hora antes de tocar nada.

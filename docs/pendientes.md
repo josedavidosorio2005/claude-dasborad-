@@ -7,6 +7,53 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 11:15: código de la réplica de MOBILIZE quitado (#1114, v1.334.6)
+
+- **Edwin autorizó el 09/12** (por escrito del usuario) quitar el código de la réplica «MOBILIZE PRUEBAS API». La
+  réplica ya se había borrado de producción en la Fase W10 (#978, 26–30/11).
+  - **Salió:** las migraciones de la réplica en `server/db.js` (crear, W1, que solo usaban las pruebas; retirar, W9; y
+    `borrarReplicaMobilizeApi`, W10, que revisaba en cada arranque si la fila seguía); `server/borrar-replica-mobilize.js`
+    y `server/inventario-replica-mobilize.js`, con la ruta `GET /api/wolkvox/replica-mobilize/inventario`; el respaldo
+    de Eficacia por `replicaDe` (solo servía a la réplica); y `puntualidad.guardarResumen` (login por la API, `agent_7`).
+    `leerInterruptor` sin nombre ya no lee `WOLKVOX_AUTO_ACTIVO`: da «apagado».
+  - **No se tocó:** el MOBILIZE real (00:05, 7:00 y 13:00, con `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS`), su
+    panel de Wolkvox, la puntualidad por archivo de SURA, ni `replicaDe` (la siguen usando las réplicas de ORLANT y
+    Aurora).
+  - **Antes de quitarlo, en producción (solo lectura, Brave, 10:58):** el inventario dice que la réplica no existe:
+    0 filas en sus tablas, 0 logins de agentes de la operación MOBILIZE, 0 asesoras y 0 usuarios con permiso. Quitar
+    el borrado que corría en cada arranque no cambia nada.
+  - **Lo que queda en la base, sin uso (no se borra nada):** las marcas de sus migraciones, las 176 filas del Historial
+    que la nombran (son la auditoría), las corridas viejas de la réplica en el Historial de Wolkvox y el respaldo
+    `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
+    porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
+  - ⛔ **Variables de SSM que nadie lee** (no se borraron; borrarlas lo decides tú): `WOLKVOX_AUTO_ACTIVO`,
+    `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO` y, si existen, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`
+    (la entrada del agente de la oficina salió en la W10).
+  - **«No se pudo cargar» no viene de la réplica:** el recorrido de solo lectura de las 10:59 (MOBILIZE con todas sus
+    pestañas, su panel de Wolkvox, la Malla y el Centro de cargas) dio 0 avisos y 0 respuestas con error. El punto 3
+    de § 3 (errores de la API que se ven como «sin datos») sigue esperando tu OK.
+  - **Pruebas:** nueva `quitar-replica-mobilize-09dic.test.js` (6), incluida la del horario del MOBILIZE real (corre a
+    las 00:05, 7:00 y 13:00, y no a las 00:04, 9:00, 12:59 ni 22:00). Las pruebas que usaban la réplica como campaña de
+    ejemplo (W1, malla y puntualidad) la arman con un fixture neutro, solo en la base temporal. Suite del servidor:
+    4.006 de 4.007 (1 omitida: SURA byte a byte).
+- **Medición en producción** (Brave, solo lectura, 10:57; sesión iniciada a mano por el usuario; 0 escrituras):
+  - **Gestión STA:** la lectura completa (primera apertura) pesa 8.282,7 KB de JSON, 378 KB por la red, con 423 ms de
+    servidor y 851 ms en el navegador. La parcial (volver a abrir, 3 veces) pesa 7,9 KB, 2 KB por la red, con ~90 ms
+    de servidor y ~160 ms en el navegador.
+  - **ORLANT** (antes = 9:03; ahora = 10:57; ms del navegador · ms de servidor):
+
+    | Pestaña | Fría antes | Fría ahora | Tibia antes | Tibia ahora |
+    | --- | --- | --- | --- | --- |
+    | Abrir el tablero | 974 · 295 | 835 · 178 | 914 · 165 | 1.323 · 706 |
+    | Total tráfico | 1.747 · 1.703 | 269 · 224 | 127 · 83 | 259 · 220 |
+    | Agendamiento | 1.522 · 1.394 | 468 · 315 | 119 · 82 | 145 · 97 |
+    | Tipificación | 1.273 · 1.134 | 816 · 478 | 129 · 85 | 1.168 · 1.145 |
+    | Salida | 1.249 · 1.116 | 1.018 · 763 | 113 · 83 | 232 · 200 |
+
+  - En fría, las 4 pestañas bajaron. En tibia, Tipificación subió de 129 a 1.168 ms y abrir el tablero, de 914 a
+    1.323 ms. A las 10:57 había usuarios trabajando. Sin confirmar la causa; puede ser que sus cambios vacíen la
+    caché de datos. Volver a medir en otra hora antes de tocar nada.
+
 ## Estado al 09/12/2026, 10:10: Gestión STA con lectura parcial (producción 1.334.5)
 
 - **#1112 (v1.334.5):** Gestión STA ya no descarga los ~7,1 MB de casos después de cada acción del supervisor; pide
@@ -29,9 +76,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - Pruebas: `sta-estado-parcial-09dic.test.js` (7); suite del servidor 4.013 de 4.014 (1 omitida: SURA byte a byte,
     que necesita el HTML de Edwin).
   - Mergeado a las 9:52 con `--match-head-commit`; CI y deploy en verde; `/api/health` dice 1.334.5.
-  - **Falta:** medirlo en producción con Brave y en solo lectura (lectura completa y después la parcial: bytes y ms),
-    lejos del deploy. En la misma sesión, medir otra vez las 4 pestañas de ORLANT que salieron lentas en frío (ver
-    abajo).
+  - ~~**Falta:** medirlo en producción con Brave y en solo lectura~~ — **hecho a las 10:57** (ver la sección de
+    arriba): completa 8,3 MB (378 KB por la red), parcial 7,9 KB (2 KB).
 
 ## Estado al 09/12/2026, 9:30: revisión del miércoles (producción 1.334.4)
 
@@ -1228,7 +1274,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
        Tipificación e Inasistencia.
      - En esos casos, la pestaña dice «sin datos» en vez de «no se pudo cargar».
-  4. **(baja) Código de la réplica de MOBILIZE, ya borrada.** El usuario pidió no tocarlo por ahora (05/12). Necesita OK.
+  4. ~~**(baja) Código de la réplica de MOBILIZE, ya borrada.**~~ — **hecho el 09/12 (#1114, v1.334.6)**, con la
+     autorización de Edwin. Sin borrar tablas ni datos (detalle en la sección de las 11:15).
      - Son `server/borrar-replica-mobilize.js` (migración de una sola vez), `server/inventario-replica-mobilize.js`,
        la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
      - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
