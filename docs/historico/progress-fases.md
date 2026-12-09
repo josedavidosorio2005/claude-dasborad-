@@ -25282,3 +25282,32 @@ si la nota promedio del mes es igual o mayor que la meta).
 11:12 (`/api/health`: 1.334.6). En solo lectura, `/api/wolkvox/estado?campana=MOBILIZE` sigue con 00:05, 7:00 y 13:00,
 `WOLKVOX_REAL_ACTIVO`, `WOLKVOX_REAL_MODULOS` y los mismos módulos; su última corrida es la de las 07:01 (bien). Falta
 ver en el Historial la corrida de las 13:00, la primera después del deploy.
+
+---
+
+## 09/12/2026 (miércoles), 12:00: aviso «No se pudo cargar» con Reintentar (#1116, v1.335.1)
+
+**Pedido.** El usuario dio el OK al pendiente § 3.3: las pestañas que decían «sin datos» cuando la API fallaba deben
+mostrar un aviso claro de error de carga («No se pudo cargar, intenta de nuevo») con un botón Reintentar, distinto del
+«sin datos» real, sin cambiar datos ni números.
+
+**Causa.**
+- Los paneles atrapaban el error y seguían con una lista vacía, así que caían en su propio «Sin datos».
+- Las listas de meses (`/opciones`) y los datos de tráfico guardaban ese vacío en su memoria. El panel seguía diciendo
+  «Sin datos» hasta cerrar el tablero.
+
+**Qué cambió.**
+- **Ayudas nuevas** en `public/js/dashboard-generic.js`:
+  - `gdErrorCargaHtml`, `gdErrorCargaCardHtml` y `gdMostrarErrorCarga` dibujan el aviso (`role="alert"`, colores
+    `--c-danger-*` y botón de 44 px);
+  - `gdReintentarPanel(i)` vuelve a dibujar solo ese panel.
+- **13 paneles:** tráfico (llamadas y WhatsApp), Total tráfico, Agendas, Ranking, Efectividad de citas, Inasistencia
+  (por mes y por especialidad), Tipificación, Salida, Llamadas únicas y Llamadas de salida.
+  - En un fallo, devuelven `error: true` sin guardarlo en memoria y muestran el aviso.
+  - El «Sin datos» real no cambió.
+- **Exportar:** `_gdAvisoErrorExport` deja «No se pudo cargar, intenta de nuevo (vuelve a exportar)» en la hoja.
+
+**Pruebas.** `server/tests/aviso-error-carga-09dic.test.js` (19, en `vm`, con la API fallando o vacía). Revisión
+visual local en Brave a 1440, 768 y 375 px, con fallas simuladas solo en local: 0 errores, sin desbordes, y
+Reintentar vuelve a cargar.
+
