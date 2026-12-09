@@ -7,7 +7,38 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 12:30: Talento humano con el logo y sin la barra de arriba (v1.337.0)
+## Estado al 09/12/2026, 12:35: Inventario de sistemas con el logo (v1.338.0)
+
+- **Pedido de Edwin (09/12):** quitar el encabezado y el texto de arriba, con el título «Inventario Sistemas» y el
+  logo de InConexion en un lugar visible.
+- **Decisión del usuario:** salen la barra blanca de SinCo («Inventario de sistemas ×») y el texto «Resumen del
+  inventario…» del Panel general. Se usa el logo oficial.
+- **Qué cambió:**
+  - arriba, siempre visibles, el logo y el título «Inventario Sistemas» (Quicksand);
+  - el menú lateral lleva el logo;
+  - se sale con «Inicio» o «⌂ Menú principal».
+  - Sale del generador.
+- **Pruebas:** `inventario-logo-09dic.test.js` (6). Revisión local a 1440, 768 y 375 px: 0 errores, sin desbordes.
+
+### Módulos sin el logo de InConexion (regla nueva de Edwin, 09/12: «todos los módulos llevan el logo»)
+
+Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido del usuario):
+
+- **Con logo:** inicio, Administración, portal de la asesora, portal del supervisor, tableros, SURA Televentas,
+  Cargar datos, Configurar dashboards, Talento humano (v1.337.0) e Inventario de sistemas (v1.338.0).
+- **Sin logo** (pantallas completas o ventanas de un módulo):
+  1. Módulo de Calidad (`calidad-overlay`).
+  2. Centro de cargas (`centro-overlay`).
+  3. Gestión STA (`sta-overlay`).
+  4. ORLANT · Tablero nuevo (`ot-overlay`).
+  5. Equidad profesionales (`eq-overlay`).
+  6. Gerencia (`gerencia-overlay`).
+  7. Supervisar líder (`supervisar-lider-overlay`).
+  8. Malla de turnos (`modal-malla`) y «Mi malla» de Calidad (`modal-malla-mia`).
+  9. Sugerencias / Tickets (`modal-tickets`).
+- Las ventanas chicas de confirmación o de formulario (usuario, contraseña, borrar, etc.) no se cuentan como módulo.
+- Cómo se cierra: el usuario dice cuándo y en qué orden.
+
 
 - **Pedido de Edwin (09/12):**
   - quitar el encabezado que repite «InConexion · Módulo de gestión humana»;

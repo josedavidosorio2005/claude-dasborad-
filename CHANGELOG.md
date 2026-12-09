@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.338.0 — 09/12/2026
+
+- **Inventario de sistemas con el logo.** Arriba, siempre a la vista, va ahora el **logo de InConexion** con el
+  título **«Inventario Sistemas»**; el menú lateral también lleva el logo. Salieron la barra blanca de arriba y el
+  texto largo del Panel general. Para salir se usa **«Inicio»** (a la izquierda) o **«⌂ Menú principal»**, como antes.
+  No cambia ningún dato.
+
 ## 1.337.0 — 09/12/2026
 
 - **Talento humano, más limpio y con el logo.** Arriba del menú ahora va el **logo de InConexion**, con «Módulo de
