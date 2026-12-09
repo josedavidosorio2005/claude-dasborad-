@@ -450,6 +450,22 @@ function filtrarCdrAurora(db, dest, data) {
   return { data: out, otrasSkills, otrosAgentes: enSkill.length - out.length, aviso: out.length ? null : otrasSkills + ' de otras skills y ' + (enSkill.length - out.length) + ' de otros agentes fuera; ninguna de los agentes elegidos' };
 }
 
+// HLM real (09/12/2026): las llamadas de entrada de la skill de la sede (por skill_id o por el nombre que anotó el
+// Flujo). La salida queda fuera (pendiente de Edwin). Solo cuenta filas; nada de los datos crudos se guarda aquí.
+function filtrarCdrHlm(db, dest, data) {
+  const H = require('./wolkvox-hlm');
+  const codigos = H.codigos(dest, 'llamadas');
+  const nombres = H.nombresSkills(db, dest, 'llamadas', data.map((r) => _v(r || {}, 'skill_name')).filter((n) => n != null));
+  let salida = 0, otras = 0;
+  const out = [];
+  for (const r of data) {
+    if (_SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase())) { salida++; continue; }
+    if (H.filaDeSede(r, codigos, nombres)) out.push(r); else otras++;
+  }
+  const texto = out.length + ' llamadas de entrada de la sede (' + otras + ' de otras skills y ' + salida + ' de salida fuera: la salida espera la regla de Edwin)';
+  return { data: out, texto: out.length ? texto : texto + ', sin cambios' };
+}
+
 // Fase AU3: los días del mes en tramos de `n` días seguidos (sin `n`: el mes completo en uno).
 function tramosCdr(dias, n) {
   if (!n || !(n > 0)) return [dias];
@@ -551,6 +567,14 @@ async function correrCdr(opts, partes, res) {
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC, rg); continue; }
+    // HLM real (09/12/2026, decisión del usuario): en cada sede solo las llamadas de ENTRADA de su skill (todos los
+    // agentes, como ORLANT). La salida no se asigna a ninguna sede hasta que Edwin diga cómo.
+    if (dest.sedeHlm) {
+      const f = filtrarCdrHlm(opts.db, dest, data);
+      data = f.data;
+      partes.push(mes + ': ' + f.texto);
+      if (!data.length) continue;
+    }
     // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR llamadas de la Aurora real con esta MISMA descarga (sin
     // consultas nuevas), antes del filtro de agentes de Inconexión: solo las líneas internas de la lista de la base. Los
     // días que Wolkvox rechazó («Validate dates entered») se quedan como estaban.
@@ -824,6 +848,8 @@ async function correrWhatsapp(opts, partes, res) {
   // Fase AU2: en Aurora el nombre de cada skill_id sale también de las respuestas de skill_1 (Flujo) de la operación.
   if (dest.filtros) for (const [id, n] of require('./wolkvox-agentes').mapaSkills(opts.db, dest.operacion)) if (!mapa.has(id)) mapa.set(id, n);
   const ARCHIVO = 'API Wolkvox (chat_1)';
+  // HLM real (09/12/2026): sin colas de WhatsApp de la sede (pendiente de Edwin) no se consulta nada.
+  if (dest.sedeHlm && !require('./wolkvox-hlm').hayColasWhatsapp(dest)) { partes.push(require('./wolkvox-hlm').TEXTO_SIN_COLAS_WA); return; }
   for (const entrada of _auto().planDe(opts)) {
     const { mes, dias } = entrada;
     const rg = _auto().rangoEscritura(entrada); // Fase N12
@@ -834,6 +860,14 @@ async function correrWhatsapp(opts, partes, res) {
     // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
     if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'whatsapp', { mes, dias, data, quien: QUIEN }));
     if (dest.modulosPermitidos && dest.modulosPermitidos.includes('ocupacion_whatsapp')) partes.push(guardarOcupacionWhatsapp(opts, data, mes, rg).texto); // ORLANT real: con esta MISMA descarga
+    if (dest.sedeHlm) { // HLM real (09/12/2026): solo los chats de las colas de WhatsApp de la sede (por skill_id)
+      const H = require('./wolkvox-hlm');
+      const cod = H.codigos(dest, 'whatsapp');
+      const k = data.length;
+      data = data.filter((r) => { const id = _v(r || {}, 'skill_id'); return id != null && cod.includes(String(id).trim()); });
+      partes.push(mes + ': ' + data.length + ' chats de las colas de la sede (' + (k - data.length) + ' de otras colas fuera)');
+      if (!data.length) { partes.push(mes + ': sin chats de la sede, sin cambios'); continue; }
+    }
     if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
       const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
       data = null;
@@ -966,7 +1000,16 @@ function tiemposNivelWhatsapp(data, esCola) {
 }
 async function correrWhatsappNivel(opts, partes, res) {
   const dest = D.destino(opts.destino);
-  if (!dest.colaNivelWa) { partes.push('sin colas de nivel de servicio para esta campaña'); return; }
+  // HLM real (09/12/2026): solo las colas de WhatsApp de la sede; sin colas (pendiente de Edwin), no se consulta nada.
+  let colaHlm = null;
+  if (dest.sedeHlm) {
+    const H = require('./wolkvox-hlm');
+    if (!H.hayColasWhatsapp(dest)) { partes.push(H.TEXTO_SIN_COLAS_WA); return; }
+    const nombres = H.nombresSkills(opts.db, dest, 'whatsapp');
+    if (!nombres.size) { partes.push('no se conoce el nombre de las colas de WhatsApp de la sede (enciende «flujo» para que skill_1 lo traiga), no se consultó'); return; }
+    colaHlm = (n) => nombres.has(require('./wolkvox-agentes').norm(n));
+  }
+  if (!dest.colaNivelWa && !colaHlm) { partes.push('sin colas de nivel de servicio para esta campaña'); return; }
   const { cargarWhatsappTiempos } = require('./whatsapp-tiempos');
   for (const entrada of _auto().planDe(opts)) {
     const { mes, dias } = entrada;
@@ -975,13 +1018,13 @@ async function correrWhatsappNivel(opts, partes, res) {
     const q = await _pedir(opts, 'skill_10', dias[0], dias[dias.length - 1]);
     let data = q.data;
     if (!data.length) { partes.push(mes + ': ' + (q.sinContestadas ? _textoSinContestadas(dias[0]) : 'Wolkvox no trajo contestadas, sin cambios')); continue; }
-    const t = tiemposNivelWhatsapp(data, dest.colaNivelWa);
+    const t = tiemposNivelWhatsapp(data, colaHlm || dest.colaNivelWa);
     data = null;
     const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
     const fuera = t.filas.length - filas.length;
     if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
     // Fase N16: solo se reemplazan las colas de nivel de servicio (WHATSAPP sin Confirmaciones); las demás, intactas.
-    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: dest.colasPropiasWa || dest.colaNivelWa }); // Fase AU16: Aurora, sus 3 colas
+    const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: colaHlm || dest.colasPropiasWa || dest.colaNivelWa }); // Fase AU16: Aurora, sus 3 colas; HLM: las de la sede
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
     partes.push(mes + ': Nivel de servicio de WhatsApp: ' + w.insertadas + ' contestadas (' + t.otras + ' de otros skills fuera' + (fuera ? ', ' + fuera + ' de otro día' : '') + (t.sinDato ? ', ' + t.sinDato + ' sin dato' : '') + '; reemplazó ' + w.borradas + ', con respaldo)');
   }

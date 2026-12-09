@@ -62,7 +62,9 @@ const REPORTES = {
 // «Diagnóstico de red») pasa al MOBILIZE real (operación MOBILIZE, mismo token). El real no tiene «Ejecutar ahora».
 // Fase N15 (Edwin, 01/12/2026): + el ORLANT real (la API va directo a la real; mismo token de ORLANT).
 // Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026): + la Aurora real, misma operación que su réplica.
-const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA' });
+// HLM real (09/12/2026): las dos sedes de Hospital La María, operación HLM (WOLKVOX_HLM_TOKEN / WOLKVOX_HLM_SERVIDOR).
+const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA',
+  'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {

@@ -58,7 +58,7 @@ async function tick(ahora, deps) {
 }
 
 test('lista cerrada: el MOBILIZE real, las réplicas y (Fase N15, Edwin 01/12/2026) el ORLANT real; nunca otro cliente', () => {
-  assert.deepEqual([...D.CAMPANAS_PERMITIDAS], ['MOBILIZE', 'ORLANT PRUEBAS API', 'CLINICA AURORA PRUEBAS API', 'ORLANT', 'CLINICA AURORA']); // Fase AUR1: + la Aurora real (apagada) // Fase AU2: + la réplica de Aurora // Fase W10: sin la réplica de MOBILIZE
+  assert.deepEqual([...D.CAMPANAS_PERMITIDAS], ['MOBILIZE', 'ORLANT PRUEBAS API', 'CLINICA AURORA PRUEBAS API', 'ORLANT', 'CLINICA AURORA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']); // HLM real (09/12/2026): + sus dos sedes (apagadas) // Fase AUR1: + la Aurora real (apagada) // Fase AU2: + la réplica de Aurora // Fase W10: sin la réplica de MOBILIZE
   assert.throws(() => D.destino(), /Falta el destino/);
   assert.equal(D.destino('real').campana, 'MOBILIZE');
   for (const malo of ['SURA', 'MOBILIZE', { campana: 'MOBILIZE' }, 'toString', 5]) assert.throws(() => D.destino(malo), /no permitido/, String(malo));

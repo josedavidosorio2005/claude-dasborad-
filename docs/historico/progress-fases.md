@@ -25431,3 +25431,47 @@ anotados sin logo. Un solo PR, sin cambiar funciones ni datos, y sin editar el H
 **Pruebas.** `server/tests/logo-modulos-09dic.test.js` (3). Revisión local en Brave a 1440, 768 y 375 px, con Malla y
 Tickets también en tema oscuro: los 10 logos visibles y cargados, dentro de la pantalla, y 0 errores.
 
+**#1120 en producción.** CI verde a las 13:00; mergeado a las 13:21 con `--match-head-commit`, fuera de 12:40–13:20.
+Desplegado a las 13:28 (`/api/health`: 1.339.0; 10 logos en el `index.html` servido).
+
+---
+
+## 09/12/2026 (miércoles), 14:40: HLM real por API, APAGADO (v1.340.0)
+
+**Pedido del usuario.** Conectar Hospital La María a la API como la Aurora real, con los skills 4316 (Sede 33) y 4032
+(Castilla), nunca `skill_7`. Implementar con `ACTIVO=0`; ⛔ antes de cualquier consulta real.
+
+**SSM y firewall.** El usuario creó en SSM, con la convención de Aurora:
+- `WOLKVOX_HLM_TOKEN` (SecureString);
+- `WOLKVOX_HLM_SERVIDOR` (`wv0063`);
+- `WOLKVOX_HLM_REAL_ACTIVO=0`;
+- `WOLKVOX_HLM_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`.
+
+También agregó la IP del servidor en el firewall de Wolkvox de HLM (operación `inconexion-hospital-lamaria`).
+
+**Decisiones del usuario (09/12):**
+- las colas de WhatsApp de cada sede, en una lista que arranca vacía, hasta que Edwin las diga;
+- en la Tipificación de llamadas, solo la entrada del skill de la sede, de todos los agentes; la salida, pendiente.
+
+**Qué cambió:**
+- **`wolkvox-destinos.js`:** destinos `hlm_castilla` y `hlm_sede33`, con la operación `HLM` y el reloj de la Aurora
+  real. Usan `sufijo403` (un 403 para las dos sedes) y `SEDES_HLM` (códigos por sede).
+- **`wolkvox-hlm.js`:** decide la sede por `skill_id`, con el mapa id → nombre de `skill_1`.
+- **`wolkvox-auto.js`:** filtra el Flujo por sede y programa las dos sedes a las 7:00, después del ORLANT real y de la
+  Aurora real.
+- **`wolkvox-modulos.js`:** en `cdr`, solo la entrada de la sede. `whatsapp` y `whatsapp_nivel` no consultan sin
+  colas.
+- **Rutas y pantalla:** panel de Wolkvox de cada sede (`wolkvox.js`, `routes/wolkvox.js`, `wolkvox-prueba.js`), con
+  `skill_7` rechazado en «Probar».
+- **`CLAUDE.md`:** la excepción escrita.
+- **Plan:** `docs/plan-hlm-real-api.md`.
+
+**Pruebas.** `server/tests/hlm-real-api-09dic.test.js` (10), con Wolkvox falso:
+- apagada: 0 consultas;
+- noviembre: 0 consultas;
+- el 02/12: 4 consultas (Castilla y después Sede 33), cada una con su skill;
+- sin salida, sin datos sensibles y sin `skill_7`;
+- un 403 para las dos sedes.
+
+Se ajustaron 5 pruebas viejas que listan los destinos.
+

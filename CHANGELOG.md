@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.340.0 — 09/12/2026
+
+- **Hospital La María conectado a Wolkvox, pero APAGADO.** Ya está listo, en cada sede (Castilla con su línea 4032 y
+  Sede 33 con la 4316), lo mismo que la Clínica Aurora: Flujo de llamadas y Tipificación de llamadas, una vez al día a
+  las 7:00 con el día anterior y desde diciembre. Noviembre y antes no se tocan.
+- Todavía **no consulta nada**: se enciende cuando el usuario lo autorice.
+- WhatsApp y las llamadas de salida esperan que Edwin diga qué colas son de cada sede y cómo se reparte la salida.
+- El administrador ve el botón de Wolkvox en el tablero de cada sede.
+
 ## 1.339.0 — 09/12/2026
 
 - **El logo de InConexion en todos los módulos.** Ahora también lo llevan, arriba del título: Calidad, Centro de

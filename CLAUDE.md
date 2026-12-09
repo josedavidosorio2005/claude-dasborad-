@@ -512,6 +512,21 @@ asumir en qué quedó una fase anterior.
     toca (es la auditoría). El programador no cambió: la réplica solo corre con su interruptor en SSM.
   - Volver a mostrarla = `activo = 1` en esa fila, por migración, con OK del usuario. Encender otra vez su consulta
     automática = OK nuevo. Borrarla = migración destructiva aparte (inventario, dry-run, respaldo y «OK borrar»).
+- **Excepción escrita (usuario, 09/12/2026, HLM real por API; plan en `docs/plan-hlm-real-api.md`):** la consulta
+  automática puede pedir a Wolkvox (operación `inconexion-hospital-lamaria`, servidor `wv0063`; en SSM
+  `WOLKVOX_HLM_TOKEN` SecureString y `WOLKVOX_HLM_SERVIDOR`, los crea el usuario) y REEMPLAZAR en las dos sedes de
+  **Hospital La María** («HOSPITAL LA MARIA - CASTILLA», skill 4032, y «HOSPITAL LA MARIA - SEDE 33», skill 4316;
+  nunca el padre «Sin sede»), igual que la Aurora real:
+  - Flujo (`skill_1`, solo el skill de la sede; espera = ASA y AHT desde `cdr_1`);
+  - Tipificación de llamadas (`cdr_1`): solo las de entrada del skill de la sede, todos los agentes. La salida no se
+    asigna a ninguna sede hasta que Edwin diga cómo;
+  - WhatsApp (`chat_1` y `skill_10`): solo las colas de la sede, que arrancan VACÍAS (sin colas no consulta).
+  - **Reglas:** las de la Aurora real. **Nunca `skill_7`** (también rechazado en «Probar»).
+  - **Desde diciembre de 2026;** noviembre y antes, manuales.
+  - **Encendido:** `WOLKVOX_HLM_REAL_ACTIVO=1` y `WOLKVOX_HLM_REAL_MODULOS` en SSM, solo el usuario.
+  - ⛔ Cualquier consulta real («Probar», «Diagnóstico de red», «Ejecutar ahora» o el encendido) necesita OK
+    explícito del usuario.
+  - Otro reporte, otra sede o colas nuevas = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

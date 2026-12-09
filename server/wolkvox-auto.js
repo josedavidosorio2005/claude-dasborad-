@@ -364,7 +364,7 @@ async function correrUnaVez(opts) {
         }
         const d = filasDelDia(cuerpo, dia);
         // Fase AU2: en Aurora, el mapa skill_id → nombre de la operación (chat_1 solo trae skill_id).
-        if (dest.filtros) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data);
+        if (dest.filtros || dest.sedeHlm) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data); // HLM (09/12): + mapa de HLM
         omitidas += d.omitidas;
         sinLlamadas += d.sinLlamadas;
         filas.push(...d.filas);
@@ -387,7 +387,21 @@ async function correrUnaVez(opts) {
     // Fase N15 (Edwin, 01/12/2026): ORLANT real. Flujo = solo las skills de llamadas de Edwin (por nombre contenido);
     // las filas de CONFIRMACIONES y de los skills que dicen WHATSAPP son el Tráfico de WhatsApp (el mismo reporte 3).
     let traficoWa = null;
-    if (dest.skillFlujo) {
+    let soloSkillHlm = null;
+    if (dest.sedeHlm) {
+      // HLM real (09/12/2026): solo las skills de la sede (por skill_id; 4032 Castilla, 4316 Sede 33). El Tráfico de
+      // WhatsApp sale de las colas de WhatsApp de la sede, que arrancan vacías (pendiente de Edwin): sin colas, nada.
+      const H = require('./wolkvox-hlm');
+      const AG = require('./wolkvox-agentes');
+      const vistos = filas.map((f) => f.skillName);
+      const deLlamadas = H.nombresSkills(db, dest, 'llamadas', vistos);
+      const deWa = H.nombresSkills(db, dest, 'whatsapp', vistos);
+      if (deWa.size) traficoWa = filas.filter((f) => deWa.has(AG.norm(f.skillName))).map(filaTraficoWhatsapp);
+      const antes = filas.length;
+      for (let i = filas.length - 1; i >= 0; i--) if (!deLlamadas.has(AG.norm(filas[i].skillName))) filas.splice(i, 1);
+      if (antes !== filas.length) partes.push(mes + ': ' + (antes - filas.length) + ' filas de otras skills fuera');
+      soloSkillHlm = (n) => deLlamadas.has(AG.norm(n));
+    } else if (dest.skillFlujo) {
       if (dest.colaTraficoWa) traficoWa = filas.filter((f) => dest.colaTraficoWa(f.skillName)).map(filaTraficoWhatsapp);
       const antes = filas.length;
       for (let i = filas.length - 1; i >= 0; i--) if (!dest.skillFlujo(filas[i].skillName)) filas.splice(i, 1);
@@ -425,7 +439,7 @@ async function correrUnaVez(opts) {
     // como la Aurora real (114 de 114 días iguales en jul–nov). Sin ASA, la espera queda como estaba (nunca inventada).
     if (dest.esperaDesdeAsa) for (const f of v.filas) if (Number.isFinite(f.asaSegundos)) f.waitTimeSegundos = Math.floor(f.asaSegundos);
     // Fase N16: en el ORLANT real solo se reemplazan las filas de las skills de Edwin (las demás quedan como estaban).
-    const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora
+    const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora; HLM: solo su sede
     if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
       const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
       partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
@@ -588,6 +602,10 @@ function iniciar(db, deps) {
       // Fase AUR1: la Aurora REAL, con el reloj del ORLANT real (7:00, día anterior) y SU interruptor (apagada: no deja
       // rastro). Va después del ORLANT real y antes de la réplica de Aurora: nunca dos consultas a la vez.
       if (corrOrl) await correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer });
+      // HLM real (09/12/2026): después del ORLANT real y de la Aurora real, una sede detrás de la otra, con SU interruptor
+      // (WOLKVOX_HLM_REAL_ACTIVO; apagado: no deja rastro). Un 403 en Castilla también para la Sede 33 ese día.
+      if (corrOrl) await correrReplicaInterna('hlm_castilla', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await correrReplicaInterna('hlm_sede33', { db, env, ahora, franja: f2, deps, leer });
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
       if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
       return r;
@@ -674,7 +692,7 @@ function hubo403Hoy(db, dest, ahora) {
   const hoy = fechaLimitesHoyColombia(ahora);
   const inicioDia = hoy + 'T05:00:00.000Z'; // 00:00 de Colombia en UTC
   // Programadas: la franja empieza con el día de Colombia. «Ejecutar ahora»: franja «manual …», por la hora de inicio.
-  return !!db.prepare("SELECT 1 FROM wolkvox_auto_corridas WHERE franja LIKE ? AND (franja LIKE ? OR (franja LIKE 'manual %' AND inicio >= ?)) AND (detalle LIKE '%error autorizacion%' OR detalle LIKE '%error limite_wolkvox%') LIMIT 1").get('%' + dest.sufijoFranja + '%', hoy + ' %', inicioDia);
+  return !!db.prepare("SELECT 1 FROM wolkvox_auto_corridas WHERE franja LIKE ? AND (franja LIKE ? OR (franja LIKE 'manual %' AND inicio >= ?)) AND (detalle LIKE '%error autorizacion%' OR detalle LIKE '%error limite_wolkvox%') LIMIT 1").get('%' + (dest.sufijo403 || dest.sufijoFranja) + '%', hoy + ' %', inicioDia); // HLM: las dos sedes comparten el token
 }
 
 // ── Fase A30 (20/11/2026): llenar a mano un HUECO del MOBILIZE real ──
