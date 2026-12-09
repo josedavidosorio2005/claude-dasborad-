@@ -108,11 +108,29 @@ function _v(fila, clave) {
 function diaSinLlamadas(db, campana, dia, dest) {
   return llamadasEnRango(db, dest || { campana }, dia, dia) === 0;
 }
+// 09/12/2026 (revisión del día): el 08/12 (festivo) cdr_5 y skill_10 de ese día respondieron 404 en el ORLANT real y en
+// la Aurora real. Ese día hubo llamadas pero NINGUNA contestada (ORLANT 5, Aurora 3) y ningún WhatsApp contestado: no había
+// nada que traer. ¿El día tiene llamadas en las skills del Flujo y ninguna contestada, y el Tráfico de WhatsApp guardado
+// de ese día tiene 0 contestados? Las skills manuales (Cancelaciones…) no cuentan.
+const _404_DIA_SIN_CONTESTADAS = ['cdr_5', 'skill_10'];
+function diaSinContestadas(db, dest, dia) {
+  const propia = typeof dest.skillFlujo === 'function' ? dest.skillFlujo : typeof dest.soloSkillFlujo === 'function' ? dest.soloSkillFlujo : null;
+  const filas = db.prepare('SELECT skillName, totalLlamadas, contestadas FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = ?').all(dest.campana, dia).filter((r) => !propia || propia(r.skillName));
+  if (!filas.length) return false;
+  const llamadas = filas.reduce((a, r) => a + (Number(r.totalLlamadas) || 0), 0);
+  const contestadas = filas.reduce((a, r) => a + (Number(r.contestadas) || 0), 0);
+  const wa = db.prepare('SELECT COALESCE(SUM(contestados), 0) AS n FROM trafico_whatsapp WHERE campana = ? AND fechaInicio <= ? AND fechaFin >= ?').get(dest.campana, dia, dia).n;
+  return llamadas > 0 && contestadas === 0 && Number(wa) === 0;
+}
 // Fase N18 (OK del usuario, 01/12/2026): llamadas del Flujo guardado en esos días. En el ORLANT real solo cuentan las
 // skills de Edwin (las manuales, como Cancelaciones o Tutelas, no deciden si un 404 de Wolkvox es «sin registros»).
 function llamadasEnRango(db, dest, desde, hasta) {
   const filas = db.prepare('SELECT skillName, totalLlamadas FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha >= ? AND fecha <= ?').all(dest.campana, desde, hasta);
   return filas.filter((r) => typeof dest.skillFlujo !== 'function' || dest.skillFlujo(r.skillName)).reduce((a, r) => a + (Number(r.totalLlamadas) || 0), 0);
+}
+// Texto del Historial para el 404 de un día sin nada contestado (09/12/2026).
+function _textoSinContestadas(dia) {
+  return 'día ' + String(dia).slice(8, 10) + ' sin llamadas ni WhatsApp contestados (festivo o sin atención): Wolkvox respondió 404, sin cambios';
 }
 // Una consulta de un tramo (dentro de un mes). Devuelve la lista `data` o lanza WolkvoxError.
 // Fase A22 (19/11, OK del usuario): skill_2 responde 404 en un mes SIN abandonadas (septiembre: 0 en el
@@ -130,6 +148,9 @@ async function _pedir(opts, api, desde, hasta) {
     // Fase N12: día por día (réplica de ORLANT), un 404 de un día SIN llamadas en el Flujo ya guardado (la corrida
     // de las 2:00, un domingo…) cuenta como «sin registros». Con llamadas en el Flujo, sigue siendo error.
     if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && D.destino(opts.destino).porDia && desde === hasta && diaSinLlamadas(opts.db, D.destino(opts.destino).campana, desde, D.destino(opts.destino))) return { data: [], cuerpo: { data: [] } };
+    // 09/12/2026: cdr_5 y skill_10 de UN día sin nada contestado (festivo): el 404 cuenta como «sin registros». Esos dos
+    // módulos no escriben nada con la lista vacía. Con alguna llamada o WhatsApp contestado, el 404 sigue siendo error.
+    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && _404_DIA_SIN_CONTESTADAS.includes(api) && D.destino(opts.destino).porDia && desde === hasta && diaSinContestadas(opts.db, D.destino(opts.destino), desde)) return { data: [], cuerpo: { data: [] }, sinContestadas: true };
     throw e;
   }
   let data = cuerpo && cuerpo.data;
@@ -663,8 +684,9 @@ async function correrNoConectadas(opts, partes, res) {
     const marcarMes = (n) => marcar(mes, entrada.desde ? opts.db.prepare("SELECT COUNT(*) AS n FROM llamadas_no_conectadas WHERE campana = ? AND substr(fecha,1,7) = ?").get(opts.campana, mes).n : n);
     if (_huecoOcupado(opts, mes, partes, res)) continue; // Fase A32: hueco del real (julio de 2026)
     res.consultas++;
-    let { data } = await _pedir(opts, 'cdr_5', dias[0], dias[dias.length - 1]);
-    if (!data.length) { marcarMes(0); partes.push(mes + ': Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)'); continue; }
+    const q = await _pedir(opts, 'cdr_5', dias[0], dias[dias.length - 1]);
+    let data = q.data;
+    if (!data.length) { marcarMes(0); partes.push(mes + ': ' + (q.sinContestadas ? _textoSinContestadas(dias[0]) : 'Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)')); continue; }
     const prN = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prN.data;
     if (!data.length) {
@@ -949,8 +971,9 @@ async function correrWhatsappNivel(opts, partes, res) {
     const { mes, dias } = entrada;
     const rg = _auto().rangoEscritura(entrada);
     res.consultas++;
-    let { data } = await _pedir(opts, 'skill_10', dias[0], dias[dias.length - 1]);
-    if (!data.length) { partes.push(mes + ': Wolkvox no trajo contestadas, sin cambios'); continue; }
+    const q = await _pedir(opts, 'skill_10', dias[0], dias[dias.length - 1]);
+    let data = q.data;
+    if (!data.length) { partes.push(mes + ': ' + (q.sinContestadas ? _textoSinContestadas(dias[0]) : 'Wolkvox no trajo contestadas, sin cambios')); continue; }
     const t = tiemposNivelWhatsapp(data, dest.colaNivelWa);
     data = null;
     const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
