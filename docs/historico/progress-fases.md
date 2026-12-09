@@ -25348,3 +25348,34 @@ personas ni turnos en producción (los carga Edwin).
 - Suite: 4.038 de 4.039 (1 omitida).
 - Revisión local en Brave a 1440, 768 y 375 px, con datos inventados: 0 errores, sin desbordes.
 
+**#1117 en producción.** CI verde a las 12:09; mergeado a las 12:10 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 12:30: Talento humano con el logo y sin la barra de arriba (v1.337.0)
+
+**Pedido de Edwin (09/12).** En Gestión humana (Talento humano):
+- quitar el encabezado de arriba que repite «InConexion · Módulo de gestión humana»;
+- poner el logo de InConexion con la tipografía de la marca;
+- quitar una «X» que no lleva a ninguna parte, o pasar su función al lugar correcto.
+
+**Decisiones del usuario (AskUserQuestion).**
+- La «X» era la de la barra blanca de SinCo arriba («Talento humano … ×»), que hacía lo mismo que «⌂ Menú principal».
+  Se quitan la barra entera y la «X».
+- El logo es el oficial (`public/img/marca/logo-horizontal-blanco.png`). En `public/` no había ninguna «O» con
+  degradado; el degradado solo estaba en el texto del HTML original de Edwin.
+
+**Qué cambió.**
+- **En el generador** (`scripts/gestion-humana/generar-talento-humano.js`, no se edita el HTML a mano):
+  - el logo reemplaza `<b>InConexion</b>` en el menú;
+  - sale el `eyebrow` «InConexion · Gestión Humana» del Panel;
+  - la hoja suma `CSS_MARCA`: Quicksand de `public/fonts` y el tamaño del logo.
+- **SinCo:** `#th-overlay` sin `th-barra` ni `tk-cerrar`, con un `h3` solo para el lector de pantalla.
+- **El aviso de soportes** (S3 apagado) pasó del `th-aviso` de la barra al pie del menú de la app
+  (`talento-humano-api.js`).
+
+**Pruebas.**
+- `server/tests/gh-logo-sin-barra-09dic.test.js` (5).
+- `faseGH3`, ajustada: el aviso ya no vive en `index.html`.
+- Revisión local en Brave a 1440, 768 y 375 px: 0 errores, sin desbordes.
+

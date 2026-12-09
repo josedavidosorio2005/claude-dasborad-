@@ -165,6 +165,9 @@ test('generado: el IDB de la app pasa por ghArchivos y el pie ya no dice «solo 
   assert.ok(!/en este equipo/.test(app_));
   assert.ok(!/solo en este navegador/.test(pag + app_));
   const idx = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
-  assert.match(idx, /id="th-aviso" hidden><\/p>/);
+  // 09/12 (Edwin): la barra de SinCo arriba salió; el aviso de soportes va al pie del menú de la app (talento-humano-api.js).
+  assert.ok(!/id="th-aviso"/.test(idx));
+  const api_ = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gestion-humana', 'talento-humano-api.js'), 'utf8');
+  assert.match(api_, /document\.querySelector\('aside \.foot'\)[\s\S]{0,200}foot-aviso/);
   assert.ok(!/Se guarda en la plataforma/.test(idx), 'pedido de Edwin 24/11');
 });

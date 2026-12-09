@@ -2139,14 +2139,11 @@
 </div>
 
 <!-- Fase GH1 (pedido de Edwin 23/11): «Talento humano», su app de Gestión humana tal cual, en un iframe del
-     mismo origen (generada por scripts/gestion-humana/generar-talento-humano.js). Pantalla completa, solo «Cerrar». -->
+     mismo origen (generada por scripts/gestion-humana/generar-talento-humano.js). Pantalla completa.
+     09/12 (Edwin): sin la barra de arriba ni su «×» (repetía «⌂ Menú principal», que es la salida). -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="th-title" id="th-overlay">
   <div class="modal modal-th">
-    <div class="th-barra">
-      <h3 id="th-title">Talento humano</h3>
-      <p class="th-aviso" id="th-aviso" hidden></p>
-      <button class="tk-cerrar" type="button" onclick="talentoHumanoCerrar()" aria-label="Cerrar">×</button>
-    </div>
+    <h3 id="th-title" class="sr-only">Talento humano</h3>
     <iframe id="th-frame" class="th-frame" title="Talento humano"></iframe>
   </div>
 </div>

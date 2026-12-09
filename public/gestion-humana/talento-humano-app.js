@@ -189,7 +189,6 @@ function vPanel(){
       const E=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[2,7],[3,10],[10,4],[7,10],[6,9],[9,8],[5,11],[1,5],[10,8]];
       return E.map(([i,j])=>`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}"/>`).join('')+P.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?3:5}" class="${i%4===0?'g':''}"/>`).join('')})()}</svg>
     <div class="hero-in">
-      <div class="eyebrow">InConexion · Gestión Humana</div>
       <h1>Panel de talento humano</h1>
       <div class="hero-date">${t.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
       <div class="chips"><span><b>${A.length}</b> activos</span><span><b>${uniqA('sede').length}</b> sedes</span><span><b>${new Set(A.map(e=>e.centro).filter(Boolean)).size}</b> operaciones</span><span><b>${new Set(A.map(e=>e.cargo).filter(Boolean)).size}</b> cargos</span></div>

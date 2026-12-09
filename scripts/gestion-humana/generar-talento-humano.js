@@ -69,6 +69,11 @@ if (!markup.includes('<button class="home-btn" onclick="volverMenu()"')) throw n
 markup = una(markup, 'Los datos se guardan en este navegador. Descarga una copia de respaldo con frecuencia.',
   'Los datos se guardan en la plataforma (SinCo). Descarga una copia de respaldo con frecuencia.');
 
+// Pedido de Edwin (09/12/2026): el logo oficial de InConexion arriba del menú (en vez del texto «InConexion»), con el
+// nombre del módulo en la tipografía de la marca (Quicksand).
+markup = una(markup, '<div class="brand"><b>InConexion</b><span>Módulo de Gestión Humana</span></div>',
+  '<div class="brand"><img class="brand-logo" src="../img/marca/logo-horizontal-blanco.png" srcset="../img/marca/logo-horizontal-blanco.png 1x, ../img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"><span>Módulo de Gestión Humana</span></div>');
+
 // ── Lógica ──
 let js = entre(gh, '</defs></svg>\n\n<script>', '</script>\n<script>window.volverMenu=');
 // 1) Datos de prueba fuera (Edwin, 23/11: «SIN los datos de prueba»). Las funciones quedan vacías
@@ -123,6 +128,8 @@ for (const k of ['demoData()', 'ausDemo()', 'demoVN()']) {
   if (def < 0) throw new Error('quedó sin vaciar ' + k);
 }
 if (/onclick="ausCargarDemo\(\)"|let seed=7|correo-ejemplo\.com'|DATOS DE EJEMPLO/.test(js)) throw new Error('quedaron datos o botones de prueba');
+// 6) Pedido de Edwin (09/12/2026): sin el encabezado «InConexion · Gestión Humana» del Panel (repetía el del menú).
+js = una(js, '\n      <div class="eyebrow">InConexion · Gestión Humana</div>', '');
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>
@@ -165,6 +172,15 @@ const CSS_TACTIL = `
   .btn,.filters input,.filters select,select.btn{min-height:44px;box-sizing:border-box}
   .btn.sm,.btn.ic{min-width:44px;justify-content:center}
 }`;
-fs.writeFileSync(path.join(dir, 'talento-humano.css'), css.trim() + '\n' + CSS_TACTIL.trim() + '\n');
+// Pedido de Edwin (09/12/2026): el logo de InConexion y la tipografía de la marca (Quicksand, la misma de SinCo) en el
+// nombre del módulo.
+const CSS_MARCA = `
+/* SinCo (09/12): logo de InConexion y tipografía de la marca. */
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/quicksand-latin-500.woff2') format('woff2')}
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/quicksand-latin-700.woff2') format('woff2')}
+.brand-logo{display:block;width:170px;max-width:100%;height:auto;margin-bottom:8px}
+.brand span{font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:500;font-size:13px;letter-spacing:.2px}
+.foot-aviso{margin:8px 0 0;color:var(--muted)}`;
+fs.writeFileSync(path.join(dir, 'talento-humano.css'), css.trim() + '\n' + CSS_TACTIL.trim() + '\n' + CSS_MARCA.trim() + '\n');
 fs.writeFileSync(path.join(dir, 'talento-humano-app.js'), app);
 console.log('css', css.length, 'marcado', markup.length, 'js', app.length);
