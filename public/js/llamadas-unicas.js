@@ -45,7 +45,7 @@ async function _llamadasUnicasCargarOpciones(campana) {
   if (_llamadasUnicasOpciones[campana]) return _llamadasUnicasOpciones[campana];
   var op = { meses: [], agentes: [], skills: [] };
   try { op = (await apiRequest('GET', '/calidad/llamadas-unicas/opciones?campana=' + encodeURIComponent(campana))) || op; }
-  catch (e) { /* sin datos o sin acceso -- el panel muestra su propio aviso vacio */ }
+  catch (e) { op.error = true; return op; } // 09/12: un fallo no se guarda como «sin datos»
   _llamadasUnicasOpciones[campana] = op;
   return op;
 }
@@ -93,6 +93,7 @@ async function _llamadasUnicasRenderIngreso(campana, i) {
   var mitad = document.getElementById('lu-ing-' + i);
   if (!mitad) return;
   var op = await _llamadasUnicasCargarOpciones(campana);
+  if (op.error) { mitad.innerHTML = _llamadasUnicasTituloHtml() + gdErrorCargaHtml(i); return; } // 09/12
   if (!op.meses || !op.meses.length) {
     mitad.innerHTML = _llamadasUnicasTituloHtml() + _llamadasUnicasSinDatosHtml('Sin llamadas únicas cargadas todavía');
     return;
@@ -184,7 +185,11 @@ async function _llamadasUnicasRenderContenido(campana, i) {
   try {
     resumen = (await apiRequest('GET', '/calidad/llamadas-unicas/resumen?' + q)) || resumen;
     porMes = (await apiRequest('GET', '/calidad/llamadas-unicas/por-mes?' + q)) || [];
-  } catch (e) { /* el panel se queda con los KPIs/grafica en 0 — nunca inventa un numero */ }
+  } catch (e) { // 09/12: aviso con Reintentar en vez de tarjetas en 0 (nunca inventa un número)
+    var mitadIng = document.getElementById('lu-ing-' + i);
+    if (mitadIng) mitadIng.innerHTML = _llamadasUnicasTituloHtml() + gdErrorCargaHtml(i);
+    return;
+  }
   // Fase 167 + Fase 203: filtro "Meses" en la grafica y en las tarjetas (suman
   // solo los meses marcados; con "Todos", el resumen de todo lo cargado).
   porMes = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(porMes, function (m) { return m.periodo; }) : porMes);
@@ -223,7 +228,7 @@ async function _llamadasSalidaCargarOpciones(campana) {
   if (_llamadasSalidaOpciones[campana]) return _llamadasSalidaOpciones[campana];
   var op = { meses: [] };
   try { op = (await apiRequest('GET', '/calidad/llamadas-salida/opciones?campana=' + encodeURIComponent(campana))) || op; }
-  catch (e) { /* sin datos o sin acceso -- la mitad muestra su propio aviso vacio */ }
+  catch (e) { op.error = true; return op; } // 09/12: un fallo no se guarda como «sin datos»
   _llamadasSalidaOpciones[campana] = op;
   return op;
 }
@@ -232,6 +237,7 @@ async function _llamadasSalidaRenderMitad(campana, i) {
   var mitad = document.getElementById('ls-sal-' + i);
   if (!mitad) return;
   var op = await _llamadasSalidaCargarOpciones(campana);
+  if (op.error) { mitad.innerHTML = _llamadasSalidaTituloHtml() + gdErrorCargaHtml(i); return; } // 09/12
   if (!op.meses || !op.meses.length) {
     mitad.innerHTML = _llamadasSalidaTituloHtml() + _llamadasUnicasSinDatosHtml('Sin llamadas de salida cargadas todavía');
     return;
@@ -336,7 +342,11 @@ async function _llamadasSalidaRenderContenido(campana, i) {
     resumen = (await apiRequest('GET', '/calidad/llamadas-salida/resumen?' + q)) || resumen;
     porMes = (await apiRequest('GET', '/calidad/llamadas-salida/por-mes?' + q)) || [];
     if (esInterno) detalle = await apiRequest('GET', '/calidad/llamadas-salida/detalle?' + q);
-  } catch (e) { /* tarjetas/grafica en 0 -- nunca inventa un numero */ }
+  } catch (e) { // 09/12: aviso con Reintentar en vez de tarjetas en 0 (nunca inventa un número)
+    var mitadSal = document.getElementById('ls-sal-' + i);
+    if (mitadSal) mitadSal.innerHTML = _llamadasSalidaTituloHtml() + gdErrorCargaHtml(i);
+    return;
+  }
   porMes = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(porMes, function (m) { return m.periodo; }) : porMes); // Fase 167: filtro "Meses"
   resumen = _llamadasResumenMeses(resumen, porMes, ['total', 'noConectadas', 'conectadas']); // Fase 203
   var elKpis = document.getElementById('ls-kpis-' + i);

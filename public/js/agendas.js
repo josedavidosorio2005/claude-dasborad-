@@ -65,7 +65,7 @@ async function _agendasCargarOpciones(campana){
   if(_agendasOpciones[campana]) return _agendasOpciones[campana];
   var op = { meses:[], asesores:[], sedes:[], especialidades:[], examenes:[], profesionales:[], entidades:[], tiposLinea:['3P','GENERAL'] };
   try{ op = await apiRequest('GET','/calidad/agendas/opciones?campana='+encodeURIComponent(campana)); }
-  catch(e){ /* sin datos o sin acceso -- se queda vacio, el panel muestra "sin datos" */ }
+  catch(e){ op.error = true; return op; } // 09/12: un fallo no se guarda como «sin datos»
   _agendasOpciones[campana] = op;
   return op;
 }
@@ -106,6 +106,7 @@ async function _agendasRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var opciones = await _agendasCargarOpciones(campana);
+  if(opciones.error){ gdMostrarErrorCarga(i, titulo); return; } // 09/12
   if(!opciones.meses || !opciones.meses.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       avisoPendienteHtml('Agendas', 'Sin agendas cargadas todavía. Un usuario con permiso de administrador debe subir la hoja AGENDAS desde "Cargar Datos".')+ // Fase 296
@@ -261,7 +262,10 @@ async function _agendasDibujar(campana, i, opciones, vista){
   var datos = [];
   try{
     datos = await apiRequest('GET', def.endpoint+'?'+_agendasQueryString(campana, filtros, def.incluirMes)) || datos;
-  }catch(e){ showToast(e.message, 'error'); }
+  }catch(e){ // 09/12: aviso con Reintentar (solo si sigue siendo el dibujo más nuevo)
+    if(_agendasDibujoN[i] === n) gdMostrarErrorCarga(i, (_agendasPanelPorIndice[i] && _agendasPanelPorIndice[i].titulo) || def.titulo);
+    return;
+  }
   // Fase 213: "Total de agendas" sigue a MESES y a los filtros en las 3 vistas.
   // "Por especialidad" ya trae ese periodo; las otras 2 son series de todos los
   // meses, asi que el total se pide aparte (mismo endpoint, con el mes).

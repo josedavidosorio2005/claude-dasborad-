@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.335.1 — 09/12/2026
+
+- **Cuando algo falla al cargar, el tablero lo dice.** Antes, si la consulta de una pestaña fallaba (por ejemplo, el
+  servidor no respondía a tiempo), la pestaña decía «Sin datos», como si no hubiera nada cargado. Ahora muestra «No se
+  pudo cargar, intenta de nuevo» con un botón **Reintentar**, que vuelve a pedir solo ese panel. Vale para Tráfico de
+  Llamadas y de WhatsApp, Total tráfico, Agendas, Ranking de asesores, Efectividad de citas, Inasistencia,
+  Tipificación, Llamadas y WhatsApp de salida, Llamadas únicas y Llamadas de salida. Si de verdad no hay datos, sigue
+  diciendo «Sin datos» como siempre. Al exportar a Excel, una consulta que falla deja «No se pudo cargar» en su hoja.
+  No cambia ningún dato ni número.
+
 ## v1.335.0 — Diciembre 2026
 
 - **Las metas de Calidad ya se ponen solas** (decisión de Edwin, 9/12): cada campaña tiene una meta de nota, igual
