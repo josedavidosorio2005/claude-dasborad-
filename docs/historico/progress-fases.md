@@ -25025,3 +25025,88 @@ actualización» valen la pena, sin aplicarlos.
 **Estado:** PR abierto, sin mergear. El deploy no alcanzaba a verificarse antes de las 17:55. Anotado en
 `docs/pendientes.md` (#1107). El miércoles: mergear, verificar y medir otra vez la apertura fría de ORLANT en
 producción.
+
+## 09/12/2026 (miércoles), mañana: revisión del día, festivo en Wolkvox, precalentado en producción y SURA más rápido (v1.334.2 → 1.334.4)
+
+**Pedido** (el usuario, en 4 fases; ⛔ = esperar su OK).
+1. Revisar las corridas de las 7:00 del 08 y del 09/12. Volver a consultar Wolkvox necesita su OK ⛔, y nunca `skill_7`.
+2. PR #1108:
+   - revisarlo con `/code-review high`;
+   - mergearlo con `--match-head-commit`, fuera de 12:40–13:20;
+   - confirmar 1.334.2 y la línea «[precalentar] hilo aparte»;
+   - volver a medir con Brave ORLANT (3.535 ms) y Aurora (~1 s).
+3. SURA (3,4 MB y 0,8–1,35 s en el navegador): arreglarlo por el generador, en un PR propio, sin cambiar datos ni
+   números.
+4. Meses de Excel corridos de antes del #1102: revisarlos en solo lectura, con ⛔ antes de escribir.
+
+**Fase 1 — corridas.**
+- **08/12** (consulta el 07/12): ORLANT, 6 consultas; Aurora real, 4. Todas bien.
+- **09/12** (consulta el 08/12, festivo):
+  - `cdr_1` saltó el día por «Validate dates entered» (N20).
+  - Quedaron como error, con 404: `cdr_5` y `skill_10` de ORLANT, y `skill_10` de Aurora.
+  - El 08/12 no tuvo llamadas ni WhatsApp contestados: no se perdió nada y no hizo falta volver a consultar.
+- **MOBILIZE** (00:05, 7:00 y 13:00): bien.
+- **Arreglo #1109 (v1.334.3)**, en `server/wolkvox-modulos.js`:
+  - `diaSinContestadas` mira el Flujo del día, solo con las skills del destino, y el Tráfico de WhatsApp.
+  - Con un 404 de `cdr_5` o `skill_10` en una corrida de un solo día que tiene llamadas, ninguna contestada y ningún
+    WhatsApp contestado, el módulo queda «ok» sin escribir nada. El Historial anota «día DD sin llamadas ni WhatsApp
+    contestados (festivo o sin atención): Wolkvox respondió 404, sin cambios».
+  - Un día con algo contestado, una tanda, un 403 o un 404 de `cdr_1` que no sea «Validate» siguen siendo error.
+  - Pruebas: `festivo-sin-contestadas-09dic.test.js` (5); 2 fallan con el código de antes.
+
+**Fase 2 — precalentado (#1108).**
+- Se revisó con `/code-review high`, sin fallas que frenaran el merge. Mergeado a las 8:11 y desplegado.
+- **Nota de proceso:** la herramienta revisó con un subagente de tipo `fork`, que `CLAUDE.md` prohíbe. No cambió nada
+  (`git status` y el diff).
+- La línea «[precalentar] hilo aparte» del registro la ve el usuario en CloudShell (pendiente).
+- **Mediciones en producción** (Brave a 1440 px, administrador, solo lectura, 0 escrituras; fría / tibia):
+
+  | Tablero | 07/12 (1.334.1) | 09/12 8:18 (1.334.2) | 09/12 9:03 (1.334.4) |
+  | --- | --- | --- | --- |
+  | ORLANT | 3.535 / 894 ms | 1.028 / 877 ms | 974 / 914 ms |
+  | Clínica Aurora | 1.645 / 1.039 ms | 997 / 863 ms | 1.071 / 894 ms |
+  | MOBILIZE | — / 1.148 ms | 919 / 861 ms | 957 / 884 ms |
+  | SURA | 3.049 / 1.605 ms | 2.453 / 1.488 ms | 2.064 / 1.129 ms |
+
+  - La espera máxima del servidor al abrir ORLANT bajó de 2.737 a ~290 ms.
+  - En frío, justo después de un deploy, siguen lentas cuatro pestañas de ORLANT de la caché por usuario: Total tráfico
+    (3.102 / 1.747 ms), Agendamiento, Tipificación y Salida (1,1–1,5 s). Queda anotado en `docs/pendientes.md`: medirlas
+    otra vez lejos de un deploy.
+
+**Fase 3 — SURA (#1110, v1.334.4), por el generador.**
+- **Causas** (perfilador en producción, solo lectura):
+  - un segundo dibujo completo al abrir, de `anio()` con el mismo año que acababa de dibujar `cargar()`;
+  - un `Intl.NumberFormat` nuevo por cada número;
+  - el filtro de campaña leído una vez por cada registro de la base inicial.
+- **Arreglo:**
+  - `PINTADO` anota el año dibujado, y `anio()` con ese mismo año solo pinta las metas;
+  - un solo formateador;
+  - `CFV` lee el filtro una vez.
+
+  El HTML de Edwin no se toca, y `fase360` sigue byte a byte.
+- **Pruebas:** `sura-apertura-rapida-09dic.test.js` (5; 3 fallan con el tablero de antes) y las 128 de SURA y
+  Televentas.
+- **Local** (12 bases inventadas, 3,2 MB): 13 de 13 fotos iguales a 1440, 768 y 375 px, con los valores de 137
+  selectores y casillas; solo cambia el atributo `selected` de la opción ya elegida. Apertura: de 724 a 467 ms
+  (mediana).
+- **Producción:**
+  - fría, de 2.453 a 2.064 ms; tibia, de 1.488 a 1.129 ms;
+  - tareas largas, de 800 a 316 ms (fría) y de 667 a 279 ms (tibia);
+  - a 1440, 768 y 375 px, 7 pestañas con contenido y 0 errores de consola.
+- **Lo que queda:** los 3.381 KB son las bases (ventas 1.891, base inicial 936 y estrategias 554 KB; ~13 MB de JSON),
+  todas de 2026. Las propuestas, sin aplicar, están en `docs/pendientes.md`.
+
+**Fase 4 — meses de Excel de antes del #1102** (solo lectura, 62 meses, nada escrito).
+- Agendas sin domingos y con hora en todas las filas.
+- En la Tipificación, el cruce de llamadas del mismo asesor da lo mismo en los meses del Excel que en los de la API.
+- Los ASA bajos son reales; el nivel de servicio de HLM son conteos exactos; CONFIRMACIONES no tiene AHT en ningún mes.
+- **Sin daño.** Sigue la pregunta a Edwin por el AHT de WhatsApp de Aurora (julio a noviembre) y de HLM (agosto).
+  Recargar necesita el OK del usuario ⛔.
+
+**Estado:** producción 1.334.4. Mergeados #1108, #1109 y #1110, más este PR de documentación.
+
+**Pendiente:**
+- la línea del registro (la ve el usuario);
+- el AHT de WhatsApp (Edwin, ⛔);
+- medir otra vez las pestañas lentas lejos de un deploy;
+- el peso de las bases de SURA (propuestas).
