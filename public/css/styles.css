@@ -2526,6 +2526,12 @@ div.ca-bar-fila{cursor:default}
 /* Fase 334: «Hechos por mí: N» bajo el total de la campaña (Módulo de Calidad). */
 .aurora-kpi .cal-kpi-mios{margin-top:4px;color:var(--c-text-2)}
 .aurora-kpi .cal-kpi-mios b{color:var(--c-text)}
+/* 09/12/2026 (Edwin): meta de nota por asesor (Calidad › Reportes y Admin › Metas Calidad › «Meta de nota»). */
+.cal-mn-nota{margin:0 0 10px;color:var(--c-text-2);font-size:var(--fs-small);}
+#cal-cronograma-card[hidden]{display:none;}
+.mn-ayuda{margin:0;padding:12px 20px 0;color:var(--c-text-2);font-size:var(--fs-small);}
+.mn-meta-in{width:96px;min-height:44px;padding:8px 10px;border:1.5px solid var(--c-border-control);border-radius:var(--r-sm);font:inherit;font-size:var(--fs-body);color:var(--c-primary);background:var(--c-surface-subtle);}
+.mn-meta-in:focus{border-color:var(--c-primary-mid);background:var(--c-surface);}
 
 /* ═══ Fase 345: paleta 3 «Segura para daltonismo» en la interfaz ═══════════════════════════
    Los valores viven en paleta.css (unico lugar). Aqui solo se conectan los tokens de siempre a

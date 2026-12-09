@@ -25222,3 +25222,63 @@ usuario.
 - En fría, las 4 pestañas lentas bajaron. En tibia, Tipificación y la apertura subieron. A las 10:57 había usuarios
   trabajando; la causa no está confirmada (puede ser que sus cambios vacíen la caché de datos). Volver a medir en otra
   hora antes de tocar nada.
+
+---
+
+## 09/12/2026 (miércoles), 11:30: las metas de Calidad se ponen solas (#1115, v1.335.0)
+
+**Pedido.** Edwin decidió el 09/12 (transmitido por escrito por el usuario) que las metas de Calidad se pongan solas,
+porque nadie las estaba configurando: una meta por campaña, igual para todos sus asesores, 85 %, editable por un
+administrador en Admin › Metas Calidad. Una meta puesta a mano para un asesor siempre gana. No se borra ni se pisa
+ninguna meta. No se escriben metas en producción sin OK del usuario.
+
+**Cómo funcionaba.** «Cumplimiento individual» (Calidad › Reportes) salía de `GET /metas/cumplimiento`: por cada
+evaluador (CALIDAD o SUPERVISOR) del cronograma (`cronograma_metas`), los monitoreos que hizo en el mes contra su meta en
+cantidad (`metaGrupal`). El cronograma estaba vacío en todas las campañas, así que la gráfica decía «Sin metas
+programadas» (anotado el 04/12). El modelo de Edwin es otro: una meta de NOTA por asesor. Se le preguntó al usuario y
+eligió «Nota por asesor» (el cronograma de evaluadores se queda y sale solo si existe) y «Promedio contra meta» (cumple
+si la nota promedio del mes es igual o mayor que la meta).
+
+**Qué cambió.**
+- **Servidor:**
+  - `server/calidad-meta-nota.js`: 85 % es una constante del código, así que ni el deploy ni el arranque escriben una
+    meta. Dos tablas nuevas, solo `IF NOT EXISTS`: `calidad_meta_nota_campana` (la cambia un administrador) y
+    `calidad_meta_nota_asesor` (puesta a mano; se busca por la clave de nombre de la Fase 361).
+  - Rutas:
+    - `GET /calidad/meta-nota`, con acceso por campaña. La cuenta de cliente no recibe nombres si su campaña no se
+      los muestra.
+    - Solo para el administrador: `GET /calidad/meta-nota/admin` (con `?campana=`, los nombres para sugerir), `PUT
+      /calidad/meta-nota/campana`, `PUT /calidad/meta-nota/asesor` y `DELETE /calidad/meta-nota/asesor/:id`.
+  - La meta va de 1 a 100, con un decimal y acepta coma. Cada cambio queda en el Historial (`META_NOTA`,
+    `META_NOTA_ASESOR` y `META_NOTA_ASESOR_DEL`).
+- **Navegador:**
+  - `public/js/calidad-meta-nota-logic.js` calcula, por asesor, la nota promedio del mes (la misma del resumen por
+    asesor), su meta y de dónde sale (puesta a mano, de la campaña o por defecto) y si cumple.
+  - **Calidad › Reportes:** torta «Asesores que cumplen la meta de nota», barras por asesor con la meta (línea
+    punteada) y tabla de detalle. Con «Todos los meses» se ve el último mes con monitoreos.
+  - **Tarjetas del módulo:** «Asesores que cumplen la meta de nota» y «Meta de nota de la campaña».
+  - **Cronograma de evaluadores:** sus tarjetas y su tabla salen solo si alguien lo programó.
+  - **Excel general:** suma el bloque por asesor.
+  - **Admin › Metas Calidad › «Meta de nota»:** la meta de cada campaña y las metas puestas a mano, con «Quitar» y
+    confirmación.
+
+**Pruebas.**
+- `server/tests/calidad-meta-nota-09dic.test.js` (6), con datos inventados:
+  - leer no escribe;
+  - ORLANT, MOBILIZE, CLINICA AURORA y SURA dejan de salir vacíos sin configurar nada (el cronograma sigue vacío);
+  - un administrador cambia la de la campaña y la de un asesor, y la del asesor gana aunque después cambie la de la
+    campaña;
+  - el cronograma que ya existía no cambia;
+  - permisos (CALIDAD, cliente y asesor: 403) y valores inválidos.
+- Matriz de acceso (Fase 118) con las rutas nuevas, en los 10 roles.
+- Verificación visual local (Brave + Playwright, base nueva con datos inventados, `createApp().listen`, nunca
+  `start()`):
+  - las 4 campañas muestran tabla, barras y torta;
+  - a 1440, 768 y 375 px, sin desbordar la página;
+  - poner 90 % en ORLANT y 80 % a mano a una asesora se refleja en Reportes;
+  - 0 errores de consola y 0 respuestas con error.
+
+**#1114 en producción (anotado con #1115).** Mergeado a las 11:06 con `--match-head-commit`; CI y deploy en verde a las
+11:12 (`/api/health`: 1.334.6). En solo lectura, `/api/wolkvox/estado?campana=MOBILIZE` sigue con 00:05, 7:00 y 13:00,
+`WOLKVOX_REAL_ACTIVO`, `WOLKVOX_REAL_MODULOS` y los mismos módulos; su última corrida es la de las 07:01 (bien). Falta
+ver en el Historial la corrida de las 13:00, la primera después del deploy.

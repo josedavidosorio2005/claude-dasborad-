@@ -418,6 +418,22 @@ const updateMetaBody = metaBody.partial().refine((b) => Object.keys(b).length > 
   message: 'Nada que actualizar',
 });
 
+// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (server/calidad-meta-nota.js). De 1 a 100 (se
+// guarda con un decimal); acepta coma decimal ("87,5").
+const metaNotaPctSchema = z.preprocess(
+  (v) => (typeof v === 'string' ? Number(v.trim().replace(',', '.')) : typeof v === 'number' ? v : NaN),
+  z.number({ error: 'La meta debe ser un numero' })
+    .refine((n) => Number.isFinite(n), 'La meta debe ser un numero')
+    .refine((n) => n >= 1, 'La meta debe ser de 1 a 100')
+    .refine((n) => n <= 100, 'La meta debe ser de 1 a 100')
+);
+const metaNotaCampanaBody = z.object({ campana: campanaSchema, metaPct: metaNotaPctSchema });
+const metaNotaAsesorBody = z.object({
+  campana: campanaSchema,
+  asesor: z.string(reqStr('El asesor es obligatorio')).trim().min(1, 'El asesor es obligatorio').max(120, 'Nombre de asesor demasiado largo'),
+  metaPct: metaNotaPctSchema,
+});
+
 // Umbrales de semaforo: campana vacia/omitida = umbral GLOBAL para esa
 // metrica (ver server/db.js). verde/amarillo son numeros libres (pueden
 // ser %, segundos, etc. segun la metrica) — no se acotan a 0-100 aqui.
@@ -1825,6 +1841,7 @@ module.exports = {
     updateCodificacionBody,
     metaBody,
     updateMetaBody,
+    metaNotaCampanaBody, metaNotaAsesorBody, // 09/12/2026
     umbralBody,
     updateUmbralBody,
     nivelServicioBody,

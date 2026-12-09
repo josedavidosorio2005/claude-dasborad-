@@ -7,7 +7,27 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 11:15: código de la réplica de MOBILIZE quitado (#1114, v1.334.6)
+## Estado al 09/12/2026, 11:30: las metas de Calidad se ponen solas (#1115, v1.335.0)
+
+- **Decisión de Edwin (09/12):** una meta por campaña, igual para todos sus asesores: 85 %. El usuario eligió «Nota
+  por asesor» y «Promedio contra meta»: cumple el asesor cuya nota promedio del mes llega a su meta.
+  - **Antes:** «Cumplimiento individual» medía a los evaluadores (monitoreos hechos contra el cronograma de Admin ›
+    Metas Calidad). Nadie lo programó, así que salía vacío en ORLANT, Mobilize, Aurora y SURA.
+  - **Ahora:**
+    - 85 % vive en el código (`server/calidad-meta-nota.js`): **no se escribió ninguna meta en producción**;
+    - un administrador cambia la de una campaña o pone a mano la de un asesor (siempre gana) en Admin › Metas Calidad
+      › «Meta de nota». Las dos quedan en tablas nuevas y vacías: `calidad_meta_nota_campana` y
+      `calidad_meta_nota_asesor`;
+    - los asesores nuevos toman la de su campaña.
+  - **Calidad › Reportes:** torta de cuántos cumplen, barras por asesor con su meta y tabla de detalle. Con «Todos
+    los meses» se ve el último mes con monitoreos. CALIDAD y SUPERVISOR lo ven sobre sus propios monitoreos.
+  - **El cronograma de evaluadores no cambia:** sus tarjetas y su tabla salen solo si alguien lo programó.
+  - **Pruebas:** `calidad-meta-nota-09dic.test.js` (6), con datos inventados (las 4 campañas dejan de salir vacías
+    sin configurar nada; la del asesor gana; el cronograma existente no cambia; permisos y valores inválidos). También
+    se verificó a mano en local, con una base nueva de datos inventados, a 1440, 768 y 375 px: 0 errores.
+  - ⛔ **Cambiar la meta en producción** (de una campaña o de un asesor) lo hace un administrador desde la pantalla; yo
+    no escribo metas en producción sin tu OK.
+
 
 - **Edwin autorizó el 09/12** (por escrito del usuario) quitar el código de la réplica «MOBILIZE PRUEBAS API». La
   réplica ya se había borrado de producción en la Fase W10 (#978, 26–30/11).
@@ -36,6 +56,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     las 00:05, 7:00 y 13:00, y no a las 00:04, 9:00, 12:59 ni 22:00). Las pruebas que usaban la réplica como campaña de
     ejemplo (W1, malla y puntualidad) la arman con un fixture neutro, solo en la base temporal. Suite del servidor:
     4.006 de 4.007 (1 omitida: SURA byte a byte).
+  - **En producción:** mergeado a las 11:06 con `--match-head-commit` y desplegado a las 11:12 (`/api/health`:
+    1.334.6). Revisado en solo lectura: el estado de Wolkvox de MOBILIZE sigue con 00:05, 7:00 y 13:00,
+    `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS`, y su última corrida es la de las 07:01 (bien). **Falta:** ver en el
+    Historial la corrida de las 13:00, la primera después del deploy.
 - **Medición en producción** (Brave, solo lectura, 10:57; sesión iniciada a mano por el usuario; 0 escrituras):
   - **Gestión STA:** la lectura completa (primera apertura) pesa 8.282,7 KB de JSON, 378 KB por la red, con 423 ms de
     servidor y 851 ms en el navegador. La parcial (volver a abrir, 3 veces) pesa 7,9 KB, 2 KB por la red, con ~90 ms
@@ -712,11 +736,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     - copias `.json` fuera del repo.
   - Falta que Sistemas y Edwin lo usen y digan si está como lo querían.
 
-- **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
-  - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».
-  - Aunque haya metas, las cargas masivas de la cuenta maestra no traen el usuario evaluador (ORLANT sep–oct, HLM nov
-    y otras campañas) y darían 0 %. Propuesta: contar también por el nombre del evaluador, como «solo lo mío».
-  - Cómo se cierra: el usuario lo habla con Edwin; no se hace sin su OK.
+- ~~**Calidad › «Cumplimiento individual» vacío**~~ (anotado el 04/12/2026) — **resuelto el 09/12 (#1115,
+  v1.335.0)**: Edwin decidió una meta de nota por asesor (85 % por campaña) y la gráfica ya no depende del cronograma.
+  - Sigue igual, solo para el cronograma de evaluadores (que ahora sale solo si alguien lo programa): las cargas
+    masivas de la cuenta maestra no traen el usuario evaluador y darían 0 %. Si algún día se programa el cronograma,
+    la propuesta sigue siendo contar también por el nombre del evaluador.
 
 - **Plan de acción de ORLANT — preguntas para el lunes 23/11** (anotado el 21/11/2026) — Prioridad ALTA (entregas 27/11 y 30/11).
   - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (en producción desde v1.301.0, PR #902, mergeado el 30/11 con autorización del usuario; las preguntas siguen abiertas). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:

@@ -35,6 +35,7 @@ const enlace = require('../enlace-asesor'); // Fase 353
 const camposLib = require('../calidad-campos'); // Fase 252
 const importLib = require('../calidad-plantilla-import'); // Fase 253
 const clientesRegistro = require('../clientes-registro');
+const metaNota = require('../calidad-meta-nota'); // 09/12/2026 (Edwin): meta de nota por asesor
 // Fase 287 (revision del 07/11, #5): lo que recibe una cuenta de cliente y la revision
 // de datos de pacientes en las observaciones (la misma de Errores).
 const privacidad = require('../privacidad-cliente');
@@ -1517,6 +1518,88 @@ router.delete(
     if (!row) return res.status(404).json({ error: 'Meta no encontrada' });
     db.prepare('DELETE FROM cronograma_metas WHERE id = ?').run(row.id);
     logCalEvent('META_DEL', row.liderNombre, row.campana, req.actor, `${row.mes}`);
+    res.json({ ok: true });
+  })
+);
+
+// ══════════════════════════════════════════════════════════
+// CALIDAD — META DE NOTA POR ASESOR (decisión de Edwin, 09/12/2026; server/calidad-meta-nota.js)
+// 85 % por campaña si nadie la cambia (en el código, no en la base); un administrador la cambia por campaña o por
+// asesor (la del asesor gana). El cumplimiento lo calcula el navegador (public/js/calidad-meta-nota-logic.js).
+// ══════════════════════════════════════════════════════════
+router.get(
+  '/calidad/meta-nota',
+  requireActor,
+  validate(schemas.calidadQuery, 'query'),
+  wrap((req, res) => {
+    const { campana } = req.query;
+    if (!campaignAccess(req.actor, campana)) {
+      return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
+    }
+    const r = metaNota.leer(db, campana);
+    // La cuenta de cliente recibe los nombres de asesor solo si su campaña se los muestra (Fase 153).
+    if (privacidad.esCuentaCliente(req.actor) && !clientesRegistro.asesorVisibleCliente(db, campana)) r.asesores = [];
+    res.json(r);
+  })
+);
+
+router.get(
+  '/calidad/meta-nota/admin',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador ve las metas de nota' });
+    const r = metaNota.leerTodo(db, clientesRegistro.campanasCalidad(db));
+    // Con ?campana=: los nombres de asesor de esa campaña, para sugerirlos al poner una meta a mano.
+    const campana = typeof req.query.campana === 'string' ? req.query.campana.trim().slice(0, 120) : '';
+    if (campana) r.nombres = metaNota.nombresDeCampana(db, campana);
+    res.json(r);
+  })
+);
+
+router.put(
+  '/calidad/meta-nota/campana',
+  requireActor,
+  validate(schemas.metaNotaCampanaBody),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const { campana, metaPct } = req.body;
+    if (!clientesRegistro.campanasCalidad(db).includes(campana)) {
+      return res.status(400).json({ error: 'La campana no tiene Calidad' });
+    }
+    const r = metaNota.guardarCampana(db, campana, metaPct, actorLabel(req.actor));
+    logCalEvent('META_NOTA', campana, campana, req.actor,
+      `Meta de nota de la campaña: ${r.antes === null ? metaNota.META_DEFECTO + ' (por defecto)' : r.antes} → ${r.metaPct}`);
+    res.json(r);
+  })
+);
+
+router.put(
+  '/calidad/meta-nota/asesor',
+  requireActor,
+  validate(schemas.metaNotaAsesorBody),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const { campana, asesor, metaPct } = req.body;
+    if (!clientesRegistro.campanasCalidad(db).includes(campana)) {
+      return res.status(400).json({ error: 'La campana no tiene Calidad' });
+    }
+    const r = metaNota.guardarAsesor(db, campana, asesor, metaPct, actorLabel(req.actor));
+    if (!r) return res.status(400).json({ error: 'El asesor es obligatorio' });
+    logCalEvent('META_NOTA_ASESOR', r.asesor, campana, req.actor,
+      `Meta de nota del asesor: ${r.antes === null ? 'la de la campaña' : r.antes} → ${r.metaPct}`);
+    res.json(r);
+  })
+);
+
+router.delete(
+  '/calidad/meta-nota/asesor/:id',
+  requireActor,
+  validate(schemas.idParamSchema, 'params'),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const r = metaNota.quitarAsesor(db, req.params.id);
+    if (!r) return res.status(404).json({ error: 'Meta no encontrada' });
+    logCalEvent('META_NOTA_ASESOR_DEL', r.asesor, r.campana, req.actor, `Meta de nota del asesor: ${r.metaPct} → la de la campaña`);
     res.json({ ok: true });
   })
 );

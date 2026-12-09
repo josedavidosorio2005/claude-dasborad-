@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## v1.335.0 — Diciembre 2026
+
+- **Las metas de Calidad ya se ponen solas** (decisión de Edwin, 9/12): cada campaña tiene una meta de nota, igual
+  para todos sus asesores: **85 %**. Cumple el asesor cuya nota promedio del mes llega a su meta. Los asesores nuevos
+  la toman solos; no hay que configurar a nadie.
+- **Calidad › Reportes › «Cumplimiento individual»** ahora muestra a cada asesor: su nota promedio del mes, su meta y
+  si cumple. Hay una torta de cuántos cumplen y una tabla con el detalle. Con «Todos los meses» se ve el último mes con
+  monitoreos. Antes salía vacía porque nadie había programado el cronograma.
+- **Admin › Metas Calidad › «Meta de nota»** (solo el administrador): cambiar la meta de una campaña, o poner a mano
+  la de un asesor, que siempre gana sobre la de su campaña. Cada cambio queda en el Historial.
+- La meta de monitoreos de las personas de Calidad y supervisores (el cronograma) sigue igual. Ahora se ve solo si
+  alguien la programó. No se borró ni se cambió ninguna meta guardada.
+
 ## v1.334.6 — Diciembre 2026
 
 - **Se quitó de la plataforma el código de la réplica de pruebas de Mobilize** («MOBILIZE PRUEBAS API»), como autorizó
