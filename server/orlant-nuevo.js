@@ -28,9 +28,11 @@
 //   - «Chats abiertos al mismo tiempo» se calcula aparte (simultaneos), con las colas que elija el usuario.
 //
 // Fase 3 (Agendas, Inasistencia y Citas asistidas):
-//   - agx:  agendas por año, línea y sede / especialidad / entidad (la línea es la del archivo, TIPO DE LINEA; la entidad
-//     ya viene agrupada por privacidad desde la carga: «PARTICULAR / OTRA» si tiene menos de 5 citas). Por día y asesor
-//     ya están en `agd`.
+//   - agx:  agendas por año, línea y sede / especialidad / entidad (la entidad ya viene agrupada por privacidad desde la
+//     carga: «PARTICULAR / OTRA» si tiene menos de 5 citas). Por día y asesor ya están en `agd`.
+//   - Asesor, línea y sede: los mismos que la pestaña Agendas del tablero (AGENDAS_FUENTE de agendas.js, revisión del
+//     10/12/2026). En la base cruda el asesor sale del usuario (Administrativo › Usuarios) y la línea del código de
+//     entidad (Administrativo › Entidades; sin código en la lista, 3P); en el formato anterior, los del archivo (con alias).
 //   - ina:  inasistencia por mes de la cita (la base se carga agregada por mes, sede, especialidad y entidad, sin línea):
 //     atendidas (T), inasistencia (I), pendiente (P) y canceladas (C). Como el HTML: programadas = T + I + P.
 //
@@ -97,9 +99,16 @@ function cdrEntrada(db, campana) {
   return filas.filter((r) => skillFlujoOrlant(r.skill)).map((r) => [r.skill, r.d, r.t, r.n, r.tn, r.ts]);
 }
 
+// La fuente traducida (asesor, línea y sede efectivos) con sus parámetros, como la pestaña Agendas del tablero.
+function _agendasFuente(db, campana) {
+  const AG = require('./agendas');
+  const { where, params } = AG.agendasWhereClausulas({ campana }, false, db);
+  return { from: AG.AGENDAS_FUENTE, where, params };
+}
 function agendasPorDia(db, campana) {
+  const F = _agendasFuente(db, campana);
   return db.prepare(`SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, COUNT(*) AS n
-    FROM agendas WHERE campana = ? GROUP BY d, l, a ORDER BY d, l, a`).all(campana)
+    FROM ${F.from} WHERE ${F.where} GROUP BY d, l, a ORDER BY d, l, a`).all(F.params)
     .map((r) => [r.d, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.a, r.n]);
 }
 
@@ -109,8 +118,9 @@ const _AGD_COL = Object.freeze({ sede: 'sede', esp: 'especialidad', ent: 'entida
 function agendasPor(db, campana, clave) {
   const col = _AGD_COL[clave];
   if (!col) throw new Error('Columna de agendas no válida');
+  const F = _agendasFuente(db, campana);
   return db.prepare(`SELECT substr(fechaSolicitud,1,4) AS y, tipoLinea AS l, ${col} AS v, COUNT(*) AS n
-    FROM agendas WHERE campana = ? GROUP BY y, l, v ORDER BY y, l, v`).all(campana)
+    FROM ${F.from} WHERE ${F.where} GROUP BY y, l, v ORDER BY y, l, v`).all(F.params)
     .map((r) => [r.y, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.v, r.n]);
 }
 // [mes, valor, T, I, P, C] del mes (valor vacío) o por sede, especialidad o entidad.

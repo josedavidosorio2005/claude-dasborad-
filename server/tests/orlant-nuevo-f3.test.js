@@ -1,5 +1,5 @@
 // orlant-nuevo-f3.test.js — «ORLANT nuevo», fase 3 (10/12/2026): Agendas, Inasistencia y Citas asistidas con los cálculos
-// del HTML de Edwin. Agendas: la línea es la del archivo (TIPO DE LINEA). Inasistencia: base mensual sin línea;
+// del HTML de Edwin. Agendas: en el formato anterior, la línea es la del archivo (TIPO DE LINEA; la base cruda, en orlant-nuevo-agendas-cruda-10dic). Inasistencia: base mensual sin línea;
 // programadas = T + I + P (las canceladas no cuentan). Datos SIEMPRE inventados.
 'use strict';
 const { test, after } = require('node:test');

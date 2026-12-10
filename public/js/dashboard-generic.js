@@ -884,6 +884,10 @@ async function openGenericDashboard(cliente){
     _gd.cliente = cliente;
     _gd.config = resp.config;
     _gd.cargas = resp.secciones || {};
+    // 10/12/2026 (Edwin no veía «Nuevo»): el botón se pinta apenas se sabe el cliente, sin esperar a que lleguen
+    // todos los datos (renderGenericHeader lo vuelve a pintar igual), y se revisa si esta pestaña quedó de un deploy viejo.
+    if (typeof onPintarBotonNuevo === 'function') onPintarBotonNuevo(cliente);
+    if (typeof versionNuevaRevisar === 'function') versionNuevaRevisar();
   }catch(e){
     document.getElementById('gd-panels').innerHTML = '';
     document.getElementById('gd-title').textContent = 'Dashboard';

@@ -25821,3 +25821,47 @@ vacío (y con él la espera, que sale del ASA).
 en cualquiera). No se volvió a consultar el 07/12: queda vacío hasta una nueva prueba o la corrida de las 7:00.
 
 **Pruebas.** `server/tests/hlm-asa-miles-10dic.test.js` (3).
+
+PR: #1131 (mergeado; desplegado, 1.347.3 en `/api/health`).
+
+## 10/12/2026 (jueves): botón «Nuevo» de ORLANT y aviso de versión nueva (v1.347.4)
+
+**Pedido urgente.** Edwin (ADMIN, id 40) no veía el botón «Nuevo» en ORLANT, ni en su cuenta ni en la del cliente.
+
+**Revisión (código y producción sin sesión, solo lectura).**
+- `onPintarBotonNuevo` solo mira si el tablero es ORLANT: no depende de rol, permiso ni de si es ADMIN maestro o ADMIN.
+  Todos los caminos (tarjeta de cliente, portal del supervisor) abren con `openGenericDashboard`.
+- Caché: `index.html` responde `no-cache`; cada `.js`/`.css` lleva `?v=<BUILD_ID>` (inmutable un año con el ?v= del
+  proceso, 5 min sin él). No hay service worker. Un deploy nuevo SÍ baja el JS nuevo… al recargar.
+- Causa probable: una pestaña abierta desde antes del deploy de la v1.343.0 (10/12 en la mañana) sigue con el JS viejo,
+  que no tiene el botón (la sesión vive en memoria y nadie recarga). Además el botón solo se pintaba al final de la
+  carga de datos del tablero.
+
+**Qué se hizo.**
+- `openGenericDashboard` pinta «Nuevo» apenas sabe el cliente (antes de esperar los datos).
+- `public/js/version-nueva.js`: compara `window.__BUILD_ID__` con `GET /api/health` (sin caché) al abrir un tablero,
+  cada 5 minutos y al volver a la pestaña. Si cambió, aviso fijo arriba (`role="alert"`, no se puede cerrar) con
+  «Recargar ahora». No recarga solo: la sesión vive en memoria y se perdería lo que se esté haciendo.
+- Una pestaña abierta ANTES de este deploy no tiene todavía este aviso: esa vez hay que recargar a mano.
+
+**Pruebas.** `server/tests/version-nueva-10dic.test.js` (4).
+
+PR: #1132 (mergeado a las 13:21, después de la ventana de 12:40–13:20).
+
+## 10/12/2026 (jueves): revisión del ORLANT nuevo en producción (solo lectura) y Agendas con la traducción (v1.347.5)
+
+**Revisión (Brave, sesión del usuario, solo GET; el script bloqueaba cualquier otra petición y no bloqueó ninguna).**
+Noviembre y 1–9 de diciembre contra el ORLANT de siempre: recibidas, contestadas, abandonadas, ASA, TMO, ocupación de
+llamadas y de WhatsApp, total de agendas y Calidad, iguales. NS 20 s (nov 80,6 % contra 78,5 %; dic 75,3 % contra
+66,8 %) e inasistencia (nov 9,43 % contra 7,47 %) cambian por fórmula: el nuevo usa la del HTML de Edwin (NS ponderado
+por recibidas; inasistencia sin canceladas). **Decisión del usuario (10/12): el nuevo se queda con las del HTML; el viejo
+no cambia.** Sin NaN, «undefined» ni errores de consola en 1440 y 375 px; filtros y «Ver más» funcionan. Tiempos: abrir
+1,5 s en frío y 0,9 s en caliente; WhatsApp ~1,3 s por cambio; Agendas y Calidad ~0,5 s.
+
+**Error encontrado.** Agendas mostraba «1 asesor que agenda» y todo como 3P: con la base cruda, el asesor guardado es el
+usuario y la línea no viene en el archivo. **Arreglo (OK del usuario):** `agendasPorDia` y `agendasPor`
+(`server/orlant-nuevo.js`) leen de `AGENDAS_FUENTE` con `agendasWhereClausulas`, la misma traducción de la pestaña
+Agendas (usuario -> asesor, código de entidad -> línea, código de sede -> nombre; el formato anterior, con alias).
+
+**Pruebas.** `server/tests/orlant-nuevo-agendas-cruda-10dic.test.js` (3): asesor y línea traducidos, mismos totales por
+línea que `agendasPorLinea`, asesores que agendan y sede con su nombre.
