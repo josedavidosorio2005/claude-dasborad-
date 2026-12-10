@@ -25821,3 +25821,27 @@ vacío (y con él la espera, que sale del ASA).
 en cualquiera). No se volvió a consultar el 07/12: queda vacío hasta una nueva prueba o la corrida de las 7:00.
 
 **Pruebas.** `server/tests/hlm-asa-miles-10dic.test.js` (3).
+
+PR: #1131 (mergeado; desplegado, 1.347.3 en `/api/health`).
+
+## 10/12/2026 (jueves): botón «Nuevo» de ORLANT y aviso de versión nueva (v1.347.4)
+
+**Pedido urgente.** Edwin (ADMIN, id 40) no veía el botón «Nuevo» en ORLANT, ni en su cuenta ni en la del cliente.
+
+**Revisión (código y producción sin sesión, solo lectura).**
+- `onPintarBotonNuevo` solo mira si el tablero es ORLANT: no depende de rol, permiso ni de si es ADMIN maestro o ADMIN.
+  Todos los caminos (tarjeta de cliente, portal del supervisor) abren con `openGenericDashboard`.
+- Caché: `index.html` responde `no-cache`; cada `.js`/`.css` lleva `?v=<BUILD_ID>` (inmutable un año con el ?v= del
+  proceso, 5 min sin él). No hay service worker. Un deploy nuevo SÍ baja el JS nuevo… al recargar.
+- Causa probable: una pestaña abierta desde antes del deploy de la v1.343.0 (10/12 en la mañana) sigue con el JS viejo,
+  que no tiene el botón (la sesión vive en memoria y nadie recarga). Además el botón solo se pintaba al final de la
+  carga de datos del tablero.
+
+**Qué se hizo.**
+- `openGenericDashboard` pinta «Nuevo» apenas sabe el cliente (antes de esperar los datos).
+- `public/js/version-nueva.js`: compara `window.__BUILD_ID__` con `GET /api/health` (sin caché) al abrir un tablero,
+  cada 5 minutos y al volver a la pestaña. Si cambió, aviso fijo arriba (`role="alert"`, no se puede cerrar) con
+  «Recargar ahora». No recarga solo: la sesión vive en memoria y se perdería lo que se esté haciendo.
+- Una pestaña abierta ANTES de este deploy no tiene todavía este aviso: esa vez hay que recargar a mano.
+
+**Pruebas.** `server/tests/version-nueva-10dic.test.js` (4).

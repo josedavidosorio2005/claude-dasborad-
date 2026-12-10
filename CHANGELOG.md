@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.4 — 10/12/2026
+
+- **ORLANT: el botón «Nuevo» sale apenas se abre el tablero**, sin esperar a que carguen todos los datos. Lo ven
+  todos los que ven ORLANT (administradores, supervisores y la cuenta del cliente).
+- **Aviso de versión nueva:** si una pestaña quedó abierta desde antes de un cambio en la plataforma, aparece arriba
+  un aviso que no se puede cerrar con el botón «Recargar ahora». Así nadie se queda con la versión vieja (por ejemplo,
+  sin el botón «Nuevo»). Al recargar hay que iniciar sesión otra vez.
+
 ## 1.347.3 — 10/12/2026
 
 - **Wolkvox: tiempos de espera de 1.000 segundos o más.** Wolkvox los manda con coma de miles («1,234.56») y la
