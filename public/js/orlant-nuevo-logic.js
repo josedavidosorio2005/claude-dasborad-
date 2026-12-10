@@ -471,7 +471,7 @@ function onFmtS(s) {
   return h + ' h ' + String(m).padStart(2, '0') + ' min';
 }
 function onFmtSeg1(s) { return s == null ? '—' : s.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
-function onFmtHm(s) { if (s == null) return '—'; s = Math.round(s); return Math.floor(s / 3600) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min'; }
+function onFmtHm(s) { if (s == null) return '—'; s = Math.round(s); return onFmtN(Math.floor(s / 3600)) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min'; }
 
 // ── Calidad (fase 4): «Resultado de los monitoreos» de la pestaña Calidad de ORLANT (calidad-panel.js), con los MISMOS
 // cálculos (calidad-equipo-logic.js, la vista «Resultados del equipo» del HTML de Calidad de Edwin): solo cuentan los

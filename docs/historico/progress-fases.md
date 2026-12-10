@@ -25877,3 +25877,55 @@ a abrir el tablero, porque su estado (`_on.abiertos`) se guardaba para no cerrar
 tocar fuera de ellos (un clic dentro cierra solo los demás). Mientras se usa, sigue abierto.
 
 **Pruebas.** `server/tests/orlant-nuevo-desplegables-10dic.test.js` (2).
+
+## 10/12/2026 (jueves): ORLANT nuevo como el HTML de Edwin — revisión visual (v1.348.0)
+
+**Pedido (Edwin, por audio, transmitido por escrito por el usuario).** «No quedó bien en lo visual»: gráficas raras o
+deformadas, una «como infinita» y otras mal al inicio; «la visual no se respeta» (las suyas son de una forma y las
+nuestras se ven «muy en 3D»); faltan cosas de la parte de abajo de su HTML y, al bajar, salen cosas que él no puso. El
+ORLANT nuevo debe verse TAL CUAL `Plataforma_Llamadas_Orlant.html` (fuera del repo; no se copió): mismos tipos de
+gráfica, ejes, escalas, orden, tarjetas y tablas. Solo quedan nuestro logo y la paleta. Datos y fórmulas, iguales.
+
+**Comparación (Brave, 1440 px, tema oscuro y claro).** Su HTML en local y el nuestro en un servidor local con datos
+inventados (base y capturas en una carpeta temporal fuera del repo; nada se subió). Diferencias:
+- La «infinita»: el tablero abría con «Mes: Todos» (agosto–diciembre, ~110 días; su HTML trae ~15 días): barras de
+  2–3 px, fechas giradas y números encimados, y gráficas de Chart.js que cambiaban de alto al abrir.
+- La forma: Chart.js con el estilo de la plataforma frente a sus SVG planos. El Flujo no tenía la franja del nivel de
+  servicio arriba (con su escala y la meta del 80 %); los indicadores salían en barras y no como áreas por línea con
+  «Periodo · …»; ocupación y ACW en barras y no como línea por asesor con la franja de la meta o el promedio.
+- Lo de abajo que él no puso: «Detalle por día» (tabla + Excel) debajo de cada vista, el aviso «datos hasta las 7:00»,
+  tablas bajo ocupación, WhatsApp y chats al mismo tiempo, notas, y en Agendas una tarjeta de Año.
+- Lo suyo que faltaba: la ventana grande «Más indicadores» (tarjetas con su resumen y «Próximamente») y la tarjeta «+ Ver
+  más» punteada; filtros en mayúsculas con LIMPIAR; botones de línea; las cifras de arriba de cada vista; «Distribución»
+  con Total y «Ver detalle»; inasistencia por sede, especialidad y entidad con barras; Agendas en una sola tarjeta con
+  los botones 3P y General, «Cantidad / %» y «Por mes».
+
+**Qué se hizo.**
+- `public/js/orlant-nuevo-svg.js` (nuevo): las gráficas de su HTML en SVG (viewBox de 1400 de ancho, ancho 100 %, sin
+  alto fijo): `svFlujo`, `svPanel`, `svPorAsesor`, `svSimAsesor`, `svTalk`, `svAgdDia`, `svLineaPeriodo`, `svTorta`,
+  `svHbars` y `svInaBars`, con sus escalas (`niceUp`, pasos 1–1,5–2–2,5–3–4–5–6–8) y su forma de espaciar las fechas.
+  Con más de 31 días no se escribe un número por punto (sale en el globo al pasar el mouse). Todo texto que llega de los
+  datos va escapado.
+- `public/js/orlant-nuevo.js`: Tráfico inbound y Agendas en su orden y con sus tarjetas; abre en el último mes con datos
+  (y «Limpiar» vuelve a él); el globo de las gráficas y la torta que se resalta con su fila. Calidad (fase 4) sigue
+  igual, con sus gráficas de Chart.js.
+- `public/css/orlant-nuevo.css`: sus medidas (tarjetas de 16 px de radio, rejilla 9 + «Ver más», filtros, letra Segoe
+  UI) con nuestros tokens: su verde de botones y de lo activo = `--acento`; WhatsApp = `--serie-4`; las series,
+  `--serie-N`; el semáforo solo para estados y con texto; metas y promedios, raya gris.
+- La línea de inasistencia muestra los meses del año (la base es mensual: con un solo mes sería un punto) y el periodo
+  elegido va con el punto lleno; si el mes no tiene base, lo dice («se carga por mes») y sugiere elegir otro.
+- Agendas abre con su interruptor «Por mes» encendido cuando el año trae más de 62 días (con agosto a diciembre, la línea
+  por día queda apretada); quien lo apaga la ve por día. El promedio sigue siendo por día.
+- La cabecera queda con el logo, «ORLANT», «Plataforma de llamadas» y los botones de siempre; al bajar, queda encima de
+  los filtros (en el celular se montaban).
+
+**Lo que no se puede igualar sin datos (queda como está).** «Oportunidad promedio» y «Citas particulares» de Agendas, el
+botón «Particular», los códigos de entidad y sede de su Administrativo, la pestaña «Confirmadas / No confirmadas»,
+inasistencia por día (nuestra base es mensual) y la sección Administrativo. Su HTML quita domingos y festivos de
+llamadas y WhatsApp; nuestras fórmulas los cuentan como llegan (decisión de la fase 1), así que la ventana no dice
+«excluye domingos y festivos».
+
+**Pruebas.** `server/tests/orlant-nuevo-visual-10dic.test.js` (9): escalas, eje x, el Flujo con 110 días del mismo
+tamaño y sin números encimados, el último mes por defecto, el orden de Tráfico inbound sin tablas ni Excel, cada
+indicador en SVG con «← Ver flujo», el escape, el CSS sin colores fijos y Agendas «Por mes» con muchos días. `orlant-nuevo-f3` se ajustó a los nombres
+nuevos. Capturas lado a lado en local (fuera del repo).

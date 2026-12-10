@@ -7,6 +7,24 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.348.0 — 10/12/2026
+
+- **ORLANT nuevo se ve como el HTML de Edwin.** Las gráficas tienen la misma forma, los mismos ejes y las mismas
+  escalas que su archivo, en el mismo orden:
+  - Flujo con el nivel de servicio arriba, en su propia franja con la meta del 80 %, y debajo las barras de entrantes
+    y atendidas con su número.
+  - Cada tarjeta abre su gráfica por día (por línea o total). «+ Ver más» abre la ventana «Más indicadores» con sus
+    tarjetas y «Próximamente».
+  - Motivos con torta y «Distribución»; ocupación y ACW por asesor; inasistencia y citas asistidas con sus barras;
+    chats abiertos al mismo tiempo; y Agendas en una sola tarjeta, como su página.
+  - Al pasar el mouse por una gráfica sale el detalle del día (o del asesor).
+- **Ya no hay gráfica «infinita».** El tablero abre en el último mes con datos (antes abría con todos los meses juntos)
+  y cada gráfica tiene un tamaño fijo. Con muchos días, las fechas se espacian y los números se ven al pasar el mouse.
+  Agendas abre «Por mes» cuando el año trae más de dos meses de días (con el mismo botón se vuelve a ver por día).
+- **Se quitó lo que no estaba en su HTML:** las tablas «Detalle por día» con su Excel debajo de cada gráfica, el aviso
+  de la hora de los datos y las notas de más.
+- Se conservan nuestro logo y nuestros colores. Los datos y las cuentas no cambian. El ORLANT de siempre no cambia.
+
 ## 1.347.6 — 10/12/2026
 
 - **ORLANT nuevo:** los desplegables (Línea, Mes y los de Calidad) se cierran al cerrar el tablero, al cambiar de
