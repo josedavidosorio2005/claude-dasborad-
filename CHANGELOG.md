@@ -7,6 +7,21 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.346.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Calidad»** en el menú de la izquierda. Es la pestaña Calidad de ORLANT («Resultado de los
+  monitoreos») con el diseño del tablero nuevo y los mismos cálculos:
+  - filtros de plantilla, mes y asesor (con buscador);
+  - monitoreos calificados, promedio general, fallos en ítems críticos y asesores evaluados;
+  - calificación por asesor y por mes (con las líneas de 90 % y 70 %) y monitoreos por clasificación;
+  - resultado por asesor, ítems más afectados (al tocar uno se ven los asesores) y llamadas con fallas;
+  - «Detalle por mes», «Resumen por asesor», «Diccionario» y el monitoreo completo al tocar una fecha.
+- **La cuenta del cliente** ve los asesores como «Asesor N» (el mismo número que en el resto del tablero nuevo), sin el
+  evaluador, las observaciones, el motivo escrito por el equipo ni el ID de agente.
+- El rol Calidad ve solo los monitoreos que calificó, como en la pestaña de siempre.
+- Un mismo asesor escrito con mayúsculas distintas sale una sola vez en el filtro.
+- **Sin consultas a Wolkvox:** sale de los monitoreos que ya se califican en la plataforma.
+
 ## 1.345.0 — 10/12/2026
 
 - **ORLANT nuevo: sección «Agendas»** en el menú de la izquierda, como en el tablero de Edwin:

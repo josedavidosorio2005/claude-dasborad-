@@ -34,15 +34,23 @@
 //   - ina:  inasistencia por mes de la cita (la base se carga agregada por mes, sede, especialidad y entidad, sin línea):
 //     atendidas (T), inasistencia (I), pendiente (P) y canceladas (C). Como el HTML: programadas = T + I + P.
 //
+// Fase 4 (Calidad): los monitoreos de Calidad de ORLANT que ya se califican en la plataforma (tabla monitoreos) y sus
+// plantillas, aparte (calidad), para no hacer más pesada la carga del tablero. Mismas reglas que la pestaña Calidad del
+// tablero (GET /monitoreos): el rol CALIDAD ve solo lo que calificó (Fase 334) y el teléfono nunca sale.
+//
 // Privacidad: la cuenta de cliente (CLIENTES_DASH) recibe los asesores como «Asesor N» (decisión del
 // usuario, 10/12/2026), con un solo mapa para todo el tablero, así el mismo asesor tiene el mismo
-// seudónimo en todas las secciones (también en «Chats abiertos al mismo tiempo»).
+// seudónimo en todas las secciones (también en «Chats abiertos al mismo tiempo» y en Calidad). En Calidad,
+// además, sin evaluador, observaciones, motivo de afectación ni nada de `extras` que no sea el tipo de llamada
+// (el ID de agente diría quién es).
 'use strict';
 
 const { skillFlujoOrlant, CAMPANA_ORLANT } = require('./wolkvox-destinos');
 const { traficoAbandonadasDe } = require('../public/js/trafico-logic.js');
 const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
+const { isFullAdmin } = require('./auth');
+const { claveNombre } = require('./enlace-asesor');
 
 // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
 const AGENDA_COD = Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']);
@@ -269,6 +277,48 @@ function colasConChats(db, campana) {
   return [...new Set(chatsConCola(db, campana).chats.filter((c) => !c.sal && colaWaEntrada(c.s)).map((c) => c.s))].sort();
 }
 
+// ── Calidad (fase 4) ──
+const _json = (s, def) => { if (s == null || s === '') return def; try { return JSON.parse(s); } catch (e) { return def; } };
+// «Invalid Date» guardado como asesor (Fase 333) no es un nombre: la pantalla lo muestra «Sin asesor», como en Calidad.
+const _nombreInvalido = (n) => /^\s*invalid date\s*$/i.test(String(n == null ? '' : n));
+// Como GET /monitoreos (soloPropios, Fase 334): el rol CALIDAD ve solo lo que calificó; el supervisor y los demás, el
+// consolidado de la pestaña Calidad del tablero; el administrador, todo.
+function _calSoloPropios(actor) {
+  return !!actor && !actor.isMasterAdmin && !isFullAdmin(actor) && actor.rol === 'CALIDAD';
+}
+const _CAL_COLS = 'id, campana, asesor, fecha, mes, idLlamada, codificacion, canalAuditado, answers, puntaje, fallos, plantillaId, extras, evaluador, observaciones';
+const _CAL_PROPIOS = ' AND (evaluadorUserId = @uid OR (evaluadorUserId IS NULL AND nombre_clave(evaluador) = @nombre))';
+// Solo lo que pinta la sección (nunca el teléfono ni quién lo vio). Interno: también evaluador, observaciones y extras.
+function _monitoreoNuevo(r, interno) {
+  const ex = _json(r.extras, null);
+  const m = {
+    id: r.id, campana: r.campana, asesor: r.asesor, fecha: r.fecha, mes: r.mes,
+    idLlamada: r.idLlamada || '', codificacion: r.codificacion || '', canalAuditado: r.canalAuditado || null,
+    answers: _json(r.answers, {}), puntaje: r.puntaje, fallos: r.fallos, plantillaId: r.plantillaId || null,
+  };
+  if (interno) Object.assign(m, { evaluador: r.evaluador || '', observaciones: r.observaciones || '', extras: ex });
+  else m.extras = ex && ex.tipoLlamada ? { tipoLlamada: ex.tipoLlamada } : null;
+  return m;
+}
+function monitoreosCalidad(db, actor, campana) {
+  const propios = _calSoloPropios(actor);
+  return db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE campana = @campana' + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
+    .all({ campana, uid: (actor && actor.id) || 0, nombre: claveNombre((actor && actor.nombre) || '') })
+    .map((r) => _monitoreoNuevo(r, !priv.esCuentaCliente(actor)));
+}
+// Plantillas de la campaña (también las versiones viejas, con las que se calificaron monitoreos de antes).
+function plantillasCalidad(db, campana) {
+  return db.prepare('SELECT id, nombre, campana, engine, items, principal, activo FROM calidad_plantillas WHERE campana = ? ORDER BY principal DESC, id').all(campana)
+    .map((r) => ({
+      id: r.id, nombre: r.nombre || r.campana, campana: r.campana, engine: r.engine, items: _json(r.items, []),
+      principal: r.principal === undefined ? true : !!r.principal, activo: r.activo === undefined ? true : !!r.activo,
+    }));
+}
+// Todos los asesores con monitoreos de la campaña (para el mapa de seudónimos; el cliente nunca es CALIDAD).
+function _nombresCalidad(db, campana) {
+  return db.prepare('SELECT DISTINCT asesor FROM monitoreos WHERE campana = ?').all(campana).map((r) => r.asesor).filter((n) => !_nombreInvalido(n));
+}
+
 // Un solo mapa de seudónimos para todo el tablero: todos los asesores que aparecen en cualquier sección.
 function _aliasCliente(db, campana, partes) {
   const p = partes || {};
@@ -276,7 +326,8 @@ function _aliasCliente(db, campana, partes) {
     .concat((p.agd || agendasPorDia(db, campana)).map((r) => r[2]))
     .concat((p.agw || agendasWhatsapp(db, campana)).map((r) => r[2]))
     .concat((p.ocw || ocupacionWhatsapp(db, campana)).map((f) => f.n))
-    .concat(chatsConCola(db, campana).chats.map((c) => c.a));
+    .concat(chatsConCola(db, campana).chats.map((c) => c.a))
+    .concat(_nombresCalidad(db, campana));
   return priv.seudonimos(nombres);
 }
 
@@ -323,4 +374,17 @@ function datosSimultaneos(db, actor, campana, colas) {
   return Object.assign(r, { seudonimos: cliente });
 }
 
-module.exports = { datos, datosSimultaneos, simultaneos, colasConChats, chatsConCola, colaWaEntrada, lineaDeSkill, AGENDA_COD };
+// Calidad (fase 4): los monitoreos y las plantillas de la campaña, con los mismos seudónimos que `datos`.
+// propios = el rol CALIDAD (solo lo que calificó); evaluador = si la respuesta trae evaluador y observaciones.
+function datosCalidad(db, actor, campana) {
+  campana = campana || CAMPANA_ORLANT;
+  const cliente = priv.esCuentaCliente(actor);
+  let monitoreos = monitoreosCalidad(db, actor, campana);
+  if (cliente) {
+    const alias = _aliasCliente(db, campana);
+    monitoreos = monitoreos.map((m) => Object.assign(m, { asesor: _nombreInvalido(m.asesor) ? m.asesor : alias(m.asesor) }));
+  }
+  return { campana, monitoreos, plantillas: plantillasCalidad(db, campana), seudonimos: cliente, propios: _calSoloPropios(actor), evaluador: !cliente };
+}
+
+module.exports = { datos, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola, colaWaEntrada, lineaDeSkill, AGENDA_COD };

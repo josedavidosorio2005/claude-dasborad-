@@ -175,7 +175,8 @@ declarar(['GET /orlant/tablero'], 'admin');
 declarar(['GET /orlant/skills-linea', 'PUT /orlant/skills-linea'], 'admin');
 // ORLANT nuevo (10/12/2026): los mismos que ven el tablero de ORLANT (admin, cliente_ORLANT o campana_ORLANT, también la
 // cuenta de cliente, con seudónimos). Campaña fija (sin query): probado rol por rol en orlant-nuevo-f1.test.js.
-declarar(['GET /orlant/nuevo/datos', 'GET /orlant/nuevo/simultaneos' /* fase 2 (WhatsApp), probado en orlant-nuevo-f2 */], 'skip');
+declarar(['GET /orlant/nuevo/datos', 'GET /orlant/nuevo/simultaneos' /* fase 2 (WhatsApp), probado en orlant-nuevo-f2 */,
+  'GET /orlant/nuevo/calidad' /* fase 4 (Calidad), probado en orlant-nuevo-f4 */], 'skip');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');

@@ -25676,3 +25676,67 @@ por día, anticipación de las agendas y Administrativo.
 
 Suite completa: 4101 pruebas, 4100 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en
 Brave (base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 4 — Calidad (v1.346.0)
+
+**Cierre de la fase 3.** PR #1127 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `8fbc2efd`) y desplegado: `/api/health` responde 1.345.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/datos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae las
+funciones de la fase 3 (`onAgendasHtml`, `_onDibujarIna`).
+
+**Pedido.** Fase 4 del plan aprobado por el usuario el 10/12: «la pestaña de Calidad de ORLANT. Para el cliente, los
+asesores aparecerían con seudónimo, como en Ocupación.» El HTML de Edwin no trae Calidad: es la pestaña Calidad que
+ORLANT ya tiene («Resultado de los monitoreos», `calidad-panel.js`), con el diseño del tablero nuevo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/calidad` (solo lectura, mismo permiso que `/datos`, `no-store`): los monitoreos de ORLANT y
+  sus plantillas, aparte, para no hacer más pesada la carga del tablero. Mismas reglas que `GET /monitoreos`:
+  - el rol CALIDAD ve solo lo que calificó (su id o, en los viejos sin id, su nombre; Fase 334); el supervisor, el
+    consolidado;
+  - el teléfono nunca sale;
+  - la cuenta de cliente recibe «Asesor N» (el mismo mapa de seudónimos de todo el tablero, que ahora suma los asesores
+    de Calidad) y no recibe el evaluador, las observaciones ni nada de `extras` salvo el tipo de llamada (sin motivo
+    escrito, ID de agente ni cédula).
+- Sección «Calidad» en el menú de la izquierda, con los cálculos de la pestaña (`calidad-equipo-logic.js`):
+  - filtros de plantilla (si hay más de una con monitoreos), mes (por defecto el actual o el último con datos, y
+    «Todos los meses») y asesor (buscador y «Seleccionar todos»);
+  - 4 tarjetas: monitoreos calificados, promedio general (con su clasificación en texto), fallos en ítems críticos y
+    asesores evaluados;
+  - calificación definitiva por asesor y por mes (0–100 %, con las líneas de 90 % y 70 %) y monitoreos por
+    clasificación. La dona usa el semáforo con su texto en la leyenda: es la excepción documentada de la Fase 152, como
+    en la pestaña;
+  - resultado por asesor (▲/▼ frente al promedio del equipo), ítems más afectados (al tocar uno, los asesores) y
+    llamadas con fallas (10 y «Ver más»);
+  - ventanas «Detalle por mes» (el evaluador solo para el equipo), «Resumen por asesor» (al tocar uno, su detalle),
+    «Diccionario» y el monitoreo completo (`caDetalleHtml`), con «Volver a la lista».
+- Un mismo asesor escrito con mayúsculas distintas queda con un solo nombre (el de su monitoreo más reciente): el filtro
+  no lo repite y elegirlo trae todos sus monitoreos. La pestaña Calidad de siempre no cambia.
+- Teclado en las ventanas del tablero (Calidad y «Más indicadores»): Tab y Shift+Tab dan la vuelta dentro de la
+  ventana (el atajo general lo hacía en el tablero entero, que queda detrás); Escape cierra solo la ventana y el foco
+  vuelve al botón que la abrió.
+- A 900 px o menos, las columnas del tablero se encogen con la pantalla (`minmax(0,1fr)`). Con el tercer botón del menú
+  y las tablas de Calidad, a 375 px la página se corría de lado. Por debajo de 600 px, cada desplegable va en su propio
+  renglón, para que su menú quepa.
+
+**Pruebas.** `server/tests/orlant-nuevo-f4.test.js` (7), con datos inventados:
+- el administrador recibe evaluador y observaciones, nunca el teléfono; las plantillas de ORLANT, con la principal
+  primero;
+- el cliente recibe «Asesor N» del mismo mapa que `datos` (con mayúsculas distintas, el mismo seudónimo), sin
+  evaluador, observaciones, motivo, ID de agente, cédula ni teléfono; «Invalid Date» se queda y la pantalla lo muestra
+  «Sin asesor»;
+- el rol CALIDAD ve solo lo suyo y el supervisor, el consolidado;
+- los cálculos de la pestaña, con nombres y con seudónimos: tarjetas, por asesor, ítems, fallas, clasificación, mes por
+  defecto, filtros y plantilla;
+- el motivo de afectación;
+- permisos de la ruta: admin, cliente y CALIDAD 200, sin ORLANT 403, sin sesión 401;
+- la sección en la pantalla y el escape de lo que llega en los datos.
+
+Se ajustaron la matriz de acceso (Fase 118) y la prueba de la fase 3 (secciones del menú). La prueba de la Fase 152
+encontró que la dona pedía el semáforo con un `typeof` que esa prueba no deja: quedó escrita como en la pestaña Calidad.
+Suite completa: 4108 pruebas, 4107 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades.
+
+Revisión local en Brave (base temporal, datos inventados), a 1440 px claro y oscuro, a 375 px y con la cuenta de
+cliente: 42 comprobaciones pasan. Sin desborde. El único error en la consola es el 403 de `/api/orlant/equidad/hay`, que
+el tablero de ORLANT de siempre ya pide al abrirse con la cuenta de cliente; no viene del tablero nuevo.

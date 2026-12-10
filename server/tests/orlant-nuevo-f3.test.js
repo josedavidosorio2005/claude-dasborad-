@@ -109,7 +109,7 @@ test('ruta: /api/orlant/nuevo/datos trae agendas e inasistencia con el mismo per
 
 test('pantalla: sección «Agendas» en el menú y vistas de inasistencia y citas asistidas', () => {
   const front = require('../../public/js/orlant-nuevo.js');
-  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'agendas']);
+  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key).slice(0, 2), ['inbound', 'agendas'], 'Calidad (fase 4) va después');
   const fs = require('fs'), path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
   for (const k of ["'ina', 'i-ban', 'Inasistencia'", "'asi', 'i-circle-check', 'Citas asistidas'", 'function onAgendasHtml', 'function _onDibujarIna']) assert.ok(js.includes(k), k);

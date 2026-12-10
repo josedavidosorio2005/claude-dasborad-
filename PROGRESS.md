@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.345.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.346.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -27,11 +27,17 @@ narrativo de cada fase, fase por fase, vive en
   chats abiertos al mismo tiempo, `GET /api/orlant/nuevo/simultaneos`). Sin consultas nuevas ni datos nuevos guardados:
   TMO y chats al mismo tiempo cruzan el tramo de cada chat de la ocupación de WhatsApp con su tipificación (mismo asesor
   y cierre, ±1 s; la pantalla dice cuántos cruzan). Siguen F3 (Agendas e Inasistencia) y F4 (Calidad).
-- **ORLANT nuevo, F3 (v1.345.0, 10/12):** sección «Agendas» (botones de línea y año; citas, promedio por día y asesores;
+- **ORLANT nuevo, F3 (#1127, v1.345.0, 10/12):** sección «Agendas» (botones de línea y año; citas, promedio por día y asesores;
   agendas por día o mes y por asesor; especialidad, entidad y sede) e Inasistencia y Citas asistidas en «Ver más» de
   llamadas. Inasistencia como el HTML: (I + P) ÷ (T + I + P), sin canceladas (la pestaña de siempre las cuenta en el
   total y no cambia). La base de inasistencia es mensual y sin línea: todas las líneas y el mes completo. La línea de
   cada agenda es la del archivo (TIPO DE LINEA), sin Administrativo ni «Particular». Sigue F4 (Calidad).
+- **ORLANT nuevo, F4 (v1.346.0, 10/12):** sección «Calidad»: la pestaña Calidad de ORLANT (los monitoreos de la
+  plataforma, `GET /api/orlant/nuevo/calidad`, solo lectura) con nuestro diseño y los mismos cálculos
+  (`calidad-equipo-logic.js`): filtros de plantilla, mes y asesor; 4 tarjetas; gráficas por asesor, por mes y por
+  clasificación; resultado por asesor, ítems más afectados y llamadas con fallas; y las ventanas Detalle por mes, Resumen
+  por asesor, Diccionario y el monitoreo completo. El cliente ve «Asesor N» (el mismo mapa del tablero) y no recibe el
+  evaluador, las observaciones ni `extras` salvo el tipo de llamada; el rol CALIDAD ve solo lo suyo. Cierra el plan F1–F4.
 - **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
 - **Calidad: «Canal auditado» (#1122, v1.341.0, 09/12; pedido de Edwin):** obligatorio en todas las plantillas (Llamada,
@@ -979,7 +985,8 @@ mismo orden):
 - HLM: prueba de un día con «Ejecutar ahora», sin encender, con candado en SSM (v1.342.0, 2026-12-09)
 - ORLANT nuevo, F1: botón «Nuevo» y Tráfico inbound de llamadas del HTML de Edwin con nuestro diseño; ACW de agent_1 desde el 10/12 (#1125, v1.343.0, 2026-12-10)
 - ORLANT nuevo, F2: canal WhatsApp (tarjetas, tiempo de respuesta, TMO, motivos y chats abiertos al mismo tiempo) sin consultas nuevas a Wolkvox (#1126, v1.344.0, 2026-12-10)
-- ORLANT nuevo, F3: sección Agendas, e Inasistencia y Citas asistidas en «Ver más» con la fórmula del HTML de Edwin (v1.345.0, 2026-12-10)
+- ORLANT nuevo, F3: sección Agendas, e Inasistencia y Citas asistidas en «Ver más» con la fórmula del HTML de Edwin (#1127, v1.345.0, 2026-12-10)
+- ORLANT nuevo, F4: sección Calidad (la pestaña Calidad de ORLANT con nuestro diseño), con «Asesor N» para el cliente (v1.346.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

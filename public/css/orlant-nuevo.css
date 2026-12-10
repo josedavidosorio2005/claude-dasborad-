@@ -139,11 +139,40 @@ button.on-kpi:hover{background:var(--c-hover-bg);}
 .on-hb-scroll{max-height:380px;overflow:auto;padding-right:4px;}
 .on-seg button .on-punto{margin-right:6px;}
 
+/* Fase 4: Calidad (la pestaña Calidad de ORLANT). El semáforo de las clasificaciones va siempre con su texto. */
+.on-pill--na{background:var(--c-hover-bg);color:var(--c-text-2);}
+.on-check-nota{color:var(--c-text-muted);font-size:var(--fs-small);}
+.on-dd-buscar{display:block;width:100%;min-height:40px;margin:0 0 6px;padding:6px 10px;border:1px solid var(--c-border-control);border-radius:8px;background:var(--c-surface);color:var(--c-text);font:inherit;}
+.on-cal-grid{margin-bottom:16px;}
+.on-cal-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
+.on-cal-torta{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:16px;align-items:center;}
+.on-cal-dona{height:220px;}
+.on-cal-leyenda{list-style:none;margin:0;padding:0;}
+.on-cal-leyenda li{display:grid;grid-template-columns:auto minmax(0,1fr) auto 64px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--c-border-soft);color:var(--c-text);}
+.on-cal-leyenda small{color:var(--c-text-muted);font-size:var(--fs-small);}
+.on-cal-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.on-cal-items summary{cursor:pointer;list-style:none;}
+.on-cal-items summary::-webkit-details-marker{display:none;}
+.on-cal-items details[open] summary .on-hb-l{font-weight:700;}
+.on-cal-quienes{list-style:none;margin:6px 0 4px;padding:0 0 0 12px;columns:2;column-gap:16px;font-size:var(--fs-small);color:var(--c-text-2);}
+.on-cal-quienes span{color:var(--c-text-muted);}
+.on-cal-tabla tbody th{text-align:left;}
+.on-tabla td.on-cal-motivo,.on-tabla th.on-cal-motivo{white-space:normal;min-width:240px;text-align:left;}
+.on-cal-vs{margin-left:4px;color:var(--c-text-2);}
+.on-cal-vermas{margin-top:10px;}
+.on-link{min-height:32px;padding:0;border:0;background:none;color:var(--acento-texto);font:inherit;text-decoration:underline;cursor:pointer;}
+.on-dlg-ancho{max-width:1040px;}
+.on-cal-dlg-cuerpo{padding:16px;}
+.on-cal-dlg-filtros{padding:0;border:0;background:none;}
+.on-cal-volver{margin-bottom:12px;}
+.on-link:focus-visible,.on-dd-buscar:focus-visible,.on-cal-items summary:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
+
 @media (max-width:900px){
-  .on-layout{grid-template-columns:1fr;padding:12px;}
+  /* minmax(0,1fr): la columna se encoge con la pantalla y lo ancho (tablas, menú) se desplaza dentro de su recuadro. */
+  .on-layout{grid-template-columns:minmax(0,1fr);padding:12px;}
   .on-nav ul{position:static;display:flex;gap:6px;overflow-x:auto;}
   .on-mot{grid-template-columns:1fr;}
-  .on-agd-grid{grid-template-columns:1fr;}
+  .on-agd-grid{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:600px){
   .on-grafica-wrap{height:260px;}
@@ -153,5 +182,9 @@ button.on-kpi:hover{background:var(--c-hover-bg);}
   .on-filtros .on-campo{flex:1 1 140px;}
   .on-hb-fila{grid-template-columns:minmax(0,1fr) auto auto;}
   .on-hb-barra{grid-column:1 / -1;grid-row:2;}
+  .on-cal-torta{grid-template-columns:minmax(0,1fr);}
+  .on-cal-quienes{columns:1;}
+  /* Un desplegable por renglón: su menú (240 px) cabe en la pantalla aunque el filtro quede a la derecha. */
+  .on-filtros .on-campo:has(> .on-dd){flex-basis:100%;}
 }
 @media (prefers-reduced-motion:reduce){.on-dlg{animation:none;}}

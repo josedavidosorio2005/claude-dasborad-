@@ -12,6 +12,7 @@
 //    con el asesor que ya guarda esa ocupación (TIME_ON_AGENT de chat_1), con la cola de su tipificación.
 //  - Agendas (fase 3): la línea de cada cita es la del archivo (TIPO DE LINEA), no la de Administrativo › Entidades, así
 //    que no hay «Particular». Inasistencia: la base es mensual y sin línea (un día o un rango toman el mes completo).
+//  - Calidad (fase 4): el HTML de llamadas no la trae; es la pestaña Calidad de ORLANT (los monitoreos de la plataforma).
 'use strict';
 
 var ON_METAS = { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 };
@@ -472,6 +473,73 @@ function onFmtS(s) {
 function onFmtSeg1(s) { return s == null ? '—' : s.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
 function onFmtHm(s) { if (s == null) return '—'; s = Math.round(s); return Math.floor(s / 3600) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min'; }
 
+// ── Calidad (fase 4): «Resultado de los monitoreos» de la pestaña Calidad de ORLANT (calidad-panel.js), con los MISMOS
+// cálculos (calidad-equipo-logic.js, la vista «Resultados del equipo» del HTML de Calidad de Edwin): solo cuentan los
+// monitoreos con nota (todos los ítems calificados), escala 0–69 Crítico · 70–89 No crítico · 90–100 Sobresaliente.
+var ON_CE = (typeof ceResultado === 'function') ? {
+  ceResultado: ceResultado, ceMesesEfectivos: ceMesesEfectivos, ceMesFiltroDesc: ceMesFiltroDesc, ceMesesConDatos: ceMesesConDatos,
+  ceMesPorDefecto: ceMesPorDefecto, ceAsesoresDe: ceAsesoresDe, ceVsEquipo: ceVsEquipo, ceOrdenSinAsesorAlFinal: ceOrdenSinAsesorAlFinal,
+  ceDetalleMes: ceDetalleMes, ceMesesDetalle: ceMesesDetalle, ceResumenAsesores: ceResumenAsesores, ceClase: ceClase, ceMesLabel: ceMesLabel, ceKey: ceKey,
+} : (typeof require === 'function' ? require('./calidad-equipo-logic.js') : null); // sin el script de Calidad: solo esa sección avisa
+var _onCaPlantillaDe = (typeof caPlantillaDe === 'function') ? caPlantillaDe
+  : (typeof require === 'function' ? require('./calidad-analisis-logic.js').caPlantillaDe : function () { return null; });
+
+// Plantillas de la campaña que tienen monitoreos (en el orden del servidor: la principal primero) y cuántos tiene cada una.
+function onCalPlantillas(cal) {
+  var pls = (cal && cal.plantillas) || [], conteo = {};
+  ((cal && cal.monitoreos) || []).forEach(function (m) { var q = _onCaPlantillaDe(m, pls); if (q) conteo[q.id] = (conteo[q.id] || 0) + 1; });
+  return { lista: pls.filter(function (q) { return conteo[q.id]; }), conteo: conteo };
+}
+// La que se elige sola (como la pestaña): la que tiene más monitoreos.
+function onCalPlantillaPorDefecto(cal) {
+  var P = onCalPlantillas(cal);
+  return P.lista.slice().sort(function (a, b) { return P.conteo[b.id] - P.conteo[a.id]; })[0] || null;
+}
+// Diccionario: el de la plantilla con la que se califica HOY (la principal y activa); sin principal, la elegida (Fase 279).
+function onCalPlantillaDicc(cal, pl) {
+  var pls = (cal && cal.plantillas) || [];
+  return pls.filter(function (q) { return q.principal && q.activo !== false; })[0] || pl || null;
+}
+// Un monitoreo «con fallas»: algún ítem en NO (Llamadas con fallas).
+function onCalTieneNo(m) { var a = (m && m.answers) || {}; return Object.keys(a).some(function (n) { return a[n] === 'NO'; }); }
+// Motivo de afectación: el guardado (interno) o los ítems en NO de su plantilla (lo que ve el cliente).
+function onCalMotivo(m, pl) {
+  if (m.extras && m.extras.motivo) return m.extras.motivo;
+  return ((pl && pl.items) || []).filter(function (it) { return (m.answers || {})[it.n] === 'NO'; }).map(function (it) { return it.n + '. ' + it.label; }).join(' · ');
+}
+// Un solo nombre por persona: «Ana Prueba» y «ANA PRUEBA» son la misma (ceKey, como ya las agrupan las tablas), con el
+// nombre de su monitoreo más reciente (el servidor los manda del más nuevo al más viejo). Así el filtro Asesor no la
+// repite y elegirla trae todos sus monitoreos.
+function onCalNombresUnicos(mons) {
+  var canon = {};
+  (mons || []).forEach(function (m) { var k = ON_CE.ceKey(m.asesor); if (!(k in canon)) canon[k] = m.asesor; });
+  return (mons || []).map(function (m) { var c = canon[ON_CE.ceKey(m.asesor)]; return c === m.asesor ? m : Object.assign({}, m, { asesor: c }); });
+}
+// La vista entera. st: { plId, meses (null = el mes por defecto; [] = todos los meses con monitoreos), asesores (null = todos) }.
+function onCalVista(cal, st, hoyMes) {
+  st = st || {};
+  var pls = (cal && cal.plantillas) || [], mons = onCalNombresUnicos((cal && cal.monitoreos) || []);
+  var P = onCalPlantillas(cal);
+  var pl = P.lista.filter(function (q) { return q.id === st.plId; })[0] || onCalPlantillaPorDefecto(cal);
+  var arr = pl ? mons.filter(function (m) { var q = _onCaPlantillaDe(m, pls); return q && q.id === pl.id; }) : mons;
+  var meses = st.meses ? st.meses.slice() : [ON_CE.ceMesPorDefecto(arr, hoyMes)];
+  var mesesEf = ON_CE.ceMesesEfectivos(meses, arr);
+  var v = ON_CE.ceResultado(arr, { meses: mesesEf, asesores: st.asesores, plantilla: pl });
+  var conDatos = ON_CE.ceMesesConDatos(arr);
+  var opMeses = conDatos.concat([hoyMes], meses).filter(function (m, k, a) { return m && a.indexOf(m) === k; }).sort().reverse()
+    .map(function (m) { return { mes: m, on: meses.indexOf(m) !== -1, sinDatos: conDatos.indexOf(m) === -1 }; });
+  var disp = ON_CE.ceAsesoresDe(arr, mesesEf);
+  (st.asesores || []).forEach(function (a) { if (disp.indexOf(a) === -1) disp.push(a); });
+  disp.sort(ON_CE.ceOrdenSinAsesorAlFinal(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; }));
+  var fallas = v.monitoreos.filter(onCalTieneNo).sort(function (a, b) { return String(b.fecha || '').localeCompare(String(a.fecha || '')) || b.id - a.id; });
+  return {
+    plantillas: P.lista, pl: pl, arr: arr, meses: meses, mesesEf: mesesEf, mesDesc: ON_CE.ceMesFiltroDesc(meses),
+    v: v, vsEq: ON_CE.ceVsEquipo(v.porAsesor, v.kpis.promedio), opMeses: opMeses, asesores: disp, fallas: fallas,
+  };
+}
+// Mes con el que abren «Detalle por mes» y «Resumen por asesor»: el actual si está; si no, el más reciente (o todos).
+function onCalMesDialogo(meses, hoyMes) { return meses.indexOf(hoyMes) !== -1 ? hoyMes : (meses[0] || 'all'); }
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ON_METAS: ON_METAS, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
@@ -482,6 +550,8 @@ if (typeof module !== 'undefined' && module.exports) {
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
     ON_AGD_CATS: ON_AGD_CATS, onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
     onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
+    ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
+    onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
   };
 }
