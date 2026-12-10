@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.344.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.345.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -22,11 +22,16 @@ narrativo de cada fase, fase por fase, vive en
   Solo datos reales (`GET /api/orlant/nuevo/datos`, solo lectura). El ACW y las llamadas de `agent_1` se guardan desde
   el 10/12 (sin consultas nuevas; ⛔ el histórico, unas 105 consultas, no se hace). Siguen F2 (WhatsApp), F3 (Agendas
   e Inasistencia) y F4 (Calidad).
-- **ORLANT nuevo, F2 (v1.344.0, 10/12):** canal WhatsApp («Llamadas / WhatsApp» arriba, cada canal con sus colas): 9
+- **ORLANT nuevo, F2 (#1126, v1.344.0, 10/12):** canal WhatsApp («Llamadas / WhatsApp» arriba, cada canal con sus colas): 9
   tarjetas, flujo, tiempo de respuesta (0–3, 3–5 y más de 5 min), tabla con Excel y «Ver más» (motivos de atención y
   chats abiertos al mismo tiempo, `GET /api/orlant/nuevo/simultaneos`). Sin consultas nuevas ni datos nuevos guardados:
   TMO y chats al mismo tiempo cruzan el tramo de cada chat de la ocupación de WhatsApp con su tipificación (mismo asesor
   y cierre, ±1 s; la pantalla dice cuántos cruzan). Siguen F3 (Agendas e Inasistencia) y F4 (Calidad).
+- **ORLANT nuevo, F3 (v1.345.0, 10/12):** sección «Agendas» (botones de línea y año; citas, promedio por día y asesores;
+  agendas por día o mes y por asesor; especialidad, entidad y sede) e Inasistencia y Citas asistidas en «Ver más» de
+  llamadas. Inasistencia como el HTML: (I + P) ÷ (T + I + P), sin canceladas (la pestaña de siempre las cuenta en el
+  total y no cambia). La base de inasistencia es mensual y sin línea: todas las líneas y el mes completo. La línea de
+  cada agenda es la del archivo (TIPO DE LINEA), sin Administrativo ni «Particular». Sigue F4 (Calidad).
 - **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
 - **Calidad: «Canal auditado» (#1122, v1.341.0, 09/12; pedido de Edwin):** obligatorio en todas las plantillas (Llamada,
@@ -973,7 +978,8 @@ mismo orden):
 - Calidad: «Canal auditado» obligatorio en todas las plantillas, con columna y filtro; los de antes «Sin dato» (#1122, v1.341.0, 2026-12-09)
 - HLM: prueba de un día con «Ejecutar ahora», sin encender, con candado en SSM (v1.342.0, 2026-12-09)
 - ORLANT nuevo, F1: botón «Nuevo» y Tráfico inbound de llamadas del HTML de Edwin con nuestro diseño; ACW de agent_1 desde el 10/12 (#1125, v1.343.0, 2026-12-10)
-- ORLANT nuevo, F2: canal WhatsApp (tarjetas, tiempo de respuesta, TMO, motivos y chats abiertos al mismo tiempo) sin consultas nuevas a Wolkvox (v1.344.0, 2026-12-10)
+- ORLANT nuevo, F2: canal WhatsApp (tarjetas, tiempo de respuesta, TMO, motivos y chats abiertos al mismo tiempo) sin consultas nuevas a Wolkvox (#1126, v1.344.0, 2026-12-10)
+- ORLANT nuevo, F3: sección Agendas, e Inasistencia y Citas asistidas en «Ver más» con la fórmula del HTML de Edwin (v1.345.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

@@ -122,10 +122,28 @@ button.on-kpi:hover{background:var(--c-hover-bg);}
 
 .on-canal:focus-visible,.on-nav-btn:focus-visible,.on-btn:focus-visible,.on-rapido:focus-visible,.on-kpi:focus-visible,.on-seg button:focus-visible,.on-orden:focus-visible,.on-dlg-item:focus-visible,.on-dd>summary:focus-visible,.on-check input:focus-visible,.on-mot-lista summary:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
 
+/* Fase 3: Agendas, Inasistencia y Citas asistidas (barras horizontales con su número, como el HTML). */
+.on-agd-sub{margin:-2px 0 12px;}
+.on-agd-kpis{margin:4px 0 16px;}
+.on-agd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:4px;}
+.on-agd-grid .on-card{margin:0;}
+.on-span2{grid-column:1 / -1;}
+.on-hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.on-hb-fila{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;align-items:center;gap:10px;font-size:var(--fs-small);}
+.on-hb-l{display:flex;flex-direction:column;min-width:0;color:var(--c-text);overflow-wrap:anywhere;}
+.on-hb-l small{color:var(--c-text-muted);font-size:var(--fs-note);}
+.on-hb-barra{height:10px;background:var(--c-hover-bg);border-radius:999px;overflow:hidden;}
+.on-hb-barra i{display:block;height:100%;border-radius:999px;}
+.on-hb-n{text-align:right;min-width:3.5em;color:var(--c-text);}
+.on-hb-p{text-align:right;min-width:5em;color:var(--c-text-muted);white-space:nowrap;}
+.on-hb-scroll{max-height:380px;overflow:auto;padding-right:4px;}
+.on-seg button .on-punto{margin-right:6px;}
+
 @media (max-width:900px){
   .on-layout{grid-template-columns:1fr;padding:12px;}
   .on-nav ul{position:static;display:flex;gap:6px;overflow-x:auto;}
   .on-mot{grid-template-columns:1fr;}
+  .on-agd-grid{grid-template-columns:1fr;}
 }
 @media (max-width:600px){
   .on-grafica-wrap{height:260px;}
@@ -133,5 +151,7 @@ button.on-kpi:hover{background:var(--c-hover-bg);}
   .on-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
   .on-dd>summary{min-width:0;max-width:100%;}
   .on-filtros .on-campo{flex:1 1 140px;}
+  .on-hb-fila{grid-template-columns:minmax(0,1fr) auto auto;}
+  .on-hb-barra{grid-column:1 / -1;grid-row:2;}
 }
 @media (prefers-reduced-motion:reduce){.on-dlg{animation:none;}}

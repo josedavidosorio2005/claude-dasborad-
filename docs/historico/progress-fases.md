@@ -25629,3 +25629,50 @@ Sin consultas nuevas a Wolkvox y sin datos nuevos guardados.
 La prueba encontró que la cola «WHATSAPP DE SALIDA» contaba como entrada en el TMO; se corrigió. Se ajustaron la
 matriz de acceso (Fase 118) y la prueba de la fase 1 (motivos con espacio). Suite completa: 4094 pruebas, 4093 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en Brave
 (base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 3 — Agendas, Inasistencia y Citas asistidas (v1.345.0)
+
+**Cierre de la fase 2.** PR #1126 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `39891867`) y desplegado: `/api/health` responde 1.344.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/simultaneos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae el
+canal WhatsApp.
+
+**Pedido.** Fase 3 del plan aprobado por el usuario el 10/12: la página «Agendas» del HTML de Edwin y, en «Ver más» de
+llamadas, Inasistencia y Citas asistidas. Quedan fuera por decisión del usuario: confirmaciones (HistIVR), inasistencia
+por día, anticipación de las agendas y Administrativo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/datos` suma, solo de lo que ya se carga:
+  - `agx`: agendas por año, línea y sede, especialidad o entidad. La línea es la del archivo (TIPO DE LINEA). Por día
+    y asesor ya venían en `agd`, con «Asesor N» para el cliente.
+  - `ina`: inasistencia por mes de la cita, total y por sede, especialidad o entidad (T, I, P y C).
+- Sección «Agendas» en el menú de la izquierda (como el HTML, entra con las líneas de llamadas):
+  - botones de línea y año; como en el HTML, los meses y los días no aplican aquí;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día o por mes y por asesor, en cantidad o %, con botones 3P / General en cada gráfica;
+  - barras de especialidad, entidades (con su reparto 3P / General) y sede, cada una con sus botones.
+- «Ver más» de llamadas (solo llamadas: al pasar a WhatsApp se cierran):
+  - Inasistencia: %, inasistencias, programadas y canceladas; línea por mes con el promedio; por sede, especialidad y
+    entidad (las entidades se ordenan por cantidad o por %);
+  - Citas asistidas: asistidas, promedio por mes, programadas y asistencia; por sede, especialidad y entidad.
+- Diferencias con el HTML, anotadas en pantalla:
+  - la base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango toman el mes
+    completo;
+  - la línea de las agendas es la del archivo, sin Administrativo: no hay categoría «Particular» ni «Oportunidad
+    promedio» (la anticipación queda fuera);
+  - domingos y festivos se muestran como llegan (decisión del usuario del 10/12).
+- La inasistencia usa la fórmula del HTML: (I + P) ÷ (T + I + P), sin canceladas. La pestaña Inasistencia del ORLANT de
+  siempre divide por el total con canceladas y no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f3.test.js` (7), con datos inventados:
+- agregados por año, línea, sede, especialidad y entidad;
+- tarjetas con las líneas elegidas y gráficas con sus botones (el día de la otra línea queda en 0);
+- la fórmula de inasistencia sin canceladas (21 ÷ 165, no 21 ÷ 175);
+- un día o un rango toman el mes completo;
+- el cliente no recibe nombres;
+- permisos de la ruta, y la sección y las vistas en la pantalla.
+
+Suite completa: 4101 pruebas, 4100 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en
+Brave (base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.

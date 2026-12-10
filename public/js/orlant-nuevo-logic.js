@@ -10,6 +10,8 @@
 //  - Un dato que no llegó (NS, ASA, AHT de un día) no cuenta como 0: el promedio se pondera solo con los días que lo traen.
 //  - WhatsApp (fase 2): la ocupación es la de la plataforma (decisión del 07/12/2026) y el TMO sale del tramo de cada chat
 //    con el asesor que ya guarda esa ocupación (TIME_ON_AGENT de chat_1), con la cola de su tipificación.
+//  - Agendas (fase 3): la línea de cada cita es la del archivo (TIPO DE LINEA), no la de Administrativo › Entidades, así
+//    que no hay «Particular». Inasistencia: la base es mensual y sin línea (un día o un rango toman el mes completo).
 'use strict';
 
 var ON_METAS = { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 };
@@ -251,6 +253,88 @@ function onSimultaneos(sim, f, porMes) {
   };
 }
 
+// ── Agendas, inasistencia y citas asistidas (fase 3) ──
+// Líneas de agenda (como el HTML: 3P y General; Régimen Especiales va con General).
+var ON_AGD_CATS = [{ k: '3P', n: '3P' }, { k: 'GENERAL', n: 'General' }];
+function onAgdDisponibles(lineas) { var o = onLineasAgenda(lineas || []); return ON_AGD_CATS.filter(function (c) { return o[c.k]; }).map(function (c) { return c.k; }); }
+function onAniosAgendas(datos) {
+  var s = {};
+  ((datos && datos.agd) || []).forEach(function (r) { s[String(r[0]).slice(0, 4)] = 1; });
+  return Object.keys(s).sort();
+}
+// Agendas del año (vacío = todos) de las líneas `lineas` (las tarjetas) y, para las gráficas, de las líneas `cats`.
+// -> null sin agendas, o { total, dias, asesores, porDia (total ÷ días), serie [{ periodo, '3P', GENERAL, t }],
+//    porAsesor [{ agente, n, '3P', GENERAL }], totalCats }.
+function onAgendas(agd, anio, lineas, cats, porMes) {
+  var rows = (agd || []).filter(function (r) { return (!anio || String(r[0]).slice(0, 4) === anio) && lineas.indexOf(r[1]) !== -1; });
+  if (!rows.length) return null;
+  var total = 0, dias = {}, ases = {}, P = {}, A = {}, totalCats = 0;
+  rows.forEach(function (r) {
+    total += r[3]; dias[r[0]] = 1; ases[String(r[2]).trim().toUpperCase()] = 1;
+    var k = porMes ? String(r[0]).slice(0, 7) : r[0];
+    var p = P[k] = P[k] || { periodo: k, '3P': 0, GENERAL: 0, t: 0 };
+    if (cats.indexOf(r[1]) === -1) return;
+    p[r[1]] += r[3]; p.t += r[3]; totalCats += r[3];
+    var a = A[r[2]] = A[r[2]] || { agente: r[2], n: 0, '3P': 0, GENERAL: 0 };
+    a.n += r[3]; a[r[1]] += r[3];
+  });
+  var nd = Object.keys(dias).length;
+  return {
+    total: total, dias: nd, asesores: Object.keys(ases).length, porDia: total / nd, totalCats: totalCats,
+    serie: Object.keys(P).sort().map(function (k) { return P[k]; }),
+    porAsesor: Object.keys(A).map(function (k) { return A[k]; }).sort(function (x, y) { return y.n - x.n || String(x.agente).localeCompare(String(y.agente), 'es'); }),
+  };
+}
+// Agendas por sede, especialidad o entidad ([año, línea, valor, n]) del año y las líneas `cats`: [{ valor, n, '3P', GENERAL }].
+function onAgendasPor(arr, anio, cats) {
+  var o = {};
+  (arr || []).forEach(function (r) {
+    if ((anio && r[0] !== anio) || cats.indexOf(r[1]) === -1) return;
+    var x = o[r[2]] = o[r[2]] || { valor: r[2], n: 0, '3P': 0, GENERAL: 0 };
+    x.n += r[3]; x[r[1]] += r[3];
+  });
+  return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.n - a.n || String(a.valor).localeCompare(String(b.valor), 'es'); });
+}
+// ¿El mes entra en los filtros? La base de inasistencia es mensual: un día o un rango de fechas toman el mes completo.
+function onMesOk(mes, f) {
+  mes = String(mes || '');
+  if (f.anio && mes.slice(0, 4) !== f.anio) return false;
+  if (f.meses && f.meses.length && f.meses.indexOf(mes) === -1) return false;
+  if (f.dia && String(f.dia).length > 2 && String(f.dia).slice(0, 7) !== mes) return false;
+  if (f.desde && mes < f.desde.slice(0, 7)) return false;
+  if (f.hasta && mes > f.hasta.slice(0, 7)) return false;
+  return true;
+}
+// Como el HTML: inasistencia = I + P; programadas = T + I + P (las canceladas no cuentan).
+function onInaAgg(rows) {
+  var a = { t: 0, i: 0, p: 0, c: 0 };
+  (rows || []).forEach(function (r) { a.t += r[2]; a.i += r[3]; a.p += r[4]; a.c += r[5]; });
+  a.prog = a.t + a.i + a.p; a.ina = a.i + a.p;
+  a.pct = a.prog ? a.ina / a.prog * 100 : null;
+  a.asis = a.prog ? a.t / a.prog * 100 : null;
+  return a;
+}
+// Inasistencia y citas asistidas con los filtros de fecha. -> null sin citas, o { A, serie [{ mes, …A }],
+// sede / esp / ent [{ valor, …A }], parcial (se pidió un día o un rango: se toma el mes completo) }.
+function onInasistencia(ina, f) {
+  if (!ina) return null;
+  var ok = function (r) { return onMesOk(r[0], f); };
+  var mes = (ina.mes || []).filter(ok);
+  var A = onInaAgg(mes);
+  if (!A.prog && !A.c) return null;
+  var agrupar = function (arr, col) {
+    var G = {};
+    arr.forEach(function (r) { var k = r[col]; (G[k] = G[k] || []).push(r); });
+    return Object.keys(G).map(function (k) { var a = onInaAgg(G[k]); a[col === 0 ? 'mes' : 'valor'] = k; return a; });
+  };
+  return {
+    A: A,
+    serie: agrupar(mes, 0).sort(function (x, y) { return x.mes < y.mes ? -1 : 1; }),
+    sede: agrupar((ina.sede || []).filter(ok), 1), esp: agrupar((ina.esp || []).filter(ok), 1), ent: agrupar((ina.ent || []).filter(ok), 1),
+    parcial: !!((f.dia && String(f.dia).length > 2) || f.desde || f.hasta),
+  };
+}
+
 // CDR de entrada filtrado por skills y fechas: [skill, día, tipificación, n, n con duración, segundos].
 function onFiltrarCdr(mot, f, skills) {
   var sk = skills || f.lineas;
@@ -396,6 +480,8 @@ if (typeof module !== 'undefined' && module.exports) {
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
+    ON_AGD_CATS: ON_AGD_CATS, onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
+    onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
   };
 }

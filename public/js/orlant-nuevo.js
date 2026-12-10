@@ -4,16 +4,19 @@
 // los mismos que ven ORLANT (el servidor lo exige: /api/orlant/nuevo/datos). Cálculos en
 // orlant-nuevo-logic.js. Solo datos reales: la API de las 7:00 y lo cargado a mano.
 // Fase 2: el canal WhatsApp (como el HTML: «Llamadas / WhatsApp» arriba, cada canal con sus líneas).
+// Fase 3: la sección «Agendas» y, en «Ver más» de llamadas, Inasistencia y Citas asistidas.
 'use strict';
 
 var ON_SECCIONES = [
   { key: 'inbound', label: 'Tráfico inbound', icon: 'i-phone' },
+  { key: 'agendas', label: 'Agendas', icon: 'i-calendar' },
 ];
 var _on = {
   abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
   f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
   metrica: null, unidad: 'p', porLinea: false, motSub: 'all', talkMes: false, orden: { k: 'd', dir: 1 }, abiertos: {},
   rt: 'r3', simMes: false, sim: null, simClave: '', simError: null, simCargando: false,
+  agd: { mes: false, cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
 };
 // Textos que cambian con el canal (como el HTML).
 var ON_TXT = {
@@ -124,18 +127,18 @@ function onMesesDisponibles() {
   return Object.keys(s).sort();
 }
 // Llamadas / WhatsApp: cada canal recuerda sus líneas, y un indicador que no existe en el otro canal se cierra (como el HTML).
-function onCambiarCanal(c) {
+function onCambiarCanal(c, sinPintar) {
   if (c === _on.canal || !ON_TXT[c]) return;
   _on.lineasPor[_on.canal] = _on.f.lineas;
   _on.canal = c;
   _on.skills = _on.skillsPor[c] || [];
   var antes = (_on.lineasPor[c] || []).filter(function (s) { return _on.skills.indexOf(s) !== -1; });
   _on.f.lineas = antes.length ? antes : _on.skills.slice();
-  var soloLlamadas = ['n20', 'aht', 'acw', 'talk'], soloWa = ['rt', 'tmow', 'sim'];
+  var soloLlamadas = ['n20', 'aht', 'acw', 'talk', 'ina', 'asi'], soloWa = ['rt', 'tmow', 'sim'];
   if (_on.metrica === 'mot' || (c === 'wpp' && soloLlamadas.indexOf(_on.metrica) !== -1) || (c === 'call' && soloWa.indexOf(_on.metrica) !== -1)) _on.metrica = null;
   _on.motSub = 'all';
   if (_on.datos) _onAnioValido();
-  onRender();
+  if (!sinPintar) onRender();
 }
 
 // ── Pintar ──
@@ -150,10 +153,13 @@ function onRender() {
   var cuerpo;
   if (!d && !_on.error) cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>';
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
+  else if (_on.seccion === 'agendas') cuerpo = onAgendasHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-vacio"><p>' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</p></div>';
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  host.innerHTML = '<div class="on-layout">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="on-h2" id="on-h2">Tráfico inbound · ' + _onT().nombre + '</h2>' + cuerpo + '</section></div>';
-  if (d && _on.skills.length) onDibujar();
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : 'Tráfico inbound · ' + _onT().nombre;
+  host.innerHTML = '<div class="on-layout">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="on-h2" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>';
+  if (d && _on.seccion === 'agendas') onDibujarAgendas();
+  else if (d && _on.skills.length) onDibujar();
 }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
 function onCanalesHtml() {
@@ -275,6 +281,8 @@ function onGraficaHtml() {
     }
   } else if (m === 'sim') {
     var r = onSimHtml(); titulo = r.titulo; sub = r.sub; controles = r.controles; cuerpo = r.cuerpo; pie = r.pie;
+  } else if (m === 'ina' || m === 'asi') {
+    var ri = onInaHtml(m === 'asi'); titulo = ri.titulo; sub = ri.sub; controles = ri.controles; cuerpo = ri.cuerpo; pie = ri.pie;
   } else if (m === 'ocu') {
     var O = onOcupacion(d.ocu, f);
     titulo = 'Ocupación por asesor'; sub = 'Σ ocupado ÷ Σ (conectado − auxiliares) · meta 75–85 % · todos los asesores, sin filtro de línea';
@@ -378,6 +386,118 @@ function onSimHtml() {
   return r;
 }
 
+// ── Inasistencia y Citas asistidas (fase 3, «Ver más» de llamadas) ──
+// Barras horizontales con su número (como el HTML): [{ label, sub, v, vTxt, pTxt, c, full }].
+function _onHbars(items) {
+  if (!items.length) return '<p class="on-vacio">Sin datos para la selección.</p>';
+  var max = Math.max.apply(null, items.map(function (x) { return x.v; }).concat([0])) || 1;
+  return '<ul class="on-hb">' + items.map(function (x) {
+    return '<li class="on-hb-fila"' + (x.full ? ' title="' + _onEsc(x.full) + '"' : '') + '><span class="on-hb-l">' + _onEsc(x.label) + (x.sub ? '<small>' + _onEsc(x.sub) + '</small>' : '') + '</span>' +
+      '<span class="on-hb-barra" aria-hidden="true"><i style="width:' + Math.max(1.5, x.v / max * 100).toFixed(1) + '%;background:' + (x.c || onSerie(0)) + '"></i></span>' +
+      '<b class="on-hb-n">' + x.vTxt + '</b><span class="on-hb-p">' + x.pTxt + '</span></li>';
+  }).join('') + '</ul>';
+}
+function _onPanel(titulo, sub, ctrl, cuerpo, ancho) {
+  return '<div class="on-card' + (ancho ? ' on-span2' : '') + '"><div class="on-card-head"><div><h3 class="on-h3">' + _onEsc(titulo) + '</h3>' + (sub ? '<p class="on-sub">' + _onEsc(sub) + '</p>' : '') + '</div>' + (ctrl ? '<div class="on-card-ctrl">' + ctrl + '</div>' : '') + '</div><div class="on-hb-scroll">' + cuerpo + '</div></div>';
+}
+function _onNotaIna(I, asi) {
+  var t = 'La base de inasistencia es por mes de la cita y no trae la línea: siempre muestra todas las líneas.';
+  if (I && I.parcial) t += ' El día o las fechas elegidas toman el mes completo.';
+  t += asi ? ' Asistencia = atendidas (T) ÷ programadas (T + I + P).' : ' Inasistencia = (I + P) ÷ programadas (T + I + P); las canceladas no cuentan.';
+  return '<p class="on-nota">' + t + ' Las entidades con menos de 5 citas se agrupan como «PARTICULAR / OTRA».</p>';
+}
+function onInaHtml(asi) {
+  var I = onInasistencia(_on.datos.ina, _on.f), r = { controles: '', pie: '' };
+  r.titulo = asi ? 'Citas asistidas' : 'Inasistencia de citas';
+  r.sub = asi ? 'Estado T · todas las líneas · por mes de la cita' : 'Inasistencias ÷ citas programadas · todas las líneas · por mes de la cita';
+  if (!I || (asi ? !I.A.t : !I.A.prog)) {
+    r.cuerpo = '<p class="on-vacio">' + (asi ? 'No hay citas asistidas para los filtros elegidos.' : 'No hay citas para los filtros elegidos.') + '</p>';
+    r.pie = _onNotaIna(I, asi);
+    return r;
+  }
+  var A = I.A, nMeses = I.serie.filter(function (x) { return asi ? x.t > 0 : x.prog > 0; }).length || 1;
+  var kpis = asi
+    ? [[onFmtN(A.t), 'Citas asistidas'], [onFmtN(A.t / nMeses), 'Promedio por mes'], [onFmtN(A.prog), 'Citas programadas (sin canceladas)'], [onFmtP(A.asis), 'Asistencia (asistidas ÷ programadas)']]
+    : [[onFmtP(A.pct), 'Inasistencia de citas'], [onFmtN(A.ina), 'Citas con inasistencia (I + P)'], [onFmtN(A.prog), 'Citas programadas (sin canceladas)'], [onFmtN(A.c), 'Canceladas (no cuentan)']];
+  r.cuerpo = '<div class="on-mini-kpis">' + kpis.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + _onEsc(x[1]) + '</span></div>'; }).join('') + '</div>' +
+    '<div class="on-grafica-wrap"><canvas id="on-graf"></canvas></div>';
+  var items;
+  if (asi) {
+    items = function (arr) {
+      return arr.filter(function (x) { return x.t > 0; }).sort(function (a, b) { return b.t - a.t || String(a.valor).localeCompare(String(b.valor), 'es'); })
+        .map(function (x) { return { label: x.valor || 'Sin dato', v: x.t, vTxt: onFmtN(x.t), pTxt: onFmtP(x.t / A.t * 100) }; });
+    };
+    r.pie = '<div class="on-agd-grid">' + _onPanel('Asistidas por sede', 'Cantidad · % del total', '', _onHbars(items(I.sede))) +
+      _onPanel('Asistidas por especialidad', 'Cantidad · % del total', '', _onHbars(items(I.esp))) +
+      _onPanel('Asistidas por entidad', onFmtN(I.ent.filter(function (x) { return x.t > 0; }).length) + ' entidades', '', _onHbars(items(I.ent)), true) + '</div>';
+  } else {
+    items = function (arr, orden) {
+      return arr.filter(function (x) { return x.prog > 0; }).sort(function (a, b) {
+        return orden === 'n' ? (b.ina - a.ina || b.pct - a.pct) : (b.pct - a.pct || b.ina - a.ina);
+      }).map(function (x) { return { label: x.valor || 'Sin dato', v: x.pct, vTxt: onFmtP(x.pct), pTxt: onFmtN(x.ina) + ' / ' + onFmtN(x.prog) }; });
+    };
+    var ord = onSeg('data-on-inaord', [['n', 'Más inasistencias'], ['p', 'Mayor %']], _on.inaOrden, 'Ordenar entidades');
+    r.pie = '<div class="on-agd-grid">' + _onPanel('Inasistencia por sede', '% · inasistencias ÷ programadas', '', _onHbars(items(I.sede, 'p'))) +
+      _onPanel('Inasistencia por especialidad', '% · inasistencias ÷ programadas', '', _onHbars(items(I.esp, 'p'))) +
+      _onPanel('Inasistencia por entidad', onFmtN(I.ent.filter(function (x) { return x.prog > 0; }).length) + ' entidades', ord, _onHbars(items(I.ent, _on.inaOrden)), true) + '</div>';
+  }
+  r.pie += _onNotaIna(I, asi);
+  return r;
+}
+
+// ── Agendas (fase 3): como la página «Agendas» del HTML, con los botones de línea y el año ──
+function _onAgdLineas() { return _on.skillsPor.call.length ? onAgdDisponibles(_on.f.lineas) : ON_AGD_CATS.map(function (c) { return c.k; }); }
+function _onAgdCats(panel) {
+  var disp = _onAgdLineas(), sel = (_on.agd.cats[panel] || disp).filter(function (c) { return disp.indexOf(c) !== -1; });
+  return sel.length ? sel : disp;
+}
+function _onAgdNombre(k) { return k === 'GENERAL' ? 'General' : '3P'; }
+function _onAgdColor(k) { return onSerie(k === 'GENERAL' ? 1 : 0); }
+// Botones 3P / General de cada gráfica o panel (solo si las dos líneas están elegidas arriba).
+function _onChipsHtml(panel) {
+  var disp = _onAgdLineas();
+  if (disp.length < 2) return '';
+  var sel = _onAgdCats(panel);
+  return '<span class="on-seg" role="group" aria-label="Líneas">' + disp.map(function (k) {
+    var on = sel.indexOf(k) !== -1;
+    return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-on-agdcat="' + panel + '|' + k + '"><span class="on-punto" style="background:' + _onAgdColor(k) + '"></span>' + _onAgdNombre(k) + '</button>';
+  }).join('') + '</span>';
+}
+function _onPanelAgd(panel, titulo, unidadTxt, arr) {
+  var cats = _onAgdCats(panel), items = onAgendasPor(arr, _on.f.anio, cats);
+  var tot = items.reduce(function (t, x) { return t + x.n; }, 0) || 1;
+  var color = cats.length === 1 ? _onAgdColor(cats[0]) : onSerie(0);
+  var filas = items.map(function (x) {
+    var lineas = x['3P'] && x.GENERAL ? '3P ' + onFmtN(x['3P']) + ' · General ' + onFmtN(x.GENERAL) : '';
+    return { label: x.valor || 'Sin dato', sub: panel === 'ent' && cats.length > 1 ? (lineas || (x.GENERAL ? 'General' : '3P')) : '', v: x.n, vTxt: onFmtN(x.n), pTxt: onFmtP(x.n / tot * 100), c: color };
+  });
+  return _onPanel(titulo, onFmtN(items.length) + ' ' + unidadTxt, _onChipsHtml(panel), _onHbars(filas), panel === 'sede');
+}
+function onAgendasHtml() {
+  var d = _on.datos, f = _on.f, lin = _onAgdLineas();
+  var anios = onAniosAgendas(d);
+  if (!anios.length) return '<div class="on-vacio"><p>Todavía no hay agendas de ORLANT cargadas.</p></div>';
+  if (f.anio && anios.indexOf(f.anio) === -1) anios = anios.concat([f.anio]).sort();
+  var lbl = lin.length === ON_AGD_CATS.length ? 'Todas las líneas' : lin.length ? lin.map(function (k) { return 'Línea ' + _onAgdNombre(k); }).join(' + ') : 'Ninguna línea';
+  var cab = '<p class="on-sub on-agd-sub">' + _onEsc(lbl) + ' · la línea de cada cita es la de la base de agendas (TIPO DE LINEA)</p>' + onRapidosHtml() +
+    '<div class="on-filtros" role="group" aria-label="Filtros"><label class="on-campo"><span>Año</span><select id="on-anio">' +
+    anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label></div>';
+  var A = lin.length ? onAgendas(d.agd, f.anio, lin, _onAgdCats('dia'), _on.agd.mes) : null;
+  if (!A) return cab + '<div class="on-vacio"><p>' + (lin.length ? 'No hay citas agendadas para ' + _onEsc(f.anio || 'el periodo') + ' en la línea elegida.' : 'Elige al menos una línea.') + '</p></div>';
+  var kpis = '<div class="on-mini-kpis on-agd-kpis">' + [[onFmtN(A.total), 'Citas agendadas'], [onFmtN(A.porDia), 'Promedio por día (' + onFmtN(A.dias) + ' días)'], [onFmtN(A.asesores), 'Asesores que agendan']].map(function (x) {
+    return '<div><b>' + x[0] + '</b><span>' + _onEsc(x[1]) + '</span></div>'; }).join('') + '</div>';
+  var unidad = function (panel) { return onSeg('data-on-agdunidad', [[panel + '|n', 'Cantidad'], [panel + '|p', '%']], panel + '|' + _on.agd.unidad[panel], 'Unidad'); };
+  var g1 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Agendas por ' + (_on.agd.mes ? 'mes' : 'día') + '</h3><p class="on-sub">Fecha en que se asignó la cita</p></div>' +
+    '<div class="on-card-ctrl">' + _onChipsHtml('dia') + unidad('dia') + onSeg('data-on-agdmes', [['dia', 'Por día'], ['mes', 'Por mes']], _on.agd.mes ? 'mes' : 'dia', 'Agrupar') + '</div></div>' +
+    '<div class="on-grafica-wrap"><canvas id="on-agd-g1"></canvas></div></div>';
+  var g2 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Agendas por asesor</h3><p class="on-sub">Suma de lo elegido' + (d.seudonimos ? ' · asesores como «Asesor N»' : '') + '</p></div>' +
+    '<div class="on-card-ctrl">' + _onChipsHtml('ase') + unidad('ase') + '</div></div><div class="on-grafica-wrap on-grafica-alta"><canvas id="on-agd-g2"></canvas></div></div>';
+  var agx = d.agx || {};
+  var grid = '<div class="on-agd-grid">' + _onPanelAgd('esp', 'Por especialidad', 'especialidades', agx.esp) + _onPanelAgd('ent', 'Entidades', 'entidades', agx.ent) + _onPanelAgd('sede', 'Por sede', 'sedes', agx.sede) + '</div>';
+  var nota = '<p class="on-nota">Las entidades con menos de 5 citas en su archivo se agrupan como «PARTICULAR / OTRA» para proteger a los pacientes. Se muestran todos los días, también domingos y festivos.</p>';
+  return cab + kpis + g1 + g2 + grid + nota;
+}
+
 function onTabla(cab, filas, etiqueta, extra) {
   return '<div class="on-tabla-wrap"><table class="on-tabla"' + (etiqueta ? ' aria-label="' + _onEsc(etiqueta) + '"' : '') + '><thead><tr>' + cab.map(function (c) { return '<th scope="col">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
     (filas.length ? filas.map(function (r) { return '<tr>' + r.map(function (c, i) { return i === 0 ? '<th scope="row">' + c + '</th>' : '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cab.length + '">Sin datos</td></tr>') +
@@ -429,11 +549,13 @@ function onVerMasDialogo() {
       ['sim', 'i-message-circle', 'Chats abiertos al mismo tiempo', S ? onFmt1(S.promedio) + ' en promedio por asesor · máx. ' + onFmtN(S.maximo) : 'Promedio y máximo por asesor'],
     ];
   } else {
-    var M = onMotivos(d.mot, f, f.lineas), W = onAcw(d.ocu, f), T = onTalk(d.mot, f, false);
+    var M = onMotivos(d.mot, f, f.lineas), W = onAcw(d.ocu, f), T = onTalk(d.mot, f, false), I = onInasistencia(d.ina, f);
     items = [
       ['mot', 'i-chart-column', 'Motivo de llamadas', M.total ? onFmtN(M.total) + ' llamadas tipificadas' : 'Sin llamadas tipificadas'],
       ['acw', 'i-gauge', 'ACW promedio', W ? onFmtSeg1(W.promedio) + ' por llamada (entrada + salida)' : 'Se guarda desde el 10/12/2026'],
       ['talk', 'i-history', 'Talk promedio', T ? onFmtM(T.promedio) + ' min por llamada de entrada' : 'Sin datos de talk'],
+      ['ina', 'i-ban', 'Inasistencia', I && I.A.prog ? onFmtP(I.A.pct) + ' de inasistencia · ' + onFmtN(I.A.ina) + ' citas' : 'Sin datos de inasistencia'],
+      ['asi', 'i-circle-check', 'Citas asistidas', I && I.A.t ? onFmtN(I.A.t) + ' citas asistidas' : 'Sin datos de citas'],
     ];
   }
   return '<dialog class="on-dlg" id="on-vermas-dlg" aria-labelledby="on-vermas-tit"><div class="on-dlg-head"><h3 id="on-vermas-tit">Más indicadores' + (_onWa() ? ' · WhatsApp' : '') + '</h3><button type="button" class="on-btn on-btn-sec" data-on-accion="cerrar-vermas" aria-label="Cerrar">✕</button></div>' +
@@ -449,10 +571,11 @@ function _onOpciones() {
   if (o.plugins && o.plugins.datalabels) o.plugins.datalabels.display = false;
   return o;
 }
-function _onChart(cfg) {
-  if (typeof _gdChart === 'function') _gdChart('on-graf', cfg);
-  else if (typeof Chart !== 'undefined' && document.getElementById('on-graf')) new Chart(document.getElementById('on-graf'), cfg);
+function _onChartEn(id, cfg) {
+  if (typeof _gdChart === 'function') _gdChart(id, cfg);
+  else if (typeof Chart !== 'undefined' && document.getElementById(id)) new Chart(document.getElementById(id), cfg);
 }
+function _onChart(cfg) { _onChartEn('on-graf', cfg); }
 function onFmtTipo(tipo, v) { return v == null ? '—' : tipo === 'p' ? onFmtP(v) : tipo === 't' ? onFmtM(v) : onFmtN(v); }
 function onDibujar() {
   if (!document.getElementById('on-graf')) return;
@@ -496,6 +619,7 @@ function onDibujar() {
     return;
   }
   if (m === 'sim') { _onDibujarSim(); return; }
+  if (m === 'ina' || m === 'asi') { _onDibujarIna(m === 'asi'); return; }
   if (m === 'ocu' || m === 'acw') {
     var esOcu = m === 'ocu';
     var lista = esOcu ? ((wa ? onOcupacionWa(d.ocw, f) : onOcupacion(d.ocu, f)) || { porAsesor: [] }).porAsesor : (onAcw(d.ocu, f) || { porAsesor: [] }).porAsesor;
@@ -559,8 +683,58 @@ function _onDibujarSim() {
     { type: 'bar', label: 'Promedio', data: S.porAsesor.map(function (a) { return Math.round(a.promedio * 10) / 10; }), backgroundColor: onSerie(0), maxBarThickness: 36, order: 2 },
     { type: 'line', label: 'Máximo', data: S.porAsesor.map(function (a) { return a.maximo; }), showLine: false, borderColor: onSerie(2), backgroundColor: onSerie(2), pointRadius: 5, pointHoverRadius: 7, order: 1 },
   ] }, options: o2 };
-  if (typeof _gdChart === 'function') _gdChart('on-graf2', cfg2);
-  else if (typeof Chart !== 'undefined' && document.getElementById('on-graf2')) new Chart(document.getElementById('on-graf2'), cfg2);
+  _onChartEn('on-graf2', cfg2);
+}
+// Inasistencia (% por mes) o citas asistidas (cantidad por mes), con la línea del promedio (como el HTML).
+function _onDibujarIna(asi) {
+  var I = onInasistencia(_on.datos.ina, _on.f);
+  if (!I) return;
+  var serie = I.serie.filter(function (x) { return asi ? x.t > 0 : x.prog > 0; });
+  if (!serie.length) return;
+  var fmt = asi ? onFmtN : onFmtP, prom = asi ? I.A.t / serie.length : I.A.pct;
+  var o = _onOpciones();
+  o.scales.y.beginAtZero = true;
+  o.scales.y.ticks = Object.assign({}, o.scales.y.ticks, { callback: function (v) { return fmt(v); } });
+  o.plugins.tooltip = { callbacks: { label: function (c) {
+    if (c.dataset.esMeta) return c.dataset.label;
+    var x = serie[c.dataIndex];
+    return asi ? ['Citas asistidas: ' + onFmtN(x.t), onFmtP(x.t / I.A.t * 100) + ' del total del periodo']
+      : ['Inasistencia: ' + onFmtP(x.pct) + ' (' + onFmtN(x.ina) + ' citas)', 'Citas programadas: ' + onFmtN(x.prog), 'Atendidas ' + onFmtN(x.t) + ' · inasistencias ' + onFmtN(x.ina)];
+  } } };
+  var ds = [{ type: 'line', label: asi ? 'Citas asistidas' : 'Inasistencia de citas', data: serie.map(function (x) { return asi ? x.t : Math.round(x.pct * 10) / 10; }),
+    borderColor: onSerie(0), backgroundColor: onSerie(0), tension: 0.25, pointRadius: 4 }];
+  if (typeof datasetMeta === 'function') ds.push(datasetMeta(asi ? Math.round(prom) : Math.round(prom * 10) / 10, 'Promedio ' + fmt(prom), serie.length));
+  _onChart({ type: 'line', data: { labels: serie.map(function (x) { return onMesTxt(x.mes); }), datasets: ds }, options: o });
+}
+// Las dos gráficas de Agendas: por día (o mes) y por asesor, en cantidad o % de lo elegido.
+function onDibujarAgendas() {
+  var d = _on.datos, lin = _onAgdLineas();
+  if (!lin.length || !document.getElementById('on-agd-g1')) return;
+  var dibujar = function (id, A, lista, etiqueta, unidad, porAsesor) {
+    var tot = A.totalCats || 1;
+    var val = function (v) { return unidad === 'p' ? Math.round(v / tot * 1000) / 10 : v; };
+    var fmt = function (v) { return unidad === 'p' ? onFmtP(v) : onFmtN(v); };
+    var cats = porAsesor ? _onAgdCats('ase') : _onAgdCats('dia');
+    var o = _onOpciones();
+    o.scales.y.beginAtZero = true;
+    o.scales.y.ticks = Object.assign({}, o.scales.y.ticks, { callback: function (v) { return fmt(v); } });
+    o.plugins.legend = { display: false };
+    o.plugins.tooltip = { callbacks: { label: function (c) {
+      var x = lista[c.dataIndex], n = porAsesor ? x.n : x.t;
+      return cats.map(function (k) { return _onAgdNombre(k) + ': ' + onFmtN(x[k]); }).concat(['Total: ' + onFmtN(n) + ' (' + onFmtP(n / tot * 100) + ')']);
+    } } };
+    var etiquetas = lista.map(function (x) { return porAsesor ? x.agente : _on.agd.mes ? onMesTxt(x.periodo) : onDiaTxt(x.periodo); });
+    var datos = lista.map(function (x) { return val(porAsesor ? x.n : x.t); });
+    var cfg = porAsesor
+      ? { type: 'bar', data: { labels: etiquetas, datasets: [{ label: etiqueta, data: datos, backgroundColor: onSerie(0), maxBarThickness: 36 }] }, options: o }
+      : { type: 'line', data: { labels: etiquetas, datasets: [{ label: etiqueta, data: datos, borderColor: onSerie(0), backgroundColor: onSerie(0), tension: 0.25, pointRadius: 3 }] }, options: o };
+    _onChartEn(id, cfg);
+  };
+  var c1 = _onAgdCats('dia'), A1 = onAgendas(d.agd, _on.f.anio, lin, c1, _on.agd.mes);
+  if (!A1) return;
+  dibujar('on-agd-g1', A1, A1.serie, 'Total ' + c1.map(_onAgdNombre).join(' + '), _on.agd.unidad.dia, false);
+  var c2 = _onAgdCats('ase'), A2 = onAgendas(d.agd, _on.f.anio, lin, c2, false);
+  dibujar('on-agd-g2', A2, A2.porAsesor.filter(function (a) { return a.n > 0; }), 'Total ' + c2.map(_onAgdNombre).join(' + '), _on.agd.unidad.ase, true);
 }
 
 // ── Excel de la tabla de detalle ──
@@ -588,7 +762,20 @@ function _onEventos(host) {
   host.addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b || !host.contains(b)) return;
     var ds = b.dataset;
-    if (ds.onSeccion) { _on.seccion = ds.onSeccion; onRender(); return; }
+    if (ds.onSeccion) {
+      _on.seccion = ds.onSeccion;
+      if (_on.seccion === 'agendas' && _on.canal !== 'call') onCambiarCanal('call', true); // como el HTML: Agendas usa las líneas de llamadas
+      else if (_on.seccion === 'inbound' && _on.datos) _onAnioValido(); // el año elegido en Agendas puede no tener Flujo
+      onRender(); _onFocoDe(_onSel('data-on-seccion', ds.onSeccion)); return;
+    }
+    if (ds.onAgdcat) {
+      var pc = ds.onAgdcat.split('|'), sel = _onAgdCats(pc[0]).slice(), i = sel.indexOf(pc[1]);
+      if (i !== -1) { if (sel.length === 1) return; sel.splice(i, 1); } else sel.push(pc[1]);
+      _on.agd.cats[pc[0]] = sel; onRender(); _onFocoDe(_onSel('data-on-agdcat', ds.onAgdcat)); return;
+    }
+    if (ds.onAgdunidad) { var pu = ds.onAgdunidad.split('|'); _on.agd.unidad[pu[0]] = pu[1]; onRender(); _onFocoDe(_onSel('data-on-agdunidad', ds.onAgdunidad)); return; }
+    if (ds.onAgdmes) { _on.agd.mes = ds.onAgdmes === 'mes'; onRender(); _onFocoDe(_onSel('data-on-agdmes', ds.onAgdmes)); return; }
+    if (ds.onInaord) { _on.inaOrden = ds.onInaord; onRender(); _onFocoDe(_onSel('data-on-inaord', ds.onInaord)); return; }
     if (ds.onCanal) { onCambiarCanal(ds.onCanal); _onFocoDe(_onSel('data-on-canal', ds.onCanal)); return; }
     if (ds.onRt) { _on.rt = ds.onRt; onRender(); _onFocoDe(_onSel('data-on-rt', ds.onRt)); return; }
     if (ds.onSim) { _on.simMes = ds.onSim === 'mes'; onRender(); _onFocoDe(_onSel('data-on-sim', ds.onSim)); return; }
@@ -645,5 +832,5 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT };
+  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES };
 }
