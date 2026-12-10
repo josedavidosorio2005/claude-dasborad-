@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.347.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.347.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -50,7 +50,10 @@ narrativo de cada fase, fase por fase, vive en
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
 - **HLM, forma del ASA en «Probar» (#1124, v1.347.2, 10/12):** «Probar» de `skill_1` devuelve `formasTiempos` (la
   forma de `asa` y `ata` por skill, dígitos como «9», sin valores) para saber por qué el ASA de Castilla del 07/12 llegó
-  vacío. Pendiente: 1 «Probar» de Castilla del 07/12 (OK dado) y, si hace falta, arreglar `aSegundos` en otro PR.
+  vacío. «Probar» hecho el 10/12 (1 consulta): el `asa` de Castilla (4032) llega como «9,999.99» (coma de miles).
+- **HLM, ASA con coma de miles (v1.347.3, 10/12):** `aSegundos` (`server/wolkvox-auto.js`) lee «1,234.56» (solo grupos
+  de 3 dígitos; una coma decimal sigue sin leerse). Sirve para todas las operaciones. El 07/12 de Castilla sigue con la
+  espera vacía hasta que se vuelva a consultar (prueba de un día o la corrida de las 7:00 con `ACTIVO=1`).
 - **Calidad: «Canal auditado» (#1122, v1.341.0, 09/12; pedido de Edwin):** obligatorio en todas las plantillas (Llamada,
   WhatsApp o Correo), en una columna nueva `canalAuditado`. Los monitoreos de antes quedan «Sin dato», sin tocarlos.
   Hay columna y filtro en el Historial de Monitoreos.
@@ -1001,6 +1004,7 @@ mismo orden):
 - ORLANT nuevo: el cliente ve el nombre real de los asesores en todas las secciones; Calidad le sigue ocultando evaluador, observaciones, motivo, ID de agente y teléfono (#1129, v1.347.0, 2026-12-10)
 - ORLANT: Equidad `/hay` responde «no» a la cuenta cliente en vez de un 403 en la consola (v1.347.1, 2026-12-10)
 - Wolkvox: «Probar» muestra la forma del ASA y del ATA, sin valores (#1124, v1.347.2; preparado el 09/12 como v1.342.1, 2026-12-10)
+- Wolkvox: el ASA y el ATA con coma de miles («1,234.56») ya se leen; era el ASA vacío de HLM Castilla (v1.347.3, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

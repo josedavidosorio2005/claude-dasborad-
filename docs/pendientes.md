@@ -22,7 +22,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     2. Deploy de la v1.347.2, comprobado en `/api/health`.
     3. **1 «Probar»** de `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA» (OK ya dado; nunca `skill_7`), para leer
        `formasTiempos` (la forma del `asa`).
-    4. Si el formato no lo lee `aSegundos` (`server/wolkvox-auto.js`), arreglarlo en otro PR, con prueba.
+    4. ✅ 10/12: el `asa` de Castilla llega con coma de miles («9,999.99»); `aSegundos` ya lo lee (v1.347.3).
     5. Darle al usuario el comando de CloudShell para `WOLKVOX_HLM_REAL_ACTIVO=1`: lo lee fresco antes de cada corrida,
        sin deploy ni reinicio. ⛔ Lo pone el usuario.
 

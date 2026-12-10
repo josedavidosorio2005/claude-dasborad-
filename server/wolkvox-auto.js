@@ -185,12 +185,14 @@ function aPorcentaje(v) {
   const m = v.trim().match(/^(\d{1,3}(?:[.,]\d+)?)\s*%?$/);
   return m ? Number(m[1].replace(',', '.')) : NaN;
 }
-// «0:1:5», «00:01:05», 65 -> segundos
+// «0:1:5», «00:01:05», 65 -> segundos. 10/12/2026 (HLM Castilla, «Probar» del 07/12): Wolkvox manda los tiempos de
+// 1.000 s o más con coma de miles («1,234.56»); solo esa forma exacta (grupos de 3 dígitos), nunca una coma decimal.
 function aSegundos(v) {
   if (typeof v === 'number') return v;
   if (typeof v !== 'string') return NaN;
   const s = v.trim();
   if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
   const m = s.match(/^(\d{1,4}):(\d{1,2}):(\d{1,2})$/);
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
 }
