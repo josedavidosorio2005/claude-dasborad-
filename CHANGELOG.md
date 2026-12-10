@@ -7,6 +7,22 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.345.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Agendas»** en el menú de la izquierda, como en el tablero de Edwin:
+  - botones de línea (Todas, Línea 3P y Línea General) y el año;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día (o por mes) y por asesor, en cantidad o %, con botones 3P / General;
+  - agendas por especialidad, por entidad y por sede.
+- **«Ver más» de llamadas: Inasistencia y Citas asistidas**, por mes de la cita, con su gráfica y el detalle por sede,
+  especialidad y entidad.
+  - Inasistencia = inasistencias (I + P) ÷ citas programadas (T + I + P), como el tablero de Edwin: las canceladas no
+    cuentan. La pestaña Inasistencia del ORLANT de siempre sí las cuenta en el total, y no cambia.
+  - La base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango de fechas
+    toman el mes completo.
+- **Sin consultas nuevas a Wolkvox:** todo sale de las bases que ya se cargan (agendas e inasistencia).
+- Quedan fuera por ahora: confirmaciones, inasistencia por día y anticipación de las agendas.
+
 ## 1.344.0 — 10/12/2026
 
 - **ORLANT nuevo: canal WhatsApp.** Arriba del tablero hay dos botones, **Llamadas** y **WhatsApp**, como en el

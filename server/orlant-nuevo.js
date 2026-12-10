@@ -27,6 +27,13 @@
 //   - ocw:  ocupación de WhatsApp por asesor y día (la de la plataforma, decisión del usuario del 07/12/2026).
 //   - «Chats abiertos al mismo tiempo» se calcula aparte (simultaneos), con las colas que elija el usuario.
 //
+// Fase 3 (Agendas, Inasistencia y Citas asistidas):
+//   - agx:  agendas por año, línea y sede / especialidad / entidad (la línea es la del archivo, TIPO DE LINEA; la entidad
+//     ya viene agrupada por privacidad desde la carga: «PARTICULAR / OTRA» si tiene menos de 5 citas). Por día y asesor
+//     ya están en `agd`.
+//   - ina:  inasistencia por mes de la cita (la base se carga agregada por mes, sede, especialidad y entidad, sin línea):
+//     atendidas (T), inasistencia (I), pendiente (P) y canceladas (C). Como el HTML: programadas = T + I + P.
+//
 // Privacidad: la cuenta de cliente (CLIENTES_DASH) recibe los asesores como «Asesor N» (decisión del
 // usuario, 10/12/2026), con un solo mapa para todo el tablero, así el mismo asesor tiene el mismo
 // seudónimo en todas las secciones (también en «Chats abiertos al mismo tiempo»).
@@ -87,6 +94,26 @@ function agendasPorDia(db, campana) {
   return db.prepare(`SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, COUNT(*) AS n
     FROM agendas WHERE campana = ? GROUP BY d, l, a ORDER BY d, l, a`).all(campana)
     .map((r) => [r.d, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.a, r.n]);
+}
+
+// ── Agendas e inasistencia (fase 3) ──
+// [año, línea, valor, agendas] por sede, especialidad o entidad. Las columnas salen de esta lista, nunca de la petición.
+const _AGD_COL = Object.freeze({ sede: 'sede', esp: 'especialidad', ent: 'entidad' });
+function agendasPor(db, campana, clave) {
+  const col = _AGD_COL[clave];
+  if (!col) throw new Error('Columna de agendas no válida');
+  return db.prepare(`SELECT substr(fechaSolicitud,1,4) AS y, tipoLinea AS l, ${col} AS v, COUNT(*) AS n
+    FROM agendas WHERE campana = ? GROUP BY y, l, v ORDER BY y, l, v`).all(campana)
+    .map((r) => [r.y, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.v, r.n]);
+}
+// [mes, valor, T, I, P, C] del mes (valor vacío) o por sede, especialidad o entidad.
+const _INA_COL = Object.freeze({ mes: null, sede: 'sede', esp: 'especialidad', ent: 'entidad' });
+function inasistenciaPor(db, campana, clave) {
+  if (!Object.prototype.hasOwnProperty.call(_INA_COL, clave)) throw new Error('Columna de inasistencia no válida');
+  const col = _INA_COL[clave];
+  return db.prepare(`SELECT mes, ${col || "''"} AS v, SUM(atendidas) AS t, SUM(inasistencia) AS i, SUM(pendiente) AS p, SUM(cancelada) AS c
+    FROM inasistencias WHERE campana = ? GROUP BY mes${col ? ', v' : ''} ORDER BY mes${col ? ', v' : ''}`).all(campana)
+    .map((r) => [r.mes, r.v, r.t || 0, r.i || 0, r.p || 0, r.c || 0]);
 }
 
 function ocupacion(db, campana) {
@@ -272,6 +299,8 @@ function datos(db, actor, campana) {
     tmw: tmoWhatsapp(cc.chats),
     chatsInfo: { total: cc.total, sinCola: cc.sinCola },
     ocw: ocupacionWhatsapp(db, campana),
+    agx: { sede: agendasPor(db, campana, 'sede'), esp: agendasPor(db, campana, 'esp'), ent: agendasPor(db, campana, 'ent') },
+    ina: { mes: inasistenciaPor(db, campana, 'mes'), sede: inasistenciaPor(db, campana, 'sede'), esp: inasistenciaPor(db, campana, 'esp'), ent: inasistenciaPor(db, campana, 'ent') },
     agendaCodigos: AGENDA_COD.slice(),
     seudonimos: false,
   };
