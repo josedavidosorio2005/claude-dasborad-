@@ -25865,3 +25865,15 @@ Agendas (usuario -> asesor, código de entidad -> línea, código de sede -> nom
 
 **Pruebas.** `server/tests/orlant-nuevo-agendas-cruda-10dic.test.js` (3): asesor y línea traducidos, mismos totales por
 línea que `agendasPorLinea`, asesores que agendan y sede con su nombre.
+
+PR: #1133 (mergeado).
+
+## 10/12/2026 (jueves): ORLANT nuevo — los desplegables se cierran (v1.347.6)
+
+**Qué pasaba (revisión en producción).** Un desplegable que quedaba abierto (por ejemplo «Mes») seguía abierto al volver
+a abrir el tablero, porque su estado (`_on.abiertos`) se guardaba para no cerrarlo mientras se marcan varias casillas.
+
+**Qué se hizo (OK del usuario).** `onCerrarDesplegables` los cierra al cerrar el tablero, al cambiar de sección y al
+tocar fuera de ellos (un clic dentro cierra solo los demás). Mientras se usa, sigue abierto.
+
+**Pruebas.** `server/tests/orlant-nuevo-desplegables-10dic.test.js` (2).

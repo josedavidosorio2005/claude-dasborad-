@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.6 — 10/12/2026
+
+- **ORLANT nuevo:** los desplegables (Línea, Mes y los de Calidad) se cierran al cerrar el tablero, al cambiar de
+  sección y al tocar fuera de ellos. Abiertos, se pueden seguir marcando varias casillas.
+
 ## 1.347.5 — 10/12/2026
 
 - **ORLANT nuevo, Agendas:** ahora muestra todos los asesores que agendan y la línea General. Antes salía «1 asesor» y
