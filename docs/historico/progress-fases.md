@@ -25740,3 +25740,33 @@ Suite completa: 4108 pruebas, 4107 pasan, 0 fallan y 1 omitida. `npm audit`: 0 v
 Revisión local en Brave (base temporal, datos inventados), a 1440 px claro y oscuro, a 375 px y con la cuenta de
 cliente: 42 comprobaciones pasan. Sin desborde. El único error en la consola es el 403 de `/api/orlant/equidad/hay`, que
 el tablero de ORLANT de siempre ya pide al abrirse con la cuenta de cliente; no viene del tablero nuevo.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo — el cliente ve el nombre real de los asesores (v1.347.0)
+
+**Cierre de la fase 4.**
+- PR #1128 con CI en verde (Node 24, docker-build y pantallas).
+- Mergeado con `--match-head-commit` (merge `310c5b96`), con el CI de `main` y el «Deploy a AWS» en verde.
+- `/api/health` responde 1.346.0.
+- Revisión en producción sin sesión ni datos: `GET /api/orlant/nuevo/calidad` y `GET /api/orlant/nuevo/datos` sin
+  sesión responden 401, y el `js/orlant-nuevo.js` publicado trae la sección Calidad.
+
+**Pedido (cambio del usuario, 10/12).** «En el ORLANT nuevo el cliente SÍ debe ver el nombre real del asesor, no
+«Asesor N», en todas las secciones (llamadas, WhatsApp, agendas, ocupación y Calidad). Lo demás que hoy se le oculta en
+Calidad (evaluador, observaciones, motivo escrito por el equipo, ID de agente, teléfono) sigue oculto. El ORLANT viejo
+no cambia.»
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js`: sale el mapa de seudónimos (`_aliasCliente`). `datos`, `simultaneos` y `calidad` responden
+  a la cuenta de cliente lo mismo que al administrador, con los nombres como se guardaron y sin el campo `seudonimos`.
+- Calidad para el cliente, igual que antes: sin evaluador ni observaciones, y de `extras` solo el tipo de llamada (sin
+  motivo escrito por el equipo, ID de agente ni cédula). El teléfono no sale para nadie, y el rol CALIDAD sigue viendo
+  solo lo suyo.
+- Pantalla: salen las notas «Los asesores se muestran como «Asesor N»».
+- El ORLANT de siempre no cambia: `privacidad-cliente.js` y sus seudónimos siguen en Ocupación, Calidad y las demás
+  pestañas donde estaban.
+
+**Pruebas.** Se cambiaron las de F1 a F4: el cliente recibe lo mismo que el administrador (nombres reales en ocupación,
+agendas, ocupación de WhatsApp, chats al mismo tiempo y Calidad), y Calidad le sigue ocultando evaluador, observaciones,
+motivo, ID de agente, cédula y teléfono. Las rutas, con la cuenta de cliente, traen el nombre real.

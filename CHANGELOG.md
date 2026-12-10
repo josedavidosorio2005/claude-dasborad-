@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.0 — 10/12/2026
+
+- **ORLANT nuevo: la cuenta del cliente ve el nombre real de los asesores** en todas las secciones (llamadas,
+  WhatsApp, agendas, ocupación y Calidad), ya no «Asesor N».
+- En Calidad, el cliente sigue sin ver el evaluador, las observaciones, el motivo escrito por el equipo, el ID de
+  agente ni el teléfono.
+- El ORLANT de siempre no cambia.
+
 ## 1.346.0 — 10/12/2026
 
 - **ORLANT nuevo: sección «Calidad»** en el menú de la izquierda. Es la pestaña Calidad de ORLANT («Resultado de los

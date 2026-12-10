@@ -90,11 +90,11 @@ test('inasistencia: la base es mensual, así que un día o un rango toman el mes
   assert.equal(L.onMesOk('2026-11', F({ dia: '15' })), true, 'un día sin mes («Día 15») no recorta meses');
 });
 
-test('cuenta de cliente: agendas e inasistencia sin nombres de asesores; los de agendas por día siguen como «Asesor N»', () => {
+test('cuenta de cliente: agendas por día con el nombre real del asesor (cambio del 10/12); agx e ina no traen asesores', () => {
   const d = ON.datos(db, CLIENTE, C);
-  const todo = JSON.stringify({ agx: d.agx, ina: d.ina, agd: d.agd });
-  for (const n of ['ANA PRUEBA', 'BETO PRUEBA', 'CARLA PRUEBA']) assert.ok(!todo.includes(n), n);
-  assert.ok(d.agd.every((r) => /^Asesor \d+$/.test(r[2])));
+  const sinAsesor = JSON.stringify({ agx: d.agx, ina: d.ina });
+  for (const n of ['ANA PRUEBA', 'BETO PRUEBA', 'CARLA PRUEBA']) assert.ok(!sinAsesor.includes(n), n);
+  assert.ok(d.agd.some((r) => r[2] === 'ANA PRUEBA'));
   assert.equal(L.onAgendas(d.agd, '2026', ['3P', 'GENERAL'], ['3P', 'GENERAL'], false).asesores, 3);
 });
 
