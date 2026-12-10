@@ -1,0 +1,7 @@
+/* version-nueva.css — 10/12/2026: aviso de versión nueva (version-nueva.js). Fijo arriba, por encima de los tableros
+   abiertos (capa de los avisos, --z-toast); no se puede cerrar, solo recargar. Colores del semáforo de aviso (texto
+   -dark sobre -bg, ≥4.5:1). */
+.version-nueva-aviso{position:fixed;top:0;left:0;right:0;z-index:var(--z-toast);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:10px 16px;background:var(--c-warning-bg);color:var(--c-warning-dark);border-bottom:2px solid var(--c-warning-dark);font-size:var(--fs-body);box-shadow:var(--shadow-md)}
+.version-nueva-aviso p{margin:0;max-width:72ch}
+.version-nueva-btn{min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--c-warning-dark);background:var(--c-surface);color:var(--c-warning-dark);font-weight:600;cursor:pointer}
+.version-nueva-btn:focus-visible{outline:3px solid var(--c-warning-dark);outline-offset:2px}
