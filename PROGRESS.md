@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.347.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.347.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -48,6 +48,12 @@ narrativo de cada fase, fase por fase, vive en
   403 como antes. `/estado` no cambia.
 - **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
+- **Botón «Nuevo» y aviso de versión nueva (v1.347.4, 10/12; urgente, Edwin no veía «Nuevo»):** el botón no dependía
+  de ningún rol (solo de que el tablero sea ORLANT) y el servidor ya versiona los .js (`?v=` del deploy, index.html sin
+  caché). La causa: una pestaña abierta desde antes del deploy de la v1.343.0 sigue con el JS viejo, y el botón solo se
+  pintaba al terminar de cargar los datos. Ahora se pinta al abrir el tablero y `version-nueva.js` compara
+  `window.__BUILD_ID__` con `/api/health` (al abrir un tablero, cada 5 min y al volver a la pestaña): si cambió, aviso
+  fijo con «Recargar ahora» (no recarga solo: la sesión vive en memoria).
 - **HLM, forma del ASA en «Probar» (#1124, v1.347.2, 10/12):** «Probar» de `skill_1` devuelve `formasTiempos` (la
   forma de `asa` y `ata` por skill, dígitos como «9», sin valores) para saber por qué el ASA de Castilla del 07/12 llegó
   vacío. «Probar» hecho el 10/12 (1 consulta): el `asa` de Castilla (4032) llega como «9,999.99» (coma de miles).
@@ -1005,6 +1011,7 @@ mismo orden):
 - ORLANT: Equidad `/hay` responde «no» a la cuenta cliente en vez de un 403 en la consola (v1.347.1, 2026-12-10)
 - Wolkvox: «Probar» muestra la forma del ASA y del ATA, sin valores (#1124, v1.347.2; preparado el 09/12 como v1.342.1, 2026-12-10)
 - Wolkvox: el ASA y el ATA con coma de miles («1,234.56») ya se leen; era el ASA vacío de HLM Castilla (v1.347.3, 2026-12-10)
+- ORLANT: el botón «Nuevo» se pinta al abrir el tablero y una pestaña de un deploy viejo recibe un aviso fijo para recargar (v1.347.4, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
