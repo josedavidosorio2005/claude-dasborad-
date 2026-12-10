@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.1 — 10/12/2026
+
+- **ORLANT: la cuenta del cliente ya no ve un error de permiso al abrir el tablero.** La pregunta de si se muestra
+  «Equidad profesionales» le responde «no» en vez de un error (403) en la consola del navegador. No cambia lo que ve:
+  la pestaña sigue oculta para el cliente mientras la opción esté apagada.
+
 ## 1.347.0 — 10/12/2026
 
 - **ORLANT nuevo: la cuenta del cliente ve el nombre real de los asesores** en todas las secciones (llamadas,

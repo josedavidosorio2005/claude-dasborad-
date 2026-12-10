@@ -25770,3 +25770,18 @@ no cambia.»
 **Pruebas.** Se cambiaron las de F1 a F4: el cliente recibe lo mismo que el administrador (nombres reales en ocupación,
 agendas, ocupación de WhatsApp, chats al mismo tiempo y Calidad), y Calidad le sigue ocultando evaluador, observaciones,
 motivo, ID de agente, cédula y teléfono. Las rutas, con la cuenta de cliente, traen el nombre real.
+
+PR: #1129 (mergeado).
+
+## 10/12/2026 (jueves): ORLANT — Equidad `/hay` sin 403 para la cuenta cliente (v1.347.1)
+
+**Qué pasaba.** Al abrir el tablero de ORLANT con la cuenta cliente, `GET /api/orlant/equidad/hay` respondía 403
+(la cuenta cliente no ve Equidad mientras la opción `visibleParaCliente` esté apagada). La pantalla ya lo trataba como
+«pestaña oculta», pero el navegador lo mostraba como error en la consola.
+
+**Qué se hizo.** `/hay` responde `{ hay: false }` (200) a quien ve el tablero de ORLANT (administrador o acceso a
+ORLANT) pero no Equidad; no dice si hay citas. Sin acceso a ORLANT sigue el 403, y `/estado` no cambia (403 al
+cliente). Lo que ve el cliente es lo mismo: la pestaña sigue oculta.
+
+**Pruebas.** `lentitud2-04dic-hay-equidad-sta.test.js`: el cliente de ORLANT recibe `200 { hay: false }`, el de otra
+campaña 403 y sin sesión 401; `/estado` del cliente, 403.
