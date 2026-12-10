@@ -136,6 +136,29 @@ test('pantalla: se carga orlant-nuevo-svg.js antes del tablero; el CSS no trae c
   assert.doesNotMatch(JS + fs.readFileSync(path.join(PUB, 'js', 'orlant-nuevo-svg.js'), 'utf8'), /#(?:74B859|4FD8FF|FF5C6C|25D366|F59E0B)\b/i);
 });
 
+test('Calidad se queda al final del menú, con las gráficas SVG del HTML (por mes, por asesor y torta), sin Chart.js', () => {
+  assert.deepEqual(ON.ON_SECCIONES.map((s) => s.key), ['inbound', 'agendas', 'calidad']);
+  assert.ok(!/<canvas|new Chart\(|onDibujarCalidad/.test(JS));
+  for (const f of ['calidad-nombre-clave.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js', 'orlant-nuevo-logic.js']) if (fs.existsSync(path.join(PUB, 'js', f))) vm.runInThisContext(fs.readFileSync(path.join(PUB, 'js', f), 'utf8'), { filename: f });
+  Object.assign(globalThis, { CG: '#111111', CO: '#222222', CR: '#333333' });
+  const malo = '<img src=x>';
+  const m = (id, asesor, fecha, puntaje) => ({ id, asesor, fecha, mes: fecha.slice(0, 7), puntaje, answers: {} });
+  ON._on.cal.datos = { plantillas: [], monitoreos: [m(1, 'ANA UNO', '2026-11-03', 60), m(2, 'BETO DOS', '2026-11-04', 95), m(3, malo, '2026-12-01', 80)] };
+  ON._on.cal.meses = ['2026-11'];
+  const h = ON.onCalidadHtml();
+  assert.equal(cuenta(h, /<svg class="on-sv/g), 3);
+  assert.ok(!h.includes(malo));
+  assert.match(h, /aria-label="Monitoreos por clasificación"/);
+  // Por mes: los 2 meses, solo el elegido lleno. Por asesor: de mayor a menor.
+  assert.equal(cuenta(h, /r="6.5"/g), 1);
+  const asesores = h.slice(h.indexOf('aria-label="Calificación definitiva por asesor"'));
+  assert.ok(asesores.indexOf('BETO DOS') < asesores.indexOf('ANA UNO'));
+  // Sin monitoreos: aviso, sin gráficas.
+  ON._on.cal.datos = { plantillas: [], monitoreos: [] };
+  assert.ok(!/<svg/.test(ON.onCalidadHtml()));
+  ON._on.cal.datos = null; ON._on.cal.meses = null;
+});
+
 test('Agendas: con más de 62 días abre «Por mes» (el interruptor del HTML); con pocos días, por día', () => {
   const agd = (desde, hasta) => dias(desde, hasta).flatMap((d, j) => [[d, '3P', 'ASESOR UNO', 5 + (j % 3)], [d, 'GENERAL', 'ASESOR DOS', 4]]);
   ON._on.agd.mes = null;

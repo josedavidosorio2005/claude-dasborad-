@@ -3,7 +3,8 @@
 // ven los mismos que ven ORLANT (el servidor lo exige: /api/orlant/nuevo/datos). Cálculos en orlant-nuevo-logic.js.
 // Solo datos reales: la API de las 7:00 y lo cargado a mano.
 // Fase 2: el canal WhatsApp. Fase 3: la sección «Agendas» y, en «Ver más» de llamadas, Inasistencia y Citas asistidas.
-// Fase 4: la sección «Calidad» (la pestaña Calidad de ORLANT).
+// Fase 4: la sección «Calidad» (la pestaña Calidad de ORLANT). El HTML de Edwin no la tiene; se queda al final del menú por
+// pedido del usuario (10/12/2026), con las mismas gráficas de su HTML.
 // Revisión visual de Edwin (10/12/2026, «la visual no se respeta»): se ve TAL CUAL su HTML — el mismo orden (canal,
 // filtros, botones de línea, 9 tarjetas y «Ver más», una sola tarjeta de gráfica y nada debajo), las mismas gráficas
 // (SVG de orlant-nuevo-svg.js, con sus ejes y escalas) y la misma ventana «Más indicadores». De la plataforma quedan
@@ -210,7 +211,6 @@ function onRender() {
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
-  if (cal) onDibujarCalidad();
 }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
 function onCanalesHtml() {
@@ -671,7 +671,7 @@ function onAgendasHtml() {
   return '<div class="on-card on-agd">' + cab + cifras + card1 + card2 + grid + '</div>';
 }
 
-// ── Calidad (fase 4): la pestaña Calidad de ORLANT («Resultado de los monitoreos», calidad-panel.js) con nuestro diseño ──
+// ── Calidad (fase 4): la pestaña Calidad de ORLANT («Resultado de los monitoreos», calidad-panel.js) con las gráficas del HTML ──
 // Se pide aparte (GET /orlant/nuevo/calidad) la primera vez que se abre la sección. Los cálculos son los de la pestaña
 // (onCalVista, con calidad-equipo-logic.js); el detalle de un monitoreo y el Diccionario, los del Módulo de Calidad.
 var ON_CAL_LIMITE = 10;
@@ -689,6 +689,8 @@ function _onCalNota(p) {
 // La torta por clasificación usa el semáforo (Sobresaliente / No crítico / Crítico), siempre con su texto en la leyenda: es la
 // excepción documentada de la Fase 152, la misma de la pestaña Calidad (calidad-panel.js). Las demás series, la paleta.
 function _onCalColorClase(k) { return k === 'ok' ? CG : k === 'warn' ? CO : CR; }
+// El punto de cada asesor en la gráfica, con el mismo semáforo (verde, naranja, rojo).
+function _onCalPunto(p) { return { ok: 'on-sv-ok', warn: 'on-sv-alerta', bad: 'on-sv-mal' }[ON_CE.ceClase(p).k] || ''; }
 var _onCalPedido = 0;
 function _onPedirCal() {
   var c = _on.cal, mio = ++_onCalPedido;
@@ -712,14 +714,13 @@ function onCalidadHtml() {
   }
   if (!ON_CE) return '<div class="on-vacio" role="alert"><p>No se pudo abrir Calidad en esta página. Recarga la página e intenta de nuevo.</p></div>';
   var cal = c.datos;
-  var aviso = '<p class="on-nota">Monitoreos de Calidad de ORLANT calificados en la plataforma (Módulo de Calidad), con los mismos cálculos de la pestaña Calidad.' +
-    (cal.propios ? ' Ves solo los monitoreos que calificaste.' : '') + '</p>';
-  if (!(cal.monitoreos || []).length) return aviso + '<div class="on-vacio"><p>Todavía no hay monitoreos de Calidad de ORLANT.</p></div>';
+  // La misma tarjeta de la página «Agendas» del HTML: título, cifras y sus gráficas debajo.
+  var cab = '<div class="on-cardh"><h3>Calidad</h3> <small>Monitoreos de ORLANT calificados en la plataforma' + (cal.propios ? ' · ves solo los que calificaste' : '') + '</small></div>';
+  if (!(cal.monitoreos || []).length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay monitoreos de Calidad de ORLANT.') + '</div>';
   var V = onCalVista(cal, { plId: c.plId, meses: c.meses, asesores: c.asesores }, _onHoyMes());
   c.vista = V;
-  return aviso + _onCalFiltrosHtml(V) + _onCalKpisHtml(V) + _onCalGraficasHtml(V) + _onCalTablasHtml(V) +
-    '<p class="on-nota">Solo aparecen los asesores con monitoreos en los meses elegidos: si un asesor no se monitorea en un mes, sale de la vista y de los promedios de ese mes. Solo cuentan los monitoreos con todos los ítems calificados. Escala: 0–69 % Crítico · 70–89 % No crítico · 90–100 % Sobresaliente.</p>' +
-    _onCalFallasHtml(V) +
+  return _onCalFiltrosHtml(V) + '<div class="on-card on-agd on-cal">' + cab + _onCalKpisHtml(V) + _onCalGraficasHtml(V) + _onCalTablasHtml(V) + _onCalFallasHtml(V) +
+    '<p class="on-note">Solo aparecen los asesores con monitoreos en los meses elegidos: si un asesor no se monitorea en un mes, sale de la vista y de los promedios de ese mes. Solo cuentan los monitoreos con todos los ítems calificados. Escala: 0–69 % Crítico · 70–89 % No crítico · 90–100 % Sobresaliente.</p></div>' +
     '<dialog class="on-dlg on-dlg-ancho" id="on-cal-dlg" aria-labelledby="on-cal-dlg-tit"><div class="on-dlg-head"><h3 id="on-cal-dlg-tit">Calidad</h3><button type="button" class="on-btn on-btn-sec" data-on-accion="cal-cerrar" aria-label="Cerrar">✕</button></div><div class="on-cal-dlg-cuerpo" id="on-cal-dlg-cuerpo"></div></dialog>';
 }
 function _onCalFiltrosHtml(V) {
@@ -759,31 +760,46 @@ function _onCalKpisHtml(V) {
     return '<div class="on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + '"><span class="on-kpi-valor">' + x.v + '</span><span class="on-kpi-label">' + _onEsc(x.n) + '</span><span class="on-kpi-nota">' + _onEsc(x.s) + '</span></div>';
   }).join('') + '</div>';
 }
+// Las gráficas de Calidad, con las del HTML de Edwin (orlant-nuevo-svg.js): por mes (línea del año con el periodo elegido
+// en puntos llenos, como Inasistencia), por asesor (de mayor a menor, como Ocupación) y por clasificación (la torta con
+// su «Distribución», como Motivos).
 function _onCalGraficasHtml(V) {
   var v = V.v, as = _on.cal.asesores;
-  var vacio = function (t) { return '<p class="on-vacio">' + t + '</p>'; };
   var periodo = V.mesDesc === 'Todos' ? 'Todos los meses con monitoreos' : V.mesDesc;
-  var g1 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Calificación definitiva por asesor</h3><p class="on-sub">' + _onEsc(periodo) + ' · promedio de sus monitoreos</p></div></div>' +
-    (v.lineaAsesor.length ? '<div class="on-grafica-wrap on-grafica-alta"><canvas id="on-cal-g1"></canvas></div><p class="on-nota">Líneas punteadas: 90 % (desde ahí, Sobresaliente) y 70 % (por debajo, Crítico).</p>' : vacio('Sin monitoreos calificados en el periodo elegido.')) + '</div>';
-  var quien = as !== null ? 'De ' + (as.length === 1 ? _onCalNombre(as[0]) : as.length + ' asesores') + ' en cada mes elegido' : 'Del equipo en cada mes elegido';
-  var g2 = '<div class="on-card"><div class="on-card-head"><div><h3 class="on-h3">Calificación definitiva por mes</h3><p class="on-sub">' + _onEsc(quien) + '</p></div></div>' +
-    (v.porMes.length ? '<div class="on-grafica-wrap"><canvas id="on-cal-g2"></canvas></div>' : vacio('Sin monitoreos calificados.')) + '</div>';
-  var g3 = '<div class="on-card"><div class="on-card-head"><div><h3 class="on-h3">Monitoreos por clasificación</h3><p class="on-sub">' + onFmtN(v.total) + (v.total === 1 ? ' monitoreo calificado' : ' monitoreos calificados') + ' · ' + _onEsc(periodo) + '</p></div></div>' +
-    (v.total ? '<div class="on-cal-torta"><div class="on-grafica-wrap on-cal-dona"><canvas id="on-cal-g3"></canvas></div><ul class="on-cal-leyenda">' + v.torta.map(function (x) {
-      return '<li><span class="on-punto" style="background:' + _onCalColorClase(x.k) + '"></span><span>' + _onEsc(x.t) + ' <small>' + _onEsc(x.rango) + '</small></span><b>' + onFmtN(x.n) + '</b><span class="on-mot-pct">' + onFmtP(x.pct) + '</span></li>';
-    }).join('') + '</ul></div>' : vacio('Sin monitoreos calificados en el periodo elegido.')) + '</div>';
-  return g1 + '<div class="on-agd-grid on-cal-grid">' + g2 + g3 + '</div>';
+  var card = function (titulo, sub, cuerpo) { return '<div class="on-card on-card2"><div class="on-cardh"><h4>' + titulo + '</h4> <small>' + _onEsc(sub) + '</small></div>' + cuerpo + '</div>'; };
+  var tip = function (nombre, avg, n) { return '<b>' + svEsc(nombre) + '</b><br>Calificación definitiva: <b>' + onFmtP(avg) + '</b> · ' + svEsc(ON_CE.ceClase(avg).t) + '<br>Monitoreos: ' + onFmtN(n); };
+  var T = onCalVista(_on.cal.datos, { plId: V.pl && V.pl.id, meses: [], asesores: as }, _onHoyMes()).v;
+  var quien = as === null ? 'Todo el equipo' : as.length === 1 ? _onCalNombre(as[0]) : as.length + ' asesores';
+  var prom = v.kpis.promedio == null ? T.kpis.promedio : v.kpis.promedio;
+  var g1 = card('Calificación definitiva por mes', quien + ' · todos los meses; los puntos llenos son el periodo elegido', T.porMes.length
+    ? svLineaPeriodo(T.porMes.map(function (x) { return { k: x.mes, v: x.avg, n: x.monitoreos }; }), { c: onSerie(0), avg: prom, max: 100, h: 300, sel: V.mesesEf && V.mesesEf.length ? V.mesesEf : T.porMes.map(function (x) { return x.mes; }),
+      lbl: _onEtqMes, tip: function (x) { return tip(onMesTxt(x.k), x.v, x.n); }, titulo: 'Calificación definitiva por mes' }) +
+      svLeyenda([{ t: 'Calificación definitiva', c: onSerie(0), forma: 'punto' }, { t: 'Promedio del periodo', forma: 'raya', cls: 'on-ley-prom' }])
+    : _onVacio('Sin monitoreos calificados.'));
+  var g2 = card('Calificación definitiva por asesor', periodo + ' · promedio de sus monitoreos', v.porAsesor.length
+    ? svPorAsesor({ items: v.porAsesor.map(function (a) { return { n: _onCalNombre(a.name), v: a.avg, cls: _onCalPunto(a.avg), tip: tip(_onCalNombre(a.name), a.avg, a.cnt) }; }), c: onSerie(0), max: 100,
+      ejeTxt: function (x) { return Math.round(x) + '%'; }, valTxt: svPct, banda: [90, 100, 'Sobresaliente 90–100 %'], ref: { v: 70, txt: 'Crítico: menos de 70 %', izq: true }, titulo: 'Calificación definitiva por asesor' }) +
+      svLeyenda([{ t: 'Sobresaliente (90–100 %)', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No crítico (70–89 %)', cls: 'on-ley-alerta', forma: 'punto' }, { t: 'Crítico (0–69 %)', cls: 'on-ley-mal', forma: 'punto' }])
+    : _onVacio('Sin monitoreos calificados en el periodo elegido.'));
+  var con = v.torta.filter(function (x) { return x.n > 0; });
+  var slices = con.map(function (x) { return { name: x.t + ' (' + x.rango + ')', n: x.n, c: _onCalColorClase(x.k) }; });
+  var g3 = !v.total ? '' : '<div class="on-mot-grid on-cal-bloque"><div class="on-card on-card2 on-mot-torta">' + svTorta(slices, v.total, 'monitoreos', _onTxtSobre, 'Monitoreos por clasificación') + '</div>' +
+    '<div class="on-card on-card2"><div class="on-cardh"><h4>Monitoreos por clasificación</h4> <small>' + _onEsc(periodo) + '</small></div><div class="on-mot-leg">' + v.torta.map(function (x) {
+      var k = con.indexOf(x);
+      return '<div class="on-mot-row"' + (k !== -1 ? ' data-on-pi="' + k + '"' : '') + '><i style="background:' + _onCalColorClase(x.k) + '"></i><span>' + _onEsc(x.t) + ' <small class="on-cal-rango">' + _onEsc(x.rango) + '</small></span><span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span></div>';
+    }).join('') + '<div class="on-mot-row on-mot-total"><i></i><span>Total</span><span class="on-mot-n">' + onFmtN(v.total) + '</span><span class="on-mot-p">100,0 %</span></div></div></div></div>';
+  return g1 + g2 + g3;
 }
 function _onCalTablasHtml(V) {
   var v = V.v, eq = V.vsEq, pl = V.pl, periodo = V.mesDesc === 'Todos' ? 'Todos los meses' : V.mesDesc;
-  var nota = eq.equipo == null ? '' : '<p class="on-sub">Promedio del equipo: <b>' + onFmtP(eq.equipo) + '</b> · ▲ ' + onFmtN(eq.encima) + ' igual o por encima · ▼ ' + onFmtN(eq.debajo) + ' por debajo</p>';
+  var nota = eq.equipo == null ? '' : '<p class="on-sub on-cal-equipo">Promedio del equipo: <b>' + onFmtP(eq.equipo) + '</b> · ▲ ' + onFmtN(eq.encima) + ' igual o por encima · ▼ ' + onFmtN(eq.debajo) + ' por debajo</p>';
   var filas = v.porAsesor.map(function (a, i) {
     var vs = eq.equipo == null || a.sinAsesor ? '' : a.avg >= eq.equipo
       ? ' <span class="on-cal-vs" title="Igual o por encima del promedio del equipo" aria-hidden="true">▲</span><span class="sr-only"> (igual o por encima del promedio del equipo)</span>'
       : ' <span class="on-cal-vs" title="Por debajo del promedio del equipo" aria-hidden="true">▼</span><span class="sr-only"> (por debajo del promedio del equipo)</span>';
     return '<tr><td>' + (i + 1) + '</td><th scope="row">' + _onEsc(_onCalNombre(a.name)) + '</th><td>' + onFmtN(a.cnt) + '</td><td>' + onFmtP(a.avg) + vs + '</td><td>' + _onCalPill(a.clase) + '</td><td>' + onFmtN(a.final) + '</td></tr>';
   }).join('');
-  var tabla = '<div class="on-card"><div class="on-card-head"><div><h3 class="on-h3">Resultado por asesor</h3><p class="on-sub">' + _onEsc(periodo) + ' · de mayor a menor</p>' + nota + '</div></div>' +
+  var tabla = '<div class="on-card on-card2"><div class="on-cardh"><h4>Resultado por asesor</h4> <small>' + _onEsc(periodo) + ' · de mayor a menor</small></div>' + nota +
     '<div class="on-tabla-wrap on-hb-scroll"><table class="on-tabla on-cal-tabla" aria-label="Resultado por asesor"><thead><tr><th scope="col">#</th><th scope="col">Asesor</th><th scope="col">Monit.</th><th scope="col">Calif. definitiva</th><th scope="col">Clasificación</th><th scope="col">' + _onEsc(v.columnaFinal) + '</th></tr></thead><tbody>' +
     (filas || '<tr><td colspan="6">No hay monitoreos completos en el periodo elegido.</td></tr>') + '</tbody></table></div></div>';
   var items = v.total && pl && (pl.items || []).length ? '<ul class="on-cal-items">' + v.items.map(function (x) {
@@ -794,19 +810,19 @@ function _onCalTablasHtml(V) {
     return '<li><details><summary class="on-hb-fila">' + fila + '</summary><ul class="on-cal-quienes" aria-label="Asesores con este ítem en NO">' + x.asesores.map(function (a) {
       return '<li>' + _onEsc(_onCalNombre(a.asesor)) + ' <span>(' + onFmtN(a.veces) + ')</span></li>';
     }).join('') + '</ul></details></li>';
-  }).join('') + '</ul>' : '<p class="on-vacio">Sin datos en el periodo elegido.</p>';
-  var cardItems = '<div class="on-card"><div class="on-card-head"><div><h3 class="on-h3">Ítems más afectados</h3><p class="on-sub">Monitoreos con el ítem en NO · % del total · toca un ítem para ver los asesores</p></div></div><div class="on-hb-scroll">' + items + '</div></div>';
-  return '<div class="on-agd-grid on-cal-grid">' + tabla + cardItems + '</div>';
+  }).join('') + '</ul>' : '<p class="on-empty">Sin datos en el periodo elegido.</p>';
+  var cardItems = '<div class="on-card on-card2"><div class="on-cardh"><h4>Ítems más afectados</h4> <small>Monitoreos con el ítem en NO · % del total · toca un ítem para ver los asesores</small></div><div class="on-hb-scroll">' + items + '</div></div>';
+  return '<div class="on-agd-grid on-cal-bloque">' + tabla + cardItems + '</div>';
 }
 function _onCalFallasHtml(V) {
   var c = _on.cal, f = V.fallas, todas = !!c.verTodas;
-  var cab = '<div class="on-card-head"><div><h3 class="on-h3">Llamadas con fallas (' + onFmtN(f.length) + ')</h3><p class="on-sub">Algún ítem en NO · las más recientes primero · toca la fecha para ver el monitoreo</p></div></div>';
-  if (!f.length) return '<div class="on-card">' + cab + '<p class="on-vacio">Ninguna llamada con fallas en el periodo elegido.</p></div>';
+  var cab = '<div class="on-cardh"><h4>Llamadas con fallas (' + onFmtN(f.length) + ')</h4> <small>Algún ítem en NO · las más recientes primero · toca la fecha para ver el monitoreo</small></div>';
+  if (!f.length) return '<div class="on-card on-card2">' + cab + '<p class="on-empty">Ninguna llamada con fallas en el periodo elegido.</p></div>';
   var filas = (todas ? f : f.slice(0, ON_CAL_LIMITE)).map(function (m) {
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
       '<td>' + _onEsc(_onCalNombre(m.asesor)) + '</td><td>' + _onEsc(m.idLlamada || '—') + '</td><td>' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td></tr>';
   }).join('');
-  return '<div class="on-card">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
     (f.length > ON_CAL_LIMITE ? '<button type="button" class="on-btn on-btn-sec on-cal-vermas" data-on-accion="cal-vertodas" aria-expanded="' + todas + '">' + (todas ? 'Ver menos' : 'Ver más (' + onFmtN(f.length - ON_CAL_LIMITE) + ')') + '</button>' : '') + '</div>';
 }
 
@@ -882,38 +898,6 @@ function _onCalPintarDlg(enfocar) {
   cuerpo.innerHTML = html;
   if (enfocar) { var el = cuerpo.querySelector(enfocar); if (el) { el.focus(); if (el.type === 'search') el.setSelectionRange(el.value.length, el.value.length); } }
 }
-// Las 3 gráficas: por asesor y por mes (línea de 0 a 100 % con las referencias de 90 y 70) y la dona por clasificación.
-function onDibujarCalidad() {
-  var V = _on.cal.vista;
-  if (!V) return;
-  var v = V.v;
-  var linea = function (id, etiquetas, vals, cnts) {
-    if (!document.getElementById(id) || !vals.length) return;
-    var o = _onOpciones();
-    o.scales.y.min = 0; o.scales.y.max = 110;
-    o.scales.y.ticks = Object.assign({}, o.scales.y.ticks, { stepSize: 20, callback: function (x) { return x <= 100 ? x + ' %' : ''; } });
-    o.scales.x.ticks = Object.assign({}, o.scales.x.ticks, { autoSkip: false });
-    o.scales.x.offset = true;
-    o.plugins.legend = { display: false };
-    o.plugins.tooltip = { callbacks: { label: function (c) {
-      if (c.dataset.esMeta) return c.dataset.label;
-      var n = cnts[c.dataIndex];
-      return onFmtP(c.parsed.y) + ' · ' + ON_CE.ceClase(c.parsed.y).t + ' · ' + onFmtN(n) + (n === 1 ? ' monitoreo' : ' monitoreos');
-    } } };
-    var ds = [{ type: 'line', label: 'Calificación definitiva', data: vals.map(function (x) { return Math.round(x * 10) / 10; }), borderColor: onSerie(0), backgroundColor: onSerie(0), borderWidth: 2.5, tension: 0, pointRadius: 4 }];
-    if (typeof datasetMeta === 'function') ds.push(datasetMeta(90, 'Sobresaliente: 90 % o más', vals.length), datasetMeta(70, 'Crítico: menos de 70 %', vals.length));
-    _onChartEn(id, { type: 'line', data: { labels: etiquetas, datasets: ds }, options: o });
-  };
-  linea('on-cal-g1', v.lineaAsesor.map(function (a) { return _onCalNombre(a.name); }), v.lineaAsesor.map(function (a) { return a.avg; }), v.lineaAsesor.map(function (a) { return a.cnt; }));
-  linea('on-cal-g2', v.porMes.map(function (x) { return onMesTxt(x.mes); }), v.porMes.map(function (x) { return x.avg; }), v.porMes.map(function (x) { return x.monitoreos; }));
-  if (v.total && document.getElementById('on-cal-g3')) {
-    var od = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false }, tooltip: { callbacks: { label: function (c) {
-      var x = v.torta[c.dataIndex]; return x.t + ' (' + x.rango + '): ' + onFmtN(x.n) + ' · ' + onFmtP(x.pct);
-    } } } } };
-    _onChartEn('on-cal-g3', { type: 'doughnut', data: { labels: v.torta.map(function (x) { return x.t; }), datasets: [{ data: v.torta.map(function (x) { return x.n; }), backgroundColor: v.torta.map(function (x) { return _onCalColorClase(x.k); }), borderWidth: 1 }] }, options: od });
-  }
-}
-
 // Tráfico inbound, en el orden del HTML: filtros, botones de línea, tarjetas y la tarjeta de la gráfica. Nada debajo.
 function onInboundHtml() {
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
@@ -949,18 +933,6 @@ function onVerMasDialogo() {
         '<span class="on-mcard-p">' + _onEsc(x[3]) + '</span><span class="on-mcard-go" aria-hidden="true">' + x[4] + '</span></button>';
     }).join('') +
     '<div class="on-mcard on-mcard-soon"><span class="on-mcard-ic" aria-hidden="true">' + ON_ICONO_PRONTO + '</span><span class="on-mcard-t">Próximamente</span><span class="on-mcard-p">Espacio para el siguiente indicador</span></div></div></dialog>';
-}
-
-// ── Gráficas de Calidad (Chart.js, como el resto de la plataforma; las del tablero son SVG) ──
-function _onOpciones() {
-  var o = (typeof lo === 'function') ? lo() : { responsive: true, maintainAspectRatio: false, plugins: {}, scales: { x: {}, y: {} } };
-  o.maintainAspectRatio = false;
-  if (o.plugins && o.plugins.datalabels) o.plugins.datalabels.display = false;
-  return o;
-}
-function _onChartEn(id, cfg) {
-  if (typeof _gdChart === 'function') _gdChart(id, cfg);
-  else if (typeof Chart !== 'undefined' && document.getElementById(id)) new Chart(document.getElementById(id), cfg);
 }
 
 // ── El globo de las gráficas (el «tip» del HTML) y la torta que se resalta con su fila ──
@@ -1159,5 +1131,5 @@ function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
-    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml };
+    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }

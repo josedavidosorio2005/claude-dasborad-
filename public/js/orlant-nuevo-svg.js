@@ -188,12 +188,12 @@ function svPanel(M, ds, vals, color, name, o) {
 }
 
 // ── Línea por periodo con su promedio (inaLine del HTML: inasistencia, citas asistidas, chats al mismo tiempo) ──
-// pts: [{ k, v }], o = { c, avg, fmt (cantidades) | null (%), fmtAvg, lbl(k), tip(x), h }.
+// pts: [{ k, v }], o = { c, avg, fmt (cantidades) | null (%), fmtAvg, lbl(k), tip(x), h, max (techo fijo del eje) }.
 function svLineaPeriodo(pts, o) {
   var W = SV_W, H = o.h || 300, p = { l: 64, r: 20, t: 30, b: 30 }, h = H - p.t - p.b, bw = (W - p.l - p.r) / Math.max(pts.length, 1);
   var top = Math.max(_svMax(pts.map(function (x) { return x.v; })), o.avg || 0, 1);
   var F = o.fmt || svPct;
-  var mx = o.fmt ? svPaso(top * 1.15 / 4) * 4 : Math.max(4, Math.ceil(top * 1.2 / 4) * 4);
+  var mx = o.max ? o.max : o.fmt ? svPaso(top * 1.15 / 4) * 4 : Math.max(4, Math.ceil(top * 1.2 / 4) * 4);
   var X = function (i) { return p.l + bw * i + bw / 2; }, Y = function (v) { return p.t + h - h * v / mx; };
   var muchos = pts.length > SV_MUCHOS, ex = svEjeX(pts.length, W - p.l - p.r);
   var g = '';
@@ -294,7 +294,7 @@ function svAgdDia(pts, o) {
 
 // ── Torta de motivos (renderMot del HTML): los 10 primeros y «Otros», con el % dentro de cada porción ──
 // slices: [{ name, n, c (color) | otros: true }], total, unidad ('llamadas' | 'chats'), txt(c) -> { color, halo }.
-function svTorta(slices, total, unidad, txt) {
+function svTorta(slices, total, unidad, txt, titulo) {
   var R = 190, cx = 220, cy = 220, ang = -Math.PI / 2, svg = '';
   slices.forEach(function (s, i) {
     var frac = s.n / total, a2 = ang + frac * 2 * Math.PI;
@@ -312,7 +312,7 @@ function svTorta(slices, total, unidad, txt) {
     }
     ang = a2;
   });
-  return '<svg class="on-sv on-sv-torta" viewBox="0 0 440 440" width="100%" role="img" aria-label="Distribución de motivos">' + svg + '</svg>';
+  return '<svg class="on-sv on-sv-torta" viewBox="0 0 440 440" width="100%" role="img" aria-label="' + svEsc(titulo || 'Distribución de motivos') + '">' + svg + '</svg>';
 }
 
 // ── Barras horizontales con número y % (hbars del HTML) ──

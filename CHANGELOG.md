@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.349.0 — 10/12/2026
+
+- **ORLANT nuevo, Calidad con las gráficas del HTML de Edwin.** La sección se queda al final del menú y ahora se ve como
+  las demás: la calificación por mes (con todos los meses, y el elegido en un punto lleno), la calificación por asesor
+  de mayor a menor con su semáforo, y la torta por clasificación. Al pasar el mouse sale el detalle.
+- Los filtros, las tablas y las cuentas de Calidad no cambian.
+
 ## 1.348.0 — 10/12/2026
 
 - **ORLANT nuevo se ve como el HTML de Edwin.** Las gráficas tienen la misma forma, los mismos ejes y las mismas
