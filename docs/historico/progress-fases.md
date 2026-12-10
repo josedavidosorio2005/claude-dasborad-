@@ -25568,3 +25568,64 @@ ORLANT 403, sin sesión 401), fórmulas del HTML, filtros, botón y CSS sin colo
 (Fase 118) y el conteo de logos (11 módulos). Suite completa en verde. Revisión local en Brave (base temporal, datos
 inventados) a 1440 claro y oscuro y 375 px: sin errores de JavaScript.
 
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 2 — canal WhatsApp (v1.344.0)
+
+**Cierre de la fase 1.** PR #1125 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `99627050`) y desplegado: `/api/health` responde 1.343.0. Revisión en producción sin
+sesión ni datos: la página trae el botón `gd-nuevo-btn`, `js/orlant-nuevo.js` responde 200 y
+`GET /api/orlant/nuevo/datos` sin sesión responde 401.
+
+**Pedido.** Fase 2 del plan aprobado por el usuario el 10/12: el canal WhatsApp del HTML de Edwin, con datos reales.
+Sin consultas nuevas a Wolkvox y sin datos nuevos guardados.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` (`GET /api/orlant/nuevo/datos`) suma el WhatsApp de entrada:
+  - Tráfico por cola y día (`trafico_whatsapp`). Una fila de varios días (carga manual por mes) no se puede repartir
+    por día: no entra y la pantalla dice qué meses (`wppSoloMes`).
+  - Tiempo hasta contestar por cola y día (`whatsapp_tiempos`, ANSWER_TIME de `skill_10`): hasta 180 s, hasta 300 s y
+    más.
+  - CDR de WhatsApp de entrada (`tipificaciones`, canal WHATSAPP; colas que dicen WHATSAPP, sin Confirmaciones ni la
+    salida) y sus agendas por asesor (sin «---»).
+  - TMO por cola y día, y la ocupación de WhatsApp de la plataforma (decisión del usuario del 07/12).
+- **TMO y «chats abiertos al mismo tiempo» sin consultas nuevas.** El tiempo de cada chat con el asesor ya se guarda
+  para la ocupación (`wolkvox_ocupacion_chats`: asesor, inicio y cierre, de `chat_1`), pero sin cola. La cola está en la
+  tipificación del mismo chat, que sale de la misma descarga. Se cruzan por asesor y hora de cierre (±1 s), y cada
+  tipificación se usa una vez. Las dos tablas tienen AUTOINCREMENT, así que el cálculo guardado en memoria se
+  recalcula con cada carga. La pantalla dice cuántos chats cruzan. Diferencias con el HTML de Edwin:
+  - el inicio de cada chat se corta en su apertura, como en la ocupación;
+  - «24 h o más» se mide con el tiempo con el asesor;
+  - un chat sin tipificación que cruce no entra.
+- `GET /api/orlant/nuevo/simultaneos?colas=A|B`: mismo permiso que el tablero, solo lectura, hasta 20 colas; las que no
+  tienen chats no suman.
+  - Por asesor y día: chats × tiempo, tiempo con al menos un chat abierto y máximo.
+  - Corta a medianoche; en el mismo segundo, el que cierra va antes del que abre.
+  - Mismos «Asesor N» que `datos`.
+- Pantalla:
+  - botones «Llamadas / WhatsApp»: cada canal recuerda sus colas, y un indicador que no existe en el otro canal se
+    cierra;
+  - 9 tarjetas de WhatsApp;
+  - flujo sin línea de NS (al pasar el mouse, abandonados y tiempos de 0–3, 3–5 y más de 5 min);
+  - tiempo de respuesta por día (en % o cantidad, total o por cola), TMO y ocupación por asesor;
+  - tabla y Excel por cola;
+  - «Ver más»: motivos de atención (sin Confirmaciones) y chats al mismo tiempo (por día o mes y por asesor, con
+    tabla);
+  - sin botones rápidos en WhatsApp, como el HTML.
+- Motivos como el HTML: «_» se muestra como espacio y «-» o «---» como «Sin tipificar» (también en llamadas). En la
+  vista por línea o cola no se dibuja una línea sin ningún dato.
+
+**Pruebas.** `server/tests/orlant-nuevo-f2.test.js` (9), con datos inventados:
+- filas por día y meses que solo tienen el total;
+- cortes de 180, 181, 300 y 301 s;
+- CDR sin Confirmaciones ni salida, y agendas sin «---»;
+- cruce exacto y a 1 s (el chat de salida no entra) y chats de 24 h o más fuera;
+- chats al mismo tiempo: promedio, máximo, corte a medianoche y colas elegidas;
+- los mismos seudónimos en `datos` y `simultaneos`;
+- permisos de la ruta: admin y cliente 200, sin ORLANT 403, sin sesión 401, 21 colas 400;
+- cálculos de la pantalla.
+
+La prueba encontró que la cola «WHATSAPP DE SALIDA» contaba como entrada en el TMO; se corrigió. Se ajustaron la
+matriz de acceso (Fase 118) y la prueba de la fase 1 (motivos con espacio). Suite completa: 4094 pruebas, 4093 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en Brave
+(base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
