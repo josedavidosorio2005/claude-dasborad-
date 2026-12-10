@@ -3,7 +3,7 @@
 //   GET /api/orlant/nuevo/simultaneos?colas=A|B -> «Chats abiertos al mismo tiempo» de esas colas de WhatsApp (fase 2).
 //   GET /api/orlant/nuevo/calidad -> los monitoreos de Calidad de ORLANT y sus plantillas (fase 4, solo lectura).
 // Lo ven los MISMOS que hoy abren el tablero de ORLANT (GET /dashboard/ORLANT): el administrador y quien tiene
-// cliente_ORLANT o campana_ORLANT, incluida la cuenta de cliente (con los asesores como «Asesor N»).
+// cliente_ORLANT o campana_ORLANT, incluida la cuenta de cliente (con el nombre real de los asesores desde el 10/12).
 'use strict';
 
 const express = require('express');
@@ -39,7 +39,7 @@ router.get('/orlant/nuevo/simultaneos', requireActor, wrap((req, res) => {
 }));
 
 // Calidad (fase 4): mismas reglas que GET /monitoreos (el rol CALIDAD, solo lo suyo; sin teléfono) y, para el cliente,
-// sin evaluador, observaciones ni motivo, con los asesores como «Asesor N» (el mismo mapa que /datos).
+// sin evaluador, observaciones, motivo escrito por el equipo ni ID de agente (el asesor, con su nombre real).
 router.get('/orlant/nuevo/calidad', requireActor, wrap((req, res) => {
   if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso al tablero de ORLANT' });
   res.set('Cache-Control', 'private, no-store');

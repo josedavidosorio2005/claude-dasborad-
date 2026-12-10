@@ -62,29 +62,25 @@ test('datos: solo los 3 skills de entrada, la entrada del CDR es inbound + «otr
   assert.deepEqual(ag.map((m) => [m[0], m[3], m[4], m[5]]), [[S3P, 2, 2, 300]]);
   assert.ok(!d.mot.some((m) => m[2] === 'SALIDA X'), 'la salida no entra');
   assert.ok(!d.mot.some((m) => m[0] === 'CONFIRMACIONES'));
-  assert.equal(d.seudonimos, false);
+  assert.ok(!('seudonimos' in d));
   assert.ok(d.ocu.some((o) => o.n === 'ASESORA UNO'));
 });
 
-test('cuenta de cliente: asesores como «Asesor N», el mismo en ocupación y agendas', () => {
+test('cuenta de cliente: el nombre real de los asesores (cambio del usuario, 10/12), lo mismo que ve el administrador', () => {
   const d = ON.datos(db, { rol: 'CLIENTES_DASH', isMasterAdmin: false }, C);
-  assert.equal(d.seudonimos, true);
-  const nombres = new Set(d.ocu.map((o) => o.n).concat(d.agd.map((r) => r[2])));
-  assert.ok([...nombres].every((n) => /^Asesor \d+$/.test(n)), [...nombres].join(','));
-  const uno = d.ocu.find((o) => o.d === '2026-11-03').n; // solo ASESORA UNO trabajó el 03
-  assert.ok(d.agd.some((r) => r[0] === '2026-11-02' && r[1] === '3P' && r[2] === uno), 'misma persona, mismo seudónimo');
+  assert.deepEqual(d, ON.datos(db, { rol: 'ADMIN' }, C));
+  assert.equal(d.ocu.find((o) => o.d === '2026-11-03').n, 'ASESORA UNO'); // solo ASESORA UNO trabajó el 03
+  assert.ok(d.agd.some((r) => r[0] === '2026-11-02' && r[1] === '3P' && r[2] === 'ASESORA UNO'));
 });
 
 test('ruta: los que ven ORLANT (admin y cliente) sí; quien no tiene ORLANT, 403', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const r1 = await request(app).get('/api/orlant/nuevo/datos').set('Authorization', 'Bearer ' + admin);
   assert.equal(r1.status, 200);
-  assert.equal(r1.body.seudonimos, false);
   const cli = await tokenFor('agomez', 'cli123');
   const r2 = await request(app).get('/api/orlant/nuevo/datos').set('Authorization', 'Bearer ' + cli);
   assert.equal(r2.status, 200);
-  assert.equal(r2.body.seudonimos, true);
-  assert.ok(!JSON.stringify(r2.body).includes('ASESORA UNO'));
+  assert.ok(JSON.stringify(r2.body).includes('ASESORA UNO'), 'el cliente ve el nombre real (cambio del 10/12)');
   const inv = await tokenFor('mlopez', 'inv123');
   const r3 = await request(app).get('/api/orlant/nuevo/datos').set('Authorization', 'Bearer ' + inv);
   assert.equal(r3.status, 403);

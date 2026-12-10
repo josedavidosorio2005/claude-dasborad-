@@ -1,7 +1,7 @@
 // orlant-nuevo-f4.test.js — «ORLANT nuevo», fase 4 (10/12/2026): la pestaña Calidad de ORLANT dentro del tablero nuevo,
-// con los mismos cálculos de «Resultado de los monitoreos» (calidad-equipo-logic.js). La cuenta de cliente ve los
-// asesores como «Asesor N» (el mismo mapa de todo el tablero) y nunca el evaluador, las observaciones, el motivo escrito
-// por el equipo, el ID de agente, la cédula ni el teléfono. El rol CALIDAD ve solo lo que calificó (como GET /monitoreos).
+// con los mismos cálculos de «Resultado de los monitoreos» (calidad-equipo-logic.js). La cuenta de cliente ve el nombre
+// real del asesor (cambio del usuario, 10/12/2026; antes «Asesor N») y nunca el evaluador, las observaciones, el motivo
+// escrito por el equipo, el ID de agente, la cédula ni el teléfono. El rol CALIDAD ve solo lo que calificó (como GET /monitoreos).
 // Datos SIEMPRE inventados.
 'use strict';
 const { test, after } = require('node:test');
@@ -47,7 +47,8 @@ db.prepare("INSERT INTO agendas (campana, asesor, sede, examen, especialidad, pr
 
 test('administrador: los monitoreos de ORLANT con evaluador y observaciones, nunca el teléfono; plantillas de ORLANT', () => {
   const d = ON.datosCalidad(db, ADMIN, C);
-  assert.deepEqual([d.seudonimos, d.propios, d.evaluador], [false, false, true]);
+  assert.deepEqual([d.propios, d.evaluador], [false, true]);
+  assert.ok(!('seudonimos' in d), 'sin seudónimos desde el 10/12');
   assert.equal(d.monitoreos.length, 7, 'solo ORLANT');
   assert.ok(d.monitoreos.every((m) => m.campana === C && !('telefono' in m)));
   const a = d.monitoreos.find((m) => m.id === m1);
@@ -59,24 +60,21 @@ test('administrador: los monitoreos de ORLANT con evaluador y observaciones, nun
   assert.deepEqual(d.plantillas.find((p) => p.id === PL).items, ITEMS);
 });
 
-test('cuenta de cliente: «Asesor N» del mismo mapa del tablero y sin evaluador, observaciones, motivo, ID de agente ni cédula', () => {
+test('cuenta de cliente: el nombre real del asesor (cambio del 10/12) y sin evaluador, observaciones, motivo, ID de agente, cédula ni teléfono', () => {
   const d = ON.datosCalidad(db, CLIENTE, C);
-  assert.deepEqual([d.seudonimos, d.evaluador], [true, false]);
+  assert.equal(d.evaluador, false);
+  assert.ok(!('seudonimos' in d));
   const todo = JSON.stringify(d);
-  for (const x of ['Ana Prueba', 'ANA PRUEBA', 'Beto Prueba', 'Carla Prueba', 'Carlos Rodriguez', 'Otra Evaluadora', 'Observación interna', 'Texto del equipo', 'AG-77', '1234', '3000000000']) {
+  for (const x of ['Carlos Rodriguez', 'Otra Evaluadora', 'Observación interna', 'Texto del equipo', 'AG-77', '1234', '3000000000']) {
     assert.ok(!todo.includes(x), x);
   }
   const por = Object.fromEntries(d.monitoreos.map((m) => [m.id, m]));
-  assert.match(por[m1].asesor, /^Asesor \d+$/);
-  assert.equal(por[m2].asesor, por[m1].asesor, 'mismo asesor (mayúsculas distintas), mismo seudónimo');
-  assert.equal(por[m4].asesor, por[m3].asesor);
-  assert.notEqual(por[m3].asesor, por[m1].asesor);
-  assert.equal(por[m5].asesor, 'Invalid Date', '«Invalid Date» no es un nombre: la pantalla lo muestra «Sin asesor»');
+  assert.deepEqual([m1, m2, m3, m4, m5].map((id) => por[id].asesor), ['Ana Prueba', 'ANA PRUEBA', 'Beto Prueba', 'Beto Prueba', 'Invalid Date'],
+    'el asesor como se guardó, igual que para el administrador');
   assert.deepEqual(por[m1].extras, { tipoLlamada: 'Entrada' }, 'de extras, solo el tipo de llamada');
   assert.ok(d.monitoreos.every((m) => !('evaluador' in m) && !('observaciones' in m) && !('asesorUserId' in m)));
-  // El mismo «Asesor N» que en el resto del tablero (agendas de ANA PRUEBA).
-  const agd = ON.datos(db, CLIENTE, C).agd;
-  assert.equal(agd.find((r) => r[0] === '2026-11-03')[2], por[m1].asesor);
+  // El mismo nombre que en el resto del tablero (agendas de ANA PRUEBA).
+  assert.equal(ON.datos(db, CLIENTE, C).agd.find((r) => r[0] === '2026-11-03')[2], 'ANA PRUEBA');
 });
 
 test('rol CALIDAD: solo lo que calificó (su id o, en los viejos sin id, su nombre), como GET /monitoreos', () => {
@@ -104,10 +102,10 @@ test('cálculos: los de «Resultado de los monitoreos» (mismo resultado con nom
   assert.deepEqual(V.fallas.map((m) => m.id), [m5, m3, m2], 'con algún NO, las más recientes primero');
   assert.deepEqual([V.vsEq.equipo, V.vsEq.encima, V.vsEq.debajo], [70, 1, 1]);
   assert.deepEqual(V.v.torta.map((x) => [x.k, x.n]), [['ok', 1], ['warn', 1], ['bad', 2]], '100 · 80 · 60 y 40 (menos de 70 = Crítico)');
-  // Igual con seudónimos.
+  // La cuenta de cliente ve lo mismo, con los nombres reales.
   const W = L.onCalVista(cli, { meses: ['2026-11'] }, '2026-12');
   assert.deepEqual([W.v.kpis.total, W.v.kpis.promedio, W.v.kpis.critico, W.v.kpis.asesores], [4, 70, 1, 2]);
-  assert.ok(W.v.porAsesor.slice(0, 2).every((a) => /^Asesor \d+$/.test(a.name)));
+  assert.deepEqual(W.v.porAsesor.map((a) => [a.name, a.cnt, a.avg]), V.v.porAsesor.map((a) => [a.name, a.cnt, a.avg]));
   // Mes por defecto: el actual si tiene monitoreos; «Ninguno» = todos; un asesor.
   assert.deepEqual(L.onCalVista(adm, {}, '2026-12').meses, ['2026-12']);
   assert.deepEqual(L.onCalVista(adm, {}, '2027-01').meses, ['2026-12'], 'sin monitoreos en el mes actual: el último con datos');
@@ -130,7 +128,7 @@ test('motivo de afectación: el del equipo solo para los internos; el cliente ve
   assert.equal(L.onCalMesDialogo([], '2027-01'), 'all');
 });
 
-test('ruta: /api/orlant/nuevo/calidad con el permiso del tablero; el cliente sin nombres', async () => {
+test('ruta: /api/orlant/nuevo/calidad con el permiso del tablero; el cliente con el nombre real, sin evaluador ni teléfono', async () => {
   const q = '/api/orlant/nuevo/calidad';
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const r1 = await request(app).get(q).set('Authorization', 'Bearer ' + admin);
@@ -140,8 +138,9 @@ test('ruta: /api/orlant/nuevo/calidad con el permiso del tablero; el cliente sin
   const cli = await tokenFor('agomez', 'cli123');
   const r2 = await request(app).get(q).set('Authorization', 'Bearer ' + cli);
   assert.equal(r2.status, 200);
-  assert.equal(r2.body.seudonimos, true);
-  assert.ok(!JSON.stringify(r2.body).includes('Prueba') && !JSON.stringify(r2.body).includes('Evaluador'));
+  const t2 = JSON.stringify(r2.body);
+  assert.ok(t2.includes('Ana Prueba'), 'el cliente ve el nombre real');
+  assert.ok(!t2.includes('Evaluador') && !t2.includes('Carlos Rodriguez') && !t2.includes('3000000000'), 'sin evaluador ni teléfono');
   const cal = await tokenFor('crodriguez', 'calidad123');
   const r3 = await request(app).get(q).set('Authorization', 'Bearer ' + cal);
   assert.equal(r3.status, 200);

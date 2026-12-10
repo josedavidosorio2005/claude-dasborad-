@@ -111,17 +111,15 @@ test('ocupación de WhatsApp: la de la plataforma (OC.listarWhatsapp) con los fi
   assert.equal(L.onOcupacionWa(d.ocw, F([], { meses: ['2026-12'] })), null);
 });
 
-test('cuenta de cliente: el mismo «Asesor N» en ocupación, agendas, ocupación de WhatsApp y chats al mismo tiempo', () => {
+test('cuenta de cliente: el nombre real en ocupación, agendas, ocupación de WhatsApp y chats al mismo tiempo (cambio del 10/12)', () => {
   const d = ON.datos(db, CLIENTE, C);
-  const todo = JSON.stringify(d);
-  for (const n of ['ANA PRUEBA', 'BETO PRUEBA']) assert.ok(!todo.includes(n), n);
-  const ana = d.agw.find((r) => r[0] === W3P)[2];
-  assert.match(ana, /^Asesor \d+$/);
-  assert.ok(d.ocw.some((o) => o.n === ana));
+  assert.deepEqual(d, ON.datos(db, ADMIN, C), 'lo mismo que el administrador');
+  assert.equal(d.agw.find((r) => r[0] === W3P)[2], 'ANA PRUEBA');
+  assert.ok(d.ocw.some((o) => o.n === 'ANA PRUEBA'));
   const s = ON.datosSimultaneos(db, CLIENTE, C, [W3P, WGEN]);
-  assert.equal(s.seudonimos, true);
-  assert.ok(s.filas.some((x) => x[1] === ana && x[4] === 2), 'ANA (2 a la vez) tiene el mismo seudónimo');
-  assert.ok(!JSON.stringify(s).includes('PRUEBA'));
+  assert.deepEqual(s, ON.datosSimultaneos(db, ADMIN, C, [W3P, WGEN]));
+  assert.ok(s.filas.some((x) => x[1] === 'ANA PRUEBA' && x[4] === 2), 'ANA (2 a la vez), con su nombre');
+  assert.ok(!('seudonimos' in s));
 });
 
 test('ruta de chats al mismo tiempo: mismos permisos que el tablero; colas desconocidas no suman', async () => {
@@ -133,7 +131,7 @@ test('ruta de chats al mismo tiempo: mismos permisos que el tablero; colas desco
   const cli = await tokenFor('agomez', 'cli123');
   const r2 = await request(app).get(q).set('Authorization', 'Bearer ' + cli);
   assert.equal(r2.status, 200);
-  assert.ok(!JSON.stringify(r2.body).includes('ANA PRUEBA'));
+  assert.ok(JSON.stringify(r2.body).includes('ANA PRUEBA'), 'el cliente ve el nombre real (cambio del 10/12)');
   const inv = await tokenFor('mlopez', 'inv123');
   assert.equal((await request(app).get(q).set('Authorization', 'Bearer ' + inv)).status, 403);
   assert.equal((await request(app).get(q)).status, 401);

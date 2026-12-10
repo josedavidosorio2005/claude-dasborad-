@@ -5,7 +5,8 @@
 // orlant-nuevo-logic.js. Solo datos reales: la API de las 7:00 y lo cargado a mano.
 // Fase 2: el canal WhatsApp (como el HTML: «Llamadas / WhatsApp» arriba, cada canal con sus líneas).
 // Fase 3: la sección «Agendas» y, en «Ver más» de llamadas, Inasistencia y Citas asistidas.
-// Fase 4: la sección «Calidad» (la pestaña Calidad de ORLANT; el cliente ve los asesores como «Asesor N»).
+// Fase 4: la sección «Calidad» (la pestaña Calidad de ORLANT).
+// Desde el 10/12 (cambio del usuario) el cliente ve el nombre real de los asesores en todas las secciones.
 'use strict';
 
 var ON_SECCIONES = [
@@ -500,7 +501,7 @@ function onAgendasHtml() {
   var g1 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Agendas por ' + (_on.agd.mes ? 'mes' : 'día') + '</h3><p class="on-sub">Fecha en que se asignó la cita</p></div>' +
     '<div class="on-card-ctrl">' + _onChipsHtml('dia') + unidad('dia') + onSeg('data-on-agdmes', [['dia', 'Por día'], ['mes', 'Por mes']], _on.agd.mes ? 'mes' : 'dia', 'Agrupar') + '</div></div>' +
     '<div class="on-grafica-wrap"><canvas id="on-agd-g1"></canvas></div></div>';
-  var g2 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Agendas por asesor</h3><p class="on-sub">Suma de lo elegido' + (d.seudonimos ? ' · asesores como «Asesor N»' : '') + '</p></div>' +
+  var g2 = '<div class="on-card on-grafica"><div class="on-card-head"><div><h3 class="on-h3">Agendas por asesor</h3><p class="on-sub">Suma de lo elegido</p></div>' +
     '<div class="on-card-ctrl">' + _onChipsHtml('ase') + unidad('ase') + '</div></div><div class="on-grafica-wrap on-grafica-alta"><canvas id="on-agd-g2"></canvas></div></div>';
   var agx = d.agx || {};
   var grid = '<div class="on-agd-grid">' + _onPanelAgd('esp', 'Por especialidad', 'especialidades', agx.esp) + _onPanelAgd('ent', 'Entidades', 'entidades', agx.ent) + _onPanelAgd('sede', 'Por sede', 'sedes', agx.sede) + '</div>';
@@ -513,7 +514,7 @@ function onAgendasHtml() {
 // (onCalVista, con calidad-equipo-logic.js); el detalle de un monitoreo y el Diccionario, los del Módulo de Calidad.
 var ON_CAL_LIMITE = 10;
 function _onHoyMes() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-// Nombre para mostrar («Invalid Date» guardado = «Sin asesor», Fase 333). Al cliente ya le llega «Asesor N».
+// Nombre para mostrar («Invalid Date» guardado = «Sin asesor», Fase 333).
 function _onCalNombre(n) { return typeof textoFormatoNombre === 'function' ? textoFormatoNombre(n) : n; }
 function _onCalEstadoClase(k) { return k === 'ok' ? 'ok' : k === 'warn' ? 'alerta' : k === 'bad' ? 'mal' : null; }
 function _onCalPill(cl) { var e = _onCalEstadoClase(cl && cl.k); return e ? '<span class="on-pill on-pill--' + e + '">' + _onEsc(cl.t) + '</span>' : _onEsc((cl && cl.t) || '—'); }
@@ -550,7 +551,7 @@ function onCalidadHtml() {
   if (!ON_CE) return '<div class="on-vacio" role="alert"><p>No se pudo abrir Calidad en esta página. Recarga la página e intenta de nuevo.</p></div>';
   var cal = c.datos;
   var aviso = '<p class="on-nota">Monitoreos de Calidad de ORLANT calificados en la plataforma (Módulo de Calidad), con los mismos cálculos de la pestaña Calidad.' +
-    (cal.propios ? ' Ves solo los monitoreos que calificaste.' : '') + (cal.seudonimos ? ' Los asesores se muestran como «Asesor N».' : '') + '</p>';
+    (cal.propios ? ' Ves solo los monitoreos que calificaste.' : '') + '</p>';
   if (!(cal.monitoreos || []).length) return aviso + '<div class="on-vacio"><p>Todavía no hay monitoreos de Calidad de ORLANT.</p></div>';
   var V = onCalVista(cal, { plId: c.plId, meses: c.meses, asesores: c.asesores }, _onHoyMes());
   c.vista = V;
@@ -671,7 +672,7 @@ function _onCalBuscar(q) { return '<label class="on-campo"><span>Asesor</span><i
 function _onCalMiniKpis(l) { return '<div class="on-mini-kpis">' + l.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + _onEsc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
 function _onCalDetalleHtml(V, D) {
   var ev = !!_on.cal.datos.evaluador;
-  // Desde «Resumen por asesor» se ven los de ESE asesor (exacto: «Asesor 1» no trae también a «Asesor 10»).
+  // Desde «Resumen por asesor» se ven los de ESE asesor (exacto: «Ana Pérez» no trae también a «Ana Pérez Gómez»).
   var base = D.exacto ? V.arr.filter(function (m) { return ON_CE.ceKey(m.asesor) === ON_CE.ceKey(D.exacto); }) : V.arr;
   var d = ON_CE.ceDetalleMes(base, D.mes, D.exacto ? '' : D.q);
   var filas = d.lista.map(function (m) {
@@ -787,7 +788,7 @@ function onInboundHtml() {
   var d = _on.datos, T0 = _onT();
   var hasta = _onFilas().reduce(function (m, r) { return r.d > m ? r.d : m; }, '');
   var soloMes = _onWa() && d.wppSoloMes && d.wppSoloMes.length ? ' ' + d.wppSoloMes.map(onMesTxt).join(', ') + (d.wppSoloMes.length === 1 ? ' solo tiene' : ' solo tienen') + ' el total del mes (carga manual): no se puede ver por día y no entra.' : '';
-  var aviso = '<p class="on-nota">Datos del ' + T0.fuente + ' hasta el ' + _onEsc(onFechaLarga(hasta)) + '. Se actualiza solo con la corrida de las 7:00 (día anterior).' + _onEsc(soloMes) + (d.seudonimos ? ' Los asesores se muestran como «Asesor N».' : '') + '</p>';
+  var aviso = '<p class="on-nota">Datos del ' + T0.fuente + ' hasta el ' + _onEsc(onFechaLarga(hasta)) + '. Se actualiza solo con la corrida de las 7:00 (día anterior).' + _onEsc(soloMes) + '</p>';
   return aviso + onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onDetalleHtml() + onVerMasDialogo();
 }
 
