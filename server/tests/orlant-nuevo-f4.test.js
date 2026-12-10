@@ -155,7 +155,7 @@ test('pantalla: sección «Calidad» al final del menú, se pide aparte y escapa
   const front = require('../../public/js/orlant-nuevo.js');
   assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'agendas', 'calidad']);
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
-  for (const k of ["apiRequest('GET', '/orlant/nuevo/calidad')", 'function onCalidadHtml', 'function onDibujarCalidad', 'data-on-accion="cal-detalle"', 'data-on-accion="cal-resumen"', 'data-on-accion="cal-dicc"', 'caDetalleHtml(m,', 'cmpDiccionarioHtml(p)']) {
+  for (const k of ["apiRequest('GET', '/orlant/nuevo/calidad')", 'function onCalidadHtml', 'data-on-accion="cal-detalle"', 'data-on-accion="cal-resumen"', 'data-on-accion="cal-dicc"', 'caDetalleHtml(m,', 'cmpDiccionarioHtml(p)']) {
     assert.ok(js.includes(k), k);
   }
   const raro = '<img src=x onerror=alert(1)>';

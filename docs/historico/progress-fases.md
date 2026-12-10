@@ -25929,3 +25929,12 @@ llamadas y WhatsApp; nuestras fórmulas los cuentan como llegan (decisión de la
 tamaño y sin números encimados, el último mes por defecto, el orden de Tráfico inbound sin tablas ni Excel, cada
 indicador en SVG con «← Ver flujo», el escape, el CSS sin colores fijos y Agendas «Por mes» con muchos días. `orlant-nuevo-f3` se ajustó a los nombres
 nuevos. Capturas lado a lado en local (fuera del repo).
+
+## ORLANT nuevo: Calidad con las gráficas del HTML de Edwin (v1.349.0, 10/12/2026)
+
+- Se había empezado a quitar Calidad (el HTML de Edwin no la tiene); el usuario decidió que **se queda**, al final del
+  menú, con el estilo de gráficas de ese HTML. Lo que iba a quitarla se descartó sin publicarse.
+- Las 3 gráficas de Chart.js pasaron a `svLineaPeriodo` (por mes, con todos los meses y el elegido lleno),
+  `svPorAsesor` (de mayor a menor, semáforo, franja 90–100 % y línea de 70 %) y `svTorta` + lista por clasificación. La
+  sección usa la tarjeta de la página Agendas del HTML. Filtros, tablas, ventanas, ruta y cálculos no cambian.
+- Verificado en local con datos inventados (temas oscuro y claro, sin errores de consola).

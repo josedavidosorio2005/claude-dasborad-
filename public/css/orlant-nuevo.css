@@ -279,16 +279,11 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 
 /* Calidad (fase 4, la pestaña Calidad de ORLANT): sus filtros, tablas y gráficas. El semáforo de las clasificaciones
    va siempre con su texto. */
-.on-h3{margin:0;font-size:var(--fs-body-lg);color:var(--c-text);}
 .on-sub{margin:2px 0 0;color:var(--c-text-muted);font-size:var(--fs-small);}
 .on-nota{margin:6px 0 12px;color:var(--c-text-muted);font-size:var(--fs-small);}
 .on-vacio{padding:24px;text-align:center;color:var(--c-text-muted);}
 .on-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--btn-secundario-borde);border-radius:10px;background:var(--btn-primario-bg);color:var(--btn-primario-fg);font:inherit;font-weight:600;cursor:pointer;}
 .on-btn-sec{background:var(--btn-secundario-bg);color:var(--btn-secundario-fg);}
-.on-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
-.on-card-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-.on-grafica-wrap{position:relative;height:320px;}
-.on-grafica-alta{height:380px;}
 .on-mini-kpis{display:flex;flex-wrap:wrap;gap:24px;margin:4px 0 12px;}
 .on-mini-kpis div{display:flex;flex-direction:column;}
 .on-mini-kpis b{font-size:var(--fs-h2);color:var(--c-text);}
@@ -314,13 +309,10 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-dd-buscar{display:block;width:100%;min-height:40px;margin:0 0 6px;padding:6px 10px;border:1px solid var(--c-border-control);border-radius:8px;background:var(--c-surface);color:var(--c-text);font:inherit;box-sizing:border-box;}
 .on-filtros:not(.on-filtros--flujo) .on-campo{flex:0 1 220px;}
 .on-filtros:not(.on-filtros--flujo)>.on-btn{height:40px;min-height:0;}
-.on-cal-grid{margin-bottom:16px;}
-.on-cal-grid>.on-card{margin:0;}
-.on-cal-torta{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:16px;align-items:center;}
-.on-cal-dona{height:220px;}
-.on-cal-leyenda{list-style:none;margin:0;padding:0;}
-.on-cal-leyenda li{display:grid;grid-template-columns:auto minmax(0,1fr) auto 64px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--c-border-soft);color:var(--c-text);}
-.on-cal-leyenda small{color:var(--c-text-muted);font-size:var(--fs-small);}
+.on-cal-bloque{margin-bottom:16px;}
+.on-cal .on-kpis{margin-bottom:16px;}
+.on-cal-rango{color:var(--c-text-2);}
+.on-cal-equipo{margin:0 0 10px;}
 .on-cal-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
 .on-cal-items summary{cursor:pointer;list-style:none;}
 .on-cal-items summary::-webkit-details-marker{display:none;}
@@ -368,7 +360,6 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
   .on-chbar{display:flex;}
   .on-hb-row,.on-hb-fila{grid-template-columns:minmax(0,1fr) auto auto;}
   .on-hb-bar,.on-hb-barra{grid-column:1 / -1;grid-row:2;}
-  .on-cal-torta{grid-template-columns:minmax(0,1fr);}
   .on-cal-quienes{columns:1;}
   .on-cardh>small{margin-left:0;flex-basis:100%;}
 }
