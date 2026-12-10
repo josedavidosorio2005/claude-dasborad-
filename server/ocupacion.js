@@ -62,6 +62,12 @@ function asegurarTabla(db) {
     if (!c.includes('acwSeg')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN acwSeg INTEGER');
     if (!c.includes('llamadas')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN llamadas INTEGER');
   }
+  // ORLANT nuevo (revisión final, 10/12/2026): la hora en que se abrió el chat (`date` de la MISMA descarga de chat_1). Con ella
+  // se enlaza con su tipificación, que guarda esa hora. Sigue siendo solo el asesor y sus horas; lo ya guardado queda sin dato.
+  for (const t of ['wolkvox_ocupacion_chats', 'wolkvox_ocupacion_chats_respaldo']) {
+    const c = db.prepare('PRAGMA table_info(' + t + ')').all().map((x) => x.name);
+    if (!c.includes('abre')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN abre INTEGER');
+  }
 }
 
 const _v = (r, k) => { if (!r || typeof r !== 'object') return undefined; if (k in r) return r[k]; const kk = Object.keys(r).find((x) => x.toLowerCase() === k); return kk === undefined ? undefined : r[kk]; };
@@ -168,8 +174,8 @@ function segFechaHora(v) {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null;
 }
 const _dia = (s) => new Date(s * 1000).toISOString().slice(0, 10);
-// Respuesta de chat_1 -> { filas: [{ cierre, agente, ini, fin }], sinDato, fuera } o { error }. El asesor tuvo el chat desde
-// «cierre − time_on_agent» (nunca antes de que empezara) hasta el cierre. Lo demás del chat se descarta aquí, en memoria.
+// Respuesta de chat_1 -> { filas: [{ cierre, agente, ini, fin, abre }], sinDato, fuera } o { error }. El asesor tuvo el chat desde
+// «cierre − time_on_agent» (nunca antes de que empezara, `abre`) hasta el cierre. Lo demás del chat se descarta aquí, en memoria.
 // (Medido con 13.218 chats reales de septiembre: ese tramo cabe en el chat en el 97–99 % de los casos.)
 function chatsAbiertos(data, { desde, hasta }) {
   if (!Array.isArray(data)) return { error: 'sin lista de datos' };
@@ -185,7 +191,7 @@ function chatsAbiertos(data, { desde, hasta }) {
     const cierre = _dia(fin);
     if (cierre < desde || cierre > hasta) { fuera++; continue; }
     const ini = abre != null && abre < fin ? Math.max(fin - t, abre) : fin - t;
-    filas.push({ cierre, agente, ini, fin });
+    filas.push({ cierre, agente, ini, fin, abre });
   }
   return { filas, sinDato, fuera };
 }
@@ -198,10 +204,10 @@ function cargarChats(db, { campana, desde, hasta, filas, archivoNombre }) {
   const ahora = new Date().toISOString();
   let borradas = 0;
   db.transaction(() => {
-    db.prepare('INSERT INTO wolkvox_ocupacion_chats_respaldo (campana, cierre, agente, ini, fin, archivoNombre, createdAt, guardadoEn) SELECT campana, cierre, agente, ini, fin, archivoNombre, createdAt, ? FROM wolkvox_ocupacion_chats WHERE campana = ? AND cierre BETWEEN ? AND ?').run(ahora, campana, desde, hasta);
+    db.prepare('INSERT INTO wolkvox_ocupacion_chats_respaldo (campana, cierre, agente, ini, fin, abre, archivoNombre, createdAt, guardadoEn) SELECT campana, cierre, agente, ini, fin, abre, archivoNombre, createdAt, ? FROM wolkvox_ocupacion_chats WHERE campana = ? AND cierre BETWEEN ? AND ?').run(ahora, campana, desde, hasta);
     borradas = db.prepare('DELETE FROM wolkvox_ocupacion_chats WHERE campana = ? AND cierre BETWEEN ? AND ?').run(campana, desde, hasta).changes;
-    const ins = db.prepare('INSERT INTO wolkvox_ocupacion_chats (campana, cierre, agente, ini, fin, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?)');
-    for (const f of filas) ins.run(campana, f.cierre, f.agente, f.ini, f.fin, archivoNombre || null, ahora);
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion_chats (campana, cierre, agente, ini, fin, abre, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?)');
+    for (const f of filas) ins.run(campana, f.cierre, f.agente, f.ini, f.fin, f.abre == null ? null : f.abre, archivoNombre || null, ahora);
   })();
   return { insertadas: filas.length, borradas };
 }
