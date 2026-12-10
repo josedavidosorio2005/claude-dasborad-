@@ -129,7 +129,7 @@ function onFiltrosHtml() {
   var lblMeses = !f.meses.length ? 'Todos' : f.meses.length === 1 ? onMesTxt(f.meses[0]) : f.meses.length + ' meses';
   var mesesDd = '<details class="on-dd" data-on-dd="meses"' + (_on.abiertos.meses ? ' open' : '') + '><summary>' + _onEsc(lblMeses) + '</summary><div class="on-dd-menu" role="group" aria-label="Meses">' +
     '<label class="on-check"><input type="checkbox" data-on-mes="__todos"' + (!f.meses.length ? ' checked' : '') + '> Todos los meses</label>' +
-    meses.map(function (m) { return '<label class="on-check"><input type="checkbox" data-on-mes="' + m + '"' + (f.meses.indexOf(m) !== -1 ? ' checked' : '') + '> ' + _onEsc(onMesTxt(m)) + '</label>'; }).join('') + '</div></details>';
+    meses.map(function (m) { return '<label class="on-check"><input type="checkbox" data-on-mes="' + _onEsc(m) + '"' + (f.meses.indexOf(m) !== -1 ? ' checked' : '') + '> ' + _onEsc(onMesTxt(m)) + '</label>'; }).join('') + '</div></details>';
   var pool = (_on.datos.call || []).filter(function (r) { return r.d.slice(0, 4) === f.anio && (!f.meses.length || f.meses.indexOf(r.d.slice(0, 7)) !== -1); });
   var opDias = f.meses.length === 1
     ? Object.keys(pool.reduce(function (o, r) { o[r.d] = 1; return o; }, {})).sort().map(function (x) { return [x, onDiaTxt(x)]; })
@@ -138,11 +138,11 @@ function onFiltrosHtml() {
   var min = fechas[0] || '', max = fechas[fechas.length - 1] || '';
   return '<div class="on-filtros" role="group" aria-label="Filtros">' +
     '<div class="on-campo"><span id="on-lbl-lineas">Línea</span>' + lineas + '</div>' +
-    '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + y + '"' + (y === f.anio ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' +
+    '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label>' +
     '<div class="on-campo"><span>Mes</span>' + mesesDd + '</div>' +
-    '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
-    '<label class="on-campo"><span>Desde</span><input type="date" id="on-desde" value="' + _onEsc(f.desde) + '" min="' + min + '" max="' + max + '"></label>' +
-    '<label class="on-campo"><span>Hasta</span><input type="date" id="on-hasta" value="' + _onEsc(f.hasta) + '" min="' + min + '" max="' + max + '"></label>' +
+    '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + _onEsc(x[0]) + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="on-campo"><span>Desde</span><input type="date" id="on-desde" value="' + _onEsc(f.desde) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>' +
+    '<label class="on-campo"><span>Hasta</span><input type="date" id="on-hasta" value="' + _onEsc(f.hasta) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>' +
     '<button type="button" class="on-btn on-btn-sec" data-on-accion="limpiar">Limpiar</button>' +
     '</div>';
 }
@@ -184,7 +184,7 @@ function onKpis() {
 
 function onSeg(attr, opciones, actual, etiqueta) {
   return '<span class="on-seg" role="group" aria-label="' + _onEsc(etiqueta) + '">' + opciones.map(function (o) {
-    return '<button type="button" ' + attr + '="' + o[0] + '" class="' + (o[0] === actual ? 'on' : '') + '" aria-pressed="' + (o[0] === actual) + '">' + _onEsc(o[1]) + '</button>';
+    return '<button type="button" ' + attr + '="' + _onEsc(o[0]) + '" class="' + (o[0] === actual ? 'on' : '') + '" aria-pressed="' + (o[0] === actual) + '">' + _onEsc(o[1]) + '</button>';
   }).join('') + '</span>';
 }
 
@@ -400,7 +400,7 @@ function _onEventos(host) {
     if (ds.onVista) { _on.porLinea = ds.onVista === 'lineas'; onRender(); return; }
     if (ds.onTalk) { _on.talkMes = ds.onTalk === 'mes'; onRender(); return; }
     if (ds.onMotsub) { _on.motSub = ds.onMotsub; onRender(); return; }
-    if (ds.onOrden) { var k = ds.onOrden; _on.orden = { k: k, dir: _on.orden.k === k ? -_on.orden.dir : 1 }; onRender(); var nb = host.querySelector('[data-on-orden="' + k + '"]'); if (nb) nb.focus(); return; }
+    if (ds.onOrden) { var k = ds.onOrden; _on.orden = { k: k, dir: _on.orden.k === k ? -_on.orden.dir : 1 }; onRender(); var nb = host.querySelector(_onSel('data-on-orden', k)); if (nb) nb.focus(); return; }
     switch (ds.onAccion) {
       case 'reintentar': onCargar(); break;
       case 'limpiar': _onCambiarFiltro(function (f) { f.lineas = _on.skills.slice(); f.meses = []; f.dia = ''; f.desde = ''; f.hasta = ''; }); break;
@@ -418,7 +418,7 @@ function _onEventos(host) {
         if (ds.onLinea === '__todas') f.lineas = f.lineas.length === _on.skills.length ? [] : _on.skills.slice();
         else if (t.checked) f.lineas = onOrdenSkills(f.lineas.concat([ds.onLinea])); else f.lineas = f.lineas.filter(function (s) { return s !== ds.onLinea; });
       });
-      _onFocoDe('[data-on-linea="' + ds.onLinea.replace(/"/g, '\\"') + '"]');
+      _onFocoDe(_onSel('data-on-linea', ds.onLinea));
       return;
     }
     if (ds.onMes !== undefined) {
@@ -426,7 +426,7 @@ function _onEventos(host) {
         if (ds.onMes === '__todos') f.meses = []; else if (t.checked) f.meses = f.meses.concat([ds.onMes]).sort(); else f.meses = f.meses.filter(function (m) { return m !== ds.onMes; });
         f.dia = '';
       });
-      _onFocoDe('[data-on-mes="' + ds.onMes + '"]');
+      _onFocoDe(_onSel('data-on-mes', ds.onMes));
       return;
     }
     if (t.id === 'on-anio') { _onCambiarFiltro(function (f) { f.anio = t.value; f.meses = []; f.dia = ''; f.desde = ''; f.hasta = ''; }); _onFocoDe('#on-anio'); }
@@ -435,9 +435,11 @@ function _onEventos(host) {
     else if (t.id === 'on-hasta') { _onCambiarFiltro(function (f) { f.hasta = t.value; }); _onFocoDe('#on-hasta'); }
   });
 }
+// Selector de atributo con el valor escapado (los nombres de skill llegan de Wolkvox).
+function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(v)) : String(v).replace(/["\\]/g, '\\$&')) + '"]'; }
 // Después de volver a pintar, el foco vuelve al control que se usó (teclado y lector de pantalla).
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt };
+  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel };
 }

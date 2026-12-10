@@ -164,3 +164,13 @@ test('sin colores nuevos: el CSS del tablero usa solo variables', () => {
   const css = fs.readFileSync(path.join(__dirname, '../../public/css/orlant-nuevo.css'), 'utf8');
   assert.deepEqual(css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) || [], []);
 });
+
+test('un nombre de skill con comillas o <> no rompe el HTML ni el selector (los nombres llegan de Wolkvox)', () => {
+  const front = require('../../public/js/orlant-nuevo.js');
+  const raro = 'SKILL "X" <img src=x onerror=alert(1)>';
+  const html = front.onSeg('data-on-motsub', [['all', 'Todo'], [raro, raro]], 'all', 'Línea');
+  assert.ok(!html.includes(raro) && !html.includes('<img'));
+  assert.ok(html.includes('data-on-motsub="SKILL &quot;X&quot; &lt;img src=x onerror=alert(1)&gt;"'));
+  assert.equal(front._onSel('data-on-linea', 'A"B'), '[data-on-linea="A\\"B"]');
+});
+
