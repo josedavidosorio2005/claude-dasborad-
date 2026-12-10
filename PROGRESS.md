@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.347.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.347.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -39,10 +39,13 @@ narrativo de cada fase, fase por fase, vive en
   por asesor, Diccionario y el monitoreo completo. El cliente no recibe el evaluador, las observaciones ni `extras` salvo
   el tipo de llamada (ni motivo escrito por el equipo, ni ID de agente, ni teléfono); el rol CALIDAD ve solo lo suyo.
   Cierra el plan F1–F4.
-- **ORLANT nuevo, nombres reales para el cliente (v1.347.0, 10/12; cambio del usuario):** la cuenta de cliente ve el
+- **ORLANT nuevo, nombres reales para el cliente (#1129, v1.347.0, 10/12; cambio del usuario):** la cuenta de cliente ve el
   nombre real de los asesores en todas las secciones (llamadas, WhatsApp, agendas, ocupación y Calidad), ya no «Asesor
   N»: `datos`, `simultaneos` y `calidad` responden lo mismo que al administrador, salvo lo que Calidad le sigue ocultando.
   El ORLANT de siempre no cambia (sigue con sus seudónimos donde los tenía).
+- **Equidad `/hay` sin 403 para el cliente (v1.347.1, 10/12):** quien abre el tablero de ORLANT sin acceso a Equidad
+  (la cuenta cliente con la opción apagada) recibe `{ hay: false }` en vez de un 403 en la consola; sin acceso a ORLANT,
+  403 como antes. `/estado` no cambia.
 - **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
 - **Calidad: «Canal auditado» (#1122, v1.341.0, 09/12; pedido de Edwin):** obligatorio en todas las plantillas (Llamada,
@@ -992,7 +995,8 @@ mismo orden):
 - ORLANT nuevo, F2: canal WhatsApp (tarjetas, tiempo de respuesta, TMO, motivos y chats abiertos al mismo tiempo) sin consultas nuevas a Wolkvox (#1126, v1.344.0, 2026-12-10)
 - ORLANT nuevo, F3: sección Agendas, e Inasistencia y Citas asistidas en «Ver más» con la fórmula del HTML de Edwin (#1127, v1.345.0, 2026-12-10)
 - ORLANT nuevo, F4: sección Calidad (la pestaña Calidad de ORLANT con nuestro diseño), con «Asesor N» para el cliente (#1128, v1.346.0, 2026-12-10)
-- ORLANT nuevo: el cliente ve el nombre real de los asesores en todas las secciones; Calidad le sigue ocultando evaluador, observaciones, motivo, ID de agente y teléfono (v1.347.0, 2026-12-10)
+- ORLANT nuevo: el cliente ve el nombre real de los asesores en todas las secciones; Calidad le sigue ocultando evaluador, observaciones, motivo, ID de agente y teléfono (#1129, v1.347.0, 2026-12-10)
+- ORLANT: Equidad `/hay` responde «no» a la cuenta cliente en vez de un 403 en la consola (v1.347.1, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

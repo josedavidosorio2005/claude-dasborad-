@@ -1,7 +1,7 @@
 // orlant-equidad.js — «Equidad profesionales» de ORLANT (pedido de Edwin, 24/11/2026): pestaña del Dashboard de
 // ORLANT (panel equidad_panel) que monta el HTML de Edwin (orlant-equidad-app.js) en un Shadow DOM, con las bases
-// de /api/orlant/equidad/estado. Oculta hasta que haya citas cargadas y quien mira tenga acceso (el servidor responde
-// 403 al resto, y entonces la pestaña sigue oculta).
+// de /api/orlant/equidad/estado. Oculta hasta que haya citas cargadas y quien mira tenga acceso (/hay responde
+// { hay: false } a quien ve ORLANT sin acceso a Equidad desde el 10/12, y 403 al resto: la pestaña sigue oculta).
 'use strict';
 
 var _eqTab = { datos: null };
