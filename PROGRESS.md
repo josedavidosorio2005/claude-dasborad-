@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.347.6` (ver `server/package.json`, expuesta en
+- **Versión**: `1.348.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -54,6 +54,14 @@ narrativo de cada fase, fase por fase, vive en
   pintaba al terminar de cargar los datos. Ahora se pinta al abrir el tablero y `version-nueva.js` compara
   `window.__BUILD_ID__` con `/api/health` (al abrir un tablero, cada 5 min y al volver a la pestaña): si cambió, aviso
   fijo con «Recargar ahora» (no recarga solo: la sesión vive en memoria).
+- **ORLANT nuevo como el HTML de Edwin (v1.348.0, 10/12; revisión visual de Edwin, pedido del usuario):** las gráficas
+  son SVG con la geometría de su archivo (`public/js/orlant-nuevo-svg.js`: viewBox de 1400 de ancho, sus escalas y
+  rótulos) en vez de Chart.js, y cada vista tiene su orden y sus tarjetas (filtros con LIMPIAR, botones de línea, 9
+  tarjetas + «+ Ver más», la ventana «Más indicadores», cifras arriba de cada vista, torta y «Distribución», barras de
+  inasistencia, Agendas en una tarjeta). La gráfica «infinita» era «Mes: Todos» con 110 días: ahora abre en el último mes
+  con datos (Agendas, «Por mes» si el año trae más de 62 días), el tamaño es fijo y, con más de 31 días, sin número por
+  punto y con las fechas espaciadas. Fuera: «Detalle por día» + Excel, el aviso de las 7:00 y las notas de más. Quedan
+  el logo y la paleta (`--serie-N`, semáforo solo con texto). Datos y fórmulas sin cambios; el ORLANT viejo no cambia.
 - **ORLANT nuevo, desplegables (v1.347.6, 10/12; revisión en producción, OK del usuario):** Línea, Mes, Meses y Asesor
   de Calidad se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (`onCerrarDesplegables`).
 - **ORLANT nuevo, Agendas con la traducción de la pestaña (#1133, v1.347.5, 10/12; revisión en producción, OK del usuario):**
@@ -1020,6 +1028,7 @@ mismo orden):
 - ORLANT: el botón «Nuevo» se pinta al abrir el tablero y una pestaña de un deploy viejo recibe un aviso fijo para recargar (#1132, v1.347.4, 2026-12-10)
 - ORLANT nuevo: Agendas con la traducción de asesor, línea y sede de la pestaña Agendas (todos los asesores y la serie General) (#1133, v1.347.5, 2026-12-10)
 - ORLANT nuevo: los desplegables se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (v1.347.6, 2026-12-10)
+- ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)
