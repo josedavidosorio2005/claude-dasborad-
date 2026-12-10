@@ -80,6 +80,7 @@ function refrescarGraficasTema(){
       renderCalReportes();
     }
   }catch(e){}
+  try{ if(typeof onRenderSiAbierto === 'function') onRenderSiAbierto(); }catch(e){} // ORLANT nuevo (10/12/2026)
   try{
     if(document.getElementById('mr-kpis') && typeof renderMisResultados === 'function'){
       renderMisResultados();

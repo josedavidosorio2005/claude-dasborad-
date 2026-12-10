@@ -7,10 +7,93 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.342.1 — 09/12/2026
+## 1.347.2 — 10/12/2026
 
 - **Wolkvox, «Probar»:** ahora muestra cómo viene escrito el tiempo de espera (ASA) de cada línea, sin mostrar el valor.
   Sirve para averiguar por qué el ASA de Hospital La María Castilla del 7/12 llegó vacío.
+
+## 1.347.1 — 10/12/2026
+
+- **ORLANT: la cuenta del cliente ya no ve un error de permiso al abrir el tablero.** La pregunta de si se muestra
+  «Equidad profesionales» le responde «no» en vez de un error (403) en la consola del navegador. No cambia lo que ve:
+  la pestaña sigue oculta para el cliente mientras la opción esté apagada.
+
+## 1.347.0 — 10/12/2026
+
+- **ORLANT nuevo: la cuenta del cliente ve el nombre real de los asesores** en todas las secciones (llamadas,
+  WhatsApp, agendas, ocupación y Calidad), ya no «Asesor N».
+- En Calidad, el cliente sigue sin ver el evaluador, las observaciones, el motivo escrito por el equipo, el ID de
+  agente ni el teléfono.
+- El ORLANT de siempre no cambia.
+
+## 1.346.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Calidad»** en el menú de la izquierda. Es la pestaña Calidad de ORLANT («Resultado de los
+  monitoreos») con el diseño del tablero nuevo y los mismos cálculos:
+  - filtros de plantilla, mes y asesor (con buscador);
+  - monitoreos calificados, promedio general, fallos en ítems críticos y asesores evaluados;
+  - calificación por asesor y por mes (con las líneas de 90 % y 70 %) y monitoreos por clasificación;
+  - resultado por asesor, ítems más afectados (al tocar uno se ven los asesores) y llamadas con fallas;
+  - «Detalle por mes», «Resumen por asesor», «Diccionario» y el monitoreo completo al tocar una fecha.
+- **La cuenta del cliente** ve los asesores como «Asesor N» (el mismo número que en el resto del tablero nuevo), sin el
+  evaluador, las observaciones, el motivo escrito por el equipo ni el ID de agente.
+- El rol Calidad ve solo los monitoreos que calificó, como en la pestaña de siempre.
+- Un mismo asesor escrito con mayúsculas distintas sale una sola vez en el filtro.
+- **Sin consultas a Wolkvox:** sale de los monitoreos que ya se califican en la plataforma.
+
+## 1.345.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Agendas»** en el menú de la izquierda, como en el tablero de Edwin:
+  - botones de línea (Todas, Línea 3P y Línea General) y el año;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día (o por mes) y por asesor, en cantidad o %, con botones 3P / General;
+  - agendas por especialidad, por entidad y por sede.
+- **«Ver más» de llamadas: Inasistencia y Citas asistidas**, por mes de la cita, con su gráfica y el detalle por sede,
+  especialidad y entidad.
+  - Inasistencia = inasistencias (I + P) ÷ citas programadas (T + I + P), como el tablero de Edwin: las canceladas no
+    cuentan. La pestaña Inasistencia del ORLANT de siempre sí las cuenta en el total, y no cambia.
+  - La base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango de fechas
+    toman el mes completo.
+- **Sin consultas nuevas a Wolkvox:** todo sale de las bases que ya se cargan (agendas e inasistencia).
+- Quedan fuera por ahora: confirmaciones, inasistencia por día y anticipación de las agendas.
+
+## 1.344.0 — 10/12/2026
+
+- **ORLANT nuevo: canal WhatsApp.** Arriba del tablero hay dos botones, **Llamadas** y **WhatsApp**, como en el
+  tablero de Edwin. Cada canal recuerda sus propias líneas o colas.
+- En WhatsApp, con datos reales de Wolkvox (corrida de las 7:00) y de las cargas de la plataforma:
+  - **Filtros:** cola (WhatsApp 3P, General, Audífonos, Fonoaudiología, Foniatría y Confirmaciones), año, meses, día
+    y fechas.
+  - **9 tarjetas:** chats recibidos, atendidas de 0 a 3 min (al abrirla, también de 3 a 5 y de más de 5 min), nivel
+    de atención, tasa de agenda, abandono (meta máx. 5 %), TMO, ASA, ocupación y número de asesores. Al hacer clic
+    en una, se ve por día.
+  - Gráfica del flujo de WhatsApp (recibidos y atendidos; al pasar el mouse, abandonados y tiempos de respuesta),
+    tabla por día y cola (con Excel) y **«Ver más»**: motivos de atención y **chats abiertos al mismo tiempo**
+    (promedio y máximo por día, por mes y por asesor).
+- **Sin consultas nuevas a Wolkvox:** el TMO y los chats al mismo tiempo salen de la misma descarga diaria de chats
+  que ya usa la ocupación de WhatsApp.
+- Un mes de WhatsApp cargado a mano como un solo total (sin días) no se puede ver por día: el tablero lo avisa.
+- Los motivos se ven como en el tablero de Edwin: «AGENDA_NUTRICION» se lee «AGENDA NUTRICION» y «-» se lee «Sin
+  tipificar» (también en llamadas).
+- Para el cliente, los asesores siguen como «Asesor 1, 2…», con el mismo número en todas las secciones.
+
+## 1.343.0 — 10/12/2026
+
+- **ORLANT nuevo: botón «Nuevo» en el tablero de ORLANT.** Abre el tablero de llamadas de Edwin dentro de la
+  plataforma, con su contenido y sus cálculos, pero con el diseño de la plataforma. Lo ven los mismos que hoy ven
+  ORLANT, también el cliente. El ORLANT de siempre no cambia.
+- Esta primera parte trae el **Tráfico inbound de llamadas**, con datos reales de Wolkvox (corrida de las 7:00) y de
+  las cargas de la plataforma:
+  - **Filtros:** línea, año, meses, día y fechas. **Botones rápidos:** Todas, Línea 3P y Línea General (General +
+    Regímenes Especiales).
+  - **9 tarjetas:** llamadas recibidas, nivel de servicio a 20 s (meta 80 %), nivel de atención, tasa de agenda,
+    abandono (meta máx. 5 %), TMO, ASA, ocupación (meta 75–85 %) y número de asesores. Al hacer clic en una, se ve
+    por día.
+  - Gráfica del flujo de llamadas, tabla por día y línea (con Excel) y **«Ver más»**: motivo de llamadas, ACW
+    promedio y talk promedio.
+- **ACW:** desde hoy se guarda en la corrida de las 7:00 (sin consultas nuevas a Wolkvox). Los días anteriores no
+  tienen este dato.
+- Para el cliente, los asesores aparecen como «Asesor 1, 2…».
 
 ## 1.342.0 — 09/12/2026
 

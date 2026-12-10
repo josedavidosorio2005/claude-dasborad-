@@ -25543,7 +25543,7 @@ línea interno: «configurado: no») y se relanzó el deploy a las 15:47. Despu�
 
 ---
 
-## 09/12/2026 (miércoles), 16:20: diagnóstico del ASA vacío (v1.342.1)
+## 09/12/2026 (miércoles), 16:20: diagnóstico del ASA vacío (v1.342.1; sale como v1.347.2)
 
 Con `asa` en un formato que el lector no acepta, `convertirFila` lo deja vacío; nunca lo inventa. Para saber cuál es el
 formato sin ver valores, «Probar» de `skill_1` devuelve `formasTiempos`: la forma de `asa` y `ata` de cada skill
@@ -25551,3 +25551,256 @@ formato sin ver valores, «Probar» de `skill_1` devuelve `formasTiempos`: la fo
 
 **Pruebas.** `server/tests/hlm-asa-forma-09dic.test.js` (2).
 
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 1 — Tráfico inbound de llamadas (v1.343.0)
+
+**Pedido del usuario.** Edwin entregó `Plataforma_Llamadas_Orlant.html` (fuera del repo; trae datos reales embebidos:
+no se copió ni se imprimió, solo se leyó su estructura y sus fórmulas). Construir el «ORLANT nuevo» igual en contenido
+y cálculos, con nuestro diseño, y un botón «Nuevo» en el ORLANT actual para los mismos roles (cliente incluido). Plan
+aprobado por el usuario el 10/12, con estas decisiones:
+- Ocupación: la de la plataforma (Σ ocupado ÷ Σ base, aprobada por Edwin el 03/12).
+- TMO (AHT del CDR), talk (`inbound` + «otro») y festivos (se muestran como llegan): lo nuestro, hasta que Edwin diga otra cosa.
+- ACW: guardarlo desde hoy en la corrida de las 7:00, sin consultas extra. ⛔ Sin el histórico (unas 105 consultas).
+- Fuera por ahora: confirmaciones (HistIVR), inasistencia por día, anticipación de agendas, Administrativo y Cargar datos.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` + `GET /api/orlant/nuevo/datos` (solo lectura; permiso = `campaignAccess(ORLANT)`, como
+  abrir el tablero; la cuenta de cliente recibe «Asesor N» con un solo mapa para todo el tablero). Trae:
+  - Flujo de los 3 skills de entrada (`skillFlujoOrlant`);
+  - CDR de entrada agrupado por skill, día y tipificación (todo menos `outbound_ma`: `inbound` + «otro»);
+  - ocupación por asesor y día, y agendas por día, línea y asesor.
+- `server/ocupacion.js`: `wolkvox_ocupacion` (y su respaldo) guardan además `acwSeg` (`acw_time`) y `llamadas`
+  (`calls`) de la misma respuesta de `agent_1`. Los días de antes quedan en NULL (sin dato, nunca 0).
+- `public/js/orlant-nuevo-logic.js` (cálculos del HTML, probados en Node) y `public/js/orlant-nuevo.js` +
+  `public/css/orlant-nuevo.css` (solo tokens).
+  - Filtros (línea, año, meses, día, desde, hasta) y botones rápidos (Todas / 3P / General = General + Régimen).
+  - 9 tarjetas con meta y «Cumple / No cumple» en texto; clic = indicador por día (total o por línea, % o cantidad).
+  - Flujo (entrantes y atendidas + NS 20 s con la meta), tabla por día y línea ordenable con Excel.
+  - «Ver más»: motivos (10 primeros + «Otros»), ACW promedio y talk promedio.
+  - Un dato que no llegó no pesa como 0 en los promedios.
+- Botón «Nuevo» (`gd-nuevo-btn`) en la cabecera del tablero, solo en ORLANT. El ORLANT de siempre no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f1.test.js` (9), con datos inventados: ACW y llamadas de `agent_1` (y el
+respaldo), los 3 skills y la entrada `inbound` + «otro», seudónimos del cliente, permisos (admin y cliente 200, sin
+ORLANT 403, sin sesión 401), fórmulas del HTML, filtros, botón y CSS sin colores. Se ajustaron la matriz de acceso
+(Fase 118) y el conteo de logos (11 módulos). Suite completa en verde. Revisión local en Brave (base temporal, datos
+inventados) a 1440 claro y oscuro y 375 px: sin errores de JavaScript.
+
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 2 — canal WhatsApp (v1.344.0)
+
+**Cierre de la fase 1.** PR #1125 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `99627050`) y desplegado: `/api/health` responde 1.343.0. Revisión en producción sin
+sesión ni datos: la página trae el botón `gd-nuevo-btn`, `js/orlant-nuevo.js` responde 200 y
+`GET /api/orlant/nuevo/datos` sin sesión responde 401.
+
+**Pedido.** Fase 2 del plan aprobado por el usuario el 10/12: el canal WhatsApp del HTML de Edwin, con datos reales.
+Sin consultas nuevas a Wolkvox y sin datos nuevos guardados.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` (`GET /api/orlant/nuevo/datos`) suma el WhatsApp de entrada:
+  - Tráfico por cola y día (`trafico_whatsapp`). Una fila de varios días (carga manual por mes) no se puede repartir
+    por día: no entra y la pantalla dice qué meses (`wppSoloMes`).
+  - Tiempo hasta contestar por cola y día (`whatsapp_tiempos`, ANSWER_TIME de `skill_10`): hasta 180 s, hasta 300 s y
+    más.
+  - CDR de WhatsApp de entrada (`tipificaciones`, canal WHATSAPP; colas que dicen WHATSAPP, sin Confirmaciones ni la
+    salida) y sus agendas por asesor (sin «---»).
+  - TMO por cola y día, y la ocupación de WhatsApp de la plataforma (decisión del usuario del 07/12).
+- **TMO y «chats abiertos al mismo tiempo» sin consultas nuevas.** El tiempo de cada chat con el asesor ya se guarda
+  para la ocupación (`wolkvox_ocupacion_chats`: asesor, inicio y cierre, de `chat_1`), pero sin cola. La cola está en la
+  tipificación del mismo chat, que sale de la misma descarga. Se cruzan por asesor y hora de cierre (±1 s), y cada
+  tipificación se usa una vez. Las dos tablas tienen AUTOINCREMENT, así que el cálculo guardado en memoria se
+  recalcula con cada carga. La pantalla dice cuántos chats cruzan. Diferencias con el HTML de Edwin:
+  - el inicio de cada chat se corta en su apertura, como en la ocupación;
+  - «24 h o más» se mide con el tiempo con el asesor;
+  - un chat sin tipificación que cruce no entra.
+- `GET /api/orlant/nuevo/simultaneos?colas=A|B`: mismo permiso que el tablero, solo lectura, hasta 20 colas; las que no
+  tienen chats no suman.
+  - Por asesor y día: chats × tiempo, tiempo con al menos un chat abierto y máximo.
+  - Corta a medianoche; en el mismo segundo, el que cierra va antes del que abre.
+  - Mismos «Asesor N» que `datos`.
+- Pantalla:
+  - botones «Llamadas / WhatsApp»: cada canal recuerda sus colas, y un indicador que no existe en el otro canal se
+    cierra;
+  - 9 tarjetas de WhatsApp;
+  - flujo sin línea de NS (al pasar el mouse, abandonados y tiempos de 0–3, 3–5 y más de 5 min);
+  - tiempo de respuesta por día (en % o cantidad, total o por cola), TMO y ocupación por asesor;
+  - tabla y Excel por cola;
+  - «Ver más»: motivos de atención (sin Confirmaciones) y chats al mismo tiempo (por día o mes y por asesor, con
+    tabla);
+  - sin botones rápidos en WhatsApp, como el HTML.
+- Motivos como el HTML: «_» se muestra como espacio y «-» o «---» como «Sin tipificar» (también en llamadas). En la
+  vista por línea o cola no se dibuja una línea sin ningún dato.
+
+**Pruebas.** `server/tests/orlant-nuevo-f2.test.js` (9), con datos inventados:
+- filas por día y meses que solo tienen el total;
+- cortes de 180, 181, 300 y 301 s;
+- CDR sin Confirmaciones ni salida, y agendas sin «---»;
+- cruce exacto y a 1 s (el chat de salida no entra) y chats de 24 h o más fuera;
+- chats al mismo tiempo: promedio, máximo, corte a medianoche y colas elegidas;
+- los mismos seudónimos en `datos` y `simultaneos`;
+- permisos de la ruta: admin y cliente 200, sin ORLANT 403, sin sesión 401, 21 colas 400;
+- cálculos de la pantalla.
+
+La prueba encontró que la cola «WHATSAPP DE SALIDA» contaba como entrada en el TMO; se corrigió. Se ajustaron la
+matriz de acceso (Fase 118) y la prueba de la fase 1 (motivos con espacio). Suite completa: 4094 pruebas, 4093 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en Brave
+(base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 3 — Agendas, Inasistencia y Citas asistidas (v1.345.0)
+
+**Cierre de la fase 2.** PR #1126 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `39891867`) y desplegado: `/api/health` responde 1.344.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/simultaneos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae el
+canal WhatsApp.
+
+**Pedido.** Fase 3 del plan aprobado por el usuario el 10/12: la página «Agendas» del HTML de Edwin y, en «Ver más» de
+llamadas, Inasistencia y Citas asistidas. Quedan fuera por decisión del usuario: confirmaciones (HistIVR), inasistencia
+por día, anticipación de las agendas y Administrativo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/datos` suma, solo de lo que ya se carga:
+  - `agx`: agendas por año, línea y sede, especialidad o entidad. La línea es la del archivo (TIPO DE LINEA). Por día
+    y asesor ya venían en `agd`, con «Asesor N» para el cliente.
+  - `ina`: inasistencia por mes de la cita, total y por sede, especialidad o entidad (T, I, P y C).
+- Sección «Agendas» en el menú de la izquierda (como el HTML, entra con las líneas de llamadas):
+  - botones de línea y año; como en el HTML, los meses y los días no aplican aquí;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día o por mes y por asesor, en cantidad o %, con botones 3P / General en cada gráfica;
+  - barras de especialidad, entidades (con su reparto 3P / General) y sede, cada una con sus botones.
+- «Ver más» de llamadas (solo llamadas: al pasar a WhatsApp se cierran):
+  - Inasistencia: %, inasistencias, programadas y canceladas; línea por mes con el promedio; por sede, especialidad y
+    entidad (las entidades se ordenan por cantidad o por %);
+  - Citas asistidas: asistidas, promedio por mes, programadas y asistencia; por sede, especialidad y entidad.
+- Diferencias con el HTML, anotadas en pantalla:
+  - la base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango toman el mes
+    completo;
+  - la línea de las agendas es la del archivo, sin Administrativo: no hay categoría «Particular» ni «Oportunidad
+    promedio» (la anticipación queda fuera);
+  - domingos y festivos se muestran como llegan (decisión del usuario del 10/12).
+- La inasistencia usa la fórmula del HTML: (I + P) ÷ (T + I + P), sin canceladas. La pestaña Inasistencia del ORLANT de
+  siempre divide por el total con canceladas y no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f3.test.js` (7), con datos inventados:
+- agregados por año, línea, sede, especialidad y entidad;
+- tarjetas con las líneas elegidas y gráficas con sus botones (el día de la otra línea queda en 0);
+- la fórmula de inasistencia sin canceladas (21 ÷ 165, no 21 ÷ 175);
+- un día o un rango toman el mes completo;
+- el cliente no recibe nombres;
+- permisos de la ruta, y la sección y las vistas en la pantalla.
+
+Suite completa: 4101 pruebas, 4100 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en
+Brave (base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 4 — Calidad (v1.346.0)
+
+**Cierre de la fase 3.** PR #1127 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `8fbc2efd`) y desplegado: `/api/health` responde 1.345.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/datos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae las
+funciones de la fase 3 (`onAgendasHtml`, `_onDibujarIna`).
+
+**Pedido.** Fase 4 del plan aprobado por el usuario el 10/12: «la pestaña de Calidad de ORLANT. Para el cliente, los
+asesores aparecerían con seudónimo, como en Ocupación.» El HTML de Edwin no trae Calidad: es la pestaña Calidad que
+ORLANT ya tiene («Resultado de los monitoreos», `calidad-panel.js`), con el diseño del tablero nuevo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/calidad` (solo lectura, mismo permiso que `/datos`, `no-store`): los monitoreos de ORLANT y
+  sus plantillas, aparte, para no hacer más pesada la carga del tablero. Mismas reglas que `GET /monitoreos`:
+  - el rol CALIDAD ve solo lo que calificó (su id o, en los viejos sin id, su nombre; Fase 334); el supervisor, el
+    consolidado;
+  - el teléfono nunca sale;
+  - la cuenta de cliente recibe «Asesor N» (el mismo mapa de seudónimos de todo el tablero, que ahora suma los asesores
+    de Calidad) y no recibe el evaluador, las observaciones ni nada de `extras` salvo el tipo de llamada (sin motivo
+    escrito, ID de agente ni cédula).
+- Sección «Calidad» en el menú de la izquierda, con los cálculos de la pestaña (`calidad-equipo-logic.js`):
+  - filtros de plantilla (si hay más de una con monitoreos), mes (por defecto el actual o el último con datos, y
+    «Todos los meses») y asesor (buscador y «Seleccionar todos»);
+  - 4 tarjetas: monitoreos calificados, promedio general (con su clasificación en texto), fallos en ítems críticos y
+    asesores evaluados;
+  - calificación definitiva por asesor y por mes (0–100 %, con las líneas de 90 % y 70 %) y monitoreos por
+    clasificación. La dona usa el semáforo con su texto en la leyenda: es la excepción documentada de la Fase 152, como
+    en la pestaña;
+  - resultado por asesor (▲/▼ frente al promedio del equipo), ítems más afectados (al tocar uno, los asesores) y
+    llamadas con fallas (10 y «Ver más»);
+  - ventanas «Detalle por mes» (el evaluador solo para el equipo), «Resumen por asesor» (al tocar uno, su detalle),
+    «Diccionario» y el monitoreo completo (`caDetalleHtml`), con «Volver a la lista».
+- Un mismo asesor escrito con mayúsculas distintas queda con un solo nombre (el de su monitoreo más reciente): el filtro
+  no lo repite y elegirlo trae todos sus monitoreos. La pestaña Calidad de siempre no cambia.
+- Teclado en las ventanas del tablero (Calidad y «Más indicadores»): Tab y Shift+Tab dan la vuelta dentro de la
+  ventana (el atajo general lo hacía en el tablero entero, que queda detrás); Escape cierra solo la ventana y el foco
+  vuelve al botón que la abrió.
+- A 900 px o menos, las columnas del tablero se encogen con la pantalla (`minmax(0,1fr)`). Con el tercer botón del menú
+  y las tablas de Calidad, a 375 px la página se corría de lado. Por debajo de 600 px, cada desplegable va en su propio
+  renglón, para que su menú quepa.
+
+**Pruebas.** `server/tests/orlant-nuevo-f4.test.js` (7), con datos inventados:
+- el administrador recibe evaluador y observaciones, nunca el teléfono; las plantillas de ORLANT, con la principal
+  primero;
+- el cliente recibe «Asesor N» del mismo mapa que `datos` (con mayúsculas distintas, el mismo seudónimo), sin
+  evaluador, observaciones, motivo, ID de agente, cédula ni teléfono; «Invalid Date» se queda y la pantalla lo muestra
+  «Sin asesor»;
+- el rol CALIDAD ve solo lo suyo y el supervisor, el consolidado;
+- los cálculos de la pestaña, con nombres y con seudónimos: tarjetas, por asesor, ítems, fallas, clasificación, mes por
+  defecto, filtros y plantilla;
+- el motivo de afectación;
+- permisos de la ruta: admin, cliente y CALIDAD 200, sin ORLANT 403, sin sesión 401;
+- la sección en la pantalla y el escape de lo que llega en los datos.
+
+Se ajustaron la matriz de acceso (Fase 118) y la prueba de la fase 3 (secciones del menú). La prueba de la Fase 152
+encontró que la dona pedía el semáforo con un `typeof` que esa prueba no deja: quedó escrita como en la pestaña Calidad.
+Suite completa: 4108 pruebas, 4107 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades.
+
+Revisión local en Brave (base temporal, datos inventados), a 1440 px claro y oscuro, a 375 px y con la cuenta de
+cliente: 42 comprobaciones pasan. Sin desborde. El único error en la consola es el 403 de `/api/orlant/equidad/hay`, que
+el tablero de ORLANT de siempre ya pide al abrirse con la cuenta de cliente; no viene del tablero nuevo.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo — el cliente ve el nombre real de los asesores (v1.347.0)
+
+**Cierre de la fase 4.**
+- PR #1128 con CI en verde (Node 24, docker-build y pantallas).
+- Mergeado con `--match-head-commit` (merge `310c5b96`), con el CI de `main` y el «Deploy a AWS» en verde.
+- `/api/health` responde 1.346.0.
+- Revisión en producción sin sesión ni datos: `GET /api/orlant/nuevo/calidad` y `GET /api/orlant/nuevo/datos` sin
+  sesión responden 401, y el `js/orlant-nuevo.js` publicado trae la sección Calidad.
+
+**Pedido (cambio del usuario, 10/12).** «En el ORLANT nuevo el cliente SÍ debe ver el nombre real del asesor, no
+«Asesor N», en todas las secciones (llamadas, WhatsApp, agendas, ocupación y Calidad). Lo demás que hoy se le oculta en
+Calidad (evaluador, observaciones, motivo escrito por el equipo, ID de agente, teléfono) sigue oculto. El ORLANT viejo
+no cambia.»
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js`: sale el mapa de seudónimos (`_aliasCliente`). `datos`, `simultaneos` y `calidad` responden
+  a la cuenta de cliente lo mismo que al administrador, con los nombres como se guardaron y sin el campo `seudonimos`.
+- Calidad para el cliente, igual que antes: sin evaluador ni observaciones, y de `extras` solo el tipo de llamada (sin
+  motivo escrito por el equipo, ID de agente ni cédula). El teléfono no sale para nadie, y el rol CALIDAD sigue viendo
+  solo lo suyo.
+- Pantalla: salen las notas «Los asesores se muestran como «Asesor N»».
+- El ORLANT de siempre no cambia: `privacidad-cliente.js` y sus seudónimos siguen en Ocupación, Calidad y las demás
+  pestañas donde estaban.
+
+**Pruebas.** Se cambiaron las de F1 a F4: el cliente recibe lo mismo que el administrador (nombres reales en ocupación,
+agendas, ocupación de WhatsApp, chats al mismo tiempo y Calidad), y Calidad le sigue ocultando evaluador, observaciones,
+motivo, ID de agente, cédula y teléfono. Las rutas, con la cuenta de cliente, traen el nombre real.
+
+PR: #1129 (mergeado).
+
+## 10/12/2026 (jueves): ORLANT — Equidad `/hay` sin 403 para la cuenta cliente (v1.347.1)
+
+**Qué pasaba.** Al abrir el tablero de ORLANT con la cuenta cliente, `GET /api/orlant/equidad/hay` respondía 403
+(la cuenta cliente no ve Equidad mientras la opción `visibleParaCliente` esté apagada). La pantalla ya lo trataba como
+«pestaña oculta», pero el navegador lo mostraba como error en la consola.
+
+**Qué se hizo.** `/hay` responde `{ hay: false }` (200) a quien ve el tablero de ORLANT (administrador o acceso a
+ORLANT) pero no Equidad; no dice si hay citas. Sin acceso a ORLANT sigue el 403, y `/estado` no cambia (403 al
+cliente). Lo que ve el cliente es lo mismo: la pestaña sigue oculta.
+
+**Pruebas.** `lentitud2-04dic-hay-equidad-sta.test.js`: el cliente de ORLANT recibe `200 { hay: false }`, el de otra
+campaña 403 y sin sesión 401; `/estado` del cliente, 403.

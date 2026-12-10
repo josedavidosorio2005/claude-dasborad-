@@ -7,11 +7,11 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 09/12/2026, 16:20: HLM, ASA de Castilla vacío (v1.342.1)
+## Estado al 09/12/2026, 16:20: HLM, ASA de Castilla vacío (v1.342.1, sale como v1.347.2)
 
 - **Prueba del 07/12 hecha** (opción B, 4 consultas, 15:49 y 15:59). Sede 33 trajo todo; Castilla, el ASA vacío y por
   eso la espera vacía.
-- **Diagnóstico:** v1.342.1 agrega a «Probar» la forma del ASA y del ATA, con los dígitos tapados. El usuario dio OK a
+- **Diagnóstico:** v1.347.2 (antes v1.342.1) agrega a «Probar» la forma del ASA y del ATA, con los dígitos tapados. El usuario dio OK a
   1 «Probar» de `skill_1` del 07/12 en Castilla.
 - `WOLKVOX_HLM_PRUEBA_DIA` ya lo borró el usuario. `ACTIVO` sigue en 0.
 - **La salida** (428 llamadas del 07/12) no se guarda hasta que Edwin dé la regla.
@@ -19,7 +19,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - Rama `hlm-asa-forma-09dic`, ya en GitHub, con el PR #1124 abierto y **sin mergear**.
   - Faltan, en orden:
     1. CI verde y merge con `--match-head-commit`.
-    2. Deploy de la v1.342.1, comprobado en `/api/health`.
+    2. Deploy de la v1.347.2, comprobado en `/api/health`.
     3. **1 «Probar»** de `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA» (OK ya dado; nunca `skill_7`), para leer
        `formasTiempos` (la forma del `asa`).
     4. Si el formato no lo lee `aSegundos` (`server/wolkvox-auto.js`), arreglarlo en otro PR, con prueba.

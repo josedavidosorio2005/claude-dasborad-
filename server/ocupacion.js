@@ -1,6 +1,7 @@
 // ocupacion.js — Fase OC1 (Edwin, 02/12/2026, autorizado por escrito por el usuario): ocupación de llamadas de los
 // asesores de ORLANT desde Wolkvox «Agentes › 1. Agente tiempo por estado» (agent_1), un día por consulta (agent_1 no
-// trae la fecha por fila). Se guarda SOLO: fecha, id y nombre del asesor, % de ocupación y tiempo logueado (segundos).
+// trae la fecha por fila). Se guarda SOLO: fecha, id y nombre del asesor, % de ocupación y tiempo logueado (segundos);
+// desde la Fase OC3 el tiempo ocupado y la base, y desde el 10/12/2026 (ORLANT nuevo) el ACW y las llamadas del día.
 // Nunca la cédula (agent_dni) ni los demás tiempos. Reemplazo por día con respaldo (wolkvox_ocupacion_respaldo).
 'use strict';
 
@@ -53,6 +54,14 @@ function asegurarTabla(db) {
   const colsR = db.prepare('PRAGMA table_info(wolkvox_ocupacion_respaldo)').all().map((c) => c.name);
   if (!colsR.includes('ocupadoSeg')) db.exec('ALTER TABLE wolkvox_ocupacion_respaldo ADD COLUMN ocupadoSeg INTEGER');
   if (!colsR.includes('baseSeg')) db.exec('ALTER TABLE wolkvox_ocupacion_respaldo ADD COLUMN baseSeg INTEGER');
+  // ORLANT nuevo (usuario, 10/12/2026, por escrito): el ACW (acw_time) y las llamadas (calls) del asesor ese día, para el
+  // «ACW promedio» (ACW ÷ llamadas, entrada y salida juntas). Salen de la MISMA consulta diaria de agent_1: sin consultas
+  // nuevas. Solo desde el 10/12/2026: los días de antes quedan sin dato (NULL), nunca en 0, y no se reconsultan.
+  for (const t of ['wolkvox_ocupacion', 'wolkvox_ocupacion_respaldo']) {
+    const c = db.prepare('PRAGMA table_info(' + t + ')').all().map((x) => x.name);
+    if (!c.includes('acwSeg')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN acwSeg INTEGER');
+    if (!c.includes('llamadas')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN llamadas INTEGER');
+  }
 }
 
 const _v = (r, k) => { if (!r || typeof r !== 'object') return undefined; if (k in r) return r[k]; const kk = Object.keys(r).find((x) => x.toLowerCase() === k); return kk === undefined ? undefined : r[kk]; };
@@ -92,7 +101,11 @@ function filasDeAgent1(data) {
     const partes = ['inbound_time', 'outbound_time', 'acw_time'].map((k) => segundos(_v(r, k)));
     const ocupadoSeg = partes.every((x) => x != null) ? partes.reduce((a, b) => a + b, 0) : null;
     const baseSeg = loginSeg != null && aux != null ? Math.max(0, loginSeg - aux) : null;
-    crudas.push({ agenteId: String(_v(r, 'agent_id') == null ? '' : _v(r, 'agent_id')).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30), agente, n, pct: conPorcentaje(occ), loginSeg, ocupadoSeg, baseSeg });
+    // ORLANT nuevo (10/12/2026): ACW y llamadas del día (para el ACW promedio). Sin dato si no vienen.
+    const acwSeg = partes[2];
+    const callsN = numero(_v(r, 'calls'));
+    const llamadas = Number.isFinite(callsN) && callsN >= 0 ? Math.round(callsN) : null;
+    crudas.push({ agenteId: String(_v(r, 'agent_id') == null ? '' : _v(r, 'agent_id')).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30), agente, n, pct: conPorcentaje(occ), loginSeg, ocupadoSeg, baseSeg, acwSeg, llamadas });
   }
   // Formato: con «%» o > 1 en algún valor = porcentaje; todos ≤ 1 y sin «%» = fracción (se pasa a %).
   const fraccion = crudas.length > 0 && !crudas.some((c) => c.pct || c.n > 1);
@@ -100,7 +113,7 @@ function filasDeAgent1(data) {
   for (const c of crudas) {
     const pct = fraccion ? c.n * 100 : c.n;
     if (pct > 100) { sinDato++; continue; }
-    filas.push({ agenteId: c.agenteId, agente: c.agente, ocupacion: Math.round(pct * 100) / 100, loginSeg: c.loginSeg, ocupadoSeg: c.ocupadoSeg, baseSeg: c.baseSeg });
+    filas.push({ agenteId: c.agenteId, agente: c.agente, ocupacion: Math.round(pct * 100) / 100, loginSeg: c.loginSeg, ocupadoSeg: c.ocupadoSeg, baseSeg: c.baseSeg, acwSeg: c.acwSeg, llamadas: c.llamadas });
   }
   return { filas, sinDato, formato: fraccion ? 'fracción (0–1, pasada a %)' : (crudas.some((c) => c.pct) ? 'porcentaje con «%»' : 'número 0–100') };
 }
@@ -113,11 +126,11 @@ function cargarDia(db, { campana, fecha, filas, archivoNombre }) {
   const ahora = new Date().toISOString();
   let borradas = 0;
   db.transaction(() => {
-    db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
+    db.prepare('INSERT INTO wolkvox_ocupacion_respaldo (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, acwSeg, llamadas, guardadoEn) SELECT campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, acwSeg, llamadas, ? FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(ahora, campana, fecha);
     borradas = db.prepare('DELETE FROM wolkvox_ocupacion WHERE campana = ? AND fecha = ?').run(campana, fecha).changes;
-    const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    const ins = db.prepare('INSERT INTO wolkvox_ocupacion (campana, fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, acwSeg, llamadas, archivoNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
     const n = (x) => (x == null ? null : x);
-    for (const f of filas) ins.run(campana, fecha, f.agenteId || '', f.agente, f.ocupacion, n(f.loginSeg), n(f.ocupadoSeg), n(f.baseSeg), archivoNombre || null, ahora);
+    for (const f of filas) ins.run(campana, fecha, f.agenteId || '', f.agente, f.ocupacion, n(f.loginSeg), n(f.ocupadoSeg), n(f.baseSeg), n(f.acwSeg), n(f.llamadas), archivoNombre || null, ahora);
   })();
   return { insertadas: filas.length, borradas };
 }
@@ -140,7 +153,7 @@ function nombreAsesor(s) { return String(s == null ? '' : s).replace(SUFIJO_RESP
 function listar(db, campana) {
   asegurarTabla(db);
   const fuera = excluidos();
-  const filas = db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana)
+  const filas = db.prepare('SELECT fecha, agenteId, agente, ocupacion, loginSeg, ocupadoSeg, baseSeg, acwSeg, llamadas FROM wolkvox_ocupacion WHERE campana = ? ORDER BY fecha, agente').all(campana)
     .map((f) => (SUFIJO_RESPALDO.test(f.agente) ? Object.assign(f, { agente: nombreAsesor(f.agente) }) : f));
   return fuera.size ? filas.filter((f) => !fuera.has(normNombre(f.agente))) : filas;
 }

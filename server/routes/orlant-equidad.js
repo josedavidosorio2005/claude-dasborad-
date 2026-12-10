@@ -1,7 +1,8 @@
 // routes/orlant-equidad.js — «Equidad profesionales» de ORLANT (pedido de Edwin, 24/11/2026). Ver
 // server/orlant-equidad.js.
 //   GET  /api/orlant/equidad/estado      -> las 3 bases para la pestaña (quien ve el tablero de ORLANT, sin el cliente por ahora)
-//   GET  /api/orlant/equidad/hay         -> { hay } para decidir si se muestra la pestaña (mismo permiso que /estado)
+//   GET  /api/orlant/equidad/hay         -> { hay } para decidir si se muestra la pestaña (quien ve ORLANT; sin el
+//                                           permiso de /estado responde { hay: false }, no 403)
 //   GET  /api/orlant/equidad/resumen     -> conteos para «Cargar bases» (quien carga)
 //   POST /api/orlant/equidad/cargas/:grupo -> reemplaza esa base (quien carga)
 //   PUT  /api/orlant/equidad/entidades   -> lista de entidades pólizas / prepagadas (quien carga)
@@ -49,10 +50,13 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
   res.json(EQ.estado(db));
 }));
 
-// Lentitud 04/12 (parte 2): ¿se muestra la pestaña? Solo sí o no (mismo permiso que /estado), sin las citas.
+// Lentitud 04/12 (parte 2): ¿se muestra la pestaña? Solo sí o no, sin las citas. 10/12: quien abre el tablero de
+// ORLANT pero no ve Equidad (la cuenta cliente con la opción apagada) recibe { hay: false } en vez de un 403 que
+// salía como error en la consola del navegador; no dice si hay citas. Sin acceso a ORLANT, 403 como antes.
 router.get(BASE + '/hay', requireActor, h((req, res) => {
-  if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso a Equidad profesionales' });
-  res.json({ hay: EQ.hayCitas(db) });
+  if (puedeVer(req.actor)) return res.json({ hay: EQ.hayCitas(db) });
+  if (isFullAdmin(req.actor) || campaignAccess(req.actor, EQ.CAMPANA)) return res.json({ hay: false });
+  return res.status(403).json({ error: 'Sin acceso a Equidad profesionales' });
 }));
 
 router.get(BASE + '/resumen', requireActor, soloCarga, h((req, res) => res.json(EQ.resumen(db))));

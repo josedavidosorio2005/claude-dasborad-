@@ -391,8 +391,6 @@ function nombresDeSkill(cuerpo) {
   }
   return [...nombres].sort();
 }
-// Fase N22 (revisión de Edwin, 01/12/2026): «ID · nombre» de cada skill (skill_id y skill_name, nada más de la fila),
-// para ver si hay otra skill con el mismo nombre o un ID que no estamos sumando. Únicos, ordenados, con tope.
 // Diagnóstico (pedido del usuario, 09/12/2026: el ASA de HLM Castilla del 07/12 llegó vacío): la FORMA de los tiempos
 // de cada skill (asa, ata), con cada dígito tapado como «9» y cualquier letra como «x». Nunca el valor. Máximo 50 filas.
 function formasDeTiempos(cuerpo) {
@@ -413,6 +411,8 @@ function formasDeTiempos(cuerpo) {
   }
   return out;
 }
+// Fase N22 (revisión de Edwin, 01/12/2026): «ID · nombre» de cada skill (skill_id y skill_name, nada más de la fila),
+// para ver si hay otra skill con el mismo nombre o un ID que no estamos sumando. Únicos, ordenados, con tope.
 function skillsConId(cuerpo) {
   const data = Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [];
   const out = new Set();
