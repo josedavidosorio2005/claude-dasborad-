@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.3 — 10/12/2026
+
+- **Wolkvox: tiempos de espera de 1.000 segundos o más.** Wolkvox los manda con coma de miles («1,234.56») y la
+  plataforma los dejaba vacíos. Ahora se leen. Por eso la espera de Hospital La María Castilla del 7/12 había quedado
+  vacía.
+
 ## 1.347.2 — 10/12/2026
 
 - **Wolkvox, «Probar»:** ahora muestra cómo viene escrito el tiempo de espera (ASA) de cada línea, sin mostrar el valor.

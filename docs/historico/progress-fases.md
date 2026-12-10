@@ -25804,3 +25804,20 @@ cliente). Lo que ve el cliente es lo mismo: la pestaña sigue oculta.
 
 **Pruebas.** `lentitud2-04dic-hay-equidad-sta.test.js`: el cliente de ORLANT recibe `200 { hay: false }`, el de otra
 campaña 403 y sin sesión 401; `/estado` del cliente, 403.
+
+PR: #1124 (mergeado; desplegado, 1.347.2 en `/api/health`).
+
+## 10/12/2026 (jueves): HLM — el ASA de Castilla llegaba con coma de miles (v1.347.3)
+
+**«Probar» (1 consulta, OK del usuario).** `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA», con la sesión del
+usuario en Brave: HTTP 200, 5 filas (skills 4015, 4032, 4033, 4085 y 4316). La forma del `asa` (sin valores): 4032
+(LINEA ENTRADA, la de Castilla) y 4033 llegan como «9,999.99»; las demás, «9.99». Nunca `skill_7`.
+
+**Causa.** `aSegundos` solo leía «999.99» o «hh:mm:ss»; con la coma de miles daba NaN y `convertirFila` dejaba el ASA
+vacío (y con él la espera, que sale del ASA).
+
+**Qué se hizo.** `aSegundos` acepta además la coma de miles exacta (`^\d{1,3}(,\d{3})+(\.\d+)?$`); una coma decimal
+(«7,83») u otra forma sigue sin leerse. Vale para todas las operaciones (antes un tiempo de 1.000 s o más quedaba vacío
+en cualquiera). No se volvió a consultar el 07/12: queda vacío hasta una nueva prueba o la corrida de las 7:00.
+
+**Pruebas.** `server/tests/hlm-asa-miles-10dic.test.js` (3).
