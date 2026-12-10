@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.2 — 10/12/2026
+
+- **Wolkvox, «Probar»:** ahora muestra cómo viene escrito el tiempo de espera (ASA) de cada línea, sin mostrar el valor.
+  Sirve para averiguar por qué el ASA de Hospital La María Castilla del 7/12 llegó vacío.
+
 ## 1.347.1 — 10/12/2026
 
 - **ORLANT: la cuenta del cliente ya no ve un error de permiso al abrir el tablero.** La pregunta de si se muestra

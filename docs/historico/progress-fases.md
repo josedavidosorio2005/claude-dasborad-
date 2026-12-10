@@ -25532,6 +25532,25 @@ exigía `WOLKVOX_HLM_REAL_ACTIVO=1`.
 - el programador sigue apagado;
 - la ruta rechaza hoy, el día junto con `mes` y otra campaña.
 
+**#1123 en producción.** CI verde a las 15:35. El usuario re-subió el token de HLM (el primero tenía un salto de
+línea interno: «configurado: no») y se relanzó el deploy a las 15:47. Después, las dos sedes dicen «configurado: sí».
+
+**Prueba del 07/12 (opción B: diciembre no tenía nada cargado a mano para comparar).**
+- Castilla (15:49) y Sede 33 (15:59): 2 consultas cada una, con respaldo, sin WhatsApp ni `skill_7`.
+- Castilla: 461 recibidas, 276 contestadas, 185 abandonadas, **ASA vacío**, AHT 209.
+- Sede 33: 83 recibidas, 82 contestadas, 1 abandonada, ASA 7,83, AHT 138.
+- 428 llamadas de salida fuera, sin sede.
+
+---
+
+## 09/12/2026 (miércoles), 16:20: diagnóstico del ASA vacío (v1.342.1; sale como v1.347.2)
+
+Con `asa` en un formato que el lector no acepta, `convertirFila` lo deja vacío; nunca lo inventa. Para saber cuál es el
+formato sin ver valores, «Probar» de `skill_1` devuelve `formasTiempos`: la forma de `asa` y `ata` de cada skill
+(dígitos como «9», letras como «x»), máximo 50 filas.
+
+**Pruebas.** `server/tests/hlm-asa-forma-09dic.test.js` (2).
+
 ---
 
 ## 10/12/2026 (jueves): ORLANT nuevo, fase 1 — Tráfico inbound de llamadas (v1.343.0)
