@@ -25532,3 +25532,39 @@ exigía `WOLKVOX_HLM_REAL_ACTIVO=1`.
 - el programador sigue apagado;
 - la ruta rechaza hoy, el día junto con `mes` y otra campaña.
 
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 1 — Tráfico inbound de llamadas (v1.343.0)
+
+**Pedido del usuario.** Edwin entregó `Plataforma_Llamadas_Orlant.html` (fuera del repo; trae datos reales embebidos:
+no se copió ni se imprimió, solo se leyó su estructura y sus fórmulas). Construir el «ORLANT nuevo» igual en contenido
+y cálculos, con nuestro diseño, y un botón «Nuevo» en el ORLANT actual para los mismos roles (cliente incluido). Plan
+aprobado por el usuario el 10/12, con estas decisiones:
+- Ocupación: la de la plataforma (Σ ocupado ÷ Σ base, aprobada por Edwin el 03/12).
+- TMO (AHT del CDR), talk (`inbound` + «otro») y festivos (se muestran como llegan): lo nuestro, hasta que Edwin diga otra cosa.
+- ACW: guardarlo desde hoy en la corrida de las 7:00, sin consultas extra. ⛔ Sin el histórico (unas 105 consultas).
+- Fuera por ahora: confirmaciones (HistIVR), inasistencia por día, anticipación de agendas, Administrativo y Cargar datos.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` + `GET /api/orlant/nuevo/datos` (solo lectura; permiso = `campaignAccess(ORLANT)`, como
+  abrir el tablero; la cuenta de cliente recibe «Asesor N» con un solo mapa para todo el tablero). Trae:
+  - Flujo de los 3 skills de entrada (`skillFlujoOrlant`);
+  - CDR de entrada agrupado por skill, día y tipificación (todo menos `outbound_ma`: `inbound` + «otro»);
+  - ocupación por asesor y día, y agendas por día, línea y asesor.
+- `server/ocupacion.js`: `wolkvox_ocupacion` (y su respaldo) guardan además `acwSeg` (`acw_time`) y `llamadas`
+  (`calls`) de la misma respuesta de `agent_1`. Los días de antes quedan en NULL (sin dato, nunca 0).
+- `public/js/orlant-nuevo-logic.js` (cálculos del HTML, probados en Node) y `public/js/orlant-nuevo.js` +
+  `public/css/orlant-nuevo.css` (solo tokens).
+  - Filtros (línea, año, meses, día, desde, hasta) y botones rápidos (Todas / 3P / General = General + Régimen).
+  - 9 tarjetas con meta y «Cumple / No cumple» en texto; clic = indicador por día (total o por línea, % o cantidad).
+  - Flujo (entrantes y atendidas + NS 20 s con la meta), tabla por día y línea ordenable con Excel.
+  - «Ver más»: motivos (10 primeros + «Otros»), ACW promedio y talk promedio.
+  - Un dato que no llegó no pesa como 0 en los promedios.
+- Botón «Nuevo» (`gd-nuevo-btn`) en la cabecera del tablero, solo en ORLANT. El ORLANT de siempre no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f1.test.js` (9), con datos inventados: ACW y llamadas de `agent_1` (y el
+respaldo), los 3 skills y la entrada `inbound` + «otro», seudónimos del cliente, permisos (admin y cliente 200, sin
+ORLANT 403, sin sesión 401), fórmulas del HTML, filtros, botón y CSS sin colores. Se ajustaron la matriz de acceso
+(Fase 118) y el conteo de logos (11 módulos). Suite completa en verde. Revisión local en Brave (base temporal, datos
+inventados) a 1440 claro y oscuro y 375 px: sin errores de JavaScript.
+

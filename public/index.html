@@ -35,6 +35,7 @@
 <!-- Fase 345: la paleta (series, botones, acento) vive solo en paleta.css; va antes de styles.css. -->
 <link rel="stylesheet" href="css/paleta.css">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/orlant-nuevo.css">
 </head>
 <body>
 
@@ -1057,6 +1058,8 @@
         <button class="aurora-close hidden" id="gd-cambiar-sede-btn" type="button" aria-label="Cambiar sede" title="Cambiar sede" onclick="gdCambiarSede()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg> <span class="gd-btn-txt">Cambiar sede</span></button>
         <!-- Fase 355: PDF del mes (Hospital La María: cada sede y «Datos anteriores»; ADMIN, REPORTES y cliente). -->
         <button class="aurora-close hidden" id="gd-reporte-pdf-btn" type="button" aria-haspopup="dialog" aria-label="Exportar PDF del mes" onclick="reportePdfAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-file-text"></use></svg> <span class="gd-btn-txt">Exportar PDF</span></button>
+        <!-- ORLANT nuevo (10/12/2026): abre el tablero nuevo de ORLANT (orlant-nuevo.js). Solo se muestra en ORLANT; el servidor exige el mismo permiso que ORLANT. -->
+        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el ORLANT nuevo" onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
         <button class="aurora-close" id="gd-export-btn" aria-label="Exportar" aria-haspopup="menu" aria-expanded="false" onclick="exportGenericDashboard()"><svg class="icono gd-icono-movil" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg><span class="gd-btn-txt">Exportar</span></button>
         <!-- Fase 155: tema claro/oscuro dentro del tablero (el modal tapa la barra de arriba). Mismo mecanismo (theme.js): la clase theme-toggle lo sincroniza. -->
         <button class="aurora-close theme-toggle gd-tema-btn" id="gd-tema-btn" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
@@ -1070,6 +1073,27 @@
     <div class="aurora-kpis" id="gd-kpis"></div>
     <div class="aurora-tabs" id="gd-tabs"></div>
     <div id="gd-panels"></div>
+  </div>
+</div>
+
+<!-- ══ ORLANT NUEVO (10/12/2026): el tablero de Edwin con el diseño de la plataforma (orlant-nuevo.js). Lo ven los mismos que ven ORLANT. ══ -->
+<div role="dialog" aria-modal="true" aria-labelledby="on-title" id="on-overlay">
+  <div id="on-modal">
+    <div class="aurora-header">
+      <div>
+        <img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="on-title">ORLANT</h2>
+        <div class="aurora-sub" id="on-sub">Plataforma de llamadas · datos de Wolkvox (7:00) y cargas de la plataforma</div>
+      </div>
+      <div class="gd-header-derecha">
+        <div class="gd-header-acciones on-acciones">
+          <button class="aurora-close theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+          <button class="aurora-close" type="button" onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+          <button class="aurora-close" id="on-cerrar-btn" type="button" onclick="closeOrlantNuevo()">X Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="on-host"></div>
+    <span class="sr-only" tabindex="0">Fin del ORLANT nuevo</span>
   </div>
 </div>
 
@@ -2428,6 +2452,8 @@
 <script src="js/orlant-sta-app.js"></script>
 <script src="js/orlant-sta.js"></script>
 <script src="js/orlant-tablero.js"></script>
+<script src="js/orlant-nuevo-logic.js"></script>
+<script src="js/orlant-nuevo.js"></script>
 <script src="js/orlant-sta-dashboard.js"></script>
 <script src="js/orlant-equidad-app.js"></script>
 <script src="js/orlant-equidad.js"></script>
