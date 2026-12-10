@@ -7,6 +7,24 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.343.0 — 10/12/2026
+
+- **ORLANT nuevo: botón «Nuevo» en el tablero de ORLANT.** Abre el tablero de llamadas de Edwin dentro de la
+  plataforma, con su contenido y sus cálculos, pero con el diseño de la plataforma. Lo ven los mismos que hoy ven
+  ORLANT, también el cliente. El ORLANT de siempre no cambia.
+- Esta primera parte trae el **Tráfico inbound de llamadas**, con datos reales de Wolkvox (corrida de las 7:00) y de
+  las cargas de la plataforma:
+  - **Filtros:** línea, año, meses, día y fechas. **Botones rápidos:** Todas, Línea 3P y Línea General (General +
+    Regímenes Especiales).
+  - **9 tarjetas:** llamadas recibidas, nivel de servicio a 20 s (meta 80 %), nivel de atención, tasa de agenda,
+    abandono (meta máx. 5 %), TMO, ASA, ocupación (meta 75–85 %) y número de asesores. Al hacer clic en una, se ve
+    por día.
+  - Gráfica del flujo de llamadas, tabla por día y línea (con Excel) y **«Ver más»**: motivo de llamadas, ACW
+    promedio y talk promedio.
+- **ACW:** desde hoy se guarda en la corrida de las 7:00 (sin consultas nuevas a Wolkvox). Los días anteriores no
+  tienen este dato.
+- Para el cliente, los asesores aparecen como «Asesor 1, 2…».
+
 ## 1.342.0 — 09/12/2026
 
 - **Hospital La María por API: prueba de un solo día, sin encender la consulta automática.** El administrador puede

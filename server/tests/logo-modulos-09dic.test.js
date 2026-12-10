@@ -39,5 +39,6 @@ test('las imágenes existen y no se tocó el HTML de Edwin de Gestión STA', () 
   for (const f of ['logo-horizontal-blanco.png', 'logo-horizontal-blanco@2x.png', 'logo-horizontal-color.png', 'logo-horizontal-color@2x.png']) {
     assert.ok(fs.existsSync(path.join(PUB, 'img', 'marca', f)), f);
   }
-  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 10);
+  // 10 del 09/12 + el ORLANT nuevo (10/12/2026), que también lleva el logo (regla de Edwin: todos los módulos).
+  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 11);
 });

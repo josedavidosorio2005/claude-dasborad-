@@ -311,6 +311,10 @@ asumir en qué quedó una fase anterior.
     OC3, tiempo ocupado (entrante + saliente + ACW) y base (conectado − auxiliares) para la fórmula de Wolkvox
     (`wolkvox_ocupacion`, respaldo por día en `wolkvox_ocupacion_respaldo`). La cédula (`agent_dni`) y lo demás se
     descartan en memoria.
+  - **ACW y llamadas (autorización escrita del usuario, 10/12/2026, ORLANT nuevo):** de la MISMA respuesta diaria de
+    `agent_1` se guardan también `acw_time` (`acwSeg`) y `calls` (`llamadas`), para el «ACW promedio». Sin consultas
+    nuevas, solo desde el 10/12/2026. ⛔ El histórico (reconsultar `agent_1` día por día, unas 105 consultas) NO está
+    autorizado: necesita OK nuevo.
   - Se enciende añadiendo `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).
   - **Diagnóstico (OK del usuario, 02/12/2026, Fase OC2):** 1 consulta de `agent_1` del mes completo (como el informe
     de Edwin), sin guardar, para comparar la OCCUPANCY de Wolkvox con el tablero (`POST /wolkvox/diagnostico-ocupacion`,

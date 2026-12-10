@@ -173,6 +173,9 @@ declarar(['GET /historial', 'GET /historial/total' /* 25/11: el número de la ta
 declarar(['GET /orlant/tablero'], 'admin');
 // Fase N6 (23/11/2026): mapa de skills de ORLANT a línea, solo el administrador completo.
 declarar(['GET /orlant/skills-linea', 'PUT /orlant/skills-linea'], 'admin');
+// ORLANT nuevo (10/12/2026): los mismos que ven el tablero de ORLANT (admin, cliente_ORLANT o campana_ORLANT, también la
+// cuenta de cliente, con seudónimos). Campaña fija (sin query): probado rol por rol en orlant-nuevo-f1.test.js.
+declarar(['GET /orlant/nuevo/datos'], 'skip');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');
