@@ -25845,3 +25845,23 @@ PR: #1131 (mergeado; desplegado, 1.347.3 en `/api/health`).
 - Una pestaña abierta ANTES de este deploy no tiene todavía este aviso: esa vez hay que recargar a mano.
 
 **Pruebas.** `server/tests/version-nueva-10dic.test.js` (4).
+
+PR: #1132 (mergeado a las 13:21, después de la ventana de 12:40–13:20).
+
+## 10/12/2026 (jueves): revisión del ORLANT nuevo en producción (solo lectura) y Agendas con la traducción (v1.347.5)
+
+**Revisión (Brave, sesión del usuario, solo GET; el script bloqueaba cualquier otra petición y no bloqueó ninguna).**
+Noviembre y 1–9 de diciembre contra el ORLANT de siempre: recibidas, contestadas, abandonadas, ASA, TMO, ocupación de
+llamadas y de WhatsApp, total de agendas y Calidad, iguales. NS 20 s (nov 80,6 % contra 78,5 %; dic 75,3 % contra
+66,8 %) e inasistencia (nov 9,43 % contra 7,47 %) cambian por fórmula: el nuevo usa la del HTML de Edwin (NS ponderado
+por recibidas; inasistencia sin canceladas). **Decisión del usuario (10/12): el nuevo se queda con las del HTML; el viejo
+no cambia.** Sin NaN, «undefined» ni errores de consola en 1440 y 375 px; filtros y «Ver más» funcionan. Tiempos: abrir
+1,5 s en frío y 0,9 s en caliente; WhatsApp ~1,3 s por cambio; Agendas y Calidad ~0,5 s.
+
+**Error encontrado.** Agendas mostraba «1 asesor que agenda» y todo como 3P: con la base cruda, el asesor guardado es el
+usuario y la línea no viene en el archivo. **Arreglo (OK del usuario):** `agendasPorDia` y `agendasPor`
+(`server/orlant-nuevo.js`) leen de `AGENDAS_FUENTE` con `agendasWhereClausulas`, la misma traducción de la pestaña
+Agendas (usuario -> asesor, código de entidad -> línea, código de sede -> nombre; el formato anterior, con alias).
+
+**Pruebas.** `server/tests/orlant-nuevo-agendas-cruda-10dic.test.js` (3): asesor y línea traducidos, mismos totales por
+línea que `agendasPorLinea`, asesores que agendan y sede con su nombre.

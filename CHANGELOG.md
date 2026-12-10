@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.347.5 — 10/12/2026
+
+- **ORLANT nuevo, Agendas:** ahora muestra todos los asesores que agendan y la línea General. Antes salía «1 asesor» y
+  todo como 3P, porque con la base cruda de agendas no traducía el usuario al asesor ni el código de entidad a la línea.
+  Ahora usa la misma traducción que la pestaña Agendas de siempre (Administrativo › Usuarios y Entidades), y la sede
+  sale con su nombre.
+- También se corrige la tarjeta «Número de asesores» de Llamadas.
+
 ## 1.347.4 — 10/12/2026
 
 - **ORLANT: el botón «Nuevo» sale apenas se abre el tablero**, sin esperar a que carguen todos los datos. Lo ven

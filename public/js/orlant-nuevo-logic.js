@@ -10,8 +10,8 @@
 //  - Un dato que no llegó (NS, ASA, AHT de un día) no cuenta como 0: el promedio se pondera solo con los días que lo traen.
 //  - WhatsApp (fase 2): la ocupación es la de la plataforma (decisión del 07/12/2026) y el TMO sale del tramo de cada chat
 //    con el asesor que ya guarda esa ocupación (TIME_ON_AGENT de chat_1), con la cola de su tipificación.
-//  - Agendas (fase 3): la línea de cada cita es la del archivo (TIPO DE LINEA), no la de Administrativo › Entidades, así
-//    que no hay «Particular». Inasistencia: la base es mensual y sin línea (un día o un rango toman el mes completo).
+//  - Agendas (fase 3): asesor y línea los mismos de la pestaña Agendas (base cruda: usuario y código de entidad; formato
+//    anterior: los del archivo), sin «Particular». Inasistencia: la base es mensual y sin línea (un día o un rango toman el mes completo).
 //  - Calidad (fase 4): el HTML de llamadas no la trae; es la pestaña Calidad de ORLANT (los monitoreos de la plataforma).
 'use strict';
 
