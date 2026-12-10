@@ -71,8 +71,18 @@ async function openOrlantNuevo() {
   await onCargar();
   var c = document.getElementById('on-cerrar-btn'); if (c) c.focus();
 }
+// Revisión del 10/12/2026: un desplegable (Línea, Mes, Meses y Asesor de Calidad) que quedó abierto no debe seguir
+// abierto al volver a abrir el tablero, al cambiar de sección ni al tocar fuera de él. Abierto, sí se queda mientras se
+// marcan varias casillas (el tablero se vuelve a pintar con cada una).
+function onCerrarDesplegables(excepto) {
+  Object.keys(_on.abiertos).forEach(function (k) { if (k !== excepto) _on.abiertos[k] = false; });
+  if (typeof document === 'undefined') return;
+  var host = document.getElementById('on-host');
+  if (host) Array.prototype.forEach.call(host.querySelectorAll('details.on-dd[open]'), function (d) { if (d.dataset.onDd !== excepto) d.open = false; });
+}
 function closeOrlantNuevo() {
   _on.abierto = false;
+  onCerrarDesplegables();
   var d = document.getElementById('on-vermas-dlg'); if (d && d.open) d.close();
   var dc = document.getElementById('on-cal-dlg'); if (dc && dc.open) dc.close();
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
@@ -1013,6 +1023,11 @@ function _onEventos(host) {
   host.addEventListener('toggle', function (ev) {
     var t = ev.target; if (t && t.dataset && t.dataset.onDd) _on.abiertos[t.dataset.onDd] = t.open;
   }, true);
+  // Tocar fuera de un desplegable lo cierra (dentro, se puede marcar varias casillas).
+  host.addEventListener('click', function (ev) {
+    var dd = ev.target && ev.target.closest ? ev.target.closest('details.on-dd') : null;
+    onCerrarDesplegables(dd ? dd.dataset.onDd : undefined);
+  }, true);
   // Tab dentro de una ventana del tablero (Calidad, «Más indicadores»): da la vuelta dentro de ella. El atajo global
   // (motion-helpers.js) da la vuelta en el tablero entero, que queda detrás e inerte mientras la ventana está abierta.
   host.addEventListener('keydown', function (ev) {
@@ -1052,6 +1067,7 @@ function _onEventos(host) {
     var b = ev.target.closest('button'); if (!b || !host.contains(b)) return;
     var ds = b.dataset;
     if (ds.onSeccion) {
+      onCerrarDesplegables();
       _on.seccion = ds.onSeccion;
       if (_on.seccion === 'agendas' && _on.canal !== 'call') onCambiarCanal('call', true); // como el HTML: Agendas usa las líneas de llamadas
       else if (_on.seccion === 'inbound' && _on.datos) _onAnioValido(); // el año elegido en Agendas puede no tener Flujo
@@ -1161,6 +1177,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill };
 }
