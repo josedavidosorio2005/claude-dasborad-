@@ -8,6 +8,8 @@
 //  - Ocupación: la de la plataforma (Σ ocupado ÷ Σ base de agent_1, fórmula de Wolkvox), aprobada por Edwin el 03/12.
 //  - Domingos y festivos: se muestran tal como llegan (el HTML los quita).
 //  - Un dato que no llegó (NS, ASA, AHT de un día) no cuenta como 0: el promedio se pondera solo con los días que lo traen.
+//  - WhatsApp (fase 2): la ocupación es la de la plataforma (decisión del 07/12/2026) y el TMO sale del tramo de cada chat
+//    con el asesor que ya guarda esa ocupación (TIME_ON_AGENT de chat_1), con la cola de su tipificación.
 'use strict';
 
 var ON_METAS = { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 };
@@ -46,6 +48,28 @@ function onLineasAgenda(sel) {
   return o;
 }
 
+// Colas de WhatsApp (fase 2): nombre en pantalla como el HTML, orden fijo y cuáles son de entrada (sin Confirmaciones).
+function _onNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+var ON_COLA_NOMBRE = { 'WHATSAPP ORLANT 3P': 'WhatsApp 3P', 'WHATSAPP ORLANT GENERAL': 'WhatsApp General', 'WHATSAPP AUDIFONOS': 'WhatsApp Audífonos',
+  'WHATSAPP FONOAUDIOLOGIA': 'WhatsApp Fonoaudiología', 'WHATSAPP FONIATRIA': 'WhatsApp Foniatría', CONFIRMACIONES: 'Confirmaciones' };
+var ON_COLA_ORDEN = ['WHATSAPP ORLANT 3P', 'WHATSAPP ORLANT GENERAL', 'WHATSAPP AUDIFONOS', 'WHATSAPP FONOAUDIOLOGIA', 'WHATSAPP FONIATRIA', 'CONFIRMACIONES'];
+function onNombreCola(s) {
+  var n = ON_COLA_NOMBRE[_onNorm(s)];
+  return n || String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
+}
+function onOrdenColas(lista) {
+  var pos = function (s) { var i = ON_COLA_ORDEN.indexOf(_onNorm(s)); return i === -1 ? 99 : i; };
+  return lista.slice().sort(function (a, b) { return pos(a) - pos(b) || String(a).localeCompare(String(b)); });
+}
+function onColaEntrada(s) { var n = _onNorm(s); return n.indexOf('WHATSAPP') !== -1 && n.indexOf('CONFIRMACION') === -1 && n.indexOf('SALIDA') === -1; }
+// Nombre de una línea según el canal ('call' o 'wpp').
+function onNombreLinea(s, canal) { return canal === 'wpp' ? onNombreCola(s) : onNombreSkill(s); }
+// Motivo como el HTML: «_» por espacio y «-» / «---» = «Sin tipificar».
+function onNombreMotivo(m) {
+  var t = String(m == null ? '' : m).trim();
+  return t === '' || t === '-' || t === '---' ? 'Sin tipificar' : t.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 // ¿La fecha entra en los filtros de fecha? (año, meses, día, desde, hasta). `dia` es «AAAA-MM-DD» (con un mes
 // elegido) o el número de día «7» (con varios meses), como el HTML.
 function onFechaOk(d, f) {
@@ -64,18 +88,20 @@ function onFiltrarFlujo(call, f) {
 
 // Agregado del Flujo (fórmulas del HTML): NS ponderado por recibidas, ASA y AHT por contestadas, ATA por abandonadas.
 function onAgregar(rows) {
-  var t = { i: 0, a: 0, b: 0, dias: {} };
+  // `b` puede no venir (WhatsApp cargado a mano sin abandonados): el abandono sale solo de las filas que lo traen.
+  var t = { i: 0, a: 0, b: 0, iB: 0, hayB: false, dias: {} };
   var p = { n10: [0, 0], n20: [0, 0], n30: [0, 0], asa: [0, 0], ata: [0, 0], aht: [0, 0] };
   var suma = function (k, v, w) { if (v != null && isFinite(v) && w > 0) { p[k][0] += v * w; p[k][1] += w; } };
   (rows || []).forEach(function (r) {
-    t.i += r.i; t.a += r.a; t.b += r.b; t.dias[r.d] = 1;
+    t.i += r.i; t.a += r.a; t.dias[r.d] = 1;
+    if (r.b != null) { t.b += r.b; t.iB += r.i; t.hayB = true; }
     suma('n10', r.n10, r.i); suma('n20', r.n20, r.i); suma('n30', r.n30, r.i);
     suma('asa', r.asa, r.a); suma('aht', r.aht, r.a); suma('ata', r.ata, r.b);
   });
   var pr = function (k) { return p[k][1] ? p[k][0] / p[k][1] : null; };
   return {
-    i: t.i, a: t.a, b: t.b, dias: Object.keys(t.dias).length,
-    pa: t.i ? t.a / t.i * 100 : null, pb: t.i ? t.b / t.i * 100 : null,
+    i: t.i, a: t.a, b: t.hayB ? t.b : null, dias: Object.keys(t.dias).length,
+    pa: t.i ? t.a / t.i * 100 : null, pb: t.iB ? t.b / t.iB * 100 : null,
     n10: pr('n10'), n20: pr('n20'), n30: pr('n30'), asa: pr('asa'), ata: pr('ata'), aht: pr('aht'),
     // Atendidas en ≤ 20 s (cantidad), como el HTML: NS 20 s × recibidas.
     a20: p.n20[1] ? p.n20[0] / 100 : null,
@@ -154,6 +180,77 @@ function onAcw(ocu, f) {
   };
 }
 
+// ── WhatsApp (fase 2) ──
+// Claves cola|día de las filas elegidas (los indicadores del CDR y de los tiempos se cruzan por cola y día, como el HTML).
+function _onClaves(rows) { var c = {}; (rows || []).forEach(function (r) { c[r.s + '|' + r.d] = 1; }); return c; }
+// Tiempo hasta contestar: chats atendidos en 0–3 min (a), 3–5 min (b) y más de 5 min (c).
+function onRespuesta(rows, wans) {
+  var c = _onClaves(rows), o = { a: 0, b: 0, c: 0 };
+  (wans || []).forEach(function (w) { if (c[w[0] + '|' + w[1]]) { o.a += w[2]; o.b += w[3]; o.c += w[4]; } });
+  o.n = o.a + o.b + o.c;
+  return o;
+}
+// TMO de WhatsApp = Σ tiempo del chat con el asesor ÷ chats con tiempo (sin los de 24 h o más). Sin chats: null.
+function onTmoWa(rows, tmw) {
+  var c = _onClaves(rows), o = { n: 0, s: 0, x: 0 }, hay = false;
+  (tmw || []).forEach(function (t) { if (c[t[0] + '|' + t[1]]) { hay = true; o.n += t[2]; o.s += t[3]; o.x += t[4]; } });
+  if (!hay) return null;
+  o.promedio = o.n ? o.s / o.n : null;
+  return o;
+}
+// Número de asesores (WhatsApp) = asesores distintos que tipificaron agendas en el CDR de WhatsApp esos días y colas.
+// Si hay CDR pero ninguna agenda, 0; sin CDR, null (como el HTML).
+function onAsesoresWa(rows, motw, agw) {
+  var c = _onClaves(rows), hay = false, as = {};
+  (motw || []).forEach(function (m) { if (c[m[0] + '|' + m[1]]) hay = true; });
+  if (!hay) return null;
+  (agw || []).forEach(function (g) { if (c[g[0] + '|' + g[1]]) as[String(g[2]).trim().toUpperCase()] = 1; });
+  return Object.keys(as).length;
+}
+// Ocupación de WhatsApp (la de la plataforma: ocupacionWhatsappAgregar de trafico-logic.js) con los filtros de fecha.
+function _onTLWa() {
+  if (typeof ocupacionWhatsappAgregar === 'function') return { ocupacionWhatsappAgregar: ocupacionWhatsappAgregar };
+  if (typeof require === 'function') return require('./trafico-logic.js');
+  return null;
+}
+function onOcupacionWa(ocw, f) {
+  var L = _onTLWa();
+  var filas = (ocw || []).filter(function (o) { return onFechaOk(o.d, f); }).map(function (o) { return { fecha: o.d, agente: o.n, waSeg: o.wa, baseSeg: o.base }; });
+  if (!filas.length || !L) return null;
+  var r = L.ocupacionWhatsappAgregar(filas, {});
+  if (r.promedio == null) return null;
+  var porAs = r.porAsesor.map(function (a) {
+    var del = filas.filter(function (x) { return x.agente === a.agente; });
+    var s = function (k) { return del.reduce(function (t, x) { return t + (Number(x[k]) || 0); }, 0); };
+    return { agente: a.agente, dias: a.dias, ocupacion: a.promedio, waSeg: s('waSeg'), baseSeg: s('baseSeg') };
+  }).filter(function (a) { return a.ocupacion != null; }).sort(function (a, b) { return b.ocupacion - a.ocupacion; });
+  return { promedio: r.promedio, porAsesor: porAs };
+}
+// «Chats abiertos al mismo tiempo»: filas del servidor [día, asesor, Σ chats × s, s con al menos 1, máximo] con los
+// filtros de fecha. Promedio = Σ ÷ tiempo con al menos un chat abierto; máximo = el mayor del periodo.
+function onSimultaneos(sim, f, porMes) {
+  if (!sim) return null;
+  var A = {}, P = {}, acc = 0, tot = 0, mx = 0, mxA = '', mxD = '';
+  (sim.filas || []).forEach(function (r) {
+    if (!onFechaOk(r[0], f) || !(r[3] > 0)) return;
+    var a = A[r[1]] = A[r[1]] || { agente: r[1], acc: 0, tot: 0, mx: 0, mxD: '' };
+    a.acc += r[2]; a.tot += r[3]; if (r[4] > a.mx) { a.mx = r[4]; a.mxD = r[0]; }
+    var k = porMes ? r[0].slice(0, 7) : r[0];
+    var p = P[k] = P[k] || { periodo: k, acc: 0, tot: 0, mx: 0, mxA: '' };
+    p.acc += r[2]; p.tot += r[3]; if (r[4] > p.mx) { p.mx = r[4]; p.mxA = r[1]; }
+    acc += r[2]; tot += r[3];
+    if (r[4] > mx) { mx = r[4]; mxA = r[1]; mxD = r[0]; }
+  });
+  if (!tot) return null;
+  var chats = (sim.chats || []).reduce(function (t, c) { return onFechaOk(c[0], f) ? t + c[1] : t; }, 0);
+  return {
+    promedio: acc / tot, maximo: mx, maxAsesor: mxA, maxDia: mxD, chats: chats, segundos: tot,
+    serie: Object.keys(P).sort().map(function (k) { var p = P[k]; return { periodo: k, promedio: p.acc / p.tot, maximo: p.mx, maxAsesor: p.mxA }; }),
+    porAsesor: Object.keys(A).map(function (k) { var a = A[k]; return { agente: a.agente, promedio: a.acc / a.tot, maximo: a.mx, maxDia: a.mxD, segundos: a.tot }; })
+      .sort(function (x, y) { return y.promedio - x.promedio; }),
+  };
+}
+
 // CDR de entrada filtrado por skills y fechas: [skill, día, tipificación, n, n con duración, segundos].
 function onFiltrarCdr(mot, f, skills) {
   var sk = skills || f.lineas;
@@ -175,7 +272,7 @@ function onTalk(mot, f, porMes) {
 function onMotivos(mot, f, skills, top) {
   top = top || 10;
   var cnt = {};
-  onFiltrarCdr(mot, f, skills).forEach(function (m) { var k = String(m[2] == null ? '' : m[2]).trim() || '-'; cnt[k] = (cnt[k] || 0) + m[3]; });
+  onFiltrarCdr(mot, f, skills).forEach(function (m) { var k = onNombreMotivo(m[2]); cnt[k] = (cnt[k] || 0) + m[3]; });
   var lista = Object.keys(cnt).map(function (k) { return { motivo: k, n: cnt[k] }; }).sort(function (a, b) { return b.n - a.n || a.motivo.localeCompare(b.motivo); });
   var total = lista.reduce(function (t, x) { return t + x.n; }, 0);
   var arriba = lista.slice(0, top), resto = lista.slice(top);
@@ -197,15 +294,41 @@ var ON_METRICAS = {
   aht: { t: 'TMO / AHT', tipo: 't', sub: 'Tiempo medio de operación (CDR de entrada)' },
   asa: { t: 'ASA', tipo: 't', sub: 'Velocidad media de respuesta' },
   ase: { t: 'Número de asesores', tipo: 'n', sub: 'Asesores distintos que registraron agendas' },
+  // WhatsApp (fase 2)
+  r3: { t: 'Atendidas de 0 a 3 min', tipo: 'p', sub: 'Chats atendidos en 3 min o menos ÷ atendidos con tiempo (ANSWER_TIME)', cant: 'w', cantT: 'Chats de 0 a 3 min' },
+  r35: { t: 'Atendidas de 3 a 5 min', tipo: 'p', sub: 'Chats atendidos entre 3 y 5 min ÷ atendidos con tiempo (ANSWER_TIME)', cant: 'w', cantT: 'Chats de 3 a 5 min' },
+  r5: { t: 'Atendidas en más de 5 min', tipo: 'p', sub: 'Chats atendidos en más de 5 min ÷ atendidos con tiempo (ANSWER_TIME)', cant: 'w', cantT: 'Chats de más de 5 min' },
+  tmow: { t: 'TMO', tipo: 't', sub: 'Promedio del tiempo del chat con el asesor (TIME_ON_AGENT) · sin chats abiertos 24 h o más' },
 };
-function onValorDia(key, rows, datos, sel, unidad) {
+// Textos que cambian con el canal.
+var ON_METRICAS_WA = {
+  i: { t: 'Chats recibidos' },
+  pa: { sub: 'Contestados ÷ recibidos', cantT: 'Contestados' },
+  tag: { sub: 'Agendas del CDR de WhatsApp (AGENDADA_InConexion, AGENDADA_InConexion_2, AGENDA_NUTRICION) ÷ atendidos' },
+  pb: { sub: 'Abandonados ÷ recibidos · meta máx. 5 %', cantT: 'Abandonados' },
+  ase: { sub: 'Asesores distintos que tipificaron agendas en el CDR de WhatsApp' },
+};
+function onMetrica(key, canal) {
+  var M = ON_METRICAS[key];
+  if (!M) return null;
+  return canal === 'wpp' && ON_METRICAS_WA[key] ? Object.assign({}, M, ON_METRICAS_WA[key]) : M;
+}
+var ON_RT = { r3: 'a', r35: 'b', r5: 'c' };
+function onValorDia(key, rows, datos, sel, unidad, canal) {
+  var wa = canal === 'wpp';
   var A = onAgregar(rows);
   if (key === 'tag') {
-    var ag = onAgendasCdr(rows, datos.mot, datos.agendaCodigos);
+    var ag = onAgendasCdr(rows, wa ? datos.motw : datos.mot, datos.agendaCodigos);
     if (unidad === 'n') return ag;
     return ag == null || !A.a ? null : ag / A.a * 100;
   }
-  if (key === 'ase') return onAsesoresAgenda(rows, datos.agd, sel);
+  if (key === 'ase') return wa ? onAsesoresWa(rows, datos.motw, datos.agw) : onAsesoresAgenda(rows, datos.agd, sel);
+  if (ON_RT[key]) {
+    var W = onRespuesta(rows, datos.wans);
+    if (!W.n) return null;
+    return unidad === 'n' ? W[ON_RT[key]] : W[ON_RT[key]] / W.n * 100;
+  }
+  if (key === 'tmow') { var T = onTmoWa(rows, datos.tmw); return T ? T.promedio : null; }
   var M = ON_METRICAS[key];
   if (unidad === 'n' && M && M.cant) return M.cant === 'a20' ? (A.a20 == null ? null : Math.round(A.a20)) : A[M.cant];
   if (key === 'i') return A.i;
@@ -213,30 +336,34 @@ function onValorDia(key, rows, datos, sel, unidad) {
 }
 // Serie por día: { dias: [...], grupos: [{ clave, nombre, valores }] }. `porLinea`: un grupo por skill elegido;
 // si no, uno solo con el total.
-function onSerieMetrica(key, datos, f, porLinea, unidad) {
-  var rows = onFiltrarFlujo(datos.call, f);
+function onSerieMetrica(key, datos, f, porLinea, unidad, canal) {
+  var wa = canal === 'wpp';
+  var rows = onFiltrarFlujo(wa ? datos.wpp : datos.call, f);
   var dias = Object.keys(rows.reduce(function (o, r) { o[r.d] = 1; return o; }, {})).sort();
-  var grupos = porLinea ? onOrdenSkills(f.lineas.filter(function (s) { return rows.some(function (r) { return r.s === s; }); })).map(function (s) { return { clave: s, nombre: onNombreSkill(s), skills: [s] }; })
+  var conFilas = f.lineas.filter(function (s) { return rows.some(function (r) { return r.s === s; }); });
+  var grupos = porLinea ? (wa ? onOrdenColas(conFilas) : onOrdenSkills(conFilas)).map(function (s) { return { clave: s, nombre: onNombreLinea(s, canal), skills: [s] }; })
     : [{ clave: 'total', nombre: 'Total', skills: f.lineas }];
   return {
     dias: dias,
     grupos: grupos.map(function (g) {
       return { clave: g.clave, nombre: g.nombre, valores: dias.map(function (d) {
         var del = rows.filter(function (r) { return r.d === d && g.skills.indexOf(r.s) !== -1; });
-        return del.length ? onValorDia(key, del, datos, g.skills, unidad) : null;
+        return del.length ? onValorDia(key, del, datos, g.skills, unidad, canal) : null;
       }) };
     }),
   };
 }
 
 // Tabla de detalle: una fila por día y skill, ordenable.
-function onDetalle(rows, orden) {
+function onDetalle(rows, orden, canal) {
   var o = orden || { k: 'd', dir: 1 };
+  var wa = canal === 'wpp';
   var filas = (rows || []).map(function (r) {
     var A = onAgregar([r]);
-    return { d: r.d, s: r.s, nombre: onNombreSkill(r.s), i: r.i, a: r.a, b: r.b, pb: A.pb, n10: A.n10, n20: A.n20, n30: A.n30, asa: A.asa, ata: A.ata, aht: A.aht };
+    return { d: r.d, s: r.s, nombre: onNombreLinea(r.s, canal), i: r.i, a: r.a, b: r.b, pb: A.pb, n10: A.n10, n20: A.n20, n30: A.n30, asa: A.asa, ata: A.ata, aht: A.aht };
   });
-  var val = function (x) { return o.k === 'd' ? x.d + '|' + (ON_LINEA_ORDEN[onLineaDeSkill(x.s)] || 9) : o.k === 'nombre' ? x.nombre : x[o.k]; };
+  var orden2 = function (s) { if (!wa) return ON_LINEA_ORDEN[onLineaDeSkill(s)] || 9; var i = ON_COLA_ORDEN.indexOf(_onNorm(s)); return i === -1 ? 99 : i; };
+  var val = function (x) { return o.k === 'd' ? x.d + '|' + String(orden2(x.s)).padStart(2, '0') : o.k === 'nombre' ? x.nombre : x[o.k]; };
   return filas.sort(function (a, b) {
     var va = val(a), vb = val(b);
     if (va == null && vb == null) return 0;
@@ -267,6 +394,8 @@ if (typeof module !== 'undefined' && module.exports) {
     onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo,
     onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
+    onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
+    onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
   };
 }

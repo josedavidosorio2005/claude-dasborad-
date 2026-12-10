@@ -125,7 +125,8 @@ test('tasa de agenda (CDR), número de asesores (agendas), ocupación, ACW, talk
   assert.equal(Tk.llamadas, 3);
   assert.equal(Tk.promedio, (100 + 200 + 300) / 3, 'inbound + «otro»');
   const M = L.onMotivos(d.mot, f, f.lineas);
-  assert.deepEqual(M.porciones.map((p) => [p.motivo, p.n]), [['AGENDADA_InConexion', 2], ['INFORMACION', 1]]);
+  // Como el HTML de Edwin: «_» se muestra como espacio (fase 2).
+  assert.deepEqual(M.porciones.map((p) => [p.motivo, p.n]), [['AGENDADA InConexion', 2], ['INFORMACION', 1]]);
   // Top 10 + «Otros».
   const mot = Array.from({ length: 13 }, (_, i) => [S3P, '2026-11-02', 'M' + String(i).padStart(2, '0'), 13 - i, 0, 0]);
   const M2 = L.onMotivos(mot, f, [S3P]);

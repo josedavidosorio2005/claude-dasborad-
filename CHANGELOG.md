@@ -7,6 +7,26 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.344.0 — 10/12/2026
+
+- **ORLANT nuevo: canal WhatsApp.** Arriba del tablero hay dos botones, **Llamadas** y **WhatsApp**, como en el
+  tablero de Edwin. Cada canal recuerda sus propias líneas o colas.
+- En WhatsApp, con datos reales de Wolkvox (corrida de las 7:00) y de las cargas de la plataforma:
+  - **Filtros:** cola (WhatsApp 3P, General, Audífonos, Fonoaudiología, Foniatría y Confirmaciones), año, meses, día
+    y fechas.
+  - **9 tarjetas:** chats recibidos, atendidas de 0 a 3 min (al abrirla, también de 3 a 5 y de más de 5 min), nivel
+    de atención, tasa de agenda, abandono (meta máx. 5 %), TMO, ASA, ocupación y número de asesores. Al hacer clic
+    en una, se ve por día.
+  - Gráfica del flujo de WhatsApp (recibidos y atendidos; al pasar el mouse, abandonados y tiempos de respuesta),
+    tabla por día y cola (con Excel) y **«Ver más»**: motivos de atención y **chats abiertos al mismo tiempo**
+    (promedio y máximo por día, por mes y por asesor).
+- **Sin consultas nuevas a Wolkvox:** el TMO y los chats al mismo tiempo salen de la misma descarga diaria de chats
+  que ya usa la ocupación de WhatsApp.
+- Un mes de WhatsApp cargado a mano como un solo total (sin días) no se puede ver por día: el tablero lo avisa.
+- Los motivos se ven como en el tablero de Edwin: «AGENDA_NUTRICION» se lee «AGENDA NUTRICION» y «-» se lee «Sin
+  tipificar» (también en llamadas).
+- Para el cliente, los asesores siguen como «Asesor 1, 2…», con el mismo número en todas las secciones.
+
 ## 1.343.0 — 10/12/2026
 
 - **ORLANT nuevo: botón «Nuevo» en el tablero de ORLANT.** Abre el tablero de llamadas de Edwin dentro de la

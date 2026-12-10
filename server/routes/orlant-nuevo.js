@@ -1,5 +1,6 @@
 // routes/orlant-nuevo.js — «ORLANT nuevo» (pedido del usuario, 10/12/2026; server/orlant-nuevo.js).
 //   GET /api/orlant/nuevo/datos -> todo lo que pinta el tablero (solo lectura).
+//   GET /api/orlant/nuevo/simultaneos?colas=A|B -> «Chats abiertos al mismo tiempo» de esas colas de WhatsApp (fase 2).
 // Lo ven los MISMOS que hoy abren el tablero de ORLANT (GET /dashboard/ORLANT): el administrador y quien tiene
 // cliente_ORLANT o campana_ORLANT, incluida la cuenta de cliente (con los asesores como «Asesor N»).
 'use strict';
@@ -24,6 +25,16 @@ router.get('/orlant/nuevo/datos', requireActor, wrap((req, res) => {
   if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso al tablero de ORLANT' });
   res.set('Cache-Control', 'private, no-store');
   res.json(ON.datos(db, req.actor, CAMPANA));
+}));
+
+// Las colas llegan separadas por «|». Solo cuentan las de entrada que tienen chats; una cola sin chats no suma nada.
+router.get('/orlant/nuevo/simultaneos', requireActor, wrap((req, res) => {
+  if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso al tablero de ORLANT' });
+  const pedidas = String(req.query.colas || '').split('|').map((c) => c.trim()).filter(Boolean);
+  if (pedidas.length > 20 || pedidas.some((c) => c.length > 120)) return res.status(400).json({ error: 'Colas de WhatsApp no válidas' });
+  const validas = new Set(ON.colasConChats(db, CAMPANA));
+  res.set('Cache-Control', 'private, no-store');
+  res.json(ON.datosSimultaneos(db, req.actor, CAMPANA, pedidas.filter((c) => validas.has(c))));
 }));
 
 module.exports = router;
