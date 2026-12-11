@@ -25998,3 +25998,5 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   `docs/plan-api-wolkvox.md` la IP estática del servidor dice «ver SSM / consola». Solo documentación, sin cambio de
   versión. No se reescribió el historial de git. Con esto, `main` queda sin el ID de la cuenta AWS ni la IP del
   servidor (búsqueda en todo el árbol, con los valores enmascarados).
+- Seguimiento (#1141 solo buscó la IP actual): la búsqueda final en `main` encontró en el plan del ORLANT nuevo la
+  IP del servidor de la cuenta anterior; también pasa a «ver SSM / consola».
