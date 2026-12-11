@@ -1508,8 +1508,12 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
           cuenta», los dos totales no coinciden. Para cerrarlo, revisar el Mapa en producción (solo lectura, con
           sesión) o alinear el tablero con E7–E8 (cambio de código, con OK).
        2. **Línea General / 3P:** depende del Mapa de skills. Régimen especiales no tiene línea.
-       3. **Tendencia por hora o por franja de 30 min:** no hay de dónde sacarla. `skill_7` está prohibido para
-          ORLANT; saldría de la hora de `cdr_1`, que hoy no se guarda.
+       3. **Tendencia por hora o por franja de 30 min:** ~~no hay de dónde sacarla. `skill_7` está prohibido para
+          ORLANT; saldría de la hora de `cdr_1`, que hoy no se guarda.~~ — **corregido el 11/12** (diagnóstico del
+          09/12, [`plan-orlant-entrantes-diagnostico.md`](plan-orlant-entrantes-diagnostico.md) § 1): la hora de
+          `cdr_1` sí se guarda (`tipificaciones.hora`, `HH:MM:SS`). Con ella salen las contestadas y el TMO por hora;
+          recibidas, abandonadas y NS 20 s por hora necesitan otro reporte de Wolkvox (autorización nueva). `skill_7`
+          sigue prohibido para ORLANT.
        4. **Metas y semáforos:** NS, abandono, TMO y ASA.
        5. **Quién lo ve el 09/12:** hoy solo el administrador completo. Abrirlo a Jairo (GERENCIA) necesita OK; el
           del 25/11 se canceló.
@@ -1534,8 +1538,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
        4. TMO: el de la API (CDR, solo conversación) sale entre 3 y 6 % por debajo del manual. ¿Cuál es el oficial?
           ¿Debe incluir Hold y ACW?
        5. Abandono: ¿todas las abandonadas o sin las cortas? ¿Cuál es la meta?
-       6. ¿El 09/12 hace falta la tendencia por hora o por franja de 30 min? Saldría del CDR, que hoy no se guarda
-          por hora.
+       6. ¿El 09/12 hace falta la tendencia por hora o por franja de 30 min? ~~Saldría del CDR, que hoy no se guarda
+          por hora.~~ — **corregido el 11/12:** la hora del CDR sí se guarda (`tipificaciones.hora`). Da las
+          contestadas y el TMO por hora; recibidas, abandonadas y NS por hora necesitan otro reporte de Wolkvox.
        7. Tipificación: ¿«Sin tipificación» va en el denominador? Hoy sí va.
        8. Número de asesores: ¿los que contestaron (CDR) o los que se conectaron (`agent_1`)?
        9. ¿Quién ve el tablero el 09/12: solo el administrador, Jairo (GERENCIA) o el cliente ORLANT?

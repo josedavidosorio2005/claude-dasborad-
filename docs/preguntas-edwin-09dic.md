@@ -1,5 +1,10 @@
 # Preguntas para Edwin — 09/12/2026
 
+> **Nota (11/12/2026): son anteriores al ORLANT nuevo (10–11/12).** El ORLANT nuevo, hecho como el HTML de Edwin, ya
+> tomó en la práctica algunas de estas decisiones: cuenta las 3 líneas de entrada (pregunta 1) y lo ven los mismos que
+> ven el tablero de ORLANT (pregunta 10). Antes de llevarle la lista a Edwin, revisar en `docs/pendientes.md` cuáles
+> siguen abiertas.
+
 En orden de prioridad. Las 1 a 10 frenan el tablero de llamadas de entrada de ORLANT (detalle en
 [`plan-orlant-entrantes-diagnostico.md`](plan-orlant-entrantes-diagnostico.md)). Reemplazan las 10 del 07/12
 (`docs/pendientes.md` § 3, punto 9).

@@ -1,5 +1,12 @@
 # ORLANT · Tablero de llamadas de entrada — diagnóstico por indicador (09/12/2026)
 
+> **Nota (11/12/2026): es anterior al ORLANT nuevo.** Este diagnóstico es del 09/12. El 10 y el 11/12 se construyó el
+> ORLANT nuevo (botón «Nuevo» del tablero de ORLANT, hecho como el HTML de Edwin), que ya tomó en la práctica algunas de
+> estas decisiones, como qué líneas cuentan (las 3 de entrada) y quién lo ve (los mismos que ven el tablero de ORLANT).
+> Otras siguen abiertas, como el nivel de servicio de 20 s; la auditoría del 11/12 encontró además que el ORLANT de
+> siempre lo saca con promedio simple y el nuevo, ponderado por recibidas. Se guarda como registro: el estado al día
+> está en `PROGRESS.md` y `docs/pendientes.md`.
+
 Complementa [`plan-orlant-entrantes.md`](plan-orlant-entrantes.md) (07/12). **Es solo diagnóstico y estructura:** no
 hay pantallas nuevas ni datos de demo, y no se hicieron consultas a Wolkvox ni lecturas de producción. Se revisó el
 código en solo lectura. Las cifras son las del plan del 07/12 (producción, solo lectura). Las preguntas para Edwin

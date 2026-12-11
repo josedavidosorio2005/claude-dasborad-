@@ -1049,6 +1049,7 @@ mismo orden):
 - STA en el celular: los desplegables «Agente» y «Entidad» ya no se salen de la pantalla (auditoría del ORLANT nuevo) (v1.353.1, 2026-12-11)
 - ORLANT nuevo: las colas de WhatsApp dicen «WhatsApp» (no «Whatsapp»), solo en lo que se muestra (v1.353.2, 2026-12-11)
 - Malla de turnos: calendario semanal (grupos o personas por día, panel para editar, «Desc.» en celular, «¿Cómo funciona?») (v1.354.0, 2026-12-11)
+- Docs 09/12 llevados a main — diagnóstico por indicador del tablero de entrantes de ORLANT y preguntas para Edwin (con nota: son anteriores al ORLANT nuevo); `pendientes.md`: la hora del CDR sí se guarda (solo docs, 2026-12-11)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
