@@ -160,7 +160,7 @@ test('cálculos del canal: abandono solo con las filas que lo traen, tiempos de 
 
 test('nombres y orden de las colas como el HTML; motivos con «_» por espacio y «-» = «Sin tipificar»', () => {
   assert.deepEqual(L.onOrdenColas([CONF, 'WHATSAPP FONIATRIA', WGEN, W3P]).map(L.onNombreCola), ['WhatsApp 3P', 'WhatsApp General', 'WhatsApp Foniatría', 'Confirmaciones']);
-  assert.equal(L.onNombreCola('WHATSAPP NUEVA COLA'), 'Whatsapp Nueva Cola');
+  assert.equal(L.onNombreCola('WHATSAPP NUEVA COLA'), 'WhatsApp Nueva Cola'); // 11/12: «WhatsApp» siempre así
   assert.equal(L.onColaEntrada(CONF), false);
   assert.equal(L.onColaEntrada('WHATSAPP AUDIFONOS'), true);
   assert.equal(L.onColaEntrada('WHATSAPP DE SALIDA'), false);

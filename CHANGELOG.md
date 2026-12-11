@@ -24,6 +24,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Lo que se guarda no cambia: los horarios, las novedades, los festivos y los horarios especiales son los mismos. Solo
   cambia cómo se ven y cómo se editan.
 
+## 1.353.2 — 11/12/2026
+
+- **ORLANT nuevo: todas las colas de WhatsApp dicen «WhatsApp».** «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp
+  Vestibular» ahora se ven como «WhatsApp Pautas», «WhatsApp Tinnitus» y «WhatsApp Vestibular», igual que las demás.
+  Solo cambia el nombre que se muestra; los datos guardados y los filtros siguen igual.
+
+## 1.353.1 — 11/12/2026
+
+- **STA en el celular: los filtros ya no se salen de la pantalla.** En la sección «STA» del ORLANT nuevo (y en las
+  Gráficas de «Gestión STA»), los desplegables «Agente» y «Entidad» tomaban el ancho del nombre más largo y empujaban
+  todo hacia la derecha en pantallas de 414 px o menos. Ahora caben en la tarjeta. En el computador no cambia nada.
+
 ## 1.353.0 — 11/12/2026
 
 - **Malla de turnos: barra de fechas más simple** (pedido de Edwin). Arriba quedan solo la Campaña, «‹ semana ›», el

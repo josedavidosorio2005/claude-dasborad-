@@ -26070,6 +26070,30 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   el navegador.
 - Pruebas: nueva `malla-barra-fechas-11dic`; ajustadas `fase358-malla`, `faseE2-malla-compacta` y `fase373-malla-novedades`.
 
+## STA en el celular: filtros dentro de la pantalla (v1.353.1, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12, solo lectura, Brave por CDP): en la sección «STA», de
+  414 a 320 px, la ventana se desbordaba a la derecha entre 14 y 108 px. Causa: en la fila de filtros (`.filtros-gr`,
+  la misma de las Gráficas del supervisor en «Gestión STA»), los desplegables «Agente» y «Entidad» medían lo que su
+  opción más larga (hasta 367 px) y nada los limitaba.
+- Arreglo en el generador (`scripts/orlant/generar-sta.js`, que produce `public/css/orlant-sta-app.css`):
+  `.filtros-gr>.f{min-width:0;max-width:100%}` y `.filtros-gr .inp{max-width:100%}`, después del `min-width:140px` de
+  siempre. El HTML de Edwin no cambia.
+- Verificado en un navegador aislado con la misma fila y una opción larga: antes, a 320 y 375 px la página medía 571 px;
+  después, 320 y 375. A 1440 px, los mismos bordes que antes.
+- Prueba nueva: `sta-filtros-movil-11dic`.
+
+## ORLANT nuevo: «WhatsApp» en todas las colas (v1.353.2, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12): las colas sin nombre fijo (`ON_COLA_NOMBRE`) salían
+  con mayúscula inicial en cada palabra, «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp Vestibular», junto a
+  «WhatsApp 3P», «WhatsApp General», etc.
+- Arreglo (`onNombreCola`, `public/js/orlant-nuevo-logic.js`): después de la mayúscula inicial, la palabra completa
+  «Whatsapp» pasa a «WhatsApp». Solo el texto que se ve: `data-on-linea` (el filtro) y lo guardado siguen con el nombre
+  de la cola tal cual. Sin migración.
+- Prueba nueva: `orlant-nuevo-nombre-colas-11dic` (falla sin el arreglo); ajustada `orlant-nuevo-f2` (una cola nueva sale
+  «WhatsApp Nueva Cola»).
+
 ## Malla de turnos: calendario semanal (v1.354.0, 11/12/2026)
 
 - Pedido de Edwin: la semana se ve como calendario. Grupos (o personas) en filas, días en columnas y cada turno como un bloque «08:00–17:00» con su almuerzo y pausas. Tocar un día, un grupo o una persona abre un panel al lado para editarlo (en el celular ocupa toda la pantalla). Cambia la presentación y la edición; los datos, las rutas del servidor y las reglas de horas (42 h, pausas, almuerzo, festivos, horarios especiales y novedades) no cambian.
@@ -26081,3 +26105,7 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - **Capturas** antes y después (1440 y 375 px, claro y oscuro) contra una copia local con datos de demo inventados (`Persona Demo 01..12`, grupos Mañana, Tarde y Sábados). Quedan en `C:\Users\Usuario\Proyectos\capturas-malla-calendario-11dic\`, fuera del repo; no se commitean. 0 errores de consola.
 - **Deuda (no bloquea):** las reglas CSS del editor viejo (`.ml-tabla-dia`, `.ml-casos`, `.ml-asesoras-lista`) siguen en `styles.css` sin uso; `faseM2` todavía lee `.ml-tabla-dia`, así que no se borraron. `faseM2-malla-pausas-un-cuadro.test.js` tiene un `const UI` sin usar.
 - `npm audit` (server): 0 vulnerabilidades. Versión 1.354.0 en `server/package.json` y `server/package-lock.json`.
+- **Integrada con `main` después de v1.353.2** (11/12, con el OK de Edwin): solo chocaron la versión y la bitácora
+  (`server/package.json`, `server/package-lock.json`, `CHANGELOG.md`, `PROGRESS.md` y este archivo); el código no. Queda
+  1.354.0, con 1.353.2 y 1.353.1 debajo. Suite completa ya integrada: 4159 de 4160 pasan, 0 fallan y 1 se omite
+  (`fase360`); `npm audit`, 0.
