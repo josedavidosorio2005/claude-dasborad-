@@ -120,9 +120,10 @@ test('puntualidad: el horario especial pesa sobre el del grupo (descanso = sin t
   assert.match(require('fs').readFileSync(path.join(__dirname, '..', 'puntualidad.js'), 'utf8'), /ajusteStmt\.get\(campana, a\.id, fecha\)/);
 });
 
-test('interfaz: sin «Esta semana», color del grupo, casos, historial de novedades y «Mi malla» escapados', () => {
+test('interfaz: «Hoy» (vuelve el 11/12), color del grupo, casos, historial de novedades y «Mi malla» escapados', () => {
   const html = require('fs').readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
-  assert.ok(!html.includes('mallaIrHoy'), 'sin botón «Esta semana»');
+  // Edwin quitó «Esta semana» el 19/11; el 11/12 pidió la barra simple con «Hoy» (malla-barra-fechas-11dic).
+  assert.ok(html.includes('onclick="mallaIrHoy()">Hoy</button>'), 'con «Hoy»');
   Object.assign(global, L, { esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) });
   try {
     const UI = require(path.join(__dirname, '..', '..', 'public', 'js', 'malla.js'));

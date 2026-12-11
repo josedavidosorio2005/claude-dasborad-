@@ -30,51 +30,30 @@ async function mallaAbrir() {
 function mallaCerrar() { closeModal('modal-malla'); mallaCancelarCopia(); }
 
 function mallaMoverSemana(n) { _ml.semana = mallaSumarSemanas(_ml.semana, n); mallaCargar(); }
-// Fase 366 (D1): selector de mes y sus semanas (botones), para llegar a cualquier semana futura.
-function mallaElegirMes() {
-  var mes = (_mlEl('ml-mes') || {}).value;
-  if (mes) mallaPintarSemanasMes(mes);
+// 11/12 (Edwin): para moverse por las semanas quedan las flechas, «Hoy» (la semana actual) y una sola fecha: cualquier
+// día, también futuro, abre su semana (de lunes a domingo). Salieron «Ir al mes» y «Semana del mes» (Fase 366), que
+// repetían lo mismo, y «Hoy» vuelve (lo había quitado la Fase 373) porque ahora es la única forma rápida de volver.
+function mallaIrHoy() { if (_ml.actual && _ml.semana !== _ml.actual) { _ml.semana = _ml.actual; mallaCargar(); } }
+function mallaIrAFecha() {
+  var lunes = mallaLunesDe((_mlEl('ml-fecha') || {}).value || '');
+  if (lunes && lunes !== _ml.semana) { _ml.semana = lunes; mallaCargar(); }
 }
-// Pedido de Edwin (24/11): las semanas del mes en una lista compacta (antes, una ficha por semana).
-function mallaPintarSemanasMes(mes) {
-  var s = _mlEl('ml-sem-sel');
-  if (!s) return;
-  s.textContent = '';
-  var lista = mallaSemanasDelMes(mes);
-  if (lista.indexOf(_ml.semana) === -1) {
-    var o0 = document.createElement('option');
-    o0.value = ''; o0.textContent = 'Elige una semana';
-    s.appendChild(o0);
-  }
-  lista.forEach(function (l) {
-    var o = document.createElement('option');
-    o.value = l;
-    o.textContent = mallaSemanaTexto(l).replace(/^Semana /, '') + (l === _ml.actual ? ' (esta semana)' : '');
-    if (l === _ml.semana) o.selected = true;
-    s.appendChild(o);
-  });
-}
-function mallaElegirSemanaMes() {
-  var v = (_mlEl('ml-sem-sel') || {}).value;
-  if (v && v !== _ml.semana) { _ml.semana = v; mallaCargar(); }
-}
-// Fase 373 (Edwin 19/11): sin botón «Esta semana»; solo las flechas y el selector de mes.
+// La fecha del selector sigue a la semana que se ve: si el día elegido ya está en ella se queda; si no, su lunes.
+function mallaFechaDeSemana(actual, lunes) { return actual && mallaLunesDe(actual) === lunes ? actual : lunes; }
 
 async function mallaCargar() {
   _ml.campana = _mlEl('ml-campana').value || _ml.campana;
   _mlError(''); mallaCancelarCopia();
   _mlEl('ml-semana-txt').textContent = mallaSemanaTexto(_ml.semana) + (_ml.semana === _ml.actual ? ' (esta semana)' : '');
-  // Fase 366: el selector de mes sigue a la semana que se ve (mes de su jueves: la semana «pertenece» ahí).
-  var mesSem = mallaFechaDelDia(_ml.semana, 4).slice(0, 7);
-  if (_mlEl('ml-mes')) { _mlEl('ml-mes').value = mesSem; mallaPintarSemanasMes(mesSem); }
+  var fe = _mlEl('ml-fecha'); if (fe) fe.value = mallaFechaDeSemana(fe.value, _ml.semana);
+  var hoy = _mlEl('ml-hoy-btn'); if (hoy) hoy.setAttribute('aria-pressed', _ml.semana === _ml.actual ? 'true' : 'false');
   _mlEl('ml-grupos').innerHTML = '<p class="vis-vacio">Cargando…</p>';
   try {
     _ml.datos = await apiRequest('GET', '/malla?campana=' + encodeURIComponent(_ml.campana) + '&semana=' + encodeURIComponent(_ml.semana));
   } catch (e) { _ml.datos = null; _mlEl('ml-grupos').innerHTML = ''; _mlError(e.message || 'No se pudo cargar la malla'); return; }
   _mlEl('ml-acciones').classList.toggle('hidden', !_ml.datos.puedeEditar);
-  var opts = '';
-  for (var k = 1; k <= 4; k++) { var s = mallaSumarSemanas(_ml.semana, k); opts += '<option value="' + s + '">' + esc(mallaSemanaTexto(s)) + '</option>'; }
-  _mlEl('ml-copiar-a').innerHTML = opts;
+  var cb = _mlEl('ml-copiar-btn');
+  if (cb) { var sig = mallaSemanaTexto(mallaSumarSemanas(_ml.semana, 1)).toLowerCase(); cb.title = 'Copiar los grupos de esta semana a la ' + sig; cb.setAttribute('aria-label', 'Copiar los grupos de esta semana a la ' + sig); }
   _mlPintar();
   if (typeof mpTrasCargar === 'function') mpTrasCargar(); // Fase 363: pestaña «Puntualidad»
 }
@@ -254,7 +233,7 @@ async function mallaBorrarGrupo(idx) {
 
 async function mallaCopiar(reemplazar) {
   _mlError(''); _mlNota('');
-  var hasta = _mlEl('ml-copiar-a').value;
+  var hasta = mallaSumarSemanas(_ml.semana, 1); // 11/12 (Edwin): siempre a la semana siguiente
   try {
     var r = await apiRequest('POST', '/malla/copiar', { campana: _ml.campana, desde: _ml.semana, hasta: hasta, reemplazar: reemplazar === true });
     mallaCancelarCopia();
@@ -484,5 +463,5 @@ async function mallaMiaRender(idContenedor) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mallaFestivosHtml: mallaFestivosHtml, mallaFestivosSemanaTexto: mallaFestivosSemanaTexto, mallaMiaHtml: mallaMiaHtml, mallaGrupoHtml: mallaGrupoHtml, mallaHorarioTablaHtml: mallaHorarioTablaHtml, mallaFilaDiaHtml: mallaFilaDiaHtml, mallaCasosHtml: mallaCasosHtml, mallaNovedadesSemanaHtml: mallaNovedadesSemanaHtml, mallaMisNovedadesHtml: mallaMisNovedadesHtml };
+  module.exports = { mallaFechaDeSemana: mallaFechaDeSemana, mallaFestivosHtml: mallaFestivosHtml, mallaFestivosSemanaTexto: mallaFestivosSemanaTexto, mallaMiaHtml: mallaMiaHtml, mallaGrupoHtml: mallaGrupoHtml, mallaHorarioTablaHtml: mallaHorarioTablaHtml, mallaFilaDiaHtml: mallaFilaDiaHtml, mallaCasosHtml: mallaCasosHtml, mallaNovedadesSemanaHtml: mallaNovedadesSemanaHtml, mallaMisNovedadesHtml: mallaMisNovedadesHtml };
 }

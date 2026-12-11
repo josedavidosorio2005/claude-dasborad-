@@ -2670,7 +2670,6 @@ div.ca-bar-fila{cursor:default}
 .ml-acciones{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
 .ml-acciones.hidden,.ml-confirmar.hidden{display:none}
 .ml-acciones .btn-primary,.ml-acciones .btn-cancel{min-height:44px}
-.ml-copiar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:var(--fs-body);color:var(--c-text-2)}
 .ml-confirmar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-bottom:12px;border-radius:var(--r-md);background:var(--c-warning-bg);color:var(--c-warning-text);font-weight:600}
 .ml-nota{font-size:var(--fs-body);color:var(--c-text-2);margin:0 0 10px;min-height:1em}
 .ml-grupo{margin-bottom:14px}
@@ -2731,7 +2730,6 @@ div.ca-bar-fila{cursor:default}
   .ml-tabla th,.ml-tabla td{padding:6px 3px}
   .ml-tabla thead th{font-size:var(--fs-note)}
   .modal-malla input[type="time"]{padding:6px 2px;width:100%;min-width:0;font-size:var(--fs-small)}
-  .ml-semana span{flex-basis:100%;order:-1}
   .ml-tabla .ml-dia-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .ml-tabla .ml-dia-corto{display:inline}
   .modal-malla .table-wrap{margin:0 -4px}
@@ -2745,14 +2743,20 @@ div.ca-bar-fila{cursor:default}
 .ml-barra{flex-wrap:nowrap;gap:10px;margin-bottom:8px}
 .ml-barra .ig{min-width:0;flex:0 1 auto}
 .ml-barra .ig:first-child{flex:0 1 230px}
-.ml-barra .ml-mes{flex:0 0 200px}
-.ml-barra .ml-semanas-mes{flex:1 1 220px}
+/* 11/12 (Edwin): barra simple (Campaña, ‹ semana ›, Hoy y una fecha) y, aparte, las acciones más discretas. */
+.ml-barra .ml-fecha{flex:0 0 190px}
+.ml-hoy{min-height:36px;padding:0 14px;align-self:flex-end}
+.ml-hoy[aria-pressed="true"]{color:var(--c-text-muted)}
+.ml-acciones{justify-content:flex-end}
+.ml-accion{min-height:32px;padding:4px 12px;border:1px solid var(--btn-suave-borde);border-radius:var(--r-sm);background:var(--btn-suave-bg);color:var(--btn-suave-fg);font:inherit;font-size:var(--fs-small);font-weight:600;cursor:pointer}
+.ml-accion:hover{border-color:var(--acento)}
+.ml-accion:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+.ml-accion.hidden{display:none}
 .ml-semana{flex-wrap:nowrap;gap:6px;flex:0 1 auto}
 .ml-semana span{font-size:var(--fs-body);white-space:nowrap}
 .modal-malla select,.modal-malla input[type="text"],.modal-malla input[type="time"],.modal-malla input[type="month"],.modal-malla input[type="date"]{min-height:36px;padding:5px 8px}
 .ml-semana .btn-cancel{min-height:36px;min-width:36px;padding:0 10px}
 .ml-acciones{gap:8px;margin-bottom:8px}
-.ml-acciones .btn-primary,.ml-acciones .btn-cancel,#ml-festivos-btn{min-height:36px;padding:6px 12px}
 .ml-vistas{display:flex;gap:4px;margin:4px 0 10px;border-bottom:2px solid var(--c-border-soft)}
 .ml-vistas.hidden{display:none}
 .ml-tab{min-height:40px;padding:8px 20px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:transparent;color:var(--c-text-2);font-size:var(--fs-body);font-weight:700;cursor:pointer;border-radius:var(--r-md) var(--r-md) 0 0}
@@ -2845,9 +2849,10 @@ div.ca-bar-fila{cursor:default}
 .mp-novedad{white-space:normal;max-width:180px;min-width:96px;overflow-wrap:break-word;word-break:normal;hyphens:manual}
 @media (max-width:1100px){.ml-barra{flex-wrap:wrap}}
 @media (max-width:768px){
-  .modal-malla select,.modal-malla input[type="text"],.modal-malla input[type="month"],.ml-semana .btn-cancel,.ml-tab,.ml-acciones .btn-primary,.ml-acciones .btn-cancel,#ml-festivos-btn,.ml-grupo-btns button{min-height:44px}
+  .modal-malla select,.modal-malla input[type="text"],.modal-malla input[type="date"],.ml-semana .btn-cancel,.ml-hoy,.ml-tab,.ml-accion,.ml-grupo-btns button{min-height:44px}
   .ml-semana .btn-cancel{min-width:44px}
-  .ml-barra .ig:first-child,.ml-barra .ml-mes,.ml-barra .ml-semanas-mes{flex:1 1 calc(50% - 10px)}
+  .ml-barra .ig:first-child,.ml-barra .ml-fecha{flex:1 1 calc(50% - 10px)}
+  .ml-acciones{justify-content:flex-start}
   .ml-semana{flex:1 1 calc(50% - 10px);flex-wrap:nowrap}
   .ml-semana span{white-space:normal;min-width:0;flex:1 1 auto;text-align:center}
   .ml-tab{flex:1 1 0}
@@ -2856,8 +2861,9 @@ div.ca-bar-fila{cursor:default}
   .modal-malla .ml-tabla th,.modal-malla .ml-tabla td{padding:4px 2px}
   .modal-malla input[type="time"]{padding:6px 2px;width:100%;min-width:0;font-size:var(--fs-small)}
   .ml-grupo{padding:10px 8px}
-  .ml-barra .ig:first-child,.ml-barra .ml-mes,.ml-barra .ml-semanas-mes,.ml-semana{flex:1 1 100%}
-  .ml-semana{flex-wrap:wrap}
+  .ml-barra .ig:first-child,.ml-semana{flex:1 1 100%}
+  .ml-barra .ml-fecha{flex:1 1 0}
+  .ml-accion{flex:1 1 auto}
 }
 /* Fase GH1: «Talento humano» (app de Edwin en un iframe, con su propio tema oscuro). Barra de SinCo arriba. */
 #th-overlay > .modal.modal-th,#is-overlay > .modal.modal-th{display:flex;flex-direction:column;padding:0;overflow:hidden}
@@ -2920,8 +2926,6 @@ div.ca-bar-fila{cursor:default}
 .cc-horarios .cc-mes-ok{border-color:var(--c-success-text)}
 .cc-mes-dato{display:block;font-size:var(--fs-small);color:var(--c-text-2)}
 .cc-horarios-sin{margin:6px 0 0 18px}
-/* Fase 366 (D1): selector de mes y semanas del mes en la malla. */
-.ml-mes{margin-bottom:0;min-width:180px}
 /* Fase 363: pestaña «Puntualidad» de la malla. La tabla (asesora × 7 días) se desplaza dentro de su
    .table-wrap en el celular; la página nunca. */
 .ml-vistas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -2946,7 +2950,6 @@ div.ca-bar-fila{cursor:default}
 .ml-festivos{margin:8px 0;padding:8px 12px;border-left:4px solid var(--c-primary);background:var(--c-surface-subtle);border-radius:var(--r-md)}
 .ml-fila-festivo th,.ml-fila-festivo td{border-top:2px dashed var(--c-border-soft)}
 .ml-fest-ayuda{margin:4px 0 8px}
-#ml-festivos-btn{min-height:44px}
 .ml-fest-lista{list-style:none;padding:0;margin:6px 0 10px}
 .ml-fest-lista li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--c-border-soft)}
 .ml-fest-quitado{color:var(--c-text-muted)}

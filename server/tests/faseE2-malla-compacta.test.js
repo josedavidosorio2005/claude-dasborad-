@@ -74,7 +74,8 @@ test('Ventana compacta: una fila de filtros con la semana en una lista, pestaña
   const UI = require('../../public/js/malla.js');
   const idx = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const barra = idx.slice(idx.indexOf('<div class="ml-barra">'), idx.indexOf('id="ml-vistas"'));
-  for (const x of ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-mes"', 'id="ml-semanas-mes"', '<select id="ml-sem-sel" onchange="mallaElegirSemanaMes()">']) assert.ok(barra.includes(x), x);
+  // 11/12 (Edwin): la barra queda en Campaña, ‹ semana ›, «Hoy» y una fecha (salieron «Ir al mes» y «Semana del mes»).
+  for (const x of ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-hoy-btn"', '<input type="date" id="ml-fecha" onchange="mallaIrAFecha()">']) assert.ok(barra.includes(x), x);
   assert.match(idx, /<button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true"/);
   const js = fs.readFileSync(path.join(PUB, 'js', 'malla.js'), 'utf8');
   assert.ok(!js.includes('ml-sem-btn'), 'sin las fichas de semanas');
