@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.352.0 — 11/12/2026
+
+- **Malla de turnos: barra de fechas más simple** (pedido de Edwin). Arriba quedan solo la Campaña, «‹ semana ›», el
+  botón «Hoy» (vuelve a la semana actual) y «Ir a la fecha» (cualquier día, también futuro, abre su semana). Salen «Ir
+  al mes» y «Semana del mes», que repetían lo mismo. Aparte y más discretos quedan «+ Nuevo grupo», «Copiar a la semana
+  siguiente» (antes se elegía la semana en una lista) y «Festivos».
+
 ## 1.351.0 — 11/12/2026
 
 - **ORLANT nuevo: encabezado como el del tablero de siempre** (pedido de Edwin). A la izquierda, el logo de Orlant, el

@@ -26017,3 +26017,20 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Prueba nueva: `orlant-nuevo-encabezado-11dic`. `logo-modulos-09dic` ajustada: el ORLANT nuevo sigue con el logo de
   InConexion, ahora el grande del tablero (`gd-marca-logo`) en vez de `mod-logo` (10 `mod-logo` en vez de 11). Suite
   completa local: 4136 pasan, 0 fallan, 1 saltada; `npm audit` 0.
+
+## Malla de turnos: barra de fechas simple (v1.352.0, 11/12/2026)
+
+- Pedido de Edwin: los filtros de fecha confundían («‹ Semana del… ›», «Ir al mes», «Semana del mes», «Copiar esta
+  semana a» y «Festivos»). Barra nueva: Campaña + «‹ semana ›» + «Hoy» (`mallaIrHoy`, la semana actual; marcado con
+  `aria-pressed` cuando ya se está en ella) + «Ir a la fecha» (`<input type="date">`, `mallaIrAFecha`: abre la semana de
+  ese día con `mallaLunesDe`; la fecha sigue a la semana que se ve, `mallaFechaDeSemana`). Salen «Ir al mes» y «Semana
+  del mes» (Fase 366) con `mallaElegirMes`, `mallaPintarSemanasMes` y `mallaElegirSemanaMes`. `mallaSemanasDelMes`
+  (lógica) se queda.
+- «Hoy» vuelve: la Fase 373 (Edwin, 19/11) había quitado «Esta semana»; su pedido del 11/12 lo trae de nuevo.
+- Acciones aparte y discretas (`.ml-accion`, colores `--btn-suave-*`, 32 px en escritorio y 44 px en ≤ 768 px): «+ Nuevo
+  grupo», «Copiar a la semana siguiente» y «Festivos». Copiar va siempre a la semana siguiente de la que se ve (antes,
+  una lista de 4 semanas); el botón lo dice en `title`/`aria-label`. El servidor (`POST /malla/copiar`) no cambia.
+- Capturas de antes y después en local (datos de demo inventados), 1440, 1024, 768 y 375 px, claro y oscuro, revisadas
+  por el usuario antes del merge (Edwin las quería ver). 0 errores de consola; flechas, «Hoy», fecha y copiar probados en
+  el navegador.
+- Pruebas: nueva `malla-barra-fechas-11dic`; ajustadas `fase358-malla`, `faseE2-malla-compacta` y `fase373-malla-novedades`.
