@@ -26017,3 +26017,24 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Prueba nueva: `orlant-nuevo-encabezado-11dic`. `logo-modulos-09dic` ajustada: el ORLANT nuevo sigue con el logo de
   InConexion, ahora el grande del tablero (`gd-marca-logo`) en vez de `mod-logo` (10 `mod-logo` en vez de 11). Suite
   completa local: 4136 pasan, 0 fallan, 1 saltada; `npm audit` 0.
+
+## ORLANT nuevo: sección «STA» (v1.352.0, 11/12/2026)
+
+- Pedido de Edwin: el dashboard STA que hoy ve el cliente en el ORLANT de siempre (pestaña `sta_gestion`, panel
+  `sta_resumen_panel`) también en el nuevo. Sección `{ key: 'sta', label: 'STA' }` al final de `ON_SECCIONES`.
+- **Misma app, mismos datos, permisos y fórmulas:** monta `staMontarCliente` (orlant-sta.js, vista «cliente», solo
+  «Gráficas», `GET /orlant/sta/estado?vista=cliente`). Sin rutas nuevas; `server/routes/orlant-nuevo.js` no cambia.
+- **Quién la ve:** como en el de siempre, solo si `GET /orlant/sta/hay` responde `hay: true` (se pregunta en cada
+  apertura, a la par de los datos). El servidor la permite al admin completo y a SUPERVISOR, CLIENTES_DASH y GERENCIA con
+  ORLANT; los demás reciben 403 y no ven la sección (`onSeccionesVisibles`). Verificado en local: ADMIN, SUPERVISOR,
+  CLIENTES_DASH y GERENCIA la ven; CALIDAD y REPORTES no.
+- **Sin perder la app al volver a pintar:** el tablero rehace su HTML con cada filtro, tema o ancho, y la app de Edwin vive
+  en un Shadow DOM. Se monta una vez por apertura (`_on.sta.el`) y `onStaEnganchar` la vuelve a poner en su lugar; si el
+  tema cambió estando en otra sección, se vuelve a sincronizar (`_staHosts`, `_staSincronizarTema`).
+- El STA del ORLANT de siempre sigue igual. Quitarlo de ahí para quienes ya tienen el nuevo es un paso aparte, con el OK
+  del usuario. «Gestión STA» y `Gestion_STA.html` no se tocan.
+- Verificación local con casos STA inventados (40 de base y 30 con gestión): 1920, 1440, 1024, 768 y 375 px, claro y
+  oscuro, 0 errores de consola; la app sigue siendo la misma después de volver a pintar, cambiar el tema y cambiar de
+  sección.
+- Pruebas: nueva `orlant-nuevo-sta-11dic`; ajustadas `orlant-nuevo-f4` y `orlant-nuevo-visual-10dic` (STA va después de
+  Calidad).

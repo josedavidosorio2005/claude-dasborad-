@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.352.0 — 11/12/2026
+
+- **ORLANT nuevo: sección «STA»** (pedido de Edwin). Muestra el mismo dashboard STA que el cliente ve en el tablero de
+  siempre (pestaña «Gestión de la base STA»): los mismos datos, filtros y gráficas. La ven las mismas personas que allá
+  (cliente, gerencia, supervisores y administradores de ORLANT) y solo cuando hay base STA. El tablero de siempre, el
+  módulo «Gestión STA» y su HTML no cambian.
+
 ## 1.351.0 — 11/12/2026
 
 - **ORLANT nuevo: encabezado como el del tablero de siempre** (pedido de Edwin). A la izquierda, el logo de Orlant, el
