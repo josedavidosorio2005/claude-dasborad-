@@ -237,7 +237,7 @@ Fuentes: Fases W2, W3, A1 y A2 de `docs/historico/progress-fases.md`, `docs/plan
 
 **IP de salida del servidor de producción (Lightsail):** ver SSM / consola. Es la IP estática de la
 instancia (el usuario lo confirmó en Lightsail el 17/11) y es a la que resuelve `sinco.inconexion.com.co`.
-La 100.51.93.1 de bitácoras viejas era de la cuenta anterior, ya retirada. La IP no cambia mientras la IP
+La IP anterior (ver SSM / consola) de bitácoras viejas era de la cuenta anterior, ya retirada. La IP no cambia mientras la IP
 estática siga pegada a la instancia.
 
 ### Qué hacer con ORLANT (`inconexion-orlant`, `wv0034`)
