@@ -7,6 +7,22 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.350.0 — 11/12/2026
+
+- **ORLANT nuevo, revisión final.** Se revisó en producción con diciembre, noviembre y «Todos los meses», desde una
+  pantalla grande (1920) hasta un celular pequeño (320):
+  - Las gráficas se dibujan a la medida de su tarjeta: en tabletas y celulares las letras ya no quedan diminutas, los
+    números no se montan unos sobre otros ni sobre los textos de la gráfica («Meta 80 %», «Promedio…») y los nombres de
+    los asesores no se salen. En el celular, «por asesor» se ve como barras con el nombre completo.
+  - Los filtros, las tres secciones del menú y la ventana «Más indicadores» caben sin deslizar de lado; las tablas de
+    Calidad se vuelven fichas en pantallas angostas.
+- **WhatsApp con todas sus colas.** Una misma cola llegaba con dos nombres («WHATSAPP ORLANT 3P» y «WHATSAPP 3P»); ahora
+  se juntan, así que motivos, agendas, asesores y TMO cuentan 3P y General. La tasa de agenda de WhatsApp ya no cuenta
+  Confirmaciones (no tiene tipificación de entrada).
+- **ASA de WhatsApp completo:** los días en que no llegó, sale del tiempo hasta contestar de cada chat.
+- **TMO y chats al mismo tiempo de WhatsApp:** cada chat se enlaza con su cola por la hora en que se abrió. Esa hora se
+  guarda desde el 11/12/2026 (la corrida de las 7:00 del 12/12 es la primera); los días anteriores lo dicen en pantalla.
+
 ## 1.349.0 — 10/12/2026
 
 - **ORLANT nuevo, Calidad con las gráficas del HTML de Edwin.** La sección se queda al final del menú y ahora se ve como

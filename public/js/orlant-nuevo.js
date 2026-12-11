@@ -190,9 +190,23 @@ function onCambiarCanal(c, sinPintar) {
 }
 
 // ── Pintar ──
+// Ancho (px) de la tarjeta de la gráfica en esta pantalla, con las medidas de orlant-nuevo.css: en tabletas y celulares la
+// gráfica se dibuja a esa medida (orlant-nuevo-svg.js), para que sus letras se lean.
+function _onAnchoGrafica() {
+  var host = document.getElementById('on-host'), w = host ? host.clientWidth : 0;
+  if (!w) return 0;
+  return window.innerWidth <= 600 ? w - 46 : window.innerWidth <= 900 ? w - 70 : Math.min(1520, w - 230) - 102;
+}
+// Al girar la tableta o cambiar el tamaño de la ventana, se vuelve a dibujar (con una ventana del tablero abierta, al cerrarla).
+function onAjustarAncho() {
+  if (!_on.abierto || document.querySelector('#on-host dialog[open]')) return;
+  if (svAnchoDe(_onAnchoGrafica()) !== _onAnchoPintado) onRender();
+}
+var _onAnchoPintado = 0;
 function onRender() {
   var host = document.getElementById('on-host');
   if (!host) return;
+  _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
   var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + ON_SECCIONES.map(function (x) {
@@ -269,25 +283,32 @@ function onKpis() {
   return '<div class="on-kpis">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
-    var dentro = '<span class="on-kpi-val">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>';
+    // «1 h 58 min» no cabe con la letra de las cifras cortas.
+    var dentro = '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>';
     var tit = x.t ? x.t + ' · clic para ver el detalle' : 'Ver ' + x.n + ' por día';
     return x.k ? '<button type="button" class="' + cls + '" data-on-metrica="' + x.k + '" aria-pressed="' + !!sel + '" title="' + _onEsc(tit) + '">' + dentro + '</button>'
       : '<div class="' + cls + '" title="' + _onEsc(x.t || 'Este dato no viene para el periodo elegido') + '">' + dentro + '</div>';
   }).join('') + '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button></div>';
 }
 function _onCumple(ok, txt) { return txt + ' · ' + (ok ? 'Cumple' : 'No cumple'); }
+// Cada chat se enlaza con la cola de su tipificación por la hora en que se abrió, y esa hora se guarda desde el 11/12/2026
+// (v1.350.0, desplegada el 11/12: la primera corrida que la guarda es la de las 7:00 del 12/12): de ahí salen el TMO y los
+// chats al mismo tiempo de WhatsApp.
+var ON_WA_ENLACE = 'La hora que enlaza cada chat con su cola se guarda desde el 11/12/2026 (corrida de las 7:00 del día siguiente)';
 function _onKpisWa() {
   var d = _on.datos, f = _on.f, rows = onFiltrarFlujo(d.wpp, f), A = onAgregar(rows);
   var W = onRespuesta(rows, d.wans), ag = onAgendasCdr(rows, d.motw, d.agendaCodigos), T = onTmoWa(rows, d.tmw), ase = onAsesoresWa(rows, d.motw, d.agw), O = onOcupacionWa(d.ocw, f);
+  var at = onAtendidasTasa(rows, 'wpp'); // los de las colas de entrada: Confirmaciones no tiene CDR
   return [
     { k: 'i', v: onFmtN(A.i), n: 'Chats recibidos', s: 'Número de conversaciones' },
     W.n ? { k: 'rt', v: onFmtP(W.a / W.n * 100), n: 'Atendidas de 0 a 3 min', s: 'Tiempo de respuesta', t: onFmtN(W.a) + ' de ' + onFmtN(W.n) + ' chats atendidos con tiempo' }
       : { v: '—', n: 'Atendidas de 0 a 3 min', s: (d.wans || []).length ? 'Sin tiempos para la cola o el periodo' : 'Sin tiempos de respuesta', na: true },
     { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.wpp.atencion },
-    ag != null && A.a ? { k: 'tag', v: onFmtP(ag / A.a * 100), n: 'Tasa de agenda', s: onFmtN(ag) + ' agendas / ' + onFmtN(A.a) + ' atendidos' } : { v: '—', n: 'Tasa de agenda', s: 'Sin CDR de WhatsApp para la cola o el periodo', na: true },
+    ag != null && at ? { k: 'tag', v: onFmtP(ag / at * 100), n: 'Tasa de agenda', s: onFmtN(ag) + ' agendas / ' + onFmtN(at) + ' atendidos', t: at < A.a ? 'Sin los chats de Confirmaciones, que no tienen CDR de entrada' : '' } : { v: '—', n: 'Tasa de agenda', s: 'Sin CDR de WhatsApp para la cola o el periodo', na: true },
     A.pb != null ? { k: 'pb', v: onFmtP(A.pb), n: 'Abandono', s: _onCumple(A.pb <= ON_METAS.pb, 'Meta máx. 5 %'), e: A.pb <= ON_METAS.pb ? 'good' : 'bad' } : { v: '—', n: 'Abandono', s: 'Sin abandonados para la cola o el periodo', na: true },
-    T && T.n ? { k: 'tmow', v: onFmtS(T.promedio), n: 'TMO / AHT', s: 'Tiempo del chat con el asesor (CDR)', t: 'Promedio en ' + onFmtN(T.n) + ' chats de entrada' + (T.x ? ' · no incluye ' + onFmtN(T.x) + ' chats abiertos 24 h o más' : '') }
-      : { v: '—', n: 'TMO / AHT', s: 'Sin CDR de WhatsApp para la cola o el periodo', na: true },
+    // Con pocos chats enlazados con su cola (ON_WA_ENLACE), se dice con cuántos sale el promedio.
+    T && T.n ? { k: 'tmow', v: onFmtS(T.promedio), n: 'TMO / AHT', s: T.n < at * 0.9 ? 'Con ' + onFmtN(T.n) + ' de ' + onFmtN(at) + ' chats atendidos' : 'Tiempo del chat con el asesor (CDR)', t: 'Promedio en ' + onFmtN(T.n) + ' chats de entrada' + (T.x ? ' · no incluye ' + onFmtN(T.x) + ' chats abiertos 24 h o más' : '') }
+      : { v: '—', n: 'TMO / AHT', s: at ? 'Se guarda desde el 11/12/2026' : 'Sin CDR de WhatsApp para la cola o el periodo', t: at ? ON_WA_ENLACE : '', na: true },
     A.asa != null ? { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta' } : { v: '—', n: 'ASA', s: 'Sin dato para el periodo', na: true },
     O ? { k: 'ocu', v: onFmtP(O.promedio), n: 'Ocupación', s: 'Chat abierto ÷ (conectado − auxiliares)', t: 'Tiempo con al menos un chat abierto (una sola vez aunque haya varios) ÷ (conectado − auxiliares)' }
       : { v: '—', n: 'Ocupación', s: 'Sin ocupación de WhatsApp para el periodo', na: true },
@@ -505,7 +526,7 @@ function _onNotaColas() {
   var c = _on.datos.chatsInfo;
   if (!c || !c.total) return '';
   var con = c.total - c.sinCola;
-  return ' Chats con la cola identificada: ' + onFmtN(con) + ' de ' + onFmtN(c.total) + ' (' + onFmtP(con / c.total * 100) + ').';
+  return ' Chats con la cola identificada: ' + onFmtN(con) + ' de ' + onFmtN(c.total) + ' (' + onFmtP(con / c.total * 100) + '). ' + ON_WA_ENLACE + '.';
 }
 function _onColasSim() { return onOrdenColas(_on.f.lineas.filter(onColaEntrada)); }
 var _onSimPedido = 0;
@@ -533,7 +554,7 @@ function onSimHtml() {
   if (_on.simCargando) { r.cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Calculando…</div>'; return r; }
   if (_on.simError) { r.cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo calcular: ' + _onEsc(_on.simError.message) + '</p><button type="button" class="on-btn" data-on-accion="sim-reintentar">Intentar de nuevo</button></div>'; return r; }
   var S = onSimultaneos(_on.sim, _on.f, _on.simMes);
-  if (!S) { r.cuerpo = _onVacio('No hay chats con tiempo de asesor para los filtros elegidos.'); return r; }
+  if (!S) { r.cuerpo = _onVacio('No hay chats con la cola identificada para los filtros elegidos. ' + ON_WA_ENLACE + '.'); return r; }
   var c = onSerie(3), lbl = _on.simMes ? _onEtqMes : _onEtqDia;
   var L1 = svLineaPeriodo(S.serie.map(function (x) { return { k: x.periodo, v: x.promedio, x: x }; }), { c: c, avg: S.promedio, fmt: onFmt1, fmtAvg: onFmt1, lbl: lbl, titulo: 'Promedio de chats abiertos al mismo tiempo',
     tip: function (p) { return '<b>' + svEsc(lbl(p.k, true)) + '</b><br>Promedio de chats abiertos al mismo tiempo: <b>' + onFmt1(p.v) + '</b><br>Máximo: <b>' + onFmtN(p.x.maximo) + '</b> (' + svEsc(p.x.maxAsesor) + ')'; } });
@@ -797,7 +818,7 @@ function _onCalTablasHtml(V) {
     var vs = eq.equipo == null || a.sinAsesor ? '' : a.avg >= eq.equipo
       ? ' <span class="on-cal-vs" title="Igual o por encima del promedio del equipo" aria-hidden="true">▲</span><span class="sr-only"> (igual o por encima del promedio del equipo)</span>'
       : ' <span class="on-cal-vs" title="Por debajo del promedio del equipo" aria-hidden="true">▼</span><span class="sr-only"> (por debajo del promedio del equipo)</span>';
-    return '<tr><td>' + (i + 1) + '</td><th scope="row">' + _onEsc(_onCalNombre(a.name)) + '</th><td>' + onFmtN(a.cnt) + '</td><td>' + onFmtP(a.avg) + vs + '</td><td>' + _onCalPill(a.clase) + '</td><td>' + onFmtN(a.final) + '</td></tr>';
+    return '<tr><td class="on-cal-num">' + (i + 1) + '</td><th scope="row">' + _onEsc(_onCalNombre(a.name)) + '</th><td data-l="Monitoreos">' + onFmtN(a.cnt) + '</td><td data-l="Calif. definitiva"><span>' + onFmtP(a.avg) + vs + '</span></td><td data-l="Clasificación">' + _onCalPill(a.clase) + '</td><td data-l="' + _onEsc(v.columnaFinal) + '">' + onFmtN(a.final) + '</td></tr>';
   }).join('');
   var tabla = '<div class="on-card on-card2"><div class="on-cardh"><h4>Resultado por asesor</h4> <small>' + _onEsc(periodo) + ' · de mayor a menor</small></div>' + nota +
     '<div class="on-tabla-wrap on-hb-scroll"><table class="on-tabla on-cal-tabla" aria-label="Resultado por asesor"><thead><tr><th scope="col">#</th><th scope="col">Asesor</th><th scope="col">Monit.</th><th scope="col">Calif. definitiva</th><th scope="col">Clasificación</th><th scope="col">' + _onEsc(v.columnaFinal) + '</th></tr></thead><tbody>' +
@@ -820,7 +841,7 @@ function _onCalFallasHtml(V) {
   if (!f.length) return '<div class="on-card on-card2">' + cab + '<p class="on-empty">Ninguna llamada con fallas en el periodo elegido.</p></div>';
   var filas = (todas ? f : f.slice(0, ON_CAL_LIMITE)).map(function (m) {
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
-      '<td>' + _onEsc(_onCalNombre(m.asesor)) + '</td><td>' + _onEsc(m.idLlamada || '—') + '</td><td>' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td></tr>';
+      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Nota">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td></tr>';
   }).join('');
   return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
     (f.length > ON_CAL_LIMITE ? '<button type="button" class="on-btn on-btn-sec on-cal-vermas" data-on-accion="cal-vertodas" aria-expanded="' + todas + '">' + (todas ? 'Ver menos' : 'Ver más (' + onFmtN(f.length - ON_CAL_LIMITE) + ')') + '</button>' : '') + '</div>';
@@ -856,25 +877,25 @@ function _onCalDetalleHtml(V, D) {
   var filas = d.lista.map(function (m) {
     var sinNota = m.puntaje === null || m.puntaje === undefined || m.puntaje === '';
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" data-on-calvolver="1" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
-      '<td>' + _onEsc(_onCalNombre(m.asesor)) + '</td><td>' + _onEsc(m.idLlamada || '—') + '</td><td>' + _onEsc(m.codificacion || '—') + '</td>' + (ev ? '<td>' + _onEsc(m.evaluador || '—') + '</td>' : '') +
-      '<td>' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo">' + _onEsc(onCalMotivo(m, V.pl) || (sinNota ? '' : 'Sin afectaciones')) + '</td></tr>';
+      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Código de gestión">' + _onEsc(m.codificacion || '—') + '</td>' + (ev ? '<td data-l="Evaluador">' + _onEsc(m.evaluador || '—') + '</td>' : '') +
+      '<td data-l="Calificación">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || (sinNota ? '' : 'Sin afectaciones')) + '</td></tr>';
   }).join('');
   return '<div class="on-filtros on-cal-dlg-filtros">' + _onCalMesSelect(ON_CE.ceMesesDetalle(V.arr), D.mes) + _onCalBuscar(D.q) + '</div>' +
     _onCalMiniKpis([[onFmtN(d.total), 'Monitoreos'], [onFmtP(d.promedio), 'Calificación definitiva'], [d.promedio == null ? '—' : _onEsc(d.clase.t), 'Clasificación'], [onFmtN(d.incompletos), 'Incompletos']]) +
     '<p class="on-sub">' + _onEsc(onMesTxtTodos(D.mes)) + (D.exacto ? ' · ' + _onEsc(_onCalNombre(D.exacto)) : D.q ? ' · «' + _onEsc(D.q.trim()) + '»' : '') + ' · toca la fecha para ver la plantilla completa</p>' +
-    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' +
+    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' +
     (filas || '<tr><td colspan="' + (ev ? 7 : 6) + '">' + (D.q || D.exacto ? 'Ningún monitoreo de ese asesor en este mes.' : 'Sin monitoreos en este mes.') + '</td></tr>') + '</tbody></table></div>';
 }
 function onMesTxtTodos(m) { return m === 'all' ? 'Todos los meses' : onMesTxt(m); }
 function _onCalResumenHtml(V, D) {
   var filas = ON_CE.ceResumenAsesores(V.arr, D.mes, D.q, V.pl && V.pl.items), w = V.v.modelo === 'weighted';
   var cuerpo = filas.map(function (a, i) {
-    return '<tr><td>' + (i + 1) + '</td><th scope="row"><button type="button" class="on-link" data-on-calresumen="' + _onEsc(a.name) + '" aria-label="Ver los monitoreos de ' + _onEsc(_onCalNombre(a.name)) + '">' + _onEsc(_onCalNombre(a.name)) + '</button></th>' +
-      '<td>' + onFmtN(a.cnt) + '</td><td>' + onFmtP(a.avg) + '</td><td>' + _onCalPill(a.clase) + '</td>' + (w ? '<td>' + _onCalPill(a.alerta) + '</td><td>' + onFmtN(a.fallos) + '</td>' : '') + '</tr>';
+    return '<tr><td class="on-cal-num">' + (i + 1) + '</td><th scope="row"><button type="button" class="on-link" data-on-calresumen="' + _onEsc(a.name) + '" aria-label="Ver los monitoreos de ' + _onEsc(_onCalNombre(a.name)) + '">' + _onEsc(_onCalNombre(a.name)) + '</button></th>' +
+      '<td data-l="Monitoreos">' + onFmtN(a.cnt) + '</td><td data-l="Prom. puntaje">' + onFmtP(a.avg) + '</td><td data-l="Clasificación">' + _onCalPill(a.clase) + '</td>' + (w ? '<td data-l="Alerta críticos">' + _onCalPill(a.alerta) + '</td><td data-l="Total fallos críticos">' + onFmtN(a.fallos) + '</td>' : '') + '</tr>';
   }).join('');
   return '<div class="on-filtros on-cal-dlg-filtros">' + _onCalMesSelect(ON_CE.ceMesesConDatos(V.arr), D.mes) + _onCalBuscar(D.q) + '</div>' +
     '<p class="on-sub">' + onFmtN(filas.length) + (filas.length === 1 ? ' asesor' : ' asesores') + ' · ' + _onEsc(onMesTxtTodos(D.mes)) + '</p>' +
-    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Resumen por asesor"><thead><tr><th scope="col">#</th><th scope="col">Asesor</th><th scope="col"># Monitoreos</th><th scope="col">Prom. puntaje</th><th scope="col">Clasificación</th>' + (w ? '<th scope="col">Alerta críticos</th><th scope="col">Total fallos críticos</th>' : '') + '</tr></thead><tbody>' +
+    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Resumen por asesor"><thead><tr><th scope="col">#</th><th scope="col">Asesor</th><th scope="col"># Monitoreos</th><th scope="col">Prom. puntaje</th><th scope="col">Clasificación</th>' + (w ? '<th scope="col">Alerta críticos</th><th scope="col">Total fallos críticos</th>' : '') + '</tr></thead><tbody>' +
     (cuerpo || '<tr><td colspan="' + (w ? 7 : 5) + '">' + (D.q ? 'Ningún asesor coincide con la búsqueda.' : 'Sin monitoreos completos en este periodo.') + '</td></tr>') + '</tbody></table></div>' +
     '<p class="on-nota">Con los monitoreos completos de la plantilla.' + (w ? ' Alerta críticos: 0 fallos = sin fallos · 1 = alerta · 2 o más = crítico frecuente.' : '') + ' Toca un asesor para ver sus monitoreos.</p>';
 }
@@ -961,6 +982,9 @@ function _onResaltar(i) {
 // ── Eventos ──
 function _onCambiarFiltro(fn) { fn(_on.f); onRender(); }
 function _onEventos(host) {
+  var espera = null;
+  window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(onAjustarAncho, 150); });
+  host.addEventListener('close', onAjustarAncho, true);
   host.addEventListener('toggle', function (ev) {
     var t = ev.target; if (t && t.dataset && t.dataset.onDd) _on.abiertos[t.dataset.onDd] = t.open;
   }, true);

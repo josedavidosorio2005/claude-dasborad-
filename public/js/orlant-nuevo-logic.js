@@ -124,6 +124,11 @@ function onAgendasCdr(rows, mot, codigos) {
   });
   return hay ? n : null;
 }
+// Atendidas con las que se compara la tasa de agenda: en WhatsApp, solo las colas de entrada (Confirmaciones no tiene CDR de
+// entrada, y en el HTML no está; contarla bajaba la tasa).
+function onAtendidasTasa(rows, canal) {
+  return onAgregar(canal === 'wpp' ? (rows || []).filter(function (r) { return onColaEntrada(r.s); }) : rows).a;
+}
 // Número de asesores = asesores distintos que registraron agendas esos días, en la línea de los skills elegidos.
 function onAsesoresAgenda(rows, agd, sel) {
   if (!rows || !rows.length) return null;
@@ -403,9 +408,9 @@ function onValorDia(key, rows, datos, sel, unidad, canal) {
   var wa = canal === 'wpp';
   var A = onAgregar(rows);
   if (key === 'tag') {
-    var ag = onAgendasCdr(rows, wa ? datos.motw : datos.mot, datos.agendaCodigos);
+    var ag = onAgendasCdr(rows, wa ? datos.motw : datos.mot, datos.agendaCodigos), at = onAtendidasTasa(rows, canal);
     if (unidad === 'n') return ag;
-    return ag == null || !A.a ? null : ag / A.a * 100;
+    return ag == null || !at ? null : ag / at * 100;
   }
   if (key === 'ase') return wa ? onAsesoresWa(rows, datos.motw, datos.agw) : onAsesoresAgenda(rows, datos.agd, sel);
   if (ON_RT[key]) {
@@ -543,7 +548,7 @@ function onCalMesDialogo(meses, hoyMes) { return meses.indexOf(hoyMes) !== -1 ? 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ON_METAS: ON_METAS, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
-    onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo,
+    onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
     onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,

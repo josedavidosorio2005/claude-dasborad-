@@ -42,7 +42,7 @@ test('lector de chat_1: abierto de «cierre − tiempo con el asesor» al cierre
     ['2026-11-03', 'ASESORA OW2', seg('2026-11-03 08:30:00'), seg('2026-11-03 09:00:00')],
     ['2026-11-03', 'ASESORA OW2', seg('2026-11-02 17:00:00'), seg('2026-11-03 07:00:00')]]);
   assert.deepEqual([r.sinDato, r.fuera], [2, 2]);
-  assert.deepEqual(Object.keys(r.filas[0]).sort(), ['agente', 'cierre', 'fin', 'ini'], 'nada del cliente');
+  assert.deepEqual(Object.keys(r.filas[0]).sort(), ['abre', 'agente', 'cierre', 'fin', 'ini'], 'solo el asesor y sus horas: nada del cliente');
   assert.ok(OC.chatsAbiertos([{ agent_name: 'A' }], { desde: '2026-11-03', hasta: '2026-11-03' }).error);
   assert.ok(OC.chatsAbiertos(null, {}).error);
 });

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.349.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.350.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -46,6 +46,11 @@ narrativo de cada fase, fase por fase, vive en
 - **Equidad `/hay` sin 403 para el cliente (v1.347.1, 10/12):** quien abre el tablero de ORLANT sin acceso a Equidad
   (la cuenta cliente con la opción apagada) recibe `{ hay: false }` en vez de un 403 en la consola; sin acceso a ORLANT,
   403 como antes. `/estado` no cambia.
+- **ORLANT nuevo, revisión final (v1.350.0, 11/12):** auditoría en producción (datos reales, código de la rama inyectado
+  solo en un navegador, solo GET) con diciembre, noviembre y «Todos los meses» a 11 anchos (1920 a 320 px), sin hallazgos
+  al cerrar: gráficas a la medida de su tarjeta, números sin encimarse, filtros y ventanas sin deslizar de lado. WhatsApp
+  junta los dos nombres de cada cola, completa el ASA con `whatsapp_tiempos` y enlaza cada chat con su cola por la hora
+  de apertura (`abre`, de la misma descarga de `chat_1`, guardada desde la corrida de las 7:00 del 12/12).
 - **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
   solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
 - **Botón «Nuevo» y aviso de versión nueva (#1132, v1.347.4, 10/12; urgente, Edwin no veía «Nuevo»):** el botón no dependía
@@ -1032,6 +1037,7 @@ mismo orden):
 - ORLANT nuevo: Agendas con la traducción de asesor, línea y sede de la pestaña Agendas (todos los asesores y la serie General) (#1133, v1.347.5, 2026-12-10)
 - ORLANT nuevo: los desplegables se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (v1.347.6, 2026-12-10)
 - ORLANT nuevo: la sección Calidad se queda al final, con las gráficas SVG del HTML de Edwin (v1.349.0, 2026-12-10)
+- ORLANT nuevo, revisión final: de 1920 a 320 px sin hallazgos; WhatsApp con todas sus colas, ASA completo y chats enlazados por su hora de apertura (v1.350.0, 2026-12-11)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
