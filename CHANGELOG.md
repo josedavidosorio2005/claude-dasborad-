@@ -7,6 +7,23 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.0 — 11/12/2026
+
+- **Malla de turnos: ahora se ve como un calendario** (pedido de Edwin). La semana se ve de un vistazo: cada grupo (o
+  cada persona) en una fila y los días en columnas. Cada turno aparece como un bloque con su horario, por ejemplo
+  «08:00–17:00», y el descanso y el festivo se distinguen a simple vista. A la derecha de cada grupo se ve cuántas horas
+  tiene la semana y si llega a las 42 h.
+- **Para editar se abre un panel al lado.** Se toca el día, el grupo o la persona. En el celular el panel ocupa toda la
+  pantalla. Antes de guardar, el panel muestra la lista de lo que vas a cambiar, y si intentas cerrar con cambios sin
+  guardar, la app te pregunta.
+- **Pausas y almuerzo por día:** las pausas activas se eligen en minutos (5, 10, 15, 20 o 30) y el almuerzo, de 30
+  minutos o de 1 hora. Si un horario no está completo, el campo marca el error y dice qué revisar.
+- **En el celular,** «Descanso» aparece como «Desc.», para que quepa en la casilla de cada día.
+- **«¿Cómo funciona?»:** un recuadro corto con los pasos para usar la malla.
+- **«Copiar a la semana siguiente»** pide confirmación antes de copiar.
+- Lo que se guarda no cambia: los horarios, las novedades, los festivos y los horarios especiales son los mismos. Solo
+  cambia cómo se ven y cómo se editan.
+
 ## 1.353.2 — 11/12/2026
 
 - **ORLANT nuevo: todas las colas de WhatsApp dicen «WhatsApp».** «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp

@@ -35,6 +35,7 @@
 <!-- Fase 345: la paleta (series, botones, acento) vive solo en paleta.css; va antes de styles.css. -->
 <link rel="stylesheet" href="css/paleta.css">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/malla-calendario.css">
 <link rel="stylesheet" href="css/orlant-nuevo.css">
 <link rel="stylesheet" href="css/version-nueva.css">
 </head>
@@ -2153,17 +2154,32 @@
       <button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true" onclick="mpMostrar('turnos')">Turnos</button>
       <button type="button" class="ml-tab" id="ml-vista-punt" aria-pressed="false" onclick="mpMostrar('puntualidad')">Puntualidad</button>
     </div>
-    <!-- 11/12 (Edwin): las acciones aparte de la barra de fechas, más discretas. Copiar va siempre a la semana siguiente. -->
-    <div class="ml-acciones hidden" id="ml-acciones" role="group" aria-label="Acciones de la semana">
-      <button type="button" class="ml-accion" id="ml-nuevo-btn" onclick="mallaNuevoGrupo()">+ Nuevo grupo</button>
-      <button type="button" class="ml-accion" id="ml-copiar-btn" onclick="mallaCopiar(false)">Copiar a la semana siguiente</button>
-      <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
-      <button type="button" class="ml-accion hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
+    <!-- 11/12 (Edwin): las acciones aparte de la barra de fechas, más discretas. Copiar va siempre a la semana siguiente
+         (desde el rediseño del 11/12, pregunta antes). «¿Cómo funciona?» lo ven todos, también quien solo lee. -->
+    <div class="ml-fila-acciones">
+      <div class="ml-acciones hidden" id="ml-acciones" role="group" aria-label="Acciones de la semana">
+        <button type="button" class="ml-accion" id="ml-nuevo-btn" onclick="mallaNuevoGrupo()">+ Nuevo grupo</button>
+        <button type="button" class="ml-accion" id="ml-copiar-btn" onclick="mallaCopiarPedir()">Copiar a la semana siguiente</button>
+        <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
+        <button type="button" class="ml-accion hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
+      </div>
+      <details class="ml-ayuda" id="ml-ayuda">
+        <summary>¿Cómo funciona?</summary>
+        <ol class="ml-ayuda-pasos">
+          <li>Elige la campaña y la semana (flechas, «Hoy» o una fecha).</li>
+          <li><strong>+ Nuevo grupo</strong>: ponle nombre y marca sus personas. Cada persona va en un solo grupo por semana.</li>
+          <li>Toca un día del grupo para poner entrada, salida, pausas y almuerzo. <strong>Aplicar a lunes–viernes</strong> copia ese día a toda la semana laboral. Antes de guardar ves qué cambia.</li>
+          <li><strong>Por persona</strong> muestra el turno real de cada quien; toca su día para darle un horario especial (solo a esa persona) o una novedad.</li>
+          <li><strong>Copiar a la semana siguiente</strong> repite la semana (pregunta antes). Los festivos los marca el administrador: ese día el grupo descansa, salvo que tenga horario de festivo.</li>
+        </ol>
+        <p class="vis-ayuda">Horas del día = salida − entrada − almuerzo (las pausas activas no se descuentan). La meta es 42 h por semana; si no se cumple, solo se avisa.</p>
+      </details>
     </div>
     <section id="ml-festivos-admin" class="aurora-card hidden" aria-labelledby="ml-festivos-tit"></section>
     <div class="ml-confirmar hidden" id="ml-confirmar" role="alertdialog" aria-labelledby="ml-confirmar-txt">
       <span id="ml-confirmar-txt"></span>
-      <button type="button" class="btn-danger" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
+      <button type="button" class="btn-primary" id="ml-copiar-si" onclick="mallaCopiar(false)">Sí, copiar</button>
+      <button type="button" class="btn-danger hidden" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
       <button type="button" class="btn-cancel" onclick="mallaCancelarCopia()">No</button>
     </div>
     <p class="wv-error hidden" id="ml-error" role="alert"></p>
@@ -2172,6 +2188,8 @@
     <div id="ml-grupos"></div>
     <section id="ml-novedades" class="aurora-card hidden" aria-labelledby="ml-novedades-tit"></section><!-- Fase 373: historial de «Novedades de la semana» -->
     <div id="ml-puntualidad" class="hidden" aria-live="polite"></div>
+    <!-- 11/12 (rediseño): panel para editar un día, un grupo o una persona (malla-cal.js). -->
+    <dialog id="ml-panel" class="ml-panel" aria-labelledby="ml-panel-tit"></dialog>
   </div>
 </div>
 
@@ -2439,6 +2457,7 @@
 <script src="js/sura-televentas-anio.js"></script>
 <script src="js/malla-logic.js"></script>
 <script src="js/malla.js"></script>
+<script src="js/malla-cal.js"></script>
 <script src="js/malla-puntualidad.js"></script>
 <script src="js/horarios-logic.js"></script>
 <script src="js/centro-horarios.js"></script>

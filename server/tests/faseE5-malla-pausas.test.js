@@ -112,24 +112,29 @@ test('E5: un grupo guardado antes sigue igual en la API y en la vista (sin pausa
   assert.ok(html.includes('Horas de la semana: <strong>18 h</strong>'));
 });
 
-test('E5: editor del grupo — pausas con horas por día, total y aviso; deshabilitadas en descanso (26/11: en el cuadro único)', () => {
+test('E5: el día del grupo — pausas con hora y duración, horas del día, total de la semana con aviso y solo lectura (rediseño 11/12)', () => {
   global.esc = require('../../public/js/esc.js').esc;
   Object.assign(global, L);
-  const UI = require('../../public/js/malla.js');
-  const ed = UI.mallaHorarioTablaHtml({ horario: Object.assign({}, HOR42, { 6: null }) }, 'ml-g0', '');
-  assert.match(ed, /<table class="ml-tabla ml-tabla-dia"/);
-  assert.match(ed, /id="ml-g0-p11" value="10:00"/);
-  assert.match(ed, /id="ml-g0-al1" value="12:30"/);
-  assert.match(ed, /<select id="ml-g0-am1"[^>]*><option value="30">30 min<\/option><option value="60" selected>1 h<\/option>/);
-  assert.match(ed, /id="ml-g0-p26" value="" disabled/, 'sábado de descanso: deshabilitado');
-  assert.match(ed, /id="ml-g0-hd1">8 h</);
-  assert.match(ed, /Total de la semana: <strong>40 h<\/strong>/);
-  assert.match(ed, /class="ml-horas-aviso" id="ml-g0-ha" role="status">La semana suma 40 h y debería sumar 42 h/);
-  const ok = UI.mallaHorarioTablaHtml({ horario: HOR42 }, 'ml-g1', '');
-  assert.match(ok, /class="ml-horas-aviso hidden" id="ml-g1-ha"/);
-  const ro = UI.mallaHorarioTablaHtml({ horario: HOR42 }, 'ml-g2', ' disabled');
-  assert.match(ro, /id="ml-g2-p11" value="10:00" disabled/, 'solo lectura');
-  const g = UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: HOR42, asesoras: [] }, true, [], 0, { ajustes: [], novedades: [] });
-  assert.ok(g.includes('oninput="mallaRecalcularHoras(0)"') && g.includes('class="ml-tabla ml-tabla-dia"'));
-  assert.ok(!UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: HOR42, asesoras: [] }, false, [], 0, { ajustes: [], novedades: [] }).includes('oninput='), 'solo lectura: sin recálculo');
+  const CAL = require('../../public/js/malla-cal.js');
+  const LUNES = '2030-02-04';
+  // Panel del martes: pausa de la mañana a las 10:00, almuerzo a las 12:30 (1 h), pausa de la tarde a las 15:30.
+  const ed = CAL.mallaPanelDiaHtml({ nombre: 'G' }, 2, HOR42[2], LUNES, []);
+  assert.match(ed, /<input type="time" id="mc-p1" value="10:00"/);
+  assert.match(ed, /<input type="time" id="mc-al" value="12:30"/);
+  assert.match(ed, /<select id="mc-al-dur"[^>]*>[\s\S]*?<option value="30">30 min<\/option><option value="60" selected>1 h<\/option>/);
+  assert.match(ed, /<input type="time" id="mc-p2" value="15:30"/);
+  assert.match(ed, /<input type="radio" name="mc-trab" value="1" checked data-mc-foco> Trabaja/);
+  // Sábado de descanso: «Descansa» marcado y sin horas ni pausas (el bloque va oculto).
+  const sab = CAL.mallaPanelDiaHtml({ nombre: 'G' }, 6, null, LUNES, []);
+  assert.match(sab, /<input type="radio" name="mc-trab" value="0" checked> Descansa/);
+  assert.match(sab, /<div class="mc-campos" id="mc-campos" hidden>/, 'en descanso no se ven horas ni pausas');
+  // Total de la semana en el calendario: 40 h con aviso (meta 42 h); 42 h sin aviso.
+  const con = (h, pe) => ({ campana: C, puedeEditar: pe !== false, festivos: [], grupos: [{ id: 1, nombre: 'G', horario: h, asesoras: [] }], asesoras: [] });
+  const sinMeta = CAL.mallaCalGruposHtml(con(Object.assign({}, HOR42, { 6: null })), LUNES, null, true);
+  assert.match(sinMeta, /<span class="mc-horas-n">40 h<\/span><span class="mc-meta">meta 42 h<\/span>/);
+  const ok = CAL.mallaCalGruposHtml(con(HOR42), LUNES, null, true);
+  assert.match(ok, /<td class="mc-horas mc-horas-ok"><span class="mc-horas-n">42 h<\/span><\/td>/);
+  // Solo lectura: los días no son botones.
+  const ro = CAL.mallaCalGruposHtml(con(HOR42, false), LUNES, null, false);
+  assert.ok(!ro.includes('data-mc-dia') && ro.includes('role="img"'), 'solo lectura: los días no son botones');
 });
