@@ -94,6 +94,8 @@ function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets) {
   if (rol === 'SUPERVISOR' && !esFullAdmin) t.push({ key: 'portal', label: 'Mi portal', sub: 'Tus clientes, cargas y metas de Calidad', icon: 'i-users', accion: 'enterSupervisorPage' });
   // Fase 358: «Malla de turnos» (ADMIN y supervisor editan; Reportes la ve).
   if (esFullAdmin || rol === 'SUPERVISOR' || rol === 'REPORTES') t.push({ key: 'malla', label: 'Malla de turnos', sub: 'Horarios por semana y grupos de asesoras', icon: 'i-calendar', accion: 'mallaAbrir' });
+  // Pedido de Edwin (09/12/2026): cada persona de Calidad ve su turno del «Equipo Calidad».
+  if (rol === 'CALIDAD' && !esFullAdmin) t.push({ key: 'mimalla', label: 'Mi malla', sub: 'Tu horario de esta semana y de la siguiente', icon: 'i-calendar', accion: 'mallaMiaAbrir' });
   if (puedeCargar) t.push({ key: 'cargar', label: 'Cargar Datos', sub: 'Subir Excel de los dashboards', icon: 'i-upload', accion: 'openCentroCargas' });
   // «Inventario de sistemas», para ADMIN y SISTEMAS. P4 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): abre el de Edwin, tal cual su HTML.
   if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'activos', label: 'Inventario de sistemas', sub: 'Equipos y elementos tecnológicos', icon: 'i-package', accion: 'inventarioSistemasAbrir' });

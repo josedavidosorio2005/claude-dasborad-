@@ -32,7 +32,7 @@ async function _eaCargarOpciones(campana){
   if(_eaOpciones[campana]) return _eaOpciones[campana];
   var op = { meses: [] };
   try{ op = await apiRequest('GET','/calidad/efectividad-agendamiento/opciones?campana='+encodeURIComponent(campana)); }
-  catch(e){ /* sin datos o sin acceso -- el panel muestra "sin datos" */ }
+  catch(e){ return { meses: [], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   _eaOpciones[campana] = op;
   return op;
 }
@@ -47,6 +47,7 @@ async function _efectividadAgendamientoRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var opciones = await _eaCargarOpciones(campana);
+  if(opciones.error){ gdMostrarErrorCarga(i, titulo); return; } // 09/12
   if(!opciones.meses || !opciones.meses.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       '<div style="text-align:center;color:var(--c-text-muted);padding:24px 8px">Sin datos para el ranking todavía. '+(campana === 'ORLANT' ? 'Sale de las agendas y de la Tipificación cargadas.' : 'Un usuario con permiso de administrador debe subir la hoja EFECTIVIDAD_AGENDAMIENTO desde "Cargar Datos".')+'</div></div>';
@@ -98,7 +99,7 @@ async function _eaDibujar(campana, i, opciones){
 
   var ranking = { filas: [], equipo: { gestiones: 0, agendas: 0, efectividad: 0 } };
   try{ ranking = await apiRequest('GET', _eaRankingUrl(campana, mesesEa)) || ranking; }
-  catch(e){ showToast(e.message, 'error'); }
+  catch(e){ delete _eaUltimoRanking[i]; gdMostrarErrorCarga(i, 'Ranking de Asesores'); return; } // 09/12
   _eaUltimoRanking[i] = ranking;
   _eaBusqueda[i] = '';
   var buscarEl = document.getElementById('ea-buscar-'+i);

@@ -8,13 +8,115 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.334.5` (ver `server/package.json`, expuesta en
+- **Versión**: `1.354.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
   casos inventados: sin cambios, de 7,29 MB · 237 ms a 0,00 MB · 12 ms; después de asignar 200, a 0,21 MB · 20 ms.
-  Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). Falta medirlo en producción
-  (solo lectura, lejos del deploy).
+  Mergeado a las 9:52 con `--match-head-commit` y desplegado (1.334.5 en `/api/health`). **Medido en producción a las
+  10:57** (Brave, solo lectura): la lectura completa pesa 8,3 MB de JSON (378 KB por la red, 423 ms de servidor) y la
+  parcial, 7,9 KB (2 KB, ~90 ms); volver a abrir, ~160 ms.
+- **ORLANT nuevo, F1 (#1125, v1.343.0, 10/12; pedido del usuario):** botón «Nuevo» en el tablero de ORLANT (mismos roles,
+  también el cliente; ve el nombre real de los asesores desde v1.347.0). Abre el HTML de Edwin (`Plataforma_Llamadas_Orlant.html`, fuera del repo) con
+  nuestro diseño: Tráfico inbound de llamadas con sus 9 tarjetas, gráfica, tabla y «Ver más» (motivos, ACW, talk).
+  Solo datos reales (`GET /api/orlant/nuevo/datos`, solo lectura). El ACW y las llamadas de `agent_1` se guardan desde
+  el 10/12 (sin consultas nuevas; ⛔ el histórico, unas 105 consultas, no se hace). Siguen F2 (WhatsApp), F3 (Agendas
+  e Inasistencia) y F4 (Calidad).
+- **ORLANT nuevo, F2 (#1126, v1.344.0, 10/12):** canal WhatsApp («Llamadas / WhatsApp» arriba, cada canal con sus colas): 9
+  tarjetas, flujo, tiempo de respuesta (0–3, 3–5 y más de 5 min), tabla con Excel y «Ver más» (motivos de atención y
+  chats abiertos al mismo tiempo, `GET /api/orlant/nuevo/simultaneos`). Sin consultas nuevas ni datos nuevos guardados:
+  TMO y chats al mismo tiempo cruzan el tramo de cada chat de la ocupación de WhatsApp con su tipificación (mismo asesor
+  y cierre, ±1 s; la pantalla dice cuántos cruzan). Siguen F3 (Agendas e Inasistencia) y F4 (Calidad).
+- **ORLANT nuevo, F3 (#1127, v1.345.0, 10/12):** sección «Agendas» (botones de línea y año; citas, promedio por día y asesores;
+  agendas por día o mes y por asesor; especialidad, entidad y sede) e Inasistencia y Citas asistidas en «Ver más» de
+  llamadas. Inasistencia como el HTML: (I + P) ÷ (T + I + P), sin canceladas (la pestaña de siempre las cuenta en el
+  total y no cambia). La base de inasistencia es mensual y sin línea: todas las líneas y el mes completo. La línea de
+  cada agenda es la del archivo (TIPO DE LINEA), sin Administrativo ni «Particular». Sigue F4 (Calidad).
+- **ORLANT nuevo, F4 (#1128, v1.346.0, 10/12):** sección «Calidad»: la pestaña Calidad de ORLANT (los monitoreos de la
+  plataforma, `GET /api/orlant/nuevo/calidad`, solo lectura) con nuestro diseño y los mismos cálculos
+  (`calidad-equipo-logic.js`): filtros de plantilla, mes y asesor; 4 tarjetas; gráficas por asesor, por mes y por
+  clasificación; resultado por asesor, ítems más afectados y llamadas con fallas; y las ventanas Detalle por mes, Resumen
+  por asesor, Diccionario y el monitoreo completo. El cliente no recibe el evaluador, las observaciones ni `extras` salvo
+  el tipo de llamada (ni motivo escrito por el equipo, ni ID de agente, ni teléfono); el rol CALIDAD ve solo lo suyo.
+  Cierra el plan F1–F4.
+- **ORLANT nuevo, nombres reales para el cliente (#1129, v1.347.0, 10/12; cambio del usuario):** la cuenta de cliente ve el
+  nombre real de los asesores en todas las secciones (llamadas, WhatsApp, agendas, ocupación y Calidad), ya no «Asesor
+  N»: `datos`, `simultaneos` y `calidad` responden lo mismo que al administrador, salvo lo que Calidad le sigue ocultando.
+  El ORLANT de siempre no cambia (sigue con sus seudónimos donde los tenía).
+- **Equidad `/hay` sin 403 para el cliente (v1.347.1, 10/12):** quien abre el tablero de ORLANT sin acceso a Equidad
+  (la cuenta cliente con la opción apagada) recibe `{ hay: false }` en vez de un 403 en la consola; sin acceso a ORLANT,
+  403 como antes. `/estado` no cambia.
+- **ORLANT nuevo, revisión final (v1.350.0, 11/12):** auditoría en producción (datos reales, código de la rama inyectado
+  solo en un navegador, solo GET) con diciembre, noviembre y «Todos los meses» a 11 anchos (1920 a 320 px), sin hallazgos
+  al cerrar: gráficas a la medida de su tarjeta, números sin encimarse, filtros y ventanas sin deslizar de lado. WhatsApp
+  junta los dos nombres de cada cola, completa el ASA con `whatsapp_tiempos` y enlaza cada chat con su cola por la hora
+  de apertura (`abre`, de la misma descarga de `chat_1`, guardada desde la corrida de las 7:00 del 12/12).
+- **HLM, prueba de un día (v1.342.0, 09/12; decisión del usuario):** «Ejecutar ahora» con `dia` corre sin `ACTIVO=1`,
+  solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día. El programador sigue apagado.
+- **Botón «Nuevo» y aviso de versión nueva (#1132, v1.347.4, 10/12; urgente, Edwin no veía «Nuevo»):** el botón no dependía
+  de ningún rol (solo de que el tablero sea ORLANT) y el servidor ya versiona los .js (`?v=` del deploy, index.html sin
+  caché). La causa: una pestaña abierta desde antes del deploy de la v1.343.0 sigue con el JS viejo, y el botón solo se
+  pintaba al terminar de cargar los datos. Ahora se pinta al abrir el tablero y `version-nueva.js` compara
+  `window.__BUILD_ID__` con `/api/health` (al abrir un tablero, cada 5 min y al volver a la pestaña): si cambió, aviso
+  fijo con «Recargar ahora» (no recarga solo: la sesión vive en memoria).
+- **ORLANT nuevo, Calidad como el HTML de Edwin (v1.349.0, 10/12; pedido del usuario):** la sección Calidad **se queda**,
+  al final del menú, aunque el HTML de Edwin no la tenga. Sus 3 gráficas pasaron de Chart.js a las SVG de su HTML
+  (`orlant-nuevo-svg.js`): por mes, por asesor (de mayor a menor) y la torta por clasificación. Mismos datos y cálculos.
+- **ORLANT nuevo como el HTML de Edwin (v1.348.0, 10/12; revisión visual de Edwin, pedido del usuario):** las gráficas
+  son SVG con la geometría de su archivo (`public/js/orlant-nuevo-svg.js`: viewBox de 1400 de ancho, sus escalas y
+  rótulos) en vez de Chart.js, y cada vista tiene su orden y sus tarjetas (filtros con LIMPIAR, botones de línea, 9
+  tarjetas + «+ Ver más», la ventana «Más indicadores», cifras arriba de cada vista, torta y «Distribución», barras de
+  inasistencia, Agendas en una tarjeta). La gráfica «infinita» era «Mes: Todos» con 110 días: ahora abre en el último mes
+  con datos (Agendas, «Por mes» si el año trae más de 62 días), el tamaño es fijo y, con más de 31 días, sin número por
+  punto y con las fechas espaciadas. Fuera: «Detalle por día» + Excel, el aviso de las 7:00 y las notas de más. Quedan
+  el logo y la paleta (`--serie-N`, semáforo solo con texto). Datos y fórmulas sin cambios; el ORLANT viejo no cambia.
+- **ORLANT nuevo, desplegables (v1.347.6, 10/12; revisión en producción, OK del usuario):** Línea, Mes, Meses y Asesor
+  de Calidad se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (`onCerrarDesplegables`).
+- **ORLANT nuevo, Agendas con la traducción de la pestaña (#1133, v1.347.5, 10/12; revisión en producción, OK del usuario):**
+  `agd` y `agx` salen de `AGENDAS_FUENTE` (`server/agendas.js`): asesor del usuario, línea del código de entidad y sede
+  con su nombre. Antes, con la base cruda, «1 asesor» y todo 3P. Fórmulas del nuevo (decisión del usuario, 10/12): NS
+  20 s ponderado por recibidas e inasistencia sin canceladas, como el HTML de Edwin; el ORLANT de siempre no cambia.
+- **HLM, forma del ASA en «Probar» (#1124, v1.347.2, 10/12):** «Probar» de `skill_1` devuelve `formasTiempos` (la
+  forma de `asa` y `ata` por skill, dígitos como «9», sin valores) para saber por qué el ASA de Castilla del 07/12 llegó
+  vacío. «Probar» hecho el 10/12 (1 consulta): el `asa` de Castilla (4032) llega como «9,999.99» (coma de miles).
+- **HLM, ASA con coma de miles (v1.347.3, 10/12):** `aSegundos` (`server/wolkvox-auto.js`) lee «1,234.56» (solo grupos
+  de 3 dígitos; una coma decimal sigue sin leerse). Sirve para todas las operaciones. El 07/12 de Castilla sigue con la
+  espera vacía hasta que se vuelva a consultar (prueba de un día o la corrida de las 7:00 con `ACTIVO=1`).
+- **Calidad: «Canal auditado» (#1122, v1.341.0, 09/12; pedido de Edwin):** obligatorio en todas las plantillas (Llamada,
+  WhatsApp o Correo), en una columna nueva `canalAuditado`. Los monitoreos de antes quedan «Sin dato», sin tocarlos.
+  Hay columna y filtro en el Historial de Monitoreos.
+- **HLM real por API, APAGADO (#1121, v1.340.0, 09/12; pedido del usuario):** destinos `hlm_castilla` (4032) y `hlm_sede33`
+  (4316), operación `HLM`, 7:00 con el día anterior, desde diciembre, nunca `skill_7`. Las colas de WhatsApp están
+  vacías y la salida queda fuera (Edwin). SSM ya creado por el usuario con `ACTIVO=0`. Plan:
+  `docs/plan-hlm-real-api.md`. ⛔ El primer «Ejecutar ahora» y `ACTIVO=1` necesitan OK del usuario.
+- **Logo de InConexion en todos los módulos (#1120, v1.339.0, 09/12; OK del usuario):** los 9 que faltaban (Calidad,
+  Centro de cargas, Gestión STA, Tablero nuevo, Equidad, Gerencia, Supervisión individual, Malla y Mi malla, Tickets),
+  arriba del título. El HTML de Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo.
+- **Inventario de sistemas con el logo (#1119, v1.338.0, 09/12; pedido de Edwin):** logo oficial y título «Inventario
+  Sistemas» arriba, siempre visibles, y logo en el menú lateral. Sin la barra blanca de arriba ni el texto del Panel
+  general. Regla nueva de Edwin: todos los módulos llevan el logo; los que faltan están en `docs/pendientes.md`.
+- **Talento humano con el logo y sin la barra de arriba (#1118, v1.337.0, 09/12; pedido de Edwin):** logo oficial de
+  InConexion y Quicksand en el menú, sin el encabezado repetido del Panel ni la barra blanca con «×» (la salida es
+  «⌂ Menú principal»). Sale del generador (`scripts/gestion-humana/generar-talento-humano.js`).
+- **Malla de turnos del equipo de Calidad (#1117, v1.336.0, 09/12; pedido de Edwin):** «Equipo Calidad» aparece al final
+  de las campañas de la malla, solo para el administrador. Sus integrantes son los usuarios activos con rol CALIDAD.
+  Cada persona de Calidad ve su turno en «Mi malla» (botón en su módulo y tarjeta de inicio). Las mallas de las
+  campañas no cambian. ⛔ No se creó ninguna persona ni turno en producción: los carga Edwin.
+- **Aviso «No se pudo cargar, intenta de nuevo» con Reintentar (#1116, v1.335.1, 09/12; OK del usuario):** cuando
+  la API falla, 13 paneles del tablero (tráfico, Total tráfico, Agendas, Ranking, Efectividad de citas, Inasistencia,
+  Tipificación, Salida, Llamadas únicas y de salida) ya no dicen «Sin datos» ni guardan el fallo como vacío. El «Sin
+  datos» real no cambia. No cambia datos ni números.
+- **Las metas de Calidad se ponen solas (#1115, v1.335.0, 09/12; decisión de Edwin):** meta de NOTA por asesor, 85 %
+  por campaña (en el código: no se escribió ninguna meta en producción). Cumple quien tiene su nota promedio del mes
+  igual o por encima de su meta. Un administrador la cambia en Admin › Metas Calidad › «Meta de nota», por campaña o
+  a mano para un asesor (esa gana). «Cumplimiento individual» (Calidad › Reportes) deja de salir vacío. El cronograma
+  de evaluadores no cambia y sale solo si alguien lo programó.
+- **Código de la réplica «MOBILIZE PRUEBAS API» quitado (#1114, v1.334.6, 09/12; Edwin lo autorizó):** salieron sus
+  migraciones (crear, retirar y borrar), el inventario y su ruta, el respaldo de Eficacia por `replicaDe` y
+  `puntualidad.guardarResumen`. **No se borró ninguna tabla ni dato**; el MOBILIZE real sigue igual (00:05, 7:00 y
+  13:00). En producción, la réplica ya no tenía fila ni datos (inventario de solo lectura, 10:58). Desplegado a las
+  11:12 (1.334.6); falta ver la corrida de las 13:00 del MOBILIZE real en el Historial. ⛔ Quedan sin uso en SSM
+  `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` (borrarlos lo decide el usuario).
 - **Revisión del miércoles 09/12/2026** (detalle en `docs/pendientes.md`, sección del 09/12):
   - **Corridas de las 7:00:** el 08/12 (consulta el 07/12) todo bien. El 09/12 (consulta el 08/12, festivo) dio 404 en
     `cdr_5` y `skill_10` de ORLANT y en `skill_10` de Aurora. No se perdió nada: el 08/12 no tuvo nada contestado.
@@ -793,7 +895,7 @@ mismo orden):
 - Fase W2 (17/11) — parámetros SSM de Wolkvox creados por el usuario; `/wolkvox/estado` dice «Sí», pero la única «Probar conexión» falló por conexión (probable IP del servidor no autorizada en Wolkvox) (solo docs, 2026-11-17)
 - Fase 356 — «Sugerencias / Tickets»: cualquier usuario envía (Sugerencia, Problema o Pregunta; campaña o «General»; hasta 2.000 caracteres, sin adjuntos) y ve solo los suyos con su hilo; ADMIN y REPORTES ven todos, cambian el estado y responden, con contador de «Nuevo»; solo ADMIN borra (v1.198.0, 2026-11-17)
 - Fase W3 — Wolkvox: código de causa en los errores de red y botón «Diagnóstico de red» (solo admin, réplica): DNS, TCP 443 y TLS por IPv4/IPv6 más un control, sin token ni consultas (v1.199.0, 2026-11-17)
-- Fase W3 (resultado) — diagnóstico en producción: DNS ok, TCP 443 IPv4 sin respuesta en 5 s, internet ok → bloqueo de red del lado de Wolkvox hacia 3.85.54.96 (IP estática); mensaje enviado a soporte de Wolkvox (solo docs, 2026-11-17)
+- Fase W3 (resultado) — diagnóstico en producción: DNS ok, TCP 443 IPv4 sin respuesta en 5 s, internet ok → bloqueo de red del lado de Wolkvox hacia la IP estática del servidor (ver SSM / consola); mensaje enviado a soporte de Wolkvox (solo docs, 2026-11-17)
 - Fase 357 (A) — rol «Sistemas» sin módulos (menú de tarjetas vacío; luego el inventario de sistemas); el cambio de usuarios reales se hace aparte, con OK (v1.200.0, 2026-11-17)
 - Fase 357 (A, producción) — 2 cuentas ADMIN → SISTEMAS con solo Inventario; 1 cuenta SUPERVISOR → ADMIN, con respaldo de sus permisos de supervisor en la bitácora (solo docs, 2026-11-17)
 - Fase 357 (D) — «Ver como este usuario»: solo ADMIN, nunca otro ADMIN, token de solo lectura de 30 min (el servidor rechaza todo lo que no sea GET), inicio y fin en el Historial (v1.201.0, 2026-11-17)
@@ -913,6 +1015,41 @@ mismo orden):
 - Wolkvox en festivos — el 404 de `cdr_5` y `skill_10` de un día sin nada contestado ya no es error (#1109, v1.334.3, 2026-12-09)
 - SURA Televentas abre más rápido — un solo dibujo al abrir, un solo formateador de números y el filtro de campaña leído una vez, por el generador (#1110, v1.334.4, 2026-12-09)
 - Gestión STA — el supervisor pide solo los casos que cambiaron (tabla `sta_cambios` con disparadores, `rev` y `epoca`), no los ~7 MB en cada acción (#1112, v1.334.5, 2026-12-09)
+- Réplica de MOBILIZE — se quitó su código (migraciones W1, W9 y W10, inventario y su ruta, Eficacia por `replicaDe`, login por `agent_7`) sin borrar tablas ni datos; medición de Gestión STA y ORLANT en producción a las 10:57 (#1114, v1.334.6, 2026-12-09)
+- Calidad — las metas se ponen solas: meta de nota por asesor, 85 % por campaña (en el código), editable por el administrador en Admin › Metas Calidad › «Meta de nota»; «Cumplimiento individual» por asesor (#1115, v1.335.0, 2026-12-09)
+- Tablero — aviso «No se pudo cargar, intenta de nuevo» con Reintentar cuando la API falla, distinto del «Sin datos» real; también en la exportación (#1116, v1.335.1, 2026-12-09)
+- Malla — «Equipo Calidad»: el administrador arma la malla de las personas con rol CALIDAD y cada una ve su turno en «Mi malla» (#1117, v1.336.0, 2026-12-09)
+- Talento humano — logo de InConexion en el menú, sin el encabezado repetido ni la barra de arriba con «×» (#1118, v1.337.0, 2026-12-09)
+- Inventario de sistemas — logo de InConexion y título «Inventario Sistemas» arriba, sin la barra ni el texto del Panel; módulos sin logo anotados (#1119, v1.338.0, 2026-12-09)
+- Logo de InConexion en los 9 módulos que faltaban, sin cambiar funciones ni datos (#1120, v1.339.0, 2026-12-09)
+- HLM real por API, apagado: las dos sedes listas como la Aurora real (#1121, v1.340.0, 2026-12-09)
+- Calidad: «Canal auditado» obligatorio en todas las plantillas, con columna y filtro; los de antes «Sin dato» (#1122, v1.341.0, 2026-12-09)
+- HLM: prueba de un día con «Ejecutar ahora», sin encender, con candado en SSM (#1123, v1.342.0, 2026-12-09)
+- ORLANT nuevo, F1: botón «Nuevo» y Tráfico inbound de llamadas del HTML de Edwin con nuestro diseño; ACW de agent_1 desde el 10/12 (#1125, v1.343.0, 2026-12-10)
+- ORLANT nuevo, F2: canal WhatsApp (tarjetas, tiempo de respuesta, TMO, motivos y chats abiertos al mismo tiempo) sin consultas nuevas a Wolkvox (#1126, v1.344.0, 2026-12-10)
+- ORLANT nuevo, F3: sección Agendas, e Inasistencia y Citas asistidas en «Ver más» con la fórmula del HTML de Edwin (#1127, v1.345.0, 2026-12-10)
+- ORLANT nuevo, F4: sección Calidad (la pestaña Calidad de ORLANT con nuestro diseño), con «Asesor N» para el cliente (#1128, v1.346.0, 2026-12-10)
+- ORLANT nuevo: el cliente ve el nombre real de los asesores en todas las secciones; Calidad le sigue ocultando evaluador, observaciones, motivo, ID de agente y teléfono (#1129, v1.347.0, 2026-12-10)
+- ORLANT: Equidad `/hay` responde «no» a la cuenta cliente en vez de un 403 en la consola (v1.347.1, 2026-12-10)
+- Wolkvox: «Probar» muestra la forma del ASA y del ATA, sin valores (#1124, v1.347.2; preparado el 09/12 como v1.342.1, 2026-12-10)
+- Wolkvox: el ASA y el ATA con coma de miles («1,234.56») ya se leen; era el ASA vacío de HLM Castilla (v1.347.3, 2026-12-10)
+- ORLANT: el botón «Nuevo» se pinta al abrir el tablero y una pestaña de un deploy viejo recibe un aviso fijo para recargar (#1132, v1.347.4, 2026-12-10)
+- ORLANT nuevo: Agendas con la traducción de asesor, línea y sede de la pestaña Agendas (todos los asesores y la serie General) (#1133, v1.347.5, 2026-12-10)
+- ORLANT nuevo: los desplegables se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (v1.347.6, 2026-12-10)
+- ORLANT nuevo: la sección Calidad se queda al final, con las gráficas SVG del HTML de Edwin (v1.349.0, 2026-12-10)
+- ORLANT nuevo, revisión final: de 1920 a 320 px sin hallazgos; WhatsApp con todas sus colas, ASA completo y chats enlazados por su hora de apertura (v1.350.0, 2026-12-11)
+- Calidad: «Canal auditado» opcional en el formulario (sin elegir, «Sin dato»; también al editar) (v1.350.1, 2026-12-11)
+- Docs: sin el ID de la cuenta AWS ni la IP del servidor en `docs/infraestructura.md` («ver SSM / consola»; repo público) (2026-12-11)
+- Docs: sin el ID de la cuenta AWS ni la IP del servidor en otros 6 documentos («ver SSM / consola»; repo público) (2026-12-11)
+- Docs: sin la IP del servidor en `PROGRESS.md`, el plan del ORLANT nuevo y `docs/plan-api-wolkvox.md` («ver SSM / consola») (2026-12-11)
+- ORLANT nuevo: encabezado como el del tablero de siempre (logos, nombre y «Última actualización» en azul corporativo) (v1.351.0, 2026-12-11)
+- ORLANT nuevo: sección «STA» (el dashboard STA del cliente, la misma app) (v1.352.0, 2026-12-11)
+- ORLANT de siempre: se oculta «Gestión de la base STA» (pasó al ORLANT nuevo; nada se borra) (v1.352.1, 2026-12-11)
+- Malla de turnos: barra de fechas simple (Campaña, ‹ semana ›, Hoy y una fecha; acciones aparte) (v1.353.0, 2026-12-11)
+- STA en el celular: los desplegables «Agente» y «Entidad» ya no se salen de la pantalla (auditoría del ORLANT nuevo) (v1.353.1, 2026-12-11)
+- ORLANT nuevo: las colas de WhatsApp dicen «WhatsApp» (no «Whatsapp»), solo en lo que se muestra (v1.353.2, 2026-12-11)
+- Malla de turnos: calendario semanal (grupos o personas por día, panel para editar, «Desc.» en celular, «¿Cómo funciona?») (v1.354.0, 2026-12-11)
+- ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
 - ORLANT, ocupación de WhatsApp — tiempo con al menos un chat abierto ÷ disponible, de la descarga diaria de `chat_1`: botón «Ocupación» en WhatsApp y línea «Total ocupación» en Total tráfico (v1.333.0, 2026-12-07)

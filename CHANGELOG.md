@@ -7,6 +7,307 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.0 — 11/12/2026
+
+- **Malla de turnos: ahora se ve como un calendario** (pedido de Edwin). La semana se ve de un vistazo: cada grupo (o
+  cada persona) en una fila y los días en columnas. Cada turno aparece como un bloque con su horario, por ejemplo
+  «08:00–17:00», y el descanso y el festivo se distinguen a simple vista. A la derecha de cada grupo se ve cuántas horas
+  tiene la semana y si llega a las 42 h.
+- **Para editar se abre un panel al lado.** Se toca el día, el grupo o la persona. En el celular el panel ocupa toda la
+  pantalla. Antes de guardar, el panel muestra la lista de lo que vas a cambiar, y si intentas cerrar con cambios sin
+  guardar, la app te pregunta.
+- **Pausas y almuerzo por día:** las pausas activas se eligen en minutos (5, 10, 15, 20 o 30) y el almuerzo, de 30
+  minutos o de 1 hora. Si un horario no está completo, el campo marca el error y dice qué revisar.
+- **En el celular,** «Descanso» aparece como «Desc.», para que quepa en la casilla de cada día.
+- **«¿Cómo funciona?»:** un recuadro corto con los pasos para usar la malla.
+- **«Copiar a la semana siguiente»** pide confirmación antes de copiar.
+- Lo que se guarda no cambia: los horarios, las novedades, los festivos y los horarios especiales son los mismos. Solo
+  cambia cómo se ven y cómo se editan.
+
+## 1.353.2 — 11/12/2026
+
+- **ORLANT nuevo: todas las colas de WhatsApp dicen «WhatsApp».** «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp
+  Vestibular» ahora se ven como «WhatsApp Pautas», «WhatsApp Tinnitus» y «WhatsApp Vestibular», igual que las demás.
+  Solo cambia el nombre que se muestra; los datos guardados y los filtros siguen igual.
+
+## 1.353.1 — 11/12/2026
+
+- **STA en el celular: los filtros ya no se salen de la pantalla.** En la sección «STA» del ORLANT nuevo (y en las
+  Gráficas de «Gestión STA»), los desplegables «Agente» y «Entidad» tomaban el ancho del nombre más largo y empujaban
+  todo hacia la derecha en pantallas de 414 px o menos. Ahora caben en la tarjeta. En el computador no cambia nada.
+
+## 1.353.0 — 11/12/2026
+
+- **Malla de turnos: barra de fechas más simple** (pedido de Edwin). Arriba quedan solo la Campaña, «‹ semana ›», el
+  botón «Hoy» (vuelve a la semana actual) y «Ir a la fecha» (cualquier día, también futuro, abre su semana). Salen «Ir
+  al mes» y «Semana del mes», que repetían lo mismo. Aparte y más discretos quedan «+ Nuevo grupo», «Copiar a la semana
+  siguiente» (antes se elegía la semana en una lista) y «Festivos».
+
+## 1.352.1 — 11/12/2026
+
+- **ORLANT de siempre: sin la pestaña «Gestión de la base STA»** (pedido de Edwin). El dashboard STA del cliente ahora
+  está en el ORLANT nuevo (sección «STA»), y lo ven las mismas personas. No se borró nada: la pestaña y los datos siguen
+  guardados y se puede volver a mostrar. El módulo «Gestión STA» no cambia.
+
+## 1.352.0 — 11/12/2026
+
+- **ORLANT nuevo: sección «STA»** (pedido de Edwin). Muestra el mismo dashboard STA que el cliente ve en el tablero de
+  siempre (pestaña «Gestión de la base STA»): los mismos datos, filtros y gráficas. La ven las mismas personas que allá
+  (cliente, gerencia, supervisores y administradores de ORLANT) y solo cuando hay base STA. El tablero de siempre, el
+  módulo «Gestión STA» y su HTML no cambian.
+
+## 1.351.0 — 11/12/2026
+
+- **ORLANT nuevo: encabezado como el del tablero de siempre** (pedido de Edwin). A la izquierda, el logo de Orlant, el
+  nombre y la «Última actualización»; a la derecha, el logo de InConexion arriba y los botones debajo. La «Última
+  actualización» ahora sale también en el ORLANT nuevo (la misma fecha del tablero de siempre), en el azul corporativo.
+  En el teléfono se acomoda igual que el tablero de siempre (fecha corta «Act. dd/mm hh:mm»).
+
+## 1.350.1 — 11/12/2026
+
+- **Calidad: «Canal auditado» ya no es obligatorio** (pedido de Calidad), en todas las plantillas y operaciones. Si no
+  se elige, el monitoreo queda como «Sin dato», igual que los de antes; al editar, dejar la casilla vacía también lo
+  deja «Sin dato». El filtro por canal del Historial sigue igual.
+
+## 1.350.0 — 11/12/2026
+
+- **ORLANT nuevo, revisión final.** Se revisó en producción con diciembre, noviembre y «Todos los meses», desde una
+  pantalla grande (1920) hasta un celular pequeño (320):
+  - Las gráficas se dibujan a la medida de su tarjeta: en tabletas y celulares las letras ya no quedan diminutas, los
+    números no se montan unos sobre otros ni sobre los textos de la gráfica («Meta 80 %», «Promedio…») y los nombres de
+    los asesores no se salen. En el celular, «por asesor» se ve como barras con el nombre completo.
+  - Los filtros, las tres secciones del menú y la ventana «Más indicadores» caben sin deslizar de lado; las tablas de
+    Calidad se vuelven fichas en pantallas angostas.
+- **WhatsApp con todas sus colas.** Una misma cola llegaba con dos nombres («WHATSAPP ORLANT 3P» y «WHATSAPP 3P»); ahora
+  se juntan, así que motivos, agendas, asesores y TMO cuentan 3P y General. La tasa de agenda de WhatsApp ya no cuenta
+  Confirmaciones (no tiene tipificación de entrada).
+- **ASA de WhatsApp completo:** los días en que no llegó, sale del tiempo hasta contestar de cada chat.
+- **TMO y chats al mismo tiempo de WhatsApp:** cada chat se enlaza con su cola por la hora en que se abrió. Esa hora se
+  guarda desde el 11/12/2026 (la corrida de las 7:00 del 12/12 es la primera); los días anteriores lo dicen en pantalla.
+
+## 1.349.0 — 10/12/2026
+
+- **ORLANT nuevo, Calidad con las gráficas del HTML de Edwin.** La sección se queda al final del menú y ahora se ve como
+  las demás: la calificación por mes (con todos los meses, y el elegido en un punto lleno), la calificación por asesor
+  de mayor a menor con su semáforo, y la torta por clasificación. Al pasar el mouse sale el detalle.
+- Los filtros, las tablas y las cuentas de Calidad no cambian.
+
+## 1.348.0 — 10/12/2026
+
+- **ORLANT nuevo se ve como el HTML de Edwin.** Las gráficas tienen la misma forma, los mismos ejes y las mismas
+  escalas que su archivo, en el mismo orden:
+  - Flujo con el nivel de servicio arriba, en su propia franja con la meta del 80 %, y debajo las barras de entrantes
+    y atendidas con su número.
+  - Cada tarjeta abre su gráfica por día (por línea o total). «+ Ver más» abre la ventana «Más indicadores» con sus
+    tarjetas y «Próximamente».
+  - Motivos con torta y «Distribución»; ocupación y ACW por asesor; inasistencia y citas asistidas con sus barras;
+    chats abiertos al mismo tiempo; y Agendas en una sola tarjeta, como su página.
+  - Al pasar el mouse por una gráfica sale el detalle del día (o del asesor).
+- **Ya no hay gráfica «infinita».** El tablero abre en el último mes con datos (antes abría con todos los meses juntos)
+  y cada gráfica tiene un tamaño fijo. Con muchos días, las fechas se espacian y los números se ven al pasar el mouse.
+  Agendas abre «Por mes» cuando el año trae más de dos meses de días (con el mismo botón se vuelve a ver por día).
+- **Se quitó lo que no estaba en su HTML:** las tablas «Detalle por día» con su Excel debajo de cada gráfica, el aviso
+  de la hora de los datos y las notas de más.
+- Se conservan nuestro logo y nuestros colores. Los datos y las cuentas no cambian. El ORLANT de siempre no cambia.
+
+## 1.347.6 — 10/12/2026
+
+- **ORLANT nuevo:** los desplegables (Línea, Mes y los de Calidad) se cierran al cerrar el tablero, al cambiar de
+  sección y al tocar fuera de ellos. Abiertos, se pueden seguir marcando varias casillas.
+
+## 1.347.5 — 10/12/2026
+
+- **ORLANT nuevo, Agendas:** ahora muestra todos los asesores que agendan y la línea General. Antes salía «1 asesor» y
+  todo como 3P, porque con la base cruda de agendas no traducía el usuario al asesor ni el código de entidad a la línea.
+  Ahora usa la misma traducción que la pestaña Agendas de siempre (Administrativo › Usuarios y Entidades), y la sede
+  sale con su nombre.
+- También se corrige la tarjeta «Número de asesores» de Llamadas.
+
+## 1.347.4 — 10/12/2026
+
+- **ORLANT: el botón «Nuevo» sale apenas se abre el tablero**, sin esperar a que carguen todos los datos. Lo ven
+  todos los que ven ORLANT (administradores, supervisores y la cuenta del cliente).
+- **Aviso de versión nueva:** si una pestaña quedó abierta desde antes de un cambio en la plataforma, aparece arriba
+  un aviso que no se puede cerrar con el botón «Recargar ahora». Así nadie se queda con la versión vieja (por ejemplo,
+  sin el botón «Nuevo»). Al recargar hay que iniciar sesión otra vez.
+
+## 1.347.3 — 10/12/2026
+
+- **Wolkvox: tiempos de espera de 1.000 segundos o más.** Wolkvox los manda con coma de miles («1,234.56») y la
+  plataforma los dejaba vacíos. Ahora se leen. Por eso la espera de Hospital La María Castilla del 7/12 había quedado
+  vacía.
+
+## 1.347.2 — 10/12/2026
+
+- **Wolkvox, «Probar»:** ahora muestra cómo viene escrito el tiempo de espera (ASA) de cada línea, sin mostrar el valor.
+  Sirve para averiguar por qué el ASA de Hospital La María Castilla del 7/12 llegó vacío.
+
+## 1.347.1 — 10/12/2026
+
+- **ORLANT: la cuenta del cliente ya no ve un error de permiso al abrir el tablero.** La pregunta de si se muestra
+  «Equidad profesionales» le responde «no» en vez de un error (403) en la consola del navegador. No cambia lo que ve:
+  la pestaña sigue oculta para el cliente mientras la opción esté apagada.
+
+## 1.347.0 — 10/12/2026
+
+- **ORLANT nuevo: la cuenta del cliente ve el nombre real de los asesores** en todas las secciones (llamadas,
+  WhatsApp, agendas, ocupación y Calidad), ya no «Asesor N».
+- En Calidad, el cliente sigue sin ver el evaluador, las observaciones, el motivo escrito por el equipo, el ID de
+  agente ni el teléfono.
+- El ORLANT de siempre no cambia.
+
+## 1.346.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Calidad»** en el menú de la izquierda. Es la pestaña Calidad de ORLANT («Resultado de los
+  monitoreos») con el diseño del tablero nuevo y los mismos cálculos:
+  - filtros de plantilla, mes y asesor (con buscador);
+  - monitoreos calificados, promedio general, fallos en ítems críticos y asesores evaluados;
+  - calificación por asesor y por mes (con las líneas de 90 % y 70 %) y monitoreos por clasificación;
+  - resultado por asesor, ítems más afectados (al tocar uno se ven los asesores) y llamadas con fallas;
+  - «Detalle por mes», «Resumen por asesor», «Diccionario» y el monitoreo completo al tocar una fecha.
+- **La cuenta del cliente** ve los asesores como «Asesor N» (el mismo número que en el resto del tablero nuevo), sin el
+  evaluador, las observaciones, el motivo escrito por el equipo ni el ID de agente.
+- El rol Calidad ve solo los monitoreos que calificó, como en la pestaña de siempre.
+- Un mismo asesor escrito con mayúsculas distintas sale una sola vez en el filtro.
+- **Sin consultas a Wolkvox:** sale de los monitoreos que ya se califican en la plataforma.
+
+## 1.345.0 — 10/12/2026
+
+- **ORLANT nuevo: sección «Agendas»** en el menú de la izquierda, como en el tablero de Edwin:
+  - botones de línea (Todas, Línea 3P y Línea General) y el año;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día (o por mes) y por asesor, en cantidad o %, con botones 3P / General;
+  - agendas por especialidad, por entidad y por sede.
+- **«Ver más» de llamadas: Inasistencia y Citas asistidas**, por mes de la cita, con su gráfica y el detalle por sede,
+  especialidad y entidad.
+  - Inasistencia = inasistencias (I + P) ÷ citas programadas (T + I + P), como el tablero de Edwin: las canceladas no
+    cuentan. La pestaña Inasistencia del ORLANT de siempre sí las cuenta en el total, y no cambia.
+  - La base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango de fechas
+    toman el mes completo.
+- **Sin consultas nuevas a Wolkvox:** todo sale de las bases que ya se cargan (agendas e inasistencia).
+- Quedan fuera por ahora: confirmaciones, inasistencia por día y anticipación de las agendas.
+
+## 1.344.0 — 10/12/2026
+
+- **ORLANT nuevo: canal WhatsApp.** Arriba del tablero hay dos botones, **Llamadas** y **WhatsApp**, como en el
+  tablero de Edwin. Cada canal recuerda sus propias líneas o colas.
+- En WhatsApp, con datos reales de Wolkvox (corrida de las 7:00) y de las cargas de la plataforma:
+  - **Filtros:** cola (WhatsApp 3P, General, Audífonos, Fonoaudiología, Foniatría y Confirmaciones), año, meses, día
+    y fechas.
+  - **9 tarjetas:** chats recibidos, atendidas de 0 a 3 min (al abrirla, también de 3 a 5 y de más de 5 min), nivel
+    de atención, tasa de agenda, abandono (meta máx. 5 %), TMO, ASA, ocupación y número de asesores. Al hacer clic
+    en una, se ve por día.
+  - Gráfica del flujo de WhatsApp (recibidos y atendidos; al pasar el mouse, abandonados y tiempos de respuesta),
+    tabla por día y cola (con Excel) y **«Ver más»**: motivos de atención y **chats abiertos al mismo tiempo**
+    (promedio y máximo por día, por mes y por asesor).
+- **Sin consultas nuevas a Wolkvox:** el TMO y los chats al mismo tiempo salen de la misma descarga diaria de chats
+  que ya usa la ocupación de WhatsApp.
+- Un mes de WhatsApp cargado a mano como un solo total (sin días) no se puede ver por día: el tablero lo avisa.
+- Los motivos se ven como en el tablero de Edwin: «AGENDA_NUTRICION» se lee «AGENDA NUTRICION» y «-» se lee «Sin
+  tipificar» (también en llamadas).
+- Para el cliente, los asesores siguen como «Asesor 1, 2…», con el mismo número en todas las secciones.
+
+## 1.343.0 — 10/12/2026
+
+- **ORLANT nuevo: botón «Nuevo» en el tablero de ORLANT.** Abre el tablero de llamadas de Edwin dentro de la
+  plataforma, con su contenido y sus cálculos, pero con el diseño de la plataforma. Lo ven los mismos que hoy ven
+  ORLANT, también el cliente. El ORLANT de siempre no cambia.
+- Esta primera parte trae el **Tráfico inbound de llamadas**, con datos reales de Wolkvox (corrida de las 7:00) y de
+  las cargas de la plataforma:
+  - **Filtros:** línea, año, meses, día y fechas. **Botones rápidos:** Todas, Línea 3P y Línea General (General +
+    Regímenes Especiales).
+  - **9 tarjetas:** llamadas recibidas, nivel de servicio a 20 s (meta 80 %), nivel de atención, tasa de agenda,
+    abandono (meta máx. 5 %), TMO, ASA, ocupación (meta 75–85 %) y número de asesores. Al hacer clic en una, se ve
+    por día.
+  - Gráfica del flujo de llamadas, tabla por día y línea (con Excel) y **«Ver más»**: motivo de llamadas, ACW
+    promedio y talk promedio.
+- **ACW:** desde hoy se guarda en la corrida de las 7:00 (sin consultas nuevas a Wolkvox). Los días anteriores no
+  tienen este dato.
+- Para el cliente, los asesores aparecen como «Asesor 1, 2…».
+
+## 1.342.0 — 09/12/2026
+
+- **Hospital La María por API: prueba de un solo día, sin encender la consulta automática.** El administrador puede
+  pedir a Wolkvox UN día de este mes (hasta ayer) para una sede, y comparar el resultado con la carga manual.
+- Solo funciona si el usuario deja en la configuración del servidor ese mismo día; si no, no consulta nada.
+- La consulta automática de las 7:00 sigue apagada.
+
+## 1.341.0 — 09/12/2026
+
+- **Calidad: «Canal auditado» en todas las plantillas.** Al calificar hay que elegir siempre el canal: **Llamada,
+  WhatsApp o Correo**. Sin elegirlo, el monitoreo no se guarda.
+- En el Historial de Monitoreos hay una columna **«Canal auditado»** y un filtro para ver solo un canal.
+- Los monitoreos de antes dicen **«Sin dato»** y no se cambiaron. Al editar uno, se elige su canal.
+- En la carga masiva, el canal sale de la columna CANAL del archivo; si falta, la fila queda «Sin dato» y se avisa.
+
+## 1.340.0 — 09/12/2026
+
+- **Hospital La María conectado a Wolkvox, pero APAGADO.** Ya está listo, en cada sede (Castilla con su línea 4032 y
+  Sede 33 con la 4316), lo mismo que la Clínica Aurora: Flujo de llamadas y Tipificación de llamadas, una vez al día a
+  las 7:00 con el día anterior y desde diciembre. Noviembre y antes no se tocan.
+- Todavía **no consulta nada**: se enciende cuando el usuario lo autorice.
+- WhatsApp y las llamadas de salida esperan que Edwin diga qué colas son de cada sede y cómo se reparte la salida.
+- El administrador ve el botón de Wolkvox en el tablero de cada sede.
+
+## 1.339.0 — 09/12/2026
+
+- **El logo de InConexion en todos los módulos.** Ahora también lo llevan, arriba del título: Calidad, Centro de
+  cargas, Gestión STA, ORLANT · Tablero nuevo, Equidad profesionales, Gerencia, Supervisión individual, Malla de
+  turnos, Mi malla y Sugerencias / Tickets. En las ventanas claras va el logo de color, y en el tema oscuro, el blanco.
+  No cambia ninguna función ni ningún dato.
+
+## 1.338.0 — 09/12/2026
+
+- **Inventario de sistemas con el logo.** Arriba, siempre a la vista, va ahora el **logo de InConexion** con el
+  título **«Inventario Sistemas»**; el menú lateral también lleva el logo. Salieron la barra blanca de arriba y el
+  texto largo del Panel general. Para salir se usa **«Inicio»** (a la izquierda) o **«⌂ Menú principal»**, como antes.
+  No cambia ningún dato.
+
+## 1.337.0 — 09/12/2026
+
+- **Talento humano, más limpio y con el logo.** Arriba del menú ahora va el **logo de InConexion**, con «Módulo de
+  Gestión Humana» en la letra de la marca. El Panel ya no repite «InConexion · Gestión Humana» y salió la barra blanca
+  de arriba con su «×»: para salir se usa **«⌂ Menú principal»**, como antes. El aviso de los soportes adjuntos, si
+  aplica, pasó al pie del menú. No cambia ningún dato.
+
+## 1.336.0 — 09/12/2026
+
+- **Malla de turnos del equipo de Calidad.** En «Malla de turnos», el administrador ve ahora, además de las campañas,
+  **«Equipo Calidad»**: ahí arma los grupos y horarios de las personas de Calidad, igual que con las asesoras (crear
+  grupo, asignar personas, copiar la semana, novedades y horario especial). Cada persona de Calidad ve su propio turno
+  en **«Mi malla»**: un botón arriba en el módulo de Calidad y una tarjeta en su pantalla de inicio. Las mallas de las
+  campañas no cambian.
+
+## 1.335.1 — 09/12/2026
+
+- **Cuando algo falla al cargar, el tablero lo dice.** Antes, si la consulta de una pestaña fallaba (por ejemplo, el
+  servidor no respondía a tiempo), la pestaña decía «Sin datos», como si no hubiera nada cargado. Ahora muestra «No se
+  pudo cargar, intenta de nuevo» con un botón **Reintentar**, que vuelve a pedir solo ese panel. Vale para Tráfico de
+  Llamadas y de WhatsApp, Total tráfico, Agendas, Ranking de asesores, Efectividad de citas, Inasistencia,
+  Tipificación, Llamadas y WhatsApp de salida, Llamadas únicas y Llamadas de salida. Si de verdad no hay datos, sigue
+  diciendo «Sin datos» como siempre. Al exportar a Excel, una consulta que falla deja «No se pudo cargar» en su hoja.
+  No cambia ningún dato ni número.
+
+## v1.335.0 — Diciembre 2026
+
+- **Las metas de Calidad ya se ponen solas** (decisión de Edwin, 9/12): cada campaña tiene una meta de nota, igual
+  para todos sus asesores: **85 %**. Cumple el asesor cuya nota promedio del mes llega a su meta. Los asesores nuevos
+  la toman solos; no hay que configurar a nadie.
+- **Calidad › Reportes › «Cumplimiento individual»** ahora muestra a cada asesor: su nota promedio del mes, su meta y
+  si cumple. Hay una torta de cuántos cumplen y una tabla con el detalle. Con «Todos los meses» se ve el último mes con
+  monitoreos. Antes salía vacía porque nadie había programado el cronograma.
+- **Admin › Metas Calidad › «Meta de nota»** (solo el administrador): cambiar la meta de una campaña, o poner a mano
+  la de un asesor, que siempre gana sobre la de su campaña. Cada cambio queda en el Historial.
+- La meta de monitoreos de las personas de Calidad y supervisores (el cronograma) sigue igual. Ahora se ve solo si
+  alguien la programó. No se borró ni se cambió ninguna meta guardada.
+
+## v1.334.6 — Diciembre 2026
+
+- **Se quitó de la plataforma el código de la réplica de pruebas de Mobilize** («MOBILIZE PRUEBAS API»), como autorizó
+  Edwin el 9 de diciembre. Esa réplica solo sirvió para probar la conexión con Wolkvox y ya se había borrado el 30 de
+  noviembre. El Mobilize real no cambia: se sigue actualizando solo a las 12:05 a. m., 7:00 a. m. y 1:00 p. m. No se
+  borró ningún dato.
+
 ## v1.334.5 — Diciembre 2026
 
 - **Gestión STA responde más rápido para el supervisor:** después de cada acción (asignar, devolver, pasar, regresar,

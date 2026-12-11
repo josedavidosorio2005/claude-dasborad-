@@ -5,13 +5,13 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const L = require('../../public/js/malla-logic.js');
 const M = require('../malla');
 const X = require('../malla-extra');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2031-05-05'; // lunes
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: { entrada: '08:00', salida: '17:00' }, 5: { entrada: '08:00', salida: '17:00' }, 6: null, 7: null };
 function crear(user, rol, perms, camp) {
@@ -93,17 +93,26 @@ test('C: quitar toda la repetición: solo quien edita; un día suelto se sigue q
   assert.equal(h, '2031-05-06 a 2031-05-22 · 6 día(s), toda la repetición');
 });
 
-test('C (pantalla): el formulario trae «Repetir cada semana hasta» y la repetición se marca y se quita de una vez', () => {
+test('C (pantalla): el panel de la persona trae «Repetir cada semana hasta», marca el horario que se repite y lo quita de una vez', () => {
   Object.assign(global, L, { esc: require('../../public/js/esc.js').esc });
-  const UI = require('../../public/js/malla.js');
-  const html = UI.mallaCasosHtml({ id: 1, asesoras: [{ id: 7, nombre: 'Asesora <i>x</i>' }] }, 0, true, {
-    ajustes: [{ id: 1, asesorId: 7, fecha: '2031-05-06', turno: { entrada: '10:00', salida: '18:00' }, serie: 'rabc123' }, { id: 2, asesorId: 7, fecha: '2031-05-07', turno: null, serie: null }], novedades: [] });
-  assert.match(html, /10:00 – 18:00 <span class="ml-rep">· se repite<\/span>/);
-  assert.match(html, /mallaQuitarSerie\('rabc123'\)" aria-label="Quitar todas las semanas de este horario especial de Asesora &lt;i&gt;x&lt;\/i&gt;"/);
-  assert.equal((html.match(/mallaQuitarSerie/g) || []).length, 1, 'solo el día con serie');
-  const solo = UI.mallaCasosHtml({ id: 1, asesoras: [{ id: 7, nombre: 'A' }] }, 0, false, { ajustes: [{ id: 1, asesorId: 7, fecha: '2031-05-06', turno: null, serie: 'rabc123' }], novedades: [] });
-  assert.ok(!/mallaQuitarSerie|ml-chip-x/.test(solo), 'solo lectura: sin botones');
-  const js = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'js', 'malla.js'), 'utf8');
-  assert.match(js, /Repetir cada semana hasta \(opcional\)/);
-  assert.match(js, /b\.repetirHasta = rep\.value/);
+  const CAL = require('../../public/js/malla-cal.js');
+  // 11/12 (rediseño): el horario especial se edita en el panel de la persona (Por persona → su día).
+  const grp = { id: 1, nombre: 'G', horario: HOR, asesoras: [{ id: 7, nombre: 'Asesora <i>x</i>' }] };
+  const d = { festivos: [], grupos: [grp], asesoras: [{ id: 7, nombre: 'Asesora <i>x</i>' }], novedades: [], ajustes: [
+    { id: 1, asesorId: 7, fecha: '2031-05-06', turno: { entrada: '10:00', salida: '18:00' }, serie: 'rabc123' },
+    { id: 2, asesorId: 7, fecha: '2031-05-07', turno: null, serie: null }] };
+  const p = { id: 7, nombre: 'Asesora <i>x</i>', grupo: grp, gIdx: 0 };
+  const martes = CAL.mallaPanelPersonaHtml(p, 2, d, '2031-05-05');
+  assert.match(martes, /Horario especial: <strong>10:00 – 18:00<\/strong> · se repite cada semana/);
+  assert.match(martes, /data-mc-accion="quitar-serie" data-serie="rabc123">Quitar todas las semanas<\/button>/);
+  assert.match(martes, /<input type="date" id="mc-aj-rep"/, 'el campo «Repetir cada semana hasta»');
+  assert.match(martes, /Repetir cada semana hasta \(opcional\)/);
+  assert.ok(martes.includes('Asesora &lt;i&gt;x&lt;/i&gt;') && !martes.includes('<i>x'), 'el nombre escapado');
+  // Un día suelto (miércoles, descanso especial sin repetición) solo se quita con «Quitar».
+  const miercoles = CAL.mallaPanelPersonaHtml(p, 3, d, '2031-05-05');
+  assert.ok(!/quitar-serie/.test(miercoles), 'un día suelto no ofrece «Quitar todas las semanas»');
+  assert.match(miercoles, /data-mc-accion="quitar-ajuste" data-id="2">Quitar<\/button>/);
+  assert.ok(!CAL.mallaCalPersonasHtml(d, '2031-05-05', null, false).includes('data-mc-persona'), 'solo lectura: sin panel de persona');
+  const js = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'js', 'malla-cal.js'), 'utf8');
+  assert.match(js, /if \(q\('mc-aj-rep'\)\.value\) b\.repetirHasta = q\('mc-aj-rep'\)\.value;/);
 });

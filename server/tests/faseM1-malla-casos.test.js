@@ -5,12 +5,12 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const C = require('../malla-casos');
 const P = require('../puntualidad');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2031-03-03'; // lunes
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: { entrada: '08:00', salida: '17:00' }, 5: { entrada: '08:00', salida: '17:00' }, 6: null, 7: null };
 function crear(user, rol, perms, camp) {

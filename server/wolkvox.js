@@ -62,7 +62,9 @@ const REPORTES = {
 // «Diagnóstico de red») pasa al MOBILIZE real (operación MOBILIZE, mismo token). El real no tiene «Ejecutar ahora».
 // Fase N15 (Edwin, 01/12/2026): + el ORLANT real (la API va directo a la real; mismo token de ORLANT).
 // Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026): + la Aurora real, misma operación que su réplica.
-const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA' });
+// HLM real (09/12/2026): las dos sedes de Hospital La María, operación HLM (WOLKVOX_HLM_TOKEN / WOLKVOX_HLM_SERVIDOR).
+const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA',
+  'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {
@@ -389,6 +391,26 @@ function nombresDeSkill(cuerpo) {
   }
   return [...nombres].sort();
 }
+// Diagnóstico (pedido del usuario, 09/12/2026: el ASA de HLM Castilla del 07/12 llegó vacío): la FORMA de los tiempos
+// de cada skill (asa, ata), con cada dígito tapado como «9» y cualquier letra como «x». Nunca el valor. Máximo 50 filas.
+function formasDeTiempos(cuerpo) {
+  const data = Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [];
+  const out = [];
+  for (const fila of data.slice(0, 50)) {
+    if (!fila || typeof fila !== 'object' || Array.isArray(fila)) continue;
+    const formas = {};
+    for (const k of Object.keys(fila)) {
+      if (!/^(asa|ata)$/i.test(k)) continue;
+      const v = fila[k];
+      formas[k.toLowerCase()] = v === null ? 'null' : typeof v === 'number' ? 'número' : typeof v === 'string'
+        ? (v.trim() === '' ? 'texto vacío' : 'texto «' + v.slice(0, 24).replace(/\d/g, '9').replace(/[^9 .,:;%-]/g, 'x') + '»') : typeof v;
+    }
+    if (!('asa' in formas)) formas.asa = 'no viene';
+    const id = fila.skill_id === undefined || fila.skill_id === null ? '' : String(fila.skill_id).replace(/[^0-9]/g, '').slice(0, 10);
+    out.push({ skillId: id || null, formas });
+  }
+  return out;
+}
 // Fase N22 (revisión de Edwin, 01/12/2026): «ID · nombre» de cada skill (skill_id y skill_name, nada más de la fila),
 // para ver si hay otra skill con el mismo nombre o un ID que no estamos sumando. Únicos, ordenados, con tope.
 function skillsConId(cuerpo) {
@@ -520,6 +542,7 @@ module.exports = {
   resumenSinValores,
   nombresDeSkill, // Fase A2
   skillsConId, // Fase N22
+  formasDeTiempos, // 09/12/2026: forma del ASA/ATA (sin valores)
   operacionDeCampana,
   causaDeRed, diagnosticarRed, resumenDiagnostico, DIAG_TIEMPO_MS, // Fase W3
   _reiniciarArchivoLocal: () => { _archivoLocalLeido = false; }, // solo pruebas

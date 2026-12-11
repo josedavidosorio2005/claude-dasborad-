@@ -173,6 +173,10 @@ declarar(['GET /historial', 'GET /historial/total' /* 25/11: el número de la ta
 declarar(['GET /orlant/tablero'], 'admin');
 // Fase N6 (23/11/2026): mapa de skills de ORLANT a línea, solo el administrador completo.
 declarar(['GET /orlant/skills-linea', 'PUT /orlant/skills-linea'], 'admin');
+// ORLANT nuevo (10/12/2026): los mismos que ven el tablero de ORLANT (admin, cliente_ORLANT o campana_ORLANT, también la
+// cuenta de cliente, con seudónimos). Campaña fija (sin query): probado rol por rol en orlant-nuevo-f1.test.js.
+declarar(['GET /orlant/nuevo/datos', 'GET /orlant/nuevo/simultaneos' /* fase 2 (WhatsApp), probado en orlant-nuevo-f2 */,
+  'GET /orlant/nuevo/calidad' /* fase 4 (Calidad), probado en orlant-nuevo-f4 */], 'skip');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');
@@ -195,7 +199,7 @@ declarar(['PUT /monitoreos/:id', 'DELETE /monitoreos/:id'], 'calidadManage');
 declarar(['PUT /monitoreos/:id/asesor'], 'admin');
 declarar(['POST /monitoreos/revisar-asesores'], 'calidadEval'); // Fase 353: vista previa de nombres sin usuario (solo lee)
 declarar(['GET /calidad/enlace', 'POST /calidad/enlace', 'POST /calidad/enlace/revertir'], 'admin'); // Fase 353
-declarar(['GET /wolkvox/estado', 'POST /wolkvox/probar', 'POST /wolkvox/diagnostico-red', 'POST /wolkvox/diagnostico-aht', 'POST /wolkvox/diagnostico-ocupacion', 'POST /wolkvox/auto/ejecutar', 'POST /wolkvox/real/hueco', 'GET /wolkvox/agentes', 'PUT /wolkvox/agentes', 'GET /wolkvox/lineas-internas', 'PUT /wolkvox/lineas-internas', 'GET /wolkvox/replica-mobilize/inventario'], 'admin'); // Edwin 04/12: + líneas internas de la Aurora real // AU11: + diagnóstico del AHT (cdr_1, sin guardar) // W10a: + dry-run (solo lectura) del borrado de la réplica de MOBILIZE // AU2: + agentes de Inconexión (réplica de Aurora) // A3: + ejecutar ahora // A30: + hueco del real // W3: + diagnóstico de red // Fase W2: solo admin y solo la replica interna (404 para las demas)
+declarar(['GET /wolkvox/estado', 'POST /wolkvox/probar', 'POST /wolkvox/diagnostico-red', 'POST /wolkvox/diagnostico-aht', 'POST /wolkvox/diagnostico-ocupacion', 'POST /wolkvox/auto/ejecutar', 'POST /wolkvox/real/hueco', 'GET /wolkvox/agentes', 'PUT /wolkvox/agentes', 'GET /wolkvox/lineas-internas', 'PUT /wolkvox/lineas-internas'], 'admin'); // Edwin 04/12: + líneas internas de la Aurora real // AU11: + diagnóstico del AHT (cdr_1, sin guardar) // W10a: + dry-run (solo lectura) del borrado de la réplica de MOBILIZE // AU2: + agentes de Inconexión (réplica de Aurora) // A3: + ejecutar ahora // A30: + hueco del real // W3: + diagnóstico de red // Fase W2: solo admin y solo la replica interna (404 para las demas)
 // Fase 356: «Sugerencias / Tickets». Crear, listar y ver: cualquier autenticado, auto-scoped por
 // autor (ajeno: 404). Contador y estado: ADMIN o REPORTES; borrar: solo ADMIN. Esas tres (y que
 // un ajeno no vea ni conteste) se prueban rol por rol en fase356-tickets.test.js.
@@ -230,6 +234,10 @@ declarar(['GET /alias-asesores', 'POST /alias-asesores', 'PUT /alias-asesores/:i
 declarar(['GET /metas/cumplimiento', 'GET /metas/mi-meta'], 'scopedRead');
 declarar(['GET /metas'], 'scopedReadOrAdmin'); // con campana: scoped: sin campana: admin
 declarar(['POST /metas', 'PUT /metas/:id', 'DELETE /metas/:id'], 'admin');
+// 09/12/2026 (Edwin): meta de NOTA por asesor (85 % por campaña; la cambia solo el administrador). Probado rol por rol
+// en calidad-meta-nota-09dic.test.js.
+declarar(['GET /calidad/meta-nota'], 'scopedRead');
+declarar(['GET /calidad/meta-nota/admin', 'PUT /calidad/meta-nota/campana', 'PUT /calidad/meta-nota/asesor', 'DELETE /calidad/meta-nota/asesor/:id'], 'admin');
 declarar(['GET /calidad/nivel-servicio'], 'scopedReadOrAdmin');
 declarar(['POST /calidad/nivel-servicio', 'PUT /calidad/nivel-servicio/:id', 'DELETE /calidad/nivel-servicio/:id'], 'cargaCampana'); // Fase 299
 declarar(['GET /calidad/nivel-servicio/diario'], 'scopedRead');

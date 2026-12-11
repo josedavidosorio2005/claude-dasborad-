@@ -163,6 +163,15 @@ asumir en qué quedó una fase anterior.
   `/api/wolkvox/estado?campana=MOBILIZE`. Dry-run: `GET
   /api/wolkvox/replica-mobilize/inventario` (solo conteos). El PR lo
   mergea el usuario tras su «OK borrar».
+  **Código quitado (Edwin lo autorizó el 09/12/2026, por escrito del
+  usuario; v1.334.6):** salieron de la app las migraciones de la réplica
+  (crear, retirar y `borrarReplicaMobilizeApi`), `borrar-` e
+  `inventario-replica-mobilize.js` con su ruta (ya no existe), el
+  respaldo de Eficacia por `replicaDe` y la escritura de logins por API.
+  No se borró ninguna tabla ni dato. `WOLKVOX_AUTO_ACTIVO`,
+  `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` ya no los lee nadie
+  (quedan en SSM; borrarlos lo decide el usuario). El MOBILIZE real no
+  cambia.
 - **Excepción escrita (usuario, 20/11/2026, Wolkvox al MOBILIZE real,
   Fase A24, `docs/plan-api-wolkvox.md` §10.19–10.20):** la consulta
   automática puede pedir y REEMPLAZAR en el **MOBILIZE real**, **desde
@@ -302,6 +311,10 @@ asumir en qué quedó una fase anterior.
     OC3, tiempo ocupado (entrante + saliente + ACW) y base (conectado − auxiliares) para la fórmula de Wolkvox
     (`wolkvox_ocupacion`, respaldo por día en `wolkvox_ocupacion_respaldo`). La cédula (`agent_dni`) y lo demás se
     descartan en memoria.
+  - **ACW y llamadas (autorización escrita del usuario, 10/12/2026, ORLANT nuevo):** de la MISMA respuesta diaria de
+    `agent_1` se guardan también `acw_time` (`acwSeg`) y `calls` (`llamadas`), para el «ACW promedio». Sin consultas
+    nuevas, solo desde el 10/12/2026. ⛔ El histórico (reconsultar `agent_1` día por día, unas 105 consultas) NO está
+    autorizado: necesita OK nuevo.
   - Se enciende añadiendo `ocupacion` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).
   - **Diagnóstico (OK del usuario, 02/12/2026, Fase OC2):** 1 consulta de `agent_1` del mes completo (como el informe
     de Edwin), sin guardar, para comparar la OCCUPANCY de Wolkvox con el tablero (`POST /wolkvox/diagnostico-ocupacion`,
@@ -503,6 +516,25 @@ asumir en qué quedó una fase anterior.
     toca (es la auditoría). El programador no cambió: la réplica solo corre con su interruptor en SSM.
   - Volver a mostrarla = `activo = 1` en esa fila, por migración, con OK del usuario. Encender otra vez su consulta
     automática = OK nuevo. Borrarla = migración destructiva aparte (inventario, dry-run, respaldo y «OK borrar»).
+- **Excepción escrita (usuario, 09/12/2026, HLM real por API; plan en `docs/plan-hlm-real-api.md`):** la consulta
+  automática puede pedir a Wolkvox (operación `inconexion-hospital-lamaria`, servidor `wv0063`; en SSM
+  `WOLKVOX_HLM_TOKEN` SecureString y `WOLKVOX_HLM_SERVIDOR`, los crea el usuario) y REEMPLAZAR en las dos sedes de
+  **Hospital La María** («HOSPITAL LA MARIA - CASTILLA», skill 4032, y «HOSPITAL LA MARIA - SEDE 33», skill 4316;
+  nunca el padre «Sin sede»), igual que la Aurora real:
+  - Flujo (`skill_1`, solo el skill de la sede; espera = ASA y AHT desde `cdr_1`);
+  - Tipificación de llamadas (`cdr_1`): solo las de entrada del skill de la sede, todos los agentes. La salida no se
+    asigna a ninguna sede hasta que Edwin diga cómo;
+  - WhatsApp (`chat_1` y `skill_10`): solo las colas de la sede, que arrancan VACÍAS (sin colas no consulta).
+  - **Reglas:** las de la Aurora real. **Nunca `skill_7`** (también rechazado en «Probar»).
+  - **Desde diciembre de 2026;** noviembre y antes, manuales.
+  - **Encendido:** `WOLKVOX_HLM_REAL_ACTIVO=1` y `WOLKVOX_HLM_REAL_MODULOS` en SSM, solo el usuario.
+  - ⛔ Cualquier consulta real («Probar», «Diagnóstico de red», «Ejecutar ahora» o el encendido) necesita OK
+    explícito del usuario.
+  - **Prueba de un día (decisión del usuario, 09/12/2026):**
+    - «Ejecutar ahora» con `dia` (un día de este mes, hasta ayer, una sede por vez) corre sin `ACTIVO=1`.
+    - Solo corre si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese mismo día; lo crea y lo borra el usuario.
+    - El programador de las 7:00 sigue apagado.
+  - Otro reporte, otra sede o colas nuevas = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

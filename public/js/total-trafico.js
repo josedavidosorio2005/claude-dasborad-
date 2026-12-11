@@ -35,7 +35,11 @@ async function _totalTraficoRenderPanel(p, i){
 
   var filas = [];
   try{ filas = await apiRequest('GET','/calidad/total-trafico/mensual?campana='+encodeURIComponent(campana)) || []; }
-  catch(e){ showToast(e.message, 'error'); }
+  catch(e){ // 09/12: la consulta falló -- aviso con Reintentar, no «Sin tráfico cargado»
+    delete _ttFilasPorPanel[i];
+    gdMostrarErrorCarga(i, titulo);
+    return;
+  }
   _ttFilasPorPanel[i] = filas;
   _ttPintarPanel(p, i);
 }

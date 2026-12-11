@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const P = require('../puntualidad');
 const L = require('../../public/js/malla-logic.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2031-06-02'; // lunes
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: null, 5: null, 6: null, 7: null };
 const PUB = path.join(__dirname, '..', '..', 'public');
@@ -68,57 +68,70 @@ test('Puntualidad (pantalla): la celda muestra «Novedad: …» escapada y el re
   assert.ok(!/Con novedad/.test(MP.mpResumenHtml({ resumen: { novedad: 0 } })));
 });
 
-test('Ventana compacta: una fila de filtros con la semana en una lista, pestañas visibles, cabecera del grupo, lista con scroll y «Agregar novedad»', () => {
+test('Ventana compacta: la barra de fechas, la vista por grupo y el panel del grupo (personas con scroll y festivos); solo lectura sin botones', () => {
   global.esc = require('../../public/js/esc.js').esc;
   Object.assign(global, L);
   const UI = require('../../public/js/malla.js');
+  const CAL = require('../../public/js/malla-cal.js');
   const idx = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const barra = idx.slice(idx.indexOf('<div class="ml-barra">'), idx.indexOf('id="ml-vistas"'));
-  for (const x of ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-mes"', 'id="ml-semanas-mes"', '<select id="ml-sem-sel" onchange="mallaElegirSemanaMes()">']) assert.ok(barra.includes(x), x);
+  // 11/12 (Edwin): la barra queda en Campaña, ‹ semana ›, «Hoy» y una fecha (salieron «Ir al mes» y «Semana del mes»).
+  for (const x of ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-hoy-btn"', '<input type="date" id="ml-fecha" onchange="mallaIrAFecha()">']) assert.ok(barra.includes(x), x);
   assert.match(idx, /<button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true"/);
   const js = fs.readFileSync(path.join(PUB, 'js', 'malla.js'), 'utf8');
   assert.ok(!js.includes('ml-sem-btn'), 'sin las fichas de semanas');
   const g = { id: 1, nombre: 'G', horario: HOR, asesoras: [{ id: 7, nombre: 'Asesora <i>x</i>' }] };
-  const ed = UI.mallaGrupoHtml(g, true, [{ id: 7, nombre: 'Asesora <i>x</i>' }], 0, { ajustes: [], novedades: [] });
-  assert.match(ed, /<div class="ml-grupo-cab">[\s\S]*Guardar grupo[\s\S]*<div class="ml-grupo-cuerpo">/);
-  assert.match(ed, /<div class="ml-asesoras-lista" tabindex="0" role="group"/);
-  assert.match(ed, /class="btn-sm ml-btn-sm ml-btn-ambar"[^>]*aria-label="Agregar novedad a Asesora &lt;i&gt;x&lt;\/i&gt;">\+ Agregar novedad<\/button>/);
-  const ro = UI.mallaGrupoHtml(g, false, [{ id: 7, nombre: 'A' }], 0, { ajustes: [], novedades: [] });
-  assert.ok(!/Agregar novedad|Guardar grupo/.test(ro), 'solo lectura: sin botones');
-  const css = fs.readFileSync(path.join(PUB, 'css', 'styles.css'), 'utf8');
-  assert.match(css, /\.ml-asesoras-lista\{max-height:286px;overflow-y:auto/);
+  // 11/12 (rediseño): el grupo se edita en su panel: nombre, personas (con scroll) y festivos.
+  const ed = CAL.mallaPanelGrupoHtml(g, [{ id: 7, nombre: 'Asesora <i>x</i>' }], [g], true, false);
+  assert.match(ed, /<label class="mc-pers" data-mc-nombre="asesora &lt;i&gt;x&lt;\/i&gt;"><input type="checkbox" value="7" checked> <span>Asesora &lt;i&gt;x&lt;\/i&gt;<\/span>/);
+  assert.match(ed, /<fieldset class="mc-pers-caja"><legend>Personas \(<span id="mc-npers">1<\/span>\)<\/legend>/);
+  assert.match(ed, /<button type="submit" class="btn-primary" id="mc-guardar">Guardar grupo<\/button>/);
+  const ro = CAL.mallaPanelGrupoHtml(g, [{ id: 7, nombre: 'A' }], [g], false, false);
+  assert.ok(!/Guardar grupo|Eliminar grupo/.test(ro) && /<input type="checkbox" value="7" checked disabled>/.test(ro), 'solo lectura: sin botones y casillas deshabilitadas');
+  const css = ['styles.css', 'malla-calendario.css'].map((f) => fs.readFileSync(path.join(PUB, 'css', f), 'utf8')).join('\n');
+  assert.match(css, /\.mc-pers-lista\{max-height:280px;overflow:auto/);
   assert.match(css, /\.ml-tab\[aria-pressed="true"\]\{/);
   // «Mi malla» de la asesora no usa nada de lo nuevo.
-  assert.ok(!/ml-grupo-cab|ml-btn-sm|ml-asesoras-lista/.test(UI.mallaMiaHtml({ semanas: [{ semana: S, turno: { grupo: 'G', horario: HOR } }] })));
+  assert.ok(!/mc-pers|mc-panel|mc-cal/.test(UI.mallaMiaHtml({ semanas: [{ semana: S, turno: { grupo: 'G', horario: HOR } }] })));
 });
 
-test('Pedido de Edwin (24/11): «Novedades» y «Horario especial» en ámbar (botones, registros y título del bloque)', () => {
+test('Pedido de Edwin (24/11): «Novedades» y «Horario especial» en ámbar (el día especial del calendario, sus marcas y el panel de la persona)', () => {
   const fs = require('fs');
   const path = require('path');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'css', 'styles.css'), 'utf8');
-  assert.match(css, /\.ml-btn-sm\.ml-btn-ambar\{background:var\(--c-warning-bg\);color:var\(--c-warning-text\);border-color:var\(--c-warning\)\}/);
-  assert.match(css, /\.ml-chip\.ml-chip-ambar\{background:var\(--c-warning-bg\)/);
-  assert.match(css, /\.ml-casos summary\{color:var\(--c-warning-text\)\}/);
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'malla.js'), 'utf8');
-  assert.equal(js.split('class="btn-sm ml-btn-sm ml-btn-ambar"').length - 1, 2, 'los dos botones');
-  assert.ok(js.includes('<li class="ml-chip ml-chip-ambar">') && js.includes('<li class="ml-chip ml-chip-nov ml-chip-ambar">'), 'los registros');
-});
-
-test('Pedido de Edwin (24/11, 3:30 p. m.): asesoras justo debajo del horario en 2-3 columnas y «Novedades y horarios especiales» como botón ámbar', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'css', 'malla-calendario.css'), 'utf8');
+  // 11/12 (rediseño): el día con horario especial va en ámbar en el calendario, con su marca; el aviso del panel también.
+  assert.match(css, /\.mc-bloque-especial\{background:var\(--c-warning-bg\);border-color:var\(--c-warning\)\}/);
+  assert.match(css, /\.mc-marca-especial\{background:var\(--c-surface\);color:var\(--c-warning-text\);border:1px solid var\(--c-warning\)\}/);
+  assert.match(css, /\.mc-esp\{[^}]*background:var\(--c-warning-bg\)/);
   global.esc = require('../../public/js/esc.js').esc;
   Object.assign(global, L);
-  const UI = require('../../public/js/malla.js');
+  const CAL = require('../../public/js/malla-cal.js');
+  const g = { id: 1, nombre: 'G', horario: HOR, asesoras: [{ id: 7, nombre: 'Asesora' }] };
+  const d = { festivos: [], grupos: [g], asesoras: [{ id: 7, nombre: 'Asesora' }], novedades: [{ id: 2, asesorId: 7, fecha: L.mallaFechaDelDia(S, 2), texto: 'Cita' }],
+    ajustes: [{ id: 1, asesorId: 7, fecha: L.mallaFechaDelDia(S, 2), turno: { entrada: '10:00', salida: '18:00' } }] };
+  const html = CAL.mallaCalPersonasHtml(d, S, null, true);
+  assert.match(html, /class="mc-bloque mc-bloque-especial" data-mc-persona="7\|2"/, 'el día especial en ámbar');
+  assert.match(html, /<span class="mc-marca mc-marca-especial">Especial<\/span><span class="mc-marca mc-marca-nov">Novedad<\/span>/, 'las dos marcas');
+  const panel = CAL.mallaPanelPersonaHtml({ id: 7, nombre: 'Asesora', grupo: g, gIdx: 0 }, 2, d, S);
+  assert.ok(panel.includes('class="mc-esp"') && panel.includes('Horario especial: <strong>10:00 – 18:00</strong>'), 'el horario especial, en ámbar, en el panel');
+  assert.ok(panel.includes('<strong>Este día:</strong> Cita'), 'la novedad del día');
+  assert.equal((panel.match(/data-mc-accion="guardar-(ajuste|novedad)"/g) || []).length, 2, 'los dos botones de guardar');
+});
+
+test('Pedido de Edwin (24/11, 3:30 p. m.): el panel del grupo trae nombre, personas (con buscador si son muchas) y festivos; el horario va en el calendario', () => {
+  global.esc = require('../../public/js/esc.js').esc;
+  Object.assign(global, L);
+  const CAL = require('../../public/js/malla-cal.js');
   const g = { id: 1, nombre: 'G', horario: HOR, asesoras: [{ id: 7, nombre: 'Persona Inventada' }] };
-  const html = UI.mallaGrupoHtml(g, true, [{ id: 7, nombre: 'Persona Inventada' }], 0, { ajustes: [], novedades: [] });
-  // Orden: tabla del horario → lista de asesoras (la lista ya no queda al lado). Desde el 26/11 (pedido de Edwin, cuadro
-  // único con las pausas) el total de la semana y la ayuda de festivos van pegados a la tabla, antes de la lista.
-  const iTabla = html.indexOf('</table>'), iLista = html.indexOf('class="ml-asesoras"'), iAyuda = html.indexOf('ml-fest-ayuda"');
-  assert.ok(iTabla > 0 && iAyuda > iTabla && iLista > iAyuda, 'tabla, ayuda y después la lista');
-  assert.match(html, /<summary class="ml-casos-btn">Novedades y horarios especiales<\/summary>/);
-  const css = fs.readFileSync(path.join(PUB, 'css', 'styles.css'), 'utf8');
-  assert.ok(!css.includes('.ml-grupo-cuerpo{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)'), 'sin el lado a lado');
-  assert.match(css, /@media \(min-width:560px\)\{\.ml-asesoras-lista\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
-  assert.match(css, /@media \(min-width:1024px\)\{\.ml-asesoras-lista\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
-  assert.match(css, /\.ml-casos summary\.ml-casos-btn\{display:inline-flex;[^}]*min-height:44px;[^}]*border:1px solid var\(--c-warning\);[^}]*background:var\(--c-warning-bg\)/);
-  assert.match(css, /\.ml-casos summary\.ml-casos-btn:focus-visible\{outline:2px solid var\(--c-focus\)/);
+  const html = CAL.mallaPanelGrupoHtml(g, [{ id: 7, nombre: 'Persona Inventada' }], [g], true, false);
+  // 11/12 (rediseño): el orden es nombre del grupo → personas → festivos. El horario por día ya no está en este panel.
+  const iNombre = html.indexOf('id="mc-nombre"'), iPers = html.indexOf('class="mc-pers-caja"'), iFest = html.indexOf('class="mc-seg mc-seg-fest"');
+  assert.ok(iNombre > 0 && iPers > iNombre && iFest > iPers, 'nombre, después personas y después festivos');
+  assert.ok(!html.includes('id="mc-p1"') && !html.includes('class="mc-campos"'), 'sin horario por día en el panel del grupo');
+  const muchas = Array.from({ length: 9 }, (_, i) => ({ id: 100 + i, nombre: 'Persona ' + i }));
+  assert.match(CAL.mallaPanelGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, muchas, [], true, false), /<input type="search" id="mc-buscar" class="mc-buscar" placeholder="Buscar por nombre"/);
+  assert.ok(!CAL.mallaPanelGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, [{ id: 7, nombre: 'A' }], [], true, false).includes('mc-buscar'), 'con pocas personas, sin buscador');
+  const css = fs.readFileSync(path.join(PUB, 'css', 'malla-calendario.css'), 'utf8');
+  assert.match(css, /\.mc-pers-lista\{max-height:280px;overflow:auto/, 'la lista de personas tiene su propio scroll');
+  assert.match(css, /@media \(max-width:700px\)\{[\s\S]*?\.ml-panel\{width:100vw;/, 'en el celular, el panel ocupa toda la pantalla');
 });

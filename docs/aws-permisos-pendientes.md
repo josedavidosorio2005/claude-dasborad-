@@ -19,7 +19,7 @@ respaldos sobre el que ya tiene acceso de escritura.
 ### 1.1 `s3:ListBucket` + `s3:GetObject` — prueba de restauración de respaldos
 
 El usuario IAM `inconexion-instance` ya tiene `s3:PutObject` sobre
-`db-backups/*` en el bucket `inconexion-backups-877538609452` (por eso el
+`db-backups/*` en el bucket `inconexion-backups-<cuenta: ver SSM / consola>` (por eso el
 respaldo SÍ sube bien), pero **no** tiene `s3:ListBucket` (para listar cuál
 es el respaldo más reciente) ni `s3:GetObject` (para descargarlo y probar la
 restauración) — el hallazgo original (Fase 72) solo mencionaba el primero;
@@ -43,7 +43,7 @@ objeto, no necesita condición):
       "Sid": "PermitirListarBackups",
       "Effect": "Allow",
       "Action": "s3:ListBucket",
-      "Resource": "arn:aws:s3:::inconexion-backups-877538609452",
+      "Resource": "arn:aws:s3:::inconexion-backups-<cuenta: ver SSM / consola>",
       "Condition": {
         "StringLike": { "s3:prefix": "db-backups/*" }
       }
@@ -52,7 +52,7 @@ objeto, no necesita condición):
       "Sid": "PermitirLeerBackups",
       "Effect": "Allow",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::inconexion-backups-877538609452/db-backups/*"
+      "Resource": "arn:aws:s3:::inconexion-backups-<cuenta: ver SSM / consola>/db-backups/*"
     }
   ]
 }

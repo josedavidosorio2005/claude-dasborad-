@@ -1,6 +1,8 @@
 // wolkvox-auto.js — Plan A de Wolkvox, fase A1 (18/11/2026): CONSULTA AUTOMATICA desde el
-// [Fase W10, 26/11/2026: la réplica «MOBILIZE PRUEBAS API» se borró; hoy corren el MOBILIZE real y las réplicas
-// de ORLANT y Aurora, cada una con su interruptor. Lo de abajo es la historia de la fase A1.]
+// [HOY (09/12/2026): corren el MOBILIZE real (00:05, 7:00 y 13:00, WOLKVOX_REAL_ACTIVO y WOLKVOX_REAL_MODULOS), el
+// ORLANT real y la Aurora real (7:00, día anterior) y la réplica de Aurora si su interruptor lo pide; cada destino con
+// SU interruptor (wolkvox-destinos.js). La réplica «MOBILIZE PRUEBAS API» se borró en la Fase W10 y su código salió
+// el 09/12/2026; WOLKVOX_AUTO_ACTIVO y WOLKVOX_AUTO_MODULOS ya no los lee nadie. Lo de abajo es la historia de la A1.]
 // servidor. Dos veces al dia (7:00 a.m. y 1:00 p.m., hora Colombia) pide `skill_1` un dia por
 // consulta, del dia 1 del mes en curso hasta ayer (y, los dias 1 a 3, todo el mes anterior), y
 // reemplaza el Flujo de ese mes en la replica oculta «MOBILIZE PRUEBAS API». SOLO esa replica y
@@ -116,12 +118,30 @@ function planTanda(mes, desde, hasta, ahora) {
 }
 // El plan de una corrida: el mes pedido (opts.mes) o el normal (mes en curso hasta ayer).
 // Fase A24: recortado al corte del destino (el MOBILIZE real: solo desde 2026-11, Fase A29).
+// HLM (decisión del usuario, 09/12/2026): plan de UN día del mes en curso, hasta ayer, para la prueba con «Ejecutar
+// ahora» (solo destinos con `pruebaDia`, respetando su corte). null si no vale. El candado (el parámetro de SSM con ese
+// mismo día) lo revisa ejecutarAhora.
+function planDiaPrueba(dest, dia, ahora) {
+  const d = D.destino(dest);
+  if (!d.pruebaDia || typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
+  const t = new Date(dia + 'T12:00:00Z');
+  if (isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== dia) return null;
+  const hoy = fechaLimitesHoyColombia(ahora);
+  if (dia >= hoy || dia.slice(0, 7) !== hoy.slice(0, 7)) return null;
+  const p = D.recortarPlan(d, [{ mes: dia.slice(0, 7), dias: [dia], desde: dia, hasta: dia }]);
+  return p.length ? p : null;
+}
 function planDe(opts) {
   // Fase A30: hueco del real (lista cerrada HUECOS_REAL): el mes pedido completo, solo para el real y
   // solo si (mes, pestaña) está en la lista. No pasa por el corte de 2026-11 (es un mes anterior).
   if (opts && opts.huecoReal) {
     if (D.destino(opts.destino).clave !== 'real' || !D.huecoPermitido(opts.mes, opts.huecoReal)) return [];
     return planMes(opts.mes, opts.ahora) || [];
+  }
+  // HLM (09/12/2026): la prueba de un día del mes en curso (desde = hasta, destino con `pruebaDia`).
+  if (opts && opts.mes && opts.desde && opts.desde === opts.hasta && opts.destino && D.destino(opts.destino).pruebaDia) {
+    const p = planDiaPrueba(opts.destino, opts.desde, opts.ahora);
+    if (p && p[0].mes === opts.mes) return p;
   }
   // Fase N15: tanda de días de un mes cerrado («Ejecutar ahora» por tandas).
   if (opts && opts.mes && (opts.desde || opts.hasta)) return D.recortarPlan(opts.destino, planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) || []);
@@ -165,12 +185,14 @@ function aPorcentaje(v) {
   const m = v.trim().match(/^(\d{1,3}(?:[.,]\d+)?)\s*%?$/);
   return m ? Number(m[1].replace(',', '.')) : NaN;
 }
-// «0:1:5», «00:01:05», 65 -> segundos
+// «0:1:5», «00:01:05», 65 -> segundos. 10/12/2026 (HLM Castilla, «Probar» del 07/12): Wolkvox manda los tiempos de
+// 1.000 s o más con coma de miles («1,234.56»); solo esa forma exacta (grupos de 3 dígitos), nunca una coma decimal.
 function aSegundos(v) {
   if (typeof v === 'number') return v;
   if (typeof v !== 'string') return NaN;
   const s = v.trim();
   if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
   const m = s.match(/^(\d{1,4}):(\d{1,2}):(\d{1,2})$/);
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
 }
@@ -262,11 +284,13 @@ function ultimaCorrida(db) {
 
 // ── Interruptor ──
 function _activo(valor) { return typeof valor === 'string' && valor.trim() === '1'; }
-// Lee WOLKVOX_AUTO_ACTIVO fresco de SSM (mismo camino y permiso que bootstrap: por prefijo).
+// Lee fresco de SSM el interruptor de un destino (mismo camino y permiso que bootstrap: por prefijo).
 // Sin SSM_PARAM_PREFIX (local), de process.env. Lanza si SSM falla: quien llama NO corre.
-// Fase 363: `nombre` permite leer otro interruptor (WOLKVOX_LOGIN_ACTIVO, agent_7).
+// 09/12/2026: el nombre es obligatorio. Antes, sin nombre, leía WOLKVOX_AUTO_ACTIVO, el de la réplica de MOBILIZE
+// (borrada); sin nombre ahora da «apagado».
 async function leerInterruptor(env, nombre) {
-  return _activo(await leerValor(env, nombre || 'WOLKVOX_AUTO_ACTIVO'));
+  if (!nombre) return false;
+  return _activo(await leerValor(env, nombre));
 }
 // Valor de un parámetro WOLKVOX_* leído fresco de SSM (o de process.env sin SSM). Lanza si SSM falla.
 async function leerValor(env, nombre) {
@@ -360,7 +384,7 @@ async function correrUnaVez(opts) {
         }
         const d = filasDelDia(cuerpo, dia);
         // Fase AU2: en Aurora, el mapa skill_id → nombre de la operación (chat_1 solo trae skill_id).
-        if (dest.filtros) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data);
+        if (dest.filtros || dest.sedeHlm) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data); // HLM (09/12): + mapa de HLM
         omitidas += d.omitidas;
         sinLlamadas += d.sinLlamadas;
         filas.push(...d.filas);
@@ -383,7 +407,21 @@ async function correrUnaVez(opts) {
     // Fase N15 (Edwin, 01/12/2026): ORLANT real. Flujo = solo las skills de llamadas de Edwin (por nombre contenido);
     // las filas de CONFIRMACIONES y de los skills que dicen WHATSAPP son el Tráfico de WhatsApp (el mismo reporte 3).
     let traficoWa = null;
-    if (dest.skillFlujo) {
+    let soloSkillHlm = null;
+    if (dest.sedeHlm) {
+      // HLM real (09/12/2026): solo las skills de la sede (por skill_id; 4032 Castilla, 4316 Sede 33). El Tráfico de
+      // WhatsApp sale de las colas de WhatsApp de la sede, que arrancan vacías (pendiente de Edwin): sin colas, nada.
+      const H = require('./wolkvox-hlm');
+      const AG = require('./wolkvox-agentes');
+      const vistos = filas.map((f) => f.skillName);
+      const deLlamadas = H.nombresSkills(db, dest, 'llamadas', vistos);
+      const deWa = H.nombresSkills(db, dest, 'whatsapp', vistos);
+      if (deWa.size) traficoWa = filas.filter((f) => deWa.has(AG.norm(f.skillName))).map(filaTraficoWhatsapp);
+      const antes = filas.length;
+      for (let i = filas.length - 1; i >= 0; i--) if (!deLlamadas.has(AG.norm(filas[i].skillName))) filas.splice(i, 1);
+      if (antes !== filas.length) partes.push(mes + ': ' + (antes - filas.length) + ' filas de otras skills fuera');
+      soloSkillHlm = (n) => deLlamadas.has(AG.norm(n));
+    } else if (dest.skillFlujo) {
       if (dest.colaTraficoWa) traficoWa = filas.filter((f) => dest.colaTraficoWa(f.skillName)).map(filaTraficoWhatsapp);
       const antes = filas.length;
       for (let i = filas.length - 1; i >= 0; i--) if (!dest.skillFlujo(filas[i].skillName)) filas.splice(i, 1);
@@ -421,7 +459,7 @@ async function correrUnaVez(opts) {
     // como la Aurora real (114 de 114 días iguales en jul–nov). Sin ASA, la espera queda como estaba (nunca inventada).
     if (dest.esperaDesdeAsa) for (const f of v.filas) if (Number.isFinite(f.asaSegundos)) f.waitTimeSegundos = Math.floor(f.asaSegundos);
     // Fase N16: en el ORLANT real solo se reemplazan las filas de las skills de Edwin (las demás quedan como estaban).
-    const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora
+    const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora; HLM: solo su sede
     if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
       const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
       partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
@@ -470,14 +508,24 @@ async function ejecutarAhora(opts) {
     if (!dest.interna && !dest.ejecutarAhora) return { estado: 'no_permitido' }; // Fase N15: + ORLANT real
     if (dest.pararEn403 && hubo403Hoy(opts.db, dest, opts.ahora)) return { estado: 'bloqueada_403' };
     let activo = false;
-    // Cada réplica exige SU interruptor para todo (también para un módulo suelto).
-    try { activo = await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor); } catch (e) { return { estado: 'sin_interruptor' }; }
+    if (opts.diaPrueba) {
+      // HLM (decisión del usuario, 09/12/2026): la prueba de un día no usa el interruptor; exige que el parámetro del
+      // destino (WOLKVOX_HLM_PRUEBA_DIA, leído fresco de SSM) traiga ESE MISMO día.
+      if (!planDiaPrueba(dest, opts.diaPrueba, opts.ahora) || opts.mes !== opts.diaPrueba.slice(0, 7) || opts.desde !== opts.diaPrueba || opts.hasta !== opts.diaPrueba) return { estado: 'no_permitido' };
+      let v;
+      try { v = await (opts.leerValor || leerValor)(env, dest.pruebaDia); } catch (e) { return { estado: 'sin_interruptor' }; }
+      if (String(v == null ? '' : v).trim() !== opts.diaPrueba) return { estado: 'sin_prueba_dia' };
+      activo = true;
+    } else {
+      // Cada réplica exige SU interruptor para todo (también para un módulo suelto).
+      try { activo = await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor); } catch (e) { return { estado: 'sin_interruptor' }; }
+    }
     if (!activo) return { estado: 'apagada' };
     if (opts.modulo && opts.modulo !== 'todos' && !D.moduloPermitido(dest, opts.modulo)) return { estado: 'no_permitido' };
     // Fase A20: `mes` (AAAA-MM, un mes pasado completo) cambia el plan; la etiqueta lo dice.
     // Revisión 02/12/2026: la tanda dice sus días REALES (planTanda), no lo que se pidió («2026-09-31» no existe).
     const tanda = opts.mes && (opts.desde || opts.hasta) ? planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) : null;
-    const etiqueta = 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
+    const etiqueta = opts.diaPrueba ? 'Ejecutar ahora (prueba de un día, ' + opts.diaPrueba + ')' : 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
     const correrFlujo = (extra) => correrUnaVez(Object.assign({
       db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
       franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, destino: dest, dormir: opts.dormir,
@@ -584,6 +632,10 @@ function iniciar(db, deps) {
       // Fase AUR1: la Aurora REAL, con el reloj del ORLANT real (7:00, día anterior) y SU interruptor (apagada: no deja
       // rastro). Va después del ORLANT real y antes de la réplica de Aurora: nunca dos consultas a la vez.
       if (corrOrl) await correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer });
+      // HLM real (09/12/2026): después del ORLANT real y de la Aurora real, una sede detrás de la otra, con SU interruptor
+      // (WOLKVOX_HLM_REAL_ACTIVO; apagado: no deja rastro). Un 403 en Castilla también para la Sede 33 ese día.
+      if (corrOrl) await correrReplicaInterna('hlm_castilla', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await correrReplicaInterna('hlm_sede33', { db, env, ahora, franja: f2, deps, leer });
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
       if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
       return r;
@@ -670,7 +722,7 @@ function hubo403Hoy(db, dest, ahora) {
   const hoy = fechaLimitesHoyColombia(ahora);
   const inicioDia = hoy + 'T05:00:00.000Z'; // 00:00 de Colombia en UTC
   // Programadas: la franja empieza con el día de Colombia. «Ejecutar ahora»: franja «manual …», por la hora de inicio.
-  return !!db.prepare("SELECT 1 FROM wolkvox_auto_corridas WHERE franja LIKE ? AND (franja LIKE ? OR (franja LIKE 'manual %' AND inicio >= ?)) AND (detalle LIKE '%error autorizacion%' OR detalle LIKE '%error limite_wolkvox%') LIMIT 1").get('%' + dest.sufijoFranja + '%', hoy + ' %', inicioDia);
+  return !!db.prepare("SELECT 1 FROM wolkvox_auto_corridas WHERE franja LIKE ? AND (franja LIKE ? OR (franja LIKE 'manual %' AND inicio >= ?)) AND (detalle LIKE '%error autorizacion%' OR detalle LIKE '%error limite_wolkvox%') LIMIT 1").get('%' + (dest.sufijo403 || dest.sufijoFranja) + '%', hoy + ' %', inicioDia); // HLM: las dos sedes comparten el token
 }
 
 // ── Fase A30 (20/11/2026): llenar a mano un HUECO del MOBILIZE real ──
@@ -737,7 +789,7 @@ function estado(db, env, destino) {
 }
 
 module.exports = {
-  OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
+  OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
   leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,

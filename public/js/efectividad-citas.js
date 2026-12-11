@@ -20,7 +20,7 @@ async function _ecCargarOpciones(campana){
   if(_ecOpciones[campana]) return _ecOpciones[campana];
   var op = { meses: [] };
   try{ op = await apiRequest('GET','/calidad/efectividad-citas/opciones?campana='+encodeURIComponent(campana)); }
-  catch(e){ /* sin datos o sin acceso -- el panel muestra "sin datos" */ }
+  catch(e){ return { meses: [], error: true }; } // 09/12: un fallo no se guarda como «sin datos»
   _ecOpciones[campana] = op;
   return op;
 }
@@ -35,6 +35,7 @@ async function _efectividadCitasRenderPanel(p, i){
     '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Cargando…</div></div>';
 
   var opciones = await _ecCargarOpciones(campana);
+  if(opciones.error){ gdMostrarErrorCarga(i, titulo); return; }
   if(!opciones.meses || !opciones.meses.length){
     host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">'+esc(titulo)+'</div>'+
       avisoPendienteHtml('Efectividad de citas', 'Sin Efectividad de citas cargada todavía. Un usuario con permiso de administrador debe subir la hoja CITAS_ATENDIDAS desde "Cargar Datos".') + '</div>'; // Fase 296
@@ -63,7 +64,7 @@ async function _ecDibujar(campana, i, opciones){
 
   var filas = [];
   try{ filas = await apiRequest('GET','/calidad/efectividad-citas/mensual?campana='+encodeURIComponent(campana)) || []; }
-  catch(e){ showToast(e.message, 'error'); }
+  catch(e){ gdMostrarErrorCarga(i, 'Efectividad de Citas'); return; } // 09/12
 
   if(avisoEl){
     avisoEl.innerHTML = !mesesEc.length

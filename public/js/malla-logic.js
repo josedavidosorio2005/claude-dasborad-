@@ -252,6 +252,69 @@ function mallaNombreValido(n) {
 // Texto del turno de un día: «07:00 – 16:00» o «Descanso».
 function mallaTurnoTexto(t) { return t && t.entrada ? t.entrada + ' – ' + t.salida : 'Descanso'; }
 
+// ── 11/12/2026 (rediseño de la malla, pedido del usuario): calendario semanal y panel del día ──
+// Errores de un día, por campo, para mostrarlos junto a cada campo del panel (antes salía un solo error arriba de la
+// ventana, lejos del grupo). {} = sin errores. Mismas reglas que mallaValidarHorario (que sigue siendo la que manda al
+// guardar, y el servidor la repite).
+function mallaErroresDia(t) {
+  var e = {};
+  if (!t) return e;
+  if (!_mHora(t.entrada)) e.entrada = 'Escribe la hora de entrada';
+  if (!_mHora(t.salida)) e.salida = 'Escribe la hora de salida';
+  if (!e.entrada && !e.salida && t.salida <= t.entrada) e.salida = 'La salida debe ser después de la entrada (no hay turnos nocturnos)';
+  if (e.entrada || e.salida) return e;
+  var ini = _mMin(t.entrada), fin = _mMin(t.salida);
+  var am = Number(t.almuerzoMin) || 60, d1 = mallaPausaMin(t, 1), d2 = mallaPausaMin(t, 2);
+  [['pausa1', t.pausa1, d1, 'La pausa activa 1'], ['almuerzo', t.almuerzo, am, 'El almuerzo'], ['pausa2', t.pausa2, d2, 'La pausa activa 2']].forEach(function (p) {
+    if (_mVacio(p[1])) return;
+    if (!_mHora(p[1])) { e[p[0]] = 'Escribe la hora (HH:MM) o quítala'; return; }
+    if (_mMin(p[1]) < ini || _mMin(p[1]) + p[2] > fin) e[p[0]] = p[3] + ' queda fuera del turno (' + t.entrada + ' – ' + t.salida + ')';
+  });
+  if (!e.pausa1 && !e.almuerzo && t.pausa1 && t.almuerzo && _mMin(t.pausa1) + d1 > _mMin(t.almuerzo)) e.pausa1 = 'La pausa activa 1 va antes del almuerzo';
+  if (!e.pausa2 && !e.almuerzo && t.pausa2 && t.almuerzo && _mMin(t.almuerzo) + am > _mMin(t.pausa2)) e.pausa2 = 'La pausa activa 2 va después del almuerzo';
+  if (!e.pausa1 && !e.pausa2 && t.pausa1 && t.pausa2 && _mMin(t.pausa1) + d1 > _mMin(t.pausa2)) e.pausa2 = 'La pausa activa 2 va después de la pausa activa 1';
+  return e;
+}
+// Atajos del panel: copia el horario de un día (o el descanso) a otros días. No toca el horario de festivos.
+function mallaCopiarDia(horario, desde, dias) {
+  var h = JSON.parse(JSON.stringify(horario || {}));
+  var t = h[desde] !== undefined ? h[desde] : null;
+  dias.forEach(function (n) { h[n] = t ? JSON.parse(JSON.stringify(t)) : null; });
+  return h;
+}
+// ¿Cambió un día? (para listar los cambios antes de guardar). Compara solo lo que se guarda.
+function _mDiaClave(t) {
+  if (!t || !t.entrada) return '';
+  return [t.entrada, t.salida, t.pausa1 || '', t.pausa1 ? mallaPausaMin(t, 1) : '', t.almuerzo || '', t.almuerzo ? Number(t.almuerzoMin) || 60 : '', t.pausa2 || '', t.pausa2 ? mallaPausaMin(t, 2) : ''].join('|');
+}
+function mallaDiasCambiados(antes, despues) {
+  return MALLA_DIAS.filter(function (d) { return _mDiaClave((antes || {})[d.n]) !== _mDiaClave((despues || {})[d.n]); }).map(function (d) { return d.n; });
+}
+// Bloque del calendario: { rango: '07:00–16:00', detalle: 'Almuerzo 12:00 · 2 pausas', horas: '8 h' }; null = descanso.
+function mallaBloqueDia(t) {
+  if (!t || !t.entrada) return null;
+  var det = [], np = (t.pausa1 ? 1 : 0) + (t.pausa2 ? 1 : 0);
+  if (t.almuerzo) det.push('Almuerzo ' + t.almuerzo);
+  if (np) det.push(np === 1 ? '1 pausa' : np + ' pausas');
+  return { rango: t.entrada + '–' + t.salida, detalle: det.join(' · '), horas: mallaHorasTexto(mallaMinutosDia(t)) };
+}
+// Horario de UNA persona en la semana, como lo arma el servidor para «Mi malla» (malla.turnoDe): el del grupo, los
+// festivos encima (descansa, salvo horario de festivo) y encima de todo sus horarios especiales.
+// festivosSemana: [{ fecha, nombre }]; ajustes: [{ fecha, turno }] (turno null = descanso).
+// -> { horario, especiales: [n], festivos: { n: nombre } }
+function mallaHorarioPersona(horarioGrupo, lunes, festivosSemana, ajustes) {
+  var fmap = {};
+  (festivosSemana || []).forEach(function (f) { fmap[f.fecha] = f.nombre; });
+  var fe = mallaAplicarFestivos(horarioGrupo || {}, lunes, fmap), h = fe.horario, especiales = [];
+  (ajustes || []).forEach(function (a) {
+    for (var i = 0; i < MALLA_DIAS.length; i++) {
+      var n = MALLA_DIAS[i].n;
+      if (mallaFechaDelDia(lunes, n) === a.fecha) { h[n] = a.turno || null; if (especiales.indexOf(n) === -1) especiales.push(n); }
+    }
+  });
+  return { horario: h, especiales: especiales, festivos: fe.festivos };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     MALLA_DIAS: MALLA_DIAS, MALLA_NOMBRE_MAX: MALLA_NOMBRE_MAX, mallaPausasPartes: mallaPausasPartes, mallaColsPausaSemana: mallaColsPausaSemana,
@@ -261,5 +324,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // Pedido de Edwin (24/11): pausas, almuerzo y horas.
     MALLA_PAUSA1_MIN: MALLA_PAUSA1_MIN, MALLA_PAUSA2_MIN: MALLA_PAUSA2_MIN, MALLA_PAUSA_OPCIONES: MALLA_PAUSA_OPCIONES, mallaPausaMin: mallaPausaMin, MALLA_ALMUERZO_OPCIONES: MALLA_ALMUERZO_OPCIONES, MALLA_META_SEMANA_H: MALLA_META_SEMANA_H,
     mallaMinutosDia: mallaMinutosDia, mallaHorasSemana: mallaHorasSemana, mallaHorasTexto: mallaHorasTexto, mallaAvisoHoras: mallaAvisoHoras, mallaPausasTexto: mallaPausasTexto,
+    // 11/12 (rediseño): calendario y panel del día.
+    mallaErroresDia: mallaErroresDia, mallaCopiarDia: mallaCopiarDia, mallaDiasCambiados: mallaDiasCambiados, mallaBloqueDia: mallaBloqueDia, mallaHorarioPersona: mallaHorarioPersona,
   };
 }

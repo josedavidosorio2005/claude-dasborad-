@@ -9,13 +9,13 @@ Rama: `feat/dashboards-pro-y-aws`
 > con la otra:
 >
 > - **§0 a §13 de este documento** (todo lo de abajo hasta antes de §14)
->   describen el despliegue **original**, cuenta AWS **`934685482338`**
+>   describen el despliegue **original**, cuenta AWS ver SSM / consola
 >   (usuario `deploy-inconexion`), instancia `inconexion-prod` en
->   `100.51.93.1`. Es **HISTÓRICO** y ya no es donde se despliega — ver el
+>   la IP de entonces (ver SSM / consola). Es **HISTÓRICO** y ya no es donde se despliega — ver el
 >   inventario de la Fase 93 en `PROGRESS.md` para el estado real de lo que
 >   queda en esa cuenta (no tiene instancia activa a esa fecha; solo un
 >   bucket S3 con backups viejos y los usuarios/rol IAM).
-> - **[§14 — Migración a la cuenta `877538609452`](#14-migración-a-la-cuenta-aws-877538609452-cuenta-actual)**
+> - **[§14 — Migración a la cuenta AWS actual (ver SSM / consola)](#14-migración-a-la-cuenta-aws-actual-ver-ssm--consola)**
 >   (al final del documento) describe la cuenta **ACTUAL**, la que recibe el
 >   pipeline de GitHub Actions desde 2026-09-15 y la que sirve
 >   `https://informa.inconexion.com.co` (único dominio desde la Fase 93,
@@ -624,7 +624,7 @@ Con RDS Postgres + 2 instancias esto subiría a **~US$60–100/mes** (ver §2).
 Recorrido honesto sobre esta rama:
 
 > **Actualización 2026-09-10:** ejecutado el runbook §7 en la cuenta AWS
-> `934685482338` (us-east-1). App en producción:
+> ver SSM / consola (us-east-1). App en producción:
 > <https://inconexionpruebasclaude.duckdns.org>. Detalle completo con IDs/ARNs en
 > `PROGRESS.md` → «Fase 9».
 
@@ -657,7 +657,7 @@ Recorrido honesto sobre esta rama:
 > tiene ningún comando relacionado con "role" (ni el equivalente a
 > `ec2 associate-iam-instance-profile`). El rol que expone el IMDS de la
 > instancia (`AmazonLightsailInstanceRole`) pertenece a una cuenta de AWS
-> operada por Lightsail (no a la cuenta `934685482338` de este proyecto) y
+> operada por Lightsail (no a la cuenta ver SSM / consola de este proyecto) y
 > no tiene permisos utilizables — por eso el agente de CloudWatch dio
 > `AccessDenied` al intentar usarlo (ver Fase 9 en `PROGRESS.md`).
 >
@@ -722,7 +722,7 @@ bloquean.
 
 ---
 
-## 14. Migración a la cuenta AWS `877538609452` (CUENTA ACTUAL)
+## 14. Migración a la cuenta AWS actual (ver SSM / consola)
 
 > Empezada 2026-09-14 (infraestructura base) y completada 2026-09-15 (app
 > desplegada y verificada). Ver también `.github/workflows/audit-instance.yml`
@@ -731,7 +731,7 @@ bloquean.
 > **Actualización — Fase 93 (2026-09-29):** dominio único de producción
 > `https://informa.inconexion.com.co`; `inconexionpruebasclaude.duckdns.org`
 > se retiró (Caddyfile, `CORS_ORIGIN` y cualquier actualizador dinámico que
-> hubiera). Inventario de solo lectura de la cuenta origen (`934685482338`)
+> hubiera). Inventario de solo lectura de la cuenta origen (ver SSM / consola)
 > en esa fecha: **sin instancia Lightsail activa** (ni disco ni IP estática
 > — ya no está, antes de lo que decía la regla de "una semana después del
 > corte de DNS" de más abajo), solo queda el bucket S3 de backups viejos
@@ -744,17 +744,17 @@ bloquean.
 
 No documentado en este archivo por una sesión anterior — si esto importa,
 preguntar al usuario. Lo que sí está confirmado: la cuenta origen
-(`934685482338`) sigue viva y no se apaga hasta una semana después del corte
+(ver SSM / consola) sigue viva y no se apaga hasta una semana después del corte
 de DNS (regla explícita del usuario).
 
-### Recursos recreados en `877538609452` (us-east-1)
+### Recursos recreados en la cuenta actual (ver SSM / consola, us-east-1)
 
 | Recurso | Valor | Nota |
 |---|---|---|
-| Instancia Lightsail | `inconexion-prod`, `micro_3_0`, `us-east-1a` | IP **3.85.54.96** (estática) |
+| Instancia Lightsail | `inconexion-prod`, `micro_3_0`, `us-east-1a` | IP ver SSM / consola (estática) |
 | Disco de datos | `inconexion-data`, 20 GB | Formateado ext4, montado por **UUID** en `/etc/fstab` → `/opt/inconexion/data`, dueño `1000:1000` (uid del usuario `node` del contenedor) |
-| ECR | `877538609452.dkr.ecr.us-east-1.amazonaws.com/inconexion` | Imagen `main` (`788df0e`) construida y subida 2026-09-15 |
-| S3 backups | `inconexion-backups-877538609452` | Versionado activo |
+| ECR | `<cuenta: ver SSM / consola>.dkr.ecr.us-east-1.amazonaws.com/inconexion` | Imagen `main` (`788df0e`) construida y subida 2026-09-15 |
+| S3 backups | `inconexion-backups-<cuenta: ver SSM / consola>` | Versionado activo |
 | SSM `/inconexion/prod/*` | `JWT_SECRET`, `CORS_ORIGIN`, `MASTER_ADMIN_USER`, `MASTER_ADMIN_PASSWORD_HASH` | Los dos últimos faltaban al empezar esta fase; se generaron y guardaron 2026-09-15 |
 | IAM rol OIDC | `inconexion-github-deploy` | Trust policy con la misma condición `StringEquals` sobre `repository` (mismo gotcha de subjects inmutables que en la cuenta origen) |
 | IAM usuario de instancia | `inconexion-instance` | Access key (no rol — Lightsail no soporta instance profiles, ver nota en §11). Permisos: SSM read + KMS decrypt + S3 backups prefix + **ECR pull** + CloudWatch logs/metrics |
@@ -778,6 +778,6 @@ de DNS (regla explícita del usuario).
 
 ### No hacer todavía (regla explícita del usuario, 2026-09-15)
 
-- No apagar la instancia de la cuenta origen (`934685482338`) — es una fase aparte, una semana después de uso real en la cuenta nueva.
+- No apagar la instancia de la cuenta origen (ver SSM / consola) — es una fase aparte, una semana después de uso real en la cuenta nueva.
 - No borrar `inco-cli-migracion` ni `deploy-inconexion`.
 - No sembrar datos de demo en la cuenta nueva sin pedirlo explícitamente (hubo confusión de contexto entre sesiones sobre el estado de esta migración; no repetir el patrón de decidir esto por cuenta propia).

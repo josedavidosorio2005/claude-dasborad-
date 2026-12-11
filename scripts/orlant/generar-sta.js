@@ -98,6 +98,11 @@ ${css.trim()}
 .sta-cargas-dos .drop{padding:22px 14px}
 .sta-no-existen{display:block;max-height:140px;overflow:auto;margin-top:6px;font-size:12px;word-break:break-word}
 @media(max-width:820px){.sta-cargas-dos{grid-template-columns:minmax(0,1fr)}}
+/* 11/12/2026 (auditoría del ORLANT nuevo): en la fila de filtros de Gráficas (la vista del cliente), un desplegable
+   toma el ancho de su opción más larga (nombres de agente o de entidad) y en el celular sacaba la fila de la pantalla.
+   Nunca más ancho que la tarjeta; en escritorio no cambia (ya cabían). */
+.filtros-gr>.f{min-width:0;max-width:100%}
+.filtros-gr .inp{max-width:100%}
 `;
 
 // ── Marcado ────────────────────────────────────────────────────────────

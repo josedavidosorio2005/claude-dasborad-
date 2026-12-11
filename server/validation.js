@@ -271,6 +271,9 @@ const createMonitoreoBody = z.object({
   // (bloqueada, con hoy ya puesto) y la carga masiva reusa este schema.
   fecha: fechaSchema,
   canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).default('LLAMADA'), // Fase CM2: + CORREO (Sascha Fitness)
+  // 09/12/2026 (pedido de Edwin): «Canal auditado» (Llamada, WhatsApp o Correo) en todas las plantillas. Opcional desde el
+  // 11/12/2026 (pedido de Calidad): sin él, «Sin dato», como los monitoreos viejos.
+  canalAuditado: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(),
   idLlamada: textoCortoOpt,
   telefono: textoCortoOpt,
   codificacion: textoCortoOpt,
@@ -348,6 +351,7 @@ const updateMonitoreoBody = z
     // actor es administrador completo (correcciones) -- ver routes/calidad.js.
     fecha: fechaSchema.optional(),
     canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(),
+    canalAuditado: z.enum(['LLAMADA', 'WPP', 'CORREO']).nullable().optional(), // 09/12/2026: «Canal auditado»; null = «Sin dato» (11/12)
     idLlamada: z.string().trim().max(200).optional(),
     telefono: z.string().trim().max(200).optional(),
     codificacion: z.string().trim().max(200).optional(),
@@ -416,6 +420,22 @@ const metaBody = z.object({
 
 const updateMetaBody = metaBody.partial().refine((b) => Object.keys(b).length > 0, {
   message: 'Nada que actualizar',
+});
+
+// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (server/calidad-meta-nota.js). De 1 a 100 (se
+// guarda con un decimal); acepta coma decimal ("87,5").
+const metaNotaPctSchema = z.preprocess(
+  (v) => (typeof v === 'string' ? Number(v.trim().replace(',', '.')) : typeof v === 'number' ? v : NaN),
+  z.number({ error: 'La meta debe ser un numero' })
+    .refine((n) => Number.isFinite(n), 'La meta debe ser un numero')
+    .refine((n) => n >= 1, 'La meta debe ser de 1 a 100')
+    .refine((n) => n <= 100, 'La meta debe ser de 1 a 100')
+);
+const metaNotaCampanaBody = z.object({ campana: campanaSchema, metaPct: metaNotaPctSchema });
+const metaNotaAsesorBody = z.object({
+  campana: campanaSchema,
+  asesor: z.string(reqStr('El asesor es obligatorio')).trim().min(1, 'El asesor es obligatorio').max(120, 'Nombre de asesor demasiado largo'),
+  metaPct: metaNotaPctSchema,
 });
 
 // Umbrales de semaforo: campana vacia/omitida = umbral GLOBAL para esa
@@ -1825,6 +1845,7 @@ module.exports = {
     updateCodificacionBody,
     metaBody,
     updateMetaBody,
+    metaNotaCampanaBody, metaNotaAsesorBody, // 09/12/2026
     umbralBody,
     updateUmbralBody,
     nivelServicioBody,

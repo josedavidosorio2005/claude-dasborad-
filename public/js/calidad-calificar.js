@@ -61,7 +61,7 @@ function _cc2Asesores() {
 
 function _cc2Campo(c) {
   var id = 'cc2-f-' + c.k;
-  var req = (c.k === 'asesor' || c.k === 'fecha' || c.k === 'observaciones') ? ' *' : '';
+  var req = (c.k === 'asesor' || c.k === 'fecha' || c.k === 'observaciones') ? ' *' : ''; // 11/12: el canal auditado ya no es obligatorio
   var lbl = '<span class="cc2-lt">' + esc(c.etiqueta) + req + '</span>';
   if (c.k === 'asesor') {
     // Fase 270 (pedido de Edwin, 05/11): lista desplegable con los usuarios
@@ -82,7 +82,11 @@ function _cc2Campo(c) {
   if (c.k === 'fecha') return '<label class="cc2-f"><span class="cc2-lt">Fecha del monitoreo *</span><input type="date" id="' + id + '" value="' + esc(calFechaHoyLocal()) + '" max="' + esc(calFechaHoyLocal()) + '" min="2020-01-01" required></label>';
   if (c.k === 'evaluador') return '<label class="cc2-f">' + lbl + '<input type="text" id="' + id + '" value="' + esc(currentUser ? currentUser.nombre : 'Administrador') + '" disabled></label>';
   // Fase 318: canal auditado del formulario de siempre de ORLANT (se guarda en `canal`).
-  if (c.k === 'canal') return '<label class="cc2-f">' + lbl + '<select id="' + id + '"><option value="LLAMADA">Llamada</option><option value="WPP">WhatsApp / Chat</option><option value="CORREO">Correo</option></select></label>';
+  // 09/12/2026 (pedido de Edwin): en todas las plantillas, sin valor por defecto. 11/12/2026 (pedido de Calidad): opcional;
+  // sin elegir, el monitoreo queda «Sin dato», como los de antes.
+  if (c.k === 'canal') return '<label class="cc2-f">' + lbl + '<select id="' + id + '"><option value="">Selecciona…</option>' +
+    CC2_CANALES_AUDITADOS.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
+    '<small class="cc2-hint">Opcional: si no se elige, queda «Sin dato».</small></label>';
   if (c.k === 'tipoLlamada') return '<label class="cc2-f">' + lbl + '<select id="' + id + '"><option value="">Selecciona…</option><option>Entrada</option><option>Salida</option></select></label>';
   if (c.k === 'codificacion') {
     var activas = calCodificacionesActivas(_ccampana);
@@ -309,6 +313,9 @@ async function cc2Guardar() {
   var asesor = _cc2Val('asesor');
   if (asesorSel) asesorSel.classList.toggle('cc2-invalid', !asesor);
   if (!asesor) { showToast(asesorSel && asesorSel.disabled ? 'Esta campaña no tiene usuarios ASESOR: créalos en Usuarios' : 'Selecciona el asesor'); if (asesorSel) asesorSel.focus(); return; }
+  // 11/12/2026 (pedido de Calidad): el canal auditado es opcional; sin elegir, «Sin dato» (también al editar).
+  var canalSel = document.getElementById('cc2-f-canal');
+  var canalAud = _cc2Val('canal');
   document.querySelectorAll('#cf2 .cc2-item.cc2-missing').forEach(function (x) { x.classList.remove('cc2-missing'); });
   var falt = cc2Faltantes(p.items, _cc2.answers, p.engine);
   var pideObs = cc2CamposDe(p).some(function (c) { return c.k === 'observaciones'; });
@@ -339,7 +346,10 @@ async function cc2Guardar() {
     asesor: asesor,
     asesorUserId: uid ? Number(uid) : undefined,
     fecha: _cc2Val('fecha') || calFechaHoyLocal(),
-    canal: _cc2Val('canal') || 'LLAMADA', // Fase 318: ORLANT elige el canal; las demas, Llamada como siempre
+    // Fase 318. Al editar sin canal auditado, el canal de siempre no cambia.
+    canal: canalAud || (editando ? undefined : 'LLAMADA'),
+    // 11/12/2026: sin elegir = «Sin dato». Al editar se manda null para que la casilla vacía también lo deje «Sin dato».
+    canalAuditado: canalAud || (editando && canalSel ? null : undefined),
     idLlamada: _cc2Val('idLlamada'),
     // Fase 343: solo si el formulario tiene el campo; sin el, se omite y editar no borra el guardado.
     telefono: document.getElementById('cc2-f-telefono') ? _cc2Val('telefono') : undefined,
@@ -405,7 +415,7 @@ function cc2Editar(m) {
   }
   set('asesor', m.asesor); _cc2AsesorElegido(true); set('fecha', m.fecha); set('idLlamada', m.idLlamada); set('telefono', m.telefono); // Fase 343
   set('codificacion', m.codificacion); set('observaciones', m.observaciones); set('evaluador', m.evaluador);
-  set('canal', m.canal || 'LLAMADA'); // Fase 318
+  set('canal', m.canalAuditado || ''); // 09/12/2026: uno de antes llega «Sin dato» y se elige al editar
   var ex = m.extras || {};
   CC2_EXTRAS.forEach(function (k) { set(k, ex[k]); }); // Fase 322
   cc2ActualizarContadores(); // Fase 352

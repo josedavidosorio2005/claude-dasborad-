@@ -643,6 +643,11 @@ CREATE TABLE IF NOT EXISTS umbrales_semaforo (
 );
 `);
 
+// 09/12/2026 (decisión de Edwin): meta de NOTA de Calidad por asesor (85 % por campaña; la puesta a mano para un
+// asesor gana). Solo tablas nuevas (IF NOT EXISTS): no toca datos ni escribe ninguna meta (la de 85 % vive en el
+// código, server/calidad-meta-nota.js). cronograma_metas (metas de monitoreos de los evaluadores) sigue igual.
+require('./calidad-meta-nota').asegurarTablas(db);
+
 // Fase 356: «Sugerencias / Tickets». Solo tablas nuevas (IF NOT EXISTS): no toca datos.
 // autorId es NULL para el administrador maestro (no tiene fila en users); por eso se guarda
 // tambien autorUser. campana = 'GENERAL' cuando es de la plataforma. Sin adjuntos.
@@ -5282,53 +5287,9 @@ function orlantCalidadSoloNueva() {
 }
 runOnceMigration('fase332_orlant_calidad_solo_nueva_v1', orlantCalidadSoloNueva);
 
-// Fase W1 (docs/plan-api-wolkvox.md, sec. 1.1 y 1.2; nombre aprobado por el usuario el
-// 12/11): replica OCULTA de Mobilize para probar la API de Wolkvox, «MOBILIZE PRUEBAS API».
-// Sin conexion a Wolkvox (eso es la Fase W2). Fila nueva en el registro con los modulos de
-// Mobilize que salen de Wolkvox (sin Calidad ni el resumen por asesor), los parametros que
-// Mobilize tiene HOY mas `interno: true` (las funciones de acceso la cierran a todos menos al
-// administrador completo, aunque alguien tenga el permiso), y su tablero con la misma
-// plantilla de Mobilize, VACIO. No toca ninguna fila de MOBILIZE, no crea usuarios, permisos,
-// datos ni plantillas de Calidad. Idempotente: si la fila o el tablero ya existen, no hace nada.
-const REPLICA_API = {
-  nombre: 'MOBILIZE PRUEBAS API',
-  titulo: 'Mobilize pruebas API',
-  modulos: ['flujo_llamadas', 'tipificacion', 'llamadas_unicas', 'flujo_hora', 'encuesta'],
-};
-function crearReplicaMobilizeApi() {
-  const { generarLayout, PERFILES_ACTUALES } = require('./plantillas-cliente');
-  const base = PERFILES_ACTUALES.MOBILIZE;
-  const perfil = Object.assign({}, base, {
-    nombre: REPLICA_API.nombre,
-    titulo: REPLICA_API.titulo,
-    modulos: REPLICA_API.modulos,
-    visibles: (base.visibles || []).filter((m) => REPLICA_API.modulos.includes(m)),
-  });
-  const mob = db.prepare("SELECT parametros, logo FROM clientes_registro WHERE nombre = 'MOBILIZE'").get();
-  let parametros = {};
-  try { parametros = mob && mob.parametros ? JSON.parse(mob.parametros) : {}; } catch (e) { parametros = {}; }
-  // Copia de los parametros de Mobilize + interno (y de quien es replica).
-  parametros = Object.assign({}, parametros, { interno: true, replicaDe: 'MOBILIZE' });
-  const now = new Date().toISOString();
-  const maxOrden = db.prepare('SELECT COALESCE(MAX(orden), 0) AS m FROM clientes_registro').get().m;
-  db.transaction(() => {
-    db.prepare(
-      `INSERT OR IGNORE INTO clientes_registro
-         (nombre, orden, dashboard, modulos, parametros, logo, activo, createdAt, updatedAt)
-       VALUES (?, ?, 1, ?, ?, ?, 1, ?, ?)`
-    ).run(REPLICA_API.nombre, maxOrden + 1, JSON.stringify(REPLICA_API.modulos), JSON.stringify(parametros), mob ? mob.logo : null, now, now);
-    if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ?').get(REPLICA_API.nombre)) {
-      const cfg = generarLayout(perfil);
-      db.prepare(
-        `INSERT INTO dashboards_config (cliente, titulo, vista, secciones, layout, activo, createdAt, updatedAt)
-         VALUES (?, ?, NULL, ?, ?, 1, ?, ?)`
-      ).run(REPLICA_API.nombre, cfg.titulo, JSON.stringify(cfg.secciones), JSON.stringify(cfg.layout), now, now);
-    }
-  })();
-  if (!config.isTest) console.log('[db] Migracion faseW1_replica_mobilize_api_v1 aplicada.');
-}
-// Fase W10 (26/11/2026): la réplica se BORRÓ (ver borrarReplicaMobilizeApi más abajo). Ya no se crea al arrancar
-// (en producción esta migración ya corrió el 12/11); la función queda solo para que las pruebas armen una réplica.
+// Réplica «MOBILIZE PRUEBAS API» (Fases W1, W9 y W10): su código salió de la app el 09/12/2026 (Edwin lo autorizó, por
+// escrito del usuario). Se creó el 12/11, se retiró el 26/11 y se borró con respaldo en la Fase W10. En producción esas
+// migraciones ya corrieron y sus marcas quedan en la tabla de migraciones; aquí no se borra ninguna tabla ni dato.
 
 // Fase N5 (23/11/2026, docs/orlant/nuevo-dashboard/plan.md §4): replica OCULTA de ORLANT para
 // probar la API de Wolkvox de ORLANT (operacion `inconexion-orlant`, servidor wv0034), «ORLANT
@@ -5432,51 +5393,6 @@ function crearReplicaAuroraApi() {
   if (!config.isTest) console.log('[db] Migracion faseAU1_replica_aurora_api_v1 aplicada.');
 }
 runOnceMigration('faseAU1_replica_aurora_api_v1', crearReplicaAuroraApi);
-
-// Fase W9 (26/11/2026, pedido del usuario): se retira la replica «MOBILIZE PRUEBAS API». Sus corridas
-// ya se apagaron en SSM (WOLKVOX_AUTO_ACTIVO=0, WOLKVOX_AUTO_MODULOS=ninguno); aqui SOLO sale de los
-// tableros (`dashboard = 0`). NO borra nada: la fila del registro (sigue interna, asi /wolkvox/estado
-// y el Historial siguen sirviendo para revisar el MOBILIZE real), su tablero y todos sus datos se
-// quedan. El MOBILIZE real no cambia. Idempotente: si ya esta en 0 o no existe, no hace nada.
-function retirarReplicaMobilizeApi() {
-  const r = db.prepare('UPDATE clientes_registro SET dashboard = 0, updatedAt = ? WHERE nombre = ? AND dashboard <> 0')
-    .run(new Date().toISOString(), REPLICA_API.nombre);
-  if (!config.isTest) console.log('[db] Migracion faseW9_retirar_replica_mobilize_v1 aplicada (' + r.changes + ' fila).');
-}
-runOnceMigration('faseW9_retirar_replica_mobilize_v1', retirarReplicaMobilizeApi);
-
-// Fase W10 (26/11/2026, pedido del usuario; migración DESTRUCTIVA: el merge lo hace el usuario con su «OK borrar»):
-// se BORRA del todo la réplica «MOBILIZE PRUEBAS API»: su tablero, su fila del registro y sus datos en todas las
-// tablas con `campana`/`cliente`, el login de agentes por API (operación MOBILIZE, solo de la réplica) y las claves de
-// permisos que la nombran. El MOBILIZE real no se toca (borrar-replica-mobilize.js lo cuenta antes y después y, si
-// cambia una cifra, deshace todo). El Historial y las corridas de Wolkvox se quedan (auditoría).
-// Idempotente y SIN runOnceMigration: en cada arranque, si la réplica existe, PRIMERO un respaldo completo de la base
-// (VACUUM INTO, en data/antes-de-borrar/) y solo si salió bien, el borrado. Si el respaldo o el borrado fallan, no se
-// borra nada, se anota en el log y se reintenta en el próximo arranque (la app arranca igual).
-function borrarReplicaMobilizeApi(opts) {
-  const B = require('./borrar-replica-mobilize');
-  if (!db.prepare('SELECT 1 FROM clientes_registro WHERE nombre = ?').get(B.NOMBRE)) return { estado: 'nada' };
-  const respaldar = (opts && opts.respaldar) || ((archivo) => db.exec("VACUUM INTO '" + archivo.replace(/'/g, "''") + "'"));
-  const dir = (opts && opts.dirRespaldo) || path.join(path.dirname(DB_PATH), 'antes-de-borrar');
-  let archivo;
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    archivo = path.join(dir, 'faseW10-replica-mobilize-' + new Date().toISOString().replace(/[:.]/g, '-') + '.db');
-    respaldar(archivo);
-    if (!fs.existsSync(archivo) || fs.statSync(archivo).size === 0) throw new Error('respaldo vacío');
-  } catch (e) {
-    console.error('[db] Fase W10: no se pudo hacer el respaldo; NO se borra la réplica (se reintenta al próximo arranque).');
-    return { estado: 'sin_respaldo' };
-  }
-  let r;
-  try { r = B.borrar(db); } catch (e) {
-    console.error('[db] Fase W10: el borrado de la réplica se deshizo (' + String(e && e.message).slice(0, 120) + ').');
-    return { estado: 'error', respaldo: path.basename(archivo) };
-  }
-  if (!config.isTest) console.log('[db] Fase W10: réplica «' + B.NOMBRE + '» ' + r.estado + ' (' + JSON.stringify(r.borradas || r.motivo || {}) + '); respaldo ' + path.basename(archivo) + '.');
-  return Object.assign({ respaldo: path.basename(archivo) }, r);
-}
-borrarReplicaMobilizeApi();
 
 // Fase 353 (C, aprobado por el usuario el 13/11 con dry-run): los monitoreos sin usuario cuyo
 // asesor coincide EXACTO (mayusculas y espacios al borde aparte) con un UNICO usuario ASESOR
@@ -5825,13 +5741,9 @@ module.exports.asegurarDatosVersion = asegurarDatosVersion; // Lentitud 04/12/20
 // Fase 155: idem (prueba que la migracion es idempotente).
 module.exports.recalcularPctAtencionAbandono = recalcularPctAtencionAbandono;
 module.exports.orlantCalidadSoloNueva = orlantCalidadSoloNueva; // Fase 332: prueba de idempotencia
-module.exports.crearReplicaMobilizeApi = crearReplicaMobilizeApi; // Fase W1 (desde W10, solo para pruebas)
-module.exports.borrarReplicaMobilizeApi = borrarReplicaMobilizeApi; // Fase W10
 module.exports.crearReplicaOrlantApi = crearReplicaOrlantApi; // Fase N5
 module.exports.crearReplicaAuroraApi = crearReplicaAuroraApi; // Fase AU1
 module.exports.REPLICA_API_AURORA = REPLICA_API_AURORA;
-module.exports.retirarReplicaMobilizeApi = retirarReplicaMobilizeApi; // Fase W9
-module.exports.REPLICA_API = REPLICA_API;
 module.exports.crearSedesHospitalLaMaria = crearSedesHospitalLaMaria; // Fase 354: prueba de idempotencia
 module.exports.prenderDatosAnterioresHlm = prenderDatosAnterioresHlm; // Fase 354b
 module.exports.agregarStaGestionOrlant = agregarStaGestionOrlant; // Fase STA: prueba de idempotencia
@@ -5951,3 +5863,13 @@ function retirarReplicaAuroraApi() {
 }
 runOnceMigration('ret04dic_retirar_replica_aurora_v1', retirarReplicaAuroraApi);
 module.exports.retirarReplicaAuroraApi = retirarReplicaAuroraApi;
+
+// 09/12/2026 (pedido de Edwin): «Canal auditado» (LLAMADA | WPP | CORREO) en cada monitoreo de Calidad, de todas las
+// plantillas. Columna NUEVA y nullable: los monitoreos de antes quedan en NULL («Sin dato»); no se toca ninguna fila
+// (la columna `canal` de siempre sigue igual). Idempotente.
+function agregarCanalAuditado() {
+  const cols = db.prepare('PRAGMA table_info(monitoreos)').all().map((c) => c.name);
+  if (!cols.includes('canalAuditado')) db.exec('ALTER TABLE monitoreos ADD COLUMN canalAuditado TEXT');
+  if (!config.isTest) console.log('[db] Migracion canal_auditado_09dic_v1 aplicada.');
+}
+runOnceMigration('canal_auditado_09dic_v1', agregarCanalAuditado);

@@ -226,3 +226,8 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
 .btn.sta-ojo svg{flex:0 0 auto}
 .sta-historial{max-width:880px}
 .sta-hist-res{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* 11/12/2026 (auditoría del ORLANT nuevo): en la fila de filtros de Gráficas (la vista del cliente), un desplegable
+   toma el ancho de su opción más larga (nombres de agente o de entidad) y en el celular sacaba la fila de la pantalla.
+   Nunca más ancho que la tarjeta; en escritorio no cambia (ya cabían). */
+.filtros-gr>.f{min-width:0;max-width:100%}
+.filtros-gr .inp{max-width:100%}

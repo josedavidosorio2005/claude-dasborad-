@@ -184,7 +184,7 @@ function asesorVisibleClienteEnModulo(db, campana, modulo) {
 }
 
 // Fase W1 (docs/plan-api-wolkvox.md, sec. 1.2): una campaña INTERNA (parametros.interno
-// = true, hoy solo la replica «MOBILIZE PRUEBAS API») la ve y la usa SOLO el administrador
+// = true: hoy las réplicas «ORLANT PRUEBAS API» y «CLINICA AURORA PRUEBAS API») la ve y la usa SOLO el administrador
 // completo, aunque alguien tenga el permiso marcado. Se revisa en cada funcion de acceso
 // (auth.js, clienteAccess) y en las listas. Cualquier fila (activa o no) cuenta.
 function esCampanaInterna(db, nombre) {

@@ -26,10 +26,10 @@ test('cc2CamposDe: ORLANT usa sus campos del comun; con campos, los suyos; sin c
   assert.equal(orlant.campos, null, 'la plantilla de ORLANT no se toca (sigue sin campos)');
   assert.deepEqual(C.cc2CamposDe(orlant).map((c) => c.k), ['asesor', 'fecha', 'idLlamada', 'telefono', 'codificacion', 'evaluador', 'canal', 'observaciones']);
   const mob = { campana: 'MOBILIZE', campos: [{ k: 'asesor', etiqueta: 'A' }, { k: 'placa', etiqueta: 'P' }] };
-  assert.deepEqual(C.cc2CamposDe(mob), mob.campos, 'Mobilize/Aurora: sus propios campos, igual que hoy');
+  assert.deepEqual(C.cc2CamposDe(mob).map((c) => c.k), ['asesor', 'canal', 'placa'], 'Mobilize/Aurora: sus propios campos + «Canal auditado» (09/12/2026)');
   const conTel = { campana: 'CLINICA AURORA', campos: [{ k: 'asesor', etiqueta: 'A' }, { k: 'telefono', etiqueta: 'T' }, { k: 'fecha', etiqueta: 'F' }, { k: 'idLlamada', etiqueta: 'I' }] };
-  assert.deepEqual(C.cc2CamposDe(conTel).map((c) => c.k), ['asesor', 'fecha', 'idLlamada', 'telefono'], 'el telefono de la plantilla sale al lado del ID');
-  assert.deepEqual(C.cc2CamposDe({ campana: 'X', campos: [{ k: 'asesor' }, { k: 'telefono' }] }).map((c) => c.k), ['asesor', 'telefono'], 'sin ID, donde la plantilla lo pone');
+  assert.deepEqual(C.cc2CamposDe(conTel).map((c) => c.k), ['asesor', 'fecha', 'canal', 'idLlamada', 'telefono'], 'el telefono de la plantilla sale al lado del ID');
+  assert.deepEqual(C.cc2CamposDe({ campana: 'X', campos: [{ k: 'asesor' }, { k: 'telefono' }] }).map((c) => c.k), ['asesor', 'canal', 'telefono'], 'sin ID, donde la plantilla lo pone');
   assert.deepEqual(C.cc2CamposDe({ campana: 'OTRA', campos: null }).map((c) => c.k), C.CC2_CAMPOS_GENERICOS.map((c) => c.k), 'sin campos: los genericos (nunca el formulario viejo)');
   assert.ok(C.CC2_CAMPOS_GENERICOS.some((c) => c.k === 'telefono'));
   assert.equal(C.cc2CamposDe(null), null);
@@ -80,10 +80,10 @@ test('front: el formulario comun se elige con cc2CamposDe, tiene canal, y editar
   assert.doesNotThrow(() => new vm.Script(src)); assert.doesNotThrow(() => new vm.Script(pub('calidad-calificar-logic.js')));
   assert.ok(!src.includes("getElementById('cf-viejo')"), 'Fase 340: el formulario viejo ya no existe');
   assert.match(src, /var b = cc2Bloques\(cc2CamposDe\(p\)\);/);
-  assert.match(src, /if \(c\.k === 'canal'\) return .*<option value="LLAMADA">Llamada<\/option><option value="WPP">WhatsApp \/ Chat<\/option>/);
-  assert.match(src, /canal: _cc2Val\('canal'\) \|\| 'LLAMADA'/);
+  assert.match(src, /if \(c\.k === 'canal'\) return '<label class="cc2-f">' \+ lbl \+ '<select id="' \+ id \+ '"><option value="">Selecciona…<\/option>'/); // 11/12/2026: opcional
+  assert.match(src, /canal: canalAud \|\| \(editando \? undefined : 'LLAMADA'\)/);
   assert.match(src, /if \(p\.campos \|\| !p\.principal\) body\.plantillaId = p\.id;/);
   assert.match(src, /m\.plantillaId == null \? CAL_PLANTILLAS_TODAS\.find\(function \(x\) \{ return x\.campana === m\.campana && x\.principal; \}\)/);
-  assert.match(src, /set\('canal', m\.canal \|\| 'LLAMADA'\)/);
+  assert.match(src, /set\('canal', m\.canalAuditado \|\| ''\)/); // 09/12/2026: los de antes llegan «Sin dato»
   assert.match(src, /Ítems de la plantilla<\/h3><span class="cc2-tag">' \+ \(cc2EsDescuento\(_cc2Eng\(\)\) \? '⚠ Crítico en NO: nota 0\\u00a0% · sin N\/A' : '⚠ Crítico: NO resta 20 pts · N\/A = no aplica'\)/); // Fase 322 (Fase 328: espacio duro antes del %)
 });

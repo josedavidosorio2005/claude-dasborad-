@@ -27,7 +27,7 @@ test('tarjetas de entrada: Administración solo ADMIN (y Auxiliar Admin), Mi por
   assert.deepEqual(keys(L.dashTarjetasEntrada('AUX_ADMIN', false, false)), ['admin', 'tickets']);
   assert.deepEqual(keys(L.dashTarjetasEntrada('REPORTES', false, false)), ['malla', 'tickets']);
   for (const r of ['GERENCIA', 'CALIDAD', 'CLIENTES_DASH', 'SISTEMAS']) {
-    assert.deepEqual(keys(L.dashTarjetasEntrada(r, false, false)), r === 'SISTEMAS' ? ['activos', 'tickets'] : ['tickets'], r); // Fase 364: Tickets para todos; Fase 369: Sistemas, su inventario
+    assert.deepEqual(keys(L.dashTarjetasEntrada(r, false, false)), r === 'SISTEMAS' ? ['activos', 'tickets'] : r === 'CALIDAD' ? ['mimalla', 'tickets'] : ['tickets'], r); // 09/12: «Mi malla» para Calidad // Fase 364: Tickets para todos; Fase 369: Sistemas, su inventario
     assert.ok(!keys(L.dashTarjetasEntrada(r, false, true)).includes('admin'), r);
   }
   const t = L.dashTarjetasEntrada('ADMIN', true, false)[0];

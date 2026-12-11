@@ -231,3 +231,13 @@ main{padding-right:44px;padding-left:40px}
   .ghsec .ghm small{white-space:normal}
   .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
 }
+/* SinCo (09/12): logo de InConexion y título «Inventario Sistemas», siempre arriba. */
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:700;font-display:swap;src:url('../fonts/quicksand-latin-700.woff2') format('woff2')}
+@font-face{font-family:'Quicksand';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/quicksand-latin-500.woff2') format('woff2')}
+.sinco-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.sinco-marca{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 44px 0 40px}
+.sinco-marca h1{margin:0;font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:700;font-size:22px;color:#fff;letter-spacing:.2px}
+.sinco-logo{display:block;width:170px;height:auto}
+.sinco-logo-menu{display:block;width:150px;height:auto;margin-bottom:4px}
+.hdesc:empty{display:none}
+@media (max-width:768px){.sinco-marca{padding:4px 8px 0}.sinco-marca h1{font-size:19px}.sinco-logo{width:140px}}

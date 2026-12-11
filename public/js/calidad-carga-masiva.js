@@ -92,15 +92,15 @@ async function procesarArchivoMonitoreos(input){
   if(plantilla) _cmParsed.plantillaId = plantilla.id;
   // Fase 353: avisa de los nombres que no coinciden exacto con un usuario ASESOR (no llegarian a su portal).
   var avEnlace = typeof calEnlaceAvisosCarga === 'function' ? await calEnlaceAvisosCarga(_ccampana, res.filas) : [];
-  _renderPreviewMonitoreos(file.name + (plantilla ? ' · plantilla «' + (plantilla.nombre || plantilla.campana) + '»' : ''), res.filas, avEnlace.concat(res.avisos||[]));
+  _renderPreviewMonitoreos(file.name + (plantilla ? ' · plantilla «' + (plantilla.nombre || plantilla.campana) + '»' : ''), res.filas, avEnlace.concat(res.avisos||[]).concat(res.sinCanal && typeof cmAvisoSinCanal==='function' ? [cmAvisoSinCanal(res.sinCanal)] : [])); // 09/12: + filas sin canal auditado
 }
 
 function _renderPreviewMonitoreos(nombre, filas, avisos){
   document.getElementById('cm-preview-nombre').textContent = nombre;
   document.getElementById('cm-avisos').innerHTML = avisos.map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
-  var head = '<tr><th>Asesor</th><th>Fecha</th><th>Canal</th><th>ID Llamada</th><th># Items respondidos</th></tr>';
+  var head = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID Llamada</th><th># Items respondidos</th></tr>';
   var body = filas.slice(0,60).map(function(f){
-    return '<tr><td>'+esc(f.asesor)+'</td><td>'+esc(f.fecha)+'</td><td>'+esc(f.canal)+'</td><td>'+esc(f.idLlamada||'—')+'</td><td>'+Object.keys(f.answers).length+'</td></tr>';
+    return '<tr><td>'+esc(f.asesor)+'</td><td>'+esc(f.fecha)+'</td><td>'+esc(typeof cc2CanalAuditadoTexto==='function'?cc2CanalAuditadoTexto(f.canalAuditado):(f.canalAuditado||'Sin dato'))+'</td><td>'+esc(f.idLlamada||'—')+'</td><td>'+Object.keys(f.answers).length+'</td></tr>';
   }).join('');
   if(filas.length>60) body += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas mas</td></tr>';
   document.getElementById('cm-preview-table').innerHTML = head + body;

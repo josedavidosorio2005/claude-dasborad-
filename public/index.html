@@ -35,6 +35,9 @@
 <!-- Fase 345: la paleta (series, botones, acento) vive solo en paleta.css; va antes de styles.css. -->
 <link rel="stylesheet" href="css/paleta.css">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/malla-calendario.css">
+<link rel="stylesheet" href="css/orlant-nuevo.css">
+<link rel="stylesheet" href="css/version-nueva.css">
 </head>
 <body>
 
@@ -214,6 +217,9 @@
                 <option value="META">Calidad: meta de cronograma creada</option>
                 <option value="META_EDIT">Calidad: meta de cronograma editada</option>
                 <option value="META_DEL">Calidad: meta de cronograma eliminada</option>
+                <option value="META_NOTA">Calidad: meta de nota de una campaña</option>
+                <option value="META_NOTA_ASESOR">Calidad: meta de nota de un asesor</option>
+                <option value="META_NOTA_ASESOR_DEL">Calidad: meta de nota de un asesor quitada</option>
                 <option value="NIVEL_SERVICIO">Calidad: nivel de servicio cargado</option>
                 <option value="NIVEL_SERVICIO_EDIT">Calidad: nivel de servicio editado</option>
                 <option value="NIVEL_SERVICIO_DEL">Calidad: nivel de servicio eliminado</option>
@@ -268,6 +274,7 @@
           <button class="atab atab-active" data-metastab="cronograma" onclick="switchMetasTab('cronograma')">Cronograma</button>
           <button class="atab" data-metastab="nivelservicio" onclick="switchMetasTab('nivelservicio')">Nivel de Servicio</button>
           <button class="atab" data-metastab="trafico" onclick="switchMetasTab('trafico')">Trafico / Wolkvox</button>
+          <button class="atab" data-metastab="notaasesor" onclick="switchMetasTab('notaasesor')">Meta de nota</button>
         </div>
 
         <div id="metas-panel-cronograma">
@@ -528,6 +535,51 @@
             </tr></thead>
             <tbody id="tv-cobertura-tbody"></tbody></table>
           </div>
+        </div>
+        </div>
+
+        <!-- 09/12/2026 (decisión de Edwin): meta de NOTA por asesor. 85 % por campaña si nadie la cambia (en el código,
+             no en la base); aquí un administrador la cambia por campaña o la pone a mano para un asesor (esa gana). -->
+        <div id="metas-panel-notaasesor" class="hidden">
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Meta de nota por campaña</h3>
+          </div>
+          <p class="mn-ayuda">Cada asesor tiene la meta de su campaña: <strong>85 %</strong> si nadie la cambia. Cumple si su nota promedio del mes llega a la meta. Los asesores nuevos la toman solos. Se ve en Calidad › Reportes, «Cumplimiento individual».</p>
+          <div class="table-wrap">
+            <table><thead><tr>
+              <th>Campaña</th><th>Meta de nota</th><th>De dónde sale</th><th>Cambiar a (%)</th><th></th>
+            </tr></thead>
+            <tbody id="mn-campanas-tbody"></tbody></table>
+          </div>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <h3>Meta de un asesor (puesta a mano)</h3>
+          </div>
+          <p class="mn-ayuda">Una meta puesta a mano para un asesor siempre gana sobre la de su campaña. Si la quita, el asesor vuelve a la de su campaña.</p>
+          <div class="form-row">
+            <div class="ig"><label for="mn-campana-sel">Campaña</label>
+              <select id="mn-campana-sel" onchange="mnCargarNombres()"></select>
+            </div>
+            <div class="ig"><label for="mn-asesor-input">Asesor</label>
+              <input type="text" id="mn-asesor-input" list="mn-asesores-list" maxlength="120" autocomplete="off">
+              <datalist id="mn-asesores-list"></datalist>
+            </div>
+            <div class="ig"><label for="mn-meta-input">Meta de nota (%)</label>
+              <input type="number" id="mn-meta-input" min="1" max="100" step="0.1" style="max-width:140px">
+            </div>
+          </div>
+          <div class="modal-btns">
+            <button class="btn-primary" id="mn-asesor-guardar" onclick="mnGuardarAsesor()">Guardar meta del asesor</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr>
+              <th>Asesor</th><th>Campaña</th><th>Meta de nota</th><th>Puesta por</th><th></th>
+            </tr></thead>
+            <tbody id="mn-asesores-tbody"></tbody></table>
+          </div>
+          <div class="no-results hidden" id="mn-asesores-vacio">Ningún asesor tiene una meta puesta a mano: todos usan la de su campaña.</div>
         </div>
         </div>
       </div>
@@ -1008,6 +1060,8 @@
         <button class="aurora-close hidden" id="gd-cambiar-sede-btn" type="button" aria-label="Cambiar sede" title="Cambiar sede" onclick="gdCambiarSede()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg> <span class="gd-btn-txt">Cambiar sede</span></button>
         <!-- Fase 355: PDF del mes (Hospital La María: cada sede y «Datos anteriores»; ADMIN, REPORTES y cliente). -->
         <button class="aurora-close hidden" id="gd-reporte-pdf-btn" type="button" aria-haspopup="dialog" aria-label="Exportar PDF del mes" onclick="reportePdfAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-file-text"></use></svg> <span class="gd-btn-txt">Exportar PDF</span></button>
+        <!-- ORLANT nuevo (10/12/2026): abre el tablero nuevo de ORLANT (orlant-nuevo.js). Solo se muestra en ORLANT; el servidor exige el mismo permiso que ORLANT. -->
+        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el ORLANT nuevo" onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
         <button class="aurora-close" id="gd-export-btn" aria-label="Exportar" aria-haspopup="menu" aria-expanded="false" onclick="exportGenericDashboard()"><svg class="icono gd-icono-movil" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg><span class="gd-btn-txt">Exportar</span></button>
         <!-- Fase 155: tema claro/oscuro dentro del tablero (el modal tapa la barra de arriba). Mismo mecanismo (theme.js): la clase theme-toggle lo sincroniza. -->
         <button class="aurora-close theme-toggle gd-tema-btn" id="gd-tema-btn" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
@@ -1024,12 +1078,37 @@
   </div>
 </div>
 
+<!-- ══ ORLANT NUEVO (10/12/2026): el tablero de Edwin con el diseño de la plataforma (orlant-nuevo.js). Lo ven los mismos que ven ORLANT. ══ -->
+<div role="dialog" aria-modal="true" aria-labelledby="on-title" id="on-overlay">
+  <div id="on-modal">
+    <!-- 11/12 (Edwin): encabezado como el del tablero de siempre: a la izquierda el logo del cliente, su nombre y la
+         «Última actualización» (azul corporativo); a la derecha el logo de InConexion arriba y los botones debajo. -->
+    <div class="aurora-header">
+      <div class="on-cab-izq">
+        <img id="on-cliente-logo" class="gd-cliente-logo" src="img/clientes/orlant-logo.png" srcset="img/clientes/orlant-logo.png 1x, img/clientes/orlant-logo@2x.png 2x" alt="Orlant" width="92" height="28" style="--gd-logo-alto:28px;--gd-logo-alto-movil:22px">
+        <h2 id="on-title">ORLANT</h2>
+        <div id="on-ultima-act" class="gd-ultima-act on-ultima-act" hidden></div>
+      </div>
+      <div class="gd-header-derecha">
+        <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
+        <div class="gd-header-acciones on-acciones">
+          <button class="aurora-close theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+          <button class="aurora-close" type="button" onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+          <button class="aurora-close" id="on-cerrar-btn" type="button" onclick="closeOrlantNuevo()">X Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="on-host"></div>
+    <span class="sr-only" tabindex="0">Fin del ORLANT nuevo</span>
+  </div>
+</div>
+
 <!-- ══ ORLANT · TABLERO NUEVO (Fase N1, solo ADMIN; orlant-tablero.js) ══ -->
 <div role="dialog" aria-modal="true" aria-labelledby="ot-title" id="ot-overlay">
   <div id="ot-modal">
     <div class="aurora-header">
       <div>
-        <h2 id="ot-title">ORLANT · Tablero nuevo</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="ot-title">ORLANT · Tablero nuevo</h2>
         <div class="aurora-sub" id="ot-sub">En prueba: solo lo ve el administrador. Datos de las cargas manuales.</div>
       </div>
       <div class="gd-header-derecha">
@@ -1051,7 +1130,7 @@
   <div id="eq-modal">
     <div class="aurora-header">
       <div>
-        <h2 id="eq-title">Equidad profesionales</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="eq-title">Equidad profesionales</h2>
         <div class="aurora-sub">ORLANT · Citas por profesional, por mes</div>
       </div>
       <div class="gd-header-derecha">
@@ -1070,7 +1149,7 @@
   <div id="sta-modal">
     <div class="aurora-header">
       <div>
-        <h2 id="sta-title">Gestión STA</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="sta-title">Gestión STA</h2>
         <div class="aurora-sub" id="sta-sub"></div>
       </div>
       <div class="gd-header-derecha">
@@ -1114,7 +1193,7 @@
     <div class="aurora-header">
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
         <div>
-          <h2 id="calidad-modal-title">Módulo de Calidad</h2>
+          <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="calidad-modal-title">Módulo de Calidad</h2>
           <div class="aurora-sub" id="cal-sub-label">Monitoreo y evaluación por campaña</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
@@ -1128,7 +1207,10 @@
           </select>
         </div>
       </div>
-      <button class="aurora-close" onclick="closeCalidad()">X Cerrar</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="aurora-close hidden" id="cal-btn-mi-malla" onclick="mallaMiaAbrir()">Mi malla</button><!-- 09/12 (Edwin): rol CALIDAD -->
+        <button class="aurora-close" onclick="closeCalidad()">X Cerrar</button>
+      </div>
     </div>
 
     <div class="aurora-kpis" id="cal-kpis-strip"></div>
@@ -1200,6 +1282,17 @@
           </select>
           <span class="cen-nota" id="cal-origen-nota"></span>
         </div>
+        <!-- 09/12/2026 (pedido de Edwin): filtro por «Canal auditado» (solo la lista; ningún promedio cambia) -->
+        <div class="cal-origen-fil" id="cal-canal-fil">
+          <label for="cal-canal-sel">Canal auditado</label>
+          <select id="cal-canal-sel" onchange="renderCalMonitoreosTable()">
+            <option value="">Todos</option>
+            <option value="LLAMADA">Llamada</option>
+            <option value="WPP">WhatsApp</option>
+            <option value="CORREO">Correo</option>
+            <option value="SIN">Sin dato (monitoreos de antes)</option>
+          </select>
+        </div>
         <div class="ca-filtros" id="cal-monitoreos-buscar"></div>
         <div style="overflow-x:auto">
           <table class="aurora-rank-table" id="cal-monitoreos-table"></table>
@@ -1247,13 +1340,25 @@
           <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-clasificacion"></canvas></div>
         </div>
         <div class="aurora-card">
-          <div class="aurora-card-title">Cumplimiento Individual por Persona de Calidad (%)</div>
-          <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-cumplimiento"></canvas></div>
+          <div class="aurora-card-title">Asesores que cumplen la meta de nota <span id="cal-mn-mes-1"></span></div>
+          <div class="aurora-chart-wrap" style="height:220px"><canvas id="cch-meta-nota"></canvas></div>
         </div>
       </div>
+      <!-- 09/12/2026 (decisión de Edwin): «Cumplimiento individual» por asesor: su nota promedio del mes contra su meta
+           (la de su campaña, 85 % si nadie la cambió, o la puesta a mano en Admin › Metas Calidad › «Meta de nota»). -->
       <div class="aurora-card">
-        <div class="aurora-card-title">Detalle de Cumplimiento Individual — Mes Seleccionado</div>
-        <table class="aurora-rank-table" id="cal-cumplimiento-table"></table>
+        <div class="aurora-card-title">Cumplimiento Individual por Asesor: nota promedio contra su meta <span id="cal-mn-mes-2"></span></div>
+        <p class="cal-mn-nota" id="cal-mn-nota"></p>
+        <div class="aurora-chart-wrap" id="cal-mn-wrap" style="height:220px"><canvas id="cch-cumplimiento"></canvas></div>
+      </div>
+      <div class="aurora-card">
+        <div class="aurora-card-title">Detalle de Cumplimiento Individual por Asesor <span id="cal-mn-mes-3"></span></div>
+        <div class="table-wrap"><table class="aurora-rank-table" id="cal-meta-nota-table"></table></div>
+      </div>
+      <!-- La meta de monitoreos de los evaluadores (cronograma): sale solo si alguien la programó. -->
+      <div class="aurora-card" id="cal-cronograma-card" hidden>
+        <div class="aurora-card-title">Cumplimiento del Cronograma por Persona de Calidad / Supervisor — Mes Seleccionado</div>
+        <div class="table-wrap"><table class="aurora-rank-table" id="cal-cumplimiento-table"></table></div>
       </div>
       <div class="aurora-card" style="background:var(--c-surface-subtle)">
         <div class="aurora-card-title">Reporte General de Cumplimiento (Todas las Campañas)</div>
@@ -1509,7 +1614,7 @@
     <div class="aurora-header">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
         <div>
-          <h2>&#128202; Gerencia</h2>
+          <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2>&#128202; Gerencia</h2>
           <div class="aurora-sub">Indicadores ejecutivos mensuales</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
@@ -1598,7 +1703,7 @@
   <div id="centro-modal">
     <div class="aurora-header">
       <div>
-        <h2 id="cc-title">Centro de cargas</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="cc-title">Centro de cargas</h2>
         <div class="aurora-sub">Elige el cliente y el módulo; cada mes muestra si ya tiene su base y quién la cargó.</div>
       </div>
       <div class="cc-cab-botones">
@@ -1885,7 +1990,7 @@
   <div id="supervisar-lider-modal">
     <div class="aurora-header">
       <div>
-        <h2 id="supervisar-lider-modal-title">Supervisión Individual</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="supervisar-lider-modal-title">Supervisión Individual</h2>
         <div class="aurora-sub" id="sl-sub-label"></div>
       </div>
       <button class="aurora-close" onclick="closeSupervisionLider()">X Cerrar</button>
@@ -2019,10 +2124,19 @@
 </div>
 
 <!-- Fase 358: «Malla de turnos» (ADMIN y supervisor editan; Reportes solo ve). -->
+<!-- 09/12 (Edwin): «Mi malla» de la persona de Calidad (rol CALIDAD), desde su tarjeta. -->
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-mia-title" id="modal-malla-mia">
+  <div class="modal modal-malla">
+    <button class="tk-cerrar" type="button" onclick="closeModal('modal-malla-mia')" aria-label="Cerrar">×</button>
+    <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-malla-mia-title">Mi malla</h3>
+    <p class="page-subtitle">Tu horario de esta semana y de la siguiente.</p>
+    <div id="malla-mia-calidad" aria-live="polite"></div>
+  </div>
+</div>
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-title" id="modal-malla">
   <div class="modal modal-malla">
     <button class="tk-cerrar" type="button" onclick="mallaCerrar()" aria-label="Cerrar">×</button>
-    <h3 id="modal-malla-title">Malla de turnos</h3>
+    <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-malla-title">Malla de turnos</h3>
     <div class="ml-barra">
       <div class="ig"><label for="ml-campana">Campaña</label><select id="ml-campana" onchange="mallaCargar()"></select></div>
       <div class="ml-semana" role="group" aria-label="Semana">
@@ -2030,30 +2144,42 @@
         <span id="ml-semana-txt" aria-live="polite"></span>
         <button type="button" class="btn-cancel" onclick="mallaMoverSemana(1)" aria-label="Semana siguiente">›</button>
       </div>
-      <!-- Fase 366 (D1): elegir cualquier semana, también futura (p. ej. diciembre). Pedido de Edwin (24/11): todo en
-           una fila; las semanas del mes en una lista (antes, una ficha por semana). -->
-      <div class="ig ml-mes"><label for="ml-mes">Ir al mes</label><input type="month" id="ml-mes" onchange="mallaElegirMes()"></div>
-      <div class="ig ml-semanas-mes" id="ml-semanas-mes"><label for="ml-sem-sel">Semana del mes</label><select id="ml-sem-sel" onchange="mallaElegirSemanaMes()"></select></div>
+      <!-- 11/12 (Edwin): una sola forma de moverse por las semanas: las flechas, «Hoy» y una fecha (cualquier día, también
+           futuro: abre su semana). Salen «Ir al mes» y «Semana del mes», que repetían lo mismo. -->
+      <button type="button" class="btn-cancel ml-hoy" id="ml-hoy-btn" onclick="mallaIrHoy()">Hoy</button>
+      <div class="ig ml-fecha"><label for="ml-fecha">Ir a la fecha</label><input type="date" id="ml-fecha" onchange="mallaIrAFecha()"></div>
     </div>
     <!-- Fase 363: «Turnos» / «Puntualidad» (solo en campañas con puntualidad). Pedido de Edwin (24/11): pestañas visibles. -->
     <div class="ml-vistas hidden" id="ml-vistas" role="group" aria-label="Vista">
       <button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true" onclick="mpMostrar('turnos')">Turnos</button>
       <button type="button" class="ml-tab" id="ml-vista-punt" aria-pressed="false" onclick="mpMostrar('puntualidad')">Puntualidad</button>
     </div>
-    <div class="ml-acciones hidden" id="ml-acciones">
-      <button type="button" class="btn-primary" onclick="mallaNuevoGrupo()">Nuevo grupo</button>
-      <span class="ml-copiar">
-        <label for="ml-copiar-a">Copiar esta semana a</label>
-        <select id="ml-copiar-a"></select>
-        <button type="button" class="btn-cancel" id="ml-copiar-btn" onclick="mallaCopiar(false)">Copiar</button>
-      </span>
-      <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
-      <button type="button" class="btn-cancel hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
+    <!-- 11/12 (Edwin): las acciones aparte de la barra de fechas, más discretas. Copiar va siempre a la semana siguiente
+         (desde el rediseño del 11/12, pregunta antes). «¿Cómo funciona?» lo ven todos, también quien solo lee. -->
+    <div class="ml-fila-acciones">
+      <div class="ml-acciones hidden" id="ml-acciones" role="group" aria-label="Acciones de la semana">
+        <button type="button" class="ml-accion" id="ml-nuevo-btn" onclick="mallaNuevoGrupo()">+ Nuevo grupo</button>
+        <button type="button" class="ml-accion" id="ml-copiar-btn" onclick="mallaCopiarPedir()">Copiar a la semana siguiente</button>
+        <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
+        <button type="button" class="ml-accion hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
+      </div>
+      <details class="ml-ayuda" id="ml-ayuda">
+        <summary>¿Cómo funciona?</summary>
+        <ol class="ml-ayuda-pasos">
+          <li>Elige la campaña y la semana (flechas, «Hoy» o una fecha).</li>
+          <li><strong>+ Nuevo grupo</strong>: ponle nombre y marca sus personas. Cada persona va en un solo grupo por semana.</li>
+          <li>Toca un día del grupo para poner entrada, salida, pausas y almuerzo. <strong>Aplicar a lunes–viernes</strong> copia ese día a toda la semana laboral. Antes de guardar ves qué cambia.</li>
+          <li><strong>Por persona</strong> muestra el turno real de cada quien; toca su día para darle un horario especial (solo a esa persona) o una novedad.</li>
+          <li><strong>Copiar a la semana siguiente</strong> repite la semana (pregunta antes). Los festivos los marca el administrador: ese día el grupo descansa, salvo que tenga horario de festivo.</li>
+        </ol>
+        <p class="vis-ayuda">Horas del día = salida − entrada − almuerzo (las pausas activas no se descuentan). La meta es 42 h por semana; si no se cumple, solo se avisa.</p>
+      </details>
     </div>
     <section id="ml-festivos-admin" class="aurora-card hidden" aria-labelledby="ml-festivos-tit"></section>
     <div class="ml-confirmar hidden" id="ml-confirmar" role="alertdialog" aria-labelledby="ml-confirmar-txt">
       <span id="ml-confirmar-txt"></span>
-      <button type="button" class="btn-danger" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
+      <button type="button" class="btn-primary" id="ml-copiar-si" onclick="mallaCopiar(false)">Sí, copiar</button>
+      <button type="button" class="btn-danger hidden" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
       <button type="button" class="btn-cancel" onclick="mallaCancelarCopia()">No</button>
     </div>
     <p class="wv-error hidden" id="ml-error" role="alert"></p>
@@ -2062,30 +2188,27 @@
     <div id="ml-grupos"></div>
     <section id="ml-novedades" class="aurora-card hidden" aria-labelledby="ml-novedades-tit"></section><!-- Fase 373: historial de «Novedades de la semana» -->
     <div id="ml-puntualidad" class="hidden" aria-live="polite"></div>
+    <!-- 11/12 (rediseño): panel para editar un día, un grupo o una persona (malla-cal.js). -->
+    <dialog id="ml-panel" class="ml-panel" aria-labelledby="ml-panel-tit"></dialog>
   </div>
 </div>
 
 <!-- Fase GH1 (pedido de Edwin 23/11): «Talento humano», su app de Gestión humana tal cual, en un iframe del
-     mismo origen (generada por scripts/gestion-humana/generar-talento-humano.js). Pantalla completa, solo «Cerrar». -->
+     mismo origen (generada por scripts/gestion-humana/generar-talento-humano.js). Pantalla completa.
+     09/12 (Edwin): sin la barra de arriba ni su «×» (repetía «⌂ Menú principal», que es la salida). -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="th-title" id="th-overlay">
   <div class="modal modal-th">
-    <div class="th-barra">
-      <h3 id="th-title">Talento humano</h3>
-      <p class="th-aviso" id="th-aviso" hidden></p>
-      <button class="tk-cerrar" type="button" onclick="talentoHumanoCerrar()" aria-label="Cerrar">×</button>
-    </div>
+    <h3 id="th-title" class="sr-only">Talento humano</h3>
     <iframe id="th-frame" class="th-frame" title="Talento humano"></iframe>
   </div>
 </div>
 
 <!-- P1 (07/12/2026): «Inventario de sistemas» (ADMIN y SISTEMAS), el de Edwin tal cual, en un iframe del mismo origen (generado por
-     scripts/gestion-humana/generar-inventario.js). Pantalla completa, solo «Cerrar». -->
+     scripts/gestion-humana/generar-inventario.js). Pantalla completa.
+     09/12 (Edwin): sin la barra de arriba; el título y el logo van dentro, y se sale con «Inicio» o «⌂ Menú principal». -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="is-title" id="is-overlay">
   <div class="modal modal-th">
-    <div class="th-barra">
-      <h3 id="is-title">Inventario de sistemas</h3>
-      <button class="tk-cerrar" type="button" onclick="inventarioSistemasCerrar()" aria-label="Cerrar">×</button>
-    </div>
+    <h3 id="is-title" class="sr-only">Inventario Sistemas</h3>
     <iframe id="is-frame" class="th-frame" title="Inventario de sistemas"></iframe>
   </div>
 </div>
@@ -2094,7 +2217,7 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-tickets-title" id="modal-tickets">
   <div class="modal modal-tickets">
     <button class="tk-cerrar" type="button" onclick="ticketsCerrar()" aria-label="Cerrar">×</button>
-    <h3 id="modal-tickets-title">Sugerencias / Tickets</h3>
+    <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-tickets-title">Sugerencias / Tickets</h3>
     <div class="tk-tabs" aria-label="Sugerencias y tickets">
       <button type="button" class="tk-tab-btn on" data-tk-tab="nuevo" aria-controls="tk-panel-nuevo">Nuevo</button>
       <button type="button" class="tk-tab-btn" data-tk-tab="mios" aria-controls="tk-panel-lista">Mis tickets</button>
@@ -2256,6 +2379,7 @@
 <script src="js/gd-combo-logic.js"></script>
 <script src="js/xlsx-export-helpers.js"></script>
 <script src="js/calidad-nombre-clave.js"></script>
+<script src="js/calidad-meta-nota-logic.js"></script>
 <script src="js/calidad-dashboard-logic.js"></script>
 <script src="js/cargas-turno-logic.js"></script>
 <script src="js/api.js"></script>
@@ -2333,6 +2457,7 @@
 <script src="js/sura-televentas-anio.js"></script>
 <script src="js/malla-logic.js"></script>
 <script src="js/malla.js"></script>
+<script src="js/malla-cal.js"></script>
 <script src="js/malla-puntualidad.js"></script>
 <script src="js/horarios-logic.js"></script>
 <script src="js/centro-horarios.js"></script>
@@ -2348,6 +2473,10 @@
 <script src="js/orlant-sta-app.js"></script>
 <script src="js/orlant-sta.js"></script>
 <script src="js/orlant-tablero.js"></script>
+<script src="js/orlant-nuevo-logic.js"></script>
+<script src="js/orlant-nuevo-svg.js"></script>
+<script src="js/orlant-nuevo.js"></script>
+<script src="js/version-nueva.js"></script>
 <script src="js/orlant-sta-dashboard.js"></script>
 <script src="js/orlant-equidad-app.js"></script>
 <script src="js/orlant-equidad.js"></script>

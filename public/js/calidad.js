@@ -175,6 +175,10 @@ async function loadCalData(camp, mes){
     var cu = await apiRequest('GET','/metas/cumplimiento?'+q+'&mes='+mes+(calVeSoloPropios()?'&vista=propios':'')); // Fase 334
     d.cumplimiento[mes] = (cu && cu.lideres) || [];
   }catch(e){ d.cumplimiento[mes] = d.cumplimiento[mes] || []; }
+  // 09/12/2026 (Edwin): la meta de nota por asesor (85 % por campaña si nadie la cambió; la puesta a mano gana).
+  // Si no se puede leer, se usa la de por defecto (y la tarjeta lo dice), nunca la de una lectura vieja.
+  try{ d.metaNota = await apiRequest('GET','/calidad/meta-nota?'+q); d.metaNotaError = false; }
+  catch(e){ d.metaNota = null; d.metaNotaError = true; }
   try{
     d.codificaciones = (await apiRequest('GET','/calidad/codificaciones?'+q)) || [];
   }catch(e){ d.codificaciones = d.codificaciones || []; }
@@ -231,6 +235,30 @@ function calBuildCronogramaRow(liderId, liderNombre, metaGrupal, asesores, diasL
 function calLideresCumplimiento(camp, mes){
   var d = CAL_DB[camp];
   return (d && d.cumplimiento && d.cumplimiento[mes]) || [];
+}
+
+// 09/12/2026 (decisión de Edwin): meta de NOTA por asesor (calidad-meta-nota-logic.js). El mes elegido arriba o, con
+// «Todos los meses», el último con monitoreos (el mes en curso suele empezar sin monitoreos).
+function calMetaNotaMes(camp){
+  return _cmesFiltro || (typeof cmnUltimoMes === 'function' ? cmnUltimoMes(calMonModulo(camp)) : null) || gdHoyLocal().slice(0,7);
+}
+function calMetaNotaCumplimiento(camp, mes){
+  if(typeof cmnCumplimiento !== 'function') return null;
+  return cmnCumplimiento(calMonModulo(camp), mes, (CAL_DB[camp]||{}).metaNota);
+}
+function calPctTxt(v){
+  if(v===null || v===undefined || v==='' || !isFinite(Number(v))) return '—';
+  return String(Math.round(Number(v)*10)/10).replace('.', ',')+' %';
+}
+function calMetaNotaKpisHtml(camp){
+  var mes = calMetaNotaMes(camp);
+  var r = calMetaNotaCumplimiento(camp, mes);
+  if(!r) return '';
+  var etiqueta = (typeof mesNombreLargo === 'function') ? mesNombreLargo(mes) : mes;
+  var cls = r.total ? (r.noCumplen===0 ? 'kpi-green' : 'kpi-org') : '';
+  return '<div class="aurora-kpi '+cls+'"><div class="kv">'+(r.total ? r.cumplen+' de '+r.total : '—')+'</div>'+
+      '<div class="kl">Asesores que cumplen la meta de nota ('+esc(etiqueta)+')'+(calVeSoloPropios()?' · de mis monitoreos':'')+'</div></div>'+
+    '<div class="aurora-kpi kpi-pur"><div class="kv">'+calPctTxt(r.metaCampana)+'</div><div class="kl">Meta de nota de la campaña</div></div>';
 }
 
 var _ccampana = 'ORLANT';
@@ -322,6 +350,9 @@ function populateCalCampanaSelect(){
 async function openCalidad(campana){
   if(typeof campana === 'string' && campana) _ccampana = campana;
   document.getElementById('calidad-overlay').classList.add('show');
+  // 09/12 (Edwin): la persona de Calidad entra directo aquí; desde este botón ve su turno del «Equipo Calidad».
+  var btnMalla = document.getElementById('cal-btn-mi-malla');
+  if(btnMalla) btnMalla.classList.toggle('hidden', !(typeof currentUser !== 'undefined' && currentUser && currentUser.rol === 'CALIDAD'));
   if (typeof motionAbrirModal === 'function') motionAbrirModal('calidad-modal');
   await calLoadPlantillas();
   await _calCargarClientesConDashboard();
@@ -461,11 +492,22 @@ async function calMonitoreosDelete(id){
   renderCalKpis();
 }
 
+// 09/12/2026 (pedido de Edwin): «Canal auditado» del monitoreo; los de antes (sin el campo) dicen «Sin dato».
+function calCanalAuditadoHtml(m){
+  var v = m && m.canalAuditado;
+  if(!v) return '<span class="cal-sin-dato">Sin dato</span>';
+  return calEstadoHtml(v==='WPP' ? '💬 WhatsApp' : v==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+}
+
 function renderCalMonitoreosTable(){
   var arr = calFilterByMonth(calMonModulo(_ccampana), _cmesFiltro).slice().sort(function(a,b){return b.id-a.id;});
   // Fase 331 (PR 3): filtro por origen y marca de los de Calidad de encuestas (solo esta lista).
   var conOrigen = typeof cenPrepararFiltroOrigen==='function' ? cenPrepararFiltroOrigen(arr) : null;
   if(conOrigen) arr = conOrigen.lista;
+  // 09/12/2026 (pedido de Edwin): filtro por canal auditado (los de antes, «Sin dato»).
+  var canalSel = document.getElementById('cal-canal-sel');
+  var canalFil = canalSel ? canalSel.value : '';
+  if(canalFil && typeof cc2FiltrarCanalAuditado==='function') arr = cc2FiltrarCanalAuditado(arr, canalFil);
   var canManage = calCanManageMonitoreos();
   // Fase 254: Calidad edita lo que ella califico con plantillas nuevas.
   var puedeAlguno = !canManage && typeof cc2PuedeEditar==='function' && arr.some(function(m){ return cc2PuedeEditar(m); });
@@ -479,14 +521,14 @@ function renderCalMonitoreosTable(){
   clPonerBuscador(document.getElementById('cal-monitoreos-buscar'), 'mon', conTelBusca);
   var totalSinBuscar = arr.length;
   arr = clBuscar('mon', arr, clCamposMonitoreo, conTelBusca);
-  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificacion</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Fallos</th><th>Nivel Critico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
+  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificacion</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Fallos</th><th>Nivel Critico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
   // Fase 348 (C1): 10 filas por pagina (o 20); los KPIs siguen contando todas.
   var corte = clCortar('mon', arr);
   if(arr.length===0){
-    html += '<tr><td colspan="'+((verTel?12:11)+(conAcciones?1:0))+'" style="text-align:center;color:var(--c-text-muted)">'+(totalSinBuscar&&clSinResultadosTexto('mon')?esc(clSinResultadosTexto('mon')):'Sin monitoreos registrados'+(_cmesFiltro?' en '+_cmesFiltro:'')+(conOrigen&&conOrigen.origen?' con ese origen':''))+'</td></tr>';
+    html += '<tr><td colspan="'+((verTel?12:11)+(conAcciones?1:0))+'" style="text-align:center;color:var(--c-text-muted)">'+(totalSinBuscar&&clSinResultadosTexto('mon')?esc(clSinResultadosTexto('mon')):'Sin monitoreos registrados'+(_cmesFiltro?' en '+_cmesFiltro:'')+(conOrigen&&conOrigen.origen?' con ese origen':'')+(canalFil?' con ese canal auditado':''))+'</td></tr>';
   } else {
     corte.filas.forEach(function(m){
-      var canalLbl = calEstadoHtml(m.canal==='WPP' ? '💬 WPP' : m.canal==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+      var canalLbl = calCanalAuditadoHtml(m); // 09/12/2026: canal auditado («Sin dato» en los de antes)
       html += '<tr><td>'+esc(textoFormatoNombre(m.asesor))+(m.origen==='encuesta'?' <span class="cen-marca" title="Monitoreo originado en una encuesta mal calificada">Encuesta</span>':'')+'</td><td>'+(typeof ceFechaConLlamadaHtml==='function'?ceFechaConLlamadaHtml(m,esc):esc(m.fecha||'-'))+'</td><td>'+canalLbl+'</td><td>'+esc(m.idLlamada||'-')+'</td>'+(verTel?'<td>'+esc(m.telefono||'—')+'</td>':'')+'<td>'+esc(m.codificacion||'-')+'</td><td>'+esc(m.evaluador||'-')+'</td>'+
         '<td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+m.fallos+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td>'+
         (conAcciones?('<td class="cal-acciones cl-acc"><div class="cl-acc-btns">'+
@@ -614,12 +656,13 @@ function renderCalKpis(){
     '<div class="aurora-kpi '+promCardCls+'"><div class="kv">'+promCardBadge+(total?promedio:'—')+'</div><div class="kl">'+(calVeSoloPropios()?'Promedio de mis monitoreos':'Promedio Puntaje')+'</div></div>'+
     '<div class="aurora-kpi kpi-red"><div class="kv">'+criticos+'</div><div class="kl">'+(calVeSoloPropios()?'Mis monitoreos críticos absolutos':'Monitoreos Criticos Absolutos')+'</div></div>';
 
+  // 09/12/2026 (Edwin): la meta de nota por asesor sale siempre (85 % por campaña si nadie la cambió). La meta de
+  // monitoreos de los evaluadores (cronograma de Admin › Metas Calidad) sale solo si alguien la programó.
+  html += calMetaNotaKpisHtml(_ccampana);
   if(currentUser && (currentUser.rol==='CALIDAD' || currentUser.rol==='SUPERVISOR')){
     var lideresList = calLideresCumplimiento(_ccampana, mesMeta);
     var mia = lideresList.find(function(l){ return String(l.liderId)===String(currentUser.id); });
-    if(!mia){
-      html += '<div class="aurora-kpi kpi-org"><div class="kv" style="font-size:0.85rem">Sin meta asignada</div><div class="kl">Mi Meta Individual ('+mesMeta+')</div></div>';
-    } else {
+    if(mia){
       var miaColor = mia.pct>=100?'verde':'amarillo';
       html += '<div class="aurora-kpi kpi-pur"><div class="kv">'+mia.realizados+' / '+mia.meta+'</div><div class="kl">Mi Meta Individual ('+mesMeta+')</div></div>'+
         '<div class="aurora-kpi '+(miaColor==='verde'?'kpi-green':'kpi-org')+'"><div class="kv">'+((typeof semaforoBadgeHtml === 'function')?semaforoBadgeHtml(miaColor):'')+mia.pct+'%</div><div class="kl">Mi Cumplimiento Total ('+mesMeta+')</div></div>'+
@@ -628,10 +671,12 @@ function renderCalKpis(){
     }
   } else {
     var lideres = calLideresCumplimiento(_ccampana, mesMeta);
-    var promedioCumpl = lideres.length ? Math.round(lideres.reduce(function(a,l){return a+l.pct;},0)/lideres.length) : 0;
-    var promedioCumplColor = promedioCumpl>=100?'verde':'amarillo';
-    html += '<div class="aurora-kpi kpi-pur"><div class="kv">'+lideres.length+'</div><div class="kl">Personas con Meta ('+mesMeta+')</div></div>'+
-      '<div class="aurora-kpi '+(promedioCumplColor==='verde'?'kpi-green':'kpi-org')+'"><div class="kv">'+((typeof semaforoBadgeHtml === 'function')?semaforoBadgeHtml(promedioCumplColor):'')+promedioCumpl+'%</div><div class="kl">Cumplimiento Promedio ('+mesMeta+')</div></div>';
+    if(lideres.length){
+      var promedioCumpl = Math.round(lideres.reduce(function(a,l){return a+l.pct;},0)/lideres.length);
+      var promedioCumplColor = promedioCumpl>=100?'verde':'amarillo';
+      html += '<div class="aurora-kpi kpi-pur"><div class="kv">'+lideres.length+'</div><div class="kl">Personas con Meta ('+mesMeta+')</div></div>'+
+        '<div class="aurora-kpi '+(promedioCumplColor==='verde'?'kpi-green':'kpi-org')+'"><div class="kv">'+((typeof semaforoBadgeHtml === 'function')?semaforoBadgeHtml(promedioCumplColor):'')+promedioCumpl+'%</div><div class="kl">Cumplimiento Promedio ('+mesMeta+')</div></div>';
+    }
   }
   document.getElementById('cal-kpis-strip').innerHTML = html;
 }
@@ -769,6 +814,17 @@ async function descargarReporteGeneral(){
         ]);
       });
     }
+    // 09/12/2026 (Edwin): la meta de nota por asesor del mes.
+    var rn = calMetaNotaCumplimiento(camp, mes);
+    if(rn){
+      aoa.push([]);
+      aoa.push(['Cumplimiento de la meta de nota por asesor — '+mes+' (meta de la campaña: '+calPctTxt(rn.metaCampana)+')']);
+      aoa.push(['Asesor','Monitoreos','Nota promedio','Meta','De dónde sale la meta','Cumple']);
+      if(!rn.total) aoa.push(['Sin monitoreos en '+mes]);
+      rn.filas.forEach(function(f){
+        aoa.push([textoFormatoNombre(f.asesor), f.monitoreos, f.promedio, f.metaPct, cmnMetaDeTexto(f.metaDe), f.cumple ? 'Sí' : 'No']);
+      });
+    }
     var ws = XLSX.utils.aoa_to_sheet(xlsxFilasSeguras(aoa));
     ws['!cols'] = [{wch:28},{wch:10},{wch:11},{wch:16},{wch:12},{wch:12},{wch:9},{wch:13},{wch:13},{wch:10}];
     var sheetName = xlsxNombreHojaUnico(camp, usedNames);
@@ -809,12 +865,12 @@ function verSupervisionLider(camp, mes, liderNombre){
   var misMon = arr.filter(function(m){
     return calMonthKey(m.fecha)===mes && String(m.evaluadorUserId)===String(l.liderId);
   }).sort(function(a,b){ return (b.fecha||'').localeCompare(a.fecha||''); });
-  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th></tr>';
+  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal auditado</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th></tr>';
   if(misMon.length===0){
     html += '<tr><td colspan="6" style="text-align:center;color:var(--c-text-muted)">Sin monitoreos registrados este mes</td></tr>';
   } else {
     misMon.forEach(function(m){
-      var canalLbl = calEstadoHtml(m.canal==='WPP' ? '💬 WPP' : m.canal==='CORREO' ? '✉️ Correo' : '📞 Llamada');
+      var canalLbl = calCanalAuditadoHtml(m); // 09/12/2026: canal auditado («Sin dato» en los de antes)
       html += '<tr><td>'+(typeof ceFechaConLlamadaHtml==='function'?ceFechaConLlamadaHtml(m,esc):esc(m.fecha||'-'))+'</td><td>'+esc(textoFormatoNombre(m.asesor))+'</td><td>'+canalLbl+'</td><td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td></tr>';
     });
   }
@@ -842,13 +898,12 @@ function renderCalReportes(){
     ccmk('cch-clasificacion',{type:'doughnut',data:{labels:['Sobresaliente','No Critico','Critico'],datasets:[{data:[sobresaliente,noCritico,critico],backgroundColor:[CG,CO,CR]}]},options:loDatalabelsAuto(loPie())});
   }
 
-  var lideres = calLideresCumplimiento(_ccampana, curMonth);
-  var nombres = lideres.map(function(l){return l.liderNombre;});
-  var pcts = lideres.map(function(l){return l.pct;});
-  ccmk('cch-cumplimiento',{type:'bar',data:{labels:nombres.length?nombres:['Sin metas programadas'],datasets:[
-    {label:'% Cumplimiento Individual',data:pcts.length?pcts:[0],backgroundColor:CM,borderRadius:4}
-  ]},options:loDatalabelsAuto(loPct2(30))});
+  renderCalMetaNota();
 
+  // La meta de monitoreos de los evaluadores (cronograma de Admin › Metas Calidad): sale solo si alguien la programó.
+  var lideres = calLideresCumplimiento(_ccampana, curMonth);
+  var cronoCard = document.getElementById('cal-cronograma-card');
+  if(cronoCard) cronoCard.hidden = lideres.length===0;
   var html = '<tr><th>Persona de Calidad / Supervisor</th><th>Meta Total</th><th>Realizados</th><th>% Total</th><th>Meta Llamada</th><th>Real Llamada</th><th>Meta WPP</th><th>Real WPP</th><th></th></tr>';
   if(lideres.length===0){
     html += '<tr><td colspan="9" style="text-align:center;color:var(--c-text-muted)">'+curMonth+' no tiene metas individuales programadas en Admin</td></tr>';
@@ -861,4 +916,71 @@ function renderCalReportes(){
     });
   }
   document.getElementById('cal-cumplimiento-table').innerHTML = html;
+}
+
+// 09/12/2026 (decisión de Edwin): «Cumplimiento individual» por asesor: su nota promedio del mes contra su meta (la de
+// su campaña, 85 % si nadie la cambió, o la puesta a mano para él). calidad-meta-nota-logic.js hace la cuenta.
+function renderCalMetaNota(){
+  var camp = _ccampana;
+  var mes = calMetaNotaMes(camp);
+  var r = calMetaNotaCumplimiento(camp, mes) || { filas: [], total: 0, cumplen: 0, noCumplen: 0, metaCampana: 85, metaCampanaDe: 'defecto' };
+  var d = CAL_DB[camp] || {};
+  var etiqueta = (typeof mesNombreLargo === 'function') ? mesNombreLargo(mes) : mes;
+  ['cal-mn-mes-1','cal-mn-mes-2','cal-mn-mes-3'].forEach(function(id){ var el = document.getElementById(id); if(el) el.textContent = '— '+etiqueta; });
+  var nota = 'Meta de la campaña: '+calPctTxt(r.metaCampana)+(r.metaCampanaDe==='campana' ? '' : ' (la de por defecto)')+
+    '. Cumple quien tiene su nota promedio del mes igual o por encima de su meta; una meta puesta a mano para un asesor gana sobre la de la campaña.';
+  if(!_cmesFiltro && r.total) nota += ' Mes: '+etiqueta+', el último con monitoreos.';
+  if(calVeSoloPropios()) nota += ' Con los monitoreos que usted hizo.';
+  if(d.metaNotaError) nota += ' No se pudo leer la meta configurada: se muestra la de por defecto.';
+  var notaEl = document.getElementById('cal-mn-nota'); if(notaEl) notaEl.textContent = nota;
+
+  // Torta: cuántos cumplen.
+  var hay = r.total > 0;
+  ccMostrarSinDatosOCanvas('cch-meta-nota', hay, 'la meta de nota en '+etiqueta);
+  if(hay){
+    ccmk('cch-meta-nota',{type:'doughnut',data:{labels:['Cumplen','No cumplen'],datasets:[{data:[r.cumplen,r.noCumplen],backgroundColor:[CG,CO]}]},options:loDatalabelsAuto(loPie())});
+  }
+
+  // Barras por asesor: su nota promedio (verde si cumple, naranja si no) y su meta (línea punteada).
+  var wrap = document.getElementById('cal-mn-wrap');
+  if(wrap) wrap.style.height = Math.max(220, r.filas.length*26+70)+'px';
+  ccMostrarSinDatosOCanvas('cch-cumplimiento', hay, 'cumplimiento individual en '+etiqueta);
+  if(hay){
+    var filas = r.filas;
+    var o = loDatalabelsAuto(lo(null));
+    o.indexAxis = 'y';
+    o.layout = {padding:{top:8,right:28}};
+    o.scales = {
+      x:{min:0,max:100,grid:{color:CHART_GRID},ticks:{font:{size:12},color:CHART_TICK,callback:function(v){ return v+' %'; }}},
+      y:{grid:{display:false},ticks:{font:{size:12},color:CHART_TICK,autoSkip:false}}
+    };
+    o.plugins.datalabels.anchor = 'end';
+    o.plugins.datalabels.align = 'end';
+    o.plugins.datalabels.formatter = function(v){ return v===null||v===undefined ? '' : calPctTxt(v); };
+    // Cada asesor tiene valor en una sola de las dos series (cumple / no cumple): la otra no dibuja etiqueta.
+    o.plugins.datalabels.display = function(ctx){ var v = ctx.dataset.data[ctx.dataIndex]; return v===null||v===undefined ? false : 'auto'; };
+    o.plugins.tooltip = {callbacks:{label:function(ctx){
+      var f = filas[ctx.dataIndex]; if(!f) return '';
+      if(ctx.dataset.type==='line') return 'Meta: '+calPctTxt(f.metaPct)+' ('+cmnMetaDeTexto(f.metaDe).toLowerCase()+')';
+      return 'Nota promedio: '+calPctTxt(f.promedio)+' · '+f.monitoreos+' monitoreo'+(f.monitoreos===1?'':'s');
+    }}};
+    ccmk('cch-cumplimiento',{type:'bar',data:{labels:filas.map(function(f){ return textoFormatoNombre(f.asesor); }),datasets:[
+      {label:'Cumple la meta',data:filas.map(function(f){ return f.cumple ? f.promedio : null; }),backgroundColor:CG,borderRadius:4,grouped:false,order:2},
+      {label:'No cumple',data:filas.map(function(f){ return f.cumple ? null : f.promedio; }),backgroundColor:CO,borderRadius:4,grouped:false,order:2},
+      {type:'line',label:'Meta',data:filas.map(function(f){ return f.metaPct; }),borderColor:CHART_TICK,backgroundColor:CHART_TICK,borderDash:[6,4],borderWidth:2,pointRadius:3,fill:false,order:1,datalabels:{display:false}}
+    ]},options:o});
+  }
+
+  var html = '<tr><th>Asesor</th><th>Monitoreos</th><th>Nota promedio</th><th>Meta</th><th>De dónde sale la meta</th><th>Diferencia</th><th>Cumple</th></tr>';
+  if(!hay){
+    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">Sin monitoreos en '+esc(etiqueta)+'</td></tr>';
+  } else {
+    r.filas.forEach(function(f){
+      var dif = (f.diferencia>0?'+':'')+String(f.diferencia).replace('.', ',');
+      html += '<tr><td>'+esc(textoFormatoNombre(f.asesor))+'</td><td>'+f.monitoreos+'</td><td class="peak">'+calPctTxt(f.promedio)+'</td>'+
+        '<td>'+calPctTxt(f.metaPct)+'</td><td>'+esc(cmnMetaDeTexto(f.metaDe))+'</td><td>'+dif+'</td>'+
+        '<td>'+calEstadoHtml(f.cumple ? '✅ Cumple' : '⚠️ No cumple')+'</td></tr>';
+    });
+  }
+  var t = document.getElementById('cal-meta-nota-table'); if(t) t.innerHTML = html;
 }

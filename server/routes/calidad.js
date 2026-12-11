@@ -35,6 +35,7 @@ const enlace = require('../enlace-asesor'); // Fase 353
 const camposLib = require('../calidad-campos'); // Fase 252
 const importLib = require('../calidad-plantilla-import'); // Fase 253
 const clientesRegistro = require('../clientes-registro');
+const metaNota = require('../calidad-meta-nota'); // 09/12/2026 (Edwin): meta de nota por asesor
 // Fase 287 (revision del 07/11, #5): lo que recibe una cuenta de cliente y la revision
 // de datos de pacientes en las observaciones (la misma de Errores).
 const privacidad = require('../privacidad-cliente');
@@ -168,6 +169,7 @@ function toMonitoreo(row) {
     fecha: row.fecha,
     mes: row.mes,
     canal: row.canal,
+    canalAuditado: row.canalAuditado || null, // 09/12/2026: null = «Sin dato» (los monitoreos de antes)
     idLlamada: row.idLlamada || '',
     telefono: row.telefono || '',
     codificacion: row.codificacion || '',
@@ -767,10 +769,10 @@ router.post(
     const insertar = () => db
       .prepare(
         `INSERT INTO monitoreos
-           (campana, asesor, asesorUserId, fecha, mes, canal, idLlamada, telefono, codificacion,
+           (campana, asesor, asesorUserId, fecha, mes, canal, canalAuditado, idLlamada, telefono, codificacion,
             evaluador, evaluadorUserId, answers, puntaje, clasificacion, fallos,
             nivelCritico, observaciones, createdAt, plantillaId, extras, origen, encuestaConnId)
-         VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@idLlamada,@telefono,@codificacion,
+         VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@canalAuditado,@idLlamada,@telefono,@codificacion,
                  @evaluador,@evaluadorUserId,@answers,@puntaje,@clasificacion,@fallos,
                  @nivelCritico,@observaciones,@createdAt,@plantillaId,@extras,@origen,@encuestaConnId)`
       )
@@ -785,7 +787,8 @@ router.post(
         asesorUserId,
         fecha,
         mes: calc.monthKey(fecha),
-        canal: b.canal,
+        canal: b.canalAuditado || b.canal, // 09/12/2026: el canal auditado manda (los conteos por canal siguen igual)
+        canalAuditado: b.canalAuditado || null,
         idLlamada: b.idLlamada || connEnc || null,
         // Fase 343: vuelve a guardarse (lo ven solo quienes califican). Fase 344: el de una
         // llamada de Calidad de encuestas, si el formulario no lo trae, sale del ANI de la encuesta.
@@ -858,16 +861,16 @@ router.post(
     );
     const insertar = db.prepare(
       `INSERT INTO monitoreos
-         (campana, asesor, asesorUserId, fecha, mes, canal, idLlamada, telefono, codificacion,
+         (campana, asesor, asesorUserId, fecha, mes, canal, canalAuditado, idLlamada, telefono, codificacion,
           evaluador, evaluadorUserId, answers, puntaje, clasificacion, fallos,
           nivelCritico, observaciones, createdAt, plantillaId)
-       VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@idLlamada,@telefono,@codificacion,
+       VALUES (@campana,@asesor,@asesorUserId,@fecha,@mes,@canal,@canalAuditado,@idLlamada,@telefono,@codificacion,
                @evaluador,@evaluadorUserId,@answers,@puntaje,@clasificacion,@fallos,
                @nivelCritico,@observaciones,@createdAt,@plantillaId)`
     );
     const actualizar = db.prepare(
       `UPDATE monitoreos SET
-         canal=@canal, telefono=@telefono, codificacion=@codificacion, evaluador=@evaluador,
+         canal=@canal, canalAuditado=COALESCE(@canalAuditado, canalAuditado), telefono=@telefono, codificacion=@codificacion, evaluador=@evaluador,
          evaluadorUserId=@evaluadorUserId, answers=@answers, puntaje=@puntaje,
          clasificacion=@clasificacion, fallos=@fallos, nivelCritico=@nivelCritico,
          observaciones=@observaciones, asesorUserId=COALESCE(asesorUserId, @asesorUserId), plantillaId=@plantillaId
@@ -903,7 +906,8 @@ router.post(
           asesorUserId: idPorNombre(fila.asesor),
           fecha: fila.fecha,
           mes: calc.monthKey(fila.fecha),
-          canal: fila.canal,
+          canal: fila.canalAuditado || fila.canal,
+          canalAuditado: fila.canalAuditado || null, // 09/12/2026: de la columna CANAL del archivo; sin ella, «Sin dato»
           idLlamada: fila.idLlamada || null,
           telefono: fila.telefono || null,
           codificacion: fila.codificacion || null,
@@ -1076,7 +1080,7 @@ router.put(
     if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
     db.prepare(
       `UPDATE monitoreos SET
-         asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, idLlamada=?, telefono=?, codificacion=?,
+         asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, canalAuditado=?, idLlamada=?, telefono=?, codificacion=?,
          answers=?, puntaje=?, clasificacion=?, fallos=?, nivelCritico=?,
          observaciones=?, updatedAt=?, extras=?
        WHERE id=?`
@@ -1085,7 +1089,9 @@ router.put(
       asesorUserId,
       fecha,
       calc.monthKey(fecha),
-      b.canal ?? row.canal,
+      b.canalAuditado || b.canal || row.canal,
+      // 09/12/2026: al editar se elige. 11/12/2026: null (la casilla vacía) lo deja «Sin dato»; sin el campo, no cambia.
+      b.canalAuditado !== undefined ? b.canalAuditado : (row.canalAuditado ?? null),
       (b.idLlamada ?? row.idLlamada) || null,
       (b.telefono ?? row.telefono) || null, // Fase 343: se puede corregir al editar
       codificacion,
@@ -1517,6 +1523,88 @@ router.delete(
     if (!row) return res.status(404).json({ error: 'Meta no encontrada' });
     db.prepare('DELETE FROM cronograma_metas WHERE id = ?').run(row.id);
     logCalEvent('META_DEL', row.liderNombre, row.campana, req.actor, `${row.mes}`);
+    res.json({ ok: true });
+  })
+);
+
+// ══════════════════════════════════════════════════════════
+// CALIDAD — META DE NOTA POR ASESOR (decisión de Edwin, 09/12/2026; server/calidad-meta-nota.js)
+// 85 % por campaña si nadie la cambia (en el código, no en la base); un administrador la cambia por campaña o por
+// asesor (la del asesor gana). El cumplimiento lo calcula el navegador (public/js/calidad-meta-nota-logic.js).
+// ══════════════════════════════════════════════════════════
+router.get(
+  '/calidad/meta-nota',
+  requireActor,
+  validate(schemas.calidadQuery, 'query'),
+  wrap((req, res) => {
+    const { campana } = req.query;
+    if (!campaignAccess(req.actor, campana)) {
+      return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
+    }
+    const r = metaNota.leer(db, campana);
+    // La cuenta de cliente recibe los nombres de asesor solo si su campaña se los muestra (Fase 153).
+    if (privacidad.esCuentaCliente(req.actor) && !clientesRegistro.asesorVisibleCliente(db, campana)) r.asesores = [];
+    res.json(r);
+  })
+);
+
+router.get(
+  '/calidad/meta-nota/admin',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador ve las metas de nota' });
+    const r = metaNota.leerTodo(db, clientesRegistro.campanasCalidad(db));
+    // Con ?campana=: los nombres de asesor de esa campaña, para sugerirlos al poner una meta a mano.
+    const campana = typeof req.query.campana === 'string' ? req.query.campana.trim().slice(0, 120) : '';
+    if (campana) r.nombres = metaNota.nombresDeCampana(db, campana);
+    res.json(r);
+  })
+);
+
+router.put(
+  '/calidad/meta-nota/campana',
+  requireActor,
+  validate(schemas.metaNotaCampanaBody),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const { campana, metaPct } = req.body;
+    if (!clientesRegistro.campanasCalidad(db).includes(campana)) {
+      return res.status(400).json({ error: 'La campana no tiene Calidad' });
+    }
+    const r = metaNota.guardarCampana(db, campana, metaPct, actorLabel(req.actor));
+    logCalEvent('META_NOTA', campana, campana, req.actor,
+      `Meta de nota de la campaña: ${r.antes === null ? metaNota.META_DEFECTO + ' (por defecto)' : r.antes} → ${r.metaPct}`);
+    res.json(r);
+  })
+);
+
+router.put(
+  '/calidad/meta-nota/asesor',
+  requireActor,
+  validate(schemas.metaNotaAsesorBody),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const { campana, asesor, metaPct } = req.body;
+    if (!clientesRegistro.campanasCalidad(db).includes(campana)) {
+      return res.status(400).json({ error: 'La campana no tiene Calidad' });
+    }
+    const r = metaNota.guardarAsesor(db, campana, asesor, metaPct, actorLabel(req.actor));
+    if (!r) return res.status(400).json({ error: 'El asesor es obligatorio' });
+    logCalEvent('META_NOTA_ASESOR', r.asesor, campana, req.actor,
+      `Meta de nota del asesor: ${r.antes === null ? 'la de la campaña' : r.antes} → ${r.metaPct}`);
+    res.json(r);
+  })
+);
+
+router.delete(
+  '/calidad/meta-nota/asesor/:id',
+  requireActor,
+  validate(schemas.idParamSchema, 'params'),
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiar la meta de nota' });
+    const r = metaNota.quitarAsesor(db, req.params.id);
+    if (!r) return res.status(404).json({ error: 'Meta no encontrada' });
+    logCalEvent('META_NOTA_ASESOR_DEL', r.asesor, r.campana, req.actor, `Meta de nota del asesor: ${r.metaPct} → la de la campaña`);
     res.json({ ok: true });
   })
 );

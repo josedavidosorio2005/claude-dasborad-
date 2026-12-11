@@ -151,7 +151,7 @@ Así se ve si los campos se llaman igual que las columnas del Excel.
   **Estado (17/11/2026): los dos parámetros ya existen** (los creó el usuario en la consola el 17/11)
   y `/wolkvox/estado` dice «Sí». Las «Probar conexión» de ese día fallaron por conexión, no por el token. El «Diagnóstico de red»
   (Fase W3) mostró que la conexión TCP al 443 de Wolkvox no responde desde la IP estática del servidor
-  (3.85.54.96), mientras el DNS y la salida a internet funcionan: es un bloqueo de red del lado de
+  (ver SSM / consola), mientras el DNS y la salida a internet funcionan: es un bloqueo de red del lado de
   Wolkvox. Se escribió a su soporte el 17/11. Ver `docs/pendientes.md`.
 
   Más adelante, `WOLKVOX_<OPERACION>_…` para cada operación nueva. `server/secrets.js` se
@@ -373,7 +373,7 @@ que esté aprobado.
 ## 10. Plan A: consulta automática desde el servidor, fase A1 (18/11/2026)
 
 **Decisión del usuario (18/11):** `skill_1` día por día. Wolkvox todavía no tiene la IP
-3.85.54.96 en su firewall; A1 deja todo listo y **apagado**.
+del servidor (ver SSM / consola) en su firewall; A1 deja todo listo y **apagado**.
 
 **Qué hace** (`server/wolkvox-auto.js`, arranca con `server.js`, nunca en pruebas):
 - Revisa cada minuto si es la franja de las **7:00 o 13:00 (hora Colombia)**; cada franja corre

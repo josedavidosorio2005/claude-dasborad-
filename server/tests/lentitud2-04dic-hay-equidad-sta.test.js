@@ -37,9 +37,11 @@ test('Equidad /hay: sí o no igual que «total > 0» de /estado, mismo permiso, 
   const r = await request(app).get(EQ + '/hay').set(H(sup));
   assert.deepEqual([r.status, r.body], [200, { hay: true }]);
   assert.equal(r.headers['cache-control'], 'no-store');
-  // Mismo permiso que /estado: el cliente de ORLANT no la ve mientras la opción esté apagada; otro cliente, nunca.
+  // El cliente de ORLANT no la ve mientras la opción esté apagada: /estado 403 y /hay { hay: false } (10/12: sin el
+  // 403 en la consola, y sin decir que hay citas); otro cliente, 403.
   assert.equal((await request(app).get(EQ + '/estado').set(H(cli))).status, 403);
-  assert.equal((await request(app).get(EQ + '/hay').set(H(cli))).status, 403);
+  const rc = await request(app).get(EQ + '/hay').set(H(cli));
+  assert.deepEqual([rc.status, rc.body], [200, { hay: false }]);
   assert.equal((await request(app).get(EQ + '/hay').set(H(cliOtro))).status, 403);
   assert.equal((await request(app).get(EQ + '/hay')).status, 401);
 });

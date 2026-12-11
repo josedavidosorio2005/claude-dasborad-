@@ -7,6 +7,216 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 09/12/2026, 16:20: HLM, ASA de Castilla vacío (v1.342.1, sale como v1.347.2)
+
+- **Prueba del 07/12 hecha** (opción B, 4 consultas, 15:49 y 15:59). Sede 33 trajo todo; Castilla, el ASA vacío y por
+  eso la espera vacía.
+- **Diagnóstico:** v1.347.2 (antes v1.342.1) agrega a «Probar» la forma del ASA y del ATA, con los dígitos tapados. El usuario dio OK a
+  1 «Probar» de `skill_1` del 07/12 en Castilla.
+- `WOLKVOX_HLM_PRUEBA_DIA` ya lo borró el usuario. `ACTIVO` sigue en 0.
+- **La salida** (428 llamadas del 07/12) no se guarda hasta que Edwin dé la regla.
+- **Dónde quedó (09/12/2026, 16:25; el usuario cambió de PC):**
+  - Rama `hlm-asa-forma-09dic`, ya en GitHub, con el PR #1124 abierto y **sin mergear**.
+  - Faltan, en orden:
+    1. CI verde y merge con `--match-head-commit`.
+    2. Deploy de la v1.347.2, comprobado en `/api/health`.
+    3. **1 «Probar»** de `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA» (OK ya dado; nunca `skill_7`), para leer
+       `formasTiempos` (la forma del `asa`).
+    4. ✅ 10/12: el `asa` de Castilla llega con coma de miles («9,999.99»); `aSegundos` ya lo lee (v1.347.3).
+    5. Darle al usuario el comando de CloudShell para `WOLKVOX_HLM_REAL_ACTIVO=1`: lo lee fresco antes de cada corrida,
+       sin deploy ni reinicio. ⛔ Lo pone el usuario.
+
+## Estado al 09/12/2026, 15:50: HLM, prueba de un día (v1.342.0)
+
+- **Hecho:** «Ejecutar ahora» de HLM acepta `dia`: un día de este mes, hasta ayer, una sede por vez. Corre sin
+  `ACTIVO=1`, solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día.
+- **Pendiente:**
+  - el usuario crea ese parámetro con el día de la prueba;
+  - la prueba del 07/12 (Castilla y después Sede 33) y la tabla para el usuario;
+  - después, el usuario borra el parámetro. `ACTIVO` sigue en 0 hasta que él decida.
+
+## Estado al 09/12/2026, 15:10: Calidad, «Canal auditado» (v1.341.0)
+
+- **Hecho:** campo obligatorio en todas las plantillas, con columna `canalAuditado` (nullable). Los monitoreos de antes
+  quedan en NULL («Sin dato») y no se tocó ninguna fila. Hay columna y filtro en el Historial de Monitoreos. La carga
+  masiva lo toma de la columna CANAL.
+- **A tener en cuenta:**
+  - Lo exige el **formulario** (no se guarda sin elegirlo). La API lo valida si viene, pero no lo exige: así no se
+    rompen la carga masiva ni las integraciones de antes.
+  - En la carga masiva, una fila sin canal queda «Sin dato», con aviso en la vista previa.
+
+## Estado al 09/12/2026, 14:40: HLM real por API, APAGADO (v1.340.0)
+
+- **Hecho:**
+  - el código de las dos sedes (`hlm_castilla` 4032 y `hlm_sede33` 4316), como la Aurora real;
+  - SSM ya creado por el usuario: token, servidor `wv0063`, `ACTIVO=0` y `MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`;
+  - la IP del servidor ya está en el firewall de Wolkvox de HLM; falta que Jhojan la deje permanente.
+- **⛔ Esperan OK del usuario:**
+  - la primera consulta real («Ejecutar ahora» de 1 día, por sede);
+  - poner `WOLKVOX_HLM_REAL_ACTIVO=1`.
+- **Esperan a Edwin:**
+  - las colas de WhatsApp de cada sede (sin ellas, `whatsapp` y `whatsapp_nivel` no consultan);
+  - la regla de la salida de llamadas. Ojo: `cdr` reemplaza la Tipificación de llamadas de los días que trae;
+  - confirmar que la espera de HLM es el ASA.
+- **Detalle:** `docs/plan-hlm-real-api.md`.
+
+## Estado al 09/12/2026, 12:35: Inventario de sistemas con el logo (v1.338.0)
+
+- **Pedido de Edwin (09/12):** quitar el encabezado y el texto de arriba, con el título «Inventario Sistemas» y el
+  logo de InConexion en un lugar visible.
+- **Decisión del usuario:** salen la barra blanca de SinCo («Inventario de sistemas ×») y el texto «Resumen del
+  inventario…» del Panel general. Se usa el logo oficial.
+- **Qué cambió:**
+  - arriba, siempre visibles, el logo y el título «Inventario Sistemas» (Quicksand);
+  - el menú lateral lleva el logo;
+  - se sale con «Inicio» o «⌂ Menú principal».
+  - Sale del generador.
+- **Pruebas:** `inventario-logo-09dic.test.js` (6). Revisión local a 1440, 768 y 375 px: 0 errores, sin desbordes.
+
+### Módulos sin el logo de InConexion (regla nueva de Edwin, 09/12: «todos los módulos llevan el logo»)
+
+**Hecho el 09/12 (v1.339.0, con OK del usuario):** los 9 de la lista de abajo ya llevan el logo, arriba del título.
+Va en blanco en las cabeceras oscuras; en color en Malla, Mi malla y Tickets, y en blanco en el tema oscuro. El HTML de
+Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo. Prueba: `logo-modulos-09dic.test.js` (3).
+Revisión local a 1440, 768 y 375 px: 0 errores.
+
+Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido del usuario):
+
+- **Con logo:** inicio, Administración, portal de la asesora, portal del supervisor, tableros, SURA Televentas,
+  Cargar datos, Configurar dashboards, Talento humano (v1.337.0) e Inventario de sistemas (v1.338.0).
+- **Sin logo** (pantallas completas o ventanas de un módulo):
+  1. Módulo de Calidad (`calidad-overlay`).
+  2. Centro de cargas (`centro-overlay`).
+  3. Gestión STA (`sta-overlay`).
+  4. ORLANT · Tablero nuevo (`ot-overlay`).
+  5. Equidad profesionales (`eq-overlay`).
+  6. Gerencia (`gerencia-overlay`).
+  7. Supervisar líder (`supervisar-lider-overlay`).
+  8. Malla de turnos (`modal-malla`) y «Mi malla» de Calidad (`modal-malla-mia`).
+  9. Sugerencias / Tickets (`modal-tickets`).
+- Las ventanas chicas de confirmación o de formulario (usuario, contraseña, borrar, etc.) no se cuentan como módulo.
+- ~~Cómo se cierra: el usuario dice cuándo y en qué orden.~~ Hecho (v1.339.0).
+
+
+- **Pedido de Edwin (09/12):**
+  - quitar el encabezado que repite «InConexion · Módulo de gestión humana»;
+  - poner el logo de InConexion con la tipografía de la marca;
+  - quitar la «X» que no lleva a ninguna parte.
+- **Decisiones del usuario (09/12):**
+  - la «X» es la de la barra blanca de SinCo arriba, que repetía «⌂ Menú principal»: salen la barra entera y la «X»;
+  - el logo es el oficial (`public/img/marca/logo-horizontal-blanco.png`). En `public/` no había ninguna «O» con
+    degradado.
+- **Qué cambió:**
+  - el logo reemplaza el texto «InConexion» del menú, con «Módulo de Gestión Humana» en Quicksand;
+  - el Panel ya no lleva «InConexion · Gestión Humana»;
+  - sin barra ni «×» (la salida es «⌂ Menú principal»);
+  - el aviso de los soportes adjuntos, si aplica, va al pie del menú.
+- Todo sale del generador; el HTML no se editó a mano.
+- **Pruebas:** `gh-logo-sin-barra-09dic.test.js` (5) y las de Talento humano (GH1 a GH6). Revisión local en Brave a
+  1440, 768 y 375 px: 0 errores, sin desbordes.
+- **#1117 (malla del equipo de Calidad):** mergeado a las 12:10.
+
+
+- **Pedido de Edwin (09/12, urgente):** armar desde su cuenta la malla del equipo de Calidad, desde el 5 de diciembre,
+  y que cada persona de Calidad vea la suya al entrar.
+- **Cómo era:** la malla es por campaña. La editan el ADMIN y el SUPERVISOR de la campaña, la lee REPORTES, y sus
+  integrantes son las asesoras (rol ASESOR) de la campaña. Las personas de Calidad no tenían malla ni «Mi malla».
+- **Qué se agregó:**
+  - **«Equipo Calidad»**, al final de la lista de campañas (solo para el administrador, que es el único que la ve y la
+    edita). Sus integrantes son los usuarios activos con rol CALIDAD. Todo lo de la malla funciona igual: grupos,
+    horarios, pausas, copiar semana, festivos, novedades y horario especial. Puntualidad no aplica.
+  - **«Mi malla»** para el rol CALIDAD: un botón arriba en su módulo de Calidad (entran directo ahí) y una tarjeta en
+    su inicio. Muestran su turno de esta semana y de la siguiente, como la asesora.
+- **Sin tocar:** las mallas de las campañas, sus permisos y lo que ve la asesora.
+- **Pruebas:** `malla-equipo-calidad-09dic.test.js` (6) y las 213 de la malla. Revisión local en Brave a 1440, 768 y
+  375 px: 0 errores, sin desbordes.
+- ⛔ **En producción no se creó ninguna persona ni turno:** los carga Edwin. Si algún analista de Calidad tiene otro
+  rol (por ejemplo, SUPERVISOR), no aparece en el equipo: hay que decidir si se suma.
+
+
+- **OK del usuario (09/12)** al § 3 punto 3: cuando la consulta de un panel falla, se ve «No se pudo cargar, intenta
+  de nuevo» con un botón **Reintentar**, distinto del «Sin datos» real. No cambia datos ni números.
+- **Dónde:**
+  - Tráfico de Llamadas y de WhatsApp, Total tráfico y Agendas.
+  - Ranking de asesores, Efectividad de citas e Inasistencia (por mes y por especialidad).
+  - Tipificación, Llamadas y WhatsApp de salida, Llamadas únicas y Llamadas de salida.
+  - Las listas de meses ya no guardan un fallo como «vacío»: Reintentar vuelve a preguntar.
+  - Exportar a Excel: las 10 consultas que se tragaban el error dejan «No se pudo cargar» en su hoja.
+- **Sin tocar:** las cargas previas del arranque del tablero (sus paneles muestran el aviso al dibujarse) y los
+  `catch` que no son de lectura de datos (gráficas, preferencias, tema).
+- **Pruebas:** `aviso-error-carga-09dic.test.js` (19), más una revisión local en Brave a 1440, 768 y 375 px: 0
+  errores, sin desbordes, y Reintentar vuelve a cargar.
+
+
+- **Decisión de Edwin (09/12):** una meta por campaña, igual para todos sus asesores: 85 %. El usuario eligió «Nota
+  por asesor» y «Promedio contra meta»: cumple el asesor cuya nota promedio del mes llega a su meta.
+  - **Antes:** «Cumplimiento individual» medía a los evaluadores (monitoreos hechos contra el cronograma de Admin ›
+    Metas Calidad). Nadie lo programó, así que salía vacío en ORLANT, Mobilize, Aurora y SURA.
+  - **Ahora:**
+    - 85 % vive en el código (`server/calidad-meta-nota.js`): **no se escribió ninguna meta en producción**;
+    - un administrador cambia la de una campaña o pone a mano la de un asesor (siempre gana) en Admin › Metas Calidad
+      › «Meta de nota». Las dos quedan en tablas nuevas y vacías: `calidad_meta_nota_campana` y
+      `calidad_meta_nota_asesor`;
+    - los asesores nuevos toman la de su campaña.
+  - **Calidad › Reportes:** torta de cuántos cumplen, barras por asesor con su meta y tabla de detalle. Con «Todos
+    los meses» se ve el último mes con monitoreos. CALIDAD y SUPERVISOR lo ven sobre sus propios monitoreos.
+  - **El cronograma de evaluadores no cambia:** sus tarjetas y su tabla salen solo si alguien lo programó.
+  - **Pruebas:** `calidad-meta-nota-09dic.test.js` (6), con datos inventados (las 4 campañas dejan de salir vacías
+    sin configurar nada; la del asesor gana; el cronograma existente no cambia; permisos y valores inválidos). También
+    se verificó a mano en local, con una base nueva de datos inventados, a 1440, 768 y 375 px: 0 errores.
+  - ⛔ **Cambiar la meta en producción** (de una campaña o de un asesor) lo hace un administrador desde la pantalla; yo
+    no escribo metas en producción sin tu OK.
+
+
+- **Edwin autorizó el 09/12** (por escrito del usuario) quitar el código de la réplica «MOBILIZE PRUEBAS API». La
+  réplica ya se había borrado de producción en la Fase W10 (#978, 26–30/11).
+  - **Salió:** las migraciones de la réplica en `server/db.js` (crear, W1, que solo usaban las pruebas; retirar, W9; y
+    `borrarReplicaMobilizeApi`, W10, que revisaba en cada arranque si la fila seguía); `server/borrar-replica-mobilize.js`
+    y `server/inventario-replica-mobilize.js`, con la ruta `GET /api/wolkvox/replica-mobilize/inventario`; el respaldo
+    de Eficacia por `replicaDe` (solo servía a la réplica); y `puntualidad.guardarResumen` (login por la API, `agent_7`).
+    `leerInterruptor` sin nombre ya no lee `WOLKVOX_AUTO_ACTIVO`: da «apagado».
+  - **No se tocó:** el MOBILIZE real (00:05, 7:00 y 13:00, con `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS`), su
+    panel de Wolkvox, la puntualidad por archivo de SURA, ni `replicaDe` (la siguen usando las réplicas de ORLANT y
+    Aurora).
+  - **Antes de quitarlo, en producción (solo lectura, Brave, 10:58):** el inventario dice que la réplica no existe:
+    0 filas en sus tablas, 0 logins de agentes de la operación MOBILIZE, 0 asesoras y 0 usuarios con permiso. Quitar
+    el borrado que corría en cada arranque no cambia nada.
+  - **Lo que queda en la base, sin uso (no se borra nada):** las marcas de sus migraciones, las 176 filas del Historial
+    que la nombran (son la auditoría), las corridas viejas de la réplica en el Historial de Wolkvox y el respaldo
+    `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
+    porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
+  - ⛔ **Variables de SSM que nadie lee** (no se borraron; borrarlas lo decides tú): `WOLKVOX_AUTO_ACTIVO`,
+    `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO` y, si existen, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`
+    (la entrada del agente de la oficina salió en la W10).
+  - **«No se pudo cargar» no viene de la réplica:** el recorrido de solo lectura de las 10:59 (MOBILIZE con todas sus
+    pestañas, su panel de Wolkvox, la Malla y el Centro de cargas) dio 0 avisos y 0 respuestas con error. El punto 3
+    de § 3 (errores de la API que se ven como «sin datos») sigue esperando tu OK.
+  - **Pruebas:** nueva `quitar-replica-mobilize-09dic.test.js` (6), incluida la del horario del MOBILIZE real (corre a
+    las 00:05, 7:00 y 13:00, y no a las 00:04, 9:00, 12:59 ni 22:00). Las pruebas que usaban la réplica como campaña de
+    ejemplo (W1, malla y puntualidad) la arman con un fixture neutro, solo en la base temporal. Suite del servidor:
+    4.006 de 4.007 (1 omitida: SURA byte a byte).
+  - **En producción:** mergeado a las 11:06 con `--match-head-commit` y desplegado a las 11:12 (`/api/health`:
+    1.334.6). Revisado en solo lectura: el estado de Wolkvox de MOBILIZE sigue con 00:05, 7:00 y 13:00,
+    `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS`, y su última corrida es la de las 07:01 (bien). **Falta:** ver en el
+    Historial la corrida de las 13:00, la primera después del deploy.
+- **Medición en producción** (Brave, solo lectura, 10:57; sesión iniciada a mano por el usuario; 0 escrituras):
+  - **Gestión STA:** la lectura completa (primera apertura) pesa 8.282,7 KB de JSON, 378 KB por la red, con 423 ms de
+    servidor y 851 ms en el navegador. La parcial (volver a abrir, 3 veces) pesa 7,9 KB, 2 KB por la red, con ~90 ms
+    de servidor y ~160 ms en el navegador.
+  - **ORLANT** (antes = 9:03; ahora = 10:57; ms del navegador · ms de servidor):
+
+    | Pestaña | Fría antes | Fría ahora | Tibia antes | Tibia ahora |
+    | --- | --- | --- | --- | --- |
+    | Abrir el tablero | 974 · 295 | 835 · 178 | 914 · 165 | 1.323 · 706 |
+    | Total tráfico | 1.747 · 1.703 | 269 · 224 | 127 · 83 | 259 · 220 |
+    | Agendamiento | 1.522 · 1.394 | 468 · 315 | 119 · 82 | 145 · 97 |
+    | Tipificación | 1.273 · 1.134 | 816 · 478 | 129 · 85 | 1.168 · 1.145 |
+    | Salida | 1.249 · 1.116 | 1.018 · 763 | 113 · 83 | 232 · 200 |
+
+  - En fría, las 4 pestañas bajaron. En tibia, Tipificación subió de 129 a 1.168 ms y abrir el tablero, de 914 a
+    1.323 ms. A las 10:57 había usuarios trabajando. Sin confirmar la causa; puede ser que sus cambios vacíen la
+    caché de datos. Volver a medir en otra hora antes de tocar nada.
+
 ## Estado al 09/12/2026, 10:10: Gestión STA con lectura parcial (producción 1.334.5)
 
 - **#1112 (v1.334.5):** Gestión STA ya no descarga los ~7,1 MB de casos después de cada acción del supervisor; pide
@@ -29,9 +239,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - Pruebas: `sta-estado-parcial-09dic.test.js` (7); suite del servidor 4.013 de 4.014 (1 omitida: SURA byte a byte,
     que necesita el HTML de Edwin).
   - Mergeado a las 9:52 con `--match-head-commit`; CI y deploy en verde; `/api/health` dice 1.334.5.
-  - **Falta:** medirlo en producción con Brave y en solo lectura (lectura completa y después la parcial: bytes y ms),
-    lejos del deploy. En la misma sesión, medir otra vez las 4 pestañas de ORLANT que salieron lentas en frío (ver
-    abajo).
+  - ~~**Falta:** medirlo en producción con Brave y en solo lectura~~ — **hecho a las 10:57** (ver la sección de
+    arriba): completa 8,3 MB (378 KB por la red), parcial 7,9 KB (2 KB).
 
 ## Estado al 09/12/2026, 9:30: revisión del miércoles (producción 1.334.4)
 
@@ -446,7 +655,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     `wv0072.wolkvox.com` bien (1 IPv4, 0 IPv6); **conexión TCP al 443 por IPv4 sin respuesta en 5 s**
     (`TIEMPO_AGOTADO`); IPv6 no aplica (Wolkvox no tiene dirección IPv6); control de salida a internet bien.
     Desde un PC en Colombia el mismo nombre conecta en 77 ms con TLS válido.
-  - **Causa:** el tráfico desde la IP estática del servidor, **3.85.54.96** (confirmada como IP estática en
+  - **Causa:** el tráfico desde la IP estática del servidor, ver SSM / consola (confirmada como IP estática en
     Lightsail), no llega o no recibe respuesta del lado de Wolkvox o de su nube. El token en Wolkvox Manager no
     tiene lista de IPs, así que es un bloqueo a nivel de red o firewall, no de la API. No es DNS, ni IPv6,
     ni la salida a internet del servidor. Forzar IPv4 no cambia nada.
@@ -612,7 +821,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   iniciando sesión casi al mismo tiempo desde la misma IP). 3 opciones
   anotadas en `docs/historico/progress-fases.md` (Fase 130) para cuando
   quieras cerrar esto también — ninguna aplicada todavía.
-- **Inventario y respaldo de la cuenta AWS vieja** (`934685482338`) +
+- **Inventario y respaldo de la cuenta AWS vieja** (ver SSM / consola) +
   **Política 1 de IAM pendiente** (`s3:ListBucket`+`s3:GetObject`
   acotado, bloquea la prueba real de restauración de backups) — ambos
   necesitan credenciales de AWS que solo tú tienes a mano, sin empezar.
@@ -666,11 +875,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
     - copias `.json` fuera del repo.
   - Falta que Sistemas y Edwin lo usen y digan si está como lo querían.
 
-- **Calidad › «Cumplimiento individual» vacío** (anotado el 04/12/2026) — Prioridad MEDIA.
-  - No hay metas en ninguna campaña (`cronograma_metas` vacía); se configuran en Admin › «Metas Calidad».
-  - Aunque haya metas, las cargas masivas de la cuenta maestra no traen el usuario evaluador (ORLANT sep–oct, HLM nov
-    y otras campañas) y darían 0 %. Propuesta: contar también por el nombre del evaluador, como «solo lo mío».
-  - Cómo se cierra: el usuario lo habla con Edwin; no se hace sin su OK.
+- ~~**Calidad › «Cumplimiento individual» vacío**~~ (anotado el 04/12/2026) — **resuelto el 09/12 (#1115,
+  v1.335.0)**: Edwin decidió una meta de nota por asesor (85 % por campaña) y la gráfica ya no depende del cronograma.
+  - Sigue igual, solo para el cronograma de evaluadores (que ahora sale solo si alguien lo programa): las cargas
+    masivas de la cuenta maestra no traen el usuario evaluador y darían 0 %. Si algún día se programa el cronograma,
+    la propuesta sigue siendo contar también por el nombre del evaluador.
 
 - **Plan de acción de ORLANT — preguntas para el lunes 23/11** (anotado el 21/11/2026) — Prioridad ALTA (entregas 27/11 y 30/11).
   - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (en producción desde v1.301.0, PR #902, mergeado el 30/11 con autorización del usuario; las preguntas siguen abiertas). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:
@@ -1222,13 +1431,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
        `v1.65.2-noble`. El tag `v1.64.1-noble` ya apuntaba a otro digest, porque Microsoft reconstruye las imágenes:
        por eso se fija por digest.
      - `better-sqlite3` 12 → 13 y `dotenv` 17 → 18 (mayores): leer antes sus notas de cambios. Riesgo alto.
-  3. **(baja) Errores de la API que se ven como «sin datos».** El usuario pidió no tocarlo por ahora (05/12).
-     Necesita OK, porque cambia lo que se ve cuando algo falla.
+  3. ~~**(baja) Errores de la API que se ven como «sin datos».**~~ — **hecho el 09/12 (#1116, v1.335.1)**, con el
+     OK del usuario: aviso «No se pudo cargar, intenta de nuevo» con Reintentar (detalle en la sección de las 12:00).
      - De los 60 `catch` vacíos del navegador, unos 13 de `public/js/dashboard-generic.js` se tragan un error de la
        API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
        Tipificación e Inasistencia.
      - En esos casos, la pestaña dice «sin datos» en vez de «no se pudo cargar».
-  4. **(baja) Código de la réplica de MOBILIZE, ya borrada.** El usuario pidió no tocarlo por ahora (05/12). Necesita OK.
+  4. ~~**(baja) Código de la réplica de MOBILIZE, ya borrada.**~~ — **hecho el 09/12 (#1114, v1.334.6)**, con la
+     autorización de Edwin. Sin borrar tablas ni datos (detalle en la sección de las 11:15).
      - Son `server/borrar-replica-mobilize.js` (migración de una sola vez), `server/inventario-replica-mobilize.js`,
        la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
      - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.

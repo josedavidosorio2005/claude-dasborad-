@@ -9,10 +9,11 @@
 function wvPruebaVisible(cliente) {
   var admin = typeof isFullAdmin === 'function' && isFullAdmin();
   var interno = typeof esClienteInterno === 'function' && esClienteInterno(cliente);
-  return !!(admin && (interno || cliente === 'MOBILIZE' || cliente === 'CLINICA AURORA')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
+  // HLM real (09/12/2026): + las dos sedes de Hospital La María (estado, «Probar», «Diagnóstico de red» y «Ejecutar ahora»).
+  return !!(admin && (interno || cliente === 'MOBILIZE' || cliente === 'CLINICA AURORA' || cliente === 'HOSPITAL LA MARIA - CASTILLA' || cliente === 'HOSPITAL LA MARIA - SEDE 33')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
 }
 
-// Fase W10 (26/11/2026): «Última consulta automática» del destino (el MOBILIZE real o la réplica). Puro (se prueba
+// Fase W10 (26/11/2026): «Última consulta automática» del destino de la campaña. Puro (se prueba
 // en Node): fecha y hora de Colombia, estado y consultas; nunca el detalle.
 function wvUltimaTexto(auto) {
   if (!auto) return '—';
@@ -43,7 +44,7 @@ function _wvPintarEstado(e) {
   _wvTexto('wv-estado-uso', e.usoHoy + ' de ' + e.tope + ' (límite de Wolkvox: ' + e.limiteLicencia + ' por día)');
   var btn = _wvEl('wv-probar-btn');
   if (btn) btn.disabled = !e.configurado;
-  // Fase N5: «Ejecutar ahora» solo en la réplica de MOBILIZE (la de ORLANT no tiene consulta automática).
+  // «Ejecutar ahora» solo donde el servidor lo ofrece (autoDisponible); el MOBILIZE real no lo tiene.
   var auto = _wvEl('wv-auto-btn');
   if (auto) auto.classList.toggle('hidden', e.autoDisponible === false);
   // Fase AU2: lista de agentes de Inconexión (solo la réplica de Aurora).

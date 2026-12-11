@@ -248,7 +248,7 @@ etiquetas ejecutables — en tablas y en la exportación a PDF. Pasos y salidas 
 ## Fase 9 — Despliegue real en AWS (2026-09-10)
 
 Ejecución del runbook de `AWS_DEPLOY_REPORT.md` §7 en la cuenta AWS
-**934685482338** (IAM user `deploy-inconexion`), región **us-east-1**.
+ver SSM / consola (IAM user `deploy-inconexion`), región **us-east-1**.
 
 **La aplicación está EN PRODUCCIÓN:** <https://inconexionpruebasclaude.duckdns.org>
 — `GET /api/health` → `{"ok":true}` con certificado Let's Encrypt válido.
@@ -258,16 +258,16 @@ Ejecución del runbook de `AWS_DEPLOY_REPORT.md` §7 en la cuenta AWS
 | Recurso | Identificador |
 |---|---|
 | Instancia Lightsail | `inconexion-prod` · plan `micro_3_0` (1 GB RAM / 2 vCPU / 40 GB) · Ubuntu 22.04 · `us-east-1a` |
-| IP estática | `inconexion-ip` = **100.51.93.1** |
+| IP estática | `inconexion-ip` = ver SSM / consola |
 | Disco de bloques | `inconexion-data` 20 GB, adjuntado en `/dev/xvdf` (aparece como `/dev/nvme1n1` en el SO; montado por UUID en `/opt/inconexion/data`) |
 | Firewall Lightsail | 443 y 80 → `0.0.0.0/0`; 22 → IP del operador |
-| ECR | `934685482338.dkr.ecr.us-east-1.amazonaws.com/inconexion` (scanOnPush) — imagen inicial construida localmente y subida (`:latest`, `:bootstrap`, `:d7b323c…`) |
+| ECR | `<cuenta: ver SSM / consola>.dkr.ecr.us-east-1.amazonaws.com/inconexion` (scanOnPush) — imagen inicial construida localmente y subida (`:latest`, `:bootstrap`, `:d7b323c…`) |
 | SSM Parameter Store (SecureString) | `/inconexion/prod/JWT_SECRET`, `/MASTER_ADMIN_PASSWORD_HASH`, `/MASTER_ADMIN_USER`, `/CORS_ORIGIN` |
 | S3 backups | `inconexion-backups-josedavidosorio2005` — versionado activo, acceso público bloqueado (4/4) |
-| IAM usuario instancia | `arn:aws:iam::934685482338:user/inconexion-instance` — mínimo privilegio: leer `ssm:.../inconexion/prod/*`, `kms:Decrypt` vía `ssm`, `s3:{Put,Get}Object` + `ListBucket` solo prefijo `db-backups/`, `ecr` pull solo repo `inconexion`, `logs`/`cloudwatch` PutMetricData. Access key en `/opt/inconexion/aws/` y `/root/.aws/` de la instancia (Lightsail no tiene instance profile utilizable) |
-| IAM rol deploy (OIDC) | `arn:aws:iam::934685482338:role/inconexion-github-deploy` — trust `repo:josedavidosorio2005/claude-dasborad-:ref:refs/heads/main`, permisos solo push a ECR `inconexion` |
-| Proveedor OIDC | `arn:aws:iam::934685482338:oidc-provider/token.actions.githubusercontent.com` |
-| SNS | `arn:aws:sns:us-east-1:934685482338:inconexion-alertas` (suscripción email `jose.osoriog@…` — **pendiente de confirmar por el usuario**) |
+| IAM usuario instancia | `arn:aws:iam::<cuenta: ver SSM / consola>:user/inconexion-instance` — mínimo privilegio: leer `ssm:.../inconexion/prod/*`, `kms:Decrypt` vía `ssm`, `s3:{Put,Get}Object` + `ListBucket` solo prefijo `db-backups/`, `ecr` pull solo repo `inconexion`, `logs`/`cloudwatch` PutMetricData. Access key en `/opt/inconexion/aws/` y `/root/.aws/` de la instancia (Lightsail no tiene instance profile utilizable) |
+| IAM rol deploy (OIDC) | `arn:aws:iam::<cuenta: ver SSM / consola>:role/inconexion-github-deploy` — trust `repo:josedavidosorio2005/claude-dasborad-:ref:refs/heads/main`, permisos solo push a ECR `inconexion` |
+| Proveedor OIDC | `arn:aws:iam::<cuenta: ver SSM / consola>:oidc-provider/token.actions.githubusercontent.com` |
+| SNS | `arn:aws:sns:us-east-1:<cuenta: ver SSM / consola>:inconexion-alertas` (suscripción email `jose.osoriog@…` — **pendiente de confirmar por el usuario**) |
 | Route 53 health check | `94fe66d2-b74c-4436-b49d-845febfa4b8b` — HTTPS `/api/health`, intervalo 30 s, umbral 3. Todas las regiones: `Success 200` |
 | CloudWatch alarma | `inconexion-health` — `HealthCheckStatus < 1` por 3×60 s → SNS. Estado actual: **OK** |
 | CloudWatch logs | grupos `/inconexion/prod/docker` (ret. 30 d) y `/inconexion/prod/backup` (ret. 90 d) — agente activo enviando logs de contenedores + backup + métricas mem/disk/cpu |
@@ -7658,9 +7658,9 @@ redirección: quien entre por duckdns deja de ver la plataforma.
   workflow que solo clasifica el tipo. 4 secrets / 1 variable, ninguno
   relacionado con duckdns. `homepageUrl` del repo vacío — nada que
   cambiar ahí.
-- **Cuenta de AWS**: producción corre confirmada en `877538609452` (vía
+- **Cuenta de AWS**: producción corre confirmada en ver SSM / consola (vía
   el rol OIDC, `sts get-caller-identity` desde el propio workflow). La
-  cuenta origen `934685482338` — inventario de solo lectura con el
+  cuenta origen ver SSM / consola — inventario de solo lectura con el
   perfil local `default` (ver nota más abajo) — **ya no tiene instancia
   Lightsail activa** (ni disco ni IP estática: se fueron antes de lo que
   decía la regla de "una semana después del corte de DNS" documentada en
@@ -7737,7 +7737,7 @@ en verde, un solo intento, sin necesidad de reversión:
 | `http://informa.inconexion.com.co/` | 308 a HTTPS |
 | `https://inconexionpruebasclaude.duckdns.org` | TLS rechazado (`tlsv1 alert internal error` — sin certificado para ese SNI) |
 | `http://inconexionpruebasclaude.duckdns.org` | Conexión vacía/abortada (`:80 { abort }`) |
-| `http://3.85.54.96` (IP directa) | Conexión vacía/abortada (`:80 { abort }`) |
+| `http://<IP: ver SSM / consola>` (IP directa) | Conexión vacía/abortada (`:80 { abort }`) |
 | POST `/api/auth/login`, `Origin: https://informa.inconexion.com.co` | 400 |
 | POST `/api/auth/login`, `Origin: https://...duckdns.org` | 403 |
 | `git grep -i duckdns` | Solo lo histórico + las 2 excepciones deliberadas |
@@ -8313,7 +8313,7 @@ esta sesión. Pendiente exacto para cuando se retome:
   por qué la de logs ya no aplica): agregar `s3:ListBucket` + `s3:GetObject`
   (este segundo también faltaba, no solo el primero — ver el hallazgo real
   de la sesión anterior) al usuario `inconexion-instance`, acotado al
-  prefijo `db-backups/*` del bucket `inconexion-backups-877538609452`. JSON
+  prefijo `db-backups/*` del bucket `inconexion-backups-<cuenta: ver SSM / consola>`. JSON
   actualizado en `docs/aws-permisos-pendientes.md`.
 - **SSM `/inconexion/prod/CORS_ORIGIN`**: confirmar que sigue en
   `https://informa.inconexion.com.co` (no se tocó todavía).
@@ -8322,7 +8322,7 @@ esta sesión. Pendiente exacto para cuando se retome:
 - **Logs de producción**: ya no se van a revisar por GitHub Actions (ver
   más abajo) — se revisan desde el PC cuando haga falta, con las
   credenciales de AWS a mano.
-- **Inventario y respaldo de la cuenta vieja** (934685482338): sin
+- **Inventario y respaldo de la cuenta vieja** (ver SSM / consola): sin
   empezar — necesita las credenciales de esa cuenta.
 
 ### Hecho en esta sesión (sin tocar AWS)
@@ -10335,14 +10335,14 @@ alerta alta de Dependabot.
 
 **Causa real** (confirmada en vivo, no solo inferida): las 2 unidades
 systemd (`inconexion-backup.service`/`.timer`) **nunca se habían
-instalado** en la instancia de Lightsail actual (`877538609452`) —
+instalado** en la instancia de Lightsail actual (ver SSM / consola) —
 `estado` mostró `NO existe` para ambos archivos en
 `/etc/systemd/system/`. No es que se hubieran deshabilitado tras un
 reinicio; el paso manual del runbook original (`sudo cp
 deploy/inconexion-backup.* /etc/systemd/system/ && daemon-reload &&
 enable --now`, documentado en `AWS_DEPLOY_REPORT.md` §14) nunca se
 repitió al migrar a la cuenta/instancia nueva (la cuenta vieja,
-`934685482338`, sí lo tenía activo y probado desde la Fase 9). El único
+ver SSM / consola, sí lo tenía activo y probado desde la Fase 9). El único
 respaldo local que existía (2026-09-18, 0.3 MB) salió de una corrida
 manual puntual, nunca del timer.
 
@@ -21097,7 +21097,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 - **SSM:** el usuario creó el 17/11 en la consola `/inconexion/prod/WOLKVOX_MOBILIZE_TOKEN` y `/inconexion/prod/WOLKVOX_MOBILIZE_SERVIDOR`. Se volvió a correr el último deploy (`2bb86fd`, intento 2, verde) y `/wolkvox/estado` en «MOBILIZE PRUEBAS API» dice **«Sí»**. Corrige lo anotado en #814/#815 («todavía no existen»), que era cierto esa mañana.
 - **Prueba (solo lectura; una sola POST `/api/wolkvox/probar` permitida, todo lo demás bloqueado):** fecha 16/11, «No se pudo conectar con Wolkvox» a los ~10 s (502). No es un rechazo del token (sería 401/403); esos ~10 s son el tiempo que espera Node para conectarse. Uso del día 1 de 2.800. Sesión cerrada.
-- **Causa probable:** Wolkvox no tiene autorizada la IP del servidor. El dominio de producción resuelve a 3.85.54.96 (la 100.51.93.1 de esta bitácora era de la cuenta anterior, ya retirada). Falta que Wolkvox la autorice; después, una sola «Probar conexión». No se corrió `verificar-logs-produccion.yml` (el registro solo diría «sin conexión»).
+- **Causa probable:** Wolkvox no tiene autorizada la IP del servidor. El dominio de producción resuelve a la IP del servidor (ver SSM / consola) (la IP anterior de esta bitácora era de la cuenta anterior, ya retirada). Falta que Wolkvox la autorice; después, una sola «Probar conexión». No se corrió `verificar-logs-produccion.yml` (el registro solo diría «sin conexión»).
 ## Fase 356 — «Sugerencias / Tickets» (v1.198.0, 2026-11-17)
 
 - **Pedido (17/11):** un módulo donde cualquier usuario con sesión envíe una sugerencia o reporte un problema y vea el estado de los suyos; ADMIN y Reportes ven todos, cambian el estado y responden; solo ADMIN borra; el cliente no ve los de otros. Decisiones del usuario: tipos Sugerencia, Problema y Pregunta; campaña obligatoria con «General (plataforma)»; hilo en el que también contesta el autor; sin adjuntos, con el aviso «No incluyas datos de pacientes ni datos personales»; solo un contador de «Nuevo» para ADMIN y REPORTES, sin correos; borrado definitivo con registro en Historial; el autor no edita ni cancela.
@@ -21125,7 +21125,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 - **Un solo «Diagnóstico de red»** en «MOBILIZE PRUEBAS API» (17/11 11:52, hora de Colombia; Brave con todo bloqueado salvo esa POST; «Probar conexión» bloqueada): DNS de `wv0072.wolkvox.com` bien (1 IPv4, 0 IPv6, 5 ms); **TCP 443 IPv4 sin respuesta en 5 s** (`TIEMPO_AGOTADO`); TLS no se probó; IPv6 sin dirección; control de salida a internet bien (3 ms). Uso del día sin cambio (3 de 2.800), sin token, 0 errores de consola, sesión cerrada.
 - El Historial mostró tres «Probar conexión» del 17/11 (10:16, 10:27 y 10:28), todas «error red»: la de las 10:16 fue de la verificación de esta sesión; las otras dos, de otra sesión de administrador.
-- **Conclusión:** bloqueo de red del lado de Wolkvox (o de su nube) hacia la IP estática del servidor, **3.85.54.96** (el usuario confirmó en Lightsail que es la estática). No es el token (sin lista de IPs en Wolkvox Manager), ni el DNS, ni IPv6, ni la salida a internet. El usuario envió el 17/11 el mensaje a soporte de Wolkvox. Siguiente paso en `docs/pendientes.md`.
+- **Conclusión:** bloqueo de red del lado de Wolkvox (o de su nube) hacia la IP estática del servidor, ver SSM / consola (el usuario confirmó en Lightsail que es la estática). No es el token (sin lista de IPs en Wolkvox Manager), ni el DNS, ni IPv6, ni la salida a internet. El usuario envió el 17/11 el mensaje a soporte de Wolkvox. Siguiente paso en `docs/pendientes.md`.
 ## Fase 357 (A) — rol «Sistemas» (v1.200.0, 2026-11-17)
 
 - **Pedido de Edwin (17/11), punto A:** rol «Sistemas», por ahora sin módulos (luego el inventario de sistemas); dejar ADMIN solo a dos personas, pasar dos usuarios a Sistemas y uno a Gerencia (con los permisos de la cuenta de Gerencia existente más sus clientes actuales). El cambio de usuarios reales se hace por la interfaz, después de mostrar la lista exacta al usuario y con su OK; si hay otros ADMIN, decide el usuario. La cuenta maestra no se toca. Plan del pedido completo: A → D (ver como) → B (menú único) → C (Vistos), un PR por punto.
@@ -21227,14 +21227,14 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 ## Fase A1 — Plan A de Wolkvox: consulta automática desde el servidor (v1.207.0, 2026-11-18)
 
-- **Pedido (usuario, 18/11):** dejar lista la consulta automática desde el servidor (Plan A) aunque Wolkvox todavía no tiene la IP 3.85.54.96 en su firewall. Dos veces al día (7:00 y 13:00 Colombia), `skill_1` día por día del mes en curso (y del anterior los días 1 a 3), solo réplica «MOBILIZE PRUEBAS API» y solo Flujo; AHT y espera siguen del archivo manual. Apagada salvo `WOLKVOX_AUTO_ACTIVO=1` en SSM; tope 2.800/día; misma validación de mes; respaldo antes de reemplazar; nada sensible en logs; cada corrida en el Historial; sin reintentos en bucle. Sin gastar consultas ni encender nada en producción. La ruta del agente (B1) sigue apagada como estaba.
+- **Pedido (usuario, 18/11):** dejar lista la consulta automática desde el servidor (Plan A) aunque Wolkvox todavía no tiene la IP ver SSM / consola en su firewall. Dos veces al día (7:00 y 13:00 Colombia), `skill_1` día por día del mes en curso (y del anterior los días 1 a 3), solo réplica «MOBILIZE PRUEBAS API» y solo Flujo; AHT y espera siguen del archivo manual. Apagada salvo `WOLKVOX_AUTO_ACTIVO=1` en SSM; tope 2.800/día; misma validación de mes; respaldo antes de reemplazar; nada sensible en logs; cada corrida en el Historial; sin reintentos en bucle. Sin gastar consultas ni encender nada en producción. La ruta del agente (B1) sigue apagada como estaba.
 - **Cambio:** `server/wolkvox-auto.js` (programador cada minuto + corrida), arranque en `server.js` (no en pruebas) y parada al cerrar; `skill_1` habilitado en `server/wolkvox.js`; `reemplazarMesFlujo` acepta `archivoNombre` y `conservar` (AHT/espera); `/wolkvox/estado` suma `auto`. Excepción escrita del usuario anotada en `CLAUDE.md`. Detalle en `docs/plan-api-wolkvox.md`, sección 10.
 - **Pruebas:** `faseA1-wolkvox-auto` (14, Wolkvox simulado, ninguna llamada real); las de Wolkvox (W2, W3, B1) siguen pasando.
 - **Producción:** apagada (no existe `WOLKVOX_AUTO_ACTIVO` en SSM). Ninguna consulta a Wolkvox en esta fase.
 
 ## Fase A2 — «Probar» de Wolkvox con skill_1 del día completo (v1.207.1, 2026-11-18)
 
-- **Pedido (usuario, 18/11):** Wolkvox ya tiene la IP 3.85.54.96 en su firewall y el «Diagnóstico de red» sale en Sí (DNS, TCP y TLS por IPv4), pero «Probar» con el 17/11 respondía «Wolkvox respondió 404». Revisar reporte y URL de «Probar» y de la consulta automática y usar `skill_1` con el formato que funcionó desde el PC. Autorizadas hasta 2 consultas de prueba desde producción con el 17/11 (solo columnas, cantidad de filas y nombres de skill).
+- **Pedido (usuario, 18/11):** Wolkvox ya tiene la IP ver SSM / consola en su firewall y el «Diagnóstico de red» sale en Sí (DNS, TCP y TLS por IPv4), pero «Probar» con el 17/11 respondía «Wolkvox respondió 404». Revisar reporte y URL de «Probar» y de la consulta automática y usar `skill_1` con el formato que funcionó desde el PC. Autorizadas hasta 2 consultas de prueba desde producción con el 17/11 (solo columnas, cantidad de filas y nombres de skill).
 - **Causa encontrada:** «Probar» pedía `cdr_1` de 08:00 a 08:59 con `Accept: application/json`; el PC (B0) usó `skill_1` del día completo con solo `wolkvox-token`. La consulta automática ya usaba `skill_1` del día completo (solo le sobraba `Accept`, que estaba en el cliente común).
 - **Cambio:** `server/routes/wolkvox.js` («Probar» = `skill_1`, 00:00:00–23:59:59, `skills` en la respuesta), `server/wolkvox.js` (sin `Accept`; `code`/`msg` de Wolkvox en errores HTTP, sin secretos; `nombresDeSkill`), `server/wolkvox-auto.js` (404 «sin registros» = día vacío), modal (texto y fila «Skills»).
 - **Pruebas:** `faseA2-wolkvox-probar-skill1` (4) y `faseW2-wolkvox` ajustada al formato nuevo; la prueba de W2 de «errores sin secretos» obligó a descartar un `msg` que traiga el token o algo con forma de clave.
@@ -21770,7 +21770,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - nueva `faseN1-orlant-tablero` (5): cálculos, rangos de fechas, semanas, acceso por rol, vista y Excel;
   - `fase118-matriz-acceso` con la ruta nueva.
 - **Versión:** 1.242.0, para no chocar con el PR #902 (B1, 1.241.0, sin mergear). Si uno entra antes, el otro ajusta su versión y su CHANGELOG.
-- **Sigue (lunes 23/11):** token en SSM, IP 3.85.54.96 para `wv0034` (plan §7), N2 (mapa de skills → línea, TMO/ASA) y N5 (motor por operación + réplica «ORLANT PRUEBAS API»).
+- **Sigue (lunes 23/11):** token en SSM, IP ver SSM / consola para `wv0034` (plan §7), N2 (mapa de skills → línea, TMO/ASA) y N5 (motor por operación + réplica «ORLANT PRUEBAS API»).
 
 ### Fase N1 — revisión de la versión final (2026-11-21)
 
@@ -21780,7 +21780,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - Resultado: contraste 0 fallas, sin desborde lateral, consola sin errores y Excel descargado en las 4.
   - **Falló un punto:** a 1440 px, los botones del encabezado (Excel, PDF, pantalla completa, Cerrar) medían menos de 44 px.
 - **Arreglo:** `.ot-acciones .aurora-close` con mínimo 44 × 44 px y sin partir el texto (`nowrap`, como pide la prueba de la Fase 144), solo en este tablero; los demás tableros no cambian. Además, «20 s», «95 s» y «78,7 %» llevan espacio que no se corta, para que la unidad no quede sola en otra línea. Repetida la revisión: 0 fallas. Suite 3413/0.
-- **Plan:** la IP 3.85.54.96 quedó agregada como permanente en el firewall del Manager de `wv0034` (usuario, 21/11). Anotado en la §7 del plan.
+- **Plan:** la IP ver SSM / consola quedó agregada como permanente en el firewall del Manager de `wv0034` (usuario, 21/11). Anotado en la §7 del plan.
 
 ### Fase N1 — arreglos de la revisión del 23/11 (2026-11-23, mismo PR #904, sin mergear)
 
@@ -21824,7 +21824,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Verificación visual (local, Playwright con Brave, copia desechable de la base demo, Wolkvox bloqueado con servidores inválidos):** réplica de ORLANT y ventana «Probar conexión» a 375, 768 y 1440 px.
   - Solo la pestaña Tráfico de Llamadas. «Ejecutar ahora» no aparece, «Probar» sale desactivado sin token y «Diagnóstico de red» está disponible.
   - Sin errores de consola ni scroll horizontal, y **0 peticiones** a probar, diagnóstico o ejecutar.
-- **Diagnóstico de red real: no se corrió.** Tiene que salir desde el servidor de producción (IP 3.85.54.96, la que se autorizó en el firewall de `wv0034`); desde el PC no prueba el firewall. Corre después del deploy de N5 y de cargar `WOLKVOX_ORLANT_SERVIDOR` en SSM, con el OK del usuario (máximo 1 diagnóstico y, si sale en Sí, 1 «Probar»).
+- **Diagnóstico de red real: no se corrió.** Tiene que salir desde el servidor de producción (IP ver SSM / consola, la que se autorizó en el firewall de `wv0034`); desde el PC no prueba el firewall. Corre después del deploy de N5 y de cargar `WOLKVOX_ORLANT_SERVIDOR` en SSM, con el OK del usuario (máximo 1 diagnóstico y, si sale en Sí, 1 «Probar»).
 - **Autorización (usuario, 23/11):** texto aprobado tal cual y agregado a `CLAUDE.md` («Excepción escrita (usuario, 23/11/2026, ORLANT por API, Fase N5)»).
 - **Versión:** v1.243.0, después de #902 (v1.241.0) y #904 (v1.242.0). Al mergear después de ellos hay que resolver `server/package.json`, `CHANGELOG.md`, `PROGRESS.md` y la bitácora, conservando las tres entradas.
 - **Pendiente:**
@@ -21844,7 +21844,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Prueba autorizada (usuario, 23/11): 1 «Diagnóstico de red» y, solo si salía en Sí, 1 «Probar» (`skill_1` del 20/11), en «ORLANT PRUEBAS API».** Se hizo con Brave visible, con un contexto nuevo en el que el usuario inició sesión a mano. El script bloqueaba toda escritura salvo una POST a cada ruta autorizada.
   - **Intento 1 (9:15):** el script esperaba un usuario con rol ADMIN, pero el administrador maestro deja `currentUser` en null y nunca lo detectó. Se detuvo **sin ninguna petición a Wolkvox** y se corrigió la detección con `isFullAdmin()` + token de sesión.
   - **Estado (9:25):** token y servidor guardados: Sí; consultas del día de ORLANT: 0 de 2.800; «Ejecutar ahora» oculto.
-  - **Diagnóstico de red (9:25, 0 consultas):** todo en Sí; la IP 3.85.54.96 sí pasa el firewall de `wv0034` (21/11).
+  - **Diagnóstico de red (9:25, 0 consultas):** todo en Sí; la IP ver SSM / consola sí pasa el firewall de `wv0034` (21/11).
     - DNS: 1 IPv4, 0 IPv6.
     - TCP 443 por IPv4: 5 ms.
     - TLS por IPv4: 30 ms.
@@ -25157,3 +25157,955 @@ verde; `/api/health` responde 1.334.5.
 **Pendiente:** medir en producción, con Brave y en solo lectura, la lectura completa y la parcial (bytes y ms), lejos
 del deploy, y en la misma sesión las 4 pestañas de ORLANT que salieron lentas en frío (Total tráfico, Agendamiento,
 Tipificación y Salida).
+
+---
+
+## 09/12/2026 (miércoles), 11:15: código de la réplica de MOBILIZE quitado (#1114, v1.334.6) y medición en producción
+
+**Pedido.** Edwin autorizó el 09/12 (transmitido por escrito por el usuario) quitar el código de la réplica «MOBILIZE
+PRUEBAS API». Mobilize real no se toca y sigue igual (00:05, 7:00 y 13:00). No se borran tablas ni datos. Las
+variables de SSM que queden sin uso se listan y no se borran.
+
+**Réplica frente a MOBILIZE real.**
+- **Réplica (sale):** las migraciones de `server/db.js`: crear (W1, solo la usaban las pruebas), retirar (W9) y
+  `borrarReplicaMobilizeApi` (W10, revisaba en cada arranque si la fila seguía); `server/borrar-replica-mobilize.js`;
+  `server/inventario-replica-mobilize.js` y su ruta `GET /api/wolkvox/replica-mobilize/inventario`; el respaldo de
+  Eficacia por `replicaDe` (solo MOBILIZE tiene códigos, así que solo servía a la réplica); y `puntualidad.guardarResumen`
+  (login por la API `agent_7`). Además, `leerInterruptor` sin nombre leía `WOLKVOX_AUTO_ACTIVO`, el interruptor de la
+  réplica; ahora da «apagado».
+- **MOBILIZE real (igual):** el destino `real` de `server/wolkvox-destinos.js`, `correrReal` con `WOLKVOX_REAL_ACTIVO` y
+  `WOLKVOX_REAL_MODULOS`, su panel de Wolkvox y sus módulos. `replicaDe` y las campañas internas siguen: las usan las
+  réplicas de ORLANT y Aurora.
+- **Pantallas y Admin:** solo quedaban comentarios (la W10 ya había quitado lo visible).
+
+**Producción antes de quitarlo** (Brave, solo lectura, sesión iniciada a mano por el usuario, 10:58–10:59):
+- Inventario: la réplica no existe; 0 filas en sus tablas, 0 logins de agentes de la operación MOBILIZE, 0 asesoras y 0
+  usuarios con permiso. El Historial la nombra 176 veces (auditoría, no se toca).
+- Recorrido de MOBILIZE (todas sus pestañas), su panel de Wolkvox (última corrida: 09/12 07:01, ok), la Malla (la
+  réplica ya no sale en las campañas) y el Centro de cargas: 0 avisos «No se pudo cargar», 0 respuestas con error y 0
+  escrituras. El aviso no venía de la réplica; los 13 `catch` vacíos de `dashboard-generic.js` (§ 3, punto 3 de
+  `docs/pendientes.md`) siguen esperando el OK del usuario.
+
+**Lo que queda sin uso (no se borra):** las marcas de las migraciones W1, W9 y W10; las filas del Historial; el respaldo
+`antes-de-borrar/` del 26/11 en el disco de datos; las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` (siguen
+porque las usa la puntualidad por archivo de SURA). ⛔ En SSM: `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS`,
+`WOLKVOX_LOGIN_ACTIVO` y, si existen, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`. Borrarlas lo decide el
+usuario.
+
+**Pruebas.**
+- Nueva `server/tests/quitar-replica-mobilize-09dic.test.js` (6):
+  - la app ya no trae el código, los módulos ni la ruta de la réplica (404 al administrador);
+  - el MOBILIZE real corre a las 00:05, 7:00 y 13:00 (franjas `… 00 real`, `… 07 real` y `… 13 real`) y no a las
+    00:04, 9:00, 12:59 ni 22:00;
+  - los interruptores viejos no encienden nada;
+  - la Eficacia de MOBILIZE sigue igual;
+  - `replicaDe` sigue para las réplicas de ORLANT y Aurora.
+- Las pruebas que usaban la réplica como campaña interna de ejemplo (W1, malla E2 y M1, puntualidad 363) la arman con
+  `server/tests/fixture-campana-interna.js`, solo en la base temporal.
+- Borradas: W10, W10a y A10 (probaban justo el código que sale; lo genérico de A10 pasó a la prueba nueva).
+- Suite del servidor: 4.006 de 4.007 pasan, 1 omitida (SURA byte a byte).
+
+**Medición en producción** (Brave, solo lectura, 10:57, lejos del deploy de #1112; 0 escrituras):
+- Gestión STA, primera apertura (lectura completa): 8.282,7 KB de JSON, 378 KB por la red, 423 ms de servidor y 851 ms
+  en el navegador. Volver a abrir (parcial, 3 veces): 7,9 KB, 2 KB por la red, ~90 ms de servidor y ~160 ms en el
+  navegador.
+- ORLANT (ms del navegador · ms de servidor; antes = 9:03, ahora = 10:57):
+
+| Pestaña | Fría antes | Fría ahora | Tibia antes | Tibia ahora |
+| --- | --- | --- | --- | --- |
+| Abrir el tablero | 974 · 295 | 835 · 178 | 914 · 165 | 1.323 · 706 |
+| Total tráfico | 1.747 · 1.703 | 269 · 224 | 127 · 83 | 259 · 220 |
+| Agendamiento | 1.522 · 1.394 | 468 · 315 | 119 · 82 | 145 · 97 |
+| Tipificación | 1.273 · 1.134 | 816 · 478 | 129 · 85 | 1.168 · 1.145 |
+| Salida | 1.249 · 1.116 | 1.018 · 763 | 113 · 83 | 232 · 200 |
+
+- En fría, las 4 pestañas lentas bajaron. En tibia, Tipificación y la apertura subieron. A las 10:57 había usuarios
+  trabajando; la causa no está confirmada (puede ser que sus cambios vacíen la caché de datos). Volver a medir en otra
+  hora antes de tocar nada.
+
+---
+
+## 09/12/2026 (miércoles), 11:30: las metas de Calidad se ponen solas (#1115, v1.335.0)
+
+**Pedido.** Edwin decidió el 09/12 (transmitido por escrito por el usuario) que las metas de Calidad se pongan solas,
+porque nadie las estaba configurando: una meta por campaña, igual para todos sus asesores, 85 %, editable por un
+administrador en Admin › Metas Calidad. Una meta puesta a mano para un asesor siempre gana. No se borra ni se pisa
+ninguna meta. No se escriben metas en producción sin OK del usuario.
+
+**Cómo funcionaba.** «Cumplimiento individual» (Calidad › Reportes) salía de `GET /metas/cumplimiento`: por cada
+evaluador (CALIDAD o SUPERVISOR) del cronograma (`cronograma_metas`), los monitoreos que hizo en el mes contra su meta en
+cantidad (`metaGrupal`). El cronograma estaba vacío en todas las campañas, así que la gráfica decía «Sin metas
+programadas» (anotado el 04/12). El modelo de Edwin es otro: una meta de NOTA por asesor. Se le preguntó al usuario y
+eligió «Nota por asesor» (el cronograma de evaluadores se queda y sale solo si existe) y «Promedio contra meta» (cumple
+si la nota promedio del mes es igual o mayor que la meta).
+
+**Qué cambió.**
+- **Servidor:**
+  - `server/calidad-meta-nota.js`: 85 % es una constante del código, así que ni el deploy ni el arranque escriben una
+    meta. Dos tablas nuevas, solo `IF NOT EXISTS`: `calidad_meta_nota_campana` (la cambia un administrador) y
+    `calidad_meta_nota_asesor` (puesta a mano; se busca por la clave de nombre de la Fase 361).
+  - Rutas:
+    - `GET /calidad/meta-nota`, con acceso por campaña. La cuenta de cliente no recibe nombres si su campaña no se
+      los muestra.
+    - Solo para el administrador: `GET /calidad/meta-nota/admin` (con `?campana=`, los nombres para sugerir), `PUT
+      /calidad/meta-nota/campana`, `PUT /calidad/meta-nota/asesor` y `DELETE /calidad/meta-nota/asesor/:id`.
+  - La meta va de 1 a 100, con un decimal y acepta coma. Cada cambio queda en el Historial (`META_NOTA`,
+    `META_NOTA_ASESOR` y `META_NOTA_ASESOR_DEL`).
+- **Navegador:**
+  - `public/js/calidad-meta-nota-logic.js` calcula, por asesor, la nota promedio del mes (la misma del resumen por
+    asesor), su meta y de dónde sale (puesta a mano, de la campaña o por defecto) y si cumple.
+  - **Calidad › Reportes:** torta «Asesores que cumplen la meta de nota», barras por asesor con la meta (línea
+    punteada) y tabla de detalle. Con «Todos los meses» se ve el último mes con monitoreos.
+  - **Tarjetas del módulo:** «Asesores que cumplen la meta de nota» y «Meta de nota de la campaña».
+  - **Cronograma de evaluadores:** sus tarjetas y su tabla salen solo si alguien lo programó.
+  - **Excel general:** suma el bloque por asesor.
+  - **Admin › Metas Calidad › «Meta de nota»:** la meta de cada campaña y las metas puestas a mano, con «Quitar» y
+    confirmación.
+
+**Pruebas.**
+- `server/tests/calidad-meta-nota-09dic.test.js` (6), con datos inventados:
+  - leer no escribe;
+  - ORLANT, MOBILIZE, CLINICA AURORA y SURA dejan de salir vacíos sin configurar nada (el cronograma sigue vacío);
+  - un administrador cambia la de la campaña y la de un asesor, y la del asesor gana aunque después cambie la de la
+    campaña;
+  - el cronograma que ya existía no cambia;
+  - permisos (CALIDAD, cliente y asesor: 403) y valores inválidos.
+- Matriz de acceso (Fase 118) con las rutas nuevas, en los 10 roles.
+- Verificación visual local (Brave + Playwright, base nueva con datos inventados, `createApp().listen`, nunca
+  `start()`):
+  - las 4 campañas muestran tabla, barras y torta;
+  - a 1440, 768 y 375 px, sin desbordar la página;
+  - poner 90 % en ORLANT y 80 % a mano a una asesora se refleja en Reportes;
+  - 0 errores de consola y 0 respuestas con error.
+
+**#1114 en producción (anotado con #1115).** Mergeado a las 11:06 con `--match-head-commit`; CI y deploy en verde a las
+11:12 (`/api/health`: 1.334.6). En solo lectura, `/api/wolkvox/estado?campana=MOBILIZE` sigue con 00:05, 7:00 y 13:00,
+`WOLKVOX_REAL_ACTIVO`, `WOLKVOX_REAL_MODULOS` y los mismos módulos; su última corrida es la de las 07:01 (bien). Falta
+ver en el Historial la corrida de las 13:00, la primera después del deploy.
+
+---
+
+## 09/12/2026 (miércoles), 12:00: aviso «No se pudo cargar» con Reintentar (#1116, v1.335.1)
+
+**Pedido.** El usuario dio el OK al pendiente § 3.3: las pestañas que decían «sin datos» cuando la API fallaba deben
+mostrar un aviso claro de error de carga («No se pudo cargar, intenta de nuevo») con un botón Reintentar, distinto del
+«sin datos» real, sin cambiar datos ni números.
+
+**Causa.**
+- Los paneles atrapaban el error y seguían con una lista vacía, así que caían en su propio «Sin datos».
+- Las listas de meses (`/opciones`) y los datos de tráfico guardaban ese vacío en su memoria. El panel seguía diciendo
+  «Sin datos» hasta cerrar el tablero.
+
+**Qué cambió.**
+- **Ayudas nuevas** en `public/js/dashboard-generic.js`:
+  - `gdErrorCargaHtml`, `gdErrorCargaCardHtml` y `gdMostrarErrorCarga` dibujan el aviso (`role="alert"`, colores
+    `--c-danger-*` y botón de 44 px);
+  - `gdReintentarPanel(i)` vuelve a dibujar solo ese panel.
+- **13 paneles:** tráfico (llamadas y WhatsApp), Total tráfico, Agendas, Ranking, Efectividad de citas, Inasistencia
+  (por mes y por especialidad), Tipificación, Salida, Llamadas únicas y Llamadas de salida.
+  - En un fallo, devuelven `error: true` sin guardarlo en memoria y muestran el aviso.
+  - El «Sin datos» real no cambió.
+- **Exportar:** `_gdAvisoErrorExport` deja «No se pudo cargar, intenta de nuevo (vuelve a exportar)» en la hoja.
+
+**Pruebas.** `server/tests/aviso-error-carga-09dic.test.js` (19, en `vm`, con la API fallando o vacía). Revisión
+visual local en Brave a 1440, 768 y 375 px, con fallas simuladas solo en local: 0 errores, sin desbordes, y
+Reintentar vuelve a cargar.
+
+---
+
+## 09/12/2026 (miércoles), 12:10: malla de turnos del equipo de Calidad (v1.336.0)
+
+**Pedido.** Edwin (09/12, urgente) quiere armar desde su cuenta la malla de turnos del equipo de Calidad, desde el 5
+de diciembre, y que cada persona de Calidad vea la suya al entrar. Sin cambiar las mallas existentes. No se crean
+personas ni turnos en producción (los carga Edwin).
+
+**Cómo era.**
+- La malla (Fase 358) es por campaña del registro: `server/malla.js` (`puedeEditar`, `puedeLeer`, `campanasDe`,
+  `asesorasDe`).
+- La editan el ADMIN y el SUPERVISOR de la campaña, y la lee REPORTES.
+- Sus integrantes son las asesoras (rol ASESOR con `asesorCampana`). `GET /malla/mia` respondía solo a la asesora.
+
+**Qué cambió.**
+- **Servidor:**
+  - `EQUIPO_CALIDAD = 'Equipo Calidad'`, una entrada más de la malla, no del registro: la editan y la leen solo el
+    administrador; `campanasDe` la agrega al final y `asesorasDe` da los usuarios activos con rol CALIDAD;
+  - `GET /malla/mia` también responde a la persona de Calidad, con su turno del equipo;
+  - las campañas siguen con sus mismas reglas.
+- **Pantalla:**
+  - botón «Mi malla» en la barra del módulo de Calidad (solo rol CALIDAD; entran directo ahí);
+  - tarjeta «Mi malla» en su inicio y ventana `modal-malla-mia` con la misma vista de la asesora;
+  - en el equipo, la lista dice «Personas de Calidad».
+
+**Pruebas.**
+- `server/tests/malla-equipo-calidad-09dic.test.js` (6):
+  - quién ve y edita el equipo;
+  - integrantes (solo CALIDAD activos);
+  - armar, asignar y copiar;
+  - «Mi malla» de cada persona, sin ver a otras;
+  - la asesora y el supervisor de campaña siguen igual;
+  - la pantalla.
+- Ajustada la tarjeta de CALIDAD en `fase357b-menu-unico`.
+- Suite: 4.038 de 4.039 (1 omitida).
+- Revisión local en Brave a 1440, 768 y 375 px, con datos inventados: 0 errores, sin desbordes.
+
+**#1117 en producción.** CI verde a las 12:09; mergeado a las 12:10 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 12:30: Talento humano con el logo y sin la barra de arriba (v1.337.0)
+
+**Pedido de Edwin (09/12).** En Gestión humana (Talento humano):
+- quitar el encabezado de arriba que repite «InConexion · Módulo de gestión humana»;
+- poner el logo de InConexion con la tipografía de la marca;
+- quitar una «X» que no lleva a ninguna parte, o pasar su función al lugar correcto.
+
+**Decisiones del usuario (AskUserQuestion).**
+- La «X» era la de la barra blanca de SinCo arriba («Talento humano … ×»), que hacía lo mismo que «⌂ Menú principal».
+  Se quitan la barra entera y la «X».
+- El logo es el oficial (`public/img/marca/logo-horizontal-blanco.png`). En `public/` no había ninguna «O» con
+  degradado; el degradado solo estaba en el texto del HTML original de Edwin.
+
+**Qué cambió.**
+- **En el generador** (`scripts/gestion-humana/generar-talento-humano.js`, no se edita el HTML a mano):
+  - el logo reemplaza `<b>InConexion</b>` en el menú;
+  - sale el `eyebrow` «InConexion · Gestión Humana» del Panel;
+  - la hoja suma `CSS_MARCA`: Quicksand de `public/fonts` y el tamaño del logo.
+- **SinCo:** `#th-overlay` sin `th-barra` ni `tk-cerrar`, con un `h3` solo para el lector de pantalla.
+- **El aviso de soportes** (S3 apagado) pasó del `th-aviso` de la barra al pie del menú de la app
+  (`talento-humano-api.js`).
+
+**Pruebas.**
+- `server/tests/gh-logo-sin-barra-09dic.test.js` (5).
+- `faseGH3`, ajustada: el aviso ya no vive en `index.html`.
+- Revisión local en Brave a 1440, 768 y 375 px: 0 errores, sin desbordes.
+
+**#1118 en producción.** CI verde a las 12:22; mergeado a las 12:22 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 12:35: Inventario de sistemas con el logo (v1.338.0)
+
+**Pedido de Edwin (09/12).** En el Inventario de sistemas:
+- quitar el encabezado y el texto de arriba;
+- dejar como título «Inventario Sistemas»;
+- poner el logo de InConexion en un lugar visible.
+
+Regla nueva: todos los módulos llevan el logo de la empresa. Se revisaron los que no lo tienen; quedan anotados en
+`docs/pendientes.md`, sin cambiarlos.
+
+**Decisión del usuario.** Salen la barra blanca de SinCo («Inventario de sistemas ×») y el texto «Resumen del
+inventario…» del Panel general. Se usa el logo oficial (`public/img/marca/logo-horizontal-blanco.png`).
+
+**Qué cambió** (en `scripts/gestion-humana/generar-inventario.js`, regenerado con el HTML de Edwin; nunca se lee ni se
+imprime su plantilla de datos):
+- `<main id="view">` va dentro de `.sinco-col`, con un `header.sinco-marca` (logo y `<h1>Inventario Sistemas</h1>`)
+  que se ve en todas las vistas;
+- el menú lateral lleva el logo;
+- `header('Panel general','',…)`, con `.hdesc:empty` oculto;
+- `CSS_MARCA`: Quicksand y el diseño en el celular;
+- `#is-overlay` sin barra, con un `h3` solo para el lector de pantalla.
+
+**Pruebas.** `server/tests/inventario-logo-09dic.test.js` (6). Revisión local en Brave a 1440, 768 y 375 px: 0
+errores, sin desbordes.
+
+**#1119 en producción.** CI verde a las 12:34; mergeado a las 12:34 y desplegado a las 12:39 (`/api/health`:
+1.338.0). En producción, solo lectura, la malla ofrece «Equipo Calidad» al administrador con 3 personas de Calidad y
+ningún grupo creado.
+
+---
+
+## 09/12/2026 (miércoles), 13:00: el logo de InConexion en todos los módulos (v1.339.0)
+
+**Pedido.** OK del usuario: poner el logo de InConexion, como en Talento humano y en el Inventario, en los 9 módulos
+anotados sin logo. Un solo PR, sin cambiar funciones ni datos, y sin editar el HTML de Edwin de Gestión STA.
+
+**Qué cambió** (`public/index.html` y `public/css/styles.css`):
+- `img.mod-logo` (`logo-horizontal-blanco`), antes del título, en las cabeceras oscuras:
+  - Calidad, Centro de cargas, Gestión STA, ORLANT · Tablero nuevo, Equidad y Gerencia;
+  - Supervisión individual.
+- En las ventanas claras (Malla de turnos, Mi malla y Sugerencias / Tickets), `span.mod-logo-claro` con el logo de
+  color y el blanco para el tema oscuro.
+- 130 px de ancho (110 px a 768 px o menos).
+- Gestión STA: el logo va en la cabecera de SinCo (`#sta-overlay`), así que el HTML de Edwin no se tocó.
+
+**Pruebas.** `server/tests/logo-modulos-09dic.test.js` (3). Revisión local en Brave a 1440, 768 y 375 px, con Malla y
+Tickets también en tema oscuro: los 10 logos visibles y cargados, dentro de la pantalla, y 0 errores.
+
+**#1120 en producción.** CI verde a las 13:00; mergeado a las 13:21 con `--match-head-commit`, fuera de 12:40–13:20.
+Desplegado a las 13:28 (`/api/health`: 1.339.0; 10 logos en el `index.html` servido).
+
+---
+
+## 09/12/2026 (miércoles), 14:40: HLM real por API, APAGADO (v1.340.0)
+
+**Pedido del usuario.** Conectar Hospital La María a la API como la Aurora real, con los skills 4316 (Sede 33) y 4032
+(Castilla), nunca `skill_7`. Implementar con `ACTIVO=0`; ⛔ antes de cualquier consulta real.
+
+**SSM y firewall.** El usuario creó en SSM, con la convención de Aurora:
+- `WOLKVOX_HLM_TOKEN` (SecureString);
+- `WOLKVOX_HLM_SERVIDOR` (`wv0063`);
+- `WOLKVOX_HLM_REAL_ACTIVO=0`;
+- `WOLKVOX_HLM_REAL_MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`.
+
+También agregó la IP del servidor en el firewall de Wolkvox de HLM (operación `inconexion-hospital-lamaria`).
+
+**Decisiones del usuario (09/12):**
+- las colas de WhatsApp de cada sede, en una lista que arranca vacía, hasta que Edwin las diga;
+- en la Tipificación de llamadas, solo la entrada del skill de la sede, de todos los agentes; la salida, pendiente.
+
+**Qué cambió:**
+- **`wolkvox-destinos.js`:** destinos `hlm_castilla` y `hlm_sede33`, con la operación `HLM` y el reloj de la Aurora
+  real. Usan `sufijo403` (un 403 para las dos sedes) y `SEDES_HLM` (códigos por sede).
+- **`wolkvox-hlm.js`:** decide la sede por `skill_id`, con el mapa id → nombre de `skill_1`.
+- **`wolkvox-auto.js`:** filtra el Flujo por sede y programa las dos sedes a las 7:00, después del ORLANT real y de la
+  Aurora real.
+- **`wolkvox-modulos.js`:** en `cdr`, solo la entrada de la sede. `whatsapp` y `whatsapp_nivel` no consultan sin
+  colas.
+- **Rutas y pantalla:** panel de Wolkvox de cada sede (`wolkvox.js`, `routes/wolkvox.js`, `wolkvox-prueba.js`), con
+  `skill_7` rechazado en «Probar».
+- **`CLAUDE.md`:** la excepción escrita.
+- **Plan:** `docs/plan-hlm-real-api.md`.
+
+**Pruebas.** `server/tests/hlm-real-api-09dic.test.js` (10), con Wolkvox falso:
+- apagada: 0 consultas;
+- noviembre: 0 consultas;
+- el 02/12: 4 consultas (Castilla y después Sede 33), cada una con su skill;
+- sin salida, sin datos sensibles y sin `skill_7`;
+- un 403 para las dos sedes.
+
+Se ajustaron 5 pruebas viejas que listan los destinos.
+
+**#1121 en producción.** CI verde a las 14:45; mergeado a las 14:50 con `--match-head-commit`.
+
+---
+
+## 09/12/2026 (miércoles), 15:10: Calidad, «Canal auditado» (v1.341.0)
+
+**Pedido de Edwin.** En TODAS las plantillas de Calidad, un campo obligatorio «Canal auditado» (WhatsApp, Llamada o
+Correo), guardado en cada monitoreo y visible o filtrable en los reportes. Los monitoreos viejos, «Sin dato», sin
+modificarlos.
+
+**Qué cambió:**
+- **Base:** columna nueva `monitoreos.canalAuditado`, nullable y sin valor por defecto (migración
+  `canal_auditado_09dic_v1`). La columna `canal` de siempre no cambia y, en los nuevos, sigue al canal auditado (los
+  conteos por canal siguen igual).
+- **Servidor:** `canalAuditado` en crear, editar (no se borra si no viene) y carga masiva (del archivo), y en la
+  lista (`null` = «Sin dato»).
+- **Formulario:** `cc2CamposDe` agrega «Canal auditado» a toda plantilla que no lo trae, sin tocar la plantilla
+  guardada. El campo es un `select` obligatorio, sin valor por defecto, y no se guarda sin él. Uno de antes se edita
+  eligiendo su canal.
+- **Historial de Monitoreos y Supervisión individual:** columna «Canal auditado» («Sin dato» en gris e itálica) y
+  filtro (Todos, Llamada, WhatsApp, Correo, Sin dato).
+
+**Pruebas.**
+- `server/tests/calidad-canal-auditado-09dic.test.js` (5); se ajustaron 6 pruebas viejas.
+- Revisión local en Brave a 1440, 768 y 375 px:
+  - el `select` es obligatorio y tiene 44 px de alto;
+  - sin canal no guarda y lo dice;
+  - el filtro funciona;
+  - 0 errores y sin desbordes.
+
+**#1122 en producción.** CI verde a las 15:03; mergeado con `--match-head-commit`; deploy OK (v1.341.0).
+
+---
+
+## 09/12/2026 (miércoles), 15:50: HLM, prueba de un día sin encender (v1.342.0)
+
+**Pedido del usuario.** OK a la primera consulta real de HLM: UN día hábil de diciembre ya cargado a mano (07/12),
+primero Castilla y luego Sede 33, con respaldo, comparado con la carga manual. **Sin `ACTIVO=1`.**
+
+**Problema.** El «Ejecutar ahora» de v1.340.0 solo aceptaba meses cerrados (o el mes en curso completo hasta ayer) y
+exigía `WOLKVOX_HLM_REAL_ACTIVO=1`.
+
+**Decisión del usuario:** un parámetro de un día. Qué cambió:
+- La ruta acepta `dia` (sola, sin `mes`, `desde` ni `hasta`): un día de este mes, hasta ayer, solo para las sedes de
+  HLM (`pruebaDia` del destino).
+- `ejecutarAhora` no lee el interruptor: exige `WOLKVOX_HLM_PRUEBA_DIA` (leído fresco de SSM) igual a ese día. Si no,
+  responde 409 `sin_prueba_dia` y no consulta.
+- `planDe` arma el plan de ese único día; todos los módulos usan el mismo plan.
+- El programador no cambió: sin `ACTIVO=1`, nada.
+
+**Pruebas.** `server/tests/hlm-prueba-dia-09dic.test.js` (7), con Wolkvox falso:
+- solo ese día de la sede, 2 consultas, con respaldo, sin WhatsApp ni `skill_7`;
+- otro día y la otra sede, sin tocar;
+- sin el parámetro o con otro día, 0 consultas;
+- el programador sigue apagado;
+- la ruta rechaza hoy, el día junto con `mes` y otra campaña.
+
+**#1123 en producción.** CI verde a las 15:35. El usuario re-subió el token de HLM (el primero tenía un salto de
+línea interno: «configurado: no») y se relanzó el deploy a las 15:47. Después, las dos sedes dicen «configurado: sí».
+
+**Prueba del 07/12 (opción B: diciembre no tenía nada cargado a mano para comparar).**
+- Castilla (15:49) y Sede 33 (15:59): 2 consultas cada una, con respaldo, sin WhatsApp ni `skill_7`.
+- Castilla: 461 recibidas, 276 contestadas, 185 abandonadas, **ASA vacío**, AHT 209.
+- Sede 33: 83 recibidas, 82 contestadas, 1 abandonada, ASA 7,83, AHT 138.
+- 428 llamadas de salida fuera, sin sede.
+
+---
+
+## 09/12/2026 (miércoles), 16:20: diagnóstico del ASA vacío (v1.342.1; sale como v1.347.2)
+
+Con `asa` en un formato que el lector no acepta, `convertirFila` lo deja vacío; nunca lo inventa. Para saber cuál es el
+formato sin ver valores, «Probar» de `skill_1` devuelve `formasTiempos`: la forma de `asa` y `ata` de cada skill
+(dígitos como «9», letras como «x»), máximo 50 filas.
+
+**Pruebas.** `server/tests/hlm-asa-forma-09dic.test.js` (2).
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 1 — Tráfico inbound de llamadas (v1.343.0)
+
+**Pedido del usuario.** Edwin entregó `Plataforma_Llamadas_Orlant.html` (fuera del repo; trae datos reales embebidos:
+no se copió ni se imprimió, solo se leyó su estructura y sus fórmulas). Construir el «ORLANT nuevo» igual en contenido
+y cálculos, con nuestro diseño, y un botón «Nuevo» en el ORLANT actual para los mismos roles (cliente incluido). Plan
+aprobado por el usuario el 10/12, con estas decisiones:
+- Ocupación: la de la plataforma (Σ ocupado ÷ Σ base, aprobada por Edwin el 03/12).
+- TMO (AHT del CDR), talk (`inbound` + «otro») y festivos (se muestran como llegan): lo nuestro, hasta que Edwin diga otra cosa.
+- ACW: guardarlo desde hoy en la corrida de las 7:00, sin consultas extra. ⛔ Sin el histórico (unas 105 consultas).
+- Fuera por ahora: confirmaciones (HistIVR), inasistencia por día, anticipación de agendas, Administrativo y Cargar datos.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` + `GET /api/orlant/nuevo/datos` (solo lectura; permiso = `campaignAccess(ORLANT)`, como
+  abrir el tablero; la cuenta de cliente recibe «Asesor N» con un solo mapa para todo el tablero). Trae:
+  - Flujo de los 3 skills de entrada (`skillFlujoOrlant`);
+  - CDR de entrada agrupado por skill, día y tipificación (todo menos `outbound_ma`: `inbound` + «otro»);
+  - ocupación por asesor y día, y agendas por día, línea y asesor.
+- `server/ocupacion.js`: `wolkvox_ocupacion` (y su respaldo) guardan además `acwSeg` (`acw_time`) y `llamadas`
+  (`calls`) de la misma respuesta de `agent_1`. Los días de antes quedan en NULL (sin dato, nunca 0).
+- `public/js/orlant-nuevo-logic.js` (cálculos del HTML, probados en Node) y `public/js/orlant-nuevo.js` +
+  `public/css/orlant-nuevo.css` (solo tokens).
+  - Filtros (línea, año, meses, día, desde, hasta) y botones rápidos (Todas / 3P / General = General + Régimen).
+  - 9 tarjetas con meta y «Cumple / No cumple» en texto; clic = indicador por día (total o por línea, % o cantidad).
+  - Flujo (entrantes y atendidas + NS 20 s con la meta), tabla por día y línea ordenable con Excel.
+  - «Ver más»: motivos (10 primeros + «Otros»), ACW promedio y talk promedio.
+  - Un dato que no llegó no pesa como 0 en los promedios.
+- Botón «Nuevo» (`gd-nuevo-btn`) en la cabecera del tablero, solo en ORLANT. El ORLANT de siempre no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f1.test.js` (9), con datos inventados: ACW y llamadas de `agent_1` (y el
+respaldo), los 3 skills y la entrada `inbound` + «otro», seudónimos del cliente, permisos (admin y cliente 200, sin
+ORLANT 403, sin sesión 401), fórmulas del HTML, filtros, botón y CSS sin colores. Se ajustaron la matriz de acceso
+(Fase 118) y el conteo de logos (11 módulos). Suite completa en verde. Revisión local en Brave (base temporal, datos
+inventados) a 1440 claro y oscuro y 375 px: sin errores de JavaScript.
+
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 2 — canal WhatsApp (v1.344.0)
+
+**Cierre de la fase 1.** PR #1125 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `99627050`) y desplegado: `/api/health` responde 1.343.0. Revisión en producción sin
+sesión ni datos: la página trae el botón `gd-nuevo-btn`, `js/orlant-nuevo.js` responde 200 y
+`GET /api/orlant/nuevo/datos` sin sesión responde 401.
+
+**Pedido.** Fase 2 del plan aprobado por el usuario el 10/12: el canal WhatsApp del HTML de Edwin, con datos reales.
+Sin consultas nuevas a Wolkvox y sin datos nuevos guardados.
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js` (`GET /api/orlant/nuevo/datos`) suma el WhatsApp de entrada:
+  - Tráfico por cola y día (`trafico_whatsapp`). Una fila de varios días (carga manual por mes) no se puede repartir
+    por día: no entra y la pantalla dice qué meses (`wppSoloMes`).
+  - Tiempo hasta contestar por cola y día (`whatsapp_tiempos`, ANSWER_TIME de `skill_10`): hasta 180 s, hasta 300 s y
+    más.
+  - CDR de WhatsApp de entrada (`tipificaciones`, canal WHATSAPP; colas que dicen WHATSAPP, sin Confirmaciones ni la
+    salida) y sus agendas por asesor (sin «---»).
+  - TMO por cola y día, y la ocupación de WhatsApp de la plataforma (decisión del usuario del 07/12).
+- **TMO y «chats abiertos al mismo tiempo» sin consultas nuevas.** El tiempo de cada chat con el asesor ya se guarda
+  para la ocupación (`wolkvox_ocupacion_chats`: asesor, inicio y cierre, de `chat_1`), pero sin cola. La cola está en la
+  tipificación del mismo chat, que sale de la misma descarga. Se cruzan por asesor y hora de cierre (±1 s), y cada
+  tipificación se usa una vez. Las dos tablas tienen AUTOINCREMENT, así que el cálculo guardado en memoria se
+  recalcula con cada carga. La pantalla dice cuántos chats cruzan. Diferencias con el HTML de Edwin:
+  - el inicio de cada chat se corta en su apertura, como en la ocupación;
+  - «24 h o más» se mide con el tiempo con el asesor;
+  - un chat sin tipificación que cruce no entra.
+- `GET /api/orlant/nuevo/simultaneos?colas=A|B`: mismo permiso que el tablero, solo lectura, hasta 20 colas; las que no
+  tienen chats no suman.
+  - Por asesor y día: chats × tiempo, tiempo con al menos un chat abierto y máximo.
+  - Corta a medianoche; en el mismo segundo, el que cierra va antes del que abre.
+  - Mismos «Asesor N» que `datos`.
+- Pantalla:
+  - botones «Llamadas / WhatsApp»: cada canal recuerda sus colas, y un indicador que no existe en el otro canal se
+    cierra;
+  - 9 tarjetas de WhatsApp;
+  - flujo sin línea de NS (al pasar el mouse, abandonados y tiempos de 0–3, 3–5 y más de 5 min);
+  - tiempo de respuesta por día (en % o cantidad, total o por cola), TMO y ocupación por asesor;
+  - tabla y Excel por cola;
+  - «Ver más»: motivos de atención (sin Confirmaciones) y chats al mismo tiempo (por día o mes y por asesor, con
+    tabla);
+  - sin botones rápidos en WhatsApp, como el HTML.
+- Motivos como el HTML: «_» se muestra como espacio y «-» o «---» como «Sin tipificar» (también en llamadas). En la
+  vista por línea o cola no se dibuja una línea sin ningún dato.
+
+**Pruebas.** `server/tests/orlant-nuevo-f2.test.js` (9), con datos inventados:
+- filas por día y meses que solo tienen el total;
+- cortes de 180, 181, 300 y 301 s;
+- CDR sin Confirmaciones ni salida, y agendas sin «---»;
+- cruce exacto y a 1 s (el chat de salida no entra) y chats de 24 h o más fuera;
+- chats al mismo tiempo: promedio, máximo, corte a medianoche y colas elegidas;
+- los mismos seudónimos en `datos` y `simultaneos`;
+- permisos de la ruta: admin y cliente 200, sin ORLANT 403, sin sesión 401, 21 colas 400;
+- cálculos de la pantalla.
+
+La prueba encontró que la cola «WHATSAPP DE SALIDA» contaba como entrada en el TMO; se corrigió. Se ajustaron la
+matriz de acceso (Fase 118) y la prueba de la fase 1 (motivos con espacio). Suite completa: 4094 pruebas, 4093 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en Brave
+(base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 3 — Agendas, Inasistencia y Citas asistidas (v1.345.0)
+
+**Cierre de la fase 2.** PR #1126 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `39891867`) y desplegado: `/api/health` responde 1.344.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/simultaneos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae el
+canal WhatsApp.
+
+**Pedido.** Fase 3 del plan aprobado por el usuario el 10/12: la página «Agendas» del HTML de Edwin y, en «Ver más» de
+llamadas, Inasistencia y Citas asistidas. Quedan fuera por decisión del usuario: confirmaciones (HistIVR), inasistencia
+por día, anticipación de las agendas y Administrativo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/datos` suma, solo de lo que ya se carga:
+  - `agx`: agendas por año, línea y sede, especialidad o entidad. La línea es la del archivo (TIPO DE LINEA). Por día
+    y asesor ya venían en `agd`, con «Asesor N» para el cliente.
+  - `ina`: inasistencia por mes de la cita, total y por sede, especialidad o entidad (T, I, P y C).
+- Sección «Agendas» en el menú de la izquierda (como el HTML, entra con las líneas de llamadas):
+  - botones de línea y año; como en el HTML, los meses y los días no aplican aquí;
+  - citas agendadas, promedio por día y asesores que agendan;
+  - agendas por día o por mes y por asesor, en cantidad o %, con botones 3P / General en cada gráfica;
+  - barras de especialidad, entidades (con su reparto 3P / General) y sede, cada una con sus botones.
+- «Ver más» de llamadas (solo llamadas: al pasar a WhatsApp se cierran):
+  - Inasistencia: %, inasistencias, programadas y canceladas; línea por mes con el promedio; por sede, especialidad y
+    entidad (las entidades se ordenan por cantidad o por %);
+  - Citas asistidas: asistidas, promedio por mes, programadas y asistencia; por sede, especialidad y entidad.
+- Diferencias con el HTML, anotadas en pantalla:
+  - la base de inasistencia es mensual y no trae la línea: muestra todas las líneas, y un día o un rango toman el mes
+    completo;
+  - la línea de las agendas es la del archivo, sin Administrativo: no hay categoría «Particular» ni «Oportunidad
+    promedio» (la anticipación queda fuera);
+  - domingos y festivos se muestran como llegan (decisión del usuario del 10/12).
+- La inasistencia usa la fórmula del HTML: (I + P) ÷ (T + I + P), sin canceladas. La pestaña Inasistencia del ORLANT de
+  siempre divide por el total con canceladas y no cambia.
+
+**Pruebas.** `server/tests/orlant-nuevo-f3.test.js` (7), con datos inventados:
+- agregados por año, línea, sede, especialidad y entidad;
+- tarjetas con las líneas elegidas y gráficas con sus botones (el día de la otra línea queda en 0);
+- la fórmula de inasistencia sin canceladas (21 ÷ 165, no 21 ÷ 175);
+- un día o un rango toman el mes completo;
+- el cliente no recibe nombres;
+- permisos de la ruta, y la sección y las vistas en la pantalla.
+
+Suite completa: 4101 pruebas, 4100 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades. Revisión local en
+Brave (base temporal, datos inventados) a 1440 px claro y oscuro y a 375 px: sin errores de JavaScript ni desborde.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo, fase 4 — Calidad (v1.346.0)
+
+**Cierre de la fase 3.** PR #1127 con CI en verde (Node 24, docker-build y pantallas), mergeado con
+`--match-head-commit` (merge `8fbc2efd`) y desplegado: `/api/health` responde 1.345.0. Revisión en producción sin
+sesión ni datos: `GET /api/orlant/nuevo/datos` sin sesión responde 401 y el `js/orlant-nuevo.js` publicado trae las
+funciones de la fase 3 (`onAgendasHtml`, `_onDibujarIna`).
+
+**Pedido.** Fase 4 del plan aprobado por el usuario el 10/12: «la pestaña de Calidad de ORLANT. Para el cliente, los
+asesores aparecerían con seudónimo, como en Ocupación.» El HTML de Edwin no trae Calidad: es la pestaña Calidad que
+ORLANT ya tiene («Resultado de los monitoreos», `calidad-panel.js`), con el diseño del tablero nuevo.
+
+**Qué se hizo.**
+- `GET /api/orlant/nuevo/calidad` (solo lectura, mismo permiso que `/datos`, `no-store`): los monitoreos de ORLANT y
+  sus plantillas, aparte, para no hacer más pesada la carga del tablero. Mismas reglas que `GET /monitoreos`:
+  - el rol CALIDAD ve solo lo que calificó (su id o, en los viejos sin id, su nombre; Fase 334); el supervisor, el
+    consolidado;
+  - el teléfono nunca sale;
+  - la cuenta de cliente recibe «Asesor N» (el mismo mapa de seudónimos de todo el tablero, que ahora suma los asesores
+    de Calidad) y no recibe el evaluador, las observaciones ni nada de `extras` salvo el tipo de llamada (sin motivo
+    escrito, ID de agente ni cédula).
+- Sección «Calidad» en el menú de la izquierda, con los cálculos de la pestaña (`calidad-equipo-logic.js`):
+  - filtros de plantilla (si hay más de una con monitoreos), mes (por defecto el actual o el último con datos, y
+    «Todos los meses») y asesor (buscador y «Seleccionar todos»);
+  - 4 tarjetas: monitoreos calificados, promedio general (con su clasificación en texto), fallos en ítems críticos y
+    asesores evaluados;
+  - calificación definitiva por asesor y por mes (0–100 %, con las líneas de 90 % y 70 %) y monitoreos por
+    clasificación. La dona usa el semáforo con su texto en la leyenda: es la excepción documentada de la Fase 152, como
+    en la pestaña;
+  - resultado por asesor (▲/▼ frente al promedio del equipo), ítems más afectados (al tocar uno, los asesores) y
+    llamadas con fallas (10 y «Ver más»);
+  - ventanas «Detalle por mes» (el evaluador solo para el equipo), «Resumen por asesor» (al tocar uno, su detalle),
+    «Diccionario» y el monitoreo completo (`caDetalleHtml`), con «Volver a la lista».
+- Un mismo asesor escrito con mayúsculas distintas queda con un solo nombre (el de su monitoreo más reciente): el filtro
+  no lo repite y elegirlo trae todos sus monitoreos. La pestaña Calidad de siempre no cambia.
+- Teclado en las ventanas del tablero (Calidad y «Más indicadores»): Tab y Shift+Tab dan la vuelta dentro de la
+  ventana (el atajo general lo hacía en el tablero entero, que queda detrás); Escape cierra solo la ventana y el foco
+  vuelve al botón que la abrió.
+- A 900 px o menos, las columnas del tablero se encogen con la pantalla (`minmax(0,1fr)`). Con el tercer botón del menú
+  y las tablas de Calidad, a 375 px la página se corría de lado. Por debajo de 600 px, cada desplegable va en su propio
+  renglón, para que su menú quepa.
+
+**Pruebas.** `server/tests/orlant-nuevo-f4.test.js` (7), con datos inventados:
+- el administrador recibe evaluador y observaciones, nunca el teléfono; las plantillas de ORLANT, con la principal
+  primero;
+- el cliente recibe «Asesor N» del mismo mapa que `datos` (con mayúsculas distintas, el mismo seudónimo), sin
+  evaluador, observaciones, motivo, ID de agente, cédula ni teléfono; «Invalid Date» se queda y la pantalla lo muestra
+  «Sin asesor»;
+- el rol CALIDAD ve solo lo suyo y el supervisor, el consolidado;
+- los cálculos de la pestaña, con nombres y con seudónimos: tarjetas, por asesor, ítems, fallas, clasificación, mes por
+  defecto, filtros y plantilla;
+- el motivo de afectación;
+- permisos de la ruta: admin, cliente y CALIDAD 200, sin ORLANT 403, sin sesión 401;
+- la sección en la pantalla y el escape de lo que llega en los datos.
+
+Se ajustaron la matriz de acceso (Fase 118) y la prueba de la fase 3 (secciones del menú). La prueba de la Fase 152
+encontró que la dona pedía el semáforo con un `typeof` que esa prueba no deja: quedó escrita como en la pestaña Calidad.
+Suite completa: 4108 pruebas, 4107 pasan, 0 fallan y 1 omitida. `npm audit`: 0 vulnerabilidades.
+
+Revisión local en Brave (base temporal, datos inventados), a 1440 px claro y oscuro, a 375 px y con la cuenta de
+cliente: 42 comprobaciones pasan. Sin desborde. El único error en la consola es el 403 de `/api/orlant/equidad/hay`, que
+el tablero de ORLANT de siempre ya pide al abrirse con la cuenta de cliente; no viene del tablero nuevo.
+
+---
+
+## 10/12/2026 (jueves): ORLANT nuevo — el cliente ve el nombre real de los asesores (v1.347.0)
+
+**Cierre de la fase 4.**
+- PR #1128 con CI en verde (Node 24, docker-build y pantallas).
+- Mergeado con `--match-head-commit` (merge `310c5b96`), con el CI de `main` y el «Deploy a AWS» en verde.
+- `/api/health` responde 1.346.0.
+- Revisión en producción sin sesión ni datos: `GET /api/orlant/nuevo/calidad` y `GET /api/orlant/nuevo/datos` sin
+  sesión responden 401, y el `js/orlant-nuevo.js` publicado trae la sección Calidad.
+
+**Pedido (cambio del usuario, 10/12).** «En el ORLANT nuevo el cliente SÍ debe ver el nombre real del asesor, no
+«Asesor N», en todas las secciones (llamadas, WhatsApp, agendas, ocupación y Calidad). Lo demás que hoy se le oculta en
+Calidad (evaluador, observaciones, motivo escrito por el equipo, ID de agente, teléfono) sigue oculto. El ORLANT viejo
+no cambia.»
+
+**Qué se hizo.**
+- `server/orlant-nuevo.js`: sale el mapa de seudónimos (`_aliasCliente`). `datos`, `simultaneos` y `calidad` responden
+  a la cuenta de cliente lo mismo que al administrador, con los nombres como se guardaron y sin el campo `seudonimos`.
+- Calidad para el cliente, igual que antes: sin evaluador ni observaciones, y de `extras` solo el tipo de llamada (sin
+  motivo escrito por el equipo, ID de agente ni cédula). El teléfono no sale para nadie, y el rol CALIDAD sigue viendo
+  solo lo suyo.
+- Pantalla: salen las notas «Los asesores se muestran como «Asesor N»».
+- El ORLANT de siempre no cambia: `privacidad-cliente.js` y sus seudónimos siguen en Ocupación, Calidad y las demás
+  pestañas donde estaban.
+
+**Pruebas.** Se cambiaron las de F1 a F4: el cliente recibe lo mismo que el administrador (nombres reales en ocupación,
+agendas, ocupación de WhatsApp, chats al mismo tiempo y Calidad), y Calidad le sigue ocultando evaluador, observaciones,
+motivo, ID de agente, cédula y teléfono. Las rutas, con la cuenta de cliente, traen el nombre real.
+
+PR: #1129 (mergeado).
+
+## 10/12/2026 (jueves): ORLANT — Equidad `/hay` sin 403 para la cuenta cliente (v1.347.1)
+
+**Qué pasaba.** Al abrir el tablero de ORLANT con la cuenta cliente, `GET /api/orlant/equidad/hay` respondía 403
+(la cuenta cliente no ve Equidad mientras la opción `visibleParaCliente` esté apagada). La pantalla ya lo trataba como
+«pestaña oculta», pero el navegador lo mostraba como error en la consola.
+
+**Qué se hizo.** `/hay` responde `{ hay: false }` (200) a quien ve el tablero de ORLANT (administrador o acceso a
+ORLANT) pero no Equidad; no dice si hay citas. Sin acceso a ORLANT sigue el 403, y `/estado` no cambia (403 al
+cliente). Lo que ve el cliente es lo mismo: la pestaña sigue oculta.
+
+**Pruebas.** `lentitud2-04dic-hay-equidad-sta.test.js`: el cliente de ORLANT recibe `200 { hay: false }`, el de otra
+campaña 403 y sin sesión 401; `/estado` del cliente, 403.
+
+PR: #1124 (mergeado; desplegado, 1.347.2 en `/api/health`).
+
+## 10/12/2026 (jueves): HLM — el ASA de Castilla llegaba con coma de miles (v1.347.3)
+
+**«Probar» (1 consulta, OK del usuario).** `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA», con la sesión del
+usuario en Brave: HTTP 200, 5 filas (skills 4015, 4032, 4033, 4085 y 4316). La forma del `asa` (sin valores): 4032
+(LINEA ENTRADA, la de Castilla) y 4033 llegan como «9,999.99»; las demás, «9.99». Nunca `skill_7`.
+
+**Causa.** `aSegundos` solo leía «999.99» o «hh:mm:ss»; con la coma de miles daba NaN y `convertirFila` dejaba el ASA
+vacío (y con él la espera, que sale del ASA).
+
+**Qué se hizo.** `aSegundos` acepta además la coma de miles exacta (`^\d{1,3}(,\d{3})+(\.\d+)?$`); una coma decimal
+(«7,83») u otra forma sigue sin leerse. Vale para todas las operaciones (antes un tiempo de 1.000 s o más quedaba vacío
+en cualquiera). No se volvió a consultar el 07/12: queda vacío hasta una nueva prueba o la corrida de las 7:00.
+
+**Pruebas.** `server/tests/hlm-asa-miles-10dic.test.js` (3).
+
+PR: #1131 (mergeado; desplegado, 1.347.3 en `/api/health`).
+
+## 10/12/2026 (jueves): botón «Nuevo» de ORLANT y aviso de versión nueva (v1.347.4)
+
+**Pedido urgente.** Edwin (ADMIN, id 40) no veía el botón «Nuevo» en ORLANT, ni en su cuenta ni en la del cliente.
+
+**Revisión (código y producción sin sesión, solo lectura).**
+- `onPintarBotonNuevo` solo mira si el tablero es ORLANT: no depende de rol, permiso ni de si es ADMIN maestro o ADMIN.
+  Todos los caminos (tarjeta de cliente, portal del supervisor) abren con `openGenericDashboard`.
+- Caché: `index.html` responde `no-cache`; cada `.js`/`.css` lleva `?v=<BUILD_ID>` (inmutable un año con el ?v= del
+  proceso, 5 min sin él). No hay service worker. Un deploy nuevo SÍ baja el JS nuevo… al recargar.
+- Causa probable: una pestaña abierta desde antes del deploy de la v1.343.0 (10/12 en la mañana) sigue con el JS viejo,
+  que no tiene el botón (la sesión vive en memoria y nadie recarga). Además el botón solo se pintaba al final de la
+  carga de datos del tablero.
+
+**Qué se hizo.**
+- `openGenericDashboard` pinta «Nuevo» apenas sabe el cliente (antes de esperar los datos).
+- `public/js/version-nueva.js`: compara `window.__BUILD_ID__` con `GET /api/health` (sin caché) al abrir un tablero,
+  cada 5 minutos y al volver a la pestaña. Si cambió, aviso fijo arriba (`role="alert"`, no se puede cerrar) con
+  «Recargar ahora». No recarga solo: la sesión vive en memoria y se perdería lo que se esté haciendo.
+- Una pestaña abierta ANTES de este deploy no tiene todavía este aviso: esa vez hay que recargar a mano.
+
+**Pruebas.** `server/tests/version-nueva-10dic.test.js` (4).
+
+PR: #1132 (mergeado a las 13:21, después de la ventana de 12:40–13:20).
+
+## 10/12/2026 (jueves): revisión del ORLANT nuevo en producción (solo lectura) y Agendas con la traducción (v1.347.5)
+
+**Revisión (Brave, sesión del usuario, solo GET; el script bloqueaba cualquier otra petición y no bloqueó ninguna).**
+Noviembre y 1–9 de diciembre contra el ORLANT de siempre: recibidas, contestadas, abandonadas, ASA, TMO, ocupación de
+llamadas y de WhatsApp, total de agendas y Calidad, iguales. NS 20 s (nov 80,6 % contra 78,5 %; dic 75,3 % contra
+66,8 %) e inasistencia (nov 9,43 % contra 7,47 %) cambian por fórmula: el nuevo usa la del HTML de Edwin (NS ponderado
+por recibidas; inasistencia sin canceladas). **Decisión del usuario (10/12): el nuevo se queda con las del HTML; el viejo
+no cambia.** Sin NaN, «undefined» ni errores de consola en 1440 y 375 px; filtros y «Ver más» funcionan. Tiempos: abrir
+1,5 s en frío y 0,9 s en caliente; WhatsApp ~1,3 s por cambio; Agendas y Calidad ~0,5 s.
+
+**Error encontrado.** Agendas mostraba «1 asesor que agenda» y todo como 3P: con la base cruda, el asesor guardado es el
+usuario y la línea no viene en el archivo. **Arreglo (OK del usuario):** `agendasPorDia` y `agendasPor`
+(`server/orlant-nuevo.js`) leen de `AGENDAS_FUENTE` con `agendasWhereClausulas`, la misma traducción de la pestaña
+Agendas (usuario -> asesor, código de entidad -> línea, código de sede -> nombre; el formato anterior, con alias).
+
+**Pruebas.** `server/tests/orlant-nuevo-agendas-cruda-10dic.test.js` (3): asesor y línea traducidos, mismos totales por
+línea que `agendasPorLinea`, asesores que agendan y sede con su nombre.
+
+PR: #1133 (mergeado).
+
+## 10/12/2026 (jueves): ORLANT nuevo — los desplegables se cierran (v1.347.6)
+
+**Qué pasaba (revisión en producción).** Un desplegable que quedaba abierto (por ejemplo «Mes») seguía abierto al volver
+a abrir el tablero, porque su estado (`_on.abiertos`) se guardaba para no cerrarlo mientras se marcan varias casillas.
+
+**Qué se hizo (OK del usuario).** `onCerrarDesplegables` los cierra al cerrar el tablero, al cambiar de sección y al
+tocar fuera de ellos (un clic dentro cierra solo los demás). Mientras se usa, sigue abierto.
+
+**Pruebas.** `server/tests/orlant-nuevo-desplegables-10dic.test.js` (2).
+
+## 10/12/2026 (jueves): ORLANT nuevo como el HTML de Edwin — revisión visual (v1.348.0)
+
+**Pedido (Edwin, por audio, transmitido por escrito por el usuario).** «No quedó bien en lo visual»: gráficas raras o
+deformadas, una «como infinita» y otras mal al inicio; «la visual no se respeta» (las suyas son de una forma y las
+nuestras se ven «muy en 3D»); faltan cosas de la parte de abajo de su HTML y, al bajar, salen cosas que él no puso. El
+ORLANT nuevo debe verse TAL CUAL `Plataforma_Llamadas_Orlant.html` (fuera del repo; no se copió): mismos tipos de
+gráfica, ejes, escalas, orden, tarjetas y tablas. Solo quedan nuestro logo y la paleta. Datos y fórmulas, iguales.
+
+**Comparación (Brave, 1440 px, tema oscuro y claro).** Su HTML en local y el nuestro en un servidor local con datos
+inventados (base y capturas en una carpeta temporal fuera del repo; nada se subió). Diferencias:
+- La «infinita»: el tablero abría con «Mes: Todos» (agosto–diciembre, ~110 días; su HTML trae ~15 días): barras de
+  2–3 px, fechas giradas y números encimados, y gráficas de Chart.js que cambiaban de alto al abrir.
+- La forma: Chart.js con el estilo de la plataforma frente a sus SVG planos. El Flujo no tenía la franja del nivel de
+  servicio arriba (con su escala y la meta del 80 %); los indicadores salían en barras y no como áreas por línea con
+  «Periodo · …»; ocupación y ACW en barras y no como línea por asesor con la franja de la meta o el promedio.
+- Lo de abajo que él no puso: «Detalle por día» (tabla + Excel) debajo de cada vista, el aviso «datos hasta las 7:00»,
+  tablas bajo ocupación, WhatsApp y chats al mismo tiempo, notas, y en Agendas una tarjeta de Año.
+- Lo suyo que faltaba: la ventana grande «Más indicadores» (tarjetas con su resumen y «Próximamente») y la tarjeta «+ Ver
+  más» punteada; filtros en mayúsculas con LIMPIAR; botones de línea; las cifras de arriba de cada vista; «Distribución»
+  con Total y «Ver detalle»; inasistencia por sede, especialidad y entidad con barras; Agendas en una sola tarjeta con
+  los botones 3P y General, «Cantidad / %» y «Por mes».
+
+**Qué se hizo.**
+- `public/js/orlant-nuevo-svg.js` (nuevo): las gráficas de su HTML en SVG (viewBox de 1400 de ancho, ancho 100 %, sin
+  alto fijo): `svFlujo`, `svPanel`, `svPorAsesor`, `svSimAsesor`, `svTalk`, `svAgdDia`, `svLineaPeriodo`, `svTorta`,
+  `svHbars` y `svInaBars`, con sus escalas (`niceUp`, pasos 1–1,5–2–2,5–3–4–5–6–8) y su forma de espaciar las fechas.
+  Con más de 31 días no se escribe un número por punto (sale en el globo al pasar el mouse). Todo texto que llega de los
+  datos va escapado.
+- `public/js/orlant-nuevo.js`: Tráfico inbound y Agendas en su orden y con sus tarjetas; abre en el último mes con datos
+  (y «Limpiar» vuelve a él); el globo de las gráficas y la torta que se resalta con su fila. Calidad (fase 4) sigue
+  igual, con sus gráficas de Chart.js.
+- `public/css/orlant-nuevo.css`: sus medidas (tarjetas de 16 px de radio, rejilla 9 + «Ver más», filtros, letra Segoe
+  UI) con nuestros tokens: su verde de botones y de lo activo = `--acento`; WhatsApp = `--serie-4`; las series,
+  `--serie-N`; el semáforo solo para estados y con texto; metas y promedios, raya gris.
+- La línea de inasistencia muestra los meses del año (la base es mensual: con un solo mes sería un punto) y el periodo
+  elegido va con el punto lleno; si el mes no tiene base, lo dice («se carga por mes») y sugiere elegir otro.
+- Agendas abre con su interruptor «Por mes» encendido cuando el año trae más de 62 días (con agosto a diciembre, la línea
+  por día queda apretada); quien lo apaga la ve por día. El promedio sigue siendo por día.
+- La cabecera queda con el logo, «ORLANT», «Plataforma de llamadas» y los botones de siempre; al bajar, queda encima de
+  los filtros (en el celular se montaban).
+
+**Lo que no se puede igualar sin datos (queda como está).** «Oportunidad promedio» y «Citas particulares» de Agendas, el
+botón «Particular», los códigos de entidad y sede de su Administrativo, la pestaña «Confirmadas / No confirmadas»,
+inasistencia por día (nuestra base es mensual) y la sección Administrativo. Su HTML quita domingos y festivos de
+llamadas y WhatsApp; nuestras fórmulas los cuentan como llegan (decisión de la fase 1), así que la ventana no dice
+«excluye domingos y festivos».
+
+**Pruebas.** `server/tests/orlant-nuevo-visual-10dic.test.js` (9): escalas, eje x, el Flujo con 110 días del mismo
+tamaño y sin números encimados, el último mes por defecto, el orden de Tráfico inbound sin tablas ni Excel, cada
+indicador en SVG con «← Ver flujo», el escape, el CSS sin colores fijos y Agendas «Por mes» con muchos días. `orlant-nuevo-f3` se ajustó a los nombres
+nuevos. Capturas lado a lado en local (fuera del repo).
+
+## ORLANT nuevo: Calidad con las gráficas del HTML de Edwin (v1.349.0, 10/12/2026)
+
+- Se había empezado a quitar Calidad (el HTML de Edwin no la tiene); el usuario decidió que **se queda**, al final del
+  menú, con el estilo de gráficas de ese HTML. Lo que iba a quitarla se descartó sin publicarse.
+- Las 3 gráficas de Chart.js pasaron a `svLineaPeriodo` (por mes, con todos los meses y el elegido lleno),
+  `svPorAsesor` (de mayor a menor, semáforo, franja 90–100 % y línea de 70 %) y `svTorta` + lista por clasificación. La
+  sección usa la tarjeta de la página Agendas del HTML. Filtros, tablas, ventanas, ruta y cálculos no cambian.
+- Verificado en local con datos inventados (temas oscuro y claro, sin errores de consola).
+
+## ORLANT nuevo: revisión final en producción (v1.350.0, 11/12/2026)
+
+- **Cómo se revisó.** Brave con la sesión del usuario en producción, por CDP desde Playwright; todo pedido a `/api` que no
+  fuera GET se cortaba antes de salir (ninguno se intentó). El JS y el CSS de la rama se inyectaron solo en esa página.
+  34 vistas (llamadas, WhatsApp, cada tarjeta, «Más indicadores», Agendas, Calidad y sus ventanas) × diciembre,
+  noviembre y «Todos los meses» × 1920, 1440, 1400, 1280, 1024, 900, 768, 600, 480, 375 y 320 px (más el tema oscuro a
+  1440 y 375): sin desplazamiento de lado, textos cortados, letras de menos de 8 px, textos encimados ni fuera del
+  dibujo. Lo mismo en local con datos inventados. Capturas fuera del repo.
+- **Qué se arregló.**
+  - Las gráficas se dibujan con el ancho de su tarjeta (`svPonerAncho`, piso 300).
+  - Los números quedan dentro del área de la gráfica (`_svZona`) y su paso cuenta el corrimiento del primero.
+  - El texto del promedio omite solo los números que tapa.
+  - El margen izquierdo se calcula con el nombre girado del primer asesor; en el celular, por asesor sale en barras.
+  - Los filtros van en tres columnas desde 1400 px (el menú lateral se lleva 230).
+  - Ajustes a 320–600 px: menú de secciones, «Más indicadores» y tablas de Calidad como fichas.
+- **Servidor (mismo PR).** Una cola de WhatsApp llega con dos nombres (Tráfico «WHATSAPP ORLANT 3P», Tipificación
+  «WHATSAPP 3P»): se igualan. El ASA que no llegó en `skill_1` se completa con el promedio de `whatsapp_tiempos`. Cada
+  chat de `wolkvox_ocupacion_chats` se enlaza con su tipificación por la hora de apertura (`abre`, columna nueva, de la
+  MISMA descarga de `chat_1`: solo el asesor y sus horas, sin consultas nuevas). Los chats guardados antes quedan sin
+  cola hasta que se vuelvan a descargar. La primera corrida que la guarda es la de las 7:00 del 12/12 (este cambio se
+  despliega el 11/12).
+- **Prueba ajustada.** `fase351-torta-ancho-sin-menu` excluye `orlant-nuevo.js`: mide `#on-host`, una ventana fija fuera
+  de `#gd-panels` (el menú lateral no la cambia), como `orlant-sta-app.js`.
+
+## Calidad: «Canal auditado» opcional (v1.350.1, 11/12/2026)
+
+- Pedido de Calidad: el «Canal auditado» del formulario de monitoreo (`calidad-calificar.js`, todas las plantillas y
+  campañas) deja de ser obligatorio. Sin asterisco, sin `required`, sin bloquear el guardado y con la nota «Opcional:
+  si no se elige, queda «Sin dato»». El servidor ya lo aceptaba vacío al crear (`canalAuditado` NULL = «Sin dato»).
+- Al editar, la casilla vacía manda `canalAuditado: null` (el esquema de edición acepta `null`) y lo deja «Sin dato»;
+  el canal de siempre (`canal`) no cambia. Sin el campo en el cuerpo (otros formularios), no cambia nada.
+- Carga masiva, lista, columna y filtro del Historial: sin cambios. Pruebas: `calidad-canal-auditado-09dic` (nueva
+  prueba de crear sin canal y editar con `null`) y `fase318-calificar-orlant-comun` ajustadas.
+
+## Docs: sin el ID de la cuenta AWS ni la IP del servidor (11/12/2026)
+
+- Pedido del usuario (el repo es público): `docs/infraestructura.md` ya no muestra el ID de la cuenta AWS (vigente y
+  original), el URI de ECR ni el nombre del bucket de respaldos (llevan el ID), ni la IP estática del servidor. En su
+  lugar dice «ver SSM / consola». Solo documentación: sin cambio de versión.
+- No se reescribió el historial de git: los valores siguen en commits anteriores. Otros documentos (auditorías e
+  históricos) no se tocaron en este PR.
+
+## Docs: sin el ID de la cuenta AWS ni la IP del servidor en otros 6 documentos (11/12/2026)
+
+- Pedido del usuario (el repo es público), después de `docs/infraestructura.md`: en `docs/pendientes.md`,
+  `docs/aws-permisos-pendientes.md`, `docs/auditoria-seguridad-fase72.md`, `docs/historico/AWS_DEPLOY_REPORT.md`,
+  `docs/historico/estado-pendientes-fase74.md` y esta bitácora, el ID de la cuenta AWS (la vigente y la original) y la
+  IP del servidor (la actual y la de la cuenta original) dicen «ver SSM / consola»; dentro de un ARN, bucket o URI,
+  `<cuenta: ver SSM / consola>`. El enlace al §14 de `AWS_DEPLOY_REPORT.md` apunta a su título nuevo.
+- Excepción a «esta bitácora no se reescribe», pedida por el usuario: solo se cambiaron esos valores, no el relato.
+  Solo documentación: sin cambio de versión. No se reescribió el historial de git (los valores siguen en commits
+  anteriores). Otros números (una IP personal anotada como ya retirada de otro archivo) no se tocaron.
+
+## Docs: sin la IP del servidor en otros 3 documentos (11/12/2026)
+
+- Pedido del usuario (el repo es público): en `PROGRESS.md`, `docs/orlant/nuevo-dashboard/plan.md` y
+  `docs/plan-api-wolkvox.md` la IP estática del servidor dice «ver SSM / consola». Solo documentación, sin cambio de
+  versión. No se reescribió el historial de git. Con esto, `main` queda sin el ID de la cuenta AWS ni la IP del
+  servidor (búsqueda en todo el árbol, con los valores enmascarados).
+- Seguimiento (#1141 solo buscó la IP actual): la búsqueda final en `main` encontró en el plan del ORLANT nuevo la
+  IP del servidor de la cuenta anterior; también pasa a «ver SSM / consola».
+
+## ORLANT nuevo: encabezado como el del tablero de siempre (v1.351.0, 11/12/2026)
+
+- Pedido de Edwin: el encabezado del ORLANT nuevo se organiza como el del tablero de siempre (`#gd-modal`): a la
+  izquierda el logo del cliente (`img/clientes/orlant-logo.png`), el nombre y la «Última actualización»; a la derecha el
+  logo de InConexion (`gd-marca-inconexion`) arriba y los botones debajo. Salen el logo pequeño junto al título y el
+  subtítulo «Plataforma de llamadas». En ≤ 768 px, como el de siempre: InConexion en su propia fila; ≤ 480 px, fecha corta.
+- «Última actualización»: la misma ruta y el mismo texto del tablero de siempre (`GET /dashboard/ultima-actualizacion`,
+  `gdUltimaActTexto`), pedida a la par de los datos; sin fecha no se muestra.
+- Chip en el azul corporativo: token fijo nuevo `--azul-corporativo` (`#0072B2`, la serie 1 del tema claro) y
+  `--azul-corporativo-fg` (blanco, 5,19:1) en `paleta.css`, iguales en los dos temas porque la barra es `--c-brand` en
+  ambos. El naranja del tablero de siempre (`--c-actualizacion`) no cambia.
+- Revisión local con Playwright (datos de demo), 1920, 1600, 1440, 1280, 1024, 768, 600, 480, 414 y 375 px, claro y
+  oscuro: 0 hallazgos (sin desbordes, sin choques entre bloques, chip visible) y 0 errores de consola.
+- Prueba nueva: `orlant-nuevo-encabezado-11dic`. `logo-modulos-09dic` ajustada: el ORLANT nuevo sigue con el logo de
+  InConexion, ahora el grande del tablero (`gd-marca-logo`) en vez de `mod-logo` (10 `mod-logo` en vez de 11). Suite
+  completa local: 4136 pasan, 0 fallan, 1 saltada; `npm audit` 0.
+
+## ORLANT nuevo: sección «STA» (v1.352.0, 11/12/2026)
+
+- Pedido de Edwin: el dashboard STA que hoy ve el cliente en el ORLANT de siempre (pestaña `sta_gestion`, panel
+  `sta_resumen_panel`) también en el nuevo. Sección `{ key: 'sta', label: 'STA' }` al final de `ON_SECCIONES`.
+- **Misma app, mismos datos, permisos y fórmulas:** monta `staMontarCliente` (orlant-sta.js, vista «cliente», solo
+  «Gráficas», `GET /orlant/sta/estado?vista=cliente`). Sin rutas nuevas; `server/routes/orlant-nuevo.js` no cambia.
+- **Quién la ve:** como en el de siempre, solo si `GET /orlant/sta/hay` responde `hay: true` (se pregunta en cada
+  apertura, a la par de los datos). El servidor la permite al admin completo y a SUPERVISOR, CLIENTES_DASH y GERENCIA con
+  ORLANT; los demás reciben 403 y no ven la sección (`onSeccionesVisibles`). Verificado en local: ADMIN, SUPERVISOR,
+  CLIENTES_DASH y GERENCIA la ven; CALIDAD y REPORTES no.
+- **Sin perder la app al volver a pintar:** el tablero rehace su HTML con cada filtro, tema o ancho, y la app de Edwin vive
+  en un Shadow DOM. Se monta una vez por apertura (`_on.sta.el`) y `onStaEnganchar` la vuelve a poner en su lugar; si el
+  tema cambió estando en otra sección, se vuelve a sincronizar (`_staHosts`, `_staSincronizarTema`).
+- El STA del ORLANT de siempre sigue igual. Quitarlo de ahí para quienes ya tienen el nuevo es un paso aparte, con el OK
+  del usuario. «Gestión STA» y `Gestion_STA.html` no se tocan.
+- Verificación local con casos STA inventados (40 de base y 30 con gestión): 1920, 1440, 1024, 768 y 375 px, claro y
+  oscuro, 0 errores de consola; la app sigue siendo la misma después de volver a pintar, cambiar el tema y cambiar de
+  sección.
+- Pruebas: nueva `orlant-nuevo-sta-11dic`; ajustadas `orlant-nuevo-f4` y `orlant-nuevo-visual-10dic` (STA va después de
+  Calidad).
+
+## ORLANT de siempre: se oculta «Gestión de la base STA» (v1.352.1, 11/12/2026)
+
+- Pedido de Edwin, con OK escrito del usuario (11/12): después de pasar el STA del cliente al ORLANT nuevo (v1.352.0),
+  quitarlo del de siempre para los roles que ya tienen el nuevo. Hoy lo ven el admin completo y SUPERVISOR, CLIENTES_DASH
+  y GERENCIA con ORLANT, y todos tienen el nuevo (mismo `campaignAccess`), así que se oculta para todos.
+- Cómo: `STA_PESTANA_EN_TABLERO_VIEJO = false` en `public/js/orlant-sta-dashboard.js`. `staResumenDestapar` ya no
+  destapa la pestaña `sta_gestion`, que se queda oculta como viene en su configuración, y ni pregunta `/orlant/sta/hay`.
+- **No se borra nada:** la pestaña sigue en `dashboards_config` (sin migración), con su panel (`sta_resumen_panel`), su
+  exportación, las rutas y los datos STA. Devolverla = poner `true` en ese valor.
+- «Gestión STA» (`openOrlantSta`) y `Gestion_STA.html` no dependen de esto. El ORLANT nuevo sigue con su sección «STA».
+- Verificado en local con casos STA inventados: para ADMIN, SUPERVISOR, CLIENTES_DASH y GERENCIA el de siempre no
+  muestra la pestaña (0 pedidos a `/hay`) y el nuevo sí muestra «STA».
+- Prueba nueva: `orlant-viejo-sin-sta-11dic`.
+
+## Malla de turnos: barra de fechas simple (v1.353.0, 11/12/2026)
+
+- Pedido de Edwin: los filtros de fecha confundían («‹ Semana del… ›», «Ir al mes», «Semana del mes», «Copiar esta
+  semana a» y «Festivos»). Barra nueva: Campaña + «‹ semana ›» + «Hoy» (`mallaIrHoy`, la semana actual; marcado con
+  `aria-pressed` cuando ya se está en ella) + «Ir a la fecha» (`<input type="date">`, `mallaIrAFecha`: abre la semana de
+  ese día con `mallaLunesDe`; la fecha sigue a la semana que se ve, `mallaFechaDeSemana`). Salen «Ir al mes» y «Semana
+  del mes» (Fase 366) con `mallaElegirMes`, `mallaPintarSemanasMes` y `mallaElegirSemanaMes`. `mallaSemanasDelMes`
+  (lógica) se queda.
+- «Hoy» vuelve: la Fase 373 (Edwin, 19/11) había quitado «Esta semana»; su pedido del 11/12 lo trae de nuevo.
+- Acciones aparte y discretas (`.ml-accion`, colores `--btn-suave-*`, 32 px en escritorio y 44 px en ≤ 768 px): «+ Nuevo
+  grupo», «Copiar a la semana siguiente» y «Festivos». Copiar va siempre a la semana siguiente de la que se ve (antes,
+  una lista de 4 semanas); el botón lo dice en `title`/`aria-label`. El servidor (`POST /malla/copiar`) no cambia.
+- Capturas de antes y después en local (datos de demo inventados), 1440, 1024, 768 y 375 px, claro y oscuro, revisadas
+  por el usuario antes del merge (Edwin las quería ver). 0 errores de consola; flechas, «Hoy», fecha y copiar probados en
+  el navegador.
+- Pruebas: nueva `malla-barra-fechas-11dic`; ajustadas `fase358-malla`, `faseE2-malla-compacta` y `fase373-malla-novedades`.
+
+## STA en el celular: filtros dentro de la pantalla (v1.353.1, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12, solo lectura, Brave por CDP): en la sección «STA», de
+  414 a 320 px, la ventana se desbordaba a la derecha entre 14 y 108 px. Causa: en la fila de filtros (`.filtros-gr`,
+  la misma de las Gráficas del supervisor en «Gestión STA»), los desplegables «Agente» y «Entidad» medían lo que su
+  opción más larga (hasta 367 px) y nada los limitaba.
+- Arreglo en el generador (`scripts/orlant/generar-sta.js`, que produce `public/css/orlant-sta-app.css`):
+  `.filtros-gr>.f{min-width:0;max-width:100%}` y `.filtros-gr .inp{max-width:100%}`, después del `min-width:140px` de
+  siempre. El HTML de Edwin no cambia.
+- Verificado en un navegador aislado con la misma fila y una opción larga: antes, a 320 y 375 px la página medía 571 px;
+  después, 320 y 375. A 1440 px, los mismos bordes que antes.
+- Prueba nueva: `sta-filtros-movil-11dic`.
+
+## ORLANT nuevo: «WhatsApp» en todas las colas (v1.353.2, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12): las colas sin nombre fijo (`ON_COLA_NOMBRE`) salían
+  con mayúscula inicial en cada palabra, «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp Vestibular», junto a
+  «WhatsApp 3P», «WhatsApp General», etc.
+- Arreglo (`onNombreCola`, `public/js/orlant-nuevo-logic.js`): después de la mayúscula inicial, la palabra completa
+  «Whatsapp» pasa a «WhatsApp». Solo el texto que se ve: `data-on-linea` (el filtro) y lo guardado siguen con el nombre
+  de la cola tal cual. Sin migración.
+- Prueba nueva: `orlant-nuevo-nombre-colas-11dic` (falla sin el arreglo); ajustada `orlant-nuevo-f2` (una cola nueva sale
+  «WhatsApp Nueva Cola»).
+
+## Malla de turnos: calendario semanal (v1.354.0, 11/12/2026)
+
+- Pedido de Edwin: la semana se ve como calendario. Grupos (o personas) en filas, días en columnas y cada turno como un bloque «08:00–17:00» con su almuerzo y pausas. Tocar un día, un grupo o una persona abre un panel al lado para editarlo (en el celular ocupa toda la pantalla). Cambia la presentación y la edición; los datos, las rutas del servidor y las reglas de horas (42 h, pausas, almuerzo, festivos, horarios especiales y novedades) no cambian.
+- Archivos: `public/js/malla-cal.js` (nuevo: calendario, paneles y guardado de día, grupo y persona); `public/css/malla-calendario.css` (nuevo); `public/js/malla.js` (se quita el editor viejo: `mallaGrupoHtml`, `mallaHorarioTablaHtml`, `mallaFilaDiaHtml`, `mallaCasosHtml`, `_mlLeerHorario`, `mallaRecalcularHoras`, `mallaGuardarGrupo`, `mallaBorrarGrupo`, `mallaFormCaso`, `mallaGuardarNovedad`, `mallaGuardarAjuste`, `mallaQuitarAjuste`, `mallaQuitarSerie`, `mallaQuitarNovedad`; `mallaCopiarPedir` nuevo); `public/js/malla-logic.js` (solo funciones nuevas: `mallaErroresDia`, `mallaCopiarDia`, `mallaDiasCambiados`, `mallaBloqueDia`, `mallaHorarioPersona`); `public/index.html` (barra de acciones, «¿Cómo funciona?», confirmación de copia, `<dialog id="ml-panel">`, y las dos hojas/scripts nuevos).
+- **Por qué el CSS nuevo va en su propia hoja y no al final de `styles.css`:** las guardas de diseño (`fase133`, `fase141`, `fase144-a5`, `fase175`, `fase348-e` y `faseQA-bajos-tactiles`) leen `styles.css` desde un marcador hasta el final del archivo. Con el bloque al final, sus negativas (`rgba(`, `animation`, `font-size` fuera de `--fs-*`, `font-weight` 800) fallaban por reglas de la Malla. `styles.css` quedó idéntico a `main`; `index.html` enlaza `malla-calendario.css` justo después.
+- **Celular:** «Descanso» se muestra como «Desc.» (`.mc-largo` / `.mc-corto`, ≤ 700 px). Medido con Playwright a 375 px en la copia local: con la palabra completa, 7 de 21 bloques se salían de su casilla; con «Desc.», 0 de 21.
+- **Accesibilidad:** los tres `select` de duración (pausa de la mañana, almuerzo y pausa de la tarde) tienen `aria-label` propio, porque el `<label>` visible decía solo «y dura». Colores y tipografía con tokens (`--fs-kpi`, `--fw-bold`, `--shadow-rgb`). El fondo de los paneles usa el mismo overlay que los demás (`rgba(8,38,52,0.72)`).
+- **Pruebas:** nueva `malla-calendario-11dic.test.js` (6 pruebas: errores por campo, lista de cambios, atajos sin compartir objetos, bloque del día, horario de persona con festivo y especiales, «Desc.» en celular). Reescritas las 9 pruebas de la malla que miraban el editor viejo (`fase373-malla-novedades`, `faseE2-malla-compacta` ×3, `faseE5-malla-pausas`, `faseM1-malla-festivos`, `faseM1-malla-repetir`, `faseM2-malla-pausas-un-cuadro` ×2). `faseE2` y `malla-calendario-11dic` leen ahora `malla-calendario.css`; `faseE5` acepta atributos en el `select` de almuerzo. Suite completa de `server/` (`node --test`): 4152 de 4153 pasan, 0 fallan y 1 se omite a propósito (`fase360`: el generador de Televentas necesita el HTML de Edwin, que no va al repo).
+- **Capturas** antes y después (1440 y 375 px, claro y oscuro) contra una copia local con datos de demo inventados (`Persona Demo 01..12`, grupos Mañana, Tarde y Sábados). Quedan en `C:\Users\Usuario\Proyectos\capturas-malla-calendario-11dic\`, fuera del repo; no se commitean. 0 errores de consola.
+- **Deuda (no bloquea):** las reglas CSS del editor viejo (`.ml-tabla-dia`, `.ml-casos`, `.ml-asesoras-lista`) siguen en `styles.css` sin uso; `faseM2` todavía lee `.ml-tabla-dia`, así que no se borraron. `faseM2-malla-pausas-un-cuadro.test.js` tiene un `const UI` sin usar.
+- `npm audit` (server): 0 vulnerabilidades. Versión 1.354.0 en `server/package.json` y `server/package-lock.json`.
+- **Integrada con `main` después de v1.353.2** (11/12, con el OK de Edwin): solo chocaron la versión y la bitácora
+  (`server/package.json`, `server/package-lock.json`, `CHANGELOG.md`, `PROGRESS.md` y este archivo); el código no. Queda
+  1.354.0, con 1.353.2 y 1.353.1 debajo. Suite completa ya integrada: 4159 de 4160 pasan, 0 fallan y 1 se omite
+  (`fase360`); `npm audit`, 0.

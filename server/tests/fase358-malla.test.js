@@ -131,8 +131,9 @@ test('Fase 366 (D1): semanas de un mes para el selector (también futuras), y la
   assert.deepEqual(L.mallaSemanasDelMes('2027-02'), ['2027-02-01', '2027-02-08', '2027-02-15', '2027-02-22']);
   assert.deepEqual(L.mallaSemanasDelMes('2026-13'), []);
   const idx = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
-  assert.match(idx, /<input type="month" id="ml-mes" onchange="mallaElegirMes\(\)">/);
-  assert.match(idx, /id="ml-semanas-mes"/);
+  // 11/12 (Edwin): el selector de mes y sus semanas salió; cualquier semana (también futura) se abre con una fecha.
+  assert.match(idx, /<input type="date" id="ml-fecha" onchange="mallaIrAFecha\(\)">/);
+  assert.doesNotMatch(idx, /id="ml-mes"|id="ml-semanas-mes"/);
 });
 
 test('Fase 366 (D1): se puede crear un grupo en una semana de diciembre', async () => {

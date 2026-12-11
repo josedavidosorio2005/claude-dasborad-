@@ -104,7 +104,7 @@ async function _tipificacionCargarOpciones(campana, canal){
   if(_tipificacionOpciones[clave]) return _tipificacionOpciones[clave];
   var op = { meses:[], agentes:[], skills:[] };
   try{ op = await apiRequest('GET','/calidad/tipificacion/opciones?campana='+encodeURIComponent(campana)+'&canal='+canal); }
-  catch(e){ /* sin datos o sin acceso -- se queda vacio, la mitad muestra "sin datos" */ }
+  catch(e){ op.error = true; return op; } // 09/12: un fallo no se guarda como «sin datos»
   _tipificacionOpciones[clave] = op;
   return op;
 }
@@ -156,6 +156,7 @@ async function _tipificacionRenderPanel(p, i){
   var opPorCanal = {};
   var opciones = await Promise.all(canalesAUsar.map(function(c){ return _tipificacionCargarOpciones(campana, c.canal); }));
   canalesAUsar.forEach(function(c, k){ opPorCanal[c.canal] = opciones[k]; });
+  if(opciones.some(function(o){ return o && o.error; })){ gdMostrarErrorCarga(i, titulo); return; } // 09/12
   var mesesCombinados = canalesAUsar.reduce(function(acc, c){ return acc.concat(opPorCanal[c.canal].meses||[]); }, [])
     .filter(function(v,idx,arr){ return arr.indexOf(v)===idx; }).sort();
 
@@ -398,6 +399,14 @@ async function _tipificacionDibujarCanal(campana, i, canal, opciones){
   if(hostSalida){
     hostSalida.innerHTML = (totales && totales.resumenSalida) ? _tipificacionTarjetasSalidaHtml(totales.resumenSalida) : '';
   }
+  if(errorTotales){ // 09/12: la consulta falló -- aviso con Reintentar, no «Sin datos de … cargados»
+    contHost.innerHTML = gdErrorCargaHtml(i);
+    var tablaHostError = document.getElementById('tipif-tabla-'+i+'-'+canal);
+    if(tablaHostError) tablaHostError.innerHTML = '';
+    var totalHostError = document.getElementById('tipif-total-'+i+'-'+canal);
+    if(totalHostError) totalHostError.innerHTML = '';
+    return;
+  }
 
   if(!conDatos){
     contHost.innerHTML = '<div style="text-align:center;color:var(--c-text-muted);padding:20px 8px">Sin datos de '+
@@ -408,7 +417,6 @@ async function _tipificacionDibujarCanal(campana, i, canal, opciones){
   }
 
   var resultado = (totales && totales.porTipo) || { datos:[], total:0 };
-  if(errorTotales) showToast(errorTotales.message, 'error');
 
   var tablaHost = document.getElementById('tipif-tabla-'+i+'-'+canal);
   // Fase 186: salida por linea (General / 3P / Sin clasificar), sin el filtro de linea.

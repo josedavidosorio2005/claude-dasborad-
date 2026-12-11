@@ -1,6 +1,6 @@
-// faseW1-replica-interna.test.js — Fase W1 (docs/plan-api-wolkvox.md, sec. 1.1 y 1.2): replica
-// OCULTA «MOBILIZE PRUEBAS API» para probar la API de Wolkvox, sin conexion a Wolkvox.
-//  - La crea una migracion idempotente con el tablero de Mobilize, vacio, sin tocar MOBILIZE.
+// faseW1-replica-interna.test.js — Fase W1 (docs/plan-api-wolkvox.md, sec. 1.1 y 1.2): las campañas INTERNAS (hoy
+// las réplicas de ORLANT y Aurora). Nació con la réplica «MOBILIZE PRUEBAS API», cuyo código salió de la app el
+// 09/12/2026: la prueba arma una campaña interna igual (fixture-campana-interna.js), solo en su base temporal.
 //  - Es INTERNA: la ve y la usa SOLO el administrador completo, aunque un usuario tenga el
 //    permiso marcado (incluso metido directo en la base). Matriz sobre TODAS las rutas GET del
 //    app (router.stack): una ruta nueva entra sola. Con una prueba de control que demuestra que la
@@ -11,13 +11,11 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-const dbMod = require('../db');
-// Fase W10: la réplica ya no se crea al arrancar (se borró de producción); la prueba la arma con la misma función
-// para seguir probando la protección de las campañas internas.
-dbMod.crearReplicaMobilizeApi();
-const { generarLayout, PERFILES_ACTUALES } = require('../plantillas-cliente');
+// 09/12/2026: sin la función de la réplica de MOBILIZE; la campaña interna la arma el fixture de pruebas.
+const { crearCampanaInterna, NOMBRE, MODULOS } = require('./fixture-campana-interna');
+crearCampanaInterna();
 
-const R = 'MOBILIZE PRUEBAS API';
+const R = NOMBRE;
 const CENTINELA = 'CENTINELA-W1-NO-DEBE-SALIR';
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const PW = 'Clave#FaseW1xy';
@@ -56,30 +54,19 @@ before(async () => {
     VALUES (?, ?, '2025-06-02', '2025-06', 'LLAMADA', ?, ?, '{}', 50, 'REGULAR', 0, 'NO', ?, ?)`).run(R, CENTINELA, CENTINELA, CENTINELA, CENTINELA, now);
 });
 
-test('migracion: crea la replica interna con el tablero de Mobilize, vacio; MOBILIZE intacto; idempotente', () => {
+test('la campaña interna de prueba: interna, con el tablero de Mobilize, vacio; MOBILIZE intacto; idempotente', () => {
   const reg = fila('clientes_registro', R);
-  assert.ok(reg, 'la replica esta en el registro');
-  const par = JSON.parse(reg.parametros);
-  assert.equal(par.interno, true);
-  assert.deepEqual(JSON.parse(reg.modulos), ['flujo_llamadas', 'tipificacion', 'llamadas_unicas', 'flujo_hora', 'encuesta'], 'sin Calidad ni el resumen por asesor');
-  const cfg = fila('dashboards_config', R);
-  assert.ok(cfg);
-  const layout = JSON.parse(cfg.layout);
-  assert.ok(layout.tabs.length >= 4);
+  assert.ok(reg, 'la campaña esta en el registro');
+  assert.equal(JSON.parse(reg.parametros).interno, true);
+  assert.deepEqual(JSON.parse(reg.modulos), MODULOS, 'sin Calidad ni el resumen por asesor');
+  const layout = JSON.parse(fila('dashboards_config', R).layout);
   assert.ok(!layout.tabs.some((t) => t.key === 'calidad'), 'sin pestaña Calidad');
-  const txt = cfg.layout;
-  assert.ok(!/"(campana|cliente)":"MOBILIZE"/.test(txt), 'ningun panel lee filas de MOBILIZE');
-  // Mismo tablero que la plantilla de Mobilize con el nombre de la replica.
-  const esperado = generarLayout(Object.assign({}, PERFILES_ACTUALES.MOBILIZE, { nombre: R, titulo: 'Mobilize pruebas API', modulos: JSON.parse(reg.modulos), visibles: PERFILES_ACTUALES.MOBILIZE.visibles.filter((m) => JSON.parse(reg.modulos).includes(m)) }));
-  assert.deepEqual(layout, esperado.layout);
-  // MOBILIZE real no cambia al correrla de nuevo (idempotente) y la replica no se duplica.
+  assert.ok(!/"(campana|cliente)":"MOBILIZE"/.test(JSON.stringify(layout)), 'ningun panel lee filas de MOBILIZE');
   const mobReg = JSON.stringify(fila('clientes_registro', 'MOBILIZE'));
   const mobCfg = JSON.stringify(fila('dashboards_config', 'MOBILIZE'));
-  const repCfg = JSON.stringify(fila('dashboards_config', R));
-  dbMod.crearReplicaMobilizeApi();
+  crearCampanaInterna();
   assert.equal(JSON.stringify(fila('clientes_registro', 'MOBILIZE')), mobReg);
   assert.equal(JSON.stringify(fila('dashboards_config', 'MOBILIZE')), mobCfg);
-  assert.equal(JSON.stringify(fila('dashboards_config', R)), repCfg);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM clientes_registro WHERE nombre = ?').get(R).n, 1);
   assert.equal(JSON.parse(fila('clientes_registro', 'MOBILIZE').parametros).interno, undefined, 'Mobilize real no es interno');
 });
@@ -142,9 +129,7 @@ test('listas y enlace directo: solo el administrador la ve; quien gestiona usuar
     assert.ok([403, 404].includes(d.status), rol + ' enlace directo: ' + d.status);
   }
   const la = (await request(app).get('/api/dashboard/clientes').set(H(admin))).body;
-  // Fase W9 (26/11): retirada de los tableros (dashboard = 0): ya no está en listaClientes (las tarjetas), pero
-  // su configuración y su registro (interno) siguen, y el administrador la puede abrir.
-  // Fase W10: aquí la arma la prueba después de las migraciones (la W9 no la alcanza), así que sigue en los tableros.
+  // La arma la prueba (dashboard = 1): está en los tableros, pero solo para el administrador.
   assert.ok(la.clientes.includes(R) && la.registro.some((c) => c.nombre === R && c.parametros.interno === true));
   assert.ok(!la.campanasCalidad.includes(R), 'sin Calidad');
   assert.equal((await request(app).get('/api/dashboard/' + encodeURIComponent(R)).set(H(admin))).status, 200, 'el administrador la abre');

@@ -17,7 +17,7 @@
 // corriendo igual (renderMetasSection ya los llama a todos de una vez al
 // abrir la pantalla), esto solo decide cual grupo se ve.
 function switchMetasTab(key){
-  ['cronograma','nivelservicio','trafico'].forEach(function(k){
+  ['cronograma','nivelservicio','trafico','notaasesor'].forEach(function(k){
     var panel = document.getElementById('metas-panel-'+k);
     if(panel) panel.classList.toggle('hidden', k!==key);
   });
@@ -56,7 +56,119 @@ async function renderMetasSection(){
   previewMetaCalc();
   renderMetasHistory();
   renderNivelServicioSection();
+  renderMetaNotaSection();
 }
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN — META DE NOTA POR ASESOR (decisión de Edwin, 09/12/2026)
+// 85 % por campaña si nadie la cambia (vive en el código, no en la base). Un administrador la cambia por campaña o la
+// pone a mano para un asesor (esa gana). Rutas: /api/calidad/meta-nota/* (server/routes/calidad.js).
+// ═══════════════════════════════════════════════════════════
+var _mnDatos = null;
+
+function mnPct(v){ return String(Math.round(Number(v)*10)/10).replace('.', ',')+' %'; }
+
+async function renderMetaNotaSection(){
+  var tbody = document.getElementById('mn-campanas-tbody');
+  if(!tbody) return;
+  var sel = document.getElementById('mn-campana-sel');
+  var campana = sel && sel.value ? sel.value : '';
+  try{
+    _mnDatos = await apiRequest('GET','/calidad/meta-nota/admin'+(campana ? '?campana='+encodeURIComponent(campana) : ''));
+  }catch(e){
+    _mnDatos = null;
+    tbody.innerHTML = '<tr><td colspan="5">No se pudo cargar la meta de nota: '+esc(e.message)+'</td></tr>';
+    return;
+  }
+  var campanas = (_mnDatos.campanas || []).slice().sort(function(a,b){ return a.campana.localeCompare(b.campana); });
+  tbody.innerHTML = campanas.map(function(c, i){
+    var de = c.de==='admin' ? 'Puesta por un administrador' : 'Por defecto';
+    return '<tr><td>'+esc(c.campana)+'</td><td><strong>'+mnPct(c.metaPct)+'</strong></td><td>'+de+'</td>'+
+      '<td><input type="number" class="mn-meta-in" id="mn-camp-in-'+i+'" min="1" max="100" step="0.1" value="'+esc(String(c.metaPct))+'" aria-label="Nueva meta de nota de '+esc(c.campana)+'"></td>'+
+      '<td><button class="btn-sm btn-edit" data-mn-campana="'+esc(c.campana)+'" data-mn-input="mn-camp-in-'+i+'">Guardar</button></td></tr>';
+  }).join('') || '<tr><td colspan="5">No hay campañas con Calidad.</td></tr>';
+
+  if(sel){
+    var antes = sel.value;
+    sel.innerHTML = campanas.map(function(c){ return '<option value="'+esc(c.campana)+'">'+esc(c.campana)+'</option>'; }).join('');
+    if(antes && campanas.some(function(c){ return c.campana===antes; })) sel.value = antes;
+    if(!campana && sel.value){ await mnCargarNombres(); return; }
+  }
+  var dl = document.getElementById('mn-asesores-list');
+  if(dl) dl.innerHTML = (_mnDatos.nombres || []).map(function(n){ return '<option value="'+esc(n)+'"></option>'; }).join('');
+  mnRenderAsesores();
+}
+
+// Al cambiar la campaña: los nombres de sus asesores para sugerirlos.
+async function mnCargarNombres(){
+  await renderMetaNotaSection();
+}
+
+function mnRenderAsesores(){
+  var tbody = document.getElementById('mn-asesores-tbody');
+  var vacio = document.getElementById('mn-asesores-vacio');
+  var filas = (_mnDatos && _mnDatos.asesores) || [];
+  if(tbody) tbody.innerHTML = filas.map(function(a){
+    return '<tr><td>'+esc(textoFormatoNombre(a.asesor))+'</td><td>'+esc(a.campana)+'</td><td><strong>'+mnPct(a.metaPct)+'</strong></td>'+
+      '<td>'+esc(a.actualizadoPor || '-')+'</td>'+
+      '<td><button class="btn-sm btn-delete" data-mn-quitar="'+esc(String(a.id))+'" data-mn-nombre="'+esc(a.asesor)+'">Quitar</button></td></tr>';
+  }).join('');
+  if(vacio) vacio.classList.toggle('hidden', filas.length > 0);
+}
+
+async function mnGuardarCampana(campana, inputId, btn){
+  if(!isFullAdmin()){ showToast('Solo el administrador puede cambiar la meta de nota'); return; }
+  var input = document.getElementById(inputId);
+  var v = input ? input.value : '';
+  try{
+    var r = await withButtonLoading(btn, 'Guardando...', function(){ return apiRequest('PUT','/calidad/meta-nota/campana', { campana: campana, metaPct: v }); });
+    showToast('Meta de nota de '+campana+': '+mnPct(r.metaPct));
+  }catch(e){ showToast(e.message, 'error'); return; }
+  await renderMetaNotaSection();
+}
+
+async function mnGuardarAsesor(){
+  if(!isFullAdmin()){ showToast('Solo el administrador puede cambiar la meta de nota'); return; }
+  var campana = document.getElementById('mn-campana-sel').value;
+  var asesor = document.getElementById('mn-asesor-input').value;
+  var meta = document.getElementById('mn-meta-input').value;
+  if(!campana){ showToast('Elija la campaña', 'error'); return; }
+  if(!String(asesor).trim()){ showToast('Escriba el nombre del asesor', 'error'); return; }
+  try{
+    var r = await withButtonLoading(document.getElementById('mn-asesor-guardar'), 'Guardando...', function(){
+      return apiRequest('PUT','/calidad/meta-nota/asesor', { campana: campana, asesor: asesor, metaPct: meta });
+    });
+    showToast('Meta de nota de '+textoFormatoNombre(r.asesor)+': '+mnPct(r.metaPct));
+  }catch(e){ showToast(e.message, 'error'); return; }
+  document.getElementById('mn-asesor-input').value = '';
+  document.getElementById('mn-meta-input').value = '';
+  await renderMetaNotaSection();
+}
+
+async function mnQuitarAsesor(id, nombre, btn){
+  if(!isFullAdmin()){ showToast('Solo el administrador puede cambiar la meta de nota'); return; }
+  if(!confirm('¿Quitar la meta puesta a mano de '+nombre+'? Vuelve a la de su campaña.')) return;
+  try{
+    await withButtonLoading(btn, 'Quitando...', function(){ return apiRequest('DELETE','/calidad/meta-nota/asesor/'+encodeURIComponent(id)); });
+    showToast('Meta quitada: '+nombre+' vuelve a la de su campaña');
+  }catch(e){ showToast(e.message, 'error'); return; }
+  await renderMetaNotaSection();
+}
+
+// Botones de las tablas con data-* (no un onclick con texto libre: el nombre del asesor no se mete en JS).
+(function(){
+  if(typeof document === 'undefined') return; // las pruebas cargan este archivo sin página (fase223)
+  var tc = document.getElementById('mn-campanas-tbody');
+  if(tc) tc.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-mn-campana]');
+    if(b) mnGuardarCampana(b.dataset.mnCampana, b.dataset.mnInput, b);
+  });
+  var ta = document.getElementById('mn-asesores-tbody');
+  if(ta) ta.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-mn-quitar]');
+    if(b) mnQuitarAsesor(b.dataset.mnQuitar, b.dataset.mnNombre, b);
+  });
+})();
 
 // Solo usuarios con rol CALIDAD o SUPERVISOR, activos, con acceso a la campana seleccionada.
 function populateMetaLiderSelect(){

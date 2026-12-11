@@ -176,7 +176,7 @@ El plan:
 ## 5. Qué falta pedir
 
 - ~~Token de ORLANT~~ **Listo (21/11):** la operación `inconexion-orlant` en `wv0034` responde. El usuario
-  lo carga en SSM el lunes 23/11. La IP 3.85.54.96 ya quedó como permanente en el firewall del Manager de
+  lo carga en SSM el lunes 23/11. La IP del servidor (ver SSM / consola) ya quedó como permanente en el firewall del Manager de
   `wv0034` (21/11); falta comprobarlo desde el servidor (§7).
 - **OK de Jairo** para consultar la operación de ORLANT, y del usuario para cada interruptor.
 - **Skills de 3P:** lista de skills (y colas de WhatsApp) que son 3P y las que son General.
@@ -235,19 +235,19 @@ Fuentes: Fases W2, W3, A1 y A2 de `docs/historico/progress-fases.md`, `docs/plan
 
    Lo hizo Wolkvox en su infraestructura, no nosotros en el Manager. El repo no dice qué pantalla usaron.
 
-**IP de salida del servidor de producción (Lightsail):** **3.85.54.96**. Es la IP estática de la
+**IP de salida del servidor de producción (Lightsail):** ver SSM / consola. Es la IP estática de la
 instancia (el usuario lo confirmó en Lightsail el 17/11) y es a la que resuelve `sinco.inconexion.com.co`.
-La 100.51.93.1 de bitácoras viejas era de la cuenta anterior, ya retirada. La IP no cambia mientras la IP
+La IP anterior (ver SSM / consola) de bitácoras viejas era de la cuenta anterior, ya retirada. La IP no cambia mientras la IP
 estática siga pegada a la instancia.
 
 ### Qué hacer con ORLANT (`inconexion-orlant`, `wv0034`)
 
-> **Hecho (usuario, 21/11/2026):** la IP **3.85.54.96** quedó agregada **como permanente** en el
+> **Hecho (usuario, 21/11/2026):** la IP del servidor (ver SSM / consola) quedó agregada **como permanente** en el
 > firewall del Manager de `wv0034`. Los pasos 1 y 2 de abajo ya no hacen falta, salvo que la comprobación
 > (diagnóstico de red) salga mal. Sigue pendiente cargar el token en SSM (paso 3) y comprobarlo después de N5.
 
 `wv0034` es **otro servidor de Wolkvox** (MOBILIZE está en `wv0072`). No sabemos si el firewall que
-autorizó 3.85.54.96 es común a todos los servidores o va por servidor. Hay que suponer que no y
+autorizó la IP del servidor (ver SSM / consola) es común a todos los servidores o va por servidor. Hay que suponer que no y
 comprobarlo.
 
 Pasos (los del Manager son los mismos que hizo el usuario con MOBILIZE; el repo no guarda los nombres
@@ -258,9 +258,9 @@ exactos de los menús del Manager, así que se describen por lo que hay que mira
    - abrir la pantalla donde se creó el token de la API;
    - mirar si tiene un campo de **IP permitidas / lista blanca**;
    - si está vacío (como el de MOBILIZE), no se toca nada;
-   - si tiene IPs, agregar **3.85.54.96** y guardar.
+   - si tiene IPs, agregar la IP del servidor (ver SSM / consola) y guardar.
 2. **Escribir al soporte de Wolkvox**, con el mismo mensaje del 17/11:
-   - «Pedimos autorizar la IP **3.85.54.96** (servidor de InConexión en AWS) para consultar la API
+   - «Pedimos autorizar la IP del servidor (ver SSM / consola; servidor de InConexión en AWS) para consultar la API
      `https://wv0034.wolkvox.com/api/v2/reports_manager.php` (puerto 443, HTTPS) de la operación
      `inconexion-orlant`, igual que ya está autorizada para `wv0072` (operación de MOBILIZE).»
    - Nunca mandar el token por correo ni por chat.

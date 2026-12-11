@@ -5,12 +5,12 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-require('./fixture-campana-ejemplo-malla').montar(); // Fase W10: la réplica solo como campaña de ejemplo
+require('./fixture-campana-ejemplo-malla').montar(); // campaña interna de ejemplo, solo en la base de la prueba
 const L = require('../../public/js/malla-logic.js');
 const M = require('../malla');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const R = 'MOBILIZE PRUEBAS API';
+const R = require('./fixture-campana-ejemplo-malla').R; // 09/12/2026: campaña interna de ejemplo (antes la réplica de MOBILIZE)
 const S = '2031-03-03'; // lunes
 const HOR = { 1: { entrada: '08:00', salida: '17:00' }, 2: { entrada: '08:00', salida: '17:00' }, 3: { entrada: '08:00', salida: '17:00' }, 4: { entrada: '08:00', salida: '17:00' }, 5: { entrada: '08:00', salida: '17:00' }, 6: null, 7: null };
 function crear(user, rol, perms, camp) {
@@ -117,17 +117,24 @@ test('B: el festivo descansa en la puntualidad y en la semana; con horario de fe
   assert.deepEqual(M.semana(db, R, '2031-03-10')[0].horario.festivo, { entrada: '09:00', salida: '13:00' }, 'copiar conserva el horario de festivo');
 });
 
-test('B (pantalla): aviso de la semana, fila «Festivos» del grupo, panel del ADMIN y «Mi malla»; todo escapado', () => {
+test('B (pantalla): aviso de la semana, festivo del grupo (panel y calendario), panel del ADMIN y «Mi malla»; todo escapado', () => {
   Object.assign(global, L, { esc: require('../../public/js/esc.js').esc });
   const UI = require('../../public/js/malla.js');
+  const CAL = require('../../public/js/malla-cal.js');
   assert.equal(UI.mallaFestivosSemanaTexto([]), '');
   assert.match(UI.mallaFestivosSemanaTexto([{ fecha: '2031-03-05', nombre: 'Festivo inventado' }]), /^Festivo esta semana: Miércoles 05\/03 \(Festivo inventado\)\. Los grupos sin horario de festivo descansan/);
-  const g = UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: Object.assign({}, HOR, { festivo: { entrada: '09:00', salida: '13:00' } }), asesoras: [] }, true, [], 0, {});
-  assert.match(g, /id="ml-g0-tf" class="ml-trabaja" checked/);
-  assert.match(g, /id="ml-g0-ef" value="09:00"/);
-  assert.match(g, /el grupo descansa los festivos/);
-  const sin = UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, false, [], 0, {});
-  assert.match(sin, /id="ml-g0-tf" class="ml-trabaja" disabled/);
+  // 11/12 (rediseño): el festivo del grupo se edita en su panel («En los festivos») y el calendario lo muestra.
+  const g = { id: 1, nombre: 'G', horario: Object.assign({}, HOR, { festivo: { entrada: '09:00', salida: '13:00' } }), asesoras: [] };
+  const panelGrupo = CAL.mallaPanelGrupoHtml(g, [], [g], true, false);
+  assert.match(panelGrupo, /<input type="radio" name="mc-fest" value="1" checked> Trabaja/);
+  assert.match(panelGrupo, /<input type="time" id="mc-fe" value="09:00"/);
+  assert.match(panelGrupo, /<input type="time" id="mc-fs" value="13:00"/);
+  const sin = CAL.mallaPanelGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, [], [], false, false);
+  assert.match(sin, /<input type="radio" name="mc-fest" value="0" checked disabled> Descansa/);
+  const dFest = { campana: 'MOBILIZE', puedeEditar: true, festivos: [{ fecha: '2031-03-05', nombre: 'Festivo <i>x</i>' }], grupos: [g], asesoras: [] };
+  const cal = CAL.mallaCalGruposHtml(dFest, '2031-03-03', null, true);
+  assert.match(cal, /class="mc-dia mc-fest"[\s\S]*?<span class="mc-tag mc-tag-fest" title="Festivo &lt;i&gt;x&lt;\/i&gt;">Festivo<\/span>/, 'la columna del festivo');
+  assert.match(cal, /Horario de festivo/, 'el miércoles trabaja con su horario de festivo');
   const panel = UI.mallaFestivosHtml({ anio: 2031, puedeAdministrar: true, festivos: [
     { fecha: '2031-01-01', nombre: 'Año <b>Nuevo</b>', origen: 'ley', quitado: false },
     { fecha: '2031-12-25', nombre: 'Navidad', origen: 'ley', quitado: true },
