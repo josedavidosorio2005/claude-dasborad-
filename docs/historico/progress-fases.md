@@ -26109,3 +26109,18 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   (`server/package.json`, `server/package-lock.json`, `CHANGELOG.md`, `PROGRESS.md` y este archivo); el código no. Queda
   1.354.0, con 1.353.2 y 1.353.1 debajo. Suite completa ya integrada: 4159 de 4160 pasan, 0 fallan y 1 se omite
   (`fase360`); `npm audit`, 0.
+
+## Docs del 09/12 llevados a main: diagnóstico de entrantes de ORLANT y preguntas para Edwin (solo docs, 11/12/2026)
+
+- La rama `docs-orlant-entrantes-diagnostico-09dic` (un solo commit del 09/12, `0eb5f411`) nunca tuvo PR. Apareció el
+  11/12 al revisar las ramas de GitHub; el usuario pidió llevarla a `main` con una nota y una corrección.
+- Entran `docs/plan-orlant-entrantes-diagnostico.md` (por indicador: qué está guardado, qué falta y qué consulta de
+  Wolkvox lo traería) y `docs/preguntas-edwin-09dic.md` (12 preguntas), enlazados desde `docs/plan-orlant-entrantes.md`.
+- **Nota nueva** al principio de los dos (y en el enlace): son anteriores al ORLANT nuevo (10–11/12), que ya tomó en la
+  práctica algunas de esas decisiones (cuenta las 3 líneas de entrada y lo ven los mismos que ven el tablero de ORLANT).
+  Otras siguen abiertas, como el nivel de servicio de 20 s.
+- **`docs/pendientes.md`, dos lugares:** decía que la hora del CDR (`cdr_1`) «hoy no se guarda». Sí se guarda
+  (`tipificaciones.hora`, `HH:MM:SS`: el archivo y la API usan el mismo lector, `public/js/tipificacion-logic.js`, y
+  `server/tipificaciones.js` la escribe). Con ella salen las contestadas y el TMO por hora; recibidas, abandonadas y NS
+  por hora necesitan otro reporte de Wolkvox. Se corrigió con tachado, como las demás correcciones de ese archivo.
+- Sin cambios de código ni de versión (sigue 1.354.0).

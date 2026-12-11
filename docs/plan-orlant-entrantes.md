@@ -2,6 +2,10 @@
 
 Escrito el 07/12/2026, mientras Edwin responde las 10 preguntas (`docs/pendientes.md` § 3, punto 9). Entrega: 09/12.
 
+**09/12:** diagnóstico por indicador (qué está guardado, qué falta y qué consulta de Wolkvox lo trae) en
+[`plan-orlant-entrantes-diagnostico.md`](plan-orlant-entrantes-diagnostico.md), y la lista final de preguntas en
+[`preguntas-edwin-09dic.md`](preguntas-edwin-09dic.md). Los dos son anteriores al ORLANT nuevo (10–11/12).
+
 **Actualizado el 07/12 (Fase N24):**
 - **CDR de General: confirmado y explicado.** No faltan llamadas: las que no son `inbound` se guardan como «otro».
   **La entrada es `inbound` + «otro»** (§ 2.2).
