@@ -25972,6 +25972,7 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   el canal de siempre (`canal`) no cambia. Sin el campo en el cuerpo (otros formularios), no cambia nada.
 - Carga masiva, lista, columna y filtro del Historial: sin cambios. Pruebas: `calidad-canal-auditado-09dic` (nueva
   prueba de crear sin canal y editar con `null`) y `fase318-calificar-orlant-comun` ajustadas.
+
 ## Docs: sin el ID de la cuenta AWS ni la IP del servidor (11/12/2026)
 
 - Pedido del usuario (el repo es público): `docs/infraestructura.md` ya no muestra el ID de la cuenta AWS (vigente y
