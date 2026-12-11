@@ -17,7 +17,13 @@ var ON_SECCIONES = [
   { key: 'inbound', label: 'Tráfico Inbound', ico: '📞' },
   { key: 'agendas', label: 'Agendas', ico: '📅' },
   { key: 'calidad', label: 'Calidad', ico: '✅' },
+  // 11/12 (Edwin): el dashboard STA que el cliente ve en el ORLANT de siempre (pestaña «Gestión de la base STA»): la
+  // misma app de Edwin (staMontarCliente, vista «cliente»), con los mismos datos, permisos y fórmulas. Como allá, solo
+  // aparece si /orlant/sta/hay dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
+  { key: 'sta', label: 'STA', ico: '📋' },
 ];
+// Secciones que se muestran: STA solo cuando el servidor confirmó que hay base STA y que esta persona la puede ver.
+function onSeccionesVisibles(staHay) { return ON_SECCIONES.filter(function (x) { return x.key !== 'sta' || staHay === true; }); }
 var _on = {
   abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
   f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
@@ -28,6 +34,9 @@ var _on = {
   agd: { mes: null, cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
   // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
   cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
+  // STA (11/12): hay = respuesta de /orlant/sta/hay; el = la app montada (se monta una vez por apertura y se vuelve a
+  // enganchar en cada pintada: el tablero rehace su HTML con cada filtro y la app de Edwin vive en un Shadow DOM).
+  sta: { hay: null, el: null, error: false },
 };
 // Textos que cambian con el canal (los del HTML).
 var ON_TXT = {
@@ -133,10 +142,15 @@ async function onCargar() {
   var datos = null, error = null;
   // 11/12 (Edwin): «Última actualización», la misma del tablero de siempre (misma ruta y mismo permiso), a la par.
   var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; });
+  // STA: se vuelve a preguntar en cada apertura y la app se monta de nuevo al entrar (datos al día, como el de siempre).
+  _on.sta.el = null; _on.sta.error = false;
+  var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; });
   try { datos = await apiRequest('GET', '/orlant/nuevo/datos'); } catch (e) { error = e; }
-  var uaR = await ua;
+  var uaR = await ua, staHay = await sta;
   if (mio !== _onPedido) return;
   onPintarUltimaAct(uaR);
+  _on.sta.hay = staHay;
+  if (_on.seccion === 'sta' && !staHay) _on.seccion = 'inbound';
   _on.error = error;
   if (datos) onIniciar(datos);
   onRender();
@@ -227,22 +241,51 @@ function onRender() {
   _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
-  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + ON_SECCIONES.map(function (x) {
+  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + onSeccionesVisibles(_on.sta.hay).map(function (x) {
     var on = x.key === _on.seccion;
     return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
   }).join('') + '</ul></nav>';
-  var cuerpo, cal = _on.seccion === 'calidad';
+  var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
+  else if (sta) cuerpo = onStaHtml();
   else if (!d && !_on.error) cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>';
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : 'Tráfico inbound · ' + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : 'Tráfico inbound · ' + _onT().nombre;
   host.innerHTML = '<div class="on-layout">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
+  if (sta) onStaEnganchar();
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
+}
+// ── STA (11/12, Edwin) ── La misma app del ORLANT de siempre (orlant-sta.js, staMontarCliente: vista «cliente», solo
+// lectura, GET /orlant/sta/estado?vista=cliente). Aquí solo se le da un lugar que no se borre al volver a pintar.
+function onStaHtml() {
+  if (_on.sta.error) return '<div class="on-card on-empty" role="alert">No se pudo leer la base STA.</div>';
+  return '<div class="on-sta" id="on-sta"></div>';
+}
+function onStaEnganchar() {
+  var cont = document.getElementById('on-sta'); if (!cont) return;
+  if (!_on.sta.el) {
+    if (typeof staMontarCliente !== 'function') { _on.sta.error = true; cont.outerHTML = onStaHtml(); return; }
+    var el = document.createElement('div');
+    el.className = 'sta-res-app on-sta-app';
+    _on.sta.el = el;
+    cont.appendChild(el);
+    staMontarCliente(el).catch(function () {
+      if (_on.sta.el !== el) return; // ya se cerró o se volvió a abrir el tablero
+      _on.sta.el = null; _on.sta.error = true;
+      if (_on.abierto && _on.seccion === 'sta') onRender();
+    });
+    return;
+  }
+  cont.appendChild(_on.sta.el);
+  // Si el tema cambió mientras estaba en otra sección, la app quedó fuera de la lista que sigue el tema (orlant-sta.js).
+  var h = _on.sta.el.querySelector('.sta-cli-host');
+  if (h && typeof _staHosts !== 'undefined' && _staHosts.indexOf(h) === -1) _staHosts.push(h);
+  if (h && typeof _staSincronizarTema === 'function') _staSincronizarTema();
 }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
 function onCanalesHtml() {
@@ -1172,6 +1215,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }

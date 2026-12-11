@@ -153,7 +153,8 @@ test('ruta: /api/orlant/nuevo/calidad con el permiso del tablero; el cliente con
 test('pantalla: sección «Calidad» al final del menú, se pide aparte y escapa lo que llega de los datos', () => {
   global.ON_CE = L.ON_CE; global.onFmtP = L.onFmtP; // los globales que el navegador ya tiene (orlant-nuevo-logic.js)
   const front = require('../../public/js/orlant-nuevo.js');
-  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'agendas', 'calidad']);
+  // 11/12 (Edwin): STA va después de Calidad y solo aparece con base STA (orlant-nuevo-sta-11dic).
+  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'agendas', 'calidad', 'sta']);
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
   for (const k of ["apiRequest('GET', '/orlant/nuevo/calidad')", 'function onCalidadHtml', 'data-on-accion="cal-detalle"', 'data-on-accion="cal-resumen"', 'data-on-accion="cal-dicc"', 'caDetalleHtml(m,', 'cmpDiccionarioHtml(p)']) {
     assert.ok(js.includes(k), k);

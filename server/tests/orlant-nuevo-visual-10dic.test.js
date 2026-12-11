@@ -137,7 +137,7 @@ test('pantalla: se carga orlant-nuevo-svg.js antes del tablero; el CSS no trae c
 });
 
 test('Calidad se queda al final del menú, con las gráficas SVG del HTML (por mes, por asesor y torta), sin Chart.js', () => {
-  assert.deepEqual(ON.ON_SECCIONES.map((s) => s.key), ['inbound', 'agendas', 'calidad']);
+  assert.deepEqual(ON.ON_SECCIONES.map((s) => s.key), ['inbound', 'agendas', 'calidad', 'sta']); // STA (11/12) va después
   assert.ok(!/<canvas|new Chart\(|onDibujarCalidad/.test(JS));
   for (const f of ['calidad-nombre-clave.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js', 'orlant-nuevo-logic.js']) if (fs.existsSync(path.join(PUB, 'js', f))) vm.runInThisContext(fs.readFileSync(path.join(PUB, 'js', f), 'utf8'), { filename: f });
   Object.assign(globalThis, { CG: '#111111', CO: '#222222', CR: '#333333' });
