@@ -14,6 +14,30 @@
 #on-modal .aurora-header{position:sticky;top:0;z-index:calc(var(--z-sticky-header) + 10);border-radius:0;gap:12px;flex-wrap:wrap;}
 .on-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .on-acciones .aurora-close{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+/* 11/12 (Edwin): encabezado como el del tablero de siempre (styles.css, Fases 211/212 y 176): a la izquierda el logo del
+   cliente, su nombre y la «Última actualización»; a la derecha el logo de InConexion arriba y los botones debajo. El chip
+   va en el azul corporativo de paleta.css (relleno, letra blanca 5,19:1: la barra es --c-brand en los dos temas). */
+#on-modal .aurora-header{align-items:flex-start;}
+.on-cab-izq{min-width:0;}
+#on-modal .on-cab-izq h2{font-size:var(--fs-h3);line-height:1.25;}
+#on-modal .on-ultima-act{color:var(--azul-corporativo-fg);background:var(--azul-corporativo);border-left:0;border-radius:5px;padding:3px 10px;margin-top:6px;}
+#on-modal .on-ultima-act[hidden]{display:none;}
+@media (max-width:768px){
+  #on-modal .aurora-header{row-gap:8px;padding:10px 16px;align-items:center;}
+  #on-modal .gd-header-derecha{display:contents;}
+  #on-modal .gd-marca-inconexion{order:0;flex:1 1 100%;}
+  #on-modal .gd-marca-logo{width:150px;height:30px;}
+  #on-modal .on-cab-izq{order:1;flex:1 1 auto;}
+  #on-modal .on-acciones{order:2;flex-wrap:nowrap;gap:6px;}
+  #on-modal .gd-cliente-logo{height:var(--gd-logo-alto-movil,18px);max-width:100px;margin-bottom:calc(20px - var(--gd-logo-alto-movil,18px));}
+  #on-modal .on-cab-izq h2{font-size:var(--fs-body-lg);}
+  #on-modal .on-ultima-act{font-size:var(--fs-note);padding:2px 8px;margin-top:3px;}
+}
+@media (max-width:480px){
+  #on-modal .gd-marca-logo{width:140px;height:28px;}
+  #on-modal .gd-ua-largo{display:none;}
+  #on-modal .gd-ua-corto{display:inline;}
+}
 
 /* La letra del HTML y su menú lateral (Tráfico Inbound, Agendas) */
 #on-host{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;color:var(--c-text);}

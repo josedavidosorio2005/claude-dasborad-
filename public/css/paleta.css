@@ -28,6 +28,9 @@
 
   /* Botones (propuesta 3). El primario es el teal de marca y no cambia con el tema. */
   --btn-primario-bg:#004150; --btn-primario-fg:#ffffff;                                   /* 11,22:1 */
+  /* Azul corporativo FIJO (= serie 1 del tema claro), para lo que va sobre la barra de marca (--c-brand, igual en los dos
+     temas): el chip «Última actualización» del ORLANT nuevo (pedido de Edwin, 11/12/2026). Letra blanca: 5,19:1. */
+  --azul-corporativo:#0072B2; --azul-corporativo-fg:#ffffff;
   --btn-secundario-bg:#ffffff; --btn-secundario-fg:#0072B2; --btn-secundario-borde:#0072B2; /* 5,19:1 */
   --btn-suave-bg:#eaf4fb; --btn-suave-fg:#00507d; --btn-suave-borde:#bcdcf0;               /* 7,71:1 (borde decorativo) */
   /* Acento de la interfaz: pestana activa, foco, bordes al pasar el mouse (= serie 1) */
@@ -41,6 +44,7 @@
   --serie-texto-1:#56B4E9; --serie-texto-2:#A097F4; --serie-texto-3:#E77EB3; --serie-texto-4:#60DCDC; --serie-texto-5:#D9B27A; --serie-texto-6:#8AA8EF;
 
   --btn-primario-bg:#004150; --btn-primario-fg:#ffffff;
+  --azul-corporativo:#0072B2; --azul-corporativo-fg:#ffffff;
   --btn-secundario-bg:#132c35; --btn-secundario-fg:#56B4E9; --btn-secundario-borde:#56B4E9; /* 6,32:1 */
   --btn-suave-bg:#122f42; --btn-suave-fg:#cfe9f8; --btn-suave-borde:#2c5a78;                /* 11,03:1 */
   --acento:#56B4E9; --acento-texto:#56B4E9; --acento-suave:#122f42;

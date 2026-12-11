@@ -26000,3 +26000,20 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   servidor (búsqueda en todo el árbol, con los valores enmascarados).
 - Seguimiento (#1141 solo buscó la IP actual): la búsqueda final en `main` encontró en el plan del ORLANT nuevo la
   IP del servidor de la cuenta anterior; también pasa a «ver SSM / consola».
+
+## ORLANT nuevo: encabezado como el del tablero de siempre (v1.351.0, 11/12/2026)
+
+- Pedido de Edwin: el encabezado del ORLANT nuevo se organiza como el del tablero de siempre (`#gd-modal`): a la
+  izquierda el logo del cliente (`img/clientes/orlant-logo.png`), el nombre y la «Última actualización»; a la derecha el
+  logo de InConexion (`gd-marca-inconexion`) arriba y los botones debajo. Salen el logo pequeño junto al título y el
+  subtítulo «Plataforma de llamadas». En ≤ 768 px, como el de siempre: InConexion en su propia fila; ≤ 480 px, fecha corta.
+- «Última actualización»: la misma ruta y el mismo texto del tablero de siempre (`GET /dashboard/ultima-actualizacion`,
+  `gdUltimaActTexto`), pedida a la par de los datos; sin fecha no se muestra.
+- Chip en el azul corporativo: token fijo nuevo `--azul-corporativo` (`#0072B2`, la serie 1 del tema claro) y
+  `--azul-corporativo-fg` (blanco, 5,19:1) en `paleta.css`, iguales en los dos temas porque la barra es `--c-brand` en
+  ambos. El naranja del tablero de siempre (`--c-actualizacion`) no cambia.
+- Revisión local con Playwright (datos de demo), 1920, 1600, 1440, 1280, 1024, 768, 600, 480, 414 y 375 px, claro y
+  oscuro: 0 hallazgos (sin desbordes, sin choques entre bloques, chip visible) y 0 errores de consola.
+- Prueba nueva: `orlant-nuevo-encabezado-11dic`. `logo-modulos-09dic` ajustada: el ORLANT nuevo sigue con el logo de
+  InConexion, ahora el grande del tablero (`gd-marca-logo`) en vez de `mod-logo` (10 `mod-logo` en vez de 11). Suite
+  completa local: 4136 pasan, 0 fallan, 1 saltada; `npm audit` 0.
