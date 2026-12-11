@@ -131,11 +131,29 @@ async function onCargar() {
   _onCalPedido++; _on.cal.datos = null; _on.cal.error = null; _on.cal.cargando = false; _on.cal.dlg = null;
   onRender();
   var datos = null, error = null;
+  // 11/12 (Edwin): «Última actualización», la misma del tablero de siempre (misma ruta y mismo permiso), a la par.
+  var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; });
   try { datos = await apiRequest('GET', '/orlant/nuevo/datos'); } catch (e) { error = e; }
+  var uaR = await ua;
   if (mio !== _onPedido) return;
+  onPintarUltimaAct(uaR);
   _on.error = error;
   if (datos) onIniciar(datos);
   onRender();
+}
+// «Última actualización» en el encabezado: larga en escritorio y corta («Act. dd/mm hh:mm») en el teléfono, como el
+// tablero de siempre (gdUltimaActTexto). Sin fecha (sin cargas) no se muestra nada: nunca se inventa una.
+function onUltimaActHtml(r) {
+  var f = r && r.fechaColombia;
+  if (!f || typeof gdUltimaActTexto !== 'function') return '';
+  return '<span class="gd-ua-largo">' + _onEsc(gdUltimaActTexto(f, false)) + '</span>' +
+    '<span class="gd-ua-corto"><abbr title="Última actualización">Act.</abbr> ' + _onEsc(gdUltimaActTexto(f, true)) + '</span>';
+}
+function onPintarUltimaAct(r) {
+  var el = document.getElementById('on-ultima-act'); if (!el) return;
+  var html = onUltimaActHtml(r);
+  el.innerHTML = html;
+  el.hidden = !html;
 }
 // Estado inicial con los datos: todos los skills (o colas) del canal, el último año y el último mes con datos.
 function onIniciar(d) {
@@ -1154,6 +1172,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }

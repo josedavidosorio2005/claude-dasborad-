@@ -1080,12 +1080,16 @@
 <!-- ══ ORLANT NUEVO (10/12/2026): el tablero de Edwin con el diseño de la plataforma (orlant-nuevo.js). Lo ven los mismos que ven ORLANT. ══ -->
 <div role="dialog" aria-modal="true" aria-labelledby="on-title" id="on-overlay">
   <div id="on-modal">
+    <!-- 11/12 (Edwin): encabezado como el del tablero de siempre: a la izquierda el logo del cliente, su nombre y la
+         «Última actualización» (azul corporativo); a la derecha el logo de InConexion arriba y los botones debajo. -->
     <div class="aurora-header">
-      <div>
-        <img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="on-title">ORLANT</h2>
-        <div class="aurora-sub" id="on-sub">Plataforma de llamadas</div>
+      <div class="on-cab-izq">
+        <img id="on-cliente-logo" class="gd-cliente-logo" src="img/clientes/orlant-logo.png" srcset="img/clientes/orlant-logo.png 1x, img/clientes/orlant-logo@2x.png 2x" alt="Orlant" width="92" height="28" style="--gd-logo-alto:28px;--gd-logo-alto-movil:22px">
+        <h2 id="on-title">ORLANT</h2>
+        <div id="on-ultima-act" class="gd-ultima-act on-ultima-act" hidden></div>
       </div>
       <div class="gd-header-derecha">
+        <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
         <div class="gd-header-acciones on-acciones">
           <button class="aurora-close theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
           <button class="aurora-close" type="button" onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>

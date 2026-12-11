@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.351.0 — 11/12/2026
+
+- **ORLANT nuevo: encabezado como el del tablero de siempre** (pedido de Edwin). A la izquierda, el logo de Orlant, el
+  nombre y la «Última actualización»; a la derecha, el logo de InConexion arriba y los botones debajo. La «Última
+  actualización» ahora sale también en el ORLANT nuevo (la misma fecha del tablero de siempre), en el azul corporativo.
+  En el teléfono se acomoda igual que el tablero de siempre (fecha corta «Act. dd/mm hh:mm»).
+
 ## 1.350.1 — 11/12/2026
 
 - **Calidad: «Canal auditado» ya no es obligatorio** (pedido de Calidad), en todas las plantillas y operaciones. Si no
