@@ -8,8 +8,8 @@ cómo se llegó aquí, o para reconstruir todo desde cero, usar el histórico.
 
 ## Cuenta AWS y dominio
 
-- **Cuenta AWS vigente: `877538609452`** (`us-east-1`). La cuenta original
-  (`934685482338`) quedó solo con un bucket S3 de backups viejos y los
+- **Cuenta AWS vigente:** ver SSM / consola (`us-east-1`). La cuenta original
+  (ver SSM / consola) quedó solo con un bucket S3 de backups viejos y los
   usuarios/rol IAM — sin instancia activa (confirmado Fase 93,
   29/09/2026).
 - **Dominio único de producción: `https://sinco.inconexion.com.co`**
@@ -19,15 +19,15 @@ cómo se llegó aquí, o para reconstruir todo desde cero, usar el histórico.
   agregar/quitar un dominio, el workflow `dominio-produccion.yml` — nunca
   a mano (ver `CLAUDE.md`).
 
-## Recursos (cuenta `877538609452`)
+## Recursos (cuenta vigente: ver SSM / consola)
 
 | Recurso | Valor |
 |---|---|
 | Instancia Lightsail | `inconexion-prod`, `micro_3_0`, `us-east-1a` |
 | Disco de datos | `inconexion-data`, 20 GB, montado por UUID en `/opt/inconexion/data` |
-| ECR | `877538609452.dkr.ecr.us-east-1.amazonaws.com/inconexion` |
-| S3 backups | `inconexion-backups-877538609452` (versionado activo) |
-| SSM `/inconexion/prod/*` | `JWT_SECRET`, `CORS_ORIGIN`, `MASTER_ADMIN_USER`, `MASTER_ADMIN_PASSWORD_HASH`; desde la Fase W2, `WOLKVOX_MOBILIZE_TOKEN` y `WOLKVOX_MOBILIZE_SERVIDOR` (SecureString con `alias/aws/ssm`, creados por el usuario en la consola el 17/11/2026; `secrets.js` carga todo lo que empiece por `WOLKVOX_` y `/wolkvox/estado` dice «Sí»; la conexión con Wolkvox desde producción no abre: bloqueo de red del lado de Wolkvox hacia la IP estática 3.85.54.96, en revisión por su soporte desde el 17/11; ver `docs/pendientes.md`). Los valores nunca van al repo |
+| ECR | repositorio `inconexion` en `us-east-1` (URI: ver SSM / consola) |
+| S3 backups | bucket de respaldos (nombre: ver SSM / consola) (versionado activo) |
+| SSM `/inconexion/prod/*` | `JWT_SECRET`, `CORS_ORIGIN`, `MASTER_ADMIN_USER`, `MASTER_ADMIN_PASSWORD_HASH`; desde la Fase W2, `WOLKVOX_MOBILIZE_TOKEN` y `WOLKVOX_MOBILIZE_SERVIDOR` (SecureString con `alias/aws/ssm`, creados por el usuario en la consola el 17/11/2026; `secrets.js` carga todo lo que empiece por `WOLKVOX_` y `/wolkvox/estado` dice «Sí»; la conexión con Wolkvox desde producción no abre: bloqueo de red del lado de Wolkvox hacia la IP estática del servidor (ver SSM / consola), en revisión por su soporte desde el 17/11; ver `docs/pendientes.md`). Los valores nunca van al repo |
 | IAM rol de deploy (OIDC) | `inconexion-github-deploy` |
 | IAM usuario de instancia | `inconexion-instance` (access key, no rol — Lightsail no soporta instance profiles; rotar periódicamente). Estado de permisos, llaves y sudo: sección «Seguridad de la instancia (H-08)» |
 
