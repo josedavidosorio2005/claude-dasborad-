@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.352.1 — 11/12/2026
+
+- **ORLANT de siempre: sin la pestaña «Gestión de la base STA»** (pedido de Edwin). El dashboard STA del cliente ahora
+  está en el ORLANT nuevo (sección «STA»), y lo ven las mismas personas. No se borró nada: la pestaña y los datos siguen
+  guardados y se puede volver a mostrar. El módulo «Gestión STA» no cambia.
+
 ## 1.352.0 — 11/12/2026
 
 - **ORLANT nuevo: sección «STA»** (pedido de Edwin). Muestra el mismo dashboard STA que el cliente ve en el tablero de

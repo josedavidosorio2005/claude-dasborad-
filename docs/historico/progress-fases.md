@@ -26038,3 +26038,17 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   sección.
 - Pruebas: nueva `orlant-nuevo-sta-11dic`; ajustadas `orlant-nuevo-f4` y `orlant-nuevo-visual-10dic` (STA va después de
   Calidad).
+
+## ORLANT de siempre: se oculta «Gestión de la base STA» (v1.352.1, 11/12/2026)
+
+- Pedido de Edwin, con OK escrito del usuario (11/12): después de pasar el STA del cliente al ORLANT nuevo (v1.352.0),
+  quitarlo del de siempre para los roles que ya tienen el nuevo. Hoy lo ven el admin completo y SUPERVISOR, CLIENTES_DASH
+  y GERENCIA con ORLANT, y todos tienen el nuevo (mismo `campaignAccess`), así que se oculta para todos.
+- Cómo: `STA_PESTANA_EN_TABLERO_VIEJO = false` en `public/js/orlant-sta-dashboard.js`. `staResumenDestapar` ya no
+  destapa la pestaña `sta_gestion`, que se queda oculta como viene en su configuración, y ni pregunta `/orlant/sta/hay`.
+- **No se borra nada:** la pestaña sigue en `dashboards_config` (sin migración), con su panel (`sta_resumen_panel`), su
+  exportación, las rutas y los datos STA. Devolverla = poner `true` en ese valor.
+- «Gestión STA» (`openOrlantSta`) y `Gestion_STA.html` no dependen de esto. El ORLANT nuevo sigue con su sección «STA».
+- Verificado en local con casos STA inventados: para ADMIN, SUPERVISOR, CLIENTES_DASH y GERENCIA el de siempre no
+  muestra la pestaña (0 pedidos a `/hay`) y el nuevo sí muestra «STA».
+- Prueba nueva: `orlant-viejo-sin-sta-11dic`.
