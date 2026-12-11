@@ -25938,3 +25938,27 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   `svPorAsesor` (de mayor a menor, semáforo, franja 90–100 % y línea de 70 %) y `svTorta` + lista por clasificación. La
   sección usa la tarjeta de la página Agendas del HTML. Filtros, tablas, ventanas, ruta y cálculos no cambian.
 - Verificado en local con datos inventados (temas oscuro y claro, sin errores de consola).
+
+## ORLANT nuevo: revisión final en producción (v1.350.0, 11/12/2026)
+
+- **Cómo se revisó.** Brave con la sesión del usuario en producción, por CDP desde Playwright; todo pedido a `/api` que no
+  fuera GET se cortaba antes de salir (ninguno se intentó). El JS y el CSS de la rama se inyectaron solo en esa página.
+  34 vistas (llamadas, WhatsApp, cada tarjeta, «Más indicadores», Agendas, Calidad y sus ventanas) × diciembre,
+  noviembre y «Todos los meses» × 1920, 1440, 1400, 1280, 1024, 900, 768, 600, 480, 375 y 320 px (más el tema oscuro a
+  1440 y 375): sin desplazamiento de lado, textos cortados, letras de menos de 8 px, textos encimados ni fuera del
+  dibujo. Lo mismo en local con datos inventados. Capturas fuera del repo.
+- **Qué se arregló.**
+  - Las gráficas se dibujan con el ancho de su tarjeta (`svPonerAncho`, piso 300).
+  - Los números quedan dentro del área de la gráfica (`_svZona`) y su paso cuenta el corrimiento del primero.
+  - El texto del promedio omite solo los números que tapa.
+  - El margen izquierdo se calcula con el nombre girado del primer asesor; en el celular, por asesor sale en barras.
+  - Los filtros van en tres columnas desde 1400 px (el menú lateral se lleva 230).
+  - Ajustes a 320–600 px: menú de secciones, «Más indicadores» y tablas de Calidad como fichas.
+- **Servidor (mismo PR).** Una cola de WhatsApp llega con dos nombres (Tráfico «WHATSAPP ORLANT 3P», Tipificación
+  «WHATSAPP 3P»): se igualan. El ASA que no llegó en `skill_1` se completa con el promedio de `whatsapp_tiempos`. Cada
+  chat de `wolkvox_ocupacion_chats` se enlaza con su tipificación por la hora de apertura (`abre`, columna nueva, de la
+  MISMA descarga de `chat_1`: solo el asesor y sus horas, sin consultas nuevas). Los chats guardados antes quedan sin
+  cola hasta que se vuelvan a descargar. La primera corrida que la guarda es la de las 7:00 del 12/12 (este cambio se
+  despliega el 11/12).
+- **Prueba ajustada.** `fase351-torta-ancho-sin-menu` excluye `orlant-nuevo.js`: mide `#on-host`, una ventana fija fuera
+  de `#gd-panels` (el menú lateral no la cambia), como `orlant-sta-app.js`.

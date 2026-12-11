@@ -214,7 +214,7 @@ function _segDe(d, hora) {
 // Chats de chat_1 con su cola: el tramo con el asesor (wolkvox_ocupacion_chats) + la cola de su tipificación (mismo asesor y
 // misma hora, ±1 s; cada tipificación se usa una vez). La hora de la tipificación es la de APERTURA del chat cuando la trajo la
 // API (archivo «API Wolkvox…») y la de cierre cuando se cargó a mano (HistChat): la de la API solo se enlaza por la apertura
-// (`abre`, guardada desde el 10/12/2026), nunca por el cierre, donde solo coincidía por casualidad (2 de cada 100 chats, y con
+// (`abre`, guardada desde el 11/12/2026: corrida de las 7:00 del 12/12, la primera con v1.350.0), nunca por el cierre, donde solo coincidía por casualidad (2 de cada 100 chats, y con
 // el TMO de otro chat: revisión final, 10/12/2026). Un chat guardado sin `abre` queda sin cola hasta que se vuelva a descargar.
 // -> { chats: [{ s, sal (es de salida), d, a, ini, fin }], total, sinCola }. Se guarda el último cálculo mientras no cambien los datos:
 // la clave (filas e id máximo de las dos tablas) cambia con cada carga, porque las dos usan AUTOINCREMENT (un id nunca se repite
