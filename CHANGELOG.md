@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.350.1 — 11/12/2026
+
+- **Calidad: «Canal auditado» ya no es obligatorio** (pedido de Calidad), en todas las plantillas y operaciones. Si no
+  se elige, el monitoreo queda como «Sin dato», igual que los de antes; al editar, dejar la casilla vacía también lo
+  deja «Sin dato». El filtro por canal del Historial sigue igual.
+
 ## 1.350.0 — 11/12/2026
 
 - **ORLANT nuevo, revisión final.** Se revisó en producción con diciembre, noviembre y «Todos los meses», desde una

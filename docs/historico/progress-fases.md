@@ -25963,6 +25963,15 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - **Prueba ajustada.** `fase351-torta-ancho-sin-menu` excluye `orlant-nuevo.js`: mide `#on-host`, una ventana fija fuera
   de `#gd-panels` (el menú lateral no la cambia), como `orlant-sta-app.js`.
 
+## Calidad: «Canal auditado» opcional (v1.350.1, 11/12/2026)
+
+- Pedido de Calidad: el «Canal auditado» del formulario de monitoreo (`calidad-calificar.js`, todas las plantillas y
+  campañas) deja de ser obligatorio. Sin asterisco, sin `required`, sin bloquear el guardado y con la nota «Opcional:
+  si no se elige, queda «Sin dato»». El servidor ya lo aceptaba vacío al crear (`canalAuditado` NULL = «Sin dato»).
+- Al editar, la casilla vacía manda `canalAuditado: null` (el esquema de edición acepta `null`) y lo deja «Sin dato»;
+  el canal de siempre (`canal`) no cambia. Sin el campo en el cuerpo (otros formularios), no cambia nada.
+- Carga masiva, lista, columna y filtro del Historial: sin cambios. Pruebas: `calidad-canal-auditado-09dic` (nueva
+  prueba de crear sin canal y editar con `null`) y `fase318-calificar-orlant-comun` ajustadas.
 ## Docs: sin el ID de la cuenta AWS ni la IP del servidor (11/12/2026)
 
 - Pedido del usuario (el repo es público): `docs/infraestructura.md` ya no muestra el ID de la cuenta AWS (vigente y
