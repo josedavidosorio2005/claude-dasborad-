@@ -25991,3 +25991,10 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Excepción a «esta bitácora no se reescribe», pedida por el usuario: solo se cambiaron esos valores, no el relato.
   Solo documentación: sin cambio de versión. No se reescribió el historial de git (los valores siguen en commits
   anteriores). Otros números (una IP personal anotada como ya retirada de otro archivo) no se tocaron.
+
+## Docs: sin la IP del servidor en otros 3 documentos (11/12/2026)
+
+- Pedido del usuario (el repo es público): en `PROGRESS.md`, `docs/orlant/nuevo-dashboard/plan.md` y
+  `docs/plan-api-wolkvox.md` la IP estática del servidor dice «ver SSM / consola». Solo documentación, sin cambio de
+  versión. No se reescribió el historial de git. Con esto, `main` queda sin el ID de la cuenta AWS ni la IP del
+  servidor (búsqueda en todo el árbol, con los valores enmascarados).
