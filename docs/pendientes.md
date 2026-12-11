@@ -655,7 +655,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     `wv0072.wolkvox.com` bien (1 IPv4, 0 IPv6); **conexión TCP al 443 por IPv4 sin respuesta en 5 s**
     (`TIEMPO_AGOTADO`); IPv6 no aplica (Wolkvox no tiene dirección IPv6); control de salida a internet bien.
     Desde un PC en Colombia el mismo nombre conecta en 77 ms con TLS válido.
-  - **Causa:** el tráfico desde la IP estática del servidor, **3.85.54.96** (confirmada como IP estática en
+  - **Causa:** el tráfico desde la IP estática del servidor, ver SSM / consola (confirmada como IP estática en
     Lightsail), no llega o no recibe respuesta del lado de Wolkvox o de su nube. El token en Wolkvox Manager no
     tiene lista de IPs, así que es un bloqueo a nivel de red o firewall, no de la API. No es DNS, ni IPv6,
     ni la salida a internet del servidor. Forzar IPv4 no cambia nada.
@@ -821,7 +821,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   iniciando sesión casi al mismo tiempo desde la misma IP). 3 opciones
   anotadas en `docs/historico/progress-fases.md` (Fase 130) para cuando
   quieras cerrar esto también — ninguna aplicada todavía.
-- **Inventario y respaldo de la cuenta AWS vieja** (`934685482338`) +
+- **Inventario y respaldo de la cuenta AWS vieja** (ver SSM / consola) +
   **Política 1 de IAM pendiente** (`s3:ListBucket`+`s3:GetObject`
   acotado, bloquea la prueba real de restauración de backups) — ambos
   necesitan credenciales de AWS que solo tú tienes a mano, sin empezar.

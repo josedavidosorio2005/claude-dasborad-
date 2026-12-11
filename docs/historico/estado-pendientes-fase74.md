@@ -147,7 +147,7 @@ runs de GitHub Actions de hoy):
   No se ha vuelto a correr desde el fix.
 - `verificar-restore-backup-produccion.yml`: el único run
   (`36057866800`, mismo momento) falló con
-  `AccessDenied: user/inconexion-instance ... s3:ListBucket ... inconexion-backups-877538609452`.
+  `AccessDenied: user/inconexion-instance ... s3:ListBucket ... inconexion-backups-<cuenta: ver SSM / consola>`.
 
 **Falta exactamente**: `s3:ListBucket` para `inconexion-instance` sobre ese
 bucket, y `logs:FilterLogEvents` (+ opcional `GetLogEvents`) para
@@ -243,7 +243,7 @@ pequeño. **Bloqueado por**: nada, se puede hacer ya.
 | C3 | Autorizar la limpieza (con backup) de los 37 monitoreos de prueba, una vez Edwin confirme (B4) | Mediano | Decisión tuya + B4 |
 | C4 | Autorizar un nuevo workflow de solo lectura si hace falta reconfirmar números de ORLANT en producción | Pequeño | Decisión tuya |
 | **D — Depende de AWS (permisos)** | | | |
-| D1 | `s3:ListBucket` para `inconexion-instance` sobre `inconexion-backups-877538609452` (prueba de restauración) | — | Permiso AWS |
+| D1 | `s3:ListBucket` para `inconexion-instance` sobre `inconexion-backups-<cuenta: ver SSM / consola>` (prueba de restauración) | — | Permiso AWS |
 | D2 | `logs:FilterLogEvents` (+ opcional `GetLogEvents`) para `inconexion-github-deploy` sobre `/inconexion/prod/docker` y `/inconexion/prod/backup` | — | Permiso AWS |
 
 ## Recomendación — con ~1 semana, foco solo ORLANT

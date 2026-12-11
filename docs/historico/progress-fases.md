@@ -248,7 +248,7 @@ etiquetas ejecutables — en tablas y en la exportación a PDF. Pasos y salidas 
 ## Fase 9 — Despliegue real en AWS (2026-09-10)
 
 Ejecución del runbook de `AWS_DEPLOY_REPORT.md` §7 en la cuenta AWS
-**934685482338** (IAM user `deploy-inconexion`), región **us-east-1**.
+ver SSM / consola (IAM user `deploy-inconexion`), región **us-east-1**.
 
 **La aplicación está EN PRODUCCIÓN:** <https://inconexionpruebasclaude.duckdns.org>
 — `GET /api/health` → `{"ok":true}` con certificado Let's Encrypt válido.
@@ -258,16 +258,16 @@ Ejecución del runbook de `AWS_DEPLOY_REPORT.md` §7 en la cuenta AWS
 | Recurso | Identificador |
 |---|---|
 | Instancia Lightsail | `inconexion-prod` · plan `micro_3_0` (1 GB RAM / 2 vCPU / 40 GB) · Ubuntu 22.04 · `us-east-1a` |
-| IP estática | `inconexion-ip` = **100.51.93.1** |
+| IP estática | `inconexion-ip` = ver SSM / consola |
 | Disco de bloques | `inconexion-data` 20 GB, adjuntado en `/dev/xvdf` (aparece como `/dev/nvme1n1` en el SO; montado por UUID en `/opt/inconexion/data`) |
 | Firewall Lightsail | 443 y 80 → `0.0.0.0/0`; 22 → IP del operador |
-| ECR | `934685482338.dkr.ecr.us-east-1.amazonaws.com/inconexion` (scanOnPush) — imagen inicial construida localmente y subida (`:latest`, `:bootstrap`, `:d7b323c…`) |
+| ECR | `<cuenta: ver SSM / consola>.dkr.ecr.us-east-1.amazonaws.com/inconexion` (scanOnPush) — imagen inicial construida localmente y subida (`:latest`, `:bootstrap`, `:d7b323c…`) |
 | SSM Parameter Store (SecureString) | `/inconexion/prod/JWT_SECRET`, `/MASTER_ADMIN_PASSWORD_HASH`, `/MASTER_ADMIN_USER`, `/CORS_ORIGIN` |
 | S3 backups | `inconexion-backups-josedavidosorio2005` — versionado activo, acceso público bloqueado (4/4) |
-| IAM usuario instancia | `arn:aws:iam::934685482338:user/inconexion-instance` — mínimo privilegio: leer `ssm:.../inconexion/prod/*`, `kms:Decrypt` vía `ssm`, `s3:{Put,Get}Object` + `ListBucket` solo prefijo `db-backups/`, `ecr` pull solo repo `inconexion`, `logs`/`cloudwatch` PutMetricData. Access key en `/opt/inconexion/aws/` y `/root/.aws/` de la instancia (Lightsail no tiene instance profile utilizable) |
-| IAM rol deploy (OIDC) | `arn:aws:iam::934685482338:role/inconexion-github-deploy` — trust `repo:josedavidosorio2005/claude-dasborad-:ref:refs/heads/main`, permisos solo push a ECR `inconexion` |
-| Proveedor OIDC | `arn:aws:iam::934685482338:oidc-provider/token.actions.githubusercontent.com` |
-| SNS | `arn:aws:sns:us-east-1:934685482338:inconexion-alertas` (suscripción email `jose.osoriog@…` — **pendiente de confirmar por el usuario**) |
+| IAM usuario instancia | `arn:aws:iam::<cuenta: ver SSM / consola>:user/inconexion-instance` — mínimo privilegio: leer `ssm:.../inconexion/prod/*`, `kms:Decrypt` vía `ssm`, `s3:{Put,Get}Object` + `ListBucket` solo prefijo `db-backups/`, `ecr` pull solo repo `inconexion`, `logs`/`cloudwatch` PutMetricData. Access key en `/opt/inconexion/aws/` y `/root/.aws/` de la instancia (Lightsail no tiene instance profile utilizable) |
+| IAM rol deploy (OIDC) | `arn:aws:iam::<cuenta: ver SSM / consola>:role/inconexion-github-deploy` — trust `repo:josedavidosorio2005/claude-dasborad-:ref:refs/heads/main`, permisos solo push a ECR `inconexion` |
+| Proveedor OIDC | `arn:aws:iam::<cuenta: ver SSM / consola>:oidc-provider/token.actions.githubusercontent.com` |
+| SNS | `arn:aws:sns:us-east-1:<cuenta: ver SSM / consola>:inconexion-alertas` (suscripción email `jose.osoriog@…` — **pendiente de confirmar por el usuario**) |
 | Route 53 health check | `94fe66d2-b74c-4436-b49d-845febfa4b8b` — HTTPS `/api/health`, intervalo 30 s, umbral 3. Todas las regiones: `Success 200` |
 | CloudWatch alarma | `inconexion-health` — `HealthCheckStatus < 1` por 3×60 s → SNS. Estado actual: **OK** |
 | CloudWatch logs | grupos `/inconexion/prod/docker` (ret. 30 d) y `/inconexion/prod/backup` (ret. 90 d) — agente activo enviando logs de contenedores + backup + métricas mem/disk/cpu |
@@ -7658,9 +7658,9 @@ redirección: quien entre por duckdns deja de ver la plataforma.
   workflow que solo clasifica el tipo. 4 secrets / 1 variable, ninguno
   relacionado con duckdns. `homepageUrl` del repo vacío — nada que
   cambiar ahí.
-- **Cuenta de AWS**: producción corre confirmada en `877538609452` (vía
+- **Cuenta de AWS**: producción corre confirmada en ver SSM / consola (vía
   el rol OIDC, `sts get-caller-identity` desde el propio workflow). La
-  cuenta origen `934685482338` — inventario de solo lectura con el
+  cuenta origen ver SSM / consola — inventario de solo lectura con el
   perfil local `default` (ver nota más abajo) — **ya no tiene instancia
   Lightsail activa** (ni disco ni IP estática: se fueron antes de lo que
   decía la regla de "una semana después del corte de DNS" documentada en
@@ -7737,7 +7737,7 @@ en verde, un solo intento, sin necesidad de reversión:
 | `http://informa.inconexion.com.co/` | 308 a HTTPS |
 | `https://inconexionpruebasclaude.duckdns.org` | TLS rechazado (`tlsv1 alert internal error` — sin certificado para ese SNI) |
 | `http://inconexionpruebasclaude.duckdns.org` | Conexión vacía/abortada (`:80 { abort }`) |
-| `http://3.85.54.96` (IP directa) | Conexión vacía/abortada (`:80 { abort }`) |
+| `http://<IP: ver SSM / consola>` (IP directa) | Conexión vacía/abortada (`:80 { abort }`) |
 | POST `/api/auth/login`, `Origin: https://informa.inconexion.com.co` | 400 |
 | POST `/api/auth/login`, `Origin: https://...duckdns.org` | 403 |
 | `git grep -i duckdns` | Solo lo histórico + las 2 excepciones deliberadas |
@@ -8313,7 +8313,7 @@ esta sesión. Pendiente exacto para cuando se retome:
   por qué la de logs ya no aplica): agregar `s3:ListBucket` + `s3:GetObject`
   (este segundo también faltaba, no solo el primero — ver el hallazgo real
   de la sesión anterior) al usuario `inconexion-instance`, acotado al
-  prefijo `db-backups/*` del bucket `inconexion-backups-877538609452`. JSON
+  prefijo `db-backups/*` del bucket `inconexion-backups-<cuenta: ver SSM / consola>`. JSON
   actualizado en `docs/aws-permisos-pendientes.md`.
 - **SSM `/inconexion/prod/CORS_ORIGIN`**: confirmar que sigue en
   `https://informa.inconexion.com.co` (no se tocó todavía).
@@ -8322,7 +8322,7 @@ esta sesión. Pendiente exacto para cuando se retome:
 - **Logs de producción**: ya no se van a revisar por GitHub Actions (ver
   más abajo) — se revisan desde el PC cuando haga falta, con las
   credenciales de AWS a mano.
-- **Inventario y respaldo de la cuenta vieja** (934685482338): sin
+- **Inventario y respaldo de la cuenta vieja** (ver SSM / consola): sin
   empezar — necesita las credenciales de esa cuenta.
 
 ### Hecho en esta sesión (sin tocar AWS)
@@ -10335,14 +10335,14 @@ alerta alta de Dependabot.
 
 **Causa real** (confirmada en vivo, no solo inferida): las 2 unidades
 systemd (`inconexion-backup.service`/`.timer`) **nunca se habían
-instalado** en la instancia de Lightsail actual (`877538609452`) —
+instalado** en la instancia de Lightsail actual (ver SSM / consola) —
 `estado` mostró `NO existe` para ambos archivos en
 `/etc/systemd/system/`. No es que se hubieran deshabilitado tras un
 reinicio; el paso manual del runbook original (`sudo cp
 deploy/inconexion-backup.* /etc/systemd/system/ && daemon-reload &&
 enable --now`, documentado en `AWS_DEPLOY_REPORT.md` §14) nunca se
 repitió al migrar a la cuenta/instancia nueva (la cuenta vieja,
-`934685482338`, sí lo tenía activo y probado desde la Fase 9). El único
+ver SSM / consola, sí lo tenía activo y probado desde la Fase 9). El único
 respaldo local que existía (2026-09-18, 0.3 MB) salió de una corrida
 manual puntual, nunca del timer.
 
@@ -21097,7 +21097,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 - **SSM:** el usuario creó el 17/11 en la consola `/inconexion/prod/WOLKVOX_MOBILIZE_TOKEN` y `/inconexion/prod/WOLKVOX_MOBILIZE_SERVIDOR`. Se volvió a correr el último deploy (`2bb86fd`, intento 2, verde) y `/wolkvox/estado` en «MOBILIZE PRUEBAS API» dice **«Sí»**. Corrige lo anotado en #814/#815 («todavía no existen»), que era cierto esa mañana.
 - **Prueba (solo lectura; una sola POST `/api/wolkvox/probar` permitida, todo lo demás bloqueado):** fecha 16/11, «No se pudo conectar con Wolkvox» a los ~10 s (502). No es un rechazo del token (sería 401/403); esos ~10 s son el tiempo que espera Node para conectarse. Uso del día 1 de 2.800. Sesión cerrada.
-- **Causa probable:** Wolkvox no tiene autorizada la IP del servidor. El dominio de producción resuelve a 3.85.54.96 (la 100.51.93.1 de esta bitácora era de la cuenta anterior, ya retirada). Falta que Wolkvox la autorice; después, una sola «Probar conexión». No se corrió `verificar-logs-produccion.yml` (el registro solo diría «sin conexión»).
+- **Causa probable:** Wolkvox no tiene autorizada la IP del servidor. El dominio de producción resuelve a la IP del servidor (ver SSM / consola) (la IP anterior de esta bitácora era de la cuenta anterior, ya retirada). Falta que Wolkvox la autorice; después, una sola «Probar conexión». No se corrió `verificar-logs-produccion.yml` (el registro solo diría «sin conexión»).
 ## Fase 356 — «Sugerencias / Tickets» (v1.198.0, 2026-11-17)
 
 - **Pedido (17/11):** un módulo donde cualquier usuario con sesión envíe una sugerencia o reporte un problema y vea el estado de los suyos; ADMIN y Reportes ven todos, cambian el estado y responden; solo ADMIN borra; el cliente no ve los de otros. Decisiones del usuario: tipos Sugerencia, Problema y Pregunta; campaña obligatoria con «General (plataforma)»; hilo en el que también contesta el autor; sin adjuntos, con el aviso «No incluyas datos de pacientes ni datos personales»; solo un contador de «Nuevo» para ADMIN y REPORTES, sin correos; borrado definitivo con registro en Historial; el autor no edita ni cancela.
@@ -21125,7 +21125,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 - **Un solo «Diagnóstico de red»** en «MOBILIZE PRUEBAS API» (17/11 11:52, hora de Colombia; Brave con todo bloqueado salvo esa POST; «Probar conexión» bloqueada): DNS de `wv0072.wolkvox.com` bien (1 IPv4, 0 IPv6, 5 ms); **TCP 443 IPv4 sin respuesta en 5 s** (`TIEMPO_AGOTADO`); TLS no se probó; IPv6 sin dirección; control de salida a internet bien (3 ms). Uso del día sin cambio (3 de 2.800), sin token, 0 errores de consola, sesión cerrada.
 - El Historial mostró tres «Probar conexión» del 17/11 (10:16, 10:27 y 10:28), todas «error red»: la de las 10:16 fue de la verificación de esta sesión; las otras dos, de otra sesión de administrador.
-- **Conclusión:** bloqueo de red del lado de Wolkvox (o de su nube) hacia la IP estática del servidor, **3.85.54.96** (el usuario confirmó en Lightsail que es la estática). No es el token (sin lista de IPs en Wolkvox Manager), ni el DNS, ni IPv6, ni la salida a internet. El usuario envió el 17/11 el mensaje a soporte de Wolkvox. Siguiente paso en `docs/pendientes.md`.
+- **Conclusión:** bloqueo de red del lado de Wolkvox (o de su nube) hacia la IP estática del servidor, ver SSM / consola (el usuario confirmó en Lightsail que es la estática). No es el token (sin lista de IPs en Wolkvox Manager), ni el DNS, ni IPv6, ni la salida a internet. El usuario envió el 17/11 el mensaje a soporte de Wolkvox. Siguiente paso en `docs/pendientes.md`.
 ## Fase 357 (A) — rol «Sistemas» (v1.200.0, 2026-11-17)
 
 - **Pedido de Edwin (17/11), punto A:** rol «Sistemas», por ahora sin módulos (luego el inventario de sistemas); dejar ADMIN solo a dos personas, pasar dos usuarios a Sistemas y uno a Gerencia (con los permisos de la cuenta de Gerencia existente más sus clientes actuales). El cambio de usuarios reales se hace por la interfaz, después de mostrar la lista exacta al usuario y con su OK; si hay otros ADMIN, decide el usuario. La cuenta maestra no se toca. Plan del pedido completo: A → D (ver como) → B (menú único) → C (Vistos), un PR por punto.
@@ -21227,14 +21227,14 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 
 ## Fase A1 — Plan A de Wolkvox: consulta automática desde el servidor (v1.207.0, 2026-11-18)
 
-- **Pedido (usuario, 18/11):** dejar lista la consulta automática desde el servidor (Plan A) aunque Wolkvox todavía no tiene la IP 3.85.54.96 en su firewall. Dos veces al día (7:00 y 13:00 Colombia), `skill_1` día por día del mes en curso (y del anterior los días 1 a 3), solo réplica «MOBILIZE PRUEBAS API» y solo Flujo; AHT y espera siguen del archivo manual. Apagada salvo `WOLKVOX_AUTO_ACTIVO=1` en SSM; tope 2.800/día; misma validación de mes; respaldo antes de reemplazar; nada sensible en logs; cada corrida en el Historial; sin reintentos en bucle. Sin gastar consultas ni encender nada en producción. La ruta del agente (B1) sigue apagada como estaba.
+- **Pedido (usuario, 18/11):** dejar lista la consulta automática desde el servidor (Plan A) aunque Wolkvox todavía no tiene la IP ver SSM / consola en su firewall. Dos veces al día (7:00 y 13:00 Colombia), `skill_1` día por día del mes en curso (y del anterior los días 1 a 3), solo réplica «MOBILIZE PRUEBAS API» y solo Flujo; AHT y espera siguen del archivo manual. Apagada salvo `WOLKVOX_AUTO_ACTIVO=1` en SSM; tope 2.800/día; misma validación de mes; respaldo antes de reemplazar; nada sensible en logs; cada corrida en el Historial; sin reintentos en bucle. Sin gastar consultas ni encender nada en producción. La ruta del agente (B1) sigue apagada como estaba.
 - **Cambio:** `server/wolkvox-auto.js` (programador cada minuto + corrida), arranque en `server.js` (no en pruebas) y parada al cerrar; `skill_1` habilitado en `server/wolkvox.js`; `reemplazarMesFlujo` acepta `archivoNombre` y `conservar` (AHT/espera); `/wolkvox/estado` suma `auto`. Excepción escrita del usuario anotada en `CLAUDE.md`. Detalle en `docs/plan-api-wolkvox.md`, sección 10.
 - **Pruebas:** `faseA1-wolkvox-auto` (14, Wolkvox simulado, ninguna llamada real); las de Wolkvox (W2, W3, B1) siguen pasando.
 - **Producción:** apagada (no existe `WOLKVOX_AUTO_ACTIVO` en SSM). Ninguna consulta a Wolkvox en esta fase.
 
 ## Fase A2 — «Probar» de Wolkvox con skill_1 del día completo (v1.207.1, 2026-11-18)
 
-- **Pedido (usuario, 18/11):** Wolkvox ya tiene la IP 3.85.54.96 en su firewall y el «Diagnóstico de red» sale en Sí (DNS, TCP y TLS por IPv4), pero «Probar» con el 17/11 respondía «Wolkvox respondió 404». Revisar reporte y URL de «Probar» y de la consulta automática y usar `skill_1` con el formato que funcionó desde el PC. Autorizadas hasta 2 consultas de prueba desde producción con el 17/11 (solo columnas, cantidad de filas y nombres de skill).
+- **Pedido (usuario, 18/11):** Wolkvox ya tiene la IP ver SSM / consola en su firewall y el «Diagnóstico de red» sale en Sí (DNS, TCP y TLS por IPv4), pero «Probar» con el 17/11 respondía «Wolkvox respondió 404». Revisar reporte y URL de «Probar» y de la consulta automática y usar `skill_1` con el formato que funcionó desde el PC. Autorizadas hasta 2 consultas de prueba desde producción con el 17/11 (solo columnas, cantidad de filas y nombres de skill).
 - **Causa encontrada:** «Probar» pedía `cdr_1` de 08:00 a 08:59 con `Accept: application/json`; el PC (B0) usó `skill_1` del día completo con solo `wolkvox-token`. La consulta automática ya usaba `skill_1` del día completo (solo le sobraba `Accept`, que estaba en el cliente común).
 - **Cambio:** `server/routes/wolkvox.js` («Probar» = `skill_1`, 00:00:00–23:59:59, `skills` en la respuesta), `server/wolkvox.js` (sin `Accept`; `code`/`msg` de Wolkvox en errores HTTP, sin secretos; `nombresDeSkill`), `server/wolkvox-auto.js` (404 «sin registros» = día vacío), modal (texto y fila «Skills»).
 - **Pruebas:** `faseA2-wolkvox-probar-skill1` (4) y `faseW2-wolkvox` ajustada al formato nuevo; la prueba de W2 de «errores sin secretos» obligó a descartar un `msg` que traiga el token o algo con forma de clave.
@@ -21770,7 +21770,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - nueva `faseN1-orlant-tablero` (5): cálculos, rangos de fechas, semanas, acceso por rol, vista y Excel;
   - `fase118-matriz-acceso` con la ruta nueva.
 - **Versión:** 1.242.0, para no chocar con el PR #902 (B1, 1.241.0, sin mergear). Si uno entra antes, el otro ajusta su versión y su CHANGELOG.
-- **Sigue (lunes 23/11):** token en SSM, IP 3.85.54.96 para `wv0034` (plan §7), N2 (mapa de skills → línea, TMO/ASA) y N5 (motor por operación + réplica «ORLANT PRUEBAS API»).
+- **Sigue (lunes 23/11):** token en SSM, IP ver SSM / consola para `wv0034` (plan §7), N2 (mapa de skills → línea, TMO/ASA) y N5 (motor por operación + réplica «ORLANT PRUEBAS API»).
 
 ### Fase N1 — revisión de la versión final (2026-11-21)
 
@@ -21780,7 +21780,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
   - Resultado: contraste 0 fallas, sin desborde lateral, consola sin errores y Excel descargado en las 4.
   - **Falló un punto:** a 1440 px, los botones del encabezado (Excel, PDF, pantalla completa, Cerrar) medían menos de 44 px.
 - **Arreglo:** `.ot-acciones .aurora-close` con mínimo 44 × 44 px y sin partir el texto (`nowrap`, como pide la prueba de la Fase 144), solo en este tablero; los demás tableros no cambian. Además, «20 s», «95 s» y «78,7 %» llevan espacio que no se corta, para que la unidad no quede sola en otra línea. Repetida la revisión: 0 fallas. Suite 3413/0.
-- **Plan:** la IP 3.85.54.96 quedó agregada como permanente en el firewall del Manager de `wv0034` (usuario, 21/11). Anotado en la §7 del plan.
+- **Plan:** la IP ver SSM / consola quedó agregada como permanente en el firewall del Manager de `wv0034` (usuario, 21/11). Anotado en la §7 del plan.
 
 ### Fase N1 — arreglos de la revisión del 23/11 (2026-11-23, mismo PR #904, sin mergear)
 
@@ -21824,7 +21824,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Verificación visual (local, Playwright con Brave, copia desechable de la base demo, Wolkvox bloqueado con servidores inválidos):** réplica de ORLANT y ventana «Probar conexión» a 375, 768 y 1440 px.
   - Solo la pestaña Tráfico de Llamadas. «Ejecutar ahora» no aparece, «Probar» sale desactivado sin token y «Diagnóstico de red» está disponible.
   - Sin errores de consola ni scroll horizontal, y **0 peticiones** a probar, diagnóstico o ejecutar.
-- **Diagnóstico de red real: no se corrió.** Tiene que salir desde el servidor de producción (IP 3.85.54.96, la que se autorizó en el firewall de `wv0034`); desde el PC no prueba el firewall. Corre después del deploy de N5 y de cargar `WOLKVOX_ORLANT_SERVIDOR` en SSM, con el OK del usuario (máximo 1 diagnóstico y, si sale en Sí, 1 «Probar»).
+- **Diagnóstico de red real: no se corrió.** Tiene que salir desde el servidor de producción (IP ver SSM / consola, la que se autorizó en el firewall de `wv0034`); desde el PC no prueba el firewall. Corre después del deploy de N5 y de cargar `WOLKVOX_ORLANT_SERVIDOR` en SSM, con el OK del usuario (máximo 1 diagnóstico y, si sale en Sí, 1 «Probar»).
 - **Autorización (usuario, 23/11):** texto aprobado tal cual y agregado a `CLAUDE.md` («Excepción escrita (usuario, 23/11/2026, ORLANT por API, Fase N5)»).
 - **Versión:** v1.243.0, después de #902 (v1.241.0) y #904 (v1.242.0). Al mergear después de ellos hay que resolver `server/package.json`, `CHANGELOG.md`, `PROGRESS.md` y la bitácora, conservando las tres entradas.
 - **Pendiente:**
@@ -21844,7 +21844,7 @@ Wolkvox queda en pausa por decisión de Edwin. Un PR por punto, uno a la vez.
 - **Prueba autorizada (usuario, 23/11): 1 «Diagnóstico de red» y, solo si salía en Sí, 1 «Probar» (`skill_1` del 20/11), en «ORLANT PRUEBAS API».** Se hizo con Brave visible, con un contexto nuevo en el que el usuario inició sesión a mano. El script bloqueaba toda escritura salvo una POST a cada ruta autorizada.
   - **Intento 1 (9:15):** el script esperaba un usuario con rol ADMIN, pero el administrador maestro deja `currentUser` en null y nunca lo detectó. Se detuvo **sin ninguna petición a Wolkvox** y se corrigió la detección con `isFullAdmin()` + token de sesión.
   - **Estado (9:25):** token y servidor guardados: Sí; consultas del día de ORLANT: 0 de 2.800; «Ejecutar ahora» oculto.
-  - **Diagnóstico de red (9:25, 0 consultas):** todo en Sí; la IP 3.85.54.96 sí pasa el firewall de `wv0034` (21/11).
+  - **Diagnóstico de red (9:25, 0 consultas):** todo en Sí; la IP ver SSM / consola sí pasa el firewall de `wv0034` (21/11).
     - DNS: 1 IPv4, 0 IPv6.
     - TCP 443 por IPv4: 5 ms.
     - TLS por IPv4: 30 ms.
@@ -25980,3 +25980,14 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   lugar dice «ver SSM / consola». Solo documentación: sin cambio de versión.
 - No se reescribió el historial de git: los valores siguen en commits anteriores. Otros documentos (auditorías e
   históricos) no se tocaron en este PR.
+
+## Docs: sin el ID de la cuenta AWS ni la IP del servidor en otros 6 documentos (11/12/2026)
+
+- Pedido del usuario (el repo es público), después de `docs/infraestructura.md`: en `docs/pendientes.md`,
+  `docs/aws-permisos-pendientes.md`, `docs/auditoria-seguridad-fase72.md`, `docs/historico/AWS_DEPLOY_REPORT.md`,
+  `docs/historico/estado-pendientes-fase74.md` y esta bitácora, el ID de la cuenta AWS (la vigente y la original) y la
+  IP del servidor (la actual y la de la cuenta original) dicen «ver SSM / consola»; dentro de un ARN, bucket o URI,
+  `<cuenta: ver SSM / consola>`. El enlace al §14 de `AWS_DEPLOY_REPORT.md` apunta a su título nuevo.
+- Excepción a «esta bitácora no se reescribe», pedida por el usuario: solo se cambiaron esos valores, no el relato.
+  Solo documentación: sin cambio de versión. No se reescribió el historial de git (los valores siguen en commits
+  anteriores). Otros números (una IP personal anotada como ya retirada de otro archivo) no se tocaron.
