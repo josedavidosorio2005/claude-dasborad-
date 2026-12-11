@@ -1044,6 +1044,7 @@ mismo orden):
 - Docs: sin la IP del servidor en `PROGRESS.md`, el plan del ORLANT nuevo y `docs/plan-api-wolkvox.md` («ver SSM / consola») (2026-12-11)
 - ORLANT nuevo: encabezado como el del tablero de siempre (logos, nombre y «Última actualización» en azul corporativo) (v1.351.0, 2026-12-11)
 - ORLANT nuevo: sección «STA» (el dashboard STA del cliente, la misma app) (v1.352.0, 2026-12-11)
+- ORLANT de siempre: se oculta «Gestión de la base STA» (pasó al ORLANT nuevo; nada se borra) (v1.352.1, 2026-12-11)
 - Malla de turnos: barra de fechas simple (Campaña, ‹ semana ›, Hoy y una fecha; acciones aparte) (v1.353.0, 2026-12-11)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
