@@ -1089,8 +1089,9 @@ router.put(
       asesorUserId,
       fecha,
       calc.monthKey(fecha),
-      b.canalAuditado ?? b.canal ?? row.canal,
-      b.canalAuditado ?? row.canalAuditado ?? null, // 09/12/2026: al editar se elige (los de antes siguen «Sin dato» hasta entonces)
+      b.canalAuditado || b.canal || row.canal,
+      // 09/12/2026: al editar se elige. 11/12/2026: null (la casilla vacía) lo deja «Sin dato»; sin el campo, no cambia.
+      b.canalAuditado !== undefined ? b.canalAuditado : (row.canalAuditado ?? null),
       (b.idLlamada ?? row.idLlamada) || null,
       (b.telefono ?? row.telefono) || null, // Fase 343: se puede corregir al editar
       codificacion,

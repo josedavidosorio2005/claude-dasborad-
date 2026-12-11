@@ -80,8 +80,8 @@ test('front: el formulario comun se elige con cc2CamposDe, tiene canal, y editar
   assert.doesNotThrow(() => new vm.Script(src)); assert.doesNotThrow(() => new vm.Script(pub('calidad-calificar-logic.js')));
   assert.ok(!src.includes("getElementById('cf-viejo')"), 'Fase 340: el formulario viejo ya no existe');
   assert.match(src, /var b = cc2Bloques\(cc2CamposDe\(p\)\);/);
-  assert.match(src, /if \(c\.k === 'canal'\) return '<label class="cc2-f">' \+ lbl \+ '<select id="' \+ id \+ '" required><option value="">Selecciona…<\/option>'/); // 09/12/2026: obligatorio
-  assert.match(src, /canal: canalAud \|\| 'LLAMADA'/);
+  assert.match(src, /if \(c\.k === 'canal'\) return '<label class="cc2-f">' \+ lbl \+ '<select id="' \+ id \+ '"><option value="">Selecciona…<\/option>'/); // 11/12/2026: opcional
+  assert.match(src, /canal: canalAud \|\| \(editando \? undefined : 'LLAMADA'\)/);
   assert.match(src, /if \(p\.campos \|\| !p\.principal\) body\.plantillaId = p\.id;/);
   assert.match(src, /m\.plantillaId == null \? CAL_PLANTILLAS_TODAS\.find\(function \(x\) \{ return x\.campana === m\.campana && x\.principal; \}\)/);
   assert.match(src, /set\('canal', m\.canalAuditado \|\| ''\)/); // 09/12/2026: los de antes llegan «Sin dato»

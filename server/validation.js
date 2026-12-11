@@ -271,8 +271,8 @@ const createMonitoreoBody = z.object({
   // (bloqueada, con hoy ya puesto) y la carga masiva reusa este schema.
   fecha: fechaSchema,
   canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).default('LLAMADA'), // Fase CM2: + CORREO (Sascha Fitness)
-  // 09/12/2026 (pedido de Edwin): «Canal auditado» (Llamada, WhatsApp o Correo) en todas las plantillas. El formulario
-  // lo exige; los monitoreos viejos quedan sin él («Sin dato»), sin modificarlos.
+  // 09/12/2026 (pedido de Edwin): «Canal auditado» (Llamada, WhatsApp o Correo) en todas las plantillas. Opcional desde el
+  // 11/12/2026 (pedido de Calidad): sin él, «Sin dato», como los monitoreos viejos.
   canalAuditado: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(),
   idLlamada: textoCortoOpt,
   telefono: textoCortoOpt,
@@ -351,7 +351,7 @@ const updateMonitoreoBody = z
     // actor es administrador completo (correcciones) -- ver routes/calidad.js.
     fecha: fechaSchema.optional(),
     canal: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(),
-    canalAuditado: z.enum(['LLAMADA', 'WPP', 'CORREO']).optional(), // 09/12/2026: «Canal auditado»
+    canalAuditado: z.enum(['LLAMADA', 'WPP', 'CORREO']).nullable().optional(), // 09/12/2026: «Canal auditado»; null = «Sin dato» (11/12)
     idLlamada: z.string().trim().max(200).optional(),
     telefono: z.string().trim().max(200).optional(),
     codificacion: z.string().trim().max(200).optional(),
