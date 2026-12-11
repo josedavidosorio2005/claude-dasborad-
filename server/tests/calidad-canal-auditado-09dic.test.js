@@ -1,6 +1,6 @@
 'use strict';
-// Pedido de Edwin (09/12/2026): «Canal auditado» (WhatsApp, Llamada, Correo) obligatorio en TODAS las plantillas de
-// Calidad, guardado en cada monitoreo y visible/filtrable en la lista. Los monitoreos de antes quedan «Sin dato», sin
+// Pedido de Edwin (09/12/2026): «Canal auditado» (WhatsApp, Llamada, Correo) en TODAS las plantillas de
+// Calidad (opcional desde el 11/12/2026, pedido de Calidad: sin elegir, «Sin dato»), guardado en cada monitoreo y visible/filtrable en la lista. Los monitoreos de antes quedan «Sin dato», sin
 // modificarlos (columna nueva, NULL). Datos inventados.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -44,6 +44,18 @@ test('servidor: se guarda al crear (y el canal de siempre lo sigue), se lista, s
   assert.equal(malo.status, 400);
 });
 
+test('11/12: sin canal auditado se guarda «Sin dato»; al editar, null (la casilla vacía) lo deja «Sin dato» sin tocar el canal de siempre', async () => {
+  const admin = await tokenFor('admin', MASTER_PASSWORD);
+  const sin = await request(app).post('/api/monitoreos').set(H(admin)).send({ campana: 'MOBILIZE', asesor: 'Asesor Ficticio Sin Canal', fecha: hoy, canal: 'LLAMADA', answers: { 1: 'SI' } });
+  assert.equal(sin.status, 201, JSON.stringify(sin.body));
+  assert.deepEqual(db.prepare('SELECT canal, canalAuditado FROM monitoreos WHERE id = ?').get(sin.body.id), { canal: 'LLAMADA', canalAuditado: null });
+  const c = await request(app).post('/api/monitoreos').set(H(admin)).send({ campana: 'MOBILIZE', asesor: 'Asesor Ficticio Sin Canal', fecha: hoy, canalAuditado: 'WPP', answers: { 1: 'SI' } });
+  assert.equal(c.status, 201);
+  const e = await request(app).put('/api/monitoreos/' + c.body.id).set(H(admin)).send({ canalAuditado: null, observaciones: 'Edición ficticia: canal vacío' });
+  assert.equal(e.status, 200, JSON.stringify(e.body));
+  assert.deepEqual(db.prepare('SELECT canal, canalAuditado FROM monitoreos WHERE id = ?').get(c.body.id), { canal: 'WPP', canalAuditado: null });
+});
+
 test('carga masiva: el canal auditado sale de la columna CANAL; sin ella, «Sin dato» (con aviso)', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const r = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: 'MOBILIZE', archivoNombre: 'ficticio.xlsx', filas: [
@@ -57,7 +69,7 @@ test('carga masiva: el canal auditado sale de la columna CANAL; sin ella, «Sin 
   assert.match(CM.cmAvisoSinCanal(2), /2 filas sin canal auditado .* quedan como «Sin dato»/);
 });
 
-test('formulario: «Canal auditado» en TODAS las plantillas (también las que traen sus campos), obligatorio y sin valor por defecto', () => {
+test('formulario: «Canal auditado» en TODAS las plantillas (también las que traen sus campos), opcional y sin valor por defecto', () => {
   const k = (p) => L.cc2CamposDe(p).map((c) => c.k);
   assert.ok(k({ campana: 'ORLANT', campos: null }).includes('canal'));
   assert.ok(k({ campana: 'OTRA', campos: null }).includes('canal'));
@@ -68,10 +80,12 @@ test('formulario: «Canal auditado» en TODAS las plantillas (también las que t
   assert.equal(L.cc2CanalAuditadoTexto(null), 'Sin dato');
   assert.equal(L.cc2CanalAuditadoTexto('WPP'), 'WhatsApp');
   const src = PUB('js/calidad-calificar.js');
-  assert.match(src, /c\.k === 'canal'\) \? ' \*' : ''/, 'con asterisco');
-  assert.match(src, /<select id="' \+ id \+ '" required><option value="">Selecciona…<\/option>/, 'sin valor por defecto');
-  assert.match(src, /if \(canalSel && !canalAud\) \{ showToast\('Elige el canal auditado \(Llamada, WhatsApp o Correo\)'\); canalSel\.focus\(\); return; \}/, 'no guarda sin canal');
-  assert.match(src, /canalAuditado: canalAud \|\| undefined/);
+  // 11/12/2026 (pedido de Calidad): opcional — sin asterisco, sin «required» y sin bloquear el guardado.
+  assert.doesNotMatch(src, /c\.k === 'canal'\) \? ' \*' : ''/, 'sin asterisco');
+  assert.match(src, /<select id="' \+ id \+ '"><option value="">Selecciona…<\/option>/, 'sin valor por defecto ni required');
+  assert.doesNotMatch(src, /Elige el canal auditado/, 'guarda sin canal');
+  assert.match(src, /Opcional: si no se elige, queda «Sin dato»\./);
+  assert.match(src, /canalAuditado: canalAud \|\| \(editando && canalSel \? null : undefined\)/);
 });
 
 test('lista de monitoreos: columna «Canal auditado» («Sin dato» en los de antes) y filtro, sin tocar promedios', () => {
