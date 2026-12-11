@@ -26082,3 +26082,14 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Verificado en un navegador aislado con la misma fila y una opción larga: antes, a 320 y 375 px la página medía 571 px;
   después, 320 y 375. A 1440 px, los mismos bordes que antes.
 - Prueba nueva: `sta-filtros-movil-11dic`.
+
+## ORLANT nuevo: «WhatsApp» en todas las colas (v1.353.2, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12): las colas sin nombre fijo (`ON_COLA_NOMBRE`) salían
+  con mayúscula inicial en cada palabra, «Whatsapp Pautas», «Whatsapp Tinnitus» y «Whatsapp Vestibular», junto a
+  «WhatsApp 3P», «WhatsApp General», etc.
+- Arreglo (`onNombreCola`, `public/js/orlant-nuevo-logic.js`): después de la mayúscula inicial, la palabra completa
+  «Whatsapp» pasa a «WhatsApp». Solo el texto que se ve: `data-on-linea` (el filtro) y lo guardado siguen con el nombre
+  de la cola tal cual. Sin migración.
+- Prueba nueva: `orlant-nuevo-nombre-colas-11dic` (falla sin el arreglo); ajustada `orlant-nuevo-f2` (una cola nueva sale
+  «WhatsApp Nueva Cola»).

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.353.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.353.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1047,6 +1047,7 @@ mismo orden):
 - ORLANT de siempre: se oculta «Gestión de la base STA» (pasó al ORLANT nuevo; nada se borra) (v1.352.1, 2026-12-11)
 - Malla de turnos: barra de fechas simple (Campaña, ‹ semana ›, Hoy y una fecha; acciones aparte) (v1.353.0, 2026-12-11)
 - STA en el celular: los desplegables «Agente» y «Entidad» ya no se salen de la pantalla (auditoría del ORLANT nuevo) (v1.353.1, 2026-12-11)
+- ORLANT nuevo: las colas de WhatsApp dicen «WhatsApp» (no «Whatsapp»), solo en lo que se muestra (v1.353.2, 2026-12-11)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
