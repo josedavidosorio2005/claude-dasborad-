@@ -1038,6 +1038,7 @@ mismo orden):
 - ORLANT nuevo: los desplegables se cierran al cerrar el tablero, al cambiar de sección y al tocar fuera (v1.347.6, 2026-12-10)
 - ORLANT nuevo: la sección Calidad se queda al final, con las gráficas SVG del HTML de Edwin (v1.349.0, 2026-12-10)
 - ORLANT nuevo, revisión final: de 1920 a 320 px sin hallazgos; WhatsApp con todas sus colas, ASA completo y chats enlazados por su hora de apertura (v1.350.0, 2026-12-11)
+- Docs: sin el ID de la cuenta AWS ni la IP del servidor en `docs/infraestructura.md` («ver SSM / consola»; repo público) (2026-12-11)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)

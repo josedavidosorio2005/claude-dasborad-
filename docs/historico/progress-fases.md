@@ -25962,3 +25962,11 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   despliega el 11/12).
 - **Prueba ajustada.** `fase351-torta-ancho-sin-menu` excluye `orlant-nuevo.js`: mide `#on-host`, una ventana fija fuera
   de `#gd-panels` (el menú lateral no la cambia), como `orlant-sta-app.js`.
+
+## Docs: sin el ID de la cuenta AWS ni la IP del servidor (11/12/2026)
+
+- Pedido del usuario (el repo es público): `docs/infraestructura.md` ya no muestra el ID de la cuenta AWS (vigente y
+  original), el URI de ECR ni el nombre del bucket de respaldos (llevan el ID), ni la IP estática del servidor. En su
+  lugar dice «ver SSM / consola». Solo documentación: sin cambio de versión.
+- No se reescribió el historial de git: los valores siguen en commits anteriores. Otros documentos (auditorías e
+  históricos) no se tocaron en este PR.
