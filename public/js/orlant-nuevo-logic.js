@@ -56,9 +56,11 @@ function _onNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace
 var ON_COLA_NOMBRE = { 'WHATSAPP ORLANT 3P': 'WhatsApp 3P', 'WHATSAPP ORLANT GENERAL': 'WhatsApp General', 'WHATSAPP AUDIFONOS': 'WhatsApp Audífonos',
   'WHATSAPP FONOAUDIOLOGIA': 'WhatsApp Fonoaudiología', 'WHATSAPP FONIATRIA': 'WhatsApp Foniatría', CONFIRMACIONES: 'Confirmaciones' };
 var ON_COLA_ORDEN = ['WHATSAPP ORLANT 3P', 'WHATSAPP ORLANT GENERAL', 'WHATSAPP AUDIFONOS', 'WHATSAPP FONOAUDIOLOGIA', 'WHATSAPP FONIATRIA', 'CONFIRMACIONES'];
+// Una cola sin nombre fijo sale con mayúscula inicial en cada palabra; «WhatsApp» siempre así (11/12/2026: «Whatsapp
+// Pautas» → «WhatsApp Pautas»). Solo cambia lo que se muestra: la cola guardada (y los filtros) siguen con su nombre.
 function onNombreCola(s) {
   var n = ON_COLA_NOMBRE[_onNorm(s)];
-  return n || String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
+  return n || String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }).replace(/\bWhatsapp\b/g, 'WhatsApp');
 }
 function onOrdenColas(lista) {
   var pos = function (s) { var i = ON_COLA_ORDEN.indexOf(_onNorm(s)); return i === -1 ? 99 : i; };
