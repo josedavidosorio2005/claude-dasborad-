@@ -26069,3 +26069,16 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   por el usuario antes del merge (Edwin las quería ver). 0 errores de consola; flechas, «Hoy», fecha y copiar probados en
   el navegador.
 - Pruebas: nueva `malla-barra-fechas-11dic`; ajustadas `fase358-malla`, `faseE2-malla-compacta` y `fase373-malla-novedades`.
+
+## STA en el celular: filtros dentro de la pantalla (v1.353.1, 11/12/2026)
+
+- Hallazgo de la auditoría del ORLANT nuevo en producción (11/12, solo lectura, Brave por CDP): en la sección «STA», de
+  414 a 320 px, la ventana se desbordaba a la derecha entre 14 y 108 px. Causa: en la fila de filtros (`.filtros-gr`,
+  la misma de las Gráficas del supervisor en «Gestión STA»), los desplegables «Agente» y «Entidad» medían lo que su
+  opción más larga (hasta 367 px) y nada los limitaba.
+- Arreglo en el generador (`scripts/orlant/generar-sta.js`, que produce `public/css/orlant-sta-app.css`):
+  `.filtros-gr>.f{min-width:0;max-width:100%}` y `.filtros-gr .inp{max-width:100%}`, después del `min-width:140px` de
+  siempre. El HTML de Edwin no cambia.
+- Verificado en un navegador aislado con la misma fila y una opción larga: antes, a 320 y 375 px la página medía 571 px;
+  después, 320 y 375. A 1440 px, los mismos bordes que antes.
+- Prueba nueva: `sta-filtros-movil-11dic`.
