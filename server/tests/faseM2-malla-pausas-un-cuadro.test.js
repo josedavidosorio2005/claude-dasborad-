@@ -54,35 +54,41 @@ test('la duración elegida cuenta para quedar dentro del turno y para el orden d
   assert.equal(L.mallaPausasTexto(L.mallaValidarHorario(HOR).horario[1]), 'Pausa 10:00–10:20 · Almuerzo 12:30–13:30 · Pausa 15:30–15:35');
 });
 
-test('un solo cuadro: cada día una fila con horario, pausas (con su duración) y horas; el festivo sin pausas', () => {
-  const g = UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, true, [], 0, { ajustes: [], novedades: [] });
-  assert.equal((g.match(/<table/g) || []).length, 1, 'una sola tabla: los días no se repiten');
-  assert.ok(!g.includes('ml-pausas') && !g.includes('<details'), 'ya no hay un cuadro aparte de pausas');
-  assert.match(g, /<th scope="col">Entrada<\/th><th scope="col">Salida<\/th><th scope="col">Pausa activa 1<\/th><th scope="col">Almuerzo<\/th><th scope="col">Pausa activa 2<\/th><th scope="col">Horas<\/th>/);
-  assert.equal((g.match(/<tr data-dia="/g) || []).length, 7);
+test('un solo cuadro: el calendario es una sola tabla (una fila por grupo, 7 días y Horas); el día trae sus pausas con su duración; el festivo sin pausas', () => {
+  // 11/12 (rediseño): la semana es un calendario (malla-cal.js) y el día se edita en su panel.
+  const CAL = require('../../public/js/malla-cal.js');
+  const lunes = '2030-02-04';
+  const g = { id: 1, nombre: 'G', horario: HOR, asesoras: [] };
+  const d = { campana: 'ORLANT', puedeEditar: true, festivos: [], grupos: [g], asesoras: [] };
+  const cal = CAL.mallaCalHtml(d, lunes, null, 'grupos');
+  assert.equal((cal.match(/<table/g) || []).length, 1, 'una sola tabla: los días no se repiten');
+  assert.equal((cal.match(/<tr class="mc-fila/g) || []).length, 1, 'una fila por grupo');
+  assert.equal((cal.match(/<td class="mc-celda/g) || []).length, 7, 'siete días');
+  assert.match(cal, /<span class="mc-horas-n">16 h<\/span>/, 'Horas: 8 h el lunes y 8 h el martes');
   // Lunes: pausa 1 de 20 min y pausa 2 de 5 min seleccionadas.
-  assert.match(g, /<select id="ml-g0-d11" aria-label="Duración de la pausa activa 1 del lunes">.*?<option value="20" selected>20 min<\/option>/);
-  assert.match(g, /<select id="ml-g0-d21" aria-label="Duración de la pausa activa 2 del lunes"><option value="5" selected>5 min<\/option>/);
+  const lun = CAL.mallaPanelDiaHtml(g, 1, HOR[1], lunes, []);
+  assert.match(lun, /<select id="mc-p1-dur"[^>]*>.*?<option value="20" selected>20 min<\/option>/);
+  assert.match(lun, /<select id="mc-p2-dur"[^>]*>.*?<option value="5" selected>5 min<\/option>/);
   // Martes sin duración guardada: 15 y 10 por defecto.
-  assert.match(g, /<select id="ml-g0-d12"[^>]*>.*?<option value="15" selected>/);
-  assert.match(g, /<select id="ml-g0-d22"[^>]*>.*?<option value="10" selected>/);
-  // Miércoles de descanso: pausas y duraciones deshabilitadas.
-  assert.match(g, /<tr data-dia="3" class="ml-descanso">/);
-  assert.match(g, /id="ml-g0-d13" disabled/);
-  assert.match(g, /id="ml-g0-hd1">8 h</);
-  assert.match(g, /<tr class="ml-fila-festivo">.*?Sin pausas ni horas: el festivo no cuenta en la semana/);
-  assert.match(g, /<fieldset class="ml-asesoras">/, 'la lista de asesoras sigue, debajo');
-  // Solo lectura: todo deshabilitado y sin recálculo.
-  const ro = UI.mallaGrupoHtml({ id: 1, nombre: 'G', horario: HOR, asesoras: [] }, false, [], 0, { ajustes: [], novedades: [] });
-  assert.match(ro, /id="ml-g0-d11" disabled/);
-  assert.ok(!ro.includes('oninput='));
+  const mar = CAL.mallaPanelDiaHtml(g, 2, HOR[2], lunes, []);
+  assert.match(mar, /<select id="mc-p1-dur"[^>]*>.*?<option value="15" selected>/);
+  assert.match(mar, /<select id="mc-p2-dur"[^>]*>.*?<option value="10" selected>/);
+  // El festivo del grupo tiene solo entrada y salida: el panel del grupo no tiene pausas ni almuerzo.
+  const gf = { id: 1, nombre: 'G', horario: Object.assign({}, HOR, { festivo: { entrada: '09:00', salida: '13:00' } }), asesoras: [] };
+  const panelG = CAL.mallaPanelGrupoHtml(gf, [], [gf], true, false);
+  assert.match(panelG, /<input type="time" id="mc-fe" value="09:00"/);
+  assert.ok(!/mc-p1|mc-al|mc-p2/.test(panelG), 'el festivo no tiene pausas ni almuerzo');
+  // Solo lectura: ningún día es botón.
+  assert.ok(!CAL.mallaCalHtml({ ...d, puedeEditar: false }, lunes, null, 'grupos').includes('data-mc-dia'), 'solo lectura: sin días editables');
 });
 
-test('el formulario lee la duración y el recálculo habilita/deshabilita también los selectores de duración', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'malla.js'), 'utf8');
-  assert.match(js, /t\.pausa1Min = Number\(val\(pre \+ '-d1' \+ d\.n\)\) \|\| MALLA_PAUSA1_MIN;/);
-  assert.match(js, /t\.pausa2Min = Number\(val\(pre \+ '-d2' \+ d\.n\)\) \|\| MALLA_PAUSA2_MIN;/);
-  assert.match(js, /\['-p1', '-d1', '-al', '-am', '-p2', '-d2'\]\.forEach/);
+test('el formulario lee la duración y el recálculo muestra u oculta cada pausa con su duración (malla-cal.js)', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'malla-cal.js'), 'utf8');
+  assert.match(js, /t\.pausa1Min = Number\(v\('mc-p1-dur'\)\) \|\| MALLA_PAUSA1_MIN;/);
+  assert.match(js, /t\.pausa2Min = Number\(v\('mc-p2-dur'\)\) \|\| MALLA_PAUSA2_MIN;/);
+  // Al escribir: la frase de cada pausa (hora y duración) se muestra solo si la pausa está marcada.
+  assert.match(js, /q\('mc-' \+ k \+ '-frase'\)\.hidden = !on;/);
+  assert.match(js, /q\('mc-' \+ k \+ '-txt'\)\.textContent = on \? _mcFinTxt\(q\('mc-' \+ k\)\.value, Number\(q\('mc-' \+ k \+ '-dur'\)\.value\)\) : '';/);
 });
 
 test('celular y tableta (≤900 px): cada día es una tarjeta; un día de descanso muestra solo «Trabaja»', () => {

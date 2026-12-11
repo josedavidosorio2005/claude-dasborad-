@@ -126,13 +126,20 @@ test('interfaz: «Hoy» (vuelve el 11/12), color del grupo, casos, historial de 
   assert.ok(html.includes('onclick="mallaIrHoy()">Hoy</button>'), 'con «Hoy»');
   Object.assign(global, L, { esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) });
   try {
+    // 11/12 (rediseño): la semana es un calendario (malla-cal.js). Los casos de una persona van en su panel.
     const UI = require(path.join(__dirname, '..', '..', 'public', 'js', 'malla.js'));
+    const CAL = require(path.join(__dirname, '..', '..', 'public', 'js', 'malla-cal.js'));
     const gr = { id: 5, nombre: 'G', horario: HOR, color: 3, asesoras: [{ id: 9, nombre: 'Ana <b>' }] };
-    const sem = { ajustes: [{ id: 1, asesorId: 9, fecha: L.mallaFechaDelDia(S, 2), turno: null }], novedades: [{ id: 2, asesorId: 9, fecha: null, texto: 'Nota <i>x</i>' }] };
-    const g1 = UI.mallaGrupoHtml(gr, true, [{ id: 9, nombre: 'Ana <b>' }], 0, sem);
-    assert.ok(g1.includes('ml-color-3') && g1.includes('Novedades y horarios especiales') && g1.includes('Martes 05/02: Descanso'));
-    assert.ok(g1.includes('Nota &lt;i&gt;x&lt;/i&gt;') && !g1.includes('<i>x'));
-    assert.ok(!UI.mallaGrupoHtml(gr, false, [], 0, sem).includes('>Novedad<'), 'solo lectura: sin botones');
+    const d = { campana: C, puedeEditar: true, festivos: [], grupos: [gr], asesoras: [{ id: 9, nombre: 'Ana <b>' }],
+      ajustes: [{ id: 1, asesorId: 9, fecha: L.mallaFechaDelDia(S, 2), turno: null }], novedades: [{ id: 2, asesorId: 9, fecha: null, texto: 'Nota <i>x</i>' }] };
+    const grupos = CAL.mallaCalGruposHtml(d, S, null, true);
+    assert.ok(grupos.includes('ml-color-3') && grupos.includes('data-mc-dia="0|2"'), 'el color del grupo y cada día editable');
+    const personas = CAL.mallaCalPersonasHtml(d, S, null, true);
+    assert.ok(personas.includes('Ana &lt;b&gt;, martes 5 de feb: descansa, horario especial'), 'el descanso especial del martes');
+    assert.ok(!personas.includes('<b>') && personas.includes('Novedad de la semana'), 'nombre escapado y novedad de la semana');
+    assert.ok(!CAL.mallaCalPersonasHtml(d, S, null, false).includes('data-mc-persona'), 'solo lectura: sin botones');
+    const persona = CAL.mallaPanelPersonaHtml({ id: 9, nombre: 'Ana <b>', grupo: gr, gIdx: 0 }, 2, d, S);
+    assert.ok(persona.includes('Nota &lt;i&gt;x&lt;/i&gt;') && !persona.includes('<i>x'), 'el panel de la persona: su novedad escapada');
     const h = UI.mallaNovedadesSemanaHtml([{ asesorNombre: 'Ana', fecha: null, texto: 'a <b>', creadoPor: 'x', createdAt: '2030-02-04T12:00:00Z', quitada: { por: 'y', en: '2030-02-04T13:00:00Z' } }]);
     assert.ok(h.includes('<s>a &lt;b&gt;</s>') && h.includes('quitada por y'));
     const mia = UI.mallaMiaHtml({ semanas: [{ semana: S, turno: { grupo: 'G', horario: HOR, especiales: [2], color: 4 }, novedades: [{ fecha: null, texto: 'n <x>' }] }] });
