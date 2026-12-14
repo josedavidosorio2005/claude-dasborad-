@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.359.1 — 14/12/2026
+
+- **Seguridad: la página pública de estado de la plataforma ya no dice cuánto tarda en revisar una contraseña.**
+  Sigue mostrando la versión, como siempre.
+
 ## 1.359.0 — 14/12/2026
 
 - **Wolkvox: julio de 2026 de ORLANT y de la Clínica Aurora se puede traer con «Ejecutar ahora».** Solo llena las
