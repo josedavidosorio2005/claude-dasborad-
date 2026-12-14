@@ -45,6 +45,8 @@ var _on = {
   sta: { hay: null, el: null, error: false },
   // Equidad (14/12): igual que STA. hay = respuesta de /orlant/equidad/hay; el = la app montada (Shadow DOM propio).
   eq: { hay: null, el: null, error: false },
+  // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
+  menuPlegado: false,
 };
 // Textos que cambian con el canal (los del HTML).
 var ON_TXT = {
@@ -98,6 +100,7 @@ async function openOrlantNuevo() {
   if (typeof motionAbrirDialogo === 'function') motionAbrirDialogo(overlay);
   document.body.style.overflow = 'hidden';
   _on.abierto = true;
+  _on.menuPlegado = _onMenuPlegadoGuardado();
   var host = document.getElementById('on-host');
   if (!host.dataset.eventos) { _onEventos(host); host.dataset.eventos = '1'; }
   await onCargar();
@@ -240,7 +243,11 @@ function onCambiarCanal(c, sinPintar) {
 function _onAnchoGrafica() {
   var host = document.getElementById('on-host'), w = host ? host.clientWidth : 0;
   if (!w) return 0;
-  return window.innerWidth <= 600 ? w - 46 : window.innerWidth <= 900 ? w - 70 : Math.min(1520, w - 230) - 102;
+  if (window.innerWidth <= 600) return w - 46;
+  if (window.innerWidth <= 900) return w - 70;
+  // Desde 901 px el menú es una columna: 230 px abierto, o lo que mida plegado (14/12). Sin pintar todavía, se estima.
+  var nav = host.querySelector('.on-nav'), menu = nav && nav.offsetWidth ? nav.offsetWidth : (_on.menuPlegado ? ON_MENU_PLEGADO_ANCHO : 230);
+  return Math.min(1520, w - menu) - 102;
 }
 // Al girar la tableta o cambiar el tamaño de la ventana, se vuelve a dibujar (con una ventana del tablero abierta, al cerrarla).
 function onAjustarAncho() {
@@ -254,10 +261,10 @@ function onRender() {
   _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
-  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(function (x) {
+  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(function (x) {
     var on = x.key === _on.seccion;
     return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
-  }).join('') + '</ul></nav>';
+  }).join('') + '</ul></div></nav>';
   var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta', eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
   else if (sta) cuerpo = onStaHtml();
@@ -268,7 +275,7 @@ function onRender() {
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
   else cuerpo = onCanalesHtml() + onInboundHtml();
   var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : 'Tráfico inbound · ' + _onT().nombre;
-  host.innerHTML = '<div class="on-layout">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
+  host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (sta) onStaEnganchar();
   if (eqS) onEquidadEnganchar();
@@ -330,6 +337,18 @@ function onEquidadEnganchar() {
     return;
   }
   cont.appendChild(_on.eq.el);
+}
+// ── Menú lateral plegable (14/12, Edwin) ── Como el de los otros tableros (gd-menu-lateral.js): un botón arriba del menú
+// lo oculta («) o lo muestra (» Menú), con la MISMA preferencia guardada (gd-menu-plegado): si se plegó allá, aquí abre
+// plegado, y al revés. Solo desde 901 px; en 900 px o menos el menú va arriba, como siempre (orlant-nuevo.css).
+var ON_MENU_CLAVE = 'gd-menu-plegado';
+var ON_MENU_PLEGADO_ANCHO = 96; // estimado del menú plegado antes de pintarlo (después se mide)
+function _onMenuPlegadoGuardado() { try { return localStorage.getItem(ON_MENU_CLAVE) === '1'; } catch (e) { return false; } }
+function _onMenuGuardar(v) { try { localStorage.setItem(ON_MENU_CLAVE, v ? '1' : '0'); } catch (e) { /* sin almacenamiento: no se recuerda */ } }
+function onMenuTogHtml(plegado) {
+  return '<button type="button" class="on-nav-tog" data-on-accion="menu" aria-controls="on-nav-lista" aria-expanded="' + (plegado ? 'false' : 'true') +
+    '" aria-label="' + (plegado ? 'Mostrar el menú' : 'Ocultar el menú') + '">' +
+    (plegado ? '<span aria-hidden="true">»</span> <span class="on-nav-tog-txt">Menú</span>' : '<span aria-hidden="true">«</span>') + '</button>';
 }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
 function onCanalesHtml() {
@@ -1191,6 +1210,11 @@ function _onEventos(host) {
       case 'cal-volver': { var vv = _on.cal.dlg && _on.cal.dlg.volver; if (vv) _onCalAbrir('detalle', vv); break; }
       case 'cal-vertodas': _on.cal.verTodas = !_on.cal.verTodas; onRender(); _onFocoDe('[data-on-accion="cal-vertodas"]'); break;
       case 'reintentar': onCargar(); break;
+      case 'menu': { // 14/12: plegar o desplegar el menú lateral; la clase va antes de pintar para medir el ancho nuevo
+        _on.menuPlegado = !_on.menuPlegado; _onMenuGuardar(_on.menuPlegado);
+        var lay = host.querySelector('.on-layout'); if (lay) lay.classList.toggle('on-menu-plegado', _on.menuPlegado);
+        onRender(); _onFocoDe('[data-on-accion="menu"]'); break;
+      }
       case 'sim-reintentar': _on.simClave = ''; onRender(); break;
       // Como el HTML: Limpiar vuelve a todas las líneas, al periodo inicial (el último mes) y al flujo.
       case 'limpiar': _on.metrica = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
@@ -1259,6 +1283,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }

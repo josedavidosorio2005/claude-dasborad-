@@ -44,7 +44,15 @@
 #on-host button,#on-host input,#on-host select,#on-host summary{font-family:inherit;}
 .on-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100dvh - var(--on-cab,76px));}
 .on-nav{background:var(--c-surface);border-right:1px solid var(--c-border);}
-.on-nav ul{list-style:none;margin:0;padding:14px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:var(--on-cab,76px);}
+/* 14/12 (Edwin): el botón de plegar y la lista van juntos, pegados bajo el encabezado (antes el sticky era de la lista). */
+.on-nav-in{position:sticky;top:var(--on-cab,76px);padding:12px 12px 14px;}
+.on-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+/* Menú plegable como el de los otros tableros (gd-menu-lateral.js, styles.css): «« » lo oculta y «» Menú» lo muestra. */
+.on-nav-tog{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;margin:0 0 10px;border:1px solid var(--c-border);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text-2);font:inherit;font-size:var(--fs-small);font-weight:600;white-space:nowrap;cursor:pointer;}
+.on-nav-tog:hover{border-color:var(--c-primary-mid);color:var(--c-primary);}
+.on-layout.on-menu-plegado{grid-template-columns:auto minmax(0,1fr);}
+.on-layout.on-menu-plegado .on-nav ul{display:none;}
+.on-layout.on-menu-plegado .on-nav-tog{margin-bottom:0;}
 .on-nav-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--c-text-2);font-size:14px;font-weight:700;letter-spacing:.2px;text-align:left;white-space:nowrap;cursor:pointer;}
 .on-nav-btn:hover{background:var(--c-surface-subtle);color:var(--c-text);}
 .on-nav-btn.on{background:var(--acento-suave);color:var(--c-text);}
@@ -304,7 +312,7 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-mcard-soon .on-mcard-ic{border-color:var(--c-border-control);background:color-mix(in srgb,var(--c-text-muted) 12%,transparent);color:var(--c-text-2);}
 
 /* Foco visible (teclado) */
-.on-nav-btn:focus-visible,.on-chbar button:focus-visible,.on-qbtn:focus-visible,.on-kpi:focus-visible,.on-mas:focus-visible,.on-seg button:focus-visible,.on-back:focus-visible,
+.on-nav-btn:focus-visible,.on-nav-tog:focus-visible,.on-chbar button:focus-visible,.on-qbtn:focus-visible,.on-kpi:focus-visible,.on-mas:focus-visible,.on-seg button:focus-visible,.on-back:focus-visible,
 .on-limpiar:focus-visible,.on-chips button:focus-visible,.on-mcard:focus-visible,.on-modal-x:focus-visible,.on-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
 
 /* Calidad (fase 4, la pestaña Calidad de ORLANT): sus filtros, tablas y gráficas. El semáforo de las clasificaciones
@@ -411,6 +419,11 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
   .on-layout{grid-template-columns:minmax(0,1fr);}
   .on-nav{border-right:0;border-bottom:1px solid var(--c-border);}
   .on-nav ul{position:static;flex-direction:row;overflow-x:auto;padding:8px 12px;}
+  /* 14/12: en 900 px o menos el menú va arriba, como siempre: sin botón de plegar y nunca plegado. */
+  .on-nav-tog{display:none;}
+  .on-nav-in{position:static;padding:0;}
+  .on-layout.on-menu-plegado{grid-template-columns:minmax(0,1fr);}
+  .on-layout.on-menu-plegado .on-nav ul{display:flex;}
   .on-main{padding:14px 12px 32px;}
   .on-hb-dos,.on-dos-col .on-hb,.on-sede-grid .on-hb{grid-template-columns:minmax(0,1fr);}
 }

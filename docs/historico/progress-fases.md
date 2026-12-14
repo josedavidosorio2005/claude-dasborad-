@@ -26595,3 +26595,21 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   «Última actualización».
 - **Prueba:** nueva `orlant-nuevo-sin-nombre-14dic` (2). Antes del cambio falla 1 de 2. `orlant-nuevo-encabezado-11dic`
   sigue pasando sin cambios.
+
+## ORLANT nuevo: menú lateral plegable (v1.358.0, 14/12/2026)
+
+- **Pedido de Edwin (reunión del 14/12), transmitido por el usuario:** que el menú lateral del ORLANT nuevo se pueda
+  ampliar y contraer, como el menú de los otros tableros.
+- **Cómo:** igual que `gd-menu-lateral.js`.
+  - Arriba del menú hay un botón: «« » lo oculta y «» Menú» lo muestra, con `aria-expanded`, `aria-controls` y los
+    mismos textos accesibles.
+  - La preferencia es la misma de los otros tableros (`localStorage` `gd-menu-plegado`), y se lee cada vez que se abre
+    el tablero.
+  - Solo cambia desde 901 px. En 900 px o menos, el menú sigue arriba como siempre, sin botón.
+  - Plegado, la columna del menú se angosta (`auto`) y las gráficas toman el ancho que queda: `_onAnchoGrafica` mide el
+    menú en vez de suponer 230 px.
+  - El sticky pasó de la lista a `.on-nav-in` (botón y lista), así siguen pegados bajo el encabezado.
+- **Pruebas:**
+  - Nueva `orlant-nuevo-menu-14dic` (5). Antes del cambio fallan 5 de 5.
+  - Ajustadas las expresiones del menú en `orlant-nuevo-sta-11dic` y `orlant-nuevo-equidad-14dic`.
+  - Las 25 pruebas del ORLANT nuevo, de Equidad y del menú lateral pasan: 119 de 119.
