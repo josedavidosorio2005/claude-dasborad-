@@ -1,0 +1,131 @@
+# .github/actions/ssh-servidor/action.yml — revisión de seguridad del 11/12/2026, hallazgos D1 y D2 (14/12/2026).
+#
+# Corre un script en el servidor de producción por SSH con el cliente `ssh` que ya trae la imagen del runner, en vez
+# de appleboy/ssh-action:
+#  - D1: ssh-action descargaba en cada corrida un binario (drone-ssh 1.8.2) de GitHub Releases con curl, sin comprobar
+#    su huella: fijar la acción a un SHA no fijaba ese binario. Aquí no se descarga nada.
+#  - D2: se conectaba sin verificar la llave del servidor (no se le pasaba `fingerprint`): un equipo en el camino podía
+#    hacerse pasar por el servidor y recibir el script. Aquí StrictHostKeyChecking=yes con la llave pública del secreto
+#    DEPLOY_SSH_HOST_KEY: si falta, no trae una llave válida o no coincide, no se conecta.
+#
+# Hace lo mismo que ssh-action en este repo:
+#  - el script va como comando de la sesión: el servidor lo corre con el shell del usuario (`-c`), sin nada por la
+#    entrada (como drone-ssh);
+#  - `variables` es `envs`: exporta esas variables del entorno del paso antes del script (export NOMBRE='valor');
+#  - 30 s para conectar y 10 min para el script (el `timeout` y el `command_timeout` de siempre);
+#  - `capturar: 'true'` es `capture_stdout`: la salida queda en outputs.stdout (con un delimitador al azar);
+#  - sin `script_stop`: la versión fijada de ssh-action ya no lo tenía (GitHub lo ignoraba con un aviso); los scripts
+#    que deben pararse en el primer error ya traen su propio `set -e`.
+# `-F /dev/null`: ni la configuración de ssh del runner ni la del sistema (así no manda LANG ni LC_*, como drone-ssh).
+# Nunca imprime el script, el servidor, el usuario ni las llaves (el repo es público; los secretos además salen
+# enmascarados en el log).
+name: 'SSH al servidor (llave del servidor verificada)'
+description: 'Corre un script en el servidor por SSH, verificando la llave pública del servidor (revisión D1/D2).'
+inputs:
+  host:
+    description: 'Servidor (secreto DEPLOY_SSH_HOST).'
+    required: true
+  usuario:
+    description: 'Usuario SSH (secreto DEPLOY_SSH_USER).'
+    required: true
+  clave:
+    description: 'Llave privada SSH (secreto DEPLOY_SSH_KEY).'
+    required: true
+  llave_host:
+    description: 'Llave pública del servidor: una o más líneas «algoritmo llave» (secreto DEPLOY_SSH_HOST_KEY).'
+    required: true
+  script:
+    description: 'El script que corre en el servidor.'
+    required: true
+  variables:
+    description: 'Variables del entorno del paso que se exportan antes del script, separadas por comas (como `envs`).'
+    required: false
+    default: ''
+  capturar:
+    description: "'true' deja la salida del script en outputs.stdout (como `capture_stdout`)."
+    required: false
+    default: 'false'
+  tiempo_maximo:
+    description: 'Tiempo máximo del script, en el formato de `timeout` (10m, como el `command_timeout` de ssh-action).'
+    required: false
+    default: '10m'
+outputs:
+  stdout:
+    description: 'La salida del script (solo con capturar: true).'
+    value: ${{ steps.ssh.outputs.stdout }}
+runs:
+  using: composite
+  steps:
+    - id: ssh
+      shell: bash
+      env:
+        SSH_SERVIDOR: ${{ inputs.host }}
+        SSH_USUARIO: ${{ inputs.usuario }}
+        SSH_CLAVE: ${{ inputs.clave }}
+        SSH_LLAVE_SERVIDOR: ${{ inputs.llave_host }}
+        SSH_SCRIPT: ${{ inputs.script }}
+        SSH_VARIABLES: ${{ inputs.variables }}
+        SSH_CAPTURAR: ${{ inputs.capturar }}
+        SSH_TIEMPO: ${{ inputs.tiempo_maximo }}
+      run: |
+        set -euo pipefail
+        umask 077
+        dir="$(mktemp -d)"
+        trap 'rm -rf "$dir"' EXIT
+
+        if [ -z "$SSH_SERVIDOR" ] || [ -z "$SSH_USUARIO" ] || [ -z "$SSH_CLAVE" ]; then
+          echo "::error::Faltan los secretos DEPLOY_SSH_HOST, DEPLOY_SSH_USER o DEPLOY_SSH_KEY."
+          exit 1
+        fi
+
+        # D2: la llave pública del servidor. De cada línea se toma «algoritmo llave», venga como venga (con el
+        # servidor delante, con un comentario detrás o con el algoritmo repetido).
+        printf '%s\n' "$SSH_LLAVE_SERVIDOR" | tr -d '\r' | awk '
+          { for (i = 1; i < NF; i++)
+              if ($i ~ /^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521))$/ && $(i + 1) ~ /^AAAA[A-Za-z0-9+\/]+=*$/) {
+                print $i " " $(i + 1); break } }' > "$dir/llaves"
+        if [ ! -s "$dir/llaves" ]; then
+          echo "::error::Falta el secreto DEPLOY_SSH_HOST_KEY o no trae ninguna llave pública válida («algoritmo llave»). Sin ella no se conecta al servidor (revisión D2)."
+          exit 1
+        fi
+        while IFS= read -r llave; do printf '%s %s\n' "$SSH_SERVIDOR" "$llave"; done < "$dir/llaves" > "$dir/known_hosts"
+        printf '%s\n' "$SSH_CLAVE" | tr -d '\r' > "$dir/clave"
+
+        # El comando: las variables pedidas (como `envs` de ssh-action: export NOMBRE='valor') y después el script.
+        q="'"
+        remoto=""
+        IFS=',' read -r -a nombres <<< "$SSH_VARIABLES"
+        for nombre in "${nombres[@]}"; do
+          nombre="${nombre//[[:space:]]/}"
+          [ -n "$nombre" ] || continue
+          if [[ ! "$nombre" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [ -z "${!nombre+x}" ]; then
+            echo "::error::La variable «$nombre» de «variables» no es válida o no está en el entorno del paso."
+            exit 1
+          fi
+          valor="${!nombre}"
+          valor="${valor//$q/$q\\$q$q}"
+          remoto+="export $nombre=$q$valor$q"$'\n'
+        done
+        remoto+="$SSH_SCRIPT"
+
+        opciones=(-F /dev/null -i "$dir/clave" -o IdentitiesOnly=yes -o BatchMode=yes
+          -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
+          -o UpdateHostKeys=no -o CheckHostIP=no -o ConnectTimeout=30 -o ServerAliveInterval=30
+          -o ServerAliveCountMax=10 -o LogLevel=ERROR)
+        set +e
+        if [ "$SSH_CAPTURAR" = "true" ]; then
+          timeout "$SSH_TIEMPO" ssh "${opciones[@]}" -n "$SSH_USUARIO@$SSH_SERVIDOR" "$remoto" | tee "$dir/salida"
+          codigo=${PIPESTATUS[0]}
+          delimitador="SALIDA_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          { echo "stdout<<$delimitador"; cat "$dir/salida"; echo "$delimitador"; } >> "$GITHUB_OUTPUT"
+        else
+          timeout "$SSH_TIEMPO" ssh "${opciones[@]}" -n "$SSH_USUARIO@$SSH_SERVIDOR" "$remoto"
+          codigo=$?
+        fi
+        set -e
+        case "$codigo" in
+          0) ;;
+          124) echo "::error::El script pasó de $SSH_TIEMPO en el servidor y se cortó." ;;
+          255) echo "::error::ssh terminó con 255: no se pudo conectar, la llave del servidor no coincide con DEPLOY_SSH_HOST_KEY o el script salió con 255." ;;
+        esac
+        exit "$codigo"

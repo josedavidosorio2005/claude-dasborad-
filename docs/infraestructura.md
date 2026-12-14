@@ -98,9 +98,39 @@ nombre exacto de un archivo de respaldo, ni sube la base/el respaldo como
 artifact de GitHub (el repo es público).
 
 Secrets/variables de GitHub Actions: `AWS_DEPLOY_ROLE_ARN`,
-`DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (secrets),
-`AWS_REGION` (variable). Nunca se imprimen ni se piden por variable de
-entorno en texto plano en un comando que quede en el historial.
+`DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY`,
+`DEPLOY_SSH_HOST_KEY` (secrets), `AWS_REGION` (variable). Nunca se imprimen
+ni se piden por variable de entorno en texto plano en un comando que quede en
+el historial.
+
+### SSH desde los workflows (revisión D1/D2, 14/12/2026)
+
+Los 9 workflows que entran al servidor (deploy, salud, respaldo, dominio,
+auditoría, inventario, limpieza, seed y verificación del restore) usan la
+acción del repo `.github/actions/ssh-servidor`: el cliente `ssh` del runner
+(no descarga ningún binario) con `StrictHostKeyChecking=yes` contra la llave
+pública del servidor guardada en el secreto `DEPLOY_SSH_HOST_KEY`. Antes
+usaban `appleboy/ssh-action`, que bajaba `drone-ssh` sin comprobar su huella
+(D1) y no verificaba la llave del servidor (D2). Lo comprueba
+`server/tests/d1-d2-ssh-workflows-14dic.test.js`.
+
+- **Qué guarda `DEPLOY_SSH_HOST_KEY`:** una o más líneas `algoritmo llave`
+  (por ejemplo `ssh-ed25519 AAAA…`), la parte pública de las llaves de host de
+  la instancia. No es una contraseña, pero va como secreto para no publicar
+  nada que ayude a ubicar el servidor. La acción acepta las líneas tal como
+  las da Lightsail (con el algoritmo repetido o con el servidor delante).
+- **De dónde sale:** CloudShell, en la región de la instancia, solo lectura
+  sobre la instancia: `aws lightsail get-instance-access-details --region
+  us-east-1 --instance-name inconexion-prod --protocol ssh --query
+  'accessDetails.hostKeys[].[algorithm,publicKey]' --output text`. No
+  cambia nada en la instancia, pero ese llamado hace que AWS emita una llave
+  temporal de acceso (la que usa el SSH del navegador de Lightsail; vence sola,
+  en la hora de `expiresAt`) y queda en CloudTrail; el `--query` no la
+  imprime.
+- **Si falta o no coincide:** la acción no se conecta y el paso falla con
+  «Falta el secreto DEPLOY_SSH_HOST_KEY…» o «la llave del servidor no
+  coincide…». Pasa si la instancia se recrea o cambian sus llaves de host: se
+  vuelve a sacar la llave con el mismo comando y se actualiza el secreto.
 
 ## Seguridad de la instancia (H-08)
 

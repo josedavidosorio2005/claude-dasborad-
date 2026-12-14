@@ -63,6 +63,10 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
 
     steps:
+      # Revisión D1/D2 (14/12/2026): la acción de SSH (.github/actions/ssh-servidor) vive en el repo.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
       - name: Autenticar en AWS (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a  # v4
         with:
@@ -96,12 +100,12 @@ jobs:
       # ── Modo "revisar": SOLO LECTURA ──────────────────────────────────────
       - name: 'revisar: contar las filas que calzan con el filtro exacto'
         if: inputs.modo == 'revisar'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set -euo pipefail
             cd /opt/inconexion
@@ -110,12 +114,12 @@ jobs:
       # ── Modo "borrar": borra las filas exactas y recalcula el mensual ────
       - name: 'borrar: borrar el residuo exacto y recalcular ORLANT/2026-08'
         if: inputs.modo == 'borrar'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set -euo pipefail
             cd /opt/inconexion
@@ -124,12 +128,12 @@ jobs:
       # ── Modo "escanear": SOLO LECTURA, inventario en todas las tablas ────
       - name: 'escanear: inventario de posibles residuos de prueba (todas las tablas)'
         if: inputs.modo == 'escanear'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set -euo pipefail
             cd /opt/inconexion

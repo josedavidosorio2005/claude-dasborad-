@@ -26305,3 +26305,33 @@ del 14/12.
   ahora trae su `integrity`). Comprobado en Chromium local (Playwright): Chart.js, su plugin, SheetJS y jsPDF cargan sin
   errores y, con la huella alterada en una letra, el navegador no ejecuta Chart.js (error de integrity en consola).
   `public/js/vendor/README.md` documenta las 4 huellas.
+
+## D1 y D2: SSH de los workflows con la llave del servidor verificada (sin versión, 14/12/2026)
+
+Hallazgos D1 y D2 de la revisión de seguridad del 11/12/2026 (informe fuera del repo). Solo workflows y documentación:
+no cambia la app ni su versión. Por la regla de `CLAUDE.md` (workflows y secretos de deploy se consultan antes), el PR
+queda abierto hasta que el usuario cree el secreto `DEPLOY_SSH_HOST_KEY` y dé su OK; lo mergea el usuario.
+
+- **D1** — `appleboy/ssh-action` (fijada a SHA, `# v1`) descargaba en cada corrida el binario `drone-ssh` 1.8.2 de
+  GitHub Releases con `curl`, sin comprobar su huella: el SHA de la acción no fijaba ese binario. Ahora los 15 pasos
+  SSH de los 9 workflows (audit-instance, deploy, dominio-produccion ×3, fase134-inventario, limpieza-fase115 ×3,
+  respaldo-produccion ×3, salud-servidor, seed-demo y verificar-restore-backup-produccion) usan la acción compuesta
+  del repo `.github/actions/ssh-servidor`, que usa el `ssh` que ya trae el runner. Los 7 workflows que no hacían
+  checkout ahora lo hacen (`actions/checkout` fijado a SHA, `persist-credentials: false`) para leer la acción.
+- **D2** — ssh-action se conectaba sin verificar la llave del servidor (no se le pasaba `fingerprint`). La acción
+  nueva arma un `known_hosts` con el secreto nuevo `DEPLOY_SSH_HOST_KEY` y conecta con `StrictHostKeyChecking=yes`
+  (`-F /dev/null`, `BatchMode`, `IdentitiesOnly`); si el secreto falta, no trae una llave válida o no coincide, no se
+  conecta.
+- **Mismo comportamiento que antes:** el script va como comando de la sesión (el shell del usuario con `-c`, sin
+  entrada, como drone-ssh), `variables` exporta como `envs` (`export NOMBRE='valor'`), 30 s para conectar y 10 min
+  para el script, y `capturar` deja la salida en `outputs.stdout` (salud-servidor), ahora con un delimitador al azar.
+  Hallazgo de paso: la versión fijada de ssh-action ya no tenía `script_stop` (GitHub lo ignoraba con un aviso), así
+  que se quitó sin cambiar nada; los scripts que deben parar en el primer error ya traen `set -e`.
+- **Pruebas:** nueva `d1-d2-ssh-workflows-14dic` (sin appleboy, los 15 pasos con `llave_host`, checkout antes del
+  primer paso SSH, la acción con `StrictHostKeyChecking=yes` y sin descargas, y toda acción de terceros fijada a SHA,
+  la regla de la Fase 109): 3 de 5 fallan con los workflows de antes. Prueba de punta a punta local (WSL, fuera del
+  repo) del script de la acción, extraído tal cual del YAML, contra un `sshd` de juguete en `127.0.0.1`: 16 de 16
+  (llave correcta; llave de otro servidor → 255 y el script no corre; sin llave → no conecta; variables con comillas
+  y saltos de línea; captura; código de salida; sin `set -e` sigue como hoy; sin entrada; tiempo máximo).
+- `docs/infraestructura.md` explica el secreto, el comando de CloudShell para sacar la llave y qué hacer si la
+  instancia cambia de llaves; `CLAUDE.md` suma la regla de SSH en workflows.

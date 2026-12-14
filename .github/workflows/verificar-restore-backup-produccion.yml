@@ -40,6 +40,10 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
 
     steps:
+      # Revisión D1/D2 (14/12/2026): la acción de SSH (.github/actions/ssh-servidor) vive en el repo.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
       - name: Autenticar en AWS (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a  # v4
         with:
@@ -73,12 +77,12 @@ jobs:
       # Fase 151: la key de la instancia solo puede SUBIR a S3 (minimo
       # privilegio), asi que se verifica la copia LOCAL mas reciente.
       - name: Verificar que el respaldo local mas reciente abre (solo lectura)
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             cd /opt/inconexion
             docker compose exec -T app node scripts/verificar-restore-backup.js --local-ultimo
