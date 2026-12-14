@@ -26237,3 +26237,17 @@ nuevos. Capturas lado a lado en local (fuera del repo).
     el Historial. La campaña sale del sufijo de la franja (`campanaDeFranja`). No actúa si en este proceso hay una
     corrida en curso.
 - Prueba nueva `b2-wolkvox-corridas-cerradas-14dic`: 3 de 3 fallan sin el arreglo. Sin red y sin Wolkvox.
+
+## B3: un «Ejecutar ahora» largo ya no hace perder la franja de las 7:00 (v1.354.9, 14/12/2026)
+
+- Hallazgo B3 de la revisión del 11/12 (informe fuera del repo). `tick()` de `server/wolkvox-auto.js` salía con
+  `if (_enCurso) return null` antes de marcar la franja. Si un «Ejecutar ahora» terminaba después de las 8:00, ese
+  día no se cargaba el día anterior de ORLANT, Aurora ni HLM, y no quedaba registro.
+- Arreglo:
+  - Con una corrida en curso, la franja que toca queda **pendiente** (una por reloj).
+  - Al liberarse, si sigue siendo el mismo día de Colombia, corre (el plan es el mismo: «ayer» no cambia) y el
+    Historial anota «corrida tarde».
+  - Si cambió el día, o ya empezó otra franja del mismo reloj, el Historial anota «saltada» y no se recupera.
+  - Si la revisión de la base falla, la franja recuperada se vuelve a intentar al minuto siguiente.
+- Prueba nueva `b3-wolkvox-franja-pendiente-14dic`: 2 de 2 fallan sin el arreglo. Usa un «Ejecutar ahora» que
+  espera su interruptor y un stub de interruptores apagados: no se consulta Wolkvox ni se escribe nada.

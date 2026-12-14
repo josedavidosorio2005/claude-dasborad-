@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.9 — 14/12/2026
+
+- **Consulta automática de Wolkvox: un «Ejecutar ahora» largo ya no hace perder la carga de las 7:00.** Si a la
+  hora de la corrida diaria había un «Ejecutar ahora» en curso, la corrida diaria se hace apenas este termine
+  (el mismo día) y el Historial lo anota. Si para entonces ya cambió el día, el Historial avisa que esa corrida se
+  saltó, para cargarla a mano o con «Ejecutar ahora».
+
 ## 1.354.8 — 14/12/2026
 
 - **Consulta automática de Wolkvox: una corrida que se cae ya no queda «corriendo» para siempre.** Si se corta por
