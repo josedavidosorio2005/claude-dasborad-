@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.354.11` (ver `server/package.json`, expuesta en
+- **Versión**: `1.354.12` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1063,6 +1063,7 @@ mismo orden):
 - S10 y D13 — Gestión de base solo con las cargas de los clientes con acceso (sin la metadata de los demás) e `integrity` (SRI sha384) en las librerías de js/vendor/ de index, Inventario y Talento humano (v1.354.11, 2026-12-14)
 - D1 y D2 — los 15 pasos SSH de 9 workflows con `.github/actions/ssh-servidor` (el ssh del runner, sin descargar binarios, con la llave del servidor verificada contra el secreto nuevo `DEPLOY_SSH_HOST_KEY`) en vez de appleboy/ssh-action (solo workflows, sin versión de la app; secreto creado y #1162 mergeado con OK escrito del usuario; deploy y «Salud del servidor» en verde con el SSH nuevo, 2026-12-14)
 - D3 — `verificar-logs-produccion.yml` valida `horas_atras` (entero de 1 a 9999) antes de autenticarse en AWS; la aritmética de bash ya no recibe el texto libre (solo workflows, sin versión de la app, 2026-12-14)
+- D11 y D17 (parches) — tar-fs 2.1.6 por override (salto de enlaces simbólicos al descomprimir el binario de better-sqlite3), AWS SDK 3.1189, express-rate-limit 8.7.6 y helmet 8.3.1; `npm audit` 0 (v1.354.12, 2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
