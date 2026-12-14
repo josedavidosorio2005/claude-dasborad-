@@ -1403,8 +1403,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
 
-- **(baja) SSH de los workflows: a veces el primer intento se corta por tiempo justo después de abrir el puerto 22.**
-  Anotado el 14/12/2026.
+- ~~**(baja) SSH de los workflows: a veces el primer intento se corta por tiempo justo después de abrir el puerto 22.**~~
+  — **hecho el 14/12/2026** (aprobado por el usuario): `ssh-servidor` espera hasta 60 s a que el 22 acepte conexión y
+  el ssh hace hasta 2 intentos de conexión (ver `docs/historico/progress-fases.md`). Anotado el 14/12/2026.
   - **Cuándo pasó:** en 4 deploys de octubre (05/10 dos veces, 09/10 y 30/10, todavía con `appleboy`:
     `dial tcp ***:22: i/o timeout`) y en «Salud del servidor» del 14/12 (19:44 UTC, `Connection timed out`). Siempre
     fue justo después de que `puerto-22` abrió el firewall de Lightsail, y al repetirlo funcionó.

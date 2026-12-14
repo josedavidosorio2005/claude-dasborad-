@@ -17,6 +17,12 @@
 #  - sin `script_stop`: la versión fijada de ssh-action ya no lo tenía (GitHub lo ignoraba con un aviso); los scripts
 #    que deben pararse en el primer error ya traen su propio `set -e`.
 # `-F /dev/null`: ni la configuración de ssh del runner ni la del sistema (así no manda LANG ni LC_*, como drone-ssh).
+# Espera del 22 (14/12/2026, aprobado por el usuario; docs/pendientes.md): justo después de que `puerto-22` abre el
+# firewall de Lightsail, la regla tarda unos segundos en aplicarse, y un ssh de un solo intento (30 s, con el retroceso de
+# reintentos de TCP) a veces se cortaba por tiempo. Antes del ssh se espera hasta 60 s a que el 22 acepte conexión: una
+# conexión TCP nueva cada pocos segundos, que se cierra enseguida sin mandar nada. Además, ConnectionAttempts=2: si aun
+# así no conecta, un segundo intento. Los dos solo repiten la CONEXIÓN, antes de autenticar: el script nunca corre dos
+# veces.
 # Nunca imprime el script, el servidor, el usuario ni las llaves (el repo es público; los secretos además salen
 # enmascarados en el log).
 name: 'SSH al servidor (llave del servidor verificada)'
@@ -108,9 +114,26 @@ runs:
         done
         remoto+="$SSH_SCRIPT"
 
+        # Esperar a que el 22 acepte conexión (ver arriba). El servidor va como argumento, nunca dentro del código, y los
+        # errores de cada intento (traen el servidor) no se imprimen.
+        esperar_puerto() {
+          local hasta=$((SECONDS + $3))
+          while :; do
+            if timeout 4 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$1" "$2" 2>/dev/null; then return 0; fi
+            [ "$SECONDS" -lt "$hasta" ] || return 1
+            sleep 1
+          done
+        }
+        inicio=$SECONDS
+        if esperar_puerto "$SSH_SERVIDOR" 22 60; then
+          echo "Puerto 22: acepta conexión (a los $((SECONDS - inicio)) s)."
+        else
+          echo "::warning::El puerto 22 no aceptó conexión en $((SECONDS - inicio)) s; se intenta el ssh igual."
+        fi
+
         opciones=(-F /dev/null -i "$dir/clave" -o IdentitiesOnly=yes -o BatchMode=yes
           -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
-          -o UpdateHostKeys=no -o CheckHostIP=no -o ConnectTimeout=30 -o ServerAliveInterval=30
+          -o UpdateHostKeys=no -o CheckHostIP=no -o ConnectTimeout=30 -o ConnectionAttempts=2 -o ServerAliveInterval=30
           -o ServerAliveCountMax=10 -o LogLevel=ERROR)
         set +e
         if [ "$SSH_CAPTURAR" = "true" ]; then

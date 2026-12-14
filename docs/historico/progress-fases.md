@@ -26613,3 +26613,26 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Nueva `orlant-nuevo-menu-14dic` (5). Antes del cambio fallan 5 de 5.
   - Ajustadas las expresiones del menú en `orlant-nuevo-sta-11dic` y `orlant-nuevo-equidad-14dic`.
   - Las 25 pruebas del ORLANT nuevo, de Equidad y del menú lateral pasan: 119 de 119.
+
+## SSH de los workflows: esperar el puerto 22 antes de conectar (14/12/2026, sin cambio de versión)
+
+- **Aprobado por el usuario el 14/12** («Sí a la propuesta de esperar el puerto 22 antes de conectar (.github/actions),
+  pero después de los puntos 1–3»). Es el pendiente «SSH de los workflows» de `docs/pendientes.md`.
+- **El problema:** en 4 deploys de octubre y en «Salud del servidor» del 14/12, el primer ssh se cortó por tiempo justo
+  después de que `puerto-22` abrió el firewall de Lightsail. La regla tarda unos segundos en aplicarse, y un ssh de un
+  solo intento (30 s, con el retroceso de reintentos de TCP: 1, 2, 4, 8 y 16 s) no alcanzaba a verla.
+- **Cambio:** solo en `.github/actions/ssh-servidor/action.yml`. Ningún workflow cambia.
+  - Antes del ssh, `esperar_puerto` abre una conexión TCP nueva al 22 cada pocos segundos (`/dev/tcp`, 4 s por intento),
+    hasta 60 s, y la cierra enseguida sin mandar nada.
+  - El servidor va como argumento, nunca dentro del código, y los errores de cada intento (traen el servidor) van a
+    `/dev/null`. El log dice «Puerto 22: acepta conexión (a los N s)» o, si no acepta, deja un aviso y prueba el ssh
+    igual.
+  - El ssh suma `ConnectionAttempts=2`.
+  - Los dos mecanismos solo repiten la conexión, antes de autenticar: el script nunca corre dos veces.
+- **Pruebas:**
+  - Nueva `ssh-espera-puerto-22-14dic` (4). Antes del cambio fallan 4 de 4.
+  - Las 3 de comportamiento corren la función real de la acción con bash contra un puerto local: abierto sigue
+    enseguida; si abre a los 2 s, espera unos 2,1 s y sigue; si nunca abre, se rinde al llegar al máximo. Ninguna
+    imprime nada.
+  - `d1-d2`, `d7` y `d9` siguen pasando.
+- **Sin cambio de versión:** solo toca `.github`, como D3, D7, D8 y D9.
