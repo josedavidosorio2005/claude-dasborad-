@@ -1403,6 +1403,19 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
 
+- **(baja) SSH de los workflows: a veces el primer intento se corta por tiempo justo después de abrir el puerto 22.**
+  Anotado el 14/12/2026.
+  - **Cuándo pasó:** en 4 deploys de octubre (05/10 dos veces, 09/10 y 30/10, todavía con `appleboy`:
+    `dial tcp ***:22: i/o timeout`) y en «Salud del servidor» del 14/12 (19:44 UTC, `Connection timed out`). Siempre
+    fue justo después de que `puerto-22` abrió el firewall de Lightsail, y al repetirlo funcionó.
+  - **Por qué:** ni `puerto-22` ni `ssh-servidor` esperan a que la regla nueva se aplique, y `ssh` intenta una sola
+    vez, con 30 s.
+  - **Qué pasa cuando falla:** el script no llega a correr en el servidor, así que no cambia nada; el firewall vuelve
+    a como estaba. Se relanza el workflow.
+  - **Propuesta:** que `ssh-servidor` espere hasta unos 60 s a que el 22 acepte conexión antes del `ssh` (con
+    `/dev/tcp`, sin imprimir el host), o usar `ConnectionAttempts=3`. Toca `.github/actions/`, así que se consulta
+    antes.
+
 - ~~**ORLANT: ocupación de WhatsApp, cargar el histórico**~~ — **hecho el 07/12/2026.** Montada en la v1.333.0 con la
   **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible.
   - Histórico cargado con las 5 consultas autorizadas (agosto a noviembre y diciembre hasta el 6); ningún asesor pasa de 100 %.
@@ -1417,7 +1430,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
      - una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
 
      **Resuelto con la revisión D6 (14/12/2026):** cada deploy imprime la política de reinicio de la app y de Caddy
-     (`docker inspect`, `reinicio=…`). Lo de antes, para el registro: **ver la política de reinicio del contenedor en
+     (`docker inspect`, `reinicio=…`). **En vivo, el 14/12: `unless-stopped` en los dos.** Lo de antes, para el registro: **ver la política de reinicio del contenedor en
      vivo** (`docker inspect`). Hoy se
      confirmó solo en la configuración:
      - `deploy/docker-compose.prod.yml` tiene `restart: unless-stopped`;
