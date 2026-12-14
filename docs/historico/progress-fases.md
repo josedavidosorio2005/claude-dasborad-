@@ -26664,3 +26664,19 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - La medida (costo y mediana de 5 hashes, 90 s después de arrancar) ahora va al log del servidor:
   «[contrasenas] bcrypt costo N: M ms». `docs/pendientes.md` apunta ahí.
 - Prueba nueva `s9-health-sin-bcrypt-14dic`: falla sin el cambio. `faseCIF1` revisa la medida en `contrasenas.medida`.
+
+## D15: acciones de GitHub a su versión actual, fijadas por SHA (14/12/2026)
+
+- Hallazgo D15 de la revisión del 11/12 (informe fuera del repo). Pedido del usuario del 14/12: actualizar y probar
+  desde `main` con «Salud del servidor» (lo que usa OIDC no se puede probar desde una rama).
+- 30 usos en 12 workflows, todos fijados a SHA con su versión (Fase 109): `actions/checkout` v4 → v7.0.1,
+  `actions/setup-node` v4 → v7.2.0, `actions/upload-artifact` v4.6.2 → v7.0.2, `actions/github-script` v7 → v9.0.0,
+  `aws-actions/configure-aws-credentials` v4 → v6.3.2, `docker/login-action` v4.6.0 → v4.8.0 y
+  `aws-actions/amazon-ecr-login` v2 → v2.2.1. Las viejas eran de Node 20, que GitHub retiró.
+- Rupturas revisadas contra nuestro uso, ninguna aplica:
+  - `setup-node`: caché automática con `packageManager` (no lo hay; usamos `cache: npm`);
+  - `github-script` v9: `require('@actions/github')` y `getOctokit` declarado (solo usamos `github.rest` y `context`);
+  - `configure-aws-credentials` v5: booleanos inválidos (solo `role-to-assume` y `aws-region`);
+  - `checkout` v6: credenciales en un archivo aparte (ningún workflow hace `git push`).
+- Prueba nueva `d15-acciones-node24-14dic`: cada `uses:` de terceros fijado a SHA con su versión y ninguno en una
+  versión de Node 20 (falla antes, pasa después). Sin cambio de la app.
