@@ -318,9 +318,66 @@ function _logHistorial(logEvent, detalle, actor) {
   }
 }
 
+// Revisión B2 (14/12/2026): una corrida o un módulo que se cae con un error que no es de Wolkvox ya no queda en
+// «corriendo» para siempre: la fila pasa a «error» con su detalle (campaña y código del error, nunca datos ni el
+// mensaje) y queda en el Historial; el error se sigue lanzando. Si ni eso se puede (la base no responde), la cierra
+// cerrarHuerfanas al arrancar.
+function _codigoError(e) { return e && (e.code || e.name) ? String(e.code || e.name).slice(0, 60) : 'error'; }
+function cerrarCorridaCaida(db, franja, e, o) {
+  try {
+    const detalle = (o.etiqueta ? o.etiqueta + ' · ' : '') + (o.campana ? o.campana + ' · ' : '') + o.prefijo + ' · error interno (' + _codigoError(e) + '): la corrida se cortó, sin reintento';
+    const n = db.prepare("UPDATE wolkvox_auto_corridas SET fin = ?, estado = 'error', detalle = ? WHERE franja = ? AND estado = 'corriendo'").run(new Date().toISOString(), detalle, franja).changes;
+    console.error('[wolkvox-auto] ' + detalle);
+    if (n && typeof o.logEvent === 'function') {
+      try { o.logEvent(o.accion || ACCION_HISTORIAL, null, o.actor || QUIEN, detalle); } catch (e2) { console.error('[wolkvox-auto] no se pudo escribir en el Historial'); }
+    }
+  } catch (e3) {
+    console.error('[wolkvox-auto] no se pudo cerrar la corrida caída; se cierra al reiniciar');
+  }
+}
+// La campaña de una franja por su sufijo (« … orlant real», « … real cdr»): el más largo que aparezca. Una franja
+// «manual …» no lo tiene (null).
+function campanaDeFranja(franja) {
+  const f = ' ' + String(franja) + ' ';
+  let mejor = null;
+  for (const d of Object.values(D.DESTINOS)) {
+    if (d && d.sufijoFranja && f.includes(d.sufijoFranja + ' ') && (!mejor || d.sufijoFranja.length > mejor.sufijoFranja.length)) mejor = d;
+  }
+  return mejor ? mejor.campana : null;
+}
+// Al arrancar el programador: lo que quedó «corriendo» es de un proceso anterior (un reinicio por deploy a mitad de
+// corrida). Se cierra en «error» y queda en el Historial. Nunca si en este proceso hay una corrida en curso.
+function cerrarHuerfanas(db, logEvent) {
+  if (_enCurso) return 0;
+  try {
+    asegurarTablas(db);
+    const filas = db.prepare("SELECT franja FROM wolkvox_auto_corridas WHERE estado = 'corriendo'").all();
+    const upd = db.prepare("UPDATE wolkvox_auto_corridas SET fin = ?, estado = 'error', detalle = ? WHERE franja = ? AND estado = 'corriendo'");
+    for (const { franja } of filas) {
+      const campana = campanaDeFranja(franja);
+      const detalle = (campana ? campana + ' · ' : '') + 'corrida cortada: el servidor se reinició mientras corría (franja ' + franja + '), sin reintento';
+      if (upd.run(new Date().toISOString(), detalle, franja).changes) _logHistorial(logEvent, detalle);
+    }
+    return filas.length;
+  } catch (e) {
+    console.error('[wolkvox-auto] no se pudieron revisar las corridas abiertas (' + _codigoError(e) + ')');
+    return 0;
+  }
+}
+
 // opts: { db, env, ahora, fetchImpl, logEvent, franja, credenciales (pruebas) }
 // Devuelve { estado, consultas, meses: [{ mes, estado, ... }], error? }.
 async function correrUnaVez(opts) {
+  const franja = opts.franja || 'manual ' + new Date().toISOString();
+  const ctx = {};
+  try {
+    return await _correrUnaVez(Object.assign({}, opts, { franja }), ctx);
+  } catch (e) {
+    if (ctx.abierta) cerrarCorridaCaida(opts.db, franja, e, { campana: ctx.campana, prefijo: API, etiqueta: opts.etiqueta, logEvent: opts.logEvent, actor: opts.actor, accion: ACCION_HISTORIAL });
+    throw e;
+  }
+}
+async function _correrUnaVez(opts, ctx) {
   const { db } = opts;
   const dest = D.destino(opts.destino); // Fase A24: lanza si no es de la lista cerrada
   const CAMPANA = dest.campana;
@@ -330,6 +387,7 @@ async function correrUnaVez(opts) {
   asegurarTablas(db);
   const iniciar = db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)');
   if (iniciar.run(franja, new Date().toISOString(), 'corriendo').changes === 0) return { estado: 'ya_corrida', consultas: 0, meses: [] };
+  ctx.abierta = true; ctx.campana = CAMPANA; // B2
   const t0 = Date.now();
   const res = { estado: 'ok', consultas: 0, meses: [] };
   const partes = [];
@@ -584,6 +642,7 @@ async function ejecutarAhora(opts) {
 // deps (pruebas): { reloj, leerInterruptor, fetchImpl, logEvent, env, cadaMs }
 function iniciar(db, deps) {
   deps = deps || {};
+  cerrarHuerfanas(db, deps.logEvent); // B2: lo que quedó «corriendo» de un proceso anterior
   const env = deps.env || process.env;
   const reloj = deps.reloj || (() => new Date());
   const leer = deps.leerInterruptor || leerInterruptor;
@@ -806,4 +865,5 @@ module.exports = {
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
   leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,
+  cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
 };

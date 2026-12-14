@@ -26223,3 +26223,17 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   token del MOBILIZE real lanza al leerse; sin red y sin consultar Wolkvox.
 - `faseAUR1` y `hlm-real-api-09dic` revisaban con una expresión regular la línea exacta del orden de los destinos:
   ahora esperan la forma con `paso(...)`. El orden y el reloj no cambian.
+
+## B2: las corridas de Wolkvox que se caen ya no quedan «corriendo» para siempre (v1.354.8, 14/12/2026)
+
+- Hallazgo B2 de la revisión del 11/12 (informe fuera del repo). La fila de `wolkvox_auto_corridas` se creaba en
+  `corriendo` y solo `terminar()` la cerraba. Un `throw` que no fuera de Wolkvox, o un reinicio por deploy, la
+  dejaba abierta, sin Historial y sin error en `/wolkvox/estado`.
+- Arreglo:
+  - `correrUnaVez` (`wolkvox-auto.js`) y `correrModulo` (`wolkvox-modulos.js`) cierran la fila que abrieron con
+    `cerrarCorridaCaida`: estado `error`, detalle «<campaña> · <reporte> · error interno (<código>): la corrida se
+    cortó, sin reintento» (nunca el mensaje ni datos) y una entrada en el Historial. El error se sigue lanzando.
+  - Al arrancar (`iniciar`), `cerrarHuerfanas` cierra lo que quedó `corriendo` de un proceso anterior y lo anota en
+    el Historial. La campaña sale del sufijo de la franja (`campanaDeFranja`). No actúa si en este proceso hay una
+    corrida en curso.
+- Prueba nueva `b2-wolkvox-corridas-cerradas-14dic`: 3 de 3 fallan sin el arreglo. Sin red y sin Wolkvox.
