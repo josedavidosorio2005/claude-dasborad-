@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.8 — 14/12/2026
+
+- **Consulta automática de Wolkvox: una corrida que se cae ya no queda «corriendo» para siempre.** Si se corta por
+  un problema interno, o porque el servidor se reinició a mitad de camino (por ejemplo, en un despliegue), queda
+  marcada como «error» en el panel de Wolkvox y anotada en el Historial, con el cliente afectado.
+
 ## 1.354.7 — 14/12/2026
 
 - **Consulta automática de Wolkvox: si un cliente falla por un problema interno, los demás igual se cargan.** Antes,

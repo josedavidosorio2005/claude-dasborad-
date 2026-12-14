@@ -1120,7 +1120,18 @@ function modulosDe(valor) {
 
 // Una corrida de un módulo (programada o «Ejecutar ahora»). Registro en wolkvox_auto_corridas y
 // Historial WOLKVOX_MODULO. Devuelve { estado, consultas, meses, detalle, error? }.
+// Revisión B2 (14/12/2026): si se cae con un error que no es de Wolkvox, su fila queda en «error» (no «corriendo»)
+// y en el Historial (cerrarCorridaCaida), y el error se sigue lanzando.
 async function correrModulo(nombre, opts) {
+  const ctx = {};
+  try {
+    return await _correrModulo(nombre, opts, ctx);
+  } catch (e) {
+    if (ctx.franja) _auto().cerrarCorridaCaida(opts.db, ctx.franja, e, { campana: ctx.campana, prefijo: nombre + ' (' + MODULOS[nombre].api + ')', etiqueta: opts.etiqueta, logEvent: opts.logEvent, actor: opts.actor, accion: 'WOLKVOX_MODULO' });
+    throw e;
+  }
+}
+async function _correrModulo(nombre, opts, ctx) {
   const mod = MODULOS[nombre];
   const { db } = opts;
   const dest = D.destino(opts.destino); // Fase A24: lanza si no es de la lista cerrada
@@ -1131,6 +1142,7 @@ async function correrModulo(nombre, opts) {
   A.asegurarTablas(db);
   const franja = (opts.franja || 'manual ' + new Date().toISOString()) + ' ' + nombre;
   if (db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)').run(franja, new Date().toISOString(), 'corriendo').changes === 0) return { estado: 'ya_corrida', consultas: 0, meses: [] };
+  ctx.franja = franja; ctx.campana = CAMPANA; // B2
   const t0 = Date.now();
   const res = { estado: 'ok', consultas: 0, meses: [] };
   const partes = [];
