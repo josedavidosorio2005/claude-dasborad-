@@ -61,7 +61,7 @@ jobs:
       # Solo hace falta el checkout para "activar-timer" (lee deploy/*.service
       # y deploy/*.timer) -- en los otros 2 modos es inofensivo y mas simple
       # que condicionarlo.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Cargar el contenido de las unidades systemd desde deploy/
         if: inputs.modo == 'activar-timer'
@@ -71,7 +71,7 @@ jobs:
           { echo 'UNIT_TIMER_CONTENT<<__UNIT__'; cat deploy/inconexion-backup.timer; echo '__UNIT__'; } >> "$GITHUB_ENV"
 
       - name: Autenticar en AWS (OIDC)
-        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a  # v4
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
