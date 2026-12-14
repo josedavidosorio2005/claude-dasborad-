@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.5 — 14/12/2026
+
+- **Seguridad: la contraseña del administrador maestro ya no se puede probar sin límite desde muchos equipos.**
+  Después de 20 intentos fallidos en una hora desde equipos (IP) donde el maestro nunca inició sesión, esos
+  equipos quedan bloqueados una hora y el Historial lo anota. Desde donde el maestro ya inició sesión en los
+  últimos 30 días sigue entrando normal, así nadie lo deja fuera a propósito.
+
 ## 1.354.4 — 14/12/2026
 
 - **Seguridad: la sesión tiene un máximo de 12 horas desde que se inicia.** La renovación automática (la que

@@ -36,6 +36,7 @@ setEnvDefault('RATE_LIMIT_MAX', '10000');
 setEnvDefault('RATE_LIMIT_MAX_AUTENTICADO', '10000'); // Fase 130 (Parte 7)
 setEnvDefault('LOGIN_RATE_LIMIT_MAX', '10000');
 setEnvDefault('LOGIN_RATE_LIMIT_USUARIO_MAX', '10000'); // Fase 178
+setEnvDefault('LOGIN_MAESTRO_MAX', '10000'); // S6 (14/12/2026)
 
 const { createApp } = require('../server');
 const db = require('../db');
