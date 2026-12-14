@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       horas_atras:
-        description: 'Cuantas horas hacia atras buscar (default 24)'
+        description: 'Cuantas horas hacia atras buscar: numero entero de 1 a 9999 (default 24)'
         required: false
         default: '24'
 
@@ -39,6 +39,26 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
 
     steps:
+      # D3 (revision de seguridad del 11/12/2026): `horas_atras` es texto
+      # libre. Antes iba directo a la aritmetica de bash (`$(( ... HORAS ... ))`),
+      # que ejecuta lo que venga en un indice: `HOME[$(comando)]` corria el
+      # comando, con el rol de AWS ya asumido. Se valida aqui, ANTES de
+      # autenticarse en AWS, y los pasos de abajo solo usan el numero ya
+      # validado (HORAS, por GITHUB_ENV). El valor rechazado no se imprime.
+      - name: Validar horas_atras (entero de 1 a 9999)
+        env:
+          HORAS_ATRAS_INPUT: ${{ github.event.inputs.horas_atras }}
+        run: |
+          set -euo pipefail
+          HORAS="${HORAS_ATRAS_INPUT:-24}"
+          # Primero la forma (solo digitos); recien entonces el rango, en base 10.
+          if ! [[ "$HORAS" =~ ^[0-9]{1,4}$ ]] || (( 10#$HORAS < 1 )); then
+            echo "::error::horas_atras debe ser un número entero de 1 a 9999 (horas)."
+            exit 1
+          fi
+          echo "HORAS=$((10#$HORAS))" >> "$GITHUB_ENV"
+          echo "Horas hacia atras: $((10#$HORAS))"
+
       - name: Autenticar en AWS (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a  # v4
         with:
@@ -46,15 +66,11 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Errores en /inconexion/prod/docker (contenedor de la app)
-        # Fase 102 (endurecimiento): el input se pasa por env, nunca
-        # interpolado directo dentro de run: -- aunque hoy nadie manda algo
-        # distinto de un numero, esto evita que un valor con comillas/
-        # backticks/`$(...)` termine ejecutandose como shell.
-        env:
-          HORAS_ATRAS_INPUT: ${{ github.event.inputs.horas_atras }}
+        # Fase 102: el input nunca se interpola dentro de run:. D3: tampoco
+        # llega aqui sin validar -- solo HORAS, que dejo el primer paso.
         run: |
           set -euo pipefail
-          HORAS="${HORAS_ATRAS_INPUT:-24}"
+          [[ "${HORAS:-}" =~ ^[0-9]{1,4}$ ]] || { echo "::error::HORAS sin validar"; exit 1; }
           DESDE_MS=$(( $(date +%s%3N) - HORAS * 3600 * 1000 ))
           echo "Buscando desde hace ${HORAS}h en /inconexion/prod/docker ..."
           # OJO: nunca "|| echo '[]'" aqui -- eso esconderia un AccessDenied
@@ -83,11 +99,9 @@ jobs:
           rm -f docker-errores.json
 
       - name: Errores en /inconexion/prod/backup (backup diario)
-        env:
-          HORAS_ATRAS_INPUT: ${{ github.event.inputs.horas_atras }}
         run: |
           set -euo pipefail
-          HORAS="${HORAS_ATRAS_INPUT:-24}"
+          [[ "${HORAS:-}" =~ ^[0-9]{1,4}$ ]] || { echo "::error::HORAS sin validar"; exit 1; }
           DESDE_MS=$(( $(date +%s%3N) - HORAS * 3600 * 1000 ))
           echo "Buscando desde hace ${HORAS}h en /inconexion/prod/backup ..."
           # OJO: nunca "|| echo '[]'" aqui -- ver el comentario del paso de arriba.
