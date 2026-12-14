@@ -1074,6 +1074,7 @@ mismo orden):
 - ORLANT nuevo: menú lateral plegable como el de los otros tableros (botón «/» Menú, preferencia `gd-menu-plegado`, desde 901 px); pedido de Edwin del 14/12 (v1.358.0, 2026-12-14)
 - Backfill de julio de 2026 con la API (ORLANT y Aurora reales): lista cerrada solo para «Ejecutar ahora», solo pestañas vacías (v1.359.0, 2026-12-14)
 - S9 — `/api/health` sin la medida de bcrypt (queda en el log del servidor); `ok`, `buildId` y `version` sin cambios (v1.359.1, 2026-12-14)
+- D15 — acciones de GitHub a su versión actual (Node 24), fijadas por SHA: checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, github-script v9.0.0, configure-aws-credentials v6.3.2, login-action v4.8.0, ecr-login v2.2.1 (sin cambio de la app, 2026-12-14)
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
