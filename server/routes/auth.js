@@ -90,7 +90,10 @@ const loginLimiterPorUsuario = rateLimit({
   // para que nadie pueda dejarlo fuera a proposito con 30 intentos. Solo el
   // nombre exacto (el login lo compara asi); sigue con el limite por IP +
   // usuario de loginLimiter.
-  skip: (req) => req.body?.user === MASTER_ADMIN_USER,
+  // Revisión de seguridad S7 (14/12/2026): tampoco desde una IP de confianza de esa cuenta (donde ya inició sesión con
+  // éxito, ipDeConfianza): los intentos de otros desde IP nuevas ya no dejan al dueño fuera. Desde IP nuevas el tope
+  // sigue igual (no se abre la fuerza bruta) y desde la suya sigue el límite por IP + usuario.
+  skip: (req) => req.body?.user === MASTER_ADMIN_USER || ipDeConfianza(usuarioIntentado(req), req.ip),
   handler: (req, res, next, options) => {
     const rl = req.rateLimit || {};
     if (rl.used === rl.limit + 1) {
@@ -104,10 +107,18 @@ const loginLimiterPorUsuario = rateLimit({
 // Revisión de seguridad S6 (14/12/2026): «IP de confianza» de una cuenta = una IP desde la que esa cuenta inició
 // sesión con éxito en los últimos LOGIN_IP_CONFIANZA_DIAS días (Historial, LOGIN_OK, que guarda la IP de cada
 // inicio). Desde ahí el dueño no queda fuera por los intentos de otros.
+// S7 (14/12/2026): se compara por red, con la misma normalización que el límite por IP (ipKeyGenerator: IPv4 tal
+// cual, IPv6 por su subred /56). Si no, una IPv6 que cambia sola dentro de la misma red dejaba de ser de confianza.
+function _redDe(ip) {
+  try { return ipKeyGenerator(String(ip)); } catch (e) { return null; }
+}
 function ipDeConfianza(usuario, ip) {
   if (!usuario || !ip) return false;
+  const red = _redDe(ip);
+  if (!red) return false;
   const desde = Date.now() - config.loginRateLimit.confianzaDias * 24 * 3600 * 1000;
-  return !!db.prepare("SELECT 1 FROM historial WHERE accion = 'LOGIN_OK' AND ts >= ? AND username = ? COLLATE NOCASE AND ip = ? LIMIT 1").get(desde, usuario, ip);
+  const ips = db.prepare("SELECT DISTINCT ip FROM historial WHERE accion = 'LOGIN_OK' AND ts >= ? AND username = ? COLLATE NOCASE AND ip IS NOT NULL LIMIT 500").all(desde, usuario);
+  return ips.some((f) => _redDe(f.ip) === red);
 }
 
 // Revisión de seguridad S6 (14/12/2026): el maestro no entra en el tope por usuario (Fase 180), así que desde muchas

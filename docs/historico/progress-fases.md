@@ -26196,3 +26196,16 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   - El primer bloqueo de la ventana deja `LOGIN_BLOQUEADO` en el Historial, sin la contraseña.
   - El límite por IP + usuario sigue igual.
 - Prueba nueva `s6-login-maestro-tope-14dic`: 2 de 5 fallan sin el arreglo. Las pruebas viejas de login pasan.
+
+## Seguridad S7: los intentos fallidos de otros ya no bloquean al dueño de la cuenta (v1.354.6, 14/12/2026)
+
+- Hallazgo S7 de la revisión de seguridad del 11/12 (informe fuera del repo): 30 intentos fallidos en 1 h contra
+  un usuario conocido, sin sesión y desde cualquier IP, dejaban al dueño 1 h sin poder entrar (429).
+- Arreglo (`server/routes/auth.js`): el tope por usuario (Fase 178) no aplica desde una **IP de confianza** de esa
+  cuenta (`ipDeConfianza`, la misma de S6: `LOGIN_OK` en los últimos 30 días).
+  - Desde IP nuevas el tope sigue igual: la fuerza bruta repartida sigue frenada.
+  - Desde la IP del dueño sigue el límite por IP + usuario.
+- La IP se compara por red, con `ipKeyGenerator` (IPv4 tal cual, IPv6 por su /56). Lo marcó la revisión automática
+  de S6: una IPv6 que cambia sola dentro de la misma red dejaba de ser de confianza, y el maestro podía quedar fuera
+  desde su red de siempre.
+- Prueba nueva `s7-login-sin-bloqueo-ajeno-14dic` (con IPv6): 3 de 5 fallan sin el arreglo. Las de login pasan.

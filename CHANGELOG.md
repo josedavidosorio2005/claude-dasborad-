@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.6 — 14/12/2026
+
+- **Seguridad: nadie puede dejar a otra persona fuera de su cuenta con intentos fallidos.** Antes, 30 intentos
+  fallidos contra un usuario (desde cualquier lugar) lo dejaban una hora sin poder entrar. Ahora esos intentos
+  solo bloquean los equipos (IP) nuevos: desde donde la persona ya inició sesión en los últimos 30 días sigue
+  entrando normal. Los equipos nuevos siguen con el mismo límite, así que adivinar contraseñas sigue frenado.
+
 ## 1.354.5 — 14/12/2026
 
 - **Seguridad: la contraseña del administrador maestro ya no se puede probar sin límite desde muchos equipos.**
