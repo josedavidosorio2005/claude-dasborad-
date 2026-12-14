@@ -16,6 +16,9 @@
 # Sin read_only: la verificación de respaldos copia la base a /tmp, y un tmpfs la pondría en la RAM. El código ya
 # no se puede cambiar desde adentro: es de root y la app corre como `node` (D16, server/Dockerfile).
 #
+# Deshacer los límites: dejar este archivo solo con `services: {}` en un PR (el deploy lo aplica con respaldo). Un
+# `git revert` no basta: el deploy de antes no conoce este archivo y quedaría en la instancia.
+#
 # Actualizar Caddy: cambiar versión y digest aquí, en deploy/docker-compose.prod.yml y en docker-compose.yml (una
 # prueba exige que coincidan), con `docker buildx imagetools inspect caddy:<versión>`.
 services:

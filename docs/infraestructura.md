@@ -195,6 +195,9 @@ estaba al final. Lo hace la acción del repo `.github/actions/puerto-22`, con
 - **Imagen final (D16):** sin npm, npx, corepack, yarn ni curl; el código es de root y el usuario `node` solo es
   dueño de `/app/server/data` (el volumen). El healthcheck usa `node` (en la imagen y en el override). CI lo revisa
   en cada PR y arranca la imagen con los mismos límites.
+- **Deshacer los límites con un PR:** dejar `deploy/docker-compose.override.yml` solo con `services: {}` (o quitar lo
+  que sobre); el deploy lo aplica con respaldo. **Un `git revert` de este cambio no basta:** el deploy de antes no conoce
+  el override, así que el archivo queda en la instancia y `docker compose` lo sigue aplicando.
 - **Deshacerlo a mano** (si hiciera falta sin redesplegar): en `/opt/inconexion`, devolver el respaldo de
   `respaldos-config/` (o borrar `docker-compose.override.yml`) y `docker compose up -d`. Ojo: sin el override, el
   healthcheck del compose de la instancia usa curl, que la imagen nueva ya no trae (el contenedor quedaría
