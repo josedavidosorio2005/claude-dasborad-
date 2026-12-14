@@ -47,27 +47,9 @@ jobs:
 
       - name: Abrir SSH (22) para la IP de este runner
         id: fw
-        env:
-          LS_INSTANCE: inconexion-prod
-        run: |
-          set -euo pipefail
-          RUNNER_IP="$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')"
-          echo "IP del runner: $RUNNER_IP"
-          BEFORE="$(aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates' --output json | jq -c .)"
-          { echo 'before<<__FW__'; echo "$BEFORE"; echo '__FW__'; } >> "$GITHUB_OUTPUT"
-          NEW="$(echo "$BEFORE" | jq -c --arg ip "$RUNNER_IP/32" '
-            map({
-              fromPort, toPort, protocol,
-              cidrs: (if (.fromPort == 22 and .protocol == "tcp")
-                        then ((.cidrs // []) + [$ip] | unique)
-                        else (.cidrs // []) end),
-              ipv6Cidrs: (.ipv6Cidrs // []),
-              cidrListAliases: (.cidrListAliases // [])
-            })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: abrir
 
       - name: Inventario (solo lectura, contra el ultimo respaldo local)
         uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
@@ -91,20 +73,7 @@ jobs:
             docker compose exec -T app node scripts/fase134-inventario-produccion.js --local "/app/server/data/backups/$ULTIMO"
 
       - name: Cerrar SSH (22) — revertir el firewall al estado previo
-        if: always() && steps.fw.outputs.before != ''
-        env:
-          LS_INSTANCE: inconexion-prod
-          FW_BEFORE: ${{ steps.fw.outputs.before }}
-        run: |
-          set -euo pipefail
-          NEW="$(printf '%s' "$FW_BEFORE" | jq -c '
-            map({ fromPort, toPort, protocol,
-                  cidrs: (.cidrs // []),
-                  ipv6Cidrs: (.ipv6Cidrs // []),
-                  cidrListAliases: (.cidrListAliases // []) })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
-          echo "Puerto 22 tras revertir:"
-          aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates[?fromPort==`22`].cidrs' --output json
+        if: always() && steps.fw.outcome != 'skipped'
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: cerrar

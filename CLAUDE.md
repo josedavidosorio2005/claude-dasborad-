@@ -76,6 +76,12 @@ asumir en qué quedó una fase anterior.
   `appleboy/ssh-action` ni otra acción que baje binarios sin comprobar su
   huella, y nunca `StrictHostKeyChecking=no`, `accept-new` ni `ssh-keyscan`.
   Ver `docs/infraestructura.md`.
+- El puerto 22 se abre y se cierra solo con `.github/actions/puerto-22`
+  (revisión D7, 14/12/2026): nunca `put-instance-public-ports` a mano en un
+  workflow. Ningún workflow imprime una IP ni un CIDR (el repo y sus logs son
+  públicos): ni `echo` de IPs, ni la respuesta de AWS, ni el estado del
+  firewall por `env:` (GitHub imprime el env de cada paso), ni logs crudos de
+  Caddy (traen la IP de cada visitante).
 
 ## Producción
 
