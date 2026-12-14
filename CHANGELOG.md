@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.356.0 — 14/12/2026
+
+- **ORLANT nuevo: «Equidad profesionales».** Pedido de Edwin (reunión del 14/12): el ORLANT nuevo tiene una sección
+  más en el menú, «Equidad profesionales», con la misma vista de la pestaña del ORLANT de siempre (por mes, con sus
+  pestañas). La ven los mismos usuarios que ya la ven en el ORLANT de siempre, y allá sigue igual.
+
 ## 1.355.0 — 14/12/2026
 
 - **ORLANT de siempre: vuelve «Gestión de la base STA».** Pedido de Edwin (reunión del 14/12): la pestaña se ve

@@ -15,13 +15,13 @@ const L = require('../../public/js/orlant-nuevo-logic.js');
 Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP });
 const ON = require('../../public/js/orlant-nuevo.js');
 
-test('la sección STA va al final y solo se muestra cuando el servidor dijo que hay base STA', () => {
-  assert.deepEqual(ON.ON_SECCIONES.slice(-1).map((x) => [x.key, x.label]), [['sta', 'STA']]);
+test('la sección STA va después de Calidad (y antes de Equidad, 14/12) y solo se muestra cuando el servidor dijo que hay base STA', () => {
+  assert.deepEqual(ON.ON_SECCIONES.slice(3, 4).map((x) => [x.key, x.label]), [['sta', 'STA']]);
   const keys = (hay) => ON.onSeccionesVisibles(hay).map((x) => x.key).join(',');
   assert.equal(keys(true), 'inbound,agendas,calidad,sta');
   assert.equal(keys(false), 'inbound,agendas,calidad', 'sin casos o con 403');
   assert.equal(keys(null), 'inbound,agendas,calidad', 'mientras no responde');
-  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><ul>' \+ onSeccionesVisibles\(_on\.sta\.hay\)/);
+  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><ul>' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
 });
 
 test('usa la misma app y la misma ruta del STA del ORLANT de siempre (vista cliente), sin rutas nuevas', () => {
