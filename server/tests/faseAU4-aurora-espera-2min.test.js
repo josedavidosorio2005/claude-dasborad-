@@ -13,6 +13,13 @@ const D = require('../wolkvox-destinos');
 const rutaWv = require('../routes/wolkvox');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
+// Revisión B5 (14/12/2026): la espera solo corre si la corrida consultó algo; sin token la corrida no consulta. Tokens
+// falsos para que cada «Ejecutar ahora» haga su consulta al Wolkvox falso (que responde «0 records»: no escribe nada).
+process.env.WOLKVOX_AURORA_TOKEN = 'TOKEN-FALSO-AU4-no-es-real-0123456789';
+process.env.WOLKVOX_AURORA_SERVIDOR = 'servidorfalsoau4';
+process.env.WOLKVOX_ORLANT_TOKEN = 'TOKEN-FALSO-AU4-no-es-real-9876543210';
+process.env.WOLKVOX_ORLANT_SERVIDOR = 'servidorfalsoau4o';
+app.locals.wolkvoxDormir = async () => {};
 app.locals.wolkvoxInterruptor = async () => true;
 app.locals.wolkvoxValor = async () => 'flujo,cdr,whatsapp';
 app.locals.wolkvoxFetch = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ code: 200, msg: '0 records were found', data: [] }) });

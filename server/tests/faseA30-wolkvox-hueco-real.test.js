@@ -158,7 +158,11 @@ test('ruta: solo el administrador, solo meses de la lista, interruptor y espera 
   const r = await post(admin, { mes: '2026-07' });
   assert.equal(r.status, 409);
   assert.equal(r.body.codigo, 'apagada');
-  assert.equal((await post(admin, { mes: '2026-07' })).status, 429, 'una vez cada 10 min');
+  // Revisión B5 (14/12/2026): apagado, no se consultó nada, así que la espera de 10 min no corre (antes daba 429).
+  // La espera después de una corrida que sí consultó la prueba b4-b5-b6-wolkvox-rutas-14dic.
+  const r2 = await post(admin, { mes: '2026-07' });
+  assert.equal(r2.status, 409, 'sin consultas no deja la espera de 10 min');
+  assert.equal(r2.body.codigo, 'apagada');
   assert.equal(llamadas, 0);
   delete app.locals.wolkvoxFetch;
   delete app.locals.wolkvoxInterruptor;

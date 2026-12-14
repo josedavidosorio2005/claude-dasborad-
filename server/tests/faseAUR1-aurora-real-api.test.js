@@ -83,7 +83,7 @@ test('programador: la Aurora real va con el reloj del ORLANT real, después de �
   const c = src.indexOf("correrReplicaInterna('aurora_replica'");
   assert.ok(a > 0 && b > a && c > b);
   // B1 (14/12/2026): cada destino va en su propio try (paso); el reloj y el orden no cambian.
-  assert.match(src, /if \(corrOrl\) await paso\('aurora_real', \(\) => correrReplicaInterna\('aurora_real', \{ db, env, ahora, franja: f2, deps, leer \}\)\);/);
+  assert.match(src, /if \(corrOrl\) await paso\('aurora_real', \(\) => correrReplicaInterna\('aurora_real', \{ db, env, ahora, reloj, franja: f2, deps, leer \}\)\);/);
 });
 
 test('meses por pestaña: la Aurora real como ORLANT (Fase E2); la réplica y los demás no', () => {

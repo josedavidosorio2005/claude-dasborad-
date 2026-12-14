@@ -365,7 +365,17 @@ function cerrarHuerfanas(db, logEvent) {
   }
 }
 
-// opts: { db, env, ahora, fetchImpl, logEvent, franja, credenciales (pruebas) }
+// Revisión B6a (14/12/2026): el reloj de las consultas. Cada consulta cuenta en el tope del día con la hora en que se
+// hace, no con la del inicio de la corrida: una corrida que pasa la medianoche anota en el día nuevo lo que pidió
+// después de las 00:00. El programador pasa su reloj; sin reloj, la hora real (o el `ahora` fijo de una prueba). El
+// plan (qué días se piden) sigue saliendo de `ahora`, como antes.
+function relojDe(opts) {
+  if (opts && typeof opts.reloj === 'function') return opts.reloj;
+  if (opts && opts.ahora) { const fija = opts.ahora; return () => fija; }
+  return () => new Date();
+}
+
+// opts: { db, env, ahora, reloj, fetchImpl, logEvent, franja, credenciales (pruebas) }
 // Devuelve { estado, consultas, meses: [{ mes, estado, ... }], error? }.
 async function correrUnaVez(opts) {
   const franja = opts.franja || 'manual ' + new Date().toISOString();
@@ -383,6 +393,7 @@ async function _correrUnaVez(opts, ctx) {
   const CAMPANA = dest.campana;
   const env = opts.env || process.env;
   const ahora = opts.ahora || new Date();
+  const reloj = relojDe(opts); // B6a: la hora de cada consulta, para el tope del día
   const franja = opts.franja || 'manual ' + new Date().toISOString();
   asegurarTablas(db);
   const iniciar = db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)');
@@ -432,7 +443,7 @@ async function _correrUnaVez(opts, ctx) {
         let cuerpo;
         try {
           cuerpo = (await wv.consultarReporte({
-            db, operacion: OPERACION, api: API, env, ahora, fetchImpl: opts.fetchImpl, credenciales: cred,
+            db, operacion: OPERACION, api: API, env, ahora: reloj(), fetchImpl: opts.fetchImpl, credenciales: cred,
             dateIni: wv.fechaWolkvox(dia, '00:00:00'), dateEnd: wv.fechaWolkvox(dia, '23:59:59'),
           })).cuerpo;
         } catch (e) {
@@ -549,6 +560,9 @@ async function _correrUnaVez(opts, ctx) {
 
 // Candado comun: el programador y «Ejecutar ahora» nunca corren a la vez.
 let _enCurso = false;
+// Revisión B6b (14/12/2026): «Probar» y los diagnósticos que consultan Wolkvox miran el candado y no consultan mientras
+// corre el programador o un «Ejecutar ahora» (dos consultas a la vez, sin los 5 s entre ellas).
+function enCurso() { return _enCurso; }
 
 // ── Fase A3 (18/11): «Ejecutar ahora» (solo admin, desde la ruta) ──
 // Misma corrida que la programada (mismo plan, tope, validacion, respaldo y sin reintentos), pero
@@ -585,7 +599,7 @@ async function ejecutarAhora(opts) {
     const tanda = opts.mes && (opts.desde || opts.hasta) ? planTanda(opts.mes, opts.desde, opts.hasta, opts.ahora) : null;
     const etiqueta = opts.diaPrueba ? 'Ejecutar ahora (prueba de un día, ' + opts.diaPrueba + ')' : 'Ejecutar ahora' + (opts.mes ? ' (mes ' + opts.mes + (tanda ? ', ' + tanda[0].desde + ' a ' + tanda[0].hasta : opts.desde ? ', ' + opts.desde + ' a ' + opts.hasta : '') + ')' : '');
     const correrFlujo = (extra) => correrUnaVez(Object.assign({
-      db: opts.db, env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
+      db: opts.db, env, ahora: opts.ahora, reloj: opts.reloj, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent,
       franja: 'manual ' + new Date().toISOString() + dest.sufijoFranja, etiqueta, actor: opts.actor, maxConsultas: opts.maxConsultas, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, destino: dest, dormir: opts.dormir,
     }, extra || {}));
     const LIA = require('./wolkvox-lineas-internas'); // Pedido de Edwin (04/12/2026): «lineas_internas» en la lista
@@ -605,7 +619,7 @@ async function ejecutarAhora(opts) {
         previo = true;
         const li = LIA.enLista(dest, valorLista);
         const r = nombre === 'flujo' ? await correrFlujo({ lineasInternas: li })
-          : await M.correrModulo(nombre, { lineasInternas: li, db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
+          : await M.correrModulo(nombre, { lineasInternas: li, db: opts.db, env, ahora: opts.ahora, reloj: opts.reloj, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
         out.consultas += r.consultas || 0;
         out.partes.push({ modulo: nombre, estado: r.estado, consultas: r.consultas || 0, meses: r.meses, error: r.error || null, detalle: r.detalle });
         if (r.estado !== 'ok') { out.estado = out.partes.some((p) => p.estado === 'ok') ? 'parcial' : r.estado; out.error = r.error || r.estado; break; }
@@ -620,8 +634,9 @@ async function ejecutarAhora(opts) {
       try { valorMod = await (opts.leerValor || leerValor)(env, dest.modulos); lista = M.modulosDe(valorMod); } catch (e) { return { estado: 'sin_interruptor' }; }
       // Ocupación de WhatsApp (07/12/2026): sin interruptor propio; vale si está encendido el módulo que baja su reporte.
       const requerido = (M.MODULOS[opts.modulo] && M.MODULOS[opts.modulo].conModulo) || opts.modulo;
-      if (!lista.includes(requerido)) return { estado: 'apagada' };
-      return await M.correrModulo(opts.modulo, { lineasInternas: LIA.enLista(dest, valorMod), db: opts.db, env, ahora: opts.ahora, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
+      // Revisión B4 (14/12/2026): lo apagado es el módulo (el interruptor está en 1); la ruta lo dice así.
+      if (!lista.includes(requerido)) return { estado: 'apagada', porModulo: requerido };
+      return await M.correrModulo(opts.modulo, { lineasInternas: LIA.enLista(dest, valorMod), db: opts.db, env, ahora: opts.ahora, reloj: opts.reloj, mes: opts.mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, dormir: opts.dormir, desde: opts.desde, hasta: opts.hasta });
     }
     if (!activo) return { estado: 'apagada' };
     if (dest.flujoPorModulos) {
@@ -723,19 +738,20 @@ function iniciar(db, deps) {
       // Fase W10: ya no hay réplica de MOBILIZE (ni su interruptor WOLKVOX_AUTO_ACTIVO, ni su lista
       // WOLKVOX_AUTO_MODULOS, ni el login por agent_7). Cada destino lee SU interruptor; apagado: no deja rastro.
       // Fase A24: el MOBILIZE real, con su propio interruptor.
-      if (corrBase) r = await paso('real', () => correrReal({ db, env, ahora, franja: fb, deps, leer }));
+      // B6a: `reloj` va hasta cada consulta (el tope del día con la hora en que se hace); `ahora` sigue para el plan.
+      if (corrBase) r = await paso('real', () => correrReal({ db, env, ahora, reloj, franja: fb, deps, leer }));
       // Fase N6 / N12: la réplica de ORLANT, cada 2 horas, con SU interruptor (apagada: no deja rastro).
       // Fase N15 (Edwin, 01/12/2026): el ORLANT REAL (ya no la réplica), con el mismo interruptor y lista.
-      if (corrOrl) await paso('orlant_real', () => correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer }));
+      if (corrOrl) await paso('orlant_real', () => correrReplicaInterna('orlant_real', { db, env, ahora, reloj, franja: f2, deps, leer }));
       // Fase AUR1: la Aurora REAL, con el reloj del ORLANT real (7:00, día anterior) y SU interruptor (apagada: no deja
       // rastro). Va después del ORLANT real y antes de la réplica de Aurora: nunca dos consultas a la vez.
-      if (corrOrl) await paso('aurora_real', () => correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer }));
+      if (corrOrl) await paso('aurora_real', () => correrReplicaInterna('aurora_real', { db, env, ahora, reloj, franja: f2, deps, leer }));
       // HLM real (09/12/2026): después del ORLANT real y de la Aurora real, una sede detrás de la otra, con SU interruptor
       // (WOLKVOX_HLM_REAL_ACTIVO; apagado: no deja rastro). Un 403 en Castilla también para la Sede 33 ese día.
-      if (corrOrl) await paso('hlm_castilla', () => correrReplicaInterna('hlm_castilla', { db, env, ahora, franja: f2, deps, leer }));
-      if (corrOrl) await paso('hlm_sede33', () => correrReplicaInterna('hlm_sede33', { db, env, ahora, franja: f2, deps, leer }));
+      if (corrOrl) await paso('hlm_castilla', () => correrReplicaInterna('hlm_castilla', { db, env, ahora, reloj, franja: f2, deps, leer }));
+      if (corrOrl) await paso('hlm_sede33', () => correrReplicaInterna('hlm_sede33', { db, env, ahora, reloj, franja: f2, deps, leer }));
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
-      if (corrBase) await paso('aurora_replica', () => correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer }));
+      if (corrBase) await paso('aurora_replica', () => correrReplicaInterna('aurora_replica', { db, env, ahora, reloj, franja: fb, deps, leer }));
       return r;
     } catch (e) {
       console.error('[wolkvox-auto] error inesperado en la corrida (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + ')');
@@ -757,19 +773,19 @@ function iniciar(db, deps) {
 // no lee SSM ni deja rastro. Después: SOLO si WOLKVOX_REAL_ACTIVO es exactamente «1» (leído fresco);
 // sin el parámetro, con otro valor o si SSM falla, no corre ni deja rastro. Primero el Flujo y después
 // los módulos de WOLKVOX_REAL_MODULOS, en el orden de MODULOS (flujo_hora completa el AHT del Flujo).
-async function correrReal({ db, env, ahora, franja, deps, leer }) {
+async function correrReal({ db, env, ahora, reloj, franja, deps, leer }) {
   const real = D.DESTINOS.real;
   if (!planDe({ ahora, destino: real }).length) return null;
   let activo = false;
   try { activo = (await leer(env, real.interruptor)) === true; } catch (e) { activo = false; }
   if (!activo) return null;
   const fr = franja + real.sufijoFranja;
-  const r = await correrUnaVez({ db, env, ahora, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+  const r = await correrUnaVez({ db, env, ahora, reloj, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
   const M = require('./wolkvox-modulos');
   let mods = [];
   try { mods = M.modulosDe(await (deps.leerValor || leerValor)(env, real.modulos)); } catch (e) { mods = []; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n))) {
-    await M.correrModulo(m, { db, env, ahora, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+    await M.correrModulo(m, { db, env, ahora, reloj, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
   }
   return r;
 }
@@ -781,7 +797,7 @@ async function correrReal({ db, env, ahora, franja, deps, leer }) {
 // Su propio token y su propio contador del día (operación ORLANT). Nunca el ORLANT real.
 async function correrReplicaOrlant(args) { return correrReplicaInterna('orlant_replica', args); }
 // Fase AU2: lo mismo para cualquier réplica interna con interruptor y lista propios (ORLANT y Aurora).
-async function correrReplicaInterna(clave, { db, env, ahora, franja, deps, leer }) {
+async function correrReplicaInterna(clave, { db, env, ahora, reloj, franja, deps, leer }) {
   const dest = D.DESTINOS[clave];
   // Fase N15: al primer 403 (o 401/429) del día, no se vuelve a consultar hasta mañana (sin insistir).
   if (dest.pararEn403 && hubo403Hoy(db, dest, ahora)) return null;
@@ -802,10 +818,10 @@ async function correrReplicaInterna(clave, { db, env, ahora, franja, deps, leer 
   const dormir = deps.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
   let antes = false;
   const bloqueo = (x) => dest.pararEn403 && x && ERRORES_PARAR.includes(x.error); // Fase N15
-  if (D.flujoEnLista(dest, valor)) { r = await correrUnaVez({ lineasInternas, db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true }); antes = true; if (bloqueo(r)) return r; }
+  if (D.flujoEnLista(dest, valor)) { r = await correrUnaVez({ lineasInternas, db, env, ahora, reloj, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true }); antes = true; if (bloqueo(r)) return r; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n) && D.moduloPermitido(dest, n))) {
     if (espera && antes) await dormir(espera);
-    const rm = await M.correrModulo(m, { lineasInternas, db, env, ahora, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true });
+    const rm = await M.correrModulo(m, { lineasInternas, db, env, ahora, reloj, franja: fr, destino: dest, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, dormir: deps.dormir, programada: true });
     antes = true;
     if (bloqueo(rm)) break;
   }
@@ -854,7 +870,7 @@ async function rellenarHuecoReal(opts) {
         _logHistorial(opts.logEvent, etiqueta + ' · ' + real.campana + ' · ' + nombre + ' · ya tiene ' + ya + ' filas, no se toca · 0 consultas', opts.actor);
         continue;
       }
-      const base = { db, env, ahora: opts.ahora, mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: real, huecoReal: nombre };
+      const base = { db, env, ahora: opts.ahora, reloj: opts.reloj, mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: real, huecoReal: nombre };
       const r = nombre === 'flujo'
         ? await correrUnaVez(Object.assign({ franja: franja + ' flujo' }, base))
         : await M.correrModulo(nombre, Object.assign({ franja }, base));
@@ -892,4 +908,5 @@ module.exports = {
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
   leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,
   cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
+  relojDe, enCurso, // B6a y B6b (14/12/2026)
 };
