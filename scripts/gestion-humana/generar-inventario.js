@@ -213,8 +213,8 @@ function generar(html) {
 <body>
 ${p.marcado}
 
-<script src="../js/vendor/xlsx-0.20.3.full.min.js" defer></script>
-<script src="../js/vendor/jspdf-4.2.1.umd.min.js" defer></script>
+<script src="../js/vendor/xlsx-0.20.3.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" defer></script>
+<script src="../js/vendor/jspdf-4.2.1.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" defer></script>
 <!-- Carga inventario-app.js y después inventario-gh.js, en ese orden. -->
 <script src="inventario-api.js"></script>
 </body>

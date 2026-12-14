@@ -144,7 +144,7 @@ const pagina = `<!DOCTYPE html>
 <body>
 ${markup}
 
-<script src="../js/vendor/xlsx-0.20.3.full.min.js"></script>
+<script src="../js/vendor/xlsx-0.20.3.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"></script>
 <!-- Fase GH2: lee los datos del servidor y después carga talento-humano-app.js -->
 <script src="talento-humano-api.js"></script>
 </body>

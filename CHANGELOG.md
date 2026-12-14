@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.11 — 14/12/2026
+
+- **Gestión de base: cada quien ve solo las cargas de sus clientes.** Quien puede cargar datos (por ejemplo, Reportes)
+  ya no ve en la lista las cargas de clientes a los que no tiene acceso (antes veía el nombre del archivo, quién lo
+  cargó, el periodo y cuántas filas traía). El administrador sigue viéndolas todas. Nada cambia para los clientes a los
+  que sí tiene acceso.
+- **Gráficos, Excel y PDF con huella de seguridad.** Las librerías de los gráficos del tablero y las de Excel y PDF del
+  Inventario y de Talento humano se cargan con su huella (sha384): si alguien cambiara esos archivos en el camino, el
+  navegador no los ejecuta. Para quien usa la plataforma no cambia nada.
+
 ## 1.354.10 — 14/12/2026
 
 - **Panel de Wolkvox: avisos y esperas más claros.**

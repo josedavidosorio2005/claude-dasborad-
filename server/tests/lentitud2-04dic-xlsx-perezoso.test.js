@@ -20,8 +20,8 @@ test('index.html ya no descarga SheetJS al abrir; el cargador usa el mismo archi
   assert.ok(html.indexOf('js/xlsx-perezoso.js') < html.indexOf('js/cargas.js'));
   const vendor = fs.readFileSync(path.join(PUB, P.XLSX_PEREZOSO_SRC));
   assert.equal(P.XLSX_PEREZOSO_SRI, 'sha384-' + crypto.createHash('sha384').update(vendor).digest('base64'));
-  // La página de Talento humano sigue con su <script> de siempre.
-  assert.ok(fs.readFileSync(path.join(PUB, 'gestion-humana', 'talento-humano.html'), 'utf8').includes('<script src="../js/vendor/xlsx-0.20.3.full.min.js"></script>'));
+  // La página de Talento humano sigue con su <script> de siempre (D13, 14/12/2026: ahora con su integrity).
+  assert.ok(fs.readFileSync(path.join(PUB, 'gestion-humana', 'talento-humano.html'), 'utf8').includes('<script src="../js/vendor/xlsx-0.20.3.full.min.js" integrity="' + P.XLSX_PEREZOSO_SRI + '"></script>'));
 });
 
 test('Cada función que exporta existe tal cual (global) y usa SheetJS', () => {

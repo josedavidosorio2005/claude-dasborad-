@@ -4,6 +4,27 @@ Librerias de terceros servidas por la propia app (nunca desde un CDN externo
 en producción, salvo que `server/server.js` lo permita explícitamente en la
 CSP).
 
+## Huellas (SRI) — revisión D13, 14/12/2026
+
+Toda etiqueta `<script>` que carga un archivo de esta carpeta lleva su
+`integrity` (sha384 en base64): si el archivo servido cambia, el navegador no
+lo ejecuta. Lo comprueba `server/tests/d13-sri-librerias-14dic.test.js`, que
+recalcula la huella de cada archivo y la compara con las páginas y con los
+generadores de Gestión Humana.
+
+| Archivo | `integrity` | Dónde |
+|---|---|---|
+| `chart.umd.min.js` (Chart.js 4.4.1) | `sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG` | `public/index.html` |
+| `chartjs-plugin-datalabels.min.js` (2.2.0) | `sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y` | `public/index.html` |
+| `xlsx-0.20.3.full.min.js` (SheetJS) | `sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT` | `js/xlsx-perezoso.js`, `gestion-humana/inventario.html` y `talento-humano.html` |
+| `jspdf-4.2.1.umd.min.js` (jsPDF) | `sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3` | `gestion-humana/inventario.html` |
+
+Al cambiar una librería: recalcular su huella
+(`openssl dgst -sha384 -binary archivo.js | openssl base64 -A`) y cambiarla en
+el mismo commit en todas las páginas de la tabla y en
+`scripts/gestion-humana/generar-inventario.js` y `generar-talento-humano.js`
+(las páginas de Gestión Humana salen de ahí).
+
 ## xlsx-0.20.3.full.min.js (SheetJS)
 
 Fase 114 (Dependabot, alerta #1, `GHSA-4r6h-8v6p-xvw6` / `CVE-2023-30533`,
@@ -18,15 +39,16 @@ oficial de versiones nuevas es `https://cdn.sheetjs.com/`.
   de npm (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`,
   `package/dist/xlsx.full.min.js`) — mismo sha384 en ambas rutas de descarga.
 - `sha384` (hex): `127c98d3f1921d0192c5280cc1a20fcd21126eaa0e2d27b17e748c37600ffb7f429269fddacb700016729ead49cb3753`
-- `integrity` (el que usa `public/index.html`):
+- `integrity` (antes en `public/index.html`; desde el 04/12/2026 lo usa
+  `public/js/xlsx-perezoso.js`, que lo carga al subir o exportar):
   `sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT`
 
 Para actualizar en el futuro: descargar la nueva versión desde
 `cdn.sheetjs.com`, confirmar que el mismo archivo viene dentro del tarball
 oficial de npm (misma verificación cruzada de arriba), recalcular el hash
 (`openssl dgst -sha384 -binary archivo.js | openssl base64 -A`), reemplazar
-el archivo y el atributo `integrity` del `<script>` en `public/index.html`
-en el mismo commit.
+el archivo y su `integrity` en los lugares de la tabla de arriba, en el mismo
+commit.
 
 ## jspdf-4.2.1.umd.min.js (jsPDF)
 
