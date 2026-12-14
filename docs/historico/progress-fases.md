@@ -26164,3 +26164,22 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - En pantalla nada cambia: `_ccClientesQuePuedeCargar` ya escondía el padre a quien no es admin.
 - Prueba nueva `s4-centro-cargas-hlm-padre-14dic`: sin el arreglo, el REPORTES borraba el mes (200).
   Con el arreglo: 403 al eliminar y al deshacer, el admin sí puede, y en la Sede 33 sigue pudiendo.
+
+## Seguridad S5: tope absoluto de la sesión y tokens del maestro ligados a su contraseña (v1.354.4, 14/12/2026)
+
+- Hallazgo S5 de la revisión de seguridad del 11/12 (informe fuera del repo):
+  - `/auth/renovar` entregaba un token nuevo de 8 h cada vez, sin tope;
+  - el token del admin maestro no tenía versión: uno robado servía hasta rotar `JWT_SECRET`.
+- Arreglo (`server/auth.js`, `server/routes/auth.js`):
+  - **`auth_time`:** cada token lleva el momento del inicio de sesión. Renovar lo conserva y ningún token vence
+    después de `auth_time + SESION_MAX_HORAS` (configuración nueva, 12 h por defecto, máximo 72).
+  - **Fuera de tope:** renovar responde 403 `SESION_MAXIMA` si ya pasó el tope o si el token nuevo no vencería
+    después del actual. No responde 401, porque el token actual sigue sirviendo hasta vencer.
+  - **`sesion-viva.js`:** no vuelve a pedir renovar con ese mismo token. Al guardar, como antes, se pide la
+    contraseña sin salir de la página.
+  - **Tokens de antes (sin `auth_time`):** cuentan el tope desde su `iat`. No se cierra ninguna sesión al
+    desplegar.
+  - **Admin maestro:** su token lleva `mv`, un HMAC con `JWT_SECRET` del hash de su contraseña (16 hex; nunca el
+    hash). Si cambia `MASTER_ADMIN_PASSWORD_HASH` (en SSM, con reinicio), `getActor` rechaza los tokens con la
+    huella vieja. Uno de antes, sin `mv`, sirve hasta vencer (como mucho 12 h) y al renovarse queda con la huella.
+- Prueba nueva `s5-sesion-tope-14dic`: 8 de 8 fallan sin el arreglo.

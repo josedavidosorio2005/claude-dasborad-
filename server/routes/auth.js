@@ -6,7 +6,7 @@ const { hashContrasena, necesitaRehash, compararIgualandoTiempo, compararSinUsua
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const config = require('../config');
 const db = require('../db');
-const { signToken, requireActor, revocarToken } = require('../auth');
+const { signToken, requireActor, revocarToken, sesionEnTope, inicioDeSesion } = require('../auth');
 const { validate, schemas } = require('../validation');
 const { fechaLimitesAhoraColombiaStr } = require('../fecha-limites');
 const {
@@ -267,9 +267,15 @@ router.post(
   wrap((req, res) => {
     if (req.auth.verComo || req.auth.soloLectura) return res.status(403).json({ error: 'Una sesión «ver como» no se renueva' });
     const a = req.auth;
+    // Revisión de seguridad S5 (14/12/2026): la sesión no se renueva sin fin. Pasado el tope desde el inicio de
+    // sesión, 403 (no 401: el token actual sigue sirviendo hasta vencer, y al guardar se pide la contraseña).
+    if (sesionEnTope(a)) {
+      return res.status(403).json({ error: `La sesión llegó a su máximo de ${config.sesionMaxHoras} horas. Vuelve a iniciar sesión.`, codigo: 'SESION_MAXIMA' });
+    }
+    const desde = { authTime: inicioDeSesion(a) };
     const token = a.isMasterAdmin
-      ? signToken({ isMasterAdmin: true, rol: 'ADMIN' })
-      : signToken({ isMasterAdmin: false, userId: a.userId, rol: req.actor.rol, tokenVersion: a.tokenVersion });
+      ? signToken({ isMasterAdmin: true, rol: 'ADMIN' }, desde)
+      : signToken({ isMasterAdmin: false, userId: a.userId, rol: req.actor.rol, tokenVersion: a.tokenVersion }, desde);
     revocarToken(a);
     res.json({ token });
   })

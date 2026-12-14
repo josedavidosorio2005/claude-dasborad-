@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.4 — 14/12/2026
+
+- **Seguridad: la sesión tiene un máximo de 12 horas desde que se inicia.** La renovación automática (la que
+  mantiene abierta la sesión con el formulario de monitoreo) ya no la alarga sin fin: pasadas 12 horas desde que
+  se escribió la contraseña, hay que volver a escribirla. Si pasa con un monitoreo a medio llenar, al guardar se
+  pide la contraseña sin perder lo escrito, como antes. Las sesiones abiertas no se cierran con esta versión.
+- **Seguridad: si se cambia la contraseña del administrador maestro, sus sesiones abiertas dejan de servir.**
+
 ## 1.354.3 — 14/12/2026
 
 - **Seguridad: en el Centro de cargas, lo cargado en Hospital La María antes de separar las sedes solo lo elimina o
