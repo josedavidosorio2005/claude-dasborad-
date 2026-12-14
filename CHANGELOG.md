@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.355.0 — 14/12/2026
+
+- **ORLANT de siempre: vuelve «Gestión de la base STA».** Pedido de Edwin (reunión del 14/12): la pestaña se ve
+  otra vez en el ORLANT de siempre, para los mismos usuarios que la veían antes, y sigue también en el ORLANT nuevo
+  (sección «STA»). No se cambió ningún dato.
+
 ## 1.354.13 — 14/12/2026
 
 - **Servidor más protegido por dentro.** Para quien usa la plataforma no cambia nada; por dentro:

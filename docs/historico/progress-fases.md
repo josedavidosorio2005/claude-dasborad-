@@ -26557,3 +26557,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Se recreó solo la app; Caddy siguió corriendo, con 44,9 MiB.
   - «OK healthy», con los mismos límites y `unless-stopped`.
   - El log no tiene IPs ni errores, y `/api/health` responde 1.354.13 con un `buildId` nuevo.
+
+## ORLANT de siempre: vuelve «Gestión de la base STA» (v1.355.0, 14/12/2026)
+
+- **Pedido de Edwin (reunión del 14/12), transmitido por el usuario:** «Gestión STA» debe verse también en el ORLANT de
+  siempre, sin quitarla del nuevo. Revierte solo la ocultación de la v1.352.1 (11/12).
+- **Cómo:** `STA_PESTANA_EN_TABLERO_VIEJO = true` en `public/js/orlant-sta-dashboard.js`.
+  - `staResumenDestapar` vuelve a preguntar `/orlant/sta/hay` y destapa `sta_gestion` solo si hay base STA.
+  - Los roles son los mismos de la ruta: admin completo y SUPERVISOR, CLIENTES_DASH y GERENCIA con ORLANT.
+  - El ORLANT nuevo sigue con su sección «STA». No hay migración ni cambio de datos.
+- **Prueba:** `orlant-viejo-con-sta-14dic` (3) reemplaza a `orlant-viejo-sin-sta-11dic`. Antes del cambio falla 1 de 3:
+  la que exige que se destape.
