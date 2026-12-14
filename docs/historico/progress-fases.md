@@ -26465,3 +26465,38 @@ Hallazgos D11 y D17 de la revisión de seguridad del 11/12/2026 (pedido escrito 
 - **`npm audit`:** 0 antes y 0 después (también con `--omit=dev`).
 - **Pruebas:** nueva `d11-d17-dependencias-14dic`, 2 de 2 fallan con el `main` de antes: el override, `tar-fs` ≥ 2.1.6 en
   todo el lock, y los mínimos de los parches sin cambiar de versión mayor.
+
+### D4, D5, D6 y D16 — Docker con versiones fijas, límites y endurecimiento (14/12/2026, v1.354.13)
+
+Hallazgos D4, D5, D6 y D16 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12: un PR,
+vigilar memoria y `/api/health` tras el deploy y revertir si algo sube raro).
+
+- **D4:** Caddy iba como `caddy:2` (cada deploy traía la 2.x del día). Ahora `caddy:2.11.9@sha256:ba5419d5…` (la misma
+  que `caddy:2` el 14/12) en los 3 compose.
+- **D5:** las bases de Node iban por etiqueta. Ahora `node:24.24.0-bookworm[-slim]@sha256:…` en las líneas `FROM`, y
+  `ci.yml` y `deploy.yml` las leen de ahí. ECR Public no entregaba la imagen completa con ese digest (sí `mirror.gcr.io`
+  y Docker Hub): el registro por defecto del Dockerfile pasó a `mirror.gcr.io`; CI y el deploy prueban los 3.
+- **D6:** el compose de la instancia **no se toca**: según `AWS_DEPLOY_REPORT.md` se ajustó a mano, y el modo `aplicar`
+  de `dominio-produccion.yml` recrea la app sin exportar `INCONEXION_IMAGE` y funciona, así que no es igual a la
+  plantilla. Los límites y el endurecimiento van en `deploy/docker-compose.override.yml`, que el deploy copia (base64
+  con sha256, `config -q`, respaldo del anterior, vuelta al anterior si la app o Caddy no quedan estables):
+  - app: 640 MB y 1 GB con swap, `NODE_OPTIONS=--max-old-space-size=448` (con el límite, Node 24 bajaría solo su tope
+    de JavaScript de 505 a 368 MB; así queda en 496 MB). Caddy: 256 MB y 512 MB con swap;
+  - los dos con `no-new-privileges` y `cap_drop: [ALL]`; Caddy solo con `NET_BIND_SERVICE`. Sin `read_only` (la
+    verificación de respaldos copia la base a `/tmp`, y un tmpfs la pondría en la RAM).
+- **D16:** la imagen final ya no trae npm, npx, corepack, yarn ni curl; el código es de root y `node` solo es dueño de
+  `/app/server/data`. El healthcheck usa `node` (en la imagen y en el override, que reemplaza el de curl del compose
+  de la instancia).
+- **Pruebas en local** (Docker 29.10.1, imagen construida con el Dockerfile nuevo):
+  - Caddy 2.11.9 con `cap_drop ALL` + `NET_BIND_SERVICE` + `no-new-privileges` y 256 MB: responde en 80 y en 443
+    (TLS interno), sin reinicios, 14,7 MiB;
+  - la app con los límites y el endurecimiento: healthcheck con node en «healthy» a los ~6 s, `/api/health` bien, la
+    base creada en el volumen como `node`, 75 MiB en reposo; un cuerpo JSON de 61 MB (el tope de SURA es 40 MB) llegó a
+    431 MB, sin reinicio ni OOM;
+  - en la imagen: sin curl ni npm, `server.js` y `/app/server` de solo lectura para `node`, `data/` y `/tmp` escribibles.
+- **Prueba nueva** `d4-d6-docker-14dic` (7): 0 de 7 con el `main` de antes y 7 de 7 después. Incluye el script real del
+  deploy con `docker`, `curl` y `aws` falsos en 8 casos (primer deploy, sin cambios, app rota, override no válido,
+  llegó incompleto, falla el pull, Caddy que se reinicia y primer deploy con la app rota). **Atrapó un error real** antes
+  de mergear: con `set -euo pipefail`, el `ls` que limpia respaldos viejos fallaba cuando aún no había ninguno y habría
+  cortado el primer deploy.
+- **CI:** revisa D16 en la imagen y arranca la app con los mismos límites hasta que el HEALTHCHECK quede «healthy».
