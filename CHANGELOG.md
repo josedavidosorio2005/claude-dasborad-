@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.2 — 14/12/2026
+
+- **Seguridad: quien maneja usuarios sin ser administrador ya no puede dar más de lo que tiene.** Un auxiliar (o
+  cualquier cuenta con permiso de crear, editar o dar permisos) solo crea y maneja usuarios de los roles que tiene
+  delegados en «Roles y permisos», y solo da módulos y permisos que él mismo tiene. Los roles Gestión humana,
+  Sistemas y Reportes (dan acceso por sí solos a Talento humano, al inventario y a los tickets de todos los
+  clientes) quedan solo para el administrador. El administrador completo sigue igual.
+
 ## 1.354.1 — 14/12/2026
 
 - **Seguridad: «Equidad profesionales» de ORLANT solo para quien tiene acceso a ORLANT.** Una cuenta de Gerencia

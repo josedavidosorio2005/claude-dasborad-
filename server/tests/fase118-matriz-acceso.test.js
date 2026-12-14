@@ -693,11 +693,18 @@ test('Fase 118 2A / Fase 102 escalada #1: crearUsuarios NO alcanza para crear un
     nombre: 'Intento Escalada 2', user: 'intento_escalada_118b', password: 'Intento#2026xx', rol: 'AUX_ADMIN',
   });
   assert.equal(res2.status, 403, JSON.stringify(res2.body));
-  // Control: AUX_ADMIN SI puede crear un rol no estructural (ej. INVENTARIO).
-  const ok = await request(app).post('/api/users').set(auth('AUX_ADMIN')).send({
-    nombre: 'Usuario normal 118', user: 'usuario_normal_118', password: 'Normal#2026xx', rol: 'INVENTARIO',
-  });
-  assert.equal(ok.status, 201, JSON.stringify(ok.body));
+  // Control: AUX_ADMIN SI puede crear un rol no estructural (ej. INVENTARIO) que tenga delegado. S2 (14/12): el
+  // auxiliar de demo no trae ningún role_<ROL>; se le delega INVENTARIO solo para este control y se le devuelve igual.
+  const auxRow = db.prepare('SELECT id, perms FROM users WHERE id = ?').get(actores.AUX_ADMIN.id);
+  db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(auxRow.perms), role_INVENTARIO: true }), auxRow.id);
+  try {
+    const ok = await request(app).post('/api/users').set(auth('AUX_ADMIN')).send({
+      nombre: 'Usuario normal 118', user: 'usuario_normal_118', password: 'Normal#2026xx', rol: 'INVENTARIO',
+    });
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+  } finally {
+    db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(auxRow.perms, auxRow.id);
+  }
 });
 
 test('Fase 118 2A / Fase 102 escalada #2: cambiarPassword NO alcanza para resetear la clave de un ADMIN/AUX_ADMIN existente', async () => {

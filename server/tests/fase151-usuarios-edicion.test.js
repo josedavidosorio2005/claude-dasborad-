@@ -16,7 +16,7 @@ before(async () => {
   adminToken = await tokenFor('admin', MASTER_PASSWORD);
   const crear = await request(app).post('/api/users').set(auth(adminToken)).send({
     nombre: 'Aux Prueba', user: AUX.user, password: AUX.password, rol: 'AUX_ADMIN',
-    perms: { crearUsuarios: true, editarUsuarios: true, cambiarPassword: true },
+    perms: { crearUsuarios: true, editarUsuarios: true, cambiarPassword: true, role_INVENTARIO: true }, // S2 (14/12): rol de mlopez delegado
   });
   assert.equal(crear.status, 201);
   auxToken = await tokenFor(AUX.user, AUX.password);

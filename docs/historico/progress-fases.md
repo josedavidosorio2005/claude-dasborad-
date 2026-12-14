@@ -26133,3 +26133,21 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Arreglo: GERENCIA ve Equidad solo con `campaignAccess(a, 'ORLANT')`. Sin acceso, `/estado` y `/hay` responden 403.
 - Pruebas: nueva `s3-equidad-gerencia-14dic` (falla sin el arreglo). `faseEQ2` creaba un GERENCIA sin permisos que
   veía la Equidad (justo la fuga): ahora tiene `cliente_ORLANT`.
+
+## Seguridad S2: la gestión de usuarios delegada no escala (v1.354.2, 14/12/2026)
+
+- Hallazgo S2 de la revisión de seguridad del 11/12 (informe fuera del repo). En `server/routes/usuarios.js`,
+  `puedeAsignarRol` solo protegía ADMIN y AUX_ADMIN. Quien tenía `crearUsuarios`, `editarUsuarios` o
+  `gestionPermisos` podía, por la API, crear un GESTION_HUMANA, un SISTEMAS o un REPORTES, o dar `Gerencia`,
+  `Inventario`, `cargarDatos` o `cargar_*` sin tenerlos.
+- Arreglo, solo en el servidor (el administrador completo no cambia):
+  - `puedeGestionarRol`: crear, editar, cambiar contraseña, suspender, dar permisos o borrar solo usuarios de un
+    rol delegado (`role_<ROL>`, la misma regla que ya usaba la pantalla, `canAccessRole`). GESTION_HUMANA,
+    SISTEMAS y REPORTES, nunca (como ADMIN y AUX_ADMIN).
+  - `permisosSinEscalar`: solo cuentan las llaves que pasan a `true` y que el gestor no tiene. Se exceptúan el
+    módulo propio del rol (`ROLE_DEFAULT`, igual al de `public/js/constants.js`, lo cuida una prueba) y `cargar_*`
+    para quien tiene `cargarDatos`. Accesos a clientes y permisos de gestión siguen con sus reglas (Fases 151 y 222).
+- Efecto: un auxiliar sin ningún `role_<ROL>` ya no crea usuarios. En la pantalla ya no veía a ninguno.
+- Pruebas: nueva `s2-usuarios-delegados-14dic` (6 de 9 fallan sin el arreglo). Seis pruebas viejas usaban
+  auxiliares sin el rol delegado: se les delegó el rol que gestionan. En `fase118`, el de demo recibe
+  `role_INVENTARIO` solo durante su caso de control; el seed no cambia.

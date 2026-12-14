@@ -96,6 +96,7 @@ test('AUX_ADMIN con permiso crearUsuarios puede crear pero no borrar', async () 
           suspenderUsuarios: false,
           eliminarUsuarios: false,
           gestionPermisos: false,
+          role_CALIDAD: true, // S2 (14/12): el rol que crea, delegado
         },
       })
     );
@@ -234,7 +235,7 @@ test('AUX_ADMIN con cambiarPassword NO puede resetear la contrasena de un ADMIN/
         user: 'auxresetter_' + Math.random().toString(36).slice(2, 7),
         rol: 'AUX_ADMIN',
         password: 'AuxResetter123',
-        perms: { cambiarPassword: true },
+        perms: { cambiarPassword: true, role_CALIDAD: true }, // S2 (14/12): rol de la víctima normal delegado
       })
     );
   assert.equal(auxResetter.status, 201);
@@ -275,7 +276,7 @@ test('nadie puede cambiar sus propios permisos, ni por PUT /users/:id/perms ni p
         user: 'auxgestor_' + Math.random().toString(36).slice(2, 7),
         rol: 'AUX_ADMIN',
         password: 'AuxGestor123',
-        perms: { gestionPermisos: true, editarUsuarios: true },
+        perms: { gestionPermisos: true, editarUsuarios: true, role_CALIDAD: true }, // S2 (14/12): rol del tercero delegado
       })
     );
   assert.equal(auxGestor.status, 201);

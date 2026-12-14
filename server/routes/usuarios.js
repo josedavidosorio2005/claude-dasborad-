@@ -85,6 +85,38 @@ function accesoACampanaInterna(perms, asesorCampana, actuales) {
 }
 const ERROR_INTERNA = 'Esa campaña es interna (solo la ve el administrador): no se le puede dar acceso a ningún usuario';
 
+// Revisión de seguridad S2 (14/12/2026): quien gestiona usuarios sin ser administrador completo solo trabaja con los
+// roles que tiene delegados (role_<ROL>, la misma regla de la pantalla: canAccessRole en public/js/ui-core.js y la
+// lista de users.js), nunca GESTION_HUMANA, SISTEMAS ni REPORTES, y solo da permisos que él mismo tiene. Antes el
+// servidor solo cuidaba ADMIN/AUX_ADMIN, los permisos de gestión y los accesos a clientes: con la API se podía crear
+// un GESTION_HUMANA o un SISTEMAS, o dar Gerencia, Inventario o cargarDatos sin tenerlos. Dos excepciones, porque van con el rol delegado: el módulo propio
+// del rol (ROLE_DEFAULT, el mismo de public/js/constants.js; lo cuida una prueba) y cargar_<modulo> para quien tiene
+// cargarDatos. Quitar permisos y editar sin tocarlos siguen funcionando (solo cuentan las llaves que pasan a true).
+const ROLE_DEFAULT = { CALIDAD: 'Calidad', INVENTARIO: 'Inventario', GERENCIA: 'Gerencia', GESTION_HUMANA: 'GestionHumana', CLIENTES_DASH: 'ClientesDash', REPORTES: 'Calidad' };
+// Estos 3 roles dan acceso por sí solos (Talento humano, inventario de sistemas, tickets y carga de todos los
+// clientes): delegarlos sería dar lo que el gestor no tiene. Solo el administrador completo (también para editarlos,
+// cambiarles la contraseña, suspenderlos o borrarlos, como ADMIN y AUX_ADMIN).
+const ROLES_SOLO_ADMIN = ['GESTION_HUMANA', 'SISTEMAS', 'REPORTES'];
+function puedeGestionarRol(actor, rol) {
+  if (isFullAdmin(actor)) return true;
+  if (ROLES_ESTRUCTURALES.includes(rol) || ROLES_SOLO_ADMIN.includes(rol)) return false;
+  return !!(actor && actor.perms && actor.perms['role_' + rol] === true);
+}
+function permisosSinEscalar(actor, rol, nuevos, actuales) {
+  if (isFullAdmin(actor)) return true;
+  const n = nuevos || {};
+  const a = actuales || {};
+  const propios = (actor && actor.perms) || {};
+  return Object.keys(n).every((k) => {
+    if (n[k] !== true || a[k] === true || propios[k] === true) return true;
+    if (RE_PERM_ACCESO.test(k) || PERMS_GESTION.includes(k)) return true; // los revisan accesosSinEscalar y permsGestionSinCambio
+    if (k === ROLE_DEFAULT[rol]) return true;
+    return k.indexOf('cargar_') === 0 && propios.cargarDatos === true;
+  });
+}
+const ERROR_ROL_DELEGADO = 'Solo puedes gestionar usuarios de los roles que tienes delegados (Gestión humana, Sistemas y Reportes, solo el administrador)';
+const ERROR_PERMISOS_PROPIOS = 'Solo puedes dar permisos que tú mismo tienes';
+
 router.get(
   '/users',
   requireActor,
@@ -142,8 +174,10 @@ router.post(
     if (!puedeAsignarRol(req.actor, rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede crear un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     if (!permsGestionSinCambio(req.actor, perms, {})) return res.status(403).json({ error: ERROR_PERMS_GESTION });
     if (!accesosSinEscalar(req.actor, perms, {})) return res.status(403).json({ error: ERROR_ACCESOS });
+    if (!permisosSinEscalar(req.actor, rol, perms, {})) return res.status(403).json({ error: ERROR_PERMISOS_PROPIOS }); // S2
     if (accesoACampanaInterna(perms, asesorCampana, {})) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
     const exists = db.prepare('SELECT id FROM users WHERE user = ? COLLATE NOCASE').get(user); // Fase 310: sin distinguir mayusculas
     if (exists) return res.status(409).json({ error: 'Ese usuario ya existe' });
@@ -179,6 +213,7 @@ router.put(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede editar un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     const { nombre, user, rol, password, perms, asesorCampana } = req.body;
     if (user && String(user).toLowerCase() === String(MASTER_ADMIN_USER).toLowerCase()) return res.status(400).json({ error: 'Nombre de usuario reservado' }); // Fase 310
     if (user) {
@@ -197,6 +232,7 @@ router.put(
       if (!puedeAsignarRol(req.actor, rol)) {
         return res.status(403).json({ error: 'Solo un administrador completo puede asignar el rol ADMIN o AUX_ADMIN' });
       }
+      if (!puedeGestionarRol(req.actor, rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     }
     // Fase 102 (seguridad, hallazgo real): mismo principio que el bloqueo de
     // rol de arriba, pero para `perms` -- sin esto, cualquier actor con el
@@ -213,6 +249,9 @@ router.put(
     }
     if (perms !== undefined && !accesosSinEscalar(req.actor, perms, JSON.parse(row.perms || '{}'))) {
       return res.status(403).json({ error: ERROR_ACCESOS });
+    }
+    if (perms !== undefined && !permisosSinEscalar(req.actor, rol ?? row.rol, perms, JSON.parse(row.perms || '{}'))) {
+      return res.status(403).json({ error: ERROR_PERMISOS_PROPIOS }); // S2
     }
     if (accesoACampanaInterna(perms, asesorCampana, JSON.parse(row.perms || '{}'))) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
 
@@ -260,6 +299,7 @@ router.put(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede cambiar la contrasena de un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     const hash = await hashContrasena(req.body.password);
     // Fase 113 (tema B): un reseteo de admin tambien invalida los tokens ya
     // emitidos de ese usuario -- igual que el cambio de contrasena propio
@@ -292,6 +332,7 @@ router.put(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede suspender o activar un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     const newActive = row.active ? 0 : 1;
     // Fase 151: en produccion, una cuenta de ejemplo con su contrasena
     // publica (suspendida por la red de la Fase 110) no se reactiva hasta
@@ -326,11 +367,15 @@ router.put(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede cambiar los permisos de un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     if (!permsGestionSinCambio(req.actor, req.body.perms, JSON.parse(row.perms || '{}'))) {
       return res.status(403).json({ error: ERROR_PERMS_GESTION });
     }
     if (!accesosSinEscalar(req.actor, req.body.perms, JSON.parse(row.perms || '{}'))) {
       return res.status(403).json({ error: ERROR_ACCESOS });
+    }
+    if (!permisosSinEscalar(req.actor, row.rol, req.body.perms, JSON.parse(row.perms || '{}'))) {
+      return res.status(403).json({ error: ERROR_PERMISOS_PROPIOS }); // S2
     }
     if (accesoACampanaInterna(req.body.perms, null, JSON.parse(row.perms || '{}'))) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
 
@@ -356,10 +401,12 @@ router.delete(
     if (!puedeAsignarRol(req.actor, row.rol)) {
       return res.status(403).json({ error: 'Solo un administrador completo puede eliminar un usuario ADMIN o AUX_ADMIN' });
     }
+    if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     logEvent('ELIMINADO', row, actorLabel(req.actor), '');
     res.json({ ok: true });
   })
 );
 
+router.ROLE_DEFAULT = ROLE_DEFAULT; // S2: para la prueba que lo compara con public/js/constants.js
 module.exports = router;

@@ -102,7 +102,7 @@ test('acceso por plantilla: sin ninguna marcada, todas; con alguna marcada, esas
 });
 
 test('un auxiliar admin no da una plantilla que él no tiene (misma regla de la Fase 222)', async () => {
-  const aux = await crear('f237aux', 'AUX_ADMIN', { crearUsuarios: true, editarUsuarios: true, campana_ORLANT: true });
+  const aux = await crear('f237aux', 'AUX_ADMIN', { crearUsuarios: true, editarUsuarios: true, campana_ORLANT: true, role_CALIDAD: true }); // S2 (14/12): rol delegado
   const r = await request(app).post('/api/users').set(auth(aux.token)).send({ nombre: 'Persona f237x', user: 'f237x', password: PW, rol: 'CALIDAD', perms: { Calidad: true, campana_ORLANT: true, ['plantilla_' + orlantSegundaId]: true } });
   assert.equal(r.status, 403);
   assert.match(r.body.error, /plantillas/);

@@ -24,7 +24,7 @@ async function crearComo(token, user, rol, perms) {
 
 before(async () => {
   admin = await tokenFor('admin', MASTER_PASSWORD);
-  const r = await crearComo(admin, 'f222aux', 'AUX_ADMIN', { crearUsuarios: true, editarUsuarios: true, gestionPermisos: true, cliente_ORLANT: true, campana_ORLANT: true });
+  const r = await crearComo(admin, 'f222aux', 'AUX_ADMIN', { crearUsuarios: true, editarUsuarios: true, gestionPermisos: true, cliente_ORLANT: true, campana_ORLANT: true, role_CLIENTES_DASH: true, role_CALIDAD: true }); // S2 (14/12): roles delegados
   assert.equal(r.status, 201, JSON.stringify(r.body));
   aux = await tokenFor('f222aux', PW);
   const m = await crearComo(admin, 'f222mob', 'CLIENTES_DASH', { ClientesDash: true, cliente_MOBILIZE: true });
