@@ -26543,3 +26543,17 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   Playwright de `mcr.microsoft.com`); al relanzarlo pasó en 1,5 minutos.
 - Los logs de los workflows anteriores a D7 siguen mostrando IPs (la de la oficina incluida). Borrarlos no se puede
   deshacer: lo decide el usuario.
+
+### Cierre de D3 a D16: corrección y segundo deploy con el override (14/12/2026)
+
+- **Corrección a la sección anterior:** la app que había antes del deploy de Docker, con 218,9 MiB, no llevaba «horas
+  encendida». La había arrancado el deploy de D11 (19:06 UTC), unos 17 minutos antes.
+  - La comparación justa: sin límite, 218,9 MiB a los ~17 minutos; con los límites de D6, 261,2 MiB de 640 a los
+    ~37 minutos.
+  - Las dos son apps recién arrancadas que todavía calientan, así que la conclusión no cambia: no subió raro.
+  - La primera lectura con muchas horas encendida será la de «Salud del servidor» de las 6:00 del 15/12.
+- **Segundo deploy con el override** (#1170, solo documentación, 20:00 UTC). Probó en producción el camino «sin cambios»:
+  - Se leyó «Override de compose: sin cambios.» y el archivo de la instancia no se tocó.
+  - Se recreó solo la app; Caddy siguió corriendo, con 44,9 MiB.
+  - «OK healthy», con los mismos límites y `unless-stopped`.
+  - El log no tiene IPs ni errores, y `/api/health` responde 1.354.13 con un `buildId` nuevo.
