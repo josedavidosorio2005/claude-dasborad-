@@ -27,7 +27,7 @@ before(async () => {
   admin = await tokenFor('admin', MASTER_PASSWORD);
   crear('feq_sup', 'SUPERVISOR', { campana_ORLANT: true, cliente_ORLANT: true });
   crear('feq_supotro', 'SUPERVISOR', { campana_MOBILIZE: true, cliente_MOBILIZE: true });
-  crear('feq_ger', 'GERENCIA', {});
+  crear('feq_ger', 'GERENCIA', { cliente_ORLANT: true }); // S3 (14/12): GERENCIA ve Equidad solo con acceso a ORLANT
   crear('feq_cli', 'CLIENTES_DASH', { ClientesDash: true, cliente_ORLANT: true });
   crear('feq_ase', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   crear('feq_cargaotro', 'CALIDAD', { cargarDatos: true, campana_MOBILIZE: true, cliente_MOBILIZE: true }); // carga, pero sin ORLANT
