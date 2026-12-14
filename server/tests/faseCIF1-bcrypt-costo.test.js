@@ -107,15 +107,16 @@ test('cambiar contrasena (la propia y la de otro): mas de 72 bytes se rechaza; u
   assert.equal(bcrypt.getRounds(hashDe('cif1_viejo')), contrasenas.COSTO);
 });
 
-test('/api/health muestra el costo y, tras medir, cuanto tarda bcrypt (sin escribir nada)', async () => {
+test('la medida de bcrypt: costo y mediana (sin escribir nada); revisión S9: ya no sale en /api/health', async () => {
   const ms = await contrasenas.medirCosto(3);
   assert.equal(typeof ms, 'number');
   assert.equal(contrasenas.medida.muestras.length, 3);
   assert.equal(ms, [...contrasenas.medida.muestras].sort((a, b) => a - b)[1], 'la mediana');
+  assert.equal(contrasenas.medida.costo, contrasenas.COSTO);
+  assert.equal(contrasenas.medida.ms, ms);
   const r = await request(app).get('/api/health');
   assert.equal(r.status, 200);
-  assert.equal(r.body.bcrypt.costo, contrasenas.COSTO);
-  assert.equal(r.body.bcrypt.ms, ms);
+  assert.equal(r.body.bcrypt, undefined);
 });
 
 test('hash-password.js genera hashes de costo 12 y rechaza mas de 72 bytes', () => {

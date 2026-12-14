@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.359.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.359.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1073,6 +1073,7 @@ mismo orden):
 - ORLANT nuevo: sin el nombre «ORLANT» junto al logo (el `h2` queda `sr-only` para el nombre accesible de la ventana); pedido de Edwin del 14/12 (v1.357.0, 2026-12-14)
 - ORLANT nuevo: menú lateral plegable como el de los otros tableros (botón «/» Menú, preferencia `gd-menu-plegado`, desde 901 px); pedido de Edwin del 14/12 (v1.358.0, 2026-12-14)
 - Backfill de julio de 2026 con la API (ORLANT y Aurora reales): lista cerrada solo para «Ejecutar ahora», solo pestañas vacías (v1.359.0, 2026-12-14)
+- S9 — `/api/health` sin la medida de bcrypt (queda en el log del servidor); `ok`, `buildId` y `version` sin cambios (v1.359.1, 2026-12-14)
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
