@@ -1417,7 +1417,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
      - una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
 
      **Resuelto con la revisión D6 (14/12/2026):** cada deploy imprime la política de reinicio de la app y de Caddy
-     (`docker inspect`, `reinicio=…`). Lo de antes, para el registro: **ver la política de reinicio del contenedor en
+     (`docker inspect`, `reinicio=…`). **En vivo, el 14/12: `unless-stopped` en los dos.** Lo de antes, para el registro: **ver la política de reinicio del contenedor en
      vivo** (`docker inspect`). Hoy se
      confirmó solo en la configuración:
      - `deploy/docker-compose.prod.yml` tiene `restart: unless-stopped`;

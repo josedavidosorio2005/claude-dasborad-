@@ -26500,3 +26500,35 @@ vigilar memoria y `/api/health` tras el deploy y revertir si algo sube raro).
   de mergear: con `set -euo pipefail`, el `ls` que limpia respaldos viejos fallaba cuando aún no había ninguno y habría
   cortado el primer deploy.
 - **CI:** revisa D16 en la imagen y arranca la app con los mismos límites hasta que el HEALTHCHECK quede «healthy».
+
+### Cierre de D3 a D16 en producción (14/12/2026)
+
+Pedido escrito del usuario del 14/12: cada hallazgo de workflows mergeado uno a la vez y probado corriéndolo desde `main`;
+Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:40–13:20.
+
+| PR | Hallazgo | Prueba desde `main` |
+|---|---|---|
+| #1164 | D3 | `horas_atras=abc` falla en la validación, sin tocar AWS; `24` pasa la validación. El paso de CloudWatch falla por `AccessDenied` en `logs:FilterLogEvents`, que el rol no tiene desde la Fase 97 (ajeno a D3) |
+| #1165 | D7 | Deploy del merge y «Salud del servidor»: **0 IPs** en sus logs (antes 8 y 6, de ellas 5 y 4 de la oficina) y «Puerto 22 tras revertir: igual que antes (1 regla)» |
+| #1167 | D8 | «Monitor de producción» y «Salud del servidor» en verde: el JS del issue lee `process.env` y respondió «Todo OK, sin issue abierto que tocar» |
+| #1168 | D9 | Deploy en verde con permisos por job (`vigente` solo con `Metadata: read`); «Salud del servidor» con sus 2 jobs en verde (`aviso` solo con `Issues: write`) |
+| #1166 | D11 y D17 | `/api/health` en 1.354.12 |
+| #1169 | D4, D5, D6 y D16 | Ver abajo |
+
+**Docker (#1169, 1.354.13), del log del deploy y de «Salud del servidor»:**
+- Bases bajadas por digest (de Docker Hub, con sesión). «Override de compose: nuevo.» La app y Caddy, recreados y
+  estables en el primer intento, sin vuelta atrás.
+- `docker inspect` en vivo:
+  - app: `unless-stopped`, 640 MiB y 1 GiB con swap, `cap_drop ALL`, `no-new-privileges`;
+  - Caddy: `unless-stopped`, 256 MiB y 512 MiB con swap, solo `NET_BIND_SERVICE`, `no-new-privileges`.
+- Memoria:
+  - app 134,6 MiB y Caddy 28 MiB recién desplegados (antes, con horas encendidos, 218,9 y 35,5, sin límite);
+  - el servidor, 459 de 913 MB (antes del deploy, 479).
+- Imágenes Docker en la instancia de 815,3 a 709,1 MB; disco del sistema de 13 % a 12 %.
+- `/api/health` por HTTPS: 200 en unos 0,26 s, y en la vigilancia de 15 minutos desde afuera (ver el PR).
+
+**Notas:**
+- `pantallas` se canceló 2 veces el 14/12 en «Initialize containers» (los 20 minutos del job se fueron bajando la imagen de
+  Playwright de `mcr.microsoft.com`); al relanzarlo pasó en 1,5 minutos.
+- Los logs de los workflows anteriores a D7 siguen mostrando IPs (la de la oficina incluida). Borrarlos no se puede
+  deshacer: lo decide el usuario.
