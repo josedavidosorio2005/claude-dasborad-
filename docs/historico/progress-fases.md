@@ -26525,7 +26525,18 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - app 134,6 MiB y Caddy 28 MiB recién desplegados (antes, con horas encendidos, 218,9 y 35,5, sin límite);
   - el servidor, 459 de 913 MB (antes del deploy, 479).
 - Imágenes Docker en la instancia de 815,3 a 709,1 MB; disco del sistema de 13 % a 12 %.
-- `/api/health` por HTTPS: 200 en unos 0,26 s, y en la vigilancia de 15 minutos desde afuera (ver el PR).
+- `/api/health` por HTTPS: 200 en unos 0,26 s. Vigilancia de 15 minutos desde afuera (1 consulta por minuto): 15 de
+  15 en 200, de 0,26 a 0,28 s, y el mismo `buildId` todo el tiempo (es la hora de arranque del proceso: la app no se
+  reinició, ni por memoria ni por nada).
+- Memoria del servidor después del deploy («Salud del servidor»): 459, 524 y 532 MB a los 0, 10 y 25 minutos.
+  - La subida se frena (+65 MB y luego +8): es la app calentando. Recién desplegada usaba 134,6 MiB; antes del
+    deploy, con horas encendida, 218,9.
+  - Queda dentro de lo normal del último mes (de 395 a 532 MB), y ahora la app tiene un tope de 640 MiB.
+  - No subió raro, así que no se revirtió.
+- La tercera corrida de «Salud» (19:44 UTC) no llegó a medir: `ssh: connect … port 22: Connection timed out`,
+  justo después de abrir el puerto 22. El firewall volvió a 1 regla y, al repetirla, conectó bien.
+  - No es de hoy: 4 deploys de octubre fallaron igual con `appleboy`.
+  - Quedó como pendiente técnico, con su propuesta, en `docs/pendientes.md`.
 
 **Notas:**
 - `pantallas` se canceló 2 veces el 14/12 en «Initialize containers» (los 20 minutos del job se fueron bajando la imagen de
