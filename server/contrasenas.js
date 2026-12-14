@@ -73,7 +73,7 @@ async function compararSinUsuario(texto) {
 }
 
 // ── Cuanto tarda bcrypt en ESTE servidor ──────────────────────────────────
-// /api/health lo muestra (bcrypt.ms): la mediana de 5 hashes con el costo
+// Va al log del servidor (revisión S9, 14/12/2026: ya no sale en /api/health, que es público): la mediana de 5 hashes con el costo
 // actual, con la misma funcion asincrona que usa el inicio de sesion, medida
 // 90 s despues de arrancar (cuando ya termino el precalentado de opciones,
 // que si no se intercalaria y la inflaria); bcrypt.muestras trae las 5.
@@ -98,7 +98,7 @@ if (!config.isTest) {
   // que tardaria de mas): el del costo actual y los del relleno de 10 en adelante.
   for (let c = Math.min(10, COSTO); c <= COSTO; c++) dummyDeCosto(c);
   setTimeout(() => {
-    medirCosto(5).catch((e) => console.error('[contrasenas] no se pudo medir bcrypt:', e.message));
+    medirCosto(5).then((ms) => console.log('[contrasenas] bcrypt costo ' + COSTO + ': ' + ms + ' ms (mediana de 5)')).catch((e) => console.error('[contrasenas] no se pudo medir bcrypt:', e.message));
   }, 90000).unref();
 }
 

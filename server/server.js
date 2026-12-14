@@ -329,7 +329,8 @@ function createApp() {
   const BUILD_ID = String(Date.now());
 
   // ── Salud (publica) ───────────────────────────────────────
-  api.get('/health', (req, res) => res.json({ ok: true, buildId: BUILD_ID, version: APP_VERSION, bcrypt: require('./contrasenas').medida }));
+  // Revisión S9 (14/12/2026): sin la medida de bcrypt (es pública); queda en el log del servidor al arrancar.
+  api.get('/health', (req, res) => res.json({ ok: true, buildId: BUILD_ID, version: APP_VERSION }));
 
   // ── Estado de datos de demostracion (scripts/seed-demo.js) ─────────────
   // Cualquier usuario autenticado puede leerlo: es lo que pinta el banner

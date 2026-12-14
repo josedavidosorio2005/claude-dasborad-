@@ -26655,3 +26655,12 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - Consultas de un mes vacío: ORLANT 97 (31 `skill_1`, 31 `cdr_1`, 1 `cdr_5`, 1 `skill_10`, 2 `chat_1`, 31 `agent_1`);
   Aurora 38 (31 `skill_1`, 5 `cdr_1`, 1 `skill_10`, 1 `chat_1`).
 - Prueba nueva `backfill-julio-14dic`: 6 de 6 fallan sin el cambio. Wolkvox falso, datos inventados.
+
+## S9: `/api/health` sin la medida de bcrypt (v1.359.1, 14/12/2026)
+
+- Hallazgo S9 de la revisión del 11/12 (informe fuera del repo), decisión del usuario del 14/12: quitar solo `bcrypt`
+  de la respuesta pública. `ok`, `buildId` y `version` siguen igual (`CLAUDE.md`: el monitor y el aviso de versión
+  vieja los usan).
+- La medida (costo y mediana de 5 hashes, 90 s después de arrancar) ahora va al log del servidor:
+  «[contrasenas] bcrypt costo N: M ms». `docs/pendientes.md` apunta ahí.
+- Prueba nueva `s9-health-sin-bcrypt-14dic`: falla sin el cambio. `faseCIF1` revisa la medida en `contrasenas.medida`.

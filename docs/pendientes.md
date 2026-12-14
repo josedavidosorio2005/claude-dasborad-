@@ -1475,7 +1475,8 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
        `AES256` (verificado por el usuario en S3). **Falta:** leer uno con el SDK.
      - El admin maestro sigue con su hash de costo 10: vive en SSM y no se tocó. Para pasarlo a 12, generar uno nuevo
        con `node hash-password.js` y reemplazarlo en SSM. Lo hace el usuario.
-     - Si algún día el ingreso pasa de 500 ms (`/api/health` → `bcrypt.ms`), bajar `COSTO_PRODUCCION` a 11 en
+     - Si algún día el ingreso pasa de 500 ms (log del servidor, «[contrasenas] bcrypt costo …»; desde la revisión S9
+       del 14/12/2026 ya no sale en `/api/health`), bajar `COSTO_PRODUCCION` a 11 en
        `server/contrasenas.js` (y `COSTO` en `server/hash-password.js`). El re-hash funciona en los dos sentidos, así que nadie tiene que cambiar su contraseña.
      - No se hicieron, por pedido del usuario: la rotación del JWT, la regla del bucket que exige cifrado y el workflow
        con SSH.
