@@ -647,17 +647,41 @@ function iniciar(db, deps) {
   const reloj = deps.reloj || (() => new Date());
   const leer = deps.leerInterruptor || leerInterruptor;
   const revisadas = new Set();
+  // Revisión B3 (14/12/2026): la franja que llega mientras corre un «Ejecutar ahora» (o un hueco) ya no se pierde sin
+  // rastro. Queda pendiente (una por reloj) y corre al liberarse, si sigue siendo el mismo día de Colombia (el plan es
+  // el mismo: «ayer» no cambia), con aviso en el Historial. Si ya cambió el día, o ya empezó otra franja del mismo
+  // reloj, queda «saltada» en el Historial.
+  const pendientes = { base: null, orl: null };
   async function tick() {
-    if (_enCurso) return null;
     const ahora = reloj();
     // Fase N12: dos relojes. El de siempre (00:05, 7:00, 13:00) para el MOBILIZE real y Aurora; el del ORLANT real
     // aparte. Fase N22 (Edwin, 01/12/2026): el del ORLANT real es solo las 7:00 (`horasProgramadas`), con el día
     // anterior completo. Cada uno se revisa una sola vez por franja.
     const orl = D.DESTINOS.orlant_real;
-    const fb = franjaActual(ahora);
-    const f2 = franjaActual(ahora, orl.horasProgramadas || HORAS_CADA_2H);
-    const tocaBase = !!fb && !revisadas.has(fb);
-    const toca2h = !!f2 && !revisadas.has('2h ' + f2);
+    let fb = franjaActual(ahora);
+    let f2 = franjaActual(ahora, orl.horasProgramadas || HORAS_CADA_2H);
+    let tocaBase = !!fb && !revisadas.has(fb);
+    let toca2h = !!f2 && !revisadas.has('2h ' + f2);
+    if (_enCurso) {
+      if (tocaBase) pendientes.base = fb; // B3
+      if (toca2h) pendientes.orl = f2;
+      return null;
+    }
+    const recuperadas = {};
+    for (const k of ['base', 'orl']) {
+      const pend = pendientes[k];
+      if (!pend) continue;
+      pendientes[k] = null;
+      const actual = k === 'base' ? (tocaBase ? fb : null) : (toca2h ? f2 : null);
+      if (actual === pend || revisadas.has(k === 'base' ? pend : '2h ' + pend)) continue;
+      if (actual || pend.slice(0, 10) !== fechaLimitesHoyColombia(ahora)) {
+        _logHistorial(deps.logEvent, 'Programador · franja ' + pend + ' saltada: llegó con un «Ejecutar ahora» en curso y ' + (actual ? 'ya empezó la franja ' + actual : 'ya cambió el día') + '; no se recupera');
+        continue;
+      }
+      recuperadas[k] = pend;
+      if (k === 'base') { fb = pend; tocaBase = true; } else { f2 = pend; toca2h = true; }
+      _logHistorial(deps.logEvent, 'Programador · franja ' + pend + ' corrida tarde: a su hora había un «Ejecutar ahora» en curso');
+    }
     if (!tocaBase && !toca2h) return null;
     if (tocaBase) revisadas.add(fb); // una sola revision por franja, este o no encendida
     if (toca2h) revisadas.add('2h ' + f2);
@@ -671,6 +695,8 @@ function iniciar(db, deps) {
     } catch (e) {
       if (tocaBase) revisadas.delete(fb);
       if (toca2h) revisadas.delete('2h ' + f2);
+      if (recuperadas.base) pendientes.base = recuperadas.base; // B3: una franja recuperada se vuelve a intentar
+      if (recuperadas.orl) pendientes.orl = recuperadas.orl;
       console.error('[wolkvox-auto] no se pudo revisar la franja (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + '); se reintenta en el próximo minuto');
       return null;
     }
