@@ -119,18 +119,25 @@ usaban `appleboy/ssh-action`, que bajaba `drone-ssh` sin comprobar su huella
   la instancia. No es una contraseña, pero va como secreto para no publicar
   nada que ayude a ubicar el servidor. La acción acepta las líneas tal como
   las da Lightsail (con el algoritmo repetido o con el servidor delante).
-- **De dónde sale:** CloudShell, en la región de la instancia, solo lectura
-  sobre la instancia: `aws lightsail get-instance-access-details --region
-  us-east-1 --instance-name inconexion-prod --protocol ssh --query
-  'accessDetails.hostKeys[].[algorithm,publicKey]' --output text`. No
-  cambia nada en la instancia, pero ese llamado hace que AWS emita una llave
-  temporal de acceso (la que usa el SSH del navegador de Lightsail; vence sola,
-  en la hora de `expiresAt`) y queda en CloudTrail; el `--query` no la
-  imprime.
+- **De dónde sale (así se hizo el 14/12/2026):** `ssh-keyscan -T 10 -t
+  ed25519 sinco.inconexion.com.co` desde un equipo al que el firewall de
+  Lightsail le permite el puerto 22 (solo hace el intercambio de llaves: no
+  inicia sesión ni corre nada). Se guarda solo `ssh-ed25519 AAAA…` con
+  `gh secret set DEPLOY_SSH_HOST_KEY < archivo`, sin imprimirla. Para
+  descartar un engaño en el camino, la huella (`ssh-keygen -lf archivo`) debe
+  ser la misma que da `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` en
+  el SSH del navegador de Lightsail. El comando de CloudShell
+  `aws lightsail get-instance-access-details … --query
+  'accessDetails.hostKeys[]…'` salió **vacío** para esta instancia (y además
+  hace que AWS emita una llave temporal de acceso): no sirve aquí.
 - **Si falta o no coincide:** la acción no se conecta y el paso falla con
   «Falta el secreto DEPLOY_SSH_HOST_KEY…» o «la llave del servidor no
   coincide…». Pasa si la instancia se recrea o cambian sus llaves de host: se
-  vuelve a sacar la llave con el mismo comando y se actualiza el secreto.
+  vuelve a sacar la llave como arriba y se actualiza el secreto.
+- **Probar un workflow desde una rama no sirve:** el rol de AWS solo acepta
+  OIDC de `main` («Not authorized to perform sts:AssumeRoleWithWebIdentity»
+  desde cualquier otra rama), así que un workflow con AWS falla antes de
+  llegar al servidor. La prueba real es la primera corrida desde `main`.
 
 ## Seguridad de la instancia (H-08)
 
