@@ -26151,3 +26151,16 @@ nuevos. Capturas lado a lado en local (fuera del repo).
 - Pruebas: nueva `s2-usuarios-delegados-14dic` (6 de 9 fallan sin el arreglo). Seis pruebas viejas usaban
   auxiliares sin el rol delegado: se les delegó el rol que gestionan. En `fase118`, el de demo recibe
   `role_INVENTARIO` solo durante su caso de control; el seed no cambia.
+
+## Seguridad S4: Eliminar y Deshacer en el padre de Hospital La María, solo el admin (v1.354.3, 14/12/2026)
+
+- Hallazgo S4 de la revisión de seguridad del 11/12 (informe fuera del repo). En `server/routes/centro-cargas.js`,
+  `DELETE /centro-cargas/:cliente/:carga/:mes` y `POST /centro-cargas/versiones/:id/deshacer` llamaban
+  `canLoadModule` sin campaña. Por eso no aplicaban la regla de la Fase 354b (padre con sedes, solo lectura salvo
+  el admin; `canLoadCampaign` en `auth.js`). Un REPORTES o SUPERVISOR con acceso al padre podía borrar un mes
+  de «Datos anteriores», que se recuperaba con Deshacer durante 30 días.
+- Arreglo: si el actor no es admin completo y el cliente tiene sedes (`clientesRegistro.tieneSedes`), las dos
+  rutas responden 403 sin tocar nada. Deshacer revisa la campaña de la versión. Las sedes no cambian.
+- En pantalla nada cambia: `_ccClientesQuePuedeCargar` ya escondía el padre a quien no es admin.
+- Prueba nueva `s4-centro-cargas-hlm-padre-14dic`: sin el arreglo, el REPORTES borraba el mes (200).
+  Con el arreglo: 403 al eliminar y al deshacer, el admin sí puede, y en la Sede 33 sigue pudiendo.

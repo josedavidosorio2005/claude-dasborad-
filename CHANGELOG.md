@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.3 — 14/12/2026
+
+- **Seguridad: en el Centro de cargas, lo cargado en Hospital La María antes de separar las sedes solo lo elimina o
+  restaura el administrador.** Esa parte («Datos anteriores») es de solo lectura desde noviembre y la pantalla ya no
+  se la mostraba a nadie más, pero el servidor aceptaba «Eliminar mes» y «Deshacer» de quien cargaba datos de ese
+  cliente. En las sedes (Castilla y Sede 33) todo sigue igual.
+
 ## 1.354.2 — 14/12/2026
 
 - **Seguridad: quien maneja usuarios sin ser administrador ya no puede dar más de lo que tiene.** Un auxiliar (o

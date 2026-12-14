@@ -9,7 +9,7 @@
 const path = require('path');
 const express = require('express');
 const db = require('../db');
-const { requireActor, canLoadModule, canLoadAnyModule, campaignAccess } = require('../auth');
+const { requireActor, canLoadModule, canLoadAnyModule, campaignAccess, isFullAdmin } = require('../auth');
 const { wrap, logEvent, actorLabel } = require('./shared');
 const versiones = require('../cargas-versiones');
 const clientesRegistro = require('../clientes-registro');
@@ -17,6 +17,12 @@ const { CATALOGO } = require('../plantillas-cliente');
 const { resumenCliente, PLANTILLAS_DESCARGABLES, CARGAS_POR_MODULO, cargaPorId, datosDelMes, conteoRango } = require('../centro-cargas');
 
 const router = express.Router();
+
+// Revisión de seguridad S4 (14/12/2026): el padre de un cliente con sedes (Hospital La María, «Datos anteriores») es de
+// solo lectura para todos menos el administrador (Fase 354b, como canLoadCampaign en auth.js). Eliminar un mes y
+// Deshacer no lo revisaban: canLoadModule se llama sin campaña. La pantalla ya no le muestra el padre a nadie más.
+const SOLO_ADMIN_PADRE = 'Lo cargado antes de separar las sedes solo lo elimina o restaura el administrador';
+const padreSoloAdmin = (actor, campana) => !isFullAdmin(actor) && clientesRegistro.tieneSedes(db, campana);
 
 router.get(
   '/centro-cargas/:cliente',
@@ -111,6 +117,7 @@ router.post(
     if (!v || !campaignAccess(req.actor, v.campana) || !cargaV || !canLoadModule(req.actor, cargaV.modulo)) {
       return res.status(404).json({ error: 'Esa versión no existe (o ya venció)' });
     }
+    if (padreSoloAdmin(req.actor, v.campana)) return res.status(403).json({ error: SOLO_ADMIN_PADRE }); // S4
     let r;
     try {
       r = versiones.deshacer(db, id, { actorNombre: actorLabel(req.actor) });
@@ -139,6 +146,7 @@ router.delete(
     if (!canLoadAnyModule(req.actor) || !campaignAccess(req.actor, cliente)) {
       return res.status(403).json({ error: 'Sin permiso para cargar datos de este cliente' });
     }
+    if (padreSoloAdmin(req.actor, cliente)) return res.status(403).json({ error: SOLO_ADMIN_PADRE }); // S4
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return res.status(400).json({ error: 'Mes inválido' });
     const carga = cargaPorId(req.params.carga);
     if (!carga) return res.status(404).json({ error: 'Carga desconocida' });
