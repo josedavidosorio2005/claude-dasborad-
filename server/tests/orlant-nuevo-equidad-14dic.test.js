@@ -24,7 +24,7 @@ test('la sección «Equidad profesionales» va después de STA y solo se muestra
   assert.equal(keys(true, false), 'inbound,agendas,calidad,sta', 'sin acceso o sin citas');
   assert.equal(keys(null, null), 'inbound,agendas,calidad', 'mientras no responde');
   assert.equal(keys(true), 'inbound,agendas,calidad,sta', 'sin respuesta de Equidad no se muestra');
-  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><ul>' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
+  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
 });
 
 test('usa la misma ruta y la misma app de la pestaña del ORLANT de siempre, sin rutas nuevas', () => {

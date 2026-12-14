@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.358.0 — 14/12/2026
+
+- **ORLANT nuevo: el menú de la izquierda se puede ocultar y volver a mostrar.** Pedido de Edwin (reunión del 14/12),
+  como en los otros tableros: el botón «« » arriba del menú lo oculta y el tablero usa todo el ancho; «» Menú» lo
+  vuelve a mostrar. La plataforma recuerda cómo lo dejó (la misma preferencia de los otros tableros). En el teléfono
+  el menú sigue arriba, como siempre.
+
 ## 1.357.0 — 14/12/2026
 
 - **ORLANT nuevo: sin el nombre repetido junto al logo.** Pedido de Edwin (reunión del 14/12): arriba a la izquierda

@@ -21,7 +21,7 @@ test('la sección STA va después de Calidad (y antes de Equidad, 14/12) y solo 
   assert.equal(keys(true), 'inbound,agendas,calidad,sta');
   assert.equal(keys(false), 'inbound,agendas,calidad', 'sin casos o con 403');
   assert.equal(keys(null), 'inbound,agendas,calidad', 'mientras no responde');
-  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><ul>' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
+  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
 });
 
 test('usa la misma app y la misma ruta del STA del ORLANT de siempre (vista cliente), sin rutas nuevas', () => {
