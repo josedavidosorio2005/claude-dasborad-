@@ -27,10 +27,10 @@ concurrency:
   group: deploy-produccion
   cancel-in-progress: false
 
-permissions:
-  id-token: write
-  contents: read
-  issues: write
+# D9 (revision de seguridad del 11/12/2026): nada a nivel de workflow; cada
+# job pide solo lo suyo. El que entra al servidor (rol de AWS por OIDC) no
+# puede escribir issues, y el que escribe issues no puede asumir el rol de AWS.
+permissions: {}
 
 env:
   SITIO_URL: https://sinco.inconexion.com.co
@@ -40,6 +40,14 @@ env:
 jobs:
   salud:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # OIDC con AWS (abrir el 22)
+      contents: read    # checkout: las acciones locales (.github/actions/*)
+    # Lo unico que pasa al job del aviso: el veredicto y el resumen (ya limpios, D8).
+    outputs:
+      problema: ${{ steps.evaluar.outputs.problema }}
+      motivos: ${{ steps.evaluar.outputs.motivos }}
+      resumen: ${{ steps.evaluar.outputs.resumen }}
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
 
@@ -302,6 +310,15 @@ jobs:
             echo "$DELIM"
           } >> "$GITHUB_OUTPUT"
 
+  # D9: el issue lo maneja un job aparte, solo con `issues: write`. Corre si el
+  # job de salud termino bien (igual que antes: si no se pudo medir, el job de
+  # salud ya falla solo y dispara el correo de GitHub).
+  aviso:
+    needs: salud
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
       - name: Abrir/comentar el issue si hay problema, o cerrarlo si ya se recupero
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7
         with:
@@ -309,8 +326,12 @@ jobs:
           # process.env, nunca con ${{ }} dentro del JS; y se vuelven a limpiar.
           script: |
             const limpio = (v) => (v || '').replace(/[^A-Za-z0-9 ._:%/()\n-]/g, '');
-            const problema = process.env.PROBLEMA === '1';
-            const motivos = limpio(process.env.MOTIVOS).replace(/\n/g, ' ').trim();
+            // D9: el veredicto llega del job de salud. Si no llega ('0' o '1'),
+            // cuenta como problema: nunca se da por bueno sin medir.
+            const veredicto = process.env.PROBLEMA;
+            const problema = veredicto !== '0';
+            let motivos = limpio(process.env.MOTIVOS).replace(/\n/g, ' ').trim();
+            if (veredicto !== '0' && veredicto !== '1') motivos = 'sin veredicto del job de salud';
             const resumen = limpio(process.env.RESUMEN).trim();
             const titulo = process.env.ISSUE_TITULO;
             const label = process.env.ISSUE_LABEL;
@@ -364,14 +385,16 @@ jobs:
         env:
           ISSUE_TITULO: ${{ env.ISSUE_TITULO }}
           ISSUE_LABEL: ${{ env.ISSUE_LABEL }}
-          PROBLEMA: ${{ steps.evaluar.outputs.problema }}
-          MOTIVOS: ${{ steps.evaluar.outputs.motivos }}
-          RESUMEN: ${{ steps.evaluar.outputs.resumen }}
+          PROBLEMA: ${{ needs.salud.outputs.problema }}
+          MOTIVOS: ${{ needs.salud.outputs.motivos }}
+          RESUMEN: ${{ needs.salud.outputs.resumen }}
 
       - name: Fallar el job si hay un problema (dispara el correo de GitHub)
-        if: steps.evaluar.outputs.problema == '1'
+        # D9: '1' o sin veredicto (vacío) fallan; solo '0' pasa.
+        if: needs.salud.outputs.problema != '0'
         env:
-          MOTIVOS: ${{ steps.evaluar.outputs.motivos }}
+          MOTIVOS: ${{ needs.salud.outputs.motivos }}
         run: |
-          echo "::error::Salud del servidor con problemas: ${MOTIVOS//[^A-Za-z0-9 ()._-]/}"
+          M="${MOTIVOS//[^A-Za-z0-9 ()._-]/}"
+          echo "::error::Salud del servidor con problemas: ${M:-sin veredicto del job de salud}"
           exit 1

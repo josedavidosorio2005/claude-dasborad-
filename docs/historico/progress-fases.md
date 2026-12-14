@@ -26422,3 +26422,30 @@ Hallazgo D8 de la revisión de seguridad del 11/12/2026 (pedido escrito del usua
   comilla invertida y `${…}`). Antes, el de la comilla se ejecutaba en los dos; ahora no se ejecuta nada y el issue
   sale limpio. También corre «Evaluar umbrales» con bash y un servidor que manda signos de código y 80 caracteres:
   quedan limpios y cortados, y solo salen las claves `problema`, `motivos` y `resumen`.
+
+### D9 — permisos mínimos por job (14/12/2026)
+
+Hallazgo D9 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **El problema:** `salud-servidor.yml` daba a todo el workflow `id-token: write` (asumir el rol de AWS) e
+  `issues: write`. El paso que escribe issues tenía acceso al rol de AWS, y los pasos con AWS y SSH podían escribir
+  issues.
+- **El arreglo:**
+  - **`salud-servidor.yml`:** `permissions: {}` a nivel de workflow y dos jobs:
+    - `salud` (`id-token: write`, `contents: read`): AWS, el 22, SSH, el certificado y la evaluación. Pasa solo el
+      veredicto y el resumen, ya limpios por D8.
+    - `aviso` (`needs: salud`, solo `issues: write`): el issue y el fallo del job.
+
+    Si el veredicto no llega (por ejemplo, si GitHub descartara un output), el aviso lo cuenta como problema y falla:
+    nunca da verde sin medir.
+  - **`deploy.yml`:** `permissions: {}` a nivel de workflow. El job `vigente`, que solo hace `git ls-remote` del repo
+    público, queda sin permisos; `deploy` conserva `id-token: write` y `contents: read`.
+- **Pruebas:** nueva `d9-permisos-por-job-14dic`, 4 de 4 fallan con los workflows de antes (la quinta, del aviso, se
+  sumó después):
+  - en ningún workflow hay un job que junte `id-token: write` con `issues: write`;
+  - la forma de los dos jobs de salud y sus outputs;
+  - el fallo «sin veredicto»;
+  - los permisos de `deploy`;
+  - el JS del aviso corrido con un `github` falso: con 0, sin issue; con 1, con el motivo; vacío, «sin veredicto».
+
+  Siguen pasando las otras 9 pruebas de workflows: 39 de 40, más 1 saltada aquí por falta de `jq`.
