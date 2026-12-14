@@ -26352,3 +26352,20 @@ queda abierto hasta que el usuario cree el secreto `DEPLOY_SSH_HOST_KEY` y dé s
   pasa bien por `capturar`).
 - `docs/infraestructura.md`: cómo sacar la llave (`ssh-keyscan` y comparar la huella en el SSH del navegador de
   Lightsail), que el comando de CloudShell no sirve aquí y que un workflow con AWS no se puede probar desde una rama.
+
+### D3 — `horas_atras` validado en la verificación de logs (14/12/2026)
+
+Hallazgo D3 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12: endurecer los
+workflows, un PR por hallazgo, probando cada uno desde `main`).
+
+- **El problema:** el input `horas_atras` de `verificar-logs-produccion.yml` es texto libre y entraba directo a
+  `$(( … HORAS … ))`. La aritmética de bash ejecuta lo que venga en un índice: `HOME[$(comando)]` corre el comando
+  aun con `set -u` (comprobado en local con un `echo`), y eso pasaba con el rol de AWS ya asumido. Hace falta permiso
+  de escritura en el repo para lanzar el workflow.
+- **El arreglo:** un paso nuevo, antes de «Autenticar en AWS (OIDC)», valida la forma (`^[0-9]{1,4}$`) y después el
+  rango (1 a 9999, en base 10), y deja solo el número en `HORAS` (por `GITHUB_ENV`). Los dos pasos que buscan en
+  CloudWatch ya no leen el input y vuelven a comprobar `HORAS` antes de usarlo. El valor rechazado no se imprime.
+- **Pruebas:** nueva `d3-horas-atras-14dic` (3 de 3 fallan con el workflow de antes): la validación va antes de AWS,
+  el texto libre solo llega a ese paso, y el script del paso, corrido con bash, acepta 24, vacío, 1, 9999 y 024, y
+  rechaza 0, 10000, -1, 1e3, espacios, saltos de línea, `0x10`, `a[$(…)]`, `` `…` ``, `$(…)` y `24;…` sin ejecutar
+  nada ni escribir en `GITHUB_ENV`.
