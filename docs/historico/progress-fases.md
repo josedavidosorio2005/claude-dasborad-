@@ -26209,3 +26209,17 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   de S6: una IPv6 que cambia sola dentro de la misma red dejaba de ser de confianza, y el maestro podía quedar fuera
   desde su red de siempre.
 - Prueba nueva `s7-login-sin-bloqueo-ajeno-14dic` (con IPv6): 3 de 5 fallan sin el arreglo. Las de login pasan.
+
+## B1: en el programador de Wolkvox, un destino que falla no cancela los siguientes (v1.354.7, 14/12/2026)
+
+- Hallazgo B1 de la revisión del 11/12 (informe fuera del repo). En `tick()` de `server/wolkvox-auto.js`, MOBILIZE,
+  ORLANT, Aurora y las dos sedes de HLM corrían dentro de un solo `try`. Un error que no es de Wolkvox en uno
+  (`SQLITE_BUSY`, disco lleno, un fallo del código) cortaba los demás ese día, sin rastro, y la franja ya había
+  quedado marcada como revisada.
+- Arreglo: cada destino corre en su propio `try`. Si falla, el Historial anota «Programador · <campaña> · error
+  interno (<código>): no se completó; se siguió con los siguientes destinos» (solo el nombre o código del error)
+  y se sigue con el siguiente. Los errores de Wolkvox no cambian: cada corrida los maneja y para sin insistir.
+- Prueba nueva `b1-wolkvox-destinos-independientes-14dic`: falla sin el arreglo. Simula la falla con un `env` cuyo
+  token del MOBILIZE real lanza al leerse; sin red y sin consultar Wolkvox.
+- `faseAUR1` y `hlm-real-api-09dic` revisaban con una expresión regular la línea exacta del orden de los destinos:
+  ahora esperan la forma con `paso(...)`. El orden y el reloj no cambian.

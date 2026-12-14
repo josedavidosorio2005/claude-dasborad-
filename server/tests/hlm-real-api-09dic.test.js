@@ -61,7 +61,8 @@ test('programador: HLM va a las 7:00, después del ORLANT real y de la Aurora re
   const b = src.indexOf("correrReplicaInterna('hlm_castilla'");
   const c = src.indexOf("correrReplicaInterna('hlm_sede33'");
   assert.ok(a > 0 && b > a && c > b);
-  assert.match(src, /if \(corrOrl\) await correrReplicaInterna\('hlm_sede33', \{ db, env, ahora, franja: f2, deps, leer \}\);/);
+  // B1 (14/12/2026): cada destino va en su propio try (paso); el reloj y el orden no cambian.
+  assert.match(src, /if \(corrOrl\) await paso\('hlm_sede33', \(\) => correrReplicaInterna\('hlm_sede33', \{ db, env, ahora, franja: f2, deps, leer \}\)\);/);
 });
 
 const VACIO = { code: 200, msg: '0 records were found', data: [] };
