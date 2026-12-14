@@ -26370,6 +26370,86 @@ workflows, un PR por hallazgo, probando cada uno desde `main`).
   rechaza 0, 10000, -1, 1e3, espacios, saltos de línea, `0x10`, `a[$(…)]`, `` `…` ``, `$(…)` y `24;…` sin ejecutar
   nada ni escribir en `GITHUB_ENV`.
 
+### D7 — ninguna IP en los logs públicos de los workflows (14/12/2026)
+
+Hallazgo D7 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **Lo que salía en los logs (públicos):** la IP del runner y la de la oficina, la única que entra por el 22. Contando
+  en los logs reales de «Salud del servidor» y del deploy del 14/12 (solo el conteo, sin imprimirlas), salían por
+  cuatro lados:
+  - `echo "IP del runner"` y, en el deploy, `echo "Nuevo set"`;
+  - la respuesta de `put-instance-public-ports`, que trae los CIDR en `operationDetails`;
+  - el encabezado `env:` del paso de cerrar, porque el estado previo iba por `FW_BEFORE`;
+  - el «Puerto 22 tras revertir».
+
+  Además, `dominio-produccion.yml` en modo `revisar` imprimía crudos los logs de acceso de Caddy de 24 h, con la IP
+  de cada visitante.
+- **El arreglo:** la acción nueva `.github/actions/puerto-22` (`accion: abrir`/`cerrar`) reemplaza los 18 pasos
+  copiados en los 9 workflows con SSH:
+  - guarda el estado previo en un archivo del runner (no en outputs ni en env);
+  - manda a `/dev/null` las respuestas de AWS;
+  - enmascara la IP del runner y las del 22 (sin comodines);
+  - al cerrar, comprueba sin imprimir nada que el 22 quedó igual que antes, y si no, falla. Si el abrir no alcanzó a
+    guardar el estado, el cerrar no hace nada.
+
+  En `dominio-produccion` (revisar), los logs de Caddy se cambiaron por conteos: líneas, certificado obtenido y errores.
+- **Pruebas:**
+  - Nueva `d7-sin-ips-en-logs-14dic`: 4 de 4 fallan con los workflows de antes. La de comportamiento corre en CI
+    (necesita `jq`) con un `aws` y un `curl` falsos e IPs inventadas (RFC 5737).
+  - En local (WSL, con `jq` de los paquetes de Ubuntu), la misma simulación da las mismas cuentas que los logs
+    reales: antes, salud 3 + 3 y deploy 5 + 3 IPs visibles; después, 0 + 0. El 22 vuelve igual, y fallan bien los
+    casos «AWS no aplica la reversión» (error, sin IPs), «sin estado guardado» (no hace nada) y «checkip roto» (no
+    toca el firewall).
+- **Lo que queda:** los logs de las corridas anteriores siguen mostrando esas IPs mientras GitHub los guarde (90
+  días por defecto). Borrarlos (`gh run delete` o la API de logs) es irreversible: lo decide el usuario.
+
+### D8 — datos de afuera por `env:` en `github-script` (14/12/2026)
+
+Hallazgo D8 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **El problema:** `monitor-produccion.yml` y `salud-servidor.yml` pegaban datos de afuera dentro del JS de
+  `github-script` con `${{ }}`, en jobs con `issues: write`: la versión que devuelve `/api/health` y lo que manda el
+  servidor por SSH (resumen y motivos). GitHub sustituye `${{ }}` como texto antes de correr el JS, así que un
+  servidor comprometido podía cerrar la comilla y correr JS con el token del job (crear o editar issues). Lo mismo
+  en el `echo "::error::…"` del paso que hace fallar el job (shell).
+- **El arreglo:**
+  - Los datos entran por `env:` y el JS los lee con `process.env` (texto, nunca código); los `run:` usan variables.
+  - El monitor valida la versión (`^[0-9][0-9.]{0,19}$`, si no «desconocida») en el origen y otra vez en el JS.
+  - Salud limpia cada valor del servidor a letras, números y unos pocos signos (máximo 40 caracteres) antes de
+    usarlo, y el bloque `resumen` usa un delimitador al azar.
+- **Pruebas:** nueva `d8-github-script-env-14dic`, 6 de 6 fallan con los workflows de antes. Corre el JS de los dos
+  `github-script` con un `github` falso, emulando cómo GitHub sustituye `${{ }}`, con valores maliciosos (comilla,
+  comilla invertida y `${…}`). Antes, el de la comilla se ejecutaba en los dos; ahora no se ejecuta nada y el issue
+  sale limpio. También corre «Evaluar umbrales» con bash y un servidor que manda signos de código y 80 caracteres:
+  quedan limpios y cortados, y solo salen las claves `problema`, `motivos` y `resumen`.
+
+### D9 — permisos mínimos por job (14/12/2026)
+
+Hallazgo D9 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **El problema:** `salud-servidor.yml` daba a todo el workflow `id-token: write` (asumir el rol de AWS) e
+  `issues: write`. El paso que escribe issues tenía acceso al rol de AWS, y los pasos con AWS y SSH podían escribir
+  issues.
+- **El arreglo:**
+  - **`salud-servidor.yml`:** `permissions: {}` a nivel de workflow y dos jobs:
+    - `salud` (`id-token: write`, `contents: read`): AWS, el 22, SSH, el certificado y la evaluación. Pasa solo el
+      veredicto y el resumen, ya limpios por D8.
+    - `aviso` (`needs: salud`, solo `issues: write`): el issue y el fallo del job.
+
+    Si el veredicto no llega (por ejemplo, si GitHub descartara un output), el aviso lo cuenta como problema y falla:
+    nunca da verde sin medir.
+  - **`deploy.yml`:** `permissions: {}` a nivel de workflow. El job `vigente`, que solo hace `git ls-remote` del repo
+    público, queda sin permisos; `deploy` conserva `id-token: write` y `contents: read`.
+- **Pruebas:** nueva `d9-permisos-por-job-14dic`, 4 de 4 fallan con los workflows de antes (la quinta, del aviso, se
+  sumó después):
+  - en ningún workflow hay un job que junte `id-token: write` con `issues: write`;
+  - la forma de los dos jobs de salud y sus outputs;
+  - el fallo «sin veredicto»;
+  - los permisos de `deploy`;
+  - el JS del aviso corrido con un `github` falso: con 0, sin issue; con 1, con el motivo; vacío, «sin veredicto».
+
+  Siguen pasando las otras 9 pruebas de workflows: 39 de 40, más 1 saltada aquí por falta de `jq`.
+
 ### D11 y D17 (parches) — dependencias menores (14/12/2026, v1.354.12)
 
 Hallazgos D11 y D17 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12).

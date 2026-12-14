@@ -27,10 +27,10 @@ concurrency:
   group: deploy-produccion
   cancel-in-progress: false
 
-permissions:
-  id-token: write
-  contents: read
-  issues: write
+# D9 (revision de seguridad del 11/12/2026): nada a nivel de workflow; cada
+# job pide solo lo suyo. El que entra al servidor (rol de AWS por OIDC) no
+# puede escribir issues, y el que escribe issues no puede asumir el rol de AWS.
+permissions: {}
 
 env:
   SITIO_URL: https://sinco.inconexion.com.co
@@ -40,6 +40,14 @@ env:
 jobs:
   salud:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # OIDC con AWS (abrir el 22)
+      contents: read    # checkout: las acciones locales (.github/actions/*)
+    # Lo unico que pasa al job del aviso: el veredicto y el resumen (ya limpios, D8).
+    outputs:
+      problema: ${{ steps.evaluar.outputs.problema }}
+      motivos: ${{ steps.evaluar.outputs.motivos }}
+      resumen: ${{ steps.evaluar.outputs.resumen }}
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
 
@@ -56,27 +64,9 @@ jobs:
 
       - name: Abrir SSH (22) para la IP de este runner
         id: fw
-        env:
-          LS_INSTANCE: inconexion-prod
-        run: |
-          set -euo pipefail
-          RUNNER_IP="$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')"
-          echo "IP del runner: $RUNNER_IP"
-          BEFORE="$(aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates' --output json | jq -c .)"
-          { echo 'before<<__FW__'; echo "$BEFORE"; echo '__FW__'; } >> "$GITHUB_OUTPUT"
-          NEW="$(echo "$BEFORE" | jq -c --arg ip "$RUNNER_IP/32" '
-            map({
-              fromPort, toPort, protocol,
-              cidrs: (if (.fromPort == 22 and .protocol == "tcp")
-                        then ((.cidrs // []) + [$ip] | unique)
-                        else (.cidrs // []) end),
-              ipv6Cidrs: (.ipv6Cidrs // []),
-              cidrListAliases: (.cidrListAliases // [])
-            })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: abrir
 
       # Un solo script que recoge TODO por SSH y lo imprime como lineas
       # CLAVE=VALOR (capturar: 'true' las deja disponibles en el step de
@@ -206,23 +196,10 @@ jobs:
             exit 0
 
       - name: Cerrar SSH (22) — revertir el firewall al estado previo
-        if: always() && steps.fw.outputs.before != ''
-        env:
-          LS_INSTANCE: inconexion-prod
-          FW_BEFORE: ${{ steps.fw.outputs.before }}
-        run: |
-          set -euo pipefail
-          NEW="$(printf '%s' "$FW_BEFORE" | jq -c '
-            map({ fromPort, toPort, protocol,
-                  cidrs: (.cidrs // []),
-                  ipv6Cidrs: (.ipv6Cidrs // []),
-                  cidrListAliases: (.cidrListAliases // []) })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
-          echo "Puerto 22 tras revertir:"
-          aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates[?fromPort==`22`].cidrs' --output json
+        if: always() && steps.fw.outcome != 'skipped'
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: cerrar
 
       # Mismo chequeo de certificado que monitor-produccion.yml (publico,
       # sin SSH) -- se repite aqui a proposito: este workflow es el que
@@ -255,7 +232,11 @@ jobs:
         run: |
           set -uo pipefail
           printf '%s' "$SALUD_STDOUT" > /tmp/salud.txt
-          val() { grep -m1 "^$1=" /tmp/salud.txt | cut -d= -f2-; }
+          # D8: lo que manda el servidor es un dato externo (un servidor
+          # comprometido manda lo que quiera): cada valor se limpia a letras,
+          # numeros y unos pocos signos, y se corta a 40 caracteres, antes de
+          # usarlo en el log, en los outputs o en el issue.
+          val() { grep -m1 "^$1=" /tmp/salud.txt | cut -d= -f2- | tr -cd 'A-Za-z0-9 ._:%/()_-' | cut -c1-40; }
           es_numero() { [[ "$1" =~ ^[0-9]+$ ]]; }
 
           DISCO_SISTEMA_PCT=$(val DISCO_SISTEMA_PCT)
@@ -310,10 +291,12 @@ jobs:
             PROBLEMA=1; MOTIVOS="$MOTIVOS certificado-ilegible"
           fi
 
+          # Delimitador al azar: ningun valor puede cerrar el bloque antes de tiempo.
+          DELIM="__RESUMEN_$(openssl rand -hex 8)__"
           {
             echo "problema=$PROBLEMA"
             echo "motivos=$MOTIVOS"
-            echo "resumen<<__RESUMEN__"
+            echo "resumen<<$DELIM"
             echo "Disco sistema (/): ${DISCO_SISTEMA_PCT}%"
             echo "Disco de datos: ${DISCO_DATOS_PCT}%"
             echo "Memoria usada: ${MEM_USADA_PCT}%"
@@ -324,16 +307,32 @@ jobs:
             echo "Ultima corrida del servicio: ${SERVICIO_RESULT}"
             echo "Subida a S3: ${BACKUP_S3}"
             echo "Certificado TLS: ${DIAS_CERT} dias restantes"
-            echo "__RESUMEN__"
+            echo "$DELIM"
           } >> "$GITHUB_OUTPUT"
 
+  # D9: el issue lo maneja un job aparte, solo con `issues: write`. Corre si el
+  # job de salud termino bien (igual que antes: si no se pudo medir, el job de
+  # salud ya falla solo y dispara el correo de GitHub).
+  aviso:
+    needs: salud
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
       - name: Abrir/comentar el issue si hay problema, o cerrarlo si ya se recupero
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7
         with:
+          # D8: los datos (salen del servidor) entran por env y se leen con
+          # process.env, nunca con ${{ }} dentro del JS; y se vuelven a limpiar.
           script: |
-            const problema = '${{ steps.evaluar.outputs.problema }}' === '1';
-            const motivos = '${{ steps.evaluar.outputs.motivos }}'.trim();
-            const resumen = `${{ steps.evaluar.outputs.resumen }}`;
+            const limpio = (v) => (v || '').replace(/[^A-Za-z0-9 ._:%/()\n-]/g, '');
+            // D9: el veredicto llega del job de salud. Si no llega ('0' o '1'),
+            // cuenta como problema: nunca se da por bueno sin medir.
+            const veredicto = process.env.PROBLEMA;
+            const problema = veredicto !== '0';
+            let motivos = limpio(process.env.MOTIVOS).replace(/\n/g, ' ').trim();
+            if (veredicto !== '0' && veredicto !== '1') motivos = 'sin veredicto del job de salud';
+            const resumen = limpio(process.env.RESUMEN).trim();
             const titulo = process.env.ISSUE_TITULO;
             const label = process.env.ISSUE_LABEL;
 
@@ -386,9 +385,16 @@ jobs:
         env:
           ISSUE_TITULO: ${{ env.ISSUE_TITULO }}
           ISSUE_LABEL: ${{ env.ISSUE_LABEL }}
+          PROBLEMA: ${{ needs.salud.outputs.problema }}
+          MOTIVOS: ${{ needs.salud.outputs.motivos }}
+          RESUMEN: ${{ needs.salud.outputs.resumen }}
 
       - name: Fallar el job si hay un problema (dispara el correo de GitHub)
-        if: steps.evaluar.outputs.problema == '1'
+        # D9: '1' o sin veredicto (vacío) fallan; solo '0' pasa.
+        if: needs.salud.outputs.problema != '0'
+        env:
+          MOTIVOS: ${{ needs.salud.outputs.motivos }}
         run: |
-          echo "::error::Salud del servidor con problemas: ${{ steps.evaluar.outputs.motivos }}"
+          M="${MOTIVOS//[^A-Za-z0-9 ()._-]/}"
+          echo "::error::Salud del servidor con problemas: ${M:-sin veredicto del job de salud}"
           exit 1
