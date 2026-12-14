@@ -26335,3 +26335,20 @@ queda abierto hasta que el usuario cree el secreto `DEPLOY_SSH_HOST_KEY` y dé s
   y saltos de línea; captura; código de salida; sin `set -e` sigue como hoy; sin entrada; tiempo máximo).
 - `docs/infraestructura.md` explica el secreto, el comando de CloudShell para sacar la llave y qué hacer si la
   instancia cambia de llaves; `CLAUDE.md` suma la regla de SSH en workflows.
+
+### Cierre de D1 y D2 (14/12/2026)
+
+- **La llave del servidor:** el comando de CloudShell (`get-instance-access-details`) salió vacío para esta instancia.
+  Con el pedido escrito del usuario, Claude la sacó con `ssh-keyscan -t ed25519` desde un equipo al que el firewall
+  de Lightsail le permite el puerto 22 (solo intercambio de llaves, sin iniciar sesión): ed25519 de 256 bits,
+  guardada con `gh secret set DEPLOY_SSH_HOST_KEY` sin imprimirla.
+- **La prueba desde la rama no sirvió:** «Salud del servidor» en `d1-d2-ssh-llave-host-14dic` falló en «Autenticar en
+  AWS (OIDC)» («Not authorized to perform sts:AssumeRoleWithWebIdentity»): el rol de AWS solo acepta `main`. No tocó
+  el firewall ni el servidor.
+- **Merge y prueba real desde `main`:** con el OK escrito del usuario, #1162 se mergeó a las 12:00 (Colombia), con
+  `--match-head-commit`. El deploy de ese merge pasó por el SSH nuevo («OK healthy», 0 errores): `/api/health` quedó
+  en 1.354.11 con un `buildId` nuevo, o sea que el runner llegó al servidor real con la llave guardada (eso también
+  descarta un engaño al sacarla). «Salud del servidor» desde `main` salió verde con todas sus métricas (la salida
+  pasa bien por `capturar`).
+- `docs/infraestructura.md`: cómo sacar la llave (`ssh-keyscan` y comparar la huella en el SSH del navegador de
+  Lightsail), que el comando de CloudShell no sirve aquí y que un workflow con AWS no se puede probar desde una rama.
