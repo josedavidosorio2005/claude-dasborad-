@@ -26124,3 +26124,12 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   `server/tipificaciones.js` la escribe). Con ella salen las contestadas y el TMO por hora; recibidas, abandonadas y NS
   por hora necesitan otro reporte de Wolkvox. Se corrigió con tachado, como las demás correcciones de ese archivo.
 - Sin cambios de código ni de versión (sigue 1.354.0).
+
+## Seguridad S3: Equidad profesionales solo para GERENCIA con acceso a ORLANT (v1.354.1, 14/12/2026)
+
+- Hallazgo S3 de la revisión de seguridad del 11/12 (informe fuera del repo): `puedeVer()` de `server/routes/orlant-equidad.js` dejaba pasar a todo GERENCIA sin `campaignAccess`.
+  Un GERENCIA de otro cliente recibía por `GET /api/orlant/equidad/estado` las citas de ORLANT por sede, especialidad,
+  profesional y entidad. En pantalla no: abrir el tablero de ORLANT ya exige acceso al cliente (`dashboards.js`).
+- Arreglo: GERENCIA ve Equidad solo con `campaignAccess(a, 'ORLANT')`. Sin acceso, `/estado` y `/hay` responden 403.
+- Pruebas: nueva `s3-equidad-gerencia-14dic` (falla sin el arreglo). `faseEQ2` creaba un GERENCIA sin permisos que
+  veía la Equidad (justo la fuga): ahora tiene `cliente_ORLANT`.

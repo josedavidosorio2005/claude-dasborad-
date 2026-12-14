@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.1 — 14/12/2026
+
+- **Seguridad: «Equidad profesionales» de ORLANT solo para quien tiene acceso a ORLANT.** Una cuenta de Gerencia
+  asignada a otros clientes podía pedir esos datos directamente al servidor (en pantalla nunca le aparecía). Ahora
+  Gerencia los ve solo si tiene acceso a ORLANT, como en el resto de la plataforma. Quien ya los veía, los sigue viendo.
+
 ## 1.354.0 — 11/12/2026
 
 - **Malla de turnos: ahora se ve como un calendario** (pedido de Edwin). La semana se ve de un vistazo: cada grupo (o

@@ -29,7 +29,9 @@ function puedeCargar(a) {
 }
 function puedeVer(a) {
   if (!a) return false;
-  if (puedeCargar(a) || a.rol === 'GERENCIA') return true;
+  if (puedeCargar(a)) return true;
+  // Revisión de seguridad (S3, 14/12/2026): GERENCIA, como en el resto de la plataforma, solo con acceso a ORLANT.
+  if (a.rol === 'GERENCIA') return campaignAccess(a, EQ.CAMPANA);
   return a.rol === 'CLIENTES_DASH' && campaignAccess(a, EQ.CAMPANA) && EQ.visibleParaCliente(db);
 }
 const soloCarga = (req, res, next) => (puedeCargar(req.actor) ? next() : res.status(403).json({ error: 'Solo quien carga las bases de ORLANT' }));
