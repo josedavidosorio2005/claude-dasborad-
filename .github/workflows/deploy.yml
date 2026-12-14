@@ -12,9 +12,9 @@ concurrency:
   group: deploy-produccion
   cancel-in-progress: false
 
-permissions:
-  id-token: write   # para autenticacion OIDC con AWS (sin claves de larga vida)
-  contents: read
+# D9: cada job pide lo suyo (el `deploy` usa OIDC con AWS, sin claves de
+# larga vida; el `vigente` no necesita nada).
+permissions: {}
 
 jobs:
   # Fase 160 (21/10: dos merges seguidos; el CI del primero termino ULTIMO y
@@ -27,6 +27,9 @@ jobs:
   # (nunca despliega a ciegas).
   vigente:
     runs-on: ubuntu-latest
+    # D9: solo lee la cabeza de main del repo publico con git ls-remote, sin
+    # credenciales: no necesita el rol de AWS ni ningun permiso del repo.
+    permissions: {}
     outputs:
       es_cabeza: ${{ steps.cabeza.outputs.es_cabeza }}
     steps:
@@ -52,6 +55,9 @@ jobs:
 
   deploy:
     needs: vigente
+    permissions:
+      id-token: write   # OIDC con AWS
+      contents: read    # checkout
     # Fase 151: solo despliega una corrida de CI que venga de un push a
     # main de ESTE repositorio. Fase 160: y solo si su commit sigue siendo
     # la cabeza de main (job `vigente`).

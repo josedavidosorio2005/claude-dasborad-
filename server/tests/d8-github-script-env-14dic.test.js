@@ -91,13 +91,15 @@ async function correrScript(p, valores) {
   const sustituir = (expr) => {
     const m = expr.match(/^steps\.(\w+)\.outputs\.(\w+)$/);
     if (m) return valores[`${m[1]}.${m[2]}`] ?? '';
+    const n = expr.match(/^needs\.salud\.outputs\.(\w+)$/); // D9: el aviso lee los outputs del job de salud
+    if (n) return valores[`evaluar.${n[1]}`] ?? '';
     if (expr === 'env.ISSUE_TITULO') return 'Titulo';
     if (expr === 'env.ISSUE_LABEL') return 'etiqueta';
     return '';
   };
   const js = p.script.replace(/\$\{\{ *(.+?) *\}\}/g, (_, e) => sustituir(e));
   const env = {};
-  for (const [k, v] of Object.entries(envDe(p.texto))) env[k] = /^(steps|env)\./.test(v) ? sustituir(v) : v;
+  for (const [k, v] of Object.entries(envDe(p.texto))) env[k] = /^(steps|needs|env)\./.test(v) ? sustituir(v) : v;
   const escrito = [];
   const github = { rest: { issues: {
     createLabel: async () => ({}),
