@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.12 — 14/12/2026
+
+- **Piezas internas al día.** Se actualizaron a su última versión menor las librerías con las que el servidor guarda
+  los respaldos y lee su configuración en AWS, limita los intentos de entrada y pone las cabeceras de seguridad. También
+  la que descomprime una pieza del servidor al armarlo, que tenía un arreglo de seguridad pendiente. Para quien usa la
+  plataforma no cambia nada.
+
 ## 1.354.11 — 14/12/2026
 
 - **Gestión de base: cada quien ve solo las cargas de sus clientes.** Quien puede cargar datos (por ejemplo, Reportes)

@@ -26449,3 +26449,19 @@ Hallazgo D9 de la revisión de seguridad del 11/12/2026 (pedido escrito del usua
   - el JS del aviso corrido con un `github` falso: con 0, sin issue; con 1, con el motivo; vacío, «sin veredicto».
 
   Siguen pasando las otras 9 pruebas de workflows: 39 de 40, más 1 saltada aquí por falta de `jq`.
+
+### D11 y D17 (parches) — dependencias menores (14/12/2026, v1.354.12)
+
+Hallazgos D11 y D17 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12).
+
+- **D11:** `tar-fs` 2.1.5 lo usa `prebuild-install` (de `better-sqlite3`) para descomprimir el binario nativo durante
+  `npm ci`. Tenía un salto en la validación de enlaces simbólicos que corrige 2.1.6 («v2 backport», 23/11). Un override
+  `"tar-fs": "^2.1.6"` en `server/package.json` lo deja ahí aunque se regenere el lock (sigue en la 2.x, la que pide
+  `prebuild-install`).
+- **D17, solo parches:** `@aws-sdk/client-s3` y `client-ssm` 3.1185 → 3.1189, `express-rate-limit` 8.7.5 → 8.7.6 y
+  `helmet` 8.3.0 → 8.3.1 (solo achica el paquete). Todos publicados hace 4 días o más. Las versiones mayores
+  (`better-sqlite3` 13, `dotenv` 18, `helmet` 9) y Chart.js quedan para fases aparte, con pruebas; `playwright` 1.66 también,
+  porque exige cambiar el digest de la imagen de `pantallas` en `ci.yml`.
+- **`npm audit`:** 0 antes y 0 después (también con `--omit=dev`).
+- **Pruebas:** nueva `d11-d17-dependencias-14dic`, 2 de 2 fallan con el `main` de antes: el override, `tar-fs` ≥ 2.1.6 en
+  todo el lock, y los mínimos de los parches sin cambiar de versión mayor.
