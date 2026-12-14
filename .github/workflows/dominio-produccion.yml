@@ -96,27 +96,9 @@ jobs:
       # revierte al terminar (paso final, if: always()).
       - name: Abrir SSH (22) para la IP de este runner
         id: fw
-        env:
-          LS_INSTANCE: inconexion-prod
-        run: |
-          set -euo pipefail
-          RUNNER_IP="$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')"
-          echo "IP del runner: $RUNNER_IP"
-          BEFORE="$(aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates' --output json | jq -c .)"
-          { echo 'before<<__FW__'; echo "$BEFORE"; echo '__FW__'; } >> "$GITHUB_OUTPUT"
-          NEW="$(echo "$BEFORE" | jq -c --arg ip "$RUNNER_IP/32" '
-            map({
-              fromPort, toPort, protocol,
-              cidrs: (if (.fromPort == 22 and .protocol == "tcp")
-                        then ((.cidrs // []) + [$ip] | unique)
-                        else (.cidrs // []) end),
-              ipv6Cidrs: (.ipv6Cidrs // []),
-              cidrListAliases: (.cidrListAliases // [])
-            })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: abrir
 
       # ── modo revisar: solo lectura, nada se escribe en la instancia ──
       - name: "Revisar (solo lectura)"
@@ -146,8 +128,14 @@ jobs:
             docker compose exec -T caddy caddy version 2>&1 || echo "(no se pudo obtener: revisar si el servicio caddy esta arriba)"
 
             echo ""
-            echo "### Logs de Caddy (24h) filtrados por $DOMINIO ###"
-            docker compose logs --since 24h caddy 2>/dev/null | grep -F "$DOMINIO" || echo "(sin coincidencias en las ultimas 24h)"
+            # D7: solo conteos. Las lineas crudas de Caddy son sus logs de acceso
+            # en JSON (traen la IP de cada visitante) y el repo es publico. Para
+            # ver el texto, el SSH del navegador de Lightsail.
+            echo "### Logs de Caddy (24h) que mencionan $DOMINIO: solo conteos ###"
+            LOGS_DOM="$(docker compose logs --since 24h caddy 2>/dev/null | grep -F "$DOMINIO")"
+            echo "lineas: $(printf '%s' "$LOGS_DOM" | grep -c .)"
+            echo "certificado obtenido: $(printf '%s' "$LOGS_DOM" | grep -ci 'certificate obtained successfully')"
+            echo "lineas con error: $(printf '%s' "$LOGS_DOM" | grep -ci '"level":"error"')"
 
             echo ""
             echo "### CORS_ORIGIN: fuente y valor ###"
@@ -504,20 +492,7 @@ jobs:
             echo "### Listo. $DOMINIO quitado del Caddyfile y de CORS_ORIGIN. ###"
 
       - name: Cerrar SSH (22) — revertir el firewall al estado previo
-        if: always() && steps.fw.outputs.before != ''
-        env:
-          LS_INSTANCE: inconexion-prod
-          FW_BEFORE: ${{ steps.fw.outputs.before }}
-        run: |
-          set -euo pipefail
-          NEW="$(printf '%s' "$FW_BEFORE" | jq -c '
-            map({ fromPort, toPort, protocol,
-                  cidrs: (.cidrs // []),
-                  ipv6Cidrs: (.ipv6Cidrs // []),
-                  cidrListAliases: (.cidrListAliases // []) })')"
-          aws lightsail put-instance-public-ports \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
-          echo "Puerto 22 tras revertir:"
-          aws lightsail get-instance-port-states \
-            --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
-            --query 'portStates[?fromPort==`22`].cidrs' --output json
+        if: always() && steps.fw.outcome != 'skipped'
+        uses: ./.github/actions/puerto-22  # D7: sin imprimir ninguna IP en el log publico
+        with:
+          accion: cerrar

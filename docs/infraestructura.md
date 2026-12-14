@@ -139,6 +139,28 @@ usaban `appleboy/ssh-action`, que bajaba `drone-ssh` sin comprobar su huella
   desde cualquier otra rama), así que un workflow con AWS falla antes de
   llegar al servidor. La prueba real es la primera corrida desde `main`.
 
+### El puerto 22 en los workflows (revisión D7, 14/12/2026)
+
+El 22 de la instancia solo deja entrar la IP de la oficina. Cada workflow con
+SSH agrega la IP de su runner justo antes de entrar y deja el firewall como
+estaba al final. Lo hace la acción del repo `.github/actions/puerto-22`, con
+`accion: abrir` antes del primer paso SSH y `accion: cerrar` al final, con
+`if: always() && steps.fw.outcome != 'skipped'`.
+
+- **Nunca imprime una IP:** el repo es público y sus logs también. Antes de
+  D7 la IP del runner y la de la oficina salían por cuatro lados: los `echo`,
+  la respuesta de `put-instance-public-ports` (`operationDetails`), el
+  encabezado `env:` del paso de cerrar y el «Puerto 22 tras revertir». Ahora el
+  estado previo va a un archivo del runner, las respuestas de AWS a
+  `/dev/null`, y la IP del runner y las del 22 se enmascaran.
+- **Comprueba al cerrar** que el 22 quedó igual que antes (sin imprimirlo). Si
+  no, el paso falla con «El puerto 22 no quedó igual…»: hay que revisar el
+  firewall en la consola de Lightsail.
+- Los logs de corridas viejas (antes de D7) siguen mostrando esas IPs mientras
+  GitHub los guarde (90 días por defecto); borrarlos lo decide el usuario.
+- Lo comprueba `server/tests/d7-sin-ips-en-logs-14dic.test.js` (en CI también
+  corre la acción con un `aws` falso e IPs inventadas).
+
 ## Seguridad de la instancia (H-08)
 
 H-08 es el hallazgo L-03 de la auditoría de la Fase 151. La instancia usa una **llave fija de AWS** del usuario IAM

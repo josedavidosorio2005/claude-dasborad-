@@ -26369,3 +26369,36 @@ workflows, un PR por hallazgo, probando cada uno desde `main`).
   el texto libre solo llega a ese paso, y el script del paso, corrido con bash, acepta 24, vacío, 1, 9999 y 024, y
   rechaza 0, 10000, -1, 1e3, espacios, saltos de línea, `0x10`, `a[$(…)]`, `` `…` ``, `$(…)` y `24;…` sin ejecutar
   nada ni escribir en `GITHUB_ENV`.
+
+### D7 — ninguna IP en los logs públicos de los workflows (14/12/2026)
+
+Hallazgo D7 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **Lo que salía en los logs (públicos):** la IP del runner y la de la oficina, la única que entra por el 22. Contando
+  en los logs reales de «Salud del servidor» y del deploy del 14/12 (solo el conteo, sin imprimirlas), salían por
+  cuatro lados:
+  - `echo "IP del runner"` y, en el deploy, `echo "Nuevo set"`;
+  - la respuesta de `put-instance-public-ports`, que trae los CIDR en `operationDetails`;
+  - el encabezado `env:` del paso de cerrar, porque el estado previo iba por `FW_BEFORE`;
+  - el «Puerto 22 tras revertir».
+
+  Además, `dominio-produccion.yml` en modo `revisar` imprimía crudos los logs de acceso de Caddy de 24 h, con la IP
+  de cada visitante.
+- **El arreglo:** la acción nueva `.github/actions/puerto-22` (`accion: abrir`/`cerrar`) reemplaza los 18 pasos
+  copiados en los 9 workflows con SSH:
+  - guarda el estado previo en un archivo del runner (no en outputs ni en env);
+  - manda a `/dev/null` las respuestas de AWS;
+  - enmascara la IP del runner y las del 22 (sin comodines);
+  - al cerrar, comprueba sin imprimir nada que el 22 quedó igual que antes, y si no, falla. Si el abrir no alcanzó a
+    guardar el estado, el cerrar no hace nada.
+
+  En `dominio-produccion` (revisar), los logs de Caddy se cambiaron por conteos: líneas, certificado obtenido y errores.
+- **Pruebas:**
+  - Nueva `d7-sin-ips-en-logs-14dic`: 4 de 4 fallan con los workflows de antes. La de comportamiento corre en CI
+    (necesita `jq`) con un `aws` y un `curl` falsos e IPs inventadas (RFC 5737).
+  - En local (WSL, con `jq` de los paquetes de Ubuntu), la misma simulación da las mismas cuentas que los logs
+    reales: antes, salud 3 + 3 y deploy 5 + 3 IPs visibles; después, 0 + 0. El 22 vuelve igual, y fallan bien los
+    casos «AWS no aplica la reversión» (error, sin IPs), «sin estado guardado» (no hace nada) y «checkip roto» (no
+    toca el firewall).
+- **Lo que queda:** los logs de las corridas anteriores siguen mostrando esas IPs mientras GitHub los guarde (90
+  días por defecto). Borrarlos (`gh run delete` o la API de logs) es irreversible: lo decide el usuario.

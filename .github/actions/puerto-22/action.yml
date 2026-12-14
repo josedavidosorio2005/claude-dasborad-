@@ -1,0 +1,113 @@
+# .github/actions/puerto-22/action.yml — revisión de seguridad del 11/12/2026, hallazgo D7 (14/12/2026).
+#
+# Abre el puerto 22 de la instancia de Lightsail solo para la IP de este runner (accion: abrir) y después lo deja
+# exactamente como estaba (accion: cerrar, con `if: always() && steps.<id del abrir>.outcome != 'skipped'`). Es la misma lógica que tenían copiada los 9 workflows
+# con SSH, sin imprimir nunca una IP ni un CIDR: el repo es público y cualquiera lee sus logs, y antes salían ahí la IP
+# del runner y la del operador (la única que entra por SSH), por cuatro lados:
+#  - `echo "IP del runner"` y `echo "Nuevo set"` (deploy.yml);
+#  - la respuesta de `put-instance-public-ports`, que trae los CIDR en `operationDetails`;
+#  - el encabezado `env:` del paso de cerrar, porque el estado previo iba por `FW_BEFORE` (GitHub imprime el env de
+#    cada paso);
+#  - el «Puerto 22 tras revertir», que imprimía los CIDR.
+# Ahora:
+#  - el estado previo va a un archivo del runner ($RUNNER_TEMP), no a un output ni a env;
+#  - las respuestas de AWS van a /dev/null;
+#  - la IP del runner y las que ya tenía el 22 se enmascaran (::add-mask::) por si algo las imprime más adelante;
+#  - al cerrar se comprueba, sin imprimirlas, que el 22 quedó igual que antes (si no, el paso falla). Si el abrir no
+#    llegó a guardar el estado (falló antes de tocar el firewall), el cerrar no hace nada.
+# Sus pasos internos de cerrar usan always(): corren aunque el job ya haya fallado.
+# Necesita AWS_REGION en el entorno y las credenciales de AWS del paso «Autenticar en AWS (OIDC)».
+name: 'Puerto 22 del servidor (abrir para este runner / cerrar)'
+description: 'Abre el 22 de la instancia solo para la IP del runner y lo devuelve a como estaba, sin imprimir IPs (revisión D7).'
+inputs:
+  accion:
+    description: "'abrir' (antes del SSH) o 'cerrar' (al final, con if: always() && steps.<id del abrir>.outcome != 'skipped')."
+    required: true
+  instancia:
+    description: 'Nombre de la instancia de Lightsail.'
+    required: false
+    default: 'inconexion-prod'
+runs:
+  using: composite
+  steps:
+    - name: Abrir el 22 para la IP de este runner
+      if: inputs.accion == 'abrir'
+      shell: bash
+      env:
+        LS_INSTANCE: ${{ inputs.instancia }}
+      run: |
+        set -euo pipefail
+        : "${AWS_REGION:?falta AWS_REGION}"
+        RUNNER_IP="$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')"
+        if ! [[ "$RUNNER_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+          echo "::error::No se pudo leer la IP de este runner."
+          exit 1
+        fi
+        echo "::add-mask::$RUNNER_IP"
+        BEFORE="$(aws lightsail get-instance-port-states \
+          --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
+          --query 'portStates' --output json | jq -c .)"
+        # Las IP que ya tenía el 22 (la del operador) también se enmascaran, con y sin el /NN.
+        while IFS= read -r CIDR; do
+          case "$CIDR" in '' | 0.0.0.0/0 | ::/0) continue ;; esac
+          echo "::add-mask::$CIDR"
+          echo "::add-mask::${CIDR%/*}"
+        done < <(printf '%s' "$BEFORE" | jq -r '.[] | select(.fromPort <= 22 and .toPort >= 22) | ((.cidrs // []) + (.ipv6Cidrs // []))[]')
+        # El estado previo se guarda en un archivo del runner, ANTES de tocar el firewall, para revertirlo tal cual al
+        # final. No va a un output ni a env: GitHub imprime el env de cada paso en el log.
+        printf '%s' "$BEFORE" > "$RUNNER_TEMP/puerto-22-antes.json"
+        # put-instance-public-ports REEMPLAZA todo el set de reglas: se reconstruyen las actuales sin cambios y solo a
+        # la del 22/tcp se le añade la IP del runner.
+        NEW="$(printf '%s' "$BEFORE" | jq -c --arg ip "$RUNNER_IP/32" '
+          map({
+            fromPort, toPort, protocol,
+            cidrs: (if (.fromPort == 22 and .protocol == "tcp")
+                      then ((.cidrs // []) + [$ip] | unique)
+                      else (.cidrs // []) end),
+            ipv6Cidrs: (.ipv6Cidrs // []),
+            cidrListAliases: (.cidrListAliases // [])
+          })')"
+        # La respuesta trae los CIDR en operationDetails: a /dev/null.
+        aws lightsail put-instance-public-ports \
+          --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW" > /dev/null
+        echo "Puerto 22: abierto también para la IP de este runner (no se imprime ninguna IP)."
+
+    - name: Devolver el 22 a como estaba
+      if: always() && inputs.accion == 'cerrar'
+      shell: bash
+      env:
+        LS_INSTANCE: ${{ inputs.instancia }}
+      run: |
+        set -euo pipefail
+        : "${AWS_REGION:?falta AWS_REGION}"
+        ANTES="$RUNNER_TEMP/puerto-22-antes.json"
+        if [ ! -s "$ANTES" ]; then
+          echo "Puerto 22: no se tocó en esta corrida (el abrir falló antes de cambiar el firewall); nada que revertir."
+          exit 0
+        fi
+        NEW="$(jq -c '
+          map({ fromPort, toPort, protocol,
+                cidrs: (.cidrs // []),
+                ipv6Cidrs: (.ipv6Cidrs // []),
+                cidrListAliases: (.cidrListAliases // []) })' "$ANTES")"
+        aws lightsail put-instance-public-ports \
+          --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW" > /dev/null
+        # Comprobar, sin imprimir ninguna IP, que el 22 quedó igual que antes de abrirlo.
+        SOLO_22='[.[] | select(.fromPort <= 22 and .toPort >= 22) | ((.cidrs // []) + (.ipv6Cidrs // []))[]] | sort'
+        DESPUES="$(aws lightsail get-instance-port-states \
+          --region "$AWS_REGION" --instance-name "$LS_INSTANCE" \
+          --query 'portStates' --output json | jq -c "$SOLO_22")"
+        ESPERADO="$(jq -c "$SOLO_22" "$ANTES")"
+        if [ "$DESPUES" != "$ESPERADO" ]; then
+          echo "::error::El puerto 22 no quedó igual que antes de abrirlo: revisar el firewall en la consola de Lightsail."
+          exit 1
+        fi
+        rm -f "$ANTES"
+        echo "Puerto 22 tras revertir: igual que antes ($(printf '%s' "$ESPERADO" | jq 'length') regla(s); no se imprime ninguna IP)."
+
+    - name: Acción desconocida
+      if: always() && inputs.accion != 'abrir' && inputs.accion != 'cerrar'
+      shell: bash
+      run: |
+        echo "::error::puerto-22: «accion» debe ser abrir o cerrar."
+        exit 1
