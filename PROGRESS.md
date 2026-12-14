@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.356.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.357.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1070,6 +1070,7 @@ mismo orden):
 - D4, D5, D6 y D16 — Docker: Caddy y las bases de Node fijadas a versión y digest; límites (app 640 MB y 1 GB con swap, Caddy 256 MB) y endurecimiento en `deploy/docker-compose.override.yml`, que el deploy copia sin tocar el compose de la instancia (respaldo, validación y vuelta al anterior); imagen sin npm ni curl y código de solo lectura (v1.354.13, 2026-12-14)
 - ORLANT de siempre: vuelve «Gestión de la base STA» (`STA_PESTANA_EN_TABLERO_VIEJO = true`), sin quitarla del ORLANT nuevo; pedido de Edwin del 14/12 (v1.355.0, 2026-12-14)
 - ORLANT nuevo: sección «Equidad profesionales» (la misma app de la pestaña de siempre, con `/orlant/equidad/hay` y sus permisos), sin quitarla del ORLANT de siempre; pedido de Edwin del 14/12 (v1.356.0, 2026-12-14)
+- ORLANT nuevo: sin el nombre «ORLANT» junto al logo (el `h2` queda `sr-only` para el nombre accesible de la ventana); pedido de Edwin del 14/12 (v1.357.0, 2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)

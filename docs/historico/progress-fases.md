@@ -26585,3 +26585,13 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Ajustadas `orlant-nuevo-sta-11dic`, `orlant-nuevo-f4` y `orlant-nuevo-visual-10dic`: la lista de secciones suma
     `equidad`.
   - Las 22 pruebas del ORLANT nuevo, de Equidad y de la matriz de acceso pasan: 221 de 221.
+
+## ORLANT nuevo: sin el nombre repetido junto al logo (v1.357.0, 14/12/2026)
+
+- **Pedido de Edwin (reunión del 14/12), transmitido por el usuario:** quitar el nombre que estaba junto al logo, porque
+  quedaba duplicado (el logo ya dice «Orlant»).
+- **Cómo:** `<h2 id="on-title" class="sr-only">ORLANT</h2>` en `public/index.html`. Deja de verse, pero la ventana sigue
+  con nombre accesible (`aria-labelledby="on-title"`, WCAG). El orden del encabezado no cambia: logo, título invisible y
+  «Última actualización».
+- **Prueba:** nueva `orlant-nuevo-sin-nombre-14dic` (2). Antes del cambio falla 1 de 2. `orlant-nuevo-encabezado-11dic`
+  sigue pasando sin cambios.
