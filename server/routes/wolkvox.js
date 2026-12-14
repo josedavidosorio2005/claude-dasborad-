@@ -278,12 +278,20 @@ router.post(
       maxConsultas = Number(b.maxConsultas);
       if (!Number.isInteger(maxConsultas) || maxConsultas < 1 || maxConsultas > wvAuto.MAX_CONSULTAS_POR_CORRIDA) return res.status(400).json({ error: 'maxConsultas debe ser un entero de 1 a ' + wvAuto.MAX_CONSULTAS_POR_CORRIDA, codigo: 'parametro' });
     }
+    // Backfill (autorización escrita del usuario, 14/12/2026): un mes de la lista cerrada D.BACKFILL (anterior al corte)
+    // va por rellenarBackfill: solo las pestañas vacías, solo el administrador completo, sin día ni tanda.
+    const esBackfill = b.dia === undefined && b.desde === undefined && b.hasta === undefined && D.backfillPermitido(dest, b.mes);
+    if (esBackfill && !isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
     const previa = _ultimaEjecucion.get(op);
     const espera = (previa || 0) + esperaDe(dest) - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 60000) + ' min antes de volver a ejecutar', codigo: 'espera' });
     const marca = Date.now();
     _ultimaEjecucion.set(op, marca);
-    const r = await wvAuto.ejecutarAhora({
+    const r = esBackfill ? await wvAuto.rellenarBackfill({
+      db, logEvent, actor: actorLabel(req.actor), modulo, mes: b.mes, destino: dest,
+      fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, leerValor: req.app.locals.wolkvoxValor,
+      dormir: req.app.locals.wolkvoxDormir,
+    }) : await wvAuto.ejecutarAhora({
       db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: mesPedido, desde: b.dia || b.desde, hasta: b.dia || b.hasta, diaPrueba: b.dia, destino: dest,
       fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, leerValor: req.app.locals.wolkvoxValor,
       dormir: req.app.locals.wolkvoxDormir, // Fase N12: en las pruebas, sin esperar los 5 s

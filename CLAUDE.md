@@ -554,6 +554,21 @@ asumir en qué quedó una fase anterior.
     - Solo corre si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese mismo día; lo crea y lo borra el usuario.
     - El programador de las 7:00 sigue apagado.
   - Otro reporte, otra sede o colas nuevas = autorización nueva por escrito.
+- **Excepción escrita (usuario, 14/12/2026, backfill de julio de 2026 con la API):** un administrador completo puede
+  lanzar «Ejecutar ahora» con `mes: 2026-07` (lista cerrada `BACKFILL` en `server/wolkvox-destinos.js`,
+  `rellenarBackfill` en `server/wolkvox-auto.js`) para llenar **julio de 2026**:
+  - **ORLANT real:** Flujo (`skill_1`), Tipificación (`cdr_1`), No conectadas (`cdr_5`), Nivel de servicio de WhatsApp
+    (`skill_10`), WhatsApp (`chat_1`), Ocupación (`agent_1`, 31 consultas) y Ocupación de WhatsApp (`chat_1`).
+  - **Aurora real:** Flujo (`skill_1`), Tipificación (`cdr_1`), Nivel de servicio de WhatsApp (`skill_10`) y WhatsApp
+    (`chat_1`).
+  - **Solo pestañas vacías:** una pestaña con cualquier fila de julio al empezar no se consulta ni se toca, y justo antes
+    de escribir se vuelve a mirar que nadie haya cargado algo a mano. Nunca reemplaza ni modifica una carga manual,
+    tampoco el AHT de un Flujo manual. Sin líneas internas.
+  - **Reglas:** las del destino (5 s entre consultas, al primer 403 se para, respaldo, datos sensibles descartados en
+    memoria, tope de 2.800 al día); exige su interruptor y el módulo en su lista de SSM; una vez por día y módulo. El corte
+    de la consulta automática no cambia (ORLANT desde agosto, Aurora desde diciembre).
+  - **Junio de 2026 de ORLANT no entra:** Wolkvox lo rechaza («Validate dates entered», sondeo del 14/12). Otro mes,
+    módulo o cliente = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
