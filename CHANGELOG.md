@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.357.0 — 14/12/2026
+
+- **ORLANT nuevo: sin el nombre repetido junto al logo.** Pedido de Edwin (reunión del 14/12): arriba a la izquierda
+  queda solo el logo de Orlant (ya dice el nombre) y la «Última actualización».
+
 ## 1.356.0 — 14/12/2026
 
 - **ORLANT nuevo: «Equidad profesionales».** Pedido de Edwin (reunión del 14/12): el ORLANT nuevo tiene una sección
