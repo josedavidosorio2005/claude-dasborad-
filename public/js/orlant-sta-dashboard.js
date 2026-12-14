@@ -82,12 +82,12 @@ function _staResCargar() {
   return apiRequest('GET', '/orlant/sta/resumen').then(function (r) { _staRes.datos = r; return r; });
 }
 
-// 11/12/2026 (pedido de Edwin, OK escrito del usuario): el STA del cliente pasó al ORLANT nuevo (sección «STA»,
-// orlant-nuevo.js) y aquí ya no se destapa la pestaña «Gestión de la base STA». La ven los mismos roles allá (admin
-// completo y SUPERVISOR, CLIENTES_DASH y GERENCIA con ORLANT), y todos ellos tienen el nuevo. No se borra nada: la
-// pestaña sigue en la configuración (oculta, como siempre), con su panel, su exportación y los datos. Para devolverla,
-// poner true aquí. «Gestión STA» (supervisor/admin) y el HTML de Edwin no dependen de esto.
-var STA_PESTANA_EN_TABLERO_VIEJO = false;
+// 11/12/2026 (pedido de Edwin): el STA del cliente pasó al ORLANT nuevo (sección «STA», orlant-nuevo.js) y aquí se
+// dejó de destapar la pestaña «Gestión de la base STA». 14/12/2026 (reunión con Edwin): vuelve a verse también aquí,
+// sin quitarla del nuevo. Se destapa solo si /orlant/sta/hay dice que hay base STA (mismos roles: admin completo y
+// SUPERVISOR, CLIENTES_DASH y GERENCIA con ORLANT). En false se oculta otra vez sin borrar nada. «Gestión STA»
+// (supervisor/admin) y el HTML de Edwin no dependen de esto.
+var STA_PESTANA_EN_TABLERO_VIEJO = true;
 
 // Al abrir el tablero: si la base STA tiene casos, se destapa la pestaña (en memoria).
 // Lentitud 04/12 (parte 2): pregunta solo «¿hay?» (/hay); el resumen se pide al exportar.

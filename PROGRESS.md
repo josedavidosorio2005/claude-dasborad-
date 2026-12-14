@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.354.13` (ver `server/package.json`, expuesta en
+- **Versión**: `1.355.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1068,6 +1068,7 @@ mismo orden):
 - D9 — permisos por job: `salud-servidor` en dos jobs (el que entra al servidor con el rol de AWS, sin issues; el del aviso solo con `issues: write`; sin veredicto cuenta como problema) y en `deploy` el job `vigente` sin el rol de AWS (solo workflows, sin versión de la app, 2026-12-14)
 - D11 y D17 (parches) — tar-fs 2.1.6 por override (salto de enlaces simbólicos al descomprimir el binario de better-sqlite3), AWS SDK 3.1189, express-rate-limit 8.7.6 y helmet 8.3.1; `npm audit` 0 (v1.354.12, 2026-12-14)
 - D4, D5, D6 y D16 — Docker: Caddy y las bases de Node fijadas a versión y digest; límites (app 640 MB y 1 GB con swap, Caddy 256 MB) y endurecimiento en `deploy/docker-compose.override.yml`, que el deploy copia sin tocar el compose de la instancia (respaldo, validación y vuelta al anterior); imagen sin npm ni curl y código de solo lectura (v1.354.13, 2026-12-14)
+- ORLANT de siempre: vuelve «Gestión de la base STA» (`STA_PESTANA_EN_TABLERO_VIEJO = true`), sin quitarla del ORLANT nuevo; pedido de Edwin del 14/12 (v1.355.0, 2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)
