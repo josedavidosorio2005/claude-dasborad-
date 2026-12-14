@@ -26277,3 +26277,31 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   espera de 10 min), `faseAU4` (tokens falsos, para que cada «Ejecutar ahora» consulte y la espera de 2 y 10 min se
   pueda medir) y `faseAUR1` y `hlm-real-api-09dic` (la línea del programador ahora pasa `reloj`). Suite local: 4.205
   de 4.206 sin fallas (1 omitida), `npm audit` sin vulnerabilidades.
+
+## S10 y D13: cargas solo de clientes con acceso y SRI en las librerías (v1.354.11, 14/12/2026)
+
+Hallazgos S10 y D13 de la revisión de seguridad del 11/12/2026 (informe fuera del repo), con la decisión del usuario
+del 14/12.
+
+- **S10** — `GET /dashboard/cargas` (Gestión de base) ya no lista las cargas de los clientes sin acceso para nadie que
+  no sea el administrador completo. Antes, quien tenía `cargarDatos` (Reportes, o Calidad con el permiso) veía la
+  metadata de las cargas de todos los clientes (archivo, quién cargó, periodo, cuántas filas; desde la Fase 81 sin el
+  contenido), a propósito desde la Fase 72; el SUPERVISOR ya iba filtrado desde la Fase 283. Ahora el filtro
+  `clienteAccess` vale para todos menos `isFullAdmin`, que sigue viendo las de todos (las de campañas retiradas, en la
+  lista sin su contenido, como antes). Cierra también el S4 «abierto por diseño» de la revisión del 07/11
+  (`docs/revision-bugs-2026-11-07.md`, que no se reescribe). Prueba nueva
+  `s10-cargas-solo-clientes-con-acceso-14dic` (REPORTES y CALIDAD con `cargarDatos` y solo ORLANT: sin ninguna carga de
+  MOBILIZE, ni con `?cliente=`; las de ORLANT con su contenido; el administrador, todas): falla sin el arreglo. La
+  prueba de la Fase 81 en `dashboard.test.js` cambió a «no aparece» (antes «aparece sin el contenido»).
+- **D13** — `integrity` (sha384, base64) en las 5 etiquetas que cargan algo de `public/js/vendor/`: Chart.js y su
+  plugin de etiquetas en `index.html`, SheetJS y jsPDF en `gestion-humana/inventario.html` y SheetJS en
+  `talento-humano.html`. Los generadores (`scripts/gestion-humana/generar-inventario.js` y `generar-talento-humano.js`)
+  escriben la misma etiqueta; las dos páginas generadas se cambiaron a mano con el mismo texto que escribe su generador
+  (el HTML original de Edwin no está en el repo). Las huellas se calcularon de los blobs de git (los mismos bytes que
+  sirve producción) y la de SheetJS coincide con la que ya usaba `xlsx-perezoso.js`. La reescritura del `?v=` de
+  `index.html` solo toca el `src`, así que el `integrity` llega igual. Prueba nueva `d13-sri-librerias-14dic` (recalcula
+  cada huella y revisa todas las páginas de `public/`, los generadores, `xlsx-perezoso.js` y el `index.html` servido):
+  3 de 4 fallan sin el arreglo. Ajustadas: `faseGH1-talento-humano` y `lentitud2-04dic-xlsx-perezoso` (la etiqueta
+  ahora trae su `integrity`). Comprobado en Chromium local (Playwright): Chart.js, su plugin, SheetJS y jsPDF cargan sin
+  errores y, con la huella alterada en una letra, el navegador no ejecuta Chart.js (error de integrity en consola).
+  `public/js/vendor/README.md` documenta las 4 huellas.

@@ -117,7 +117,9 @@ test('Fase 72 (H1): tener cargarDatos NO da lectura del dashboard de un cliente 
 // actor no tiene cliente_/campana_ -- la UI (cargas.js) nunca lo lee, solo
 // el conteo. Ahora manda `filas:[]` + `filasCount` para esos casos, y el
 // contenido completo solo si el actor SI tiene acceso a ese cliente puntual.
-test('Fase 81: GET /dashboard/cargas no manda el CONTENIDO de un cliente sin cliente_/campana_ (si el conteo)', async () => {
+// Revisión S10 (14/12/2026): antes la carga seguía apareciendo, sin el contenido (metadata global a propósito, Fase
+// 72/81). Ahora, sin acceso al cliente, no aparece en la lista; con acceso, igual que siempre.
+test('Fase 81 / S10: GET /dashboard/cargas no manda nada de un cliente sin cliente_/campana_ (ni la metadata)', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const loader = await makeUser(admin, { rol: 'CALIDAD', perms: { Calidad: true, cargarDatos: true } }); // sin ningun cliente_/campana_
 
@@ -129,10 +131,8 @@ test('Fase 81: GET /dashboard/cargas no manda el CONTENIDO de un cliente sin cli
 
   const sinAcceso = await request(app).get('/api/dashboard/cargas?cliente=' + encodeURIComponent('MOBILIZE')).set(auth(loader.token));
   assert.equal(sinAcceso.status, 200);
-  const fila = sinAcceso.body.find((c) => c.id === c1.body.id);
-  assert.ok(fila, 'la carga debe seguir apareciendo en la lista (metadata global a proposito)');
-  assert.deepEqual(fila.filas, [], 'sin acceso al cliente, el CONTENIDO no debe viajar');
-  assert.equal(fila.filasCount, 1, 'el conteo si debe seguir disponible (para no duplicar cargas)');
+  assert.equal(sinAcceso.body.find((c) => c.id === c1.body.id), undefined, 'sin acceso al cliente, la carga no aparece (S10)');
+  assert.ok(!sinAcceso.body.some((c) => c.cliente === 'MOBILIZE'), 'ninguna carga de MOBILIZE');
 
   // Con acceso al cliente, el contenido completo SI viaja (nada cambia para el flujo normal).
   await request(app).put('/api/users/' + loader.id + '/perms').set(auth(admin)).send({ perms: { Calidad: true, cargarDatos: true, ['campana_MOBILIZE']: true } });

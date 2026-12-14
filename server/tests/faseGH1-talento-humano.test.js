@@ -37,7 +37,8 @@ test('la app generada: sin datos con forma de persona (cédulas, celulares, corr
 });
 
 test('la página: SheetJS de SinCo, sin el de Edwin, sin su «inicio» ni el aviso de vista previa', () => {
-  assert.ok(pagina.includes('<script src="../js/vendor/xlsx-0.20.3.full.min.js"></script>'));
+  // D13 (14/12/2026): con su integrity (sha384), que comprueba d13-sri-librerias-14dic.
+  assert.match(pagina, /<script src="\.\.\/js\/vendor\/xlsx-0\.20\.3\.full\.min\.js" integrity="sha384-[A-Za-z0-9+/=]+"><\/script>/);
   assert.ok(fs.existsSync(path.join(PUB, 'js', 'vendor', 'xlsx-0.20.3.full.min.js')));
   assert.ok(pagina.includes('<script src="talento-humano-api.js"></script>'), 'GH2: el adaptador carga la app');
   assert.ok(pagina.includes('<link rel="stylesheet" href="talento-humano.css">'));

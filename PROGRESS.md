@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.354.10` (ver `server/package.json`, expuesta en
+- **Versión**: `1.354.11` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1060,6 +1060,7 @@ mismo orden):
 - B2 — programador de Wolkvox: corrida o módulo caído queda en «error» con Historial; al arrancar se cierran las corridas huérfanas (v1.354.8, 2026-12-14)
 - B3 — programador de Wolkvox: la franja que llega con un «Ejecutar ahora» en curso corre al liberarse (mismo día) o queda «saltada» en el Historial (v1.354.9, 2026-12-14)
 - B4, B5 y B6 — rutas de Wolkvox: aviso «El módulo X está apagado», sin espera de 10 min si no se consultó nada, tope del día con la hora de cada consulta y «Probar»/diagnósticos con el candado (v1.354.10, 2026-12-14)
+- S10 y D13 — Gestión de base solo con las cargas de los clientes con acceso (sin la metadata de los demás) e `integrity` (SRI sha384) en las librerías de js/vendor/ de index, Inventario y Talento humano (v1.354.11, 2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)

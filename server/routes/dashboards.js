@@ -73,6 +73,9 @@ function clienteAccess(actor, cliente) {
 // puntual; si no, viaja `filas: []` + `filasCount` (mismo conteo, sin el
 // contenido) -- la pantalla de gestion sigue mostrando que existe la
 // carga y cuantas filas trae, pero no fugan datos de otro cliente.
+// Revisión S10 (14/12/2026, decisión del usuario): la vista global se acabó. GET /dashboard/cargas ya no lista las
+// cargas de los clientes sin acceso, ni su metadata; solo el administrador completo ve todas. `incluirFilas` queda
+// para las campañas retiradas, que el administrador sigue viendo en la lista sin su contenido.
 function toCarga(row, incluirFilas = true) {
   const filas = JSON.parse(row.filas || '[]');
   return {
@@ -210,7 +213,11 @@ router.get(
       rows = db.prepare('SELECT * FROM dashboard_cargas ORDER BY cliente, seccion, periodo DESC').all();
     }
     // Fase 283: el supervisor (sin cargarDatos) solo ve las cargas de sus clientes.
-    if (!canLoadData(req.actor)) rows = rows.filter((row) => clienteAccess(req.actor, row.cliente));
+    // Revisión S10 (14/12/2026): ahora también quien tiene cargarDatos (REPORTES, CALIDAD con el permiso…): ve solo las
+    // cargas de los clientes a los que tiene acceso, ni siquiera su metadata (archivo, quién cargó, periodo, filas) de los
+    // demás. El administrador completo sigue viéndolas todas (clienteAccess solo le quita las campañas retiradas, que ya
+    // tampoco se le abren: conserva la metadata de esas como antes, sin el contenido).
+    if (!isFullAdmin(req.actor)) rows = rows.filter((row) => clienteAccess(req.actor, row.cliente));
     res.json(rows.map((row) => toCarga(row, clienteAccess(req.actor, row.cliente))));
   })
 );
@@ -489,7 +496,8 @@ router.delete(
     if (!row) return res.status(404).json({ error: 'Carga no encontrada' });
     // Fase 81 (hallazgo real): a diferencia de GET/POST /dashboard/cargas
     // (deliberadamente globales a cargarDatos, ver el comentario de la
-    // Fase 72 mas arriba), BORRAR nunca estuvo documentado como global -- un
+    // Fase 72 mas arriba; POST se acoto en la Fase 82 y GET en la revisión
+    // S10 del 14/12/2026), BORRAR nunca estuvo documentado como global -- un
     // usuario con cargarDatos pero sin cliente_/campana_ de ESTE cliente
     // podia borrar la carga de otro cliente adivinando/enumerando el id.
     if (!clienteAccess(req.actor, row.cliente)) {
