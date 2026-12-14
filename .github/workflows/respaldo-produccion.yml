@@ -103,12 +103,12 @@ jobs:
       # ── Modo "estado": SOLO LECTURA ──────────────────────────────────────
       - name: 'estado: leer archivos de unidad, timer y ultimo respaldo'
         if: inputs.modo == 'estado'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: false
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set +e
             echo "== Archivos de unidad =="
@@ -177,12 +177,12 @@ jobs:
       # ── Modo "respaldar-ahora": corre el servicio UNA VEZ y verifica ─────
       - name: 'respaldar-ahora: correr el servicio y verificar el respaldo nuevo'
         if: inputs.modo == 'respaldar-ahora'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set -euo pipefail
             echo "== Corriendo inconexion-backup.service =="
@@ -221,13 +221,13 @@ jobs:
       # ── Modo "activar-timer": instala/actualiza unidades + enable --now ──
       - name: 'activar-timer: instalar unidades (si hace falta) y habilitar'
         if: inputs.modo == 'activar-timer'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
-          envs: UNIT_SERVICE_CONTENT,UNIT_TIMER_CONTENT
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
+          variables: UNIT_SERVICE_CONTENT,UNIT_TIMER_CONTENT
           script: |
             set -euo pipefail
             echo "== Instalando/actualizando las 2 unidades desde deploy/ (repo) =="

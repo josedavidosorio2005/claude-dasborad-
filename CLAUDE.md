@@ -70,6 +70,12 @@ asumir en qué quedó una fase anterior.
 - Las acciones de terceros en los workflows van fijadas a SHA (`uses:
   x@<sha-completo>  # vN`, Fase 109) — nunca a un tag mutable (`@v4`). Para
   actualizar una acción: cambiar el SHA y el comentario con la versión.
+- SSH al servidor desde un workflow: solo con `.github/actions/ssh-servidor`
+  (el `ssh` del runner, con la llave del servidor verificada contra el
+  secreto `DEPLOY_SSH_HOST_KEY`; revisión D1/D2, 14/12/2026). Nunca
+  `appleboy/ssh-action` ni otra acción que baje binarios sin comprobar su
+  huella, y nunca `StrictHostKeyChecking=no`, `accept-new` ni `ssh-keyscan`.
+  Ver `docs/infraestructura.md`.
 
 ## Producción
 

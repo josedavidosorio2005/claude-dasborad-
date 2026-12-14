@@ -168,12 +168,12 @@ jobs:
             --region "$AWS_REGION" --instance-name "$LS_INSTANCE" --port-infos "$NEW"
 
       - name: Desplegar en la instancia por SSH
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2  # v1
+        uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          usuario: ${{ secrets.DEPLOY_SSH_USER }}
+          clave: ${{ secrets.DEPLOY_SSH_KEY }}
+          llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
           script: |
             set -euo pipefail
             cd /opt/inconexion
