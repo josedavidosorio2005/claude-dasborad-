@@ -69,6 +69,10 @@ jobs:
             if [ "$CODIGO" = "200" ] && echo "$BODY" | jq -e '.ok == true' >/dev/null 2>&1; then
               OK=1
               VERSION=$(echo "$BODY" | jq -r '.version // "desconocida"')
+              # D8: dato externo -- solo una version con forma de version llega
+              # al log, a los outputs y al issue (nada de saltos de linea, `::`
+              # ni comillas).
+              [[ "$VERSION" =~ ^[0-9][0-9.]{0,19}$ ]] || VERSION="desconocida"
               break
             fi
             echo "Intento $INTENTO/$MAX_INTENTOS: codigo=$CODIGO (todavia no OK)"
@@ -121,15 +125,19 @@ jobs:
         # always(): aunque un paso de medicion se rompa, se evalua igual
         # (una salida vacia cuenta como problema) y se abre el issue.
         if: always()
+        # D8: los outputs entran por env, nunca con ${{ }} dentro de run:.
+        env:
+          DIAS_CERT: ${{ steps.cert.outputs.dias }}
+          HEALTH_OK: ${{ steps.health.outputs.ok }}
+          REDIRIGE: ${{ steps.redirect.outputs.redirige }}
         run: |
           set -uo pipefail
           PROBLEMA=0
           MOTIVOS=""
-          DIAS_CERT="${{ steps.cert.outputs.dias }}"
           [[ "$DIAS_CERT" =~ ^-?[0-9]+$ ]] || DIAS_CERT=-1
-          [ "${{ steps.health.outputs.ok }}" != "1" ] && { PROBLEMA=1; MOTIVOS="$MOTIVOS health"; }
+          [ "$HEALTH_OK" != "1" ] && { PROBLEMA=1; MOTIVOS="$MOTIVOS health"; }
           [ "$DIAS_CERT" -lt 14 ] && { PROBLEMA=1; MOTIVOS="$MOTIVOS certificado(${DIAS_CERT}d)"; }
-          [ "${{ steps.redirect.outputs.redirige }}" != "1" ] && { PROBLEMA=1; MOTIVOS="$MOTIVOS redireccion"; }
+          [ "$REDIRIGE" != "1" ] && { PROBLEMA=1; MOTIVOS="$MOTIVOS redireccion"; }
           echo "problema=$PROBLEMA" >> "$GITHUB_OUTPUT"
           echo "motivos=$MOTIVOS" >> "$GITHUB_OUTPUT"
           echo "Resultado: $([ "$PROBLEMA" = 1 ] && echo "PROBLEMA ($MOTIVOS)" || echo "TODO OK")"
@@ -138,13 +146,16 @@ jobs:
         if: always() && steps.evaluar.outcome == 'success'
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7
         with:
+          # D8: los datos (la version viene de /api/health) entran por env y se
+          # leen con process.env, nunca con ${{ }} dentro del JS; y se validan.
           script: |
-            const problema = '${{ steps.evaluar.outputs.problema }}' === '1';
-            const motivos = '${{ steps.evaluar.outputs.motivos }}'.trim();
-            const estado = '${{ steps.health.outputs.ok }}' === '1' ? 'OK' : 'CAIDO';
-            const tiempoMs = '${{ steps.health.outputs.tiempo_ms }}';
-            const version = '${{ steps.health.outputs.version }}';
-            const diasCert = '${{ steps.cert.outputs.dias }}';
+            const num = (v) => (/^-?[0-9]{1,9}$/.test(v || '') ? v : '?');
+            const problema = process.env.PROBLEMA === '1';
+            const motivos = (process.env.MOTIVOS || '').replace(/[^A-Za-z0-9 ()._-]/g, '').trim();
+            const estado = process.env.HEALTH_OK === '1' ? 'OK' : 'CAIDO';
+            const tiempoMs = num(process.env.TIEMPO_MS);
+            const version = /^[0-9][0-9.]{0,19}$/.test(process.env.VERSION || '') ? process.env.VERSION : 'desconocida';
+            const diasCert = num(process.env.DIAS_CERT);
             const titulo = process.env.ISSUE_TITULO;
             const label = process.env.ISSUE_LABEL;
 
@@ -207,9 +218,17 @@ jobs:
         env:
           ISSUE_TITULO: ${{ env.ISSUE_TITULO }}
           ISSUE_LABEL: ${{ env.ISSUE_LABEL }}
+          PROBLEMA: ${{ steps.evaluar.outputs.problema }}
+          MOTIVOS: ${{ steps.evaluar.outputs.motivos }}
+          HEALTH_OK: ${{ steps.health.outputs.ok }}
+          TIEMPO_MS: ${{ steps.health.outputs.tiempo_ms }}
+          VERSION: ${{ steps.health.outputs.version }}
+          DIAS_CERT: ${{ steps.cert.outputs.dias }}
 
       - name: Fallar el job si hay un problema (dispara el correo de GitHub)
         if: always() && steps.evaluar.outputs.problema == '1'
+        env:
+          MOTIVOS: ${{ steps.evaluar.outputs.motivos }}
         run: |
-          echo "::error::Produccion con problemas: ${{ steps.evaluar.outputs.motivos }}"
+          echo "::error::Produccion con problemas: ${MOTIVOS//[^A-Za-z0-9 ()._-]/}"
           exit 1

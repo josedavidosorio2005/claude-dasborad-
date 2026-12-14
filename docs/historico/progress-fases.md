@@ -26402,3 +26402,23 @@ Hallazgo D7 de la revisión de seguridad del 11/12/2026 (pedido escrito del usua
     toca el firewall).
 - **Lo que queda:** los logs de las corridas anteriores siguen mostrando esas IPs mientras GitHub los guarde (90
   días por defecto). Borrarlos (`gh run delete` o la API de logs) es irreversible: lo decide el usuario.
+
+### D8 — datos de afuera por `env:` en `github-script` (14/12/2026)
+
+Hallazgo D8 de la revisión de seguridad del 11/12/2026 (pedido escrito del usuario del 14/12, un PR por hallazgo).
+
+- **El problema:** `monitor-produccion.yml` y `salud-servidor.yml` pegaban datos de afuera dentro del JS de
+  `github-script` con `${{ }}`, en jobs con `issues: write`: la versión que devuelve `/api/health` y lo que manda el
+  servidor por SSH (resumen y motivos). GitHub sustituye `${{ }}` como texto antes de correr el JS, así que un
+  servidor comprometido podía cerrar la comilla y correr JS con el token del job (crear o editar issues). Lo mismo
+  en el `echo "::error::…"` del paso que hace fallar el job (shell).
+- **El arreglo:**
+  - Los datos entran por `env:` y el JS los lee con `process.env` (texto, nunca código); los `run:` usan variables.
+  - El monitor valida la versión (`^[0-9][0-9.]{0,19}$`, si no «desconocida») en el origen y otra vez en el JS.
+  - Salud limpia cada valor del servidor a letras, números y unos pocos signos (máximo 40 caracteres) antes de
+    usarlo, y el bloque `resumen` usa un delimitador al azar.
+- **Pruebas:** nueva `d8-github-script-env-14dic`, 6 de 6 fallan con los workflows de antes. Corre el JS de los dos
+  `github-script` con un `github` falso, emulando cómo GitHub sustituye `${{ }}`, con valores maliciosos (comilla,
+  comilla invertida y `${…}`). Antes, el de la comilla se ejecutaba en los dos; ahora no se ejecuta nada y el issue
+  sale limpio. También corre «Evaluar umbrales» con bash y un servidor que manda signos de código y 80 caracteres:
+  quedan limpios y cortados, y solo salen las claves `problema`, `motivos` y `resumen`.
