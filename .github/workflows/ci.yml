@@ -161,12 +161,17 @@ jobs:
           # las entregue (2 intentos cada una), en este orden: Docker Hub con
           # sesion (solo si existen los secretos), mirror.gcr.io, ECR Public y
           # Docker Hub anonimo. El Dockerfile no cambia: solo NODE_REGISTRY.
+          # Revision D5 (14/12/2026): las 2 bases van fijadas a version y digest
+          # en las lineas FROM de server/Dockerfile; se leen de ahi y se bajan
+          # por digest (el mismo en los 3 registros).
+          BASES="$(sed -nE 's|^FROM \$\{NODE_REGISTRY\}/(node:[^ ]+@sha256:[0-9a-f]{64}) AS .*|\1|p' server/Dockerfile)"
+          if [ "$(printf '%s\n' "$BASES" | grep -c .)" != 2 ]; then echo "::error::server/Dockerfile debe tener 2 FROM de node fijados a version y digest"; exit 1; fi
           CANDIDATOS="mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library"
           if [ "$HAY_DOCKERHUB" = "true" ]; then CANDIDATOS="docker.io/library mirror.gcr.io/library public.ecr.aws/docker/library"; fi
           NODE_REGISTRY=""
           for REG in $CANDIDATOS; do
             TODAS=1
-            for IMG in node:24-bookworm node:24-bookworm-slim; do
+            for IMG in $BASES; do
               BAJO=0
               for INTENTO in 1 2; do
                 if docker pull -q "$REG/$IMG" > /dev/null 2>&1; then BAJO=1; break; fi
@@ -179,22 +184,45 @@ jobs:
           done
           if [ -z "$NODE_REGISTRY" ]; then echo "::error::Ningun registro entrego las 2 imagenes base de node"; exit 1; fi
           echo "Registro de la imagen base: $NODE_REGISTRY"
-          for IMG in node:24-bookworm node:24-bookworm-slim; do
-            echo "  $IMG -> $(docker image inspect --format '{{index .RepoDigests 0}}' "$NODE_REGISTRY/$IMG")"
-          done
+          for IMG in $BASES; do echo "  $IMG"; done
           docker build --build-arg NODE_REGISTRY="$NODE_REGISTRY" -f server/Dockerfile -t inconexion:ci .
+      - name: Imagen final sin herramientas de mas y con el codigo de solo lectura (D16)
+        run: |
+          docker run --rm inconexion:ci sh -c '
+            set -e
+            for b in curl npm npx corepack yarn yarnpkg; do
+              if command -v "$b" > /dev/null 2>&1; then echo "::error::La imagen trae $b"; exit 1; fi
+            done
+            if touch /app/server/server.js 2> /dev/null || touch /app/server/nuevo 2> /dev/null; then
+              echo "::error::El usuario node puede escribir en el codigo"; exit 1
+            fi
+            touch /app/server/data/prueba && touch /tmp/prueba
+            echo "D16 OK: sin curl ni npm, codigo de solo lectura, data/ y /tmp escribibles"'
+
       - name: Smoke test del contenedor (arranca y responde /api/health)
         run: |
           HASH=$(docker run --rm inconexion:ci node -e "console.log(require('bcryptjs').hashSync('ci-smoke',10))")
           SECRET=$(head -c 48 /dev/urandom | base64 | tr -dc a-zA-Z0-9 | head -c 48)
+          # Revision D6: los mismos limites y el mismo endurecimiento de la app en
+          # deploy/docker-compose.override.yml (una prueba exige que coincidan);
+          # el healthcheck de la imagen (D16, con node) cada 3 s.
           docker run -d --name inconexion-ci -p 3000:3000 \
+            --memory 640m --memory-swap 1g --cap-drop ALL --security-opt no-new-privileges:true \
+            --health-interval 3s -e NODE_OPTIONS=--max-old-space-size=448 \
             -e NODE_ENV=production \
             -e JWT_SECRET="$SECRET" \
             -e MASTER_ADMIN_PASSWORD_HASH="$HASH" \
             -e CORS_ORIGIN=https://example.com \
             inconexion:ci
           for i in $(seq 1 20); do
-            if curl -fsS http://localhost:3000/api/health; then echo; echo "OK"; exit 0; fi
+            if curl -fsS http://localhost:3000/api/health; then echo; echo "OK"; break; fi
+            if [ "$i" = 20 ]; then echo "El contenedor no respondio a /api/health"; docker logs inconexion-ci; exit 1; fi
             sleep 3
           done
-          echo "El contenedor no respondio a /api/health"; docker logs inconexion-ci; exit 1
+          for i in $(seq 1 20); do
+            ESTADO="$(docker inspect -f '{{.State.Health.Status}}' inconexion-ci)"
+            if [ "$ESTADO" = healthy ]; then break; fi
+            sleep 2
+          done
+          echo "Healthcheck de la imagen (node): $ESTADO"
+          [ "$ESTADO" = healthy ] || { echo "::error::El HEALTHCHECK de la imagen no quedo en healthy"; exit 1; }

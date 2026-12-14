@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.13 — 14/12/2026
+
+- **Servidor más protegido por dentro.** Para quien usa la plataforma no cambia nada; por dentro:
+  - las piezas con las que se arma el servidor (la base de Node y Caddy, el que pone el candado HTTPS) ya no se
+    actualizan solas en cada despliegue: quedan fijas y se actualizan a propósito, probadas antes;
+  - el servidor tiene un tope de memoria: si algún día se pasara, se reinicia solo sin tumbar el resto de la máquina;
+  - el programa del servidor ya no se puede modificar desde adentro mientras corre, y se le quitaron herramientas que
+    no usaba.
+
 ## 1.354.12 — 14/12/2026
 
 - **Piezas internas al día.** Se actualizaron a su última versión menor las librerías con las que el servidor guarda
