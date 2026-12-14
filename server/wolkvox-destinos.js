@@ -255,4 +255,52 @@ function flujoConCargaManual(db, mes, archivoApi) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') <> ?").get(CAMPANA_REAL, mes, archivoApi).n > 0;
 }
 
-module.exports = { CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+// ── Backfill de meses anteriores al corte (autorización escrita del usuario, 14/12/2026) ──
+// LISTA CERRADA: solo «Ejecutar ahora» de un administrador, solo estos meses y módulos, y SOLO las pestañas que no
+// tienen ninguna fila de ese mes al empezar (y sin filas cargadas a mano justo antes de escribir). Nunca reemplaza ni
+// modifica una carga manual. Ampliarla = autorización nueva por escrito. Junio de 2026 de ORLANT: Wolkvox lo rechaza
+// («Validate dates entered», sondeo del 14/12); julio de Aurora respondió 200 (sondeo del 14/12).
+const BACKFILL = Object.freeze({
+  orlant_real: Object.freeze({ '2026-07': Object.freeze(['flujo', 'cdr', 'no_conectadas', 'whatsapp_nivel', 'whatsapp', 'ocupacion', 'ocupacion_whatsapp']) }),
+  aurora_real: Object.freeze({ '2026-07': Object.freeze(['flujo', 'cdr', 'whatsapp_nivel', 'whatsapp']) }),
+});
+// Pestaña -> tablas donde se mira si la campaña ya tiene datos de ese mes (columna de fecha y filtro).
+const _T = (tabla, col, extra) => Object.freeze({ tabla, col: col || 'fecha', extra: extra || '' });
+const TABLAS_BACKFILL = Object.freeze({
+  flujo: [_T('calidad_nivel_servicio_diario')],
+  cdr: [_T('tipificaciones', 'fecha', " AND canal = 'LLAMADAS'")],
+  no_conectadas: [_T('llamadas_no_conectadas')],
+  whatsapp_nivel: [_T('whatsapp_tiempos')],
+  whatsapp: [_T('trafico_whatsapp', 'fechaInicio'), _T('tipificaciones', 'fecha', " AND canal = 'WHATSAPP'")],
+  ocupacion: [_T('wolkvox_ocupacion')],
+  ocupacion_whatsapp: [_T('wolkvox_ocupacion_chats', 'cierre')],
+});
+function _backfillDe(dest) { try { return BACKFILL[destino(dest).clave] || null; } catch (e) { return null; } }
+// ¿Ese mes (y ese módulo, si se da) está en la lista de backfill del destino?
+function backfillPermitido(dest, mes, modulo) {
+  const m = _backfillDe(dest);
+  return !!(m && typeof mes === 'string' && Object.prototype.hasOwnProperty.call(m, mes) && (modulo === undefined || m[mes].includes(modulo)));
+}
+function modulosBackfill(dest, mes) { return backfillPermitido(dest, mes) ? _backfillDe(dest)[mes].slice() : []; }
+// Filas que la campaña YA tiene de ese mes en las tablas de esa pestaña (0 = vacía). `soloManual`: solo las que no
+// escribió la API (para volver a mirar justo antes de escribir, sin contar lo que esta misma corrida ya trajo).
+function filasEnBackfill(db, dest, mes, modulo, o) {
+  if (!backfillPermitido(dest, mes) || !Object.prototype.hasOwnProperty.call(TABLAS_BACKFILL, modulo)) throw new Error('Backfill no permitido');
+  const d = destino(dest);
+  const manual = o && o.soloManual ? " AND COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%'" : '';
+  let n = 0;
+  for (const t of TABLAS_BACKFILL[modulo]) {
+    try {
+      n += db.prepare('SELECT COUNT(*) n FROM ' + t.tabla + ' WHERE campana = ? AND substr(' + t.col + ', 1, 7) = ?' + t.extra + manual).get(d.campana, mes).n;
+    } catch (e) {
+      if (!/no such table/i.test(String(e && e.message))) throw e; // una tabla que aún no existe = vacía
+    }
+  }
+  return n;
+}
+// ¿El Flujo de esa campaña y mes tiene filas que no vinieron de la API? (para no tocar el AHT de una carga manual)
+function flujoManualEn(db, campana, mes) {
+  return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%'").get(campana, mes).n > 0;
+}
+
+module.exports = { BACKFILL, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

@@ -132,6 +132,12 @@ function planDiaPrueba(dest, dia, ahora) {
   return p.length ? p : null;
 }
 function planDe(opts) {
+  // Backfill (autorización escrita del usuario, 14/12/2026): un mes de la lista cerrada D.BACKFILL, completo, sin el
+  // corte del destino (es un mes anterior). Solo si (destino, mes, módulo) está en la lista.
+  if (opts && opts.backfill) {
+    if (!D.backfillPermitido(opts.destino, opts.mes, opts.backfill)) return [];
+    return planMes(opts.mes, opts.ahora) || [];
+  }
   // Fase A30: hueco del real (lista cerrada HUECOS_REAL): el mes pedido completo, solo para el real y
   // solo si (mes, pestaña) está en la lista. No pasa por el corte de 2026-11 (es un mes anterior).
   if (opts && opts.huecoReal) {
@@ -417,7 +423,7 @@ async function _correrUnaVez(opts, ctx) {
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
 
-  const meses = planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
+  const meses = planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, backfill: opts.backfill, programada: opts.programada });
   const necesarias = meses.reduce((n, m) => n + m.dias.length, 0);
   if (!necesarias) { res.estado = 'omitida'; return terminar(); }
   const maximo = Math.min(MAX_CONSULTAS_POR_CORRIDA, Number.isInteger(opts.maxConsultas) && opts.maxConsultas > 0 ? opts.maxConsultas : MAX_CONSULTAS_POR_CORRIDA);
@@ -524,11 +530,17 @@ async function _correrUnaVez(opts, ctx) {
       const ya = D.filasEnHueco(db, mes, 'flujo');
       if (ya) { res.meses.push({ mes, estado: 'con_datos' }); partes.push(mes + ': ya tiene ' + ya + ' filas (carga), no se toca'); continue; }
     }
+    if (opts.backfill) { // Backfill (14/12/2026): lo mismo, solo con filas cargadas a mano
+      const ya = D.filasEnBackfill(db, dest, mes, 'flujo', { soloManual: true });
+      if (ya) { res.meses.push({ mes, estado: 'con_datos' }); partes.push(mes + ': ya tiene ' + ya + ' filas cargadas a mano, no se toca'); continue; }
+    }
     // Fase AU11 (usuario, 30/11/2026): en la réplica de Aurora la espera es el ASA de skill_1 sin decimales (truncado),
     // como la Aurora real (114 de 114 días iguales en jul–nov). Sin ASA, la espera queda como estaba (nunca inventada).
     if (dest.esperaDesdeAsa) for (const f of v.filas) if (Number.isFinite(f.asaSegundos)) f.waitTimeSegundos = Math.floor(f.asaSegundos);
     // Fase N16: en el ORLANT real solo se reemplazan las filas de las skills de Edwin (las demás quedan como estaban).
     const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora; HLM: solo su sede
+    // Backfill: el WhatsApp de skill_1 completa el Tráfico de WhatsApp; con Tráfico cargado a mano, no se toca.
+    if (filasWa && opts.backfill && D.filasEnBackfill(db, dest, mes, 'whatsapp', { soloManual: true })) { filasWa = null; partes.push(mes + ': WhatsApp de skill_1 sin guardar (el Tráfico de WhatsApp tiene carga manual)'); }
     if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
       const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
       partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
@@ -885,6 +897,63 @@ async function rellenarHuecoReal(opts) {
   }
 }
 
+// ── Backfill de meses anteriores al corte (autorización escrita del usuario, 14/12/2026) ──
+// Solo «Ejecutar ahora» de un administrador, solo (destino, mes, módulo) de la lista cerrada D.BACKFILL, y solo las
+// pestañas SIN ninguna fila de ese mes al empezar (foto inicial); justo antes de escribir se vuelve a mirar que nadie
+// haya cargado algo a mano. Exige el interruptor del destino y que el módulo esté en su lista de SSM (como «Ejecutar
+// ahora»). Una vez por día y módulo (franja «backfill AAAA-MM <hoy> …»). 5 s entre consultas, al primer error se para,
+// respaldo, datos sensibles descartados en memoria y tope del día: los de siempre. Sin líneas internas.
+async function rellenarBackfill(opts) {
+  if (_enCurso) return { estado: 'ocupada' };
+  _enCurso = true;
+  try {
+    const { db, mes } = opts;
+    const env = opts.env || process.env;
+    const dest = D.destino(opts.destino);
+    if (!D.backfillPermitido(dest, mes) || !planMes(mes, opts.ahora)) return { estado: 'no_permitido' };
+    const todos = D.modulosBackfill(dest, mes);
+    const pedidos = !opts.modulo || opts.modulo === 'todos' ? todos : todos.includes(opts.modulo) ? [opts.modulo] : null;
+    if (!pedidos) return { estado: 'no_permitido' };
+    if (dest.pararEn403 && hubo403Hoy(db, dest, opts.ahora)) return { estado: 'bloqueada_403' };
+    let activo = false, valor;
+    try { activo = (await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor)) === true; } catch (e) { return { estado: 'sin_interruptor' }; }
+    if (!activo) return { estado: 'apagada' };
+    try { valor = await (opts.leerValor || leerValor)(env, dest.modulos); } catch (e) { return { estado: 'sin_interruptor' }; }
+    const M = require('./wolkvox-modulos');
+    const lista = M.modulosDe(valor);
+    const encendido = (n) => (n === 'flujo' ? D.flujoEnLista(dest, valor) : lista.includes((M.MODULOS[n] && M.MODULOS[n].conModulo) || n));
+    const orden = ['flujo'].concat(Object.keys(M.MODULOS)).filter((n) => pedidos.includes(n));
+    const conDatos = {};
+    for (const n of orden) conDatos[n] = D.filasEnBackfill(db, dest, mes, n); // foto inicial: con cualquier fila, no se toca
+    const etiqueta = 'Backfill (mes ' + mes + ')';
+    const franja = 'backfill ' + mes + ' ' + fechaLimitesHoyColombia(opts.ahora) + dest.sufijoFranja;
+    const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+    const out = { estado: 'ok', consultas: 0, partes: [] };
+    let previo = false;
+    for (const nombre of orden) {
+      if (conDatos[nombre]) {
+        out.partes.push({ modulo: nombre, estado: 'con_datos', consultas: 0, filas: conDatos[nombre] });
+        _logHistorial(opts.logEvent, etiqueta + ' · ' + dest.campana + ' · ' + nombre + ' · ya tiene ' + conDatos[nombre] + ' filas de ' + mes + ', no se toca · 0 consultas', opts.actor);
+        continue;
+      }
+      if (!encendido(nombre)) { out.partes.push({ modulo: nombre, estado: 'apagado', consultas: 0 }); continue; }
+      if (previo && dest.esperaEntreConsultasMs) await dormir(dest.esperaEntreConsultasMs);
+      previo = true;
+      const base = { db, env, ahora: opts.ahora, reloj: opts.reloj, mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, backfill: nombre, dormir: opts.dormir };
+      const r = nombre === 'flujo'
+        ? await correrUnaVez(Object.assign({ franja: franja + ' flujo' }, base))
+        : await M.correrModulo(nombre, Object.assign({ franja }, base));
+      out.consultas += r.consultas || 0;
+      out.partes.push({ modulo: nombre, estado: r.estado, consultas: r.consultas || 0, meses: r.meses, error: r.error || null, detalle: r.detalle });
+      if (r.estado !== 'ok' && r.estado !== 'ya_corrida') { out.estado = out.partes.some((p) => p.estado === 'ok') ? 'parcial' : r.estado; out.error = r.error || r.estado; break; }
+    }
+    out.detalle = out.partes.map((p) => p.modulo + ': ' + p.estado).join(' · ');
+    return out;
+  } finally {
+    _enCurso = false;
+  }
+}
+
 // Para /wolkvox/estado (solo admin): horarios, interruptor al arrancar y la última corrida DEL DESTINO.
 // Fase W10: siempre de un destino (el MOBILIZE real o una réplica); sin destino, D.destino lanza.
 function estado(db, env, destino) {
@@ -906,7 +975,7 @@ module.exports = {
   OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
-  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, correrReplicaOrlant, correrReplicaInterna,
+  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, correrReplicaOrlant, correrReplicaInterna,
   cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
   relojDe, enCurso, // B6a y B6b (14/12/2026)
 };

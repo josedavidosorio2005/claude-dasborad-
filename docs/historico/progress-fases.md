@@ -26636,3 +26636,22 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     imprime nada.
   - `d1-d2`, `d7` y `d9` siguen pasando.
 - **Sin cambio de versión:** solo toca `.github`, como D3, D7, D8 y D9.
+
+## Backfill de julio de 2026 con la API: ORLANT y Aurora reales (v1.359.0, 14/12/2026)
+
+- Autorización escrita del usuario (14/12/2026), anotada en `CLAUDE.md`. Sondeos del mismo día (1 consulta de `cdr_1`
+  cada uno, con «Probar»): julio de 2026 en Aurora respondió 200 y junio de 2026 en ORLANT respondió 404 «Validate dates
+  entered». Junio queda fuera de la lista.
+- Lista cerrada `BACKFILL` (`server/wolkvox-destinos.js`): julio de 2026, ORLANT real (flujo, cdr, no_conectadas,
+  whatsapp_nivel, whatsapp, ocupacion, ocupacion_whatsapp) y Aurora real (flujo, cdr, whatsapp_nivel, whatsapp).
+- `rellenarBackfill` (`server/wolkvox-auto.js`), desde «Ejecutar ahora» con `mes: 2026-07` y solo el administrador
+  completo:
+  - una foto inicial por pestaña: con cualquier fila de julio, no se consulta ni se toca (queda en el Historial);
+  - justo antes de escribir se vuelve a mirar que no haya filas cargadas a mano;
+  - el AHT desde `cdr_1` nunca se escribe sobre un Flujo manual, y el WhatsApp de `skill_1` no completa un Tráfico
+    manual; sin líneas internas;
+  - exige el interruptor y el módulo en la lista de SSM, una vez por día y módulo, con las reglas de siempre.
+- El corte de la consulta automática no cambia (ORLANT desde agosto, Aurora desde diciembre).
+- Consultas de un mes vacío: ORLANT 97 (31 `skill_1`, 31 `cdr_1`, 1 `cdr_5`, 1 `skill_10`, 2 `chat_1`, 31 `agent_1`);
+  Aurora 38 (31 `skill_1`, 5 `cdr_1`, 1 `skill_10`, 1 `chat_1`).
+- Prueba nueva `backfill-julio-14dic`: 6 de 6 fallan sin el cambio. Wolkvox falso, datos inventados.

@@ -91,6 +91,13 @@ function _auto() { return require('./wolkvox-auto'); } // carga perezosa (wolkvo
 // Fase A30: en un hueco del real, se vuelve a mirar JUSTO antes de escribir (sin await de por medio). Si
 // la pestaña ya tiene filas en el mes (alguien cargó algo mientras se consultaba), no se toca.
 function _huecoOcupado(opts, mes, partes, res) {
+  if (opts.backfill) { // Backfill (14/12/2026): no se toca si alguien cargó algo a mano en ese mes mientras se consultaba
+    const yaB = D.filasEnBackfill(opts.db, opts.destino, mes, opts.backfill, { soloManual: true });
+    if (!yaB) return false;
+    res.meses.push({ mes, estado: 'con_datos' });
+    partes.push(mes + ': ya tiene ' + yaB + ' filas cargadas a mano, no se toca');
+    return true;
+  }
   if (!opts.huecoReal) return false;
   const ya = D.filasEnHueco(opts.db, mes, opts.huecoReal);
   if (!ya) return false;
@@ -585,7 +592,9 @@ async function correrCdr(opts, partes, res) {
     // Fase AU12 (decisión escrita del usuario, 30/11/2026): en la réplica de Aurora el AHT del Flujo sale de este
     // mismo cdr_1 (promedio de time_seg de las de entrada contestadas, todas las del día, sin sumar constantes),
     // antes del filtro de agentes. Solo números; el resto de los datos crudos no se guarda.
-    if (dest.ahtDesdeCdr) {
+    // Backfill (14/12/2026): el AHT nunca se escribe sobre un Flujo cargado a mano.
+    if (dest.ahtDesdeCdr && opts.backfill && D.flujoManualEn(opts.db, opts.campana, mes)) partes.push(mes + ': AHT sin cambios (el Flujo del mes tiene carga manual)');
+    else if (dest.ahtDesdeCdr) {
       const skillsF = (dest.filtros && dest.filtros.flujoSkills) || [];
       // Fase N12: ORLANT (ahtPorSkill), el promedio de cada día y skill va a la fila de esa skill en el Flujo.
       const ax = dest.ahtPorSkill ? ahtDesdeCdr(data, mes, null, true) : ahtDesdeCdr(data, mes, skillsF);
@@ -860,7 +869,7 @@ async function correrWhatsapp(opts, partes, res) {
     // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR WhatsApp de la Aurora real con esta MISMA descarga de
     // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
     if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'whatsapp', { mes, dias, data, quien: QUIEN }));
-    if (dest.modulosPermitidos && dest.modulosPermitidos.includes('ocupacion_whatsapp')) partes.push(guardarOcupacionWhatsapp(opts, data, mes, rg).texto); // ORLANT real: con esta MISMA descarga
+    if (dest.modulosPermitidos && dest.modulosPermitidos.includes('ocupacion_whatsapp') && !opts.backfill) partes.push(guardarOcupacionWhatsapp(opts, data, mes, rg).texto); // ORLANT real: con esta MISMA descarga
     if (dest.sedeHlm) { // HLM real (09/12/2026): solo los chats de las colas de WhatsApp de la sede (por skill_id)
       const H = require('./wolkvox-hlm');
       const cod = H.codigos(dest, 'whatsapp');
@@ -902,6 +911,7 @@ async function correrWhatsapp(opts, partes, res) {
       h.trafico = h.trafico.filter((t) => dentro(t.fechaInicio)); h.tiempos = h.tiempos.filter((t) => dentro(t[1]));
     }
     if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); continue; }
+    if (_huecoOcupado(opts, mes, partes, res)) continue; // Backfill (14/12/2026)
     let wT = { insertadas: 0, borradas: 0 }, wTi = { insertadas: 0, borradas: 0 }, wTip = null;
     const tipFilas = tipAu ? tipificacionChatsMes(tipAu.hoja, mes) : null;
     if (tipFilas && tipFilas.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(tipFilas.error).slice(0, 120) + '), sin cambios'); return; }
@@ -1024,6 +1034,7 @@ async function correrWhatsappNivel(opts, partes, res) {
     const filas = t.filas.filter((f) => f[1] >= rg.desde && f[1] <= rg.hasta);
     const fuera = t.filas.length - filas.length;
     if (!filas.length) { partes.push(mes + ': ninguna contestada de WhatsApp (' + t.otras + ' de otros skills, ' + t.sinDato + ' sin fecha o ANSWER_TIME), sin cambios'); continue; }
+    if (_huecoOcupado(opts, mes, partes, res)) continue; // Backfill (14/12/2026)
     // Fase N16: solo se reemplazan las colas de nivel de servicio (WHATSAPP sin Confirmaciones); las demás, intactas.
     const w = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: rg.desde, hasta: rg.hasta, soloSkill: colaHlm || dest.colasPropiasWa || dest.colaNivelWa }); // Fase AU16: Aurora, sus 3 colas; HLM: las de la sede
     res.meses.push({ mes, filas: w.insertadas, reemplazadas: w.borradas });
@@ -1059,6 +1070,7 @@ async function correrOcupacionWhatsapp(opts, partes, res) {
     const { mes, dias } = entrada;
     res.consultas++;
     const { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
+    if (_huecoOcupado(opts, mes, partes, res)) continue; // Backfill (14/12/2026)
     const g = guardarOcupacionWhatsapp(opts, data, mes, _auto().rangoEscritura(entrada));
     partes.push(g.texto);
     if (g.error) { res.estado = 'error'; res.error = g.error; return; }
@@ -1161,13 +1173,13 @@ async function _correrModulo(nombre, opts, ctx) {
   const OPERACION = dest.operacion; // Fase N5: del destino
   const cred = opts.credenciales || wv.credenciales(OPERACION, env);
   if (!cred) { res.estado = 'omitida'; partes.push('falta el token o el servidor de Wolkvox'); return terminar(); }
-  const meses = A.planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, programada: opts.programada });
+  const meses = A.planDe({ mes: opts.mes, desde: opts.desde, hasta: opts.hasta, ahora, destino: dest, huecoReal: opts.huecoReal, backfill: opts.backfill, programada: opts.programada });
   if (!meses.length) { res.estado = 'omitida'; partes.push(opts.mes ? 'mes no válido (' + String(opts.mes).slice(0, 7) + ')' : 'nada que pedir'); return terminar(); }
   // Fase AU9: en Aurora, flujo_hora pide un día por consulta (hasta 31 por mes).
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
+    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, backfill: opts.backfill, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';

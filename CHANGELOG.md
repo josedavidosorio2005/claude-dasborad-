@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.359.0 — 14/12/2026
+
+- **Wolkvox: julio de 2026 de ORLANT y de la Clínica Aurora se puede traer con «Ejecutar ahora».** Solo llena las
+  pestañas de julio que están vacías; lo que ya se cargó a mano en julio no se toca. Junio no se puede: Wolkvox ya no
+  lo entrega. La carga automática de cada día no cambia.
+
 ## 1.358.0 — 14/12/2026
 
 - **ORLANT nuevo: el menú de la izquierda se puede ocultar y volver a mostrar.** Pedido de Edwin (reunión del 14/12),
