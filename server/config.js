@@ -61,6 +61,9 @@ const schema = z
       ),
 
     JWT_EXPIRES_IN: z.string().min(1).default('8h'),
+    // Revisión de seguridad S5 (14/12/2026): tope absoluto de una sesión desde el inicio de sesión. Renovar
+    // (/auth/renovar) no lo pasa; después hay que volver a escribir la contraseña.
+    SESION_MAX_HORAS: z.coerce.number().positive().max(72).default(12),
 
     MASTER_ADMIN_USER: z.string().min(1).default('admin'),
 
@@ -180,6 +183,7 @@ const config = Object.freeze({
 
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
+  sesionMaxHoras: env.SESION_MAX_HORAS,
 
   masterAdminUser: env.MASTER_ADMIN_USER,
   masterAdminPasswordHash: env.MASTER_ADMIN_PASSWORD_HASH,

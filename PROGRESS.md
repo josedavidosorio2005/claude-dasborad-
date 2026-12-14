@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.354.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.354.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
@@ -1053,6 +1053,7 @@ mismo orden):
 - Seguridad S3 — «Equidad profesionales» de ORLANT: GERENCIA solo con acceso a ORLANT (v1.354.1, 2026-12-14)
 - Seguridad S2 — gestión de usuarios delegada: solo roles delegados (`role_<ROL>`) y permisos propios; GESTION_HUMANA, SISTEMAS y REPORTES solo el admin (v1.354.2, 2026-12-14)
 - Seguridad S4 — Centro de cargas: «Eliminar mes» y «Deshacer» en el padre con sedes (Hospital La María), solo el admin (v1.354.3, 2026-12-14)
+- Seguridad S5 — tope absoluto de sesión (`SESION_MAX_HORAS`, 12 h desde el login) y tokens del admin maestro ligados a su contraseña (v1.354.4, 2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
 - Deuda técnica (07/12) — lectores de Excel: un solo lector de tiempos y porcentajes para Llamadas y WhatsApp, y con filas en blanco ya no se toma la celda de otra fila (Tráfico, Agendas y Tipificación) (v1.333.1, 2026-12-07)

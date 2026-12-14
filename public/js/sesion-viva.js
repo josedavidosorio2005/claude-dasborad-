@@ -7,7 +7,7 @@
 //     reintenta el guardado con lo que ya estaba lleno.
 // Lógica pura en sesion-viva-logic.js.
 
-var _sv = { ultimaActividad: 0, ultimoBorrador: '', renovando: false, base: {} };
+var _sv = { ultimaActividad: 0, ultimoBorrador: '', renovando: false, base: {}, tokenEnTope: null };
 
 function _svFormularioAbierto() {
   var f = document.getElementById('cf2');
@@ -26,10 +26,10 @@ function _svClave() {
   }, true);
 });
 async function svRenovarSiHaceFalta() {
-  if (_sv.renovando || !authToken || !_svFormularioAbierto()) return;
+  if (_sv.renovando || !authToken || !_svFormularioAbierto() || authToken === _sv.tokenEnTope) return; // S5: tope de la sesión
   if (!svDebeRenovar(svTokenExp(authToken), Date.now(), _sv.ultimaActividad)) return;
   _sv.renovando = true;
-  try { var r = await apiRequest('POST', '/auth/renovar'); if (r && r.token) authToken = r.token; } catch (e) { /* si falla, el guardado pedirá iniciar sesión */ } finally { _sv.renovando = false; }
+  try { var r = await apiRequest('POST', '/auth/renovar'); if (r && r.token) authToken = r.token; } catch (e) { /* si falla, el guardado pedirá iniciar sesión */ if (e && e.data && e.data.codigo === 'SESION_MAXIMA') _sv.tokenEnTope = authToken; } finally { _sv.renovando = false; }
 }
 setInterval(function () { svRenovarSiHaceFalta(); svBorradorGuardar(); }, 5000);
 

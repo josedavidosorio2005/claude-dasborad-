@@ -32,8 +32,37 @@ const JWT_ALGORITHM = 'HS256';
 // Fase 151: cada token lleva un identificador unico (jwtid -> claim `jti`)
 // para que el cierre de sesion pueda revocar ESE token puntual (tabla
 // tokens_revocados) sin cerrar las sesiones del usuario en otros equipos.
-function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN, algorithm: JWT_ALGORITHM, jwtid: crypto.randomUUID() });
+//
+// Revisión de seguridad S5 (14/12/2026):
+//  - `auth_time`: el momento del inicio de sesión (segundos). Renovar lo conserva, y ningún token vence después de
+//    auth_time + SESION_MAX_HORAS (12 h por defecto). Un token de antes, sin auth_time, cuenta desde su `iat`.
+//  - `mv` (solo el administrador maestro): huella de su contraseña, un HMAC con JWT_SECRET del hash de la
+//    configuración (16 hex; nunca el hash). Si se cambia MASTER_ADMIN_PASSWORD_HASH, los tokens que tenía dejan
+//    de servir (getActor). Uno de antes, sin `mv`, sirve hasta vencer (no se cierra la sesión abierta al desplegar).
+const SESION_MAX_SEG = Math.round(config.sesionMaxHoras * 3600);
+const HUELLA_MAESTRO = crypto.createHmac('sha256', JWT_SECRET).update('maestro:' + String(config.masterAdminPasswordHash || '')).digest('hex').slice(0, 16);
+function inicioDeSesion(auth) {
+  if (!auth) return null;
+  if (Number.isInteger(auth.auth_time)) return auth.auth_time;
+  return Number.isInteger(auth.iat) ? auth.iat : null;
+}
+// Ya no se puede renovar: pasó el tope o el token nuevo no vencería después del actual (el navegador, en los
+// últimos minutos antes del tope, si no pediría uno igual cada pocos segundos).
+function sesionEnTope(auth) {
+  const inicio = inicioDeSesion(auth);
+  if (inicio === null) return true;
+  const ahora = Math.floor(Date.now() / 1000);
+  return inicio + SESION_MAX_SEG <= Math.max(ahora, Number.isInteger(auth.exp) ? auth.exp : 0);
+}
+function signToken(payload, opciones) {
+  const ahora = Math.floor(Date.now() / 1000);
+  const authTime = opciones && Number.isInteger(opciones.authTime) ? opciones.authTime : ahora;
+  const datos = { ...payload, auth_time: authTime };
+  if (datos.isMasterAdmin) datos.mv = HUELLA_MAESTRO;
+  const firmar = (expiresIn) => jwt.sign(datos, JWT_SECRET, { expiresIn, algorithm: JWT_ALGORITHM, jwtid: crypto.randomUUID() });
+  const token = firmar(JWT_EXPIRES_IN);
+  const tope = authTime + SESION_MAX_SEG;
+  return jwt.decode(token).exp > tope ? firmar(Math.max(1, tope - ahora)) : token;
 }
 
 function tokenRevocado(auth) {
@@ -127,6 +156,7 @@ function actorDeLaPeticion(req) {
 function getActor(req) {
   if (tokenRevocado(req.auth)) return null;
   if (req.auth.isMasterAdmin) {
+    if (req.auth.mv !== undefined && req.auth.mv !== HUELLA_MAESTRO) return null; // S5: la contraseña del maestro cambió
     return { id: null, nombre: 'Administrador', user: config.masterAdminUser, rol: 'ADMIN', isMasterAdmin: true, perms: { isAdmin: true } };
   }
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.auth.userId);
@@ -409,6 +439,7 @@ function requireDataLoader(req, res, next) {
 }
 
 module.exports = {
+  sesionEnTope, inicioDeSesion, // S5 (14/12/2026)
   VER_COMO_MINUTOS, firmarTokenVerComo, bloqueoSoloLecturaVerComo, // Fase 357 (D)
   permisosDeCuenta, // Fase 354
   errorElegirSede, // Fase 354
