@@ -26568,3 +26568,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - El ORLANT nuevo sigue con su sección «STA». No hay migración ni cambio de datos.
 - **Prueba:** `orlant-viejo-con-sta-14dic` (3) reemplaza a `orlant-viejo-sin-sta-11dic`. Antes del cambio falla 1 de 3:
   la que exige que se destape.
+
+## ORLANT nuevo: «Equidad profesionales» (v1.356.0, 14/12/2026)
+
+- **Pedido de Edwin (reunión del 14/12), transmitido por el usuario:** Equidad también en el ORLANT nuevo, con la misma
+  visual y los mismos roles, sin quitarla del de siempre.
+- **Cómo:** se hizo igual que la sección «STA» del 11/12.
+  - Hay una sección nueva, `equidad`, después de STA en `ON_SECCIONES`. `onSeccionesVisibles(staHay, eqHay)` la muestra
+    solo si `/orlant/equidad/hay` responde `hay: true`. Es la misma ruta y el mismo permiso de la pestaña de siempre: a
+    quien no tiene Equidad le responde 403 o `hay: false`.
+  - `onEquidadEnganchar` monta la misma app (`eqCrearApp` y `EQ_MARKUP` en un Shadow DOM, con `_eqCargarEstado`) una
+    vez por apertura, y la vuelve a enganchar en cada pintada.
+  - No hay rutas nuevas, migraciones ni cambios de datos. La pestaña del ORLANT de siempre no cambia.
+- **Pruebas:**
+  - Nueva `orlant-nuevo-equidad-14dic` (4). Antes del cambio fallan 3 de 4.
+  - Ajustadas `orlant-nuevo-sta-11dic`, `orlant-nuevo-f4` y `orlant-nuevo-visual-10dic`: la lista de secciones suma
+    `equidad`.
+  - Las 22 pruebas del ORLANT nuevo, de Equidad y de la matriz de acceso pasan: 221 de 221.

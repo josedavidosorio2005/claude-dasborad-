@@ -21,9 +21,15 @@ var ON_SECCIONES = [
   // misma app de Edwin (staMontarCliente, vista «cliente»), con los mismos datos, permisos y fórmulas. Como allá, solo
   // aparece si /orlant/sta/hay dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
   { key: 'sta', label: 'STA', ico: '📋' },
+  // 14/12 (reunión con Edwin): «Equidad profesionales», la misma vista de la pestaña del ORLANT de siempre (eqCrearApp,
+  // orlant-equidad-app.js), con los mismos datos y permisos. Como STA, solo aparece si /orlant/equidad/hay dice que hay
+  // citas y acceso (403 o { hay: false } a quien no la tiene). No se quita del ORLANT de siempre.
+  { key: 'equidad', label: 'Equidad profesionales', ico: '⚖️' },
 ];
-// Secciones que se muestran: STA solo cuando el servidor confirmó que hay base STA y que esta persona la puede ver.
-function onSeccionesVisibles(staHay) { return ON_SECCIONES.filter(function (x) { return x.key !== 'sta' || staHay === true; }); }
+// Secciones que se muestran: STA y Equidad solo cuando el servidor confirmó que hay datos y que esta persona los puede ver.
+function onSeccionesVisibles(staHay, eqHay) {
+  return ON_SECCIONES.filter(function (x) { return (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true); });
+}
 var _on = {
   abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
   f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
@@ -37,6 +43,8 @@ var _on = {
   // STA (11/12): hay = respuesta de /orlant/sta/hay; el = la app montada (se monta una vez por apertura y se vuelve a
   // enganchar en cada pintada: el tablero rehace su HTML con cada filtro y la app de Edwin vive en un Shadow DOM).
   sta: { hay: null, el: null, error: false },
+  // Equidad (14/12): igual que STA. hay = respuesta de /orlant/equidad/hay; el = la app montada (Shadow DOM propio).
+  eq: { hay: null, el: null, error: false },
 };
 // Textos que cambian con el canal (los del HTML).
 var ON_TXT = {
@@ -145,12 +153,17 @@ async function onCargar() {
   // STA: se vuelve a preguntar en cada apertura y la app se monta de nuevo al entrar (datos al día, como el de siempre).
   _on.sta.el = null; _on.sta.error = false;
   var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; });
+  // Equidad (14/12): igual que STA, con la ruta y los permisos de la pestaña del ORLANT de siempre.
+  _on.eq.el = null; _on.eq.error = false;
+  var eq = apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; });
   try { datos = await apiRequest('GET', '/orlant/nuevo/datos'); } catch (e) { error = e; }
-  var uaR = await ua, staHay = await sta;
+  var uaR = await ua, staHay = await sta, eqHay = await eq;
   if (mio !== _onPedido) return;
   onPintarUltimaAct(uaR);
   _on.sta.hay = staHay;
   if (_on.seccion === 'sta' && !staHay) _on.seccion = 'inbound';
+  _on.eq.hay = eqHay;
+  if (_on.seccion === 'equidad' && !eqHay) _on.seccion = 'inbound';
   _on.error = error;
   if (datos) onIniciar(datos);
   onRender();
@@ -241,22 +254,24 @@ function onRender() {
   _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
-  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + onSeccionesVisibles(_on.sta.hay).map(function (x) {
+  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><ul>' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(function (x) {
     var on = x.key === _on.seccion;
     return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
   }).join('') + '</ul></nav>';
-  var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta';
+  var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta', eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
   else if (sta) cuerpo = onStaHtml();
+  else if (eqS) cuerpo = onEquidadHtml();
   else if (!d && !_on.error) cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>';
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : 'Tráfico inbound · ' + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : 'Tráfico inbound · ' + _onT().nombre;
   host.innerHTML = '<div class="on-layout">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (sta) onStaEnganchar();
+  if (eqS) onEquidadEnganchar();
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }
@@ -286,6 +301,35 @@ function onStaEnganchar() {
   var h = _on.sta.el.querySelector('.sta-cli-host');
   if (h && typeof _staHosts !== 'undefined' && _staHosts.indexOf(h) === -1) _staHosts.push(h);
   if (h && typeof _staSincronizarTema === 'function') _staSincronizarTema();
+}
+// ── Equidad profesionales (14/12, Edwin) ── La misma vista de la pestaña del ORLANT de siempre (orlant-equidad.js:
+// eqCrearApp + EQ_MARKUP en un Shadow DOM propio, datos de GET /orlant/equidad/estado). Aquí solo se le da un lugar que
+// no se borre al volver a pintar, como a STA.
+function onEquidadHtml() {
+  if (_on.eq.error) return '<div class="on-card on-empty" role="alert">No se pudo abrir Equidad profesionales.</div>';
+  return '<div class="on-eq" id="on-eq"></div>';
+}
+function onEquidadEnganchar() {
+  var cont = document.getElementById('on-eq'); if (!cont) return;
+  if (!_on.eq.el) {
+    if (typeof eqCrearApp !== 'function' || typeof EQ_MARKUP === 'undefined' || typeof _eqCargarEstado !== 'function' || typeof _eqHojaCss !== 'function') {
+      _on.eq.error = true; cont.outerHTML = onEquidadHtml(); return;
+    }
+    var el = document.createElement('div');
+    el.className = 'eq-en-pestana on-eq-app';
+    _on.eq.el = el;
+    cont.appendChild(el);
+    var root = el.attachShadow({ mode: 'open' });
+    root.innerHTML = _eqHojaCss() + EQ_MARKUP;
+    var app = eqCrearApp(root, { estado: _eqCargarEstado });
+    Promise.resolve().then(function () { return app.iniciar(); }).catch(function () {
+      if (_on.eq.el !== el) return; // ya se cerró o se volvió a abrir el tablero
+      _on.eq.el = null; _on.eq.error = true;
+      if (_on.abierto && _on.seccion === 'equidad') onRender();
+    });
+    return;
+  }
+  cont.appendChild(_on.eq.el);
 }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
 function onCanalesHtml() {
@@ -1215,6 +1259,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }
