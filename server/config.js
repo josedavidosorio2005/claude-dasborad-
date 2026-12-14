@@ -112,6 +112,12 @@ const schema = z
     // fallidos; al bloquear queda un aviso en el Historial.
     LOGIN_RATE_LIMIT_USUARIO_WINDOW_MS: z.coerce.number().int().positive().default(60 * 60 * 1000),
     LOGIN_RATE_LIMIT_USUARIO_MAX: z.coerce.number().int().positive().default(30),
+    // Revisión de seguridad S6 (14/12/2026): tope GLOBAL de intentos fallidos del administrador maestro (todas las IP
+    // juntas), salvo desde una IP de confianza (donde ya inició sesión con éxito en los últimos
+    // LOGIN_IP_CONFIANZA_DIAS días). Así nadie lo deja fuera desde su IP de siempre (Fase 180).
+    LOGIN_MAESTRO_WINDOW_MS: z.coerce.number().int().positive().default(60 * 60 * 1000),
+    LOGIN_MAESTRO_MAX: z.coerce.number().int().positive().default(20),
+    LOGIN_IP_CONFIANZA_DIAS: z.coerce.number().int().positive().max(365).default(30),
 
     // Fase 154: cuantas cargas de datos se procesan a la vez (las demas
     // esperan su turno, ver cargas-simultaneas.js).
@@ -167,7 +173,7 @@ const env = parsed.data;
 // subía el límite de intentos de login por encima del valor del código. En producción nunca se pasa
 // de estos topes: un valor más alto se ignora (con un aviso al arrancar, sin el valor de ningún
 // secreto) y uno más bajo se respeta. Fuera de producción (pruebas, CI, local) no cambia nada.
-const TOPES_LOGIN_PRODUCCION = Object.freeze({ LOGIN_RATE_LIMIT_MAX: 10, LOGIN_RATE_LIMIT_USUARIO_MAX: 30 });
+const TOPES_LOGIN_PRODUCCION = Object.freeze({ LOGIN_RATE_LIMIT_MAX: 10, LOGIN_RATE_LIMIT_USUARIO_MAX: 30, LOGIN_MAESTRO_MAX: 20 }); // S6: + maestro
 function topeLoginProduccion(nombre, valor) {
   const tope = TOPES_LOGIN_PRODUCCION[nombre];
   if (env.NODE_ENV !== 'production' || valor <= tope) return valor;
@@ -203,6 +209,9 @@ const config = Object.freeze({
     max: topeLoginProduccion('LOGIN_RATE_LIMIT_MAX', env.LOGIN_RATE_LIMIT_MAX),
     usuarioWindowMs: env.LOGIN_RATE_LIMIT_USUARIO_WINDOW_MS,
     usuarioMax: topeLoginProduccion('LOGIN_RATE_LIMIT_USUARIO_MAX', env.LOGIN_RATE_LIMIT_USUARIO_MAX),
+    maestroWindowMs: env.LOGIN_MAESTRO_WINDOW_MS, // S6
+    maestroMax: topeLoginProduccion('LOGIN_MAESTRO_MAX', env.LOGIN_MAESTRO_MAX),
+    confianzaDias: env.LOGIN_IP_CONFIANZA_DIAS,
   },
 
   backupDir: env.BACKUP_DIR || null,

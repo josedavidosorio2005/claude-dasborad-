@@ -26183,3 +26183,16 @@ nuevos. Capturas lado a lado en local (fuera del repo).
     hash). Si cambia `MASTER_ADMIN_PASSWORD_HASH` (en SSM, con reinicio), `getActor` rechaza los tokens con la
     huella vieja. Uno de antes, sin `mv`, sirve hasta vencer (como mucho 12 h) y al renovarse queda con la huella.
 - Prueba nueva `s5-sesion-tope-14dic`: 8 de 8 fallan sin el arreglo.
+
+## Seguridad S6: tope global de intentos del administrador maestro (v1.354.5, 14/12/2026)
+
+- Hallazgo S6 de la revisión de seguridad del 11/12 (informe fuera del repo): el maestro estaba fuera del tope
+  por usuario (Fase 180, para que nadie lo dejara fuera), así que repartiendo intentos entre muchas IP no tenía tope.
+- Arreglo (`server/routes/auth.js`): un tercer límite, `loginLimiterMaestro`, solo para el nombre exacto del maestro.
+  - Cuenta sus intentos fallidos de todas las IP juntas: `LOGIN_MAESTRO_MAX`, 20 por defecto y tope de producción;
+    ventana `LOGIN_MAESTRO_WINDOW_MS`, 1 h.
+  - **IP de confianza** (`ipDeConfianza`): una IP con `LOGIN_OK` de esa cuenta en el Historial en los últimos
+    `LOGIN_IP_CONFIANZA_DIAS` (30). Desde ahí el tope no aplica: así se mantiene lo que buscaba la Fase 180.
+  - El primer bloqueo de la ventana deja `LOGIN_BLOQUEADO` en el Historial, sin la contraseña.
+  - El límite por IP + usuario sigue igual.
+- Prueba nueva `s6-login-maestro-tope-14dic`: 2 de 5 fallan sin el arreglo. Las pruebas viejas de login pasan.

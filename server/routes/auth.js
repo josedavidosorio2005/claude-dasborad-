@@ -101,6 +101,36 @@ const loginLimiterPorUsuario = rateLimit({
   },
 });
 
+// Revisión de seguridad S6 (14/12/2026): «IP de confianza» de una cuenta = una IP desde la que esa cuenta inició
+// sesión con éxito en los últimos LOGIN_IP_CONFIANZA_DIAS días (Historial, LOGIN_OK, que guarda la IP de cada
+// inicio). Desde ahí el dueño no queda fuera por los intentos de otros.
+function ipDeConfianza(usuario, ip) {
+  if (!usuario || !ip) return false;
+  const desde = Date.now() - config.loginRateLimit.confianzaDias * 24 * 3600 * 1000;
+  return !!db.prepare("SELECT 1 FROM historial WHERE accion = 'LOGIN_OK' AND ts >= ? AND username = ? COLLATE NOCASE AND ip = ? LIMIT 1").get(desde, usuario, ip);
+}
+
+// Revisión de seguridad S6 (14/12/2026): el maestro no entra en el tope por usuario (Fase 180), así que desde muchas
+// IP no tenía tope. Este cuenta sus intentos fallidos de TODAS las IP juntas, salvo los de sus IP de confianza (desde
+// ahí sigue entrando aunque el tope esté lleno). El primer bloqueo de la ventana queda en el Historial.
+const loginLimiterMaestro = rateLimit({
+  windowMs: config.loginRateLimit.maestroWindowMs,
+  max: config.loginRateLimit.maestroMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: () => 'maestro',
+  skip: (req) => req.body?.user !== MASTER_ADMIN_USER || ipDeConfianza(MASTER_ADMIN_USER, req.ip),
+  handler: (req, res, next, options) => {
+    const rl = req.rateLimit || {};
+    if (rl.used === rl.limit + 1) {
+      registrarLogin(req, 'LOGIN_BLOQUEADO', { nombre: '-', user: MASTER_ADMIN_USER, rol: '-' },
+        `${rl.limit} intentos fallidos del administrador maestro en ${Math.round(options.windowMs / 60000)} min desde IP nuevas: bloqueado hasta que pase la ventana, salvo desde las IP donde ya inició sesión`);
+    }
+    manejarLoginBloqueado(req, res, next, options);
+  },
+});
+
 // Fase 113 (tema A): cada intento de login queda en el Historial (exitoso o
 // fallido), visible SOLO para el administrador completo (ver
 // routes/historial.js). El mensaje de error que recibe quien intenta
@@ -122,6 +152,7 @@ router.post(
   '/auth/login',
   loginLimiter,
   loginLimiterPorUsuario,
+  loginLimiterMaestro, // S6
   validate(schemas.loginBody),
   wrap(async (req, res) => {
     const { user, password } = req.body;
