@@ -82,6 +82,13 @@ asumir en qué quedó una fase anterior.
   públicos): ni `echo` de IPs, ni la respuesta de AWS, ni el estado del
   firewall por `env:` (GitHub imprime el env de cada paso), ni logs crudos de
   Caddy (traen la IP de cada visitante).
+- **Contenedores de producción** (revisión D4–D6 y D16, 14/12/2026): el
+  `docker-compose.yml` de la instancia no se toca (tiene ajustes a mano);
+  límites, endurecimiento y la versión de Caddy van en
+  `deploy/docker-compose.override.yml`, que cada deploy copia con respaldo y
+  vuelve al anterior si la app o Caddy no quedan estables. Caddy y las bases
+  de Node van fijadas a versión y digest: actualizarlas es un PR a propósito
+  (ver `docs/infraestructura.md`).
 
 ## Producción
 

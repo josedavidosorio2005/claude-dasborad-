@@ -1,0 +1,46 @@
+# deploy/docker-compose.override.yml — límites y endurecimiento de los contenedores de producción
+# (revisión de seguridad del 11/12/2026, puntos D4, D6 y D16; 14/12/2026).
+#
+# Cada deploy (deploy.yml) lo copia a /opt/inconexion/docker-compose.override.yml, con respaldo del anterior en
+# respaldos-config/, y `docker compose` (sin -f) lo mezcla solo encima del docker-compose.yml de la instancia. Ese
+# archivo NO se toca: se copió de deploy/docker-compose.prod.yml y tiene ajustes hechos a mano. Si con este archivo
+# la app o Caddy no quedan bien, el deploy vuelve al override anterior y termina en rojo.
+#
+# Memoria (instancia de 1 GB: 913 MB de RAM y 2 GiB de swap; uso total de 395 a 532 MB en nov-dic de 2026):
+#  - app: 640 MB de RAM y hasta 384 MB de swap (1 GB en total). Si se pasa, el kernel mata la app dentro de su
+#    contenedor (y Docker la reinicia), no a Caddy, Docker o sshd.
+#  - NODE_OPTIONS: con 640 MB, Node 24 bajaría su tope de memoria de JavaScript de 505 MB (el de hoy, sin límite)
+#    a 368 MB; 448 MB lo deja cerca (las cargas de SURA aceptan cuerpos de 40 MB) y por debajo del límite.
+#  - Caddy: 256 MB (usa unos 15 a 50 MB). Entre los dos, 896 MB: nunca más que la RAM.
+#
+# Sin read_only: la verificación de respaldos copia la base a /tmp, y un tmpfs la pondría en la RAM. El código ya
+# no se puede cambiar desde adentro: es de root y la app corre como `node` (D16, server/Dockerfile).
+#
+# Actualizar Caddy: cambiar versión y digest aquí, en deploy/docker-compose.prod.yml y en docker-compose.yml (una
+# prueba exige que coincidan), con `docker buildx imagetools inspect caddy:<versión>`.
+services:
+  app:
+    mem_limit: 640m
+    memswap_limit: 1g
+    environment:
+      NODE_OPTIONS: --max-old-space-size=448
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      # Sin curl en la imagen (D16): el mismo chequeo con node.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',{signal:AbortSignal.timeout(2500)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  caddy:
+    # D4: versión y digest fijos (antes caddy:2, que traía la 2.x del día en cada deploy).
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    mem_limit: 256m
+    memswap_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Solo para abrir los puertos 80 y 443.
+      - NET_BIND_SERVICE

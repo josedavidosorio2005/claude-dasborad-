@@ -41,7 +41,8 @@ services:
       # esta maquina, cambia a "80:3000" (no recomendado sin TLS).
       - "127.0.0.1:3000:3000"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      # Sin curl en la imagen (revisión D16): el mismo chequeo con node.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',{signal:AbortSignal.timeout(2500)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -52,7 +53,8 @@ services:
   # Requiere que tu dominio ya apunte (DNS A/AAAA) a esta maquina y los
   # puertos 80/443 abiertos. Configura el dominio en deploy/Caddyfile.
   caddy:
-    image: caddy:2
+    # Revisión D4: versión y digest fijos (igual en deploy/docker-compose.override.yml).
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     profiles: ["proxy"]
     restart: unless-stopped
     depends_on:

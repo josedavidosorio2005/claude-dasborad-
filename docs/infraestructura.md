@@ -161,6 +161,45 @@ estaba al final. Lo hace la acción del repo `.github/actions/puerto-22`, con
 - Lo comprueba `server/tests/d7-sin-ips-en-logs-14dic.test.js` (en CI también
   corre la acción con un `aws` falso e IPs inventadas).
 
+### Contenedores: versiones fijas, límites y endurecimiento (revisión D4, D5, D6 y D16, 14/12/2026)
+
+- **Versiones fijas (D4, D5):** Caddy va como `caddy:<versión>@sha256:…` (antes `caddy:2`, la 2.x del día en cada
+  deploy) y las 2 bases de Node como `node:<versión>-bookworm[-slim]@sha256:…` en las líneas `FROM` de
+  `server/Dockerfile`; `ci.yml` y `deploy.yml` las leen de ahí. Actualizar es cambiar versión y digest a propósito
+  (`docker buildx imagetools inspect <imagen>:<versión>`), en un PR con CI:
+  - Caddy: en `deploy/docker-compose.override.yml`, `deploy/docker-compose.prod.yml` y `docker-compose.yml` (una
+    prueba exige que coincidan);
+  - Node: las 2 líneas `FROM` (misma versión en las dos). El digest es el mismo en los 3 registros, pero ECR Public
+    puede tardar en tener una versión nueva: CI y el deploy prueban los registros en orden.
+- **El compose de la instancia no se toca.** `/opt/inconexion/docker-compose.yml` se copió de la plantilla y tiene
+  ajustes hechos a mano (por ejemplo, de dónde sale la imagen cuando no se exporta `INCONEXION_IMAGE`). Lo que manda
+  el repo va en **`deploy/docker-compose.override.yml`**: cada deploy lo copia a
+  `/opt/inconexion/docker-compose.override.yml` y `docker compose` (sin `-f`) lo mezcla solo encima. En el deploy:
+  - llega en base64 y se comprueba su sha256; si es igual al que ya está, no se hace nada más;
+  - si cambió, se valida con `docker compose -f docker-compose.yml -f <nuevo> config -q` (si no es válido, no se
+    cambia nada), se respalda el anterior en `respaldos-config/` (quedan los 20 más recientes) y se pone el nuevo;
+  - después de `up -d`, la app tiene que responder `/api/health` y, 10 s después, seguir respondiendo, con Caddy
+    corriendo y ninguno de los dos reiniciado. Si no, vuelve al override anterior, `up -d` otra vez y el deploy
+    termina en rojo. Lo mismo si falla el `pull`;
+  - imprime los límites de cada contenedor y la memoria que usa, antes y después.
+- **Límites (D6), pensados para 913 MB de RAM y 2 GiB de swap:**
+  - app: 640 MB de RAM y 1 GB con swap, con `NODE_OPTIONS=--max-old-space-size=448`. Con el límite, Node 24 bajaría
+    solo su tope de memoria de JavaScript de 505 a 368 MB; con 448 queda en 496 MB. Probado en local con la imagen y
+    los mismos límites: un cuerpo JSON de 61 MB (el tope de SURA es 40 MB) llegó a 431 MB, sin reinicio;
+  - Caddy: 256 MB y 512 MB con swap (usa unos 15 MB);
+  - si la app se pasa, el kernel la mata dentro de su contenedor y Docker la reinicia, sin tumbar Caddy, Docker ni
+    sshd.
+- **Endurecimiento (D6):** los dos con `no-new-privileges` y `cap_drop: [ALL]`; Caddy solo con `NET_BIND_SERVICE`
+  (para abrir 80 y 443). Sin `read_only`: la verificación de respaldos copia la base a `/tmp`, y un tmpfs la pondría
+  en la RAM.
+- **Imagen final (D16):** sin npm, npx, corepack, yarn ni curl; el código es de root y el usuario `node` solo es
+  dueño de `/app/server/data` (el volumen). El healthcheck usa `node` (en la imagen y en el override). CI lo revisa
+  en cada PR y arranca la imagen con los mismos límites.
+- **Deshacerlo a mano** (si hiciera falta sin redesplegar): en `/opt/inconexion`, devolver el respaldo de
+  `respaldos-config/` (o borrar `docker-compose.override.yml`) y `docker compose up -d`. Ojo: sin el override, el
+  healthcheck del compose de la instancia usa curl, que la imagen nueva ya no trae (el contenedor quedaría
+  «unhealthy», aunque siga atendiendo).
+
 ## Seguridad de la instancia (H-08)
 
 H-08 es el hallazgo L-03 de la auditoría de la Fase 151. La instancia usa una **llave fija de AWS** del usuario IAM

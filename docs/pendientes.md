@@ -1416,7 +1416,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
      - un rechazo se anota con detalle y el servidor sigue;
      - una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
 
-     **Falta (baja, necesita OK): ver la política de reinicio del contenedor en vivo** (`docker inspect`). Hoy se
+     **Resuelto con la revisión D6 (14/12/2026):** cada deploy imprime la política de reinicio de la app y de Caddy
+     (`docker inspect`, `reinicio=…`). Lo de antes, para el registro: **ver la política de reinicio del contenedor en
+     vivo** (`docker inspect`). Hoy se
      confirmó solo en la configuración:
      - `deploy/docker-compose.prod.yml` tiene `restart: unless-stopped`;
      - `AWS_DEPLOY_REPORT.md` dice que el archivo de la instancia se copió de esa plantilla;
@@ -1477,8 +1479,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
      - **Sin confirmar en la instancia:** `caddy version` y `caddy build-info` necesitan el workflow con SSH
        (`dominio-produccion.yml`, modo `revisar`). No se corrió.
      - **Qué haría falta:** para tenerlo, nada. Para no perderlo ni cambiarlo sin aviso:
-       - fijar Caddy a versión y digest (`caddy:2.11.9@sha256:…`) en la plantilla y en la instancia. Hoy cada deploy
-         trae la `2.x` más nueva. Toca el compose de la instancia: necesita OK;
+       - ~~fijar Caddy a versión y digest (`caddy:2.11.9@sha256:…`) en la plantilla y en la instancia~~ — **hecho en
+         la revisión D4 (14/12/2026):** `caddy:2.11.9@sha256:ba5419d5…` en los 3 compose; en la instancia, por
+         `deploy/docker-compose.override.yml` (ver `docs/infraestructura.md`);
        - repetir la prueba de vez en cuando con OpenSSL 3.5 o más nuevo (`openssl s_client -groups X25519MLKEM768`).
      - **Límites:**
        - solo el intercambio de claves es poscuántico; el certificado (Let's Encrypt YE1, ECDSA) sigue siendo

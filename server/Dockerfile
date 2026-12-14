@@ -24,18 +24,27 @@
 # se pasa nada); ci.yml/deploy.yml pasan docker.io/library SOLO cuando
 # iniciaron sesion en Docker Hub con DOCKERHUB_USERNAME/DOCKERHUB_TOKEN
 # (limite por cuenta, no por IP compartida). Misma imagen oficial de node.
-ARG NODE_REGISTRY=public.ecr.aws/docker/library
-FROM ${NODE_REGISTRY}/node:24-bookworm AS deps
+# Revision D5 (14/12/2026): las 2 imagenes base van fijadas a version y digest
+# (el mismo en los 3 registros: el digest es el contenido). Ya no cambian en
+# silencio entre builds: actualizar es cambiar version y digest A PROPOSITO
+# (docker buildx imagetools inspect node:<version>-bookworm[-slim]), y CI lo
+# prueba. ci.yml y deploy.yml leen estas 2 lineas FROM para bajar las bases.
+# Por defecto, mirror.gcr.io: ECR Public no entregaba node:24.24.0-bookworm el
+# 14/12 (CI y deploy prueban los 3 registros y usan el primero que responde).
+ARG NODE_REGISTRY=mirror.gcr.io/library
+FROM ${NODE_REGISTRY}/node:24.24.0-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS deps
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # ── Etapa 2: runtime ────────────────────────────────────────
-FROM ${NODE_REGISTRY}/node:24-bookworm-slim AS runtime
+FROM ${NODE_REGISTRY}/node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
 ENV NODE_ENV=production
-# curl para el HEALTHCHECK
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# Revision D16 (14/12/2026): la imagen final no trae npm, npx, corepack ni yarn
+# (la app arranca con `node`, y los workflows corren `node scripts/...`), ni
+# curl (el HEALTHCHECK usa node). Menos herramientas para una intrusion.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
 WORKDIR /app
 # node_modules ya compilado contra el mismo ABI de Node 24
@@ -43,15 +52,18 @@ COPY --from=deps /app/server/node_modules ./server/node_modules
 COPY server/ ./server/
 COPY public/ ./public/
 
-# Carpeta de datos propiedad del usuario no root (el volumen se monta aqui)
-RUN mkdir -p /app/server/data && chown -R node:node /app
+# Revision D16 (14/12/2026): el codigo queda de root (el usuario `node` solo lo
+# lee); `node` solo es dueno de la carpeta de datos, donde se monta el volumen.
+# La app escribe unicamente ahi (base, WAL y respaldos) y en /tmp.
+RUN mkdir -p /app/server/data && chown node:node /app/server/data
 USER node
 
 WORKDIR /app/server
 EXPOSE 3000
 
+# Revision D16: sin curl. 127.0.0.1 (no localhost, que puede ir a ::1).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD curl -fsS http://localhost:${PORT:-3000}/api/health || exit 1
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',{signal:AbortSignal.timeout(2500)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
 # bootstrap.js hidrata los secretos desde AWS SSM (si SSM_PARAM_PREFIX esta
 # definido) y luego arranca server.js. Sin SSM_PARAM_PREFIX se comporta igual.

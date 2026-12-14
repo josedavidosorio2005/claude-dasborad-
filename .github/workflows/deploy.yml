@@ -115,12 +115,17 @@ jobs:
           # las entregue (2 intentos cada una), en este orden: Docker Hub con
           # sesion (solo si existen los secretos), mirror.gcr.io, ECR Public y
           # Docker Hub anonimo. El Dockerfile no cambia: solo NODE_REGISTRY.
+          # Revision D5 (14/12/2026): las 2 bases van fijadas a version y digest
+          # en las lineas FROM de server/Dockerfile; aqui se leen de ahi (no se
+          # repiten) y se bajan por digest, el mismo en los 3 registros.
+          BASES="$(sed -nE 's|^FROM \$\{NODE_REGISTRY\}/(node:[^ ]+@sha256:[0-9a-f]{64}) AS .*|\1|p' server/Dockerfile)"
+          if [ "$(printf '%s\n' "$BASES" | grep -c .)" != 2 ]; then echo "::error::server/Dockerfile debe tener 2 FROM de node fijados a version y digest"; exit 1; fi
           CANDIDATOS="mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library"
           if [ "$HAY_DOCKERHUB" = "true" ]; then CANDIDATOS="docker.io/library mirror.gcr.io/library public.ecr.aws/docker/library"; fi
           NODE_REGISTRY=""
           for REG in $CANDIDATOS; do
             TODAS=1
-            for IMG in node:24-bookworm node:24-bookworm-slim; do
+            for IMG in $BASES; do
               BAJO=0
               for INTENTO in 1 2; do
                 if docker pull -q "$REG/$IMG" > /dev/null 2>&1; then BAJO=1; break; fi
@@ -133,9 +138,7 @@ jobs:
           done
           if [ -z "$NODE_REGISTRY" ]; then echo "::error::Ningun registro entrego las 2 imagenes base de node"; exit 1; fi
           echo "Registro de la imagen base: $NODE_REGISTRY"
-          for IMG in node:24-bookworm node:24-bookworm-slim; do
-            echo "  $IMG -> $(docker image inspect --format '{{index .RepoDigests 0}}' "$NODE_REGISTRY/$IMG")"
-          done
+          for IMG in $BASES; do echo "  $IMG"; done
           docker build --build-arg NODE_REGISTRY="$NODE_REGISTRY" -f server/Dockerfile -t "$IMAGE:$SHA" -t "$IMAGE:latest" .
           docker push "$IMAGE:$SHA"
           docker push "$IMAGE:latest"
@@ -151,13 +154,28 @@ jobs:
         with:
           accion: abrir
 
+      # Revision D6 (14/12/2026): limites y endurecimiento de los contenedores en
+      # deploy/docker-compose.override.yml. Va en base64 (llega byte a byte) y el
+      # servidor comprueba su sha256 antes de usarlo.
+      - name: Preparar el override de compose (D6)
+        id: override
+        run: |
+          set -euo pipefail
+          echo "b64=$(base64 -w0 deploy/docker-compose.override.yml)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum deploy/docker-compose.override.yml | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "deploy/docker-compose.override.yml: $(wc -c < deploy/docker-compose.override.yml) bytes"
+
       - name: Desplegar en la instancia por SSH
         uses: ./.github/actions/ssh-servidor  # D1/D2: ssh del runner, con la llave del servidor verificada
+        env:
+          COMPOSE_OVERRIDE_B64: ${{ steps.override.outputs.b64 }}
+          COMPOSE_OVERRIDE_SHA: ${{ steps.override.outputs.sha }}
         with:
           host: ${{ secrets.DEPLOY_SSH_HOST }}
           usuario: ${{ secrets.DEPLOY_SSH_USER }}
           clave: ${{ secrets.DEPLOY_SSH_KEY }}
           llave_host: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
+          variables: COMPOSE_OVERRIDE_B64,COMPOSE_OVERRIDE_SHA
           script: |
             set -euo pipefail
             cd /opt/inconexion
@@ -176,14 +194,78 @@ jobs:
             # (la base de datos vive en un volumen, no en la imagen).
             docker system prune -af
             export INCONEXION_IMAGE='${{ env.IMAGE }}'
-            docker compose pull
-            docker compose up -d
-            # Espera a que el health check pase (hasta ~60s) y limpia imagenes viejas.
-            for i in $(seq 1 20); do
-              if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then echo "OK healthy"; break; fi
-              sleep 3
-            done
+            # ── Revision D6 (14/12/2026): limites y endurecimiento ──
+            # El docker-compose.yml de la instancia NO se toca (se copio de la
+            # plantilla y tiene ajustes hechos a mano). Lo del repo va en
+            # docker-compose.override.yml, que `docker compose` (sin -f) mezcla
+            # solo encima. Se valida antes, se respalda el anterior y, si la app
+            # o Caddy no quedan estables, se vuelve a el y el deploy sale en rojo.
+            printf '%s' "$COMPOSE_OVERRIDE_B64" | base64 -d > docker-compose.override.yml.nuevo
+            if [ "$(sha256sum docker-compose.override.yml.nuevo | cut -d' ' -f1)" != "$COMPOSE_OVERRIDE_SHA" ]; then
+              rm -f docker-compose.override.yml.nuevo
+              echo "::error::El override de compose no llego completo: no se cambio nada."; exit 1
+            fi
+            CAMBIO=0; RESPALDO=""
+            if [ -f docker-compose.override.yml ] && cmp -s docker-compose.override.yml docker-compose.override.yml.nuevo; then
+              rm -f docker-compose.override.yml.nuevo
+              echo "Override de compose: sin cambios."
+            else
+              if ! docker compose -f docker-compose.yml -f docker-compose.override.yml.nuevo config -q; then
+                rm -f docker-compose.override.yml.nuevo
+                echo "::error::El override no es valido con el compose de la instancia: no se cambio nada."; exit 1
+              fi
+              mkdir -p respaldos-config
+              if [ -f docker-compose.override.yml ]; then
+                RESPALDO="respaldos-config/docker-compose.override.yml.$(date -u +%Y%m%d-%H%M%S).bak"
+                cp -p docker-compose.override.yml "$RESPALDO"
+              fi
+              mv docker-compose.override.yml.nuevo docker-compose.override.yml
+              CAMBIO=1
+              echo "Override de compose: $([ -n "$RESPALDO" ] && echo 'cambiado (el anterior queda en respaldos-config/)' || echo 'nuevo')."
+              # Quedan los 20 respaldos mas recientes (sin ninguno, `ls` falla: por eso el `|| true`).
+              { ls -1t respaldos-config/docker-compose.override.yml.*.bak 2> /dev/null || true; } | tail -n +21 | xargs -r rm -f
+            fi
+            volver() {
+              if [ "$CAMBIO" != 1 ]; then return 0; fi
+              if [ -n "$RESPALDO" ]; then cp -p "$RESPALDO" docker-compose.override.yml; else rm -f docker-compose.override.yml; fi
+              echo "Override de compose: se volvio al anterior."
+            }
+            # Estable = /api/health responde, y 10 s despues sigue respondiendo,
+            # Caddy corre y ninguno de los dos se reinicio en ese tiempo.
+            estado() { docker inspect -f '{{.State.Running}}/{{.State.Restarting}}/{{.RestartCount}}' "$(docker compose ps -aq "$1" | head -n1)" 2>/dev/null || echo ninguno; }
+            estable() {
+              local i a c
+              for i in $(seq 1 20); do
+                if curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1; then break; fi
+                if [ "$i" = 20 ]; then return 1; fi
+                sleep 3
+              done
+              a="$(estado app)"; c="$(estado caddy)"
+              sleep 10
+              curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1 || return 1
+              case "$c" in true/false/*) ;; *) return 1 ;; esac
+              [ "$(estado app)" = "$a" ] && [ "$(estado caddy)" = "$c" ]
+            }
+            echo "Memoria antes: $(docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | tr '\n' ';')"
+            if ! docker compose pull; then volver; echo "::error::docker compose pull fallo"; exit 1; fi
+            if ! docker compose up -d || ! estable; then
+              if [ "$CAMBIO" = 1 ]; then
+                echo "::error::La app o Caddy no quedaron estables con el override nuevo: se vuelve al anterior."
+                volver
+                docker compose up -d || true
+                if estable; then echo "Con el override anterior, la app y Caddy responden."; else echo "::error::Tampoco quedaron estables con el override anterior."; fi
+              else
+                echo "::error::La app o Caddy no quedaron estables."
+              fi
+              exit 1
+            fi
+            echo "OK healthy"
             curl -fsS http://127.0.0.1:3000/api/health
+            echo
+            for S in app caddy; do
+              C="$(docker compose ps -q "$S" | head -n1)"
+              echo "$S: $(docker inspect -f 'reinicio={{.HostConfig.RestartPolicy.Name}} memoria={{.HostConfig.Memory}} memoria+swap={{.HostConfig.MemorySwap}} cap_drop={{.HostConfig.CapDrop}} cap_add={{.HostConfig.CapAdd}} security_opt={{.HostConfig.SecurityOpt}}' "$C") uso=$(docker stats --no-stream --format '{{.MemUsage}}' "$C")"
+            done
             docker image prune -f
 
       - name: Cerrar SSH (22) — revertir el firewall al estado previo
