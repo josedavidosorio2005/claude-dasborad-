@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.7 — 14/12/2026
+
+- **Consulta automática de Wolkvox: si un cliente falla por un problema interno, los demás igual se cargan.** Antes,
+  un error que no era de Wolkvox en un cliente (por ejemplo, la base ocupada) cancelaba los que seguían en la misma
+  corrida, sin dejar rastro. Ahora ese cliente queda anotado en el Historial y la corrida sigue con los demás.
+
 ## 1.354.6 — 14/12/2026
 
 - **Seguridad: nadie puede dejar a otra persona fuera de su cuenta con intentos fallidos.** Antes, 30 intentos

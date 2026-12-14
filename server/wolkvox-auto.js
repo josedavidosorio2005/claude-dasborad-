@@ -622,22 +622,35 @@ function iniciar(db, deps) {
     _enCurso = true;
     try {
       let r = null;
+      // Revisión B1 (14/12/2026): cada destino en su propio try. Un error que no es de Wolkvox (la base ocupada, el
+      // disco lleno, un fallo del código) en uno ya no cancela los que siguen: se anota en el Historial (sin datos)
+      // y se sigue. Los errores de Wolkvox no llegan aquí (cada corrida los maneja y para sin insistir).
+      const paso = async (clave, fn) => {
+        try {
+          return await fn();
+        } catch (e) {
+          const cod = e && (e.code || e.name) ? String(e.code || e.name).slice(0, 60) : 'error';
+          const dest = D.DESTINOS[clave];
+          _logHistorial(deps.logEvent, 'Programador · ' + (dest ? dest.campana : clave) + ' · error interno (' + cod + '): no se completó; se siguió con los siguientes destinos');
+          return null;
+        }
+      };
       // Fase W10: ya no hay réplica de MOBILIZE (ni su interruptor WOLKVOX_AUTO_ACTIVO, ni su lista
       // WOLKVOX_AUTO_MODULOS, ni el login por agent_7). Cada destino lee SU interruptor; apagado: no deja rastro.
       // Fase A24: el MOBILIZE real, con su propio interruptor.
-      if (corrBase) r = await correrReal({ db, env, ahora, franja: fb, deps, leer });
+      if (corrBase) r = await paso('real', () => correrReal({ db, env, ahora, franja: fb, deps, leer }));
       // Fase N6 / N12: la réplica de ORLANT, cada 2 horas, con SU interruptor (apagada: no deja rastro).
       // Fase N15 (Edwin, 01/12/2026): el ORLANT REAL (ya no la réplica), con el mismo interruptor y lista.
-      if (corrOrl) await correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await paso('orlant_real', () => correrReplicaInterna('orlant_real', { db, env, ahora, franja: f2, deps, leer }));
       // Fase AUR1: la Aurora REAL, con el reloj del ORLANT real (7:00, día anterior) y SU interruptor (apagada: no deja
       // rastro). Va después del ORLANT real y antes de la réplica de Aurora: nunca dos consultas a la vez.
-      if (corrOrl) await correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await paso('aurora_real', () => correrReplicaInterna('aurora_real', { db, env, ahora, franja: f2, deps, leer }));
       // HLM real (09/12/2026): después del ORLANT real y de la Aurora real, una sede detrás de la otra, con SU interruptor
       // (WOLKVOX_HLM_REAL_ACTIVO; apagado: no deja rastro). Un 403 en Castilla también para la Sede 33 ese día.
-      if (corrOrl) await correrReplicaInterna('hlm_castilla', { db, env, ahora, franja: f2, deps, leer });
-      if (corrOrl) await correrReplicaInterna('hlm_sede33', { db, env, ahora, franja: f2, deps, leer });
+      if (corrOrl) await paso('hlm_castilla', () => correrReplicaInterna('hlm_castilla', { db, env, ahora, franja: f2, deps, leer }));
+      if (corrOrl) await paso('hlm_sede33', () => correrReplicaInterna('hlm_sede33', { db, env, ahora, franja: f2, deps, leer }));
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
-      if (corrBase) await correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer });
+      if (corrBase) await paso('aurora_replica', () => correrReplicaInterna('aurora_replica', { db, env, ahora, franja: fb, deps, leer }));
       return r;
     } catch (e) {
       console.error('[wolkvox-auto] error inesperado en la corrida (' + (e && e.name ? String(e.name).slice(0, 60) : 'error') + ')');
