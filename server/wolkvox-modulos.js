@@ -141,7 +141,8 @@ async function _pedir(opts, api, desde, hasta) {
   let cuerpo;
   try {
     cuerpo = (await wv.consultarReporte({
-      db: opts.db, operacion: D.operacionDe(opts.destino), api, env: opts.env, ahora: opts.ahora, fetchImpl: opts.fetchImpl, credenciales: opts.cred,
+      // Revisión B6a (14/12/2026): el tope del día con la hora de ESTA consulta (el reloj de la corrida), no la del inicio.
+      db: opts.db, operacion: D.operacionDe(opts.destino), api, env: opts.env, ahora: typeof opts.reloj === 'function' ? opts.reloj() : opts.ahora, fetchImpl: opts.fetchImpl, credenciales: opts.cred,
       dateIni: wv.fechaWolkvox(desde, '00:00:00'), dateEnd: wv.fechaWolkvox(hasta, '23:59:59'),
     })).cuerpo;
   } catch (e) {
@@ -1166,7 +1167,7 @@ async function _correrModulo(nombre, opts, ctx) {
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res);
+    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';

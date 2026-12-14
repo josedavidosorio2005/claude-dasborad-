@@ -21,6 +21,16 @@ const router = express.Router();
 const ESPERA_ENTRE_PRUEBAS_MS = 30000;
 const _ultimaPrueba = new Map();
 
+// Revisión B6b (14/12/2026): «Probar» y los diagnósticos que consultan Wolkvox no consultan mientras corre el programador
+// o un «Ejecutar ahora» (serían dos consultas a la vez, sin los 5 s entre ellas, y un 403 aquí no frenaría la corrida).
+// Se mira antes de la espera, así la respuesta «ocupada» no gasta la espera. El «Diagnóstico de red» no consulta
+// Wolkvox: no pasa por aquí.
+function corridaEnCurso(res) {
+  if (!require('../wolkvox-auto').enCurso()) return false;
+  res.status(409).json({ ok: false, codigo: 'ocupada', error: 'Ya hay una corrida en curso' });
+  return true;
+}
+
 // Valida quien pide y para que campaña. Devuelve la operacion, o responde y devuelve null.
 function operacionPermitida(req, res, campana) {
   if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return null; }
@@ -87,6 +97,7 @@ router.post(
     if (!op) return;
     const dia = typeof b.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.fecha) ? b.fecha : ayerColombia();
     if (dia > fechaLimitesHoyColombia()) return res.status(400).json({ error: 'La fecha no puede ser futura', codigo: 'rango' });
+    if (corridaEnCurso(res)) return; // B6b
     const antes = _ultimaPrueba.get(op) || 0;
     const espera = antes + ESPERA_ENTRE_PRUEBAS_MS - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a probar', codigo: 'espera' });
@@ -138,6 +149,7 @@ router.post(
     const wvAuto = require('../wolkvox-auto');
     if (!dest || !dest.diagnosticoAhtCdr) return res.status(400).json({ error: 'El diagnóstico del AHT solo es para la réplica de Aurora', codigo: 'parametro' });
     if (!wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
+    if (corridaEnCurso(res)) return; // B6b
     const espera = (_ultimoDiagAht.get(op) || 0) + 2 * 60 * 1000 - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a pedirlo', codigo: 'espera' });
     _ultimoDiagAht.set(op, Date.now());
@@ -170,6 +182,7 @@ router.post(
     const OC = require('../ocupacion');
     if (b.campana !== D.CAMPANA_ORLANT || !OC.CAMPANAS.includes(b.campana)) return res.status(400).json({ error: 'El diagnóstico de la ocupación solo es para el ORLANT real', codigo: 'parametro' });
     if (!wvAuto.planMes(b.mes)) return res.status(400).json({ error: 'mes debe ser AAAA-MM, un mes ya cerrado de los últimos ' + wvAuto.MESES_ATRAS_MAX, codigo: 'parametro' });
+    if (corridaEnCurso(res)) return; // B6b
     const espera = (_ultimoDiagOcup.get(op) || 0) + 2 * 60 * 1000 - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 1000) + ' s antes de volver a pedirlo', codigo: 'espera' });
     _ultimoDiagOcup.set(op, Date.now());
@@ -224,6 +237,16 @@ const ESPERA_ENTRE_EJECUCIONES_MS = 10 * 60 * 1000;
 // (para cargar su histórico de 2026). Sale del destino (`esperaEjecutarMs`); los demás, 10 min como siempre.
 const esperaDe = (dest) => (dest && dest.esperaEjecutarMs) || ESPERA_ENTRE_EJECUCIONES_MS;
 const _ultimaEjecucion = new Map();
+// Revisión B5 (14/12/2026): la marca de la espera se pone antes de correr (así dos pedidos seguidos no corren a la vez),
+// pero si la corrida terminó sin ninguna consulta a Wolkvox (apagada, ocupada, sin interruptor, bloqueada por un 403, sin
+// el día de prueba, nada que pedir…) vuelve la marca anterior, solo si nadie la cambió mientras tanto. Si la corrida se
+// cae con un error interno, la marca se queda (no se sabe si alcanzó a consultar).
+function restaurarEspera(clave, marca, previa, r) {
+  if (r && r.consultas > 0) return;
+  if (_ultimaEjecucion.get(clave) !== marca) return;
+  if (previa === undefined) _ultimaEjecucion.delete(clave);
+  else _ultimaEjecucion.set(clave, previa);
+}
 router.post(
   '/wolkvox/auto/ejecutar',
   requireActor,
@@ -255,15 +278,20 @@ router.post(
       maxConsultas = Number(b.maxConsultas);
       if (!Number.isInteger(maxConsultas) || maxConsultas < 1 || maxConsultas > wvAuto.MAX_CONSULTAS_POR_CORRIDA) return res.status(400).json({ error: 'maxConsultas debe ser un entero de 1 a ' + wvAuto.MAX_CONSULTAS_POR_CORRIDA, codigo: 'parametro' });
     }
-    const espera = (_ultimaEjecucion.get(op) || 0) + esperaDe(dest) - Date.now();
+    const previa = _ultimaEjecucion.get(op);
+    const espera = (previa || 0) + esperaDe(dest) - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 60000) + ' min antes de volver a ejecutar', codigo: 'espera' });
-    _ultimaEjecucion.set(op, Date.now());
+    const marca = Date.now();
+    _ultimaEjecucion.set(op, marca);
     const r = await wvAuto.ejecutarAhora({
       db, logEvent, actor: actorLabel(req.actor), maxConsultas, modulo, mes: mesPedido, desde: b.dia || b.desde, hasta: b.dia || b.hasta, diaPrueba: b.dia, destino: dest,
       fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, leerValor: req.app.locals.wolkvoxValor,
       dormir: req.app.locals.wolkvoxDormir, // Fase N12: en las pruebas, sin esperar los 5 s
     });
-    if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: r.porLista ? 'El Flujo está apagado (no está «flujo» en ' + dest.modulos + ' en SSM)' : modulo === 'flujo' || modulo === 'todos' || dest !== D.DESTINOS.replica ? 'La consulta automática está apagada (' + dest.interruptor + ' no es 1 en SSM)' : 'El módulo ' + modulo + ' está apagado (no está en ' + dest.modulos + ' en SSM)' });
+    restaurarEspera(op, marca, previa, r); // B5
+    // Revisión B4 (14/12/2026): si lo apagado es el módulo (`porModulo`, con el interruptor en 1), el aviso lo dice. Antes
+    // se comparaba con la réplica de MOBILIZE (borrada en la Fase W10) y siempre culpaba al interruptor.
+    if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: r.porLista ? 'El Flujo está apagado (no está «flujo» en ' + dest.modulos + ' en SSM)' : r.porModulo ? 'El módulo ' + modulo + ' está apagado (no está «' + r.porModulo + '» en ' + dest.modulos + ' en SSM)' : 'La consulta automática está apagada (' + dest.interruptor + ' no es 1 en SSM)' });
     if (r.estado === 'no_permitido') return res.status(400).json({ ok: false, codigo: 'parametro', error: 'Ese módulo no está autorizado para esta campaña' });
     if (r.estado === 'bloqueada_403') return res.status(409).json({ ok: false, codigo: 'bloqueada_403', error: 'Wolkvox rechazó una consulta hoy (403): no se insiste hasta mañana; carga a mano si hace falta' });
     if (r.estado === 'ocupada') return res.status(409).json({ ok: false, codigo: 'ocupada', error: 'Ya hay una corrida en curso' });
@@ -286,13 +314,16 @@ router.post(
     const D = require('../wolkvox-destinos');
     if (typeof b.mes !== 'string' || !Object.prototype.hasOwnProperty.call(D.HUECOS_REAL, b.mes)) return res.status(400).json({ error: 'Ese mes no está en la lista de huecos autorizados', codigo: 'parametro' });
     const clave = 'real-hueco';
-    const espera = (_ultimaEjecucion.get(clave) || 0) + ESPERA_ENTRE_EJECUCIONES_MS - Date.now();
+    const previa = _ultimaEjecucion.get(clave);
+    const espera = (previa || 0) + ESPERA_ENTRE_EJECUCIONES_MS - Date.now();
     if (espera > 0) return res.status(429).json({ error: 'Espera ' + Math.ceil(espera / 60000) + ' min antes de volver a ejecutar', codigo: 'espera' });
-    _ultimaEjecucion.set(clave, Date.now());
+    const marca = Date.now();
+    _ultimaEjecucion.set(clave, marca);
     const r = await require('../wolkvox-auto').rellenarHuecoReal({
       db, logEvent, actor: actorLabel(req.actor), mes: b.mes,
       fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor,
     });
+    restaurarEspera(clave, marca, previa, r); // B5
     if (r.estado === 'apagada') return res.status(409).json({ ok: false, codigo: 'apagada', error: 'El MOBILIZE real está apagado (WOLKVOX_REAL_ACTIVO no es 1 en SSM)' });
     if (r.estado === 'ocupada') return res.status(409).json({ ok: false, codigo: 'ocupada', error: 'Ya hay una corrida en curso' });
     if (r.estado === 'sin_interruptor') return res.status(503).json({ ok: false, codigo: 'sin_interruptor', error: 'No se pudo leer el interruptor en SSM; no se consultó' });

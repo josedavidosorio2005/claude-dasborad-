@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.354.10 — 14/12/2026
+
+- **Panel de Wolkvox: avisos y esperas más claros.**
+  - Si «Ejecutar ahora» no corre porque ese módulo está apagado, el aviso dice «El módulo … está apagado». Antes
+    siempre culpaba al interruptor general, aunque estuviera encendido.
+  - Si «Ejecutar ahora» (o el hueco de julio de MOBILIZE) no alcanzó a pedir nada a Wolkvox (estaba apagado o ya
+    había otra corrida), ya no hay que esperar 10 minutos para volver a intentarlo.
+  - Cada consulta a Wolkvox cuenta en el tope del día en que se hace: una corrida que pasa la medianoche ya no carga
+    al día anterior las consultas de después de las 12.
+  - «Probar» y los diagnósticos responden «Ya hay una corrida en curso» mientras corre la consulta automática o un
+    «Ejecutar ahora», en vez de consultar a la vez. El «Diagnóstico de red» sigue funcionando: no consulta Wolkvox.
+
 ## 1.354.9 — 14/12/2026
 
 - **Consulta automática de Wolkvox: un «Ejecutar ahora» largo ya no hace perder la carga de las 7:00.** Si a la

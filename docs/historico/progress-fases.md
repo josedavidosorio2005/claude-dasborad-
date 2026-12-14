@@ -26251,3 +26251,29 @@ nuevos. Capturas lado a lado en local (fuera del repo).
   - Si la revisión de la base falla, la franja recuperada se vuelve a intentar al minuto siguiente.
 - Prueba nueva `b3-wolkvox-franja-pendiente-14dic`: 2 de 2 fallan sin el arreglo. Usa un «Ejecutar ahora» que
   espera su interruptor y un stub de interruptores apagados: no se consulta Wolkvox ni se escribe nada.
+
+## B4, B5 y B6: rutas de Wolkvox (v1.354.10, 14/12/2026)
+
+- Hallazgos B4, B5 y B6 de la revisión del 11/12 (informe fuera del repo), con las decisiones del usuario del 14/12.
+- **B4:** el aviso de «apagada» de «Ejecutar ahora» comparaba el destino con `D.DESTINOS.replica` (la réplica de
+  MOBILIZE, borrada en la Fase W10): la condición siempre daba verdadero y el aviso culpaba al interruptor aunque lo
+  apagado fuera el módulo. Ahora `ejecutarAhora` devuelve `porModulo` (el nombre que falta en la lista) y el aviso dice
+  «El módulo X está apagado (no está «Y» en … en SSM)»; para `ocupacion_whatsapp`, Y es `whatsapp`.
+- **B5:** la marca de la espera de 10 min se sigue poniendo antes de correr, pero si la corrida terminó sin ninguna
+  consulta (`consultas` 0 o ausente: apagada, ocupada, sin interruptor, bloqueada por un 403, sin el día de prueba,
+  nada que pedir) vuelve la marca anterior, solo si nadie la cambió. Vale para «Ejecutar ahora» y para el hueco de julio
+  del MOBILIZE real. Si la corrida se cae con un error interno, la marca se queda.
+- **B6a:** cada consulta cuenta en el tope del día con la hora en que se hace (`relojDe` en `wolkvox-auto.js`). El
+  programador pasa su reloj hasta cada consulta (Flujo y módulos, `_pedir`); «Ejecutar ahora» y el hueco, la hora real.
+  El plan (qué días se piden) sigue saliendo de la hora de inicio.
+- **B6b:** «Probar», el diagnóstico de la ocupación y el del AHT responden 409 «Ya hay una corrida en curso» mientras
+  corre el programador o un «Ejecutar ahora» (`enCurso()`), antes de su espera, así la respuesta no la gasta. El
+  «Diagnóstico de red» no consulta Wolkvox y sigue igual. «Probar» no toma el candado (decisión del usuario: solo
+  responder ocupado).
+- Prueba nueva `b4-b5-b6-wolkvox-rutas-14dic`: 7 de 8 fallan sin el arreglo (la octava comprueba que los avisos del
+  interruptor y del Flujo no cambian). Wolkvox falso que siempre responde «0 records»: no se escribe nada. La medianoche
+  se simula con `mock.timers` de `node:test` (solo `Date`).
+- Pruebas viejas ajustadas a la regla nueva (sin cambiar lo que vigilan): `faseA30` (el hueco apagado ya no deja la
+  espera de 10 min), `faseAU4` (tokens falsos, para que cada «Ejecutar ahora» consulte y la espera de 2 y 10 min se
+  pueda medir) y `faseAUR1` y `hlm-real-api-09dic` (la línea del programador ahora pasa `reloj`). Suite local: 4.205
+  de 4.206 sin fallas (1 omitida), `npm audit` sin vulnerabilidades.
