@@ -406,6 +406,18 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-cal-volver{margin-bottom:12px;}
 .on-link:focus-visible,.on-dd-buscar:focus-visible,.on-cal-items summary:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
 
+/* Esqueleto mientras llegan los datos (15/12/2026): la forma del tablero (canales, indicadores y gráficas) en gris suave,
+   con un brillo que se apaga si se pide menos movimiento. Decorativo: «Cargando el tablero…» sigue para los lectores. */
+.on-sk-aviso{justify-content:flex-start;padding:0 0 14px;}
+.on-sk{display:block;border-radius:10px;background:linear-gradient(90deg,var(--c-border) 25%,var(--c-surface-subtle) 50%,var(--c-border) 75%);background-size:200% 100%;animation:on-sk-brillo 1.4s ease-in-out infinite;}
+@keyframes on-sk-brillo{from{background-position:100% 0;}to{background-position:-100% 0;}}
+.on-sk-fila{display:flex;gap:10px;margin-bottom:16px;}
+.on-sk-chip{width:160px;height:40px;border-radius:12px;}
+.on-sk-kpi{height:96px;border-radius:16px;}
+.on-sk-graf{display:flex;flex-direction:column;gap:14px;height:320px;}
+.on-sk-titulo{width:38%;height:16px;}
+.on-sk-area{flex:1;}
+
 /* Pantallas más angostas (las reglas del HTML) */
 @media (max-width:1750px){.on-kpis{grid-template-columns:repeat(5,1fr);}}
 /* Los filtros en tres columnas desde 1400 px (no 1250 como el HTML): aquí el menú lateral se lleva 230 px y en una fila
@@ -465,4 +477,5 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
   .on-back{animation:none;}
   .on-dlg{animation:none;}
   .on-kpi,.on-mas,.on-mcard,.on-sv-porcion{transition:none;}
+  .on-sk{animation:none;}
 }
