@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 15/12/2026, 9:55: ORLANT nuevo con caché, medido en producción (v1.359.2)
+## Estado al 15/12/2026, 10:15: ORLANT nuevo con caché, medido en producción (v1.359.2)
 
 - **En caliente:**
   - los datos tardan de 120 a 420 ms (antes, de 1,2 a 6,6 s);
@@ -15,7 +15,27 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - el menú completo sale a los 122 ms.
 
   Detalle en `docs/historico/progress-fases.md`.
-- **Falta:** la medida justo después de un deploy. Se toma con el deploy del PR de esta medida.
+- **Justo después de un deploy** (10:06, deploy del #1181):
+  - la primera apertura, en los primeros segundos del arranque, tardó 8,2 s. Mientras los datos se arman en el hilo
+    principal, el servidor no atiende otras peticiones;
+  - a los 10 s ya salía de la caché;
+  - desde los 30 s, el tablero queda listo en 437 a 463 ms.
+
+  **Causa:**
+  - la caché vive en la memoria del proceso, así que el deploy la vacía;
+  - el hilo aparte empieza a los 3 s y devuelve todas las consultas de todos los clientes juntas, al final;
+  - hasta entonces, quien abra el tablero lo arma en el hilo principal.
+
+  Propuesta, pendiente del OK del usuario:
+  1. **Que el arranque no bloquee** (prioridad media, cambio chico):
+     - el hilo aparte arma primero el ORLANT nuevo y lo devuelve apenas lo tiene, sin esperar las demás consultas;
+     - si la ruta lo pide mientras el hilo lo está armando, espera ese resultado, con un tope, en vez de armarlo otra vez
+       en el hilo principal.
+
+     Así, la primera apertura después de un deploy esperaría unos segundos sin frenar a los demás usuarios.
+  2. **Que también la primera apertura quede bajo 0,5 s** (prioridad baja, cambio mayor):
+     - guardar la respuesta en disco con la versión de los datos y la de la app;
+     - leerla al arrancar si las dos siguen iguales.
 - **Lo que queda es red:**
   - unos 80 ms de ida y vuelta;
   - unos 290 ms para bajar 204 KB comprimidos (1.852 KB de JSON) cuando la conexión estuvo quieta. TCP vuelve a arrancar
