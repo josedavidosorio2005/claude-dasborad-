@@ -85,13 +85,16 @@ function onNcRes(k) {
   for (var i = 0; i < ON_NC_RES.length; i++) if (ON_NC_RES[i][0] === k) return { i: i, n: ON_NC_RES[i][1], corto: ON_NC_RES[i][2] };
   return k == null ? { i: 99, n: 'Sin resultado guardado', corto: 'sin resultado' } : { i: 98, n: k, corto: k };
 }
+// Un día con 30 llamadas manuales o más y ninguna no conectada es un día sin cargar, no un día en cero (lo normal es 1 de cada 4
+// intentos). Con menos llamadas sí puede ser un 0 real (sábados cortos), y no se avisa.
+var ON_NC_MIN_MANUAL = 30;
 function _onNcCero() { return { n: 0, seg: 0, nt: 0, r: {} }; }
 function _onNcSumar(o, x) { o.n += x[3]; o.seg += x[4]; o.nt += x[5]; var k = x[2] == null ? '' : x[2]; o.r[k] = (o.r[k] || 0) + x[3]; }
 function _onNcLista(o) {
   return Object.keys(o).map(function (k) { return Object.assign({ k: k, prom: o[k].nt ? o[k].seg / o[k].nt : null }, o[k]); });
 }
 // -> null sin filas en el periodo. total, porRes (orden fijo), serie (día o mes), porAsesor (de más a menos), tramos de timbre
-// de las canceladas y manual: no conectadas ÷ (marcación manual del CDR + no conectadas), solo en los días con las dos bases.
+// de las canceladas, faltan (días con salida manual y sin cargar) y manual: no conectadas ÷ (marcación manual del CDR + no conectadas), solo en los días con las dos bases.
 function onSalNc(salida, f, porMes) {
   var nc = salida && salida.nc, T = _onNcCero(), R = {}, P = {}, A = {}, dia = {}, man = {};
   ((nc && nc.r) || []).forEach(function (x) {
@@ -101,13 +104,15 @@ function onSalNc(salida, f, porMes) {
     dia[x[0]] = (dia[x[0]] || 0) + x[3];
   });
   if (!T.n) return null;
-  ((salida && salida.call) || []).forEach(function (r) { if (r[2] && dia[r[0]]) man[r[0]] = (man[r[0]] || 0) + r[2]; });
+  var porDia = {}; ((salida && salida.call) || []).forEach(function (r) { if (_onSalL.onFechaOk(r[0], f)) porDia[r[0]] = (porDia[r[0]] || 0) + r[2]; });
+  Object.keys(porDia).forEach(function (d) { if (porDia[d] && dia[d]) man[d] = porDia[d]; });
+  var faltan = Object.keys(porDia).filter(function (d) { return !dia[d] && porDia[d] >= ON_NC_MIN_MANUAL; }).sort();
   var ds = Object.keys(man).sort(), m = 0, n = 0; ds.forEach(function (d) { m += man[d]; n += dia[d]; });
   var tr = ON_NC_TRAMOS.map(function () { return 0; });
   ((nc && nc.t) || []).forEach(function (x) { if (_onSalL.onFechaOk(x[0], f)) x[1].forEach(function (v, i) { tr[i] += v; }); });
   T.prom = T.nt ? T.seg / T.nt : null;
   return {
-    total: T, tramos: tr,
+    total: T, tramos: tr, faltan: faltan,
     porRes: _onNcLista(R).sort(function (a, b) { return onNcRes(a.k || null).i - onNcRes(b.k || null).i || b.n - a.n; }),
     serie: _onNcLista(P).sort(function (a, b) { return a.k < b.k ? -1 : 1; }),
     porAsesor: _onNcLista(A).sort(function (a, b) { return b.n - a.n || a.k.localeCompare(b.k, 'es'); }),

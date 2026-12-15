@@ -26913,3 +26913,18 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   (`onNcVista`). Gráfica nueva `svApiladas`.
 - **Afuera:** números distintos e intentos por número (no se guardan teléfonos).
 - **Pruebas:** `server/tests/orlant-nuevo-no-conectadas-15dic.test.js` y Playwright en local (claro y oscuro; 1440, 900 y 390 px).
+
+## ORLANT nuevo: revisión de Outbound y No conectadas, y ajustes (v1.361.1, 15/12/2026)
+
+- **Cómo se revisó:** un subagente de solo lectura contra el HTML de Edwin y una ventana de solo lectura en producción (solo
+  GET), con diciembre, noviembre y todos los meses, a 1920 y 375 px.
+- **Cuadre con el ORLANT de siempre, de julio a diciembre:** llamadas manuales = «Llamadas de salida»; manuales + campaña =
+  «conectadas»; chats de salida y no conectadas, iguales. Cero diferencias en los seis meses.
+- **Cuadre con el HTML, por día de noviembre:** llamadas iguales salvo 1 del 19/11; WhatsApp, de 1 a 4 chats menos por día (los
+  que no tienen tipificación); no conectadas, iguales del 3 al 6/11 y sin datos del 9 al 30/11.
+- **Arreglos:** aviso de días sin cargar (30 llamadas manuales o más y ninguna no conectada); «% canceladas» sobre las que tienen
+  resultado; el chat cuenta el día de apertura y sale con 24 h o más de apertura a cierre, también en Inbound; salida por
+  SKILL_ID 0 aunque falte la marca; día inválido al cambiar de canal; «Limpiar» vuelve al último año; un mes con solo no
+  conectadas ya no deja pegada esa vista y lo avisa; menú del celular de a tres por fila; nota de tiempos con los chats del
+  periodo.
+- **Pruebas:** `orlant-nuevo-no-conectadas-15dic.test.js` y `orlant-nuevo-salida-15dic.test.js`.

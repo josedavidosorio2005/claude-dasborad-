@@ -30,7 +30,7 @@ function onSalidaHtml() {
   if (!onSalDias(_on.datos).length) return '<div class="on-card on-empty">Todavía no hay ' + X.u + ' de salida de ORLANT.</div>';
   var R = onSalResumen(sal, _on.canal, _on.f, _onSalCfg(), _on.datos.agendaCodigos, _on.sal.mes);
   var filtros = onFiltrosHtml(), nc = wa ? null : onSalNc(sal, _on.f, _on.sal.mes);
-  if (!R && nc) { _on.sal.met = 'nc'; return filtros + '<div class="on-kpis on-sal-kpis">' + _onNcKpi(nc, true) + '</div>' + _onSalGrafica(null, null, null, nc); }
+  if (!R && nc) return filtros + '<p class="on-sal-aviso" role="status">No hay CDR de llamadas de salida para estos filtros; solo se muestran las no conectadas.</p><div class="on-kpis on-sal-kpis">' + _onNcKpi(nc, true) + '</div>' + _onSalGrafica(null, null, null, nc);
   if (!R) return filtros + '<div class="on-card on-empty">No hay ' + X.u + ' de salida para los filtros elegidos.</div>';
   var soloUno = wa ? ['talk', 'nc'] : ['sim', 'tasa'];
   if (soloUno.indexOf(_on.sal.met) !== -1) _on.sal.met = null;
@@ -47,7 +47,7 @@ function _onSalKpis(T, mot, sim, nc) {
     { k: 'flujo', v: onFmtN(T.n), n: X.r, s: wa ? 'Sin skill · los abre el asesor' : 'Manual ' + onFmtN(T.m) + ' · Campaña ' + onFmtN(T.c) },
     { k: 'flujo', v: onFmtP(T.contacto), n: X.cont, s: onFmtN(T.si) + ' ' + X.si + sinC, e: 'ok' },
   ].concat(wa ? [
-    { k: 'tmo', v: onFmtS(T.tmo), n: 'TMO / AHT', s: T.tn ? onFmtN(T.tn) + ' chats con tiempo del asesor' : 'Sin tiempos para el periodo' },
+    { k: 'tmo', v: onFmtS(T.tmo), n: 'TMO / AHT', s: T.tn ? onFmtN(T.tn) + ' de ' + onFmtN(T.n) + ' chats con tiempo del asesor' : 'Sin tiempos para el periodo' },
     { k: 'sim', v: sim ? onFmt1(sim.promedio) : '—', n: 'Chats al mismo tiempo', s: sim ? 'Promedio por asesor · máx. ' + onFmtN(sim.maximo) : 'Sin tiempos para el periodo' },
     citas, { k: 'tasa', v: onFmtP(T.tasa), n: 'Tasa de agenda', s: onFmtN(T.ag) + ' citas / ' + onFmtN(T.si) + ' con respuesta', e: 'ok' }, motivo,
   ] : [
@@ -63,9 +63,10 @@ function _onSalKpis(T, mot, sim, nc) {
   }).join('') + (wa ? '' : _onNcKpi(nc, met === 'nc')) + '</div>';
 }
 
+function _onSalNotaTiempo(T) { return T && T.tn < T.n ? ' Chats de salida del periodo con tiempo del asesor: ' + onFmtN(T.tn) + ' de ' + onFmtN(T.n) + '.' : ''; }
 // La tarjeta de la gráfica: el flujo de salida o el indicador elegido.
 function _onSalGrafica(R, mot, sim, nc) {
-  var wa = _onWa(), X = _onSalTxt(), m = _on.sal.met, T = R && R.total, porMes = _on.sal.mes, per = porMes ? 'por mes' : 'por día', lbl = porMes ? _onEtqMes : _onEtqDia;
+  var wa = _onWa(), X = _onSalTxt(), m = R ? _on.sal.met : 'nc', T = R && R.total, porMes = _on.sal.mes, per = porMes ? 'por mes' : 'por día', lbl = porMes ? _onEtqMes : _onEtqDia;
   var cab = function (k) { return '<b>' + svEsc(lbl(k, true)) + '</b><br>'; };
   var r = { controles: onSeg('data-on-salper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v'), nota: '', leyenda: '' };
   // Una línea por periodo con su promedio (inaLine del HTML). Un periodo sin dato no se dibuja: nunca se pone en 0.
@@ -82,7 +83,7 @@ function _onSalGrafica(R, mot, sim, nc) {
     r.cuerpo = _onMotCuerpo(mot, X.u, wa ? 'Chats de salida tipificados' : 'Llamadas de salida tipificadas');
   } else if (m === 'sim') {
     r.titulo = 'Chats de salida abiertos al mismo tiempo por asesor'; r.sub = X.src;
-    r.cuerpo = sim ? _onSimCuerpo(sim, porMes, '', ' Solo chats de salida: los de entrada que el asesor tenga abiertos a la vez no se suman.' + _onNotaColas()) : _onVacio('No hay chats de salida con tiempo del asesor para los filtros elegidos.');
+    r.cuerpo = sim ? _onSimCuerpo(sim, porMes, '', ' Solo chats de salida: los de entrada que el asesor tenga abiertos a la vez no se suman.' + _onSalNotaTiempo(T)) : _onVacio('No hay chats de salida con tiempo del asesor para los filtros elegidos.');
   } else if (m === 'ag') {
     linea('Citas agendadas en ' + X.u + ' de salida', 'cantidad', function (x) { return x.ag; }, T.ag / R.serie.length, 2, onFmtN, function (x) { return 'Citas agendadas: <b>' + onFmtN(x.ag) + '</b><br>' + (wa ? 'Chats con respuesta: ' : 'Llamadas contestadas: ') + onFmtN(x.si); },
       'Tipificadas como AGENDADA_InConexion, AGENDADA_InConexion_2 o AGENDA_NUTRICION, los mismos códigos de la tasa de agenda de Inbound.');
@@ -94,7 +95,7 @@ function _onSalGrafica(R, mot, sim, nc) {
       'Qué cuenta como contestada se define en «Codificaciones» (en la gráfica del flujo de salida). Las que faltan por clasificar no entran.');
   } else if (m === 'tmo') {
     linea('TMO / AHT de salida', wa ? 'tiempo promedio del chat con el asesor' : 'duración promedio de todas las realizadas', function (x) { return x.tmo; }, T.tmo, 3, wa ? onFmtS : onFmtM, function (x) { return 'TMO: <b>' + (wa ? onFmtS(x.tmo) : onFmtM(x.tmo) + ' min') + '</b><br>' + (wa ? 'Chats con tiempo del asesor: ' + onFmtN(x.tn) + ' de ' + onFmtN(x.n) : 'Llamadas realizadas: ' + onFmtN(x.n)); },
-      wa ? 'Igual que el TMO de WhatsApp en Inbound. No entran los chats sin tiempo del asesor ni los de 24 h o más (' + onFmtN(T.tx) + ').' + _onNotaColas() : 'Incluye buzón y no contestan. El tiempo de las contestadas está en «Talk promedio». No incluye el ACW: el CDR no lo trae por llamada.');
+      wa ? 'Igual que el TMO de WhatsApp en Inbound. No entran los chats sin tiempo del asesor ni los de 24 h o más (' + onFmtN(T.tx) + ').' + _onSalNotaTiempo(T) : 'Incluye buzón y no contestan. El tiempo de las contestadas está en «Talk promedio». No incluye el ACW: el CDR no lo trae por llamada.');
   } else {
     var c = { bar: onSerie(wa ? 3 : 0), linea: onSerie(2) };
     r.titulo = wa ? 'Chats realizados y contactabilidad' : 'Llamadas realizadas y contactabilidad (aló)'; r.sub = per + ' · ' + X.src;
@@ -111,10 +112,11 @@ function _onSalGrafica(R, mot, sim, nc) {
 }
 
 // ── No conectadas (ncChart del HTML): tarjeta y vista, en Outbound y en Inbound › Llamadas ──
+function _onNcFaltanTxt(q) { return q === 1 ? 'falta 1 día' : 'faltan ' + onFmtN(q) + ' días'; }
 function _onNcTxt(nc) {
   if (!nc) return { v: '—', s: 'Sin no conectadas para el periodo', na: true };
-  var T = nc.total, can = T.r.CANCEL;
-  return { v: onFmtN(T.n), s: (T.nt ? 'Tiempo invertido: ' + onFmtS(T.seg) : 'Sin tiempo de timbre para el periodo') + (can ? ' · ' + onFmtP(can / T.n * 100) + ' canceladas' : ''), t: 'Llamadas de salida que no conectaron' };
+  var T = nc.total, can = T.r.CANCEL, conRes = T.n - (T.r[''] || 0), q = nc.faltan.length;
+  return { v: onFmtN(T.n), s: (q ? 'Incompleto: ' + _onNcFaltanTxt(q) + ' · ' : '') + (T.nt ? 'Tiempo invertido: ' + onFmtS(T.seg) + (T.nt < T.n ? ' (en ' + onFmtN(T.nt) + ' de ' + onFmtN(T.n) + ')' : '') : 'Sin tiempo de timbre para el periodo') + (can ? ' · ' + onFmtP(can / conRes * 100) + ' canceladas' : ''), t: 'Llamadas de salida que no conectaron' };
 }
 function _onNcKpi(nc, sel) {
   var x = _onNcTxt(nc), cls = 'on-card on-kpi' + (x.na ? ' on-kpi--na' : ' on-kpi--bad') + (sel ? ' sel' : '');
@@ -145,7 +147,8 @@ function onNcVista() {
   };
   var cT = N.tramos.reduce(function (t, v) { return t + v; }, 0), c20 = N.tramos.slice(0, 5).reduce(function (t, v) { return t + v; }, 0);
   var tramos = N.tramos.map(function (v, i) { return { label: ON_NC_TRAMOS[i], n: v, c: color.CANCEL }; }).filter(function (x, i) { return i || x.n; });
-  r.cuerpo = _onCifras([
+  var q = N.faltan.length;
+  r.cuerpo = (q ? '<p class="on-sal-aviso" role="status">' + _onEsc('Cifra incompleta: ' + _onNcFaltanTxt(q) + ' por cargar ' + (q === 1 ? '(' + onFechaLarga(N.faltan[0]) + ')' : 'entre el ' + onFechaLarga(N.faltan[0]) + ' y el ' + onFechaLarga(N.faltan[q - 1])) + '. Esos días hubo llamadas de salida, pero el reporte de no conectadas no está cargado.') + '</p>' : '') + _onCifras([
     [onFmtN(T.n), 'Llamadas no conectadas'],
     [T.nt ? onFmtS(T.seg) : '—', 'Tiempo invertido (timbre)' + (T.nt < T.n ? ' · con dato en ' + onFmtN(T.nt) + ' de ' + onFmtN(T.n) : ''), _onTxtSerie(1)],
     [T.nt ? onFmtS(T.prom) : '—', 'Timbre promedio por llamada'],

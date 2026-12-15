@@ -121,3 +121,20 @@ test('pantalla: los scripts de salida se cargan antes del tablero y el diseño n
   assert.ok(pos('orlant-nuevo-logic.js') !== -1 && pos('orlant-nuevo-logic.js') < pos('orlant-nuevo-salida-logic.js') && pos('orlant-nuevo-salida-logic.js') < pos('orlant-nuevo-salida.js') && pos('orlant-nuevo-salida.js') < pos('orlant-nuevo.js'));
   assert.doesNotMatch(fs.readFileSync(path.join(PUB, 'js', 'orlant-nuevo-salida.js'), 'utf8').replace(/&#\d+;/g, ''), /#[0-9a-fA-F]{6}\b/);
 });
+
+test('WhatsApp: el chat cuenta el día en que se abrió, y sale del TMO si estuvo abierto 24 h o más (regla del HTML)', () => {
+  const A = '2026-12-03', B = '2026-12-04';
+  const api = db.prepare("INSERT INTO tipificaciones (campana, canal, agente, fecha, hora, tipificacion, skill, skillId, tipoInteraccion, archivoNombre, createdAt) VALUES (?, 'WHATSAPP', 'ANA PRUEBA', ?, ?, 'INFORMACION_EPS', ?, ?, ?, 'API Wolkvox chat_1', ?)");
+  api.run(C, A, '23:50:00', 'WHATSAPP DE SALIDA', '0', 'outbound_ma', t);
+  api.run(C, A, '10:00:00', 'WHATSAPP DE SALIDA', '0', null, t); // sin marca de salida, pero con código de skill 0
+  api.run(C, A, '11:00:00', 'WHATSAPP ORLANT 3P', '4034', 'inbound', t);
+  OC.cargarChats(db, { campana: C, desde: A, hasta: B, archivoNombre: 'prueba', filas: [
+    { cierre: B, agente: 'ANA PRUEBA', ini: seg(B, '00:10'), fin: seg(B, '00:20'), abre: seg(A, '23:50') },
+    { cierre: B, agente: 'ANA PRUEBA', ini: seg(B, '15:00'), fin: seg(B, '16:00'), abre: seg(A, '10:00') }, // 30 h abierto, 1 h con el asesor
+    { cierre: B, agente: 'ANA PRUEBA', ini: seg(B, '11:00'), fin: seg(B, '12:00'), abre: seg(A, '11:00') }, // de entrada, 25 h abierto
+  ] });
+  const d = ON.datos(db, ADMIN, C);
+  assert.deepEqual(d.salida.tmo.filter((r) => r[0] >= A), [[A, 1, 600, 1]]);
+  assert.deepEqual(d.salida.sim.filas.filter((r) => r[0] >= A), [[B, 'ANA PRUEBA', 600, 600, 1]], 'el tramo sigue en las horas en que estuvo abierto');
+  assert.deepEqual(d.tmw.filter((r) => r[1] >= A).map((r) => r.slice(1)), [[A, 0, 0, 1]], 'Inbound, con la misma regla');
+});
