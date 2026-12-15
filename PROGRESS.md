@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.362.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.363.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **MOBILIZE y HLM con los botones de mes de ORLANT y Aurora (v1.363.0, 15/12):** `GD_CLIENTES_MESES_POR_PESTANA` suma
+  MOBILIZE y las tres campañas de Hospital La María (la madre y sus dos sedes): sin el MESES del encabezado, cada pestaña con
+  su fila de meses (Fase E2); Calidad sin botones.
 - **ORLANT nuevo, «Por día / Por mes» en Tráfico Inbound (v1.362.0, 15/12):** el selector de Outbound sale en el flujo, en la
   gráfica de cada indicador, en Talk (antes un interruptor), en chats al mismo tiempo y en No conectadas; uno solo para toda la
   pestaña (`_on.mes`). Por mes, cada cifra sale de todas las filas del mes con la fórmula del día (`onSerieMetrica`, `porMes`).
@@ -1123,6 +1126,7 @@ mismo orden):
 - ORLANT nuevo: Outbound y No conectadas revisados contra el ORLANT de siempre (cero diferencias de julio a diciembre) y el HTML, con ajustes: aviso de días sin cargar, % de canceladas sobre las que tienen resultado y chats por día de apertura (v1.361.1).
 - Calidad: la carga por Excel avisa los ítems de la plantilla que el archivo no trae y lee encabezados con salto de línea (v1.361.2).
 - ORLANT nuevo: «Por día / Por mes» en las gráficas en el tiempo de Tráfico Inbound, como en Outbound (v1.362.0).
+- MOBILIZE y Hospital La María: los botones de mes de ORLANT y Aurora dentro de cada pestaña, en lugar del MESES de arriba (v1.363.0).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)

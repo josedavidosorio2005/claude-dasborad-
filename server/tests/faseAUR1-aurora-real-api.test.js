@@ -88,7 +88,7 @@ test('programador: la Aurora real va con el reloj del ORLANT real, después de �
 
 test('meses por pestaña: la Aurora real como ORLANT (Fase E2); la réplica y los demás no', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'mes-global-logic.js'), 'utf8');
-  assert.match(src, /var GD_CLIENTES_MESES_POR_PESTANA = \['ORLANT', 'CLINICA AURORA'\];/);
+  assert.match(src, /var GD_CLIENTES_MESES_POR_PESTANA = \['ORLANT', 'CLINICA AURORA'[,\]]/); // 15/12: después vienen MOBILIZE y HLM
 });
 
 // ── Revisión del 04/12/2026 (pedido del usuario): la conexión ENCENDIDA contra un Wolkvox FALSO ──
