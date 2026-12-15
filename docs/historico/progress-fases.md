@@ -27039,3 +27039,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   Se mergearon justo después de las tandas de agosto y de octubre, para que ningún reinicio cayera sobre una consulta.
 - **Malla de turnos (reporte del usuario, 15/12):** revisada en producción (solo lectura) y en local, sin reproducirla. El
   detalle y lo que falta están en `docs/pendientes.md`.
+
+## Malla de turnos: la X fija arriba en el celular (v1.363.1, 15/12/2026)
+
+- **Pedido del usuario (15/12):** que la X para cerrar el módulo quede fija arriba (sticky) en el celular y no se vaya con
+  el contenido. Viene del reporte «no deja hacer scroll ni salir», que no se reprodujo (ver `docs/pendientes.md`): a 375 px
+  la Malla de producción mide 1.405 px y, al cerrar el panel de un día, la X quedaba fuera de la pantalla.
+- **Qué cambió:** solo CSS (`styles.css`), hasta 600 px: `.modal-malla .tk-cerrar` pasa de `absolute` a `sticky` (`top:8px`),
+  con márgenes negativos para quedar donde estaba (10 px del borde) sin empujar el contenido, y fondo propio. Escritorio sin
+  cambios.
+- **Pruebas:** `server/tests/malla-x-fija-15dic.test.js` y revisión local a 375 px con el CSS real (la X sigue visible y se
+  puede pulsar con la Malla bajada).

@@ -2725,6 +2725,11 @@ div.ca-bar-fila{cursor:default}
 .ml-tabla,.vis-tabla{min-width:0;table-layout:auto}
 .modal-malla .tk-cerrar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:var(--r-md);background:transparent;color:var(--c-text-2);font-size:var(--fs-h2);line-height:1;cursor:pointer}
 .modal-malla .tk-cerrar:hover{background:var(--c-border-soft);color:var(--c-text)}
+/* 15/12 (pedido del usuario): en el celular la X del módulo queda fija arriba mientras se hace scroll (sticky) y no se
+   va con el calendario. Mismo lugar de antes (10 px del borde: el padding es 22/12) y fondo propio para leerse encima. */
+@media (max-width:600px){
+  .modal-malla .tk-cerrar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;justify-content:center;margin:-12px -2px -44px auto;background:var(--c-surface);box-shadow:0 1px 6px rgba(var(--shadow-rgb),0.2)}
+}
 @media (max-width:600px){
   .modal-malla{padding:22px 12px}
   .ml-tabla th,.ml-tabla td{padding:6px 3px}
