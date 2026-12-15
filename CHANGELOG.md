@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.363.2 — 15/12/2026
+
+- **«Mi malla» de las personas de Calidad ya no se queda bloqueada.** Al abrirla desde el módulo de Calidad no bajaba y no
+  se podía cerrar: había que recargar la página. Ahora baja, y se cierra con la X o con Escape.
+- **Malla de turnos:**
+  - la X para salir sigue a la vista al bajar también en tableta y computador;
+  - al cambiar rápido de semana siempre se ve, y se edita, la semana del título;
+  - avisa antes de perder lo escrito en el panel de una persona, y un doble toque ya no guarda la novedad dos veces;
+  - si se marca «Tiene almuerzo» o una pausa sin poner la hora, lo dice en lugar de guardarlo sin ella;
+  - la tecla Enter en «Buscar por nombre» ya no guarda el grupo.
+
 ## 1.363.1 — 15/12/2026
 
 - **Malla de turnos en el celular:** la X para cerrar el módulo queda fija arriba mientras se baja por el calendario; ya

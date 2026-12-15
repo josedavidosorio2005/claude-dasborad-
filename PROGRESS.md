@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.363.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.363.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **MOBILIZE y HLM con los botones de mes de ORLANT y Aurora (v1.363.0, 15/12):** `GD_CLIENTES_MESES_POR_PESTANA` suma
   MOBILIZE y las tres campañas de Hospital La María (la madre y sus dos sedes): sin el MESES del encabezado, cada pestaña con
@@ -1127,6 +1127,7 @@ mismo orden):
 - ORLANT nuevo: «Por día / Por mes» en las gráficas en el tiempo de Tráfico Inbound, como en Outbound (v1.362.0).
 - MOBILIZE y Hospital La María: los botones de mes de ORLANT y Aurora dentro de cada pestaña, en lugar del MESES de arriba (v1.363.0).
 - Malla de turnos en el celular: la X del módulo queda fija arriba al hacer scroll (v1.363.1).
+- «Mi malla» de Calidad ya no se bloquea al abrirla desde Calidad, y arreglos de la revisión completa de la Malla (v1.363.2).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
