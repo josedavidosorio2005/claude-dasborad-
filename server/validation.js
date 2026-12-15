@@ -1096,14 +1096,18 @@ const llamadasAbandonadasCargaBody = z.object({
 });
 
 // Fase 194: "5. Detalle de las llamadas para las no conectadas" -- [fecha,
-// agente], una fila por llamada. Debe coincidir con
+// agente, resultado, segundos de timbre], una fila por llamada (los dos
+// ultimos desde el 15/12/2026; una pagina abierta de antes manda solo 2). Debe coincidir con
 // LLAMADAS_NO_CONECTADAS_ORDEN_ARRAY (llamadas-salida-logic.js) y con
 // CAMPOS_FILA_NO_CONECTADAS (llamadas-salida.js). Sin telefono, a proposito.
 const llamadasNoConectadasCargaBody = z.object({
   campana: campanaSchema,
   archivoNombre: z.string().trim().max(200).optional().default(''),
   filas: z
-    .array(z.tuple([fechaSchema, tipificacionTextoObligatorio]))
+    .array(z.union([
+      z.tuple([fechaSchema, tipificacionTextoObligatorio]),
+      z.tuple([fechaSchema, tipificacionTextoObligatorio, z.string().trim().max(40).nullable(), z.number().int().min(0).max(86400).nullable()]),
+    ]))
     .min(1, 'El archivo no tiene filas de datos')
     .max(50000, 'Demasiadas filas en un solo archivo')
     .superRefine((filas, ctx) => {

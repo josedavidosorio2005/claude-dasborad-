@@ -79,7 +79,7 @@ test('no conectadas: columnas obligatorias, cada fila cuenta (repetidas incluida
   const r = LS.llamadasNoConectadasParseFilas([H, fila('Asesor Uno', '2025-10-02 09:00'), fila('Asesor Uno', '2025-10-02 09:00'), fila('', '2025-10-03 09:00'), fila('Asesor Dos', '2025-10-04 09:00')]);
   assert.equal(r.filas.length, 4, 'la repetida tambien cuenta');
   assert.deepEqual(r.porMes, { '2025-10': 4 });
-  assert.deepEqual(r.filas[2], ['2025-10-03', 'Sin asesor']);
+  assert.deepEqual(r.filas[2], ['2025-10-03', 'Sin asesor', 'NOANSWER', 20]); // 15/12/2026: + resultado y timbre
   assert.ok(!JSON.stringify(r.filas).includes(TEL) && !JSON.stringify(r.filas).includes('CLI-1'));
 });
 
@@ -98,7 +98,7 @@ test('migración: tabla llamadas_no_conectadas sin teléfono, idempotente', () =
   dbModulo.crearLlamadasNoConectadas();
   dbModulo.crearLlamadasNoConectadas();
   assert.deepEqual(db.prepare('PRAGMA table_info(llamadas_no_conectadas)').all().map((c) => c.name),
-    ['id', 'campana', 'fecha', 'agente', 'archivoNombre', 'cargadoPorNombre', 'createdAt']);
+    ['id', 'campana', 'fecha', 'agente', 'archivoNombre', 'cargadoPorNombre', 'createdAt', 'resultado', 'timbreSeg']);
 });
 
 test('API: conectadas del CDR (67 / 28), no conectadas de la base nueva, total; mes sin base = Pendiente; abandonadas sin cargar = 0; lo viejo no se borra', async () => {

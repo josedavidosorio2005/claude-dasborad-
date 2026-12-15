@@ -255,6 +255,26 @@ function svSalida(o) {
   return _svSvg(W, H, g, o.titulo);
 }
 
+// ── Barras apiladas por periodo (no conectadas por resultado, ncChart del HTML, 15/12/2026) ──
+// pts: [{ k, n, partes: [{ v, c }], tip }], o = { etq(k, largo), titulo }.
+function svApiladas(pts, o) {
+  var n = pts.length, W = _svAncho, chico = W < SV_CHICO, H = 340, p = { l: chico ? 52 : 64, r: chico ? 12 : 20, t: 28, b: 30 };
+  if (!n) return '';
+  _svZona(p.l, W - p.r);
+  var bw = (W - p.l - p.r) / n, w = Math.min(46, bw * 0.58), bB = H - p.b, cx = function (i) { return p.l + bw * i + bw / 2; };
+  var mx = svPaso(Math.max(_svMax(pts.map(function (x) { return x.n; })) * 1.12, 4) / 4) * 4, Y = function (v) { return bB - (bB - p.t) * v / mx; };
+  var ex = svEjeX(n, W - p.l - p.r, _svPorMes(pts[0].k)), cada = _svCada(n, bw, pts.map(function (x) { return svNumero(x.n); }), 11.5), g = '';
+  for (var i = 0; i <= 4; i++) g += _svRejilla(p.l, W - p.r, Y(mx * i / 4), svEje(mx * i / 4));
+  pts.forEach(function (x, j) {
+    var acc = 0;
+    x.partes.forEach(function (q) { if (!q.v) return; g += '<rect x="' + _svR(cx(j) - w / 2) + '" y="' + _svR(Y(acc + q.v)) + '" width="' + _svR(w) + '" height="' + _svR(Y(acc) - Y(acc + q.v)) + '" style="fill:' + q.c + '"/>'; acc += q.v; });
+    if (cada && j % cada === 0) g += _svVal(cx(j), Y(x.n) - 6, svNumero(x.n), 11.5);
+    g += _svTip(p.l + bw * j, p.t, bw, bB - p.t, x.tip);
+  });
+  g += _svEjeXTxt(pts.map(function (x, j) { return [cx(j), x.k]; }).filter(function (x, j) { return j % ex.paso === 0; }), function (k) { return o.etq(k, ex.largo); }, H, p.b, ex.fs);
+  return _svSvg(W, H, g, o.titulo);
+}
+
 // ── Indicador por día (panel() del HTML): línea con área, número en cada punto y la meta ──
 // M = { kind: 'p'|'t'|'n', f: formato, goal }, o = { H, showX, title, summary, etq(d, largo) }.
 function svPanel(M, ds, vals, color, name, o) {
@@ -487,6 +507,6 @@ function svCifras(l) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SV_W: SV_W, svAnchoDe: svAnchoDe, svPonerAncho: svPonerAncho, svBarrasAsesor: svBarrasAsesor, svEje: svEje, SV_MUCHOS: SV_MUCHOS, svEsc: svEsc, svPaso: svPaso, svNiceUp: svNiceUp, svEjeX: svEjeX, svPct: svPct, svNumero: svNumero, svCorto: svCorto,
-    svLeyenda: svLeyenda, svFlujo: svFlujo, svSalida: svSalida, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
+    svLeyenda: svLeyenda, svFlujo: svFlujo, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
     svAgdDia: svAgdDia, svTorta: svTorta, svHbars: svHbars, svInaBars: svInaBars, svCifras: svCifras };
 }

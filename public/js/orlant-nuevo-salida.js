@@ -16,7 +16,10 @@ function _onSalCfgGuardar(cfg) {
   try { localStorage.setItem(ON_SAL_CLAVE[_on.canal], JSON.stringify(cfg)); } catch (e) { /* vale solo hasta cerrar la página */ }
 }
 // Los días con salida del canal, para los filtros de año, mes y día (como el HTML: salen de la base de salida).
-function onSalDias(d) { return onSalFilas(d && d.salida, _on.canal); }
+function onSalDias(d) {
+  var s = d && d.salida, l = onSalFilas(s, _on.canal);
+  return _onWa() || !s || !s.nc ? l : l.concat(s.nc.r.map(function (r) { return { d: r[0] }; })); // también los días que solo tienen no conectadas
+}
 function _onSalTxt() {
   return _onWa() ? { u: 'chats', r: 'Chats realizados', cont: 'Contactabilidad', si: 'con respuesta', src: 'CDR de WhatsApp, chats sin skill', volver: '← Ver flujo de salida' }
     : { u: 'llamadas', r: 'Llamadas realizadas', cont: 'Contactabilidad (aló)', si: 'contestadas', src: 'CDR de llamadas, salientes', volver: '← Ver flujo de salida' };
@@ -26,16 +29,17 @@ function onSalidaHtml() {
   var wa = _onWa(), X = _onSalTxt(), sal = _on.datos.salida;
   if (!onSalDias(_on.datos).length) return '<div class="on-card on-empty">Todavía no hay ' + X.u + ' de salida de ORLANT.</div>';
   var R = onSalResumen(sal, _on.canal, _on.f, _onSalCfg(), _on.datos.agendaCodigos, _on.sal.mes);
-  var filtros = onFiltrosHtml();
+  var filtros = onFiltrosHtml(), nc = wa ? null : onSalNc(sal, _on.f, _on.sal.mes);
+  if (!R && nc) { _on.sal.met = 'nc'; return filtros + '<div class="on-kpis on-sal-kpis">' + _onNcKpi(nc, true) + '</div>' + _onSalGrafica(null, null, null, nc); }
   if (!R) return filtros + '<div class="on-card on-empty">No hay ' + X.u + ' de salida para los filtros elegidos.</div>';
-  var soloUno = wa ? ['talk'] : ['sim', 'tasa'];
+  var soloUno = wa ? ['talk', 'nc'] : ['sim', 'tasa'];
   if (soloUno.indexOf(_on.sal.met) !== -1) _on.sal.met = null;
-  var mot = onMotivos(onSalDias(_on.datos).map(function (r) { return ['', r.d, r.t, r.n]; }), _on.f, ['']);
+  var mot = onMotivos(onSalFilas(sal, _on.canal).map(function (r) { return ['', r.d, r.t, r.n]; }), _on.f, ['']);
   var sim = wa ? onSimultaneos(sal.sim, _on.f, _on.sal.mes) : null;
-  return filtros + _onSalKpis(R.total, mot, sim) + _onSalGrafica(R, mot, sim) + _onSalCodDlg();
+  return filtros + _onSalKpis(R.total, mot, sim, nc) + _onSalGrafica(R, mot, sim, nc) + _onSalCodDlg();
 }
 
-function _onSalKpis(T, mot, sim) {
+function _onSalKpis(T, mot, sim, nc) {
   var wa = _onWa(), X = _onSalTxt(), sinC = T.nc ? ' · ' + onFmtN(T.nc) + ' sin clasificar' : '';
   var motivo = { k: 'mot', v: onFmtP(mot.porciones[0].pct), n: wa ? 'Motivos de atención' : 'Motivo de llamadas', s: 'Principal: ' + mot.porciones[0].motivo };
   var citas = { k: 'ag', v: onFmtN(T.ag), n: 'Citas agendadas', s: wa ? 'Chats tipificados como agendada' : T.si ? onFmtP(T.ag / T.si * 100) + ' de las contestadas' : 'Sin contestadas', e: 'ok' };
@@ -56,12 +60,12 @@ function _onSalKpis(T, mot, sim) {
     var sel = x.k === met;
     return '<button type="button" class="on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (sel ? ' sel' : '') + '" data-on-salmet="' + x.k + '" aria-pressed="' + sel + '" title="' + _onEsc('Ver ' + x.n) + '">' +
       '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + _onEsc(x.v) + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span></button>';
-  }).join('') + '</div>';
+  }).join('') + (wa ? '' : _onNcKpi(nc, met === 'nc')) + '</div>';
 }
 
 // La tarjeta de la gráfica: el flujo de salida o el indicador elegido.
-function _onSalGrafica(R, mot, sim) {
-  var wa = _onWa(), X = _onSalTxt(), m = _on.sal.met, T = R.total, porMes = _on.sal.mes, per = porMes ? 'por mes' : 'por día', lbl = porMes ? _onEtqMes : _onEtqDia;
+function _onSalGrafica(R, mot, sim, nc) {
+  var wa = _onWa(), X = _onSalTxt(), m = _on.sal.met, T = R && R.total, porMes = _on.sal.mes, per = porMes ? 'por mes' : 'por día', lbl = porMes ? _onEtqMes : _onEtqDia;
   var cab = function (k) { return '<b>' + svEsc(lbl(k, true)) + '</b><br>'; };
   var r = { controles: onSeg('data-on-salper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v'), nota: '', leyenda: '' };
   // Una línea por periodo con su promedio (inaLine del HTML). Un periodo sin dato no se dibuja: nunca se pone en 0.
@@ -71,7 +75,9 @@ function _onSalGrafica(R, mot, sim) {
     r.cuerpo = pts.length ? svLineaPeriodo(pts, { c: c, avg: prom, fmt: fmt, fmtAvg: fmt || onFmtP, lbl: lbl, titulo: titulo, tip: function (p) { return cab(p.k) + tip(p.x); } }) : _onVacio('Sin datos para los filtros elegidos.');
     r.leyenda = svLeyenda([{ t: titulo, c: c, forma: 'punto' }, { t: 'Promedio del periodo', forma: 'raya', cls: 'on-ley-prom' }]);
   };
-  if (m === 'mot') {
+  if (m === 'nc') {
+    var v = onNcVista(); r.titulo = v.titulo; r.sub = v.sub; r.cuerpo = v.cuerpo; if (!nc) r.controles = '';
+  } else if (m === 'mot') {
     r.controles = ''; r.titulo = wa ? 'Motivos de atención de salida' : 'Motivo de llamadas de salida'; r.sub = X.src + ' · ' + _onPeriodoTxt();
     r.cuerpo = _onMotCuerpo(mot, X.u, wa ? 'Chats de salida tipificados' : 'Llamadas de salida tipificadas');
   } else if (m === 'sim') {
@@ -101,7 +107,60 @@ function _onSalGrafica(R, mot, sim) {
       'Contactabilidad = ' + X.si + ' ÷ ' + X.u + ' con tipificación clasificada; se cambia en «Codificaciones».';
   }
   return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + _onEsc(r.titulo) + '</h3> <small>' + _onEsc(r.sub) + '</small>' + r.controles +
-    (m ? '<button type="button" class="on-back" data-on-salmet="flujo">' + X.volver + '</button>' : '') + '</div>' + r.cuerpo + r.leyenda + (r.nota ? '<p class="on-note">' + _onEsc(r.nota) + '</p>' : '') + '</div>';
+    (m && R ? '<button type="button" class="on-back" data-on-salmet="flujo">' + X.volver + '</button>' : '') + '</div>' + r.cuerpo + r.leyenda + (r.nota ? '<p class="on-note">' + _onEsc(r.nota) + '</p>' : '') + '</div>';
+}
+
+// ── No conectadas (ncChart del HTML): tarjeta y vista, en Outbound y en Inbound › Llamadas ──
+function _onNcTxt(nc) {
+  if (!nc) return { v: '—', s: 'Sin no conectadas para el periodo', na: true };
+  var T = nc.total, can = T.r.CANCEL;
+  return { v: onFmtN(T.n), s: (T.nt ? 'Tiempo invertido: ' + onFmtS(T.seg) : 'Sin tiempo de timbre para el periodo') + (can ? ' · ' + onFmtP(can / T.n * 100) + ' canceladas' : ''), t: 'Llamadas de salida que no conectaron' };
+}
+function _onNcKpi(nc, sel) {
+  var x = _onNcTxt(nc), cls = 'on-card on-kpi' + (x.na ? ' on-kpi--na' : ' on-kpi--bad') + (sel ? ' sel' : '');
+  var d = '<span class="on-kpi-val">' + x.v + '</span><span class="on-kpi-lbl">No conectadas</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>';
+  return x.na ? '<div class="' + cls + '">' + d + '</div>' : '<button type="button" class="' + cls + '" data-on-salmet="nc" aria-pressed="' + !!sel + '" title="Ver No conectadas">' + d + '</button>';
+}
+// La misma tarjeta para Inbound › Llamadas (onKpis): no depende de la línea, son llamadas de salida.
+function onNcKpiInbound() {
+  if (!_on.datos.salida || !_on.datos.salida.nc || !_on.datos.salida.nc.r.length) return [];
+  var x = _onNcTxt(onSalNc(_on.datos.salida, _on.f, false));
+  return [x.na ? { v: x.v, n: 'No conectadas', s: x.s, na: true } : { k: 'nc', v: x.v, n: 'No conectadas', s: x.s, t: x.t, e: 'bad' }];
+}
+function onNcVista() {
+  var porMes = _on.sal.mes, N = onSalNc(_on.datos.salida, _on.f, porMes), lbl = porMes ? _onEtqMes : _onEtqDia;
+  var r = { titulo: 'Llamadas de salida no conectadas', sub: 'todas las líneas · ' + (porMes ? 'por mes' : 'por día') + ' · reporte de no conectadas',
+    controles: onSeg('data-on-salper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') };
+  if (!N) { r.controles = ''; r.cuerpo = _onVacio('No hay llamadas no conectadas para los filtros elegidos.'); return r; }
+  var T = N.total, color = {};
+  // Un color por resultado (el mismo en las tres gráficas); lo guardado sin resultado, en gris.
+  N.porRes.forEach(function (x, i) { var q = onNcRes(x.k || null); color[x.k] = q.i === 99 ? 'var(--c-text-muted)' : onSerie([1, 0, 2, 3][q.i] == null ? 4 + i : [1, 0, 2, 3][q.i]); });
+  var timbre = function (x) { return x.nt ? onFmtS(x.seg) + ' · promedio ' + onFmtS(x.prom) : 'sin dato'; };
+  var globo = function (tit, x) {
+    return '<b>' + svEsc(tit) + '</b><br>No conectadas: <b>' + onFmtN(x.n) + '</b><br>Tiempo invertido: <b>' + svEsc(timbre(x)) + '</b>' + N.porRes.filter(function (q) { return x.r[q.k]; }).map(function (q) { return '<br>' + svEsc(onNcRes(q.k || null).n) + ': ' + onFmtN(x.r[q.k]) + ' · ' + onFmtP(x.r[q.k] / x.n * 100); }).join('');
+  };
+  var fmt = { fmtN: onFmtN, fmtP: onFmtP };
+  var franjas = function (x) { // barra de un asesor, repartida por resultado
+    var a = 0; return 'linear-gradient(90deg,' + N.porRes.filter(function (q) { return x.r[q.k]; }).map(function (q) { var d = a; a += x.r[q.k] / x.n * 100; return color[q.k] + ' ' + d.toFixed(2) + '% ' + a.toFixed(2) + '%'; }).join(',') + ')';
+  };
+  var cT = N.tramos.reduce(function (t, v) { return t + v; }, 0), c20 = N.tramos.slice(0, 5).reduce(function (t, v) { return t + v; }, 0);
+  var tramos = N.tramos.map(function (v, i) { return { label: ON_NC_TRAMOS[i], n: v, c: color.CANCEL }; }).filter(function (x, i) { return i || x.n; });
+  r.cuerpo = _onCifras([
+    [onFmtN(T.n), 'Llamadas no conectadas'],
+    [T.nt ? onFmtS(T.seg) : '—', 'Tiempo invertido (timbre)' + (T.nt < T.n ? ' · con dato en ' + onFmtN(T.nt) + ' de ' + onFmtN(T.n) : ''), _onTxtSerie(1)],
+    [T.nt ? onFmtS(T.prom) : '—', 'Timbre promedio por llamada'],
+    [N.manual ? onFmtP(N.manual.pct) : '—', N.manual ? 'De los intentos manuales no conectó · ' + onFmtN(N.manual.dias) + (N.manual.dias === 1 ? ' día' : ' días') + ' con CDR (' + onFechaLarga(N.manual.desde) + ' a ' + onFechaLarga(N.manual.hasta) + ')' : 'De los intentos manuales (sin CDR de llamadas en el periodo)'],
+  ]) + '<div class="on-ina-grid"><div class="on-card on-card2 on-ina-full">' + _onH4('No conectadas por resultado', porMes ? 'por mes' : 'por día') +
+    svApiladas(N.serie.map(function (x) { return { k: x.k, n: x.n, tip: globo(lbl(x.k, true), x), partes: N.porRes.map(function (q) { return { v: x.r[q.k] || 0, c: color[q.k] }; }) }; }), { etq: lbl, titulo: 'No conectadas por resultado' }) +
+    svLeyenda(N.porRes.map(function (q) { return { t: onNcRes(q.k || null).n, c: color[q.k] }; })) + '</div>' +
+    '<div class="on-card on-card2">' + _onH4('Por resultado', 'cantidad · % del total · timbre') + svHbars(N.porRes.map(function (q) { return { label: onNcRes(q.k || null).n, sub: 'Timbre: ' + timbre(q), n: q.n, c: color[q.k] }; }), T.n, fmt) + '</div>' +
+    '<div class="on-card on-card2">' + _onH4('Tiempo de timbre de las canceladas', cT ? onFmtN(cT) + ' canceladas · ' + onFmtP(c20 / cT * 100) + ' con 20 s o menos' : 'sin dato') + (cT ? svHbars(tramos, cT, fmt) : _onVacio('Sin tiempo de timbre guardado para el periodo.')) + '</div>' +
+    '<div class="on-card on-card2 on-ina-full">' + _onH4('Por asesor', 'cantidad · % del total · tiempo invertido') + '<div class="on-scroll">' + svHbars(N.porAsesor.map(function (x) {
+      return { label: x.k, sub: 'Timbre: ' + timbre(x), full: x.k + ' · ' + N.porRes.filter(function (q) { return x.r[q.k]; }).map(function (q) { return onFmtN(x.r[q.k]) + ' ' + onNcRes(q.k || null).corto; }).join(' · '), n: x.n, c: franjas(x) };
+    }), T.n, fmt) + '</div></div></div>' +
+    '<p class="on-note">Cada una es un intento de llamada de salida que no conectó. Tiempo invertido = segundos de timbre (RING_TIME de Wolkvox). Cancelada = se colgó antes de que contestaran; no contestaron = timbró sin respuesta. No están en el CDR de llamadas: no suman en «Llamadas realizadas» ni en la contactabilidad.' +
+    (T.nt < T.n ? ' El resultado y el timbre se guardan desde el 15/12/2026: los días cargados antes solo tienen la cantidad.' : '') + '</p>';
+  return r;
 }
 
 // ── «Codificaciones» (ventana del HTML): qué tipificaciones cuentan como contestadas ──
@@ -137,6 +196,7 @@ function _onSalCodAplicar(cfg, foco) {
 // Clics de la sección. Devuelve true si el clic era de aquí.
 function onSalClic(ds) {
   if (ds.onSalmet) {
+    if (_on.seccion !== 'outbound') return false;
     _on.sal.met = ds.onSalmet === 'flujo' || ds.onSalmet === _on.sal.met ? null : ds.onSalmet;
     onRender(); _onFocoDe('.on-kpi' + _onSel('data-on-salmet', ds.onSalmet)); return true;
   }
@@ -158,4 +218,4 @@ function onSalClic(ds) {
   return false;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { onSalidaHtml: onSalidaHtml, onSalDias: onSalDias, onSalClic: onSalClic, _onSalCodHtml: _onSalCodHtml };
+if (typeof module !== 'undefined' && module.exports) module.exports = { onSalidaHtml: onSalidaHtml, onSalDias: onSalDias, onSalClic: onSalClic, _onSalCodHtml: _onSalCodHtml, onNcVista: onNcVista, onNcKpiInbound: onNcKpiInbound };

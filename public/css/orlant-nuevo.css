@@ -421,6 +421,9 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 /* Tráfico Outbound (15/12/2026): sin filtro de línea, siete u ocho tarjetas y la ventana «Codificaciones» */
 .on-filtros--sin-linea{grid-template-columns:.7fr 1.3fr 1fr 1fr 1fr auto;}
 .on-kpis.on-sal-kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));}
+/* Inbound › Llamadas con «No conectadas»: diez tarjetas; «Ver más» va en su propia fila cuando no cabe al lado. */
+@media (min-width:1751px){.on-kpis--10{grid-template-columns:repeat(10,1fr) 78px;}}
+@media (min-width:1251px) and (max-width:1750px),(max-width:600px){.on-kpis--10>.on-mas{grid-column:1 / -1;flex-direction:row;min-height:44px;}}
 .on-sal-cod-btn{min-height:36px;margin-left:10px;font-size:12.5px;}
 .on-dlg.on-sal-dlg{width:min(760px,calc(100% - 48px));}
 .on-sal-aviso{margin:12px 0;padding:10px 14px;border-left:4px solid var(--c-warning);border-radius:8px;background:var(--c-surface);color:var(--c-warning-text);font-size:13px;font-weight:600;}

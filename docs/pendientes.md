@@ -9,7 +9,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## ORLANT nuevo, «Tráfico Outbound» (15/12/2026, v1.360.0)
 
-- **No conectadas:** siguiente PR. Hoy la plataforma guarda solo fecha y asesor; falta guardar el resultado y el timbre.
+- **No conectadas, días anteriores (esperando tu OK):** hecho en la v1.361.0, pero el tiempo de timbre y el resultado solo
+  se guardan desde la corrida de las 7:00 del 16/12. Para llenar lo anterior hay que volver a pedir `cdr_5` a Wolkvox con
+  «Ejecutar ahora» (`no_conectadas`): 1 consulta por mes.
 - **Intentos por registro y números distintos (esperando tu decisión):** el HTML los calcula con el teléfono, que aquí no
   se guarda. Se puede contar en memoria al recibir el CDR y guardar solo la cantidad por día, nunca el número.
 - **«Codificaciones» se guarda en cada navegador**, como en el HTML: dos personas pueden ver contactabilidades distintas.

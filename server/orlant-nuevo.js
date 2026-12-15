@@ -144,6 +144,26 @@ function salida(db, campana, chats) {
   return { call: salidaLlamadas(db, campana), wpp: salidaWhatsapp(db, campana), tmo: [...por.values()].sort((x, y) => (x[0] < y[0] ? -1 : 1)), sim: _alMismoTiempo(deSalida) };
 }
 
+// No conectadas (15/12/2026): llamadas de salida que no conectaron (cdr_5), con su resultado y sus segundos de timbre.
+// a: asesores; r: [día, índice del asesor, resultado o null, llamadas, segundos de timbre, llamadas con timbre guardado];
+// t: las canceladas con timbre, por tramo de segundos (NC_TRAMOS): [día, cantidades]. Lo guardado antes del 15/12 no tiene
+// resultado ni timbre: queda sin dato (null), nunca en 0.
+const NC_TRAMOS = [0, 5, 10, 15, 20, 30, 40, 50, 59]; // hasta 0 s, 5, 10…, 59; el último tramo es 60 s o más
+function noConectadas(db, campana) {
+  const a = [], idx = new Map(), t = new Map();
+  const r = db.prepare(`SELECT substr(fecha,1,10) AS d, agente AS a, resultado AS res, COUNT(*) AS n, SUM(COALESCE(timbreSeg, 0)) AS seg, COUNT(timbreSeg) AS nt
+    FROM llamadas_no_conectadas WHERE campana = ? GROUP BY d, a, res ORDER BY d, a, res`).all(campana).map((x) => {
+    if (!idx.has(x.a)) { idx.set(x.a, a.length); a.push(x.a); }
+    return [x.d, idx.get(x.a), x.res, x.n, x.seg, x.nt];
+  });
+  for (const x of db.prepare(`SELECT substr(fecha,1,10) AS d, timbreSeg AS s, COUNT(*) AS n FROM llamadas_no_conectadas
+    WHERE campana = ? AND resultado = 'CANCEL' AND timbreSeg IS NOT NULL GROUP BY d, s ORDER BY d`).all(campana)) {
+    const l = t.get(x.d) || t.set(x.d, new Array(NC_TRAMOS.length + 1).fill(0)).get(x.d), i = NC_TRAMOS.findIndex((h) => x.s <= h);
+    l[i === -1 ? NC_TRAMOS.length : i] += x.n;
+  }
+  return { a, r, t: [...t] };
+}
+
 // La fuente traducida (asesor, línea y sede efectivos) con sus parámetros, como la pestaña Agendas del tablero.
 function _agendasFuente(db, campana) {
   const AG = require('./agendas');
@@ -410,7 +430,7 @@ function datos(db, actor, campana) {
     agx: { sede: ag.sede, esp: ag.esp, ent: ag.ent },
     ina: { mes: inasistenciaPor(db, campana, 'mes'), sede: inasistenciaPor(db, campana, 'sede'), esp: inasistenciaPor(db, campana, 'esp'), ent: inasistenciaPor(db, campana, 'ent') },
     agendaCodigos: AGENDA_COD.slice(),
-    salida: salida(db, campana, cc.chats),
+    salida: Object.assign(salida(db, campana, cc.chats), { nc: noConectadas(db, campana) }),
   };
   return out;
 }

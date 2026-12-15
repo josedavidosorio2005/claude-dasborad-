@@ -5650,6 +5650,15 @@ function crearCampanasCalidadCM2() {
 }
 runOnceMigration('faseCM2_campanas_calidad_edwin_v1', crearCampanasCalidadCM2);
 
+// 15/12/2026 (ORLANT nuevo, «No conectadas» del HTML de Edwin): resultado (RESULT) y segundos de timbre (RING_TIME) de cada
+// llamada no conectada. Solo agrega dos columnas vacías: lo ya guardado queda sin dato (NULL), nunca en 0. Sin teléfono.
+function agregarDetalleNoConectadas() {
+  const hay = db.prepare('PRAGMA table_info(llamadas_no_conectadas)').all().map((c) => c.name);
+  if (!hay.includes('resultado')) db.exec('ALTER TABLE llamadas_no_conectadas ADD COLUMN resultado TEXT');
+  if (!hay.includes('timbreSeg')) db.exec('ALTER TABLE llamadas_no_conectadas ADD COLUMN timbreSeg INTEGER');
+}
+runOnceMigration('orlant15dic_no_conectadas_detalle_v1', agregarDetalleNoConectadas);
+
 // Cierre ordenado (graceful shutdown / tests). Idempotente.
 function closeDb() {
   try {

@@ -285,13 +285,15 @@ function llamadasSalidaOpciones(db, campana, { incluirAgentes } = {}) {
 }
 
 // ── Fase 194: carga del reporte de no conectadas ──────────────────────────
-// Filas [fecha, agente] (llamadasNoConectadasParseFilas): el telefono nunca
-// llega aqui. Una fila por llamada, sin quitar repetidas. Reemplaza por
+// Filas [fecha, agente, resultado, timbreSeg] (llamadasNoConectadasParseFilas):
+// el telefono nunca llega aqui. Resultado y timbre se guardan solo en ORLANT
+// (15/12/2026, «No conectadas» del ORLANT nuevo); MOBILIZE sigue con fecha y asesor. Una fila por llamada, sin quitar repetidas. Reemplaza por
 // periodo (primera a ultima fecha del archivo), igual que las demas.
-const CAMPOS_FILA_NO_CONECTADAS = ['fecha', 'agente'];
+const CAMPOS_FILA_NO_CONECTADAS = ['fecha', 'agente', 'resultado', 'timbreSeg'];
+const NO_CONECTADAS_CON_DETALLE = ['ORLANT'];
 
 function _ncObjetos(filas) {
-  return filas.map((arr) => ({ fecha: arr[0], agente: arr[1] }));
+  return filas.map((arr) => ({ fecha: arr[0], agente: arr[1], resultado: arr[2] == null ? null : arr[2], timbreSeg: arr[3] == null ? null : arr[3] }));
 }
 
 function impactoLlamadasNoConectadas(db, { campana, filas }) {
@@ -314,15 +316,16 @@ function cargarLlamadasNoConectadas(db, { campana, archivoNombre, cargadoPorNomb
   const desde = desdeFijo || r.desde, hasta = hastaFijo || r.hasta;
   const del = db.prepare('DELETE FROM llamadas_no_conectadas WHERE campana = ? AND fecha >= ? AND fecha <= ?');
   const insert = db.prepare(
-    `INSERT INTO llamadas_no_conectadas (campana, fecha, agente, archivoNombre, cargadoPorNombre, createdAt)
-     VALUES (@campana, @fecha, @agente, @archivoNombre, @cargadoPorNombre, @createdAt)`
+    `INSERT INTO llamadas_no_conectadas (campana, fecha, agente, resultado, timbreSeg, archivoNombre, cargadoPorNombre, createdAt)
+     VALUES (@campana, @fecha, @agente, @resultado, @timbreSeg, @archivoNombre, @cargadoPorNombre, @createdAt)`
   );
+  const detalle = NO_CONECTADAS_CON_DETALLE.includes(campana);
   let borradas = 0;
   db.transaction(() => {
     respaldarAntesDeCambiar(db, 'llamadas_no_conectadas', { campana, desde, hasta, guardadoPorNombre: cargadoPorNombre });
     borradas = del.run(campana, desde, hasta).changes;
     for (const f of filasObj) {
-      insert.run({ campana, fecha: f.fecha, agente: f.agente, archivoNombre: archivoNombre || '', cargadoPorNombre: cargadoPorNombre || '-', createdAt: ts });
+      insert.run({ campana, fecha: f.fecha, agente: f.agente, resultado: detalle ? f.resultado : null, timbreSeg: detalle ? f.timbreSeg : null, archivoNombre: archivoNombre || '', cargadoPorNombre: cargadoPorNombre || '-', createdAt: ts });
     }
   })();
   return { insertadas: filasObj.length, borradas, desde, hasta };

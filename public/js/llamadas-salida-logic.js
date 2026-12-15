@@ -153,9 +153,9 @@ function llamadasSalidaParseFilas(aoa) {
 // ── Fase 194: "5. Detalle de las llamadas para las no conectadas" ─────────
 // Reporte de Wolkvox (Reportes → CDR, hoja "HistCDR<fecha>") subido tal cual:
 // AGENT_NAME, DATE, DESTINY, TELEPHONE, RING_TIME, RESULT, TYPE_INTERACTION,
-// CUSTOMER_ID, CAMPAIGN_ID, AGENT_ID, CONN_ID. Se usan AGENT_NAME y DATE;
-// RING_TIME y RESULT son obligatorias solo para reconocer el reporte (el CDR
-// de Tipificacion no las trae). TELEPHONE y los demas datos nunca se leen.
+// CUSTOMER_ID, CAMPAIGN_ID, AGENT_ID, CONN_ID. Se usan AGENT_NAME, DATE y,
+// desde el 15/12/2026, RESULT y RING_TIME (el servidor los guarda solo en ORLANT;
+// las 4 son obligatorias para reconocer el reporte: el CDR de Tipificacion no las trae). TELEPHONE y los demas datos nunca se leen.
 // Cada fila es una llamada no conectada: NO se quitan repetidas.
 var LLAMADAS_NO_CONECTADAS_COLUMNAS = [
   { key: 'agente', label: 'AGENT_NAME', obligatoria: true },
@@ -165,7 +165,13 @@ var LLAMADAS_NO_CONECTADAS_COLUMNAS = [
 ];
 // Orden fijo de la fila que va al servidor (= CAMPOS_FILA_NO_CONECTADAS de
 // server/llamadas-salida.js). Sin telefono, a proposito.
-var LLAMADAS_NO_CONECTADAS_ORDEN_ARRAY = ['fecha', 'agente'];
+var LLAMADAS_NO_CONECTADAS_ORDEN_ARRAY = ['fecha', 'agente', 'resultado', 'timbreSeg'];
+// Segundos de timbre: un número (Wolkvox) o «h:mm:ss». Lo que no se entienda queda sin dato (null), nunca en 0.
+function llamadasNoConectadasTimbre(v) {
+  var t = String(v === null || v === undefined ? '' : v).trim(), m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(t);
+  var s = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : /^\d+([.,]\d+)?$/.test(t) ? Math.round(Number(t.replace(',', '.'))) : null;
+  return s !== null && s <= 86400 ? s : null;
+}
 
 function llamadasNoConectadasColIndexMap(headerRow) {
   var map = {};
@@ -198,7 +204,7 @@ function llamadasNoConectadasParseFilas(aoa) {
     if (_llamadasSalidaFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
     var agente = llamadasSalidaNormTexto(row[map.agente]);
     if (!agente) { agente = LLAMADAS_SALIDA_SIN_ASESOR; sinAsesor++; }
-    filas.push([fecha, agente.slice(0, 200)]);
+    filas.push([fecha, agente.slice(0, 200), llamadasSalidaNormTexto(row[map.resultado]).toUpperCase().replace(/\s+/g, '').slice(0, 40) || null, llamadasNoConectadasTimbre(row[map.ringTime])]);
     porMes[fecha.slice(0, 7)] = (porMes[fecha.slice(0, 7)] || 0) + 1;
   }
   if (sinAsesor) avisos.push(sinAsesor + ' fila(s) sin AGENT_NAME: se cargan como "' + LLAMADAS_SALIDA_SIN_ASESOR + '".');
@@ -215,6 +221,7 @@ if (typeof module !== 'undefined' && module.exports) {
     LLAMADAS_NO_CONECTADAS_ORDEN_ARRAY: LLAMADAS_NO_CONECTADAS_ORDEN_ARRAY,
     llamadasNoConectadasColIndexMap: llamadasNoConectadasColIndexMap,
     llamadasNoConectadasParseFilas: llamadasNoConectadasParseFilas,
+    llamadasNoConectadasTimbre: llamadasNoConectadasTimbre,
     LLAMADAS_SALIDA_COLUMNAS: LLAMADAS_SALIDA_COLUMNAS,
     LLAMADAS_SALIDA_ORDEN_ARRAY: LLAMADAS_SALIDA_ORDEN_ARRAY,
     llamadasSalidaColIndexMap: llamadasSalidaColIndexMap,
