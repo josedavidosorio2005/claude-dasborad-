@@ -2731,7 +2731,7 @@ div.ca-bar-fila{cursor:default}
    propio para leerse encima del calendario; el panel de un día (<dialog>) la sigue tapando. Solo #modal-malla: «Mi malla»
    usa la misma clase pero no llega a los bordes, y ahí `fixed` sacaba la X de la ventana. */
 @media (max-width:600px){
-  #modal-malla .tk-cerrar{position:fixed;top:10px;right:10px;z-index:5;background:var(--c-surface);box-shadow:0 1px 6px rgba(var(--shadow-rgb),0.2)}
+  #modal-malla .tk-cerrar{position:fixed;top:10px;right:10px;z-index:var(--z-sticky-header);background:var(--c-surface);box-shadow:var(--shadow-md)}
 }
 /* 15/12 (revisión de la Malla): la X tampoco se va al bajar en tableta y escritorio, ni en «Mi malla» (que no llega a los
    bordes). `sticky` con `top` negativo, porque se pega debajo del padding (32 px; 22 px en el celular): queda a 10 px del
