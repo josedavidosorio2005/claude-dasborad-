@@ -9,6 +9,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## ORLANT nuevo, «Tráfico Outbound» (15/12/2026, v1.360.0)
 
+- **No conectadas de noviembre incompletas (esperando tu OK):** en la base solo están del 3 al 6/11 (441 llamadas); el HTML de
+  Edwin trae 2.296. Faltan del 9 al 30/11, en los dos tableros. La consulta automática empezó en diciembre. Se llena con
+  «Ejecutar ahora» (`no_conectadas`, noviembre): 1 consulta.
+- **Tiempos de WhatsApp de agosto al 10/12 (esperando tu OK):** esos chats se guardaron sin la hora de apertura y no se pueden
+  unir con su tipificación: el TMO y «al mismo tiempo» salen «—». Se llenan con «Ejecutar ahora» (`ocupacion_whatsapp`):
+  1 consulta por mes cerrado (agosto a noviembre). Diciembre, cuando cierre el mes.
+- **Chats sin tipificar:** el lector del CDR los descarta (48 de 3.383 chats de salida en noviembre); el HTML los cuenta como
+  contestados. Pasa igual en el ORLANT de siempre.
 - **No conectadas, días anteriores (esperando tu OK):** hecho en la v1.361.0, pero el tiempo de timbre y el resultado solo
   se guardan desde la corrida de las 7:00 del 16/12. Para llenar lo anterior hay que volver a pedir `cdr_5` a Wolkvox con
   «Ejecutar ahora» (`no_conectadas`): 1 consulta por mes.

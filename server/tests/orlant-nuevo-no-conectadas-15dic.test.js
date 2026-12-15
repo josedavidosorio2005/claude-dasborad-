@@ -90,3 +90,40 @@ test('pantalla: sin ninguna no conectada guardada no hay tarjeta en Inbound; un 
   _on.datos = Object.assign({}, d, { salida: Object.assign({}, d.salida, { nc: { a: [], r: [], t: [] } }) });
   assert.deepEqual(onNcKpiInbound(), []);
 });
+
+test('días sin cargar: 30 llamadas manuales o más y ninguna no conectada se avisa; con menos no, y nunca se inventa', () => {
+  const man = (d, n) => [d, '-', n, 0, 0], con = (call) => Object.assign({}, sal, { call });
+  const N = S.onSalNc(con([man(D1, 9), man('2026-11-05', 20), man('2026-11-05', 10), man('2026-11-06', 29), man('2026-12-01', 99)]), F(), false);
+  assert.deepEqual(N.faltan, ['2026-11-05'], 'suma las tipificaciones del día y respeta el filtro');
+  assert.equal(N.total.n, 7, 'la cifra no cambia');
+  assert.deepEqual(S.onSalNc(sal, F(), false).faltan, []);
+  const d = preparar('outbound', 'nc');
+  assert.ok(!/ncompleto|incompleta/.test(onSalidaHtml()));
+  _on.datos = Object.assign({}, d, { salida: con([man(D1, 9), man('2026-11-05', 30), man('2026-11-06', 40)]) });
+  const h = onSalidaHtml();
+  assert.match(h, /Incompleto: faltan 2 días/);
+  assert.match(h, /Cifra incompleta: faltan 2 días por cargar entre el /);
+});
+
+test('«canceladas» se mide sobre las que tienen resultado, y el tiempo invertido dice si es parcial', () => {
+  preparar('outbound', null);
+  assert.match(onSalidaHtml(), /Tiempo invertido: 3:10 min \(en 4 de 7\) · 60,0 % canceladas/, '3 de 5 con resultado, no 3 de 7');
+});
+
+test('un mes con solo no conectadas lo dice y no deja pegada esa vista al volver a otro mes', () => {
+  const d = preparar('outbound', null);
+  _on.datos = Object.assign({}, d, { salida: Object.assign({}, d.salida, { call: [] }) });
+  assert.match(onSalidaHtml(), /No hay CDR de llamadas de salida para estos filtros; solo se muestran las no conectadas/);
+  assert.equal(_on.sal.met, null);
+});
+
+test('al cambiar de canal, un día que ese canal no tiene se quita del filtro', () => {
+  const d = preparar('outbound', null);
+  _on.datos = Object.assign({}, d, { salida: Object.assign({}, d.salida, { wpp: [['2026-11-04', '-', 2]] }) });
+  _on.f = F({ dia: D1 });
+  onCambiarCanal('wpp', true);
+  assert.equal(_on.f.dia, '');
+  _on.f.dia = '2026-11-04';
+  onCambiarCanal('call', true);
+  assert.equal(_on.f.dia, '2026-11-04', 'ese día sí tiene no conectadas: se queda');
+});

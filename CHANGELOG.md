@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.361.1 — 15/12/2026
+
+- **ORLANT nuevo, «No conectadas»: avisa cuando la cifra está incompleta.** Si un día hubo llamadas de salida y el reporte de
+  no conectadas no está cargado, la tarjeta dice cuántos días faltan. Hoy pasa en noviembre (del 9 al 30).
+- **El porcentaje de canceladas** se calcula solo con las llamadas que tienen resultado guardado.
+- **Tiempos de WhatsApp como en el HTML de Edwin:** cada chat cuenta el día en que se abrió (antes, el día en que se cerró) y
+  no entran los chats abiertos 24 horas o más. El TMO de WhatsApp puede cambiar un poco, también en Tráfico Inbound.
+- **Filtros:** al pasar de Llamadas a WhatsApp ya no queda puesto un día sin datos, y «Limpiar» vuelve también al último año.
+- **Celular:** los nombres del menú ya no se montan unos sobre otros.
+- Aclaración de la 1.361.0: las llamadas con destino «pruebas» se quitan de lo que llega solo de Wolkvox, no de un archivo
+  cargado a mano.
+
 ## 1.361.0 — 15/12/2026
 
 - **ORLANT nuevo: cuadro «No conectadas».** Muestra cuántas llamadas de salida no conectaron y el tiempo que se invirtió

@@ -221,6 +221,7 @@ function _onAnioValido() {
     _on.f.dia = ''; _on.f.desde = ''; _on.f.hasta = '';
     _on.f.meses = _onMesPorDefecto();
   } else _onMesesValidos();
+  if (_on.f.dia && !_onFilas().some(function (r) { return onFechaOk(r.d, _on.f); })) _on.f.dia = ''; // ese día no está en este canal o sección
 }
 // Revisión de Edwin (10/12/2026): con todos los meses, la gráfica por día era una franja sin fin. El tablero abre en el
 // último mes con datos del año (el mes en curso); «Todos los meses» sigue en el filtro Mes.
@@ -1223,7 +1224,6 @@ function _onEventos(host) {
       if (_on.seccion === 'agendas' && _on.canal !== 'call') onCambiarCanal('call', true); // como el HTML: Agendas usa las líneas de llamadas
       else if ((_on.seccion === 'inbound' || _on.seccion === 'outbound') && _on.datos) { // el año elegido en Agendas puede no tener Flujo
         _onAnioValido();
-        if (_on.f.dia && !_onFilas().some(function (r) { return onFechaOk(r.d, _on.f); })) _on.f.dia = ''; // ese día no está en esta sección
       }
       onRender(); _onFocoDe(_onSel('data-on-seccion', ds.onSeccion)); return;
     }
@@ -1275,7 +1275,7 @@ function _onEventos(host) {
       case 'sim-reintentar': _on.simClave = ''; onRender(); break;
       // Como el HTML: Limpiar vuelve a todas las líneas, al periodo inicial (el último mes) y al flujo.
       case 'limpiar': _on.metrica = null; _on.sal.met = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
-        _onCambiarFiltro(function (f) { f.lineas = _on.skills.slice(); f.dia = ''; f.desde = ''; f.hasta = ''; f.meses = _onMesPorDefecto(); }); _onFocoDe('[data-on-accion="limpiar"]'); break;
+        _onCambiarFiltro(function (f) { f.lineas = _on.skills.slice(); f.dia = ''; f.desde = ''; f.hasta = ''; f.anio = onAnios().pop() || f.anio; f.meses = _onMesPorDefecto(); }); _onFocoDe('[data-on-accion="limpiar"]'); break;
       case 'volver': _on.metrica = null; onRender(); _onFocoDe('[data-on-accion="vermas"]'); break;
       case 'vermas': { var d = document.getElementById('on-vermas-dlg'); if (d && d.showModal) d.showModal(); break; }
       case 'cerrar-vermas': { var d2 = document.getElementById('on-vermas-dlg'); if (d2) d2.close(); break; }

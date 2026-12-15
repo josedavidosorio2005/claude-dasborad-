@@ -8,8 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.361.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.361.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **ORLANT nuevo, revisión de Outbound y No conectadas (v1.361.1, 15/12):** en producción, llamadas manuales, chats de salida y
+  no conectadas son iguales al ORLANT de siempre, mes a mes (julio a diciembre). A no conectadas de noviembre le faltan los
+  días del 9 al 30 (441 de 2.296): hueco de carga, en los dos tableros; ahora se avisa. Los chats cuentan el día en que se
+  abrieron y salen del TMO con 24 h o más de apertura a cierre (regla del HTML).
 - **ORLANT nuevo, «No conectadas» (v1.361.0, 15/12):** `llamadas_no_conectadas` guarda también `resultado` (RESULT) y
   `timbreSeg` (RING_TIME), solo de ORLANT (migración aditiva `orlant15dic_no_conectadas_detalle_v1`). Salen de la misma
   consulta diaria `cdr_5`: sin consultas nuevas. Tarjeta en Inbound › Llamadas y en Outbound › Llamadas. Los días de antes

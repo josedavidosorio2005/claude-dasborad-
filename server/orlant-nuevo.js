@@ -138,7 +138,7 @@ function salida(db, campana, chats) {
   const por = new Map(), deSalida = chats.filter((c) => c.sal);
   for (const c of deSalida) {
     const o = por.get(c.d) || por.set(c.d, [c.d, 0, 0, 0]).get(c.d), dur = c.fin - c.ini;
-    if (dur >= DIA_SEG) o[3]++;
+    if (c.largo) o[3]++;
     else if (dur > 0) { o[1]++; o[2] += dur; }
   }
   return { call: salidaLlamadas(db, campana), wpp: salidaWhatsapp(db, campana), tmo: [...por.values()].sort((x, y) => (x[0] < y[0] ? -1 : 1)), sim: _alMismoTiempo(deSalida) };
@@ -270,7 +270,9 @@ function _segDe(d, hora) {
 // API (archivo «API Wolkvox…») y la de cierre cuando se cargó a mano (HistChat): la de la API solo se enlaza por la apertura
 // (`abre`, guardada desde el 11/12/2026: corrida de las 7:00 del 12/12, la primera con v1.350.0), nunca por el cierre, donde solo coincidía por casualidad (2 de cada 100 chats, y con
 // el TMO de otro chat: revisión final, 10/12/2026). Un chat guardado sin `abre` queda sin cola hasta que se vuelva a descargar.
-// -> { chats: [{ s, sal (es de salida), d, a, ini, fin }], total, sinCola }. Se guarda el último cálculo mientras no cambien los datos:
+// El chat cuenta en el día en que se ABRIÓ, como su tipificación y como el HTML (15/12/2026; antes, en el del cierre); sin
+// `abre`, en el del cierre. `largo`: abierto 24 h o más de la apertura al cierre (Wolkvox corta ahí el tiempo del asesor).
+// -> { chats: [{ s, sal (es de salida), d, a, ini, fin, largo }], total, sinCola }. Se guarda el último cálculo mientras no cambien los datos:
 // la clave (filas e id máximo de las dos tablas) cambia con cada carga, porque las dos usan AUTOINCREMENT (un id nunca se repite
 // al borrar y volver a cargar un día) y nadie las modifica con UPDATE. Los alias sí se editan: entran enteros (son pocos).
 let _memoChats = null;
@@ -284,10 +286,10 @@ function chatsConCola(db, campana) {
   if (_memoChats && _memoChats.db === db && _memoChats.clave === clave) return _memoChats.r;
   const porHora = new Map();
   // Todas las tipificaciones (también la salida), para que un chat de salida no tome la cola de otro; la salida se marca.
-  for (const t of db.prepare("SELECT agente, substr(fecha,1,10) AS d, hora, skill, tipoInteraccion, archivoNombre FROM tipificaciones WHERE campana = ? AND canal = 'WHATSAPP'").iterate(campana)) {
+  for (const t of db.prepare("SELECT agente, substr(fecha,1,10) AS d, hora, skill, skillId, tipoInteraccion, archivoNombre FROM tipificaciones WHERE campana = ? AND canal = 'WHATSAPP'").iterate(campana)) {
     const seg = _segDe(t.d, t.hora);
     if (seg == null) continue;
-    const k = _norm(t.agente) + '|' + seg, v = { s: t.skill, sal: t.tipoInteraccion === 'outbound_ma', api: /^API Wolkvox/i.test(t.archivoNombre || '') };
+    const k = _norm(t.agente) + '|' + seg, v = { s: t.skill, sal: t.tipoInteraccion === 'outbound_ma' || String(t.skillId == null ? '' : t.skillId).trim() === '0', api: /^API Wolkvox/i.test(t.archivoNombre || '') };
     const l = porHora.get(k);
     if (l) l.push(v); else porHora.set(k, [v]);
   }
@@ -303,7 +305,7 @@ function chatsConCola(db, campana) {
   const cola = filas.map((c) => (c.abre == null ? null : tomar(_norm(c.agente), c.abre, () => true)));
   filas.forEach((c, i) => { if (!cola[i]) cola[i] = tomar(_norm(c.agente), c.fin, (v) => !v.api); });
   const chats = [];
-  filas.forEach((c, i) => { if (cola[i]) chats.push({ s: cola[i].s, sal: cola[i].sal, d: c.cierre, a: c.agente, ini: c.ini, fin: c.fin }); });
+  filas.forEach((c, i) => { if (cola[i]) chats.push({ s: cola[i].s, sal: cola[i].sal, d: c.abre == null ? c.cierre : _dia(c.abre), a: c.agente, ini: c.ini, fin: c.fin, largo: c.fin - Math.min(c.ini, c.abre == null ? c.ini : c.abre) >= DIA_SEG }); });
   const r = { chats, total: filas.length, sinCola: filas.length - chats.length };
   _memoChats = { db, clave, r };
   return r;
@@ -316,7 +318,7 @@ function tmoWhatsapp(chats, nombre) {
     const s = nombre(c.s), k = s + '|' + c.d;
     const o = por.get(k) || por.set(k, [s, c.d, 0, 0, 0]).get(k);
     const dur = c.fin - c.ini;
-    if (dur >= DIA_SEG) o[4]++;
+    if (c.largo) o[4]++;
     else if (dur > 0) { o[2]++; o[3] += dur; }
   }
   return [...por.values()].sort((x, y) => (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : x[0] < y[0] ? -1 : 1));
@@ -336,7 +338,7 @@ function _alMismoTiempo(lista) {
   const porA = new Map(), nDia = new Map();
   for (const c of lista) {
     const dur = c.fin - c.ini;
-    if (!(dur > 0) || dur >= DIA_SEG) continue;
+    if (!(dur > 0) || c.largo) continue;
     const l = porA.get(c.a);
     if (l) l.push(c); else porA.set(c.a, [c]);
     nDia.set(c.d, (nDia.get(c.d) || 0) + 1);
