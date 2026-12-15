@@ -17,7 +17,7 @@ test('celular (≤600 px): la X de la Malla queda fija arriba, donde estaba, con
   assert.match(r, /top:10px/);
   assert.match(r, /right:10px/, 'mismo lugar de antes (absolute top/right 10 px en una ventana a pantalla completa)');
   assert.match(r, /background:var\(--c-surface\)/, 'se lee encima del calendario');
-  assert.match(r, /z-index:\d+/);
+  assert.match(r, /z-index:var\(--z-sticky-header\)/);
   assert.doesNotMatch(r, /margin/, 'fuera del flujo, como antes: no mueve el contenido');
 });
 
