@@ -40,6 +40,12 @@ function tareasDe(db, campana) {
     add(['llamadas-salida', campana, incluirAgentes], () => m('llamadas-salida').llamadasSalidaOpciones(db, campana, { incluirAgentes }));
     add(['llamadas-unicas', campana, incluirAgentes], () => m('llamadas-unicas').llamadasUnicasOpciones(db, campana, { incluirAgentes }));
   }
+  // ORLANT nuevo (15/12/2026): la respuesta entera de GET /orlant/nuevo/datos, ya en texto, con la clave y la funcion de la
+  // ruta (orlant-nuevo.js, datosConCache). Solo ORLANT: el tablero nuevo es solo suyo.
+  if (campana === 'ORLANT') {
+    const ON = m('orlant-nuevo');
+    t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana) });
+  }
   return t;
 }
 

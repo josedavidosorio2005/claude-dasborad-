@@ -4132,6 +4132,10 @@ function asegurarDatosVersion() {
     }
   })();
 }
+// ORLANT nuevo en caché (15/12/2026): sus datos leen la ocupación (wolkvox_ocupacion y wolkvox_ocupacion_chats), que
+// ocupacion.js creaba recién al primer uso. En una base nueva quedaban sin disparadores hasta el siguiente arranque, y una
+// carga de ocupación no vaciaba la caché. Se crean aquí (IF NOT EXISTS: en una base que ya las tiene no cambia nada).
+require('./ocupacion').asegurarTabla(db);
 asegurarDatosVersion();
 
 // Fase 160 ("OK crear HLM" del usuario): HOSPITAL LA MARIA, un solo cliente,

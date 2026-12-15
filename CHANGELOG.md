@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.359.2 — 15/12/2026
+
+- **ORLANT nuevo abre más rápido.** Antes tardaba de 1 a 6 segundos en mostrar los datos, porque cada vez que alguien
+  lo abría el servidor volvía a juntar todo, y mientras tanto atendía más lento a los demás. Ahora el servidor lo deja
+  listo apenas termina una carga (o una actualización de la plataforma) y lo entrega de una vez. Los números no
+  cambian: una carga, un borrado o un «Deshacer» se ve la siguiente vez que se abre el tablero.
+- **Mientras llegan los datos se ve la forma del tablero en gris**, y el menú de la izquierda aparece completo (con
+  STA y Equidad profesionales, para quien las tiene) sin esperar al resto.
+
 ## 1.359.1 — 14/12/2026
 
 - **Seguridad: la página pública de estado de la plataforma ya no dice cuánto tarda en revisar una contraseña.**

@@ -52,9 +52,9 @@ const { skillFlujoOrlant, CAMPANA_ORLANT } = require('./wolkvox-destinos');
 const { traficoAbandonadasDe } = require('../public/js/trafico-logic.js');
 const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
-const { isFullAdmin } = require('./auth');
 const { claveNombre } = require('./enlace-asesor');
 const { aplicarAliasAFilas } = require('./alias-asesores');
+const { opcionesConCache } = require('./cache-opciones');
 
 // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
 const AGENDA_COD = Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']);
@@ -119,23 +119,26 @@ function _agendasFuente(db, campana) {
   const { where, params } = AG.agendasWhereClausulas({ campana }, false, db);
   return { from: AG.AGENDAS_FUENTE, where, params };
 }
-function agendasPorDia(db, campana) {
-  const F = _agendasFuente(db, campana);
-  return db.prepare(`SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, COUNT(*) AS n
-    FROM ${F.from} WHERE ${F.where} GROUP BY d, l, a ORDER BY d, l, a`).all(F.params)
-    .map((r) => [r.d, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.a, r.n]);
-}
-
 // ── Agendas e inasistencia (fase 3) ──
-// [año, línea, valor, agendas] por sede, especialidad o entidad. Las columnas salen de esta lista, nunca de la petición.
-const _AGD_COL = Object.freeze({ sede: 'sede', esp: 'especialidad', ent: 'entidad' });
-function agendasPor(db, campana, clave) {
-  const col = _AGD_COL[clave];
-  if (!col) throw new Error('Columna de agendas no válida');
+// Agendas en UNA pasada (15/12/2026): el asesor, la línea y la sede efectivos se calculan fila por fila (subconsultas de la
+// fuente), y antes se leía la fuente 4 veces (una por agrupado). Ahora se lee una vez, agrupada por todo lo que se usa
+// (tabla temporal: CTE materializada), y de ahí salen los 4 agrupados de antes, con los mismos conteos y el mismo orden:
+//   agd: [día, línea, asesor, agendas]  ·  agx.sede / agx.esp / agx.ent: [año, línea, sede / especialidad / entidad, agendas].
+// La línea se agrupa por su valor guardado y después se muestra GENERAL o 3P, como antes (prueba orlant-nuevo-cache-15dic).
+const _AGD_PARTES = ['agd', 'sede', 'esp', 'ent'];
+function agendasTodas(db, campana) {
   const F = _agendasFuente(db, campana);
-  return db.prepare(`SELECT substr(fechaSolicitud,1,4) AS y, tipoLinea AS l, ${col} AS v, COUNT(*) AS n
-    FROM ${F.from} WHERE ${F.where} GROUP BY y, l, v ORDER BY y, l, v`).all(F.params)
-    .map((r) => [r.y, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.v, r.n]);
+  const filas = db.prepare(`WITH f AS MATERIALIZED (
+      SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, sede AS s, especialidad AS e, entidad AS t, COUNT(*) AS n
+      FROM ${F.from} WHERE ${F.where} GROUP BY d, l, a, s, e, t)
+    SELECT 0 AS k, d AS x, l, a AS v, SUM(n) AS n FROM f GROUP BY d, l, a
+    UNION ALL SELECT 1, substr(d,1,4), l, s, SUM(n) FROM f GROUP BY substr(d,1,4), l, s
+    UNION ALL SELECT 2, substr(d,1,4), l, e, SUM(n) FROM f GROUP BY substr(d,1,4), l, e
+    UNION ALL SELECT 3, substr(d,1,4), l, t, SUM(n) FROM f GROUP BY substr(d,1,4), l, t
+    ORDER BY 1, 2, 3, 4`).all(F.params);
+  const out = { agd: [], sede: [], esp: [], ent: [] };
+  for (const r of filas) out[_AGD_PARTES[r.k]].push([r.x, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.v, r.n]);
+  return out;
 }
 // [mes, valor, T, I, P, C] del mes (valor vacío) o por sede, especialidad o entidad.
 const _INA_COL = Object.freeze({ mes: null, sede: 'sede', esp: 'especialidad', ent: 'entidad' });
@@ -317,6 +320,9 @@ const _json = (s, def) => { if (s == null || s === '') return def; try { return 
 // Como GET /monitoreos (soloPropios, Fase 334): el rol CALIDAD ve solo lo que calificó; el supervisor y los demás, el
 // consolidado de la pestaña Calidad del tablero; el administrador, todo.
 function _calSoloPropios(actor) {
+  // auth.js abre la base (db.js): se carga aquí, al usarlo, para que el hilo del precalentado (solo lectura, sin db.js)
+  // pueda cargar este archivo (15/12/2026).
+  const { isFullAdmin } = require('./auth');
   return !!actor && !actor.isMasterAdmin && !isFullAdmin(actor) && actor.rol === 'CALIDAD';
 }
 const _CAL_COLS = 'id, campana, asesor, fecha, mes, idLlamada, codificacion, canalAuditado, answers, puntaje, fallos, plantillaId, extras, evaluador, observaciones';
@@ -353,12 +359,13 @@ function datos(db, actor, campana) {
   const wa = whatsappFlujo(db, campana);
   const cc = chatsConCola(db, campana);
   const nombre = nombreDeCola(db, campana);
+  const ag = agendasTodas(db, campana);
   const out = {
     campana,
     call: flujo(db, campana),
     mot: cdrEntrada(db, campana),
     ocu: ocupacion(db, campana),
-    agd: agendasPorDia(db, campana),
+    agd: ag.agd,
     wpp: wa.dias,
     wppSoloMes: wa.soloMes,
     wans: whatsappRespuesta(db, campana, nombre),
@@ -367,11 +374,26 @@ function datos(db, actor, campana) {
     tmw: tmoWhatsapp(cc.chats, nombre),
     chatsInfo: { total: cc.total, sinCola: cc.sinCola },
     ocw: ocupacionWhatsapp(db, campana),
-    agx: { sede: agendasPor(db, campana, 'sede'), esp: agendasPor(db, campana, 'esp'), ent: agendasPor(db, campana, 'ent') },
+    agx: { sede: ag.sede, esp: ag.esp, ent: ag.ent },
     ina: { mes: inasistenciaPor(db, campana, 'mes'), sede: inasistenciaPor(db, campana, 'sede'), esp: inasistenciaPor(db, campana, 'esp'), ent: inasistenciaPor(db, campana, 'ent') },
     agendaCodigos: AGENDA_COD.slice(),
   };
   return out;
+}
+
+// Caché (15/12/2026): GET /orlant/nuevo/datos tardaba de 1 a 6 s en producción porque se armaba entero en cada apertura, y
+// mientras tanto el único hilo del servidor no atendía nada más. La respuesta es la misma para todos los que pueden ver ORLANT
+// (datos() no depende de quién la pide; el permiso se revisa antes, en la ruta), así que se guarda YA EN TEXTO en la caché de
+// opciones (cache-opciones.js):
+//   - se borra sola con cualquier cambio de datos (datos_version: cargas, borrados, deshacer, alias...);
+//   - el precalentado la llena en el hilo aparte después del arranque y de cada carga (opciones-precalentar.js, misma clave);
+//   - la respuesta sigue saliendo con «private, no-store»: la copia vive solo en la memoria del servidor.
+const claveDatos = (campana) => JSON.stringify(['orlant-nuevo-datos', campana]);
+function datosTexto(db, campana) {
+  return JSON.stringify(datos(db, null, campana));
+}
+function datosConCache(db, campana) {
+  return opcionesConCache(db, claveDatos(campana), () => datosTexto(db, campana));
 }
 
 // «Chats abiertos al mismo tiempo» de las colas elegidas (lo mismo para todos los que ven el tablero).
@@ -387,4 +409,7 @@ function datosCalidad(db, actor, campana) {
   return { campana, monitoreos: monitoreosCalidad(db, actor, campana), plantillas: plantillasCalidad(db, campana), propios: _calSoloPropios(actor), evaluador: !cliente };
 }
 
-module.exports = { datos, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola, colaWaEntrada, lineaDeSkill, AGENDA_COD };
+module.exports = {
+  datos, datosTexto, datosConCache, claveDatos, agendasTodas, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola,
+  colaWaEntrada, lineaDeSkill, AGENDA_COD,
+};

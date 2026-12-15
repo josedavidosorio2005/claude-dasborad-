@@ -26680,3 +26680,56 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - `checkout` v6: credenciales en un archivo aparte (ningún workflow hace `git push`).
 - Prueba nueva `d15-acciones-node24-14dic`: cada `uses:` de terceros fijado a SHA con su versión y ninguno en una
   versión de Node 20 (falla antes, pasa después). Sin cambio de la app.
+
+## ORLANT nuevo más rápido: caché, precalentado, Agendas en una pasada y esqueleto (v1.359.2, 15/12/2026)
+
+- **Pedido del usuario (15/12):** el plan del 14/12 para la lentitud del ORLANT nuevo, en un PR, con merge sin esperar su
+  OK (fuera de 12:40–13:20) y medición en producción con el script de solo lectura, también justo después del deploy.
+  Meta: menos de 0,5 s.
+- **Medida del 14/12 en producción (antes):** `GET /api/orlant/nuevo/datos` tardaba de 1,2 a 6,6 s (espera del servidor
+  de 0,98 a 6,4 s; 1.839 KB de JSON, 202 KB por la red). Las otras 3 rutas de la apertura (`ultima-actualizacion`,
+  `sta/hay`, `equidad/hay`) casi no hacen nada, pero esperaban lo mismo: el único hilo del servidor estaba armando el
+  tablero. En la vuelta más rápida, el tablero quedaba listo a los 1,4 s.
+- **Caché de la respuesta:**
+  - `ON.datosConCache` (`server/orlant-nuevo.js`) guarda la respuesta YA EN TEXTO en la caché de opciones
+    (`cache-opciones.js`, clave `["orlant-nuevo-datos","ORLANT"]`).
+  - `datos()` no depende de quién la pide (desde el 10/12 el cliente ve los nombres reales), así que hay una sola para
+    todos los que pasan `puedeVer`. El permiso se revisa antes: un 403 no calcula ni guarda nada.
+  - La ruta responde con `res.type('application/json').send(texto)`: el mismo cuerpo, el mismo `Content-Type` y el mismo
+    ETag que daba `res.json`. Sigue con `private, no-store`: la copia vive solo en la memoria del servidor.
+  - Un texto sale de la caché sin copiarse (`structuredClone` sigue para los objetos de las demás opciones).
+- **Se vacía con cualquier cambio de datos** (`datos_version`): cargas, eliminar y deshacer del Centro de cargas, la API
+  de Wolkvox, las listas de Administrativo (usuarios y códigos de entidad de Agendas) y los alias.
+  - Las tablas de ocupación (`wolkvox_ocupacion` y `wolkvox_ocupacion_chats`) se creaban al primer uso, así que en una
+    base nueva quedaban sin disparadores hasta el siguiente arranque. Ahora `db.js` las crea antes de
+    `asegurarDatosVersion` (IF NOT EXISTS: en producción ya existen y no cambia nada).
+- **Precalentado:** la misma clave y la misma función en `opciones-precalentar.js` (solo ORLANT). El hilo aparte (solo
+  lectura) la deja lista después del arranque y de cada cambio de datos, cuando los datos se quedan quietos.
+  `orlant-nuevo.js` ya no carga `auth.js` al importarse (abre `db.js`, que el hilo no puede cargar): Calidad lo pide al
+  usarlo.
+- **Agendas en una sola pasada** (`agendasTodas`): la fuente traducida (`AGENDAS_FUENTE`: asesor, línea y sede efectivos)
+  se lee una vez, agrupada por día, línea, asesor, sede, especialidad y entidad (CTE materializada). De ahí salen los 4
+  agrupados de antes (`agd` y `agx` por sede, especialidad y entidad) con los mismos conteos y el mismo orden. La línea se
+  sigue agrupando por su valor guardado y se muestra GENERAL o 3P, como antes.
+- **Navegador** (`public/js/orlant-nuevo.js`):
+  - cada respuesta se pinta apenas llega: «Última actualización», el menú con STA y Equidad (`onPintarMenu`: solo la
+    lista, sin repintar el cuerpo y sin perder el foco) y el tablero. Antes se esperaba a las 4;
+  - mientras llegan los datos, un esqueleto con la forma del tablero (canales, 10 tarjetas y 2 gráficas) en
+    `--c-border` y `--c-surface-subtle`. Es decorativo (`aria-hidden`); «Cargando el tablero…» sigue para los lectores
+    de pantalla, y el brillo se apaga con «menos movimiento»;
+  - una respuesta de una apertura anterior ya no pinta nada.
+- **Medido en local** (datos inventados de tamaño parecido al real: 58.450 agendas, 183.700 tipificaciones y 66.800
+  chats):
+  - Agendas: 529 → 349 ms;
+  - armar todo el tablero: 868 ms (1,5 MB de JSON);
+  - la ruta, con compresión: 891 ms la primera vez y unos 30 ms las siguientes (de la caché).
+- **Pruebas:**
+  - Nueva `orlant-nuevo-cache-15dic` (11): misma respuesta con y sin caché (byte a byte, mismo ETag y `private,
+    no-store`), carga, eliminar y deshacer por las rutas de siempre y cambios de Wolkvox, listas y alias que se ven en la
+    siguiente apertura, disparadores de cada tabla que lee el tablero, Agendas igual que las 4 consultas de antes, 403 y
+    401 sin tocar la caché, el hilo del precalentado y el navegador con un DOM mínimo (esqueleto, menú, apertura vieja y
+    foco).
+  - Antes del cambio fallan 10 de 11. La de cargas pasa también antes, como debe: sin caché todo se calculaba siempre.
+    Con todo lo nuevo menos el cambio de `db.js` fallan 2: una carga de ocupación de Wolkvox no se vería en la siguiente
+    apertura.
+  - Ajustada `fase294-precalentar-opciones`: 18 consultas por cliente, más el ORLANT nuevo.

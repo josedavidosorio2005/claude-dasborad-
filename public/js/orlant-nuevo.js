@@ -150,26 +150,41 @@ async function onCargar() {
   // Calidad se vuelve a pedir al abrir el tablero (o al entrar a su sección): un pedido viejo ya no cuenta.
   _onCalPedido++; _on.cal.datos = null; _on.cal.error = null; _on.cal.cargando = false; _on.cal.dlg = null;
   onRender();
-  var datos = null, error = null;
+  // 15/12/2026: cada respuesta se pinta apenas llega (antes se esperaba a las 4 y el menú quedaba con 3 secciones): la
+  // «Última actualización», el menú con STA y Equidad y, al final, el tablero, que mientras tanto muestra su esqueleto.
+  // Una respuesta de una apertura anterior (mio !== _onPedido) ya no pinta nada.
+  var vigente = function () { return mio === _onPedido; };
   // 11/12 (Edwin): «Última actualización», la misma del tablero de siempre (misma ruta y mismo permiso), a la par.
-  var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; });
+  var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; })
+    .then(function (uaR) { if (vigente()) onPintarUltimaAct(uaR); });
   // STA: se vuelve a preguntar en cada apertura y la app se monta de nuevo al entrar (datos al día, como el de siempre).
   _on.sta.el = null; _on.sta.error = false;
-  var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; });
+  var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; })
+    .then(function (staHay) {
+      if (!vigente()) return;
+      _on.sta.hay = staHay;
+      var antes = _on.seccion;
+      if (_on.seccion === 'sta' && !staHay) _on.seccion = 'inbound';
+      if (_on.seccion !== antes) onRender(); else onPintarMenu();
+    });
   // Equidad (14/12): igual que STA, con la ruta y los permisos de la pestaña del ORLANT de siempre.
   _on.eq.el = null; _on.eq.error = false;
-  var eq = apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; });
+  var eq = apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; })
+    .then(function (eqHay) {
+      if (!vigente()) return;
+      _on.eq.hay = eqHay;
+      var antes = _on.seccion;
+      if (_on.seccion === 'equidad' && !eqHay) _on.seccion = 'inbound';
+      if (_on.seccion !== antes) onRender(); else onPintarMenu();
+    });
+  var datos = null, error = null;
   try { datos = await apiRequest('GET', '/orlant/nuevo/datos'); } catch (e) { error = e; }
-  var uaR = await ua, staHay = await sta, eqHay = await eq;
-  if (mio !== _onPedido) return;
-  onPintarUltimaAct(uaR);
-  _on.sta.hay = staHay;
-  if (_on.seccion === 'sta' && !staHay) _on.seccion = 'inbound';
-  _on.eq.hay = eqHay;
-  if (_on.seccion === 'equidad' && !eqHay) _on.seccion = 'inbound';
-  _on.error = error;
-  if (datos) onIniciar(datos);
-  onRender();
+  if (vigente()) {
+    _on.error = error;
+    if (datos) onIniciar(datos);
+    onRender();
+  }
+  await Promise.all([ua, sta, eq]);
 }
 // «Última actualización» en el encabezado: larga en escritorio y corta («Act. dd/mm hh:mm») en el teléfono, como el
 // tablero de siempre (gdUltimaActTexto). Sin fecha (sin cargas) no se muestra nada: nunca se inventa una.
@@ -255,21 +270,44 @@ function onAjustarAncho() {
   if (svAnchoDe(_onAnchoGrafica()) !== _onAnchoPintado) onRender();
 }
 var _onAnchoPintado = 0;
+// Un botón del menú de secciones (lo usan onRender y onPintarMenu).
+function _onMenuItemHtml(x) {
+  var on = x.key === _on.seccion;
+  return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
+}
+// Solo el menú (15/12/2026): STA y Equidad aparecen apenas responde su ruta, sin esperar los datos del tablero ni volver a
+// pintar el cuerpo (el esqueleto o la sección abierta siguen igual). Si el foco estaba en un botón del menú, vuelve a él.
+function onPintarMenu() {
+  var ul = document.getElementById('on-nav-lista');
+  if (!ul) return;
+  var act = document.activeElement;
+  var foco = act && ul.contains(act) && act.getAttribute ? act.getAttribute('data-on-seccion') : null;
+  ul.innerHTML = onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(_onMenuItemHtml).join('');
+  if (foco) { var b = ul.querySelector('[data-on-seccion="' + foco + '"]'); if (b) b.focus(); }
+}
+// Esqueleto (15/12/2026): mientras llegan los datos, la forma del tablero (canales, indicadores y dos gráficas) en gris
+// suave, en vez de un cuadro casi vacío. Es decorativo (aria-hidden); el aviso para lectores de pantalla es el de antes.
+function onEsqueletoHtml() {
+  var kpis = '';
+  for (var i = 0; i < 10; i++) kpis += '<span class="on-sk on-sk-kpi"></span>';
+  var graf = '<div class="on-card on-sk-graf"><span class="on-sk on-sk-titulo"></span><span class="on-sk on-sk-area"></span></div>';
+  return '<div class="on-esqueleto">' +
+    '<div class="loading-state on-sk-aviso" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>' +
+    '<div class="on-sk-cuerpo" aria-hidden="true"><div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>' +
+    '<div class="on-kpis on-sk-kpis">' + kpis + '</div>' + graf + graf + '</div></div>';
+}
 function onRender() {
   var host = document.getElementById('on-host');
   if (!host) return;
   _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
-  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(function (x) {
-    var on = x.key === _on.seccion;
-    return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
-  }).join('') + '</ul></div></nav>';
+  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(_onMenuItemHtml).join('') + '</ul></div></nav>';
   var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta', eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
   else if (sta) cuerpo = onStaHtml();
   else if (eqS) cuerpo = onEquidadHtml();
-  else if (!d && !_on.error) cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>';
+  else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
@@ -1283,6 +1321,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
 }

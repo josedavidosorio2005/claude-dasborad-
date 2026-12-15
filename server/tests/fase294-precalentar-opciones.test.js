@@ -28,7 +28,8 @@ test('ya precalentado, abrir cada ruta de opciones de cada cliente no agrega cla
   const clientes = leerRegistro(db).map((c) => c.nombre);
   assert.ok(clientes.includes('ORLANT') && clientes.includes('MOBILIZE'));
   const n = pre.precalentarYa(db);
-  assert.equal(n, clientes.length * 18, '18 consultas por cliente');
+  // + 1: la respuesta entera del ORLANT nuevo (15/12/2026, orlant-nuevo-cache-15dic), solo de ORLANT.
+  assert.equal(n, clientes.length * 18 + 1, '18 consultas por cliente, más el ORLANT nuevo');
   const antes = tamanoCache(db);
   assert.equal(antes, n, 'una entrada por consulta, sin claves repetidas');
 

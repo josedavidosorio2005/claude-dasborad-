@@ -66,7 +66,9 @@ function opcionesConCache(db, clave, calcular) {
     if (e.entradas.size >= MAX_ENTRADAS) e.entradas.clear();
     e.entradas.set(clave, calcular());
   }
-  return structuredClone(e.entradas.get(clave));
+  const valor = e.entradas.get(clave);
+  // Un texto no se puede modificar: se devuelve tal cual (copiar los 1,8 MB del ORLANT nuevo no protegeria nada).
+  return typeof valor === 'string' ? valor : structuredClone(valor);
 }
 
 // Precalentado en un hilo aparte (07/12/2026): guarda resultados calculados FUERA de este hilo
