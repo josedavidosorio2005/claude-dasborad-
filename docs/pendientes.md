@@ -7,6 +7,18 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## ORLANT nuevo, «Tráfico Outbound» (15/12/2026, v1.360.0)
+
+- **No conectadas:** siguiente PR. Hoy la plataforma guarda solo fecha y asesor; falta guardar el resultado y el timbre.
+- **Intentos por registro y números distintos (esperando tu decisión):** el HTML los calcula con el teléfono, que aquí no
+  se guarda. Se puede contar en memoria al recibir el CDR y guardar solo la cantidad por día, nunca el número.
+- **«Codificaciones» se guarda en cada navegador**, como en el HTML: dos personas pueden ver contactabilidades distintas.
+  Si Edwin quiere una sola clasificación para todos, hay que guardarla en el servidor y decidir quién la edita.
+- **Tiempo de los chats de salida:** solo en los chats que se pudieron unir con su tipificación (la tarjeta dice cuántos).
+- **Lo que el HTML marca pendiente o imposible no se muestra:** ocupación de salida, costo de transacción, conversión y
+  confirmaciones.
+- **Caché del ORLANT nuevo en disco (sería 1.359.4):** el usuario decidió no hacerla por ahora (15/12). Detalle abajo.
+
 ## Estado al 15/12/2026, 11:10: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3, medido)
 
 - **En caliente:**

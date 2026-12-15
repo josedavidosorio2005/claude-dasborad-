@@ -8,8 +8,13 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.359.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.360.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **ORLANT nuevo, «Tráfico Outbound» (v1.360.0, 15/12; HTML de Edwin del 15/12):** llamadas y chats de salida en el
+  campo `salida` de `/api/orlant/nuevo/datos` (misma caché y mismos permisos; sin migración ni consultas nuevas).
+  Cálculos en `public/js/orlant-nuevo-salida-logic.js` y pantalla en `orlant-nuevo-salida.js`. Campaña = llamada
+  `outbound_ma` con SKILL_ID propio. Comparado con su HTML (sus datos, en local): tarjetas iguales. Afuera: intentos por
+  registro (no se guardan teléfonos) y lo que el HTML marca pendiente. Domingos y festivos se muestran (decisión del 10/12).
 - **ORLANT nuevo justo después de un deploy (v1.359.3, 15/12; pedido del usuario):** el hilo aparte del precalentado
   arma primero el ORLANT nuevo y lo entrega apenas lo tiene, en un mensaje aparte de la misma lectura; empieza a los
   500 ms del arranque (antes, a los 3 s), o antes si alguien abre el tablero. Si la caché está vacía, la ruta espera
@@ -1099,6 +1104,7 @@ mismo orden):
 - ORLANT nuevo medido justo después de un deploy: primera apertura en los primeros segundos, 8,2 s (caché vacía hasta que termina el precalentado); desde los 30 s, 437–463 ms (solo docs, 2026-12-15)
 - ORLANT nuevo justo después de un deploy — el hilo aparte entrega primero el ORLANT nuevo (mensaje aparte, a los 500 ms del arranque o al abrirlo) y la ruta lo espera en vez de armarlo en el hilo principal (v1.359.3, 2026-12-15)
 - ORLANT nuevo 1.359.3 medido justo después del deploy: el servidor ya no se frena (sonda en 109 ms), pero la primera apertura tardó 10,0 s (meta < 2 s, no cumplida; armarlo tras un deploy tarda 8–10 s en cualquier hilo) (solo docs, 2026-12-15)
+- ORLANT nuevo: «Tráfico Outbound» (llamadas y chats de salida) del HTML de Edwin del 15/12 (v1.360.0).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)

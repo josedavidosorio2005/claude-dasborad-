@@ -418,6 +418,18 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-sk-titulo{width:38%;height:16px;}
 .on-sk-area{flex:1;}
 
+/* Tráfico Outbound (15/12/2026): sin filtro de línea, siete u ocho tarjetas y la ventana «Codificaciones» */
+.on-filtros--sin-linea{grid-template-columns:.7fr 1.3fr 1fr 1fr 1fr auto;}
+.on-kpis.on-sal-kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));}
+.on-sal-cod-btn{min-height:36px;margin-left:10px;font-size:12.5px;}
+.on-dlg.on-sal-dlg{width:min(760px,calc(100% - 48px));}
+.on-sal-aviso{margin:12px 0;padding:10px 14px;border-left:4px solid var(--c-warning);border-radius:8px;background:var(--c-surface);color:var(--c-warning-text);font-size:13px;font-weight:600;}
+.on-sal-cods{max-height:40vh;margin:12px 0;padding:0;overflow-y:auto;list-style:none;}
+.on-sal-cods li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 6px;border-bottom:1px solid var(--c-border);font-size:13px;}
+.on-sal-cod-n{overflow-wrap:anywhere;color:var(--c-text);}
+.on-sal-cod-n em{margin-left:6px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--c-warning-text);}
+.on-sal-cod-q{font-variant-numeric:tabular-nums;color:var(--c-text-2);}
+
 /* Pantallas más angostas (las reglas del HTML) */
 @media (max-width:1750px){.on-kpis{grid-template-columns:repeat(5,1fr);}}
 /* Los filtros en tres columnas desde 1400 px (no 1250 como el HTML): aquí el menú lateral se lleva 230 px y en una fila
@@ -455,7 +467,9 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
   .on-main{padding:12px 8px 28px;}
   .on-card,.on-ina-grid>.on-card{padding:16px 14px;}
   .on-card2{padding:14px 12px;}
-  .on-seg-v,.on-sw,.on-back,.on-chips{margin-left:0;}
+  .on-seg-v,.on-sw,.on-back,.on-chips,.on-sal-cod-btn{margin-left:0;}
+  .on-sal-cods li{grid-template-columns:minmax(0,1fr) auto;}
+  .on-sal-cods li .on-seg{grid-column:1 / -1;justify-self:start;}
   .on-cifras{gap:8px;}
   .on-cifras>div{min-width:130px;padding:10px 12px;}
   .on-cifras b{font-size:18px;overflow-wrap:anywhere;}

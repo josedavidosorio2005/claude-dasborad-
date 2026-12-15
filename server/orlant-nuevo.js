@@ -113,6 +113,37 @@ function cdrEntrada(db, campana) {
   return filas.filter((r) => skillFlujoOrlant(r.skill)).map((r) => [r.skill, r.d, r.t, r.n, r.tn, r.ts]);
 }
 
+// ── Tráfico Outbound (15/12/2026, HTML de Edwin del 15/12) ──
+// Llamadas de salida del CDR, por día y tipificación: [día, tipificación, manuales, de campaña, segundos]. Son las que
+// cdrEntrada deja por fuera (tipoInteraccion 'outbound_ma'): ninguna llamada cuenta en las dos pestañas.
+// El lector guarda las de campaña (TYPE_INTERACTION out_pre) también como 'outbound_ma', con el SKILL_ID de su campaña
+// (4070…); la marcación manual llega sin skill («-» o 0). Así se separan, como en la Tipificación (Fase 183).
+const _CAMPANIA_SQL = "TRIM(COALESCE(skillId, '')) NOT IN ('', '-', '0')";
+function salidaLlamadas(db, campana) {
+  return db.prepare(`SELECT substr(fecha,1,10) AS d, tipificacion AS t,
+      SUM(CASE WHEN ${_CAMPANIA_SQL} THEN 0 ELSE 1 END) AS m, SUM(CASE WHEN ${_CAMPANIA_SQL} THEN 1 ELSE 0 END) AS c,
+      SUM(CASE WHEN duracionSeg > 0 THEN duracionSeg ELSE 0 END) AS seg
+    FROM tipificaciones WHERE campana = ? AND canal = 'LLAMADAS' AND tipoInteraccion = 'outbound_ma'
+    GROUP BY d, t ORDER BY d, t`).all(campana).map((r) => [r.d, r.t, r.m, r.c, r.seg]);
+}
+// Chats de salida (sin skill: SKILL_ID 0, la regla de salida de la Tipificación): [día, tipificación, chats].
+function salidaWhatsapp(db, campana) {
+  const { condSalidaWhatsappSql } = require('./tipificaciones'); // al usarlo: evita un require circular
+  return db.prepare(`SELECT substr(fecha,1,10) AS d, tipificacion AS t, COUNT(*) AS n FROM tipificaciones
+    WHERE campana = ? AND canal = 'WHATSAPP' AND ${condSalidaWhatsappSql(campana)}
+    GROUP BY d, t ORDER BY d, t`).all(campana).map((r) => [r.d, r.t, r.n]);
+}
+// tmo: [día, chats con tiempo, segundos, chats de 24 h o más (no entran)]. sim: «al mismo tiempo», solo chats de salida.
+function salida(db, campana, chats) {
+  const por = new Map(), deSalida = chats.filter((c) => c.sal);
+  for (const c of deSalida) {
+    const o = por.get(c.d) || por.set(c.d, [c.d, 0, 0, 0]).get(c.d), dur = c.fin - c.ini;
+    if (dur >= DIA_SEG) o[3]++;
+    else if (dur > 0) { o[1]++; o[2] += dur; }
+  }
+  return { call: salidaLlamadas(db, campana), wpp: salidaWhatsapp(db, campana), tmo: [...por.values()].sort((x, y) => (x[0] < y[0] ? -1 : 1)), sim: _alMismoTiempo(deSalida) };
+}
+
 // La fuente traducida (asesor, línea y sede efectivos) con sus parámetros, como la pestaña Agendas del tablero.
 function _agendasFuente(db, campana) {
   const AG = require('./agendas');
@@ -279,9 +310,11 @@ function ocupacionWhatsapp(db, campana) {
 // 24 h o más. -> { filas: [[día, asesor, Σ chats × segundos, segundos con al menos 1, máximo]], chats: [[día, n]] }.
 function simultaneos(db, campana, colas) {
   const sel = new Set((colas || []).map(_claveCola));
+  return _alMismoTiempo(chatsConCola(db, campana).chats.filter((c) => !c.sal && colaWaEntrada(c.s) && sel.has(_claveCola(c.s))));
+}
+function _alMismoTiempo(lista) {
   const porA = new Map(), nDia = new Map();
-  for (const c of chatsConCola(db, campana).chats) {
-    if (c.sal || !colaWaEntrada(c.s) || !sel.has(_claveCola(c.s))) continue;
+  for (const c of lista) {
     const dur = c.fin - c.ini;
     if (!(dur > 0) || dur >= DIA_SEG) continue;
     const l = porA.get(c.a);
@@ -377,6 +410,7 @@ function datos(db, actor, campana) {
     agx: { sede: ag.sede, esp: ag.esp, ent: ag.ent },
     ina: { mes: inasistenciaPor(db, campana, 'mes'), sede: inasistenciaPor(db, campana, 'sede'), esp: inasistenciaPor(db, campana, 'esp'), ent: inasistenciaPor(db, campana, 'ent') },
     agendaCodigos: AGENDA_COD.slice(),
+    salida: salida(db, campana, cc.chats),
   };
   return out;
 }

@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.360.0 — 15/12/2026
+
+- **ORLANT nuevo: pestaña «Tráfico Outbound», como en el HTML de Edwin del 15/12.** Muestra las llamadas y los chats de
+  WhatsApp de salida, con los mismos filtros de año, mes, día y fechas, y por día o por mes.
+  - Llamadas: realizadas (manuales y de campaña), contactabilidad, TMO, talk promedio, citas agendadas y motivos.
+  - WhatsApp: chats realizados, contactabilidad, TMO, chats al mismo tiempo, citas agendadas, tasa de agenda y motivos.
+- **Botón «Codificaciones»:** ahí se elige qué tipificaciones cuentan como contestadas. Una tipificación nueva queda
+  «sin clasificar» y no cuenta en la contactabilidad hasta que alguien la clasifique. Se guarda en cada navegador.
+- **Diferencias con el HTML:** los domingos y festivos se muestran (como en el resto del ORLANT nuevo) y no está
+  «Intentos por registro», porque la plataforma no guarda los teléfonos. «No conectadas» llega en la siguiente versión.
+
 ## 1.359.3 — 15/12/2026
 
 - **ORLANT nuevo, justo después de una actualización de la plataforma.** El primero que lo abría en esos primeros

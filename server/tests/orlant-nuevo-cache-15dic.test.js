@@ -372,16 +372,16 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   assert.match(host.html, /<div class="on-esqueleto">/, 'el esqueleto mientras llegan los datos');
   assert.match(host.html, /role="status" aria-live="polite"><span class="spinner" aria-hidden="true"><\/span>Cargando el tablero…/);
   assert.match(host.html, /<div class="on-sk-cuerpo" aria-hidden="true">/);
-  assert.equal(secciones(host.html), 'inbound,agendas,calidad');
+  assert.equal(secciones(host.html), 'inbound,outbound,agendas,calidad');
   const cuerpo = host.pintadas;
 
   responder(R_STA, { hay: true });
   await vuelta();
-  assert.equal(secciones(menu.html), 'inbound,agendas,calidad,sta', 'STA aparece apenas responde');
+  assert.equal(secciones(menu.html), 'inbound,outbound,agendas,calidad,sta', 'STA aparece apenas responde');
   assert.equal(host.pintadas, cuerpo, 'sin volver a pintar el cuerpo (el esqueleto sigue)');
   responder(R_EQ, { hay: true });
   await vuelta();
-  assert.equal(secciones(menu.html), 'inbound,agendas,calidad,sta,equidad');
+  assert.equal(secciones(menu.html), 'inbound,outbound,agendas,calidad,sta,equidad');
   responder(R_UA, { fechaColombia: '15/12/2026 07:05:00' });
   await vuelta();
   assert.match(ua.html, /Última actualización: 15\/12\/2026 07:05:00/);
@@ -392,7 +392,7 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   await fin;
   assert.doesNotMatch(host.html, /on-esqueleto/, 'llegaron los datos: se va el esqueleto');
   assert.match(host.html, /Todavía no hay Flujo de llamadas de entrada de ORLANT\./);
-  assert.equal(secciones(host.html), 'inbound,agendas,calidad,sta,equidad', 'el menú completo sigue');
+  assert.equal(secciones(host.html), 'inbound,outbound,agendas,calidad,sta,equidad', 'el menú completo sigue');
 });
 
 test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; si fallan, el aviso con «Intentar de nuevo»', async () => {
@@ -405,7 +405,7 @@ test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; s
   responder(R_EQ, { hay: false });
   responder(R_UA, null);
   await fin;
-  assert.equal(secciones(menu.html), 'inbound,agendas,calidad', 'sin permiso o sin datos, no aparecen');
+  assert.equal(secciones(menu.html), 'inbound,outbound,agendas,calidad', 'sin permiso o sin datos, no aparecen');
 
   const m = montar();
   const fin2 = ONJ.onCargar();
@@ -436,7 +436,7 @@ test('navegador: las respuestas de una apertura anterior ya no pintan nada', asy
   await vuelta();
   responder(R_DATOS, DATOS_VACIOS, 1);
   await segunda;
-  assert.equal(secciones(host.html), 'inbound,agendas,calidad,equidad', 'la segunda sí');
+  assert.equal(secciones(host.html), 'inbound,outbound,agendas,calidad,equidad', 'la segunda sí');
 });
 
 test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (y el foco del menú no se pierde)', async () => {
@@ -449,7 +449,7 @@ test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (
   await vuelta();
   assert.equal(ONJ._on.seccion, 'inbound');
   assert.match(host.html, /<div class="on-esqueleto">/, 'se vuelve a pintar el cuerpo con el esqueleto');
-  assert.equal(secciones(host.html), 'inbound,agendas,calidad');
+  assert.equal(secciones(host.html), 'inbound,outbound,agendas,calidad');
   // Si el foco estaba en un botón del menú, vuelve a ese botón después de repintar el menú.
   let enfocado = null;
   menu.contains = () => true;
@@ -457,7 +457,7 @@ test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (
   global.document.activeElement = { getAttribute: () => 'agendas' };
   responder(R_EQ, { hay: true });
   await vuelta();
-  assert.equal(secciones(menu.html), 'inbound,agendas,calidad,equidad');
+  assert.equal(secciones(menu.html), 'inbound,outbound,agendas,calidad,equidad');
   assert.equal(enfocado, '[data-on-seccion="agendas"]');
   responder(R_UA, null);
   responder(R_DATOS, DATOS_VACIOS);
