@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.362.0 — 15/12/2026
+
+- **ORLANT nuevo, «Tráfico Inbound»: «Por día / Por mes» en las gráficas en el tiempo.** El mismo selector que ya tenía
+  Outbound sale ahora en el flujo de llamadas y de WhatsApp, en la gráfica de cada indicador (recibidas, nivel de servicio,
+  atención, abandono, TMO, ASA, tasa de agenda, asesores y tiempos de WhatsApp), en «Talk promedio», en «Chats abiertos al
+  mismo tiempo» y en «No conectadas». Por mes, cada cifra se calcula con todas las llamadas o chats del mes, con la misma
+  fórmula del día. La elección vale para toda la pestaña.
+- **«Talk promedio»:** el interruptor «Por mes» pasó a los mismos botones «Por día / Por mes» de las demás gráficas.
+
 ## 1.361.2 — 15/12/2026
 
 - **Calidad, carga de monitoreos por Excel:** si al archivo le faltan ítems de la plantilla vigente (por ejemplo, un Excel de

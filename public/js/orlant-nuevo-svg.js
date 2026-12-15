@@ -151,7 +151,7 @@ function svLeyenda(items) {
   }).join('') + '</div>' : '';
 }
 
-// ── Flujo por día (renderVol del HTML) ──
+// ── Flujo por día o por mes (renderVol del HTML; por mes desde el 15/12/2026) ──
 // Llamadas: arriba la franja del nivel de servicio 20 s (su escala lo–100 % y la meta 80 %), abajo las barras de entrantes
 // y atendidas con su número. WhatsApp: solo las barras. o = { dias, filas: [{ i, a, n20 }], ns, unidad, c: { ent, ate, ns },
 // ct: { ent, ate } (tonos de texto), etq(d, largo), tips: [html], titulo }.
@@ -168,7 +168,7 @@ function svFlujo(o) {
   var maxI = Math.max(0, _svMax(o.filas.map(function (x) { return x.i || 0; })));
   var max = svPaso(Math.max(maxI * 1.06, 4) / 4) * 4;
   var yB = function (v) { return bB - bH * (v || 0) / max; };
-  var muchos = n > SV_MUCHOS, ex = svEjeX(n, W - pad.l - pad.r);
+  var muchos = n > SV_MUCHOS, ex = svEjeX(n, W - pad.l - pad.r, _svPorMes(o.dias[0]));
   var gi = _svId(), ga = _svId();
   var g = '<defs><linearGradient id="' + gi + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + o.c.ent + '"/><stop offset="1" stop-color="' + o.c.ent + '" stop-opacity=".72"/></linearGradient>' +
     '<linearGradient id="' + ga + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + o.c.ate + '"/><stop offset="1" stop-color="' + o.c.ate + '" stop-opacity=".72"/></linearGradient></defs>';
@@ -275,7 +275,7 @@ function svApiladas(pts, o) {
   return _svSvg(W, H, g, o.titulo);
 }
 
-// ── Indicador por día (panel() del HTML): línea con área, número en cada punto y la meta ──
+// ── Indicador por día o por mes (panel() del HTML): línea con área, número en cada punto y la meta ──
 // M = { kind: 'p'|'t'|'n', f: formato, goal }, o = { H, showX, title, summary, etq(d, largo) }.
 function svPanel(M, ds, vals, color, name, o) {
   // Con título: debajo de él queda sitio para los números (a 100 % lo tapaban); en el celular, el resumen va en otra línea.
@@ -289,7 +289,7 @@ function svPanel(M, ds, vals, color, name, o) {
   var max = svNiceUp(Math.max(_svMax(nn.concat([M.goal || 0, 0])), 0) * 1.18, M.kind);
   if (M.kind === 'n') max = Math.max(ticks, Math.ceil(max / ticks) * ticks);
   var yOf = function (v) { return pad.t + h - h * v / max; }, xOf = function (i) { return pad.l + bw * i + bw / 2; };
-  var muchos = ds.length > SV_MUCHOS, ex = svEjeX(ds.length, W - pad.l - pad.r);
+  var muchos = ds.length > SV_MUCHOS, ex = svEjeX(ds.length, W - pad.l - pad.r, ds.length && _svPorMes(ds[0]));
   var gid = _svId();
   var g = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".28"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>';
   if (o.title) {

@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.361.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.362.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **ORLANT nuevo, «Por día / Por mes» en Tráfico Inbound (v1.362.0, 15/12):** el selector de Outbound sale en el flujo, en la
+  gráfica de cada indicador, en Talk (antes un interruptor), en chats al mismo tiempo y en No conectadas; uno solo para toda la
+  pestaña (`_on.mes`). Por mes, cada cifra sale de todas las filas del mes con la fórmula del día (`onSerieMetrica`, `porMes`).
 - **Calidad, carga por Excel (v1.361.2, 15/12):** avisa los ítems de la plantilla que el archivo no trae y reconoce
   encabezados con salto de línea. Plantillas nuevas de Aurora (14 ítems) y HLM Castilla (15 ítems) armadas fuera del repo;
   se importan cuando el usuario las vea.
@@ -1117,6 +1120,9 @@ mismo orden):
 - ORLANT nuevo 1.359.3 medido justo después del deploy: el servidor ya no se frena (sonda en 109 ms), pero la primera apertura tardó 10,0 s (meta < 2 s, no cumplida; armarlo tras un deploy tarda 8–10 s en cualquier hilo) (solo docs, 2026-12-15)
 - ORLANT nuevo: «Tráfico Outbound» (llamadas y chats de salida) del HTML de Edwin del 15/12 (v1.360.0).
 - ORLANT nuevo: «No conectadas» con el tiempo invertido (v1.361.0).
+- ORLANT nuevo: Outbound y No conectadas revisados contra el ORLANT de siempre (cero diferencias de julio a diciembre) y el HTML, con ajustes: aviso de días sin cargar, % de canceladas sobre las que tienen resultado y chats por día de apertura (v1.361.1).
+- Calidad: la carga por Excel avisa los ítems de la plantilla que el archivo no trae y lee encabezados con salto de línea (v1.361.2).
+- ORLANT nuevo: «Por día / Por mes» en las gráficas en el tiempo de Tráfico Inbound, como en Outbound (v1.362.0).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
