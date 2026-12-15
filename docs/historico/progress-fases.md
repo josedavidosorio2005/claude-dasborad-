@@ -26961,3 +26961,81 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   recuerda al cambiar de pestaña; las tarjetas siguen a los meses de la pestaña abierta. Calidad, STA y Equidad, sin botones.
 - **Pruebas:** `faseE2-orlant-meses-por-pestana.test.js` (pestañas de la semilla de MOBILIZE y de las sedes de HLM) y
   `faseAUR1-aurora-real-api.test.js`.
+
+## Producción, 15/12/2026 (tarde): #1188 desplegado, respaldo, plantillas de Calidad y consultas de ORLANT por API (solo docs)
+
+- **Autorización del usuario (15/12, por escrito, en este orden):** mergear el #1188 cuando producción estuviera en 1.361.1;
+  respaldo completo; importar las 2 plantillas de Calidad (Aurora 14 ítems y 6 críticos; Castilla 15 ítems; Sede 33 no se
+  toca) y comprobar que las notas viejas no cambien; y las 8 consultas de ORLANT por API, con 10 min entre cada una.
+- **#1188 (v1.361.2):** producción llegó a 1.361.1 a las 14:09 (deploy del #1187). Mergeado a las 14:10 con
+  `--match-head-commit` (SHA de `ls-remote` igual al de la API), CI verde y `npm audit` 0. Deploy en verde: 1.361.2 en
+  `/api/health` a las 14:16.
+- **Respaldo** (`respaldo-produccion.yml`, modo `respaldar-ahora`, 14:17): servicio `success`, 215,1 MB,
+  `integrity_check: ok`, subida a S3 OK.
+- **Cómo se escribió en producción:** Brave con la sesión del administrador (Playwright), en una ventana que solo deja pasar
+  GET (y el inicio de sesión); cada tarea abría solo su ruta (`/calidad/plantillas/importar` o `/wolkvox/auto/ejecutar`)
+  mientras corría. Nada por la base ni por un workflow.
+- **Plantillas de Calidad (14:18):** el script solo confirmaba si la vista previa daba exactamente los ítems, los críticos,
+  pesos 100, «versión 2» de la plantilla actual y principal.
+  - Aurora: id 20, versión 2, 14 ítems y 6 críticos, principal. La versión 1 (id 10, 12 ítems) queda inactiva con sus 75
+    monitoreos.
+  - HLM Castilla: id 21, versión 2, 15 ítems y 5 críticos, principal. La versión 1 (id 11, 12 ítems) queda inactiva con sus
+    106 monitoreos.
+  - Sede 33 (id 12): sin cambios (49 monitoreos).
+  - **Notas viejas:** foto de cada monitoreo antes (14:18) y después (14:19), con la nota guardada y una huella de todo lo
+    demás: Aurora 75 de 75 y HLM 155 de 155 idénticos, ninguno cambió de plantilla, y las versiones 1 conservan su
+    contenido. Respaldo de las plantillas anteriores fuera del repo.
+  - Quien tuviera abierto un formulario con la plantilla vieja recibe «no está activa» al guardar (el servidor no califica
+    con una plantilla inactiva): vuelve a abrir el formulario y sale la nueva.
+- **ORLANT por API** («Ejecutar ahora» del ORLANT real, reglas de la Fase N15: 1 consulta cada una, con respaldo, y al menos
+  10 min entre el final de una y el inicio de la siguiente; ningún 403, 401 ni 429). Antes de empezar, `usoHoy` = 6:
+  1. 14:20, `no_conectadas` de noviembre, mes completo: `tiempo_agotado` a los 30 s, sin cambios y sin reintento (el `cdr_5`
+     de julio completo había tardado 27,5 s el 14/12). **Decisión del usuario (15/12):** cada mes de no conectadas en 2
+     tandas (1–15 y 16–fin): 13 consultas en el día en vez de 8.
+  2. 14:30, `ocupacion_whatsapp` de noviembre: 10.176 chats (871 sin dato), 1,8 s.
+  3. 14:41, `no_conectadas` del 1 al 15/11: 924 (reemplazó 441; 2 de la cuenta de pruebas fuera), 0,3 s.
+  4. 14:51, `no_conectadas` del 16 al 30/11: 1.372, 0,9 s. **Noviembre suma 2.296, igual que el HTML de Edwin.**
+  5. 15:01, `ocupacion_whatsapp` de octubre: 11.166 chats, 2,1 s.
+  6. 15:12, `no_conectadas` del 1 al 15/10: `tiempo_agotado` a los 30 s, sin cambios. **OK del usuario (15/12):** una tanda
+     cortada vuelve una vez al final de la cola, máximo 3 reintentos (hasta 16 consultas en el día). Un corte no detiene la
+     cola; cualquier otro error sí.
+  7. 15:22, `ocupacion_whatsapp` de septiembre: 12.051 chats (1.167 sin dato), 2,3 s.
+  8. 15:33, `ocupacion_whatsapp` de agosto: 11.102 chats (999 sin dato), 2,2 s.
+  9. 15:43, `no_conectadas` del 16 al 31/10: 1.246 (reemplazó 1.249; 3 de la cuenta de pruebas fuera), 26,6 s.
+  10. 15:54, `no_conectadas` del 1 al 15/09: `tiempo_agotado` a los 30 s, sin cambios; volvió al final de la cola.
+  11. 16:05, `no_conectadas` del 16 al 30/09: 1.863 (reemplazó 1.863), 20,4 s.
+  12. 16:15, `no_conectadas` del 1 al 15/08: 1.328 (reemplazó 1.328), 12,9 s.
+  13. 16:26, `no_conectadas` del 16 al 31/08: 1.210 (reemplazó 1.210), 12,2 s.
+  14. 16:36, reintento del 1 al 15/10: 1.104 (reemplazó 1.104), 0,3 s.
+  15. 16:47, reintento del 1 al 15/09: 1.927 (reemplazó 1.927), 0,4 s.
+
+  **Total: 15 consultas** (`usoHoy` de 6 a 21, dentro de las 16 autorizadas): 12 bien y 3 cortadas por tiempo, sin cambios
+  y recuperadas en tandas o reintentos. Ningún 403, 401 ni 429.
+- **Cifras de ORLANT nuevo, antes (14:19) y después (16:47)**, con el mismo cálculo del tablero (TMO en segundos):
+
+  | Mes | No conectadas (días) | Con timbre y resultado | Canceladas | TMO WhatsApp salida (chats) | TMO WhatsApp entrada (chats) |
+  |---|---|---|---|---|---|
+  | Ago | 2.538 (24) | 0 → 2.538 | 0 → 2.127 | — → 9.620 (2.478) | — → 4.784 (7.502) |
+  | Sep | 3.790 (26) | 0 → 3.790 | 0 → 2.697 | — → 10.857 (2.861) | — → 4.294 (8.112) |
+  | Oct | 2.353 → 2.350 (25) | 0 → 2.350 | 0 → 1.826 | — → 6.522 (2.805) | — → 3.844 (7.238) |
+  | Nov | 441 → 2.296 (4 → 21) | 0 → 2.296 | 0 → 1.853 | — → 4.622 (2.499) | — → 3.204 (6.582) |
+
+  - Octubre baja 3: son llamadas de la cuenta de pruebas, que ahora salen. El tablero de siempre da lo mismo, mes a mes.
+  - Julio y diciembre no cambian: julio no se pide, porque ORLANT por API va desde agosto; diciembre se completa al cerrar
+    el mes.
+  - Chats sin cola: 48.215 → 3.948 (de 61.717). La ocupación de WhatsApp no cambió.
+- **Codificaciones sin clasificar** (Outbound › Codificaciones, clasificación del HTML de Edwin, datos al 14/12): 13 llamadas
+  de salida de diciembre en 6 codificaciones:
+  - PRUEBA (5);
+  - INFORMACION_SECRETARIA (4);
+  - ESCALAR_MICROAUDIOMETRIA, INFORMACION_RESULTADOSEXAMENS, SIN_AGENDA_CONTROL_Y_MONITOREO y
+    SIN_AGENDA_OTOLOGIA_PRIMERA_VEZ (1 cada una).
+
+  La pregunta para Edwin está en `docs/pendientes.md`.
+- **Código del mismo día**, cada uno con su propia entrada:
+  - #1189 (v1.362.0, «Por día / Por mes» en Inbound): en `/api/health` a las 16:32.
+  - #1190 (v1.363.0, botones de mes en MOBILIZE y HLM): en `/api/health` a las 16:43.
+
+  Se mergearon justo después de las tandas de agosto y de octubre, para que ningún reinicio cayera sobre una consulta.
+- **Malla de turnos (reporte del usuario, 15/12):** revisada en producción (solo lectura) y en local, sin reproducirla. El
+  detalle y lo que falta están en `docs/pendientes.md`.

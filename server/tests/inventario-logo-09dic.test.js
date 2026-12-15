@@ -1,6 +1,6 @@
 // Pedido de Edwin (09/12/2026), Inventario de sistemas: sin la barra de arriba ni el texto de arriba del Panel general,
 // con el título «Inventario Sistemas» y el logo de InConexion en un lugar visible. Regla nueva de Edwin: todos los
-// módulos llevan el logo de la empresa (los que faltan quedan en docs/pendientes.md). Respuestas del usuario: quitar la
+// módulos llevan el logo de la empresa (hecho en la v1.339.0). Respuestas del usuario: quitar la
 // barra blanca y el texto «Resumen del inventario…»; logo oficial.
 'use strict';
 const test = require('node:test');
@@ -53,7 +53,11 @@ test('el generador aplica los cambios (el HTML no se editó a mano)', () => {
   assert.match(g, /CSS_MARCA/);
 });
 
-test('docs/pendientes.md anota los módulos que todavía no llevan el logo', () => {
+// 15/12/2026: los módulos sin logo se resolvieron en la v1.339.0 (`logo-modulos-09dic.test.js`). La lista salió de
+// docs/pendientes.md en la limpieza del 15/12 y queda en la bitácora.
+test('el logo en todos los módulos está en la bitácora y ya no figura en pendientes', () => {
   const p = fs.readFileSync(path.join(RAIZ, 'docs', 'pendientes.md'), 'utf8');
-  assert.match(p, /Módulos sin el logo de InConexion/);
+  assert.doesNotMatch(p, /Módulos sin el logo de InConexion/);
+  const h = fs.readFileSync(path.join(RAIZ, 'docs', 'historico', 'progress-fases.md'), 'utf8');
+  assert.match(h, /el logo de InConexion en todos los módulos \(v1\.339\.0\)/);
 });
