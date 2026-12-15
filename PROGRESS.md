@@ -16,7 +16,11 @@ narrativo de cada fase, fase por fase, vive en
   lo que trae el hilo en vez de armarlo en el hilo principal (el 15/12 la primera apertura tardó 8,2 s y frenaba a
   todos). Si el hilo no lo va a traer (falla, se traba 30 s o los datos cambiaron), lo arma como antes. En local, con
   datos inventados: la ruta esperó 1,9 s y el hilo principal se atrasó como mucho 14 ms (armarlo ahí tomaba 2,1 s con
-  todo frenado). Medida en producción justo después del deploy: en la bitácora siguiente.
+  todo frenado). **Medido en producción justo después del deploy (11:00):** el servidor atiende a los demás mientras
+  tanto (sonda de `/api/health` en 109 ms), pero la primera apertura tardó 10,0 s (meta < 2 s, no cumplida). Justo
+  después de un deploy, armarlo tarda 8 a 10 s en cualquier hilo (lo más probable: la base se lee del disco). Desde
+  los 30 s, 465 a 489 ms. Para bajar de 2 s: guardar la respuesta en disco y cargarla al arrancar (`docs/pendientes.md`,
+  sin OK todavía).
 - **ORLANT nuevo más rápido (v1.359.2, 15/12; plan del 14/12):** `GET /api/orlant/nuevo/datos` (1,2 a 6,6 s en
   producción el 14/12) sale de la caché de opciones, ya en texto, igual byte a byte y con `private, no-store`. Se vacía
   con cualquier cambio de datos y el precalentado la deja lista en el hilo aparte. Agendas en una sola pasada y, en el
@@ -1094,6 +1098,7 @@ mismo orden):
 - ORLANT nuevo con caché, medido en producción en caliente: datos en 120–420 ms (antes 1,2 a 6,6 s), tablero listo en 443–512 ms; lo que queda es la red (solo docs, 2026-12-15)
 - ORLANT nuevo medido justo después de un deploy: primera apertura en los primeros segundos, 8,2 s (caché vacía hasta que termina el precalentado); desde los 30 s, 437–463 ms (solo docs, 2026-12-15)
 - ORLANT nuevo justo después de un deploy — el hilo aparte entrega primero el ORLANT nuevo (mensaje aparte, a los 500 ms del arranque o al abrirlo) y la ruta lo espera en vez de armarlo en el hilo principal (v1.359.3, 2026-12-15)
+- ORLANT nuevo 1.359.3 medido justo después del deploy: el servidor ya no se frena (sonda en 109 ms), pero la primera apertura tardó 10,0 s (meta < 2 s, no cumplida; armarlo tras un deploy tarda 8–10 s en cualquier hilo) (solo docs, 2026-12-15)
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)

@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Estado al 15/12/2026, 10:50: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3)
+## Estado al 15/12/2026, 11:10: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3, medido)
 
 - **En caliente:**
   - los datos tardan de 120 a 420 ms (antes, de 1,2 a 6,6 s);
@@ -29,13 +29,29 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Propuesta del 15/12:
   1. ✅ **Que el arranque no bloquee: hecho en la v1.359.3** (OK del usuario, 15/12). El hilo aparte arma primero el
      ORLANT nuevo y lo entrega apenas lo tiene. Empieza a los 500 ms del arranque, o antes si alguien abre el tablero.
-     La ruta espera ese resultado, con un tope de 30 s, en vez de armarlo en el hilo principal. La medida en producción
-     justo después del deploy va en `docs/historico/progress-fases.md`.
+     La ruta espera ese resultado, con un tope de 30 s, en vez de armarlo en el hilo principal.
+     - **Medido justo después del deploy (11:00):**
+       - mientras tanto, el servidor atiende a los demás: la sonda de `/api/health` respondió en 109 ms;
+       - **la primera apertura tardó 10,0 s, y la meta era menos de 2 s.** Justo después de un deploy, armar el tablero
+         tardó 7,9 s en el hilo principal (1.359.2) y 9,7 s en el aparte (1.359.3). En local tarda 1,6 a 2,1 s, y en
+         producción en caliente ~1 s. Lo más
+         probable es que la base (211,5 MB, en un servidor de 913 MB) se lea del disco.
+
+       Detalle en `docs/historico/progress-fases.md`.
      - **Queda (prioridad baja):** durante la espera de quietud después de una carga (15 s sin cambios de datos, porque
        una carga escribe en ráfagas), la ruta todavía lo arma en el hilo principal (~1 s en producción, en caliente).
-  2. **Que también la primera apertura quede bajo 0,5 s** (prioridad baja, cambio mayor; sin OK todavía):
-     - guardar la respuesta en disco con la versión de los datos y la de la app;
-     - leerla al arrancar si las dos siguen iguales.
+  2. **Que la primera apertura después de un deploy baje de 2 s** (prioridad media, es la meta del usuario; cambio mayor;
+     sin OK todavía). La respuesta tiene que estar lista sin leer la base:
+     - cada vez que el hilo aparte la arma, el hilo principal la guarda en un archivo de la carpeta de datos, junto a la
+       base (nunca en el repo; no hace falta respaldarlo, porque se vuelve a armar solo). Se escribe entera o nada
+       (archivo temporal y cambio de nombre);
+     - el archivo lleva la versión de los datos (`datos_version`) y una huella del código que arma la respuesta
+       (`orlant-nuevo.js` y los módulos que usa). La huella reemplaza a la versión de la app, que cambia en casi todos los
+       deploys y casi nunca dejaría reusarlo. La respuesta no depende del día (solo convierte fechas guardadas);
+     - al arrancar, si las dos coinciden, se carga en la caché: una sola lectura de ~1,8 MB, menos de medio segundo aun
+       con el disco frío. La primera apertura quedaría como en caliente (~0,5 s);
+     - si cambiaron los datos o el código del tablero, todo sigue como ahora: el hilo lo arma (~10 s para el primero, sin
+       frenar a nadie).
 - **Lo que queda es red:**
   - unos 80 ms de ida y vuelta;
   - unos 290 ms para bajar 204 KB comprimidos (1.852 KB de JSON) cuando la conexión estuvo quieta. TCP vuelve a arrancar

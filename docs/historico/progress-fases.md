@@ -26842,3 +26842,42 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     permisos.
   - Ajustadas `precalentar-tras-cargas-07dic` y `orlant-nuevo-cache-15dic`: juntan el mensaje aparte con el final. Lo
     que comprueban no cambia, y ahora también miran que el mensaje aparte salga de la misma foto.
+
+## ORLANT nuevo 1.359.3 medido justo después del deploy (15/12/2026, solo docs)
+
+- **Deploy del #1183:**
+  - merge a las 10:54;
+  - CI de `main` y deploy en verde;
+  - `/api/health` dice 1.359.3 desde las 11:00:42.
+- **Cómo:** el mismo script de solo lectura (0 peticiones que no fueran GET) abrió el tablero de verdad apenas cambió el
+  `buildId`. En la primera apertura, una sonda (`GET /api/health` lanzada a los 200 ms) mide si el servidor sigue
+  atendiendo a los demás.
+  - El script no sondea `/api/health` desde el merge. Lo hace sin sesión y cuenta en el límite anónimo: 300 cada 15 min
+    por IP, la misma de la oficina. Empieza recién cuando aparece la corrida de deploy del commit, menos de 100 sondeos.
+
+  | Momento (desde que el servidor respondió) | Tablero listo | `/orlant/nuevo/datos` |
+  | --- | --- | --- |
+  | Antes del deploy (1.359.2, en tibio) | 490 y 448 ms | 411 ms |
+  | Primera apertura, en el primer segundo | 10.019 ms | 9.951 ms (9.677 de espera del servidor) |
+  | Sonda `/api/health` de esa apertura | — | 109 ms (el servidor atiende a los demás) |
+  | A los 10 s (rutas sueltas) | — | 558 ms (259 de espera) |
+  | A los 30 s | 470 ms | 434 a 441 ms |
+  | A los 90 s | 1.373 ms (972 de bajada) y 465 ms | 132 a 1.335 ms |
+  | A los 5 min | 489 y 466 ms | 125 a 438 ms |
+
+- **Lo que se logró:** mientras la primera apertura espera, el servidor atiende a los demás. La sonda respondió en 109 ms,
+  lo mismo que una ruta que casi no hace nada. Con la 1.359.2, esos ~8 s el hilo principal estaba ocupado armando los
+  datos.
+- **Lo que no: la meta de menos de 2 s en la primera apertura.** Tardó 10,0 s, contra 8,2 s con la 1.359.2. Quien abre
+  el tablero en ese momento espera lo que tarda el hilo aparte en armarlo: 9,7 s.
+- **Por qué tarda tanto armarlo justo después de un deploy** (lo más probable; no se miró por dentro del servidor):
+  - en cualquier hilo tarda unos 8 a 10 s: 7,9 s en el principal con la 1.359.2 y 9,7 s en el aparte ahora;
+  - en local, con datos inventados de tamaño parecido, el mismo hilo lo arma en 1,6 a 2,1 s, y en producción en
+    caliente se armaba en ~1 s (14/12, sin caché);
+  - la diferencia apunta al disco. El servidor tiene 913 MB de memoria (513 en uso, informe de salud del 15/12) y la
+    base pesa 211,5 MB. El deploy baja la imagen nueva y arranca otro contenedor, y eso saca la base de la memoria. La
+    primera vez que se arma el tablero se lee del disco.
+- **A los 10 s** ya salía de la caché. **Desde los 30 s**, 465 a 489 ms, igual que antes del deploy. El tablero de 1.373 ms
+  a los 90 s fue la bajada (972 ms), con el precalentado de los demás clientes todavía corriendo.
+- **Para bajar de 2 s:** `docs/pendientes.md`. La respuesta tiene que estar lista antes de que alguien la pida, sin leer
+  la base: guardarla en disco y cargarla al arrancar.
