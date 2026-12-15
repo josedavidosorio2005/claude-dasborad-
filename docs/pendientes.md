@@ -7,6 +7,29 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Estado al 15/12/2026, 9:55: ORLANT nuevo con caché, medido en producción (v1.359.2)
+
+- **En caliente:**
+  - los datos tardan de 120 a 420 ms (antes, de 1,2 a 6,6 s);
+  - el tablero queda listo en 443 a 512 ms;
+  - el menú completo sale a los 122 ms.
+
+  Detalle en `docs/historico/progress-fases.md`.
+- **Falta:** la medida justo después de un deploy. Se toma con el deploy del PR de esta medida.
+- **Lo que queda es red:**
+  - unos 80 ms de ida y vuelta;
+  - unos 290 ms para bajar 204 KB comprimidos (1.852 KB de JSON) cuando la conexión estuvo quieta. TCP vuelve a arrancar
+    despacio y necesita unas 4 idas y vueltas.
+- **Si se quiere bajar más** (prioridad baja: la meta de 0,5 s ya casi se cumple):
+  1. **Achicar el JSON** (lo que más rinde). Con unos 100 KB comprimidos o menos se ahorra una ida y vuelta, unos 80 ms.
+     Hay dos caminos: mandar menos (por ejemplo, el último mes primero) o una forma más compacta (columnas en vez de
+     objetos). Requiere tocar el servidor y el navegador, con pruebas de «misma respuesta».
+  2. **Precomprimir en la caché** (brotli alto, una vez por cambio de datos, en el hilo del precalentado). Ahorra comprimir
+     en cada apertura, pero solo no alcanza para ganar una ida y vuelta: en local, la calidad 11 achica un 34 % y tarda
+     ~3 s.
+  3. **Ajustes de TCP del servidor** (que no vuelva a arrancar despacio tras un rato quieto, o una ventana inicial más
+     grande). Es infraestructura: se consulta antes con el usuario.
+
 ## Estado al 09/12/2026, 16:20: HLM, ASA de Castilla vacío (v1.342.1, sale como v1.347.2)
 
 - **Prueba del 07/12 hecha** (opción B, 4 consultas, 15:49 y 15:59). Sede 33 trajo todo; Castilla, el ASA vacío y por

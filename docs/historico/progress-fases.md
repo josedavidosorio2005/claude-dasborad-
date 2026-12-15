@@ -26733,3 +26733,35 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     Con todo lo nuevo menos el cambio de `db.js` fallan 2: una carga de ocupación de Wolkvox no se vería en la siguiente
     apertura.
   - Ajustada `fase294-precalentar-opciones`: 18 consultas por cliente, más el ORLANT nuevo.
+
+## ORLANT nuevo con caché, medido en producción (v1.359.2, 15/12/2026, solo docs)
+
+- **Deploy del #1180:** CI de `main` y deploy en verde; `/api/health` dice 1.359.2 desde las 9:39.
+- **Cómo se midió:** script de solo lectura (fuera del repo, variante del `medir-on.js` del 14/12) en Brave, con la sesión
+  del administrador. Todo lo que no es GET se bloquea. Abre el tablero de verdad (`openOrlantNuevo`) y mide, de las
+  mismas peticiones, la espera del servidor y la bajada. También mide las 4 rutas sueltas.
+- **Justo después del deploy de las 9:39:** no se alcanzó, porque la sesión se inició a las 9:50. Se mide con el deploy de
+  este PR (el CI corre también con cambios de solo documentación) y va en la bitácora siguiente.
+- **En caliente (9:51, 12 min después del deploy), comparado con el 14/12:**
+
+  | | 14/12 (v1.359.1) | 15/12 (v1.359.2) |
+  | --- | --- | --- |
+  | `/orlant/nuevo/datos`, espera del servidor | 981 a 6.368 ms | 109 a 114 ms |
+  | `/orlant/nuevo/datos`, total | 1.168 a 6.637 ms | 120 a 420 ms |
+  | Las otras 3 rutas de la apertura | 912 a 6.352 ms | 86 a 101 ms |
+  | Tablero listo (sin «cargando») | 1.405 ms (la mejor) | 512, 443 y 444 ms |
+  | Menú completo (con STA y Equidad) | junto con el tablero | 122 ms (9 ms en las siguientes) |
+  | Primer pintado | 26 ms | 9 a 24 ms, ya con el esqueleto |
+
+- **Meta < 0,5 s:**
+  - **Las rutas, sí.**
+  - **El tablero, al límite:** 443 y 444 ms, y 512 ms en la primera apertura de la sesión.
+- **Lo que queda es red, no servidor:**
+  - Las rutas que casi no hacen nada tardan de 81 a 96 ms: es la ida y vuelta hasta el servidor. De los ~110 ms de espera
+    de los datos, el servidor pone unos 30.
+  - La bajada de los 204 KB comprimidos (1.852 KB de JSON) tarda ~290 ms cuando la conexión estuvo quieta un momento, como
+    al abrir el tablero: TCP vuelve a arrancar despacio y necesita unas 4 idas y vueltas. Con la conexión caliente baja en
+    6 a 76 ms.
+- **Precomprimir solo no alcanza para ganar una ida y vuelta.** En local, con datos inventados, brotli con calidad 9 deja
+  el JSON un 17 % más chico que la calidad 4 de hoy, y con calidad 11 un 34 % (pero tarda ~3 s). Los 204 KB quedarían en
+  unos 135 KB, y con el arranque de TCP siguen siendo unas 4 idas y vueltas. Las opciones quedan en `docs/pendientes.md`.
