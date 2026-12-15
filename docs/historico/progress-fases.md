@@ -26928,3 +26928,11 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   conectadas ya no deja pegada esa vista y lo avisa; menú del celular de a tres por fila; nota de tiempos con los chats del
   periodo.
 - **Pruebas:** `orlant-nuevo-no-conectadas-15dic.test.js` y `orlant-nuevo-salida-15dic.test.js`.
+
+## Calidad: avisos en la carga por Excel (v1.361.2, 15/12/2026)
+
+- **Por qué:** al preparar las plantillas nuevas de Aurora y HLM Castilla se vio que un Excel del formato anterior se
+  calificaría con la plantilla nueva sin avisar que le faltan ítems.
+- **Qué cambió:** `cmParseRows` devuelve `sinColumna` (ítems de la plantilla que el archivo no trae) y la vista previa lo muestra
+  primero. `_cmNorm` junta saltos de línea y espacios: la columna «OBSERVACIONES⏎GENERALES» de Aurora no se leía.
+- **No cambia** ninguna nota guardada ni la fórmula. Pruebas en `calidad-carga-masiva-logic.test.js`.
