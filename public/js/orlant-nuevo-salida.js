@@ -129,10 +129,11 @@ function onNcKpiInbound() {
   var x = _onNcTxt(onSalNc(_on.datos.salida, _on.f, false));
   return [x.na ? { v: x.v, n: 'No conectadas', s: x.s, na: true } : { k: 'nc', v: x.v, n: 'No conectadas', s: x.s, t: x.t, e: 'bad' }];
 }
+// En Inbound › Llamadas sigue al «Por día / Por mes» de Inbound (15/12); en Outbound, al de Outbound.
 function onNcVista() {
-  var porMes = _on.sal.mes, N = onSalNc(_on.datos.salida, _on.f, porMes), lbl = porMes ? _onEtqMes : _onEtqDia;
+  var inb = _on.seccion !== 'outbound', porMes = inb ? _on.mes : _on.sal.mes, N = onSalNc(_on.datos.salida, _on.f, porMes), lbl = porMes ? _onEtqMes : _onEtqDia;
   var r = { titulo: 'Llamadas de salida no conectadas', sub: 'todas las líneas · ' + (porMes ? 'por mes' : 'por día') + ' · reporte de no conectadas',
-    controles: onSeg('data-on-salper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') };
+    controles: inb ? onPerSeg() : onSeg('data-on-salper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') };
   if (!N) { r.controles = ''; r.cuerpo = _onVacio('No hay llamadas no conectadas para los filtros elegidos.'); return r; }
   var T = N.total, color = {};
   // Un color por resultado (el mismo en las tres gráficas); lo guardado sin resultado, en gris.

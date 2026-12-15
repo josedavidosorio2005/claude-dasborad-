@@ -26936,3 +26936,17 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Qué cambió:** `cmParseRows` devuelve `sinColumna` (ítems de la plantilla que el archivo no trae) y la vista previa lo muestra
   primero. `_cmNorm` junta saltos de línea y espacios: la columna «OBSERVACIONES⏎GENERALES» de Aurora no se leía.
 - **No cambia** ninguna nota guardada ni la fórmula. Pruebas en `calidad-carga-masiva-logic.test.js`.
+
+## ORLANT nuevo: «Por día / Por mes» en Tráfico Inbound (v1.362.0, 15/12/2026)
+
+- **Pedido del usuario (15/12):** el selector «Por día / Por mes» de Outbound (Llamadas realizadas y contactabilidad), igual,
+  en las gráficas de Tráfico Inbound que muestran series en el tiempo.
+- **Qué cambió:** el flujo de llamadas y de WhatsApp, la gráfica de cada indicador («Por línea» y «Total»), Talk, chats al
+  mismo tiempo y No conectadas (dentro de Inbound) usan los mismos botones «Agrupar: Por día / Por mes» (`onPerSeg`,
+  `data-on-per`). Un solo estado para toda la pestaña (`_on.mes`, como `_on.sal.mes` en Outbound): reemplaza `talkMes` (Talk
+  tenía un interruptor) y `simMes`. En Outbound, No conectadas sigue con el selector de Outbound.
+- **Fórmulas:** por mes no se promedian días: `onSerieMetrica(..., porMes)` y el flujo agrupan las filas del mes y les
+  aplican la fórmula del día (sumas; NS, ASA y AHT ponderados; tasa de agenda y asesores con las filas del mes). El eje x de
+  `svFlujo` y `svPanel` mide los rótulos de mes como los de Outbound.
+- **Fuera:** Inasistencia y Citas asistidas ya son por mes (sus datos vienen por mes, no hay día). Agendas es otra pestaña.
+- **Pruebas:** `orlant-nuevo-por-mes-15dic.test.js`.

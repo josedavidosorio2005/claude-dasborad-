@@ -36,10 +36,13 @@ var _on = {
   abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
   f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
   // porLinea: «Por línea» (como el HTML, la vista que abre); el tiempo de respuesta de WhatsApp abre en «Total».
-  metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, motSub: 'all', talkMes: false, abiertos: {},
+  metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, motSub: 'all', abiertos: {},
+  // Inbound (15/12): «Por día / Por mes» de las gráficas por periodo (flujo, indicadores, Talk, chats al mismo tiempo y no
+  // conectadas), el mismo selector de Outbound. Uno solo para toda la sección, como `sal.mes` en Outbound.
+  mes: false,
   // Tráfico Outbound (15/12): indicador abierto (null = flujo de salida) y si va por mes. Comparte canal y fechas con Inbound.
   sal: { met: null, mes: false },
-  rt: 'r3', simMes: false, sim: null, simClave: '', simError: null, simCargando: false,
+  rt: 'r3', sim: null, simClave: '', simError: null, simCargando: false,
   // agd.mes: null = automático (por mes cuando el año trae más de 62 días, para que la línea no quede apretada).
   agd: { mes: null, cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
   // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
@@ -510,6 +513,10 @@ function onSeg(attr, opciones, actual, etiqueta, clase) {
     return '<button type="button" ' + attr + '="' + _onEsc(o[0]) + '" class="' + (o[0] === actual ? 'on' : '') + '" aria-pressed="' + (o[0] === actual) + '">' + _onEsc(o[1]) + '</button>';
   }).join('') + '</span>';
 }
+// «Por día / Por mes» de Inbound (15/12): los mismos botones de Outbound («Agrupar»).
+function onPerSeg() { return onSeg('data-on-per', [['dia', 'Por día'], ['mes', 'Por mes']], _on.mes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v'); }
+function _onPerTxt() { return _on.mes ? 'por mes' : 'por día'; }
+function _onPeriodo(d) { return _on.mes ? d.slice(0, 7) : d; }
 // Interruptor «Por mes» (el del HTML).
 function _onSw(attr, on, titulo) {
   return '<label class="on-sw" title="' + _onEsc(titulo) + '"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><span class="on-sw-k" aria-hidden="true"></span>Por mes</label>';
@@ -527,7 +534,8 @@ function _onLineasTxt() {
   if (f.lineas.length === _on.skills.length) return _onT().todas;
   return f.lineas.map(function (s) { return onNombreLinea(s, _on.canal); }).join(' + ') || 'Ninguna';
 }
-function _onDias(rows) { return Object.keys(rows.reduce(function (x, r) { x[r.d] = 1; return x; }, {})).sort(); }
+// Los periodos (días, o meses con «Por mes») de las filas, en orden.
+function _onPeriodos(rows) { return Object.keys(rows.reduce(function (x, r) { x[_onPeriodo(r.d)] = 1; return x; }, {})).sort(); }
 function _onVacio(t) { return '<div class="on-empty">' + _onEsc(t) + '</div>'; }
 function _onCifras(l) { return svCifras(l); }
 
@@ -541,27 +549,28 @@ function onGraficaHtml() {
     r.cuerpo + (r.leyenda || '') + '</div>';
 }
 
-// Flujo por día (renderVol del HTML): franja del nivel de servicio arriba y barras de entrantes y atendidas abajo.
+// Flujo por día o por mes (renderVol del HTML): franja del nivel de servicio arriba y barras de entrantes y atendidas abajo.
 function _onVistaFlujo() {
   var d = _on.datos, wa = _onWa(), T0 = _onT();
-  var rows = onFiltrarFlujo(_onFilas(), _on.f), dias = _onDias(rows);
-  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + (wa ? '' : ' · nivel de servicio 20 s') };
-  if (!dias.length) { r.cuerpo = _onVacio('Sin datos'); return r; }
+  var rows = onFiltrarFlujo(_onFilas(), _on.f), lbl = _on.mes ? _onEtqMes : _onEtqDia;
+  var dias = _onPeriodos(rows);
+  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + ' · ' + _onPerTxt() + (wa ? '' : ' · nivel de servicio 20 s'), controles: onPerSeg() };
+  if (!dias.length) { r.controles = ''; r.cuerpo = _onVacio('Sin datos'); return r; }
   var c = { ent: onSerie(0), ate: onSerie(1), ns: onSerie(2) };
-  var filas = dias.map(function (x) { var del = rows.filter(function (q) { return q.d === x; }); var A = onAgregar(del); A.W = wa ? onRespuesta(del, d.wans) : null; return A; });
+  var filas = dias.map(function (x) { var del = rows.filter(function (q) { return _onPeriodo(q.d) === x; }); var A = onAgregar(del); A.W = wa ? onRespuesta(del, d.wans) : null; return A; });
   var tips = filas.map(function (A, j) {
-    var t = '<b>' + svEsc(onDiaTxt(dias[j])) + '</b><br><span style="color:' + c.ent + '">●</span> ' + T0.ent + ': ' + onFmtN(A.i) + '<br><span style="color:' + c.ate + '">●</span> ' + T0.ate + ': ' + onFmtN(A.a) +
+    var t = '<b>' + svEsc(lbl(dias[j], true)) + '</b><br><span style="color:' + c.ent + '">●</span> ' + T0.ent + ': ' + onFmtN(A.i) + '<br><span style="color:' + c.ate + '">●</span> ' + T0.ate + ': ' + onFmtN(A.a) +
       '<br>' + T0.aba + ': ' + (A.b == null ? '—' : onFmtN(A.b));
     if (!wa) return t + '<br><span style="color:' + c.ns + '">●</span> NS 20 s: <b>' + onFmtP(A.n20) + '</b>';
     var W = A.W;
     return W && W.n ? t + '<br>Tiempo de respuesta<br>0 a 3 min: <b>' + onFmtP(W.a / W.n * 100) + '</b> · 3 a 5 min: <b>' + onFmtP(W.b / W.n * 100) + '</b> · más de 5 min: <b>' + onFmtP(W.c / W.n * 100) + '</b>' : t;
   });
-  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: _onEtqDia, tips: tips, titulo: T0.flujo + ' por día' });
+  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
   r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: 'Nivel de servicio 20 s', c: c.ns, forma: 'punto' }, { t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }]));
   return r;
 }
 
-// Indicador por día (renderMetric del HTML): una gráfica por línea («Por línea») o el total, con la meta.
+// Indicador por día o por mes (renderMetric del HTML): una gráfica por línea («Por línea») o el total, con la meta.
 function _onFormato(tipo, key) { return tipo === 'p' ? svPct : tipo === 'n' ? svNumero : key === 'aht' ? onFmtM : onFmtS; }
 function _onVistaMetrica(m) {
   var d = _on.datos, f = _on.f, wa = _onWa(), T0 = _onT();
@@ -569,32 +578,33 @@ function _onVistaMetrica(m) {
   var cant = !!X.cant && _on.unidad === 'n', unidad = cant ? 'n' : 'p';
   var tipo = cant ? 'n' : X.tipo;
   var M = { kind: tipo, f: _onFormato(tipo, key), goal: cant ? null : X.meta || null };
-  var r = { titulo: (key === 'i' ? T0.rec : X.t) + ' por día', sub: cant ? X.cantT + ' por día' : key === 'i' ? 'Número de ' + (wa ? 'chats' : 'llamadas') + ' por día' : X.sub || '', controles: '' };
+  var per = _onPerTxt(), lbl = _on.mes ? _onEtqMes : _onEtqDia;
+  var r = { titulo: (key === 'i' ? T0.rec : X.t) + ' ' + per, sub: cant ? X.cantT + ' ' + per : key === 'i' ? 'Número de ' + (wa ? 'chats' : 'llamadas') + ' ' + per : X.sub || '', controles: onPerSeg() };
   if (X.cant) r.controles += onSeg('data-on-unidad', [['p', '%'], ['n', 'Cantidad']], _on.unidad, 'Unidad', 'on-seg-v');
   var rows = onFiltrarFlujo(_onFilas(), f);
   // Las líneas con datos del indicador (una cola sin tiempos de respuesta no sale «Por línea»).
-  var S = onSerieMetrica(key, d, f, true, unidad, _on.canal);
+  var S = onSerieMetrica(key, d, f, true, unidad, _on.canal, _on.mes);
   var conDato = S.grupos.filter(function (g) { return g.valores.some(function (v) { return v != null; }); });
   var porLinea = m === 'rt' ? _on.rtPorLinea : _on.porLinea;
   if (conDato.length > 1 && key !== 'ase') r.controles += onSeg('data-on-vista', [['lineas', 'Por línea'], ['total', 'Total']], porLinea ? 'lineas' : 'total', 'Vista', 'on-seg-v');
   // Como el HTML: «% / Cantidad» y «Por línea / Total» primero; el tiempo de respuesta va después, junto a «← Ver flujo».
   if (m === 'rt') r.controles += onSeg('data-on-rt', [['r3', '0 a 3 min'], ['r35', '3 a 5 min'], ['r5', 'Más de 5 min']], _on.rt, 'Tiempo de respuesta', 'on-seg-v');
-  if (!S.dias.length) { r.cuerpo = _onVacio('Sin datos'); return r; }
+  if (!S.dias.length) { r.controles = ''; r.cuerpo = _onVacio('Sin datos'); return r; }
   if (conDato.length > 1 && porLinea && key !== 'ase') {
     r.cuerpo = conDato.map(function (g, j) {
       var ultimo = j === conDato.length - 1;
       var del = rows.filter(function (q) { return q.s === g.clave; });
       var v = onValorDia(key, del, d, [g.clave], unidad, _on.canal);
       return '<div class="on-mpanel">' + svPanel(M, S.dias, g.valores, onColorLinea(g.clave), g.nombre, { H: ultimo ? 230 : 200, showX: ultimo, title: true,
-        summary: 'Periodo · ' + (cant ? X.cantT : X.t) + ': ' + (v == null ? '—' : M.f(v)), etq: _onEtqDia }) + '</div>';
+        summary: 'Periodo · ' + (cant ? X.cantT : X.t) + ': ' + (v == null ? '—' : M.f(v)), etq: lbl }) + '</div>';
     }).join('');
     r.leyenda = M.goal ? svLeyenda([{ t: 'Meta', forma: 'raya', cls: 'on-ley-meta' }]) : '';
     return r;
   }
-  var T = onSerieMetrica(key, d, f, false, unidad, _on.canal);
+  var T = onSerieMetrica(key, d, f, false, unidad, _on.canal, _on.mes);
   var una = conDato.length === 1 ? conDato[0] : null;
   var nombre = una ? una.nombre : 'Total', color = una ? onColorLinea(una.clave) : onSerie(0);
-  r.cuerpo = svPanel(M, T.dias, T.grupos[0].valores, color, nombre, { H: 360, showX: true, etq: _onEtqDia });
+  r.cuerpo = svPanel(M, T.dias, T.grupos[0].valores, color, nombre, { H: 360, showX: true, etq: lbl });
   r.leyenda = svLeyenda([{ t: nombre, c: color, forma: 'punto' }].concat(M.goal ? [{ t: 'Meta', forma: 'raya', cls: 'on-ley-meta' }] : []));
   return r;
 }
@@ -645,12 +655,12 @@ function _onVistaAcw() {
   r.leyenda = svLeyenda([{ t: 'ACW promedio por asesor', c: c, forma: 'punto' }, { t: 'Promedio general', forma: 'raya', cls: 'on-ley-prom' }]);
   return r;
 }
-// Talk promedio por día o mes (renderTalk del HTML).
+// Talk promedio por día o mes (renderTalk del HTML). Desde el 15/12 con «Por día / Por mes» (antes un interruptor).
 function _onVistaTalk() {
-  var T = onTalk(_on.datos.mot, _on.f, _on.talkMes);
-  var r = { titulo: 'Talk promedio', subHtml: _onEsc(_onLineasTxt()) + ' · CDR, llamadas inbound ' + _onSw('data-on-talk', _on.talkMes, 'Agrupar por mes') };
-  if (!T) { r.cuerpo = _onVacio('No hay datos de talk para los filtros elegidos.'); return r; }
-  var c = onSerie(0), lbl = _on.talkMes ? _onEtqMes : _onEtqDia;
+  var T = onTalk(_on.datos.mot, _on.f, _on.mes);
+  var r = { titulo: 'Talk promedio', sub: _onLineasTxt() + ' · CDR, llamadas inbound · ' + _onPerTxt(), controles: onPerSeg() };
+  if (!T) { r.controles = ''; r.cuerpo = _onVacio('No hay datos de talk para los filtros elegidos.'); return r; }
+  var c = onSerie(0), lbl = _on.mes ? _onEtqMes : _onEtqDia;
   var pts = T.serie.filter(function (x) { return x.promedio != null; }).map(function (x) { return { k: x.periodo, v: x.promedio, n: x.llamadas }; });
   r.cuerpo = _onCifras([[onFmtM(T.promedio) + ' min', 'Talk promedio del periodo'], [onFmtN(T.llamadas), 'Llamadas inbound con duración'], [onFmtHm(T.promedio * T.llamadas), 'Tiempo total en conversación']]) +
     svTalk(pts, { c: c, avg: T.promedio, fmtM: onFmtM, lbl: lbl, tip: function (x) { return '<b>' + svEsc(lbl(x.k, true)) + '</b><br>Talk promedio: <b>' + onFmtM(x.v) + ' min</b><br>Llamadas inbound: ' + onFmtN(x.n); } });
@@ -727,9 +737,10 @@ function onSimHtml() {
   if (_on.simClave !== clave) _onPedirSim(colas);
   if (_on.simCargando) { r.cuerpo = '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Calculando…</div>'; return r; }
   if (_on.simError) { r.cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo calcular: ' + _onEsc(_on.simError.message) + '</p><button type="button" class="on-btn" data-on-accion="sim-reintentar">Intentar de nuevo</button></div>'; return r; }
-  var S = onSimultaneos(_on.sim, _on.f, _on.simMes);
+  var S = onSimultaneos(_on.sim, _on.f, _on.mes);
   if (!S) { r.cuerpo = _onVacio('No hay chats con la cola identificada para los filtros elegidos. ' + ON_WA_ENLACE + '.'); return r; }
-  r.cuerpo = _onSimCuerpo(S, _on.simMes, onSeg('data-on-sim', [['dia', 'Por día'], ['mes', 'Por mes']], _on.simMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v'), _onNotaColas());
+  r.controles = onPerSeg();
+  r.cuerpo = _onSimCuerpo(S, _on.mes, '', _onNotaColas());
   return r;
 }
 // Cifras, gráficas y nota de «al mismo tiempo» (onSimultaneos): Inbound y Outbound.
@@ -1237,7 +1248,7 @@ function _onEventos(host) {
     if (ds.onInaord) { _on.inaOrden = ds.onInaord; onRender(); _onFocoDe(_onSel('data-on-inaord', ds.onInaord)); return; }
     if (ds.onCanal) { onCambiarCanal(ds.onCanal); _onFocoDe(_onSel('data-on-canal', ds.onCanal)); return; }
     if (ds.onRt) { _on.rt = ds.onRt; onRender(); _onFocoDe(_onSel('data-on-rt', ds.onRt)); return; }
-    if (ds.onSim) { _on.simMes = ds.onSim === 'mes'; onRender(); _onFocoDe(_onSel('data-on-sim', ds.onSim)); return; }
+    if (ds.onPer) { _on.mes = ds.onPer === 'mes'; onRender(); _onFocoDe(_onSel('data-on-per', ds.onPer)); return; } // «Por día / Por mes» de Inbound
     if (ds.onGrupo) { _on.f.lineas = onSkillsDeGrupo(ds.onGrupo, _on.skills); _on.motSub = 'all'; onRender(); _onFocoDe(_onSel('data-on-grupo', ds.onGrupo)); return; }
     if (ds.onMetrica) {
       var dlg = document.getElementById('on-vermas-dlg'), desdeVentana = !!(dlg && dlg.open);
@@ -1284,8 +1295,7 @@ function _onEventos(host) {
   });
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
-    // Interruptores «Por mes» (Talk y Agendas por día).
-    if (t.hasAttribute && t.hasAttribute('data-on-talk')) { _on.talkMes = t.checked; onRender(); _onFocoDe('[data-on-talk]'); return; }
+    // Interruptor «Por mes» de Agendas por día (el de Talk pasó a «Por día / Por mes» el 15/12).
     if (t.hasAttribute && t.hasAttribute('data-on-agdmes')) { _on.agd.mes = t.checked; onRender(); _onFocoDe('[data-on-agdmes]'); return; }
     // Calidad: plantilla, meses (ninguno marcado = todos, como la pestaña) y asesores (todos = null).
     if (t.id === 'on-cal-pl') { _on.cal.plId = Number(t.value) || null; _on.cal.verTodas = false; onRender(); _onFocoDe('#on-cal-pl'); return; }

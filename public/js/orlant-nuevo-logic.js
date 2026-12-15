@@ -427,11 +427,13 @@ function onValorDia(key, rows, datos, sel, unidad, canal) {
   return A[key];
 }
 // Serie por día: { dias: [...], grupos: [{ clave, nombre, valores }] }. `porLinea`: un grupo por skill elegido;
-// si no, uno solo con el total.
-function onSerieMetrica(key, datos, f, porLinea, unidad, canal) {
+// si no, uno solo con el total. `porMes` (15/12, «Por día / Por mes» de Inbound): `dias` trae los meses ('2026-11') y cada
+// valor sale de todas las filas del mes con la misma fórmula del día (sumas y promedios ponderados, nunca promedio de días).
+function onSerieMetrica(key, datos, f, porLinea, unidad, canal, porMes) {
   var wa = canal === 'wpp';
   var rows = onFiltrarFlujo(wa ? datos.wpp : datos.call, f);
-  var dias = Object.keys(rows.reduce(function (o, r) { o[r.d] = 1; return o; }, {})).sort();
+  var per = function (d) { return porMes ? d.slice(0, 7) : d; };
+  var dias = Object.keys(rows.reduce(function (o, r) { o[per(r.d)] = 1; return o; }, {})).sort();
   var conFilas = f.lineas.filter(function (s) { return rows.some(function (r) { return r.s === s; }); });
   var grupos = porLinea ? (wa ? onOrdenColas(conFilas) : onOrdenSkills(conFilas)).map(function (s) { return { clave: s, nombre: onNombreLinea(s, canal), skills: [s] }; })
     : [{ clave: 'total', nombre: 'Total', skills: f.lineas }];
@@ -439,7 +441,7 @@ function onSerieMetrica(key, datos, f, porLinea, unidad, canal) {
     dias: dias,
     grupos: grupos.map(function (g) {
       return { clave: g.clave, nombre: g.nombre, valores: dias.map(function (d) {
-        var del = rows.filter(function (r) { return r.d === d && g.skills.indexOf(r.s) !== -1; });
+        var del = rows.filter(function (r) { return per(r.d) === d && g.skills.indexOf(r.s) !== -1; });
         return del.length ? onValorDia(key, del, datos, g.skills, unidad, canal) : null;
       }) };
     }),
