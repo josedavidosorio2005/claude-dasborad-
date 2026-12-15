@@ -27045,8 +27045,10 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Pedido del usuario (15/12):** que la X para cerrar el módulo quede fija arriba (sticky) en el celular y no se vaya con
   el contenido. Viene del reporte «no deja hacer scroll ni salir», que no se reprodujo (ver `docs/pendientes.md`): a 375 px
   la Malla de producción mide 1.405 px y, al cerrar el panel de un día, la X quedaba fuera de la pantalla.
-- **Qué cambió:** solo CSS (`styles.css`), hasta 600 px: `.modal-malla .tk-cerrar` pasa de `absolute` a `sticky` (`top:8px`),
-  con márgenes negativos para quedar donde estaba (10 px del borde) sin empujar el contenido, y fondo propio. Escritorio sin
-  cambios.
+- **Qué cambió:** solo CSS (`styles.css`), hasta 600 px: `.modal-malla .tk-cerrar` pasa de `absolute` a `fixed` (top y right
+  10 px), con fondo propio. Se probó `sticky` primero: se pega debajo del padding del contenedor con scroll y quedaba 20 px
+  más abajo. Como la ventana de la Malla ocupa toda la pantalla desde (0,0), `fixed` la deja justo donde estaba y no mueve el
+  contenido. Solo `#modal-malla`: «Mi malla» usa la misma clase pero no llega a los bordes, y ahí la X quedaba fuera de su
+  ventana. Escritorio sin cambios.
 - **Pruebas:** `server/tests/malla-x-fija-15dic.test.js` y revisión local a 375 px con el CSS real (la X sigue visible y se
   puede pulsar con la Malla bajada).
