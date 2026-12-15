@@ -699,7 +699,7 @@ async function correrEncuesta(opts, partes, res) {
 
 // ── Fase A15 (19/11): cdr_5 → Llamadas de salida, NO conectadas (el reporte «5. Detalle de las llamadas no
 // conectadas» del Manager que hoy se sube a mano). Coincide con el manual (04/11: 2, 10/11: 7). Solo entran
-// fecha y asesor; NUNCA el teléfono, el destino, el cliente ni el conn_id. Una consulta por mes.
+// fecha y asesor (en ORLANT, desde el 15/12/2026, también resultado y segundos de timbre); NUNCA el teléfono, el destino, el cliente ni el conn_id. Una consulta por mes.
 const LS = require('../public/js/llamadas-salida-logic.js');
 const NC_DESCARTADAS = ['telephone', 'destiny', 'customer_id', 'conn_id', 'campaign_id', 'agent_id', 'type_interaction'];
 function hojaNoConectadas(data) {
@@ -724,6 +724,12 @@ async function correrNoConectadas(opts, partes, res) {
     if (!data.length) { marcarMes(0); partes.push(mes + ': ' + (q.sinContestadas ? _textoSinContestadas(dias[0]) : 'Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)')); continue; }
     const prN = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prN.data;
+    // 15/12/2026 (HTML de Edwin): en ORLANT no cuentan las llamadas con destino «pruebas». El destino solo se mira aquí, no se guarda.
+    if (opts.campana === 'ORLANT') {
+      const antes = data.length;
+      data = data.filter((r) => !/^pruebas?$/i.test(String(_v(r || {}, 'destiny') || '').trim()));
+      prN.quitadas += antes - data.length;
+    }
     if (!data.length) {
       if (_huecoOcupado(opts, mes, partes, res)) continue;
       // En un hueco (vacío por definición) no hay nada que vaciar: solo se anota el mes, como cdr.

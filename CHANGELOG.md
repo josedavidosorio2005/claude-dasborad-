@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.361.0 — 15/12/2026
+
+- **ORLANT nuevo: cuadro «No conectadas».** Muestra cuántas llamadas de salida no conectaron y el tiempo que se invirtió
+  en ellas (los segundos que timbraron). Está en Tráfico Inbound (Llamadas) y en Tráfico Outbound (Llamadas). Al tocarlo
+  se ve por día o por mes, por resultado (cancelada, no contestaron, canal no disponible, ocupado), por tiempo de timbre
+  y por asesor.
+- **El tiempo y el resultado empiezan a guardarse con esta versión.** Los días cargados antes solo tienen la cantidad: el
+  tiempo sale «—», no cero.
+- Desde ahora no se guardan las llamadas con destino «pruebas». Tampoco se muestran los números distintos: la plataforma no
+  guarda teléfonos.
+
 ## 1.360.0 — 15/12/2026
 
 - **ORLANT nuevo: pestaña «Tráfico Outbound», como en el HTML de Edwin del 15/12.** Muestra las llamadas y los chats de

@@ -26898,3 +26898,18 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Diferencias a propósito:** domingos y festivos se muestran; sin «Intentos por registro» (no se guardan teléfonos).
 - **Pruebas:** `server/tests/orlant-nuevo-salida-15dic.test.js` y revisión con Playwright en local (datos inventados,
   claro y oscuro, 1440, 900 y 390 px).
+
+## ORLANT nuevo: «No conectadas» con el tiempo invertido (v1.361.0, 15/12/2026)
+
+- **Pedido:** el cuadro de no conectadas del HTML de Edwin del 15/12 con el tiempo invertido en esas llamadas.
+- **Qué faltaba:** la consulta diaria `cdr_5` ya traía RESULT y RING_TIME, pero el lector solo guardaba fecha y asesor.
+- **Datos:** migración aditiva `orlant15dic_no_conectadas_detalle_v1` (columnas `resultado` y `timbreSeg`, vacías). El
+  lector las pasa; el servidor las guarda solo en ORLANT (MOBILIZE sigue con fecha y asesor). Una página abierta de antes
+  puede seguir mandando filas de 2 campos. El teléfono sigue sin leerse. En ORLANT no cuentan las filas con destino
+  «pruebas», como en el HTML; el destino solo se mira en memoria.
+- **Servidor:** `salida.nc` en `/api/orlant/nuevo/datos`, agrupado por día, asesor y resultado, y las canceladas por tramo de
+  timbre (no viaja una fila por llamada).
+- **Pantalla:** en el HTML el cuadro está en Outbound; el pedido decía Inbound. Queda en las dos, con la misma vista
+  (`onNcVista`). Gráfica nueva `svApiladas`.
+- **Afuera:** números distintos e intentos por número (no se guardan teléfonos).
+- **Pruebas:** `server/tests/orlant-nuevo-no-conectadas-15dic.test.js` y Playwright en local (claro y oscuro; 1440, 900 y 390 px).

@@ -114,5 +114,5 @@ test('pantalla: sección «Agendas» en el menú y vistas de inasistencia y cita
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
   // Revisión visual de Edwin (10/12/2026): «Más indicadores» con los íconos de su HTML y las vistas en SVG (onInaHtml).
   for (const k of ["['ina', '🚫', 'Inasistencia'", "['asi', '✅', 'Citas asistidas'", 'function onAgendasHtml', 'function onInaHtml']) assert.ok(js.includes(k), k);
-  assert.ok(/soloLlamadas = \[[^\]]*'ina', 'asi'\]/.test(js), 'inasistencia y citas asistidas son solo de llamadas');
+  assert.ok(/soloLlamadas = \[[^\]]*'ina', 'asi', 'nc'\]/.test(js), 'inasistencia, citas asistidas y no conectadas (15/12) son solo de llamadas');
 });

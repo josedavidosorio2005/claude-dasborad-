@@ -76,6 +76,44 @@ function onSalResumen(salida, canal, f, cfg, agendaCodigos, porMes) {
   });
   return { total: _onSalCerrar(T, canal), serie: Object.keys(P).sort().map(function (k) { var x = _onSalCerrar(P[k], canal); x.k = k; return x; }) };
 }
+// ── No conectadas (reporte «5. Detalle de las llamadas para las no conectadas» de Wolkvox) ──
+// No están en el CDR de llamadas: no suman en «Llamadas realizadas» ni en la contactabilidad. Tiempo invertido = segundos
+// de timbre (RING_TIME). Un resultado o un timbre sin guardar (null) es «sin dato», nunca 0.
+var ON_NC_RES = [['CANCEL', 'Cancelada antes de contestar', 'canceladas'], ['NOANSWER', 'No contestaron', 'no contestaron'], ['CHANUNAVAIL', 'Canal no disponible', 'canal no disponible'], ['BUSY', 'Ocupado', 'ocupado']];
+var ON_NC_TRAMOS = ['0 s', '1 a 5 s', '6 a 10 s', '11 a 15 s', '16 a 20 s', '21 a 30 s', '31 a 40 s', '41 a 50 s', '51 a 59 s', '60 s o más'];
+function onNcRes(k) {
+  for (var i = 0; i < ON_NC_RES.length; i++) if (ON_NC_RES[i][0] === k) return { i: i, n: ON_NC_RES[i][1], corto: ON_NC_RES[i][2] };
+  return k == null ? { i: 99, n: 'Sin resultado guardado', corto: 'sin resultado' } : { i: 98, n: k, corto: k };
+}
+function _onNcCero() { return { n: 0, seg: 0, nt: 0, r: {} }; }
+function _onNcSumar(o, x) { o.n += x[3]; o.seg += x[4]; o.nt += x[5]; var k = x[2] == null ? '' : x[2]; o.r[k] = (o.r[k] || 0) + x[3]; }
+function _onNcLista(o) {
+  return Object.keys(o).map(function (k) { return Object.assign({ k: k, prom: o[k].nt ? o[k].seg / o[k].nt : null }, o[k]); });
+}
+// -> null sin filas en el periodo. total, porRes (orden fijo), serie (día o mes), porAsesor (de más a menos), tramos de timbre
+// de las canceladas y manual: no conectadas ÷ (marcación manual del CDR + no conectadas), solo en los días con las dos bases.
+function onSalNc(salida, f, porMes) {
+  var nc = salida && salida.nc, T = _onNcCero(), R = {}, P = {}, A = {}, dia = {}, man = {};
+  ((nc && nc.r) || []).forEach(function (x) {
+    if (!_onSalL.onFechaOk(x[0], f)) return;
+    var per = porMes ? x[0].slice(0, 7) : x[0], res = x[2] == null ? '' : x[2], ase = nc.a[x[1]];
+    [T, R[res] = R[res] || _onNcCero(), P[per] = P[per] || _onNcCero(), A[ase] = A[ase] || _onNcCero()].forEach(function (o) { _onNcSumar(o, x); });
+    dia[x[0]] = (dia[x[0]] || 0) + x[3];
+  });
+  if (!T.n) return null;
+  ((salida && salida.call) || []).forEach(function (r) { if (r[2] && dia[r[0]]) man[r[0]] = (man[r[0]] || 0) + r[2]; });
+  var ds = Object.keys(man).sort(), m = 0, n = 0; ds.forEach(function (d) { m += man[d]; n += dia[d]; });
+  var tr = ON_NC_TRAMOS.map(function () { return 0; });
+  ((nc && nc.t) || []).forEach(function (x) { if (_onSalL.onFechaOk(x[0], f)) x[1].forEach(function (v, i) { tr[i] += v; }); });
+  T.prom = T.nt ? T.seg / T.nt : null;
+  return {
+    total: T, tramos: tr,
+    porRes: _onNcLista(R).sort(function (a, b) { return onNcRes(a.k || null).i - onNcRes(b.k || null).i || b.n - a.n; }),
+    serie: _onNcLista(P).sort(function (a, b) { return a.k < b.k ? -1 : 1; }),
+    porAsesor: _onNcLista(A).sort(function (a, b) { return b.n - a.n || a.k.localeCompare(b.k, 'es'); }),
+    manual: ds.length ? { pct: n / (m + n) * 100, dias: ds.length, desde: ds[0], hasta: ds[ds.length - 1] } : null,
+  };
+}
 // Todas las tipificaciones del canal (aunque no salgan en el periodo) con su clase y lo que suman en el periodo: primero las
 // que faltan por clasificar, después las no contestadas y las contestadas; de mayor a menor.
 function onSalCodigos(salida, canal, f, cfg) {
@@ -87,5 +125,6 @@ function onSalCodigos(salida, canal, f, cfg) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { ON_SAL_NO: ON_SAL_NO, ON_SAL_SI: ON_SAL_SI, onSalCfgInicial: onSalCfgInicial, onSalCfgLeer: onSalCfgLeer, onSalCod: onSalCod, onSalClase: onSalClase,
-    onSalClasificar: onSalClasificar, onSalFilas: onSalFilas, onSalResumen: onSalResumen, onSalCodigos: onSalCodigos };
+    onSalClasificar: onSalClasificar, onSalFilas: onSalFilas, onSalResumen: onSalResumen, onSalCodigos: onSalCodigos,
+    ON_NC_TRAMOS: ON_NC_TRAMOS, onNcRes: onNcRes, onSalNc: onSalNc };
 }

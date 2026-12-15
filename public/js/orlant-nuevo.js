@@ -249,7 +249,7 @@ function onCambiarCanal(c, sinPintar) {
   _on.skills = _on.skillsPor[c] || [];
   var antes = (_on.lineasPor[c] || []).filter(function (s) { return _on.skills.indexOf(s) !== -1; });
   _on.f.lineas = antes.length ? antes : _on.skills.slice();
-  var soloLlamadas = ['n20', 'aht', 'acw', 'talk', 'ina', 'asi'], soloWa = ['rt', 'tmow', 'sim'];
+  var soloLlamadas = ['n20', 'aht', 'acw', 'talk', 'ina', 'asi', 'nc'], soloWa = ['rt', 'tmow', 'sim'];
   if (_on.metrica === 'mot' || (c === 'wpp' && soloLlamadas.indexOf(_on.metrica) !== -1) || (c === 'call' && soloWa.indexOf(_on.metrica) !== -1)) _on.metrica = null;
   _on.motSub = 'all';
   if (_on.datos) _onAnioValido();
@@ -449,7 +449,7 @@ function onRapidosHtml(agendas) {
 // Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más».
 function onKpis() {
   var k = _onWa() ? _onKpisWa() : _onKpisLlamadas();
-  return '<div class="on-kpis">' + k.map(function (x) {
+  return '<div class="on-kpis' + (k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
@@ -500,7 +500,7 @@ function _onKpisLlamadas() {
       return { k: 'ocu', v: onFmtP(O.promedio), n: 'Ocupación', s: 'Meta 75–85 % · ' + (e === 'meta' ? 'Cumple' : e === 'bajo' ? 'Por debajo' : 'Por encima'), e: e === 'meta' ? 'good' : e === 'bajo' ? 'warn' : 'bad' };
     })() : { v: '—', n: 'Ocupación', s: 'Sin ocupación para el periodo', na: true },
     ase != null ? { k: 'ase', v: onFmtN(ase), n: 'Número de asesores', s: 'Que registraron agendas' } : { v: '—', n: 'Número de asesores', s: 'Sin agendas para la línea o el periodo', na: true },
-  ];
+  ].concat(typeof onNcKpiInbound === 'function' ? onNcKpiInbound() : []); // 15/12 (Edwin): no conectadas y el tiempo invertido en ellas (orlant-nuevo-salida.js)
 }
 
 // Botones de opciones (los «seg» del HTML).
@@ -534,7 +534,7 @@ function _onCifras(l) { return svCifras(l); }
 function onGraficaHtml() {
   var m = _on.metrica, T0 = _onT();
   var r = !m ? _onVistaFlujo() : m === 'ocu' && _onWa() ? _onVistaOcuWa() : m === 'ocu' ? _onVistaOcu() : m === 'acw' ? _onVistaAcw() : m === 'talk' ? _onVistaTalk()
-    : m === 'mot' ? _onVistaMot() : m === 'sim' ? onSimHtml() : m === 'ina' || m === 'asi' ? onInaHtml(m === 'asi') : _onVistaMetrica(m);
+    : m === 'nc' ? onNcVista() : m === 'mot' ? _onVistaMot() : m === 'sim' ? onSimHtml() : m === 'ina' || m === 'asi' ? onInaHtml(m === 'asi') : _onVistaMetrica(m);
   var volver = m ? '<button type="button" class="on-back" data-on-accion="volver">' + T0.volver + '</button>' : '';
   return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + _onEsc(r.titulo) + '</h3> <small>' + (r.subHtml || _onEsc(r.sub || '')) + '</small>' + (r.controles || '') + volver + '</div>' +
     r.cuerpo + (r.leyenda || '') + '</div>';
