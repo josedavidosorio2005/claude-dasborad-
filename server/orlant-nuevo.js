@@ -54,7 +54,7 @@ const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
 const { claveNombre } = require('./enlace-asesor');
 const { aplicarAliasAFilas } = require('./alias-asesores');
-const { opcionesConCache } = require('./cache-opciones');
+const { opcionesConCache, opcionGuardada } = require('./cache-opciones');
 
 // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
 const AGENDA_COD = Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']);
@@ -395,6 +395,19 @@ function datosTexto(db, campana) {
 function datosConCache(db, campana) {
   return opcionesConCache(db, claveDatos(campana), () => datosTexto(db, campana));
 }
+// Arranque (v1.359.3, 15/12/2026, pedido del usuario): justo después de un deploy la caché está vacía y la primera apertura
+// armaba la respuesta en el hilo principal (8,2 s el 15/12; mientras tanto el servidor no atendía a nadie). Ahora, si no
+// está en la caché, se espera lo que trae el hilo aparte (opciones-precalentar.js: el ORLANT nuevo va primero y se entrega
+// apenas está), sin frenar a nadie. Si el hilo no la va a traer (un cambio de datos reciente que todavía no se queda
+// quieto, sin hilo, o si falla), se arma aquí, como antes. `timeoutMs` solo para las pruebas (el tope si el hilo se traba).
+async function datosSinBloquear(db, campana, { timeoutMs } = {}) {
+  const clave = claveDatos(campana);
+  const guardada = opcionGuardada(db, clave);
+  if (guardada !== undefined) return guardada;
+  const delHilo = await require('./opciones-precalentar').esperarDelHilo(db, clave, timeoutMs == null ? {} : { timeoutMs });
+  if (typeof delHilo === 'string') return delHilo;
+  return datosConCache(db, campana);
+}
 
 // «Chats abiertos al mismo tiempo» de las colas elegidas (lo mismo para todos los que ven el tablero).
 function datosSimultaneos(db, actor, campana, colas) {
@@ -410,6 +423,6 @@ function datosCalidad(db, actor, campana) {
 }
 
 module.exports = {
-  datos, datosTexto, datosConCache, claveDatos, agendasTodas, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola,
+  datos, datosTexto, datosConCache, datosSinBloquear, claveDatos, agendasTodas, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola,
   colaWaEntrada, lineaDeSkill, AGENDA_COD,
 };

@@ -22,12 +22,15 @@ function puedeVer(actor) {
   return campaignAccess(actor, CAMPANA); // admin completo, o cliente_ORLANT / campana_ORLANT (como clienteAccess)
 }
 
-// La respuesta sale de la caché de opciones (ON.datosConCache, 15/12/2026): ya en texto, la misma para todos los que pasan el
-// permiso, y se borra sola con cualquier cambio de datos. Quien no tiene permiso recibe 403 sin que se calcule ni se guarde nada.
-router.get('/orlant/nuevo/datos', requireActor, wrap((req, res) => {
+// La respuesta sale de la caché de opciones (15/12/2026): ya en texto, la misma para todos los que pasan el permiso, y se
+// borra sola con cualquier cambio de datos. Si no está (justo después de un deploy), espera lo que trae el hilo aparte en vez
+// de armarla aquí (ON.datosSinBloquear, v1.359.3). Quien no tiene permiso recibe 403 sin que se calcule, se espere ni se
+// guarde nada.
+router.get('/orlant/nuevo/datos', requireActor, wrap(async (req, res) => {
   if (!puedeVer(req.actor)) return res.status(403).json({ error: 'Sin acceso al tablero de ORLANT' });
+  const texto = await ON.datosSinBloquear(db, CAMPANA);
   res.set('Cache-Control', 'private, no-store');
-  res.type('application/json').send(ON.datosConCache(db, CAMPANA));
+  res.type('application/json').send(texto);
 }));
 
 // Las colas llegan separadas por «|». Solo cuentan las de entrada que tienen chats; una cola sin chats no suma nada.

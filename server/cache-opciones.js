@@ -93,6 +93,20 @@ function guardarOpciones(db, firma, pares) {
   return n;
 }
 
+// Lo guardado para `clave` con los datos de ahora, SIN calcular nada: undefined si no esta (v1.359.3, 15/12/2026: la
+// ruta del ORLANT nuevo lo mira antes de decidir si espera lo que trae el hilo aparte o lo arma ella).
+function opcionGuardada(db, clave) {
+  const e = estadoDe(db);
+  const firma = firmaActual(db, e);
+  if (firma !== e.firma) {
+    e.entradas.clear();
+    e.firma = firma;
+  }
+  if (!e.entradas.has(clave)) return undefined;
+  const valor = e.entradas.get(clave);
+  return typeof valor === 'string' ? valor : structuredClone(valor);
+}
+
 // Fase 161: la misma firma la usa la cache de respuestas de datos
 // (cache-datos.js), asi las dos se invalidan juntas.
 function firmaDatos(db) {
@@ -104,4 +118,4 @@ function tamanoCache(db) {
   return estadoDe(db).entradas.size;
 }
 
-module.exports = { opcionesConCache, firmaDatos, tamanoCache, guardarOpciones };
+module.exports = { opcionesConCache, opcionGuardada, firmaDatos, tamanoCache, guardarOpciones };

@@ -28,15 +28,27 @@ let nFicticia = 0;
 const subirVersion = () => db.prepare("INSERT INTO calidad_nivel_servicio_diario (campana, fecha, skillName, totalLlamadas, contestadas, llamadasAbandonadas, createdAt) VALUES ('ORLANT', '2026-12-06', ?, 1, 1, 0, 'x')").run('SKILL FICTICIA PRE ' + ++nFicticia);
 const silencio = { log() {}, error() {} };
 const HILO = path.join(__dirname, '..', 'opciones-precalentar-hilo.js');
+// Desde la v1.359.3 el hilo manda primero, en mensajes aparte (`parcial`), las tareas que van primero (el ORLANT nuevo),
+// y al final las demás: aquí se juntan como si fueran un solo mensaje (las firmas de los parciales, para revisarlas).
+function recibirTodo(w) {
+  return new Promise((ok, mal) => {
+    const antes = [];
+    const firmasParciales = [];
+    const fallidas = [];
+    w.on('message', (r) => {
+      if (r.parcial) { antes.push(...r.pares); firmasParciales.push(r.firma); fallidas.push(...(r.fallidas || [])); return; }
+      ok({ ...r, pares: antes.concat(r.pares), firmasParciales, fallidas });
+    });
+    w.once('error', mal);
+  });
+}
 
 test('el hilo aparte calcula, en solo lectura, lo mismo que las rutas; se guarda solo si los datos siguen iguales', async () => {
   subirVersion();
-  const r = await new Promise((ok, mal) => {
-    const w = new Worker(HILO, { workerData: { archivo: db.name } });
-    w.once('message', ok);
-    w.once('error', mal);
-  });
+  const r = await recibirTodo(new Worker(HILO, { workerData: { archivo: db.name } }));
   assert.equal(r.firma, firmaDatos(db), 'la versión de datos de su foto');
+  for (const f of r.firmasParciales) assert.equal(f, r.firma, 'los mensajes aparte salen de la misma foto');
+  assert.deepEqual(r.fallidas, []);
   const lista = pre.tareas(db);
   assert.equal(r.pares.length + r.errores, lista.length, 'todas las tareas de la lista');
   assert.ok(r.pares.length > 0);

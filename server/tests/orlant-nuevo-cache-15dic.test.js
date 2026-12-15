@@ -109,6 +109,20 @@ async function contarCalculos(fn) {
     db.prepare = original;
   }
 }
+// Desde la v1.359.3 el hilo manda primero, en mensajes aparte (`parcial`), las tareas que van primero (el ORLANT nuevo),
+// y al final las demás: aquí se juntan como si fueran un solo mensaje (las firmas de los parciales, para revisarlas).
+function recibirTodo(w) {
+  return new Promise((ok, mal) => {
+    const antes = [];
+    const firmasParciales = [];
+    const fallidas = [];
+    w.on('message', (r) => {
+      if (r.parcial) { antes.push(...r.pares); firmasParciales.push(r.firma); fallidas.push(...(r.fallidas || [])); return; }
+      ok({ ...r, pares: antes.concat(r.pares), firmasParciales, fallidas });
+    });
+    w.once('error', mal);
+  });
+}
 const disparadores = (tabla) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? AND name LIKE 'dv_%'").get(tabla).n;
 
 // Las 4 consultas de Agendas de antes (v1.359.1), tal cual, para comparar.
@@ -298,13 +312,12 @@ test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta,
 
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   subirVersion(); // caché vacía, como después de una carga
-  const r = await new Promise((ok, mal) => {
-    const w = new Worker(path.join(__dirname, '..', 'opciones-precalentar-hilo.js'), { workerData: { archivo: db.name } });
-    w.once('message', ok);
-    w.once('error', mal);
-  });
+  const r = await recibirTodo(new Worker(path.join(__dirname, '..', 'opciones-precalentar-hilo.js'), { workerData: { archivo: db.name } }));
   assert.equal(r.errores, 0, 'ninguna tarea falló en el hilo (la base va en solo lectura)');
   assert.equal(r.firma, firmaDatos(db));
+  assert.equal(r.firmasParciales.length, 1, 'el ORLANT nuevo, en un mensaje aparte');
+  for (const f of r.firmasParciales) assert.equal(f, r.firma, 'de la misma foto');
+  assert.deepEqual(r.fallidas, []);
   const par = r.pares.find(([clave]) => clave === ON.claveDatos(C));
   assert.ok(par, 'el hilo calculó el ORLANT nuevo');
   assert.equal(typeof par[1], 'string', 'ya en texto');
