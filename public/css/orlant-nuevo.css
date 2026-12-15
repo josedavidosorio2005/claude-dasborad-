@@ -420,7 +420,7 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 
 /* Tráfico Outbound (15/12/2026): sin filtro de línea, siete u ocho tarjetas y la ventana «Codificaciones» */
 .on-filtros--sin-linea{grid-template-columns:.7fr 1.3fr 1fr 1fr 1fr auto;}
-.on-sal-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.on-kpis.on-sal-kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));}
 .on-sal-cod-btn{min-height:36px;margin-left:10px;font-size:12.5px;}
 .on-dlg.on-sal-dlg{width:min(760px,calc(100% - 48px));}
 .on-sal-aviso{margin:12px 0;padding:10px 14px;border-left:4px solid var(--c-warning);border-radius:8px;background:var(--c-surface);color:var(--c-warning-text);font-size:13px;font-weight:600;}
@@ -431,11 +431,11 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-sal-cod-q{font-variant-numeric:tabular-nums;color:var(--c-text-2);}
 
 /* Pantallas más angostas (las reglas del HTML) */
-@media (max-width:1750px){.on-kpis:not(.on-sal-kpis){grid-template-columns:repeat(5,1fr);}}
+@media (max-width:1750px){.on-kpis{grid-template-columns:repeat(5,1fr);}}
 /* Los filtros en tres columnas desde 1400 px (no 1250 como el HTML): aquí el menú lateral se lleva 230 px y en una fila
    «Noviembre 2026» se cortaba con «…». */
 @media (max-width:1400px){.on-filtros--flujo{grid-template-columns:1fr 1fr 1fr;}}
-@media (max-width:1250px){.on-kpis:not(.on-sal-kpis){grid-template-columns:repeat(4,1fr);}}
+@media (max-width:1250px){.on-kpis{grid-template-columns:repeat(4,1fr);}}
 /* Con el menú al lado, a menos de 1200 px dos columnas ya no caben (los nombres y las barras se aplastaban). */
 @media (max-width:1200px){.on-ina-grid,.on-mot-grid,.on-agd-grid{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:900px){
