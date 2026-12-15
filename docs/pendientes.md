@@ -7,31 +7,54 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Calidad: plantillas nuevas de Aurora y HLM Castilla (15/12/2026, esperando a Edwin y tu visto bueno)
+## Malla de turnos: «no deja hacer scroll ni salir» (reporte del 15/12/2026, sin reproducir)
 
-- Los archivos para importar están listos y validados, fuera del repo, con respaldo de las actuales. Se importan en Calidad ›
-  Plantillas como versión 2; los monitoreos viejos conservan su nota y su plantilla.
-- **Diferencia de ítems:** los títulos dicen 13 (Aurora) y 12 (Castilla), pero los pesos solo suman 100 con 14 y 15. Los
-  títulos coinciden con el último número de la lista; los ítems nuevos van sin número.
-- **Por confirmar con Edwin:** si en Aurora «Confirmación de la cita» es crítico (el cuadro lo marca, el título dice 5
-  críticos y con ese son 6); si en Castilla entra «Frases de cortesía» (5 %), que no estaba en su pedido.
-- **Regla de críticos:** no cambia. Hoy cada crítico en NO baja 20 puntos en total (1 = 80, 2 = 60), igual que en las fórmulas
-  de sus Excel. Solo cambiaría si quiere 20 % de la nota.
-- Después de importar, los monitoreos del formato viejo no se deben volver a subir: se calificarían con la plantilla nueva.
+- **Reporte (usuario, 15/12):** en producción, la Malla no deja hacer scroll y no deja salir del módulo.
+- **Revisado el 15/12 (16:30–16:45), sin reproducirlo:**
+  - **Producción** (sesión de administrador, solo lectura), escritorio y 375 px:
+    - la Malla abre y hace scroll con la rueda y con el dedo (eventos táctiles reales), y se sale con su X;
+    - el panel de un día se cierra con su X, con Esc y con clic fuera;
+    - no queda encima ningún overlay, `<dialog>` ni `inert`, y el body no queda con el scroll bloqueado.
+  - **Local** (supervisora de demo): Chromium y WebKit (el motor de Safari), escritorio y 375 px: igual.
+- **Lo único raro, en el celular:** la X del módulo está arriba y se va con el contenido (1.405 px en producción). Al cerrar
+  el panel de un día, el foco vuelve a la celda, la Malla queda desplazada y la X queda fuera de la pantalla: para salir hay que
+  subir hasta arriba. Si en algún aparato el scroll falla, eso deja a la persona sin salida.
+- **Falta, para reproducirlo:**
+  - quién (rol);
+  - qué aparato y navegador, sobre todo si es iPhone con Safari;
+  - qué hizo antes: abrió un día, guardó, Esc…;
+  - si se puede, un video o una captura.
+- **Mejora candidata (sin causa confirmada):** dejar la X del módulo siempre visible, fija arriba, mientras se hace scroll.
+
+## Calidad: plantillas nuevas de Aurora y HLM Castilla (importadas el 15/12/2026)
+
+- **Hecho el 15/12 a las 14:18** (OK del usuario): versión 2 de Aurora (14 ítems, 6 críticos) y de HLM Castilla (15 ítems,
+  5 críticos), las dos principales; Sede 33 no cambia. Decisión del usuario: en Aurora «Confirmación de la cita» es crítico y
+  en Castilla entra «Frases de cortesía» (5 %). Los 230 monitoreos de antes siguen con su nota y su plantilla (comprobado
+  uno por uno). Detalle en `docs/historico/progress-fases.md`.
+- **Avisar a Edwin:** los monitoreos del formato viejo no se deben volver a subir por Excel: se calificarían con la
+  plantilla nueva (la carga avisa los ítems que faltan desde la v1.361.2).
+- **Regla de críticos (sin cambio):** cada crítico en NO baja 20 puntos en total (1 = 80, 2 = 60), igual que en las fórmulas
+  de sus Excel. Solo cambiaría si Edwin quiere que valgan el 20 % de la nota.
 
 ## ORLANT nuevo, «Tráfico Outbound» (15/12/2026, v1.360.0)
 
-- **No conectadas de noviembre incompletas (esperando tu OK):** en la base solo están del 3 al 6/11 (441 llamadas); el HTML de
-  Edwin trae 2.296. Faltan del 9 al 30/11, en los dos tableros. La consulta automática empezó en diciembre. Se llena con
-  «Ejecutar ahora» (`no_conectadas`, noviembre): 1 consulta.
-- **Tiempos de WhatsApp de agosto al 10/12 (esperando tu OK):** esos chats se guardaron sin la hora de apertura y no se pueden
-  unir con su tipificación: el TMO y «al mismo tiempo» salen «—». Se llenan con «Ejecutar ahora» (`ocupacion_whatsapp`):
-  1 consulta por mes cerrado (agosto a noviembre). Diciembre, cuando cierre el mes.
+- **Codificaciones sin clasificar (pregunta para Edwin):** con la clasificación de su HTML, en diciembre (el periodo que
+  abre, datos al 14/12) quedan 13 llamadas de salida sin clasificar, en 6 codificaciones: PRUEBA (5), INFORMACION_SECRETARIA (4),
+  ESCALAR_MICROAUDIOMETRIA, INFORMACION_RESULTADOSEXAMENS, SIN_AGENDA_CONTROL_Y_MONITOREO y SIN_AGENDA_OTOLOGIA_PRIMERA_VEZ
+  (1 cada una). De julio a diciembre son 23 codificaciones en llamadas y 19 en WhatsApp (la grande: TIMEOUTCHAT, 557 chats de
+  julio a noviembre). No entran en la contactabilidad hasta que alguien las clasifique como contestada o no contestada.
+  Falta que Edwin diga dónde va cada una (y si PRUEBA se saca del todo).
+- **Tiempos de WhatsApp de diciembre (1 al 10):** agosto a noviembre se llenaron el 15/12 (detalle en la bitácora). Del 1 al
+  10 de diciembre se llenan cuando cierre el mes, con «Ejecutar ahora» (`ocupacion_whatsapp`, diciembre): 1 consulta.
+- **No conectadas, timbre y resultado de días anteriores:** noviembre quedó completo el 15/12 (2.296, igual que el HTML).
+  Agosto, septiembre y octubre también quedaron completos el 15/12, con timbre y resultado (2 tandas por mes): las cifras
+  no cambiaron, salvo octubre (2.353 → 2.350: salen 3 llamadas de la cuenta de pruebas). Julio sigue sin timbre ni
+  resultado: «Ejecutar ahora» de ORLANT va desde agosto y el backfill de julio solo llena pestañas vacías, así que pedirlo
+  necesita autorización nueva. Del 1 al 15 de diciembre se piden cuando cierre el mes (la corrida de las 7:00 los guarda
+  desde el 16/12).
 - **Chats sin tipificar:** el lector del CDR los descarta (48 de 3.383 chats de salida en noviembre); el HTML los cuenta como
   contestados. Pasa igual en el ORLANT de siempre.
-- **No conectadas, días anteriores (esperando tu OK):** hecho en la v1.361.0, pero el tiempo de timbre y el resultado solo
-  se guardan desde la corrida de las 7:00 del 16/12. Para llenar lo anterior hay que volver a pedir `cdr_5` a Wolkvox con
-  «Ejecutar ahora» (`no_conectadas`): 1 consulta por mes.
 - **Intentos por registro y números distintos (esperando tu decisión):** el HTML los calcula con el teléfono, que aquí no
   se guarda. Se puede contar en memoria al recibir el CDR y guardar solo la cantidad por día, nunca el número.
 - **«Codificaciones» se guarda en cada navegador**, como en el HTML: dos personas pueden ver contactabilidades distintas.
@@ -106,37 +129,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   eso la espera vacía.
 - **Diagnóstico:** v1.347.2 (antes v1.342.1) agrega a «Probar» la forma del ASA y del ATA, con los dígitos tapados. El usuario dio OK a
   1 «Probar» de `skill_1` del 07/12 en Castilla.
-- `WOLKVOX_HLM_PRUEBA_DIA` ya lo borró el usuario. `ACTIVO` sigue en 0.
 - **La salida** (428 llamadas del 07/12) no se guarda hasta que Edwin dé la regla.
-- **Dónde quedó (09/12/2026, 16:25; el usuario cambió de PC):**
-  - Rama `hlm-asa-forma-09dic`, ya en GitHub, con el PR #1124 abierto y **sin mergear**.
-  - Faltan, en orden:
-    1. CI verde y merge con `--match-head-commit`.
-    2. Deploy de la v1.347.2, comprobado en `/api/health`.
-    3. **1 «Probar»** de `skill_1` del 07/12 en «HOSPITAL LA MARIA - CASTILLA» (OK ya dado; nunca `skill_7`), para leer
-       `formasTiempos` (la forma del `asa`).
-    4. ✅ 10/12: el `asa` de Castilla llega con coma de miles («9,999.99»); `aSegundos` ya lo lee (v1.347.3).
-    5. Darle al usuario el comando de CloudShell para `WOLKVOX_HLM_REAL_ACTIVO=1`: lo lee fresco antes de cada corrida,
-       sin deploy ni reinicio. ⛔ Lo pone el usuario.
-
-## Estado al 09/12/2026, 15:50: HLM, prueba de un día (v1.342.0)
-
-- **Hecho:** «Ejecutar ahora» de HLM acepta `dia`: un día de este mes, hasta ayer, una sede por vez. Corre sin
-  `ACTIVO=1`, solo si `WOLKVOX_HLM_PRUEBA_DIA` en SSM trae ese día.
-- **Pendiente:**
-  - el usuario crea ese parámetro con el día de la prueba;
-  - la prueba del 07/12 (Castilla y después Sede 33) y la tabla para el usuario;
-  - después, el usuario borra el parámetro. `ACTIVO` sigue en 0 hasta que él decida.
-
-## Estado al 09/12/2026, 15:10: Calidad, «Canal auditado» (v1.341.0)
-
-- **Hecho:** campo obligatorio en todas las plantillas, con columna `canalAuditado` (nullable). Los monitoreos de antes
-  quedan en NULL («Sin dato») y no se tocó ninguna fila. Hay columna y filtro en el Historial de Monitoreos. La carga
-  masiva lo toma de la columna CANAL.
-- **A tener en cuenta:**
-  - Lo exige el **formulario** (no se guarda sin elegirlo). La API lo valida si viene, pero no lo exige: así no se
-    rompen la carga masiva ni las integraciones de antes.
-  - En la carga masiva, una fila sin canal queda «Sin dato», con aviso en la vista previa.
+- **Falta:** poner `WOLKVOX_HLM_REAL_ACTIVO=1` (⛔ lo hace el usuario; se lee antes de cada corrida, sin deploy). El `asa` con
+  coma de miles ya se lee bien (v1.347.3).
 
 ## Estado al 09/12/2026, 14:40: HLM real por API, APAGADO (v1.340.0)
 
@@ -153,62 +148,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - confirmar que la espera de HLM es el ASA.
 - **Detalle:** `docs/plan-hlm-real-api.md`.
 
-## Estado al 09/12/2026, 12:35: Inventario de sistemas con el logo (v1.338.0)
+## Estado al 09/12/2026, 12:10: malla del equipo de Calidad
 
-- **Pedido de Edwin (09/12):** quitar el encabezado y el texto de arriba, con el título «Inventario Sistemas» y el
-  logo de InConexion en un lugar visible.
-- **Decisión del usuario:** salen la barra blanca de SinCo («Inventario de sistemas ×») y el texto «Resumen del
-  inventario…» del Panel general. Se usa el logo oficial.
-- **Qué cambió:**
-  - arriba, siempre visibles, el logo y el título «Inventario Sistemas» (Quicksand);
-  - el menú lateral lleva el logo;
-  - se sale con «Inicio» o «⌂ Menú principal».
-  - Sale del generador.
-- **Pruebas:** `inventario-logo-09dic.test.js` (6). Revisión local a 1440, 768 y 375 px: 0 errores, sin desbordes.
-
-### Módulos sin el logo de InConexion (regla nueva de Edwin, 09/12: «todos los módulos llevan el logo»)
-
-**Hecho el 09/12 (v1.339.0, con OK del usuario):** los 9 de la lista de abajo ya llevan el logo, arriba del título.
-Va en blanco en las cabeceras oscuras; en color en Malla, Mi malla y Tickets, y en blanco en el tema oscuro. El HTML de
-Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo. Prueba: `logo-modulos-09dic.test.js` (3).
-Revisión local a 1440, 768 y 375 px: 0 errores.
-
-Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido del usuario):
-
-- **Con logo:** inicio, Administración, portal de la asesora, portal del supervisor, tableros, SURA Televentas,
-  Cargar datos, Configurar dashboards, Talento humano (v1.337.0) e Inventario de sistemas (v1.338.0).
-- **Sin logo** (pantallas completas o ventanas de un módulo):
-  1. Módulo de Calidad (`calidad-overlay`).
-  2. Centro de cargas (`centro-overlay`).
-  3. Gestión STA (`sta-overlay`).
-  4. ORLANT · Tablero nuevo (`ot-overlay`).
-  5. Equidad profesionales (`eq-overlay`).
-  6. Gerencia (`gerencia-overlay`).
-  7. Supervisar líder (`supervisar-lider-overlay`).
-  8. Malla de turnos (`modal-malla`) y «Mi malla» de Calidad (`modal-malla-mia`).
-  9. Sugerencias / Tickets (`modal-tickets`).
-- Las ventanas chicas de confirmación o de formulario (usuario, contraseña, borrar, etc.) no se cuentan como módulo.
-- ~~Cómo se cierra: el usuario dice cuándo y en qué orden.~~ Hecho (v1.339.0).
-
-
-- **Pedido de Edwin (09/12):**
-  - quitar el encabezado que repite «InConexion · Módulo de gestión humana»;
-  - poner el logo de InConexion con la tipografía de la marca;
-  - quitar la «X» que no lleva a ninguna parte.
-- **Decisiones del usuario (09/12):**
-  - la «X» es la de la barra blanca de SinCo arriba, que repetía «⌂ Menú principal»: salen la barra entera y la «X»;
-  - el logo es el oficial (`public/img/marca/logo-horizontal-blanco.png`). En `public/` no había ninguna «O» con
-    degradado.
-- **Qué cambió:**
-  - el logo reemplaza el texto «InConexion» del menú, con «Módulo de Gestión Humana» en Quicksand;
-  - el Panel ya no lleva «InConexion · Gestión Humana»;
-  - sin barra ni «×» (la salida es «⌂ Menú principal»);
-  - el aviso de los soportes adjuntos, si aplica, va al pie del menú.
-- Todo sale del generador; el HTML no se editó a mano.
-- **Pruebas:** `gh-logo-sin-barra-09dic.test.js` (5) y las de Talento humano (GH1 a GH6). Revisión local en Brave a
-  1440, 768 y 375 px: 0 errores, sin desbordes.
 - **#1117 (malla del equipo de Calidad):** mergeado a las 12:10.
-
 
 - **Pedido de Edwin (09/12, urgente):** armar desde su cuenta la malla del equipo de Calidad, desde el 5 de diciembre,
   y que cada persona de Calidad vea la suya al entrar.
@@ -226,7 +168,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 - ⛔ **En producción no se creó ninguna persona ni turno:** los carga Edwin. Si algún analista de Calidad tiene otro
   rol (por ejemplo, SUPERVISOR), no aparece en el equipo: hay que decidir si se suma.
 
-
 - **OK del usuario (09/12)** al § 3 punto 3: cuando la consulta de un panel falla, se ve «No se pudo cargar, intenta
   de nuevo» con un botón **Reintentar**, distinto del «Sin datos» real. No cambia datos ni números.
 - **Dónde:**
@@ -239,7 +180,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   `catch` que no son de lectura de datos (gráficas, preferencias, tema).
 - **Pruebas:** `aviso-error-carga-09dic.test.js` (19), más una revisión local en Brave a 1440, 768 y 375 px: 0
   errores, sin desbordes, y Reintentar vuelve a cargar.
-
 
 - **Decisión de Edwin (09/12):** una meta por campaña, igual para todos sus asesores: 85 %. El usuario eligió «Nota
   por asesor» y «Promedio contra meta»: cumple el asesor cuya nota promedio del mes llega a su meta.
@@ -259,7 +199,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     se verificó a mano en local, con una base nueva de datos inventados, a 1440, 768 y 375 px: 0 errores.
   - ⛔ **Cambiar la meta en producción** (de una campaña o de un asesor) lo hace un administrador desde la pantalla; yo
     no escribo metas en producción sin tu OK.
-
 
 - **Edwin autorizó el 09/12** (por escrito del usuario) quitar el código de la réplica «MOBILIZE PRUEBAS API». La
   réplica ya se había borrado de producción en la Fase W10 (#978, 26–30/11).
@@ -574,11 +513,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 - **Aurora real, decidido:**
   - corte en diciembre (noviembre y antes, manual);
   - lista propia de 6 agentes de Inconexión, guardada con OK del usuario.
-- **Aurora real encendida el 04/12** (`WOLKVOX_AURORA_REAL_ACTIVO=1`, módulos flujo, cdr, whatsapp y whatsapp_nivel).
-  Primera corrida automática: 05/12 a las 7:00.
-- **Réplica de Aurora retirada el 04/12 (1.325.0):** el usuario la apagó en SSM (`WOLKVOX_AURORA_AUTO_ACTIVO=0`) y se
-  ocultó para todos con `activo = 0` en su fila del registro, sin borrar nada. La Aurora real es la única. Pendiente:
-  revisar la primera corrida automática de la real (05/12, 7:00).
 - **Para Edwin:** el WhatsApp de salida de la Aurora real cuenta el código 0 + las colas 4062/4063 (507 del 01 al 03/12)
   y la réplica solo el código 0 (188). Esas colas también suman en el Tráfico de WhatsApp de entrada. ¿Cuál regla queda?
 - **Técnico, hecho el 04/12 (#1063, 1.324.2):** el Historial de WhatsApp de Aurora ya no dice «-N de otros agentes
@@ -591,12 +525,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 - **Mergeados el 03/12 por la tarde** (CI verde, `--match-head-commit`, uno a la vez con deploy verificado):
   - #1052 a #1055, la revisión técnica (1.322.2–1.322.5);
   - #1056, Fase E13 de Gestión STA (1.323.0).
-- **Para el 04/12, esperando al usuario:** conectar la Aurora real a la API según
-  [`docs/plan-aurora-real-api.md`](plan-aurora-real-api.md):
-  - decidir noviembre: corte en diciembre (recomendado), noviembre completo o del 16 al 30/11;
-  - crear en SSM `WOLKVOX_AURORA_REAL_MODULOS` y `WOLKVOX_AURORA_REAL_ACTIVO`, después del deploy del código;
-  - elegir los agentes de Inconexión del real;
-  - decidir cuándo apagar la réplica.
 
 ## Estado al 30/11/2026 (producción 1.301.1)
 
@@ -616,11 +544,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   humano aún no tiene empleados cargados.
 
 ## Estado al 26/11/2026 (producción 1.283.2)
-
-- ~~**Fase W10 (borrar la réplica «MOBILIZE PRUEBAS API», v1.284.0):** PR con CI verde, SIN mergear.~~ **Mergeado el 27/11** (#978, v1.298.0), con «OK borrar» y respaldo; queda solo lo de SSM de abajo. Texto original: falta revisar el
-  dry-run con las cifras de producción y el «OK borrar» escrito del usuario; el merge lo hace el usuario (respaldo de
-  menos de 24 h antes). Después, el usuario borra de SSM los parámetros que quedan sin uso: `WOLKVOX_AUTO_ACTIVO`,
-  `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS`.
 
 ## Estado al 25/11/2026, cierre de la tarde (producción 1.275.1)
 
@@ -718,13 +641,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     noviembre ni diciembre a MOBILIZE, y decidir los alias de MOBILIZE (2/2/1 nombres). Ver `docs/plan-api-wolkvox.md` §10.24.
   - **Para después (24/11, decisión del usuario):** H-08 (llave de AWS y sudo; estado al 30/11 en `docs/infraestructura.md`: A hecho, B bloqueado, C preparado), inventario de la cuenta AWS vieja y la política IAM, y las decisiones pequeñas del bloque 1.
   - **Pregunta para Edwin:** si quiere ver el nivel de servicio a 10 s y a 30 s (ya se guarda).
-- ~~**Detalle visual menor, sin arreglar:** la franja de «Ver como» mide 178 px de alto a 375 px (el texto ocupa
-  5 líneas). No tapa el botón «Cerrar» de las ventanas.~~ Arreglado en el PR #952 (v1.267.2, 25/11, sin mergear): 58 px a 375 px y una sola fila en tablet.
 - **Inventario anterior:** retirado (Fase 383); las tablas se quedan. Opcional: quitar el rol INVENTARIO (sin usuarios) y el código de su ventana.
-- **Malla fase 2 (puntualidad, Fase 363):**
-  - **réplica por la API:** sigue apagada (`WOLKVOX_LOGIN_ACTIVO`) hasta el OK del usuario;
-  - **SURA por archivo:** funciona (falta su malla, ver arriba);
-  - **MOBILIZE real:** necesita autorización nueva por escrito.
+- **Malla fase 2 (puntualidad):** SURA por archivo funciona (falta su malla, ver arriba). MOBILIZE real necesita autorización
+  nueva por escrito.
 - **Esperando a Edwin:** Malla fase 3 (Portal Asesor ampliado). ~~N2 y #902~~ (en producción) — ver el bloque 2.
 - **Plan B de Wolkvox (agente en la oficina):** B1 hecho (v1.206.0, endpoint apagado). Decidido (18/11): `skill_1` día a día.
 - **Réplica completa con la API (pedido del 18/11):** Flujo, Flujo por hora, Tipificación de ingreso, Eficacia y únicas contestadas ya salen de la API (7/8 o mejor contra el manual); Encuesta 8/8. **Falta:** salida, abandonadas con detalle y WhatsApp. Detalle en `docs/plan-api-wolkvox.md` §10.9–10.10.
@@ -738,32 +657,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   campaña. No se cambió nada. Falta que el usuario decida: dejarlo así, devolverlo a ORLANT o regresar esos
   4 casos a disponibles. Cualquier escritura en producción necesita su OK.
 
-- ~~**Wolkvox: bloqueo de red del lado de Wolkvox hacia el servidor de producción**~~ — **RESUELTO** (18/11/2026): la consulta automática corre desde producción (corridas del 18 y 19/11 bien). Se deja el detalle como histórico. (17/11/2026).
-  En local funciona (13/11): «Probar conexión» en la réplica «MOBILIZE PRUEBAS API» dio código 200 y 20 campos de `cdr_1`.
-  En producción:
-  - Los parámetros SSM `/inconexion/prod/WOLKVOX_MOBILIZE_TOKEN` y `/inconexion/prod/WOLKVOX_MOBILIZE_SERVIDOR`
-    existen (los creó el usuario el 17/11) y `/wolkvox/estado` dice **«Sí»**.
-  - Las «Probar conexión» del 17/11 (10:16, 10:27 y 10:28, hora de Colombia) fallaron por red, no por token.
-  - **Diagnóstico de red** (Fase W3, v1.199.0; 17/11 11:52, sin token y sin gastar consultas): DNS de
-    `wv0072.wolkvox.com` bien (1 IPv4, 0 IPv6); **conexión TCP al 443 por IPv4 sin respuesta en 5 s**
-    (`TIEMPO_AGOTADO`); IPv6 no aplica (Wolkvox no tiene dirección IPv6); control de salida a internet bien.
-    Desde un PC en Colombia el mismo nombre conecta en 77 ms con TLS válido.
-  - **Causa:** el tráfico desde la IP estática del servidor, ver SSM / consola (confirmada como IP estática en
-    Lightsail), no llega o no recibe respuesta del lado de Wolkvox o de su nube. El token en Wolkvox Manager no
-    tiene lista de IPs, así que es un bloqueo a nivel de red o firewall, no de la API. No es DNS, ni IPv6,
-    ni la salida a internet del servidor. Forzar IPv4 no cambia nada.
-  - **17/11:** el usuario envió a soporte de Wolkvox el mensaje con la IP, el puerto, los horarios de las
-    pruebas y el síntoma, pidiendo revisar el bloqueo y autorizar la IP.
-  Lo que falta:
-  1. Respuesta de Wolkvox. Cuando digan que la IP está autorizada, se hace **un** «Diagnóstico de red»
-     (sin token) y, si la conexión al 443 abre, **una sola** «Probar conexión» en la réplica, con el OK del usuario.
-  2. Si Wolkvox dice que no bloquea nada, se revisa la ruta de salida del servidor; eso puede tocar AWS y
-     se consulta antes.- ~~**Lunes 16/11: verificar en producción la Fase 354b**~~ — **HECHO** (17/11/2026, solo lectura, 0
-  escrituras): «Datos anteriores» abre con 12.087 llamadas y 14.202 chats, las dos sedes están vacías
-  y «Cambiar sede» funciona. Pedido original (solo lectura; tú inicias sesión como
-  administrador; Brave, sin recargar). Que el botón «Datos anteriores (agosto, sin separar por sede)»
-  aparece en la pantalla de sedes de HLM para quien ve HLM (como admin se simula en el navegador, sin
-  escribir) y que agosto muestra **12.087 llamadas** y **14.202 chats**.
 - **Apagar «Datos anteriores» de HLM cuando agosto esté repartido entre las sedes** (Fase 354b). Una
   migración nueva que pone `datosAnteriores.visible: false` en el padre: el botón desaparece y el
   tablero del padre vuelve a ser solo del administrador. Depende de que Edwin diga de qué sede es agosto.
@@ -773,14 +666,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   llegan a ningún Portal Asesor. Si siguen en la campaña: se crea el usuario ASESOR de ORLANT y se enlazan
   en Calidad › Configuración › «Enlazar monitoreos a usuario». Si ya no están, no hay nada que hacer.
   Decide el usuario con Edwin. Los nombres se ven solo en la plataforma, nunca en el repo.
-- ~~**Nombre completo de la cuenta de Edwin**~~ — **HECHO** (06/11, con tu OK):
-  por Administración › Usuarios › Editar, solo el campo «Nombre completo»
-  («edwin» → «[nombre omitido]»); usuario, rol, estado y permisos sin cambio. El
-  encabezado del Portal Supervisor lo muestra. Detalle en
-  `docs/historico/progress-fases.md` (Fase 281).
-
-- ~~**Calidad de ORLANT como la de Mobilize**~~ — resuelto en la Fase 307 (10/11): ORLANT
-  conserva sus 3 paneles y suma «Resultado de los monitoreos» al final (decisión del usuario).
 
 - **Usuario de Calidad para que Edwin pruebe** (Fase 253) — la cuenta de
   Edwin en producción es SUPERVISOR (ORLANT y MOBILIZE, sin "crear
@@ -836,9 +721,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     `televentas-grabaciones` (falta saber dónde está configurada);
   - **C, sudo: preparado sin aplicar** (`docs/h08-parte-c-sudo.md`);
   - `inco-cli-migracion`: sin uso, se puede desactivar (lo decide el usuario).
-- ~~**Contraseña temporal del usuario CLIENTES_DASH**~~ — **Cerrado el 30/11/2026:** el usuario la cambió desde la
-  plataforma. La clave vieja sigue en el historial de git del repo público, pero ya no sirve. Opcional: correr
-  el lado del cliente de `scripts/produccion/revision-final.js`, que antes no se pudo por esta clave.
 - **Denominador del FCR por confirmar con Camila** (Fase 147, Parte C) —
   hoy la tarjeta usa la base "total" (todas las encuestas del mes, pedido de
   Edwin: 3 de 45 = 6,7 % en septiembre). La otra opción es "respondieron"
@@ -851,9 +733,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   al terminar el respaldo manual del 15/10/2026, el workflow dejó el puerto
   22 abierto solo para una IP, que parece ser la que ya estaba permitida
   antes. Confirmar a quién pertenece y si debe seguir ahí.
-- ~~**Descargas de imágenes Docker con error 429 en CI/deploy**~~ — **Cerrado (comprobado el 30/11/2026):** los
-  secretos `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` existen en el repo (revisado solo por nombre), así que el login
-  a Docker Hub del PR #403 ya corre. Si vuelve un 429, se relanza solo ese job, como siempre.
 - **Nombres de asesor para el cliente en Llamadas Únicas y de Salida** —
   decidido el 2026-10-14 (Fase 147, "OK nombres para cliente"): el cliente
   de **Mobilize** ve y filtra por asesor en las dos mitades (lista cerrada
@@ -886,12 +765,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   Prioridad BAJA. Queda fuera del botón "Exportar" a propósito (una
   superficie de privacidad nueva que nadie pidió todavía). Cambio chico
   si lo pides (`_gdExportarCalidad`, `dashboard-generic.js`).
-- **`.github/workflows/fase134-dry-run.yml` sin subir al repo** — el
-  workflow del dry-run de la Fase 134 (toca AWS/SSH) quedó escrito pero
-  nunca se commiteó (ver Fase 137, Parte A, PR #381). Prioridad BAJA (la
-  migración que habría probado ya se desplegó y se verificó sin pérdida
-  de datos). Cómo se cierra: decides si lo subo (el script ya fue
-  revisado, solo imprime conteos) o si lo descarto del todo.
 - **Flujo Mensual**: ¿se retira del todo (código + pestaña oculta) o se
   deja esperando? Prioridad BAJA. Anotado Fase 115, sigue sin decidirse.
 - **Tráfico de Llamadas sin `campaignAccess` en la carga** (solo
@@ -928,26 +801,9 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   exportaciones de Excel que Edwin ya usa** ("Campana", "Categoria",
   "Periodo", "Metrica"…), así que no se tocan sin acordarlo con él.
 
-- ~~**Pasar las 2 cuentas SUPERVISOR al perfil nuevo**~~ — **HECHO** (06/11, con tu
-  OK; Fase 285). Falta solo que Edwin lo vea al entrar (no se probó con su sesión).
-  ~~Hay una tercera cuenta SUPERVISOR (id 56, creada el 06/11, ya con el perfil nuevo)
-  que no se tocó: confirmar si la reconoces.~~ — **RESUELTO** (07/11): la reconociste;
-  es la supervisora de Clínica Aurora y Hospital La María (supervisa solo esos 2
-  clientes, plantillas de Calidad 10/11/12). Se deja como está, sin cambios.
-
-- ~~**Logo de Clínica Aurora**~~ — **HECHO** (Fase 285, v1.143.0). Hospital La María
-  sigue sin logo (lo necesitaría cuando sus pestañas queden visibles para el
-  cliente); SURA usa su tablero propio.
-
-- ~~**Mobilize, Calidad de encuestas: verificar en producción con sesión**~~ — **HECHO** (24/11/2026,
-  solo lectura, sesión del administrador, escrituras bloqueadas, 1440 y 375 px, 0 errores de consola):
-  pestaña con 0 pendientes y 20 resueltas, sin teléfonos; filtro «Origen» con 3 opciones; botón
-  «Monitoreo» en las 4 preguntas. Queda por revisar la diferencia entre 20 resueltas y los 25
-  monitoreos de origen «encuesta» (ver arriba). Pedido original (Fase 331, 11/11):
-  la pestaña, el filtro de origen y el botón «Monitoreo» se verificaron en local (claro/oscuro,
-  375/768/1440) y en producción solo por la versión y el 401 sin sesión. Falta mirarlos con tu sesión
-  (solo lectura, sin calificar ninguna llamada de prueba). Para ver la hora de las encuestas ya
-  cargadas, el supervisor debe volver a subir agosto, septiembre y octubre de Encuesta.
+- **Mobilize, Calidad de encuestas:** verificada en producción el 24/11. Falta revisar por qué hay 20 resueltas y 25 monitoreos
+  de origen «encuesta». Para ver la hora de las encuestas ya cargadas, el supervisor vuelve a subir agosto, septiembre y
+  octubre de Encuesta.
 
 ## 2. Esperando una respuesta de Edwin
 
@@ -956,23 +812,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   - **Preguntar:** ¿el reporte de WhatsApp de esos meses trae el AHT? Si lo trae, que mande los archivos.
   - No se recarga nada sin OK del usuario.
 
-- ~~**Gestión humana y Sistemas desde cero, tal cual su HTML**~~ (anotado el 07/12/2026) — **Hecho el 07/12** (v1.332.0).
-  Edwin decía que lo de antes quedó mal montado y se dañó con los vínculos entre los dos.
-  - **Edwin respondió el 07/12** («tal cual» en TODO) y se hicieron las fases P1 a P6.
-  - **Plan:** [`docs/plan-gh-sistemas-desde-cero.md`](plan-gh-sistemas-desde-cero.md).
-  - **El error del retiro quedó arreglado en P3** (decía «sin elementos pendientes en Sistemas» aunque la persona tuviera
-    equipos): lee el Inventario nuevo, que Sistemas ya usa desde P4.
-  - **P0, hecho el 07/12, en solo lectura:**
-    - no hay datos reales: Talento humano tiene 0 empleados, y el Inventario solo lo de prueba (Edwin confirmó que la
-      torre del 26/11 tampoco es real);
-    - copias `.json` fuera del repo.
-  - Falta que Sistemas y Edwin lo usen y digan si está como lo querían.
-
-- ~~**Calidad › «Cumplimiento individual» vacío**~~ (anotado el 04/12/2026) — **resuelto el 09/12 (#1115,
-  v1.335.0)**: Edwin decidió una meta de nota por asesor (85 % por campaña) y la gráfica ya no depende del cronograma.
-  - Sigue igual, solo para el cronograma de evaluadores (que ahora sale solo si alguien lo programa): las cargas
-    masivas de la cuenta maestra no traen el usuario evaluador y darían 0 %. Si algún día se programa el cronograma,
-    la propuesta sigue siendo contar también por el nombre del evaluador.
+- **Gestión humana y Sistemas** (hechos el 07/12, v1.332.0): falta que Sistemas y Edwin los usen y digan si están como los querían.
 
 - **Plan de acción de ORLANT — preguntas para el lunes 23/11** (anotado el 21/11/2026) — Prioridad ALTA (entregas 27/11 y 30/11).
   - **B1, Total tráfico: «Citas asignadas» y «Efectividad de agendamiento»** (en producción desde v1.301.0, PR #902, mergeado el 30/11 con autorización del usuario; las preguntas siguen abiertas). Hoy: citas asignadas = filas de Agendamiento del mes (Línea General + 3P, la misma base de la Efectividad de Citas); efectividad = citas ÷ interacciones atendidas y realizadas (llamadas y WhatsApp contestados de entrada + todas las salidas, igual que «Total contestados»). Un mes sin agendas cargadas sale «—» y no entra al %. Confirmar:
@@ -1011,19 +851,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     reales) y se propone por fases, como se hizo con el Inventario.
   Cómo se cierra cada uno: respuesta de Edwin → fase propia con su PR.
 
-- ~~**Inventario (diseño de Edwin), después de la I6**~~ — **Cerrado:** las vistas extra del Panel se hicieron en GH5 (dona por estado, barras por tipo, sede y operación, ver CHANGELOG). Texto original (19/11/2026): las 6 fases quedaron hechas (1.227.0–1.232.0). Lo único
-  del diseño que no se pasó son **vistas extra del Panel** (gráficas de estado por tipo y por sede); el Panel ya tiene
-  los estados y el rendimiento. Preguntarle a Edwin si las quiere y cuáles, antes de hacerlas.
-
-- **Malla de turnos, fase 2: puntualidad** (pedido de Edwin, 17/11/2026; la fase 1, la malla, está en
-  producción desde la 1.204.0). Falta **un ejemplo real del reporte de Login de Wolkvox** de una semana, tal
-  como sale (Excel o CSV). Se usa solo en local, fuera del repo, para ver la estructura: si trae una fila por
-  ingreso o el primero del día, el formato de la hora, si trae id o nombre del agente y si viene por campaña.
-  Ya decidido por el usuario: tolerancia cero (1 segundo después de la entrada = «Tarde»; la hora se ajusta
-  al ver el archivo), un día con turno y sin login = «Sin ingreso», el supervisor marca excepciones
-  (incapacidad, vacaciones, permiso) con registro en el Historial, y el cliente no ve malla ni puntualidad.
-  Cómo se cierra: llega el archivo → fase 2 (carga desde el Centro de cargas, cruce con la malla, vista del
-  asesor y resumen del supervisor).
 - **Malla de turnos, fase 3: Portal Asesor ampliado** (17/11/2026). Falta que Edwin diga **qué indicadores**
   ve la asesora (por ejemplo llamadas y WhatsApp contestados, agendas, efectividad, calificación de Calidad)
   y **de qué campañas**. Los datos ya están cargados en la plataforma; la asesora se une a su nombre de
@@ -1033,20 +860,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   (ORLANT: 194 filas al 13/11 y creciendo con los monitoreos de noviembre), Calidad › Detalle por mes y «Resueltas» de Calidad de encuestas muestran
   todas las filas. En el dashboard, «Llamadas con fallas» ya va de a 10 con «Ver más / Ver menos»
   (v1.174.0). Preguntar a Edwin si quiere lo mismo en esas tres; por ahora no se cambian.
-
-- ~~**Mobilize, Calidad de encuestas: ¿los monitoreos de encuesta cuentan en el promedio?**~~ —
-  **RESUELTO** (reunión con Edwin, 11/11): sí cuentan como monitoreo normal de Calidad, para no hacer
-  doble trabajo. Verificado (Fase 338, local con datos sintéticos): salen con su nota en Monitoreos,
-  Resumen por asesor, Detalle por mes, Reportes, metas, la pestaña Calidad del dashboard y el botón
-  «Monitoreo» de la Encuesta. Sin cambios de código.
-
-- **Aurora, Agendas: la base que pasó Edwin no era la definitiva** (anotado 07/11) —
-  Prioridad ALTA. Las agendas de Aurora salen de **3 bases**, no de una. Se corrigen el
-  **lunes 09/11 con Edwin** (qué 3 bases son, cómo se juntan y qué meses se recargan).
-  La **reunión con el cliente es el martes 10/11**. Hasta entonces, «Agendas por usuaria»
-  de Aurora muestra lo cargado con la base anterior; no se recarga ni se borra nada sin
-  los archivos definitivos y tu OK. Relacionado: «Aurora, Agendas por usuaria: confirmar
-  la lectura» (más abajo).
 
 - **Nombres de otros skills de WhatsApp sin nombre** (Fase 275, 06/11) — en
   Aurora quedan «Skill 4166» y «Skill 4169» (2 y 1 chats); en ORLANT,
@@ -1217,9 +1030,7 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   Desde la Fase 218 la carga también se hace desde "Cargar Datos" y el
   cliente ve todas las pestañas menos «Cargar información» (pedido de Edwin,
   30/10; cerrado). **Edwin debe confirmar**:
-  1. **Alias de asesores**: el HTML unía 2 formas de escribir el nombre de
-     una asesora; ese alias no va en el código. Se guarda en la
-     configuración `agalias` del tablero (por ahora sin pantalla: pedirlo).
+  1. ~~**Alias de asesores**~~ — **Hecho** (Fase 374): Cargar Datos › SURA › «Alias de asesores».
   2. ~~**Usuario de Jairo (solo lectura)**~~ — **Hecho y verificado (Fase
      221, 03/11/2026)**. Creado por la interfaz (Gestión de Usuarios), rol
      **CLIENTES_DASH**; por decisión del usuario tiene acceso a **todos** los
@@ -1262,19 +1073,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   ORLANT (Centro de cargas, con tu OK) y anotar las cifras en PROGRESS.md.
   Desde la Fase 212 también cambian la **Efectividad de Citas** de ORLANT
   (son parte de las llamadas contestadas del denominador).
-- **Versiones anteriores de las bases de ORLANT borradas el 29/10** (Fase 213) —
-  el 29/10 entre las 08:37 y las 08:42 (hora de Colombia; el historial lo guarda
-  en hora del servidor, 13:37–13:42) se eliminaron desde Cargar Datos las
-  Agendas de ago/sep/oct (11.040 / 13.146 / 8.635) y se volvieron a subir con
-  los archivos de cada mes en base cruda (11.039 / 13.088 / 8.635); también se
-  eliminaron Efectividad de Agendamiento ago/sep (19 / 20 registros) y
-  Efectividad de Citas ago/sep (1 / 1). Todo queda guardado 30 días para
-  Deshacer (hasta ~28/11/2026). Cómo se cierra: si alguna de esas bases se
-  quería conservar, usar Deshacer antes de esa fecha; si no, nada que hacer.
-- **Carga EFECTIVIDAD_AGENDAMIENTO de ORLANT** (Fase 213) — Prioridad BAJA. Ya no
-  se usa en ORLANT (el ranking sale de agendas + CDR) pero sigue visible en
-  Cargar Datos. Cómo se cierra: decides si se oculta para ORLANT, igual que la
-  de citas atendidas (cambio pequeño, con PR).
 - **Efectividad de Citas de ORLANT: octubre es parcial** (Fase 212,
   29/10/2026) — oct 67,17 % = 8.635 agendas ÷ (7.343 llamadas + 5.512
   WhatsApp contestados), con agendas y WhatsApp hasta el 24/10 y 20 días de
@@ -1316,12 +1114,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   clasificación) también alimenta la pestaña de salida (v1.76.1): los
   asesores que tenían 3P en un mes y General en otro quedaron sin
   clasificar y hay que elegirles la línea.
-- **CDR de octubre de ORLANT (llamadas y WhatsApp)** (24/10/2026) — faltan
-  los archivos: en Descargas solo están los de septiembre (`CDR LLAMADAS
-  ORLANT`, `CDR WHATSAPP ORLANT`, `CDR ORLANT SEPTIEMBRE`, ya cargados).
-  La carga por el Centro está autorizada; se hace al recibirlos, con la
-  vista previa primero (out_pre = salida, no conectada = NO_CONTESTAN +
-  BUZON).
 
 - **Preguntas abiertas de la reunión del 23/10 (Tipificación con los CDR)**.
   Edwin ya respondió `out_pre`, "no conectada", registro o teléfono único y
@@ -1339,9 +1131,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   a mano el archivo de Únicas filtrando el CDR. El CDR ya trae lo necesario
   (ver "Reciclar bases" en `docs/plantillas/README.md`). Falta que Edwin
   confirme que da los mismos números que su archivo.
-- **Frecuencia de actualización por API** (Fase 174) — propuesta de Edwin:
-  Mobilize cada 2 horas, el resto en la noche. Antes de decidir: revisar
-  con Wolkvox el costo por consulta de su API.
 - **Llamadas Únicas de agosto de Mobilize: volver a cargar** (Fase 163).
   Desde la v1.62.0 las filas sin asesor cuentan como abandonadas; en la
   carga de agosto anterior se habían omitido. La hacen el usuario y Edwin
@@ -1496,40 +1285,14 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
 
-- ~~**(baja) SSH de los workflows: a veces el primer intento se corta por tiempo justo después de abrir el puerto 22.**~~
-  — **hecho el 14/12/2026** (aprobado por el usuario): `ssh-servidor` espera hasta 60 s a que el 22 acepte conexión y
-  el ssh hace hasta 2 intentos de conexión (ver `docs/historico/progress-fases.md`). Anotado el 14/12/2026.
-  - **Cuándo pasó:** en 4 deploys de octubre (05/10 dos veces, 09/10 y 30/10, todavía con `appleboy`:
-    `dial tcp ***:22: i/o timeout`) y en «Salud del servidor» del 14/12 (19:44 UTC, `Connection timed out`). Siempre
-    fue justo después de que `puerto-22` abrió el firewall de Lightsail, y al repetirlo funcionó.
-  - **Por qué:** ni `puerto-22` ni `ssh-servidor` esperan a que la regla nueva se aplique, y `ssh` intenta una sola
-    vez, con 30 s.
-  - **Qué pasa cuando falla:** el script no llega a correr en el servidor, así que no cambia nada; el firewall vuelve
-    a como estaba. Se relanza el workflow.
-  - **Propuesta:** que `ssh-servidor` espere hasta unos 60 s a que el 22 acepte conexión antes del `ssh` (con
-    `/dev/tcp`, sin imprimir el host), o usar `ConnectionAttempts=3`. Toca `.github/actions/`, así que se consulta
-    antes.
-
-- ~~**ORLANT: ocupación de WhatsApp, cargar el histórico**~~ — **hecho el 07/12/2026.** Montada en la v1.333.0 con la
-  **opción B**, decidida por el usuario: tiempo con al menos un chat abierto ÷ tiempo disponible.
-  - Histórico cargado con las 5 consultas autorizadas (agosto a noviembre y diciembre hasta el 6); ningún asesor pasa de 100 %.
-  - La tabla mensual ya se le mandó a Edwin. Cada día se llena sola, sin consultas nuevas.
+- **(baja) Prueba que depende del reloj: `ssh-espera-puerto-22-14dic.test.js`** («si el puerto nunca se abre…», 15/12). En el
+  CI del #1190 se rindió a los 1.025 ms con un máximo de 2 s y la prueba exige 1.500 ms o más: el script mide en segundos enteros
+  (`date +%s`), así que un arranque al final de un segundo acorta la espera. Pasó al volver a correr el job. Se arregla bajando
+  el mínimo de la prueba (por ejemplo, a 900 ms) o midiendo con más precisión en el script; tocar `.github/` se consulta antes.
 
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,
   cookies, cabeceras, límite de tasa, adjuntos ni archivos sin usar. `npm audit`: 0 vulnerabilidades.
-  1. ~~**(media) Manejador global de `unhandledRejection` / `uncaughtException`.**~~ — **hecho el mismo día en #1081
-     (v1.327.10)**, con la decisión del usuario:
-     - un rechazo se anota con detalle y el servidor sigue;
-     - una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie.
-
-     **Resuelto con la revisión D6 (14/12/2026):** cada deploy imprime la política de reinicio de la app y de Caddy
-     (`docker inspect`, `reinicio=…`). **En vivo, el 14/12: `unless-stopped` en los dos.** Lo de antes, para el registro: **ver la política de reinicio del contenedor en
-     vivo** (`docker inspect`). Hoy se
-     confirmó solo en la configuración:
-     - `deploy/docker-compose.prod.yml` tiene `restart: unless-stopped`;
-     - `AWS_DEPLOY_REPORT.md` dice que el archivo de la instancia se copió de esa plantilla;
-     - verlo en la instancia exige tocar un workflow con SSH.
   2. **(media) Dependencias con versión nueva** (sin vulnerabilidades conocidas):
      - ~~`@aws-sdk/client-s3` y `@aws-sdk/client-ssm` 3.1156 → 3.1185~~ — **hecho en #1082 (v1.327.11)**. El arranque,
        que lee SSM, quedó verificado en producción. Falta:
@@ -1540,26 +1303,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
        `v1.65.2-noble`. El tag `v1.64.1-noble` ya apuntaba a otro digest, porque Microsoft reconstruye las imágenes:
        por eso se fija por digest.
      - `better-sqlite3` 12 → 13 y `dotenv` 17 → 18 (mayores): leer antes sus notas de cambios. Riesgo alto.
-  3. ~~**(baja) Errores de la API que se ven como «sin datos».**~~ — **hecho el 09/12 (#1116, v1.335.1)**, con el
-     OK del usuario: aviso «No se pudo cargar, intenta de nuevo» con Reintentar (detalle en la sección de las 12:00).
-     - De los 60 `catch` vacíos del navegador, unos 13 de `public/js/dashboard-generic.js` se tragan un error de la
-       API: Agendas, ranking de Efectividad, Total tráfico, Efectividad de citas, Salida, llamadas únicas y de salida,
-       Tipificación e Inasistencia.
-     - En esos casos, la pestaña dice «sin datos» en vez de «no se pudo cargar».
-  4. ~~**(baja) Código de la réplica de MOBILIZE, ya borrada.**~~ — **hecho el 09/12 (#1114, v1.334.6)**, con la
-     autorización de Edwin. Sin borrar tablas ni datos (detalle en la sección de las 11:15).
-     - Son `server/borrar-replica-mobilize.js` (migración de una sola vez), `server/inventario-replica-mobilize.js`,
-       la ruta `GET /api/wolkvox/replica-mobilize/inventario` y sus pruebas.
-     - Es el bloque más repetido del repo: 35 tramos iguales entre los dos archivos.
-     - Retirarlo toca el rastro del borrado de la Fase W10.
-  5. ~~**(baja) Código repetido menor: `public/js/trafico-logic.js` y `trafico-whatsapp-logic.js`.**~~ — **hecho el 07/12
-     (v1.333.1).** No era solo repetición: escondía fallas al leer archivos de Excel (detalle en
-     `docs/historico/progress-fases.md`).
-     - **Cargas viejas: revisadas el 07/12, cerrado como «sin daño»** (decisión del usuario). Lectura de producción: ningún mes
-       con señales de datos corridos. No se recarga nada.
-     - `server/dashboard-config-seed.js` y `plantillas-cliente.js` (7 tramos): se deja así, no vale el riesgo.
-  6. ~~**(baja) Vigilar la prueba del salto de pestañas** (`ci-pantallas-orlant.js`)~~ — **cerrado el 07/12:** desde el 04/12
-     van unas 95 corridas de CI y ninguna falla después de ese día.
   7. **(media) Después del cifrado del 05/12 (#1085–#1086).**
      - ~~Revisar el 06/12 en «Salud del servidor» que el respaldo de las 3:15 haya subido bien~~ — **revisado el
        07/12:** respaldo del 06/12 a las 03:15, 183,6 MB, servicio `success` y `BACKUP_S3=OK` (primera subida con
@@ -1573,28 +1316,8 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
        `server/contrasenas.js` (y `COSTO` en `server/hash-password.js`). El re-hash funciona en los dos sentidos, así que nadie tiene que cambiar su contraseña.
      - No se hicieron, por pedido del usuario: la rotación del JWT, la regla del bucket que exige cifrado y el workflow
        con SSH.
-  8. **(baja) Cifrado poscuántico del sitio — revisado el 05/12 (solo lectura). Respuesta: sí.**
-     - El TLS de `sinco.inconexion.com.co` negocia **X25519MLKEM768** (intercambio de claves híbrido, TLS 1.3):
-       - Brave 158 (Chromium), leído del protocolo de DevTools: grupo `X25519MLKEM768`, `AES_128_GCM`;
-       - OpenSSL 3.5.7 de este equipo, ofreciéndolo solo y con sus grupos por defecto: «Negotiated TLS1.3 group:
-         X25519MLKEM768».
-     - **Caddy 2.11.9 (casi seguro):**
-       - la plantilla (`deploy/docker-compose.prod.yml`) usa `caddy:2`, y cada deploy hace `docker compose pull`;
-       - en Docker Hub, `caddy:2` es hoy la misma imagen que `2.11.9`, `2.11` y `latest` (publicada el 16/11);
-       - el último deploy fue el 05/12 a las 11:17.
-     - **Go 1.27:** Caddy 2.11.9 (05/11) se compila con Go `~1.27.0` (`release.yml` del tag; `go.mod` exige 1.26).
-       Desde Go 1.24 y Caddy 2.10, X25519MLKEM768 viene encendido por defecto.
-     - **Sin confirmar en la instancia:** `caddy version` y `caddy build-info` necesitan el workflow con SSH
-       (`dominio-produccion.yml`, modo `revisar`). No se corrió.
-     - **Qué haría falta:** para tenerlo, nada. Para no perderlo ni cambiarlo sin aviso:
-       - ~~fijar Caddy a versión y digest (`caddy:2.11.9@sha256:…`) en la plantilla y en la instancia~~ — **hecho en
-         la revisión D4 (14/12/2026):** `caddy:2.11.9@sha256:ba5419d5…` en los 3 compose; en la instancia, por
-         `deploy/docker-compose.override.yml` (ver `docs/infraestructura.md`);
-       - repetir la prueba de vez en cuando con OpenSSL 3.5 o más nuevo (`openssl s_client -groups X25519MLKEM768`).
-     - **Límites:**
-       - solo el intercambio de claves es poscuántico; el certificado (Let's Encrypt YE1, ECDSA) sigue siendo
-         clásico, porque la web pública aún no tiene certificados poscuánticos;
-       - un navegador viejo cae a X25519, sin error.
+  8. **(baja) Cifrado poscuántico del sitio:** ya está activo (X25519MLKEM768) y Caddy quedó fijo a versión y digest. Solo falta
+     repetir la prueba de vez en cuando: `openssl s_client -groups X25519MLKEM768` con OpenSSL 3.5 o más nuevo.
   9. **(alta) Tablero nuevo de ORLANT (propuesta de Teleacción), llamadas de entrada: entrega del 09/12.** Revisado
      el 05/12 en solo lectura: sin crear nada, sin datos de prueba y sin gastar consultas de Wolkvox.
      - **Lo que la API ya trae al ORLANT real** (N15–N22 y OC1; desde agosto de 2026; una corrida a las 7:00 con el
@@ -1658,21 +1381,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
        10. El 08/12 es festivo. Si Wolkvox lo rechaza, como el 12/10, el 02/11 y el 16/11, ¿ORLANT atiende ese día?
            ¿Se carga a mano?
 
-- ~~**La misma comparación de nombres en otras dos partes**~~ — **resuelto en la Fase 361 (v1.205.1, 17/11/2026)**: una sola clave (`calClaveNombre`) en el servidor y en el navegador. Lo que sigue es el detalle original (revisión de la Fase 353b, 13/11/2026):
-  - El conteo «propios» del evaluador (`/monitoreos/total`) compara con `lower()` de SQLite en
-    monitoreos viejos sin id de evaluador: a alguien con mayúscula con tilde le faltarían algunos.
-  - Las listas y resúmenes de Calidad en el navegador separan en dos filas a la misma persona si su
-    nombre tiene un espacio doble o especial.
-
-  Costo: bajo (usar `nombre_clave()` y `claveNombre()`). Riesgo: bajo. Errores de Aurora y los alias
-  no se ven afectados.
-- ~~**Portal del supervisor › Calidad: recuadro de una campaña sin plantilla**~~ — **resuelto en la Fase 361 (v1.205.1, 17/11/2026)**: se muestra «Sin plantilla de Calidad», sin enlace. Detalle original (Fase 352 C,
-  13/11/2026). Los recuadros salen del registro de campañas de Calidad, y el módulo solo ofrece las
-  que tienen plantilla principal activa. Si una campaña del registro no tuviera plantilla, su
-  recuadro abriría el módulo en la primera campaña de la persona, no en la suya. Hoy no pasa en
-  producción: las 5 campañas tienen plantilla (verificado el 13/11). Se vio solo en la copia local
-  de la base demo, donde 3 campañas no tienen plantilla. Arreglo posible: no mostrar el recuadro, o
-  mostrarlo como «Sin plantilla de Calidad». Costo: bajo (`session.js`, una prueba). Riesgo: bajo.
 - **Mapa de calor de Flujo por hora: el nivel solo por color** (Fase 345, 12/11/2026; el usuario
   pidió dejarlo pendiente, sin cambiar). Las celdas (Alto / Medio / Bajo, y el rojo de Abandonadas)
   se distinguen solo por el color; la leyenda de arriba explica los tramos. Para WCAG 1.4.1 haría
@@ -1691,32 +1399,12 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   plantilla vieja. Siguen como datos o cuentas por cargar o crear con tu OK: #2 (HLM), #3
   (agendas de Aurora) y #4 (ASESOR/CALIDAD de Aurora y HLM).
 
-- ~~**ORLANT tarda unos 4 s en abrir la primera vez después de cada deploy**~~ (hallazgo #7)
-  — **HECHO** en la Fase 294 (v1.144.8): al arrancar, la caché de «opciones» se llena sola en
-  segundo plano para los 5 clientes. Primera apertura de ORLANT en producción: 4,2 s → 0,8 s.
-
 - **Opcional (del hallazgo #7): `agendasOpciones` en una sola pasada** en vez de 6 `DISTINCT`
   — Prioridad BAJA. Con el precalentado ya no se nota al abrir; solo acortaría el precalentado
   y la primera consulta después de cada carga de datos. Espera tu OK.
 
-- ~~**Admin › Dashboards › «Nuevo dashboard» ofrece SURA como cliente «libre»**~~
-  — **HECHO** en la Fase 282 (v1.140.4): la lista usa `dashClienteTieneTablero`.
-
-- ~~**Flujo de errores por mes**~~ — **HECHO** en la Fase 284 (v1.142.0): pestaña
-  «Errores» en Clínica Aurora; la registran el supervisor del cliente y el
-  administrador. Para otro cliente se enciende el módulo `errores` (migración).
-
-- **Calidad: lo que falta del plan** (Fases 252–256) — motor "por descuento"
-  de SURA (C1, el importador hoy acepta solo `standard`), plantillas de
-  Aurora, HLM y SURA (se importan igual que Mobilize cuando estén sus
-  archivos), módulo Calidad en SURA (C4) y la carga masiva por Excel con
-  plantillas nuevas (hoy sigue con el formulario de siempre). La sección
-  "Resultado de los monitoreos" del dashboard queda fuera del Excel de
-  Exportar (nombres + notas, mismo criterio que la Fase 130).
-- ~~**Calidad: la barra de KPIs del módulo a 375 px**~~ — **ya estaba resuelto por la Fase 319 (v1.158.1)**; vuelto a medir el 17/11 (Fase 361) a 375/768/1440 con scroll: no se monta. Detalle original: las tarjetas de arriba
-  del módulo de Calidad se montan con la cabecera al hacer scroll en el
-  celular (existía antes de la Fase 253; visto en las capturas locales).
-  Prioridad BAJA.
+- **Calidad, Exportar a Excel:** la sección «Resultado de los monitoreos» del dashboard queda fuera (nombres y notas, mismo criterio
+  que la Fase 130).
 
 - **ESLint** (hallazgo H5 de la revisión del 03/11) — decisión del usuario
   del 04/11: **esperar** (opción c). Todas las versiones de ESLint (también
@@ -1762,21 +1450,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
     demás cuentas sí se pueden bloquear 1 hora a propósito. Si molesta:
     bajar la ventana o avisar por correo al bloquear. Costo: bajo.
 
-- **Paso a Node.js 24 — hecho en la Fase 192 (27/10/2026, v1.80.1)**
-  (anotado 26/10/2026, Fase 181; Node 22 deja de tener soporte el
-  30/04/2027). Resultado de la prueba previa (rama local, Node 24.22.1 LTS
-  portátil, npm 11.19.1): `better-sqlite3` 12.11.1 trae binario para Node 24
-  (ABI 137) en linux-x64 y win32-x64, sin compilar; suite completa
-  2238/2238 en verde, sin avisos de deprecación; `npm audit` 0
-  vulnerabilidades. Con el OK del usuario se cambiaron `server/Dockerfile`
-  (`node:24-bookworm` / `-slim`), `ci.yml` (Node 24 y las imágenes de
-  pre-descarga), `deploy.yml` (imágenes de pre-descarga, que la nota
-  original no nombraba) y `engines` (`>=24`). Dos cosas a saber: con Node
-  24, `node --test` imprime el formato "spec" (✔) en vez de TAP (`ok`,
-  `# pass`) — CI no lee esa salida; y npm 11 avisa sobre el script de
-  instalación de `better-sqlite3`, pero lo deja correr. Verificación en
-  producción: ver la Fase 192 en `docs/historico/progress-fases.md`. Se
-  quita de aquí en el próximo reordenamiento.
 - **Prueba mensual de restauración del respaldo** (anotado 26/10/2026, Fase
   181) — Prioridad MEDIA, recurrente. La última prueba fue el 16/10/2026
   (copia local, `integrity_check` ok). Cómo: el primer día hábil de cada
@@ -1821,10 +1494,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   en `docs/historico/progress-fases.md` (Fase 125). Regla práctica:
   subir un mes a la vez; si hay que subir varios meses juntos, partir el
   archivo por mes antes de cargar.
-- **No hay UI de administración para alias de asesor** — hoy el alta,
-  lista y borrado de alias solo existen por API directa, nunca desde una
-  pantalla. Costo de una pantalla simple (mismo patrón que el catálogo
-  de codificaciones de Calidad): medio. Riesgo: bajo.
 - **`npm test` local se vuelve inestable en algunas máquinas** —
   decenas de `ETIMEDOUT` en una corrida completa de supertest, sin
   imprimir el resumen final. No es un bug de esas pruebas (la misma
@@ -1871,7 +1540,6 @@ Revisado en `public/index.html` el 09/12. **No se cambiaron todavía** (pedido d
   humana una por una) — ya cubierto por chequeos automáticos (consola +
   canvas con píxeles, 0 hallazgos), pero no por ojo humano en cada
   combinación. Queda para después si se quiere ese nivel de detalle.
-
 
 - **Corrección (Fase 146)**: el hallazgo "Tipificación oculta en el seed pero
   visible en producción" era un **error del diagnóstico**. El tablero destapa

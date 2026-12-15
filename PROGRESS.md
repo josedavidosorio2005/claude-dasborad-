@@ -17,12 +17,12 @@ narrativo de cada fase, fase por fase, vive en
   gráfica de cada indicador, en Talk (antes un interruptor), en chats al mismo tiempo y en No conectadas; uno solo para toda la
   pestaña (`_on.mes`). Por mes, cada cifra sale de todas las filas del mes con la fórmula del día (`onSerieMetrica`, `porMes`).
 - **Calidad, carga por Excel (v1.361.2, 15/12):** avisa los ítems de la plantilla que el archivo no trae y reconoce
-  encabezados con salto de línea. Plantillas nuevas de Aurora (14 ítems) y HLM Castilla (15 ítems) armadas fuera del repo;
-  se importan cuando el usuario las vea.
+  encabezados con salto de línea. Plantillas nuevas de Aurora (versión 2: 14 ítems, 6 críticos) y HLM Castilla (versión 2:
+  15 ítems, 5 críticos) importadas el 15/12; los 230 monitoreos de antes siguen con su nota y su plantilla.
 - **ORLANT nuevo, revisión de Outbound y No conectadas (v1.361.1, 15/12):** en producción, llamadas manuales, chats de salida y
-  no conectadas son iguales al ORLANT de siempre, mes a mes (julio a diciembre). A no conectadas de noviembre le faltan los
-  días del 9 al 30 (441 de 2.296): hueco de carga, en los dos tableros; ahora se avisa. Los chats cuentan el día en que se
-  abrieron y salen del TMO con 24 h o más de apertura a cierre (regla del HTML).
+  no conectadas son iguales al ORLANT de siempre, mes a mes (julio a diciembre). Desde el 15/12, no conectadas de noviembre
+  completas (2.296, igual que el HTML) y de agosto a noviembre con timbre y resultado («Ejecutar ahora» en 2 tandas por mes).
+  Los chats cuentan el día en que se abrieron y salen del TMO con 24 h o más de apertura a cierre (regla del HTML).
 - **ORLANT nuevo, «No conectadas» (v1.361.0, 15/12):** `llamadas_no_conectadas` guarda también `resultado` (RESULT) y
   `timbreSeg` (RING_TIME), solo de ORLANT (migración aditiva `orlant15dic_no_conectadas_detalle_v1`). Salen de la misma
   consulta diaria `cdr_5`: sin consultas nuevas. Tarjeta en Inbound › Llamadas y en Outbound › Llamadas. Los días de antes
@@ -176,7 +176,6 @@ narrativo de cada fase, fase por fase, vive en
     `docs/pendientes.md` § 3, punto 9. Antes, revisar con sesión el Mapa de skills: el total del tablero no cuadra con
     Tráfico de llamadas si los otros skills no están en «No cuenta».
   - **Necesitan el OK del usuario** (nada se hace sin él):
-    - fijar Caddy por digest (`caddy:2.11.9@sha256:…`); hoy cada deploy trae la `2.x` más nueva;
     - rotar el `JWT_SECRET` (cierra todas las sesiones) y la clave IAM;
     - pasar el hash del admin maestro a costo 12: generarlo con `node hash-password.js` y reemplazarlo en SSM.
 - **Marca**: logo/isotipo en `public/img/marca/` (originales de diseño
@@ -1127,6 +1126,7 @@ mismo orden):
 - Calidad: la carga por Excel avisa los ítems de la plantilla que el archivo no trae y lee encabezados con salto de línea (v1.361.2).
 - ORLANT nuevo: «Por día / Por mes» en las gráficas en el tiempo de Tráfico Inbound, como en Outbound (v1.362.0).
 - MOBILIZE y Hospital La María: los botones de mes de ORLANT y Aurora dentro de cada pestaña, en lugar del MESES de arriba (v1.363.0).
+- Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
