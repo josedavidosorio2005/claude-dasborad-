@@ -15,7 +15,7 @@ test('celular (≤600 px): la X de la Malla es sticky arriba, con fondo propio y
   const r = m[1];
   assert.match(r, /position:sticky/);
   assert.match(r, /top:8px/);
-  assert.match(r, /margin:-12px -2px -44px auto/, 'mismo lugar de antes (padding 22/12 del celular) y sin ocupar alto');
+  assert.match(r, /margin:-12px -2px -32px auto/, 'mismo lugar de antes (padding 22/12): -12 + 44 - 32 = 0, no ocupa alto');
   assert.match(r, /background:var\(--c-surface\)/, 'se lee encima del calendario');
   assert.match(r, /z-index:\d+/);
 });
