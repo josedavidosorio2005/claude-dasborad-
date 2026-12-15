@@ -1,6 +1,6 @@
 {
   "name": "inconexion-backend",
-  "version": "1.359.3",
+  "version": "1.360.0",
   "description": "Backend seguro para InConexion Platform",
   "main": "server.js",
   "engines": {

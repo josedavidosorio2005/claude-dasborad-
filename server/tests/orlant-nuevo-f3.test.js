@@ -109,7 +109,7 @@ test('ruta: /api/orlant/nuevo/datos trae agendas e inasistencia con el mismo per
 
 test('pantalla: sección «Agendas» en el menú y vistas de inasistencia y citas asistidas', () => {
   const front = require('../../public/js/orlant-nuevo.js');
-  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key).slice(0, 2), ['inbound', 'agendas'], 'Calidad (fase 4) va después');
+  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key).slice(0, 3), ['inbound', 'outbound', 'agendas'], 'Outbound (15/12) antes de Agendas; Calidad (fase 4) va después');
   const fs = require('fs'), path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
   // Revisión visual de Edwin (10/12/2026): «Más indicadores» con los íconos de su HTML y las vistas en SVG (onInaHtml).

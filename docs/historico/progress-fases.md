@@ -26881,3 +26881,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   a los 90 s fue la bajada (972 ms), con el precalentado de los demás clientes todavía corriendo.
 - **Para bajar de 2 s:** `docs/pendientes.md`. La respuesta tiene que estar lista antes de que alguien la pida, sin leer
   la base: guardarla en disco y cargarla al arrancar.
+
+## ORLANT nuevo: «Tráfico Outbound» (v1.360.0, 15/12/2026)
+
+- **Pedido:** la pestaña de salida del HTML de Edwin del 15/12 (`Plataforma_Llamadas_Orlant`), con los datos de la API.
+- **Servidor** (`server/orlant-nuevo.js`): `salida` en la respuesta de `/api/orlant/nuevo/datos`.
+  - `call`: [día, tipificación, manuales, de campaña, segundos]. El lector guarda `out_pre` también como `outbound_ma`,
+    con el SKILL_ID de su campaña; por eso campaña = SKILL_ID que no es «-», 0 ni vacío.
+  - `wpp`: [día, tipificación, chats], con la regla de salida de la Tipificación (SKILL_ID 0).
+  - `tmo` y `sim`: tiempo con el asesor y chats al mismo tiempo, solo de chats de salida (`chatsConCola`).
+- **Pantalla:** `orlant-nuevo-salida-logic.js` (cálculos) y `orlant-nuevo-salida.js`. Comparte filtros, tarjetas, motivos y
+  «al mismo tiempo» con Inbound. Gráfica nueva `svSalida`.
+- **Comparación con el HTML** (sus datos por esta lógica, en local, solo totales, sin domingos ni festivos como él): 4.735
+  llamadas (4.098 manuales y 637 de campaña), 57,5 %, TMO 1:43, talk 2:48, 1.096 citas; 3.383 chats, 64,4 %, 1 h 17 min,
+  576 citas y 27,3 %. Iguales a sus tarjetas.
+- **Diferencias a propósito:** domingos y festivos se muestran; sin «Intentos por registro» (no se guardan teléfonos).
+- **Pruebas:** `server/tests/orlant-nuevo-salida-15dic.test.js` y revisión con Playwright en local (datos inventados,
+  claro y oscuro, 1440, 900 y 390 px).
