@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.361.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.361.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Calidad, carga por Excel (v1.361.2, 15/12):** avisa los ítems de la plantilla que el archivo no trae y reconoce
+  encabezados con salto de línea. Plantillas nuevas de Aurora (14 ítems) y HLM Castilla (15 ítems) armadas fuera del repo;
+  se importan cuando el usuario las vea.
 - **ORLANT nuevo, revisión de Outbound y No conectadas (v1.361.1, 15/12):** en producción, llamadas manuales, chats de salida y
   no conectadas son iguales al ORLANT de siempre, mes a mes (julio a diciembre). A no conectadas de noviembre le faltan los
   días del 9 al 30 (441 de 2.296): hueco de carga, en los dos tableros; ahora se avisa. Los chats cuentan el día en que se

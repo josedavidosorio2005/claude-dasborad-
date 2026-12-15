@@ -214,3 +214,21 @@ test('cmParseRows: plantilla REAL completa de ORLANT (titulo/leyenda/categorias 
   assert.equal(f2.answers[3], 'NO'); // item critico fallado a proposito
   assert.equal(f2.answers[1], 'SI');
 });
+
+test('15/12/2026: los encabezados con salto de línea se reconocen («OBSERVACIONES⏎GENERALES» del Excel de Aurora)', () => {
+  const items = [{ n: 1, label: 'Saludo', weight: 100 }];
+  const r = cmParseRows([['Nombre  del Asesor', 'Fecha', '1. Saludo\n(100%)', 'OBSERVACIONES\nGENERALES'], ['Asesor Ficticio', '2026-11-03', 'SI', 'Texto de prueba']], items);
+  assert.equal(r.filas[0].observaciones, 'Texto de prueba');
+  assert.deepEqual(r.sinColumna, []);
+});
+
+test('15/12/2026: un Excel de una versión anterior avisa qué ítems de la plantilla no trae', () => {
+  const { cmAvisoItemsSinColumna } = require('../../public/js/calidad-carga-masiva-logic.js');
+  const items = [{ n: 1, label: 'Saludo', weight: 91 }, { n: 14, label: 'Ortografía y redacción', weight: 5 }, { n: 15, label: 'Codificación', weight: 4 }];
+  // La columna fija «Codificación» (el código) no cuenta como el ítem «Codificación».
+  const r = cmParseRows([['ASESOR', 'FECHA', 'Codificación', '1. Saludo'], ['Asesor Ficticio', '2026-11-03', 'Cita', 'SI']], items);
+  assert.deepEqual(r.sinColumna.map((x) => x.n), [14, 15]);
+  assert.deepEqual(r.avisos, []);
+  assert.match(cmAvisoItemsSinColumna(r.sinColumna), /faltan las columnas de 2 ítems de la plantilla \(Ortografía y redacción, Codificación\)/);
+  assert.equal(cmAvisoItemsSinColumna([]), '');
+});

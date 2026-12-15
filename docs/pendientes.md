@@ -7,6 +7,18 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Calidad: plantillas nuevas de Aurora y HLM Castilla (15/12/2026, esperando a Edwin y tu visto bueno)
+
+- Los archivos para importar están listos y validados, fuera del repo, con respaldo de las actuales. Se importan en Calidad ›
+  Plantillas como versión 2; los monitoreos viejos conservan su nota y su plantilla.
+- **Diferencia de ítems:** los títulos dicen 13 (Aurora) y 12 (Castilla), pero los pesos solo suman 100 con 14 y 15. Los
+  títulos coinciden con el último número de la lista; los ítems nuevos van sin número.
+- **Por confirmar con Edwin:** si en Aurora «Confirmación de la cita» es crítico (el cuadro lo marca, el título dice 5
+  críticos y con ese son 6); si en Castilla entra «Frases de cortesía» (5 %), que no estaba en su pedido.
+- **Regla de críticos:** no cambia. Hoy cada crítico en NO baja 20 puntos en total (1 = 80, 2 = 60), igual que en las fórmulas
+  de sus Excel. Solo cambiaría si quiere 20 % de la nota.
+- Después de importar, los monitoreos del formato viejo no se deben volver a subir: se calificarían con la plantilla nueva.
+
 ## ORLANT nuevo, «Tráfico Outbound» (15/12/2026, v1.360.0)
 
 - **No conectadas de noviembre incompletas (esperando tu OK):** en la base solo están del 3 al 6/11 (441 llamadas); el HTML de

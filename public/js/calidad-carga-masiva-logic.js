@@ -43,6 +43,12 @@ function cmAvisoSinCanal(n){
   if(!n) return '';
   return n+(n===1?' fila sin':' filas sin')+' canal auditado (columna CANAL vacía o sin la columna): '+(n===1?'queda':'quedan')+' como «Sin dato».';
 }
+// 15/12/2026: la plantilla tiene ítems que el archivo no trae (Excel de una versión anterior): esos ítems quedan sin responder y la nota sale mal. '' si están todos.
+function cmAvisoItemsSinColumna(items){
+  if(!items.length) return '';
+  return 'Atención: al archivo '+(items.length===1?'le falta la columna de 1 ítem':'le faltan las columnas de '+items.length+' ítems')+' de la plantilla ('+
+    items.map(function(it){ return it.label; }).join(', ')+'). Quedan sin responder y la nota de todas las filas saldría mal. Revisa que el Excel sea el de la plantilla vigente antes de guardar.';
+}
 var CM_LABELS_OBLIGATORIAS = ['asesor', 'fecha'];
 // Cuantas filas (desde el principio de la hoja) se revisan buscando el
 // encabezado real -- suficiente para el layout real (titulo + leyenda +
@@ -55,8 +61,10 @@ var CM_MAX_FILAS_BUSCAR_ENCABEZADO = 10;
 // de item en español (con o sin tilde, como los escriba quien edite la
 // plantilla en Gestion de Usuarios/Calidad) matchean igual.
 var CM_DIACRITICOS_RE = /[̀-ͯ]/g;
+// 15/12/2026: los saltos de línea y espacios de más cuentan como un espacio («OBSERVACIONES⏎GENERALES» del Excel de Aurora no
+// se reconocía y las observaciones se perdían sin aviso).
 function _cmNorm(s){
-  return String(s==null?'':s).trim().toLowerCase().normalize('NFD').replace(CM_DIACRITICOS_RE, '');
+  return String(s==null?'':s).replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(CM_DIACRITICOS_RE, '');
 }
 
 // Un encabezado de item en el archivo real viene como
@@ -202,7 +210,8 @@ function cmParseRows(aoa, items){
     });
   }
   if(filas.length===0) return { error: 'La hoja "Monitoreos" no tiene filas de datos validas.' };
-  return { filas: filas, avisos: avisos, sinCanal: sinCanal }; // 09/12/2026: el aviso de las filas sin canal lo arma la pantalla
+  var sinColumna = items.filter(function(it){ return map.items[it.n]===undefined; }); // 15/12/2026: ítems de la plantilla que el archivo no trae
+  return { filas: filas, avisos: avisos, sinCanal: sinCanal, sinColumna: sinColumna }; // 09/12/2026: el aviso de las filas sin canal lo arma la pantalla
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -211,7 +220,7 @@ if (typeof module !== 'undefined' && module.exports) {
     CM_LABELS_OBLIGATORIAS: CM_LABELS_OBLIGATORIAS,
     cmCanal: cmCanal, // Fase CM2
     cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
-    cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
+    cmAvisoItemsSinColumna: cmAvisoItemsSinColumna, // 15/12/2026
     cmHeaderItemNumero: cmHeaderItemNumero,
     cmColIndexMap: cmColIndexMap,
     cmDetectarFilaEncabezado: cmDetectarFilaEncabezado,

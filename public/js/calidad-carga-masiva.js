@@ -92,7 +92,7 @@ async function procesarArchivoMonitoreos(input){
   if(plantilla) _cmParsed.plantillaId = plantilla.id;
   // Fase 353: avisa de los nombres que no coinciden exacto con un usuario ASESOR (no llegarian a su portal).
   var avEnlace = typeof calEnlaceAvisosCarga === 'function' ? await calEnlaceAvisosCarga(_ccampana, res.filas) : [];
-  _renderPreviewMonitoreos(file.name + (plantilla ? ' · plantilla «' + (plantilla.nombre || plantilla.campana) + '»' : ''), res.filas, avEnlace.concat(res.avisos||[]).concat(res.sinCanal && typeof cmAvisoSinCanal==='function' ? [cmAvisoSinCanal(res.sinCanal)] : [])); // 09/12: + filas sin canal auditado
+  _renderPreviewMonitoreos(file.name + (plantilla ? ' · plantilla «' + (plantilla.nombre || plantilla.campana) + '»' : ''), res.filas, (res.sinColumna && res.sinColumna.length ? [cmAvisoItemsSinColumna(res.sinColumna)] : []).concat(avEnlace, res.avisos||[]).concat(res.sinCanal && typeof cmAvisoSinCanal==='function' ? [cmAvisoSinCanal(res.sinCanal)] : [])); // 09/12: + filas sin canal auditado
 }
 
 function _renderPreviewMonitoreos(nombre, filas, avisos){

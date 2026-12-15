@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.361.2 — 15/12/2026
+
+- **Calidad, carga de monitoreos por Excel:** si al archivo le faltan ítems de la plantilla vigente (por ejemplo, un Excel de
+  una versión anterior), ahora se avisa antes de guardar y dice cuáles son. Antes la nota salía mal sin ningún aviso.
+- **Observaciones del Excel de Clínica Aurora:** la columna «Observaciones generales» de su plantilla ya se lee. Antes se
+  perdía por un salto de línea en el título.
+
 ## 1.361.1 — 15/12/2026
 
 - **ORLANT nuevo, «No conectadas»: avisa cuando la cifra está incompleta.** Si un día hubo llamadas de salida y el reporte de
