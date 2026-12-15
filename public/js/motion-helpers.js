@@ -277,11 +277,12 @@ function _motionAplicarInert() {
   if (!arriba) return;
   // Desde el dialogo hasta <body>: en cada nivel, los HERMANOS quedan
   // inertes (el dialogo puede estar anidado, ej. #dashcfg-overlay vive
-  // dentro de #admin-page). El aviso #toast nunca: debe seguir oyendose.
+  // dentro de #admin-page). El aviso #toast nunca: debe seguir oyendose. Ni el de versión nueva (15/12): si salía antes
+  // de abrir la ventana, «Recargar ahora» no respondía.
   var nodo = arriba;
   while (nodo && nodo !== document.body && nodo.parentElement) {
     Array.prototype.forEach.call(nodo.parentElement.children, function (h) {
-      if (h === nodo || h.tagName === 'SCRIPT' || h.id === 'toast' || h.hasAttribute('inert')) return;
+      if (h === nodo || h.tagName === 'SCRIPT' || h.id === 'toast' || h.id === 'version-nueva-aviso' || h.hasAttribute('inert')) return;
       h.setAttribute('inert', '');
       h.setAttribute('data-motion-inert', '1');
     });
@@ -355,6 +356,9 @@ var MOTION_DIALOGOS_SIMPLES = {
   'modal-tickets': function () { if (typeof ticketsCerrar === 'function') ticketsCerrar(); },
   // Fase 358: «Malla de turnos».
   'modal-malla': function () { if (typeof mallaCerrar === 'function') mallaCerrar(); },
+  // 15/12: «Mi malla» se abre desde dentro de Calidad, que deja inerte el resto de la página. Sin estar aquí salía
+  // encima pero inerte: no bajaba, la X no respondía y Escape no la cerraba.
+  'modal-malla-mia': function () { if (typeof closeModal === 'function') closeModal('modal-malla-mia'); },
 };
 // overlay = el elemento con .show (role="dialog"); su primer hijo (.modal /
 // .clients-modal) es el contenedor que recibe el foco, como en A3.
