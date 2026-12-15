@@ -42,17 +42,20 @@ function tareasDe(db, campana) {
   }
   // ORLANT nuevo (15/12/2026): la respuesta entera de GET /orlant/nuevo/datos, ya en texto, con la clave y la funcion de la
   // ruta (orlant-nuevo.js, datosConCache). Solo ORLANT: el tablero nuevo es solo suyo.
+  // `primero` (v1.359.3): va antes que todas las demas y el hilo aparte la entrega apenas la tiene (la ruta la espera).
   if (campana === 'ORLANT') {
     const ON = m('orlant-nuevo');
-    t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana) });
+    t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana), primero: true });
   }
   return t;
 }
 
-// Todas las tareas: los clientes del registro, en su orden (ORLANT primero).
+// Todas las tareas: los clientes del registro, en su orden (ORLANT primero). Las marcadas `primero` (el ORLANT nuevo) van
+// adelante de todas (v1.359.3); las demas, en el orden de siempre.
 function tareas(db) {
   const clientes = require('./clientes-registro').leerRegistro(db).map((c) => c.nombre);
-  return clientes.flatMap((c) => tareasDe(db, c));
+  const todas = clientes.flatMap((c) => tareasDe(db, c));
+  return todas.filter((x) => x.primero).concat(todas.filter((x) => !x.primero));
 }
 
 // Corre una tarea (sincronica). Devuelve los ms o null si fallo.
@@ -106,26 +109,53 @@ function precalentarEnSegundoPlano(db, { demoraMs = 3000, pausaMs = 20, log = co
 // Cada `cadaMs` se mira la firma (una lectura de una fila). Si cambio desde el ultimo precalentado y lleva `quietoMs`
 // sin cambiar (una carga escribe en rafagas), se calcula en un hilo aparte (opciones-precalentar-hilo.js, solo
 // lectura) y se guarda con guardarOpciones, que no guarda nada si los datos cambiaron mientras tanto (entonces se
-// vuelve a intentar cuando se queden quietos). Uno a la vez. Al arrancar corre a los `demoraMs`. Si el hilo falla, se
-// registra y no se reintenta hasta el siguiente cambio de datos. Una base en memoria (sin archivo) no puede abrirse
-// desde otro hilo: ahi se usa el precalentado de antes, en este hilo, solo al arrancar.
+// vuelve a intentar cuando se queden quietos). Uno a la vez. Al arrancar corre a los `demoraMs` (500 ms desde la
+// v1.359.3: el hilo no frena a nadie; antes, 3 s). Si el hilo falla, se registra y no se reintenta hasta el siguiente
+// cambio de datos. Una base en memoria (sin archivo) no puede abrirse desde otro hilo: ahi se usa el precalentado de
+// antes, en este hilo, solo al arrancar (a los 3 s).
 // `crearHilo` solo para las pruebas. Devuelve una funcion para cancelarlo (cierre del servidor).
-function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs = 3000, cadaMs = 5000, quietoMs = 15000, log = console, crearHilo = null } = {}) {
-  if (!crearHilo && (!archivo || archivo === ':memory:' || db.memory)) return precalentarEnSegundoPlano(db, { demoraMs, log });
+//
+// Arranque (v1.359.3, 15/12/2026, pedido del usuario): justo despues de un deploy la cache esta vacia, y la primera
+// apertura del ORLANT nuevo la armaba en el hilo principal (8,2 s el 15/12; mientras tanto el servidor no atendia a
+// nadie). Ahora:
+//   - el hilo arma primero las tareas `primero` (el ORLANT nuevo) y las manda apenas las tiene, en un mensaje aparte
+//     (`parcial`) que se guarda enseguida; el resto llega al final, como antes;
+//   - la ruta, si no la encuentra en la cache, la pide con esperarDelHilo. Si el hilo la va a traer (esta armando con los
+//     datos de ahora, o le toca empezar, como al arrancar), espera sin frenar a nadie. Si no (un cambio de datos reciente
+//     que todavia no se queda quieto, sin hilo, o si falla), recibe null y la arma como antes.
+let activo = null; // el programador en marcha (server.js arranca uno): esperarDelHilo le pide las claves
+
+function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 5000, quietoMs = 15000, log = console, crearHilo = null } = {}) {
+  if (!crearHilo && (!archivo || archivo === ':memory:' || db.memory)) return precalentarEnSegundoPlano(db, { demoraMs: demoraMs == null ? 3000 : demoraMs, log });
+  if (demoraMs == null) demoraMs = 500;
   const path = require('path');
-  const { firmaDatos, guardarOpciones } = require('./cache-opciones');
+  const { firmaDatos, guardarOpciones, opcionGuardada } = require('./cache-opciones');
   const nuevoHilo = crearHilo || ((datos) => new (require('worker_threads').Worker)(path.join(__dirname, 'opciones-precalentar-hilo.js'), { workerData: datos }));
   let cancelado = false;
   let hilo = null;
+  let hiloFirma = null; // con que datos se lanzo el hilo en marcha
+  let entregadas = new Set(); // claves que ya mando el hilo en marcha
   let hecha = null; // firma ya precalentada (o que fallo: no se reintenta hasta que cambie)
   let vista = null;
   let vistaDesde = -Infinity; // al arrancar no se espera a que se quede quieta
   let intervalo = null;
+  const esperas = new Map(); // clave -> funciones que esperan su valor (o null)
+
+  const soltar = (clave, valor) => {
+    const fns = esperas.get(clave);
+    if (!fns) return;
+    esperas.delete(clave);
+    for (const fn of fns) fn(valor);
+  };
+  const soltarTodas = () => { for (const clave of [...esperas.keys()]) soltar(clave, null); };
 
   const lanzar = (firmaInicio) => {
     const t0 = Date.now();
     let fin = false;
-    const terminar = () => { fin = true; hilo = null; };
+    let guardadas = 0;
+    let recibidas = 0;
+    // Al terminar, bien o mal, quien siga esperando recibe null y la arma el.
+    const terminar = () => { fin = true; hilo = null; hiloFirma = null; soltarTodas(); };
     try {
       hilo = nuevoHilo({ archivo });
       if (hilo.unref) hilo.unref();
@@ -135,11 +165,29 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs = 3000, ca
       log.error('[precalentar] no se pudo crear el hilo: ' + e.message);
       return;
     }
-    hilo.once('message', (r) => {
-      if (fin) return;
-      const guardadas = guardarOpciones(db, r.firma, r.pares || []);
+    hiloFirma = firmaInicio;
+    entregadas = new Set();
+    hilo.on('message', (r) => {
+      if (fin || cancelado || !r) return; // cancelado: el servidor se esta cerrando, ya no se toca la base
+      const pares = r.pares || [];
+      guardadas += guardarOpciones(db, r.firma, pares);
+      recibidas += pares.length;
+      // Quien esperaba una de estas claves recibe lo guardado; si no se guardo (los datos cambiaron mientras tanto) o si
+      // fallo en el hilo, null: la arma el.
+      for (const [clave] of pares) {
+        entregadas.add(clave);
+        if (esperas.has(clave)) {
+          const v = opcionGuardada(db, clave);
+          soltar(clave, v === undefined ? null : v);
+        }
+      }
+      for (const clave of r.fallidas || []) {
+        entregadas.add(clave);
+        soltar(clave, null);
+      }
+      if (r.parcial) return; // falta el resto
       if (r.firma === firmaDatos(db)) hecha = r.firma; // si cambio mientras tanto, se repite cuando se quede quieta
-      log.log(`[precalentar] hilo aparte: ${guardadas} de ${(r.pares || []).length} opciones guardadas en ${Date.now() - t0} ms${r.errores ? ', ' + r.errores + ' con error' : ''}${guardadas ? '' : ' (los datos cambiaron mientras tanto o ya estaban)'}.`);
+      log.log(`[precalentar] hilo aparte: ${guardadas} de ${recibidas} opciones guardadas en ${Date.now() - t0} ms${r.errores ? ', ' + r.errores + ' con error' : ''}${guardadas ? '' : ' (los datos cambiaron mientras tanto o ya estaban)'}.`);
       terminar();
     });
     hilo.once('error', (e) => {
@@ -164,6 +212,34 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs = 3000, ca
     if (firma !== hecha && ahora - vistaDesde >= quietoMs) lanzar(firma);
   };
 
+  // Lo que pide esperarDelHilo. Nunca rechaza: null si el hilo no la va a traer.
+  const esperar = (clave, timeoutMs) => new Promise((ok) => {
+    if (cancelado) return ok(null);
+    if (!hilo) revisar(); // si al hilo le toca empezar (al arrancar), empieza ya, sin esperar la demora
+    let firma;
+    try { firma = firmaDatos(db); } catch (e) { return ok(null); }
+    if (!hilo || hiloFirma !== firma || entregadas.has(clave)) return ok(null);
+    let listo = false;
+    let tm = null;
+    const fin = (v) => {
+      if (listo) return;
+      listo = true;
+      clearTimeout(tm);
+      const fns = esperas.get(clave);
+      if (fns) {
+        fns.delete(fin);
+        if (!fns.size) esperas.delete(clave);
+      }
+      ok(v);
+    };
+    tm = setTimeout(() => fin(null), timeoutMs); // un hilo trabado no deja a nadie esperando para siempre
+    if (tm.unref) tm.unref();
+    if (!esperas.has(clave)) esperas.set(clave, new Set());
+    esperas.get(clave).add(fin);
+  });
+
+  const yo = { db, esperar };
+  activo = yo;
   const inicio = setTimeout(() => {
     if (cancelado) return;
     revisar();
@@ -173,10 +249,20 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs = 3000, ca
   if (inicio.unref) inicio.unref();
   return () => {
     cancelado = true;
+    if (activo === yo) activo = null;
     clearTimeout(inicio);
     if (intervalo) clearInterval(intervalo);
     if (hilo && hilo.terminate) hilo.terminate().catch(() => {});
+    soltarTodas();
   };
 }
 
-module.exports = { tareas, tareasDe, precalentarYa, precalentarEnSegundoPlano, precalentarCuandoHagaFalta };
+// La opcion `clave` que trae el hilo aparte, sin armarla en el hilo principal (v1.359.3). Resuelve con el valor, o con null
+// si no hay programador (pruebas, base en memoria) o si el hilo no la va a traer: entonces quien la pide la arma como antes.
+// Nunca rechaza. `timeoutMs`: el tope por si el hilo se traba.
+function esperarDelHilo(db, clave, { timeoutMs = 30000 } = {}) {
+  if (!activo || activo.db !== db) return Promise.resolve(null);
+  return activo.esperar(clave, timeoutMs);
+}
+
+module.exports = { tareas, tareasDe, precalentarYa, precalentarEnSegundoPlano, precalentarCuandoHagaFalta, esperarDelHilo };

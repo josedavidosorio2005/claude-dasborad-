@@ -26789,3 +26789,56 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     primeros segundos después de un reinicio, no en cada apertura.
 - **A los 10 s** ya salía de la caché. **Desde los 30 s**, el tablero queda listo en 437 a 463 ms y cumple la meta.
 - **Propuesta, pendiente del OK del usuario:** `docs/pendientes.md` (15/12).
+
+## ORLANT nuevo justo después de un deploy: el hilo aparte lo entrega primero (v1.359.3, 15/12/2026)
+
+- **Pedido del usuario (15/12):** el punto 1 de la propuesta del 15/12. Que el hilo aparte entregue primero el ORLANT
+  nuevo y que la ruta espere ese resultado en vez de armarlo en el hilo principal. Merge sin esperar su OK (fuera de
+  12:40–13:20) y medida justo después del deploy. Meta: primera apertura en menos de 2 s. Achicar el JSON queda en
+  pendientes.
+- **Antes (medido el 15/12, deploy de las 10:06):** la primera apertura en los primeros segundos del arranque tardó
+  8,2 s. La caché vive en memoria; el hilo aparte empezaba a los 3 s y devolvía todo junto al final. Mientras tanto, la
+  ruta armaba los datos en el hilo principal y el servidor no atendía a nadie más.
+- **El hilo aparte** (`server/opciones-precalentar-hilo.js`):
+  - las tareas marcadas `primero` (solo el ORLANT nuevo) van al principio de la lista (`tareas()`), y cada una se manda
+    apenas está, en un mensaje aparte (`parcial`) de la MISMA lectura y con la misma firma de datos;
+  - si falla, el mensaje aparte lo dice (`fallidas`), para que quien la espera la arme sin esperar al final;
+  - el mensaje final trae las demás, como antes.
+- **El programador** (`precalentarCuandoHagaFalta`, `server/opciones-precalentar.js`):
+  - guarda cada mensaje apenas llega (`guardarOpciones`, que no guarda nada si los datos cambiaron mientras tanto);
+  - al arrancar, el hilo empieza a los 500 ms (antes, a los 3 s). La base en memoria de las pruebas sigue igual;
+  - `esperarDelHilo(db, clave)` devuelve lo que trae el hilo para esa clave, sin armar nada en el hilo principal. Si al
+    hilo le toca empezar (al arrancar), lo lanza enseguida. Si el hilo no la va a traer, devuelve null: no hay hilo, el
+    hilo está armando con datos viejos, ya la entregó o justo hubo un cambio de datos y todavía no se quedan quietos.
+    También devuelve null si el hilo falla o se traba (tope de 30 s) o si el servidor se cierra. Nunca rechaza;
+  - al cerrarse el servidor, lo que mande el hilo ya no se guarda ni toca la base.
+- **La ruta** (`GET /api/orlant/nuevo/datos`) revisa primero el permiso (un 403 no espera, no calcula ni guarda nada).
+  Después usa `ON.datosSinBloquear`: la caché si está; si no, lo que trae el hilo; y si el hilo no lo va a traer, lo arma
+  como antes (`datosConCache`). Mismo cuerpo, byte a byte, y `private, no-store`.
+- **Queda:** durante la espera de quietud después de una carga (15 s), la ruta todavía lo arma en el hilo principal
+  (`docs/pendientes.md`).
+- **Medido en local** (datos inventados, 1.546 KB de JSON):
+  - armarlo en el hilo principal: 2.105 ms, con todo frenado;
+  - ahora la ruta espera al hilo 1.861 ms, y el hilo principal se atrasa como mucho 14 ms (un reloj de 10 ms);
+  - dentro del hilo, antes de armar: 40 a 44 ms (cargar módulos, abrir la base y la lista de 253 tareas). Lo demás es
+    armar el ORLANT nuevo en frío.
+- **Pruebas:**
+  - Nueva `orlant-nuevo-arranque-15dic` (12):
+    - el ORLANT nuevo va primero y sale en un mensaje aparte de la misma lectura, con el mismo texto;
+    - el programador lo guarda sin esperar a las demás;
+    - la ruta despierta al hilo y no arma nada en el hilo principal. Dos aperturas comparten un solo hilo, y
+      `/api/health` responde mientras tanto;
+    - de punta a punta con el hilo de verdad;
+    - la ruta lo arma como antes:
+      - sin programador;
+      - si el hilo falla, incluido el fallo solo del ORLANT nuevo (sin esperar al final);
+      - si los datos cambian mientras el hilo arma;
+      - si el hilo se traba;
+      - en plena espera de quietud;
+    - 403 y 401 no despiertan al hilo ni tocan la caché;
+    - el hilo empieza a los 500 ms;
+    - nada se guarda después de cancelar.
+  - Antes del cambio fallan 8 de 12. Pasan 3 de «lo arma como antes» (en `main` la ruta siempre lo arma) y la de los
+    permisos.
+  - Ajustadas `precalentar-tras-cargas-07dic` y `orlant-nuevo-cache-15dic`: juntan el mensaje aparte con el final. Lo
+    que comprueban no cambia, y ahora también miran que el mensaje aparte salga de la misma foto.

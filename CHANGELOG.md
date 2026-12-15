@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.359.3 — 15/12/2026
+
+- **ORLANT nuevo, justo después de una actualización de la plataforma.** El primero que lo abría en esos primeros
+  segundos esperaba hasta 8 segundos, y mientras tanto la plataforma atendía más lento a todos los demás. Ahora,
+  apenas arranca, el servidor prepara primero el ORLANT nuevo, aparte, y quien lo abre en ese momento espera solo
+  eso, sin frenar a nadie. Los números no cambian.
+
 ## 1.359.2 — 15/12/2026
 
 - **ORLANT nuevo abre más rápido.** Antes tardaba de 1 a 6 segundos en mostrar los datos, porque cada vez que alguien

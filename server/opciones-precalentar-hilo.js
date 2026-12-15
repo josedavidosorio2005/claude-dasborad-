@@ -8,6 +8,11 @@
 // MISMAS funciones y claves que las rutas (tareas() de opciones-precalentar.js) dentro de UNA lectura: todas salen de
 // la misma foto de la base, junto con su version de datos. El hilo principal las guarda solo si esa version sigue
 // siendo la actual (cache-opciones.js, guardarOpciones). No toca STA: ninguna tarea lee sus tablas.
+//
+// v1.359.3 (15/12/2026): las tareas `primero` (el ORLANT nuevo, que la ruta espera justo despues de un deploy) van al
+// principio de la lista y cada una se manda apenas esta, en un mensaje aparte ({ firma, parcial: true, pares,
+// fallidas }), de la MISMA lectura; si falla, se avisa igual (fallidas) para que quien la espera la arme sin esperar al
+// final. El mensaje final trae las demas, como antes.
 'use strict';
 const { parentPort, workerData } = require('worker_threads');
 const Database = require('better-sqlite3');
@@ -18,17 +23,20 @@ const db = new Database(workerData.archivo, { readonly: true, fileMustExist: tru
 try {
   db.function('nombre_clave', { deterministic: true }, (s) => (s == null ? null : claveNombre(s)));
   const resultado = db.transaction(() => {
-    const version = db.prepare('SELECT n FROM datos_version WHERE id = 1').get().n;
+    const firma = 'v' + db.prepare('SELECT n FROM datos_version WHERE id = 1').get().n;
     const pares = [];
     let errores = 0;
     for (const t of tareas(db)) {
+      let par = null;
       try {
-        pares.push([t.clave, t.calcular()]);
+        par = [t.clave, t.calcular()];
       } catch (e) {
         errores++;
       }
+      if (t.primero) parentPort.postMessage({ firma, parcial: true, pares: par ? [par] : [], fallidas: par ? [] : [t.clave] });
+      else if (par) pares.push(par);
     }
-    return { firma: 'v' + version, pares, errores };
+    return { firma, pares, errores };
   })();
   parentPort.postMessage(resultado);
 } finally {
