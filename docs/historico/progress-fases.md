@@ -26765,3 +26765,27 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Precomprimir solo no alcanza para ganar una ida y vuelta.** En local, con datos inventados, brotli con calidad 9 deja
   el JSON un 17 % más chico que la calidad 4 de hoy, y con calidad 11 un 34 % (pero tarda ~3 s). Los 204 KB quedarían en
   unos 135 KB, y con el arranque de TCP siguen siendo unas 4 idas y vueltas. Las opciones quedan en `docs/pendientes.md`.
+
+## ORLANT nuevo medido justo después de un deploy (v1.359.2, 15/12/2026, solo docs)
+
+- **Cómo:** el mismo script de solo lectura (0 peticiones que no fueran GET) esperó el deploy del #1181 revisando
+  `/api/health` cada 5 s. El servidor volvió a responder a las 10:05:59 y el script abrió el tablero de verdad enseguida.
+
+  | Momento (desde que el servidor respondió) | Tablero listo | `/orlant/nuevo/datos` |
+  | --- | --- | --- |
+  | Primera apertura, en los primeros segundos | 8.236 ms | 8.182 ms (7.927 de espera del servidor) |
+  | A los 10 s (rutas sueltas) | — | 470 ms (219 de espera) |
+  | A los 30 s | 463 ms | 416 ms |
+  | A los 90 s | 450 y 446 ms | 412 a 421 ms |
+  | A los 5 min | 449 y 437 ms | 410 a 425 ms |
+
+- **Por qué la primera apertura tardó:**
+  - La caché vive en la memoria del proceso, así que un deploy la vacía.
+  - El hilo aparte empieza a los 3 s del arranque y arma en una sola lectura todas las consultas de todos los clientes.
+    Las devuelve juntas al terminar.
+  - Una apertura en esos primeros segundos arma los datos en el hilo principal, como antes de la 1.359.2, compitiendo con
+    el hilo aparte. Mientras tanto, el servidor no atiende a nadie más.
+  - Es parecido al peor caso del 14/12 (6.368 ms). La diferencia: ahora le pasa solo a quien abra el tablero en los
+    primeros segundos después de un reinicio, no en cada apertura.
+- **A los 10 s** ya salía de la caché. **Desde los 30 s**, el tablero queda listo en 437 a 463 ms y cumple la meta.
+- **Propuesta, pendiente del OK del usuario:** `docs/pendientes.md` (15/12).

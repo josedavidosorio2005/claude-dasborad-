@@ -15,7 +15,9 @@ narrativo de cada fase, fase por fase, vive en
   con cualquier cambio de datos y el precalentado la deja lista en el hilo aparte. Agendas en una sola pasada y, en el
   navegador, menú completo y esqueleto apenas llega cada respuesta. En producción (15/12, 9:51, en caliente): los datos
   en 120 a 420 ms (espera del servidor ~110 ms, de eso ~80 de red) y el tablero listo en 443 a 512 ms; lo que queda es
-  bajar 204 KB tras un rato quieto (~290 ms). Opciones para bajar más: `docs/pendientes.md` (15/12).
+  bajar 204 KB tras un rato quieto (~290 ms). Justo después de un deploy, la primera apertura (en los primeros
+  segundos) tardó 8,2 s: la caché está vacía hasta que termina el precalentado; desde los 30 s, 437 a 463 ms. Opciones
+  para bajar más y para el arranque: `docs/pendientes.md` (15/12).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
   casos inventados: sin cambios, de 7,29 MB · 237 ms a 0,00 MB · 12 ms; después de asignar 200, a 0,21 MB · 20 ms.
@@ -1083,6 +1085,7 @@ mismo orden):
 - D15 — acciones de GitHub a su versión actual (Node 24), fijadas por SHA: checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, github-script v9.0.0, configure-aws-credentials v6.3.2, login-action v4.8.0, ecr-login v2.2.1 (sin cambio de la app, 2026-12-14)
 - ORLANT nuevo más rápido — `/orlant/nuevo/datos` en la caché de opciones (texto, se vacía con cualquier cambio de datos, precalentado en el hilo aparte), Agendas en una sola pasada, ocupación con disparadores desde el arranque y menú completo y esqueleto apenas llega cada respuesta (v1.359.2, 2026-12-15)
 - ORLANT nuevo con caché, medido en producción en caliente: datos en 120–420 ms (antes 1,2 a 6,6 s), tablero listo en 443–512 ms; lo que queda es la red (solo docs, 2026-12-15)
+- ORLANT nuevo medido justo después de un deploy: primera apertura en los primeros segundos, 8,2 s (caché vacía hasta que termina el precalentado); desde los 30 s, 437–463 ms (solo docs, 2026-12-15)
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
 - Cierre 09/12 — meses de Excel de antes del #1102 revisados en solo lectura (sin daño), mediciones en producción antes y después y lo que pesa SURA (solo docs, 2026-12-09)
