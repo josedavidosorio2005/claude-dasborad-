@@ -26950,3 +26950,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   `svFlujo` y `svPanel` mide los rótulos de mes como los de Outbound.
 - **Fuera:** Inasistencia y Citas asistidas ya son por mes (sus datos vienen por mes, no hay día). Agendas es otra pestaña.
 - **Pruebas:** `orlant-nuevo-por-mes-15dic.test.js`.
+
+## MOBILIZE y Hospital La María con los botones de mes de ORLANT y Aurora (v1.363.0, 15/12/2026)
+
+- **Pedido del usuario (15/12):** el filtro MESES de MOBILIZE (y el de HLM, que es el mismo código) a los botones de mes que
+  ya usan ORLANT y Aurora, con el mismo visual.
+- **Qué cambió:** `GD_CLIENTES_MESES_POR_PESTANA` (`mes-global-logic.js`) suma MOBILIZE, HOSPITAL LA MARIA, HOSPITAL LA
+  MARIA - CASTILLA y HOSPITAL LA MARIA - SEDE 33. Es el mismo mecanismo de la Fase E2 (ORLANT) y de la Fase AUR1 (Aurora): el
+  MESES del encabezado se oculta; cada pestaña dibuja su fila de meses (`gdMesesPestanaHtml`, Todos, uno o varios) y la
+  recuerda al cambiar de pestaña; las tarjetas siguen a los meses de la pestaña abierta. Calidad, STA y Equidad, sin botones.
+- **Pruebas:** `faseE2-orlant-meses-por-pestana.test.js` (pestañas de la semilla de MOBILIZE y de las sedes de HLM) y
+  `faseAUR1-aurora-real-api.test.js`.

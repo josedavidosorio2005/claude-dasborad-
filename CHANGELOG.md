@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.363.0 — 15/12/2026
+
+- **MOBILIZE y Hospital La María: los meses se eligen con botones dentro de cada pestaña**, igual que en ORLANT y Clínica
+  Aurora. Sale el filtro «MESES» de arriba; cada pestaña tiene su fila de meses (Todos, uno o varios) y recuerda lo que se
+  eligió en ella. Calidad sigue con sus propios filtros.
+
 ## 1.362.0 — 15/12/2026
 
 - **ORLANT nuevo, «Tráfico Inbound»: «Por día / Por mes» en las gráficas en el tiempo.** El mismo selector que ya tenía
