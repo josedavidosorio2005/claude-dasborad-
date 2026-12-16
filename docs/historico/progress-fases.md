@@ -27172,3 +27172,16 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - en las apps con Shadow DOM, la ventana y el mensaje suben lo que mide el aviso;
   - con la franja de demo arriba, la Malla también cabe;
   - sin errores de JavaScript.
+
+## Rol «Gestión humana» en el selector de usuario (v1.363.4, 16/12/2026)
+
+- **Hallazgo (al corregir en producción el nombre de la cuenta de Gestión humana, pedido del usuario):** el `<select
+  id="mu-rol">` de `public/index.html` (el mismo para «Crear usuario» y «Editar usuario») no tenía `GESTION_HUMANA`.
+  Al abrir una cuenta de ese rol, el selector quedaba vacío y el servidor respondía 400 «Rol invalido» sin cambiar nada.
+  El nombre y el usuario de esa cuenta se corrigieron con la misma ruta del formulario (`PUT /api/users/:id`, solo los
+  campos cambiados, desde la sesión del administrador), con respaldo de la cuenta fuera del repo antes de cada cambio.
+  Rol, permisos (ninguno: Talento humano se da por el rol con `GH_ROL_ACTIVO=1`), estado y contraseña sin tocar.
+- **Arreglo:** la opción `GESTION_HUMANA` («GESTION HUMANA») en el selector, después de GERENCIA (orden de `ALL_ROLES`).
+- **Prueba:** `server/tests/rol-gh-selector.test.js` (3): el selector tiene exactamente los roles de `ROLES`
+  (`server/validation.js`) y de `ALL_ROLES`; editar una cuenta de Gestión humana con el cuerpo del formulario guarda el
+  nombre y conserva el rol; con el rol vacío responde 400 sin cambiar nada. Datos sintéticos.
