@@ -168,6 +168,60 @@ test('SURA (bloqueado, como antes): la cédula o el teléfono se rechazan al cre
   assert.equal(db.prepare("SELECT COUNT(*) n FROM monitoreos WHERE campana = 'SURA' AND idLlamada = 'S-M1'").get().n, 0);
 });
 
+// v1.368.1: al editar solo se revisaban la observación y el motivo automático; los otros cuatro textos pasaban.
+test('SURA al editar: cada texto libre se revisa igual que al crear, con todos los roles que editan, y no se guarda nada', async () => {
+  const limpios = Object.fromEntries(LIBRES.map((k) => [k, 'Sin números (' + k + ').']));
+  const cal = await cuenta('CALIDAD', { campana_SURA: true, ['plantilla_' + plantilla.SURA]: true });
+  const rep = await cuenta('REPORTES', { campana_SURA: true });
+  const r = await crear(cal.token, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: 'S-ED', observaciones: 'Saludo correcto.', extras: limpios });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const editar = (token, body) => request(app).put('/api/monitoreos/' + r.body.id).set(H(token)).send(body);
+  const antes = fila(r.body.id);
+  const nombres = { motivoTexto: 'El motivo de afectación', causa: 'La causa', estrategia: 'La estrategia', tipificacionSistema: 'La tipificación del sistema' };
+  for (const [quien, token] of [['administrador', admin], ['REPORTES', rep.token], ['CALIDAD (quien lo calificó)', cal.token]]) {
+    for (const k of LIBRES) {
+      for (const [dato, visto] of [['llamar al ' + TELEFONO, TELEFONO], ['cédula ' + CEDULA, CEDULA]]) {
+        const body = { idLlamada: 'S-ED-X', extras: { ...limpios, [k]: dato } };
+        const e = await editar(token, body);
+        assert.equal(e.status, 400, quien + ' · ' + k + ': ' + JSON.stringify(e.body));
+        // El mismo mensaje que al crear: qué campo y qué número.
+        const c = await crear(admin, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, ...body });
+        assert.equal(e.body.error, c.body.error, quien + ' · ' + k);
+        assert.ok(e.body.error.startsWith(nombres[k] + ' tiene «' + visto + '»'), e.body.error);
+      }
+    }
+  }
+  assert.deepEqual(fila(r.body.id), antes, 'ningún rechazo cambió el monitoreo');
+  // Un texto nuevo sin números (una fecha no es un dato de paciente) sí se guarda.
+  const bien = await editar(cal.token, { extras: { ...limpios, causa: 'Se corrige lo del 15-10-2026.' } });
+  assert.equal(bien.status, 200, JSON.stringify(bien.body));
+  assert.equal(JSON.parse(fila(r.body.id).extras).causa, 'Se corrige lo del 15-10-2026.');
+});
+
+test('SURA al editar: un número que ya estaba guardado no impide corregir otra cosa, pero no se puede llevar a otro campo', async () => {
+  const r = await crear(admin, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: 'S-VIEJO', observaciones: 'Saludo correcto.', extras: { causa: 'Sin números.' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  // Como si hubiera quedado de antes, en dos líneas de Excel (\r\n) y con un espacio al final.
+  const viejo = 'Cédula ' + CEDULA + '\r\nsegunda línea ';
+  db.prepare('UPDATE monitoreos SET extras = ? WHERE id = ?').run(JSON.stringify({ causa: viejo }), r.body.id);
+  const editar = (body) => request(app).put('/api/monitoreos/' + r.body.id).set(H(admin)).send(body);
+  // El formulario reenvía todos los campos; lo guardado llega con \n y sin espacios en los extremos.
+  const reenviado = viejo.replace('\r\n', '\n').trim();
+  const ok = await editar({ answers: { 1: 'SI', 2: 'SI' }, observaciones: 'Corregido.', extras: { causa: reenviado } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(fila(r.body.id).puntaje, 100);
+  // Cambiarlo dejando el número, o pasarlo a otro campo, se rechaza.
+  const otro = await editar({ extras: { causa: reenviado + ' y algo más' } });
+  assert.equal(otro.status, 400, JSON.stringify(otro.body));
+  const movido = await editar({ extras: { estrategia: reenviado } });
+  assert.equal(movido.status, 400, JSON.stringify(movido.body));
+  assert.ok(movido.body.error.startsWith('La estrategia tiene'), movido.body.error);
+  // Borrarlo sí se puede.
+  const borrado = await editar({ extras: { causa: 'Sin números otra vez.' } });
+  assert.equal(borrado.status, 200, JSON.stringify(borrado.body));
+  assert.ok(!trae(fila(r.body.id).extras));
+});
+
 test('MOBILIZE: la plantilla de siempre y Calidad de encuestas también lo aceptan', async () => {
   const r0 = await crear(admin, { campana: 'MOBILIZE', answers: respuestasPrincipal('MOBILIZE'), observaciones: texto('Plantilla de siempre') });
   assert.equal(r0.status, 201, JSON.stringify(r0.body));

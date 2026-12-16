@@ -50,14 +50,19 @@ function revisaDatoPaciente(campana) { return CAMPANAS_CON_REVISION_PACIENTE.has
 // (Fase 288: dice que campo y que numero) o null. Solo se usa en SURA (revisaDatoPaciente).
 function textoMonitoreoConDatoPaciente(observaciones, extras) {
   if (pareceDatoPaciente(observaciones)) return mensajeDatoPaciente('La observación', observaciones);
-  const motivo = extras && extras.motivo;
-  if (pareceDatoPaciente(motivo)) return mensajeDatoPaciente('El motivo de afectación', motivo);
-  // Fase 322: los textos libres nuevos (SURA), con el mismo filtro.
-  for (const [k, nombre] of [['motivoTexto', 'El motivo de afectación'], ['estrategia', 'La estrategia'], ['causa', 'La causa'], ['tipificacionSistema', 'La tipificación del sistema']]) {
+  for (const [k, nombre] of EXTRAS_REVISADOS) {
     const v = extras && extras[k];
     if (pareceDatoPaciente(v)) return mensajeDatoPaciente(nombre, v);
   }
   return null;
+}
+// Los textos libres de la plantilla que se revisan (los últimos cuatro, Fase 322): los mismos al crear y al editar.
+const EXTRAS_REVISADOS = [['motivo', 'El motivo de afectación'], ['motivoTexto', 'El motivo de afectación'], ['estrategia', 'La estrategia'], ['causa', 'La causa'], ['tipificacionSistema', 'La tipificación del sistema']];
+// Al editar solo se revisa el texto que CAMBIA: lo ya guardado no impide corregir otra cosa. Los espacios de los
+// extremos y el tipo de salto de línea no son un cambio (el formulario los ajusta al reenviar lo guardado).
+function textoSiCambia(nuevo, guardado) {
+  const plano = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim();
+  return plano(nuevo) !== plano(guardado) ? nuevo : '';
 }
 
 const router = express.Router();
@@ -1080,11 +1085,11 @@ router.put(
     const reglas = reglasDePlantilla(plantilla, answers, b.extras !== undefined ? b.extras : extrasPrevios);
     if (reglas.error) return res.status(400).json({ error: reglas.error, faltantes: reglas.faltantes });
     // Fase 287 (solo SURA desde el 16/12/2026): el texto NUEVO (el que cambia) pasa por la revision de datos de
-    // pacientes; lo ya guardado no se vuelve a revisar al editar otra cosa.
+    // pacientes; lo ya guardado no se vuelve a revisar al editar otra cosa. Desde la v1.368.1, los mismos textos que al
+    // crear: antes la causa, la estrategia, el motivo escrito y la tipificación del sistema pasaban sin revisar.
     if (revisaDatoPaciente(row.campana)) {
-      const obsNueva = b.observaciones !== undefined && (b.observaciones || '') !== (row.observaciones || '') ? b.observaciones : '';
-      const motivoNuevo = b.extras && (b.extras.motivo || '') !== ((extrasPrevios && extrasPrevios.motivo) || '') ? { motivo: b.extras.motivo } : null;
-      const errPacienteEd = textoMonitoreoConDatoPaciente(obsNueva, motivoNuevo);
+      const extrasNuevos = Object.fromEntries(EXTRAS_REVISADOS.map(([k]) => [k, b.extras ? textoSiCambia(b.extras[k], extrasPrevios && extrasPrevios[k]) : '']));
+      const errPacienteEd = textoMonitoreoConDatoPaciente(b.observaciones === undefined ? '' : textoSiCambia(b.observaciones, row.observaciones), extrasNuevos);
       if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
     }
     db.prepare(

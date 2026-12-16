@@ -7,6 +7,77 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Tickets abiertos: informe y borradores de respuesta (16/12/2026, esperan la decisión de Edwin)
+
+Cuatro tickets abiertos, leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **No se ha respondido ni
+cambiado ninguno.** Van en orden de prioridad, sin nombres (el repositorio es público): el autor se ve en «Sugerencias /
+Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia al pegarlo.
+
+| Ticket | Qué pide | Quién | ¿Viable? | Tamaño | Riesgo |
+|---|---|---|---|---|---|
+| #7 (10/12) | Corregir un monitoreo ya guardado | Supervisión de SURA | Sí | Chico (mediano si se guarda la versión anterior) | Medio |
+| #8 (10/12) | Que el asesor vea el motivo y la causa de afectación | Supervisión de SURA | Sí | Chico | Bajo |
+| #6 (25/11) | Baño de 10 min al día en los auxiliares | Supervisión de SURA | Depende de qué quiere decir | Chico a mediano (informativo) o grande (medirlo) | Bajo o medio |
+| #9 (16/12) | Guardar el coaching mensual y sus compromisos | Supervisión, General | Sí, como módulo nuevo | Grande | Medio (datos de empleados) |
+
+**Ya hecho (v1.368.1):** en SURA, editar un monitoreo revisa los mismos textos que crearlo. Era el paso previo a #7 y #8.
+
+### #7: corregir un monitoreo guardado
+
+- **Hoy:** no hay estado «cerrado»; quiere decir «guardado». Editan el administrador, Reportes de la campaña y el rol Calidad
+  (solo lo que calificó): `puedeEditarMonitoreo`, `server/routes/calidad.js`. Un supervisor, aunque lo haya calificado, solo
+  puede «Cambiar fecha» (Fase 337), y el aviso «Solo quien lo calificó…» lo confunde.
+- **Propuesta:** la misma regla de Calidad para el supervisor que calificó, y el Historial con la nota de antes y la de después
+  (hoy solo queda la nueva).
+- **Riesgo:** cambia notas y metas de meses ya revisados; si el asesor ya lo había visto, no se entera.
+- **Mientras tanto:** un administrador puede corregirlos por la pantalla (escritura en producción: necesita OK).
+- **Preguntas para Edwin:** ¿edita solo quien calificó? ¿Hay plazo (por ejemplo, el mismo mes)? ¿Se le avisa al asesor? ¿Se
+  guarda la versión anterior?
+- **Borrador:** «Hola, [nombre], gracias por contarnos. Hoy, una vez guardado el monitoreo, desde tu usuario solo se puede
+  cambiar la fecha; lo demás lo corrige el administrador o el rol Reportes. Vamos a revisar que puedas corregir los que tú
+  calificaste, dejando registro de cada cambio. Mientras tanto, dinos cuáles son (asesor, fecha e ID de la llamada) y qué hay
+  que corregir, y los revisamos.»
+
+### #8: motivo y causa visibles para el asesor
+
+- **Hoy:** «Ver detalle» de Mis resultados muestra la observación y un solo motivo (el automático o, si no hay, el escrito);
+  la causa, no (`public/js/mis-resultados.js`). El detalle del equipo tampoco muestra la causa ni el motivo escrito
+  (`public/js/calidad-analisis.js`). El servidor ya le envía esos textos al asesor: falta pintarlos.
+- **Propuesta:** mostrar motivo y causa, y una lista cerrada de los campos que recibe el asesor, como la del cliente.
+- **Riesgo:** en las demás campañas esos textos pueden traer el documento o el teléfono del paciente (v1.366.0), y el asesor
+  los leería. El cliente no cambia.
+- **Falta mirar:** si la plantilla de SURA en producción trae también el motivo automático (taparía el escrito).
+- **Preguntas para Edwin:** ¿solo SURA o todas las campañas? ¿El asesor ve también la estrategia? ¿El equipo también los ve?
+- **Borrador:** «Hola, [nombre], gracias por la sugerencia: esos comentarios le ayudan mucho al asesor. Hoy en «Mis resultados»
+  ve la observación, pero la causa de afectación no le aparece. Vamos a revisar cómo mostrarle el motivo y la causa, cuidando
+  que no aparezcan datos de los clientes. Te avisamos cuando quede.»
+
+### #6: baño de 10 minutos al día
+
+- **Hoy:** SinCo no maneja auxiliares por tipo. La Malla solo tiene dos pausas activas y el almuerzo (`public/js/malla-logic.js`);
+  «baño» no se puede agregar sin código. La puntualidad de SURA (archivo de Login/Logout) no trae auxiliares.
+- **Lo más probable:** que se refiera a la Malla (las pausas se pidieron el 24/11 y el ticket es del 25/11). Hay que
+  confirmarlo. Edwin ya respondió que se revisaría para todas las campañas.
+- **Opciones:** informativo en la Malla y en «Mi malla» (sin migración, para todas las campañas), o medir el tiempo real: un
+  reporte de Wolkvox con auxiliares por tipo y, si es por la API, una autorización nueva por escrito.
+- **Preguntas para Edwin:** ¿informativo o medido? ¿10 minutos para todos o por campaña? ¿Se descuentan de las horas del día?
+- **Borrador:** «Hola, [nombre]. Seguimos con la revisión que te comentamos. Para dejarlo bien, ¿nos confirmas qué necesitas?
+  Puede ser que en la Malla y en «Mi malla» aparezca «Baño: 10 minutos al día», como hoy salen las pausas y el almuerzo, o que
+  la plataforma mida cuánto tiempo estuvo cada asesor en ese auxiliar. Con tu respuesta lo definimos.»
+
+### #9: coaching mensual por asesor
+
+- **Hoy:** no existe nada parecido. El «Plan de acción» de Errores es por campaña, no por asesor, y lo ve el cliente: no sirve
+  de base.
+- **Propuesta:** módulo nuevo (tablas, pantalla del supervisor, sección en el Portal Asesor, permisos, pruebas y guía). Lo
+  piden para «más adelante»; primero hay que diseñarlo.
+- **Riesgo:** es información personal del empleado: nunca al cliente, y en el Historial solo conteos.
+- **Preguntas para Edwin:** ¿formulario nuevo o subir el formato que ya usan? ¿Qué campos, y cómo se sigue cada compromiso?
+  ¿Quién carga y quién ve? ¿El asesor confirma que lo leyó?
+- **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para los coaching, y nos parece muy
+  útil llevar el histórico de los compromisos de cada asesor. Vamos a definir cómo se cargarían, quién los vería y cómo sería el
+  seguimiento mes a mes. Te contamos cuando tengamos la propuesta.»
+
 ## Tablero, pestaña Calidad: «Exportar › Excel» sale vacío en MOBILIZE, Aurora y HLM (anotado el 16/12/2026)
 
 - **Qué pasa:** en esas campañas la pestaña Calidad solo tiene el panel de monitoreos (`calidad_monitoreos_panel`), que no

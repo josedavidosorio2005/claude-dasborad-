@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.368.1 — 16/12/2026
+
+- **Calidad en SURA: al editar un monitoreo también se revisan todos los textos.** SURA no acepta la cédula ni el teléfono
+  de un paciente. Al calificar ya se revisaban todos los textos, pero al editar solo la observación. Ahora también se revisan
+  la causa, la estrategia, el motivo de afectación escrito y la tipificación del sistema, con el mismo mensaje.
+  - Solo se revisa el texto que se cambia: un monitoreo de antes se puede seguir corrigiendo sin problema.
+  - Las demás campañas siguen igual: ahí sí se pueden escribir.
+
 ## 1.368.0 — 16/12/2026
 
 - **Talento humano › Costos de ausentismo: «Registrar evento» ya encuentra a los empleados creados.** Antes solo
