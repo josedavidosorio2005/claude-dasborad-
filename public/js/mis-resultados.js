@@ -206,6 +206,29 @@ function closeDetalleMonitoreo(){
 }
 document.getElementById('detalle-monitoreo-overlay').addEventListener('click',function(e){ if(e.target===this) closeDetalleMonitoreo(); });
 
+// Ticket #8 (16/12/2026, aprobado por Edwin para todas las campañas): el asesor ve por qué le afectaron la nota.
+//  - Motivo automático: los ítems que falló. Si no quedó guardado (carga masiva o plantilla sin ese campo), se arma aquí
+//    con la misma función del formulario (cc2Motivo) y la plantilla del monitoreo.
+//  - Motivo escrito y causa: lo que escribió quien calificó.
+// -> [[etiqueta, texto], …], solo los que tienen texto.
+function mrMotivos(m, pl){
+  var ex = (m && m.extras) || {};
+  var txt = function(v){ return String(v == null ? '' : v).trim(); };
+  var etq = function(k, defecto){ var c = ((pl && pl.campos) || []).filter(function(x){ return x.k === k; })[0]; return (c && c.etiqueta) || defecto; };
+  var auto = txt(ex.motivo) || (pl && pl.items && typeof cc2Motivo === 'function' ? txt(cc2Motivo(pl.items, (m && m.answers) || {}, pl.engine)) : '');
+  var escrito = txt(ex.motivoTexto);
+  var out = [];
+  if(auto && escrito && auto !== escrito) out.push(['Ítems afectados', auto]);
+  else if(auto) out.push([etq('motivo', 'Motivo de afectación'), auto]);
+  if(escrito && escrito !== auto) out.push([etq('motivoTexto', 'Motivo de afectación'), escrito]);
+  if(txt(ex.causa)) out.push([etq('causa', 'Causa'), txt(ex.causa)]);
+  return out;
+}
+function mrMotivosHtml(m, pl){
+  var filas = mrMotivos(m, pl).map(function(x){ return '<p class="mr-motivo"><strong>'+esc(x[0])+':</strong> '+esc(x[1])+'</p>'; }).join('');
+  return filas ? '<div class="aurora-card"><div class="aurora-card-title">Por qué se afectó tu nota</div>'+filas+'</div>' : '';
+}
+
 function verDetalleMonitoreo(idx){
   var m = _misMonitoreosList[idx];
   if(!m) return;
@@ -245,8 +268,7 @@ function verDetalleMonitoreo(idx){
         '<span class="qi-answer-badge '+badgeCls+'">'+esc(textoResp)+'</span></div>';
     });
   });
-  var motivoM = m.extras && (m.extras.motivo || m.extras.motivoTexto); // Fase 322: + motivo en texto libre (SURA)
-  document.getElementById('dm-items-wrap').innerHTML = (motivoM ? '<p class="mr-motivo"><strong>Motivo de afectación:</strong> '+esc(motivoM)+'</p>' : '') + html;
+  document.getElementById('dm-items-wrap').innerHTML = mrMotivosHtml(m, plM) + html;
 
   document.getElementById('detalle-monitoreo-overlay').classList.add('show');
   if (typeof motionAbrirModal === 'function') motionAbrirModal('detalle-monitoreo-modal');

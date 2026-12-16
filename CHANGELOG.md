@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.369.0 — 16/12/2026
+
+- **Mis resultados: el asesor ya ve por qué se afectó su nota (aprobado por Edwin para todas las campañas).** En «Ver
+  detalle» hay una tarjeta nueva, «Por qué se afectó tu nota», con:
+  - el motivo de afectación automático (los ítems que falló), también en los monitoreos cargados por Excel;
+  - el motivo que escribió quien calificó y la causa, cuando la plantilla los tiene.
+  - Vale también para los monitoreos de antes. La observación sigue abajo, como siempre.
+  - El cliente no ve nada de esto. El asesor tampoco recibe la cédula, el teléfono, la estrategia ni la tipificación del
+    sistema.
+  - Fuera de SURA, si quien califica escribe la cédula o el teléfono de un paciente en el motivo o la causa, el asesor lo
+    leerá, igual que ya pasa con la observación.
+
 ## 1.368.1 — 16/12/2026
 
 - **Calidad en SURA: al editar un monitoreo también se revisan todos los textos.** SURA no acepta la cédula ni el teléfono
