@@ -73,9 +73,16 @@ function _staApi(vista) {
   };
 }
 
+// 16/12/2026: el aviso de versión nueva va abajo (version-nueva.css). Su alto entra al Shadow DOM por la variable
+// --version-nueva-alto (se hereda; sin aviso vale 0): la ventana y el mensaje de la app terminan encima de él. Va aquí
+// y no en orlant-sta-app.css, que lo genera scripts/orlant/generar-sta.js desde el HTML de Edwin.
+var STA_CSS_AVISO_VERSION = '.modal-bg{bottom:var(--version-nueva-alto,0px)}' +
+  '.modal{max-height:calc(92vh - var(--version-nueva-alto,0px))}' +
+  '#toast{bottom:calc(22px + var(--version-nueva-alto,0px))}';
+
 function _staHojaCss() {
   var v = (typeof window !== 'undefined' && window.__BUILD_ID__) ? '?v=' + encodeURIComponent(window.__BUILD_ID__) : '';
-  return '<link rel="stylesheet" href="css/orlant-sta-app.css' + v + '">';
+  return '<link rel="stylesheet" href="css/orlant-sta-app.css' + v + '"><style>' + STA_CSS_AVISO_VERSION + '</style>';
 }
 
 // Anfitriones de la app (el overlay y, desde el 23/11, la pestaña STA del Dashboard): todos siguen el tema.

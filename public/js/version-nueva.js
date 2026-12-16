@@ -3,7 +3,8 @@
 // ?v= del deploy, pero eso solo cuenta al recargar). Aquí se compara el BUILD_ID con el que se cargó la página
 // (window.__BUILD_ID__, server.js) contra el de GET /api/health: si cambió, un aviso fijo que no se puede cerrar pide
 // recargar. No se recarga sola porque la sesión vive en memoria (recargar pide iniciar sesión otra vez) y se perdería
-// lo que se esté haciendo. Se revisa al abrir un tablero, cada 5 minutos y al volver a la pestaña.
+// lo que se esté haciendo. Se revisa al abrir un tablero, cada 5 minutos y al volver a la pestaña. Desde el 16/12 el
+// aviso va abajo, con su espacio reservado (versionNuevaReservarEspacio).
 'use strict';
 
 // Puro: ¿la página corre un deploy viejo? Sin dato de alguno de los dos, no (nunca un falso aviso).
@@ -40,6 +41,22 @@ function versionNuevaAviso(version) {
   b.addEventListener('click', function () { window.location.reload(); });
   d.appendChild(p); d.appendChild(b);
   document.body.appendChild(d);
+  versionNuevaReservarEspacio(d);
+}
+
+// 16/12/2026 (pedido del usuario): el aviso va ABAJO (arriba tapaba la X de cerrar de la Malla y los botones de arriba
+// de los módulos). Para que abajo tampoco tape nada, su alto real queda en --version-nueva-alto, en <html>, con la
+// clase version-nueva-visible: version-nueva.css hace que cada capa de pantalla completa termine encima del aviso. El
+// alto se vuelve a medir si cambia (girar el celular, otro ancho de ventana); la variable va antes que la clase.
+function versionNuevaReservarEspacio(aviso) {
+  var raiz = document.documentElement;
+  var medir = function () {
+    raiz.style.setProperty('--version-nueva-alto', Math.ceil(aviso.getBoundingClientRect().height) + 'px');
+  };
+  medir();
+  raiz.classList.add('version-nueva-visible');
+  if (typeof ResizeObserver === 'function') new ResizeObserver(medir).observe(aviso);
+  else window.addEventListener('resize', medir);
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

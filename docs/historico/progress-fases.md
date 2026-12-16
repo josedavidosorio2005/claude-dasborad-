@@ -27077,3 +27077,98 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Revisado y bien:** permisos por rol («Equipo Calidad» solo el administrador; Reportes solo lee; cada persona de Calidad ve
   solo su turno), semana del 28/12 al 03/01, festivos y calendario sin desborde en los tres anchos.
 - **Pruebas:** `server/tests/malla-revision-15dic.test.js`.
+
+## Malla de turnos: verificación en producción tras #1193 y #1194 (16/12/2026)
+
+- **Pedido del usuario (16/12):**
+  - mergear #1193 y después #1194, con CI en verde y `--match-head-commit`;
+  - confirmar cada deploy en `/api/health`;
+  - probar la Malla en producción a 375 px y en escritorio: scroll, cerrar o salir, «Mi malla» con el rol Calidad y que el
+    aviso de versión nueva no tape la X.
+- **Merges:**
+  - #1191 (Dependabot, semver 7.8.5 → 7.8.6, solo `server/package-lock.json`) ya estaba mergeado desde el 15/12 a las 17:05.
+  - #1193 (head `a9dea1c9`): `git ls-remote` igual al `head.sha` de la API. Mergeado a las 9:06 con `--match-head-commit`
+    (merge `0d4111bd`). CI de main y deploy en verde; `/api/health` dio 1.363.1.
+  - #1194 (head `4c5180d4`, encima de #1193; `npm audit` sin vulnerabilidades): mergeado a las 9:15 (merge `0a6f68bd`). CI
+    y deploy en verde; `/api/health` dio 1.363.2.
+- **Cómo se probó (9:21–9:22, solo lectura):**
+  - Brave aparte con la sesión del administrador (la inició el usuario), manejado con Playwright por CDP;
+  - solo pasaban GET, más los POST de «Ver como» (inicio y fin);
+  - 52 revisiones: 41 bien, 7 fallas y 4 informativas;
+  - ninguna escritura bloqueada, ningún diálogo del navegador y ningún error de JavaScript.
+- **Malla (administrador), escritorio 1366 px y 375 px:**
+  - abre desde su tarjeta, y la X se ve y responde. En el celular queda fija a 10 px de arriba y del borde, también con la
+    ventana bajada 567 px;
+  - el panel de un día abre y cierra sin preguntar y, al cerrarlo, la X sigue a mano;
+  - Escape no cierra la Malla: así está diseñado desde la Fase 364 (las ventanas de módulo se cierran con su X);
+  - en escritorio, «Por grupo» cabe sin scroll. Con «Por persona» (1.228 px) la rueda llega al final, la X sigue arriba y
+    un clic la cierra.
+- **«Mi malla» con el rol Calidad** («Ver como» una cuenta de Calidad, 2 veces: 4 líneas en el Historial, `VER_COMO_INICIO`
+  y `VER_COMO_FIN`):
+  - Calidad se abre solo al entrar, y «Mi malla» sale encima sin quedar inerte;
+  - la X y Escape la cierran, y Calidad sigue usable;
+  - desde su tarjeta del menú, igual.
+- **4 fallas reales, todas del aviso de versión nueva.** Se simuló con `/api/health` con otro BUILD_ID, solo en esa pestaña:
+  - arriba medía 66 px en escritorio y 127 px a 375 px;
+  - tapaba la X de la Malla (10–54 px) y la de «Mi malla» en el celular (42–86 px), también cuando salía antes de abrir la
+    Malla;
+  - «Recargar ahora» sí respondía.
+
+  Se arregla en la v1.363.3 (siguiente entrada).
+- **3 fallas falsas, de scroll táctil a 375 px:** según el gesto, la Malla no bajó (0 de 567 px) ni «Mi malla» (0 de 233 px,
+  dos veces).
+  - **Causa:** el gesto sintético de CDP (`Input.synthesizeScrollGesture`) no desplaza contenedores internos con emulación
+    de celular.
+  - Bajo el dedo no había `touch-action`, `overscroll-behavior` ni escuchas que bloquearan.
+  - Con toques reales (`Input.dispatchTouchEvent`), la Malla bajó 405 y 482 px y «Mi malla» 233 de 233. La rueda llegó a
+    567 de 567.
+- **Limpieza:** se cerró la sesión (`doLogout`), se cerró ese Brave y se borraron su perfil y las capturas. Sin PR abiertos
+  al terminar.
+
+## Aviso de versión nueva abajo, con su espacio reservado (v1.363.3, 16/12/2026)
+
+- **Pedido del usuario (16/12):**
+  - mover el aviso abajo de la pantalla, en todos los módulos, para que no tape la X ni ningún botón de arriba;
+  - que a 375 px tampoco tape los botones de abajo, dejando espacio.
+- **El aviso:** va fijo abajo (`version-nueva.css`), con borde arriba, sombra hacia arriba y el margen del iPhone
+  (`env(safe-area-inset-bottom)`). Mismos colores y texto.
+- **El espacio:** `versionNuevaReservarEspacio` (`version-nueva.js`) deja el alto real del aviso en
+  `--version-nueva-alto`. Después pone la clase `version-nueva-visible` en `<html>`, y lo vuelve a medir con
+  `ResizeObserver` (o al cambiar el tamaño de la ventana). Con esa clase, `version-nueva.css`:
+  - hace terminar encima del aviso las 21 capas fijas de pantalla completa: overlays de módulos y tableros, diálogos,
+    `.cc2-ov`, la tarjeta en pantalla completa y el menú lateral del celular con su fondo;
+  - descuenta el aviso:
+    - del alto de las 17 ventanas que miden `100dvh`: las 13 de la Fase 364, Equidad, STA, el tablero nuevo de ORLANT
+      (`#ot-modal`) y ORLANT nuevo;
+    - del alto máximo de los diálogos centrados: `.modal`, `.clients-modal`, `.cc2-dlg`, Aurora y detalle de monitoreo;
+    - de los menús laterales pegados: `#gd-tabs` y `.on-layout`;
+  - sube el toast y la franja de «Ver como», y le da el alto del aviso al final de la página (`body`).
+- **La franja de datos de demostración** (`state.js`) también lo descuenta en el alto en línea de las ventanas.
+- **STA, Equidad y Televentas** viven en un Shadow DOM, con una hoja generada desde el HTML de Edwin que no se toca.
+  Sus hosts agregan un `<style>` después de esa hoja, con la misma variable (se hereda; sin aviso vale 0):
+  - STA: `.modal-bg`, `.modal` y `#toast`;
+  - Equidad: `.toast`;
+  - Televentas: `.mdl` y el menú `.tabs`.
+- **Lo que no se toca:** los `<dialog>` abiertos con `showModal()` (panel del día de la Malla, diálogos de ORLANT
+  nuevo) quedan en la capa superior, por encima del aviso.
+- **Sin aviso no cambia nada:** las reglas solo aplican con la clase.
+- **Pruebas:**
+  - `server/tests/aviso-version-abajo-16dic.test.js` (8) lee las hojas reales. Falla si queda fuera de la lista una
+    capa fija con borde abajo en 0, una ventana de `100dvh` o un diálogo con alto máximo en vh. Se probó quitando
+    `#on-overlay`: falla y la nombra.
+  - La misma prueba revisa las 3 apps con Shadow DOM y el JS con un DOM de mentira.
+  - Dos pruebas viejas cambian una línea: `fase103` (el alto de la franja de demostración) y `fase345` (el `<style>` del
+    aviso va después de la paleta de Televentas).
+- **Revisión local** (base de demo, Chromium con Playwright, 1366×768 y 375×667, sin la franja de demo, como en producción):
+  - el aviso mide 66 px en escritorio y 128 px en el celular, va pegado abajo y la variable coincide;
+  - Malla, «Mi malla», ORLANT, Calidad, Tickets, Centro de cargas y el diálogo «Crear usuario» terminan justo donde
+    empieza el aviso;
+  - la X de arriba recibe el toque en todas;
+  - bajando hasta el final, el último control queda encima del aviso. Por ejemplo, «Guardar» de «Crear usuario» a 375 px
+    termina 53 px antes;
+  - 0 controles tapados;
+  - el menú lateral del celular termina encima del aviso, y el toast también;
+  - en la página de inicio de sesión, la página crece lo que mide el aviso;
+  - en las apps con Shadow DOM, la ventana y el mensaje suben lo que mide el aviso;
+  - con la franja de demo arriba, la Malla también cabe;
+  - sin errores de JavaScript.

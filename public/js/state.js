@@ -178,10 +178,11 @@ function aplicarOffsetSeedDemoBanner() {
   // Auditoría 24/11 (bajo): las 13 ventanas de módulo en pantalla completa (styles.css, Fase 364) fijan
   // margin y height con !important, así que el ajuste va con 'important' en TODAS (antes solo Talento
   // humano): sin esto la franja tapaba la barra con «Cerrar» del Inventario, Malla, Cargas, etc.
+  // 16/12/2026: también descuenta el aviso de versión nueva, que va abajo (version-nueva.css; sin aviso vale 0).
   document.querySelectorAll(SEED_DEMO_MODALES_PANTALLA_COMPLETA).forEach(function (m) {
     if (alto) {
       m.style.setProperty('margin-top', topPx, 'important');
-      m.style.setProperty('height', 'calc(100dvh - ' + alto + 'px)', 'important');
+      m.style.setProperty('height', 'calc(100dvh - ' + alto + 'px - var(--version-nueva-alto, 0px))', 'important');
     } else {
       m.style.removeProperty('margin-top');
       m.style.removeProperty('height');

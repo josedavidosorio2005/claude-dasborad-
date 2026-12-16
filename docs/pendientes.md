@@ -27,11 +27,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 - **Hecho (v1.363.1, 15/12):** en el celular la X del módulo queda fija arriba mientras se hace scroll.
 - **Reproducido y arreglado (v1.363.2, 15/12):** con el rol **Calidad**, «Mi malla» abierta desde el módulo de Calidad quedaba
   bloqueada (ni scroll, ni X, ni Escape), en cualquier ancho y navegador.
-- **Falta confirmar (usuario):** si quien lo reportó es una persona de Calidad. Si es supervisor o administrador, la otra causa
-  posible es el aviso «Hay una versión nueva», que sale arriba y tapa la X de los módulos (ver abajo).
-- **Para decidir (usuario):** que ese aviso no tape el botón de cerrar de los módulos. Mide 66 px de alto en escritorio y 128
-  en el celular, y sale en cada deploy a quien tenga la página abierta. Opciones: ponerlo abajo, o bajar las ventanas ese
-  alto, como ya se hace con la franja de datos de demostración. Toca todos los módulos, no solo la Malla.
+- **Verificado en producción (16/12, 9:21, solo lectura, tras #1193 y #1194):** scroll, X, panel del día y «Mi malla» con
+  el rol Calidad funcionan a 375 px y en escritorio. Detalle en `docs/historico/progress-fases.md`.
+- **Hecho (v1.363.3, 16/12):** el aviso «Hay una versión nueva» (la otra causa posible) ya no tapa la X: va abajo de la
+  pantalla y cada módulo termina encima de él.
+- **Falta confirmar (usuario):** si quien lo reportó es una persona de Calidad.
 
 ## Calidad: plantillas nuevas de Aurora y HLM Castilla (importadas el 15/12/2026)
 

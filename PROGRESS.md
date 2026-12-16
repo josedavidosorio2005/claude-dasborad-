@@ -8,8 +8,22 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.363.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.363.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Aviso de versión nueva abajo (v1.363.3, 16/12; pedido del usuario):** arriba tapaba la X de la Malla. En producción
+  medía 66 px en escritorio y 127 px a 375 px. Ahora va fijo abajo:
+  - `version-nueva.js` deja su alto real en `--version-nueva-alto`, con la clase `version-nueva-visible` en `<html>`, y lo
+    vuelve a medir con `ResizeObserver`;
+  - `version-nueva.css` hace que cada capa fija de pantalla completa termine encima del aviso: el `bottom` de los overlays,
+    el alto de las ventanas de 100dvh, el alto máximo de los diálogos centrados, el menú del celular, el toast, la franja
+    de «Ver como» y el final de la página;
+  - las apps con Shadow DOM (STA, Equidad y Televentas) reciben un `<style>` después de su hoja generada.
+
+  Sin aviso no cambia nada. `aviso-version-abajo-16dic.test.js` falla si una capa nueva queda por fuera. Revisión local en
+  escritorio y a 375 px: 0 controles tapados.
+- **Malla verificada en producción (16/12, 9:21, solo lectura):** #1193 y #1194 desplegados (1.363.1 y 1.363.2). Scroll, X,
+  panel del día y «Mi malla» con el rol Calidad funcionan. Las 3 fallas de scroll táctil eran falsas: el gesto sintético
+  de CDP no desplaza contenedores internos con emulación de celular, y con toques reales sí baja. Detalle en la bitácora.
 - **MOBILIZE y HLM con los botones de mes de ORLANT y Aurora (v1.363.0, 15/12):** `GD_CLIENTES_MESES_POR_PESTANA` suma
   MOBILIZE y las tres campañas de Hospital La María (la madre y sus dos sedes): sin el MESES del encabezado, cada pestaña con
   su fila de meses (Fase E2); Calidad sin botones.
@@ -1128,6 +1142,8 @@ mismo orden):
 - MOBILIZE y Hospital La María: los botones de mes de ORLANT y Aurora dentro de cada pestaña, en lugar del MESES de arriba (v1.363.0).
 - Malla de turnos en el celular: la X del módulo queda fija arriba al hacer scroll (v1.363.1).
 - «Mi malla» de Calidad ya no se bloquea al abrirla desde Calidad, y arreglos de la revisión completa de la Malla (v1.363.2).
+- Malla de turnos verificada en producción tras #1193 y #1194: scroll, X, panel del día y «Mi malla» con el rol Calidad (16/12).
+- El aviso de versión nueva va abajo de la pantalla, con su espacio reservado en todos los módulos (v1.363.3).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
