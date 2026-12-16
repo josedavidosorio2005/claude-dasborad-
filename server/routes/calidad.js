@@ -36,12 +36,18 @@ const camposLib = require('../calidad-campos'); // Fase 252
 const importLib = require('../calidad-plantilla-import'); // Fase 253
 const clientesRegistro = require('../clientes-registro');
 const metaNota = require('../calidad-meta-nota'); // 09/12/2026 (Edwin): meta de nota por asesor
-// Fase 287 (revision del 07/11, #5): lo que recibe una cuenta de cliente y la revision
-// de datos de pacientes en las observaciones (la misma de Errores).
+// Fase 287 (revision del 07/11, #5): lo que recibe una cuenta de cliente.
+// 16/12/2026 (pedido del usuario; Edwin, reunión del 16/12): las observaciones y los demás textos libres de un monitoreo
+// SÍ pueden traer el documento o el teléfono del paciente, en todas las campañas MENOS SURA (antes se rechazaban en todas,
+// Fases 287, 288 y 322). A cambio, ese texto nunca le llega al cliente (privacidad-cliente.js) y no se copia a ningún otro
+// sitio: ni al Historial (logCalEvent solo lleva nota, fecha y conteos), ni a los logs, ni a los avisos de la carga masiva.
 const privacidad = require('../privacidad-cliente');
 const { pareceDatoPaciente, mensajeDatoPaciente, datoPacienteEncontrado } = require('../datos-paciente');
+// SURA sigue con la revisión de siempre (Edwin, 16/12/2026: «es delicado»): crear, editar y carga masiva, igual que antes.
+const CAMPANAS_CON_REVISION_PACIENTE = new Set(['SURA']);
+function revisaDatoPaciente(campana) { return CAMPANAS_CON_REVISION_PACIENTE.has(String(campana || '')); }
 // Observaciones o motivo de afectacion con un posible dato de paciente: el mensaje
-// (Fase 288: dice que campo y que numero) o null.
+// (Fase 288: dice que campo y que numero) o null. Solo se usa en SURA (revisaDatoPaciente).
 function textoMonitoreoConDatoPaciente(observaciones, extras) {
   if (pareceDatoPaciente(observaciones)) return mensajeDatoPaciente('La observación', observaciones);
   const motivo = extras && extras.motivo;
@@ -756,7 +762,8 @@ router.post(
     }
     const reglas = reglasDePlantilla(plantilla, b.answers, b.extras); // Fase 252
     if (reglas.error) return res.status(400).json({ error: reglas.error, faltantes: reglas.faltantes });
-    const errPaciente = textoMonitoreoConDatoPaciente(b.observaciones, b.extras); // Fase 287
+    // Fase 287: solo en SURA desde el 16/12/2026 (revisaDatoPaciente).
+    const errPaciente = revisaDatoPaciente(b.campana) ? textoMonitoreoConDatoPaciente(b.observaciones, b.extras) : null;
     if (errPaciente) return res.status(400).json({ error: errPaciente });
     // Fase 331: monitoreo de una llamada de Calidad de encuestas. Solo si la llamada
     // esta mal calificada, no tiene monitoreo y nadie mas la tiene abierta.
@@ -894,8 +901,8 @@ router.post(
           avisos.push(`Fila ${idx + 2}: ninguna respuesta valida, se omitio.`);
           return;
         }
-        // Fase 287: la fila con un documento o telefono en las observaciones no se guarda.
-        if (textoMonitoreoConDatoPaciente(fila.observaciones, null)) {
+        // Fase 287 (solo SURA desde el 16/12/2026): la fila con un documento o telefono en las observaciones no se guarda.
+        if (revisaDatoPaciente(b.campana) && textoMonitoreoConDatoPaciente(fila.observaciones, null)) {
           omitidas++;
           avisos.push(`Fila ${idx + 2}: las observaciones tienen «${datoPacienteEncontrado(fila.observaciones)}», que parece un documento o teléfono (dato de paciente); se omitio.`);
           return;
@@ -1072,12 +1079,14 @@ router.put(
     const extrasPrevios = row.extras ? JSON.parse(row.extras) : null;
     const reglas = reglasDePlantilla(plantilla, answers, b.extras !== undefined ? b.extras : extrasPrevios);
     if (reglas.error) return res.status(400).json({ error: reglas.error, faltantes: reglas.faltantes });
-    // Fase 287: el texto NUEVO (el que cambia) pasa por la revision de datos de pacientes;
-    // lo ya guardado no se vuelve a revisar al editar otra cosa.
-    const obsNueva = b.observaciones !== undefined && (b.observaciones || '') !== (row.observaciones || '') ? b.observaciones : '';
-    const motivoNuevo = b.extras && (b.extras.motivo || '') !== ((extrasPrevios && extrasPrevios.motivo) || '') ? { motivo: b.extras.motivo } : null;
-    const errPacienteEd = textoMonitoreoConDatoPaciente(obsNueva, motivoNuevo);
-    if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
+    // Fase 287 (solo SURA desde el 16/12/2026): el texto NUEVO (el que cambia) pasa por la revision de datos de
+    // pacientes; lo ya guardado no se vuelve a revisar al editar otra cosa.
+    if (revisaDatoPaciente(row.campana)) {
+      const obsNueva = b.observaciones !== undefined && (b.observaciones || '') !== (row.observaciones || '') ? b.observaciones : '';
+      const motivoNuevo = b.extras && (b.extras.motivo || '') !== ((extrasPrevios && extrasPrevios.motivo) || '') ? { motivo: b.extras.motivo } : null;
+      const errPacienteEd = textoMonitoreoConDatoPaciente(obsNueva, motivoNuevo);
+      if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
+    }
     db.prepare(
       `UPDATE monitoreos SET
          asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, canalAuditado=?, idLlamada=?, telefono=?, codificacion=?,

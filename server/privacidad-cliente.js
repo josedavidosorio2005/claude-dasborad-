@@ -1,8 +1,12 @@
 // privacidad-cliente.js — Fase 287 (revision del 07/11, hallazgo #5): lo que recibe una
 // cuenta de cliente (rol CLIENTES_DASH).
-//  - Monitoreos de Calidad: NUNCA el evaluador, las observaciones ni el «Motivo de
-//    afectacion» (texto libre del equipo, que antes no pasaba por la revision de datos
-//    de pacientes). El telefono ya no llegaba (Fase 151).
+//  - Monitoreos de Calidad: NUNCA el evaluador, las observaciones ni los textos libres
+//    del equipo (motivo, causa, estrategia, tipificación del sistema). Desde el 16/12/2026
+//    esos textos pueden traer el documento o el teléfono del paciente (ya no se rechazan al
+//    guardar, salvo en SURA), así que este filtro es lo que los separa del cliente (en el «ORLANT nuevo», el
+//    suyo: _monitoreoNuevo, orlant-nuevo.js). Por eso `extras` sale por una lista cerrada
+//    (EXTRAS_PARA_CLIENTE): un campo nuevo queda oculto hasta que alguien lo agregue ahí a
+//    propósito. El telefono ya no llegaba (Fase 151).
 //  - En las campañas con asesorOcultoCliente (registro de clientes: Aurora y HLM),
 //    tampoco el nombre del asesor en ninguna respuesta: se cambia por "Asesor 1, 2..."
 //    (orden alfabetico del nombre real dentro de cada respuesta), asi los conteos por
@@ -32,6 +36,10 @@ function seudonimos(nombres) {
   return (n) => porClave.get(clave(n)) || '';
 }
 
+// Campos propios de la plantilla (calidad-campos.js) que sí ve el cliente: los que pinta su detalle del monitoreo
+// (caDetalleHtml, calidad-analisis.js). Nunca un texto libre del equipo ni la cédula (aunque vaya enmascarada, Fase 322).
+const EXTRAS_PARA_CLIENTE = ['placa', 'tipoLlamada', 'idAgente'];
+
 // Lista de monitoreos (ya sin telefono) para una cuenta de cliente.
 function monitoreosParaCliente(lista, ocultarAsesor) {
   const alias = ocultarAsesor ? seudonimos(lista.map((m) => m.asesor)) : null;
@@ -41,14 +49,11 @@ function monitoreosParaCliente(lista, ocultarAsesor) {
     delete out.evaluadorUserId;
     delete out.observaciones;
     if (out.extras && typeof out.extras === 'object') {
-      out.extras = { ...out.extras };
-      delete out.extras.motivo;
-      // Fase 322 (SURA): ni la cedula (aunque vaya enmascarada) ni los textos libres del equipo.
-      for (const k of ['cedula', 'motivoTexto', 'estrategia', 'causa']) delete out.extras[k];
+      out.extras = Object.fromEntries(EXTRAS_PARA_CLIENTE.filter((k) => m.extras[k] !== undefined).map((k) => [k, m.extras[k]]));
     }
     if (alias) { out.asesor = alias(m.asesor); out.asesorUserId = null; }
     return out;
   });
 }
 
-module.exports = { esCuentaCliente, ocultaAsesores, seudonimos, monitoreosParaCliente };
+module.exports = { esCuentaCliente, ocultaAsesores, seudonimos, monitoreosParaCliente, EXTRAS_PARA_CLIENTE };

@@ -4,8 +4,8 @@
 //  - Aurora y HLM (asesorOcultoCliente): ningun nombre de asesor en Calidad,
 //    Tipificacion, Salida, Agendas por usuaria ni el resumen de Calidad ("Asesor N");
 //  - ORLANT y Mobilize siguen viendo los nombres como hoy.
-// Y las observaciones NUEVAS de los monitoreos pasan por la revision de datos de
-// pacientes de Errores. Asesores, evaluadores y textos INVENTADOS.
+// Desde el 16/12/2026 las observaciones solo se revisan al guardar en SURA (ver
+// calidad-observaciones-documento-16dic). Asesores, evaluadores y textos INVENTADOS.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -134,28 +134,4 @@ test('Agendas de Aurora: el cliente ve el nombre real (Fase 317, opcion por modu
   assert.ok(!agC.body.filas.some((f) => /^Asesor \d+$/.test(f.asesora)));
   const reC = (await request(app).get('/api/calidad/calidad-resumen/mensual' + q).set(H(c))).body;
   assert.ok(!JSON.stringify(reC).includes('Asesora Resumen Inventada'));
-});
-
-test('observaciones nuevas con un documento o telefono: se rechazan al crear, editar y en la carga masiva', async () => {
-  const admin = await tokenFor('admin', MASTER_PASSWORD);
-  const answers = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), 'SI']));
-  const base = { campana: 'ORLANT', asesor: 'Asesor Inventado', fecha: MES + '-15', answers };
-  const malo = await request(app).post('/api/monitoreos').set(H(admin)).send({ ...base, observaciones: 'Paciente con cédula 1036555777' });
-  assert.equal(malo.status, 400); assert.match(malo.body.error, /datos de pacientes/);
-  const bueno = await request(app).post('/api/monitoreos').set(H(admin)).send({ ...base, observaciones: 'Saludo correcto.' });
-  assert.equal(bueno.status, 201, JSON.stringify(bueno.body));
-  const ed = await request(app).put('/api/monitoreos/' + bueno.body.id).set(H(admin)).send({ observaciones: 'Llamar al 300 123 4567' });
-  assert.equal(ed.status, 400);
-  // Lo ya guardado no se vuelve a revisar al editar otra cosa.
-  const viejo = monitoreo('ORLANT', 'Asesor Inventado', { observaciones: 'Texto viejo 1036555777', answers: JSON.stringify(answers) });
-  const ed2 = await request(app).put('/api/monitoreos/' + viejo).set(H(admin)).send({ codificacion: 'COD' });
-  assert.notEqual(ed2.status, 400, JSON.stringify(ed2.body));
-  const bulk = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: 'ORLANT', filas: [
-    { asesor: 'Asesor Inventado', fecha: MES + '-16', canal: 'LLAMADA', answers, observaciones: 'Doc 1036 555 777' },
-    { asesor: 'Asesor Inventado', fecha: MES + '-16', canal: 'LLAMADA', answers, observaciones: 'Bien.' },
-  ] });
-  assert.equal(bulk.status, 201, JSON.stringify(bulk.body));
-  assert.equal(bulk.body.insertadas, 1);
-  assert.equal(bulk.body.omitidas, 1);
-  assert.ok((bulk.body.avisos || []).some((a) => /dato de paciente/.test(a)), JSON.stringify(bulk.body));
 });

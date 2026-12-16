@@ -24,7 +24,7 @@ test('el mensaje dice el campo y el numero rechazado', () => {
   assert.match(m, /datos de pacientes/);
 });
 
-test('Errores y monitoreos: la fecha con guiones se guarda; en monitoreos el documento se rechaza con el numero en el mensaje', async () => {
+test('Errores y monitoreos: la fecha con guiones se guarda; en ORLANT el documento se guarda y el plan de accion de Errores lo rechaza con el numero en el mensaje', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const ok = await request(app).post('/api/calidad/errores').set(H(admin)).send({ campana: 'CLINICA AURORA', mes: '2026-10', asesor: 'Asesora Inventada', observacion: 'Cita del 15-10-2026 en la sede equivocada' });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
@@ -32,7 +32,9 @@ test('Errores y monitoreos: la fecha con guiones se guarda; en monitoreos el doc
   const answers = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [String(i + 1), 'SI']));
   const base = { campana: 'ORLANT', asesor: 'Asesor Inventado', fecha: '2026-10-15', answers };
   assert.equal((await request(app).post('/api/monitoreos').set(H(admin)).send({ ...base, observaciones: 'Llamada del 2026-10-15 10:30, bien.' })).status, 201);
-  const m = await request(app).post('/api/monitoreos').set(H(admin)).send({ ...base, observaciones: 'Llamar al 3001234567' });
-  assert.equal(m.status, 400);
-  assert.match(m.body.error, /^La observación tiene «3001234567»/);
+  // 16/12/2026: en los monitoreos de ORLANT tambien se guarda; SURA lo sigue rechazando (ver calidad-observaciones-documento-16dic).
+  assert.equal((await request(app).post('/api/monitoreos').set(H(admin)).send({ ...base, observaciones: 'Llamar al 3001234567' })).status, 201);
+  const plan = await request(app).put('/api/calidad/errores/plan').set(H(admin)).send({ campana: 'CLINICA AURORA', mes: '2026-10', texto: 'Llamar al 3001234567' });
+  assert.equal(plan.status, 400, JSON.stringify(plan.body));
+  assert.match(plan.body.error, /^El plan de acción tiene «3001234567»/);
 });

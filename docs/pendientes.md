@@ -7,6 +7,15 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Tablero, pestaña Calidad: «Exportar › Excel» sale vacío en MOBILIZE, Aurora y HLM (anotado el 16/12/2026)
+
+- **Qué pasa:** en esas campañas la pestaña Calidad solo tiene el panel de monitoreos (`calidad_monitoreos_panel`), que no
+  se exporta a propósito desde la Fase 256 (nombre del asesor con su nota). El libro queda sin hojas y sale el aviso «No se
+  pudo exportar: Workbook is empty.», en inglés. ORLANT sí exporta (tiene `calidad_kpis`: conteos y promedios).
+- **Ya pasaba antes** del cambio de Calidad del 16/12 (v1.366.0, que no toca el navegador); se vio en su revisión visual.
+- **No se toca por ahora** (usuario, 16/12). Prioridad baja. Se cierra con una hoja «Aviso» como la de Errores
+  (`errores_panel`) o un mensaje en español; decidir si el cliente debe poder exportar algo de Calidad en esas campañas.
+
 ## Malla de turnos: «no deja hacer scroll ni salir» (reporte del 15/12/2026, reproducido con el rol Calidad)
 
 - **Reporte (usuario, 15/12):** en producción, la Malla no deja hacer scroll y no deja salir del módulo.
