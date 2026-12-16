@@ -24,7 +24,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   - qué aparato y navegador, sobre todo si es iPhone con Safari;
   - qué hizo antes: abrió un día, guardó, Esc…;
   - si se puede, un video o una captura.
-- **Mejora candidata (sin causa confirmada):** dejar la X del módulo siempre visible, fija arriba, mientras se hace scroll.
+- **Hecho (v1.363.1, 15/12):** en el celular la X del módulo queda fija arriba mientras se hace scroll. La causa de «no deja
+  hacer scroll» sigue sin confirmar.
 
 ## Calidad: plantillas nuevas de Aurora y HLM Castilla (importadas el 15/12/2026)
 

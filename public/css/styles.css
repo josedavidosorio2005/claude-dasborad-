@@ -2725,6 +2725,14 @@ div.ca-bar-fila{cursor:default}
 .ml-tabla,.vis-tabla{min-width:0;table-layout:auto}
 .modal-malla .tk-cerrar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:var(--r-md);background:transparent;color:var(--c-text-2);font-size:var(--fs-h2);line-height:1;cursor:pointer}
 .modal-malla .tk-cerrar:hover{background:var(--c-border-soft);color:var(--c-text)}
+/* 15/12 (pedido del usuario): en el celular la X del módulo queda fija arriba mientras se hace scroll y no se va con el
+   calendario. `fixed` y no `sticky`: un sticky se pega debajo del padding del contenedor con scroll (quedaba 20 px más
+   abajo); la ventana de la Malla ocupa toda la pantalla desde (0,0), así que `fixed` la deja justo donde estaba. Fondo
+   propio para leerse encima del calendario; el panel de un día (<dialog>) la sigue tapando. Solo #modal-malla: «Mi malla»
+   usa la misma clase pero no llega a los bordes, y ahí `fixed` sacaba la X de la ventana. */
+@media (max-width:600px){
+  #modal-malla .tk-cerrar{position:fixed;top:10px;right:10px;z-index:var(--z-sticky-header);background:var(--c-surface);box-shadow:var(--shadow-md)}
+}
 @media (max-width:600px){
   .modal-malla{padding:22px 12px}
   .ml-tabla th,.ml-tabla td{padding:6px 3px}

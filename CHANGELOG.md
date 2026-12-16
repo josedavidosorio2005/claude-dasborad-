@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.363.1 — 15/12/2026
+
+- **Malla de turnos en el celular:** la X para cerrar el módulo queda fija arriba mientras se baja por el calendario; ya
+  no hay que volver hasta el principio para salir.
+
 ## 1.363.0 — 15/12/2026
 
 - **MOBILIZE y Hospital La María: los meses se eligen con botones dentro de cada pestaña**, igual que en ORLANT y Clínica
