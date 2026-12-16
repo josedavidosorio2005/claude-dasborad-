@@ -668,8 +668,11 @@ asumir en qué quedó una fase anterior.
   Edwin, 07/12/2026, `docs/plan-gh-sistemas-desde-cero.md`). Lo genera
   `scripts/gestion-humana/generar-inventario.js` en `public/gestion-humana/`
   (no se edita a mano) y guarda en el servidor (`inv_estado`). **El HTML manda
-  también en las reglas**, sobre las decisiones viejas 16, 18, 19 y 20; lo único
-  que se agrega es una confirmación antes de «Restaurar» y de «Reemplazar todo».
+  también en las reglas**, sobre las decisiones viejas 16, 18, 19 y 20. Lo que se
+  agrega: una confirmación antes de «Restaurar» y de «Reemplazar todo» y, por
+  pedido de Edwin (16/12/2026, v1.367.0), «Motivo / novedad», «Fecha de retiro» y
+  «Adicionales» opcionales en «Ubicación» (Sede y Departamento siguen
+  obligatorios; lo aplica el generador con `UBICACION_OPCIONAL`).
   Su HTML trae datos reales (`SEED_RAW`): no entra al repo, no se imprime y no
   se copia. Sigue «cada elemento por separado, sin "equipo de mesa"» (18/11 y
   27/11): su HTML hace lo mismo.
