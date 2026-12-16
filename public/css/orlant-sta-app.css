@@ -231,3 +231,6 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
    Nunca más ancho que la tarjeta; en escritorio no cambia (ya cabían). */
 .filtros-gr>.f{min-width:0;max-width:100%}
 .filtros-gr .inp{max-width:100%}
+/* 16/12/2026: «Retirar autorizaciones» (solo el administrador) */
+.sta-retirar-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0}
+@media(max-width:820px){.sta-retirar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -7,6 +7,8 @@
 //    «Gráficas» de Edwin, solo lectura, con los casos recortados: ver estadoCliente).
 //  - Nadie más (403).
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const db = require('../db');
 const { requireActor, campaignAccess, isFullAdmin } = require('../auth');
@@ -56,7 +58,8 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
   // si no se puede (rev viejo, de otro arranque o demasiados cambios), el estado completo, como siempre.
   if (esGestor(req.actor)) {
     const parcial = req.query.desde !== undefined ? STA.estadoSupervisorDesde(db, req.query.desde, req.query.epoca) : null;
-    return res.json(Object.assign({ vista: 'supervisor' }, parcial || STA.estadoSupervisor(db)));
+    // 16/12/2026: «Retirar autorizaciones» solo lo ve y lo usa el administrador completo.
+    return res.json(Object.assign({ vista: 'supervisor', puedeRetirar: isFullAdmin(req.actor) }, parcial || STA.estadoSupervisor(db)));
   }
   if (esAsesorSta(req.actor)) return res.json(Object.assign({ vista: 'asesor', yo: { id: Number(req.actor.id), nombre: req.actor.nombre || '' } }, STA.estadoAsesor(db, req.actor.id)));
   return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
@@ -77,14 +80,14 @@ router.get(BASE + '/resumen', requireActor, h((req, res) => {
 router.post(BASE + '/cargas', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.cargar(db, { archivo: b.archivo, filas: b.filas, columnas: b.columnas, archivoB64: b.archivoB64, por: actorLabel(req.actor) });
-  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número`);
+  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.retirados ? `, ${r.retirados} retirados (no entraron)` : ''));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026): «Actualizar estado» (Numero Autorizacion + Estado), solo casos existentes.
 router.post(BASE + '/estados', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.actualizarEstados(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor) });
-  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen`);
+  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen` + (r.retirados ? `, ${r.retirados} retirados (sin cambio)` : ''));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. dryRun = revisar sin escribir.
@@ -155,9 +158,10 @@ router.get(BASE + '/casos/:numero/gestiones', requireActor, h((req, res) => {
   if (!numero || numero.length > 80) return res.status(400).json({ error: 'Número de autorización inválido' });
   if (!esGestor(req.actor)) {
     if (!esAsesorSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
-    const r = db.prepare('SELECT agenteId FROM sta_casos WHERE campana = ? AND numero = ?').get(STA.CAMPANA, numero);
+    const r = db.prepare('SELECT agenteId FROM sta_casos WHERE campana = ? AND numero = ? AND retiroId IS NULL').get(STA.CAMPANA, numero);
     if (!r || Number(r.agenteId) !== Number(req.actor.id)) return res.status(403).json({ error: 'Este caso no está en tu bandeja' });
   }
+  if (STA.estaRetirado(db, numero)) return res.status(404).json({ error: 'Ese caso fue retirado de la STA' }); // 16/12/2026
   res.json({ numero, gestiones: STA.gestionesDe(db, numero) });
 }));
 // Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones (fecha y hora, codificación, asesora) para el
@@ -167,6 +171,46 @@ router.get(BASE + '/gestiones', requireActor, soloGestor, h((req, res) => {
 }));
 router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req, res) => {
   res.json(STA.avisoRellamada(db, req.actor.id, req.params.numero, (req.body || {}).accion));
+}));
+
+// ── Retirar autorizaciones (pedido de Edwin, 16/12/2026) ── ver STA.retirar.
+// Retirar y devolver: solo el administrador completo. La lista la lee también el supervisor: la app la usa para quitar
+// los números retirados del Excel original de una carga antes de descargarlo.
+const soloAdmin = (req, res, next) => (isFullAdmin(req.actor) ? next() : res.status(403).json({ error: 'Solo el administrador puede retirar autorizaciones' }));
+// Respaldo completo de la base justo antes de retirar (como data/antes-de-borrar/ de la Fase W10), con la copia en línea
+// de SQLite (no detiene el servidor). Si falla, no se retira nada. Las pruebas lo cambian por uno de mentira.
+router.respaldar = async function respaldar() {
+  const dir = path.join(path.dirname(db.DB_PATH), 'antes-de-retirar-sta');
+  fs.mkdirSync(dir, { recursive: true });
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const nombre = `inconexion-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z.db`;
+  await db.backup(path.join(dir, nombre));
+  return nombre;
+};
+const resumenRetiro = (r) => `${r.aRetirar} casos (${r.porParte.sinAsignar} sin asignar, ${r.porParte.asignadoPendiente} asignados pendientes, ${r.porParte.gestionado} gestionados, ${r.porParte.fuera} fuera de gestión)`
+  + `${r.conservados ? `, ${r.conservados} gestionados conservados` : ''}${r.yaRetirados ? `, ${r.yaRetirados} ya retirados` : ''}${r.noExisten ? `, ${r.noExisten} no existen` : ''} · STA ${r.totalAntes} → ${r.totalDespues}`;
+router.get(BASE + '/retiros', requireActor, soloGestor, h((req, res) => {
+  res.json({ retiros: STA.retiros(db), numeros: STA.numerosRetirados(db), puedeRetirar: isFullAdmin(req.actor) });
+}));
+router.post(BASE + '/retiros', requireActor, soloAdmin, h(async (req, res) => {
+  const b = req.body || {};
+  const datos = { archivo: b.archivo, numeros: b.numeros, motivo: b.motivo, conservarGestionados: b.conservarGestionados === true, por: actorLabel(req.actor) };
+  const revision = STA.retirar(db, Object.assign({ dryRun: true }, datos));
+  if (b.dryRun === true || !revision.aRetirar) return res.json(revision);
+  if (typeof b.motivo !== 'string' || !b.motivo.trim()) return res.status(400).json({ error: 'Escribe el motivo del retiro' });
+  let respaldo;
+  try { respaldo = await router.respaldar(); } catch (e) {
+    console.error('[sta] respaldo antes de retirar falló:', e && e.message);
+    return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se retiró nada' });
+  }
+  const r = STA.retirar(db, Object.assign({ dryRun: false, respaldo }, datos));
+  if (r.retiroId) log(req, 'STA_RETIRAR', `${STA.CAMPANA} · retiro ${r.retiroId}: ${resumenRetiro(r)} · respaldo ${respaldo}`);
+  res.json(Object.assign({ respaldo }, r));
+}));
+router.post(BASE + '/retiros/:id/devolver', requireActor, soloAdmin, h((req, res) => {
+  const r = STA.devolverRetiro(db, { retiroId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
+  if (!r.dryRun) log(req, 'STA_RETIRO_DEVOLVER', `${STA.CAMPANA} · retiro ${r.retiroId}: ${r.aDevolver} casos volvieron · STA ${r.totalAntes} → ${r.totalDespues}`);
+  res.json(r);
 }));
 
 module.exports = router;

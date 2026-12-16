@@ -27185,3 +27185,38 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Prueba:** `server/tests/rol-gh-selector.test.js` (3): el selector tiene exactamente los roles de `ROLES`
   (`server/validation.js`) y de `ALL_ROLES`; editar una cuenta de Gestión humana con el cuerpo del formulario guarda el
   nombre y conserva el rol; con el rol vacío responde 400 sin cambiar nada. Datos sintéticos.
+
+## Gestión STA: «Retirar autorizaciones» (v1.364.0, 16/12/2026)
+
+- **Pedido (Edwin, 16/12/2026):** sacar de la STA 2.834 autorizaciones que no debían estar, incluidas las ya gestionadas
+  (su opción A). La STA pasa de 12.779 casos a 9.945.
+- **Marca reversible, sin borrar:** `sta_casos.retiroId` (NULL = activo) apunta a `sta_retiros` (quién, cuándo, archivo, motivo,
+  si conservó los gestionados, cuántos, respaldo y si se devolvió). `sta_gestiones` no se toca. La columna y la tabla se
+  crean solas al arrancar (`asegurarRetiros`).
+- **Rutas:**
+  - `POST /api/orlant/sta/retiros` y `POST /api/orlant/sta/retiros/:id/devolver`: solo el administrador completo, las dos con
+    `dryRun` (revisar sin escribir);
+  - `GET /api/orlant/sta/retiros`: también el supervisor de ORLANT, porque la app quita esos números del Excel original de una
+    carga antes de descargarlo.
+- **Respaldo:** retirar hace antes una copia completa de la base (`db.backup`) en `data/antes-de-retirar-sta/`. Si falla, no se
+  retira nada.
+- **Qué pasa con un caso retirado:**
+  - no sale en disponibles, bandejas, Gestionados, gráficas, tablero del cliente, Historial de cargas («N retirados» aparte)
+    ni en ningún Excel;
+  - no se puede codificar, asignar, devolver, pasar ni regresar;
+  - una carga, «Actualizar estado» o el histórico no lo vuelven a meter ni lo cambian (lo cuentan aparte);
+  - eliminar la base por la que entró no lo borra.
+- **«Devolver»:** quita la marca y el caso queda como estaba, con su asesora, su gestión y su lugar en la lista.
+- **Pantallas ya abiertas** (revisadas antes del PR; las cuatro eran fallas del primer borrador):
+  - la bandeja de la asesora se repinta sola (lectura de cada 20 s) si sus casos cambiaron, sin perder el desplazamiento;
+  - los Excel del supervisor releen los cambios antes de armarse;
+  - «Devolver» pide la lectura completa, porque con la parcial los casos volvían al final de la lista;
+  - el Excel de una carga se limpia por número: las bases son acumuladas y traen casos que entraron con otra.
+- **Pruebas:** `server/tests/sta-retirar-autorizaciones.test.js` (14). Corre la app publicada completa, con un DOM mínimo, contra
+  la ruta real. Una prueba guardiana falla si una consulta de `sta_casos` no excluye los retirados. Se comprobó quitando 8
+  arreglos, uno por uno: las 8 fallas se detectan. Datos inventados.
+- **Revisión visual local** (Playwright, base temporal, 900 casos inventados): escritorio claro y oscuro, 768 y 375 px, sin
+  desbordes ni errores de consola. Retiro de 247 casos: 900 → 653, la bandeja abierta pasó de 47 a 22 sola, los Excel del
+  supervisor salieron con 653 filas y 0 retirados, y al devolver volvió a 900.
+- El HTML de Edwin (`docs/orlant/sta/Gestion_STA.html`) no cambió: todo sale de `scripts/orlant/generar-sta.js`.
+- **Falta:** en producción, «Revisar» (2.834), retirar y comprobar las cifras.

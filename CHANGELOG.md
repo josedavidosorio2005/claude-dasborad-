@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.364.0 — 16/12/2026
+
+- **Gestión STA de ORLANT: el administrador ya puede retirar autorizaciones que no debían estar en la base.** En «Cargar
+  base» hay una tarjeta nueva, «Retirar autorizaciones», que solo ve el administrador. Se sube un Excel con la columna
+  «Numero Autorizacion» y la plataforma primero lo revisa, sin cambiar nada: dice cuántos casos saldrían (sin asignar, en
+  la bandeja de las asesoras y ya gestionados) y con cuántos quedaría la STA.
+  - Al confirmar, esos casos salen de toda la plataforma: los disponibles, las bandejas, Gestionados, las gráficas, el
+    tablero del cliente y los Excel. Si vuelven a venir en una base nueva, no entran.
+  - No se borra nada. Antes se hace un respaldo completo, queda escrito quién los retiró y por qué, y con «Devolver»
+    regresan tal como estaban, con su asesora y su codificación.
+  - Se puede pedir que se conserven los que ya están gestionados.
+  - «Historial de cargas» muestra cuántos retirados tiene cada base.
+
 ## 1.363.4 — 16/12/2026
 
 - **Ya se puede elegir el rol «Gestión humana» al crear o editar un usuario.** Faltaba en la lista de roles del
