@@ -63,14 +63,14 @@ test('el cliente recibe los monitoreos de su campaña sin telefono (para el pane
   assert.ok(pl.body.some((p) => p.campana === 'MOBILIZE'), 'el cliente ve la plantilla (items y diccionario)');
 });
 
-test('navegador: el tipo nuevo esta en las listas cerradas y no se exporta (nombres + notas)', () => {
+test('navegador: el tipo nuevo esta en las listas cerradas y se exporta con su propia lista cerrada (16/12)', () => {
   const pub = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', f), 'utf8');
   assert.match(pub('mes-global-logic.js'), /GD_TIPOS_SIGUEN_MESES = \[[^\]]*'calidad_monitoreos_panel'/);
   assert.match(pub('mes-global-logic.js'), /GD_TIPOS_AUTONOMOS = \[[^\]]*'calidad_monitoreos_panel'/);
   assert.match(pub('dashboard-export-tipos.js'), /'calidad_monitoreos_panel'/);
   const gd = pub('dashboard-generic.js');
   assert.match(gd, /if\(p\.tipo === 'calidad_monitoreos_panel'\)\{ _cmpRender\(p, i\); return; \}/);
-  assert.match(gd, /if\(p\.tipo === 'calidad_monitoreos_panel'\)\{ continue; \}/);
+  assert.ok(gd.includes('out = out.concat(_cmpHojasExport(p.campana));'), 'ver calidad-excel-16dic.test.js');
   assert.ok(pub('calidad-panel.js').includes('_gdMeses().slice()'), 'sigue a MESES (Fase 274: los meses marcados)');
   assert.match(pub('calidad-panel.js'), /asesorVisibleCliente/, 'respeta la regla de nombres para el cliente');
 });

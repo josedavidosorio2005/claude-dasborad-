@@ -68,15 +68,6 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
   útil llevar el histórico de los compromisos de cada asesor. Vamos a definir cómo se cargarían, quién los vería y cómo sería el
   seguimiento mes a mes. Te contamos cuando tengamos la propuesta.»
 
-## Tablero, pestaña Calidad: «Exportar › Excel» sale vacío en MOBILIZE, Aurora y HLM (anotado el 16/12/2026)
-
-- **Qué pasa:** en esas campañas la pestaña Calidad solo tiene el panel de monitoreos (`calidad_monitoreos_panel`), que no
-  se exporta a propósito desde la Fase 256 (nombre del asesor con su nota). El libro queda sin hojas y sale el aviso «No se
-  pudo exportar: Workbook is empty.», en inglés. ORLANT sí exporta (tiene `calidad_kpis`: conteos y promedios).
-- **Ya pasaba antes** del cambio de Calidad del 16/12 (v1.366.0, que no toca el navegador); se vio en su revisión visual.
-- **No se toca por ahora** (usuario, 16/12). Prioridad baja. Se cierra con una hoja «Aviso» como la de Errores
-  (`errores_panel`) o un mensaje en español; decidir si el cliente debe poder exportar algo de Calidad en esas campañas.
-
 ## Malla de turnos: «no deja hacer scroll ni salir» (reporte del 15/12/2026, reproducido con el rol Calidad)
 
 - **Reporte (usuario, 15/12):** en producción, la Malla no deja hacer scroll y no deja salir del módulo.
@@ -1474,9 +1465,6 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
 - **Opcional (del hallazgo #7): `agendasOpciones` en una sola pasada** en vez de 6 `DISTINCT`
   — Prioridad BAJA. Con el precalentado ya no se nota al abrir; solo acortaría el precalentado
   y la primera consulta después de cada carga de datos. Espera tu OK.
-
-- **Calidad, Exportar a Excel:** la sección «Resultado de los monitoreos» del dashboard queda fuera (nombres y notas, mismo criterio
-  que la Fase 130).
 
 - **ESLint** (hallazgo H5 de la revisión del 03/11) — decisión del usuario
   del 04/11: **esperar** (opción c). Todas las versiones de ESLint (también

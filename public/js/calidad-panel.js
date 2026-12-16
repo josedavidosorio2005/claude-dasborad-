@@ -146,6 +146,7 @@ function _cmpRender(p, i) {
   var fallas = v.monitoreos.filter(function (m) { return _caTieneNo(m); }).sort(function (a, b) { return String(b.fecha || '').localeCompare(String(a.fecha || '')) || b.id - a.id; });
   // Fase 338 (reunion con Edwin, 11/11): 10 filas, las mas recientes primero (fecha y, el mismo dia,
   // el ultimo guardado); «Ver más» despliega todas y «Ver menos» las recoge. El total, en el titulo.
+  _cmpCtx[camp].vista = { v: v, fallas: fallas }; // 16/12/2026: lo dibujado, para Exportar
   var CMP_LIMITE = 10;
   var verTodas = !!_cmpVerTodas[camp];
   // Fase 352 (B): columna «Observación» con un boton, solo si alguna fila la trae (el cliente nunca la recibe).
@@ -170,6 +171,40 @@ function _cmpRender(p, i) {
     '<div class="cmp-duo">' + porMes + torta + '</div>' +
     '<div class="cmp-duo">' + tabla + items + '</div>' + nota + llamadas;
   _cmpGraficas(v, i, ve);
+}
+
+// 16/12/2026: Exportar (Excel y PDF) lo que se ve en el panel, con sus mismos filtros. Columnas en LISTA CERRADA: el archivo
+// se puede reenviar, así que nunca lleva, para nadie, lo que el cliente no recibe (observación, motivo escrito y causa,
+// evaluador, código de gestión, teléfono). Los nombres de asesor, solo si quien exporta los ve en pantalla (_cmpVeAsesores).
+function _cmpHojasExport(camp) {
+  var c = _cmpCtx[camp], vista = c && c.vista;
+  if (!vista || !vista.v.total) return [{ titulo: 'Calidad', tipo: 'aviso', filas: [], mensaje: 'Sin monitoreos de Calidad para el filtro actual.' }];
+  var v = vista.v, k = v.kpis, ve = c.ve, st = _cmpFiltro[camp];
+  var r1 = function (n) { return n === null || n === undefined || isNaN(n) ? '' : Math.round(n * 10) / 10; };
+  var hojas = [], hoja = function (titulo, filas) { if (filas.length) hojas.push({ titulo: titulo, tipo: 'tabla', filas: filas }); };
+  var resumen = { 'Meses': ceMesFiltroDesc(st.meses) };
+  if (ve) resumen['Asesores elegidos'] = st.asesores === null ? 'Todos' : st.asesores.map(_cmpNombre).join(', ');
+  resumen['Plantilla'] = c.pl ? c.pl.nombre : '';
+  resumen['Monitoreos calificados'] = k.total;
+  resumen['Promedio general (%)'] = r1(k.promedio);
+  resumen['Clasificación'] = k.clase.t;
+  resumen[k.criticoLabel] = k.critico;
+  resumen['Asesores evaluados'] = k.asesores;
+  hoja('Calidad - Resumen', [resumen]);
+  hoja('Calidad - Por mes', v.porMes.map(function (m) { return { 'Mes': m.label, 'Monitoreos': m.monitoreos, 'Calificación definitiva (%)': r1(m.avg), 'Clasificación': m.clase.t }; }));
+  hoja('Calidad - Clasificación', v.torta.map(function (t) { return { 'Clasificación': t.t, 'Rango': t.rango, 'Monitoreos': t.n, '% del total': r1(t.pct) }; }));
+  if (ve) hoja('Calidad - Por asesor', v.porAsesor.map(function (a, n) {
+    var f = { '#': n + 1, 'Asesor': _cmpNombre(a.name), 'Monitoreos': a.cnt, 'Calificación definitiva (%)': r1(a.avg), 'Clasificación': a.clase.t };
+    f[v.columnaFinal] = a.final; return f;
+  }));
+  hoja('Calidad - Ítems afectados', v.items.map(function (x) { return { 'Ítem': x.it.n + '. ' + x.it.label, 'Crítico': x.it.critico ? 'Sí' : 'No', 'Veces': x.c, '% de los monitoreos': r1(x.pct) }; }));
+  hoja('Calidad - Llamadas con fallas', vista.fallas.map(function (m) {
+    var f = { 'Fecha': m.fecha || '' };
+    if (ve) f['Asesor'] = _cmpNombre(m.asesor);
+    f['ID llamada'] = String(m.idLlamada || ''); f['Nota (%)'] = r1(Number(m.puntaje)); f['Ítems afectados'] = _cmpMotivo(m, c.pl);
+    return f;
+  }));
+  return hojas;
 }
 
 // Banda de umbrales debajo de la linea por asesor (como las lineas punteadas del HTML).

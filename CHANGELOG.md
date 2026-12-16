@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.370.1 — 16/12/2026
+
+- **Calidad: «Exportar» ya trae lo que se ve en la pestaña.** En MOBILIZE, Clínica Aurora y Hospital La María el Excel salía vacío,
+  con un aviso en inglés. Ahora trae, con los mismos filtros de la pantalla: el resumen, las notas por mes, la clasificación, el
+  resultado por asesor, los ítems más afectados y las llamadas con fallas (todas, no solo las 10 primeras). El PDF trae lo mismo.
+  - Quien no ve los nombres de los asesores en pantalla tampoco los recibe en el archivo.
+  - El archivo nunca lleva la observación, el motivo escrito, la causa, quién evaluó ni el teléfono, para que se pueda compartir.
+
 ## 1.370.0 — 16/12/2026
 
 - **SURA Televentas: el cumplimiento va por ventas (pedido de Edwin).** En Agentes › «Cumplimiento», los asesores salen por
