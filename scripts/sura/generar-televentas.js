@@ -354,6 +354,31 @@ X('d.ids.forEach((id,i)=>{const cp=camp.get(id);if($("cf").value&&cp!==$("cf").v
 X('const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;', 'PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;', 1);
 X('  agFixDB();renderMonths();renderEst();renderIni();refresh();\n  return R;', '  agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR; // 09/12/2026: año con el que quedó dibujado\n  return R;', 1);
 
+// ── 16/12/2026 (pedidos de Edwin): en «Cumplimiento de la meta individual» los asesores van por ventas (pólizas), de
+// mayor a menor, y no por producción (con las mismas ventas, primero el de más producción). En el cuadro de aptos por
+// asesor, los «Contactos» (tipificación con Contacto = 1 en «Códigos», igual que los aptos con APTO = 1) y dos
+// efectividades: ventas ÷ aptos (la de siempre) y ventas ÷ contactos.
+X('  X.sort((a,b)=>(b.pp??b.pv??-1)-(a.pp??a.pv??-1)||b.v-a.v);\n', '  X.sort((a,b)=>b.v-a.v||b.p-a.p||pretty(a.a).localeCompare(pretty(b.a))); // 16/12/2026: por ventas, no por producción\n', 1);
+X('[...X].sort((a,b)=>(b.pp??-1)-(a.pp??-1)||(b.pv??-1)-(a.pv??-1)).map(x=>{const cell=', 'X.map(x=>{const cell=', 1);
+X('Este cuadro no depende del filtro de campaña de arriba. <b>', 'Este cuadro no depende del filtro de campaña de arriba. Van en orden de ventas (pólizas), de mayor a menor. <b>', 1);
+M('👥 Aptos y efectividad por asesor</button>', '👥 Contactos, aptos y efectividad por asesor</button>');
+X('/* ---------- Tipificaciones › aptos y efectividad por asesor ---------- */', '/* ---------- Tipificaciones › contactos, aptos y efectividad por asesor ---------- */', 1);
+X('const T=TIPS(),ap=new Set(T.filter(r=>String(r[5])==="1").map(r=>tipKey(r[1]))),a0=$("ra").value,M={},get=a=>M[a]||(M[a]={a,ap:0,reg:0,v:0});',
+  'const T=TIPS(),con=j=>new Set(T.filter(r=>String(r[j])==="1").map(r=>tipKey(r[1]))),ap=con(5),ct=con(3),a0=$("ra").value,M={},get=a=>M[a]||(M[a]={a,ct:0,ap:0,reg:0,v:0}); // 3 = Contacto, 5 = APTO (TIPH)', 1);
+X('o.reg+=n;if(ap.has(tipKey(res)))o.ap+=n}', 'o.reg+=n;const tk=tipKey(res);if(ap.has(tk))o.ap+=n;if(ct.has(tk))o.ct+=n}', 1);
+X('Object.assign(x,{ef:x.ap?x.v/x.ap*100:0})).sort((a,b)=>b.ef-a.ef||b.v-a.v),P=X.filter(x=>x.ap).map(x=>x.ef);',
+  'Object.assign(x,{ef:x.ap?x.v/x.ap*100:0,ec:x.ct?x.v/x.ct*100:0})).sort((a,b)=>b.ef-a.ef||b.v-a.v),P=X.filter(x=>x.ap).map(x=>x.ef),PC=X.filter(x=>x.ct).map(x=>x.ec);', 1);
+X('({ap:s.ap+x.ap,v:s.v+x.v,reg:s.reg+x.reg}),{ap:0,v:0,reg:0});', '({ct:s.ct+x.ct,ap:s.ap+x.ap,v:s.v+x.v,reg:s.reg+x.reg}),{ct:0,ap:0,v:0,reg:0});', 1);
+X('<h3>👥 Aptos y efectividad por asesor</h3>', '<h3>👥 Contactos, aptos y efectividad por asesor</h3>', 1);
+X('<b>Aptos</b> = registros gestionados con una tipificación marcada APTO = 1 en «Cargar información › Códigos» · <b>Efectividad = ventas ÷ aptos</b>.</div>',
+  '<b>Contactos</b> y <b>Aptos</b> = registros gestionados con una tipificación marcada Contacto = 1 o APTO = 1 en «Cargar información › Códigos» · <b>Efectividad de aptos</b> = ventas ÷ aptos · <b>Efectividad de contacto</b> = ventas ÷ contactos. El orden es por efectividad de aptos.</div>', 1);
+X('<tr><th>Agente</th><th>Aptos</th><th>Ventas (pólizas)</th><th>Efectividad</th></tr>`+\n      X.map(x=>{const c=x.ap?semRank(x.ef,P):"r";',
+  '<tr><th>Agente</th><th>Contactos</th><th>Aptos</th><th>Ventas (pólizas)</th><th>Efectividad de aptos</th><th>Efectividad de contacto</th></tr>`+\n      X.map(x=>{const c=x.ap?semRank(x.ef,P):"r",cc=x.ct?semRank(x.ec,PC):"r";', 1);
+X('</span>${pretty(x.a)}</td><td>${fmt(x.ap)}</td><td><b>${fmt(x.v)}</b></td><td><b class="semt ${c}">${x.ap?efs(x.ef):"—"}</b></td></tr>`}',
+  '</span>${pretty(x.a)}</td><td>${fmt(x.ct)}</td><td>${fmt(x.ap)}</td><td><b>${fmt(x.v)}</b></td><td><b class="semt ${c}">${x.ap?efs(x.ef):"—"}</b></td><td><b class="semt ${cc}">${x.ct?efs(x.ec):"—"}</b></td></tr>`}', 1);
+X('<th>${fmt(S.ap)}</th><th>${fmt(S.v)}</th><th>${efs(S.ap?S.v/S.ap*100:0)}</th></tr></table>`',
+  '<th>${fmt(S.ct)}</th><th>${fmt(S.ap)}</th><th>${fmt(S.v)}</th><th>${S.ap?efs(S.v/S.ap*100):"—"}</th><th>${S.ct?efs(S.v/S.ct*100):"—"}</th></tr></table>`', 1);
+
 {
   // sin imprimir contexto (podria traer datos): solo cual quedo
   const m = js.match(/SEED|save\(\)|idb\(|origPut|origDel|load\(\)|document\.body\.classList/i);
