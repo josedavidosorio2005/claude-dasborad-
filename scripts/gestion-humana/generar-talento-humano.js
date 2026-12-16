@@ -22,6 +22,8 @@
 //     privado por /api/gh/archivos cuando está encendido; si no, siguen en el navegador como antes.
 //   - GH6: salario (> 0) y sede obligatorios con aviso claro en el campo; gráficas y listas que no
 //     fallan con registros viejos sin salario o sede.
+//   - 16/12/2026 (Edwin): «Registrar evento» de Costos de ausentismo busca la persona en los empleados
+//     creados, por nombre o por cédula (th-ausentismo-empleados.js).
 // Corre en un iframe del mismo origen (sus 135 onclick en línea llaman funciones globales: en un
 // Shadow DOM habría que reescribirlos). Falla si un reemplazo no encuentra su texto exacto (el HTML
 // cambió): revisar el reemplazo antes de forzarlo. No imprime datos, solo tamaños.
@@ -130,6 +132,9 @@ for (const k of ['demoData()', 'ausDemo()', 'demoVN()']) {
 if (/onclick="ausCargarDemo\(\)"|let seed=7|correo-ejemplo\.com'|DATOS DE EJEMPLO/.test(js)) throw new Error('quedaron datos o botones de prueba');
 // 6) Pedido de Edwin (09/12/2026): sin el encabezado «InConexion · Gestión Humana» del Panel (repetía el del menú).
 js = una(js, '\n      <div class="eyebrow">InConexion · Gestión Humana</div>', '');
+// 7) Pedido de Edwin (16/12/2026): «Registrar evento» de Costos de ausentismo busca en los empleados creados, por nombre
+//    o por cédula (ver th-ausentismo-empleados.js).
+for (const [antes, despues] of require('./th-ausentismo-empleados').AUSENTISMO_EMPLEADOS) js = una(js, antes, despues);
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>

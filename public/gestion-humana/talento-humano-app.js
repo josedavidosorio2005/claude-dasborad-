@@ -1265,14 +1265,27 @@ function ausForm(id){
   AF=r?{...r}:{id:null,fuente:'Registro manual',fecha:iso(today()),trab:'',ced:'',cargo:'',area:'',tipoT:'',causa:'',sub:'',dias:'',det:'',sal:''};
   const ov=modalX('ovAus');ov.querySelector('h2').textContent=r?'Editar evento de ausentismo':'Registrar evento de ausentismo';drawAF();ov.classList.add('show');
 }
+/* SinCo (Edwin, 16/12/2026): «Registrar evento» busca la persona en los empleados creados, por nombre o por cédula,
+   y llena nombre, cédula y cargo de su ficha; área y tipo de trabajador, de su último evento de ausentismo (si tiene).
+   Causa, diagnóstico, días y salario siguen como antes. */
+const ausMismoNombre=(a,b)=>{const n=s=>String(s??'').split(' ').filter(Boolean).join(' ');return !!n(a)&&n(a).localeCompare(n(b),'es',{sensitivity:'base'})===0};
+const ausDoc=s=>String(s??'').replace(/[^0-9A-Za-z]/g,'').toLowerCase();
+function ausEmp(k,v){const L=DB.filter(e=>k==='ced'?!!ausDoc(v)&&ausDoc(e.numId)===ausDoc(v):ausMismoNombre(e.nombre,v)),A=L.filter(e=>e.estado!=='Retirado');return L.length===1?L[0]:A.length===1?A[0]:null}
+function ausUltimo(e){return AUS.filter(r=>!r.anulado&&(r.ced?!!ausDoc(e.numId)&&ausDoc(r.ced)===ausDoc(e.numId):ausMismoNombre(r.trab,e.nombre))).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0]||null}
+let ausAuto=null;/* área y tipo que puso la búsqueda en ESTE formulario: si se cambia de persona, no se quedan los de la anterior */
+function ausDeEmpleado(e){AF.trab=String(e.nombre??'').trim()||AF.trab;AF.ced=String(e.numId??'').trim()||AF.ced;AF.cargo=String(e.cargo??'').trim()||AF.cargo;
+  if(ausAuto&&ausAuto.af===AF&&AF.area===ausAuto.area&&AF.tipoT===ausAuto.tipoT){AF.area='';AF.tipoT=''}
+  const p=ausUltimo(e);ausAuto=null;if(p&&(p.area||p.tipoT)){if(p.area)AF.area=p.area;if(p.tipoT)AF.tipoT=p.tipoT;ausAuto={af:AF,area:AF.area,tipoT:AF.tipoT}}}
+function ausNombres(){return [...new Set([...DB.map(e=>e.nombre),...ausU('trab')].map(x=>String(x??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))}
+function ausCedulas(){return '<datalist id="dlCed">'+DB.filter(e=>String(e.numId??'').trim()).map(e=>'<option value="'+esc(String(e.numId).trim())+'">'+esc(e.nombre||'')+(e.estado==='Retirado'?' (retirado)':'')+'</option>').join('')+'</datalist>'}
 function drawAF(er={}){
   const ov=$('#ovAus'),dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
   const subs=[...new Set([...(AUS_SUB[AF.causa]||[]),...AUS.filter(r=>r.causa===AF.causa).map(r=>r.sub)])].filter(Boolean);
   const c=AF.fecha&&AF.causa&&AF.dias&&AF.sal?ausCalc(AF):null;
   const fld=(k,l,inp,w)=>`<div class="f ${er[k]?'bad':''}" ${w?'style="grid-column:1/-1"':''}><label>${l} <i>*</i></label>${inp}<div class="hint">${er[k]||''}</div></div>`;
   ov.querySelector('.mb').innerHTML=`<div class="fg" style="grid-template-columns:1fr 1fr">
-    ${fld('trab','Trabajador',`<input id="afTrab" list="dlT" value="${esc(AF.trab)}" placeholder="Nombre completo">${dl('dlT',ausU('trab'))}`)}
-    ${fld('ced','Cédula',`<input id="afCed" value="${esc(AF.ced)}" inputmode="numeric">`)}
+    ${fld('trab','Trabajador',`<input id="afTrab" list="dlT" value="${esc(AF.trab)}" placeholder="Nombre completo">${dl('dlT',ausNombres())}`)}
+    ${fld('ced','Cédula',`<input id="afCed" list="dlCed" value="${esc(AF.ced)}" inputmode="numeric" autocomplete="off">${ausCedulas()}`)}
     ${fld('cargo','Cargo',`<input id="afCargo" list="dlC" value="${esc(AF.cargo)}">${dl('dlC',ausU('cargo'))}`)}
     ${fld('area','Área',`<select id="afArea"><option value="">Seleccione…</option>${[...new Set(['Operativo','Administrativo',...ausU('area')])].map(x=>`<option ${x===AF.area?'selected':''}>${esc(x)}</option>`).join('')}</select>`)}
     ${fld('tipoT','Tipo de trabajador',`<select id="afTipo"><option value="">Seleccione…</option>${[...new Set(['Operativo','Administrativo',...ausU('tipoT')])].map(x=>`<option ${x===AF.tipoT?'selected':''}>${esc(x)}</option>`).join('')}</select>`)}
@@ -1289,9 +1302,11 @@ function drawAF(er={}){
   // días, salario y fecha solo actualizan el cálculo (sin redibujar, para no perder lo que se escribe)
   ['#afDias','#afSal','#afFecha'].forEach(s=>{$(s).oninput=$(s).onchange=()=>{syncAF();if(s==='#afFecha'&&!AF.sal&&AF.fecha){AF.sal=AUSCFG.salAnual[+AF.fecha.slice(0,4)]||'';$('#afSal').value=AF.sal}const c=AF.fecha&&AF.causa&&+AF.dias&&+AF.sal?ausCalc(AF):null;
     $('#afCalc').innerHTML=c?`<div class="vcalc">💰 Salario día <b>${cop(Math.round(c.salDia))}</b> · Empresa asume <b>${nf(c.dA)} días</b> al ${Math.round(c.pA*100)}% = <b>${cop(c.cA)}</b> · EPS/ARL <b>${nf(c.dS)} días</b> al ${Math.round(c.pS*100)}% = <b>${cop(c.cS)}</b> · Total <b>${cop(c.cT)}</b></div>`:''}});
-  ['#afTrab','#afCausa'].forEach(s=>{$(s).onchange=()=>{const foco=document.activeElement&&document.activeElement.id;syncAF();
-    if(s==='#afTrab'){const p=AUS.filter(r=>r.trab.toLowerCase()===AF.trab.toLowerCase()).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];if(p){['ced','cargo','area','tipoT'].forEach(k=>{if(!AF[k]&&p[k])AF[k]=p[k]});if(!AF.sal)AF.sal=p.sal}}
-    if((s==='#afFecha'||s==='#afTrab')&&!AF.sal&&AF.fecha)AF.sal=AUSCFG.salAnual[+AF.fecha.slice(0,4)]||'';
+  ['#afTrab','#afCed','#afCausa'].forEach(s=>{$(s).onchange=()=>{const foco=document.activeElement&&document.activeElement.id;syncAF();
+    /* SinCo (Edwin, 16/12/2026): primero en los empleados creados, por nombre o por cédula. */
+    const emp=s==='#afCausa'?null:ausEmp(s==='#afCed'?'ced':'trab',s==='#afCed'?AF.ced:AF.trab);if(emp)ausDeEmpleado(emp);else if(s==='#afCed')return;
+    if(s==='#afTrab'||s==='#afCed'){const p=AUS.filter(r=>r.trab.toLowerCase()===AF.trab.toLowerCase()).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];if(p){['ced','cargo','area','tipoT'].forEach(k=>{if(!AF[k]&&p[k])AF[k]=p[k]});if(!AF.sal)AF.sal=p.sal}}
+    if((s==='#afFecha'||s==='#afTrab'||s==='#afCed')&&!AF.sal&&AF.fecha)AF.sal=AUSCFG.salAnual[+AF.fecha.slice(0,4)]||'';
     if(s==='#afCausa'&&(AUS_SUB[AF.causa]||[]).length===1)AF.sub=AUS_SUB[AF.causa][0];
     drawAF();if(foco&&$('#'+foco))$('#'+foco).focus()}});
 }
