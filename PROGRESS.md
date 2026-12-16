@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.365.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.365.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Malla de turnos, una cuenta limitada a «Equipo Calidad» (v1.365.0, 16/12; pedido del usuario):** permiso
   `mallaSoloCalidad` de la cuenta, no del rol (casilla en «Editar usuario», solo para ADMIN). Solo quita acceso: ninguna
@@ -18,7 +18,8 @@ narrativo de cada fase, fase por fase, vive en
   administrador completo. Marca reversible (`sta_casos.retiroId` → `sta_retiros`): no se borra nada, el caso sale de todas las
   lecturas y Excel, no se gestiona, no vuelve a entrar con una carga y «Devolver» lo deja igual. «Revisar» no escribe; antes
   de retirar se hace un respaldo completo en `data/antes-de-retirar-sta/`. `sta-retirar-autorizaciones.test.js` falla si una
-  consulta nueva de `sta_casos` no excluye los retirados. En producción falta retirar las 2.834 de Edwin (12.779 → 9.945).
+  consulta nueva de `sta_casos` no excluye los retirados. **Hecho en producción el 16/12 a las 12:07:** las 2.834 de Edwin,
+  12.779 → 9.945 (retiro 1; se puede devolver completo).
 - **Aviso de versión nueva abajo (v1.363.3, 16/12; pedido del usuario):** arriba tapaba la X de la Malla. En producción
   medía 66 px en escritorio y 127 px a 375 px. Ahora va fijo abajo:
   - `version-nueva.js` deja su alto real en `--version-nueva-alto`, con la clase `version-nueva-visible` en `<html>`, y lo
@@ -1156,6 +1157,7 @@ mismo orden):
 - El selector de rol de «Crear / Editar usuario» trae GESTION_HUMANA (antes «Rol invalido» al editar una cuenta de ese rol) (v1.363.4).
 - Gestión STA: «Retirar autorizaciones» con una marca reversible, solo el administrador (v1.364.0).
 - Malla de turnos: una cuenta (id 40) limitada a «Equipo Calidad», por usuario y no por rol (v1.365.0).
+- Retiro de las 2.834 autorizaciones de la STA en producción y revisión de la Malla de ORLANT (v1.365.1).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)

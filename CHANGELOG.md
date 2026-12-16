@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.365.1 — 16/12/2026
+
+- **Gestión STA de ORLANT: al retirar autorizaciones, el aviso ya cuenta todas las citas que salen de las gráficas.**
+  Contaba solo las de la última gestión de cada caso y dejaba por fuera las del histórico: en el retiro de hoy dijo 137 y
+  fueron 146. El retiro quedó bien hecho; solo fallaba ese número del aviso.
+
 ## 1.365.0 — 16/12/2026
 
 - **Malla de turnos: una cuenta de administrador puede quedar limitada a «Equipo Calidad».** Es una casilla nueva en
