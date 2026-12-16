@@ -2938,8 +2938,12 @@ async function _gdDatosPanelesTab(){
     // nueva (quien lo descarga se lo lleva) que nadie pidio todavia; se deja
     // anotado en docs/pendientes.md para que el usuario decida si hace falta.
     if(p.tipo === 'calidad_bar_asesores'){ continue; }
-    // Fase 256: mismo criterio (resultado por asesor y llamadas con nombre + nota).
-    if(p.tipo === 'calidad_monitoreos_panel'){ continue; }
+    // 16/12/2026 (pedido del usuario): lo que se ve en el panel de monitoreos (antes no se exportaba, Fase 256, y el Excel
+    // quedaba vacio donde la pestaña solo tiene este panel). Si la pestaña ya exporta calidad_kpis, sigue como estaba.
+    if(p.tipo === 'calidad_monitoreos_panel'){
+      if(!panels.some(function(q){ return q.tipo === 'calidad_kpis' && !gdPanelOculto(q); })) out = out.concat(_cmpHojasExport(p.campana));
+      continue;
+    }
     // Fase 284: errores por mes y por asesora (solo conteos, sin las observaciones).
     if(p.tipo === 'errores_panel'){
       var fEr = (typeof erroresFilasExport === 'function') ? erroresFilasExport(p.campana) : [];

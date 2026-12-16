@@ -27433,3 +27433,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   de reemplazos se aplicó al tablero publicado; la comparación byte a byte (`STV_HTML_EDWIN`) queda por correr donde esté.
 - **Pruebas:** `sura-cumplimiento-contactos-16dic.test.js` corre el tablero con un DOM mínimo y datos inventados. La guardia de la
   Fase 348 ya no compara con `origin/main` (fallaba en local con cualquier cambio pedido del tablero).
+
+## Calidad: «Exportar» con lo que se ve en el panel (v1.370.1, 16/12/2026, pedido del usuario)
+
+- **Qué pasaba:** `calidad_monitoreos_panel` no se exportaba a propósito (Fase 256); donde la pestaña solo tiene ese panel
+  (MOBILIZE, Aurora y HLM), el libro quedaba sin hojas: «Workbook is empty».
+- **Ahora:** `_cmpHojasExport` (`public/js/calidad-panel.js`) arma las hojas con lo último dibujado y sus filtros: Resumen, Por mes,
+  Clasificación, Por asesor, Ítems afectados y Llamadas con fallas (todas). Sin datos, una hoja con el aviso en español.
+- **Privacidad:** columnas en lista cerrada, para todos: nunca observación, motivo escrito, causa, evaluador, código de gestión
+  ni teléfono (el motivo sale de los ítems en NO). Los asesores, solo si quien exporta los ve en pantalla (`_cmpVeAsesores`).
+- **No cambia** una pestaña que ya exporta `calidad_kpis`, ni el servidor.
+- **Prueba:** `calidad-excel-16dic.test.js`.
