@@ -27341,3 +27341,29 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Revisión local con clics y toques reales** (1440 px y 375 px; datos inventados): «Registrar ingreso › Portátil», sin
   Sede → «Todos los campos con * son obligatorios. Falta: Sede.» y solo Sede marcada; con Sede y los tres vacíos → «Equipo …
   registrado en Equipos libres», guardado también en el servidor. Asterisco solo en Sede y Departamento; sin errores.
+
+## Talento humano: «Registrar evento» de Costos de ausentismo busca en los empleados (v1.368.0, 16/12/2026)
+
+- **Pedido de Edwin (reunión del 16/12, transmitido por el usuario):** al escribir el nombre o la cédula, buscar en los
+  empleados ya creados y llenar solo nombre, cédula, cargo, área y tipo de trabajador; causa, diagnóstico y días, a mano.
+- **Por qué no los encontraba:** el formulario de su HTML solo sugería y buscaba en los eventos de ausentismo ya
+  registrados (`ausU('trab')` y `AUS`, comparando el nombre exacto en minúsculas), nunca en los empleados (`DB`). La
+  cédula no tenía búsqueda.
+- **Decisión del usuario (16/12):** la ficha del empleado no tiene «Área» ni «Tipo de trabajador»; salen del último evento
+  (no anulado) de esa persona y, si no tiene, se eligen a mano.
+- **Qué cambió:** «Trabajador» sugiere los empleados y los nombres de eventos anteriores; «Cédula» sugiere las cédulas de los
+  empleados con su nombre (los retirados, marcados). Al cambiar cualquiera de los dos se busca el empleado (nombre sin
+  tildes ni mayúsculas ni espacios de más; cédula sin puntos) y se llenan nombre, cédula y cargo de la ficha, y área y tipo
+  del último evento. Si dos empleados tienen el mismo nombre, toma el único activo; si hay dos activos, no adivina. Si se
+  cambia de persona, el área y el tipo que había puesto la búsqueda no se quedan. Un nombre que no es de ningún empleado
+  sigue con la búsqueda de Edwin en los eventos; una cédula desconocida no hace nada. El salario funciona igual que antes
+  (último evento o el salario del año en Parámetros), nunca desde la ficha.
+- **Cómo se hizo:** reemplazos en `scripts/gestion-humana/th-ausentismo-empleados.js` (aparte, porque el generador corre al
+  cargarse), que aplica `generar-talento-humano.js`. El HTML de Edwin no está en este equipo: el archivo generado recibió
+  esos mismos reemplazos, cada uno una sola vez.
+- **Prueba:** `th-ausentismo-empleados-16dic.test.js` (7): ejecuta `drawAF` y sus cambios de lo generado en una VM con un
+  DOM de mentira (nombre sin tildes, cédula con o sin puntos, retirado, homónimos, cambio de persona, búsqueda vieja y
+  sugerencias). Con el archivo de antes fallan las 7.
+- **Revisión local con clics, toques y teclado** (1440 px y 375 px; personas inventadas): cédula «1000000002» + Tab → llena
+  la persona (sin eventos: área y tipo vacíos); nombre «maria inventada perez» + Tab → cambia a esa persona con área y tipo de
+  su último evento; con causa, diagnóstico, días y detalle a mano, «Evento registrado» con esos datos. Sin errores.

@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.368.0 — 16/12/2026
+
+- **Talento humano › Costos de ausentismo: «Registrar evento» ya encuentra a los empleados creados.** Antes solo
+  reconocía a quien ya tenía un evento de ausentismo, y la cédula no buscaba a nadie. Ahora, al escribir el nombre o la
+  cédula (con o sin puntos, con o sin tildes), sugiere a los empleados y llena solos:
+  - **Nombre, cédula y cargo**, de la ficha del empleado.
+  - **Área y tipo de trabajador**, del último evento de esa persona (la ficha no los tiene). Si nunca ha tenido un evento,
+    se eligen a mano, como antes.
+  - Causa, diagnóstico y días se siguen llenando a mano. El salario funciona igual que antes.
+  - Si hay dos empleados con el mismo nombre, no adivina: se escoge por la cédula.
+
 ## 1.367.0 — 16/12/2026
 
 - **Inventario Sistemas: en «Ubicación», tres campos ya no son obligatorios.** «Motivo / novedad», «Fecha de retiro» y
