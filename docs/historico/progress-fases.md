@@ -27406,3 +27406,16 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Prueba:** `mis-resultados-motivo-causa-16dic.test.js` (7): las listas exactas en todas las campañas, todas las rutas GET
   como cliente y como asesor, la cuenta que pasó de asesor a cliente y la pantalla (etiquetas, motivo armado, escape).
 - **Revisión local** (datos inventados, 1440 y 375 px, claro y oscuro, SURA y ORLANT): sin desbordes ni errores de consola.
+
+## Prueba de la espera del puerto SSH sin depender del reloj, y ticket #8 cerrado (sin cambio de versión, 16/12/2026)
+
+- **Qué pasaba:** «si el puerto nunca se abre…» (`ssh-espera-puerto-22-14dic.test.js`) exigía 1,5 s con un máximo de 2, pero
+  `SECONDS` cuenta segundos enteros y 2 pueden cumplirse a 1,02 s. Falló al azar en el CI del #1190 y en el de `main` del
+  #1204, que por eso no desplegó hasta repetir el job.
+- **Arreglo (solo la prueba; la acción `ssh-servidor` no cambia):** se cuentan las pausas de la función en lugar de medir el
+  tiempo; el puerto que «se abre después» se abre en la primera pausa, no con un temporizador; y el máximo pasa a 3 (más de
+  2 s reales) con el mismo mínimo de 1,5 s.
+- **Comprobado:** 144 de 144 corridas con 24 copias a la vez en Windows; con la función rota (sin insistir), falla.
+- **Ticket #8:** respondido y pasado a «Resuelto» en producción (16/12, 16:18), por la interfaz, con la sesión del
+  administrador y autorización escrita del usuario solo para ese ticket. Solo se permitieron esas dos escrituras; los demás
+  tickets quedaron idénticos. El perfil temporal del navegador se borró.
