@@ -27320,3 +27320,24 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Hallazgo previo, sin tocar (anotado en `docs/pendientes.md`):** en MOBILIZE, Aurora y HLM, «Exportar › Excel» en la
   pestaña Calidad sale vacío con el aviso «No se pudo exportar: Workbook is empty.»: su único panel (monitoreos) no se
   exporta desde la Fase 256.
+
+## Inventario Sistemas: «Ubicación» con tres campos opcionales (v1.367.0, 16/12/2026)
+
+- **Pedido de Edwin (reunión del 16/12, transmitido por el usuario):** en «Ubicación» dejan de ser obligatorios solo
+  «Motivo / novedad», «Fecha de retiro» y «Adicionales». Sede y Departamento siguen obligatorios.
+- **Por qué eran obligatorios:** el formulario de su HTML pide todos los campos visibles (`reqCheck`, «Todos los campos son
+  obligatorios»), sin importar la marca «Obligatorio» de cada campo; los tres no tenían nada especial.
+- **Qué cambió:** las casillas de esas tres llaves (`motivo`, `fecharet`, `adicionales`, que solo existen en los grupos
+  «Ubicación»: torre, monitor, teclado, mouse, diadema, portátil, los dos formularios de sus hojas viejas y los tipos propios
+  asignables) llevan la clase `opc` en vez de `req`: sin asterisco, y `reqCheck` no las revisa. Si Sistemas las marca
+  «Obligatorio» en «Editar formulario», vuelven a `req`. El aviso pasó a «Todos los campos con * son obligatorios». La
+  «Novedad» de los tipos propios no asignables no está en «Ubicación» y sigue obligatoria.
+- **Cómo se hizo:** con cuatro reemplazos nuevos del generador (`UBICACION_OPCIONAL` en
+  `scripts/gestion-humana/generar-inventario.js`). El HTML de Edwin no está en este equipo: el archivo generado recibió esos
+  mismos reemplazos, cada uno exactamente una vez (como el 14/12 con las huellas SRI). La próxima vez que se genere desde su
+  HTML, el generador los aplica solo.
+- **Prueba:** `inventario-ubicacion-opcional-16dic.test.js` (5): evalúa los esquemas reales del archivo generado (`S`, `LEG` y
+  `buildSchema`), la clase de cada casilla y `reqCheck` con un formulario de mentira. Falla con el archivo de antes.
+- **Revisión local con clics y toques reales** (1440 px y 375 px; datos inventados): «Registrar ingreso › Portátil», sin
+  Sede → «Todos los campos con * son obligatorios. Falta: Sede.» y solo Sede marcada; con Sede y los tres vacíos → «Equipo …
+  registrado en Equipos libres», guardado también en el servidor. Asterisco solo en Sede y Departamento; sin errores.
