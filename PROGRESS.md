@@ -8,8 +8,13 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.368.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.369.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **«Mis resultados» muestra el motivo y la causa (v1.369.0, 16/12; ticket #8, aprobado por Edwin para todas las campañas):**
+  tarjeta «Por qué se afectó tu nota» en «Ver detalle» (`mrMotivos`, `public/js/mis-resultados.js`): ítems afectados, motivo
+  escrito y causa. El asesor recibe una lista cerrada de campos (`CAMPOS_PARA_ASESOR` y `EXTRAS_PARA_ASESOR`,
+  `server/privacidad-asesor.js`); la del cliente no cambió. `mis-resultados-motivo-causa-16dic.test.js` recorre todas las
+  rutas GET como cliente y como asesor.
 - **SURA: editar un monitoreo revisa los mismos textos que crearlo (v1.368.1, 16/12; pedido del usuario):** causa, estrategia,
   motivo escrito y tipificación del sistema pasaban sin revisar al editar. Una sola lista para crear y editar
   (`EXTRAS_REVISADOS`, `server/routes/calidad.js`); al editar solo cuenta el texto que cambia (`textoSiCambia`).
@@ -1185,6 +1190,7 @@ mismo orden):
 - Inventario Sistemas: «Motivo / novedad», «Fecha de retiro» y «Adicionales» de «Ubicación» ya no son obligatorios (v1.367.0).
 - Talento humano: «Registrar evento» de Costos de ausentismo busca en los empleados por nombre o cédula (v1.368.0).
 - Calidad en SURA: al editar se revisan los mismos textos que al crear (cédula o teléfono del paciente) (v1.368.1).
+- Ticket #8 — Mis resultados: el asesor ve el motivo de afectación (automático y escrito) y la causa, en todas las campañas (v1.369.0).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)

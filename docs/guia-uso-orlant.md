@@ -751,7 +751,9 @@ confirmó con él.)*
   para verlo.
 - **"Mis Resultados"**: cada asesor, al iniciar sesión con su propio
   usuario, tiene una pantalla donde ve sus propios monitoreos y su nota —
-  no ve los de otros asesores.
+  no ve los de otros asesores. En «Ver detalle», la tarjeta «Por qué se
+  afectó tu nota» muestra los ítems que falló y, si los escribieron al
+  calificar, el motivo y la causa.
 
 ## 7. Usuarios y permisos (solo administrador)
 

@@ -27384,3 +27384,25 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   se conserva, se mueve o se borra. Con el código de antes fallan los dos.
 - **Tickets:** el informe de los cuatro abiertos (#6 a #9) y los borradores de respuesta quedaron en `docs/pendientes.md`, sin
   nombres. No se respondió ni se cambió ningún ticket.
+
+## Mis resultados: el asesor ve el motivo de afectación y la causa (ticket #8, v1.369.0, 16/12/2026)
+
+- **Pedido:** ticket #8 (supervisión de SURA, 10/12). Edwin lo aprobó el 16/12 para TODAS las campañas (transmitido por el
+  usuario): en «Mis resultados › Ver detalle», el motivo de afectación (automático y escrito) y la causa; el asesor, con una
+  lista cerrada de campos, y el cliente, nunca.
+- **Antes:** la pantalla mostraba un solo motivo (el automático o, si no había, el escrito) y nunca la causa. El servidor, en
+  cambio, le mandaba al asesor el monitoreo completo menos el teléfono: también la cédula enmascarada, el ID de contacto, la
+  estrategia y la tipificación del sistema, sin mostrarlos.
+- **Servidor** (`server/privacidad-asesor.js`, nuevo): `GET /monitoreos/mios` y `PUT /monitoreos/:id/visto` salen por dos
+  listas cerradas, `CAMPOS_PARA_ASESOR` y `EXTRAS_PARA_ASESOR` (motivo, motivoTexto y causa). Una cuenta de cliente recibe la
+  lista vacía en `/monitoreos/mios` y 403 en `/visto`, aunque antes haya sido de asesor. `EXTRAS_PARA_CLIENTE` no cambió.
+- **Pantalla** (`mrMotivos` y `mrMotivosHtml`, `public/js/mis-resultados.js`): tarjeta «Por qué se afectó tu nota» con «Ítems
+  afectados» (el automático), «Motivo de afectación» (el escrito) y la causa, con la etiqueta de la plantilla; si solo hay un
+  motivo, se llama «Motivo de afectación». Si el automático no quedó guardado (carga masiva o plantilla sin ese campo, como la
+  de ORLANT), se arma con `cc2Motivo` y la plantilla del monitoreo, igual al que guarda el servidor. No cambia ningún dato.
+- **A tener en cuenta:** fuera de SURA esos textos pueden traer el documento o el teléfono del paciente (v1.366.0) y el asesor
+  los leerá, como ya pasa con la observación.
+- **No cambia:** el detalle del equipo de Calidad sigue sin mostrar la causa ni el motivo escrito (no se pidió).
+- **Prueba:** `mis-resultados-motivo-causa-16dic.test.js` (7): las listas exactas en todas las campañas, todas las rutas GET
+  como cliente y como asesor, la cuenta que pasó de asesor a cliente y la pantalla (etiquetas, motivo armado, escape).
+- **Revisión local** (datos inventados, 1440 y 375 px, claro y oscuro, SURA y ORLANT): sin desbordes ni errores de consola.

@@ -42,6 +42,7 @@ const metaNota = require('../calidad-meta-nota'); // 09/12/2026 (Edwin): meta de
 // Fases 287, 288 y 322). A cambio, ese texto nunca le llega al cliente (privacidad-cliente.js) y no se copia a ningún otro
 // sitio: ni al Historial (logCalEvent solo lleva nota, fecha y conteos), ni a los logs, ni a los avisos de la carga masiva.
 const privacidad = require('../privacidad-cliente');
+const { monitoreoParaAsesor } = require('../privacidad-asesor'); // 16/12/2026: lista cerrada de «Mis resultados»
 const { pareceDatoPaciente, mensajeDatoPaciente, datoPacienteEncontrado } = require('../datos-paciente');
 // SURA sigue con la revisión de siempre (Edwin, 16/12/2026: «es delicado»): crear, editar y carga masiva, igual que antes.
 const CAMPANAS_CON_REVISION_PACIENTE = new Set(['SURA']);
@@ -310,6 +311,7 @@ function puedeEditarMonitoreo(actor, row) {
 }
 
 function esDelAsesor(actor, row) {
+  if (privacidad.esCuentaCliente(actor)) return false; // una cuenta de cliente nunca es la dueña de un monitoreo
   if (row.asesorUserId) return actor.id != null && row.asesorUserId === actor.id;
   const nombre = enlace.claveNombre(actor.nombre); // Fase 353b: tildes, Ñ y espacios especiales
   const campana = (actor.asesorCampana || '').trim();
@@ -550,6 +552,8 @@ router.get(
     const nombre = enlace.claveNombre(req.actor.nombre); // Fase 353b
     const campana = (req.actor.asesorCampana || '').trim();
     if (!req.actor.id && !nombre) return res.json([]);
+    // Una cuenta de cliente no tiene «Mis resultados» (p. ej. una cuenta de asesor que pasó a ser de cliente).
+    if (privacidad.esCuentaCliente(req.actor)) return res.json([]);
     const rows = db
       .prepare(
         `SELECT * FROM monitoreos
@@ -564,7 +568,8 @@ router.get(
     // después del corte de la Fase 95 (los viejos y los de prueba nunca cuentan). Solo se calcula; no
     // cambia ningún dato.
     const desde = alertaAsesorDesdeId();
-    res.json(conFechaLlamada(rows.map((r) => Object.assign(monitoreoPara(req.actor, r), { sinVer: !r.vistoPorAsesorAt && r.id > desde })))); // Fase 346
+    // 16/12/2026 (ticket #8): lista cerrada de campos; con el motivo de afectación y la causa.
+    res.json(rows.map((r) => Object.assign(monitoreoParaAsesor(toMonitoreo(r)), { sinVer: !r.vistoPorAsesorAt && r.id > desde })));
   })
 );
 
@@ -661,7 +666,7 @@ router.put(
       logCalEvent('MONITOREO_VISTO', row.asesor, row.campana, req.actor, '');
     }
     const updated = db.prepare('SELECT * FROM monitoreos WHERE id = ?').get(row.id);
-    res.json(monitoreoPara(req.actor, updated)); // Fase 343: sin telefono para el asesor
+    res.json(monitoreoParaAsesor(toMonitoreo(updated))); // Fase 343: sin telefono; 16/12/2026: lista cerrada
   })
 );
 

@@ -9,14 +9,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## Tickets abiertos: informe y borradores de respuesta (16/12/2026, esperan la decisión de Edwin)
 
-Cuatro tickets abiertos, leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **No se ha respondido ni
-cambiado ninguno.** Van en orden de prioridad, sin nombres (el repositorio es público): el autor se ve en «Sugerencias /
+Cuatro tickets abiertos, leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **El #8 ya está hecho
+(v1.369.0); falta responderlo. No se ha respondido ni cambiado ninguno.** Van en orden de prioridad, sin nombres (el repositorio es público): el autor se ve en «Sugerencias /
 Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia al pegarlo.
 
 | Ticket | Qué pide | Quién | ¿Viable? | Tamaño | Riesgo |
 |---|---|---|---|---|---|
 | #7 (10/12) | Corregir un monitoreo ya guardado | Supervisión de SURA | Sí | Chico (mediano si se guarda la versión anterior) | Medio |
-| #8 (10/12) | Que el asesor vea el motivo y la causa de afectación | Supervisión de SURA | Sí | Chico | Bajo |
+| #8 (10/12) | Que el asesor vea el motivo y la causa de afectación | Supervisión de SURA | **Hecho (v1.369.0)** | — | — |
 | #6 (25/11) | Baño de 10 min al día en los auxiliares | Supervisión de SURA | Depende de qué quiere decir | Chico a mediano (informativo) o grande (medirlo) | Bajo o medio |
 | #9 (16/12) | Guardar el coaching mensual y sus compromisos | Supervisión, General | Sí, como módulo nuevo | Grande | Medio (datos de empleados) |
 
@@ -38,19 +38,16 @@ Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia a
   calificaste, dejando registro de cada cambio. Mientras tanto, dinos cuáles son (asesor, fecha e ID de la llamada) y qué hay
   que corregir, y los revisamos.»
 
-### #8: motivo y causa visibles para el asesor
+### #8: motivo y causa visibles para el asesor (hecho, falta responder)
 
-- **Hoy:** «Ver detalle» de Mis resultados muestra la observación y un solo motivo (el automático o, si no hay, el escrito);
-  la causa, no (`public/js/mis-resultados.js`). El detalle del equipo tampoco muestra la causa ni el motivo escrito
-  (`public/js/calidad-analisis.js`). El servidor ya le envía esos textos al asesor: falta pintarlos.
-- **Propuesta:** mostrar motivo y causa, y una lista cerrada de los campos que recibe el asesor, como la del cliente.
-- **Riesgo:** en las demás campañas esos textos pueden traer el documento o el teléfono del paciente (v1.366.0), y el asesor
-  los leería. El cliente no cambia.
-- **Falta mirar:** si la plantilla de SURA en producción trae también el motivo automático (taparía el escrito).
-- **Preguntas para Edwin:** ¿solo SURA o todas las campañas? ¿El asesor ve también la estrategia? ¿El equipo también los ve?
-- **Borrador:** «Hola, [nombre], gracias por la sugerencia: esos comentarios le ayudan mucho al asesor. Hoy en «Mis resultados»
-  ve la observación, pero la causa de afectación no le aparece. Vamos a revisar cómo mostrarle el motivo y la causa, cuidando
-  que no aparezcan datos de los clientes. Te avisamos cuando quede.»
+- **Hecho (v1.369.0, 16/12; Edwin lo aprobó para todas las campañas):** «Ver detalle» de Mis resultados muestra los ítems
+  afectados, el motivo escrito y la causa, con una lista cerrada de campos para el asesor. El cliente no los recibe.
+- **Falta:** enviar la respuesta y marcar el ticket como resuelto (cuando el usuario lo diga).
+- **Sin decidir:** si el equipo de Calidad también debe ver la causa y el motivo escrito en «Detalle por mes» (no se pidió).
+- **Borrador:** «Hola, [nombre]. Ya quedó: cuando el asesor abre «Mis resultados» › «Ver detalle», ve la tarjeta «Por qué se
+  afectó tu nota» con los ítems afectados, el motivo de afectación que escribes y la causa, además de la observación. Sirve
+  también para los monitoreos que ya habías hecho. Recuerda no escribir ahí cédulas ni teléfonos de los clientes. Gracias por la
+  sugerencia: quedó para todas las campañas.»
 
 ### #6: baño de 10 minutos al día
 
