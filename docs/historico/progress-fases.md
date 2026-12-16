@@ -27242,3 +27242,39 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Revisión visual local** (Playwright, base temporal con una cuenta 40 inventada que recibe la migración al reiniciar): la
   Malla ofrece solo «Equipo Calidad» en escritorio y a 375 px, sin el botón de festivos; otro administrador ve todas; la
   casilla se quita y se pone desde el formulario; sin errores de consola.
+
+## Cierre en producción: retiro de la STA y revisión de la Malla (v1.365.1, 16/12/2026)
+
+- **Retiro de la STA (pedido de Edwin, opción A; autorizado por el usuario).** Por la tarjeta «Retirar autorizaciones», con
+  la sesión del usuario en el navegador:
+  - dos respaldos completos antes: el del workflow `respaldo-produccion.yml` (11:59, 223,6 MB, `integrity_check` y S3 bien) y
+    el automático del retiro (12:07);
+  - «Revisar» dos veces, sin escribir: 2.834 casos, 12.779 → 9.945; los 2.834 existían, sin repetidos;
+  - retiro a las 12:07:21 (retiro 1), sin conservar los gestionados.
+
+  | | Antes | Después | Diferencia |
+  |---|---|---|---|
+  | Total | 12.779 | 9.945 | −2.834 |
+  | Sin asignar | 4.272 | 2.670 | −1.602 |
+  | Asignados pendientes | 166 | 166 | 0 |
+  | Gestionados | 6.657 | 5.769 | −888 |
+  | Fuera de gestión | 1.684 | 1.340 | −344 |
+  | Gestiones del historial | 9.514 | 8.504 | −1.010 |
+  | Citas | 2.360 | 2.214 | −146 |
+
+- **Comprobado después, solo lectura:** salieron exactamente los números del Excel y ninguno más; los 9.945 que quedan son
+  idénticos a los de antes y en el mismo orden; el tablero del cliente y «Descargar bases» traen 9.945 casos; las bases que
+  traían números retirados (cargas 21 y 5) se descargan sin ellos; «Devolver» (revisión) los regresaría todos, 12.779.
+- **De dónde eran:** 1.886 de la base del 9 de diciembre, 876 del histórico de septiembre y octubre, 71 de la base del 23 de
+  noviembre y 1 de una carga ya eliminada. Por eso también bajan las cifras de esos meses en las gráficas.
+- **Arreglo (v1.365.1):** el aviso del retiro decía 137 citas y salieron 146. Sumaba solo la gestión actual y no las
+  anteriores que también cuentan (`prevQueCuenta`, 9 citas). Ahora usa la misma cuenta que `resumen()`, y la prueba compara lo
+  que anuncia «Revisar» con lo que baja en las gráficas (con el código de antes, falla).
+- **Malla (v1.365.0) en producción:** la cuenta id 40 quedó con `mallaSoloCalidad` (Historial, 12:06); la otra cuenta ADMIN
+  sigue sin restricción.
+- **Malla de ORLANT, 15 y 16/12 (solo lectura):** la cuenta id 40 no cambió ni borró ningún horario de ORLANT esos días. Se
+  revisaron las 459 filas `MALLA_*` del Historial y la fecha del último cambio de cada grupo. Lo único de ORLANT en esos dos
+  días es de la supervisora (un grupo nuevo en la semana del 21/12). Lo último de esa cuenta en ORLANT es del 24/11: borró 5
+  grupos de prueba suyos.
+- **Lo que sí borró el 16/12 es de «Equipo Calidad», semana del 21/12:** el «grupo 1» creado el 15/12 con la cuenta maestra y
+  los dos grupos que había copiado de la semana del 14/12. Esa semana quedó sin grupos. No se restauró nada.

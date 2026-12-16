@@ -113,7 +113,7 @@ test('«Revisar»: dice qué saldría, con cifras de antes y después, y no escr
   assert.equal(r.aRetirar, 9);
   assert.deepEqual(r.porParte, { sinAsignar: 2, asignadoPendiente: 3, gestionado: 3, fuera: 1 });
   assert.deepEqual(r.porAsesora, { 'Asesora Inventada Ret A': 2, 'Asesora Inventada Ret B': 1 });
-  assert.deepEqual([r.gestiones, r.citas, r.rellamadasPendientes], [4, 2, 1]);
+  assert.deepEqual([r.gestiones, r.citas, r.rellamadasPendientes], [4, 3, 1], 'citas: 2 de la gestión actual y 1 del histórico, que también cuenta');
   assert.equal(Object.values(r.porCarga).reduce((a, b) => a + b, 0), 9, 'cada caso, en su carga');
   assert.deepEqual([r.totalAntes, r.totalDespues], [31, 22]);
   assert.match(r.mensaje, /^Revisión \(no se retiró nada\): se retirarían 9 casos .*31 → 22$/);
@@ -202,8 +202,10 @@ test('retirar: salen de todas las lecturas; sus datos y su historial quedan en l
   assert.equal(v.cliente.casos.length, 22);
   assert.equal(v.resumen.total, 22);
   assert.deepEqual([v.resumen.gestionados, v.resumen.citas, v.resumen.agendas, v.resumen.fueraGestion, v.resumen.porTipi], [0, 0, 0, 0, {}], 'los 3 gestionados (2 citas) y el histórico (1 cita) ya no suman');
+  assert.equal(v0.resumen.citas - v.resumen.citas, r.citas, 'las citas que anunció son las que bajaron en las gráficas');
   assert.deepEqual(v.gestiones.gestiones.filter((g) => fueraDe.has(g.numero)), []);
   assert.equal(v0.gestiones.gestiones.length - v.gestiones.gestiones.length, 4);
+  assert.equal(v0.gestiones.gestiones.length - v.gestiones.gestiones.length, r.gestiones);
   for (const t of ['supervisor', 'asesoraA', 'asesoraB', 'cliente', 'gestiones']) for (const n of lista) assert.ok(!JSON.stringify(v[t]).includes('"' + n + '"'), t + ' no nombra ' + n);
   const cargas = new Map(v.cargas.cargas.map((c) => [c.id, c]));
   assert.equal([...cargas.values()].reduce((s, c) => s + c.retirados, 0), 9);

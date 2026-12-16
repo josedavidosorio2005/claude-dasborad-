@@ -825,7 +825,7 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
   const res = { dryRun: !!dryRun, conservarGestionados: conservar, leidos: 0, sinNum: 0, repetidos: 0, noExisten: 0, noExistenLista: [],
     yaRetirados: 0, conservados: 0, aRetirar: 0, porParte: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 },
     porAsesora: {}, rellamadasPendientes: 0, gestiones: 0, citas: 0, porCarga: {}, totalAntes: 0, totalDespues: 0 };
-  const leer = db.prepare('SELECT id, numero, agenteId, estado, citas, rell, cargaId, retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
+  const leer = db.prepare('SELECT id, numero, agenteId, estado, citas, rell, prev, cargaId, retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
   const nGest = db.prepare('SELECT COUNT(*) n FROM sta_gestiones WHERE campana = ? AND numero = ?');
   const nombres = new Map(asesores(db, { incluirInactivos: true }).map((a) => [a.id, a.nombre]));
   const archivos = new Map(db.prepare('SELECT id, archivo FROM sta_cargas WHERE campana = ?').all(CAMPANA).map((c) => [c.id, c.archivo]));
@@ -848,7 +848,9 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
       const parte = _parteCaso(r);
       res.porParte[parte]++;
       if (parte === 'asignadoPendiente') sumar(res.porAsesora, nombres.get(r.agenteId) || 'asesora ' + r.agenteId);
+      // Las citas que salen de las gráficas: la gestión de hoy y las anteriores que cuentan (el histórico), como resumen().
       if (r.estado === 'gestionado') res.citas += r.citas || 0;
+      for (const p of prevQueCuenta(r.prev)) res.citas += p.citas || 0;
       try { if (r.rell && JSON.parse(r.rell).estado === 'pendiente') res.rellamadasPendientes++; } catch (e) { /* rell ilegible: no cuenta */ }
       res.gestiones += nGest.get(CAMPANA, k).n;
       sumar(res.porCarga, r.cargaId == null ? '(sin carga)' : archivos.get(r.cargaId) || 'carga ' + r.cargaId);
