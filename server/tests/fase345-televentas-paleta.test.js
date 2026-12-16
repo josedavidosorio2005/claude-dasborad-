@@ -51,7 +51,8 @@ test('los ESTADOS no cambian: barra de avance g/y/r y lotes A/B/C de #ialotes', 
 test('desde afuera: sura-televentas.js agrega la capa DESPUES de la hoja del tablero; el tablero no se toco', () => {
   const host = PUB('js/sura-televentas.js');
   assert.match(host, /'<style data-paleta="plataforma">' \+ stvPaletaCss\(\) \+ '<\/style>'/);
-  assert.match(host, /href="css\/sura-televentas-app\.css' \+ v \+ '">' \+ paleta;/);
+  // 16/12/2026: detrás de la paleta va también el ajuste del aviso de versión nueva (abajo, aviso-version-abajo-16dic).
+  assert.match(host, /href="css\/sura-televentas-app\.css' \+ v \+ '">' \+ paleta \+\s*'<style>' \+ STV_CSS_AVISO_VERSION \+ '<\/style>';/);
   const html = PUB('index.html');
   const i = (s) => html.indexOf('<script src="js/' + s + '"></script>');
   assert.ok(i('sura-televentas-paleta-logic.js') !== -1 && i('sura-televentas-paleta-logic.js') < i('sura-televentas.js'));

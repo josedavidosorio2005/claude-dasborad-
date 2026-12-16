@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.363.3 — 16/12/2026
+
+- **El aviso «Hay una versión nueva» ahora sale abajo de la pantalla.** Antes salía arriba y tapaba la X para cerrar la
+  Malla y los botones de arriba de los módulos. Ahora todas las ventanas (tableros, Malla, «Mi malla», Calidad, Centro de
+  cargas, diálogos y el menú del celular) terminan justo encima del aviso, así que no tapa nada, ni arriba ni abajo.
+  Funciona igual en el celular. Los mensajes cortos y la franja de «Ver como» también quedan encima del aviso.
+
 ## 1.363.2 — 15/12/2026
 
 - **«Mi malla» de las personas de Calidad ya no se queda bloqueada.** Al abrirla desde el módulo de Calidad no bajaba y no

@@ -128,7 +128,8 @@ test('state.js: la cabecera del dashboard de cliente se corre igual que el navba
   // 'important' porque la regla de la Fase 364 fija margin:0 y height con !important.
   assert.match(res.text, /SEED_DEMO_MODALES_PANTALLA_COMPLETA = '#calidad-modal,#gd-modal,/);
   assert.match(res.text, /setProperty\('margin-top', topPx, 'important'\)/);
-  assert.match(res.text, /setProperty\('height', 'calc\(100dvh - ' \+ alto \+ 'px\)', 'important'\)/);
+  // 16/12/2026: el alto también descuenta el aviso de versión nueva, que va abajo (0 sin aviso).
+  assert.match(res.text, /setProperty\('height', 'calc\(100dvh - ' \+ alto \+ 'px - var\(--version-nueva-alto, 0px\)\)', 'important'\)/);
   assert.ok(!/gdHeader\.style\.top/.test(res.text), 'el header ya no deberia correrse a si mismo (eso tapaba las pestanas) -- el offset va en el modal completo');
   assert.ok(!/'34px'/.test(res.text), 'no deberia quedar el offset viejo hardcodeado en 34px');
   // Un resize de ventana (o rotar el telefono) tiene que reaplicar el

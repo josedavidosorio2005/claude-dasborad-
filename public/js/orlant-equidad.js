@@ -6,9 +6,14 @@
 
 var _eqTab = { datos: null };
 
+// 16/12/2026: el aviso de versión nueva va abajo (version-nueva.css). Su alto entra al Shadow DOM por la variable
+// --version-nueva-alto (se hereda; sin aviso vale 0): el mensaje de la app sube encima de él. Va aquí y no en
+// orlant-equidad-app.css, que lo genera scripts/orlant/generar-equidad.js desde el HTML de Edwin.
+var EQ_CSS_AVISO_VERSION = '.toast{bottom:calc(20px + var(--version-nueva-alto,0px))}';
+
 function _eqHojaCss() {
   var v = (typeof window !== 'undefined' && window.__BUILD_ID__) ? '?v=' + encodeURIComponent(window.__BUILD_ID__) : '';
-  return '<link rel="stylesheet" href="css/orlant-equidad-app.css' + v + '">';
+  return '<link rel="stylesheet" href="css/orlant-equidad-app.css' + v + '"><style>' + EQ_CSS_AVISO_VERSION + '</style>';
 }
 
 function _eqCargarEstado() {

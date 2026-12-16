@@ -1,7 +1,39 @@
-/* version-nueva.css — 10/12/2026: aviso de versión nueva (version-nueva.js). Fijo arriba, por encima de los tableros
-   abiertos (capa de los avisos, --z-toast); no se puede cerrar, solo recargar. Colores del semáforo de aviso (texto
-   -dark sobre -bg, ≥4.5:1). */
-.version-nueva-aviso{position:fixed;top:0;left:0;right:0;z-index:var(--z-toast);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:10px 16px;background:var(--c-warning-bg);color:var(--c-warning-dark);border-bottom:2px solid var(--c-warning-dark);font-size:var(--fs-body);box-shadow:var(--shadow-md)}
+/* version-nueva.css — 10/12/2026: aviso de versión nueva (version-nueva.js), por encima de los tableros abiertos (capa
+   de los avisos, --z-toast); no se puede cerrar, solo recargar. Colores del semáforo de aviso (texto -dark sobre -bg,
+   ≥4.5:1).
+   16/12/2026 (pedido del usuario): va ABAJO de la pantalla. Arriba tapaba la X de cerrar de la Malla y los botones de
+   arriba de cada módulo. Para que abajo tampoco tape nada, version-nueva.js pone en <html> la clase
+   version-nueva-visible y el alto real del aviso en --version-nueva-alto; con eso, cada capa fija de pantalla completa
+   termina justo encima del aviso (y las de las apps con Shadow DOM, por la misma variable: orlant-sta.js,
+   orlant-equidad.js y sura-televentas.js). Sin aviso, nada de esto aplica. Una prueba
+   (aviso-version-abajo-16dic.test.js) revisa que ninguna capa nueva se quede por fuera. */
+.version-nueva-aviso{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-toast);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom, 0px));background:var(--c-warning-bg);color:var(--c-warning-dark);border-top:2px solid var(--c-warning-dark);font-size:var(--fs-body);box-shadow:0 -2px 12px rgba(var(--shadow-rgb),0.1)}
 .version-nueva-aviso p{margin:0;max-width:72ch}
 .version-nueva-btn{min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--c-warning-dark);background:var(--c-surface);color:var(--c-warning-dark);font-weight:600;cursor:pointer}
 .version-nueva-btn:focus-visible{outline:3px solid var(--c-warning-dark);outline-offset:2px}
+
+/* Espacio para el aviso. Las páginas que se desplazan solas (inicio, administración) ganan ese espacio al final. */
+html.version-nueva-visible body{padding-bottom:var(--version-nueva-alto,0px)}
+/* Capas fijas de pantalla completa (ventanas de módulo, tableros, diálogos, menú del celular): terminan encima. */
+html.version-nueva-visible :is(.modal-overlay,.clients-modal-overlay,.cc2-ov,#aurora-overlay,#calidad-overlay,#detalle-monitoreo-overlay,#supervisar-lider-overlay,#cargas-overlay,#centro-overlay,#gd-overlay,#dashcfg-overlay,#inventario-overlay,#gerencia-overlay,#stv-overlay,#sta-overlay,#eq-overlay,#ot-overlay,#on-overlay,.aurora-card.cl-pantalla,.sidebar,.sidebar-overlay){bottom:var(--version-nueva-alto,0px)}
+/* Ventanas que miden el alto de la pantalla (las de módulo de la Fase 364 y los tableros): el alto, menos el aviso.
+   Con !important porque la regla de la Fase 364 lo lleva. */
+html.version-nueva-visible :is(#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,#th-overlay > .modal,#is-overlay > .modal,#eq-modal,#sta-modal,#ot-modal,#on-modal){height:calc(100dvh - var(--version-nueva-alto,0px)) !important}
+/* Diálogos centrados: el alto máximo de siempre, menos el aviso (si no, el centrado los sacaría por arriba). */
+html.version-nueva-visible .modal{max-height:calc(92vh - var(--version-nueva-alto,0px))}
+html.version-nueva-visible :is(.clients-modal,.cc2-dlg){max-height:calc(85vh - var(--version-nueva-alto,0px))}
+html.version-nueva-visible #aurora-modal{max-height:calc(94vh - var(--version-nueva-alto,0px))}
+html.version-nueva-visible #detalle-monitoreo-modal{max-height:calc(93vh - var(--version-nueva-alto,0px))}
+/* Menús laterales pegados que miden la pantalla. */
+@media (min-width:901px){
+  html.version-nueva-visible #gd-modal.gd-menu-lateral > #gd-tabs{max-height:calc(100dvh - var(--gd-header-h,0px) - 80px - var(--version-nueva-alto,0px))}
+}
+html.version-nueva-visible .on-layout{min-height:calc(100dvh - var(--on-cab,76px) - var(--version-nueva-alto,0px))}
+/* Lo que ya iba abajo sube encima del aviso: los mensajes (toast) y la franja de «Ver como». */
+html.version-nueva-visible .toast{bottom:calc(24px + var(--version-nueva-alto,0px))}
+html.version-nueva-visible .ver-como-banner{bottom:calc(16px + var(--version-nueva-alto,0px))}
+html.version-nueva-visible.ver-como-activo body{padding-bottom:calc(84px + var(--version-nueva-alto,0px))}
+@media (max-width:600px){
+  html.version-nueva-visible .ver-como-banner{bottom:var(--version-nueva-alto,0px)}
+  html.version-nueva-visible.ver-como-activo body{padding-bottom:calc(64px + var(--version-nueva-alto,0px))}
+}

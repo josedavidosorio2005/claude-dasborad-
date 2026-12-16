@@ -88,12 +88,20 @@ var STV_CSS_CARGANDO =
   '@media (prefers-reduced-motion:reduce){.stv-cargando-ind .stv-spin{animation:none}}' +
   ':host-context([data-motion="off"]) .stv-cargando-ind .stv-spin{animation:none}';
 
+// 16/12/2026: el aviso de versión nueva va abajo (version-nueva.css). Su alto entra al Shadow DOM por la variable
+// --version-nueva-alto (se hereda; sin aviso vale 0): la ventana y el menú lateral del tablero terminan encima de él.
+// Va aquí y no en sura-televentas-app.css, que lo genera scripts/sura/generar-televentas.js; después de esa hoja, para
+// ganarle con el mismo selector.
+var STV_CSS_AVISO_VERSION = '.mdl{bottom:var(--version-nueva-alto,0px)}' +
+  '@media(min-width:901px){.tabs{max-height:calc(100dvh - var(--stv-header-h,96px) - var(--version-nueva-alto,0px))}}';
+
 // Hoja del Shadow DOM con la version del build (como los ?v= de index.html).
 function _stvHojaCss() {
   var v = (typeof window !== 'undefined' && window.__BUILD_ID__) ? '?v=' + encodeURIComponent(window.__BUILD_ID__) : '';
   // Fase 345: la paleta de la plataforma se aplica DESPUES de la hoja del tablero (sin tocarla).
   var paleta = typeof stvPaletaCss === 'function' ? '<style data-paleta="plataforma">' + stvPaletaCss() + '</style>' : '';
-  return '<style>' + STV_CSS_CARGANDO + '</style><link rel="stylesheet" href="css/sura-televentas-app.css' + v + '">' + paleta;
+  return '<style>' + STV_CSS_CARGANDO + '</style><link rel="stylesheet" href="css/sura-televentas-app.css' + v + '">' + paleta +
+    '<style>' + STV_CSS_AVISO_VERSION + '</style>';
 }
 
 // Fase 273: estado de carga del tablero. estado: 'cargando' (indicador),
