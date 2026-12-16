@@ -27367,3 +27367,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Revisión local con clics, toques y teclado** (1440 px y 375 px; personas inventadas): cédula «1000000002» + Tab → llena
   la persona (sin eventos: área y tipo vacíos); nombre «maria inventada perez» + Tab → cambia a esa persona con área y tipo de
   su último evento; con causa, diagnóstico, días y detalle a mano, «Evento registrado» con esos datos. Sin errores.
+
+## Calidad en SURA: al editar se revisan los mismos textos que al crear (v1.368.1, 16/12/2026)
+
+- **Pedido del usuario (16/12), tras la revisión de los tickets abiertos:** cerrar el hueco anotado en la v1.366.0. En SURA,
+  `PUT /monitoreos/:id` solo revisaba la observación y el motivo automático; la causa, la estrategia, el motivo escrito
+  (`motivoTexto`) y la tipificación del sistema se podían guardar con la cédula o el teléfono de un paciente.
+- **Qué cambió** (`server/routes/calidad.js`): la lista de textos revisados quedó en un solo sitio (`EXTRAS_REVISADOS`) y la
+  usan crear y editar, con los mismos mensajes. Al editar solo se revisa el texto que cambia (`textoSiCambia`): un número que
+  ya estaba guardado no impide corregir otra cosa, aunque el formulario lo reenvíe sin espacios en los extremos o con otro
+  salto de línea; pasarlo a otro campo sí se rechaza. La carga masiva no guarda esos campos: no cambia. Las demás campañas
+  siguen aceptándolos (v1.366.0). No hay migración ni cambia ningún dato guardado; no se revisó si en producción hay
+  monitoreos de SURA con un número en esos campos.
+- **Prueba:** dos casos nuevos en `calidad-observaciones-documento-16dic.test.js`: los cuatro campos, con cédula y con
+  teléfono, como administrador, Reportes y Calidad (mismo mensaje que al crear y el monitoreo intacto), y el número viejo que
+  se conserva, se mueve o se borra. Con el código de antes fallan los dos.
+- **Tickets:** el informe de los cuatro abiertos (#6 a #9) y los borradores de respuesta quedaron en `docs/pendientes.md`, sin
+  nombres. No se respondió ni se cambió ningún ticket.

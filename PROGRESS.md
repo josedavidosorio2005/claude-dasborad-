@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.368.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.368.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **SURA: editar un monitoreo revisa los mismos textos que crearlo (v1.368.1, 16/12; pedido del usuario):** causa, estrategia,
+  motivo escrito y tipificación del sistema pasaban sin revisar al editar. Una sola lista para crear y editar
+  (`EXTRAS_REVISADOS`, `server/routes/calidad.js`); al editar solo cuenta el texto que cambia (`textoSiCambia`).
 - **Costos de ausentismo busca en los empleados (v1.368.0, 16/12; pedido de Edwin):** «Registrar evento» de Talento humano
   sugiere y encuentra a los empleados por nombre o cédula (sin tildes ni puntos) y llena nombre, cédula y cargo de la ficha;
   área y tipo de trabajador, del último evento de esa persona (decisión del usuario: la ficha no los tiene). Antes solo
@@ -1181,6 +1184,7 @@ mismo orden):
 - Calidad: la cédula o el teléfono del paciente ya se pueden escribir en las observaciones, menos en SURA; el cliente nunca los recibe (v1.366.0).
 - Inventario Sistemas: «Motivo / novedad», «Fecha de retiro» y «Adicionales» de «Ubicación» ya no son obligatorios (v1.367.0).
 - Talento humano: «Registrar evento» de Costos de ausentismo busca en los empleados por nombre o cédula (v1.368.0).
+- Calidad en SURA: al editar se revisan los mismos textos que al crear (cédula o teléfono del paciente) (v1.368.1).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
