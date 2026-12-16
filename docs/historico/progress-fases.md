@@ -27419,3 +27419,17 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Ticket #8:** respondido y pasado a «Resuelto» en producción (16/12, 16:18), por la interfaz, con la sesión del
   administrador y autorización escrita del usuario solo para ese ticket. Solo se permitieron esas dos escrituras; los demás
   tickets quedaron idénticos. El perfil temporal del navegador se borró.
+
+## SURA Televentas: cumplimiento por ventas y contactos por asesor (v1.370.0, 16/12/2026, pedidos de Edwin)
+
+- **Cumplimiento de la meta individual:** orden por pólizas, de mayor a menor (empate: producción y luego nombre), en las dos
+  pestañas. Antes iba por el % de la meta de producción.
+- **Contactos, aptos y efectividad por asesor:** columna «Contactos» (tipificación con Contacto = 1 en «Códigos», con el mismo
+  conteo de los aptos), «Efectividad de aptos» (la de antes) y «Efectividad de contacto» (ventas ÷ contactos). El orden del
+  cuadro sigue siendo por efectividad de aptos.
+- **Ojo:** la gráfica de contactabilidad de la misma página usa la columna `contacto` de la base, no «Códigos»: sus totales pueden
+  no coincidir con los contactos del cuadro.
+- **Por el generador** (`scripts/sura/generar-televentas.js`): el HTML de Edwin no está en este equipo, así que el mismo bloque
+  de reemplazos se aplicó al tablero publicado; la comparación byte a byte (`STV_HTML_EDWIN`) queda por correr donde esté.
+- **Pruebas:** `sura-cumplimiento-contactos-16dic.test.js` corre el tablero con un DOM mínimo y datos inventados. La guardia de la
+  Fase 348 ya no compara con `origin/main` (fallaba en local con cualquier cambio pedido del tablero).

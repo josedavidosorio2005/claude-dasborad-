@@ -1191,6 +1191,7 @@ mismo orden):
 - Talento humano: «Registrar evento» de Costos de ausentismo busca en los empleados por nombre o cédula (v1.368.0).
 - Calidad en SURA: al editar se revisan los mismos textos que al crear (cédula o teléfono del paciente) (v1.368.1).
 - Ticket #8 — Mis resultados: el asesor ve el motivo de afectación (automático y escrito) y la causa, en todas las campañas (v1.369.0).
+- SURA Televentas (Edwin): Cumplimiento por ventas (pólizas) y «Contactos, aptos y efectividad por asesor» con dos efectividades (v1.370.0).
 - La prueba de la espera del puerto SSH ya no depende del reloj (frenó el deploy del #1204); ticket #8 respondido y resuelto (sin cambio de versión, 16/12).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)

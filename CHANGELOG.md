@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.370.0 — 16/12/2026
+
+- **SURA Televentas: el cumplimiento va por ventas (pedido de Edwin).** En Agentes › «Cumplimiento», los asesores salen por
+  cantidad de ventas (pólizas), de mayor a menor, y no por producción. Igual en Odontológico y en Salud para ti. Con las mismas
+  ventas, va primero el de más producción.
+- **SURA Televentas: contactos y dos efectividades por asesor (pedido de Edwin).** En Tipificaciones, el cuadro ahora se llama
+  «Contactos, aptos y efectividad por asesor» y trae:
+  - la columna «Contactos»: los registros con una tipificación marcada Contacto = 1 en «Cargar información › Códigos»;
+  - «Efectividad de aptos» = ventas ÷ aptos (la de siempre);
+  - «Efectividad de contacto» = ventas ÷ contactos.
+  - Siguen los filtros de meses, campaña, resultado y agente.
+
 ## 1.369.0 — 16/12/2026
 
 - **Mis resultados: el asesor ya ve por qué se afectó su nota (aprobado por Edwin para todas las campañas).** En «Ver
