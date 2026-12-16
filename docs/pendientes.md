@@ -9,14 +9,14 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## Tickets abiertos: informe y borradores de respuesta (16/12/2026, esperan la decisión de Edwin)
 
-Cuatro tickets abiertos, leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **El #8 ya está hecho
-(v1.369.0); falta responderlo. No se ha respondido ni cambiado ninguno.** Van en orden de prioridad, sin nombres (el repositorio es público): el autor se ve en «Sugerencias /
-Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia al pegarlo.
+Leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **Quedan tres abiertos: #7, #6 y #9, sin responder en
+esta revisión. El #8 está hecho (v1.369.0), respondido y en «Resuelto»** (16/12, 16:18, autorizado por el usuario). Van en
+orden de prioridad, sin nombres (el repositorio es público): el autor se ve en «Sugerencias / Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia al pegarlo.
 
 | Ticket | Qué pide | Quién | ¿Viable? | Tamaño | Riesgo |
 |---|---|---|---|---|---|
 | #7 (10/12) | Corregir un monitoreo ya guardado | Supervisión de SURA | Sí | Chico (mediano si se guarda la versión anterior) | Medio |
-| #8 (10/12) | Que el asesor vea el motivo y la causa de afectación | Supervisión de SURA | **Hecho (v1.369.0)** | — | — |
+| #8 (10/12) | Que el asesor vea el motivo y la causa de afectación | Supervisión de SURA | **Hecho y respondido (v1.369.0)** | — | — |
 | #6 (25/11) | Baño de 10 min al día en los auxiliares | Supervisión de SURA | Depende de qué quiere decir | Chico a mediano (informativo) o grande (medirlo) | Bajo o medio |
 | #9 (16/12) | Guardar el coaching mensual y sus compromisos | Supervisión, General | Sí, como módulo nuevo | Grande | Medio (datos de empleados) |
 
@@ -38,16 +38,9 @@ Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia a
   calificaste, dejando registro de cada cambio. Mientras tanto, dinos cuáles son (asesor, fecha e ID de la llamada) y qué hay
   que corregir, y los revisamos.»
 
-### #8: motivo y causa visibles para el asesor (hecho, falta responder)
+### #8: cerrado; queda una pregunta
 
-- **Hecho (v1.369.0, 16/12; Edwin lo aprobó para todas las campañas):** «Ver detalle» de Mis resultados muestra los ítems
-  afectados, el motivo escrito y la causa, con una lista cerrada de campos para el asesor. El cliente no los recibe.
-- **Falta:** enviar la respuesta y marcar el ticket como resuelto (cuando el usuario lo diga).
-- **Sin decidir:** si el equipo de Calidad también debe ver la causa y el motivo escrito en «Detalle por mes» (no se pidió).
-- **Borrador:** «Hola, [nombre]. Ya quedó: cuando el asesor abre «Mis resultados» › «Ver detalle», ve la tarjeta «Por qué se
-  afectó tu nota» con los ítems afectados, el motivo de afectación que escribes y la causa, además de la observación. Sirve
-  también para los monitoreos que ya habías hecho. Recuerda no escribir ahí cédulas ni teléfonos de los clientes. Gracias por la
-  sugerencia: quedó para todas las campañas.»
+- ¿El equipo de Calidad también debe ver la causa y el motivo escrito en «Detalle por mes»? Hoy no los ve; no se pidió.
 
 ### #6: baño de 10 minutos al día
 
@@ -1368,11 +1361,6 @@ Tickets». Cada borrador se envía cuando Edwin decida; «[nombre]» se cambia a
   ve errores.
 
 ## 3. Técnico, sin dueño (costo y riesgo ya estimado — nada se aplica sin pedirlo)
-
-- **(baja) Prueba que depende del reloj: `ssh-espera-puerto-22-14dic.test.js`** («si el puerto nunca se abre…», 15/12). En el
-  CI del #1190 se rindió a los 1.025 ms con un máximo de 2 s y la prueba exige 1.500 ms o más: el script mide en segundos enteros
-  (`date +%s`), así que un arranque al final de un segundo acorta la espera. Pasó al volver a correr el job. Se arregla bajando
-  el mínimo de la prueba (por ejemplo, a 900 ms) o midiendo con más precisión en el script; tocar `.github/` se consulta antes.
 
 - **Revisión de deuda técnica, fallas y seguridad del 05/12/2026 — lo que no alcanzó, por prioridad.** Nada se aplica
   sin pedirlo. Ese día no hubo hallazgos en inyección SQL, XSS (el HTML dinámico pasa por `esc()`), rutas sin permiso,

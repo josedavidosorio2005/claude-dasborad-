@@ -40,14 +40,19 @@ const hayBash = (() => {
   return r.status === 0 && /ok/.test(r.stdout);
 })();
 
-function correr(fn, host, puerto, max) {
+// 16/12/2026: estas pruebas ya no dependen del reloj. La del máximo exigía 1,5 s con un máximo de 2, pero SECONDS cuenta
+// segundos enteros: 2 pueden cumplirse a 1,02 s reales, y fallaba al azar (CI de main del 16/12). Ahora se cuentan las
+// pausas de la función (cada `sleep` avisa y después duerme de verdad). `alPausar`: lo que se hace en la primera.
+const AVISA_PAUSA = 'sleep() { echo pausa; command sleep "$@"; }\n';
+function correr(fn, host, puerto, max, alPausar) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const p = spawn('bash', ['-c', fn + '\nesperar_puerto "$0" "$1" "$2"; echo "rc=$?"', host, String(puerto), String(max)]);
+    const p = spawn('bash', ['-c', AVISA_PAUSA + fn + '\nesperar_puerto "$0" "$1" "$2"; echo "rc=$?"', host, String(puerto), String(max)]);
     let out = '', err = '';
-    p.stdout.on('data', (d) => { out += d; });
+    const pausas = () => (out.match(/^pausa$/gm) || []).length;
+    p.stdout.on('data', (d) => { out += d; if (alPausar && pausas()) { alPausar(); alPausar = null; } });
     p.stderr.on('data', (d) => { err += d; });
-    p.on('close', () => resolve({ out, err, ms: Date.now() - t0 }));
+    p.on('close', () => resolve({ out, err, pausas: pausas(), ms: Date.now() - t0 }));
   });
 }
 const puertoLibre = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
@@ -56,29 +61,32 @@ test('con el puerto abierto, sigue enseguida', { skip: !hayBash && 'sin bash' },
   const s = net.createServer((c) => c.destroy());
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   try {
-    const r = await correr(funcionEspera(), '127.0.0.1', s.address().port, 10);
+    const r = await correr(funcionEspera(), '127.0.0.1', s.address().port, 30);
     assert.match(r.out, /rc=0/);
-    assert.ok(r.ms < 4000, 'sin esperar: ' + r.ms + ' ms');
+    // Lo normal son 0 pausas; con el equipo muy cargado puede fallar algún intento. Si agotara la espera serían unas 30.
+    assert.ok(r.pausas <= 5, 'sin agotar la espera: ' + r.pausas + ' pausas');
     assert.equal(r.err, '', 'no imprime nada');
   } finally { s.close(); }
 });
 
-test('si el puerto se abre unos segundos después (la regla tarda en aplicarse), espera y sigue', { skip: !hayBash && 'sin bash' }, async () => {
+test('si el puerto se abre después (la regla tarda en aplicarse), espera y sigue', { skip: !hayBash && 'sin bash' }, async () => {
   const port = await puertoLibre();
   const s = net.createServer((c) => c.destroy());
-  const abrir = setTimeout(() => s.listen(port, '127.0.0.1'), 2000);
   try {
-    const r = await correr(funcionEspera(), '127.0.0.1', port, 15);
+    // El puerto se abre cuando la función ya hizo su primera pausa: siempre después del primer intento fallido.
+    const r = await correr(funcionEspera(), '127.0.0.1', port, 30, () => s.listen(port, '127.0.0.1'));
     assert.match(r.out, /rc=0/);
-    assert.ok(r.ms >= 1500 && r.ms < 12000, 'esperó lo necesario: ' + r.ms + ' ms');
+    assert.ok(r.pausas >= 1, 'esperó antes de seguir: ' + r.pausas + ' pausas');
     assert.equal(r.err, '', 'los intentos fallidos no imprimen nada (ni el servidor)');
-  } finally { clearTimeout(abrir); s.close(); }
+  } finally { s.close(); }
 });
 
-test('si el puerto nunca se abre, se rinde al llegar al máximo (sin colgarse)', { skip: !hayBash && 'sin bash' }, async () => {
+test('si el puerto nunca se abre, se rinde al llegar al máximo (sin colgarse)', { skip: !hayBash && 'sin bash', timeout: 60000 }, async () => {
   const port = await puertoLibre();
-  const r = await correr(funcionEspera(), '127.0.0.1', port, 2);
-  assert.match(r.out, /rc=1/);
-  assert.ok(r.ms >= 1500 && r.ms < 9000, 'se rindió a tiempo: ' + r.ms + ' ms');
+  const r = await correr(funcionEspera(), '127.0.0.1', port, 3);
+  assert.match(r.out, /rc=1/, 'se rinde: si se colgara, la prueba se corta a los 60 s');
+  // Con segundos enteros, un máximo de 3 son más de 2 s reales: 1,5 s deja margen. (Sin contar pausas: con el equipo muy
+  // cargado, un solo intento puede gastar los 3 s.)
+  assert.ok(r.ms >= 1500, 'insistió hasta el máximo: ' + r.ms + ' ms');
   assert.equal(r.err, '');
 });
