@@ -96,12 +96,47 @@ function asegurarTablas(db) {
   if (!cols.has('eliminadaAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaAt TEXT');
   if (!cols.has('eliminadaPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaPor TEXT');
   asegurarCambios(db);
+  asegurarRetiros(db);
+}
+
+// Retirar autorizaciones (pedido de Edwin, 16/12/2026): casos que no debían estar en la STA salen de TODA la plataforma
+// (disponibles, bandejas, Gestionados, gráficas, tablero del cliente, resúmenes y descargas) con una marca reversible:
+// sta_casos.retiroId apunta al retiro (sta_retiros) que los sacó; NULL = el caso está activo. No se borra nada: el caso
+// conserva sus datos, su asesora y su gestión, y sta_gestiones (solo de agregar) no se toca, solo se oculta. «Devolver»
+// un retiro le quita la marca y el caso vuelve tal como estaba. Una carga nueva no vuelve a meter un número retirado.
+// Toda consulta de casos activos lleva `retiroId IS NULL` (lo cuida server/tests/sta-retirar-autorizaciones.test.js).
+const _conRetiros = new WeakSet();
+function asegurarRetiros(db) {
+  if (_conRetiros.has(db)) return;
+  const cols = new Set(db.prepare('PRAGMA table_info(sta_casos)').all().map((c) => c.name));
+  if (!cols.has('retiroId')) db.exec('ALTER TABLE sta_casos ADD COLUMN retiroId INTEGER');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sta_retiros (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      archivo TEXT NOT NULL,
+      motivo TEXT NOT NULL DEFAULT '',
+      por TEXT NOT NULL DEFAULT '',
+      conservarGestionados INTEGER NOT NULL DEFAULT 0,
+      pedidos INTEGER NOT NULL DEFAULT 0,
+      retirados INTEGER NOT NULL DEFAULT 0,
+      respaldo TEXT,
+      devueltoAt TEXT,
+      devueltoPor TEXT,
+      devueltos INTEGER NOT NULL DEFAULT 0,
+      createdAt TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_sta_casos_retiro ON sta_casos (retiroId);
+  `);
+  _conRetiros.add(db);
 }
 
 // Lentitud de Gestión STA (pedido del usuario, 09/12/2026): después de cada acción la app del supervisor volvía a
 // descargar todos los casos (~7 MB de JSON). Ahora el servidor anota en sta_cambios el número de cada caso que cambia
 // (disparadores: valen para cualquier ruta, migración o carga) y /estado?desde=<rev> devuelve solo esos casos.
-//   op: 'i' alta, 'u' cambio, 'd' baja (de sta_casos) y 'g' gestión (sta_gestiones: cambia _ng y _ult).
+//   op: 'i' alta, 'u' cambio, 'd' baja (de sta_casos), 'g' gestión (sta_gestiones: cambia _ng y _ult) y 'r' se devolvió un
+//   retiro (16/12/2026: la lectura siguiente es la completa).
 // La tabla no cuenta para datos_version (db.js, TABLAS_STA_SIN_VERSION): como el resto de STA, no vacía la caché de
 // los tableros. Solo guarda números de autorización, nunca datos del caso, y se poda sola: queda con los últimos
 // CAMBIOS_GUARDADOS; quien pida desde antes recibe el estado completo.
@@ -266,7 +301,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     gz = zlib.gzipSync(Buffer.from(archivoB64, 'base64'));
   }
   const hoy = ahora();
-  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0 };
+  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0, retirados: 0 };
   db.transaction(() => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
@@ -293,6 +328,8 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       if (!k || k.length > 80) { res.sinNum++; continue; }
       o['Numero Autorizacion'] = k;
       const ex = leer.get(CAMPANA, k);
+      // Retirar autorizaciones (16/12/2026): un número retirado no vuelve a entrar ni cambia de Estado.
+      if (ex && ex.retiroId != null) { if (!vistos.has(k)) res.retirados++; vistos.add(k); continue; }
       if (ex || vistos.has(k)) {
         res.dup++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
@@ -321,7 +358,8 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
   })();
   res.mensaje = `Se cargaron ${res.nuevos} nuevos, ${res.dup} ya existían, ${res.actEst} actualizados`
     + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
-    + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '');
+    + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
+    + (res.retirados ? `; ${res.retirados} retirados (no se volvieron a cargar)` : '');
   return res;
 }
 
@@ -336,7 +374,7 @@ function actualizarEstados(db, { archivo, filas, por }) {
   if (!Array.isArray(filas) || !filas.length) throw new StaError(400, 'El archivo está vacío');
   if (filas.length > MAX_FILAS) throw new StaError(400, 'Máximo ' + MAX_FILAS + ' filas por archivo');
   const hoy = ahora();
-  const res = { leidas: 0, actualizados: 0, sinCambio: 0, sinNum: 0, sinEstado: 0, repetidos: 0, noExisten: 0, noExistenLista: [], salieron: 0, volvieron: 0, cambios: {} };
+  const res = { leidas: 0, actualizados: 0, sinCambio: 0, sinNum: 0, sinEstado: 0, repetidos: 0, noExisten: 0, noExistenLista: [], salieron: 0, volvieron: 0, cambios: {}, retirados: 0 };
   const texto = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
   db.transaction(() => {
     const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
@@ -353,6 +391,7 @@ function actualizarEstados(db, { archivo, filas, por }) {
       vistos.add(k);
       const r = leer.get(CAMPANA, k);
       if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_NO_EXISTEN) res.noExistenLista.push(k); continue; }
+      if (r.retiroId != null) { res.retirados++; continue; } // retirado (16/12/2026): no se toca
       const a = aplicarEstado(db, r, est, hoy, 'actualizar', por);
       if (!a) { res.sinCambio++; continue; }
       res.actualizados++;
@@ -363,7 +402,8 @@ function actualizarEstados(db, { archivo, filas, por }) {
   })();
   res.mensaje = `${res.actualizados} casos actualizados, ${res.sinCambio} sin cambio`
     + (res.salieron ? `; ${res.salieron} salieron de la gestión` : '') + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
-    + (res.noExisten ? `; ${res.noExisten} no existen en la base (no se crearon)` : '');
+    + (res.noExisten ? `; ${res.noExisten} no existen en la base (no se crearon)` : '')
+    + (res.retirados ? `; ${res.retirados} están retirados (no se cambiaron)` : '');
   return res;
 }
 
@@ -395,7 +435,7 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
     .forEach((u) => { ases.set(normHeader(u.nombre), u.id); if (u.user) ases.set(normHeader(u.user), u.id); });
   const txt = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, n) : '');
   const res = { leidas: 0, nuevos: 0, disponibles: 0, gestionados: 0, citas: 0, existen: 0, repetidasArchivo: 0, sinNum: 0, sinFecha: 0,
-    sinAsesor: 0, cuentanDisponibles: 0, asesoresSinUsuario: {}, codificacionDesconocida: {}, porEstado: {}, dryRun: !!dryRun };
+    sinAsesor: 0, cuentanDisponibles: 0, asesoresSinUsuario: {}, codificacionDesconocida: {}, porEstado: {}, dryRun: !!dryRun, retirados: 0 };
   // 1) Filas válidas; dentro del archivo, la de fecha de gestión más reciente.
   const elegidas = new Map();
   for (const f of filas) {
@@ -411,7 +451,7 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
   }
   const hoy = ahora();
   const quien = String(por || '').slice(0, 120);
-  const existe = db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? AND numero = ?');
+  const existe = db.prepare('SELECT retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
   const trabajo = () => {
     let cargaId = null;
     if (!dryRun) {
@@ -420,7 +460,8 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
     }
     const ins = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, agenteId, asignado, estado, tipi, obs, fg, citas, prev, hist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     for (const [k, { f, fg }] of elegidas) {
-      if (existe.get(CAMPANA, k)) { res.existen++; continue; }
+      const ya = existe.get(CAMPANA, k);
+      if (ya) { res.existen++; if (ya.retiroId != null) res.retirados++; continue; } // retirado (16/12/2026): tampoco entra
       const asesorTxt = txt(f.asesor, 120);
       const agenteId = ases.get(normHeader(asesorTxt));
       if (!agenteId) { res.sinAsesor++; res.asesoresSinUsuario[asesorTxt || '(vacío)'] = (res.asesoresSinUsuario[asesorTxt || '(vacío)'] || 0) + 1; continue; }
@@ -457,7 +498,7 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
   };
   db.transaction(trabajo)();
   res.mensaje = (dryRun ? 'Revisión (no se cargó nada): ' : '') + `${res.nuevos} casos nuevos (${res.gestionados} gestionados, ${res.disponibles} disponibles`
-    + (res.cuentanDisponibles ? `, de ellos ${res.cuentanDisponibles} con su gestión contada` : '') + `), ${res.existen} ya existían (rechazados)`
+    + (res.cuentanDisponibles ? `, de ellos ${res.cuentanDisponibles} con su gestión contada` : '') + `), ${res.existen} ya existían (rechazados${res.retirados ? `; ${res.retirados} de ellos están retirados` : ''})`
     + (res.repetidasArchivo ? `, ${res.repetidasArchivo} repetidas en el archivo` : '') + (res.sinAsesor ? `, ${res.sinAsesor} sin asesora reconocida` : '');
   return res;
 }
@@ -465,10 +506,11 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
 function cargas(db) {
   asegurarTablas(db);
   return db.prepare(`SELECT c.id, c.fecha, c.archivo, c.leidas, c.nuevos, c.dup, c.sinNum, c.actEst, c.eliminados, c.cargadoPorNombre, c.eliminadaAt, c.eliminadaPor,
-                            (c.archivoGz IS NOT NULL) tieneArchivo, (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id) casosActuales,
-                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.agenteId IS NULL) sinAsignar,
-                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.agenteId IS NOT NULL AND s.estado = 'pendiente') pendientes,
-                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.estado = 'gestionado') gestionados
+                            (c.archivoGz IS NOT NULL) tieneArchivo, (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL) casosActuales,
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NULL) sinAsignar,
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NOT NULL AND s.estado = 'pendiente') pendientes,
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.estado = 'gestionado') gestionados,
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NOT NULL) retirados
                      FROM sta_cargas c WHERE c.campana = ? ORDER BY c.id DESC`).all(CAMPANA).map((r) => Object.assign(r, { tieneArchivo: !!r.tieneArchivo }));
 }
 function archivoDeCarga(db, id) {
@@ -489,11 +531,13 @@ function borrarCarga(db, id, conservar, por) {
   if (cg.eliminadaAt) throw new StaError(409, 'Esa carga ya fue eliminada');
   let n = 0, k = 0;
   db.transaction(() => {
+    // Retirar autorizaciones (16/12/2026): los casos retirados de la carga se quedan (con su marca), para que el retiro
+    // se pueda devolver y para que una carga nueva no los vuelva a meter.
     if (conservar) {
-      k = db.prepare("SELECT COUNT(*) n FROM sta_casos WHERE cargaId = ? AND estado = 'gestionado'").get(cg.id).n;
-      n = db.prepare("DELETE FROM sta_casos WHERE cargaId = ? AND estado <> 'gestionado'").run(cg.id).changes;
+      k = db.prepare("SELECT COUNT(*) n FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL AND estado = 'gestionado'").get(cg.id).n;
+      n = db.prepare("DELETE FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL AND estado <> 'gestionado'").run(cg.id).changes;
     } else {
-      n = db.prepare('DELETE FROM sta_casos WHERE cargaId = ?').run(cg.id).changes;
+      n = db.prepare('DELETE FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL').run(cg.id).changes;
     }
     db.prepare('UPDATE sta_cargas SET eliminados = eliminados + ?, eliminadaAt = ?, eliminadaPor = ?, archivoGz = NULL WHERE id = ?').run(n, ahora(), String(por || '').slice(0, 120), cg.id);
   })();
@@ -512,7 +556,7 @@ function disponiblesFiltrados(db, filtros) {
   const f = filtros || {};
   const ent = _lista(f.entidad), serv = _lista(f.servicio), cups = _lista(f.cups);
   const rangos = [['Fecha Ingreso Sta', _dia(f.ingD), _dia(f.ingH)], ['Fecha Autorizacion', _dia(f.autD), _dia(f.autH)], ['Fecha Expiracion', _dia(f.expD), _dia(f.expH)]];
-  return db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND agenteId IS NULL AND estado = 'pendiente'").all(CAMPANA)
+  return db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND agenteId IS NULL AND estado = 'pendiente'").all(CAMPANA)
     .map((r) => ({ numero: r.numero, d: JSON.parse(r.datos) }))
     .filter(({ d }) => {
       if (ent && !ent.has(String(d['Entidad'] || ''))) return false;
@@ -533,14 +577,14 @@ function asignar(db, { agenteId, cantidad, filtros }) {
   db.transaction(() => {
     const disp = disponiblesFiltrados(db, filtros);
     disponibles = disp.length;
-    const up = db.prepare('UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId IS NULL');
+    const up = db.prepare('UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId IS NULL AND retiroId IS NULL');
     for (const x of disp.slice(0, c)) asignados += up.run(Number(agenteId), h, CAMPANA, x.numero).changes;
   })();
   return { pedidos: c, disponibles, asignados };
 }
 // Los N pendientes más antiguos del asesor (o los números dados), como pendDe/selCantidad del HTML.
 function _pendientesDe(db, agenteId, cantidad, numeros) {
-  const pend = db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND agenteId = ? AND estado = 'pendiente'").all(CAMPANA, Number(agenteId))
+  const pend = db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND agenteId = ? AND estado = 'pendiente' AND retiroId IS NULL").all(CAMPANA, Number(agenteId))
     .map((r) => ({ numero: r.numero, f: String(JSON.parse(r.datos)['Fecha Ingreso Sta'] || '') }))
     .sort((a, b) => a.f.localeCompare(b.f));
   if (Array.isArray(numeros)) { const s = new Set(numeros.map(normClave)); return pend.filter((p) => s.has(p.numero)).map((p) => p.numero); }
@@ -550,7 +594,7 @@ function devolver(db, { agenteId, cantidad, numeros }) {
   asegurarTablas(db);
   let n = 0;
   db.transaction(() => {
-    const up = db.prepare("UPDATE sta_casos SET agenteId = NULL, asignado = '' WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente'");
+    const up = db.prepare("UPDATE sta_casos SET agenteId = NULL, asignado = '' WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente' AND retiroId IS NULL");
     for (const k of _pendientesDe(db, agenteId, cantidad, numeros)) n += up.run(CAMPANA, k, Number(agenteId)).changes;
   })();
   return { devueltos: n };
@@ -562,7 +606,7 @@ function pasar(db, { agenteId, destinoId, cantidad, numeros }) {
   const h = ahora();
   let n = 0;
   db.transaction(() => {
-    const up = db.prepare("UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente'");
+    const up = db.prepare("UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente' AND retiroId IS NULL");
     for (const k of _pendientesDe(db, agenteId, cantidad, numeros)) n += up.run(Number(destinoId), h, CAMPANA, k, Number(agenteId)).changes;
   })();
   return { pasados: n };
@@ -612,7 +656,7 @@ function resumenGestiones(db, agenteId) {
   asegurarTablas(db);
   const filas = agenteId === undefined
     ? db.prepare('SELECT numero, fg, tipi FROM sta_gestiones WHERE campana = ? ORDER BY fg, id').all(CAMPANA)
-    : db.prepare('SELECT g.numero, g.fg, g.tipi FROM sta_gestiones g JOIN sta_casos c ON c.campana = g.campana AND c.numero = g.numero WHERE g.campana = ? AND c.agenteId = ? ORDER BY g.fg, g.id').all(CAMPANA, Number(agenteId));
+    : db.prepare('SELECT g.numero, g.fg, g.tipi FROM sta_gestiones g JOIN sta_casos c ON c.campana = g.campana AND c.numero = g.numero WHERE g.campana = ? AND c.agenteId = ? AND c.retiroId IS NULL ORDER BY g.fg, g.id').all(CAMPANA, Number(agenteId));
   const m = new Map();
   for (const r of filas) { const o = m.get(r.numero) || { n: 0 }; o.n++; o.tipi = r.tipi; o.fg = r.fg; m.set(r.numero, o); }
   return m;
@@ -631,7 +675,9 @@ function resumenGestionesDe(db, numeros) {
 // Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones, en orden, para los Excel (solo el gestor).
 function todasLasGestiones(db) {
   asegurarTablas(db);
-  return db.prepare('SELECT numero, fg, asesora, tipi FROM sta_gestiones WHERE campana = ? ORDER BY fg, id').all(CAMPANA);
+  // Retirar autorizaciones (16/12/2026): las gestiones de un caso retirado se quedan en sta_gestiones, pero no salen.
+  return db.prepare(`SELECT numero, fg, asesora, tipi FROM sta_gestiones WHERE campana = ?
+                     AND numero NOT IN (SELECT numero FROM sta_casos WHERE campana = ? AND retiroId IS NOT NULL) ORDER BY fg, id`).all(CAMPANA, CAMPANA);
 }
 function conResumenGestiones(casos, m) {
   for (const c of casos) { const o = m.get(c._id); c._ng = o ? o.n : 0; c._ult = o ? { tipi: o.tipi, fg: o.fg } : null; }
@@ -676,20 +722,20 @@ function regresarGestionados(db, { tipi, numeros, servicio, cups, desde, hasta, 
   if (porTipi) {
     const t = String(tipi).trim();
     if (!t || t.length > 200) throw new StaError(400, 'Codificación inválida');
-    filas = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND estado = 'gestionado' AND tipi = ?").all(CAMPANA, t);
+    filas = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND estado = 'gestionado' AND tipi = ? AND retiroId IS NULL").all(CAMPANA, t);
     if (conServicio) { const sv = servicio.trim(); filas = filas.filter((r) => { try { return String(JSON.parse(r.datos)['Servicio'] || '').trim() === sv; } catch (e) { return false; } }); }
     if (conFecha) filas = filas.filter((r) => { const f = String(r.fg || '').slice(0, 10); return !!f && (!desde || f >= desde) && (!hasta || f <= hasta); }); // Fase E12
     if (conCups) { const cs = new Set(cups.map((x) => x.trim())); filas = filas.filter((r) => { try { return cs.has(String(JSON.parse(r.datos)['Descripcion Cups'] || '').trim()); } catch (e) { return false; } }); } // Fase E13
   } else {
     if (!numeros.length || numeros.length > MAX_REGRESAR) throw new StaError(400, 'Marca de 1 a ' + MAX_REGRESAR + ' casos');
-    const sel = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND estado = 'gestionado'");
+    const sel = db.prepare("SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND estado = 'gestionado' AND retiroId IS NULL");
     filas = [...new Set(numeros.map(normClave))].map((n) => sel.get(CAMPANA, n)).filter(Boolean);
   }
   const hoy = ahora();
   const quien = String(por || '').slice(0, 120);
   let n = 0, asignados = 0;
   db.transaction(() => {
-    const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = ?, asignado = ?, tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado'");
+    const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = ?, asignado = ?, tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado' AND retiroId IS NULL");
     for (const r of filas) {
       const prev = r.prev ? JSON.parse(r.prev) : [];
       const rell = r.rell ? JSON.parse(r.rell) : null;
@@ -733,7 +779,7 @@ function codificar(db, agenteId, numero, body, d) {
     const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, normClave(numero));
     const rell = r && r.rell ? JSON.parse(r.rell) : null;
     const esRell = !!(rell && rell.estado === 'pendiente');
-    if (!r || r.agenteId !== Number(agenteId) || (r.estado !== 'pendiente' && !esRell)) throw new StaError(409, 'Este caso ya no está en tu bandeja');
+    if (!r || r.retiroId != null || r.agenteId !== Number(agenteId) || (r.estado !== 'pendiente' && !esRell)) throw new StaError(409, 'Este caso ya no está en tu bandeja');
     let prev = r.prev ? JSON.parse(r.prev) : [];
     let nuevaRell = rell;
     if (esRell) { prev = prev.concat([{ tipi: r.tipi, obs: r.obs, fg: r.fg, citas: r.citas || 0, rell: rell.cuando, agente: r.agenteId }]); nuevaRell = Object.assign({}, rell, { estado: 'hecha' }); } // Fase STA17: + asesora
@@ -749,7 +795,7 @@ function codificar(db, agenteId, numero, body, d) {
 function avisoRellamada(db, agenteId, numero, accion, d) {
   asegurarTablas(db);
   if (accion !== 'pos' && accion !== 'ya') throw new StaError(400, 'Acción inválida');
-  const r = db.prepare('SELECT id, agenteId, rell FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, normClave(numero));
+  const r = db.prepare('SELECT id, agenteId, rell FROM sta_casos WHERE campana = ? AND numero = ? AND retiroId IS NULL').get(CAMPANA, normClave(numero));
   const rell = r && r.rell ? JSON.parse(r.rell) : null;
   if (!r || r.agenteId !== Number(agenteId) || !rell || rell.estado !== 'pendiente') throw new StaError(409, 'Esa rellamada ya no está pendiente');
   if (accion === 'pos') { rell.cuando = ahora(new Date((d ? d.getTime() : Date.now()) + 10 * 60000)).slice(0, 17) + '00'; rell.avisado = false; } else rell.avisado = true;
@@ -757,12 +803,126 @@ function avisoRellamada(db, agenteId, numero, accion, d) {
   return { cuando: rell.cuando, avisado: rell.avisado };
 }
 
+// ── Retirar autorizaciones (pedido de Edwin, 16/12/2026) ──
+// numeros: los «Numero Autorizacion» que leyó el navegador del Excel. dryRun = «Revisar»: las mismas cuentas, sin escribir.
+// conservarGestionados = los casos ya gestionados (con codificación) se quedan. Todo o nada, en una transacción.
+// `respaldo` = nombre del respaldo completo que hizo la ruta justo antes (queda en sta_retiros).
+const MAX_MOTIVO = 300;
+const MAX_LISTA_INFORME = 500;
+function _parteCaso(r) { return r.estado === 'gestionado' ? 'gestionado' : r.estado === 'fuera' ? 'fuera' : r.agenteId ? 'asignadoPendiente' : 'sinAsignar'; }
+function _activos(db) { return db.prepare('SELECT COUNT(*) n FROM sta_casos WHERE campana = ? AND retiroId IS NULL').get(CAMPANA).n; }
+function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryRun, respaldo }) {
+  asegurarTablas(db);
+  const nombre = String(archivo || '').trim().slice(0, 200);
+  if (!nombre) throw new StaError(400, 'Falta el nombre del archivo');
+  if (!Array.isArray(numeros) || !numeros.length) throw new StaError(400, 'El archivo no trae números de autorización');
+  if (numeros.length > MAX_FILAS) throw new StaError(400, 'Máximo ' + MAX_FILAS + ' filas por archivo');
+  const mot = typeof motivo === 'string' ? motivo.trim() : '';
+  if (mot.length > MAX_MOTIVO) throw new StaError(400, 'El motivo es muy largo (máximo ' + MAX_MOTIVO + ' caracteres)');
+  if (!dryRun && !mot) throw new StaError(400, 'Escribe el motivo del retiro');
+  const conservar = conservarGestionados === true;
+  const quien = String(por || '').slice(0, 120);
+  const res = { dryRun: !!dryRun, conservarGestionados: conservar, leidos: 0, sinNum: 0, repetidos: 0, noExisten: 0, noExistenLista: [],
+    yaRetirados: 0, conservados: 0, aRetirar: 0, porParte: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 },
+    porAsesora: {}, rellamadasPendientes: 0, gestiones: 0, citas: 0, porCarga: {}, totalAntes: 0, totalDespues: 0 };
+  const leer = db.prepare('SELECT id, numero, agenteId, estado, citas, rell, cargaId, retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
+  const nGest = db.prepare('SELECT COUNT(*) n FROM sta_gestiones WHERE campana = ? AND numero = ?');
+  const nombres = new Map(asesores(db, { incluirInactivos: true }).map((a) => [a.id, a.nombre]));
+  const archivos = new Map(db.prepare('SELECT id, archivo FROM sta_cargas WHERE campana = ?').all(CAMPANA).map((c) => [c.id, c.archivo]));
+  const sumar = (m, k) => { m[k] = (m[k] || 0) + 1; };
+  db.transaction(() => {
+    res.totalAntes = _activos(db);
+    const vistos = new Set();
+    const elegidos = [];
+    for (const v of numeros) {
+      res.leidos++;
+      const k = typeof v === 'string' || typeof v === 'number' ? normClave(v) : '';
+      if (!k || k.length > 80) { res.sinNum++; continue; }
+      if (vistos.has(k)) { res.repetidos++; continue; }
+      vistos.add(k);
+      const r = leer.get(CAMPANA, k);
+      if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_LISTA_INFORME) res.noExistenLista.push(k); continue; }
+      if (r.retiroId != null) { res.yaRetirados++; continue; }
+      if (conservar && r.estado === 'gestionado') { res.conservados++; continue; }
+      elegidos.push(r);
+      const parte = _parteCaso(r);
+      res.porParte[parte]++;
+      if (parte === 'asignadoPendiente') sumar(res.porAsesora, nombres.get(r.agenteId) || 'asesora ' + r.agenteId);
+      if (r.estado === 'gestionado') res.citas += r.citas || 0;
+      try { if (r.rell && JSON.parse(r.rell).estado === 'pendiente') res.rellamadasPendientes++; } catch (e) { /* rell ilegible: no cuenta */ }
+      res.gestiones += nGest.get(CAMPANA, k).n;
+      sumar(res.porCarga, r.cargaId == null ? '(sin carga)' : archivos.get(r.cargaId) || 'carga ' + r.cargaId);
+    }
+    res.aRetirar = elegidos.length;
+    res.totalDespues = res.totalAntes - res.aRetirar;
+    if (dryRun || !elegidos.length) return;
+    const id = db.prepare(`INSERT INTO sta_retiros (campana, fecha, archivo, motivo, por, conservarGestionados, pedidos, retirados, respaldo, createdAt)
+                           VALUES (?,?,?,?,?,?,?,?,?,?)`)
+      .run(CAMPANA, ahora(), nombre, mot, quien, conservar ? 1 : 0, res.leidos, elegidos.length, respaldo ? String(respaldo).slice(0, 200) : null, new Date().toISOString()).lastInsertRowid;
+    const up = db.prepare('UPDATE sta_casos SET retiroId = ? WHERE id = ? AND retiroId IS NULL');
+    let n = 0;
+    for (const r of elegidos) n += up.run(id, r.id).changes;
+    if (n !== elegidos.length) throw new StaError(409, 'La base cambió mientras se retiraba: no se retiró nada. Vuelve a revisar.');
+    res.retiroId = Number(id);
+    res.retirados = n;
+    res.totalDespues = _activos(db);
+  })();
+  res.mensaje = (dryRun ? 'Revisión (no se retiró nada): ' : '') + `${res.dryRun ? 'se retirarían' : 'se retiraron'} ${res.aRetirar} casos`
+    + ` (${res.porParte.sinAsignar} sin asignar, ${res.porParte.asignadoPendiente} asignados pendientes, ${res.porParte.gestionado} gestionados, ${res.porParte.fuera} fuera de gestión)`
+    + (res.conservados ? `; ${res.conservados} gestionados se conservan` : '') + (res.yaRetirados ? `; ${res.yaRetirados} ya estaban retirados` : '')
+    + (res.noExisten ? `; ${res.noExisten} no existen en la base` : '') + (res.repetidos ? `; ${res.repetidos} repetidos en el archivo` : '')
+    + `. Casos en la STA: ${res.totalAntes} → ${res.totalDespues}`;
+  return res;
+}
+// «Devolver» un retiro: les quita la marca a sus casos, que vuelven tal como estaban (asesora, gestión y estado).
+function devolverRetiro(db, { retiroId, por, dryRun }) {
+  asegurarTablas(db);
+  const idTxt = typeof retiroId === 'number' || typeof retiroId === 'string' ? String(retiroId) : '';
+  if (!/^\d{1,12}$/.test(idTxt)) throw new StaError(400, 'Retiro inválido');
+  const res = { dryRun: !!dryRun, retiroId: Number(idTxt), aDevolver: 0, totalAntes: 0, totalDespues: 0 };
+  db.transaction(() => {
+    const rt = db.prepare('SELECT id, devueltoAt FROM sta_retiros WHERE campana = ? AND id = ?').get(CAMPANA, res.retiroId);
+    if (!rt) throw new StaError(404, 'Ese retiro no existe');
+    if (rt.devueltoAt) throw new StaError(409, 'Ese retiro ya se devolvió');
+    const filas = db.prepare('SELECT numero FROM sta_casos WHERE campana = ? AND retiroId = ?').all(CAMPANA, rt.id);
+    res.totalAntes = _activos(db);
+    res.aDevolver = filas.length;
+    res.totalDespues = res.totalAntes + filas.length;
+    if (dryRun) return;
+    db.prepare('UPDATE sta_casos SET retiroId = NULL WHERE campana = ? AND retiroId = ?').run(CAMPANA, rt.id);
+    // Vuelven con su id de antes: su lugar no es el final de la lista. Con esta marca la próxima lectura del supervisor es
+    // la completa (estadoSupervisorDesde), y el orden queda igual que en una pantalla recién abierta.
+    if (filas.length) db.prepare("INSERT INTO sta_cambios (campana, numero, op) VALUES (?, ?, 'r')").run(CAMPANA, filas[0].numero);
+    db.prepare('UPDATE sta_retiros SET devueltoAt = ?, devueltoPor = ?, devueltos = ? WHERE id = ?').run(ahora(), String(por || '').slice(0, 120), filas.length, rt.id);
+    res.totalDespues = _activos(db);
+  })();
+  res.mensaje = (dryRun ? 'Revisión (no se devolvió nada): ' : '') + `${dryRun ? 'volverían' : 'volvieron'} ${res.aDevolver} casos a la STA. Casos en la STA: ${res.totalAntes} → ${res.totalDespues}`;
+  return res;
+}
+// Los retiros (del más nuevo al más viejo), con cuántos casos siguen retirados por cada uno.
+function retiros(db) {
+  asegurarTablas(db);
+  return db.prepare(`SELECT r.id, r.fecha, r.archivo, r.motivo, r.por, r.conservarGestionados, r.pedidos, r.retirados, r.devueltoAt, r.devueltoPor, r.devueltos,
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.retiroId = r.id) actuales
+                     FROM sta_retiros r WHERE r.campana = ? ORDER BY r.id DESC`).all(CAMPANA)
+    .map((r) => Object.assign(r, { conservarGestionados: !!r.conservarGestionados }));
+}
+// Números retirados: la app los quita del Excel original de una carga antes de descargarlo.
+function numerosRetirados(db) {
+  asegurarTablas(db);
+  return db.prepare('SELECT numero FROM sta_casos WHERE campana = ? AND retiroId IS NOT NULL ORDER BY numero').all(CAMPANA).map((r) => r.numero);
+}
+function estaRetirado(db, numero) {
+  asegurarTablas(db);
+  return !!db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? AND numero = ? AND retiroId IS NOT NULL').get(CAMPANA, normClave(numero));
+}
+
 // ── Lecturas ──
 // Supervisor/administrativos: todo (casos, asesores, cargas y configuración).
 function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
-    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db)), // + STA18
+    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db)), // + STA18
     agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
     rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
   };
@@ -787,6 +947,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
   }
   const ops = new Map();
   for (const c of db.prepare('SELECT numero, op FROM sta_cambios WHERE campana = ? AND seq > ? ORDER BY seq').iterate(CAMPANA, d)) {
+    if (c.op === 'r') return null; // se devolvió un retiro (16/12/2026): el estado completo
     const o = ops.get(c.numero) || { entro: false };
     if (c.op === 'i' || c.op === 'd') o.entro = true;
     ops.set(c.numero, o);
@@ -796,7 +957,8 @@ function estadoSupervisorDesde(db, desde, epoca) {
   const filas = [];
   for (let i = 0; i < lista.length; i += 500) {
     const parte = lista.slice(i, i + 500);
-    filas.push(...db.prepare(`SELECT * FROM sta_casos WHERE campana = ? AND numero IN (${parte.map(() => '?').join(',')})`).all(CAMPANA, ...parte));
+    // Un caso retirado no se manda: queda en «borrados» y la app lo quita (16/12/2026).
+    filas.push(...db.prepare(`SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND numero IN (${parte.map(() => '?').join(',')})`).all(CAMPANA, ...parte));
   }
   filas.sort((a, b) => a.id - b.id);
   const siguen = new Set(filas.map((r) => r.numero));
@@ -812,7 +974,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
 function estadoAsesor(db, agenteId) {
   asegurarTablas(db);
   return {
-    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND agenteId = ? ORDER BY id').all(CAMPANA, Number(agenteId)).map(filaCaso), resumenGestiones(db, agenteId)), // + STA18
+    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND agenteId = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA, Number(agenteId)).map(filaCaso), resumenGestiones(db, agenteId)), // + STA18
     config: config(db), ahora: ahora(), histMax: HIST_ASESOR, histCuenta: histCuentaDe(db, agenteId),
   };
 }
@@ -821,7 +983,7 @@ function estadoAsesor(db, agenteId) {
 // número de autorización, la codificación, la fecha y las citas (nada más del caso ni la observación).
 function histCuentaDe(db, agenteId) {
   const out = [];
-  for (const r of db.prepare(`SELECT numero, prev FROM sta_casos WHERE campana = ? AND prev LIKE '%"cuenta":true%' ORDER BY id`).all(CAMPANA)) {
+  for (const r of db.prepare(`SELECT numero, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND prev LIKE '%"cuenta":true%' ORDER BY id`).all(CAMPANA)) {
     for (const p of prevQueCuenta(r.prev)) if (p.agente != null && String(p.agente) === String(agenteId)) out.push({ numero: r.numero, tipi: p.tipi || '', fg: p.fg, citas: p.citas || 0 });
   }
   return out;
@@ -837,7 +999,7 @@ const CAMPOS_CLIENTE = ['Entidad', 'Servicio', 'Estado', 'Descripcion Cups', 'Fe
 function estadoCliente(db) {
   asegurarTablas(db);
   const c = config(db);
-  const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA).map((r, i) => {
+  const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map((r, i) => {
     const d = JSON.parse(r.datos);
     const o = { _id: 'c' + (i + 1), _agente: r.agenteId, _estado: r.estado, _tipi: r.estado === 'gestionado' ? r.tipi : '', _fg: r.estado === 'gestionado' ? r.fg : '', _citas: r.estado === 'gestionado' ? r.citas || 0 : 0 };
     for (const k of CAMPOS_CLIENTE) o[k] = d[k] === undefined ? '' : d[k];
@@ -859,14 +1021,14 @@ function prevQueCuenta(prev) {
 // tablero de ORLANT solo lo usa para decidir si muestra la pestaña.
 function hayCasos(db) {
   asegurarTablas(db);
-  return !!db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? LIMIT 1').get(CAMPANA);
+  return !!db.prepare('SELECT 1 FROM sta_casos WHERE campana = ? AND retiroId IS NULL LIMIT 1').get(CAMPANA);
 }
 
 function resumen(db) {
   asegurarTablas(db);
   const c = config(db);
   const ef = new Set(c.efectivas);
-  const rows = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ?').all(CAMPANA);
+  const rows = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL').all(CAMPANA);
   const out = { total: rows.length, sinAsignar: 0, pendientes: 0, gestionados: 0, fueraGestion: 0, agendas: 0, citas: 0, porTipi: {}, porDia: {}, porEntidad: {}, porServicio: {}, porEstado: {}, efectivas: c.efectivas };
   const parte = (r) => (r.estado === 'gestionado' ? 'gestionado' : r.estado === 'fuera' ? 'fuera' : r.agenteId ? 'pendiente' : 'sinAsignar');
   const sumar = (m, k, p) => { const x = m[k] || (m[k] = { gestionado: 0, pendiente: 0, sinAsignar: 0, fuera: 0 }); x[p]++; };
@@ -906,4 +1068,5 @@ module.exports = {
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
   estadoSupervisorDesde, revActual, CAMBIOS_GUARDADOS, MAX_PARCIAL, EPOCA, // 09/12/2026: lectura parcial del supervisor
+  retirar, devolverRetiro, retiros, numerosRetirados, estaRetirado, // 16/12/2026: retirar autorizaciones
 };

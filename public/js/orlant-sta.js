@@ -60,6 +60,12 @@ function _staApi(vista) {
     rellamada: function (n, accion) { return apiRequest('POST', caso(n) + '/rellamada', { accion: accion }); },
     gestiones: function (n) { return apiRequest('GET', caso(n) + '/gestiones'); }, // Fase STA18: «Ver gestión»
     gestionesTodas: function () { return apiRequest('GET', STA_BASE + '/gestiones'); }, // Fase STA19: Excel con historial
+    // 16/12/2026 (pedido de Edwin): retirar autorizaciones con una marca reversible. dryRun = «Revisar», sin escribir.
+    retiros: function () { return apiRequest('GET', STA_BASE + '/retiros'); },
+    retirar: function (archivo, numeros, motivo, conservarGestionados, dryRun) {
+      return apiRequest('POST', STA_BASE + '/retiros', { archivo: archivo, numeros: numeros, motivo: motivo, conservarGestionados: !!conservarGestionados, dryRun: !!dryRun });
+    },
+    devolverRetiro: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/retiros/' + encodeURIComponent(id) + '/devolver', { dryRun: !!dryRun }); },
     // Fase STA19: el archivo original de una carga, para agregarle el historial antes de guardarlo.
     archivoCarga: async function (id) {
       try {

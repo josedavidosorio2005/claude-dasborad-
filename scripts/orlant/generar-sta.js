@@ -224,6 +224,7 @@ async function cargarEstado(){
     for(const c of (r.casos||[])){ normCaso(c); if(mover.has(c._id)) delete casos[c._id]; casos[c._id]=c; }
   } else for(const c of (r.casos||[])){ normCaso(c); casos[c._id]=c; }
   REV = r.rev==null ? null : r.rev; EPOCA = r.epoca || null;
+  S.puedeRetirar = VISTA==='supervisor' && r.puedeRetirar===true; // 16/12/2026: «Retirar autorizaciones», solo el administrador
   if(VISTA==='asesor' && r.yo){ YO=r.yo; S.agentes=[{id:String(r.yo.id),nombre:r.yo.nombre,activo:true}]; agenteActual=String(r.yo.id); }
   // STA14: gestiones del histórico que cuentan a nombre de esta asesora (el caso puede estar disponible o con otra).
   S.histCuenta = VISTA==='asesor' ? (r.histCuenta||[]).map((h,i)=>({_id:'h'+i,_virtual:true,_estado:'gestionado',_agente:agenteActual,'Numero Autorizacion':h.numero,_tipi:h.tipi||'',_fg:h.fg,_citas:h.citas||0})) : [];
@@ -845,15 +846,23 @@ L("'Agente':nombreAgente(c._agente)})));\n  const wb=XLSX.utils.book_new(); XLSX
 L("async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }",
   `async function descargarCarga(id){
   const a=await API.archivoCarga(id); if(!a){ toast('No se pudo descargar el archivo'); return; }
+  // 16/12/2026: sin los casos retirados. Se piden en el momento (la pantalla pudo abrirse antes del retiro) y se buscan por
+  // número: una base acumulada trae también los que entraron con otra carga.
+  let ret; try{ ret=await numerosRetirados(); }catch(e){ toast('No se pudo descargar el archivo: '+e.message); return; }
+  let quitadas=null; // filas retiradas que traía el archivo (null = no se pudo leer)
   const sinExt=String(a.nombre).replace(/\\.(xlsx|xlsm|xls|csv)$/i,'');
   try{
     const wb=XLSX.read(a.datos,{type:'array',cellDates:true}), hoja=wb.SheetNames[0];
+    const todas=XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,defval:'',raw:true}), quedan=sinRetirados(todas,ret);
+    quitadas=todas.length-quedan.length;
     const H=await historialPorCaso(); if(!H) throw new Error('sin historial');
-    const filas=filasConHistorial(XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,defval:'',raw:true}),H);
+    const filas=filasConHistorial(quedan,H);
     if(!filas) throw new Error('sin la columna Numero Autorizacion');
     wb.Sheets[hoja]=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});
     XLSX.writeFile(wb,sinExt+' (con historial).xlsx');
   }catch(e){
+    // Con casos retirados (o si no se sabe), nunca el original: los traería (16/12/2026).
+    if(ret.size&&quitadas!==0){ toast('No se pudo preparar el archivo sin los casos retirados: '+e.message); return; }
     // Sin historial (archivo que no se pudo leer): se descarga el original, como antes.
     const u=URL.createObjectURL(new Blob([a.datos])), en=document.createElement('a'); en.href=u; en.download=a.nombre;
     document.body.appendChild(en); en.click(); en.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000);
@@ -936,6 +945,138 @@ L("function diasHabiles(a,b){",
   "// Fase E11 (Edwin, 03/12/2026): todos los días seguidos del rango (también sábado y domingo), en 0 si no hubo gestión.\nfunction diasSeguidos(a,b){ const out=[]; const d=new Date(a+'T00:00:00'), f=new Date(b+'T00:00:00');\n  while(d<=f && out.length<400){ out.push(`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`); d.setDate(d.getDate()+1); } return out; }\nfunction diasHabiles(a,b){");
 L("    const dias=diasHabiles(d||fechas[0],h||fechas[fechas.length-1]); fechas.forEach(f=>{ if(!dias.includes(f)) dias.push(f); }); dias.sort();\n    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)}];\n",
   "    const dias=diasSeguidos(d||fechas[0],h||fechas[fechas.length-1]); fechas.forEach(f=>{ if(!dias.includes(f)) dias.push(f); }); dias.sort();\n    const hoyD=ahora().slice(0,10); // Fase E11: los días después de hoy no se pintan en 0 (la línea se corta en hoy)\n    const serD=[{nombre:'Gestiones',color:G_LIN,vals:dias.map(x=>x>hoyD? null : gs.filter(c=>c._fg.startsWith(x)).length)}];\n");
+
+// 8o) Retirar autorizaciones (pedido de Edwin, 16/12/2026; server/orlant-sta.js → retirar). Tarjeta solo para el
+// administrador completo (S.puedeRetirar, lo dice el servidor): Excel con «Numero Autorizacion», motivo y «conservar los
+// gestionados»; primero «Revisar» (sin escribir) y solo después «Retirar», con confirmación. Los retiros hechos se listan
+// con «Devolver» (los casos vuelven tal como estaban). El historial de cargas dice cuántos retirados tiene cada carga y
+// «Descargar» quita esos números del Excel original (descargarCarga, arriba).
+M(`      <div class="card">
+        <h3>Historial de cargas</h3>`, `      <div class="card sta-retirar hidden" id="cardRetirar">
+        <h3>Retirar autorizaciones</h3>
+        <p class="muted" style="margin-top:0">Excel con la columna <b>Numero Autorizacion</b>. Los casos retirados salen de toda la plataforma (disponibles, bandejas de las asesoras, Gestionados, gráficas, tablero del cliente y descargas) y no vuelven a entrar con una carga nueva. No se borra nada: «Devolver» los regresa tal como estaban. Primero se revisa sin cambiar nada; antes de retirar se hace un respaldo completo de la base.</p>
+        <div class="fila sta-retirar-opc" style="align-items:flex-end;margin-bottom:10px">
+          <label class="f" style="flex:1;min-width:220px">Motivo<input class="inp" id="retMotivo" maxlength="300" placeholder="Por qué se retiran (queda en el registro)"></label>
+          <label class="chk" style="align-self:flex-end"><input type="checkbox" id="retConservar" onchange="cancelarRetiro(true)"> Conservar los ya gestionados (con su codificación)</label>
+        </div>
+        <div class="drop" id="dropRet" onclick="STAapp.$('archivoRet').click()">
+          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv · primero se revisa</span>
+        </div>
+        <input type="file" id="archivoRet" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo con las autorizaciones a retirar">
+        <div id="retMsg" role="status" aria-live="polite"></div>
+        <div id="retLista"></div>
+      </div>
+      <div class="card">
+        <h3>Historial de cargas</h3>`);
+L("  pintarExtrasBase(); // Fase E5\n", "  pintarExtrasBase(); // Fase E5\n  pintarRetirar(); // 16/12/2026\n");
+L('<td>${casosDeCarga(c.id).length}</td>', '<td>${casosDeCarga(c.id).length}${c.retirados?` <small class="muted">(${c.retirados} retirados)</small>`:\'\'}</td>');
+L("$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });",
+  "$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });\n"
+  + "const dropRet=$('dropRet'); // 16/12/2026: retirar autorizaciones\n"
+  + "['dragenter','dragover'].forEach(e=>dropRet.addEventListener(e,ev=>{ev.preventDefault();dropRet.classList.add('on');}));\n"
+  + "['dragleave','drop'].forEach(e=>dropRet.addEventListener(e,ev=>{ev.preventDefault();dropRet.classList.remove('on');}));\n"
+  + "dropRet.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarRetiro(f); });\n"
+  + "$('archivoRet').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarRetiro(f); e.target.value=''; });");
+L('function exportarExcel(){', `// 16/12/2026 (pedido de Edwin): «Retirar autorizaciones», solo el administrador (S.puedeRetirar lo dice el servidor).
+let retiroPendiente=null;
+function pintarRetirar(){
+  const card=$('cardRetirar'); if(!card) return;
+  card.classList.toggle('hidden', !S.puedeRetirar);
+  if(S.puedeRetirar) pintarRetiros();
+}
+async function pintarRetiros(){
+  let r; try{ r=await API.retiros(); }catch(e){ $('retLista').innerHTML=\`<div class="msg err">No se pudo leer la lista de retiros: \${esc(e.message)}</div>\`; return; }
+  const l=(r&&r.retiros)||[];
+  $('retLista').innerHTML = l.length ? \`<h4 style="margin:14px 0 6px">Retiros hechos</h4><div class="tw" style="max-height:260px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Motivo</th><th>Quién</th><th>Casos retirados</th><th></th></tr></thead><tbody>\${l.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha,true)}</td><td>\${esc(x.archivo)}</td><td>\${esc(x.motivo)}</td><td>\${esc(x.por)}</td><td>\${(x.devueltoAt?x.retirados:x.actuales).toLocaleString('es-CO')}\${x.conservarGestionados?' <small class="muted">(gestionados conservados)</small>':''}</td><td class="nw">\${x.devueltoAt?\`<span class="tag">Devuelto</span> <span class="muted" style="font-size:12px">\${verFecha(x.devueltoAt,true)}\${x.devueltoPor?' · '+esc(x.devueltoPor):''}</span>\`:\`<button class="btn sm" type="button" onclick="devolverRetiro('\${x.id}')">Devolver</button>\`}</td></tr>\`).join('')}</tbody></table></div>\` : '';
+}
+function numerosDelExcel(filas){
+  const hi=filas.findIndex(r=>(r||[]).some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0) return null;
+  const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), out=[];
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f||f.every(v=>v===''||v==null)) continue; const n=f[iN]; out.push(typeof n==='number'?String(n):String(n??'').trim()); }
+  return out;
+}
+async function procesarRetiro(file){
+  const box=$('retMsg'); retiroPendiente=null; box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo leer el archivo: \${esc(e.message)}</div>\`; return; }
+  const numeros=numerosDelExcel(filas);
+  if(!numeros){ box.innerHTML='<div class="msg err">No encontré la columna <b>Numero Autorizacion</b> en el archivo.</div>'; return; }
+  if(!numeros.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
+  const conservar=$('retConservar').checked;
+  box.innerHTML=\`<div class="msg warn">Revisando \${numeros.length.toLocaleString('es-CO')} números (no se cambia nada)…</div>\`;
+  let R; try{ R=await API.retirar(file.name, numeros, $('retMotivo').value, conservar, true); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  retiroPendiente=R.aRetirar?{ nombre:file.name, numeros, conservar }:null;
+  box.innerHTML=resumenRetiro(R)+(R.aRetirar?\`<div class="fila" style="margin-top:8px"><button type="button" class="btn peligro" onclick="confirmarRetiro()">Retirar \${R.aRetirar.toLocaleString('es-CO')} casos</button><button type="button" class="btn" onclick="cancelarRetiro()">Cancelar</button></div>\`:'');
+}
+function resumenRetiro(R){
+  const n=v=>Number(v||0).toLocaleString('es-CO'), p=R.porParte||{};
+  const lista=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>\`\${esc(k)}: <b>\${n(v)}</b>\`).join(' · ');
+  return \`<div class="msg \${R.dryRun?'warn':'ok'}">\${esc(R.mensaje)}.</div>\`
+    + \`<div class="kpis sta-retirar-kpis">\${[['Sin asignar',p.sinAsignar],['Asignados pendientes',p.asignadoPendiente],['Gestionados',p.gestionado],['Fuera de gestión',p.fuera]].map(([a,b])=>\`<div class="kpi"><small>\${a}</small><b>\${n(b)}</b></div>\`).join('')}</div>\`
+    + (R.gestiones||R.citas?\`<div class="msg warn" style="font-size:13px">\${n(R.gestiones)} gestiones de su historial dejan de verse (no se borran) y \${n(R.citas)} citas salen de las gráficas.</div>\`:'')
+    + (R.rellamadasPendientes?\`<div class="msg warn" style="font-size:13px">\${n(R.rellamadasPendientes)} «volver a llamar» pendientes dejan de avisar.</div>\`:'')
+    + (Object.keys(R.porAsesora||{}).length?\`<div class="msg warn" style="font-size:13px">Salen de la bandeja de: \${lista(R.porAsesora)}</div>\`:'')
+    + (Object.keys(R.porCarga||{}).length?\`<div class="msg ok" style="font-size:13px">Por carga: \${lista(R.porCarga)}</div>\`:'')
+    + (R.noExisten?\`<div class="msg err"><b>\${n(R.noExisten)}</b> números no existen en la base:<br><span class="sta-no-existen">\${(R.noExistenLista||[]).map(esc).join(', ')}\${R.noExisten>(R.noExistenLista||[]).length?' …':''}</span></div>\`:'')
+    + (R.sinNum||R.repetidos?\`<div class="msg warn">\${[R.sinNum?n(R.sinNum)+' sin número':'',R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>\`:'');
+}
+async function confirmarRetiro(){
+  if(!retiroPendiente) return;
+  const p=retiroPendiente, box=$('retMsg'), motivo=$('retMotivo').value.trim();
+  if(p.conservar!==$('retConservar').checked){ cancelarRetiro(true); return; }
+  if(!motivo){ toast('Escribe el motivo del retiro'); $('retMotivo').focus(); return; }
+  if(!await confirmar('¿Retirar estos casos de la STA? Salen de toda la plataforma y no vuelven a entrar con una carga nueva. Antes se hace un respaldo completo de la base, y «Devolver» los regresa tal como estaban.',{titulo:'Retirar autorizaciones',ok:'Retirar',peligro:true})) return;
+  retiroPendiente=null; box.innerHTML='<div class="msg warn">Haciendo el respaldo de la base y retirando…</div>';
+  let R; try{ R=await API.retirar(p.nombre, p.numeros, motivo, p.conservar, false); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo retirar: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase();
+  box.innerHTML=resumenRetiro(R)+(R.respaldo?\`<div class="msg ok" style="font-size:13px">Respaldo completo de la base antes del retiro: \${esc(R.respaldo)}</div>\`:'');
+}
+function cancelarRetiro(cambio){
+  if(cambio&&!retiroPendiente) return;
+  retiroPendiente=null;
+  $('retMsg').innerHTML=cambio?'<div class="msg warn">Cambiaste la opción de los gestionados: vuelve a cargar el archivo para revisarlo otra vez.</div>':'<div class="msg warn">No se retiró nada.</div>';
+}
+async function devolverRetiro(id){
+  let R; try{ R=await API.devolverRetiro(id,true); }catch(e){ toast('No se pudo revisar el retiro: '+e.message); return; }
+  if(!await confirmar(\`¿Devolver \${R.aDevolver.toLocaleString('es-CO')} casos a la STA? Vuelven tal como estaban (asesora, gestión y estado). Casos en la STA: \${R.totalAntes.toLocaleString('es-CO')} → \${R.totalDespues.toLocaleString('es-CO')}.\`,{titulo:'Devolver retiro',ok:'Devolver'})) return;
+  const r=await accion(()=>API.devolverRetiro(id,false),'No se pudo devolver'); await refrescar(); pintarBase(); if(r) toast(r.mensaje);
+}
+async function numerosRetirados(){ const r=await API.retiros(); return new Set(((r&&r.numeros)||[]).map(normClave)); }
+// Quita del Excel original de una carga (hoja 1, como arreglos) las filas de los números retirados (un Set).
+function sinRetirados(filas,ret){
+  const hi=filas.findIndex(f=>(f||[]).some(h=>normHeader(h)==='numero autorizacion'));
+  if(hi<0) throw new Error('sin la columna Numero Autorizacion');
+  const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion');
+  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));
+}
+function exportarExcel(){`);
+// Pantallas que ya estaban abiertas cuando se retira (o se devuelve) algo:
+//  - los Excel del supervisor salen de los casos del navegador: antes de armarlos se relee el estado (solo lo que cambió);
+//  - la asesora relee sus casos cada 20 s (revisarRellamadas), pero la bandeja no se repintaba: quedaban filas con un
+//    «Codificar» que no hacía nada. Ahora, si sus casos cambiaron desde fuera (un retiro, o el supervisor que asigna,
+//    devuelve o pasa), la bandeja y Gestionados se repintan solas y sin perder el desplazamiento.
+L("function descargarBases(){\n", "async function descargarBases(){\n  await refrescar(); // 16/12/2026: con los casos de este momento\n");
+L("function exportarSinAsignar(){\n", "async function exportarSinAsignar(){\n  await refrescar(); if($('saTabla')) pintarSinAsignar(); // 16/12/2026\n");
+L("function exportarExcel(){\n", "async function exportarExcel(){\n  await refrescar(); // 16/12/2026\n");
+L("async function exportarGestionados(){\n", "async function exportarGestionados(){\n  await refrescar(); // 16/12/2026\n");
+L("function pintarBandeja(){\n  const todos=misPendientes();", `// 16/12/2026: lo que había al pintar la bandeja (casos pendientes y cuántos gestionados), para repintarla si cambia.
+let bandejaPintada='';
+function firmaBandeja(){ return misPendientes().map(c=>c._id).join('|')+'#'+Object.values(S.casos).filter(c=>c._estado==='gestionado').length; }
+function repintarBandeja(){
+  if(firmaBandeja()===bandejaPintada) return;
+  const t=ROOT.querySelector('#agTabla .tw'), y=t?t.scrollTop:0, x=t?t.scrollLeft:0;
+  pintarBandeja(); pintarGestionados();
+  const n=ROOT.querySelector('#agTabla .tw'); if(n){ n.scrollTop=y; n.scrollLeft=x; }
+}
+function pintarBandeja(){
+  bandejaPintada=firmaBandeja();
+  const todos=misPendientes();`);
+L("  try{ await refrescar(); }catch(e){ return; }\n  pintarRellamadas();", "  try{ await refrescar(); }catch(e){ return; }\n  repintarBandeja(); // 16/12/2026\n  pintarRellamadas();");
+css = css.replace(/\n$/, '') + `
+/* 16/12/2026: «Retirar autorizaciones» (solo el administrador) */
+.sta-retirar-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0}
+@media(max-width:820px){.sta-retirar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;
 
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 const nombres = [...new Set([...js.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]))];
