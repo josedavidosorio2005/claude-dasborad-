@@ -8,7 +8,6 @@ const { fechaLimitesHoyColombia } = require('../fecha-limites');
 const M = require('../malla');
 const X = require('../malla-extra'); // Fase 373: novedades y horario especial
 const C = require('../malla-casos'); // Fase M1: casos especiales (tipos de excepción, festivos)
-const { isFullAdmin } = require('../auth');
 const { wrap, actorLabel, logEvent } = require('./shared');
 
 const router = express.Router();
@@ -19,6 +18,9 @@ const idValido = (v) => /^[1-9]\d{0,9}$/.test(String(v));
 const campanaDe = (v) => (typeof v === 'string' ? v.trim() : '');
 const soloClaves = (b, permitidas) => b && typeof b === 'object' && !Array.isArray(b) && Object.keys(b).every((k) => permitidas.includes(k));
 const log = (accion, campana, grupo, req, detalle) => logEvent(accion, { nombre: grupo || '-', user: '-', rol: campana }, actorLabel(req.actor), detalle);
+
+// 16/12/2026: un administrador con `mallaSoloCalidad` no cambia lo que es de todas las campañas (festivos y tipos).
+const errorAdministra = (actor, texto) => (M.soloEquipoCalidad(actor) ? 'Tu usuario solo edita la malla de «' + M.EQUIPO_CALIDAD + '»' : texto);
 
 // Grupo existente y permiso de edición (404 si no existe o no lo puede ver; 403 si solo lee).
 function grupoEditable(req, res) {
@@ -40,7 +42,7 @@ router.get('/malla', requireActor, wrap((req, res) => {
   if (!M.puedeLeer(req.actor, campana)) return res.status(403).json({ error: 'Sin acceso a la malla de esta campaña' });
   res.json({ campana, semana: lunes, grupos: M.semana(db, campana, lunes), asesoras: M.asesorasDe(db, campana), puedeEditar: M.puedeEditar(req.actor, campana),
     novedades: X.novedadesSemana(db, campana, lunes, { incluirQuitadas: true }), ajustes: X.ajustesSemana(db, campana, lunes), // Fase 373
-    festivos: C.festivosDeSemana(db, lunes), puedeAdministrarFestivos: isFullAdmin(req.actor) }); // Fase M1 (B)
+    festivos: C.festivosDeSemana(db, lunes), puedeAdministrarFestivos: M.administra(req.actor) }); // Fase M1 (B)
 }));
 
 router.post('/malla/grupos', requireActor, wrap((req, res) => {
@@ -196,7 +198,7 @@ router.get('/malla/puntualidad', requireActor, wrap((req, res) => {
   const r = P.calcular(db, campana, lunes, L.mallaFechaDelDia(lunes, 7), { ahora: ahoraColombia() });
   const editar = M.puedeEditar(req.actor, campana);
   if (!editar) { delete r.agentesSinEnlace; delete r.conLoginSinTurno; }
-  res.json(Object.assign(r, { semana: lunes, puedeEditar: editar, tipos: C.tiposMapa(db), tiposActivos: C.tipos(db), puedeAdministrarTipos: isFullAdmin(req.actor) })); // Fase M1 (A)
+  res.json(Object.assign(r, { semana: lunes, puedeEditar: editar, tipos: C.tiposMapa(db), tiposActivos: C.tipos(db), puedeAdministrarTipos: M.administra(req.actor) })); // Fase M1 (A)
 }));
 
 router.get('/malla/agentes', requireActor, wrap((req, res) => {
@@ -292,23 +294,23 @@ router.get('/malla/mi-puntualidad', requireActor, wrap((req, res) => {
 }));
 
 // ── Fase M1 (B): festivos de Colombia. Los lee quien lee alguna malla; agregar o quitar: solo el ADMIN
-// completo (cambia la puntualidad de todas las campañas). Todo cambio queda en el Historial.
+// completo sin la restricción del 16/12 (cambia la puntualidad de todas las campañas). Todo cambio queda en el Historial.
 router.get('/malla/festivos', requireActor, wrap((req, res) => {
   if (!M.campanasDe(db, req.actor).length) return res.status(403).json({ error: 'Sin acceso a la malla' });
   const anio = /^\d{4}$/.test(String(req.query.anio || '')) ? Number(req.query.anio) : Number(fechaLimitesHoyColombia().slice(0, 4));
   if (anio < 2000 || anio > 2100) return res.status(400).json({ error: 'Año no válido' });
-  const admin = isFullAdmin(req.actor);
+  const admin = M.administra(req.actor);
   res.json({ anio, festivos: C.festivosDelAnio(db, anio, { incluirQuitados: admin }), puedeAdministrar: admin });
 }));
 router.post('/malla/festivos', requireActor, wrap((req, res) => {
-  if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador cambia los festivos' });
+  if (!M.administra(req.actor)) return res.status(403).json({ error: errorAdministra(req.actor, 'Solo el administrador cambia los festivos') });
   const r = C.agregarFestivo(db, req.body, actorLabel(req.actor), ahoraIso());
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
   log('MALLA_FESTIVO', '-', r.festivo.nombre, req, r.festivo.fecha + (r.restaurado ? ' · vuelve el festivo de ley' : ' · agregado'));
   res.status(201).json(r);
 }));
 router.delete('/malla/festivos/:fecha', requireActor, wrap((req, res) => {
-  if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador cambia los festivos' });
+  if (!M.administra(req.actor)) return res.status(403).json({ error: errorAdministra(req.actor, 'Solo el administrador cambia los festivos') });
   const r = C.quitarFestivo(db, String(req.params.fecha || ''), actorLabel(req.actor), ahoraIso());
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
   log('MALLA_FESTIVO_QUITADO', '-', r.festivo.nombre, req, r.festivo.fecha + (r.festivo.origen === 'ley' ? ' · festivo de ley quitado' : ' · agregado quitado'));
@@ -319,17 +321,17 @@ router.delete('/malla/festivos/:fecha', requireActor, wrap((req, res) => {
 // completo. Un tipo no se borra: se desactiva. Todo cambio queda en el Historial.
 router.get('/malla/tipos-excepcion', requireActor, wrap((req, res) => {
   if (!M.campanasDe(db, req.actor).length) return res.status(403).json({ error: 'Sin acceso a la malla' });
-  res.json({ tipos: C.tipos(db, { todos: true }), puedeAdministrar: isFullAdmin(req.actor) });
+  res.json({ tipos: C.tipos(db, { todos: true }), puedeAdministrar: M.administra(req.actor) });
 }));
 router.post('/malla/tipos-excepcion', requireActor, wrap((req, res) => {
-  if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador cambia los tipos de excepción' });
+  if (!M.administra(req.actor)) return res.status(403).json({ error: errorAdministra(req.actor, 'Solo el administrador cambia los tipos de excepción') });
   const r = C.crearTipo(db, req.body, ahoraIso());
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
   log('MALLA_TIPO_EXCEPCION', '-', r.tipo.nombre, req, 'creado' + (r.tipo.cuentaTrabajado ? ' · cuenta como día trabajado' : ''));
   res.status(201).json(r);
 }));
 router.put('/malla/tipos-excepcion/:codigo', requireActor, wrap((req, res) => {
-  if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador cambia los tipos de excepción' });
+  if (!M.administra(req.actor)) return res.status(403).json({ error: errorAdministra(req.actor, 'Solo el administrador cambia los tipos de excepción') });
   const codigo = String(req.params.codigo || '');
   if (!/^[a-z0-9_]{1,40}$/.test(codigo)) return res.status(404).json({ error: 'Tipo no encontrado' });
   const r = C.editarTipo(db, codigo, req.body);

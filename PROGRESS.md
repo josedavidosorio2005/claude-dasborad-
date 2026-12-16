@@ -8,8 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.364.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.365.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Malla de turnos, una cuenta limitada a «Equipo Calidad» (v1.365.0, 16/12; pedido del usuario):** permiso
+  `mallaSoloCalidad` de la cuenta, no del rol (casilla en «Editar usuario», solo para ADMIN). Solo quita acceso: ninguna
+  campaña, ni festivos ni tipos de excepción. La migración `malla16dic_solo_calidad_cuenta_v1` se la pone a la cuenta id 40.
+  Las rutas deciden con `M.puedeLeer`, `M.puedeEditar` y `M.administra` (`server/malla.js`), nunca con `isFullAdmin`.
 - **Retirar autorizaciones de Gestión STA (v1.364.0, 16/12; pedido de Edwin):** tarjeta en «Cargar base», solo para el
   administrador completo. Marca reversible (`sta_casos.retiroId` → `sta_retiros`): no se borra nada, el caso sale de todas las
   lecturas y Excel, no se gestiona, no vuelve a entrar con una carga y «Devolver» lo deja igual. «Revisar» no escribe; antes
@@ -1151,6 +1155,7 @@ mismo orden):
 - El aviso de versión nueva va abajo de la pantalla, con su espacio reservado en todos los módulos (v1.363.3).
 - El selector de rol de «Crear / Editar usuario» trae GESTION_HUMANA (antes «Rol invalido» al editar una cuenta de ese rol) (v1.363.4).
 - Gestión STA: «Retirar autorizaciones» con una marca reversible, solo el administrador (v1.364.0).
+- Malla de turnos: una cuenta (id 40) limitada a «Equipo Calidad», por usuario y no por rol (v1.365.0).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)

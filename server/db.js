@@ -5887,3 +5887,26 @@ function agregarCanalAuditado() {
   if (!config.isTest) console.log('[db] Migracion canal_auditado_09dic_v1 aplicada.');
 }
 runOnceMigration('canal_auditado_09dic_v1', agregarCanalAuditado);
+
+// 16/12/2026 (pedido del usuario): en la Malla de turnos, la cuenta id 40 (administrador) ve y edita solo «Equipo
+// Calidad». Es un permiso de esa cuenta (`mallaSoloCalidad`, ver server/malla.js), no del rol: los demás
+// administradores siguen igual, y se pone o se quita en Administración › Usuarios › Editar. No toca nada más de la
+// cuenta ni ningún horario. Queda en el Historial. Solo si esa cuenta existe y es administrador. Idempotente.
+const CUENTA_MALLA_SOLO_CALIDAD = 40;
+function mallaSoloCalidadCuenta() {
+  const u = db.prepare("SELECT id, nombre, user, rol, perms FROM users WHERE id = ? AND rol = 'ADMIN'").get(CUENTA_MALLA_SOLO_CALIDAD);
+  let perms = null;
+  try { perms = u ? JSON.parse(u.perms || '{}') : null; } catch (e) { perms = null; }
+  if (perms && perms.mallaSoloCalidad !== true) {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(JSON.stringify(Object.assign({}, perms, { mallaSoloCalidad: true })), u.id);
+      db.prepare('INSERT INTO historial (ts, fecha, accion, nombre, username, rol, actor, detalle) VALUES (?,?,?,?,?,?,?,?)')
+        .run(d.getTime(), `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`,
+          'PERMISOS', u.nombre, u.user, u.rol, 'Actualización de la plataforma (@despliegue)', 'Malla de turnos: solo «Equipo Calidad»');
+    })();
+  }
+  if (!config.isTest) console.log('[db] Migracion malla16dic_solo_calidad_cuenta_v1 aplicada (' + (perms ? 1 : 0) + ' cuenta).');
+}
+runOnceMigration('malla16dic_solo_calidad_cuenta_v1', mallaSoloCalidadCuenta);
+module.exports.mallaSoloCalidadCuenta = mallaSoloCalidadCuenta;

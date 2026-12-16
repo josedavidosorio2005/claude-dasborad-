@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.365.0 — 16/12/2026
+
+- **Malla de turnos: una cuenta de administrador puede quedar limitada a «Equipo Calidad».** Es una casilla nueva en
+  Administración › Usuarios › Editar: «Malla de turnos: solo «Equipo Calidad»». Es de esa persona, no del rol: los demás
+  administradores siguen igual.
+  - Con la casilla puesta, en la Malla ve y edita solo el equipo de Calidad. No ve ni cambia los horarios de las campañas,
+    ni los festivos, que son de todas.
+  - La lista de usuarios muestra quién la tiene. Queda puesta en la cuenta de Edwin.
+
 ## 1.364.0 — 16/12/2026
 
 - **Gestión STA de ORLANT: el administrador ya puede retirar autorizaciones que no debían estar en la base.** En «Cargar

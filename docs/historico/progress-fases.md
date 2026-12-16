@@ -27220,3 +27220,25 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   supervisor salieron con 653 filas y 0 retirados, y al devolver volvió a 900.
 - El HTML de Edwin (`docs/orlant/sta/Gestion_STA.html`) no cambió: todo sale de `scripts/orlant/generar-sta.js`.
 - **Falta:** en producción, «Revisar» (2.834), retirar y comprobar las cifras.
+
+## Malla de turnos: una cuenta limitada a «Equipo Calidad» (v1.365.0, 16/12/2026)
+
+- **Pedido (usuario, 16/12/2026):** la cuenta de Edwin (ADMIN, id 40) ve y edita en la Malla solo «Equipo Calidad», con una
+  restricción por usuario y no por rol.
+- **Cómo:** un permiso de la cuenta, `perms.mallaSoloCalidad`. Solo quita acceso, nunca lo da: «Equipo Calidad» sigue siendo
+  de administradores, y otro rol con la marca no ve nada más.
+  - `puedeLeer` y `puedeEditar` (`server/malla.js`) responden que no para cualquier campaña: 403 por campaña y 404 con la
+    dirección directa de un grupo, una novedad o un horario especial. También puntualidad, agentes, excepciones y la carga
+    de horarios.
+  - `administra` cuida lo que es de todas las campañas: los festivos y los tipos de excepción los lee, no los cambia.
+- **Dónde se ve y se cambia:** casilla en Administración › Usuarios › Editar, solo para el rol ADMIN, y una línea en la lista
+  de usuarios. Nadie se la quita a sí mismo (ya era así con cualquier permiso propio).
+- **Migración:** `malla16dic_solo_calidad_cuenta_v1` se la pone a la cuenta id 40 si existe y es ADMIN, conserva sus otros
+  permisos y lo deja en el Historial. No toca ningún horario.
+- **Queda fuera:** «Ver como este usuario» sigue mostrando, en solo lectura, lo que ve la otra persona.
+- **Pruebas:** `server/tests/malla-solo-equipo-calidad-16dic.test.js` (8): todas las rutas de la malla contra todas las
+  campañas con las tablas idénticas al final, el equipo completo, la casilla, la migración y una guardiana que falla si una
+  ruta de la malla usa `isFullAdmin`. Datos sintéticos.
+- **Revisión visual local** (Playwright, base temporal con una cuenta 40 inventada que recibe la migración al reiniciar): la
+  Malla ofrece solo «Equipo Calidad» en escritorio y a 375 px, sin el botón de festivos; otro administrador ve todas; la
+  casilla se quita y se pone desde el formulario; sin errores de consola.
