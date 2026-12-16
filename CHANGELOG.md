@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.363.4 — 16/12/2026
+
+- **Ya se puede elegir el rol «Gestión humana» al crear o editar un usuario.** Faltaba en la lista de roles del
+  formulario de Administración: al editar una cuenta de Gestión humana (por ejemplo, para corregirle el nombre) el rol
+  quedaba vacío y salía el aviso «Rol invalido», sin guardar nada. Ahora aparece en la lista y se guarda bien.
+
 ## 1.363.3 — 16/12/2026
 
 - **El aviso «Hay una versión nueva» ahora sale abajo de la pantalla.** Antes salía arriba y tapaba la X para cerrar la

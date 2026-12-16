@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.363.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.363.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Aviso de versión nueva abajo (v1.363.3, 16/12; pedido del usuario):** arriba tapaba la X de la Malla. En producción
   medía 66 px en escritorio y 127 px a 375 px. Ahora va fijo abajo:
@@ -1144,6 +1144,7 @@ mismo orden):
 - «Mi malla» de Calidad ya no se bloquea al abrirla desde Calidad, y arreglos de la revisión completa de la Malla (v1.363.2).
 - Malla de turnos verificada en producción tras #1193 y #1194: scroll, X, panel del día y «Mi malla» con el rol Calidad (16/12).
 - El aviso de versión nueva va abajo de la pantalla, con su espacio reservado en todos los módulos (v1.363.3).
+- El selector de rol de «Crear / Editar usuario» trae GESTION_HUMANA (antes «Rol invalido» al editar una cuenta de ese rol) (v1.363.4).
 - Producción, 15/12 (tarde): #1188 desplegado, respaldo, plantillas de Calidad de Aurora y HLM Castilla importadas (notas viejas intactas) y consultas de ORLANT por API: no conectadas de agosto a noviembre con timbre y resultado (noviembre completo) y tiempos de WhatsApp de agosto a noviembre (solo docs).
 - SSH de los workflows: `ssh-servidor` espera hasta 60 s a que el puerto 22 acepte conexión y hace hasta 2 intentos de conexión (cortes por tiempo justo después de abrir el firewall); sin cambio de versión (2026-12-14)
 - ORLANT nuevo como el HTML de Edwin: gráficas SVG con su forma, ejes y escalas; abre en el último mes; sin tablas ni avisos de más (v1.348.0, 2026-12-10)
