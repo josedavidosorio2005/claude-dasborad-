@@ -24,6 +24,7 @@ var CERRAR_VENTANAS_FUNCIONES = {
   'th-overlay': 'talentoHumanoCerrar', // Fase GH1
   'is-overlay': 'inventarioSistemasCerrar', // P1 (07/12/2026)
   'eq-overlay': 'closeOrlantEquidad', // Equidad profesionales (ORLANT, 26/11)
+  'modal-malla': 'mallaCerrarSinPreguntar', // 15/12: cierra antes el panel de un día (un <dialog> modal bloquea la página)
 };
 
 // `doc` y `global` se pueden pasar en las pruebas; en el navegador son document y window.

@@ -32,6 +32,12 @@ function mallaCerrar() {
   if (typeof _mcCerrarPanel === 'function' && !_mcCerrarPanel(false)) return; // 11/12: cambios sin guardar en el panel
   closeModal('modal-malla'); mallaCancelarCopia();
 }
+// 15/12: al cerrar sesión o vencer «Ver como» (cerrar-ventanas.js) no se pregunta nada. El panel de un día es un <dialog>
+// modal: si quedaba abierto dentro de la ventana ya oculta, el navegador bloqueaba toda la página.
+function mallaCerrarSinPreguntar() {
+  if (typeof _mcCerrarPanel === 'function') _mcCerrarPanel(true);
+  closeModal('modal-malla'); mallaCancelarCopia();
+}
 
 function mallaMoverSemana(n) { _ml.semana = mallaSumarSemanas(_ml.semana, n); mallaCargar(); }
 // 11/12 (Edwin): para moverse por las semanas quedan las flechas, «Hoy» (la semana actual) y una sola fecha: cualquier
@@ -40,7 +46,8 @@ function mallaMoverSemana(n) { _ml.semana = mallaSumarSemanas(_ml.semana, n); ma
 function mallaIrHoy() { if (_ml.actual && _ml.semana !== _ml.actual) { _ml.semana = _ml.actual; mallaCargar(); } }
 function mallaIrAFecha() {
   var lunes = mallaLunesDe((_mlEl('ml-fecha') || {}).value || '');
-  if (lunes && lunes !== _ml.semana) { _ml.semana = lunes; mallaCargar(); }
+  // 15/12: al escribir el año con el teclado, Chrome avisa en cada dígito («0002», «0020»…): solo cuenta el año completo.
+  if (mallaEsLunes(lunes) && lunes !== _ml.semana) { _ml.semana = lunes; mallaCargar(); }
 }
 // La fecha del selector sigue a la semana que se ve: si el día elegido ya está en ella se queda; si no, su lunes.
 function mallaFechaDeSemana(actual, lunes) { return actual && mallaLunesDe(actual) === lunes ? actual : lunes; }
@@ -52,9 +59,19 @@ async function mallaCargar() {
   var fe = _mlEl('ml-fecha'); if (fe) fe.value = mallaFechaDeSemana(fe.value, _ml.semana);
   var hoy = _mlEl('ml-hoy-btn'); if (hoy) hoy.setAttribute('aria-pressed', _ml.semana === _ml.actual ? 'true' : 'false');
   _mlEl('ml-grupos').innerHTML = '<p class="vis-vacio">Cargando…</p>';
+  // 15/12: si se cambia de semana o de campaña antes de que responda el servidor, vale solo la última petición. Una
+  // respuesta atrasada pintaba una semana con el título de otra, y al guardar se editaba la que no era.
+  var pedido = _ml.pedido = (_ml.pedido || 0) + 1;
   try {
-    _ml.datos = await apiRequest('GET', '/malla?campana=' + encodeURIComponent(_ml.campana) + '&semana=' + encodeURIComponent(_ml.semana));
-  } catch (e) { _ml.datos = null; _mlEl('ml-grupos').innerHTML = ''; _mlError(e.message || 'No se pudo cargar la malla'); return; }
+    var datos = await apiRequest('GET', '/malla?campana=' + encodeURIComponent(_ml.campana) + '&semana=' + encodeURIComponent(_ml.semana));
+    if (pedido !== _ml.pedido) return;
+    _ml.datos = datos;
+  } catch (e) {
+    if (pedido !== _ml.pedido) return;
+    _ml.datos = null; _mlEl('ml-grupos').innerHTML = '';
+    ['ml-novedades', 'ml-festivos'].forEach(function (id) { var x = _mlEl(id); if (x) x.classList.add('hidden'); }); // eran de la semana anterior
+    _mlError(e.message || 'No se pudo cargar la malla'); return;
+  }
   _mlEl('ml-acciones').classList.toggle('hidden', !_ml.datos.puedeEditar);
   var cb = _mlEl('ml-copiar-btn');
   if (cb) { var sig = mallaSemanaTexto(mallaSumarSemanas(_ml.semana, 1)).toLowerCase(); cb.title = 'Copiar los grupos de esta semana a la ' + sig; cb.setAttribute('aria-label', 'Copiar los grupos de esta semana a la ' + sig); }

@@ -167,6 +167,7 @@ function _mcSucio() {
   if (!p) return false;
   if (p.tipo === 'dia') { _mcLeerDia(); return mallaDiasCambiados(p.original, p.borrador).length > 0; }
   if (p.tipo === 'grupo') return JSON.stringify(_mcLeerGrupo()) !== JSON.stringify(p.inicial);
+  if (p.tipo === 'persona') return JSON.stringify(_mcLeerPersona()) !== JSON.stringify(p.inicial); // 15/12: antes se perdía sin avisar
   return false;
 }
 function _mcErrHtml(id) { return '<p class="mc-err" id="' + id + '" role="alert" hidden></p>'; }
@@ -242,6 +243,8 @@ function _mcRefrescarDia() {
     q('mc-' + k + '-txt').textContent = on ? _mcFinTxt(q('mc-' + k).value, Number(q('mc-' + k + '-dur').value)) : '';
   });
   var e = t ? mallaErroresDia(t) : {};
+  // 15/12: «Tiene almuerzo» (o una pausa) marcado y sin hora se guardaba como si no lo tuviera, sin decir nada.
+  if (t) [['p1', 'pausa1'], ['al', 'almuerzo'], ['p2', 'pausa2']].forEach(function (x) { if (q('mc-' + x[0] + '-on').checked && !q('mc-' + x[0]).value) e[x[1]] = 'Escribe a qué hora empieza o quita la marca'; });
   [['e', 'entrada'], ['s', 'salida'], ['p1', 'pausa1'], ['al', 'almuerzo'], ['p2', 'pausa2']].forEach(function (x) {
     var el = q('mc-' + x[0] + '-err'), campo = q('mc-' + x[0]);
     el.textContent = e[x[1]] || ''; el.hidden = !e[x[1]];
@@ -391,12 +394,18 @@ function mallaPanelPersonaHtml(p, n, d, lunes) {
     _mcErrHtml('mc-nov-err') + '<button type="button" class="btn-primary" data-mc-accion="guardar-novedad">Guardar novedad</button></fieldset>' +
     '<footer class="mc-panel-pie"><button type="button" class="btn-cancel" data-mc-accion="cerrar">Cerrar</button></footer></form>';
 }
+// Lo escrito en el panel de una persona, para saber si hay algo sin guardar.
+function _mcLeerPersona() {
+  var f = document.getElementById('mc-form'); if (!f) return null;
+  return Array.prototype.map.call(f.querySelectorAll('input'), function (x) { return x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; });
+}
 function mallaAbrirPersona(asesorId, n, origen) {
   var p = mallaCalPersonas(_ml.datos).filter(function (x) { return x.id === asesorId; })[0];
   if (!p || !p.grupo) return;
   _mc.panel = { tipo: 'persona', asesorId: asesorId, n: n, persona: p };
   _mcAbrirPanel(mallaPanelPersonaHtml(p, n, _ml.datos, _ml.semana), origen);
   _mcPanel().className = 'ml-panel ml-color-' + (p.grupo.color || ((p.gIdx % 8) + 1));
+  _mc.panel.inicial = _mcLeerPersona();
 }
 async function _mcPersonaAccion(accion, el) {
   var p = _mc.panel, q = function (id) { return document.getElementById(id); }, fallo = function (id, e) { var x = q(id); x.textContent = e.message || 'No se pudo guardar'; x.hidden = false; };
@@ -455,7 +464,13 @@ function mallaCalEventos() {
     else if (a === 'traer-anterior') mallaTraerAnterior();
   });
   if (!dlg) return;
-  dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); _mcCerrarPanel(false); }); // Esc: pregunta si hay cambios
+  dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); _mcCerrarPanel(false); }); // «Atrás» del celular: pregunta si hay cambios
+  dlg.addEventListener('keydown', function (ev) {
+    // 15/12: Esc se atiende aquí. Con solo `cancel`, en Chrome el segundo Esc seguido cerraba el panel aunque se eligiera
+    // quedarse, y se perdían los cambios.
+    if (ev.key === 'Escape') { ev.preventDefault(); _mcCerrarPanel(false); }
+    else if (ev.key === 'Enter' && ev.target && ev.target.id === 'mc-buscar') ev.preventDefault(); // buscar no guarda el grupo
+  });
   dlg.addEventListener('click', function (ev) {
     if (ev.target === dlg) { _mcCerrarPanel(false); return; } // clic fuera del panel
     var b = ev.target.closest('button'); if (!b) return;
@@ -463,7 +478,10 @@ function mallaCalEventos() {
     if (a === 'cerrar') _mcCerrarPanel(false);
     else if (a === 'igual-lunes' || a === 'aplicar-lv') _mcAtajo(a);
     else if (a === 'borrar-grupo') _mcBorrarGrupo();
-    else if (a && _mc.panel && _mc.panel.tipo === 'persona') _mcPersonaAccion(a, b);
+    else if (a && _mc.panel && _mc.panel.tipo === 'persona' && !_mc.ocupado) { // 15/12: un doble toque creaba dos novedades
+      _mc.ocupado = true;
+      _mcPersonaAccion(a, b).finally(function () { _mc.ocupado = false; });
+    }
   });
   var cambio = function (ev) {
     if (!_mc.panel) return;

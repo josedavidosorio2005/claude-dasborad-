@@ -27052,3 +27052,28 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   ventana. Escritorio sin cambios.
 - **Pruebas:** `server/tests/malla-x-fija-15dic.test.js` y revisión local a 375 px con el CSS real (la X sigue visible y se
   puede pulsar con la Malla bajada).
+
+## Malla de turnos: «Mi malla» bloqueada sobre Calidad y arreglos de la revisión (v1.363.2, 15/12/2026)
+
+- **Pedido del usuario (15/12):** revisión completa de la Malla (scroll, salir, modales, panel del día, calendario, fechas y
+  roles) a 1920, 768 y 375 px, en Chromium y WebKit. La lectura del código la hizo un subagente de solo lectura; cada
+  hallazgo se confirmó aparte en el código y en la app local con la base de demo.
+- **Un camino real para «no deja hacer scroll ni salir», reproducido en los 6 casos:** la persona de Calidad entra y su
+  módulo se abre solo, dejando inerte el resto de la página (`_motionAplicarInert`). Al tocar «Mi malla», la ventana salía
+  encima pero también inerte, porque `modal-malla-mia` no estaba en `MOTION_DIALOGOS_SIMPLES`: no bajaba, la X no respondía
+  y Escape no la cerraba. Existía desde la v1.336.0 (09/12). Solo le pasa al rol Calidad; por eso no se reproducía con
+  administrador ni con supervisora. No se sabe si quien reportó tiene ese rol.
+- **Otros arreglos:**
+  - panel de un día abierto al vencer «Ver como» o al cerrar sesión: el `<dialog>` quedaba abierto dentro de la ventana
+    oculta y bloqueaba toda la página (`mallaCerrarSinPreguntar`);
+  - respuestas en desorden al cambiar rápido de semana o de campaña: se pintaba una semana con el título de otra, y al
+    guardar se editaba la que no era (`_ml.pedido`);
+  - segundo Esc seguido en Chrome: cerraba el panel aunque se eligiera quedarse;
+  - doble toque en «Guardar novedad» (creaba dos), panel de una persona que se cerraba sin avisar, «Tiene almuerzo» sin hora
+    que se guardaba sin almuerzo, Enter en «Buscar por nombre» que guardaba el grupo y fecha escrita con el teclado que pedía
+    semanas que no existen;
+  - aviso «Hay una versión nueva» que quedaba inerte si salía antes de abrir una ventana: «Recargar ahora» no respondía.
+- **La X:** `sticky` con `top` negativo en la Malla desde 601 px y en «Mi malla» en todo ancho.
+- **Revisado y bien:** permisos por rol («Equipo Calidad» solo el administrador; Reportes solo lee; cada persona de Calidad ve
+  solo su turno), semana del 28/12 al 03/01, festivos y calendario sin desborde en los tres anchos.
+- **Pruebas:** `server/tests/malla-revision-15dic.test.js`.

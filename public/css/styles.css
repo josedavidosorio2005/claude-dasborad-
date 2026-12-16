@@ -2733,6 +2733,17 @@ div.ca-bar-fila{cursor:default}
 @media (max-width:600px){
   #modal-malla .tk-cerrar{position:fixed;top:10px;right:10px;z-index:var(--z-sticky-header);background:var(--c-surface);box-shadow:var(--shadow-md)}
 }
+/* 15/12 (revisión de la Malla): la X tampoco se va al bajar en tableta y escritorio, ni en «Mi malla» (que no llega a los
+   bordes). `sticky` con `top` negativo, porque se pega debajo del padding (32 px; 22 px en el celular): queda a 10 px del
+   borde, como siempre, y los márgenes suman 0 de alto (no mueve el contenido). Con `right:auto`: el 10 px de antes la
+   corría 32 px. No usa `fixed` para no tapar la barra de scroll. */
+#modal-malla-mia .tk-cerrar{position:sticky;top:-22px;right:auto;display:block;margin:-22px -22px -22px auto;z-index:var(--z-sticky-header);background:var(--c-surface)}
+@media (min-width:601px){
+  #modal-malla .tk-cerrar{position:sticky;top:-22px;right:auto;display:block;margin:-22px -22px -22px auto;z-index:var(--z-sticky-header);background:var(--c-surface)}
+}
+@media (max-width:600px){
+  #modal-malla-mia .tk-cerrar{top:-12px;margin:-12px -2px -32px auto;box-shadow:var(--shadow-md)}
+}
 @media (max-width:600px){
   .modal-malla{padding:22px 12px}
   .ml-tabla th,.ml-tabla td{padding:6px 3px}
