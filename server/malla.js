@@ -3,7 +3,8 @@
 //  - editar (crear/editar/borrar grupos, asignar asesoras, copiar semana): ADMIN, o SUPERVISOR con
 //    acceso a la campaña;
 //  - leer la malla de una campaña: además REPORTES con acceso a la campaña;
-//  - la asesora ve solo SU turno (su campaña). El cliente no ve nada de la malla.
+//  - la asesora ve solo SU turno (su campaña). El cliente no ve nada de la malla;
+//  - una cuenta con `mallaSoloCalidad` (16/12/2026) ve y edita solo «Equipo Calidad», aunque sea ADMIN.
 'use strict';
 const { isFullAdmin, campaignAccess } = require('./auth');
 const { leerRegistro } = require('./clientes-registro');
@@ -16,12 +17,22 @@ const COLORES = 8;
 const EQUIPO_CALIDAD = 'Equipo Calidad';
 const esEquipoCalidad = (c) => c === EQUIPO_CALIDAD;
 
+// Pedido del usuario (16/12/2026): restricción de UNA persona, no de su rol. Con `perms.mallaSoloCalidad` en true (se
+// marca en Administración › Usuarios › Editar), esa cuenta ve y edita en la malla solo «Equipo Calidad»: ninguna
+// campaña, ni los festivos y tipos de excepción, que cambian la malla de todas. Solo quita acceso, nunca lo da.
+const PERM_SOLO_CALIDAD = 'mallaSoloCalidad';
+const soloEquipoCalidad = (actor) => !!(actor && actor.perms && actor.perms[PERM_SOLO_CALIDAD] === true);
+// Administra lo que es de todas las campañas (festivos y tipos de excepción).
+const administra = (actor) => !!isFullAdmin(actor) && !soloEquipoCalidad(actor);
+
 function puedeEditar(actor, campana) {
   if (esEquipoCalidad(campana)) return isFullAdmin(actor);
+  if (soloEquipoCalidad(actor)) return false;
   return isFullAdmin(actor) || (!!actor && actor.rol === 'SUPERVISOR' && campaignAccess(actor, campana));
 }
 function puedeLeer(actor, campana) {
   if (esEquipoCalidad(campana)) return isFullAdmin(actor);
+  if (soloEquipoCalidad(actor)) return false;
   return puedeEditar(actor, campana) || (!!actor && actor.rol === 'REPORTES' && campaignAccess(actor, campana));
 }
 // Campañas en las que esta persona puede ver la malla (solo activas del registro).
@@ -134,4 +145,4 @@ function turnoDe(db, asesorId, campana, lunes) {
   return { semana: g.semana, grupo: g.nombre, horario: aj.horario, especiales: aj.especiales, festivos: fe.festivos, color: (orden.indexOf(g.id) % COLORES) + 1 };
 }
 
-module.exports = { L, EQUIPO_CALIDAD, esEquipoCalidad, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };
+module.exports = { L, EQUIPO_CALIDAD, esEquipoCalidad, PERM_SOLO_CALIDAD, soloEquipoCalidad, administra, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };

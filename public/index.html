@@ -889,6 +889,13 @@
       </label>
       <div id="mu-cargar-datos-reportes-note" class="hint" style="display:none;font-size:0.78rem;color:var(--c-text-muted);margin-top:4px">El rol REPORTES siempre puede cargar datos.</div>
     </div>
+    <!-- 16/12/2026: restricción de una persona (no del rol) en la Malla de turnos; solo se ofrece para ADMIN (users.js, syncMallaSolo). -->
+    <div class="client-perms-section" id="mu-malla-section" style="display:none">
+      <label class="client-perm-item" style="display:inline-flex">
+        <input type="checkbox" id="mu-malla-solo-calidad" aria-describedby="mu-malla-ayuda"> Malla de turnos: solo «Equipo Calidad»
+      </label>
+      <div id="mu-malla-ayuda" class="hint" style="font-size:0.78rem;color:var(--c-text-muted);margin-top:4px">Es de este usuario, no del rol. En la Malla de turnos ve y edita solo el equipo de Calidad: no ve ni cambia los horarios de las campañas ni los festivos.</div>
+    </div>
     <!-- Fase 153 (PR 5): solo rol CALIDAD; todas apagadas por defecto. -->
     <!-- Fase 237: acceso por plantilla de calificacion (users.js, buildPlantillaCheckboxes). -->
     <div class="client-perms-section" id="mu-plantillas-section" style="display:none">

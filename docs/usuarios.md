@@ -21,6 +21,15 @@ Administración › Usuarios › **+ Nuevo Usuario**. Fase 280 (06/11/2026).
   «gonzalez»). La regla es la misma en el navegador y en el servidor
   (`public/js/usuario-regla-logic.js` y `userSchema` en `server/validation.js`).
 
+## Malla de turnos: limitar a una persona (16/12/2026)
+
+- Para una cuenta con rol **Administrador**, el formulario trae la casilla «**Malla de turnos: solo «Equipo Calidad»**».
+- Es de esa persona, no del rol: los demás administradores siguen viendo todas las mallas.
+- Con la casilla puesta, en la Malla ve y edita solo el equipo de Calidad. No ve ni cambia los horarios de las campañas,
+  los festivos ni los tipos de excepción.
+- Vale desde la siguiente acción, sin volver a iniciar sesión. Nadie se la quita a sí mismo: la cambia otro administrador.
+- No limita «Ver como este usuario», que sigue siendo de solo lectura.
+
 ## Regla de Edwin para los usuarios de cliente (rol Dashboard Clientes)
 
 - El **usuario** va con la **primera letra en mayúscula y el resto en minúscula**,

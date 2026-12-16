@@ -57,6 +57,8 @@ function renderUsers(filter){
     } else if(u.rol==='ASESOR'){
       extra='<div style="font-size:var(--fs-note);color:'+(u.asesorCampana?'var(--c-success-text)':'var(--c-danger-dark)')+';margin-top:2px">'+
         calEstadoHtml(u.asesorCampana? '✅ '+u.asesorCampana : '⚠ Sin operacion asignada', { sinColor:true })+'</div>';
+    } else if(u.rol==='ADMIN' && u.perms.mallaSoloCalidad===true){ // 16/12: restricción de esta persona
+      extra='<div style="font-size:var(--fs-note);color:var(--c-text-muted);margin-top:2px">Malla de turnos: solo «Equipo Calidad»</div>';
     }
     // Fase 83 (hallazgo real): estos 4 botones se pintaban SIEMPRE, solo
     // atenuados+"disabled" cuando faltaba el permiso -- el candado real
@@ -180,6 +182,7 @@ function openEditModal(id){
   buildCargarModulosCheckboxes(u.perms, u.rol);
   buildPlantillaCheckboxes(u.perms, u.rol); // Fase 237
   syncRolDescripcion(u.rol); // Fase 253
+  syncMallaSolo(u.rol, u.perms); // 16/12
   document.getElementById('modal-user').classList.add('show');
 }
 
@@ -206,6 +209,22 @@ function onRolChange(){
   syncCargarDatosLock(rol);
   buildCargarModulosCheckboxes(null, rol);
   buildPlantillaCheckboxes(null, rol); // Fase 237
+  syncMallaSolo(rol, null); // 16/12
+}
+
+// 16/12/2026 (pedido del usuario): «Malla de turnos: solo «Equipo Calidad»». Es una restricción de la persona, no del
+// rol; solo se ofrece para ADMIN, que es quien hoy ve todas las mallas. El servidor (server/malla.js) es el candado.
+function syncMallaSolo(rol, perms){
+  var sec=document.getElementById('mu-malla-section'), cb=document.getElementById('mu-malla-solo-calidad');
+  if(!sec || !cb) return;
+  sec.style.display=(rol==='ADMIN')?'block':'none';
+  cb.checked=!!(rol==='ADMIN' && perms && perms.mallaSoloCalidad===true);
+}
+function aplicarMallaSolo(perms, rol){
+  var cb=document.getElementById('mu-malla-solo-calidad');
+  if(rol==='ADMIN' && cb && cb.checked) perms.mallaSoloCalidad=true;
+  else if(perms.mallaSoloCalidad!==undefined) perms.mallaSoloCalidad=false;
+  return perms;
 }
 
 // Fase 283: "Clientes que supervisa" (solo SUPERVISOR). Al abrir un supervisor que
@@ -398,6 +417,7 @@ async function saveUserModal(){
     aplicarSupervisa(payload.perms, rol); // Fase 283
     aplicarCargarModulos(payload.perms, rol);
     aplicarPlantillas(payload.perms, rol); // Fase 237
+    aplicarMallaSolo(payload.perms, rol); // 16/12
     if(rol==='ASESOR') payload.asesorCampana = document.getElementById('mu-asesor-campana').value;
     var btnC=document.querySelector('#modal-user .btn-primary');
     try{
@@ -428,6 +448,7 @@ async function saveUserModal(){
     aplicarSupervisa(newPerms, rol);
     aplicarCargarModulos(newPerms, rol);
     aplicarPlantillas(newPerms, rol); // Fase 237
+    aplicarMallaSolo(newPerms, rol); // 16/12
     payload={ nombre:nombre, user:user, rol:rol, perms:newPerms }; // Fase 239: sin "var" repetido (ESLint no-redeclare)
     if(pass) payload.password=pass;
     if(rol==='ASESOR') payload.asesorCampana=document.getElementById('mu-asesor-campana').value;
