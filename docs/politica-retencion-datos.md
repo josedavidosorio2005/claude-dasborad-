@@ -11,7 +11,7 @@
 | Datos de la operación (cargas mensuales y API de Wolkvox) | Flujo, tipificación, salida, encuestas, citas, efectividad | Sin límite | **Sin límite** en el agregado (es lo que alimenta los comparativos anuales). Revisar cada año. |
 | Detalle por llamada o por persona | CDR, STA (unas 20.000 órdenes al mes), agendas, bases de Aurora/HLM | Sin límite | **24 meses**, después se borra el detalle y se conserva el total por mes (por decidir). |
 | Versiones anteriores de una carga («Deshacer») | La versión que se reemplazó al recargar un mes | **30 días** (se borran solas) | Igual. |
-| Calidad (monitoreos, encuestas calificadas) | Calificación, ítems, observaciones | Sin límite | **24 meses** con nombre del asesor; después, solo promedios. |
+| Calidad (monitoreos, encuestas calificadas) | Calificación, ítems, observaciones (desde el 16/12/2026 pueden traer la cédula o el teléfono del paciente, salvo en SURA; el cliente no las recibe) | Sin límite | **24 meses** con nombre del asesor; después, solo promedios. |
 | Talento humano e Inventario | Empleados, ausentismos, equipos, actas firmadas | Sin límite | Mientras la persona trabaje + el tiempo que exija la ley laboral (lo define Gestión humana). |
 | Tickets y adjuntos | Sugerencias, capturas | Sin límite | **12 meses** después de cerrado. |
 | Historial de la plataforma (quién hizo qué) | Cargas, borrados, cambios de permisos | Sin límite | **24 meses** (auditoría). |

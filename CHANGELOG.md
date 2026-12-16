@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.366.0 — 16/12/2026
+
+- **Calidad: ya se puede escribir la cédula o el teléfono del paciente en las observaciones, en todas las campañas menos
+  SURA.** Antes la plataforma no dejaba guardar el monitoreo. Ahora se guarda tal como se escribe en ORLANT, MOBILIZE,
+  Clínica Aurora y Hospital La María: al calificar, al editar, en la carga masiva y en «Calidad de encuestas». Vale también
+  para Motivo de afectación, Causa, Estrategia y Tipificación sistema.
+  - **SURA sigue igual que antes** (decisión de Edwin, 16/12: es delicado): no deja guardar un monitoreo con una cédula o
+    un teléfono, y la carga masiva omite esa fila con su aviso.
+  - El cliente nunca ve esos textos: ni en su tablero ni en un Excel. Tampoco quedan en el Historial.
+  - El asesor sí lee la observación de sus monitoreos en «Mis resultados», como siempre: es su retroalimentación.
+  - No cambian: el «Plan de acción» de Errores (Clínica Aurora), que sigue sin aceptar cédulas ni teléfonos, y la casilla
+    «Cédula cliente» de SURA, que guarda solo los últimos 4 dígitos.
+
 ## 1.365.1 — 16/12/2026
 
 - **Gestión STA de ORLANT: al retirar autorizaciones, el aviso ya cuenta todas las citas que salen de las gráficas.**

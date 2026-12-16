@@ -1,8 +1,11 @@
-// datos-paciente.js — Fase 287 (revision del 07/11, hallazgo #5): UNA sola regla para
-// los textos libres que escribe el equipo (observaciones de Errores y de los
-// monitoreos de Calidad, plan de accion): no pueden traer numeros de documento o de
-// telefono de pacientes. Antes vivia solo en errores.js (Fase 284); los monitoreos no
-// tenian ninguna revision.
+// datos-paciente.js — Fase 287 (revision del 07/11, hallazgo #5): la regla que rechaza un
+// texto libre con un numero de documento o de telefono de pacientes.
+//
+// Hoy la usan el «Plan de acción» de Errores (errores.js) y los monitoreos de Calidad de SURA
+// (routes/calidad.js, revisaDatoPaciente). La observación de un error dejó de revisarse en la
+// Fase 347 (12/11/2026) y los monitoreos de las demás campañas, el 16/12/2026 (pedido del
+// usuario: Calidad necesita escribir la cédula o el teléfono del paciente; Edwin dejó SURA
+// con la revisión de siempre porque es delicado).
 //
 // Fase 288 (hallazgo #11): una FECHA no es un dato de paciente. «15-10-2026»,
 // «2026-10-15», «15 10 2026» o «15.10.2026» (con o sin hora) ya no se rechazan, y el

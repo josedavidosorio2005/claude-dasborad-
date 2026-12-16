@@ -27278,3 +27278,45 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   grupos de prueba suyos.
 - **Lo que sí borró el 16/12 es de «Equipo Calidad», semana del 21/12:** el «grupo 1» creado el 15/12 con la cuenta maestra y
   los dos grupos que había copiado de la semana del 14/12. Esa semana quedó sin grupos. No se restauró nada.
+
+## Calidad: la cédula o el teléfono del paciente en las observaciones, menos en SURA (v1.366.0, 16/12/2026)
+
+- **Pedido del usuario:** el área de Calidad necesita escribir la cédula o el teléfono del paciente en la observación general
+  y en las demás observaciones del monitoreo; que el cliente nunca los vea y que no queden en los logs. Solo cambia Calidad.
+- **SURA, como antes (Edwin, reunión del 16/12, antes de mergear):** en SURA el bloqueo se queda porque es delicado. La
+  revisión de siempre sigue solo para esa campaña (`CAMPANAS_CON_REVISION_PACIENTE` y `revisaDatoPaciente` en
+  `routes/calidad.js`), con el mismo código y los mismos mensajes: crear, editar (solo el texto nuevo) y carga masiva (la fila
+  se omite con su aviso). El navegador muestra el mensaje del servidor al guardar, como antes; nunca tuvo un filtro propio.
+  Queda igual que antes un hueco viejo: al editar en SURA solo se revisan la observación y el motivo, no la causa, la
+  estrategia, el motivo escrito ni la tipificación sistema.
+- **Qué se quitó en las demás campañas:** la revisión de las Fases 287, 288 y 322 (crear, editar y carga masiva):
+  observaciones, motivo, causa, estrategia y tipificación sistema. La carga masiva ya no omite la fila ni escribe el número
+  en el aviso.
+- **Hueco cerrado:** la cuenta de cliente recibía por la API (sin verlo en pantalla) «Tipificación sistema» de SURA, que solo
+  estaba protegida por el bloqueo. Ahora los campos de la plantilla le salen por una lista cerrada (`EXTRAS_PARA_CLIENTE`:
+  placa, tipo de llamada e ID de agente, los que pinta su detalle). «ID contacto» tampoco le llega: ninguna pantalla suya lo
+  usaba.
+- **Confirmado en el código, quién recibe esos textos:** solo tres rutas GET los llevan (`/monitoreos`,
+  `/orlant/nuevo/calidad` y `/calidad/encuestas/monitoreo`) y ninguna se los da al cliente, tampoco con «Ver como». El asesor
+  recibe los de sus propios monitoreos (`/monitoreos/mios`), como antes.
+  - Excel: el del tablero lleva solo conteos y promedios de Calidad; el «Reporte de cumplimiento» no trae observaciones.
+  - Historial: solo lo ve el administrador y guarda nota, fecha y conteos.
+  - Logs: el registro de accesos no lleva ni el cuerpo ni los filtros, y el de errores no copia la petición.
+  - El borrador del formulario (Fase CAL1) queda en el navegador de quien califica hasta guardar o «Limpiar» (7 días máximo),
+    como antes.
+- **Mismo bloqueo en otros módulos:** solo en el «Plan de acción» de Errores (`errores.js`, pestaña Errores de Clínica
+  Aurora). No se tocó. Tickets solo muestra un aviso, no bloquea.
+- **Pruebas:** `calidad-observaciones-documento-16dic.test.js` (13), con una de ORLANT permitido y otra de SURA bloqueado
+  (crear, cada texto libre, editar, lo ya guardado y carga masiva). Recorre las rutas GET del servidor con cuentas de cliente
+  de ORLANT, MOBILIZE, Aurora y SURA (en SURA, con un monitoreo que trae el número puesto a mano en la base), con un control
+  como administrador; busca el número en todas las tablas y en todo lo que escribe el servidor, también cuando el guardado
+  falla. Se ajustaron `fase287` y `fase288` (ORLANT ya no rechaza); `fase322` (SURA) quedó como en `main`.
+- **Revisión visual local con clics y toques reales** (servidor en modo producción, datos inventados): calificar a 1440 px
+  con ratón y a 375 px con toques, editar, la carga masiva por «Cargar datos» (ORLANT) y por Calidad › «Carga Masiva»
+  (MOBILIZE con dos plantillas, como HLM), el tablero, el detalle y la memoria del navegador del cliente (24 respuestas de la
+  API, ninguna con el número), «Ver Detalle» de la asesora, el Historial y el registro de accesos. Ningún aviso «Se recuperó el
+  monitoreo sin guardar» ni borrador después de guardar; sin errores de consola. El aviso que salió en la primera revisión
+  venía del guion (abría por código una pestaña que esa cuenta no ve), no de la app.
+- **Hallazgo previo, sin tocar (anotado en `docs/pendientes.md`):** en MOBILIZE, Aurora y HLM, «Exportar › Excel» en la
+  pestaña Calidad sale vacío con el aviso «No se pudo exportar: Workbook is empty.»: su único panel (monitoreos) no se
+  exporta desde la Fase 256.
