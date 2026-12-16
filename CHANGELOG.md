@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.367.0 — 16/12/2026
+
+- **Inventario Sistemas: en «Ubicación», tres campos ya no son obligatorios.** «Motivo / novedad», «Fecha de retiro» y
+  «Adicionales» se pueden dejar vacíos al registrar o editar un elemento (pedido de Edwin, reunión del 16/12). Ya no llevan
+  asterisco.
+  - Sede y Departamento / operación siguen obligatorios, igual que todos los demás campos del formulario.
+  - Si Sistemas marca uno de esos tres como «Obligatorio» en «Editar formulario», se vuelve a pedir.
+  - El aviso dice ahora «Todos los campos con * son obligatorios» y nombra lo que falta.
+
 ## 1.366.0 — 16/12/2026
 
 - **Calidad: ya se puede escribir la cédula o el teléfono del paciente en las observaciones, en todas las campañas menos

@@ -21,6 +21,7 @@
 //     servidor (P2). Lo que hacía cuando otra pestaña guardaba, ahora lo hace cuando guarda otra persona;
 //   - sin «Abrir en otra pestaña»: la sesión de SinCo vive en su pestaña, y dos copias abiertas chocarían al guardar;
 //   - una confirmación más antes de «Restaurar» y de «Reemplazar todo» (pedido de Edwin, 07/12/2026);
+//   - en «Ubicación», «Motivo / novedad», «Fecha de retiro» y «Adicionales» opcionales (pedido de Edwin, 16/12/2026);
 //   - seguridad: los textos que se pintaban sin pasar por su esc(), y revisar los códigos de una copia .json;
 //   - en el celular, objetivos táctiles de 44 px (como Talento humano), al final de su hoja.
 // Corre en un iframe del mismo origen. Falla si un reemplazo no encuentra su texto exacto (el HTML cambió): revisar el
@@ -109,6 +110,17 @@ const CSS_MARCA = `
 .hdesc:empty{display:none}
 @media (max-width:768px){.sinco-marca{padding:4px 8px 0}.sinco-marca h1{font-size:19px}.sinco-logo{width:140px}}`;
 
+// Pedido de Edwin (reunión del 16/12/2026): en «Ubicación» dejan de ser obligatorios «Motivo / novedad», «Fecha de
+// retiro» y «Adicionales» (sin asterisco y sin «Falta…» al guardar). Sede y Departamento, y los demás campos, siguen
+// obligatorios como en su HTML. Si alguien marca uno de los tres «Obligatorio» en el editor de formularios, se vuelve a
+// pedir. Esas tres llaves solo están en los grupos «Ubicación» (lo comprueba la prueba).
+const UBICACION_OPCIONAL = [
+  ["<div class=\"f ${f.t!=='chk'?'req':''} ", "<div class=\"f ${f.t!=='chk'?(f.req||!INV_OPCIONALES.includes(f.k)?'req':'opc'):''} "],
+  ['function reqCheck(root){', "/* SinCo (Edwin, 16/12/2026): opcionales en «Ubicación». */\nconst INV_OPCIONALES=['motivo','fecharet','adicionales'];\nfunction reqCheck(root){"],
+  ["if(!el||el.disabled||el.readOnly||f.offsetParent===null||f.style.display==='none')return;", "if(!el||el.disabled||el.readOnly||f.classList.contains('opc')||f.offsetParent===null||f.style.display==='none')return;"],
+  ['toast(`Todos los campos son obligatorios. Falta', 'toast(`Todos los campos con * son obligatorios. Falta'],
+];
+
 function adaptarApp(js) {
   // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
   js = una(js, "header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',", "header('Panel general','',");
@@ -147,6 +159,8 @@ function adaptarApp(js) {
   js = una(js, 'Tomar de ${TAG_LABEL[tag]} (', 'Tomar de ${esc(TAG_LABEL[tag])} (');
   js = una(js, 'pasa automáticamente a ${TAG_LABEL[tag]}.', 'pasa automáticamente a ${esc(TAG_LABEL[tag])}.');
   js = una(js, ":cap(lbl)+' a entregar'}", ":esc(cap(lbl))+' a entregar'}");
+  // f) Ubicación con 3 campos opcionales (Edwin, 16/12/2026): ver UBICACION_OPCIONAL.
+  for (const [antes, despues] of UBICACION_OPCIONAL) js = una(js, antes, despues);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -232,7 +246,7 @@ ${p.marcado}
   return archivos;
 }
 
-module.exports = { BLOQUES, extraer, generar };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, extraer, generar };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;
