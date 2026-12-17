@@ -27624,3 +27624,9 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Bases de SURA:** un Excel sin las columnas daba 0 registros y reemplazaba el mes. La versión anterior se guarda 30 días, pero no hay
   pantalla para recuperarla. `cargaVacia` lo rechaza si el mes ya tiene datos. Un mes vacío sí acepta gestión con 0 ventas.
 - **Prueba:** `auditoria-sura-17dic.test.js`.
+
+## Prueba de la espera del puerto SSH: puertos fuera del rango compartido (sin cambio de versión, 17/12/2026)
+
+- **Qué pasó:** el CI de `main` de la v1.373.3 falló en una prueba ajena al cambio (4.471 bien, 1 mal) y frenó el deploy. Se relanzó el job.
+- **Causa:** la prueba pedía un puerto libre con `listen(0)`, lo soltaba y esperaba que siguiera cerrado; otra prueba en paralelo lo tomó.
+- **Arreglo:** puertos entre 20000 y 29999, que el sistema no reparte. La acción `ssh-servidor` no cambia.

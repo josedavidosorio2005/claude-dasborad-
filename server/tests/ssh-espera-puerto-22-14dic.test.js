@@ -55,7 +55,17 @@ function correr(fn, host, puerto, max, alPausar) {
     p.on('close', () => resolve({ out, err, pausas: pausas(), ms: Date.now() - t0 }));
   });
 }
-const puertoLibre = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
+// 17/12/2026: fuera del rango que el sistema reparte con listen(0) (32768+ en Linux, 49152+ en Windows). Con uno de ese rango,
+// otra prueba en paralelo podía tomarlo justo después de soltarlo, y «nunca se abre» daba rc=0 (CI de main del 17/12).
+const puertoLibre = () => new Promise((resolve, reject) => {
+  const probar = (quedan) => {
+    const port = 20000 + Math.floor(Math.random() * 10000);
+    const s = net.createServer();
+    s.once('error', (e) => (quedan ? probar(quedan - 1) : reject(e)));
+    s.listen(port, '127.0.0.1', () => s.close(() => resolve(port)));
+  };
+  probar(20);
+});
 
 test('con el puerto abierto, sigue enseguida', { skip: !hayBash && 'sin bash' }, async () => {
   const s = net.createServer((c) => c.destroy());
