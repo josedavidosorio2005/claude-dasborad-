@@ -103,9 +103,9 @@ Secrets/variables de GitHub Actions: `AWS_DEPLOY_ROLE_ARN`,
 ni se piden por variable de entorno en texto plano en un comando que quede en
 el historial.
 
-Cómo restaurar uno, de ensayo o de verdad: [`docs/restaurar-respaldo.md`](restaurar-respaldo.md).
-
 ### Retención de los respaldos en S3 (decisión del usuario, 17/12/2026)
+
+Cómo restaurar uno, de ensayo o de verdad: [`docs/restaurar-respaldo.md`](restaurar-respaldo.md).
 
 - **Diarios, 90 días** (`db-backups/`) y **uno mensual, 24 meses** (`db-backups-mensual/`). En el servidor siguen las últimas 14 copias.
 - `scripts/backup.js` sube el respaldo del **día 1** a los dos prefijos, con cifrado AES256. El servidor trabaja en UTC: el del día 1 a

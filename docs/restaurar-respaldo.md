@@ -82,10 +82,11 @@ respaldo.** La plataforma queda fuera de servicio unos minutos.
 
    ```bash
    docker compose stop app
-   A=data/antes-de-restaurar-$(date -u +%Y%m%d-%H%M%S) && sudo mkdir "$A" && sudo mv data/inconexion.db* "$A"/
-   sudo cp "$R" data/inconexion.db && sudo chown 1000:1000 data/inconexion.db
-   docker compose start app
+   A=data/antes-de-restaurar-$(date -u +%Y%m%d-%H%M%S)
+   sudo sh -c "mkdir $A && mv data/inconexion.db* $A/ && cp $R data/inconexion.db && chown 1000:1000 data/inconexion.db" && docker compose start app
    ```
+
+   Si un comando falla, no sigue con los demás y la app no arranca: revisar el mensaje antes de repetir.
 
 4. **Comprobar:** `https://sinco.inconexion.com.co/api/health` responde `ok:true`; entrar como administrador y abrir los 5 tableros.
 5. **Después:** volver a cargar lo que falte desde la fecha del respaldo (los Excel por el Centro de cargas; lo de Wolkvox, con «Ejecutar

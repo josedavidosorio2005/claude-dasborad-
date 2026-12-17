@@ -10,7 +10,7 @@ const path = require('path');
 const SERVER = path.join(__dirname, '..');
 const ENSAYO = path.join(SERVER, '..', 'scripts', 'respaldos', 'ensayar-restauracion.js');
 
-let dir, respaldo;
+let dir, respaldo, usuarios;
 // `temp`: la carpeta temporal del ensayo, para ver que no deje nada.
 const correr = (args, extra = {}) => new Promise((ok) => {
   const h = spawn(process.execPath, args, { cwd: SERVER, env: { ...process.env, ...extra } });
@@ -28,8 +28,10 @@ before(async () => {
   const env = { DB_PATH: path.join(dir, 'app.db'), BACKUP_DIR: path.join(dir, 'respaldos'), BACKUP_S3_BUCKET: '', SSM_PARAM_PREFIX: '', JWT_SECRET: 'x'.repeat(40), NODE_ENV: 'test',
     MASTER_ADMIN_PASSWORD_HASH: require('bcryptjs').hashSync('inventada', 4) };
   const r = await correr(['-e', `const db=require('./db');
-    db.prepare("INSERT INTO users (nombre, user, password_hash, rol, createdAt) VALUES ('Persona Inventada','inventada','x','SUPERVISOR','2026-01-01')").run();`], env);
+    db.prepare("INSERT INTO users (nombre, user, password_hash, rol, createdAt) VALUES ('Persona Inventada','inventada','x','SUPERVISOR','2026-01-01')").run();
+    console.log('usuarios=' + db.prepare('SELECT COUNT(*) AS c FROM users').get().c);`], env);
   assert.equal(r.codigo, 0, r.salida);
+  usuarios = Number(/usuarios=(\d+)/.exec(r.salida)[1]);
   const b = await correr(['scripts/backup.js'], env);
   assert.equal(b.codigo, 0, b.salida);
   respaldo = path.join(dir, 'respaldos', fs.readdirSync(path.join(dir, 'respaldos'))[0]);
@@ -38,7 +40,7 @@ after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retry
 
 test('un respaldo bueno: abre, responden los tableros de los 5 clientes, cuadran los conteos y no deja rastro', async () => {
   const esperado = path.join(dir, 'conteos.json');
-  fs.writeFileSync(esperado, JSON.stringify({ users: 1, monitoreos: 0 }));
+  fs.writeFileSync(esperado, JSON.stringify({ users: usuarios, monitoreos: 0 }));
   const bytes = fs.readFileSync(respaldo);
   const r = await ensayar(respaldo, '--esperado', esperado);
   assert.equal(r.codigo, 0, r.salida);
@@ -51,10 +53,10 @@ test('un respaldo bueno: abre, responden los tableros de los 5 clientes, cuadran
 
 test('si los conteos no son los esperados, falla y lo dice', async () => {
   const esperado = path.join(dir, 'otros.json');
-  fs.writeFileSync(esperado, JSON.stringify({ users: 90 }));
+  fs.writeFileSync(esperado, JSON.stringify({ users: usuarios + 1 }));
   const r = await ensayar(respaldo, '--esperado', esperado);
   assert.equal(r.codigo, 1);
-  assert.match(r.salida, /MAL {2}users: 1 filas en el respaldo, se esperaban 90/);
+  assert.ok(r.salida.includes(`MAL  users: ${usuarios} filas en el respaldo, se esperaban ${usuarios + 1}`), r.salida);
 });
 
 test('un archivo dañado o que no es una base: falla sin levantar la app y borra la copia', async () => {
