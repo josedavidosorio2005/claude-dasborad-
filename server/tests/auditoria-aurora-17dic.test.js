@@ -51,3 +51,27 @@ test('skill_1 de un día no borra lo guardado de los demás días del mes, ni to
   W.guardarDelFlujo(db, AU, '2026-12', [{ fecha: '2026-12-03', skill: 'WHATSAPP', abandonados: 0, ataSegundos: 0, recibidos: 4, contestados: 4 }]);
   assert.deepEqual(dias(), ['03:4'], 'el mes completo («Ejecutar ahora») sigue reemplazando el mes');
 });
+
+test('«tipificacion_whatsapp» (Ejecutar ahora, 1 consulta) recupera los días del mes y no toca nada más', async () => {
+  const D = require('../wolkvox-destinos'), M = require('../wolkvox-modulos');
+  const otras = () => JSON.stringify(['trafico_whatsapp', 'whatsapp_tiempos', 'aurora_li_whatsapp', 'aurora_li_cdr', 'aurora_li_flujo', 'wolkvox_wa_skill1_dia', 'calidad_flujo']
+    .filter((t) => db.prepare("SELECT 1 FROM sqlite_master WHERE name = ?").get(t)).map((t) => db.prepare('SELECT * FROM ' + t).all()));
+  const ejecutar = (lista, modulo) => { const log = []; return auto.ejecutarAhora({ db, env: ENV, ahora: new Date('2026-12-17T15:00:00Z'), destino: D.DESTINOS.aurora_real, modulo, logEvent: () => {}, dormir: async () => {},
+    leerInterruptor: async () => true, leerValor: async () => lista, fetchImpl: async (url) => {
+      const q = new URL(url).searchParams; log.push(q.get('api') + ' ' + q.get('date_ini').slice(0, 8) + '-' + q.get('date_end').slice(0, 8));
+      const data = [].concat(CHATS['20261201'], CHATS['20261202'], chat('2026-11-30', '2026-12-01', 8), Object.assign(chat('2026-12-01', '2026-12-01', 9), { agent_name: 'Otra Persona Inventada' }));
+      return { status: 200, json: async () => ({ code: 200, msg: data.length + ' records were found', data }) };
+    } }).then((r) => Object.assign(r, { log })); };
+  db.prepare("DELETE FROM tipificaciones WHERE campana = ? AND canal = 'WHATSAPP' AND fecha = '2026-12-01' AND id NOT IN (SELECT MIN(id) FROM tipificaciones WHERE campana = ? AND canal = 'WHATSAPP')").run(AU, AU);
+  assert.deepEqual(porDia(), { '2026-12-01': 1, '2026-12-02': 2 }, 'como quedó en producción: el 01 casi vacío');
+  const antes = otras();
+  const r = await ejecutar('flujo,cdr,whatsapp,whatsapp_nivel,lineas_internas', 'tipificacion_whatsapp');
+  assert.equal(r.estado, 'ok', r.detalle);
+  assert.deepEqual(r.log, ['chat_1 20261201-20261216'], 'una sola consulta, del 1 a ayer');
+  assert.deepEqual(porDia(), { '2026-12-01': 5, '2026-12-02': 2 }, 'también el que cerró al día siguiente');
+  assert.equal(otras(), antes, 'Tráfico, Nivel de servicio, líneas internas y Flujo: iguales');
+  assert.match(r.detalle, /solo Tipificación de WhatsApp, 2026-12-01 a 2026-12-16: 9 chats → 7 de 1 agentes \(1 de otros agentes y 1 de otros días fuera; reemplazó 3, con respaldo\)/);
+  assert.equal((await ejecutar('flujo,cdr', 'tipificacion_whatsapp')).porModulo, 'whatsapp', 'con «whatsapp» apagado no corre');
+  for (const k of Object.keys(D.DESTINOS)) assert.equal(D.moduloPermitido(D.DESTINOS[k], 'tipificacion_whatsapp'), k === 'aurora_real', k);
+  assert.deepEqual(M.modulosDe('whatsapp,tipificacion_whatsapp'), ['whatsapp'], 'nunca en el programador');
+});

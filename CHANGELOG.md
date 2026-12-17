@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.6 — 17/12/2026
+
+- **Clínica Aurora › Wolkvox:** «Ejecutar ahora» tiene una opción nueva que vuelve a traer solo la Tipificación de WhatsApp del mes, sin tocar el
+  Tráfico, el Nivel de servicio, las llamadas ni las líneas internas. Es para recuperar los días de diciembre que se habían borrado.
+
 ## 1.373.5 — 17/12/2026
 
 - **Calidad (tablero):** con la lista «Mes» o «Asesor» abierta, la tecla Escape la cierra.
