@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.369.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.370.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«Mis resultados» muestra el motivo y la causa (v1.369.0, 16/12; ticket #8, aprobado por Edwin para todas las campañas):**
   tarjeta «Por qué se afectó tu nota» en «Ver detalle» (`mrMotivos`, `public/js/mis-resultados.js`): ítems afectados, motivo
@@ -1334,3 +1334,4 @@ mismo orden):
 - Fase 262 — Calidad de Aurora y HLM: pestaña Calidad que se destapa con monitoreos, «Resultado de los monitoreos» y asesores de esas campañas (v1.132.0, 2026-11-05)
 - Fase 260 — Agendas por usuaria: fechas del .xls real como fecha de Excel (Date) en la carga (v1.131.1, 2026-11-05)
 - Fase 259 — Clínica Aurora: «Agendas por usuaria» desde el reporte de citas de la clínica (agregado en el navegador, sin datos de pacientes) y Admin › «Usuarios del sistema → asesora» (v1.131.0, 2026-11-05)
+- SURA Televentas: el fondo de los cuadros cubre toda la pantalla; pendientes de HLM al día (v1.370.2, 2026-12-17).

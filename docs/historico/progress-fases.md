@@ -27444,3 +27444,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   ni teléfono (el motivo sale de los ítems en NO). Los asesores, solo si quien exporta los ve en pantalla (`_cmpVeAsesores`).
 - **No cambia** una pestaña que ya exporta `calidad_kpis`, ni el servidor.
 - **Prueba:** `calidad-excel-16dic.test.js`.
+
+## SURA Televentas: el fondo de los cuadros cubre toda la pantalla (v1.370.2, 17/12/2026, pedido del usuario)
+
+- **Qué pasaba:** en la revisión de solo lectura del 17/12, a 1440 px el fondo oscuro de los cuadros medía 1180 px y quedaba una
+  franja clara a la derecha. El cuadro (`.mdl`) es hijo directo de `.wrap` y heredaba el ancho máximo del contenido
+  (`.wrap>*{max-width:1180px}`) desde la Fase 215. Por debajo de 901 px no pasaba.
+- **Arreglo:** `.wrap>.mdl{max-width:none}` en el generador y, igual, en la hoja publicada. Los cuadros quedan centrados y
+  «Cumplimiento» llega a sus 1240 px previstos (antes 1156). Los datos no cambian.
+- **Prueba:** `sura-fondo-cuadros-17dic.test.js`.
+- **Pendientes al día:** HLM ya está encendido y corre solo a las 7:00; la pestaña Calidad por sede quedó decidida (otro PR); y la
+  diferencia de 13 contactos de SURA en diciembre (registros sin asesor), para contársela a Edwin.

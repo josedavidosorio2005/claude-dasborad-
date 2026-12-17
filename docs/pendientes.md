@@ -68,6 +68,25 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
   útil llevar el histórico de los compromisos de cada asesor. Vamos a definir cómo se cargarían, quién los vería y cómo sería el
   seguimiento mes a mes. Te contamos cuando tengamos la propuesta.»
 
+## HLM, al 17/12/2026 (producción 1.370.1, revisado en solo lectura)
+
+- **Encendido y corriendo solo.** El 17/12 a las 7:00 trajo el 16/12 sin errores: Flujo de las dos sedes y Tipificación de
+  llamadas (239 en Castilla y 68 en Sede 33). Hace 2 consultas por sede.
+- **Esperan a Edwin:**
+  - la regla de la salida: ese día quedaron fuera 332 llamadas;
+  - las colas de WhatsApp de cada sede: sin ellas, no se consulta WhatsApp;
+  - confirmar que la espera es el ASA.
+- **Calidad no sale en Castilla ni en Sede 33.** Los 178 monitoreos (49 de noviembre y 129 de diciembre) están en «Hospital La
+  María» (Sin sede) y las sedes nacieron sin esa pestaña (Fase 354).
+  - **Decidido por el usuario (17/12), ya no hay que preguntarle a Edwin:** la pestaña sale también en cada sede, filtrada por
+    plantilla, sin mover datos. «Hospital La María» sigue mostrando todos. Va en su propio PR.
+
+## SURA, contactos de diciembre: la diferencia que hay que contarle a Edwin (17/12/2026)
+
+- Según «Códigos» (el cuadro por asesor) son **10.543**; según la columna `contacto` del Excel, **10.556**.
+- Las 13 de diferencia son registros **sin asesor**, todos «cliente no quiere volver a ser contactado». El cuadro es por asesor
+  y no los puede contar; los demás coinciden uno a uno.
+
 ## Malla de turnos: «no deja hacer scroll ni salir» (reporte del 15/12/2026, reproducido con el rol Calidad)
 
 - **Reporte (usuario, 15/12):** en producción, la Malla no deja hacer scroll y no deja salir del módulo.
@@ -198,18 +217,16 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
 - **Diagnóstico:** v1.347.2 (antes v1.342.1) agrega a «Probar» la forma del ASA y del ATA, con los dígitos tapados. El usuario dio OK a
   1 «Probar» de `skill_1` del 07/12 en Castilla.
 - **La salida** (428 llamadas del 07/12) no se guarda hasta que Edwin dé la regla.
-- **Falta:** poner `WOLKVOX_HLM_REAL_ACTIVO=1` (⛔ lo hace el usuario; se lee antes de cada corrida, sin deploy). El `asa` con
-  coma de miles ya se lee bien (v1.347.3).
+- ~~**Falta:** poner `WOLKVOX_HLM_REAL_ACTIVO=1`~~ — **encendido: corre solo a las 7:00** (comprobado en el Historial el 16 y el
+  17/12, ver «HLM, al 17/12/2026»). El `asa` con coma de miles ya se lee bien (v1.347.3).
 
-## Estado al 09/12/2026, 14:40: HLM real por API, APAGADO (v1.340.0)
+## Estado al 09/12/2026, 14:40: HLM real por API (v1.340.0; encendido después, ver «HLM, al 17/12/2026»)
 
 - **Hecho:**
   - el código de las dos sedes (`hlm_castilla` 4032 y `hlm_sede33` 4316), como la Aurora real;
   - SSM ya creado por el usuario: token, servidor `wv0063`, `ACTIVO=0` y `MODULOS=flujo,cdr,whatsapp,whatsapp_nivel`;
   - la IP del servidor ya está en el firewall de Wolkvox de HLM; falta que Jhojan la deje permanente.
-- **⛔ Esperan OK del usuario:**
-  - la primera consulta real («Ejecutar ahora» de 1 día, por sede);
-  - poner `WOLKVOX_HLM_REAL_ACTIVO=1`.
+- ~~**⛔ Esperan OK del usuario:** la primera consulta real y poner `WOLKVOX_HLM_REAL_ACTIVO=1`~~ — hechos.
 - **Esperan a Edwin:**
   - las colas de WhatsApp de cada sede (sin ellas, `whatsapp` y `whatsapp_nivel` no consultan);
   - la regla de la salida de llamadas. Ojo: `cdr` reemplaza la Tipificación de llamadas de los días que trae;
