@@ -27606,3 +27606,11 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - `.github/dependabot.yml`: un PR por semana con las versiones menores y parches de npm, y otro con las acciones de GitHub. Sin versiones
     mayores ni Playwright, y solo versiones con 7 días de publicadas.
 - **Prueba:** `sgsi-d10-d14-17dic.test.js`.
+
+## Auditoría de funcionamiento, área Admin (v1.373.2, 17/12/2026, pedido del usuario)
+
+- **Cómo:** copia local del respaldo del 16/12, sin internet, con cuentas de prueba de cada rol. 21.735 pedidos por la API (21 cuentas por
+  todas las rutas GET y 8 campañas) sin fugas entre clientes ni errores del servidor.
+- **Arreglado:** «Cambiar contraseña» conservaba la clave escrita para el usuario anterior (`users.js`), y el menú «⋮» de las últimas filas
+  quedaba cortado por debajo de la pantalla (`row-actions.js`).
+- **Prueba:** `auditoria-admin-17dic.test.js`.

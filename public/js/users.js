@@ -469,7 +469,14 @@ async function saveUserModal(){
 // MODALS
 // ═══════════════════════════════════════════════════════════
 function openModal(id){document.getElementById(id).classList.add('show');}
-function closeModal(id){document.getElementById(id).classList.remove('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');if(id==='modal-pass')limpiarModalPass();}
+// 17/12 (auditoría): la contraseña escrita para un usuario no puede quedar puesta al abrir el cuadro para otro.
+function limpiarModalPass(){
+  ['pass-new','pass-confirm'].forEach(function(id){
+    var inp=document.getElementById(id); inp.value='';
+    if(inp.type!=='password') toggleEye(id, inp.parentNode.querySelector('.btn-eye'));
+  });
+}
 ['modal-user','modal-pass','modal-delete'].forEach(function(id){
   document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeModal(id);});
 });
@@ -477,7 +484,7 @@ document.getElementById('modal-user').addEventListener('click',function(e){
   if(e.target===this) closeUserModal();
 });
 
-function openPassModal(id){document.getElementById('pass-id').value=id;openModal('modal-pass');}
+function openPassModal(id){limpiarModalPass();document.getElementById('pass-id').value=id;openModal('modal-pass');}
 function openDeleteModal(id){
   var u=users.find(function(x){return x.id===id;}); if(!u) return;
   document.getElementById('delete-id').value=id;
