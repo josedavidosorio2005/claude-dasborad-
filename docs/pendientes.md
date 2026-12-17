@@ -151,7 +151,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
 - **Lo que el HTML marca pendiente o imposible no se muestra:** ocupación de salida, costo de transacción, conversión y
   confirmaciones.
 - ~~**Caché del ORLANT nuevo en disco (sería 1.359.4):** el usuario decidió no hacerla por ahora (15/12).~~ **Hecha en la v1.371.2**
-  (OK del usuario, 17/12). Falta anotar aquí la medición en producción, antes y después.
+  (OK del usuario, 17/12) y desplegada: #1212, merge a las 10:54, `/api/health` en 1.371.2. Ese primer deploy todavía no tenía
+  copia que cargar. El «antes» es el del 15/12: 10,0 s. Falta el «después»: se mide justo después del deploy siguiente.
 
 ## Estado al 15/12/2026, 11:10: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3, medido)
 
