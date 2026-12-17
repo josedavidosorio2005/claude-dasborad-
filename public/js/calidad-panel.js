@@ -410,6 +410,9 @@ function _cmpCerrarTodo() {
   if (_cmpFoco && _cmpFoco.focus) _cmpFoco.focus();
 }
 document.addEventListener('keydown', function (e) {
+  // 17/12 (auditoría): Escape cierra la lista «Mes» o «Asesor» abierta (y solo eso), como la de MESES del tablero.
+  var pick = e.key === 'Escape' ? document.querySelector('.cmp-pick[open]') : null;
+  if (pick && pick.getClientRects().length) { e.stopPropagation(); e.preventDefault(); pick.open = false; pick.querySelector('summary').focus(); return; }
   var ov = document.getElementById('cmp-ov');
   if (e.key === 'Escape' && ov && !ov.hidden) { e.stopPropagation(); _cmpCerrarTodo(); } // Fase 348 (D): Escape cierra
 }, true);

@@ -39,3 +39,15 @@ test('la corrida del día siguiente no toca la Tipificación de WhatsApp del dí
   const d = db.prepare("SELECT detalle FROM wolkvox_auto_corridas WHERE franja LIKE '2026-12-03 07%' ORDER BY inicio").all().map((r) => r.detalle).join(' || ');
   assert.match(d, /tipificación: 2 chats de 1 agentes \(0 de otros agentes fuera, 1 de otro día\)/, 'el Historial lo dice');
 });
+
+test('skill_1 de un día no borra lo guardado de los demás días del mes, ni toca su Tráfico de WhatsApp', () => {
+  const W = require('../wolkvox-wa-skill1');
+  const dias = () => db.prepare("SELECT fecha, recibidos FROM wolkvox_wa_skill1_dia WHERE campana = ? AND fecha LIKE '2026-12%' ORDER BY fecha").all(AU).map((r) => r.fecha.slice(8) + ':' + r.recibidos);
+  assert.deepEqual(dias(), ['01:5', '02:5'], 'las dos corridas de arriba: antes solo quedaba el 02');
+  db.prepare("UPDATE trafico_whatsapp SET totalWhatsapp = 77 WHERE campana = ? AND fechaInicio = '2026-12-01'").run(AU); // corregido a mano
+  W.guardarDelFlujo(db, AU, '2026-12', [{ fecha: '2026-12-02', skill: 'WHATSAPP', abandonados: 1, ataSegundos: 3, recibidos: 9, contestados: 8 }], { desde: '2026-12-02', hasta: '2026-12-02' });
+  assert.deepEqual(dias(), ['01:5', '02:9']);
+  assert.deepEqual(db.prepare("SELECT substr(fechaInicio, 9) || ':' || totalWhatsapp x FROM trafico_whatsapp WHERE campana = ? AND fechaInicio LIKE '2026-12%' ORDER BY 1").all(AU).map((r) => r.x), ['01:77', '02:9']);
+  W.guardarDelFlujo(db, AU, '2026-12', [{ fecha: '2026-12-03', skill: 'WHATSAPP', abandonados: 0, ataSegundos: 0, recibidos: 4, contestados: 4 }]);
+  assert.deepEqual(dias(), ['03:4'], 'el mes completo («Ejecutar ahora») sigue reemplazando el mes');
+});

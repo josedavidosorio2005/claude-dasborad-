@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.5 — 17/12/2026
+
+- **Calidad (tablero):** con la lista «Mes» o «Asesor» abierta, la tecla Escape la cierra.
+- **Clínica Aurora › Tráfico de WhatsApp:** la carga de cada mañana ya no descarta las abandonadas y recibidos que Wolkvox dio para los demás
+  días del mes. Las cifras que se ven no cambian.
+
 ## 1.373.4 — 17/12/2026
 
 - **Clínica Aurora › Tipificación de WhatsApp:** la carga automática de las 7:00 ya no borra el día anterior al que carga. Desde el 3 de
