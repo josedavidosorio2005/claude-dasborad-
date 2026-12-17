@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.371.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.371.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«Mis resultados» muestra el motivo y la causa (v1.369.0, 16/12; ticket #8, aprobado por Edwin para todas las campañas):**
   tarjeta «Por qué se afectó tu nota» en «Ver detalle» (`mrMotivos`, `public/js/mis-resultados.js`): ítems afectados, motivo
@@ -1337,3 +1337,4 @@ mismo orden):
 - SURA Televentas: el fondo de los cuadros cubre toda la pantalla; pendientes de HLM al día (v1.370.2, 2026-12-17).
 - Hospital La María: la pestaña Calidad también en cada sede, filtrada por la plantilla, sin mover datos (v1.371.0, 2026-12-17).
 - Talento humano: «Fichas incompletas» revisa lo mismo que exige la ficha para guardar, y dice qué falta (v1.371.1, 2026-12-17).
+- ORLANT: la primera apertura después de un deploy carga del disco el tablero ya armado (v1.371.2, 2026-12-17).

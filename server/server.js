@@ -545,7 +545,11 @@ function start() {
   // asi la primera apertura de un tablero tras un deploy no espera ~4 s.
   // 07/12/2026 (pedido del usuario): tambien despues de cada cambio de datos (cargas de Wolkvox o
   // Excel), y en un hilo aparte con una conexion de solo lectura, sin bloquear a nadie.
-  const cancelarPrecalentado = require('./opciones-precalentar').precalentarCuandoHagaFalta(db);
+  // 17/12/2026 (OK del usuario): el ORLANT nuevo se carga de la copia que dejó en el disco el proceso anterior, si los datos y
+  // el código no cambiaron (orlant-nuevo-disco.js). Si no se puede, queda en el registro y lo arma el hilo, como antes.
+  let disco = null;
+  try { disco = require('./orlant-nuevo-disco').abrir(db); } catch (e) { console.error('[precalentar] sin copia en el disco:', e.message); }
+  const cancelarPrecalentado = require('./opciones-precalentar').precalentarCuandoHagaFalta(db, { disco });
   // Fase 153 (Centro de cargas): las versiones de Deshacer vencen a los 30
   // dias; ademas de al arrancar (db.js), se limpian una vez al dia.
   const purgaVersiones = setInterval(() => {
