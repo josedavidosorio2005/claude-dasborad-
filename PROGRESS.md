@@ -8,8 +8,13 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.371.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.372.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Talento humano: importar empleados desde Excel (v1.372.0, 17/12; pedido del usuario):** botón en Empleados con vista previa
+  obligatoria; nada se guarda antes de confirmar y una ficha existente solo cambia si se marca. Usa las reglas de la ficha
+  (`validate`) y las listas de Administrativo. Código en `scripts/gestion-humana/th-importar-empleados.app.js`, que inserta el
+  generador en lugar de la `importX` del HTML de Edwin (guardaba sin preguntar y ningún botón la llamaba).
+  Prueba: `th-importar-empleados-17dic.test.js`.
 - **«Mis resultados» muestra el motivo y la causa (v1.369.0, 16/12; ticket #8, aprobado por Edwin para todas las campañas):**
   tarjeta «Por qué se afectó tu nota» en «Ver detalle» (`mrMotivos`, `public/js/mis-resultados.js`): ítems afectados, motivo
   escrito y causa. El asesor recibe una lista cerrada de campos (`CAMPOS_PARA_ASESOR` y `EXTRAS_PARA_ASESOR`,
@@ -1340,3 +1345,4 @@ mismo orden):
 - Talento humano: «Fichas incompletas» revisa lo mismo que exige la ficha para guardar, y dice qué falta (v1.371.1, 2026-12-17).
 - ORLANT: la primera apertura después de un deploy carga del disco el tablero ya armado (v1.371.2, 2026-12-17).
 - ORLANT 1.371.2 medido justo después de un deploy: primera apertura de 10,0 s a 0,7 s, meta de 2 s cumplida (solo docs, 2026-12-17).
+- Talento humano: «Importar Excel» en Empleados, con vista previa (nuevos, ya existen, rechazados) y sin tocar una ficha que no se marque (v1.372.0, 2026-12-17).
