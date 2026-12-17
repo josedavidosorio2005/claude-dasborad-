@@ -380,6 +380,13 @@ X('</span>${pretty(x.a)}</td><td>${fmt(x.ap)}</td><td><b>${fmt(x.v)}</b></td><td
 X('<th>${fmt(S.ap)}</th><th>${fmt(S.v)}</th><th>${efs(S.ap?S.v/S.ap*100:0)}</th></tr></table>`',
   '<th>${fmt(S.ct)}</th><th>${fmt(S.ap)}</th><th>${fmt(S.v)}</th><th>${S.ap?efs(S.v/S.ap*100):"—"}</th><th>${S.ct?efs(S.v/S.ct*100):"—"}</th></tr></table>`', 1);
 
+// ── 17/12/2026 (auditoría): si el servidor rechaza una meta (p. ej. negativa) o falla la red, la casilla vuelve a la meta
+// anterior. Antes la meta mala quedaba en memoria y ninguna otra se podía guardar hasta recargar.
+X('if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("metas",METAS());renderMetas();draw9();',
+  'const old=c[t.dataset.mf];if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;\n  try{await API.config("metas",METAS())}catch(err){if(old===undefined)delete c[t.dataset.mf];else c[t.dataset.mf]=old;renderMetas();$("mmsg").textContent="No se guardó, queda la meta anterior: "+err.message;return}\n  renderMetas();draw9();', 1);
+X('if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("metasI",METAI());renderMetaA();',
+  'const old=c[t.dataset.mf];if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;\n  try{await API.config("metasI",METAI())}catch(err){if(old===undefined)delete c[t.dataset.mf];else c[t.dataset.mf]=old;renderMetaA();$("mamsg").textContent="No se guardó, queda la meta anterior: "+err.message;return}\n  renderMetaA();', 1);
+
 {
   // sin imprimir contexto (podria traer datos): solo cual quedo
   const m = js.match(/SEED|save\(\)|idb\(|origPut|origDel|load\(\)|document\.body\.classList/i);

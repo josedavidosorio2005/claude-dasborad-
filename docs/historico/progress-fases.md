@@ -27614,3 +27614,13 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Arreglado:** «Cambiar contraseña» conservaba la clave escrita para el usuario anterior (`users.js`), y el menú «⋮» de las últimas filas
   quedaba cortado por debajo de la pantalla (`row-actions.js`).
 - **Prueba:** `auditoria-admin-17dic.test.js`.
+
+## Auditoría de funcionamiento, MOBILIZE y SURA (v1.373.3, 17/12/2026, pedido del usuario)
+
+- **Cuadre:** MOBILIZE (Flujo, hora, únicas, no conectadas, Calidad) y SURA (pólizas, metas, cumplimiento, Excel) iguales a SQL.
+- **Metas de SURA:** el servidor rechazaba una meta negativa, pero quedaba en la memoria de la página y cada guardado posterior volvía a
+  enviarla, así que fallaban todos. Ahora vuelve a la anterior con el motivo. Va por el generador (`generar-televentas.js`); el HTML de Edwin
+  no está en el equipo, así que se comprobó que cada reemplazo encuentra su texto una sola vez en el archivo publicado.
+- **Bases de SURA:** un Excel sin las columnas daba 0 registros y reemplazaba el mes. La versión anterior se guarda 30 días, pero no hay
+  pantalla para recuperarla. `cargaVacia` lo rechaza si el mes ya tiene datos. Un mes vacío sí acepta gestión con 0 ventas.
+- **Prueba:** `auditoria-sura-17dic.test.js`.

@@ -558,7 +558,9 @@ function renderMetas(){
         `<td>${any?money(tp):"—"}</td><td>${any?fmt(tv):"—"}</td></tr>`}).join("")+`</table>`;
 }
 $("mtab").addEventListener("change",async e=>{const t=e.target;if(!t.dataset.mk)return;const M=METAS(),m=M[t.dataset.mk]||(M[t.dataset.mk]={}),c=m[t.dataset.mc]||(m[t.dataset.mc]={});
-  const n=numIn(t.value);if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("metas",METAS());renderMetas();draw9();
+  const n=numIn(t.value);const old=c[t.dataset.mf];if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;
+  try{await API.config("metas",METAS())}catch(err){if(old===undefined)delete c[t.dataset.mf];else c[t.dataset.mf]=old;renderMetas();$("mmsg").textContent="No se guardó, queda la meta anterior: "+err.message;return}
+  renderMetas();draw9();
   $("mmsg").textContent=`✔ Guardado: ${mname(t.dataset.mk)} · ${CAMPS.find(x=>x[0]===t.dataset.mc)[1]}`;});
 ROOT.querySelectorAll(".stab").forEach(b=>b.addEventListener("click",()=>{const box=b.closest(".subtabs"),bs=[...box.querySelectorAll(".stab")];bs.forEach(x=>x.classList.toggle("on",x===b));bs.forEach(x=>$(x.dataset.s).hidden=x!==b);if(b.dataset.s==="sb2"){renderMetas();renderMetaA()}if(b.dataset.s==="sb3"){renderDic();renderTip()}if(b.dataset.s==="bs2")drawIA();if(b.dataset.s==="bs3")drawIni()}));
 /* ---------- Pestaña Cumplimiento ---------- */
@@ -1128,7 +1130,9 @@ function renderMetaA(){const M=METAI();
       return `<tr><td><b>${nm}</b></td>`+CAMPS.map(([c])=>{const x=m[c]||{};return `<td><input aria-label="Meta individual de ventas ${nm} ${esc(cName(c))}" data-mi="${k}" data-mc="${c}" data-mf="v" inputmode="numeric" placeholder="0" value="${x.v!=null?fmt(x.v):""}"></td><td><input aria-label="Meta individual de producción ${nm} ${esc(cName(c))}" data-mi="${k}" data-mc="${c}" data-mf="p" inputmode="numeric" placeholder="$0" value="${x.p!=null?fmt(x.p):""}"></td>`}).join("")+`</tr>`}).join("")+`</table>`;
 }
 $("matab").addEventListener("change",async e=>{const t=e.target;if(!t.dataset.mi)return;const M=METAI(),m=M[t.dataset.mi]||(M[t.dataset.mi]={}),c=m[t.dataset.mc]||(m[t.dataset.mc]={});
-  const n=numIn(t.value);if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("metasI",METAI());renderMetaA();$("mamsg").textContent=`✔ Guardado: ${mname(t.dataset.mi)} · ${CAMPS.find(x=>x[0]===t.dataset.mc)[1]}`});
+  const n=numIn(t.value);const old=c[t.dataset.mf];if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;
+  try{await API.config("metasI",METAI())}catch(err){if(old===undefined)delete c[t.dataset.mf];else c[t.dataset.mf]=old;renderMetaA();$("mamsg").textContent="No se guardó, queda la meta anterior: "+err.message;return}
+  renderMetaA();$("mamsg").textContent=`✔ Guardado: ${mname(t.dataset.mi)} · ${CAMPS.find(x=>x[0]===t.dataset.mc)[1]}`});
 /* ---------- Bases › Análisis inteligente (predicción para la base a trabajar) ---------- */
 const IAK=300,IAL={A:"#12a37f",B:"#e0a800",C:"#d64545"};let IA=null;
 const pc2=v=>(v*100).toFixed(2).replace(".",",")+"%",nmS=n=>n&&n[0]==="("?n:pretty(n||"");
