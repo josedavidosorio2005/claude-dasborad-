@@ -308,6 +308,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
     porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
   - **SGSI, hallazgos bajos:**
+    - **D10 y D14:** hechos el 17/12/2026 (2 workflows de un solo uso retirados; Dependabot semanal y `npm audit` en los PR). Las imágenes de
+      Node y de Caddy se siguen actualizando a mano: Dependabot no las cubre.
     - **S8, segunda etapa (sin empezar):** quitar los unos 800 manejadores en línea (`onclick=`, `onchange=`…), módulo por módulo, y después
       `'unsafe-inline'` de `script-src-attr`. Los archivos con más son `index.html` (274 líneas), `talento-humano-app.js` (92, generado del
       HTML de Edwin), `dashboards-admin.js` (50) y `orlant-sta-app.js` (48). La primera etapa salió en la v1.373.1.

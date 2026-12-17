@@ -31,15 +31,14 @@ function bloquesDe(s) {
   return fuera;
 }
 
-test('D1/D2: ningún workflow usa appleboy/ssh-action; los 9 que entran al servidor usan la acción del repo', () => {
+test('D1/D2: ningún workflow usa appleboy/ssh-action; los 7 que entran al servidor usan la acción del repo', () => {
   for (const { f, s } of workflows) assert.doesNotMatch(s, /appleboy\/ssh-action|drone-ssh/, f);
   const conSsh = workflows.filter(({ s }) => s.includes(USO)).map(({ f }) => f).sort();
   assert.deepEqual(conSsh, [
-    'audit-instance.yml', 'deploy.yml', 'dominio-produccion.yml', 'fase134-inventario.yml',
-    'limpieza-fase115-residuo-trafico.yml', 'respaldo-produccion.yml', 'salud-servidor.yml', 'seed-demo.yml',
+    'audit-instance.yml', 'deploy.yml', 'dominio-produccion.yml', 'respaldo-produccion.yml', 'salud-servidor.yml', 'seed-demo.yml',
     'verificar-restore-backup-produccion.yml',
   ]);
-  assert.equal(workflows.reduce((n, { s }) => n + bloquesDe(s).length, 0), 15, 'los 15 pasos SSH de antes');
+  assert.equal(workflows.reduce((n, { s }) => n + bloquesDe(s).length, 0), 11, 'los 11 pasos SSH (eran 15 antes de retirar los 2 workflows de un solo uso, D10)');
 });
 
 test('D2: cada paso SSH verifica la llave del servidor (DEPLOY_SSH_HOST_KEY) y no trae entradas de ssh-action', () => {

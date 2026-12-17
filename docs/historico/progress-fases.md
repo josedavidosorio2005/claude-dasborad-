@@ -27594,3 +27594,15 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Procedimiento:** `docs/restaurar-respaldo.md`, para el ensayo mensual y para una restauración de verdad. Los pasos en el servidor no se han
   ejecutado.
 - **Prueba:** `ensayo-restauracion-17dic.test.js`.
+
+## SGSI, hallazgos bajos: D10 y D14 (workflows, sin cambios en la app, 17/12/2026, pedido del usuario)
+
+- **D10 — workflows de un solo uso que seguían activos.** Se retiran `limpieza-fase115-residuo-trafico.yml` (podía borrar filas en producción) y
+  `fase134-inventario.yml`, con sus 3 scripts de `server/scripts/`. Siguen en el historial de git. `seed-demo.yml` también escribe en
+  producción, pero no es de un solo uso y no se toca.
+- **D14 — sin revisión automática de dependencias.** Los avisos y los PR de seguridad de Dependabot ya estaban activos en GitHub. Se agrega:
+  - `npm audit` en cada PR: falla con una vulnerabilidad alta o crítica en una dependencia de producción. En main no corre, para que un aviso
+    nuevo no frene un deploy.
+  - `.github/dependabot.yml`: un PR por semana con las versiones menores y parches de npm, y otro con las acciones de GitHub. Sin versiones
+    mayores ni Playwright, y solo versiones con 7 días de publicadas.
+- **Prueba:** `sgsi-d10-d14-17dic.test.js`.

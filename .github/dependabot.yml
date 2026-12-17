@@ -1,0 +1,30 @@
+# Dependabot (hallazgo D14 del SGSI, 17/12/2026). Los avisos y los PR de SEGURIDAD ya estaban activos en la configuración del repo; este
+# archivo agrega las actualizaciones normales, una vez por semana. Cada una es un PR: pasa por la CI y lo mergea una persona.
+#
+# Fuera a propósito: las imágenes de Docker. La de Node (server/Dockerfile) lleva el registro en una variable y Dependabot no la lee; la de
+# Caddy va repetida en varios archivos con el mismo digest y se actualiza a mano (docs/infraestructura.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly, day: monday, time: "08:00", timezone: America/Bogota }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 7 }
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    ignore:
+      # Las versiones mayores se hacen a propósito, no solas.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Va junto con el digest de la imagen del job `pantallas` (ci.yml).
+      - dependency-name: playwright
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "08:00", timezone: America/Bogota }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 7 }
+    groups:
+      acciones:
+        patterns: ["*"]

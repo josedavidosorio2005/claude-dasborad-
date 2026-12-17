@@ -63,6 +63,12 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # D14 (SGSI, 17/12/2026): falla si una dependencia de producción tiene una vulnerabilidad conocida, alta o crítica. Solo en los
+      # PR: en main, un aviso publicado hoy frenaría el deploy de un cambio que no tiene que ver.
+      - name: Vulnerabilidades conocidas (npm audit)
+        if: github.event_name == 'pull_request'
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Ejecutar pruebas
         # Los helpers de test (tests/helpers.js) generan sus propios secretos
         # dummy y una BD SQLite temporal, asi que no hace falta configurar nada.

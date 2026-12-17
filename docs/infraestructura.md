@@ -157,7 +157,7 @@ aws iam put-user-policy --user-name inconexion-instance --policy-name RespaldoMe
 
 ### SSH desde los workflows (revisión D1/D2, 14/12/2026)
 
-Los 9 workflows que entran al servidor (deploy, salud, respaldo, dominio,
+Los 7 workflows que entran al servidor (deploy, salud, respaldo, dominio,
 auditoría, inventario, limpieza, seed y verificación del restore) usan la
 acción del repo `.github/actions/ssh-servidor`: el cliente `ssh` del runner
 (no descarga ningún binario) con `StrictHostKeyChecking=yes` contra la llave
