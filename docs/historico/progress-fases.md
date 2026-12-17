@@ -27455,3 +27455,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Prueba:** `sura-fondo-cuadros-17dic.test.js`.
 - **Pendientes al día:** HLM ya está encendido y corre solo a las 7:00; la pestaña Calidad por sede quedó decidida (otro PR); y la
   diferencia de 13 contactos de SURA en diciembre (registros sin asesor), para contársela a Edwin.
+
+## Hospital La María: Calidad en cada sede, filtrada por la plantilla (v1.371.0, 17/12/2026, decisión del usuario)
+
+- **Por qué:** los monitoreos de HLM se califican en el padre, así que las sedes no los mostraban, y sus tableros nacieron sin la
+  pestaña Calidad (Fase 354).
+- **Servidor (`server/calidad-sedes.js`):** `GET /monitoreos` y `/monitoreos/total` de una sede devuelven los del padre hechos con
+  una plantilla de esa sede, cualquier versión, más los propios si los hubiera. El padre y las demás campañas siguen igual.
+  - La plantilla es de la sede cuya etiqueta («Sede Castilla», «Sede 33») trae en el nombre. Si no trae ninguna, o trae dos, sus
+    monitoreos salen solo en el padre.
+  - Un monitoreo viejo sin plantilla cuenta con la principal del padre, como ya hacía el navegador.
+- **Permisos:** quien solo tiene una sede recibe solo los monitoreos y las plantillas de ella (`campanaSede`), nunca los de la otra.
+  Calificar sigue siendo del padre: las sedes no ganan el módulo Calidad.
+- **Privacidad:** la misma lista cerrada; si el padre o la sede ocultan los asesores, van ocultos.
+- **Tablero:** migración `hlm_sedes_calidad_17dic_v1`, solo configuración: agrega a cada sede la pestaña Calidad del padre, oculta;
+  se destapa con monitoreos. No toca ningún monitoreo.
+- **Pantalla:** el panel acepta las plantillas de la sede y, si dos se llaman igual, muestra la versión.
+- **Prueba:** `calidad-hlm-sedes-17dic.test.js` (incluye que la tabla de monitoreos queda idéntica).

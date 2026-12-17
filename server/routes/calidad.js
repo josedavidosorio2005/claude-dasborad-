@@ -35,6 +35,7 @@ const enlace = require('../enlace-asesor'); // Fase 353
 const camposLib = require('../calidad-campos'); // Fase 252
 const importLib = require('../calidad-plantilla-import'); // Fase 253
 const clientesRegistro = require('../clientes-registro');
+const calidadSedes = require('../calidad-sedes'); // 17/12/2026: Calidad por sede (Hospital La María)
 const metaNota = require('../calidad-meta-nota'); // 09/12/2026 (Edwin): meta de nota por asesor
 // Fase 287 (revision del 07/11, #5): lo que recibe una cuenta de cliente.
 // 16/12/2026 (pedido del usuario; Edwin, reunión del 16/12): las observaciones y los demás textos libres de un monitoreo
@@ -368,11 +369,15 @@ router.get(
     // Fase 254: ?inactivas=1 agrega las versiones viejas (para ver o editar un
     // monitoreo hecho con ellas); nunca son "usables" para uno nuevo.
     const conInactivas = req.query.inactivas === '1';
+    // 17/12/2026: una plantilla del padre que es de una sede (Hospital La María) lleva `campanaSede` y también la recibe
+    // quien solo tiene acceso a esa sede (para ver sus monitoreos; `usable` no cambia: se califica en el padre).
+    const sedeDe = calidadSedes.sedeDePlantilla(db);
     const rows = db
       .prepare('SELECT * FROM calidad_plantillas' + (conInactivas ? '' : ' WHERE activo = 1') + ' ORDER BY campana, principal DESC, id')
       .all()
-      .filter((row) => puedeVerPlantillasDe(req.actor, row.campana));
-    res.json(rows.map((r) => Object.assign(toPlantilla(r), { usable: !!r.activo && canEvaluateCampaign(req.actor, r.campana) && canUsePlantilla(req.actor, familiaDe(r), r) })));
+      .map((row) => ({ row, sede: sedeDe(row) }))
+      .filter(({ row, sede }) => puedeVerPlantillasDe(req.actor, row.campana) || (!!sede && campaignAccess(req.actor, sede)));
+    res.json(rows.map(({ row: r, sede }) => Object.assign(toPlantilla(r), sede ? { campanaSede: sede } : {}, { usable: !!r.activo && canEvaluateCampaign(req.actor, r.campana) && canUsePlantilla(req.actor, familiaDe(r), r) })));
   })
 );
 
@@ -692,8 +697,9 @@ router.get(
   wrap((req, res) => {
     const { campana, mes } = req.query;
     if (!campaignAccess(req.actor, campana)) return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
-    const p = { campana, mes: mes || null, uid: (req.actor && req.actor.id) || 0, nombre: claveDeEvaluador(req.actor) };
-    const donde = ' WHERE campana = @campana' + (mes ? ' AND mes = @mes' : '');
+    const cond = calidadSedes.condicionMonitoreos(db, campana); // 17/12/2026: en una sede, los del padre con plantilla de esa sede
+    const p = { campana, mes: mes || null, uid: (req.actor && req.actor.id) || 0, nombre: claveDeEvaluador(req.actor), ...cond.params };
+    const donde = ' WHERE ' + cond.sql + (mes ? ' AND mes = @mes' : '');
     const conPropios = !!req.actor && !req.actor.isMasterAdmin;
     const porMes = {};
     db.prepare('SELECT mes, COUNT(*) AS n FROM monitoreos' + donde + ' GROUP BY mes').all(p).forEach((r) => { porMes[r.mes] = { total: r.n, propios: 0 }; });
@@ -720,12 +726,15 @@ router.get(
     // su users.id en evaluadorUserId (los viejos sin id, por el nombre del evaluador, Fase 254).
     // El asesor usa /monitoreos/mios y el cliente recibe la version sin evaluador ni observaciones.
     const propios = soloPropios(req);
+    const cond = calidadSedes.condicionMonitoreos(db, campana); // 17/12/2026: en una sede, los del padre con plantilla de esa sede
     const rows = db
-      .prepare('SELECT * FROM monitoreos WHERE campana = @campana' + (mes ? ' AND mes = @mes' : '') + (propios ? FILTRO_PROPIOS : '') + ' ORDER BY id DESC')
-      .all({ campana, mes: mes || null, uid: (req.actor && req.actor.id) || 0, nombre: claveDeEvaluador(req.actor) });
+      .prepare('SELECT * FROM monitoreos WHERE ' + cond.sql + (mes ? ' AND mes = @mes' : '') + (propios ? FILTRO_PROPIOS : '') + ' ORDER BY id DESC')
+      .all({ campana, mes: mes || null, uid: (req.actor && req.actor.id) || 0, nombre: claveDeEvaluador(req.actor), ...cond.params });
     const lista = conFechaLlamada(rows.map((r) => monitoreoPara(req.actor, r))); // Fase 346
     // Fase 287: la cuenta de cliente, sin evaluador ni observaciones (y sin nombre de asesor si el cliente los oculta).
-    res.json(privacidad.esCuentaCliente(req.actor) ? privacidad.monitoreosParaCliente(lista, privacidad.ocultaAsesores(db, req.actor, campana)) : lista);
+    // En una sede también manda el padre: si cualquiera de los dos oculta los nombres, van ocultos.
+    const oculta = [campana, calidadSedes.padreDe(db, campana)].some((c) => !!c && privacidad.ocultaAsesores(db, req.actor, c));
+    res.json(privacidad.esCuentaCliente(req.actor) ? privacidad.monitoreosParaCliente(lista, oculta) : lista);
   })
 );
 

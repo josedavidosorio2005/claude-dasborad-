@@ -53,7 +53,8 @@ test('migracion: las 2 sedes son copia de HLM (sin Calidad) y el padre lista sus
     const cfg = db.prepare('SELECT titulo, layout FROM dashboards_config WHERE cliente = ?').get(nombre);
     const tabs = JSON.parse(cfg.layout).tabs;
     assert.equal(cfg.titulo, db.prepare('SELECT titulo FROM dashboards_config WHERE cliente = ?').get(HLM).titulo);
-    assert.ok(!tabs.some((t) => t.key === 'calidad'));
+    // 17/12/2026 (decisión del usuario): cada sede gana después la pestaña Calidad, oculta (calidad-hlm-sedes-17dic).
+    assert.deepEqual(tabs.filter((t) => t.key === 'calidad').map((t) => t.oculta), [true]);
     for (const k of ['trafico', 'trafico_whatsapp', 'total_trafico']) assert.equal(tabs.find((t) => t.key === k).oculta, false, k + ' visible');
     assert.ok(!cfg.layout.includes('"' + HLM + '"'), 'ningun panel apunta al padre');
     assert.deepEqual(db.prepare('SELECT codigo, nombre FROM skills_whatsapp WHERE campana = ?').all(nombre), [{ codigo: '0', nombre: 'WHATSAPP DE SALIDA' }]);

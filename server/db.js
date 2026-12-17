@@ -5910,3 +5910,24 @@ function mallaSoloCalidadCuenta() {
 }
 runOnceMigration('malla16dic_solo_calidad_cuenta_v1', mallaSoloCalidadCuenta);
 module.exports.mallaSoloCalidadCuenta = mallaSoloCalidadCuenta;
+
+// 17/12/2026 (decisión del usuario): la pestaña Calidad también en cada sede de Hospital La María. Las sedes nacieron sin ella
+// (Fase 354). Se agrega con el mismo panel del padre («Resultado de los monitoreos»), oculta: se destapa sola si la sede tiene
+// monitoreos, como en el padre. Qué monitoreos son de cada sede lo decide el servidor al leer (calidad-sedes.js): aquí no se
+// toca ningún monitoreo, ni el tablero del padre, ni los módulos (se sigue calificando en el padre). Idempotente.
+function calidadEnSedesHlm() {
+  let n = 0;
+  for (const s of clientesRegistro.HLM_SEDES) {
+    const row = db.prepare('SELECT layout FROM dashboards_config WHERE cliente = ?').get(s.campana);
+    if (!row) continue;
+    let layout;
+    try { layout = JSON.parse(row.layout); } catch (e) { continue; }
+    if (!layout || !Array.isArray(layout.tabs) || layout.tabs.some((t) => t && t.key === 'calidad')) continue;
+    layout.tabs.push({ key: 'calidad', label: 'Calidad', oculta: true, panels: [{ tipo: 'calidad_monitoreos_panel', campana: s.campana }] });
+    db.prepare('UPDATE dashboards_config SET layout = ?, updatedAt = ? WHERE cliente = ?').run(JSON.stringify(layout), new Date().toISOString(), s.campana);
+    n++;
+  }
+  if (!config.isTest) console.log('[db] Migracion hlm_sedes_calidad_17dic_v1 aplicada (' + n + ' sedes).');
+}
+runOnceMigration('hlm_sedes_calidad_17dic_v1', calidadEnSedesHlm);
+module.exports.calidadEnSedesHlm = calidadEnSedesHlm;
