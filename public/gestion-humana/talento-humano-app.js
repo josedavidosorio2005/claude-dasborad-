@@ -79,8 +79,10 @@ const F=[
 ];
 F.forEach(f=>{if(f[2]!=='calc'&&f[3]!=='interno')f[5]=1}); // todos los campos de la ficha son obligatorios
 const FK=Object.fromEntries(F.map(f=>[f[0],f]));
-// campos que se revisan como "ficha incompleta"
-const CLAVE=['tipoContrato','fIngresoSS','fInicio','sede','cargo','nombre','tipoId','numId','fNac','genero','arl','eps','pension','ccf','celular','salario','contactoNombre','contactoTel'];
+// campos que se revisan como «ficha incompleta» (SinCo, 17/12/2026): los que validate() exige para guardar, sin otra lista.
+const faltantes=e=>{const er=validate(e);return F.filter(f=>er[f[0]]).map(f=>({k:f[0],vacio:!String(e[f[0]]??'').trim(),msg:er[f[0]]}))};
+/* vacío: el nombre del campo; lleno pero no válido: el nombre y por qué */
+const txtFalta=x=>FK[x.k][1].trim()+(x.vacio?'':': '+x.msg);
 
 /* ===================== ALMACENAMIENTO ===================== */
 const KEY='inconexion_gh_empleados_v1';
@@ -326,10 +328,11 @@ function sortBy(k){if(FIL.sort===k)FIL.dir*=-1;else{FIL.sort=k;FIL.dir=1}drawTab
 /* ===================== FICHA ===================== */
 let EDIT=null,TAB='contrato';
 let PEND=null;
-const isPend=k=>PEND&&PEND.includes(k)&&!String(EDIT[k]??'').trim();
+const pendDe=k=>PEND&&PEND.includes(k)?faltantes(EDIT).find(x=>x.k===k):null;
+const isPend=k=>!!pendDe(k),pendTxt=k=>{const x=pendDe(k);return !x?'':x.vacio?'Pendiente por completar':x.msg};
 function openEmp(id,pend,foco){
   EDIT=id?structuredClone(DB.find(e=>e.id===id)):{id:null,estado:'Activo',tipoId:'CC'};
-  PEND=pend?CFG.clave.filter(k=>!String(EDIT[k]??'').trim()):null;
+  PEND=pend?faltantes(EDIT).map(x=>x.k):null;
   $('#empTitle').textContent=id?(EDIT.nombre||'Empleado'):'Nuevo empleado';drawState();
   const first=foco||(PEND&&PEND[0]);
   TAB=first?FK[first][3]:'contrato';lastErrs={};drawForm();$('#ovEmp').classList.add('show');
@@ -341,13 +344,13 @@ function drawTabs(errs){
 }
 function drawPendBar(){
   if(!PEND)return '';
-  const left=PEND.filter(isPend);
+  const left=faltantes(EDIT).filter(x=>PEND.includes(x.k));
   if(!left.length)return `<div class="pbar ok">✓ Ya se completaron todos los campos pendientes. Recuerde <b>Guardar</b>.</div>`;
-  return `<div class="pbar">⚠ Faltan <b>${left.length}</b> campo(s) por completar: ${left.map(k=>`<button class="pchip" onclick="goPend('${k}')">${esc(FK[k][1].trim())}</button>`).join('')}</div>`;
+  return `<div class="pbar">⚠ Faltan <b>${left.length}</b> campo(s) por completar o corregir: ${left.map(x=>`<button class="pchip" onclick="goPend('${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</div>`;
 }
 function goPend(k){TAB=FK[k][3];drawForm(lastErrs);const el=$(`#empBody [data-k="${k}"]`);if(el)el.focus()}
 function refreshPend(){if(!PEND)return;drawTabs(lastErrs);const b=$('#empBody .pbar');if(b)b.outerHTML=drawPendBar();
-  $('#empBody').querySelectorAll('.f[data-f]').forEach(d=>{const k=d.dataset.f;const p=isPend(k);d.classList.toggle('pend',p);if(PEND.includes(k)&&!d.classList.contains('bad')){const h=d.querySelector('.hint');if(p)h.textContent='Pendiente por completar';else if(h.textContent==='Pendiente por completar')h.textContent='✓ Completado'}})}
+  $('#empBody').querySelectorAll('.f[data-f]').forEach(d=>{const k=d.dataset.f;const p=isPend(k),antes=d.classList.contains('pend');d.classList.toggle('pend',p);if(PEND.includes(k)&&!d.classList.contains('bad')){const h=d.querySelector('.hint');if(p)h.textContent=pendTxt(k);else if(antes)h.textContent='✓ Completado'}})}
 function optsFor(src){return CFG.cat[src]?catList(src):(L[src]||[])}
 function drawForm(errs={}){
   drawTabs(errs);
@@ -365,7 +368,7 @@ function drawForm(errs={}){
     else inp=`<input data-k="${k}" value="${esc(v)}">`;
     if(k==='fFinPrueba'&&!hint)hint=`Sugerida: ${CFG.meses} mes(es) desde el inicio del contrato`;
     if(k==='fInicio'&&EDIT.fInicio)hint='Antigüedad: '+(antig(EDIT.fInicio,EDIT.estado==='Retirado'?EDIT.fRetiro:null)||'0 meses');
-    if(isPend(k))hint='Pendiente por completar';
+    if(isPend(k))hint=pendTxt(k);
     if(errs[k])hint=errs[k];
     return `<div class="f ${errs[k]?'bad':''} ${isPend(k)&&!errs[k]?'pend':''}" data-f="${k}">${lab}${inp}<div class="hint">${esc(hint)}</div></div>`}).join('')+'</div>';
   $('#empBody').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',onField));
@@ -1375,7 +1378,7 @@ function vCumple(){
 function alertas(){
   const t=today(),A=activos();
   const prueba=A.filter(e=>{const f=pd(e.fFinPrueba);return f&&f>=t&&days(t,f)<=CFG.dias}).sort((a,b)=>pd(a.fFinPrueba)-pd(b.fFinPrueba));
-  const incompletos=A.map(e=>({e,m:CFG.clave.filter(k=>!String(e[k]??'').trim())})).filter(x=>x.m.length).sort((a,b)=>b.m.length-a.m.length);
+  const incompletos=A.map(e=>({e,m:faltantes(e)})).filter(x=>x.m.length).sort((a,b)=>b.m.length-a.m.length);
   const cumpleHoy=A.filter(e=>{const d=pd(e.fNac);return d&&d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()});
   const va=vacAlertas();
   return {prueba,incompletos,cumpleHoy,vacSinProg:va.sinProg,vacAcum:va.acumulan};
@@ -1394,9 +1397,9 @@ function vAlertas(){
    ${vacSinProg.map(x=>`<tr><td><b>${esc(x.e.nombre)}</b> ${opTag(x.e)}<br><span class="note">${esc(x.e.cargo||'')} · ingresó el ${fmtD(x.e.fInicio)}</span></td><td><b class="saldo ${x.v.pend.length>=2?'alto':'pos'}">${x.v.saldo} días</b></td><td>${x.v.pend.length>=2?`<span class="pill r">Acumula ${x.v.pend.length} periodos</span>`:'<span class="pill p">1 periodo</span>'}</td><td><button class="btn sm pri" onclick="progVac('${x.e.id}')">📅 Programar</button></td></tr>`).join('')}
    </tbody></table></div>`:'<div class="empty">✓ Todos los empleados con vacaciones pendientes tienen fecha programada.</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>📝 Fichas incompletas (${incompletos.length})</h3>
-   ${incompletos.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th class="ns">Empleado</th><th class="ns">Faltan</th><th class="ns">Campos pendientes</th><th class="ns"></th></tr></thead><tbody>
-   ${incompletos.map(({e,m})=>`<tr><td><b>${esc(e.nombre||'(sin nombre)')}</b> ${opTag(e)}<br><span class="note">${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></td><td>${m.length}</td><td style="white-space:normal">${m.map(k=>`<button class="pchip" title="Abrir este campo" onclick="openEmp('${e.id}',true,'${k}')">${esc(FK[k][1].trim())}</button>`).join('')}</td><td><button class="btn sm pri" onclick="openEmp('${e.id}',true)">Completar</button></td></tr>`).join('')}
-   </tbody></table></div>`:'<div class="empty">Todas las fichas activas tienen la información clave completa.</div>'}</div>`;
+   ${incompletos.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th class="ns">Empleado</th><th class="ns">Campos</th><th class="ns">Qué le falta</th><th class="ns"></th></tr></thead><tbody>
+   ${incompletos.map(({e,m})=>`<tr><td><b>${esc(e.nombre||'(sin nombre)')}</b> ${opTag(e)}<br><span class="note">${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></td><td>${m.length}</td><td style="white-space:normal">${m.map(x=>`<button class="pchip" title="Abrir este campo" onclick="openEmp('${e.id}',true,'${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</td><td><button class="btn sm pri" onclick="openEmp('${e.id}',true)">Completar</button></td></tr>`).join('')}
+   </tbody></table></div>`:'<div class="empty">Todas las fichas activas tienen todos los campos que pide la ficha.</div>'}</div>`;
 }
 
 
@@ -1419,7 +1422,7 @@ const CATS=[
 ];
 const CK=Object.fromEntries(CATS.map(c=>[c.k,c]));
 const CFG_KEY=KEY+'_cfg';
-let CFG={cat:{},dias:15,diasVac:30,meses:2,clave:[...CLAVE]};
+let CFG={cat:{},dias:15,diasVac:30,meses:2};
 function loadCfg(){
   try{const c=JSON.parse(GH_STORE.getItem(CFG_KEY)||'null');if(c)CFG=Object.assign(CFG,c)}catch(e){}
   CATS.forEach(c=>{if(!Array.isArray(CFG.cat[c.k]))CFG.cat[c.k]=(L[c.k]||[]).map(n=>({n}))});
@@ -1475,14 +1478,13 @@ function admParam(){
   </div>`;
 }
 function admFicha(){
-  const n=CFG.clave.length;
-  return `<div class="card"><div class="adm-head"><div><h3>Campos que debe tener una ficha completa</h3><p class="note">Si a un empleado activo le falta alguno de los campos marcados, aparece en <b>Alertas → Fichas incompletas</b>.</p></div>
-    <span style="display:flex;gap:8px;align-items:center"><span class="adm-tot">${n} campos marcados</span><button class="btn sm" onclick="CFG.clave=[...CLAVE];saveCfg();vAdmin();render0()">Restablecer</button></span></div>
-    <div class="fgrp">${Object.entries(TABS).map(([tk,tl])=>{const fs=F.filter(f=>f[3]===tk&&f[2]!=='calc');const on=fs.filter(f=>CFG.clave.includes(f[0])).length;
-      return `<div class="fgbox"><div class="fgh"><b>${tl}</b><span>${on}/${fs.length}</span><button class="lnk" onclick="setGrupo('${tk}',${on<fs.length})">${on<fs.length?'Marcar todos':'Desmarcar todos'}</button></div>
-      ${fs.map(f=>`<label class="chk"><input type="checkbox" ${CFG.clave.includes(f[0])?'checked':''} onchange="setClave('${f[0]}',this.checked)"><span>${esc(f[1].trim())}${f[5]?' <i class="req">obligatorio al guardar</i>':''}</span></label>`).join('')}</div>`}).join('')}</div></div>`;
+  const req=F.filter(f=>f[5]),inc=alertas().incompletos.length;
+  return `<div class="card"><div class="adm-head"><div><h3>Campos que debe tener una ficha completa</h3><p class="note">La ficha pide todos estos campos para guardar. Si a un empleado activo le falta alguno, o está mal, aparece en <b>Alertas → Fichas incompletas</b> con lo que le falta.</p></div>
+    <span style="display:flex;gap:8px;align-items:center"><span class="adm-tot">${req.length} campos obligatorios</span><button class="btn sm" onclick="go('alertas')">Fichas incompletas: ${inc}</button></span></div>
+    <div class="fgrp">${Object.entries(TABS).map(([tk,tl])=>{const fs=req.filter(f=>f[3]===tk);
+      return `<div class="fgbox"><div class="fgh"><b>${tl}</b><span>${fs.length}</span></div>
+      ${fs.map(f=>`<div class="chk" style="cursor:default"><span>✓ ${esc(f[1].trim())}</span></div>`).join('')}</div>`}).join('')}</div></div>`;
 }
-function setGrupo(tk,on){F.filter(f=>f[3]===tk&&f[2]!=='calc').forEach(f=>{CFG.clave=on?[...new Set([...CFG.clave,f[0]])]:CFG.clave.filter(x=>x!==f[0])});CFG.clave=F.map(f=>f[0]).filter(x=>CFG.clave.includes(x));saveCfg();vAdmin();render0()}
 function render0(){const a=alertas();const n=a.prueba.length+a.incompletos.length+a.vacSinProg.length;const bd=$('#nAlert');bd.hidden=!n;bd.textContent=n;
   const v=a.vacSinProg.length,bv=$('#nVac');bv.hidden=!v;bv.textContent=v;const h=NOV.filter(x=>novActiva(x,iso(today()))&&emp(x.empId)&&emp(x.empId).estado!=='Retirado').length,bn=$('#nNov');bn.hidden=!h;bn.textContent=h}
 function addItem(){
@@ -1494,7 +1496,6 @@ function addItem(){
 function moveItem(i,d){const a=CFG.cat[ACAT];[a[i],a[i+d]]=[a[i+d],a[i]];saveCfg();vAdmin()}
 function setSal(i,v){if(!(+v>0)){toast('El salario base es obligatorio');vAdmin();return}CFG.cat[ACAT][i].sal=+v;saveCfg();toast('Salario base actualizado')}
 function setParam(k,v,mn,mx){v=Math.round(+v);if(!(v>=mn&&v<=mx)){toast(`Ingrese un valor entre ${mn} y ${mx}`);vAdmin();return}CFG[k]=v;saveCfg();render0();toast('Parámetro guardado')}
-function setClave(k,on){CFG.clave=on?[...new Set([...CFG.clave,k])]:CFG.clave.filter(x=>x!==k);CFG.clave=F.map(f=>f[0]).filter(x=>CFG.clave.includes(x));saveCfg();vAdmin();render0()}
 function renItem(i){
   const it=CFG.cat[ACAT][i],u=usos(ACAT,it.n),campo=CK[ACAT].campo;
   confirmBox('Renombrar',`<div class="f"><label>Nuevo nombre</label><input id="renV" value="${esc(it.n)}"></div>${u?`<p class="note">Se actualizará en <b>${u}</b> ficha(s) de empleados.</p>`:''}`,'Guardar',()=>{
