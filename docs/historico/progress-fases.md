@@ -27472,3 +27472,15 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   se destapa con monitoreos. No toca ningún monitoreo.
 - **Pantalla:** el panel acepta las plantillas de la sede y, si dos se llaman igual, muestra la versión.
 - **Prueba:** `calidad-hlm-sedes-17dic.test.js` (incluye que la tabla de monitoreos queda idéntica).
+
+## Talento humano: «Fichas incompletas» revisa lo que la ficha exige para guardar (v1.371.1, 17/12/2026, pedido del usuario)
+
+- **Qué pasaba:** la app tenía dos listas. La ficha se valida con `validate()` (todos sus campos), pero la alerta usaba `CLAVE` /
+  `CFG.clave`, 18 campos editables en «Administrativo › Ficha completa».
+- **Arreglo:** una sola regla, `validate()`. `faltantes(e)` la lee en el orden de la ficha, y de ahí salen la alerta, el modo
+  «Completar» de la ficha y la pantalla «Ficha completa».
+  - Cada empleado dice el campo vacío o, si el dato está pero no sirve, el motivo que daría la ficha al guardar.
+  - «Ficha completa» queda de consulta: sus casillas no cambiaban lo que la ficha exige. El `clave` ya guardado en la configuración
+    no se borra; nadie lo lee.
+- **Dónde vive:** `scripts/gestion-humana/th-fichas-incompletas.js`, que aplica el generador.
+- **Prueba:** `th-fichas-incompletas-17dic.test.js` (personas inventadas).

@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.371.1 — 17/12/2026
+
+- **Talento humano: «Alertas › Fichas incompletas» ya muestra todas las fichas con faltantes.** Revisa los mismos campos que la
+  ficha pide para guardar. Antes no miraba, entre otros, cesantías, talla, parentesco, RH, correo, dirección, cuenta ni fin del
+  periodo de prueba.
+- Cada empleado dice qué le falta. Si el dato está pero no sirve, dice por qué; por ejemplo, un fin de prueba anterior al inicio
+  del contrato. Al tocar cada aviso se abre la ficha en ese campo.
+- «Administrativo › Ficha completa» ahora solo muestra los campos obligatorios: sus casillas no cambiaban lo que pide la ficha.
+
 ## 1.371.0 — 17/12/2026
 
 - **Hospital La María: la pestaña Calidad sale también en cada sede.** En Sede Castilla, solo los monitoreos hechos con las

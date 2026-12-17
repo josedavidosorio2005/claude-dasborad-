@@ -135,6 +135,10 @@ js = una(js, '\n      <div class="eyebrow">InConexion · Gestión Humana</div>',
 // 7) Pedido de Edwin (16/12/2026): «Registrar evento» de Costos de ausentismo busca en los empleados creados, por nombre
 //    o por cédula (ver th-ausentismo-empleados.js).
 for (const [antes, despues] of require('./th-ausentismo-empleados').AUSENTISMO_EMPLEADOS) js = una(js, antes, despues);
+// 8) Pedido del usuario (17/12/2026): «Fichas incompletas» revisa lo mismo que exige la ficha para guardar, una sola regla
+//    (ver th-fichas-incompletas.js).
+for (const [antes, despues] of require('./th-fichas-incompletas').FICHAS_INCOMPLETAS) js = una(js, antes, despues);
+if (/\bCLAVE\b|CFG\.clave/.test(js)) throw new Error('quedó la segunda lista de campos de la ficha');
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>
