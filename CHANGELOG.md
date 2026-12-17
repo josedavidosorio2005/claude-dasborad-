@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.370.2 — 17/12/2026
+
+- **SURA Televentas: el fondo de los cuadros cubre toda la pantalla.** En pantallas anchas, al abrir «Cumplimiento de la meta
+  individual» o «Contactos, aptos y efectividad por asesor», quedaba una franja clara a la derecha. Además, los cuadros quedan
+  centrados. Sus datos no cambian.
+
 ## 1.370.1 — 16/12/2026
 
 - **Calidad: «Exportar» ya trae lo que se ve en la pestaña.** En MOBILIZE, Clínica Aurora y Hospital La María el Excel salía vacío,

@@ -69,6 +69,7 @@ const layout = `
 @media(min-width:901px){
   .wrap{max-width:none;display:grid;grid-template-columns:206px minmax(0,1fr);column-gap:24px;padding:16px 24px 24px 0;align-items:start}
   .wrap>*{grid-column:2;max-width:1180px;width:100%}
+  .wrap>.mdl{max-width:none} /* 17/12/2026: el fondo de los cuadros cubre toda la pantalla, no solo 1180px */
   .wrap>header{grid-column:1;grid-row:1/span 200;margin:-16px 0 0;position:sticky;top:var(--stv-header-h,0px);align-self:start;gap:8px;max-width:none}
   .tabs::before{content:"MENÚ";font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--mut);padding:0 12px 8px}
   .tabs{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:6px;padding:16px 10px;border-radius:0 0 14px 0;border-left:0;border-top:0;max-height:calc(100dvh - var(--stv-header-h,96px));overflow-y:auto}
