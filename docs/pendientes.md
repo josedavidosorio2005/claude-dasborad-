@@ -309,18 +309,13 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
   - **Variables de SSM (revisado el 17/12 con la lista real de 26 nombres que pasó el usuario).** `WOLKVOX_AUTO_ACTIVO`,
     `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS` ya no existen.
-    - ⛔ **Sobran 2, de la réplica retirada de Aurora** (las borra el usuario; marca aquí cuando esté hecho: ☐ borradas):
-      `WOLKVOX_AURORA_AUTO_ACTIVO` y `WOLKVOX_AURORA_AUTO_MODULOS`.
+    - ✅ **Borradas por el usuario el 17/12** las 2 que sobraban, de la réplica retirada de Aurora: `WOLKVOX_AURORA_AUTO_ACTIVO` y
+      `WOLKVOX_AURORA_AUTO_MODULOS`. Quedan 24.
       - El código todavía las nombra: solo el destino `aurora_replica` (`server/wolkvox-destinos.js`), que el programador revisa en
         cada franja (`correrReplicaInterna`, `server/wolkvox-auto.js`).
-      - Borrarlas es lo mismo que tenerlas en `0`: solo corre con `1` exacto. Probado el 17/12 con el programador y un SSM de
-        mentira: 0 consultas, nada en el Historial y ningún error. La Aurora real usa otras (`WOLKVOX_AURORA_REAL_*`).
-
-      ```bash
-      aws ssm delete-parameters --no-cli-pager --region us-east-1 --names /inconexion/prod/WOLKVOX_AURORA_AUTO_ACTIVO /inconexion/prod/WOLKVOX_AURORA_AUTO_MODULOS
-      ```
-
-    - **Las otras 24 se usan; no borrar.** `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS` son del MOBILIZE real (00:05, 7:00 y
+      - Sin ellas la réplica sigue apagada: solo corre con `1` exacto. Probado el 17/12 con el programador y un SSM de mentira: 0
+        consultas, nada en el Historial y ningún error. La Aurora real usa otras (`WOLKVOX_AURORA_REAL_*`).
+    - **Las 24 que quedan se usan; no borrar.** `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS` son del MOBILIZE real (00:05, 7:00 y
       13:00). `WOLKVOX_ORLANT_AUTO_*` son del ORLANT real, aunque digan «AUTO».
   - **«No se pudo cargar» no viene de la réplica:** el recorrido de solo lectura de las 10:59 (MOBILIZE con todas sus
     pestañas, su panel de Wolkvox, la Malla y el Centro de cargas) dio 0 avisos y 0 respuestas con error. El punto 3
