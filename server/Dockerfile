@@ -9,9 +9,11 @@
 # docker-compose.yml ya lo hace asi.
 
 # ── Etapa 1: dependencias ───────────────────────────────────
-# node:24 (imagen completa) trae las herramientas de compilacion por si
-# better-sqlite3 necesitara compilar el binario nativo (12.11.1 trae binario
-# precompilado para Node 24, ABI 137, linux-x64 -- Fase 192).
+# node:24 (imagen completa) trae las herramientas para compilar better-sqlite3.
+# Revision D12 (17/12/2026): su binario nativo se COMPILA aqui desde el codigo del
+# paquete de npm (con huella en package-lock.json). Antes, prebuild-install bajaba
+# uno ya hecho de GitHub sin comprobar su huella. Las cabeceras de Node salen de la
+# misma imagen (nodedir), asi que la compilacion no descarga nada.
 # Fase 192: Node 24 LTS (Node 22 deja de tener soporte el 30/04/2027; el
 # AWS SDK v3 pide >=22, ver AWS_DEPLOY_REPORT.md).
 # Imagen bajada del espejo publico de Amazon (public.ecr.aws), no de Docker
@@ -35,7 +37,15 @@ ARG NODE_REGISTRY=mirror.gcr.io/library
 FROM ${NODE_REGISTRY}/node:24.24.0-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS deps
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+ENV npm_config_build_from_source=true npm_config_nodedir=/usr/local JOBS=max
+# config.gypi solo existe si compilo (un binario bajado no lo trae): sin el, el build falla.
+RUN npm ci --omit=dev && npm cache clean --force \
+  && test -f node_modules/better-sqlite3/build/config.gypi \
+  && node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get()" \
+  && mv node_modules/better-sqlite3/build/Release/better_sqlite3.node /tmp/ \
+  && rm -rf node_modules/better-sqlite3/build node_modules/better-sqlite3/deps \
+  && mkdir -p node_modules/better-sqlite3/build/Release \
+  && mv /tmp/better_sqlite3.node node_modules/better-sqlite3/build/Release/
 
 # ── Etapa 2: runtime ────────────────────────────────────────
 FROM ${NODE_REGISTRY}/node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime

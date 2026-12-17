@@ -17,6 +17,7 @@
 // mismo archivo. Ningun otro par de routers comparte prefijo, asi que el
 // resto del orden no afecta el comportamiento.
 const path = require('path');
+const crypto = require('crypto');
 const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
@@ -36,6 +37,13 @@ const { crearTopeCargas, rutaNormalizada } = require('./cargas-simultaneas');
 const APP_VERSION = require('./package.json').version;
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+
+// Revisión S8 (17/12/2026): huella de cada <script> en línea de la página (hoy 4: versión, tema, barra lateral y Chart.js), para
+// la CSP. Se saca de la página tal como se entrega, así no hay que mantenerla a mano. El navegador lee los saltos como \n.
+function huellasEnLinea(html) {
+  return [...html.replace(/\r\n?/g, '\n').matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
+}
 
 // ── CORS ─────────────────────────────────────────────────────
 // Lista blanca explicita. Nunca origin:true. En dev sin CORS_ORIGIN se permite
@@ -79,9 +87,12 @@ function createApp() {
   app.use(compression());
 
   // Cabeceras de seguridad + CSP explicito.
-  // 'unsafe-inline' en script-src es necesario porque public/index.html usa ~105
-  // manejadores onclick inline y estilos inline (refactorizarlos queda fuera de
-  // alcance). Fase 114: xlsx.full.min.js (SheetJS) se sirve ahora desde la
+  let huellasIndice = ''; // se calcula una vez, en la primera respuesta
+  // Revisión S8 (17/12/2026), primera etapa: un <script> en línea solo corre si está en index.html (por su huella), así que
+  // uno inyectado, un iframe srcdoc o un enlace javascript: quedan bloqueados. Los manejadores onclick=, onchange=… (unos 800,
+  // index.html y los que arma el JS) siguen permitidos (script-src-attr): quitarlos es la segunda etapa, módulo por módulo.
+  // script-src queda como estaba solo para navegadores viejos que no conocen las otras dos (Safari anterior a 15.4).
+  // Fase 114: xlsx.full.min.js (SheetJS) se sirve ahora desde la
   // propia app (public/js/vendor/) en vez de cdnjs.cloudflare.com -- ya no
   // hace falta permitir ningun origen externo en script-src.
   app.use(
@@ -92,6 +103,8 @@ function createApp() {
           defaultSrc: ["'self'"],
           baseUri: ["'self'"],
           scriptSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrcElem: ["'self'", () => (huellasIndice = huellasIndice || huellasEnLinea(indiceHtmlConVersion()))],
+          scriptSrcAttr: ["'unsafe-inline'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:'],
           fontSrc: ["'self'", 'data:'],

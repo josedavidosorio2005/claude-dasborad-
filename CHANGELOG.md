@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.1 — 17/12/2026
+
+- **Seguridad:** el navegador ya no ejecuta código agregado a la página que no sea de la plataforma, salvo en los botones, que se harán en
+  una segunda etapa. Además, el motor de la base de datos se arma desde su código fuente, en lugar de bajarlo ya hecho.
+- En las pantallas no cambia nada.
+
 ## 1.373.0 — 17/12/2026
 
 - **Respaldos: uno por mes guardado dos años.** El respaldo del día 1 de cada mes se guarda además en una carpeta aparte, cifrado igual

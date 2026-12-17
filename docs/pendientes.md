@@ -307,6 +307,11 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     que la nombran (son la auditoría), las corridas viejas de la réplica en el Historial de Wolkvox y el respaldo
     `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
     porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
+  - **SGSI, hallazgos bajos:**
+    - **S8, segunda etapa (sin empezar):** quitar los unos 800 manejadores en línea (`onclick=`, `onchange=`…), módulo por módulo, y después
+      `'unsafe-inline'` de `script-src-attr`. Los archivos con más son `index.html` (274 líneas), `talento-humano-app.js` (92, generado del
+      HTML de Edwin), `dashboards-admin.js` (50) y `orlant-sta-app.js` (48). La primera etapa salió en la v1.373.1.
+    - **D12, lo que queda:** better-sqlite3 13 (versión mayor), para dejar de usar `prebuild-install` también en los equipos y en CI.
   - ✅ **Retención de los respaldos en S3: puesta en marcha por el usuario el 17/12** (comandos en `docs/infraestructura.md` › «Retención de
     los respaldos en S3»).
     - (a) y (b) 4 copias en `db-backups-mensual/` (septiembre a diciembre), las 4 iguales al original y con AES256.

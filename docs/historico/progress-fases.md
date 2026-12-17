@@ -27569,3 +27569,17 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - política `RespaldoMensualS3` en la instancia; la simulación da `allowed`.
 - **#1217 (v1.373.0):** mergeado a las 12:22 con CI verde y `--match-head-commit`.
 - **Falta:** la primera copia mensual que sube la app, el 01/01/2027 a las 03:15 UTC.
+
+## SGSI, hallazgos bajos: S8 (primera etapa) y D12 (v1.373.1, 17/12/2026, pedido del usuario)
+
+- **S8 — la política del navegador (CSP) permitía cualquier código en línea.** Primera etapa, sin tocar las pantallas:
+  - `script-src-elem`: un `<script>` en línea solo corre si está en la página, por su huella. La calcula `server.js` de la página tal como se
+    entrega (son 4: versión, tema, barra lateral y Chart.js).
+  - `script-src-attr`: los `onclick=` y parecidos siguen permitidos. Son unos 800, entre `index.html` y los que arma el JS.
+  - Probado en Brave con datos de demostración: los tableros de los 5 clientes, sin bloqueos propios. De lo inyectado a propósito se
+    bloquearon el `<script>`, el iframe `srcdoc` y el enlace `javascript:`; el `onclick` corrió, como se esperaba.
+- **D12 — el binario de better-sqlite3 se bajaba de GitHub sin comprobar su huella** (`prebuild-install`, sin mantenimiento). La imagen lo
+  compila ahora desde el código del paquete de npm, que sí tiene huella en `package-lock.json`. El build falla si no compiló.
+  - Solo cambia la imagen de producción. En los equipos y en las pruebas de CI, `npm ci` sigue bajando el binario ya hecho. Pasar a
+    better-sqlite3 13, que ya no usa `prebuild-install`, lo resuelve del todo; es una versión mayor y va aparte.
+- **Prueba:** `sgsi-s8-d12-17dic.test.js`.
