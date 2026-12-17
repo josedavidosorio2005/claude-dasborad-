@@ -1351,3 +1351,4 @@ mismo orden):
 - Talento humano: «Importar Excel» en Empleados, con vista previa (nuevos, ya existen, rechazados) y sin tocar una ficha que no se marque (v1.372.0, 2026-12-17).
 - Respaldos: copia mensual (día 1) en `db-backups-mensual/` y retención de 90 días / 24 meses; el permiso y la regla los pone el usuario (v1.373.0, 2026-12-17).
 - SGSI, hallazgos bajos S8 (primera etapa: CSP sin `<script>` en línea ajenos) y D12 (better-sqlite3 compilado en la imagen) (v1.373.1, 2026-12-17).
+- Ensayo de restauración del respaldo (`scripts/respaldos/`) y procedimiento de emergencia `docs/restaurar-respaldo.md` (sin cambios en la app, 2026-12-17).

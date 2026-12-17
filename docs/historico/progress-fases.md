@@ -27583,3 +27583,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Solo cambia la imagen de producción. En los equipos y en las pruebas de CI, `npm ci` sigue bajando el binario ya hecho. Pasar a
     better-sqlite3 13, que ya no usa `prebuild-install`, lo resuelve del todo; es una versión mayor y va aparte.
 - **Prueba:** `sgsi-s8-d12-17dic.test.js`.
+
+## Ensayo de restauración del respaldo y procedimiento de emergencia (solo script y docs, 17/12/2026, pedido del usuario)
+
+- **Hallazgo:** el procedimiento que había no funcionaba. Bajaba el respaldo de S3 desde el servidor, y su llave solo puede subir.
+- **Ensayo:** `scripts/respaldos/ensayar-restauracion.js` copia el respaldo, levanta la app con él (sin secretos, sin AWS y con Wolkvox apagado),
+  abre los tableros de ORLANT, Aurora, HLM (2 sedes), MOBILIZE y SURA, y compara el conteo de todas las tablas.
+- **Resultado con un respaldo de la base de demostración** (1,7 MB, 109 tablas, 2.578 filas): todo bien, también en pantalla con Brave.
+- **Con uno real, pendiente:** en el equipo no hay copia de la base, y bajarla de S3 necesita las credenciales de AWS del usuario.
+- **Procedimiento:** `docs/restaurar-respaldo.md`, para el ensayo mensual y para una restauración de verdad. Los pasos en el servidor no se han
+  ejecutado.
+- **Prueba:** `ensayo-restauracion-17dic.test.js`.
