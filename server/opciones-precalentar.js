@@ -123,9 +123,14 @@ function precalentarEnSegundoPlano(db, { demoraMs = 3000, pausaMs = 20, log = co
 //   - la ruta, si no la encuentra en la cache, la pide con esperarDelHilo. Si el hilo la va a traer (esta armando con los
 //     datos de ahora, o le toca empezar, como al arrancar), espera sin frenar a nadie. Si no (un cambio de datos reciente
 //     que todavia no se queda quieto, sin hilo, o si falla), recibe null y la arma como antes.
+//
+// Copia en el disco (17/12/2026, orlant-nuevo-disco.js; `disco`, lo pasa server.js): con el disco frío, el hilo tardaba ~10 s
+// en armar el ORLANT nuevo. Al arrancar se carga la copia que dejó el proceso anterior, si los datos y el código no
+// cambiaron, y el hilo ya no lo arma. Se lee en segundo plano: quien abra el tablero espera esa lectura (tope `discoMs`) y,
+// si la copia no sirve, sigue como antes. Cada vez que el hilo lo arma, se guarda para el próximo arranque.
 let activo = null; // el programador en marcha (server.js arranca uno): esperarDelHilo le pide las claves
 
-function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 5000, quietoMs = 15000, log = console, crearHilo = null } = {}) {
+function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 5000, quietoMs = 15000, log = console, crearHilo = null, disco = null, discoMs = 5000 } = {}) {
   if (!crearHilo && (!archivo || archivo === ':memory:' || db.memory)) return precalentarEnSegundoPlano(db, { demoraMs: demoraMs == null ? 3000 : demoraMs, log });
   if (demoraMs == null) demoraMs = 500;
   const path = require('path');
@@ -139,6 +144,8 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
   let vista = null;
   let vistaDesde = -Infinity; // al arrancar no se espera a que se quede quieta
   let intervalo = null;
+  let cargando = null; // la lectura de la copia del disco, mientras dura
+  let deDisco = null; // con qué datos se cargó esa copia: el hilo no la vuelve a armar
   const esperas = new Map(); // clave -> funciones que esperan su valor (o null)
 
   const soltar = (clave, valor) => {
@@ -157,7 +164,7 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
     // Al terminar, bien o mal, quien siga esperando recibe null y la arma el.
     const terminar = () => { fin = true; hilo = null; hiloFirma = null; soltarTodas(); };
     try {
-      hilo = nuevoHilo({ archivo });
+      hilo = nuevoHilo(disco && deDisco === firmaInicio ? { archivo, omitir: { firma: deDisco, claves: [disco.clave] } } : { archivo });
       if (hilo.unref) hilo.unref();
     } catch (e) {
       hecha = firmaInicio;
@@ -172,6 +179,8 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
       const pares = r.pares || [];
       guardadas += guardarOpciones(db, r.firma, pares);
       recibidas += pares.length;
+      const paraDisco = disco && pares.find(([clave]) => clave === disco.clave);
+      if (paraDisco) disco.guardar(r.firma, paraDisco[1]);
       // Quien esperaba una de estas claves recibe lo guardado; si no se guardo (los datos cambiaron mientras tanto) o si
       // fallo en el hilo, null: la arma el.
       for (const [clave] of pares) {
@@ -200,7 +209,7 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
   };
 
   const revisar = () => {
-    if (cancelado || hilo) return;
+    if (cancelado || hilo || cargando) return;
     let firma;
     try { firma = firmaDatos(db); } catch (e) { return; }
     const ahora = Date.now();
@@ -215,6 +224,13 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
   // Lo que pide esperarDelHilo. Nunca rechaza: null si el hilo no la va a traer.
   const esperar = (clave, timeoutMs) => new Promise((ok) => {
     if (cancelado) return ok(null);
+    // Recien arrancado: primero la copia del disco; si no sirve, el hilo.
+    if (cargando) {
+      return cargando.then(() => {
+        const v = cancelado ? null : opcionGuardada(db, clave);
+        ok(v === undefined ? esperar(clave, timeoutMs) : v);
+      });
+    }
     if (!hilo) revisar(); // si al hilo le toca empezar (al arrancar), empieza ya, sin esperar la demora
     let firma;
     try { firma = firmaDatos(db); } catch (e) { return ok(null); }
@@ -240,7 +256,18 @@ function precalentarCuandoHagaFalta(db, { archivo = db.name, demoraMs, cadaMs = 
 
   const yo = { db, esperar };
   activo = yo;
-  const inicio = setTimeout(() => {
+  if (disco) {
+    let tope = null;
+    const lectura = disco.leer().then((c) => {
+      if (cancelado || !c) return;
+      guardarOpciones(db, c.firma, [[disco.clave, c.texto]]); // no guarda nada si los datos ya cambiaron
+      deDisco = c.firma;
+    }).catch((e) => log.error('[precalentar] no se pudo cargar la copia del disco: ' + e.message));
+    cargando = Promise.race([lectura, new Promise((ok) => { tope = setTimeout(ok, discoMs); if (tope.unref) tope.unref(); })])
+      .then(() => { clearTimeout(tope); cargando = null; });
+  }
+  const inicio = setTimeout(async () => {
+    if (cargando) await cargando;
     if (cancelado) return;
     revisar();
     intervalo = setInterval(revisar, cadaMs);

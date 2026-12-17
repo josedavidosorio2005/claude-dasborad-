@@ -68,7 +68,7 @@ test('el hilo no carga db.js (no corre migraciones) y abre la base en solo lectu
   assert.doesNotMatch(hilo, /require\(['"]\.\/db['"]\)/);
   assert.match(hilo, /readonly: true/);
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /require\('\.\/opciones-precalentar'\)\.precalentarCuandoHagaFalta\(db\)/);
+  assert.match(server, /require\('\.\/opciones-precalentar'\)\.precalentarCuandoHagaFalta\(db, \{ disco \}\)/);
 });
 
 function hiloFalso(lanzados, alCrear) {

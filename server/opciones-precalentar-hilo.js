@@ -19,6 +19,10 @@ const Database = require('better-sqlite3');
 const { claveNombre } = require('./enlace-asesor');
 const { tareas } = require('./opciones-precalentar');
 
+// v1.371.2 (17/12/2026): `omitir` = { firma, claves }: lo que ya se cargó del disco (orlant-nuevo-disco.js) no se arma otra vez,
+// solo si los datos siguen siendo los mismos.
+const omitir = workerData.omitir || { claves: [] };
+
 const db = new Database(workerData.archivo, { readonly: true, fileMustExist: true, timeout: 5000 });
 try {
   db.function('nombre_clave', { deterministic: true }, (s) => (s == null ? null : claveNombre(s)));
@@ -27,6 +31,7 @@ try {
     const pares = [];
     let errores = 0;
     for (const t of tareas(db)) {
+      if (omitir.firma === firma && omitir.claves.includes(t.clave)) continue;
       let par = null;
       try {
         par = [t.clave, t.calcular()];

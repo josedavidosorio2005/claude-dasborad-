@@ -27484,3 +27484,21 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     no se borra; nadie lo lee.
 - **Dónde vive:** `scripts/gestion-humana/th-fichas-incompletas.js`, que aplica el generador.
 - **Prueba:** `th-fichas-incompletas-17dic.test.js` (personas inventadas).
+
+## ORLANT: la primera apertura después de un deploy (v1.371.2, 17/12/2026, OK del usuario; era la propuesta 1.359.4)
+
+- **Qué pasaba:** la caché vive en la memoria del proceso y un deploy la vacía. Con el disco frío, armar la respuesta del ORLANT
+  nuevo leyendo la base tardaba ~10 s (15/12).
+- **Arreglo (`server/orlant-nuevo-disco.js`):** cada vez que el hilo aparte la arma, se guarda en un archivo junto a la base
+  (`<base>.orlant-nuevo`), y el siguiente arranque lo carga en la caché.
+  - **Nunca una copia vieja:** tienen que coincidir `datos_version`, la versión del esquema (`PRAGMA schema_version`: una migración que
+    rehace una tabla le quita los disparadores y los datos podrían cambiar sin subir `datos_version`), la huella del código que arma
+    la respuesta con la versión de Node, y el sha256 del archivo.
+  - **No frena:** se lee y se escribe en segundo plano, después de que el servidor ya escucha. Quien abra ORLANT en ese momento
+    espera la lectura (tope 5 s); si la copia no sirve, sigue el hilo, como antes.
+  - **Si falla,** queda en el registro y nada más. Se escribe entero o nada. Se puede borrar en cualquier momento.
+  - Con la copia cargada, el hilo ya no vuelve a armar esa respuesta y pasa directo a las demás opciones.
+- **Límite:** si el deploy cambia el código del tablero de ORLANT, trae una migración o los datos cambiaron justo antes, esa primera
+  vez se arma como antes (~10 s, sin frenar a los demás).
+- **Prueba:** `orlant-copia-disco-17dic.test.js` (datos inventados; incluye arranques de verdad de `server.js` y comprueba que todo
+  módulo usado está en la huella y que toda tabla leída sube la versión de datos).

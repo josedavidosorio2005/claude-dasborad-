@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.371.2 — 17/12/2026
+
+- **ORLANT abre rápido también justo después de actualizar la plataforma.** Antes, quien lo abría primero después de una
+  actualización esperaba unos 10 segundos. Ahora el servidor guarda el tablero ya armado y lo carga al encender.
+  - Solo lo usa si los datos no han cambiado. Si cambiaron, o si la actualización tocó el tablero de ORLANT, esa primera vez se
+    arma de nuevo, como antes.
+  - Los datos y los permisos son los mismos.
+
 ## 1.371.1 — 17/12/2026
 
 - **Talento humano: «Alertas › Fichas incompletas» ya muestra todas las fichas con faltantes.** Revisa los mismos campos que la

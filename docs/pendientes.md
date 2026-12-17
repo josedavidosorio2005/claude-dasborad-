@@ -150,7 +150,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
 - **Tiempo de los chats de salida:** solo en los chats que se pudieron unir con su tipificación (la tarjeta dice cuántos).
 - **Lo que el HTML marca pendiente o imposible no se muestra:** ocupación de salida, costo de transacción, conversión y
   confirmaciones.
-- **Caché del ORLANT nuevo en disco (sería 1.359.4):** el usuario decidió no hacerla por ahora (15/12). Detalle abajo.
+- ~~**Caché del ORLANT nuevo en disco (sería 1.359.4):** el usuario decidió no hacerla por ahora (15/12).~~ **Hecha en la v1.371.2**
+  (OK del usuario, 17/12). Falta anotar aquí la medición en producción, antes y después.
 
 ## Estado al 15/12/2026, 11:10: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3, medido)
 
@@ -185,8 +186,10 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
        Detalle en `docs/historico/progress-fases.md`.
      - **Queda (prioridad baja):** durante la espera de quietud después de una carga (15 s sin cambios de datos, porque
        una carga escribe en ráfagas), la ruta todavía lo arma en el hilo principal (~1 s en producción, en caliente).
-  2. **Que la primera apertura después de un deploy baje de 2 s** (prioridad media, es la meta del usuario; cambio mayor;
-     sin OK todavía). La respuesta tiene que estar lista sin leer la base:
+  2. ✅ **Que la primera apertura después de un deploy baje de 2 s: hecho en la v1.371.2** (OK del usuario, 17/12;
+     `server/orlant-nuevo-disco.js`). Además de lo propuesto, la copia lleva la versión del esquema de la base: una migración
+     que rehace una tabla puede cambiar los datos sin subir `datos_version`. El primer deploy con esto todavía no tiene copia;
+     sirve desde el siguiente. Propuesta original: La respuesta tiene que estar lista sin leer la base:
      - cada vez que el hilo aparte la arma, el hilo principal la guarda en un archivo de la carpeta de datos, junto a la
        base (nunca en el repo; no hace falta respaldarlo, porque se vuelve a armar solo). Se escribe entera o nada
        (archivo temporal y cambio de nombre);
