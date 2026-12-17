@@ -76,10 +76,11 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
   - la regla de la salida: ese día quedaron fuera 332 llamadas;
   - las colas de WhatsApp de cada sede: sin ellas, no se consulta WhatsApp;
   - confirmar que la espera es el ASA.
-- **Calidad no sale en Castilla ni en Sede 33.** Los 178 monitoreos (49 de noviembre y 129 de diciembre) están en «Hospital La
-  María» (Sin sede) y las sedes nacieron sin esa pestaña (Fase 354).
-  - **Decidido por el usuario (17/12), ya no hay que preguntarle a Edwin:** la pestaña sale también en cada sede, filtrada por
-    plantilla, sin mover datos. «Hospital La María» sigue mostrando todos. Va en su propio PR.
+- ~~**Calidad no sale en Castilla ni en Sede 33**~~ — **hecho (v1.371.0, decisión del usuario del 17/12):** la pestaña sale
+  también en cada sede, filtrada por la plantilla, sin mover datos. «Hospital La María» sigue mostrando todos (178 el 17/12:
+  49 de noviembre y 129 de diciembre).
+  - **Al crear una plantilla nueva de HLM, su nombre debe decir «Sede Castilla» o «Sede 33».** Si no lo dice, sus monitoreos
+    salen solo en «Hospital La María».
 
 ## SURA, contactos de diciembre: la diferencia que hay que contarle a Edwin (17/12/2026)
 

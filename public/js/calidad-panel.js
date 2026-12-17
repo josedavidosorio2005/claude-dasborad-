@@ -24,6 +24,13 @@ function _cmpVeAsesores(campana) {
   var interno = typeof currentUser === 'undefined' || !currentUser || currentUser.rol !== 'CLIENTES_DASH';
   return interno || (typeof LISTAS_REGISTRO !== 'undefined' && (LISTAS_REGISTRO.asesorVisibleCliente || []).indexOf(campana) !== -1);
 }
+// 17/12/2026: en el tablero de una sede (Hospital La María) las plantillas son del padre y el servidor las marca con su
+// sede (`campanaSede`, server/calidad-sedes.js): por eso abajo se aceptan las de la campaña o las de la sede.
+// Nombre para mostrar: con la versión solo si otra plantilla de la lista se llama igual (la anterior y la nueva).
+function _cmpNombrePlantilla(q, lista) {
+  var repetido = (lista || []).some(function (x) { return x.id !== q.id && x.nombre === q.nombre; });
+  return q.nombre + (repetido ? ' (versión ' + (q.version || 1) + ')' : '');
+}
 var _cmpEstado = {};   // por campaña: plantilla elegida
 var _cmpVerTodas = {}; // por campaña: mostrar todas las llamadas con fallas
 var _cmpFiltro = {};   // por campaña: { meses, asesores (null = todos), clave (MESES aplicado) }
@@ -61,11 +68,11 @@ function _cmpRender(p, i) {
   var pls = (typeof CAL_PLANTILLAS_TODAS !== 'undefined' ? CAL_PLANTILLAS_TODAS : []);
   var conteo = {};
   todosCamp.forEach(function (m) { var q = caPlantillaDe(m, pls); if (q) conteo[q.id] = (conteo[q.id] || 0) + 1; });
-  var lista = pls.filter(function (q) { return q.campana === camp && conteo[q.id]; });
+  var lista = pls.filter(function (q) { return (q.campana === camp || q.campanaSede === camp) && conteo[q.id]; });
   var pl = lista.find(function (q) { return q.id === _cmpEstado[camp]; }) || lista.slice().sort(function (a, b) { return conteo[b.id] - conteo[a.id]; })[0] || null;
   var arr = pl ? todosCamp.filter(function (m) { var q = caPlantillaDe(m, pls); return q && q.id === pl.id; }) : todosCamp;
   var ve = _cmpVeAsesores(camp);
-  _cmpCtx[camp] = { p: p, i: i, arr: arr, pl: pl, ve: ve };
+  _cmpCtx[camp] = { p: p, i: i, arr: arr, pl: pl, ve: ve, plNombre: pl ? _cmpNombrePlantilla(pl, lista) : '' };
 
   // Meses: los de MESES; con "Todos", el mes por defecto del HTML. Al cambiar MESES se vuelve a tomar.
   var hoy = _cmpHoyMes();
@@ -101,7 +108,7 @@ function _cmpRender(p, i) {
     }), true, st.q);
   }
   var selector = lista.length > 1 ? '<label class="ca-filtro">Plantilla <select onchange="_cmpElegir(\'' + esc(camp) + '\', this.value)">' + lista.map(function (q) {
-    return '<option value="' + q.id + '"' + (pl && q.id === pl.id ? ' selected' : '') + '>' + esc(q.nombre) + '</option>';
+    return '<option value="' + q.id + '"' + (pl && q.id === pl.id ? ' selected' : '') + '>' + esc(_cmpNombrePlantilla(q, lista)) + '</option>';
   }).join('') + '</select></label>' : '';
   var cs = esc(camp);
   var botones = '<div class="cmp-botones">' +
@@ -184,7 +191,7 @@ function _cmpHojasExport(camp) {
   var hojas = [], hoja = function (titulo, filas) { if (filas.length) hojas.push({ titulo: titulo, tipo: 'tabla', filas: filas }); };
   var resumen = { 'Meses': ceMesFiltroDesc(st.meses) };
   if (ve) resumen['Asesores elegidos'] = st.asesores === null ? 'Todos' : st.asesores.map(_cmpNombre).join(', ');
-  resumen['Plantilla'] = c.pl ? c.pl.nombre : '';
+  resumen['Plantilla'] = c.plNombre;
   resumen['Monitoreos calificados'] = k.total;
   resumen['Promedio general (%)'] = r1(k.promedio);
   resumen['Clasificación'] = k.clase.t;
@@ -423,7 +430,7 @@ function _cmpVer(camp, id) {
 // items en vez de la de 14).
 function cmpPlantillaDiccionario(camp, plId, pls) {
   var lista = pls || [];
-  return lista.find(function (q) { return q.campana === camp && q.principal && q.activo !== false; }) ||
+  return lista.find(function (q) { return (q.campana === camp || q.campanaSede === camp) && q.principal && q.activo !== false; }) ||
     lista.find(function (q) { return q.id === plId; }) || null;
 }
 // Diccionario como el del HTML de Edwin (buildDict, modelo "weighted"): las 4

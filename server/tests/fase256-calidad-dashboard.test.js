@@ -39,8 +39,8 @@ test('migracion: el panel queda al final de Calidad de MOBILIZE, una sola vez; l
   dbMod.migrarMobilizeCalidadMonitoreosPanel();
   assert.equal(JSON.stringify(layoutDe('MOBILIZE')), mobAntes, 'idempotente');
   assert.equal(JSON.stringify(db.prepare("SELECT cliente, layout FROM dashboards_config WHERE cliente <> 'MOBILIZE'").all()), antes);
-  // Fase 262: Aurora y HLM tambien lo tienen; Fase 307: ORLANT tambien. SURA no.
-  assert.ok(otros.filter((r) => !['CLINICA AURORA', 'HOSPITAL LA MARIA', 'ORLANT'].concat(dbMod.CAMPANAS_CM2.map((x) => x[0])).includes(r.cliente) /* Fase CM2: las 6 nuevas, como Aurora/HLM */).every((r) => !r.layout.includes('calidad_monitoreos_panel')), 'SURA no lo tiene');
+  // Fase 262: Aurora y HLM tambien lo tienen; Fase 307: ORLANT tambien; 17/12/2026: las 2 sedes de HLM. SURA no.
+  assert.ok(otros.filter((r) => !['CLINICA AURORA', 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'ORLANT'].concat(dbMod.CAMPANAS_CM2.map((x) => x[0])).includes(r.cliente) /* Fase CM2: las 6 nuevas, como Aurora/HLM */).every((r) => !r.layout.includes('calidad_monitoreos_panel')), 'SURA no lo tiene');
 });
 
 test('el asesor ve las plantillas de SU campaña (no las de otra), nunca usables', async () => {

@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.371.0 — 17/12/2026
+
+- **Hospital La María: la pestaña Calidad sale también en cada sede.** En Sede Castilla, solo los monitoreos hechos con las
+  plantillas de Castilla (la anterior y la nueva); en Sede 33, solo los de la plantilla de Sede 33. «Hospital La María» sigue
+  mostrando todos.
+- Tiene los mismos filtros y el mismo «Exportar», y el cliente sigue sin recibir observaciones, evaluador ni nombres de asesores.
+- Cuando dos plantillas se llaman igual, el selector dice la versión de cada una.
+- Los monitoreos se siguen calificando igual que hoy. No se movió ni se cambió ninguno.
+
 ## 1.370.2 — 17/12/2026
 
 - **SURA Televentas: el fondo de los cuadros cubre toda la pantalla.** En pantallas anchas, al abrir «Cumplimiento de la meta
