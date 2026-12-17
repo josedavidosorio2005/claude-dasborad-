@@ -103,6 +103,54 @@ Secrets/variables de GitHub Actions: `AWS_DEPLOY_ROLE_ARN`,
 ni se piden por variable de entorno en texto plano en un comando que quede en
 el historial.
 
+### Retención de los respaldos en S3 (decisión del usuario, 17/12/2026)
+
+- **Diarios, 90 días** (`db-backups/`) y **uno mensual, 24 meses** (`db-backups-mensual/`). En el servidor siguen las últimas 14 copias.
+- `scripts/backup.js` sube el respaldo del **día 1** a los dos prefijos, con cifrado AES256. El servidor trabaja en UTC: el del día 1 a
+  las 03:15 son las 22:15 del último día del mes en Colombia, es decir, el cierre del mes.
+- **Lo que vence lo borra la regla de ciclo de vida del bucket**, no la app. El bucket tiene versionado, así que la regla también borra las
+  versiones viejas a los 7 días de vencer; sin eso, los archivos quedarían ocultos y ocupando espacio.
+- **Permiso:** la instancia necesita `s3:PutObject` también en `db-backups-mensual/*` (`deploy/iam-policy-instance.json`). Si falta, el
+  respaldo diario sube igual, y «Salud del servidor» abre su aviso el día 1.
+- Si un mes queda sin copia (por ejemplo, el servidor estaba apagado el día 1), el paso (a) la crea con el primer respaldo de ese mes.
+
+**Puesta en marcha (CloudShell, la corre el usuario, en este orden y en la misma sesión).**
+
+(a) Copiar el primer respaldo de cada mes. Se puede repetir: no duplica lo que ya está.
+
+```bash
+export AWS_PAGER=""; B=$(aws s3api list-buckets --query "Buckets[?starts_with(Name,'inconexion-backups-')].Name" --output text); echo "Bucket: $B"
+aws s3api list-objects-v2 --bucket "$B" --prefix db-backups/ --query 'Contents[].[Key]' --output text | grep -E '/inconexion-[0-9]{8}-[0-9]{6}\.db$' | sort | awk -F'inconexion-' '!v[substr($2,1,6)]++' > ~/mensuales.txt; cat ~/mensuales.txt
+while read -r K; do N="db-backups-mensual/${K##*/}"; if aws s3api head-object --bucket "$B" --key "$N" >/dev/null 2>&1; then echo "ya estaba  $N"; else aws s3api copy-object --bucket "$B" --copy-source "$B/$K" --key "$N" --server-side-encryption AES256 >/dev/null </dev/null && echo "copiado    $N"; fi; done < ~/mensuales.txt
+```
+
+(b) Verificar que cada copia tenga el mismo tamaño, la misma huella (ETag) y AES256. Debe terminar en «TODO BIEN».
+
+```bash
+rm -f ~/mensuales.ok; M=0; T=0; while read -r K; do T=$((T+1)); Q='[ContentLength,ETag,ServerSideEncryption]'; X=$(aws s3api head-object --bucket "$B" --key "$K" --query "$Q" --output text </dev/null); Y=$(aws s3api head-object --bucket "$B" --key "db-backups-mensual/${K##*/}" --query "$Q" --output text </dev/null); if [ -n "$X" ] && [ "$X" = "$Y" ] && [[ "$Y" == *AES256 ]]; then echo "IGUAL  ${K##*/}  $Y"; else echo "MAL    ${K##*/}  original: $X  copia: $Y"; M=1; fi; done < ~/mensuales.txt; if [ "$T" -gt 0 ] && [ "$M" = 0 ]; then touch ~/mensuales.ok; echo "TODO BIEN: $T copias"; else echo "NO SIGA con la regla"; fi
+```
+
+(c) Primero, ver qué borraría la regla el primer día y que no haya ya otra regla (`NoSuchLifecycleConfiguration` es lo esperado; si
+sale una, no seguir: el comando siguiente la reemplaza).
+
+```bash
+C=$(date -u -d "$(date -u +%F) -89 days" +%F); echo "El primer día se borran los anteriores a $C (UTC):"; aws s3api list-objects-v2 --bucket "$B" --prefix db-backups/ --query 'Contents[].[LastModified,Size,Key]' --output text | awk -v c="$C" '$1 < c' | tee ~/vencen.txt; echo "Archivos: $(wc -l < ~/vencen.txt)"
+aws s3api get-bucket-versioning --bucket "$B"; aws s3api get-bucket-lifecycle-configuration --bucket "$B"
+```
+
+Después, aplicarla. Solo corre si (b) terminó en «TODO BIEN».
+
+```bash
+[ -f ~/mensuales.ok ] && aws s3api put-bucket-lifecycle-configuration --bucket "$B" --lifecycle-configuration '{"Rules":[{"ID":"respaldos-diarios-90-dias","Status":"Enabled","Filter":{"Prefix":"db-backups/"},"Expiration":{"Days":90},"NoncurrentVersionExpiration":{"NoncurrentDays":7}},{"ID":"respaldos-mensuales-730-dias","Status":"Enabled","Filter":{"Prefix":"db-backups-mensual/"},"Expiration":{"Days":730},"NoncurrentVersionExpiration":{"NoncurrentDays":7}}]}' && aws s3api get-bucket-lifecycle-configuration --bucket "$B"
+```
+
+(d) El permiso de la instancia, antes del 01/01/2027. Agrega una política aparte, sin tocar las que hay; las dos líneas deben decir
+`allowed`.
+
+```bash
+aws iam put-user-policy --user-name inconexion-instance --policy-name RespaldoMensualS3 --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"SubirRespaldoMensual\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::$B/db-backups-mensual/*\"}]}" && aws iam simulate-principal-policy --policy-source-arn "$(aws iam get-user --user-name inconexion-instance --query User.Arn --output text)" --action-names s3:PutObject --resource-arns "arn:aws:s3:::$B/db-backups-mensual/x.db" "arn:aws:s3:::$B/db-backups/x.db" --query 'EvaluationResults[].[EvalResourceName,EvalDecision]' --output text
+```
+
 ### SSH desde los workflows (revisión D1/D2, 14/12/2026)
 
 Los 9 workflows que entran al servidor (deploy, salud, respaldo, dominio,

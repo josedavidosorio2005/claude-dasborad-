@@ -307,6 +307,14 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     que la nombran (son la auditoría), las corridas viejas de la réplica en el Historial de Wolkvox y el respaldo
     `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
     porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
+  - ⛔ **Retención de los respaldos en S3 (decisión del usuario, 17/12): faltan 4 pasos en AWS, los corre el usuario.** Los comandos están en
+    `docs/infraestructura.md` › «Retención de los respaldos en S3».
+    - ☐ (a) Copiar el primer respaldo de cada mes a `db-backups-mensual/`.
+    - ☐ (b) Verificar las copias.
+    - ☐ (c) Poner la regla: 90 días los diarios y 730 los mensuales.
+    - ☐ (d) Dar a la instancia permiso de subir a `db-backups-mensual/*`, **antes del 01/01/2027**. Sin él, el respaldo de ese día no
+      tendrá copia mensual (el diario sí sube).
+    - El 01/01 (UTC): revisar que «Salud del servidor» diga S3 OK y que exista la copia mensual.
   - **Variables de SSM (revisado el 17/12 con la lista real de 26 nombres que pasó el usuario).** `WOLKVOX_AUTO_ACTIVO`,
     `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS` ya no existen.
     - ✅ **Borradas por el usuario el 17/12** las 2 que sobraban, de la réplica retirada de Aurora: `WOLKVOX_AURORA_AUTO_ACTIVO` y
