@@ -27502,3 +27502,26 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   vez se arma como antes (~10 s, sin frenar a los demás).
 - **Prueba:** `orlant-copia-disco-17dic.test.js` (datos inventados; incluye arranques de verdad de `server.js` y comprueba que todo
   módulo usado está en la huella y que toda tabla leída sube la versión de datos).
+
+## ORLANT 1.371.2 medido justo después de un deploy (17/12/2026, solo docs)
+
+- **Deploys:** el del #1212 (11:03) fue el primero con la copia en disco, así que no tenía ninguna que cargar. Se midió con el
+  siguiente, el del #1213 (solo docs): merge a las 11:17, `/api/health` con el `buildId` nuevo a las 11:24:28.
+- **Cómo:** el mismo script de solo lectura del 15/12 (0 peticiones que no fueran GET). Abrió el ORLANT nuevo en el primer segundo
+  después de que el servidor respondió, con una sonda a `/api/health` a los 200 ms.
+
+  | Momento | 15/12 (1.359.3) | 17/12 (1.371.2) |
+  | --- | --- | --- |
+  | Sin reinicio reciente (tibio) | 490 y 448 ms | 491 y 438 ms |
+  | **Primera apertura, en el primer segundo** | **10.019 ms** | **706 ms** |
+  | · espera del servidor en `/orlant/nuevo/datos` | 9.677 ms | 383 ms |
+  | · sonda `/api/health` | 109 ms | 188 ms |
+  | A los 30 s | 470 ms | 442 ms |
+  | A los 90 s | 1.373 y 465 ms | 945 y 443 ms |
+
+- **Meta de menos de 2 s: cumplida.** Es una sola medición de la primera apertura. El registro del servidor no se miró: que la
+  respuesta salió de la copia se deduce de la espera (383 ms; armarla después de un deploy tardaba 8 a 10 s).
+- Los datos pesan más que el 15/12: 272 KB por la red (2.271 KB de JSON), contra 204 KB. El tablero de 945 ms a los 90 s fue sobre
+  todo la bajada (516 ms), igual que el 15/12.
+- **Sigue igual (~10 s esa primera vez, sin frenar a los demás):** un deploy que cambie el código de ese tablero o traiga una
+  migración, o datos que cambiaron justo antes del reinicio.

@@ -151,8 +151,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
 - **Lo que el HTML marca pendiente o imposible no se muestra:** ocupación de salida, costo de transacción, conversión y
   confirmaciones.
 - ~~**Caché del ORLANT nuevo en disco (sería 1.359.4):** el usuario decidió no hacerla por ahora (15/12).~~ **Hecha en la v1.371.2**
-  (OK del usuario, 17/12) y desplegada: #1212, merge a las 10:54, `/api/health` en 1.371.2. Ese primer deploy todavía no tenía
-  copia que cargar. El «antes» es el del 15/12: 10,0 s. Falta el «después»: se mide justo después del deploy siguiente.
+  (OK del usuario, 17/12; #1212). **Medido en producción justo después de un deploy (17/12, 11:24): la primera apertura pasó de
+  10,0 s (15/12) a 0,7 s.** Meta de menos de 2 s cumplida; detalle en `docs/historico/progress-fases.md`.
 
 ## Estado al 15/12/2026, 11:10: ORLANT nuevo con caché (v1.359.2) y arranque sin bloquear (v1.359.3, medido)
 
@@ -189,8 +189,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
        una carga escribe en ráfagas), la ruta todavía lo arma en el hilo principal (~1 s en producción, en caliente).
   2. ✅ **Que la primera apertura después de un deploy baje de 2 s: hecho en la v1.371.2** (OK del usuario, 17/12;
      `server/orlant-nuevo-disco.js`). Además de lo propuesto, la copia lleva la versión del esquema de la base: una migración
-     que rehace una tabla puede cambiar los datos sin subir `datos_version`. El primer deploy con esto todavía no tiene copia;
-     sirve desde el siguiente. Propuesta original: La respuesta tiene que estar lista sin leer la base:
+     que rehace una tabla puede cambiar los datos sin subir `datos_version`. El primer deploy con esto todavía no tenía copia;
+     sirve desde el siguiente: **706 ms** la primera apertura (17/12). Propuesta original: La respuesta tiene que estar lista sin leer la base:
      - cada vez que el hilo aparte la arma, el hilo principal la guarda en un archivo de la carpeta de datos, junto a la
        base (nunca en el repo; no hace falta respaldarlo, porque se vuelve a armar solo). Se escribe entera o nada
        (archivo temporal y cambio de nombre);

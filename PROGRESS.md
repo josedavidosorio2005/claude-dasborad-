@@ -93,8 +93,9 @@ narrativo de cada fase, fase por fase, vive en
   todo frenado). **Medido en producción justo después del deploy (11:00):** el servidor atiende a los demás mientras
   tanto (sonda de `/api/health` en 109 ms), pero la primera apertura tardó 10,0 s (meta < 2 s, no cumplida). Justo
   después de un deploy, armarlo tarda 8 a 10 s en cualquier hilo (lo más probable: la base se lee del disco). Desde
-  los 30 s, 465 a 489 ms. Para bajar de 2 s: guardar la respuesta en disco y cargarla al arrancar (`docs/pendientes.md`,
-  sin OK todavía).
+  los 30 s, 465 a 489 ms. **Resuelto en la v1.371.2 (17/12):** el servidor guarda la respuesta
+  en disco y la carga al arrancar (`server/orlant-nuevo-disco.js`). Medido justo después de un deploy: la primera apertura
+  tardó 0,7 s. Si el deploy cambia el código de ese tablero o trae una migración, esa vez se arma como antes (~10 s).
 - **ORLANT nuevo más rápido (v1.359.2, 15/12; plan del 14/12):** `GET /api/orlant/nuevo/datos` (1,2 a 6,6 s en
   producción el 14/12) sale de la caché de opciones, ya en texto, igual byte a byte y con `private, no-store`. Se vacía
   con cualquier cambio de datos y el precalentado la deja lista en el hilo aparte. Agendas en una sola pasada y, en el
@@ -1338,3 +1339,4 @@ mismo orden):
 - Hospital La María: la pestaña Calidad también en cada sede, filtrada por la plantilla, sin mover datos (v1.371.0, 2026-12-17).
 - Talento humano: «Fichas incompletas» revisa lo mismo que exige la ficha para guardar, y dice qué falta (v1.371.1, 2026-12-17).
 - ORLANT: la primera apertura después de un deploy carga del disco el tablero ya armado (v1.371.2, 2026-12-17).
+- ORLANT 1.371.2 medido justo después de un deploy: primera apertura de 10,0 s a 0,7 s, meta de 2 s cumplida (solo docs, 2026-12-17).
