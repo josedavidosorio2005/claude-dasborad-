@@ -40,8 +40,13 @@ function rowActionsPosicionar(boton, menu) {
   var ancho = menu.offsetWidth || 200;
   var anchoVentana = (typeof window !== 'undefined' && window.innerWidth) || 1200;
   var left = Math.max(8, Math.min(r.right - ancho, anchoVentana - ancho - 8));
+  // 17/12 (auditoría): si no cabe debajo del boton, se abre hacia arriba (las ultimas opciones quedaban fuera de la pantalla).
+  var alto = menu.offsetHeight || 0;
+  var altoVentana = (typeof window !== 'undefined' && window.innerHeight) || Infinity;
+  var top = r.bottom + 4;
+  if (top + alto > altoVentana - 8) top = Math.max(8, r.top - alto - 4);
   menu.style.position = 'fixed';
-  menu.style.top = (r.bottom + 4) + 'px';
+  menu.style.top = top + 'px';
   menu.style.left = left + 'px';
 }
 

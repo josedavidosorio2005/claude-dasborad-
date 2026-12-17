@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.2 — 17/12/2026
+
+- **Usuarios › «Cambiar contraseña»:** el cuadro abre siempre vacío. Antes conservaba la contraseña escrita para el usuario anterior.
+- **Usuarios › menú «⋮» de cada fila:** si no cabe hacia abajo, se abre hacia arriba. En las últimas filas, «Suspender» y «Eliminar»
+  podían quedar fuera de la pantalla, sobre todo en el celular.
+
 ## 1.373.1 — 17/12/2026
 
 - **Seguridad:** el navegador ya no ejecuta código agregado a la página que no sea de la plataforma, salvo en los botones, que se harán en
