@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.3 — 17/12/2026
+
+- **SURA › Metas del mes y Meta individual:** si una meta no se puede guardar (por ejemplo, negativa), la casilla vuelve a la meta
+  anterior y dice por qué. Antes, esa meta impedía guardar las demás hasta recargar la página.
+- **SURA › Bases del mes:** un Excel equivocado o vacío ya no reemplaza un mes que tiene datos. Avisa y deja todo como estaba.
+
 ## 1.373.2 — 17/12/2026
 
 - **Usuarios › «Cambiar contraseña»:** el cuadro abre siempre vacío. Antes conservaba la contraseña escrita para el usuario anterior.

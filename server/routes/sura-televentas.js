@@ -82,6 +82,8 @@ router.post(BASE + '/bases/:tipo/:mes', requireActor, conAcceso('cargar'), wrap(
   if (!tm) return;
   const v = sura.validarCarga(tm.tipo, tm.mes, req.body);
   if (v.error) return res.status(400).json({ error: v.error });
+  const vacia = sura.cargaVacia(db, { cliente: req.sura.cliente, ...tm, datos: v.datos });
+  if (vacia) return res.status(400).json({ error: vacia });
   const r = sura.guardarBase(db, {
     cliente: req.sura.cliente, ...tm, archivoNombre: v.archivoNombre, datos: v.datos, archivo: v.archivo,
     actorNombre: req.actor.nombre || '-',

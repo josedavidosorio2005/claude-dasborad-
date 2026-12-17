@@ -256,6 +256,18 @@ function guardarVersion(db, row, motivo, actorNombre) {
   for (const s of sobran) db.prepare('DELETE FROM sura_versiones WHERE id = ?').run(s.id);
 }
 
+// 17/12/2026 (auditoría): un Excel equivocado (sin las columnas o vacío) da 0 registros. No puede dejar en 0 un mes que ya
+// tiene datos, ni guardarse si no trae ninguna fila. Con el mes vacío, una base con gestión y 0 ventas sí se acepta.
+const QUE_TRAE = { ventas: 'ninguna venta', inicial: 'ningún cliente', estrategias: 'ningún cliente' };
+function cargaVacia(db, { cliente, tipo, mes, datos }) {
+  if (registrosDe(tipo, datos) > 0) return null;
+  const prev = db.prepare('SELECT registros FROM sura_bases WHERE cliente = ? AND tipo = ? AND mes = ?').get(cliente, tipo, mes);
+  if (prev && prev.registros > 0) {
+    return `El archivo no trae ${QUE_TRAE[tipo]} y el mes ya tiene ${prev.registros} registros, que no cambiaron. Revisa que sea el Excel correcto; para dejar el mes vacío, usa «Eliminar»`;
+  }
+  return tipo === 'ventas' && datos.total > 0 ? null : `El archivo no trae ${QUE_TRAE[tipo]}. Revisa que sea el Excel correcto`;
+}
+
 function guardarBase(db, { cliente, tipo, mes, archivoNombre, datos, archivo, actorNombre }) {
   const cargadoEn = new Date().toISOString();
   const registros = registrosDe(tipo, datos);
@@ -360,7 +372,8 @@ function validarConfig(clave, valor) {
     for (const [mes, porCamp] of Object.entries(valor)) {
       if (!RE_MES.test(mes) || !esObj(porCamp)) return 'Meta con mes invalido';
       for (const m of Object.values(porCamp)) {
-        if (!esObj(m) || Object.entries(m).some(([f, n]) => !['p', 'v'].includes(f) || !esNum(n) || n < 0)) return 'Meta invalida';
+        if (!esObj(m) || Object.entries(m).some(([f, n]) => !['p', 'v'].includes(f) || !esNum(n))) return 'Meta invalida';
+        if (Object.values(m).some((n) => n < 0)) return 'Una meta no puede ser negativa';
       }
     }
   }
@@ -437,6 +450,7 @@ module.exports = {
   esClienteTeleventas,
   pestanasPara,
   validarCarga,
+  cargaVacia,
   guardarBase,
   eliminarBase,
   listarBases,
