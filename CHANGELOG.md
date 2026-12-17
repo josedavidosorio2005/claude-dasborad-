@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.0 — 17/12/2026
+
+- **Respaldos: uno por mes guardado dos años.** El respaldo del día 1 de cada mes se guarda además en una carpeta aparte, cifrado igual
+  que los diarios. Los diarios se guardarán 90 días y los mensuales, 24 meses.
+- En las pantallas no cambia nada.
+
 ## 1.372.0 — 17/12/2026
 
 - **Talento humano › Empleados: botón «Importar Excel».** Trae muchos empleados de una vez desde la plantilla, que se descarga

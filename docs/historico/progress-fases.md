@@ -27547,3 +27547,15 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Permisos:** los del módulo, en el servidor: administrador completo y GESTION_HUMANA (`GH_ROL_ACTIVO`).
 - **SSM:** 5 variables que nadie lee, con la evidencia y el comando para borrarlas, en `docs/pendientes.md` (lo corre el usuario).
 - **Prueba:** `th-importar-empleados-17dic.test.js` (datos inventados): corre la app generada completa con archivos .xlsx de verdad.
+
+## Respaldos: uno mensual por 24 meses y los diarios por 90 días (v1.373.0, 17/12/2026, decisión del usuario)
+
+- **Antes:** el bucket no tenía regla de ciclo de vida: 93 respaldos, 8 GB, y nunca se borraba ninguno.
+- **App:** `scripts/backup.js` sube el respaldo del día 1 (por la fecha del nombre, en UTC) también a `db-backups-mensual/`, con AES256. Las
+  dos subidas van por separado. Si falla la mensual, la diaria queda y «Salud del servidor» lo avisa, sin cambiar ese workflow.
+- **Permiso:** no alcanza. La política de la instancia solo cubre `db-backups/*`. La plantilla (`deploy/iam-policy-instance.json`) ya trae
+  los dos prefijos; ponerlo en AWS lo hace el usuario, antes del 01/01/2027.
+- **Regla de ciclo de vida:** también la aplica el usuario. Incluye las versiones no actuales (7 días), porque el bucket tiene versionado.
+- **Comandos** en `docs/infraestructura.md`, probados contra un S3 simulado: con una copia dañada, la verificación la detecta y la regla no
+  se aplica.
+- **Prueba:** `respaldo-mensual-17dic.test.js`.

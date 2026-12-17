@@ -22,7 +22,10 @@
       "Sid": "SubirBackupsAS3",
       "Effect": "Allow",
       "Action": ["s3:PutObject"],
-      "Resource": "arn:aws:s3:::inconexion-backups-tuempresa/db-backups/*"
+      "Resource": [
+        "arn:aws:s3:::inconexion-backups-tuempresa/db-backups/*",
+        "arn:aws:s3:::inconexion-backups-tuempresa/db-backups-mensual/*"
+      ]
     },
     {
       "Sid": "ActasFirmadasS3",

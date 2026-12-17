@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.372.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.373.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Respaldos en S3 (v1.373.0, 17/12; decisión del usuario):** diarios 90 días y uno mensual 24 meses. `scripts/backup.js` sube el del día
+  1 también a `db-backups-mensual/`. ⛔ Faltan los pasos del usuario en AWS (permiso y regla): `docs/pendientes.md`.
 - **Talento humano: importar empleados desde Excel (v1.372.0, 17/12; pedido del usuario):** botón en Empleados con vista previa
   obligatoria; nada se guarda antes de confirmar y una ficha existente solo cambia si se marca. Usa las reglas de la ficha
   (`validate`) y las listas de Administrativo. Código en `scripts/gestion-humana/th-importar-empleados.app.js`, que inserta el
@@ -1346,3 +1348,4 @@ mismo orden):
 - ORLANT: la primera apertura después de un deploy carga del disco el tablero ya armado (v1.371.2, 2026-12-17).
 - ORLANT 1.371.2 medido justo después de un deploy: primera apertura de 10,0 s a 0,7 s, meta de 2 s cumplida (solo docs, 2026-12-17).
 - Talento humano: «Importar Excel» en Empleados, con vista previa (nuevos, ya existen, rechazados) y sin tocar una ficha que no se marque (v1.372.0, 2026-12-17).
+- Respaldos: copia mensual (día 1) en `db-backups-mensual/` y retención de 90 días / 24 meses; el permiso y la regla los pone el usuario (v1.373.0, 2026-12-17).
