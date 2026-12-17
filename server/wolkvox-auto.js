@@ -542,7 +542,7 @@ async function _correrUnaVez(opts, ctx) {
     // Backfill: el WhatsApp de skill_1 completa el Tráfico de WhatsApp; con Tráfico cargado a mano, no se toca.
     if (filasWa && opts.backfill && D.filasEnBackfill(db, dest, mes, 'whatsapp', { soloManual: true })) { filasWa = null; partes.push(mes + ': WhatsApp de skill_1 sin guardar (el Tráfico de WhatsApp tiene carga manual)'); }
     if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
-      const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa);
+      const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa, entrada.desde ? rangoEscritura(entrada) : null);
       partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
     }
     if (traficoWa && traficoWa.length) { // Fase N15: Tráfico de WhatsApp de ORLANT (reemplaza solo los días que trae)

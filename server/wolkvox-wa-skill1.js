@@ -83,9 +83,11 @@ function completarTrafico(db, campana, mes, trafico, rango) {
 
 // Lo llama el Flujo tras escribir el mes: reemplaza los números del mes y completa el Tráfico de WhatsApp ya cargado
 // (solo esas dos columnas, solo de esta campaña y este mes). Todo en una transacción.
-function guardarDelFlujo(db, campana, mes, filas) {
+// 17/12/2026 (auditoría): con `rango` (la corrida de un día) solo se reemplazan y completan esos días. Antes borraba el mes
+// entero cada mañana y quedaba un solo día.
+function guardarDelFlujo(db, campana, mes, filas, rango) {
   asegurarTabla(db);
-  const desde = mes + '-01', hasta = mes + '-31';
+  const desde = rango ? rango.desde : mes + '-01', hasta = rango ? rango.hasta : mes + '-31';
   let actualizadas = 0;
   db.transaction(() => {
     db.prepare(`DELETE FROM ${TABLA} WHERE campana = ? AND fecha BETWEEN ? AND ?`).run(campana, desde, hasta);

@@ -27644,3 +27644,15 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Sin cambiar, para decidir:** en la carga diaria de ORLANT y de Aurora, los chats que cierran al día siguiente no entran en ningún día. En
   ORLANT son entre 22 y 72 por día.
 - **Prueba:** `auditoria-aurora-17dic.test.js` (falla sin el arreglo).
+
+## Auditoría de funcionamiento: Escape en Calidad y `skill_1` de WhatsApp de Aurora día por día (v1.373.5, 17/12/2026, pedido del usuario)
+
+- **Calidad (tablero):** Escape no cerraba la lista «Mes» ni «Asesor». Ahora cierra solo la lista y devuelve el foco, como la de MESES.
+- **Aurora real:** `guardarDelFlujo` borraba `wolkvox_wa_skill1_dia` de todo el mes en cada corrida de un día; en el respaldo del 16/12 solo
+  quedaba el 15/12. La pantalla no cambiaba, pero relanzar solo `whatsapp` para el mes dejaba sin abandonadas ni recibidos de `skill_1` a los
+  demás días. Ahora reemplaza y completa solo los días de la corrida.
+- **Corrección a la entrada de la v1.373.4:** para recuperar diciembre NO basta el módulo `whatsapp` (1 consulta), por lo anterior: los días ya
+  borrados de esa tabla no vuelven solos. Hay que lanzar «Ejecutar ahora» con **todos** los módulos (primero el Flujo), unas 20 consultas.
+  Cambia datos: espera el OK del usuario.
+- **Por confirmar con esa misma corrida:** las abandonadas de WhatsApp de Aurora en diciembre son 0 en las 35 filas (noviembre tuvo 56).
+- **Pruebas:** `auditoria-calidad-17dic.test.js` y un caso más en `auditoria-aurora-17dic.test.js`.
