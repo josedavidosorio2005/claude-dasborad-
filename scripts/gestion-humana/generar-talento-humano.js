@@ -24,6 +24,7 @@
 //     fallan con registros viejos sin salario o sede.
 //   - 16/12/2026 (Edwin): «Registrar evento» de Costos de ausentismo busca la persona en los empleados
 //     creados, por nombre o por cédula (th-ausentismo-empleados.js).
+//   - 17/12/2026: «Importar Excel» en Empleados, con vista previa (th-importar-empleados.js).
 // Corre en un iframe del mismo origen (sus 135 onclick en línea llaman funciones globales: en un
 // Shadow DOM habría que reescribirlos). Falla si un reemplazo no encuentra su texto exacto (el HTML
 // cambió): revisar el reemplazo antes de forzarlo. No imprime datos, solo tamaños.
@@ -139,6 +140,10 @@ for (const [antes, despues] of require('./th-ausentismo-empleados').AUSENTISMO_E
 //    (ver th-fichas-incompletas.js).
 for (const [antes, despues] of require('./th-fichas-incompletas').FICHAS_INCOMPLETAS) js = una(js, antes, despues);
 if (/\bCLAVE\b|CFG\.clave/.test(js)) throw new Error('quedó la segunda lista de campos de la ficha');
+// 9) Pedido del usuario (17/12/2026): «Importar Excel» en Empleados, con vista previa (ver th-importar-empleados.js).
+const { IMPORTX, IMPORTAR_EMPLEADOS, CSS_IMPORTAR } = require('./th-importar-empleados');
+js = tramo(js, ...IMPORTX);
+for (const [antes, despues] of IMPORTAR_EMPLEADOS) js = una(js, antes, despues);
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>
@@ -190,6 +195,6 @@ const CSS_MARCA = `
 .brand-logo{display:block;width:170px;max-width:100%;height:auto;margin-bottom:8px}
 .brand span{font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:500;font-size:13px;letter-spacing:.2px}
 .foot-aviso{margin:8px 0 0;color:var(--muted)}`;
-fs.writeFileSync(path.join(dir, 'talento-humano.css'), css.trim() + '\n' + CSS_TACTIL.trim() + '\n' + CSS_MARCA.trim() + '\n');
+fs.writeFileSync(path.join(dir, 'talento-humano.css'), css.trim() + '\n' + CSS_TACTIL.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_IMPORTAR.trim() + '\n');
 fs.writeFileSync(path.join(dir, 'talento-humano-app.js'), app);
 console.log('css', css.length, 'marcado', markup.length, 'js', app.length);

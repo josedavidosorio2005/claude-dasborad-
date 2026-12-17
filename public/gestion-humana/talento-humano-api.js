@@ -103,7 +103,9 @@ function ghCrearAlmacen(opts) {
   function hayPendientes() {
     return Object.keys(pendientes).length > 0 || Object.keys(enVuelo).some(function (k) { return enVuelo[k]; });
   }
-  return { cargar: cargar, getItem: getItem, setItem: setItem, removeItem: removeItem, vaciar: vaciar, hayPendientes: hayPendientes,
+  // ¿Lo último de esa sección ya está en el servidor? (17/12/2026: la importación de empleados lo mira antes de decir «lista»)
+  function guardado(k) { return !bloqueadas[k] && !tiene(pendientes, k) && !enVuelo[k]; }
+  return { cargar: cargar, guardado: guardado, getItem: getItem, setItem: setItem, removeItem: removeItem, vaciar: vaciar, hayPendientes: hayPendientes,
     ponerInventario: function (d) { inventario = d ? JSON.stringify(d) : null; },
     _version: function (k) { return versiones[k] || 0; }, _bloqueada: function (k) { return !!bloqueadas[k]; } };
 }

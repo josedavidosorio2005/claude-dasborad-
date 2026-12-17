@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.372.0 — 17/12/2026
+
+- **Talento humano › Empleados: botón «Importar Excel».** Trae muchos empleados de una vez desde la plantilla, que se descarga
+  ahí mismo, o desde lo que baja «Exportar vista».
+  - Antes de guardar muestra quiénes son nuevos, quiénes ya existen y qué filas se rechazan, con el motivo y el número de fila.
+  - **Una ficha que ya existe no cambia si no se marca.** Para cada una se ve qué dato cambiaría. Las celdas vacías no borran nada.
+  - Si una ficha marcada cambia de cargo, operación, sede o salario, pide fecha, motivo y observación, como la ficha.
+  - Si a un empleado nuevo le faltan datos que no son indispensables, entra y queda en «Alertas › Fichas incompletas».
+  - Retirar y reintegrar se siguen haciendo en la ficha, no por Excel.
+- Lo ven el administrador y Gestión humana.
+
 ## 1.371.2 — 17/12/2026
 
 - **ORLANT abre rápido también justo después de actualizar la plataforma.** Antes, quien lo abría primero después de una

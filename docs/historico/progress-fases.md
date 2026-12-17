@@ -27525,3 +27525,25 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   todo la bajada (516 ms), igual que el 15/12.
 - **Sigue igual (~10 s esa primera vez, sin frenar a los demás):** un deploy que cambie el código de ese tablero o traiga una
   migración, o datos que cambiaron justo antes del reinicio.
+
+## Talento humano: «Importar Excel» en Empleados, con vista previa (v1.372.0, 17/12/2026, pedido del usuario)
+
+- **Qué había:** el HTML de Edwin trae `importX`, sin ningún botón que la llame. Guardaba al elegir el archivo y, además:
+  - sobrescribía las fichas existentes sin preguntar;
+  - dejaba un texto en los soportes del retiro, que son una lista;
+  - leía 31/02 como 3 de marzo y «1.600.000,00» como 160 millones.
+- **Ahora:** se reemplaza entera por `scripts/gestion-humana/th-importar-empleados.app.js` (lo inserta el generador; el HTML de Edwin
+  no está en este equipo, así que el mismo reemplazo se aplicó a lo generado).
+  - **Vista previa:** «Nuevos», «Ya existen» y «Rechazados», con la fila del Excel y el motivo. Nada se guarda antes de confirmar.
+  - **Existentes:** se reconocen por el documento, con o sin puntos. Vienen sin marcar, con cada dato «antes → después». Las
+    celdas vacías no borran. Un cambio de cargo, operación, sede o salario pide fecha, motivo y observación, y va al historial.
+  - **Retiro y reintegro** no se hacen por Excel: esa fila se rechaza y dice qué botón usar.
+  - **Se rechaza** lo que la ficha no aceptaría (`validate`), un documento repetido y una fecha, número o valor de lista que no sirve.
+  - **Decisión:** para crear la ficha son indispensables tipo de contrato, inicio, sede, cargo, nombre, tipo y número de documento
+    (los que el HTML de Edwin marca en su lista de campos) y el salario. Lo demás que falte se avisa y queda en «Fichas
+    incompletas». Rechazar todo lo incompleto dejaría por fuera a casi cualquiera: hasta el teléfono fijo es obligatorio en la ficha.
+  - Los valores nuevos de una lista de Administrativo se muestran antes y se agregan al confirmar, como hacía la de Edwin.
+  - Todo entra en una sola escritura, y solo dice «lista» si el servidor la guardó.
+- **Permisos:** los del módulo, en el servidor: administrador completo y GESTION_HUMANA (`GH_ROL_ACTIVO`).
+- **SSM:** 5 variables que nadie lee, con la evidencia y el comando para borrarlas, en `docs/pendientes.md` (lo corre el usuario).
+- **Prueba:** `th-importar-empleados-17dic.test.js` (datos inventados): corre la app generada completa con archivos .xlsx de verdad.
