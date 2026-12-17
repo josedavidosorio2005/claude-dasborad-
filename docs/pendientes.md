@@ -1552,13 +1552,13 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     demás cuentas sí se pueden bloquear 1 hora a propósito. Si molesta:
     bajar la ventana o avisar por correo al bloquear. Costo: bajo.
 
-- **Prueba mensual de restauración del respaldo** (anotado 26/10/2026, Fase
-  181) — Prioridad MEDIA, recurrente. La última prueba fue el 16/10/2026
-  (copia local, `integrity_check` ok). Cómo: el primer día hábil de cada
-  mes, correr `verificar-restore-backup-produccion.yml` (solo lectura:
-  copia el último respaldo local a un temporal, lo revisa y lo borra) y
-  anotar el resultado en la bitácora. La prueba desde S3 sigue bloqueada
-  por la Política 1 de IAM (sección 1). Próxima: 2/11/2026.
+- **Prueba mensual de restauración del respaldo** (anotado 26/10/2026, Fase 181; rehecha el 17/12/2026) — Prioridad MEDIA, recurrente.
+  Procedimiento: `docs/restaurar-respaldo.md`.
+  - El ensayo (`scripts/respaldos/ensayar-restauracion.js`) levanta la app completa con el respaldo. Probado el 17/12 con la base de
+    demostración: todo bien.
+  - ⛔ **Falta hacerlo con un respaldo real.** En el equipo no hay ninguno (las «Copias de seguridad» de Talento humano solo traen ese módulo).
+    Lo tiene que bajar el usuario de S3; el del 16/12 a las 16:58 UTC permite comparar conteo por conteo.
+  - Entre ensayos, `verificar-restore-backup-produccion.yml` sigue sirviendo para revisar la última copia local del servidor.
 
 - **Mapa de calor por hora (fase futura)** — Tipificación guarda la hora
   de cada registro (`tipificaciones.hora`). Falta contar en producción,

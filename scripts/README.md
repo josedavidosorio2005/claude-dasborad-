@@ -13,6 +13,12 @@ raíz del repo. Todos esperan `server/node_modules` ya instalado
 ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
 `require()` plano.
 
+## scripts/respaldos/ — ensayo de restauración
+
+- **`ensayar-restauracion.js`** (17/12/2026) — levanta la app en este equipo con una copia de un respaldo y revisa que la base esté sana,
+  que abran los tableros de los 5 clientes y que no se pierdan filas. No toca producción y solo imprime conteos. Ver
+  `docs/restaurar-respaldo.md`.
+
 ## scripts/qa/ — auditoría local
 
 - **`auditoria-amplia-local.js`** — recorrido completo contra

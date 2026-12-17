@@ -579,6 +579,8 @@ Además, en GitHub → Settings → Environments → **`produccion`**: activar
 
 ### Hay que restaurar desde un backup de S3
 
+> **No usar estos comandos (17/12/2026):** la llave del servidor no puede listar ni bajar respaldos. Usar `docs/restaurar-respaldo.md`.
+
 ```bash
 cd /opt/inconexion
 docker compose stop app
