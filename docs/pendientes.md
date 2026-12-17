@@ -307,33 +307,21 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     que la nombran (son la auditoría), las corridas viejas de la réplica en el Historial de Wolkvox y el respaldo
     `antes-de-borrar/` del 26/11 en el disco de datos. Las tablas `wolkvox_login_diario` y `wolkvox_login_hasta` siguen
     porque las usa la puntualidad por archivo de SURA; las filas de MOBILIZE ya se habían borrado en la W10.
-  - ⛔ **Variables de SSM que nadie lee: 5, revisadas otra vez el 17/12** en todo el repositorio (workflows y scripts incluidos).
-    Borrarlas lo haces tú; el comando está abajo. Marca aquí cuando esté hecho: ☐ borradas.
-
-    | Variable (`/inconexion/prod/…`) | Evidencia |
-    | --- | --- |
-    | `WOLKVOX_AUTO_ACTIVO` | En el código solo sale en comentarios (`server/wolkvox-auto.js`). `quitar-replica-mobilize-09dic.test.js` comprueba que en `1` no enciende nada |
-    | `WOLKVOX_AUTO_MODULOS` | Igual que la anterior |
-    | `WOLKVOX_LOGIN_ACTIVO` | Igual: un comentario en `server/wolkvox-auto.js` |
-    | `WOLKVOX_AGENTE_CLAVE_SHA256` | 0 apariciones fuera de documentos. La entrada del agente de la oficina salió en la Fase W10 |
-    | `WOLKVOX_AGENTE_IPS` | Igual que la anterior |
-
-    - Al arrancar, `server/secrets.js` carga al entorno todo lo que empiece por `WOLKVOX_`, por eso sus nombres pueden salir en el
-      registro de arranque; nadie consulta su valor. Los nombres que se leen salen de la lista cerrada de `wolkvox-destinos.js` y
-      de `WOLKVOX_<OPERACIÓN>_TOKEN` y `_SERVIDOR`.
-    - **No se borran, porque el código todavía las lee:** `WOLKVOX_AURORA_AUTO_ACTIVO` y `WOLKVOX_AURORA_AUTO_MODULOS`. La réplica de
-      Aurora está retirada, pero su destino sigue en `wolkvox-destinos.js` y el programador mira su interruptor
-      (`wolkvox-auto.js`, `aurora_replica`). Sacarlas pide antes quitar ese código, con tu OK.
-    - **`WOLKVOX_HLM_PRUEBA_DIA`** también se lee: es el permiso de la prueba de un día de HLM. Si sigue creada, se puede borrar
-      (lo dice `docs/plan-hlm-real-api.md`), pero no va en este comando.
-    - Las demás que nombran los documentos se usan. Si la lista del comando muestra un nombre que no conozcas, no lo borres: mándamelo.
-    - **Comando (CloudShell):** primero lista nombres y tipos, sin valores; solo borra si escribes `BORRAR`.
+  - **Variables de SSM (revisado el 17/12 con la lista real de 26 nombres que pasó el usuario).** `WOLKVOX_AUTO_ACTIVO`,
+    `WOLKVOX_AUTO_MODULOS`, `WOLKVOX_LOGIN_ACTIVO`, `WOLKVOX_AGENTE_CLAVE_SHA256` y `WOLKVOX_AGENTE_IPS` ya no existen.
+    - ⛔ **Sobran 2, de la réplica retirada de Aurora** (las borra el usuario; marca aquí cuando esté hecho: ☐ borradas):
+      `WOLKVOX_AURORA_AUTO_ACTIVO` y `WOLKVOX_AURORA_AUTO_MODULOS`.
+      - El código todavía las nombra: solo el destino `aurora_replica` (`server/wolkvox-destinos.js`), que el programador revisa en
+        cada franja (`correrReplicaInterna`, `server/wolkvox-auto.js`).
+      - Borrarlas es lo mismo que tenerlas en `0`: solo corre con `1` exacto. Probado el 17/12 con el programador y un SSM de
+        mentira: 0 consultas, nada en el Historial y ningún error. La Aurora real usa otras (`WOLKVOX_AURORA_REAL_*`).
 
       ```bash
-      P=/inconexion/prod; aws ssm describe-parameters --no-cli-pager --region us-east-1 --parameter-filters "Key=Path,Option=OneLevel,Values=$P" --query 'sort_by(Parameters,&Name)[].[Name,Type]' --output table && read -p 'Para borrar las 5 sin uso escribe BORRAR: ' R && [ "$R" = BORRAR ] && aws ssm delete-parameters --no-cli-pager --region us-east-1 --names $P/WOLKVOX_AUTO_ACTIVO $P/WOLKVOX_AUTO_MODULOS $P/WOLKVOX_LOGIN_ACTIVO $P/WOLKVOX_AGENTE_CLAVE_SHA256 $P/WOLKVOX_AGENTE_IPS
+      aws ssm delete-parameters --no-cli-pager --region us-east-1 --names /inconexion/prod/WOLKVOX_AURORA_AUTO_ACTIVO /inconexion/prod/WOLKVOX_AURORA_AUTO_MODULOS
       ```
 
-      `DeletedParameters` son las borradas; `InvalidParameters`, las que no existían (no es un error).
+    - **Las otras 24 se usan; no borrar.** `WOLKVOX_REAL_ACTIVO` y `WOLKVOX_REAL_MODULOS` son del MOBILIZE real (00:05, 7:00 y
+      13:00). `WOLKVOX_ORLANT_AUTO_*` son del ORLANT real, aunque digan «AUTO».
   - **«No se pudo cargar» no viene de la réplica:** el recorrido de solo lectura de las 10:59 (MOBILIZE con todas sus
     pestañas, su panel de Wolkvox, la Malla y el Centro de cargas) dio 0 avisos y 0 respuestas con error. El punto 3
     de § 3 (errores de la API que se ven como «sin datos») sigue esperando tu OK.
