@@ -27559,3 +27559,13 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Comandos** en `docs/infraestructura.md`, probados contra un S3 simulado: con una copia dañada, la verificación la detecta y la regla no
   se aplica.
 - **Prueba:** `respaldo-mensual-17dic.test.js`.
+
+## Respaldos: la retención ya está activa en AWS (solo docs, 17/12/2026)
+
+- **Lo corrió el usuario en CloudShell**, con los comandos de `docs/infraestructura.md`:
+  - 4 respaldos copiados a `db-backups-mensual/` (septiembre a diciembre), los 4 iguales al original y con AES256;
+  - regla de ciclo de vida activa: 90 días los diarios, 730 los mensuales y 7 las versiones ocultas. El primer día borra 1 archivo, el del
+    18/09, ya copiado como mensual;
+  - política `RespaldoMensualS3` en la instancia; la simulación da `allowed`.
+- **#1217 (v1.373.0):** mergeado a las 12:22 con CI verde y `--match-head-commit`.
+- **Falta:** la primera copia mensual que sube la app, el 01/01/2027 a las 03:15 UTC.

@@ -11,7 +11,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Versión**: `1.373.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Respaldos en S3 (v1.373.0, 17/12; decisión del usuario):** diarios 90 días y uno mensual 24 meses. `scripts/backup.js` sube el del día
-  1 también a `db-backups-mensual/`. ⛔ Faltan los pasos del usuario en AWS (permiso y regla): `docs/pendientes.md`.
+  1 también a `db-backups-mensual/`. El permiso y la regla ya están en AWS (los puso el usuario el 17/12). Falta ver la
+  copia del 01/01/2027: `docs/pendientes.md`.
 - **Talento humano: importar empleados desde Excel (v1.372.0, 17/12; pedido del usuario):** botón en Empleados con vista previa
   obligatoria; nada se guarda antes de confirmar y una ficha existente solo cambia si se marca. Usa las reglas de la ficha
   (`validate`) y las listas de Administrativo. Código en `scripts/gestion-humana/th-importar-empleados.app.js`, que inserta el

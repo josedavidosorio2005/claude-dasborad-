@@ -114,7 +114,9 @@ el historial.
   respaldo diario sube igual, y «Salud del servidor» abre su aviso el día 1.
 - Si un mes queda sin copia (por ejemplo, el servidor estaba apagado el día 1), el paso (a) la crea con el primer respaldo de ese mes.
 
-**Puesta en marcha (CloudShell, la corre el usuario, en este orden y en la misma sesión).**
+**Puesta en marcha: hecha por el usuario el 17/12/2026**, con 4 copias mensuales (septiembre a diciembre), la regla activa y el permiso
+`RespaldoMensualS3`. Los comandos quedan para repetirla (CloudShell, en este orden y en la misma sesión). Con la regla ya puesta, (c)
+la muestra en lugar de `NoSuchLifecycleConfiguration`.
 
 (a) Copiar el primer respaldo de cada mes. Se puede repetir: no duplica lo que ya está.
 
