@@ -41,8 +41,7 @@ function bloquesCon(s, marca) {
 }
 
 const CON_SSH = [
-  'audit-instance.yml', 'deploy.yml', 'dominio-produccion.yml', 'fase134-inventario.yml',
-  'limpieza-fase115-residuo-trafico.yml', 'respaldo-produccion.yml', 'salud-servidor.yml', 'seed-demo.yml',
+  'audit-instance.yml', 'deploy.yml', 'dominio-produccion.yml', 'respaldo-produccion.yml', 'salud-servidor.yml', 'seed-demo.yml',
   'verificar-restore-backup-produccion.yml',
 ];
 
@@ -53,7 +52,7 @@ test('D7: ningún workflow toca el firewall a mano ni imprime la IP del runner o
   }
 });
 
-test('D7: los 9 workflows con SSH abren el 22 con la acción antes del SSH y lo cierran después, con always()', () => {
+test('D7: los 7 workflows con SSH abren el 22 con la acción antes del SSH y lo cierran después, con always()', () => {
   const conAccion = workflows.filter(({ s }) => s.includes(USO)).map(({ f }) => f).sort();
   assert.deepEqual(conAccion, CON_SSH);
   for (const { f, s } of workflows.filter(({ f }) => CON_SSH.includes(f))) {

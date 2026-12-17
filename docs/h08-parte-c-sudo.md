@@ -37,7 +37,7 @@ Nada del código de la app ni de `deploy.yml` usa `sudo`. Solo lo usan estos wor
 | `respaldo-produccion.yml`, modo `activar-timer` | `tee /etc/systemd/system/inconexion-backup.*`, `systemctl daemon-reload`, `systemctl enable --now inconexion-backup.timer` | Sí | **NO se exceptúa**: escribir unidades de systemd como root equivale a root. El timer ya está `enabled` (salud del 29/11). Si algún día hay que reinstalarlo, se hace a mano con la contraseña |
 | `dominio-produccion.yml` (modos `revisar` y `quitar`) | `crontab -l -u root`, `crontab -u root -`, `grep` en `/etc/cron.*`, `systemctl stop`/`disable` de unidades viejas | No: falla en silencio (`2>/dev/null`, `\|\| true`, `\|\| echo`) | Se salta esa limpieza de cron de root (restos de duckdns, ya retirado) |
 | `audit-instance.yml` | `sudo -n -l`, `test`/`stat`/`find` de `/root/.aws` y `/opt/inconexion/aws` | No (tiene alternativa sin `sudo`) | Mostrará «sin sudo sin password» y menos detalle en `/root` |
-| `fase134-inventario.yml` (de un solo uso, Fase 134) | `ls -1` y `stat -c %Y` de la carpeta de respaldos | Sí | Cubierto por las excepciones |
+| `fase134-inventario.yml` (de un solo uso; retirado el 17/12/2026, D10) | `ls -1` y `stat -c %Y` de la carpeta de respaldos | Sí | Cubierto por las excepciones |
 
 ## Contenido exacto de `/etc/sudoers.d/91-inconexion-respaldo`
 
