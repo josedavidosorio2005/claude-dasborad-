@@ -27624,3 +27624,23 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Bases de SURA:** un Excel sin las columnas daba 0 registros y reemplazaba el mes. La versión anterior se guarda 30 días, pero no hay
   pantalla para recuperarla. `cargaVacia` lo rechaza si el mes ya tiene datos. Un mes vacío sí acepta gestión con 0 ventas.
 - **Prueba:** `auditoria-sura-17dic.test.js`.
+
+## Prueba de la espera del puerto SSH: puertos fuera del rango compartido (sin cambio de versión, 17/12/2026)
+
+- **Qué pasó:** el CI de `main` de la v1.373.3 falló en una prueba ajena al cambio (4.471 bien, 1 mal) y frenó el deploy. Se relanzó el job.
+- **Causa:** la prueba pedía un puerto libre con `listen(0)`, lo soltaba y esperaba que siguiera cerrado; otra prueba en paralelo lo tomó.
+- **Arreglo:** puertos entre 20000 y 29999, que el sistema no reparte. La acción `ssh-servidor` no cambia.
+
+## Auditoría de funcionamiento, Aurora y HLM: Tipificación de WhatsApp que se borraba sola (v1.373.4, 17/12/2026, pedido del usuario)
+
+- **Qué pasaba (Aurora real, desde diciembre):** `chat_1` trae los chats por su fecha de cierre, así que en cada día vienen unos 10 a 25 que
+  se abrieron el día anterior. `cargarTipificaciones` reemplaza todo el rango de fechas de las filas, y el día anterior, ya completo, quedaba
+  solo con esos. Medido en el respaldo del 16/12: el 09/12 pasó de 297 a 21 y a 2; el 14/12, de 261 a 10.
+- **Afectados (copia del 16/12):** 03, 04, 05, 06, 08, 09, 10, 11 y 14 de diciembre, y la cifra de «WhatsApp de salida». El Tráfico de WhatsApp,
+  las llamadas, las líneas internas, ORLANT y HLM no: ya filtraban por día.
+- **Arreglo:** `correrWhatsapp` deja solo los días pedidos, como el ORLANT real, y el Historial dice cuántos eran de otro día.
+- **Pendiente, con OK del usuario (cambia datos):** «Ejecutar ahora» de diciembre en la Aurora real, módulo `whatsapp` (1 consulta de `chat_1`).
+  Trae el mes completo, también los chats que cerraron al día siguiente.
+- **Sin cambiar, para decidir:** en la carga diaria de ORLANT y de Aurora, los chats que cierran al día siguiente no entran en ningún día. En
+  ORLANT son entre 22 y 72 por día.
+- **Prueba:** `auditoria-aurora-17dic.test.js` (falla sin el arreglo).

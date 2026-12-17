@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.373.4 — 17/12/2026
+
+- **Clínica Aurora › Tipificación de WhatsApp:** la carga automática de las 7:00 ya no borra el día anterior al que carga. Desde el 3 de
+  diciembre, cada día entraba completo y a la mañana siguiente quedaba con unas pocas filas. También bajaba «WhatsApp de salida».
+  - Los días que ya se perdieron no se recuperan solos: hay que volver a traer diciembre con «Ejecutar ahora».
+
 ## 1.373.3 — 17/12/2026
 
 - **SURA › Metas del mes y Meta individual:** si una meta no se puede guardar (por ejemplo, negativa), la casilla vuelve a la meta
