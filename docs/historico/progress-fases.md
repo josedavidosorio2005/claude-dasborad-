@@ -27656,3 +27656,16 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   Cambia datos: espera el OK del usuario.
 - **Por confirmar con esa misma corrida:** las abandonadas de WhatsApp de Aurora en diciembre son 0 en las 35 filas (noviembre tuvo 56).
 - **Pruebas:** `auditoria-calidad-17dic.test.js` y un caso más en `auditoria-aurora-17dic.test.js`.
+
+## Aurora real: «Ejecutar ahora» solo para la Tipificación de WhatsApp (v1.373.6, 17/12/2026, OK escrito del usuario)
+
+- **OK del usuario (17/12/2026):** recuperar la Tipificación de WhatsApp de la Aurora real, del 1 al 16 de diciembre, con respaldo completo antes
+  y después del #1226. Solo módulos de WhatsApp: sin Flujo, `cdr` ni `lineas_internas`.
+- **Por qué hacía falta código:** el módulo `whatsapp` escribe con la misma descarga también el CDR WhatsApp de líneas internas y el Tráfico de
+  WhatsApp. Sin el Flujo del mes, el Tráfico del 1 al 15 habría pasado a los recibidos de `chat_1`, sin los de `skill_1`.
+- **Qué se agregó:** `tipificacion_whatsapp` (`correrTipificacionWhatsapp`), solo en el destino `aurora_real` y solo con «Ejecutar ahora». Una
+  consulta de `chat_1`, del día 1 a ayer; mismos 3 skills y agentes de Inconexión; reemplaza solo `tipificaciones` canal WhatsApp, con respaldo.
+  Exige `whatsapp` encendido en SSM; nunca corre en el programador ni con «todos».
+- **Reemplaza** la recomendación de la v1.373.5 de lanzar todos los módulos.
+- **Nivel de servicio (`whatsapp_nivel`):** no se relanza; en el respaldo del 16/12 no había perdido ningún día.
+- **Prueba:** un caso más en `auditoria-aurora-17dic.test.js`: las demás tablas quedan iguales, fila por fila.

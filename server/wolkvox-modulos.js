@@ -976,6 +976,28 @@ function filtrarChatsAurora(db, dest, data, mapa) {
     tipificacion: { hoja, otrasSkills, vistos, sinAgentes: !elegidos.size, agentesElegidos: elegidos.size, otrosAgentes: candidatos.length - deInconexion.length },
   };
 }
+// OK del usuario (17/12/2026): recuperar la Tipificación de WhatsApp de la Aurora real con «Ejecutar ahora», 1 consulta de
+// chat_1. Escribe SOLO esa pestaña: ni Tráfico de WhatsApp, ni líneas internas, ni Nivel de servicio. No va en la lista de
+// SSM ni en el programador: basta con que «whatsapp» esté encendido (`conModulo`).
+async function correrTipificacionWhatsapp(opts, partes, res) {
+  const dest = D.destino(opts.destino);
+  const mapa = require('./wolkvox-agentes').mapaSkills(opts.db, dest.operacion);
+  for (const entrada of _auto().planDe(opts)) {
+    const { mes, dias } = entrada;
+    res.consultas++;
+    const { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
+    if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    const f = filtrarChatsAurora(opts.db, dest, data, mapa);
+    if (f.aviso) { partes.push(mes + ': ' + f.aviso + ', sin cambios'); continue; }
+    const t = tipificacionChatsMes(f.tipificacion.hoja, mes);
+    if (t.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(t.error).slice(0, 120) + '), sin cambios'); return; }
+    const filas = t.filas.filter((x) => String(x[1]).slice(0, 10) >= dias[0] && String(x[1]).slice(0, 10) <= dias[dias.length - 1]);
+    if (!filas.length) { partes.push(mes + ': ningún chat de los ' + f.tipificacion.agentesElegidos + ' agentes elegidos, sin cambios'); continue; }
+    const w = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: 'API Wolkvox (chat_1)', cargadoPorNombre: QUIEN, filas, desde: dias[0], hasta: dias[dias.length - 1] });
+    res.meses.push({ mes, filas: w.insertadas });
+    partes.push(mes + ': solo Tipificación de WhatsApp, ' + dias[0] + ' a ' + dias[dias.length - 1] + ': ' + data.length + ' chats → ' + w.insertadas + ' de ' + f.tipificacion.agentesElegidos + ' agentes (' + f.tipificacion.otrosAgentes + ' de otros agentes y ' + (t.fuera + t.filas.length - filas.length) + ' de otros días fuera; reemplazó ' + w.borradas + ', con respaldo)');
+  }
+}
 // Fase N15 (Edwin, 01/12/2026): ORLANT real. La Tipificación de WhatsApp sale de chat_1 («1. Chats»), todos los chats y
 // todos los agentes (en ORLANT todos son de Inconexión), solo con las columnas de la hoja (ni cliente, ni teléfono, ni
 // comentarios). Reemplaza solo los días pedidos (`rg`).
@@ -1137,6 +1159,7 @@ const MODULOS = {
   whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
   ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1
   ocupacion_whatsapp: { api: 'chat_1', descripcion: 'Ocupación de WhatsApp (histórico): solo ORLANT real', correr: correrOcupacionWhatsapp, conModulo: 'whatsapp' }, // 07/12/2026
+  tipificacion_whatsapp: { api: 'chat_1', descripcion: 'Solo la Tipificación de WhatsApp (recuperar días): solo Aurora real', correr: correrTipificacionWhatsapp, conModulo: 'whatsapp' }, // 17/12/2026
 };
 function modulosDe(valor) {
   return String(valor == null ? '' : valor).split(',').map((s) => s.trim().toLowerCase()).filter((s) => Object.prototype.hasOwnProperty.call(MODULOS, s) && !MODULOS[s].conModulo);
