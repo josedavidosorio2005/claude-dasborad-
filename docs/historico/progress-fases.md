@@ -27825,5 +27825,5 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   Sin distinguir mayúsculas ni espacios. Si no está, responde 400 «Elige una asesora de la lista» y no escribe nada (en
   «Guardar», tampoco el plan).
 - **No cambia ninguna regla de Edwin.**
-- **Pruebas:** `errores-asesora-de-la-lista-18dic.test.js` (3). Las 4 pruebas viejas de Errores ponen sus asesoras
+- **Pruebas:** `errores-asesora-de-la-lista-18dic.test.js` (3). Las 7 pruebas viejas que registran errores ponen sus asesoras
   inventadas en la lista mientras corren.

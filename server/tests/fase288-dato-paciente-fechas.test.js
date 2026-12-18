@@ -2,12 +2,18 @@
 // una fecha («15-10-2026», «2026-10-15», con o sin hora) no es un dato de paciente, y el
 // mensaje dice que numero se rechazo. Textos INVENTADOS.
 'use strict';
-const { test } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { app, request, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { db, app, request, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const D = require('../datos-paciente');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
+
+// 18/12/2026 (auditoría #12): la asesora tiene que estar en la lista del formulario. Estas asesoras inventadas entran como
+// alias de la campaña durante la prueba (la lista los incluye) y se quitan al terminar.
+const ASESORAS_DE_LA_LISTA = ["Asesora Inventada"];
+before(() => { const ins = db.prepare("INSERT OR IGNORE INTO alias_asesores (campana, alias, canonico, createdAt) VALUES (?, ?, ?, '2031-12-18')"); ASESORAS_DE_LA_LISTA.forEach((n) => ins.run('CLINICA AURORA', n, n)); });
+after(() => { const del = db.prepare("DELETE FROM alias_asesores WHERE campana = 'CLINICA AURORA' AND alias = ? AND createdAt = '2031-12-18'"); ASESORAS_DE_LA_LISTA.forEach((n) => del.run(n)); });
 
 test('las fechas pasan; documentos y telefonos no (tambien junto a una fecha)', () => {
   for (const t of ['Cita del 15-10-2026 mal agendada', 'cita 2026-10-15 10:30', '15 10 2026', '15.10.2026', '15/10/2026', '1-2-2026', 'ID 4062 y 4063', '']) {
