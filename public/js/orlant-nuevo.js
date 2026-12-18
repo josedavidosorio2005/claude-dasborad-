@@ -1117,34 +1117,57 @@ function onInboundHtml() {
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
 
-// ── «Servicio Inbound» (18/12/2026, pedido del usuario; docs/plan-orlant-servicio-inbound.md) ──
-// Mismo canal, líneas y fechas de Tráfico Inbound. Tres indicadores APROXIMADOS (la tipificación del asesor, no el IVR) y
-// dos «Pendiente»: la contención del IVR (falta que Jhojan la defina y el reporte del IVR) y el recontacto en 24 h (ya se
-// calcula, solo conteos, pero sale solo con la bandera del servidor: entonces `datos.rec` llega y aquí se muestra).
+// ── «Servicio Inbound» (18/12/2026; definición de Jhojan del 18/12 con la tabla de Teleacción) ──
+// Mismo canal, líneas y fechas de Tráfico Inbound:
+//   - Número de llamadas (o chats): las recibidas del Flujo;
+//   - Volumen informativo atendido por asesor: CONTEO (CDR de llamadas o de WhatsApp, por separado);
+//   - Tasa de transferencia: APROXIMADA con la tipificación (falta el reporte «Agentes › 13» por API);
+//   - Abandono en IVR y Enrutamiento correcto: del IVR (diagram_1), solo llamadas y todas las líneas;
+//   - Llamadas mal enrutadas: «No disponible» (el asesor corrige en línea);
+//   - Contención en autoservicio y Recontacto en 24 h: «No aplica» (sin autoservicio ni agentes integrados);
+//   - Uso del menú por opción: solo llamadas (WhatsApp, después).
 var ON_SI_APROX = 'Aproximado · según la tipificación del asesor';
 function onServicioKpis(d, f, wa) {
   var S = onServicioInbound(wa ? d.motw : d.mot, f, f.lineas), u = wa ? 'chats' : 'llamadas';
-  var base = S.total ? ' de ' + onFmtN(S.total) + ' ' + u + ' de entrada tipificad' + (wa ? 'os' : 'as') : '';
-  var R = !wa && d.rec ? onRecontacto(d.rec, f) : null;
+  var A = onAgregar(onFiltrarFlujo(wa ? d.wpp : d.call, f));
+  var base = S.total ? ' de ' + onFmtN(S.total) + ' ' + u + ' de entrada tipificad' + (wa ? 'os' : 'as') : 'Sin contactos tipificados';
+  var I = wa ? null : onIvr(d.ivr, f), R = !wa && d.rec ? onRecontacto(d.rec, f) : null;
+  var sinIvr = wa ? 'Solo llamadas' : 'Sin datos del IVR para el periodo';
   var items = [
-    { n: 'Volumen informativo', v: onFmtP(S.pInfo), s: S.total ? onFmtN(S.info) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': códigos que empiezan por INFORMACION', na: !S.total },
-    { n: 'Transferencias', v: onFmtP(S.pTransf), s: S.total ? onFmtN(S.transf) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': TRANSFERENCIA_AGENTE', na: !S.total },
-    { n: 'Mal enrutadas', v: onFmtP(S.pMal), s: S.total ? onFmtN(S.mal) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': ' + ON_SI_MAL_ENRUTADA.join(', '), na: !S.total },
-    { n: 'Contención del IVR', v: 'Pendiente', s: 'Falta que Jhojan la defina', t: 'Necesita el reporte del IVR (llamadas que entran y cuántas pasan a un asesor)', na: true, pend: true },
-    R ? { n: 'Recontacto en 24 h', v: onFmtP(R.pct), s: onFmtN(R.recontactos) + ' de ' + onFmtN(R.llamadas) + ' llamadas de entrada' + (R.incompletos ? ' · ' + R.incompletos + (R.incompletos === 1 ? ' día' : ' días') + ' sin las 24 h anteriores' : ''), t: 'El mismo número volvió a llamar dentro de las 24 h (todas las líneas)' }
-      : { n: 'Recontacto en 24 h', v: 'Pendiente', s: wa ? 'Solo llamadas, pendiente de definición' : 'Falta que Jhojan lo defina', t: 'Mismo número que vuelve a llamar dentro de las 24 h', na: true, pend: true },
+    { n: wa ? 'Número de chats' : 'Número de llamadas', v: onFmtN(A.i), s: wa ? 'Chats que ingresaron' : 'Llamadas que ingresaron', t: 'Recibidas en las líneas elegidas (Flujo)' },
+    { n: 'Volumen informativo atendido por asesor', v: S.total ? onFmtN(S.info) : '—', s: S.total ? (wa ? 'Chats' : 'Llamadas') + ' con códigos INFORMACION…' + base : base, t: 'Conteo de los códigos que empiezan por INFORMACION (CDR de ' + (wa ? 'WhatsApp' : 'llamadas') + ')', na: !S.total },
+    { n: 'Tasa de transferencia', aprox: true, v: onFmtP(S.pTransf), s: S.total ? onFmtN(S.transf) + base : base, t: ON_SI_APROX + ': ' + ON_SI_TRANSFERENCIA.join(', '), na: !S.total },
+    I ? { n: 'Abandono en IVR', v: onFmtP(I.pAbandono), s: onFmtN(I.colgadas) + ' colgaron en el IVR de ' + onFmtN(I.total) + ' que entraron', t: 'Hang up ÷ llamadas que entraron al IVR (detalle del IVR, todas las líneas)' }
+      : { n: 'Abandono en IVR', v: '—', s: sinIvr, t: 'Detalle del IVR (diagram_1)', na: true },
+    I ? { n: 'Enrutamiento correcto', v: onFmtP(I.pOk), s: onFmtN(I.ok) + ' pasaron a la cola de ' + onFmtN(I.total) + ' que entraron', t: 'OK ÷ llamadas que entraron al IVR (detalle del IVR, todas las líneas)' }
+      : { n: 'Enrutamiento correcto', v: '—', s: sinIvr, t: 'Detalle del IVR (diagram_1)', na: true },
+    { n: wa ? 'Chats mal enrutados' : 'Llamadas mal enrutadas', v: 'No disponible', s: 'No se puede medir: el asesor corrige en línea', t: 'Definición de Jhojan (18/12/2026)', na: true, largo: true },
+    { n: 'Contención en autoservicio', v: 'No aplica', s: 'Sin autoservicio: lo atiende el asesor', t: 'Definición de Jhojan (18/12/2026)', na: true },
+    R ? { n: 'Recontacto en 24 h', v: onFmtP(R.pct), s: onFmtN(R.recontactos) + ' de ' + onFmtN(R.llamadas) + ' llamadas de entrada', t: 'El mismo número volvió a llamar dentro de las 24 h (todas las líneas)' }
+      : { n: 'Recontacto en 24 h', v: 'No aplica', s: 'Sin agentes integrados: lo atiende el asesor', t: 'Definición de Jhojan (18/12/2026)', na: true },
   ];
   return '<div class="on-kpis on-si-kpis">' + items.map(function (x) {
-    var aprox = !x.pend && x.n !== 'Recontacto en 24 h';
-    return '<div class="on-card on-kpi' + (x.na ? ' on-kpi--na' : '') + '" title="' + _onEsc(x.t) + '"><span class="on-kpi-val">' + _onEsc(x.v) + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) +
-      (aprox ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span></div>';
+    return '<div class="on-card on-kpi' + (x.na ? ' on-kpi--na' : '') + '" title="' + _onEsc(x.t) + '"><span class="on-kpi-val' + (x.largo ? ' on-kpi-val--largo' : '') + '">' + _onEsc(x.v) + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) +
+      (x.aprox ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span></div>';
   }).join('') + '</div>';
+}
+// Uso del menú por opción (llamadas): COD option menu, la última opción elegida en el IVR.
+function onServicioMenuHtml(d, f, wa) {
+  var cab = '<div class="on-cardh"><h3>Uso del menú por opción</h3> <small>' + (wa ? 'WhatsApp: queda para después' : 'Última opción elegida en el IVR (COD option menu) · todas las líneas') + '</small></div>';
+  if (wa) return '';
+  var O = onIvrOpciones(d.ivrOp, f, 10);
+  if (!O.total) return '<div class="on-card on-card2">' + cab + '<p class="on-nota">Sin datos del IVR para el periodo elegido.</p></div>';
+  var filas = O.filas.map(function (x) {
+    return '<tr><th scope="row">' + _onEsc(x.opcion) + '</th><td>' + onFmtN(x.n) + '</td><td>' + onFmtP(x.pct) + '</td></tr>';
+  }).join('');
+  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-si-menu" aria-label="Uso del menú por opción"><thead><tr><th scope="col">Opción</th><th scope="col">Llamadas</th><th scope="col">%</th></tr></thead><tbody>' +
+    filas + '</tbody><tfoot><tr><th scope="row">Total</th><td>' + onFmtN(O.total) + '</td><td>' + onFmtP(100) + '</td></tr></tfoot></table></div></div>';
 }
 function onServicioHtml() {
   var d = _on.datos, f = _on.f, wa = _onWa();
-  return onFiltrosHtml() + (wa ? '' : onRapidosHtml()) + onServicioKpis(d, f, wa) +
-    '<p class="on-nota">' + _onEsc(ON_SI_APROX) + ' (CDR de ' + (wa ? 'WhatsApp' : 'llamadas') + ' de entrada), no del IVR: informativo = códigos INFORMACION…; transferencias = ' +
-    _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + '; mal enrutadas = ' + _onEsc(ON_SI_MAL_ENRUTADA.join(', ')) + '. La contención y el recontacto salen cuando Jhojan los defina.</p>';
+  return onFiltrosHtml() + (wa ? '' : onRapidosHtml()) + onServicioKpis(d, f, wa) + onServicioMenuHtml(d, f, wa) +
+    '<p class="on-nota">La tasa de transferencia es ' + _onEsc(ON_SI_APROX.toLowerCase()) + ' (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ contactos de entrada tipificados). ' +
+    (wa ? 'El IVR y el uso del menú son solo de llamadas.' : 'El abandono, el enrutamiento y el menú salen del detalle del IVR de Wolkvox (todas las líneas).') + '</p>';
 }
 
 // «Ver más» (la ventana «Más indicadores» del HTML), con los filtros aplicados arriba.
@@ -1385,5 +1408,5 @@ function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
-    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioHtml: onServicioHtml };
+    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }

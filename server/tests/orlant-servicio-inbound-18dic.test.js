@@ -1,9 +1,10 @@
 // orlant-servicio-inbound-18dic.test.js — «Servicio Inbound» del ORLANT nuevo (pedido del usuario, 18/12/2026, para el
-// 21/12; docs/plan-orlant-servicio-inbound.md):
-//  - recontacto en 24 h desde el mismo cdr_1 del ORLANT real (autorización escrita): el teléfono se usa SOLO en memoria y en
-//    la base quedan SOLO conteos por día; ni el número, ni una huella, ni en el Historial ni en la consola;
-//  - sale en el tablero solo con la bandera del servidor (BANDERAS.recontacto); apagada, «Pendiente»;
-//  - informativo, transferencias y mal enrutadas, aproximados con la tipificación; la contención del IVR, «Pendiente».
+// 21/12; docs/plan-orlant-servicio-inbound.md), con la definición de Jhojan del 18/12:
+//  - recontacto en 24 h: el código (solo conteos, el teléfono solo en memoria) queda, pero APAGADO en todos los destinos
+//    (no aplica por ahora): la corrida del CDR no lo calcula ni lo guarda. Si se enciende, guarda solo conteos;
+//  - en el tablero sale solo con la bandera del servidor (BANDERAS.recontacto); apagada, «No aplica»;
+//  - volumen informativo (conteo) y tasa de transferencia (aproximada); mal enrutadas «No disponible»; contención
+//    «No aplica». El IVR (diagram_1) está en orlant-ivr-18dic.test.js.
 // Wolkvox FALSO, teléfonos y datos INVENTADOS.
 'use strict';
 const { test } = require('node:test');
@@ -15,7 +16,7 @@ const D = require('../wolkvox-destinos');
 const R = require('../wolkvox-recontacto');
 const ONS = require('../orlant-nuevo');
 const L = require('../../public/js/orlant-nuevo-logic.js');
-Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP, onFmtN: L.onFmtN, onServicioInbound: L.onServicioInbound, onRecontacto: L.onRecontacto, ON_SI_MAL_ENRUTADA: L.ON_SI_MAL_ENRUTADA, ON_SI_TRANSFERENCIA: L.ON_SI_TRANSFERENCIA });
+Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP, onFmtN: L.onFmtN, onServicioInbound: L.onServicioInbound, onRecontacto: L.onRecontacto, onIvr: L.onIvr, onIvrOpciones: L.onIvrOpciones, ON_SI_TRANSFERENCIA: L.ON_SI_TRANSFERENCIA, onAgregar: L.onAgregar, onFiltrarFlujo: L.onFiltrarFlujo });
 const ON = require('../../public/js/orlant-nuevo.js');
 
 const ENV = { NODE_ENV: 'test', WOLKVOX_ORLANT_TOKEN: 'TOKEN-FALSO-SI18-no-es-real', WOLKVOX_ORLANT_SERVIDOR: 'servidorfalsosi18', WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'cdr' };
@@ -82,13 +83,21 @@ test('conteo en memoria: mismo número en ≤ 24 h, entre líneas y días; sin l
   assert.doesNotMatch(JSON.stringify([...m]), /\d{7,}/);
 });
 
-test('solo el ORLANT real lo calcula (autorización escrita): ni MOBILIZE, ni Aurora, ni HLM, ni las réplicas', () => {
-  const con = Object.keys(D.DESTINOS).filter((k) => D.DESTINOS[k].recontactoCdr);
-  assert.deepEqual(con, ['orlant_real']);
+function agujasDe(tels) {
+  const out = [];
+  for (const t of tels) {
+    out.push(t, t.slice(-7));
+    for (const v of [t, '57' + t, '+57 ' + t]) out.push(crypto.createHash('sha256').update(v).digest('hex'), crypto.createHash('sha256').update(v).digest('base64').slice(0, 20));
+  }
+  return out;
+}
+
+test('el recontacto queda APAGADO en todos los destinos (Jhojan, 18/12: no aplica por ahora)', () => {
+  assert.deepEqual(Object.keys(D.DESTINOS).filter((k) => D.DESTINOS[k].recontactoCdr), []);
   assert.equal(D.DESTINOS.orlant_real.perfilCdr, 'orlant', 'el perfil del CDR sigue sin leer el teléfono para la Tipificación');
 });
 
-test('corrida del CDR del ORLANT real: guarda solo conteos y el teléfono no queda en la base, ni en el Historial ni en la consola', async () => {
+test('corrida del CDR del ORLANT real: con el recontacto apagado no lo cuenta ni lo guarda, y el teléfono no queda en ningún lado', async () => {
   R.crearTabla(db);
   db.prepare("DELETE FROM wolkvox_recontacto_diario WHERE campana = 'ORLANT'").run();
   const f = falso(), eventos = [], consola = [];
@@ -100,34 +109,34 @@ test('corrida del CDR del ORLANT real: guarda solo conteos y el teléfono no que
       leerInterruptor: async () => true, leerValor: async () => 'cdr', logEvent: (...a) => eventos.push(JSON.stringify(a)) });
   } finally { Object.assign(console, orig); }
   assert.equal(r.estado, 'ok', r.detalle);
-  assert.deepEqual(f.apis, ['cdr_1', 'cdr_1', 'cdr_1'], 'sin consultas nuevas: el mismo cdr_1, un día por consulta');
-  const filas = db.prepare("SELECT fecha, llamadas, recontactos, sinTelefono, ventanaCompleta FROM wolkvox_recontacto_diario WHERE campana = 'ORLANT' ORDER BY fecha").all();
-  assert.deepEqual(filas.map((x) => [x.fecha, x.llamadas, x.recontactos, x.sinTelefono, x.ventanaCompleta]), [
-    ['2026-11-03', 3, 1, 1, 0], ['2026-11-04', 2, 1, 0, 1], ['2026-11-05', 1, 0, 0, 1]]);
-  assert.ok(r.detalle.includes('recontacto en 24 h, 3 días (6 llamadas de entrada con teléfono, 2 recontactos; solo conteos)'), r.detalle);
-  // El número, sus últimos 7 dígitos y su huella sha256 no están en NINGUNA tabla ni columna.
-  const agujas = [];
-  for (const t of TELS) {
-    agujas.push(t, t.slice(-7));
-    for (const v of [t, '57' + t, '+57 ' + t]) agujas.push(crypto.createHash('sha256').update(v).digest('hex'), crypto.createHash('sha256').update(v).digest('base64').slice(0, 20));
-  }
+  assert.deepEqual(f.apis, ['cdr_1', 'cdr_1', 'cdr_1'], 'sin consultas nuevas');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM wolkvox_recontacto_diario WHERE campana = 'ORLANT'").get().n, 0, 'nada de recontacto');
+  assert.ok(!/recontacto/i.test(r.detalle), r.detalle);
+  const agujas = agujasDe(TELS);
   assert.deepEqual(buscarEnLaBase(agujas), [], 'ningún teléfono ni huella en la base');
-  const tabla = db.prepare('SELECT name FROM pragma_table_info(?)').all('wolkvox_recontacto_diario').map((c) => c.name);
-  assert.deepEqual(tabla, ['campana', 'fecha', 'llamadas', 'recontactos', 'sinTelefono', 'ventanaCompleta', 'actualizadoEn'], 'solo columnas de conteo');
   const textos = eventos.concat(consola, [r.detalle]).join('\n');
   for (const a of agujas) assert.ok(!textos.includes(a), 'ni en el Historial, ni en la consola, ni en el resumen');
-  // La Tipificación del ORLANT sigue igual (sin teléfono): 6 de entrada de Edwin + 1 de salida + 1 de otra skill.
-  assert.ok(db.prepare("SELECT COUNT(*) n FROM tipificaciones WHERE campana = 'ORLANT' AND substr(fecha,1,10) BETWEEN '2026-11-03' AND '2026-11-05'").get().n >= 7);
+});
+
+test('si algún día se enciende, el código guarda SOLO conteos: el número no llega a la base', () => {
+  R.crearTabla(db);
+  db.prepare("DELETE FROM wolkvox_recontacto_diario WHERE campana = 'ORLANT'").run();
+  const todas = [].concat(DIAS['2026-11-03'], DIAS['2026-11-04'], DIAS['2026-11-05']);
+  const g = R.guardar(db, 'ORLANT', R.contar(todas, ['2026-11-03', '2026-11-04', '2026-11-05'], D.DESTINOS.orlant_real.skillFlujo), new Date('2026-12-01T15:00:00Z'));
+  assert.deepEqual(g, { dias: 3, llamadas: 6, recontactos: 2 });
+  assert.deepEqual(db.prepare('SELECT name FROM pragma_table_info(?)').all('wolkvox_recontacto_diario').map((c) => c.name), ['campana', 'fecha', 'llamadas', 'recontactos', 'sinTelefono', 'ventanaCompleta', 'actualizadoEn'], 'solo columnas de conteo');
+  assert.deepEqual(buscarEnLaBase(agujasDe(TELS)), [], 'ningún teléfono ni huella en la base');
 });
 
 test('la bandera: apagada, el tablero no recibe el recontacto; encendida, recibe solo los conteos por día', () => {
-  assert.equal(ONS.BANDERAS.recontacto, false, 'arranca apagada hasta que Jhojan lo defina');
+  assert.equal(ONS.BANDERAS.recontacto, false, 'apagada: no aplica por ahora');
   assert.ok(!('rec' in ONS.datos(db, null, 'ORLANT')));
   ONS.BANDERAS.recontacto = true;
   try {
     const rec = ONS.datos(db, null, 'ORLANT').rec;
     assert.deepEqual(rec.filter((x) => x[0] >= '2026-11-03' && x[0] <= '2026-11-05'), [['2026-11-03', 3, 1, 0], ['2026-11-04', 2, 1, 1], ['2026-11-05', 1, 0, 1]]);
   } finally { ONS.BANDERAS.recontacto = false; }
+  db.prepare("DELETE FROM wolkvox_recontacto_diario WHERE campana = 'ORLANT'").run();
 });
 
 const F = { lineas: ['CALL INBOUND ORLANT 3P', 'CALL INBOUND ORLANT GENERAL'], anio: '2026', meses: [], dia: '', desde: '', hasta: '' };
@@ -140,29 +149,32 @@ const MOT = [
   ['CALL INBOUND ORLANT 3P', '2026-11-05', 'AGENDADA_InConexion', 60, 0, 0],
   ['REGIMEN ESPECIALES', '2026-11-05', 'INFORMACION_EPS', 99, 0, 0], // línea no elegida: no entra
 ];
+const CALL = [{ s: 'CALL INBOUND ORLANT 3P', d: '2026-11-03', i: 70, a: 66, b: 4 }, { s: 'CALL INBOUND ORLANT GENERAL', d: '2026-11-04', i: 50, a: 48, b: 2 }, { s: 'REGIMEN ESPECIALES', d: '2026-11-05', i: 900, a: 880, b: 20 }];
 
-test('aproximados: informativo, transferencias y mal enrutadas sobre los contactos de entrada tipificados, con línea y fechas', () => {
+test('informativo (conteo) y transferencias (aproximada) sobre los contactos de entrada tipificados, con línea y fechas', () => {
   const s = L.onServicioInbound(MOT, F, F.lineas);
-  assert.deepEqual([s.total, s.info, s.transf, s.mal], [100, 25, 10, 5]);
-  assert.deepEqual([s.pInfo, s.pTransf, s.pMal], [25, 10, 5]);
+  assert.deepEqual([s.total, s.info, s.transf, s.pTransf], [100, 25, 10, 10]);
+  assert.ok(!('mal' in s) && !('pMal' in s), 'mal enrutadas ya no se aproxima');
   assert.equal(L.onServicioInbound(MOT, Object.assign({}, F, { desde: '2026-11-04', hasta: '2026-11-04' }), F.lineas).total, 15);
-  assert.equal(L.onServicioInbound([], F, F.lineas).pInfo, null, 'sin datos: sin porcentaje');
+  assert.equal(L.onServicioInbound([], F, F.lineas).pTransf, null, 'sin datos: sin porcentaje');
   const rec = L.onRecontacto([['2026-11-03', 3, 1, 0], ['2026-11-04', 2, 1, 1], ['2026-12-01', 10, 5, 1]], Object.assign({}, F, { meses: ['2026-11'] }));
   assert.deepEqual([rec.llamadas, rec.recontactos, rec.pct, rec.incompletos], [5, 2, 40, 1]);
   assert.equal(L.onRecontacto([], F), null);
 });
 
-test('pantalla: «Servicio Inbound» después de Tráfico Inbound; aproximados con su etiqueta y «Pendiente» sin la bandera', () => {
+test('pantalla: «Servicio Inbound» después de Tráfico Inbound, con las 8 filas de la tabla de Teleacción', () => {
   assert.deepEqual(ON.ON_SECCIONES.slice(0, 3).map((x) => [x.key, x.label]), [['inbound', 'Tráfico Inbound'], ['servicio', 'Servicio Inbound'], ['outbound', 'Tráfico Outbound']]);
-  const sin = ON.onServicioKpis({ mot: MOT, motw: [] }, F, false);
-  for (const t of ['Volumen informativo', 'Transferencias', 'Mal enrutadas', 'Contención del IVR', 'Recontacto en 24 h']) assert.ok(sin.includes(t), t);
-  assert.equal((sin.match(/\(aprox\.\)/g) || []).length, 3, 'los tres aproximados llevan la etiqueta');
-  assert.equal((sin.match(/>Pendiente</g) || []).length, 2, 'contención y recontacto, pendientes');
-  assert.ok(sin.includes('25,0 %') && sin.includes('10,0 %') && sin.includes('5,0 %'));
-  const con = ON.onServicioKpis({ mot: MOT, motw: [], rec: [['2026-11-03', 3, 1, 0], ['2026-11-04', 2, 1, 1]] }, F, false);
-  assert.equal((con.match(/>Pendiente</g) || []).length, 1, 'con la bandera (datos.rec), el recontacto ya sale');
-  assert.ok(con.includes('40,0 %') && con.includes('1 día sin las 24 h anteriores'));
-  const wa = ON.onServicioKpis({ mot: [], motw: [['WHATSAPP 3P', '2026-11-03', 'INFORMACION_3P', 4, 0, 0], ['WHATSAPP 3P', '2026-11-03', 'CITA', 4, 0, 0]] }, { lineas: ['WHATSAPP 3P'], anio: '2026', meses: [], dia: '', desde: '', hasta: '' }, true);
-  assert.ok(wa.includes('50,0 %') && wa.includes('chats de entrada'));
-  assert.ok(!/telephone|teléfono del cliente/i.test(sin + con + wa));
+  const sin = ON.onServicioKpis({ mot: MOT, motw: [], call: CALL }, F, false);
+  const nombres = (h) => [...h.matchAll(/<span class="on-kpi-lbl">([^<]*)/g)].map((m) => m[1].trim());
+  const valores = (h) => [...h.matchAll(/<span class="on-kpi-val[^"]*">([^<]*)/g)].map((m) => m[1]);
+  assert.deepEqual(nombres(sin), ['Número de llamadas', 'Volumen informativo atendido por asesor', 'Tasa de transferencia', 'Abandono en IVR', 'Enrutamiento correcto', 'Llamadas mal enrutadas', 'Contención en autoservicio', 'Recontacto en 24 h']);
+  assert.deepEqual(valores(sin), ['120', '25', '10,0 %', '—', '—', 'No disponible', 'No aplica', 'No aplica']);
+  assert.equal((sin.match(/\(aprox\.\)/g) || []).length, 1, 'solo la transferencia es aproximada');
+  assert.ok(!/Pendiente/.test(sin));
+  const con = ON.onServicioKpis({ mot: MOT, motw: [], call: CALL, rec: [['2026-11-03', 3, 1, 0], ['2026-11-04', 2, 1, 1]] }, F, false);
+  assert.equal(valores(con)[7], '40,0 %', 'con la bandera (datos.rec), el recontacto sale');
+  const wa = ON.onServicioKpis({ mot: [], wpp: [{ s: 'WHATSAPP 3P', d: '2026-11-03', i: 9, a: 8, b: 1 }], motw: [['WHATSAPP 3P', '2026-11-03', 'INFORMACION_3P', 4, 0, 0], ['WHATSAPP 3P', '2026-11-03', 'CITA', 4, 0, 0]] }, { lineas: ['WHATSAPP 3P'], anio: '2026', meses: [], dia: '', desde: '', hasta: '' }, true);
+  assert.deepEqual(nombres(wa).slice(0, 2), ['Número de chats', 'Volumen informativo atendido por asesor']);
+  assert.deepEqual(valores(wa), ['9', '4', '0,0 %', '—', '—', 'No disponible', 'No aplica', 'No aplica']);
+  assert.equal((wa.match(/Solo llamadas/g) || []).length, 2, 'abandono y enrutamiento del IVR, solo llamadas');
 });

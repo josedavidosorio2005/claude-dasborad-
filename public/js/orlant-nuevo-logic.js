@@ -376,26 +376,48 @@ function onMotivos(mot, f, skills, top) {
   return { total: total, porciones: porciones };
 }
 
-// ── «Servicio Inbound» (pedido del usuario, 18/12/2026; docs/plan-orlant-servicio-inbound.md) ──
-// Indicadores APROXIMADOS: salen de cómo tipificó el asesor cada contacto de entrada (CDR), no del IVR. Sobre los contactos
-// de entrada tipificados del CDR (mot o motw) con los filtros de línea y fecha:
-//   - informativo: códigos que empiezan por INFORMACION;
-//   - transferencias: TRANSFERENCIA_AGENTE;
-//   - mal enrutadas: TELEFONO_EQUIVOCADO, LLAMADA_MUDA y PACIENTE_CUELGA_LA_LLAMADA.
+// ── «Servicio Inbound» (pedido del usuario, 18/12/2026; definición de Jhojan, 18/12; docs/plan-orlant-servicio-inbound.md) ──
+// Sobre los contactos de entrada tipificados del CDR (mot o motw), con los filtros de línea y fecha:
+//   - volumen informativo atendido por asesor: CONTEO de los códigos que empiezan por INFORMACION;
+//   - tasa de transferencia (APROXIMADA, la tipificación del asesor): TRANSFERENCIA_AGENTE ÷ tipificados.
+// «Llamadas mal enrutadas» no se puede medir (el asesor corrige en línea): «No disponible».
 var ON_SI_TRANSFERENCIA = ['TRANSFERENCIA_AGENTE'];
-var ON_SI_MAL_ENRUTADA = ['TELEFONO_EQUIVOCADO', 'LLAMADA_MUDA', 'PACIENTE_CUELGA_LA_LLAMADA'];
 function onServicioInbound(mot, f, skills) {
-  var r = { total: 0, info: 0, transf: 0, mal: 0 };
+  var r = { total: 0, info: 0, transf: 0 };
   onFiltrarCdr(mot, f, skills).forEach(function (m) {
     var c = _onNorm(m[2]).replace(/ /g, '_'), n = Number(m[3]) || 0;
     r.total += n;
     if (c.indexOf('INFORMACION') === 0) r.info += n;
     if (ON_SI_TRANSFERENCIA.indexOf(c) !== -1) r.transf += n;
-    if (ON_SI_MAL_ENRUTADA.indexOf(c) !== -1) r.mal += n;
   });
-  var pct = function (x) { return r.total ? x / r.total * 100 : null; };
-  r.pInfo = pct(r.info); r.pTransf = pct(r.transf); r.pMal = pct(r.mal);
+  r.pTransf = r.total ? r.transf / r.total * 100 : null;
   return r;
+}
+// IVR de llamadas (diagram_1, solo conteos por día; no va por línea): `ivr` = [[día, total, OK, hang up]].
+// Abandono en IVR = hang up ÷ total que entró al IVR; enrutamiento correcto = OK ÷ total que entró al IVR. null sin datos.
+function onIvr(ivr, f) {
+  var r = { total: 0, ok: 0, colgadas: 0, dias: 0 };
+  (ivr || []).forEach(function (x) {
+    if (!onFechaOk(x[0], f)) return;
+    r.total += Number(x[1]) || 0; r.ok += Number(x[2]) || 0; r.colgadas += Number(x[3]) || 0; r.dias++;
+  });
+  if (!r.total) return null;
+  r.pAbandono = r.colgadas / r.total * 100;
+  r.pOk = r.ok / r.total * 100;
+  return r;
+}
+// Uso del menú por opción (COD option menu, la última elegida): `ivrOp` = [[día, opción, llamadas]]. Las `top` primeras
+// y «Otras (n opciones)».
+function onIvrOpciones(ivrOp, f, top) {
+  top = top || 10;
+  var cnt = {};
+  (ivrOp || []).forEach(function (x) { if (onFechaOk(x[0], f)) cnt[x[1]] = (cnt[x[1]] || 0) + (Number(x[2]) || 0); });
+  var lista = Object.keys(cnt).map(function (k) { return { opcion: k, n: cnt[k] }; }).sort(function (a, b) { return b.n - a.n || a.opcion.localeCompare(b.opcion); });
+  var total = lista.reduce(function (t, x) { return t + x.n; }, 0);
+  var filas = lista.slice(0, top).map(function (x) { return { opcion: x.opcion, n: x.n, pct: total ? x.n / total * 100 : 0 }; });
+  var resto = lista.slice(top);
+  if (resto.length) { var nr = resto.reduce(function (t, x) { return t + x.n; }, 0); filas.push({ opcion: 'Otras (' + resto.length + ' opciones)', n: nr, pct: total ? nr / total * 100 : 0 }); }
+  return { total: total, filas: filas };
 }
 // Recontacto en 24 h (solo con la bandera del servidor: `rec` = [[día, llamadas, recontactos, ventana completa]]). No se
 // filtra por línea: el mismo número cuenta aunque vuelva por otra línea. null si no hay llamadas en las fechas elegidas.
@@ -597,6 +619,6 @@ if (typeof module !== 'undefined' && module.exports) {
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
-    onServicioInbound: onServicioInbound, onRecontacto: onRecontacto, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, ON_SI_MAL_ENRUTADA: ON_SI_MAL_ENRUTADA, // 18/12/2026
+    onServicioInbound: onServicioInbound, onRecontacto: onRecontacto, onIvr: onIvr, onIvrOpciones: onIvrOpciones, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, // 18/12/2026
   };
 }

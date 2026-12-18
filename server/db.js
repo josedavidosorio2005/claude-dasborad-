@@ -4147,6 +4147,10 @@ function asegurarDatosVersion() {
 // ocupacion.js creaba recién al primer uso. En una base nueva quedaban sin disparadores hasta el siguiente arranque, y una
 // carga de ocupación no vaciaba la caché. Se crean aquí (IF NOT EXISTS: en una base que ya las tiene no cambia nada).
 require('./ocupacion').asegurarTabla(db);
+// «Servicio Inbound» (18/12/2026): el IVR (diagram_1) y el recontacto (apagado) también los lee el ORLANT nuevo: sus tablas,
+// con disparadores desde el arranque, para que una corrida de las 7:00 vacíe la caché.
+require('./wolkvox-ivr').crearTablas(db);
+require('./wolkvox-recontacto').crearTabla(db);
 asegurarDatosVersion();
 
 // Fase 160 ("OK crear HLM" del usuario): HOSPITAL LA MARIA, un solo cliente,

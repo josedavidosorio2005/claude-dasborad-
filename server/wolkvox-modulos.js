@@ -1157,6 +1157,36 @@ async function correrOcupacion(opts, partes, res) {
   }
 }
 
+// ── IVR del ORLANT real (autorización escrita del usuario, 18/12/2026; definición de Jhojan) ──
+// diagram_1 de UN día por consulta (5 s entre consultas, al primer error se para, sin reintentos). Solo se guardan conteos
+// por día (wolkvox-ivr.js): total, OK, hang up y llamadas por opción del menú. Del resto de la fila no se lee nada.
+async function correrIvr(opts, partes, res) {
+  const IVR = require('./wolkvox-ivr');
+  const dest = D.destino(opts.destino);
+  if (!dest.ivrDiagram) { res.estado = 'omitida'; partes.push('el IVR solo está autorizado para el ORLANT real'); return; }
+  const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  const espera = dest.esperaEntreConsultasMs || 5000;
+  let consultas = 0;
+  for (const entrada of _auto().planDe(opts)) {
+    const rg = _auto().rangoEscritura(entrada);
+    const dias = entrada.dias.filter((d) => d >= rg.desde && d <= rg.hasta);
+    let conDatos = 0, total = 0, ok = 0, colgadas = 0, otros = 0;
+    for (const dia of dias) {
+      if (consultas) await dormir(espera);
+      consultas++; res.consultas++;
+      let { data } = await _pedir(opts, 'diagram_1', dia, dia);
+      const r = IVR.resumirDia(data);
+      data = null; // las filas crudas no salen de aquí
+      if (r.error) { res.estado = res.meses.length || conDatos ? 'parcial' : 'error'; res.error = 'respuesta_invalida'; partes.push(dia + ': IVR no esperado (' + r.error + '), se para'); return; }
+      if (!r.total) continue; // un día sin llamadas al IVR no borra nada
+      IVR.guardarDia(opts.db, opts.campana, dia, r, opts.ahora);
+      conDatos++; total += r.total; ok += r.ok; colgadas += r.colgadas; otros += r.otros;
+    }
+    res.meses.push({ mes: entrada.mes, filas: conDatos });
+    partes.push(entrada.mes + ': IVR de ' + conDatos + ' de ' + dias.length + ' días, ' + total + ' entradas (OK ' + ok + ', hang up ' + colgadas + ', otro resultado ' + otros + '); solo conteos, con respaldo');
+  }
+}
+
 const MODULOS = {
   flujo_hora: { api: 'skill_7', descripcion: 'Flujo por hora + AHT y espera', correr: correrFlujoHora },
   cdr: { api: 'cdr_1', descripcion: 'Tipificación, Eficacia, únicas contestadas y conectadas de salida', correr: correrCdr },
@@ -1167,6 +1197,7 @@ const MODULOS = {
   whatsapp: { api: 'chat_1', descripcion: 'WhatsApp de entrada (tráfico por cola y primera respuesta) sin datos del cliente', correr: correrWhatsapp }, // Fase N3: réplica de ORLANT; Fase AU2: + réplica de Aurora (también Tipificación de WhatsApp)
   ocupacion: { api: 'agent_1', descripcion: 'Ocupación de llamadas por asesor y día (sin la cédula): solo ORLANT real', correr: correrOcupacion, consultasPorMes: 31 }, // Fase OC1
   ocupacion_whatsapp: { api: 'chat_1', descripcion: 'Ocupación de WhatsApp (histórico): solo ORLANT real', correr: correrOcupacionWhatsapp, conModulo: 'whatsapp' }, // 07/12/2026
+  ivr: { api: 'diagram_1', descripcion: 'IVR por día (entradas, OK, colgadas y opción del menú; solo conteos): solo ORLANT real', correr: correrIvr, consultasPorMes: 31 }, // 18/12/2026
   tipificacion_whatsapp: { api: 'chat_1', descripcion: 'Solo la Tipificación de WhatsApp (recuperar días): solo Aurora real', correr: correrTipificacionWhatsapp, conModulo: 'whatsapp' }, // 17/12/2026
 };
 function modulosDe(valor) {

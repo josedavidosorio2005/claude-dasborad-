@@ -27866,3 +27866,32 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   que busca el teléfono (completo, sus últimos 7 dígitos y su sha256) en TODAS las tablas y columnas, el Historial, la
   consola y el resumen sin encontrarlo, la bandera y la pantalla. Las 6 pruebas que fijan la lista de secciones incluyen
   «servicio».
+
+## «Servicio Inbound» con la definición de Jhojan e IVR desde diagram_1 (v1.380.0, 18/12/2026, autorización escrita del usuario)
+
+- **Definición de Jhojan (18/12, transmitida por el usuario)**, indicador por indicador de la tabla de Teleacción:
+  - contención en autoservicio y recontacto en 24 h: **No aplican** por ahora (sin autoservicio ni agentes
+    integrados; lo confirma el usuario con Jairo e Isabel);
+  - volumen informativo atendido por asesor: conteo, llamadas (CDR) y WhatsApp (chat_1) por separado;
+  - tasa de transferencia: Wolkvox › Agentes › 13 «Detalle específico de transferencias y conferencias»;
+  - uso del menú por opción: COD option menu del detalle del IVR (diagram_1), solo llamadas;
+  - abandono en IVR (hang up ÷ total que entró al IVR) y enrutamiento correcto (OK ÷ total), del `result` de diagram_1;
+  - llamadas mal enrutadas: **No disponible**; número de llamadas: las recibidas (ya estaba).
+- **IVR (`server/wolkvox-ivr.js`, módulo `ivr`, solo el ORLANT real, `ivrDiagram`):**
+  - `diagram_1` de un día por consulta: a las 7:00, el día anterior; con «Ejecutar ahora» sin mes, del 1 del mes en curso
+    hasta ayer (backfill de diciembre). 5 s entre consultas; al primer 403 se para.
+  - De cada fila se leen solo `result` y `cod_opc_menu`. Se guardan conteos por día en `wolkvox_ivr_diario` (total, ok,
+    colgadas) y `wolkvox_ivr_opcion` (opción, llamadas), con respaldo en `wolkvox_ivr_respaldo`.
+  - Una «opción» con 6 o más dígitos seguidos o con «@» se cuenta como «(otro valor)» (podría ser algo que marcó la
+    persona). El tope es de 60 opciones por día.
+  - Se enciende añadiendo `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario).
+- **Transferencias:** el reporte de la opción 13 sería `agent_13` por la regla de nombres (`<grupo>_<número en
+  Manager>`, `docs/plan-api-wolkvox.md`). No está verificado y consultarlo no estaba autorizado, así que sigue la
+  aproximación por tipificación (TRANSFERENCIA_AGENTE ÷ contactos de entrada tipificados).
+- **Recontacto apagado:** `recontactoCdr: false` en el ORLANT real. La corrida del CDR ya no usa el teléfono, y el
+  código queda para cuando aplique. `BANDERAS.recontacto` sigue en `false`.
+- **Caché del ORLANT nuevo:** las tablas del IVR y del recontacto se crean al arrancar (`server/db.js`), así tienen sus
+  disparadores de `datos_version` y una corrida vacía la caché y la copia en disco.
+- **Pruebas:** `orlant-ivr-18dic.test.js` (7: resumen, solo el ORLANT real, tanda sin nada sensible en la base ni en el
+  Historial ni en la consola, backfill de 17 consultas, 7:00 con el día anterior, 403, tablero) y
+  `orlant-servicio-inbound-18dic.test.js` (7, ajustada).

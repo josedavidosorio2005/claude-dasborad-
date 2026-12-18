@@ -440,6 +440,10 @@ function datos(db, actor, campana) {
     salida: Object.assign(salida(db, campana, cc.chats), { nc: noConectadas(db, campana) }),
   };
   if (BANDERAS.recontacto) out.rec = require('./wolkvox-recontacto').porDia(db, campana); // [día, llamadas, recontactos, ventana completa]
+  // «Servicio Inbound» (18/12/2026, definición de Jhojan): IVR de llamadas desde diagram_1, solo conteos por día.
+  const ivr = require('./wolkvox-ivr').datosTablero(db, campana);
+  out.ivr = ivr.dias; // [día, total, ok, colgadas]
+  out.ivrOp = ivr.opciones; // [día, opción del menú, llamadas]
   return out;
 }
 
