@@ -7,6 +7,45 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Auditoría de funcionamiento del 17–18/12/2026: lo que falta (producción 1.374.1)
+
+Revisados con clics y contra la base (copia local del 16/12, sin internet) los 5 clientes, Calidad, Malla, Talento humano, Inventario,
+Tickets, permisos y el Historial de Wolkvox, en 5 áreas: (a) ORLANT y STA, (b) Aurora y HLM, (c) MOBILIZE y SURA, (d) Calidad, Malla,
+Talento humano e Inventario, (e) Administración, permisos y Wolkvox. Lo arreglado está en la bitácora (v1.373.2 a v1.373.6 y v1.374.1).
+
+**Pendiente de revisar en producción:** que la Tipificación de WhatsApp de la Aurora real del 16/12 siga en 245 filas (primera corrida
+de las 7:00 con el arreglo #1225/#1226). Solo lectura, con la sesión del usuario.
+
+**Para decidir (el usuario):**
+
+| # | Qué pasa | Dónde | Qué hay que decidir |
+|---|---|---|---|
+| 1 | Aurora › Errores: la cuenta del cliente ve los nombres de las asesoras (tabla por asesora, «Ver datos», «Ver observación») y de quien registró. Las demás pestañas de Aurora los cambian por «Asesor 1, 2…» | `server/routes/errores.js:44-48`, `server/errores.js` (`resumen`) | ¿Se ocultan al cliente, como en Calidad y Tipificación? La pestaña (Fase 284) es anterior a la regla de la Fase 287 y no está en las excepciones (`asesorVisibleClienteModulos`) |
+| 2 | El botón «Wolkvox» no sale en el ORLANT real, aunque el servidor lo permite | `public/js/wolkvox-prueba.js:9-14` (una prueba exige que no salga) | ¿Se muestra al administrador? |
+| 3 | La carga masiva de Calidad acepta monitoreos con ítems sin calificar; el formulario no. Hoy hay 0 así | `server/routes/calidad.js` (carga masiva) | ¿Se rechazan también al cargar? |
+| 4 | MOBILIZE, Encuesta: 1 fila de la cuenta «Pruebas» del 14/12 (API) y 1 del 26/10 (Excel) | `server/wolkvox-modulos.js` | Agregar esa cuenta al filtro y quitar las 2 filas (cambia datos) |
+| 5 | En ORLANT y Aurora, un chat que cierra al día siguiente no entra en ningún día de la carga diaria. ORLANT: 22 a 72 por día | `server/wolkvox-modulos.js` (`correrWhatsapp`) | ¿Se repasa el día anterior en cada corrida? Son 2 consultas de `chat_1` al día |
+| 6 | HLM: de diciembre solo hay datos del 7 y desde el 10; faltan del 1 al 6, el 8 y el 9 | La consulta automática arrancó el 10/12 | ¿Se cargan a mano o con «Ejecutar ahora»? |
+| 7 | Las versiones guardadas de SURA (30 días) no tienen pantalla para restaurar | `sura_versiones` | ¿Se hace? |
+| 8 | HLM, Calidad: el monitoreo 1265 (09/12) tiene un nombre de asesor escrito en «ID/Llamada», y la cuenta del cliente lo ve en esa columna | Dato de la base; el campo es texto libre | ¿Se corrige ese dato (escritura en producción) y se valida que el campo no lleve letras? |
+| 9 | El supervisor de Aurora y HLM tiene permiso `supervisa_*` de 3 campañas que solo ve el administrador (CM2: Bivett y los 2 consultorios) | Permisos de su usuario | ¿Es a propósito? |
+| 10 | Un supervisor de una sola sede de HLM no puede calificar: los monitoreos se califican en el padre | `server/calidad-sedes.js` | ¿Hace falta ese caso? |
+| 11 | La réplica retirada de Aurora: algunas rutas de datos (`/monitoreos`, `/calidad/trafico/whatsapp`) aún responden al administrador si se escribe su nombre a mano. No sale en ninguna lista | Rutas de lectura | ¿Se cierran también? (sus datos se conservan por decisión) |
+| 12 | Errores por API acepta una asesora que no está en la lista (la pantalla usa un desplegable) | `POST /api/calidad/errores` | ¿Se valida contra la lista? |
+
+**Para Edwin:**
+
+| # | Qué pasa | Dónde |
+|---|---|---|
+| 13 | Inventario: en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, el código sale vacío en torres, monitores, teclados, mouse y diademas (en portátiles sale bien). En Malos también el serial de casi todos. Viene de su HTML | `public/gestion-humana/inventario-app.js` |
+| 14 | SURA, diciembre: «Ventas por día» da 186 de cumplimiento y «Agentes» 164, porque una cuenta por fecha y la otra por la base del mes. ¿Cuál manda? | Televentas |
+| 15 | MOBILIZE: Eficacia y FCR no cambian con el filtro de línea | `public/js/eficacia.js`, `public/js/encuesta.js` |
+| 16 | La pestaña Calidad del tablero abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla abren en la vieja) | `public/js/calidad-panel.js:73` |
+| 17 | Aurora, WhatsApp de diciembre: 0 abandonados en todos los días (noviembre tuvo 56). Es lo que responde Wolkvox | Confirmar con el reporte de Wolkvox |
+
+**Sin probar:** el editor de permisos de usuario, el contenido de los PDF (solo se vio que abren), el tema oscuro a 768 px, y las sedes de
+HLM en octubre y noviembre (la base no tiene datos de sede en esos meses).
+
 ## Talento humano, Indicadores de impacto (18/12/2026, v1.374.0)
 
 - **Para Jairo (confirmar):** «Primer empleo formal» cuenta a quien tiene marcada «PRIMER EMPLEO» **o** «PRIMER EMPLEO FORMAL» en la base

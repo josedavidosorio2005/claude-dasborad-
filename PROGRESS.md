@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.374.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.374.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Respaldos en S3 (v1.373.0, 17/12; decisión del usuario):** diarios 90 días y uno mensual 24 meses. `scripts/backup.js` sube el del día
   1 también a `db-backups-mensual/`. El permiso y la regla ya están en AWS (los puso el usuario el 17/12). Falta ver la
@@ -1364,3 +1364,4 @@ mismo orden):
 - Auditoría del 17/12: Escape cierra las listas de la pestaña Calidad; los datos de `skill_1` del WhatsApp de Aurora se guardan día por día, sin borrar el resto del mes (v1.373.5, 2026-12-17).
 - Aurora real: `tipificacion_whatsapp`, «Ejecutar ahora» que solo trae la Tipificación de WhatsApp (1 consulta), para recuperar diciembre con el OK del usuario (v1.373.6, 2026-12-17).
 - Talento humano: Indicadores de impacto desde las fichas y la base demográfica; 🌱 solo para lo que falta (v1.374.0, 2026-12-18).
+- Auditoría de funcionamiento, cierre: tiempos mm:ss sin «1:60» y lo pendiente de las 5 áreas en `docs/pendientes.md` (v1.374.1, 2026-12-18).

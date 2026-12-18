@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.374.1 — 18/12/2026
+
+- **Tableros › tiempos en minutos y segundos (AHT, ASA, ATA):** un tiempo como 119,6 segundos salía «1:60»; ahora sale «2:00». Pasaba en
+  todos los clientes, en «Ver datos» y en las gráficas.
+
 ## 1.374.0 — 18/12/2026
 
 - **Talento humano › Indicadores de impacto:** ahora se llenan solos con lo que ya está en las fichas. El número de hijos sale de la
