@@ -3,7 +3,7 @@
 // transaccion: o los dos o ninguno), la lista de errores del mes en una sub-pestaña con
 // scroll, y la pestaña que se actualiza sola. Asesoras, observaciones y planes INVENTADOS.
 'use strict';
-const { test } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +12,12 @@ const E = require('../../public/js/errores.js');
 
 const AURORA = 'CLINICA AURORA';
 const H = (t) => ({ Authorization: 'Bearer ' + t });
+
+// 18/12/2026 (auditoría #12): la asesora tiene que estar en la lista del formulario. Estas asesoras inventadas entran como
+// alias de la campaña durante la prueba (la lista los incluye) y se quitan al terminar.
+const ASESORAS_DE_LA_LISTA = ["Asesora Inventada A","Asesora Inventada B","Asesora Inventada C","Asesora Inventada D","Asesora Inventada E","X"];
+before(() => { const ins = db.prepare("INSERT OR IGNORE INTO alias_asesores (campana, alias, canonico, createdAt) VALUES (?, ?, ?, '2031-12-18')"); ASESORAS_DE_LA_LISTA.forEach((n) => ins.run('CLINICA AURORA', n, n)); });
+after(() => { const del = db.prepare("DELETE FROM alias_asesores WHERE campana = 'CLINICA AURORA' AND alias = ? AND createdAt = '2031-12-18'"); ASESORAS_DE_LA_LISTA.forEach((n) => del.run(n)); });
 const CLAVE = 'ClavePrueba1234';
 async function cuenta(rol, perms) {
   const admin = await tokenFor('admin', MASTER_PASSWORD);

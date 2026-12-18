@@ -27814,3 +27814,16 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Sin cambios** (diseño de Edwin, Fase 284): el cliente sigue leyendo la observación de cada error («Ver observación»). Desde
   la Fase 347, la observación puede traer documentos: queda por consultar si el cliente debe seguir viéndola.
 - **Pruebas:** `errores-cliente-sin-nombres-18dic.test.js` (3).
+
+## Errores: la asesora, de la lista (auditoría #12, v1.378.2, 18/12/2026, pedido del usuario)
+
+- **Hallazgo #12 de la auditoría**, confirmado en el código: `validar` (`server/errores.js`), que usan crear, editar y
+  «Guardar», solo revisaba que el nombre no estuviera vacío ni pasara de 120 caracteres. La pantalla usa un desplegable,
+  pero la API aceptaba cualquier nombre.
+- **Arreglo:** después de pasar a nombre real (`nombreReal`), la asesora tiene que estar en `asesorasDe`, la misma lista del
+  desplegable: alias, usuarios ASESOR de la campaña y las que ya tienen errores. Por eso un error viejo se sigue editando.
+  Sin distinguir mayúsculas ni espacios. Si no está, responde 400 «Elige una asesora de la lista» y no escribe nada (en
+  «Guardar», tampoco el plan).
+- **No cambia ninguna regla de Edwin.**
+- **Pruebas:** `errores-asesora-de-la-lista-18dic.test.js` (3). Las 4 pruebas viejas de Errores ponen sus asesoras
+  inventadas en la lista mientras corren.
