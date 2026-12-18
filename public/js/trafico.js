@@ -918,7 +918,7 @@ function _traficoAplicarFiltros(i){
 // trafico-whatsapp.js) porque su ASA/ATA puede ser de varias horas.
 function _traficoFmtTiempoMMSS(v){
   if(v===null||v===undefined) return '—';
-  var m=Math.floor(v/60), s=Math.round(v%60);
+  var t=Math.round(v), m=Math.floor(t/60), s=t%60; // auditoría 18/12: 119,58 s salía «1:60»; ahora «2:00»
   return m+':'+(s<10?'0':'')+s;
 }
 
