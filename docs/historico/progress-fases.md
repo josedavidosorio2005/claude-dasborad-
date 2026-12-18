@@ -27765,3 +27765,35 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   La fila del grupo, la de cada persona y «Mi malla» usan la misma función: en esa semana, las tres filas dan 26 h, 29 h y 26 h contra
   34,5 h. (Siguen sin cumplir porque el jueves 24 no tiene turno en la plantilla de esos grupos.)
 - Pruebas: `malla-festivo-7-5h-18dic.test.js` (6) y dos pruebas viejas ajustadas al texto nuevo.
+
+## Calidad: los líderes ven todos los monitoreos de su campaña, y resumen por mes (v1.378.0, 18/12/2026, decisión del usuario)
+
+- **Reporte de los líderes:** en Calidad no aparecían todos los monitoreos de MOBILIZE y CARTERA.
+- **Diagnóstico** (producción, solo lectura, con la sesión del usuario): no faltaba nada en la base.
+  - El Historial cuadra con la base:
+    - MOBILIZE 82: noviembre 54 (más 1 que se borró ese mismo mes) y diciembre 28;
+    - CARTERA 103: una carga masiva del 27/11 con 95, más 8 creados en diciembre.
+  - El administrador veía «1–10 de 82» y «1–10 de 103», sin errores de consola.
+  - La causa era la regla de la Fase 334: en el módulo, el rol CALIDAD y el SUPERVISOR solo veían lo que calificaron. Así:
+    - el supervisor veía 8 de 103 en CARTERA, porque los 95 de la carga masiva tienen un evaluador escrito a mano que no es
+      ningún usuario;
+    - las 3 personas de Calidad veían 0.
+  - Ni el #1233 ni el escape del 17/12 cambiaron la lista.
+- **Regla nueva:**
+  - `veTodaLaCampana` (`server/routes/calidad.js`, y `calVeTodaLaCampana` en `public/js/calidad.js`): el SUPERVISOR,
+    en las campañas de su «Supervisa», y CALIDAD, en sus campañas (`campana_X`), reciben todos los monitoreos en
+    `GET /monitoreos`, con o sin `vista=propios`. Fuera de eso, como antes (Fase 334).
+  - Solo lectura: `puedeEditarMonitoreo` y `puedeCambiarFecha` no cambian (quien calificó, con el tope de 10 al mes, Reportes
+    y el administrador). En lo ajeno no sale «Editar» y el servidor responde 403.
+  - El cumplimiento de metas sigue siendo «cada quien su meta» (`soloMetaPropia`, igual que la Fase 334).
+  - La tarjeta «Monitoreos totales» sigue con el total de la campaña y «Hechos por mí».
+- **Resumen por mes:** `GET /monitoreos/resumen` da por mes el total, la nota promedio (1 decimal) y cuántos hizo cada
+  evaluador (el nombre del usuario o, sin usuario, el evaluador escrito).
+  - Es para quien ve toda la campaña. Responde 403 al cliente, al asesor y al supervisor sin «Supervisa».
+  - Se muestra arriba de la pestaña Monitoreos y sigue el filtro de mes.
+  - Cuenta lo mismo que `/monitoreos/total`.
+- **Sin cambios:** asesores (solo los suyos), cliente (sin evaluador ni observaciones) y SURA (bloqueo de cédula y teléfono).
+  Los 95 de CARTERA no se tocaron.
+- **Pruebas:**
+  - nueva: `calidad-lideres-ven-todo-18dic.test.js` (7, por rol);
+  - ajustadas a la regla nueva: `fase254`, `fase329`, `fase334`, `fase342` y la matriz de acceso.

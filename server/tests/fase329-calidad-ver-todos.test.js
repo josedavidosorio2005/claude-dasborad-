@@ -40,11 +40,14 @@ before(async () => {
 // Fase 334 (pedido de Edwin): esta regla de la Fase 329 se reemplazo. El rol CALIDAD vuelve a
 // ver solo lo suyo; el supervisor recibe el consolidado sin ?vista=propios (dashboard) y solo lo
 // suyo con el (Modulo de Calidad). Detalle por rol en fase334-calidad-cada-quien.test.js.
-test('Fase 334: el evaluador A ya no ve los de B ni los del supervisor; el supervisor sigue con el consolidado del dashboard', async () => {
+// 18/12/2026 (decisión del usuario): CALIDAD, en su campaña, vuelve a ver los de todos (solo lectura); la Fase 334 lo había
+// cerrado. Nunca los de otra campaña.
+test('18/12: el evaluador A ve los de B y los del supervisor en su campaña; el supervisor sigue con el consolidado', async () => {
   const a = await ids(evA.token, 'MOBILIZE');
   assert.equal(a.status, 200);
-  assert.deepEqual(a.ids, [mA.id]);
-  assert.deepEqual((await ids(evB.token, 'MOBILIZE')).ids, [mB.id]);
+  for (const m of [mA, mB, mSup]) assert.ok(a.ids.includes(m.id));
+  assert.ok(!a.ids.includes(mOtra.id), 'nunca uno de otra campaña');
+  assert.ok((await ids(evB.token, 'MOBILIZE')).ids.includes(mA.id));
   const s = await ids(sup.token, 'MOBILIZE');
   for (const m of [mA, mB, mSup]) assert.ok(s.ids.includes(m.id), 'el supervisor, sin vista=propios, todo (dashboard)');
   assert.ok(!s.ids.includes(mOtra.id), 'nunca uno de otra campaña');

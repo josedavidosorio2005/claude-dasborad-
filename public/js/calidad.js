@@ -135,8 +135,20 @@ function calCodificacionesActivas(camp){
 // campana o mes. `mes` por defecto: el mes actual.
 // Fase 334: en el Modulo de Calidad, CALIDAD y SUPERVISOR ven solo lo que calificaron (el
 // administrador y los demas roles, todo como siempre). El servidor es el que filtra.
-function calVeSoloPropios(){
+// 18/12/2026 (decisión del usuario): el supervisor, en las campañas de su «Supervisa», y CALIDAD, en sus campañas, VEN
+// todos los monitoreos (solo lectura; editar sigue siendo de quien calificó). Fuera de esas campañas, solo lo suyo.
+// El servidor aplica la misma regla (veTodaLaCampana, routes/calidad.js).
+function calEsRolEvaluador(){
   return !isFullAdmin() && !!currentUser && (currentUser.rol==='CALIDAD' || currentUser.rol==='SUPERVISOR');
+}
+function calVeTodaLaCampana(camp){
+  camp = camp || _ccampana;
+  if(!calEsRolEvaluador() || !camp || !currentUser.perms) return false;
+  if(currentUser.rol==='CALIDAD') return currentUser.perms['campana_'+camp]===true;
+  return currentUser.perms['supervisa_'+camp]===true;
+}
+function calVeSoloPropios(camp){
+  return calEsRolEvaluador() && !calVeTodaLaCampana(camp);
 }
 // Lista de monitoreos del MODULO (la propia para CALIDAD/SUPERVISOR; el consolidado para los demas).
 function calMonModulo(camp){
@@ -160,11 +172,14 @@ async function loadCalData(camp, mes){
   // Fase 334: el Modulo de Calidad tiene su PROPIA lista (CALIDAD y SUPERVISOR: solo lo que
   // ellos calificaron, filtrado en el servidor). `d.monitoreos` sigue siendo el consolidado
   // que usa la pestaña Calidad del dashboard (no cambia).
-  if(calVeSoloPropios()){
+  if(calVeSoloPropios(camp)){
     try{ d.monitoreosModulo = (await apiRequest('GET','/monitoreos?'+q+'&vista=propios')) || []; }
     catch(e){ d.monitoreosModulo = d.monitoreosModulo || []; }
   } else d.monitoreosModulo = null;
   try{ d.totalCampana = await apiRequest('GET','/monitoreos/total?'+q); }catch(e){ d.totalCampana = null; }
+  // 18/12/2026: resumen por mes (solo para quien ve toda la campaña; a los demás el servidor responde 403).
+  d.resumen = null;
+  if(!calVeSoloPropios(camp)){ try{ d.resumen = await apiRequest('GET','/monitoreos/resumen?'+q); }catch(e){ d.resumen = null; } }
   try{
     var metas = (await apiRequest('GET','/metas?'+q)) || [];
     d.cronogramaRows = metas;
@@ -172,7 +187,7 @@ async function loadCalData(camp, mes){
     metas.forEach(function(r){ (d.cronogramaByMes[r.mes] = d.cronogramaByMes[r.mes] || []).push(r); });
   }catch(e){ d.cronogramaRows = d.cronogramaRows || []; }
   try{
-    var cu = await apiRequest('GET','/metas/cumplimiento?'+q+'&mes='+mes+(calVeSoloPropios()?'&vista=propios':'')); // Fase 334
+    var cu = await apiRequest('GET','/metas/cumplimiento?'+q+'&mes='+mes+(calEsRolEvaluador()?'&vista=propios':'')); // Fase 334: cada quien su meta (no cambia)
     d.cumplimiento[mes] = (cu && cu.lideres) || [];
   }catch(e){ d.cumplimiento[mes] = d.cumplimiento[mes] || []; }
   // 09/12/2026 (Edwin): la meta de nota por asesor (85 % por campaña si nadie la cambió; la puesta a mano gana).
@@ -655,10 +670,11 @@ function renderCalKpis(){
   // campaña, hechos por todos, y debajo «Hechos por mí: N»; promedio y críticos, sobre los propios.
   var tarjetaTotal = '<div class="aurora-kpi"><div class="kv">'+total+'</div><div class="kl">'+totalLabel+'</div></div>';
   var tc = (CAL_DB[_ccampana]||{}).totalCampana;
-  if(calVeSoloPropios() && tc){
+  if(calEsRolEvaluador() && tc){
     var tMes = _cmesFiltro ? ((tc.porMes||{})[_cmesFiltro] || { total: 0, propios: 0 }) : tc;
+    // 18/12/2026: quien ve toda la campaña ve la lista completa; «Hechos por mí» sale del conteo del servidor.
     tarjetaTotal = '<div class="aurora-kpi"><div class="kv">'+tMes.total+'</div><div class="kl">'+totalLabel+' · de toda la campaña</div>'+
-      '<div class="kl cal-kpi-mios">Hechos por mí: <b>'+total+'</b></div></div>';
+      '<div class="kl cal-kpi-mios">Hechos por mí: <b>'+(calVeSoloPropios() ? total : tMes.propios)+'</b></div></div>';
   }
   var html =
     tarjetaTotal+
@@ -688,6 +704,29 @@ function renderCalKpis(){
     }
   }
   document.getElementById('cal-kpis-strip').innerHTML = html;
+  renderCalResumenMes();
+}
+
+// 18/12/2026 (decisión del usuario): resumen por mes de la campaña: total, nota promedio y cuántos hizo cada evaluador.
+// Sigue el filtro de mes; cuadra con la tarjeta «Monitoreos totales» (las dos cuentan la base).
+function calResumenMesHtml(resumen, mes){
+  var filas = ((resumen && resumen.meses) || []).filter(function(x){ return !mes || x.mes===mes; });
+  var html = '<tr><th>Mes</th><th>Monitoreos</th><th>Nota promedio</th><th>Por evaluador</th></tr>';
+  if(!filas.length) return html + '<tr><td colspan="4" style="text-align:center;color:var(--c-text-muted)">Sin monitoreos'+(mes?' en este mes':'')+'</td></tr>';
+  filas.forEach(function(x){
+    var etiqueta = (typeof mesNombreLargo === 'function') ? mesNombreLargo(x.mes) : x.mes;
+    var prom = x.promedio===null || x.promedio===undefined ? '—' : String(x.promedio).replace('.', ',');
+    var ev = (x.porEvaluador||[]).map(function(e){ return esc(textoFormatoNombre(e.evaluador))+': <b>'+e.n+'</b>'; }).join(' · ');
+    html += '<tr><td>'+esc(etiqueta)+'</td><td class="peak">'+x.total+'</td><td>'+prom+'</td><td>'+ev+'</td></tr>';
+  });
+  return html;
+}
+function renderCalResumenMes(){
+  var card = document.getElementById('cal-resumen-card'), tabla = document.getElementById('cal-resumen-mes');
+  if(!card || !tabla) return;
+  var r = (CAL_DB[_ccampana]||{}).resumen;
+  card.classList.toggle('hidden', !r);
+  tabla.innerHTML = r ? calResumenMesHtml(r, _cmesFiltro) : '';
 }
 
 function renderCalConfig(){

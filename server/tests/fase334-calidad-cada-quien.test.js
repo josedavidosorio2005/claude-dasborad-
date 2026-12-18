@@ -45,11 +45,14 @@ test('ADMIN: todos los monitoreos de la campaña, con y sin vista=propios', asyn
   assert.deepEqual((await ids(admin, { vista: 'propios' })).ids, t.ids, 'el admin no se filtra');
 });
 
-test('CALIDAD: solo lo suyo, en el servidor, pida lo que pida', async () => {
-  assert.deepEqual((await ids(cal1.token)).ids, [m1.id]);
-  assert.deepEqual((await ids(cal1.token, { vista: 'propios' })).ids, [m1.id]);
-  assert.deepEqual((await ids(cal1.token, { mes })).ids, [m1.id]);
-  assert.deepEqual((await ids(cal2.token)).ids, [m2.id]);
+// 18/12/2026 (decisión del usuario): CALIDAD, en su campaña, ve TODOS los monitoreos (solo lectura). Reemplaza esta parte
+// de la Fase 334; ver calidad-lideres-ven-todo-18dic.test.js.
+test('CALIDAD: en su campaña ve todos, pida lo que pida', async () => {
+  const todos = (await ids(admin)).ids;
+  assert.deepEqual((await ids(cal1.token)).ids, todos);
+  assert.deepEqual((await ids(cal1.token, { vista: 'propios' })).ids, todos);
+  assert.deepEqual((await ids(cal2.token)).ids, todos);
+  for (const m of [m1, m2, mS, mA2]) assert.ok((await ids(cal1.token, { mes })).ids.includes(m.id));
 });
 
 test('SUPERVISOR: en el modulo (vista=propios) solo lo suyo; en el dashboard (sin vista) el consolidado', async () => {
@@ -97,7 +100,7 @@ test('pantalla: el modulo lee su propia lista; el dashboard sigue con el consoli
   const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', f), 'utf8');
   const cal = PUB('calidad.js');
   assert.ok(cal.includes("d.monitoreosModulo = (await apiRequest('GET','/monitoreos?'+q+'&vista=propios')) || [];"));
-  assert.ok(cal.includes("'<div class=\"kl cal-kpi-mios\">Hechos por mí: <b>'+total+'</b></div>"));
+  assert.ok(cal.includes("'<div class=\"kl cal-kpi-mios\">Hechos por mí: <b>'+(calVeSoloPropios() ? total : tMes.propios)+'</b></div>"));
   assert.ok(!/CAL_DB\[[^\]]+\][^\n]{0,30}\.monitoreos(?!Modulo)/.test(cal.replace(/d\.monitoreos(Modulo)? =[^\n]*/g, '').replace("return (d.monitoreosModulo !== null && d.monitoreosModulo !== undefined) ? d.monitoreosModulo : (d.monitoreos || []);", '')), 'el modulo no lee el consolidado directo');
   assert.ok(!/CAL_DB\[[^\]]+\][^\n]{0,30}\.monitoreos/.test(PUB('calidad-analisis.js')), 'Resumen y Detalle del modulo, con su lista');
   assert.ok(PUB('dashboard-generic.js').includes("var todos = (typeof CAL_DB!=='undefined' && CAL_DB[camp] && CAL_DB[camp].monitoreos) || [];"), 'dashboard: consolidado');
