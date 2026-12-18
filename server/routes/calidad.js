@@ -704,7 +704,23 @@ router.put(
 // que no baja las mayúsculas con tilde. @nombre llega ya como clave (claveDeEvaluador).
 const FILTRO_PROPIOS = ' AND (evaluadorUserId = @uid OR (evaluadorUserId IS NULL AND nombre_clave(evaluador) = @nombre))';
 const claveDeEvaluador = (actor) => enlace.claveNombre((actor && actor.nombre) || '');
-function soloPropios(req) {
+// 18/12/2026 (decisión del usuario, líderes de MOBILIZE y CARTERA): el supervisor, en las campañas de su «Supervisa», y el
+// rol CALIDAD, en sus campañas, VEN todos los monitoreos de la campaña (solo lectura: editar sigue siendo de quien
+// calificó, puedeEditarMonitoreo). Reemplaza para la lista la regla de la Fase 334; fuera de esas campañas, solo lo suyo.
+function veTodaLaCampana(actor, campana) {
+  if (!actor || !campana || esCampanaInterna(campana)) return false;
+  if (actor.rol === 'CALIDAD') return canEvaluateCampaign(actor, campana);
+  return actor.rol === 'SUPERVISOR' && !!actor.perms && actor.perms['supervisa_' + campana] === true;
+}
+function soloPropios(req, campana) {
+  const a = req.actor;
+  if (!a || isFullAdmin(a) || a.isMasterAdmin) return false;
+  if (veTodaLaCampana(a, campana)) return false;
+  if (a.rol === 'CALIDAD') return true;
+  return a.rol === 'SUPERVISOR' && req.query.vista === 'propios';
+}
+// Fase 334, sin cambios: en el cumplimiento de metas, CALIDAD y SUPERVISOR ven solo su propia meta.
+function soloMetaPropia(req) {
   const a = req.actor;
   if (!a || isFullAdmin(a) || a.isMasterAdmin) return false;
   if (a.rol === 'CALIDAD') return true;
@@ -733,6 +749,38 @@ router.get(
   })
 );
 
+// 18/12/2026 (decisión del usuario): resumen por mes de la campaña: total, nota promedio y cuántos hizo cada evaluador.
+// Lo ve quien ve toda la lista (administrador, Reportes, Gerencia, el supervisor con «Supervisa» y CALIDAD en su campaña);
+// nunca la cuenta del cliente (sin evaluadores) ni el asesor. Cuenta lo mismo que /monitoreos/total.
+router.get(
+  '/monitoreos/resumen',
+  requireActor,
+  validate(schemas.calidadQuery, 'query'),
+  wrap((req, res) => {
+    const { campana } = req.query;
+    const a = req.actor;
+    if (!campaignAccess(a, campana)) return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
+    if (privacidad.esCuentaCliente(a) || a.rol === 'ASESOR' || soloPropios({ actor: a, query: { vista: 'propios' } }, campana)) {
+      return res.status(403).json({ error: 'El resumen de la campaña es para quien ve todos sus monitoreos' });
+    }
+    const cond = calidadSedes.condicionMonitoreos(db, campana);
+    const filas = db.prepare(`SELECT m.mes, m.puntaje, COALESCE(NULLIF(TRIM(u.nombre), ''), NULLIF(TRIM(m.evaluador), ''), 'Sin evaluador') AS evaluador
+      FROM monitoreos m LEFT JOIN users u ON u.id = m.evaluadorUserId WHERE ` + cond.sql.replace(/(?<![@.\w])(campana|plantillaId)\b/g, 'm.$1')).all({ campana, ...cond.params });
+    const porMes = {};
+    filas.forEach((f) => {
+      const x = (porMes[f.mes] = porMes[f.mes] || { mes: f.mes, total: 0, suma: 0, conNota: 0, ev: {} });
+      x.total++;
+      if (f.puntaje != null && isFinite(Number(f.puntaje))) { x.suma += Number(f.puntaje); x.conNota++; }
+      x.ev[f.evaluador] = (x.ev[f.evaluador] || 0) + 1;
+    });
+    const meses = Object.values(porMes).sort((p, q) => (p.mes < q.mes ? 1 : -1)).map((x) => ({
+      mes: x.mes, total: x.total, promedio: x.conNota ? Math.round((x.suma / x.conNota) * 10) / 10 : null,
+      porEvaluador: Object.entries(x.ev).map(([evaluador, n]) => ({ evaluador, n })).sort((p, q) => q.n - p.n || p.evaluador.localeCompare(q.evaluador)),
+    }));
+    res.json({ campana, total: filas.length, meses });
+  })
+);
+
 router.get(
   '/monitoreos',
   requireActor,
@@ -748,7 +796,7 @@ router.get(
     // de la pestaña Calidad del dashboard, que sigue igual. El administrador ve todo. Lo suyo =
     // su users.id en evaluadorUserId (los viejos sin id, por el nombre del evaluador, Fase 254).
     // El asesor usa /monitoreos/mios y el cliente recibe la version sin evaluador ni observaciones.
-    const propios = soloPropios(req);
+    const propios = soloPropios(req, campana);
     const cond = calidadSedes.condicionMonitoreos(db, campana); // 17/12/2026: en una sede, los del padre con plantilla de esa sede
     const rows = db
       .prepare('SELECT * FROM monitoreos WHERE ' + cond.sql + (mes ? ' AND mes = @mes' : '') + (propios ? FILTRO_PROPIOS : '') + ' ORDER BY id DESC')
@@ -1403,7 +1451,7 @@ router.get(
       // Fase 287: la cuenta de cliente no recibe el nombre de los evaluadores.
       lideres: calc.lideresCumplimiento(monitoreos, cronograma, mes)
         // Fase 334: en el Modulo de Calidad, CALIDAD y SUPERVISOR ven solo su propia meta.
-        .filter((l) => !soloPropios(req) || String(l.liderId) === String(req.actor.id))
+        .filter((l) => !soloMetaPropia(req) || String(l.liderId) === String(req.actor.id))
         .map((l) => (privacidad.esCuentaCliente(req.actor) ? { ...l, liderNombre: '' } : l)),
     });
   })

@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.378.0 — 18/12/2026
+
+- **Calidad › los líderes ven todos los monitoreos de su campaña:** el supervisor (en las campañas que supervisa) y las
+  personas de Calidad (en sus campañas) ven en la lista y en el tablero todos los monitoreos, no solo los que calificaron.
+  Es solo para ver: editar y «Cambiar fecha» siguen siendo de quien lo calificó (hasta 10 al mes) y del administrador; en
+  los de otros no sale «Editar».
+- **Calidad › resumen de la campaña por mes:** en la pestaña Monitoreos, cada mes con el total de monitoreos, la nota
+  promedio y cuántos hizo cada evaluador. Cuadra con la tarjeta «Monitoreos totales».
+- Los asesores siguen viendo solo los suyos; el cliente y SURA no cambian.
+
 ## 1.377.0 — 18/12/2026
 
 - **Malla de turnos › horas de la semana con festivo (pedido de Edwin, confirmado por Jairo):**

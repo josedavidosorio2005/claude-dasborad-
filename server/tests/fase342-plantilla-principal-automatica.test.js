@@ -53,10 +53,11 @@ test('la regla no da campañas: sin acceso a la campaña, su principal no se hab
   assert.equal(auth.canUsePlantilla(actor, segundaMob, { campana: 'MOBILIZE', principal: 0 }), false);
 });
 
-test('no cambia que monitoreos ve cada rol: CALIDAD sigue viendo solo los suyos', async () => {
+// 18/12/2026 (decisión del usuario): CALIDAD, en su campaña, ve los de todos (solo lectura).
+test('no cambia que monitoreos ve cada rol: CALIDAD ve los de su campaña (18/12)', async () => {
   const a = await crear('cal342c', 'CALIDAD', { Calidad: true, campana_MOBILIZE: true, ['plantilla_' + prOrl]: true });
   const b = await crear('cal342d', 'CALIDAD', { Calidad: true, campana_MOBILIZE: true });
   const id = (await request(app).post('/api/monitoreos').set(H(a)).send(body({ observaciones: 'Ficticia 342' }))).body.id;
   const deB = (await request(app).get('/api/monitoreos?campana=MOBILIZE').set(H(b))).body;
-  assert.ok(Array.isArray(deB) && !deB.some((m) => m.id === id), 'otro CALIDAD no lo ve (Fase 334)');
+  assert.ok(Array.isArray(deB) && deB.some((m) => m.id === id), 'otro CALIDAD de la campaña lo ve (18/12; antes, Fase 334, no)');
 });

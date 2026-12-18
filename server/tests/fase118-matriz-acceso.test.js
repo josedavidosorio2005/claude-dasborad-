@@ -195,6 +195,7 @@ declarar(['POST /monitoreos/mios/abierto'], 'open'); // Fase 357 (C): solo regis
 declarar(['GET /calidad/vistos'], 'skip'); // Fase 357 (C): ADMIN, o REPORTES/SUPERVISOR con acceso a la campaña -- probado en fase357c-vistos.test.js
 declarar(['GET /monitoreos'], 'scopedRead');
 declarar(['GET /monitoreos/total'], 'scopedRead'); // Fase 334: solo conteos (total de la campaña y los propios)
+declarar(['GET /monitoreos/resumen'], 'skip'); // 18/12/2026: más estricta que scopedRead (403 al cliente, al asesor y a quien no ve toda la campaña); probada rol por rol en calidad-lideres-ven-todo-18dic.test.js
 declarar(['POST /monitoreos'], 'calidadEval');
 declarar(['POST /monitoreos/bulk'], 'calidadEval');
 declarar(['PUT /monitoreos/:id', 'DELETE /monitoreos/:id'], 'calidadManage');
