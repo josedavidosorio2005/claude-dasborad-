@@ -268,7 +268,17 @@ function esCampanaInterna(campana) {
   return require('./clientes-registro').esCampanaInterna(db, campana);
 }
 
+// Auditoría del 18/12/2026 (#11, pedido del usuario): una campaña retirada (`activo = 0`, hoy la réplica «CLINICA AURORA
+// PRUEBAS API») ya no salía en ninguna lista y su tablero no se abría (clienteAccess), pero sus rutas de datos (/monitoreos,
+// /calidad/trafico/whatsapp…) seguían respondiendo al administrador si escribía su nombre a mano. Ahora nadie lee ni escribe
+// en ella por estas funciones, tampoco el administrador. NO borra nada: sus datos se quedan; volver a mostrarla
+// (`activo = 1`) la abre de nuevo. Wolkvox y el Historial no usan estas funciones.
+function campanaRetirada(campana) {
+  return require('./clientes-registro').esCampanaRetirada(db, campana);
+}
+
 function campaignAccess(actor, campana) {
+  if (campanaRetirada(campana)) return false;
   if (isFullAdmin(actor)) return true;
   if (!actor || !actor.perms) return false;
   if (esCampanaInterna(campana)) return false; // Fase W1
@@ -278,6 +288,7 @@ function campaignAccess(actor, campana) {
 // Puede CREAR monitoreos nuevos en una campana (rol CALIDAD o SUPERVISOR con
 // acceso a esa campana). Equivale a calCurrentPerm().
 function canEvaluateCampaign(actor, campana) {
+  if (campanaRetirada(campana)) return false; // auditoría 18/12 (#11)
   if (isFullAdmin(actor)) return true;
   if (!actor || (actor.rol !== 'CALIDAD' && actor.rol !== 'SUPERVISOR')) return false;
   if (esCampanaInterna(campana)) return false; // Fase W1
@@ -298,6 +309,7 @@ function puedeVerTelefono(actor) {
 }
 
 function canVerCalidadEncuestas(actor, campana) {
+  if (campanaRetirada(campana)) return false; // auditoría 18/12 (#11)
   if (isFullAdmin(actor)) return true;
   if (!actor || !actor.perms || actor.rol === 'ASESOR' || actor.rol === 'CLIENTES_DASH') return false;
   if (esCampanaInterna(campana)) return false; // Fase W1
@@ -328,6 +340,7 @@ function canUsePlantilla(actor, plantillaId, plantilla) {
 // Puede EDITAR / ELIMINAR un monitoreo ya guardado: solo rol REPORTES con acceso
 // a la campana, o el administrador. Equivale a calCanManageMonitoreos().
 function canManageMonitoreos(actor, campana) {
+  if (campanaRetirada(campana)) return false; // auditoría 18/12 (#11)
   if (isFullAdmin(actor)) return true;
   if (!actor || actor.rol !== 'REPORTES') return false;
   if (esCampanaInterna(campana)) return false; // Fase W1
@@ -370,6 +383,7 @@ function supervisorPuedeCargarEn(actor, campana) {
 // Crear/borrar usuarios, contrasenas, campanas, umbrales, plantillas de Calidad y
 // la configuracion de tableros siguen siendo solo del administrador.
 function canLoadCampaign(actor, campana) {
+  if (campanaRetirada(campana)) return false; // auditoría 18/12 (#11)
   if (isFullAdmin(actor)) return true;
   // Fase 354b: el padre de un cliente con sedes («Datos anteriores») es de solo lectura para todos menos el administrador.
   if (require('./clientes-registro').tieneSedes(db, campana)) return false;

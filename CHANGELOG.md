@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.378.3 — 18/12/2026
+
+- **Réplica retirada de Clínica Aurora («PRUEBAS API»):** ya no se pueden leer sus datos ni escribir en ella escribiendo su
+  nombre a mano, tampoco el administrador. Ya no salía en ninguna lista y su tablero no se abría. No se borró nada: sus
+  datos siguen guardados.
+
 ## 1.378.2 — 18/12/2026
 
 - **Clínica Aurora › Errores:** un error solo se puede registrar o corregir con una asesora de la lista del formulario (la

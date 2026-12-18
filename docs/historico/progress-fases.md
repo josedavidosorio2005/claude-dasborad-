@@ -27827,3 +27827,16 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **No cambia ninguna regla de Edwin.**
 - **Pruebas:** `errores-asesora-de-la-lista-18dic.test.js` (3). Las 7 pruebas viejas que registran errores ponen sus asesoras
   inventadas en la lista mientras corren.
+
+## Réplica retirada: rutas de datos cerradas (auditoría #11, v1.378.3, 18/12/2026, pedido del usuario)
+
+- **Hallazgo #11 de la auditoría**, confirmado en el código y en producción (lectura del 18/12, solo GET, sesión del
+  administrador): «CLINICA AURORA PRUEBAS API» (`activo = 0` desde el 04/12) ya no salía en ninguna lista y su tablero
+  respondía 403 (`clienteAccess`). Pero `campaignAccess` y las demás funciones de acceso de `server/auth.js` dejaban
+  pasar al administrador antes de mirar el retiro: `/calidad/trafico/whatsapp` le devolvía 518 filas y `/monitoreos` 200.
+- **Arreglo:** `campanaRetirada` va primero en `campaignAccess`, `canEvaluateCampaign`, `canVerCalidadEncuestas`,
+  `canManageMonitoreos` y `canLoadCampaign`, también para el administrador, como ya hacía `clienteAccess`.
+  - Wolkvox (su panel ya respondía 404) y el Historial no usan estas funciones: no cambian.
+  - **No se borra nada.** Volver a mostrarla sigue siendo `activo = 1`, y con eso vuelve a abrir.
+- **No es una regla de Edwin:** termina de aplicar el retiro que decidió el usuario el 04/12.
+- **Pruebas:** `retiro-rutas-datos-18dic.test.js` (3). Suite completa en local: 4514 pasan y 0 fallan.
