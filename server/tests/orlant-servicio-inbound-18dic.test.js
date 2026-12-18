@@ -177,4 +177,7 @@ test('pantalla: «Servicio Inbound» después de Tráfico Inbound, con las 8 fil
   assert.deepEqual(nombres(wa).slice(0, 2), ['Número de chats', 'Volumen informativo atendido por asesor']);
   assert.deepEqual(valores(wa), ['9', '4', '0,0 %', '—', '—', 'No disponible', 'No aplica', 'No aplica']);
   assert.equal((wa.match(/Solo llamadas/g) || []).length, 2, 'abandono y enrutamiento del IVR, solo llamadas');
+  const JS = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'js', 'orlant-nuevo.js'), 'utf8');
+  assert.ok(JS.includes("'<p class=\"on-nota\">La tasa de transferencia es aproximada, según la tipificación del asesor (' +"), 'la nota bien redactada (v1.380.1)');
+  assert.ok(!JS.includes('La tasa de transferencia es \' + _onEsc(ON_SI_APROX'), 'sin «es aproximado · según»');
 });

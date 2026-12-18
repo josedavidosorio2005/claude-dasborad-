@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.380.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.380.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Respaldos en S3 (v1.373.0, 17/12; decisión del usuario):** diarios 90 días y uno mensual 24 meses. `scripts/backup.js` sube el del día
   1 también a `db-backups-mensual/`. El permiso y la regla ya están en AWS (los puso el usuario el 17/12). Falta ver la
@@ -1375,3 +1375,4 @@ mismo orden):
 - Réplica retirada de Aurora: sus rutas de datos quedan cerradas también para el administrador (auditoría #11, v1.378.3, 2026-12-18).
 - ORLANT nuevo › «Servicio Inbound»: aproximados por tipificación; contención y recontacto «Pendiente»; recontacto en 24 h calculado solo con conteos (v1.379.0, 2026-12-18).
 - ORLANT nuevo › «Servicio Inbound» con la definición de Jhojan: IVR desde diagram_1 (solo conteos), contención y recontacto «No aplica», mal enrutadas «No disponible»; recontacto apagado (v1.380.0, 2026-12-18).
+- ORLANT nuevo › «Servicio Inbound»: redacción de la nota de la tasa de transferencia (v1.380.1, 2026-12-18).
