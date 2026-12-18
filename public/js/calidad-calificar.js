@@ -172,7 +172,7 @@ function cc2Render() {
         '<div><span class="cc2-pill cc2-na" id="cc2-pill">Sin calificar</span></div>' +
         '<div class="cc2-prog" id="cc2-prog"></div>' +
         '<div class="cc2-ded" id="cc2-ded" hidden></div>' +
-        '<div class="cc2-editando" id="cc2-editando"' + (_cc2.editId ? '' : ' hidden') + '>Editando un monitoreo guardado</div>' +
+        '<div class="cc2-editando" id="cc2-editando"' + (_cc2.editId ? '' : ' hidden') + '>Editando un monitoreo guardado' + cc2EdicionesTexto() + '</div>' +
         '<div class="cc2-actions"><button type="button" class="btn-primary" id="cc2-guardar" onclick="cc2Guardar()">' + (_cc2.editId ? 'Actualizar monitoreo' : 'Guardar monitoreo') + '</button>' +
           '<button type="button" class="btn-cancel" onclick="cc2Limpiar()">Limpiar</button></div>' +
         '<p class="cc2-note">Para guardar debes calificar los <b>' + p.items.length + ' ítems</b>' + (b.detalle.some(function (c) { return c.k === 'observaciones'; }) ? ' y escribir las observaciones' : '') + '.</p>' +
@@ -386,7 +386,7 @@ async function cc2Guardar() {
 function cc2Limpiar() {
   if (typeof svBorradorBorrar === 'function') svBorradorBorrar(); // Fase CAL1: «Limpiar» descarta el borrador
   var salirEdicion = !!_cc2.editId;
-  _cc2.answers = {}; _cc2.editId = null;
+  _cc2.answers = {}; _cc2.editId = null; _cc2.ediciones = null;
   if (salirEdicion) _calPlantillaElegida[_ccampana] = null;
   cc2Sync();
 }
@@ -427,10 +427,16 @@ function cc2Editar(m) {
 }
 
 // Puede editar este monitoreo desde la lista (el servidor vuelve a revisar).
+// Ticket #7 (Edwin, 17/12/2026): también el supervisor que lo calificó; solo los suyos y con tope al mes (lo cuenta el servidor).
 function cc2PuedeEditar(m) {
   if (calCanManageMonitoreos()) return true;
   var p = CAL_PLANTILLAS_TODAS.find(function (x) { return x.id === m.plantillaId; });
-  return !!(p && p.campos && currentUser && currentUser.rol === 'CALIDAD' && m.evaluadorUserId === currentUser.id);
+  return !!(p && p.campos && currentUser && (currentUser.rol === 'CALIDAD' || currentUser.rol === 'SUPERVISOR') && m.evaluadorUserId === currentUser.id);
+}
+// Ticket #7: el contador de ediciones del mes de quien lo calificó, en la franja «Editando un monitoreo guardado».
+function cc2EdicionesTexto() {
+  var e = _cc2.editId && _cc2.ediciones;
+  return e ? ' · Ediciones de este mes: ' + e.usadas + ' de ' + e.maximo : '';
 }
 
 // Fase 340: lo que antes hacia el formulario viejo (calidad.js), ahora con el unico formulario.

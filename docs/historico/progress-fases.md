@@ -27722,3 +27722,19 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   nombres sin pasar por `ocultaAsesores`. Este último va «por consultar»: la pestaña Errores (Fase 284) se hizo con el modelo de Edwin por
   asesora y solo dice que el cliente «solo ve»; la regla de seudónimos es posterior.
 - **Lo que falta, por consultar y para Edwin:** `docs/pendientes.md`, «Auditoría de funcionamiento del 17–18/12/2026».
+
+## Calidad: editar los propios monitoreos, máximo 10 al mes (ticket #7, v1.376.0, 18/12/2026, pedido de Edwin del 17/12)
+
+- **Regla:** quien calificó un monitoreo (rol CALIDAD o SUPERVISOR, con la campaña asignada y una plantilla con campos) puede editar
+  **solo los suyos**, hasta **10 ediciones al mes** (mes de Colombia). Reportes de la campaña y el administrador siguen sin tope y su
+  edición no cuenta. «Cambiar fecha» no cuenta como edición.
+- **Servidor** (`server/routes/calidad.js`): tabla `calidad_ediciones` (solo se agregan filas; `CREATE TABLE IF NOT EXISTS`).
+  El tope se revisa antes de validar y otra vez dentro de la transacción del guardado (dos ediciones a la vez no lo pasan). Un intento
+  rechazado (otro dueño, tope, cédula en SURA) no cuenta. `GET /monitoreos/ediciones-mes` da el contador propio (`{mes, usadas, maximo}`).
+- **Historial:** `MONITOREO_EDIT` dice «Monitoreo N · Puntaje · edición x de 10 del mes» y lo que cambió con antes → después (nota,
+  clasificación, fecha, codificación, canal, asesor, ID de la llamada y cada ítem por su texto). Observaciones, teléfono y los demás
+  campos libres solo dicen «cambió», sin su contenido.
+- **Pantalla:** el botón «Editar» también para el supervisor que lo calificó; la franja «Editando un monitoreo guardado» muestra
+  «Ediciones de este mes: x de 10»; con 10 no abre el formulario y lo explica.
+- **SURA:** la revisión de cédula y teléfono no cambia.
+- Pruebas: `calidad-editar-propios-18dic.test.js` (6, datos inventados) y la matriz de acceso (ruta nueva declarada).

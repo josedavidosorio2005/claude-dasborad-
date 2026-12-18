@@ -119,6 +119,16 @@ CREATE TABLE IF NOT EXISTS calidad_plantillas (
 -- valida el valor contra esta lista (ver validation.js/routes/calidad.js).
 -- Nunca se borra una fila (romperia monitoreos viejos que la usan como
 -- texto): solo se desactiva/reactiva con activo 0/1.
+-- Ticket #7 (Edwin, 17/12/2026): ediciones de un monitoreo guardado hechas por quien lo calificó (no el admin ni Reportes),
+-- para el tope de 10 al mes por evaluadora (mes de Colombia). Solo se agregan filas; el antes y el después van al Historial.
+CREATE TABLE IF NOT EXISTS calidad_ediciones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  userId INTEGER NOT NULL,
+  monitoreoId INTEGER NOT NULL,
+  mes TEXT NOT NULL,
+  ts INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_calidad_ediciones_user_mes ON calidad_ediciones(userId, mes);
 CREATE TABLE IF NOT EXISTS calidad_codificaciones (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   campana TEXT NOT NULL,
