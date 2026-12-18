@@ -27797,3 +27797,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Pruebas:**
   - nueva: `calidad-lideres-ven-todo-18dic.test.js` (7, por rol);
   - ajustadas a la regla nueva: `fase254`, `fase329`, `fase334`, `fase342` y la matriz de acceso.
+
+## Aurora › Errores sin nombres para el cliente (auditoría #1, v1.378.1, 18/12/2026, pedido del usuario)
+
+- **Hallazgo #1 de la auditoría del 18/12**, confirmado en el código: `GET /calidad/errores` devolvía tal cual a la cuenta
+  del cliente:
+  - las asesoras (`porAsesor[].asesor` y cada registro);
+  - quien registró o editó (`creadoPorNombre`, `editadoPorNombre`);
+  - quien actualizó el plan (`actualizadoPorNombre`).
+  Aurora oculta los nombres al cliente (Fase 287) y `errores` no está en sus excepciones (`asesorVisibleClienteModulos`, solo
+  Agendas, Fase 317). La pestaña (Fase 284) era anterior a esa regla.
+- **Arreglo** (`resumenPara`, `server/routes/errores.js`), solo para la cuenta del cliente:
+  - las asesoras salen «Asesor N» (`seudonimos`, como en Calidad) cuando la campaña las oculta;
+  - quien registró, editó o actualizó el plan sale «InConexión» siempre (Calidad tampoco le da el evaluador).
+  Las cantidades, el orden y el plan no cambian. La pantalla no cambia.
+- **Sin cambios** (diseño de Edwin, Fase 284): el cliente sigue leyendo la observación de cada error («Ver observación»). Desde
+  la Fase 347, la observación puede traer documentos: queda por consultar si el cliente debe seguir viéndola.
+- **Pruebas:** `errores-cliente-sin-nombres-18dic.test.js` (3).
