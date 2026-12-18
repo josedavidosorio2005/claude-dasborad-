@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.376.0 — 18/12/2026
+
+- **Calidad › editar un monitoreo guardado (ticket #7):** quien calificó un monitoreo (Calidad o supervisor) puede corregirlo, solo
+  los suyos y hasta **10 ediciones al mes**. Al editar se ve «Ediciones de este mes: x de 10»; al llegar a 10 avisa que lo pida a
+  Reportes o al administrador (ellos no tienen tope). El Historial guarda qué cambió: nota, clasificación, fecha, ítems (antes → después);
+  de las observaciones y el teléfono solo dice que cambiaron. En SURA sigue sin poder escribirse cédula ni teléfono.
+
 ## 1.375.1 — 18/12/2026
 
 - **Tableros › tiempos en minutos y segundos (AHT, ASA, ATA):** un tiempo como 119,6 segundos salía «1:60»; ahora sale «2:00». Pasaba en

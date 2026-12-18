@@ -474,11 +474,20 @@ function calFechaHoyLocal(){
 function calSetFechaEvaluadorAuto(){ /* Fase 340: el formulario comun pone hoy y el evaluador al dibujarse */ }
 
 // Editar un monitoreo guardado: siempre en el formulario comun (quien puede, lo decide el servidor).
-function editarMonitoreo(id){
+// Ticket #7 (Edwin, 17/12/2026): quien lo calificó tiene un tope de ediciones al mes; se muestra el contador y, si ya llegó,
+// no abre el formulario (el servidor lo revisa igual al guardar).
+async function editarMonitoreo(id){
   var m = calMonModulo(_ccampana).find(function(x){ return x.id===id; });
   if(!m){ showToast('Monitoreo no encontrado'); return; }
   if(!(typeof cc2PuedeEditar==='function' && cc2PuedeEditar(m))){ showToast('Solo quien lo calificó, el rol Reportes o el Administrador pueden editar un monitoreo guardado'); return; }
-  if(!cc2Editar(m)) showToast('No se encontró la plantilla de este monitoreo');
+  var ed = null;
+  if(!calCanManageMonitoreos()){
+    try{ ed = await apiRequest('GET','/monitoreos/ediciones-mes'); }catch(e){ ed = null; }
+    if(ed && ed.usadas >= ed.maximo){ showToast('Ya usaste las '+ed.maximo+' ediciones de monitoreos de este mes. Si hay que corregir otro, pídeselo al rol Reportes o al administrador.', 'error'); return; }
+  }
+  _cc2.ediciones = ed;
+  if(!cc2Editar(m)){ _cc2.ediciones = null; showToast('No se encontró la plantilla de este monitoreo'); return; }
+  var b = document.getElementById('cc2-editando'); if(b) b.textContent = 'Editando un monitoreo guardado' + cc2EdicionesTexto();
 }
 
 async function calMonitoreosDelete(id){

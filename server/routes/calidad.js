@@ -304,11 +304,34 @@ function reglasDePlantilla(plantilla, answers, extrasBody) {
 // Fase 252: ademas de Reportes/Administrador, la persona de CALIDAD puede
 // editar los monitoreos que ella misma califico (regla del HTML de Edwin),
 // solo con las plantillas nuevas (con campos propios); ORLANT y las viejas, igual que antes.
+// Ticket #7 (Edwin, 17/12/2026): también el SUPERVISOR que lo calificó, solo los suyos, con un tope de ediciones al mes
+// (esEdicionDeEvaluador / MAX_EDICIONES_MES). Reportes y el administrador, sin tope.
 function puedeEditarMonitoreo(actor, row) {
   if (canManageMonitoreos(actor, row.campana)) return true;
   const pl = getPlantillaRow(row.campana, row.plantillaId, true);
   if (!pl || !pl.campos) return false;
-  return !!actor && actor.rol === 'CALIDAD' && actor.id != null && row.evaluadorUserId === actor.id && canEvaluateCampaign(actor, row.campana);
+  return !!actor && (actor.rol === 'CALIDAD' || actor.rol === 'SUPERVISOR') && !actor.isMasterAdmin && actor.id != null &&
+    row.evaluadorUserId === actor.id && canEvaluateCampaign(actor, row.campana);
+}
+const MAX_EDICIONES_MES = 10;
+const mesColombia = () => require('../fecha-limites').fechaLimitesHoyColombia().slice(0, 7);
+const edicionesDelMes = (userId, mes) => db.prepare('SELECT COUNT(*) AS n FROM calidad_ediciones WHERE userId = ? AND mes = ?').get(userId, mes).n;
+// Edición con tope: la de quien lo calificó; la del administrador o Reportes de la campaña no cuenta.
+const esEdicionDeEvaluador = (actor, row) => !canManageMonitoreos(actor, row.campana);
+// El antes y el después para el Historial. Los textos libres y el teléfono solo dicen que cambiaron (el Historial no guarda
+// datos de pacientes ni observaciones).
+function cambiosMonitoreo(antes, despues, items) {
+  const out = [], corto = (s) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 59) + '…' : s; };
+  const v = (x) => (x == null || x === '' ? '—' : corto(x));
+  [['puntaje', 'Nota'], ['clasificacion', 'Clasificación'], ['fecha', 'Fecha'], ['codificacion', 'Codificación'], ['canalAuditado', 'Canal auditado'],
+    ['asesor', 'Asesor'], ['idLlamada', 'ID de la llamada']].forEach(([k, n]) => { if (String(antes[k] ?? '') !== String(despues[k] ?? '')) out.push(`${n}: ${v(antes[k])} → ${v(despues[k])}`); });
+  const ra = JSON.parse(antes.answers || '{}'), rd = JSON.parse(despues.answers || '{}');
+  (items || []).forEach((it) => { if (String(ra[it.n] ?? '') !== String(rd[it.n] ?? '')) out.push(`Ítem «${corto(it.label || 'Ítem ' + it.n)}»: ${v(ra[it.n])} → ${v(rd[it.n])}`); });
+  if (String(antes.telefono ?? '') !== String(despues.telefono ?? '')) out.push('Teléfono: cambió');
+  if (String(antes.observaciones ?? '') !== String(despues.observaciones ?? '')) out.push('Observaciones: cambió el texto');
+  const ea = JSON.parse(antes.extras || '{}'), ed = JSON.parse(despues.extras || '{}');
+  [...new Set([...Object.keys(ea), ...Object.keys(ed)])].forEach((k) => { if (JSON.stringify(ea[k] ?? '') !== JSON.stringify(ed[k] ?? '')) out.push(`Campo «${corto(k)}»: cambió`); });
+  return out;
 }
 
 function esDelAsesor(actor, row) {
@@ -1050,6 +1073,12 @@ router.post(
   })
 );
 
+// Ticket #7: cuántas ediciones de monitoreos lleva quien califica este mes (el contador de la pantalla).
+router.get('/monitoreos/ediciones-mes', requireActor, wrap((req, res) => {
+  const mes = mesColombia();
+  res.json({ mes, usadas: req.actor.id != null ? edicionesDelMes(req.actor.id, mes) : 0, maximo: MAX_EDICIONES_MES });
+}));
+
 router.put(
   '/monitoreos/:id',
   requireActor,
@@ -1062,6 +1091,11 @@ router.put(
       return res
         .status(403)
         .json({ error: 'Solo quien lo calificó, el rol Reportes o el Administrador pueden editar un monitoreo guardado' });
+    }
+    // Ticket #7: quien lo calificó tiene un tope de ediciones al mes (mes de Colombia); se revisa antes de validar nada más.
+    const conTope = esEdicionDeEvaluador(req.actor, row), mesEd = mesColombia();
+    if (conTope && edicionesDelMes(req.actor.id, mesEd) >= MAX_EDICIONES_MES) {
+      return res.status(403).json({ error: `Ya usaste las ${MAX_EDICIONES_MES} ediciones de monitoreos de este mes. Si hay que corregir otro, pídeselo al rol Reportes o al administrador.`, ediciones: { mes: mesEd, usadas: MAX_EDICIONES_MES, maximo: MAX_EDICIONES_MES } });
     }
     const b = req.body;
     const plantillaEdit = getPlantillaRow(row.campana, row.plantillaId, true); // Fase 237: la del monitoreo (Fase 252: aunque ya tenga version nueva)
@@ -1106,6 +1140,13 @@ router.put(
       const errPacienteEd = textoMonitoreoConDatoPaciente(b.observaciones === undefined ? '' : textoSiCambia(b.observaciones, row.observaciones), extrasNuevos);
       if (errPacienteEd) return res.status(400).json({ error: errPacienteEd });
     }
+    let usadas = null;
+    try { db.transaction(() => {
+    if (conTope) { // dentro de la transacción: dos ediciones a la vez no pasan el tope
+      if (edicionesDelMes(req.actor.id, mesEd) >= MAX_EDICIONES_MES) throw Object.assign(new Error('tope'), { tope: true });
+      db.prepare('INSERT INTO calidad_ediciones (userId, monitoreoId, mes, ts) VALUES (?,?,?,?)').run(req.actor.id, row.id, mesEd, Date.now());
+      usadas = edicionesDelMes(req.actor.id, mesEd);
+    }
     db.prepare(
       `UPDATE monitoreos SET
          asesor=?, asesorUserId=?, fecha=?, mes=?, canal=?, canalAuditado=?, idLlamada=?, telefono=?, codificacion=?,
@@ -1133,9 +1174,18 @@ router.put(
       reglas.extras,
       row.id
     );
+    })(); } catch (e) {
+      if (!e.tope) throw e;
+      return res.status(403).json({ error: `Ya usaste las ${MAX_EDICIONES_MES} ediciones de monitoreos de este mes. Si hay que corregir otro, pídeselo al rol Reportes o al administrador.`, ediciones: { mes: mesEd, usadas: MAX_EDICIONES_MES, maximo: MAX_EDICIONES_MES } });
+    }
     const updated = db.prepare('SELECT * FROM monitoreos WHERE id = ?').get(row.id);
-    logCalEvent('MONITOREO_EDIT', updated.asesor, row.campana, req.actor, `Puntaje: ${score.puntaje}` + (fecha !== row.fecha ? ` · fecha ${row.fecha} → ${fecha}` : '')); // Fase 337
-    res.json(monitoreoPara(req.actor, updated));
+    // Ticket #7: el antes y el después de lo que cambió (Fase 337: la fecha ya iba aquí).
+    const cambios = cambiosMonitoreo(row, updated, plantilla.items);
+    logCalEvent('MONITOREO_EDIT', updated.asesor, row.campana, req.actor, `Monitoreo ${row.id} · Puntaje: ${score.puntaje}` +
+      (conTope ? ` · edición ${usadas} de ${MAX_EDICIONES_MES} del mes (quien lo calificó)` : '') + (cambios.length ? ' · ' + cambios.join(' · ') : ' · sin cambios'));
+    const out = monitoreoPara(req.actor, updated);
+    if (conTope) out.ediciones = { mes: mesEd, usadas, maximo: MAX_EDICIONES_MES };
+    res.json(out);
   })
 );
 
