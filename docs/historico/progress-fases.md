@@ -27840,3 +27840,29 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - **No se borra nada.** Volver a mostrarla sigue siendo `activo = 1`, y con eso vuelve a abrir.
 - **No es una regla de Edwin:** termina de aplicar el retiro que decidió el usuario el 04/12.
 - **Pruebas:** `retiro-rutas-datos-18dic.test.js` (3). Suite completa en local: 4514 pasan y 0 fallan.
+
+## ORLANT nuevo › «Servicio Inbound» y recontacto en 24 h (v1.379.0, 18/12/2026, pedido y autorización escrita del usuario)
+
+- **Pedido:** para el lunes 21/12, una sección «Servicio Inbound» en el ORLANT nuevo con indicadores aproximados
+  (informativo, transferencias, mal enrutadas); contención y recontacto como «Pendiente» hasta que Jhojan los defina, y,
+  si los datos alcanzan, calculados pero ocultos tras una bandera. Plan: `docs/plan-orlant-servicio-inbound.md`.
+- **Sondeo de `diagram_1` (OK escrito del usuario, 1 consulta):** ORLANT, 17/12/2026, por «Probar» (solo columnas y número
+  de filas, sin guardar). Wolkvox respondió 200 con 546 filas; campos `ani`, `cod_opc_menu`, `conn_id`, `customer_id`,
+  `date`, `dn_transfer`, `result`, `rp_id`, `rp_name`, `time`. Para calcular la contención habría que leer los valores
+  de `result` y `dn_transfer` (no se vieron ni se guardan) y saber qué cuenta como «resuelta en el IVR»: queda «Pendiente».
+- **Recontacto en 24 h (OK escrito del usuario):** `server/wolkvox-recontacto.js`, desde la MISMA descarga de `cdr_1` del
+  ORLANT real (`recontactoCdr`, solo ese destino; sin consultas nuevas). El teléfono se usa en memoria, solo dentro de
+  `contar`; se guardan solo conteos por día en `wolkvox_recontacto_diario` (llamadas de entrada con teléfono,
+  recontactos, sin teléfono y si estaban las 24 h anteriores). Nunca el número, una huella ni un log. La corrida de las
+  7:00 baja un día: sus recontactos solo miran ese día (`ventanaCompleta = 0`); «Ejecutar ahora» por meses cubre del
+  segundo día en adelante.
+- **Bandera:** `BANDERAS.recontacto` (`server/orlant-nuevo.js`) arranca en `false`: `datos` no trae el recontacto y la
+  tarjeta dice «Pendiente». Encenderla es un cambio de código con PR cuando Jhojan lo defina.
+- **Pantalla:** sección «Servicio Inbound» después de «Tráfico Inbound», mismos canales y filtros. Informativo =
+  códigos INFORMACION…; transferencias = TRANSFERENCIA_AGENTE; mal enrutadas = TELEFONO_EQUIVOCADO, LLAMADA_MUDA y
+  PACIENTE_CUELGA_LA_LLAMADA, sobre los contactos de entrada tipificados (CDR de llamadas o de WhatsApp). Cada tarjeta
+  dice «(aprox.)» y la nota lo explica. El abandono en cola sigue en «Tráfico inbound».
+- **Pruebas:** `orlant-servicio-inbound-18dic.test.js` (6): el conteo, solo el ORLANT real, una corrida con Wolkvox falso
+  que busca el teléfono (completo, sus últimos 7 dígitos y su sha256) en TODAS las tablas y columnas, el Historial, la
+  consola y el resumen sin encontrarlo, la bandera y la pantalla. Las 6 pruebas que fijan la lista de secciones incluyen
+  «servicio».

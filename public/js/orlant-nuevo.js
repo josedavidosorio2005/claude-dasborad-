@@ -15,6 +15,9 @@
 
 var ON_SECCIONES = [
   { key: 'inbound', label: 'Tráfico Inbound', ico: '📞' },
+  // 18/12/2026 (pedido del usuario, para el 21/12): «Servicio Inbound» (onServicioHtml). Aproximados con la tipificación;
+  // contención y recontacto en 24 h, «Pendiente» hasta que Jhojan los defina (docs/plan-orlant-servicio-inbound.md).
+  { key: 'servicio', label: 'Servicio Inbound', ico: '🛎️' },
   // 15/12 (Edwin): llamadas y chats de salida (orlant-nuevo-salida.js), entre Inbound y Agendas como en su HTML.
   { key: 'outbound', label: 'Tráfico Outbound', ico: '📤' },
   { key: 'agendas', label: 'Agendas', ico: '📅' },
@@ -320,8 +323,9 @@ function onRender() {
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (_on.seccion === 'outbound') cuerpo = onCanalesHtml() + onSalidaHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
+  else if (_on.seccion === 'servicio') cuerpo = onCanalesHtml() + onServicioHtml();
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : _on.seccion === 'servicio' ? 'Servicio inbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (sta) onStaEnganchar();
@@ -1113,6 +1117,36 @@ function onInboundHtml() {
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
 
+// ── «Servicio Inbound» (18/12/2026, pedido del usuario; docs/plan-orlant-servicio-inbound.md) ──
+// Mismo canal, líneas y fechas de Tráfico Inbound. Tres indicadores APROXIMADOS (la tipificación del asesor, no el IVR) y
+// dos «Pendiente»: la contención del IVR (falta que Jhojan la defina y el reporte del IVR) y el recontacto en 24 h (ya se
+// calcula, solo conteos, pero sale solo con la bandera del servidor: entonces `datos.rec` llega y aquí se muestra).
+var ON_SI_APROX = 'Aproximado · según la tipificación del asesor';
+function onServicioKpis(d, f, wa) {
+  var S = onServicioInbound(wa ? d.motw : d.mot, f, f.lineas), u = wa ? 'chats' : 'llamadas';
+  var base = S.total ? ' de ' + onFmtN(S.total) + ' ' + u + ' de entrada tipificad' + (wa ? 'os' : 'as') : '';
+  var R = !wa && d.rec ? onRecontacto(d.rec, f) : null;
+  var items = [
+    { n: 'Volumen informativo', v: onFmtP(S.pInfo), s: S.total ? onFmtN(S.info) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': códigos que empiezan por INFORMACION', na: !S.total },
+    { n: 'Transferencias', v: onFmtP(S.pTransf), s: S.total ? onFmtN(S.transf) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': TRANSFERENCIA_AGENTE', na: !S.total },
+    { n: 'Mal enrutadas', v: onFmtP(S.pMal), s: S.total ? onFmtN(S.mal) + base : 'Sin contactos tipificados', t: ON_SI_APROX + ': ' + ON_SI_MAL_ENRUTADA.join(', '), na: !S.total },
+    { n: 'Contención del IVR', v: 'Pendiente', s: 'Falta que Jhojan la defina', t: 'Necesita el reporte del IVR (llamadas que entran y cuántas pasan a un asesor)', na: true, pend: true },
+    R ? { n: 'Recontacto en 24 h', v: onFmtP(R.pct), s: onFmtN(R.recontactos) + ' de ' + onFmtN(R.llamadas) + ' llamadas de entrada' + (R.incompletos ? ' · ' + R.incompletos + (R.incompletos === 1 ? ' día' : ' días') + ' sin las 24 h anteriores' : ''), t: 'El mismo número volvió a llamar dentro de las 24 h (todas las líneas)' }
+      : { n: 'Recontacto en 24 h', v: 'Pendiente', s: wa ? 'Solo llamadas, pendiente de definición' : 'Falta que Jhojan lo defina', t: 'Mismo número que vuelve a llamar dentro de las 24 h', na: true, pend: true },
+  ];
+  return '<div class="on-kpis on-si-kpis">' + items.map(function (x) {
+    var aprox = !x.pend && x.n !== 'Recontacto en 24 h';
+    return '<div class="on-card on-kpi' + (x.na ? ' on-kpi--na' : '') + '" title="' + _onEsc(x.t) + '"><span class="on-kpi-val">' + _onEsc(x.v) + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) +
+      (aprox ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span></div>';
+  }).join('') + '</div>';
+}
+function onServicioHtml() {
+  var d = _on.datos, f = _on.f, wa = _onWa();
+  return onFiltrosHtml() + (wa ? '' : onRapidosHtml()) + onServicioKpis(d, f, wa) +
+    '<p class="on-nota">' + _onEsc(ON_SI_APROX) + ' (CDR de ' + (wa ? 'WhatsApp' : 'llamadas') + ' de entrada), no del IVR: informativo = códigos INFORMACION…; transferencias = ' +
+    _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + '; mal enrutadas = ' + _onEsc(ON_SI_MAL_ENRUTADA.join(', ')) + '. La contención y el recontacto salen cuando Jhojan los defina.</p>';
+}
+
 // «Ver más» (la ventana «Más indicadores» del HTML), con los filtros aplicados arriba.
 var ON_ICONO_TORTA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" fill="currentColor"/></svg>';
 var ON_ICONO_PRONTO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -1233,7 +1267,7 @@ function _onEventos(host) {
       onCerrarDesplegables();
       _on.seccion = ds.onSeccion;
       if (_on.seccion === 'agendas' && _on.canal !== 'call') onCambiarCanal('call', true); // como el HTML: Agendas usa las líneas de llamadas
-      else if ((_on.seccion === 'inbound' || _on.seccion === 'outbound') && _on.datos) { // el año elegido en Agendas puede no tener Flujo
+      else if ((_on.seccion === 'inbound' || _on.seccion === 'outbound' || _on.seccion === 'servicio') && _on.datos) { // el año elegido en Agendas puede no tener Flujo
         _onAnioValido();
       }
       onRender(); _onFocoDe(_onSel('data-on-seccion', ds.onSeccion)); return;
@@ -1351,5 +1385,5 @@ function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
-    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml };
+    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioHtml: onServicioHtml };
 }

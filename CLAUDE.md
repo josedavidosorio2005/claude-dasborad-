@@ -346,6 +346,14 @@ asumir en qué quedó una fase anterior.
     usuario cuántas consultas son antes de pedirlas.
   - Otro cliente, otro reporte `agent_*` o la réplica = autorización
     nueva por escrito.
+- **Excepción escrita (usuario, 18/12/2026, «Servicio Inbound» del ORLANT real; `docs/plan-orlant-servicio-inbound.md`):**
+  - **1 sondeo de `diagram_1`** (ORLANT, 17/12/2026, solo columnas y número de filas, sin guardar): hecho el 18/12. Guardar
+    o consultar `diagram_1` otra vez = autorización nueva por escrito.
+  - **Recontacto en 24 h:** el teléfono de la descarga de `cdr_1` del **ORLANT real** se usa SOLO en memoria
+    (`server/wolkvox-recontacto.js`, `recontactoCdr` del destino) y se guardan SOLO conteos por día
+    (`wolkvox_recontacto_diario`). Nunca el número, ni una huella, ni en logs o el Historial; una prueba lo comprueba en
+    toda la base. Sin consultas nuevas. Sale en el tablero solo con `BANDERAS.recontacto` (`server/orlant-nuevo.js`),
+    apagada hasta que Jhojan lo defina. `chat_1`, otro cliente o guardar otra cosa = autorización nueva por escrito.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.

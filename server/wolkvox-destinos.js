@@ -110,7 +110,9 @@ const DESTINOS = Object.freeze({
   // solo reemplaza el día (o el rango de «Ejecutar ahora») que pide. «Ejecutar ahora»: un mes cerrado o una tanda de
   // días de ese mes, solo el administrador completo.
   orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_ORLANT, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel', 'ocupacion', 'ocupacion_whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, // Fase OC1: + ocupacion (agent_1)
-    filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, saltarDiaValidate: true /* Fase N20 */, cdrDiasPorConsulta: 1, // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
+    filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, saltarDiaValidate: true /* Fase N20 */, cdrDiasPorConsulta: 1,
+    recontactoCdr: true, // 18/12/2026 (autorización escrita del usuario): recontacto en 24 h desde el mismo cdr_1, solo conteos
+    // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
     // Fase N22 (Edwin, 01/12/2026): una sola corrida al día, a las 7:00, con el día ANTERIOR completo (antes cada 2 h).
     // Fase N24 (OK del usuario, 07/12/2026): `ahtDesdeCdrGuardado`: si el Flujo crea un día sin AHT y el CDR de ese día ya
     // está guardado (se cargó ANTES que el Flujo, como el 01/12), el AHT sale de ese CDR. Solo aquí: el CDR guardado del

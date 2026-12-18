@@ -376,6 +376,41 @@ function onMotivos(mot, f, skills, top) {
   return { total: total, porciones: porciones };
 }
 
+// ── «Servicio Inbound» (pedido del usuario, 18/12/2026; docs/plan-orlant-servicio-inbound.md) ──
+// Indicadores APROXIMADOS: salen de cómo tipificó el asesor cada contacto de entrada (CDR), no del IVR. Sobre los contactos
+// de entrada tipificados del CDR (mot o motw) con los filtros de línea y fecha:
+//   - informativo: códigos que empiezan por INFORMACION;
+//   - transferencias: TRANSFERENCIA_AGENTE;
+//   - mal enrutadas: TELEFONO_EQUIVOCADO, LLAMADA_MUDA y PACIENTE_CUELGA_LA_LLAMADA.
+var ON_SI_TRANSFERENCIA = ['TRANSFERENCIA_AGENTE'];
+var ON_SI_MAL_ENRUTADA = ['TELEFONO_EQUIVOCADO', 'LLAMADA_MUDA', 'PACIENTE_CUELGA_LA_LLAMADA'];
+function onServicioInbound(mot, f, skills) {
+  var r = { total: 0, info: 0, transf: 0, mal: 0 };
+  onFiltrarCdr(mot, f, skills).forEach(function (m) {
+    var c = _onNorm(m[2]).replace(/ /g, '_'), n = Number(m[3]) || 0;
+    r.total += n;
+    if (c.indexOf('INFORMACION') === 0) r.info += n;
+    if (ON_SI_TRANSFERENCIA.indexOf(c) !== -1) r.transf += n;
+    if (ON_SI_MAL_ENRUTADA.indexOf(c) !== -1) r.mal += n;
+  });
+  var pct = function (x) { return r.total ? x / r.total * 100 : null; };
+  r.pInfo = pct(r.info); r.pTransf = pct(r.transf); r.pMal = pct(r.mal);
+  return r;
+}
+// Recontacto en 24 h (solo con la bandera del servidor: `rec` = [[día, llamadas, recontactos, ventana completa]]). No se
+// filtra por línea: el mismo número cuenta aunque vuelva por otra línea. null si no hay llamadas en las fechas elegidas.
+function onRecontacto(rec, f) {
+  var r = { llamadas: 0, recontactos: 0, dias: 0, incompletos: 0 };
+  (rec || []).forEach(function (x) {
+    if (!onFechaOk(x[0], f)) return;
+    r.llamadas += Number(x[1]) || 0; r.recontactos += Number(x[2]) || 0; r.dias++;
+    if (!x[3]) r.incompletos++;
+  });
+  if (!r.llamadas) return null;
+  r.pct = r.recontactos / r.llamadas * 100;
+  return r;
+}
+
 // Indicadores por día (para la gráfica que se abre al hacer clic en una tarjeta): un valor por día y grupo.
 var ON_METRICAS = {
   i: { t: 'Llamadas recibidas', tipo: 'n' },
@@ -562,5 +597,6 @@ if (typeof module !== 'undefined' && module.exports) {
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
+    onServicioInbound: onServicioInbound, onRecontacto: onRecontacto, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, ON_SI_MAL_ENRUTADA: ON_SI_MAL_ENRUTADA, // 18/12/2026
   };
 }

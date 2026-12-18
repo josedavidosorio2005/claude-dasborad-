@@ -65,6 +65,14 @@ nueva por escrito»:
 - usar en memoria el teléfono de `cdr_1` y `chat_1` de ORLANT para el recontacto, y guardar 24 h una huella con sal (o
   solo conteos).
 
+**Actualización 18/12/2026 (v1.379.0).** El usuario dio por escrito las dos autorizaciones (el recontacto, **solo
+conteos**, sin huella). Hecho:
+- sondeo de `diagram_1` del 17/12: 546 filas; campos `ani`, `cod_opc_menu`, `conn_id`, `customer_id`, `date`,
+  `dn_transfer`, `result`, `rp_id`, `rp_name`, `time`. No se guardó nada. La contención sigue «Pendiente»: guardar o
+  leer sus valores necesita la definición de Jhojan y otra autorización;
+- recontacto en 24 h calculado con `cdr_1` (solo llamadas, solo conteos por día), oculto tras `BANDERAS.recontacto`;
+- sección «Servicio Inbound» con informativo, transferencias y mal enrutadas (aproximados).
+
 ## 5. Preguntas para Jhojan
 
 1. **Contención:** ¿cómo la definen? Por ejemplo: llamadas que terminan en el IVR sin pasar a una cola ÷ llamadas que

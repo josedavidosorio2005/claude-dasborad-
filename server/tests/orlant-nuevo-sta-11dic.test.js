@@ -16,11 +16,11 @@ Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP });
 const ON = require('../../public/js/orlant-nuevo.js');
 
 test('la sección STA va después de Calidad (y antes de Equidad, 14/12) y solo se muestra cuando el servidor dijo que hay base STA', () => {
-  assert.deepEqual(ON.ON_SECCIONES.slice(4, 5).map((x) => [x.key, x.label]), [['sta', 'STA']]);
+  assert.deepEqual(ON.ON_SECCIONES.slice(5, 6).map((x) => [x.key, x.label]), [['sta', 'STA']]);
   const keys = (hay) => ON.onSeccionesVisibles(hay).map((x) => x.key).join(',');
-  assert.equal(keys(true), 'inbound,outbound,agendas,calidad,sta');
-  assert.equal(keys(false), 'inbound,outbound,agendas,calidad', 'sin casos o con 403');
-  assert.equal(keys(null), 'inbound,outbound,agendas,calidad', 'mientras no responde');
+  assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,sta');
+  assert.equal(keys(false), 'inbound,servicio,outbound,agendas,calidad', 'sin casos o con 403');
+  assert.equal(keys(null), 'inbound,servicio,outbound,agendas,calidad', 'mientras no responde');
   assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
 });
 
