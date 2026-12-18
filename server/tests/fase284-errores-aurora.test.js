@@ -3,7 +3,7 @@
 // mes (ene-26 a sep-26: 5, 7, 1, 3, 8, 12, 4, 4, 2), plan de accion del mes y errores
 // por asesora del mes. Asesoras, observaciones y planes INVENTADOS.
 'use strict';
-const { test } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +13,12 @@ const E = require('../../public/js/errores.js');
 
 const AURORA = 'CLINICA AURORA';
 const H = (t) => ({ Authorization: 'Bearer ' + t });
+
+// 18/12/2026 (auditoría #12): la asesora tiene que estar en la lista del formulario. Estas asesoras inventadas entran como
+// alias de la campaña durante la prueba (la lista los incluye) y se quitan al terminar.
+const ASESORAS_DE_LA_LISTA = ["Asesora Inventada","Asesora Uno","Asesora Dos","Asesora Tres"];
+before(() => { const ins = db.prepare("INSERT OR IGNORE INTO alias_asesores (campana, alias, canonico, createdAt) VALUES (?, ?, ?, '2031-12-18')"); ASESORAS_DE_LA_LISTA.forEach((n) => ins.run('CLINICA AURORA', n, n)); });
+after(() => { const del = db.prepare("DELETE FROM alias_asesores WHERE campana = 'CLINICA AURORA' AND alias = ? AND createdAt = '2031-12-18'"); ASESORAS_DE_LA_LISTA.forEach((n) => del.run(n)); });
 const CLAVE = 'ClavePrueba1234';
 async function cuenta(rol, perms) {
   const admin = await tokenFor('admin', MASTER_PASSWORD);

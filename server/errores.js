@@ -114,6 +114,12 @@ function validar(db, campana, b, parcial) {
     if (!a) return { error: 'Elige la asesora' };
     if (a.length > 120) return { error: 'El nombre de la asesora es demasiado largo' };
     out.asesor = nombreReal(db, campana, a);
+    // Auditoría del 18/12/2026 (#12, pedido del usuario): la asesora tiene que ser una de la lista del formulario
+    // (asesorasDe: alias, usuarios ASESOR de la campaña y las que ya tienen errores, así un error viejo se sigue
+    // editando). Antes la API aceptaba cualquier nombre aunque la pantalla usa un desplegable.
+    if (!asesorasDe(db, campana).some((n) => aliasNorm(n) === aliasNorm(out.asesor))) {
+      return { error: 'Elige una asesora de la lista' };
+    }
   }
   if (!parcial || b.cantidad !== undefined) {
     const n = Number(b.cantidad === undefined ? 1 : b.cantidad);

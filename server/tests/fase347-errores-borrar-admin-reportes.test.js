@@ -3,13 +3,19 @@
 // al cliente (servidor: 403 a los demas; interfaz: el boton Borrar sale solo con puedeBorrar).
 // El supervisor sigue registrando y editando. Datos SINTETICOS.
 'use strict';
-const { test, before } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, db } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
+
+// 18/12/2026 (auditoría #12): la asesora tiene que estar en la lista del formulario. Estas asesoras inventadas entran como
+// alias de la campaña durante la prueba (la lista los incluye) y se quitan al terminar.
+const ASESORAS_DE_LA_LISTA = ["Asesora Inventada"];
+before(() => { const ins = db.prepare("INSERT OR IGNORE INTO alias_asesores (campana, alias, canonico, createdAt) VALUES (?, ?, ?, '2031-12-18')"); ASESORAS_DE_LA_LISTA.forEach((n) => ins.run('CLINICA AURORA', n, n)); });
+after(() => { const del = db.prepare("DELETE FROM alias_asesores WHERE campana = 'CLINICA AURORA' AND alias = ? AND createdAt = '2031-12-18'"); ASESORAS_DE_LA_LISTA.forEach((n) => del.run(n)); });
 const AURORA = 'CLINICA AURORA';
 const CLAVE = 'Clave#Fase347b';
 let admin, sup, rep, repOtro, cli;

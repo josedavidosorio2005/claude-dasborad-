@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.378.2 — 18/12/2026
+
+- **Clínica Aurora › Errores:** un error solo se puede registrar o corregir con una asesora de la lista del formulario (la
+  misma del desplegable). Antes, por fuera de la pantalla, se podía guardar cualquier nombre. Los errores ya guardados se
+  siguen editando igual.
+
 ## 1.378.1 — 18/12/2026
 
 - **Clínica Aurora › Errores, cuenta del cliente:** ya no ve los nombres de las asesoras (salen «Asesor 1, 2…», como en
