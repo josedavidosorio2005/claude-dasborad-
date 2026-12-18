@@ -131,6 +131,25 @@ function mallaHorasSemana(h) {
   }
   return { minutos: total, porDia: porDia, meta: MALLA_META_SEMANA_H, cumple: total === MALLA_META_SEMANA_H * 60 };
 }
+// Pedido de Edwin (17/12/2026, confirmado por Jairo; reglas del usuario, 18/12): el festivo trabajado cuenta 7,5 h fijas, sin
+// almuerzo, aunque el horario de ese día lo tenga. El total de la semana muestra solo lo programado (los días que no son
+// festivo) y su meta baja 7,5 h por cada festivo que cae en un día que el grupo trabaja (42 → 34,5 con uno). Lo trabajado en
+// festivo queda aparte (festivoMin), por si se necesita.
+var MALLA_FESTIVO_MIN = 450;
+// h: el horario de la semana ya con los festivos encima; festivos: { n: nombre }; base: el horario del grupo sin festivos.
+// -> { minutos, festivoMin, festivosHabiles, meta (minutos), cumple }
+function mallaHorasSemanaFestivos(h, festivos, base) {
+  var total = 0, fest = 0, nf = 0;
+  for (var i = 0; i < MALLA_DIAS.length; i++) {
+    var n = MALLA_DIAS[i].n, t = h ? h[n] || h[String(n)] : null;
+    if (festivos && (festivos[n] || festivos[String(n)])) {
+      if (base && (base[n] || base[String(n)])) nf++;
+      if (mallaMinutosDia(t) > 0) fest += MALLA_FESTIVO_MIN;
+    } else total += mallaMinutosDia(t);
+  }
+  var meta = MALLA_META_SEMANA_H * 60 - nf * MALLA_FESTIVO_MIN;
+  return { minutos: total, festivoMin: fest, festivosHabiles: nf, meta: meta, cumple: total === meta };
+}
 // 510 -> «8 h 30 min»; 480 -> «8 h»; 0 -> «0 h».
 function mallaHorasTexto(min) {
   min = Math.max(0, Math.round(Number(min) || 0));
@@ -323,7 +342,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mallaFestivosColombia: mallaFestivosColombia, mallaAplicarFestivos: mallaAplicarFestivos, // Fase M1 (B)
     // Pedido de Edwin (24/11): pausas, almuerzo y horas.
     MALLA_PAUSA1_MIN: MALLA_PAUSA1_MIN, MALLA_PAUSA2_MIN: MALLA_PAUSA2_MIN, MALLA_PAUSA_OPCIONES: MALLA_PAUSA_OPCIONES, mallaPausaMin: mallaPausaMin, MALLA_ALMUERZO_OPCIONES: MALLA_ALMUERZO_OPCIONES, MALLA_META_SEMANA_H: MALLA_META_SEMANA_H,
-    mallaMinutosDia: mallaMinutosDia, mallaHorasSemana: mallaHorasSemana, mallaHorasTexto: mallaHorasTexto, mallaAvisoHoras: mallaAvisoHoras, mallaPausasTexto: mallaPausasTexto,
+    mallaMinutosDia: mallaMinutosDia, mallaHorasSemana: mallaHorasSemana, MALLA_FESTIVO_MIN: MALLA_FESTIVO_MIN, mallaHorasSemanaFestivos: mallaHorasSemanaFestivos, mallaHorasTexto: mallaHorasTexto, mallaAvisoHoras: mallaAvisoHoras, mallaPausasTexto: mallaPausasTexto,
     // 11/12 (rediseño): calendario y panel del día.
     mallaErroresDia: mallaErroresDia, mallaCopiarDia: mallaCopiarDia, mallaDiasCambiados: mallaDiasCambiados, mallaBloqueDia: mallaBloqueDia, mallaHorarioPersona: mallaHorarioPersona,
   };

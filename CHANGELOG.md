@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.377.0 — 18/12/2026
+
+- **Malla de turnos › horas de la semana con festivo (pedido de Edwin, confirmado por Jairo):**
+  - La meta de la semana baja 7 h 30 min por cada festivo entre lunes y viernes que el grupo tenía programado (42 h → 34 h 30 min
+    con un festivo).
+  - El total de la semana muestra solo las horas programadas de los días normales; el festivo ya no se suma como si fuera un día de
+    la plantilla.
+  - Si el grupo tiene «horario de festivo» y la persona trabaja ese día, el festivo cuenta 7 h 30 min fijas, sin descontar almuerzo, y
+    el detalle del día lo dice: «Festivo trabajado: 7 h 30 min».
+  - La fila del grupo y la de cada persona ahora dan lo mismo (antes, en la semana del 21/12, el Equipo Calidad mostraba 33,5 h en el
+    grupo y 26 h en la persona). «Mi malla» usa la misma regla.
+
 ## 1.376.1 — 18/12/2026
 
 - **Inicio:** ya no sale la tarjeta «ORLANT · Tablero nuevo» (pedido de Edwin). A ORLANT se entra por su tablero, con el botón «Nuevo».

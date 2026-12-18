@@ -27748,3 +27748,20 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   siguen. El mapa de skills solo lo usa esa vista (`server/orlant-tablero.js`); la consulta automática de Wolkvox no lo lee, así que
   ocultar la tarjeta no cambia ningún dato. A ORLANT se entra con el botón «Nuevo» de su tablero (`orlant-nuevo.js`), que no cambia.
 - Pruebas: `orlant-tablero-tarjeta-18dic.test.js` (3) y `faseN1-orlant-tablero.test.js` ajustada.
+
+## Malla: el festivo trabajado cuenta 7,5 h y la meta baja 7,5 h por festivo (v1.377.0, 18/12/2026, pedido de Edwin del 17/12)
+
+- **De dónde salían las 33,5 h y las 26 h (producción, solo lectura, 18/12):** Equipo Calidad, semana del 21/12, festivo el viernes 25
+  (Navidad), grupos sin horario de festivo y sin ajustes. En el primer grupo, la plantilla tiene L 9 h, M 8,5 h, X 8,5 h, J sin turno y
+  V 7,5 h:
+  - la **fila del grupo** sumaba la plantilla tal cual, con el viernes festivo como día normal: **33,5 h** contra 42 h;
+  - la **fila de la persona** aplicaba los festivos (sin horario de festivo, el 25 no se trabaja): **26 h** contra 42 h.
+  Los otros dos grupos: 37/29 h y 34/26 h. Ninguna fila cumplía porque la meta seguía en 42 h.
+- **Regla nueva** (`mallaHorasSemanaFestivos`, `public/js/malla-logic.js`):
+  - meta = 42 h − 7,5 h por cada festivo con turno en la plantilla del grupo;
+  - total = solo los días normales programados;
+  - un festivo trabajado (el grupo tiene horario de festivo) cuenta aparte 7,5 h fijas (`MALLA_FESTIVO_MIN = 450`), sin almuerzo, y no
+    entra en el total.
+  La fila del grupo, la de cada persona y «Mi malla» usan la misma función: en esa semana, las tres filas dan 26 h, 29 h y 26 h contra
+  34,5 h. (Siguen sin cumplir porque el jueves 24 no tiene turno en la plantilla de esos grupos.)
+- Pruebas: `malla-festivo-7-5h-18dic.test.js` (6) y dos pruebas viejas ajustadas al texto nuevo.
