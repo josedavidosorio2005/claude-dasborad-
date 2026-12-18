@@ -27704,3 +27704,21 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Cómo:** solo `scripts/orlant/generar-sta.js` (reemplazos 8h y 8h-bis); el Gestion_STA.html de Edwin no se toca. Las gestiones del
   histórico que cuentan a nombre de la asesora (STA14) entran en su mes.
 - **Prueba:** `sta-gestionados-mes-18dic.test.js` (4), con la app publicada en una VM y casos inventados. Las 331 pruebas de STA pasan.
+
+## Auditoría de funcionamiento: cierre, área b (Aurora y HLM) y tiempos sin «1:60» (v1.375.1, 18/12/2026, pedido del usuario)
+
+- **Cómo:** un solo servidor local con la copia del respaldo del 16/12 (Descargas), sin red hacia fuera y con cuentas de prueba por rol; un
+  subagente de solo lectura (Sonnet, no fork) hizo la segunda pasada del área b: roles sup-aurora-hlm, cliente-aurora, gerencia,
+  asesor-aurora y asesor-hlm a 1440 y 375 px, sedes de HLM, Errores, líneas internas, Calidad por sede y cuadres de octubre y noviembre.
+  Lo que creó de prueba lo borró por la interfaz (3 monitoreos, 2 errores y un plan) y por la API (3 usuarios temporales). El servidor
+  se apagó al terminar.
+- **Cuadres, todos iguales** (pantalla, API, SQL y Excel): Aurora llamadas, WhatsApp, Total tráfico, Salida, Tipificación, Agendas,
+  Inasistencia, Encuestas y Calidad; HLM por sede en diciembre (Castilla 112 monitoreos, Sede 33 56; suman los 168 del padre) y
+  «Sin sede» en agosto. Ninguna sede ve datos de la otra.
+- **Arreglado:** los tiempos mm:ss redondeaban los segundos después de cortar los minutos: 119,58 s salía «1:60». Ahora se redondean
+  primero los segundos totales, en los 4 formateadores (`trafico.js`, `dashboard-generic.js` ×2 y `charts.js`).
+  Prueba: `auditoria-tiempo-mmss-18dic.test.js`.
+- **Comprobado por el agente principal antes de anotarlo:** el «1:60» (cuenta en el código) y que `GET /calidad/errores` devuelve los
+  nombres sin pasar por `ocultaAsesores`. Este último va «por consultar»: la pestaña Errores (Fase 284) se hizo con el modelo de Edwin por
+  asesora y solo dice que el cliente «solo ve»; la regla de seudónimos es posterior.
+- **Lo que falta, por consultar y para Edwin:** `docs/pendientes.md`, «Auditoría de funcionamiento del 17–18/12/2026».

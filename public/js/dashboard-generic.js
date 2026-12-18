@@ -35,7 +35,7 @@ function _gdFmt(v, formato){
   var n = _gdNum(v);
   if(formato==='porcentaje') return (n % 1 !== 0 ? n.toFixed(2) : n) + '%';
   if(formato==='decimal') return (Math.round(n*100)/100).toLocaleString('es-CO');
-  if(formato==='tiempo_mmss'){ var m=Math.floor(n/60), s=Math.round(n%60); return m+':'+(s<10?'0':'')+s; }
+  if(formato==='tiempo_mmss'){ var t=Math.round(n), m=Math.floor(t/60), s=t%60; return m+':'+(s<10?'0':'')+s; } // auditoría 18/12: sin «1:60»
   return Math.round(n).toLocaleString('es-CO'); // entero / miles
 }
 
@@ -2268,7 +2268,7 @@ function _gdRenderPanel(p, i){
 
 function _gdTiempoOpts(){
   var o = lo(null, 50);
-  var f = function(v){ var m=Math.floor(v/60), s=Math.round(v%60); return m+':'+(s<10?'0':'')+s; };
+  var f = function(v){ var t=Math.round(v), m=Math.floor(t/60), s=t%60; return m+':'+(s<10?'0':'')+s; }; // auditoría 18/12: sin «1:60»
   o.plugins.datalabels.formatter = f;
   o.scales.y.ticks.callback = f;
   return o;
