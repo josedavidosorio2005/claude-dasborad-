@@ -108,7 +108,8 @@ test('ruta: solo el administrador completo; otro rol 403; sin sesión 401', asyn
     .run('Sup N1', 'sup_n1', 'SUPERVISOR', bcrypt.hashSync('Clave#2026x', 4), JSON.stringify({ campana_ORLANT: true, cliente_ORLANT: true }), null, t);
   const ts = await tokenFor('sup_n1', 'Clave#2026x');
   assert.equal((await request(app).get('/api/orlant/tablero').set('Authorization', 'Bearer ' + ts)).status, 403);
-  assert.equal(front.orlantTableroVeTarjeta(true), true);
+  // 18/12/2026 (Edwin): la tarjeta del inicio queda apagada para todos (ver orlant-tablero-tarjeta-18dic.test.js).
+  assert.equal(front.orlantTableroVeTarjeta(true), false);
   assert.equal(front.orlantTableroVeTarjeta(false), false);
 });
 

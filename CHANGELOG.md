@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.376.1 — 18/12/2026
+
+- **Inicio:** ya no sale la tarjeta «ORLANT · Tablero nuevo» (pedido de Edwin). A ORLANT se entra por su tablero, con el botón «Nuevo».
+  No se borró nada: se puede volver a mostrar.
+
 ## 1.376.0 — 18/12/2026
 
 - **Calidad › editar un monitoreo guardado (ticket #7):** quien calificó un monitoreo (Calidad o supervisor) puede corregirlo, solo

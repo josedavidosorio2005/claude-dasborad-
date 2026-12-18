@@ -27738,3 +27738,13 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   «Ediciones de este mes: x de 10»; con 10 no abre el formulario y lo explica.
 - **SURA:** la revisión de cédula y teléfono no cambia.
 - Pruebas: `calidad-editar-propios-18dic.test.js` (6, datos inventados) y la matriz de acceso (ruta nueva declarada).
+
+## Inicio sin la tarjeta «ORLANT · Tablero nuevo» (v1.376.1, 18/12/2026, pedido de Edwin del 17/12)
+
+- La tarjeta (Fase N1, solo la veía el administrador completo) ya no sale para ningún rol. Interruptor en
+  `public/js/orlant-tablero.js`: `ORLANT_TABLERO_TARJETA_EN_INICIO = false` (volver a `true` la muestra otra vez, solo al
+  administrador completo).
+- **No se borró nada:** la vista `openOrlantTablero`, sus rutas (`/api/orlant/tablero`, `/api/orlant/skills-linea`) y el mapa de skills
+  siguen. El mapa de skills solo lo usa esa vista (`server/orlant-tablero.js`); la consulta automática de Wolkvox no lo lee, así que
+  ocultar la tarjeta no cambia ningún dato. A ORLANT se entra con el botón «Nuevo» de su tablero (`orlant-nuevo.js`), que no cambia.
+- Pruebas: `orlant-tablero-tarjeta-18dic.test.js` (3) y `faseN1-orlant-tablero.test.js` ajustada.
