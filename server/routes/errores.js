@@ -12,6 +12,7 @@ const { validate, schemas } = require('../validation');
 const errores = require('../errores');
 const { leerRegistro } = require('../clientes-registro');
 const { wrap, nowStr, actorLabel, logEvent } = require('./shared');
+const privacidad = require('../privacidad-cliente');
 
 const router = express.Router();
 router.use('/calidad/errores', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -41,10 +42,30 @@ function guardiaEscritura(req, res, campana) {
 }
 const detalleLog = (f) => `mes ${f.mes}, asesora "${f.asesor}", cantidad ${f.cantidad}`;
 
+// Auditoría del 18/12/2026 (#1, pedido del usuario): la cuenta del cliente veía en Errores los nombres de las asesoras y de
+// quien registró, aunque su campaña los oculta (Fase 287, como Calidad y Tipificación). Para el cliente: las asesoras salen
+// «Asesor 1, 2…» si la campaña oculta los nombres (salvo que `errores` esté en asesorVisibleClienteModulos), y quien
+// registró, editó o actualizó el plan sale siempre «InConexión» (Calidad tampoco le da el evaluador). Los demás roles, igual.
+const EQUIPO = 'InConexión';
+function resumenPara(actor, campana, r) {
+  if (!privacidad.esCuentaCliente(actor)) return r;
+  const nombres = [];
+  Object.values(r.porAsesor || {}).forEach((lista) => lista.forEach((a) => nombres.push(a.asesor)));
+  const alias = privacidad.ocultaAsesores(db, actor, campana, 'errores') ? privacidad.seudonimos(nombres) : null;
+  const nom = (n) => (alias ? alias(n) : n);
+  const porAsesor = Object.fromEntries(Object.entries(r.porAsesor || {}).map(([mes, lista]) => [mes, lista.map((a) => ({
+    ...a, asesor: nom(a.asesor),
+    registros: (a.registros || []).map((f) => ({ ...f, asesor: nom(f.asesor), creadoPorNombre: EQUIPO, editadoPorNombre: f.editadoPorNombre ? EQUIPO : f.editadoPorNombre })),
+  }))]));
+  if (alias) Object.values(porAsesor).forEach((lista) => lista.sort((p, q) => q.errores - p.errores || p.asesor.localeCompare(q.asesor, 'es', { numeric: true })));
+  const planes = Object.fromEntries(Object.entries(r.planes || {}).map(([mes, p]) => [mes, { ...p, actualizadoPorNombre: EQUIPO }]));
+  return { ...r, porAsesor, planes };
+}
+
 router.get('/calidad/errores', requireActor, validate(schemas.erroresQuery, 'query'), wrap((req, res) => {
   const { campana } = req.query;
   if (!guardiaLectura(req, res, campana)) return;
-  res.json({ ...errores.resumen(db, campana), puedeEditar: puedeEditar(req.actor, campana), puedeBorrar: puedeBorrar(req.actor, campana) });
+  res.json({ ...resumenPara(req.actor, campana, errores.resumen(db, campana)), puedeEditar: puedeEditar(req.actor, campana), puedeBorrar: puedeBorrar(req.actor, campana) });
 }));
 
 router.get('/calidad/errores/asesoras', requireActor, validate(schemas.erroresQuery, 'query'), wrap((req, res) => {

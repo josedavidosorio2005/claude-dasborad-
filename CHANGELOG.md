@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.378.1 — 18/12/2026
+
+- **Clínica Aurora › Errores, cuenta del cliente:** ya no ve los nombres de las asesoras (salen «Asesor 1, 2…», como en
+  Calidad y Tipificación) ni el de quien registró el error o el plan de acción (sale «InConexión»). Las cifras no cambian;
+  el supervisor y el administrador siguen viendo los nombres.
+
 ## 1.378.0 — 18/12/2026
 
 - **Calidad › los líderes ven todos los monitoreos de su campaña:** el supervisor (en las campañas que supervisa) y las
