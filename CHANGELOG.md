@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.379.0 — 18/12/2026
+
+- **ORLANT nuevo › «Servicio Inbound» (sección nueva):** muestra, para llamadas y WhatsApp, el volumen informativo, las
+  transferencias y las llamadas mal enrutadas. Son **aproximados**: salen de cómo tipificó el asesor cada contacto de
+  entrada, no del IVR, y así lo dice cada tarjeta. Usa los mismos filtros de línea y fecha de «Tráfico inbound».
+- **Contención del IVR y recontacto en 24 h:** salen como «Pendiente» hasta que Jhojan los defina. El recontacto ya se
+  calcula por dentro con la descarga diaria de llamadas: se usa el teléfono solo en memoria y se guarda **solo cuántas**
+  llamadas volvieron en 24 h; el número no se guarda en ningún lado.
+
 ## 1.378.3 — 18/12/2026
 
 - **Réplica retirada de Clínica Aurora («PRUEBAS API»):** ya no se pueden leer sus datos ni escribir en ella escribiendo su

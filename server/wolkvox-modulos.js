@@ -612,6 +612,14 @@ async function correrCdr(opts, partes, res) {
       data = filtroAu.data;
       if (filtroAu.aviso) { partes.push(mes + ': ' + filtroAu.aviso + ', sin cambios'); continue; }
     }
+    // Recontacto en 24 h (autorización escrita del usuario, 18/12/2026): solo el ORLANT real. El teléfono se usa en memoria
+    // dentro de wolkvox-recontacto.contar y se guardan SOLO conteos por día; nunca el número, ni una huella, ni en el Historial.
+    if (dest.recontactoCdr) {
+      const R = require('./wolkvox-recontacto');
+      const diasRec = dias.filter((d) => !diasSaltados.includes(d) && d >= rg.desde && d <= rg.hasta);
+      const g = R.guardar(opts.db, opts.campana, R.contar(data, diasRec, dest.skillFlujo), opts.ahora);
+      partes.push(mes + ': recontacto en 24 h, ' + g.dias + (g.dias === 1 ? ' día' : ' días') + ' (' + g.llamadas + ' llamadas de entrada con teléfono, ' + g.recontactos + ' recontactos; solo conteos)');
+    }
     const conteo = conteoCdr(data); // Fase A12: solo números
     const pf = perfilCdr(opts.destino); // Fase N6
     let p = T.tipificacionParseFilas(hojaCdr(data, pf), null, 'LLAMADAS', pf.opciones());

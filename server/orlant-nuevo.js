@@ -56,6 +56,11 @@ const { claveNombre } = require('./enlace-asesor');
 const { aplicarAliasAFilas } = require('./alias-asesores');
 const { opcionesConCache, opcionGuardada } = require('./cache-opciones');
 
+// «Servicio Inbound» (pedido del usuario, 18/12/2026; docs/plan-orlant-servicio-inbound.md): el recontacto en 24 h ya se
+// calcula (wolkvox-recontacto.js, solo conteos por día), pero sale en el tablero SOLO con esta bandera encendida, cuando
+// Jhojan defina el indicador. Apagada, `datos` ni siquiera lo trae y la sección dice «Pendiente».
+const BANDERAS = { recontacto: false };
+
 // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
 const AGENDA_COD = Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']);
 const DIA_SEG = 86400;
@@ -434,6 +439,7 @@ function datos(db, actor, campana) {
     agendaCodigos: AGENDA_COD.slice(),
     salida: Object.assign(salida(db, campana, cc.chats), { nc: noConectadas(db, campana) }),
   };
+  if (BANDERAS.recontacto) out.rec = require('./wolkvox-recontacto').porDia(db, campana); // [día, llamadas, recontactos, ventana completa]
   return out;
 }
 
@@ -478,7 +484,7 @@ function datosCalidad(db, actor, campana) {
   return { campana, monitoreos: monitoreosCalidad(db, actor, campana), plantillas: plantillasCalidad(db, campana), propios: _calSoloPropios(actor), evaluador: !cliente };
 }
 
-module.exports = {
+module.exports = { BANDERAS,
   datos, datosTexto, datosConCache, datosSinBloquear, claveDatos, agendasTodas, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola,
   colaWaEntrada, lineaDeSkill, AGENDA_COD,
 };
