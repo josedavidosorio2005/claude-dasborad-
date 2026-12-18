@@ -27669,3 +27669,27 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Reemplaza** la recomendación de la v1.373.5 de lanzar todos los módulos.
 - **Nivel de servicio (`whatsapp_nivel`):** no se relanza; en el respaldo del 16/12 no había perdido ningún día.
 - **Prueba:** un caso más en `auditoria-aurora-17dic.test.js`: las demás tablas quedan iguales, fila por fila.
+
+## Talento humano: Indicadores de impacto desde las fichas (v1.374.0, 18/12/2026, pedido del usuario)
+
+- **Por qué salían vacíos:** solo leían `e.imp`, que llenaba únicamente el formulario 🌱, y una persona contaba solo con las 4 respuestas.
+  - El número de hijos estaba en la ficha («N° HIJOS»), pero el indicador no lo leía.
+  - «MADRE CABEZA DE FAMILIA», «PRIMER EMPLEO» y «PRIMER EMPLEO FORMAL» vienen en la base demográfica, y la importación (v1.372.0) las
+    descartaba («Columnas que no se usan»).
+  - El régimen de salud de origen no está ni en la ficha ni en el Excel: nadie quedaba completo.
+- **Base demográfica (Descargas, solo encabezados y conteos):** 81 filas; 18 cabeza de familia (todas mujeres), 18 «primer empleo» y 24
+  «primer empleo formal» (nunca las dos en la misma persona), 26 con hijos (37 hijos).
+- **Decisiones del usuario (18/12):** primer empleo formal = «PRIMER EMPLEO» o «PRIMER EMPLEO FORMAL» (42; falta que Jairo lo confirme);
+  celda vacía = «No»; cada indicador sobre quien tiene el dato; el régimen sale «Sin dato» sin bloquear los demás; lo escrito en 🌱 manda.
+- **Qué cambió:**
+  - Importar Excel guarda `impCabeza` e `impPrimer` ('Sí' / 'No') en la ficha, sin verlos en su formulario. Si el archivo no trae la
+    columna, la ficha no cambia; en una ficha que ya existe salen en «Qué cambia» y solo se guardan si se marca.
+  - Los indicadores leen `impDe(e)`: hijos de la ficha, cabeza de hogar (madre o padre según el género) y primer empleo de lo importado,
+    y encima lo escrito en 🌱. 🌱 abre con lo que ya se sabe y guarda solo lo que difiere; un formulario viejo con las 4 respuestas sigue
+    mandando.
+  - Cada tarjeta y gráfica se calcula sobre su base («x de y con el dato» cuando faltan); «Pendientes por diligenciar» dice qué falta;
+    el Excel de impacto exporta lo mismo («Sin dato», «Desde la ficha»). Diseño, textos y fórmulas de Edwin, sin otros cambios.
+- **Cómo:** pares de reemplazo en `scripts/gestion-humana/th-indicadores-impacto.js` (el generador los aplica; el HTML de Edwin no está en
+  el equipo, así que se aplicaron también al archivo publicado, comprobando que cada texto aparece una sola vez).
+- **Prueba:** `th-indicadores-impacto-18dic.test.js` (8), con la app generada completa en una VM y archivos .xlsx inventados.
+- **Falta:** reimportar la base demográfica en producción (el usuario, por la pantalla) y que Jairo confirme la regla del primer empleo.

@@ -6,11 +6,17 @@ const IMPX_MAX=2000,IMPX_MB=10;
 // Lo demás que falte se avisa en la vista previa y queda en Alertas › Fichas incompletas.
 const IMPX_MIN=['tipoContrato','fInicio','sede','cargo','nombre','tipoId','numId','salario'];
 const IMPX_ALIAS={CEDULA:'CC',CEDULADECIUDADANIA:'CC',CEDULADEEXTRANJERIA:'CE',TARJETADEIDENTIDAD:'TI',F:'Femenino',M:'Masculino'};
+// SinCo (18/12/2026): columnas de la base demográfica para los Indicadores de impacto. No son campos del formulario de la ficha:
+// se guardan en ella como 'Sí' / 'No' y solo las leen los indicadores. Celda vacía = «No» (decisión del usuario, 18/12/2026);
+// primer empleo = «PRIMER EMPLEO» o «PRIMER EMPLEO FORMAL». Si el archivo no trae la columna, la ficha no cambia.
+const IMPX_IMP={impCabeza:{t:'Cabeza de hogar (indicadores de impacto)',cols:['MADRECABEZADEFAMILIA','MADRECABEZADEHOGAR','PADRECABEZADEFAMILIA','PADRECABEZADEHOGAR','CABEZADEFAMILIA','CABEZADEHOGAR']},
+  impPrimer:{t:'Primer empleo formal (indicadores de impacto)',cols:['PRIMEREMPLEO','PRIMEREMPLEOFORMAL']}};
 let IMPX=null;
-const impxNom=k=>FK[k][1].trim();
+const impxNom=k=>IMPX_IMP[k]?IMPX_IMP[k].t:FK[k][1].trim();
 // Para comparar con las listas: sin tildes, mayúsculas ni espacios, pero con + y − (O+ no es O-).
 const impxN=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[\u2212\u2013\u2014]/g,'-').replace(/[^A-Z0-9+-]/g,'');
 const impxVacio=v=>v==null||String(v).trim()==='';
+const impxSi=v=>!impxVacio(v)&&!/^(0|NO|N|FALSO|FALSE)$/.test(impxN(v));
 /* --- leer una celda: {v} o {err}; `nuevo` = lista de Administrativo que no tiene ese valor --- */
 function impxFecha(v){
   if(typeof v==='string'&&!/^\s*\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}(?=$|[\sT])/.test(v))return '';
@@ -47,12 +53,14 @@ function impxCelda(k,v){
 function impxAnalizar(rows,hi,desde){ // desde: número de la fila del Excel que corresponde a rows[0]
   const cols=rows[hi].map(h=>HMAP[norm(h)]||null),usa=k=>k&&!['calc','adj'].includes(FK[k][2]);
   if(!cols.includes('numId'))return {error:'El archivo no tiene la columna NÚMERO ID (el documento). Use la plantilla.'};
-  const R={nuevos:[],existen:[],rech:[],iguales:0,sinUso:rows[hi].map(h=>String(h??'').trim()).filter((h,i)=>h&&!cols[i])},filas=[],porDoc=new Map();
+  const impc=Object.entries(IMPX_IMP).map(([k,d])=>[k,rows[hi].map((h,i)=>d.cols.includes(norm(h))?i:-1).filter(i=>i>=0)]).filter(([,ix])=>ix.length);
+  const R={nuevos:[],existen:[],rech:[],iguales:0,sinUso:rows[hi].map((h,i)=>[String(h??'').trim(),i]).filter(([h,i])=>h&&!cols[i]&&!impc.some(([,ix])=>ix.includes(i))).map(([h])=>h)},filas=[],porDoc=new Map();
   rows.slice(hi+1).forEach((r,i)=>{
     const e={},err=[],mal=new Set(),listas=[];
     cols.forEach((k,c)=>{if(!usa(k)||!impxVacio(e[k]))return;const x=impxCelda(k,r[c]);
       if(x.err){err.push(x.err);mal.add(k)}else if(x.v!==''){e[k]=x.v;if(x.nuevo)listas.push([x.nuevo,x.v])}});
     if(!err.length&&!Object.keys(e).some(k=>k!=='num'&&k!=='estado'))return; // fila vacía (o solo numerada)
+    impc.forEach(([k,ix])=>{e[k]=ix.some(c=>impxSi(r[c]))?'Sí':'No'});
     const f={fila:desde+hi+1+i,e,err,mal,listas,doc:norm(e.numId)};filas.push(f);
     if(f.doc)porDoc.set(f.doc,(porDoc.get(f.doc)||[]).concat(f.fila));
   });
@@ -83,7 +91,7 @@ function impxExiste(f,x,R){
   const {e,err}=f,ret=x.estado==='Retirado',rech=()=>R.rech.push({fila:f.fila,nombre:e.nombre||x.nombre,doc:e.numId||x.numId,err});
   // El retiro y el reintegro tienen su propio trámite (soportes, vacaciones, equipos de Sistemas): por aquí no se hacen.
   if(e.estado&&(e.estado==='Retirado')!==ret)err.push(ret?'Ya existe y está retirado(a): use “Reintegrar” en la pestaña Retirados':'En el archivo figura Retirado: use “Registrar retiro” en su ficha');
-  const cambios=F.filter(([k,,t,tab])=>tab!=='interno'&&k!=='numId'&&k in e&&(t==='money'||t==='num'?impxVacio(x[k])||+x[k]!==e[k]:t==='sel'?impxN(x[k])!==impxN(e[k]):String(x[k]??'').trim()!==String(e[k]))).map(([k])=>({k,de:x[k]??'',a:e[k]}));
+  const cambios=F.filter(([k,,t,tab])=>tab!=='interno'&&k!=='numId'&&k in e&&(t==='money'||t==='num'?impxVacio(x[k])||+x[k]!==e[k]:t==='sel'?impxN(x[k])!==impxN(e[k]):String(x[k]??'').trim()!==String(e[k]))).map(([k])=>({k,de:x[k]??'',a:e[k]})).concat(Object.keys(IMPX_IMP).filter(k=>k in e&&x[k]!==e[k]).map(k=>({k,de:x[k]??'',a:e[k]})));
   const toca=new Set(cambios.map(c=>c.k)),nw={...x};cambios.forEach(c=>nw[c.k]=c.a);
   faltantes(nw).forEach(y=>{if(!y.vacio&&(toca.has(y.k)||(y.k==='fFinPrueba'&&toca.has('fInicio'))))err.push(txtFalta(y))});
   if(err.length)return rech();
@@ -100,7 +108,7 @@ function impxCargoFalta(){
   for(const r of m){const H=emp(r.id).histCargos||[],u=H[H.length-1],d=u?u.desde:emp(r.id).fInicio;if(d&&c.f<=d)return `${r.nombre}: la fecha debe ser posterior al ${fmtD(d)} (inicio del cargo actual)`}
   return '';
 }
-const impxFmt=(k,v)=>impxVacio(v)?'—':FK[k][2]==='date'?fmtD(v):FK[k][2]==='money'?cop(+v):String(v);
+const impxFmt=(k,v)=>impxVacio(v)?'—':IMPX_IMP[k]?String(v):FK[k][2]==='date'?fmtD(v):FK[k][2]==='money'?cop(+v):String(v);
 /* --- guardar: los nuevos y SOLO las fichas marcadas --- */
 function impxAplicar(){
   const {R,arch}=IMPX,ahora=new Date().toISOString(),ids=new Set(DB.map(x=>x.id)),nums=new Set(DB.map(x=>String(x.num)));
