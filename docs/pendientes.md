@@ -7,6 +7,15 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
+## Talento humano, Indicadores de impacto (18/12/2026, v1.374.0)
+
+- **Para Jairo (confirmar):** «Primer empleo formal» cuenta a quien tiene marcada «PRIMER EMPLEO» **o** «PRIMER EMPLEO FORMAL» en la base
+  demográfica (18 + 24 = 42 de 81), porque el empleo en InConexión es formal (decisión del usuario, 18/12). Si solo debe contar «PRIMER
+  EMPLEO FORMAL», se cambia la lista `impPrimer` de `IMPX_IMP` (`scripts/gestion-humana/th-importar-empleados.app.js`) y se reimporta.
+- **Para el usuario:** reimportar la base demográfica en producción (Empleados › Importar Excel › «Ya existen» › marcar) para que se
+  guarden cabeza de hogar y primer empleo. Hasta entonces solo sale «Con hijos».
+- **Sin dato en la base:** régimen de salud de origen. Sale «Sin dato» hasta que se llene con 🌱 en cada empleado.
+
 ## Tickets abiertos: informe y borradores de respuesta (16/12/2026, esperan la decisión de Edwin)
 
 Leídos el 16/12 a las 15:14 y revisados contra el código (v1.368.0). **Quedan tres abiertos: #7, #6 y #9, sin responder en

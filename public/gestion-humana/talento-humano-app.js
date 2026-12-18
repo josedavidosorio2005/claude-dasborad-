@@ -201,7 +201,7 @@ function vPanel(){
     <div class="kpi k2"><div class="ico">⇅</div><div><small>Movimientos del mes</small><b>+${ingMes} <span>/</span> −${retMes}</b><em>ingresos / retiros en ${MESES[mes].toLowerCase()}</em></div></div>
     <div class="kpi k3"><div class="ico">⏳</div><div><small>En periodo de prueba</small><b>${prueba.length}</b><em>${prueba.filter(e=>days(t,pd(e.fFinPrueba))<=CFG.dias).length} vencen en ${CFG.dias} días o menos</em></div></div>
     <div class="kpi k4"><div class="ico">$</div><div><small>Nómina mensual activa</small><b class="money">${cop(nom)}</b><em>Salario promedio: ${cop(A.length?Math.round(nom/A.length):0)}</em></div></div>
-    ${(()=>{const R=A.filter(impOk),cab=R.filter(e=>e.imp.cabeza!=='No').length,pri=R.filter(e=>e.imp.primer==='Sí').length,dil=A.filter(impReal).length;
+    ${(()=>{const I=A.map(impDe),cab=I.filter(i=>i.cabeza&&i.cabeza!=='No').length,pri=I.filter(i=>i.primer==='Sí').length,dil=A.filter(impReal).length;
       return `<div class="kpi k5 kclick" onclick="go('impacto')" title="Ver indicadores de impacto"><div class="ico">🌱</div><div><small>Indicadores de impacto</small><b>${cab} <span>/</span> ${pri}</b><em>cabeza de hogar / primer empleo</em><i class="kgo">Ver datos →</i></div></div>`})()}
   </div>
   ${DB.length?`<div class="dash">
@@ -224,13 +224,25 @@ const IMP_Q=[
  {k:'primer',l:'¿Este es su primer empleo formal?',o:['Sí','No']},
  {k:'regimen',l:'¿De qué régimen de salud venía antes de ingresar?',o:['Contributivo','Subsidiado','Especial o de excepción','Sin afiliación']},
  {k:'hijos',l:'¿Tiene hijos?',o:['Sí','No']}];
-const impOk=e=>e.imp&&IMP_Q.every(q=>e.imp[q.k])&&(e.imp.hijos!=='Sí'||+e.imp.numHijos>0);
-const impReal=e=>impOk(e)&&!e.imp.demo;
+/* SinCo (18/12/2026): las respuestas salen de la ficha (hijos) y de lo importado del Excel (cabeza de hogar, primer empleo);
+   lo escrito en 🌱 manda. El régimen de origen solo se llena con 🌱. */
+const impFicha=e=>{const o={},h=e.hijos;
+  if(h!=null&&String(h).trim()!==''&&isFinite(+h)&&+h>=0){o.hijos=+h>0?'Sí':'No';o.numHijos=+h>0?+h:0}
+  if(e.impCabeza==='Sí')o.cabeza=e.genero==='Masculino'?'Padre cabeza de hogar':'Madre cabeza de hogar';else if(e.impCabeza==='No')o.cabeza='No';
+  if(e.impPrimer==='Sí'||e.impPrimer==='No')o.primer=e.impPrimer;
+  return o};
+const impDe=e=>{const m=e.imp&&!e.imp.demo?e.imp:{},o=impFicha(e);IMP_Q.forEach(q=>{if(m[q.k])o[q.k]=m[q.k]});
+  if(m.hijos)o.numHijos=m.hijos==='Sí'?+m.numHijos||0:0;return o};
+const IMP_NOM={cabeza:'cabeza de hogar',primer:'primer empleo',regimen:'régimen de origen',hijos:'hijos'};
+const impFalta=e=>{const i=impDe(e);return IMP_Q.filter(q=>!i[q.k]||(q.k==='hijos'&&i.hijos==='Sí'&&!(+i.numHijos>0))).map(q=>IMP_NOM[q.k])};
+const impOk=e=>!impFalta(e).length;
+const impReal=e=>impOk(e);
 let IMPF=null;
-function openImp(id){const e=emp(id);IMPF={...(e.imp&&!e.imp.demo?e.imp:{})};IMPF.empId=id;
+function openImp(id){const e=emp(id);IMPF={...impDe(e)};IMPF.empId=id;
   const ov=modalX('ovImp');ov.querySelector('h2').textContent='Indicadores de impacto';drawImp();ov.classList.add('show')}
 function drawImp(errs={}){const ov=$('#ovImp'),e=emp(IMPF.empId);
   ov.querySelector('.mb').innerHTML=`<div class="imp-who"><b>${esc(e.nombre)}</b><span>${esc(e.tipoId||'')} ${esc(e.numId||'')} · ${esc(e.cargo||'')} · ${esc(e.centro||'')}</span></div>
+   <p class="note" style="margin:10px 0 0">Hijos, cabeza de hogar y primer empleo vienen de la ficha y del Excel importado. Lo que cambie aquí manda sobre ellos.</p>
    ${IMP_Q.map(q=>`<div class="f ${errs[q.k]?'bad':''}" style="margin-top:14px"><label>${q.l} <i>*</i></label>
      <div class="seg3" style="grid-template-columns:repeat(${q.o.length},1fr)">${q.o.map(o=>`<button type="button" class="${IMPF[q.k]===o?'on r0':''}" onclick="IMPF['${q.k}']=${JSON.stringify(o).replace(/"/g,'&quot;')};drawImp()">${esc(o)}</button>`).join('')}</div><div class="hint">${errs[q.k]||''}</div></div>
      ${q.k==='hijos'&&IMPF.hijos==='Sí'?`<div class="f ${errs.numHijos?'bad':''}" style="margin-top:10px;max-width:260px"><label>¿Cuántos hijos? <i>*</i></label><input type="number" id="impN" min="1" max="20" value="${IMPF.numHijos||''}" oninput="IMPF.numHijos=this.value"><div class="hint">${errs.numHijos||''}</div></div>`:''}`).join('')}
@@ -240,40 +252,43 @@ function guardarImp(){const er={};if($('#impN'))IMPF.numHijos=$('#impN').value;
   IMP_Q.forEach(q=>{if(!IMPF[q.k])er[q.k]='Seleccione una opción'});
   if(IMPF.hijos==='Sí'&&!(+IMPF.numHijos>0))er.numHijos='Indique cuántos hijos tiene';
   if(Object.keys(er).length){drawImp(er);toast('Responda todas las preguntas');return}
-  const e=emp(IMPF.empId);e.imp={cabeza:IMPF.cabeza,primer:IMPF.primer,regimen:IMPF.regimen,hijos:IMPF.hijos,numHijos:IMPF.hijos==='Sí'?+IMPF.numHijos:0,fecha:iso(today())};
+  const e=emp(IMPF.empId),fi=impFicha(e),nv={cabeza:IMPF.cabeza,primer:IMPF.primer,regimen:IMPF.regimen,hijos:IMPF.hijos,numHijos:IMPF.hijos==='Sí'?+IMPF.numHijos:0};
+  e.imp={fecha:iso(today())};IMP_Q.forEach(q=>{if(nv[q.k]!==fi[q.k]||(q.k==='hijos'&&nv.numHijos!==fi.numHijos))e.imp[q.k]=nv[q.k]});if(e.imp.hijos)e.imp.numHijos=nv.numHijos;
   logEv(e.id,'impacto','Indicadores de impacto actualizados');persist();closeOv('ovImp');render();toast('Indicadores de impacto guardados')}
 /* vista */
 const FIMP={centro:''};
 function vImpacto(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='panel'));
-  const A0=activos(),A=A0.filter(e=>!FIMP.centro||e.centro===FIMP.centro),R=A.filter(impOk),P=A.filter(e=>!impReal(e)),n=R.length,pc=x=>n?Math.round(x*100/n)+'%':'—';
-  const cab=R.filter(e=>e.imp.cabeza!=='No'),mad=R.filter(e=>e.imp.cabeza==='Madre cabeza de hogar').length,pri=R.filter(e=>e.imp.primer==='Sí'),hij=R.filter(e=>e.imp.hijos==='Sí'),totH=hij.reduce((s,e)=>s+(+e.imp.numHijos||0),0),sub=R.filter(e=>e.imp.regimen==='Subsidiado'||e.imp.regimen==='Sin afiliación');
+  const A0=activos(),A=A0.filter(e=>!FIMP.centro||e.centro===FIMP.centro),V=A.map(e=>({...e,imp:impDe(e)})),R=V.filter(e=>Object.keys(e.imp).length),P=A.filter(e=>!impReal(e)),n=R.length,
+    Rc=V.filter(e=>e.imp.cabeza),Rp=V.filter(e=>e.imp.primer),Rr=V.filter(e=>e.imp.regimen),Rh=V.filter(e=>e.imp.hijos),pc=(x,b)=>b.length?Math.round(x*100/b.length)+'%':'—';
+  const cab=Rc.filter(e=>e.imp.cabeza!=='No'),mad=Rc.filter(e=>e.imp.cabeza==='Madre cabeza de hogar').length,pri=Rp.filter(e=>e.imp.primer==='Sí'),hij=Rh.filter(e=>e.imp.hijos==='Sí'),totH=hij.reduce((s,e)=>s+(+e.imp.numHijos||0),0),sub=Rr.filter(e=>e.imp.regimen==='Subsidiado'||e.imp.regimen==='Sin afiliación');
+  const deB=b=>b.length<A.length?`${b.length} de ${A.length} con el dato · `:'';
   const demo=A0.some(e=>e.imp&&e.imp.demo);
   const nh=e=>{const x=+e.imp.numHijos||0;return x>=4?'4 o más':String(x)};
-  $('#main').innerHTML=`<div class="top"><div><h1>🌱 Indicadores de impacto</h1><div class="sub">${n} de ${A.length} empleados activos con la información diligenciada${FIMP.centro?' · '+esc(FIMP.centro):''}</div></div>
+  $('#main').innerHTML=`<div class="top"><div><h1>🌱 Indicadores de impacto</h1><div class="sub">${A.length-P.length} de ${A.length} empleados activos con todos los indicadores · hijos, cabeza de hogar y primer empleo salen de la ficha${FIMP.centro?' · '+esc(FIMP.centro):''}</div></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('panel')">← Volver al panel</button><select id="impC" class="sel"><option value="">Todas las operaciones</option>${[...new Set(A0.map(e=>e.centro).filter(Boolean))].sort().map(c=>`<option ${c===FIMP.centro?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="exportImp()">⬇ Exportar</button></div></div>
    ${demo?`<div class="note imp-demo">🧪 Se están mostrando <b>datos de prueba</b> para ver cómo quedan las gráficas. Al llenar el formulario de un empleado, sus datos reales reemplazan los de prueba. <button class="btn sm dan" onclick="impQuitarDemo()">Quitar datos de prueba</button></div>`:''}
    <div class="kpis">
-    <div class="kpi k1"><div class="ico">👩‍👧</div><div><small>Cabeza de hogar</small><b>${cab.length} <span>· ${pc(cab.length)}</span></b><em>${mad} madres · ${cab.length-mad} padres</em></div></div>
-    <div class="kpi k2"><div class="ico">🎓</div><div><small>Primer empleo formal</small><b>${pri.length} <span>· ${pc(pri.length)}</span></b><em>personas que entraron al mercado laboral con nosotros</em></div></div>
-    <div class="kpi k3"><div class="ico">🏥</div><div><small>Venían de régimen subsidiado o sin afiliación</small><b>${sub.length} <span>· ${pc(sub.length)}</span></b><em>pasaron a régimen contributivo</em></div></div>
-    <div class="kpi k4"><div class="ico">👶</div><div><small>Con hijos</small><b>${hij.length} <span>· ${pc(hij.length)}</span></b><em>${totH} hijos beneficiados en total</em></div></div>
+    <div class="kpi k1"><div class="ico">👩‍👧</div><div><small>Cabeza de hogar</small><b>${cab.length} <span>· ${pc(cab.length,Rc)}</span></b><em>${deB(Rc)}${mad} madres · ${cab.length-mad} padres</em></div></div>
+    <div class="kpi k2"><div class="ico">🎓</div><div><small>Primer empleo formal</small><b>${pri.length} <span>· ${pc(pri.length,Rp)}</span></b><em>${deB(Rp)}personas que entraron al mercado laboral con nosotros</em></div></div>
+    <div class="kpi k3"><div class="ico">🏥</div><div><small>Venían de régimen subsidiado o sin afiliación</small>${Rr.length?`<b>${sub.length} <span>· ${pc(sub.length,Rr)}</span></b>`:'<b>Sin dato</b>'}<em>${Rr.length?deB(Rr)+'pasaron a régimen contributivo':'se llena con 🌱 en cada empleado'}</em></div></div>
+    <div class="kpi k4"><div class="ico">👶</div><div><small>Con hijos</small><b>${hij.length} <span>· ${pc(hij.length,Rh)}</span></b><em>${deB(Rh)}${totH} hijos beneficiados en total</em></div></div>
    </div>
    ${n?`<div class="dash">
-    <div class="card"><h3>Cabeza de hogar</h3>${donut(count(R,e=>e.imp.cabeza))}</div>
-    <div class="card"><h3>Primer empleo formal</h3>${pie(count(R,e=>e.imp.primer==='Sí'?'Primer empleo':'Ya había trabajado'))}</div>
-    <div class="card"><h3>Régimen de salud de origen</h3>${donut(count(R,e=>e.imp.regimen))}</div>
-    <div class="card"><h3>Número de hijos</h3>${cols(count(R,nh),['0','1','2','3','4 o más'])}</div>
+    <div class="card"><h3>Cabeza de hogar</h3>${donut(count(Rc,e=>e.imp.cabeza))}</div>
+    <div class="card"><h3>Primer empleo formal</h3>${pie(count(Rp,e=>e.imp.primer==='Sí'?'Primer empleo':'Ya había trabajado'))}</div>
+    <div class="card"><h3>Régimen de salud de origen</h3>${donut(count(Rr,e=>e.imp.regimen))}</div>
+    <div class="card"><h3>Número de hijos</h3>${cols(count(Rh,nh),['0','1','2','3','4 o más'])}</div>
     <div class="card c2"><h3>Cabeza de hogar por operación</h3>${bars(count(cab,e=>e.centro||'Sin operación'),'#F0A35A')}</div>
     <div class="card c2"><h3>Primer empleo por operación</h3>${bars(count(pri,e=>e.centro||'Sin operación'),'#64B450')}</div>
     <div class="card c2"><h3>Cabeza de hogar por género</h3>${pie(count(cab,e=>e.genero||'Sin dato'))}</div>
     <div class="card c2"><h3>Primer empleo por rango de edad</h3>${cols(count(pri,e=>{const x=edad(e.fNac);return x===''?'Sin dato':x<25?'18 – 24':x<35?'25 – 34':x<45?'35 – 44':'45 o más'}),['18 – 24','25 – 34','35 – 44','45 o más','Sin dato'])}</div>
    </div>`:`<div class="card empty" style="padding:40px">Aún no hay indicadores diligenciados${FIMP.centro?' en esta operación':''}. Llénelos desde <b>Empleados</b> con el botón 🌱.</div>`}
    ${P.length?`<div class="card" style="margin-top:16px"><div class="adm-head"><h3>Pendientes por diligenciar (${P.length})</h3></div>
-     <div class="imp-pend">${P.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(e=>`<button class="imp-p" onclick="openImp('${e.id}')"><b>${esc(e.nombre)}</b><span>${esc(e.centro||'')}</span><i>🌱 Llenar</i></button>`).join('')}</div></div>`:''}`;
+     <div class="imp-pend">${P.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(e=>`<button class="imp-p" onclick="openImp('${e.id}')"><b>${esc(e.nombre)}</b><span>${esc(e.centro||'')}${e.centro?' · ':''}falta ${esc(impFalta(e).join(', '))}</span><i>🌱 Llenar</i></button>`).join('')}</div></div>`:''}`;
   $('#impC').onchange=ev=>{FIMP.centro=ev.target.value;vImpacto()};
 }
 function impSheet(L){return sheetSimple(['NÚMERO ID','NOMBRE','OPERACIÓN','CARGO','GÉNERO','CABEZA DE HOGAR','PRIMER EMPLEO','RÉGIMEN DE ORIGEN','TIENE HIJOS','N° HIJOS','ACTUALIZADO'],
-  L.map(e=>{const i=impOk(e)?e.imp:{};return [e.numId,e.nombre,e.centro||'',e.cargo||'',e.genero||'',i.cabeza||'Pendiente',i.primer||'',i.regimen||'',i.hijos||'',i.hijos==='Sí'?+i.numHijos:'',i.demo?'Dato de prueba':pd(i.fecha)||'']}))}
+  L.map(e=>{const i=impDe(e),m=e.imp&&!e.imp.demo?e.imp:null;return [e.numId,e.nombre,e.centro||'',e.cargo||'',e.genero||'',i.cabeza||'Pendiente',i.primer||'',i.regimen||'Sin dato',i.hijos||'',i.hijos==='Sí'?+i.numHijos:'',m&&m.fecha?pd(m.fecha):'Desde la ficha']}))}
 function exportImp(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,impSheet(activos().filter(e=>!FIMP.centro||e.centro===FIMP.centro)),'Indicadores de impacto');XLSX.writeFile(wb,`Indicadores_Impacto_${stamp()}.xlsx`)}
 function impQuitarDemo(){confirmBox('Quitar datos de prueba','Se borrarán los indicadores de prueba. Los que se llenaron con el formulario se conservan.','Quitar',()=>{DB.forEach(e=>{if(e.imp&&e.imp.demo)delete e.imp});GH_STORE.setItem(KEY+'_impdemo','off');persist();render();toast('Datos de prueba quitados')})}
 /* SinCo (GH1): sin indicadores de impacto de prueba. */
@@ -1569,11 +1584,17 @@ const IMPX_MAX=2000,IMPX_MB=10;
 // Lo demás que falte se avisa en la vista previa y queda en Alertas › Fichas incompletas.
 const IMPX_MIN=['tipoContrato','fInicio','sede','cargo','nombre','tipoId','numId','salario'];
 const IMPX_ALIAS={CEDULA:'CC',CEDULADECIUDADANIA:'CC',CEDULADEEXTRANJERIA:'CE',TARJETADEIDENTIDAD:'TI',F:'Femenino',M:'Masculino'};
+// SinCo (18/12/2026): columnas de la base demográfica para los Indicadores de impacto. No son campos del formulario de la ficha:
+// se guardan en ella como 'Sí' / 'No' y solo las leen los indicadores. Celda vacía = «No» (decisión del usuario, 18/12/2026);
+// primer empleo = «PRIMER EMPLEO» o «PRIMER EMPLEO FORMAL». Si el archivo no trae la columna, la ficha no cambia.
+const IMPX_IMP={impCabeza:{t:'Cabeza de hogar (indicadores de impacto)',cols:['MADRECABEZADEFAMILIA','MADRECABEZADEHOGAR','PADRECABEZADEFAMILIA','PADRECABEZADEHOGAR','CABEZADEFAMILIA','CABEZADEHOGAR']},
+  impPrimer:{t:'Primer empleo formal (indicadores de impacto)',cols:['PRIMEREMPLEO','PRIMEREMPLEOFORMAL']}};
 let IMPX=null;
-const impxNom=k=>FK[k][1].trim();
+const impxNom=k=>IMPX_IMP[k]?IMPX_IMP[k].t:FK[k][1].trim();
 // Para comparar con las listas: sin tildes, mayúsculas ni espacios, pero con + y − (O+ no es O-).
 const impxN=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[\u2212\u2013\u2014]/g,'-').replace(/[^A-Z0-9+-]/g,'');
 const impxVacio=v=>v==null||String(v).trim()==='';
+const impxSi=v=>!impxVacio(v)&&!/^(0|NO|N|FALSO|FALSE)$/.test(impxN(v));
 /* --- leer una celda: {v} o {err}; `nuevo` = lista de Administrativo que no tiene ese valor --- */
 function impxFecha(v){
   if(typeof v==='string'&&!/^\s*\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}(?=$|[\sT])/.test(v))return '';
@@ -1610,12 +1631,14 @@ function impxCelda(k,v){
 function impxAnalizar(rows,hi,desde){ // desde: número de la fila del Excel que corresponde a rows[0]
   const cols=rows[hi].map(h=>HMAP[norm(h)]||null),usa=k=>k&&!['calc','adj'].includes(FK[k][2]);
   if(!cols.includes('numId'))return {error:'El archivo no tiene la columna NÚMERO ID (el documento). Use la plantilla.'};
-  const R={nuevos:[],existen:[],rech:[],iguales:0,sinUso:rows[hi].map(h=>String(h??'').trim()).filter((h,i)=>h&&!cols[i])},filas=[],porDoc=new Map();
+  const impc=Object.entries(IMPX_IMP).map(([k,d])=>[k,rows[hi].map((h,i)=>d.cols.includes(norm(h))?i:-1).filter(i=>i>=0)]).filter(([,ix])=>ix.length);
+  const R={nuevos:[],existen:[],rech:[],iguales:0,sinUso:rows[hi].map((h,i)=>[String(h??'').trim(),i]).filter(([h,i])=>h&&!cols[i]&&!impc.some(([,ix])=>ix.includes(i))).map(([h])=>h)},filas=[],porDoc=new Map();
   rows.slice(hi+1).forEach((r,i)=>{
     const e={},err=[],mal=new Set(),listas=[];
     cols.forEach((k,c)=>{if(!usa(k)||!impxVacio(e[k]))return;const x=impxCelda(k,r[c]);
       if(x.err){err.push(x.err);mal.add(k)}else if(x.v!==''){e[k]=x.v;if(x.nuevo)listas.push([x.nuevo,x.v])}});
     if(!err.length&&!Object.keys(e).some(k=>k!=='num'&&k!=='estado'))return; // fila vacía (o solo numerada)
+    impc.forEach(([k,ix])=>{e[k]=ix.some(c=>impxSi(r[c]))?'Sí':'No'});
     const f={fila:desde+hi+1+i,e,err,mal,listas,doc:norm(e.numId)};filas.push(f);
     if(f.doc)porDoc.set(f.doc,(porDoc.get(f.doc)||[]).concat(f.fila));
   });
@@ -1646,7 +1669,7 @@ function impxExiste(f,x,R){
   const {e,err}=f,ret=x.estado==='Retirado',rech=()=>R.rech.push({fila:f.fila,nombre:e.nombre||x.nombre,doc:e.numId||x.numId,err});
   // El retiro y el reintegro tienen su propio trámite (soportes, vacaciones, equipos de Sistemas): por aquí no se hacen.
   if(e.estado&&(e.estado==='Retirado')!==ret)err.push(ret?'Ya existe y está retirado(a): use “Reintegrar” en la pestaña Retirados':'En el archivo figura Retirado: use “Registrar retiro” en su ficha');
-  const cambios=F.filter(([k,,t,tab])=>tab!=='interno'&&k!=='numId'&&k in e&&(t==='money'||t==='num'?impxVacio(x[k])||+x[k]!==e[k]:t==='sel'?impxN(x[k])!==impxN(e[k]):String(x[k]??'').trim()!==String(e[k]))).map(([k])=>({k,de:x[k]??'',a:e[k]}));
+  const cambios=F.filter(([k,,t,tab])=>tab!=='interno'&&k!=='numId'&&k in e&&(t==='money'||t==='num'?impxVacio(x[k])||+x[k]!==e[k]:t==='sel'?impxN(x[k])!==impxN(e[k]):String(x[k]??'').trim()!==String(e[k]))).map(([k])=>({k,de:x[k]??'',a:e[k]})).concat(Object.keys(IMPX_IMP).filter(k=>k in e&&x[k]!==e[k]).map(k=>({k,de:x[k]??'',a:e[k]})));
   const toca=new Set(cambios.map(c=>c.k)),nw={...x};cambios.forEach(c=>nw[c.k]=c.a);
   faltantes(nw).forEach(y=>{if(!y.vacio&&(toca.has(y.k)||(y.k==='fFinPrueba'&&toca.has('fInicio'))))err.push(txtFalta(y))});
   if(err.length)return rech();
@@ -1663,7 +1686,7 @@ function impxCargoFalta(){
   for(const r of m){const H=emp(r.id).histCargos||[],u=H[H.length-1],d=u?u.desde:emp(r.id).fInicio;if(d&&c.f<=d)return `${r.nombre}: la fecha debe ser posterior al ${fmtD(d)} (inicio del cargo actual)`}
   return '';
 }
-const impxFmt=(k,v)=>impxVacio(v)?'—':FK[k][2]==='date'?fmtD(v):FK[k][2]==='money'?cop(+v):String(v);
+const impxFmt=(k,v)=>impxVacio(v)?'—':IMPX_IMP[k]?String(v):FK[k][2]==='date'?fmtD(v):FK[k][2]==='money'?cop(+v):String(v);
 /* --- guardar: los nuevos y SOLO las fichas marcadas --- */
 function impxAplicar(){
   const {R,arch}=IMPX,ahora=new Date().toISOString(),ids=new Set(DB.map(x=>x.id)),nums=new Set(DB.map(x=>String(x.num)));

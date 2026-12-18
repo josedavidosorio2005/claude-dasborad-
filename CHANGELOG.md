@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.374.0 — 18/12/2026
+
+- **Talento humano › Indicadores de impacto:** ahora se llenan solos con lo que ya está en las fichas. El número de hijos sale de la
+  ficha, y «cabeza de hogar» y «primer empleo formal» de la base demográfica en Excel (al importarla se guardan esas columnas, que
+  antes se descartaban). Cada indicador se calcula sobre las personas que tienen ese dato.
+- El régimen de salud de origen no está en la base: sale «Sin dato» hasta que se llene con el botón 🌱 de cada empleado, y es lo
+  único que aparece en «Pendientes por diligenciar». Lo que se escriba con 🌱 manda sobre lo de la ficha.
+- Para que se vean las cifras hay que volver a importar la base demográfica una vez (Empleados › Importar Excel).
+
 ## 1.373.6 — 17/12/2026
 
 - **Clínica Aurora › Wolkvox:** «Ejecutar ahora» tiene una opción nueva que vuelve a traer solo la Tipificación de WhatsApp del mes, sin tocar el

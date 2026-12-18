@@ -25,6 +25,7 @@
 //   - 16/12/2026 (Edwin): «Registrar evento» de Costos de ausentismo busca la persona en los empleados
 //     creados, por nombre o por cédula (th-ausentismo-empleados.js).
 //   - 17/12/2026: «Importar Excel» en Empleados, con vista previa (th-importar-empleados.js).
+//   - 18/12/2026: «Indicadores de impacto» desde las fichas; 🌱 solo para lo que falta (th-indicadores-impacto.js).
 // Corre en un iframe del mismo origen (sus 135 onclick en línea llaman funciones globales: en un
 // Shadow DOM habría que reescribirlos). Falla si un reemplazo no encuentra su texto exacto (el HTML
 // cambió): revisar el reemplazo antes de forzarlo. No imprime datos, solo tamaños.
@@ -144,6 +145,9 @@ if (/\bCLAVE\b|CFG\.clave/.test(js)) throw new Error('quedó la segunda lista de
 const { IMPORTX, IMPORTAR_EMPLEADOS, CSS_IMPORTAR } = require('./th-importar-empleados');
 js = tramo(js, ...IMPORTX);
 for (const [antes, despues] of IMPORTAR_EMPLEADOS) js = una(js, antes, despues);
+// 10) Pedido del usuario (18/12/2026): los «Indicadores de impacto» se calculan solos desde las fichas; 🌱 manda (ver
+//     th-indicadores-impacto.js).
+for (const [antes, despues] of require('./th-indicadores-impacto').INDICADORES_IMPACTO) js = una(js, antes, despues);
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>
