@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.375.0 — 18/12/2026
+
+- **Gestión STA (vista del asesor) › Gestionados:** tiene un filtro por mes que abre en el mes actual. El contador, «Mi efectividad»,
+  «Mis codificaciones» y la lista muestran solo ese mes; se puede elegir otro o «Todos los meses». El buscador por número de
+  autorización sigue buscando en todos los meses.
+
 ## 1.374.0 — 18/12/2026
 
 - **Talento humano › Indicadores de impacto:** ahora se llenan solos con lo que ya está en las fichas. El número de hijos sale de la
