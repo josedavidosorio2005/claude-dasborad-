@@ -32,7 +32,7 @@ function _mcBloqueHtml(t, dia, etiqueta, datosBtn, extra) {
   var principal = extra.sinGrupo ? 'Sin turno' : b ? '<span class="mc-ini">' + _mcEsc(t.entrada) + '</span><span class="mc-guion" aria-hidden="true">–</span><span class="mc-fin">' + _mcEsc(t.salida) + '</span>' :
     (dia.festivo ? 'Festivo' : '<span class="mc-largo">Descanso</span><span class="mc-corto" aria-hidden="true">Desc.</span>');
   var marcas = (extra.especial ? '<span class="mc-marca mc-marca-especial">Especial</span>' : '') + (extra.novedad ? '<span class="mc-marca mc-marca-nov">Novedad</span>' : '');
-  var detalle = b && b.detalle ? '<span class="mc-detalle">' + _mcEsc(b.detalle) + '</span>' : (dia.festivo && b ? '<span class="mc-detalle">Horario de festivo</span>' : '');
+  var detalle = b && b.detalle ? '<span class="mc-detalle">' + _mcEsc(b.detalle) + '</span>' : (dia.festivo && b ? '<span class="mc-detalle">Festivo trabajado: ' + _mcEsc(mallaHorasTexto(MALLA_FESTIVO_MIN)) + '</span>' : '');
   var aria = etiqueta + ', ' + dia.largo.toLowerCase() + ' ' + _mcFechaTxt(dia.fecha) + ': ' + (extra.sinGrupo ? 'sin turno' : b ? 'de ' + t.entrada + ' a ' + t.salida + (b.detalle ? ', ' + b.detalle.toLowerCase() : '') : (dia.festivo ? 'festivo, descansa' : 'descansa')) +
     (extra.especial ? ', horario especial' : '') + (extra.novedad ? ', con novedad' : '') + (dia.festivo ? ' (festivo: ' + dia.festivo + ')' : '');
   var cuerpo = '<span class="mc-dia-movil" aria-hidden="true">' + _mcEsc(dia.corto) + ' ' + dia.num + '</span><span class="mc-rango">' + principal + '</span>' + detalle + marcas;
@@ -45,9 +45,10 @@ function _mcCabeceraHtml(dias, primera) {
       (d.hoy ? '<span class="mc-tag mc-tag-hoy">Hoy</span>' : '') + (d.festivo ? '<span class="mc-tag mc-tag-fest" title="' + _mcEsc(d.festivo) + '">Festivo</span>' : '') + '</th>';
   }).join('') + '<th scope="col" class="mc-col-horas">Horas</th></tr></thead>';
 }
-function _mcHorasHtml(min) {
-  var meta = MALLA_META_SEMANA_H * 60, ok = min === meta;
-  return '<td class="mc-horas' + (ok ? ' mc-horas-ok' : '') + '"><span class="mc-horas-n">' + _mcEsc(mallaHorasTexto(min)) + '</span>' + (ok ? '' : '<span class="mc-meta">meta ' + MALLA_META_SEMANA_H + ' h</span>') + '</td>';
+// s: mallaHorasSemanaFestivos (pedido de Edwin, 17/12): solo lo programado, contra la meta de la semana (42 h menos 7,5 por festivo).
+function _mcHorasHtml(s) {
+  var ok = s.minutos === s.meta;
+  return '<td class="mc-horas' + (ok ? ' mc-horas-ok' : '') + '"><span class="mc-horas-n">' + _mcEsc(mallaHorasTexto(s.minutos)) + '</span>' + (ok ? '' : '<span class="mc-meta">meta ' + _mcEsc(mallaHorasTexto(s.meta)) + '</span>') + '</td>';
 }
 
 // Vista «Por grupo»: una fila por grupo.
@@ -61,7 +62,7 @@ function mallaCalGruposHtml(d, lunes, hoy, puedeEditar) {
       dias.map(function (dia) {
         var t = _mcDiaDe(fe.horario, dia.n);
         return '<td class="mc-celda' + (dia.hoy ? ' mc-hoy' : '') + '">' + _mcBloqueHtml(t, dia, g.nombre, puedeEditar ? 'data-mc-dia="' + i + '|' + dia.n + '"' : '', {}) + '</td>';
-      }).join('') + _mcHorasHtml(mallaHorasSemana(g.horario).minutos) + '</tr>';
+      }).join('') + _mcHorasHtml(mallaHorasSemanaFestivos(fe.horario, fe.festivos, g.horario)) + '</tr>';
   }).join('');
   return '<div class="mc-cal-wrap"><table class="mc-cal mc-cal-grupos"><caption class="sr-only">Malla de la ' + _mcEsc(mallaSemanaTexto(lunes).toLowerCase()) + ' por grupo' + (puedeEditar ? '. Cada día es un botón para editar su horario.' : '') + '</caption>' +
     _mcCabeceraHtml(dias, 'Grupo') + '<tbody>' + filas + '</tbody></table></div>';
@@ -86,15 +87,13 @@ function mallaCalPersonasHtml(d, lunes, hoy, puedeEditar) {
     var aj = (d.ajustes || []).filter(function (x) { return x.asesorId === p.id; });
     var nov = (d.novedades || []).filter(function (x) { return x.asesorId === p.id && !x.quitada; });
     var r = p.grupo ? mallaHorarioPersona(p.grupo.horario, lunes, d.festivos, aj) : { horario: {}, especiales: [] };
-    var min = 0;
     filas += '<tr class="mc-fila' + (p.grupo ? ' ml-color-' + (p.grupo.color || ((p.gIdx % 8) + 1)) : ' mc-fila-sin') + '"><th scope="row" class="mc-nom"><span class="mc-nom-txt">' + _mcEsc(p.nombre) + '</span>' +
       (nov.some(function (x) { return !x.fecha; }) ? '<span class="mc-marca mc-marca-nov">Novedad de la semana</span>' : '') + '</th>' +
       dias.map(function (dia) {
         var t = p.grupo ? _mcDiaDe(r.horario, dia.n) : null;
-        min += mallaMinutosDia(t);
         var extra = { especial: r.especiales.indexOf(dia.n) !== -1, novedad: nov.some(function (x) { return x.fecha === dia.fecha; }), sinGrupo: !p.grupo };
         return '<td class="mc-celda' + (dia.hoy ? ' mc-hoy' : '') + '">' + _mcBloqueHtml(t, dia, p.nombre, puedeEditar && p.grupo ? 'data-mc-persona="' + p.id + '|' + dia.n + '"' : '', extra) + '</td>';
-      }).join('') + (p.grupo ? _mcHorasHtml(min) : '<td class="mc-horas mc-horas-sin">—</td>') + '</tr>';
+      }).join('') + (p.grupo ? _mcHorasHtml(mallaHorasSemanaFestivos(r.horario, r.festivos, p.grupo.horario)) : '<td class="mc-horas mc-horas-sin">—</td>') + '</tr>';
   });
   if (!filas) return '<p class="vis-vacio">No hay personas activas en esta campaña.</p>';
   return '<div class="mc-cal-wrap"><table class="mc-cal mc-cal-personas"><caption class="sr-only">Malla de la ' + _mcEsc(mallaSemanaTexto(lunes).toLowerCase()) + ' por persona, con festivos y horarios especiales' + (puedeEditar ? '. Cada día es un botón para su horario especial o una novedad.' : '') + '</caption>' +

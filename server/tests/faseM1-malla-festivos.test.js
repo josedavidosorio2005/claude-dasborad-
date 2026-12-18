@@ -134,7 +134,7 @@ test('B (pantalla): aviso de la semana, festivo del grupo (panel y calendario), 
   const dFest = { campana: 'MOBILIZE', puedeEditar: true, festivos: [{ fecha: '2031-03-05', nombre: 'Festivo <i>x</i>' }], grupos: [g], asesoras: [] };
   const cal = CAL.mallaCalGruposHtml(dFest, '2031-03-03', null, true);
   assert.match(cal, /class="mc-dia mc-fest"[\s\S]*?<span class="mc-tag mc-tag-fest" title="Festivo &lt;i&gt;x&lt;\/i&gt;">Festivo<\/span>/, 'la columna del festivo');
-  assert.match(cal, /Horario de festivo/, 'el miércoles trabaja con su horario de festivo');
+  assert.match(cal, /Festivo trabajado: 7 h 30 min/, 'el miércoles trabaja con su horario de festivo');
   const panel = UI.mallaFestivosHtml({ anio: 2031, puedeAdministrar: true, festivos: [
     { fecha: '2031-01-01', nombre: 'Año <b>Nuevo</b>', origen: 'ley', quitado: false },
     { fecha: '2031-12-25', nombre: 'Navidad', origen: 'ley', quitado: true },

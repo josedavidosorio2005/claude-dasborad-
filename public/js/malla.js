@@ -238,7 +238,8 @@ function mallaMiaHtml(r) {
         cols.map(function (c) { return '<td class="ml-mia-pz' + (pz[c.k] ? '' : ' ml-mia-pz-vacia') + '" data-etq="' + esc(c.etq) + '">' + esc(pz[c.k] || '') + '</td>'; }).join('') +
         '<td class="ml-punt-celda"></td></tr>'; // Fase 368: celda de puntualidad
     }).join('');
-    var hs = mallaHorasSemana(s.turno.horario);
+    // Pedido de Edwin (17/12): solo lo programado; el festivo trabajado (7,5 h) no se suma.
+    var hs = mallaHorasSemanaFestivos(s.turno.horario, s.turno.festivos, null);
     return '<section class="aurora-card ml-mia ml-color-' + (s.turno.color || 1) + '"><div class="aurora-card-title">' + esc(titulo) + '</div><p class="ml-nota"><span class="ml-punto" aria-hidden="true"></span>Grupo: <strong>' + esc(s.turno.grupo) + '</strong></p>' +
       '<div class="table-wrap"><table class="ml-tabla ml-tabla-mia"><thead><tr><th scope="col">Día</th><th scope="col">Horario</th>' + cols.map(function (c) { return '<th scope="col" class="ml-mia-pz">' + esc(c.etq) + '</th>'; }).join('') + '<th scope="col"><span class="sr-only">Puntualidad</span></th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
       // El total solo con el horario del grupo: un horario especial no trae almuerzo y daría otra cuenta.

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.376.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.377.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Respaldos en S3 (v1.373.0, 17/12; decisión del usuario):** diarios 90 días y uno mensual 24 meses. `scripts/backup.js` sube el del día
   1 también a `db-backups-mensual/`. El permiso y la regla ya están en AWS (los puso el usuario el 17/12). Falta ver la
@@ -1368,3 +1368,4 @@ mismo orden):
 - Auditoría de funcionamiento, cierre: tiempos mm:ss sin «1:60» y lo pendiente de las 5 áreas en `docs/pendientes.md` (v1.375.1, 2026-12-18).
 - Calidad (ticket #7): quien calificó edita solo los suyos, hasta 10 al mes, con contador y antes → después en el Historial (v1.376.0, 2026-12-18).
 - Inicio: sin la tarjeta «ORLANT · Tablero nuevo», reversible (v1.376.1, 2026-12-18).
+- Malla: meta de la semana menos 7,5 h por festivo, total solo con lo programado y festivo trabajado = 7,5 h sin almuerzo (v1.377.0, 2026-12-18).
