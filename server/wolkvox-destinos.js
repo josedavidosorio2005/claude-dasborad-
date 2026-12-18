@@ -109,9 +109,13 @@ const DESTINOS = Object.freeze({
   // corre en el programador). Desde noviembre de 2026 (nunca octubre ni antes). La carga manual sigue igual: la API
   // solo reemplaza el día (o el rango de «Ejecutar ahora») que pide. «Ejecutar ahora»: un mes cerrado o una tanda de
   // días de ese mes, solo el administrador completo.
-  orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_ORLANT, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel', 'ocupacion', 'ocupacion_whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, // Fase OC1: + ocupacion (agent_1)
+  orlant_real: Object.freeze({ clave: 'orlant_real', campana: CAMPANA_ORLANT, operacion: 'ORLANT', interna: false, interruptor: 'WOLKVOX_ORLANT_AUTO_ACTIVO', modulos: 'WOLKVOX_ORLANT_AUTO_MODULOS', desdeMes: DESDE_MES_ORLANT, sufijoFranja: ' orlant real', modulosPermitidos: Object.freeze(['cdr', 'no_conectadas', 'whatsapp', 'whatsapp_nivel', 'ocupacion', 'ocupacion_whatsapp', 'ivr']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, // Fase OC1: + ocupacion (agent_1)
     filtros: FILTROS_ORLANT, skillFlujo: skillFlujoOrlant, colaTraficoWa: colaTraficoWaOrlant, colaNivelWa: colaNivelWaOrlant, chatSoloTipificacion: true, ejecutarAhora: true, pararEn403: true, saltarDiaValidate: true /* Fase N20 */, cdrDiasPorConsulta: 1,
-    recontactoCdr: true, // 18/12/2026 (autorización escrita del usuario): recontacto en 24 h desde el mismo cdr_1, solo conteos
+    // 18/12/2026: recontacto en 24 h desde el mismo cdr_1 (solo conteos). APAGADO por pedido del usuario (definición de
+    // Jhojan, 18/12: no aplica por ahora): el teléfono no se usa. Encenderlo = true, con OK nuevo.
+    recontactoCdr: false,
+    // 18/12/2026 (autorización escrita del usuario): módulo `ivr`, diagram_1 un día por consulta, solo conteos (wolkvox-ivr.js).
+    ivrDiagram: true,
     // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
     // Fase N22 (Edwin, 01/12/2026): una sola corrida al día, a las 7:00, con el día ANTERIOR completo (antes cada 2 h).
     // Fase N24 (OK del usuario, 07/12/2026): `ahtDesdeCdrGuardado`: si el Flujo crea un día sin AHT y el CDR de ese día ya

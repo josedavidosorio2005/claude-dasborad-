@@ -73,6 +73,12 @@ conteos**, sin huella). Hecho:
 - recontacto en 24 h calculado con `cdr_1` (solo llamadas, solo conteos por día), oculto tras `BANDERAS.recontacto`;
 - sección «Servicio Inbound» con informativo, transferencias y mal enrutadas (aproximados).
 
+**Actualización 18/12/2026 (v1.380.0), definición de Jhojan:** contención y recontacto «No aplica»; mal enrutadas «No
+disponible»; volumen informativo como conteo; abandono en IVR y enrutamiento correcto con el `result` de `diagram_1` (OK y
+hang up sobre el total que entró al IVR); uso del menú con `cod_opc_menu`; transferencias, aproximadas por tipificación
+hasta tener el reporte «Agentes › 13» por API (probable `agent_13`, sin sondear). `diagram_1` autorizado 1 vez al día
+(solo conteos); el recontacto queda apagado.
+
 ## 5. Preguntas para Jhojan
 
 1. **Contención:** ¿cómo la definen? Por ejemplo: llamadas que terminan en el IVR sin pasar a una cola ÷ llamadas que

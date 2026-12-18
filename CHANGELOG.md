@@ -7,6 +7,24 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.380.0 — 18/12/2026
+
+- **ORLANT nuevo › «Servicio Inbound», con la definición de Jhojan:** ahora muestra los 8 indicadores de la tabla de
+  Teleacción:
+  - **Número de llamadas** (o de chats): las que ingresaron.
+  - **Volumen informativo atendido por asesor:** ahora es un conteo, no un porcentaje, y va por separado en llamadas y
+    WhatsApp.
+  - **Tasa de transferencia:** sigue aproximada, según la tipificación del asesor.
+  - **Abandono en IVR y Enrutamiento correcto:** salen del detalle del IVR de Wolkvox. El abandono son las llamadas que
+    colgaron en el IVR y el enrutamiento correcto las que pasaron a la cola, las dos sobre las que entraron al IVR.
+  - **Uso del menú por opción:** una tabla con la última opción elegida en el IVR (solo llamadas; WhatsApp queda para
+    después).
+  - **Llamadas mal enrutadas:** «No disponible», porque el asesor corrige en línea.
+  - **Contención en autoservicio y Recontacto en 24 h:** «No aplica», porque no hay autoservicio ni agentes integrados.
+- **El IVR se carga solo cada mañana a las 7:00, con el día anterior.** Se guardan solo cantidades: cuántas llamadas
+  entraron, cuántas pasaron a la cola, cuántas colgaron y cuántas por opción del menú. Nunca teléfonos.
+- **El recontacto en 24 h queda apagado:** ya no se usa el teléfono de las llamadas para nada.
+
 ## 1.379.0 — 18/12/2026
 
 - **ORLANT nuevo › «Servicio Inbound» (sección nueva):** muestra, para llamadas y WhatsApp, el volumen informativo, las

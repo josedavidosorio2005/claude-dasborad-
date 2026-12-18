@@ -347,13 +347,16 @@ asumir en qué quedó una fase anterior.
   - Otro cliente, otro reporte `agent_*` o la réplica = autorización
     nueva por escrito.
 - **Excepción escrita (usuario, 18/12/2026, «Servicio Inbound» del ORLANT real; `docs/plan-orlant-servicio-inbound.md`):**
-  - **1 sondeo de `diagram_1`** (ORLANT, 17/12/2026, solo columnas y número de filas, sin guardar): hecho el 18/12. Guardar
-    o consultar `diagram_1` otra vez = autorización nueva por escrito.
-  - **Recontacto en 24 h:** el teléfono de la descarga de `cdr_1` del **ORLANT real** se usa SOLO en memoria
-    (`server/wolkvox-recontacto.js`, `recontactoCdr` del destino) y se guardan SOLO conteos por día
-    (`wolkvox_recontacto_diario`). Nunca el número, ni una huella, ni en logs o el Historial; una prueba lo comprueba en
-    toda la base. Sin consultas nuevas. Sale en el tablero solo con `BANDERAS.recontacto` (`server/orlant-nuevo.js`),
-    apagada hasta que Jhojan lo defina. `chat_1`, otro cliente o guardar otra cosa = autorización nueva por escrito.
+  - **1 sondeo de `diagram_1`** (ORLANT, 17/12/2026, solo columnas y número de filas, sin guardar): hecho el 18/12.
+  - **IVR diario (segunda autorización escrita del usuario, 18/12/2026, definición de Jhojan):** módulo `ivr` del
+    **ORLANT real** (`server/wolkvox-ivr.js`, `ivrDiagram`): `diagram_1` **1 vez al día** en la corrida de las 7:00 (día
+    anterior). Se guardan SOLO conteos por día: total, OK, hang up y llamadas por opción del menú (`cod_opc_menu`). Nunca
+    teléfonos (`ani`), `customer_id` ni `conn_id`. Backfill **solo de diciembre de 2026** («Ejecutar ahora» sin mes;
+    decirle al usuario cuántas consultas son antes). Nunca `skill_7`. Se enciende añadiendo `ivr` a
+    `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario). Otro mes, cliente o dato = autorización nueva por escrito.
+  - **Recontacto en 24 h: APAGADO** (Jhojan, 18/12: no aplica). `recontactoCdr: false`: el teléfono de `cdr_1` no se usa.
+    El código (solo conteos en memoria, `server/wolkvox-recontacto.js`) queda; encenderlo = OK nuevo del usuario.
+  - **Transferencias:** «Agentes › 13» por API (probable `agent_13`) no está autorizado; consultarlo = OK nuevo.
 - **Excepción escrita (usuario, 24/11/2026, WhatsApp por API en la réplica de
   ORLANT, Fase N3):**
   - **Sondeo:** el usuario autorizó por escrito 3 consultas de `chat_1` y `chat_13`.
