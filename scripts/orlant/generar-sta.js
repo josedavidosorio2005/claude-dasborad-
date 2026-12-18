@@ -672,7 +672,24 @@ L("function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._es
 
 // 8h) STA14 (25/11): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico que cuentan.
 L("const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort(",
-  "const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').concat(S.histCuenta||[]).sort(");
+  "const todosMeses=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').concat(S.histCuenta||[]).sort(");
+
+// 8h-bis) Pedido de Edwin (17/12/2026): en «Gestionados» de la asesora, filtro por mes que abre en el mes actual (antes mostraba
+// todo junto). Filtra el contador, «Mi efectividad», «Mis codificaciones» y la lista; el buscador por número de autorización
+// sigue buscando en todos los meses.
+M('style="width:300px" oninput="pintarGestionados()">',
+  'style="width:300px" oninput="pintarGestionados()">\n              <select class="inp" id="agGestMes" aria-label="Mes de las gestiones" onchange="pintarGestionados()" style="width:auto"></select>');
+L("  $('cntGest').textContent=todos.length;\n",
+  "  const mesG=llenarMesAg(todosMeses), todos=mesG?todosMeses.filter(c=>String(c._fg||'').slice(0,7)===mesG):todosMeses;\n  $('cntGest').textContent=todos.length;\n");
+L("  if(!todos.length){ $('agGestTabla').innerHTML=`<div class=\"card vacio\">Aún no has codificado casos.</div>`; $('agGestInfo').textContent=''; return; }",
+  "  if(!todosMeses.length||(!todos.length&&!($('agGestBuscar').value||'').trim())){ $('agGestTabla').innerHTML=`<div class=\"card vacio\">${todosMeses.length?'No tienes gestiones en este mes.':'Aún no has codificado casos.'}</div>`; $('agGestInfo').textContent=''; return; }");
+L("const encontrados=q? todos.filter(", "const encontrados=q? todosMeses.filter(");
+L("function pintarGestionados(){", `let mesAgIni=false;
+function llenarMesAg(lista){ const sel=$('agGestMes'); if(!sel) return ''; const v=mesAgIni?sel.value:mesActualSta(); mesAgIni=true;
+  const ms=new Set([mesActualSta()]); lista.forEach(c=>{ const m=String(c._fg||'').slice(0,7); if(/^[0-9]{4}-[0-9]{2}$/.test(m)) ms.add(m); });
+  sel.innerHTML=[...ms].sort().reverse().map(m=>\`<option value="\${m}">\${NOMBRE_MES[Number(m.slice(5,7))-1]} \${m.slice(0,4)}</option>\`).join('')+'<option value="">Todos los meses</option>';
+  sel.value=v; return sel.value; }
+function pintarGestionados(){`);
 
 // 8i) Pedidos de Edwin (reunión 26/11/2026), Gráficas (admin y cliente): agendas por entidad y por servicio; después de
 // Codificación, gestiones por entidad y por servicio; números sobre barras, columnas, puntos y porciones; Codificación

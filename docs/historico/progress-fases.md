@@ -27693,3 +27693,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   el equipo, así que se aplicaron también al archivo publicado, comprobando que cada texto aparece una sola vez).
 - **Prueba:** `th-indicadores-impacto-18dic.test.js` (8), con la app generada completa en una VM y archivos .xlsx inventados.
 - **Falta:** reimportar la base demográfica en producción (el usuario, por la pantalla) y que Jairo confirme la regla del primer empleo.
+
+## Gestión STA: filtro por mes en «Gestionados» del asesor (v1.375.0, 18/12/2026, pedido de Edwin del 17/12)
+
+- **Antes:** la pestaña «Gestionados» de la asesora mostraba todas sus gestiones juntas (contador, «Mi efectividad», «Mis codificaciones» y
+  la lista de las últimas 50).
+- **Ahora:** un selector «Mes» al lado del buscador, que abre en el mes actual, con los meses que tienen gestiones y «Todos los meses».
+  Filtra el contador, el resumen y la lista. El buscador por número de autorización busca en todos los meses. Un mes sin gestiones dice
+  «No tienes gestiones en este mes.».
+- **Cómo:** solo `scripts/orlant/generar-sta.js` (reemplazos 8h y 8h-bis); el Gestion_STA.html de Edwin no se toca. Las gestiones del
+  histórico que cuentan a nombre de la asesora (STA14) entran en su mes.
+- **Prueba:** `sta-gestionados-mes-18dic.test.js` (4), con la app publicada en una VM y casos inventados. Las 331 pruebas de STA pasan.
