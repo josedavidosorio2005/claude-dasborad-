@@ -342,7 +342,10 @@ function otExcel() {
   otHojasExcel(_ot.datos).forEach(function (h) { XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(h.filas.length ? h.filas : [{ Aviso: 'Sin datos en este rango' }]), h.nombre); });
   XLSX.writeFile(wb, 'ORLANT_tablero_nuevo.xlsx');
 }
-function orlantTableroVeTarjeta(esFullAdmin) { return esFullAdmin === true; }
+// 18/12/2026 (Edwin, 17/12): la tarjeta «ORLANT · Tablero nuevo» ya no sale en el inicio para nadie; a ORLANT se entra por su
+// tablero (botón «Nuevo», orlant-nuevo.js). Reversible: poner true. No se borra nada (vista, rutas y mapa de skills siguen).
+var ORLANT_TABLERO_TARJETA_EN_INICIO = false;
+function orlantTableroVeTarjeta(esFullAdmin) { return ORLANT_TABLERO_TARJETA_EN_INICIO === true && esFullAdmin === true; }
 
 // ── Fase N6 (23/11/2026): mapa de skills a línea, editable mientras Edwin confirma ──
 // Solo cuenta lo que se guarda; la «propuesta» (regla del nombre: termina en 3P o GENERAL) es una
