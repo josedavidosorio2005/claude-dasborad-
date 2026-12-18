@@ -1166,7 +1166,7 @@ function onServicioMenuHtml(d, f, wa) {
 function onServicioHtml() {
   var d = _on.datos, f = _on.f, wa = _onWa();
   return onFiltrosHtml() + (wa ? '' : onRapidosHtml()) + onServicioKpis(d, f, wa) + onServicioMenuHtml(d, f, wa) +
-    '<p class="on-nota">La tasa de transferencia es ' + _onEsc(ON_SI_APROX.toLowerCase()) + ' (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ contactos de entrada tipificados). ' +
+    '<p class="on-nota">La tasa de transferencia es aproximada, según la tipificación del asesor (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ contactos de entrada tipificados). ' +
     (wa ? 'El IVR y el uso del menú son solo de llamadas.' : 'El abandono, el enrutamiento y el menú salen del detalle del IVR de Wolkvox (todas las líneas).') + '</p>';
 }
 

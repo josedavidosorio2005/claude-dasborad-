@@ -27895,3 +27895,11 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Pruebas:** `orlant-ivr-18dic.test.js` (7: resumen, solo el ORLANT real, tanda sin nada sensible en la base ni en el
   Historial ni en la consola, backfill de 17 consultas, 7:00 con el día anterior, 403, tablero) y
   `orlant-servicio-inbound-18dic.test.js` (7, ajustada).
+
+## «Servicio Inbound»: redacción de la nota (v1.380.1, 18/12/2026)
+
+- En la revisión de producción de la v1.380.0 (solo lectura, sesión del usuario), la nota decía «La tasa de transferencia
+  es aproximado · según la tipificación del asesor». Ahora dice «es aproximada, según la tipificación del asesor». Las
+  cifras no cambian: diciembre, llamadas 4.893, informativo 1.335, transferencia 10,8 %; WhatsApp 4.678, 521 y 14,6 %. Los
+  datos no traen el recontacto (`rec`) y el IVR sigue vacío hasta que se encienda `ivr` en SSM.
+- **Prueba:** `orlant-servicio-inbound-18dic.test.js` revisa el texto de la nota.

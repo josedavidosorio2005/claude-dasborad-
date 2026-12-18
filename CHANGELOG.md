@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.380.1 — 18/12/2026
+
+- **ORLANT nuevo › «Servicio Inbound»:** se corrige la redacción de la nota debajo de los indicadores («La tasa de
+  transferencia es aproximada, según la tipificación del asesor»).
+
 ## 1.380.0 — 18/12/2026
 
 - **ORLANT nuevo › «Servicio Inbound», con la definición de Jhojan:** ahora muestra los 8 indicadores de la tabla de
