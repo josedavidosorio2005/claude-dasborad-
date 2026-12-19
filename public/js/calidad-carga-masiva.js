@@ -124,7 +124,18 @@ async function guardarMonitoreosMasivo(){
   var resp;
   try{
     resp = await withButtonLoading(btn, 'Guardando...', function(){ return apiRequest('POST','/monitoreos/bulk', _cmParsed); });
-  }catch(e){ showToast(e.message, 'error'); return; }
+  }catch(e){
+    // 19/12/2026: ítems sin calificar (la plantilla exige el monitoreo completo): no se guardó nada; la lista de filas
+    // e ítems queda en los avisos de la vista previa (el aviso corto se va a los 3 s) y el archivo sigue cargado.
+    var sc = e && e.data && e.data.filasSinCalificar;
+    if(sc && sc.length){
+      var av = document.getElementById('cm-avisos');
+      if(av) av.innerHTML = cmAvisosSinCalificar(sc).map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
+      showToast('Faltan ítems por calificar en '+sc.length+' monitoreo(s): no se guardó ninguno. Revisa los avisos.', 'error');
+      return;
+    }
+    showToast(e.message, 'error'); return;
+  }
   var sinU = (resp.sinUsuario||[]).length; // Fase 353
   showToast('Carga guardada: '+(resp.insertadas||0)+' nueva(s), '+(resp.actualizadas||0)+' actualizada(s), '+(resp.omitidas||0)+' omitida(s).'+
     (sinU ? ' '+sinU+' nombre(s) de asesor sin usuario: enlázalos en Configuración.' : ''), sinU ? 'error' : undefined);

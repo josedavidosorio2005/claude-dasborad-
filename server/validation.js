@@ -297,7 +297,9 @@ const createMonitoreoBody = z.object({
 // Resumen por Asesor de apoyo — solo "Monitoreos" se parsea). Cada fila es
 // el mismo shape que createMonitoreoBody sin "campana" (va una sola vez a
 // nivel de carga, no por fila).
-const monitoreoBulkFila = createMonitoreoBody.omit({ campana: true, encuestaConnId: true }); // Fase 331: la carga masiva no viene de encuestas
+const monitoreoBulkFila = createMonitoreoBody.omit({ campana: true, encuestaConnId: true }) // Fase 331: la carga masiva no viene de encuestas
+  // 19/12/2026: la fila del Excel (la pone el navegador), para que el rechazo por ítems sin calificar diga cuál es.
+  .extend({ filaExcel: z.number().int().positive().max(1000000).optional() });
 const monitoreoBulkBody = z.object({
   campana: campanaSchema,
   archivoNombre: z.string().trim().max(300).optional().default(''),

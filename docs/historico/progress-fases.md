@@ -27903,3 +27903,17 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   cifras no cambian: diciembre, llamadas 4.893, informativo 1.335, transferencia 10,8 %; WhatsApp 4.678, 521 y 14,6 %. Los
   datos no traen el recontacto (`rec`) y el IVR sigue vacío hasta que se encienda `ivr` en SSM.
 - **Prueba:** `orlant-servicio-inbound-18dic.test.js` revisa el texto de la nota.
+
+## Carga masiva de Calidad: ítems sin calificar (v1.380.2, 19/12/2026)
+
+- **Pendiente #3 de la auditoría del 17–18/12 (pedido del usuario, 19/12):** el formulario no guarda un monitoreo con ítems
+  sin calificar cuando la plantilla tiene `completoObligatorio`; la carga masiva sí lo guardaba. Ahora `POST
+  /monitoreos/bulk` aplica la misma regla (`itemsFaltantes`) antes de guardar.
+- **Todo o nada:** si una fila tiene ítems sin calificar, la respuesta es 400 y no se guarda ninguna. Así, al corregir el
+  Excel y volver a subirlo, las filas sin ID de llamada (que siempre se insertan) no quedan repetidas.
+- **Fila e ítem:** el navegador manda la fila del Excel (`filaExcel`, opcional; sin ella, la posición + 2, como los avisos de
+  siempre). El error dice hasta 10 filas con sus ítems (número y nombre), y `filasSinCalificar` trae todas. La pantalla de
+  Calidad las pinta en los avisos de la vista previa y deja el archivo cargado. El Centro de cargas muestra el mensaje.
+- Las plantillas sin `completoObligatorio` siguen igual. `filaExcel` no se guarda en el monitoreo.
+- **Prueba:** `calidad-masiva-sin-calificar-19dic.test.js` (6). En local, `calidad-observaciones-documento-16dic.test.js`
+  da ETIMEDOUT de supertest con y sin este cambio (la inestabilidad local anotada en pendientes).
