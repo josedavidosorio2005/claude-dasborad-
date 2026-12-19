@@ -7,34 +7,47 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el lunes 21/12/2026 (anotado el 18/12, cierre del día; producción 1.380.1)
+## Para el lunes 21/12/2026 (anotado el 18/12; actualizado el 19/12, cierre del sábado; producción 1.380.3)
 
-1. **Entrega del ORLANT nuevo con Jhojan: primero que todo.** Mostrar «Servicio Inbound» (v1.380.0–1.380.1) con la tabla
-   de Teleacción: número de llamadas, volumen informativo (conteo), tasa de transferencia (aproximada), abandono en IVR,
-   enrutamiento correcto, uso del menú, mal enrutadas «No disponible», y contención y recontacto «No aplica».
-2. **Lo que falta de «Servicio Inbound»:**
-   - **Encender el IVR:** el usuario agrega `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM. Sin eso, abandono en IVR,
-     enrutamiento correcto y uso del menú salen «—».
-   - **Backfill de diciembre:** «Ejecutar ahora» del ORLANT real con `modulo: ivr` y sin mes. Son **20 consultas** de
-     `diagram_1` (del 1 al 20/12), 1 por día, con 5 s entre consultas. Va después de encender `ivr` y de decirle al
-     usuario el número.
+**Hecho el sábado 19/12:**
+- **#1247 (v1.380.2), punto #3 de la auditoría:** la carga masiva de Calidad rechaza los monitoreos con ítems sin calificar
+  (plantillas que exigen el monitoreo completo), todo o nada, con la fila del Excel y el ítem.
+- **#1248 (v1.380.3), punto #8:** «ID / Llamada» de Calidad sin letras al crear, al editar (si cambia) y en la carga masiva,
+  en todas las campañas **menos SASCHA FITNESS** (decisión del usuario). **El monitoreo 1265 de HLM sigue sin tocar.**
+- **Revisado en producción (solo lectura):** el Historial de las 7:00 de ORLANT, Aurora real, HLM y MOBILIZE, sin errores ni
+  403 (ORLANT sin IVR: falta `ivr` en SSM); y la nota de la v1.380.1 en «Servicio Inbound», que sale bien.
+
+**Lunes 21/12, en este orden:**
+1. **Encender el IVR (el usuario):** agrega `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM. Sin eso, abandono en IVR,
+   enrutamiento correcto y uso del menú salen «—».
+2. **Backfill del IVR de diciembre:** «Ejecutar ahora» del ORLANT real con `modulo: ivr` y sin mes. Son **20 consultas**
+   de `diagram_1` (del 1 al 20/12), 1 por día, con 5 s entre consultas. Va después del paso 1 y de decirle al usuario
+   el número.
+3. **Entrega del ORLANT nuevo con Jhojan.** Mostrar «Servicio Inbound» (v1.380.0–1.380.1) con la tabla de Teleacción:
+   número de llamadas, volumen informativo (conteo), tasa de transferencia (aproximada), abandono en IVR, enrutamiento
+   correcto, uso del menú, mal enrutadas «No disponible», y contención y recontacto «No aplica». Pendientes de esa sección:
    - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. El Historial del backfill dice
      cuántas llamadas tienen otro resultado (ni OK ni hang up), y con eso se confirma si la fórmula queda así.
    - **Transferencias:** el reporte «Agentes › 13» por API sería `agent_13` (sin verificar). Hasta tener OK escrito para
      1 sondeo, sigue la aproximación por tipificación.
    - **Contención y recontacto:** «No aplica» hasta que el usuario lo confirme con Jairo e Isabel. El recontacto en
      memoria quedó apagado (`recontactoCdr: false`).
-   - **Revisión en producción de la v1.380.1:** falta mirar la nota corregida. La v1.380.0 ya se revisó el 18/12 en solo
-     lectura.
-3. **Malla del 21/12 y del 28/12: hecha el 18/12** (solo lectura, todas las campañas). Lo pendiente es de los líderes:
-   - la semana del 28/12 no tiene grupos en ninguna campaña;
-   - en la del 21/12 hay 8 grupos cortos de horas, casi todos por el jueves 24 sin turno;
-   - 9 grupos de 34,5 h muestran «meta 42 h»;
-   - hay campañas sin la Malla armada (Aurora, Bivett, los 2 consultorios y personas sueltas de INFONDO, CARTERA y
-     MOBILIZE).
-4. **Reimportación del Excel demográfico:** la hace el usuario.
-5. **Observación de Errores de Aurora para el cliente:** en espera de Edwin (ver la auditoría, abajo).
-6. **Correos y SMS para el 23/12 con Isabel:** por definir con ella.
+
+**Próximos de código (pedido del usuario, 19/12; los demás puntos de la auditoría siguen en espera):**
+- **#4:** filtrar la cuenta «Pruebas» en la Encuesta de MOBILIZE, **sin borrar filas** (las 2 que hay se dejan en la base).
+- **#2:** el botón «Wolkvox» en el ORLANT real para el administrador.
+
+**Sigue igual:**
+- **Malla del 21/12 y del 28/12: hecha el 18/12** (solo lectura, todas las campañas). Lo pendiente es de los líderes:
+  - la semana del 28/12 no tiene grupos en ninguna campaña;
+  - en la del 21/12 hay 8 grupos cortos de horas, casi todos por el jueves 24 sin turno;
+  - 9 grupos de 34,5 h muestran «meta 42 h»;
+  - hay campañas sin la Malla armada (Aurora, Bivett, los 2 consultorios y personas sueltas de INFONDO, CARTERA y
+    MOBILIZE).
+- **Reimportación del Excel demográfico:** la hace el usuario.
+- **Observación de Errores de Aurora para el cliente:** en espera de Edwin (ver la auditoría, abajo).
+- **Correos y SMS para el 23/12 con Isabel:** por definir con ella.
+- **Monitoreo 1265 de HLM:** ¿se corrige el dato (escritura en producción)? Lo decide el usuario.
 
 ## Auditoría de funcionamiento del 17–18/12/2026: lo que falta (producción 1.375.1)
 
