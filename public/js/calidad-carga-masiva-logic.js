@@ -49,6 +49,14 @@ function cmAvisoItemsSinColumna(items){
   return 'Atención: al archivo '+(items.length===1?'le falta la columna de 1 ítem':'le faltan las columnas de '+items.length+' ítems')+' de la plantilla ('+
     items.map(function(it){ return it.label; }).join(', ')+'). Quedan sin responder y la nota de todas las filas saldría mal. Revisa que el Excel sea el de la plantilla vigente antes de guardar.';
 }
+// 19/12/2026: rechazo del servidor por ítems sin calificar (filasSinCalificar): un aviso general y uno por fila, con sus ítems.
+function cmAvisosSinCalificar(filas){
+  if(!filas || !filas.length) return [];
+  return ['No se guardó ningún monitoreo: la plantilla exige calificar todos los ítems y '+(filas.length===1?'1 fila tiene':filas.length+' filas tienen')+' ítems sin calificar. Corrige el Excel y vuelve a subirlo.']
+    .concat(filas.map(function(f){
+      return 'Fila '+f.fila+' ('+f.asesor+', '+f.fecha+'): sin calificar '+(f.items||[]).map(function(it){ return it.n+(it.label?'. '+it.label:''); }).join(', ')+'.';
+    }));
+}
 var CM_LABELS_OBLIGATORIAS = ['asesor', 'fecha'];
 // Cuantas filas (desde el principio de la hoja) se revisan buscando el
 // encabezado real -- suficiente para el layout real (titulo + leyenda +
@@ -207,6 +215,7 @@ function cmParseRows(aoa, items){
       evaluador: map.fijas.evaluador!==undefined ? (row[map.fijas.evaluador]==null?'':String(row[map.fijas.evaluador]).trim()) : '',
       observaciones: map.fijas.observaciones!==undefined ? (row[map.fijas.observaciones]==null?'':String(row[map.fijas.observaciones]).trim()) : '',
       answers: answers,
+      filaExcel: fila, // 19/12/2026: para que el servidor diga en qué fila faltan ítems por calificar
     });
   }
   if(filas.length===0) return { error: 'La hoja "Monitoreos" no tiene filas de datos validas.' };
@@ -221,6 +230,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cmCanal: cmCanal, // Fase CM2
     cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
     cmAvisoItemsSinColumna: cmAvisoItemsSinColumna, // 15/12/2026
+    cmAvisosSinCalificar: cmAvisosSinCalificar, // 19/12/2026
     cmHeaderItemNumero: cmHeaderItemNumero,
     cmColIndexMap: cmColIndexMap,
     cmDetectarFilaEncabezado: cmDetectarFilaEncabezado,

@@ -301,6 +301,26 @@ function reglasDePlantilla(plantilla, answers, extrasBody) {
   return { extras: JSON.stringify(ex.extras) };
 }
 
+// 19/12/2026: carga masiva con la regla de reglasDePlantilla (solo si la plantilla exige el monitoreo completo).
+// Devuelve [{ fila, asesor, fecha, items: [{ n, label }] }]: la fila del Excel si el navegador la mandó; si no, la
+// posición + 2 (encabezado), como los avisos de siempre.
+function filasSinCalificar(plantilla, filas) {
+  if (!plantilla.completoObligatorio) return [];
+  const porN = new Map((plantilla.items || []).map((it) => [String(it.n), it]));
+  const out = [];
+  (filas || []).forEach((f, idx) => {
+    const faltan = camposLib.itemsFaltantes(plantilla.items, f.answers);
+    if (!faltan.length) return;
+    out.push({
+      fila: f.filaExcel || idx + 2,
+      asesor: f.asesor,
+      fecha: f.fecha,
+      items: faltan.map((n) => ({ n, label: (porN.get(String(n)) || {}).label || '' })),
+    });
+  });
+  return out;
+}
+
 // Fase 252: ademas de Reportes/Administrador, la persona de CALIDAD puede
 // editar los monitoreos que ella misma califico (regla del HTML de Edwin),
 // solo con las plantillas nuevas (con campos propios); ORLANT y las viejas, igual que antes.
@@ -948,6 +968,19 @@ router.post(
       return res.status(403).json({ error: 'No tiene acceso a esa plantilla de calificación' });
     }
     const plantilla = toPlantilla(plantillaRow);
+    // 19/12/2026 (pendiente #3 de la auditoría del 17–18/12): la misma regla que el formulario (reglasDePlantilla).
+    // Si la plantilla exige el monitoreo completo y una fila tiene ítems sin calificar, no se guarda NINGUNA fila
+    // (todo o nada: al corregir y volver a subir el archivo, las filas sin ID de llamada no quedan repetidas).
+    const sinCalificar = filasSinCalificar(plantilla, b.filas);
+    if (sinCalificar.length) {
+      const MAX = 10;
+      const detalle = sinCalificar.slice(0, MAX).map((f) => `Fila ${f.fila} (${f.asesor}, ${f.fecha}): ${f.items.map((it) => it.n + '. ' + it.label).join(', ')}`);
+      const resto = sinCalificar.length > MAX ? ` · y ${sinCalificar.length - MAX} fila(s) más` : '';
+      return res.status(400).json({
+        error: `Faltan ítems por calificar en ${sinCalificar.length} monitoreo(s); no se guardó ninguno. ${detalle.join(' · ')}${resto}`,
+        filasSinCalificar: sinCalificar,
+      });
+    }
     const plantillaIdGuardado = plantillaRow.principal && !plantillaRow.campos ? null : plantillaRow.id; // igual que POST /monitoreos
     const now = nowStr();
     const evaluadorDefault = req.actor.nombre;

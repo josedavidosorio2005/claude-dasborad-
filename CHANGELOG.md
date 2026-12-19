@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.380.2 — 19/12/2026
+
+- **Calidad › carga masiva:** si la plantilla exige calificar todos los ítems (como el formulario), un archivo con algún
+  monitoreo incompleto ya no se guarda. La pantalla dice en qué fila del Excel y qué ítem falta, para corregirlo y volver a
+  subirlo. Las plantillas que no lo exigen siguen igual.
+
 ## 1.380.1 — 18/12/2026
 
 - **ORLANT nuevo › «Servicio Inbound»:** se corrige la redacción de la nota debajo de los indicadores («La tasa de
