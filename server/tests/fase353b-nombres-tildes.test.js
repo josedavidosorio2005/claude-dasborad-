@@ -45,7 +45,7 @@ test('Excel, calificar, portal y migración toman «MUÑOZ» = «Muñoz»', asyn
   assert.equal(rev.status, 200);
   assert.deepEqual(rev.body.sinUsuario, [], 'no es un nombre sin usuario');
   const b = await request(app).post('/api/monitoreos/bulk').set(auth(admin))
-    .send({ campana: CAMP, filas: [{ asesor: enMayus, fecha: '2026-10-08', canal: 'LLAMADA', idLlamada: 'b353-' + rnd(), answers: todoSi() }] });
+    .send({ campana: CAMP, filas: [{ asesor: enMayus, fecha: '2026-10-08', canal: 'LLAMADA', idLlamada: '1353-' + String(Math.random()).slice(2, 8), answers: todoSi() }] });
   assert.equal(b.status, 201, JSON.stringify(b.body));
   assert.deepEqual(b.body.sinUsuario, []);
   assert.equal(db.prepare('SELECT asesorUserId FROM monitoreos WHERE campana = ? AND asesor = ?').get(CAMP, enMayus).asesorUserId, a.id);
@@ -79,7 +79,7 @@ test('con y sin tilde no se enlaza solo: queda como sugerencia', async () => {
   const a = await crearAsesor(admin, 'Ángela Núñez ' + sufijo);
   const sinTilde = 'Angela Nunez ' + sufijo;
   const b = await request(app).post('/api/monitoreos/bulk').set(auth(admin))
-    .send({ campana: CAMP, filas: [{ asesor: sinTilde, fecha: '2026-10-11', canal: 'LLAMADA', idLlamada: 't353-' + rnd(), answers: todoSi() }] });
+    .send({ campana: CAMP, filas: [{ asesor: sinTilde, fecha: '2026-10-11', canal: 'LLAMADA', idLlamada: '2353-' + String(Math.random()).slice(2, 8), answers: todoSi() }] });
   assert.equal(b.status, 201);
   assert.equal(b.body.sinUsuario.length, 1);
   assert.deepEqual(b.body.sinUsuario[0].sugerencia, { userId: a.id, nombre: 'Ángela Núñez ' + sufijo, tipo: 'mayúsculas, tildes o espacios' });

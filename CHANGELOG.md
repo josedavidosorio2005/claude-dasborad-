@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.380.3 — 19/12/2026
+
+- **Calidad › «ID / Llamada»:** ya no acepta letras (solo números, con puntos, guiones o espacios si hace falta), al
+  calificar, al editar y en la carga masiva. Así no queda un nombre escrito en ese campo, que ve la cuenta del cliente.
+  SASCHA FITNESS sigue igual (usa correos y códigos con letras). Los monitoreos ya guardados no cambian y se pueden editar
+  mientras no se cambie su ID.
+
 ## 1.380.2 — 19/12/2026
 
 - **Calidad › carga masiva:** si la plantilla exige calificar todos los ítems (como el formulario), un archivo con algún

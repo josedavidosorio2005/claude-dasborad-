@@ -127,11 +127,13 @@ async function guardarMonitoreosMasivo(){
   }catch(e){
     // 19/12/2026: ítems sin calificar (la plantilla exige el monitoreo completo): no se guardó nada; la lista de filas
     // e ítems queda en los avisos de la vista previa (el aviso corto se va a los 3 s) y el archivo sigue cargado.
-    var sc = e && e.data && e.data.filasSinCalificar;
-    if(sc && sc.length){
+    // 19/12/2026 (pendiente #8): igual con el ID de la llamada con letras (filasIdConLetras).
+    var sc = (e && e.data && e.data.filasSinCalificar) || [];
+    var il = (e && e.data && e.data.filasIdConLetras) || [];
+    if(sc.length || il.length){
       var av = document.getElementById('cm-avisos');
-      if(av) av.innerHTML = cmAvisosSinCalificar(sc).map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
-      showToast('Faltan ítems por calificar en '+sc.length+' monitoreo(s): no se guardó ninguno. Revisa los avisos.', 'error');
+      if(av) av.innerHTML = cmAvisosSinCalificar(sc).concat(cmAvisosIdConLetras(il)).map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
+      showToast('No se guardó ningún monitoreo: '+(sc.length ? sc.length+' con ítems sin calificar' : '')+(sc.length && il.length ? ' y ' : '')+(il.length ? il.length+' con letras en el ID de la llamada' : '')+'. Revisa los avisos.', 'error');
       return;
     }
     showToast(e.message, 'error'); return;

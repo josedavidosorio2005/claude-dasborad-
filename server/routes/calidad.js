@@ -33,6 +33,7 @@ const { wrap, nowStr, logEvent, actorLabel } = require('./shared');
 const { aplicarAliasAFilas } = require('../alias-asesores');
 const enlace = require('../enlace-asesor'); // Fase 353
 const camposLib = require('../calidad-campos'); // Fase 252
+const idLlamadaLib = require('../calidad-id-llamada'); // 19/12/2026: el ID de la llamada sin letras (salvo SASCHA FITNESS)
 const importLib = require('../calidad-plantilla-import'); // Fase 253
 const clientesRegistro = require('../clientes-registro');
 const calidadSedes = require('../calidad-sedes'); // 17/12/2026: Calidad por sede (Hospital La María)
@@ -872,6 +873,8 @@ router.post(
     }
     const reglas = reglasDePlantilla(plantilla, b.answers, b.extras); // Fase 252
     if (reglas.error) return res.status(400).json({ error: reglas.error, faltantes: reglas.faltantes });
+    const errId = idLlamadaLib.errorIdLlamada(b.campana, b.idLlamada); // 19/12/2026
+    if (errId) return res.status(400).json({ error: errId });
     // Fase 287: solo en SURA desde el 16/12/2026 (revisaDatoPaciente).
     const errPaciente = revisaDatoPaciente(b.campana) ? textoMonitoreoConDatoPaciente(b.observaciones, b.extras) : null;
     if (errPaciente) return res.status(400).json({ error: errPaciente });
@@ -971,14 +974,30 @@ router.post(
     // 19/12/2026 (pendiente #3 de la auditoría del 17–18/12): la misma regla que el formulario (reglasDePlantilla).
     // Si la plantilla exige el monitoreo completo y una fila tiene ítems sin calificar, no se guarda NINGUNA fila
     // (todo o nada: al corregir y volver a subir el archivo, las filas sin ID de llamada no quedan repetidas).
+    // 19/12/2026 (pendiente #8): igual con el ID de la llamada con letras (salvo SASCHA FITNESS). El mensaje no repite
+    // el valor (podría ser un nombre): solo la fila.
     const sinCalificar = filasSinCalificar(plantilla, b.filas);
-    if (sinCalificar.length) {
+    const idConLetras = idLlamadaLib.admiteLetras(b.campana) ? [] : (b.filas || [])
+      .map((f, idx) => (idLlamadaLib.tieneLetras(f.idLlamada) ? { fila: f.filaExcel || idx + 2, asesor: f.asesor, fecha: f.fecha } : null))
+      .filter(Boolean);
+    if (sinCalificar.length || idConLetras.length) {
       const MAX = 10;
-      const detalle = sinCalificar.slice(0, MAX).map((f) => `Fila ${f.fila} (${f.asesor}, ${f.fecha}): ${f.items.map((it) => it.n + '. ' + it.label).join(', ')}`);
-      const resto = sinCalificar.length > MAX ? ` · y ${sinCalificar.length - MAX} fila(s) más` : '';
+      const resumen = [], detalle = [];
+      if (sinCalificar.length) {
+        resumen.push(`Faltan ítems por calificar en ${sinCalificar.length} monitoreo(s)`);
+        detalle.push(...sinCalificar.slice(0, MAX).map((f) => `Fila ${f.fila} (${f.asesor}, ${f.fecha}): ${f.items.map((it) => it.n + '. ' + it.label).join(', ')}`));
+        if (sinCalificar.length > MAX) detalle.push(`y ${sinCalificar.length - MAX} fila(s) más`);
+      }
+      if (idConLetras.length) {
+        resumen.push(`el ID de la llamada tiene letras en ${idConLetras.length} monitoreo(s)`);
+        detalle.push(...idConLetras.slice(0, MAX).map((f) => `Fila ${f.fila} (${f.asesor}, ${f.fecha}): ID de la llamada con letras`));
+        if (idConLetras.length > MAX) detalle.push(`y ${idConLetras.length - MAX} fila(s) más`);
+      }
+      const texto = resumen.join(' y ');
       return res.status(400).json({
-        error: `Faltan ítems por calificar en ${sinCalificar.length} monitoreo(s); no se guardó ninguno. ${detalle.join(' · ')}${resto}`,
+        error: `${texto.charAt(0).toUpperCase() + texto.slice(1)}; no se guardó ninguno. ${detalle.join(' · ')}`,
         filasSinCalificar: sinCalificar,
+        filasIdConLetras: idConLetras,
       });
     }
     const plantillaIdGuardado = plantillaRow.principal && !plantillaRow.campos ? null : plantillaRow.id; // igual que POST /monitoreos
@@ -1213,6 +1232,11 @@ router.put(
     const extrasPrevios = row.extras ? JSON.parse(row.extras) : null;
     const reglas = reglasDePlantilla(plantilla, answers, b.extras !== undefined ? b.extras : extrasPrevios);
     if (reglas.error) return res.status(400).json({ error: reglas.error, faltantes: reglas.faltantes });
+    // 19/12/2026: el ID de la llamada sin letras, solo si cambia (un monitoreo viejo con letras se sigue editando).
+    if (b.idLlamada !== undefined && String(b.idLlamada ?? '') !== String(row.idLlamada ?? '')) {
+      const errIdEd = idLlamadaLib.errorIdLlamada(row.campana, b.idLlamada);
+      if (errIdEd) return res.status(400).json({ error: errIdEd });
+    }
     // Fase 287 (solo SURA desde el 16/12/2026): el texto NUEVO (el que cambia) pasa por la revision de datos de
     // pacientes; lo ya guardado no se vuelve a revisar al editar otra cosa. Desde la v1.368.1, los mismos textos que al
     // crear: antes la causa, la estrategia, el motivo escrito y la tipificación del sistema pasaban sin revisar.

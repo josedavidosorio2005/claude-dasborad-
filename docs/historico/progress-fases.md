@@ -27917,3 +27917,19 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - Las plantillas sin `completoObligatorio` siguen igual. `filaExcel` no se guarda en el monitoreo.
 - **Prueba:** `calidad-masiva-sin-calificar-19dic.test.js` (6). En local, `calidad-observaciones-documento-16dic.test.js`
   da ETIMEDOUT de supertest con y sin este cambio (la inestabilidad local anotada en pendientes).
+
+## «ID / Llamada» de Calidad sin letras (v1.380.3, 19/12/2026)
+
+- **Pendiente #8 de la auditoría del 17–18/12:** en HLM, el monitoreo 1265 tenía el nombre de un asesor en «ID/Llamada», y
+  la cuenta del cliente lo veía. El campo era texto libre.
+- **Lectura de producción antes de decidir (19/12, solo GET con la sesión del usuario, solo formas, nunca valores):** los ID
+  son dígitos con puntos, guiones o guion bajo, salvo **SASCHA FITNESS**, cuyos 134 monitoreos traen correos y códigos con
+  letras, y 1 caso suelto con letras en INFONDO, CARTERA y HLM. **Decisión del usuario:** la regla aplica a todas las
+  campañas menos SASCHA FITNESS.
+- **Regla** (`server/calidad-id-llamada.js`): sin letras (`\p{L}`: también tildes y ñ); vacío sigue valiendo. Al crear; al
+  editar, solo si el ID cambia (lo ya guardado se sigue editando); en la carga masiva, todo o nada junto con los ítems sin
+  calificar (v1.380.2), con la fila y sin repetir el valor (podría ser un nombre): `filasIdConLetras`. La pantalla de Calidad
+  lo muestra en los avisos de la vista previa.
+- **No se tocó ningún dato:** el monitoreo 1265 sigue igual hasta que el usuario decida (escritura en producción).
+- **Pruebas:** `calidad-id-llamada-sin-letras-19dic.test.js` (6). 11 archivos de pruebas viejas usaban ID inventados con letras
+  (`cm1-a`, `S-OK`, `LLAM-348`, sufijos al azar en base 36): pasaron a dígitos, sin cambiar lo que revisan.

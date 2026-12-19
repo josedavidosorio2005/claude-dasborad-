@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.380.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.380.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **«ID / Llamada» de Calidad sin letras (v1.380.3, 19/12; pendiente #8, decisión del usuario: todas menos SASCHA FITNESS):**
+  `server/calidad-id-llamada.js`; al crear, al editar solo si el ID cambia, y en la carga masiva (todo o nada, `filasIdConLetras`,
+  sin repetir el valor). El monitoreo 1265 de HLM no se corrigió (se decide aparte). Prueba: `calidad-id-llamada-sin-letras-19dic.test.js`.
 - **Carga masiva de Calidad con la regla del formulario (v1.380.2, 19/12; pendiente #3 de la auditoría):** con una plantilla
   `completoObligatorio`, un monitoreo con ítems sin calificar rechaza toda la carga (400, nada guardado) con la fila del Excel
   (`filaExcel`) y el ítem (`filasSinCalificar`, `server/routes/calidad.js`). Prueba: `calidad-masiva-sin-calificar-19dic.test.js`.

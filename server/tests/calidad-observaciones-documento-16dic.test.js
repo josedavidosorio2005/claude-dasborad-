@@ -81,7 +81,7 @@ test('todas las campañas menos SURA: la cédula y el teléfono se guardan tal c
   for (const c of ['ORLANT', 'MOBILIZE', 'CLINICA AURORA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']) assert.ok(campanas.includes(c), c);
   assert.ok(todas.includes('SURA') && !campanas.includes('SURA'), 'SURA existe y queda fuera');
   for (const c of campanas) {
-    const r = await crear(admin, { campana: c, plantillaId: plantilla[c], idLlamada: 'L-' + plantilla[c], answers: RESPUESTAS, observaciones: texto('Al crear'), extras: extras('Al crear') });
+    const r = await crear(admin, { campana: c, plantillaId: plantilla[c], idLlamada: '1-' + plantilla[c], answers: RESPUESTAS, observaciones: texto('Al crear'), extras: extras('Al crear') });
     assert.equal(r.status, 201, c + ': ' + JSON.stringify(r.body));
     guardado[c] = r.body.id;
     const a = fila(r.body.id);
@@ -102,14 +102,14 @@ test('todas las campañas menos SURA: la carga masiva guarda la fila (nueva o re
   for (const c of campanas) {
     const base = { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', answers: RESPUESTAS };
     const r = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: c, plantillaId: plantilla[c], archivoNombre: 'calidad.xlsx', filas: [
-      { ...base, idLlamada: 'M-' + plantilla[c], observaciones: texto('Masiva nueva') },
-      { ...base, idLlamada: 'L-' + plantilla[c], observaciones: texto('Masiva repetida') },
+      { ...base, idLlamada: '2-' + plantilla[c], observaciones: texto('Masiva nueva') },
+      { ...base, idLlamada: '1-' + plantilla[c], observaciones: texto('Masiva repetida') },
     ] });
     assert.equal(r.status, 201, c + ': ' + JSON.stringify(r.body));
     assert.deepEqual([r.body.insertadas, r.body.actualizadas, r.body.omitidas, r.body.avisos], [1, 1, 0, []], c);
     assert.ok(!trae(JSON.stringify(r.body)), c);
     assert.equal(fila(guardado[c]).observaciones, texto('Masiva repetida'), c);
-    assert.equal(db.prepare('SELECT observaciones FROM monitoreos WHERE campana = ? AND idLlamada = ?').get(c, 'M-' + plantilla[c]).observaciones, texto('Masiva nueva'), c);
+    assert.equal(db.prepare('SELECT observaciones FROM monitoreos WHERE campana = ? AND idLlamada = ?').get(c, '2-' + plantilla[c]).observaciones, texto('Masiva nueva'), c);
   }
 });
 
@@ -118,18 +118,18 @@ const respuestasPrincipal = (c) => Object.fromEntries(JSON.parse(db.prepare('SEL
 
 test('ORLANT (permitido): con su plantilla de siempre, la cédula y el teléfono se guardan al crear, al editar y en la carga masiva', async () => {
   const answers = respuestasPrincipal('ORLANT');
-  const r = await crear(admin, { campana: 'ORLANT', answers, idLlamada: 'ORL-16DIC-1', observaciones: texto('ORLANT') });
+  const r = await crear(admin, { campana: 'ORLANT', answers, idLlamada: '1612-1', observaciones: texto('ORLANT') });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(fila(r.body.id).observaciones, texto('ORLANT'));
   const e = await request(app).put('/api/monitoreos/' + r.body.id).set(H(admin)).send({ observaciones: texto('ORLANT editada') });
   assert.equal(e.status, 200, JSON.stringify(e.body));
   assert.equal(fila(r.body.id).observaciones, texto('ORLANT editada'));
   const m = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: 'ORLANT', filas: [
-    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: 'ORL-16DIC-2', answers, observaciones: texto('ORLANT masiva') },
+    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: '1612-2', answers, observaciones: texto('ORLANT masiva') },
   ] });
   assert.equal(m.status, 201, JSON.stringify(m.body));
   assert.deepEqual([m.body.insertadas, m.body.omitidas, m.body.avisos], [1, 0, []]);
-  assert.equal(db.prepare("SELECT observaciones FROM monitoreos WHERE campana = 'ORLANT' AND idLlamada = 'ORL-16DIC-2'").get().observaciones, texto('ORLANT masiva'));
+  assert.equal(db.prepare("SELECT observaciones FROM monitoreos WHERE campana = 'ORLANT' AND idLlamada = '1612-2'").get().observaciones, texto('ORLANT masiva'));
 });
 
 test('SURA (bloqueado, como antes): la cédula o el teléfono se rechazan al crear, al editar y en la carga masiva', async () => {
@@ -137,35 +137,35 @@ test('SURA (bloqueado, como antes): la cédula o el teléfono se rechazan al cre
   const limpios = { placa: 'ABC123', tipoLlamada: 'Entrada', idAgente: 'A-1', idContacto: 'C-1', cedula: CEDULA };
   const antes = db.prepare("SELECT COUNT(*) n FROM monitoreos WHERE campana = 'SURA'").get().n;
   // Crear: la observación y cada texto libre se rechazan con el mensaje de siempre (qué campo y qué número).
-  const obs = await crear(admin, { ...base, idLlamada: 'S-1', observaciones: texto('SURA'), extras: limpios });
+  const obs = await crear(admin, { ...base, idLlamada: '161-1', observaciones: texto('SURA'), extras: limpios });
   assert.equal(obs.status, 400, JSON.stringify(obs.body));
   assert.match(obs.body.error, /^La observación tiene «1\.036\.555\.777», que parece un documento o teléfono \(datos de pacientes\)/);
   for (const [k, nombre] of [['motivoTexto', 'El motivo de afectación'], ['causa', 'La causa'], ['estrategia', 'La estrategia'], ['tipificacionSistema', 'La tipificación del sistema']]) {
-    const r = await crear(admin, { ...base, idLlamada: 'S-' + k, observaciones: 'Saludo correcto.', extras: { ...limpios, [k]: 'llamar al ' + TELEFONO } });
+    const r = await crear(admin, { ...base, idLlamada: '162-' + k.length, observaciones: 'Saludo correcto.', extras: { ...limpios, [k]: 'llamar al ' + TELEFONO } });
     assert.equal(r.status, 400, k + ': ' + JSON.stringify(r.body));
     assert.ok(r.body.error.startsWith(nombre + ' tiene «300 123 4567»'), k + ': ' + r.body.error);
   }
   assert.equal(db.prepare("SELECT COUNT(*) n FROM monitoreos WHERE campana = 'SURA'").get().n, antes, 'ningún rechazado se guardó');
   // Sin el número sí se guarda; al editar, el texto NUEVO con el número se rechaza.
-  const ok = await crear(admin, { ...base, idLlamada: 'S-OK', observaciones: 'Saludo correcto.', extras: limpios });
+  const ok = await crear(admin, { ...base, idLlamada: '163', observaciones: 'Saludo correcto.', extras: limpios });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   const ed = await request(app).put('/api/monitoreos/' + ok.body.id).set(H(admin)).send({ observaciones: 'Llamar al ' + TELEFONO });
   assert.equal(ed.status, 400, JSON.stringify(ed.body));
   assert.equal(fila(ok.body.id).observaciones, 'Saludo correcto.');
   // Lo ya guardado (de antes, o puesto a mano) no se vuelve a revisar al editar otra cosa.
   db.prepare('UPDATE monitoreos SET observaciones = ?, extras = ? WHERE id = ?').run(texto('SURA a mano'), JSON.stringify({ ...extras('SURA a mano'), cedula: '••••5777' }), ok.body.id);
-  const ed2 = await request(app).put('/api/monitoreos/' + ok.body.id).set(H(admin)).send({ idLlamada: 'S-OK-2' });
+  const ed2 = await request(app).put('/api/monitoreos/' + ok.body.id).set(H(admin)).send({ idLlamada: '163-2' });
   assert.equal(ed2.status, 200, JSON.stringify(ed2.body));
   guardado.SURA = ok.body.id; // para revisar más abajo que su cliente tampoco lo recibe
   // Carga masiva: la fila con el número se omite con su aviso; la limpia entra.
   const m = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: 'SURA', plantillaId: plantilla.SURA, filas: [
-    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: 'S-M1', answers: RESPUESTAS, observaciones: 'Doc ' + CEDULA },
-    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: 'S-M2', answers: RESPUESTAS, observaciones: 'Bien.' },
+    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: '164-1', answers: RESPUESTAS, observaciones: 'Doc ' + CEDULA },
+    { asesor: 'Asesor Inventado', fecha: HOY, canal: 'LLAMADA', idLlamada: '164-2', answers: RESPUESTAS, observaciones: 'Bien.' },
   ] });
   assert.equal(m.status, 201, JSON.stringify(m.body));
   assert.deepEqual([m.body.insertadas, m.body.omitidas], [1, 1]);
   assert.ok(m.body.avisos.some((a) => /^Fila 2: .*dato de paciente/.test(a)), JSON.stringify(m.body.avisos));
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM monitoreos WHERE campana = 'SURA' AND idLlamada = 'S-M1'").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM monitoreos WHERE campana = 'SURA' AND idLlamada = '164-1'").get().n, 0);
 });
 
 // v1.368.1: al editar solo se revisaban la observación y el motivo automático; los otros cuatro textos pasaban.
@@ -173,7 +173,7 @@ test('SURA al editar: cada texto libre se revisa igual que al crear, con todos l
   const limpios = Object.fromEntries(LIBRES.map((k) => [k, 'Sin números (' + k + ').']));
   const cal = await cuenta('CALIDAD', { campana_SURA: true, ['plantilla_' + plantilla.SURA]: true });
   const rep = await cuenta('REPORTES', { campana_SURA: true });
-  const r = await crear(cal.token, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: 'S-ED', observaciones: 'Saludo correcto.', extras: limpios });
+  const r = await crear(cal.token, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: '165', observaciones: 'Saludo correcto.', extras: limpios });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const editar = (token, body) => request(app).put('/api/monitoreos/' + r.body.id).set(H(token)).send(body);
   const antes = fila(r.body.id);
@@ -181,7 +181,7 @@ test('SURA al editar: cada texto libre se revisa igual que al crear, con todos l
   for (const [quien, token] of [['administrador', admin], ['REPORTES', rep.token], ['CALIDAD (quien lo calificó)', cal.token]]) {
     for (const k of LIBRES) {
       for (const [dato, visto] of [['llamar al ' + TELEFONO, TELEFONO], ['cédula ' + CEDULA, CEDULA]]) {
-        const body = { idLlamada: 'S-ED-X', extras: { ...limpios, [k]: dato } };
+        const body = { idLlamada: '165-9', extras: { ...limpios, [k]: dato } };
         const e = await editar(token, body);
         assert.equal(e.status, 400, quien + ' · ' + k + ': ' + JSON.stringify(e.body));
         // El mismo mensaje que al crear: qué campo y qué número.
@@ -199,7 +199,7 @@ test('SURA al editar: cada texto libre se revisa igual que al crear, con todos l
 });
 
 test('SURA al editar: un número que ya estaba guardado no impide corregir otra cosa, pero no se puede llevar a otro campo', async () => {
-  const r = await crear(admin, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: 'S-VIEJO', observaciones: 'Saludo correcto.', extras: { causa: 'Sin números.' } });
+  const r = await crear(admin, { campana: 'SURA', plantillaId: plantilla.SURA, answers: RESPUESTAS, idLlamada: '166', observaciones: 'Saludo correcto.', extras: { causa: 'Sin números.' } });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   // Como si hubiera quedado de antes, en dos líneas de Excel (\r\n) y con un espacio al final.
   const viejo = 'Cédula ' + CEDULA + '\r\nsegunda línea ';

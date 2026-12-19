@@ -41,7 +41,7 @@ async function calidadUser(adminToken, campana, sufijo) {
 test('un asesor NO ve ni marca como visto el monitoreo de OTRA campana aunque el nombre coincida exacto (carga masiva, sin asesorUserId)', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const NOMBRE_COMPARTIDO = 'Asesor Fase102 Cruce ' + Math.random().toString(36).slice(2, 7);
-  const idLlamada = 'cruce-' + Math.random().toString(36).slice(2, 7);
+  const idLlamada = '102-' + String(Math.random()).slice(2, 8); // 19/12/2026: solo dígitos
 
   // El asesor REAL, de ORLANT -- su usuario de login.
   const userOrlant = 'ase102orlant_' + Math.random().toString(36).slice(2, 7);

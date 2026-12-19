@@ -36,20 +36,20 @@ before(async () => {
 });
 
 test('sin plantillaId: la principal, como siempre (plantillaId NULL si la principal no tiene campos)', async () => {
-  const r = await bulk(admin, { filas: [fila('Asesor Inventado CM1', 'cm1-a', { 1: 'SI', 2: 'SI' })] });
+  const r = await bulk(admin, { filas: [fila('Asesor Inventado CM1', '1101', { 1: 'SI', 2: 'SI' })] });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.insertadas, 1);
-  const m = db.prepare("SELECT plantillaId FROM monitoreos WHERE idLlamada = 'cm1-a'").get();
+  const m = db.prepare("SELECT plantillaId FROM monitoreos WHERE idLlamada = '1101'").get();
   const p = db.prepare('SELECT campos FROM calidad_plantillas WHERE id = ?').get(principalId);
   assert.equal(m.plantillaId, p.campos ? principalId : null);
 });
 
 test('con plantillaId: califica con ESA plantilla y la guarda en cada monitoreo; el Historial dice cuál', async () => {
-  const r = await bulk(admin, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', 'cm1-b', { 1: 'NO', 2: 'SI' }), fila('Asesor Inventado CM1', 'cm1-c', { 1: 'SI', 2: 'NO' })] });
+  const r = await bulk(admin, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', '1102', { 1: 'NO', 2: 'SI' }), fila('Asesor Inventado CM1', '1103', { 1: 'SI', 2: 'NO' })] });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.insertadas, 2);
-  const b = db.prepare("SELECT plantillaId, puntaje, fallos FROM monitoreos WHERE idLlamada = 'cm1-b'").get();
-  const c = db.prepare("SELECT plantillaId, puntaje, fallos FROM monitoreos WHERE idLlamada = 'cm1-c'").get();
+  const b = db.prepare("SELECT plantillaId, puntaje, fallos FROM monitoreos WHERE idLlamada = '1102'").get();
+  const c = db.prepare("SELECT plantillaId, puntaje, fallos FROM monitoreos WHERE idLlamada = '1103'").get();
   assert.equal(b.plantillaId, segundaId);
   assert.equal(c.plantillaId, segundaId);
   assert.equal(b.puntaje, 70, 'solo el ítem 2 (70 %) cumple: pesos de la plantilla elegida');
@@ -59,27 +59,27 @@ test('con plantillaId: califica con ESA plantilla y la guarda en cada monitoreo;
 });
 
 test('volver a subir el mismo archivo con la plantilla: actualiza, no duplica, y conserva la plantilla', async () => {
-  const r = await bulk(admin, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', 'cm1-b', { 1: 'SI', 2: 'SI' })] });
+  const r = await bulk(admin, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', '1102', { 1: 'SI', 2: 'SI' })] });
   assert.equal(r.status, 201);
   assert.equal(r.body.actualizadas, 1);
   assert.equal(r.body.insertadas, 0);
-  const b = db.prepare("SELECT COUNT(*) n, MAX(plantillaId) p, MAX(puntaje) s FROM monitoreos WHERE idLlamada = 'cm1-b'").get();
+  const b = db.prepare("SELECT COUNT(*) n, MAX(plantillaId) p, MAX(puntaje) s FROM monitoreos WHERE idLlamada = '1102'").get();
   assert.deepEqual([b.n, b.p, b.s], [1, segundaId, 100]);
 });
 
 test('plantilla de otra campaña o inactiva: 400; sin acceso a esa plantilla: 403; nada se guarda', async () => {
   const antes = db.prepare('SELECT COUNT(*) n FROM monitoreos').get().n;
   for (const id of [ajenaId, inactivaId, 999999]) {
-    const r = await bulk(admin, { plantillaId: id, filas: [fila('Asesor Inventado CM1', 'cm1-x' + id, { 1: 'SI' })] });
+    const r = await bulk(admin, { plantillaId: id, filas: [fila('Asesor Inventado CM1', '1104-' + id, { 1: 'SI' })] });
     assert.equal(r.status, 400, String(id));
     assert.match(r.body.error, /no es de esta campaña o no está activa/);
   }
   const soloPrincipal = await crear('cm1cal', 'CALIDAD', { Calidad: true, campana_ORLANT: true, ['plantilla_' + principalId]: true });
-  const r = await bulk(soloPrincipal.token, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', 'cm1-y', { 1: 'SI' })] });
+  const r = await bulk(soloPrincipal.token, { plantillaId: segundaId, filas: [fila('Asesor Inventado CM1', '1105', { 1: 'SI' })] });
   assert.equal(r.status, 403);
-  assert.equal((await bulk(soloPrincipal.token, { filas: [fila('Asesor Inventado CM1', 'cm1-z', { 1: 'SI' })] })).status, 201, 'con la principal sí puede');
+  assert.equal((await bulk(soloPrincipal.token, { filas: [fila('Asesor Inventado CM1', '1106', { 1: 'SI' })] })).status, 201, 'con la principal sí puede');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM monitoreos').get().n, antes + 1);
-  assert.equal((await bulk(admin, { plantillaId: 'abc', filas: [fila('A', 'cm1-w', { 1: 'SI' })] })).status, 400);
+  assert.equal((await bulk(admin, { plantillaId: 'abc', filas: [fila('A', '1107', { 1: 'SI' })] })).status, 400);
 });
 
 test('pantalla: el selector sale solo con 2+ plantillas usables; descarga, lectura y POST usan la elegida', () => {

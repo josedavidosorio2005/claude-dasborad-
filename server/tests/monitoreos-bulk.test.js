@@ -69,7 +69,7 @@ test('POST /api/monitoreos/bulk: carga de punta a punta (fixture de 3 hojas -> p
 
   // idLlamada unicos para esta prueba: la base de datos de test se comparte
   // entre los "test()" de este archivo (no hay limpieza entre ellos).
-  const sufijo1 = '-' + Math.random().toString(36).slice(2, 7);
+  const sufijo1 = '-' + String(Math.random()).slice(2, 8); // 19/12/2026: solo dígitos (el ID de la llamada no lleva letras)
   const filasTest1 = parsed.filas.map((f) => ({ ...f, idLlamada: f.idLlamada + sufijo1 }));
 
   const res = await request(app)
@@ -98,7 +98,7 @@ test('POST /api/monitoreos/bulk: idempotente por (campana, asesor, fecha, idLlam
   // entre los "test()" de este archivo (no hay limpieza entre ellos), asi
   // que reusar los mismos idLlamada del fixture chocaria con las filas que
   // ya inserto la prueba anterior.
-  const sufijo = '-' + Math.random().toString(36).slice(2, 7);
+  const sufijo = '-' + String(Math.random()).slice(2, 8); // 19/12/2026: solo dígitos
   const filas = parsed.filas.map((f) => ({ ...f, idLlamada: f.idLlamada + sufijo }));
   const body = { campana: 'CARTERA INTERNA', archivoNombre: 'cartera-fixture.xlsx', filas };
 
