@@ -23,13 +23,13 @@ test('carga masiva de Calidad: el nombre pasa por el alias de la campaña y la r
   const fila = (asesor, idLlamada) => ({ asesor, fecha: hoy, canal: 'LLAMADA', idLlamada, answers: { 1: 'SI' } });
   const r = await request(app).post('/api/monitoreos/bulk').set(auth(admin)).send({
     campana: 'ORLANT', archivoNombre: 'sintetico.xlsx',
-    filas: [fila('Asesora Sintetica B', 'f239-1'), fila('asesora sintetica b ', 'f239-2'), fila('Otra Persona', 'f239-3')],
+    filas: [fila('Asesora Sintetica B', '239001-1'), fila('asesora sintetica b ', '239001-2'), fila('Otra Persona', '239001-3')],
   });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.insertadas, 3);
   assert.equal(r.body.filasUnificadasPorAlias, 2);
   assert.equal(r.body.asesoresUnificadosPorAlias, 1);
-  const nombres = db.prepare("SELECT asesor FROM monitoreos WHERE idLlamada LIKE 'f239-%' ORDER BY idLlamada").all().map((x) => x.asesor);
+  const nombres = db.prepare("SELECT asesor FROM monitoreos WHERE idLlamada LIKE '239001-%' ORDER BY idLlamada").all().map((x) => x.asesor);
   assert.deepEqual(nombres, ['Asesora Sintetica A', 'Asesora Sintetica A', 'Otra Persona']);
 });
 

@@ -67,20 +67,20 @@ before(async () => {
   await crear('rep348', 'REPORTES', { Calidad: true, campana_MOBILIZE: true });
   await crear('ger348', 'GERENCIA', { Calidad: true, campana_MOBILIZE: true });
   await crear('cli348', 'CLIENTES_DASH', { ClientesDash: true, cliente_MOBILIZE: true });
-  const r = await request(app).post('/api/monitoreos').set(H(tok.admin)).send({ campana: 'MOBILIZE', asesor: 'Asesor Ficticio 348', fecha: hoy, canal: 'LLAMADA', idLlamada: 'LLAM-348', telefono: TEL, answers: { 1: 'SI' }, observaciones: 'Observacion ficticia 348' });
+  const r = await request(app).post('/api/monitoreos').set(H(tok.admin)).send({ campana: 'MOBILIZE', asesor: 'Asesor Ficticio 348', fecha: hoy, canal: 'LLAMADA', idLlamada: '348348', telefono: TEL, answers: { 1: 'SI' }, observaciones: 'Observacion ficticia 348' });
   assert.equal(r.status, 201, JSON.stringify(r.body));
 });
 
 test('C2 (servidor): GET /monitoreos manda el telefono solo a quien califica; a los demas, sin el campo', async () => {
   const lista = async (t) => (await request(app).get('/api/monitoreos?campana=MOBILIZE').set(H(t))).body;
-  const deAdmin = (await lista(tok.admin)).find((x) => x.idLlamada === 'LLAM-348');
+  const deAdmin = (await lista(tok.admin)).find((x) => x.idLlamada === '348348');
   assert.equal(deAdmin.telefono, TEL);
-  const deCal = (await lista(tok.REPORTES)).find((x) => x.idLlamada === 'LLAM-348');
+  const deCal = (await lista(tok.REPORTES)).find((x) => x.idLlamada === '348348');
   assert.equal(deCal.telefono, TEL);
   for (const rol of ['GERENCIA', 'CLIENTES_DASH']) {
     const r = await request(app).get('/api/monitoreos?campana=MOBILIZE').set(H(tok[rol]));
     if (r.status !== 200) continue; // sin acceso a la lista: tampoco ve el telefono
-    const x = r.body.find((y) => y.idLlamada === 'LLAM-348');
+    const x = r.body.find((y) => y.idLlamada === '348348');
     if (x) assert.equal(Object.prototype.hasOwnProperty.call(x, 'telefono'), false, rol);
     assert.ok(!JSON.stringify(r.body).includes(TEL), rol);
   }

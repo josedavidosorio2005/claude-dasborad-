@@ -53,7 +53,7 @@ before(async () => {
     asesor[c] = await cuenta('ASESOR', {}, { asesorCampana: c });
     cli[c] = await cuenta('CLIENTES_DASH', { ClientesDash: true, ['cliente_' + c]: true });
     const r = await request(app).post('/api/monitoreos').set(H(admin)).send({ campana: c, plantillaId, asesor: asesor[c].nombre, asesorUserId: asesor[c].id, fecha: HOY, canal: 'LLAMADA',
-      idLlamada: 'L-16', telefono: '3001112233', answers: { 1: 'SI', 2: 'NO' }, observaciones: 'Observación inventada.', extras: EXTRAS });
+      idLlamada: '1616', telefono: '3001112233', answers: { 1: 'SI', 2: 'NO' }, observaciones: 'Observación inventada.', extras: EXTRAS });
     assert.equal(r.status, 201, c + ': ' + JSON.stringify(r.body));
     mon[c] = r.body.id;
   }

@@ -32,7 +32,7 @@ async function bulk(admin, filas) {
   assert.equal(r.status, 201, JSON.stringify(r.body));
   return r.body;
 }
-const fila = (asesor, fecha) => ({ asesor, fecha, canal: 'LLAMADA', idLlamada: 'f353-' + rnd(), answers: todoSi() });
+const fila = (asesor, fecha) => ({ asesor, fecha, canal: 'LLAMADA', idLlamada: '3353-' + String(Math.random()).slice(2, 9), answers: todoSi() });
 
 test('el parecido se clasifica pero solo sugiere; con empate no sugiere a nadie', () => {
   assert.equal(enlace.nivelParecido('Ana Villa Prueba', 'ana villa prueba '), 0);

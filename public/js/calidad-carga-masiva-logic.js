@@ -57,6 +57,12 @@ function cmAvisosSinCalificar(filas){
       return 'Fila '+f.fila+' ('+f.asesor+', '+f.fecha+'): sin calificar '+(f.items||[]).map(function(it){ return it.n+(it.label?'. '+it.label:''); }).join(', ')+'.';
     }));
 }
+// 19/12/2026 (pendiente #8): rechazo del servidor por el ID de la llamada con letras (filasIdConLetras). Sin el valor.
+function cmAvisosIdConLetras(filas){
+  if(!filas || !filas.length) return [];
+  return ['No se guardó ningún monitoreo: el ID de la llamada no puede llevar letras y '+(filas.length===1?'1 fila lo tiene':filas.length+' filas lo tienen')+' con letras. Deja solo números (con puntos, guiones o espacios), corrige el Excel y vuelve a subirlo.']
+    .concat(filas.map(function(f){ return 'Fila '+f.fila+' ('+f.asesor+', '+f.fecha+'): ID de la llamada con letras.'; }));
+}
 var CM_LABELS_OBLIGATORIAS = ['asesor', 'fecha'];
 // Cuantas filas (desde el principio de la hoja) se revisan buscando el
 // encabezado real -- suficiente para el layout real (titulo + leyenda +
@@ -231,6 +237,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cmAvisoSinCanal: cmAvisoSinCanal, // 09/12/2026
     cmAvisoItemsSinColumna: cmAvisoItemsSinColumna, // 15/12/2026
     cmAvisosSinCalificar: cmAvisosSinCalificar, // 19/12/2026
+    cmAvisosIdConLetras: cmAvisosIdConLetras, // 19/12/2026
     cmHeaderItemNumero: cmHeaderItemNumero,
     cmColIndexMap: cmColIndexMap,
     cmDetectarFilaEncabezado: cmDetectarFilaEncabezado,

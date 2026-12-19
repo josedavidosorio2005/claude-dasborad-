@@ -59,12 +59,12 @@ test('11/12: sin canal auditado se guarda «Sin dato»; al editar, null (la casi
 test('carga masiva: el canal auditado sale de la columna CANAL; sin ella, «Sin dato» (con aviso)', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const r = await request(app).post('/api/monitoreos/bulk').set(H(admin)).send({ campana: 'MOBILIZE', archivoNombre: 'ficticio.xlsx', filas: [
-    { asesor: 'Asesor Ficticio Masivo', fecha: hoy, canal: 'WPP', canalAuditado: 'WPP', idLlamada: 'cm-canal-1', answers: { 1: 'SI' } },
-    { asesor: 'Asesor Ficticio Masivo', fecha: hoy, canal: 'LLAMADA', idLlamada: 'cm-canal-2', answers: { 1: 'SI' } }] });
+    { asesor: 'Asesor Ficticio Masivo', fecha: hoy, canal: 'WPP', canalAuditado: 'WPP', idLlamada: '9091', answers: { 1: 'SI' } },
+    { asesor: 'Asesor Ficticio Masivo', fecha: hoy, canal: 'LLAMADA', idLlamada: '9092', answers: { 1: 'SI' } }] });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const v = (id) => db.prepare('SELECT canalAuditado FROM monitoreos WHERE idLlamada = ?').get(id).canalAuditado;
-  assert.equal(v('cm-canal-1'), 'WPP');
-  assert.equal(v('cm-canal-2'), null);
+  assert.equal(v('9091'), 'WPP');
+  assert.equal(v('9092'), null);
   assert.equal(CM.cmAvisoSinCanal(0), '');
   assert.match(CM.cmAvisoSinCanal(2), /2 filas sin canal auditado .* quedan como «Sin dato»/);
 });
