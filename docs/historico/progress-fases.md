@@ -27932,4 +27932,5 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   lo muestra en los avisos de la vista previa.
 - **No se tocó ningún dato:** el monitoreo 1265 sigue igual hasta que el usuario decida (escritura en producción).
 - **Pruebas:** `calidad-id-llamada-sin-letras-19dic.test.js` (6). 11 archivos de pruebas viejas usaban ID inventados con letras
-  (`cm1-a`, `S-OK`, `LLAM-348`, sufijos al azar en base 36): pasaron a dígitos, sin cambiar lo que revisan.
+  (`cm1-a`, `S-OK`, `LLAM-348`, sufijos al azar en base 36, y el ID del fixture de `monitoreos-bulk`, que no se toca: la
+  prueba le pone uno de dígitos por fila): pasaron a dígitos, sin cambiar lo que revisan.
