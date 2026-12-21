@@ -240,7 +240,7 @@ test('rutas y pantalla: la Aurora real guarda SU lista de agentes (la de la rép
   try {
     const W = require('../../public/js/wolkvox-prueba.js');
     assert.equal(W.wvPruebaVisible(AU), true);
-    for (const c of ['ORLANT', 'HOSPITAL LA MARIA', 'SURA']) assert.equal(W.wvPruebaVisible(c), false, c);
+    for (const c of ['HOSPITAL LA MARIA', 'SURA']) assert.equal(W.wvPruebaVisible(c), false, c); // el ORLANT real sí, desde el 21/12 (pendiente #2)
     global.isFullAdmin = () => false;
     assert.equal(W.wvPruebaVisible(AU), false, 'solo el administrador completo');
   } finally { delete global.isFullAdmin; delete global.esClienteInterno; }

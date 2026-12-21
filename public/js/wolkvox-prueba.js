@@ -10,7 +10,9 @@ function wvPruebaVisible(cliente) {
   var admin = typeof isFullAdmin === 'function' && isFullAdmin();
   var interno = typeof esClienteInterno === 'function' && esClienteInterno(cliente);
   // HLM real (09/12/2026): + las dos sedes de Hospital La María (estado, «Probar», «Diagnóstico de red» y «Ejecutar ahora»).
-  return !!(admin && (interno || cliente === 'MOBILIZE' || cliente === 'CLINICA AURORA' || cliente === 'HOSPITAL LA MARIA - CASTILLA' || cliente === 'HOSPITAL LA MARIA - SEDE 33')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
+  // Pendiente #2 (OK del usuario, 21/12/2026): + el ORLANT real (estado, «Probar» sin skill_7 y «Diagnóstico de red»; sin
+  // «Ejecutar ahora», ver wvEjecutarVisible).
+  return !!(admin && (interno || cliente === 'MOBILIZE' || cliente === 'ORLANT' || cliente === 'CLINICA AURORA' || cliente === 'HOSPITAL LA MARIA - CASTILLA' || cliente === 'HOSPITAL LA MARIA - SEDE 33')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
 }
 
 // Fase W10 (26/11/2026): «Última consulta automática» del destino de la campaña. Puro (se prueba
@@ -21,6 +23,13 @@ function wvUltimaTexto(auto) {
   if (!u || !u.inicio) return 'Ninguna todavía';
   var t = new Date(new Date(u.inicio).getTime() - 5 * 3600 * 1000).toISOString();
   return t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) + ' ' + t.slice(11, 16) + ' · ' + (u.estado || '—') + ' · ' + (Number(u.consultas) || 0) + ' consultas';
+}
+
+// «Ejecutar ahora» solo donde el servidor lo ofrece (autoDisponible); el MOBILIZE real no lo tiene. En el ORLANT real se
+// oculta (decisión del usuario, 21/12/2026): un clic reemplazaría el Flujo del mes en curso. El servidor no cambia.
+var WV_SIN_EJECUTAR = ['ORLANT'];
+function wvEjecutarVisible(cliente, e) {
+  return !!e && e.autoDisponible !== false && WV_SIN_EJECUTAR.indexOf(cliente) < 0;
 }
 
 function wvPruebaPintarBoton(cliente) {
@@ -44,9 +53,9 @@ function _wvPintarEstado(e) {
   _wvTexto('wv-estado-uso', e.usoHoy + ' de ' + e.tope + ' (límite de Wolkvox: ' + e.limiteLicencia + ' por día)');
   var btn = _wvEl('wv-probar-btn');
   if (btn) btn.disabled = !e.configurado;
-  // «Ejecutar ahora» solo donde el servidor lo ofrece (autoDisponible); el MOBILIZE real no lo tiene.
+  // «Ejecutar ahora»: ver wvEjecutarVisible. (Tras «Probar» llega un estado parcial, sin autoDisponible: no se toca.)
   var auto = _wvEl('wv-auto-btn');
-  if (auto) auto.classList.toggle('hidden', e.autoDisponible === false);
+  if (auto && e.autoDisponible !== undefined) auto.classList.toggle('hidden', !wvEjecutarVisible(_wvCampana, e));
   // Fase AU2: lista de agentes de Inconexión (solo la réplica de Aurora).
   var ag = _wvEl('wv-agentes');
   if (ag) { ag.classList.toggle('hidden', !e.agentesDisponible); if (e.agentesDisponible) wvAgentesCargar(); }
@@ -316,5 +325,5 @@ if (typeof document !== 'undefined') { // Fase W3: el archivo también se carga 
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { wvLineasDeTexto: wvLineasDeTexto, wvUltimaTexto: wvUltimaTexto, wvPruebaVisible: wvPruebaVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes, wvAgentesFilas: wvAgentesFilas };
+  module.exports = { wvLineasDeTexto: wvLineasDeTexto, wvUltimaTexto: wvUltimaTexto, wvPruebaVisible: wvPruebaVisible, wvEjecutarVisible: wvEjecutarVisible, wvRedFilas: wvRedFilas, wvAutoFilas: wvAutoFilas, wvLlenarReportes: wvLlenarReportes, wvAgentesFilas: wvAgentesFilas };
 }
