@@ -67,7 +67,8 @@ const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEB
   'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM',
   // Infondo y Bivett (OK del usuario, 21/12/2026): solo el panel (estado, «Diagnóstico de red» y «Probar»); sin destino en
   // wolkvox-destinos.js, así que ni el programador ni «Ejecutar ahora» las consultan y nada se guarda.
-  INFONDO: 'INFONDO', 'CLINICA BIVETT': 'BIVETT' });
+  INFONDO: 'INFONDO', 'CLINICA BIVETT': 'BIVETT',
+  'CONSULTORIO DR. JULIAN MOLANO': 'MOLANO' }); // pedido del usuario, 21/12/2026: primero solo el panel, como empezaron ellas
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {
