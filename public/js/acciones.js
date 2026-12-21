@@ -255,12 +255,22 @@
     }
   }
 
+  // Un evento que no sale del Shadow DOM (`composed` falso: change y submit) nunca llega a la ventana. Por eso cada app
+  // montada en una sombra (STA, Equidad, Televentas) llama a Acciones.escuchar(sombra). Los demás (click, input, teclado)
+  // siguen llegando a la ventana y aquí se dejan pasar: ninguno corre dos veces.
+  function atenderSombra(ev) { if (!ev.composed) atender(ev); }
+  function escuchar(sombra) {
+    if (sombra.__accionesListas) return;
+    sombra.__accionesListas = true;
+    Object.keys(ATRIBUTOS).forEach(function (t) { sombra.addEventListener(t, atenderSombra, true); });
+  }
+
   if (typeof raiz.addEventListener === 'function' && !raiz.__accionesListas) {
     raiz.__accionesListas = true;
     Object.keys(ATRIBUTOS).forEach(function (t) { raiz.addEventListener(t, atender, true); });
   }
 
-  var api = { analizar: analizar, ejecutar: ejecutar, revisar: revisar, ATRIBUTOS: ATRIBUTOS };
+  var api = { escuchar: escuchar, analizar: analizar, ejecutar: ejecutar, revisar: revisar, ATRIBUTOS: ATRIBUTOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Acciones = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -132,6 +132,7 @@ function _stvSincronizarTema() {
 // observador para los dos lugares donde se monta).
 function _stvPrepararHost(host) {
   var root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  Acciones.escuchar(root); // S8: change y submit no salen de la sombra
   root.innerHTML = _stvHojaCss() + STV_MARKUP;
   if (!_stv.observador) {
     _stv.observador = new MutationObserver(_stvSincronizarTema);

@@ -56,6 +56,7 @@ async function _equidadRenderPanel(p, i) {
   host.innerHTML = '<div class="eq-en-pestana"></div>';
   var caja = host.firstChild;
   var root = caja.attachShadow({ mode: 'open' });
+  Acciones.escuchar(root); // S8: change y submit no salen de la sombra
   root.innerHTML = _eqHojaCss() + EQ_MARKUP;
   var app = eqCrearApp(root, { estado: function () { return Promise.resolve(datos); } });
   try { await app.iniciar(); } catch (e) { host.innerHTML = equidadCuadroHtml(datos); }
@@ -91,6 +92,7 @@ async function openOrlantEquidad() {
   if (!_eqOv.host) {
     _eqOv.host = document.getElementById('eq-host');
     _eqOv.root = _eqOv.host.shadowRoot || _eqOv.host.attachShadow({ mode: 'open' });
+    Acciones.escuchar(_eqOv.root); // S8: change y submit no salen de la sombra
   }
   if (typeof eqCrearApp !== 'function') { _eqOv.root.innerHTML = '<p role="status">No se pudo abrir Equidad profesionales.</p>'; return; }
   // Cada vez que se abre: la vista de siempre, con los datos al día.

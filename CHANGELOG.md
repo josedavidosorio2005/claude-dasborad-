@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.385.1 — 21/12/2026
+
+- **Gestión STA, Equidad profesionales y SURA Televentas:** los desplegables y las fechas vuelven a filtrar al cambiarlos
+  (fallo de la 1.382.2, encontrado en nuestra revisión).
+
 ## 1.385.0 — 21/12/2026
 
 - **ORLANT › Servicio Inbound** (pedidos de Edwin): ahora es con gráficas, como las demás pestañas.
