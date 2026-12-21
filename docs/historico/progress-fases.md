@@ -28043,3 +28043,38 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Plan de las campañas nuevas** (decisión de Gerencia): `docs/plan-campanas-api.md`. Infondo, Bivett, Yepes y Molano por Wolkvox, con HLM de
   modelo; Sascha por Reamaze, con sus 4 reportes por día y sin leer ningún correo. Diseño del ORLANT nuevo con un solo tablero configurable por
   campaña. Sin código, sin SSM, sin consultas a Wolkvox ni a Reamaze (solo se leyó su documentación pública).
+
+## Lunes 21/12/2026 (parte 5): primeras campañas nuevas, WhatsApp de los días sin llamadas y escaneo de Docker
+
+- **#1265 (docs) y #1266 (v1.388.0):** panel de Wolkvox de Infondo y Clínica Bivett, solo para el administrador completo. A las 12:08, con OK del
+  usuario, 1 «Diagnóstico de red» y 1 «Probar» de `skill_1` (del 18/12) en cada una, sin guardar nada: Infondo tiene la 4157 y Bivett la 4343 y
+  la 4398 «PRUEBA». Ninguna mostró WhatsApp.
+- **#1267:** `ci.yml` escanea la imagen de Docker y solo avisa. Encontró 18 altas y 0 críticas, todas del sistema base. Sin tocar por decisión del
+  usuario; el arreglo está en `docs/pendientes.md`.
+- **#1268 (v1.388.1):** el tablero del ORLANT nuevo sale de una ficha por campaña (`ON_CAMPANAS`). 54 vistas iguales a las de antes en 5 anchos.
+- **«Última actualización: 20/12/2026 07:01» en ORLANT:** la corrida de las 7:00 sí se hizo y pidió el domingo 20, que no tuvo llamadas. Al
+  revisarla apareció un fallo: **si el día no traía llamadas, también se perdía el WhatsApp de ese día** (ORLANT y Aurora). Desde diciembre faltaban
+  los domingos y, en Aurora, el festivo 8/12.
+- **#1269 (v1.389.0):** el WhatsApp se guarda aunque no haya llamadas, y el encabezado agrega «Consultado: … sin datos nuevos». Mergeado a las
+  13:21, en producción a las 13:28. Prueba: `wa-dias-sin-llamadas-21dic.test.js`.
+- **Diciembre recuperado con «Ejecutar ahora»** (OK escrito del usuario; con respaldo, sin errores ni 403, nunca `skill_7`):
+
+  | WhatsApp de diciembre (1 al 20) | Antes | Después |
+  |---|---|---|
+  | ORLANT: chats | 5.102 | 5.177 |
+  | ORLANT: abandonados | 21 (0,41 %) | 96 (1,85 %) |
+  | ORLANT: domingos 6, 13 y 20 | 0, 0 y 0 | 23, 28 y 24 (todos abandonados) |
+  | Aurora: chats | 2.620 | 2.656 |
+  | Aurora: abandonados | 0 | 25 (0,94 %) |
+  | Aurora: domingos 6, 13 y 20 | 0, 0 y 0 | 8, 8 y 5 |
+  | Aurora: festivo 8/12 | 0 | 9 |
+  | Aurora: sábado 19/12 | 11, sin dato de abandono | 17, 0 abandonados |
+
+  - ORLANT: 20 consultas de `skill_1` (13:28; 46 en el día). Aurora: 20 de `skill_1` (13:31) y 1 de `chat_1` (13:45); 25 en el día.
+  - Las llamadas de diciembre no cambiaron en ninguna de las dos (misma huella), ni los demás días de WhatsApp, ni julio a noviembre de Aurora.
+  - En Aurora, 5 chats quedan sin dato de abandonadas (4 de Confirmaciones del 6/12 y 1 de Recordaciones del 8/12): `skill_1` no trae esa
+    cola en ese día y `chat_1` los trae con asesor. No se inventa el dato.
+  - El primer intento del WhatsApp de Aurora (13:44) no salió por un corte de red del equipo; se comprobó y se lanzó una sola vez.
+- **#1270 (v1.390.0):** carga por API de Infondo y Bivett (`flujo,cdr`), **apagada**, sobre el camino de HLM. La primera corrida de la CI falló en 3
+  pruebas de lista cerrada de campañas con API; se agregaron las dos autorizadas y pasaron las 4.637 pruebas (743 archivos). Mergeado a las 13:45, en producción a las
+  13:53; comprobado solo leyendo: interruptor apagado en las dos y sin consultas nuevas (1 de hoy, el «Probar»).

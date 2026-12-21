@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.387.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.390.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del
   menú en % y todo con los filtros (`ON_SI`, `onSiSerie`; el IVR guarda OK y colgadas por opción desde la corrida del 22/12);
@@ -18,8 +18,14 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/acciones.js`, `data-on…=`). Todo Shadow DOM nuevo llama a `Acciones.escuchar(raíz)` (lo exige `sgsi-s8-acciones-21dic.test.js`).
 - **CSP estricta OBLIGATORIA (v1.387.0, 21/12, OK del usuario):** el navegador bloquea todo manejador en línea. Se revierte sin
   tocar código con `CSP_ESTRICTA=0` en SSM o `PUT /api/seguridad/csp-modo` (`server/csp-modo.js`; pasos en `docs/infraestructura.md`).
-- **Campañas nuevas por API (Gerencia, 21/12), solo plan:** Infondo, Bivett, Yepes, Molano y Sascha (Reamaze) con el diseño del ORLANT nuevo;
-  `docs/plan-campanas-api.md`. Esperan respuestas de Jhojan y Edwin.
+- **Infondo y Clínica Bivett por API (v1.388.0 y v1.390.0, 21/12), APAGADAS:** panel de Wolkvox para el administrador y carga de `flujo,cdr`
+  por el camino de HLM (`infondo_real`, skill 4157; `bivett_real`, skill 4343). Faltan los `REAL_MODULOS` (usuario), el OK para
+  encender y sus tableros. Yepes, Molano y Sascha: solo plan (`docs/plan-campanas-api.md`). CARTERA no entra por ahora.
+- **Tablero del ORLANT nuevo por ficha de campaña (v1.388.1, 21/12):** `ON_CAMPANAS` (`public/js/orlant-nuevo-logic.js`) y
+  `server/tablero-campanas.js`; ORLANT se ve igual.
+- **WhatsApp de los días sin llamadas (v1.389.0, 21/12):** ORLANT y Aurora perdían los chats de `skill_1` cuando el día no traía llamadas
+  (domingos y festivos). Corregido; diciembre recuperado (ORLANT +75 chats, abandono 1,85 %; Aurora +36 chats, 25 abandonados). El encabezado dice «Consultado: … sin datos nuevos».
+- **Escaneo de la imagen de Docker en la CI (#1267, 21/12):** solo avisa; 18 altas del sistema base, anotadas en `docs/pendientes.md`.
 - **SGSI D12 (v1.381.1, 21/12):** better-sqlite3 13, con su binario dentro del paquete.
 - **Botón «Wolkvox» en el ORLANT real (v1.381.0, 21/12; pendiente #2, OK del usuario):** solo el administrador completo; estado,
   «Diagnóstico de red» y «Probar» sin `skill_7` (`SIN_SKILL7` en `server/routes/wolkvox.js`, también HLM); «Ejecutar ahora»
@@ -1412,3 +1418,7 @@ mismo orden):
 - ORLANT nuevo › STA con el diseño del tablero y desglose por servicio (v1.386.0, 2026-12-21).
 - SGSI S8: CSP estricta obligatoria, con interruptor de reversión (v1.387.0, 2026-12-21).
 - SGSI: S9, D10, D12, D14 y D15 comprobados; plan de las campañas nuevas por API (solo docs, 2026-12-21).
+- Infondo y Clínica Bivett: panel de Wolkvox, y carga por API apagada (v1.388.0 y v1.390.0, 2026-12-21).
+- Tablero del ORLANT nuevo por ficha de campaña (v1.388.1, 2026-12-21).
+- WhatsApp de los días sin llamadas en ORLANT y Aurora, con diciembre recuperado; «Consultado: … sin datos nuevos» (v1.389.0, 2026-12-21).
+- CI: escaneo de la imagen de Docker, solo avisa (sin cambios en la app, 2026-12-21).

@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.386.0)
+## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.390.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -41,12 +41,33 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Producción recorrida solo leyendo, con 0 bloqueos. Si alguien reporta un botón que no responde: `GET /api/seguridad/csp-informe`,
   filas con `modo: obligatoria`; para revertir, `docs/infraestructura.md` › «CSP estricta».
 
-- **Campañas nuevas por API (decisión de Gerencia, 21/12): plan escrito, sin código** (`docs/plan-campanas-api.md`): Infondo, Bivett, Yepes,
-  Molano y Sascha (Reamaze), con el diseño del ORLANT nuevo. **Esperan:** a Jhojan (servidores, tokens, firewall permanente, si comparten
-  operación, cuenta de Reamaze), a Edwin (skills, colas, indicadores, metas) y al usuario (orden, si entra `CARTERA` y el OK para el primer
-  PR, que separa el tablero por campaña sin consultar nada). Preguntas listas en su §8.
-- **SGSI: S9, D10, D12, D14 y D15 revisados el 21/12, los cinco cerrados.** De D14 queda **opcional** escanear la imagen de Docker en la CI
-  (lo sugería el informe y nunca se hizo): toca workflows, espera el OK del usuario.
+- **Campañas nuevas por API (Gerencia, 21/12):** `docs/plan-campanas-api.md`. **Infondo y Clínica Bivett:** conexión probada y carga de
+  `flujo,cdr` lista y **apagada** (#1266 y #1270, v1.390.0). Siguiente, en orden:
+  1. El usuario crea en SSM `WOLKVOX_INFONDO_REAL_MODULOS` y `WOLKVOX_BIVETT_REAL_MODULOS`, los dos con `flujo,cdr`.
+  2. ⛔ Con OK escrito: prueba de un día (2 consultas por campaña) contra el reporte de Wolkvox, encender y cargar diciembre.
+  3. Con Edwin: indicadores y metas para armar sus tableros (hasta entonces los datos no se ven), y si hacen llamadas de salida.
+  4. Con Jhojan: confirmar que el permiso de firewall de Infondo es permanente (el de Bivett ya lo es).
+  Yepes, Molano y Sascha siguen esperando a Jhojan y a Edwin. **CARTERA no entra por ahora** (el usuario le pregunta a Edwin).
+- **SGSI: S9, D10, D12, D14 y D15, los cinco cerrados.** El escaneo de la imagen de Docker (lo opcional de D14) está en `ci.yml` desde el
+  #1267; solo avisa, no frena un PR.
+
+**18 vulnerabilidades altas en la imagen de Docker** (escaneo del 21/12; 0 críticas). Anotadas, **sin tocar** por decisión del usuario. Todas son
+del sistema base (Debian 12, `node:24.24.0-bookworm-slim`), ninguna de las librerías de la app:
+
+| Paquetes | Aviso | Arreglado en |
+|---|---|---|
+| util-linux, util-linux-extra, bsdutils, mount, libblkid1, libmount1, libsmartcols1, libuuid1 (8) | CVE-2026-53613 | 2.38.1-5+deb12u4 |
+| libpam0g, libpam-modules, libpam-modules-bin, libpam-runtime (4) | CVE-2025-6020 | 1.5.2-6+deb12u3 |
+| libc6, libc-bin (2) | CVE-2026-136270 | 2.36-9+deb12u15 |
+| login, passwd (2) | CVE-2026-150246 | 1:4.13.1+dfsg1-0+deb12u1 |
+| libzstd1 (1) | CVE-2026-124851 | versión +deb12u1 |
+| zlib1g (1) | CVE-2026-85091 | versión +deb12u1 |
+
+- **Qué haría falta:** un PR que cambie el digest de las dos líneas `FROM` de `server/Dockerfile`. La misma etiqueta se reconstruyó el 19/12:
+  `-bookworm-slim` quedó en `sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202`; falta consultar el de `-bookworm`. Sin
+  cambiar la versión de Node ni el código.
+- **Cómo se cierra:** mirar el escaneo de ese PR (no está comprobado que la imagen nueva quite las 18), CI en verde y deploy fuera de
+  12:40–13:20. Toca Docker: **espera el OK del usuario**.
 
 **⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
 - De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
