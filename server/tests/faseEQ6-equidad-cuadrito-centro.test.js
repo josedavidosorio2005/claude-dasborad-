@@ -27,7 +27,7 @@ test('resumen del año: meses con datos, última carga y «Al día» solo si cad
 test('cuadrito: mismo estilo que los módulos (cc-tarjeta), abre la sección y escapa los textos', () => {
   const r = { grupos: [g('polizas', 'Pólizas <x>', [['2031-10', 8, '2031-11-03T09:00:00Z']])] };
   const h = C.ccEquidadTarjetaHtml(r, 2031, '2031-11');
-  assert.match(h, /^<button type="button" class="cc-tarjeta cc-tarjeta-equidad" onclick="ccAbrirModulo\('equidad'\)">/);
+  assert.match(h, /^<button type="button" class="cc-tarjeta cc-tarjeta-equidad" data-onclick="ccAbrirModulo\('equidad'\)">/);
   assert.match(h, /<span class="cc-pill cc-pill-ok">Al día<\/span>/);
   assert.match(h, /<span class="cc-tarjeta-nombre">Equidad profesionales<\/span><span class="cc-tarjeta-dato">1 mes con datos en 2031<\/span><span class="cc-tarjeta-sub">Última carga: /);
   assert.ok(h.includes('Pólizas &lt;x&gt;') && !h.includes('<x>'));

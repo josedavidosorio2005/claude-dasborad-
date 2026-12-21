@@ -155,7 +155,7 @@ function renderGerTabla(){
         cumple = k.valor >= k.meta ? '<span class="kpi-green" style="font-weight:600">Si</span>' : '<span class="kpi-red" style="font-weight:600">No</span>';
       }
       var acc = _gerCanWrite()
-        ? '<button class="btn-sm btn-edit" onclick="gerEditarKpi('+k.id+')">Editar</button> <button class="btn-sm btn-delete" onclick="gerEliminarKpi('+k.id+')">Eliminar</button>'
+        ? '<button class="btn-sm btn-edit" data-onclick="gerEditarKpi('+k.id+')">Editar</button> <button class="btn-sm btn-delete" data-onclick="gerEliminarKpi('+k.id+')">Eliminar</button>'
         : '';
       html += '<tr><td><strong>'+esc(k.nombre)+'</strong></td><td>'+esc(k.categoria)+'</td><td class="peak">'+valFmt+'</td><td>'+esc(k.unidad||'-')+'</td><td>'+metaFmt+'</td><td>'+cumple+'</td><td>'+esc(k.observaciones||'-')+'</td>'+
         '<td>'+acc+'</td></tr>';
@@ -336,7 +336,7 @@ function renderGerAdminTabla(){
       var metaFmt = (k.meta !== null && k.meta !== undefined) ?
         (k.unidad === '%' ? gdFmtPctEs(k.meta) : k.unidad === 'USD' ? '$'+k.meta.toLocaleString('es-CO') : k.meta) : '-';
       var acc = _gerCanWrite()
-        ? '<button class="btn-sm btn-edit" onclick="gerEditarKpi('+k.id+')">Editar</button> <button class="btn-sm btn-delete" onclick="gerEliminarKpi('+k.id+')">Eliminar</button>'
+        ? '<button class="btn-sm btn-edit" data-onclick="gerEditarKpi('+k.id+')">Editar</button> <button class="btn-sm btn-delete" data-onclick="gerEliminarKpi('+k.id+')">Eliminar</button>'
         : '';
       html += '<tr><td>'+esc(k.periodo)+'</td><td><strong>'+esc(k.nombre)+'</strong></td><td>'+esc(k.categoria)+'</td><td class="peak">'+valFmt+'</td><td>'+esc(k.unidad||'-')+'</td><td>'+metaFmt+'</td>'+
         '<td>'+acc+'</td></tr>';

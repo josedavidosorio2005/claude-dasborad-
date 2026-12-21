@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.382.1 — 21/12/2026
+
+- **Seguridad (revisión del SGSI, S8, segundo paso):** los botones, casillas y listas de la plataforma ya no llevan
+  código «en línea»: los atiende un archivo propio que solo puede llamar funciones de la plataforma. Es lo que permite
+  activar después la protección completa del navegador. Se ve y funciona igual que antes.
+- Un nombre con comilla (por ejemplo una campaña o un archivo) ya no rompe el botón que lo abre en Calidad, el Centro
+  de cargas, Equidad, Horarios, Malla y Salida.
+
 ## 1.382.0 — 21/12/2026
 
 - **Seguridad (revisión del SGSI, S8, primer paso):** la plataforma empieza a revisar, sin bloquear nada, qué pantallas

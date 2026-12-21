@@ -107,14 +107,14 @@ function _cmpRender(p, i) {
       return { v: a, l: _cmpNombre(a), on: st.asesores === null || st.asesores.indexOf(a) !== -1, oculto: qq && String(_cmpNombre(a)).toLowerCase().indexOf(qq) === -1 };
     }), true, st.q);
   }
-  var selector = lista.length > 1 ? '<label class="ca-filtro">Plantilla <select onchange="_cmpElegir(\'' + esc(camp) + '\', this.value)">' + lista.map(function (q) {
+  var selector = lista.length > 1 ? '<label class="ca-filtro">Plantilla <select data-onchange="_cmpElegir(' + escArg(camp) + ', this.value)">' + lista.map(function (q) {
     return '<option value="' + q.id + '"' + (pl && q.id === pl.id ? ' selected' : '') + '>' + esc(_cmpNombrePlantilla(q, lista)) + '</option>';
   }).join('') + '</select></label>' : '';
   var cs = esc(camp);
   var botones = '<div class="cmp-botones">' +
-    '<button type="button" class="btn-primary cmp-btn" data-camp="' + cs + '" onclick="_cmpDetalleMes(this.dataset.camp)">Detalle por mes</button>' +
-    (ve ? '<button type="button" class="btn-cancel cmp-btn" data-camp="' + cs + '" onclick="_cmpResumenAsesor(this.dataset.camp)">Resumen por asesor</button>' : '') +
-    (pl ? '<button type="button" class="btn-cancel cmp-btn" onclick="_cmpDiccionario(\'' + cs + '\',' + pl.id + ')">Diccionario</button>' : '') + '</div>';
+    '<button type="button" class="btn-primary cmp-btn" data-camp="' + cs + '" data-onclick="_cmpDetalleMes(this.dataset.camp)">Detalle por mes</button>' +
+    (ve ? '<button type="button" class="btn-cancel cmp-btn" data-camp="' + cs + '" data-onclick="_cmpResumenAsesor(this.dataset.camp)">Resumen por asesor</button>' : '') +
+    (pl ? '<button type="button" class="btn-cancel cmp-btn" data-onclick="_cmpDiccionario(\'' + cs + '\',' + pl.id + ')">Diccionario</button>' : '') + '</div>';
 
   var k = v.kpis;
   var kpis = '<div class="ca-kpis cmp-kpis">' +
@@ -160,14 +160,14 @@ function _cmpRender(p, i) {
   var conObs = typeof verObsHay === 'function' && verObsHay(fallas);
   var filasFallas = (verTodas ? fallas : fallas.slice(0, CMP_LIMITE)).map(function (m) {
     var c = caClase(Number(m.puntaje));
-    return '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver el detalle del monitoreo del ' + esc(m.fecha || '') + '" onclick="_cmpVer(\'' + cs + '\',' + m.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpVer(\'' + cs + '\',' + m.id + ')}">' +
+    return '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver el detalle del monitoreo del ' + esc(m.fecha || '') + '" data-onclick="_cmpVer(\'' + cs + '\',' + m.id + ')" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpVer(\'' + cs + '\',' + m.id + ')}">' +
       '<td>' + ceFechaConLlamadaHtml(m, esc) + '</td>' + (ve ? '<td><b>' + esc(_cmpNombre(m.asesor)) + '</b></td>' : '') + '<td>' + esc(m.idLlamada || '-') + '</td>' +
       '<td><span class="cc2-pill cc2-' + c.k + '">' + _caPct(m.puntaje) + '</span></td><td class="ca-mot">' + esc((m.extras && m.extras.motivo) || _cmpMotivo(m, pl)) + '</td>' +
       (conObs ? '<td>' + verObsBotonHtml(m.observaciones, 'Monitoreo del ' + (m.fecha || '')) + '</td>' : '') + '</tr>';
   }).join('');
   var llamadas = '<div class="aurora-card"><div class="aurora-card-title">Llamadas con fallas (' + fallas.length + ')</div>' +
     (fallas.length ? '<p class="cpl-ayuda">Haz clic en una llamada para ver su detalle.</p><div style="overflow-x:auto"><table class="aurora-rank-table"><tr><th>Fecha</th>' + (ve ? '<th>Asesor</th>' : '') + '<th>ID llamada</th><th>Nota</th><th>Motivo de afectación</th>' + (conObs ? '<th>Observación</th>' : '') + '</tr>' + filasFallas + '</table></div>' +
-        (fallas.length > CMP_LIMITE ? '<button type="button" class="btn-cancel cmp-dicc cmp-vermas" data-camp="' + cs + '" aria-expanded="' + verTodas + '" onclick="_cmpMostrarTodas(this.dataset.camp)">' + (verTodas ? 'Ver menos' : 'Ver más (' + (fallas.length - CMP_LIMITE) + ')') + '</button>' : '')
+        (fallas.length > CMP_LIMITE ? '<button type="button" class="btn-cancel cmp-dicc cmp-vermas" data-camp="' + cs + '" aria-expanded="' + verTodas + '" data-onclick="_cmpMostrarTodas(this.dataset.camp)">' + (verTodas ? 'Ver menos' : 'Ver más (' + (fallas.length - CMP_LIMITE) + ')') + '</button>' : '')
       : '<p class="ca-vacio">Ninguna llamada con fallas en el periodo seleccionado.</p>') + '</div>';
 
   el.innerHTML =
@@ -283,7 +283,7 @@ document.addEventListener('click', function (e) {
 // "Detalle por mes" y "Resumen por asesor" del HTML, en el dialogo del panel.
 var _cmpDlg = { mes: null, q: '', camp: null, vista: null };
 function _cmpMesSelect(meses, actual, onchange) {
-  return '<label class="ca-filtro">Mes <select onchange="' + onchange + '(this.value)">' + meses.map(function (m) {
+  return '<label class="ca-filtro">Mes <select data-onchange="' + onchange + '(this.value)">' + meses.map(function (m) {
     return '<option value="' + esc(m) + '"' + (m === actual ? ' selected' : '') + '>' + esc(ceMesLabel(m)) + '</option>';
   }).join('') + '<option value="all"' + (actual === 'all' ? ' selected' : '') + '>Todos los meses</option></select></label>';
 }
@@ -295,13 +295,19 @@ function _cmpDetalleMes(camp, mes, texto) {
   _cmpAbrir('Detalle por mes', '<div id="cmp-dlg-cuerpo"></div>');
   _cmpPintarDetalle();
 }
+// S8 (CSP, 21/12/2026): lo que hacía el oninput en línea («_cmpDlg.q=this.value;_cmpPintar…(true)»).
+function _cmpBuscar(texto, vista) {
+  _cmpDlg.q = texto;
+  if (vista === 'detalle') _cmpPintarDetalle(true); else _cmpPintarResumen(true);
+}
+
 function _cmpPintarDetalle(enfocarBuscar) {
   var c = _cmpCtx[_cmpDlg.camp]; var host = document.getElementById('cmp-dlg-cuerpo'); if (!c || !host) return;
   var d = ceDetalleMes(c.arr, _cmpDlg.mes, c.ve ? _cmpDlg.q : '');
   var cs = esc(_cmpDlg.camp);
   var conObs = typeof verObsHay === 'function' && verObsHay(d.lista); // Fase 352 (B)
   host.innerHTML = '<div class="ca-filtros">' + _cmpMesSelect(ceMesesDetalle(c.arr), _cmpDlg.mes, '_cmpDetalleCambiaMes') +
-      (c.ve ? '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar por nombre del asesor" value="' + esc(_cmpDlg.q) + '" oninput="_cmpDlg.q=this.value;_cmpPintarDetalle(true)"></label>' : '') + '</div>' +
+      (c.ve ? '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar por nombre del asesor" value="' + esc(_cmpDlg.q) + '" data-oninput="_cmpBuscar(this.value, \'detalle\')"></label>' : '') + '</div>' +
     '<div class="ca-kpis"><div class="ca-kpi"><b>' + d.total + '</b><span>Monitoreos</span></div>' +
       '<div class="ca-kpi"><b class="cc2-c-' + (d.promedio === null ? 'na' : d.clase.k) + '">' + cePct(d.promedio) + '</b><span>Calificación definitiva</span></div>' +
       '<div class="ca-kpi"><b>' + esc(d.promedio === null ? '—' : d.clase.t) + '</b><span>Clasificación</span></div>' +
@@ -310,7 +316,7 @@ function _cmpPintarDetalle(enfocarBuscar) {
     '<div style="overflow-x:auto"><table class="aurora-rank-table"><tr><th>Fecha</th>' + (c.ve ? '<th>Asesor</th>' : '') + '<th>ID llamada</th><th>Código gestión</th><th>Evaluador</th><th>Calificación</th><th>Motivo de afectación</th>' + (conObs ? '<th>Observación</th>' : '') + '</tr>' +
       (d.lista.length ? d.lista.map(function (m) {
         var k = ceClase(m.puntaje === null || m.puntaje === undefined ? null : Number(m.puntaje));
-        return '<tr class="ca-click" tabindex="0" role="button" onclick="_cmpVer(\'' + cs + '\',' + m.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpVer(\'' + cs + '\',' + m.id + ')}">' +
+        return '<tr class="ca-click" tabindex="0" role="button" data-onclick="_cmpVer(\'' + cs + '\',' + m.id + ')" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpVer(\'' + cs + '\',' + m.id + ')}">' +
           '<td>' + ceFechaConLlamadaHtml(m, esc) + '</td>' + (c.ve ? '<td><b>' + esc(_cmpNombre(m.asesor)) + '</b></td>' : '') + '<td>' + esc(m.idLlamada || '-') + '</td><td>' + esc(m.codificacion || '-') + '</td><td>' + esc(m.evaluador || '-') + '</td>' +
           '<td><span class="cc2-pill cc2-' + k.k + '">' + (m.puntaje === null || m.puntaje === undefined ? 'Incompleto' : cePct(Number(m.puntaje))) + '</span></td><td class="ca-mot">' + esc((m.extras && m.extras.motivo) || _cmpMotivo(m, c.pl) || (m.puntaje === null || m.puntaje === undefined ? '' : 'Sin afectaciones')) + '</td>' +
           (conObs ? '<td>' + verObsBotonHtml(m.observaciones, 'Monitoreo del ' + (m.fecha || '')) + '</td>' : '') + '</tr>';
@@ -332,11 +338,11 @@ function _cmpPintarResumen(enfocarBuscar) {
   // Fase 323: plantilla por descuento (SURA): en 0 %, mejor y peor en vez de alerta y fallos.
   if (c.pl && (c.pl.engine || c.pl.motor) === 'descuento') { _cmpPintarResumenDescuento(c, host, filas, enfocarBuscar); return; }
   host.innerHTML = '<div class="ca-filtros">' + _cmpMesSelect(ceMesesConDatos(c.arr), _cmpDlg.mes, '_cmpResumenCambiaMes') +
-      '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar asesor" value="' + esc(_cmpDlg.q) + '" oninput="_cmpDlg.q=this.value;_cmpPintarResumen(true)"></label></div>' +
+      '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar asesor" value="' + esc(_cmpDlg.q) + '" data-oninput="_cmpBuscar(this.value, \'resumen\')"></label></div>' +
     '<p class="cpl-ayuda">' + filas.length + ' asesor' + (filas.length === 1 ? '' : 'es') + ' · ' + esc(ceMesLabel(_cmpDlg.mes)) + '</p>' +
     '<div style="overflow-x:auto"><table class="aurora-rank-table"><tr><th>#</th><th>Nombre del asesor</th><th># Monitoreos</th><th>Prom. puntaje</th><th>Clasificación</th><th>Alerta críticos</th><th>Total fallos críticos</th></tr>' +
       (filas.length ? filas.map(function (a, n) {
-        return '<tr class="ca-click" tabindex="0" role="button" data-a="' + esc(a.name) + '" onclick="_cmpDeResumenADetalle(this.dataset.a)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpDeResumenADetalle(this.dataset.a)}">' +
+        return '<tr class="ca-click" tabindex="0" role="button" data-a="' + esc(a.name) + '" data-onclick="_cmpDeResumenADetalle(this.dataset.a)" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cmpDeResumenADetalle(this.dataset.a)}">' +
           '<td>' + (n + 1) + '</td><td><b>' + esc(_cmpNombre(a.name)) + '</b></td><td>' + a.cnt + '</td><td>' + cePct(a.avg) + '</td><td>' + _caPill(a.clase) + '</td><td>' + _caPill(a.alerta) + '</td><td>' + a.fallos + '</td></tr>';
       }).join('') : '<tr><td colspan="7" class="ca-vacio">' + (_cmpDlg.q ? 'Ningún asesor coincide con la búsqueda.' : 'Sin monitoreos completos en este periodo.') + '</td></tr>') + '</table></div>' +
     '<p class="cpl-ayuda">Se calcula automáticamente con los monitoreos completos de la plantilla. Alerta críticos: 0 fallos = sin fallos · 1 = alerta · 2 o más = crítico frecuente. Toca un asesor para ver sus monitoreos.</p>';
@@ -347,12 +353,12 @@ function _cmpPintarResumenDescuento(c, host, filas, enfocarBuscar) {
   caResumenDescuento(c.arr.filter(function (m) { return _cmpDlg.mes === 'all' || String(m.fecha || '').slice(0, 7) === _cmpDlg.mes; }))
     .forEach(function (f) { porNombre[String(f.asesor).trim().toLowerCase()] = f; });
   host.innerHTML = '<div class="ca-filtros">' + _cmpMesSelect(ceMesesConDatos(c.arr), _cmpDlg.mes, '_cmpResumenCambiaMes') +
-      '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar asesor" value="' + esc(_cmpDlg.q) + '" oninput="_cmpDlg.q=this.value;_cmpPintarResumen(true)"></label></div>' +
+      '<label class="ca-filtro">Asesor <input type="search" id="cmp-dlg-q" placeholder="Buscar asesor" value="' + esc(_cmpDlg.q) + '" data-oninput="_cmpBuscar(this.value, \'resumen\')"></label></div>' +
     '<p class="cpl-ayuda">' + filas.length + ' asesor' + (filas.length === 1 ? '' : 'es') + ' · ' + esc(ceMesLabel(_cmpDlg.mes)) + '</p>' +
     '<div style="overflow-x:auto"><table class="aurora-rank-table"><tr><th>#</th><th>Nombre del asesor</th><th># Monitoreos</th><th>Prom. puntaje</th><th>Clasificación</th><th>En 0 %</th><th>Mejor</th><th>Peor</th></tr>' +
       (filas.length ? filas.map(function (a, n) {
         var d = porNombre[String(a.name).trim().toLowerCase()] || { enCero: 0, mejor: null, peor: null };
-        return '<tr class="ca-click" tabindex="0" role="button" data-a="' + esc(a.name) + '" onclick="_cmpDeResumenADetalle(this.dataset.a)" onkeydown="_cmpTeclaFila(event, this)">' +
+        return '<tr class="ca-click" tabindex="0" role="button" data-a="' + esc(a.name) + '" data-onclick="_cmpDeResumenADetalle(this.dataset.a)" data-onkeydown="_cmpTeclaFila(event, this)">' +
           '<td>' + (n + 1) + '</td><td><b>' + esc(_cmpNombre(a.name)) + '</b></td><td>' + a.cnt + '</td><td>' + cePct(a.avg) + '</td><td>' + _caPill(a.clase) + '</td><td>' + d.enCero + '</td><td>' + cePct(d.mejor) + '</td><td>' + cePct(d.peor) + '</td></tr>';
       }).join('') : '<tr><td colspan="8" class="ca-vacio">' + (_cmpDlg.q ? 'Ningún asesor coincide con la búsqueda.' : 'Sin monitoreos completos en este periodo.') + '</td></tr>') + '</table></div>' +
     '<p class="cpl-ayuda">Cálculo por descuento: un crítico en NO deja la nota en 0 %. «En 0 %» = monitoreos con nota 0. Toca un asesor para ver sus monitoreos.</p>';
@@ -378,8 +384,8 @@ function _cmpDialogo() {
     // Fase 348 (D): X arriba a la derecha (siempre a la vista), clic afuera y Escape CIERRAN la ventana;
     // el boton de abajo, si el monitoreo se abrio desde la lista, vuelve a ella.
     ov.innerHTML = '<div class="cc2-dlg ca-dlg-ancho"><div class="cmp-dlg-cab"><h3 id="cmp-ov-t"></h3>' +
-      '<button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="_cmpCerrarTodo()"><span aria-hidden="true">×</span></button></div>' +
-      '<div id="cmp-ov-b"></div><div class="modal-btns"><button type="button" class="btn-primary" id="cmp-ov-abajo" onclick="_cmpCerrar()">Cerrar</button></div></div>';
+      '<button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="_cmpCerrarTodo()"><span aria-hidden="true">×</span></button></div>' +
+      '<div id="cmp-ov-b"></div><div class="modal-btns"><button type="button" class="btn-primary" id="cmp-ov-abajo" data-onclick="_cmpCerrar()">Cerrar</button></div></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov) _cmpCerrarTodo(); });
   }
   // Fase 335: con Televentas abierto (dialogo con el resto de la pagina inerte), el dialogo va adentro.

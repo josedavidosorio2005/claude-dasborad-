@@ -132,7 +132,7 @@ test('Fase 366 (D1): semanas de un mes para el selector (también futuras), y la
   assert.deepEqual(L.mallaSemanasDelMes('2026-13'), []);
   const idx = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
   // 11/12 (Edwin): el selector de mes y sus semanas salió; cualquier semana (también futura) se abre con una fecha.
-  assert.match(idx, /<input type="date" id="ml-fecha" onchange="mallaIrAFecha\(\)">/);
+  assert.match(idx, /<input type="date" id="ml-fecha" data-onchange="mallaIrAFecha\(\)">/);
   assert.doesNotMatch(idx, /id="ml-mes"|id="ml-semanas-mes"/);
 });
 

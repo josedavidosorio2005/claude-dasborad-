@@ -57,6 +57,6 @@ test('la plataforma: overlay, scripts y tarjeta «Gestión STA» después de Cal
 
 test('portal del asesor: «Gestión STA» oculto salvo para el ASESOR de ORLANT', () => {
   const i = leer('public/index.html');
-  assert.match(i, /<li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" onclick="openOrlantSta\(\)">/);
+  assert.match(i, /<li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" data-onclick="openOrlantSta\(\)">/);
   assert.match(leer('public/js/session.js'), /asesor-menu-sta-li[\s\S]*staVeTarjeta\(currentUser,false\)[\s\S]*showAsesorSection\('calidad'\);/);
 });

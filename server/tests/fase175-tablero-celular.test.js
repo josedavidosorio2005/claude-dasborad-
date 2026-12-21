@@ -36,7 +36,7 @@ test('HTML: los 4 filtros y la nota van dentro de #gd-filtros-header; el boton l
   assert.ok(ini > 0, 'falta #gd-filtros-header');
   const cont = bloqueDiv(HTML, ini);
   for (const id of ['gd-vista-wrap', 'gd-meses-wrap', 'gd-comp-wrap', 'gd-comp-nota']) assert.ok(cont.includes('id="' + id + '"'), id); // Fase 201: sin MES
-  assert.match(HTML, /<button class="aurora-close gd-filtros-header-btn" id="gd-filtros-btn" type="button" aria-expanded="false" aria-controls="gd-filtros-header" onclick="gdFiltrosHeaderToggle\(\)">/);
+  assert.match(HTML, /<button class="aurora-close gd-filtros-header-btn" id="gd-filtros-btn" type="button" aria-expanded="false" aria-controls="gd-filtros-header" data-onclick="gdFiltrosHeaderToggle\(\)">/);
   assert.match(SPRITE, /<symbol id="i-sliders-horizontal" viewBox="0 0 24 24">/);
   // Actualizar y Exportar: nombre accesible aunque en el telefono solo se vea el icono.
   assert.match(HTML, /id="gd-actualizar-btn" aria-label="Actualizar datos"/);

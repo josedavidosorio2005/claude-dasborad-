@@ -38,7 +38,7 @@ function equidadCuadroHtml(datos) {
   var total = Number(d.total) || 0;
   var detalle = total ? total.toLocaleString('es-CO') + ' citas cargadas' + ((d.meses || []).length ? ' · ' + d.meses.length + ' mes' + (d.meses.length === 1 ? '' : 'es') : '') : 'Todavía no hay citas cargadas';
   var e = typeof esc === 'function' ? esc : function (v) { return String(v); };
-  return '<button type="button" class="aurora-card eq-cuadro" onclick="openOrlantEquidad()" aria-describedby="eq-cuadro-sub">' +
+  return '<button type="button" class="aurora-card eq-cuadro" data-onclick="openOrlantEquidad()" aria-describedby="eq-cuadro-sub">' +
     '<span class="aurora-card-title eq-cuadro-titulo">Equidad profesionales</span>' +
     '<span class="eq-cuadro-sub" id="eq-cuadro-sub">Citas por profesional, por mes' + (bases.length ? ': ' + e(bases.join(', ')) : '') + '</span>' +
     '<span class="eq-cuadro-dato">' + e(detalle) + '</span>' +

@@ -90,7 +90,7 @@ function _inasistenciaFiltrosHtml(i, vista, opciones, estado){
   }
   html += '<div class="ig" style="min-width:200px;margin-bottom:0"><label for="inasist-f-entidad-'+i+'">Entidad</label><input list="inasist-dl-entidad-'+i+'" id="inasist-f-entidad-'+i+'" value="'+esc(estado.entidad||'')+'" placeholder="Todas">' +
     '<datalist id="inasist-dl-entidad-'+i+'">'+(opciones.entidades||[]).map(function(v){ return '<option value="'+esc(v)+'">'; }).join('')+'</datalist></div>';
-  html += '<div class="ig ig-sm"><button class="btn-primary" onclick="_inasistenciaAplicarFiltros('+i+')">Aplicar filtros</button></div>';
+  html += '<div class="ig ig-sm"><button class="btn-primary" data-onclick="_inasistenciaAplicarFiltros('+i+')">Aplicar filtros</button></div>';
   html += '</div>';
   return html;
 }

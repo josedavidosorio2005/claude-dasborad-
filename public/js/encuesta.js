@@ -61,7 +61,7 @@ async function _encuestaRenderPanel(p, i) {
   host.dataset.campana = campana;
   var titulo = '<div class="enc-cabecera"><div><div class="aurora-card-title">Encuesta de satisfacción</div>' +
     '<p class="lu-aviso" style="color:var(--c-text-muted);font-size:var(--fs-small);margin:-4px 0 10px">' + ENCUESTA_AVISO + '</p></div>' +
-    '<button type="button" class="btn-sm" onclick="_encuestaAbrirPreguntas()">Preguntas de la encuesta</button></div>';
+    '<button type="button" class="btn-sm" data-onclick="_encuestaAbrirPreguntas()">Preguntas de la encuesta</button></div>';
   var op = await _encuestaCargarOpciones(campana);
   if (!op.total) {
     _encuestaUltimo[campana] = null;
@@ -120,9 +120,9 @@ async function _encuestaRenderPanel(p, i) {
       '<div class="ig ig-sm"><label for="enc-f-hasta-' + i + '">Hasta</label><input type="date" id="enc-f-hasta-' + i + '" value="' + esc(estado.hasta) + '"></div>' +
       '<div class="ig ig-filtro"><label for="enc-f-skill-' + i + '">Skill</label><select id="enc-f-skill-' + i + '">' + _encuestaOptionsHtml(op.skills, estado.skill) + '</select></div>' +
       filtroAsesor +
-      '<div class="ig ig-sm"><button class="btn-sm" onclick="_encuestaAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
-      '<div class="ig" style="margin-bottom:0;margin-left:auto"><button class="btn-sm" onclick="_encuestaExportExcel(' + i + ')">Excel</button> ' +
-        '<button class="btn-sm" onclick="_encuestaExportPrint(' + i + ')">PDF</button></div>' +
+      '<div class="ig ig-sm"><button class="btn-sm" data-onclick="_encuestaAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
+      '<div class="ig" style="margin-bottom:0;margin-left:auto"><button class="btn-sm" data-onclick="_encuestaExportExcel(' + i + ')">Excel</button> ' +
+        '<button class="btn-sm" data-onclick="_encuestaExportPrint(' + i + ')">PDF</button></div>' +
     '</div>' +
     '<p class="enc-total" id="enc-total-' + i + '"></p></div>' +
     '<div class="aurora-grid-2 enc-preguntas">' + cuadros + '</div>' +
@@ -156,7 +156,7 @@ function _encuestaBotonesQ1Html(i) {
   var activa = _encuestaVistaQ1[i] || 'cantidad';
   return '<div class="gd-subtabs enc-q1-vista" aria-label="Vista de la pregunta 1">' +
     [{ v: 'cantidad', t: 'Cantidad' }, { v: 'nps', t: 'NPS' }].map(function (b) {
-      return '<button type="button" class="gd-subtab-btn' + (b.v === activa ? ' on' : '') + '" data-vista="' + b.v + '" onclick="encuestaElegirVistaQ1(' + i + ',\'' + b.v + '\')">' + b.t + '</button>';
+      return '<button type="button" class="gd-subtab-btn' + (b.v === activa ? ' on' : '') + '" data-vista="' + b.v + '" data-onclick="encuestaElegirVistaQ1(' + i + ',\'' + b.v + '\')">' + b.t + '</button>';
     }).join('') + '</div>';
 }
 function encuestaElegirVistaQ1(i, vista) {

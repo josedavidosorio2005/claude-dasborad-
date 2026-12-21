@@ -85,7 +85,7 @@ test('Agendamiento: sede con nombre en opciones, filtro y graficas (lo cargado n
 test('Tipo de línea resaltado, respuesta vieja descartada y filtros en "Ver datos" y en Exportar', () => {
   const js = fs.readFileSync(path.join(PUB, 'js', 'agendas.js'), 'utf8');
   assert.match(js, /class="ig agendas-filtro-destacado gd-filtros-siempre"[^>]*><label for="agendas-f-tipolinea-/);
-  assert.match(js, /<select id="agendas-f-tipolinea-'\+i\+'" onchange="_agendasAplicarFiltros\('\+i\+'\)">/);
+  assert.match(js, /<select id="agendas-f-tipolinea-'\+i\+'" data-onchange="_agendasAplicarFiltros\('\+i\+'\)">/);
   assert.match(js, /var n = _agendasDibujoN\[i\] = \(_agendasDibujoN\[i\] \|\| 0\) \+ 1;/);
   assert.match(js, /if\(_agendasDibujoN\[i\] !== n\) return;/);
   assert.match(js, /setAttribute\('data-titulo'/);

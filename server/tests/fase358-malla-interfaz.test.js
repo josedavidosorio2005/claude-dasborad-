@@ -27,8 +27,8 @@ test('«Mi malla»: dos semanas, días con fecha, descanso, sin turno; todo esca
 
 test('cableado: tarjeta de entrada, portal del supervisor, Portal Asesor, ventana, Escape e ícono', () => {
   const i = leer('index.html');
-  assert.match(i, /id="supervisor-menu-malla" role="button" tabindex="0" onclick="mallaAbrir\(\)"/);
-  assert.match(i, /id="asesor-menu-malla" role="button" tabindex="0" onclick="showAsesorSection\('malla'\)"/);
+  assert.match(i, /id="supervisor-menu-malla" role="button" tabindex="0" data-onclick="mallaAbrir\(\)"/);
+  assert.match(i, /id="asesor-menu-malla" role="button" tabindex="0" data-onclick="showAsesorSection\('malla'\)"/);
   assert.match(i, /id="asesor-section-malla" style="display:none"/);
   assert.match(i, /id="modal-malla"/);
   assert.ok(i.indexOf('js/malla-logic.js') < i.indexOf('js/malla.js'));

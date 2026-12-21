@@ -157,6 +157,7 @@ test('Generador: la app de Edwin sin datos, con el filtro Profesional y sin Enti
 
 test('Centro de cargas: sección con las 3 bases, texto escapado y resultado de la carga', () => {
   global.esc = require('../../public/js/esc.js').esc;
+  global.escArg = require('../../public/js/esc.js').escArg; // S8 (21/12/2026)
   const C = require('../../public/js/centro-equidad.js');
   // 26/11: por mes. Los ayudantes de la cuadrícula salen de centro-cargas-logic.js (como en el navegador).
   Object.assign(global, require('../../public/js/centro-cargas-logic.js'));
@@ -166,9 +167,9 @@ test('Centro de cargas: sección con las 3 bases, texto escapado y resultado de 
   assert.ok(!html.includes('<b>x') && html.includes('&lt;b&gt;x'));
   assert.ok(html.includes('A&lt;i&gt;'));
   assert.equal(html.split('class="cc-mes ').length - 1, 12, 'los 12 meses del año');
-  assert.match(html, /ccEquidadElegir\('polizas','2031-01'\)" aria-label="Reemplazar Pólizas de Enero"/);
-  assert.match(html, /ccEquidadElegir\('polizas','2031-02'\)" aria-label="Subir Pólizas de Febrero"/);
-  assert.ok(!/ccEquidadElegir\('polizas','2031-04'\)/.test(html), 'mes futuro sin botón');
+  assert.match(html, /ccEquidadElegir\(&quot;polizas&quot;,&quot;2031-01&quot;\)" aria-label="Reemplazar Pólizas de Enero"/);
+  assert.match(html, /ccEquidadElegir\(&quot;polizas&quot;,&quot;2031-02&quot;\)" aria-label="Subir Pólizas de Febrero"/);
+  assert.ok(!/ccEquidadElegir\(&quot;polizas&quot;,&quot;2031-04&quot;\)/.test(html), 'mes futuro sin botón');
   assert.match(html, /Pólizas <span class="cc-eq-nmeses">· 1 mes<\/span>/);
   assert.match(C.ccEquidadHtml(datos, 2031, 'particulares', '2031-03', false), /esta base no lleva entidad/);
   assert.ok(!html.includes('cc-eq-visible-cliente'), 'la casilla de la cuenta cliente es solo del administrador');

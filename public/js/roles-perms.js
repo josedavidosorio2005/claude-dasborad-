@@ -27,7 +27,7 @@ function renderRoles(filter){
     if(r.key==='ADMIN') count++; // include master admin
     var isAux=r.key==='AUX_ADMIN';
     var isAdm=r.key==='ADMIN';
-    return '<div class="role-card '+(isAux?'aux-card':'')+(isAdm?' admin-card':'')+'" onclick="openRoleDetail(\''+r.key+'\')">'+
+    return '<div class="role-card '+(isAux?'aux-card':'')+(isAdm?' admin-card':'')+'" data-onclick="openRoleDetail(\''+r.key+'\')">'+
       '<div class="role-icon">'+r.icon+'</div>'+
       '<div class="role-name">'+r.label+'</div>'+
       '<div class="role-count">'+count+' usuario'+(count!==1?'s':'')+'</div>'+
@@ -94,12 +94,12 @@ function renderPermTable(roleKey,filter){
       '<td class="col-user"><span class="u-name">'+esc(u.nombre)+'</span><span class="u-login">@'+esc(u.user)+'</span>'+
       '<span class="u-status"><span class="dot '+(u.active?'dot-on':'dot-off')+'"></span>'+(u.active?'Activo':'Suspendido')+'</span></td>'+
       '<td class="col-all"><label class="master-toggle"><input type="checkbox" '+(allOn?'checked':'')+
-      ' data-uid="'+u.id+'" data-role="'+roleKey+'" onchange="toggleAllPerms(this)">'+
+      ' data-uid="'+u.id+'" data-role="'+roleKey+'" data-onchange="toggleAllPerms(this)">'+
       '<span class="mt-track"></span><span class="mt-thumb"></span></label></td>'+
       cols.map(function(c){
         return '<td><label class="mini-toggle"><input type="checkbox" data-uid="'+u.id+
           '" data-key="'+c.key+'" data-role="'+roleKey+'" '+(u.perms[c.key]===true?'checked':'')+
-          ' onchange="togglePerm(this)"><span class="mt-track"></span><span class="mt-thumb"></span></label></td>';
+          ' data-onchange="togglePerm(this)"><span class="mt-track"></span><span class="mt-thumb"></span></label></td>';
       }).join('')+'</tr>';
   }).join('');
 }
@@ -165,7 +165,7 @@ function renderAuxPerms(filter){
       var checked=(u.perms[a.key]===true)?'checked':'';
       html+='<div class="aux-item"><span>'+a.label+'</span>';
       html+='<label class="mini-toggle">';
-      html+='<input type="checkbox" '+checked+' data-uid="'+u.id+'" data-key="'+a.key+'" onchange="setAuxPerm(parseInt(this.dataset.uid),this.dataset.key,this.checked)">';
+      html+='<input type="checkbox" '+checked+' data-uid="'+u.id+'" data-key="'+a.key+'" data-onchange="setAuxPerm(+this.dataset.uid,this.dataset.key,this.checked)">';
       html+='<span class="mt-track"></span><span class="mt-thumb"></span></label></div>';
     }
     html+='</div>';
@@ -178,7 +178,7 @@ function renderAuxPerms(filter){
       var rchecked=(u.perms['role_'+r.key]===true)?'checked':'';
       html+='<div class="aux-item role-item"><span>'+r.icon+' '+r.label+'</span>';
       html+='<label class="mini-toggle">';
-      html+='<input type="checkbox" '+rchecked+' data-uid="'+u.id+'" data-key="role_'+r.key+'" onchange="setAuxPerm(parseInt(this.dataset.uid),this.dataset.key,this.checked)">';
+      html+='<input type="checkbox" '+rchecked+' data-uid="'+u.id+'" data-key="role_'+r.key+'" data-onchange="setAuxPerm(+this.dataset.uid,this.dataset.key,this.checked)">';
       html+='<span class="mt-track"></span><span class="mt-thumb"></span></label></div>';
     }
     html+='</div></div>';

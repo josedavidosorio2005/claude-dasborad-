@@ -94,5 +94,5 @@ test('la verificacion de restauracion no imprime el error crudo de AWS', () => {
 test('el aviso "ultimo mes con datos" no arma el mes dentro de un string JS del onclick', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'dashboard-generic.js'), 'utf8');
   assert.doesNotMatch(src, /onclick="_gdIrAMes\(\\'/);
-  assert.match(src, /data-mes="'\+esc\(ultimoMesConDatos\)\+'" onclick="_gdIrAMes\(this\.dataset\.mes\)"/);
+  assert.match(src, /data-mes="'\+esc\(ultimoMesConDatos\)\+'" data-onclick="_gdIrAMes\(this\.dataset\.mes\)"/);
 });

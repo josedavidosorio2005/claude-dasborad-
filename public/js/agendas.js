@@ -164,10 +164,10 @@ async function _agendasRenderPanel(p, i){
   // Fase 212 (pedido de Edwin): "Tipo de línea" es el filtro que mas miran --
   // resaltado, aplica al cambiarlo y, en tablet/celular, no se pliega con los
   // demas (gd-filtros-siempre, ver _gdPlegarFiltros en dashboard-generic.js).
-  html += '<div class="ig agendas-filtro-destacado gd-filtros-siempre" style="min-width:120px;margin-bottom:0"><label for="agendas-f-tipolinea-'+i+'">Tipo de línea</label><select id="agendas-f-tipolinea-'+i+'" onchange="_agendasAplicarFiltros('+i+')">'+_agendasOptionsHtml(opciones.tiposLinea, estado.tipoLinea)+'</select></div>';
+  html += '<div class="ig agendas-filtro-destacado gd-filtros-siempre" style="min-width:120px;margin-bottom:0"><label for="agendas-f-tipolinea-'+i+'">Tipo de línea</label><select id="agendas-f-tipolinea-'+i+'" data-onchange="_agendasAplicarFiltros('+i+')">'+_agendasOptionsHtml(opciones.tiposLinea, estado.tipoLinea)+'</select></div>';
   html += '<div class="ig" style="min-width:150px;margin-bottom:0"><label for="agendas-f-entidad-'+i+'">Entidad</label><select id="agendas-f-entidad-'+i+'">'+_agendasOptionsHtml(opciones.entidades, estado.entidad)+'</select></div>';
   // Fase 214: el boton no crece (flex:0 0 auto), asi la tarjeta queda pegada a el.
-  html += '<div class="ig" style="flex:0 0 auto;margin-bottom:0"><button class="btn-primary" onclick="_agendasAplicarFiltros('+i+')">Aplicar filtros</button></div>';
+  html += '<div class="ig" style="flex:0 0 auto;margin-bottom:0"><button class="btn-primary" data-onclick="_agendasAplicarFiltros('+i+')">Aplicar filtros</button></div>';
   // Fase 214 (pedido de Edwin): "Total de agendas" al lado de "Aplicar filtros",
   // cerca de la grafica (arriba se perdia). No es un filtro: en tablet/celular
   // queda visible con los filtros plegados (_gdPlegarFiltros).
@@ -356,8 +356,8 @@ function _agendasBotonesClasifHtml(campana, i){
   var puedeClasif = (typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana));
   if(_AGENDAS_CLIENTES_CLASIFICACION.indexOf(campana) === -1 || !puedeClasif) return '';
   return '<div class="agendas-clasif-botones" style="margin:0 0 12px">' +
-    '<button type="button" class="btn-sm" onclick="agendasAbrirClasificacion(\'usuarios\','+i+')">Clasificación de usuarios</button>' +
-    '<button type="button" class="btn-sm" onclick="agendasAbrirClasificacion(\'lineas\','+i+')">Clasificación de líneas</button></div>';
+    '<button type="button" class="btn-sm" data-onclick="agendasAbrirClasificacion(\'usuarios\','+i+')">Clasificación de usuarios</button>' +
+    '<button type="button" class="btn-sm" data-onclick="agendasAbrirClasificacion(\'lineas\','+i+')">Clasificación de líneas</button></div>';
 }
 
 function _agClasifFormHtml(modo){
@@ -385,10 +385,10 @@ function _agClasifTablaHtml(){
       orden.map(function(o){
         var u = o.u, k = o.k;
         return '<tr data-buscar="'+esc(agendasNormCodigo(u.usuario+' '+u.asesor))+'"><td>'+esc(u.usuario)+'</td>' +
-          '<td><input data-k="'+k+'" data-campo="asesor" value="'+esc(u.asesor)+'" aria-label="Asesor del usuario '+esc(u.usuario)+'" onchange="agendasClasifEditar(this)"></td>' +
-          '<td><input type="date" data-k="'+k+'" data-campo="fechaCambio" value="'+esc(u.fechaCambio||'')+'" aria-label="Fecha de cambio del usuario '+esc(u.usuario)+' (vacía = siempre)" title="Vacía = siempre ha sido de esta persona" onchange="agendasClasifEditar(this)"></td>' +
+          '<td><input data-k="'+k+'" data-campo="asesor" value="'+esc(u.asesor)+'" aria-label="Asesor del usuario '+esc(u.usuario)+'" data-onchange="agendasClasifEditar(this)"></td>' +
+          '<td><input type="date" data-k="'+k+'" data-campo="fechaCambio" value="'+esc(u.fechaCambio||'')+'" aria-label="Fecha de cambio del usuario '+esc(u.usuario)+' (vacía = siempre)" title="Vacía = siempre ha sido de esta persona" data-onchange="agendasClasifEditar(this)"></td>' +
           '<td>'+n(u.agendasUsuario)+'</td>' +
-          '<td><button type="button" class="btn-cancel" onclick="agendasClasifQuitar('+k+')" aria-label="Quitar el usuario '+esc(u.usuario)+(u.fechaCambio ? ' desde '+esc(u.fechaCambio) : '')+'">✕</button></td></tr>';
+          '<td><button type="button" class="btn-cancel" data-onclick="agendasClasifQuitar('+k+')" aria-label="Quitar el usuario '+esc(u.usuario)+(u.fechaCambio ? ' desde '+esc(u.fechaCambio) : '')+'">✕</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="tipif-linea-nota">La lista está vacía. Agrega los usuarios con el "+" o cárgalos desde Excel.</p>';
     var enLista = {};
     _agClasif.lista.forEach(function(u){ enLista[u.usuario] = true; });
@@ -398,7 +398,7 @@ function _agClasifTablaHtml(){
         '<div class="gd-tabla-scroll"><table class="aurora-table agendas-clasif-tabla"><thead><tr><th class="th-izq">Usuario</th><th>Agendas</th><th><span class="sr-only">Asignar</span></th></tr></thead><tbody>' +
         sin.map(function(s, k){
           return '<tr class="agendas-clasif-sin" data-buscar="'+esc(agendasNormCodigo(s.usuario))+'"><td>'+esc(s.usuario)+'</td><td>'+n(s.agendas)+'</td>' +
-            '<td><button type="button" class="btn-sm" data-usuario="'+esc(s.usuario)+'" onclick="agendasClasifAsignar(this.dataset.usuario)" aria-label="Asignar asesor al usuario '+esc(s.usuario)+'">Asignar asesor</button></td></tr>';
+            '<td><button type="button" class="btn-sm" data-usuario="'+esc(s.usuario)+'" data-onclick="agendasClasifAsignar(this.dataset.usuario)" aria-label="Asignar asesor al usuario '+esc(s.usuario)+'">Asignar asesor</button></td></tr>';
         }).join('') + '</tbody></table></div>';
     }
     return html;
@@ -412,9 +412,9 @@ function _agClasifTablaHtml(){
     ordenC.map(function(o){
       var c = o.c, k = o.k;
       return '<tr data-buscar="'+esc(agendasNormCodigo(c.codigo))+'"><td>'+esc(c.codigo)+'</td>' +
-        '<td><select data-k="'+k+'" data-campo="linea" aria-label="Línea del código '+esc(c.codigo)+'" onchange="agendasClasifEditar(this)">'+opt('GENERAL', 'Línea General', c.linea)+opt('3P', 'Línea 3P', c.linea)+'</select></td>' +
+        '<td><select data-k="'+k+'" data-campo="linea" aria-label="Línea del código '+esc(c.codigo)+'" data-onchange="agendasClasifEditar(this)">'+opt('GENERAL', 'Línea General', c.linea)+opt('3P', 'Línea 3P', c.linea)+'</select></td>' +
         '<td>'+n(c.agendas)+'</td>' +
-        '<td><button type="button" class="btn-cancel" onclick="agendasClasifQuitar('+k+')" aria-label="Quitar el código '+esc(c.codigo)+'">✕</button></td></tr>';
+        '<td><button type="button" class="btn-cancel" data-onclick="agendasClasifQuitar('+k+')" aria-label="Quitar el código '+esc(c.codigo)+'">✕</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="tipif-linea-nota">La lista está vacía. Agrega los códigos con el "+" o cárgalos desde Excel.</p>') +
     (_agClasif.fueraDeLista ? '<p class="tipif-linea-nota">'+n(_agClasif.fueraDeLista)+' agenda(s) cargadas tienen un código fuera de la lista o vacío: suman a 3P.</p>' : '');
 }

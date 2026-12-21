@@ -60,7 +60,7 @@ async function _efectividadAgendamientoRenderPanel(p, i){
   html += '<div id="ea-tarjetas-wrap-'+i+'"></div>';
   html += '<div id="ea-nota-'+i+'"></div>'; // Fase 213
   html += '<div id="ea-chart-wrap-'+i+'"></div>';
-  html += '<div class="search-bar" style="max-width:260px;margin:14px 0 12px"><input type="text" id="ea-buscar-'+i+'" aria-label="Buscar asesor" placeholder="Buscar asesor…" oninput="_eaBuscarInput('+i+', this.value)"></div>';
+  html += '<div class="search-bar" style="max-width:260px;margin:14px 0 12px"><input type="text" id="ea-buscar-'+i+'" aria-label="Buscar asesor" placeholder="Buscar asesor…" data-oninput="_eaBuscarInput('+i+', this.value)"></div>';
   html += '<div class="table-wrap"><table class="aurora-table" id="ea-tabla-'+i+'"><thead><tr>' +
     '<th>Puesto</th><th style="text-align:left">Asesor</th><th class="ea-col-contactos" hidden>Ingreso</th><th class="ea-col-contactos" hidden>Salida</th><th id="ea-th-gestiones-'+i+'">Gestiones</th><th>Agendas</th><th>% Efectividad</th>' +
     '</tr></thead><tbody></tbody></table></div>';
@@ -147,7 +147,7 @@ function _eaAgendasTexto(campana, contactos){
 function _eaFiltroLineaHtml(campana, i){
   var actual = _eaLinea[campana] || '';
   return '<div class="ig agendas-filtro-destacado ea-filtro-linea" style="margin-bottom:0"><label for="ea-f-linea-'+i+'">Agendas</label>'+
-    '<select id="ea-f-linea-'+i+'" onchange="_eaCambiarLinea('+i+', this.value)">'+
+    '<select id="ea-f-linea-'+i+'" data-onchange="_eaCambiarLinea('+i+', this.value)">'+
     EA_LINEAS.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===actual?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>';
 }
 async function _eaCambiarLinea(i, valor){

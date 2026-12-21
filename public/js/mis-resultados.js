@@ -153,7 +153,7 @@ async function renderMisResultados(){
     rows.forEach(function(m,i){
       // Pedido de Edwin (23/11/2026): «Sin ver» en rojo hasta que la abra con «Ver detalle».
       html += '<tr data-mr-i="'+i+'"'+(m.sinVer?' class="mr-fila-sin-ver"':'')+'><td>'+esc(m.fecha||'-')+(m.sinVer?' '+mrSinVerPill():'')+'</td><td>'+esc(m.campana)+'</td><td>'+esc(m.evaluador||'-')+'</td><td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td>'+
-        '<td><button class="btn-sm btn-edit" onclick="verDetalleMonitoreo('+i+')">Ver Detalle</button></td></tr>';
+        '<td><button class="btn-sm btn-edit" data-onclick="verDetalleMonitoreo('+i+')">Ver Detalle</button></td></tr>';
     });
   }
   document.getElementById('mr-table').innerHTML = html;

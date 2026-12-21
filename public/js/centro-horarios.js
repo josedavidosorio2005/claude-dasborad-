@@ -31,10 +31,10 @@ function ccHorariosHtml(r) {
     '<p class="cc-intro">Reporte de Login / Logout de Wolkvox, por día (día 1, día 2…). Cada archivo reemplaza solo los días que trae. ' +
     'Se une con la asesora por el nombre del agente en Wolkvox, que debe ser igual al de la plataforma; los que no coincidan salen en una lista.</p>' +
     '<div class="cc-meses">' + r.meses.map(function (m, i) {
-      return '<button type="button" class="cc-mes ' + (m.dias ? 'cc-mes-ok' : '') + '" onclick="ccHorariosElegir(\'' + esc(m.mes) + '\')">' +
+      return '<button type="button" class="cc-mes ' + (m.dias ? 'cc-mes-ok' : '') + '" data-onclick="ccHorariosElegir(' + escArg(m.mes) + ')">' +
         '<span class="cc-mes-nombre">' + NOM[i] + '</span><span class="cc-mes-dato">' + (m.dias ? m.dias + (m.dias === 1 ? ' día' : ' días') : 'Subir') + '</span></button>';
     }).join('') + '</div>' +
-    '<input type="file" id="cc-horarios-archivo" accept=".xlsx,.xls,.csv" hidden onchange="ccHorariosSubir(this)">' +
+    '<input type="file" id="cc-horarios-archivo" accept=".xlsx,.xls,.csv" hidden data-onchange="ccHorariosSubir(this)">' +
     '<div id="cc-horarios-res" aria-live="polite"></div></section>';
 }
 

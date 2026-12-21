@@ -8,6 +8,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
+<!-- S8 (CSP, 21/12/2026): atiende los data-onclick=, data-onchange=… (sin eval). Va primero: escucha antes del primer toque. -->
+<script src="js/acciones.js"></script>
 <script>
 // Fija el tema ANTES del primer paint (evita parpadeo de tema incorrecto).
 // El resto de la logica de tema vive en js/theme.js.
@@ -54,39 +56,39 @@
       <label for="password">Contraseña</label>
       <div class="pass-wrap">
         <input type="password" id="password" placeholder="Ingrese su contraseña">
-        <button class="btn-eye" type="button" onclick="toggleEye('password',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('password',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
-    <button class="btn-login" onclick="doLogin()">Ingresar</button>
+    <button class="btn-login" data-onclick="doLogin()">Ingresar</button>
     <div class="login-error" id="login-error"></div>
   </div>
-  <button class="theme-toggle theme-toggle-fab" type="button" onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+  <button class="theme-toggle theme-toggle-fab" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
   <img class="marca-esquina" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="120" height="24">
 </div>
 
 <!-- Fase 357 (D): «Ver como este usuario» (solo lectura). Fija abajo, sobre todo lo demás. -->
 <div id="ver-como-banner" class="ver-como-banner hidden" role="status" aria-live="polite">
   <span id="ver-como-texto"></span>
-  <button type="button" id="ver-como-volver" class="ver-como-volver" onclick="verComoVolver()">Volver<span class="ver-como-volver-mas"> a mi sesión</span></button>
+  <button type="button" id="ver-como-volver" class="ver-como-volver" data-onclick="verComoVolver()">Volver<span class="ver-como-volver-mas"> a mi sesión</span></button>
 </div>
 
 <!-- ADMIN PANEL -->
 <div id="admin-page" class="app-page">
   <nav class="navbar">
-    <button class="navbar-menu-toggle" type="button" onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
+    <button class="navbar-menu-toggle" type="button" data-onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
     <div class="navbar-brand"><img class="navbar-logo-icon" src="img/marca/isotipo-blanco.png" srcset="img/marca/isotipo-blanco.png 1x, img/marca/isotipo-blanco@2x.png 2x" alt="InConexion" width="35" height="34"><span class="navbar-logo-text">InConexion<sup>®</sup></span></div>
     <div class="navbar-right">
-      <button class="theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+      <button class="theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
       <span class="save-flash" id="save-flash">Guardado</span>
-      <button class="navbar-profile-toggle" type="button" onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
+      <button class="navbar-profile-toggle" type="button" data-onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
       <div class="navbar-profile-dropdown">
         <span class="navbar-user" id="nb-user-admin"></span>
         <span class="navbar-role" id="nb-role-admin"></span>
         <span class="navbar-app-version"></span>
         <!-- Fase 364: «Sugerencias / Tickets» pasó al menú de tarjetas / menú lateral -->
-        <button class="navbar-help-link" type="button" onclick="abrirGuiaUso()">Guía de uso</button>
-        <button class="navbar-help-link" type="button" onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
-        <button class="btn-logout" onclick="doLogout()">Cerrar Sesión</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirGuiaUso()">Guía de uso</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
+        <button class="btn-logout" data-onclick="doLogout()">Cerrar Sesión</button>
       </div>
     </div>
   </nav>
@@ -94,21 +96,21 @@
     <aside class="sidebar">
       <div class="sidebar-title">Panel Admin</div>
       <ul class="sidebar-menu" id="sidebar-menu">
-        <li><a id="menu-inicio" role="button" tabindex="0" onclick="enterUserDashboard()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg></span> Inicio</a></li><!-- Fase 357 (B): volver al menú de tarjetas -->
-        <li><a id="menu-users" role="button" tabindex="0" onclick="showSection('users')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-users"></use></svg></span> Usuarios</a></li>
-        <li id="menu-perms-li"><a id="menu-perms" role="button" tabindex="0" onclick="showSection('perms')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-lock"></use></svg></span> Permisos</a></li>
-        <li id="menu-hist-li" class="hidden"><a id="menu-hist" role="button" tabindex="0" onclick="showSection('hist')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-history"></use></svg></span> Historial</a></li>
-        <li id="menu-calidad-li" class="hidden"><a id="menu-calidad" role="button" tabindex="0" onclick="openCalidad()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg></span> Calidad</a></li>
-        <li id="menu-metas-li" class="hidden"><a id="menu-metas" role="button" tabindex="0" onclick="showSection('metas')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-target"></use></svg></span> Metas Calidad</a></li>
-        <li id="menu-aliases-li" class="hidden"><a id="menu-aliases" role="button" tabindex="0" onclick="showSection('aliases')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-users"></use></svg></span> Usuarios del sistema</a></li>
-        <li id="menu-umbrales-li" class="hidden"><a id="menu-umbrales" role="button" tabindex="0" onclick="showSection('umbrales')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-gauge"></use></svg></span> Umbrales</a></li>
-        <li id="menu-reportesrole-li" class="hidden"><a id="menu-reportesrole" role="button" tabindex="0" onclick="showSection('reportesrole')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-trending-up"></use></svg></span> Rol Reportes</a></li>
-        <li id="menu-cargas-li" class="hidden"><a id="menu-cargas" role="button" tabindex="0" onclick="openCentroCargas()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-upload"></use></svg></span> Cargar Datos</a></li>
-        <li id="menu-dashboards-li" class="hidden"><a id="menu-dashboards" role="button" tabindex="0" onclick="showSection('dashboards')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg></span> Dashboards</a></li>
-        <li id="menu-gerencia-li" class="hidden"><a id="menu-gerencia" role="button" tabindex="0" onclick="showSection('gerencia')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-chart-column"></use></svg></span> Gerencia</a></li>
+        <li><a id="menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg></span> Inicio</a></li><!-- Fase 357 (B): volver al menú de tarjetas -->
+        <li><a id="menu-users" role="button" tabindex="0" data-onclick="showSection('users')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-users"></use></svg></span> Usuarios</a></li>
+        <li id="menu-perms-li"><a id="menu-perms" role="button" tabindex="0" data-onclick="showSection('perms')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-lock"></use></svg></span> Permisos</a></li>
+        <li id="menu-hist-li" class="hidden"><a id="menu-hist" role="button" tabindex="0" data-onclick="showSection('hist')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-history"></use></svg></span> Historial</a></li>
+        <li id="menu-calidad-li" class="hidden"><a id="menu-calidad" role="button" tabindex="0" data-onclick="openCalidad()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg></span> Calidad</a></li>
+        <li id="menu-metas-li" class="hidden"><a id="menu-metas" role="button" tabindex="0" data-onclick="showSection('metas')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-target"></use></svg></span> Metas Calidad</a></li>
+        <li id="menu-aliases-li" class="hidden"><a id="menu-aliases" role="button" tabindex="0" data-onclick="showSection('aliases')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-users"></use></svg></span> Usuarios del sistema</a></li>
+        <li id="menu-umbrales-li" class="hidden"><a id="menu-umbrales" role="button" tabindex="0" data-onclick="showSection('umbrales')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-gauge"></use></svg></span> Umbrales</a></li>
+        <li id="menu-reportesrole-li" class="hidden"><a id="menu-reportesrole" role="button" tabindex="0" data-onclick="showSection('reportesrole')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-trending-up"></use></svg></span> Rol Reportes</a></li>
+        <li id="menu-cargas-li" class="hidden"><a id="menu-cargas" role="button" tabindex="0" data-onclick="openCentroCargas()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-upload"></use></svg></span> Cargar Datos</a></li>
+        <li id="menu-dashboards-li" class="hidden"><a id="menu-dashboards" role="button" tabindex="0" data-onclick="showSection('dashboards')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg></span> Dashboards</a></li>
+        <li id="menu-gerencia-li" class="hidden"><a id="menu-gerencia" role="button" tabindex="0" data-onclick="showSection('gerencia')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-chart-column"></use></svg></span> Gerencia</a></li>
       </ul>
     </aside>
-    <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div class="sidebar-overlay" data-onclick="closeSidebar()"></div>
     <main class="main-content">
 
       <!-- USERS SECTION -->
@@ -133,12 +135,12 @@
           <div class="section-header">
             <h3>Lista de Usuarios</h3>
             <div class="header-actions">
-              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="user-search" aria-label="Buscar usuarios" placeholder="Buscar nombre o usuario..." oninput="filterUsers()"></div>
+              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="user-search" aria-label="Buscar usuarios" placeholder="Buscar nombre o usuario..." data-oninput="filterUsers()"></div>
               <!-- Fase 234: filtros por rol y por campaña/cliente (usuarios-filtro-logic.js). -->
-              <select class="hist-filter-sel" id="user-filtro-rol" aria-label="Filtrar por rol" onchange="filterUsers()"><option value="">Todos los roles</option></select>
-              <select class="hist-filter-sel" id="user-filtro-campana" aria-label="Filtrar por campaña o cliente" onchange="filterUsers()"><option value="">Todas las campañas</option></select>
-              <button class="btn-primary" id="btn-create-user" onclick="openCreateModal()">+ Nuevo Usuario</button>
-              <button class="btn-reset hidden" id="btn-reset" onclick="resetData()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-rotate-ccw"></use></svg> Restablecer</button>
+              <select class="hist-filter-sel" id="user-filtro-rol" aria-label="Filtrar por rol" data-onchange="filterUsers()"><option value="">Todos los roles</option></select>
+              <select class="hist-filter-sel" id="user-filtro-campana" aria-label="Filtrar por campaña o cliente" data-onchange="filterUsers()"><option value="">Todas las campañas</option></select>
+              <button class="btn-primary" id="btn-create-user" data-onclick="openCreateModal()">+ Nuevo Usuario</button>
+              <button class="btn-reset hidden" id="btn-reset" data-onclick="resetData()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-rotate-ccw"></use></svg> Restablecer</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -158,19 +160,19 @@
           <div class="section-card">
             <div class="section-header">
               <h3>Roles disponibles</h3>
-              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="role-search" aria-label="Buscar roles" placeholder="Buscar rol..." oninput="filterRoles()"></div>
+              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="role-search" aria-label="Buscar roles" placeholder="Buscar rol..." data-oninput="filterRoles()"></div>
             </div>
             <div class="roles-grid" id="roles-grid"></div>
           </div>
         </div>
         <div id="perms-detail-view" class="hidden">
-          <button class="back-btn" onclick="backToRoles()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg> Volver a Roles</button>
+          <button class="back-btn" data-onclick="backToRoles()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg> Volver a Roles</button>
           <div class="page-title" id="detail-title"></div>
           <div class="page-subtitle" id="detail-subtitle"></div>
           <div id="regular-perm-card" class="section-card">
             <div class="section-header">
               <h3 id="detail-table-title"></h3>
-              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="perm-user-search" aria-label="Buscar usuario para permisos" placeholder="Buscar usuario..." oninput="filterPermUsers()"></div>
+              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="perm-user-search" aria-label="Buscar usuario para permisos" placeholder="Buscar usuario..." data-oninput="filterPermUsers()"></div>
             </div>
             <div class="perm-wrap">
               <table class="perm-table"><thead><tr id="perm-thead"></tr></thead><tbody id="perm-tbody"></tbody></table>
@@ -180,7 +182,7 @@
           <div id="aux-perm-card" class="section-card hidden">
             <div class="section-header" style="border-bottom:none;padding-bottom:12px">
               <h3 id="aux-user-title">Usuarios Auxiliar Admin</h3>
-              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="aux-user-search" aria-label="Buscar auxiliares" placeholder="Buscar auxiliar..." oninput="filterAuxUsers()"></div>
+              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="aux-user-search" aria-label="Buscar auxiliares" placeholder="Buscar auxiliar..." data-oninput="filterAuxUsers()"></div>
             </div>
             <div id="aux-users-container"></div>
           </div>
@@ -195,8 +197,8 @@
           <div class="section-header">
             <h3>Registro de eventos</h3>
             <div class="header-actions">
-              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="hist-search" aria-label="Buscar en el historial" placeholder="Buscar..." oninput="filterHist()"></div>
-              <select class="hist-filter-sel" id="hist-filter" aria-label="Filtrar por tipo de evento" onchange="filterHistServidor()">
+              <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="hist-search" aria-label="Buscar en el historial" placeholder="Buscar..." data-oninput="filterHist()"></div>
+              <select class="hist-filter-sel" id="hist-filter" aria-label="Filtrar por tipo de evento" data-onchange="filterHistServidor()">
                 <option value="">Todos los eventos</option>
                 <option value="CREADO">Usuario creado</option>
                 <option value="EDITADO">Usuario editado</option>
@@ -244,9 +246,9 @@
                 <option value="GH_PERSONAL_EDIT">Gestión Humana: persona editada</option>
                 <option value="GH_PERSONAL_DEL">Gestión Humana: persona eliminada</option>
               </select>
-              <label class="hist-fecha">Desde <input type="date" class="hist-filter-sel" id="hist-desde" onchange="filterHistServidor()"></label>
-              <label class="hist-fecha">Hasta <input type="date" class="hist-filter-sel" id="hist-hasta" onchange="filterHistServidor()"></label>
-              <button class="btn-secondary" id="hist-export-btn" onclick="exportHistorial()" title="Descargar el historial en Excel"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg> Descargar</button>
+              <label class="hist-fecha">Desde <input type="date" class="hist-filter-sel" id="hist-desde" data-onchange="filterHistServidor()"></label>
+              <label class="hist-fecha">Hasta <input type="date" class="hist-filter-sel" id="hist-hasta" data-onchange="filterHistServidor()"></label>
+              <button class="btn-secondary" id="hist-export-btn" data-onclick="exportHistorial()" title="Descargar el historial en Excel"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg> Descargar</button>
             </div>
           </div>
           <div class="hist-aviso hidden" id="hist-aviso" role="status"></div>
@@ -271,10 +273,10 @@
         <div class="page-subtitle">Se programa mes a mes, por líder responsable y campaña, igual que el cronograma de InConexion SAS. Los campos de meta por asesor, meta diaria y metas semanales se calculan automáticamente.</div>
 
         <div class="aurora-tabs" id="metas-tabs" style="margin-bottom:20px">
-          <button class="atab atab-active" data-metastab="cronograma" onclick="switchMetasTab('cronograma')">Cronograma</button>
-          <button class="atab" data-metastab="nivelservicio" onclick="switchMetasTab('nivelservicio')">Nivel de Servicio</button>
-          <button class="atab" data-metastab="trafico" onclick="switchMetasTab('trafico')">Trafico / Wolkvox</button>
-          <button class="atab" data-metastab="notaasesor" onclick="switchMetasTab('notaasesor')">Meta de nota</button>
+          <button class="atab atab-active" data-metastab="cronograma" data-onclick="switchMetasTab('cronograma')">Cronograma</button>
+          <button class="atab" data-metastab="nivelservicio" data-onclick="switchMetasTab('nivelservicio')">Nivel de Servicio</button>
+          <button class="atab" data-metastab="trafico" data-onclick="switchMetasTab('trafico')">Trafico / Wolkvox</button>
+          <button class="atab" data-metastab="notaasesor" data-onclick="switchMetasTab('notaasesor')">Meta de nota</button>
         </div>
 
         <div id="metas-panel-cronograma">
@@ -287,7 +289,7 @@
               <input type="month" id="meta-mes-input">
             </div>
             <div class="ig"><label for="meta-campana-sel">Campaña</label>
-              <select id="meta-campana-sel" onchange="populateMetaLiderSelect()"></select>
+              <select id="meta-campana-sel" data-onchange="populateMetaLiderSelect()"></select>
             </div>
             <div class="ig"><label for="meta-lider-input">Líder Responsable / Persona a Cargo</label>
               <select id="meta-lider-input"></select>
@@ -302,7 +304,7 @@
               <input type="number" id="meta-dias-input" min="1" style="max-width:140px" value="19">
             </div>
             <div class="ig"><label for="meta-valor-input">Meta Mes Monitoreo Grupal</label>
-              <input type="number" id="meta-valor-input" min="1" style="max-width:140px" oninput="previewMetaCalc()">
+              <input type="number" id="meta-valor-input" min="1" style="max-width:140px" data-oninput="previewMetaCalc()">
             </div>
           </div>
           <div class="form-row">
@@ -315,14 +317,14 @@
           </div>
           <div class="qi-preview" id="meta-preview"></div>
           <div class="modal-btns">
-            <button class="btn-primary" onclick="saveMetaMes()">Guardar Programacion del Mes</button>
+            <button class="btn-primary" data-onclick="saveMetaMes()">Guardar Programacion del Mes</button>
           </div>
         </div>
         <div class="section-card">
           <div class="section-header">
             <h3>Cronograma Programado</h3>
             <div class="header-actions">
-              <select class="hist-filter-sel" id="metas-mes-filter" aria-label="Filtrar por mes" onchange="renderMetasHistory()">
+              <select class="hist-filter-sel" id="metas-mes-filter" aria-label="Filtrar por mes" data-onchange="renderMetasHistory()">
                 <option value="">Todos los meses</option>
               </select>
             </div>
@@ -353,15 +355,15 @@
               <select id="ns-campana-sel"></select>
             </div>
             <div class="ig"><label for="ns-contestadas-input">Llamadas contestadas en &le;20s</label>
-              <input type="number" id="ns-contestadas-input" min="0" style="max-width:160px" oninput="previewNivelServicio()">
+              <input type="number" id="ns-contestadas-input" min="0" style="max-width:160px" data-oninput="previewNivelServicio()">
             </div>
             <div class="ig"><label for="ns-totales-input">Llamadas totales del mes</label>
-              <input type="number" id="ns-totales-input" min="0" style="max-width:160px" oninput="previewNivelServicio()">
+              <input type="number" id="ns-totales-input" min="0" style="max-width:160px" data-oninput="previewNivelServicio()">
             </div>
           </div>
           <div class="qi-preview" id="ns-preview"></div>
           <div class="modal-btns">
-            <button class="btn-primary" id="ns-save-btn" onclick="saveNivelServicio()">Guardar Nivel de Servicio del Mes</button>
+            <button class="btn-primary" id="ns-save-btn" data-onclick="saveNivelServicio()">Guardar Nivel de Servicio del Mes</button>
           </div>
           <p style="font-size:0.78rem;color:var(--c-text-muted);margin-top:8px">Este formulario manual es el respaldo para meses sin archivo. Si tienes el export diario del conmutador, usa la carga por Excel de abajo — calcula el mes automáticamente y reemplaza lo que hayas cargado a mano para ese mes.</p>
         </div>
@@ -378,7 +380,7 @@
               <select id="nsd-campana-sel"></select>
             </div>
             <div class="ig"><label for="nsd-file">Archivo Excel (.xlsx)</label>
-              <input type="file" id="nsd-file" accept=".xlsx,.xls" onchange="procesarArchivoNivelServicioDiario(this)">
+              <input type="file" id="nsd-file" accept=".xlsx,.xls" data-onchange="procesarArchivoNivelServicioDiario(this)">
             </div>
           </div>
           <div id="nsd-errores" style="color:var(--c-danger-dark);font-size:0.8rem;margin:4px 0"></div>
@@ -390,8 +392,8 @@
               <tbody id="nsd-preview-tbody"></tbody></table>
             </div>
             <div class="modal-btns">
-              <button class="btn-cancel" onclick="cancelarPreviewNivelServicioDiario()">Descartar</button>
-              <button class="btn-primary" id="nsd-save-btn" onclick="guardarNivelServicioDiario()">Guardar carga diaria</button>
+              <button class="btn-cancel" data-onclick="cancelarPreviewNivelServicioDiario()">Descartar</button>
+              <button class="btn-primary" id="nsd-save-btn" data-onclick="guardarNivelServicioDiario()">Guardar carga diaria</button>
             </div>
           </div>
         </div>
@@ -399,10 +401,10 @@
           <div class="section-header">
             <h3>Historial de Nivel de Servicio</h3>
             <div class="header-actions">
-              <select class="hist-filter-sel" id="ns-campana-filter" aria-label="Filtrar por campaña" onchange="renderNivelServicioHistory()">
+              <select class="hist-filter-sel" id="ns-campana-filter" aria-label="Filtrar por campaña" data-onchange="renderNivelServicioHistory()">
                 <option value="">Todas las campañas</option>
               </select>
-              <select class="hist-filter-sel" id="ns-mes-filter" aria-label="Filtrar por mes" onchange="renderNivelServicioHistory()">
+              <select class="hist-filter-sel" id="ns-mes-filter" aria-label="Filtrar por mes" data-onchange="renderNivelServicioHistory()">
                 <option value="">Todos los meses</option>
               </select>
             </div>
@@ -432,7 +434,7 @@
           </div>
           <div class="form-row">
             <div class="ig"><label for="tv-file">Archivo Excel (.xlsx) ya lleno</label>
-              <input type="file" id="tv-file" accept=".xlsx,.xls" onchange="procesarArchivoTrafico(this)">
+              <input type="file" id="tv-file" accept=".xlsx,.xls" data-onchange="procesarArchivoTrafico(this)">
             </div>
           </div>
           <div id="tv-errores" style="color:var(--c-danger-dark);font-size:0.8rem;margin:4px 0"></div>
@@ -445,8 +447,8 @@
               <tbody id="tv-preview-tbody"></tbody></table>
             </div>
             <div class="modal-btns">
-              <button class="btn-cancel" onclick="cancelarPreviewTrafico()">Descartar</button>
-              <button class="btn-primary" id="tv-save-btn" onclick="guardarTrafico()">Guardar carga de trafico</button>
+              <button class="btn-cancel" data-onclick="cancelarPreviewTrafico()">Descartar</button>
+              <button class="btn-primary" id="tv-save-btn" data-onclick="guardarTrafico()">Guardar carga de trafico</button>
             </div>
           </div>
         </div>
@@ -455,7 +457,7 @@
             <h3>Trafico de WhatsApp — carga de la plantilla real</h3>
           </div>
           <div class="page-subtitle" style="margin:-4px 0 14px 0">
-            Descarga la plantilla oficial desde <a href="#" onclick="descargarPlantillaTraficoWpp();return false">aquí</a>
+            Descarga la plantilla oficial desde <a href="#" data-onclick="descargarPlantillaTraficoWpp();return false">aquí</a>
             (hoja "DATA"), llenala con una fila por cada COLA de WhatsApp y PERIODO que reportes (ej. un mes completo
             — nunca un dato por día) y subela aquí. A diferencia de Trafico de Llamadas, esta plantilla no tiene
             mapeo de skill: elige la campaña antes de subir el archivo.
@@ -465,7 +467,7 @@
               <select id="tww-campana-sel"></select>
             </div>
             <div class="ig"><label for="tww-file">Archivo Excel (.xlsx) ya lleno</label>
-              <input type="file" id="tww-file" accept=".xlsx,.xls" onchange="procesarArchivoTraficoWpp(this)">
+              <input type="file" id="tww-file" accept=".xlsx,.xls" data-onchange="procesarArchivoTraficoWpp(this)">
             </div>
           </div>
           <div id="tww-errores" style="color:var(--c-danger-dark);font-size:0.8rem;margin:4px 0"></div>
@@ -478,8 +480,8 @@
               <tbody id="tww-preview-tbody"></tbody></table>
             </div>
             <div class="modal-btns">
-              <button class="btn-cancel" onclick="cancelarPreviewTraficoWpp()">Descartar</button>
-              <button class="btn-primary" id="tww-save-btn" onclick="guardarTraficoWpp()">Guardar carga de WhatsApp</button>
+              <button class="btn-cancel" data-onclick="cancelarPreviewTraficoWpp()">Descartar</button>
+              <button class="btn-primary" id="tww-save-btn" data-onclick="guardarTraficoWpp()">Guardar carga de WhatsApp</button>
             </div>
           </div>
         </div>
@@ -493,24 +495,24 @@
               <input type="text" id="tv-skill-nuevo-nombre" placeholder="Ej: CALL_INBOUND_AURORA" autocomplete="off">
             </div>
             <div class="ig"><label for="tv-skill-nuevo-campana">Campaña</label>
-              <select id="tv-skill-nuevo-campana" onchange="_traficoToggleSedeSelNuevo()"></select>
+              <select id="tv-skill-nuevo-campana" data-onchange="_traficoToggleSedeSelNuevo()"></select>
             </div>
             <div class="ig" id="tv-skill-nuevo-sede-wrap" style="display:none"><label for="tv-skill-nuevo-sede">Sede</label>
               <select id="tv-skill-nuevo-sede"></select>
             </div>
           </div>
           <div class="modal-btns">
-            <button class="btn-primary" id="tv-skill-nuevo-btn" onclick="registrarNuevoMapeoSkill()">Registrar skill</button>
+            <button class="btn-primary" id="tv-skill-nuevo-btn" data-onclick="registrarNuevoMapeoSkill()">Registrar skill</button>
           </div>
         </div>
         <div class="section-card">
           <div class="section-header">
             <h3>Mapeo de Skills (Wolkvox) &rarr; Campaña</h3>
             <div class="header-actions">
-              <select class="hist-filter-sel" id="tv-skills-campana-filter" aria-label="Filtrar por campaña" onchange="_renderTraficoSkillsTable()">
+              <select class="hist-filter-sel" id="tv-skills-campana-filter" aria-label="Filtrar por campaña" data-onchange="_renderTraficoSkillsTable()">
                 <option value="">Todas las campañas</option>
               </select>
-              <button class="btn-sm" onclick="renderTraficoSkills()">Actualizar</button>
+              <button class="btn-sm" data-onclick="renderTraficoSkills()">Actualizar</button>
             </div>
           </div>
           <div class="page-subtitle" style="margin:-4px 0 14px 0">Los nombres de skill los define Wolkvox y cambian con el tiempo: aquí se asignan a una campaña/cliente, sin tocar código. Las que aparecen "sin asignar" quedan guardadas igual, solo que su trafico no se ve en ningun dashboard hasta que las mapees.</div>
@@ -525,7 +527,7 @@
           <div class="section-header">
             <h3>Control de Cargas por Período</h3>
             <div class="header-actions">
-              <button class="btn-sm" onclick="renderTraficoCobertura()">Actualizar</button>
+              <button class="btn-sm" data-onclick="renderTraficoCobertura()">Actualizar</button>
             </div>
           </div>
           <div class="page-subtitle" style="margin:-4px 0 14px 0">Que meses de trafico ya estan cargados por skill, para saber que falta antes de pedirle una base nueva a Wolkvox. Solo lectura — la carga en si se hace arriba.</div>
@@ -560,7 +562,7 @@
           <p class="mn-ayuda">Una meta puesta a mano para un asesor siempre gana sobre la de su campaña. Si la quita, el asesor vuelve a la de su campaña.</p>
           <div class="form-row">
             <div class="ig"><label for="mn-campana-sel">Campaña</label>
-              <select id="mn-campana-sel" onchange="mnCargarNombres()"></select>
+              <select id="mn-campana-sel" data-onchange="mnCargarNombres()"></select>
             </div>
             <div class="ig"><label for="mn-asesor-input">Asesor</label>
               <input type="text" id="mn-asesor-input" list="mn-asesores-list" maxlength="120" autocomplete="off">
@@ -571,7 +573,7 @@
             </div>
           </div>
           <div class="modal-btns">
-            <button class="btn-primary" id="mn-asesor-guardar" onclick="mnGuardarAsesor()">Guardar meta del asesor</button>
+            <button class="btn-primary" id="mn-asesor-guardar" data-onclick="mnGuardarAsesor()">Guardar meta del asesor</button>
           </div>
           <div class="table-wrap">
             <table><thead><tr>
@@ -594,13 +596,13 @@
         <div class="page-subtitle">Cuando un archivo trae un usuario del sistema (por ejemplo "INCONEXION A") en vez del nombre de la persona, aquí se dice quién es. El nombre se aplica al mostrar los dashboards, así que un cambio vale también para los meses ya cargados (en Agendas, Tipificación y Efectividad de ORLANT el alias se aplica al cargar, como siempre).</div>
         <div class="section-card">
           <div class="form-row">
-            <div class="ig"><label for="alias-campana">Cliente / campaña</label><select id="alias-campana" onchange="aliasCargar()"></select></div>
+            <div class="ig"><label for="alias-campana">Cliente / campaña</label><select id="alias-campana" data-onchange="aliasCargar()"></select></div>
           </div>
           <div class="form-row">
             <div class="ig"><label for="alias-nuevo-alias">Usuario del sistema (como viene en el archivo)</label><input type="text" id="alias-nuevo-alias" maxlength="120" placeholder="Ej: INCONEXION A" autocomplete="off"></div>
             <div class="ig"><label for="alias-nuevo-nombre">Nombre de la asesora</label><input type="text" id="alias-nuevo-nombre" maxlength="120" placeholder="Nombre y apellidos" autocomplete="off"></div>
           </div>
-          <div class="modal-btns" style="justify-content:flex-start"><button type="button" class="btn-primary" onclick="aliasAgregar()">Agregar</button></div>
+          <div class="modal-btns" style="justify-content:flex-start"><button type="button" class="btn-primary" data-onclick="aliasAgregar()">Agregar</button></div>
           <div style="overflow-x:auto;margin-top:12px"><table class="aurora-rank-table alias-tabla" id="alias-tabla"></table></div>
         </div>
       </div>
@@ -614,7 +616,7 @@
           </div>
           <div class="form-row">
             <div class="ig"><label for="umbral-metrica-input">Métrica</label>
-              <input type="text" id="umbral-metrica-input" list="umbral-metricas-conocidas" placeholder="ej: nivel_atencion" oninput="previewUmbral()">
+              <input type="text" id="umbral-metrica-input" list="umbral-metricas-conocidas" placeholder="ej: nivel_atencion" data-oninput="previewUmbral()">
               <datalist id="umbral-metricas-conocidas">
                 <option value="nivel_atencion">
                 <option value="tasa_abandono">
@@ -630,7 +632,7 @@
               </select>
             </div>
             <div class="ig"><label for="umbral-direccion-sel">Dirección</label>
-              <select id="umbral-direccion-sel" onchange="previewUmbral()">
+              <select id="umbral-direccion-sel" data-onchange="previewUmbral()">
                 <option value="mayor_es_mejor">Mayor es mejor (ej. nivel de atención)</option>
                 <option value="menor_es_mejor">Menor es mejor (ej. tasa de abandono)</option>
               </select>
@@ -638,16 +640,16 @@
           </div>
           <div class="form-row">
             <div class="ig"><label for="umbral-verde-input">Valor verde</label>
-              <input type="number" step="any" id="umbral-verde-input" style="max-width:140px" oninput="previewUmbral()">
+              <input type="number" step="any" id="umbral-verde-input" style="max-width:140px" data-oninput="previewUmbral()">
             </div>
             <div class="ig"><label for="umbral-amarillo-input">Valor amarillo</label>
-              <input type="number" step="any" id="umbral-amarillo-input" style="max-width:140px" oninput="previewUmbral()">
+              <input type="number" step="any" id="umbral-amarillo-input" style="max-width:140px" data-oninput="previewUmbral()">
             </div>
           </div>
           <div class="qi-preview" id="umbral-preview"></div>
           <div class="modal-btns">
-            <button class="btn-primary" onclick="saveUmbral()">Guardar Umbral</button>
-            <button class="btn-cancel hidden" id="umbral-cancel-btn" onclick="cancelEditUmbral()">Cancelar edición</button>
+            <button class="btn-primary" data-onclick="saveUmbral()">Guardar Umbral</button>
+            <button class="btn-cancel hidden" id="umbral-cancel-btn" data-onclick="cancelEditUmbral()">Cancelar edición</button>
           </div>
         </div>
         <div class="section-card">
@@ -669,7 +671,7 @@
         <div class="section-card">
           <div class="section-header">
             <h3>Usuarios con rol REPORTES</h3>
-            <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="reportes-user-search" aria-label="Buscar usuario en reportes" placeholder="Buscar usuario..." oninput="filterReportesUsers()"></div>
+            <div class="search-bar"><span style="color:var(--c-text-muted)" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-search"></use></svg></span><input type="text" id="reportes-user-search" aria-label="Buscar usuario en reportes" placeholder="Buscar usuario..." data-oninput="filterReportesUsers()"></div>
           </div>
           <div class="perm-wrap">
             <table class="perm-table"><thead><tr id="reportes-perm-thead"></tr></thead><tbody id="reportes-perm-tbody"></tbody></table>
@@ -685,7 +687,7 @@
         <div class="section-card">
           <div class="section-header">
             <h3>Dashboards configurados</h3>
-            <button class="btn-primary" onclick="openDashCfgModal()">+ Nuevo dashboard</button>
+            <button class="btn-primary" data-onclick="openDashCfgModal()">+ Nuevo dashboard</button>
           </div>
           <div class="table-wrap">
             <table><thead><tr><th>Cliente</th><th>Titulo</th><th>Pestañas</th><th>Paneles</th><th>Actualizado</th><th></th></tr></thead>
@@ -703,14 +705,14 @@
               <h2 id="dashcfg-modal-title">Nuevo dashboard</h2>
               <div class="aurora-sub">Define secciones de carga, KPIs y paneles. Previsualiza antes de guardar.</div>
             </div>
-            <button class="aurora-close" onclick="closeDashCfgModal()">X Cerrar</button>
+            <button class="aurora-close" data-onclick="closeDashCfgModal()">X Cerrar</button>
           </div>
           <div class="aurora-card">
             <div id="dashcfg-body"></div>
             <div class="modal-btns" style="margin-top:16px;position:sticky;bottom:0;background:var(--c-surface);padding-top:10px">
-              <button class="btn-cancel" onclick="closeDashCfgModal()">Cancelar</button>
-              <button class="btn-cancel" onclick="previewDashCfg()">Previsualizar</button>
-              <button class="btn-primary" onclick="saveDashCfg()">Guardar dashboard</button>
+              <button class="btn-cancel" data-onclick="closeDashCfgModal()">Cancelar</button>
+              <button class="btn-cancel" data-onclick="previewDashCfg()">Previsualizar</button>
+              <button class="btn-primary" data-onclick="saveDashCfg()">Guardar dashboard</button>
             </div>
           </div>
         </div>
@@ -725,7 +727,7 @@
           <div class="section-header">
             <h3>Items de Inventario</h3>
             <div class="header-actions">
-              <button class="btn-primary" onclick="invNuevoItem()">+ Nuevo item</button>
+              <button class="btn-primary" data-onclick="invNuevoItem()">+ Nuevo item</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -744,8 +746,8 @@
           <div class="section-header">
             <h3>Indicadores del Período</h3>
             <div class="header-actions">
-              <button class="btn-cancel" onclick="openGerencia()">Ver módulo completo</button>
-              <button class="btn-primary ger-write-only" onclick="gerNuevoKpi()">+ Nuevo indicador</button>
+              <button class="btn-cancel" data-onclick="openGerencia()">Ver módulo completo</button>
+              <button class="btn-primary ger-write-only" data-onclick="gerNuevoKpi()">+ Nuevo indicador</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -764,16 +766,16 @@
   <nav class="navbar">
     <div class="navbar-brand"><img class="navbar-logo-icon" src="img/marca/isotipo-blanco.png" srcset="img/marca/isotipo-blanco.png 1x, img/marca/isotipo-blanco@2x.png 2x" alt="InConexion" width="35" height="34"><span class="navbar-logo-text">InConexion<sup>®</sup></span></div>
     <div class="navbar-right">
-      <button class="theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-      <button class="navbar-profile-toggle" type="button" onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
+      <button class="theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+      <button class="navbar-profile-toggle" type="button" data-onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
       <div class="navbar-profile-dropdown">
         <span class="navbar-user" id="nb-user-dash"></span>
         <span class="navbar-role" id="nb-role-dash"></span>
         <span class="navbar-app-version"></span>
         <!-- Fase 364: «Sugerencias / Tickets» pasó al menú de tarjetas / menú lateral -->
-        <button class="navbar-help-link" type="button" onclick="abrirGuiaUso()">Guía de uso</button>
-        <button class="navbar-help-link" type="button" onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
-        <button class="btn-logout" onclick="doLogout()">Cerrar Sesión</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirGuiaUso()">Guía de uso</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
+        <button class="btn-logout" data-onclick="doLogout()">Cerrar Sesión</button>
       </div>
     </div>
   </nav>
@@ -801,7 +803,7 @@
   <div class="clients-modal">
     <div class="clients-modal-header">
       <h3 id="clients-modal-title">Dashboard Clientes</h3>
-      <button class="btn-close-modal" onclick="closeClientsModal()">X Cerrar</button>
+      <button class="btn-close-modal" data-onclick="closeClientsModal()">X Cerrar</button>
     </div>
     <div class="clients-grid" id="clients-grid"></div>
   </div>
@@ -815,7 +817,7 @@
         <h3 id="sede-modal-title">Sedes</h3>
         <p class="sede-modal-sub" id="sede-modal-sub">Elija la sede que quiere ver</p>
       </div>
-      <button class="btn-close-modal" onclick="closeSelectorSede()">X Cerrar</button>
+      <button class="btn-close-modal" data-onclick="closeSelectorSede()">X Cerrar</button>
     </div>
     <div class="sede-grid" id="sede-grid"></div>
     <div class="sede-sin-wrap" id="sede-sin-sede"></div>
@@ -837,12 +839,12 @@
         <label for="mu-pass">Contraseña</label>
         <div class="pass-wrap">
           <input type="password" id="mu-pass" placeholder="••••••••">
-          <button class="btn-eye" type="button" onclick="toggleEye('mu-pass',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+          <button class="btn-eye" type="button" data-onclick="toggleEye('mu-pass',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
         </div>
         <small id="mu-pass-hint" style="color:var(--c-text-muted);font-size:0.75rem;display:none">Dejar en blanco para no cambiar</small>
       </div>
       <div class="ig"><label for="mu-rol">Rol</label>
-        <select id="mu-rol" onchange="onRolChange()">
+        <select id="mu-rol" data-onchange="onRolChange()">
           <option value="ADMIN">ADMINISTRADOR</option>
           <option value="CALIDAD">CALIDAD</option>
           <option value="INVENTARIO">INVENTARIO</option>
@@ -911,8 +913,8 @@
       <div class="client-perm-grid" id="mu-cargar-modulos-grid"></div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeUserModal()">Cancelar</button>
-      <button class="btn-primary" onclick="saveUserModal()">Guardar</button>
+      <button class="btn-cancel" data-onclick="closeUserModal()">Cancelar</button>
+      <button class="btn-primary" data-onclick="saveUserModal()">Guardar</button>
     </div>
   </div>
 </div>
@@ -926,19 +928,19 @@
       <label for="pass-new">Nueva Contraseña</label>
       <div class="pass-wrap">
         <input type="password" id="pass-new" placeholder="••••••••">
-        <button class="btn-eye" type="button" onclick="toggleEye('pass-new',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('pass-new',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
     <div class="ig">
       <label for="pass-confirm">Confirmar</label>
       <div class="pass-wrap">
         <input type="password" id="pass-confirm" placeholder="••••••••">
-        <button class="btn-eye" type="button" onclick="toggleEye('pass-confirm',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('pass-confirm',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeModal('modal-pass')">Cancelar</button>
-      <button class="btn-primary" onclick="savePass()">Cambiar</button>
+      <button class="btn-cancel" data-onclick="closeModal('modal-pass')">Cancelar</button>
+      <button class="btn-primary" data-onclick="savePass()">Cambiar</button>
     </div>
   </div>
 </div>
@@ -951,8 +953,8 @@
     <p style="color:var(--c-text-2);margin-bottom:8px">Eliminar a <strong id="delete-name" style="color:var(--c-primary)"></strong>?</p>
     <p style="color:var(--c-danger-dark);font-size:0.82rem">Esta acción no se puede deshacer. Quedara registro en el Historial.</p>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeModal('modal-delete')">Cancelar</button>
-      <button class="btn-primary" style="background:linear-gradient(90deg,var(--c-danger-dark),var(--c-danger))" onclick="confirmDelete()">Eliminar</button>
+      <button class="btn-cancel" data-onclick="closeModal('modal-delete')">Cancelar</button>
+      <button class="btn-primary" style="background:linear-gradient(90deg,var(--c-danger-dark),var(--c-danger))" data-onclick="confirmDelete()">Eliminar</button>
     </div>
   </div>
 </div>
@@ -963,7 +965,7 @@
     <h3 id="modal-encuesta-preguntas-title">Preguntas de la encuesta</h3>
     <ol class="enc-preguntas-lista" id="enc-preguntas-lista"></ol>
     <div class="modal-btns">
-      <button class="btn-primary" onclick="_encuestaCerrarPreguntas()">Cerrar</button>
+      <button class="btn-primary" data-onclick="_encuestaCerrarPreguntas()">Cerrar</button>
     </div>
   </div>
 </div>
@@ -972,10 +974,10 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-encuesta-monitoreo-title" id="modal-encuesta-monitoreo">
   <div class="modal enc-mon-modal modal-con-x">
     <h3 id="modal-encuesta-monitoreo-title">Monitoreo</h3>
-    <button type="button" class="cmp-x modal-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="encMonCerrar()"><span aria-hidden="true">×</span></button><!-- Fase 352 (B): X arriba -->
+    <button type="button" class="cmp-x modal-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="encMonCerrar()"><span aria-hidden="true">×</span></button><!-- Fase 352 (B): X arriba -->
     <div id="enc-mon-cuerpo"></div>
     <div class="modal-btns">
-      <button class="btn-primary" onclick="encMonCerrar()">Cerrar</button>
+      <button class="btn-primary" data-onclick="encMonCerrar()">Cerrar</button>
     </div>
   </div>
 </div>
@@ -986,14 +988,14 @@
     <h3 id="modal-clasif-asesores-title">Clasificación de asesores</h3>
     <p class="tipif-linea-nota">Elige la línea de cada asesor. Su salida de llamadas y de WhatsApp se suma a esa línea; los que no tengan línea quedan en "Sin clasificar" y siguen contando en el total.</p>
     <div class="tipif-clasif-herr">
-      <div class="ig"><label for="tipif-clasif-buscar">Buscar asesor</label><input type="search" id="tipif-clasif-buscar" autocomplete="off" oninput="tipifClasifBuscar(this.value)"></div>
-      <div class="ig"><label for="tipif-clasif-excel">Cargar desde Excel (nombre del asesor, línea)</label><input type="file" id="tipif-clasif-excel" accept=".xlsx,.xls,.csv" onchange="tipifClasifExcel(this)"></div>
+      <div class="ig"><label for="tipif-clasif-buscar">Buscar asesor</label><input type="search" id="tipif-clasif-buscar" autocomplete="off" data-oninput="tipifClasifBuscar(this.value)"></div>
+      <div class="ig"><label for="tipif-clasif-excel">Cargar desde Excel (nombre del asesor, línea)</label><input type="file" id="tipif-clasif-excel" accept=".xlsx,.xls,.csv" data-onchange="tipifClasifExcel(this)"></div>
     </div>
     <div id="tipif-clasif-avisos" aria-live="polite"></div>
     <div id="tipif-clasif-cuerpo"></div>
     <div class="modal-btns">
-      <button type="button" class="btn-cancel" onclick="tipifCerrarClasificacion()">Cancelar</button>
-      <button type="button" class="btn-primary" onclick="tipifClasifGuardar()">Guardar</button>
+      <button type="button" class="btn-cancel" data-onclick="tipifCerrarClasificacion()">Cancelar</button>
+      <button type="button" class="btn-primary" data-onclick="tipifClasifGuardar()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1003,16 +1005,16 @@
   <div class="modal tipif-clasif-modal">
     <h3 id="modal-agendas-clasif-title">Clasificación de usuarios</h3>
     <p class="tipif-linea-nota" id="agendas-clasif-nota"></p>
-    <form id="agendas-clasif-agregar" class="agendas-clasif-agregar" onsubmit="agendasClasifAgregar(event)" novalidate></form>
+    <form id="agendas-clasif-agregar" class="agendas-clasif-agregar" data-onsubmit="agendasClasifAgregar(event)" novalidate></form>
     <div class="tipif-clasif-herr">
-      <div class="ig"><label for="agendas-clasif-buscar">Buscar</label><input type="search" id="agendas-clasif-buscar" autocomplete="off" oninput="agendasClasifBuscar(this.value)"></div>
-      <div class="ig"><label for="agendas-clasif-excel" id="agendas-clasif-excel-label">Cargar desde Excel</label><input type="file" id="agendas-clasif-excel" accept=".xlsx,.xls" onchange="agendasClasifExcel(this)"></div>
+      <div class="ig"><label for="agendas-clasif-buscar">Buscar</label><input type="search" id="agendas-clasif-buscar" autocomplete="off" data-oninput="agendasClasifBuscar(this.value)"></div>
+      <div class="ig"><label for="agendas-clasif-excel" id="agendas-clasif-excel-label">Cargar desde Excel</label><input type="file" id="agendas-clasif-excel" accept=".xlsx,.xls" data-onchange="agendasClasifExcel(this)"></div>
     </div>
     <div id="agendas-clasif-avisos" aria-live="polite"></div>
     <div id="agendas-clasif-cuerpo"></div>
     <div class="modal-btns">
-      <button type="button" class="btn-cancel" onclick="agendasCerrarClasificacion()">Cancelar</button>
-      <button type="button" class="btn-primary" onclick="agendasClasifGuardar()">Guardar</button>
+      <button type="button" class="btn-cancel" data-onclick="agendasCerrarClasificacion()">Cancelar</button>
+      <button type="button" class="btn-primary" data-onclick="agendasClasifGuardar()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1034,7 +1036,7 @@
         <div id="gd-filtros-header" class="gd-filtros-header" role="group" aria-label="Filtros del tablero">
         <div id="gd-vista-wrap" style="display:none;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
           <label for="gd-vista-sel" id="gd-vista-label" style="color:#a8d8ea;font-size:0.75rem;font-weight:700;white-space:nowrap">VISTA:</label>
-          <select id="gd-vista-sel" onchange="onGdVistaChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
+          <select id="gd-vista-sel" data-onchange="onGdVistaChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
         </div>
         <!-- Fase 167 (pedido de Edwin): varios meses sueltos lado a lado en las graficas y tablas por mes. -->
         <div id="gd-meses-wrap" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
@@ -1045,13 +1047,13 @@
               <p id="gd-meses-ayuda" class="gd-meses-ayuda">Meses que se muestran en las gráficas y tablas por mes. Las tarjetas de resumen suman los meses marcados; sin ninguno marcado, todos los meses cargados.</p>
               <div class="marcar-todo" role="group" aria-label="Selección rápida"><button type="button" class="btn-sm" data-marcar-todo="gd-meses-lista" data-on="1">Marcar todo</button><button type="button" class="btn-sm" data-marcar-todo="gd-meses-lista" data-on="0">Ninguno</button></div>
               <div id="gd-meses-lista"></div>
-              <button type="button" class="btn-sm" onclick="gdMesesTodos()">Ver todos los meses</button>
+              <button type="button" class="btn-sm" data-onclick="gdMesesTodos()">Ver todos los meses</button>
             </div>
           </details>
         </div>
         <div id="gd-comp-wrap" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
           <label for="gd-comp-sel" style="color:#a8d8ea;font-size:0.75rem;font-weight:700;white-space:nowrap">COMPARAR CONTRA:</label>
-          <select id="gd-comp-sel" onchange="onGdCompChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
+          <select id="gd-comp-sel" data-onchange="onGdCompChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
         </div>
         <div id="gd-comp-nota" style="display:none;color:#a8d8ea;font-size:0.78rem;font-style:italic;padding:6px 4px">La comparación aplica a las pestañas de resumen</div>
         </div>
@@ -1060,24 +1062,24 @@
       <div class="gd-header-derecha">
       <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
       <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
-        <button class="aurora-close gd-filtros-header-btn" id="gd-filtros-btn" type="button" aria-expanded="false" aria-controls="gd-filtros-header" onclick="gdFiltrosHeaderToggle()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-sliders-horizontal"></use></svg> <span id="gd-filtros-btn-txt"><span class="gd-filtros-prefijo">Filtros</span></span></button>
-        <button class="aurora-close hidden" id="gd-actualizar-btn" aria-label="Actualizar datos" onclick="centroAbrirDesdeTablero()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-refresh-cw"></use></svg> <span class="gd-btn-txt">Actualizar datos</span></button>
+        <button class="aurora-close gd-filtros-header-btn" id="gd-filtros-btn" type="button" aria-expanded="false" aria-controls="gd-filtros-header" data-onclick="gdFiltrosHeaderToggle()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-sliders-horizontal"></use></svg> <span id="gd-filtros-btn-txt"><span class="gd-filtros-prefijo">Filtros</span></span></button>
+        <button class="aurora-close hidden" id="gd-actualizar-btn" aria-label="Actualizar datos" data-onclick="centroAbrirDesdeTablero()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-refresh-cw"></use></svg> <span class="gd-btn-txt">Actualizar datos</span></button>
         <!-- Fase W2: probar la conexion con Wolkvox. Solo el administrador completo y solo en la replica interna (wolkvox-prueba.js); el servidor lo exige igual. -->
-        <button class="aurora-close hidden" id="gd-wolkvox-btn" type="button" aria-haspopup="dialog" aria-label="Probar conexión con Wolkvox" onclick="wvPruebaAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg> <span class="gd-btn-txt">Probar conexión</span></button>
+        <button class="aurora-close hidden" id="gd-wolkvox-btn" type="button" aria-haspopup="dialog" aria-label="Probar conexión con Wolkvox" data-onclick="wvPruebaAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg> <span class="gd-btn-txt">Probar conexión</span></button>
         <!-- Fase 354: volver a elegir la sede (solo en un cliente con sedes). -->
-        <button class="aurora-close hidden" id="gd-cambiar-sede-btn" type="button" aria-label="Cambiar sede" title="Cambiar sede" onclick="gdCambiarSede()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg> <span class="gd-btn-txt">Cambiar sede</span></button>
+        <button class="aurora-close hidden" id="gd-cambiar-sede-btn" type="button" aria-label="Cambiar sede" title="Cambiar sede" data-onclick="gdCambiarSede()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg> <span class="gd-btn-txt">Cambiar sede</span></button>
         <!-- Fase 355: PDF del mes (Hospital La María: cada sede y «Datos anteriores»; ADMIN, REPORTES y cliente). -->
-        <button class="aurora-close hidden" id="gd-reporte-pdf-btn" type="button" aria-haspopup="dialog" aria-label="Exportar PDF del mes" onclick="reportePdfAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-file-text"></use></svg> <span class="gd-btn-txt">Exportar PDF</span></button>
+        <button class="aurora-close hidden" id="gd-reporte-pdf-btn" type="button" aria-haspopup="dialog" aria-label="Exportar PDF del mes" data-onclick="reportePdfAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-file-text"></use></svg> <span class="gd-btn-txt">Exportar PDF</span></button>
         <!-- ORLANT nuevo (10/12/2026): abre el tablero nuevo de ORLANT (orlant-nuevo.js). Solo se muestra en ORLANT; el servidor exige el mismo permiso que ORLANT. -->
-        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el ORLANT nuevo" onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
-        <button class="aurora-close" id="gd-export-btn" aria-label="Exportar" aria-haspopup="menu" aria-expanded="false" onclick="exportGenericDashboard()"><svg class="icono gd-icono-movil" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg><span class="gd-btn-txt">Exportar</span></button>
+        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el ORLANT nuevo" data-onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
+        <button class="aurora-close" id="gd-export-btn" aria-label="Exportar" aria-haspopup="menu" aria-expanded="false" data-onclick="exportGenericDashboard()"><svg class="icono gd-icono-movil" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg><span class="gd-btn-txt">Exportar</span></button>
         <!-- Fase 155: tema claro/oscuro dentro del tablero (el modal tapa la barra de arriba). Mismo mecanismo (theme.js): la clase theme-toggle lo sincroniza. -->
-        <button class="aurora-close theme-toggle gd-tema-btn" id="gd-tema-btn" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-        <button class="aurora-close hidden" id="gd-fullscreen-btn" onclick="toggleGdFullscreen()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
-        <button class="aurora-close" id="gd-cerrar-btn" onclick="closeGenericDashboard()">X Cerrar</button>
+        <button class="aurora-close theme-toggle gd-tema-btn" id="gd-tema-btn" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+        <button class="aurora-close hidden" id="gd-fullscreen-btn" data-onclick="toggleGdFullscreen()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+        <button class="aurora-close" id="gd-cerrar-btn" data-onclick="closeGenericDashboard()">X Cerrar</button>
       </div>
       <!-- Fase 314 (Clinica Aurora): «Gestión líneas internas» sale como boton aparte, debajo de los botones (no en la fila de pestañas). Solo se muestra si el tablero trae esa vista. -->
-      <div class="gd-li-wrap hidden" id="gd-li-wrap"><button type="button" class="gd-li-btn" id="gd-li-btn" aria-pressed="false" onclick="gdAbrirVistaAparte('lineas_internas')">Gestión líneas internas</button></div>
+      <div class="gd-li-wrap hidden" id="gd-li-wrap"><button type="button" class="gd-li-btn" id="gd-li-btn" aria-pressed="false" data-onclick="gdAbrirVistaAparte('lineas_internas')">Gestión líneas internas</button></div>
       </div>
     </div>
     <div class="aurora-kpis" id="gd-kpis"></div>
@@ -1101,9 +1103,9 @@
       <div class="gd-header-derecha">
         <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
         <div class="gd-header-acciones on-acciones">
-          <button class="aurora-close theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-          <button class="aurora-close" type="button" onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
-          <button class="aurora-close" id="on-cerrar-btn" type="button" onclick="closeOrlantNuevo()">X Cerrar</button>
+          <button class="aurora-close theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+          <button class="aurora-close" type="button" data-onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+          <button class="aurora-close" id="on-cerrar-btn" type="button" data-onclick="closeOrlantNuevo()">X Cerrar</button>
         </div>
       </div>
     </div>
@@ -1122,10 +1124,10 @@
       </div>
       <div class="gd-header-derecha">
         <div class="gd-header-acciones ot-acciones">
-          <button class="aurora-close" type="button" onclick="otExcel()">Excel</button>
-          <button class="aurora-close" type="button" onclick="otPdf()">PDF</button>
-          <button class="aurora-close" type="button" onclick="otPantallaCompleta()" aria-label="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
-          <button class="aurora-close" id="ot-cerrar-btn" type="button" onclick="closeOrlantTablero()">X Cerrar</button>
+          <button class="aurora-close" type="button" data-onclick="otExcel()">Excel</button>
+          <button class="aurora-close" type="button" data-onclick="otPdf()">PDF</button>
+          <button class="aurora-close" type="button" data-onclick="otPantallaCompleta()" aria-label="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
+          <button class="aurora-close" id="ot-cerrar-btn" type="button" data-onclick="closeOrlantTablero()">X Cerrar</button>
         </div>
       </div>
     </div>
@@ -1144,7 +1146,7 @@
       </div>
       <div class="gd-header-derecha">
         <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
-          <button class="aurora-close" id="eq-cerrar-btn" type="button" onclick="closeOrlantEquidad()">X Cerrar</button>
+          <button class="aurora-close" id="eq-cerrar-btn" type="button" data-onclick="closeOrlantEquidad()">X Cerrar</button>
         </div>
       </div>
     </div>
@@ -1163,7 +1165,7 @@
       </div>
       <div class="gd-header-derecha">
         <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
-          <button class="aurora-close" id="sta-cerrar-btn" type="button" onclick="closeOrlantSta()">X Cerrar</button>
+          <button class="aurora-close" id="sta-cerrar-btn" type="button" data-onclick="closeOrlantSta()">X Cerrar</button>
         </div>
       </div>
     </div>
@@ -1184,9 +1186,9 @@
         <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
         <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
           <!-- Fase 359: año que se ve en todas las pestañas (sin mezclar meses de años distintos). -->
-          <span class="stv-anio hidden" id="stv-anio-wrap"><label for="stv-anio">Año</label><select id="stv-anio" onchange="stvCambiarAnio(this.value)"></select></span>
-          <button class="aurora-close theme-toggle gd-tema-btn" id="stv-tema-btn" type="button" onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-          <button class="aurora-close" id="stv-cerrar-btn" type="button" onclick="closeSuraTeleventas()">X Cerrar</button>
+          <span class="stv-anio hidden" id="stv-anio-wrap"><label for="stv-anio">Año</label><select id="stv-anio" data-onchange="stvCambiarAnio(this.value)"></select></span>
+          <button class="aurora-close theme-toggle gd-tema-btn" id="stv-tema-btn" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+          <button class="aurora-close" id="stv-cerrar-btn" type="button" data-onclick="closeSuraTeleventas()">X Cerrar</button>
         </div>
       </div>
     </div>
@@ -1207,36 +1209,36 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
           <label for="cal-campana-sel" style="color:#a8d8ea;font-size:0.75rem;font-weight:700;white-space:nowrap">CAMPANA:</label>
-          <select id="cal-campana-sel" onchange="onCalCampanaChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
+          <select id="cal-campana-sel" data-onchange="onCalCampanaChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
           </select>
         </div>
         <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
           <label for="cal-mes-sel" style="color:#a8d8ea;font-size:0.75rem;font-weight:700;white-space:nowrap">MES:</label>
-          <select id="cal-mes-sel" onchange="onCalMesChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
+          <select id="cal-mes-sel" data-onchange="onCalMesChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
           </select>
         </div>
       </div>
       <div style="display:flex;gap:8px">
-        <button type="button" class="aurora-close hidden" id="cal-btn-mi-malla" onclick="mallaMiaAbrir()">Mi malla</button><!-- 09/12 (Edwin): rol CALIDAD -->
-        <button class="aurora-close" onclick="closeCalidad()">X Cerrar</button>
+        <button type="button" class="aurora-close hidden" id="cal-btn-mi-malla" data-onclick="mallaMiaAbrir()">Mi malla</button><!-- 09/12 (Edwin): rol CALIDAD -->
+        <button class="aurora-close" data-onclick="closeCalidad()">X Cerrar</button>
       </div>
     </div>
 
     <div class="aurora-kpis" id="cal-kpis-strip"></div>
 
     <div class="aurora-tabs">
-      <button class="atab atab-active" data-ctab="nuevo" id="ctab-btn-nuevo" onclick="switchCalTab('nuevo')">Calificar</button>
-      <button class="atab" data-ctab="carga" id="ctab-btn-carga" onclick="switchCalTab('carga')">Carga Masiva (Excel)</button>
-      <button class="atab" data-ctab="monitoreos" onclick="switchCalTab('monitoreos')">Monitoreos</button>
+      <button class="atab atab-active" data-ctab="nuevo" id="ctab-btn-nuevo" data-onclick="switchCalTab('nuevo')">Calificar</button>
+      <button class="atab" data-ctab="carga" id="ctab-btn-carga" data-onclick="switchCalTab('carga')">Carga Masiva (Excel)</button>
+      <button class="atab" data-ctab="monitoreos" data-onclick="switchCalTab('monitoreos')">Monitoreos</button>
       <!-- Fase 331: Calidad de encuestas (Mobilize); la muestra calidad-encuestas.js si el servidor da acceso -->
-      <button class="atab" data-ctab="encuestas" id="ctab-btn-encuestas" onclick="switchCalTab('encuestas')" hidden>Calidad de encuestas<span class="cen-badge" id="cen-badge" aria-hidden="true" hidden>0</span></button>
-      <button class="atab" data-ctab="resumen" onclick="switchCalTab('resumen')">Resumen por Asesor</button>
-      <button class="atab" data-ctab="detalle" onclick="switchCalTab('detalle')">Detalle por mes</button>
-      <button class="atab" data-ctab="diccionario" onclick="switchCalTab('diccionario')">Diccionario</button>
-      <button class="atab" data-ctab="reportes" onclick="switchCalTab('reportes')">Reportes</button>
-      <button class="atab" data-ctab="vistos" id="ctab-btn-vistos" onclick="switchCalTab('vistos')" style="display:none">Vistos</button><!-- Fase 357 (C): ADMIN, Reportes y supervisor -->
-      <button class="atab" data-ctab="config" id="ctab-btn-config" onclick="switchCalTab('config')">Configuración</button>
-      <button class="atab" data-ctab="plantillas" id="ctab-btn-plantillas" onclick="switchCalTab('plantillas')" style="display:none">Plantillas</button>
+      <button class="atab" data-ctab="encuestas" id="ctab-btn-encuestas" data-onclick="switchCalTab('encuestas')" hidden>Calidad de encuestas<span class="cen-badge" id="cen-badge" aria-hidden="true" hidden>0</span></button>
+      <button class="atab" data-ctab="resumen" data-onclick="switchCalTab('resumen')">Resumen por Asesor</button>
+      <button class="atab" data-ctab="detalle" data-onclick="switchCalTab('detalle')">Detalle por mes</button>
+      <button class="atab" data-ctab="diccionario" data-onclick="switchCalTab('diccionario')">Diccionario</button>
+      <button class="atab" data-ctab="reportes" data-onclick="switchCalTab('reportes')">Reportes</button>
+      <button class="atab" data-ctab="vistos" id="ctab-btn-vistos" data-onclick="switchCalTab('vistos')" style="display:none">Vistos</button><!-- Fase 357 (C): ADMIN, Reportes y supervisor -->
+      <button class="atab" data-ctab="config" id="ctab-btn-config" data-onclick="switchCalTab('config')">Configuración</button>
+      <button class="atab" data-ctab="plantillas" id="ctab-btn-plantillas" data-onclick="switchCalTab('plantillas')" style="display:none">Plantillas</button>
     </div>
 
     <div id="cpanel-nuevo" class="atab-panel visible">
@@ -1253,10 +1255,10 @@
         <div class="aurora-sub">Descarga la plantilla de esta campaña (hoja <strong>Monitoreos</strong> para diligenciar, + <strong>Diccionario</strong> y <strong>Resumen por Asesor</strong> de apoyo), llenala y vuelve a subirla. Solo se procesa la hoja "Monitoreos"; las otras dos son de referencia.</div>
         <div id="cm-plantilla-sel"></div>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-          <button class="btn-cancel" onclick="descargarPlantillaMonitoreos()">Descargar plantilla (Excel)</button>
+          <button class="btn-cancel" data-onclick="descargarPlantillaMonitoreos()">Descargar plantilla (Excel)</button>
           <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
             Elegir archivo…
-            <input type="file" id="cm-file" accept=".xlsx,.xls" style="display:none" onchange="procesarArchivoMonitoreos(this)">
+            <input type="file" id="cm-file" accept=".xlsx,.xls" style="display:none" data-onchange="procesarArchivoMonitoreos(this)">
           </label>
         </div>
       </div>
@@ -1265,8 +1267,8 @@
         <div id="cm-avisos" style="color:var(--c-danger-dark);font-size:0.82rem;margin-bottom:8px;white-space:pre-line"></div>
         <div style="overflow-x:auto"><table class="aurora-rank-table" id="cm-preview-table"></table></div>
         <div class="modal-btns" style="margin-top:10px">
-          <button class="btn-cancel" onclick="cancelarPreviewMonitoreos()">Descartar</button>
-          <button class="btn-primary" id="cm-save-btn" onclick="guardarMonitoreosMasivo()">Guardar carga masiva</button>
+          <button class="btn-cancel" data-onclick="cancelarPreviewMonitoreos()">Descartar</button>
+          <button class="btn-primary" id="cm-save-btn" data-onclick="guardarMonitoreosMasivo()">Guardar carga masiva</button>
         </div>
       </div>
     </div>
@@ -1289,7 +1291,7 @@
         <!-- Fase 331 (PR 3): filtro por origen (solo la lista; ningun promedio cambia). Lo muestra calidad-encuestas.js -->
         <div class="cal-origen-fil" id="cal-origen-fil" hidden>
           <label for="cal-origen-sel">Origen</label>
-          <select id="cal-origen-sel" onchange="renderCalMonitoreosTable()">
+          <select id="cal-origen-sel" data-onchange="renderCalMonitoreosTable()">
             <option value="">Todos</option>
             <option value="manual">Monitoreos de siempre</option>
             <option value="encuesta">Calidad de encuestas</option>
@@ -1299,7 +1301,7 @@
         <!-- 09/12/2026 (pedido de Edwin): filtro por «Canal auditado» (solo la lista; ningún promedio cambia) -->
         <div class="cal-origen-fil" id="cal-canal-fil">
           <label for="cal-canal-sel">Canal auditado</label>
-          <select id="cal-canal-sel" onchange="renderCalMonitoreosTable()">
+          <select id="cal-canal-sel" data-onchange="renderCalMonitoreosTable()">
             <option value="">Todos</option>
             <option value="LLAMADA">Llamada</option>
             <option value="WPP">WhatsApp</option>
@@ -1378,7 +1380,7 @@
         <div class="aurora-card-title">Reporte General de Cumplimiento (Todas las Campañas)</div>
         <p style="font-size:0.82rem;color:var(--c-text)">Descarga un Excel con <strong>una hoja completa por cada campaña/operación</strong> (no todo mezclado en una sola hoja), con el cumplimiento de Calidad/Supervisor desglosado por Llamada y WhatsApp, para el mes seleccionado en el filtro de arriba.</p>
         <div class="modal-btns">
-          <button class="btn-primary" onclick="descargarReporteGeneral()">Descargar Reporte General (Excel)</button>
+          <button class="btn-primary" data-onclick="descargarReporteGeneral()">Descargar Reporte General (Excel)</button>
         </div>
       </div>
     </div>
@@ -1390,7 +1392,7 @@
         <div class="modal-btns" style="justify-content:flex-start">
           <label class="btn-primary cpl-archivo-btn">
             Elegir archivo…
-            <input type="file" id="cpl-file" accept=".json,application/json" onchange="calPlantillaArchivo(this)">
+            <input type="file" id="cpl-file" accept=".json,application/json" data-onchange="calPlantillaArchivo(this)">
           </label>
         </div>
         <div id="cpl-error" class="cpl-error" role="alert" hidden></div>
@@ -1426,7 +1428,7 @@
           <textarea id="cf-cod-nuevas" rows="4" placeholder="POS&#10;NO CONTESTA&#10;NUMERO EQUIVOCADO"></textarea>
         </div>
         <div class="modal-btns">
-          <button class="btn-primary" onclick="calCodificacionesAgregar()">Agregar</button>
+          <button class="btn-primary" data-onclick="calCodificacionesAgregar()">Agregar</button>
         </div>
         <table class="aurora-rank-table" id="cal-codificaciones-table" style="margin-top:12px"></table>
       </div>
@@ -1436,23 +1438,23 @@
   <!-- Fase 254: dialogos del formulario Calificar -->
   <div class="cc2-ov" id="cc2-ov-criterio" hidden role="dialog" aria-modal="true" aria-labelledby="cc2-criterio-t">
     <div class="cc2-dlg">
-      <div class="cmp-dlg-cab"><h3 id="cc2-criterio-t"></h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="cc2CerrarDialogo('cc2-ov-criterio')"><span aria-hidden="true">×</span></button></div><!-- Fase 352 (B): X arriba -->
+      <div class="cmp-dlg-cab"><h3 id="cc2-criterio-t"></h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="cc2CerrarDialogo('cc2-ov-criterio')"><span aria-hidden="true">×</span></button></div><!-- Fase 352 (B): X arriba -->
       <div id="cc2-criterio-b"></div>
-      <div class="modal-btns"><button type="button" class="btn-primary" onclick="cc2CerrarDialogo('cc2-ov-criterio')">Entendido</button></div>
+      <div class="modal-btns"><button type="button" class="btn-primary" data-onclick="cc2CerrarDialogo('cc2-ov-criterio')">Entendido</button></div>
     </div>
   </div>
   <div class="cc2-ov" id="ca-ov-detalle" hidden role="dialog" aria-modal="true" aria-labelledby="ca-ov-detalle-t">
     <div class="cc2-dlg ca-dlg-ancho">
-      <div class="cmp-dlg-cab"><h3 id="ca-ov-detalle-t">Monitoreo</h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="cc2CerrarDialogo('ca-ov-detalle')"><span aria-hidden="true">×</span></button></div><!-- Fase 352 (B): X arriba -->
+      <div class="cmp-dlg-cab"><h3 id="ca-ov-detalle-t">Monitoreo</h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="cc2CerrarDialogo('ca-ov-detalle')"><span aria-hidden="true">×</span></button></div><!-- Fase 352 (B): X arriba -->
       <div id="ca-ov-detalle-b"></div>
-      <div class="modal-btns"><button type="button" class="btn-primary" onclick="cc2CerrarDialogo('ca-ov-detalle')">Cerrar</button></div>
+      <div class="modal-btns"><button type="button" class="btn-primary" data-onclick="cc2CerrarDialogo('ca-ov-detalle')">Cerrar</button></div>
     </div>
   </div>
   <div class="cc2-ov" id="cc2-ov-faltan" hidden role="alertdialog" aria-modal="true" aria-labelledby="cc2-faltan-t">
     <div class="cc2-dlg">
       <h3 id="cc2-faltan-t">Faltan ítems por calificar</h3>
       <ul id="cc2-faltan-l"></ul>
-      <div class="modal-btns"><button type="button" class="btn-primary" id="cc2-faltan-ok" onclick="cc2IrAFaltante()">Revisar</button></div>
+      <div class="modal-btns"><button type="button" class="btn-primary" id="cc2-faltan-ok" data-onclick="cc2IrAFaltante()">Revisar</button></div>
     </div>
   </div>
 
@@ -1472,17 +1474,17 @@
         </div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="aurora-close" onclick="closeInventario();openGenericDashboard('INVENTARIO')">Ver dashboard</button>
-        <button class="aurora-close" onclick="closeInventario()">X Cerrar</button>
+        <button class="aurora-close" data-onclick="closeInventario();openGenericDashboard('INVENTARIO')">Ver dashboard</button>
+        <button class="aurora-close" data-onclick="closeInventario()">X Cerrar</button>
       </div>
     </div>
 
     <div class="aurora-kpis" id="inv-kpis"></div>
 
     <div class="aurora-tabs">
-      <button class="atab atab-active" data-ctab="items" onclick="switchInvTab('items')">Items</button>
-      <button class="atab" data-ctab="movimientos" onclick="switchInvTab('movimientos')">Movimientos</button>
-      <button class="atab" data-ctab="carga" onclick="switchInvTab('carga')">Carga Excel</button>
+      <button class="atab atab-active" data-ctab="items" data-onclick="switchInvTab('items')">Items</button>
+      <button class="atab" data-ctab="movimientos" data-onclick="switchInvTab('movimientos')">Movimientos</button>
+      <button class="atab" data-ctab="carga" data-onclick="switchInvTab('carga')">Carga Excel</button>
     </div>
 
     <!-- TAB: ITEMS -->
@@ -1491,11 +1493,11 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
             <label for="inv-filtro-cat" style="color:#a8d8ea;font-size:0.75rem;font-weight:700">CATEGORIA:</label>
-            <select id="inv-filtro-cat" onchange="onInvFiltroChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
+            <select id="inv-filtro-cat" data-onchange="onInvFiltroChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
           </div>
           <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
             <label for="inv-filtro-estado" style="color:#a8d8ea;font-size:0.75rem;font-weight:700">ESTADO:</label>
-            <select id="inv-filtro-estado" onchange="onInvFiltroChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
+            <select id="inv-filtro-estado" data-onchange="onInvFiltroChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px">
               <option value="">Todos</option>
               <option value="Disponible">Disponible</option>
               <option value="En Uso">En Uso</option>
@@ -1503,7 +1505,7 @@
               <option value="Dado de Baja">Dado de Baja</option>
             </select>
           </div>
-          <button class="btn-primary" onclick="invNuevoItem()" style="margin-left:auto">+ Nuevo item</button>
+          <button class="btn-primary" data-onclick="invNuevoItem()" style="margin-left:auto">+ Nuevo item</button>
         </div>
         <div style="overflow-x:auto">
           <table class="aurora-rank-table" id="inv-items-table"></table>
@@ -1515,7 +1517,7 @@
     <div id="ipanel-movimientos" class="atab-panel">
       <div class="aurora-card">
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
-          <button class="btn-primary" onclick="invNuevoMovimiento()">+ Registrar movimiento</button>
+          <button class="btn-primary" data-onclick="invNuevoMovimiento()">+ Registrar movimiento</button>
         </div>
         <div style="overflow-x:auto">
           <table class="aurora-rank-table" id="inv-movimientos-table"></table>
@@ -1530,10 +1532,10 @@
         <div class="aurora-card-title">Carga masiva de Items</div>
         <p style="font-size:0.82rem;color:var(--c-text-muted);margin-bottom:10px">Descarga la plantilla, llena los datos en Excel y sube el archivo. Los items se agregan al inventario existente.</p>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-          <button class="btn-cancel" onclick="invDescargarPlantillaItems()">Descargar plantilla Items</button>
+          <button class="btn-cancel" data-onclick="invDescargarPlantillaItems()">Descargar plantilla Items</button>
           <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
             Subir Items
-            <input type="file" accept=".xlsx,.xls" style="display:none" onchange="invProcesarArchivoItems(this)">
+            <input type="file" accept=".xlsx,.xls" style="display:none" data-onchange="invProcesarArchivoItems(this)">
           </label>
           <button class="btn-cancel" id="inv-cargar-items-btn" style="display:none"></button>
         </div>
@@ -1542,10 +1544,10 @@
         <div class="aurora-card-title">Carga masiva de Movimientos</div>
         <p style="font-size:0.82rem;color:var(--c-text-muted);margin-bottom:10px">Registra movimientos en lote. Necesitas el ID del item (consúltalo en la pestaña Items).</p>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-          <button class="btn-cancel" onclick="invDescargarPlantillaMovimientos()">Descargar plantilla Movimientos</button>
+          <button class="btn-cancel" data-onclick="invDescargarPlantillaMovimientos()">Descargar plantilla Movimientos</button>
           <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
             Subir Movimientos
-            <input type="file" accept=".xlsx,.xls" style="display:none" onchange="invProcesarArchivoMovimientos(this)">
+            <input type="file" accept=".xlsx,.xls" style="display:none" data-onchange="invProcesarArchivoMovimientos(this)">
           </label>
           <button class="btn-cancel" id="inv-cargar-mov-btn" style="display:none"></button>
         </div>
@@ -1586,8 +1588,8 @@
       <div class="ig" style="flex:1"><label for="inv-observaciones">Observaciones</label><input type="text" id="inv-observaciones" placeholder="Notas adicionales"></div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeInvItemModal()">Cancelar</button>
-      <button class="btn-primary" onclick="invGuardarItem()">Guardar</button>
+      <button class="btn-cancel" data-onclick="closeInvItemModal()">Cancelar</button>
+      <button class="btn-primary" data-onclick="invGuardarItem()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1616,8 +1618,8 @@
       <div class="ig"><label for="inv-mov-destino">Destino</label><input type="text" id="inv-mov-destino" placeholder="Para transferencias"></div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeInvMovModal()">Cancelar</button>
-      <button class="btn-primary" onclick="invGuardarMovimiento()">Registrar</button>
+      <button class="btn-cancel" data-onclick="closeInvMovModal()">Cancelar</button>
+      <button class="btn-primary" data-onclick="invGuardarMovimiento()">Registrar</button>
     </div>
   </div>
 </div>
@@ -1633,27 +1635,27 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.12);border-radius:8px;padding:6px 12px">
           <label for="ger-periodo-sel" style="color:#a8d8ea;font-size:0.75rem;font-weight:700;white-space:nowrap">PERIODO:</label>
-          <select id="ger-periodo-sel" onchange="onGerPeriodoChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
+          <select id="ger-periodo-sel" data-onchange="onGerPeriodoChange()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:0.84rem;font-weight:600;cursor:pointer;border-radius:4px;padding:2px 6px"></select>
         </div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="aurora-close" onclick="closeGerencia();openGenericDashboard('GERENCIA')">Ver dashboard</button>
-        <button class="aurora-close" onclick="closeGerencia()">X Cerrar</button>
+        <button class="aurora-close" data-onclick="closeGerencia();openGenericDashboard('GERENCIA')">Ver dashboard</button>
+        <button class="aurora-close" data-onclick="closeGerencia()">X Cerrar</button>
       </div>
     </div>
 
     <div class="aurora-kpis" id="ger-kpis"></div>
 
     <div class="aurora-tabs">
-      <button class="atab atab-active" data-ctab="panel" onclick="switchGerTab('panel')">Panel</button>
-      <button class="atab" data-ctab="tabla" onclick="switchGerTab('tabla')">Tabla</button>
-      <button class="atab ger-write-only" data-ctab="carga" onclick="switchGerTab('carga')">Carga Excel</button>
+      <button class="atab atab-active" data-ctab="panel" data-onclick="switchGerTab('panel')">Panel</button>
+      <button class="atab" data-ctab="tabla" data-onclick="switchGerTab('tabla')">Tabla</button>
+      <button class="atab ger-write-only" data-ctab="carga" data-onclick="switchGerTab('carga')">Carga Excel</button>
     </div>
 
     <!-- TAB: PANEL -->
     <div id="ger-panel-panel" class="atab-panel visible">
       <div class="ger-write-only" style="display:flex;justify-content:flex-end;margin-bottom:10px">
-        <button class="btn-primary" onclick="gerNuevoKpi()">+ Nuevo indicador</button>
+        <button class="btn-primary" data-onclick="gerNuevoKpi()">+ Nuevo indicador</button>
       </div>
       <div id="ger-panels"></div>
     </div>
@@ -1674,10 +1676,10 @@
         <div class="aurora-card-title">Carga masiva de Indicadores</div>
         <p style="font-size:0.82rem;color:var(--c-text-muted);margin-bottom:10px">Descarga la plantilla, llena los KPIs del mes en Excel y sube el archivo. Si un indicador ya existe para ese período, se actualiza.</p>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-          <button class="btn-cancel" onclick="gerDescargarPlantilla()">Descargar plantilla</button>
+          <button class="btn-cancel" data-onclick="gerDescargarPlantilla()">Descargar plantilla</button>
           <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
             Subir archivo
-            <input type="file" accept=".xlsx,.xls" style="display:none" onchange="gerProcesarArchivo(this)">
+            <input type="file" accept=".xlsx,.xls" style="display:none" data-onchange="gerProcesarArchivo(this)">
           </label>
           <button class="btn-cancel" id="ger-cargar-btn" style="display:none"></button>
         </div>
@@ -1705,8 +1707,8 @@
       <div class="ig" style="flex:1"><label for="ger-kpi-obs">Observaciones</label><input type="text" id="ger-kpi-obs" placeholder="Notas adicionales"></div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeGerKpiModal()">Cancelar</button>
-      <button class="btn-primary" onclick="gerGuardarKpi()">Guardar</button>
+      <button class="btn-cancel" data-onclick="closeGerKpiModal()">Cancelar</button>
+      <button class="btn-primary" data-onclick="gerGuardarKpi()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1721,12 +1723,12 @@
         <div class="aurora-sub">Elige el cliente y el módulo; cada mes muestra si ya tiene su base y quién la cargó.</div>
       </div>
       <div class="cc-cab-botones">
-        <button class="aurora-close" onclick="closeCentroCargas()">X Cerrar</button>
+        <button class="aurora-close" data-onclick="closeCentroCargas()">X Cerrar</button>
       </div>
     </div>
     <div class="cc-barra">
-      <div class="ig"><label for="cc-cliente">Cliente</label><select id="cc-cliente" onchange="ccCambiarCliente()"></select></div>
-      <div class="ig"><label for="cc-anio">Año</label><select id="cc-anio" onchange="ccCambiarAnio()"></select></div>
+      <div class="ig"><label for="cc-cliente">Cliente</label><select id="cc-cliente" data-onchange="ccCambiarCliente()"></select></div>
+      <div class="ig"><label for="cc-anio">Año</label><select id="cc-anio" data-onchange="ccCambiarAnio()"></select></div>
       <nav class="cc-migas" id="cc-migas" aria-label="Dónde estás"></nav>
     </div>
     <div id="cc-body" aria-live="polite"></div>
@@ -1746,7 +1748,7 @@
         <h2 id="cargas-modal-title">Cargar Datos de Dashboards</h2>
         <div class="aurora-sub">Una sola plantilla por cliente, con una hoja por tipo de dato (Gestión de base, Calidad, Trafico). Las hojas que no apliquen pueden quedar vacias. Si ya hay una carga para ese cliente/sección/período, se pide confirmación antes de reemplazarla.</div>
       </div>
-      <button class="aurora-close" onclick="closeCargas()">X Cerrar</button>
+      <button class="aurora-close" data-onclick="closeCargas()">X Cerrar</button>
     </div>
 
     <div id="carga-version-vieja-aviso" style="display:none;background:var(--c-danger-bg,#fdecea);color:var(--c-danger-dark);border:1px solid var(--c-danger-dark);border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:0.85rem"></div>
@@ -1754,7 +1756,7 @@
     <div class="aurora-card">
       <div class="form-row">
         <div class="ig"><label for="carga-cliente">Cliente</label>
-          <select id="carga-cliente" onchange="onCargaClienteChange()"></select>
+          <select id="carga-cliente" data-onchange="onCargaClienteChange()"></select>
         </div>
         <div class="ig"><label for="carga-periodo">Período (mes) — para las hojas de Gestión de base</label>
           <input type="month" id="carga-periodo">
@@ -1762,10 +1764,10 @@
       </div>
       <div id="carga-plan-desc" style="font-size:0.8rem;color:var(--c-text-muted);margin:-4px 0 10px"></div>
       <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-        <button class="btn-cancel" onclick="descargarPlantillaConsolidada()">Descargar plantilla (Excel)</button>
+        <button class="btn-cancel" data-onclick="descargarPlantillaConsolidada()">Descargar plantilla (Excel)</button>
         <label class="btn-primary" style="cursor:pointer;display:inline-flex;align-items:center">
           Elegir archivo…
-          <input type="file" id="carga-file" accept=".xlsx,.xls" style="display:none" onchange="procesarArchivoConsolidado(this)">
+          <input type="file" id="carga-file" accept=".xlsx,.xls" style="display:none" data-onchange="procesarArchivoConsolidado(this)">
         </label>
       </div>
     </div>
@@ -1777,8 +1779,8 @@
         <p class="cargas-skills-wpp-ayuda">El CDR de WhatsApp (HistChat) trae el número del skill (SKILL_ID), no su nombre. Esta tabla dice qué nombre tiene cada número. El 0 es WhatsApp de salida. Un número que no esté aquí se ignora al cargar (la vista previa dice cuántos).</p>
         <div id="carga-skills-wpp-lista"></div>
         <div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn-cancel" onclick="cargasSkillsWppAgregar()">Agregar skill</button>
-          <button type="button" class="btn-primary" onclick="cargasSkillsWppGuardar()">Guardar skills</button>
+          <button type="button" class="btn-cancel" data-onclick="cargasSkillsWppAgregar()">Agregar skill</button>
+          <button type="button" class="btn-primary" data-onclick="cargasSkillsWppGuardar()">Guardar skills</button>
         </div>
       </details>
     </div>
@@ -1788,8 +1790,8 @@
       <div id="carga-errores" style="color:var(--c-danger-dark);font-size:0.82rem;margin-bottom:8px;white-space:pre-line"></div>
       <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Tabla: vista previa del archivo"><table class="aurora-rank-table" id="carga-preview-table"></table></div>
       <div class="modal-btns" style="margin-top:10px">
-        <button class="btn-cancel" onclick="cancelarPreviewCarga()">Descartar</button>
-        <button class="btn-primary" onclick="guardarCarga()">Guardar carga</button>
+        <button class="btn-cancel" data-onclick="cancelarPreviewCarga()">Descartar</button>
+        <button class="btn-primary" data-onclick="guardarCarga()">Guardar carga</button>
       </div>
     </div>
 
@@ -1803,19 +1805,19 @@
 <!-- ══ PORTAL ASESOR — pagina independiente (rol ASESOR) ══════════════════════════════ -->
 <div id="asesor-page" class="app-page">
   <nav class="navbar">
-    <button class="navbar-menu-toggle" type="button" onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
+    <button class="navbar-menu-toggle" type="button" data-onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
     <div class="navbar-brand"><img class="navbar-logo-icon" src="img/marca/isotipo-blanco.png" srcset="img/marca/isotipo-blanco.png 1x, img/marca/isotipo-blanco@2x.png 2x" alt="InConexion" width="35" height="34"><span class="navbar-logo-text">InConexion<sup>®</sup> &mdash; Portal Asesor</span></div>
     <div class="navbar-right">
-      <button class="theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-      <button class="navbar-profile-toggle" type="button" onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
+      <button class="theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+      <button class="navbar-profile-toggle" type="button" data-onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
       <div class="navbar-profile-dropdown">
         <span class="navbar-user" id="nb-user-asesor"></span>
         <span class="navbar-role" id="nb-role-asesor">ASESOR</span>
         <span class="navbar-app-version"></span>
         <!-- Fase 364: «Sugerencias / Tickets» pasó al menú de tarjetas / menú lateral -->
-        <button class="navbar-help-link" type="button" onclick="abrirGuiaUso()">Guía de uso</button>
-        <button class="navbar-help-link" type="button" onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
-        <button class="btn-logout" onclick="doLogout()">Cerrar Sesión</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirGuiaUso()">Guía de uso</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
+        <button class="btn-logout" data-onclick="doLogout()">Cerrar Sesión</button>
       </div>
     </div>
   </nav>
@@ -1823,16 +1825,16 @@
     <aside class="sidebar">
       <div class="sidebar-title">Mi Portal</div>
       <ul class="sidebar-menu" id="asesor-sidebar-menu">
-        <li><a id="asesor-menu-calidad" role="button" tabindex="0" onclick="showAsesorSection('calidad')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-trophy"></use></svg></span> Resultados de Calidad
+        <li><a id="asesor-menu-calidad" role="button" tabindex="0" data-onclick="showAsesorSection('calidad')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-trophy"></use></svg></span> Resultados de Calidad
           <span id="asesor-menu-calidad-badge" class="hidden asesor-badge-nuevos"></span>
         </a></li>
-        <li><a id="asesor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
+        <li><a id="asesor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" data-onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
         <!-- Fase STA: «Gestión STA» (solo ASESOR de ORLANT; lo muestra enterAsesorPage) -->
-        <li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" onclick="openOrlantSta()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg></span> Gestión STA</a></li>
-        <li><a id="asesor-menu-malla" role="button" tabindex="0" onclick="showAsesorSection('malla')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-calendar"></use></svg></span> Mi malla</a></li><!-- Fase 358 -->
+        <li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" data-onclick="openOrlantSta()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg></span> Gestión STA</a></li>
+        <li><a id="asesor-menu-malla" role="button" tabindex="0" data-onclick="showAsesorSection('malla')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-calendar"></use></svg></span> Mi malla</a></li><!-- Fase 358 -->
       </ul>
     </aside>
-    <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div class="sidebar-overlay" data-onclick="closeSidebar()"></div>
     <main class="main-content">
 
       <!-- Fase 358: «Mi malla» (el turno de la asesora, esta semana y la siguiente). -->
@@ -1846,7 +1848,7 @@
       <!-- Fase 95 (tema C): aviso de monitoreo(s) nuevo(s) de calidad sin ver -->
       <div class="aux-banner hidden" id="asesor-alerta-nuevos" style="justify-content:space-between">
         <div><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-bell"></use></svg> <strong id="asesor-alerta-nuevos-texto"></strong></div>
-        <button class="btn-sm btn-edit" onclick="asesorVerAlertaNuevos()">Ver</button>
+        <button class="btn-sm btn-edit" data-onclick="asesorVerAlertaNuevos()">Ver</button>
       </div>
 
       <!-- RESULTADOS DE CALIDAD SECTION -->
@@ -1857,7 +1859,7 @@
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px;background:var(--c-surface-alt);border-radius:8px;padding:6px 12px">
             <label for="mr-mes-sel" style="color:var(--c-primary);font-size:0.75rem;font-weight:700;white-space:nowrap">MES:</label>
-            <select id="mr-mes-sel" onchange="onMrMesChange()" style="border:none;background:transparent;color:var(--c-primary);font-size:0.84rem;font-weight:600;cursor:pointer"></select>
+            <select id="mr-mes-sel" data-onchange="onMrMesChange()" style="border:none;background:transparent;color:var(--c-primary);font-size:0.84rem;font-weight:600;cursor:pointer"></select>
           </div>
         </div>
 
@@ -1901,19 +1903,19 @@
 <!-- ══ PORTAL SUPERVISOR — pagina independiente (rol SUPERVISOR) ══════════════════════════════ -->
 <div id="supervisor-page" class="app-page">
   <nav class="navbar">
-    <button class="navbar-menu-toggle" type="button" onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
+    <button class="navbar-menu-toggle" type="button" data-onclick="toggleSidebar(this)" aria-label="Mostrar u ocultar el menu"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-menu"></use></svg></button>
     <div class="navbar-brand"><img class="navbar-logo-icon" src="img/marca/isotipo-blanco.png" srcset="img/marca/isotipo-blanco.png 1x, img/marca/isotipo-blanco@2x.png 2x" alt="InConexion" width="35" height="34"><span class="navbar-logo-text">InConexion<sup>®</sup> &mdash; Portal Supervisor</span></div>
     <div class="navbar-right">
-      <button class="theme-toggle" type="button" onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
-      <button class="navbar-profile-toggle" type="button" onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
+      <button class="theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
+      <button class="navbar-profile-toggle" type="button" data-onclick="toggleNavbarProfile(this)" aria-label="Cuenta"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-user"></use></svg><span class="tk-badge tk-badge-punto hidden" data-tk-badge aria-hidden="true"></span></button>
       <div class="navbar-profile-dropdown">
         <span class="navbar-user" id="nb-user-supervisor"></span>
         <span class="navbar-role" id="nb-role-supervisor">SUPERVISOR</span>
         <span class="navbar-app-version"></span>
         <!-- Fase 364: «Sugerencias / Tickets» pasó al menú de tarjetas / menú lateral -->
-        <button class="navbar-help-link" type="button" onclick="abrirGuiaUso()">Guía de uso</button>
-        <button class="navbar-help-link" type="button" onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
-        <button class="btn-logout" onclick="doLogout()">Cerrar Sesión</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirGuiaUso()">Guía de uso</button>
+        <button class="navbar-help-link" type="button" data-onclick="abrirCambiarPasswordModal()">Cambiar mi contraseña</button>
+        <button class="btn-logout" data-onclick="doLogout()">Cerrar Sesión</button>
       </div>
     </div>
   </nav>
@@ -1921,15 +1923,15 @@
     <aside class="sidebar">
       <div class="sidebar-title">Mi Portal</div>
       <ul class="sidebar-menu" id="supervisor-sidebar-menu">
-        <li><a id="supervisor-menu-inicio" role="button" tabindex="0" onclick="enterUserDashboard()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg></span> Inicio</a></li><!-- Fase 357 (B) -->
-        <li><a id="supervisor-menu-dashboards" role="button" tabindex="0" onclick="showSupervisorSection('dashboards')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg></span> Dashboards</a></li>
-        <li><a id="supervisor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
-        <li><a id="supervisor-menu-malla" role="button" tabindex="0" onclick="mallaAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-calendar"></use></svg></span> Malla de turnos</a></li><!-- Fase 358 -->
-        <li id="supervisor-menu-cargas-li" class="hidden"><a id="supervisor-menu-cargas" role="button" tabindex="0" onclick="openCentroCargas()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-upload"></use></svg></span> Cargar bases</a></li>
-        <li><a id="supervisor-menu-calidad" role="button" tabindex="0" onclick="showSupervisorSection('calidad')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg></span> Calidad</a></li>
+        <li><a id="supervisor-menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-arrow-left"></use></svg></span> Inicio</a></li><!-- Fase 357 (B) -->
+        <li><a id="supervisor-menu-dashboards" role="button" tabindex="0" data-onclick="showSupervisorSection('dashboards')" class="active"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg></span> Dashboards</a></li>
+        <li><a id="supervisor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" data-onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
+        <li><a id="supervisor-menu-malla" role="button" tabindex="0" data-onclick="mallaAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-calendar"></use></svg></span> Malla de turnos</a></li><!-- Fase 358 -->
+        <li id="supervisor-menu-cargas-li" class="hidden"><a id="supervisor-menu-cargas" role="button" tabindex="0" data-onclick="openCentroCargas()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-upload"></use></svg></span> Cargar bases</a></li>
+        <li><a id="supervisor-menu-calidad" role="button" tabindex="0" data-onclick="showSupervisorSection('calidad')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg></span> Calidad</a></li>
       </ul>
     </aside>
-    <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div class="sidebar-overlay" data-onclick="closeSidebar()"></div>
     <main class="main-content">
 
       <!-- DASHBOARDS SECTION -->
@@ -1965,7 +1967,7 @@
         <h2 id="detalle-monitoreo-modal-title">Detalle del Monitoreo</h2>
         <div class="aurora-sub" id="dm-sub-label">Vista de solo lectura</div>
       </div>
-      <button class="aurora-close" onclick="closeDetalleMonitoreo()">X Cerrar</button>
+      <button class="aurora-close" data-onclick="closeDetalleMonitoreo()">X Cerrar</button>
     </div>
 
     <div class="aurora-card">
@@ -2007,7 +2009,7 @@
         <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="supervisar-lider-modal-title">Supervisión Individual</h2>
         <div class="aurora-sub" id="sl-sub-label"></div>
       </div>
-      <button class="aurora-close" onclick="closeSupervisionLider()">X Cerrar</button>
+      <button class="aurora-close" data-onclick="closeSupervisionLider()">X Cerrar</button>
     </div>
 
     <div class="aurora-kpis" id="sl-kpis"></div>
@@ -2030,26 +2032,26 @@
       <label for="cop-actual">Contraseña Actual</label>
       <div class="pass-wrap">
         <input type="password" id="cop-actual" placeholder="••••••••">
-        <button class="btn-eye" type="button" onclick="toggleEye('cop-actual',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('cop-actual',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
     <div class="ig">
       <label for="cop-nueva">Nueva Contraseña</label>
       <div class="pass-wrap">
         <input type="password" id="cop-nueva" placeholder="••••••••">
-        <button class="btn-eye" type="button" onclick="toggleEye('cop-nueva',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('cop-nueva',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
     <div class="ig">
       <label for="cop-confirmar">Confirmar Nueva Contraseña</label>
       <div class="pass-wrap">
         <input type="password" id="cop-confirmar" placeholder="••••••••">
-        <button class="btn-eye" type="button" onclick="toggleEye('cop-confirmar',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
+        <button class="btn-eye" type="button" data-onclick="toggleEye('cop-confirmar',this)" aria-label="Mostrar contraseña"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-eye"></use></svg></button>
       </div>
     </div>
     <div class="modal-btns">
-      <button class="btn-cancel" onclick="cancelarCambiarPasswordModal()">Cancelar</button>
-      <button class="btn-primary" onclick="submitCambiarPasswordPropia()">Cambiar</button>
+      <button class="btn-cancel" data-onclick="cancelarCambiarPasswordModal()">Cancelar</button>
+      <button class="btn-primary" data-onclick="submitCambiarPasswordPropia()">Cambiar</button>
     </div>
   </div>
 </div>
@@ -2057,7 +2059,7 @@
 <!-- Fase W2: «Probar conexión» con Wolkvox (solo administrador, solo la réplica). Solo code, msg y NOMBRES de campos, nunca valores. -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-wolkvox-title" id="modal-wolkvox">
   <div class="modal modal-wolkvox">
-    <button class="wv-cerrar" type="button" onclick="wvPruebaCerrar()" aria-label="Cerrar">×</button>
+    <button class="wv-cerrar" type="button" data-onclick="wvPruebaCerrar()" aria-label="Cerrar">×</button>
     <h3 id="modal-wolkvox-title">Probar conexión con Wolkvox</h3>
     <p class="wv-ayuda">Pide a Wolkvox el reporte que elijas (por defecto <code>skill_1</code>) del <strong>día completo</strong> que elijas, para <strong id="wv-campana"></strong>. Solo se muestran el código, el mensaje, los <strong>nombres</strong> de los campos y, en los reportes de skills, los nombres de las skills; nunca los datos. Cada prueba gasta 1 de las consultas del día.</p>
     <dl class="wv-estado">
@@ -2112,8 +2114,8 @@
       <div class="wv-agentes-lista" id="wv-agentes-lista" role="group" aria-label="Agentes de Inconexión" tabindex="0"></div>
       <div class="wv-agentes-agregar">
         <div class="ig"><label for="wv-agente-nuevo">Agregar a mano</label><input type="text" id="wv-agente-nuevo" maxlength="120" autocomplete="off"></div>
-        <button class="btn-cancel" type="button" onclick="wvAgentesAgregar()">Agregar</button>
-        <button class="btn-primary" type="button" onclick="wvAgentesGuardar()">Guardar agentes</button>
+        <button class="btn-cancel" type="button" data-onclick="wvAgentesAgregar()">Agregar</button>
+        <button class="btn-primary" type="button" data-onclick="wvAgentesGuardar()">Guardar agentes</button>
       </div>
       <p class="wv-ayuda" id="wv-agentes-nota" role="status" aria-live="polite"></p>
     </details>
@@ -2124,15 +2126,15 @@
       <label class="wv-lineas-label" for="wv-lineas-texto">Líneas internas, una por renglón</label>
       <textarea class="wv-lineas-texto" id="wv-lineas-texto" rows="8" autocomplete="off" spellcheck="false"></textarea>
       <div class="wv-agentes-agregar">
-        <button class="btn-primary" type="button" onclick="wvLineasGuardar()">Guardar líneas internas</button>
+        <button class="btn-primary" type="button" data-onclick="wvLineasGuardar()">Guardar líneas internas</button>
       </div>
       <p class="wv-ayuda" id="wv-lineas-nota" role="status" aria-live="polite"></p>
     </details>
     <div class="modal-btns">
-      <button class="btn-cancel" type="button" onclick="wvPruebaCerrar()">Cerrar</button>
-      <button class="btn-cancel" type="button" id="wv-red-btn" onclick="wvDiagnosticoRed()">Diagnóstico de red</button>
-      <button class="btn-cancel" type="button" id="wv-auto-btn" onclick="wvAutoEjecutar()">Ejecutar ahora</button>
-      <button class="btn-primary" type="button" id="wv-probar-btn" onclick="wvPruebaProbar()">Probar</button>
+      <button class="btn-cancel" type="button" data-onclick="wvPruebaCerrar()">Cerrar</button>
+      <button class="btn-cancel" type="button" id="wv-red-btn" data-onclick="wvDiagnosticoRed()">Diagnóstico de red</button>
+      <button class="btn-cancel" type="button" id="wv-auto-btn" data-onclick="wvAutoEjecutar()">Ejecutar ahora</button>
+      <button class="btn-primary" type="button" id="wv-probar-btn" data-onclick="wvPruebaProbar()">Probar</button>
     </div>
   </div>
 </div>
@@ -2141,7 +2143,7 @@
 <!-- 09/12 (Edwin): «Mi malla» de la persona de Calidad (rol CALIDAD), desde su tarjeta. -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-mia-title" id="modal-malla-mia">
   <div class="modal modal-malla">
-    <button class="tk-cerrar" type="button" onclick="closeModal('modal-malla-mia')" aria-label="Cerrar">×</button>
+    <button class="tk-cerrar" type="button" data-onclick="closeModal('modal-malla-mia')" aria-label="Cerrar">×</button>
     <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-malla-mia-title">Mi malla</h3>
     <p class="page-subtitle">Tu horario de esta semana y de la siguiente.</p>
     <div id="malla-mia-calidad" aria-live="polite"></div>
@@ -2149,33 +2151,33 @@
 </div>
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-malla-title" id="modal-malla">
   <div class="modal modal-malla">
-    <button class="tk-cerrar" type="button" onclick="mallaCerrar()" aria-label="Cerrar">×</button>
+    <button class="tk-cerrar" type="button" data-onclick="mallaCerrar()" aria-label="Cerrar">×</button>
     <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-malla-title">Malla de turnos</h3>
     <div class="ml-barra">
-      <div class="ig"><label for="ml-campana">Campaña</label><select id="ml-campana" onchange="mallaCargar()"></select></div>
+      <div class="ig"><label for="ml-campana">Campaña</label><select id="ml-campana" data-onchange="mallaCargar()"></select></div>
       <div class="ml-semana" role="group" aria-label="Semana">
-        <button type="button" class="btn-cancel" onclick="mallaMoverSemana(-1)" aria-label="Semana anterior">‹</button>
+        <button type="button" class="btn-cancel" data-onclick="mallaMoverSemana(-1)" aria-label="Semana anterior">‹</button>
         <span id="ml-semana-txt" aria-live="polite"></span>
-        <button type="button" class="btn-cancel" onclick="mallaMoverSemana(1)" aria-label="Semana siguiente">›</button>
+        <button type="button" class="btn-cancel" data-onclick="mallaMoverSemana(1)" aria-label="Semana siguiente">›</button>
       </div>
       <!-- 11/12 (Edwin): una sola forma de moverse por las semanas: las flechas, «Hoy» y una fecha (cualquier día, también
            futuro: abre su semana). Salen «Ir al mes» y «Semana del mes», que repetían lo mismo. -->
-      <button type="button" class="btn-cancel ml-hoy" id="ml-hoy-btn" onclick="mallaIrHoy()">Hoy</button>
-      <div class="ig ml-fecha"><label for="ml-fecha">Ir a la fecha</label><input type="date" id="ml-fecha" onchange="mallaIrAFecha()"></div>
+      <button type="button" class="btn-cancel ml-hoy" id="ml-hoy-btn" data-onclick="mallaIrHoy()">Hoy</button>
+      <div class="ig ml-fecha"><label for="ml-fecha">Ir a la fecha</label><input type="date" id="ml-fecha" data-onchange="mallaIrAFecha()"></div>
     </div>
     <!-- Fase 363: «Turnos» / «Puntualidad» (solo en campañas con puntualidad). Pedido de Edwin (24/11): pestañas visibles. -->
     <div class="ml-vistas hidden" id="ml-vistas" role="group" aria-label="Vista">
-      <button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true" onclick="mpMostrar('turnos')">Turnos</button>
-      <button type="button" class="ml-tab" id="ml-vista-punt" aria-pressed="false" onclick="mpMostrar('puntualidad')">Puntualidad</button>
+      <button type="button" class="ml-tab" id="ml-vista-turnos" aria-pressed="true" data-onclick="mpMostrar('turnos')">Turnos</button>
+      <button type="button" class="ml-tab" id="ml-vista-punt" aria-pressed="false" data-onclick="mpMostrar('puntualidad')">Puntualidad</button>
     </div>
     <!-- 11/12 (Edwin): las acciones aparte de la barra de fechas, más discretas. Copiar va siempre a la semana siguiente
          (desde el rediseño del 11/12, pregunta antes). «¿Cómo funciona?» lo ven todos, también quien solo lee. -->
     <div class="ml-fila-acciones">
       <div class="ml-acciones hidden" id="ml-acciones" role="group" aria-label="Acciones de la semana">
-        <button type="button" class="ml-accion" id="ml-nuevo-btn" onclick="mallaNuevoGrupo()">+ Nuevo grupo</button>
-        <button type="button" class="ml-accion" id="ml-copiar-btn" onclick="mallaCopiarPedir()">Copiar a la semana siguiente</button>
+        <button type="button" class="ml-accion" id="ml-nuevo-btn" data-onclick="mallaNuevoGrupo()">+ Nuevo grupo</button>
+        <button type="button" class="ml-accion" id="ml-copiar-btn" data-onclick="mallaCopiarPedir()">Copiar a la semana siguiente</button>
         <!-- Fase M1 (B): festivos de Colombia (solo el administrador los cambia). -->
-        <button type="button" class="ml-accion hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" onclick="mallaFestivosAbrir()">Festivos</button>
+        <button type="button" class="ml-accion hidden" id="ml-festivos-btn" aria-expanded="false" aria-controls="ml-festivos-admin" data-onclick="mallaFestivosAbrir()">Festivos</button>
       </div>
       <details class="ml-ayuda" id="ml-ayuda">
         <summary>¿Cómo funciona?</summary>
@@ -2192,9 +2194,9 @@
     <section id="ml-festivos-admin" class="aurora-card hidden" aria-labelledby="ml-festivos-tit"></section>
     <div class="ml-confirmar hidden" id="ml-confirmar" role="alertdialog" aria-labelledby="ml-confirmar-txt">
       <span id="ml-confirmar-txt"></span>
-      <button type="button" class="btn-primary" id="ml-copiar-si" onclick="mallaCopiar(false)">Sí, copiar</button>
-      <button type="button" class="btn-danger hidden" id="ml-reemplazar-btn" onclick="mallaCopiar(true)">Sí, reemplazar</button>
-      <button type="button" class="btn-cancel" onclick="mallaCancelarCopia()">No</button>
+      <button type="button" class="btn-primary" id="ml-copiar-si" data-onclick="mallaCopiar(false)">Sí, copiar</button>
+      <button type="button" class="btn-danger hidden" id="ml-reemplazar-btn" data-onclick="mallaCopiar(true)">Sí, reemplazar</button>
+      <button type="button" class="btn-cancel" data-onclick="mallaCancelarCopia()">No</button>
     </div>
     <p class="wv-error hidden" id="ml-error" role="alert"></p>
     <p class="ml-nota" id="ml-nota" role="status" aria-live="polite"></p>
@@ -2230,7 +2232,7 @@
 <!-- Fase 356: «Sugerencias / Tickets» (cualquier usuario con sesión; ADMIN y REPORTES gestionan). -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-tickets-title" id="modal-tickets">
   <div class="modal modal-tickets">
-    <button class="tk-cerrar" type="button" onclick="ticketsCerrar()" aria-label="Cerrar">×</button>
+    <button class="tk-cerrar" type="button" data-onclick="ticketsCerrar()" aria-label="Cerrar">×</button>
     <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-tickets-title">Sugerencias / Tickets</h3>
     <div class="tk-tabs" aria-label="Sugerencias y tickets">
       <button type="button" class="tk-tab-btn on" data-tk-tab="nuevo" aria-controls="tk-panel-nuevo">Nuevo</button>
@@ -2276,19 +2278,19 @@
       <div id="tk-lista" aria-live="polite"></div>
     </section>
     <section id="tk-panel-detalle" class="tk-panel hidden" aria-labelledby="tk-det-titulo">
-      <button type="button" class="btn-cancel tk-volver" onclick="ticketsVolver()">← Volver a la lista</button>
+      <button type="button" class="btn-cancel tk-volver" data-onclick="ticketsVolver()">← Volver a la lista</button>
       <h4 id="tk-det-titulo" class="tk-det-titulo"></h4>
       <p class="tk-meta" id="tk-det-meta"></p>
       <p class="tk-texto tk-det-desc" id="tk-det-desc"></p>
       <p class="tk-meta hidden" id="tk-det-ruta"></p>
       <div class="tk-adjunto hidden" id="tk-det-adjunto">
         <span id="tk-det-adj-nombre"></span>
-        <button type="button" class="btn-cancel" id="tk-adj-btn" onclick="ticketsDescargarAdjunto()">Descargar adjunto</button>
+        <button type="button" class="btn-cancel" id="tk-adj-btn" data-onclick="ticketsDescargarAdjunto()">Descargar adjunto</button>
         <img id="tk-det-adj-img" class="tk-adj-img hidden" alt="Imagen adjunta al ticket">
       </div>
       <div class="tk-gestion hidden" id="tk-gestion">
         <div class="ig"><label for="tk-det-estado">Estado</label><select id="tk-det-estado"></select></div>
-        <button type="button" class="btn-primary" id="tk-estado-btn" onclick="ticketsGuardarEstado()">Guardar estado</button>
+        <button type="button" class="btn-primary" id="tk-estado-btn" data-onclick="ticketsGuardarEstado()">Guardar estado</button>
       </div>
       <h4 class="tk-sub">Respuestas</h4>
       <div id="tk-hilo"></div>
@@ -2299,14 +2301,14 @@
       </div>
       <div class="modal-btns">
         <span class="tk-borrar-wrap hidden" id="tk-borrar-wrap">
-          <button type="button" class="btn-cancel tk-borrar" id="tk-borrar-btn" onclick="ticketsPedirBorrar()">Borrar ticket</button>
+          <button type="button" class="btn-cancel tk-borrar" id="tk-borrar-btn" data-onclick="ticketsPedirBorrar()">Borrar ticket</button>
           <span class="tk-confirmar hidden" id="tk-confirmar" role="group" aria-label="Confirmar borrado">
             <span>¿Borrar definitivamente?</span>
-            <button type="button" class="btn-danger" id="tk-borrar-si" onclick="ticketsBorrar()">Sí, borrar</button>
-            <button type="button" class="btn-cancel" onclick="ticketsCancelarBorrar()">No</button>
+            <button type="button" class="btn-danger" id="tk-borrar-si" data-onclick="ticketsBorrar()">Sí, borrar</button>
+            <button type="button" class="btn-cancel" data-onclick="ticketsCancelarBorrar()">No</button>
           </span>
         </span>
-        <button type="button" class="btn-primary" id="tk-resp-btn" onclick="ticketsResponder()">Enviar respuesta</button>
+        <button type="button" class="btn-primary" id="tk-resp-btn" data-onclick="ticketsResponder()">Enviar respuesta</button>
       </div>
     </section>
   </div>
@@ -2315,7 +2317,7 @@
 <!-- Fase 355: «Exportar PDF» del mes (Hospital La María). Solo lee; abre «Guardar como PDF». -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-reporte-pdf-title" aria-describedby="rp-ayuda" id="modal-reporte-pdf">
   <div class="modal modal-reporte-pdf">
-    <button class="rp-cerrar" type="button" onclick="reportePdfCerrar()" aria-label="Cerrar">×</button>
+    <button class="rp-cerrar" type="button" data-onclick="reportePdfCerrar()" aria-label="Cerrar">×</button>
     <h3 id="modal-reporte-pdf-title">Exportar PDF</h3>
     <p class="rp-ayuda" id="rp-ayuda">Informe del mes de <strong id="rp-campana"></strong>: indicadores y gráficas de llamadas, WhatsApp y total tráfico. En la ventana que se abre, elige «Guardar como PDF».</p>
     <div class="ig">
@@ -2324,8 +2326,8 @@
     </div>
     <p class="rp-nota" id="rp-nota" role="status" aria-live="polite"></p>
     <div class="modal-btns">
-      <button class="btn-cancel" type="button" onclick="reportePdfCerrar()">Cancelar</button>
-      <button class="btn-primary" type="button" id="rp-generar-btn" onclick="reportePdfGenerar()">Generar PDF</button>
+      <button class="btn-cancel" type="button" data-onclick="reportePdfCerrar()">Cancelar</button>
+      <button class="btn-primary" type="button" id="rp-generar-btn" data-onclick="reportePdfGenerar()">Generar PDF</button>
     </div>
   </div>
 </div>

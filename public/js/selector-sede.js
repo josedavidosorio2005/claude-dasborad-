@@ -28,7 +28,7 @@ function gdAbrirSelectorSede(padre) {
   document.getElementById('sede-modal-title').textContent = nombre;
   var grid = document.getElementById('sede-grid');
   grid.innerHTML = sedes.map(function (s) {
-    return '<button type="button" class="sede-btn" data-sede="' + esc(s.campana) + '" onclick="gdAbrirSede(this.dataset.sede)">' +
+    return '<button type="button" class="sede-btn" data-sede="' + esc(s.campana) + '" data-onclick="gdAbrirSede(this.dataset.sede)">' +
       '<span class="sede-btn-ico" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg></span>' +
       '<span class="sede-btn-nombre">' + esc(s.etiqueta) + '</span>' +
       '<span class="sede-btn-sub">Solo los datos de esta sede</span></button>';
@@ -39,9 +39,9 @@ function gdAbrirSelectorSede(padre) {
   // «Datos anteriores» (agosto, sin separar por sede) en solo lectura. Opcion del registro.
   var ant = datosAnterioresDe(reg, padre);
   if (esAdmin) {
-    extra.innerHTML = '<button type="button" class="sede-sin-btn" onclick="gdAbrirSinSede()">Sin sede <span class="sede-sin-nota">· lo cargado antes de separar las sedes · solo administrador</span></button>';
+    extra.innerHTML = '<button type="button" class="sede-sin-btn" data-onclick="gdAbrirSinSede()">Sin sede <span class="sede-sin-nota">· lo cargado antes de separar las sedes · solo administrador</span></button>';
   } else if (ant && puedeVerDatosAnteriores(reg, padre, perms)) {
-    extra.innerHTML = '<button type="button" class="sede-sin-btn" onclick="gdAbrirSinSede()">' + esc(ant.etiqueta) + ' <span class="sede-sin-nota">· solo lectura</span></button>';
+    extra.innerHTML = '<button type="button" class="sede-sin-btn" data-onclick="gdAbrirSinSede()">' + esc(ant.etiqueta) + ' <span class="sede-sin-nota">· solo lectura</span></button>';
   } else {
     extra.innerHTML = '';
   }

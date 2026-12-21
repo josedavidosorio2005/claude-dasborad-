@@ -144,8 +144,8 @@ function _ccRender() {
 // Pedido de Edwin (27/11): «Equidad profesionales» se abre desde su cuadrito, como un módulo más (solo ORLANT).
 function _ccEsEquidad() { return _cc.cliente === 'ORLANT' && typeof CC_EQUIDAD_ID !== 'undefined' && _cc.modulo === CC_EQUIDAD_ID; }
 function _ccRenderEquidad() {
-  document.getElementById('cc-migas').innerHTML = '<a role="button" tabindex="0" onclick="ccVolverTarjetas()">' + esc(_cc.cliente) + '</a> <span aria-hidden="true">›</span> <span aria-current="page">Equidad profesionales</span>';
-  document.getElementById('cc-body').innerHTML = '<button type="button" class="btn-cancel cc-volver" onclick="ccVolverTarjetas()">' + iconoSvg('arrow-left') + ' Módulos</button>' +
+  document.getElementById('cc-migas').innerHTML = '<a role="button" tabindex="0" data-onclick="ccVolverTarjetas()">' + esc(_cc.cliente) + '</a> <span aria-hidden="true">›</span> <span aria-current="page">Equidad profesionales</span>';
+  document.getElementById('cc-body').innerHTML = '<button type="button" class="btn-cancel cc-volver" data-onclick="ccVolverTarjetas()">' + iconoSvg('arrow-left') + ' Módulos</button>' +
     (typeof _ceq !== 'undefined' && _ceq.datos ? '' : '<div class="cc-cargando">Cargando…</div>');
 }
 
@@ -168,7 +168,7 @@ function _ccRenderTarjetas() {
     if (!r.mesesConDatos) { estado = 'Sin datos todavía'; clase = 'cc-pill-vacio'; }
     else if (String(_cc.anio) !== mesActual.slice(0, 4) || alDia) { estado = 'Al día'; clase = 'cc-pill-ok'; }
     else { estado = 'Falta ' + centroNombreMes(anterior).split(' ')[0].toLowerCase(); clase = 'cc-pill-falta'; }
-    html += '<button type="button" class="cc-tarjeta" onclick="ccAbrirModulo(\'' + esc(m.id) + '\')">' +
+    html += '<button type="button" class="cc-tarjeta" data-onclick="ccAbrirModulo(' + escArg(m.id) + ')">' +
       '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + iconoSvg('file-spreadsheet') + '</span><span class="cc-pill ' + clase + '">' + esc(estado) + '</span></span>' +
       '<span class="cc-tarjeta-nombre">' + esc(m.nombre) + '</span>' +
       '<span class="cc-tarjeta-dato">' + (r.mesesConDatos ? r.mesesConDatos + (r.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + _cc.anio : 'Nada cargado en ' + _cc.anio) + '</span>' +
@@ -202,15 +202,15 @@ function _ccModuloActual() {
 function _ccRenderModulo() {
   var m = _ccModuloActual();
   var mesActual = _ccMesActual();
-  document.getElementById('cc-migas').innerHTML = '<a role="button" tabindex="0" onclick="ccVolverTarjetas()">' + esc(_cc.cliente) + '</a> <span aria-hidden="true">›</span> <span aria-current="page">' + esc(m.nombre) + '</span>';
-  var html = '<button type="button" class="btn-cancel cc-volver" onclick="ccVolverTarjetas()">' + iconoSvg('arrow-left') + ' Módulos</button>';
+  document.getElementById('cc-migas').innerHTML = '<a role="button" tabindex="0" data-onclick="ccVolverTarjetas()">' + esc(_cc.cliente) + '</a> <span aria-hidden="true">›</span> <span aria-current="page">' + esc(m.nombre) + '</span>';
+  var html = '<button type="button" class="btn-cancel cc-volver" data-onclick="ccVolverTarjetas()">' + iconoSvg('arrow-left') + ' Módulos</button>';
   // Fase 155: con dos archivos, las dos opciones arriba y juntas; se ve una a la vez.
   var visible = centroCargaVisible(m, _cc.cargaSel[m.id]);
   if (m.cargas.length > 1) {
     html += '<div class="cc-selector" role="group" aria-label="Archivo a cargar en ' + esc(m.nombre) + '">' +
       '<span class="cc-selector-titulo">Este módulo lleva ' + m.cargas.length + ' archivos:</span>' +
       m.cargas.map(function (c, ci) {
-        return '<button type="button" class="cc-selector-op' + (ci === visible ? ' on' : '') + '" aria-pressed="' + (ci === visible) + '" onclick="ccElegirCarga(' + ci + ')">' + esc(centroEtiquetaCarga(c)) + '</button>';
+        return '<button type="button" class="cc-selector-op' + (ci === visible ? ' on' : '') + '" aria-pressed="' + (ci === visible) + '" data-onclick="ccElegirCarga(' + ci + ')">' + esc(centroEtiquetaCarga(c)) + '</button>';
       }).join('') + '</div>';
   }
   m.cargas.forEach(function (c, ci) {
@@ -218,9 +218,9 @@ function _ccRenderModulo() {
     var huecos = centroHuecos(c, mesActual);
     html += '<section class="cc-carga" aria-labelledby="cc-carga-' + ci + '">' +
       '<div class="cc-carga-cab"><h3 id="cc-carga-' + ci + '">' + esc(c.nombre) + ' <span class="cc-carga-anio">' + _cc.anio + '</span></h3>' +
-      '<span class="cc-carga-botones">' + (_ccVersionesDe(c.id).length ? '<button type="button" class="btn-cancel cc-btn" onclick="ccVerVersiones(' + ci + ')">' + iconoSvg('rotate-ccw') + ' Versiones guardadas (' + _ccVersionesDe(c.id).length + ')</button>' : '') +
+      '<span class="cc-carga-botones">' + (_ccVersionesDe(c.id).length ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccVerVersiones(' + ci + ')">' + iconoSvg('rotate-ccw') + ' Versiones guardadas (' + _ccVersionesDe(c.id).length + ')</button>' : '') +
       (c.plantilla
-        ? '<button type="button" class="btn-cancel cc-btn" onclick="ccDescargarPlantilla(\'' + esc(c.plantilla) + '\')">' + iconoSvg('download') + ' Descargar plantilla</button>'
+        ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccDescargarPlantilla(' + escArg(c.plantilla) + ')">' + iconoSvg('download') + ' Descargar plantilla</button>'
         : '<span class="cc-nota">' + esc(centroNotaSinPlantilla(c.id)) + '</span>') +
       '</span></div>';
     if (huecos.length) html += '<div class="cc-aviso cc-aviso-falta">Faltan meses entre los cargados: ' + esc(huecos.map(function (x) { return centroNombreMes(x).split(' ')[0]; }).join(', ')) + '.</div>';
@@ -238,11 +238,11 @@ function _ccRenderModulo() {
           : '<div class="cc-mes-num cc-mes-num-vacio">—</div>');
       html += '<div class="cc-mes-acciones">';
       if (est !== 'futuro') {
-        html += '<button type="button" class="cc-accion cc-accion-primaria" onclick="ccSubir(' + ci + ',' + mi + ')">' + iconoSvg('upload') + (x.registros > 0 ? ' Reemplazar' : ' Subir') + '</button>';
+        html += '<button type="button" class="cc-accion cc-accion-primaria" data-onclick="ccSubir(' + ci + ',' + mi + ')">' + iconoSvg('upload') + (x.registros > 0 ? ' Reemplazar' : ' Subir') + '</button>';
       }
       if (x.registros > 0 && c.id !== 'calidad') {
-        html += '<button type="button" class="cc-accion" onclick="ccDescargarCargado(' + ci + ',' + mi + ')" aria-label="Descargar lo cargado de ' + nombre + '" title="Descargar lo cargado">' + iconoSvg('download') + ' Descargar</button>';
-        html += '<button type="button" class="cc-accion cc-accion-peligro cc-accion-icono" onclick="ccEliminar(' + ci + ',' + mi + ')" aria-label="Eliminar la base de ' + nombre + '" title="Eliminar la base de este mes">' + iconoSvg('trash-2') + '</button>';
+        html += '<button type="button" class="cc-accion" data-onclick="ccDescargarCargado(' + ci + ',' + mi + ')" aria-label="Descargar lo cargado de ' + nombre + '" title="Descargar lo cargado">' + iconoSvg('download') + ' Descargar</button>';
+        html += '<button type="button" class="cc-accion cc-accion-peligro cc-accion-icono" data-onclick="ccEliminar(' + ci + ',' + mi + ')" aria-label="Eliminar la base de ' + nombre + '" title="Eliminar la base de este mes">' + iconoSvg('trash-2') + '</button>';
       }
       html += '</div></div>';
     });
@@ -313,9 +313,9 @@ function ccVerVersiones(ci) {
     html += '<li><div><strong>' + esc(centroNombreMes(v.mes)) + '</strong> · ' + esc(centroTextoRegistros(v.registros)) +
       '<div class="cc-nota">Guardada el ' + esc(centroFechaCorta(v.guardadoEn)) + ' (' + esc(CENTRO_MOTIVO[v.motivo] || v.motivo) + ')' +
       (v.archivoNombre ? ' · archivo ' + esc(v.archivoNombre) : '') + ' · vence el ' + esc(centroFechaCorta(v.expiraEn).slice(0, 10)) + '</div></div>' +
-      '<button type="button" class="cc-accion" onclick="ccDeshacer(' + ci + ',' + v.id + ')">' + iconoSvg('rotate-ccw') + ' Deshacer</button></li>';
+      '<button type="button" class="cc-accion" data-onclick="ccDeshacer(' + ci + ',' + v.id + ')">' + iconoSvg('rotate-ccw') + ' Deshacer</button></li>';
   });
-  _ccDialogo('Versiones guardadas — ' + esc(c.nombre), html + '</ul>', '<button type="button" class="btn-cancel" onclick="_ccCerrarDialogo()">Cerrar</button>');
+  _ccDialogo('Versiones guardadas — ' + esc(c.nombre), html + '</ul>', '<button type="button" class="btn-cancel" data-onclick="_ccCerrarDialogo()">Cerrar</button>');
 }
 function ccDeshacer(ci, id) {
   var c = _ccModuloActual().cargas[ci];
@@ -326,8 +326,8 @@ function ccDeshacer(ci, id) {
     '<p><strong>' + esc(centroNombreMes(v.mes)) + '</strong> de ' + esc(c.nombre) + ' (' + esc(_cc.cliente) + ') vuelve a como estaba el ' + esc(centroFechaCorta(v.guardadoEn)) + ': <strong>' + esc(centroTextoRegistros(v.registros)) + '</strong>.</p>' +
     '<p>Se reemplazan los <strong>' + esc(centroTextoRegistros(ahora)) + '</strong> que hay ahora en ese mes.</p>' +
     '<p class="cc-tranquilo">Lo que hay ahora también se guarda 30 días, y queda en el Historial.</p>',
-    '<button type="button" class="btn-cancel" onclick="_ccCerrarDialogo()">Cancelar</button>' +
-    '<button type="button" class="btn-primary" onclick="_ccConfirmarDeshacer(' + id + ')">Deshacer</button>');
+    '<button type="button" class="btn-cancel" data-onclick="_ccCerrarDialogo()">Cancelar</button>' +
+    '<button type="button" class="btn-primary" data-onclick="_ccConfirmarDeshacer(' + id + ')">Deshacer</button>');
 }
 async function _ccConfirmarDeshacer(id) {
   _ccCerrarDialogo();
@@ -352,8 +352,8 @@ function ccEliminar(ci, mi) {
   _ccDialogo('¿Eliminar ' + esc(mes) + '?',
     '<p>Se eliminan <strong>' + esc(centroTextoRegistros(x.registros)) + '</strong> de ' + esc(c.nombre) + ' de <strong>' + esc(mes) + '</strong> (' + esc(_cc.cliente) + '). Los demás meses no se tocan.</p>' +
     '<p class="cc-tranquilo">La base se guarda 30 días: si fue un error, la recuperas con Deshacer. Queda en el Historial.</p>',
-    '<button type="button" class="btn-cancel" onclick="_ccCerrarDialogo()">Cancelar</button>' +
-    '<button type="button" class="btn-primary cc-btn-peligro" onclick="_ccConfirmarEliminar(' + ci + ',' + mi + ')">' + iconoSvg('trash-2') + ' Eliminar</button>');
+    '<button type="button" class="btn-cancel" data-onclick="_ccCerrarDialogo()">Cancelar</button>' +
+    '<button type="button" class="btn-primary cc-btn-peligro" data-onclick="_ccConfirmarEliminar(' + ci + ',' + mi + ')">' + iconoSvg('trash-2') + ' Eliminar</button>');
 }
 async function _ccConfirmarEliminar(ci, mi) {
   var c = _ccModuloActual().cargas[ci], x = c.meses[mi];
@@ -367,8 +367,8 @@ async function _ccConfirmarEliminar(ci, mi) {
   // Aviso de despues, con Deshacer a mano (el mes quedo vacio: deshacer no pisa nada).
   _ccDialogo('Listo: ' + esc(centroNombreMes(x.mes)) + ' quedó sin datos',
     '<p>Se eliminaron <strong>' + esc(centroTextoRegistros(r.eliminadas)) + '</strong> de ' + esc(c.nombre) + '. La base se guarda hasta el ' + esc(centroFechaCorta(r.version.expiraEn).slice(0, 10)) + '.</p>',
-    '<button type="button" class="btn-cancel" onclick="_ccConfirmarDeshacer(' + r.version.id + ')">' + iconoSvg('rotate-ccw') + ' Deshacer</button>' +
-    '<button type="button" class="btn-primary" onclick="_ccCerrarDialogo()">Entendido</button>');
+    '<button type="button" class="btn-cancel" data-onclick="_ccConfirmarDeshacer(' + r.version.id + ')">' + iconoSvg('rotate-ccw') + ' Deshacer</button>' +
+    '<button type="button" class="btn-primary" data-onclick="_ccCerrarDialogo()">Entendido</button>');
 }
 
 // Descargar lo cargado: las filas de ese mes, tal como estan en la base.

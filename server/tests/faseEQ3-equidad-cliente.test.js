@@ -52,7 +52,7 @@ test('«Cargar bases»: la casilla sale solo para el administrador y refleja el 
   global.isFullAdmin = () => false;
   assert.ok(!C.ccEquidadHtml(r).includes('cc-eq-visible-cliente'));
   global.isFullAdmin = () => true;
-  assert.match(C.ccEquidadHtml(r), /<input type="checkbox" id="cc-eq-visible-cliente" onchange="ccEquidadVisibleCliente\(this\)">/);
+  assert.match(C.ccEquidadHtml(r), /<input type="checkbox" id="cc-eq-visible-cliente" data-onchange="ccEquidadVisibleCliente\(this\)">/);
   assert.match(C.ccEquidadHtml(Object.assign({}, r, { visibleCliente: true })), /id="cc-eq-visible-cliente" checked/);
   delete global.isFullAdmin;
 });

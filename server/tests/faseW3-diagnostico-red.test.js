@@ -164,7 +164,7 @@ test('página: botón «Diagnóstico de red» en la ventana de Wolkvox; resultad
   const pub = path.join(__dirname, '..', '..', 'public');
   const index = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
   const modal = index.slice(index.indexOf('id="modal-wolkvox"'), index.indexOf('<!-- Fase 356'));
-  assert.match(modal, /id="wv-red-btn" onclick="wvDiagnosticoRed\(\)">Diagnóstico de red<\/button>/);
+  assert.match(modal, /id="wv-red-btn" data-onclick="wvDiagnosticoRed\(\)">Diagnóstico de red<\/button>/);
   assert.match(modal, /id="wv-red-dl"/);
   const js = fs.readFileSync(path.join(pub, 'js', 'wolkvox-prueba.js'), 'utf8');
   const fn = js.slice(js.indexOf('async function wvDiagnosticoRed'), js.indexOf('// Esc, Tab dentro'));

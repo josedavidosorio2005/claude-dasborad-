@@ -165,7 +165,7 @@ test('vista: boton solo para el administrador (en la cabecera), filtro de Línea
   const s = JS('tipificacion.js');
   // Fase 277: el boton solo con clasificacion (Aurora conserva la vista sin lineas).
   // Fase 299: el administrador o el supervisor de la campana.
-  assert.ok(s.includes("(clasif && ((typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana))) ? '<button type=\"button\" class=\"btn-sm\" onclick=\"tipifAbrirClasificacion('+i+')\">Clasificación de asesores</button>' : '')"));
+  assert.ok(s.includes("(clasif && ((typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana))) ? '<button type=\"button\" class=\"btn-sm\" data-onclick=\"tipifAbrirClasificacion('+i+')\">Clasificación de asesores</button>' : '')"));
   assert.ok(s.includes('onclick="tipifAbrirClasificacion(\'+i+\')">Clasificación de asesores</button>'));
   assert.ok(!s.includes("Línea (General / 3P)</label>"), 'Fase E1: sin el filtro de línea');
   assert.ok(s.includes("if(deCanal.linea) params.set('linea', deCanal.linea);"));

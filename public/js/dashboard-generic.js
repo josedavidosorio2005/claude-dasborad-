@@ -390,7 +390,7 @@ function _gdRenderFiltroBar(p, i, tipo){
       '<div><label for="gd-serief-'+i+'">Linea</label><select id="gd-serief-'+i+'">' +
         p.series.map(function(s){ return '<option value="'+esc(s.label)+'"'+(actual && actual.label===s.label?' selected':'')+'>'+esc(s.label)+'</option>'; }).join('') +
       '</select></div>' +
-      '<button class="btn-sm" onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
+      '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
     '</div>';
     return;
   }
@@ -404,7 +404,7 @@ function _gdRenderFiltroBar(p, i, tipo){
       '<div><label for="gd-unicof-'+i+'">Linea</label><select id="gd-unicof-'+i+'">' +
         disponiblesU.map(function(v){ return '<option value="'+esc(v)+'"'+(v===actualU?' selected':'')+'>'+esc(v)+'</option>'; }).join('') +
       '</select></div>' +
-      '<button class="btn-sm" onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
+      '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
     '</div>';
     return;
   }
@@ -417,7 +417,7 @@ function _gdRenderFiltroBar(p, i, tipo){
       '<div><label for="gd-catf-'+i+'">Categorias</label><select multiple id="gd-catf-'+i+'" size="'+Math.min(5, Math.max(2, disponibles.length))+'">' +
         disponibles.map(function(v){ return '<option value="'+esc(v)+'"'+(incluidas.indexOf(v)!==-1?' selected':'')+'>'+esc(v)+'</option>'; }).join('') +
       '</select></div>' +
-      '<button class="btn-sm" onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
+      '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
     '</div>';
     return;
   }
@@ -430,7 +430,7 @@ function _gdRenderFiltroBar(p, i, tipo){
   host.innerHTML = '<div class="gd-panel-filtro">' +
     '<div><label for="gd-fechaf-desde-'+i+'">Desde</label><input type="date" id="gd-fechaf-desde-'+i+'" value="'+esc(desde)+'" min="'+esc(minF)+'" max="'+esc(maxF)+'"></div>' +
     '<div><label for="gd-fechaf-hasta-'+i+'">Hasta</label><input type="date" id="gd-fechaf-hasta-'+i+'" value="'+esc(hasta)+'" min="'+esc(minF)+'" max="'+esc(maxF)+'"></div>' +
-    '<button class="btn-sm" onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
+    '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
   '</div>';
 }
 function _gdExtraFiltroPanel(p, i){
@@ -1700,7 +1700,7 @@ function _gdPintarMeses(){
   _gd.mesesSel = _gdMeses().filter(function(m){ return _gd.periodos.indexOf(m) !== -1; });
   lista.innerHTML = _gd.periodos.map(function(p){ // mismo orden que el MES (del mas nuevo al mas viejo)
     return '<label class="filtro-check gd-meses-op"><input type="checkbox" value="'+esc(p)+'"'+(_gd.mesesSel.indexOf(p) !== -1 ? ' checked' : '')+
-      ' onchange="onGdMesesChange()"> '+esc(mesNombreLargo(p))+'</label>';
+      ' data-onchange="onGdMesesChange()"> '+esc(mesNombreLargo(p))+'</label>';
   }).join('') || '<p class="gd-meses-ayuda">Sin meses con datos.</p>';
   _gdMesesBoton();
 }
@@ -1828,7 +1828,7 @@ var _gdFinDeMes = gdFinDeMes;
 var GD_ERROR_CARGA_TXT = 'No se pudo cargar, intenta de nuevo.';
 function gdErrorCargaHtml(i){
   return '<div class="gd-aviso-error" role="alert"><span>'+GD_ERROR_CARGA_TXT+'</span> '+
-    '<button type="button" class="btn-sm gd-reintentar" onclick="gdReintentarPanel('+Number(i)+')">Reintentar</button></div>';
+    '<button type="button" class="btn-sm gd-reintentar" data-onclick="gdReintentarPanel('+Number(i)+')">Reintentar</button></div>';
 }
 // Pinta el aviso en el contenedor del panel, dentro de su tarjeta con el título.
 function gdErrorCargaCardHtml(titulo, i){
@@ -1850,7 +1850,7 @@ function _gdAvisoSinDatosMesHtml(etiqueta, mesElegido, ultimoMesConDatos, format
   var msg = 'Sin datos de ' + esc(etiqueta) + ' para ' + esc(fmt(mesElegido)) + '.';
   if(ultimoMesConDatos){
     msg += ' El último mes con datos es ' + esc(fmt(ultimoMesConDatos)) +
-      ' <button class="btn-sm" data-mes="'+esc(ultimoMesConDatos)+'" onclick="_gdIrAMes(this.dataset.mes)">Ver '+esc(fmt(ultimoMesConDatos))+'</button>';
+      ' <button class="btn-sm" data-mes="'+esc(ultimoMesConDatos)+'" data-onclick="_gdIrAMes(this.dataset.mes)">Ver '+esc(fmt(ultimoMesConDatos))+'</button>';
   }
   // Fase 144 (A6, hallazgo D05): clase en vez de estilo en linea + role="status"
   // (lo anuncia un lector de pantalla). Dentro de la grilla de tarjetas KPI
@@ -2092,7 +2092,7 @@ function renderGenericTab(key){
       var tools = conmuta ? '<span class="gd-panel-tools">' +
         ['line','bar','area'].map(function(t){
           return '<button data-t="' + t + '"' + (t === eff ? ' class="on"' : '') +
-            ' onclick="_gdCyclePanelTipo(' + x.i + ',\'' + t + '\')">' +
+            ' data-onclick="_gdCyclePanelTipo(' + x.i + ',\'' + t + '\')">' +
             (t === 'line' ? 'Líneas' : t === 'bar' ? 'Barras' : 'Área') + '</button>';
         }).join('') + '</span>' : '';
       var filtroDiv = _gdPanelFiltroTipo(x.p) ? '<div id="gd-f'+x.i+'"></div>' : '';
@@ -3193,8 +3193,8 @@ function _gdExport(){
   m.setAttribute('aria-labelledby', 'gd-export-btn');
   m.style.cssText = 'position:fixed;background:var(--c-surface);border:1px solid var(--c-border);border-radius:8px;box-shadow:0 8px 30px rgba(var(--shadow-rgb),.2);z-index:700;overflow:hidden;font-size:0.85rem';
   m.innerHTML =
-    '<button role="menuitem" tabindex="-1" style="display:block;width:100%;text-align:left;padding:9px 16px;border:none;background:none;cursor:pointer;color:var(--c-text)" onclick="_gdExportExcel();_gdExport()">Excel (.xlsx)</button>' +
-    '<button role="menuitem" tabindex="-1" style="display:block;width:100%;text-align:left;padding:9px 16px;border:none;background:none;cursor:pointer;color:var(--c-text);border-top:1px solid var(--c-border-soft2)" onclick="_gdExportPrint();_gdExport()">PDF / Imprimir</button>';
+    '<button role="menuitem" tabindex="-1" style="display:block;width:100%;text-align:left;padding:9px 16px;border:none;background:none;cursor:pointer;color:var(--c-text)" data-onclick="_gdExportExcel();_gdExport()">Excel (.xlsx)</button>' +
+    '<button role="menuitem" tabindex="-1" style="display:block;width:100%;text-align:left;padding:9px 16px;border:none;background:none;cursor:pointer;color:var(--c-text);border-top:1px solid var(--c-border-soft2)" data-onclick="_gdExportPrint();_gdExport()">PDF / Imprimir</button>';
   var r = btn.getBoundingClientRect();
   m.style.top = (r.bottom + 6) + 'px';
   m.style.left = Math.max(8, r.right - 160) + 'px';

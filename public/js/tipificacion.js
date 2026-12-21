@@ -206,7 +206,7 @@ async function _tipificacionRenderPanel(p, i){
   // la cabecera. Los demas paneles (Mobilize) siguen con su fila de siempre.
   if(vista){
     html += '<div class="aurora-card-title tipif-cabecera">'+esc(titulo)+
-      (clasif && ((typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana))) ? '<button type="button" class="btn-sm" onclick="tipifAbrirClasificacion('+i+')">Clasificación de asesores</button>' : '')+
+      (clasif && ((typeof isFullAdmin === 'function' && isFullAdmin()) || (typeof puedeCargarCampanaSesion === 'function' && puedeCargarCampanaSesion(campana))) ? '<button type="button" class="btn-sm" data-onclick="tipifAbrirClasificacion('+i+')">Clasificación de asesores</button>' : '')+
       '</div>';
   } else {
   html += '<div class="aurora-card-title">'+esc(titulo)+'</div>';
@@ -215,7 +215,7 @@ async function _tipificacionRenderPanel(p, i){
     mesesCombinados.map(function(m){ return '<option value="'+m+'"'+(m===estado.mes?' selected':'')+'>'+_tipificacionMesLbl(m)+'</option>'; }).join('') + '</select></div>';
   html += '<div class="ig" style="min-width:130px;margin-bottom:0"><label for="tipif-f-desde-'+i+'">Desde</label><input type="date" id="tipif-f-desde-'+i+'" value="'+esc(estado.desde||'')+'"></div>';
   html += '<div class="ig" style="min-width:130px;margin-bottom:0"><label for="tipif-f-hasta-'+i+'">Hasta</label><input type="date" id="tipif-f-hasta-'+i+'" value="'+esc(estado.hasta||'')+'"></div>';
-  html += '<div class="ig" style="margin-bottom:0"><button class="btn-primary" onclick="_tipificacionAplicarFiltroCompartido('+i+')">Aplicar filtros</button></div>';
+  html += '<div class="ig" style="margin-bottom:0"><button class="btn-primary" data-onclick="_tipificacionAplicarFiltroCompartido('+i+')">Aplicar filtros</button></div>';
   html += '</div>';
   }
 
@@ -251,7 +251,7 @@ async function _tipificacionRenderPanel(p, i){
     }
     // Fase E1 (Edwin, reunión 02/12/2026): sin el filtro «Línea (General / 3P)» en las dos mitades (al aplicarlo los
     // datos desaparecían). Siguen las tarjetas por línea y «Clasificación de asesores».
-    html += '<div class="ig" style="margin-bottom:0"><button class="btn-sm" onclick="_tipificacionAplicarFiltroCanal('+i+',\''+c.canal+'\')">Aplicar</button></div>';
+    html += '<div class="ig" style="margin-bottom:0"><button class="btn-sm" data-onclick="_tipificacionAplicarFiltroCanal('+i+',\''+c.canal+'\')">Aplicar</button></div>';
     html += '</div>';
     // Fase 141 (pedido de Edwin, reunion 13/10): con tabla, torta a la
     // izquierda y tabla a la derecha (50/50, .tipif-pie-tabla en

@@ -18,8 +18,8 @@ const barra = idx.slice(idx.indexOf('<div class="ml-barra">'), idx.indexOf('id="
 const acciones = idx.slice(idx.indexOf('id="ml-acciones"'), idx.indexOf('id="ml-festivos-admin"'));
 
 test('la barra: Campaña, ‹ semana ›, Hoy y una sola fecha, en ese orden; sin «Ir al mes» ni «Semana del mes»', () => {
-  const orden = ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-semana-txt"', 'mallaMoverSemana(1)', 'id="ml-hoy-btn" onclick="mallaIrHoy()">Hoy</button>',
-    '<label for="ml-fecha">Ir a la fecha</label><input type="date" id="ml-fecha" onchange="mallaIrAFecha()">'].map((x) => barra.indexOf(x));
+  const orden = ['id="ml-campana"', 'mallaMoverSemana(-1)', 'id="ml-semana-txt"', 'mallaMoverSemana(1)', 'id="ml-hoy-btn" data-onclick="mallaIrHoy()">Hoy</button>',
+    '<label for="ml-fecha">Ir a la fecha</label><input type="date" id="ml-fecha" data-onchange="mallaIrAFecha()">'].map((x) => barra.indexOf(x));
   assert.ok(orden.every((i, k) => i > 0 && (k === 0 || i > orden[k - 1])), JSON.stringify(orden));
   for (const viejo of ['id="ml-mes"', 'id="ml-sem-sel"', 'id="ml-semanas-mes"', 'type="month"', 'Ir al mes', 'Semana del mes']) assert.ok(!malla.includes(viejo), viejo);
   for (const f of ['mallaElegirMes', 'mallaPintarSemanasMes', 'mallaElegirSemanaMes']) assert.ok(!js.includes(f), f);

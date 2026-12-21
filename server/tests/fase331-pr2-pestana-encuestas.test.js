@@ -76,7 +76,7 @@ test('estado de cada fila: calificar, la esta calificando otra persona, solo lec
 
 test('pestaña: oculta hasta que el servidor da acceso, con contador; panel, aviso de la llamada y scripts en orden', () => {
   const html = PUB('index.html');
-  assert.match(html, /<button class="atab" data-ctab="encuestas" id="ctab-btn-encuestas" onclick="switchCalTab\('encuestas'\)" hidden>Calidad de encuestas<span class="cen-badge" id="cen-badge"/);
+  assert.match(html, /<button class="atab" data-ctab="encuestas" id="ctab-btn-encuestas" data-onclick="switchCalTab\('encuestas'\)" hidden>Calidad de encuestas<span class="cen-badge" id="cen-badge"/);
   assert.ok(html.includes('<div id="cpanel-encuestas" class="atab-panel">'));
   assert.ok(html.includes('<div class="cen-banner" id="cen-banner" role="status" hidden></div>'));
   const i = (s) => html.indexOf('<script src="js/' + s + '"></script>');

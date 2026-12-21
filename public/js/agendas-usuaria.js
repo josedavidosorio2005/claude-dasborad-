@@ -79,17 +79,17 @@ async function _auRender(p, i) {
   if (vista === 'mes') {
     var pm = auPorMes(arr);
     cuerpo = '<div class="aurora-card"><div class="aurora-card-title">' + esc(titulo) + '</div><div class="aurora-chart-wrap" style="height:300px"><canvas id="gd-c' + i + '-au-mes"></canvas></div></div>' +
-      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Mes</th><th>Agendas</th></tr>' +
+      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" data-onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Mes</th><th>Agendas</th></tr>' +
         pm.map(function (x) { return '<tr><td>' + esc(_auMesCorto(x.mes)) + '</td><td>' + fmt(x.n) + '</td></tr>'; }).join('') + '<tr class="au-total"><th scope="row">Total</th><td>' + fmt(total) + '</td></tr></table></div></div>';
   } else if (vista === 'especialidad') {
     var pe = auPorEspecialidad(arr);
     cuerpo = '<div class="aurora-card"><div class="aurora-card-title">' + esc(titulo) + '</div><div class="aurora-chart-wrap" style="height:' + Math.max(240, 40 * pe.length + 80) + 'px"><canvas id="gd-c' + i + '-au-esp"></canvas></div></div>' +
-      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Especialidad</th><th>Agendas</th><th>% del total</th></tr>' +
+      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" data-onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Especialidad</th><th>Agendas</th><th>% del total</th></tr>' +
         pe.map(function (x) { return '<tr><td>' + esc(x.especialidad) + '</td><td>' + fmt(x.n) + '</td><td>' + pctTxt(x.pct) + '</td></tr>'; }).join('') + '<tr class="au-total"><th scope="row">Total</th><td>' + fmt(total) + '</td><td>' + (total ? '100 %' : '0 %') + '</td></tr></table></div></div>';
   } else {
     var pa = auPorAsesor(arr);
     cuerpo = '<div class="aurora-card"><div class="aurora-card-title">' + esc(titulo) + '</div><div class="aurora-chart-wrap" style="height:320px"><canvas id="gd-c' + i + '-au-ase"></canvas></div></div>' +
-      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Asesor</th>' +
+      '<div class="aurora-card"><div class="au-tabla-cab"><div class="aurora-card-title">' + esc(titulo) + ' (tabla)</div><button type="button" class="btn-sm" data-onclick="_auExportExcel(' + i + ')">Excel</button></div><div style="overflow-x:auto"><table class="aurora-rank-table au-tabla"><tr><th>Asesor</th>' +
         pa.meses.map(function (m) { return '<th>' + esc(_auMesCorto(m)) + '</th>'; }).join('') + '<th>Total</th><th>% del total</th></tr>' +
         pa.filas.map(function (x) { return '<tr><td>' + esc(x.asesora) + '</td>' + x.serie.map(function (n) { return '<td>' + fmt(n) + '</td>'; }).join('') + '<td>' + fmt(x.total) + '</td><td>' + pctTxt(x.pct) + '</td></tr>'; }).join('') +
         '<tr class="au-total"><th scope="row">Total</th>' + pa.meses.map(function (m, k) { return '<td>' + fmt(pa.filas.reduce(function (s, x) { return s + x.serie[k]; }, 0)) + '</td>'; }).join('') + '<td>' + fmt(total) + '</td><td>' + (total ? '100 %' : '0 %') + '</td></tr></table></div></div>';
@@ -323,7 +323,7 @@ async function _auRenderAgendas(p, i, el, camp) {
       _auSelect('prof', 'Profesional', auOpcionesAgendas(paraOpciones, 'prof'), f.prof, i) +
       _auSelect('sede', 'Sede', auOpcionesAgendas(paraOpciones, 'sede'), f.sede, i) +
       (hayFiltro ? '<button type="button" class="btn-cancel au-limpiar" data-au-limpiar data-i="' + i + '">Quitar filtros</button>' : '') +
-      '<button type="button" class="btn-sm au-ag-excel" onclick="_auExportExcel(' + i + ')">Excel</button>' +
+      '<button type="button" class="btn-sm au-ag-excel" data-onclick="_auExportExcel(' + i + ')">Excel</button>' +
     '</div>' +
     // Fase 304: la base, justo debajo de los filtros.
     '<div class="au-ag-base"><span class="au-ag-base-titulo" id="au-ag-base-tit-' + i + '">Base</span>' + _auBotones('base', bases, st.base, i, 'Base') + '</div>' +
@@ -444,8 +444,8 @@ function auAbrirCargaBases(cliente, mes) {
     'Solo se reemplazan las bases que subas; las demás del mes se quedan.</p>' + casillas +
     '<div id="au-bases-estado" class="au-bases-estado" role="status" aria-live="polite"></div>';
   _ccDialogo('Agendas — cargar bases' + (mes && typeof centroNombreMes === 'function' ? ' (' + esc(centroNombreMes(mes)) + ')' : ''), cuerpo,
-    '<button type="button" class="btn-cancel" onclick="_ccCerrarDialogo()">Cancelar</button>' +
-    '<button type="button" class="btn-primary" id="au-bases-guardar" onclick="auGuardarBases()">Revisar y guardar</button>');
+    '<button type="button" class="btn-cancel" data-onclick="_ccCerrarDialogo()">Cancelar</button>' +
+    '<button type="button" class="btn-primary" id="au-bases-guardar" data-onclick="auGuardarBases()">Revisar y guardar</button>');
 }
 
 function _auLeerArchivo(file) {

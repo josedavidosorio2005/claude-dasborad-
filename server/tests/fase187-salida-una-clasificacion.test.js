@@ -98,7 +98,8 @@ test('una sola clasificacion: la pestaña de salida usa la por cliente; lo guard
 test('vista: la pestaña de salida usa "Sin clasificar" y la misma ventana; el admin ve lo guardado mes a mes', () => {
   const s = JS('salida.js');
   assert.ok(s.includes("function _salSinTexto(f){ return f && f.lineaPorCliente ? 'Sin clasificar' : 'Sin asignar'; }"));
-  assert.ok(s.includes("onclick=\"salAbrirClasificacion(\\''+esc(campana)+'\\', \\''+esc(mesSel)+'\\')\">Clasificación de asesores</button>"));
+  // S8 (21/12/2026): data-onclick y escArg (el valor como texto JSON, sin que una comilla lo corte).
+  assert.ok(s.includes("data-onclick=\"salAbrirClasificacion('+escArg(campana)+', '+escArg(mesSel)+')\">Clasificación de asesores</button>"));
   assert.ok(s.includes("'/calidad/salida/lineas-por-mes?campana='"));
   // Fase 189: la tabla se arma por canal ("Llamadas sin clasificar" / "WhatsApp sin clasificar").
   assert.ok(s.includes("fila(canal+' '+sinTxt,"));

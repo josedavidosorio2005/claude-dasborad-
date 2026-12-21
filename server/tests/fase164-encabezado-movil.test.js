@@ -31,7 +31,7 @@ function bloquesMedia(ancho) {
 test('D-01: el grupo de botones del encabezado y "X Cerrar" tienen nombre propio', () => {
   const grupo = HTML.match(/<div class="gd-header-acciones"[^>]*>([\s\S]*?)<\/div>/);
   assert.ok(grupo, 'falta el contenedor .gd-header-acciones');
-  assert.match(grupo[1], /<button class="aurora-close" id="gd-cerrar-btn" onclick="closeGenericDashboard\(\)">X Cerrar<\/button>/);
+  assert.match(grupo[1], /<button class="aurora-close" id="gd-cerrar-btn" data-onclick="closeGenericDashboard\(\)">X Cerrar<\/button>/);
   assert.match(grupo[1], /id="gd-export-btn"/);
 });
 

@@ -139,7 +139,7 @@ test('navegador: el panel de la sede trae sus plantillas, los mismos filtros y e
   for (const [t, c, rol, esperadas] of [[admin, CAS, 'ADMIN', 2], [cliCas, CAS, 'CLIENTES_DASH', 2], [cli33, S33, 'CLIENTES_DASH', 1]]) {
     const els = {};
     const ctx = {
-      console, esc: (x) => String(x == null ? '' : x), textoFormatoNombre: (x) => String(x),
+      console, esc: (x) => String(x == null ? '' : x), escArg: require('../../public/js/esc.js').escArg /* S8 */, textoFormatoNombre: (x) => String(x),
       document: { getElementById: (id) => (els[id] = els[id] || { id, innerHTML: '', style: {}, querySelector: () => null }), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
       currentUser: { rol }, LISTAS_REGISTRO: { asesorVisibleCliente: [] }, _gdMeses: () => [],
     };

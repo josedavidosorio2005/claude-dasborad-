@@ -27,11 +27,11 @@ async function calPlantillasRender() {
   grupos.forEach(function (g) {
     g.filas.forEach(function (p) {
       var accion = (p.principal ? '' :
-        '<button type="button" class="btn-sm ' + (p.activo ? 'btn-delete' : 'btn-edit') + '" onclick="calPlantillaActivo(' + p.id + ',' + (!p.activo) + ')">' + (p.activo ? 'Desactivar' : 'Activar') + '</button>') +
+        '<button type="button" class="btn-sm ' + (p.activo ? 'btn-delete' : 'btn-edit') + '" data-onclick="calPlantillaActivo(' + p.id + ',' + (!p.activo) + ')">' + (p.activo ? 'Desactivar' : 'Activar') + '</button>') +
         // Fase 316: solo el texto de la descripcion de cada item (misma plantilla).
-        ' <button type="button" class="btn-sm btn-edit" data-cpl-desc="' + p.id + '" onclick="calPlantillaDescripciones(' + p.id + ')">Descripciones</button>' +
+        ' <button type="button" class="btn-sm btn-edit" data-cpl-desc="' + p.id + '" data-onclick="calPlantillaDescripciones(' + p.id + ')">Descripciones</button>' +
         // Fase 324: solo sin monitoreos (ninguna nota cambia).
-        (p.activo && !p.monitoreos ? ' <button type="button" class="btn-sm btn-edit" data-cpl-reemplazar="' + p.id + '" onclick="calPlantillaReemplazar(' + p.id + ')">Reemplazar</button>' : '');
+        (p.activo && !p.monitoreos ? ' <button type="button" class="btn-sm btn-edit" data-cpl-reemplazar="' + p.id + '" data-onclick="calPlantillaReemplazar(' + p.id + ')">Reemplazar</button>' : '');
       html += '<tr' + (p.activo ? '' : ' class="cpl-inactiva"') + '><td>' + esc(p.campana) + '</td><td>' + esc(p.nombre) + (p.campos ? '' : ' <span class="cpl-etq">formulario de siempre</span>') + '</td>' +
         '<td>' + esc(p.version || 1) + '</td><td>' + (p.items || []).length + '</td><td>' + (p.principal ? 'Sí' : '—') + '</td>' +
         '<td>' + (p.activo ? 'Activa' : 'Inactiva') + '</td><td>' + esc(p.monitoreos) + '</td><td>' + accion + '</td></tr>';
@@ -56,6 +56,12 @@ function calPlantillaArchivo(input) {
   };
   reader.onerror = function () { _cplError('No se pudo leer el archivo'); };
   reader.readAsText(f);
+}
+
+// S8 (CSP, 21/12/2026): lo que hacía el onchange en línea («_cplPrincipal=this.checked;calPlantillaPrevisualizar()»).
+function _cplMarcarPrincipal(marcado) {
+  _cplPrincipal = marcado;
+  calPlantillaPrevisualizar();
 }
 
 async function calPlantillaPrevisualizar() {
@@ -87,10 +93,10 @@ async function calPlantillaPrevisualizar() {
     '<ul class="cpl-plan">' + plan + '</ul>' + avisos +
     '<div style="overflow-x:auto"><table class="aurora-rank-table cpl-items"><tr><th>#</th><th>Categoría</th><th>Ítem</th><th>Peso</th><th>Crítico</th><th>Admite N/A</th><th>Descripción</th></tr>' + filas + '</table></div>' +
     '<label class="cpl-check"><input type="checkbox" id="cpl-principal" ' + (r.plan.principal ? 'checked' : '') + (principalBloqueado ? ' disabled' : '') +
-      ' onchange="_cplPrincipal=this.checked;calPlantillaPrevisualizar()"> Usar como plantilla principal de ' + esc(p.campana) + '</label>' +
+      ' data-onchange="_cplMarcarPrincipal(this.checked)"> Usar como plantilla principal de ' + esc(p.campana) + '</label>' +
     '<div class="modal-btns" style="margin-top:10px">' +
-      '<button type="button" class="btn-cancel" onclick="calPlantillaDescartar()">Descartar</button>' +
-      '<button type="button" class="btn-primary" id="cpl-confirmar" onclick="calPlantillaConfirmar()">Importar plantilla</button>' +
+      '<button type="button" class="btn-cancel" data-onclick="calPlantillaDescartar()">Descartar</button>' +
+      '<button type="button" class="btn-primary" id="cpl-confirmar" data-onclick="calPlantillaConfirmar()">Importar plantilla</button>' +
     '</div>';
   card.hidden = false;
 }
@@ -154,8 +160,8 @@ function calPlantillaDescripciones(id) {
         '<textarea id="cpl-d-' + esc(it.n) + '" data-cpl-n="' + esc(it.n) + '" rows="3" maxlength="1000">' + esc(it.descripcion || '') + '</textarea></td></tr>';
     }).join('') + '</table></div>' +
     '<div class="modal-btns" style="margin-top:10px">' +
-      '<button type="button" class="btn-cancel" onclick="calPlantillaDescartar()">Cancelar</button>' +
-      '<button type="button" class="btn-primary" id="cpl-desc-guardar" onclick="calPlantillaGuardarDescripciones(' + p.id + ')">Guardar descripciones</button>' +
+      '<button type="button" class="btn-cancel" data-onclick="calPlantillaDescartar()">Cancelar</button>' +
+      '<button type="button" class="btn-primary" id="cpl-desc-guardar" data-onclick="calPlantillaGuardarDescripciones(' + p.id + ')">Guardar descripciones</button>' +
     '</div>';
   card.hidden = false;
   card.scrollIntoView({ block: 'start' });

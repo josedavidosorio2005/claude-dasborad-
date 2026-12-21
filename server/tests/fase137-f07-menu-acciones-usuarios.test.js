@@ -30,7 +30,7 @@ test('users.js: las 4 condiciones de permiso (canEdit/canPass/canSusp/canDel) si
 test('users.js: los 4 handlers (openEditModal/openPassModal/toggleActive/openDeleteModal) siguen presentes, cada uno gateado por su misma condicion de antes', async () => {
   const texto = await js('users.js');
   // Editar: sigue visible fuera del menu, boton principal.
-  assert.match(texto, /canEdit\?'<button class="btn-sm btn-edit" onclick="openEditModal\(/);
+  assert.match(texto, /canEdit\?'<button class="btn-sm btn-edit" data-onclick="openEditModal\(/);
   // Los otros 3: ahora dentro de un <button role="menuitem">, pero con
   // la MISMA condicion gateando su presencia.
   assert.match(texto, /canPass\?'<button[^']*role="menuitem"[^']*onclick="rowActionsCerrarTodos\(\);openPassModal\(/);

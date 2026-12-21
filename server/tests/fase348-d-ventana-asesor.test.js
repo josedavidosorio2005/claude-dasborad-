@@ -13,7 +13,7 @@ const PUB = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', f)
 const js = PUB('js/calidad-panel.js');
 
 test('D: la ventana tiene la X arriba a la derecha, con nombre accesible', () => {
-  assert.match(js, /<div class="cmp-dlg-cab"><h3 id="cmp-ov-t"><\/h3>' \+\s*'<button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar \(Esc\)" onclick="_cmpCerrarTodo\(\)">/);
+  assert.match(js, /<div class="cmp-dlg-cab"><h3 id="cmp-ov-t"><\/h3>' \+\s*'<button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar \(Esc\)" data-onclick="_cmpCerrarTodo\(\)">/);
 });
 
 test('D: X, clic afuera y Escape cierran del todo; el boton de abajo vuelve a la lista si hay a donde', () => {
@@ -21,7 +21,7 @@ test('D: X, clic afuera y Escape cierran del todo; el boton de abajo vuelve a la
   assert.match(js, /e\.key === 'Escape' && ov && !ov\.hidden\) \{ e\.stopPropagation\(\); _cmpCerrarTodo\(\); \}/);
   const f = js.slice(js.indexOf('function _cmpCerrarTodo'));
   assert.match(f.slice(0, f.indexOf('\n}')), /_cmpVolverA = null;/);
-  assert.match(js, /id="cmp-ov-abajo" onclick="_cmpCerrar\(\)"/);
+  assert.match(js, /id="cmp-ov-abajo" data-onclick="_cmpCerrar\(\)"/);
   assert.match(js, /abajo\.textContent = _cmpVolverA \? 'Volver a la lista' : 'Cerrar';/);
 });
 

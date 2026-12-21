@@ -81,6 +81,7 @@ test('reemplaza solo los días del archivo; otro mes o sin permiso: no carga', a
 });
 
 test('interfaz: la sección «Horarios» y el resultado escapan los nombres', () => {
+  global.escArg = require('../../public/js/esc.js').escArg; // S8 (21/12/2026)
   global.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try {
     const UI = require(path.join(__dirname, '..', '..', 'public', 'js', 'centro-horarios.js'));

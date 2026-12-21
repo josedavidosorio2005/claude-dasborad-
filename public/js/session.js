@@ -243,7 +243,7 @@ function renderSupervisorClientsGrid(){
     if(visiblesSup.indexOf(c)===-1) return;
     // Fase 281: tambien los tableros propios (SURA), igual que el selector de clientes.
     var built = dashClienteTieneTablero(c, BUILT_CLIENT_DASHBOARDS, (typeof REGISTRO_CLIENTES !== 'undefined' ? REGISTRO_CLIENTES : []));
-    html+='<div class="client-card'+(built?'':' client-soon')+'" data-cliente="'+c+'" role="button" tabindex="0" onclick="openClientByEl(this)">'+
+    html+='<div class="client-card'+(built?'':' client-soon')+'" data-cliente="'+c+'" role="button" tabindex="0" data-onclick="openClientByEl(this)">'+
       '<div class="client-name">'+c+'</div>'+
       (built?'':'<div class="client-soon-label">Proximamente</div>')+'</div>';
   });
@@ -275,7 +275,7 @@ function supervisorCampanaCardHtml(camp, mia, sinPlantilla){
       '<dt>WhatsApp</dt><dd>'+(mia.auditaWpp ? esc(mia.realizadosWpp)+'/'+esc(mia.metaWpp)+(mia.pctWppCompl!==null?' ('+esc(mia.pctWppCompl)+'%)':'') : '-')+'</dd></dl>';
   }
   return '<div class="cal-camp-card" role="button" tabindex="0" data-campana="'+c+'" aria-label="Abrir la Calidad de '+c+'"'+
-    ' onclick="supervisorAbrirCalidad(this.dataset.campana)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();supervisorAbrirCalidad(this.dataset.campana)}">'+
+    ' data-onclick="supervisorAbrirCalidad(this.dataset.campana)" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();supervisorAbrirCalidad(this.dataset.campana)}">'+
     '<div class="cal-camp-nombre">'+c+'</div>'+cuerpo+'<span class="cal-camp-ir" aria-hidden="true">Abrir Calidad ›</span></div>';
 }
 function supervisorAbrirCalidad(camp){ if(typeof openCalidad === 'function') openCalidad(camp); }
