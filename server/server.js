@@ -28,6 +28,7 @@ const rateLimit = require('express-rate-limit');
 
 const config = require('./config');
 const db = require('./db');
+const cspInformes = require('./csp-informes'); // S8 (21/12/2026): conteos de la CSP en modo informe
 const { requireActor, identidadParaLimiteDeTasa, actorDeLaPeticion } = require('./auth');
 const { crearCacheDatos } = require('./cache-datos');
 const { wrap } = require('./routes/shared');
@@ -95,27 +96,43 @@ function createApp() {
   // Fase 114: xlsx.full.min.js (SheetJS) se sirve ahora desde la
   // propia app (public/js/vendor/) en vez de cdnjs.cloudflare.com -- ya no
   // hace falta permitir ningun origen externo en script-src.
+  const huellas = () => (huellasIndice = huellasIndice || huellasEnLinea(indiceHtmlConVersion()));
+  const directivasCsp = (extra) => ({
+    defaultSrc: ["'self'"],
+    baseUri: ["'self'"],
+    scriptSrc: ["'self'", "'unsafe-inline'"],
+    scriptSrcElem: ["'self'", huellas],
+    scriptSrcAttr: ["'unsafe-inline'"],
+    styleSrc: ["'self'", "'unsafe-inline'"],
+    imgSrc: ["'self'", 'data:'],
+    fontSrc: ["'self'", 'data:'],
+    connectSrc: ["'self'"],
+    objectSrc: ["'none'"],
+    frameAncestors: ["'self'"],
+    formAction: ["'self'"],
+    ...(config.isProduction ? { upgradeInsecureRequests: [] } : {}),
+    ...extra,
+  });
   app.use(
     helmet({
-      contentSecurityPolicy: {
-        useDefaults: false,
-        directives: {
-          defaultSrc: ["'self'"],
-          baseUri: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'"],
-          scriptSrcElem: ["'self'", () => (huellasIndice = huellasIndice || huellasEnLinea(indiceHtmlConVersion()))],
-          scriptSrcAttr: ["'unsafe-inline'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", 'data:'],
-          fontSrc: ["'self'", 'data:'],
-          connectSrc: ["'self'"],
-          objectSrc: ["'none'"],
-          frameAncestors: ["'self'"],
-          formAction: ["'self'"],
-          ...(config.isProduction ? { upgradeInsecureRequests: [] } : {}),
-        },
-      },
+      contentSecurityPolicy: { useDefaults: false, directives: directivasCsp() },
       crossOriginEmbedderPolicy: false,
+    })
+  );
+  // Revisión S8, segunda etapa (21/12/2026, OK del usuario): la MISMA política, pero sin ningún manejador en línea
+  // (script-src-attr 'none' y script-src sin 'unsafe-inline'), en modo Content-Security-Policy-Report-Only: el
+  // navegador no bloquea nada con ella, solo avisa a /api/csp-informe de lo que bloquearía (csp-informes.js guarda solo
+  // conteos). Volverla obligatoria necesita el OK del usuario, cuando ninguna pantalla avise.
+  // upgrade-insecure-requests no vale en modo informe (el navegador lo ignora y se queja): fuera.
+  app.use(
+    helmet.contentSecurityPolicy({
+      useDefaults: false,
+      reportOnly: true,
+      directives: (({ upgradeInsecureRequests, ...d }) => d)(directivasCsp({
+        scriptSrc: ["'self'", huellas],
+        scriptSrcAttr: ["'none'"],
+        reportUri: [cspInformes.RUTA],
+      })),
     })
   );
 
@@ -310,6 +327,9 @@ function createApp() {
   // para cubrir su 429. Una ruta con otra política la pone ella misma después (p. ej. «private, no-cache»).
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   // Fase 154: limite de tasa -> sesion -> tope de cargas -> cuerpo -> rutas.
+  // S8 (21/12/2026): los informes de la CSP llegan sin sesión; van ANTES de los límites generales, con su propio límite
+  // por IP (no gastan el cupo anónimo del que depende el login) y su propio lector de cuerpo de 16 KB.
+  cspInformes.montar(app, db);
   app.use('/api', authLimiter, anonLimiter);
   // Fase 154: tope de cargas simultaneas, despues de la sesion y antes de
   // leer el cuerpo (ver cargas-simultaneas.js).

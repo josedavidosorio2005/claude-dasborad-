@@ -68,4 +68,17 @@ router.get(
   })
 );
 
+// S8 (21/12/2026): lo que la CSP en modo informe habría bloqueado (solo conteos; ver csp-informes.js). Solo el
+// administrador completo, como las alertas. ?dias=1..90 (por defecto 14).
+router.get(
+  '/seguridad/csp-informe',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Sin permiso para ver los informes de la CSP' });
+    const dias = Math.min(90, Math.max(1, parseInt(req.query.dias, 10) || 14));
+    const filas = require('../csp-informes').resumen(db, { dias });
+    res.json({ dias, total: filas.reduce((s, f) => s + f.n, 0), filas });
+  })
+);
+
 module.exports = router;
