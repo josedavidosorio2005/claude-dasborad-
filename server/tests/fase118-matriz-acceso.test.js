@@ -156,6 +156,7 @@ function declarar(rutas, tipo, extra) {
 declarar(['GET /health', 'POST /auth/login'], 'skip');
 // S8 (21/12/2026): informes de la CSP del navegador, sin sesión y solo conteos (sgsi-s8-csp-informe-21dic.test.js).
 declarar(['POST /api/csp-informe'], 'skip');
+declarar(['PUT /seguridad/csp-modo'], 'skip'); // solo administrador completo: sgsi-s8-csp-obligatoria-21dic.test.js
 // Fase STA (20/11/2026): «Gestión STA» de ORLANT (gestor = supervisor de ORLANT, ADMIN o GERENCIA; asesor
 // de ORLANT solo lo suyo; cliente de ORLANT solo /resumen). Probado rol por rol en faseSTA-orlant-gestion-sta.test.js.
 declarar(['GET /orlant/sta/estado', 'GET /orlant/sta/resumen', 'GET /orlant/sta/hay', 'POST /orlant/sta/cargas', 'GET /orlant/sta/cargas', 'GET /orlant/sta/cargas/:id/archivo',

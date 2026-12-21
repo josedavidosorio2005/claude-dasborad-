@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.387.0 — 21/12/2026
+
+- **Seguridad:** el navegador ya no ejecuta ningún código escrito dentro de la página que no sea de la plataforma (revisión del
+  SGSI, S8). No cambia nada a la vista. Si algo fallara, un administrador puede volver atrás al instante, sin publicar otra
+  versión.
+
 ## 1.386.0 — 21/12/2026
 
 - **ORLANT › STA** (pedido de Edwin y Jairo): ahora tiene el mismo diseño del resto del tablero: filtros, tarjetas y gráficas
