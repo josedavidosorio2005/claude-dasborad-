@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.392.0 — 21/12/2026
+
+- **Consultorio Dr. Julián Molano:** el administrador ya puede revisar la conexión con Wolkvox desde el botón «Probar conexión» de su tablero
+  (estado, prueba y diagnóstico de red). Todavía no se guarda ningún dato ni cambia nada para los demás usuarios.
+
 ## 1.391.3 — 21/12/2026
 
 - **ORLANT nuevo, Servicio Inbound:** «PULSE» (quien no alcanzó a elegir una opción del menú) ya no cuenta en el «Abandono en IVR».

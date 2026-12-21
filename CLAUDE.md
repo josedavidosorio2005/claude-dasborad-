@@ -606,6 +606,12 @@ asumir en qué quedó una fase anterior.
   **Histórico (pedido del usuario, 21/12/2026; cargarlo, con su OK escrito):** julio a noviembre de 2026, `flujo` y `cdr`, en la lista
   cerrada `BACKFILL` (`server/wolkvox-destinos.js`), con las reglas del backfill del 14/12: solo meses vacíos, respaldo, 5 s
   entre consultas, al primer 403 se para, nunca `skill_7`. Otro mes, módulo o dato = autorización nueva por escrito.
+- **Excepción escrita (usuario, 21/12/2026, Consultorio Dr. Julián Molano, primera conexión; plan en `docs/plan-campanas-api.md`):**
+  operación `MOLANO` (`wv0012`). El usuario ya creó en SSM `WOLKVOX_MOLANO_TOKEN`, `WOLKVOX_MOLANO_SERVIDOR` y
+  `WOLKVOX_MOLANO_REAL_ACTIVO=0`, y la IP quedó permanente en el firewall. Autorizado: «Diagnóstico de red» (0 consultas), **UN
+  «Probar» de `skill_1` del 18/12/2026** (**nunca `skill_7`**) y dejar listo su destino `molano_real`, **apagado**. Mientras no haya
+  destino tiene solo el panel: ni el programador ni «Ejecutar ahora» la consultan, y no se guarda nada. La prueba de un día, guardar
+  datos, encenderla u otra consulta = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

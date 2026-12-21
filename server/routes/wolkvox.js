@@ -31,6 +31,10 @@ function corridaEnCurso(res) {
   return true;
 }
 
+// Campañas con SOLO el panel (estado, «Diagnóstico de red» y «Probar»), sin destino en wolkvox-destinos.js: ni el programador ni
+// «Ejecutar ahora» las consultan y no se guarda nada. Molano (pedido del usuario, 21/12/2026).
+const SOLO_PANEL = Object.freeze(['CONSULTORIO DR. JULIAN MOLANO']);
+
 // Valida quien pide y para que campaña. Devuelve la operacion, o responde y devuelve null.
 function operacionPermitida(req, res, campana) {
   if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return null; }
@@ -44,6 +48,7 @@ function operacionPermitida(req, res, campana) {
     : campana === D.CAMPANA_HLM_CASTILLA ? D.campanaLista(db, D.DESTINOS.hlm_castilla) // HLM real (09/12/2026)
     : campana === D.CAMPANA_HLM_SEDE33 ? D.campanaLista(db, D.DESTINOS.hlm_sede33)
     : campana === D.CAMPANA_INFONDO ? D.campanaLista(db, D.DESTINOS.infondo_real) : campana === D.CAMPANA_BIVETT ? D.campanaLista(db, D.DESTINOS.bivett_real) // 21/12/2026
+    : SOLO_PANEL.includes(campana) ? !!db.prepare('SELECT 1 FROM clientes_registro WHERE nombre = ?').get(campana) && !esCampanaInterna(db, campana)
     : esCampanaInterna(db, campana);
   // Retiro del 04/12/2026: una campaña retirada (la réplica de Aurora) no tiene panel de Wolkvox (estado, «Probar»,
   // «Diagnóstico de red», «Ejecutar ahora» ni su lista de agentes, que se queda guardada). La Aurora real no cambia.
@@ -59,8 +64,8 @@ function ayerColombia(ahora) {
 }
 
 // Operaciones donde «Probar» nunca pide skill_7 (y la lista no lo ofrece): HLM (09/12/2026) y ORLANT (N12/N15; pendiente #2);
-// Infondo y Bivett (21/12/2026).
-const SIN_SKILL7 = Object.freeze({ HLM: 'Hospital La María', ORLANT: 'ORLANT', INFONDO: 'Infondo', BIVETT: 'Clínica Bivett' });
+// Infondo, Bivett y Molano (21/12/2026).
+const SIN_SKILL7 = Object.freeze({ HLM: 'Hospital La María', ORLANT: 'ORLANT', INFONDO: 'Infondo', BIVETT: 'Clínica Bivett', MOLANO: 'Consultorio Dr. Julián Molano' });
 function reportesDe(op) {
   if (!Object.prototype.hasOwnProperty.call(SIN_SKILL7, op)) return wv.REPORTES;
   const out = Object.assign({}, wv.REPORTES);

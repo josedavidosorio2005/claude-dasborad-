@@ -259,6 +259,10 @@ al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett.
 
 Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
 
+**Molano (21/12/2026, `wv0012`):** token, servidor y `REAL_ACTIVO=0` ya en SSM, y la IP permanente en el firewall. Desde la v1.392.0 tiene el
+panel de Wolkvox (estado, «Diagnóstico de red» y «Probar»), como empezaron las otras dos. Sigue: 1 «Probar» de `skill_1` del 18/12 para ver sus
+skills, y con ellas su destino `molano_real`, apagado.
+
 | Paso | Qué | Necesita |
 |---|---|---|
 | 0 | Respuestas de Jhojan y de Edwin (§8) | — |
