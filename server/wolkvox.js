@@ -64,7 +64,10 @@ const REPORTES = {
 // Fase AUR1 (Edwin aprobó, transmitido por el usuario el 03/12/2026): + la Aurora real, misma operación que su réplica.
 // HLM real (09/12/2026): las dos sedes de Hospital La María, operación HLM (WOLKVOX_HLM_TOKEN / WOLKVOX_HLM_SERVIDOR).
 const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA',
-  'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM' });
+  'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM',
+  // Infondo (OK del usuario, 21/12/2026): solo el panel (estado, «Diagnóstico de red» y «Probar»); no tiene destino en
+  // wolkvox-destinos.js, así que ni el programador ni «Ejecutar ahora» la consultan y nada se guarda.
+  INFONDO: 'INFONDO' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {
