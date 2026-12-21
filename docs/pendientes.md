@@ -7,35 +7,58 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el lunes 21/12/2026 (anotado el 18/12; actualizado el 19/12, cierre del sábado; producción 1.380.3)
+## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.381.0)
 
-**Hecho el sábado 19/12:**
-- **#1247 (v1.380.2), punto #3 de la auditoría:** la carga masiva de Calidad rechaza los monitoreos con ítems sin calificar
-  (plantillas que exigen el monitoreo completo), todo o nada, con la fila del Excel y el ítem.
-- **#1248 (v1.380.3), punto #8:** «ID / Llamada» de Calidad sin letras al crear, al editar (si cambia) y en la carga masiva,
-  en todas las campañas **menos SASCHA FITNESS** (decisión del usuario). **El monitoreo 1265 de HLM sigue sin tocar.**
-- **Revisado en producción (solo lectura):** el Historial de las 7:00 de ORLANT, Aurora real, HLM y MOBILIZE, sin errores ni
-  403 (ORLANT sin IVR: falta `ivr` en SSM); y la nota de la v1.380.1 en «Servicio Inbound», que sale bien.
+**Hecho el lunes 21/12:**
+- **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
+  las 7:00) y **backfill de diciembre** (OK escrito del usuario): un solo «Ejecutar ahora» a las 08:14 con `modulo: ivr`, 20
+  consultas de `diagram_1` (del 1 al 20/12), 5 s entre consultas (decisión del usuario: «Ejecutar ahora» del mes en curso no
+  acepta días sueltos), sin errores ni 403, nunca `skill_7`. Quedaron 26 de 2.800 consultas en el día.
+- **Servicio Inbound, diciembre** (solo lectura, todas las líneas): ya no sale «—».
 
-**Lunes 21/12, en este orden:**
-1. **Encender el IVR (el usuario):** agrega `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM. Sin eso, abandono en IVR,
-   enrutamiento correcto y uso del menú salen «—».
-2. **Backfill del IVR de diciembre:** «Ejecutar ahora» del ORLANT real con `modulo: ivr` y sin mes. Son **20 consultas**
-   de `diagram_1` (del 1 al 20/12), 1 por día, con 5 s entre consultas. Va después del paso 1 y de decirle al usuario
-   el número.
-3. **Entrega del ORLANT nuevo con Jhojan.** Mostrar «Servicio Inbound» (v1.380.0–1.380.1) con la tabla de Teleacción:
-   número de llamadas, volumen informativo (conteo), tasa de transferencia (aproximada), abandono en IVR, enrutamiento
-   correcto, uso del menú, mal enrutadas «No disponible», y contención y recontacto «No aplica». Pendientes de esa sección:
-   - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. El Historial del backfill dice
-     cuántas llamadas tienen otro resultado (ni OK ni hang up), y con eso se confirma si la fórmula queda así.
+  | Indicador | Diciembre (al 20/12) |
+  |---|---|
+  | Número de llamadas | 5.301 |
+  | Volumen informativo atendido por asesor | 1.429 (de 5.113 tipificadas) |
+  | Tasa de transferencia (aprox.) | 11,0 % (564 de 5.113) |
+  | Abandono en IVR | 0,0 % (0 de 7.092): **no es real, ver abajo** |
+  | Enrutamiento correcto | 78,2 % (5.544 de 7.092) |
+  | Uso del menú | ASIGNAR CITA 3P 26,3 %, AUDÍFONOS 22,2 %, PULSE 21,2 % (17 opciones, 7.092 llamadas) |
+
+- **#1250 (v1.380.4), pendiente #4:** la cuenta «Pruebas» ya no cuenta en la Encuesta de MOBILIZE ni en Calidad de encuestas,
+  **sin borrar filas** (filtro al leer). En producción quedaba 1 fila suya (diciembre, sin respuesta en la pregunta 1); la del
+  26/10 ya no aparece con ese nombre. Antes → después: total 377 → 376, diciembre 97 → 96, asesores 6 → 5; FCR de diciembre
+  73,3 % (22 de 30) igual; agosto a noviembre y Calidad de encuestas (2 pendientes, 52 resueltas) sin cambio.
+- **#1251 (v1.381.0), pendiente #2:** botón «Wolkvox» en el ORLANT real para el administrador completo, sin «Ejecutar ahora»
+  (decisión del usuario); «Probar» rechaza `skill_7` en ORLANT, y el estado no lo ofrece en ORLANT ni en HLM. Revisado en
+  producción (solo GET): el estado de ORLANT no lista `skill_7`, el de MOBILIZE sí, y el JS servido trae el cambio.
+
+**⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
+- De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
+  **1.548 (21,8 %) traen otro valor**, que el lector no reconoce (`tipoResultado`, `server/wolkvox-ivr.js`). Ese valor no se
+  guarda (solo conteos), así que no se sabe cuál es. La opción del menú «PULSE» tiene 1.505 llamadas, muy cerca de 1.548.
+- **Para cerrarlo:** que Jhojan diga, con el reporte de Wolkvox (Detalle de llamadas de IVR), qué valor de `result` es colgar en
+  el IVR. O, con OK escrito del usuario, 1 consulta de `diagram_1` de diagnóstico que devuelva solo los valores distintos de
+  `result` y su conteo (nunca teléfonos ni IDs). Después: agregar el valor a `tipoResultado` y volver a pedir diciembre con
+  «Ejecutar ahora» (otras ~20 consultas, decirle al usuario el número antes).
+- Sigue abierta la otra pregunta: «total enrutadas» = el total que entró al IVR (hoy 7.092).
+- **Transferencias** (`agent_13`) y **contención y recontacto** siguen como estaban (ver abajo).
+
+**Martes 22/12:**
+1. Revisar en el Historial la corrida de las 7:00: la primera automática con `ivr` (1 consulta de `diagram_1`, el 21/12).
+2. Lo de Jhojan, arriba.
+
+**Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
+   - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. El backfill dejó 1.548 llamadas con
+     otro resultado (ni OK ni hang up): ver el aviso de arriba.
    - **Transferencias:** el reporte «Agentes › 13» por API sería `agent_13` (sin verificar). Hasta tener OK escrito para
      1 sondeo, sigue la aproximación por tipificación.
    - **Contención y recontacto:** «No aplica» hasta que el usuario lo confirme con Jairo e Isabel. El recontacto en
      memoria quedó apagado (`recontactoCdr: false`).
 
 **Próximos de código (pedido del usuario, 19/12; los demás puntos de la auditoría siguen en espera):**
-- **#4:** filtrar la cuenta «Pruebas» en la Encuesta de MOBILIZE, **sin borrar filas** (las 2 que hay se dejan en la base).
-- **#2:** el botón «Wolkvox» en el ORLANT real para el administrador.
+- ~~**#4:** filtrar la cuenta «Pruebas» en la Encuesta de MOBILIZE~~ — **hecho (v1.380.4, #1250, 21/12)**.
+- ~~**#2:** el botón «Wolkvox» en el ORLANT real para el administrador~~ — **hecho (v1.381.0, #1251, 21/12)**.
 
 **Sigue igual:**
 - **Malla del 21/12 y del 28/12: hecha el 18/12** (solo lectura, todas las campañas). Lo pendiente es de los líderes:
@@ -62,9 +85,9 @@ Talento humano e Inventario, (e) Administración, permisos y Wolkvox. Lo arregla
 | # | Qué pasa | Dónde | Qué hay que decidir |
 |---|---|---|---|
 | 1 | ~~Aurora › Errores: la cuenta del cliente veía los nombres de las asesoras y de quien registró~~ | **Hecho (v1.378.1, PR #1237, 18/12):** al cliente le salen «Asesor N» e «InConexión». En producción («Ver como» el cliente): mismos 9 errores, 0 nombres reales | **En espera de Edwin (usuario, 18/12):** el cliente sigue leyendo la observación de cada error (diseño de Edwin, Fase 284; desde la Fase 347 puede traer documentos). ¿Se le oculta? |
-| 2 | El botón «Wolkvox» no sale en el ORLANT real, aunque el servidor lo permite | `public/js/wolkvox-prueba.js:9-14` (una prueba exige que no salga) | ¿Se muestra al administrador? |
+| 2 | ~~El botón «Wolkvox» no sale en el ORLANT real, aunque el servidor lo permite~~ | **Hecho (v1.381.0, PR #1251, 21/12):** sale para el administrador completo, sin «Ejecutar ahora»; «Probar» sin `skill_7` | — |
 | 3 | ~~La carga masiva de Calidad acepta monitoreos con ítems sin calificar; el formulario no~~ | **Hecho (v1.380.2, 19/12):** con una plantilla que exige el monitoreo completo, la carga se rechaza entera con la fila del Excel y el ítem | — |
-| 4 | MOBILIZE, Encuesta: 1 fila de la cuenta «Pruebas» del 14/12 (API) y 1 del 26/10 (Excel) | `server/wolkvox-modulos.js` | Agregar esa cuenta al filtro y quitar las 2 filas (cambia datos) |
+| 4 | ~~MOBILIZE, Encuesta: 1 fila de la cuenta «Pruebas» del 14/12 (API) y 1 del 26/10 (Excel)~~ | **Hecho (v1.380.4, PR #1250, 21/12):** filtrada al leer (`server/encuestas.js`), sin borrar filas (decisión del usuario). Diciembre 97 → 96 | — |
 | 5 | En ORLANT y Aurora, un chat que cierra al día siguiente no entra en ningún día de la carga diaria. ORLANT: 22 a 72 por día | `server/wolkvox-modulos.js` (`correrWhatsapp`) | ¿Se repasa el día anterior en cada corrida? Son 2 consultas de `chat_1` al día |
 | 6 | HLM: de diciembre solo hay datos del 7 y desde el 10; faltan del 1 al 6, el 8 y el 9 | La consulta automática arrancó el 10/12 | ¿Se cargan a mano o con «Ejecutar ahora»? |
 | 7 | Las versiones guardadas de SURA (30 días) no tienen pantalla para restaurar | `sura_versiones` | ¿Se hace? |

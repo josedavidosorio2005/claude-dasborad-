@@ -27934,3 +27934,40 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **Pruebas:** `calidad-id-llamada-sin-letras-19dic.test.js` (6). 11 archivos de pruebas viejas usaban ID inventados con letras
   (`cm1-a`, `S-OK`, `LLAM-348`, sufijos al azar en base 36, y el ID del fixture de `monitoreos-bulk`, que no se toca: la
   prueba le pone uno de dígitos por fila): pasaron a dígitos, sin cambiar lo que revisan.
+
+## Lunes 21/12/2026: IVR de diciembre, Encuesta sin «Pruebas» (v1.380.4) y botón «Wolkvox» en ORLANT (v1.381.0)
+
+- **Sesión de producción:** Brave con un perfil aparte en el puerto 9333 (el Brave del usuario no se cerró); el usuario inició
+  sesión a mano. Toda lectura fue solo GET (las demás peticiones se bloqueaban; 0 bloqueadas).
+- **IVR del ORLANT real:** el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` después de la corrida de las 7:00 (ese día
+  ORLANT usó 6 consultas, sin IVR). «Ejecutar ahora» del mes en curso no acepta días sueltos (`desde`/`hasta` solo en meses
+  cerrados; `maxConsultas` menor que el plan no corre nada), así que el usuario eligió **una sola corrida** en vez de una
+  consulta cada 10 min. A las 08:14: 20 consultas de `diagram_1` (del 1 al 20/12), 5 s entre consultas, 106,5 s, «ok», 20 de 20
+  días con datos; 26 de 2.800 consultas del día. Ningún otro POST salió del script.
+- **Resultado del IVR (Historial):** 7.092 entradas, OK 5.544, hang up 0, otro resultado 1.548. **El abandono en IVR da 0,0 % y
+  no es real:** el lector (`tipoResultado`) solo reconoce «OK» y «hang up», y el valor de las otras 1.548 no se guarda. La opción
+  «PULSE» del menú tiene 1.505 llamadas. Pendiente de Jhojan (qué valor de `result` es colgar) o de 1 consulta de diagnóstico con
+  OK escrito (`docs/pendientes.md`).
+- **Servicio Inbound, diciembre** (pantalla, todas las líneas): 5.301 llamadas; volumen informativo 1.429 de 5.113 tipificadas;
+  transferencia 11,0 % (564); abandono en IVR 0,0 %; enrutamiento correcto 78,2 % (5.544 de 7.092); menú con 17 opciones (las
+  primeras: ASIGNAR CITA 3P 1.865, AUDÍFONOS 1.573, PULSE 1.505).
+- **#1250 (v1.380.4), pendiente #4:** la cuenta «Pruebas» se filtra al leer en la Encuesta de MOBILIZE (resumen, comentarios,
+  FCR, opciones) y en Calidad de encuestas (lista, contador, calificar, impacto de una recarga): `clausulaSinPruebas` y
+  `esCuentaPruebasEncuesta` (`server/encuestas.js`), «Prueba» o «Pruebas» sin mayúsculas ni espacios, solo MOBILIZE. No se
+  filtra al cargar: la consulta automática reemplaza el mes entero y borraría la fila (el usuario pidió no borrar).
+  - **Producción, antes → después (solo GET):** total 377 → 376; diciembre 97 → 96; asesores del filtro 6 → 5; agosto a
+    noviembre (21, 45, 113, 101) y FCR (diciembre 22 de 30, 73,3 %) iguales; Calidad de encuestas 2 pendientes y 52 resueltas,
+    igual. Solo quedaba 1 fila «Pruebas» (diciembre, sin respuesta en la pregunta 1); la del 26/10 ya no aparece con ese nombre.
+  - **Prueba:** `encuesta-sin-pruebas-21dic.test.js` (6); `fase331`, `fase195` y `fase344` en verde.
+- **#1251 (v1.381.0), pendiente #2:** el botón «Wolkvox» sale en el ORLANT real para el administrador completo, con estado,
+  «Diagnóstico de red» y «Probar». «Ejecutar ahora» oculto en ORLANT (`wvEjecutarVisible`, decisión del usuario: un clic
+  reemplazaría el Flujo del mes en curso; el servidor no cambia). «Probar» rechaza `skill_7` en ORLANT como en HLM
+  (`SIN_SKILL7`) y el estado no lo ofrece en esas dos; MOBILIZE lo conserva (A24). Tras «Probar», el estado parcial ya no
+  vuelve a mostrar «Ejecutar ahora» donde estaba oculto (antes pasaba también en el MOBILIZE real).
+  - **Prueba:** `wolkvox-boton-orlant-21dic.test.js` (4); `faseAUR1` ajustada (ORLANT ya no es «sin botón»).
+  - **Producción (solo GET):** el estado de ORLANT no lista `skill_7` (18 reportes), el de MOBILIZE sí; el JS servido trae el
+    cambio. No se vio con un clic: recargar la pestaña habría cerrado la sesión.
+- **Merges:** los dos con CI en verde, `git ls-remote` igual al `head.sha` de la API y `--match-head-commit`; deploy en verde y
+  `/api/health` 1.380.4 y después 1.381.0.
+- **Nota de proceso:** el primer commit de #1250 salió con BOM en el asunto (mensaje escrito con `Out-File -Encoding utf8` de
+  PowerShell 5.1); no se corrigió para no hacer force push.
