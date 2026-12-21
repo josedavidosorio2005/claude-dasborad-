@@ -30,6 +30,23 @@ const PREGUNTAS = [
 // empezaron la encuesta) -- la base de Mobilize desde esa fase.
 const FCR_BASES = ['total', 'respondieron', 'empezaron'];
 
+// Pendiente #4 de la auditoría (pedido del usuario, 19/12/2026): la cuenta «Pruebas» de Wolkvox no cuenta en la
+// Encuesta de MOBILIZE (resumen, comentarios, FCR, opciones y Calidad de encuestas). Se filtra SOLO AL LEER: sus filas
+// siguen en la base. No se filtra al cargar porque la consulta automática reemplaza el mes entero y eso las borraría.
+// El nombre se compara sin mayúsculas ni espacios de más (un asesor real no se llama así).
+const CAMPANAS_SIN_CUENTA_PRUEBAS = Object.freeze(['MOBILIZE']);
+const NOMBRES_CUENTA_PRUEBAS = Object.freeze(['PRUEBA', 'PRUEBAS']);
+const _SQL_NO_PRUEBAS = "upper(trim(COALESCE(agente, ''))) NOT IN (" + NOMBRES_CUENTA_PRUEBAS.map((n) => "'" + n + "'").join(', ') + ')';
+// Cláusula SQL (sin AND) para la columna `agente` de `encuestas`, o null si la campaña no filtra.
+function clausulaSinPruebas(campana) {
+  return CAMPANAS_SIN_CUENTA_PRUEBAS.includes(campana) ? _SQL_NO_PRUEBAS : null;
+}
+// Lo mismo en JS, para filas que no vienen de SQL (el impacto de una recarga).
+function esCuentaPruebasEncuesta(campana, agente) {
+  return CAMPANAS_SIN_CUENTA_PRUEBAS.includes(campana) && NOMBRES_CUENTA_PRUEBAS.includes(String(agente == null ? '' : agente).trim().toUpperCase());
+}
+const _y = (campana) => { const c = clausulaSinPruebas(campana); return c ? ' AND ' + c : ''; };
+
 function filaArrayAObjeto(arr) {
   const obj = {};
   CAMPOS_FILA.forEach((k, i) => { obj[k] = arr[i]; });
@@ -109,6 +126,8 @@ function cargarEncuestas(db, { campana, archivoNombre, cargadoPorNombre, filas, 
 function whereClausulas(q) {
   const clausulas = ['campana = @campana'];
   const params = { campana: q.campana };
+  const sinPruebas = clausulaSinPruebas(q.campana); // pendiente #4
+  if (sinPruebas) clausulas.push(sinPruebas);
   if (q.desde) { clausulas.push('fecha >= @desde'); params.desde = q.desde; }
   if (q.hasta) { clausulas.push('fecha <= @hasta'); params.hasta = q.hasta; }
   if (q.skill) { clausulas.push('skill = @skill'); params.skill = q.skill; }
@@ -124,14 +143,15 @@ function whereClausulas(q) {
 
 // Rango con datos, skills y (si el rol puede verlos) asesores.
 function encuestasOpciones(db, campana, { incluirAgentes }) {
-  const r = db.prepare('SELECT MIN(fecha) AS desde, MAX(fecha) AS hasta, COUNT(*) AS n FROM encuestas WHERE campana = ?').get(campana);
+  const y = _y(campana); // pendiente #4: sin la cuenta «Pruebas» en MOBILIZE
+  const r = db.prepare('SELECT MIN(fecha) AS desde, MAX(fecha) AS hasta, COUNT(*) AS n FROM encuestas WHERE campana = ?' + y).get(campana);
   const out = {
     total: r.n, desde: r.desde, hasta: r.hasta,
-    meses: db.prepare('SELECT DISTINCT substr(fecha,1,7) AS v FROM encuestas WHERE campana = ? ORDER BY v').all(campana).map((x) => x.v),
-    skills: db.prepare("SELECT DISTINCT skill AS v FROM encuestas WHERE campana = ? AND skill <> '' ORDER BY v").all(campana).map((x) => x.v),
+    meses: db.prepare('SELECT DISTINCT substr(fecha,1,7) AS v FROM encuestas WHERE campana = ?' + y + ' ORDER BY v').all(campana).map((x) => x.v),
+    skills: db.prepare("SELECT DISTINCT skill AS v FROM encuestas WHERE campana = ? AND skill <> ''" + y + ' ORDER BY v').all(campana).map((x) => x.v),
   };
   if (incluirAgentes) {
-    out.agentes = db.prepare("SELECT DISTINCT agente AS v FROM encuestas WHERE campana = ? AND agente <> '' ORDER BY v").all(campana).map((x) => x.v);
+    out.agentes = db.prepare("SELECT DISTINCT agente AS v FROM encuestas WHERE campana = ? AND agente <> ''" + y + ' ORDER BY v').all(campana).map((x) => x.v);
   }
   return out;
 }
@@ -179,6 +199,7 @@ function encuestasFcrPorMes(db, q) {
 }
 
 module.exports = {
+  CAMPANAS_SIN_CUENTA_PRUEBAS, clausulaSinPruebas, esCuentaPruebasEncuesta, // pendiente #4
   CAMPOS_FILA,
   filaArrayAObjeto, // Fase 344
   PREGUNTAS,
