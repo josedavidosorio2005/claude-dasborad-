@@ -57,7 +57,7 @@ test('con bases de 2026 y 2027: cada año ve solo sus meses', () => {
 
 test('encabezado: selector «Año» (oculto hasta cargar), script y Centro de cargas', () => {
   const index = fs.readFileSync(path.join(ROOT_REPO, 'public', 'index.html'), 'utf8');
-  assert.match(index, /<span class="stv-anio hidden" id="stv-anio-wrap"><label for="stv-anio">Año<\/label><select id="stv-anio" onchange="stvCambiarAnio\(this\.value\)">/);
+  assert.match(index, /<span class="stv-anio hidden" id="stv-anio-wrap"><label for="stv-anio">Año<\/label><select id="stv-anio" data-onchange="stvCambiarAnio\(this\.value\)">/);
   assert.ok(index.indexOf('js/sura-televentas-anio.js') > 0);
   const w = fs.readFileSync(path.join(ROOT_REPO, 'public', 'js', 'sura-televentas.js'), 'utf8');
   assert.match(w, /stvAnioPreparar\(_stv\.app, document\.getElementById\('stv-anio'\)/);

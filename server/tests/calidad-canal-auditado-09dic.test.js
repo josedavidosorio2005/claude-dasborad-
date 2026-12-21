@@ -98,6 +98,6 @@ test('lista de monitoreos: columna «Canal auditado» («Sin dato» en los de an
   assert.match(cal, /if\(!v\) return '<span class="cal-sin-dato">Sin dato<\/span>';/);
   assert.match(cal, /arr = cc2FiltrarCanalAuditado\(arr, canalFil\);/);
   const idx = PUB('index.html');
-  assert.match(idx, /<select id="cal-canal-sel" onchange="renderCalMonitoreosTable\(\)">[\s\S]{0,300}<option value="SIN">Sin dato \(monitoreos de antes\)<\/option>/);
+  assert.match(idx, /<select id="cal-canal-sel" data-onchange="renderCalMonitoreosTable\(\)">[\s\S]{0,300}<option value="SIN">Sin dato \(monitoreos de antes\)<\/option>/);
   assert.match(PUB('css/styles.css'), /\.cal-sin-dato\{color:var\(--c-text-muted\);font-style:italic\}/);
 });

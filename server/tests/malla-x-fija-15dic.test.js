@@ -29,5 +29,5 @@ test('la regla del celular va después de la de escritorio (gana en el celular) 
 });
 
 test('la X sigue siendo el primer hijo de la ventana de la Malla', () => {
-  assert.match(html, /<div class="modal modal-malla">\s*<button class="tk-cerrar" type="button" onclick="mallaCerrar\(\)" aria-label="Cerrar">/);
+  assert.match(html, /<div class="modal modal-malla">\s*<button class="tk-cerrar" type="button" data-onclick="mallaCerrar\(\)" aria-label="Cerrar">/);
 });

@@ -94,8 +94,8 @@ test('el auxiliar admin sigue sin ver administradores ni roles a los que no tien
 
 test('index.html: los 2 filtros, el conteo y el script antes de users.js', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /<select class="hist-filter-sel" id="user-filtro-rol" aria-label="Filtrar por rol" onchange="filterUsers\(\)">/);
-  assert.match(html, /<select class="hist-filter-sel" id="user-filtro-campana" aria-label="Filtrar por campaña o cliente" onchange="filterUsers\(\)">/);
+  assert.match(html, /<select class="hist-filter-sel" id="user-filtro-rol" aria-label="Filtrar por rol" data-onchange="filterUsers\(\)">/);
+  assert.match(html, /<select class="hist-filter-sel" id="user-filtro-campana" aria-label="Filtrar por campaña o cliente" data-onchange="filterUsers\(\)">/);
   assert.match(html, /id="users-conteo" role="status"/);
   assert.ok(html.indexOf('js/usuarios-filtro-logic.js') > -1 && html.indexOf('js/usuarios-filtro-logic.js') < html.indexOf('js/users.js'));
 });

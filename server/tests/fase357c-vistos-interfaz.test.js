@@ -38,7 +38,7 @@ test('tabla: resumen por estado, nunca/días, todo escapado', () => {
 
 test('cableado: pestaña oculta por defecto, panel, scripts, switchCalTab y Portal Asesor', () => {
   const i = leer('index.html');
-  assert.match(i, /data-ctab="vistos" id="ctab-btn-vistos" onclick="switchCalTab\('vistos'\)" style="display:none">Vistos</);
+  assert.match(i, /data-ctab="vistos" id="ctab-btn-vistos" data-onclick="switchCalTab\('vistos'\)" style="display:none">Vistos</);
   assert.match(i, /id="cpanel-vistos" class="atab-panel"/);
   assert.ok(i.indexOf('js/vistos-logic.js') < i.indexOf('js/vistos.js'));
   const c = leer('js/calidad.js');

@@ -32,6 +32,7 @@ function contexto() {
   const ctx = {
     document: { getElementById: el, addEventListener() {}, querySelectorAll: () => [] },
     esc: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
+    escArg: require('../../public/js/esc.js').escArg, // S8 (21/12/2026)
     iconoSvg: (n) => '<svg data-i="' + n + '"></svg>',
     els,
   };

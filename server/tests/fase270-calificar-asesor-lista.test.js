@@ -33,7 +33,7 @@ const USUARIOS = [
 test('Asesor: lista desplegable con los ASESOR activos de la campaña (orden alfabetico), con su id', () => {
   const ctx = cargar(USUARIOS, 'CLINICA AURORA');
   const html = ctx._cc2Campo({ k: 'asesor', etiqueta: 'Asesor' });
-  assert.match(html, /<select id="cc2-f-asesor" required onchange="_cc2AsesorElegido\(\)">/);
+  assert.match(html, /<select id="cc2-f-asesor" required data-onchange="_cc2AsesorElegido\(\)">/);
   assert.ok(!/<input type="text" id="cc2-f-asesor"/.test(html), 'ya no es texto libre');
   assert.ok(!/datalist/.test(html));
   const opciones = Array.from(html.matchAll(/<option value="([^"]*)" data-user-id="(\d+)">/g)).map((m) => [m[1], m[2]]);

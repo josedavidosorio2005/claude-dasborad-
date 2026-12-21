@@ -39,7 +39,7 @@ test('«Mi malla» está entre los diálogos con foco propio: deja de quedar ine
   global.closeModal = (id) => cerradas.push(id);
   try { mh._modalesEsc()['modal-malla-mia'](); } finally { global.closeModal = antes; }
   assert.deepEqual(cerradas, ['modal-malla-mia']);
-  assert.match(leer('index.html'), /id="cal-btn-mi-malla" onclick="mallaMiaAbrir\(\)"/, 'se abre desde dentro de Calidad');
+  assert.match(leer('index.html'), /id="cal-btn-mi-malla" data-onclick="mallaMiaAbrir\(\)"/, 'se abre desde dentro de Calidad');
 });
 
 test('el aviso de versión nueva no queda inerte («Recargar ahora» responde con una ventana abierta)', () => {

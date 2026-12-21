@@ -118,7 +118,7 @@ test('B: el festivo descansa en la puntualidad y en la semana; con horario de fe
 });
 
 test('B (pantalla): aviso de la semana, festivo del grupo (panel y calendario), panel del ADMIN y «Mi malla»; todo escapado', () => {
-  Object.assign(global, L, { esc: require('../../public/js/esc.js').esc });
+  Object.assign(global, L, { esc: require('../../public/js/esc.js').esc, escArg: require('../../public/js/esc.js').escArg /* S8 */ });
   const UI = require('../../public/js/malla.js');
   const CAL = require('../../public/js/malla-cal.js');
   assert.equal(UI.mallaFestivosSemanaTexto([]), '');
@@ -140,8 +140,8 @@ test('B (pantalla): aviso de la semana, festivo del grupo (panel y calendario), 
     { fecha: '2031-12-25', nombre: 'Navidad', origen: 'ley', quitado: true },
     { fecha: '2031-03-05', nombre: 'Inventado', origen: 'manual', quitado: false }] });
   assert.ok(!panel.includes('<b>Nuevo'));
-  assert.match(panel, /mallaFestivoQuitar\('2031-01-01'\)/);
-  assert.match(panel, /<s>[^<]*Navidad<\/s>[\s\S]*mallaFestivoPoner\('2031-12-25'\)/);
+  assert.match(panel, /mallaFestivoQuitar\(&quot;2031-01-01&quot;\)/);
+  assert.match(panel, /<s>[^<]*Navidad<\/s>[\s\S]*mallaFestivoPoner\(&quot;2031-12-25&quot;\)/);
   assert.match(panel, /Inventado \(agregado\)/);
   assert.ok(!/mallaFestivoQuitar|<form/.test(UI.mallaFestivosHtml({ anio: 2031, puedeAdministrar: false, festivos: [{ fecha: '2031-01-01', nombre: 'Año Nuevo', origen: 'ley', quitado: false }] })));
   const mia = UI.mallaMiaHtml({ semanas: [{ semana: S, turno: { grupo: 'G', horario: { 1: HOR[1], 3: null }, festivos: { 3: 'Festivo <i>x</i>' } } }] });

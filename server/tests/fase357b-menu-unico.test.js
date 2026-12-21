@@ -48,7 +48,7 @@ test('cableado: entrada por dashPantallaDeEntrada, «Inicio» en el panel y en e
   assert.match(s, /var pantalla = dashPantallaDeEntrada\(currentUser\.rol, false\);/);
   assert.match(s, /var nombreEntrada = currentUser \? currentUser\.nombre : 'Administrador';/);
   const i = leer('index.html');
-  assert.match(i, /id="menu-inicio" role="button" tabindex="0" onclick="enterUserDashboard\(\)"/);
-  assert.match(i, /id="supervisor-menu-inicio" role="button" tabindex="0" onclick="enterUserDashboard\(\)"/);
+  assert.match(i, /id="menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard\(\)"/);
+  assert.match(i, /id="supervisor-menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard\(\)"/);
   assert.match(leer('js/dashboards-core.js'), /dashTarjetasEntrada\(rolActual, isFullAdmin\(\), puedeCargar, sinTickets\)/); // Fase STA: + sinTickets
 });

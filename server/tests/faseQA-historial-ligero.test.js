@@ -121,9 +121,9 @@ test('interfaz: al iniciar sesión solo se pide el total; las filas, al abrir la
   assert.match(ui, /if\(sec==='hist'\)\{ loadHist\(\)\.then\(function\(\)\{ renderHist\(\); \}\); \}/);
   assert.match(ui, /stat-hist'\)\.textContent=historialTotal==null\?'-'/);
   const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
-  assert.match(html, /id="hist-filter" aria-label="Filtrar por tipo de evento" onchange="filterHistServidor\(\)"/);
-  assert.match(html, /<label class="hist-fecha">Desde <input type="date" class="hist-filter-sel" id="hist-desde" onchange="filterHistServidor\(\)"><\/label>/);
-  assert.match(html, /<label class="hist-fecha">Hasta <input type="date" class="hist-filter-sel" id="hist-hasta" onchange="filterHistServidor\(\)"><\/label>/);
+  assert.match(html, /id="hist-filter" aria-label="Filtrar por tipo de evento" data-onchange="filterHistServidor\(\)"/);
+  assert.match(html, /<label class="hist-fecha">Desde <input type="date" class="hist-filter-sel" id="hist-desde" data-onchange="filterHistServidor\(\)"><\/label>/);
+  assert.match(html, /<label class="hist-fecha">Hasta <input type="date" class="hist-filter-sel" id="hist-hasta" data-onchange="filterHistServidor\(\)"><\/label>/);
   assert.match(html, /<div class="hist-aviso hidden" id="hist-aviso" role="status"><\/div>/);
 });
 

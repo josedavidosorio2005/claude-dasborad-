@@ -96,7 +96,7 @@ test('_gdPintarMeses: una casilla por mes (del mas nuevo al mas viejo), marca lo
   ctx._gdPintarMeses();
   const lista = el['gd-meses-lista'].innerHTML;
   assert.deepEqual([...lista.matchAll(/value="([\d-]+)"/g)].map((m) => m[1]), ['2026-10', '2026-09', '2026-08']);
-  assert.match(lista, /value="2026-09" checked onchange="onGdMesesChange\(\)"> Septiembre 2026/);
+  assert.match(lista, /value="2026-09" checked data-onchange="onGdMesesChange\(\)"> Septiembre 2026/);
   assert.deepEqual(ctx._gd.mesesSel, ['2026-09'], 'el mes que ya no existe se descarta');
   assert.equal(el['gd-meses-btn'].textContent, 'Sep 2026');
   assert.equal(el['gd-meses-wrap'].activo, true);

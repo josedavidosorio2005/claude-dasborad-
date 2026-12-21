@@ -28,7 +28,7 @@ test('nota: cuantos vienen de encuestas y que por ahora cuentan en los promedios
 test('cableado: filtro oculto por defecto, marca "Encuesta" en la fila, y solo la lista usa el filtro', () => {
   const html = PUB('index.html');
   assert.ok(html.includes('<div class="cal-origen-fil" id="cal-origen-fil" hidden>'));
-  assert.ok(html.includes('<select id="cal-origen-sel" onchange="renderCalMonitoreosTable()">'));
+  assert.ok(html.includes('<select id="cal-origen-sel" data-onchange="renderCalMonitoreosTable()">'));
   const cal = PUB('js/calidad.js');
   assert.ok(cal.includes("(m.origen==='encuesta'?' <span class=\"cen-marca\""));
   // El filtro vive SOLO en renderCalMonitoreosTable: las tarjetas y el resumen no lo usan.

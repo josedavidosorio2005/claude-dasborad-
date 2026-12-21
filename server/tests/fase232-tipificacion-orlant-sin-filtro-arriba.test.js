@@ -68,7 +68,7 @@ test('ORLANT: sin la fila de arriba (Mes, Desde, Hasta, Línea, Aplicar filtros)
   for (const fuera of ['tipif-f-mes-0"', 'tipif-f-desde-0"', 'tipif-f-hasta-0"', 'tipif-f-linea-0"', 'Aplicar filtros', 'Con una línea', 'tipif-linea-nota', 'Línea de salida']) {
     assert.ok(!html.includes(fuera), 'no debe estar: ' + fuera);
   }
-  assert.match(html, /<div class="aurora-card-title tipif-cabecera">Tipificación<button type="button" class="btn-sm" onclick="tipifAbrirClasificacion\(0\)">Clasificación de asesores<\/button><\/div>/);
+  assert.match(html, /<div class="aurora-card-title tipif-cabecera">Tipificación<button type="button" class="btn-sm" data-onclick="tipifAbrirClasificacion\(0\)">Clasificación de asesores<\/button><\/div>/);
   // cada mitad: Agente, Skill/Cola, Entrada o salida, Línea y Aplicar
   for (const canal of ['LLAMADAS', 'WHATSAPP']) {
     for (const id of ['agente', 'skill', 'tipo']) assert.ok(html.includes(`id="tipif-f-${id}-0-${canal}"`), canal + ' ' + id);

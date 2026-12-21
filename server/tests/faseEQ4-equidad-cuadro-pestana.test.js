@@ -18,7 +18,7 @@ before(async () => { admin = await tokenFor('admin', MASTER_PASSWORD); });
 
 test('el cuadro: un botón con el título «Equidad profesionales» que abre la vista; dice las bases y cuántas citas hay', () => {
   const h = E.equidadCuadroHtml({ total: 1234, meses: ['2026-10', '2026-11'], grupos: [{ nombre: 'Pólizas' }, { nombre: 'Medicina prepagada' }, { nombre: 'Particulares' }] });
-  assert.match(h, /^<button type="button" class="aurora-card eq-cuadro" onclick="openOrlantEquidad\(\)"/);
+  assert.match(h, /^<button type="button" class="aurora-card eq-cuadro" data-onclick="openOrlantEquidad\(\)"/);
   assert.match(h, /<span class="aurora-card-title eq-cuadro-titulo">Equidad profesionales<\/span>/);
   assert.match(h, /Citas por profesional, por mes: Pólizas, Medicina prepagada, Particulares/);
   assert.match(h, /1\.234 citas cargadas · 2 meses/);
