@@ -33,8 +33,8 @@ function corridaEnCurso(res) {
 
 // Valida quien pide y para que campaña. Devuelve la operacion, o responde y devuelve null.
 // Campañas reales con panel de Wolkvox pero sin consulta automática todavía (docs/plan-campanas-api.md): estado, «Diagnóstico
-// de red» y «Probar» (solo nombres de campos y de skills). Infondo, OK del usuario del 21/12/2026.
-const SOLO_PANEL = Object.freeze(['INFONDO']);
+// de red» y «Probar» (solo nombres de campos y de skills). Infondo y Bivett, OK del usuario del 21/12/2026.
+const SOLO_PANEL = Object.freeze(['INFONDO', 'CLINICA BIVETT']);
 function operacionPermitida(req, res, campana) {
   if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return null; }
   const op = typeof campana === 'string' ? wv.operacionDeCampana(campana) : null;
@@ -61,8 +61,8 @@ function ayerColombia(ahora) {
 }
 
 // Operaciones donde «Probar» nunca pide skill_7 (y la lista no lo ofrece): HLM (09/12/2026) y ORLANT (N12/N15; pendiente #2);
-// Infondo (21/12/2026).
-const SIN_SKILL7 = Object.freeze({ HLM: 'Hospital La María', ORLANT: 'ORLANT', INFONDO: 'Infondo' });
+// Infondo y Bivett (21/12/2026).
+const SIN_SKILL7 = Object.freeze({ HLM: 'Hospital La María', ORLANT: 'ORLANT', INFONDO: 'Infondo', BIVETT: 'Clínica Bivett' });
 function reportesDe(op) {
   if (!Object.prototype.hasOwnProperty.call(SIN_SKILL7, op)) return wv.REPORTES;
   const out = Object.assign({}, wv.REPORTES);

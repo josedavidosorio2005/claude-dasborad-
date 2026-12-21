@@ -12,8 +12,8 @@ function wvPruebaVisible(cliente) {
   // HLM real (09/12/2026): + las dos sedes de Hospital La María (estado, «Probar», «Diagnóstico de red» y «Ejecutar ahora»).
   // Pendiente #2 (OK del usuario, 21/12/2026): + el ORLANT real (estado, «Probar» sin skill_7 y «Diagnóstico de red»; sin
   // «Ejecutar ahora», ver wvEjecutarVisible).
-  // Infondo (OK del usuario, 21/12/2026): solo estado, «Probar» y «Diagnóstico de red».
-  return !!(admin && (interno || cliente === 'INFONDO' || cliente === 'MOBILIZE' || cliente === 'ORLANT' || cliente === 'CLINICA AURORA' || cliente === 'HOSPITAL LA MARIA - CASTILLA' || cliente === 'HOSPITAL LA MARIA - SEDE 33')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
+  // Infondo y Bivett (OK del usuario, 21/12/2026): solo estado, «Probar» y «Diagnóstico de red».
+  return !!(admin && (interno || cliente === 'INFONDO' || cliente === 'CLINICA BIVETT' || cliente === 'MOBILIZE' || cliente === 'ORLANT' || cliente === 'CLINICA AURORA' || cliente === 'HOSPITAL LA MARIA - CASTILLA' || cliente === 'HOSPITAL LA MARIA - SEDE 33')); // Fase W10: + el MOBILIZE real // Fase AUR1: + la Aurora real (sus agentes de Inconexión)
 }
 
 // Fase W10 (26/11/2026): «Última consulta automática» del destino de la campaña. Puro (se prueba

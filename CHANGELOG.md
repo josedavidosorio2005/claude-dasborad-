@@ -9,7 +9,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## 1.388.0 — 21/12/2026
 
-- **Infondo:** el administrador ya puede revisar la conexión con Wolkvox desde el botón «Wolkvox» de su tablero (estado, prueba y
+- **Infondo y Clínica Bivett:** el administrador ya puede revisar la conexión con Wolkvox desde el botón «Wolkvox» de su tablero (estado, prueba y
   diagnóstico de red). Todavía no se guarda ningún dato ni cambia nada para los demás usuarios.
 
 ## 1.387.0 — 21/12/2026

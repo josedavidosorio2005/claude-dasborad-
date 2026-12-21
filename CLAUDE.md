@@ -584,11 +584,12 @@ asumir en qué quedó una fase anterior.
     de la consulta automática no cambia (ORLANT desde agosto, Aurora desde diciembre).
   - **Junio de 2026 de ORLANT no entra:** Wolkvox lo rechaza («Validate dates entered», sondeo del 14/12). Otro mes,
     módulo o cliente = autorización nueva por escrito.
-- **Excepción escrita (usuario, 21/12/2026, Infondo, primera conexión; plan en `docs/plan-campanas-api.md`):** operación
-  `INFONDO`, servidor `wv0016`. El usuario ya creó en SSM `WOLKVOX_INFONDO_TOKEN`, `WOLKVOX_INFONDO_SERVIDOR` y
-  `WOLKVOX_INFONDO_REAL_ACTIVO=0`. Autorizado: «Diagnóstico de red» (0 consultas) y **UN «Probar» de `skill_1`** para ver
-  sus skills. **Nunca `skill_7`.** Infondo tiene solo el panel: sin destino, ni el programador ni «Ejecutar ahora» la
-  consultan, y no se guarda nada. Guardar datos, encenderla u otra consulta = autorización nueva por escrito.
+- **Excepción escrita (usuario, 21/12/2026, Infondo y Clínica Bivett, primera conexión; plan en
+  `docs/plan-campanas-api.md`):** operaciones `INFONDO` (`wv0016`) y `BIVETT` (`wv0010`). El usuario ya creó en SSM
+  `WOLKVOX_<OP>_TOKEN`, `WOLKVOX_<OP>_SERVIDOR` y `WOLKVOX_<OP>_REAL_ACTIVO=0`. Autorizado en cada una: «Diagnóstico de
+  red» (0 consultas) y **UN «Probar» de `skill_1`** para ver sus skills. **Nunca `skill_7`.** Tienen solo el panel: sin
+  destino, ni el programador ni «Ejecutar ahora» las consultan, y no se guarda nada. Guardar datos, encenderlas u otra
+  consulta = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

@@ -65,9 +65,9 @@ const REPORTES = {
 // HLM real (09/12/2026): las dos sedes de Hospital La María, operación HLM (WOLKVOX_HLM_TOKEN / WOLKVOX_HLM_SERVIDOR).
 const OPERACION_DE_CAMPANA = Object.freeze({ MOBILIZE: 'MOBILIZE', 'ORLANT PRUEBAS API': 'ORLANT', 'CLINICA AURORA PRUEBAS API': 'AURORA', ORLANT: 'ORLANT', 'CLINICA AURORA': 'AURORA',
   'HOSPITAL LA MARIA - CASTILLA': 'HLM', 'HOSPITAL LA MARIA - SEDE 33': 'HLM',
-  // Infondo (OK del usuario, 21/12/2026): solo el panel (estado, «Diagnóstico de red» y «Probar»); no tiene destino en
-  // wolkvox-destinos.js, así que ni el programador ni «Ejecutar ahora» la consultan y nada se guarda.
-  INFONDO: 'INFONDO' });
+  // Infondo y Bivett (OK del usuario, 21/12/2026): solo el panel (estado, «Diagnóstico de red» y «Probar»); sin destino en
+  // wolkvox-destinos.js, así que ni el programador ni «Ejecutar ahora» las consultan y nada se guarda.
+  INFONDO: 'INFONDO', 'CLINICA BIVETT': 'BIVETT' });
 
 class WolkvoxError extends Error {
   constructor(codigo, mensaje, httpStatus, causa) {
