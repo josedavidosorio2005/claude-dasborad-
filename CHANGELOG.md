@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.389.0 — 21/12/2026
+
+- **WhatsApp de los domingos (ORLANT y Aurora):** los mensajes que llegan un día sin llamadas ya se guardan. Antes, los domingos de
+  diciembre quedaban en cero y el abandono salía un poco más bajo de lo real.
+- **Encabezado de los tableros:** si la consulta automática se hizo bien pero no había datos nuevos (por ejemplo, un domingo), ahora lo
+  dice: «Consultado: 21/12 07:01, sin datos nuevos».
+
 ## 1.388.1 — 21/12/2026
 
 - **ORLANT nuevo:** el tablero quedó preparado por dentro para servir también a otras campañas. No cambia nada a la vista en ORLANT ni en

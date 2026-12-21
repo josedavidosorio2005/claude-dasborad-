@@ -21,6 +21,7 @@
 'use strict';
 
 const { firmaDatos } = require('./cache-opciones');
+const { selloCorridas } = require('./ultima-actualizacion');
 
 // Rutas de datos (relativas a /api). No entran: opciones (tienen su cache),
 // cargas, plantillas, metas, monitoreos, umbrales ni nada de administracion.
@@ -92,7 +93,8 @@ function crearCacheDatos(db, { actorDeLaPeticion, maxBytesTotal = topeTotal() })
       vaciar();
       firma = actual;
     }
-    const clave = claveDe(req.path, req.query, actor);
+    // 21/12/2026: «Consultado: … sin datos nuevos» cambia con una corrida que no toca los datos: va en la clave.
+    const clave = claveDe(req.path, req.query, actor) + (req.path === '/dashboard/ultima-actualizacion' ? selloCorridas(db) : '');
     const guardada = entradas.get(clave);
     if (guardada !== undefined) {
       // Mismo encabezado que pone routes/calidad.js a todo /calidad.

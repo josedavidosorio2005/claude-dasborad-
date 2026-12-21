@@ -81,11 +81,48 @@ function obtenerUltimaActualizacion(db, cliente) {
     if (fecha && (!masReciente || fecha > masReciente)) masReciente = fecha;
   }
   if (!masReciente) return { fechaColombia: null };
-  return { fechaColombia: fechaLimitesAhoraColombiaStr(masReciente) };
+  const out = { fechaColombia: fechaLimitesAhoraColombiaStr(masReciente) };
+  const consulta = consultaSinDatosNuevos(db, cliente, masReciente);
+  if (consulta) out.consultado = fechaLimitesAhoraColombiaStr(consulta);
+  return out;
+}
+
+// 21/12/2026 (OK del usuario): el lunes ORLANT decía «Última actualización: 20/12 07:01» y parecía que la corrida de las
+// 7:00 no se había hecho. Sí se hizo, pero pidió un domingo sin llamadas. Si la ÚLTIMA corrida programada de la campaña
+// terminó bien, consultó y no trajo nada (la última carga es anterior a su inicio), devuelve cuándo terminó. Con un
+// error, una corrida a medias o datos nuevos: null (nunca se tapa una falla). «Ejecutar ahora» no cuenta.
+function consultaSinDatosNuevos(db, cliente, ultimaCarga) {
+  let filas;
+  try {
+    filas = db.prepare("SELECT franja, inicio, fin, estado, consultas FROM wolkvox_auto_corridas WHERE franja GLOB '20[0-9][0-9]-*' ORDER BY franja DESC LIMIT 400").all();
+  } catch (e) {
+    return null; // la tabla se crea con la primera corrida
+  }
+  const { campanaDeFranja } = require('./wolkvox-auto'); // perezoso: solo si hay corridas
+  const suyas = filas.filter((f) => campanaDeFranja(f.franja) === cliente);
+  if (!suyas.length) return null;
+  const hora = suyas[0].franja.slice(0, 13); // 'AAAA-MM-DD HH'
+  const corrida = suyas.filter((f) => f.franja.slice(0, 13) === hora);
+  if (corrida.some((f) => f.estado !== 'ok' || !f.fin) || !corrida.some((f) => f.consultas > 0)) return null;
+  const inicio = Math.min(...corrida.map((f) => Date.parse(f.inicio)));
+  const fin = Math.max(...corrida.map((f) => Date.parse(f.fin)));
+  // createdAt va en segundos: una carga del mismo segundo del inicio es de la corrida.
+  if (!Number.isFinite(inicio) || !Number.isFinite(fin) || ultimaCarga.getTime() >= Math.floor(inicio / 1000) * 1000) return null;
+  return new Date(fin);
+}
+// Sello para la caché (cache-datos.js): una corrida sin datos nuevos no cambia datos_version, pero sí este texto.
+function selloCorridas(db) {
+  try {
+    const r = db.prepare('SELECT COUNT(*) AS n, MAX(fin) AS f FROM wolkvox_auto_corridas').get();
+    return r.n + '|' + (r.f || '');
+  } catch (e) {
+    return '';
+  }
 }
 
 module.exports = {
   FUENTES,
   parseFechaProcesoComoUtc,
   obtenerUltimaActualizacion,
+  selloCorridas,
 };

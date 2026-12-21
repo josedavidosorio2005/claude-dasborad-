@@ -862,6 +862,19 @@ function hojaWhatsapp(data, mapaSkills) {
   }));
   return { trafico, tiempos, salida, sinFecha, sinTiempo };
 }
+// 21/12/2026 (OK del usuario): Aurora, un día en que chat_1 no trae chats de entrada (domingo sin asesores) pero skill_1 sí
+// vio WhatsApp: esas filas día-cola (recibidos, contestados, abandonadas y ATA, de skill_1) entran al Tráfico, como ya
+// hacía AU17 cuando chat_1 traía algo. Devuelve cuántas escribió.
+function _traficoSoloSkill1(opts, dest, mes, rango, archivo, partes, res) {
+  if (!dest.filtros || !dest.filtros.waSkills || opts.backfill || opts.huecoReal) return 0;
+  const filas = [];
+  require('./wolkvox-wa-skill1').completarTrafico(opts.db, opts.campana, mes, filas, rango);
+  if (!filas.length) return 0;
+  require('./trafico-whatsapp').cargarTraficoWhatsapp(opts.db, { campana: opts.campana, archivoNombre: archivo, cargadoPorNombre: QUIEN, filas });
+  res.meses.push({ mes, filas: filas.length, tiempos: 0 });
+  partes.push(mes + ': sin chats de entrada en chat_1; ' + filas.length + ' filas día-cola de skill_1 (' + filas.reduce((a, t) => a + t.totalWhatsapp, 0) + ' recibidos), con respaldo');
+  return filas.length;
+}
 async function correrWhatsapp(opts, partes, res) {
   const { cargarTraficoWhatsapp } = require('./trafico-whatsapp');
   const { cargarWhatsappTiempos } = require('./whatsapp-tiempos');
@@ -879,6 +892,7 @@ async function correrWhatsapp(opts, partes, res) {
     const rg = _auto().rangoEscritura(entrada); // Fase N12
     res.consultas++;
     let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
+    if (!data.length && _traficoSoloSkill1(opts, dest, mes, entrada.desde ? rg : null, ARCHIVO, partes, res)) continue;
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
     // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR WhatsApp de la Aurora real con esta MISMA descarga de
     // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
@@ -924,6 +938,7 @@ async function correrWhatsapp(opts, partes, res) {
       const dentro = (f) => String(f).slice(0, 10) >= rg.desde && String(f).slice(0, 10) <= rg.hasta;
       h.trafico = h.trafico.filter((t) => dentro(t.fechaInicio)); h.tiempos = h.tiempos.filter((t) => dentro(t[1]));
     }
+    if (!h.trafico.length && _traficoSoloSkill1(opts, dest, mes, entrada.desde ? rg : null, ARCHIVO, partes, res)) continue;
     if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue; // Backfill (14/12/2026)
     let wT = { insertadas: 0, borradas: 0 }, wTi = { insertadas: 0, borradas: 0 }, wTip = null;

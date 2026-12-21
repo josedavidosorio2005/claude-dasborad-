@@ -517,11 +517,27 @@ async function _correrUnaVez(opts, ctx) {
       for (let i = filas.length - 1; i >= 0; i--) if (!mapeadas.has(filas[i].skillName)) filas.splice(i, 1);
       sinMapeo = antes - filas.length;
     }
+    // 21/12/2026 (OK del usuario): el WhatsApp de skill_1 se guarda aunque el día no tenga llamadas. Antes la corrida salía
+    // en «sin filas con llamadas» y el WhatsApp de los domingos se perdía (ORLANT, 6, 13 y 20/12). HLM: sin colas, nada.
+    const guardarWa = () => {
+      if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
+        const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa, entrada.desde ? rangoEscritura(entrada) : null);
+        partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
+      }
+      if (traficoWa && traficoWa.length) { // Fase N15: Tráfico de WhatsApp de ORLANT (reemplaza solo los días que trae)
+        const wt = require('./trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: CAMPANA, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: traficoWa });
+        partes.push(mes + ': Tráfico de WhatsApp: ' + traficoWa.length + ' filas día-cola (' + traficoWa.reduce((a, t) => a + t.totalWhatsapp, 0) + ' recibidos), con respaldo' + (wt && wt.borradas ? ', reemplazó ' + wt.borradas : ''));
+      }
+      // Fase N15: el «resumen» de ORLANT sigue al Tráfico (como en la carga manual).
+      if (CAMPANA === 'ORLANT') require('./resumen-orlant-trafico').recalcularResumenOrlantDesdeTrafico(db, mes);
+    };
     const v = ing.validarCuerpo({ reporte: 'flujo', mes, filas });
     if (v.error) {
+      const soloWa = !filas.length && !opts.huecoReal && !opts.backfill && !!((filasWa && filasWa.length) || (traficoWa && traficoWa.length)); // 21/12
       res.meses.push({ mes, estado: filas.length ? 'invalido' : 'sin_filas' });
-      partes.push(mes + ': ' + (filas.length ? 'no pasó la validación (' + v.error + ')' : 'Wolkvox no trajo filas con llamadas' + (sinLlamadas ? ' (' + sinLlamadas + ' en cero)' : '') + (sinMapeo ? ' de skills mapeadas (' + sinMapeo + ' filas de skills sin mapear fuera)' : '')) + ', mes sin cambios');
+      partes.push(mes + ': ' + (filas.length ? 'no pasó la validación (' + v.error + ')' : 'Wolkvox no trajo filas con llamadas' + (sinLlamadas ? ' (' + sinLlamadas + ' en cero)' : '') + (sinMapeo ? ' de skills mapeadas (' + sinMapeo + ' filas de skills sin mapear fuera)' : '')) + ', ' + (soloWa ? 'Flujo' : 'mes') + ' sin cambios');
       if (filas.length) res.estado = 'error';
+      else if (soloWa) guardarWa();
       continue;
     }
     // Fase A30: en un hueco, se vuelve a mirar JUSTO antes de escribir (sin await de por medio): si
@@ -541,16 +557,7 @@ async function _correrUnaVez(opts, ctx) {
     const w = ing.reemplazarMesFlujo(db, Object.assign({ mes, filas: v.filas, cargadoPorNombre: QUIEN, archivoNombre: ARCHIVO, conservar: CONSERVAR, campana: CAMPANA }, entrada.desde ? rangoEscritura(entrada) : {}, (soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo) ? { soloSkill: soloSkillHlm || dest.skillFlujo || dest.soloSkillFlujo } : {})); // Fase AU16: + réplica de Aurora; HLM: solo su sede
     // Backfill: el WhatsApp de skill_1 completa el Tráfico de WhatsApp; con Tráfico cargado a mano, no se toca.
     if (filasWa && opts.backfill && D.filasEnBackfill(db, dest, mes, 'whatsapp', { soloManual: true })) { filasWa = null; partes.push(mes + ': WhatsApp de skill_1 sin guardar (el Tráfico de WhatsApp tiene carga manual)'); }
-    if (filasWa) { // Fase AU5: abandonadas y ATA del WhatsApp (solo esos dos números), y completa el Tráfico ya cargado
-      const g = require('./wolkvox-wa-skill1').guardarDelFlujo(db, CAMPANA, mes, filasWa, entrada.desde ? rangoEscritura(entrada) : null);
-      partes.push(mes + ': WhatsApp de skill_1: ' + g.guardadas + ' filas día-skill (abandonadas y ATA), ' + g.actualizadas + ' filas de Tráfico de WhatsApp completadas');
-    }
-    if (traficoWa && traficoWa.length) { // Fase N15: Tráfico de WhatsApp de ORLANT (reemplaza solo los días que trae)
-      const wt = require('./trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: CAMPANA, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: traficoWa });
-      partes.push(mes + ': Tráfico de WhatsApp: ' + traficoWa.length + ' filas día-cola (' + traficoWa.reduce((a, t) => a + t.totalWhatsapp, 0) + ' recibidos), con respaldo' + (wt && wt.borradas ? ', reemplazó ' + wt.borradas : ''));
-    }
-    // Fase N15: el «resumen» de ORLANT sigue al Tráfico (como en la carga manual).
-    if (CAMPANA === 'ORLANT') require('./resumen-orlant-trafico').recalcularResumenOrlantDesdeTrafico(db, mes);
+    guardarWa();
     res.meses.push({ mes, estado: 'ok', dias: dias.length, sinLlamadas, filas: w.filas, skills: w.skills, reemplazadas: w.reemplazadas, conservados: w.conservados });
     partes.push(mes + ': ' + (entrada.desde ? 'día ' + entrada.desde + ', ' : dias.length + ' días, ') + w.filas + ' filas, ' + w.skills + ' skills, reemplazó ' + w.reemplazadas +
       (w.conservados ? ', ' + w.conservados + ' AHT/espera del archivo' : '') + (omitidas ? ', ' + omitidas + ' filas de total omitidas' : '') + (sinLlamadas ? ', ' + sinLlamadas + ' filas sin llamadas descartadas' : '') + (sinMapeo ? ', ' + sinMapeo + ' filas de skills sin mapear fuera' : '') + ', con respaldo');
