@@ -594,8 +594,11 @@ asumir en qué quedó una fase anterior.
   `infondo_real` (skill 4157) y `bivett_real` (skill 4343; la 4398 «PRUEBA» fuera), con las reglas de HLM: 7:00 con el día
   anterior, 5 s entre consultas, al primer 403 se para, respaldo, solo la entrada de su skill, datos sensibles descartados
   en memoria, desde diciembre de 2026, sin WhatsApp y nunca `skill_7`. Interruptores `WOLKVOX_<OP>_REAL_ACTIVO` y listas
-  `WOLKVOX_<OP>_REAL_MODULOS` en SSM, solo el usuario. ⛔ Encenderlas, «Ejecutar ahora» o la prueba de un día siguen
-  necesitando OK escrito.
+  `WOLKVOX_<OP>_REAL_MODULOS` en SSM, solo el usuario.
+  **Encendidas por el usuario el 21/12/2026** (prueba del 18/12 comparada con Wolkvox; diciembre 1–20 cargado con su OK).
+  **Histórico (pedido del usuario, 21/12/2026; cargarlo, con su OK escrito):** julio a noviembre de 2026, `flujo` y `cdr`, en la lista
+  cerrada `BACKFILL` (`server/wolkvox-destinos.js`), con las reglas del backfill del 14/12: solo meses vacíos, respaldo, 5 s
+  entre consultas, al primer 403 se para, nunca `skill_7`. Otro mes, módulo o dato = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
