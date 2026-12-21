@@ -1,6 +1,6 @@
-// infondo-panel-21dic.test.js — Infondo y Clínica Bivett, primera conexión (OK del usuario, 21/12/2026): solo el panel de Wolkvox (estado,
-// «Diagnóstico de red» y «Probar», nunca skill_7). Sin destino: no hay consulta automática ni «Ejecutar ahora», y «Probar» no
-// guarda ningún dato. Wolkvox y la red son FALSOS: nada sale de aquí.
+// wolkvox-solo-panel-21dic.test.js — Infondo y Clínica Bivett, primera conexión (OK del usuario, 21/12/2026): el panel de Wolkvox (estado,
+// «Diagnóstico de red» y «Probar», nunca skill_7), que no guarda nada. Su carga automática, apagada, está en infondo-bivett-carga-21dic.
+// Wolkvox y la red son FALSOS: nada sale de aquí.
 'use strict';
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,19 +16,20 @@ const H = (t) => ({ Authorization: 'Bearer ' + t });
 after(() => { delete app.locals.wolkvoxFetch; delete app.locals.wolkvoxRed; });
 
 for (const [C, OP, NOMBRE] of [['INFONDO', 'INFONDO', 'Infondo'], ['CLINICA BIVETT', 'BIVETT', 'Clínica Bivett']]) {
-test(C + ': operación propia y ningún destino (ni programador ni «Ejecutar ahora»)', () => {
+test(C + ': operación propia y un solo destino, el suyo', () => {
   assert.equal(wv.operacionDeCampana(C), OP);
-  assert.equal(D.destinoAuto(C), null);
-  for (const d of Object.values(D.DESTINOS)) assert.notEqual(d.operacion, OP);
+  assert.deepEqual(Object.values(D.DESTINOS).filter((d) => d.operacion === OP).map((d) => d.campana), [C]);
+  assert.equal(D.destinoAuto(C).operacion, OP);
 });
 
-test(C + ' · estado: configurado, sin consulta automática y sin skill_7; el token no sale', async () => {
+test(C + ' · estado: configurado, consulta automática apagada y sin skill_7; el token no sale', async () => {
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const e = await request(app).get('/api/wolkvox/estado').query({ campana: C }).set(H(admin));
   assert.equal(e.status, 200, JSON.stringify(e.body));
   assert.equal(e.body.configurado, true);
-  assert.equal(e.body.autoDisponible, false);
-  assert.equal(e.body.auto, null);
+  assert.equal(e.body.autoDisponible, true);
+  assert.equal(e.body.auto.interruptor, 'WOLKVOX_' + OP + '_REAL_ACTIVO');
+  assert.equal(e.body.auto.activoAlArrancar, false, 'apagada');
   assert.equal(e.body.agentesDisponible, false);
   assert.ok(e.body.reportes.includes('skill_1') && !e.body.reportes.includes('skill_7'));
   assert.ok(!/token-falso|wv999/.test(e.text));
@@ -64,7 +65,8 @@ test(C + ' · «Probar»: skill_7 rechazado sin consultar; skill_1 hace UNA cons
   assert.ok(JSON.stringify(p.body).includes('111 · LINEA PRUEBA'));
   assert.deepEqual(contar(), antes);
   const ej = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: C });
-  assert.ok(ej.status >= 400, 'sin «Ejecutar ahora»');
+  assert.equal(ej.status, 409, 'apagada: «Ejecutar ahora» no consulta');
+  assert.equal(ej.body.codigo, 'apagada');
   assert.equal(urls.length, 1);
 });
 

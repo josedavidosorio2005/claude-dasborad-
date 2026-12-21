@@ -253,6 +253,11 @@ salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12
 | Infondo | 4157 · LINEA DE ENTRADA | `flujo,cdr` |
 | Clínica Bivett | 4343 · LINEA DE ENTRADA y 4398 · PRUEBA (fuera) | `flujo,cdr` |
 
+**Carga lista y apagada (v1.390.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM (pasos 2 y 3 para estas dos). Falta: el
+usuario crea `*_REAL_MODULOS=flujo,cdr`, prueba de un día contra el reporte de Wolkvox, encender y diciembre con «Ejecutar ahora» (hasta el
+20/12, 23 consultas por campaña: 20 de `skill_1` y 3 de `cdr_1`). Los datos no se ven hasta que tengan su tablero (ficha en `ON_CAMPANAS`:
+indicadores y metas de Edwin). La salida queda fuera hasta que Edwin confirme si estas operaciones hacen llamadas de salida.
+
 Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
 
 | Paso | Qué | Necesita |

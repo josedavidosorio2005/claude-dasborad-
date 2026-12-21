@@ -590,6 +590,12 @@ asumir en qué quedó una fase anterior.
   red» (0 consultas) y **UN «Probar» de `skill_1`** para ver sus skills. **Nunca `skill_7`.** Tienen solo el panel: sin
   destino, ni el programador ni «Ejecutar ahora» las consultan, y no se guarda nada. Guardar datos, encenderlas u otra
   consulta = autorización nueva por escrito.
+  **Código de la carga listo y APAGADO (v1.390.0; módulos `flujo,cdr` acordados por el usuario el 21/12/2026):** destinos
+  `infondo_real` (skill 4157) y `bivett_real` (skill 4343; la 4398 «PRUEBA» fuera), con las reglas de HLM: 7:00 con el día
+  anterior, 5 s entre consultas, al primer 403 se para, respaldo, solo la entrada de su skill, datos sensibles descartados
+  en memoria, desde diciembre de 2026, sin WhatsApp y nunca `skill_7`. Interruptores `WOLKVOX_<OP>_REAL_ACTIVO` y listas
+  `WOLKVOX_<OP>_REAL_MODULOS` en SSM, solo el usuario. ⛔ Encenderlas, «Ejecutar ahora» o la prueba de un día siguen
+  necesitando OK escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de
