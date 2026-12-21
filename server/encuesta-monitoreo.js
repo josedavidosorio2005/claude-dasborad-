@@ -18,6 +18,7 @@
 //   defecto no sale. '' = la encuesta se cargo sin ANI (se ve «—»).
 // Logica de base de datos sin Express.
 'use strict';
+const { clausulaSinPruebas, esCuentaPruebasEncuesta } = require('./encuestas'); // pendiente #4: sin la cuenta «Pruebas»
 
 // 15 minutos: alcanza para escuchar una llamada y calificar; el formulario
 // abierto lo renueva solo (cada RENOVAR_MS), asi que solo vence si la persona
@@ -108,6 +109,8 @@ function listar(db, q, actor, opts) {
   if (!reglas.length) return { reglas: reglasTodas, filas: [], conteo: { pendientes: 0, resueltas: 0, sinId: 0 } };
   const params = { campana: q.campana };
   const clausulas = ['campana = @campana', condicionFallas(reglas, params)];
+  const sinPruebas = clausulaSinPruebas(q.campana); // pendiente #4
+  if (sinPruebas) clausulas.push(sinPruebas);
   filtrosFecha(q, clausulas, params);
   const where = clausulas.join(' AND ');
   const sinId = db.prepare(`SELECT COUNT(*) AS n FROM encuestas WHERE ${where} AND connId = ''`).get(params).n;
@@ -171,7 +174,7 @@ function llamadaMalCalificada(db, campana, connId) {
   const f = db.prepare(
     "SELECT connId, fecha, hora, agente, skill, q1, q2, q3, q4, telefono FROM encuestas WHERE campana = ? AND connId = ? AND connId <> '' ORDER BY fecha, id LIMIT 1"
   ).get(campana, connId);
-  if (!f) return null;
+  if (!f || esCuentaPruebasEncuesta(campana, f.agente)) return null; // pendiente #4: la cuenta «Pruebas» no se califica
   const fallas = fallasDeFila(f, reglas);
   return fallas.length ? Object.assign(f, { fallas }) : null;
 }
@@ -232,8 +235,9 @@ function telefonoDeLlamada(db, campana, connId) {
 function impactoRecarga(db, { campana, desde, hasta, filasNuevas }) {
   const reglas = reglasDe(db, campana);
   if (!reglas.length) return null;
-  const fallan = (f) => !!f.connId && fallasDeFila(f, reglas).length > 0;
-  const todas = db.prepare('SELECT fecha, connId, q1, q2, q3, q4 FROM encuestas WHERE campana = ?').all(campana);
+  // Pendiente #4: sin la cuenta «Pruebas», igual que la lista.
+  const fallan = (f) => !!f.connId && !esCuentaPruebasEncuesta(campana, f.agente) && fallasDeFila(f, reglas).length > 0;
+  const todas = db.prepare('SELECT fecha, connId, agente, q1, q2, q3, q4 FROM encuestas WHERE campana = ?').all(campana);
   const antes = new Set(todas.filter(fallan).map((f) => f.connId));
   const despues = new Set(todas.filter((f) => (f.fecha < desde || f.fecha > hasta) && fallan(f)).map((f) => f.connId));
   filasNuevas.filter(fallan).forEach((f) => despues.add(f.connId));
