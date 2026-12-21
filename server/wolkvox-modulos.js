@@ -1174,7 +1174,7 @@ async function correrOcupacion(opts, partes, res) {
 
 // ── IVR del ORLANT real (autorización escrita del usuario, 18/12/2026; definición de Jhojan) ──
 // diagram_1 de UN día por consulta (5 s entre consultas, al primer error se para, sin reintentos). Solo se guardan conteos
-// por día (wolkvox-ivr.js): total, OK, hang up y llamadas por opción del menú. Del resto de la fila no se lee nada.
+// por día (wolkvox-ivr.js): total, OK, hungup y, por opción del menú, también cuántas pasaron a un skill. Nada más se lee.
 async function correrIvr(opts, partes, res) {
   const IVR = require('./wolkvox-ivr');
   const dest = D.destino(opts.destino);
@@ -1185,7 +1185,7 @@ async function correrIvr(opts, partes, res) {
   for (const entrada of _auto().planDe(opts)) {
     const rg = _auto().rangoEscritura(entrada);
     const dias = entrada.dias.filter((d) => d >= rg.desde && d <= rg.hasta);
-    let conDatos = 0, total = 0, ok = 0, colgadas = 0, otros = 0;
+    let conDatos = 0, total = 0, ok = 0, colgadas = 0, otros = 0, conSkill = 0;
     for (const dia of dias) {
       if (consultas) await dormir(espera);
       consultas++; res.consultas++;
@@ -1195,10 +1195,10 @@ async function correrIvr(opts, partes, res) {
       if (r.error) { res.estado = res.meses.length || conDatos ? 'parcial' : 'error'; res.error = 'respuesta_invalida'; partes.push(dia + ': IVR no esperado (' + r.error + '), se para'); return; }
       if (!r.total) continue; // un día sin llamadas al IVR no borra nada
       IVR.guardarDia(opts.db, opts.campana, dia, r, opts.ahora);
-      conDatos++; total += r.total; ok += r.ok; colgadas += r.colgadas; otros += r.otros;
+      conDatos++; total += r.total; ok += r.ok; colgadas += r.colgadas; otros += r.otros; conSkill = r.conSkill == null || conSkill == null ? null : conSkill + r.conSkill;
     }
     res.meses.push({ mes: entrada.mes, filas: conDatos });
-    partes.push(entrada.mes + ': IVR de ' + conDatos + ' de ' + dias.length + ' días, ' + total + ' entradas (OK ' + ok + ', hang up ' + colgadas + ', otro resultado ' + otros + '); solo conteos, con respaldo');
+    partes.push(entrada.mes + ': IVR de ' + conDatos + ' de ' + dias.length + ' días, ' + total + ' entradas (OK ' + ok + ', hungup ' + colgadas + ', otro resultado ' + otros + '; pasaron a un skill ' + (conSkill == null ? 'sin dato' : conSkill) + '); solo conteos, con respaldo');
   }
 }
 

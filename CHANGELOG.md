@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.391.2 — 21/12/2026
+
+- **ORLANT nuevo, Servicio Inbound:** el «Abandono en IVR» ya reconoce las llamadas que cuelgan en el menú (antes salía 0 %). No cuentan como
+  abandono «Conocer sede» ni, en 3P, «Agendar citas por WhatsApp», porque ahí el menú cuelga solo.
+- El «Enrutamiento correcto» cuenta las llamadas que de verdad pasaron a un asesor o a su fila, sin «Conocer sede».
+
 ## 1.391.1 — 21/12/2026
 
 - **Seguridad:** actualización del sistema base del servidor. No cambia nada a la vista.

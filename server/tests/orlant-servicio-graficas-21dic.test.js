@@ -19,10 +19,10 @@ const c = (s, d, i) => ({ s, d, i, a: i, b: 0, n10: null, n20: null, n30: null, 
 const DATOS = {
   call: [c(S3, N1, 100), c(S3, D1, 40), c(SG, D1, 50), c(SR, D1, 10), c(S3, D2, 60), c(SG, D2, 40)],
   mot: [[S3, D1, 'INFORMACION_3P', 20, 0, 0], [S3, D1, 'TRANSFERENCIA_AGENTE', 5, 0, 0], [SG, D1, 'TRANSFERENCIA_AGENTE', 10, 0, 0], [SG, D1, 'CITA', 15, 0, 0], [S3, D2, 'CITA', 25, 0, 0], [SR, D2, 'INFORMACION_EPS', 5, 0, 0]],
-  ivr: [[D1, 100, 80, 5], [D2, 60, 48, 0]],
-  // El 1/12 se guardó antes (sin OK ni hang up por opción); el 2/12, con ellos.
+  ivr: [[D1, 100, 80, 5], [D2, 60, 48, 12]],
+  // El 1/12 se guardó antes (sin resultado por opción); el 2/12, con él: [día, opción, n, OK, hungup, con dn_transfer, …].
   ivrOp: [[D1, 'MENU-OPC-1-3P-ASIGNAR CITA', 50, null, null], [D1, 'OPC-1-SUBMENUGENERAL-AUDIFONOS', 30, null, null], [D1, 'PULSE', 20, null, null],
-    [D2, 'MENU-OPC-1-3P-ASIGNAR CITA', 25, 24, 1], [D2, 'OPC-3-GENERAL-3P-OPC-1-ASIGNAR CITAS', 10, 10, 0], [D2, 'OPC-1-SUBMENUGENERAL-AUDIFONOS', 15, 14, 1], [D2, 'PULSE', 10, 0, 0]],
+    [D2, 'MENU-OPC-1-3P-ASIGNAR CITA', 25, 24, 1, 24, 24, 0], [D2, 'OPC-3-GENERAL-3P-OPC-1-ASIGNAR CITAS', 10, 10, 0, 10, 10, 0], [D2, 'OPC-1-SUBMENUGENERAL-AUDIFONOS', 15, 14, 1, 14, 14, 0], [D2, 'PULSE', 10, 0, 10, 0, 0, 0]],
   ocu: [], agd: [], wpp: [], wppSoloMes: [], wans: [], motw: [], agw: [], tmw: [], chatsInfo: {}, ocw: [], agx: {}, ina: { mes: [], sede: [], esp: [], ent: [] }, agendaCodigos: [],
   salida: { call: [], wpp: [], tmo: [], sim: { filas: [], chats: [] }, nc: { a: [], r: [], t: [] } },
 };
@@ -35,7 +35,7 @@ const nombres = (h) => [...h.matchAll(/<span class="on-kpi-lbl">([^<]*)/g)].map(
 test('seis tarjetas, todas se abren; sin contención, recontacto, mal enrutadas ni WhatsApp', () => {
   const h = ON.onServicioHtml();
   assert.deepEqual(nombres(h), ['Número de llamadas', 'Volumen informativo atendido por asesor', 'Tasa de transferencia', 'Abandono en IVR', 'Enrutamiento correcto', 'Llamadas que pasan por el IVR']);
-  assert.deepEqual(valores(h), ['200', '25', '18,8 %', '3,1 %', '80,0 %', '160']);
+  assert.deepEqual(valores(h), ['200', '25', '18,8 %', '20,0 %', '80,0 %', '160']);
   assert.equal((h.match(/<button type="button" class="on-card on-kpi[^>]*data-on-si=/g) || []).length, 6);
   assert.ok(!/contenci|recontacto|mal enrutad|whatsapp|No aplica|No disponible/i.test(h));
   assert.ok(!/<table/.test(h), 'sin tabla: gráficas');
@@ -78,7 +78,7 @@ test('la tarjeta y su gráfica salen de la misma serie: la suma de los periodos 
 
 test('las fechas cambian todas las tarjetas, también las del IVR', () => {
   _on.f.dia = D2;
-  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '5', '0,0 %', '0,0 %', '80,0 %', '60']);
+  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '5', '0,0 %', '20,0 %', '80,0 %', '60']);
   _on.f.dia = ''; _on.f.meses = ['2026-11'];
   assert.deepEqual(valores(ON.onServicioKpis()), ['100', '—', '—', '—', '—', '—']);
   assert.match(ON.onServicioKpis(), /Sin datos del IVR para el periodo/);
@@ -97,7 +97,7 @@ test('la línea cambia también el IVR: cuenta las opciones del menú de esa lí
   _on.f.dia = D1;
   h = ON.onServicioKpis();
   assert.deepEqual(valores(h).slice(3), ['—', '—', '30']);
-  assert.equal(notas(h)[3], 'Por línea se guarda desde el 21/12/2026');
+  assert.equal(notas(h)[3], 'Falta el resultado del IVR de esos días');
   // Regímenes Especiales: el menú no la nombra; se dice, sin inventar un número.
   _on.f.dia = ''; _on.f.lineas = [SR];
   h = ON.onServicioKpis();
@@ -105,6 +105,19 @@ test('la línea cambia también el IVR: cuenta las opciones del menú de esa lí
   assert.equal(notas(h)[5], 'El menú del IVR no separa Regímenes Especiales');
   _on.f.lineas = [];
   assert.ok(valores(ON.onServicioHtml()).every((v) => v === '—' || v === '0'), 'ninguna línea: sin errores');
+});
+
+test('abandono y enrutamiento (Jhojan, 21/12/2026): «Conocer sede» y el WhatsApp de 3P no son abandono; «Conocer sede» no cuenta en el enrutamiento', () => {
+  const fila = (op, n, ok, hu, dn) => [D2, op, n, ok, hu, dn, ok, 0];
+  const d = Object.assign({}, DATOS, { ivr: [[D2, 100, 60, 40]], ivrOp: [fila('MENU-OPC-1-3P-ASIGNAR CITA', 50, 45, 5, 45), fila('MENU-OPC-3-3P-CONOCER SEDE', 6, 0, 6, 0), fila('OPC-3-GENERAL-3P-OPC-3-CONOCER SEDES', 3, 0, 3, 0),
+    fila('OPC-5-GENERAL-SEDES', 1, 0, 1, 0), fila('MENU-OPC-1-3P-AGENDAR CITAS POR WHATSAPP', 10, 0, 10, 0), fila('OPC-1-SUBMENUGENERAL-AUDIFONOS', 15, 15, 0, 15), fila('PULSE', 15, 0, 15, 0)] });
+  const v = (k, lineas) => { const T = L.onSiSerie(k, d, Object.assign({}, _on.f, { lineas: lineas || _on.f.lineas }), { todas: !lineas }).total; return [T.num, T.den]; };
+  assert.deepEqual(v('ab'), [20, 100], 'hungup de ASIGNAR CITA (5) y de PULSE (15), sobre todas las que entraron al IVR');
+  assert.deepEqual(v('ok'), [60, 90], 'con dn_transfer, sobre las 90 que no son de sede');
+  assert.deepEqual(v('ab', [S3]), [5, 66]);
+  assert.deepEqual(v('ok', [S3]), [45, 60]);
+  assert.deepEqual(['MENU-OPC-1-3P-AGENDAR CITAS POR WHATSAPP', 'OPC-2-GENERAL-WHATSAPP', 'PULSE'].map(L.onOpcionWhatsapp3P), [true, false, false]);
+  assert.deepEqual(['MENU-OPC-3-3P-CONOCER SEDE', 'OPC-5-GENERAL-SEDES', 'MENU-OPC-1-3P-ASIGNAR CITA', 'PULSE'].map(L.onOpcionSede), [true, true, false, false]);
 });
 
 test('uso del menú por línea en %: 3P, General y Regímenes Especiales sobre todas las llamadas del periodo', () => {

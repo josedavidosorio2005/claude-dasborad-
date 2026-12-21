@@ -427,7 +427,7 @@ function datos(db, actor, campana) {
   // «Servicio Inbound» (18/12/2026, definición de Jhojan): IVR de llamadas desde diagram_1, solo conteos por día.
   const ivr = require('./wolkvox-ivr').datosTablero(db, campana);
   out.ivr = ivr.dias; // [día, total, ok, colgadas]
-  out.ivrOp = ivr.opciones; // [día, opción del menú, llamadas, ok, colgadas] (null: sin dato por opción)
+  out.ivrOp = ivr.opciones; // [día, opción del menú, llamadas, ok, colgadas, con dn_transfer, y de esas OK y hungup] (null: sin dato por opción)
   return out;
 }
 
