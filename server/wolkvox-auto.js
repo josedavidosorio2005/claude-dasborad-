@@ -769,9 +769,10 @@ function iniciar(db, deps) {
       // (WOLKVOX_HLM_REAL_ACTIVO; apagado: no deja rastro). Un 403 en Castilla también para la Sede 33 ese día.
       if (corrOrl) await paso('hlm_castilla', () => correrReplicaInterna('hlm_castilla', { db, env, ahora, reloj, franja: f2, deps, leer }));
       if (corrOrl) await paso('hlm_sede33', () => correrReplicaInterna('hlm_sede33', { db, env, ahora, reloj, franja: f2, deps, leer }));
-      // Infondo y Clínica Bivett (21/12/2026): después de HLM, cada una con SU token, interruptor y lista (apagada: sin rastro).
+      // Infondo, Clínica Bivett y Consultorio Dr. Julián Molano (21/12/2026): después de HLM, cada una con SU token, interruptor y lista (apagada: sin rastro).
       if (corrOrl) await paso('infondo_real', () => correrReplicaInterna('infondo_real', { db, env, ahora, reloj, franja: f2, deps, leer }));
       if (corrOrl) await paso('bivett_real', () => correrReplicaInterna('bivett_real', { db, env, ahora, reloj, franja: f2, deps, leer }));
+      if (corrOrl) await paso('molano_real', () => correrReplicaInterna('molano_real', { db, env, ahora, reloj, franja: f2, deps, leer }));
       // Fase AU2: la réplica de Aurora, con SU interruptor y SU lista (apagada: no deja rastro).
       if (corrBase) await paso('aurora_replica', () => correrReplicaInterna('aurora_replica', { db, env, ahora, reloj, franja: fb, deps, leer }));
       return r;
