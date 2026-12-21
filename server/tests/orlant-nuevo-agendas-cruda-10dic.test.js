@@ -52,7 +52,7 @@ test('pantalla: asesores que agendan y la serie General salen de la traducción'
 
 test('agx: la sede de la base cruda con su nombre (código 1 -> Sede Principal) y la línea traducida', () => {
   const d = ON.datos(db, { rol: 'ADMIN' }, C);
-  const sedes = d.agx.sede.filter((r) => r[0] === '2026').map((r) => r.join('|')).sort();
+  const sedes = d.agx.sede.filter((r) => r[0].slice(0, 4) === '2026').map((r) => [r[0].slice(0, 4)].concat(r.slice(1)).join('|')).sort();
   assert.ok(sedes.includes('2026|GENERAL|Sede Principal|1'), sedes.join(' · '));
   assert.ok(sedes.includes('2026|3P|Sede Principal|1'));
   assert.ok(sedes.includes('2026|GENERAL|Sede Poblado|1'));

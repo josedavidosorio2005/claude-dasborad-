@@ -179,7 +179,8 @@ function _agendasFuente(db, campana) {
 // Agendas en UNA pasada (15/12/2026): el asesor, la línea y la sede efectivos se calculan fila por fila (subconsultas de la
 // fuente), y antes se leía la fuente 4 veces (una por agrupado). Ahora se lee una vez, agrupada por todo lo que se usa
 // (tabla temporal: CTE materializada), y de ahí salen los 4 agrupados de antes, con los mismos conteos y el mismo orden:
-//   agd: [día, línea, asesor, agendas]  ·  agx.sede / agx.esp / agx.ent: [año, línea, sede / especialidad / entidad, agendas].
+//   agd: [día, línea, asesor, agendas]  ·  agx.sede / agx.esp / agx.ent: [mes, línea, sede / especialidad / entidad, agendas]
+//   (por mes desde el 21/12/2026, pedido de Edwin: el filtro de mes de Agendas; antes, por año).
 // La línea se agrupa por su valor guardado y después se muestra GENERAL o 3P, como antes (prueba orlant-nuevo-cache-15dic).
 const _AGD_PARTES = ['agd', 'sede', 'esp', 'ent'];
 function agendasTodas(db, campana) {
@@ -188,9 +189,9 @@ function agendasTodas(db, campana) {
       SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, sede AS s, especialidad AS e, entidad AS t, COUNT(*) AS n
       FROM ${F.from} WHERE ${F.where} GROUP BY d, l, a, s, e, t)
     SELECT 0 AS k, d AS x, l, a AS v, SUM(n) AS n FROM f GROUP BY d, l, a
-    UNION ALL SELECT 1, substr(d,1,4), l, s, SUM(n) FROM f GROUP BY substr(d,1,4), l, s
-    UNION ALL SELECT 2, substr(d,1,4), l, e, SUM(n) FROM f GROUP BY substr(d,1,4), l, e
-    UNION ALL SELECT 3, substr(d,1,4), l, t, SUM(n) FROM f GROUP BY substr(d,1,4), l, t
+    UNION ALL SELECT 1, substr(d,1,7), l, s, SUM(n) FROM f GROUP BY substr(d,1,7), l, s
+    UNION ALL SELECT 2, substr(d,1,7), l, e, SUM(n) FROM f GROUP BY substr(d,1,7), l, e
+    UNION ALL SELECT 3, substr(d,1,7), l, t, SUM(n) FROM f GROUP BY substr(d,1,7), l, t
     ORDER BY 1, 2, 3, 4`).all(F.params);
   const out = { agd: [], sede: [], esp: [], ent: [] };
   for (const r of filas) out[_AGD_PARTES[r.k]].push([r.x, r.l === 'GENERAL' ? 'GENERAL' : '3P', r.v, r.n]);

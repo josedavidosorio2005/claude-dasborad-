@@ -35,12 +35,13 @@ for (const [m, s, e, en, c, i, p, tt] of [
 const ADMIN = { rol: 'ADMIN' }, CLIENTE = { rol: 'CLIENTES_DASH', isMasterAdmin: false };
 const F = (extra) => Object.assign({ lineas: [S3P, SGEN, SREG], anio: '2026', meses: [], dia: '', desde: '', hasta: '' }, extra || {});
 
-test('agendas por año, línea y sede / especialidad / entidad (la línea es la del archivo)', () => {
+test('agendas por mes, línea y sede / especialidad / entidad (la línea es la del archivo)', () => {
   const d = ON.datos(db, ADMIN, C);
   assert.deepEqual(d.agx.sede, [
-    ['2025', '3P', 'SEDE NORTE', 1],
-    ['2026', '3P', 'SEDE NORTE', 2], ['2026', '3P', 'SEDE SUR', 1],
-    ['2026', 'GENERAL', 'SEDE NORTE', 1], ['2026', 'GENERAL', 'SEDE SUR', 1],
+    ['2025-12', '3P', 'SEDE NORTE', 1],
+    ['2026-11', '3P', 'SEDE NORTE', 2],
+    ['2026-11', 'GENERAL', 'SEDE NORTE', 1], ['2026-11', 'GENERAL', 'SEDE SUR', 1],
+    ['2026-12', '3P', 'SEDE SUR', 1],
   ]);
   const ent = L.onAgendasPor(d.agx.ent, '2026', ['3P', 'GENERAL']);
   assert.deepEqual(ent.map((x) => [x.valor, x.n, x['3P'], x.GENERAL]), [['EPS UNO', 3, 2, 1], ['EPS DOS', 1, 0, 1], ['PARTICULAR / OTRA', 1, 1, 0]]);

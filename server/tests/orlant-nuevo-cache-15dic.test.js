@@ -125,13 +125,13 @@ function recibirTodo(w) {
 }
 const disparadores = (tabla) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? AND name LIKE 'dv_%'").get(tabla).n;
 
-// Las 4 consultas de Agendas de antes (v1.359.1), tal cual, para comparar.
+// Las 4 consultas de Agendas de antes (v1.359.1), para comparar (sede, especialidad y entidad, por mes desde el 21/12/2026).
 function agendasAntes(campana) {
   const { where, params } = AG.agendasWhereClausulas({ campana }, false, db);
   const linea = (l) => (l === 'GENERAL' ? 'GENERAL' : '3P');
   const agd = db.prepare(`SELECT substr(fechaSolicitud,1,10) AS d, tipoLinea AS l, asesor AS a, COUNT(*) AS n
     FROM ${AG.AGENDAS_FUENTE} WHERE ${where} GROUP BY d, l, a ORDER BY d, l, a`).all(params).map((r) => [r.d, linea(r.l), r.a, r.n]);
-  const por = (col) => db.prepare(`SELECT substr(fechaSolicitud,1,4) AS y, tipoLinea AS l, ${col} AS v, COUNT(*) AS n
+  const por = (col) => db.prepare(`SELECT substr(fechaSolicitud,1,7) AS y, tipoLinea AS l, ${col} AS v, COUNT(*) AS n
     FROM ${AG.AGENDAS_FUENTE} WHERE ${where} GROUP BY y, l, v ORDER BY y, l, v`).all(params).map((r) => [r.y, linea(r.l), r.v, r.n]);
   return { agd, sede: por('sede'), esp: por('especialidad'), ent: por('entidad') };
 }
