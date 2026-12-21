@@ -8,8 +8,16 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.380.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.381.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Botón «Wolkvox» en el ORLANT real (v1.381.0, 21/12; pendiente #2, OK del usuario):** solo el administrador completo; estado,
+  «Diagnóstico de red» y «Probar» sin `skill_7` (`SIN_SKILL7` en `server/routes/wolkvox.js`, también HLM); «Ejecutar ahora»
+  oculto en ORLANT (`wvEjecutarVisible`). Prueba: `wolkvox-boton-orlant-21dic.test.js`.
+- **Encuesta de MOBILIZE sin la cuenta «Pruebas» (v1.380.4, 21/12; pendiente #4):** filtro al leer (`clausulaSinPruebas`,
+  `server/encuestas.js`, y Calidad de encuestas), sin borrar filas. Prueba: `encuesta-sin-pruebas-21dic.test.js`.
+- **IVR del ORLANT real (21/12):** `ivr` encendido en SSM y backfill de diciembre hecho (20 consultas de `diagram_1`). **El
+  abandono en IVR sale 0,0 %:** ninguna fila trae «hang up» y 1.548 de 7.092 traen otro valor en `result`. Pendiente de Jhojan
+  (`docs/pendientes.md`).
 - **«ID / Llamada» de Calidad sin letras (v1.380.3, 19/12; pendiente #8, decisión del usuario: todas menos SASCHA FITNESS):**
   `server/calidad-id-llamada.js`; al crear, al editar solo si el ID cambia, y en la carga masiva (todo o nada, `filasIdConLetras`,
   sin repetir el valor). El monitoreo 1265 de HLM no se corrigió (se decide aparte). Prueba: `calidad-id-llamada-sin-letras-19dic.test.js`.
@@ -1382,3 +1390,6 @@ mismo orden):
 - ORLANT nuevo › «Servicio Inbound»: aproximados por tipificación; contención y recontacto «Pendiente»; recontacto en 24 h calculado solo con conteos (v1.379.0, 2026-12-18).
 - ORLANT nuevo › «Servicio Inbound» con la definición de Jhojan: IVR desde diagram_1 (solo conteos), contención y recontacto «No aplica», mal enrutadas «No disponible»; recontacto apagado (v1.380.0, 2026-12-18).
 - ORLANT nuevo › «Servicio Inbound»: redacción de la nota de la tasa de transferencia (v1.380.1, 2026-12-18).
+- MOBILIZE › Encuesta: sin la cuenta «Pruebas», filtrada al leer, sin borrar filas (auditoría #4, v1.380.4, 2026-12-21).
+- ORLANT real: botón «Wolkvox» para el administrador, sin «Ejecutar ahora» ni skill_7 (auditoría #2, v1.381.0, 2026-12-21).
+- IVR del ORLANT real: backfill de diciembre (20 consultas de diagram_1); abandono en IVR en 0 % por un valor de `result` sin reconocer, pendiente de Jhojan (solo docs, 2026-12-21).
