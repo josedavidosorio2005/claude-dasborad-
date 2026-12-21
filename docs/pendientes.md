@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.391.2)
+## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.393.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -21,8 +21,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   | Número de llamadas | 5.301 |
   | Volumen informativo atendido por asesor | 1.429 (de 5.113 tipificadas) |
   | Tasa de transferencia (aprox.) | 11,0 % (564 de 5.113) |
-  | Abandono en IVR | 18,5 % (1.314 de 7.092), con la definición de Jhojan |
-  | Enrutamiento correcto | 67,8 % (4.755 de 7.014) |
+  | Abandono en IVR | 7,0 % (391 de 5.587), con la definición de Jhojan y sin PULSE |
+  | Enrutamiento correcto | 74,0 % (4.755 de 6.423) |
   | Uso del menú | ASIGNAR CITA 3P 26,3 %, AUDÍFONOS 22,2 %, PULSE 21,2 % (17 opciones, 7.092 llamadas) |
 
 - **#1250 (v1.380.4), pendiente #4:** la cuenta «Pruebas» ya no cuenta en la Encuesta de MOBILIZE ni en Calidad de encuestas,
@@ -43,24 +43,26 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 - **Campañas nuevas por API (Gerencia, 21/12):** `docs/plan-campanas-api.md`. **Infondo y Clínica Bivett: encendidas el 21/12** (`flujo,cdr`) y con
   datos desde julio (Bivett, desde su primera llamada, el 30/07). Falta:
-  1. Con Edwin: indicadores y metas para armar sus tableros (hasta entonces los datos no se ven).
+  1. Con Edwin: **las metas** de abandono y de nivel de servicio. Su tablero ya está (v1.393.0) y dice «Meta sin definir»; se escriben en su ficha
+     (`ON_CAMPANAS`). También, si quiere otro indicador y el logo de cada una.
   2. Con Edwin: qué hacer con las llamadas de salida, que no se guardan (de julio al 20/12: 1.244 en Infondo y 141 en Bivett).
   3. Con Edwin: si las llamadas tipificadas «PRUEBA» de Infondo (3 en diciembre) se excluyen.
   4. Con Edwin: Bivett, 8 llamadas el festivo 8/12 y las 8 abandonadas. ¿Atienden festivos?
   5. Con Jhojan: confirmar que el permiso de firewall de Infondo es permanente (el de Bivett ya lo es).
-  Yepes, Molano y Sascha siguen esperando a Jhojan y a Edwin. **CARTERA no entra por ahora** (el usuario le pregunta a Edwin).
+  **Molano** (`wv0012`, v1.392.0): panel listo, sin destino. Falta «Diagnóstico de red» (0 consultas) y **UN** «Probar» de `skill_1` del 18/12, ya
+  autorizados en `CLAUDE.md`, con sesión de administrador; con sus skills se prepara `molano_real`, apagado. Después el usuario crea en SSM
+  `WOLKVOX_MOLANO_REAL_MODULOS=flujo,cdr` y `WOLKVOX_MOLANO_PRUEBA_DIA=2026-12-18`, y la prueba de un día necesita su OK.
+  Yepes y Sascha siguen esperando a Jhojan y a Edwin. **CARTERA no entra por ahora** (el usuario le pregunta a Edwin).
 - **SGSI: S9, D10, D12, D14 y D15, los cinco cerrados.** El escaneo de la imagen de Docker (lo opcional de D14) está en `ci.yml` desde el
   #1267; solo avisa, no frena un PR.
 
 - ~~18 vulnerabilidades altas en la imagen de Docker~~ — **cerrado el 21/12** (#1273, v1.391.1, OK del usuario): huellas nuevas en `server/Dockerfile`;
   el escaneo da 0 altas y 0 críticas.
 
-**IVR de ORLANT: definición de Jhojan aplicada el 21/12** (#1274, v1.391.2) y diciembre rehecho. Dos dudas para él:
-- **PULSE:** 1.505 llamadas; 923 cuelgan y son el 70 % del abandono. ¿Qué es esa opción y cuenta como abandono? Sin PULSE en la cuenta, el
-  abandono sería 7,0 % (391 de 5.587).
-- **WhatsApp de 3P en el enrutamiento:** sus 591 llamadas nunca pasan a un skill y, con la fórmula acordada, bajan el resultado. Si también se
-  excluyen, como «Conocer sede», pasaría de 67,8 % a 74,0 % (4.755 de 6.423).
-- **También para Jhojan:** ¿la opción del menú que nombra General y 3P a la vez cuenta como General? Hoy cuenta así.
+**IVR de ORLANT: definición de Jhojan aplicada el 21/12** (#1274 y #1276, v1.391.3) y diciembre rehecho. Sus dos dudas quedaron cerradas ese día:
+- ~~**PULSE**~~ no es abandono: sale del numerador y del denominador (no se sabe cómo terminó).
+- ~~**WhatsApp de 3P en el enrutamiento**~~ sale también del denominador, como «Conocer sede».
+- **Queda para Jhojan:** ¿la opción del menú que nombra General y 3P a la vez cuenta como General? Hoy cuenta así.
 - Sigue abierta la otra pregunta: «total enrutadas» = el total que entró al IVR (hoy 7.092).
 - **Transferencias** (`agent_13`) y **contención y recontacto** siguen como estaban (ver abajo).
 
