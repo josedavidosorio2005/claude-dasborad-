@@ -113,10 +113,10 @@ function _onStaBarras(filas, color, vacio) {
 }
 function _onStaGestionHtml() {
   var S = _on.sta.datos, f = _on.sta.f, ase = onStaAsesores(S, f), sinA = 'No hay agendas con estos filtros.', sinG = 'No hay gestiones con estos filtros.';
-  var agendas = function (campo) { return _onStaBarras(onStaPor(S, f, campo, true), onSerie(0), sinA); }, gest = function (campo) { return _onStaBarras(onStaPor(S, f, campo, false), onSerie(1), sinG); };
+  var agendas = function (campo) { return _onStaBarras(onStaPor(S, f, campo, true), onSerie(3), sinA); }, gest = function (campo) { return _onStaBarras(onStaPor(S, f, campo, false), onSerie(0), sinG); };
   var efec = ase.slice().sort(function (a, b) { return b.pct - a.pct; }).map(function (x) { return { label: x.nombre, v: x.pct, ina: x.citas, prog: x.gestiones, c: onSerie(3) }; });
   return '<div class="on-card on-agd"><div class="on-cardh"><h3>Gestión de los asesores</h3> <small>Con los filtros de arriba</small></div><div class="on-agd-grid">' +
-    _onStaTarjeta('Agendas por asesor', 'Agendas y casos gestionados', _onStaBarras(ase.filter(function (x) { return x.n > 0; }).map(function (x) { return { nombre: x.nombre, n: x.n, sub: onFmtN(x.gestiones) + ' gestionados' }; }), onSerie(0), sinA)) +
+    _onStaTarjeta('Agendas por asesor', 'Agendas y casos gestionados', _onStaBarras(ase.filter(function (x) { return x.n > 0; }).map(function (x) { return { nombre: x.nombre, n: x.n, sub: onFmtN(x.gestiones) + ' gestionados' }; }), onSerie(3), sinA)) +
     _onStaTarjeta('Efectividad por asesor', 'Citas ÷ gestiones', efec.length ? svInaBars(efec, { fmtP1: onFmtP, fmtN: onFmtN }) : _onVacio(sinG)) +
     _onStaTarjeta('Agendas por servicio', 'De las gestiones efectivas', agendas('serv')) + _onStaTarjeta('Gestiones por servicio', 'Casos codificados', gest('serv')) +
     _onStaTarjeta('Agendas por entidad', 'De las gestiones efectivas', agendas('ent')) + _onStaTarjeta('Gestiones por entidad', 'Casos codificados', gest('ent')) + '</div></div>';
