@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.393.0 — 21/12/2026
+
+- **Infondo y Clínica Bivett ya tienen su tablero de llamadas de entrada.** Se abre tocando la tarjeta de la campaña en «Dashboard Clientes»:
+  llamadas recibidas, contestadas y abandonadas, % de abandono, nivel de servicio (20 s), ASA y TMO. Tocar una tarjeta muestra su gráfica, por
+  día o por mes, y debajo hay una tabla con todo. Son datos reales de Wolkvox desde julio de 2026.
+- Las metas dicen «Meta sin definir» hasta que Edwin las dé. Las llamadas de salida todavía no salen.
+- Lo ven los administradores, Gerencia y quien supervisa cada campaña. La pestaña Calidad está en el mismo tablero, para quien ya tenía acceso.
+- ORLANT y los demás tableros no cambian.
+
 ## 1.392.0 — 21/12/2026
 
 - **Consultorio Dr. Julián Molano:** el administrador ya puede revisar la conexión con Wolkvox desde el botón «Probar conexión» de su tablero

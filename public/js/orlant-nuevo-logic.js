@@ -17,8 +17,11 @@
 
 // ── La ficha de cada campaña (21/12/2026, docs/plan-campanas-api.md §6): lo que cambia de un tablero a otro ──
 // El tablero es uno solo; una campaña nueva es una ficha aquí y otra en server/tablero-campanas.js (qué skills y colas
-// cuentan). Hoy solo está ORLANT. Lo que una ficha no trae no se inventa: sin meta, la tarjeta no dice «Cumple»; sin grupos,
-// no hay botones rápidos; una sección que no está en `secciones` no aparece.
+// cuentan). Lo que una ficha no trae no se inventa: sin meta, la tarjeta no dice «Cumple»; sin grupos, no hay botones
+// rápidos; una sección que no está en `secciones` no aparece.
+// `basico` (pedido del usuario, 21/12/2026: Infondo y Clínica Bivett): solo llamadas de entrada, con los indicadores de
+// Hospital La María en 7 tarjetas y la tabla por día o por mes. Sin WhatsApp, salida ni «Ver más». Se abre directo desde la
+// tarjeta de la campaña. Sin logo se ve el nombre. Metas en null: «Meta sin definir» hasta que Edwin las dé.
 var ON_CAMPANAS = {
   ORLANT: {
     nombre: 'ORLANT', // en los textos
@@ -48,7 +51,15 @@ var ON_CAMPANAS = {
       { k: 'WHATSAPP FONIATRIA', nombre: 'WhatsApp Foniatría' }, { k: 'CONFIRMACIONES', nombre: 'Confirmaciones' },
     ],
   },
+  INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
+  'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
 };
+function _onFichaBasica(nombre, ruta) {
+  return {
+    nombre: nombre, logo: null, ruta: ruta, basico: true, secciones: ['inbound', 'calidad'], metas: { n20: null, pb: null },
+    lineas: [{ k: 'LINEA DE ENTRADA', nombre: 'Línea de entrada', orden: 1, serie: 0 }], grupos: [], agenda: [], colas: [],
+  };
+}
 var _onCampana = 'ORLANT';
 function onTieneTablero(campana) { return Object.prototype.hasOwnProperty.call(ON_CAMPANAS, campana); }
 function onCampanaActual() { return _onCampana; }
@@ -539,6 +550,9 @@ var ON_METRICAS = {
   tag: { t: 'Tasa de agenda', tipo: 'p', sub: 'Agendas del CDR (AGENDADA_InConexion, AGENDADA_InConexion_2, AGENDA_NUTRICION) ÷ atendidas', cant: 'ag', cantT: 'Agendas' },
   pb: { t: 'Abandono', tipo: 'p', sub: 'Abandonadas ÷ recibidas', cant: 'b', cantT: 'Abandonadas' },
   n20: { t: 'Nivel de servicio (20 s)', tipo: 'p', cant: 'a20', cantT: 'Atendidas en ≤ 20 s' },
+  // Tablero básico (21/12/2026)
+  a: { t: 'Llamadas contestadas', tipo: 'n', sub: 'Número de llamadas contestadas' },
+  b: { t: 'Llamadas abandonadas', tipo: 'n', sub: 'Número de llamadas abandonadas' },
   aht: { t: 'TMO / AHT', tipo: 't', sub: 'Tiempo medio de operación (CDR de entrada)' },
   asa: { t: 'ASA', tipo: 't', sub: 'Velocidad media de respuesta' },
   ase: { t: 'Número de asesores', tipo: 'n', sub: 'Asesores distintos que registraron agendas' },
@@ -561,9 +575,11 @@ function onMetrica(key, canal) {
   if (!M) return null;
   M = Object.assign({}, M, canal === 'wpp' ? ON_METRICAS_WA[key] : null);
   // La meta, la de la ficha de la campaña: el abandono y el nivel de servicio.
-  var m = onFicha().metas;
+  var F = onFicha(), m = F.metas;
   if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
+  else if (key === 'pb' && F.basico) M.sub += ' · meta sin definir';
   if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = 'Meta ' + m.n20 + ' %'; }
+  else if (key === 'n20' && F.basico) M.sub = 'Contestadas en 20 s o menos · meta sin definir';
   return M;
 }
 var ON_RT = { r3: 'a', r35: 'b', r5: 'c' };
@@ -607,6 +623,14 @@ function onSerieMetrica(key, datos, f, porLinea, unidad, canal, porMes) {
       }) };
     }),
   };
+}
+
+// Tabla del tablero básico (21/12/2026): una fila por día (o por mes) con sus indicadores. Cada fila sale de todas sus llamadas,
+// con las fórmulas de las tarjetas (nunca un promedio de promedios).
+function onPorPeriodo(rows, porMes) {
+  var por = {};
+  (rows || []).forEach(function (r) { var k = porMes ? r.d.slice(0, 7) : r.d; (por[k] = por[k] || []).push(r); });
+  return Object.keys(por).sort().map(function (k) { var A = onAgregar(por[k]); A.k = k; return A; });
 }
 
 // Tabla de detalle: una fila por día y skill, ordenable.
@@ -715,7 +739,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ON_CAMPANAS: ON_CAMPANAS, onTieneTablero: onTieneTablero, onFicha: onFicha, onCampanaActual: onCampanaActual, onLineaFicha: onLineaFicha, onUsarCampana: onUsarCampana, onMetaOcu: onMetaOcu, onLugarCola: onLugarCola, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
     onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
     onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
-    onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
+    onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle, onPorPeriodo: onPorPeriodo,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
     onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,

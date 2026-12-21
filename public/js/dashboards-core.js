@@ -93,10 +93,13 @@ function openClientsModal(){
   var html='';
   // Fase 354: sin las sedes sueltas; el cliente con sedes sale si se ve alguna de ellas.
   var clientesAccesibles=clientesParaTarjetas(CLIENTES_LIST, (typeof REGISTRO_CLIENTES !== 'undefined' ? REGISTRO_CLIENTES : []), currentUser && currentUser.perms, isFullAdmin());
+  // 21/12/2026: los tableros que abre directo también tienen tarjeta aunque la campaña no esté marcada en su cuenta (Gerencia
+  // ve los de Infondo y Clínica Bivett por su rol).
+  TABLEROS_DIRECTOS.forEach(function(c){ if(clientesAccesibles.indexOf(c)===-1) clientesAccesibles.push(c); });
   for(var i=0;i<clientesAccesibles.length;i++){
     var c=clientesAccesibles[i];
     // Fase 215: un cliente con tablero propio (SURA, Televentas) tambien esta listo.
-    var built=dashClienteTieneTablero(c, BUILT_CLIENT_DASHBOARDS, (typeof REGISTRO_CLIENTES !== 'undefined' ? REGISTRO_CLIENTES : [])); // Fase 281: la misma regla que el Portal Supervisor
+    var built=TABLEROS_DIRECTOS.indexOf(c)!==-1 || dashClienteTieneTablero(c, BUILT_CLIENT_DASHBOARDS, (typeof REGISTRO_CLIENTES !== 'undefined' ? REGISTRO_CLIENTES : [])); // Fase 281: la misma regla que el Portal Supervisor
     var cls='client-card';
     var tag='';
     if(!built){ cls+=' client-soon'; tag='<div class="client-soon-label">Proximamente</div>'; }
@@ -117,6 +120,12 @@ function openClientByEl(el){
   if (typeof stvEsTeleventas === 'function' && stvEsTeleventas(c)) { openSuraTeleventas(c); return; }
   // Fase 354: un cliente con sedes (Hospital La Maria) abre primero la pantalla de elegir sede.
   if (typeof sedesDe === 'function' && sedesDe((typeof REGISTRO_CLIENTES !== 'undefined' ? REGISTRO_CLIENTES : []), c).length) { gdAbrirSelectorSede(c); return; }
+  // 21/12/2026: Infondo y Clínica Bivett abren directo su tablero de llamadas (orlant-nuevo.js), solo a quien lo puede ver. Como al
+  // abrir cualquier tablero, se revisa si la pestaña quedó de un deploy viejo.
+  if (TABLEROS_DIRECTOS.indexOf(c) !== -1) {
+    if (typeof versionNuevaRevisar === 'function') versionNuevaRevisar();
+    openOrlantNuevo(c); return;
+  }
   // Fase 3: cualquier cliente con dashboard configurado se abre con el modulo generico.
   if (BUILT_CLIENT_DASHBOARDS.indexOf(c) !== -1) { openGenericDashboard(c); return; }
   showToast('El dashboard de '+c+' esta en preparacion. Pronto lo veras aqui.');
@@ -129,12 +138,14 @@ function openClientByEl(el){
 // (session.js) porque ensurePerms usa esas listas. Si falla, quedan los
 // valores de constants.js.
 async function loadDashboardClientes(){
+  TABLEROS_DIRECTOS = []; // nunca los de la sesión anterior
   try{
     var r = await apiRequest('GET','/dashboard/clientes');
     if(r && Array.isArray(r.clientes)) BUILT_CLIENT_DASHBOARDS = r.clientes;
     if(r && Array.isArray(r.listaClientes)) CLIENTES_LIST = r.listaClientes;
     if(r && Array.isArray(r.campanasCalidad)) CAMPANAS_CALIDAD = r.campanasCalidad;
     if(r && Array.isArray(r.registro)) aplicarRegistroClientes(r.registro); // Fase 153 (Paso 2)
+    if(r && Array.isArray(r.tableros)) TABLEROS_DIRECTOS = r.tableros;
   }catch(e){ /* deja la lista por defecto */ }
 }
 document.getElementById('clients-modal-overlay').addEventListener('click',function(e){if(e.target===this)closeClientsModal();});

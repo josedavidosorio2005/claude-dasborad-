@@ -89,7 +89,8 @@ test('GET /api/dashboard/clientes expone las listas del registro (y sigue igual 
   assert.deepEqual(r.body.clientes.slice().sort(), [AURORA, /* Retiro 04/12: sin 'CLINICA AURORA PRUEBAS API' */ 'HOSPITAL LA MARIA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'MOBILIZE', 'ORLANT', 'ORLANT PRUEBAS API'].concat(CM2).sort()); // Fase CM2 // Fase 354 // Fase W1
   assert.deepEqual(r.body.listaClientes, CON_REPLICA);
   assert.deepEqual(r.body.campanasCalidad, CON_SURA.concat(CM2)); // Fase 321 // Fase CM2
-  assert.deepEqual(Object.keys(r.body).sort(), ['campanasCalidad', 'clientes', 'listaClientes', 'registro']);
+  assert.deepEqual(Object.keys(r.body).sort(), ['campanasCalidad', 'clientes', 'listaClientes', 'registro', 'tableros']);
+  assert.deepEqual(r.body.tableros, ['INFONDO', 'CLINICA BIVETT']); // 21/12/2026: los que se abren directo desde su tarjeta
   const sin = await request(app).get('/api/dashboard/clientes');
   assert.equal(sin.status, 401);
 });

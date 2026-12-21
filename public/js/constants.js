@@ -52,6 +52,9 @@ var DASH_MODULES = [
 // inicial (antes de que dashboards-core.js lo reemplace con la lista real
 // del servidor) -- hoy los 2 unicos clientes YA estan construidos.
 var BUILT_CLIENT_DASHBOARDS = ['ORLANT', 'MOBILIZE'];
+// 21/12/2026: tableros que esta persona abre directo desde la tarjeta de la campaña (Infondo y Clínica Bivett,
+// orlant-nuevo.js). Lo dice el servidor en GET /dashboard/clientes (`tableros`).
+var TABLEROS_DIRECTOS = [];
 
 var ADMIN_ACTIONS = [
   {key:'crearUsuarios',    label:'Crear usuarios'},

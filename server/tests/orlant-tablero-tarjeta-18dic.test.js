@@ -37,6 +37,6 @@ test('no se borra nada: la vista, su apertura y el botón «Nuevo» de ORLANT si
   const ot = leer('orlant-tablero.js');
   assert.match(ot, /async function openOrlantTablero\(\)/);
   assert.match(leer('dashboards-core.js'), /orlantTableroVeTarjeta\(isFullAdmin\(\)\)/);
-  assert.match(leer('orlant-nuevo.js'), /Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha \(hoy, ORLANT\)/);
+  assert.match(leer('orlant-nuevo.js'), /Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha\. En ORLANT, quien abre el tablero/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'routes', 'orlant-tablero.js')));
 });

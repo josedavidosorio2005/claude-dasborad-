@@ -84,7 +84,10 @@ const programador = (crearHilo, extra = {}) => pre.precalentarCuandoHagaFalta(db
 test('el ORLANT nuevo va primero y el hilo lo entrega apenas lo tiene, en un mensaje aparte de la misma lectura', async () => {
   const lista = pre.tareas(db);
   assert.equal(lista[0].clave, ON.claveDatos(C), 'primero en la lista');
-  assert.equal(lista.filter((x) => x.primero).length, 1, 'solo el ORLANT nuevo va primero');
+  // 21/12/2026: después de ORLANT, los tableros básicos de Infondo y Clínica Bivett (solo su Flujo), también cada uno aparte.
+  const primeros = lista.filter((x) => x.primero).map((x) => x.clave);
+  assert.deepEqual(primeros, [C, 'CLINICA BIVETT', 'INFONDO'].map((c) => ON.claveDatos(c)), 'ORLANT primero y después los básicos');
+  assert.deepEqual(lista.slice(0, 3).map((x) => x.clave), primeros, 'antes que todas las demás');
   subirVersion();
   const mensajes = await new Promise((ok, mal) => {
     const w = new Worker(HILO, { workerData: { archivo: db.name } });
@@ -92,8 +95,9 @@ test('el ORLANT nuevo va primero y el hilo lo entrega apenas lo tiene, en un men
     w.on('message', (r) => { ms.push(r); if (!r.parcial) ok(ms); });
     w.once('error', mal);
   });
-  assert.equal(mensajes.length, 2, 'uno aparte y el final');
-  const [aparte, final] = mensajes;
+  assert.equal(mensajes.length, 4, 'uno aparte por tablero y el final');
+  const aparte = mensajes[0], final = mensajes[3];
+  for (const [j, k] of primeros.entries()) assert.deepEqual([mensajes[j].parcial, mensajes[j].fallidas, mensajes[j].pares.map(([x]) => x), mensajes[j].firma], [true, [], [k], final.firma]);
   assert.equal(aparte.parcial, true);
   assert.deepEqual(aparte.fallidas, []);
   assert.equal(aparte.pares.length, 1);
@@ -103,7 +107,7 @@ test('el ORLANT nuevo va primero y el hilo lo entrega apenas lo tiene, en un men
   assert.equal(final.firma, firmaDatos(db));
   assert.equal(final.errores, 0);
   assert.ok(!final.pares.some(([k]) => k === ON.claveDatos(C)), 'no se manda dos veces');
-  assert.equal(1 + final.pares.length, lista.length, 'todas las tareas');
+  assert.equal(3 + final.pares.length, lista.length, 'todas las tareas');
 });
 
 test('el programador guarda lo que llega aparte enseguida, sin esperar a las demás opciones', async () => {

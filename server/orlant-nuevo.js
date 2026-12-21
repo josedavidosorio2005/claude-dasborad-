@@ -400,6 +400,9 @@ function plantillasCalidad(db, campana) {
 // Todo lo que pinta el tablero: lo mismo para todos los que lo ven (también el cliente, con los nombres reales).
 function datos(db, actor, campana) {
   campana = campana || CAMPANA_ORLANT;
+  // Tablero básico (Infondo y Clínica Bivett, 21/12/2026): solo el Flujo de entrada. Ni la salida ni los nombres de los
+  // asesores viajan: ese tablero no los muestra.
+  if (ficha(campana).basico) return { campana, call: flujo(db, campana) };
   const wa = whatsappFlujo(db, campana);
   const cc = chatsConCola(db, campana);
   const nombre = nombreDeCola(db, campana);
