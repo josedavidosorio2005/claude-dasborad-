@@ -28006,3 +28006,24 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     disponible» 471 = 217 + 189 + 32 + 19 + 11 + 3.
   - Equidad «Total», noviembre: 904 = 349 + 325 + 230.
 - **Merges:** CI en verde, `git ls-remote` igual al `head.sha` y `--match-head-commit`; ninguno entre 12:40 y 13:20.
+
+## Lunes 21/12/2026 (parte 3): CSP estricta obligatoria (S8, v1.387.0)
+
+- **OK del usuario el mismo 21/12**, que reemplaza la decisión anterior de esperar al 28/12.
+- **Contador antes del cambio (11:05, 1.386.0):** 102 avisos en 35 sitios, todos `script-src-attr`, en modo informe y del 21/12: página
+  principal 40, sin archivo 21, Gestión STA 20, Mis resultados 10, Dashboard 7, Calidad 4. Los sitios con archivo corresponden a código en
+  línea de la 1.382.0 y la 1.382.1; en la 1.386.0 no quedaba ninguno. No hizo falta un PR de arreglo.
+- **#1263 (v1.387.0):** `script-src-attr 'none'` y `script-src` sin `'unsafe-inline'` en la política obligatoria. `server/csp-modo.js` la
+  devuelve a modo informe sin tocar código: `CSP_ESTRICTA=0` en SSM (se relee cada minuto) o `PUT /api/seguridad/csp-modo`
+  (administrador completo, inmediata, en el Historial como `CSP_MODO`). Prueba: `sgsi-s8-csp-obligatoria-21dic.test.js`, que además
+  falla si vuelve un manejador en línea a `public/`.
+  - La reversión por la ruta se probó en local en un navegador. La de SSM, solo con pruebas automáticas: no se creó el parámetro.
+- **Merge y deploy:** CI en verde, SHA verificado y `--match-head-commit` a las 11:13; producción en 1.387.0 a las 11:20.
+- **Recorrido en producción (11:22 a 11:33, Brave, sesión del usuario, solo lectura):** Inicio, Admin (9 secciones), ORLANT de siempre (11
+  pestañas), ORLANT nuevo (7 secciones), tablero en prueba, Gestión STA (5 pestañas: desplegables, fechas y ventanas sin guardar),
+  Equidad, MOBILIZE (6), Aurora (10), HLM Castilla (5) y Sede 33 (5), SURA, Calidad (9), Malla, Talento humano (10), Inventario (11),
+  Tickets, Centro de cargas, Gerencia y cierre de sesión. **0 bloqueos de la CSP, 0 errores de la app y 0 escrituras intentadas**; el
+  contador siguió en 102, con 0 en modo obligatoria.
+  - **En la primera pasada fallaron 3 módulos por el guion**, no por la app: el botón «+» de ORLANT nuevo abre «Más indicadores», el guion no
+    lo cerraba y esa ventana tapó lo siguiente. Se repitieron los módulos tapados. No hubo que revertir.
+  - Los demás roles (asesor, supervisor, Calidad, Gerencia, etc.) se revisaron solo en local, con datos de demostración: 0 bloqueos.
