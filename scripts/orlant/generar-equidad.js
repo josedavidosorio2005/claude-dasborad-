@@ -11,7 +11,7 @@
 //  - corre dentro de un Shadow DOM (ROOT): ids y estilos no chocan con la plataforma;
 //  - las bases salen de la API /api/orlant/equidad/estado (server/orlant-equidad.js), no de localStorage;
 //  - las SEED_* (datos reales) se vacían y el script FALLA si queda cualquier rastro de ellas.
-// Cambios respecto al HTML, y nada más: nombres de las 3 pestañas (Pólizas, Medicina prepagada, Particulares),
+// Cambios respecto al HTML, y nada más (además de «Total», eq-total.js): nombres de las 3 pestañas (Pólizas, Medicina prepagada, Particulares),
 // filtro «Profesional» (pedido de Edwin), sin «Entidad» cuando la base no la trae (Particulares), sin las
 // pantallas de inicio y de carga ni el renombrar pestañas (la carga es de la plataforma), etiquetas accesibles y
 // ajustes para el celular. Falla si un reemplazo no encuentra su texto exacto (el HTML cambió): revisar antes.
@@ -283,6 +283,7 @@ return { iniciar: iniciar, aplicar: aplicar, render: render, state: state, filte
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { EQ_MARKUP: EQ_MARKUP, eqCrearApp: eqCrearApp };
 `;
-fs.writeFileSync(path.join(repo, 'public/js/orlant-equidad-app.js'), app);
+// «Total» (pedido de Edwin, 21/12/2026): la suma de las tres bases en las mismas gráficas (ver eq-total.js).
+fs.writeFileSync(path.join(repo, 'public/js/orlant-equidad-app.js'), require('./eq-total').aplicarTotal(app));
 fs.writeFileSync(path.join(repo, 'public/css/orlant-equidad-app.css'), css);
 console.log('css', css.length, 'markup', markup.length, 'js', js.length);
