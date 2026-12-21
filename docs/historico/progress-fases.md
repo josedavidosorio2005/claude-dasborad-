@@ -28154,3 +28154,30 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
     | Diciembre (1 al 20) | 52,9 % / 54 s | 80,7 % / 34 s |
 
 - En esta parte no se consultó Wolkvox, no se tocó SSM ni ninguna cuenta y no se borró nada.
+
+## Lunes 21/12/2026 (parte 8): primera conexión de Molano, su destino apagado y la base de Terapias de la STA
+
+- **Molano, «Diagnóstico de red» y el único «Probar» autorizado (17:09, con la sesión del usuario):** la red respondió bien (DNS, TCP y TLS; 0
+  consultas) y `skill_1` del 18/12 trajo 3 skills: 4054 «linea entrada» (llamadas) y dos colas de WhatsApp, 4044 y 4371. 1 consulta en el día; nada
+  guardado.
+- **#1280 (v1.394.0):** destino `molano_real`, apagado, por el camino de Infondo y Bivett y solo con la 4054 (`flujo,cdr`). Las colas de WhatsApp vienen en
+  `skill_1` y quedan fuera hasta un OK nuevo. Prueba: `molano-carga-21dic.test.js`. Mergeado a las 17:21 y en producción
+  a las 17:29. Comprobado solo leyendo: apagado, sin ninguna corrida y con su única consulta del día (el «Probar»).
+- **IVR del ORLANT:** el pedido (PULSE fuera del abandono) ya estaba en producción desde la 1.391.3 (#1276). Se recalculó diciembre (1 al 20) con lo
+  guardado, sin consultas nuevas, y da lo mismo. Por línea, con sus cantidades:
+
+  | | Antes (1.391.2) | Después |
+  |---|---|---|
+  | Abandono, todas | 18,5 % (1.314 de 7.092) | 7,0 % (391 de 5.587) |
+  | Abandono, 3P | 6,6 % (188 de 2.853) | igual |
+  | Abandono, General | 7,5 % (203 de 2.703) | igual |
+  | Enrutamiento, todas | 67,8 % (4.755 de 7.014) | 74,0 % (4.755 de 6.423) |
+  | Enrutamiento, 3P | 71,0 % (1.992 de 2.807) | 89,9 % (1.992 de 2.216) |
+  | Enrutamiento, General | 90,8 % (2.424 de 2.671) | igual |
+
+- **STA, «base terapia.xlsx» (carga 28, 12:40, con la cuenta de Isabel), solo lectura:** 187 filas, todas de Terapias; 56 entraron y 131 no.
+  - Las 131 están en el retiro 1 (16/12, 12:07, «Bajar del sinco.xlsx»), el único que existe. Sigue con sus 2.834 casos y nunca se ha devuelto.
+  - Entre las bases con el Excel guardado, 116 aparecen desde la del 9/12 y 14 desde la del 23/11; 1 no está en ninguna.
+  - Es la primera carga que trae números retirados: las del 17/12 y la del 21/12 por la mañana no traían.
+  - No se cambió nada. El texto propuesto para el mensaje y la pregunta para Edwin están en `docs/pendientes.md`.
+- Se cerró el Brave de lectura y se borró su perfil (648 archivos, 143,1 MB, solo datos del navegador; sin descargas).
