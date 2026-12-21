@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.384.0 — 21/12/2026
+
+- **ORLANT › Agendas:** filtro por mes (pedido de Edwin), igual al de Tráfico Inbound. Cambia toda la sección: las cifras,
+  las gráficas por día y por asesor, y las listas de especialidad, entidad y sede. La gráfica se ve por día o por mes con los
+  mismos botones de Tráfico Inbound.
+
 ## 1.383.0 — 21/12/2026
 
 - **ORLANT › Equidad profesionales:** botón nuevo «Total» (pedido de Edwin), que junta Pólizas, Medicina prepagada y

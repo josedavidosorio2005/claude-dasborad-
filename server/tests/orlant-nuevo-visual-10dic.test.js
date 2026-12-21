@@ -159,7 +159,7 @@ test('Calidad se queda al final del menú, con las gráficas SVG del HTML (por m
   ON._on.cal.datos = null; ON._on.cal.meses = null;
 });
 
-test('Agendas: con más de 62 días abre «Por mes» (el interruptor del HTML); con pocos días, por día', () => {
+test('Agendas: con más de 62 días abre «Por mes»; con pocos días, por día (los botones de Inbound desde el 21/12)', () => {
   const agd = (desde, hasta) => dias(desde, hasta).flatMap((d, j) => [[d, '3P', 'ASESOR UNO', 5 + (j % 3)], [d, 'GENERAL', 'ASESOR DOS', 4]]);
   ON._on.agd.mes = null;
   ON.onIniciar(Object.assign(datos('2026-11-03', '2026-11-19'), { agd: agd('2026-11-03', '2026-11-19') }));
@@ -167,9 +167,9 @@ test('Agendas: con más de 62 días abre «Por mes» (el interruptor del HTML); 
   ON.onIniciar(Object.assign(datos('2026-08-01', '2026-12-09'), { agd: agd('2026-08-01', '2026-12-09') }));
   const h = ON.onAgendasHtml();
   assert.match(h, /<h4>Agendas por mes<\/h4>/);
-  assert.match(h, /data-on-agdmes checked/);
+  assert.match(h, /data-on-agdper="mes" class="on" aria-pressed="true"/);
   assert.match(h, /Promedio por día \(131 días\)/, 'el promedio sigue siendo por día');
-  ON._on.agd.mes = false; // quien lo apaga lo ve por día
+  ON._on.agd.mes = false; // quien elige «Por día» lo ve por día
   assert.match(ON.onAgendasHtml(), /<h4>Agendas por día<\/h4>/);
   ON._on.agd.mes = null;
 });

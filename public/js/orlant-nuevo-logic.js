@@ -270,11 +270,22 @@ function onAniosAgendas(datos) {
   ((datos && datos.agd) || []).forEach(function (r) { s[String(r[0]).slice(0, 4)] = 1; });
   return Object.keys(s).sort();
 }
-// Agendas del año (vacío = todos) de las líneas `lineas` (las tarjetas) y, para las gráficas, de las líneas `cats`.
+// Meses con agendas, en orden (el filtro de mes de Agendas, pedido de Edwin 21/12/2026).
+function onMesesAgendas(datos) {
+  var s = {};
+  ((datos && datos.agd) || []).forEach(function (r) { s[String(r[0]).slice(0, 7)] = 1; });
+  return Object.keys(s).sort();
+}
+// ¿El día o el mes `k` entra en `per`? `per`: un año ('2026', vacío = todos) o la lista de meses elegidos (['2026-11']).
+function onAgdPerOk(k, per) {
+  k = String(k);
+  return Array.isArray(per) ? per.indexOf(k.slice(0, 7)) !== -1 : !per || k.slice(0, 4) === per;
+}
+// Agendas del periodo `per` (onAgdPerOk) de las líneas `lineas` (las tarjetas) y, para las gráficas, de las líneas `cats`.
 // -> null sin agendas, o { total, dias, asesores, porDia (total ÷ días), serie [{ periodo, '3P', GENERAL, t }],
 //    porAsesor [{ agente, n, '3P', GENERAL }], totalCats }.
-function onAgendas(agd, anio, lineas, cats, porMes) {
-  var rows = (agd || []).filter(function (r) { return (!anio || String(r[0]).slice(0, 4) === anio) && lineas.indexOf(r[1]) !== -1; });
+function onAgendas(agd, per, lineas, cats, porMes) {
+  var rows = (agd || []).filter(function (r) { return onAgdPerOk(r[0], per) && lineas.indexOf(r[1]) !== -1; });
   if (!rows.length) return null;
   var total = 0, dias = {}, ases = {}, P = {}, A = {}, totalCats = 0;
   rows.forEach(function (r) {
@@ -293,11 +304,11 @@ function onAgendas(agd, anio, lineas, cats, porMes) {
     porAsesor: Object.keys(A).map(function (k) { return A[k]; }).sort(function (x, y) { return y.n - x.n || String(x.agente).localeCompare(String(y.agente), 'es'); }),
   };
 }
-// Agendas por sede, especialidad o entidad ([año, línea, valor, n]) del año y las líneas `cats`: [{ valor, n, '3P', GENERAL }].
-function onAgendasPor(arr, anio, cats) {
+// Agendas por sede, especialidad o entidad ([mes, línea, valor, n]) del periodo `per` y las líneas `cats`: [{ valor, n, '3P', GENERAL }].
+function onAgendasPor(arr, per, cats) {
   var o = {};
   (arr || []).forEach(function (r) {
-    if ((anio && r[0] !== anio) || cats.indexOf(r[1]) === -1) return;
+    if (!onAgdPerOk(r[0], per) || cats.indexOf(r[1]) === -1) return;
     var x = o[r[2]] = o[r[2]] || { valor: r[2], n: 0, '3P': 0, GENERAL: 0 };
     x.n += r[3]; x[r[1]] += r[3];
   });
@@ -614,7 +625,7 @@ if (typeof module !== 'undefined' && module.exports) {
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
-    ON_AGD_CATS: ON_AGD_CATS, onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
+    ON_AGD_CATS: ON_AGD_CATS, onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
     onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,

@@ -47,7 +47,8 @@ var _on = {
   sal: { met: null, mes: false },
   rt: 'r3', sim: null, simClave: '', simError: null, simCargando: false,
   // agd.mes: null = automático (por mes cuando el año trae más de 62 días, para que la línea no quede apretada).
-  agd: { mes: null, cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
+  // agd.meses: los meses elegidos en el filtro de Agendas ([] = todo el año).
+  agd: { mes: null, meses: [], cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
   // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
   cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
   // STA (11/12): hay = respuesta de /orlant/sta/hay; el = la app montada (se monta una vez por apertura y se vuelve a
@@ -409,11 +410,12 @@ function onCanalesHtml() {
   }).join('') + '</div>';
 }
 
+var ON_DD_FLECHA = '<svg class="on-dd-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function onFiltrosHtml() {
   var f = _on.f, meses = onMesesDisponibles(), anios = onAnios(_on.datos);
   var todas = f.lineas.length === _on.skills.length, T0 = _onT();
   var lblLineas = todas ? _onT().todas : !f.lineas.length ? 'Ninguna' : f.lineas.map(function (s) { return onNombreLinea(s, _on.canal); }).join(', ');
-  var flecha = '<svg class="on-dd-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var flecha = ON_DD_FLECHA;
   var lineas = '<details class="on-dd" data-on-dd="lineas"' + (_on.abiertos.lineas ? ' open' : '') + '><summary><span>' + _onEsc(lblLineas) + '</span>' + flecha + '</summary><div class="on-dd-menu" role="group" aria-label="' + T0.lineas + '">' +
     '<label class="on-check on-check-todas"><input type="checkbox" data-on-linea="__todas"' + (todas ? ' checked' : '') + '> Seleccionar todas</label><div class="on-dd-sep"></div>' +
     _on.skills.map(function (s) {
@@ -521,10 +523,6 @@ function onSeg(attr, opciones, actual, etiqueta, clase) {
 function onPerSeg() { return onSeg('data-on-per', [['dia', 'Por día'], ['mes', 'Por mes']], _on.mes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v'); }
 function _onPerTxt() { return _on.mes ? 'por mes' : 'por día'; }
 function _onPeriodo(d) { return _on.mes ? d.slice(0, 7) : d; }
-// Interruptor «Por mes» (el del HTML).
-function _onSw(attr, on, titulo) {
-  return '<label class="on-sw" title="' + _onEsc(titulo) + '"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><span class="on-sw-k" aria-hidden="true"></span>Por mes</label>';
-}
 // Periodo elegido en palabras (la «ctx» del HTML): «Diciembre 2026», «Día 3 de Noviembre», «desde 01/11/2026 …».
 function _onPeriodoTxt() {
   var f = _on.f, MS = f.meses.slice().sort(), per = 'Todo el periodo (' + f.anio + ')';
@@ -830,7 +828,7 @@ function _onChipsHtml(panel, chico) {
   }).join('') + '</span>';
 }
 function _onPanelAgd(panel, titulo, chicoTxt, arr) {
-  var cats = _onAgdCats(panel), items = onAgendasPor(arr, _on.f.anio, cats);
+  var cats = _onAgdCats(panel), items = onAgendasPor(arr, _onAgdPer(), cats);
   var tot = items.reduce(function (t, x) { return t + x.n; }, 0);
   var filas = items.map(function (x) {
     var tag = '', sub = '';
@@ -845,17 +843,31 @@ function _onPanelAgd(panel, titulo, chicoTxt, arr) {
   return '<div class="on-card on-card2' + (panel === 'sede' ? ' on-span2' : '') + '"><div class="on-cardh"><h4>' + _onEsc(titulo) + '</h4> <small>' + _onEsc(onFmtN(items.length) + ' ' + chicoTxt) + '</small>' + _onChipsHtml(panel, true) + '</div>' +
     '<div class="' + (panel === 'sede' ? 'on-sede-grid' : 'on-scroll') + '">' + lista + '</div></div>';
 }
+// El periodo de Agendas: los meses elegidos o, sin ninguno, el año. Un mes que ya no está en los datos no filtra nada.
+function _onAgdMeses() { var hay = onMesesAgendas(_on.datos); return _on.agd.meses.filter(function (m) { return hay.indexOf(m) !== -1; }); }
+function _onAgdPer() { var m = _onAgdMeses(); return m.length ? m : _on.f.anio; }
+function _onAgdPerTxt() { var m = _onAgdMeses(); return m.length ? m.map(onMesTxt).join(', ') : _on.f.anio || ''; }
+// Filtro de mes de Agendas (pedido de Edwin, 21/12/2026): el mismo desplegable de Tráfico Inbound; filtra toda la sección.
+function _onAgdFiltroHtml() {
+  var sel = _onAgdMeses(), lbl = !sel.length ? 'Todos' : sel.length === 1 ? onMesTxt(sel[0]) : sel.length + ' meses';
+  return '<div class="on-card on-filtros on-filtros--agd" role="group" aria-label="Filtros de Agendas"><div class="on-campo"><span>Mes</span>' +
+    '<details class="on-dd" data-on-dd="agdmeses"' + (_on.abiertos.agdmeses ? ' open' : '') + '><summary><span>' + _onEsc(lbl) + '</span>' + ON_DD_FLECHA + '</summary><div class="on-dd-menu" role="group" aria-label="Meses de Agendas">' +
+    '<label class="on-check on-check-todas"><input type="checkbox" data-on-agdm="__todos"' + (!sel.length ? ' checked' : '') + '> Todos los meses</label><div class="on-dd-sep"></div>' +
+    onMesesAgendas(_on.datos).map(function (m) { return '<label class="on-check"><input type="checkbox" data-on-agdm="' + _onEsc(m) + '"' + (sel.indexOf(m) !== -1 ? ' checked' : '') + '> ' + _onEsc(onMesTxt(m)) + '</label>'; }).join('') + '</div></details></div>' +
+    '<div class="on-campo"><button type="button" class="on-limpiar" data-on-accion="agd-limpiar">Limpiar</button></div></div>';
+}
 function onAgendasHtml() {
-  var d = _on.datos, f = _on.f, lin = _onAgdLineas();
+  var d = _on.datos, f = _on.f, lin = _onAgdLineas(), per = _onAgdPer(), perTxt = _onAgdPerTxt();
   var anios = onAniosAgendas(d);
   var lbl = lin.length === ON_AGD_CATS.length ? 'Todas las líneas' : lin.length ? lin.map(function (k) { return 'Línea ' + _onAgdNombre(k); }).join(' + ') : 'Ninguna línea';
-  var cab = '<div class="on-cardh"><h3>Agendas</h3> <small>' + _onEsc(lbl + ' · ' + (f.anio || '') + ' · línea según la base de agendas (TIPO DE LINEA)') + '</small></div>';
+  var cab = '<div class="on-cardh"><h3>Agendas</h3> <small>' + _onEsc(lbl + ' · ' + perTxt + ' · línea según la base de agendas (TIPO DE LINEA)') + '</small></div>';
   if (!anios.length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay agendas de ORLANT cargadas.') + '</div>';
-  var A = lin.length ? onAgendas(d.agd, f.anio, lin, _onAgdCats('dia'), !!_on.agd.mes) : null;
+  var filtro = _onAgdFiltroHtml();
+  var A = lin.length ? onAgendas(d.agd, per, lin, _onAgdCats('dia'), !!_on.agd.mes) : null;
   // «Por mes» del HTML: de entrada, encendido si hay más de 62 días (con más de dos meses, la línea por día queda apretada).
   var porMes = _on.agd.mes == null ? !!(A && A.dias > 62) : _on.agd.mes;
-  if (A && porMes && !_on.agd.mes) A = onAgendas(d.agd, f.anio, lin, _onAgdCats('dia'), true);
-  if (!A) return '<div class="on-card on-agd">' + cab + _onVacio(lin.length ? 'No hay citas agendadas para ' + (f.anio || 'el periodo') + ' en la línea elegida.' : 'Elige al menos una línea.') + '</div>';
+  if (A && porMes && !_on.agd.mes) A = onAgendas(d.agd, per, lin, _onAgdCats('dia'), true);
+  if (!A) return filtro + '<div class="on-card on-agd">' + cab + _onVacio(lin.length ? 'No hay citas agendadas para ' + (perTxt || 'el periodo') + ' en la línea elegida.' : 'Elige al menos una línea.') + '</div>';
   var cifras = _onCifras([[onFmtN(A.total), 'Citas agendadas'], [onFmtN(A.porDia), 'Promedio por día (' + onFmtN(A.dias) + ' días)'], [onFmtN(A.asesores), 'Asesores que agendan']]);
   var unidad = function (panel) { return onSeg('data-on-agdunidad', [[panel + '|n', 'Cantidad'], [panel + '|p', '%']], panel + '|' + _on.agd.unidad[panel], 'Unidad', 'on-seg-v'); };
   // Agendas por día (o mes): el total de lo elegido.
@@ -868,9 +880,9 @@ function onAgendasHtml() {
   }), { c: onSerie(0), ct: _onTxtSerie(0), fmt: fmt1, lbl: lbl1, titulo: 'Agendas por ' + (porMes ? 'mes' : 'día') });
   var nombre1 = 'Total ' + c1.map(_onAgdNombre).join(' + ');
   var card1 = '<div class="on-card on-card2"><div class="on-cardh"><h4>Agendas por ' + (porMes ? 'mes' : 'día') + '</h4> <small>Fecha en que se asignó la cita</small>' + _onChipsHtml('dia') + unidad('dia') +
-    _onSw('data-on-agdmes', porMes, 'Agrupar las agendas por mes') + '</div>' + g1 + svLeyenda([{ t: nombre1, c: onSerie(0), forma: 'punto' }]) + '</div>';
+    onSeg('data-on-agdper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') + '</div>' + g1 + svLeyenda([{ t: nombre1, c: onSerie(0), forma: 'punto' }]) + '</div>';
   // Agendas por asesor: la suma de lo elegido, de mayor a menor.
-  var c2 = _onAgdCats('ase'), A2 = onAgendas(d.agd, f.anio, lin, c2, false), u2 = _on.agd.unidad.ase;
+  var c2 = _onAgdCats('ase'), A2 = onAgendas(d.agd, per, lin, c2, false), u2 = _on.agd.unidad.ase;
   var lista2 = (A2 ? A2.porAsesor : []).filter(function (a) { return a.n > 0; }), tot2 = A2 ? A2.totalCats || 0 : 0;
   var val2 = function (v) { return u2 === 'p' ? (tot2 ? v / tot2 * 100 : 0) : v; };
   var fmt2 = function (v) { return u2 === 'p' ? (Math.round(v * 10) / 10).toLocaleString('es-CO') + '%' : onFmtN(v); };
@@ -882,7 +894,7 @@ function onAgendasHtml() {
     svLeyenda([{ t: 'Total ' + c2.map(_onAgdNombre).join(' + '), c: onSerie(0), forma: 'punto' }]) + '</div>';
   var agx = d.agx || {};
   var grid = '<div class="on-agd-grid">' + _onPanelAgd('esp', 'Por especialidad', 'especialidades · desliza para ver todas', agx.esp) + _onPanelAgd('ent', 'Entidades', 'entidades · menos de 5 citas = PARTICULAR / OTRA', agx.ent) + _onPanelAgd('sede', 'Por sede', 'sedes', agx.sede) + '</div>';
-  return '<div class="on-card on-agd">' + cab + cifras + card1 + card2 + grid + '</div>';
+  return filtro + '<div class="on-card on-agd">' + cab + cifras + card1 + card2 + grid + '</div>';
 }
 
 // ── Calidad (fase 4): la pestaña Calidad de ORLANT («Resultado de los monitoreos», calidad-panel.js) con las gráficas del HTML ──
@@ -1301,6 +1313,7 @@ function _onEventos(host) {
       if (i !== -1) { if (sel.length === 1) return; sel.splice(i, 1); } else sel.push(pc[1]);
       _on.agd.cats[pc[0]] = sel; onRender(); _onFocoDe(_onSel('data-on-agdcat', ds.onAgdcat)); return;
     }
+    if (ds.onAgdper) { _on.agd.mes = ds.onAgdper === 'mes'; onRender(); _onFocoDe(_onSel('data-on-agdper', ds.onAgdper)); return; } // «Por día / Por mes» de Agendas
     if (ds.onAgdunidad) { var pu = ds.onAgdunidad.split('|'); _on.agd.unidad[pu[0]] = pu[1]; onRender(); _onFocoDe(_onSel('data-on-agdunidad', ds.onAgdunidad)); return; }
     if (ds.onInaord) { _on.inaOrden = ds.onInaord; onRender(); _onFocoDe(_onSel('data-on-inaord', ds.onInaord)); return; }
     if (ds.onCanal) { onCambiarCanal(ds.onCanal); _onFocoDe(_onSel('data-on-canal', ds.onCanal)); return; }
@@ -1340,6 +1353,7 @@ function _onEventos(host) {
         var lay = host.querySelector('.on-layout'); if (lay) lay.classList.toggle('on-menu-plegado', _on.menuPlegado);
         onRender(); _onFocoDe('[data-on-accion="menu"]'); break;
       }
+      case 'agd-limpiar': _on.agd.meses = []; _on.agd.mes = null; onRender(); _onFocoDe('[data-on-accion="agd-limpiar"]'); break;
       case 'sim-reintentar': _on.simClave = ''; onRender(); break;
       // Como el HTML: Limpiar vuelve a todas las líneas, al periodo inicial (el último mes) y al flujo.
       case 'limpiar': _on.metrica = null; _on.sal.met = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
@@ -1352,8 +1366,12 @@ function _onEventos(host) {
   });
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
-    // Interruptor «Por mes» de Agendas por día (el de Talk pasó a «Por día / Por mes» el 15/12).
-    if (t.hasAttribute && t.hasAttribute('data-on-agdmes')) { _on.agd.mes = t.checked; onRender(); _onFocoDe('[data-on-agdmes]'); return; }
+    // Filtro de mes de Agendas: al cambiarlo, la gráfica vuelve a elegir sola entre día y mes.
+    if (ds.onAgdm !== undefined) {
+      var ms = _onAgdMeses().filter(function (m) { return m !== ds.onAgdm; });
+      _on.agd.meses = ds.onAgdm === '__todos' ? [] : t.checked ? ms.concat([ds.onAgdm]).sort() : ms;
+      _on.agd.mes = null; onRender(); _onFocoDe(_onSel('data-on-agdm', ds.onAgdm)); return;
+    }
     // Calidad: plantilla, meses (ninguno marcado = todos, como la pestaña) y asesores (todos = null).
     if (t.id === 'on-cal-pl') { _on.cal.plId = Number(t.value) || null; _on.cal.verTodas = false; onRender(); _onFocoDe('#on-cal-pl'); return; }
     if (ds.onCalmes !== undefined) {
