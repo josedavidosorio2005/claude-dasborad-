@@ -56,6 +56,15 @@ function ayerColombia(ahora) {
   return fechaLimitesHoyColombia(new Date(d.getTime() - 24 * 60 * 60 * 1000));
 }
 
+// Operaciones donde «Probar» nunca pide skill_7 (y la lista no lo ofrece): HLM (09/12/2026) y ORLANT (N12/N15; pendiente #2).
+const SIN_SKILL7 = Object.freeze({ HLM: 'Hospital La María', ORLANT: 'ORLANT' });
+function reportesDe(op) {
+  if (!Object.prototype.hasOwnProperty.call(SIN_SKILL7, op)) return wv.REPORTES;
+  const out = Object.assign({}, wv.REPORTES);
+  delete out.skill_7;
+  return out;
+}
+
 router.get(
   '/wolkvox/estado',
   requireActor,
@@ -77,8 +86,8 @@ router.get(
       tope: wv.topeDiario(),
       limiteLicencia: wv.LIMITE_LICENCIA_DIA,
       fechaSugerida: ayerColombia(),
-      reportes: Object.keys(wv.REPORTES),
-      reportesNombres: wv.REPORTES, // Fase A5: para la lista de «Probar»
+      reportes: Object.keys(reportesDe(op)),
+      reportesNombres: reportesDe(op), // Fase A5: para la lista de «Probar» (sin skill_7 en ORLANT ni HLM)
       autoDisponible, // Fase N5
       auto: destEstado ? wvAuto.estado(db, undefined, destEstado) : null, // Fase A1: horarios, interruptor al arrancar, ultima corrida (sin secretos)
       agentesDisponible: autoDisponible && !!(dest && dest.filtros && dest.filtros.agentes), // Fase AU2: lista de agentes de Inconexión
@@ -115,8 +124,9 @@ router.post(
     // (nombres de skill en la respuesta solo para los reportes skill_*)
     const api = b.reporte === undefined ? 'skill_1' : b.reporte;
     if (typeof api !== 'string' || !Object.prototype.hasOwnProperty.call(wv.REPORTES, api)) return res.status(400).json({ error: 'Ese reporte no está en la lista', codigo: 'reporte' });
-    // HLM real (pedido del usuario, 09/12/2026): nunca skill_7 en Hospital La María.
-    if (op === 'HLM' && api === 'skill_7') return res.status(400).json({ error: 'skill_7 no se usa en Hospital La María', codigo: 'reporte' });
+    // HLM real (pedido del usuario, 09/12/2026): nunca skill_7 en Hospital La María. ORLANT (pendiente #2, 21/12/2026: su
+    // panel ya sale en el ORLANT real; regla N12/N15): tampoco.
+    if (Object.prototype.hasOwnProperty.call(SIN_SKILL7, op) && api === 'skill_7') return res.status(400).json({ error: 'skill_7 no se usa en ' + SIN_SKILL7[op], codigo: 'reporte' });
     try {
       const r = await wv.consultarReporte({ db, operacion: op, api, dateIni, dateEnd, fetchImpl: req.app.locals.wolkvoxFetch });
       const s = wv.resumenSinValores(r.cuerpo);

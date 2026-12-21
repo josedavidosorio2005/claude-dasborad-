@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.381.0 — 21/12/2026
+
+- **ORLANT › botón «Wolkvox» (solo el administrador):** ahora sale también en el ORLANT real, como en MOBILIZE, Aurora y
+  Hospital La María. Muestra el estado de la consulta automática (última corrida y consultas del día), «Diagnóstico de red»
+  y «Probar» (una consulta de un día cerrado, solo los nombres de los campos). No trae «Ejecutar ahora» ni ofrece el
+  reporte skill_7, que en ORLANT no se usa.
+
 ## 1.380.3 — 19/12/2026
 
 - **Calidad › «ID / Llamada»:** ya no acepta letras (solo números, con puntos, guiones o espacios si hace falta), al
