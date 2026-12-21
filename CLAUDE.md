@@ -362,6 +362,9 @@ asumir en qué quedó una fase anterior.
     vacío = no pasó a un skill (se lee solo si viene o no; su valor no se guarda). Abandono en IVR = hungup, sin «Conocer sede» ni la
     opción de 3P «Agendar citas por WhatsApp», ÷ llamadas al IVR. Enrutamiento correcto = con `dn_transfer` ÷ llamadas al IVR, sin
     «Conocer sede». Se guardan solo conteos por día y opción. OK escrito a volver a pedir diciembre una vez (unas 21 consultas).
+  - **Precisión de Jhojan (21/12/2026, por escrito del usuario):** PULSE no es abandono: sale del numerador y también del denominador (no se
+    sabe cómo terminó). La opción de 3P «Agendar citas por WhatsApp» sale también del denominador del enrutamiento. Se recalculó con lo
+    guardado, sin consultas nuevas.
   - **Recontacto en 24 h: APAGADO** (Jhojan, 18/12: no aplica). `recontactoCdr: false`: el teléfono de `cdr_1` no se usa.
     El código (solo conteos en memoria, `server/wolkvox-recontacto.js`) queda; encenderlo = OK nuevo del usuario.
   - **Transferencias:** «Agentes › 13» por API (probable `agent_13`) no está autorizado; consultarlo = OK nuevo.

@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.391.3 — 21/12/2026
+
+- **ORLANT nuevo, Servicio Inbound:** «PULSE» (quien no alcanzó a elegir una opción del menú) ya no cuenta en el «Abandono en IVR».
+- El «Enrutamiento correcto» ya no cuenta, en 3P, «Agendar citas por WhatsApp»: a propósito, esas llamadas nunca pasan a un asesor.
+
 ## 1.391.2 — 21/12/2026
 
 - **ORLANT nuevo, Servicio Inbound:** el «Abandono en IVR» ya reconoce las llamadas que cuelgan en el menú (antes salía 0 %). No cuentan como
