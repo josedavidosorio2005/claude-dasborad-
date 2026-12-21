@@ -178,8 +178,8 @@ function mallaFestivosHtml(r) {
     var txt = _mlDiaTexto(f.fecha) + '/' + f.fecha.slice(0, 4) + ' · ' + f.nombre + (f.origen === 'manual' ? ' (agregado)' : '');
     return '<li' + (f.quitado ? ' class="ml-fest-quitado"' : '') + '>' + (f.quitado ? '<s>' + esc(txt) + '</s> <span class="ml-otro">(quitado)</span>' : esc(txt)) +
       (r.puedeAdministrar ? (f.quitado
-        ? ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoPoner(\'' + esc(f.fecha) + '\')">Volver a poner</button>'
-        : ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoQuitar(\'' + esc(f.fecha) + '\')" aria-label="Quitar el festivo del ' + esc(_mlDiaTexto(f.fecha)) + '">Quitar</button>') : '') + '</li>';
+        ? ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoPoner(' + escArg(f.fecha) + ')">Volver a poner</button>'
+        : ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoQuitar(' + escArg(f.fecha) + ')" aria-label="Quitar el festivo del ' + esc(_mlDiaTexto(f.fecha)) + '">Quitar</button>') : '') + '</li>';
   }).join('');
   return '<h4 class="aurora-card-title" id="ml-festivos-tit">Festivos de ' + esc(String(r.anio)) + '</h4>' +
     '<p class="vis-ayuda">Calendario de Colombia (Ley Emiliani). Quitar o agregar un festivo cambia la malla y la puntualidad de todas las campañas.</p>' +

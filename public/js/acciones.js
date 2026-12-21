@@ -5,8 +5,8 @@
 // los atiende SIN eval ni new Function: un intérprete pequeño que solo entiende
 //   - llamadas a funciones de la app: una global (f(…)) o el método de un objeto global (STAapp.f(…)); nunca una
 //     función nativa del navegador (eval, fetch, setTimeout, open…), salvo window.print();
-//   - argumentos: texto ('…' o "…"), números, true, false, null, this, this.<prop>…, this.<prop>[n], event,
-//     event.<prop>… y +<argumento> (a número);
+//   - argumentos: texto ('…' o "…"), números, true, false, null, +<argumento> (a número) y, de lista cerrada,
+//     this, this.value, this.checked, this.files[n], this.dataset.<x>, event, event.key y event.target;
 //   - event.preventDefault(), event.stopPropagation() y `return false` (como preventDefault);
 //   - if (<a> === <b> || …) <sentencia> o { <sentencias> }, con ===, ==, !== y != entre esos mismos valores.
 // Lo que no entiende no se ejecuta y queda en la consola, para arreglarlo.
@@ -50,6 +50,17 @@
     return out;
   }
 
+  // Lo único que se puede leer del elemento o del evento (revisión de seguridad, 21/12/2026): nada de cadenas como
+  // this.ownerDocument… o event.view…, que un HTML inyectado podría pasar a una función de la app.
+  function refPermitida(r) {
+    if (r.length === 1) return true; // this o event
+    if (r[0] === 'event') return r.length === 2 && (r[1] === 'key' || r[1] === 'target');
+    if (r.length === 2) return r[1] === 'value' || r[1] === 'checked' || r[1] === 'files';
+    if (r.length === 3 && r[1] === 'files') return typeof r[2] === 'number';
+    if (r.length === 3 && r[1] === 'dataset') return typeof r[2] === 'string' && /^[a-z][A-Za-z0-9]*$/.test(r[2]);
+    return false;
+  }
+
   function analizar(txt) {
     var f = fichas(String(txt)), k = 0;
     var ver = function (v) { return f[k] && f[k].t === 'p' && f[k].v === v; };
@@ -74,7 +85,12 @@
       if (ver('-') && f[k + 1] && f[k + 1].t === 'num') { k += 2; return { t: 'lit', v: -f[k - 1].v }; }
       if (t.t === 'txt' || t.t === 'num') { k++; return { t: 'lit', v: t.v }; }
       if (t.t === 'id' && (t.v === 'true' || t.v === 'false' || t.v === 'null')) { k++; return { t: 'lit', v: t.v === 'null' ? null : t.v === 'true' }; }
-      if (t.t === 'id' && (t.v === 'this' || t.v === 'event')) { var r = ruta(); if (ver('(')) throw new Error('llamada dentro de un argumento'); return { t: 'ref', r: r }; }
+      if (t.t === 'id' && (t.v === 'this' || t.v === 'event')) {
+        var r = ruta();
+        if (ver('(')) throw new Error('llamada dentro de un argumento');
+        if (!refPermitida(r)) throw new Error('no se lee ' + r.join('.'));
+        return { t: 'ref', r: r };
+      }
       throw new Error('valor no permitido');
     }
     function condicion() {

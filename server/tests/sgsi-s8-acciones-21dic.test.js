@@ -132,6 +132,9 @@ test('S8 acciones: nada de código propio — asignaciones, eval, nativas, const
     "this.remove()", "event.target.click()", "abrir().x()", "abrir(guardar())", "constructor.constructor('x')()",
     "abrir.__proto__()", "abrir(this.x.constructor)", "abrir(1)abrir(2)", "abrir('sin cerrar)", "if(x)abrir()",
     "abrir(1) && abrir(2)", "new abrir()", "abrir(...this)", "delete abrir", "abrir(1);;x", "(abrir)()",
+    // Lecturas fuera de la lista cerrada (revisión de seguridad): nada de cadenas hacia el documento o la ventana.
+    "abrir(this.ownerDocument)", "abrir(this.value.length)", "abrir(event.view)", "abrir(event.target.value)",
+    "abrir(this.dataset)", "abrir(this.files.item)", "abrir(this.parentNode)", "if(event.view===1)abrir()",
   ]) {
     assert.throws(() => A.analizar(malo), (e) => typeof e.message === 'string' && e.message.length > 0, malo);
   }
@@ -148,6 +151,18 @@ test('S8 acciones: nada de código propio — asignaciones, eval, nativas, const
   w.llamadas.length = 0;
   A.ejecutar('noExiste()', elemento({}), evento('click', []));
   assert.match(w.llamadas[0][1], /no es una función/);
+});
+
+test('S8 acciones: escArg (esc.js) deja un valor con comillas como un solo argumento de texto', () => {
+  const { escArg } = require(path.join(RAIZ, 'public', 'js', 'esc.js'));
+  const w = ventana();
+  const valor = `O'Brien "x" \\ </b>`;
+  // Así queda el atributo en el HTML, y así lo lee el navegador (decodifica &quot; &#39; &lt;…).
+  const html = 'guardar(' + escArg(valor) + ', 2)';
+  assert.ok(!/['"<>]/.test(html.replace(/^guardar\(|, 2\)$/g, '')), 'en el HTML no queda ni una comilla ni < sin escapar');
+  const decodificado = html.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  w.Acciones.ejecutar(decodificado, elemento({}), evento('click', []));
+  assert.deepEqual(plano(w.llamadas), [['guardar', valor, 2]]);
 });
 
 test('S8 acciones: window.print() sí, como antes', () => {
@@ -194,7 +209,7 @@ test('S8 acciones: cada data-on* de la plataforma lo entiende el intérprete (lo
     try { A.analizar(ent(m[1])); } catch (e) { mal.push('index.html: ' + m[1] + ' ← ' + e.message); }
   }
   for (const f of archivosPlataforma().filter((x) => x.endsWith('.js') && x !== 'js/acciones.js' /* su comentario trae ejemplos */)) {
-    const src = fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8');
+    const src = sinComentarios(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'));
     for (const m of src.matchAll(/\sdata-on(?:click|change|input|keydown|submit)=(\\?")(.*?)\1/g)) {
       vistos++;
       // Un nombre de función armado en JS ('+t.accion+'()) se ve solo en la página: aquí no se puede leer.

@@ -84,7 +84,7 @@ function ccEquidadHtml(r, anio, baseSel, mesActual, esAdmin) {
   var selector = !g ? '' : '<div class="cc-selector" role="group" aria-label="Base de Equidad">' +
     '<span class="cc-selector-titulo">Base:</span>' + grupos.map(function (x) {
       var n = (x.meses || []).length;
-      return '<button type="button" class="cc-selector-op' + (x.id === g.id ? ' on' : '') + '" aria-pressed="' + (x.id === g.id) + '" data-onclick="ccEquidadElegirBase(\'' + esc(x.id) + '\')">' +
+      return '<button type="button" class="cc-selector-op' + (x.id === g.id ? ' on' : '') + '" aria-pressed="' + (x.id === g.id) + '" data-onclick="ccEquidadElegirBase(' + escArg(x.id) + ')">' +
         esc(x.nombre) + ' <span class="cc-eq-nmeses">· ' + n + (n === 1 ? ' mes' : ' meses') + '</span></button>';
     }).join('') + '</div>';
   var celdas = !g ? '' : ccEquidadMesesDelAnio(g, anio).map(function (x) {
@@ -99,7 +99,7 @@ function ccEquidadHtml(r, anio, baseSel, mesActual, esAdmin) {
           (x.archivo ? '<div class="cc-mes-archivo" title="' + esc(x.archivo) + '">' + esc(x.archivo) + '</div>' : '')
         : '<div class="cc-mes-num cc-mes-num-vacio">—</div>') +
       '<div class="cc-mes-acciones">' + (est !== 'futuro'
-        ? '<button type="button" class="cc-accion cc-accion-primaria" data-onclick="ccEquidadElegir(\'' + esc(g.id) + '\',\'' + esc(x.mes) + '\')" aria-label="' + (x.registros > 0 ? 'Reemplazar' : 'Subir') + ' ' + esc(g.nombre) + ' de ' + esc(nombre) + '">' +
+        ? '<button type="button" class="cc-accion cc-accion-primaria" data-onclick="ccEquidadElegir(' + escArg(g.id) + ',' + escArg(x.mes) + ')" aria-label="' + (x.registros > 0 ? 'Reemplazar' : 'Subir') + ' ' + esc(g.nombre) + ' de ' + esc(nombre) + '">' +
           (typeof iconoSvg === 'function' ? iconoSvg('upload') : '') + (x.registros > 0 ? ' Reemplazar' : ' Subir') + '</button>' : '') + '</div></div>';
   }).join('');
   var ent = r.entidades || { polizas: [], prepagada: [] };

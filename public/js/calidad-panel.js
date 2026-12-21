@@ -107,7 +107,7 @@ function _cmpRender(p, i) {
       return { v: a, l: _cmpNombre(a), on: st.asesores === null || st.asesores.indexOf(a) !== -1, oculto: qq && String(_cmpNombre(a)).toLowerCase().indexOf(qq) === -1 };
     }), true, st.q);
   }
-  var selector = lista.length > 1 ? '<label class="ca-filtro">Plantilla <select data-onchange="_cmpElegir(\'' + esc(camp) + '\', this.value)">' + lista.map(function (q) {
+  var selector = lista.length > 1 ? '<label class="ca-filtro">Plantilla <select data-onchange="_cmpElegir(' + escArg(camp) + ', this.value)">' + lista.map(function (q) {
     return '<option value="' + q.id + '"' + (pl && q.id === pl.id ? ' selected' : '') + '>' + esc(_cmpNombrePlantilla(q, lista)) + '</option>';
   }).join('') + '</select></label>' : '';
   var cs = esc(camp);

@@ -12,6 +12,13 @@ function esc(v) {
   });
 }
 
+// S8 (CSP, 21/12/2026): un valor como ARGUMENTO de un data-onclick="f(...)" (acciones.js). esc() solo no basta: el
+// navegador decodifica &#39; y la comilla cortaría el texto del argumento. escArg lo pasa como texto JSON (comillas y
+// barras escapadas) y después lo escapa para HTML. Se usa SIN comillas alrededor: 'f(' + escArg(x) + ')'.
+function escArg(v) {
+  return esc(JSON.stringify(v === null || v === undefined ? '' : String(v)));
+}
+
 // Doble modo: global en el navegador (los modulos se cargan por <script>),
 // y require() en Node para la prueba de regresion (server/tests/xss-frontend.test.js).
-if (typeof module !== 'undefined' && module.exports) module.exports = { esc: esc };
+if (typeof module !== 'undefined' && module.exports) module.exports = { esc: esc, escArg: escArg };

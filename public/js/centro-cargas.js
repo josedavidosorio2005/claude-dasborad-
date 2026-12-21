@@ -168,7 +168,7 @@ function _ccRenderTarjetas() {
     if (!r.mesesConDatos) { estado = 'Sin datos todavía'; clase = 'cc-pill-vacio'; }
     else if (String(_cc.anio) !== mesActual.slice(0, 4) || alDia) { estado = 'Al día'; clase = 'cc-pill-ok'; }
     else { estado = 'Falta ' + centroNombreMes(anterior).split(' ')[0].toLowerCase(); clase = 'cc-pill-falta'; }
-    html += '<button type="button" class="cc-tarjeta" data-onclick="ccAbrirModulo(\'' + esc(m.id) + '\')">' +
+    html += '<button type="button" class="cc-tarjeta" data-onclick="ccAbrirModulo(' + escArg(m.id) + ')">' +
       '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + iconoSvg('file-spreadsheet') + '</span><span class="cc-pill ' + clase + '">' + esc(estado) + '</span></span>' +
       '<span class="cc-tarjeta-nombre">' + esc(m.nombre) + '</span>' +
       '<span class="cc-tarjeta-dato">' + (r.mesesConDatos ? r.mesesConDatos + (r.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + _cc.anio : 'Nada cargado en ' + _cc.anio) + '</span>' +
@@ -220,7 +220,7 @@ function _ccRenderModulo() {
       '<div class="cc-carga-cab"><h3 id="cc-carga-' + ci + '">' + esc(c.nombre) + ' <span class="cc-carga-anio">' + _cc.anio + '</span></h3>' +
       '<span class="cc-carga-botones">' + (_ccVersionesDe(c.id).length ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccVerVersiones(' + ci + ')">' + iconoSvg('rotate-ccw') + ' Versiones guardadas (' + _ccVersionesDe(c.id).length + ')</button>' : '') +
       (c.plantilla
-        ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccDescargarPlantilla(\'' + esc(c.plantilla) + '\')">' + iconoSvg('download') + ' Descargar plantilla</button>'
+        ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccDescargarPlantilla(' + escArg(c.plantilla) + ')">' + iconoSvg('download') + ' Descargar plantilla</button>'
         : '<span class="cc-nota">' + esc(centroNotaSinPlantilla(c.id)) + '</span>') +
       '</span></div>';
     if (huecos.length) html += '<div class="cc-aviso cc-aviso-falta">Faltan meses entre los cargados: ' + esc(huecos.map(function (x) { return centroNombreMes(x).split(' ')[0]; }).join(', ')) + '.</div>';
