@@ -257,7 +257,9 @@ test('un caso retirado no se puede gestionar, asignar, mover ni regresar, y no v
   // Cargas: los retirados se cuentan aparte (una vez cada uno) y no cambian de Estado.
   const c = ok(await cargarBase('base-ret-3.xlsx', lista.concat([lista[0]]).map((n) => fila(n, 'Sin contacto')).concat([fila('RET-NUEVO-1')])));
   assert.deepEqual([c.nuevos, c.dup, c.actEst, c.retirados], [1, 0, 0, 9]);
-  assert.match(c.mensaje, /9 retirados \(no se volvieron a cargar\)/);
+  // Pedido del usuario (21/12/2026): dice cuándo y con qué archivo se retiraron. Sin punto final: lo pone la pantalla.
+  const dia = STA.retiros(db).find((x) => x.id === r.retiroId).fecha.slice(0, 10).split('-').reverse().join('/');
+  assert.equal(c.mensaje, `Entró 1 caso nuevo. 9 no entraron porque ya se habían retirado de la STA el ${dia} («retirar-inventado.xlsx»). Esta carga no retiró ningún caso`);
   assert.match(ultimoHistorial('STA_CARGA').detalle, /9 retirados \(no entraron\)/);
   const e = ok(await request(app).post(B + '/estados').set(H(sup)).send({ archivo: 'e2.xlsx', filas: lista.map((n) => ({ numero: n, estado: 'Cumplida' })) }));
   assert.deepEqual([e.actualizados, e.noExisten, e.retirados], [0, 0, 9]);
@@ -534,4 +536,16 @@ test('una base anterior a esta función recibe la columna y la tabla sin perder 
     assert.ok(gen.includes(t) && APP.includes(t), t);
     assert.ok(!edwin.includes(t), 'el HTML de Edwin no se toca: ' + t);
   }
+});
+
+test('mensaje de la carga: sin nuevos, un solo retirado y números de dos retiros distintos (cada uno con su archivo y su cuenta)', async () => {
+  const [a, b, c] = ['MSJ-1', 'MSJ-2', 'MSJ-3'];
+  assert.equal(ok(await cargarBase('msj-1.xlsx', [fila(a), fila(b), fila(c)])).mensaje, 'Entraron 3 casos nuevos');
+  const r1 = ok(await retirar({ numeros: [a], archivo: 'msj-retiro-1.xlsx' }));
+  const dia = STA.retiros(db).find((x) => x.id === r1.retiroId).fecha.slice(0, 10).split('-').reverse().join('/');
+  assert.equal(ok(await cargarBase('msj-2.xlsx', [fila(a)])).mensaje,
+    `No entró ningún caso nuevo. 1 no entró porque ya se había retirado de la STA el ${dia} («msj-retiro-1.xlsx»). Esta carga no retiró ningún caso`);
+  ok(await retirar({ numeros: [b, c], archivo: 'msj-retiro-2.xlsx' }));
+  assert.equal(ok(await cargarBase('msj-3.xlsx', [fila(a), fila(b), fila(c), fila(c), fila('MSJ-4')])).mensaje,
+    `Entró 1 caso nuevo. 3 no entraron porque ya se habían retirado de la STA el ${dia} («msj-retiro-1.xlsx»: 1) y el ${dia} («msj-retiro-2.xlsx»: 2). Esta carga no retiró ningún caso`);
 });

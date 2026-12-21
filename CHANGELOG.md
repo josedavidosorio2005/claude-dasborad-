@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.394.1 — 21/12/2026
+
+- **Gestión STA, mensaje al cargar una base:** cuando unas autorizaciones no entran porque ya se habían retirado, ahora lo dice claro, con la fecha y
+  el archivo de ese retiro. Por ejemplo: «Entraron 56 casos nuevos. 131 no entraron porque ya se habían retirado de la STA el 16/12/2026 («Bajar del
+  sinco.xlsx»). Esta carga no retiró ningún caso.» Antes decía «131 retirados», y parecía que esa carga los había retirado.
+- Solo cambia el texto: la carga funciona igual y ningún caso se movió.
+
 ## 1.394.0 — 21/12/2026
 
 - **Consultorio Dr. Julián Molano:** quedó lista, y **apagada**, la carga automática de sus llamadas de entrada desde Wolkvox. No trae ningún dato
