@@ -54,7 +54,7 @@ var _on = {
   cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
   // STA (11/12): hay = respuesta de /orlant/sta/hay; el = la app montada (se monta una vez por apertura y se vuelve a
   // enganchar en cada pintada: el tablero rehace su HTML con cada filtro y la app de Edwin vive en un Shadow DOM).
-  sta: { hay: null, el: null, error: false },
+  sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
   // Equidad (14/12): igual que STA. hay = respuesta de /orlant/equidad/hay; el = la app montada (Shadow DOM propio).
   eq: { hay: null, el: null, error: false },
   // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
@@ -169,8 +169,8 @@ async function onCargar() {
   // 11/12 (Edwin): «Última actualización», la misma del tablero de siempre (misma ruta y mismo permiso), a la par.
   var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; })
     .then(function (uaR) { if (vigente()) onPintarUltimaAct(uaR); });
-  // STA: se vuelve a preguntar en cada apertura y la app se monta de nuevo al entrar (datos al día, como el de siempre).
-  _on.sta.el = null; _on.sta.error = false;
+  // STA: se vuelve a preguntar en cada apertura y los datos se leen de nuevo al entrar a la sección.
+  onStaReiniciar();
   var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; })
     .then(function (staHay) {
       if (!vigente()) return;
@@ -330,38 +330,11 @@ function onRender() {
   var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
-  if (sta) onStaEnganchar();
   if (eqS) onEquidadEnganchar();
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }
-// ── STA (11/12, Edwin) ── La misma app del ORLANT de siempre (orlant-sta.js, staMontarCliente: vista «cliente», solo
-// lectura, GET /orlant/sta/estado?vista=cliente). Aquí solo se le da un lugar que no se borre al volver a pintar.
-function onStaHtml() {
-  if (_on.sta.error) return '<div class="on-card on-empty" role="alert">No se pudo leer la base STA.</div>';
-  return '<div class="on-sta" id="on-sta"></div>';
-}
-function onStaEnganchar() {
-  var cont = document.getElementById('on-sta'); if (!cont) return;
-  if (!_on.sta.el) {
-    if (typeof staMontarCliente !== 'function') { _on.sta.error = true; cont.outerHTML = onStaHtml(); return; }
-    var el = document.createElement('div');
-    el.className = 'sta-res-app on-sta-app';
-    _on.sta.el = el;
-    cont.appendChild(el);
-    staMontarCliente(el).catch(function () {
-      if (_on.sta.el !== el) return; // ya se cerró o se volvió a abrir el tablero
-      _on.sta.el = null; _on.sta.error = true;
-      if (_on.abierto && _on.seccion === 'sta') onRender();
-    });
-    return;
-  }
-  cont.appendChild(_on.sta.el);
-  // Si el tema cambió mientras estaba en otra sección, la app quedó fuera de la lista que sigue el tema (orlant-sta.js).
-  var h = _on.sta.el.querySelector('.sta-cli-host');
-  if (h && typeof _staHosts !== 'undefined' && _staHosts.indexOf(h) === -1) _staHosts.push(h);
-  if (h && typeof _staSincronizarTema === 'function') _staSincronizarTema();
-}
+// ── STA (11/12, Edwin) ── Desde el 21/12/2026, con el diseño de este tablero: orlant-nuevo-sta.js.
 // ── Equidad profesionales (14/12, Edwin) ── La misma vista de la pestaña del ORLANT de siempre (orlant-equidad.js:
 // eqCrearApp + EQ_MARKUP en un Shadow DOM propio, datos de GET /orlant/equidad/estado). Aquí solo se le da un lugar que
 // no se borre al volver a pintar, como a STA.
@@ -1320,7 +1293,9 @@ function _onEventos(host) {
     if (t.id === 'on-cal-dlg-q' && _on.cal.dlg) { _on.cal.dlg.q = t.value; _on.cal.dlg.exacto = null; _onCalPintarDlg('#on-cal-dlg-q'); }
   });
   host.addEventListener('click', function (ev) {
-    var b = ev.target.closest('button'); if (!b || !host.contains(b)) return;
+    var b = ev.target.closest('button');
+    if (!b && _on.seccion === 'sta' && onStaPorcion(ev.target)) return;
+    if (!b || !host.contains(b)) return;
     var ds = b.dataset;
     if (ds.onSeccion) {
       onCerrarDesplegables();
@@ -1332,6 +1307,7 @@ function _onEventos(host) {
       onRender(); _onFocoDe(_onSel('data-on-seccion', ds.onSeccion)); return;
     }
     if (onSalClic(ds)) return; // Tráfico Outbound
+    if (_on.seccion === 'sta' && onStaClic(ds)) return;
     if (ds.onAgdcat) {
       var pc = ds.onAgdcat.split('|'), sel = _onAgdCats(pc[0]).slice(), i = sel.indexOf(pc[1]);
       if (i !== -1) { if (sel.length === 1) return; sel.splice(i, 1); } else sel.push(pc[1]);
@@ -1396,6 +1372,7 @@ function _onEventos(host) {
   });
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
+    if (onStaCambio(t)) return; // filtros de STA
     // Filtro de mes de Agendas: al cambiarlo, la gráfica vuelve a elegir sola entre día y mes.
     if (ds.onAgdm !== undefined) {
       var ms = _onAgdMeses().filter(function (m) { return m !== ds.onAgdm; });
@@ -1455,6 +1432,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }
