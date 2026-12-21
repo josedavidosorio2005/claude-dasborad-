@@ -470,7 +470,7 @@ function filtrarCdrHlm(db, dest, data) {
     if (_SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase())) { salida++; continue; }
     if (H.filaDeSede(r, codigos, nombres)) out.push(r); else otras++;
   }
-  const texto = out.length + ' llamadas de entrada de la sede (' + otras + ' de otras skills y ' + salida + ' de salida fuera: la salida espera la regla de Edwin)';
+  const texto = out.length + ' llamadas de entrada de ' + (dest.operacion === 'HLM' ? 'la sede' : 'su skill') + ' (' + otras + ' de otras skills y ' + salida + ' de salida fuera: la salida espera la regla de Edwin)';
   return { data: out, texto: out.length ? texto : texto + ', sin cambios' };
 }
 

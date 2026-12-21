@@ -48,6 +48,16 @@ const SEDES_HLM = Object.freeze({
   sede33: Object.freeze({ etiqueta: 'Sede 33', codigosLlamadas: Object.freeze(['4316']), codigosWhatsapp: Object.freeze([]) }),
 });
 
+// Infondo y Clínica Bivett (21/12/2026; docs/plan-campanas-api.md): el mismo camino de HLM (skills por skill_id, la entrada
+// de todos los agentes, sin salida), cada una con SU operación, interruptor y lista. Los módulos, acordados con el usuario:
+// «flujo,cdr». Bivett: la skill 4398 «PRUEBA» queda fuera. Sin WhatsApp (skill_1 no mostró colas). APAGADAS: solo corren con
+// WOLKVOX_<OP>_REAL_ACTIVO=1 en SSM (lo crea el usuario). Nunca skill_7.
+const CAMPANA_INFONDO = 'INFONDO';
+const CAMPANA_BIVETT = 'CLINICA BIVETT';
+const DESDE_MES_INFONDO_BIVETT = '2026-12';
+const SKILLS_INFONDO = Object.freeze({ etiqueta: 'Infondo', codigosLlamadas: Object.freeze(['4157']), codigosWhatsapp: Object.freeze([]) });
+const SKILLS_BIVETT = Object.freeze({ etiqueta: 'Clínica Bivett', codigosLlamadas: Object.freeze(['4343']), codigosWhatsapp: Object.freeze([]) });
+
 // Fase N15 (decisión de Edwin, 01/12/2026, por escrito del usuario; CLAUDE.md): la API de Wolkvox va DIRECTO al
 // ORLANT real (operación inconexion-orlant), sin pasar por la réplica. Fuentes exactas de Edwin:
 //  1. Tráfico de llamadas: skill_1 («3. Llamadas y nivel de servicio por día»), skills CALL INBOUND ORLANT 3P,
@@ -161,7 +171,16 @@ const DESTINOS = Object.freeze({
   // interruptor y lista compartidos. `sufijo403`: un 403 en una sede también para la otra ese día (mismo token).
   hlm_castilla: _destinoHlm('hlm_castilla', CAMPANA_HLM_CASTILLA, ' hlm real castilla', SEDES_HLM.castilla),
   hlm_sede33: _destinoHlm('hlm_sede33', CAMPANA_HLM_SEDE33, ' hlm real sede33', SEDES_HLM.sede33),
+  infondo_real: _destinoPorSkill('INFONDO', { clave: 'infondo_real', campana: CAMPANA_INFONDO, sufijoFranja: ' infondo real', sedeHlm: SKILLS_INFONDO }),
+  bivett_real: _destinoPorSkill('BIVETT', { clave: 'bivett_real', campana: CAMPANA_BIVETT, sufijoFranja: ' bivett real', sedeHlm: SKILLS_BIVETT }),
 });
+// Infondo y Bivett: lo de HLM con otra operación; solo «flujo» y «cdr» (WhatsApp = autorización nueva).
+function _destinoPorSkill(op, propio) {
+  return Object.freeze(Object.assign({}, _destinoHlm(propio.clave, propio.campana, propio.sufijoFranja, propio.sedeHlm), {
+    operacion: op, interruptor: 'WOLKVOX_' + op + '_REAL_ACTIVO', modulos: 'WOLKVOX_' + op + '_REAL_MODULOS', pruebaDia: 'WOLKVOX_' + op + '_PRUEBA_DIA',
+    sufijo403: propio.sufijoFranja, desdeMes: DESDE_MES_INFONDO_BIVETT, modulosPermitidos: Object.freeze(['cdr']),
+  }));
+}
 function _destinoHlm(clave, campana, sufijoFranja, sede) {
   return Object.freeze({ clave, campana, operacion: 'HLM', interna: false, interruptor: 'WOLKVOX_HLM_REAL_ACTIVO', modulos: 'WOLKVOX_HLM_REAL_MODULOS', desdeMes: DESDE_MES_HLM_REAL, sufijoFranja, sufijo403: ' hlm real ',
     modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, sedeHlm: sede,
@@ -171,7 +190,7 @@ function _destinoHlm(clave, campana, sufijoFranja, sede) {
     // este parámetro de SSM trae ese mismo día (lo crea y lo borra el usuario). El programador de las 7:00 sigue apagado.
     pruebaDia: 'WOLKVOX_HLM_PRUEBA_DIA' });
 }
-const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33]);
+const CAMPANAS_PERMITIDAS = Object.freeze([CAMPANA_REAL, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, CAMPANA_ORLANT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, CAMPANA_INFONDO, CAMPANA_BIVETT]);
 
 // Acepta la clave ('real' | 'orlant_replica' | 'aurora_replica') o el objeto de la lista.
 // Fase W10: SIN destino ya no hay valor por defecto (antes era la réplica de MOBILIZE, que se borró): lanza, así
@@ -213,7 +232,8 @@ function destinoInterno(campana) {
 // Fase N15: el destino con consulta automática y «Ejecutar ahora» de una campaña: su réplica, o el ORLANT real.
 function destinoAuto(campana) {
   return destinoInterno(campana) || (campana === CAMPANA_ORLANT ? DESTINOS.orlant_real : null) || (campana === CAMPANA_AURORA ? DESTINOS.aurora_real : null) // Fase AUR1: + Aurora real
-    || (campana === CAMPANA_HLM_CASTILLA ? DESTINOS.hlm_castilla : null) || (campana === CAMPANA_HLM_SEDE33 ? DESTINOS.hlm_sede33 : null); // HLM real (09/12/2026)
+    || (campana === CAMPANA_HLM_CASTILLA ? DESTINOS.hlm_castilla : null) || (campana === CAMPANA_HLM_SEDE33 ? DESTINOS.hlm_sede33 : null) // HLM real (09/12/2026)
+    || (campana === CAMPANA_INFONDO ? DESTINOS.infondo_real : null) || (campana === CAMPANA_BIVETT ? DESTINOS.bivett_real : null); // 21/12/2026
 }
 
 // ¿La campaña destino está lista para recibir datos? La réplica tiene que existir y ser INTERNA;
@@ -309,4 +329,4 @@ function flujoManualEn(db, campana, mes) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%'").get(campana, mes).n > 0;
 }
 
-module.exports = { BACKFILL, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { CAMPANA_INFONDO, CAMPANA_BIVETT, BACKFILL, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

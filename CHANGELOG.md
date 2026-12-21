@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.390.0 — 21/12/2026
+
+- **Infondo y Clínica Bivett:** la plataforma ya sabe traer sus llamadas desde Wolkvox cada mañana. Queda **apagado**: no consulta ni guarda
+  nada hasta que se encienda, y no cambia nada a la vista.
+
 ## 1.389.0 — 21/12/2026
 
 - **WhatsApp de los domingos (ORLANT y Aurora):** los mensajes que llegan un día sin llamadas ya se guardan. Antes, los domingos de
