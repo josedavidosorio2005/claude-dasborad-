@@ -28078,3 +28078,39 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
 - **#1270 (v1.390.0):** carga por API de Infondo y Bivett (`flujo,cdr`), **apagada**, sobre el camino de HLM. La primera corrida de la CI falló en 3
   pruebas de lista cerrada de campañas con API; se agregaron las dos autorizadas y pasaron las 4.637 pruebas (743 archivos). Mergeado a las 13:45, en producción a las
   13:53; comprobado solo leyendo: interruptor apagado en las dos y sin consultas nuevas (1 de hoy, el «Probar»).
+
+## Lunes 21/12/2026 (parte 6): Infondo y Bivett encendidas con su histórico, imagen de Docker nueva y definición del IVR
+
+- **Prueba del 18/12 (14:04, 4 consultas, con OK escrito):** Infondo 18 recibidas, 14 contestadas y 4 abandonadas, TMO 338 s; Bivett 12, 12 y 0,
+  TMO 195 s. El usuario la comparó con Wolkvox y cuadró. Después borró los `PRUEBA_DIA` y puso `REAL_ACTIVO=1` en las dos.
+- **Diciembre, del 1 al 20 (14:07 a 14:20, 46 consultas)** y **sondeo de julio y agosto (9 consultas, sin guardar)**.
+- **#1272 (v1.391.0):** julio a noviembre en la lista cerrada `BACKFILL`. **Histórico cargado de 14:35 a 15:25**, solo sobre meses vacíos, con
+  respaldo, sin 403 y sin `skill_7`: 384 consultas (178 Infondo y 206 Bivett; máximo autorizado, 250 por campaña).
+
+  | Mes de 2026 | Infondo: recibidas / contestadas / abandonadas | TMO | Bivett: recibidas / contestadas / abandonadas | TMO |
+  |---|---|---|---|---|
+  | Julio | 301 / 207 / 94 (31,2 %) | 467 s | 18 / 12 / 6 (33,3 %) | 257 s |
+  | Agosto | 413 / 291 / 122 (29,5 %) | 499 s | 302 / 221 / 81 (26,8 %) | 215 s |
+  | Septiembre | 895 / 752 / 143 (16,0 %) | 454 s | 212 / 178 / 34 (16,0 %) | 242 s |
+  | Octubre | 870 / 674 / 196 (22,5 %) | 486 s | 266 / 235 / 31 (11,7 %) | 218 s |
+  | Noviembre | 443 / 278 / 165 (37,2 %) | 413 s | 384 / 322 / 62 (16,1 %) | 215 s |
+  | Diciembre (1 al 20) | 172 / 126 / 46 (26,7 %) | 360 s | 306 / 271 / 35 (11,4 %) | 196 s |
+
+  - La primera llamada de Bivett es del 30/07; por eso julio gastó 33 consultas de `cdr_1` (los días sin registros se piden uno por uno).
+  - Salida sin guardar, de julio al 20/12: 1.244 llamadas en Infondo y 141 en Bivett (espera la regla de Edwin).
+- **#1273 (v1.391.1):** huellas nuevas de las dos líneas `FROM` de `server/Dockerfile`, sin cambiar la versión de Node. El escaneo pasó de 18
+  altas a 0 altas y 0 críticas. Mergeado al terminar el histórico; en producción a las 15:33.
+- **#1274 (v1.391.2), definición de Jhojan:** `result` trae «OK» y «hungup»; `dn_transfer` vacío = no pasó a un skill. Se guarda por día y opción,
+  solo en conteos, el resultado y si pasó a un skill. En producción a las 15:39 y diciembre vuelto a pedir una vez (20 consultas de `diagram_1`,
+  con respaldo; ORLANT quedó en 66 de 2.800).
+
+  | IVR del ORLANT, 1 al 20/12 (7.092 llamadas) | Antes | Después |
+  |---|---|---|
+  | Abandono en IVR | 0,0 % (0) | 18,5 % (1.314 de 7.092) |
+  | Enrutamiento correcto | 78,2 % (5.544 de 7.092) | 67,8 % (4.755 de 7.014) |
+
+  - De los 1.548 «hungup» no cuentan 202 de `MENU-OPC-1-3P-AGENDAR CITAS POR WHATSAPP` ni 32 de «Conocer sede». De los 1.314 restantes, 923
+    (70 %) son de la opción PULSE.
+  - Por línea: 3P, abandono 6,6 % y enrutamiento 71,0 %; General, 7,5 % y 90,8 %. PULSE no nombra una línea y solo cuenta en «Todas».
+  - Comprobado en producción solo leyendo, en 1366, 768, 375 y 320 px: cifras iguales, sin desbordes ni errores.
+- Se cerró el Brave de lectura y se borró su perfil (1.224 archivos, 156 MB, solo datos del navegador; sin descargas).

@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.390.0)
+## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.391.2)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -21,8 +21,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   | Número de llamadas | 5.301 |
   | Volumen informativo atendido por asesor | 1.429 (de 5.113 tipificadas) |
   | Tasa de transferencia (aprox.) | 11,0 % (564 de 5.113) |
-  | Abandono en IVR | 0,0 % (0 de 7.092): **no es real, ver abajo** |
-  | Enrutamiento correcto | 78,2 % (5.544 de 7.092) |
+  | Abandono en IVR | 18,5 % (1.314 de 7.092), con la definición de Jhojan |
+  | Enrutamiento correcto | 67,8 % (4.755 de 7.014) |
   | Uso del menú | ASIGNAR CITA 3P 26,3 %, AUDÍFONOS 22,2 %, PULSE 21,2 % (17 opciones, 7.092 llamadas) |
 
 - **#1250 (v1.380.4), pendiente #4:** la cuenta «Pruebas» ya no cuenta en la Encuesta de MOBILIZE ni en Calidad de encuestas,
@@ -41,56 +41,37 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Producción recorrida solo leyendo, con 0 bloqueos. Si alguien reporta un botón que no responde: `GET /api/seguridad/csp-informe`,
   filas con `modo: obligatoria`; para revertir, `docs/infraestructura.md` › «CSP estricta».
 
-- **Campañas nuevas por API (Gerencia, 21/12):** `docs/plan-campanas-api.md`. **Infondo y Clínica Bivett:** conexión probada y carga de
-  `flujo,cdr` lista y **apagada** (#1266 y #1270, v1.390.0). Siguiente, en orden:
-  1. El usuario crea en SSM `WOLKVOX_INFONDO_REAL_MODULOS` y `WOLKVOX_BIVETT_REAL_MODULOS`, los dos con `flujo,cdr`.
-  2. ⛔ Con OK escrito: prueba de un día (2 consultas por campaña) contra el reporte de Wolkvox, encender y cargar diciembre.
-  3. Con Edwin: indicadores y metas para armar sus tableros (hasta entonces los datos no se ven), y si hacen llamadas de salida.
-  4. Con Jhojan: confirmar que el permiso de firewall de Infondo es permanente (el de Bivett ya lo es).
+- **Campañas nuevas por API (Gerencia, 21/12):** `docs/plan-campanas-api.md`. **Infondo y Clínica Bivett: encendidas el 21/12** (`flujo,cdr`) y con
+  datos desde julio (Bivett, desde su primera llamada, el 30/07). Falta:
+  1. Con Edwin: indicadores y metas para armar sus tableros (hasta entonces los datos no se ven).
+  2. Con Edwin: qué hacer con las llamadas de salida, que no se guardan (de julio al 20/12: 1.244 en Infondo y 141 en Bivett).
+  3. Con Edwin: si las llamadas tipificadas «PRUEBA» de Infondo (3 en diciembre) se excluyen.
+  4. Con Edwin: Bivett, 8 llamadas el festivo 8/12 y las 8 abandonadas. ¿Atienden festivos?
+  5. Con Jhojan: confirmar que el permiso de firewall de Infondo es permanente (el de Bivett ya lo es).
   Yepes, Molano y Sascha siguen esperando a Jhojan y a Edwin. **CARTERA no entra por ahora** (el usuario le pregunta a Edwin).
 - **SGSI: S9, D10, D12, D14 y D15, los cinco cerrados.** El escaneo de la imagen de Docker (lo opcional de D14) está en `ci.yml` desde el
   #1267; solo avisa, no frena un PR.
 
-**18 vulnerabilidades altas en la imagen de Docker** (escaneo del 21/12; 0 críticas). Anotadas, **sin tocar** por decisión del usuario. Todas son
-del sistema base (Debian 12, `node:24.24.0-bookworm-slim`), ninguna de las librerías de la app:
+- ~~18 vulnerabilidades altas en la imagen de Docker~~ — **cerrado el 21/12** (#1273, v1.391.1, OK del usuario): huellas nuevas en `server/Dockerfile`;
+  el escaneo da 0 altas y 0 críticas.
 
-| Paquetes | Aviso | Arreglado en |
-|---|---|---|
-| util-linux, util-linux-extra, bsdutils, mount, libblkid1, libmount1, libsmartcols1, libuuid1 (8) | CVE-2026-53613 | 2.38.1-5+deb12u4 |
-| libpam0g, libpam-modules, libpam-modules-bin, libpam-runtime (4) | CVE-2025-6020 | 1.5.2-6+deb12u3 |
-| libc6, libc-bin (2) | CVE-2026-136270 | 2.36-9+deb12u15 |
-| login, passwd (2) | CVE-2026-150246 | 1:4.13.1+dfsg1-0+deb12u1 |
-| libzstd1 (1) | CVE-2026-124851 | versión +deb12u1 |
-| zlib1g (1) | CVE-2026-85091 | versión +deb12u1 |
-
-- **Qué haría falta:** un PR que cambie el digest de las dos líneas `FROM` de `server/Dockerfile`. La misma etiqueta se reconstruyó el 19/12:
-  `-bookworm-slim` quedó en `sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202`; falta consultar el de `-bookworm`. Sin
-  cambiar la versión de Node ni el código.
-- **Cómo se cierra:** mirar el escaneo de ese PR (no está comprobado que la imagen nueva quite las 18), CI en verde y deploy fuera de
-  12:40–13:20. Toca Docker: **espera el OK del usuario**.
-
-**⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
-- De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
-  **1.548 (21,8 %) traen otro valor**, que el lector no reconoce (`tipoResultado`, `server/wolkvox-ivr.js`). Ese valor no se
-  guarda (solo conteos), así que no se sabe cuál es. La opción del menú «PULSE» tiene 1.505 llamadas, muy cerca de 1.548.
-- **Para cerrarlo:** que Jhojan diga, con el reporte de Wolkvox (Detalle de llamadas de IVR), qué valor de `result` es colgar en
-  el IVR. O, con OK escrito del usuario, 1 consulta de `diagram_1` de diagnóstico que devuelva solo los valores distintos de
-  `result` y su conteo (nunca teléfonos ni IDs). Después: agregar el valor a `tipoResultado` y volver a pedir diciembre con
-  «Ejecutar ahora» (otras ~20 consultas, decirle al usuario el número antes).
-- **Abandono y enrutamiento por línea:** desde la corrida del 22/12 se guarda, por opción del menú, cuántas dieron OK y cuántas hang
-  up. Antes de esa fecha, con una línea elegida salen «—». Diciembre se vuelve a pedir **una sola vez** (unas 21 consultas),
-  cuando Jhojan diga cuál es el «hang up» (decisión del usuario, 21/12).
+**IVR de ORLANT: definición de Jhojan aplicada el 21/12** (#1274, v1.391.2) y diciembre rehecho. Dos dudas para él:
+- **PULSE:** 1.505 llamadas; 923 cuelgan y son el 70 % del abandono. ¿Qué es esa opción y cuenta como abandono? Sin PULSE en la cuenta, el
+  abandono sería 7,0 % (391 de 5.587).
+- **WhatsApp de 3P en el enrutamiento:** sus 591 llamadas nunca pasan a un skill y, con la fórmula acordada, bajan el resultado. Si también se
+  excluyen, como «Conocer sede», pasaría de 67,8 % a 74,0 % (4.755 de 6.423).
 - **También para Jhojan:** ¿la opción del menú que nombra General y 3P a la vez cuenta como General? Hoy cuenta así.
 - Sigue abierta la otra pregunta: «total enrutadas» = el total que entró al IVR (hoy 7.092).
 - **Transferencias** (`agent_13`) y **contención y recontacto** siguen como estaban (ver abajo).
 
 **Martes 22/12:**
-1. Revisar en el Historial la corrida de las 7:00: la primera automática con `ivr` (1 consulta de `diagram_1`, el 21/12).
+1. Revisar en el Historial la corrida de las 7:00: la primera automática de Infondo y de Bivett (`flujo,cdr`) y la primera del IVR de ORLANT
+   (1 consulta de `diagram_1`). Las tres traen el 21/12.
 2. Lo de Jhojan, arriba.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
-   - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. El backfill dejó 1.548 llamadas con
-     otro resultado (ni OK ni hang up): ver el aviso de arriba.
+   - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. Las 1.548 llamadas con
+     otro resultado eran los «hungup» (cerrado el 21/12, v1.391.2).
    - **Transferencias:** el reporte «Agentes › 13» por API sería `agent_13` (sin verificar). Hasta tener OK escrito para
      1 sondeo, sigue la aproximación por tipificación.
    - **Contención y recontacto:** «No aplica» hasta que el usuario lo confirme con Jairo e Isabel. El recontacto en

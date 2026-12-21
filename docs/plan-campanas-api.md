@@ -245,7 +245,7 @@ ORLANT con los mismos datos, y las capturas de 1920 a 320 px. Si algo cambia, no
 
 ## 7. Orden de trabajo
 
-**Avance (21/12/2026):** Infondo (`wv0016`) y Clínica Bivett (`wv0010`) ya tienen token y servidor en SSM, con `REAL_ACTIVO=0`. En las dos
+**Avance (21/12/2026):** Infondo (`wv0016`) y Clínica Bivett (`wv0010`) ya tienen token y servidor en SSM. En las dos
 salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12, sin guardar nada):
 
 | Campaña | Skills vistas | Módulos propuestos |
@@ -253,10 +253,9 @@ salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12
 | Infondo | 4157 · LINEA DE ENTRADA | `flujo,cdr` |
 | Clínica Bivett | 4343 · LINEA DE ENTRADA y 4398 · PRUEBA (fuera) | `flujo,cdr` |
 
-**Carga lista y apagada (v1.390.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM (pasos 2 y 3 para estas dos). Falta: el
-usuario crea `*_REAL_MODULOS=flujo,cdr`, prueba de un día contra el reporte de Wolkvox, encender y diciembre con «Ejecutar ahora» (hasta el
-20/12, 23 consultas por campaña: 20 de `skill_1` y 3 de `cdr_1`). Los datos no se ven hasta que tengan su tablero (ficha en `ON_CAMPANAS`:
-indicadores y metas de Edwin). La salida queda fuera hasta que Edwin confirme si estas operaciones hacen llamadas de salida.
+**Encendidas el 21/12/2026 (v1.391.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM; datos de julio al 20/12. Los datos no se ven
+hasta que tengan su tablero (ficha en `ON_CAMPANAS`: indicadores y metas de Edwin). La salida no se guarda hasta que Edwin diga la regla: de julio
+al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett.
 
 Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
 
