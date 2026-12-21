@@ -1115,7 +1115,7 @@ js = aData(js);
 {
   const quedan = [...(markup + js).matchAll(/[\s"'`]on(?:click|change|input|keydown|submit|load|error|focus|blur)\s*=\s*\\?["']/g)];
   if (quedan.length) throw new Error('quedó un manejador en línea (la CSP no lo deja correr): ' + quedan.slice(0, 3).map((m) => m[0]).join(' | '));
-  const acciones = require(path.join(repo, 'public/js/acciones.js'));
+  const acciones = require(path.join(__dirname, '..', '..', 'public/js/acciones.js'));
   for (const m of (markup + js).matchAll(/ data-on(?:click|change|input|keydown)="([^"]*)"/g)) {
     const muestra = m[1].replace(/'\$\{[^}]*\}'/g, "'x'").replace(/\$\{[^}]*\}/g, '1');
     try { acciones.analizar(muestra); } catch (e) { throw new Error('acciones.js no entiende «' + m[1] + '»: ' + e.message); }

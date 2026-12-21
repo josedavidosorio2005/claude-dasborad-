@@ -177,10 +177,9 @@ test('S8 acciones: window.print() sí, como antes', () => {
 
 // ── El HTML y el JS de la plataforma ya no traen manejadores en línea, y cada data-on* lo entiende acciones.js ──
 const A = require(path.join(RAIZ, 'public', 'js', 'acciones.js'));
-// Las apps de Edwin (generadas) se pasan por sus generadores aparte (S8, parte C): mientras tanto, fuera de esta prueba.
-const GENERADAS = ['orlant-sta-app.js', 'orlant-equidad-app.js'];
-const archivosPlataforma = () => ['index.html'].concat(fs.readdirSync(path.join(RAIZ, 'public', 'js'))
-  .filter((f) => f.endsWith('.js') && !GENERADAS.includes(f)).map((f) => 'js/' + f));
+// También las apps de Edwin (STA, Equidad, SURA, Talento humano e Inventario): sus generadores los pasan a data-on….
+const deCarpeta = (d, re) => fs.readdirSync(path.join(RAIZ, 'public', d)).filter((f) => re.test(f)).map((f) => d + '/' + f);
+const archivosPlataforma = () => ['index.html'].concat(deCarpeta('js', /\.js$/), deCarpeta('gestion-humana', /\.(js|html)$/));
 const sinComentarios = (s) => s.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 const ent = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
@@ -188,29 +187,50 @@ test('S8 acciones: index.html y public/js no traen ningún on<evento>= en línea
   const quedan = [];
   for (const f of archivosPlataforma()) {
     const s = sinComentarios(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'));
-    for (const m of s.matchAll(/(^|[\s"'])on[a-z]+\s*=\s*\\?["']/g)) quedan.push(f + ': ' + m[0].trim());
+    for (const m of s.matchAll(/(^|[\s"'`])on[a-z]+\s*=\s*\\?["']/g)) quedan.push(f + ': ' + m[0].trim());
   }
   assert.deepEqual(quedan, []);
 });
 
-test('S8 acciones: index.html carga acciones.js antes que cualquier otro script', () => {
-  const html = fs.readFileSync(path.join(RAIZ, 'public', 'index.html'), 'utf8');
-  const primero = html.match(/<script src="([^"]+)"/)[1];
-  assert.equal(primero, 'js/acciones.js');
-  assert.ok(html.indexOf('js/acciones.js') < html.indexOf('</head>'));
+test('S8 acciones: cada página carga acciones.js antes que cualquier otro script', () => {
+  for (const [pagina, src] of [['index.html', 'js/acciones.js'], ['gestion-humana/talento-humano.html', '../js/acciones.js'], ['gestion-humana/inventario.html', '../js/acciones.js']]) {
+    const html = fs.readFileSync(path.join(RAIZ, 'public', pagina), 'utf8');
+    assert.equal(html.match(/<script src="([^"]+)"/)[1], src, pagina);
+    assert.ok(html.indexOf(src) < html.indexOf('</head>'), pagina);
+  }
+});
+
+// Talento humano: los manejadores que asignaban variables (FIL.page--, TAB='…') son ahora funciones con nombre. Cada una
+// se llama desde la app y existe una sola vez; ninguna quedó sin usar.
+test('S8 acciones: las funciones nuevas de Talento humano e Inventario existen una vez y se usan', () => {
+  const { CSP_FUNCIONES } = require('../../scripts/gestion-humana/th-acciones-csp');
+  const app = fs.readFileSync(path.join(RAIZ, 'public', 'gestion-humana', 'talento-humano-app.js'), 'utf8');
+  const nombres = [...CSP_FUNCIONES.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
+  assert.ok(nombres.length >= 20, String(nombres.length));
+  assert.ok(app.endsWith(CSP_FUNCIONES.trim() + '\n'));
+  for (const n of nombres) {
+    assert.equal(app.split('function ' + n + '(').length - 1, 1, n);
+    assert.match(app, new RegExp('data-on[a-z]+="[^"]*\\b' + n + '\\('), n + ' no la llama nadie');
+  }
+  const gh = fs.readFileSync(path.join(RAIZ, 'public', 'gestion-humana', 'inventario-gh.js'), 'utf8');
+  assert.equal(gh.split('window.invActasModo=function').length - 1, 1);
+  assert.deepEqual([...gh.matchAll(/data-onclick="invActasModo\('(\w+)'\)"/g)].map((m) => m[1]).sort(), ['firm', 'gh', 'pend']);
 });
 
 test('S8 acciones: cada data-on* de la plataforma lo entiende el intérprete (los huecos de JS, rellenados)', () => {
   const mal = [];
   let vistos = 0;
-  const html = fs.readFileSync(path.join(RAIZ, 'public', 'index.html'), 'utf8');
-  for (const m of html.matchAll(/\sdata-on(?:click|change|input|keydown|submit)="([^"]*)"/g)) {
-    vistos++;
-    try { A.analizar(ent(m[1])); } catch (e) { mal.push('index.html: ' + m[1] + ' ← ' + e.message); }
+  for (const f of archivosPlataforma().filter((x) => x.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8');
+    for (const m of html.matchAll(/\sdata-on(?:click|change|input|keydown|submit)="([^"]*)"/g)) {
+      vistos++;
+      try { A.analizar(ent(m[1])); } catch (e) { mal.push(f + ': ' + m[1] + ' ← ' + e.message); }
+    }
   }
   for (const f of archivosPlataforma().filter((x) => x.endsWith('.js') && x !== 'js/acciones.js' /* su comentario trae ejemplos */)) {
-    const src = sinComentarios(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'));
-    for (const m of src.matchAll(/\sdata-on(?:click|change|input|keydown|submit)=(\\?")(.*?)\1/g)) {
+    const src = sinComentarios(fs.readFileSync(path.join(RAIZ, 'public', f), 'utf8'))
+      .replace(/\$\{JSON\.stringify\(\w+\)\.replace\(\/"\/g,\s*'&quot;'\)\}/g, '&quot;X&quot;'); // un texto como JSON
+    for (const m of src.matchAll(/[\s`]data-on(?:click|change|input|keydown|submit)=(\\?")(.*?)\1/g)) {
       vistos++;
       // Un nombre de función armado en JS ('+t.accion+'()) se ve solo en la página: aquí no se puede leer.
       if (/^'\s*\+/.test(m[2])) continue;

@@ -96,10 +96,10 @@ test('E13 servidor: con asesor activo, se le asignan de una vez; un caso «fuera
 });
 
 test('E13 pantalla: CUPS múltiple junto al servicio, asesor opcional y todo por el generador', () => {
-  assert.ok(APP.includes('id=\\"gsRegServ\\" onchange=\\"STAapp.cambiarRegServ()\\"'), 'al cambiar el servicio se rearma la lista de CUPS');
+  assert.ok(APP.includes('id=\\"gsRegServ\\" data-onchange=\\"STAapp.cambiarRegServ()\\"'), 'al cambiar el servicio se rearma la lista de CUPS');
   assert.ok(APP.includes('<span id=\\"gsRegCupsLbl\\">Descripción CUPS</span>'));
-  assert.ok(APP.includes('id=\\"gsRegCupsBtn\\" aria-labelledby=\\"gsRegCupsLbl gsRegCupsVal\\" onclick=\\"STAapp.toggleRegCups()\\"'));
-  assert.ok(APP.includes('>Asignar a (opcional)<select class=\\"inp\\" id=\\"gsRegAse\\" onchange=\\"STAapp.pintarRegTiBtn()\\">'));
+  assert.ok(APP.includes('id=\\"gsRegCupsBtn\\" aria-labelledby=\\"gsRegCupsLbl gsRegCupsVal\\" data-onclick=\\"STAapp.toggleRegCups()\\"'));
+  assert.ok(APP.includes('>Asignar a (opcional)<select class=\\"inp\\" id=\\"gsRegAse\\" data-onchange=\\"STAapp.pintarRegTiBtn()\\">'));
   assert.ok(APP.includes("act=S.agentes.filter(a=>a.activo!==false)"), 'solo asesores activos en el selector');
   assert.ok(APP.includes("regCups?{cups:[...regCups]}:{},a?{agenteId:a.id}:{}"), 'CUPS y asesor van al servidor');
   assert.ok(GEN.includes('function textoRegresar(t,l,a){'), 'el cambio vive en el generador');

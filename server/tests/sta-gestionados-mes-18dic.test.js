@@ -50,7 +50,7 @@ const filas = (s) => (s.$('agGestTabla').innerHTML.match(/<tr><td class="nw">/g)
 
 test('el HTML de Edwin no se toca: el filtro lo pone el generador', () => {
   assert.doesNotMatch(HTML_EDWIN, /agGestMes/);
-  assert.match(APP, /id=\\"agGestMes\\" aria-label=\\"Mes de las gestiones\\" onchange=\\"STAapp\.pintarGestionados\(\)\\"/);
+  assert.match(APP, /id=\\"agGestMes\\" aria-label=\\"Mes de las gestiones\\" data-onchange=\\"STAapp\.pintarGestionados\(\)\\"/);
 });
 
 test('abre en el mes actual: contador, efectividad y lista solo de ese mes', async () => {

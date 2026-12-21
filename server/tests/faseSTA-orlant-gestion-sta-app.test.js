@@ -37,7 +37,7 @@ test('la app: sin IndexedDB, sin crear/cambiar agentes ni borrar todo; manejador
   for (const f of usadas) assert.ok(exportadas.has(f), 'STAapp.' + f + ' no existe');
   for (const f of ['tabSup', 'asignar', 'devolverSel', 'pasarSel', 'abrirCodificar', 'guardarCodificacion', 'crearTipi', 'pedirBorrarCarga', 'descargarCarga']) assert.ok(exportadas.has(f), f);
   // sin manejadores que llamen funciones globales sueltas
-  for (const m of (STA_MARKUP + js).matchAll(/ on(?:click|change|input|keydown)="([^"]*)"/g)) assert.match(m[1], /STAapp\./, m[1].slice(0, 60));
+  for (const m of (STA_MARKUP + js).matchAll(/ data-on(?:click|change|input|keydown)="([^"]*)"/g)) assert.match(m[1], /STAapp\./, m[1].slice(0, 60));
 });
 
 test('la plataforma: overlay, scripts y tarjeta «Gestión STA» después de Calidad, solo para quien corresponde', () => {

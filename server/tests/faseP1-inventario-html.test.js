@@ -77,12 +77,12 @@ test('lo generado: sin datos con forma de persona (cédulas, celulares, correos)
 
 test('la página: sin código en línea y con las librerías de SinCo, no las viejas de Edwin', () => {
   assert.doesNotMatch(pagina, /<script>/);
-  assert.deepEqual(pagina.match(/<script src="[^"]+"/g).map((s) => s.slice(13, -1)), ['../js/vendor/xlsx-0.20.3.full.min.js', '../js/vendor/jspdf-4.2.1.umd.min.js', 'inventario-api.js']);
+  assert.deepEqual(pagina.match(/<script src="[^"]+"/g).map((s) => s.slice(13, -1)), ['../js/acciones.js', '../js/vendor/xlsx-0.20.3.full.min.js', '../js/vendor/jspdf-4.2.1.umd.min.js', 'inventario-api.js']);
   for (const t of [app, vinculo, pagina]) assert.doesNotMatch(t, /make_xlsx_lib|jsPDF - PDF Document|enMarco/);
   const jspdf = fs.readFileSync(path.join(PUB, 'js', 'vendor', 'jspdf-4.2.1.umd.min.js'));
   const huella = crypto.createHash('sha384').update(jspdf).digest('hex');
   assert.ok(leer('js', 'vendor', 'README.md').includes(huella), 'jsPDF es el archivo documentado');
-  assert.equal((pagina.match(/onclick="volverMenu\(\)"/g) || []).length, 2, 'sus botones «Menú principal» e «Inicio» siguen');
+  assert.equal((pagina.match(/data-onclick="volverMenu\(\)"/g) || []).length, 2, 'sus botones «Menú principal» e «Inicio» siguen');
 });
 
 test('«Menú principal» cierra la ventana de SinCo', () => {
@@ -113,7 +113,7 @@ test('seguridad: los textos de las personas que se pintaban sin pasar por esc()'
     '${esc(S[c].short)} (${DB[c].length})', '${DB.lastBackup?esc(fmtDT(DB.lastBackup)):']) assert.ok(app.includes(t), t);
   assert.ok(vinculo.includes('${esc(cap(S[sk]?S[sk].one:sk))} ${esc(title(sk,r))}'));
   // Lo que reciben los clics en línea son textos fijos: nada de una persona.
-  for (const m of (app + vinculo + pagina).match(/ on[a-z]+="[^"]*"/g)) assert.ok(!m.includes('${'), m);
+  for (const m of (app + vinculo + pagina).match(/ data-on[a-z]+="[^"]*"/g)) assert.ok(!m.includes('${'), m);
 });
 
 // ── El adaptador (inventario-api.js, a mano) ──

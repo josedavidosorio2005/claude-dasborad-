@@ -71,13 +71,17 @@ async function previa(empleados, filas, opts) {
 const motivos = (a) => plano(a.imp().R.rech.map((r) => r.err.join(' | ')));
 const conteo = (a) => { const R = a.imp().R; return [R.nuevos.length, R.existen.length, R.rech.length, R.iguales]; };
 
+// S8 (21/12/2026): el último paso del generador quita los manejadores en línea (th-acciones-csp.js).
+const { CSP_REEMPLAZOS, aData } = require('../../scripts/gestion-humana/th-acciones-csp');
+const conCsp = (t) => aData(CSP_REEMPLAZOS.reduce((s, [antes, despues]) => s.split(antes).join(despues), t));
+
 test('el botón está en Empleados y en el Panel vacío, y el cambio vive en el generador', () => {
   const a = abrir();
   a.vPanel(); assert.match(a.els['#main'].innerHTML, /onclick="openImpX\(\)">Importar desde Excel</);
-  a.vEmpleados(); assert.match(a.els['#main'].innerHTML, /<button class="btn" onclick="openImpX\(\)">⬆ Importar Excel<\/button>/);
+  a.vEmpleados(); assert.match(a.els['#main'].innerHTML, /<button class="btn" data-onclick="openImpX\(\)">⬆ Importar Excel<\/button>/);
   assert.ok(!/importX\(/.test(APP.replace(/openImpX\(/g, '')), 'la importación que guardaba sin preguntar ya no existe');
-  assert.equal(APP.split(GEN.IMPORTX[2]).length, 2);
-  for (const [antes, despues] of GEN.IMPORTAR_EMPLEADOS) { assert.equal(APP.split(despues).length, 2, despues); assert.equal(APP.split(antes).length, 1, antes); }
+  assert.equal(APP.split(conCsp(GEN.IMPORTX[2])).length, 2);
+  for (const [antes, despues] of GEN.IMPORTAR_EMPLEADOS) { assert.equal(APP.split(conCsp(despues)).length, 2, despues); assert.equal(APP.split(conCsp(antes)).length, 1, antes); }
   assert.ok(leer('public', 'gestion-humana', 'talento-humano.css').endsWith(GEN.CSS_IMPORTAR.trim() + '\n'));
   assert.match(leer('scripts', 'gestion-humana', 'generar-talento-humano.js'), /js = tramo\(js, \.\.\.IMPORTX\);\nfor \(const \[antes, despues\] of IMPORTAR_EMPLEADOS\)/);
 });

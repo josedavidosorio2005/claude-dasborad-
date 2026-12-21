@@ -98,7 +98,7 @@ test('2) «Mes» junto a las fechas: arranca en el mes actual, llena Desde/Hasta
   // Al volver a llenar no se pierde lo que eligió la persona.
   els.grMes.value = '2026-09'; ctx.llenarMeses('gr');
   assert.equal(els.grMes.value, '2026-09');
-  assert.ok(A.STA_MARKUP.includes('<label class="f">Mes<select class="inp" id="grMes" aria-label="Mes de gestión" onchange="STAapp.elegirMes(\'gr\')"></select></label>'));
-  assert.ok(A.STA_MARKUP.includes('<label class="f">Mes<select class="inp" id="gsMes" aria-label="Mes de gestión" onchange="STAapp.elegirMes(\'gs\')"></select></label>'));
+  assert.ok(A.STA_MARKUP.includes('<label class="f">Mes<select class="inp" id="grMes" aria-label="Mes de gestión" data-onchange="STAapp.elegirMes(\'gr\')"></select></label>'));
+  assert.ok(A.STA_MARKUP.includes('<label class="f">Mes<select class="inp" id="gsMes" aria-label="Mes de gestión" data-onchange="STAapp.elegirMes(\'gs\')"></select></label>'));
   assert.match(APP, /function limpiarGr\(\)\{ \['grAg','grEnt','grServ','grD','grH','grMes'\]/);
 });

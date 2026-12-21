@@ -21,8 +21,8 @@ function funcionDe(src, nombre) {
 }
 
 test('marcado: selector con onchange, botón con id y texto nuevo; «Regresar todos» ya no está', () => {
-  assert.ok(APP.includes('id=\\"gsRegTi\\" onchange=\\"STAapp.pintarRegTiBtn()\\"'));
-  assert.ok(APP.includes('id=\\"gsRegTiBtn\\" onclick=\\"STAapp.regresarPorTipi()\\" disabled>Regresar a disponibles<'));
+  assert.ok(APP.includes('id=\\"gsRegTi\\" data-onchange=\\"STAapp.pintarRegTiBtn()\\"'));
+  assert.ok(APP.includes('id=\\"gsRegTiBtn\\" data-onclick=\\"STAapp.regresarPorTipi()\\" disabled>Regresar a disponibles<'));
   assert.ok(!APP.includes('>Regresar todos<'));
   assert.ok(APP.includes('>Regresar marcados (0)<'));
   assert.ok(/pintarGestSup[\s\S]*\$\('gsRegTi'\)\.value=vr; pintarRegTiBtn\(\);/.test(APP), 'se repinta al pintar Gestionados');

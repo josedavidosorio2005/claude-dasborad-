@@ -152,7 +152,7 @@ test('navegador: «Cargar base de datos» y «Actualizar estado» lado a lado, c
   assert.ok(i > 0);
   const bloque = m.slice(i, m.indexOf('Historial de cargas'));
   assert.ok(bloque.indexOf('Cargar base de datos') < bloque.indexOf('Actualizar estado'));
-  assert.match(bloque, /id="dropEst" onclick="STAapp\.\$\('archivoEst'\)\.click\(\)"/);
+  assert.match(bloque, /id="dropEst" data-onclick="STAapp\.abrirArchivo\('archivoEst'\)"/);
   assert.match(bloque, /onclick="STAapp\.descargarPlantillaEstado\(\)">Descargar plantilla<\/button>/);
   assert.match(bloque, /<input type="file" id="archivoEst" accept="\.xlsx,\.xls,\.csv" class="hidden" aria-label="Archivo para actualizar estado">/);
   assert.match(APP, /const ws=XLSX\.utils\.aoa_to_sheet\(\[\['Numero Autorizacion','Estado'\]\]\)/);
