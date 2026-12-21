@@ -13,7 +13,8 @@
 /* La cabecera queda encima de los filtros (z-index 5, para que su menú tape las tarjetas) al bajar. */
 #on-modal .aurora-header{position:sticky;top:0;z-index:calc(var(--z-sticky-header) + 10);border-radius:0;gap:12px;flex-wrap:wrap;}
 .on-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.on-acciones .aurora-close{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+.on-acciones .aurora-close{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;}
+.on-acciones .aurora-close.hidden,#on-modal .gd-cliente-logo[hidden]{display:none;}
 /* 11/12 (Edwin): encabezado como el del tablero de siempre (styles.css, Fases 211/212 y 176): a la izquierda el logo del
    cliente, su nombre y la «Última actualización»; a la derecha el logo de InConexion arriba y los botones debajo. El chip
    va en el azul corporativo de paleta.css (relleno, letra blanca 5,19:1: la barra es --c-brand en los dos temas). */
@@ -31,6 +32,7 @@
   #on-modal .on-acciones{order:2;flex-wrap:nowrap;gap:6px;}
   #on-modal .gd-cliente-logo{height:var(--gd-logo-alto-movil,18px);max-width:100px;margin-bottom:calc(20px - var(--gd-logo-alto-movil,18px));}
   #on-modal .on-cab-izq h2{font-size:var(--fs-body-lg);}
+  .on-acciones .gd-btn-txt{display:none;}
   #on-modal .on-ultima-act{font-size:var(--fs-note);padding:2px 8px;margin-top:3px;}
 }
 @media (max-width:480px){
@@ -456,6 +458,34 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-sal-cod-n{overflow-wrap:anywhere;color:var(--c-text);}
 .on-sal-cod-n em{margin-left:6px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--c-warning-text);}
 .on-sal-cod-q{font-variant-numeric:tabular-nums;color:var(--c-text-2);}
+
+/* Tablero básico (Infondo y Clínica Bivett, 21/12/2026): 7 tarjetas (3 de cantidad y 4 de tasa o tiempo) y, debajo de la
+   gráfica, la tabla por día o por mes. En un recuadro angosto cada periodo es una ficha con el título de cada dato al lado. */
+.on-kpis.on-kpis--basico{grid-template-columns:repeat(7,minmax(0,1fr));}
+@media (max-width:1500px){
+  .on-kpis.on-kpis--basico{grid-template-columns:repeat(12,minmax(0,1fr));}
+  .on-kpis--basico>*{grid-column:span 3;}
+  .on-kpis--basico>:nth-child(-n+3){grid-column:span 4;}
+}
+@media (max-width:700px){
+  .on-kpis.on-kpis--basico{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .on-kpis--basico>*,.on-kpis--basico>:nth-child(-n+3){grid-column:auto;}
+  .on-kpis--basico>:first-child{grid-column:1 / -1;}
+}
+.on-per-wrap{max-height:520px;overflow:auto;}
+.on-per-tabla{min-width:0;} /* la regla global table{min-width:600px} la cortaba en el celular */
+.on-per-tabla :is(thead,tbody,tfoot) :is(th,td):nth-child(n+2){text-align:right;}
+.on-per-tabla thead th{position:sticky;top:0;z-index:1;white-space:normal;}
+.on-per-tabla tfoot :is(th,td){position:sticky;bottom:0;background:var(--c-surface-subtle);border-top:1px solid var(--c-border-control);border-bottom:0;font-weight:700;}
+@container (max-width:760px){.on-per-tabla :is(th,td){padding-inline:8px;}}
+@container (max-width:640px){
+  .on-per-tabla thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .on-per-tabla,.on-per-tabla :is(tbody,tfoot){display:block;}
+  .on-per-tabla tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;padding:10px 2px;border-bottom:1px solid var(--c-border);}
+  .on-per-tabla :is(tbody,tfoot) :is(th,td){position:static;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0;border:0;background:none;}
+  .on-per-tabla :is(tbody,tfoot) th{grid-column:1 / -1;font-weight:700;}
+  .on-per-tabla td::before{content:attr(data-l);color:var(--c-text-2);font-size:12px;font-weight:600;text-align:left;white-space:normal;}
+}
 
 /* Pantallas más angostas (las reglas del HTML) */
 @media (max-width:1750px){.on-kpis{grid-template-columns:repeat(5,1fr);}}

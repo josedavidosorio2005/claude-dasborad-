@@ -279,8 +279,9 @@ test('ninguna ruta GET del servidor le entrega el número a una cuenta de client
   // ruta nueva lo devuelve, esta lista obliga a decidir a propósito qué recibe el cliente.
   const deAdmin = [];
   for (const c of ['ORLANT', 'MOBILIZE']) deAdmin.push(...(await rutasQueLoEntregan(admin, c)).rutas);
-  assert.deepEqual([...new Set(deAdmin)].sort(), ['/api/calidad/encuestas/monitoreo', '/api/monitoreos', '/api/orlant/nuevo/calidad']);
-  for (const c of ['ORLANT', 'MOBILIZE', 'CLINICA AURORA', 'SURA']) {
+  // 21/12/2026: + los monitoreos de Infondo y Clínica Bivett (su tablero básico). El cliente no entra a esas rutas (403).
+  assert.deepEqual([...new Set(deAdmin)].sort(), ['/api/bivett/nuevo/calidad', '/api/calidad/encuestas/monitoreo', '/api/infondo/nuevo/calidad', '/api/monitoreos', '/api/orlant/nuevo/calidad']);
+  for (const c of ['ORLANT', 'MOBILIZE', 'CLINICA AURORA', 'SURA', 'INFONDO', 'CLINICA BIVETT']) {
     const r = await rutasQueLoEntregan(cli[c], c);
     assert.ok(r.ok >= 20, c + ': el cliente sí recibe respuestas (' + r.ok + ')');
     assert.deepEqual(r.rutas, [], 'al cliente de ' + c);

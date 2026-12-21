@@ -212,7 +212,7 @@ campaña** (nombre, logo, secciones, canales, líneas, metas y códigos de agend
 | Los códigos que cuentan como agenda | `AGENDA_COD` (`server/orlant-nuevo.js`) |
 | Qué skills son de entrada | `skillFlujoOrlant` y `colaWaEntrada` (`server/orlant-nuevo.js`). `datos()` ya recibe la campaña, pero filtra con los de ORLANT |
 | La ruta y el permiso | `server/routes/orlant-nuevo.js`: la campaña es una constante. La nueva recibiría la campaña, con `campaignAccess` y la lista cerrada |
-| La caché, la copia en disco y el precalentado | `opciones-precalentar.js` y `orlant-nuevo-disco.js`: solo ORLANT |
+| La caché, la copia en disco y el precalentado | `opciones-precalentar.js`: todas las que tienen ficha (ORLANT primero). `orlant-nuevo-disco.js`: solo ORLANT |
 | El botón que lo abre | `onPintarBotonNuevo`: solo en ORLANT. En las nuevas, la tarjeta de la campaña abriría directo este tablero |
 
 ### 6.3. Qué secciones ve cada campaña
@@ -253,9 +253,20 @@ salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12
 | Infondo | 4157 · LINEA DE ENTRADA | `flujo,cdr` |
 | Clínica Bivett | 4343 · LINEA DE ENTRADA y 4398 · PRUEBA (fuera) | `flujo,cdr` |
 
-**Encendidas el 21/12/2026 (v1.391.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM; datos de julio al 20/12. Los datos no se ven
-hasta que tengan su tablero (ficha en `ON_CAMPANAS`: indicadores y metas de Edwin). La salida no se guarda hasta que Edwin diga la regla: de julio
-al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett.
+**Encendidas el 21/12/2026 (v1.391.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM; datos de julio al 20/12. La salida no se
+guarda hasta que Edwin diga la regla: de julio al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett.
+
+**Su tablero (v1.393.0, 21/12/2026, pedido escrito del usuario): el básico.** Una ficha con `basico: true` en `ON_CAMPANAS` y en
+`server/tablero-campanas.js`:
+
+- **Qué trae:** solo llamadas de entrada, con los indicadores de HLM (recibidas, contestadas, abandonadas, % de abandono, nivel de servicio en
+  20 s, ASA y TMO), por día y por mes, más Calidad. Sin salida, WhatsApp ni «Ver más». El servidor manda solo el Flujo de `LINEA DE ENTRADA`.
+- **Metas:** `null` = «Meta sin definir», sin semáforo. Cuando Edwin las dé, se escriben en la ficha.
+- **Quién lo ve** (`puedeVer`, `server/routes/orlant-nuevo.js`): administrador completo, GERENCIA por su rol (sin marcarle la campaña) y quien
+  supervisa la campaña. Los monitoreos de Calidad, solo con acceso a la campaña. Los demás roles siguen con el tablero de siempre.
+- **Cómo se abre:** directo desde la tarjeta de la campaña (`TABLEROS_DIRECTOS`, que manda `GET /dashboard/clientes`). El administrador completo
+  tiene ahí mismo «Probar conexión» (Wolkvox).
+- **Molano** entra con otra ficha igual cuando se encienda.
 
 Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
 

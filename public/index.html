@@ -1071,7 +1071,7 @@
         <!-- Fase 355: PDF del mes (Hospital La María: cada sede y «Datos anteriores»; ADMIN, REPORTES y cliente). -->
         <button class="aurora-close hidden" id="gd-reporte-pdf-btn" type="button" aria-haspopup="dialog" aria-label="Exportar PDF del mes" data-onclick="reportePdfAbrir()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-file-text"></use></svg> <span class="gd-btn-txt">Exportar PDF</span></button>
         <!-- ORLANT nuevo (10/12/2026): abre el tablero nuevo de ORLANT (orlant-nuevo.js). Solo se muestra en ORLANT; el servidor exige el mismo permiso que ORLANT. -->
-        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el ORLANT nuevo" data-onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
+        <button class="aurora-close hidden" id="gd-nuevo-btn" type="button" aria-haspopup="dialog" aria-label="Abrir el tablero nuevo" data-onclick="openOrlantNuevo()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg> <span class="gd-btn-txt">Nuevo</span></button>
         <button class="aurora-close" id="gd-export-btn" aria-label="Exportar" aria-haspopup="menu" aria-expanded="false" data-onclick="exportGenericDashboard()"><svg class="icono gd-icono-movil" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-download"></use></svg><span class="gd-btn-txt">Exportar</span></button>
         <!-- Fase 155: tema claro/oscuro dentro del tablero (el modal tapa la barra de arriba). Mismo mecanismo (theme.js): la clase theme-toggle lo sincroniza. -->
         <button class="aurora-close theme-toggle gd-tema-btn" id="gd-tema-btn" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
@@ -1103,6 +1103,8 @@
       <div class="gd-header-derecha">
         <span class="gd-marca-inconexion"><img class="gd-marca-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"></span>
         <div class="gd-header-acciones on-acciones">
+          <!-- 21/12/2026: solo en los tableros que se abren directo desde la tarjeta (Infondo, Clínica Bivett) y solo el administrador completo; el servidor lo exige igual. -->
+          <button class="aurora-close hidden" id="on-wolkvox-btn" type="button" aria-haspopup="dialog" aria-label="Probar conexión con Wolkvox" title="Probar conexión con Wolkvox" data-onclick="onProbarConexion()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg> <span class="gd-btn-txt">Probar conexión</span></button>
           <button class="aurora-close theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-moon"></use></svg></button>
           <button class="aurora-close" type="button" data-onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-maximize"></use></svg></button>
           <button class="aurora-close" id="on-cerrar-btn" type="button" data-onclick="closeOrlantNuevo()">X Cerrar</button>
@@ -1110,7 +1112,7 @@
       </div>
     </div>
     <div id="on-host"></div>
-    <span class="sr-only" tabindex="0">Fin del ORLANT nuevo</span>
+    <span class="sr-only" tabindex="0">Fin del tablero</span>
   </div>
 </div>
 

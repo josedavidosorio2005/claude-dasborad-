@@ -37,6 +37,7 @@ function ctxBase(perms) {
     currentUser: { rol: 'X', perms }, isFullAdmin: () => false,
     dashClientesVisibles: L.dashClientesVisibles, dashClienteTieneTablero: L.dashClienteTieneTablero,
     clientesParaTarjetas: require('../../public/js/sedes-logic.js').clientesParaTarjetas, // Fase 354
+    TABLEROS_DIRECTOS: [], // 21/12/2026: Infondo y Clínica Bivett (tablero-basico-21dic.test.js)
     stvEsTeleventas: (c) => c === 'SURA',
   };
   vm.createContext(ctx);

@@ -149,9 +149,11 @@ async function wvAgentesGuardar() {
   } catch (e) { _wvTexto('wv-agentes-nota', 'No se pudo guardar: ' + e.message); }
 }
 
-async function wvPruebaAbrir() {
-  if (typeof _gd === 'undefined' || !_gd || !wvPruebaVisible(_gd.cliente)) return;
-  _wvCampana = _gd.cliente;
+// `campana`: la del tablero básico (Infondo, Clínica Bivett), que se abre sin pasar por el de siempre. Sin ella, la del abierto.
+async function wvPruebaAbrir(campana) {
+  var c = campana || (typeof _gd !== 'undefined' && _gd ? _gd.cliente : null);
+  if (!wvPruebaVisible(c)) return;
+  _wvCampana = c;
   _wvTexto('wv-campana', _wvCampana);
   _wvLimpiarResultado();
   openModal('modal-wolkvox');

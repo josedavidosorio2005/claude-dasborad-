@@ -306,7 +306,7 @@ test('403 y 401 sin calcular ni guardar nada en la caché', async () => {
 });
 
 test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta, sin errores', async () => {
-  // Solo ORLANT tiene el tablero nuevo: una tarea suya, ninguna de los demás clientes.
+  // Una tarea suya, y ninguna de un cliente sin el tablero nuevo.
   assert.equal(pre.tareasDe(db, C).filter((x) => x.clave === ON.claveDatos(C)).length, 1);
   assert.ok(!pre.tareasDe(db, 'MOBILIZE').some((x) => x.clave.includes('orlant-nuevo')));
 
@@ -315,7 +315,7 @@ test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta,
   const r = await recibirTodo(new Worker(path.join(__dirname, '..', 'opciones-precalentar-hilo.js'), { workerData: { archivo: db.name } }));
   assert.equal(r.errores, 0, 'ninguna tarea falló en el hilo (la base va en solo lectura)');
   assert.equal(r.firma, firmaDatos(db));
-  assert.equal(r.firmasParciales.length, 1, 'el ORLANT nuevo, en un mensaje aparte');
+  assert.equal(r.firmasParciales.length, 3, 'el ORLANT nuevo y los dos básicos (21/12/2026), cada uno en un mensaje aparte');
   for (const f of r.firmasParciales) assert.equal(f, r.firma, 'de la misma foto');
   assert.deepEqual(r.fallidas, []);
   const par = r.pares.find(([clave]) => clave === ON.claveDatos(C));

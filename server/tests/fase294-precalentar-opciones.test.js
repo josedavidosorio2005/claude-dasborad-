@@ -28,8 +28,12 @@ test('ya precalentado, abrir cada ruta de opciones de cada cliente no agrega cla
   const clientes = leerRegistro(db).map((c) => c.nombre);
   assert.ok(clientes.includes('ORLANT') && clientes.includes('MOBILIZE'));
   const n = pre.precalentarYa(db);
-  // + 1: la respuesta entera del ORLANT nuevo (15/12/2026, orlant-nuevo-cache-15dic), solo de ORLANT.
-  assert.equal(n, clientes.length * 18 + 1, '18 consultas por cliente, más el ORLANT nuevo');
+  // + la respuesta entera del tablero nuevo de cada campaña con ficha: ORLANT (15/12/2026, orlant-nuevo-cache-15dic) y, desde el
+  // 21/12/2026, Infondo y Clínica Bivett. La de ORLANT va primero.
+  const fichas = Object.keys(require('../tablero-campanas').CAMPANAS);
+  assert.deepEqual(fichas, ['ORLANT', 'INFONDO', 'CLINICA BIVETT']);
+  assert.equal(n, clientes.length * 18 + fichas.length, '18 consultas por cliente, más los tableros nuevos');
+  assert.deepEqual(pre.tareas(db).filter((t) => t.primero).map((t) => JSON.parse(t.clave)[1])[0], 'ORLANT');
   const antes = tamanoCache(db);
   assert.equal(antes, n, 'una entrada por consulta, sin claves repetidas');
 

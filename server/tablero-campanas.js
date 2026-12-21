@@ -2,11 +2,15 @@
 // en cada una. El tablero es uno solo (server/orlant-nuevo.js y public/js/orlant-nuevo*.js); una campaña nueva es una ficha
 // aquí y otra en ON_CAMPANAS (public/js/orlant-nuevo-logic.js: nombre, logo, secciones, metas, líneas). Lista CERRADA: una
 // campaña sin ficha no tiene ruta y pedir sus datos es un error, nunca se calcula con las reglas de otra.
-// Hoy solo está ORLANT.
+// Hoy: ORLANT (completo) y, desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada).
 'use strict';
-const { skillFlujoOrlant, CAMPANA_ORLANT } = require('./wolkvox-destinos');
+const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT } = require('./wolkvox-destinos');
 
 const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+
+// Tablero básico (pedido del usuario, 21/12/2026): llamadas de entrada con los indicadores de Hospital La María. Cuenta solo el
+// skill «LINEA DE ENTRADA» de la campaña. No trae salida, WhatsApp ni asesores. Quién lo ve: routes/orlant-nuevo.js, puedeVer.
+const fichaBasica = (ruta, nombre) => Object.freeze({ ruta, nombre, basico: true, skillEntrada: (s) => _norm(s) === 'LINEA DE ENTRADA' });
 
 const CAMPANAS = Object.freeze({
   [CAMPANA_ORLANT]: Object.freeze({
@@ -26,6 +30,8 @@ const CAMPANAS = Object.freeze({
     // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
     agendaCodigos: Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']),
   }),
+  [CAMPANA_INFONDO]: fichaBasica('/infondo/nuevo', 'Infondo'),
+  [CAMPANA_BIVETT]: fichaBasica('/bivett/nuevo', 'Clínica Bivett'),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);

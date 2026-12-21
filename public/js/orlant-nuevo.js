@@ -35,7 +35,14 @@ var ON_SECCIONES = [
 // servidor confirmó que hay datos y que esta persona los puede ver.
 function onSeccionesVisibles(staHay, eqHay) {
   var suyas = onFicha().secciones;
-  return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true); });
+  return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true) && (x.key !== 'calidad' || _onVeCalidad()); });
+}
+// Calidad en un tablero básico: solo con acceso a la campaña, como lo exige el servidor (Gerencia entra por su rol y ve los
+// indicadores, no los monitoreos). En ORLANT, siempre: quien abre su tablero tiene ese acceso.
+function _onVeCalidad() {
+  if (!onFicha().basico || (typeof isFullAdmin === 'function' && isFullAdmin())) return true;
+  var p = (typeof currentUser !== 'undefined' && currentUser && currentUser.perms) || {}, c = onCampanaActual();
+  return p['cliente_' + c] === true || p['campana_' + c] === true;
 }
 // Estado con el que abre el tablero de una campaña: al pasar de una a otra se empieza de cero (nada de la anterior se ve).
 function _onEstadoInicial() {
@@ -72,7 +79,9 @@ var ON_TXT = {
   wpp: { nombre: 'WhatsApp', rec: 'Chats recibidos', recS: 'Número de conversaciones', flujo: 'Flujo de WhatsApp', ent: 'Recibidos', ate: 'Atendidos', aba: 'Abandonados',
     unidad: 'CONVERSACIONES', volver: '← Ver flujo de WhatsApp', linea: 'Cola', lineas: 'Colas', todas: 'Todas las colas', atencion: 'Contestados / recibidos' },
 };
-function _onT() { return ON_TXT[_on.canal] || ON_TXT.call; }
+// El tablero básico dice «Recibidas» y «Contestadas» también en la gráfica, como sus tarjetas (21/12/2026).
+var ON_TXT_BASICO = Object.assign({}, ON_TXT.call, { ent: 'Recibidas', ate: 'Contestadas' });
+function _onT() { return onFicha().basico ? ON_TXT_BASICO : ON_TXT[_on.canal] || ON_TXT.call; }
 function _onWa() { return _on.canal === 'wpp'; }
 function _onFilas(d) { d = d || _on.datos || {}; return _on.seccion === 'outbound' ? onSalDias(d) : (_onWa() ? d.wpp : d.call) || []; }
 function _onOrden(lista) { return _onWa() ? onOrdenColas(lista) : onOrdenSkills(lista); }
@@ -110,11 +119,13 @@ function _onTxtSobre(c) {
 }
 
 // ── Abrir / cerrar ──
-// `campana`: una con ficha (ON_CAMPANAS). Sin ella, la del botón «Nuevo» del tablero abierto.
+// `campana`: una con ficha (ON_CAMPANAS). Sin ella, la del botón «Nuevo» del tablero abierto. Los básicos se abren también
+// directo desde la tarjeta de la campaña (openClientByEl, dashboards-core.js).
 async function openOrlantNuevo(campana) {
   var overlay = document.getElementById('on-overlay');
   if (!overlay) return;
   if (onUsarCampana(campana || _onBotonCampana)) Object.assign(_on, _onEstadoInicial());
+  if (_on.seccion === 'calidad' && !_onVeCalidad()) _on.seccion = 'inbound'; // la dejó abierta otra persona («Ver como»)
   onPintarCabecera();
   overlay.classList.add('show');
   if (typeof motionAbrirDialogo === 'function') motionAbrirDialogo(overlay);
@@ -155,24 +166,33 @@ function onPantallaCompleta() {
   if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
   if (el && el.requestFullscreen) el.requestFullscreen().catch(function () {});
 }
-// Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha (hoy, ORLANT). Quien abre el tablero de la campaña
-// ya tiene permiso; el servidor lo vuelve a exigir.
+// Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha. En ORLANT, quien abre el tablero de la campaña ya
+// tiene permiso; en los básicos, solo a quien el servidor le dijo que puede (TABLEROS_DIRECTOS). El servidor lo vuelve a exigir.
 var _onBotonCampana = 'ORLANT';
 function onPintarBotonNuevo(cliente) {
-  var hay = onTieneTablero(cliente);
+  var hay = onTieneTablero(cliente) && (!ON_CAMPANAS[cliente].basico || (typeof TABLEROS_DIRECTOS !== 'undefined' && TABLEROS_DIRECTOS.indexOf(cliente) !== -1));
   if (hay) _onBotonCampana = cliente;
   var b = document.getElementById('gd-nuevo-btn');
   if (b) b.classList.toggle('hidden', !hay);
 }
-// Encabezado: el logo y el nombre de la ficha. index.html ya trae los de ORLANT.
+// Encabezado: el logo y el nombre de la ficha. index.html ya trae los de ORLANT. Sin logo, se ve el nombre (con logo queda solo
+// para lectores de pantalla). En los básicos, que se abren sin pasar por el tablero de siempre, también va el botón de
+// Wolkvox del administrador completo («Probar conexión»).
 function onPintarCabecera() {
-  var F = onFicha(), img = document.getElementById('on-cliente-logo'), t = document.getElementById('on-title');
-  if (t) t.textContent = F.nombre;
-  if (!img || img.getAttribute('src') === F.logo.src) return;
+  var F = onFicha(), img = document.getElementById('on-cliente-logo'), t = document.getElementById('on-title'), w = document.getElementById('on-wolkvox-btn');
+  if (t) { t.textContent = F.nombre; t.classList.toggle('sr-only', !!F.logo); }
+  if (w) w.classList.toggle('hidden', !(F.basico && typeof wvPruebaVisible === 'function' && wvPruebaVisible(onCampanaActual())));
+  if (img) img.hidden = !F.logo;
+  if (!img || !F.logo || img.getAttribute('src') === F.logo.src) return;
   img.setAttribute('srcset', F.logo.src + ' 1x, ' + F.logo.src2 + ' 2x');
   img.setAttribute('src', F.logo.src);
   img.alt = F.logo.alt; img.width = F.logo.ancho; img.height = F.logo.alto;
   img.style.setProperty('--gd-logo-alto', F.logo.alto + 'px'); img.style.setProperty('--gd-logo-alto-movil', F.logo.altoMovil + 'px');
+}
+// La ventana de Wolkvox va fuera del tablero: en pantalla completa no se vería, así que primero se sale de ella.
+function onProbarConexion() {
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+  if (typeof wvPruebaAbrir === 'function') wvPruebaAbrir(onCampanaActual());
 }
 // Al cambiar el tema, se redibujan las gráficas con los colores nuevos (theme.js).
 function onRenderSiAbierto() { if (_on.abierto && _on.datos) onRender(); }
@@ -325,13 +345,13 @@ function onPintarMenu() {
 // Esqueleto (15/12/2026): mientras llegan los datos, la forma del tablero (canales, indicadores y dos gráficas) en gris
 // suave, en vez de un cuadro casi vacío. Es decorativo (aria-hidden); el aviso para lectores de pantalla es el de antes.
 function onEsqueletoHtml() {
-  var kpis = '';
-  for (var i = 0; i < 10; i++) kpis += '<span class="on-sk on-sk-kpi"></span>';
+  var kpis = '', basico = onFicha().basico;
+  for (var i = 0; i < (basico ? 7 : 10); i++) kpis += '<span class="on-sk on-sk-kpi"></span>';
   var graf = '<div class="on-card on-sk-graf"><span class="on-sk on-sk-titulo"></span><span class="on-sk on-sk-area"></span></div>';
   return '<div class="on-esqueleto">' +
     '<div class="loading-state on-sk-aviso" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>' +
-    '<div class="on-sk-cuerpo" aria-hidden="true"><div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>' +
-    '<div class="on-kpis on-sk-kpis">' + kpis + '</div>' + graf + graf + '</div></div>';
+    '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
+    '<div class="on-kpis on-sk-kpis' + (basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
 function onRender() {
   var host = document.getElementById('on-host');
@@ -401,8 +421,9 @@ function onMenuTogHtml(plegado) {
     '" aria-label="' + (plegado ? 'Mostrar el menú' : 'Ocultar el menú') + '">' +
     (plegado ? '<span aria-hidden="true">»</span> <span class="on-nav-tog-txt">Menú</span>' : '<span aria-hidden="true">«</span>') + '</button>';
 }
-// Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero).
+// Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero). El básico es solo de llamadas: no lo lleva.
 function onCanalesHtml() {
+  if (onFicha().basico) return '';
   return '<div class="on-chbar" role="group" aria-label="Canal">' + [['call', 'Llamadas', '📞'], ['wpp', 'WhatsApp', '💬']].map(function (x) {
     var on = x[0] === _on.canal;
     return '<button type="button" class="' + (on ? 'on' : '') + '" data-on-canal="' + x[0] + '" aria-pressed="' + on + '"><span class="on-ci" aria-hidden="true">' + x[2] + '</span>' + x[1] + '</button>';
@@ -430,8 +451,8 @@ function onFiltrosHtml() {
     : Object.keys(pool.reduce(function (o, r) { o[Number(r.d.slice(8))] = 1; return o; }, {})).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return [String(x), 'Día ' + x]; });
   var fechas = pool.map(function (r) { return r.d; }).sort();
   var min = fechas[0] || '', max = fechas[fechas.length - 1] || '';
-  // Outbound no tiene filtro de línea (como el HTML): la salida no entra por ningún skill.
-  var sinLinea = _on.seccion === 'outbound';
+  // Outbound no tiene filtro de línea (como el HTML): la salida no entra por ningún skill. El básico, con una sola línea, tampoco.
+  var sinLinea = _on.seccion === 'outbound' || (onFicha().basico && _on.skills.length < 2);
   return '<div class="on-card on-filtros on-filtros--flujo' + (sinLinea ? ' on-filtros--sin-linea' : '') + '" role="group" aria-label="Filtros">' +
     (sinLinea ? '' : '<div class="on-campo"><span id="on-lbl-lineas">Línea / Canal</span>' + lineas + '</div>') +
     '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label>' +
@@ -455,10 +476,10 @@ function onRapidosHtml(agendas) {
   }).join('') + '</div>';
 }
 
-// Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más».
+// Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más». En el básico, 7 y sin «Ver más».
 function onKpis() {
-  var k = _onWa() ? _onKpisWa() : _onKpisLlamadas();
-  return '<div class="on-kpis' + (k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
+  var basico = onFicha().basico, k = basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
+  return '<div class="on-kpis' + (basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
@@ -466,7 +487,7 @@ function onKpis() {
     var tit = x.t ? x.t + ' · clic para ver el detalle' : 'Ver ' + x.n + ' por día';
     return x.k ? '<button type="button" class="' + cls + '" data-on-metrica="' + x.k + '" aria-pressed="' + !!sel + '" title="' + _onEsc(tit) + '">' + dentro + '</button>'
       : '<div class="' + cls + '" title="' + _onEsc(x.t || 'Este dato no viene para el periodo elegido') + '">' + dentro + '</div>';
-  }).join('') + '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button></div>';
+  }).join('') + (basico ? '' : '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button>') + '</div>';
 }
 function _onCumple(ok, txt) { return txt + ' · ' + (ok ? 'Cumple' : 'No cumple'); }
 // Lo que va debajo de la cifra y su semáforo, con las metas de la ficha. Sin meta: `sinMeta` y sin semáforo.
@@ -479,6 +500,31 @@ function _onMetaPb(v) {
   var m = onFicha().metas.pb;
   if (m == null) return { s: 'Abandonos ÷ recibidos', e: null };
   return v == null ? { s: 'Meta máx. ' + m + ' %', e: null } : { s: _onCumple(v <= m, 'Meta máx. ' + m + ' %'), e: v <= m ? 'good' : 'bad' };
+}
+// Tablero básico (pedido del usuario, 21/12/2026): los indicadores de Hospital La María, en el orden del pedido. Solo el Flujo de
+// entrada. Un indicador sin dato en el periodo dice «—», nunca 0; una meta que Edwin no ha dado dice «Meta sin definir».
+function _onKpisBasico() {
+  var A = onAgregar(onFiltrarFlujo(_on.datos.call, _on.f)), M = onFicha().metas, sinMeta = { s: 'Meta sin definir', e: null };
+  var P = M.pb == null ? sinMeta : _onMetaPb(A.pb), N = M.n20 == null ? sinMeta : _onMetaN20(A.n20);
+  return [
+    { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
+    { k: 'a', v: onFmtN(A.a), n: 'Llamadas contestadas', s: A.pa == null ? 'Número de llamadas' : onFmtP(A.pa) + ' de las recibidas' },
+    { k: 'b', v: onFmtN(A.b), n: 'Llamadas abandonadas', s: 'Colgaron en la espera', d: A.b },
+    { k: 'pb', v: onFmtP(A.pb), n: '% de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ recibidas', d: A.pb },
+    { k: 'n20', v: onFmtP(A.n20), n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Contestadas en 20 s o menos', d: A.n20 },
+    { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta', d: A.asa },
+    { k: 'aht', v: onFmtM(A.aht), n: 'TMO / AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
+  ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
+}
+// Debajo de la gráfica: los 7 indicadores por día o por mes (el mismo «Por día / Por mes») y el total del periodo elegido.
+function onTablaBasicaHtml() {
+  var rows = onFiltrarFlujo(_on.datos.call, _on.f), filas = onPorPeriodo(rows, _on.mes), que = _on.mes ? 'mes' : 'día';
+  if (!filas.length) return '';
+  var cols = [['Recibidas', 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
+  var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
+  return '<div class="on-card"><div class="on-cardh"><h3>Detalle por ' + que + '</h3> <small>' + _onEsc(_onPeriodoTxt()) + '</small></div>' +
+    '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +
+    '<tbody>' + filas.map(function (A) { return fila((_on.mes ? onMesTxt : onDiaTxt)(A.k), A); }).join('') + '</tbody><tfoot>' + fila('Total', onAgregar(rows)) + '</tfoot></table></div></div>';
 }
 // Cada chat se enlaza con la cola de su tipificación por la hora en que se abrió, y esa hora se guarda desde el 11/12/2026
 // (v1.350.0, desplegada el 11/12: la primera corrida que la guarda es la de las 7:00 del 12/12): de ahí salen el TMO y los
@@ -1138,6 +1184,7 @@ function _onCalPintarDlg(enfocar) {
 }
 // Tráfico inbound, en el orden del HTML: filtros, botones de línea, tarjetas y la tarjeta de la gráfica. Nada debajo.
 function onInboundHtml() {
+  if (onFicha().basico) return onFiltrosHtml() + onKpis() + onGraficaHtml() + onTablaBasicaHtml();
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
 
@@ -1403,7 +1450,8 @@ function _onEventos(host) {
       // Como el HTML: Limpiar vuelve a todas las líneas, al periodo inicial (el último mes) y al flujo.
       case 'limpiar': _on.metrica = null; _on.si.met = 'i'; _on.si.porLinea = false; _on.sal.met = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
         _onCambiarFiltro(function (f) { f.lineas = _on.skills.slice(); f.dia = ''; f.desde = ''; f.hasta = ''; f.anio = onAnios().pop() || f.anio; f.meses = _onMesPorDefecto(); }); _onFocoDe('[data-on-accion="limpiar"]'); break;
-      case 'volver': _on.metrica = null; onRender(); _onFocoDe('[data-on-accion="vermas"]'); break;
+      // El básico no tiene «Ver más»: el foco vuelve a la tarjeta que abrió la gráfica.
+      case 'volver': { var mv = _on.metrica; _on.metrica = null; onRender(); _onFocoDe(onFicha().basico ? _onSel('data-on-metrica', mv) : '[data-on-accion="vermas"]'); break; }
       case 'vermas': { var d = document.getElementById('on-vermas-dlg'); if (d && d.showModal) d.showModal(); break; }
       case 'cerrar-vermas': { var d2 = document.getElementById('on-vermas-dlg'); if (d2) d2.close(); break; }
       default: break;
@@ -1472,5 +1520,5 @@ function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onPintarCabecera: onPintarCabecera, openOrlantNuevo: openOrlantNuevo, onRapidosHtml: onRapidosHtml, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
-    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
+    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onTablaBasicaHtml: onTablaBasicaHtml, onCanalesHtml: onCanalesHtml, onFiltrosHtml: onFiltrosHtml, onProbarConexion: onProbarConexion, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }

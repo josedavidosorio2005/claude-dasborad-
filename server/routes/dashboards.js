@@ -24,6 +24,7 @@ const { ADAPTERS } = require('../dashboard-adapters');
 const { recalcularResumenOrlantDesdeTrafico } = require('../resumen-orlant-trafico');
 const { obtenerUltimaActualizacion } = require('../ultima-actualizacion');
 const clientesRegistro = require('../clientes-registro');
+const { tablerosDirectos } = require('./orlant-nuevo');
 const { wrap, nowStr, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -144,6 +145,9 @@ router.get(
       listaClientes: clientesRegistro.listaClientes(db).filter(suyo),
       campanasCalidad: clientesRegistro.campanasCalidad(db).filter(suyo),
       registro: clientesRegistro.registroParaNavegador(db).filter((c) => suyo(c.nombre)),
+      // 21/12/2026: tableros que abre directo desde su tarjeta (Infondo y Clínica Bivett), aunque la campaña no esté en sus
+      // listas (Gerencia los ve por su rol). Solo dice a cuáles entra: cada ruta vuelve a exigir el permiso.
+      tableros: tablerosDirectos(a),
     });
   })
 );
@@ -162,7 +166,7 @@ router.get(
     if (!ADAPTERS[cliente] && !getConfigRow(cliente)) {
       return res.status(404).json({ error: 'Ese cliente no tiene dashboard configurado' });
     }
-    if (!clienteAccess(req.actor, cliente)) {
+    if (!clienteAccess(req.actor, cliente) && !tablerosDirectos(req.actor).includes(cliente)) {
       return res.status(403).json({ error: 'Sin acceso a este dashboard' });
     }
     res.json(obtenerUltimaActualizacion(db, cliente));
