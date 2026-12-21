@@ -10,7 +10,8 @@
 const express = require('express');
 const db = require('../db');
 const { requireActor, isFullAdmin } = require('../auth');
-const { wrap } = require('./shared');
+const { wrap, logEvent, actorLabel } = require('./shared');
+const cspModo = require('../csp-modo');
 
 const router = express.Router();
 
@@ -77,7 +78,21 @@ router.get(
     if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Sin permiso para ver los informes de la CSP' });
     const dias = Math.min(90, Math.max(1, parseInt(req.query.dias, 10) || 14));
     const filas = require('../csp-informes').resumen(db, { dias });
-    res.json({ dias, total: filas.reduce((s, f) => s + f.n, 0), filas });
+    res.json({ dias, total: filas.reduce((s, f) => s + f.n, 0), filas, ...cspModo.estado(db) });
+  })
+);
+
+// Interruptor de la CSP estricta (csp-modo.js): «informe» la revierte al instante; «obligatoria» la vuelve a poner.
+router.put(
+  '/seguridad/csp-modo',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Sin permiso para cambiar la CSP' });
+    const modo = req.body && req.body.modo;
+    if (modo !== 'informe' && modo !== 'obligatoria') return res.status(400).json({ error: 'El modo es «informe» u «obligatoria»' });
+    const r = cspModo.guardar(db, modo);
+    logEvent('CSP_MODO', null, actorLabel(req.actor), 'CSP estricta: ' + modo);
+    res.json(r);
   })
 );
 

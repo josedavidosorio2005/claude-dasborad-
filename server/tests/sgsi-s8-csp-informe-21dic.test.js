@@ -7,17 +7,20 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { app, db, request, tokenFor, cleanup, MASTER_PASSWORD, SEED } = require('./helpers');
 const csp = require('../csp-informes');
+const cspModo = require('../csp-modo');
 after(() => cleanup && cleanup());
 
 const directivas = (h) => Object.fromEntries(h.split(';').map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
 const filas = () => db.prepare('SELECT * FROM csp_infracciones ORDER BY directiva, archivo, linea').all();
 const limpiar = () => db.prepare('DELETE FROM csp_infracciones').run();
 
-test('S8: la CSP obligatoria no cambia y la de informe no deja ningún manejador en línea', async () => {
+test('S8: con el interruptor en «informe», la obligatoria es la permisiva y la de informe no deja ningún manejador en línea', async () => {
+  await cspModo.refrescar(async () => '0');
   const res = await request(app).get('/');
+  await cspModo.refrescar(async () => undefined);
   const ob = directivas(res.headers['content-security-policy']);
   const ro = directivas(res.headers['content-security-policy-report-only']);
-  assert.deepEqual(ob['script-src-attr'], ["'unsafe-inline'"], 'la obligatoria sigue igual hasta el OK del usuario');
+  assert.deepEqual(ob['script-src-attr'], ["'unsafe-inline'"], 'la política de respaldo');
   assert.equal(ob['report-uri'], undefined);
   assert.deepEqual(ro['script-src-attr'], ["'none'"]);
   assert.ok(!ro['script-src'].includes("'unsafe-inline'"));

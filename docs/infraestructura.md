@@ -301,6 +301,21 @@ Orden para desbloquear B:
 - La llave «Llamdas Televentas» se creó con la cuenta **root**. Conviene no usar root para el trabajo diario (y
   tener MFA en root).
 
+## CSP estricta: cómo revertirla (SGSI S8, desde el 21/12/2026)
+
+El navegador bloquea todo manejador en línea (`onclick="…"`). Si una pantalla deja de responder y la consola dice «Refused to
+execute inline event handler», se vuelve a «solo informe» **sin tocar código ni desplegar** (`server/csp-modo.js`). Basta una de
+las dos; después, cada persona recarga la página:
+
+1. **Por AWS** (sirve aunque la página no abra; tarda hasta 1 minuto):
+   `aws ssm put-parameter --name /inconexion/prod/CSP_ESTRICTA --type String --value 0 --overwrite`
+   Para volver a ponerla: `aws ssm delete-parameter --name /inconexion/prod/CSP_ESTRICTA` (o `--value 1 --overwrite`).
+2. **Desde la plataforma** (inmediata), con sesión de administrador, en la consola del navegador (F12):
+   `apiRequest('PUT', '/seguridad/csp-modo', { modo: 'informe' })`
+   Para volver a ponerla: lo mismo con `{ modo: 'obligatoria' }`. Queda en el Historial (`CSP_MODO`).
+
+El modo vigente y los avisos se ven en `GET /api/seguridad/csp-informe` (administrador completo).
+
 ## Qué NO está aquí
 
 - El runbook completo para reconstruir todo desde cero (instancia, disco,

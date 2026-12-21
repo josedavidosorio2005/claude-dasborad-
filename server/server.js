@@ -28,6 +28,7 @@ const rateLimit = require('express-rate-limit');
 
 const config = require('./config');
 const db = require('./db');
+const cspModo = require('./csp-modo'); // S8: interruptor de la CSP estricta
 const cspInformes = require('./csp-informes'); // S8 (21/12/2026): conteos de la CSP en modo informe
 const { requireActor, identidadParaLimiteDeTasa, actorDeLaPeticion } = require('./auth');
 const { crearCacheDatos } = require('./cache-datos');
@@ -91,7 +92,7 @@ function createApp() {
   let huellasIndice = ''; // se calcula una vez, en la primera respuesta
   // Revisión S8 (17/12/2026), primera etapa: un <script> en línea solo corre si está en index.html (por su huella), así que
   // uno inyectado, un iframe srcdoc o un enlace javascript: quedan bloqueados. Los manejadores onclick=, onchange=… (unos 800,
-  // index.html y los que arma el JS) siguen permitidos (script-src-attr): quitarlos es la segunda etapa, módulo por módulo.
+  // index.html y los que arma el JS) siguen permitidos (script-src-attr) solo en la política permisiva, la de respaldo.
   // script-src queda como estaba solo para navegadores viejos que no conocen las otras dos (Safari anterior a 15.4).
   // Fase 114: xlsx.full.min.js (SheetJS) se sirve ahora desde la
   // propia app (public/js/vendor/) en vez de cdnjs.cloudflare.com -- ya no
@@ -113,28 +114,24 @@ function createApp() {
     ...(config.isProduction ? { upgradeInsecureRequests: [] } : {}),
     ...extra,
   });
-  app.use(
-    helmet({
-      contentSecurityPolicy: { useDefaults: false, directives: directivasCsp() },
-      crossOriginEmbedderPolicy: false,
-    })
-  );
-  // Revisión S8, segunda etapa (21/12/2026, OK del usuario): la MISMA política, pero sin ningún manejador en línea
-  // (script-src-attr 'none' y script-src sin 'unsafe-inline'), en modo Content-Security-Policy-Report-Only: el
-  // navegador no bloquea nada con ella, solo avisa a /api/csp-informe de lo que bloquearía (csp-informes.js guarda solo
-  // conteos). Volverla obligatoria necesita el OK del usuario, cuando ninguna pantalla avise.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+  // Revisión S8, segunda etapa (21/12/2026, OK del usuario): la CSP estricta es la MISMA política sin ningún manejador en
+  // línea (script-src-attr 'none' y script-src sin 'unsafe-inline'). Es OBLIGATORIA; con el interruptor de csp-modo.js
+  // vuelve a como estaba (la permisiva obligatoria y la estricta en modo informe) sin tocar código. En los dos casos el
+  // navegador avisa a /api/csp-informe de lo que bloquea o bloquearía (csp-informes.js guarda solo conteos).
   // upgrade-insecure-requests no vale en modo informe (el navegador lo ignora y se queja): fuera.
-  app.use(
-    helmet.contentSecurityPolicy({
-      useDefaults: false,
-      reportOnly: true,
-      directives: (({ upgradeInsecureRequests, ...d }) => d)(directivasCsp({
-        scriptSrc: ["'self'", huellas],
-        scriptSrcAttr: ["'none'"],
-        reportUri: [cspInformes.RUTA],
-      })),
-    })
-  );
+  const estrictas = directivasCsp({ scriptSrc: ["'self'", huellas], scriptSrcAttr: ["'none'"], reportUri: [cspInformes.RUTA] });
+  const cspEstricta = helmet.contentSecurityPolicy({ useDefaults: false, directives: estrictas });
+  const cspPermisiva = helmet.contentSecurityPolicy({ useDefaults: false, directives: directivasCsp() });
+  const cspSoloInforme = helmet.contentSecurityPolicy({
+    useDefaults: false,
+    reportOnly: true,
+    directives: (({ upgradeInsecureRequests, ...d }) => d)(estrictas),
+  });
+  app.use((req, res, next) => {
+    if (cspModo.estricta(db)) return cspEstricta(req, res, next);
+    cspPermisiva(req, res, (err) => (err ? next(err) : cspSoloInforme(req, res, next)));
+  });
 
   // Fase 151: la app no usa camara, microfono, ubicacion, pagos ni USB --
   // se niegan explicitamente (pantalla completa sigue permitida: la usan
@@ -598,12 +595,16 @@ function start() {
   // el MOBILIZE real y las replicas de ORLANT y Aurora, cada uno con su interruptor en SSM (apagado por defecto).
   const wolkvoxAuto = config.isTest ? null : require('./wolkvox-auto').iniciar(db, { logEvent: require('./routes/shared').logEvent });
 
+  // S8: relee cada minuto el interruptor de la CSP estricta (CSP_ESTRICTA en SSM).
+  const vigiaCsp = config.isTest ? null : cspModo.vigilar();
+
   let shuttingDown = false;
   function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
     cancelarPrecalentado();
     if (wolkvoxAuto) wolkvoxAuto.detener();
+    if (vigiaCsp) vigiaCsp.detener();
     console.log(`\n[shutdown] Recibido ${signal}. Cerrando ordenadamente...`);
 
     const guard = setTimeout(() => {

@@ -24,10 +24,10 @@ test('S8: los <script> en línea de la página son justo los que la política pe
   assert.ok(!d['script-src-elem'].includes("'unsafe-inline'"));
 });
 
-test('S8: los onclick siguen funcionando y el resto de la política no cambió', async () => {
+test('S8: ningún manejador en línea (obligatoria desde el 21/12/2026) y el resto de la política no cambió', async () => {
   const d = directivas(await request(app).get('/'));
-  assert.deepEqual(d['script-src-attr'], ["'unsafe-inline'"]);
-  assert.deepEqual(d['script-src'], ["'self'", "'unsafe-inline'"], 'respaldo para navegadores viejos');
+  assert.deepEqual(d['script-src-attr'], ["'none'"]);
+  assert.deepEqual(d['script-src'], d['script-src-elem'], 'respaldo para navegadores viejos: solo los propios y las huellas');
   assert.deepEqual(d['object-src'], ["'none'"]);
   assert.deepEqual(d['frame-ancestors'], ["'self'"]);
 });
