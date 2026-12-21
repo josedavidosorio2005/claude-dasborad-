@@ -232,3 +232,9 @@ jobs:
           done
           echo "Healthcheck de la imagen (node): $ESTADO"
           [ "$ESTADO" = healthy ] || { echo "::error::El HEALTHCHECK de la imagen no quedo en healthy"; exit 1; }
+
+      # SGSI D14 (OK del usuario, 21/12/2026): fallas conocidas en la imagen recien construida. Solo
+      # avisa: el script termina siempre en 0. Va al final para no tapar las comprobaciones de arriba.
+      - name: Fallas conocidas en la imagen (solo avisa)
+        if: github.event_name == 'pull_request'
+        run: node .github/scripts/escanear-imagen.js inconexion:ci
