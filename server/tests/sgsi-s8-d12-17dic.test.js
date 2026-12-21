@@ -61,6 +61,14 @@ test('D12: better-sqlite3 13 sin prebuild-install; el binario viene en el paquet
   assert.match(String(binding.getPrebuildPath()), /prebuilds[\\/](win32|linux|darwin)-(x64|arm64)\.node$/);
 });
 
+test('D12: npm no corre scripts al instalar (server/.npmrc), así el node-gyp implícito de better-sqlite3 no pide make', () => {
+  const npmrc = fs.readFileSync(path.join(RAIZ, 'server', '.npmrc'), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+  assert.deepEqual(npmrc, ['ignore-scripts=true']);
+  // Ninguna dependencia necesita su script de instalación (si una lo necesitara, esto avisa).
+  const lock = require(path.join(RAIZ, 'server', 'package-lock.json'));
+  assert.deepEqual(Object.keys(lock.packages).filter((k) => lock.packages[k].hasInstallScript), []);
+});
+
 test('D12: la imagen instala sin scripts, sin compilar, y el build falla si no usa el binario incluido', () => {
   const docker = fs.readFileSync(path.join(RAIZ, 'server', 'Dockerfile'), 'utf8').replace(/\r\n/g, '\n');
   const deps = docker.slice(docker.indexOf(' AS deps'), docker.indexOf(' AS runtime'));

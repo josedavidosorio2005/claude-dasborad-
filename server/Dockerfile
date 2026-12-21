@@ -11,8 +11,9 @@
 # ── Etapa 1: dependencias ───────────────────────────────────
 # Revision D12 (21/12/2026, OK del usuario): better-sqlite3 13 trae sus binarios
 # DENTRO del paquete de npm (prebuilds/<plataforma>.node), con la huella del paquete
-# en package-lock.json, y no tiene script de instalacion: `npm ci` no baja ni
-# compila nada. (Hasta la 12, prebuild-install bajaba el binario de GitHub sin
+# en package-lock.json: `npm ci --ignore-scripts` no baja ni compila nada (su
+# `node-gyp rebuild` implicito no hace falta; server/.npmrc tambien apaga los
+# scripts de instalacion fuera de Docker). (Hasta la 12, prebuild-install bajaba el binario de GitHub sin
 # comprobar su huella; del 17/12 al 21/12 se compilaba aqui.) El build falla si no
 # carga el binario incluido para esta plataforma o si quedo uno compilado.
 # Fase 192: Node 24 LTS (Node 22 deja de tener soporte el 30/04/2027; el
