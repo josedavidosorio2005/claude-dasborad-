@@ -609,9 +609,11 @@ asumir en qué quedó una fase anterior.
 - **Excepción escrita (usuario, 21/12/2026, Consultorio Dr. Julián Molano, primera conexión; plan en `docs/plan-campanas-api.md`):**
   operación `MOLANO` (`wv0012`). El usuario ya creó en SSM `WOLKVOX_MOLANO_TOKEN`, `WOLKVOX_MOLANO_SERVIDOR` y
   `WOLKVOX_MOLANO_REAL_ACTIVO=0`, y la IP quedó permanente en el firewall. Autorizado: «Diagnóstico de red» (0 consultas), **UN
-  «Probar» de `skill_1` del 18/12/2026** (**nunca `skill_7`**) y dejar listo su destino `molano_real`, **apagado**. Mientras no haya
-  destino tiene solo el panel: ni el programador ni «Ejecutar ahora» la consultan, y no se guarda nada. La prueba de un día, guardar
-  datos, encenderla u otra consulta = autorización nueva por escrito.
+  «Probar» de `skill_1` del 18/12/2026** (**nunca `skill_7`**) y dejar listo su destino `molano_real`, **apagado**. La prueba de un día,
+  guardar datos, encenderla u otra consulta = autorización nueva por escrito.
+  **Hecho el 21/12/2026:** la red respondió bien y el «Probar» ya se gastó (1 consulta, sin guardar nada). **Código de la carga listo y APAGADO
+  (v1.394.0):** `molano_real`, con las reglas de Infondo y Bivett y solo la skill 4054 «linea entrada» (`flujo,cdr`). Sus dos colas de WhatsApp
+  (4044 y 4371) quedan fuera; agregarlas = autorización nueva por escrito.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

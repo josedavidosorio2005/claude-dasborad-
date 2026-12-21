@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.394.0 — 21/12/2026
+
+- **Consultorio Dr. Julián Molano:** quedó lista, y **apagada**, la carga automática de sus llamadas de entrada desde Wolkvox. No trae ningún dato
+  hasta que el administrador la pruebe con un día y la encienda.
+- Nada cambia para los demás usuarios ni para las otras campañas.
+
 ## 1.393.0 — 21/12/2026
 
 - **Infondo y Clínica Bivett ya tienen su tablero de llamadas de entrada.** Se abre tocando la tarjeta de la campaña en «Dashboard Clientes»:

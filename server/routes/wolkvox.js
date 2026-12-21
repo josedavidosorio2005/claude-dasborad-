@@ -31,10 +31,6 @@ function corridaEnCurso(res) {
   return true;
 }
 
-// Campañas con SOLO el panel (estado, «Diagnóstico de red» y «Probar»), sin destino en wolkvox-destinos.js: ni el programador ni
-// «Ejecutar ahora» las consultan y no se guarda nada. Molano (pedido del usuario, 21/12/2026).
-const SOLO_PANEL = Object.freeze(['CONSULTORIO DR. JULIAN MOLANO']);
-
 // Valida quien pide y para que campaña. Devuelve la operacion, o responde y devuelve null.
 function operacionPermitida(req, res, campana) {
   if (!isFullAdmin(req.actor)) { res.status(403).json({ error: 'Solo el administrador' }); return null; }
@@ -48,7 +44,7 @@ function operacionPermitida(req, res, campana) {
     : campana === D.CAMPANA_HLM_CASTILLA ? D.campanaLista(db, D.DESTINOS.hlm_castilla) // HLM real (09/12/2026)
     : campana === D.CAMPANA_HLM_SEDE33 ? D.campanaLista(db, D.DESTINOS.hlm_sede33)
     : campana === D.CAMPANA_INFONDO ? D.campanaLista(db, D.DESTINOS.infondo_real) : campana === D.CAMPANA_BIVETT ? D.campanaLista(db, D.DESTINOS.bivett_real) // 21/12/2026
-    : SOLO_PANEL.includes(campana) ? !!db.prepare('SELECT 1 FROM clientes_registro WHERE nombre = ?').get(campana) && !esCampanaInterna(db, campana)
+    : campana === D.CAMPANA_MOLANO ? D.campanaLista(db, D.DESTINOS.molano_real)
     : esCampanaInterna(db, campana);
   // Retiro del 04/12/2026: una campaña retirada (la réplica de Aurora) no tiene panel de Wolkvox (estado, «Probar»,
   // «Diagnóstico de red», «Ejecutar ahora» ni su lista de agentes, que se queda guardada). La Aurora real no cambia.

@@ -118,7 +118,7 @@ aws ssm put-parameter --name /inconexion/prod/WOLKVOX_<OP>_REAL_ACTIVO --type St
 
 ### 4.5. Consultorio Dr. Julián Molano
 
-- **Falta:** todo lo de §2. Parámetros `WOLKVOX_MOLANO_*`.
+- **Avance:** destino listo y apagado desde la v1.394.0 (ver §7).
 - **Consultas:** 2 al día; 4 con WhatsApp.
 - **Reutiliza y nuevo:** igual que Yepes. Conviene hacer los dos consultorios en el mismo PR, porque el tablero sería el mismo con otra
   configuración.
@@ -270,9 +270,17 @@ guarda hasta que Edwin diga la regla: de julio al 20/12 hubo 1.244 llamadas en I
 
 Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
 
-**Molano (21/12/2026, `wv0012`):** token, servidor y `REAL_ACTIVO=0` ya en SSM, y la IP permanente en el firewall. Desde la v1.392.0 tiene el
-panel de Wolkvox (estado, «Diagnóstico de red» y «Probar»), como empezaron las otras dos. Sigue: 1 «Probar» de `skill_1` del 18/12 para ver sus
-skills, y con ellas su destino `molano_real`, apagado.
+**Molano (21/12/2026, `wv0012`):** token, servidor y `REAL_ACTIVO=0` ya en SSM, y la IP permanente en el firewall. «Diagnóstico de red» bien y el
+único «Probar» de `skill_1` (18/12, sin guardar nada) hecho a las 17:09. Skills: **4054 «linea entrada»** (llamadas) y dos colas de WhatsApp, **4044** y
+**4371** (no se nombran aquí porque su nombre trae el número de teléfono). Desde la v1.394.0 tiene su destino `molano_real`, **apagado**: solo la 4054,
+`flujo,cdr`. Sigue:
+
+1. Usuario, en SSM: `WOLKVOX_MOLANO_REAL_MODULOS` = `flujo,cdr` y `WOLKVOX_MOLANO_PRUEBA_DIA` = `2026-12-18`. `REAL_ACTIVO` sigue en `0`.
+2. Con su OK, la prueba de ese día (2 consultas) y compararla con el reporte de Wolkvox. Después se borra `PRUEBA_DIA`.
+3. Con su OK, `REAL_ACTIVO=1`, diciembre con «Ejecutar ahora» y su ficha del tablero básico. Ojo: `server/tablero-campanas.js` filtra por el nombre
+   `LINEA DE ENTRADA`, y aquí la skill se llama «linea entrada».
+4. Con Edwin: para qué es cada cola de WhatsApp (atención o confirmaciones) y si se guardan. Agregarlas necesita `whatsapp,whatsapp_nivel` en la
+   lista, 2 consultas más al día y un OK nuevo.
 
 | Paso | Qué | Necesita |
 |---|---|---|

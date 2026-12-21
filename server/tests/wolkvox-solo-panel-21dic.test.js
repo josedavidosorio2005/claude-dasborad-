@@ -1,6 +1,6 @@
 // wolkvox-solo-panel-21dic.test.js — Infondo, Clínica Bivett y Consultorio Dr. Julián Molano, primera conexión (OK del usuario,
-// 21/12/2026): el panel de Wolkvox (estado, «Diagnóstico de red» y «Probar», nunca skill_7), que no guarda nada. Molano todavía no tiene
-// destino (ni programador ni «Ejecutar ahora»); la carga de las otras dos está en infondo-bivett-carga-21dic.
+// 21/12/2026): el panel de Wolkvox (estado, «Diagnóstico de red» y «Probar», nunca skill_7), que no guarda nada. Su carga automática,
+// apagada, está en infondo-bivett-carga-21dic y molano-carga-21dic.
 // Wolkvox y la red son FALSOS: nada sale de aquí.
 'use strict';
 const { test, after } = require('node:test');
@@ -18,10 +18,9 @@ const D = require('../wolkvox-destinos');
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 after(() => { delete app.locals.wolkvoxFetch; delete app.locals.wolkvoxRed; });
 
-for (const [C, OP, NOMBRE, SIN_DESTINO] of [['INFONDO', 'INFONDO', 'Infondo'], ['CLINICA BIVETT', 'BIVETT', 'Clínica Bivett'], ['CONSULTORIO DR. JULIAN MOLANO', 'MOLANO', 'Consultorio Dr. Julián Molano', true]]) {
-test(C + ': operación propia y ' + (SIN_DESTINO ? 'ningún destino' : 'un solo destino, el suyo'), () => {
+for (const [C, OP, NOMBRE] of [['INFONDO', 'INFONDO', 'Infondo'], ['CLINICA BIVETT', 'BIVETT', 'Clínica Bivett'], ['CONSULTORIO DR. JULIAN MOLANO', 'MOLANO', 'Consultorio Dr. Julián Molano']]) {
+test(C + ': operación propia y un solo destino, el suyo', () => {
   assert.equal(wv.operacionDeCampana(C), OP);
-  if (SIN_DESTINO) { assert.equal(D.destinoAuto(C), null); for (const d of Object.values(D.DESTINOS)) assert.notEqual(d.operacion, OP); return; }
   assert.deepEqual(Object.values(D.DESTINOS).filter((d) => d.operacion === OP).map((d) => d.campana), [C]);
   assert.equal(D.destinoAuto(C).operacion, OP);
 });
@@ -31,12 +30,9 @@ test(C + ' · estado: configurado, consulta automática apagada y sin skill_7; e
   const e = await request(app).get('/api/wolkvox/estado').query({ campana: C }).set(H(admin));
   assert.equal(e.status, 200, JSON.stringify(e.body));
   assert.equal(e.body.configurado, true);
-  assert.equal(e.body.autoDisponible, !SIN_DESTINO);
-  if (SIN_DESTINO) assert.equal(e.body.auto, null);
-  else {
-    assert.equal(e.body.auto.interruptor, 'WOLKVOX_' + OP + '_REAL_ACTIVO');
-    assert.equal(e.body.auto.activoAlArrancar, false, 'apagada');
-  }
+  assert.equal(e.body.autoDisponible, true);
+  assert.equal(e.body.auto.interruptor, 'WOLKVOX_' + OP + '_REAL_ACTIVO');
+  assert.equal(e.body.auto.activoAlArrancar, false, 'apagada');
   assert.equal(e.body.agentesDisponible, false);
   assert.ok(e.body.reportes.includes('skill_1') && !e.body.reportes.includes('skill_7'));
   assert.ok(!/token-falso|wv999/.test(e.text));
@@ -72,8 +68,8 @@ test(C + ' · «Probar»: skill_7 rechazado sin consultar; skill_1 hace UNA cons
   assert.ok(JSON.stringify(p.body).includes('111 · LINEA PRUEBA'));
   assert.deepEqual(contar(), antes);
   const ej = await request(app).post('/api/wolkvox/auto/ejecutar').set(H(admin)).send({ campana: C });
-  if (SIN_DESTINO) assert.ok(ej.status >= 400, 'sin «Ejecutar ahora»');
-  else { assert.equal(ej.status, 409, 'apagada: «Ejecutar ahora» no consulta'); assert.equal(ej.body.codigo, 'apagada'); }
+  assert.equal(ej.status, 409, 'apagada: «Ejecutar ahora» no consulta');
+  assert.equal(ej.body.codigo, 'apagada');
   assert.equal(urls.length, 1);
 });
 
