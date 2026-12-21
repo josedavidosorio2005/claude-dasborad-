@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.381.0)
+## Para el martes 22/12/2026 (actualizado el 21/12; producción 1.386.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -33,6 +33,17 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   (decisión del usuario); «Probar» rechaza `skill_7` en ORLANT, y el estado no lo ofrece en ORLANT ni en HLM. Revisado en
   producción (solo GET): el estado de ORLANT no lista `skill_7`, el de MOBILIZE sí, y el JS servido trae el cambio.
 
+- **Pedidos de Edwin del 21/12, hechos y revisados en producción** (solo lectura, 1920 a 320 px, sin desbordes ni errores):
+  Servicio Inbound (#1259, v1.385.0), STA (#1261, v1.386.0), Agendas por mes (#1258, v1.384.0) y Equidad «Total» (#1257, v1.383.0).
+- **SGSI:** D12 (#1253) y S8 sin manejadores en línea (#1254, #1255, #1256 y #1260).
+
+**Lunes 28/12/2026: revisar el contador de la CSP estricta (S8)** (decisión del usuario, 21/12: todavía no se vuelve obligatoria).
+- Sigue en **modo informe**: no bloquea nada, solo cuenta lo que habría bloqueado.
+- **Qué mirar:** `GET /api/seguridad/csp-informe?dias=7` (administrador completo, solo lectura). El 21/12 no cuenta: ese día hubo
+  versiones con manejadores en línea y pestañas viejas abiertas.
+- **Se vuelve obligatoria solo si el contador sale en 0 y con el OK del usuario**, en un PR aparte. Si no sale en 0, corregir lo que
+  señale (página, archivo y línea) y volver a revisar.
+
 **⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
 - De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
   **1.548 (21,8 %) traen otro valor**, que el lector no reconoce (`tipoResultado`, `server/wolkvox-ivr.js`). Ese valor no se
@@ -41,6 +52,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   el IVR. O, con OK escrito del usuario, 1 consulta de `diagram_1` de diagnóstico que devuelva solo los valores distintos de
   `result` y su conteo (nunca teléfonos ni IDs). Después: agregar el valor a `tipoResultado` y volver a pedir diciembre con
   «Ejecutar ahora» (otras ~20 consultas, decirle al usuario el número antes).
+- **Abandono y enrutamiento por línea:** desde la corrida del 22/12 se guarda, por opción del menú, cuántas dieron OK y cuántas hang
+  up. Antes de esa fecha, con una línea elegida salen «—». Diciembre se vuelve a pedir **una sola vez** (unas 21 consultas),
+  cuando Jhojan diga cuál es el «hang up» (decisión del usuario, 21/12).
+- **También para Jhojan:** ¿la opción del menú que nombra General y 3P a la vez cuenta como General? Hoy cuenta así.
 - Sigue abierta la otra pregunta: «total enrutadas» = el total que entró al IVR (hoy 7.092).
 - **Transferencias** (`agent_13`) y **contención y recontacto** siguen como estaban (ver abajo).
 
@@ -422,10 +437,9 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
   - **SGSI, hallazgos bajos:**
     - **D10 y D14:** hechos el 17/12/2026 (2 workflows de un solo uso retirados; Dependabot semanal y `npm audit` en los PR). Las imágenes de
       Node y de Caddy se siguen actualizando a mano: Dependabot no las cubre.
-    - **S8, segunda etapa (sin empezar):** quitar los unos 800 manejadores en línea (`onclick=`, `onchange=`…), módulo por módulo, y después
-      `'unsafe-inline'` de `script-src-attr`. Los archivos con más son `index.html` (274 líneas), `talento-humano-app.js` (92, generado del
-      HTML de Edwin), `dashboards-admin.js` (50) y `orlant-sta-app.js` (48). La primera etapa salió en la v1.373.1.
-    - **D12, lo que queda:** better-sqlite3 13 (versión mayor), para dejar de usar `prebuild-install` también en los equipos y en CI.
+    - **S8, segunda etapa:** hecha el 21/12/2026 (v1.382.0 a 1.382.2 y 1.385.1). Sigue en modo informe;
+      el contador se revisa el 28/12 y solo pasa a obligatoria si sale en 0 y con el OK del usuario.
+    - **D12:** cerrado el 21/12/2026 (better-sqlite3 13, v1.381.1).
   - ✅ **Retención de los respaldos en S3: puesta en marcha por el usuario el 17/12** (comandos en `docs/infraestructura.md` › «Retención de
     los respaldos en S3»).
     - (a) y (b) 4 copias en `db-backups-mensual/` (septiembre a diciembre), las 4 iguales al original y con AES256.
@@ -1640,12 +1654,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     o al cerrar sesión en ese equipo (`server/auth.js`, `getActor`). Cómo:
     una versión de token configurable para el maestro, o una duración más
     corta. Costo: bajo.
-  - **(8, baja, ya conocido) CSP con `'unsafe-inline'` en scripts**
-    (`server/server.js`): lo exigen los 152 `onclick` de `index.html` (conteo del
-    26/10/2026). Mitigado: todo texto de datos pasa por `esc()` (probado con
-    texto malicioso real en la Fase 146: 66 vistas, nada se ejecutó), pero un
-    XSS futuro podría leer el token en memoria. Cómo: pasar los `onclick` a eventos registrados desde el JS y
-    quitar `'unsafe-inline'`. Costo: alto (toca casi toda la interfaz).
+  - **(8, baja) CSP con `'unsafe-inline'` en scripts:** ya no quedan manejadores en línea (S8, 21/12/2026). Sigue en modo
+    informe: se revisa el contador el 28/12 y solo pasa a obligatoria si sale en 0 y con el OK del usuario.
 
 - **Revisión preventiva de la Fase 178 (26/10/2026) — hallazgos nuevos**.
   Nada se aplica sin pedirlo:
