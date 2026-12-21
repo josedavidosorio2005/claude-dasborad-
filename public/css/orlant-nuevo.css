@@ -325,6 +325,27 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 @media (max-width:1500px){.on-kpis.on-si-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:700px){.on-kpis.on-si-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-si-aprox{font-weight:500;color:var(--c-text-muted);}
+/* STA (21/12/2026) */
+.on-filtros--sta{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;}
+@media (max-width:1400px){.on-filtros--sta{grid-template-columns:repeat(3,minmax(0,1fr));}.on-filtros--sta>:last-child{grid-column:1 / -1;align-items:flex-start;}}
+.on-agd>.on-leyenda{margin:0 0 14px;}
+@media (max-width:700px){.on-filtros--sta{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-kpis.on-sta-kpis{grid-template-columns:repeat(5,minmax(0,1fr));}
+@media (max-width:1100px){.on-kpis.on-sta-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px){.on-kpis.on-sta-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-sta-cods{margin:0;padding:0;list-style:none;}
+.on-mot-row.on-sta-cod{grid-template-columns:14px minmax(0,1fr) 70px 64px 16px;width:100%;border:0;background:transparent;font-family:inherit;text-align:left;}
+button.on-sta-cod{min-height:40px;cursor:pointer;}
+button.on-sta-cod:hover,button.on-sta-cod.on-hl,button.on-sta-cod[aria-expanded="true"]{background:color-mix(in srgb,var(--acento) 8%,transparent);}
+button.on-sta-cod:focus-visible{outline:3px solid var(--c-focus);outline-offset:-2px;}
+button.on-sta-cod[aria-expanded="true"]{font-weight:700;}
+button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
+.on-sta-serv{margin:4px 0 10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);}
+.on-sta-serv-t{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--c-text-2);}
+.on-sta-torta .on-sv-porcion{cursor:pointer;}
+.on-hb-partes{display:flex;}
+.on-hb-bar.on-hb-partes i{border-radius:0;}
+@media (max-width:700px){.on-mot-row.on-sta-cod{grid-template-columns:12px minmax(0,1fr) 46px 50px 14px;}}
 .on-si-menu{margin-top:16px;}
 .on-si-torta{display:flex;flex-direction:column;align-items:center;gap:12px;}
 .on-si-torta .on-sv{max-width:270px;}
