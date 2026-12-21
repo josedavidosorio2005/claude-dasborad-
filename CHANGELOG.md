@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.382.0 — 21/12/2026
+
+- **Seguridad (revisión del SGSI, S8, primer paso):** la plataforma empieza a revisar, sin bloquear nada, qué pantallas
+  todavía usan botones con código «en línea», una forma de programar que la próxima versión de la protección del
+  navegador no va a permitir. Por ahora solo se cuenta (sin datos de nadie) para encontrarlas y cambiarlas antes;
+  nada cambia para quien usa la plataforma.
+
 ## 1.381.1 — 21/12/2026
 
 - **Seguridad (revisión del SGSI, D12):** se actualizó el componente que guarda los datos (better-sqlite3, de la 12 a la 13).
