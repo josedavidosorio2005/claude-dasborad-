@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.381.1 — 21/12/2026
+
+- **Seguridad (revisión del SGSI, D12):** se actualizó el componente que guarda los datos (better-sqlite3, de la 12 a la 13).
+  Ahora trae su parte compilada dentro del paquete, con la huella comprobada, y ya no se descarga nada aparte al instalar.
+  No cambia nada de lo que se ve ni de los datos.
+
 ## 1.381.0 — 21/12/2026
 
 - **ORLANT › botón «Wolkvox» (solo el administrador):** ahora sale también en el ORLANT real, como en MOBILIZE, Aurora y

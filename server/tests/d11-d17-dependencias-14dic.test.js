@@ -22,12 +22,12 @@ const enLock = (nombre) => Object.entries(lock.packages)
   .filter(([ruta]) => ruta === `node_modules/${nombre}` || ruta.endsWith(`/node_modules/${nombre}`))
   .map(([ruta, info]) => ({ ruta, version: info.version }));
 
-test('D11: tar-fs queda en 2.1.6 o más (override y lock), sin pasar a la versión mayor 3', () => {
-  assert.equal(pkg.overrides['tar-fs'], '^2.1.6');
-  const todas = enLock('tar-fs');
-  assert.ok(todas.length >= 1, 'tar-fs está en el lock (prebuild-install)');
-  for (const { ruta, version } of todas) {
-    assert.ok(alMenos(version, '2.1.6') && version.startsWith('2.'), `${ruta}: ${version}`);
+// D12 (21/12/2026): better-sqlite3 13 ya no usa prebuild-install, así que tar-fs salió del árbol y su override también.
+test('D11: tar-fs ya no está (salió con prebuild-install, D12); si vuelve, que sea 2.1.6 o más', () => {
+  assert.ok(!pkg.overrides || !('tar-fs' in pkg.overrides), 'sin override huérfano');
+  assert.deepEqual(enLock('prebuild-install'), []);
+  for (const { ruta, version } of enLock('tar-fs')) {
+    assert.ok(alMenos(version, '2.1.6'), `${ruta}: ${version}`);
   }
 });
 
@@ -43,7 +43,7 @@ test('D17: los parches de AWS SDK, express-rate-limit y helmet, sin versiones ma
     assert.equal(version.split('.')[0], minimo.split('.')[0], `${nombre}: sin cambiar de versión mayor`);
   }
   // Las mayores quedan para fases aparte, con pruebas (D17).
-  assert.match(pkg.dependencies['better-sqlite3'], /^\^12\./);
+  assert.match(pkg.dependencies['better-sqlite3'], /^\^13\./); // D12, 21/12/2026: la 13, a propósito
   assert.match(pkg.dependencies.dotenv, /^\^17\./);
   assert.match(pkg.dependencies.helmet, /^\^8\./);
 });

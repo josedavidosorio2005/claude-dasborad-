@@ -9,11 +9,12 @@
 # docker-compose.yml ya lo hace asi.
 
 # ── Etapa 1: dependencias ───────────────────────────────────
-# node:24 (imagen completa) trae las herramientas para compilar better-sqlite3.
-# Revision D12 (17/12/2026): su binario nativo se COMPILA aqui desde el codigo del
-# paquete de npm (con huella en package-lock.json). Antes, prebuild-install bajaba
-# uno ya hecho de GitHub sin comprobar su huella. Las cabeceras de Node salen de la
-# misma imagen (nodedir), asi que la compilacion no descarga nada.
+# Revision D12 (21/12/2026, OK del usuario): better-sqlite3 13 trae sus binarios
+# DENTRO del paquete de npm (prebuilds/<plataforma>.node), con la huella del paquete
+# en package-lock.json, y no tiene script de instalacion: `npm ci` no baja ni
+# compila nada. (Hasta la 12, prebuild-install bajaba el binario de GitHub sin
+# comprobar su huella; del 17/12 al 21/12 se compilaba aqui.) El build falla si no
+# carga el binario incluido para esta plataforma o si quedo uno compilado.
 # Fase 192: Node 24 LTS (Node 22 deja de tener soporte el 30/04/2027; el
 # AWS SDK v3 pide >=22, ver AWS_DEPLOY_REPORT.md).
 # Imagen bajada del espejo publico de Amazon (public.ecr.aws), no de Docker
@@ -37,15 +38,16 @@ ARG NODE_REGISTRY=mirror.gcr.io/library
 FROM ${NODE_REGISTRY}/node:24.24.0-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS deps
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
-ENV npm_config_build_from_source=true npm_config_nodedir=/usr/local JOBS=max
-# config.gypi solo existe si compilo (un binario bajado no lo trae): sin el, el build falla.
-RUN npm ci --omit=dev && npm cache clean --force \
-  && test -f node_modules/better-sqlite3/build/config.gypi \
+# Despues se quitan las fuentes de SQLite (deps/, src/) y los binarios de las otras
+# plataformas: no se usan en el contenedor.
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force \
+  && test ! -e node_modules/better-sqlite3/build \
+  && PLAT="$(node -p "process.platform + '-' + process.arch")" \
+  && test "$(node -p "require('./node_modules/better-sqlite3/lib/binding.js').getPrebuildPath()")" = "$PWD/node_modules/better-sqlite3/prebuilds/$PLAT.node" \
   && node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get()" \
-  && mv node_modules/better-sqlite3/build/Release/better_sqlite3.node /tmp/ \
-  && rm -rf node_modules/better-sqlite3/build node_modules/better-sqlite3/deps \
-  && mkdir -p node_modules/better-sqlite3/build/Release \
-  && mv /tmp/better_sqlite3.node node_modules/better-sqlite3/build/Release/
+  && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src \
+  && find node_modules/better-sqlite3/prebuilds -type f ! -name "$PLAT.node" -delete \
+  && node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get()"
 
 # ── Etapa 2: runtime ────────────────────────────────────────
 FROM ${NODE_REGISTRY}/node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
@@ -57,7 +59,7 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
       /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
 WORKDIR /app
-# node_modules ya compilado contra el mismo ABI de Node 24
+# node_modules de la etapa anterior (el binario de better-sqlite3 es N-API: no depende de la version de Node)
 COPY --from=deps /app/server/node_modules ./server/node_modules
 COPY server/ ./server/
 COPY public/ ./public/
