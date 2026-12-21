@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.391.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.393.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del
   menú en % y todo con los filtros (`ON_SI`, `onSiSerie`; el IVR guarda OK y colgadas por opción desde la corrida del 22/12);
@@ -20,7 +20,12 @@ narrativo de cada fase, fase por fase, vive en
   tocar código con `CSP_ESTRICTA=0` en SSM o `PUT /api/seguridad/csp-modo` (`server/csp-modo.js`; pasos en `docs/infraestructura.md`).
 - **Infondo y Clínica Bivett por API (v1.388.0 a v1.391.0, 21/12), ENCENDIDAS por el usuario:** `flujo,cdr` a las 7:00 con el día anterior, por
   el camino de HLM (`infondo_real`, skill 4157; `bivett_real`, skill 4343). Cargadas de julio al 20/12 (Bivett desde el 30/07, su primera
-  llamada). Faltan sus tableros. Yepes, Molano y Sascha: solo plan (`docs/plan-campanas-api.md`). CARTERA no entra por ahora.
+  llamada). Yepes y Sascha: solo plan (`docs/plan-campanas-api.md`). CARTERA no entra por ahora.
+- **Tablero básico de Infondo y Clínica Bivett (v1.393.0, 21/12; pedido escrito del usuario):** ficha con `basico: true` en `ON_CAMPANAS` y
+  `server/tablero-campanas.js`. Llamadas de entrada con los indicadores de HLM, por día y por mes, y Calidad; sin salida ni WhatsApp; metas
+  «sin definir». Se abre desde la tarjeta (`TABLEROS_DIRECTOS`). Lo ven el administrador, GERENCIA por su rol y quien supervisa la campaña
+  (`puedeVer`, `server/routes/orlant-nuevo.js`). Prueba: `tablero-basico-21dic.test.js`.
+- **Consultorio Dr. Julián Molano (v1.392.0, 21/12):** solo el panel de Wolkvox (`MOLANO`, `wv0012`), sin destino. Falta su «Probar» de `skill_1`.
 - **Tablero del ORLANT nuevo por ficha de campaña (v1.388.1, 21/12):** `ON_CAMPANAS` (`public/js/orlant-nuevo-logic.js`) y
   `server/tablero-campanas.js`; ORLANT se ve igual.
 - **WhatsApp de los días sin llamadas (v1.389.0, 21/12):** ORLANT y Aurora perdían los chats de `skill_1` cuando el día no traía llamadas
@@ -32,9 +37,9 @@ narrativo de cada fase, fase por fase, vive en
   oculto en ORLANT (`wvEjecutarVisible`). Prueba: `wolkvox-boton-orlant-21dic.test.js`.
 - **Encuesta de MOBILIZE sin la cuenta «Pruebas» (v1.380.4, 21/12; pendiente #4):** filtro al leer (`clausulaSinPruebas`,
   `server/encuestas.js`, y Calidad de encuestas), sin borrar filas. Prueba: `encuesta-sin-pruebas-21dic.test.js`.
-- **IVR del ORLANT real (v1.391.2, 21/12; definición de Jhojan):** abandono = `hungup` ÷ llamadas al IVR, sin «Conocer sede» ni la opción de
-  WhatsApp de 3P; enrutamiento = con `dn_transfer` ÷ llamadas al IVR, sin «Conocer sede» (`onSiFilas`, `server/wolkvox-ivr.js`). Diciembre
-  rehecho: abandono 18,5 % y enrutamiento 67,8 %. Quedan dos dudas para Jhojan en `docs/pendientes.md` (PULSE y WhatsApp).
+- **IVR del ORLANT real (v1.391.3, 21/12; definición de Jhojan):** abandono = `hungup` ÷ llamadas al IVR sin PULSE; no cuentan como abandono
+  «Conocer sede» ni la opción de WhatsApp de 3P. Enrutamiento = con `dn_transfer` ÷ llamadas al IVR, sin esas dos opciones (`onSiFilas`,
+  `server/wolkvox-ivr.js`). Diciembre (1 al 20): abandono 7,0 % y enrutamiento 74,0 %.
 - **«ID / Llamada» de Calidad sin letras (v1.380.3, 19/12; pendiente #8, decisión del usuario: todas menos SASCHA FITNESS):**
   `server/calidad-id-llamada.js`; al crear, al editar solo si el ID cambia, y en la carga masiva (todo o nada, `filasIdConLetras`,
   sin repetir el valor). El monitoreo 1265 de HLM no se corrigió (se decide aparte). Prueba: `calidad-id-llamada-sin-letras-19dic.test.js`.
@@ -1425,3 +1430,6 @@ mismo orden):
 - Docker: base de Node reconstruida, 18 altas a 0 (v1.391.1, 2026-12-21).
 - ORLANT nuevo: abandono en IVR y enrutamiento con la definición de Jhojan (v1.391.2, 2026-12-21).
 - CI: escaneo de la imagen de Docker, solo avisa (sin cambios en la app, 2026-12-21).
+- ORLANT nuevo: PULSE fuera del abandono en IVR y WhatsApp de 3P fuera del enrutamiento (v1.391.3, 2026-12-21).
+- Consultorio Dr. Julián Molano: panel de Wolkvox, sin destino (v1.392.0, 2026-12-21).
+- Infondo y Clínica Bivett: tablero básico de llamadas de entrada, por día y por mes (v1.393.0, 2026-12-21).

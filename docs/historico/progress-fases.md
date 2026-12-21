@@ -28114,3 +28114,43 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Por línea: 3P, abandono 6,6 % y enrutamiento 71,0 %; General, 7,5 % y 90,8 %. PULSE no nombra una línea y solo cuenta en «Todas».
   - Comprobado en producción solo leyendo, en 1366, 768, 375 y 320 px: cifras iguales, sin desbordes ni errores.
 - Se cerró el Brave de lectura y se borró su perfil (1.224 archivos, 156 MB, solo datos del navegador; sin descargas).
+
+## Lunes 21/12/2026 (parte 7): PULSE fuera del abandono, panel de Molano y tableros de Infondo y Clínica Bivett
+
+- **#1276 (v1.391.3), precisión de Jhojan sobre el IVR del ORLANT:** PULSE no es abandono y la opción de WhatsApp de 3P nunca pasa a un asesor a
+  propósito. Se recalculó con lo guardado, **sin consultas nuevas**. En producción a las 16:20 y comprobado solo leyendo:
+
+  | IVR del ORLANT, 1 al 20/12 | Antes | Después |
+  |---|---|---|
+  | Abandono, todas | 18,5 % (1.314 de 7.092) | 7,0 % (391 de 5.587) |
+  | Abandono, 3P / General | 6,6 % / 7,5 % | igual |
+  | Enrutamiento, todas | 67,8 % (4.755 de 7.014) | 74,0 % (4.755 de 6.423) |
+  | Enrutamiento, 3P / General | 71,0 % / 90,8 % | 89,9 % / 90,8 % |
+
+  - PULSE sale también del denominador del abandono: no se sabe cómo terminó. Dejándolo daría 5,5 % (391 de 7.092), menos que cada línea por
+    separado.
+- **#1277 (v1.392.0), Consultorio Dr. Julián Molano:** panel de Wolkvox (operación `MOLANO`), sin destino. En producción a las 16:29. El «Diagnóstico de
+  red» y el único «Probar» autorizados **no se lanzaron todavía**.
+- **#1278 (v1.393.0), tablero básico de Infondo y Clínica Bivett** (pedido escrito del usuario): los datos estaban cargados desde julio y no se
+  veían. El diseño es el del ORLANT nuevo, con una ficha `basico`.
+  - **Qué trae:** recibidas, contestadas, abandonadas, % de abandono, nivel de servicio (20 s), ASA y TMO; cada una abre su gráfica por día o por
+    mes, y debajo hay una tabla con el total del periodo. «Meta sin definir» hasta que Edwin las dé. Sin salida, WhatsApp ni «Ver más».
+  - **Quién lo ve:** administrador completo, GERENCIA por su rol y quien supervisa la campaña; los monitoreos de Calidad, solo con acceso a la
+    campaña. No se tocó ninguna cuenta. Los demás roles siguen con el tablero de siempre.
+  - **Servidor:** solo el Flujo de `LINEA DE ENTRADA`; ni salida ni nombres de asesores. El precalentado arma ORLANT primero y después estos dos.
+  - **Encontrado al revisar:** en el celular la tabla se cortaba por la regla global `table{min-width:600px}`; corregido antes del PR.
+  - **Pruebas:** `tablero-basico-21dic.test.js` (12), roles uno por uno. Se actualizaron 9 archivos de prueba con listas cerradas (rutas, fichas y
+    precalentado). Recorrido en un navegador real, de 1920 a 320 px, claro y oscuro, con datos inventados: sin desbordes ni errores, y ORLANT igual.
+  - **Mergeado a las 16:48 y en producción a las 16:57.** Comprobado solo leyendo (GET): las recibidas, contestadas, abandonadas y el TMO de los 12
+    meses (6 por campaña) son iguales a los de la carga (parte 6). Sin sesión, las dos rutas dan 401. Calidad: 109 monitoreos en Infondo y 4 en Bivett.
+
+    | Mes de 2026 | Infondo: nivel de servicio (20 s) / ASA | Bivett: nivel de servicio (20 s) / ASA |
+    |---|---|---|
+    | Julio | 47,8 % / 44 s | 66,7 % / 0 s (18 llamadas) |
+    | Agosto | 56,2 % / 49 s | 68,5 % / 12 s |
+    | Septiembre | 68,9 % / 27 s | 77,4 % / 14 s |
+    | Octubre | 61,6 % / 40 s | 80,5 % / 19 s |
+    | Noviembre | 45,8 % / 49 s | 73,2 % / 31 s |
+    | Diciembre (1 al 20) | 52,9 % / 54 s | 80,7 % / 34 s |
+
+- En esta parte no se consultó Wolkvox, no se tocó SSM ni ninguna cuenta y no se borró nada.
