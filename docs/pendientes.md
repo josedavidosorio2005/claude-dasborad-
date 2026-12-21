@@ -37,8 +37,12 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Servicio Inbound (#1259, v1.385.0), STA (#1261, v1.386.0), Agendas por mes (#1258, v1.384.0) y Equidad «Total» (#1257, v1.383.0).
 - **SGSI:** D12 (#1253) y S8 sin manejadores en línea (#1254, #1255, #1256 y #1260).
 
-**Espera el OK del usuario:** volver **obligatoria** la CSP estricta (S8). Hoy solo informa. Conviene mirar antes, unos días, el
-contador de lo que habría bloqueado (Seguridad, solo el administrador).
+**Lunes 28/12/2026: revisar el contador de la CSP estricta (S8)** (decisión del usuario, 21/12: todavía no se vuelve obligatoria).
+- Sigue en **modo informe**: no bloquea nada, solo cuenta lo que habría bloqueado.
+- **Qué mirar:** `GET /api/seguridad/csp-informe?dias=7` (administrador completo, solo lectura). El 21/12 no cuenta: ese día hubo
+  versiones con manejadores en línea y pestañas viejas abiertas.
+- **Se vuelve obligatoria solo si el contador sale en 0 y con el OK del usuario**, en un PR aparte. Si no sale en 0, corregir lo que
+  señale (página, archivo y línea) y volver a revisar.
 
 **⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
 - De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
@@ -433,7 +437,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
   - **SGSI, hallazgos bajos:**
     - **D10 y D14:** hechos el 17/12/2026 (2 workflows de un solo uso retirados; Dependabot semanal y `npm audit` en los PR). Las imágenes de
       Node y de Caddy se siguen actualizando a mano: Dependabot no las cubre.
-    - **S8, segunda etapa:** hecha el 21/12/2026 (v1.382.0 a 1.382.2 y 1.385.1). **Falta** volver obligatoria la CSP estricta: OK del usuario.
+    - **S8, segunda etapa:** hecha el 21/12/2026 (v1.382.0 a 1.382.2 y 1.385.1). Sigue en modo informe;
+      el contador se revisa el 28/12 y solo pasa a obligatoria si sale en 0 y con el OK del usuario.
     - **D12:** cerrado el 21/12/2026 (better-sqlite3 13, v1.381.1).
   - ✅ **Retención de los respaldos en S3: puesta en marcha por el usuario el 17/12** (comandos en `docs/infraestructura.md` › «Retención de
     los respaldos en S3»).
@@ -1649,8 +1654,8 @@ orden de prioridad, sin nombres (el repositorio es público): el autor se ve en 
     o al cerrar sesión en ese equipo (`server/auth.js`, `getActor`). Cómo:
     una versión de token configurable para el maestro, o una duración más
     corta. Costo: bajo.
-  - **(8, baja) CSP con `'unsafe-inline'` en scripts:** ya no quedan manejadores en línea (S8, 21/12/2026). Falta el paso a modo
-    obligatorio, con OK del usuario.
+  - **(8, baja) CSP con `'unsafe-inline'` en scripts:** ya no quedan manejadores en línea (S8, 21/12/2026). Sigue en modo
+    informe: se revisa el contador el 28/12 y solo pasa a obligatoria si sale en 0 y con el OK del usuario.
 
 - **Revisión preventiva de la Fase 178 (26/10/2026) — hallazgos nuevos**.
   Nada se aplica sin pedirlo:

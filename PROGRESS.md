@@ -15,8 +15,8 @@ narrativo de cada fase, fase por fase, vive en
   Agendas con filtro por mes; Equidad con «Total» (`scripts/orlant/eq-total.js`); STA con el diseño del tablero y los servicios
   de cada codificación (`orlant-nuevo-sta.js`, `orlant-nuevo-sta-logic.js`; Gestión STA no cambia).
 - **SGSI S8, segunda etapa (v1.382.0 a 1.382.2 y 1.385.1, 21/12):** la plataforma y las apps de Edwin sin manejadores en línea
-  (`public/js/acciones.js`, `data-on…=`). La CSP estricta sigue en **modo informe**: pasarla a obligatoria espera el OK del
-  usuario. Todo Shadow DOM nuevo llama a `Acciones.escuchar(raíz)` (lo exige `sgsi-s8-acciones-21dic.test.js`).
+  (`public/js/acciones.js`, `data-on…=`). La CSP estricta sigue en **modo informe**: el contador se revisa el 28/12 y solo pasa a
+  obligatoria si sale en 0 y con el OK del usuario. Todo Shadow DOM nuevo llama a `Acciones.escuchar(raíz)` (lo exige `sgsi-s8-acciones-21dic.test.js`).
 - **SGSI D12 (v1.381.1, 21/12):** better-sqlite3 13, con su binario dentro del paquete.
 - **Botón «Wolkvox» en el ORLANT real (v1.381.0, 21/12; pendiente #2, OK del usuario):** solo el administrador completo; estado,
   «Diagnóstico de red» y «Probar» sin `skill_7` (`SIN_SKILL7` en `server/routes/wolkvox.js`, también HLM); «Ejecutar ahora»
