@@ -8,8 +8,16 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.381.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.386.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del
+  menú en % y todo con los filtros (`ON_SI`, `onSiSerie`; el IVR guarda OK y colgadas por opción desde la corrida del 22/12);
+  Agendas con filtro por mes; Equidad con «Total» (`scripts/orlant/eq-total.js`); STA con el diseño del tablero y los servicios
+  de cada codificación (`orlant-nuevo-sta.js`, `orlant-nuevo-sta-logic.js`; Gestión STA no cambia).
+- **SGSI S8, segunda etapa (v1.382.0 a 1.382.2 y 1.385.1, 21/12):** la plataforma y las apps de Edwin sin manejadores en línea
+  (`public/js/acciones.js`, `data-on…=`). La CSP estricta sigue en **modo informe**: pasarla a obligatoria espera el OK del
+  usuario. Todo Shadow DOM nuevo llama a `Acciones.escuchar(raíz)` (lo exige `sgsi-s8-acciones-21dic.test.js`).
+- **SGSI D12 (v1.381.1, 21/12):** better-sqlite3 13, con su binario dentro del paquete.
 - **Botón «Wolkvox» en el ORLANT real (v1.381.0, 21/12; pendiente #2, OK del usuario):** solo el administrador completo; estado,
   «Diagnóstico de red» y «Probar» sin `skill_7` (`SIN_SKILL7` en `server/routes/wolkvox.js`, también HLM); «Ejecutar ahora»
   oculto en ORLANT (`wvEjecutarVisible`). Prueba: `wolkvox-boton-orlant-21dic.test.js`.
@@ -1393,3 +1401,9 @@ mismo orden):
 - MOBILIZE › Encuesta: sin la cuenta «Pruebas», filtrada al leer, sin borrar filas (auditoría #4, v1.380.4, 2026-12-21).
 - ORLANT real: botón «Wolkvox» para el administrador, sin «Ejecutar ahora» ni skill_7 (auditoría #2, v1.381.0, 2026-12-21).
 - IVR del ORLANT real: backfill de diciembre (20 consultas de diagram_1); abandono en IVR en 0 % por un valor de `result` sin reconocer, pendiente de Jhojan (solo docs, 2026-12-21).
+- SGSI D12 y S8 segunda etapa: better-sqlite3 13; CSP estricta en modo informe y sin manejadores en línea (v1.381.1 a v1.382.2, 2026-12-21).
+- ORLANT, Equidad profesionales: botón «Total» (v1.383.0, 2026-12-21).
+- ORLANT nuevo › Agendas: filtro por mes (v1.384.0, 2026-12-21).
+- ORLANT nuevo › Servicio Inbound con gráficas, uso del menú en % y filtros (v1.385.0, 2026-12-21).
+- Acciones: change y submit dentro de un Shadow DOM (v1.385.1, 2026-12-21).
+- ORLANT nuevo › STA con el diseño del tablero y desglose por servicio (v1.386.0, 2026-12-21).

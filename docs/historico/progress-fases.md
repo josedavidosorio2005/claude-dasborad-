@@ -27971,3 +27971,38 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   `/api/health` 1.380.4 y después 1.381.0.
 - **Nota de proceso:** el primer commit de #1250 salió con BOM en el asunto (mensaje escrito con `Out-File -Encoding utf8` de
   PowerShell 5.1); no se corrigió para no hacer force push.
+
+## Lunes 21/12/2026 (parte 2): SGSI D12 y S8, y pedidos de Edwin en ORLANT (v1.381.1 a v1.386.0)
+
+- **#1253 (v1.381.1), D12:** better-sqlite3 13 con el binario dentro del paquete; sin `prebuild-install`.
+- **#1254, #1255 y #1256 (v1.382.0 a v1.382.2), S8 segunda etapa:** CSP estricta en modo informe con su contador, y toda la
+  plataforma y las apps de Edwin con `data-on…=` atendido por `public/js/acciones.js`, sin `eval`. **La CSP obligatoria no cambió:**
+  espera el OK del usuario.
+- **#1257 (v1.383.0), Equidad «Total»:** junta Pólizas, Medicina prepagada y Particulares en las mismas gráficas. Reemplazos en
+  `scripts/orlant/eq-total.js`; un profesional en varias bases sale una vez. Prueba: `equidad-total-21dic.test.js`.
+- **#1258 (v1.384.0), Agendas por mes:** el servidor manda el resumen por mes; filtro de varios meses y botones «Por día / Por mes»
+  como en Tráfico Inbound. Prueba: `orlant-agendas-mes-21dic.test.js`.
+- **#1259 (v1.385.0), Servicio Inbound:** quedan seis tarjetas, cada una con su gráfica por día o por mes, en total o por línea; uso
+  del menú en % por línea y por opción. Fuera: contención, recontacto, mal enrutadas y WhatsApp.
+  - **Filtros:** abandono y enrutamiento no cambiaban porque el IVR solo guardaba el total del día. Con OK del usuario,
+    `wolkvox_ivr_opcion` guarda también OK y colgadas por opción (solo conteos, sin consultas nuevas); lo anterior queda sin dato, no en 0.
+  - **Abandono en IVR:** sigue en 0 % hasta que Jhojan diga el nombre del «hang up». No se inventó ninguna regla.
+  - Prueba: `orlant-servicio-graficas-21dic.test.js`.
+- **#1260 (v1.385.1), regresión de S8 que estuvo unos 13 minutos en producción:** `change` y `submit` no salen de un Shadow DOM, así que los
+  desplegables de Gestión STA (y de las otras apps en sombra) no respondían en la 1.382.2. Se encontró al comparar la STA nueva con la
+  de siempre. **En producción** entró con la 1.385.0 (la 1.382.2 nunca se publicó sola) a las 10:41 y salió con la 1.386.0 a las 10:54:
+  en ese rato, los filtros y las fechas de esas apps no filtraban; los clics, la escritura y los datos no se afectaron.
+  Arreglo: `Acciones.escuchar(sombra)` en las 6 sombras, y una prueba que lo exige. **Lección:** las pruebas de S8 simulaban el
+  evento en la ventana; hacía falta cambiar un desplegable dentro de una app en sombra, en un navegador.
+- **#1261 (v1.386.0), STA en el ORLANT nuevo:** la sección ya no monta la app de Edwin; usa filtros, tarjetas y gráficas del tablero con
+  la misma ruta (`GET /orlant/sta/estado?vista=cliente`) y las mismas fórmulas. Al tocar una codificación se abren sus servicios.
+  `Gestion_STA.html`, Gestión STA y la pestaña del ORLANT de siempre no cambian. Prueba: `orlant-nuevo-sta-11dic.test.js` (reescrita).
+- **Revisión en producción (1.386.0, solo GET, 0 peticiones bloqueadas; 1920, 1366, 1024, 768, 375 y 320 px, sin desbordes ni errores).**
+  Para no cerrar la sesión del usuario, los archivos publicados se cargaron en la pestaña ya abierta.
+  - Servicio Inbound, diciembre: 5.301 llamadas; 3P 43,8 %, General 49,2 %, Regímenes Especiales 7,0 %; con 3P, 2.322 llamadas y abandono y
+    enrutamiento «—».
+  - Agendas: agosto 11.039, septiembre 13.088, octubre 11.372, noviembre 10.529, diciembre 4.887; total 50.915.
+  - STA, diciembre: 2.102 gestionados, 568 agendas, 27,0 %; todos los meses 7.239 y 2.367: iguales a la app de siempre. «Sin agenda
+    disponible» 471 = 217 + 189 + 32 + 19 + 11 + 3.
+  - Equidad «Total», noviembre: 904 = 349 + 325 + 230.
+- **Merges:** CI en verde, `git ls-remote` igual al `head.sha` y `--match-head-commit`; ninguno entre 12:40 y 13:20.
