@@ -380,6 +380,7 @@ function onEquidadEnganchar() {
     _on.eq.el = el;
     cont.appendChild(el);
     var root = el.attachShadow({ mode: 'open' });
+    Acciones.escuchar(root); // S8: change y submit no salen de la sombra
     root.innerHTML = _eqHojaCss() + EQ_MARKUP;
     var app = eqCrearApp(root, { estado: _eqCargarEstado });
     Promise.resolve().then(function () { return app.iniciar(); }).catch(function () {

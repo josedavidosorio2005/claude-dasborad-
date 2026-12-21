@@ -253,3 +253,34 @@ test('S8 acciones: revisar() dice si cada función existe y es de la app, sin ej
   assert.match(R('x=1'), /no permitido/);
   assert.equal(w.llamadas.length, 0, 'nada se ejecutó');
 });
+
+// 1.385.1: change y submit no son `composed`: nacidos dentro de un Shadow DOM no llegan a la ventana, y los desplegables de
+// STA, Equidad y Televentas quedaban mudos.
+test('S8 acciones: en un Shadow DOM, change y submit se atienden en la sombra; click e input, solo en la ventana (una vez)', () => {
+  const w = ventana();
+  const oy = {}; let puestos = 0;
+  const sombra = { nodeType: 11, addEventListener: (t, f, captura) => { puestos++; oy[t] = { f, captura }; } };
+  w.Acciones.escuchar(sombra); w.Acciones.escuchar(sombra);
+  assert.equal(puestos, 5, 'no se registra dos veces');
+  assert.ok(Object.values(oy).every((o) => o.captura === true));
+  const sel = elemento({ 'data-onchange': "guardar('mes')", 'data-onclick': "guardar('clic')" });
+  oy.change.f(evento('change', [sel, sombra], { composed: false }));
+  assert.deepEqual(w.llamadas.map((l) => l[1]), ['mes']);
+  const clic = evento('click', [sel, sombra], { composed: true });
+  oy.click.f(clic); w.oyentes.click.f(clic);
+  assert.deepEqual(w.llamadas.map((l) => l[1]), ['mes', 'clic']);
+});
+
+test('S8 acciones: todo Shadow DOM de la plataforma queda con Acciones.escuchar', () => {
+  const dir = path.join(RAIZ, 'public', 'js');
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+    const lineas = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+    lineas.forEach((l, i) => {
+      if (!l.includes('.attachShadow(')) return;
+      n++;
+      assert.match(lineas[i + 1], /^\s*Acciones\.escuchar\(/, `${f}:${i + 1}: falta Acciones.escuchar en la línea siguiente`);
+    });
+  }
+  assert.ok(n >= 6);
+});

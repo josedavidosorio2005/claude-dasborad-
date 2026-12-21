@@ -122,6 +122,7 @@ async function openOrlantSta() {
   if (!_sta.host) {
     _sta.host = document.getElementById('sta-host');
     _sta.root = _sta.host.shadowRoot || _sta.host.attachShadow({ mode: 'open' });
+    Acciones.escuchar(_sta.root); // S8: change y submit no salen de la sombra
   }
   if (!_sta.app) {
     _sta.root.innerHTML = _staHojaCss() + STA_MARKUP;
@@ -159,6 +160,7 @@ async function staMontarCliente(contenedor) {
   contenedor.innerHTML = '';
   contenedor.appendChild(host);
   var root = host.attachShadow({ mode: 'open' });
+  Acciones.escuchar(root); // S8: change y submit no salen de la sombra
   root.innerHTML = _staHojaCss() + STA_MARKUP;
   if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
   var app = staCrearApp(root, _staApi('cliente'), function () { return document.body.contains(host); }, function () {});
