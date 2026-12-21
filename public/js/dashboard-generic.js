@@ -1417,6 +1417,16 @@ function gdUltimaActTexto(fecha, corto){
   return /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(f) ? f.slice(0, 5) + ' ' + f.slice(11, 16) : f.slice(0, 16);
 }
 
+// 21/12/2026: la última corrida automática terminó bien y no trajo nada (p. ej. un domingo). Sin `consultado`, nada.
+// La usan los dos tableros (el de siempre y el nuevo); en el teléfono va corta, como la fecha.
+function gdConsultadoHtml(r){
+  var f = String((r && r.consultado) || '');
+  if(!/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(f)) return '';
+  var t = f.slice(0, 5) + ' ' + f.slice(11, 16);
+  return '<span class="gd-ua-largo"> · Consultado: ' + t + ', sin datos nuevos</span>' +
+    '<span class="gd-ua-corto"> · <abbr title="Consultado, sin datos nuevos">Cons.</abbr> ' + t + '</span>';
+}
+
 function renderGenericHeader(){
   _gdFiltrosHeaderTexto();
   // Fase 132 (Parte 8): logo de Mobilize en el encabezado -- unica
@@ -1498,7 +1508,8 @@ function _gdPintarUltimaAct(){
     // Fase 176: version larga (escritorio) y corta "Act. dd/mm hh:mm" (telefono,
     // styles.css), para que quepa en una linea a 375 px.
     elUa.innerHTML = '<span class="gd-ua-largo">' + esc(gdUltimaActTexto(fechaUa, false)) + '</span>' +
-      '<span class="gd-ua-corto"><abbr title="Última actualización">Act.</abbr> ' + esc(gdUltimaActTexto(fechaUa, true)) + '</span>';
+      '<span class="gd-ua-corto"><abbr title="Última actualización">Act.</abbr> ' + esc(gdUltimaActTexto(fechaUa, true)) + '</span>' +
+      gdConsultadoHtml(_gd.ultimaActualizacion);
     var claseUa = LISTAS_REGISTRO.claseUltimaActualizacion[_gd.cliente]; // Fase 153: del registro
     elUa.className = 'gd-ultima-act' + (claseUa ? ' ' + claseUa : '');
     elUa.style.display = '';

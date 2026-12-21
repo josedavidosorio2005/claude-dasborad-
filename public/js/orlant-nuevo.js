@@ -227,7 +227,8 @@ function onUltimaActHtml(r) {
   var f = r && r.fechaColombia;
   if (!f || typeof gdUltimaActTexto !== 'function') return '';
   return '<span class="gd-ua-largo">' + _onEsc(gdUltimaActTexto(f, false)) + '</span>' +
-    '<span class="gd-ua-corto"><abbr title="Última actualización">Act.</abbr> ' + _onEsc(gdUltimaActTexto(f, true)) + '</span>';
+    '<span class="gd-ua-corto"><abbr title="Última actualización">Act.</abbr> ' + _onEsc(gdUltimaActTexto(f, true)) + '</span>' +
+    (typeof gdConsultadoHtml === 'function' ? gdConsultadoHtml(r) : '');
 }
 function onPintarUltimaAct(r) {
   var el = document.getElementById('on-ultima-act'); if (!el) return;
