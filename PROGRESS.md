@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.394.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.394.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del
   menú en % y todo con los filtros (`ON_SI`, `onSiSerie`; el IVR guarda OK y colgadas por opción desde la corrida del 22/12);
@@ -26,7 +26,8 @@ narrativo de cada fase, fase por fase, vive en
   «sin definir». Se abre desde la tarjeta (`TABLEROS_DIRECTOS`). Lo ven el administrador, GERENCIA por su rol y quien supervisa la campaña
   (`puedeVer`, `server/routes/orlant-nuevo.js`). Prueba: `tablero-basico-21dic.test.js`.
 - **Consultorio Dr. Julián Molano (v1.394.0, 21/12):** destino `molano_real` listo y **apagado** (`flujo,cdr`, solo la skill 4054). Red y «Probar» hechos. Sus dos colas
-  de WhatsApp (4044 y 4371) quedan fuera. Falta la prueba de un día (OK del usuario). Prueba: `molano-carga-21dic.test.js`.
+  de WhatsApp (4044 y 4371) quedan fuera. La prueba del 18/12 salió bien, pero ese día no hubo llamadas: falta probar un día que sí tenga (OK del usuario).
+  Prueba: `molano-carga-21dic.test.js`.
 - **Tablero del ORLANT nuevo por ficha de campaña (v1.388.1, 21/12):** `ON_CAMPANAS` (`public/js/orlant-nuevo-logic.js`) y
   `server/tablero-campanas.js`; ORLANT se ve igual.
 - **WhatsApp de los días sin llamadas (v1.389.0, 21/12):** ORLANT y Aurora perdían los chats de `skill_1` cuando el día no traía llamadas
@@ -1435,3 +1436,4 @@ mismo orden):
 - Consultorio Dr. Julián Molano: panel de Wolkvox, sin destino (v1.392.0, 2026-12-21).
 - Infondo y Clínica Bivett: tablero básico de llamadas de entrada, por día y por mes (v1.393.0, 2026-12-21).
 - Consultorio Dr. Julián Molano: primera conexión y destino por API, apagado (v1.394.0, 2026-12-21).
+- STA: el mensaje de la carga dice cuándo y con qué archivo se retiraron los que no entran (v1.394.1, 2026-12-21).

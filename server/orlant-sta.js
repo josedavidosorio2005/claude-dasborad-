@@ -285,6 +285,20 @@ function filaCaso(r) {
 }
 
 // ── Carga (procesarCarga del HTML, del lado del servidor) ──
+// Pedido del usuario (21/12/2026): los números que no entran por estar retirados se explican con la fecha y el archivo de
+// su retiro («131 retirados» parecía decir que esa carga los había retirado). porRetiro: Map(retiroId → cuántos).
+function _textoRetirados(db, porRetiro) {
+  const total = [...porRetiro.values()].reduce((s, n) => s + n, 0);
+  if (!total) return '';
+  const leer = db.prepare('SELECT fecha, archivo FROM sta_retiros WHERE campana = ? AND id = ?');
+  const de = [...porRetiro].sort((a, b) => a[0] - b[0]).map(([id, n]) => {
+    const r = leer.get(CAMPANA, id);
+    if (!r) return '';
+    return `el ${String(r.fecha).slice(0, 10).split('-').reverse().join('/')} («${r.archivo}»${porRetiro.size > 1 ? ': ' + n : ''})`;
+  }).filter(Boolean);
+  const cuando = de.length > 1 ? de.slice(0, -1).join(', ') + ' y ' + de[de.length - 1] : de.join('');
+  return `. ${total} ${total === 1 ? 'no entró porque ya se había retirado' : 'no entraron porque ya se habían retirado'} de la STA${cuando ? ' ' + cuando : ''}. Esta carga no retiró ningún caso`;
+}
 // filas: objetos ya leídos por el navegador (claves = columnas del Excel, fechas en «AAAA-MM-DD HH:MM:SS»).
 function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
   asegurarTablas(db);
@@ -302,6 +316,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
   }
   const hoy = ahora();
   const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0, retirados: 0 };
+  const porRetiro = new Map();
   db.transaction(() => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
@@ -329,7 +344,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       o['Numero Autorizacion'] = k;
       const ex = leer.get(CAMPANA, k);
       // Retirar autorizaciones (16/12/2026): un número retirado no vuelve a entrar ni cambia de Estado.
-      if (ex && ex.retiroId != null) { if (!vistos.has(k)) res.retirados++; vistos.add(k); continue; }
+      if (ex && ex.retiroId != null) { if (!vistos.has(k)) { res.retirados++; porRetiro.set(ex.retiroId, (porRetiro.get(ex.retiroId) || 0) + 1); } vistos.add(k); continue; }
       if (ex || vistos.has(k)) {
         res.dup++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
@@ -356,10 +371,12 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ? WHERE id = ?').run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, cargaId);
     res.cargaId = Number(cargaId);
   })();
-  res.mensaje = `Se cargaron ${res.nuevos} nuevos, ${res.dup} ya existían, ${res.actEst} actualizados`
+  // La pantalla le pone el punto final.
+  res.mensaje = (res.nuevos === 1 ? 'Entró 1 caso nuevo' : res.nuevos ? `Entraron ${res.nuevos} casos nuevos` : 'No entró ningún caso nuevo')
+    + (res.dup ? `; ${res.dup} ya existían, ${res.actEst} actualizados` : '')
     + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
     + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
-    + (res.retirados ? `; ${res.retirados} retirados (no se volvieron a cargar)` : '');
+    + _textoRetirados(db, porRetiro);
   return res;
 }
 

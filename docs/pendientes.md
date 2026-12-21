@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12 al cierre; producción 1.394.0)
+## Para el martes 22/12/2026 (actualizado el 21/12 al cierre; producción 1.394.1)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -49,9 +49,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   3. Con Edwin: si las llamadas tipificadas «PRUEBA» de Infondo (3 en diciembre) se excluyen.
   4. Con Edwin: Bivett, 8 llamadas el festivo 8/12 y las 8 abandonadas. ¿Atienden festivos?
   5. Con Jhojan: confirmar que el permiso de firewall de Infondo es permanente (el de Bivett ya lo es).
-  **Molano** (`wv0012`, v1.394.0): red y «Probar» hechos el 21/12; destino `molano_real` listo y **apagado**, solo la skill 4054. Falta:
-  1. Usuario, en SSM: `WOLKVOX_MOLANO_REAL_MODULOS=flujo,cdr` y `WOLKVOX_MOLANO_PRUEBA_DIA=2026-12-18` (`REAL_ACTIVO` sigue en `0`).
-  2. OK del usuario para la prueba de ese día (2 consultas, con su sesión) y compararla con el reporte de Wolkvox.
+  **Molano** (`wv0012`, v1.394.0): red y «Probar» hechos el 21/12; destino `molano_real` listo y **apagado**, solo la skill 4054. La prueba del
+  18/12 se hizo el 21/12 (2 consultas): sin errores, pero **ese día no hubo ninguna llamada**, de entrada ni de salida, y no se guardó nada. Falta:
+  1. Usuario: confirmar en Wolkvox que el 18/12 la «linea entrada» sale en 0, y elegir un día de diciembre que sí tenga llamadas.
+  2. Con ese día en `WOLKVOX_MOLANO_PRUEBA_DIA` y su OK, repetir la prueba (2 consultas) y comparar. Después se borra el parámetro. Si casi todo le entra por
+     WhatsApp, `flujo,cdr` traerá muy poco: conviene resolver antes el punto 3.
   3. Con Edwin: para qué es cada cola de WhatsApp (4044 y 4371) y si se guardan. Es una autorización aparte.
   Yepes y Sascha siguen esperando a Jhojan y a Edwin. **CARTERA no entra por ahora** (el usuario le pregunta a Edwin).
 - **SGSI: S9, D10, D12, D14 y D15, los cinco cerrados.** El escaneo de la imagen de Docker (lo opcional de D14) está en `ci.yml` desde el
@@ -72,9 +74,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
    (1 consulta de `diagram_1`). Las tres traen el 21/12. Molano está apagado: no debe salir.
 2. **Empezar Inasistencia y Ordenamiento 3P** con el HTML de Edwin (`Gestion_Inasistencia_y_Ordenamiento3P.html`, recibido el 21/12 a las 17:05; no se ha
    abierto). Puede traer datos reales embebidos: no entra al repo.
-3. **STA, el mensaje de la carga** (propuesta, sin tocar nada; decide el usuario). «131 retirados (no se volvieron a cargar)» parece decir que esa carga los
-   retiró. Texto propuesto: «Entraron 56 casos nuevos. 131 no entraron porque ya se habían retirado de la STA el 16/12/2026 («Bajar del sinco.xlsx»). Esta
-   carga no retiró ningún caso.» El histórico de cargas tampoco explica esas filas: hoy muestra 187 leídas y 56 nuevas.
+3. **STA, el histórico de cargas** (opcional; decide el usuario): el mensaje de la carga ya explica los que no entran por estar retirados (v1.394.1), pero la
+   tabla de cargas todavía no: la del 21/12 muestra 187 leídas y 56 nuevas, sin decir que 131 estaban retirados.
 4. **STA, con Edwin:** los 131 son Terapias (126 «En proceso» y 5 «Sin contacto»). ¿Se deben gestionar? Volver a cargarlos no los mete, y «Devolver» regresa el
    retiro completo (2.834). Regresar solo esos 131 necesita un cambio.
 5. Molano y lo de Jhojan, arriba.

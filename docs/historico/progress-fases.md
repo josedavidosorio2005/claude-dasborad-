@@ -28181,3 +28181,14 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Es la primera carga que trae números retirados: las del 17/12 y la del 21/12 por la mañana no traían.
   - No se cambió nada. El texto propuesto para el mensaje y la pregunta para Edwin están en `docs/pendientes.md`.
 - Se cerró el Brave de lectura y se borró su perfil (648 archivos, 143,1 MB, solo datos del navegador; sin descargas).
+
+## Lunes 21/12/2026 (parte 9): prueba de un día de Molano y mensaje de la carga de la STA
+
+- **Molano, prueba de un día (OK escrito del usuario, 17:48, con su sesión):** «Ejecutar ahora» con `dia: 2026-12-18`, una sola vez; `skill_1` y `cdr_1`, 2
+  consultas (3 de 2.800 en el día), sin errores y nunca `skill_7`. **Ese día no hubo llamadas:** la skill 4054 vino en cero, `cdr_1` no trajo ningún
+  registro de la operación y las dos colas de WhatsApp quedaron fuera, como se esperaba. No se guardó ninguna fila. La conexión, el candado de
+  `PRUEBA_DIA` y el filtro por skill funcionaron, pero **las cifras siguen sin compararse con Wolkvox**: hace falta un día con llamadas.
+- **STA, mensaje de la carga (v1.394.1, OK escrito del usuario):** «131 retirados (no se volvieron a cargar)» pasó a «131 no entraron porque ya se habían
+  retirado de la STA el 16/12/2026 («Bajar del sinco.xlsx»). Esta carga no retiró ningún caso.» La fecha y el archivo salen de `sta_retiros`; si vienen
+  de varios retiros, nombra cada uno con su cuenta. Empieza con «Entraron N casos nuevos» y ya no dice «0 ya existían, 0 actualizados». Solo cambia el
+  texto. Pruebas: `sta-retirar-autorizaciones.test.js` y `faseSTA-orlant-gestion-sta.test.js` (124 de la STA en verde).
