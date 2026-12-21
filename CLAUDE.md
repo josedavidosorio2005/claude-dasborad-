@@ -354,6 +354,10 @@ asumir en qué quedó una fase anterior.
     teléfonos (`ani`), `customer_id` ni `conn_id`. Backfill **solo de diciembre de 2026** («Ejecutar ahora» sin mes;
     decirle al usuario cuántas consultas son antes). Nunca `skill_7`. Se enciende añadiendo `ivr` a
     `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM (lo hace el usuario). Otro mes, cliente o dato = autorización nueva por escrito.
+  - **IVR por opción (OK escrito del usuario, 21/12/2026):** de la MISMA respuesta diaria se guarda también, por opción del
+    menú, cuántas llamadas dieron OK y cuántas hang up (solo conteos, sin consultas nuevas), para que el abandono y el
+    enrutamiento respondan al filtro de línea. **Diciembre se rehace una sola vez** («Ejecutar ahora», unas 21 consultas de
+    `diagram_1`) **cuando Jhojan diga cuál es el «hang up»**; antes no se pide.
   - **Recontacto en 24 h: APAGADO** (Jhojan, 18/12: no aplica). `recontactoCdr: false`: el teléfono de `cdr_1` no se usa.
     El código (solo conteos en memoria, `server/wolkvox-recontacto.js`) queda; encenderlo = OK nuevo del usuario.
   - **Transferencias:** «Agentes › 13» por API (probable `agent_13`) no está autorizado; consultarlo = OK nuevo.

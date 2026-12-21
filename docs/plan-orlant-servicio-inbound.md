@@ -79,6 +79,13 @@ hang up sobre el total que entró al IVR); uso del menú con `cod_opc_menu`; tra
 hasta tener el reporte «Agentes › 13» por API (probable `agent_13`, sin sondear). `diagram_1` autorizado 1 vez al día
 (solo conteos); el recontacto queda apagado.
 
+**Actualización 21/12/2026 (v1.385.0), pedidos de Edwin:** solo llamadas, sin WhatsApp; salen contención, recontacto y mal
+enrutadas. Quedan seis tarjetas, y cada una abre su gráfica por día o por mes. El uso del menú sale en %: por línea (Flujo, porque
+ninguna opción del menú nombra Regímenes Especiales) y por opción (IVR). El IVR responde al filtro de línea por el nombre de la
+opción: las que dicen GENERAL son de General (también «OPC-3-GENERAL-3P-…», que entra por ese menú) y las demás que dicen 3P, de
+3P. OK y hang up por opción se guardan desde el 21/12. **Dato para Jhojan:** el IVR de diciembre trae 1.548 llamadas sin OK ni hang
+up, casi las mismas que quedan con la opción «PULSE» (1.505). Falta que diga con qué nombre llega el «hang up».
+
 ## 5. Preguntas para Jhojan
 
 1. **Contención:** ¿cómo la definen? Por ejemplo: llamadas que terminan en el IVR sin pasar a una cola ÷ llamadas que
