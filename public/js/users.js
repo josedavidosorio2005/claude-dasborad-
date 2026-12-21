@@ -83,20 +83,20 @@ function renderUsers(filter){
     var menuId='row-actions-menu-'+u.id;
     var kebabId='row-actions-kebab-'+u.id;
     var itemsMenu=
-      (canVerComo?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" onclick="rowActionsCerrarTodos();verComoIniciar('+u.id+')">Ver como este usuario</button>':'')+
-      (canPass?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" onclick="rowActionsCerrarTodos();openPassModal('+u.id+')">Cambiar contrasena</button>':'')+
-      (canSusp?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" onclick="rowActionsCerrarTodos();toggleActive('+u.id+')">'+sl+'</button>':'')+
-      (canDel?'<button type="button" role="menuitem" class="row-actions-menu-item danger" tabindex="-1" onclick="rowActionsCerrarTodos();openDeleteModal('+u.id+')">Eliminar</button>':'');
+      (canVerComo?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();verComoIniciar('+u.id+')">Ver como este usuario</button>':'')+
+      (canPass?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();openPassModal('+u.id+')">Cambiar contrasena</button>':'')+
+      (canSusp?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();toggleActive('+u.id+')">'+sl+'</button>':'')+
+      (canDel?'<button type="button" role="menuitem" class="row-actions-menu-item danger" tabindex="-1" data-onclick="rowActionsCerrarTodos();openDeleteModal('+u.id+')">Eliminar</button>':'');
     var kebab=itemsMenu?(
-      '<button type="button" class="row-actions-kebab" id="'+kebabId+'" aria-haspopup="true" aria-expanded="false" aria-controls="'+menuId+'" aria-label="Mas acciones para '+esc(u.nombre)+'" onclick="rowActionsClickBoton(event,this)" onkeydown="rowActionsTecladoBoton(event,this)">'+
+      '<button type="button" class="row-actions-kebab" id="'+kebabId+'" aria-haspopup="true" aria-expanded="false" aria-controls="'+menuId+'" aria-label="Mas acciones para '+esc(u.nombre)+'" data-onclick="rowActionsClickBoton(event,this)" data-onkeydown="rowActionsTecladoBoton(event,this)">'+
       '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>'+
       '</button>'+
-      '<div role="menu" id="'+menuId+'" class="row-actions-menu" aria-labelledby="'+kebabId+'" onkeydown="rowActionsTecladoMenu(event,this)">'+
+      '<div role="menu" id="'+menuId+'" class="row-actions-menu" aria-labelledby="'+kebabId+'" data-onkeydown="rowActionsTecladoMenu(event,this)">'+
       itemsMenu+
       '</div>'
     ):'';
     var botones=
-      (canEdit?'<button class="btn-sm btn-edit" onclick="openEditModal('+u.id+')">Editar</button>':'')+
+      (canEdit?'<button class="btn-sm btn-edit" data-onclick="openEditModal('+u.id+')">Editar</button>':'')+
       kebab;
     // Fase 113 (tema A): "Ultimo ingreso", solo admin completo (el servidor
     // ya omite `lastLogin` para cualquier otro rol -- aqui solo se decide si

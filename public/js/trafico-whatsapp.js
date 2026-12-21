@@ -156,8 +156,8 @@ function _traficoWppSoloNivelServicio(host, i, campana, avisoHtml) {
   host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">Tráfico de WhatsApp (Wolkvox)</div>' + avisoHtml +
     '<div class="trafico-filtros" style="display:flex;justify-content:flex-end;margin:10px 0 12px">' +
       '<span style="display:flex;gap:6px">' +
-        '<button class="btn-sm" onclick="_traficoWppExportExcel('+i+')">Excel</button>' +
-        '<button class="btn-sm" onclick="_traficoWppExportPrint('+i+')">PDF</button>' +
+        '<button class="btn-sm" data-onclick="_traficoWppExportExcel('+i+')">Excel</button>' +
+        '<button class="btn-sm" data-onclick="_traficoWppExportPrint('+i+')">PDF</button>' +
       '</span>' +
     '</div>' +
     '<div class="gd-subtabs" id="tww-subtabs-'+i+'">' +
@@ -282,10 +282,10 @@ async function _traficoWppRenderPanel(p, i) {
           '<select id="tww-f-gran-'+i+'">' + granOpc.map(function(g){ return '<option value="'+g+'"'+(estado.granularidad===g?' selected':'')+'>'+GRAN_LABEL[g]+'</option>'; }).join('') + '</select></div>' +
         '<div><label style="display:block;font-size:var(--fs-note);color:var(--c-text-muted);margin-bottom:3px">&nbsp;</label>' +
           '<label class="filtro-check" style="font-size:0.8rem"><input type="checkbox" id="tww-f-separado-'+i+'" '+(!estado.combinar?'checked':'')+'> Ver colas por separado</label></div>' +
-        '<button class="btn-primary btn-sm" onclick="_traficoWppAplicarFiltros('+i+')">Aplicar filtros</button>' +
+        '<button class="btn-primary btn-sm" data-onclick="_traficoWppAplicarFiltros('+i+')">Aplicar filtros</button>' +
         '<span style="margin-left:auto;display:flex;gap:6px">' +
-          '<button class="btn-sm" onclick="_traficoWppExportExcel('+i+')">Excel</button>' +
-          '<button class="btn-sm" onclick="_traficoWppExportPrint('+i+')">PDF</button>' +
+          '<button class="btn-sm" data-onclick="_traficoWppExportExcel('+i+')">Excel</button>' +
+          '<button class="btn-sm" data-onclick="_traficoWppExportPrint('+i+')">PDF</button>' +
         '</span>' +
       '</div>' +
       '<div class="gd-subtabs" id="tww-subtabs-'+i+'">' +

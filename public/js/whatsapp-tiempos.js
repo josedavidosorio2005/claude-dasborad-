@@ -106,7 +106,7 @@ async function _wppTiemposRender(i, campana) {
       '<div class="ig" style="min-width:200px;margin-bottom:0"><label for="wtt-f-skill-' + i + '">Cola</label><select id="wtt-f-skill-' + i + '"><option value="">Todas</option>' +
         (op.skills || []).map(function (s) { return '<option value="' + esc(s) + '"' + (s === estado.skill ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
       '</select></div>' +
-      '<div class="ig ig-sm"><button class="btn-sm" onclick="_wppTiemposAplicar(' + i + ')">Aplicar filtros</button></div>' +
+      '<div class="ig ig-sm"><button class="btn-sm" data-onclick="_wppTiemposAplicar(' + i + ')">Aplicar filtros</button></div>' +
     '</div>' +
     (estado.nota ? '<p style="color:var(--c-text-muted);font-size:var(--fs-small);margin:0 0 8px">' + esc(estado.nota) + '</p>' : '') +
     '<div class="aurora-kpis" id="wtt-kpis-' + i + '"></div>' +

@@ -108,7 +108,7 @@ function calPlantillaSelectorHtml(camp, editando){
   }
   if(lista.length < 2) return '';
   var actual = elegida ? elegida.id : (lista.find(function(p){ return p.principal; }) || lista[0]).id;
-  return '<div class="ig cal-plantilla-sel"><label for="cf-plantilla">Plantilla</label><select id="cf-plantilla" onchange="calElegirPlantilla(this.value)">' +
+  return '<div class="ig cal-plantilla-sel"><label for="cf-plantilla">Plantilla</label><select id="cf-plantilla" data-onchange="calElegirPlantilla(this.value)">' +
     lista.map(function(p){ return '<option value="'+p.id+'"'+(p.id===actual?' selected':'')+'>'+esc(p.nombre)+'</option>'; }).join('') +
     '</select></div>';
 }
@@ -556,9 +556,9 @@ function renderCalMonitoreosTable(){
       html += '<tr><td>'+esc(textoFormatoNombre(m.asesor))+(m.origen==='encuesta'?' <span class="cen-marca" title="Monitoreo originado en una encuesta mal calificada">Encuesta</span>':'')+'</td><td>'+(typeof ceFechaConLlamadaHtml==='function'?ceFechaConLlamadaHtml(m,esc):esc(m.fecha||'-'))+'</td><td>'+canalLbl+'</td><td>'+esc(m.idLlamada||'-')+'</td>'+(verTel?'<td>'+esc(m.telefono||'—')+'</td>':'')+'<td>'+esc(m.codificacion||'-')+'</td><td>'+esc(m.evaluador||'-')+'</td>'+
         '<td class="peak">'+m.puntaje+'</td><td>'+calEstadoHtml(m.clasificacion)+'</td><td>'+m.fallos+'</td><td>'+calEstadoHtml(m.nivelCritico)+'</td>'+
         (conAcciones?('<td class="cal-acciones cl-acc"><div class="cl-acc-btns">'+
-          ((canManage || (puedeAlguno && cc2PuedeEditar(m)))?'<button class="btn-sm btn-edit" onclick="editarMonitoreo('+m.id+')">Editar</button> ':'')+
-          (calPuedeCambiarFecha(m)?'<button class="btn-sm" onclick="calCambiarFecha('+m.id+')">Cambiar fecha</button> ':'')+
-          (canManage?'<button class="btn-sm btn-delete" onclick="calMonitoreosDelete('+m.id+')">Eliminar</button>':'')+'</div></td>'):'')+'</tr>';
+          ((canManage || (puedeAlguno && cc2PuedeEditar(m)))?'<button class="btn-sm btn-edit" data-onclick="editarMonitoreo('+m.id+')">Editar</button> ':'')+
+          (calPuedeCambiarFecha(m)?'<button class="btn-sm" data-onclick="calCambiarFecha('+m.id+')">Cambiar fecha</button> ':'')+
+          (canManage?'<button class="btn-sm btn-delete" data-onclick="calMonitoreosDelete('+m.id+')">Eliminar</button>':'')+'</div></td>'):'')+'</tr>';
     });
   }
   document.getElementById('cal-monitoreos-table').innerHTML = html;
@@ -581,10 +581,10 @@ function _calFechaDialogo(){
     ov = document.createElement('div');
     ov.className = 'cc2-ov'; ov.id = 'cal-fecha-ov'; ov.hidden = true;
     ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-labelledby','cal-fecha-t');
-    ov.innerHTML = '<div class="cc2-dlg"><div class="cmp-dlg-cab"><h3 id="cal-fecha-t">Cambiar fecha del monitoreo</h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="calCerrarFecha()"><span aria-hidden="true">×</span></button></div><p class="cpl-ayuda" id="cal-fecha-info"></p>'+
+    ov.innerHTML = '<div class="cc2-dlg"><div class="cmp-dlg-cab"><h3 id="cal-fecha-t">Cambiar fecha del monitoreo</h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="calCerrarFecha()"><span aria-hidden="true">×</span></button></div><p class="cpl-ayuda" id="cal-fecha-info"></p>'+
       '<label class="cc2-f"><span class="cc2-lt">Fecha del monitoreo</span><input type="date" id="cal-fecha-in" min="2020-01-01"></label>'+
       '<p class="cpl-ayuda">Solo cambia la fecha: las respuestas y el puntaje quedan igual. El monitoreo pasa al mes de la fecha nueva y el cambio queda en el historial.</p>'+
-      '<div class="modal-btns"><button type="button" class="btn-cancel" onclick="calCerrarFecha()">Cancelar</button><button type="button" class="btn-primary" id="cal-fecha-ok" onclick="calGuardarFecha()">Guardar fecha</button></div></div>';
+      '<div class="modal-btns"><button type="button" class="btn-cancel" data-onclick="calCerrarFecha()">Cancelar</button><button type="button" class="btn-primary" id="cal-fecha-ok" data-onclick="calGuardarFecha()">Guardar fecha</button></div></div>';
     ov.addEventListener('click', function(e){ if(e.target===ov) calCerrarFecha(); });
     ov.addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.stopPropagation(); calCerrarFecha(); } });
     document.getElementById('calidad-modal').appendChild(ov);
@@ -777,7 +777,7 @@ function renderCalCodificacionesAdmin(){
   } else {
     rows.forEach(function(c){
       html += '<tr><td>'+esc(c.valor)+'</td><td>'+calEstadoHtml(c.activo?'✅ Activa':'⛔ Desactivada')+'</td>'+
-        '<td><button class="btn-sm '+(c.activo?'btn-delete':'btn-edit')+'" onclick="calCodificacionToggle('+c.id+','+(!c.activo)+')">'+(c.activo?'Desactivar':'Reactivar')+'</button></td></tr>';
+        '<td><button class="btn-sm '+(c.activo?'btn-delete':'btn-edit')+'" data-onclick="calCodificacionToggle('+c.id+','+(!c.activo)+')">'+(c.activo?'Desactivar':'Reactivar')+'</button></td></tr>';
     });
   }
   tbl.innerHTML = html;

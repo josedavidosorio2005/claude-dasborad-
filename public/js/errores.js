@@ -53,14 +53,14 @@ function _erroresPintar(camp) {
   if (!st || st.clave !== clave || visibles.indexOf(st.mes) === -1) st = _errEstado[camp] = { clave: clave, mes: visibles[visibles.length - 1] || '', avisoMes: avisoMes };
   var cs = esc(camp);
   // Fase 347: Reportes (borra, pero no registra) abre solo la lista «Errores del mes».
-  var boton = d.puedeEditar ? '<button type="button" class="btn-primary err-agregar" data-camp="' + cs + '" onclick="erroresAbrirEditor(this.dataset.camp)">Agregar errores</button>'
-    : d.puedeBorrar ? '<button type="button" class="btn-primary err-agregar" data-camp="' + cs + '" onclick="erroresAbrirEditor(this.dataset.camp)">Errores del mes</button>' : '';
+  var boton = d.puedeEditar ? '<button type="button" class="btn-primary err-agregar" data-camp="' + cs + '" data-onclick="erroresAbrirEditor(this.dataset.camp)">Agregar errores</button>'
+    : d.puedeBorrar ? '<button type="button" class="btn-primary err-agregar" data-camp="' + cs + '" data-onclick="erroresAbrirEditor(this.dataset.camp)">Errores del mes</button>' : '';
   // Fase 352 (D, reunion con Edwin del 13/11): el plan de accion del mes, aparte de «Agregar errores».
   // Lo escriben el supervisor y el administrador; Reportes lo puede borrar. El cliente solo lo lee abajo.
-  if (d.puedeEditar || d.puedeBorrar) boton = '<span class="err-botones">' + boton + '<button type="button" class="btn-cancel err-plan-btn" data-camp="' + cs + '" onclick="erroresAbrirPlan(this.dataset.camp)">Plan de acción del mes</button></span>';
+  if (d.puedeEditar || d.puedeBorrar) boton = '<span class="err-botones">' + boton + '<button type="button" class="btn-cancel err-plan-btn" data-camp="' + cs + '" data-onclick="erroresAbrirPlan(this.dataset.camp)">Plan de acción del mes</button></span>';
   var cab = '<div class="aurora-card-title err-cab"><span>Flujo de errores por mes</span>' + boton + '</div>';
   var aviso = erroresAvisoFueraDeMeses(avisoMes, visibles, marcados)
-    ? '<p class="err-aviso" role="status"><span>Se guardó en <b>' + esc(_errMesLbl(avisoMes)) + '</b>, que no está entre los meses elegidos en «Meses» (arriba).</span> <button type="button" class="btn-sm" onclick="gdMesesTodos()">Ver todos los meses</button></p>' : '';
+    ? '<p class="err-aviso" role="status"><span>Se guardó en <b>' + esc(_errMesLbl(avisoMes)) + '</b>, que no está entre los meses elegidos en «Meses» (arriba).</span> <button type="button" class="btn-sm" data-onclick="gdMesesTodos()">Ver todos los meses</button></p>' : '';
   if (!visibles.length) {
     host.innerHTML = '<div class="aurora-card">' + cab + aviso + '<div class="gd-vacio" role="status">' +
       (d.meses.length ? 'No hay errores registrados en los meses elegidos.' : 'Todavía no hay errores registrados.' + (d.puedeEditar ? ' Usa «Agregar errores» para registrar los del mes.' : '')) + '</div></div>';
@@ -69,11 +69,11 @@ function _erroresPintar(camp) {
   var mesSel = st.mes;
   var plan = d.planes[mesSel];
   var filas = (d.porAsesor[mesSel] || []);
-  var selMes = '<label class="ca-filtro err-mes">Mes <select data-camp="' + cs + '" onchange="erroresElegirMes(this.dataset.camp, this.value)">' +
+  var selMes = '<label class="ca-filtro err-mes">Mes <select data-camp="' + cs + '" data-onchange="erroresElegirMes(this.dataset.camp, this.value)">' +
     visibles.slice().reverse().map(function (m) { return '<option value="' + esc(m) + '"' + (m === mesSel ? ' selected' : '') + '>' + esc(_errMesLbl(m)) + '</option>'; }).join('') + '</select></label>';
   var tabla = filas.length ? '<div style="overflow-x:auto"><table class="aurora-rank-table err-tabla"><tr><th>Asesora</th><th>Errores</th><th>Observación</th></tr>' + filas.map(function (a) {
     var obs = a.registros.map(function (r) {
-      return '<button type="button" class="btn-sm err-ver" data-camp="' + cs + '" data-id="' + r.id + '" onclick="erroresVerObservacion(this.dataset.camp, +this.dataset.id)"' + (r.observacion ? '' : ' disabled title="Sin observación"') + '>Ver observación' + (a.registros.length > 1 ? ' (' + r.cantidad + ')' : '') + '</button>';
+      return '<button type="button" class="btn-sm err-ver" data-camp="' + cs + '" data-id="' + r.id + '" data-onclick="erroresVerObservacion(this.dataset.camp, +this.dataset.id)"' + (r.observacion ? '' : ' disabled title="Sin observación"') + '>Ver observación' + (a.registros.length > 1 ? ' (' + r.cantidad + ')' : '') + '</button>';
     }).join(' ');
     return '<tr><td><b>' + esc(textoFormatoNombre(a.asesor)) + '</b></td><td>' + a.errores + '</td><td class="err-obs">' + obs + '</td></tr>';
   }).join('') + '</table></div>' : '<p class="ca-vacio">Sin errores registrados en ' + esc(_errMesLbl(mesSel)) + '.</p>';
@@ -111,7 +111,7 @@ function _errDialogo() {
     ov = document.createElement('div');
     ov.className = 'cc2-ov'; ov.id = 'err-ov'; ov.hidden = true;
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'err-ov-t');
-    ov.innerHTML = '<div class="cc2-dlg ca-dlg-ancho"><div class="cmp-dlg-cab"><h3 id="err-ov-t"></h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="erroresCerrar()"><span aria-hidden="true">×</span></button></div><div id="err-ov-b"></div><div class="modal-btns"><button type="button" class="btn-cancel" onclick="erroresCerrar()">Cerrar</button></div></div>';
+    ov.innerHTML = '<div class="cc2-dlg ca-dlg-ancho"><div class="cmp-dlg-cab"><h3 id="err-ov-t"></h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="erroresCerrar()"><span aria-hidden="true">×</span></button></div><div id="err-ov-b"></div><div class="modal-btns"><button type="button" class="btn-cancel" data-onclick="erroresCerrar()">Cerrar</button></div></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov) erroresCerrar(); });
   }
   var host = document.getElementById('gd-overlay') || document.body;
@@ -197,11 +197,11 @@ function _errPintarEditor(mensaje) {
   var acciones = _errEd.puedeEditar || _errEd.puedeBorrar;
   var tab = function (clave, id, texto) {
     var on = _errEd.vista === clave;
-    return '<button type="button" role="tab" class="gd-subtab-btn' + (on ? ' on' : '') + '" id="err-tab-' + id + '" aria-controls="err-pan-' + id + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" data-vista="' + clave + '" onclick="erroresVista(this.dataset.vista)" onkeydown="erroresTeclaTab(event)">' + texto + '</button>';
+    return '<button type="button" role="tab" class="gd-subtab-btn' + (on ? ' on' : '') + '" id="err-tab-' + id + '" aria-controls="err-pan-' + id + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" data-vista="' + clave + '" data-onclick="erroresVista(this.dataset.vista)" data-onkeydown="erroresTeclaTab(event)">' + texto + '</button>';
   };
   host.innerHTML =
     (mensaje ? '<p class="err-msg" role="status">' + esc(mensaje) + '</p>' : '') +
-    '<div class="ca-filtros err-form"><label class="ca-filtro">Mes <input type="month" id="err-f-mes" value="' + esc(_errEd.mes) + '" onchange="erroresCambiaMesEditor(this.value)"></label></div>' +
+    '<div class="ca-filtros err-form"><label class="ca-filtro">Mes <input type="month" id="err-f-mes" value="' + esc(_errEd.mes) + '" data-onchange="erroresCambiaMesEditor(this.value)"></label></div>' +
     (_errEd.puedeEditar ? '<div class="gd-subtabs err-tabs" role="tablist" aria-label="Errores de ' + mesLbl + '">' +
       tab('registrar', 'reg', edit ? 'Editar error' : 'Registrar') +
       tab('lista', 'lista', 'Errores del mes (' + regs.length + ')') +
@@ -219,15 +219,15 @@ function _errPintarEditor(mensaje) {
       '<label class="ca-filtro err-obs-campo">Observación <textarea id="err-f-obs" maxlength="1000" rows="3" placeholder="Qué pasó">' + esc(bo.observacion || '') + '</textarea></label>' +
       '<p class="cpl-ayuda">El plan de acción del mes se escribe aparte, en «Plan de acción del mes».</p>' + // Fase 352 (D)
       '<div class="modal-btns" style="justify-content:flex-start">' +
-        '<button type="button" class="btn-primary err-guardar" onclick="erroresGuardar()">Guardar</button>' +
-        (edit ? '<button type="button" class="btn-cancel" onclick="erroresCancelarEdicion()">Cancelar edición</button>' : '') +
+        '<button type="button" class="btn-primary err-guardar" data-onclick="erroresGuardar()">Guardar</button>' +
+        (edit ? '<button type="button" class="btn-cancel" data-onclick="erroresCancelarEdicion()">Cancelar edición</button>' : '') +
       '</div>' +
     '</div>') +
     // Errores del mes: compacto, con scroll, Editar y Borrar.
     '<div' + (_errEd.puedeEditar ? ' role="tabpanel"' : '') + ' id="err-pan-lista" aria-labelledby="err-tab-lista"' + (enLista ? '' : ' hidden') + '>' +
       (regs.length ? '<div class="err-lista" tabindex="0" aria-label="Errores registrados en ' + mesLbl + '"><table class="aurora-rank-table err-lista-tabla"><thead><tr><th>Asesora</th><th>Cant.</th><th>Observación</th>' + (acciones ? '<th><span class="sr-only">Acciones</span></th>' : '') + '</tr></thead><tbody>' + regs.map(function (r) {
         return '<tr><td>' + esc(textoFormatoNombre(r.asesor)) + '<div class="cpl-ayuda">' + esc(r.creadoPorNombre) + (r.editadoPorNombre ? ' (editó ' + esc(r.editadoPorNombre) + ')' : '') + '</div></td><td>' + r.cantidad + '</td><td class="ca-mot">' + esc(r.observacion || '—') + '</td>' +
-          (acciones ? '<td class="err-acc">' + (_errEd.puedeEditar ? '<button type="button" class="btn-sm" onclick="erroresEditar(' + r.id + ')">Editar</button>' : '') + (_errEd.puedeEditar && _errEd.puedeBorrar ? ' ' : '') + (_errEd.puedeBorrar ? '<button type="button" class="btn-sm err-borrar" data-id="' + r.id + '" onclick="erroresBorrar(this)">Borrar</button>' : '') + '</td>' : '') + '</tr>';
+          (acciones ? '<td class="err-acc">' + (_errEd.puedeEditar ? '<button type="button" class="btn-sm" data-onclick="erroresEditar(' + r.id + ')">Editar</button>' : '') + (_errEd.puedeEditar && _errEd.puedeBorrar ? ' ' : '') + (_errEd.puedeBorrar ? '<button type="button" class="btn-sm err-borrar" data-id="' + r.id + '" data-onclick="erroresBorrar(this)">Borrar</button>' : '') + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>' : '<p class="ca-vacio">Sin errores en ' + mesLbl + '.</p>') +
     '</div>';
 }
@@ -330,14 +330,14 @@ function _errPintarPlan(mensaje) {
   var mesLbl = esc(_errMesLbl(_errPl.mes));
   host.innerHTML =
     (mensaje ? '<p class="err-msg" role="status">' + esc(mensaje) + '</p>' : '') +
-    '<div class="ca-filtros err-form"><label class="ca-filtro">Mes <input type="month" id="err-p-mes" value="' + esc(_errPl.mes) + '" onchange="erroresPlanCambiaMes(this.value)"></label></div>' +
+    '<div class="ca-filtros err-form"><label class="ca-filtro">Mes <input type="month" id="err-p-mes" value="' + esc(_errPl.mes) + '" data-onchange="erroresPlanCambiaMes(this.value)"></label></div>' +
     '<p class="cpl-ayuda">El plan de mejora general del equipo para ' + mesLbl + '. No es de una asesora: los errores de cada una se registran en «Agregar errores».</p>' +
     '<label class="ca-filtro err-obs-campo">Plan de acción de ' + mesLbl +
       ' <textarea id="err-p-texto" class="err-plan-campo" maxlength="' + ERR_PLAN_MAX + '" rows="8"' + (_errPl.puedeEditar ? '' : ' readonly') + ' placeholder="Qué va a hacer el equipo este mes para corregir los errores">' + esc(texto) + '</textarea></label>' +
     (guardado ? '<p class="cpl-ayuda">Actualizado por ' + esc(guardado.actualizadoPorNombre) + ' · ' + esc(guardado.actualizadoEn) + '</p>' : '<p class="cpl-ayuda">Todavía no hay plan de acción para ' + mesLbl + '.</p>') +
     '<div class="modal-btns" style="justify-content:flex-start">' +
-      (_errPl.puedeEditar ? '<button type="button" class="btn-primary err-plan-guardar" onclick="erroresGuardarPlan()">Guardar plan</button>' : '') +
-      (_errPl.puedeBorrar && guardado ? '<button type="button" class="btn-cancel err-plan-borrar" onclick="erroresBorrarPlan(this)">Borrar plan</button>' : '') +
+      (_errPl.puedeEditar ? '<button type="button" class="btn-primary err-plan-guardar" data-onclick="erroresGuardarPlan()">Guardar plan</button>' : '') +
+      (_errPl.puedeBorrar && guardado ? '<button type="button" class="btn-cancel err-plan-borrar" data-onclick="erroresBorrarPlan(this)">Borrar plan</button>' : '') +
     '</div>';
 }
 function erroresPlanCambiaMes(v) {

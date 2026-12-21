@@ -71,8 +71,8 @@ function renderUmbralesTabla(){
   tbody.innerHTML = rows.map(function(r){
     return '<tr><td>'+esc(r.metrica)+'</td><td>'+(r.campana ? esc(r.campana) : '<em>— Global —</em>')+'</td>'+
       '<td>'+r.verde+'</td><td>'+r.amarillo+'</td><td>'+esc(r.direccion)+'</td>'+
-      '<td><button class="btn-sm btn-edit" onclick="editUmbral('+r.id+')">Editar</button> '+
-      '<button class="btn-sm btn-delete" onclick="deleteUmbral('+r.id+')">Eliminar</button></td></tr>';
+      '<td><button class="btn-sm btn-edit" data-onclick="editUmbral('+r.id+')">Editar</button> '+
+      '<button class="btn-sm btn-delete" data-onclick="deleteUmbral('+r.id+')">Eliminar</button></td></tr>';
   }).join('');
 }
 

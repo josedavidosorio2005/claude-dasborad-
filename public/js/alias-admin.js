@@ -31,10 +31,10 @@ function aliasPintar() {
     if (_aliasEditando === a.id) {
       html += '<tr><td><input type="text" id="alias-ed-alias" value="' + esc(a.alias) + '" maxlength="120" aria-label="Usuario del sistema"></td>' +
         '<td><input type="text" id="alias-ed-nombre" value="' + esc(a.canonico) + '" maxlength="120" aria-label="Nombre de la asesora"></td><td>' + esc(a.createdAt || '') + '</td>' +
-        '<td class="alias-acciones"><button type="button" class="btn-sm btn-edit" onclick="aliasGuardarEdicion(' + a.id + ')">Guardar</button> <button type="button" class="btn-sm" onclick="aliasCancelar()">Cancelar</button></td></tr>';
+        '<td class="alias-acciones"><button type="button" class="btn-sm btn-edit" data-onclick="aliasGuardarEdicion(' + a.id + ')">Guardar</button> <button type="button" class="btn-sm" data-onclick="aliasCancelar()">Cancelar</button></td></tr>';
     } else {
       html += '<tr><td><b>' + esc(a.alias) + '</b></td><td>' + esc(a.canonico) + '</td><td>' + esc(a.createdAt || '') + (a.createdPorNombre ? ' · ' + esc(a.createdPorNombre) : '') + '</td>' +
-        '<td class="alias-acciones"><button type="button" class="btn-sm btn-edit" onclick="aliasEditar(' + a.id + ')">Editar</button> <button type="button" class="btn-sm btn-delete" onclick="aliasBorrar(' + a.id + ')">Borrar</button></td></tr>';
+        '<td class="alias-acciones"><button type="button" class="btn-sm btn-edit" data-onclick="aliasEditar(' + a.id + ')">Editar</button> <button type="button" class="btn-sm btn-delete" data-onclick="aliasBorrar(' + a.id + ')">Borrar</button></td></tr>';
     }
   });
   tbl.innerHTML = html;

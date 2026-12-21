@@ -219,8 +219,8 @@ function renderMetasHistory(){
       '<td class="peak">'+r.metaGrupal+'</td><td>'+r.metaPorAsesor+'</td><td>'+r.metaDiaria+'</td>'+
       '<td>'+r.semana1+'</td><td>'+r.semana2+'</td><td>'+r.semana3+'</td><td>'+r.semana4+'</td>'+
       '<td>'+(r.whatsapp?'SI':'NO')+'</td><td>'+(r.whatsapp? gdFmtPctEs(r.pctWhatsapp) : '-')+'</td>'+
-      '<td><button class="btn-sm btn-edit" onclick="editMetaMes('+r.id+')">Editar</button> '+
-      '<button class="btn-sm btn-delete" onclick="deleteMetaMes('+r.id+')">Eliminar</button></td></tr>';
+      '<td><button class="btn-sm btn-edit" data-onclick="editMetaMes('+r.id+')">Editar</button> '+
+      '<button class="btn-sm btn-delete" data-onclick="deleteMetaMes('+r.id+')">Eliminar</button></td></tr>';
   }).join('');
 }
 
@@ -394,8 +394,8 @@ function renderNivelServicioHistory(){
     var campanaTxt = r.campana + (r.sede ? ' (' + r.sede + ')' : '');
     return '<tr><td>'+esc(campanaTxt)+'</td><td>'+esc(r.mes)+'</td><td>'+r.contestadas20s+'</td><td>'+r.llamadasTotales+'</td>'+
       '<td class="peak">'+esc(pctTxt)+'</td><td>'+calEstadoHtml(cumpleTxt)+'</td>'+
-      '<td><button class="btn-sm btn-edit" onclick="editNivelServicio('+r.id+')">Editar</button> '+
-      '<button class="btn-sm btn-delete" onclick="deleteNivelServicio('+r.id+')">Eliminar</button></td></tr>';
+      '<td><button class="btn-sm btn-edit" data-onclick="editNivelServicio('+r.id+')">Editar</button> '+
+      '<button class="btn-sm btn-delete" data-onclick="deleteNivelServicio('+r.id+')">Eliminar</button></td></tr>';
   }).join('');
 }
 

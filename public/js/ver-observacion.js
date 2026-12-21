@@ -11,7 +11,7 @@ function verObsBotonHtml(texto, contexto) {
   var t = String(texto == null ? '' : texto).trim();
   if (!t) return '—';
   return '<button type="button" class="btn-sm vobs-btn" data-vobs="' + esc(t) + '" data-vobs-ctx="' + esc(contexto || '') + '"' +
-    ' onclick="event.stopPropagation();verObsAbrir(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.stopPropagation();}">Ver observación</button>';
+    ' data-onclick="event.stopPropagation();verObsAbrir(this)" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.stopPropagation();}">Ver observación</button>';
 }
 // ¿Alguna fila trae observacion? (para poner la columna solo si hace falta).
 function verObsHay(lista) { return (lista || []).some(function (m) { return m && String(m.observaciones || '').trim() !== ''; }); }
@@ -25,7 +25,7 @@ function verObsAbrir(btn) {
     ov.className = 'cc2-ov vobs-ov'; ov.id = 'vobs-ov'; ov.hidden = true;
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'vobs-t');
     ov.innerHTML = '<div class="cc2-dlg vobs-dlg"><div class="cmp-dlg-cab"><div><h3 id="vobs-t">Observación</h3><p class="cpl-ayuda" id="vobs-ctx"></p></div>' +
-      '<button type="button" class="cmp-x" id="vobs-x" aria-label="Cerrar" title="Cerrar (Esc)" onclick="verObsCerrar()"><span aria-hidden="true">×</span></button></div>' +
+      '<button type="button" class="cmp-x" id="vobs-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="verObsCerrar()"><span aria-hidden="true">×</span></button></div>' +
       '<div class="vobs-texto" id="vobs-texto" tabindex="0"></div></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov) verObsCerrar(); });
   }

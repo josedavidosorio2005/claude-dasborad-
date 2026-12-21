@@ -114,8 +114,8 @@ function renderInvTabla(){
         '<td><span class="'+estadoCls+'" style="font-size:0.82rem;font-weight:600">'+esc(it.estado)+'</span></td>'+
         '<td>'+esc(it.proveedor||'-')+'</td>'+
         '<td>'+(it.costoUnitario?'$'+Number(it.costoUnitario).toLocaleString('es-CO'):'-')+'</td>'+
-        '<td><button class="btn-sm btn-edit" onclick="invEditarItem('+it.id+')">Editar</button> '+
-        '<button class="btn-sm btn-delete" onclick="invEliminarItem('+it.id+')">Eliminar</button></td></tr>';
+        '<td><button class="btn-sm btn-edit" data-onclick="invEditarItem('+it.id+')">Editar</button> '+
+        '<button class="btn-sm btn-delete" data-onclick="invEliminarItem('+it.id+')">Eliminar</button></td></tr>';
     });
   }
   document.getElementById('inv-items-table').innerHTML = html;
@@ -412,8 +412,8 @@ function renderInvAdminTabla(){
     items.forEach(function(it){
       html += '<tr><td><strong>'+esc(it.nombre)+'</strong></td><td>'+esc(it.categoria)+'</td><td class="peak">'+it.cantidad+'</td><td>'+esc(it.unidad)+'</td>'+
         '<td>'+esc(it.estado)+'</td><td>'+(it.costoUnitario?'$'+Number(it.costoUnitario).toLocaleString('es-CO'):'-')+'</td>'+
-        '<td><button class="btn-sm btn-edit" onclick="invEditarItem('+it.id+')">Editar</button> '+
-        '<button class="btn-sm btn-delete" onclick="invEliminarItem('+it.id+')">Eliminar</button></td></tr>';
+        '<td><button class="btn-sm btn-edit" data-onclick="invEditarItem('+it.id+')">Editar</button> '+
+        '<button class="btn-sm btn-delete" data-onclick="invEliminarItem('+it.id+')">Eliminar</button></td></tr>';
     });
   }
   var tbody = document.getElementById('inv-admin-tbody');

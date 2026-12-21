@@ -28,7 +28,7 @@ function cmRenderPlantillaSel(){
   var lista = cmPlantillasElegibles(), elegida = cmPlantillaElegida();
   if(!elegida){ cont.innerHTML = ''; return; }
   cont.innerHTML = '<div class="ig cm-plantilla-sel"><label for="cm-plantilla">Plantilla con la que se califica el archivo</label>' +
-    '<select id="cm-plantilla" onchange="cmElegirPlantilla(this.value)">' +
+    '<select id="cm-plantilla" data-onchange="cmElegirPlantilla(this.value)">' +
     lista.map(function(p){ return '<option value="'+p.id+'"'+(p.id===elegida.id?' selected':'')+'>'+esc(p.nombre || p.campana)+(p.principal?' (principal)':'')+'</option>'; }).join('') +
     '</select></div>';
 }

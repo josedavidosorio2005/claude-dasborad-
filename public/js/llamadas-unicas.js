@@ -115,7 +115,7 @@ async function _llamadasUnicasRenderIngreso(campana, i) {
       '<div class="ig ig-sm"><label for="lu-f-hasta-' + i + '">Hasta</label><input type="date" id="lu-f-hasta-' + i + '" value="' + esc(estado.hasta) + '"></div>' +
       '<div class="ig ig-filtro"><label for="lu-f-skill-' + i + '">Skill</label><select id="lu-f-skill-' + i + '">' + _llamadasUnicasOptionsHtml(op.skills, estado.skill) + '</select></div>' +
       filtroAsesor +
-      '<div class="ig ig-sm"><button class="btn-sm" onclick="_llamadasUnicasAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
+      '<div class="ig ig-sm"><button class="btn-sm" data-onclick="_llamadasUnicasAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
     '</div>' +
     '<div class="aurora-kpis" id="lu-kpis-' + i + '"></div>' +
     gdGraficaHtml('Llamadas únicas de ingreso por mes', '<div class="aurora-chart-wrap" style="height:260px"><canvas id="lu-canvas-' + i + '" data-titulo="Llamadas únicas de ingreso por mes"></canvas></div>');
@@ -260,7 +260,7 @@ async function _llamadasSalidaRenderMitad(campana, i) {
       '<div class="ig ig-sm"><label for="ls-f-hasta-' + i + '">Hasta</label><input type="date" id="ls-f-hasta-' + i + '" value="' + esc(estado.hasta) + '"></div>' +
       filtroTipo +
       filtroAsesor +
-      '<div class="ig ig-sm"><button class="btn-sm" onclick="_llamadasSalidaAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
+      '<div class="ig ig-sm"><button class="btn-sm" data-onclick="_llamadasSalidaAplicarFiltros(' + i + ')">Aplicar filtros</button></div>' +
     '</div>' +
     '<div class="aurora-kpis ls-kpis" id="ls-kpis-' + i + '"></div>' +
     gdGraficaHtml('Llamadas de salida por mes', '<div class="aurora-chart-wrap" style="height:260px"><canvas id="ls-canvas-' + i + '" data-titulo="Llamadas de salida por mes"></canvas></div>') +

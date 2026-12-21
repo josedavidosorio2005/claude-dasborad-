@@ -24,7 +24,7 @@ function _caPlantillaElegida(arr) {
 }
 function _caSelectorPlantilla(info, onchange) {
   if (info.lista.length < 2) return info.p ? '<p class="ca-plantilla">Plantilla: <strong>' + esc(info.p.nombre) + (info.p.version > 1 ? ' (v' + esc(info.p.version) + ')' : '') + '</strong></p>' : '';
-  return '<label class="ca-filtro">Plantilla <select onchange="' + onchange + '(this.value)">' + info.lista.map(function (p) {
+  return '<label class="ca-filtro">Plantilla <select data-onchange="' + onchange + '(this.value)">' + info.lista.map(function (p) {
     return '<option value="' + p.id + '"' + (info.p && p.id === info.p.id ? ' selected' : '') + '>' + esc(p.nombre) + (p.version > 1 ? ' (v' + esc(p.version) + ')' : '') + (p.activo === false ? ' — inactiva' : '') + '</option>';
   }).join('') + '</select></label>';
 }
@@ -68,7 +68,7 @@ function caRenderResumen() {
   var html = '<tr><th>#</th><th>Asesor</th><th>Monitoreos</th><th>Promedio</th><th>Clasificación</th><th>Fallos críticos</th><th>Alerta</th></tr>';
   if (!filas.length) html += '<tr><td colspan="7" class="ca-vacio">No hay monitoreos en el periodo' + (_cmesFiltro ? ' (' + esc(typeof mesNombreLargo === 'function' ? mesNombreLargo(_cmesFiltro) : _cmesFiltro) + ')' : '') + '.</td></tr>';
   filas.forEach(function (f, i) {
-    html += '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver los monitoreos de ' + esc(textoFormatoNombre(f.asesor)) + '" onclick="caVerAsesor(this.dataset.a)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();caVerAsesor(this.dataset.a)}" data-a="' + esc(f.asesor) + '">' +
+    html += '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver los monitoreos de ' + esc(textoFormatoNombre(f.asesor)) + '" data-onclick="caVerAsesor(this.dataset.a)" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();caVerAsesor(this.dataset.a)}" data-a="' + esc(f.asesor) + '">' +
       '<td>' + (i + 1) + '</td><td><b>' + esc(textoFormatoNombre(f.asesor)) + '</b></td><td>' + f.monitoreos + '</td><td>' + _caPct(f.promedio) + '</td><td>' + _caPill(f.clase) + '</td><td>' + f.fallos + '</td><td>' + _caPill(f.alerta) + '</td></tr>';
   });
   tbl.innerHTML = html;
@@ -80,7 +80,7 @@ function caResumenDescuentoHtml(filas) {
   var html = '<tr><th>#</th><th>Asesor</th><th>Monitoreos</th><th>Promedio</th><th>Clasificación</th><th>En 0 %</th><th>Mejor</th><th>Peor</th></tr>';
   if (!filas.length) html += '<tr><td colspan="8" class="ca-vacio">No hay monitoreos en el periodo' + (_cmesFiltro ? ' (' + esc(typeof mesNombreLargo === 'function' ? mesNombreLargo(_cmesFiltro) : _cmesFiltro) + ')' : '') + '.</td></tr>';
   filas.forEach(function (f, i) {
-    html += '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver los monitoreos de ' + esc(textoFormatoNombre(f.asesor)) + '" onclick="caVerAsesor(this.dataset.a)" onkeydown="caTeclaFila(event, this)" data-a="' + esc(f.asesor) + '">' +
+    html += '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver los monitoreos de ' + esc(textoFormatoNombre(f.asesor)) + '" data-onclick="caVerAsesor(this.dataset.a)" data-onkeydown="caTeclaFila(event, this)" data-a="' + esc(f.asesor) + '">' +
       '<td>' + (i + 1) + '</td><td><b>' + esc(textoFormatoNombre(f.asesor)) + '</b></td><td>' + f.monitoreos + '</td><td>' + _caPct(f.promedio) + '</td><td>' + _caPill(f.clase) + '</td><td>' + f.enCero + '</td><td>' + _caPct(f.mejor) + '</td><td>' + _caPct(f.peor) + '</td></tr>';
   });
   return html;
@@ -102,13 +102,13 @@ function caRenderDetalle() {
   var filas = corte.filas.map(function (m) {
     var c = caClase(Number(m.puntaje));
     var mot = (m.extras && m.extras.motivo) || '';
-    return '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver el detalle del monitoreo de ' + esc(textoFormatoNombre(m.asesor)) + '" onclick="caVerMonitoreo(' + m.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();caVerMonitoreo(' + m.id + ')}">' +
+    return '<tr class="ca-click" tabindex="0" role="button" aria-label="Ver el detalle del monitoreo de ' + esc(textoFormatoNombre(m.asesor)) + '" data-onclick="caVerMonitoreo(' + m.id + ')" data-onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();caVerMonitoreo(' + m.id + ')}">' +
       '<td>' + esc(m.fecha || '-') + '</td><td><b>' + esc(textoFormatoNombre(m.asesor)) + '</b></td><td>' + esc(m.idLlamada || '-') + '</td><td>' + esc(m.codificacion || '-') + '</td><td>' + esc(m.evaluador || '-') + '</td>' +
       '<td><span class="cc2-pill cc2-' + c.k + '">' + _caPct(m.puntaje) + '</span></td><td class="ca-mot">' + esc(mot || (_caTieneNo(m) ? '' : 'Sin afectaciones')) + '</td></tr>';
   }).join('');
   host.innerHTML =
     '<div class="ca-filtros">' + clBuscadorHtml('det', conTel) + clBotonPantallaHtml() +
-      (q ? '<button type="button" class="btn-cancel ca-limpiar" onclick="caDetalleVerTodos()">Ver todos</button>' : '') + '</div>' +
+      (q ? '<button type="button" class="btn-cancel ca-limpiar" data-onclick="caDetalleVerTodos()">Ver todos</button>' : '') + '</div>' +
     '<div class="ca-kpis">' +
       '<div class="ca-kpi"><b>' + k.total + '</b><span>Monitoreos</span></div>' +
       '<div class="ca-kpi"><b class="cc2-c-' + k.clase.k + '">' + _caPct(k.promedio) + '</b><span>Calificación definitiva</span></div>' +

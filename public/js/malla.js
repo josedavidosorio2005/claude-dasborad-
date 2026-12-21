@@ -178,13 +178,13 @@ function mallaFestivosHtml(r) {
     var txt = _mlDiaTexto(f.fecha) + '/' + f.fecha.slice(0, 4) + ' · ' + f.nombre + (f.origen === 'manual' ? ' (agregado)' : '');
     return '<li' + (f.quitado ? ' class="ml-fest-quitado"' : '') + '>' + (f.quitado ? '<s>' + esc(txt) + '</s> <span class="ml-otro">(quitado)</span>' : esc(txt)) +
       (r.puedeAdministrar ? (f.quitado
-        ? ' <button type="button" class="btn-cancel ml-btn" onclick="mallaFestivoPoner(\'' + esc(f.fecha) + '\')">Volver a poner</button>'
-        : ' <button type="button" class="btn-cancel ml-btn" onclick="mallaFestivoQuitar(\'' + esc(f.fecha) + '\')" aria-label="Quitar el festivo del ' + esc(_mlDiaTexto(f.fecha)) + '">Quitar</button>') : '') + '</li>';
+        ? ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoPoner(\'' + esc(f.fecha) + '\')">Volver a poner</button>'
+        : ' <button type="button" class="btn-cancel ml-btn" data-onclick="mallaFestivoQuitar(\'' + esc(f.fecha) + '\')" aria-label="Quitar el festivo del ' + esc(_mlDiaTexto(f.fecha)) + '">Quitar</button>') : '') + '</li>';
   }).join('');
   return '<h4 class="aurora-card-title" id="ml-festivos-tit">Festivos de ' + esc(String(r.anio)) + '</h4>' +
     '<p class="vis-ayuda">Calendario de Colombia (Ley Emiliani). Quitar o agregar un festivo cambia la malla y la puntualidad de todas las campañas.</p>' +
     '<ul class="ml-fest-lista">' + filas + '</ul>' +
-    (r.puedeAdministrar ? '<form class="ml-form-caso" onsubmit="mallaFestivoAgregar(event)"><div class="ig"><label for="ml-fest-fecha">Fecha</label><input type="date" id="ml-fest-fecha" required></div>' +
+    (r.puedeAdministrar ? '<form class="ml-form-caso" data-onsubmit="mallaFestivoAgregar(event)"><div class="ig"><label for="ml-fest-fecha">Fecha</label><input type="date" id="ml-fest-fecha" required></div>' +
       '<div class="ig ml-form-texto"><label for="ml-fest-nombre">Nombre</label><input type="text" id="ml-fest-nombre" maxlength="60" placeholder="Ej.: Día cívico"></div>' +
       '<div class="modal-btns"><button type="submit" class="btn-primary">Agregar festivo</button></div></form>' : '');
 }

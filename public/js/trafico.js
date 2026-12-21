@@ -190,10 +190,10 @@ function _renderTraficoSkillsTable(){
     var sedeStyle = sedesCampana.length ? '' : 'display:none';
     return '<tr>' +
       '<td>'+esc(r.skillName)+(r.campana?'':' <span style="background:var(--c-warning-bg);color:var(--c-warning-dark);border-radius:4px;padding:1px 6px;font-size:var(--fs-note);margin-left:4px">sin asignar</span>')+'</td>' +
-      '<td><select id="tv-skill-sel-'+idx+'" data-skill="'+esc(r.skillName)+'" data-campana-actual="'+esc(r.campana||'')+'" aria-label="Campaña de '+esc(r.skillName)+'" onchange="_traficoToggleSedeSel('+idx+')">'+opciones+'</select>' +
+      '<td><select id="tv-skill-sel-'+idx+'" data-skill="'+esc(r.skillName)+'" data-campana-actual="'+esc(r.campana||'')+'" aria-label="Campaña de '+esc(r.skillName)+'" data-onchange="_traficoToggleSedeSel('+idx+')">'+opciones+'</select>' +
         ' <select id="tv-skill-sede-'+idx+'" aria-label="Sede de '+esc(r.skillName)+'" style="'+sedeStyle+'">'+sedeOpciones+'</select></td>' +
       '<td>'+r.filas+'</td>' +
-      '<td><button class="btn-sm" onclick="guardarMapeoSkill('+idx+')">Guardar</button></td>' +
+      '<td><button class="btn-sm" data-onclick="guardarMapeoSkill('+idx+')">Guardar</button></td>' +
       '</tr>';
   }).join('');
 }
@@ -411,7 +411,7 @@ var TRAFICO_WPP_SUBTABS = TRAFICO_SUBTABS.map(function(s){
 function _traficoSubtabsNavHTML(prefijo, i, activo, onclickFn, datasetAttr, subtabs){
   return (subtabs || TRAFICO_SUBTABS).map(function(s){
     var label = (s.key === 'resumen' && TRAFICO_LABEL_RESUMEN[prefijo]) ? TRAFICO_LABEL_RESUMEN[prefijo] : s.label;
-    return '<button class="gd-subtab-btn'+(activo===s.key?' on':'')+'" data-'+datasetAttr+'="'+esc(s.key)+'" onclick="'+onclickFn+'('+i+',\''+s.key+'\')">'+esc(label)+'</button>';
+    return '<button class="gd-subtab-btn'+(activo===s.key?' on':'')+'" data-'+datasetAttr+'="'+esc(s.key)+'" data-onclick="'+onclickFn+'('+i+',\''+s.key+'\')">'+esc(label)+'</button>';
   }).join('');
 }
 
@@ -522,7 +522,7 @@ function _traficoClaveEstado(campana, sede){
 function _traficoFiltroLineaHTML(prefijo, i, datosLineas, estadoLineas, etiqueta, etiquetaPlural){
   var modo = traficoModoDisplaySkills(datosLineas, estadoLineas);
   return '<div><label for="'+prefijo+'-f-skill-'+i+'" style="display:block;font-size:var(--fs-note);color:var(--c-text-muted);margin-bottom:3px">'+esc(etiqueta)+'</label>' +
-      '<select id="'+prefijo+'-f-skill-'+i+'" style="min-width:200px" onchange="_traficoLineaPrincipalCambio(\''+prefijo+'\','+i+')">' +
+      '<select id="'+prefijo+'-f-skill-'+i+'" style="min-width:200px" data-onchange="_traficoLineaPrincipalCambio(\''+prefijo+'\','+i+')">' +
         '<option value=""'+(modo.todas?' selected':'')+'>Todas las '+esc(etiquetaPlural)+'</option>' +
         // Fase 87 (tema C): el `value` sigue siendo el nombre ORIGINAL (los
         // filtros tienen que seguir funcionando con el dato tal cual llego
@@ -667,10 +667,10 @@ async function _traficoRenderPanel(p, i){
           '<select id="tv-f-gran-'+i+'">' + ['dia','mes','anio'].map(function(g){ return '<option value="'+g+'"'+(estado.granularidad===g?' selected':'')+'>'+GRAN_LABEL[g]+'</option>'; }).join('') + '</select></div>' +
         '<div><label style="display:block;font-size:var(--fs-note);color:var(--c-text-muted);margin-bottom:3px">&nbsp;</label>' +
           '<label class="filtro-check" style="font-size:0.8rem"><input type="checkbox" id="tv-f-separado-'+i+'" '+(!estado.combinar?'checked':'')+'> Ver skills por separado</label></div>' +
-        '<button class="btn-primary btn-sm" onclick="_traficoAplicarFiltros('+i+')">Aplicar filtros</button>' +
+        '<button class="btn-primary btn-sm" data-onclick="_traficoAplicarFiltros('+i+')">Aplicar filtros</button>' +
         '<span style="margin-left:auto;display:flex;gap:6px">' +
-          '<button class="btn-sm" onclick="_traficoExportExcel('+i+')">Excel</button>' +
-          '<button class="btn-sm" onclick="_traficoExportPrint('+i+')">PDF</button>' +
+          '<button class="btn-sm" data-onclick="_traficoExportExcel('+i+')">Excel</button>' +
+          '<button class="btn-sm" data-onclick="_traficoExportPrint('+i+')">PDF</button>' +
         '</span>' +
       '</div>' +
       // Fase 40: 6 sub-pestanas (Resumen + Abandono/AHT/ASA-ATA/WaitTime/SL

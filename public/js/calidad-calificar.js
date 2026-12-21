@@ -73,7 +73,7 @@ function _cc2Campo(c) {
       return '<label class="cc2-f">' + lbl + '<select id="' + id + '" disabled><option value="">—</option></select>' +
         '<small class="cc2-hint">Esta campaña no tiene usuarios ASESOR. Créalos en Usuarios (rol ASESOR, con esta campaña) para poder calificarlos.</small></label>';
     }
-    return '<label class="cc2-f">' + lbl + '<select id="' + id + '" required onchange="_cc2AsesorElegido()"><option value="">Selecciona un asesor…</option>' +
+    return '<label class="cc2-f">' + lbl + '<select id="' + id + '" required data-onchange="_cc2AsesorElegido()"><option value="">Selecciona un asesor…</option>' +
       ases.map(function (u) { return '<option value="' + esc(u.nombre) + '" data-user-id="' + esc(u.id) + '">' + esc(textoFormatoNombre(u.nombre)) + '</option>'; }).join('') +
       '</select><small class="cc2-hint" id="cc2-asesor-info" hidden></small></label>';
   }
@@ -149,7 +149,7 @@ function cc2Render() {
     return '<div class="cc2-cat">' + esc(g.cat) + '</div>' + g.items.map(function (it) {
       return '<div class="cc2-item' + (cc2ItemApilado(it) ? ' cc2-item-op' : '') + '" data-item="' + esc(it.n) + '"><span class="cc2-num">' + esc(it.n) + '</span>' +
         '<div class="cc2-iname"><b>' + esc(it.label) + '</b><small>' + esc(cc2PctJunto(cc2SubItem(it, _cc2Eng()))) +
-        (it.descripcion || (it.vinetas && it.vinetas.length) ? ' · <button type="button" class="cc2-qbtn" onclick="cc2VerCriterio(' + Number(it.n) + ')">Ver criterio</button>' : '') +
+        (it.descripcion || (it.vinetas && it.vinetas.length) ? ' · <button type="button" class="cc2-qbtn" data-onclick="cc2VerCriterio(' + Number(it.n) + ')">Ver criterio</button>' : '') +
         '</small></div>' + _cc2Seg(it) + '</div>';
     }).join('');
   }).join('');
@@ -163,7 +163,7 @@ function cc2Render() {
           '<div class="cc2-items" id="cc2-items">' + itemsHtml + '</div></section>' +
         '<section class="cc2-sec"><div class="cc2-sec-h"><h3>Detalles adicionales</h3></div>' +
           '<div class="cc2-fields">' + b.detalle.map(_cc2Campo).join('') + '</div>' +
-          (b.detalle.some(function (c) { return c.k === 'observaciones'; }) ? '<button type="button" class="btn-cancel cc2-sugerir" onclick="cc2Sugerir()">Sugerir observación</button>' : '') +
+          (b.detalle.some(function (c) { return c.k === 'observaciones'; }) ? '<button type="button" class="btn-cancel cc2-sugerir" data-onclick="cc2Sugerir()">Sugerir observación</button>' : '') +
         '</section>' +
       '</div>' +
       '<aside class="aurora-card cc2-score" aria-live="polite">' +
@@ -173,8 +173,8 @@ function cc2Render() {
         '<div class="cc2-prog" id="cc2-prog"></div>' +
         '<div class="cc2-ded" id="cc2-ded" hidden></div>' +
         '<div class="cc2-editando" id="cc2-editando"' + (_cc2.editId ? '' : ' hidden') + '>Editando un monitoreo guardado' + cc2EdicionesTexto() + '</div>' +
-        '<div class="cc2-actions"><button type="button" class="btn-primary" id="cc2-guardar" onclick="cc2Guardar()">' + (_cc2.editId ? 'Actualizar monitoreo' : 'Guardar monitoreo') + '</button>' +
-          '<button type="button" class="btn-cancel" onclick="cc2Limpiar()">Limpiar</button></div>' +
+        '<div class="cc2-actions"><button type="button" class="btn-primary" id="cc2-guardar" data-onclick="cc2Guardar()">' + (_cc2.editId ? 'Actualizar monitoreo' : 'Guardar monitoreo') + '</button>' +
+          '<button type="button" class="btn-cancel" data-onclick="cc2Limpiar()">Limpiar</button></div>' +
         '<p class="cc2-note">Para guardar debes calificar los <b>' + p.items.length + ' ítems</b>' + (b.detalle.some(function (c) { return c.k === 'observaciones'; }) ? ' y escribir las observaciones' : '') + '.</p>' +
       '</aside>' +
     '</div>';

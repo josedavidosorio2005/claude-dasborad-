@@ -191,8 +191,8 @@ function abAbrirCarga(moduloId, cliente, mes) {
     '<p class="au-bases-ayuda">' + ayuda + ' Nada de los pacientes sale de tu equipo: solo se envían conteos. Subir otra vez un mes lo reemplaza (con Deshacer).</p>' +
     '<div class="ig"><label for="ab-archivo">Archivo</label><input type="file" id="ab-archivo" accept=".xls,.xlsx"></div>' +
     '<div id="ab-estado" class="au-bases-estado" role="status" aria-live="polite"></div>',
-    '<button type="button" class="btn-cancel" onclick="_ccCerrarDialogo()">Cancelar</button>' +
-    '<button type="button" class="btn-primary" id="ab-guardar" data-ab-tipo="' + tipo + '" data-ab-cliente="' + esc(cliente) + '" data-ab-mes="' + esc(mes || '') + '" onclick="abGuardarCarga(this)">Revisar y guardar</button>');
+    '<button type="button" class="btn-cancel" data-onclick="_ccCerrarDialogo()">Cancelar</button>' +
+    '<button type="button" class="btn-primary" id="ab-guardar" data-ab-tipo="' + tipo + '" data-ab-cliente="' + esc(cliente) + '" data-ab-mes="' + esc(mes || '') + '" data-onclick="abGuardarCarga(this)">Revisar y guardar</button>');
 }
 
 async function abGuardarCarga(btn) {

@@ -102,9 +102,9 @@ async function mpCargar() {
   var html = mpResumenHtml(d) + mpTablaHtml(d);
   if (d.puedeEditar) {
     html += mpExcepcionesHtml(d);
-    if (d.puedeAdministrarTipos) html += '<div class="modal-btns"><button type="button" class="btn-cancel" id="mp-tipos-btn" aria-expanded="false" aria-controls="mp-tipos" onclick="mpTiposAbrir()">Tipos de excepción</button></div><div id="mp-tipos"></div>'; // Fase M1 (A)
+    if (d.puedeAdministrarTipos) html += '<div class="modal-btns"><button type="button" class="btn-cancel" id="mp-tipos-btn" aria-expanded="false" aria-controls="mp-tipos" data-onclick="mpTiposAbrir()">Tipos de excepción</button></div><div id="mp-tipos"></div>'; // Fase M1 (A)
     if ((d.agentesSinEnlace || []).length) html += '<p class="vis-ayuda">' + d.agentesSinEnlace.length + ' agente(s) de Wolkvox con login esta semana no están enlazados a una asesora.</p>';
-    html += '<div class="modal-btns"><button type="button" class="btn-cancel" id="mp-agentes-btn" onclick="mpAgentesAbrir()">Enlazar agentes de Wolkvox</button></div><div id="mp-agentes"></div>';
+    html += '<div class="modal-btns"><button type="button" class="btn-cancel" id="mp-agentes-btn" data-onclick="mpAgentesAbrir()">Enlazar agentes de Wolkvox</button></div><div id="mp-agentes"></div>';
   }
   c.innerHTML = html;
 }
@@ -118,7 +118,7 @@ function mpExcepcionesHtml(d) {
   var tipos = (d.tiposActivos || Object.keys(d.tipos || {}).map(function (c) { return { codigo: c, nombre: d.tipos[c] }; }));
   var actuales = (d.excepciones || []).map(function (e) {
     return '<li>' + esc((e.nombre || '-') + ' · ' + (d.tipos[e.tipo] || e.tipo) + ' · ' + e.desde + (e.hasta !== e.desde ? ' a ' + e.hasta : '')) +
-      ' <button type="button" class="btn-cancel mp-quitar" onclick="mpQuitarExcepcion(' + Number(e.id) + ')">Quitar</button></li>';
+      ' <button type="button" class="btn-cancel mp-quitar" data-onclick="mpQuitarExcepcion(' + Number(e.id) + ')">Quitar</button></li>';
   }).join('');
   return '<section class="aurora-card mp-exc" aria-labelledby="mp-exc-tit"><div class="aurora-card-title" id="mp-exc-tit">Excepciones (incapacidad, vacaciones, licencias y otras)</div>' +
     (lista.length ? '<div class="mp-exc-form">' +
@@ -126,7 +126,7 @@ function mpExcepcionesHtml(d) {
       '<div class="ig"><label for="mp-exc-tipo">Tipo</label><select id="mp-exc-tipo">' + tipos.map(function (t) { return '<option value="' + esc(t.codigo) + '">' + esc(t.nombre) + '</option>'; }).join('') + '</select></div>' +
       '<div class="ig"><label for="mp-exc-desde">Desde</label><input type="date" id="mp-exc-desde" value="' + esc(d.semana) + '"></div>' +
       '<div class="ig"><label for="mp-exc-hasta">Hasta (opcional)</label><input type="date" id="mp-exc-hasta"></div>' +
-      '<button type="button" class="btn-primary" onclick="mpAgregarExcepcion()">Agregar excepción</button></div>' : '<p class="vis-vacio">Nadie tiene turno esta semana.</p>') +
+      '<button type="button" class="btn-primary" data-onclick="mpAgregarExcepcion()">Agregar excepción</button></div>' : '<p class="vis-vacio">Nadie tiene turno esta semana.</p>') +
     (actuales ? '<ul class="mp-exc-lista">' + actuales + '</ul>' : '<p class="vis-ayuda">Sin excepciones esta semana.</p>') + '</section>';
 }
 async function mpAgregarExcepcion() {
@@ -149,14 +149,14 @@ function mpTiposHtml(r) {
       '<input type="text" id="mp-tipo-n-' + i + '" maxlength="50" value="' + esc(t.nombre) + '" data-codigo="' + esc(t.codigo) + '"></td>' +
       '<td><label class="mp-check"><input type="checkbox" id="mp-tipo-t-' + i + '"' + (t.cuentaTrabajado ? ' checked' : '') + '> Cuenta como día trabajado</label></td>' +
       '<td><label class="mp-check"><input type="checkbox" id="mp-tipo-a-' + i + '"' + (t.activo ? ' checked' : '') + '> Activo</label></td>' +
-      '<td><button type="button" class="btn-cancel" onclick="mpTipoGuardar(' + i + ')">Guardar</button></td></tr>';
+      '<td><button type="button" class="btn-cancel" data-onclick="mpTipoGuardar(' + i + ')">Guardar</button></td></tr>';
   }).join('');
   return '<section class="aurora-card mp-tipos" aria-labelledby="mp-tipos-tit"><div class="aurora-card-title" id="mp-tipos-tit">Tipos de excepción</div>' +
     '<p class="vis-ayuda">Un tipo no se borra: se desactiva, y las excepciones que ya lo usan conservan su nombre. «Cuenta como día trabajado» lo suma aparte en el resumen (por ejemplo, una capacitación).</p>' +
     '<div class="table-wrap"><table class="vis-tabla"><thead><tr><th scope="col">Nombre</th><th scope="col">Día trabajado</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Acción</span></th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
     '<div class="mp-exc-form"><div class="ig"><label for="mp-tipo-nuevo">Tipo nuevo</label><input type="text" id="mp-tipo-nuevo" maxlength="50" placeholder="Ej.: Licencia de luto"></div>' +
     '<label class="mp-check"><input type="checkbox" id="mp-tipo-nuevo-t"> Cuenta como día trabajado</label>' +
-    '<button type="button" class="btn-primary" onclick="mpTipoCrear()">Agregar tipo</button></div></section>';
+    '<button type="button" class="btn-primary" data-onclick="mpTipoCrear()">Agregar tipo</button></div></section>';
 }
 async function mpTiposAbrir() {
   var c = _mpEl('mp-tipos'), b = _mpEl('mp-tipos-btn');
@@ -192,7 +192,7 @@ function mpAgentesHtml(r) {
       return '<tr><td>' + esc(a.agentName || '(sin nombre)') + ' <span class="ml-otro">(' + esc(a.agentId) + ')</span></td>' +
         '<td><label class="sr-only" for="mp-ag-' + i + '">Asesora para ' + esc(a.agentName || a.agentId) + '</label><select id="mp-ag-' + i + '" data-agente="' + esc(a.agentId) + '">' + opts(sel) + '</select>' +
         (a.userId === null && a.sugerencia ? ' <span class="ml-otro">sugerida (mismo nombre)</span>' : '') + '</td>' +
-        '<td><button type="button" class="btn-cancel" onclick="mpGuardarEnlace(' + i + ')">Guardar</button></td></tr>';
+        '<td><button type="button" class="btn-cancel" data-onclick="mpGuardarEnlace(' + i + ')">Guardar</button></td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 async function mpAgentesAbrir() {

@@ -51,7 +51,7 @@ function ccEquidadTarjetaHtml(r, anio, mesActual) {
   var x = ccEquidadResumenAnio(r, anio, mesActual);
   var bases = ((r && r.grupos) || []).map(function (g) { return g.nombre; });
   var ic = typeof iconoSvg === 'function' ? iconoSvg('file-spreadsheet') : '';
-  return '<button type="button" class="cc-tarjeta cc-tarjeta-equidad" onclick="ccAbrirModulo(\'' + CC_EQUIDAD_ID + '\')">' +
+  return '<button type="button" class="cc-tarjeta cc-tarjeta-equidad" data-onclick="ccAbrirModulo(\'' + CC_EQUIDAD_ID + '\')">' +
     '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + ic + '</span><span class="cc-pill ' + (x.alDia ? 'cc-pill-ok' : 'cc-pill-falta') + '">' + (x.alDia ? 'Al día' : 'Pendiente') + '</span></span>' +
     '<span class="cc-tarjeta-nombre">Equidad profesionales</span>' +
     '<span class="cc-tarjeta-dato">' + (x.mesesConDatos ? x.mesesConDatos + (x.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + esc(String(anio)) : 'Nada cargado en ' + esc(String(anio))) + '</span>' +
@@ -84,7 +84,7 @@ function ccEquidadHtml(r, anio, baseSel, mesActual, esAdmin) {
   var selector = !g ? '' : '<div class="cc-selector" role="group" aria-label="Base de Equidad">' +
     '<span class="cc-selector-titulo">Base:</span>' + grupos.map(function (x) {
       var n = (x.meses || []).length;
-      return '<button type="button" class="cc-selector-op' + (x.id === g.id ? ' on' : '') + '" aria-pressed="' + (x.id === g.id) + '" onclick="ccEquidadElegirBase(\'' + esc(x.id) + '\')">' +
+      return '<button type="button" class="cc-selector-op' + (x.id === g.id ? ' on' : '') + '" aria-pressed="' + (x.id === g.id) + '" data-onclick="ccEquidadElegirBase(\'' + esc(x.id) + '\')">' +
         esc(x.nombre) + ' <span class="cc-eq-nmeses">· ' + n + (n === 1 ? ' mes' : ' meses') + '</span></button>';
     }).join('') + '</div>';
   var celdas = !g ? '' : ccEquidadMesesDelAnio(g, anio).map(function (x) {
@@ -99,7 +99,7 @@ function ccEquidadHtml(r, anio, baseSel, mesActual, esAdmin) {
           (x.archivo ? '<div class="cc-mes-archivo" title="' + esc(x.archivo) + '">' + esc(x.archivo) + '</div>' : '')
         : '<div class="cc-mes-num cc-mes-num-vacio">—</div>') +
       '<div class="cc-mes-acciones">' + (est !== 'futuro'
-        ? '<button type="button" class="cc-accion cc-accion-primaria" onclick="ccEquidadElegir(\'' + esc(g.id) + '\',\'' + esc(x.mes) + '\')" aria-label="' + (x.registros > 0 ? 'Reemplazar' : 'Subir') + ' ' + esc(g.nombre) + ' de ' + esc(nombre) + '">' +
+        ? '<button type="button" class="cc-accion cc-accion-primaria" data-onclick="ccEquidadElegir(\'' + esc(g.id) + '\',\'' + esc(x.mes) + '\')" aria-label="' + (x.registros > 0 ? 'Reemplazar' : 'Subir') + ' ' + esc(g.nombre) + ' de ' + esc(nombre) + '">' +
           (typeof iconoSvg === 'function' ? iconoSvg('upload') : '') + (x.registros > 0 ? ' Reemplazar' : ' Subir') + '</button>' : '') + '</div></div>';
   }).join('');
   var ent = r.entidades || { polizas: [], prepagada: [] };
@@ -110,14 +110,14 @@ function ccEquidadHtml(r, anio, baseSel, mesActual, esAdmin) {
     (g ? selector +
     '<p class="cc-eq-cols">Columnas de ' + esc(g.nombre) + ': <b>MEDNOM</b> y <b>FECHA_CITA</b>; opcionales CODIGO_SEDE, ESPNOM' + (g.conEntidad ? ' y NOMBRE_ENTIDAD' : ' (esta base no lleva entidad)') + '. Todas las citas del archivo deben ser del mes que elijas.</p>' +
     '<div class="cc-meses">' + celdas + '</div>' : '') +
-    '<input type="file" id="cc-equidad-archivo" accept=".xlsx,.xls,.csv" hidden onchange="ccEquidadSubir(this)">' +
+    '<input type="file" id="cc-equidad-archivo" accept=".xlsx,.xls,.csv" hidden data-onchange="ccEquidadSubir(this)">' +
     '<div id="cc-equidad-res" aria-live="polite"></div>' +
     '<details class="cc-eq-ent"><summary>Entidades: cuáles son pólizas y cuáles prepagadas</summary>' +
     '<p class="cc-intro">Una entidad por renglón. Al cargar, avisa si una base trae entidades de la otra lista (no mueve ni borra citas).</p>' +
     '<div class="cc-eq-ent-grid"><div class="ig"><label for="cc-eq-ent-polizas">Pólizas</label><textarea id="cc-eq-ent-polizas" rows="6">' + esc((ent.polizas || []).join('\n')) + '</textarea></div>' +
     '<div class="ig"><label for="cc-eq-ent-prepagada">Medicina prepagada</label><textarea id="cc-eq-ent-prepagada" rows="6">' + esc((ent.prepagada || []).join('\n')) + '</textarea></div></div>' +
-    '<button type="button" class="btn-cancel" onclick="ccEquidadGuardarEntidades()">Guardar entidades</button><div id="cc-eq-ent-res" aria-live="polite"></div></details>' +
-    (esAdmin ? '<div class="cc-eq-cliente"><label class="cc-eq-check"><input type="checkbox" id="cc-eq-visible-cliente"' + (r.visibleCliente ? ' checked' : '') + ' onchange="ccEquidadVisibleCliente(this)"> ' +
+    '<button type="button" class="btn-cancel" data-onclick="ccEquidadGuardarEntidades()">Guardar entidades</button><div id="cc-eq-ent-res" aria-live="polite"></div></details>' +
+    (esAdmin ? '<div class="cc-eq-cliente"><label class="cc-eq-check"><input type="checkbox" id="cc-eq-visible-cliente"' + (r.visibleCliente ? ' checked' : '') + ' data-onchange="ccEquidadVisibleCliente(this)"> ' +
       '<span>La cuenta cliente de ORLANT ve «Equidad profesionales» (con los nombres de los profesionales)</span></label>' +
       '<p class="cc-intro">Encenderlo solo con el OK de Edwin.</p><div id="cc-eq-cliente-res" aria-live="polite"></div></div>' : '') + '</section>';
 }

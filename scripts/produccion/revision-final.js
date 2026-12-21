@@ -835,7 +835,7 @@ async function correrChequeosAdmin(page) {
   // #admin-page esta oculto (esa pagina ni se muestra), nunca porque el
   // boton real de #user-page faltara. Acotar a la pagina activa.
   fase113.botonCambiarPasswordVisible = await page.evaluate(() => {
-    const btn = document.querySelector('#admin-page button[onclick="abrirCambiarPasswordModal()"]');
+    const btn = document.querySelector('#admin-page button[data-onclick="abrirCambiarPasswordModal()"]');
     return !!btn && getComputedStyle(btn).display !== 'none' && btn.offsetParent !== null;
   });
   reporte.fase113 = fase113;
@@ -1046,7 +1046,7 @@ async function correrChequeosCliente(page) {
   const antesConsola2 = erroresConsola.length;
   const antesPeticiones2 = peticionesFallidas.length;
   clientesDash.cambiarPassword = await page.evaluate(async () => {
-    const btn = document.querySelector('#user-page button[onclick="abrirCambiarPasswordModal()"]');
+    const btn = document.querySelector('#user-page button[data-onclick="abrirCambiarPasswordModal()"]');
     const visible = !!btn && getComputedStyle(btn).display !== 'none' && btn.offsetParent !== null;
     if (!visible) return { visible: false };
     let rechazoOk = null;

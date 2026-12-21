@@ -22,7 +22,7 @@ function renderDashGrid(){
     var cls='dash-btn '+m.cls;
     var corner='';
     if(m.soon){ cls+=' mod-soon'; corner='<div class="dash-soon">Proximamente</div>'; }
-    return '<div class="'+cls+'" role="button" tabindex="0" onclick="onDashBtn(\''+m.key+'\')">'+corner+
+    return '<div class="'+cls+'" role="button" tabindex="0" data-onclick="onDashBtn(\''+m.key+'\')">'+corner+
       '<div class="dash-icon">'+m.icon+'</div>'+
       '<div class="dash-label">'+m.label+'</div>'+
       '<div class="dash-sub">'+m.sub+'</div></div>';
@@ -37,7 +37,7 @@ function renderDashGrid(){
   var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets);
   var tarjetaEntrada = function(t){
     var esTk = t.key==='tickets'; // Fase 364: la tarjeta lleva el contador de tickets nuevos
-    return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk?' aria-haspopup="dialog"':'')+' onclick="'+t.accion+'()">'+
+    return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk?' aria-haspopup="dialog"':'')+' data-onclick="'+t.accion+'()">'+
       (esTk?'<span class="tk-badge tk-badge-tarjeta hidden" data-tk-badge aria-hidden="true"></span>':'')+
       '<div class="dash-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#'+t.icon+'"></use></svg></div>'+
       '<div class="dash-label">'+t.label+'</div>'+
@@ -52,7 +52,7 @@ function renderDashGrid(){
   // el servidor revisa cada ruta). El cliente de ORLANT nunca la ve (ve las gráficas en su Dashboard).
   if (typeof staVeTarjeta === 'function' && staVeTarjeta(currentUser, isFullAdmin())) {
     var staHtml = tarjetaEntrada({ key: 'sta', label: 'Gestión STA', sub: 'ORLANT: base STA, asignación y gestión', icon: 'i-phone', accion: 'openOrlantSta' });
-    var cal = grid.querySelector('[onclick="onDashBtn(\'Calidad\')"]');
+    var cal = grid.querySelector('[data-onclick="onDashBtn(\'Calidad\')"]'); // S8: data-onclick (acciones.js)
     if (cal) cal.insertAdjacentHTML('afterend', staHtml); else grid.insertAdjacentHTML('afterbegin', staHtml);
   }
   // Fase N1: tablero nuevo de ORLANT, en prueba: SOLO el administrador completo (el servidor lo revisa).
@@ -102,7 +102,7 @@ function openClientsModal(){
     if(!built){ cls+=' client-soon'; tag='<div class="client-soon-label">Proximamente</div>'; }
     // "Proximamente" se deja clicable para explicar el estado -- ya no hay
     // tarjetas sin acceso que mostrar.
-    html+='<div class="'+cls+'" data-cliente="'+c+'" role="button" tabindex="0" onclick="openClientByEl(this)">'+
+    html+='<div class="'+cls+'" data-cliente="'+c+'" role="button" tabindex="0" data-onclick="openClientByEl(this)">'+
       '<div class="client-name">'+c+'</div>'+tag+'</div>';
   }
   grid.innerHTML=html||'<div class="empty-state"><div class="es-icon">&#128193;</div>'+

@@ -467,11 +467,13 @@ var _cargasSkillsWppCliente = null;
 function _cargasEsAdmin(){
   return (typeof isMasterAdmin === 'function' && isMasterAdmin()) || (typeof currentUser !== 'undefined' && currentUser && currentUser.rol === 'ADMIN');
 }
+// S8 (CSP, 21/12/2026): lo que hacía el onclick en línea («this.parentNode.remove()»).
+function _cargasQuitarFilaSkill(boton){ if (boton && boton.parentNode) boton.parentNode.remove(); }
 function _cargasSkillsWppFilaHtml(s){
   return '<div class="cargas-skills-wpp-fila">' +
     '<div class="ig"><label>Código (SKILL_ID)</label><input type="text" inputmode="numeric" class="cargas-skills-wpp-codigo" aria-label="Código del skill (SKILL_ID)" value="'+esc(s.codigo)+'"></div>' +
     '<div class="ig"><label>Nombre del skill</label><input type="text" class="cargas-skills-wpp-nombre" aria-label="Nombre del skill" value="'+esc(s.nombre)+'"></div>' +
-    '<button type="button" class="btn-sm cargas-skills-wpp-quitar" onclick="this.parentNode.remove()" aria-label="Quitar este skill">Quitar</button>' +
+    '<button type="button" class="btn-sm cargas-skills-wpp-quitar" data-onclick="_cargasQuitarFilaSkill(this)" aria-label="Quitar este skill">Quitar</button>' +
   '</div>';
 }
 async function _cargasPintarSkillsWhatsapp(cliente){
@@ -1792,7 +1794,7 @@ async function renderCargasExistentes(){
       var conteoFilas = typeof c.filasCount === 'number' ? c.filasCount : (c.filas ? c.filas.length : 0);
       html += '<tr><td>'+esc(titulo)+'</td><td>'+esc(c.periodo)+'</td><td>'+esc(c.cadencia)+'</td><td>'+conteoFilas+'</td>'+
         '<td>'+esc(c.cargadoPorNombre||'-')+'</td><td style="font-size:0.78rem;color:var(--c-text-muted)">'+esc(c.cargadoEn||'-')+'</td>'+
-        '<td><button class="btn-sm btn-delete" onclick="eliminarCarga('+c.id+')">Eliminar</button></td></tr>';
+        '<td><button class="btn-sm btn-delete" data-onclick="eliminarCarga('+c.id+')">Eliminar</button></td></tr>';
     });
   }
   tbl.innerHTML = html;

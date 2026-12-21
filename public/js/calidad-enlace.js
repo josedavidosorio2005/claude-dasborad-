@@ -59,7 +59,7 @@ function _enlDibujar(mensaje) {
   var d = _enl.datos, usuarios = d.usuarios || [], pend = d.pendientes || [];
   var html = '<p class="enl-msg" role="status" aria-live="polite">' + (mensaje || '') + '</p>';
   if (_enl.ultimo) {
-    html += '<p class="enl-deshacer"><button type="button" class="btn-cancel" onclick="calEnlaceDeshacer(this)">Deshacer el último enlace</button></p>';
+    html += '<p class="enl-deshacer"><button type="button" class="btn-cancel" data-onclick="calEnlaceDeshacer(this)">Deshacer el último enlace</button></p>';
   }
   if (!pend.length) {
     html += '<p class="ca-vacio">Todos los monitoreos de ' + esc(_enl.campana) + ' están enlazados a su usuario.</p>';
@@ -71,15 +71,15 @@ function _enlDibujar(mensaje) {
     var sug = g.sugerencia;
     var sugHtml = sug
       ? '<p class="enl-sug">' + (sug.tipo === 'igual' ? 'Mismo nombre que «' + esc(sug.nombre) + '» (solo cambian mayúsculas o espacios). Enlázalo para que le llegue seguro a su Portal Asesor.' : 'Sugerencia: «' + esc(sug.nombre) + '» (' + esc(sug.tipo) + ').') +
-        ' <button type="button" class="btn-link enl-usar" data-i="' + i + '" onclick="calEnlaceUsarSugerencia(this)">Usar</button></p>'
+        ' <button type="button" class="btn-link enl-usar" data-i="' + i + '" data-onclick="calEnlaceUsarSugerencia(this)">Usar</button></p>'
       : '<p class="enl-sug">Sin usuario parecido.</p>';
     return '<li class="enl-fila">' +
       '<div class="enl-nombre"><b>' + esc(g.asesor) + '</b><span>' + g.total + ' monitoreo' + (g.total === 1 ? '' : 's') + (meses ? ' — ' + esc(meses) : '') + '</span></div>' +
       sugHtml +
       '<div class="enl-accion"><label class="enl-sel"><span class="sr-only">Usuario para «' + esc(g.asesor) + '»</span>' +
-        '<select id="enl-u-' + i + '"' + (usuarios.length ? '' : ' disabled') + ' onchange="calEnlaceDesarmar(' + i + ')"><option value="">Elige el usuario…</option>' +
+        '<select id="enl-u-' + i + '"' + (usuarios.length ? '' : ' disabled') + ' data-onchange="calEnlaceDesarmar(' + i + ')"><option value="">Elige el usuario…</option>' +
         usuarios.map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.nombre) + '</option>'; }).join('') + '</select></label>' +
-        '<button type="button" class="btn-primary enl-btn" id="enl-b-' + i + '" data-i="' + i + '" onclick="calEnlaceEnlazar(this)"' + (usuarios.length ? '' : ' disabled') + '>Enlazar</button></div>' +
+        '<button type="button" class="btn-primary enl-btn" id="enl-b-' + i + '" data-i="' + i + '" data-onclick="calEnlaceEnlazar(this)"' + (usuarios.length ? '' : ' disabled') + '>Enlazar</button></div>' +
       '</li>';
   }).join('') + '</ul>';
   host.innerHTML = html;

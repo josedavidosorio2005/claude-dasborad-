@@ -132,7 +132,7 @@ async function _salDibujar(campana, i, opciones){
     // Fase 187: una sola clasificacion (por cliente), la misma ventana de Tipificacion.
     asesoresEl.innerHTML = _salPuedeClasificar(campana) ? gdGraficaHtml('Línea de cada asesor',
       '<p class="sal-asesores-ayuda">La línea de cada asesor es una sola para todos los meses, la misma de Tipificación. Los que no tengan línea quedan en "Sin clasificar".</p>' +
-      '<div class="modal-btns" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn-primary" onclick="salAbrirClasificacion(\''+esc(campana)+'\', \''+esc(mesSel)+'\')">Clasificación de asesores</button></div>') : '';
+      '<div class="modal-btns" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn-primary" data-onclick="salAbrirClasificacion(\''+esc(campana)+'\', \''+esc(mesSel)+'\')">Clasificación de asesores</button></div>') : '';
   } else if(asesoresEl){
     // Fase 278: un cliente sin lineas (Aurora) no tiene editor de lineas.
     var sinLineas = filas.some(function(f){ return f.sinLineas; });
@@ -151,7 +151,7 @@ function _salBotonesLineaHtml(i, canal){
   var nombre = canal === 'llamadas' ? 'llamadas' : 'WhatsApp';
   return '<div class="gd-subtabs sal-lineas" aria-label="Línea de '+nombre+' de salida">' +
     SALIDA_LINEAS_BOTONES.map(function(b){
-      return '<button type="button" class="gd-subtab-btn'+(b.clave === activa ?' on':'')+'" data-linea="'+b.clave+'" onclick="salElegirLinea('+i+',\''+canal+'\',\''+b.clave+'\')">'+esc(b.etiqueta)+'</button>';
+      return '<button type="button" class="gd-subtab-btn'+(b.clave === activa ?' on':'')+'" data-linea="'+b.clave+'" data-onclick="salElegirLinea('+i+',\''+canal+'\',\''+b.clave+'\')">'+esc(b.etiqueta)+'</button>';
     }).join('') + '</div>';
 }
 // Cambia SOLO la metrica de ese canal (su tarjeta, sus barras y su parte de
@@ -262,8 +262,8 @@ async function _salCargarEditor(campana, i, mes){
     '<div id="sal-inventario-'+i+'">'+salInventarioLineasHtml(inv)+'</div>' +
     '<div id="sal-asesores-tabla-'+i+'">'+_salEditorFilasHtml(r.asesores || [])+'</div>' +
     '<div class="modal-btns" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-top:10px">' +
-      '<button type="button" class="btn-cancel" onclick="salCopiarMesAnterior('+i+')">Copiar del mes anterior</button>' +
-      '<button type="button" class="btn-primary" onclick="salGuardarLineas('+i+')">Guardar líneas</button>' +
+      '<button type="button" class="btn-cancel" data-onclick="salCopiarMesAnterior('+i+')">Copiar del mes anterior</button>' +
+      '<button type="button" class="btn-primary" data-onclick="salGuardarLineas('+i+')">Guardar líneas</button>' +
     '</div>');
 }
 // Pone en cada asesor la linea que tenia el mes anterior (no guarda: hay que darle a Guardar).

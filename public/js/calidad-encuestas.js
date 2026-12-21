@@ -68,7 +68,7 @@ function _cenPintarLista() {
   if (!cont || !d) return;
   var c = d.conteo;
   var botones = [{ v: 'pendientes', t: 'Pendientes', n: c.pendientes }, { v: 'resueltas', t: 'Resueltas', n: c.resueltas }].map(function (b) {
-    return '<button type="button" class="gd-subtab-btn' + (_cen.estado === b.v ? ' on' : '') + '" aria-pressed="' + (_cen.estado === b.v) + '" onclick="cenElegirEstado(\'' + b.v + '\')">' + b.t + ' (' + b.n + ')</button>';
+    return '<button type="button" class="gd-subtab-btn' + (_cen.estado === b.v ? ' on' : '') + '" aria-pressed="' + (_cen.estado === b.v) + '" data-onclick="cenElegirEstado(\'' + b.v + '\')">' + b.t + ' (' + b.n + ')</button>';
   }).join('');
   var sinHora = d.filas.some(function (f) { return !f.hora; });
   var html = '<div class="cen-cab"><div class="cen-filtro" role="group" aria-label="Estado de las llamadas">' + botones + '</div>' +
@@ -231,7 +231,7 @@ function _cenPintarBanner() {
       '<div><dt>Calificó mal</dt><dd>' + _cenEsc(cenFallasTexto(ll.fallas)) + '</dd></div></dl>' +
       (_cen.asesorEncontrado ? '' : '<p class="cen-nota">El agente de Wolkvox no coincide con un asesor de la plataforma: elígelo en la lista.</p>') +
       '<p class="cen-nota">Nadie más puede abrirla mientras la tengas abierta. Busca la grabación en Wolkvox, califica y guarda.</p></div>' +
-    '<button type="button" class="btn-cancel" onclick="cenCancelar()">Cancelar</button>';
+    '<button type="button" class="btn-cancel" data-onclick="cenCancelar()">Cancelar</button>';
 }
 
 function _cenIniciarRenovacion(ms) {
