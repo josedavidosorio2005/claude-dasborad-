@@ -36,7 +36,7 @@
 # Por defecto, mirror.gcr.io: ECR Public no entregaba node:24.24.0-bookworm el
 # 14/12 (CI y deploy prueban los 3 registros y usan el primero que responde).
 ARG NODE_REGISTRY=mirror.gcr.io/library
-FROM ${NODE_REGISTRY}/node:24.24.0-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS deps
+FROM ${NODE_REGISTRY}/node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f AS deps
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 # Despues se quitan las fuentes de SQLite (deps/, src/) y los binarios de las otras
@@ -51,7 +51,7 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force \
   && node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get()"
 
 # ── Etapa 2: runtime ────────────────────────────────────────
-FROM ${NODE_REGISTRY}/node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM ${NODE_REGISTRY}/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 ENV NODE_ENV=production
 # Revision D16 (14/12/2026): la imagen final no trae npm, npx, corepack ni yarn
 # (la app arranca con `node`, y los workflows corren `node scripts/...`), ni

@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.391.1 — 21/12/2026
+
+- **Seguridad:** actualización del sistema base del servidor. No cambia nada a la vista.
+
 ## 1.391.0 — 21/12/2026
 
 - **Infondo y Clínica Bivett:** el administrador ya puede traer desde Wolkvox las llamadas de julio a noviembre de 2026, solo en los meses que
