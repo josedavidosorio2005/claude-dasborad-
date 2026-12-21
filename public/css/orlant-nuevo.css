@@ -327,7 +327,8 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-si-aprox{font-weight:500;color:var(--c-text-muted);}
 /* STA (21/12/2026) */
 .on-filtros--sta{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;}
-@media (max-width:1400px){.on-filtros--sta{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:1400px){.on-filtros--sta{grid-template-columns:repeat(3,minmax(0,1fr));}.on-filtros--sta>:last-child{grid-column:1 / -1;align-items:flex-start;}}
+.on-agd>.on-leyenda{margin:0 0 14px;}
 @media (max-width:700px){.on-filtros--sta{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-kpis.on-sta-kpis{grid-template-columns:repeat(5,minmax(0,1fr));}
 @media (max-width:1100px){.on-kpis.on-sta-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}

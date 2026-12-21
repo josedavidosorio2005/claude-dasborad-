@@ -333,7 +333,10 @@ test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta,
 const L = require('../../public/js/orlant-nuevo-logic.js');
 const SV = require('../../public/js/orlant-nuevo-svg.js');
 Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP, onOrdenSkills: L.onOrdenSkills, onOrdenColas: L.onOrdenColas, svPonerAncho: SV.svPonerAncho });
+const STA = require('../../public/js/orlant-nuevo-sta.js');
+Object.assign(global, STA, require('../../public/js/orlant-nuevo-sta-logic.js'));
 const ONJ = require('../../public/js/orlant-nuevo.js');
+Object.assign(global, { _on: ONJ._on, _onEsc: (s) => String(s) });
 
 function montar() {
   const els = {};
@@ -444,7 +447,7 @@ test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (
   ONJ._on.seccion = 'sta';
   ONJ._on.sta.hay = true; // de la apertura anterior
   const fin = ONJ.onCargar();
-  assert.match(host.html, /<div class="on-sta" id="on-sta"><\/div>/);
+  assert.match(host.html, /Cargando la base STA…/);
   responder(R_STA, { hay: false });
   await vuelta();
   assert.equal(ONJ._on.seccion, 'inbound');

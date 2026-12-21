@@ -22,9 +22,9 @@ var ON_SECCIONES = [
   { key: 'outbound', label: 'Tráfico Outbound', ico: '📤' },
   { key: 'agendas', label: 'Agendas', ico: '📅' },
   { key: 'calidad', label: 'Calidad', ico: '✅' },
-  // 11/12 (Edwin): el dashboard STA que el cliente ve en el ORLANT de siempre (pestaña «Gestión de la base STA»): la
-  // misma app de Edwin (staMontarCliente, vista «cliente»), con los mismos datos, permisos y fórmulas. Como allá, solo
-  // aparece si /orlant/sta/hay dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
+  // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
+  // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
+  // dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
   { key: 'sta', label: 'STA', ico: '📋' },
   // 14/12 (reunión con Edwin): «Equidad profesionales», la misma vista de la pestaña del ORLANT de siempre (eqCrearApp,
   // orlant-equidad-app.js), con los mismos datos y permisos. Como STA, solo aparece si /orlant/equidad/hay dice que hay
@@ -52,10 +52,9 @@ var _on = {
   agd: { mes: null, meses: [], cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
   // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
   cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
-  // STA (11/12): hay = respuesta de /orlant/sta/hay; el = la app montada (se monta una vez por apertura y se vuelve a
-  // enganchar en cada pintada: el tablero rehace su HTML con cada filtro y la app de Edwin vive en un Shadow DOM).
+  // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
   sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
-  // Equidad (14/12): igual que STA. hay = respuesta de /orlant/equidad/hay; el = la app montada (Shadow DOM propio).
+  // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
   eq: { hay: null, el: null, error: false },
   // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
   menuPlegado: false,

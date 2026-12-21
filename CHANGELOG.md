@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.386.0 — 21/12/2026
+
+- **ORLANT › STA** (pedido de Edwin y Jairo): ahora tiene el mismo diseño del resto del tablero: filtros, tarjetas y gráficas
+  iguales a las de Tráfico Inbound y Agendas. Las cifras no cambian.
+  - En «Codificación», al tocar una (por ejemplo «Sin agenda») se abren sus servicios con la cantidad de cada uno, sin
+    descargar la base.
+  - Gestionados, Agendas y Efectividad se ven por día o por mes al tocar su tarjeta.
+
 ## 1.385.1 — 21/12/2026
 
 - **Gestión STA, Equidad profesionales y SURA Televentas:** los desplegables y las fechas vuelven a filtrar al cambiarlos
