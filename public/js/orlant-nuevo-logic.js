@@ -432,9 +432,12 @@ function onMotivos(mot, f, skills, top) {
 //   i      llamadas que ingresaron (Flujo);
 //   info   volumen informativo atendido por asesor: conteo de los códigos que empiezan por INFORMACION (CDR);
 //   transf tasa de transferencia, APROXIMADA (tipificación del asesor): TRANSFERENCIA_AGENTE ÷ tipificadas (CDR);
-//   ab     abandono en IVR (Jhojan, 21/12/2026): hungup ÷ llamadas que entraron al IVR. No cuentan como abandono «Conocer sede»
-//          (el IVR dice la sede y cuelga) ni la opción de 3P «Agendar citas por WhatsApp» (el IVR envía el mensaje y cuelga);
-//   ok     enrutamiento correcto: pasaron a un skill (con dn_transfer) ÷ llamadas que entraron al IVR, sin «Conocer sede»;
+//   ab     abandono en IVR (Jhojan, 21/12/2026): hungup ÷ llamadas que entraron al IVR, sin PULSE. No cuentan como abandono
+//          «Conocer sede» (el IVR dice la sede y cuelga) ni la opción de 3P «Agendar citas por WhatsApp» (el IVR envía el mensaje
+//          y cuelga): terminaron bien, y por eso siguen en el denominador. PULSE no se sabe cómo terminó (no alcanzó a elegir, o el
+//          reporte no muestra la opción): queda fuera del numerador y del denominador, para no contarla como llamada sin abandono;
+//   ok     enrutamiento correcto: pasaron a un skill (con dn_transfer) ÷ llamadas que entraron al IVR, sin «Conocer sede» ni la
+//          opción de WhatsApp de 3P, que a propósito nunca pasan a un asesor (Jhojan, 21/12/2026);
 //   ivr    llamadas que pasan por el IVR.
 // El IVR (diagram_1, solo conteos) no trae la línea: `ivr` usa el total del día (`ivr` = [[día, total, OK, hungup]]) con todas las
 // líneas, y con una línea elegida, las opciones del menú que la nombran. `ab` y `ok` salen siempre de las opciones (`ivrOp` =
@@ -444,8 +447,8 @@ var ON_SI = {
   i: { t: 'Número de llamadas', tipo: 'n', num: 'Llamadas' },
   info: { t: 'Volumen informativo atendido por asesor', tipo: 'n', num: 'Informativas', den: 'Tipificadas' },
   transf: { t: 'Tasa de transferencia', tipo: 'p', num: 'Transferidas', den: 'Tipificadas' },
-  ab: { t: 'Abandono en IVR', tipo: 'p', num: 'Colgaron en el IVR', den: 'Entraron al IVR', ivr: true },
-  ok: { t: 'Enrutamiento correcto', tipo: 'p', num: 'Pasaron a un skill', den: 'Entraron al IVR', ivr: true },
+  ab: { t: 'Abandono en IVR', tipo: 'p', num: 'Colgaron en el IVR', den: 'Entraron al IVR (sin PULSE)', ivr: true },
+  ok: { t: 'Enrutamiento correcto', tipo: 'p', num: 'Pasaron a un skill', den: 'Entraron al IVR (sin sede ni WhatsApp)', ivr: true },
   ivr: { t: 'Llamadas que pasan por el IVR', tipo: 'n', num: 'Llamadas en el IVR', ivr: true },
 };
 // Línea de una opción del menú: el menú por el que entró la llamada. «OPC-3-GENERAL-3P-…» es la opción 3 del menú General.
@@ -457,6 +460,8 @@ function onLineaDeOpcion(op) {
 // Opciones que terminan en el IVR a propósito (Jhojan, 21/12/2026): «Conocer sede» (en 3P y en General) y, en 3P, WhatsApp.
 function onOpcionSede(op) { return /\bSEDES?\b/.test(_onNorm(op)); }
 function onOpcionWhatsapp3P(op) { return onLineaDeOpcion(op) === '3P' && _onNorm(op).indexOf('WHATSAPP') !== -1; }
+// «PULSE»: el cliente no alcanzó a elegir, o esa parte del IVR no muestra la opción en el reporte (Jhojan, 21/12/2026).
+function onOpcionPulse(op) { return _onNorm(op) === 'PULSE'; }
 // «OPC-1-SUBMENUGENERAL-AUDIFONOS» -> «AUDIFONOS»: sin los prefijos del menú (el nombre completo va aparte).
 function onNombreOpcion(op) {
   var s = String(op == null ? '' : op).trim();
@@ -474,11 +479,12 @@ function onSiFilas(key, datos, f, todas) {
   if (todas && key === 'ivr') return (datos.ivr || []).filter(function (x) { return onFechaOk(x[0], f); }).map(function (x) { return { d: x[0], g: null, num: Number(x[1]) || 0, den: Number(x[1]) || 0 }; });
   var col = key === 'ok' ? 5 : key === 'ab' ? 4 : 2; // con dn_transfer, hungup, llamadas
   var lin = f.lineas.map(onLineaDeSkill);
+  var enIvr = function (op) { return onOpcionSede(op) || onOpcionWhatsapp3P(op); }; // terminan en el IVR a propósito
   return (datos.ivrOp || []).filter(function (x) {
     var l = onLineaDeOpcion(x[1]);
-    return (todas || (l && lin.indexOf(l) !== -1)) && x[col] != null && onFechaOk(x[0], f) && !(key === 'ok' && onOpcionSede(x[1]));
+    return (todas || (l && lin.indexOf(l) !== -1)) && x[col] != null && onFechaOk(x[0], f) && !(key === 'ok' && enIvr(x[1])) && !(key === 'ab' && onOpcionPulse(x[1]));
   }).map(function (x) {
-    var no = key === 'ab' && (onOpcionSede(x[1]) || onOpcionWhatsapp3P(x[1]));
+    var no = key === 'ab' && enIvr(x[1]);
     return { d: x[0], g: todas ? null : onLineaDeOpcion(x[1]), num: no ? 0 : Number(x[col]) || 0, den: Number(x[2]) || 0 };
   });
 }
@@ -717,6 +723,6 @@ if (typeof module !== 'undefined' && module.exports) {
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
-    ON_SI: ON_SI, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, onLineaDeOpcion: onLineaDeOpcion, onOpcionSede: onOpcionSede, onOpcionWhatsapp3P: onOpcionWhatsapp3P, onNombreOpcion: onNombreOpcion, onSiSerie: onSiSerie, onSiPorLinea: onSiPorLinea, onSiOpciones: onSiOpciones, // 21/12/2026
+    ON_SI: ON_SI, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, onLineaDeOpcion: onLineaDeOpcion, onOpcionSede: onOpcionSede, onOpcionPulse: onOpcionPulse, onOpcionWhatsapp3P: onOpcionWhatsapp3P, onNombreOpcion: onNombreOpcion, onSiSerie: onSiSerie, onSiPorLinea: onSiPorLinea, onSiOpciones: onSiOpciones, // 21/12/2026
   };
 }

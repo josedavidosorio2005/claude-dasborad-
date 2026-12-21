@@ -1170,7 +1170,8 @@ function onServicioKpis() {
 // La gráfica de la tarjeta elegida: la misma línea de tiempo de los indicadores de Tráfico Inbound.
 var ON_SI_SUB = {
   i: 'Recibidas en las líneas elegidas (Flujo)', info: 'Tipificadas con un código INFORMACION… (CDR)', transf: 'Transferidas ÷ llamadas de entrada tipificadas · aproximada, según la tipificación del asesor',
-  ab: 'Colgaron en el IVR ÷ llamadas que entraron al IVR · no cuentan «Conocer sede» ni, en 3P, «Agendar citas por WhatsApp»', ok: 'Pasaron a un skill ÷ llamadas que entraron al IVR, sin «Conocer sede»', ivr: 'Detalle del IVR de Wolkvox',
+  ab: 'Colgaron en el IVR ÷ llamadas que entraron al IVR, sin PULSE · colgar en «Conocer sede» o, en 3P, en «Agendar citas por WhatsApp» no es abandono',
+  ok: 'Pasaron a un skill ÷ llamadas que entraron al IVR, sin «Conocer sede» ni, en 3P, «Agendar citas por WhatsApp»', ivr: 'Detalle del IVR de Wolkvox',
 };
 function onServicioGraficaHtml() {
   var d = _on.datos, f = _on.f, k = _on.si.met, X = ON_SI[k], todas = _onSiTodas(), lbl = _on.mes ? _onEtqMes : _onEtqDia;
@@ -1214,7 +1215,7 @@ function onServicioMenuHtml() {
 function onServicioHtml() {
   return onFiltrosHtml() + onRapidosHtml() + onServicioKpis() + onServicioGraficaHtml() + onServicioMenuHtml() +
     '<p class="on-nota">La tasa de transferencia es aproximada, según la tipificación del asesor (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ llamadas de entrada tipificadas). ' +
-    'El IVR se guarda desde el 01/12/2026. Con una línea elegida, cuenta las opciones del menú de esa línea: quien cuelga sin elegir una opción solo cuenta en «Todas».</p>';
+    'El IVR se guarda desde el 01/12/2026. Con una línea elegida, cuenta las opciones del menú de esa línea: las que no dicen la línea, como «PULSE», solo cuentan en «Todas». «PULSE» es quien no alcanzó a elegir, o una parte del IVR que no muestra la opción en el reporte: no se cuenta en el abandono.</p>';
 }
 
 // «Ver más» (la ventana «Más indicadores» del HTML), con los filtros aplicados arriba.

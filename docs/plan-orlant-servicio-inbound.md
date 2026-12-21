@@ -93,6 +93,13 @@ abandono. La opción de WhatsApp es `MENU-OPC-1-3P-AGENDAR CITAS POR WHATSAPP`; 
 - Abandono en IVR = hungup sin esas opciones ÷ llamadas al IVR.
 - Enrutamiento correcto = con `dn_transfer` ÷ llamadas al IVR, sin «Conocer sede».
 
+**Actualización 21/12/2026 (v1.391.3), dos dudas resueltas por Jhojan:** PULSE no es abandono (el cliente no alcanzó a elegir, o esa parte del
+IVR no muestra la opción en el reporte), y la opción de WhatsApp de 3P nunca pasa a un asesor, a propósito.
+- Abandono en IVR = hungup sin PULSE, sede ni WhatsApp de 3P ÷ llamadas al IVR **sin PULSE**. Sede y WhatsApp siguen en el denominador: se sabe
+  que terminaron bien. De PULSE no se sabe; dejarlo abajo lo contaría como llamada sin abandono y daría un total (5,5 %) menor que el de
+  cada línea (3P 6,6 % y General 7,5 %).
+- Enrutamiento correcto = con `dn_transfer` ÷ llamadas al IVR, sin «Conocer sede» ni la opción de WhatsApp de 3P.
+
 ## 5. Preguntas para Jhojan
 
 1. **Contención:** ¿cómo la definen? Por ejemplo: llamadas que terminan en el IVR sin pasar a una cola ÷ llamadas que
