@@ -47,6 +47,7 @@ var _on = {
   sal: { met: null, mes: false },
   rt: 'r3', sim: null, simClave: '', simError: null, simCargando: false,
   // agd.mes: null = automático (por mes cuando el año trae más de 62 días, para que la línea no quede apretada).
+  si: { met: 'i', porLinea: false }, // Servicio Inbound: la tarjeta abierta y si va por línea
   // agd.meses: los meses elegidos en el filtro de Agendas ([] = todo el año).
   agd: { mes: null, meses: [], cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
   // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
@@ -324,9 +325,9 @@ function onRender() {
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (_on.seccion === 'outbound') cuerpo = onCanalesHtml() + onSalidaHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
-  else if (_on.seccion === 'servicio') cuerpo = onCanalesHtml() + onServicioHtml();
+  else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : _on.seccion === 'servicio' ? 'Servicio inbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (sta) onStaEnganchar();
@@ -1129,57 +1130,80 @@ function onInboundHtml() {
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
 
-// ── «Servicio Inbound» (18/12/2026; definición de Jhojan del 18/12 con la tabla de Teleacción) ──
-// Mismo canal, líneas y fechas de Tráfico Inbound:
-//   - Número de llamadas (o chats): las recibidas del Flujo;
-//   - Volumen informativo atendido por asesor: CONTEO (CDR de llamadas o de WhatsApp, por separado);
-//   - Tasa de transferencia: APROXIMADA con la tipificación (falta el reporte «Agentes › 13» por API);
-//   - Abandono en IVR y Enrutamiento correcto: del IVR (diagram_1), solo llamadas y todas las líneas;
-//   - Llamadas mal enrutadas: «No disponible» (el asesor corrige en línea);
-//   - Contención en autoservicio y Recontacto en 24 h: «No aplica» (sin autoservicio ni agentes integrados);
-//   - Uso del menú por opción: solo llamadas (WhatsApp, después).
+// ── «Servicio Inbound» (definición de Jhojan, 18/12/2026; pedidos de Edwin, 21/12/2026) ──
+// Solo llamadas. Seis tarjetas; cada una abre su gráfica (por día o por mes, el total o por línea). Abre en «Número de
+// llamadas». Debajo, el uso del menú en %. Todo sale de los mismos filtros (onSiSerie, onSiPorLinea y onSiOpciones).
 var ON_SI_APROX = 'Aproximado · según la tipificación del asesor';
-function onServicioKpis(d, f, wa) {
-  var S = onServicioInbound(wa ? d.motw : d.mot, f, f.lineas), u = wa ? 'chats' : 'llamadas';
-  var A = onAgregar(onFiltrarFlujo(wa ? d.wpp : d.call, f));
-  var base = S.total ? ' de ' + onFmtN(S.total) + ' ' + u + ' de entrada tipificad' + (wa ? 'os' : 'as') : 'Sin contactos tipificados';
-  var I = wa ? null : onIvr(d.ivr, f), R = !wa && d.rec ? onRecontacto(d.rec, f) : null;
-  var sinIvr = wa ? 'Solo llamadas' : 'Sin datos del IVR para el periodo';
-  var items = [
-    { n: wa ? 'Número de chats' : 'Número de llamadas', v: onFmtN(A.i), s: wa ? 'Chats que ingresaron' : 'Llamadas que ingresaron', t: 'Recibidas en las líneas elegidas (Flujo)' },
-    { n: 'Volumen informativo atendido por asesor', v: S.total ? onFmtN(S.info) : '—', s: S.total ? (wa ? 'Chats' : 'Llamadas') + ' con códigos INFORMACION…' + base : base, t: 'Conteo de los códigos que empiezan por INFORMACION (CDR de ' + (wa ? 'WhatsApp' : 'llamadas') + ')', na: !S.total },
-    { n: 'Tasa de transferencia', aprox: true, v: onFmtP(S.pTransf), s: S.total ? onFmtN(S.transf) + base : base, t: ON_SI_APROX + ': ' + ON_SI_TRANSFERENCIA.join(', '), na: !S.total },
-    I ? { n: 'Abandono en IVR', v: onFmtP(I.pAbandono), s: onFmtN(I.colgadas) + ' colgaron en el IVR de ' + onFmtN(I.total) + ' que entraron', t: 'Hang up ÷ llamadas que entraron al IVR (detalle del IVR, todas las líneas)' }
-      : { n: 'Abandono en IVR', v: '—', s: sinIvr, t: 'Detalle del IVR (diagram_1)', na: true },
-    I ? { n: 'Enrutamiento correcto', v: onFmtP(I.pOk), s: onFmtN(I.ok) + ' pasaron a la cola de ' + onFmtN(I.total) + ' que entraron', t: 'OK ÷ llamadas que entraron al IVR (detalle del IVR, todas las líneas)' }
-      : { n: 'Enrutamiento correcto', v: '—', s: sinIvr, t: 'Detalle del IVR (diagram_1)', na: true },
-    { n: wa ? 'Chats mal enrutados' : 'Llamadas mal enrutadas', v: 'No disponible', s: 'No se puede medir: el asesor corrige en línea', t: 'Definición de Jhojan (18/12/2026)', na: true, largo: true },
-    { n: 'Contención en autoservicio', v: 'No aplica', s: 'Sin autoservicio: lo atiende el asesor', t: 'Definición de Jhojan (18/12/2026)', na: true },
-    R ? { n: 'Recontacto en 24 h', v: onFmtP(R.pct), s: onFmtN(R.recontactos) + ' de ' + onFmtN(R.llamadas) + ' llamadas de entrada', t: 'El mismo número volvió a llamar dentro de las 24 h (todas las líneas)' }
-      : { n: 'Recontacto en 24 h', v: 'No aplica', s: 'Sin agentes integrados: lo atiende el asesor', t: 'Definición de Jhojan (18/12/2026)', na: true },
-  ];
-  return '<div class="on-kpis on-si-kpis">' + items.map(function (x) {
-    return '<div class="on-card on-kpi' + (x.na ? ' on-kpi--na' : '') + '" title="' + _onEsc(x.t) + '"><span class="on-kpi-val' + (x.largo ? ' on-kpi-val--largo' : '') + '">' + _onEsc(x.v) + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) +
-      (x.aprox ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span></div>';
+function _onSiTodas() { return _on.f.lineas.length === _on.skills.length; }
+// Con solo Regímenes Especiales, el menú no se puede separar: ninguna opción la nombra.
+function _onSiSoloRegimen() { return _on.f.lineas.length > 0 && _on.f.lineas.every(function (s) { return onLineaDeSkill(s) === 'REGIMEN'; }); }
+// Por qué un indicador del IVR no tiene dato con los filtros elegidos.
+function _onSiSinIvr(key) {
+  if (_onSiTodas()) return 'Sin datos del IVR para el periodo';
+  if (!_on.f.lineas.length) return 'Elige al menos una línea';
+  if (_onSiSoloRegimen()) return 'El menú del IVR no separa Regímenes Especiales';
+  return key !== 'ivr' && onSiSerie('ivr', _on.datos, _on.f, {}).total ? 'Por línea se guarda desde el 21/12/2026' : 'Sin datos del IVR para la línea o el periodo';
+}
+function onServicioKpis() {
+  var d = _on.datos, f = _on.f, todas = _onSiTodas();
+  return '<div class="on-kpis on-si-kpis">' + Object.keys(ON_SI).map(function (k) {
+    var X = ON_SI[k], T = onSiSerie(k, d, f, { todas: todas }).total, na = !T || T.v == null, s;
+    if (na) s = X.ivr ? _onSiSinIvr(k) : k === 'i' ? 'Sin llamadas para la línea o el periodo' : 'Sin llamadas tipificadas para la línea o el periodo';
+    else s = k === 'i' ? 'Llamadas que ingresaron' : k === 'ivr' ? (todas ? 'Llamadas que entraron al menú' : 'Eligieron una opción de la línea') : k === 'info' ? 'De ' + onFmtN(T.den) + ' llamadas tipificadas'
+      : k === 'transf' ? onFmtN(T.num) + ' de ' + onFmtN(T.den) + ' tipificadas' : onFmtN(T.num) + (k === 'ab' ? ' colgaron de ' : ' pasaron a la cola de ') + onFmtN(T.den);
+    var sel = _on.si.met === k;
+    return '<button type="button" class="on-card on-kpi' + (na ? ' on-kpi--na' : '') + (sel ? ' sel' : '') + '" data-on-si="' + k + '" aria-pressed="' + sel + '" title="' + _onEsc((k === 'transf' ? ON_SI_APROX + ' · ' : '') + 'Ver ' + X.t + ' por día o por mes') + '">' +
+      '<span class="on-kpi-val">' + _onEsc(na ? '—' : X.tipo === 'n' ? onFmtN(T.num) : onFmtP(T.v)) + '</span><span class="on-kpi-lbl">' + _onEsc(X.t) + (k === 'transf' ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(s) + '</span></button>';
   }).join('') + '</div>';
 }
-// Uso del menú por opción (llamadas): COD option menu, la última opción elegida en el IVR.
-function onServicioMenuHtml(d, f, wa) {
-  var cab = '<div class="on-cardh"><h3>Uso del menú por opción</h3> <small>' + (wa ? 'WhatsApp: queda para después' : 'Última opción elegida en el IVR (COD option menu) · todas las líneas') + '</small></div>';
-  if (wa) return '';
-  var O = onIvrOpciones(d.ivrOp, f, 10);
-  if (!O.total) return '<div class="on-card on-card2">' + cab + '<p class="on-nota">Sin datos del IVR para el periodo elegido.</p></div>';
+// La gráfica de la tarjeta elegida: la misma línea de tiempo de los indicadores de Tráfico Inbound.
+var ON_SI_SUB = {
+  i: 'Recibidas en las líneas elegidas (Flujo)', info: 'Tipificadas con un código INFORMACION… (CDR)', transf: 'Transferidas ÷ llamadas de entrada tipificadas · aproximada, según la tipificación del asesor',
+  ab: 'Colgaron en el IVR ÷ llamadas que entraron al IVR', ok: 'Pasaron a la cola ÷ llamadas que entraron al IVR', ivr: 'Detalle del IVR de Wolkvox',
+};
+function onServicioGraficaHtml() {
+  var d = _on.datos, f = _on.f, k = _on.si.met, X = ON_SI[k], todas = _onSiTodas(), lbl = _on.mes ? _onEtqMes : _onEtqDia;
+  var L = onSiSerie(k, d, f, { todas: todas, porMes: _on.mes, porLinea: true }), varias = L.grupos.length > 1;
+  var S = varias && _on.si.porLinea ? L : onSiSerie(k, d, f, { todas: todas, porMes: _on.mes });
+  var hay = !!S.periodos.length && !!S.total;
+  var M = { kind: X.tipo, f: X.tipo === 'p' ? svPct : svNumero };
+  var cuerpo, ley = '';
+  if (!hay) cuerpo = _onVacio(X.ivr ? _onSiSinIvr(k) : 'Sin datos para la línea o el periodo elegido.');
+  else {
+    cuerpo = S.grupos.map(function (g, j) {
+      var solo = S.grupos.length === 1, ultimo = j === S.grupos.length - 1;
+      var una = g.clave === null && f.lineas.length === 1 ? f.lineas[0] : null; // el total de una sola línea lleva su nombre y su color
+      var nombre = una ? onNombreSkill(una) : g.nombre, color = g.clave || una ? onColorSkill(g.clave || una) : onSerie(0);
+      if (solo) ley = svLeyenda([{ t: nombre, c: color, forma: 'punto' }]);
+      return (solo ? '' : '<div class="on-mpanel">') + svPanel(M, S.periodos, g.valores.map(function (v) { return v ? v.v : null; }), color, nombre, {
+        H: solo ? 360 : ultimo ? 230 : 200, showX: ultimo, title: !solo, etq: lbl, summary: solo ? '' : 'Periodo: ' + (g.total && g.total.v != null ? M.f(g.total.v) : '—'),
+        tip: function (i) { var v = g.valores[i]; return !v || !X.den ? '' : '<br>' + (X.tipo === 'p' ? X.num + ': ' + onFmtN(v.num) + '<br>' : '') + X.den + ': ' + onFmtN(v.den); },
+      }) + (solo ? '' : '</div>');
+    }).join('');
+  }
+  var ctl = hay ? onPerSeg() + (varias ? onSeg('data-on-sivista', [['total', 'Total'], ['lineas', 'Por línea']], _on.si.porLinea ? 'lineas' : 'total', 'Vista', 'on-seg-v') : '') : '';
+  return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + _onEsc(X.t + ' ' + _onPerTxt()) + '</h3> <small>' + _onEsc(ON_SI_SUB[k]) + '</small>' + ctl + '</div>' + cuerpo + ley + '</div>';
+}
+// Uso del menú en %: por cuál línea entran (torta) y qué opción eligen (barras).
+function onServicioMenuHtml() {
+  var d = _on.datos, f = _on.f, todas = _onSiTodas();
+  var P = onSiPorLinea(d.call, f, _on.skills), O = onSiOpciones(d.ivrOp, f, todas);
+  var partes = P.filas.map(function (x) { return { name: x.nombre, n: x.n, pct: x.pct, c: onColorSkill(x.clave) }; }).concat(P.otras && P.filas.length ? [{ name: 'Otras líneas', n: P.otras, pct: P.pctOtras, otros: true }] : []);
+  var lineas = !partes.length ? _onVacio('Sin llamadas para la línea o el periodo elegido.')
+    : '<div class="on-si-torta">' + svTorta(partes, P.total, 'llamadas', _onTxtSobre, 'Uso del menú por línea') + '<div class="on-si-partes">' + partes.map(function (x, i) {
+      return '<div class="on-mot-row" data-on-pi="' + i + '"><i' + (x.otros ? ' class="on-mot-otros-c"' : ' style="background:' + x.c + '"') + '></i><span>' + _onEsc(x.name) + '</span><span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span></div>';
+    }).join('') + '</div></div>';
   var filas = O.filas.map(function (x) {
-    return '<tr><th scope="row">' + _onEsc(x.opcion) + '</th><td>' + onFmtN(x.n) + '</td><td>' + onFmtP(x.pct) + '</td></tr>';
-  }).join('');
-  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-si-menu" aria-label="Uso del menú por opción"><thead><tr><th scope="col">Opción</th><th scope="col">Llamadas</th><th scope="col">%</th></tr></thead><tbody>' +
-    filas + '</tbody><tfoot><tr><th scope="row">Total</th><td>' + onFmtN(O.total) + '</td><td>' + onFmtP(100) + '</td></tr></tfoot></table></div></div>';
+    return { label: x.nombre, full: x.opcion, n: x.n, c: x.linea ? onColorSkill(x.linea) : 'var(--c-text-muted)', tag: x.linea ? '<em class="on-ltag" style="--lc:' + _onTxtSerie(x.linea === '3P' ? 0 : x.linea === 'GENERAL' ? 1 : 3) + '">' + (x.linea === '3P' ? '3P' : x.linea === 'GENERAL' ? 'General' : 'Régimen') + '</em>' : '' };
+  });
+  var opciones = filas.length ? svHbars(filas, O.total, { fmtN: onFmtN, fmtP: onFmtP }) : _onVacio(todas || !O.total ? 'Sin datos del IVR para el periodo elegido.' : _onSiSinIvr('ivr'));
+  return '<div class="on-agd-grid on-si-menu"><div class="on-card on-card2"><div class="on-cardh"><h4>Uso del menú por línea</h4> <small>Por cuál línea ingresan · % de las ' + onFmtN(P.total) + ' llamadas del periodo</small></div>' + lineas + '</div>' +
+    '<div class="on-card on-card2"><div class="on-cardh"><h4>Uso del menú por opción</h4> <small>Última opción elegida · % de las ' + onFmtN(O.total) + ' llamadas que pasaron por el IVR</small></div><div class="on-scroll">' + opciones + '</div></div></div>';
 }
 function onServicioHtml() {
-  var d = _on.datos, f = _on.f, wa = _onWa();
-  return onFiltrosHtml() + (wa ? '' : onRapidosHtml()) + onServicioKpis(d, f, wa) + onServicioMenuHtml(d, f, wa) +
-    '<p class="on-nota">La tasa de transferencia es aproximada, según la tipificación del asesor (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ contactos de entrada tipificados). ' +
-    (wa ? 'El IVR y el uso del menú son solo de llamadas.' : 'El abandono, el enrutamiento y el menú salen del detalle del IVR de Wolkvox (todas las líneas).') + '</p>';
+  return onFiltrosHtml() + onRapidosHtml() + onServicioKpis() + onServicioGraficaHtml() + onServicioMenuHtml() +
+    '<p class="on-nota">La tasa de transferencia es aproximada, según la tipificación del asesor (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ llamadas de entrada tipificadas). ' +
+    'El IVR se guarda desde el 01/12/2026. Con una línea elegida, cuenta las opciones del menú de esa línea: quien cuelga sin elegir una opción solo cuenta en «Todas».</p>';
 }
 
 // «Ver más» (la ventana «Más indicadores» del HTML), con los filtros aplicados arriba.
@@ -1301,7 +1325,7 @@ function _onEventos(host) {
     if (ds.onSeccion) {
       onCerrarDesplegables();
       _on.seccion = ds.onSeccion;
-      if (_on.seccion === 'agendas' && _on.canal !== 'call') onCambiarCanal('call', true); // como el HTML: Agendas usa las líneas de llamadas
+      if ((_on.seccion === 'agendas' || _on.seccion === 'servicio') && _on.canal !== 'call') onCambiarCanal('call', true); // Agendas usa las líneas de llamadas (como el HTML) y Servicio es solo de llamadas
       else if ((_on.seccion === 'inbound' || _on.seccion === 'outbound' || _on.seccion === 'servicio') && _on.datos) { // el año elegido en Agendas puede no tener Flujo
         _onAnioValido();
       }
@@ -1328,6 +1352,12 @@ function _onEventos(host) {
       var g = host.querySelector('.on-chart-card'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'nearest' });
       return;
     }
+    if (ds.onSi) { // Servicio Inbound: la tarjeta abre su gráfica (siempre hay una abierta)
+      _on.si.met = ds.onSi; onRender(); _onFocoDe(_onSel('data-on-si', ds.onSi));
+      var gs = host.querySelector('.on-chart-card'); if (gs && gs.scrollIntoView) gs.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (ds.onSivista) { _on.si.porLinea = ds.onSivista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-sivista', ds.onSivista)); return; }
     if (ds.onUnidad) { _on.unidad = ds.onUnidad; onRender(); _onFocoDe(_onSel('data-on-unidad', ds.onUnidad)); return; }
     if (ds.onVista) { if (_on.metrica === 'rt') _on.rtPorLinea = ds.onVista === 'lineas'; else _on.porLinea = ds.onVista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-vista', ds.onVista)); return; }
     if (ds.onMotsub) { _on.motSub = ds.onMotsub; onRender(); _onFocoDe(_onSel('data-on-motsub', ds.onMotsub)); return; }
@@ -1356,7 +1386,7 @@ function _onEventos(host) {
       case 'agd-limpiar': _on.agd.meses = []; _on.agd.mes = null; onRender(); _onFocoDe('[data-on-accion="agd-limpiar"]'); break;
       case 'sim-reintentar': _on.simClave = ''; onRender(); break;
       // Como el HTML: Limpiar vuelve a todas las líneas, al periodo inicial (el último mes) y al flujo.
-      case 'limpiar': _on.metrica = null; _on.sal.met = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
+      case 'limpiar': _on.metrica = null; _on.si.met = 'i'; _on.si.porLinea = false; _on.sal.met = null; _on.unidad = 'p'; _on.porLinea = true; _on.motSub = 'all';
         _onCambiarFiltro(function (f) { f.lineas = _on.skills.slice(); f.dia = ''; f.desde = ''; f.hasta = ''; f.anio = onAnios().pop() || f.anio; f.meses = _onMesPorDefecto(); }); _onFocoDe('[data-on-accion="limpiar"]'); break;
       case 'volver': _on.metrica = null; onRender(); _onFocoDe('[data-on-accion="vermas"]'); break;
       case 'vermas': { var d = document.getElementById('on-vermas-dlg'); if (d && d.showModal) d.showModal(); break; }
@@ -1426,5 +1456,5 @@ function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onStaHtml: onStaHtml, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
-    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
+    _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }

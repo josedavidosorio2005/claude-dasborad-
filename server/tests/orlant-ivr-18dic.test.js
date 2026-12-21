@@ -11,9 +11,6 @@ const D = require('../wolkvox-destinos');
 const M = require('../wolkvox-modulos');
 const IVR = require('../wolkvox-ivr');
 const ONS = require('../orlant-nuevo');
-const L = require('../../public/js/orlant-nuevo-logic.js');
-Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP, onFmtN: L.onFmtN, onIvrOpciones: L.onIvrOpciones });
-const ON = require('../../public/js/orlant-nuevo.js');
 
 const ENV = { NODE_ENV: 'test', WOLKVOX_ORLANT_TOKEN: 'TOKEN-FALSO-IVR18-no-es-real', WOLKVOX_ORLANT_SERVIDOR: 'servidorfalsoivr18', WOLKVOX_ORLANT_AUTO_ACTIVO: '1', WOLKVOX_ORLANT_AUTO_MODULOS: 'ivr' };
 const ok = (c) => Promise.resolve({ status: 200, json: () => Promise.resolve(c) });
@@ -66,7 +63,7 @@ async function correr(extra, f) {
 test('resumen de un día: total, OK, hang up y opción del menú; un número o un correo no se guarda como opción', () => {
   const r = IVR.resumirDia(diaFalso('2026-11-03'));
   assert.deepEqual([r.total, r.ok, r.colgadas, r.otros], [8, 5, 2, 1]);
-  assert.deepEqual(r.opciones, [['1', 3], [IVR.OTRO_VALOR, 2], ['(sin opción)', 1], ['2', 1], ['3', 1]]);
+  assert.deepEqual(r.opciones, [['1', 3, 2, 1], [IVR.OTRO_VALOR, 2, 2, 0], ['(sin opción)', 1, 0, 1], ['2', 1, 1, 0], ['3', 1, 0, 0]]);
   assert.equal(IVR.tipoResultado(' hang-up '), 'colgada');
   assert.equal(IVR.tipoResultado('OK'), 'ok');
   assert.deepEqual(IVR.resumirDia([]), { total: 0, ok: 0, colgadas: 0, otros: 0, opciones: [] });
@@ -75,7 +72,7 @@ test('resumen de un día: total, OK, hang up y opción del menú; un número o u
   const muchas = Array.from({ length: 80 }, (_, i) => ({ result: 'OK', cod_opc_menu: 'OPC' + i }));
   const m = IVR.resumirDia(muchas);
   assert.equal(m.opciones.length, IVR.MAX_OPCIONES_DIA);
-  assert.deepEqual(m.opciones[m.opciones.length - 1], [IVR.OTRAS, 80 - IVR.MAX_OPCIONES_DIA + 1]);
+  assert.deepEqual(m.opciones[m.opciones.length - 1], [IVR.OTRAS, ...Array(2).fill(80 - IVR.MAX_OPCIONES_DIA + 1), 0]);
 });
 
 test('solo el ORLANT real tiene el módulo ivr (autorización escrita); ni MOBILIZE, ni Aurora, ni HLM, ni las réplicas', () => {
@@ -98,7 +95,7 @@ test('«Ejecutar ahora» de una tanda: 1 diagram_1 por día, 5 s entre consultas
   assert.equal(db.prepare("SELECT llamadas FROM wolkvox_ivr_opcion WHERE campana = 'ORLANT' AND fecha = '2026-11-03' AND opcion = '1'").get().llamadas, 3);
   assert.ok(r.detalle.includes('IVR de 3 de 3 días, 24 entradas (OK 15, hang up 6, otro resultado 3); solo conteos'), r.detalle);
   assert.deepEqual(db.prepare('SELECT name FROM pragma_table_info(?)').all('wolkvox_ivr_diario').map((c) => c.name), ['campana', 'fecha', 'total', 'ok', 'colgadas', 'actualizadoEn']);
-  assert.deepEqual(db.prepare('SELECT name FROM pragma_table_info(?)').all('wolkvox_ivr_opcion').map((c) => c.name), ['campana', 'fecha', 'opcion', 'llamadas']);
+  assert.deepEqual(db.prepare('SELECT name FROM pragma_table_info(?)').all('wolkvox_ivr_opcion').map((c) => c.name), ['campana', 'fecha', 'opcion', 'llamadas', 'ok', 'colgadas']);
   assert.deepEqual(buscarEnLaBase(SENSIBLES), [], 'ni teléfonos, ni customer_id, ni conn_id, ni lo que marcó la persona');
   const textos = eventos.concat(consola, [r.detalle]).join('\n');
   for (const a of SENSIBLES) assert.ok(!textos.includes(a), 'nada sensible en el Historial, la consola ni el resumen');
@@ -141,24 +138,30 @@ test('al primer 403 se para: no escribe nada y no sigue con los demás días', a
   assert.equal(db.prepare("SELECT COUNT(*) n FROM wolkvox_ivr_diario WHERE campana = 'ORLANT'").get().n, 0);
 });
 
-test('tablero: datos trae los conteos del IVR; abandono = hang up ÷ total, enrutamiento = OK ÷ total; menú por opción', () => {
+test('por opción: OK y hang up de la misma respuesta; lo guardado antes del 21/12 queda sin dato (null), nunca en 0', () => {
   limpiar();
   IVR.guardarDia(db, 'ORLANT', '2026-12-01', IVR.resumirDia(diaFalso('2026-12-01')));
+  // Un día como los de antes: la opción sin OK ni hang up.
   IVR.guardarDia(db, 'ORLANT', '2026-12-02', { total: 12, ok: 9, colgadas: 3, otros: 0, opciones: [['1', 7], ['2', 5]] });
   const d = ONS.datos(db, null, 'ORLANT');
   assert.deepEqual(d.ivr, [['2026-12-01', 8, 5, 2], ['2026-12-02', 12, 9, 3]]);
-  assert.ok(d.ivrOp.some((x) => x[0] === '2026-12-02' && x[1] === '1' && x[2] === 7));
-  const f = { lineas: [], anio: '2026', meses: ['2026-12'], dia: '', desde: '', hasta: '' };
-  const I = L.onIvr(d.ivr, f);
-  assert.deepEqual([I.total, I.ok, I.colgadas, I.pAbandono, I.pOk], [20, 14, 5, 25, 70]);
-  assert.equal(L.onIvr(d.ivr, Object.assign({}, f, { meses: ['2026-11'] })), null);
-  const O = L.onIvrOpciones(d.ivrOp, f, 2);
-  assert.equal(O.total, 20);
-  assert.deepEqual(O.filas.map((x) => [x.opcion, x.n]), [['1', 10], ['2', 6], ['Otras (3 opciones)', 4]]);
-  const html = ON.onServicioMenuHtml(d, f, false);
-  assert.match(html, /<h3>Uso del menú por opción<\/h3>/);
-  assert.match(html, /<th scope="row">1<\/th><td>10<\/td><td>50,0 %<\/td>/);
-  assert.equal(ON.onServicioMenuHtml(d, f, true), '', 'WhatsApp: para después');
-  assert.match(ON.onServicioMenuHtml({ ivrOp: [] }, f, false), /Sin datos del IVR/);
+  assert.deepEqual(d.ivrOp.find((x) => x[0] === '2026-12-01' && x[1] === '1'), ['2026-12-01', '1', 3, 2, 1]);
+  assert.deepEqual(d.ivrOp.find((x) => x[0] === '2026-12-02' && x[1] === '1'), ['2026-12-02', '1', 7, null, null]);
+  // La suma por opción es el total del día.
+  const uno = d.ivrOp.filter((x) => x[0] === '2026-12-01');
+  assert.deepEqual([2, 3, 4].map((i) => uno.reduce((t, x) => t + x[i], 0)), [8, 5, 2]);
+  // El respaldo del día reemplazado lleva los mismos conteos.
+  IVR.guardarDia(db, 'ORLANT', '2026-12-01', IVR.resumirDia(diaFalso('2026-12-01')));
+  const resp = JSON.parse(db.prepare("SELECT datos FROM wolkvox_ivr_respaldo WHERE campana = 'ORLANT' AND fecha = '2026-12-01'").get().datos);
+  assert.deepEqual(resp.opciones.find((x) => x[0] === '1'), ['1', 3, 2, 1]);
   limpiar();
+});
+
+test('una base con la tabla de antes gana las dos columnas sin perder nada (se puede repetir)', () => {
+  const vieja = new (require('better-sqlite3'))(':memory:');
+  vieja.exec("CREATE TABLE wolkvox_ivr_opcion (campana TEXT NOT NULL, fecha TEXT NOT NULL, opcion TEXT NOT NULL, llamadas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (campana, fecha, opcion))");
+  vieja.exec("INSERT INTO wolkvox_ivr_opcion VALUES ('ORLANT', '2026-12-01', 'PULSE', 9)");
+  IVR.crearTablas(vieja); IVR.crearTablas(vieja);
+  assert.deepEqual(IVR.datosTablero(vieja, 'ORLANT').opciones, [['2026-12-01', 'PULSE', 9, null, null]]);
+  vieja.close();
 });

@@ -387,61 +387,95 @@ function onMotivos(mot, f, skills, top) {
   return { total: total, porciones: porciones };
 }
 
-// ── «Servicio Inbound» (pedido del usuario, 18/12/2026; definición de Jhojan, 18/12; docs/plan-orlant-servicio-inbound.md) ──
-// Sobre los contactos de entrada tipificados del CDR (mot o motw), con los filtros de línea y fecha:
-//   - volumen informativo atendido por asesor: CONTEO de los códigos que empiezan por INFORMACION;
-//   - tasa de transferencia (APROXIMADA, la tipificación del asesor): TRANSFERENCIA_AGENTE ÷ tipificados.
-// «Llamadas mal enrutadas» no se puede medir (el asesor corrige en línea): «No disponible».
+// ── «Servicio Inbound» (definición de Jhojan, 18/12/2026; pedidos de Edwin, 21/12/2026; docs/plan-orlant-servicio-inbound.md) ──
+// Solo llamadas. Cada tarjeta y su gráfica salen de la MISMA serie (onSiSerie), así que siempre dicen lo mismo y responden a
+// los mismos filtros (línea y fechas):
+//   i      llamadas que ingresaron (Flujo);
+//   info   volumen informativo atendido por asesor: conteo de los códigos que empiezan por INFORMACION (CDR);
+//   transf tasa de transferencia, APROXIMADA (tipificación del asesor): TRANSFERENCIA_AGENTE ÷ tipificadas (CDR);
+//   ab     abandono en IVR: hang up ÷ llamadas que entraron al IVR;
+//   ok     enrutamiento correcto: OK ÷ llamadas que entraron al IVR;
+//   ivr    llamadas que pasan por el IVR.
+// El IVR (diagram_1, solo conteos) no trae la línea: con todas las líneas se usa el total del día (`ivr` = [[día, total, OK,
+// hang up]]); con una línea elegida, las opciones del menú que la nombran (`ivrOp` = [[día, opción, n, OK, hang up]]). OK y hang
+// up por opción se guardan desde el 21/12/2026: los días de antes (null) no cuentan en `ab` ni `ok` por línea, nunca son 0.
 var ON_SI_TRANSFERENCIA = ['TRANSFERENCIA_AGENTE'];
-function onServicioInbound(mot, f, skills) {
-  var r = { total: 0, info: 0, transf: 0 };
-  onFiltrarCdr(mot, f, skills).forEach(function (m) {
-    var c = _onNorm(m[2]).replace(/ /g, '_'), n = Number(m[3]) || 0;
-    r.total += n;
-    if (c.indexOf('INFORMACION') === 0) r.info += n;
-    if (ON_SI_TRANSFERENCIA.indexOf(c) !== -1) r.transf += n;
-  });
-  r.pTransf = r.total ? r.transf / r.total * 100 : null;
-  return r;
+var ON_SI = {
+  i: { t: 'Número de llamadas', tipo: 'n', num: 'Llamadas' },
+  info: { t: 'Volumen informativo atendido por asesor', tipo: 'n', num: 'Informativas', den: 'Tipificadas' },
+  transf: { t: 'Tasa de transferencia', tipo: 'p', num: 'Transferidas', den: 'Tipificadas' },
+  ab: { t: 'Abandono en IVR', tipo: 'p', num: 'Colgaron en el IVR', den: 'Entraron al IVR', ivr: true },
+  ok: { t: 'Enrutamiento correcto', tipo: 'p', num: 'Pasaron a la cola', den: 'Entraron al IVR', ivr: true },
+  ivr: { t: 'Llamadas que pasan por el IVR', tipo: 'n', num: 'Llamadas en el IVR', ivr: true },
+};
+// Línea de una opción del menú: el menú por el que entró la llamada. «OPC-3-GENERAL-3P-…» es la opción 3 del menú General.
+// Ninguna opción nombra Regímenes Especiales. null: la opción no dice la línea (p. ej. «PULSE»).
+function onLineaDeOpcion(op) {
+  var n = _onNorm(op);
+  return n.indexOf('REGIMEN') !== -1 ? 'REGIMEN' : n.indexOf('GENERAL') !== -1 ? 'GENERAL' : n.indexOf('3P') !== -1 ? '3P' : null;
 }
-// IVR de llamadas (diagram_1, solo conteos por día; no va por línea): `ivr` = [[día, total, OK, hang up]].
-// Abandono en IVR = hang up ÷ total que entró al IVR; enrutamiento correcto = OK ÷ total que entró al IVR. null sin datos.
-function onIvr(ivr, f) {
-  var r = { total: 0, ok: 0, colgadas: 0, dias: 0 };
-  (ivr || []).forEach(function (x) {
-    if (!onFechaOk(x[0], f)) return;
-    r.total += Number(x[1]) || 0; r.ok += Number(x[2]) || 0; r.colgadas += Number(x[3]) || 0; r.dias++;
-  });
-  if (!r.total) return null;
-  r.pAbandono = r.colgadas / r.total * 100;
-  r.pOk = r.ok / r.total * 100;
-  return r;
+// «OPC-1-SUBMENUGENERAL-AUDIFONOS» -> «AUDIFONOS»: sin los prefijos del menú (el nombre completo va aparte).
+function onNombreOpcion(op) {
+  var s = String(op == null ? '' : op).trim();
+  return s.replace(/^(?:MENU-|OPC[-_]?\d+-|OPC_FINAL_|SUBMENU ?GENERAL-|GENERAL-|3P-)+/i, '').trim() || s;
 }
-// Uso del menú por opción (COD option menu, la última elegida): `ivrOp` = [[día, opción, llamadas]]. Las `top` primeras
-// y «Otras (n opciones)».
-function onIvrOpciones(ivrOp, f, top) {
-  top = top || 10;
-  var cnt = {};
-  (ivrOp || []).forEach(function (x) { if (onFechaOk(x[0], f)) cnt[x[1]] = (cnt[x[1]] || 0) + (Number(x[2]) || 0); });
-  var lista = Object.keys(cnt).map(function (k) { return { opcion: k, n: cnt[k] }; }).sort(function (a, b) { return b.n - a.n || a.opcion.localeCompare(b.opcion); });
-  var total = lista.reduce(function (t, x) { return t + x.n; }, 0);
-  var filas = lista.slice(0, top).map(function (x) { return { opcion: x.opcion, n: x.n, pct: total ? x.n / total * 100 : 0 }; });
-  var resto = lista.slice(top);
-  if (resto.length) { var nr = resto.reduce(function (t, x) { return t + x.n; }, 0); filas.push({ opcion: 'Otras (' + resto.length + ' opciones)', n: nr, pct: total ? nr / total * 100 : 0 }); }
+// Filas de un indicador con los filtros: [{ d, g (skill, o línea en el IVR), num, den }].
+function onSiFilas(key, datos, f, todas) {
+  if (key === 'i') return onFiltrarFlujo(datos.call, f).map(function (r) { return { d: r.d, g: r.s, num: r.i, den: null }; });
+  if (key === 'info' || key === 'transf') {
+    return onFiltrarCdr(datos.mot, f).map(function (m) {
+      var c = _onNorm(m[2]).replace(/ /g, '_'), n = Number(m[3]) || 0;
+      return { d: m[1], g: m[0], num: (key === 'info' ? c.indexOf('INFORMACION') === 0 : ON_SI_TRANSFERENCIA.indexOf(c) !== -1) ? n : 0, den: n };
+    });
+  }
+  var col = key === 'ok' ? 1 : key === 'ab' ? 2 : 0; // [n, OK, hang up]
+  if (todas) return (datos.ivr || []).filter(function (x) { return onFechaOk(x[0], f); }).map(function (x) { return { d: x[0], g: null, num: Number(x[1 + col]) || 0, den: Number(x[1]) || 0 }; });
+  var lin = f.lineas.map(onLineaDeSkill);
+  return (datos.ivrOp || []).filter(function (x) { var l = onLineaDeOpcion(x[1]); return l && lin.indexOf(l) !== -1 && x[2 + col] != null && onFechaOk(x[0], f); })
+    .map(function (x) { return { d: x[0], g: onLineaDeOpcion(x[1]), num: Number(x[2 + col]) || 0, den: Number(x[2]) || 0 }; });
+}
+function _onSiSuma(key, filas) {
+  if (!filas.length) return null;
+  var num = 0, den = 0;
+  filas.forEach(function (r) { num += r.num; den += r.den || 0; });
+  return { num: num, den: den, v: ON_SI[key].tipo === 'n' ? num : den ? num / den * 100 : null };
+}
+// Un indicador con los filtros. o = { todas (todas las líneas elegidas), porMes, porLinea }.
+// -> { total: { num, den, v } | null, periodos (días o meses), grupos: [{ clave, nombre, total, valores: [{ num, den, v } | null] }] }.
+function onSiSerie(key, datos, f, o) {
+  o = o || {};
+  var ivr = !!ON_SI[key].ivr, filas = onSiFilas(key, datos, f, !!o.todas && !(ivr && o.porLinea));
+  var per = function (d) { return o.porMes ? d.slice(0, 7) : d; };
+  var periodos = Object.keys(filas.reduce(function (x, r) { x[per(r.d)] = 1; return x; }, {})).sort();
+  var claves = !o.porLinea ? [null] : (ivr ? ['3P', 'GENERAL', 'REGIMEN'] : onOrdenSkills(f.lineas)).filter(function (k) { return filas.some(function (r) { return r.g === k; }); });
+  return {
+    total: _onSiSuma(key, filas), periodos: periodos,
+    grupos: claves.map(function (k) {
+      var G = k === null ? filas : filas.filter(function (r) { return r.g === k; });
+      return { clave: k, nombre: k === null ? 'Total' : ivr ? ON_LINEA_NOMBRE[k] : onNombreSkill(k), total: _onSiSuma(key, G),
+        valores: periodos.map(function (p) { return _onSiSuma(key, G.filter(function (r) { return per(r.d) === p; })); }) };
+    }),
+  };
+}
+// Uso del menú, por línea: cuántas llamadas ingresaron por cada línea (Flujo) y su % sobre TODAS las líneas en esas fechas.
+// `skills`: todas las líneas. Las no elegidas van juntas en `otras`.
+function onSiPorLinea(call, f, skills) {
+  var cnt = {}, total = 0;
+  onFiltrarFlujo(call, Object.assign({}, f, { lineas: skills })).forEach(function (r) { cnt[r.s] = (cnt[r.s] || 0) + r.i; total += r.i; });
+  var pct = function (n) { return total ? n / total * 100 : 0; };
+  var filas = onOrdenSkills(f.lineas.filter(function (s) { return cnt[s]; })).map(function (s) { return { clave: s, nombre: onNombreSkill(s), n: cnt[s], pct: pct(cnt[s]) }; });
+  var otras = total - filas.reduce(function (t, x) { return t + x.n; }, 0);
+  return { total: total, filas: filas, otras: otras, pctOtras: pct(otras) };
+}
+// Uso del menú, por opción (la última elegida): % sobre todas las llamadas que pasaron por el IVR en esas fechas. Con una línea
+// elegida, solo sus opciones; las que no dicen la línea salen con todas.
+function onSiOpciones(ivrOp, f, todas) {
+  var cnt = {}, total = 0, lin = f.lineas.map(onLineaDeSkill);
+  (ivrOp || []).forEach(function (x) { if (!onFechaOk(x[0], f)) return; var n = Number(x[2]) || 0; cnt[x[1]] = (cnt[x[1]] || 0) + n; total += n; });
+  var filas = Object.keys(cnt).map(function (k) { return { opcion: k, nombre: onNombreOpcion(k), linea: onLineaDeOpcion(k), n: cnt[k], pct: total ? cnt[k] / total * 100 : 0 }; })
+    .filter(function (x) { return todas || (x.linea && lin.indexOf(x.linea) !== -1); })
+    .sort(function (a, b) { return b.n - a.n || a.opcion.localeCompare(b.opcion); });
   return { total: total, filas: filas };
-}
-// Recontacto en 24 h (solo con la bandera del servidor: `rec` = [[día, llamadas, recontactos, ventana completa]]). No se
-// filtra por línea: el mismo número cuenta aunque vuelva por otra línea. null si no hay llamadas en las fechas elegidas.
-function onRecontacto(rec, f) {
-  var r = { llamadas: 0, recontactos: 0, dias: 0, incompletos: 0 };
-  (rec || []).forEach(function (x) {
-    if (!onFechaOk(x[0], f)) return;
-    r.llamadas += Number(x[1]) || 0; r.recontactos += Number(x[2]) || 0; r.dias++;
-    if (!x[3]) r.incompletos++;
-  });
-  if (!r.llamadas) return null;
-  r.pct = r.recontactos / r.llamadas * 100;
-  return r;
 }
 
 // Indicadores por día (para la gráfica que se abre al hacer clic en una tarjeta): un valor por día y grupo.
@@ -630,6 +664,6 @@ if (typeof module !== 'undefined' && module.exports) {
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
-    onServicioInbound: onServicioInbound, onRecontacto: onRecontacto, onIvr: onIvr, onIvrOpciones: onIvrOpciones, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, // 18/12/2026
+    ON_SI: ON_SI, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, onLineaDeOpcion: onLineaDeOpcion, onNombreOpcion: onNombreOpcion, onSiSerie: onSiSerie, onSiPorLinea: onSiPorLinea, onSiOpciones: onSiOpciones, // 21/12/2026
   };
 }

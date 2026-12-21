@@ -321,11 +321,14 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-mini-kpis span{color:var(--c-text-muted);font-size:var(--fs-small);}
 .on-kpis.on-cal-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
 /* «Servicio Inbound» (18/12/2026): 5 tarjetas sin botón «Ver más»; «(aprox.)» junto al nombre de los indicadores aproximados. */
-.on-kpis.on-si-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
+.on-kpis.on-si-kpis{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media (max-width:1500px){.on-kpis.on-si-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px){.on-kpis.on-si-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-si-aprox{font-weight:500;color:var(--c-text-muted);}
-.on-si-menu th[scope="row"]{text-align:left;font-weight:600;}
-.on-si-menu tfoot th,.on-si-menu tfoot td{font-weight:700;border-bottom:0;}
-.on-tabla.on-si-menu td{text-align:right;}
+.on-si-menu{margin-top:16px;}
+.on-si-torta{display:flex;flex-direction:column;align-items:center;gap:12px;}
+.on-si-torta .on-sv{max-width:270px;}
+.on-si-partes{display:flex;flex-direction:column;gap:4px;width:100%;max-width:440px;}
 .on-cal-kpis .on-kpi{position:relative;padding:15px 10px 13px 14px;border:1px solid var(--c-border);border-left:4px solid var(--acento);border-radius:16px;background:var(--c-surface);box-shadow:var(--on-sombra);box-sizing:border-box;}
 .on-cal-kpis .on-kpi--ok{border-color:color-mix(in srgb,var(--c-success) 55%,transparent);border-left-color:var(--c-success);}
 .on-cal-kpis .on-kpi--alerta{border-color:color-mix(in srgb,var(--c-warning) 55%,transparent);border-left-color:var(--c-warning);}

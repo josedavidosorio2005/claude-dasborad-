@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.385.0 — 21/12/2026
+
+- **ORLANT › Servicio Inbound** (pedidos de Edwin): ahora es con gráficas, como las demás pestañas.
+  - Quedan seis tarjetas: número de llamadas, volumen informativo, tasa de transferencia, abandono en IVR, enrutamiento
+    correcto y llamadas que pasan por el IVR. Al tocar una se abre su gráfica, por día o por mes, en total o por línea.
+  - El uso del menú sale en porcentaje: cuánto entra por 3P, por General y por Regímenes Especiales, y qué opción eligen.
+  - Todo cambia con los filtros de línea y de fecha, también el abandono y el enrutamiento. Por línea, estos dos tienen dato
+    desde el 21/12/2026.
+  - Se quitaron «Contención en autoservicio», «Recontacto en 24 h», «Llamadas mal enrutadas» y la parte de WhatsApp.
+
 ## 1.384.0 — 21/12/2026
 
 - **ORLANT › Agendas:** filtro por mes (pedido de Edwin), igual al de Tráfico Inbound. Cambia toda la sección: las cifras,

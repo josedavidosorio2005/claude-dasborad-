@@ -276,7 +276,8 @@ function svApiladas(pts, o) {
 }
 
 // ── Indicador por día o por mes (panel() del HTML): línea con área, número en cada punto y la meta ──
-// M = { kind: 'p'|'t'|'n', f: formato, goal }, o = { H, showX, title, summary, etq(d, largo) }.
+// M = { kind: 'p'|'t'|'n', f: formato, goal }, o = { H, showX, title, summary, etq(d, largo),
+// tip(j): líneas de más en el globo (html) }.
 function svPanel(M, ds, vals, color, name, o) {
   // Con título: debajo de él queda sitio para los números (a 100 % lo tapaban); en el celular, el resumen va en otra línea.
   var W = _svAncho, chico = W < SV_CHICO, dosLineas = !!(o.title && o.summary && chico);
@@ -318,7 +319,7 @@ function svPanel(M, ds, vals, color, name, o) {
     if (cada && j % cada === 0) g += _svVal(xOf(j), yOf(x) - 11, M.f(x), 12);
   });
   ds.forEach(function (d, j) {
-    g += _svTip(pad.l + bw * j, pad.t, bw, h, '<b>' + svEsc(o.etq(d, true)) + '</b><br><span style="color:' + color + '">●</span> ' + svEsc(name) + ': <b>' + svEsc(vals[j] == null ? '—' : M.f(vals[j])) + '</b>');
+    g += _svTip(pad.l + bw * j, pad.t, bw, h, '<b>' + svEsc(o.etq(d, true)) + '</b><br><span style="color:' + color + '">●</span> ' + svEsc(name) + ': <b>' + svEsc(vals[j] == null ? '—' : M.f(vals[j])) + '</b>' + (o.tip ? o.tip(j) : ''));
   });
   return _svSvg(W, H, g, name);
 }
