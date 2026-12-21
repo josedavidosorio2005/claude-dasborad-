@@ -289,7 +289,15 @@ function flujoConCargaManual(db, mes, archivoApi) {
 const BACKFILL = Object.freeze({
   orlant_real: Object.freeze({ '2026-07': Object.freeze(['flujo', 'cdr', 'no_conectadas', 'whatsapp_nivel', 'whatsapp', 'ocupacion', 'ocupacion_whatsapp']) }),
   aurora_real: Object.freeze({ '2026-07': Object.freeze(['flujo', 'cdr', 'whatsapp_nivel', 'whatsapp']) }),
+  infondo_real: _historico(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11']),
+  bivett_real: _historico(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11']),
 });
+// Infondo y Clínica Bivett (21/12/2026): su histórico, solo Flujo y CDR, mes por mes y solo si el mes está vacío.
+function _historico(meses) {
+  const o = {};
+  for (const m of meses) o[m] = Object.freeze(['flujo', 'cdr']);
+  return Object.freeze(o);
+}
 // Pestaña -> tablas donde se mira si la campaña ya tiene datos de ese mes (columna de fecha y filtro).
 const _T = (tabla, col, extra) => Object.freeze({ tabla, col: col || 'fecha', extra: extra || '' });
 const TABLAS_BACKFILL = Object.freeze({
