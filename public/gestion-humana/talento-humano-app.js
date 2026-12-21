@@ -202,7 +202,7 @@ function vPanel(){
     <div class="kpi k3"><div class="ico">⏳</div><div><small>En periodo de prueba</small><b>${prueba.length}</b><em>${prueba.filter(e=>days(t,pd(e.fFinPrueba))<=CFG.dias).length} vencen en ${CFG.dias} días o menos</em></div></div>
     <div class="kpi k4"><div class="ico">$</div><div><small>Nómina mensual activa</small><b class="money">${cop(nom)}</b><em>Salario promedio: ${cop(A.length?Math.round(nom/A.length):0)}</em></div></div>
     ${(()=>{const I=A.map(impDe),cab=I.filter(i=>i.cabeza&&i.cabeza!=='No').length,pri=I.filter(i=>i.primer==='Sí').length,dil=A.filter(impReal).length;
-      return `<div class="kpi k5 kclick" onclick="go('impacto')" title="Ver indicadores de impacto"><div class="ico">🌱</div><div><small>Indicadores de impacto</small><b>${cab} <span>/</span> ${pri}</b><em>cabeza de hogar / primer empleo</em><i class="kgo">Ver datos →</i></div></div>`})()}
+      return `<div class="kpi k5 kclick" data-onclick="go('impacto')" title="Ver indicadores de impacto"><div class="ico">🌱</div><div><small>Indicadores de impacto</small><b>${cab} <span>/</span> ${pri}</b><em>cabeza de hogar / primer empleo</em><i class="kgo">Ver datos →</i></div></div>`})()}
   </div>
   ${DB.length?`<div class="dash">
     <div class="card c2"><h3>Evolución de la planta · últimos 12 meses</h3>${combo(DB)}</div>
@@ -215,7 +215,7 @@ function vPanel(){
     <div class="card c2"><h3>Seguridad social</h3>${stack('EPS',count(A,e=>e.eps))}${stack('Fondo de pensión',count(A,e=>e.pension))}${stack('Caja de compensación',count(A,e=>e.ccf))}</div>
     <div class="card c4"><h3>Nómina mensual por cargo</h3>${cols(sumBy(A,e=>e.cargo),null,cop,'grad',1100)}</div>
   </div>`:`<div class="card empty" style="padding:50px">Aún no hay empleados registrados.<br><br>
-    <button class="btn pri" onclick="openEmp()">＋ Registrar el primero</button> &nbsp; <button class="btn" onclick="openImpX()">Importar desde Excel</button></div>`}`;
+    <button class="btn pri" data-onclick="openEmp()">＋ Registrar el primero</button> &nbsp; <button class="btn" data-onclick="openImpX()">Importar desde Excel</button></div>`}`;
 }
 
 /* ===================== INDICADORES DE IMPACTO ===================== */
@@ -244,10 +244,10 @@ function drawImp(errs={}){const ov=$('#ovImp'),e=emp(IMPF.empId);
   ov.querySelector('.mb').innerHTML=`<div class="imp-who"><b>${esc(e.nombre)}</b><span>${esc(e.tipoId||'')} ${esc(e.numId||'')} · ${esc(e.cargo||'')} · ${esc(e.centro||'')}</span></div>
    <p class="note" style="margin:10px 0 0">Hijos, cabeza de hogar y primer empleo vienen de la ficha y del Excel importado. Lo que cambie aquí manda sobre ellos.</p>
    ${IMP_Q.map(q=>`<div class="f ${errs[q.k]?'bad':''}" style="margin-top:14px"><label>${q.l} <i>*</i></label>
-     <div class="seg3" style="grid-template-columns:repeat(${q.o.length},1fr)">${q.o.map(o=>`<button type="button" class="${IMPF[q.k]===o?'on r0':''}" onclick="IMPF['${q.k}']=${JSON.stringify(o).replace(/"/g,'&quot;')};drawImp()">${esc(o)}</button>`).join('')}</div><div class="hint">${errs[q.k]||''}</div></div>
-     ${q.k==='hijos'&&IMPF.hijos==='Sí'?`<div class="f ${errs.numHijos?'bad':''}" style="margin-top:10px;max-width:260px"><label>¿Cuántos hijos? <i>*</i></label><input type="number" id="impN" min="1" max="20" value="${IMPF.numHijos||''}" oninput="IMPF.numHijos=this.value"><div class="hint">${errs.numHijos||''}</div></div>`:''}`).join('')}
+     <div class="seg3" style="grid-template-columns:repeat(${q.o.length},1fr)">${q.o.map(o=>`<button type="button" class="${IMPF[q.k]===o?'on r0':''}" data-onclick="thImpf('${q.k}',${JSON.stringify(o).replace(/"/g,'&quot;')})">${esc(o)}</button>`).join('')}</div><div class="hint">${errs[q.k]||''}</div></div>
+     ${q.k==='hijos'&&IMPF.hijos==='Sí'?`<div class="f ${errs.numHijos?'bad':''}" style="margin-top:10px;max-width:260px"><label>¿Cuántos hijos? <i>*</i></label><input type="number" id="impN" min="1" max="20" value="${IMPF.numHijos||''}" data-oninput="thImpfNumHijos(this.value)"><div class="hint">${errs.numHijos||''}</div></div>`:''}`).join('')}
    ${e.imp&&e.imp.fecha&&!e.imp.demo?`<p class="note" style="margin-bottom:0">Última actualización: ${fmtD(e.imp.fecha)}</p>`:''}`;
-  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovImp')">Cancelar</button><button class="btn pri" onclick="guardarImp()">Guardar</button></div>`}
+  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovImp')">Cancelar</button><button class="btn pri" data-onclick="guardarImp()">Guardar</button></div>`}
 function guardarImp(){const er={};if($('#impN'))IMPF.numHijos=$('#impN').value;
   IMP_Q.forEach(q=>{if(!IMPF[q.k])er[q.k]='Seleccione una opción'});
   if(IMPF.hijos==='Sí'&&!(+IMPF.numHijos>0))er.numHijos='Indique cuántos hijos tiene';
@@ -265,8 +265,8 @@ function vImpacto(){document.querySelectorAll('#nav button').forEach(b=>b.classL
   const demo=A0.some(e=>e.imp&&e.imp.demo);
   const nh=e=>{const x=+e.imp.numHijos||0;return x>=4?'4 o más':String(x)};
   $('#main').innerHTML=`<div class="top"><div><h1>🌱 Indicadores de impacto</h1><div class="sub">${A.length-P.length} de ${A.length} empleados activos con todos los indicadores · hijos, cabeza de hogar y primer empleo salen de la ficha${FIMP.centro?' · '+esc(FIMP.centro):''}</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('panel')">← Volver al panel</button><select id="impC" class="sel"><option value="">Todas las operaciones</option>${[...new Set(A0.map(e=>e.centro).filter(Boolean))].sort().map(c=>`<option ${c===FIMP.centro?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="exportImp()">⬇ Exportar</button></div></div>
-   ${demo?`<div class="note imp-demo">🧪 Se están mostrando <b>datos de prueba</b> para ver cómo quedan las gráficas. Al llenar el formulario de un empleado, sus datos reales reemplazan los de prueba. <button class="btn sm dan" onclick="impQuitarDemo()">Quitar datos de prueba</button></div>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-onclick="go('panel')">← Volver al panel</button><select id="impC" class="sel"><option value="">Todas las operaciones</option>${[...new Set(A0.map(e=>e.centro).filter(Boolean))].sort().map(c=>`<option ${c===FIMP.centro?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="btn" data-onclick="exportImp()">⬇ Exportar</button></div></div>
+   ${demo?`<div class="note imp-demo">🧪 Se están mostrando <b>datos de prueba</b> para ver cómo quedan las gráficas. Al llenar el formulario de un empleado, sus datos reales reemplazan los de prueba. <button class="btn sm dan" data-onclick="impQuitarDemo()">Quitar datos de prueba</button></div>`:''}
    <div class="kpis">
     <div class="kpi k1"><div class="ico">👩‍👧</div><div><small>Cabeza de hogar</small><b>${cab.length} <span>· ${pc(cab.length,Rc)}</span></b><em>${deB(Rc)}${mad} madres · ${cab.length-mad} padres</em></div></div>
     <div class="kpi k2"><div class="ico">🎓</div><div><small>Primer empleo formal</small><b>${pri.length} <span>· ${pc(pri.length,Rp)}</span></b><em>${deB(Rp)}personas que entraron al mercado laboral con nosotros</em></div></div>
@@ -284,7 +284,7 @@ function vImpacto(){document.querySelectorAll('#nav button').forEach(b=>b.classL
     <div class="card c2"><h3>Primer empleo por rango de edad</h3>${cols(count(pri,e=>{const x=edad(e.fNac);return x===''?'Sin dato':x<25?'18 – 24':x<35?'25 – 34':x<45?'35 – 44':'45 o más'}),['18 – 24','25 – 34','35 – 44','45 o más','Sin dato'])}</div>
    </div>`:`<div class="card empty" style="padding:40px">Aún no hay indicadores diligenciados${FIMP.centro?' en esta operación':''}. Llénelos desde <b>Empleados</b> con el botón 🌱.</div>`}
    ${P.length?`<div class="card" style="margin-top:16px"><div class="adm-head"><h3>Pendientes por diligenciar (${P.length})</h3></div>
-     <div class="imp-pend">${P.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(e=>`<button class="imp-p" onclick="openImp('${e.id}')"><b>${esc(e.nombre)}</b><span>${esc(e.centro||'')}${e.centro?' · ':''}falta ${esc(impFalta(e).join(', '))}</span><i>🌱 Llenar</i></button>`).join('')}</div></div>`:''}`;
+     <div class="imp-pend">${P.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(e=>`<button class="imp-p" data-onclick="openImp('${e.id}')"><b>${esc(e.nombre)}</b><span>${esc(e.centro||'')}${e.centro?' · ':''}falta ${esc(impFalta(e).join(', '))}</span><i>🌱 Llenar</i></button>`).join('')}</div></div>`:''}`;
   $('#impC').onchange=ev=>{FIMP.centro=ev.target.value;vImpacto()};
 }
 function impSheet(L){return sheetSimple(['NÚMERO ID','NOMBRE','OPERACIÓN','CARGO','GÉNERO','CABEZA DE HOGAR','PRIMER EMPLEO','RÉGIMEN DE ORIGEN','TIENE HIJOS','N° HIJOS','ACTUALIZADO'],
@@ -301,7 +301,7 @@ function vEmpleados(){
   const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
   $('#main').innerHTML=`
   <div class="top"><div><h1>Empleados</h1><div class="sub" id="cnt"></div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openImpX()">⬆ Importar Excel</button><button class="btn" onclick="exportXlsx(true)">⬇ Exportar vista</button><button class="btn pri" onclick="openEmp()">＋ Nuevo empleado</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-onclick="openImpX()">⬆ Importar Excel</button><button class="btn" data-onclick="exportXlsx(true)">⬇ Exportar vista</button><button class="btn pri" data-onclick="openEmp()">＋ Nuevo empleado</button></div></div>
   <div class="filters">
     <input type="search" id="fq" placeholder="Buscar por nombre, documento, cargo, correo, celular…" value="${esc(FIL.q)}">
     <select id="fsede"><option value="">Todas las sedes</option>${opt(uniqA('sede'),FIL.sede)}</select>
@@ -328,15 +328,15 @@ function drawTable(){
   let r=todo;if(!busca&&todo.length>10){const ult=new Set(todo.slice().sort((a,b)=>String(b.fInicio||'').localeCompare(String(a.fInicio||''))).slice(0,10));r=todo.filter(e=>ult.has(e))}
   const pages=Math.max(1,Math.ceil(r.length/PER));if(FIL.page>=pages)FIL.page=pages-1;
   $('#cnt').textContent=busca?`${todo.length} de ${activos().length} empleados activos`:todo.length>10?`Últimos 10 ingresos de ${todo.length} empleados activos · use el buscador o los filtros para ver los demás`:`${todo.length} empleados activos`;
-  $('#thead').innerHTML=COLS.map(([k,l,ns])=>`<th ${ns?'class="ns"':`onclick="sortBy('${k}')"`}>${l}${FIL.sort===k?(FIL.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
+  $('#thead').innerHTML=COLS.map(([k,l,ns])=>`<th ${ns?'class="ns"':`data-onclick="sortBy('${k}')"`}>${l}${FIL.sort===k?(FIL.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
   $('#tbody').innerHTML=r.slice(FIL.page*PER,(FIL.page+1)*PER).map(e=>{
     const ret=e.estado==='Retirado';
     const st=ret?'<span class="pill r">Retirado</span>':enPrueba(e)?'<span class="pill p">En prueba</span>':'<span class="pill a">Activo</span>';
     return `<tr><td class="w"><b>${esc(e.nombre)}</b></td><td>${esc(e.tipoId)} ${esc(e.numId)}</td><td class="w">${esc(e.cargo)}</td><td>${esc(e.sede)}</td><td class="w" style="min-width:110px">${esc(e.tipoContrato)}</td><td>${(pd(e.fInicio)||'')&&pd(e.fInicio).toLocaleDateString('es-CO')}</td><td>${antig(e.fInicio,ret?e.fRetiro:null)}</td><td>${st}</td>
-    <td><div class="acts"><button class="btn sm ic" title="Ver historial completo" onclick="verPerfil('${e.id}')">👁</button><button class="btn sm ic" title="Editar ficha" onclick="openEmp('${e.id}')">✏️</button>${ret?'':`<button class="btn sm ic imp-b ${impReal(e)?'ok':'pend'}" title="Indicadores de impacto${impReal(e)?'':' (pendiente por diligenciar)'}" onclick="openImp('${e.id}')">🌱</button>`}${ret?`<button class="btn sm ic" title="Reintegrar (volver a Activo)" onclick="reintegrar('${e.id}')">↺</button>`:`<button class="btn sm ic" title="Registrar retiro" onclick="retirar('${e.id}')">🚪</button>`}</div></td></tr>`}).join('')
+    <td><div class="acts"><button class="btn sm ic" title="Ver historial completo" data-onclick="verPerfil('${e.id}')">👁</button><button class="btn sm ic" title="Editar ficha" data-onclick="openEmp('${e.id}')">✏️</button>${ret?'':`<button class="btn sm ic imp-b ${impReal(e)?'ok':'pend'}" title="Indicadores de impacto${impReal(e)?'':' (pendiente por diligenciar)'}" data-onclick="openImp('${e.id}')">🌱</button>`}${ret?`<button class="btn sm ic" title="Reintegrar (volver a Activo)" data-onclick="reintegrar('${e.id}')">↺</button>`:`<button class="btn sm ic" title="Registrar retiro" data-onclick="retirar('${e.id}')">🚪</button>`}</div></td></tr>`}).join('')
     ||`<tr><td colspan="10" class="empty">No hay empleados que coincidan con los filtros.</td></tr>`;
   if(!busca){$('#pager').innerHTML='';return}
-  $('#pager').innerHTML=`<span>Página ${FIL.page+1} de ${pages}</span><span style="display:flex;gap:6px"><button class="btn sm" ${FIL.page?'':'disabled'} onclick="FIL.page--;drawTable()">‹ Anterior</button><button class="btn sm" ${FIL.page<pages-1?'':'disabled'} onclick="FIL.page++;drawTable()">Siguiente ›</button></span>`;
+  $('#pager').innerHTML=`<span>Página ${FIL.page+1} de ${pages}</span><span style="display:flex;gap:6px"><button class="btn sm" ${FIL.page?'':'disabled'} data-onclick="thFilPagina(-1)">‹ Anterior</button><button class="btn sm" ${FIL.page<pages-1?'':'disabled'} data-onclick="thFilPagina(1)">Siguiente ›</button></span>`;
 }
 function sortBy(k){if(FIL.sort===k)FIL.dir*=-1;else{FIL.sort=k;FIL.dir=1}drawTable()}
 
@@ -355,13 +355,13 @@ function openEmp(id,pend,foco){
 }
 function drawTabs(errs){
   $('#tabs').innerHTML=Object.entries(TABS).map(([k,l])=>{const bad=F.some(f=>f[3]===k&&errs[f[0]]);const np=F.filter(f=>f[3]===k&&isPend(f[0])).length;
-    return `<button class="${k===TAB?'on':''} ${bad?'err':''}" onclick="TAB='${k}';drawForm(lastErrs)">${l}${bad?' •':''}${np?`<span class="pcnt">${np}</span>`:''}</button>`}).join('');
+    return `<button class="${k===TAB?'on':''} ${bad?'err':''}" data-onclick="thTab('${k}')">${l}${bad?' •':''}${np?`<span class="pcnt">${np}</span>`:''}</button>`}).join('');
 }
 function drawPendBar(){
   if(!PEND)return '';
   const left=faltantes(EDIT).filter(x=>PEND.includes(x.k));
   if(!left.length)return `<div class="pbar ok">✓ Ya se completaron todos los campos pendientes. Recuerde <b>Guardar</b>.</div>`;
-  return `<div class="pbar">⚠ Faltan <b>${left.length}</b> campo(s) por completar o corregir: ${left.map(x=>`<button class="pchip" onclick="goPend('${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</div>`;
+  return `<div class="pbar">⚠ Faltan <b>${left.length}</b> campo(s) por completar o corregir: ${left.map(x=>`<button class="pchip" data-onclick="goPend('${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</div>`;
 }
 function goPend(k){TAB=FK[k][3];drawForm(lastErrs);const el=$(`#empBody [data-k="${k}"]`);if(el)el.focus()}
 function refreshPend(){if(!PEND)return;drawTabs(lastErrs);const b=$('#empBody .pbar');if(b)b.outerHTML=drawPendBar();
@@ -402,9 +402,9 @@ function drawState(){
   if(!EDIT.id){el.innerHTML='<span class="note"><i style="color:var(--danger);font-style:normal">*</i> Todos los campos son obligatorios · el empleado se crea como <b>Activo</b></span>';return}
   const ret=EDIT.estado==='Retirado';
   el.innerHTML=ret
-   ?`<span class="pill r">Retirado</span><span class="note">desde ${fmtD(EDIT.fRetiro)} · ${esc(EDIT.motivoRetiro||'sin motivo')}</span><button class="btn sm" onclick="verRetiro('${EDIT.id}')">Ver retiro</button><button class="btn sm" onclick="reintegrar('${EDIT.id}',true)">↺ Reintegrar</button>`
-   :`<span class="pill ${enPrueba(EDIT)?'p':'a'}">${enPrueba(EDIT)?'Activo · en prueba':'Activo'}</span><button class="btn sm" onclick="retirar('${EDIT.id}',true)">Registrar retiro</button>`;
-  el.innerHTML+=`<button class="btn sm" onclick="verPerfil('${EDIT.id}')">👁 Historial</button>`;
+   ?`<span class="pill r">Retirado</span><span class="note">desde ${fmtD(EDIT.fRetiro)} · ${esc(EDIT.motivoRetiro||'sin motivo')}</span><button class="btn sm" data-onclick="verRetiro('${EDIT.id}')">Ver retiro</button><button class="btn sm" data-onclick="reintegrar('${EDIT.id}',true)">↺ Reintegrar</button>`
+   :`<span class="pill ${enPrueba(EDIT)?'p':'a'}">${enPrueba(EDIT)?'Activo · en prueba':'Activo'}</span><button class="btn sm" data-onclick="retirar('${EDIT.id}',true)">Registrar retiro</button>`;
+  el.innerHTML+=`<button class="btn sm" data-onclick="verPerfil('${EDIT.id}')">👁 Historial</button>`;
 }
 function validate(e){
   const er={};
@@ -518,15 +518,15 @@ function drawRet(errs={}){
     <div class="f ${errs.fecha?'bad':''}"><label>Fecha de retiro <i>*</i></label><input type="date" id="rFecha" value="${esc(RET.fecha)}"><div class="hint">${errs.fecha||(e.fInicio&&RET.fecha?'Tiempo laborado: '+(antig(e.fInicio,RET.fecha)||'menos de 1 mes'):'')}</div></div>
     <div class="f ${errs.motivo?'bad':''}"><label>Motivo de retiro <i>*</i></label><select id="rMotivo"><option value="">Seleccione…</option>${opts.map(o=>`<option ${o===RET.motivo?'selected':''}>${esc(o)}</option>`).join('')}</select><div class="hint">${errs.motivo||''}</div></div>
     <div class="f ${errs.recon?'bad':''}" style="grid-column:1/-1"><label>¿Se puede volver a contratar? <i>*</i></label>
-      <div class="seg3">${L.recontratable.map(o=>`<button type="button" class="${o===RET.recon?'on':''} r${L.recontratable.indexOf(o)}" onclick="RET.recon=RET.recon==='${o}'?'':'${o}';syncRet();drawRet()">${o==='Sí'?'👍 ':o==='No'?'👎 ':'🤔 '}${o}</button>`).join('')}</div><div class="hint">${errs.recon||''}</div></div>
+      <div class="seg3">${L.recontratable.map(o=>`<button type="button" class="${o===RET.recon?'on':''} r${L.recontratable.indexOf(o)}" data-onclick="thRetRecon('${o}')">${o==='Sí'?'👍 ':o==='No'?'👎 ':'🤔 '}${o}</button>`).join('')}</div><div class="hint">${errs.recon||''}</div></div>
    </div>
    <div class="f ${errs.files?'bad':''}" style="margin-top:14px"><label>Soportes del retiro <i>*</i></label>
      <div class="ret-sug ${sg.imp&&!RET.files.length?'imp':''}">${sg.imp&&!RET.files.length?'⚠ ':'💡 '}${sg.t}</div>
      <label class="ret-drop" id="rDrop"><input type="file" id="rFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" hidden>📎 <b>Seleccionar archivos</b> o arrastrarlos aquí<span>PDF, imagen o Word · máximo 8 MB por archivo</span></label>${errs.files?`<div class="hint">${errs.files}</div>`:''}
-     <div class="ret-files">${RET.files.map((f,i)=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}${f.nuevo?' <em>nuevo</em>':''}</span><span class="fs">${fsize(f.size)}</span>${f.nuevo?'':`<button class="btn sm ic" title="Ver" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button>`}<button class="btn sm ic" title="Quitar" onclick="quitarAdj(${i})">✕</button></div>`).join('')}</div>
+     <div class="ret-files">${RET.files.map((f,i)=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}${f.nuevo?' <em>nuevo</em>':''}</span><span class="fs">${fsize(f.size)}</span>${f.nuevo?'':`<button class="btn sm ic" title="Ver" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button>`}<button class="btn sm ic" title="Quitar" data-onclick="quitarAdj(${i})">✕</button></div>`).join('')}</div>
    </div>
    <div class="f ${errs.obs?'bad':''}" style="margin-top:14px"><label>Observaciones <i>*</i></label><textarea id="rObs" rows="4" placeholder="Detalles del retiro: circunstancias, entrega de dotación y equipos, paz y salvo, liquidación, etc.">${esc(RET.obs)}</textarea>${errs.obs?`<div class="hint">${errs.obs}</div>`:''}</div>`;
-  $('#retFoot').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovRet')">Cancelar</button><button class="btn ${RET.editar?'pri':'dan'}" onclick="guardarRetiro()">${RET.editar?'Guardar cambios':'Registrar retiro'}</button></div>`;
+  $('#retFoot').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovRet')">Cancelar</button><button class="btn ${RET.editar?'pri':'dan'}" data-onclick="guardarRetiro()">${RET.editar?'Guardar cambios':'Registrar retiro'}</button></div>`;
   $('#rMotivo').onchange=()=>{syncRet();drawRet()};
   $('#rFecha').onchange=()=>{syncRet();drawRet()};
   $('#rFiles').onchange=ev=>addFiles(ev.target.files);
@@ -601,7 +601,7 @@ function reintegrar(id,fromForm){
 /* detalle del retiro */
 function verRetiro(id){
   const e=DB.find(x=>x.id===id);let ov=$('#ovDet');
-  if(!ov){ov=document.createElement('div');ov.className='ov';ov.id='ovDet';ov.innerHTML='<div class="modal mid"><div class="mh"><h2>Detalle del retiro</h2><button class="x" onclick="closeOv(\'ovDet\')">×</button></div><div class="mb" id="detBody"></div><div class="mf" id="detFoot"></div></div>';document.body.appendChild(ov)}
+  if(!ov){ov=document.createElement('div');ov.className='ov';ov.id='ovDet';ov.innerHTML='<div class="modal mid"><div class="mh"><h2>Detalle del retiro</h2><button class="x" data-onclick="closeOv(\'ovDet\')">×</button></div><div class="mb" id="detBody"></div><div class="mf" id="detFoot"></div></div>';document.body.appendChild(ov)}
   const adj=e.adjRetiro||[],rc=e.recontratable;
   $('#detBody').innerHTML=`<div class="ret-emp"><div class="av" style="background:var(--red)">${ini(e.nombre)}</div><div><b>${esc(e.nombre)}</b> ${opTag(e)}<span>${esc(e.tipoId)} ${esc(e.numId)} · ${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></div></div>
    <div class="det-grid">
@@ -612,10 +612,10 @@ function verRetiro(id){
     <div class="w2"><small>Motivo</small><b><span class="mot">${esc(e.motivoRetiro||'Sin registrar')}</span></b></div>
     <div><small>¿Recontratable?</small><b class="rc ${rc==='Sí'?'si':rc==='No'?'no':''}">${esc(rc||'Sin definir')}</b></div>
    </div>
-   <div class="det-sec"><small>Soportes (${adj.length})</small>${adj.length?adj.map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join(''):`<div class="ret-sug ${sugerencia(e.motivoRetiro).imp?'imp':''}">No hay documentos adjuntos. ${sugerencia(e.motivoRetiro).t}</div>`}</div>
+   <div class="det-sec"><small>Soportes (${adj.length})</small>${adj.length?adj.map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" data-onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join(''):`<div class="ret-sug ${sugerencia(e.motivoRetiro).imp?'imp':''}">No hay documentos adjuntos. ${sugerencia(e.motivoRetiro).t}</div>`}</div>
    <div class="det-sec"><small>Observaciones</small><div class="det-obs">${e.obsRetiro?esc(e.obsRetiro).replace(/\n/g,'<br>'):'<span class="note">Sin observaciones.</span>'}</div></div>
-   ${(e.histRetiros||[]).length?`<div class="det-sec"><small>Retiros anteriores</small>${e.histRetiros.map(h=>`<div class="hist"><b>${fmtD(h.fRetiro)}</b> · ${esc(h.motivo||'Sin motivo')} · reintegrado el ${fmtD(h.reintegro)}${h.obs?`<div class="note">${esc(h.obs)}</div>`:''}${(h.adj||[]).map(f=>`<button class="pchip blue" onclick="bajarAdj('${f.id}','${esc(f.name)}')">${fico(f.type)} ${esc(f.name)}</button>`).join('')}</div>`).join('')}</div>`:''}`;
-  $('#detFoot').innerHTML=`<button class="btn" onclick="verPerfil('${e.id}','ret')">👁 Ver historial completo</button><div style="display:flex;gap:8px"><button class="btn" onclick="reintegrar('${e.id}')">↺ Reintegrar</button><button class="btn pri" onclick="retirar('${e.id}',false,true)">Editar retiro / adjuntar</button></div>`;
+   ${(e.histRetiros||[]).length?`<div class="det-sec"><small>Retiros anteriores</small>${e.histRetiros.map(h=>`<div class="hist"><b>${fmtD(h.fRetiro)}</b> · ${esc(h.motivo||'Sin motivo')} · reintegrado el ${fmtD(h.reintegro)}${h.obs?`<div class="note">${esc(h.obs)}</div>`:''}${(h.adj||[]).map(f=>`<button class="pchip blue" data-onclick="bajarAdj('${f.id}','${esc(f.name)}')">${fico(f.type)} ${esc(f.name)}</button>`).join('')}</div>`).join('')}</div>`:''}`;
+  $('#detFoot').innerHTML=`<button class="btn" data-onclick="verPerfil('${e.id}','ret')">👁 Ver historial completo</button><div style="display:flex;gap:8px"><button class="btn" data-onclick="reintegrar('${e.id}')">↺ Reintegrar</button><button class="btn pri" data-onclick="retirar('${e.id}',false,true)">Editar retiro / adjuntar</button></div>`;
   ov.classList.add('show');
 }
 /* pestaña Retirados */
@@ -629,14 +629,14 @@ function vRetirados(){
   const sinSop=R.filter(e=>!(e.adjRetiro||[]).length).length;
   const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
   $('#main').innerHTML=`<div class="top"><div><h1>Retirados</h1><div class="sub">Historial de empleados que salieron de la empresa</div></div>
-    <button class="btn" onclick="exportRet()">⬇ Exportar a Excel</button></div>
+    <button class="btn" data-onclick="exportRet()">⬇ Exportar a Excel</button></div>
   <div class="kpis">
     <div class="kpi k3"><div class="ico">🚪</div><div><small>Total retirados</small><b>${R.length}</b><em>en el histórico</em></div></div>
     <div class="kpi k1"><div class="ico">📅</div><div><small>Retiros en ${t.getFullYear()}</small><b>${esteAnio}</b><em>${esteMes} en ${MESES[t.getMonth()].toLowerCase()}</em></div></div>
     <div class="kpi k2"><div class="ico">📊</div><div><small>Motivo más frecuente</small><b class="money" style="font-size:17px">${top[0]?esc(top[0][0]):'—'}</b><em>${top[0]?top[0][1]+' caso(s)':''}</em></div></div>
     <div class="kpi k4" style="--kc:var(--red)"><div class="ico">📎</div><div><small>Sin soportes</small><b>${sinSop}</b><em>retiros sin documentos adjuntos</em></div></div>
   </div>
-  ${top.length?`<div class="mchips">${top.map(([m,n])=>`<button class="${FR.motivo===m?'on':''}" onclick="FR.motivo=FR.motivo===${JSON.stringify(m).replace(/"/g,'&quot;')}?'':${JSON.stringify(m).replace(/"/g,'&quot;')};vRetirados()">${esc(m)} <b>${n}</b></button>`).join('')}</div>`:''}
+  ${top.length?`<div class="mchips">${top.map(([m,n])=>`<button class="${FR.motivo===m?'on':''}" data-onclick="thFrMotivo(${JSON.stringify(m).replace(/"/g,'&quot;')})">${esc(m)} <b>${n}</b></button>`).join('')}</div>`:''}
   <div class="filters">
     <input type="search" id="rq" placeholder="Buscar por nombre, documento, cargo u observación…" value="${esc(FR.q)}">
     <select id="rmot"><option value="">Todos los motivos</option>${opt(Object.keys(pm).sort(),FR.motivo)}</select>
@@ -655,7 +655,7 @@ function filtRet(){
 }
 function drawRet2(){
   const C=[['nombre','Empleado'],['cargo','Cargo'],['fInicio','Ingreso'],['fRetiro','Retiro'],['t','Tiempo laborado',1],['motivoRetiro','Motivo'],['a','Soportes',1],['recontratable','Recontratable']];
-  $('#rhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`onclick="FR.dir=FR.sort==='${k}'?-FR.dir:1;FR.sort='${k}';drawRet2()"`}>${l}${FR.sort===k?(FR.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
+  $('#rhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`data-onclick="thOrdenar('FR','${k}')"`}>${l}${FR.sort===k?(FR.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
   const todo=filtRet(),busca=!!(FR.q.trim()||FR.motivo||FR.centro||FR.anio);
   let r=todo;if(!busca&&todo.length>10){const ult=new Set(todo.slice().sort((a,b)=>String(b.fRetiro||'').localeCompare(String(a.fRetiro||''))).slice(0,10));r=todo.filter(e=>ult.has(e))}
   $('#rnote').innerHTML=busca?`<span>${todo.length} ${todo.length===1?'retirado coincide':'retirados coinciden'} con la búsqueda</span>`:todo.length>10?`<span>Se muestran los <b>10 retiros más recientes</b> de ${todo.length}. Use el buscador o los filtros para ver los demás.</span>`:'';
@@ -667,7 +667,7 @@ function drawRet2(){
     <td class="w"><span class="mot">${esc(e.motivoRetiro||'Sin motivo')}</span>${e.obsRetiro?`<div class="note obs" title="${esc(e.obsRetiro)}">${esc(e.obsRetiro.slice(0,60))}${e.obsRetiro.length>60?'…':''}</div>`:''}</td>
     <td>${n?`<span class="adjn">📎 ${n}</span>`:'<span class="adjn z">Sin soporte</span>'}</td>
     <td><span class="rc ${rc==='Sí'?'si':rc==='No'?'no':''}">${esc(rc||'—')}</span></td>
-    <td><div class="acts"><button class="btn sm ic" title="Ver historial completo" onclick="verPerfil('${e.id}')">👁</button><button class="btn sm ic" title="Detalle del retiro" onclick="verRetiro('${e.id}')">📄</button><button class="btn sm ic" title="Editar retiro / adjuntar soportes" onclick="retirar('${e.id}',false,true)">📎</button><button class="btn sm ic" title="Reintegrar (volver a Activo)" onclick="reintegrar('${e.id}')">↺</button></div></td></tr>`}).join('')
+    <td><div class="acts"><button class="btn sm ic" title="Ver historial completo" data-onclick="verPerfil('${e.id}')">👁</button><button class="btn sm ic" title="Detalle del retiro" data-onclick="verRetiro('${e.id}')">📄</button><button class="btn sm ic" title="Editar retiro / adjuntar soportes" data-onclick="retirar('${e.id}',false,true)">📎</button><button class="btn sm ic" title="Reintegrar (volver a Activo)" data-onclick="reintegrar('${e.id}')">↺</button></div></td></tr>`}).join('')
     ||`<tr><td colspan="9" class="empty">${DB.some(e=>e.estado==='Retirado')?'No hay retirados que coincidan con los filtros.':'Aún no hay empleados retirados.'}</td></tr>`;
 }
 function exportRet(){const r=filtRet();if(!r.length){toast('No hay registros para exportar');return}writeBook(r.map(rowOut),`Gestion_Humana_Retirados_${stamp()}.xlsx`)}
@@ -739,7 +739,7 @@ function vVacaciones(){
   const fecha=s=>fmtD(s),opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
   const item=(x,extra,cls='')=>`<div class="list-item ${cls}"><div class="av" style="background:${extra.c}">${ini(x.e.nombre)}</div><div class="meta"><b>${esc(x.e.nombre)} ${opTag(x.e)}</b><span>${extra.t}</span></div>${extra.r||''}</div>`;
   $('#main').innerHTML=`<div class="top"><div><h1>Vacaciones</h1><div class="sub">Control de periodos causados, saldos y salidas · ${DXP} días hábiles por año laborado (sin sábados, domingos ni festivos)</div></div>
-    <div style="display:flex;gap:8px"><button class="btn" onclick="exportVac()">⬇ Exportar a Excel</button><button class="btn pri" onclick="progVac()">＋ Programar vacaciones</button></div></div>
+    <div style="display:flex;gap:8px"><button class="btn" data-onclick="exportVac()">⬇ Exportar a Excel</button><button class="btn pri" data-onclick="progVac()">＋ Programar vacaciones</button></div></div>
   <div class="kpis">
     <div class="kpi k1"><div class="ico">🏖</div><div><small>De vacaciones hoy</small><b>${a.enCurso.length}</b><em>empleados fuera por vacaciones</em></div></div>
     <div class="kpi k2"><div class="ico">🛫</div><div><small>Salen pronto</small><b>${a.proximas.length}</b><em>en los próximos ${CFG.diasVac} días</em></div></div>
@@ -752,7 +752,7 @@ function vVacaciones(){
       ${a.proximas.map(x=>{const d=days(t,pd(x.v.prox.fIni));return item(x,{c:'var(--green)',t:`Sale el ${fecha(x.v.prox.fIni)} · ${x.v.prox.dias} días hábiles · regresa ${fecha(sigHabil(x.v.prox.fFin,x.v.prox.sab))}`,r:`<span class="pill p">${d===0?'Hoy':d===1?'Mañana':'En '+d+' días'}</span>`})}).join('')}
       ${!a.enCurso.length&&!a.proximas.length?'<div class="empty">Nadie está de vacaciones ni tiene salidas próximas.</div>':''}</div>
     <div class="card alertc"><h3>⚠ Sin fecha de vacaciones programada (${a.sinProg.length})</h3>
-      ${a.sinProg.map(x=>item(x,{c:x.v.pend.length>=2?'var(--red)':'var(--orange)',t:`${x.v.saldo} días pendientes · ${x.v.pend.length} periodo(s) sin disfrutar`,r:`<button class="btn sm pri" onclick="progVac('${x.e.id}')">📅 Programar</button>`})).join('')||'<div class="empty">✓ Todos los empleados con vacaciones pendientes tienen fecha programada.</div>'}</div>
+      ${a.sinProg.map(x=>item(x,{c:x.v.pend.length>=2?'var(--red)':'var(--orange)',t:`${x.v.saldo} días pendientes · ${x.v.pend.length} periodo(s) sin disfrutar`,r:`<button class="btn sm pri" data-onclick="progVac('${x.e.id}')">📅 Programar</button>`})).join('')||'<div class="empty">✓ Todos los empleados con vacaciones pendientes tienen fecha programada.</div>'}</div>
     <div class="card"><h3>📆 Cumplen periodo pronto (${a.cumplen.length})</h3>
       ${a.cumplen.map(x=>{const d=days(t,pd(x.v.proxCumple));return item(x,{c:'var(--blue-l)',t:`Cumple ${x.v.periodos.length+1}° año el ${fecha(x.v.proxCumple)} y causa ${DXP} días`,r:`<span class="pill" style="color:var(--blue-l);border-color:rgba(60,160,220,.4);background:rgba(60,160,220,.1)">${d===0?'Hoy':'En '+d+' días'}</span>`})}).join('')||`<div class="empty">Nadie cumple periodo en los próximos ${CFG.diasVac} días.</div>`}</div>
   </div>
@@ -775,7 +775,7 @@ function filtVac(){
 }
 function drawVac(){
   const C=[['nombre','Empleado'],['fInicio','Ingreso'],['c','Causados',1],['t','Tomados',1],['saldo','Saldo'],['pend','Periodos pendientes'],['proxCumple','Próximo periodo'],['p','Próximas vacaciones',1]];
-  $('#vhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`onclick="FV.dir=FV.sort==='${k}'?-FV.dir:1;FV.sort='${k}';drawVac()"`}>${l}${FV.sort===k?(FV.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
+  $('#vhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`data-onclick="thOrdenar('FV','${k}')"`}>${l}${FV.sort===k?(FV.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
   const dc=s=>(pd(s)||'')&&pd(s).toLocaleDateString('es-CO');
   $('#vbody').innerHTML=filtVac().map(({e,v})=>{
     const np=v.pend.length,sinp=np&&!v.prox&&!v.curso;
@@ -787,12 +787,12 @@ function drawVac(){
      <td>${np?`<div class="pers">${v.pend.map(p=>`<span class="per ${np>=2?'r':''}" title="${fmtD(p.desde)} a ${fmtD(p.hasta)} · ${p.dias-p.usados} días pendientes">${pd(p.desde).getFullYear()}-${pd(p.hasta).getFullYear()}</span>`).join('')}</div>${np>=2?`<div class="note" style="color:var(--red)">Acumula ${np} periodos</div>`:''}`:'<span class="note">Al día</span>'}</td>
      <td>${dc(v.proxCumple)}<div class="note">${days(today(),pd(v.proxCumple))} días</div></td>
      <td>${prox}</td>
-     <td><div class="acts"><button class="btn sm ic" title="Programar vacaciones" onclick="progVac('${e.id}')">📅</button><button class="btn sm ic" title="Historial y periodos" onclick="histVac('${e.id}')">📜</button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">No hay empleados que coincidan con los filtros.</td></tr>';
+     <td><div class="acts"><button class="btn sm ic" title="Programar vacaciones" data-onclick="progVac('${e.id}')">📅</button><button class="btn sm ic" title="Historial y periodos" data-onclick="histVac('${e.id}')">📜</button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">No hay empleados que coincidan con los filtros.</td></tr>';
 }
 
 /* --- programar vacaciones --- */
 let PV=null;
-function modalX(id,cls='mid'){let ov=$('#'+id);if(!ov){ov=document.createElement('div');ov.className='ov';ov.id=id;ov.innerHTML=`<div class="modal ${cls}"><div class="mh"><h2></h2><button class="x" onclick="closeOv('${id}')">×</button></div><div class="mb"></div><div class="mf"></div></div>`;document.body.appendChild(ov)}return ov}
+function modalX(id,cls='mid'){let ov=$('#'+id);if(!ov){ov=document.createElement('div');ov.className='ov';ov.id=id;ov.innerHTML=`<div class="modal ${cls}"><div class="mh"><h2></h2><button class="x" data-onclick="closeOv('${id}')">×</button></div><div class="mb"></div><div class="mf"></div></div>`;document.body.appendChild(ov)}return ov}
 function sabDefecto(empId){const u=VAC.filter(v=>v.empId===empId&&!v.anulada&&v.tipo==='Disfrute').sort((a,b)=>String(b.registrado||b.fIni).localeCompare(String(a.registrado||a.fIni)))[0];return u?!!u.sab:false}
 function progVac(empId,editId){
   const v=editId?VAC.find(x=>x.id===editId):null;
@@ -807,19 +807,19 @@ function drawPV(errs={}){
   ov.querySelector('.mb').innerHTML=`
    <div class="f ${errs.empId?'bad':''}"><label>Empleado <i>*</i></label><select id="pvEmp" ${PV.id?'disabled':''}><option value="">Seleccione…</option>${A.map(x=>`<option value="${x.id}" ${x.id===PV.empId?'selected':''}>${esc(x.nombre)} — ${esc(x.centro||'')}</option>`).join('')}</select><div class="hint">${errs.empId||''}</div></div>
    ${info?`<div class="vsum"><div><small>Causados</small><b>${info.causados}</b></div><div><small>Tomados</small><b>${info.tomados}</b></div><div><small>Disponibles</small><b class="${disp>0?'pos':disp<0?'neg':''}">${disp}</b></div><div><small>Periodos pendientes</small><b class="${info.pend.length>=2?'neg':''}">${info.pend.length}</b></div><div><small>En causación</small><b>${info.proporcional}</b></div></div>`:''}
-   <div class="f" style="margin-top:14px"><label>Tipo <i>*</i></label><div class="seg3 two">${['Disfrute','Compensación en dinero'].map(o=>`<button type="button" class="${PV.tipo===o?'on r0':''}" onclick="syncPV();PV.tipo='${o}';drawPV()">${o==='Disfrute'?'🏖 Disfrute (salir a descansar)':'💵 Compensación en dinero'}</button>`).join('')}</div></div>
+   <div class="f" style="margin-top:14px"><label>Tipo <i>*</i></label><div class="seg3 two">${['Disfrute','Compensación en dinero'].map(o=>`<button type="button" class="${PV.tipo===o?'on r0':''}" data-onclick="thPvTipo('${o}')">${o==='Disfrute'?'🏖 Disfrute (salir a descansar)':'💵 Compensación en dinero'}</button>`).join('')}</div></div>
    ${PV.tipo==='Disfrute'?`<div class="fg" style="grid-template-columns:1fr 1fr 1fr;margin-top:14px">
      <div class="f ${errs.fIni?'bad':''}"><label>Fecha de salida <i>*</i></label><input type="date" id="pvIni" value="${esc(PV.fIni)}"><div class="hint">${errs.fIni||''}</div></div>
      <div class="f"><label>Días hábiles a disfrutar</label><input type="number" id="pvN" min="1" max="60" value="${PV.dias||''}" placeholder="Ej. 15"><div class="hint">Calcula la fecha final</div></div>
      <div class="f ${errs.fFin?'bad':''}"><label>Último día de vacaciones <i>*</i></label><input type="date" id="pvFin" value="${esc(PV.fFin)}"><div class="hint">${errs.fFin||''}</div></div>
    </div>
-   <div class="f" style="margin-top:12px"><label>¿Los sábados cuentan como día de vacaciones? <i>*</i></label><div class="seg3 two">${[[false,'No, de lunes a viernes'],[true,'Sí, de lunes a sábado']].map(([b,l])=>`<button type="button" class="${!!PV.sab===b?'on r0':''}" onclick="syncPV();setSabPV(${b})">${b?'📅':'🗓'} ${l}</button>`).join('')}</div><div class="hint">Use “Sí” para quien trabaja los sábados. Domingos y festivos nunca se cuentan.</div></div>
+   <div class="f" style="margin-top:12px"><label>¿Los sábados cuentan como día de vacaciones? <i>*</i></label><div class="seg3 two">${[[false,'No, de lunes a viernes'],[true,'Sí, de lunes a sábado']].map(([b,l])=>`<button type="button" class="${!!PV.sab===b?'on r0':''}" data-onclick="syncPV();setSabPV(${b})">${b?'📅':'🗓'} ${l}</button>`).join('')}</div><div class="hint">Use “Sí” para quien trabaja los sábados. Domingos y festivos nunca se cuentan.</div></div>
    ${PV.fIni&&PV.fFin&&PV.dias?`<div class="vcalc">📅 <b>${PV.dias} días hábiles</b>${PV.sab?' <span class="sabt">incluye sábados</span>':''} (${calDias(PV.fIni,PV.fFin)} días calendario) · Sale el <b>${fmtD(PV.fIni)}</b> · Regresa el <b>${fmtD(sigHabil(PV.fFin,PV.sab))}</b>${PV.dias>disp?`<div class="warn">⚠ Supera los días disponibles (${disp}). Se registrarán como vacaciones anticipadas.</div>`:''}</div>`:''}`
    :`<div class="fg" style="grid-template-columns:1fr 1fr;margin-top:14px">
      <div class="f ${errs.fPago?'bad':''}"><label>Fecha de pago <i>*</i></label><input type="date" id="pvPago" value="${esc(PV.fPago)}"><div class="hint">${errs.fPago||''}</div></div>
      <div class="f ${errs.dias?'bad':''}"><label>Días compensados <i>*</i></label><input type="number" id="pvDias" min="1" max="${Math.max(disp,0)}" value="${PV.dias||''}"><div class="hint">${errs.dias||'La ley permite compensar en dinero hasta la mitad de las vacaciones.'}</div></div></div>`}
    <div class="f ${errs.obs?'bad':''}" style="margin-top:14px"><label>Observaciones <i>*</i></label><textarea id="pvObs" rows="3" placeholder="Ej. Aprobado por coordinación, quién cubre el puesto, etc.">${esc(PV.obs)}</textarea><div class="hint">${errs.obs||''}</div></div>`;
-  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovVac')">Cancelar</button><button class="btn pri" onclick="guardarVac()">Guardar</button></div>`;
+  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovVac')">Cancelar</button><button class="btn pri" data-onclick="guardarVac()">Guardar</button></div>`;
   const on=(id,ev,fn)=>{const x=$(id);if(x)x[ev]=fn};
   on('#pvEmp','onchange',()=>{syncPV();drawPV()});
   on('#pvIni','onchange',()=>{syncPV();if(PV.fIni&&+$('#pvN').value)PV.fFin=finPorHabiles(PV.fIni,+$('#pvN').value,PV.sab);else if(PV.fIni&&!PV.fFin&&disp>0)PV.fFin=finPorHabiles(PV.fIni,Math.min(DXP,disp),PV.sab);drawPV()});
@@ -851,8 +851,8 @@ function histVac(id){
   ov.querySelector('.mb').innerHTML=`<div class="ret-emp"><div class="av">${ini(e.nombre)}</div><div><b>${esc(e.nombre)}</b> ${opTag(e)}<span>${esc(e.cargo||'')} · ingresó el ${fmtD(e.fInicio)} · ${antig(e.fInicio)}</span></div></div>
    <div class="vsum"><div><small>Causados</small><b>${v.causados}</b></div><div><small>Tomados</small><b>${v.tomados}</b></div><div><small>Saldo</small><b class="${v.saldo>0?'pos':v.saldo<0?'neg':''}">${v.saldo}</b></div><div><small>En causación</small><b>${v.proporcional}</b></div><div><small>Próximo periodo</small><b style="font-size:13px">${fmtD(v.proxCumple)}</b></div></div>
    <div class="det-sec"><small>Periodos causados</small>${v.periodos.length?`<div class="ptl">${v.periodos.map(p=>{const pct=p.usados/p.dias*100;return `<div class="pt ${p.usados>=p.dias?'ok':p.usados?'mid':'no'}"><b>Periodo ${p.n}</b><span>${fmtD(p.desde)} – ${fmtD(p.hasta)}</span><div class="ptb"><i style="width:${pct}%"></i></div><em>${p.usados}/${p.dias} días disfrutados${p.usados<p.dias?` · <b>${p.dias-p.usados} pendientes</b>`:' ✓'}</em></div>`}).join('')}</div>`:'<div class="empty">Aún no cumple su primer año de servicio.</div>'}</div>
-   <div class="det-sec"><small>Registros de vacaciones</small>${all.length?all.map(x=>{const st=vacEstado(x);return `<div class="vrec ${x.anulada?'anul':''}"><span class="vst s${['Programadas','En curso','Disfrutadas','Pagada','Anulada'].indexOf(st)}">${st}</span><div><b>${x.tipo==='Disfrute'?`${fmtD(x.fIni)} → ${fmtD(x.fFin)}`:`Pago del ${fmtD(x.fPago)}`}</b> · ${x.dias} días ${x.tipo==='Disfrute'?'hábiles':'compensados'}${x.sab?' <span class="sabt">incluye sábados</span>':''}${x.tipo==='Disfrute'&&!x.anulada?` · regresa ${fmtD(sigHabil(x.fFin,x.sab))}`:''}<div class="note">${esc(x.obs||'')}${x.anulada?` · Anulada: ${esc(x.motivoAnula||'')}`:''}</div></div>${!x.anulada&&st==='Programadas'?`<span class="acts"><button class="btn sm ic" title="Editar" onclick="progVac('${id}','${x.id}')">✏️</button><button class="btn sm ic" title="Anular" onclick="anularVac('${x.id}')">⊘</button></span>`:''}</div>`}).join(''):'<div class="empty">No hay vacaciones registradas.</div>'}</div>`;
-  ov.querySelector('.mf').innerHTML=`<span></span><button class="btn pri" onclick="progVac('${id}')">📅 Programar vacaciones</button>`;
+   <div class="det-sec"><small>Registros de vacaciones</small>${all.length?all.map(x=>{const st=vacEstado(x);return `<div class="vrec ${x.anulada?'anul':''}"><span class="vst s${['Programadas','En curso','Disfrutadas','Pagada','Anulada'].indexOf(st)}">${st}</span><div><b>${x.tipo==='Disfrute'?`${fmtD(x.fIni)} → ${fmtD(x.fFin)}`:`Pago del ${fmtD(x.fPago)}`}</b> · ${x.dias} días ${x.tipo==='Disfrute'?'hábiles':'compensados'}${x.sab?' <span class="sabt">incluye sábados</span>':''}${x.tipo==='Disfrute'&&!x.anulada?` · regresa ${fmtD(sigHabil(x.fFin,x.sab))}`:''}<div class="note">${esc(x.obs||'')}${x.anulada?` · Anulada: ${esc(x.motivoAnula||'')}`:''}</div></div>${!x.anulada&&st==='Programadas'?`<span class="acts"><button class="btn sm ic" title="Editar" data-onclick="progVac('${id}','${x.id}')">✏️</button><button class="btn sm ic" title="Anular" data-onclick="anularVac('${x.id}')">⊘</button></span>`:''}</div>`}).join(''):'<div class="empty">No hay vacaciones registradas.</div>'}</div>`;
+  ov.querySelector('.mf').innerHTML=`<span></span><button class="btn pri" data-onclick="progVac('${id}')">📅 Programar vacaciones</button>`;
   ov.classList.add('show');
 }
 function anularVac(vid){
@@ -905,15 +905,15 @@ function vNovedades(){
   const pc=count(N,n=>NOV_CAT(n.tipo));
   const opt=(arr,v,lab)=>arr.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(lab?lab(x):x)}</option>`).join('');
   $('#main').innerHTML=`<div class="top"><div><h1>Incapacidades y ausentismos</h1><div class="sub">Registro de incapacidades, licencias, permisos y ausencias</div></div>
-    <div style="display:flex;gap:8px"><button class="btn" onclick="exportNov()">⬇ Exportar a Excel</button><button class="btn pri" onclick="regNov()">＋ Registrar novedad</button></div></div>
+    <div style="display:flex;gap:8px"><button class="btn" data-onclick="exportNov()">⬇ Exportar a Excel</button><button class="btn pri" data-onclick="regNov()">＋ Registrar novedad</button></div></div>
   <div class="kpis">
     <div class="kpi k3" style="--kc:var(--red);--kg:rgba(239,112,112,.18)"><div class="ico">🏥</div><div><small>Ausentes hoy</small><b>${hoy.length}</b><em>${incAct.length} por incapacidad</em></div></div>
     <div class="kpi k1"><div class="ico">📋</div><div><small>Novedades en ${MESES[t.getMonth()].toLowerCase()}</small><b>${delMes.length}</b><em>registros que afectan el mes</em></div></div>
     <div class="kpi k3"><div class="ico">⏱</div><div><small>Días hábiles perdidos</small><b>${diasMes}</b><em>en ${MESES[t.getMonth()].toLowerCase()}</em></div></div>
     <div class="kpi k4"><div class="ico">📎</div><div><small>Sin soporte</small><b>${sinSop}</b><em>registros sin documento</em></div></div>
   </div>
-  ${hoy.length?`<div class="card" style="margin-bottom:14px"><h3>🔴 Ausentes hoy (${hoy.length})</h3><div class="aus">${hoy.map(n=>{const e=emp(n.empId),c=NOV_CAT(n.tipo);return `<div class="ausc c-${c}" onclick="verNov('${n.id}')"><div class="av">${ini(e.nombre)}</div><div><b>${esc(e.nombre)}</b>${opTag(e)}<span class="nt c-${c}">${esc(n.tipo)}</span><em>Hasta el ${fmtD(n.fFin)} · regresa ${fmtD(sigHabil(n.fFin))}</em></div></div>`}).join('')}</div></div>`:''}
-  <div class="mchips nchips"><button class="${!FN.cat?'on':''}" onclick="FN.cat='';vNovedades()">Todas <b>${N.length}</b></button>${['inc','lic','per','aus'].map(c=>`<button class="c-${c} ${FN.cat===c?'on':''}" onclick="FN.cat=FN.cat==='${c}'?'':'${c}';vNovedades()">${NOV_LBL[c]}es <b>${pc[c]||0}</b></button>`).join('').replace('Licenciaes','Licencias').replace('Permisoes','Permisos').replace('Incapacidades','Incapacidades').replace('Ausenciaes','Ausencias')}</div>
+  ${hoy.length?`<div class="card" style="margin-bottom:14px"><h3>🔴 Ausentes hoy (${hoy.length})</h3><div class="aus">${hoy.map(n=>{const e=emp(n.empId),c=NOV_CAT(n.tipo);return `<div class="ausc c-${c}" data-onclick="verNov('${n.id}')"><div class="av">${ini(e.nombre)}</div><div><b>${esc(e.nombre)}</b>${opTag(e)}<span class="nt c-${c}">${esc(n.tipo)}</span><em>Hasta el ${fmtD(n.fFin)} · regresa ${fmtD(sigHabil(n.fFin))}</em></div></div>`}).join('')}</div></div>`:''}
+  <div class="mchips nchips"><button class="${!FN.cat?'on':''}" data-onclick="thFnCat('')">Todas <b>${N.length}</b></button>${['inc','lic','per','aus'].map(c=>`<button class="c-${c} ${FN.cat===c?'on':''}" data-onclick="thFnCatAlternar('${c}')">${NOV_LBL[c]}es <b>${pc[c]||0}</b></button>`).join('').replace('Licenciaes','Licencias').replace('Permisoes','Permisos').replace('Incapacidades','Incapacidades').replace('Ausenciaes','Ausencias')}</div>
   <div class="filters">
     <input type="search" id="nq" placeholder="Buscar por empleado, documento u observación…" value="${esc(FN.q)}">
     <select id="ntipo"><option value="">Todos los tipos</option>${opt(catList('novedad'),FN.tipo)}</select>
@@ -932,7 +932,7 @@ function filtNov(){
 }
 function drawNov(){
   const C=[['nombre','Empleado'],['tipo','Tipo'],['fIni','Desde'],['fFin','Hasta'],['d','Días',1],['s','Soporte',1],['o','Observación',1]];
-  $('#nhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`onclick="FN.dir=FN.sort==='${k}'?-FN.dir:1;FN.sort='${k}';drawNov()"`}>${l}${FN.sort===k?(FN.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
+  $('#nhead').innerHTML=C.map(([k,l,ns])=>`<th ${ns?'class="ns"':`data-onclick="thOrdenar('FN','${k}')"`}>${l}${FN.sort===k?(FN.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns">Acciones</th>';
   const dc=s=>(pd(s)||'')&&pd(s).toLocaleDateString('es-CO'),ti=iso(today());
   $('#nbody').innerHTML=filtNov().map(n=>{const e=emp(n.empId),c=NOV_CAT(n.tipo),act=novActiva(n,ti),k=(n.adj||[]).length;return `<tr>
     <td class="w"><b>${esc(e.nombre)}</b><div style="margin-top:3px">${opTag(e).replace('class="op','class="op sm')}</div></td>
@@ -941,7 +941,7 @@ function drawNov(){
     <td><b>${calDias(n.fIni,n.fFin)}</b> cal.<div class="note">${habiles(n.fIni,n.fFin)} hábiles</div></td>
     <td>${k?`<span class="adjn">📎 ${k}</span>`:'<span class="adjn z">Sin soporte</span>'}</td>
     <td class="w"><div class="note obs">${esc((n.obs||'').slice(0,70))}${(n.obs||'').length>70?'…':''}</div></td>
-    <td><div class="acts"><button class="btn sm ic" title="Ver detalle" onclick="verNov('${n.id}')">👁</button><button class="btn sm ic" title="Editar" onclick="regNov(null,'${n.id}')">✏️</button></div></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No hay novedades que coincidan con los filtros.</td></tr>';
+    <td><div class="acts"><button class="btn sm ic" title="Ver detalle" data-onclick="verNov('${n.id}')">👁</button><button class="btn sm ic" title="Editar" data-onclick="regNov(null,'${n.id}')">✏️</button></div></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No hay novedades que coincidan con los filtros.</td></tr>';
 }
 let RN=null;
 function regNov(empId,id){
@@ -961,16 +961,16 @@ function drawRN(errs={}){
     <div class="f ${errs.fIni?'bad':''}"><label>Desde <i>*</i></label><input type="date" id="rnIni" value="${esc(RN.fIni)}"><div class="hint">${errs.fIni||''}</div></div>
     <div class="f ${errs.fFin?'bad':''}"><label>Hasta <i>*</i></label><input type="date" id="rnFin" value="${esc(RN.fFin)}"><div class="hint">${errs.fFin||(RN.fIni&&RN.fFin&&RN.fFin>=RN.fIni?`${calDias(RN.fIni,RN.fFin)} días calendario · ${habiles(RN.fIni,RN.fFin)} hábiles · regresa ${fmtD(sigHabil(RN.fFin))}`:'')}</div></div>
     ${esLuto(RN.tipo)?`<div class="f ${errs.parentesco?'bad':''}" style="grid-column:1/-1"><label>Parentesco del familiar fallecido <i>*</i></label><select id="rnPar"><option value="">Seleccione…</option>${PARENT_LUTO.map(o=>`<option ${o===RN.parentesco?'selected':''}>${o}</option>`).join('')}</select><div class="hint">${errs.parentesco||'Aplica para cónyuge o compañero(a) permanente y familiares hasta 2° de consanguinidad, 1° de afinidad y 1° civil.'}</div></div>`:''}
-    ${finSugerido(RN.tipo,RN.fIni)?`<div class="vcalc" style="grid-column:1/-1;margin-top:0">⚖ ${finSugerido(RN.tipo,RN.fIni).txt} Fecha final sugerida: <b>${fmtD(finSugerido(RN.tipo,RN.fIni).fin)}</b>${RN.fFin!==finSugerido(RN.tipo,RN.fIni).fin?` <button class="btn sm" style="margin-left:6px" onclick="syncRN();RN.fFin=finSugerido(RN.tipo,RN.fIni).fin;drawRN()">Aplicar</button>`:' ✓'}</div>`:''}
+    ${finSugerido(RN.tipo,RN.fIni)?`<div class="vcalc" style="grid-column:1/-1;margin-top:0">⚖ ${finSugerido(RN.tipo,RN.fIni).txt} Fecha final sugerida: <b>${fmtD(finSugerido(RN.tipo,RN.fIni).fin)}</b>${RN.fFin!==finSugerido(RN.tipo,RN.fIni).fin?` <button class="btn sm" style="margin-left:6px" data-onclick="thRnFinSugerido()">Aplicar</button>`:' ✓'}</div>`:''}
     ${inc?`<div class="f ${errs.numInc?'bad':''}"><label>Número de incapacidad <i>*</i></label><input id="rnNum" value="${esc(RN.numInc)}" placeholder="Número del certificado"><div class="hint">${errs.numInc||''}</div></div>
     <div class="f ${errs.entidad?'bad':''}"><label>Entidad que la expide <i>*</i></label><input id="rnEnt" value="${esc(RN.entidad)}"><div class="hint">${errs.entidad||'Se sugiere según la EPS/ARL del empleado'}</div></div>`:''}
    </div>
    <div class="f ${errs.files?'bad':''}" style="margin-top:14px"><label>Soporte <i>*</i></label>
      <div class="ret-sug ${!RN.files.length?'imp':''}">${!RN.files.length?'⚠ ':'💡 '}${sug}</div>
      <label class="ret-drop" id="rnDrop"><input type="file" id="rnFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" hidden>📎 <b>Seleccionar archivos</b> o arrastrarlos aquí<span>PDF, imagen o Word · máximo 8 MB por archivo</span></label>${errs.files?`<div class="hint">${errs.files}</div>`:''}
-     <div class="ret-files">${RN.files.map((f,i)=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}${f.nuevo?' <em>nuevo</em>':''}</span><span class="fs">${fsize(f.size)}</span>${f.nuevo?'':`<button class="btn sm ic" title="Ver" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button>`}<button class="btn sm ic" title="Quitar" onclick="syncRN();const f=RN.files.splice(${i},1)[0];if(!f.nuevo)RN.quitar.push(f.id);drawRN()">✕</button></div>`).join('')}</div></div>
+     <div class="ret-files">${RN.files.map((f,i)=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}${f.nuevo?' <em>nuevo</em>':''}</span><span class="fs">${fsize(f.size)}</span>${f.nuevo?'':`<button class="btn sm ic" title="Ver" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button>`}<button class="btn sm ic" title="Quitar" data-onclick="thRnQuitarArchivo(${i})">✕</button></div>`).join('')}</div></div>
    <div class="f ${errs.obs?'bad':''}" style="margin-top:14px"><label>Observaciones <i>*</i></label><textarea id="rnObs" rows="3" placeholder="Diagnóstico general, motivo del permiso, quién autorizó, etc.">${esc(RN.obs)}</textarea><div class="hint">${errs.obs||''}</div></div>`;
-  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovNov')">Cancelar</button><button class="btn pri" onclick="guardarNov()">Guardar</button></div>`;
+  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovNov')">Cancelar</button><button class="btn pri" data-onclick="guardarNov()">Guardar</button></div>`;
   ['#rnEmp','#rnTipo','#rnIni','#rnFin','#rnPar'].forEach(id=>{const x=$(id);if(x)x.onchange=()=>{syncRN();if(id==='#rnTipo'||id==='#rnEmp')RN.entidad='';if(id==='#rnIni'&&RN.fFin<RN.fIni)RN.fFin=RN.fIni;
     if(id==='#rnTipo'||(id==='#rnIni'&&finSugerido(RN.tipo,RN.fIni))){const sg=finSugerido(RN.tipo,RN.fIni);if(sg)RN.fFin=sg.fin}drawRN()}});
   $('#rnFiles').onchange=ev=>{syncRN();let r=0;[...ev.target.files].forEach(f=>{if(f.size>MAXF){r++;return}RN.files.push({id:uid(),name:f.name,type:f.type||'application/octet-stream',size:f.size,blob:f,nuevo:1})});if(r)toast(`${r} archivo(s) superan 8 MB`);drawRN()};
@@ -998,9 +998,9 @@ function verNov(id){
    <div class="det-grid"><div class="w2"><small>Tipo</small><b><span class="nt c-${c}">${esc(n.tipo)}</span></b></div><div><small>Categoría</small><b>${NOV_LBL[c]}</b></div>
     <div><small>Desde</small><b>${fmtD(n.fIni)}</b></div><div><small>Hasta</small><b>${fmtD(n.fFin)}</b></div><div><small>Regresa</small><b>${fmtD(sigHabil(n.fFin))}</b></div>
     <div><small>Días calendario</small><b>${calDias(n.fIni,n.fFin)}</b></div><div><small>Días hábiles</small><b>${habiles(n.fIni,n.fFin)}</b></div>${n.numInc?`<div><small>N° incapacidad</small><b>${esc(n.numInc)}</b></div><div class="w2"><small>Entidad</small><b>${esc(n.entidad)}</b></div>`:''}${n.parentesco?`<div class="w2"><small>Familiar fallecido</small><b>${esc(n.parentesco)}</b></div>`:''}</div>
-   <div class="det-sec"><small>Soportes (${(n.adj||[]).length})</small>${(n.adj||[]).map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join('')||'<div class="ret-sug imp">Sin soportes adjuntos.</div>'}</div>
+   <div class="det-sec"><small>Soportes (${(n.adj||[]).length})</small>${(n.adj||[]).map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" data-onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join('')||'<div class="ret-sug imp">Sin soportes adjuntos.</div>'}</div>
    <div class="det-sec"><small>Observaciones</small><div class="det-obs">${esc(n.obs||'').replace(/\n/g,'<br>')}</div></div>`;
-  ov.querySelector('.mf').innerHTML=`<button class="btn" onclick="anularNov('${id}')">⊘ Anular registro</button><button class="btn pri" onclick="regNov(null,'${id}')">✏️ Editar</button>`;
+  ov.querySelector('.mf').innerHTML=`<button class="btn" data-onclick="anularNov('${id}')">⊘ Anular registro</button><button class="btn pri" data-onclick="regNov(null,'${id}')">✏️ Editar</button>`;
   ov.classList.add('show');
 }
 function anularNov(id){
@@ -1051,7 +1051,7 @@ function vPerfil(){
   const docs=[...(e.adjRetiro||[]).map(a=>({...a,de:'Retiro '+fmtD(e.fRetiro)})),...(e.histRetiros||[]).flatMap(h=>(h.adj||[]).map(a=>({...a,de:'Retiro '+fmtD(h.fRetiro)}))),...NOV.filter(n=>n.empId===e.id).flatMap(n=>(n.adj||[]).map(a=>({...a,de:n.tipo+' · '+fmtD(n.fIni)})))];
   const TABSP=[['linea','🕘 Línea de tiempo'],['datos','🪪 Datos'],['vac',`🏖 Vacaciones (${V.length})`],['nov',`🏥 Incapacidades y ausentismos (${NOV.filter(n=>n.empId===e.id).length})`],['car',`💼 Cargos (${cargosDe(e).length})`],['ret',`🚪 Retiros (${(e.histRetiros||[]).length+(ret?1:0)})`],['docs',`📎 Documentos (${docs.length})`]];
   $('#main').innerHTML=`
-  <div class="top noprint"><button class="btn" onclick="go(PVOLVER)">← Volver</button><div style="display:flex;gap:8px"><button class="btn" onclick="window.print()">🖨 Imprimir</button><button class="btn" onclick="exportPerfil()">⬇ Excel</button>${ret?'':`<button class="btn pri" onclick="openEmp('${e.id}')">✏️ Editar ficha</button>`}</div></div>
+  <div class="top noprint"><button class="btn" data-onclick="thVolverPerfil()">← Volver</button><div style="display:flex;gap:8px"><button class="btn" data-onclick="window.print()">🖨 Imprimir</button><button class="btn" data-onclick="exportPerfil()">⬇ Excel</button>${ret?'':`<button class="btn pri" data-onclick="openEmp('${e.id}')">✏️ Editar ficha</button>`}</div></div>
   <section class="pf-hero ${ret?'ret':''}">
     <div class="pf-av">${ini(e.nombre)}</div>
     <div class="pf-id"><div class="eyebrow">Historial del empleado</div><h1>${esc(e.nombre)}</h1>
@@ -1064,13 +1064,13 @@ function vPerfil(){
     <div class="kpi k3"><div class="ico">🕒</div><div><small>Permisos, licencias y ausencias</small><b>${dAus} <span>días háb.</span></b><em>${N.filter(n=>!esInc(n.tipo)).length} registro(s)</em></div></div>
     <div class="kpi k4"><div class="ico">📎</div><div><small>Documentos</small><b>${docs.length}</b><em>soportes adjuntos</em></div></div>
   </div>
-  <div class="ptabs noprint">${TABSP.map(([k,l])=>`<button class="${PTAB===k?'on':''}" onclick="PTAB='${k}';vPerfil()">${l}</button>`).join('')}</div>
+  <div class="ptabs noprint">${TABSP.map(([k,l])=>`<button class="${PTAB===k?'on':''}" data-onclick="thPtab('${k}')">${l}</button>`).join('')}</div>
   <div id="pfBody">${({linea:pfLinea,datos:pfDatos,vac:pfVac,nov:pfNov,car:pfCargos,ret:pfRet,docs:()=>pfDocs(docs)})[PTAB](e)}</div>`;
 }
 function pfLinea(e){
   const ev=eventos(e),cats=[['','Todo'],['contrato','Contrato'],['vacaciones','Vacaciones'],['novedades','Incapacidades y ausentismos'],['cargos','Cargos'],['retiros','Retiros'],['cambios','Cambios de datos']];
   const L=ev.filter(x=>!PFILT||x.t===PFILT);
-  return `<div class="card"><div class="mchips nchips" style="margin-bottom:16px">${cats.map(([k,l])=>`<button class="${PFILT===k?'on':''}" onclick="PFILT='${k}';vPerfil()">${l} <b>${k?ev.filter(x=>x.t===k).length:ev.length}</b></button>`).join('')}</div>
+  return `<div class="card"><div class="mchips nchips" style="margin-bottom:16px">${cats.map(([k,l])=>`<button class="${PFILT===k?'on':''}" data-onclick="thPfilt('${k}')">${l} <b>${k?ev.filter(x=>x.t===k).length:ev.length}</b></button>`).join('')}</div>
    <div class="tl">${L.map(x=>`<div class="tli c-${x.c}"><div class="tld">${pd(x.f).toLocaleDateString('es-CO',{day:'2-digit',month:'short'})}<span>${x.f.slice(0,4)}</span></div><div class="tlm"><i>${x.ic}</i></div><div class="tlc"><b>${x.tit}</b>${x.det?`<div class="note">${x.det}</div>`:''}${x.ex?`<div class="tlx">${x.ex}</div>`:''}</div></div>`).join('')||'<div class="empty">Sin eventos.</div>'}</div></div>`;
 }
 function pfDatos(e){
@@ -1079,22 +1079,22 @@ function pfDatos(e){
 }
 function pfVac(e){
   const v=vacInfo(e),all=VAC.filter(x=>x.empId===e.id).sort((a,b)=>b.fIni.localeCompare(a.fIni)),ret=e.estado==='Retirado';
-  return `<div class="card"><div class="adm-head"><h3>Periodos y saldo</h3>${ret?'':`<button class="btn pri sm" onclick="progVac('${e.id}')">📅 Programar vacaciones</button>`}</div>
+  return `<div class="card"><div class="adm-head"><h3>Periodos y saldo</h3>${ret?'':`<button class="btn pri sm" data-onclick="progVac('${e.id}')">📅 Programar vacaciones</button>`}</div>
    <div class="vsum" style="margin-top:0"><div><small>Causados</small><b>${v.causados}</b></div><div><small>Tomados</small><b>${v.tomados}</b></div><div><small>Saldo</small><b class="${v.saldo>0?'pos':v.saldo<0?'neg':''}">${v.saldo}</b></div><div><small>Periodos pendientes</small><b class="${v.pend.length>=2?'neg':''}">${v.pend.length}</b></div><div><small>${ret?'Estado':'Próximo periodo'}</small><b style="font-size:13px">${ret?'Retirado':fmtD(v.proxCumple)}</b></div></div>
    <div class="det-sec">${v.periodos.length?`<div class="ptl">${v.periodos.map(p=>`<div class="pt ${p.usados>=p.dias?'ok':p.usados?'mid':'no'}"><b>Periodo ${p.n}</b><span>${fmtD(p.desde)} – ${fmtD(p.hasta)}</span><div class="ptb"><i style="width:${p.usados/p.dias*100}%"></i></div><em>${p.usados}/${p.dias} días${p.usados<p.dias?` · <b>${p.dias-p.usados} pendientes</b>`:' ✓'}</em></div>`).join('')}</div>`:'<div class="empty">Aún no cumple su primer año de servicio.</div>'}</div></div>
    <div class="card" style="margin-top:14px"><h3>Registros de vacaciones</h3>${all.length?all.map(x=>{const st=vacEstado(x);return `<div class="vrec ${x.anulada?'anul':''}" style="margin-bottom:6px"><span class="vst s${['Programadas','En curso','Disfrutadas','Pagada','Anulada'].indexOf(st)}">${st}</span><div><b>${x.tipo==='Disfrute'?`${fmtD(x.fIni)} → ${fmtD(x.fFin)}`:`Pago en dinero del ${fmtD(x.fPago)}`}</b> · ${x.dias} días ${x.tipo==='Disfrute'?'hábiles · regreso '+fmtD(sigHabil(x.fFin,x.sab)):'compensados'}<div class="note">${esc(x.obs||'')}${x.anulada?' · Anulada: '+esc(x.motivoAnula||''):''}</div></div></div>`}).join(''):'<div class="empty">No hay vacaciones registradas.</div>'}</div>`;
 }
 function pfNov(e){
   const L=NOV.filter(n=>n.empId===e.id).sort((a,b)=>b.fIni.localeCompare(a.fIni)),ret=e.estado==='Retirado';
-  return `<div class="card"><div class="adm-head"><h3>Incapacidades, licencias, permisos y ausencias</h3>${ret?'':`<button class="btn pri sm" onclick="regNov('${e.id}')">＋ Registrar novedad</button>`}</div>
+  return `<div class="card"><div class="adm-head"><h3>Incapacidades, licencias, permisos y ausencias</h3>${ret?'':`<button class="btn pri sm" data-onclick="regNov('${e.id}')">＋ Registrar novedad</button>`}</div>
    ${L.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th class="ns">Tipo</th><th class="ns">Desde</th><th class="ns">Hasta</th><th class="ns">Días</th><th class="ns">Soporte</th><th class="ns">Observación</th><th class="ns"></th></tr></thead><tbody>
-   ${L.map(n=>`<tr style="${n.anulada?'opacity:.5':''}"><td class="w"><span class="nt c-${NOV_CAT(n.tipo)}">${esc(n.tipo)}</span>${n.numInc?`<div class="note">N° ${esc(n.numInc)} · ${esc(n.entidad)}</div>`:''}${n.parentesco?`<div class="note">Familiar: ${esc(n.parentesco)}</div>`:''}${n.anulada?`<div class="note" style="color:var(--red)">Anulada: ${esc(n.motivoAnula||'')}</div>`:''}</td><td>${fmtD(n.fIni)}</td><td>${fmtD(n.fFin)}</td><td><b>${calDias(n.fIni,n.fFin)}</b> cal.<div class="note">${habiles(n.fIni,n.fFin)} háb.</div></td><td>${(n.adj||[]).map(a=>`<button class="pchip blue" onclick="verAdj('${a.id}','${esc(a.name)}')">${fico(a.type)} ${esc(a.name)}</button>`).join('')||'<span class="adjn z">Sin soporte</span>'}</td><td class="w"><div class="note obs">${esc(n.obs||'')}</div></td><td><button class="btn sm ic" title="Ver detalle" onclick="verNov('${n.id}')">👁</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No tiene incapacidades ni ausentismos registrados.</div>'}</div>`;
+   ${L.map(n=>`<tr style="${n.anulada?'opacity:.5':''}"><td class="w"><span class="nt c-${NOV_CAT(n.tipo)}">${esc(n.tipo)}</span>${n.numInc?`<div class="note">N° ${esc(n.numInc)} · ${esc(n.entidad)}</div>`:''}${n.parentesco?`<div class="note">Familiar: ${esc(n.parentesco)}</div>`:''}${n.anulada?`<div class="note" style="color:var(--red)">Anulada: ${esc(n.motivoAnula||'')}</div>`:''}</td><td>${fmtD(n.fIni)}</td><td>${fmtD(n.fFin)}</td><td><b>${calDias(n.fIni,n.fFin)}</b> cal.<div class="note">${habiles(n.fIni,n.fFin)} háb.</div></td><td>${(n.adj||[]).map(a=>`<button class="pchip blue" data-onclick="verAdj('${a.id}','${esc(a.name)}')">${fico(a.type)} ${esc(a.name)}</button>`).join('')||'<span class="adjn z">Sin soporte</span>'}</td><td class="w"><div class="note obs">${esc(n.obs||'')}</div></td><td><button class="btn sm ic" title="Ver detalle" data-onclick="verNov('${n.id}')">👁</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No tiene incapacidades ni ausentismos registrados.</div>'}</div>`;
 }
 function pfCargos(e){const H=cargosDe(e),R=(e.histRetiros||[]),rows=[];
   H.forEach((h,i)=>{rows.push(h);const r=R.find(x=>x.fRetiro&&x.fRetiro===h.hasta);if(r)rows.push({retiro:r})});
   if(e.estado==='Retirado')rows.push({retiro:{fRetiro:e.fRetiro,actual:true}});
   const cur=H[H.length-1];
-  return `<div class="card"><div class="adm-head"><h3>Historial de cargos y operaciones</h3>${e.estado==='Retirado'?'':`<button class="btn pri sm" onclick="openEmp('${e.id}')">✏️ Cambiar cargo u operación</button>`}</div>
+  return `<div class="card"><div class="adm-head"><h3>Historial de cargos y operaciones</h3>${e.estado==='Retirado'?'':`<button class="btn pri sm" data-onclick="openEmp('${e.id}')">✏️ Cambiar cargo u operación</button>`}</div>
    <p class="note" style="margin-top:0">Cada cambio de cargo, operación, sede o salario que se guarde en la ficha queda registrado aquí, igual que los reintegros.</p>
    <div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th class="ns">Periodo</th><th class="ns">Cargo</th><th class="ns">Operación</th><th class="ns">Sede</th><th class="ns">Salario</th><th class="ns">Movimiento</th><th class="ns">Observación</th></tr></thead><tbody>
    ${rows.slice().reverse().map(h=>h.retiro?`<tr class="cc-ret"><td colspan="7">🚪 <b>Retirado${h.retiro.actual?' desde':' el'} ${fmtD(h.retiro.fRetiro)}</b>${h.retiro.reintegro?` · reintegrado el ${fmtD(h.retiro.reintegro)}`:''}</td></tr>`
@@ -1106,14 +1106,14 @@ function pfCargos(e){const H=cargosDe(e),R=(e.histRetiros||[]),rows=[];
 function pfRet(e){
   const H=(e.histRetiros||[]).map(h=>({...h,actual:false}));if(e.estado==='Retirado')H.push({fRetiro:e.fRetiro,motivo:e.motivoRetiro,recontratable:e.recontratable,obs:e.obsRetiro,adj:e.adjRetiro||[],actual:true});
   H.sort((a,b)=>b.fRetiro.localeCompare(a.fRetiro));
-  return H.length?H.map(h=>`<div class="card" style="margin-bottom:14px"><div class="adm-head"><h3>🚪 Retiro del ${fmtD(h.fRetiro)} ${h.actual?'<span class="pill r">Actual</span>':`<span class="pill a">Reintegrado el ${fmtD(h.reintegro)}</span>`}</h3>${h.actual?`<button class="btn pri sm" onclick="retirar('${e.id}',false,true)">Editar retiro / adjuntar</button>`:''}</div>
+  return H.length?H.map(h=>`<div class="card" style="margin-bottom:14px"><div class="adm-head"><h3>🚪 Retiro del ${fmtD(h.fRetiro)} ${h.actual?'<span class="pill r">Actual</span>':`<span class="pill a">Reintegrado el ${fmtD(h.reintegro)}</span>`}</h3>${h.actual?`<button class="btn pri sm" data-onclick="retirar('${e.id}',false,true)">Editar retiro / adjuntar</button>`:''}</div>
     <div class="det-grid"><div class="w2"><small>Motivo</small><b><span class="mot">${esc(h.motivo||'Sin registrar')}</span></b></div><div><small>¿Recontratable?</small><b class="rc ${h.recontratable==='Sí'?'si':h.recontratable==='No'?'no':''}">${esc(h.recontratable||'—')}</b></div>${(c=>c?`<div class="w2"><small>Cargo al retirarse</small><b>${esc(c.cargo||'—')} · ${esc(c.centro||'—')} · ${esc(c.sede||'—')}</b></div>`:'')(h.actual?e:h.cargo?h:null)}</div>
     <div class="det-sec"><small>Observaciones</small><div class="det-obs">${h.obs?esc(h.obs).replace(/\n/g,'<br>'):'<span class="note">Sin observaciones.</span>'}</div></div>
-    <div class="det-sec"><small>Soportes</small>${(h.adj||[]).map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join('')||'<span class="note">Sin soportes.</span>'}</div></div>`).join('')
+    <div class="det-sec"><small>Soportes</small>${(h.adj||[]).map(f=>`<div class="ret-file"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}</span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" data-onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join('')||'<span class="note">Sin soportes.</span>'}</div></div>`).join('')
    :'<div class="card empty">Este empleado no tiene retiros registrados.</div>';
 }
 function pfDocs(docs){
-  return `<div class="card">${docs.length?docs.map(f=>`<div class="ret-file" style="margin-bottom:6px"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}<div class="note">${esc(f.de)}</div></span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join(''):'<div class="empty">No hay documentos adjuntos.</div>'}</div>`;
+  return `<div class="card">${docs.length?docs.map(f=>`<div class="ret-file" style="margin-bottom:6px"><span class="fi">${fico(f.type)}</span><span class="fn">${esc(f.name)}<div class="note">${esc(f.de)}</div></span><span class="fs">${fsize(f.size)}</span><button class="btn sm ic" title="Ver" data-onclick="verAdj('${f.id}','${esc(f.name)}')">👁</button><button class="btn sm ic" title="Descargar" data-onclick="bajarAdj('${f.id}','${esc(f.name)}')">⬇</button></div>`).join(''):'<div class="empty">No hay documentos adjuntos.</div>'}</div>`;
 }
 function sheetCargos(L){return sheetSimple(['NÚMERO ID','NOMBRE','DESDE','HASTA','CARGO','OPERACIÓN','SEDE','SALARIO','MOVIMIENTO','MOTIVO','OBSERVACIÓN'],L.flatMap(e=>cargosDe(e).map(h=>[e.numId,e.nombre,pd(h.desde),pd(h.hasta)||'',h.cargo,h.centro,h.sede,+h.salario||'',h.tipo,h.motivo,h.obs||''])))}
 function exportPerfil(){
@@ -1162,10 +1162,10 @@ function ausFilt(){
 const ausU=k=>[...new Set(AUS.filter(r=>!r.anulado).map(r=>r[k]).filter(v=>v!==''&&v!=null))].sort((a,b)=>String(a).localeCompare(String(b),'es'));
 function vAusentismo(){
   if(!AUS.filter(r=>!r.anulado).length){
-    $('#main').innerHTML=`<div class="top"><div><h1>Costos de ausentismo</h1><div class="sub">Registro de eventos de ausentismo, costos y gráficos</div></div><div style="display:flex;gap:8px"><button class="btn" onclick="ausParam()">⚙ Parámetros</button><button class="btn pri" onclick="ausForm()">＋ Registrar evento</button></div></div>
+    $('#main').innerHTML=`<div class="top"><div><h1>Costos de ausentismo</h1><div class="sub">Registro de eventos de ausentismo, costos y gráficos</div></div><div style="display:flex;gap:8px"><button class="btn" data-onclick="ausParam()">⚙ Parámetros</button><button class="btn pri" data-onclick="ausForm()">＋ Registrar evento</button></div></div>
     <div class="card aus-empty"><div class="cp-ico" style="margin:0 auto 14px">📉</div><h3 style="justify-content:center">Aún no hay eventos registrados</h3>
       <p class="note" style="max-width:520px;margin:0 auto 18px">Registre cada incapacidad, vacación, día de la familia, licencia o suspensión. La plataforma calcula el costo para la empresa y para la EPS/ARL y arma los gráficos automáticamente.</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri big" onclick="ausForm()">＋ Registrar el primer evento</button></div></div>`;
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri big" data-onclick="ausForm()">＋ Registrar el primer evento</button></div></div>`;
     return;
   }
   const R=ausFilt(),C=R.map(r=>({r,c:ausCalc(r)}));
@@ -1176,7 +1176,7 @@ function vAusentismo(){
   const top=(m,n)=>Object.fromEntries(Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n));
   const fechas=R.map(r=>r.fecha).sort();
   $('#main').innerHTML=`<div class="top"><div><h1>Costos de ausentismo</h1><div class="sub">${R.length} eventos · ${fechas.length?fmtD(fechas[0])+' a '+fmtD(fechas[fechas.length-1]):''}${AUS.some(r=>r.demo&&!r.anulado)?' · <span style="color:var(--orange)">incluye datos de prueba</span>':''}</div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="ausExport()">⬇ Exportar</button><button class="btn" onclick="ausParam()">⚙ Parámetros</button><button class="btn pri" onclick="ausForm()">＋ Registrar evento</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-onclick="ausExport()">⬇ Exportar</button><button class="btn" data-onclick="ausParam()">⚙ Parámetros</button><button class="btn pri" data-onclick="ausForm()">＋ Registrar evento</button></div></div>
   <div class="filters aus-f">
     <select id="faA"><option value="">Todos los años</option>${opt([...new Set(AUS.filter(r=>!r.anulado).map(r=>r.fecha.slice(0,4)))].sort().reverse(),FA.anio)}</select>
     <select id="faM"><option value="">Todos los meses</option>${opt([...Array(12).keys()].map(i=>i+1),FA.mes,m=>MESES[m-1])}</select>
@@ -1185,7 +1185,7 @@ function vAusentismo(){
     <select id="faCa"><option value="">Todos los cargos</option>${opt(ausU('cargo'),FA.cargo)}</select>
     <select id="faF"><option value="">Todas las fuentes</option>${opt(ausU('fuente'),FA.fuente)}</select>
     <input type="search" id="faQ" placeholder="Buscar trabajador, cédula, diagnóstico…" value="${esc(FA.q)}">
-    ${FA.anio||FA.mes||FA.causa||FA.area||FA.cargo||FA.fuente||FA.q?`<button class="btn sm" onclick="Object.assign(FA,{anio:'',mes:'',area:'',causa:'',cargo:'',fuente:'',q:'',page:0});vAusentismo()">✕ Limpiar filtros</button>`:''}
+    ${FA.anio||FA.mes||FA.causa||FA.area||FA.cargo||FA.fuente||FA.q?`<button class="btn sm" data-onclick="thFaLimpiar()">✕ Limpiar filtros</button>`:''}
   </div>
   <div class="kpis aus-k">
     <div class="kpi k1"><div class="ico">📋</div><div><small>Eventos</small><b>${nf(R.length)}</b><em>${trab} trabajadores</em></div></div>
@@ -1206,7 +1206,7 @@ function vAusentismo(){
     <div class="card c2"><h3>Eventos por cargo</h3>${cols(by(x=>x.r.cargo,()=>1),null,null,'grad',560)}</div>
   </div>
   <div class="card" style="margin-top:14px"><div class="adm-head"><h3>Eventos registrados</h3><span class="adm-tot" id="ausTot"></span></div>
-    <div class="aus-tq"><input id="ausTQ" placeholder="🔎 Buscar en los eventos: nombre, cédula, cargo, causa, diagnóstico, fecha…" value="${esc(FA.tq)}">${FA.tq?`<button class="btn sm" onclick="FA.tq='';FA.page=0;ausTabla(AUS_C);$('#ausTQ').value=''">✕ Limpiar</button>`:''}</div>
+    <div class="aus-tq"><input id="ausTQ" placeholder="🔎 Buscar en los eventos: nombre, cédula, cargo, causa, diagnóstico, fecha…" value="${esc(FA.tq)}">${FA.tq?`<button class="btn sm" data-onclick="thFaLimpiarBusqueda()">✕ Limpiar</button>`:''}</div>
     <div class="tbl-wrap" style="box-shadow:none"><table><thead><tr id="ausH"></tr></thead><tbody id="ausB"></tbody></table></div><div class="pager" id="ausP"></div></div>`;
   [['#faA','anio'],['#faM','mes'],['#faC','causa'],['#faAr','area'],['#faCa','cargo'],['#faF','fuente']].forEach(([id,k])=>$(id).onchange=ev=>{FA[k]=ev.target.value;FA.page=0;vAusentismo()});
   let tq;$('#faQ').oninput=ev=>{clearTimeout(tq);tq=setTimeout(()=>{FA.q=ev.target.value;FA.page=0;vAusentismo();const i=$('#faQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
@@ -1224,15 +1224,15 @@ function ausTabla(C0){
   const tot=C.length;if(!busca)C=C.slice().sort((a,b)=>String(b.r.fecha).localeCompare(String(a.r.fecha))).slice(0,5).sort((a,b)=>{const A=g(a),B=g(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'es'))*d});
   const per=busca?25:5,pages=Math.max(1,Math.ceil(C.length/per));if(FA.page>=pages)FA.page=pages-1;
   $('#ausTot').textContent=busca?`${tot} resultado${tot===1?'':'s'} de ${C0.length}`:`Últimos ${Math.min(5,tot)} de ${tot} eventos`;
-  $('#ausH').innerHTML=cols_.map(([c,l])=>`<th onclick="FA.dir=FA.sort==='${c}'?-FA.dir:1;FA.sort='${c}';vAusentismo()">${l}${FA.sort===c?(FA.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns"></th>';
+  $('#ausH').innerHTML=cols_.map(([c,l])=>`<th data-onclick="thOrdenar('FA','${c}')">${l}${FA.sort===c?(FA.dir>0?' ▲':' ▼'):''}</th>`).join('')+'<th class="ns"></th>';
   $('#ausB').innerHTML=C.slice(FA.page*per,(FA.page+1)*per).map(({r,c})=>`<tr><td>${pd(r.fecha).toLocaleDateString('es-CO')}</td>
     <td class="w"><b>${esc(r.trab)}</b><div class="note">${r.ced?'CC '+esc(r.ced):'Sin cédula'} · ${esc(r.area||'')}</div></td><td class="w">${esc(r.cargo||'')}</td>
     <td><span class="nt c-${r.causa==='Incapacidad'?'inc':/licencia|suspensi/i.test(r.causa)?'lic':/vacaci|familia|votaci/i.test(r.causa)?'per':'aus'}">${esc(r.causa)}</span></td>
     <td class="w"><div>${esc(r.sub||'')}</div>${r.det?`<div class="note obs" title="${esc(r.det)}">${esc(r.det.slice(0,55))}${r.det.length>55?'…':''}</div>`:''}</td>
     <td><b>${nf(+r.dias)}</b><div class="note">${nf(c.dA)} emp · ${nf(c.dS)} aseg</div></td><td>${cop(c.cA)}</td><td>${cop(c.cS)}</td><td><b>${cop(c.cT)}</b></td>
-    <td><div class="acts"><button class="btn sm ic" title="Editar" onclick="ausForm('${r.id}')">✏️</button><button class="btn sm ic" title="Anular" onclick="ausAnular('${r.id}')">⊘</button></div></td></tr>`).join('')||`<tr><td colspan="10" class="empty">${busca?'No se encontraron eventos con esa búsqueda.':'No hay eventos con estos filtros.'}</td></tr>`;
+    <td><div class="acts"><button class="btn sm ic" title="Editar" data-onclick="ausForm('${r.id}')">✏️</button><button class="btn sm ic" title="Anular" data-onclick="ausAnular('${r.id}')">⊘</button></div></td></tr>`).join('')||`<tr><td colspan="10" class="empty">${busca?'No se encontraron eventos con esa búsqueda.':'No hay eventos con estos filtros.'}</td></tr>`;
   if(!busca){$('#ausP').innerHTML=tot>5?`<span class="note">Se muestran los 5 más recientes. Use el buscador para revisar cualquier evento.</span>`:'';return}
-  $('#ausP').innerHTML=`<span>Página ${FA.page+1} de ${pages}</span><span style="display:flex;gap:6px"><button class="btn sm" ${FA.page?'':'disabled'} onclick="FA.page--;ausTabla(AUS_C)">‹ Anterior</button><button class="btn sm" ${FA.page<pages-1?'':'disabled'} onclick="FA.page++;ausTabla(AUS_C)">Siguiente ›</button></span>`;
+  $('#ausP').innerHTML=`<span>Página ${FA.page+1} de ${pages}</span><span style="display:flex;gap:6px"><button class="btn sm" ${FA.page?'':'disabled'} data-onclick="thFaPagina(-1)">‹ Anterior</button><button class="btn sm" ${FA.page<pages-1?'':'disabled'} data-onclick="thFaPagina(1)">Siguiente ›</button></span>`;
 }
 
 /* --- gráficos propios del módulo --- */
@@ -1316,7 +1316,7 @@ function drawAF(er={}){
     ${fld('det','Detalle',`<textarea id="afDet" rows="2" placeholder="Diagnóstico, observación de nómina, fechas, etc.">${esc(AF.det)}</textarea>`,1)}
   </div>
   <div id="afCalc">${c?`<div class="vcalc">💰 Salario día <b>${cop(Math.round(c.salDia))}</b> · Empresa asume <b>${nf(c.dA)} días</b> al ${Math.round(c.pA*100)}% = <b>${cop(c.cA)}</b> · EPS/ARL <b>${nf(c.dS)} días</b> al ${Math.round(c.pS*100)}% = <b>${cop(c.cS)}</b> · Total <b>${cop(c.cT)}</b></div>`:''}</div>`;
-  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovAus')">Cancelar</button><button class="btn pri" onclick="ausGuardar()">Guardar</button></div>`;
+  ov.querySelector('.mf').innerHTML=`<span class="note"><i style="color:var(--red);font-style:normal">*</i> Todos los campos son obligatorios</span><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovAus')">Cancelar</button><button class="btn pri" data-onclick="ausGuardar()">Guardar</button></div>`;
   // días, salario y fecha solo actualizan el cálculo (sin redibujar, para no perder lo que se escribe)
   ['#afDias','#afSal','#afFecha'].forEach(s=>{$(s).oninput=$(s).onchange=()=>{syncAF();if(s==='#afFecha'&&!AF.sal&&AF.fecha){AF.sal=AUSCFG.salAnual[+AF.fecha.slice(0,4)]||'';$('#afSal').value=AF.sal}const c=AF.fecha&&AF.causa&&+AF.dias&&+AF.sal?ausCalc(AF):null;
     $('#afCalc').innerHTML=c?`<div class="vcalc">💰 Salario día <b>${cop(Math.round(c.salDia))}</b> · Empresa asume <b>${nf(c.dA)} días</b> al ${Math.round(c.pA*100)}% = <b>${cop(c.cA)}</b> · EPS/ARL <b>${nf(c.dS)} días</b> al ${Math.round(c.pS*100)}% = <b>${cop(c.cS)}</b> · Total <b>${cop(c.cT)}</b></div>`:''}});
@@ -1359,7 +1359,7 @@ function ausParam(){
    </div>
    <div class="det-sec"><small>Salario base por año (se usa cuando el evento no trae salario)</small><div id="pSal" class="fg" style="grid-template-columns:repeat(3,1fr)">${anios.map(a=>`<div class="f"><label>${a}</label><input type="number" data-a="${a}" value="${P.salAnual[a]}"></div>`).join('')}<div class="f"><label>Agregar año</label><input type="number" id="pNA" placeholder="${+anios[anios.length-1]+1}"></div></div></div>
    <div class="note" style="margin-top:10px">Licencia no remunerada y suspensión de contrato no generan costo. Accidente de trabajo y enfermedad laboral los paga la ARL desde el primer día.</div>`;
-  ov.querySelector('.mf').innerHTML=`<button class="btn" onclick="AUSCFG=Object.assign(AUSCFG,{div:30,diasEmp:2,pEmpInc:66.67,pEPS:66.67,pARL:100,pOtras:100});saveAus();ausParam();toast('Valores restablecidos')">Restablecer</button><div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovAusP')">Cancelar</button><button class="btn pri" onclick="ausParamG()">Guardar</button></div>`;
+  ov.querySelector('.mf').innerHTML=`<button class="btn" data-onclick="thAusRestablecer()">Restablecer</button><div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovAusP')">Cancelar</button><button class="btn pri" data-onclick="ausParamG()">Guardar</button></div>`;
   ov.classList.add('show');
 }
 function ausParamG(){
@@ -1384,7 +1384,7 @@ function vCumple(){
   const t=today();
   const l=activos().filter(e=>pd(e.fNac)&&pd(e.fNac).getMonth()===MES).sort((a,b)=>pd(a.fNac).getDate()-pd(b.fNac).getDate());
   $('#main').innerHTML=`<div class="top"><div><h1>Cumpleaños</h1><div class="sub">${l.length} empleado(s) activo(s) cumplen años en ${MESES[MES].toLowerCase()}</div></div>
-  <div style="display:flex;gap:8px"><select class="btn" onchange="MES=+this.value;vCumple()">${MESES.map((m,i)=>`<option value="${i}" ${i===MES?'selected':''}>${m}</option>`).join('')}</select><button class="btn" onclick="window.print()">🖨 Imprimir</button></div></div>
+  <div style="display:flex;gap:8px"><select class="btn" data-onchange="thMes(this.value)">${MESES.map((m,i)=>`<option value="${i}" ${i===MES?'selected':''}>${m}</option>`).join('')}</select><button class="btn" data-onclick="window.print()">🖨 Imprimir</button></div></div>
   <div class="card">${l.map(e=>{const d=pd(e.fNac);const hoy=d.getDate()===t.getDate()&&MES===t.getMonth();
     return `<div class="list-item ${hoy?'today':''}"><div class="day">${d.getDate()}</div><div class="av">${ini(e.nombre)}</div><div class="meta"><b>${esc(e.nombre)}${hoy?' 🎉 ¡Hoy!':''} ${opTag(e)}</b><span>${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></div><span class="note">Cumple ${t.getFullYear()-d.getFullYear()} años</span></div>`}).join('')||'<div class="empty">Nadie cumple años este mes.</div>'}</div>`;
 }
@@ -1409,11 +1409,11 @@ function vAlertas(){
   </div>
   <div class="card" style="margin-top:14px"><h3>🏖 Vacaciones pendientes sin programar (${vacSinProg.length})</h3>
    ${vacSinProg.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th class="ns">Empleado</th><th class="ns">Días pendientes</th><th class="ns">Periodos</th><th class="ns"></th></tr></thead><tbody>
-   ${vacSinProg.map(x=>`<tr><td><b>${esc(x.e.nombre)}</b> ${opTag(x.e)}<br><span class="note">${esc(x.e.cargo||'')} · ingresó el ${fmtD(x.e.fInicio)}</span></td><td><b class="saldo ${x.v.pend.length>=2?'alto':'pos'}">${x.v.saldo} días</b></td><td>${x.v.pend.length>=2?`<span class="pill r">Acumula ${x.v.pend.length} periodos</span>`:'<span class="pill p">1 periodo</span>'}</td><td><button class="btn sm pri" onclick="progVac('${x.e.id}')">📅 Programar</button></td></tr>`).join('')}
+   ${vacSinProg.map(x=>`<tr><td><b>${esc(x.e.nombre)}</b> ${opTag(x.e)}<br><span class="note">${esc(x.e.cargo||'')} · ingresó el ${fmtD(x.e.fInicio)}</span></td><td><b class="saldo ${x.v.pend.length>=2?'alto':'pos'}">${x.v.saldo} días</b></td><td>${x.v.pend.length>=2?`<span class="pill r">Acumula ${x.v.pend.length} periodos</span>`:'<span class="pill p">1 periodo</span>'}</td><td><button class="btn sm pri" data-onclick="progVac('${x.e.id}')">📅 Programar</button></td></tr>`).join('')}
    </tbody></table></div>`:'<div class="empty">✓ Todos los empleados con vacaciones pendientes tienen fecha programada.</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>📝 Fichas incompletas (${incompletos.length})</h3>
    ${incompletos.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th class="ns">Empleado</th><th class="ns">Campos</th><th class="ns">Qué le falta</th><th class="ns"></th></tr></thead><tbody>
-   ${incompletos.map(({e,m})=>`<tr><td><b>${esc(e.nombre||'(sin nombre)')}</b> ${opTag(e)}<br><span class="note">${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></td><td>${m.length}</td><td style="white-space:normal">${m.map(x=>`<button class="pchip" title="Abrir este campo" onclick="openEmp('${e.id}',true,'${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</td><td><button class="btn sm pri" onclick="openEmp('${e.id}',true)">Completar</button></td></tr>`).join('')}
+   ${incompletos.map(({e,m})=>`<tr><td><b>${esc(e.nombre||'(sin nombre)')}</b> ${opTag(e)}<br><span class="note">${esc(e.cargo||'')} · ${esc(e.sede||'')}</span></td><td>${m.length}</td><td style="white-space:normal">${m.map(x=>`<button class="pchip" title="Abrir este campo" data-onclick="openEmp('${e.id}',true,'${x.k}')">${esc(txtFalta(x))}</button>`).join('')}</td><td><button class="btn sm pri" data-onclick="openEmp('${e.id}',true)">Completar</button></td></tr>`).join('')}
    </tbody></table></div>`:'<div class="empty">Todas las fichas activas tienen todos los campos que pide la ficha.</div>'}</div>`;
 }
 
@@ -1457,7 +1457,7 @@ let ACAT='sede',ASUB='listas';
 const SUBS=[['listas','📋 Listas','Valores que aparecen en los formularios'],['param','⏱ Parámetros','Reglas de alertas y fechas'],['ficha','✅ Ficha completa','Campos obligatorios de cada empleado']];
 function vAdmin(){
   $('#main').innerHTML=`<div class="top"><div><h1>Administrativo</h1><div class="sub">Listas y parámetros que usa toda la plataforma</div></div></div>
-  <div class="seg">${SUBS.map(([k,l,d])=>`<button class="${k===ASUB?'on':''}" onclick="ASUB='${k}';vAdmin()"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+  <div class="seg">${SUBS.map(([k,l,d])=>`<button class="${k===ASUB?'on':''}" data-onclick="thAsub('${k}')"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
   <div id="admBody">${({listas:admListas,param:admParam,ficha:admFicha})[ASUB]()}</div>`;
   if(ASUB==='listas')setTimeout(()=>{const i=$('#newItem');if(i)i.focus()},50);
 }
@@ -1465,16 +1465,16 @@ function admListas(){
   const c=CK[ACAT],items=CFG.cat[ACAT];
   const grp=[['Organización',['sede','centro','cargo','contrato']],['Seguridad social',['arl','eps','pension','cesantias','ccf']],['Novedades',['novedad','motivo']],['Otros',['carnet','talla','parentesco']]];
   return `<div class="adm">
-    <div class="card adm-nav">${grp.map(([g,ks])=>`<div class="adm-g">${g}</div>`+ks.map(k=>{const x=CK[k];return `<button class="${x.k===ACAT?'on':''}" onclick="ACAT='${x.k}';vAdmin()"><span>${x.ico}</span>${x.t}<em>${CFG.cat[x.k].length}</em></button>`}).join('')).join('')}</div>
+    <div class="card adm-nav">${grp.map(([g,ks])=>`<div class="adm-g">${g}</div>`+ks.map(k=>{const x=CK[k];return `<button class="${x.k===ACAT?'on':''}" data-onclick="thAcat('${x.k}')"><span>${x.ico}</span>${x.t}<em>${CFG.cat[x.k].length}</em></button>`}).join('')).join('')}</div>
     <div class="card adm-ed">
       <div class="adm-head"><div><h3>${c.ico} ${c.t}</h3>${c.d?`<p class="note">${c.d}</p>`:''}</div><span class="adm-tot">${items.length} valor${items.length===1?'':'es'}</span></div>
-      <div class="adm-add"><input id="newItem" placeholder="Nuevo valor para ${c.t.toLowerCase()}…" onkeydown="if(event.key==='Enter')addItem()">${c.sal?`<input id="newSal" class="sal" type="number" min="0" step="1000" placeholder="Salario base *" onkeydown="if(event.key==='Enter')addItem()">`:''}<button class="btn pri" onclick="addItem()">＋ Agregar</button></div>
+      <div class="adm-add"><input id="newItem" placeholder="Nuevo valor para ${c.t.toLowerCase()}…" data-onkeydown="if(event.key==='Enter')addItem()">${c.sal?`<input id="newSal" class="sal" type="number" min="0" step="1000" placeholder="Salario base *" data-onkeydown="if(event.key==='Enter')addItem()">`:''}<button class="btn pri" data-onclick="addItem()">＋ Agregar</button></div>
       <div class="adm-cols ${c.sal?'s':''}"><span>Nombre</span>${c.sal?'<span>Salario base</span>':''}<span>En uso</span><span>Acciones</span></div>
       <div class="adm-list">${items.length?items.map((x,i)=>{const u=usos(ACAT,x.n);return `<div class="adm-row ${c.sal?'s':''}">
         <span class="adm-n">${esc(x.n)}</span>
-        ${c.sal?`<span><input class="adm-salin" type="number" min="0" step="1000" value="${x.sal||''}" placeholder="Obligatorio" onchange="setSal(${i},this.value)"></span>`:''}
+        ${c.sal?`<span><input class="adm-salin" type="number" min="0" step="1000" value="${x.sal||''}" placeholder="Obligatorio" data-onchange="setSal(${i},this.value)"></span>`:''}
         <span><span class="adm-u ${u?'':'z'}">${u} empleado${u===1?'':'s'}</span></span>
-        <span class="acts"><button class="btn sm ic" title="Subir" ${i?'':'disabled'} onclick="moveItem(${i},-1)">▲</button><button class="btn sm ic" title="Bajar" ${i<items.length-1?'':'disabled'} onclick="moveItem(${i},1)">▼</button><button class="btn sm ic" title="Renombrar" onclick="renItem(${i})">✏️</button><button class="btn sm ic" title="Eliminar" onclick="delItem(${i})">🗑</button></span></div>`}).join(''):'<div class="empty">Aún no hay valores. Agregue el primero.</div>'}</div>
+        <span class="acts"><button class="btn sm ic" title="Subir" ${i?'':'disabled'} data-onclick="moveItem(${i},-1)">▲</button><button class="btn sm ic" title="Bajar" ${i<items.length-1?'':'disabled'} data-onclick="moveItem(${i},1)">▼</button><button class="btn sm ic" title="Renombrar" data-onclick="renItem(${i})">✏️</button><button class="btn sm ic" title="Eliminar" data-onclick="delItem(${i})">🗑</button></span></div>`}).join(''):'<div class="empty">Aún no hay valores. Agregue el primero.</div>'}</div>
       <p class="note adm-foot">💡 Al renombrar un valor se actualiza en todas las fichas que lo usan. El orden de la lista es el orden en que aparece en los formularios.</p>
     </div>
   </div>`;
@@ -1483,19 +1483,19 @@ function admParam(){
   return `<div class="pgrid">
     <div class="card pcard"><div class="pico" style="--kc:var(--orange)">⏳</div><div class="pbody"><h3>Alerta de periodo de prueba</h3>
       <p class="note">Los empleados cuyo periodo de prueba vence dentro de este plazo aparecen en <b>Alertas</b> y en el panel.</p>
-      <div class="pin"><input type="number" min="1" max="90" value="${CFG.dias}" onchange="setParam('dias',this.value,1,90)"><span>días o menos para vencer</span></div></div></div>
+      <div class="pin"><input type="number" min="1" max="90" value="${CFG.dias}" data-onchange="setParam('dias',this.value,1,90)"><span>días o menos para vencer</span></div></div></div>
     <div class="card pcard"><div class="pico" style="--kc:var(--blue)">📅</div><div class="pbody"><h3>Duración sugerida del periodo de prueba</h3>
       <p class="note">Al registrar la fecha de inicio del contrato, la fecha fin del periodo de prueba se sugiere con este plazo. Siempre se puede cambiar en la ficha.</p>
-      <div class="pin"><input type="number" min="1" max="12" value="${CFG.meses}" onchange="setParam('meses',this.value,1,12)"><span>mes(es) desde el inicio</span></div></div></div>
+      <div class="pin"><input type="number" min="1" max="12" value="${CFG.meses}" data-onchange="setParam('meses',this.value,1,12)"><span>mes(es) desde el inicio</span></div></div></div>
     <div class="card pcard"><div class="pico" style="--kc:var(--green)">🏖</div><div class="pbody"><h3>Aviso de vacaciones próximas</h3>
       <p class="note">En <b>Vacaciones</b> se muestran las salidas programadas y los empleados que cumplen periodo dentro de este plazo.</p>
-      <div class="pin"><input type="number" min="1" max="120" value="${CFG.diasVac}" onchange="setParam('diasVac',this.value,1,120)"><span>días hacia adelante</span></div></div></div>
+      <div class="pin"><input type="number" min="1" max="120" value="${CFG.diasVac}" data-onchange="setParam('diasVac',this.value,1,120)"><span>días hacia adelante</span></div></div></div>
   </div>`;
 }
 function admFicha(){
   const req=F.filter(f=>f[5]),inc=alertas().incompletos.length;
   return `<div class="card"><div class="adm-head"><div><h3>Campos que debe tener una ficha completa</h3><p class="note">La ficha pide todos estos campos para guardar. Si a un empleado activo le falta alguno, o está mal, aparece en <b>Alertas → Fichas incompletas</b> con lo que le falta.</p></div>
-    <span style="display:flex;gap:8px;align-items:center"><span class="adm-tot">${req.length} campos obligatorios</span><button class="btn sm" onclick="go('alertas')">Fichas incompletas: ${inc}</button></span></div>
+    <span style="display:flex;gap:8px;align-items:center"><span class="adm-tot">${req.length} campos obligatorios</span><button class="btn sm" data-onclick="go('alertas')">Fichas incompletas: ${inc}</button></span></div>
     <div class="fgrp">${Object.entries(TABS).map(([tk,tl])=>{const fs=req.filter(f=>f[3]===tk);
       return `<div class="fgbox"><div class="fgh"><b>${tl}</b><span>${fs.length}</span></div>
       ${fs.map(f=>`<div class="chk" style="cursor:default"><span>✓ ${esc(f[1].trim())}</span></div>`).join('')}</div>`}).join('')}</div></div>`;
@@ -1543,23 +1543,23 @@ function vDatos(){
       <div class="cp-sheets"><span><b>Todos</b> ${DB.length} registros</span><span><b>Activos</b> ${A.length}</span><span><b>Retirados</b> ${DB.length-A.length}</span><span><b>Resumen</b> por sede, operación y cargo</span><span><b>Vacaciones</b> ${VAC.length}</span><span><b>Novedades</b> ${NOV.length}</span><span><b>Listas</b> de Administrativo</span></div>
       <p class="cp-last ${dd===null||dd>7?'warn':''}">${last?`Última copia descargada: <b>${new Date(last).toLocaleString('es-CO',{dateStyle:'long',timeStyle:'short'})}</b>${dd>7?` · hace ${dd} días, se recomienda descargar una nueva`:''}`:'Aún no se ha descargado ninguna copia desde este navegador.'}</p>
     </div>
-    <button class="btn ok big" onclick="copiaCompleta()">⬇ Descargar copia completa</button>
+    <button class="btn ok big" data-onclick="copiaCompleta()">⬇ Descargar copia completa</button>
   </div>
   <div class="grid2" style="margin-top:14px">
     <div class="card"><h3>Descargas rápidas</h3>
       <div class="cp-list">
-        <button class="cp-it" onclick="exportSel('activos')"><span>👥</span><div><b>Solo empleados activos</b><em>${A.length} registros · mismo formato de la plantilla</em></div><i>⬇</i></button>
-        <button class="cp-it" onclick="exportSel('retirados')"><span>🚪</span><div><b>Solo empleados retirados</b><em>${DB.length-A.length} registros · con fecha de retiro</em></div><i>⬇</i></button>
-        <button class="cp-it" onclick="go('empleados')"><span>🔎</span><div><b>Una selección filtrada</b><em>En Empleados, filtre y use <b>Exportar vista</b></em></div><i>→</i></button>
+        <button class="cp-it" data-onclick="exportSel('activos')"><span>👥</span><div><b>Solo empleados activos</b><em>${A.length} registros · mismo formato de la plantilla</em></div><i>⬇</i></button>
+        <button class="cp-it" data-onclick="exportSel('retirados')"><span>🚪</span><div><b>Solo empleados retirados</b><em>${DB.length-A.length} registros · con fecha de retiro</em></div><i>⬇</i></button>
+        <button class="cp-it" data-onclick="go('empleados')"><span>🔎</span><div><b>Una selección filtrada</b><em>En Empleados, filtre y use <b>Exportar vista</b></em></div><i>→</i></button>
       </div></div>
     <div class="card"><h3>Mantenimiento</h3>
       <p class="note" style="margin-top:-6px">La información se guarda en este navegador. El respaldo del sistema permite recuperarla en otro equipo o si se borra el historial.</p>
       <div class="cp-list">
-        <button class="cp-it" onclick="backup()"><span>💾</span><div><b>Respaldo del sistema (.json)</b><em>Incluye empleados, vacaciones, novedades, ausentismo, configuración y todos los soportes adjuntos</em></div><i>⬇</i></button>
-        <label class="cp-it"><span>♻</span><div><b>Restaurar un respaldo</b><em>Recupera los empleados del archivo sin borrar los que ya existen</em></div><i>↑</i><input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>
+        <button class="cp-it" data-onclick="backup()"><span>💾</span><div><b>Respaldo del sistema (.json)</b><em>Incluye empleados, vacaciones, novedades, ausentismo, configuración y todos los soportes adjuntos</em></div><i>⬇</i></button>
+        <label class="cp-it"><span>♻</span><div><b>Restaurar un respaldo</b><em>Recupera los empleados del archivo sin borrar los que ya existen</em></div><i>↑</i><input type="file" accept=".json" hidden data-onchange="restore(this.files[0])"></label>
       </div>
       ${DB.some(isDemo)?`<div class="cp-danger"><div><b>Empleados de ejemplo</b><em>Hay ${DB.filter(isDemo).length} empleados ficticios de prueba. Quítelos antes de registrar la información real.</em></div>
-        <span><button class="btn dan sm" onclick="quitarDemo()">Quitar empleados de ejemplo</button></span></div>`:''}
+        <span><button class="btn dan sm" data-onclick="quitarDemo()">Quitar empleados de ejemplo</button></span></div>`:''}
       <p class="note" style="margin-top:14px">🔒 Los empleados no se pueden eliminar. Si alguien deja la empresa, use <b>Registrar retiro</b> en su ficha para conservar el historial.</p>
     </div>
   </div>`;
@@ -1727,24 +1727,24 @@ function impxElegir(file){
 function drawImpX(){
   const ov=modalX('ovImpX',''),R=IMPX.R;
   ov.querySelector('h2').textContent='Importar empleados desde Excel';
-  const elige=`<input type="file" id="impxF" accept=".xlsx,.xls" hidden onchange="impxElegir(this.files[0]);this.value=''">`;
+  const elige=`<input type="file" id="impxF" accept=".xlsx,.xls" hidden data-onchange="thImpxElegir(this)">`;
   if(!R){
     ov.querySelector('.mb').innerHTML=`${IMPX.err?`<div class="ret-sug imp" role="alert">⚠ ${esc(IMPX.err)}</div>`:''}
      <p class="note" style="margin-top:0">Elija un archivo con las mismas columnas de la plantilla (también sirve lo que descarga <b>Exportar vista</b>). Antes de guardar verá quiénes son nuevos, quiénes ya existen y qué filas se rechazan.</p>
-     <div style="display:flex;gap:8px;flex-wrap:wrap">${elige}<button class="btn pri" onclick="$('#impxF').click()">⬆ Elegir archivo</button><button class="btn" onclick="plantilla()">⬇ Descargar plantilla</button></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">${elige}<button class="btn pri" data-onclick="thImpxAbrir()">⬆ Elegir archivo</button><button class="btn" data-onclick="plantilla()">⬇ Descargar plantilla</button></div>
      <p class="note" style="margin-bottom:0">Las personas se reconocen por el documento. Una ficha que ya existe <b>no cambia</b> si usted no la marca. Las celdas vacías no borran nada.</p>`;
-    ov.querySelector('.mf').innerHTML='<span></span><button class="btn" onclick="closeOv(\'ovImpX\')">Cancelar</button>';return}
+    ov.querySelector('.mf').innerHTML='<span></span><button class="btn" data-onclick="closeOv(\'ovImpX\')">Cancelar</button>';return}
   const T=[['nuevos','Nuevos',R.nuevos.length],['existen','Ya existen',R.existen.length],['rech','Rechazados',R.rech.length]];
   const tabla=(h,b)=>`<div class="tbl-wrap" style="max-height:46vh"><table><thead><tr>${h.map(x=>`<th class="ns">${x}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`;
   const quien=(n,d)=>`<b>${esc(n||'(sin nombre)')}</b><br><span class="note">${esc(d||'sin documento')}</span>`;
   const cuerpo={
    nuevos:()=>R.nuevos.length?tabla(['Fila','Empleado','Cargo','Sede','Estado','Avisos'],R.nuevos.map(({fila,e,avisos})=>`<tr><td>${fila}</td><td class="w">${quien(e.nombre,e.tipoId+' '+e.numId)}</td><td class="w">${esc(e.cargo)}</td><td>${esc(e.sede)}</td><td><span class="pill ${e.estado==='Retirado'?'r':'a'}">${esc(e.estado)}</span></td><td class="w impx-av">${avisos.map(esc).join('<br>')||'—'}</td></tr>`).join('')):'<div class="empty">El archivo no trae empleados nuevos.</div>',
-   existen:()=>R.existen.length?`<p class="note" style="margin-top:0">Estas personas ya tienen ficha y el archivo trae datos distintos. <b>No se cambia nada</b> en las que no marque.</p>`+tabla([`<label class="chk"><input type="checkbox" id="impxTodos" ${R.existen.every(r=>r.marcar)?'checked':''} onchange="impxTodos(this.checked)"><span>Actualizar todas</span></label>`,'Fila','Empleado','Qué cambia'],R.existen.map((r,i)=>`<tr><td><label class="chk"><input type="checkbox" ${r.marcar?'checked':''} onchange="impxMarcar(${i},this.checked)"><span>Actualizar<span class="impx-sr"> a ${esc(r.nombre)}</span></span></label></td><td>${r.fila}</td><td class="w">${quien(r.nombre,r.doc)}${r.ret?' <span class="pill r">Retirado</span>':''}</td><td class="w impx-ch">${r.cambios.map(c=>`<div><small>${esc(impxNom(c.k))}</small> ${esc(impxFmt(c.k,c.de))} → <b>${esc(impxFmt(c.k,c.a))}</b></div>`).join('')}</td></tr>`).join('')):'<div class="empty">Ninguna persona del archivo tiene datos distintos a los de su ficha.</div>',
+   existen:()=>R.existen.length?`<p class="note" style="margin-top:0">Estas personas ya tienen ficha y el archivo trae datos distintos. <b>No se cambia nada</b> en las que no marque.</p>`+tabla([`<label class="chk"><input type="checkbox" id="impxTodos" ${R.existen.every(r=>r.marcar)?'checked':''} data-onchange="impxTodos(this.checked)"><span>Actualizar todas</span></label>`,'Fila','Empleado','Qué cambia'],R.existen.map((r,i)=>`<tr><td><label class="chk"><input type="checkbox" ${r.marcar?'checked':''} data-onchange="impxMarcar(${i},this.checked)"><span>Actualizar<span class="impx-sr"> a ${esc(r.nombre)}</span></span></label></td><td>${r.fila}</td><td class="w">${quien(r.nombre,r.doc)}${r.ret?' <span class="pill r">Retirado</span>':''}</td><td class="w impx-ch">${r.cambios.map(c=>`<div><small>${esc(impxNom(c.k))}</small> ${esc(impxFmt(c.k,c.de))} → <b>${esc(impxFmt(c.k,c.a))}</b></div>`).join('')}</td></tr>`).join('')):'<div class="empty">Ninguna persona del archivo tiene datos distintos a los de su ficha.</div>',
    rech:()=>R.rech.length?`<p class="note" style="margin-top:0">Estas filas no se importan. Corríjalas en el Excel y vuelva a elegir el archivo.</p>`+tabla(['Fila','Empleado','Por qué'],R.rech.map(r=>`<tr><td>${r.fila}</td><td class="w">${quien(r.nombre,r.doc)}</td><td class="w impx-av">${r.err.map(esc).join('<br>')}</td></tr>`).join('')):'<div class="empty">✓ No hay filas rechazadas.</div>'};
   ov.querySelector('.mb').innerHTML=`<p class="note" style="margin-top:0">📄 <b>${esc(IMPX.arch)}</b>${R.iguales?` · ${R.iguales} ya está${R.iguales>1?'n':''} igual${R.iguales>1?'es':''} en la plataforma`:''}${R.sinUso.length?`<br>Columnas que no se usan: ${R.sinUso.map(esc).join(', ')}`:''}</p>
-   <div class="tabs" style="padding:0;margin-bottom:14px">${T.map(([k,l,n])=>`<button class="${IMPX.tab===k?'on':''} ${k==='rech'&&n?'err':''}" onclick="IMPX.tab='${k}';drawImpX()">${l} (${n})</button>`).join('')}</div>
+   <div class="tabs" style="padding:0;margin-bottom:14px">${T.map(([k,l,n])=>`<button class="${IMPX.tab===k?'on':''} ${k==='rech'&&n?'err':''}" data-onclick="thImpxTab('${k}')">${l} (${n})</button>`).join('')}</div>
    ${cuerpo[IMPX.tab]()}<div id="impxExtra"></div>`;
-  ov.querySelector('.mf').innerHTML=`${elige}<span class="note">Todavía no se ha guardado nada.</span><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" onclick="closeOv('ovImpX')">Cancelar</button><button class="btn" onclick="$('#impxF').click()">Elegir otro archivo</button><button class="btn pri" id="impxOk" onclick="impxGuardar()"></button></div>`;
+  ov.querySelector('.mf').innerHTML=`${elige}<span class="note">Todavía no se ha guardado nada.</span><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" data-onclick="closeOv('ovImpX')">Cancelar</button><button class="btn" data-onclick="thImpxAbrir()">Elegir otro archivo</button><button class="btn pri" id="impxOk" data-onclick="impxGuardar()"></button></div>`;
   drawImpXPie();
 }
 // Lo que depende de lo marcado: listas que crecen, datos del cambio de cargo y el botón. Aparte, para no perder el lugar en la tabla.
@@ -1755,9 +1755,9 @@ function drawImpXPie(){
   const ks=Object.keys(L),nc=M.filter(r=>r.cargo).length;
   $('#impxExtra').innerHTML=(ks.length?`<div class="ret-sug imp" style="margin-top:12px">Valores que no están en las listas de Administrativo y se agregarán (revise que no sean errores de escritura):<br>${ks.map(c=>`<b>${esc(CK[c].t)}:</b> ${[...L[c]].map(esc).join(', ')}`).join('<br>')}</div>`:'')
    +(nc?`<div class="fg" style="margin-top:12px"><div style="grid-column:1/-1" class="note">${nc} de las fichas marcadas cambia${nc>1?'n':''} de cargo, operación, sede o salario. Queda en su <b>historial de cargos</b>:</div>
-    <div class="f"><label>Fecha en que aplica <i>*</i></label><input type="date" id="impxCF" value="${esc(cc.f)}" onchange="IMPX.cc.f=this.value"></div>
-    <div class="f"><label>Motivo <i>*</i></label><select id="impxCM" onchange="IMPX.cc.m=this.value"><option value="">Seleccione…</option>${MOT_CARGO.map(m=>`<option ${m===cc.m?'selected':''}>${m}</option>`).join('')}</select></div>
-    <div class="f"><label>Observación <i>*</i></label><input id="impxCO" value="${esc(cc.o)}" oninput="IMPX.cc.o=this.value"></div></div>`:'');
+    <div class="f"><label>Fecha en que aplica <i>*</i></label><input type="date" id="impxCF" value="${esc(cc.f)}" data-onchange="thImpxCc('f',this.value)"></div>
+    <div class="f"><label>Motivo <i>*</i></label><select id="impxCM" data-onchange="thImpxCc('m',this.value)"><option value="">Seleccione…</option>${MOT_CARGO.map(m=>`<option ${m===cc.m?'selected':''}>${m}</option>`).join('')}</select></div>
+    <div class="f"><label>Observación <i>*</i></label><input id="impxCO" value="${esc(cc.o)}" data-oninput="thImpxCc('o',this.value)"></div></div>`:'');
 }
 function impxMarcar(i,on){IMPX.R.existen[i].marcar=on;const t=$('#impxTodos');if(t)t.checked=IMPX.R.existen.every(r=>r.marcar);drawImpXPie()}
 function impxTodos(on){IMPX.R.existen.forEach(r=>r.marcar=on);drawImpX()}
@@ -1858,3 +1858,30 @@ try{if(!DB.length&&!GH_STORE.getItem(KEY+'_init')){DB=demoData();persist();syncC
 try{if(!GH_STORE.getItem(KEY+'_init_vn')&&!VAC.length&&!NOV.length&&DB.some(isDemo)){const d=demoVN();VAC=d.V;NOV=d.N;saveVN()}GH_STORE.setItem(KEY+'_init_vn','1')}catch(e){}
 impDemo();{let m=false;DB.forEach(e=>{if(!Array.isArray(e.histCargos)||!e.histCargos.length){cargosDe(e);m=true}});if(m)persist()}
 render();
+/* SinCo (S8, CSP 21/12/2026): lo que hacían los manejadores en línea que asignaban variables (ver th-acciones-csp.js). */
+function thImpf(k,v){IMPF[k]=v;drawImp()}
+function thImpfNumHijos(v){IMPF.numHijos=v}
+function thFilPagina(d){d<0?FIL.page--:FIL.page++;drawTable()}
+function thTab(k){TAB=k;drawForm(lastErrs)}
+function thRetRecon(o){RET.recon=RET.recon===o?'':o;syncRet();drawRet()}
+function thFrMotivo(m){FR.motivo=FR.motivo===m?'':m;vRetirados()}
+function thOrdenar(cual,k){const F=cual==='FR'?FR:cual==='FV'?FV:cual==='FN'?FN:FA;F.dir=F.sort===k?-F.dir:1;F.sort=k;if(cual==='FR')drawRet2();else if(cual==='FV')drawVac();else if(cual==='FN')drawNov();else vAusentismo()}
+function thPvTipo(o){syncPV();PV.tipo=o;drawPV()}
+function thFnCat(c){FN.cat=c;vNovedades()}
+function thFnCatAlternar(c){FN.cat=FN.cat===c?'':c;vNovedades()}
+function thRnFinSugerido(){syncRN();RN.fFin=finSugerido(RN.tipo,RN.fIni).fin;drawRN()}
+function thRnQuitarArchivo(i){syncRN();const f=RN.files.splice(i,1)[0];if(!f.nuevo)RN.quitar.push(f.id);drawRN()}
+function thVolverPerfil(){go(PVOLVER)}
+function thPtab(k){PTAB=k;vPerfil()}
+function thPfilt(k){PFILT=k;vPerfil()}
+function thFaLimpiar(){Object.assign(FA,{anio:'',mes:'',area:'',causa:'',cargo:'',fuente:'',q:'',page:0});vAusentismo()}
+function thFaLimpiarBusqueda(){FA.tq='';FA.page=0;ausTabla(AUS_C);$('#ausTQ').value=''}
+function thFaPagina(d){d<0?FA.page--:FA.page++;ausTabla(AUS_C)}
+function thAusRestablecer(){AUSCFG=Object.assign(AUSCFG,{div:30,diasEmp:2,pEmpInc:66.67,pEPS:66.67,pARL:100,pOtras:100});saveAus();ausParam();toast('Valores restablecidos')}
+function thMes(v){MES=+v;vCumple()}
+function thAsub(k){ASUB=k;vAdmin()}
+function thAcat(k){ACAT=k;vAdmin()}
+function thImpxElegir(inp){impxElegir(inp.files[0]);inp.value=''}
+function thImpxAbrir(){$('#impxF').click()}
+function thImpxTab(k){IMPX.tab=k;drawImpX()}
+function thImpxCc(c,v){IMPX.cc[c]=v}

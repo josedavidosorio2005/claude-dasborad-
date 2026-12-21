@@ -116,11 +116,13 @@ test('la lista vieja guardada en la configuración no cambia nada, y «Ficha com
   assert.ok(!/type="checkbox"/.test(html), 'no hay casillas que prometan cambiar la regla');
 });
 
+// S8 (21/12/2026): el último paso del generador pasa los onclick=… a data-onclick=….
+const { aData } = require('../../scripts/gestion-humana/th-acciones-csp');
 test('una sola fuente de verdad: la segunda lista ya no existe, y el cambio vive en el generador', () => {
   assert.ok(!/\bCLAVE\b|CFG\.clave|setClave|setGrupo/.test(APP));
   for (const [antes, despues] of FICHAS_INCOMPLETAS) {
-    if (despues) assert.equal(APP.split(despues).length - 1, 1, despues.slice(0, 80));
-    assert.equal(APP.split(antes).length - 1, 0, 'ya no queda el texto de antes: ' + antes.slice(0, 80));
+    if (despues) assert.equal(APP.split(aData(despues)).length - 1, 1, despues.slice(0, 80));
+    assert.equal(APP.split(aData(antes)).length - 1, 0, 'ya no queda el texto de antes: ' + antes.slice(0, 80));
   }
   const gen = fs.readFileSync(path.join(RAIZ, 'scripts', 'gestion-humana', 'generar-talento-humano.js'), 'utf8');
   assert.ok(gen.includes("require('./th-fichas-incompletas').FICHAS_INCOMPLETAS"));

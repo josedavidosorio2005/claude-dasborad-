@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventario de sistemas · InConexion</title>
+<!-- S8 (CSP): atiende los data-onclick=… (sin eval). -->
+<script src="../js/acciones.js"></script>
 <link rel="stylesheet" href="inventario.css">
 </head>
 <body>
@@ -12,7 +14,7 @@
   <button class="tog" data-act="toggleMenu" title="Cerrar menú" id="togBtn">✕ Cerrar menú</button>
   <div class="sidecard">
     <div class="brand"><div><img class="sinco-logo-menu" src="../img/marca/logo-horizontal-blanco.png" srcset="../img/marca/logo-horizontal-blanco.png 1x, ../img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"><small>Inventario de activos TI</small></div></div>
-    <button class="home-btn" onclick="volverMenu()" title="Volver al menú principal">⌂ Menú principal</button>
+    <button class="home-btn" data-onclick="volverMenu()" title="Volver al menú principal">⌂ Menú principal</button>
     <nav class="menu" id="menu"></nav>
     <div class="sidefoot" id="sidefoot"></div>
   </div>
@@ -22,7 +24,7 @@
 <main id="view"></main>
 </div>
 <div id="navov" data-act="toggleMenu"></div>
-<button class="railbtn left home" onclick="volverMenu()" title="Volver al menú principal (Sistemas / Gestión Humana)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></button>
+<button class="railbtn left home" data-onclick="volverMenu()" title="Volver al menú principal (Sistemas / Gestión Humana)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></button>
 <button class="railbtn left" id="railMenu" data-act="toggleMenu" title="Abrir el menú"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menú</span></button>
 <nav id="rail">
 <button class="railbtn" id="invFab" data-act="openInventario" title="Abrir o cerrar el inventario"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg><span>Inventario</span></button></nav>

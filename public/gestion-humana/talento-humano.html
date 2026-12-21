@@ -5,13 +5,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talento humano · InConexion</title>
+<!-- S8 (CSP): atiende los data-onclick=… (sin eval). -->
+<script src="../js/acciones.js"></script>
 <link rel="stylesheet" href="talento-humano.css">
 </head>
 <body>
 <div class="app">
   <aside>
     <div class="brand"><img class="brand-logo" src="../img/marca/logo-horizontal-blanco.png" srcset="../img/marca/logo-horizontal-blanco.png 1x, ../img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="170" height="34"><span>Módulo de Gestión Humana</span></div>
-    <button class="home-btn" onclick="volverMenu()" title="Volver al menú principal">⌂ Menú principal</button>
+    <button class="home-btn" data-onclick="volverMenu()" title="Volver al menú principal">⌂ Menú principal</button>
     <nav id="nav">
       <button data-v="panel" class="on">📊 Panel</button>
       <button data-v="empleados">👥 Empleados</button>
@@ -31,23 +33,23 @@
 
 <!-- Ficha empleado -->
 <div class="ov" id="ovEmp"><div class="modal">
-  <div class="mh"><h2 id="empTitle">Nuevo empleado</h2><button class="x" onclick="closeOv('ovEmp')">×</button></div>
+  <div class="mh"><h2 id="empTitle">Nuevo empleado</h2><button class="x" data-onclick="closeOv('ovEmp')">×</button></div>
   <div class="tabs" id="tabs"></div>
   <div class="mb" id="empBody"></div>
   <div class="mf"><div id="empState" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"></div>
-    <div style="display:flex;gap:8px"><button class="btn" onclick="closeOv('ovEmp')">Cancelar</button><button class="btn pri" onclick="saveEmp()">Guardar</button></div></div>
+    <div style="display:flex;gap:8px"><button class="btn" data-onclick="closeOv('ovEmp')">Cancelar</button><button class="btn pri" data-onclick="saveEmp()">Guardar</button></div></div>
 </div></div>
 
 <!-- Confirmación -->
 <div class="ov" id="ovRet"><div class="modal mid">
-  <div class="mh"><h2 id="retTitle">Registrar retiro</h2><button class="x" onclick="closeOv('ovRet')">×</button></div>
+  <div class="mh"><h2 id="retTitle">Registrar retiro</h2><button class="x" data-onclick="closeOv('ovRet')">×</button></div>
   <div class="mb" id="retBody"></div>
   <div class="mf" id="retFoot"></div>
 </div></div>
 <div class="ov" id="ovConf"><div class="modal small">
-  <div class="mh"><h2 id="confTitle">Confirmar</h2><button class="x" onclick="closeOv('ovConf')">×</button></div>
+  <div class="mh"><h2 id="confTitle">Confirmar</h2><button class="x" data-onclick="closeOv('ovConf')">×</button></div>
   <div class="mb" id="confBody"></div>
-  <div class="mf" style="justify-content:flex-end"><button class="btn" onclick="closeOv('ovConf')">Cancelar</button><button class="btn dan" id="confOk">Confirmar</button></div>
+  <div class="mf" style="justify-content:flex-end"><button class="btn" data-onclick="closeOv('ovConf')">Cancelar</button><button class="btn dan" id="confOk">Confirmar</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>

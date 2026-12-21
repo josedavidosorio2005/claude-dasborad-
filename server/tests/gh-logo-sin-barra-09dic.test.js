@@ -36,7 +36,7 @@ test('SinCo: sin la barra de arriba ni su «×»; la salida es «⌂ Menú princ
   const bloque = idx.slice(i, idx.indexOf('</div>\n</div>', i));
   assert.ok(!/th-barra|tk-cerrar|×/.test(bloque), bloque);
   assert.match(bloque, /<h3 id="th-title" class="sr-only">Talento humano<\/h3>/, 'el diálogo conserva su nombre para el lector de pantalla');
-  assert.match(leer('gestion-humana', 'talento-humano.html'), /<button class="home-btn" onclick="volverMenu\(\)"[^>]*>⌂ Menú principal<\/button>/);
+  assert.match(leer('gestion-humana', 'talento-humano.html'), /<button class="home-btn" data-onclick="volverMenu\(\)"[^>]*>⌂ Menú principal<\/button>/);
   assert.match(leer('gestion-humana', 'talento-humano-app.js'), /window\.parent\.talentoHumanoCerrar\(\)/);
 });
 

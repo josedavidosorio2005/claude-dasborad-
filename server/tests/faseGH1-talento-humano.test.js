@@ -47,7 +47,7 @@ test('la página: SheetJS de SinCo, sin el de Edwin, sin su «inicio» ni el avi
     assert.doesNotMatch(t, /No se puede descargar en la vista previa|inconexion_app/, 'sin el inicio ni la vista previa de Edwin');
   }
   assert.doesNotMatch(pagina, /<script>/, 'sin scripts en línea');
-  assert.ok(pagina.includes('<button class="home-btn" onclick="volverMenu()"'), 'su botón «⌂ Menú principal» sigue');
+  assert.ok(pagina.includes('<button class="home-btn" data-onclick="volverMenu()"'), 'su botón «⌂ Menú principal» sigue');
   assert.match(hoja, /^:root\{\n  color-scheme:dark;/, 'su hoja tal cual (tema oscuro de Edwin)');
 });
 

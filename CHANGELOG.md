@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.382.2 — 21/12/2026
+
+- **Seguridad (revisión del SGSI, S8, tercer paso):** Gestión STA, Talento humano e Inventario de sistemas también
+  quedaron sin código «en línea» en sus botones, como el resto de la plataforma. Se ven y funcionan igual que antes.
+
 ## 1.382.1 — 21/12/2026
 
 - **Seguridad (revisión del SGSI, S8, segundo paso):** los botones, casillas y listas de la plataforma ya no llevan

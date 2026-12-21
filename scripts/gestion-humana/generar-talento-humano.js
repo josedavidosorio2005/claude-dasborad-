@@ -180,7 +180,9 @@ ${js.trim()}
 `;
 const dir = path.join(repo, 'public', 'gestion-humana');
 fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(path.join(dir, 'talento-humano.html'), pagina);
+// 11) Revisión del SGSI, S8 (CSP, 21/12/2026): sin manejadores en línea; los atiende js/acciones.js (ver th-acciones-csp.js).
+const conCsp = require('./th-acciones-csp').aplicarCsp(pagina, app);
+fs.writeFileSync(path.join(dir, 'talento-humano.html'), conCsp.pagina);
 // Auditoría del 24/11 (bajo): en el celular las pestañas medían 41 px y los botones 35 px. Objetivo táctil de
 // 44 px en ≤768 px (docs/sistema-de-diseno.md), solo añadido al final de su hoja; el HTML de Edwin no cambia.
 const CSS_TACTIL = `
@@ -200,5 +202,5 @@ const CSS_MARCA = `
 .brand span{font-family:'Quicksand',"Segoe UI",system-ui,sans-serif;font-weight:500;font-size:13px;letter-spacing:.2px}
 .foot-aviso{margin:8px 0 0;color:var(--muted)}`;
 fs.writeFileSync(path.join(dir, 'talento-humano.css'), css.trim() + '\n' + CSS_TACTIL.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_IMPORTAR.trim() + '\n');
-fs.writeFileSync(path.join(dir, 'talento-humano-app.js'), app);
+fs.writeFileSync(path.join(dir, 'talento-humano-app.js'), conCsp.app);
 console.log('css', css.length, 'marcado', markup.length, 'js', app.length);

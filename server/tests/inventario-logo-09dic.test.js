@@ -42,8 +42,8 @@ test('SinCo: sin la barra de arriba ni su «×»; se sale con «Inicio» o «⌂
   assert.ok(!/th-barra|tk-cerrar|×/.test(bloque), bloque);
   assert.match(bloque, /<h3 id="is-title" class="sr-only">Inventario Sistemas<\/h3>/);
   const html = leer('gestion-humana', 'inventario.html');
-  assert.match(html, /class="railbtn left home" onclick="volverMenu\(\)"/);
-  assert.match(html, /<button class="home-btn" onclick="volverMenu\(\)"/);
+  assert.match(html, /class="railbtn left home" data-onclick="volverMenu\(\)"/);
+  assert.match(html, /<button class="home-btn" data-onclick="volverMenu\(\)"/);
 });
 
 test('el generador aplica los cambios (el HTML no se editó a mano)', () => {
