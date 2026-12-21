@@ -18,6 +18,8 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/acciones.js`, `data-on…=`). Todo Shadow DOM nuevo llama a `Acciones.escuchar(raíz)` (lo exige `sgsi-s8-acciones-21dic.test.js`).
 - **CSP estricta OBLIGATORIA (v1.387.0, 21/12, OK del usuario):** el navegador bloquea todo manejador en línea. Se revierte sin
   tocar código con `CSP_ESTRICTA=0` en SSM o `PUT /api/seguridad/csp-modo` (`server/csp-modo.js`; pasos en `docs/infraestructura.md`).
+- **Campañas nuevas por API (Gerencia, 21/12), solo plan:** Infondo, Bivett, Yepes, Molano y Sascha (Reamaze) con el diseño del ORLANT nuevo;
+  `docs/plan-campanas-api.md`. Esperan respuestas de Jhojan y Edwin.
 - **SGSI D12 (v1.381.1, 21/12):** better-sqlite3 13, con su binario dentro del paquete.
 - **Botón «Wolkvox» en el ORLANT real (v1.381.0, 21/12; pendiente #2, OK del usuario):** solo el administrador completo; estado,
   «Diagnóstico de red» y «Probar» sin `skill_7` (`SIN_SKILL7` en `server/routes/wolkvox.js`, también HLM); «Ejecutar ahora»
@@ -1409,3 +1411,4 @@ mismo orden):
 - Acciones: change y submit dentro de un Shadow DOM (v1.385.1, 2026-12-21).
 - ORLANT nuevo › STA con el diseño del tablero y desglose por servicio (v1.386.0, 2026-12-21).
 - SGSI S8: CSP estricta obligatoria, con interruptor de reversión (v1.387.0, 2026-12-21).
+- SGSI: S9, D10, D12, D14 y D15 comprobados; plan de las campañas nuevas por API (solo docs, 2026-12-21).

@@ -41,6 +41,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
   Producción recorrida solo leyendo, con 0 bloqueos. Si alguien reporta un botón que no responde: `GET /api/seguridad/csp-informe`,
   filas con `modo: obligatoria`; para revertir, `docs/infraestructura.md` › «CSP estricta».
 
+- **Campañas nuevas por API (decisión de Gerencia, 21/12): plan escrito, sin código** (`docs/plan-campanas-api.md`): Infondo, Bivett, Yepes,
+  Molano y Sascha (Reamaze), con el diseño del ORLANT nuevo. **Esperan:** a Jhojan (servidores, tokens, firewall permanente, si comparten
+  operación, cuenta de Reamaze), a Edwin (skills, colas, indicadores, metas) y al usuario (orden, si entra `CARTERA` y el OK para el primer
+  PR, que separa el tablero por campaña sin consultar nada). Preguntas listas en su §8.
+- **SGSI: S9, D10, D12, D14 y D15 revisados el 21/12, los cinco cerrados.** De D14 queda **opcional** escanear la imagen de Docker en la CI
+  (lo sugería el informe y nunca se hizo): toca workflows, espera el OK del usuario.
+
 **⚠ Pendiente con Jhojan: el abandono en IVR sale 0,0 % y no es real** (anotado el 21/12):
 - De las 7.092 llamadas que entraron al IVR del 1 al 20/12, **ninguna trae «hang up»** en `result`: 5.544 traen «OK» y
   **1.548 (21,8 %) traen otro valor**, que el lector no reconoce (`tipoResultado`, `server/wolkvox-ivr.js`). Ese valor no se
