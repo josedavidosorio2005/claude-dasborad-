@@ -28027,3 +28027,19 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - **En la primera pasada fallaron 3 módulos por el guion**, no por la app: el botón «+» de ORLANT nuevo abre «Más indicadores», el guion no
     lo cerraba y esa ventana tapó lo siguiente. Se repitieron los módulos tapados. No hubo que revertir.
   - Los demás roles (asesor, supervisor, Calidad, Gerencia, etc.) se revisaron solo en local, con datos de demostración: 0 bloqueos.
+
+## Lunes 21/12/2026 (parte 4): SGSI, comprobación de cinco hallazgos, y plan de las campañas nuevas (solo docs)
+
+- **S9, D10, D12, D14 y D15: los cinco estaban cerrados.** Se comprobó contra el estado real, no solo contra la bitácora; no hizo falta ningún PR
+  de arreglo. Sus 13 pruebas pasan.
+  - **S9** (#1179): `/api/health` en producción responde solo `ok`, `buildId` y `version` (las dos últimas se quedan a propósito).
+  - **D10:** no queda ningún workflow de un solo uso; hay 10. `seed-demo.yml` puede escribir en producción y se queda (decisión del 17/12).
+  - **D12** (#1253): better-sqlite3 13.2.0 con huella en el lock y sin `prebuild-install`.
+  - **D14:** `npm audit` en cada PR; Dependabot corrió el 21/12 a las 8:12 sin abrir PR (los parches del SDK de AWS tienen menos de 7 días); 0
+    alertas abiertas y 0 vulnerabilidades. **Lo que no se hizo** de lo que sugería el informe: escanear la imagen de Docker. Toca workflows: se
+    consulta con el usuario.
+  - **D15** (#1178): todas las acciones fijadas a SHA. Seis de las siete, en su última versión; `configure-aws-credentials` tiene un parche del
+    15/12 (6.3.3) que traerá Dependabot.
+- **Plan de las campañas nuevas** (decisión de Gerencia): `docs/plan-campanas-api.md`. Infondo, Bivett, Yepes y Molano por Wolkvox, con HLM de
+  modelo; Sascha por Reamaze, con sus 4 reportes por día y sin leer ningún correo. Diseño del ORLANT nuevo con un solo tablero configurable por
+  campaña. Sin código, sin SSM, sin consultas a Wolkvox ni a Reamaze (solo se leyó su documentación pública).
