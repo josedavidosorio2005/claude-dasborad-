@@ -70,7 +70,7 @@ if(typeof ACT!=='undefined')ACT.doAsignar=window.doAsignar;
 window.openAsignarEquipo=function(aid){closeModal();go('libres');toast('Para asignar un equipo, búsquelo en Libres y use “Asignar”.')};if(typeof ACT!=='undefined')ACT.openAsignarEquipo=window.openAsignarEquipo;
 // nuevo agente: se registra en Gestión Humana
 const _openAgForm=window.openAgForm;
-window.openAgForm=function(id){if(!id){modal('Las personas se registran en Gestión Humana',`<p>Para que una persona pueda recibir equipos, primero debe <b>crearse en Gestión Humana<\/b>. Una vez esté activa allá, aparecerá automáticamente en el buscador de <b>Asignar a un agente<\/b> (por nombre o cédula).<\/p><p class="note">Así Sistemas siempre trabaja con la misma información de la empresa y se entera de retiros, vacaciones e incapacidades.<\/p>`,`<button class="btn ghost" ${A('closeModal')}>Cerrar<\/button><button class="btn pri" onclick="volverMenu()">Ir al menú principal<\/button>`);return}return _openAgForm(id)};
+window.openAgForm=function(id){if(!id){modal('Las personas se registran en Gestión Humana',`<p>Para que una persona pueda recibir equipos, primero debe <b>crearse en Gestión Humana<\/b>. Una vez esté activa allá, aparecerá automáticamente en el buscador de <b>Asignar a un agente<\/b> (por nombre o cédula).<\/p><p class="note">Así Sistemas siempre trabaja con la misma información de la empresa y se entera de retiros, vacaciones e incapacidades.<\/p>`,`<button class="btn ghost" ${A('closeModal')}>Cerrar<\/button><button class="btn pri" data-onclick="volverMenu()">Ir al menú principal<\/button>`);return}return _openAgForm(id)};
 if(typeof ACT!=='undefined')ACT.openAgForm=window.openAgForm;
 // --- estado de GH en la ficha del agente
 const _openAgDetail=window.openAgDetail;
@@ -178,7 +178,7 @@ window.vActas=function(){
   const h=document.querySelector('#view .filters');if(!h)return;
   const est=document.getElementById('acest');if(est)est.closest('.fl').style.display=window.ACMODE==='firm'?'none':'';
   if(est&&window.ACMODE!=='firm'){[...est.options].forEach(o=>{if(o.value===''||o.value==='firmada')o.remove()});const p=[...est.options].find(o=>o.value==='pend');if(p)p.textContent='Todas las pendientes'}
-  h.insertAdjacentHTML('beforebegin',`<div class="acseg"><button class="${window.ACMODE==='pend'?'on':''}" onclick="window.ACMODE='pend';ACUI.est='pend';vActas()">⏳ Actas pendientes <b>${pend}<\/b><\/button><button class="${window.ACMODE==='firm'?'on':''}" onclick="window.ACMODE='firm';vActas()">✅ Actas firmadas <b>${firm}<\/b><\/button><button class="gh ${window.ACMODE==='gh'?'on':''}" onclick="window.ACMODE='gh';vActas()">🔗 Novedades de GH <b class="${nGH.ret.length?'r':nGH.aus.length?'o':''}">${nGH.ret.length+nGH.aus.length}<\/b><\/button><\/div>`);
+  h.insertAdjacentHTML('beforebegin',`<div class="acseg"><button class="${window.ACMODE==='pend'?'on':''}" data-onclick="invActasModo('pend')">⏳ Actas pendientes <b>${pend}<\/b><\/button><button class="${window.ACMODE==='firm'?'on':''}" data-onclick="invActasModo('firm')">✅ Actas firmadas <b>${firm}<\/b><\/button><button class="gh ${window.ACMODE==='gh'?'on':''}" data-onclick="invActasModo('gh')">🔗 Novedades de GH <b class="${nGH.ret.length?'r':nGH.aus.length?'o':''}">${nGH.ret.length+nGH.aus.length}<\/b><\/button><\/div>`);
   if(window.ACMODE==='gh'){h.style.display='none';const cl=document.getElementById('account');if(cl)cl.style.display='none';const w=document.getElementById('acw');if(w){const c=w.closest('.card');c.replaceWith(novGHCard())}}
   const d=document.querySelector('#view .card .sub, #view header p, #view .hd p');
   document.querySelectorAll('#view p, #view .sub, #view .desc').forEach(x=>{if(/crea aquí un acta pendiente/.test(x.textContent))x.textContent=window.ACMODE==='firm'?'Actas cerradas con su PDF firmado. Use “Ver firmada” para abrir el documento.':'Solo se crea acta al entregar un equipo a un agente o al quitarle la asignación. Complétala, genera el PDF, hazla firmar y súbela escaneada.'});
@@ -375,3 +375,5 @@ const st=document.createElement('style');st.textContent=`
 @media(max-width:800px){.agdat{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);
 if(CUR==='agentes')render();
 })();
+// SinCo (S8, CSP 21/12/2026): lo que hacían los botones de «Actas» en línea.
+window.invActasModo=function(m){window.ACMODE=m;if(m==='pend')ACUI.est='pend';vActas()};

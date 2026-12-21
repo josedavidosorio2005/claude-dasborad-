@@ -115,7 +115,7 @@ M(`          <div class="fila" style="margin-bottom:12px;flex-wrap:nowrap">
             <button class="btn pri" onclick="crearAgente()">Agregar</button>
           </div>
 `, '          <p class="muted" style="margin-top:0;font-size:12px">Los agentes son los usuarios ASESOR de ORLANT de la plataforma.</p>\n');
-M(`onclick="document.getElementById('archivo').click()"`, `onclick="STAapp.$('archivo').click()"`);
+M(`onclick="document.getElementById('archivo').click()"`, `onclick="abrirArchivo('archivo')"`); // S8: sin métodos del DOM en línea
 // Pendiente del STA (23/11): «Descargar plantilla» en el panel de carga — un Excel vacío con los 8 encabezados
 // que pide la carga (CAMPOS, los mismos que exige server/orlant-sta.js), sin filas de ejemplo.
 M(`        <input type="file" id="archivo" accept=".xlsx,.xls,.csv" class="hidden">`, `        <div class="fila sta-plantilla" style="margin-top:10px;align-items:center"><span class="muted" style="flex:1;min-width:200px">¿Primera vez? Descarga la plantilla con las 8 columnas que pide la carga.</span><button class="btn sm" type="button" onclick="descargarPlantilla()">Descargar plantilla</button></div>
@@ -145,7 +145,7 @@ M(`        <div id="cargaMsg"></div>
       <div class="card sta-act-estado">
         <h3>Actualizar estado</h3>
         <p class="muted" style="margin-top:0">Excel con 2 columnas: <b>Numero Autorizacion</b> y <b>Estado</b>. Cambia el estado de los casos que ya están en la base; los que no existan se reportan y no se crean. Solo <b>En proceso</b> y <b>Sin contacto</b> se gestionan: con otro estado, el caso sale de asignados, pendientes y sin asignar.</p>
-        <div class="drop" id="dropEst" onclick="STAapp.$('archivoEst').click()">
+        <div class="drop" id="dropEst" onclick="abrirArchivo('archivoEst')">
           <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv</span>
         </div>
         <div class="fila sta-plantilla" style="margin-top:10px;align-items:center"><span class="muted" style="flex:1;min-width:200px">Plantilla con las 2 columnas.</span><button class="btn sm" type="button" onclick="STAapp.descargarPlantillaEstado()">Descargar plantilla</button></div>
@@ -976,7 +976,7 @@ M(`      <div class="card">
           <label class="f" style="flex:1;min-width:220px">Motivo<input class="inp" id="retMotivo" maxlength="300" placeholder="Por qué se retiran (queda en el registro)"></label>
           <label class="chk" style="align-self:flex-end"><input type="checkbox" id="retConservar" onchange="cancelarRetiro(true)"> Conservar los ya gestionados (con su codificación)</label>
         </div>
-        <div class="drop" id="dropRet" onclick="STAapp.$('archivoRet').click()">
+        <div class="drop" id="dropRet" onclick="abrirArchivo('archivoRet')">
           <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx, .xls o .csv · primero se revisa</span>
         </div>
         <input type="file" id="archivoRet" accept=".xlsx,.xls,.csv" class="hidden" aria-label="Archivo con las autorizaciones a retirar">
@@ -1096,6 +1096,10 @@ css = css.replace(/\n$/, '') + `
 `;
 
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
+// Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
+// data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso
+// las zonas de «soltar archivo» llaman a abrirArchivo(id) en vez de STAapp.$(id).click().
+js = js.replace(/\n$/, '') + "\nfunction abrirArchivo(id){ $(id).click(); } // S8: abre el selector de archivo de una zona de carga\n";
 const nombres = [...new Set([...js.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]))];
 const reLlamada = new RegExp('(^|[^.\\w$])(' + nombres.join('|') + ')\\(', 'g');
 const prefijar = (s) => s.replace(/ on(click|change|input|keydown)="([^"]*)"/g, (all, ev, code) => ` on${ev}="${code.replace(reLlamada, '$1STAapp.$2(')}"`);
@@ -1104,6 +1108,18 @@ js = prefijar(js);
 {
   const sinPrefijo = [...(markup + js).matchAll(/ on(?:click|change|input|keydown)="([^"]*)"/g)].map((m) => m[1]).filter((c) => !/STAapp\./.test(c) && !/^if\(event/.test(c));
   if (sinPrefijo.length) throw new Error('quedó un manejador sin STAapp: ' + sinPrefijo.slice(0, 3).join(' | '));
+}
+const aData = (t) => t.replace(/ on(click|change|input|keydown)="/g, ' data-on$1="');
+markup = aData(markup);
+js = aData(js);
+{
+  const quedan = [...(markup + js).matchAll(/[\s"'`]on(?:click|change|input|keydown|submit|load|error|focus|blur)\s*=\s*\\?["']/g)];
+  if (quedan.length) throw new Error('quedó un manejador en línea (la CSP no lo deja correr): ' + quedan.slice(0, 3).map((m) => m[0]).join(' | '));
+  const acciones = require(path.join(repo, 'public/js/acciones.js'));
+  for (const m of (markup + js).matchAll(/ data-on(?:click|change|input|keydown)="([^"]*)"/g)) {
+    const muestra = m[1].replace(/'\$\{[^}]*\}'/g, "'x'").replace(/\$\{[^}]*\}/g, '1');
+    try { acciones.analizar(muestra); } catch (e) { throw new Error('acciones.js no entiende «' + m[1] + '»: ' + e.message); }
+  }
 }
 
 const app = `// orlant-sta-app.js — Fase STA: «Gestión STA» de ORLANT (HTML de Edwin dentro de la plataforma).
@@ -1115,7 +1131,8 @@ const app = `// orlant-sta-app.js — Fase STA: «Gestión STA» de ORLANT (HTML
 //     (supervisor, asesor o cliente: solo «Gráficas», de solo lectura) la decide el servidor;
 //   - sin agregar/renombrar/eliminar ni cambiar de agente (son los ASESOR de ORLANT), sin respaldo,
 //     restaurar ni borrar todo; «Descargar» el Excel de cada carga;
-//   - los manejadores en línea llaman a STAapp.<función> (un solo nombre global).
+//   - los manejadores llaman a STAapp.<función> (un solo nombre global), en data-on…="…" (los atiende js/acciones.js:
+//     la CSP no deja correr código en atributos).
 /* eslint-disable */
 var STA_MARKUP = ${JSON.stringify(markup)};
 

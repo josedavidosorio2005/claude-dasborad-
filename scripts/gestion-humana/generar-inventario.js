@@ -204,6 +204,34 @@ const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-h
 /* eslint-disable */
 `;
 
+// Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr manejadores en línea (onclick=…). Pasan a
+// data-onclick=… (mismo texto) y los atiende public/js/acciones.js (sin eval: solo llamadas con valores simples), que
+// se carga primero en la página. Los 3 botones de «Actas» que asignaban variables llaman a invActasModo(modo), que hace
+// lo mismo. Se aplica al final de generar() y se aplicó una sola vez a los archivos ya generados (el HTML de Edwin no
+// está en este equipo).
+const ACTAS_MODO = [
+  [`onclick="window.ACMODE='pend';ACUI.est='pend';vActas()"`, `onclick="invActasModo('pend')"`],
+  [`onclick="window.ACMODE='firm';vActas()"`, `onclick="invActasModo('firm')"`],
+  [`onclick="window.ACMODE='gh';vActas()"`, `onclick="invActasModo('gh')"`],
+];
+const FN_ACTAS_MODO = "// SinCo (S8, CSP 21/12/2026): lo que hacían los botones de «Actas» en línea.\nwindow.invActasModo=function(m){window.ACMODE=m;if(m==='pend')ACUI.est='pend';vActas()};\n";
+const RE_EN_LINEA = /[\s"'`]on(?:click|change|input|keydown|submit|load|error|focus|blur)\s*=\s*\\?["']/;
+const aData = (t) => t.replace(/([\s`])on(click|change|input|keydown|submit)=(\\?["'])/g, '$1data-on$2=$3');
+function cspInventario(archivos) {
+  const r = { ...archivos };
+  let gh = r['inventario-gh.js'];
+  for (const [antes, despues] of ACTAS_MODO) gh = una(gh, antes, despues);
+  r['inventario-gh.js'] = aData(gh).trim() + '\n' + FN_ACTAS_MODO;
+  r['inventario-app.js'] = aData(r['inventario-app.js']);
+  r['inventario.html'] = una(aData(r['inventario.html']), '<link rel="stylesheet" href="inventario.css">',
+    '<!-- S8 (CSP): atiende los data-onclick=… (sin eval). -->\n<script src="../js/acciones.js"></script>\n<link rel="stylesheet" href="inventario.css">');
+  for (const nombre of ['inventario.html', 'inventario-app.js', 'inventario-gh.js']) {
+    const m = r[nombre].match(RE_EN_LINEA);
+    if (m) throw new Error(`${nombre}: quedó un manejador en línea: ${r[nombre].slice(m.index, m.index + 60)}`);
+  }
+  return r;
+}
+
 // Los 4 archivos que se sirven, desde las piezas del HTML.
 function generar(html) {
   const p = extraer(html);
@@ -238,7 +266,7 @@ ${p.marcado}
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
     adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
-  const archivos = { 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo };
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -246,7 +274,7 @@ ${p.marcado}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, extraer, generar };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;
