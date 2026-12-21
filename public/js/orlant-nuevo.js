@@ -1150,10 +1150,10 @@ function _onSiTodas() { return _on.f.lineas.length === _on.skills.length; }
 function _onSiSoloRegimen() { return _on.f.lineas.length > 0 && _on.f.lineas.every(function (s) { return onLineaDeSkill(s) === 'REGIMEN'; }); }
 // Por qué un indicador del IVR no tiene dato con los filtros elegidos.
 function _onSiSinIvr(key) {
-  if (_onSiTodas()) return 'Sin datos del IVR para el periodo';
+  if (_onSiTodas()) return key !== 'ivr' && onSiSerie('ivr', _on.datos, _on.f, { todas: true }).total ? 'Falta el resultado del IVR de esos días' : 'Sin datos del IVR para el periodo';
   if (!_on.f.lineas.length) return 'Elige al menos una línea';
   if (_onSiSoloRegimen()) return 'El menú del IVR no separa Regímenes Especiales';
-  return key !== 'ivr' && onSiSerie('ivr', _on.datos, _on.f, {}).total ? 'Por línea se guarda desde el 21/12/2026' : 'Sin datos del IVR para la línea o el periodo';
+  return key !== 'ivr' && onSiSerie('ivr', _on.datos, _on.f, {}).total ? 'Falta el resultado del IVR de esos días' : 'Sin datos del IVR para la línea o el periodo';
 }
 function onServicioKpis() {
   var d = _on.datos, f = _on.f, todas = _onSiTodas();
@@ -1161,7 +1161,7 @@ function onServicioKpis() {
     var X = ON_SI[k], T = onSiSerie(k, d, f, { todas: todas }).total, na = !T || T.v == null, s;
     if (na) s = X.ivr ? _onSiSinIvr(k) : k === 'i' ? 'Sin llamadas para la línea o el periodo' : 'Sin llamadas tipificadas para la línea o el periodo';
     else s = k === 'i' ? 'Llamadas que ingresaron' : k === 'ivr' ? (todas ? 'Llamadas que entraron al menú' : 'Eligieron una opción de la línea') : k === 'info' ? 'De ' + onFmtN(T.den) + ' llamadas tipificadas'
-      : k === 'transf' ? onFmtN(T.num) + ' de ' + onFmtN(T.den) + ' tipificadas' : onFmtN(T.num) + (k === 'ab' ? ' colgaron de ' : ' pasaron a la cola de ') + onFmtN(T.den);
+      : k === 'transf' ? onFmtN(T.num) + ' de ' + onFmtN(T.den) + ' tipificadas' : onFmtN(T.num) + (k === 'ab' ? ' colgaron de ' : ' pasaron a un skill de ') + onFmtN(T.den);
     var sel = _on.si.met === k;
     return '<button type="button" class="on-card on-kpi' + (na ? ' on-kpi--na' : '') + (sel ? ' sel' : '') + '" data-on-si="' + k + '" aria-pressed="' + sel + '" title="' + _onEsc((k === 'transf' ? ON_SI_APROX + ' · ' : '') + 'Ver ' + X.t + ' por día o por mes') + '">' +
       '<span class="on-kpi-val">' + _onEsc(na ? '—' : X.tipo === 'n' ? onFmtN(T.num) : onFmtP(T.v)) + '</span><span class="on-kpi-lbl">' + _onEsc(X.t) + (k === 'transf' ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(s) + '</span></button>';
@@ -1170,7 +1170,7 @@ function onServicioKpis() {
 // La gráfica de la tarjeta elegida: la misma línea de tiempo de los indicadores de Tráfico Inbound.
 var ON_SI_SUB = {
   i: 'Recibidas en las líneas elegidas (Flujo)', info: 'Tipificadas con un código INFORMACION… (CDR)', transf: 'Transferidas ÷ llamadas de entrada tipificadas · aproximada, según la tipificación del asesor',
-  ab: 'Colgaron en el IVR ÷ llamadas que entraron al IVR', ok: 'Pasaron a la cola ÷ llamadas que entraron al IVR', ivr: 'Detalle del IVR de Wolkvox',
+  ab: 'Colgaron en el IVR ÷ llamadas que entraron al IVR · no cuentan «Conocer sede» ni, en 3P, «Agendar citas por WhatsApp»', ok: 'Pasaron a un skill ÷ llamadas que entraron al IVR, sin «Conocer sede»', ivr: 'Detalle del IVR de Wolkvox',
 };
 function onServicioGraficaHtml() {
   var d = _on.datos, f = _on.f, k = _on.si.met, X = ON_SI[k], todas = _onSiTodas(), lbl = _on.mes ? _onEtqMes : _onEtqDia;

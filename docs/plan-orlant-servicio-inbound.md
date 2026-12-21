@@ -86,6 +86,13 @@ opción: las que dicen GENERAL son de General (también «OPC-3-GENERAL-3P-…»
 3P. OK y hang up por opción se guardan desde el 21/12. **Dato para Jhojan:** el IVR de diciembre trae 1.548 llamadas sin OK ni hang
 up, casi las mismas que quedan con la opción «PULSE» (1.505). Falta que diga con qué nombre llega el «hang up».
 
+**Actualización 21/12/2026 (v1.391.2), respuesta de Jhojan:** `result` trae «OK» y «hungup»; `dn_transfer` vacío = nunca pasó a un skill.
+«Conocer sede» termina en el IVR a propósito y, en 3P, quien prefiere WhatsApp recibe el mensaje y el IVR cuelga: ninguna de las dos es
+abandono. La opción de WhatsApp es `MENU-OPC-1-3P-AGENDAR CITAS POR WHATSAPP`; las de sede, las tres con «SEDE» o «SEDES» en el nombre
+(`MENU-OPC-3-3P-CONOCER SEDE`, `OPC-3-GENERAL-3P-OPC-3-CONOCER SEDES` y `OPC-5-GENERAL-SEDES`).
+- Abandono en IVR = hungup sin esas opciones ÷ llamadas al IVR.
+- Enrutamiento correcto = con `dn_transfer` ÷ llamadas al IVR, sin «Conocer sede».
+
 ## 5. Preguntas para Jhojan
 
 1. **Contención:** ¿cómo la definen? Por ejemplo: llamadas que terminan en el IVR sin pasar a una cola ÷ llamadas que
