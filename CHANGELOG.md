@@ -14,6 +14,11 @@ sepan que hay nuevo, que se corrigio y que falta.
   y «Probar» (una consulta de un día cerrado, solo los nombres de los campos). No trae «Ejecutar ahora» ni ofrece el
   reporte skill_7, que en ORLANT no se usa.
 
+## 1.380.4 — 21/12/2026
+
+- **MOBILIZE › Encuesta:** las encuestas de la cuenta «Pruebas» de Wolkvox ya no cuentan en el resumen, los comentarios, el
+  FCR, los filtros ni en Calidad de encuestas. No se borró nada: esas filas siguen guardadas, solo no se muestran.
+
 ## 1.380.3 — 19/12/2026
 
 - **Calidad › «ID / Llamada»:** ya no acepta letras (solo números, con puntos, guiones o espacios si hace falta), al
