@@ -5,7 +5,7 @@
 //
 // Fase 1 (llamadas de entrada):
 //   - call: Flujo diario (calidad_nivel_servicio_diario), SOLO los 3 skills de entrada de ORLANT
-//     (skillFlujoOrlant: 3P, General y Régimen especiales), como Tráfico de llamadas (Fase E7).
+//     (tablero-campanas.js: 3P, General y Régimen especiales), como Tráfico de llamadas (Fase E7).
 //   - mot:  CDR de llamadas (tipificaciones, canal LLAMADAS) de esos 3 skills, agrupado por skill, día y
 //     tipificación. La entrada es TODO lo que no es salida: `inbound` + «otro» (internalcall), nunca
 //     solo `inbound` (docs/plan-orlant-entrantes.md § 2.2).
@@ -48,7 +48,8 @@
 // agente ni la cédula), y nadie recibe el teléfono.
 'use strict';
 
-const { skillFlujoOrlant, CAMPANA_ORLANT } = require('./wolkvox-destinos');
+const { CAMPANA_ORLANT } = require('./wolkvox-destinos');
+const { ficha } = require('./tablero-campanas'); // qué skills y colas cuentan en cada campaña (21/12/2026)
 const { traficoAbandonadasDe } = require('../public/js/trafico-logic.js');
 const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
@@ -61,43 +62,23 @@ const { opcionesConCache, opcionGuardada } = require('./cache-opciones');
 // Jhojan defina el indicador. Apagada, `datos` ni siquiera lo trae y la sección dice «Pendiente».
 const BANDERAS = { recontacto: false };
 
-// Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
-const AGENDA_COD = Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']);
 const DIA_SEG = 86400;
 
 const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 const _num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const _dia = (seg) => new Date(seg * 1000).toISOString().slice(0, 10);
 
-// Línea de cada skill de entrada: '3P', 'GENERAL' o 'REGIMEN' (en el HTML, General = General + Régimen especiales).
-function lineaDeSkill(skill) {
-  const n = _norm(skill);
-  if (n.includes('3P')) return '3P';
-  if (n.includes('REGIMEN')) return 'REGIMEN';
-  if (n.includes('GENERAL')) return 'GENERAL';
-  return null;
-}
-// Colas de WhatsApp de ENTRADA (como el HTML): dicen WHATSAPP y no son Confirmaciones ni la salida («WHATSAPP DE SALIDA»).
-function colaWaEntrada(cola) {
-  const n = _norm(cola);
-  return n.includes('WHATSAPP') && !n.includes('CONFIRMACION') && !n.includes('SALIDA');
-}
-
-// La misma cola llega con dos nombres: skill_1 y skill_10 (Tráfico y tiempos) dicen «WHATSAPP ORLANT 3P»; la Tipificación (tabla
-// «Skills de WhatsApp») dice «WHATSAPP 3P». Sin igualarlos, los motivos, las agendas, los asesores, el TMO y los chats al
-// mismo tiempo dejaban por fuera 3P y General, casi todos los chats (revisión final, 10/12/2026).
-const _claveCola = (s) => _norm(s).replace(/\bORLANT\b/g, ' ').replace(/\s+/g, ' ').trim();
 // -> función que da el nombre de la cola como sale en el Tráfico (el más reciente); si no está ahí, el que trae.
 function nombreDeCola(db, campana) {
-  const m = new Map();
-  for (const r of db.prepare('SELECT colaWhatsapp AS s, MAX(fechaInicio) AS f FROM trafico_whatsapp WHERE campana = ? GROUP BY colaWhatsapp ORDER BY f').all(campana)) m.set(_claveCola(r.s), r.s);
-  return (s) => m.get(_claveCola(s)) || s;
+  const m = new Map(), { claveCola } = ficha(campana);
+  for (const r of db.prepare('SELECT colaWhatsapp AS s, MAX(fechaInicio) AS f FROM trafico_whatsapp WHERE campana = ? GROUP BY colaWhatsapp ORDER BY f').all(campana)) m.set(claveCola(r.s), r.s);
+  return (s) => m.get(claveCola(s)) || s;
 }
 
 function flujo(db, campana) {
   return db.prepare('SELECT fecha, skillName, totalLlamadas, contestadas, llamadasAbandonadas, serviceLevel10secPct, serviceLevel20secPct, serviceLevel30secPct, asaSegundos, ataSegundos, ahtSegundos FROM calidad_nivel_servicio_diario WHERE campana = ? ORDER BY fecha, skillName')
     .all(campana)
-    .filter((r) => skillFlujoOrlant(r.skillName))
+    .filter((r) => ficha(campana).skillEntrada(r.skillName))
     .map((r) => ({
       s: r.skillName, d: String(r.fecha).slice(0, 10),
       i: Number(r.totalLlamadas) || 0, a: Number(r.contestadas) || 0, b: traficoAbandonadasDe(r),
@@ -115,7 +96,7 @@ function cdrEntrada(db, campana) {
     FROM tipificaciones
     WHERE campana = ? AND canal = 'LLAMADAS' AND (tipoInteraccion IS NULL OR tipoInteraccion <> 'outbound_ma')
     GROUP BY skill, d, t ORDER BY d, skill, t`).all(campana);
-  return filas.filter((r) => skillFlujoOrlant(r.skill)).map((r) => [r.skill, r.d, r.t, r.n, r.tn, r.ts]);
+  return filas.filter((r) => ficha(campana).skillEntrada(r.skill)).map((r) => [r.skill, r.d, r.t, r.n, r.tn, r.ts]);
 }
 
 // ── Tráfico Outbound (15/12/2026, HTML de Edwin del 15/12) ──
@@ -220,8 +201,8 @@ function ocupacion(db, campana) {
 // vacío y el promedio salía solo de los días rápidos. Sin ASA, es el promedio del tiempo hasta contestar de los chats de esa cola y
 // ese día (whatsapp_tiempos, ANSWER_TIME de skill_10): el mismo dato (comprobado en las 115 filas que traen los dos).
 function whatsappFlujo(db, campana) {
-  const espera = new Map();
-  for (const t of db.prepare('SELECT skill, substr(fecha,1,10) AS d, AVG(segundos) AS s FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, d').all(campana)) espera.set(_claveCola(t.skill) + '|' + t.d, t.s);
+  const espera = new Map(), { claveCola } = ficha(campana);
+  for (const t of db.prepare('SELECT skill, substr(fecha,1,10) AS d, AVG(segundos) AS s FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, d').all(campana)) espera.set(claveCola(t.skill) + '|' + t.d, t.s);
   const filas = db.prepare(`SELECT colaWhatsapp, fechaInicio, fechaFin, totalWhatsapp, contestados, abandonados, serviceLevel10secPct,
       serviceLevel20secPct, serviceLevel30secPct, asaSegundos, ataSegundos, ahtSegundos
     FROM trafico_whatsapp WHERE campana = ? ORDER BY fechaInicio, colaWhatsapp`).all(campana);
@@ -230,7 +211,7 @@ function whatsappFlujo(db, campana) {
     const ini = String(r.fechaInicio).slice(0, 10), fin = String(r.fechaFin || r.fechaInicio).slice(0, 10);
     if (ini !== fin) { deRango.add(ini.slice(0, 7)); continue; }
     conDia.add(ini.slice(0, 7));
-    const asa = _num(r.asaSegundos), esp = espera.get(_claveCola(r.colaWhatsapp) + '|' + ini);
+    const asa = _num(r.asaSegundos), esp = espera.get(claveCola(r.colaWhatsapp) + '|' + ini);
     dias.push({
       s: r.colaWhatsapp, d: ini, i: Number(r.totalWhatsapp) || 0, a: Number(r.contestados) || 0, b: _num(r.abandonados),
       n10: _num(r.serviceLevel10secPct), n20: _num(r.serviceLevel20secPct), n30: _num(r.serviceLevel30secPct),
@@ -255,15 +236,16 @@ const _WA_ENTRADA_SQL = "campana = ? AND canal = 'WHATSAPP' AND (tipoInteraccion
 function cdrWhatsapp(db, campana, nombre) {
   return db.prepare(`SELECT skill, substr(fecha,1,10) AS d, tipificacion AS t, COUNT(*) AS n FROM tipificaciones
     WHERE ${_WA_ENTRADA_SQL} GROUP BY skill, d, t ORDER BY d, skill, t`).all(campana)
-    .filter((r) => colaWaEntrada(r.skill)).map((r) => [nombre(r.skill), r.d, r.t, r.n]);
+    .filter((r) => ficha(campana).colaEntrada(r.skill)).map((r) => [nombre(r.skill), r.d, r.t, r.n]);
 }
 // Agendas del CDR de WhatsApp por cola, día y asesor: [cola, día, asesor, agendas] (sin asesor «---» ni vacío).
 function agendasWhatsapp(db, campana, nombre) {
+  const codigos = ficha(campana).agendaCodigos;
   return db.prepare(`SELECT skill, substr(fecha,1,10) AS d, agente AS a, COUNT(*) AS n FROM tipificaciones
-    WHERE ${_WA_ENTRADA_SQL} AND UPPER(TRIM(tipificacion)) IN (${AGENDA_COD.map(() => '?').join(',')})
+    WHERE ${_WA_ENTRADA_SQL} AND UPPER(TRIM(tipificacion)) IN (${codigos.map(() => '?').join(',')})
       AND TRIM(COALESCE(agente, '')) NOT IN ('', '---')
-    GROUP BY skill, d, a ORDER BY d, skill, a`).all(campana, ...AGENDA_COD)
-    .filter((r) => colaWaEntrada(r.skill)).map((r) => [nombre(r.skill), r.d, r.a, r.n]);
+    GROUP BY skill, d, a ORDER BY d, skill, a`).all(campana, ...codigos)
+    .filter((r) => ficha(campana).colaEntrada(r.skill)).map((r) => [nombre(r.skill), r.d, r.a, r.n]);
 }
 
 // «AAAA-MM-DD» + «HH:MM:SS» -> segundos (hora de Colombia leída como UTC, igual que wolkvox_ocupacion_chats).
@@ -317,10 +299,11 @@ function chatsConCola(db, campana) {
   return r;
 }
 // TMO de WhatsApp por cola y día: [cola, día, chats con tiempo, segundos, chats de 24 h o más (no entran)].
-function tmoWhatsapp(chats, nombre) {
+function tmoWhatsapp(campana, chats, nombre) {
+  const { colaEntrada } = ficha(campana);
   const por = new Map();
   for (const c of chats) {
-    if (c.sal || !colaWaEntrada(c.s)) continue;
+    if (c.sal || !colaEntrada(c.s)) continue;
     const s = nombre(c.s), k = s + '|' + c.d;
     const o = por.get(k) || por.set(k, [s, c.d, 0, 0, 0]).get(k);
     const dur = c.fin - c.ini;
@@ -337,8 +320,8 @@ function ocupacionWhatsapp(db, campana) {
 // colas elegidas, cuántos tiene a la vez. Cada tramo se reparte en los días que toca (corte a medianoche); fuera los de
 // 24 h o más. -> { filas: [[día, asesor, Σ chats × segundos, segundos con al menos 1, máximo]], chats: [[día, n]] }.
 function simultaneos(db, campana, colas) {
-  const sel = new Set((colas || []).map(_claveCola));
-  return _alMismoTiempo(chatsConCola(db, campana).chats.filter((c) => !c.sal && colaWaEntrada(c.s) && sel.has(_claveCola(c.s))));
+  const { claveCola, colaEntrada } = ficha(campana), sel = new Set((colas || []).map(claveCola));
+  return _alMismoTiempo(chatsConCola(db, campana).chats.filter((c) => !c.sal && colaEntrada(c.s) && sel.has(claveCola(c.s))));
 }
 function _alMismoTiempo(lista) {
   const porA = new Map(), nDia = new Map();
@@ -373,7 +356,7 @@ function _alMismoTiempo(lista) {
 // Colas de entrada que tienen chats con tiempo, con el nombre del Tráfico (para validar lo que pide la pantalla).
 function colasConChats(db, campana) {
   const nombre = nombreDeCola(db, campana);
-  return [...new Set(chatsConCola(db, campana).chats.filter((c) => !c.sal && colaWaEntrada(c.s)).map((c) => nombre(c.s)))].sort();
+  return [...new Set(chatsConCola(db, campana).chats.filter((c) => !c.sal && ficha(campana).colaEntrada(c.s)).map((c) => nombre(c.s)))].sort();
 }
 
 // ── Calidad (fase 4) ──
@@ -432,12 +415,12 @@ function datos(db, actor, campana) {
     wans: whatsappRespuesta(db, campana, nombre),
     motw: cdrWhatsapp(db, campana, nombre),
     agw: agendasWhatsapp(db, campana, nombre),
-    tmw: tmoWhatsapp(cc.chats, nombre),
+    tmw: tmoWhatsapp(campana, cc.chats, nombre),
     chatsInfo: { total: cc.total, sinCola: cc.sinCola },
     ocw: ocupacionWhatsapp(db, campana),
     agx: { sede: ag.sede, esp: ag.esp, ent: ag.ent },
     ina: { mes: inasistenciaPor(db, campana, 'mes'), sede: inasistenciaPor(db, campana, 'sede'), esp: inasistenciaPor(db, campana, 'esp'), ent: inasistenciaPor(db, campana, 'ent') },
-    agendaCodigos: AGENDA_COD.slice(),
+    agendaCodigos: ficha(campana).agendaCodigos.slice(),
     salida: Object.assign(salida(db, campana, cc.chats), { nc: noConectadas(db, campana) }),
   };
   if (BANDERAS.recontacto) out.rec = require('./wolkvox-recontacto').porDia(db, campana); // [día, llamadas, recontactos, ventana completa]
@@ -491,5 +474,4 @@ function datosCalidad(db, actor, campana) {
 
 module.exports = { BANDERAS,
   datos, datosTexto, datosConCache, datosSinBloquear, claveDatos, agendasTodas, datosSimultaneos, datosCalidad, simultaneos, colasConChats, chatsConCola,
-  colaWaEntrada, lineaDeSkill, AGENDA_COD,
 };

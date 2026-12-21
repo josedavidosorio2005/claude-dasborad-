@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const PUB = path.join(__dirname, '..', '..', 'public');
 const V = require(path.join(PUB, 'js', 'version-nueva.js'));
+Object.assign(global, require('../../public/js/orlant-nuevo-logic.js')); // 21/12: la ficha de cada campaña vive ahí
 const ON = require(path.join(PUB, 'js', 'orlant-nuevo.js'));
 const leer = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
 

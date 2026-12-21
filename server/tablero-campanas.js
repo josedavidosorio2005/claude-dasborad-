@@ -1,0 +1,37 @@
+// tablero-campanas.js — El tablero nuevo, por campaña (21/12/2026, docs/plan-campanas-api.md §6): qué skills y colas cuentan
+// en cada una. El tablero es uno solo (server/orlant-nuevo.js y public/js/orlant-nuevo*.js); una campaña nueva es una ficha
+// aquí y otra en ON_CAMPANAS (public/js/orlant-nuevo-logic.js: nombre, logo, secciones, metas, líneas). Lista CERRADA: una
+// campaña sin ficha no tiene ruta y pedir sus datos es un error, nunca se calcula con las reglas de otra.
+// Hoy solo está ORLANT.
+'use strict';
+const { skillFlujoOrlant, CAMPANA_ORLANT } = require('./wolkvox-destinos');
+
+const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+
+const CAMPANAS = Object.freeze({
+  [CAMPANA_ORLANT]: Object.freeze({
+    ruta: '/orlant/nuevo', // la misma de su ficha en el navegador
+    nombre: 'ORLANT',
+    // Los 3 skills de entrada de llamadas (3P, General y Régimen especiales), como Tráfico de llamadas (Fase E7).
+    skillEntrada: skillFlujoOrlant,
+    // Colas de WhatsApp de ENTRADA (como el HTML): dicen WHATSAPP y no son Confirmaciones ni la salida («WHATSAPP DE SALIDA»).
+    colaEntrada(cola) {
+      const n = _norm(cola);
+      return n.includes('WHATSAPP') && !n.includes('CONFIRMACION') && !n.includes('SALIDA');
+    },
+    // La misma cola llega con dos nombres: skill_1 y skill_10 (Tráfico y tiempos) dicen «WHATSAPP ORLANT 3P»; la Tipificación
+    // (tabla «Skills de WhatsApp») dice «WHATSAPP 3P». Sin igualarlos, los motivos, las agendas, los asesores, el TMO y los
+    // chats al mismo tiempo dejaban por fuera 3P y General, casi todos los chats (revisión final, 10/12/2026).
+    claveCola: (cola) => _norm(cola).replace(/\bORLANT\b/g, ' ').replace(/\s+/g, ' ').trim(),
+    // Códigos del CDR que cuentan como agenda (tasa de agenda del HTML de Edwin).
+    agendaCodigos: Object.freeze(['AGENDADA_INCONEXION', 'AGENDADA_INCONEXION_2', 'AGENDA_NUTRICION']),
+  }),
+});
+
+const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);
+function ficha(campana) {
+  if (!tiene(campana)) throw new Error('Esta campaña no tiene el tablero nuevo');
+  return CAMPANAS[campana];
+}
+
+module.exports = { CAMPANAS, tiene, ficha };

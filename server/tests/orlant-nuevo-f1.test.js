@@ -151,6 +151,7 @@ test('el botón «Nuevo» está en el tablero y solo se muestra en ORLANT', () =
   assert.ok(gd.includes('onPintarBotonNuevo(_gd.cliente)'));
   const clases = new Set(['hidden']);
   global.document = { getElementById: () => ({ classList: { toggle: (c, on) => (on ? clases.add(c) : clases.delete(c)) } }) };
+  Object.assign(global, L);
   const front = require('../../public/js/orlant-nuevo.js');
   front.onPintarBotonNuevo('ORLANT'); assert.equal(clases.has('hidden'), false);
   front.onPintarBotonNuevo('MOBILIZE'); assert.equal(clases.has('hidden'), true);

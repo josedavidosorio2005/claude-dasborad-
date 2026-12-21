@@ -12,7 +12,7 @@ const PUB = path.join(__dirname, '..', '..', 'public');
 const JS = fs.readFileSync(path.join(PUB, 'js', 'orlant-nuevo.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(PUB, 'css', 'orlant-nuevo.css'), 'utf8');
 const L = require('../../public/js/orlant-nuevo-logic.js');
-Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP });
+Object.assign(global, L);
 const ON = require('../../public/js/orlant-nuevo.js');
 
 test('el botón dice lo que hace y a qué lista controla, abierto y plegado (como el de los otros tableros)', () => {

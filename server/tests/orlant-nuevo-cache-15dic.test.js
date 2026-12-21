@@ -332,7 +332,7 @@ test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta,
 // ── Navegador (orlant-nuevo.js) con un DOM mínimo ──
 const L = require('../../public/js/orlant-nuevo-logic.js');
 const SV = require('../../public/js/orlant-nuevo-svg.js');
-Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP, onOrdenSkills: L.onOrdenSkills, onOrdenColas: L.onOrdenColas, svPonerAncho: SV.svPonerAncho });
+Object.assign(global, L, { svPonerAncho: SV.svPonerAncho });
 const STA = require('../../public/js/orlant-nuevo-sta.js');
 Object.assign(global, STA, require('../../public/js/orlant-nuevo-sta-logic.js'));
 const ONJ = require('../../public/js/orlant-nuevo.js');

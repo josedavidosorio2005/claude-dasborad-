@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const PUB = path.join(ROOT, 'public');
 const JS = fs.readFileSync(path.join(PUB, 'js', 'orlant-nuevo.js'), 'utf8');
 const L = require('../../public/js/orlant-nuevo-logic.js');
-Object.assign(global, { ON_CE: L.ON_CE, onFmtP: L.onFmtP });
+Object.assign(global, L);
 const ON = require('../../public/js/orlant-nuevo.js');
 
 test('la sección «Equidad profesionales» va después de STA y solo se muestra con acceso y citas', () => {

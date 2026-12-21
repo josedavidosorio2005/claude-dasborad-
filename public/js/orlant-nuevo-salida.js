@@ -27,7 +27,7 @@ function _onSalTxt() {
 
 function onSalidaHtml() {
   var wa = _onWa(), X = _onSalTxt(), sal = _on.datos.salida;
-  if (!onSalDias(_on.datos).length) return '<div class="on-card on-empty">Todavía no hay ' + X.u + ' de salida de ORLANT.</div>';
+  if (!onSalDias(_on.datos).length) return '<div class="on-card on-empty">Todavía no hay ' + X.u + ' de salida de ' + onFicha().nombre + '.</div>';
   var R = onSalResumen(sal, _on.canal, _on.f, _onSalCfg(), _on.datos.agendaCodigos, _on.sal.mes);
   var filtros = onFiltrosHtml(), nc = wa ? null : onSalNc(sal, _on.f, _on.sal.mes);
   if (!R && nc) return filtros + '<p class="on-sal-aviso" role="status">No hay CDR de llamadas de salida para estos filtros; solo se muestran las no conectadas.</p><div class="on-kpis on-sal-kpis">' + _onNcKpi(nc, true) + '</div>' + _onSalGrafica(null, null, null, nc);
