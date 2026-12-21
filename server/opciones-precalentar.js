@@ -41,9 +41,9 @@ function tareasDe(db, campana) {
     add(['llamadas-unicas', campana, incluirAgentes], () => m('llamadas-unicas').llamadasUnicasOpciones(db, campana, { incluirAgentes }));
   }
   // ORLANT nuevo (15/12/2026): la respuesta entera de GET /orlant/nuevo/datos, ya en texto, con la clave y la funcion de la
-  // ruta (orlant-nuevo.js, datosConCache). Solo ORLANT: el tablero nuevo es solo suyo.
+  // ruta (orlant-nuevo.js, datosConCache). Solo las campanas con ficha (tablero-campanas.js; hoy, ORLANT).
   // `primero` (v1.359.3): va antes que todas las demas y el hilo aparte la entrega apenas la tiene (la ruta la espera).
-  if (campana === 'ORLANT') {
+  if (m('tablero-campanas').tiene(campana)) {
     const ON = m('orlant-nuevo');
     t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana), primero: true });
   }

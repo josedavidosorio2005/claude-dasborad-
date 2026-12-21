@@ -152,9 +152,10 @@ function svLeyenda(items) {
 }
 
 // ── Flujo por día o por mes (renderVol del HTML; por mes desde el 15/12/2026) ──
-// Llamadas: arriba la franja del nivel de servicio 20 s (su escala lo–100 % y la meta 80 %), abajo las barras de entrantes
+// Llamadas: arriba la franja del nivel de servicio 20 s (su escala lo–100 % y la meta), abajo las barras de entrantes
 // y atendidas con su número. WhatsApp: solo las barras. o = { dias, filas: [{ i, a, n20 }], ns, unidad, c: { ent, ate, ns },
-// ct: { ent, ate } (tonos de texto), etq(d, largo), tips: [html], titulo }.
+// ct: { ent, ate } (tonos de texto), etq(d, largo), tips: [html], titulo,
+// meta (% del nivel de servicio; sin ella no hay línea ni semáforo) }.
 function svFlujo(o) {
   var n = o.dias.length, noNS = !o.ns, W = _svAncho, chico = W < SV_CHICO, H = noNS ? 380 : 470, pad = { l: chico ? 56 : 60, r: chico ? (noNS ? 12 : 48) : 60, t: 26, b: 34 };
   if (!n) return '';
@@ -162,7 +163,7 @@ function svFlujo(o) {
   var bw = (W - pad.l - pad.r) / n, cx = function (i) { return pad.l + bw * i + bw / 2; };
   var lT = pad.t + 18, lH = 120, lB = lT + lH;
   var nsVals = o.filas.filter(function (x) { return x.i && x.n20 != null; }).map(function (x) { return x.n20; });
-  var lo = Math.max(0, Math.min(60, Math.floor((Math.min(_svMin(nsVals), 80) - 8) / 10) * 10)), hi = 100;
+  var lo = Math.max(0, Math.min(60, Math.floor((Math.min(_svMin(nsVals), o.meta == null ? 100 : o.meta) - 8) / 10) * 10)), hi = 100;
   var yN = function (v) { return lB - lH * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo); };
   var bT = noNS ? pad.t + 34 : lB + 46, bB = H - pad.b, bH = bB - bT;
   var maxI = Math.max(0, _svMax(o.filas.map(function (x) { return x.i || 0; })));
@@ -180,7 +181,7 @@ function svFlujo(o) {
       var y = yN(v);
       g += '<line class="on-sv-ns-rej" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + _svR(y) + '" y2="' + _svR(y) + '" stroke-dasharray="3 4"/><text class="on-sv-ns-t" x="' + (W - pad.r + 10) + '" y="' + _svR(y + 4) + '" font-size="12">' + Math.round(v) + ' %</text>';
     });
-    g += _svRef(pad.l, W - pad.r, yN(80), 'Meta 80%', 'on-sv-meta', 2, yN(80) + 4);
+    if (o.meta != null) g += _svRef(pad.l, W - pad.r, yN(o.meta), 'Meta ' + o.meta + '%', 'on-sv-meta', 2, yN(o.meta) + 4);
   }
   for (var i = 0; i <= 4; i++) g += _svRejilla(pad.l, W - pad.r, bB - bH * i / 4, svEje(max * i / 4));
   g += '<text class="on-sv-eje on-sv-eje-t" x="' + (pad.l + 10) + '" y="' + (bT - 14) + '" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.unidad) + '</text>';
@@ -208,9 +209,9 @@ function svFlujo(o) {
   if (pts.length) {
     line += _svLinea(pts, o.c.ns, 2.6);
     pts.forEach(function (p) {
-      var ok = p[2] >= 80;
-      line += '<circle class="' + (ok ? 'on-sv-ok' : 'on-sv-mal') + '" cx="' + _svR(p[0]) + '" cy="' + _svR(p[1]) + '" r="' + (muchos || bw < 14 ? 3.5 : 5) + '" stroke-width="2"/>';
-      if (!muchos && p[3] % cadaNs === 0) line += _svVal(p[0], p[1] - 11, svPct(p[2]), 12.5, ok ? 'on-sv-ok-t' : 'on-sv-mal-t');
+      var sin = o.meta == null, ok = !sin && p[2] >= o.meta;
+      line += '<circle' + (sin ? ' fill="' + o.c.ns + '"' : ' class="' + (ok ? 'on-sv-ok' : 'on-sv-mal') + '"') + ' cx="' + _svR(p[0]) + '" cy="' + _svR(p[1]) + '" r="' + (muchos || bw < 14 ? 3.5 : 5) + '" stroke-width="2"/>';
+      if (!muchos && p[3] % cadaNs === 0) line += _svVal(p[0], p[1] - 11, svPct(p[2]), 12.5, sin ? '' : ok ? 'on-sv-ok-t' : 'on-sv-mal-t');
     });
   }
   return _svSvg(W, H, g + bars + line + labels, o.titulo);

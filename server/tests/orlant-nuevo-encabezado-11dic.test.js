@@ -30,7 +30,7 @@ test('el encabezado tiene los mismos bloques y en el mismo orden que el del tabl
 });
 
 test('«Última actualización»: la misma ruta y el mismo texto del tablero de siempre; sin fecha no se muestra', () => {
-  assert.match(JS, /apiRequest\('GET', '\/dashboard\/ultima-actualizacion\?campana=ORLANT'\)\.catch/);
+  assert.match(JS, /apiRequest\('GET', '\/dashboard\/ultima-actualizacion\?campana=' \+ encodeURIComponent\(onCampanaActual\(\)\)\)\.catch/);
   global.gdUltimaActTexto = (f, corto) => (corto ? f.slice(0, 5) + ' ' + f.slice(11, 16) : 'Última actualización: ' + f.slice(0, 16));
   const ON = require(path.join(PUB, 'js', 'orlant-nuevo.js'));
   const h = ON.onUltimaActHtml({ fechaColombia: '11/12/2026 07:05:33' });

@@ -15,55 +15,95 @@
 //  - Calidad (fase 4): el HTML de llamadas no la trae; es la pestaña Calidad de ORLANT (los monitoreos de la plataforma).
 'use strict';
 
-var ON_METAS = { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 };
+// ── La ficha de cada campaña (21/12/2026, docs/plan-campanas-api.md §6): lo que cambia de un tablero a otro ──
+// El tablero es uno solo; una campaña nueva es una ficha aquí y otra en server/tablero-campanas.js (qué skills y colas
+// cuentan). Hoy solo está ORLANT. Lo que una ficha no trae no se inventa: sin meta, la tarjeta no dice «Cumple»; sin grupos,
+// no hay botones rápidos; una sección que no está en `secciones` no aparece.
+var ON_CAMPANAS = {
+  ORLANT: {
+    nombre: 'ORLANT', // en los textos
+    logo: { src: 'img/clientes/orlant-logo.png', src2: 'img/clientes/orlant-logo@2x.png', alt: 'Orlant', ancho: 92, alto: 28, altoMovil: 22 },
+    ruta: '/orlant/nuevo', // + /datos, /simultaneos y /calidad
+    secciones: ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'sta', 'equidad'],
+    // Nivel de servicio 20 s (mínimo), abandono (máximo) y ocupación (franja), en %.
+    metas: { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 },
+    // Líneas de entrada, en el orden en que se reconocen por el nombre del skill. orden: el de la pantalla; serie: su color;
+    // agenda: la línea de las citas a la que pertenece (las agendas solo distinguen 3P y General).
+    lineas: [
+      { k: '3P', nombre: 'Línea 3P', orden: 1, serie: 0, agenda: '3P' },
+      { k: 'REGIMEN', nombre: 'Regímenes Especiales', orden: 3, serie: 3, agenda: 'GENERAL' },
+      { k: 'GENERAL', nombre: 'Línea General', orden: 2, serie: 1, agenda: 'GENERAL' },
+    ],
+    // Botones rápidos además de «Todas»: Línea 3P y Línea General (= General + Regímenes Especiales, como el HTML).
+    grupos: [
+      { k: '3p', nombre: 'Línea 3P', detalle: 'Call Inbound Orlant 3P', lineas: ['3P'] },
+      { k: 'gen', nombre: 'Línea General', detalle: 'General + Regímenes Especiales', lineas: ['GENERAL', 'REGIMEN'] },
+    ],
+    // Líneas de agenda (como el HTML: 3P y General; Régimen Especiales va con General).
+    agenda: [{ k: '3P', n: '3P' }, { k: 'GENERAL', n: 'General' }],
+    // Colas de WhatsApp (fase 2) en su orden fijo, con su nombre en pantalla como el HTML.
+    colas: [
+      { k: 'WHATSAPP ORLANT 3P', nombre: 'WhatsApp 3P' }, { k: 'WHATSAPP ORLANT GENERAL', nombre: 'WhatsApp General' },
+      { k: 'WHATSAPP AUDIFONOS', nombre: 'WhatsApp Audífonos' }, { k: 'WHATSAPP FONOAUDIOLOGIA', nombre: 'WhatsApp Fonoaudiología' },
+      { k: 'WHATSAPP FONIATRIA', nombre: 'WhatsApp Foniatría' }, { k: 'CONFIRMACIONES', nombre: 'Confirmaciones' },
+    ],
+  },
+};
+var _onCampana = 'ORLANT';
+function onTieneTablero(campana) { return Object.prototype.hasOwnProperty.call(ON_CAMPANAS, campana); }
+function onCampanaActual() { return _onCampana; }
+function onFicha() { return ON_CAMPANAS[_onCampana]; } // la de la campaña abierta
+// Cambia de campaña; true si de verdad cambió.
+function onUsarCampana(campana) {
+  if (!onTieneTablero(campana)) throw new Error('Esta campaña no tiene el tablero nuevo');
+  var cambio = campana !== _onCampana;
+  _onCampana = campana;
+  return cambio;
+}
+// Textos de las metas: «80 %», «75–85 %».
+function onMetaOcu() { var m = onFicha().metas; return m.ocuMin == null || m.ocuMax == null ? null : m.ocuMin + '–' + m.ocuMax + ' %'; }
 
-// Las 3 líneas de entrada (por el nombre del skill) y su nombre en pantalla.
+// Las líneas de entrada (por el nombre del skill) y su nombre en pantalla.
+function onLineaFicha(k) { return onFicha().lineas.filter(function (x) { return x.k === k; })[0] || null; }
 function onLineaDeSkill(s) {
   var n = String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  if (n.indexOf('3P') !== -1) return '3P';
-  if (n.indexOf('REGIMEN') !== -1) return 'REGIMEN';
-  if (n.indexOf('GENERAL') !== -1) return 'GENERAL';
-  return null;
+  var l = onFicha().lineas.filter(function (x) { return n.indexOf(x.k) !== -1; })[0];
+  return l ? l.k : null;
 }
-var ON_LINEA_NOMBRE = { '3P': 'Línea 3P', GENERAL: 'Línea General', REGIMEN: 'Regímenes Especiales' };
-var ON_LINEA_ORDEN = { '3P': 1, GENERAL: 2, REGIMEN: 3 };
-function onNombreSkill(s) { var l = onLineaDeSkill(s); return l ? ON_LINEA_NOMBRE[l] : String(s); }
+function onNombreSkill(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? l.nombre : String(s); }
+function _onOrdenLinea(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? l.orden : 9; }
 function onOrdenSkills(lista) {
-  return lista.slice().sort(function (a, b) { return (ON_LINEA_ORDEN[onLineaDeSkill(a)] || 9) - (ON_LINEA_ORDEN[onLineaDeSkill(b)] || 9) || String(a).localeCompare(String(b)); });
+  return lista.slice().sort(function (a, b) { return _onOrdenLinea(a) - _onOrdenLinea(b) || String(a).localeCompare(String(b)); });
 }
-// Botones rápidos: Todas, Línea 3P, Línea General (= General + Regímenes Especiales, como el HTML).
+// Botones rápidos: Todas y los grupos de la ficha.
 function onSkillsDeGrupo(grupo, skills) {
-  if (grupo === '3p') return skills.filter(function (s) { return onLineaDeSkill(s) === '3P'; });
-  if (grupo === 'gen') return skills.filter(function (s) { var l = onLineaDeSkill(s); return l === 'GENERAL' || l === 'REGIMEN'; });
-  return skills.slice();
+  var g = onFicha().grupos.filter(function (x) { return x.k === grupo; })[0];
+  return g ? skills.filter(function (s) { return g.lineas.indexOf(onLineaDeSkill(s)) !== -1; }) : skills.slice();
 }
 function onGrupoActivo(sel, skills) {
   var igual = function (a) { return a.length === sel.length && a.every(function (x) { return sel.indexOf(x) !== -1; }); };
   if (igual(skills)) return 'all';
-  if (igual(onSkillsDeGrupo('3p', skills))) return '3p';
-  if (igual(onSkillsDeGrupo('gen', skills))) return 'gen';
-  return null;
+  var g = onFicha().grupos.filter(function (x) { return igual(onSkillsDeGrupo(x.k, skills)); })[0];
+  return g ? g.k : null;
 }
-// Líneas de agenda que tocan los skills elegidos (las agendas solo distinguen 3P y General).
+// Líneas de agenda que tocan los skills elegidos.
 function onLineasAgenda(sel) {
   var o = {};
-  sel.forEach(function (s) { var l = onLineaDeSkill(s); if (l === '3P') o['3P'] = true; else if (l) o.GENERAL = true; });
+  sel.forEach(function (s) { var l = onLineaFicha(onLineaDeSkill(s)); if (l) o[l.agenda] = true; });
   return o;
 }
 
-// Colas de WhatsApp (fase 2): nombre en pantalla como el HTML, orden fijo y cuáles son de entrada (sin Confirmaciones).
+// Colas de WhatsApp (fase 2): nombre en pantalla y orden de la ficha, y cuáles son de entrada (sin Confirmaciones).
 function _onNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
-var ON_COLA_NOMBRE = { 'WHATSAPP ORLANT 3P': 'WhatsApp 3P', 'WHATSAPP ORLANT GENERAL': 'WhatsApp General', 'WHATSAPP AUDIFONOS': 'WhatsApp Audífonos',
-  'WHATSAPP FONOAUDIOLOGIA': 'WhatsApp Fonoaudiología', 'WHATSAPP FONIATRIA': 'WhatsApp Foniatría', CONFIRMACIONES: 'Confirmaciones' };
-var ON_COLA_ORDEN = ['WHATSAPP ORLANT 3P', 'WHATSAPP ORLANT GENERAL', 'WHATSAPP AUDIFONOS', 'WHATSAPP FONOAUDIOLOGIA', 'WHATSAPP FONIATRIA', 'CONFIRMACIONES'];
+function onLugarCola(s) { var n = _onNorm(s); return onFicha().colas.map(function (c) { return c.k; }).indexOf(n); } // -1: no está en la ficha
 // Una cola sin nombre fijo sale con mayúscula inicial en cada palabra; «WhatsApp» siempre así (11/12/2026: «Whatsapp
 // Pautas» → «WhatsApp Pautas»). Solo cambia lo que se muestra: la cola guardada (y los filtros) siguen con su nombre.
 function onNombreCola(s) {
-  var n = ON_COLA_NOMBRE[_onNorm(s)];
-  return n || String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }).replace(/\bWhatsapp\b/g, 'WhatsApp');
+  var c = onFicha().colas[onLugarCola(s)];
+  return c ? c.nombre : String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }).replace(/\bWhatsapp\b/g, 'WhatsApp');
 }
 function onOrdenColas(lista) {
-  var pos = function (s) { var i = ON_COLA_ORDEN.indexOf(_onNorm(s)); return i === -1 ? 99 : i; };
+  var pos = function (s) { var i = onLugarCola(s); return i === -1 ? 99 : i; };
   return lista.slice().sort(function (a, b) { return pos(a) - pos(b) || String(a).localeCompare(String(b)); });
 }
 function onColaEntrada(s) { var n = _onNorm(s); return n.indexOf('WHATSAPP') !== -1 && n.indexOf('CONFIRMACION') === -1 && n.indexOf('SALIDA') === -1; }
@@ -169,8 +209,9 @@ function onOcupacion(ocu, f) {
   return { promedio: r.promedio, porAsesor: porAs };
 }
 function onOcupacionEstado(v) {
-  if (v == null) return null;
-  return v < ON_METAS.ocuMin ? 'bajo' : v > ON_METAS.ocuMax ? 'alto' : 'meta';
+  var m = onFicha().metas;
+  if (v == null || onMetaOcu() == null) return null;
+  return v < m.ocuMin ? 'bajo' : v > m.ocuMax ? 'alto' : 'meta';
 }
 
 // ACW promedio = Σ ACW ÷ Σ llamadas (entrada y salida juntas), por asesor y total. Solo los días que traen los dos
@@ -262,9 +303,7 @@ function onSimultaneos(sim, f, porMes) {
 }
 
 // ── Agendas, inasistencia y citas asistidas (fase 3) ──
-// Líneas de agenda (como el HTML: 3P y General; Régimen Especiales va con General).
-var ON_AGD_CATS = [{ k: '3P', n: '3P' }, { k: 'GENERAL', n: 'General' }];
-function onAgdDisponibles(lineas) { var o = onLineasAgenda(lineas || []); return ON_AGD_CATS.filter(function (c) { return o[c.k]; }).map(function (c) { return c.k; }); }
+function onAgdDisponibles(lineas) { var o = onLineasAgenda(lineas || []); return onFicha().agenda.filter(function (c) { return o[c.k]; }).map(function (c) { return c.k; }); }
 function onAniosAgendas(datos) {
   var s = {};
   ((datos && datos.agd) || []).forEach(function (r) { s[String(r[0]).slice(0, 4)] = 1; });
@@ -452,7 +491,7 @@ function onSiSerie(key, datos, f, o) {
     total: _onSiSuma(key, filas), periodos: periodos,
     grupos: claves.map(function (k) {
       var G = k === null ? filas : filas.filter(function (r) { return r.g === k; });
-      return { clave: k, nombre: k === null ? 'Total' : ivr ? ON_LINEA_NOMBRE[k] : onNombreSkill(k), total: _onSiSuma(key, G),
+      return { clave: k, nombre: k === null ? 'Total' : ivr ? onLineaFicha(k).nombre : onNombreSkill(k), total: _onSiSuma(key, G),
         valores: periodos.map(function (p) { return _onSiSuma(key, G.filter(function (r) { return per(r.d) === p; })); }) };
     }),
   };
@@ -483,8 +522,8 @@ var ON_METRICAS = {
   i: { t: 'Llamadas recibidas', tipo: 'n' },
   pa: { t: 'Nivel de atención', tipo: 'p', sub: 'Contestadas ÷ recibidas', cant: 'a', cantT: 'Contestadas' },
   tag: { t: 'Tasa de agenda', tipo: 'p', sub: 'Agendas del CDR (AGENDADA_InConexion, AGENDADA_InConexion_2, AGENDA_NUTRICION) ÷ atendidas', cant: 'ag', cantT: 'Agendas' },
-  pb: { t: 'Abandono', tipo: 'p', sub: 'Abandonadas ÷ recibidas · meta máx. 5 %', meta: 5, cant: 'b', cantT: 'Abandonadas' },
-  n20: { t: 'Nivel de servicio (20 s)', tipo: 'p', sub: 'Meta 80 %', meta: 80, cant: 'a20', cantT: 'Atendidas en ≤ 20 s' },
+  pb: { t: 'Abandono', tipo: 'p', sub: 'Abandonadas ÷ recibidas', cant: 'b', cantT: 'Abandonadas' },
+  n20: { t: 'Nivel de servicio (20 s)', tipo: 'p', cant: 'a20', cantT: 'Atendidas en ≤ 20 s' },
   aht: { t: 'TMO / AHT', tipo: 't', sub: 'Tiempo medio de operación (CDR de entrada)' },
   asa: { t: 'ASA', tipo: 't', sub: 'Velocidad media de respuesta' },
   ase: { t: 'Número de asesores', tipo: 'n', sub: 'Asesores distintos que registraron agendas' },
@@ -499,13 +538,18 @@ var ON_METRICAS_WA = {
   i: { t: 'Chats recibidos' },
   pa: { sub: 'Contestados ÷ recibidos', cantT: 'Contestados' },
   tag: { sub: 'Agendas del CDR de WhatsApp (AGENDADA_InConexion, AGENDADA_InConexion_2, AGENDA_NUTRICION) ÷ atendidos' },
-  pb: { sub: 'Abandonados ÷ recibidos · meta máx. 5 %', cantT: 'Abandonados' },
+  pb: { sub: 'Abandonados ÷ recibidos', cantT: 'Abandonados' },
   ase: { sub: 'Asesores distintos que tipificaron agendas en el CDR de WhatsApp' },
 };
 function onMetrica(key, canal) {
   var M = ON_METRICAS[key];
   if (!M) return null;
-  return canal === 'wpp' && ON_METRICAS_WA[key] ? Object.assign({}, M, ON_METRICAS_WA[key]) : M;
+  M = Object.assign({}, M, canal === 'wpp' ? ON_METRICAS_WA[key] : null);
+  // La meta, la de la ficha de la campaña: el abandono y el nivel de servicio.
+  var m = onFicha().metas;
+  if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
+  if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = 'Meta ' + m.n20 + ' %'; }
+  return M;
 }
 var ON_RT = { r3: 'a', r35: 'b', r5: 'c' };
 function onValorDia(key, rows, datos, sel, unidad, canal) {
@@ -558,7 +602,7 @@ function onDetalle(rows, orden, canal) {
     var A = onAgregar([r]);
     return { d: r.d, s: r.s, nombre: onNombreLinea(r.s, canal), i: r.i, a: r.a, b: r.b, pb: A.pb, n10: A.n10, n20: A.n20, n30: A.n30, asa: A.asa, ata: A.ata, aht: A.aht };
   });
-  var orden2 = function (s) { if (!wa) return ON_LINEA_ORDEN[onLineaDeSkill(s)] || 9; var i = ON_COLA_ORDEN.indexOf(_onNorm(s)); return i === -1 ? 99 : i; };
+  var orden2 = function (s) { if (!wa) return _onOrdenLinea(s); var i = onLugarCola(s); return i === -1 ? 99 : i; };
   var val = function (x) { return o.k === 'd' ? x.d + '|' + String(orden2(x.s)).padStart(2, '0') : o.k === 'nombre' ? x.nombre : x[o.k]; };
   return filas.sort(function (a, b) {
     var va = val(a), vb = val(b);
@@ -653,13 +697,13 @@ function onCalMesDialogo(meses, hoyMes) { return meses.indexOf(hoyMes) !== -1 ? 
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    ON_METAS: ON_METAS, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
+    ON_CAMPANAS: ON_CAMPANAS, onTieneTablero: onTieneTablero, onFicha: onFicha, onCampanaActual: onCampanaActual, onLineaFicha: onLineaFicha, onUsarCampana: onUsarCampana, onMetaOcu: onMetaOcu, onLugarCola: onLugarCola, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
     onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
     onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
-    ON_AGD_CATS: ON_AGD_CATS, onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
+    onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
     onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,

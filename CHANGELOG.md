@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.388.1 — 21/12/2026
+
+- **ORLANT nuevo:** el tablero quedó preparado por dentro para servir también a otras campañas. No cambia nada a la vista en ORLANT ni en
+  ninguna otra.
+
 ## 1.388.0 — 21/12/2026
 
 - **Infondo y Clínica Bivett:** el administrador ya puede revisar la conexión con Wolkvox desde el botón «Wolkvox» de su tablero (estado, prueba y

@@ -164,7 +164,7 @@ test('nombres y orden de las colas como el HTML; motivos con «_» por espacio y
   assert.equal(L.onColaEntrada(CONF), false);
   assert.equal(L.onColaEntrada('WHATSAPP AUDIFONOS'), true);
   assert.equal(L.onColaEntrada('WHATSAPP DE SALIDA'), false);
-  assert.equal(ON.colaWaEntrada('WHATSAPP DE SALIDA'), false);
+  assert.equal(require('../tablero-campanas').ficha('ORLANT').colaEntrada('WHATSAPP DE SALIDA'), false);
   assert.equal(L.onNombreMotivo('AGENDA_NUTRICION'), 'AGENDA NUTRICION');
   assert.equal(L.onNombreMotivo('---'), 'Sin tipificar');
   const d = ON.datos(db, ADMIN, C);

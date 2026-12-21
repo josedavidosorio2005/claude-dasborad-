@@ -245,10 +245,20 @@ ORLANT con los mismos datos, y las capturas de 1920 a 320 px. Si algo cambia, no
 
 ## 7. Orden de trabajo
 
+**Avance (21/12/2026):** Infondo (`wv0016`) y Clínica Bivett (`wv0010`) ya tienen token y servidor en SSM, con `REAL_ACTIVO=0`. En las dos
+salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12, sin guardar nada):
+
+| Campaña | Skills vistas | Módulos propuestos |
+|---|---|---|
+| Infondo | 4157 · LINEA DE ENTRADA | `flujo,cdr` |
+| Clínica Bivett | 4343 · LINEA DE ENTRADA y 4398 · PRUEBA (fuera) | `flujo,cdr` |
+
+Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el usuario le pregunta a Edwin).
+
 | Paso | Qué | Necesita |
 |---|---|---|
 | 0 | Respuestas de Jhojan y de Edwin (§8) | — |
-| 1 | PR: tablero por campaña (§6), ORLANT igual | OK para empezar |
+| 1 | ✅ PR: tablero por campaña (§6), ORLANT igual (21/12, v1.388.1: `ON_CAMPANAS` y `server/tablero-campanas.js`) | Hecho |
 | 2 | PR: destinos de Wolkvox por tabla. Además de su destino, hoy cada campaña se escribe a mano en 6 sitios (`destinoAuto`, `CAMPANAS_PERMITIDAS`, `OPERACION_DE_CAMPANA`, `operacionPermitida`, `SIN_SKILL7` y el programador), y olvidar uno es un error fácil | OK |
 | 3 | La primera campaña de Wolkvox: la que tenga antes token, firewall y skills. Todo **apagado** | Autorización escrita (§9) |
 | 4 | Usuario: SSM con `REAL_ACTIVO=0` y reinicio. Con OK: «Diagnóstico de red» (0 consultas) y 1 «Probar» de `skill_1` | OK |

@@ -31,34 +31,40 @@ var ON_SECCIONES = [
   // citas y acceso (403 o { hay: false } a quien no la tiene). No se quita del ORLANT de siempre.
   { key: 'equidad', label: 'Equidad profesionales', ico: '⚖️' },
 ];
-// Secciones que se muestran: STA y Equidad solo cuando el servidor confirmó que hay datos y que esta persona los puede ver.
+// Secciones que se muestran: las de la ficha de la campaña (orlant-nuevo-logic.js); STA y Equidad, además, solo cuando el
+// servidor confirmó que hay datos y que esta persona los puede ver.
 function onSeccionesVisibles(staHay, eqHay) {
-  return ON_SECCIONES.filter(function (x) { return (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true); });
+  var suyas = onFicha().secciones;
+  return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true); });
 }
-var _on = {
-  abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
-  f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
-  // porLinea: «Por línea» (como el HTML, la vista que abre); el tiempo de respuesta de WhatsApp abre en «Total».
-  metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, motSub: 'all', abiertos: {},
-  // Inbound (15/12): «Por día / Por mes» de las gráficas por periodo (flujo, indicadores, Talk, chats al mismo tiempo y no
-  // conectadas), el mismo selector de Outbound. Uno solo para toda la sección, como `sal.mes` en Outbound.
-  mes: false,
-  // Tráfico Outbound (15/12): indicador abierto (null = flujo de salida) y si va por mes. Comparte canal y fechas con Inbound.
-  sal: { met: null, mes: false },
-  rt: 'r3', sim: null, simClave: '', simError: null, simCargando: false,
-  // agd.mes: null = automático (por mes cuando el año trae más de 62 días, para que la línea no quede apretada).
-  si: { met: 'i', porLinea: false }, // Servicio Inbound: la tarjeta abierta y si va por línea
-  // agd.meses: los meses elegidos en el filtro de Agendas ([] = todo el año).
-  agd: { mes: null, meses: [], cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
-  // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
-  cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
-  // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
-  sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
-  // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
-  eq: { hay: null, el: null, error: false },
-  // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
-  menuPlegado: false,
-};
+// Estado con el que abre el tablero de una campaña: al pasar de una a otra se empieza de cero (nada de la anterior se ve).
+function _onEstadoInicial() {
+  return {
+    abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
+    f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
+    // porLinea: «Por línea» (como el HTML, la vista que abre); el tiempo de respuesta de WhatsApp abre en «Total».
+    metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, motSub: 'all', abiertos: {},
+    // Inbound (15/12): «Por día / Por mes» de las gráficas por periodo (flujo, indicadores, Talk, chats al mismo tiempo y no
+    // conectadas), el mismo selector de Outbound. Uno solo para toda la sección, como `sal.mes` en Outbound.
+    mes: false,
+    // Tráfico Outbound (15/12): indicador abierto (null = flujo de salida) y si va por mes. Comparte canal y fechas con Inbound.
+    sal: { met: null, mes: false },
+    rt: 'r3', sim: null, simClave: '', simError: null, simCargando: false,
+    // agd.mes: null = automático (por mes cuando el año trae más de 62 días, para que la línea no quede apretada).
+    si: { met: 'i', porLinea: false }, // Servicio Inbound: la tarjeta abierta y si va por línea
+    // agd.meses: los meses elegidos en el filtro de Agendas ([] = todo el año).
+    agd: { mes: null, meses: [], cats: {}, unidad: { dia: 'n', ase: 'n' } }, inaOrden: 'n',
+    // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
+    cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
+    // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
+    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
+    // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
+    eq: { hay: null, el: null, error: false },
+    // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
+    menuPlegado: false,
+  };
+}
+var _on = _onEstadoInicial();
 // Textos que cambian con el canal (los del HTML).
 var ON_TXT = {
   call: { nombre: 'Llamadas', rec: 'Llamadas recibidas', recS: 'Número de llamadas', flujo: 'Flujo de llamadas', ent: 'Entrantes', ate: 'Atendidas', aba: 'Abandonadas',
@@ -88,14 +94,14 @@ function onSerie(i) { var pc = _onPaleta(); return pc.length ? pc[i % pc.length]
 // Tono de TEXTO de la serie i (paleta.css: --serie-texto-1 a -6, ≥ 4,5:1).
 function _onTxtSerie(i) { return 'var(--serie-texto-' + ((i % 6) + 1) + ')'; }
 function onColorSkill(s) {
-  var l = onLineaDeSkill(s);
-  return onSerie(l === '3P' ? 0 : l === 'GENERAL' ? 1 : l === 'REGIMEN' ? 3 : 4);
+  return onSerie(_onSerieLinea(s));
 }
+function _onSerieLinea(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? l.serie : 4; }
 // Color de una línea del canal en pantalla: los skills por su línea; las colas de WhatsApp por su lugar fijo.
 function onColorLinea(s) {
   if (!_onWa()) return onColorSkill(s);
-  var i = ON_COLA_ORDEN.indexOf(_onNorm(s));
-  return onSerie(i === -1 ? ON_COLA_ORDEN.length + Math.max(0, _on.skills.indexOf(s)) : i);
+  var i = onLugarCola(s);
+  return onSerie(i === -1 ? onFicha().colas.length + Math.max(0, _on.skills.indexOf(s)) : i);
 }
 // Texto sobre una porción de la torta: oscuro o blanco según el contraste con ESA porción (como las tortas de la plataforma).
 function _onTxtSobre(c) {
@@ -104,9 +110,12 @@ function _onTxtSobre(c) {
 }
 
 // ── Abrir / cerrar ──
-async function openOrlantNuevo() {
+// `campana`: una con ficha (ON_CAMPANAS). Sin ella, la del botón «Nuevo» del tablero abierto.
+async function openOrlantNuevo(campana) {
   var overlay = document.getElementById('on-overlay');
   if (!overlay) return;
+  if (onUsarCampana(campana || _onBotonCampana)) Object.assign(_on, _onEstadoInicial());
+  onPintarCabecera();
   overlay.classList.add('show');
   if (typeof motionAbrirDialogo === 'function') motionAbrirDialogo(overlay);
   document.body.style.overflow = 'hidden';
@@ -146,10 +155,24 @@ function onPantallaCompleta() {
   if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
   if (el && el.requestFullscreen) el.requestFullscreen().catch(function () {});
 }
-// Botón «Nuevo» en la cabecera del tablero: solo en ORLANT (quien abre ORLANT ya tiene permiso; el servidor lo vuelve a exigir).
+// Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha (hoy, ORLANT). Quien abre el tablero de la campaña
+// ya tiene permiso; el servidor lo vuelve a exigir.
+var _onBotonCampana = 'ORLANT';
 function onPintarBotonNuevo(cliente) {
+  var hay = onTieneTablero(cliente);
+  if (hay) _onBotonCampana = cliente;
   var b = document.getElementById('gd-nuevo-btn');
-  if (b) b.classList.toggle('hidden', cliente !== 'ORLANT');
+  if (b) b.classList.toggle('hidden', !hay);
+}
+// Encabezado: el logo y el nombre de la ficha. index.html ya trae los de ORLANT.
+function onPintarCabecera() {
+  var F = onFicha(), img = document.getElementById('on-cliente-logo'), t = document.getElementById('on-title');
+  if (t) t.textContent = F.nombre;
+  if (!img || img.getAttribute('src') === F.logo.src) return;
+  img.setAttribute('srcset', F.logo.src + ' 1x, ' + F.logo.src2 + ' 2x');
+  img.setAttribute('src', F.logo.src);
+  img.alt = F.logo.alt; img.width = F.logo.ancho; img.height = F.logo.alto;
+  img.style.setProperty('--gd-logo-alto', F.logo.alto + 'px'); img.style.setProperty('--gd-logo-alto-movil', F.logo.altoMovil + 'px');
 }
 // Al cambiar el tema, se redibujan las gráficas con los colores nuevos (theme.js).
 function onRenderSiAbierto() { if (_on.abierto && _on.datos) onRender(); }
@@ -166,11 +189,12 @@ async function onCargar() {
   // Una respuesta de una apertura anterior (mio !== _onPedido) ya no pinta nada.
   var vigente = function () { return mio === _onPedido; };
   // 11/12 (Edwin): «Última actualización», la misma del tablero de siempre (misma ruta y mismo permiso), a la par.
-  var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=ORLANT').catch(function () { return null; })
+  var ua = apiRequest('GET', '/dashboard/ultima-actualizacion?campana=' + encodeURIComponent(onCampanaActual())).catch(function () { return null; })
     .then(function (uaR) { if (vigente()) onPintarUltimaAct(uaR); });
   // STA: se vuelve a preguntar en cada apertura y los datos se leen de nuevo al entrar a la sección.
   onStaReiniciar();
-  var sta = apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; })
+  var suyas = onFicha().secciones, no = Promise.resolve(false); // sin la sección en la ficha, ni se pregunta
+  var sta = (suyas.indexOf('sta') === -1 ? no : apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; }))
     .then(function (staHay) {
       if (!vigente()) return;
       _on.sta.hay = staHay;
@@ -180,7 +204,7 @@ async function onCargar() {
     });
   // Equidad (14/12): igual que STA, con la ruta y los permisos de la pestaña del ORLANT de siempre.
   _on.eq.el = null; _on.eq.error = false;
-  var eq = apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; })
+  var eq = (suyas.indexOf('equidad') === -1 ? no : apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; }))
     .then(function (eqHay) {
       if (!vigente()) return;
       _on.eq.hay = eqHay;
@@ -189,7 +213,7 @@ async function onCargar() {
       if (_on.seccion !== antes) onRender(); else onPintarMenu();
     });
   var datos = null, error = null;
-  try { datos = await apiRequest('GET', '/orlant/nuevo/datos'); } catch (e) { error = e; }
+  try { datos = await apiRequest('GET', onFicha().ruta + '/datos'); } catch (e) { error = e; }
   if (vigente()) {
     _on.error = error;
     if (datos) onIniciar(datos);
@@ -323,7 +347,7 @@ function onRender() {
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
   else if (_on.seccion === 'outbound') cuerpo = onCanalesHtml() + onSalidaHtml();
-  else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ORLANT por día.' : 'Todavía no hay Flujo de llamadas de entrada de ORLANT.') + '</div>';
+  else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>';
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
   var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
@@ -421,9 +445,9 @@ function onFiltrosHtml() {
 function onRapidosHtml(agendas) {
   if (_onWa() && !agendas) return '';
   var skills = agendas ? _on.skillsPor.call : _on.skills;
-  if (!skills.length) return '';
+  if (!skills.length || !onFicha().grupos.length) return '';
   var g = onGrupoActivo(_on.f.lineas, skills);
-  var b = [['all', 'Todas', 'Todas las líneas', 'var(--c-text-muted)'], ['3p', 'Línea 3P', 'Call Inbound Orlant 3P', onColorSkill('3P')], ['gen', 'Línea General', 'General + Regímenes Especiales', onColorSkill('GENERAL')]];
+  var b = [['all', 'Todas', 'Todas las líneas', 'var(--c-text-muted)']].concat(onFicha().grupos.map(function (x) { return [x.k, x.nombre, x.detalle, onColorSkill(x.lineas[0])]; }));
   return '<div class="on-quick" role="group" aria-label="Línea">' + b.map(function (x) {
     var on = g === x[0];
     return '<button type="button" class="on-qbtn' + (on ? ' on' : '') + '" style="--qc:' + x[3] + '" aria-pressed="' + on + '" data-on-grupo="' + x[0] + '"><span class="on-dot" style="background:' + x[3] + '"></span><span>' + x[1] + '<small>' + x[2] + '</small></span></button>';
@@ -444,6 +468,17 @@ function onKpis() {
   }).join('') + '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button></div>';
 }
 function _onCumple(ok, txt) { return txt + ' · ' + (ok ? 'Cumple' : 'No cumple'); }
+// Lo que va debajo de la cifra y su semáforo, con las metas de la ficha. Sin meta: `sinMeta` y sin semáforo.
+function _onMetaN20(v) {
+  var m = onFicha().metas.n20;
+  if (m == null) return { s: 'Contestadas en 20 s o menos', e: null };
+  return v == null ? { s: 'Meta ' + m + ' %', e: null } : { s: _onCumple(v >= m, 'Meta ' + m + ' %'), e: v >= m ? 'good' : 'bad' };
+}
+function _onMetaPb(v) {
+  var m = onFicha().metas.pb;
+  if (m == null) return { s: 'Abandonos ÷ recibidos', e: null };
+  return v == null ? { s: 'Meta máx. ' + m + ' %', e: null } : { s: _onCumple(v <= m, 'Meta máx. ' + m + ' %'), e: v <= m ? 'good' : 'bad' };
+}
 // Cada chat se enlaza con la cola de su tipificación por la hora en que se abrió, y esa hora se guarda desde el 11/12/2026
 // (v1.350.0, desplegada el 11/12: la primera corrida que la guarda es la de las 7:00 del 12/12): de ahí salen el TMO y los
 // chats al mismo tiempo de WhatsApp.
@@ -458,7 +493,7 @@ function _onKpisWa() {
       : { v: '—', n: 'Atendidas de 0 a 3 min', s: (d.wans || []).length ? 'Sin tiempos para la cola o el periodo' : 'Sin tiempos de respuesta', na: true },
     { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.wpp.atencion },
     ag != null && at ? { k: 'tag', v: onFmtP(ag / at * 100), n: 'Tasa de agenda', s: onFmtN(ag) + ' agendas / ' + onFmtN(at) + ' atendidos', t: at < A.a ? 'Sin los chats de Confirmaciones, que no tienen CDR de entrada' : '' } : { v: '—', n: 'Tasa de agenda', s: 'Sin CDR de WhatsApp para la cola o el periodo', na: true },
-    A.pb != null ? { k: 'pb', v: onFmtP(A.pb), n: 'Abandono', s: _onCumple(A.pb <= ON_METAS.pb, 'Meta máx. 5 %'), e: A.pb <= ON_METAS.pb ? 'good' : 'bad' } : { v: '—', n: 'Abandono', s: 'Sin abandonados para la cola o el periodo', na: true },
+    A.pb != null ? { k: 'pb', v: onFmtP(A.pb), n: 'Abandono', s: _onMetaPb(A.pb).s, e: _onMetaPb(A.pb).e } : { v: '—', n: 'Abandono', s: 'Sin abandonados para la cola o el periodo', na: true },
     // Con pocos chats enlazados con su cola (ON_WA_ENLACE), se dice con cuántos sale el promedio.
     T && T.n ? { k: 'tmow', v: onFmtS(T.promedio), n: 'TMO / AHT', s: T.n < at * 0.9 ? 'Con ' + onFmtN(T.n) + ' de ' + onFmtN(at) + ' chats atendidos' : 'Tiempo del chat con el asesor (CDR)', t: 'Promedio en ' + onFmtN(T.n) + ' chats de entrada' + (T.x ? ' · no incluye ' + onFmtN(T.x) + ' chats abiertos 24 h o más' : '') }
       : { v: '—', n: 'TMO / AHT', s: at ? 'Se guarda desde el 11/12/2026' : 'Sin CDR de WhatsApp para la cola o el periodo', t: at ? ON_WA_ENLACE : '', na: true },
@@ -473,15 +508,16 @@ function _onKpisLlamadas() {
   var ag = onAgendasCdr(rows, d.mot, d.agendaCodigos), ase = onAsesoresAgenda(rows, d.agd, f.lineas), O = onOcupacion(d.ocu, f);
   return [
     { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
-    { k: 'n20', v: onFmtP(A.n20), n: 'Nivel de servicio (20 s)', s: A.n20 == null ? 'Meta 80 %' : _onCumple(A.n20 >= ON_METAS.n20, 'Meta 80 %'), e: A.n20 == null ? null : A.n20 >= ON_METAS.n20 ? 'good' : 'bad' },
+    { k: 'n20', v: onFmtP(A.n20), n: 'Nivel de servicio (20 s)', s: _onMetaN20(A.n20).s, e: _onMetaN20(A.n20).e },
     { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.call.atencion },
     ag != null && A.a ? { k: 'tag', v: onFmtP(ag / A.a * 100), n: 'Tasa de agenda', s: onFmtN(ag) + ' agendas / ' + onFmtN(A.a) + ' atendidas' } : { v: '—', n: 'Tasa de agenda', s: 'Sin CDR para la línea o el periodo', na: true },
-    { k: 'pb', v: onFmtP(A.pb), n: 'Abandono', s: A.pb == null ? 'Meta máx. 5 %' : _onCumple(A.pb <= ON_METAS.pb, 'Meta máx. 5 %'), e: A.pb == null ? null : A.pb <= ON_METAS.pb ? 'good' : 'bad' },
+    { k: 'pb', v: onFmtP(A.pb), n: 'Abandono', s: _onMetaPb(A.pb).s, e: _onMetaPb(A.pb).e },
     A.aht != null ? { k: 'aht', v: onFmtM(A.aht), n: 'TMO / AHT (min)', s: 'Tiempo medio de operación' } : { v: '—', n: 'TMO / AHT (min)', s: 'Sin dato para el periodo', na: true },
     A.asa != null ? { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta' } : { v: '—', n: 'ASA', s: 'Sin dato para el periodo', na: true },
     O ? (function () {
       var e = onOcupacionEstado(O.promedio);
-      return { k: 'ocu', v: onFmtP(O.promedio), n: 'Ocupación', s: 'Meta 75–85 % · ' + (e === 'meta' ? 'Cumple' : e === 'bajo' ? 'Por debajo' : 'Por encima'), e: e === 'meta' ? 'good' : e === 'bajo' ? 'warn' : 'bad' };
+      if (!e) return { k: 'ocu', v: onFmtP(O.promedio), n: 'Ocupación', s: 'Ocupado ÷ (conectado − auxiliares)' };
+      return { k: 'ocu', v: onFmtP(O.promedio), n: 'Ocupación', s: 'Meta ' + onMetaOcu() + ' · ' + (e === 'meta' ? 'Cumple' : e === 'bajo' ? 'Por debajo' : 'Por encima'), e: e === 'meta' ? 'good' : e === 'bajo' ? 'warn' : 'bad' };
     })() : { v: '—', n: 'Ocupación', s: 'Sin ocupación para el periodo', na: true },
     ase != null ? { k: 'ase', v: onFmtN(ase), n: 'Número de asesores', s: 'Que registraron agendas' } : { v: '—', n: 'Número de asesores', s: 'Sin agendas para la línea o el periodo', na: true },
   ].concat(typeof onNcKpiInbound === 'function' ? onNcKpiInbound() : []); // 15/12 (Edwin): no conectadas y el tiempo invertido en ellas (orlant-nuevo-salida.js)
@@ -541,8 +577,8 @@ function _onVistaFlujo() {
     var W = A.W;
     return W && W.n ? t + '<br>Tiempo de respuesta<br>0 a 3 min: <b>' + onFmtP(W.a / W.n * 100) + '</b> · 3 a 5 min: <b>' + onFmtP(W.b / W.n * 100) + '</b> · más de 5 min: <b>' + onFmtP(W.c / W.n * 100) + '</b>' : t;
   });
-  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
-  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: 'Nivel de servicio 20 s', c: c.ns, forma: 'punto' }, { t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }]));
+  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, meta: onFicha().metas.n20, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
+  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: 'Nivel de servicio 20 s', c: c.ns, forma: 'punto' }].concat(onFicha().metas.n20 == null ? [] : [{ t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }])));
   return r;
 }
 
@@ -588,16 +624,17 @@ function _onVistaMetrica(m) {
 // Ocupación por asesor (renderOcu del HTML): línea de mayor a menor, la franja de la meta 75–85 % y cada punto en su estado.
 function _onVistaOcu() {
   var O = onOcupacion(_on.datos.ocu, _on.f);
-  var r = { titulo: 'Ocupación por asesor', sub: _onPeriodoTxt() + ' · meta 75–85 %' };
+  var meta = onMetaOcu(), M = onFicha().metas;
+  var r = { titulo: 'Ocupación por asesor', sub: _onPeriodoTxt() + (meta ? ' · meta ' + meta : '') };
   if (!O || !O.porAsesor.length) { r.cuerpo = _onVacio('Sin ocupación por asesor para el periodo.'); return r; }
   var est = { meta: ['on-sv-ok', 'En meta'], bajo: ['on-sv-alerta', 'Por debajo'], alto: ['on-sv-mal', 'Por encima'] };
   var items = O.porAsesor.map(function (a) {
-    var e = est[onOcupacionEstado(a.ocupacion)];
-    return { n: a.agente, v: a.ocupacion, cls: e[0], tip: '<b>' + svEsc(a.agente) + '</b><br>Ocupación: <b>' + onFmtP(a.ocupacion) + '</b> · ' + e[1] + '<br>Días: ' + onFmtN(a.dias) + '<br>Conectado: ' + onFmtHm(a.loginSeg) + '<br>En llamada + ACW: ' + onFmtHm(a.ocupadoSeg) };
+    var e = est[onOcupacionEstado(a.ocupacion)] || [null, ''];
+    return { n: a.agente, v: a.ocupacion, cls: e[0], tip: '<b>' + svEsc(a.agente) + '</b><br>Ocupación: <b>' + onFmtP(a.ocupacion) + '</b>' + (e[1] ? ' · ' + e[1] : '') + '<br>Días: ' + onFmtN(a.dias) + '<br>Conectado: ' + onFmtHm(a.loginSeg) + '<br>En llamada + ACW: ' + onFmtHm(a.ocupadoSeg) };
   });
   var top = Math.max.apply(null, items.map(function (x) { return x.v; }));
-  r.cuerpo = svPorAsesor({ items: items, c: onSerie(0), max: Math.max(100, Math.ceil(top / 10) * 10), ejeTxt: function (v) { return Math.round(v) + '%'; }, valTxt: svPct, banda: [ON_METAS.ocuMin, ON_METAS.ocuMax, 'Meta 75–85 %'], titulo: 'Ocupación por asesor' });
-  r.leyenda = svLeyenda([{ t: 'En meta (75–85 %)', cls: 'on-ley-ok', forma: 'punto' }, { t: 'Por debajo', cls: 'on-ley-alerta', forma: 'punto' }, { t: 'Por encima', cls: 'on-ley-mal', forma: 'punto' }]);
+  r.cuerpo = svPorAsesor({ items: items, c: onSerie(0), max: Math.max(100, Math.ceil(top / 10) * 10), ejeTxt: function (v) { return Math.round(v) + '%'; }, valTxt: svPct, banda: meta ? [M.ocuMin, M.ocuMax, 'Meta ' + meta] : null, titulo: 'Ocupación por asesor' });
+  r.leyenda = !meta ? '' : svLeyenda([{ t: 'En meta (' + meta + ')', cls: 'on-ley-ok', forma: 'punto' }, { t: 'Por debajo', cls: 'on-ley-alerta', forma: 'punto' }, { t: 'Por encima', cls: 'on-ley-mal', forma: 'punto' }]);
   return r;
 }
 // Ocupación de WhatsApp por asesor (renderOcuW del HTML).
@@ -694,7 +731,7 @@ function _onPedirSim(colas) {
   var clave = colas.join('|'), mio = ++_onSimPedido;
   _on.simClave = clave; _on.sim = null; _on.simError = null; _on.simCargando = true;
   var listo = function () { if (_on.abierto && _on.metrica === 'sim') onRender(); };
-  apiRequest('GET', '/orlant/nuevo/simultaneos?colas=' + encodeURIComponent(clave)).then(function (r) {
+  apiRequest('GET', onFicha().ruta + '/simultaneos?colas=' + encodeURIComponent(clave)).then(function (r) {
     if (mio !== _onSimPedido) return;
     _on.sim = r; _on.simCargando = false; listo();
   }, function (e) {
@@ -784,7 +821,7 @@ function onInaHtml(asi) {
 }
 
 // ── Agendas (fase 3; la página «Agendas» del HTML: los botones de línea y una tarjeta con todo) ──
-function _onAgdLineas() { return _on.skillsPor.call.length ? onAgdDisponibles(_on.f.lineas) : ON_AGD_CATS.map(function (c) { return c.k; }); }
+function _onAgdLineas() { return _on.skillsPor.call.length ? onAgdDisponibles(_on.f.lineas) : onFicha().agenda.map(function (c) { return c.k; }); }
 function _onAgdCats(panel) {
   var disp = _onAgdLineas(), sel = (_on.agd.cats[panel] || disp).filter(function (c) { return disp.indexOf(c) !== -1; });
   return sel.length ? sel : disp;
@@ -833,9 +870,9 @@ function _onAgdFiltroHtml() {
 function onAgendasHtml() {
   var d = _on.datos, f = _on.f, lin = _onAgdLineas(), per = _onAgdPer(), perTxt = _onAgdPerTxt();
   var anios = onAniosAgendas(d);
-  var lbl = lin.length === ON_AGD_CATS.length ? 'Todas las líneas' : lin.length ? lin.map(function (k) { return 'Línea ' + _onAgdNombre(k); }).join(' + ') : 'Ninguna línea';
+  var lbl = lin.length === onFicha().agenda.length ? 'Todas las líneas' : lin.length ? lin.map(function (k) { return 'Línea ' + _onAgdNombre(k); }).join(' + ') : 'Ninguna línea';
   var cab = '<div class="on-cardh"><h3>Agendas</h3> <small>' + _onEsc(lbl + ' · ' + perTxt + ' · línea según la base de agendas (TIPO DE LINEA)') + '</small></div>';
-  if (!anios.length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay agendas de ORLANT cargadas.') + '</div>';
+  if (!anios.length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay agendas de ' + onFicha().nombre + ' cargadas.') + '</div>';
   var filtro = _onAgdFiltroHtml();
   var A = lin.length ? onAgendas(d.agd, per, lin, _onAgdCats('dia'), !!_on.agd.mes) : null;
   // «Por mes» del HTML: de entrada, encendido si hay más de 62 días (con más de dos meses, la línea por día queda apretada).
@@ -896,7 +933,7 @@ function _onPedirCal() {
   var c = _on.cal, mio = ++_onCalPedido;
   c.cargando = true; c.error = null;
   var listo = function () { if (_on.abierto && _on.seccion === 'calidad') onRender(); };
-  apiRequest('GET', '/orlant/nuevo/calidad').then(function (r) {
+  apiRequest('GET', onFicha().ruta + '/calidad').then(function (r) {
     if (mio !== _onCalPedido) return;
     c.datos = r || { monitoreos: [], plantillas: [] }; c.cargando = false; listo();
   }, function (e) {
@@ -915,8 +952,8 @@ function onCalidadHtml() {
   if (!ON_CE) return '<div class="on-vacio" role="alert"><p>No se pudo abrir Calidad en esta página. Recarga la página e intenta de nuevo.</p></div>';
   var cal = c.datos;
   // La misma tarjeta de la página «Agendas» del HTML: título, cifras y sus gráficas debajo.
-  var cab = '<div class="on-cardh"><h3>Calidad</h3> <small>Monitoreos de ORLANT calificados en la plataforma' + (cal.propios ? ' · ves solo los que calificaste' : '') + '</small></div>';
-  if (!(cal.monitoreos || []).length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay monitoreos de Calidad de ORLANT.') + '</div>';
+  var cab = '<div class="on-cardh"><h3>Calidad</h3> <small>Monitoreos de ' + _onEsc(onFicha().nombre) + ' calificados en la plataforma' + (cal.propios ? ' · ves solo los que calificaste' : '') + '</small></div>';
+  if (!(cal.monitoreos || []).length) return '<div class="on-card on-agd">' + cab + _onVacio('Todavía no hay monitoreos de Calidad de ' + onFicha().nombre + '.') + '</div>';
   var V = onCalVista(cal, { plId: c.plId, meses: c.meses, asesores: c.asesores }, _onHoyMes());
   c.vista = V;
   return _onCalFiltrosHtml(V) + '<div class="on-card on-agd on-cal">' + cab + _onCalKpisHtml(V) + _onCalGraficasHtml(V) + _onCalTablasHtml(V) + _onCalFallasHtml(V) +
@@ -1167,7 +1204,7 @@ function onServicioMenuHtml() {
       return '<div class="on-mot-row" data-on-pi="' + i + '"><i' + (x.otros ? ' class="on-mot-otros-c"' : ' style="background:' + x.c + '"') + '></i><span>' + _onEsc(x.name) + '</span><span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span></div>';
     }).join('') + '</div></div>';
   var filas = O.filas.map(function (x) {
-    return { label: x.nombre, full: x.opcion, n: x.n, c: x.linea ? onColorSkill(x.linea) : 'var(--c-text-muted)', tag: x.linea ? '<em class="on-ltag" style="--lc:' + _onTxtSerie(x.linea === '3P' ? 0 : x.linea === 'GENERAL' ? 1 : 3) + '">' + (x.linea === '3P' ? '3P' : x.linea === 'GENERAL' ? 'General' : 'Régimen') + '</em>' : '' };
+    return { label: x.nombre, full: x.opcion, n: x.n, c: x.linea ? onColorSkill(x.linea) : 'var(--c-text-muted)', tag: x.linea ? '<em class="on-ltag" style="--lc:' + _onTxtSerie(_onSerieLinea(x.linea)) + '">' + (x.linea === '3P' ? '3P' : x.linea === 'GENERAL' ? 'General' : 'Régimen') + '</em>' : '' };
   });
   var opciones = filas.length ? svHbars(filas, O.total, { fmtN: onFmtN, fmtP: onFmtP }) : _onVacio(todas || !O.total ? 'Sin datos del IVR para el periodo elegido.' : _onSiSinIvr('ivr'));
   return '<div class="on-agd-grid on-si-menu"><div class="on-card on-card2"><div class="on-cardh"><h4>Uso del menú por línea</h4> <small>Por cuál línea ingresan · % de las ' + onFmtN(P.total) + ' llamadas del periodo</small></div>' + lineas + '</div>' +
@@ -1432,6 +1469,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onPintarCabecera: onPintarCabecera, openOrlantNuevo: openOrlantNuevo, onRapidosHtml: onRapidosHtml, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }
