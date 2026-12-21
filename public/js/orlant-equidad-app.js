@@ -6,7 +6,8 @@
 //     renombrar pestañas ni exportar (la carga va por «Cargar bases», centro-equidad.js);
 //   - pestañas Pólizas / Medicina prepagada / Particulares, filtro «Profesional» y, en la base sin entidad
 //     (Particulares), sin el filtro de entidad;
-//   - etiquetas accesibles y ajustes para el celular (orlant-equidad-app.css).
+//   - etiquetas accesibles y ajustes para el celular (orlant-equidad-app.css);
+//   - pestaña «Total»: las tres bases juntas en las mismas gráficas (scripts/orlant/eq-total.js, 21/12/2026).
 /* eslint-disable */
 var EQ_MARKUP = "<div class=\"eq-app\">\n<nav class=\"tabs\" id=\"tabs\" aria-label=\"Bases de equidad\"></nav>\n<div class=\"main\" id=\"main\"><div class=\"eq-cargando\" role=\"status\">Cargando…</div></div>\n<div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n</div>";
 
@@ -19,6 +20,7 @@ const TABS = [
   {id:'poliza', grupo:'polizas', name:'Pólizas', seed: SEED_POLIZA},
   {id:'base2', grupo:'prepagada', name:'Medicina prepagada', seed: SEED_PREPAGADAS},
   {id:'base3', grupo:'particulares', name:'Particulares', seed: SEED_PARTICULARES},
+  {id:'total', grupo:'', name:'Total', seed: []}, // la suma de las tres (eqArmarTotal)
 ];
 // Columnas esperadas (se detectan sin importar mayúsculas/tildes)
 const COLS = {
@@ -171,7 +173,7 @@ function renderCargar(){
 function renderResultados(){
   renderTabs();
   const id=state.active, T=state.tabs[id];
-  const titleRow=`<div class="title-row"><h2 class="tabname">${esc(T.name)}</h2></div>`;
+  const titleRow=`<div class="title-row"><h2 class="tabname">${esc(T.name)}</h2>${id==='total'?'<span class="hint">Pólizas + Medicina prepagada + Particulares</span>':''}</div>`;
   if(!T.rows.length){
     $('#main').innerHTML=titleRow+`<div class="empty"><h2>Esta pestaña aún no tiene base</h2>
       <p>Carga el Excel de la base (.xlsx o .csv). Debe tener, como mínimo, la columna del profesional (<b>MEDNOM</b>) y la fecha de la cita (<b>FECHA_CITA</b>).<br>Opcionales: CODIGO_SEDE, ESPNOM, NOMBRE_ENTIDAD.</p>
@@ -195,7 +197,7 @@ function renderResultados(){
     <div class="field"><label>Hasta</label><input type="date" data-f="hasta" aria-label="Hasta" value="${f.hasta}" min="${fmin}" max="${fmax}"></div>
     <button type="button" class="btn ghost" id="btnClear">Limpiar filtros</button>
   </div>
-  <div class="meta">Fuente: <b>${esc(T.source||'—')}</b>${T.loadedAt?' · cargada '+esc(T.loadedAt):''} · ${fmt(T.rows.length)} citas en la base · periodo ${fmin?dLabel(fmin).d+'/'+fmin.slice(0,4):''} a ${fmax?dLabel(fmax).d+'/'+fmax.slice(0,4):''}</div>
+  <div class="meta">${id==='total'?eqFuenteTotal(rows):`Fuente: <b>${esc(T.source||'—')}</b>`}${T.loadedAt?' · cargada '+esc(T.loadedAt):''} · ${fmt(T.rows.length)} citas en la base · periodo ${fmin?dLabel(fmin).d+'/'+fmin.slice(0,4):''} a ${fmax?dLabel(fmax).d+'/'+fmax.slice(0,4):''}</div>
   ${excl?`<div class="warn" style="display:block">${excl} profesional(es) con menos de ${f.min} citas quedan fuera del cálculo de equidad (se muestran en gris en el gráfico).</div>`:''}
   <div class="kpis">
     <div class="kpi"><div class="l"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Citas en el filtro</div><div class="v">${fmt(A.total)}</div><div class="h">${fmt(uniq(rows,'fecha').length)} días con agenda</div></div>
@@ -306,6 +308,18 @@ const EQ_NOMBRE_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','A
 function eqMesesDeFilas(rows){ return [...new Set((rows||[]).map(r=>String(r.fecha||'').slice(0,7)).filter(m=>/^[0-9]{4}-[0-9]{2}$/.test(m)))].sort().reverse(); }
 function eqNombreMes(m){ return EQ_NOMBRE_MES[Number(m.slice(5,7))-1]+' '+m.slice(0,4); }
 function eqOpcionesMes(T,sel){ return eqMesesDeFilas(T.rows).map(m=>'<option value="'+m+'"'+(m===sel?' selected':'')+'>'+eqNombreMes(m)+'</option>').join('')+'<option value=""'+(!sel?' selected':'')+'>Todos los meses (acumulado)</option>'; }
+// «Total» (pedido de Edwin, 21/12/2026): las tres bases juntas. Un mismo profesional, sede o especialidad escrito con otra
+// tilde, mayúscula o espacio cuenta una sola vez (se muestra como llegó primero).
+function eqArmarTotal(){
+  const visto={prof:{},sede:{},esp:{}}, uno=(k,v)=>{const n=norm(v);return visto[k][n]||(visto[k][n]=cleanName(v));};
+  const T=state.tabs.total; T.rows=[];
+  TABS.forEach(t=>{ if(!t.grupo) return; const b=state.tabs[t.id];
+    b.rows.forEach(x=>T.rows.push({sede:uno('sede',x.sede),esp:uno('esp',x.esp),prof:uno('prof',x.prof),fecha:x.fecha,ent:b.conEntidad?x.ent:'PARTICULARES',base:t.id})); });
+  const meses=eqMesesDeFilas(T.rows); if(T.f.mes===''||meses.indexOf(T.f.mes)===-1) T.f.mes=meses[0]||'';
+}
+function eqFuenteTotal(rows){
+  return 'Suma de '+TABS.filter(t=>t.grupo).map(t=>esc(t.name)+' <b>'+fmt(rows.filter(x=>x.base===t.id).length)+'</b>').join(' + ')+' = <b>'+fmt(rows.length)+'</b> citas en el filtro';
+}
 function aplicar(r){
   (r && r.grupos || []).forEach(g=>{
     const t=TABS.find(x=>x.grupo===g.id); if(!t) return;
@@ -315,6 +329,7 @@ function aplicar(r){
     T.source=g.archivo?(g.archivo+(g.hoja?' · hoja "'+g.hoja+'"':'')):'';
     T.loadedAt=g.cargadoEn?new Date(g.cargadoEn).toLocaleString('es-CO'):'';
   });
+  eqArmarTotal();
   if(!state.tabs[state.active].rows.length){ const c=TABS.find(t=>state.tabs[t.id].rows.length); if(c) state.active=c.id; }
 }
 async function iniciar(){

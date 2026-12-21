@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.383.0 — 21/12/2026
+
+- **ORLANT › Equidad profesionales:** botón nuevo «Total» (pedido de Edwin), que junta Pólizas, Medicina prepagada y
+  Particulares en las mismas gráficas y con los mismos filtros. Un profesional que está en varias bases sale una sola vez,
+  con la suma de sus citas. Debajo de los filtros se ve cuántas citas pone cada base.
+
 ## 1.382.2 — 21/12/2026
 
 - **Seguridad (revisión del SGSI, S8, tercer paso):** Gestión STA, Talento humano e Inventario de sistemas también
