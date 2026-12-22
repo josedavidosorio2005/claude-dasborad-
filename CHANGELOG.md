@@ -7,6 +7,22 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.400.0 — 22/12/2026
+
+Arreglos de presentación en los tableros de siempre (ORLANT, Clínica Aurora, Hospital La María y MOBILIZE). **Ninguna cifra cambia**, salvo el «Total del mes»
+que se explica abajo.
+
+- **En el teléfono:**
+  - Se nota que hay más pestañas: a la derecha sale «8 más ›», y al tocarlo la fila avanza.
+  - Las tablas muestran su encabezado completo, y la primera columna ya no tapa las cifras.
+  - En «Inasistencia por especialidad» salen todos los nombres. En «Gestión líneas internas» las cifras de las barras ya no se montan unas sobre otras.
+- **El mes de arriba es el que se ve adentro.** Al entrar a «Inasistencia por especialidad», «Encuestas por entidad» o «por día», los botones de arriba marcan ese
+  mes, y con ellos se cambia. Al volver a «Por mes» queda lo que había. En Errores una nota explica qué parte es de un solo mes.
+- **WhatsApp, «Total del mes»:** con varios meses elegidos sumaba todos. Ahora sale un total por cada mes y, al final, el de todos. También en Excel y PDF.
+- **Gráficas:** la primera cifra ya no queda sobre el eje, dos cifras cercanas no se tapan y las que van sobre las barras se leen mejor.
+- **Textos:** en WhatsApp dice «WhatsApp abandonados» (antes, «Llamadas abandonadas»), y en Total tráfico la gráfica aclara que es «solo entrada».
+- La subpestaña que se acaba de tocar se lee bien, y se quitó una nota de «comparación» en los tableros donde no hay qué comparar.
+
 ## 1.399.0 — 22/12/2026
 
 - **ORLANT, lo que ve el cliente de Inasistencia, Ordenamiento 3P y Gestión correo** (pedido de Edwin): solo totales. No aparece ningún paciente,

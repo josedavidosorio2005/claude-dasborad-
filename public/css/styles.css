@@ -2531,6 +2531,7 @@ div.ca-bar-fila{cursor:default}
    fuera de la tarjeta con nombres largos): el nombre puede ir en dos líneas, la pastilla
    de clasificación y la nota nunca se parten. ▲/▼ con color Y símbolo (WCAG 1.4.1). */
 .cmp-tabla-wrap{overflow-x:auto}
+.cmp-tabla{min-width:0} /* 22/12/2026: los 600 px de «table» la hacían deslizarse también en el computador */
 .cmp-tabla td:nth-child(2){white-space:normal;min-width:9em;overflow-wrap:anywhere}
 .cmp-tabla .cc2-pill{white-space:nowrap}
 .cmp-tabla .cmp-calif{white-space:nowrap}

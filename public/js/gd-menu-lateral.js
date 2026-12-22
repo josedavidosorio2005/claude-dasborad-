@@ -137,7 +137,7 @@ function gdPestanasMas() {
       var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       tabs.scrollBy({ left: Math.round(tabs.clientWidth * 0.7), behavior: quieto ? 'auto' : 'smooth' });
     });
-    tabs.appendChild(boton);
+    tabs.insertAdjacentElement('beforeend', boton); // después de las pestañas, que no se mueven
   }
   if (!_gdPestanasOyendo) {
     _gdPestanasOyendo = true;

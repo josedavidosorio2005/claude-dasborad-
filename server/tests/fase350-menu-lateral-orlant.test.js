@@ -51,4 +51,7 @@ test('350: el menu no toca el contenido ni el orden de las pestañas (solo las m
   // Solo envuelve el texto de cada boton ya dibujado con un icono; no agrega, quita ni reordena botones.
   assert.ok(src.includes("tabs.querySelectorAll('button[data-gdtab]')"));
   assert.doesNotMatch(src, /appendChild\(|removeChild\(|\.sort\(/);
+  // 22/12/2026: el aviso «N más ›» del teléfono no es una pestaña: va al final, sin data-gdtab ni .atab, y no toma el foco.
+  assert.match(src, /boton\.className = 'gd-tabs-mas';\n\s*boton\.tabIndex = -1;\n\s*boton\.setAttribute\('aria-hidden', 'true'\);/);
+  assert.match(src, /insertAdjacentElement\('beforeend', boton\)/);
 });
