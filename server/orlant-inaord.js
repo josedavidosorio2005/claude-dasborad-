@@ -76,9 +76,7 @@ const TABLAS = ['inaord_cargas', 'inaord_casos', 'inaord_gestiones', 'inaord_ase
 // pantalla solo lo que cambió (estadoSupervisor y estadoAsesora con `desde`). Se poda sola: quien pida desde antes recibe todo.
 const CAMBIOS_GUARDADOS = 100000;
 const MAX_PARCIAL = 20000;
-// Cambia en cada arranque y al empezar un mes, cuando cambia qué gestiones cuentan (orlant-gestiones-mes.js): con otra época va el estado completo.
-const ARRANQUE = crypto.randomBytes(6).toString('hex');
-const epocaDe = () => ARRANQUE + '-' + GM.mesDe(ahora());
+const EPOCA = crypto.randomBytes(6).toString('hex'); // cambia en cada arranque: con otra época va el estado completo
 const _listas = new WeakSet();
 function asegurarTablas(db) {
   if (_listas.has(db)) return;
@@ -529,13 +527,13 @@ function avisoRellamada(db, mod, userId, id, accion, d) {
 
 // ── Lecturas ──
 // Las gestiones anteriores de un registro, con las que cuentan marcadas: la última de cada mes (orlant-gestiones-mes.js).
-const prevDe = (r, hoy) => GM.marcar(json(r.prev), r.estado === 'gestionado' ? r.fg : '', hoy);
-function filaCaso(r, campos, hoy) {
+const prevDe = (r) => GM.marcar(json(r.prev), r.estado === 'gestionado' ? r.fg : '');
+function filaCaso(r, campos) {
   const d = JSON.parse(r.datos), o = {};
   for (const c of campos) if (d[c] !== undefined && d[c] !== '') o[c] = d[c];
   Object.assign(o, { _id: String(r.id), _carga: r.cargaFecha, _cargaId: String(r.cargaId), _agente: r.agenteId == null ? null : String(r.agenteId),
     _asignado: r.asignado, _estado: r.estado, _tipi: r.tipi, _obs: r.obs, _fg: r.fg, _citas: r.citas });
-  const rell = json(r.rell), prev = prevDe(r, hoy), reg = json(r.regresado);
+  const rell = json(r.rell), prev = prevDe(r), reg = json(r.regresado);
   if (rell) o._rell = rell;
   if (prev.length) o._prev = prev.map((p) => Object.assign({}, p, { ag: p.ag == null ? null : String(p.ag) }));
   if (reg && reg.length) o._regresado = reg.map((x) => ({ fecha: x.fecha, a: x.a ? String(x.a) : '' }));
@@ -543,7 +541,7 @@ function filaCaso(r, campos, hoy) {
 }
 // El número de cambio desde el que pide el navegador, o null si hay que mandar todo (otra época, muy viejo o inválido).
 function _desdeValido(db, desde, epoca) {
-  if (epoca !== epocaDe() || !/^\d{1,15}$/.test(String(desde))) return null;
+  if (epoca !== EPOCA || !/^\d{1,15}$/.test(String(desde))) return null;
   const d = Number(desde), rev = revActual(db);
   if (d > rev) return null;
   if (d < rev) {
@@ -562,27 +560,26 @@ function estadoSupervisor(db, mod, pide) {
   asegurarTablas(db);
   let out;
   db.transaction(() => {
-    const hoy = ahora();
-    const base = { rev: revActual(db), epoca: epocaDe(), cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: hoy };
+    const base = { rev: revActual(db), epoca: EPOCA, cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: ahora() };
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     if (d !== null) {
       const ids = db.prepare('SELECT DISTINCT casoId FROM inaord_cambios WHERE modulo = ? AND seq > ? LIMIT ?').all(mod, d, MAX_PARCIAL + 1).map((r) => r.casoId);
       if (ids.length <= MAX_PARCIAL) {
         const casos = [], hay = new Set();
-        enPartes(ids, (p) => { for (const r of db.prepare(`SELECT * FROM inaord_casos WHERE id IN (${p.map(() => '?').join(',')})`).all(...p)) { hay.add(r.id); casos.push(filaCaso(r, m.campos_supervisor, hoy)); } });
+        enPartes(ids, (p) => { for (const r of db.prepare(`SELECT * FROM inaord_casos WHERE id IN (${p.map(() => '?').join(',')})`).all(...p)) { hay.add(r.id); casos.push(filaCaso(r, m.campos_supervisor)); } });
         out = Object.assign(base, { parcial: true, desde: d, casos, borrados: ids.filter((id) => !hay.has(id)).map(String) });
         return;
       }
     }
-    out = Object.assign(base, { festivos: festivos(db), casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor, hoy)) });
+    out = Object.assign(base, { festivos: festivos(db), casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor)) });
   })();
   return out;
 }
 // Sus gestiones anteriores que cuentan (la última de cada mes), aunque el registro esté disponible o lo tenga otra: son de quien las hizo.
 // Van SOLO el registro, la codificación, la fecha y las agendas: del paciente, nada.
-function histCuentaDe(db, mod, ag, hoy) {
+function histCuentaDe(db, mod, ag) {
   return db.prepare('SELECT id, estado, fg, prev FROM inaord_casos WHERE modulo = ? AND prev IS NOT NULL ORDER BY id').all(mod)
-    .flatMap((r) => prevDe(r, hoy).filter((p) => p.cuenta && p.ag === ag).map((p) => ({ id: String(r.id), tipi: p.tipi, fg: p.fg, citas: p.citas || 0 })));
+    .flatMap((r) => prevDe(r).filter((p) => p.cuenta && p.ag === ag).map((p) => ({ id: String(r.id), tipi: p.tipi, fg: p.fg, citas: p.citas || 0 })));
 }
 // Asesora: sus registros y los demás de las mismas cédulas (la trazabilidad del paciente), nada más. Con `desde`, los pacientes
 // que cambiaron: el navegador quita todo lo de cada documento de `docs` y pone lo que llega en `casos`.
@@ -592,8 +589,7 @@ function estadoAsesora(db, mod, userId, pide) {
   const ag = Number(userId);
   let out;
   db.transaction(() => {
-    const hoy = ahora();
-    const base = { rev: revActual(db), epoca: epocaDe(), config: config(db, mod), ahora: hoy, histCuenta: histCuentaDe(db, mod, ag, hoy) };
+    const base = { rev: revActual(db), epoca: EPOCA, config: config(db, mod), ahora: ahora(), histCuenta: histCuentaDe(db, mod, ag) };
     const suyos = '(SELECT documento FROM inaord_casos WHERE modulo = ? AND agenteId = ?)';
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     let filas;
@@ -607,7 +603,7 @@ function estadoAsesora(db, mod, userId, pide) {
       filas = db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN ${suyos} ORDER BY id`).all(mod, mod, ag);
       base.festivos = festivos(db);
     }
-    const casos = filas.map((r) => filaCaso(r, m.campos_asesora, hoy));
+    const casos = filas.map((r) => filaCaso(r, m.campos_asesora));
     // Los nombres de quienes aparecen en esos registros (quien lo tiene, quien lo gestionó antes, a quién se regresó).
     const ids = new Set([String(ag)]);
     for (const c of casos) { if (c._agente) ids.add(c._agente); for (const p of c._prev || []) if (p.ag) ids.add(p.ag); for (const x of c._regresado || []) if (x.a) ids.add(x.a); }
@@ -626,16 +622,16 @@ function hayCasos(db, mod) {
   asegurarTablas(db);
   return !!db.prepare('SELECT 1 FROM inaord_casos WHERE modulo = ? LIMIT 1').get(mod);
 }
-// Un renglón por registro, con esos tres campos, y uno por gestión que cuenta: la actual y la última de cada mes anterior. Los tres campos
-// salen de «datos», que no cambia después de la carga: se leen una sola vez y quedan en memoria; lo demás se vuelve a leer solo si algo
-// cambió (revActual lo llevan los disparadores de la tabla) o si empezó otro mes.
-const _leido = new WeakMap(); // por base de datos: módulo → { rev, mes, hasta: el último id leído, tres: id → [entidad, especialidad, sede], filas }
-function _filas(db, mod, hoy) {
+// Un renglón por registro, con esos tres campos, y uno por gestión que cuenta: la última de cada mes. Los tres campos salen de «datos», que
+// no cambia después de la carga: se leen una sola vez y quedan en memoria; lo demás se vuelve a leer solo si algo cambió (revActual lo
+// llevan los disparadores de la tabla).
+const _leido = new WeakMap(); // por base de datos: módulo → { rev, hasta: el último id leído, tres: id → [entidad, especialidad, sede], filas }
+function _filas(db, mod) {
   if (!_leido.has(db)) _leido.set(db, new Map());
-  const de = _leido.get(db), rev = revActual(db), mes = GM.mesDe(hoy);
-  if (!de.has(mod)) de.set(mod, { rev: -1, mes, hasta: 0, tres: new Map(), filas: null });
+  const de = _leido.get(db), rev = revActual(db);
+  if (!de.has(mod)) de.set(mod, { rev: -1, hasta: 0, tres: new Map(), filas: null });
   const L = de.get(mod);
-  if (L.rev === rev && L.mes === mes) return L.filas;
+  if (L.rev === rev) return L.filas;
   const campo = (c) => `COALESCE(NULLIF(TRIM(json_extract(datos, '$.${c}')), ''), '${SIN_DATO}')`;
   const nuevos = db.prepare(`SELECT id, ${campo('NOMBRE_ENTIDAD')}, ${campo('ESPNOM')}, ${campo('CODIGO_SEDE')} FROM inaord_casos WHERE modulo = ? AND id > ? ORDER BY id`).raw().all(mod, L.hasta);
   for (const [id, ...tres] of nuevos) { L.tres.set(id, tres); L.hasta = id; }
@@ -644,18 +640,18 @@ function _filas(db, mod, hoy) {
   const registros = db.prepare('SELECT id, estado, agenteId, tipi, fg, citas, prev FROM inaord_casos WHERE modulo = ?').all(mod).map((r) => {
     const tres = L.tres.get(r.id), [entidad, especialidad, sede] = tres, hecho = r.estado === 'gestionado';
     vivos.set(r.id, tres);
-    for (const g of (hecho ? [r] : []).concat(prevDe(r, hoy).filter((p) => p.cuenta))) gestiones.push({ entidad, especialidad, tipi: g.tipi, dia: g.fg.slice(0, 10), agendas: g.citas || 0 });
+    for (const g of (hecho ? [r] : []).concat(prevDe(r).filter((p) => p.cuenta))) gestiones.push({ entidad, especialidad, tipi: g.tipi, dia: g.fg.slice(0, 10), agendas: g.citas || 0 });
     return { entidad, especialidad, sede, parte: hecho ? 0 : r.agenteId != null ? 1 : 2 };
   });
   L.filas = { registros, gestiones };
-  L.tres = vivos; L.rev = rev; L.mes = mes;
+  L.tres = vivos; L.rev = rev;
   return L.filas;
 }
 function totales(db, mod, filtros, d) {
   const m = modulo(mod), f = filtros || {};
   asegurarTablas(db);
-  const entidad = corto(f.entidad, MAX_TEXTO), especialidad = corto(f.especialidad, MAX_TEXTO), desde = _dia(f.desde), hasta = _dia(f.hasta), hoy = ahora(d);
-  const { registros, gestiones: todas } = _filas(db, mod, hoy);
+  const entidad = corto(f.entidad, MAX_TEXTO), especialidad = corto(f.especialidad, MAX_TEXTO), desde = _dia(f.desde), hasta = _dia(f.hasta);
+  const { registros, gestiones: todas } = _filas(db, mod);
   // Las filas de `l` juntas por `clave`, en un Map: cada grupo lo arma `nuevo` y lo llena `sumarle`.
   const juntar = (l, clave, nuevo, sumarle) => {
     const g = new Map();
@@ -673,7 +669,7 @@ function totales(db, mod, filtros, d) {
   const nombres = (clave) => [...new Set(registros.map((x) => x[clave]))].sort((a, b) => a.localeCompare(b, 'es'));
   const dias = juntar(gestiones, 'dia', (dia) => ({ dia, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones++; o.agendas += x.agendas; }).sort((a, b) => (a.dia < b.dia ? -1 : 1));
   return {
-    modulo: mod, nombre: m.nombre, hoy: hoy.slice(0, 10),
+    modulo: mod, nombre: m.nombre, hoy: ahora(d).slice(0, 10),
     festivos: festivos(db),
     // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
     entidades: nombres('entidad'), especialidades: nombres('especialidad'),
@@ -692,7 +688,7 @@ function totales(db, mod, filtros, d) {
 }
 
 module.exports = {
-  CAMPANA, MODULOS, TABLAS, get EPOCA() { return epocaDe(); }, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
+  CAMPANA, MODULOS, TABLAS, EPOCA, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
   config, cambiarTipi, esAsesora, asesoras, candidatas, habilitarAsesora, quitarAsesora,
   cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales,
 };

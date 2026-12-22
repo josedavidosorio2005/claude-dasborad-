@@ -306,7 +306,7 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
     "db.prepare('UPDATE sta_casos SET datos = ?, hist = ?, estado = ?, agenteId = ?, asignado = ?, rell = ? WHERE id = ?')",
     "db.prepare('UPDATE sta_casos SET rell = ? WHERE id = ?').run(JSON.stringify(rell), r.id);",
     "db.prepare(\"UPDATE sta_casos SET estado = 'gestionado', tipi = ?, obs = ?, fg = ?, citas = ?, rell = ?, prev = ? WHERE id = ?\")",
-    "out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id), hoy);",
+    "out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id));",
     // Leen la marca justo después (cargar, actualizarEstados y codificar).
     "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
     "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",

@@ -1,7 +1,7 @@
 // orlant-gestiones-mes-22dic.test.js — qué gestiones cuentan en la Gestión STA, Inasistencia y Ordenamiento 3P (regla definitiva de
 // Edwin, 22/12/2026; server/orlant-gestiones-mes.js): por cada caso y mes calendario, UNA: la última de ese mes.
-//  - un mes cerrado no cambia por lo que pase después (otra gestión, o regresar el caso a disponibles);
-//  - en el mes en curso, un caso regresado deja de contar, como siempre;
+//  - la regla es la misma en el mes en curso y en los cerrados: la cifra no cambia al cerrarse el mes, ni por una gestión de otro mes;
+//  - regresar un caso a disponibles no quita su gestión; si se vuelve a gestionar en el mismo mes, la nueva la reemplaza;
 //  - los retirados siguen fuera, y varios meses juntos son la suma de sus meses;
 //  - las mismas cifras en ORLANT nuevo, el tablero de siempre, los totales del cliente, las asesoras y «Ver gestiones»;
 //  - es una lectura: no escribe nada.
@@ -23,6 +23,7 @@ const crear = (user, nombre, rol, perms, campana) => Number(db.prepare('INSERT I
 let idA, idB, n = 0;
 
 // Los tres módulos con las mismas operaciones. leer(entidad, mes) → [gestionados, agendas, 'codificación cantidad, …']; sin mes, todos.
+// bandejas(entidad) → [pendientes en bandejas, sin asignar].
 const cifras = (gestiones, agendas, cods) => [gestiones, agendas, cods.sort().join(', ')];
 const dos = (x, y) => [x, y].sort().join(', ');
 const sta = {
@@ -43,6 +44,7 @@ const sta = {
     const S = L.onStaPreparar(STA.estadoCliente(db)), [desde, hasta] = L.onStaRangoMes(mes), f = { ent, desde, hasta }, r = L.onStaResumen(S, f);
     return cifras(r.gestiones, r.citas, L.onStaCodificacion(S, f).filas.map((x) => x.nombre + ' ' + x.n));
   },
+  bandejas(ent) { const r = L.onStaResumen(L.onStaPreparar(STA.estadoCliente(db)), { ent }); return [r.pendientes, r.sinAsignar]; },
   foto: () => ['sta_casos', 'sta_gestiones', 'sta_cambios'].map((t) => db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()),
 };
 const inaord = (mod, nombre, ef) => ({
@@ -63,6 +65,7 @@ const inaord = (mod, nombre, ef) => ({
     const [desde, hasta] = L.onStaRangoMes(mes), v = INA.totales(db, mod, { entidad: ent, desde, hasta });
     return cifras(v.resumen.gestiones, v.resumen.agendas, v.codificacion.map((x) => x.nombre + ' ' + x.gestiones));
   },
+  bandejas(ent) { const r = INA.totales(db, mod, { entidad: ent }).resumen; return [r.pendientes, r.sinAsignar]; },
   foto: () => ['inaord_casos', 'inaord_gestiones', 'inaord_cambios'].map((t) => db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()),
 });
 const MODULOS = [sta, inaord('ina', 'Inasistencia', 'Reagendado'), inaord('ord', 'Ordenamiento 3P', 'Agendado')];
@@ -101,17 +104,41 @@ for (const M of MODULOS) {
     assert.deepEqual(M.leer('CAMBIO', '2026-12'), [2, 2, dos(ef + ' 1', 'No contesta 1')]);
   });
 
-  test(`${M.nombre}: regresado, en el mes en curso deja de contar (como siempre) y al cerrar el mes cuenta su última gestión`, () => {
-    const c = M.nuevo('REGRESADO');
-    M.gestionar(c, idA, '2026-11-05 09:00:00', 'No contesta');
+  test(`${M.nombre}: regresado sin volver a gestionar, sigue contando con la última de su mes y en las bandejas sale disponible`, () => {
+    const c = M.nuevo('REGRESADO'), ver = () => [M.leer('REGRESADO', '2026-11'), M.leer('REGRESADO', '2026-12'), M.bandejas('REGRESADO')];
+    M.gestionar(c, idA, '2026-11-05 09:00:00', ef, 2);
+    assert.deepEqual(ver(), [[1, 2, ef + ' 1'], NADA, [0, 0]]);
     M.regresar(c, '2026-11-06 09:00:00');
-    M.gestionar(c, idB, '2026-11-12 09:00:00', ef, 1);
-    M.regresar(c, '2026-11-13 09:00:00');
-    reloj('2026-11-20 09:00:00'); assert.deepEqual(M.leer('REGRESADO', '2026-11'), NADA, 'en noviembre');
-    reloj('2026-12-01 09:00:00'); assert.deepEqual(M.leer('REGRESADO', '2026-11'), [1, 1, ef + ' 1'], 'en diciembre, noviembre está cerrado');
-    M.gestionar(c, idA, '2026-12-05 09:00:00', 'No contesta');
+    for (const hoy of ['2026-11-06 09:00:00', '2026-11-30 12:00:00', '2026-12-01 09:00:00']) { reloj(hoy); assert.deepEqual(ver(), [[1, 2, ef + ' 1'], NADA, [0, 1]], hoy); }
+    M.gestionar(c, idB, '2026-12-05 09:00:00', 'No contesta');
     M.regresar(c, '2026-12-06 09:00:00');
-    assert.deepEqual([M.leer('REGRESADO', '2026-11'), M.leer('REGRESADO', '2026-12')], [[1, 1, ef + ' 1'], NADA]);
+    assert.deepEqual(ver(), [[1, 2, ef + ' 1'], [1, 0, 'No contesta 1'], [0, 1]], 'cada mes con la suya');
+  });
+
+  test(`${M.nombre}: regresado y gestionado otra vez el mismo mes, la nueva reemplaza a la anterior y no suma dos veces`, () => {
+    const c = M.nuevo('OTRA VEZ'), ver = () => [M.leer('OTRA VEZ', '2026-11'), M.bandejas('OTRA VEZ')];
+    M.gestionar(c, idA, '2026-11-05 09:00:00', ef, 2);
+    M.regresar(c, '2026-11-06 09:00:00');
+    M.gestionar(c, idB, '2026-11-12 09:00:00', 'No contesta');
+    assert.deepEqual(ver(), [[1, 0, 'No contesta 1'], [0, 0]], 'las citas de la primera ya no cuentan');
+    M.regresar(c, '2026-11-13 09:00:00');
+    assert.deepEqual(ver(), [[1, 0, 'No contesta 1'], [0, 1]], 'regresado otra vez: queda la última');
+    M.gestionar(c, idA, '2026-11-20 09:00:00', ef, 1);
+    for (const hoy of ['2026-11-20 09:00:00', '2026-12-01 09:00:00']) { reloj(hoy); assert.deepEqual(ver(), [[1, 1, ef + ' 1'], [0, 0]], hoy); }
+  });
+
+  test(`${M.nombre}: la cifra de un mes es la misma el último día y el primero del siguiente`, () => {
+    // De todo un poco: uno gestionado, uno regresado, uno regresado que se gestionó otra vez y se volvió a regresar, una rellamada y uno sin gestionar.
+    const [a, b, c, d] = [1, 2, 3, 4, 5].map(() => M.nuevo('CIERRE'));
+    M.gestionar(a, idA, '2026-11-10 09:00:00', ef, 1);
+    M.gestionar(b, idA, '2026-11-11 09:00:00', 'No contesta'); M.regresar(b, '2026-11-12 09:00:00');
+    M.gestionar(c, idA, '2026-11-13 09:00:00', 'No contesta'); M.regresar(c, '2026-11-14 09:00:00');
+    M.gestionar(c, idB, '2026-11-30 22:00:00', ef, 2); M.regresar(c, '2026-11-30 23:00:00');
+    M.gestionar(d, idB, '2026-11-20 09:00:00', 'Volver a llamar');
+    const ver = (hoy) => { reloj(hoy); return ['2026-11', '2026-12', ''].map((m) => M.leer('CIERRE', m)).concat([M.bandejas('CIERRE')]); };
+    const noviembre = [4, 3, [ef + ' 2', 'No contesta 1', 'Volver a llamar 1'].sort().join(', ')], ultimo = ver('2026-11-30 23:59:59');
+    assert.deepEqual(ultimo, [noviembre, NADA, noviembre, [0, 3]]);
+    assert.deepEqual(ver('2026-12-01 00:00:00'), ultimo);
   });
 
   test(`${M.nombre}: el último día del mes a las 11 p. m. es de ese mes, aunque en UTC ya sea el siguiente`, () => {
@@ -119,8 +146,7 @@ for (const M of MODULOS) {
     M.gestionar(c, idA, '2026-11-30 23:00:00', 'No contesta');
     assert.deepEqual([M.leer('ULTIMO DIA', '2026-11'), M.leer('ULTIMO DIA', '2026-12')], [[1, 0, 'No contesta 1'], NADA]);
     M.regresar(c, '2026-11-30 23:30:00');
-    assert.deepEqual(M.leer('ULTIMO DIA', '2026-11'), NADA, 'a las 11:30 p. m. noviembre sigue en curso');
-    reloj('2026-12-01 00:00:00'); assert.deepEqual(M.leer('ULTIMO DIA', '2026-11'), [1, 0, 'No contesta 1'], 'a medianoche de Colombia ya está cerrado');
+    for (const hoy of ['2026-11-30 23:30:00', '2026-12-01 00:00:00']) { reloj(hoy); assert.deepEqual(M.leer('ULTIMO DIA', '2026-11'), [1, 0, 'No contesta 1'], hoy); }
     M.gestionar(c, idA, '2026-12-01 00:10:00', ef, 1);
     assert.deepEqual([M.leer('ULTIMO DIA', '2026-11'), M.leer('ULTIMO DIA', '2026-12')], [[1, 0, 'No contesta 1'], [1, 1, ef + ' 1']]);
   });
@@ -217,26 +243,27 @@ test('Inasistencia y 3P: supervisor, asesoras y totales del cliente dan lo mismo
   }
 });
 
-test('al empezar otro mes, la app vuelve a leer todo: cambió qué cuenta, aunque ningún caso haya cambiado', () => {
-  reloj('2026-12-31 23:59:00');
-  const e = STA.estadoSupervisor(db);
-  assert.ok(STA.estadoSupervisorDesde(db, e.rev, e.epoca), 'el mismo mes: solo lo que cambió');
-  const i = INA.estadoSupervisor(db, 'ina');
-  assert.equal(INA.estadoSupervisor(db, 'ina', { desde: i.rev, epoca: i.epoca }).parcial, true);
-  const totales = INA.totales(db, 'ina', { desde: '2026-12-01', hasta: '2026-12-31' }).resumen.gestiones;
-  reloj('2027-01-01 00:01:00');
-  assert.equal(STA.estadoSupervisorDesde(db, e.rev, e.epoca), null);
-  assert.equal(INA.estadoSupervisor(db, 'ina', { desde: i.rev, epoca: i.epoca }).parcial, undefined);
-  assert.equal(INA.totales(db, 'ina', { desde: '2026-12-01', hasta: '2026-12-31' }).resumen.gestiones, totales + 1, 'el que se regresó en diciembre');
+test('al empezar otro mes no cambia ninguna cifra ni qué cuenta: la app no tiene que volver a leerlo todo', () => {
+  const ver = (hoy) => {
+    reloj(hoy);
+    const t = ['ina', 'ord'].map((m) => { const { hoy: dia, festivos, ...x } = INA.totales(db, m, {}); return x; }); // el calendario sí avanza con el año
+    return { sta: STA.estadoSupervisor(db).casos, cliente: STA.estadoCliente(db).casos, resumen: STA.resumen(db), ina: INA.estadoSupervisor(db, 'ina').casos, ord: INA.estadoSupervisor(db, 'ord').casos, t };
+  };
+  const ultimo = ver('2026-12-31 23:59:59'), { rev, epoca } = STA.estadoSupervisor(db), i = INA.estadoSupervisor(db, 'ina');
+  assert.ok(ultimo.cliente.some((c) => c._estado !== 'gestionado' && (c._prev || []).some((p) => p.fg.startsWith('2026-12'))), 'hay casos regresados en diciembre');
+  assert.deepEqual(ver('2027-01-01 00:00:00'), ultimo);
+  assert.deepEqual(STA.estadoSupervisorDesde(db, rev, epoca).casos, []);
+  assert.deepEqual([INA.estadoSupervisor(db, 'ina', { desde: i.rev, epoca: i.epoca })].map((x) => [x.parcial, x.casos]), [[true, []]]);
 });
 
-test('la regla sola: empates, fechas vacías y gestiones más nuevas que hoy', () => {
-  const g = (fg, mas) => Object.assign({ tipi: 'x', fg }, mas), que = (prev, actual) => marcar(prev, actual, '2026-12-22 10:00:00').map((p) => !!p.cuenta);
+test('la regla sola: empates, fechas vacías y filas del histórico sin codificación', () => {
+  const g = (fg, mas) => Object.assign({ tipi: 'x', fg }, mas), que = (prev, actual) => marcar(prev, actual).map((p) => !!p.cuenta);
   assert.deepEqual(que(null, ''), []);
   assert.deepEqual(que([g('2026-11-05 08:00:00', { cuenta: true }), g('2026-11-05 08:00:00'), g(''), null], ''), [false, true, false], 'si empatan, la que se guardó después');
   assert.deepEqual(que([g('2026-11-09 08:00:00'), g('2026-11-02 08:00:00')], ''), [true, false], 'manda la fecha, no el orden');
   assert.deepEqual(que([g('2026-12-01 08:00:00', { cuenta: true })], '2026-12-05 09:00:00'), [false], 'ese mes ya lo cuenta la actual');
-  assert.deepEqual(que([g('2027-01-02 00:00:00', { cuenta: true, historico: true }), g('2027-01-03 00:00:00')], ''), [true, false]);
+  assert.deepEqual(que([g('2026-11-20 08:00:00'), g('2026-12-01 08:00:00'), g('2026-12-03 08:00:00')], ''), [true, false, true], 'sin gestión actual, la última de cada mes');
+  assert.deepEqual(que([g('2026-12-02 00:00:00', { historico: true }), g('2026-11-02 00:00:00', { historico: true, cuenta: true })], ''), [false, true], 'sin codificación no es una gestión');
 });
 
 test('una asesora que ya no tiene cuenta: su gestión sale con el nombre que quedó en el historial, y la tabla por asesora suma la tarjeta', () => {
