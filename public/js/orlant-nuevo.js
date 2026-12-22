@@ -561,7 +561,7 @@ function onTablaBasicaHtml() {
   if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([['Nivel de servicio (20\u00a0s)', 'n20', onFmtP], ['Nivel de atención', 'pa', onFmtP], ['Tasa de abandono', 'pb', onFmtP], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
   var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
   return '<div class="on-card"><div class="on-cardh"><h3>Detalle por ' + que + '</h3> <small>' + _onEsc(_onPeriodoTxt()) + '</small></div>' +
-    '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +
+    '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla' + (onFicha().comoSiempre ? ' on-per-tabla--9' : '') + '"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +
     '<tbody>' + filas.map(function (A) { return fila((_on.mes ? onMesTxt : onDiaTxt)(A.k), A); }).join('') + '</tbody><tfoot>' + fila('Total', onAgregar(rows)) + '</tfoot></table></div></div>';
 }
 // Cada chat se enlaza con la cola de su tipificación por la hora en que se abrió, y esa hora se guarda desde el 11/12/2026
