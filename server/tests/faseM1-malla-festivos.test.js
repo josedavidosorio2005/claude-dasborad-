@@ -31,9 +31,10 @@ before(async () => {
   assert.equal(a.status, 200, JSON.stringify(a.body));
 });
 
+// 22/12/2026 (pedido del usuario): entra el de la Virgen de Chiquinquirá (13/07/2026 y 12/07/2027); ver malla-festivo-chiquinquira-22dic.
 test('B: calendario de festivos de Colombia (Ley Emiliani y Pascua), 2026 y 2027', () => {
-  assert.deepEqual(L.mallaFestivosColombia(2026).map((f) => f.fecha.slice(5)), ['01-01', '01-12', '03-23', '04-02', '04-03', '05-01', '05-18', '06-08', '06-15', '06-29', '07-20', '08-07', '08-17', '10-12', '11-02', '11-16', '12-08', '12-25']);
-  assert.deepEqual(L.mallaFestivosColombia(2027).map((f) => f.fecha.slice(5)), ['01-01', '01-11', '03-22', '03-25', '03-26', '05-01', '05-10', '05-31', '06-07', '07-05', '07-20', '08-07', '08-16', '10-18', '11-01', '11-15', '12-08', '12-25']);
+  assert.deepEqual(L.mallaFestivosColombia(2026).map((f) => f.fecha.slice(5)), ['01-01', '01-12', '03-23', '04-02', '04-03', '05-01', '05-18', '06-08', '06-15', '06-29', '07-13', '07-20', '08-07', '08-17', '10-12', '11-02', '11-16', '12-08', '12-25']);
+  assert.deepEqual(L.mallaFestivosColombia(2027).map((f) => f.fecha.slice(5)), ['01-01', '01-11', '03-22', '03-25', '03-26', '05-01', '05-10', '05-31', '06-07', '07-05', '07-12', '07-20', '08-07', '08-16', '10-18', '11-01', '11-15', '12-08', '12-25']);
   assert.equal(L.mallaFestivosColombia(2026).find((f) => f.fecha === '2026-11-16').nombre, 'Independencia de Cartagena');
   assert.deepEqual(L.mallaFestivosColombia('x'), []);
 });
