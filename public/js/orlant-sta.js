@@ -1,4 +1,5 @@
-// orlant-sta.js — Fase STA: abre «Gestión STA» de ORLANT (HTML de Edwin, generado en
+// orlant-sta.js — Fase STA: abre «Gestión STA» de ORLANT (desde el 22/12, la primera subpestaña de «STA, Inasistencia y
+// Ordenamiento 3P»; las otras dos, en orlant-inaord.js) (HTML de Edwin, generado en
 // orlant-sta-app.js) en su overlay, dentro de un Shadow DOM, con el objeto API que habla con
 // /api/orlant/sta (server/routes/orlant-sta.js). Qué ve cada quien lo decide el servidor:
 // supervisor de ORLANT / ADMIN / GERENCIA → vista de supervisor; ASESOR de ORLANT → solo sus casos.
@@ -134,6 +135,7 @@ async function openOrlantSta() {
   }
   _staSincronizarTema();
   _sta.app.activar();
+  if (typeof inaordAlAbrir === 'function') inaordAlAbrir(); // las otras dos subpestañas
   try {
     await _sta.app.iniciar();
     document.getElementById('sta-sub').textContent = _sta.app.vista() === 'supervisor'
@@ -141,12 +143,13 @@ async function openOrlantSta() {
       : 'ORLANT · Mis casos';
   } catch (e) {
     document.getElementById('sta-sub').textContent = '';
-    if (typeof showToast === 'function') showToast('No se pudo abrir Gestión STA: ' + e.message);
+    if (typeof showToast === 'function') showToast('No se pudo abrir la STA: ' + e.message);
   }
 }
 
 function closeOrlantSta() {
   _sta.abierto = false;
+  if (typeof inaordAlCerrar === 'function') inaordAlCerrar();
   var overlay = document.getElementById('sta-overlay');
   overlay.classList.remove('show');
   if (typeof motionCerrarDialogo === 'function') motionCerrarDialogo(overlay);
@@ -172,7 +175,7 @@ async function staMontarCliente(contenedor) {
   return app;
 }
 
-// ¿Quién ve la tarjeta «Gestión STA»? (el servidor vuelve a revisar cada ruta)
+// ¿Quién ve la tarjeta «STA, Inasistencia y Ordenamiento 3P»? (el servidor vuelve a revisar cada ruta)
 // Supervisor con ORLANT, ADMIN y los ASESOR de ORLANT. Nunca el cliente ni (desde el 25/11) GERENCIA.
 function staVeTarjeta(user, esFullAdmin) {
   if (esFullAdmin) return true;
