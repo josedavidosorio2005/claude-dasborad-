@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.399.0 — 22/12/2026
+
+- **ORLANT, lo que ve el cliente de Inasistencia, Ordenamiento 3P y Gestión correo** (pedido de Edwin): solo totales. No aparece ningún paciente,
+  teléfono, médico, observación ni asesora, y el servidor ni siquiera los envía.
+- En los dos tableros de ORLANT, la pestaña de la STA pasa a llamarse «STA, Inasistencia y Ordenamiento 3P» y tiene una subpestaña para cada una, con los
+  gestionados, las agendas, la efectividad, los pendientes, la gráfica por día o por mes, las codificaciones y todo por especialidad, entidad y sede.
+  Se puede filtrar por entidad, especialidad, mes y fechas. **La STA y sus datos no cambian.**
+- Gestión correo tiene su propia sección en el ORLANT nuevo: correos gestionados, promedios por día hábil, por semana y por mes, y su gráfica.
+- Cada una aparece sola cuando tenga datos. Hoy ninguna tiene, así que el cliente ve lo mismo de siempre hasta que se cargue la primera base.
+- «Exportar» del ORLANT de siempre incluye estas cifras.
+
 ## 1.398.0 — 22/12/2026
 
 - **ORLANT, Gestión correo** (pedido de Edwin, con su diseño): tiene su propia tarjeta, al lado de la STA. Cada asesora registra los correos que gestiona:

@@ -28266,3 +28266,30 @@ una cuarta subpestaña.
 - **Revisión visual** con 892 registros inventados, a 375, 768 y 1440, claro y oscuro, con clics y teclado: sin desbordes, letra pequeña, botones chicos ni
   errores de consola.
 - No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 5): la vista del cliente de ORLANT, solo totales
+
+F4 del pedido de Edwin (v1.399.0), y con esto quedan las cuatro fases: Inasistencia, Ordenamiento 3P, Gestión correo y lo que ve el cliente.
+
+- **Servidor:** `server/routes/orlant-totales.js` (`/api/orlant/totales`), de solo lectura. Entran los que ya ven los totales de la STA (cliente y Gerencia con
+  ORLANT) y quienes gestionan; la asesora y las demás campañas reciben 403, y el cliente sigue con 403 en la gestión.
+  - De cada registro la consulta lee solo entidad, especialidad y sede, y devuelve conteos ya hechos. Una prueba busca cualquier dato del paciente, del
+    médico, de la asesora o de la observación en las respuestas y en la página, y otra fija la lista de claves que pueden salir.
+  - Las cifras son las de «Gráficas» del supervisor, con los mismos filtros; una prueba hace las dos cuentas y las compara.
+- **Pantalla:** `public/js/orlant-totales.js`, un componente con las piezas de la sección STA del ORLANT nuevo (se separaron para compartirlas; su HTML quedó
+  igual en 810 combinaciones de filtros). Va en los dos tableros:
+  - la pestaña de la STA se llama «STA, Inasistencia y Ordenamiento 3P» y tiene una subpestaña por módulo con datos (el nombre dice las que hay);
+  - «Gestión correo», que en el HTML es una entrada aparte, es una sección del ORLANT nuevo;
+  - sin datos, todo se ve como antes, sin migraciones ni interruptores.
+- **Decisiones propias, para que el usuario las confirme:** ni asesoras, ni médicos, ni diagnósticos en los totales, aunque el supervisor sí los ve; Gestión
+  correo no va en el ORLANT de siempre; la gráfica por día salta los fines de semana y festivos sin gestiones, como la del supervisor.
+- **Hallado y corregido en la revisión:** en el tablero de siempre, la subpestaña recién pulsada quedaba azul sobre verde oscuro, y la pestaña tomaba el ícono de
+  «Inasistencia». Al volver a abrir el tablero en Gestión correo se veían por un momento las cifras de la vez anterior.
+- **Pruebas:** `orlant-totales-cliente-22dic.test.js` (7, servidor) y `orlant-totales-pantalla-22dic.test.js` (12, los archivos de la página contra las rutas reales,
+  con `dom-minimo.js`). Ocho pruebas que fijaban el menú anterior se actualizaron sin quitarles lo que protegen.
+- **Revisión visual** con datos inventados, entrando como cliente: 375, 768 y 1440, claro y oscuro, en los dos tableros. Sin desbordes, letra pequeña, botones chicos,
+  contraste bajo ni errores nuevos de consola. También con teclado, con el globo, cambiando el tema, exportando a Excel y sin ninguna base cargada.
+- **De la F3:** la primera corrida de CI del #1286 encontró dos campos sin su etiqueta unida (D13); se corrigió el código, no la prueba.
+- **Revisión visual de tableros:** un subagente de solo lectura revisó Clínica Aurora; sus 11 fallos se comprobaron uno por uno y el informe se le mostró al usuario
+  (`docs/revision-visual-tableros.md`). No se empezó otro tablero.
+- No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
