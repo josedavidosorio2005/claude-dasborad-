@@ -18,7 +18,7 @@ const INA = require('../orlant-inaord');
 const CORREO = require('../orlant-correo');
 
 const PUB = path.join(__dirname, '..', '..', 'public'), leer = (...p) => fs.readFileSync(path.join(PUB, ...p), 'utf8');
-const PAGINA = ['esc.js', 'fecha-limites-logic.js', 'gd-menu-lateral.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-sta-logic.js', 'orlant-nuevo-sta.js', 'orlant-totales.js', 'orlant-nuevo.js', 'orlant-sta-dashboard.js'];
+const PAGINA = ['esc.js', 'fecha-limites-logic.js', 'gd-menu-lateral.js', 'orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-sta-logic.js', 'orlant-nuevo-sta.js', 'orlant-totales.js', 'orlant-nuevo.js', 'orlant-sta-dashboard.js'];
 const MALO = '<img src=x onerror=alert(1)>';
 const vuelta = async (n = 3) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 let cli, idA;
@@ -249,11 +249,12 @@ test('las tarjetas, «Por mes» y las codificaciones cambian lo que se ve sin vo
   assert.equal(pintadas, 1, 'una diferencia chica, no');
 });
 
-test('la gráfica por día: hasta hoy, sin los no hábiles en los que nadie gestionó; el resto en cero', async () => {
+test('la gráfica por día: hasta hoy, solo días hábiles; lo del sábado se suma al lunes y el resto va en cero', async () => {
   const P = await montar('ina', () => Promise.resolve(D({ hoy: '2026-12-10' })));
-  const dias = () => P.el.querySelectorAll('.on-main-serie [data-tip], .on-chart-card [data-tip]').map((x) => /^<b>([^<]*)<\/b>/.exec(x.getAttribute('data-tip'))[1]);
-  // 5/12 es sábado y 8/12 festivo: el sábado tuvo una gestión y sale; el domingo 6 y el festivo, no. Los días 1, 2, 4, 7 y 10, en cero.
-  assert.deepEqual([...new Set(dias())], ['mar 1/12', 'mié 2/12', 'jue 3/12', 'vie 4/12', 'sáb 5/12', 'lun 7/12', 'mié 9/12', 'jue 10/12']);
+  const dias = () => P.el.querySelectorAll('.on-main-serie [data-tip], .on-chart-card [data-tip]').map((x) => x.getAttribute('data-tip').replace(/<br>/g, ' ').replace(/<[^>]*>/g, ''));
+  // 22/12/2026 (Edwin y Jairo): ni sábados, ni domingos, ni el festivo del 8/12. La gestión del sábado 5 va en el lunes 7.
+  assert.deepEqual([...new Set(dias())], [[1, 'mar'], [2, 'mié'], [3, 'jue', 2, 1], [4, 'vie'], [7, 'lun', 1], [9, 'mié', 3, 2], [10, 'jue']].map(([d, s, n, a]) => s + ' ' + d + '/12 ● Gestiones: ' + (n || 0) + ' Agendas: ' + (a || 0)));
+  assert.ok(P.$('.on-chart-card .on-note').textContent.includes('Lo gestionado en fin de semana o festivo se suma al siguiente día hábil'), 'y lo dice debajo');
 });
 
 test('Gestión correo: por día, semana y mes; con un solo mes, sin «Promedio por mes»', async () => {

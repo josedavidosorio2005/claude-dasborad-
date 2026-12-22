@@ -20,13 +20,13 @@ function ventana(pedir) {
   const w = { console, setTimeout, module: undefined, document: { getElementById: () => null, querySelector: () => null, activeElement: null }, apiRequest: pedir || (() => new Promise(() => {})) };
   w.window = w;
   vm.createContext(w);
-  for (const f of ['orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-sta-logic.js', 'orlant-nuevo-sta.js', 'orlant-nuevo.js']) vm.runInContext(leer('js', f), w);
+  for (const f of ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-sta-logic.js', 'orlant-nuevo-sta.js', 'orlant-nuevo.js']) vm.runInContext(leer('js', f), w);
   return w;
 }
 const caso = (x) => Object.assign({ _agente: null, _estado: 'pendiente', _tipi: '', _fg: '', _citas: 0, Entidad: 'EPS A', Servicio: 'AUDIFONOS', Estado: 'En proceso', 'Descripcion Cups': 'CONSULTA' }, x);
 const ges = (tipi, serv, fg, extra) => caso(Object.assign({ _estado: 'gestionado', _agente: 7, _tipi: tipi, Servicio: serv, _fg: fg + ' 09:00' }, extra));
 const RESP = {
-  vista: 'cliente', ahora: '2026-12-21 10:00', agentes: [{ id: 7, nombre: 'Asesora Uno' }, { id: 8, nombre: 'Asesora Dos' }],
+  vista: 'cliente', ahora: '2026-12-21 10:00', festivos: ['2026-12-08', '2026-12-25'], agentes: [{ id: 7, nombre: 'Asesora Uno' }, { id: 8, nombre: 'Asesora Dos' }],
   config: { tipis: ['Agendado', 'Sin agenda'], efectivas: ['Agendado'] },
   casos: [
     ges('Sin agenda', 'AUDIFONOS', '2026-12-01'), ges('Sin agenda', 'AUDIFONOS', '2026-12-02'), ges('Sin agenda', 'EXAMENES  ESPECIALES', '2026-12-02', { _agente: 8 }),
@@ -51,7 +51,7 @@ test('usa las rutas de STA de siempre (vista cliente, solo lectura) y no toca Ge
   assert.ok(!/staMontarCliente|STAapp/.test(JS + STA.replace(/^\/\/.*$/gm, '')), 'ya no monta la app de Edwin dentro del tablero');
   assert.match(leer('js', 'orlant-sta.js'), /var app = staCrearApp\(root, _staApi\('cliente'\)/, 'la pestaña del ORLANT de siempre sigue igual');
   const idx = leer('index.html'), pos = (f) => idx.indexOf('js/' + f + '"');
-  assert.ok(pos('orlant-nuevo-sta-logic.js') > 0 && pos('orlant-nuevo-sta-logic.js') < pos('orlant-nuevo-sta.js') && pos('orlant-nuevo-sta.js') < pos('orlant-nuevo.js'));
+  assert.ok(pos('orlant-dias-habiles.js') > 0 && pos('orlant-dias-habiles.js') < pos('orlant-nuevo-sta-logic.js') && pos('orlant-nuevo-sta-logic.js') < pos('orlant-nuevo-sta.js') && pos('orlant-nuevo-sta.js') < pos('orlant-nuevo.js'));
   assert.doesNotMatch(STA, /#[0-9a-fA-F]{6}\b/, 'solo colores de la paleta');
 });
 
@@ -76,11 +76,12 @@ test('codificación: todas, de mayor a menor, y cada una con sus servicios; las 
   assert.deepEqual(nov.filas[0].servicios.map((x) => x.nombre), ['(vacío)']);
 });
 
-test('por día salen todos los días hasta hoy (también en 0); por mes, uno por mes; agendas = el mayor entre casos y citas', () => {
+test('por día salen todos los días hábiles hasta hoy (también en 0); por mes, uno por mes; agendas = el mayor entre casos y citas', () => {
   const S = T.onStaPreparar(RESP);
   const d = T.onStaSerie(S, DIC, false);
-  assert.equal(d.length, 21); assert.equal(d[20].k, '2026-12-21');
-  assert.deepEqual(d.slice(0, 4).map((x) => x.n), [1, 3, 1, 0]);
+  // 22/12/2026 (Edwin y Jairo): solo de lunes a viernes y sin el festivo del 8. Lo demás no cambia: ninguno falta y se corta en hoy.
+  assert.deepEqual(d.map((x) => Number(x.k.slice(8))), [1, 2, 3, 4, 7, 9, 10, 11, 14, 15, 16, 17, 18, 21]);
+  assert.deepEqual(d.map((x) => x.n), [1, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.equal(d[3].pct, null, 'un día sin gestiones no inventa un porcentaje');
   assert.deepEqual(T.onStaSerie(S, { ag: '', ent: '', serv: '', desde: '', hasta: '' }, true).map((x) => [x.k, x.n]), [['2026-11', 1], ['2026-12', 5]]);
   assert.deepEqual(T.onStaPor(S, DIC, 'serv', true), [{ nombre: 'AUDIFONOS', n: 3 }]);
