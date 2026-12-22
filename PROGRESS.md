@@ -25,6 +25,8 @@ narrativo de cada fase, fase por fase, vive en
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
+- **Piloto de Clínica Aurora al estilo del ORLANT nuevo (22/12), sin código:** la tabla de cada pestaña e indicador y dónde queda está en
+  [`docs/plan-aurora-nuevo.md`](docs/plan-aurora-nuevo.md). Espera el OK del usuario; no se sigue con otro tablero.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión

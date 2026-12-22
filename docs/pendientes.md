@@ -100,7 +100,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
    - **Para Edwin:** si cuentan todas; si un caso que se regresa para corregir un error cuenta dos veces; y desde qué mes, porque cambiaría cifras que el cliente ya vio. Las cifras,
      mes a mes, las tiene el usuario (no van aquí: el repositorio es público).
 7. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
-   tablero. El siguiente paso pedido es el piloto de Clínica Aurora al estilo del ORLANT nuevo.
+   tablero.
+8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en
+   [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **Sin código: espera el OK del usuario.**
+   - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
+     servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
    - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. Las 1.548 llamadas con
