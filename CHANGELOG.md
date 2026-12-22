@@ -12,10 +12,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
   - En el mismo mes: «No contesta» el día 1 y «Agendado» el día 15 es un caso agendado de ese mes.
-  - **Un mes cerrado ya no cambia.** «No contesta» en noviembre y «Agendado» en diciembre: noviembre sigue igual y diciembre suma uno agendado. Tampoco cambia si
-    el caso se regresa a disponibles.
-  - En el mes en curso, un caso regresado deja de contar hasta que se vuelva a gestionar, como siempre. Con varios meses elegidos, se suman los meses.
-- **Suben los gestionados de los meses anteriores y baja su efectividad.** Antes, al volver a gestionar un caso, la gestión del mes anterior dejaba de contar.
+  - **Lo de otro mes no lo cambia.** «No contesta» en noviembre y «Agendado» en diciembre: noviembre sigue igual y diciembre suma uno agendado.
+  - **Un caso regresado a disponibles sigue contando** con su última gestión de ese mes, aunque en las bandejas salga como disponible. Si se vuelve a gestionar en
+    el mismo mes, la nueva la reemplaza: no suma dos veces. Antes dejaba de contar.
+  - La regla es la misma en el mes en curso y en los cerrados: la cifra de un mes no salta al cerrarse. Con varios meses elegidos, se suman los meses.
+- **Suben los gestionados y baja la efectividad**, también en diciembre. Antes, al regresar un caso o volver a gestionarlo, la gestión anterior dejaba de contar.
+- En «Gestionados» del supervisor, un caso regresado sigue en la lista con la casilla apagada: ya no se puede volver a regresar.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.

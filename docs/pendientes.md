@@ -11,7 +11,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 **Dos PR abiertos que esperan al usuario, sin mergear:**
 1. **#1293 (v1.402.0), el conteo de gestiones** de la STA, Inasistencia y Ordenamiento 3P con la regla definitiva de Edwin: por cada caso y cada mes cuenta una gestión, la última de ese
-   mes. Cambia cifras que el cliente ya vio, así que espera el OK del usuario a la tabla de antes y después (la tiene en el chat y en el relevo; aquí no va porque el repositorio es público).
+   mes, igual en el mes en curso y en los cerrados (precisión del usuario, 22/12: un caso regresado sigue contando). Cambia cifras que el cliente ya vio: **Edwin debe aprobar la tabla de
+   antes y después** (está en el chat y en el relevo; aquí no va porque el repositorio es público). «Agendados» son citas (decisión del usuario).
 2. **#1294 (v1.403.0), Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas):** solo para el administrador. Espera la revisión de las capturas.
 
 Los dos tocan `CHANGELOG.md`, `PROGRESS.md`, el histórico y la versión: el segundo que se mergee se actualiza antes con `main`. La bitácora de cada uno va en su PR.

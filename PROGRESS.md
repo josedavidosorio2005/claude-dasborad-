@@ -23,8 +23,8 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
   llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
-- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.402.0, 22/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes. Un mes cerrado no
-  cambia por lo que pase después; en el mes en curso, un caso regresado deja de contar. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.402.0, 22/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
+  mes en curso y en los cerrados. Un caso regresado sigue contando con ella (en las bandejas sale disponible) hasta que otra del mismo mes la reemplace. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
   cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
