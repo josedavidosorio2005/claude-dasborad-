@@ -102,7 +102,9 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 7. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
    tablero.
 8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en
-   [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **Sin código: espera el OK del usuario.**
+   [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **El usuario dio el OK a la tabla (22/12), sin agrupar por año.**
+   - **Parte 1, las llamadas (v1.403.0):** hecha y en revisión del usuario. Después siguen WhatsApp y salida; Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
+     variación contra el mes anterior, mes parcial y «Actualizar datos»).
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 

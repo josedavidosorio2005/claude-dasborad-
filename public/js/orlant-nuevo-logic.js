@@ -614,6 +614,7 @@ function onMetrica(key, canal) {
   // La meta, la de la ficha de la campaña: el abandono y el nivel de servicio.
   var F = onFicha(), m = F.metas;
   if (F.comoSiempre && ON_SUB_SIEMPRE[key]) M.sub = ON_SUB_SIEMPRE[key];
+  if (F.comoSiempre && key === 'n20') { delete M.cant; delete M.cantT; } // un promedio simple de días no se pasa a cantidad de llamadas
   if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
   else if (key === 'pb' && F.basico) M.sub += ' · meta sin definir';
   if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = (F.comoSiempre ? 'Promedio simple de los días · meta ' : 'Meta ') + m.n20 + ' %'; }

@@ -545,7 +545,7 @@ function _onKpisSiempre() {
     { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
     { k: 'a', v: onFmtN(A.a), n: 'Llamadas contestadas', s: 'Número de llamadas' },
     { k: 'b', v: onFmtN(A.b), n: 'Llamadas abandonadas', s: 'Colgaron en la espera', d: A.b },
-    { k: 'n20', v: onFmtP(A.n20), n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
+    { k: 'n20', v: A.n20 == null ? '—' : A.n20.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' %', n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
     { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.call.atencion, d: A.pa },
     { k: 'pb', v: onFmtP(A.pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ recibidas', d: A.pb },
     { k: 'aht', v: onFmtM(A.aht), n: 'AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
@@ -558,7 +558,7 @@ function onTablaBasicaHtml() {
   var rows = onFiltrarFlujo(_on.datos.call, _on.f), filas = onPorPeriodo(rows, _on.mes), que = _on.mes ? 'mes' : 'día';
   if (!filas.length) return '';
   var cols = [['Recibidas', 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
-  if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([cols[4], ['Nivel de atención', 'pa', onFmtP], cols[3], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
+  if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([['Nivel de servicio (20\u00a0s)', 'n20', onFmtP], ['Nivel de atención', 'pa', onFmtP], ['Tasa de abandono', 'pb', onFmtP], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
   var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
   return '<div class="on-card"><div class="on-cardh"><h3>Detalle por ' + que + '</h3> <small>' + _onEsc(_onPeriodoTxt()) + '</small></div>' +
     '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +

@@ -35,7 +35,7 @@ const CAMPANAS = Object.freeze({
   // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md), por partes. Hoy: las llamadas. `soloAdmin`: solo el
   // administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual para todos. Cuenta las mismas filas que ese
   // tablero: todo el Flujo de llamadas de la campaña.
-  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, skillEntrada: () => true }),
+  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, calidad: false, skillEntrada: () => true }),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);

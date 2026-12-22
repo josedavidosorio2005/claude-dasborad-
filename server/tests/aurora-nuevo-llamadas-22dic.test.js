@@ -67,6 +67,7 @@ const viejo = vm.createContext(Object.assign({}, T));
 vm.runInContext(/function _traficoTotalesLlamadas\(filas\)\{[\s\S]*?\n\}\n/.exec(leer('js', 'trafico.js').replace(/\r\n/g, '\n'))[0], viejo);
 const totalesViejos = (f) => JSON.parse(JSON.stringify(viejo._traficoTotalesLlamadas(f)));
 const r1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
+const pct2 = (n) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' %'; // la tarjeta de siempre lo muestra con dos decimales
 // Una serie del tablero de siempre (gráficas y Excel) con los nombres del nuevo.
 const comoNuevo = (x) => ({ k: x.periodo, i: x.totalLlamadas, a: x.contestadas, b: x.llamadasAbandonadas, pa: x.nivelAtencionPct, pb: x.tasaAbandonoPct, n20: x.serviceLevel20secPct, asa: x.asaSegundos, ata: x.ataSegundos, aht: x.ahtSegundos });
 const soloEsas = (A) => ({ k: A.k, i: A.i, a: A.a, b: A.b, pa: A.pa, pb: A.pb, n20: A.n20, asa: A.asa, ata: A.ata, aht: A.aht });
@@ -101,7 +102,7 @@ test('las tarjetas, con un mes, con dos salteados y con todos: las mismas cifras
     const [todo] = T.traficoAgregar(f, { granularidad: 'anio', combinar: true });
     assert.deepEqual([A.asa, A.aht, A.ata], [todo.asaSegundos, T.traficoAhtPromedioPeriodo(f), T.traficoAtaPromedioPeriodo(f)], que + ': tiempos');
     // Y lo que se lee en pantalla.
-    assert.deepEqual(tarjetas(ON.onKpis()).map((t) => [t.met, t.valor]), [['i', L.onFmtN(V.total)], ['a', L.onFmtN(V.contestadas)], ['b', L.onFmtN(V.abandonadas)], ['n20', L.onFmtP(V.nivelServicio)], ['pa', L.onFmtP(V.nivelAtencion)],
+    assert.deepEqual(tarjetas(ON.onKpis()).map((t) => [t.met, t.valor]), [['i', L.onFmtN(V.total)], ['a', L.onFmtN(V.contestadas)], ['b', L.onFmtN(V.abandonadas)], ['n20', pct2(V.nivelServicio)], ['pa', L.onFmtP(V.nivelAtencion)],
       ['pb', L.onFmtP(V.tasaAbandono)], ['aht', L.onFmtM(todo.ahtSegundos)], ['asa', L.onFmtS(todo.asaSegundos)], ['ata', L.onFmtS(todo.ataSegundos)]], que + ': tarjetas');
   }
 });
@@ -150,10 +151,11 @@ test('la pantalla: nueve tarjetas en el orden de siempre, la gráfica con el niv
   assert.deepEqual(tarjetas(html).map((t) => t.txt.split('|').filter(Boolean)[1]), ['Llamadas recibidas', 'Llamadas contestadas', 'Llamadas abandonadas', 'Nivel de servicio (20 s)', 'Nivel de atención', 'Tasa de abandono', 'AHT (min)', 'ASA', 'ATA']);
   const graf = ON.onGraficaHtml();
   assert.match(graf, /NIVEL DE ATENCIÓN/); assert.doesNotMatch(graf, /NIVEL DE SERVICIO 20 s|Meta \d/, 'la franja es el nivel de atención, sin meta');
-  assert.match(html, /<th scope="col">Nivel de atención<\/th>/); assert.match(html, /<th scope="col">ATA<\/th>/);
+  assert.deepEqual([...html.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((m) => m[1].replace(/\u00a0/g, ' ')), ['Día', 'Recibidas', 'Contestadas', 'Abandonadas', 'Nivel de servicio (20 s)', 'Nivel de atención', 'Tasa de abandono', 'AHT (min)', 'ASA', 'ATA']);
   assert.doesNotMatch(html, /WhatsApp|ORLANT|Línea 3P|sin definir/);
   for (const m of ['i', 'a', 'b', 'n20', 'pa', 'pb', 'aht', 'asa', 'ata']) { ON._on.metrica = m; const g = ON.onGraficaHtml(); assert.match(g, /<svg/, m); assert.doesNotMatch(g, /NaN|undefined/, m); }
   ON._on.metrica = 'n20'; assert.match(ON.onGraficaHtml(), /Promedio simple de los días · meta 80 %/);
+  for (const u of ['n', 'p']) { ON._on.unidad = u; assert.doesNotMatch(ON.onGraficaHtml(), />Cantidad<|Sin dato/, 'el promedio simple no se pasa a cantidad de llamadas'); }
 });
 
 test('un indicador que no viene en el periodo dice «—» y «Sin dato», nunca 0', () => {
@@ -169,10 +171,9 @@ test('solo el administrador: a los demás roles, 403 en sus rutas y sin botón, 
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + AUR]: true, ['campana_' + AUR]: true };
   const Q = { supervisor: await cuenta('SUPERVISOR', { ['supervisa_' + AUR]: true, ...marcada }), gerencia: await cuenta('GERENCIA', marcada), calidad: await cuenta('CALIDAD', marcada),
     reportes: await cuenta('REPORTES', marcada), cliente: await cuenta('CLIENTES_DASH', marcada), auxiliar: await cuenta('AUX_ADMIN', marcada) };
-  for (const u of ['/aurora/nuevo/datos', '/aurora/nuevo/calidad']) {
-    assert.equal((await get(u)).status, 401, u + ' sin sesión');
-    for (const [quien, tk] of Object.entries(Q)) { const r = await get(u, tk); assert.equal(r.status, 403, quien + ' ' + u); assert.doesNotMatch(JSON.stringify(r.body), /INVENTADA/); }
-  }
+  assert.equal((await get('/aurora/nuevo/datos')).status, 401, 'sin sesión');
+  for (const [quien, tk] of Object.entries(Q)) { const r = await get('/aurora/nuevo/datos', tk); assert.equal(r.status, 403, quien); assert.doesNotMatch(JSON.stringify(r.body), /INVENTADA/); }
+  for (const u of ['/aurora/nuevo/calidad', '/aurora/nuevo/simultaneos?colas=X']) assert.equal((await get(u, admin)).status, 404, u + ': esa sección todavía no existe aquí');
   const r = await get('/aurora/nuevo/datos', admin);
   assert.equal(r.status, 200); assert.equal(r.body.campana, AUR); assert.equal(r.body.call.length, 10); assert.match(r.headers['cache-control'], /no-store/);
   assert.deepEqual(Object.keys(r.body).sort(), ['call', 'campana'], 'solo las llamadas: nada de asesores ni pacientes');
