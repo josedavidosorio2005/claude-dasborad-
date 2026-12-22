@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.401.1)
+## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.401.2)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -80,8 +80,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
    - ~~A la malla le falta un festivo~~ — **hecho (v1.401.1, 22/12):** Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (`MALLA_FESTIVOS_DEMANDADOS`,
      `public/js/malla-logic.js`). Producción, solo lectura: ninguna de las 15 campañas tenía turnos esos dos días. Queda:
      - **La demanda contra la Ley 2578 de 2026** seguía sin fallo conocido el 22/12 (según la prensa, un fallo valdría de 2027 en adelante). Si la tumban, el administrador
-       le da «Quitar» al 12/07/2027 en la Malla › «Festivos». Si queda en firme, se pasa a la regla: con la lista de hoy, en 2028 no sale (sería el 10/07).
-     - **Del usuario:** las vacaciones de Talento humano cuentan los días con su propio calendario (el del HTML de Edwin), que no trae este festivo. ¿Se agrega también?
+       le da «Quitar» al 12/07/2027 en la Malla › «Festivos», y aparte se borra de Talento humano (`th-festivo-chiquinquira.js`). Si queda en firme, se pasa a la regla: con la lista de hoy, en 2028 no sale (sería el 10/07).
+     - ~~Las vacaciones de Talento humano no traían este festivo~~ — **hecho (v1.401.2, 22/12, OK del usuario)**, por su generador. Las vacaciones ya registradas conservan sus días.
 3. ~~**STA, el histórico de cargas**~~ — **hecho (v1.395.0, #1283, 22/12)**: tiene la columna «Reactivados».
 4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.

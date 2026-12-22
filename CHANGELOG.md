@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.401.2 — 22/12/2026
+
+- **Talento humano, el festivo nuevo de julio en las vacaciones:** la Virgen de Chiquinquirá, el lunes 13/07/2026 y el lunes 12/07/2027. Unas vacaciones que
+  pasen por ese lunes gastan un día hábil menos, y la fecha de regreso lo salta. También cambia el conteo de días hábiles de las novedades. **Las vacaciones ya
+  registradas conservan sus días.**
+- Es el mismo festivo que ya tenía la Malla (1.401.1), con la misma condición: la ley está demandada, y si se cae hay que quitarlo en los dos sitios.
+
 ## 1.401.1 — 22/12/2026
 
 - **Malla, el festivo nuevo de julio:** la Virgen de Chiquinquirá, el lunes 13/07/2026 y el lunes 12/07/2027. Funciona como los demás festivos: ese día el grupo
