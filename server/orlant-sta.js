@@ -17,6 +17,8 @@
 
 const zlib = require('zlib');
 const crypto = require('crypto');
+const { taparNumeros } = require('./datos-paciente');
+const TABLERO = require('../public/js/orlant-nuevo-sta-logic.js'); // las cuentas del ORLANT nuevo («Ver gestiones»)
 
 const CAMPANA = 'ORLANT';
 const CAMPOS = ['Fecha Ingreso Sta', 'Entidad', 'Numero Autorizacion', 'Estado', 'Descripcion Cups', 'Fecha Autorizacion', 'Fecha Expiracion', 'Servicio'];
@@ -825,6 +827,18 @@ function gestionesDe(db, numero) {
     .all(CAMPANA, normClave(numero));
 }
 
+// Lo mismo para varios casos a la vez: número → sus gestiones, en orden («Ver gestiones» del ORLANT nuevo).
+function _gestionesDeVarios(db, numeros) {
+  const m = new Map();
+  for (let i = 0; i < numeros.length; i += 500) {
+    const parte = numeros.slice(i, i + 500);
+    for (const g of db.prepare(`SELECT numero, fg, asesora, tipi, obs FROM sta_gestiones WHERE campana = ? AND numero IN (${parte.map(() => '?').join(',')}) ORDER BY fg, id`).all(CAMPANA, ...parte)) {
+      const l = m.get(g.numero); if (l) l.push(g); else m.set(g.numero, [g]);
+    }
+  }
+  return m;
+}
+
 // ── Pedido de Edwin (23/11/2026): «Regresar a disponibles» desde Gestionados ──
 // Por codificación (todos los gestionados con esa tipificación, también las efectivas como «Agendado»)
 // o por casos marcados uno a uno. Cada caso vuelve a la bolsa libre (sin asesor, pendiente) para
@@ -1054,6 +1068,9 @@ function estaRetirado(db, numero) {
 }
 
 // ── Lecturas ──
+// Los festivos de la Malla, para las gráficas por día (pedido de Edwin y Jairo, 22/12/2026; public/js/orlant-dias-habiles.js). Van solo
+// en los estados completos: con una lectura parcial, la app conserva los que ya tiene.
+const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // 22/12/2026: marca (_react) los casos que están activos porque su carga los reactivó: «Eliminar carga» no los borra.
 function _conReactivados(db, casos) {
   const react = new Set(db.prepare(`SELECT s.numero FROM sta_reactivaciones x
@@ -1067,7 +1084,7 @@ function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
     casos: _conReactivados(db, conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db))), // + STA18
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
+    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
     rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
   };
 }
@@ -1140,18 +1157,58 @@ function histCuentaDe(db, agenteId) {
 // consecutivo sin relación con el caso. Los nombres de las asesoras sí van (decisión del usuario,
 // 23/11/2026: como en el panel de Edwin).
 const CAMPOS_CLIENTE = ['Entidad', 'Servicio', 'Estado', 'Descripcion Cups', 'Fecha Ingreso Sta', 'Fecha Autorizacion', 'Fecha Expiracion'];
+function _casoCliente(r, i) {
+  const d = JSON.parse(r.datos);
+  const o = { _id: 'c' + (i + 1), _agente: r.agenteId, _estado: r.estado, _tipi: r.estado === 'gestionado' ? r.tipi : '', _fg: r.estado === 'gestionado' ? r.fg : '', _citas: r.estado === 'gestionado' ? r.citas || 0 : 0 };
+  for (const k of CAMPOS_CLIENTE) o[k] = d[k] === undefined ? '' : d[k];
+  const gh = prevQueCuenta(r.prev).map((p) => ({ cuenta: true, agente: p.agente, tipi: p.tipi, fg: p.fg, citas: p.citas || 0 }));
+  if (gh.length) o._prev = gh;
+  return o;
+}
 function estadoCliente(db) {
   asegurarTablas(db);
   const c = config(db);
-  const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map((r, i) => {
-    const d = JSON.parse(r.datos);
-    const o = { _id: 'c' + (i + 1), _agente: r.agenteId, _estado: r.estado, _tipi: r.estado === 'gestionado' ? r.tipi : '', _fg: r.estado === 'gestionado' ? r.fg : '', _citas: r.estado === 'gestionado' ? r.citas || 0 : 0 };
-    for (const k of CAMPOS_CLIENTE) o[k] = d[k] === undefined ? '' : d[k];
-    const gh = prevQueCuenta(r.prev).map((p) => ({ cuenta: true, agente: p.agente, tipi: p.tipi, fg: p.fg, citas: p.citas || 0 }));
-    if (gh.length) o._prev = gh;
-    return o;
-  });
-  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora() };
+  const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(_casoCliente);
+  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora(), festivos: festivos(db) };
+}
+
+// ── «Ver gestiones» del ORLANT nuevo (pedido de Edwin y Jairo, 22/12/2026) ──
+// Los casos de una codificación en un servicio, con TODAS las gestiones de cada uno (también las que no suman en la cifra). Son los
+// casos que cuenta el tablero: salen de su misma función (onStaDelServicio) y con sus mismos filtros. De cada caso van la entidad y la
+// descripción CUPS; de cada gestión, la fecha, la asesora, la codificación y la observación. NUNCA un dato del paciente: ni otra columna
+// de la base ni el número de autorización, y en la observación (texto libre) salen tapados los documentos y teléfonos. El buscador lee
+// ese mismo texto ya tapado: buscar un documento no dice si está. Quién lo ve lo decide la ruta (routes/orlant-sta.js).
+const CASOS_POR_PAGINA = 20;
+function casosDeCodificacion(db, b) {
+  asegurarTablas(db);
+  const txt = (k, max) => { const v = b[k]; if (v === undefined || v === null) return ''; if (typeof v !== 'string' || v.length > max) throw new StaError(400, 'Filtro inválido'); return v; };
+  const cod = txt('codificacion', 200), serv = txt('servicio', MAX_TEXTO), palabras = normHeader(txt('buscar', 100)).split(' ').filter(Boolean);
+  if (!cod || !serv) throw new StaError(400, 'Elige una codificación y un servicio');
+  const f = { ag: txt('asesor', 20), ent: txt('entidad', MAX_TEXTO), serv: '', desde: _dia(b.desde), hasta: _dia(b.hasta) };
+  const pagina = b.pagina === undefined ? 1 : b.pagina;
+  if (!Number.isInteger(pagina) || pagina < 1) throw new StaError(400, 'Página inválida');
+  const filas = db.prepare(`SELECT numero, datos, agenteId, estado, tipi, fg, citas, prev
+                            FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND (estado = 'gestionado' OR prev LIKE '%"cuenta":true%') ORDER BY id`).all(CAMPANA);
+  const S = TABLERO.onStaPreparar({ casos: filas.map(_casoCliente) });
+  const suman = TABLERO.onStaDelServicio(S, f, cod, serv), grupo = new Map(); // caso → { las que suman, la más reciente }
+  for (const g of suman) { const o = grupo.get(g.caso) || { caso: g.caso, fgs: new Set(), ult: '' }; o.fgs.add(g.fg); if (g.fg > o.ult) o.ult = g.fg; grupo.set(g.caso, o); }
+  let lista = [...grupo.values()].sort((x, y) => (x.ult < y.ult ? 1 : x.ult > y.ult ? -1 : x.caso - y.caso));
+  const armar = (l) => {
+    const g = _gestionesDeVarios(db, l.map((o) => filas[o.caso].numero));
+    return l.map((o) => ({
+      entidad: S.casos[o.caso].ent, cups: S.casos[o.caso].cups,
+      gestiones: (g.get(filas[o.caso].numero) || []).map((x) => ({ fecha: x.fg.slice(0, 16), asesora: x.asesora || '', codificacion: x.tipi, observacion: taparNumeros(x.obs), suma: o.fgs.has(x.fg) && TABLERO.onStaTxt(x.tipi) === cod })),
+    }));
+  };
+  const total = lista.length;
+  if (palabras.length) {
+    lista = armar(lista).filter((c) => {
+      const t = normHeader([c.entidad, c.cups].concat(...c.gestiones.map((g) => [g.fecha.slice(0, 10).split('-').reverse().join('/'), g.asesora, g.codificacion, g.observacion])).join(' '));
+      return palabras.every((p) => t.includes(p));
+    });
+  }
+  const paginas = Math.max(1, Math.ceil(lista.length / CASOS_POR_PAGINA)), p = Math.min(pagina, paginas), parte = lista.slice((p - 1) * CASOS_POR_PAGINA, p * CASOS_POR_PAGINA);
+  return { gestiones: suman.length, casos: total, encontrados: lista.length, pagina: p, paginas, desde: (p - 1) * CASOS_POR_PAGINA, lista: palabras.length ? parte : armar(parte) };
 }
 
 // Gestiones del histórico que cuentan aunque el caso esté disponible (ajuste del usuario, 25/11).
@@ -1211,6 +1268,7 @@ module.exports = {
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
+  casosDeCodificacion, CASOS_POR_PAGINA, // 22/12/2026: «Ver gestiones» del ORLANT nuevo
   estadoSupervisorDesde, revActual, CAMBIOS_GUARDADOS, MAX_PARCIAL, EPOCA, // 09/12/2026: lectura parcial del supervisor
   retirar, devolverRetiro, retiros, numerosRetirados, estaRetirado, // 16/12/2026: retirar autorizaciones
   revertirReactivados, COLS_CASO, // 22/12/2026: una carga reactiva los retirados que trae

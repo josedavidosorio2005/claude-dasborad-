@@ -28313,3 +28313,27 @@ Punto 2 del segundo pedido del día (v1.400.0). OK del usuario a los 11 de `docs
 - **Quedan como estaban**, porque no son de la pieza común: dos cifras de «Equidad profesionales» y los textos claros de SURA (los dos son el HTML de Edwin).
 - **Pruebas:** `visual-tableros-22dic.test.js` (15). Dos pruebas que fijaban lo anterior se ajustaron sin quitarles lo que protegen.
 - No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 7): STA, Inasistencia y 3P por día hábil, y el detalle de cada servicio en la Codificación
+
+Pedido de Edwin y Jairo (v1.401.0), transmitido por escrito por el usuario. `Gestion_STA.html` no se editó: los cambios van en los dos generadores.
+
+- **Días hábiles** (`public/js/orlant-dias-habiles.js`, función pura): las gráficas por día van de lunes a viernes sin festivos. Lo de un sábado, domingo o festivo pasa al
+  siguiente día hábil; si ese día queda fuera de lo filtrado o no ha llegado, sale en su propia fecha. La efectividad de un día agrupado sale de los totales. Los festivos son
+  los de la Malla (`festivosGraficas`, `server/malla-casos.js`) y viajan solo en el estado completo de cada pantalla.
+- **Dónde quedó:** ORLANT nuevo (STA y los totales de Inasistencia y 3P), las tres ventanas de gestión y la pestaña STA del tablero de siempre, porque usan la misma pieza.
+- **Efectividad por encima de 100 %:** eje fijo hasta 100 %, el punto va en el tope con una marca y su valor, y la gráfica es más alta.
+- **Codificación, en el ORLANT nuevo:** cada servicio tiene «Descripción CUPS» (se calcula en el navegador con las gestiones de su número) y «Ver gestiones».
+- **«Ver gestiones», privacidad:** `POST /api/orlant/sta/casos-codificacion`, solo lectura, para administrador, Gerencia y supervisor de ORLANT; los demás, 403. Va por POST para
+  que lo buscado no quede en la dirección, y por eso se agregó a lo que «Ver como» deja usar. Los casos son los del tablero (la misma función, `onStaDelServicio`), con todas
+  sus gestiones de `sta_gestiones`. Nunca salen otras columnas de la base ni el número de autorización. En la observación se tapan los documentos, teléfonos y correos
+  (`taparNumeros`), y el buscador lee el texto ya tapado. Un nombre escrito a mano no se puede reconocer.
+- **Hallado y corregido:** la lectura parcial de Gestión STA mandaba los festivos en cada consulta (2,6 KB de más); una base sin las tablas de la Malla no abría la STA; al salir
+  de la sesión, el ORLANT nuevo se ocultaba sin cerrar sus ventanas; y una revisión automática señaló que un teléfono con dos espacios, paréntesis o un salto de línea no se
+  tapaba (ahora se tapa lo que tenga 7 cifras sin una letra en medio, y desde 5 si dice que es un documento o un teléfono).
+- **Pruebas:** `orlant-dias-habiles-22dic` (7) y `orlant-sta-detalle-22dic` (15). De las 22 que dejaron de pasar con la regla nueva, ninguna se borró ni se aflojó: 19 solo
+  necesitaban el archivo nuevo de la página, y 3 fijaban la regla anterior (todos los días del calendario) y ahora fijan la nueva.
+- **Revisión visual** con datos inventados (sábado, festivo en lunes, fin de mes, 150 % y 300 %, un caso con 3 gestiones y observaciones con documentos y teléfonos): 375, 768 y
+  1440, claro y oscuro, como administrador, Gerencia, supervisor y cliente; con teclado y saliendo de la sesión con la ventana abierta. Nada se sale del marco y sin errores.
+- **Pregunta de Edwin (¿se cuentan todas las gestiones de un caso?):** hoy cuenta solo la última. No se cambió; la respuesta está en `docs/pendientes.md`.
+- No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.

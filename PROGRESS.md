@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.400.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.401.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -19,6 +19,10 @@ narrativo de cada fase, fase por fase, vive en
   mismo HTML (`scripts/orlant/generar-correo.js`): la asesora activada registra correos y ve los suyos; el supervisor arma los campos y ve todo.
   **Vista del cliente (v1.399.0), solo totales:** `/api/orlant/totales` (`server/routes/orlant-totales.js`) y `public/js/orlant-totales.js`. Inasistencia y 3P son
   subpestañas de la STA en los dos tableros; Gestión correo, una sección del ORLANT nuevo. Cada una sale cuando su módulo tiene datos.
+- **STA, Inasistencia y Ordenamiento 3P, días hábiles y detalle (v1.401.0, 22/12; pedido de Edwin y Jairo):** las gráficas por día van de lunes a viernes sin festivos
+  (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
+  llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
+  de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1456,3 +1460,4 @@ mismo orden):
 - ORLANT: Gestión correo, registro de correos por asesora con campos configurables (v1.398.0, 2026-12-22).
 - ORLANT: lo que ve el cliente de Inasistencia, Ordenamiento 3P y Gestión correo, solo totales (v1.399.0, 2026-12-22).
 - Tableros de siempre: los 11 fallos de la revisión visual y dos mejoras en el teléfono (v1.400.0, 2026-12-22).
+- STA, Inasistencia y 3P: gráficas por día hábil, tope de 100 %, «Ver gestiones» y «Descripción CUPS» (v1.401.0, 2026-12-22).

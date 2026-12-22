@@ -67,7 +67,9 @@ function montarApp(token, o) {
     XLSX: Object.assign({}, XLSX, { writeFile: (wb, nombre) => excel.push({ wb, nombre }) }),
     setTimeout: (f, ms) => { esperas.push({ f, ms }); return esperas.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     FileReader: class { readAsArrayBuffer(f) { this.onload({ target: { result: f.datos } }); } } };
-  vm.runInNewContext(o.codigo + '\nthis.crear = ' + o.crear + ';', ctx);
+  vm.createContext(ctx);
+  vm.runInContext(leer('public/js/orlant-dias-habiles.js'), ctx); // como en la página: antes que las apps
+  vm.runInContext(o.codigo + '\nthis.crear = ' + o.crear + ';', ctx);
   const inst = o.abrir(ctx.crear, raiz, env.module.exports, () => { sinAcceso++; });
   return { inst, app: ventana[o.global], $, llamadas, excel, avisosSistema, documento,
     aviso: () => $('toast').textContent, alerta: () => alerta, sinAcceso: () => sinAcceso, fallar: (t) => { falla = t; },

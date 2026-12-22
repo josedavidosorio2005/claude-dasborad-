@@ -45,7 +45,9 @@ function montar(token) {
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {}, innerWidth: 1200, innerHeight: 800,
     FileReader: class { readAsArrayBuffer(f) { this.result = f.datos; this.onload({ target: { result: f.datos } }); } },
     document: { title: 'x', addEventListener: (t, f) => teclas.push(f), removeEventListener() {}, body: { appendChild() {} }, createElement: () => Object.assign(elemento('a'), { click() { descargas.push(this.download); } }) } };
-  vm.runInNewContext(APP + '\nthis.crear = staCrearApp;', ctx);
+  vm.createContext(ctx);
+  vm.runInContext(leer('public/js/orlant-dias-habiles.js'), ctx); // como en la página: antes que la app
+  vm.runInContext(APP + '\nthis.crear = staCrearApp;', ctx);
   const inst = ctx.crear(raiz, api, () => true, () => {});
   return { inst, app: ventana.STAapp, $, excel, descargas, llamadas, tw: () => tw, pintadas: () => pintadas, aceptar: () => teclas.pop()({ key: 'Enter' }), cancelar: () => teclas.pop()({ key: 'Escape' }),
     // Espera a que la app abra su ventana de confirmación y devuelve el texto.

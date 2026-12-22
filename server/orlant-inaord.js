@@ -548,6 +548,9 @@ function _desdeValido(db, desde, epoca) {
   return d;
 }
 const enPartes = (lista, fn) => { for (let i = 0; i < lista.length; i += 500) fn(lista.slice(i, i + 500)); };
+// Los festivos de la Malla, para las gráficas por día (public/js/orlant-dias-habiles.js). Van solo en los estados completos: con una
+// lectura parcial, la app conserva los que ya tiene.
+const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // Supervisor y administrador: todos los registros, solo con los campos que usa su pantalla. Con `desde`, los que cambiaron.
 function estadoSupervisor(db, mod, pide) {
   const m = modulo(mod);
@@ -565,7 +568,7 @@ function estadoSupervisor(db, mod, pide) {
         return;
       }
     }
-    out = Object.assign(base, { casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor)) });
+    out = Object.assign(base, { festivos: festivos(db), casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor)) });
   })();
   return out;
 }
@@ -587,7 +590,10 @@ function estadoAsesora(db, mod, userId, pide) {
       filas = [];
       enPartes(docs, (p) => filas.push(...db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN (${p.map(() => '?').join(',')}) AND documento IN ${suyos}`).all(mod, ...p, mod, ag)));
       Object.assign(base, { parcial: true, desde: d, docs });
-    } else filas = db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN ${suyos} ORDER BY id`).all(mod, mod, ag);
+    } else {
+      filas = db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN ${suyos} ORDER BY id`).all(mod, mod, ag);
+      base.festivos = festivos(db);
+    }
     const casos = filas.map((r) => filaCaso(r, m.campos_asesora));
     // Los nombres de quienes aparecen en esos registros (quien lo tiene, quien lo gestionó antes, a quién se regresó).
     const ids = new Set([String(ag)]);
@@ -652,8 +658,7 @@ function totales(db, mod, filtros, d) {
   const hoy = ahora(d).slice(0, 10);
   return {
     modulo: mod, nombre: m.nombre, hoy,
-    // Desde el mes de la primera gestión: la gráfica por día no muestra los no hábiles en los que nadie gestionó.
-    festivos: dias.length ? Object.keys(require('./malla-casos').festivosEnRango(db, dias[0].dia.slice(0, 8) + '01', hoy)).sort() : [],
+    festivos: festivos(db),
     // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
     entidades: nombres('entidad'), especialidades: nombres('especialidad'),
     meses: juntar(gestionado.map((x) => ({ mes: x.dia.slice(0, 7) })), 'mes', (mes) => ({ mes, gestiones: 0 }), (o) => { o.gestiones++; }).sort((a, b) => (a.mes < b.mes ? 1 : -1)),

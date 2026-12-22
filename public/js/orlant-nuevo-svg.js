@@ -122,6 +122,10 @@ function _svLinea(pts, color, ancho, clase) {
 function _svPunto(x, y, color, r, clase) {
   return '<circle class="' + (clase || 'on-sv-hueco') + '" cx="' + _svR(x) + '" cy="' + _svR(y) + '" r="' + (r || 5) + '"' + (color ? ' stroke="' + color + '"' : '') + ' stroke-width="2.4"/>';
 }
+// Un valor que pasa el tope de la gráfica (svPanel, o.tope): un triángulo en el borde de arriba.
+function _svPasaTope(x, y, color) {
+  return '<path class="on-sv-pasa" d="M' + _svR(x) + ',' + _svR(y - 7) + 'l7,12h-14Z" fill="' + color + '" stroke-width="1.6" stroke-linejoin="round"/>';
+}
 // Línea punteada de referencia con su texto (meta o promedio).
 function _svRef(x1, x2, y, txt, clase, xTxt, yTxt, ancla) {
   return '<line class="' + clase + '" x1="' + x1 + '" x2="' + x2 + '" y1="' + _svR(y) + '" y2="' + _svR(y) + '" stroke-dasharray="6 5" stroke-width="1.5"/>' +
@@ -144,7 +148,7 @@ function _svPromedio(pts, x1, x2, y, txt, techo) {
 }
 
 // ── Leyenda (debajo de la gráfica, centrada, como el HTML) ──
-// items: [{ t, c (color) | cls (clase del semáforo), forma: 'cuadro' | 'punto' | 'raya' }]
+// items: [{ t, c (color) | cls (clase del semáforo), forma: 'cuadro' | 'punto' | 'raya' | 'pasa' }]
 function svLeyenda(items) {
   return items.length ? '<div class="on-leyenda">' + items.map(function (x) {
     return '<span><i class="on-ley-' + (x.forma || 'cuadro') + (x.cls ? ' ' + x.cls : '') + '"' + (x.c ? ' style="background:' + x.c + '"' : '') + '></i>' + svEsc(x.t) + '</span>';
@@ -278,7 +282,8 @@ function svApiladas(pts, o) {
 
 // ── Indicador por día o por mes (panel() del HTML): línea con área, número en cada punto y la meta ──
 // M = { kind: 'p'|'t'|'n', f: formato, goal }, o = { H, showX, title, summary, etq(d, largo),
-// tip(j): líneas de más en el globo (html) }.
+// tip(j): líneas de más en el globo (html), tope: eje fijo hasta ese valor (lo que lo pase va en el borde, con un triángulo y su valor
+// real), seguida: un periodo sin dato no corta la línea }.
 function svPanel(M, ds, vals, color, name, o) {
   // Con título: debajo de él queda sitio para los números (a 100 % lo tapaban); en el celular, el resumen va en otra línea.
   var W = _svAncho, chico = W < SV_CHICO, dosLineas = !!(o.title && o.summary && chico);
@@ -288,9 +293,10 @@ function svPanel(M, ds, vals, color, name, o) {
   _svZona(pad.l, W - pad.r);
   var nn = vals.filter(function (v) { return v != null; });
   var ticks = o.H > 250 ? 4 : 2;
-  var max = svNiceUp(Math.max(_svMax(nn.concat([M.goal || 0, 0])), 0) * 1.18, M.kind);
+  var max = o.tope || svNiceUp(Math.max(_svMax(nn.concat([M.goal || 0, 0])), 0) * 1.18, M.kind);
   if (M.kind === 'n') max = Math.max(ticks, Math.ceil(max / ticks) * ticks);
-  var yOf = function (v) { return pad.t + h - h * v / max; }, xOf = function (i) { return pad.l + bw * i + bw / 2; };
+  var pasa = function (v) { return !!o.tope && v > o.tope; };
+  var yOf = function (v) { return pad.t + h - h * (pasa(v) ? max : v) / max; }, xOf = function (i) { return pad.l + bw * i + bw / 2; };
   var muchos = ds.length > SV_MUCHOS, ex = svEjeX(ds.length, W - pad.l - pad.r, ds.length && _svPorMes(ds[0]));
   var gid = _svId();
   var g = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".28"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>';
@@ -310,13 +316,14 @@ function svPanel(M, ds, vals, color, name, o) {
     var lm = _svLugarRef(pts, yOf(M.goal), pad.l, W - pad.r, 58);
     g += _svRef(pad.l, W - pad.r, yOf(M.goal), lm[3] ? '' : 'Meta ' + M.goal + '%', 'on-sv-meta', lm[0], lm[1], lm[2]); // está en el subtítulo y la leyenda
   }
-  if (vals.length && vals.every(function (x) { return x != null; })) {
-    g += '<path d="' + pts.map(function (p, j) { return (j ? 'L' : 'M') + _svR(p[0]) + ',' + _svR(p[1]); }).join('') + 'L' + _svR(xOf(vals.length - 1)) + ',' + (pad.t + h) + 'L' + _svR(xOf(0)) + ',' + (pad.t + h) + 'Z" fill="url(#' + gid + ')"/>';
+  var linea = o.seguida ? pts.filter(Boolean) : pts;
+  if (linea.length && linea.every(Boolean)) {
+    g += '<path d="' + linea.map(function (p, j) { return (j ? 'L' : 'M') + _svR(p[0]) + ',' + _svR(p[1]); }).join('') + 'L' + _svR(linea[linea.length - 1][0]) + ',' + (pad.t + h) + 'L' + _svR(linea[0][0]) + ',' + (pad.t + h) + 'Z" fill="url(#' + gid + ')"/>';
   }
-  g += _svLinea(pts, color, 2.6);
+  g += _svLinea(linea, color, 2.6);
   vals.forEach(function (x, j) {
     if (x == null) return;
-    g += _svPunto(xOf(j), yOf(x), color, muchos || bw < 14 ? 3.5 : 4.5);
+    g += pasa(x) ? _svPasaTope(xOf(j), yOf(x), color) : _svPunto(xOf(j), yOf(x), color, muchos || bw < 14 ? 3.5 : 4.5);
     if (cada && j % cada === 0) g += _svVal(xOf(j), yOf(x) - 11, M.f(x), 12);
   });
   ds.forEach(function (d, j) {
@@ -486,12 +493,12 @@ function svTorta(slices, total, unidad, txt, titulo) {
 }
 
 // ── Barras horizontales con número y % (hbars del HTML) ──
-// items: [{ label, sub, pre (html), tag (html), n, c, full }], total, o = { fmtN, fmtP }.
+// items: [{ label, sub, pre (html), tag (html), n, c, full, pie (html, debajo de la barra) }], total, o = { fmtN, fmtP }.
 function svHbars(items, total, o) {
   var max = Math.max(_svMax(items.map(function (x) { return x.n; })), 1);
   return '<ul class="on-hb">' + items.map(function (x) {
     return '<li class="on-hb-row" title="' + svEsc(x.full || x.label) + '"><div class="on-hb-l">' + (x.pre || '') + '<span>' + svEsc(x.label) + (x.sub ? '<small class="on-hb-sub">' + svEsc(x.sub) + '</small>' : '') + '</span>' + (x.tag || '') + '</div>' +
-      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div></li>';
+      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div>' + (x.pie ? '<div class="on-hb-pie">' + x.pie + '</div>' : '') + '</li>';
   }).join('') + '</ul>';
 }
 // Barras de inasistencia (inaBars del HTML): el % y «inasistencias / programadas».

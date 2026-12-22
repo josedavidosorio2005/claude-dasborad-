@@ -31,11 +31,11 @@ test('Agendas por asesor: «N agendas» con valAgendas; largo y orden por ese n�
 });
 
 test('Gestiones por día: solo la línea de Gestiones, sin leyenda de Citas; subtítulo sin «citas»', () => {
-  // Fase E11: los días después de hoy van en null (la línea se corta en hoy).
-  assert.match(SRC, /const serD=\[\{nombre:'Gestiones',color:G_LIN,vals:dias\.map\(x=>x>hoyD\? null : gs\.filter\(c=>c\._fg\.startsWith\(x\)\)\.length\)\}\];\n    \$\('grDia'\)\.innerHTML=lineaSVG\('grDia',dias,serD\);/);
+  // Fase E11: los días después de hoy van en null (la línea se corta en hoy). 22/12/2026: cada gestión, en el día hábil que le toca.
+  assert.match(SRC, /const serD=\[\{nombre:'Gestiones',color:G_LIN,vals:dias\.map\(x=>x>hoyD\? null : fechas\.filter\(f=>H\.de\[f\]===x\)\.length\)\}\];\n    \$\('grDia'\)\.innerHTML=lineaSVG\('grDia',dias,serD\);/);
   assert.doesNotMatch(SRC, /nombre:'Citas'/);
   const card = tarjeta('grDia');
-  assert.match(card, /<h3>Gestiones por día<\/h3><p class="nota">Casos codificados cada día<\/p>/); // Fase E11: todos los días
+  assert.match(card, /<h3>Gestiones por día<\/h3><p class="nota">Casos codificados cada día hábil<\/p>/); // 22/12/2026: otra vez solo los hábiles
   assert.doesNotMatch(card, /citas/i);
 });
 

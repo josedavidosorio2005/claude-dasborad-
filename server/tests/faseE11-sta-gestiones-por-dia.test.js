@@ -1,6 +1,7 @@
 // faseE11-sta-gestiones-por-dia.test.js — Fase E11 (Edwin, reunión 03/12/2026), Gestión STA › Gráficas › «Gestiones
 // por día» (panel del administrador y vista del cliente, mismo código):
-//  1) todos los días seguidos del rango (también sábado y domingo), en 0 si no hubo gestión;
+//  1) los días hábiles seguidos del rango, en 0 si no hubo gestión (hasta el 22/12/2026 iban también sábados y domingos: Edwin y Jairo
+//     pidieron solo de lunes a viernes, sin festivos, y lo de esos días sumado al siguiente hábil; orlant-dias-habiles-22dic);
 //  2) cada día con su etiqueta: derechas si caben; si no, giradas; si ni giradas caben, la gráfica se ensancha y se
 //     desliza de lado (nunca se salta una etiqueta);
 //  3) los días después de hoy no se pintan en 0: la línea se corta en hoy.
@@ -10,25 +11,26 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { diasHabilesGrafica } = require('../../public/js/orlant-dias-habiles.js');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'orlant-sta-app.js'), 'utf8');
 const trozo = (desde, hasta) => SRC.slice(SRC.indexOf(desde), SRC.indexOf(hasta, SRC.indexOf(desde)));
 const CODIGO = [
   SRC.match(/const esc = s => [^\n]*/)[0], SRC.match(/const p2 = [^\n]*/)[0],
   SRC.match(/const dm=[^\n]*/)[0], SRC.match(/const fmt=[^\n]*/)[0], SRC.match(/function nice\(m\)\{[^\n]*/)[0],
-  trozo('function diasSeguidos(', 'function diasHabiles('),
   trozo('const LINEA_PX_RECTA', '/* Columnas apiladas */'),
 ].join('\n');
 function armar(ancho) {
   // eslint-disable-next-line no-new-func
-  return new Function('$', CODIGO + '\nconst anchoDe=id=>Math.max(280,($(id).clientWidth||600));\nreturn { diasSeguidos, lineaSVG };')(() => ({ clientWidth: ancho }));
+  return new Function('$', CODIGO + '\nconst anchoDe=id=>Math.max(280,($(id).clientWidth||600));\nreturn { lineaSVG };')(() => ({ clientWidth: ancho }));
 }
-const DIC = armar(1000).diasSeguidos('2026-12-01', '2026-12-31');
+const DIC = Array.from({ length: 31 }, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0')); // más días de los que puede tener un mes hábil
 const etiquetas = (svg) => (svg.match(/>\d\d\/\d\d</g) || []).map((t) => t.slice(1, -1));
 
-test('E11: todos los días seguidos del rango, también sábado y domingo', () => {
-  assert.equal(DIC.length, 31);
-  assert.deepEqual(armar(1000).diasSeguidos('2026-12-04', '2026-12-07'), ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']);
+test('E11: los días hábiles seguidos del rango, sin saltarse ninguno y sin sábados, domingos ni festivos', () => {
+  const dias = (desde, hasta) => diasHabilesGrafica([], { desde, hasta, tope: hasta, festivos: ['2026-12-08', '2026-12-25'] }).dias;
+  assert.deepEqual(dias('2026-12-01', '2026-12-31').map((d) => Number(d.slice(8))), [1, 2, 3, 4, 7, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 28, 29, 30, 31]);
+  assert.deepEqual(dias('2026-12-04', '2026-12-07'), ['2026-12-04', '2026-12-07']);
 });
 
 test('E11: cada día lleva su etiqueta, en escritorio, tableta y celular (derechas, giradas o con desliz)', () => {
@@ -53,8 +55,8 @@ test('E11: los días futuros (null) no se pintan: la línea, los puntos y los av
 });
 
 test('E11: el día sin gestión (pasado o de hoy) sí sale en 0', () => {
-  assert.match(SRC, /vals:dias\.map\(x=>x>hoyD\? null : gs\.filter\(c=>c\._fg\.startsWith\(x\)\)\.length\)/);
-  assert.match(SRC, /const dias=diasSeguidos\(d\|\|fechas\[0\],h\|\|fechas\[fechas\.length-1\]\);/);
+  assert.match(SRC, /vals:dias\.map\(x=>x>hoyD\? null : fechas\.filter\(f=>H\.de\[f\]===x\)\.length\)/);
+  assert.match(SRC, /const H=diasHabilesGrafica\(fechas,\{desde:d\|\|fechas\[0\],hasta:h\|\|fechas\[fechas\.length-1\],tope:h&&h<hoyD\?h:hoyD,festivos:S\.festivos\}\), dias=H\.dias;/);
 });
 
 test('E11b: en el celular la tarjeta no se estira al ancho de la gráfica (la grilla deja encoger sus tarjetas)', () => {

@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.401.0 — 22/12/2026
+
+- **ORLANT, gráficas por día de la STA, Inasistencia y Ordenamiento 3P** (pedido de Edwin y Jairo): van solo de lunes a viernes, sin festivos. Lo gestionado un
+  sábado, un domingo o un festivo se suma al siguiente día hábil, y una nota debajo lo dice. Si ese día es de otro mes o todavía no llega, sale en su propia fecha.
+  **Ninguna tarjeta cambia**, y la suma de la gráfica es la de su tarjeta. La efectividad de esos días se calcula con los totales, no promediando.
+- **Efectividad por encima de 100 %:** la línea ya no se sale. El eje llega a 100 % y el punto que lo pasa va en el tope, con una marca y su valor real.
+- **ORLANT nuevo, STA, Codificación:** al abrir una codificación, cada servicio tiene dos botones, y cada uno abre su ventana con los filtros de arriba:
+  - **«Descripción CUPS»:** cuántas gestiones hay de cada descripción, de mayor a menor. Suman el número del servicio.
+  - **«Ver gestiones»:** los casos del grupo, cada uno con todas sus gestiones (fecha, asesor, codificación y observación), con buscador y por páginas. Solo lo ven
+    el administrador, Gerencia y el supervisor de ORLANT; el cliente, no. Nunca sale el nombre, el documento, el teléfono ni el número de autorización, y los
+    documentos, teléfonos y correos que estén escritos en la observación salen tapados.
+
 ## 1.400.0 — 22/12/2026
 
 Arreglos de presentación en los tableros de siempre (ORLANT, Clínica Aurora, Hospital La María y MOBILIZE). **Ninguna cifra cambia**, salvo el «Total del mes»

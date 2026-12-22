@@ -84,7 +84,7 @@ function revocarToken(auth) {
 // minutos. El token lleva `verComo` (quien lo pidio) y `soloLectura: true`. Mientras se usa,
 // el servidor solo deja pasar GET/HEAD/OPTIONS, salvo terminar la sesion «ver como».
 const VER_COMO_MINUTOS = 30;
-const RUTAS_PERMITIDAS_VER_COMO = ['/api/admin/ver-como/fin'];
+const RUTAS_PERMITIDAS_VER_COMO = ['/api/admin/ver-como/fin', '/api/orlant/sta/casos-codificacion' /* 22/12/2026: solo lee, con los permisos de ese usuario */];
 function firmarTokenVerComo(row, admin) {
   return jwt.sign(
     {
