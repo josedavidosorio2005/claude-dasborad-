@@ -167,6 +167,12 @@ declarar(['GET /orlant/sta/estado', 'GET /orlant/sta/resumen', 'GET /orlant/sta/
   'GET /orlant/sta/retiros' /* 16/12: soloGestor */, 'POST /orlant/sta/retiros', 'POST /orlant/sta/retiros/:id/devolver' /* 16/12: solo el administrador completo; los tres, probados en sta-retirar-autorizaciones */,
   'POST /orlant/sta/cargas/:id/revertir-reactivados' /* 22/12: soloGestor, probado en sta-reactivar-retirados-22dic */,
   'POST /orlant/sta/gestionados/regresar', 'POST /orlant/sta/estados' /* pedido de Edwin 25/11: soloGestor, probado en faseSTA9 */, 'POST /orlant/sta/historico' /* 25/11 2:45 p. m.: soloGestor, probado en faseSTA11 */], 'skip'); // pedido 2 de Edwin (23/11): soloGestor, probado en faseSTA5
+// Inasistencia y Ordenamiento 3P de ORLANT (22/12/2026): gestor = los mismos de la STA; asesora = solo si el gestor la
+// habilitó en ese módulo, y solo lo suyo; nadie más. Probado rol por rol en orlant-inasistencia-22dic.test.js.
+declarar(['GET /orlant/gestion/acceso', 'GET /orlant/gestion/:modulo/estado', 'POST /orlant/gestion/:modulo/cargas', 'DELETE /orlant/gestion/:modulo/cargas/:id',
+  'POST /orlant/gestion/:modulo/asesores', 'DELETE /orlant/gestion/:modulo/asesores/:id', 'POST /orlant/gestion/:modulo/asignar', 'POST /orlant/gestion/:modulo/devolver',
+  'POST /orlant/gestion/:modulo/pasar', 'POST /orlant/gestion/:modulo/regresar', 'POST /orlant/gestion/:modulo/tipificaciones',
+  'POST /orlant/gestion/:modulo/casos/:id/codificar', 'POST /orlant/gestion/:modulo/casos/:id/rellamada'], 'skip');
 // Equidad profesionales de ORLANT (24/11/2026): ver = admin, gerencia y supervisor de ORLANT; cargar = admin,
 // cargarDatos y supervisor de ORLANT. Probado rol por rol en faseEQ2-equidad-profesionales.test.js.
 declarar(['GET /orlant/equidad/estado', 'GET /orlant/equidad/hay', 'GET /orlant/equidad/resumen', 'POST /orlant/equidad/cargas/:grupo', 'PUT /orlant/equidad/entidades', 'PUT /orlant/equidad/opciones'], 'skip'); // opciones: solo admin (faseEQ3)
