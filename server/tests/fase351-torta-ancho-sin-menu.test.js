@@ -35,8 +35,8 @@ test('351: las tres graficas por ancho usan gdAnchoSinMenu (con respaldo si no e
   assert.ok(li.includes("(elFlujo && (typeof gdAnchoSinMenu === 'function' ? gdAnchoSinMenu(elFlujo) : elFlujo.clientWidth))"));
   // Ninguna otra grafica del tablero mide el ancho de su contenedor (las demas usan la ventana).
   // orlant-nuevo.js (11/12/2026) mide #on-host: es una ventana fija aparte (fuera de #gd-panels), el menu lateral no la cambia.
-  // orlant-inaord-app.js (22/12/2026), igual: corre dentro de la ventana de la STA (#sta-overlay).
-  const otros = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'js')).filter((f) => f.endsWith('.js') && !/^(tipificacion|lineas-internas|gd-menu-lateral|row-actions|sura-televentas.*|orlant-sta-app|orlant-inaord-app|orlant-nuevo)\.js$/.test(f));
+  // orlant-inaord-app.js y orlant-correo-app.js (22/12/2026), igual: corren en sus propias ventanas (#sta-overlay, #correo-overlay).
+  const otros = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'js')).filter((f) => f.endsWith('.js') && !/^(tipificacion|lineas-internas|gd-menu-lateral|row-actions|sura-televentas.*|orlant-sta-app|orlant-inaord-app|orlant-correo-app|orlant-nuevo)\.js$/.test(f));
   for (const f of otros) assert.doesNotMatch(PUB('js/' + f), /\.clientWidth\b/, f + ' mide el ancho de un contenedor: revisar si cambia con el menu');
 });
 

@@ -18,7 +18,7 @@ html.version-nueva-visible body{padding-bottom:var(--version-nueva-alto,0px)}
 html.version-nueva-visible :is(.modal-overlay,.clients-modal-overlay,.cc2-ov,#aurora-overlay,#calidad-overlay,#detalle-monitoreo-overlay,#supervisar-lider-overlay,#cargas-overlay,#centro-overlay,#gd-overlay,#dashcfg-overlay,#inventario-overlay,#gerencia-overlay,#stv-overlay,#sta-overlay,#correo-overlay,#eq-overlay,#ot-overlay,#on-overlay,.aurora-card.cl-pantalla,.sidebar,.sidebar-overlay){bottom:var(--version-nueva-alto,0px)}
 /* Ventanas que miden el alto de la pantalla (las de módulo de la Fase 364 y los tableros): el alto, menos el aviso.
    Con !important porque la regla de la Fase 364 lo lleva. */
-html.version-nueva-visible :is(#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,#th-overlay > .modal,#is-overlay > .modal,#eq-modal,#sta-modal,#ot-modal,#on-modal){height:calc(100dvh - var(--version-nueva-alto,0px)) !important}
+html.version-nueva-visible :is(#calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,#th-overlay > .modal,#is-overlay > .modal,#eq-modal,#sta-modal,#correo-modal,#ot-modal,#on-modal){height:calc(100dvh - var(--version-nueva-alto,0px)) !important}
 /* Diálogos centrados: el alto máximo de siempre, menos el aviso (si no, el centrado los sacaría por arriba). */
 html.version-nueva-visible .modal{max-height:calc(92vh - var(--version-nueva-alto,0px))}
 html.version-nueva-visible :is(.clients-modal,.cc2-dlg){max-height:calc(85vh - var(--version-nueva-alto,0px))}

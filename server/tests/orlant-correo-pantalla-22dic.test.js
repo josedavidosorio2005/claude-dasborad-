@@ -63,11 +63,11 @@ test('supervisora: activa a las asesoras de ORLANT desde la lista, y las desacti
   await S.app.coActivarNueva();
   assert.equal(S.aviso(), 'Elige a la persona que vas a activar');
   for (const id of [idA, idB]) { S.$('coNuevoAs').value = id; await S.app.coActivarNueva(); }
-  assert.match(S.aviso(), /^Asesora Inventada B .* quedó activo para Gestión correo$/);
+  assert.match(S.aviso(), /^Asesora Inventada B .* ya puede entrar a Gestión correo$/);
   const pinta = S.$('coTAsesores').innerHTML;
   assert.match(pinta, /Ya están todas activadas/);
   assert.ok(!pinta.includes(MALO) && pinta.includes('&lt;img src=x'), 'los nombres van escapados');
-  await S.app.coActivar(idB, false); assert.match(S.aviso(), /quedó inactivo$/);
+  await S.app.coActivar(idB, false); assert.match(S.aviso(), /ya no puede entrar a Gestión correo$/);
   assert.equal(CORREO.estaActiva(db, idB), false);
   await S.app.coActivar(idB, true);
 });
@@ -127,7 +127,9 @@ test('si el supervisor cambia los campos mientras ella escribe, el formulario se
 test('campos: agrega, edita y quita opciones; un rechazo conserva lo escrito y dos supervisores no se pisan', async () => {
   const S = await abrir(sup), S2 = await abrir(sup2);
   S.app.coTab('campos'); S2.app.coTab('campos');
-  let p = S.app.coNuevoCampo(); await S.responder('si', 'Sede'); await p;
+  let p = S.app.coNuevoCampo(), frenado = false;
+  S.$('dlgIn').value = 'Sede'; S.$('dlgIn').onkeydown({ key: 'Enter', preventDefault: () => { frenado = true; } }); await p;
+  assert.ok(frenado, 'sin esto, el mismo Enter activa el botón que recibe el foco y el cuadro se vuelve a abrir');
   assert.equal(S.aviso(), 'Campo creado: agrégale sus opciones');
   const id = CORREO.config(db).campos.find((c) => c.nombre === 'Sede').id;
   assert.match(S.$('coTCampos').innerHTML, /Sin opciones: este campo no se pide todavía/);

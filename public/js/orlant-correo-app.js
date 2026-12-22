@@ -250,7 +250,7 @@ async function coActivar(id,on){
   const n=(CO.asesores.concat(CO.porActivar).find(a=>a.id===id)||{nombre:'El asesor'}).nombre;
   const {r}=await accion(()=>API.activar(id,on===true),'No se guardó'); if(VISTA===null) return;
   coPintarAsesores(); const c=$('coAs_'+id); if(c) c.focus();
-  if(r) toast(on?`${n} quedó activo para Gestión correo`:`${n} quedó inactivo`);
+  if(r) toast(`${n} ${on?'ya puede':'ya no puede'} entrar a Gestión correo`);
 }
 function coFiltrarOps(id,q){ coBusq[id]=q; const t=q.toLowerCase(); ROOT.querySelectorAll(`#coOps_${id} .co-op`).forEach(e=>{ if(e.dataset.v!=null) e.classList.toggle('hidden',!e.dataset.v.includes(t)); }); }
 function coPintarCampos(){
@@ -382,7 +382,8 @@ function dialogo({titulo='Confirmar',mensaje='',ok='Aceptar',peligro=false,input
     const fin=si=>{ const v=si?(campo?campo.value:true):false; box.innerHTML=''; if(antes && antes.isConnected) antes.focus(); res(v); };
     box.querySelectorAll('[data-r]').forEach(b=>{ b.onclick=()=>fin(b.dataset.r==='si'); });
     if(!campo) return box.querySelector('[data-r=si]').focus();
-    campo.onkeydown=e=>{ if(e.key==='Enter') fin(true); };
+    // Sin preventDefault, el mismo Enter activaría el botón que recibe el foco y el cuadro se volvería a abrir.
+    campo.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); fin(true); } };
     campo.focus(); campo.select();
   });
 }

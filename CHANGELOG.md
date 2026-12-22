@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.398.0 — 22/12/2026
+
+- **ORLANT, Gestión correo** (pedido de Edwin, con su diseño): tiene su propia tarjeta, al lado de la STA. Cada asesora registra los correos que gestiona:
+  la cantidad y lo que pida el formulario (codificación, tipo de correo, entidad y examen). La fecha y la hora se ponen solas.
+- La asesora entra desde su portal, solo si el supervisor la activó. Ve solo sus registros, su promedio por día hábil y su gráfica, y puede eliminar los
+  de hoy si se equivocó.
+- El supervisor y los administradores activan a las asesoras, cambian los campos del formulario y sus opciones, y ven todos los registros y las gráficas
+  por día, semana o mes. Pueden filtrar y exportar a Excel.
+- Si la conexión falla al guardar, lo escrito no se pierde y el registro no se cuenta dos veces.
+- Arranca sin registros. El cliente todavía no ve nada: su vista, solo con totales, viene después.
+- En Inasistencia y Ordenamiento 3P, todos los porcentajes salen con coma decimal.
+
 ## 1.397.0 — 22/12/2026
 
 - **ORLANT, gestión de Ordenamiento 3P** (pedido de Edwin, con su diseño): ya funciona la tercera subpestaña de «STA, Inasistencia y Ordenamiento 3P». Se
