@@ -28285,8 +28285,9 @@ F4 del pedido de Edwin (v1.399.0), y con esto quedan las cuatro fases: Inasisten
   correo no va en el ORLANT de siempre; la gráfica por día salta los fines de semana y festivos sin gestiones, como la del supervisor.
 - **Hallado y corregido en la revisión:** en el tablero de siempre, la subpestaña recién pulsada quedaba azul sobre verde oscuro, y la pestaña tomaba el ícono de
   «Inasistencia». Al volver a abrir el tablero en Gestión correo se veían por un momento las cifras de la vez anterior.
-- **Velocidad:** medido con 20.000 registros inventados, cada consulta de los totales leía los 28 campos de cada registro y tardaba 0,6 s con el servidor
-  detenido mientras tanto. Ahora entidad, especialidad y sede se leen una sola vez por registro y quedan en memoria: 0,03 s, y 0,1 s después de cada cambio.
+- **Velocidad:** con 20.000 registros inventados, cada consulta de los totales leía los 28 campos de cada registro y detenía al servidor 0,14 s (0,6 s con el
+  equipo ocupado). Ahora entidad, especialidad y sede se leen una sola vez por registro y quedan en memoria: 0,01 s, y 0,03 s después de cada cambio (0,03 y 0,1 s
+  con el equipo ocupado).
   Una prueba compara la memoria con la base después de cargar, asignar, pasar, devolver, codificar, regresar, quitar a una asesora y eliminar una carga.
 - **Pruebas:** `orlant-totales-cliente-22dic.test.js` (8, servidor) y `orlant-totales-pantalla-22dic.test.js` (12, los archivos de la página contra las rutas reales,
   con `dom-minimo.js`). Nueve pruebas que fijaban el menú anterior se actualizaron sin quitarles lo que protegen.
