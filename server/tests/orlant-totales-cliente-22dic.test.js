@@ -158,9 +158,52 @@ test('nada personal: ni en las respuestas del cliente ni en la forma de lo que l
   assert.deepEqual([...claves].sort(), ['agendas', 'asesores', 'base', 'clave', 'codificacion', 'correo', 'correos', 'dia', 'dias', 'entidad', 'entidades', 'especialidad', 'especialidades', 'festivos', 'gestiones', 'hoy', 'ina', 'mejorDia', 'mes', 'meses',
     'modulo', 'nombre', 'ord', 'partes', 'pendientes', 'porDia', 'porEntidad', 'porEspecialidad', 'porMes', 'porSemana', 'promedioDia', 'promedioMes', 'promedioSemana', 'registros', 'resumen', 'sede', 'sinAsignar'], 'una clave nueva se revisa antes de llegar al cliente');
   // La consulta de los totales solo nombra esos tres campos del registro.
-  const fuente = INA.totales.toString() + require('fs').readFileSync(require.resolve('../orlant-inaord'), 'utf8').match(/function _grupos[\s\S]*?\n}\n/)[0];
+  const fuente = INA.totales.toString() + require('fs').readFileSync(require.resolve('../orlant-inaord'), 'utf8').match(/function _filas[\s\S]*?\n}\n/)[0];
   assert.deepEqual([...fuente.matchAll(/campo\('([A-Z_]+)'\)/g)].map((m) => m[1]).sort(), ['CODIGO_SEDE', 'ESPNOM', 'NOMBRE_ENTIDAD']);
   assert.doesNotMatch(fuente, /JSON\.parse|SELECT \*|documento|\bobs\b/);
+});
+
+test('los totales se responden de memoria, pero siguen a la base después de cada cambio', () => {
+  // La misma cuenta, hecha entera por la base de datos en una sola consulta.
+  const V = (c) => "COALESCE(NULLIF(TRIM(json_extract(datos, '$." + c + "')), ''), '(vacío)')";
+  const directo = (mod) => db.prepare("SELECT " + V('NOMBRE_ENTIDAD') + " || '/' || " + V('ESPNOM') + " || '/' || " + V('CODIGO_SEDE') + " k, SUM(estado = 'gestionado') g, SUM(estado <> 'gestionado' AND agenteId IS NOT NULL) p, SUM(estado <> 'gestionado' AND agenteId IS NULL) s, SUM(CASE WHEN estado = 'gestionado' THEN citas ELSE 0 END) a FROM inaord_casos WHERE modulo = ? GROUP BY 1 ORDER BY 1").all(mod);
+  // Con los totales: cada combinación de entidad y especialidad, y sus sedes.
+  const deMemoria = (mod) => {
+    const T0 = INA.totales(db, mod, {}), out = [];
+    for (const entidad of T0.entidades) for (const especialidad of T0.especialidades) {
+      const t = INA.totales(db, mod, { entidad, especialidad });
+      for (const s of t.base.sede) out.push({ k: entidad + '/' + especialidad + '/' + s.nombre, g: s.partes[0], p: s.partes[1], s: s.partes[2] });
+      if (t.base.sede.length) out[out.length - 1].a = t.resumen.agendas; // las agendas no van por sede: se comparan por combinación
+    }
+    return out;
+  };
+  const iguales = (que) => ['ina', 'ord'].forEach((mod) => {
+    const d = directo(mod), m = deMemoria(mod), orden = (l) => l.map((x) => [x.k, x.g, x.p, x.s].join(' ')).sort();
+    assert.deepEqual(orden(m), orden(d), que + ', ' + mod);
+    assert.equal(m.reduce((t, x) => t + (x.a || 0), 0), d.reduce((t, x) => t + x.a, 0), que + ', agendas de ' + mod);
+  });
+  const id = (doc) => casoDe(doc, 'ord'), pendientes = () => INA.totales(db, 'ord', {}).resumen;
+  iguales('al empezar');
+  const c = INA.cargar(db, 'ord', { archivo: 'PRIVARCHIVO.xlsx', columnas: COLS, filas: [fila(99000011, '2026-12-01', 'EPS NUEVA', 'AUDIOLOGÍA', '9'), fila(99000012, '2026-12-02', 'EPS NUEVA', 'NUTRICIÓN', '9'), fila(99000013, '2026-12-03', 'EPS UNO', 'NUTRICIÓN', '1')], por: 'prueba' });
+  iguales('una carga nueva');
+  assert.ok(INA.totales(db, 'ord', {}).entidades.includes('EPS NUEVA'));
+  INA.habilitarAsesora(db, 'ord', idB, 'prueba'); INA.asignar(db, 'ord', { agenteId: idB, cantidad: 9 }); iguales('asignar');
+  INA.pasar(db, 'ord', { agenteId: idB, destinoId: idA, ids: [id(99000011), id(99000012)] }); iguales('pasar');
+  INA.devolver(db, 'ord', { agenteId: idB, ids: [id(99000013)] }); iguales('devolver');
+  codificar(idA, 99000011, 'Agendado', 3, '2026-12-16T15:00:00Z', 'ord'); iguales('codificar');
+  const antes = pendientes();
+  INA.regresar(db, 'ord', { ids: [id(99000011)], por: 'prueba' }); iguales('regresar');
+  assert.deepEqual([pendientes().gestiones, pendientes().agendas], [antes.gestiones - 1, antes.agendas - 3]);
+  INA.quitarAsesora(db, 'ord', idB, 'prueba'); iguales('quitar a una asesora');
+  INA.borrarCarga(db, 'ord', c.cargaId, false, 'prueba'); iguales('eliminar la carga');
+  assert.ok(!INA.totales(db, 'ord', {}).entidades.includes('EPS NUEVA'), 'lo eliminado deja de salir en los filtros');
+  // Y un cambio que no pase por estas funciones también cuenta: lo numera la propia tabla.
+  db.prepare("UPDATE inaord_casos SET agenteId = NULL, asignado = '' WHERE modulo = 'ord' AND estado = 'pendiente'").run(); iguales('un cambio directo');
+  // Entidad, especialidad y sede se leen una sola vez porque «datos» no cambia después de la carga.
+  assert.doesNotMatch(require('fs').readFileSync(require.resolve('../orlant-inaord'), 'utf8'), /UPDATE inaord_casos SET[^"']*\bdatos\b/);
+  // Lo que sale es una copia: tocarlo no daña lo guardado.
+  const t = INA.totales(db, 'ina', {}), foto = JSON.stringify(t); t.dias.length = 0; t.base.sede[0].partes[0] = 999; t.codificacion[0].especialidades.length = 0;
+  assert.equal(JSON.stringify(INA.totales(db, 'ina', {})), foto);
 });
 
 test('lo que no es válido se rechaza: fechas, meses y módulos', async () => {

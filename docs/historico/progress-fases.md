@@ -28285,8 +28285,11 @@ F4 del pedido de Edwin (v1.399.0), y con esto quedan las cuatro fases: Inasisten
   correo no va en el ORLANT de siempre; la gráfica por día salta los fines de semana y festivos sin gestiones, como la del supervisor.
 - **Hallado y corregido en la revisión:** en el tablero de siempre, la subpestaña recién pulsada quedaba azul sobre verde oscuro, y la pestaña tomaba el ícono de
   «Inasistencia». Al volver a abrir el tablero en Gestión correo se veían por un momento las cifras de la vez anterior.
-- **Pruebas:** `orlant-totales-cliente-22dic.test.js` (7, servidor) y `orlant-totales-pantalla-22dic.test.js` (12, los archivos de la página contra las rutas reales,
-  con `dom-minimo.js`). Ocho pruebas que fijaban el menú anterior se actualizaron sin quitarles lo que protegen.
+- **Velocidad:** medido con 20.000 registros inventados, cada consulta de los totales leía los 28 campos de cada registro y tardaba 0,6 s con el servidor
+  detenido mientras tanto. Ahora entidad, especialidad y sede se leen una sola vez por registro y quedan en memoria: 0,03 s, y 0,1 s después de cada cambio.
+  Una prueba compara la memoria con la base después de cargar, asignar, pasar, devolver, codificar, regresar, quitar a una asesora y eliminar una carga.
+- **Pruebas:** `orlant-totales-cliente-22dic.test.js` (8, servidor) y `orlant-totales-pantalla-22dic.test.js` (12, los archivos de la página contra las rutas reales,
+  con `dom-minimo.js`). Nueve pruebas que fijaban el menú anterior se actualizaron sin quitarles lo que protegen.
 - **Revisión visual** con datos inventados, entrando como cliente: 375, 768 y 1440, claro y oscuro, en los dos tableros. Sin desbordes, letra pequeña, botones chicos,
   contraste bajo ni errores nuevos de consola. También con teclado, con el globo, cambiando el tema, exportando a Excel y sin ninguna base cargada.
 - **De la F3:** la primera corrida de CI del #1286 encontró dos campos sin su etiqueta unida (D13); se corrigió el código, no la prueba.
