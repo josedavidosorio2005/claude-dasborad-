@@ -5,9 +5,11 @@
 //  - de un registro no sale nada personal: ni documento, nombre, contacto, observación, examen, diagnóstico, médico ni asesora.
 // Datos INVENTADOS. Cada campo que no debe salir lleva una marca propia (PRIV…): si aparece en una respuesta, la prueba cae.
 'use strict';
-const { test, before } = require('node:test');
+const { test, before, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
+// El reloj, en diciembre de 2026: un registro regresado deja de contar solo mientras su mes está en curso (orlant-gestiones-mes-22dic).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-22T15:00:00-05:00') });
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const INA = require('../orlant-inaord');
 const CORREO = require('../orlant-correo');

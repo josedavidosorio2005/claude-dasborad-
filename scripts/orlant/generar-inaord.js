@@ -237,6 +237,18 @@ L("<tr class=\"exrow\" style=\"cursor:pointer\" onclick=\"document.getElementByI
   L('<div id="agLinea"></div></div>', '<div id="agLinea"></div>' + nota('') + '</div>');
 }
 
+// 10c) Regla de Edwin (22/12/2026): por cada registro y mes cuenta una gestión, la última. Las anteriores que cuentan las marca el servidor con
+// `cuenta` (server/orlant-gestiones-mes.js): suman en las gráficas y en «Gestionados», a nombre de su asesora y en su fecha, pero no se
+// pueden marcar ni regresar (solo la actual). A la asesora le llegan las suyas aparte (S.histCuenta), sin datos del paciente.
+L("function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado' && (!ag||", "function gestFiltradas(ag,d,h){ return gestionesCuentan().filter(c=>(!ag||");
+L("  Object.values(S.casos).forEach(c=>{ if(c._estado==='gestionado'&&c._fg){ const k=c._fg.slice(0,7); m.set(k,(m.get(k)||0)+1); } });", "  gestionesCuentan().forEach(c=>{ const k=c._fg.slice(0,7); m.set(k,(m.get(k)||0)+1); });");
+L("  const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length;", '  const l=gestSupLista(), tot=gestionesCuentan().length;');
+L("${GS_SEL.has(c._id)?'checked':''} onchange=\"marcarGs(this)\">", "${c._virtual?'disabled title=\"Gestión anterior de este registro: solo se puede regresar la actual\"':GS_SEL.has(c._id)?'checked':''} onchange=\"marcarGs(this)\">");
+L("#gsTabla .gsSel'", "#gsTabla .gsSel:not(:disabled)'");
+L("  Object.values(S.casos).forEach(c=>{ if(c._agente===agenteActual&&c._estado==='gestionado'&&c._fg){ const x=c._fg.slice(0,7); m.set(x,(m.get(x)||0)+1); } });", "  misGestiones().forEach(c=>{ const x=c._fg.slice(0,7); m.set(x,(m.get(x)||0)+1); });");
+L("  const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort(", '  const todos=misGestiones().sort(');
+L('<td class="nw">${esc(c.PACIDE)}</td><td>${esc(paciente(c))}</td></tr>`).join(\'\')}\n  </tbody></table></div>` : `<div class="card vacio">${vacio}</div>`;', '<td class="nw">${esc(c.PACIDE||\'—\')}</td><td>${c.PACIDE?esc(paciente(c)):\'<span class="muted">Ya no está en tus registros</span>\'}</td></tr>`).join(\'\')}\n  </tbody></table></div>` : `<div class="card vacio">${vacio}</div>`;');
+
 // 11) Lo que ya nadie llama
 js = quitarSinUso(porcentajes(js), markup, ['estadoTxt', 'limpiarMs', 'nice'], ['iniciar', 'alMostrar', 'silenciar', 'apagar']);
 js = js.replace(/\/\* =+\n\s+(.+?)\n=+ \*\//g, '/* ---------- $1 ---------- */').replace(/\n{3,}/g, '\n\n').trim();
