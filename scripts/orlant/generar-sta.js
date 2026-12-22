@@ -281,7 +281,7 @@ funcion('borrarCarga', `async function borrarCarga(id){
   const conservar = $('conservarGes') ? $('conservarGes').checked : false;
   const r = await accion(()=>API.borrarCarga(id, conservar), 'No se pudo eliminar');
   cerrarModal(); await refrescar(); pintarBase(); if(!r) return;
-  $('cargaMsg').innerHTML=\`<div class="msg ok">Se eliminaron <b>\${r.eliminados}</b> casos de la carga.\${r.conservados?\` Se conservaron <b>\${r.conservados}</b> gestionados.\`:''}</div>\`;
+  $('cargaMsg').innerHTML=\`<div class="msg ok">Se eliminaron <b>\${r.eliminados}</b> casos de la carga.\${r.conservados?\` Se conservaron <b>\${r.conservados}</b> gestionados.\`:''}\${r.vuelvenARetirados?\` Reactivados que volvieron a quedar retirados: <b>\${r.vuelvenARetirados}</b>.\`:''}\${r.seQuedan?\` Reactivados que se quedan en la STA: <b>\${r.seQuedan}</b>.\`:''}</div>\`;
 }
 async function descargarCarga(id){ if(!await API.descargar(id)) toast('No se pudo descargar el archivo'); }
 function descargarPlantilla(){
@@ -971,7 +971,7 @@ L("    const dias=diasHabiles(d||fechas[0],h||fechas[fechas.length-1]); fechas.f
 M(`      <div class="card">
         <h3>Historial de cargas</h3>`, `      <div class="card sta-retirar hidden" id="cardRetirar">
         <h3>Retirar autorizaciones</h3>
-        <p class="muted" style="margin-top:0">Excel con la columna <b>Numero Autorizacion</b>. Los casos retirados salen de toda la plataforma (disponibles, bandejas de las asesoras, Gestionados, gráficas, tablero del cliente y descargas) y no vuelven a entrar con una carga nueva. No se borra nada: «Devolver» los regresa tal como estaban. Primero se revisa sin cambiar nada; antes de retirar se hace un respaldo completo de la base.</p>
+        <p class="muted" style="margin-top:0">Excel con la columna <b>Numero Autorizacion</b>. Los casos retirados salen de toda la plataforma (disponibles, bandejas de las asesoras, Gestionados, gráficas, tablero del cliente y descargas). Si una carga nueva trae alguno, ese caso se reactiva. No se borra nada: «Devolver» los regresa tal como estaban. Primero se revisa sin cambiar nada; antes de retirar se hace un respaldo completo de la base.</p>
         <div class="fila sta-retirar-opc" style="align-items:flex-end;margin-bottom:10px">
           <label class="f" style="flex:1;min-width:220px">Motivo<input class="inp" id="retMotivo" maxlength="300" placeholder="Por qué se retiran (queda en el registro)"></label>
           <label class="chk" style="align-self:flex-end"><input type="checkbox" id="retConservar" onchange="cancelarRetiro(true)"> Conservar los ya gestionados (con su codificación)</label>
@@ -1004,7 +1004,7 @@ function pintarRetirar(){
 async function pintarRetiros(){
   let r; try{ r=await API.retiros(); }catch(e){ $('retLista').innerHTML=\`<div class="msg err">No se pudo leer la lista de retiros: \${esc(e.message)}</div>\`; return; }
   const l=(r&&r.retiros)||[];
-  $('retLista').innerHTML = l.length ? \`<h4 style="margin:14px 0 6px">Retiros hechos</h4><div class="tw" style="max-height:260px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Motivo</th><th>Quién</th><th>Casos retirados</th><th></th></tr></thead><tbody>\${l.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha,true)}</td><td>\${esc(x.archivo)}</td><td>\${esc(x.motivo)}</td><td>\${esc(x.por)}</td><td>\${(x.devueltoAt?x.retirados:x.actuales).toLocaleString('es-CO')}\${x.conservarGestionados?' <small class="muted">(gestionados conservados)</small>':''}</td><td class="nw">\${x.devueltoAt?\`<span class="tag">Devuelto</span> <span class="muted" style="font-size:12px">\${verFecha(x.devueltoAt,true)}\${x.devueltoPor?' · '+esc(x.devueltoPor):''}</span>\`:\`<button class="btn sm" type="button" onclick="devolverRetiro('\${x.id}')">Devolver</button>\`}</td></tr>\`).join('')}</tbody></table></div>\` : '';
+  $('retLista').innerHTML = l.length ? \`<h4 style="margin:14px 0 6px">Retiros hechos</h4><div class="tw" style="max-height:260px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Motivo</th><th>Quién</th><th>Casos retirados</th><th></th></tr></thead><tbody>\${l.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha,true)}</td><td>\${esc(x.archivo)}</td><td>\${esc(x.motivo)}</td><td>\${esc(x.por)}</td><td>\${(x.devueltoAt?x.retirados:x.actuales).toLocaleString('es-CO')}\${x.conservarGestionados?' <small class="muted">(gestionados conservados)</small>':''}\${!x.devueltoAt&&x.reactivados?\` <small class="muted">(\${x.reactivados.toLocaleString('es-CO')} reactivado\${x.reactivados===1?'':'s'} por una carga)</small>\`:''}</td><td class="nw">\${x.devueltoAt?\`<span class="tag">Devuelto</span> <span class="muted" style="font-size:12px">\${verFecha(x.devueltoAt,true)}\${x.devueltoPor?' · '+esc(x.devueltoPor):''}</span>\`:\`<button class="btn sm" type="button" onclick="devolverRetiro('\${x.id}')">Devolver</button>\`}</td></tr>\`).join('')}</tbody></table></div>\` : '';
 }
 function numerosDelExcel(filas){
   const hi=filas.findIndex(r=>(r||[]).some(h=>normHeader(h)==='numero autorizacion'));
@@ -1042,7 +1042,7 @@ async function confirmarRetiro(){
   const p=retiroPendiente, box=$('retMsg'), motivo=$('retMotivo').value.trim();
   if(p.conservar!==$('retConservar').checked){ cancelarRetiro(true); return; }
   if(!motivo){ toast('Escribe el motivo del retiro'); $('retMotivo').focus(); return; }
-  if(!await confirmar('¿Retirar estos casos de la STA? Salen de toda la plataforma y no vuelven a entrar con una carga nueva. Antes se hace un respaldo completo de la base, y «Devolver» los regresa tal como estaban.',{titulo:'Retirar autorizaciones',ok:'Retirar',peligro:true})) return;
+  if(!await confirmar('¿Retirar estos casos de la STA? Salen de toda la plataforma; si una carga nueva trae alguno, se reactiva. Antes se hace un respaldo completo de la base, y «Devolver» los regresa tal como estaban.',{titulo:'Retirar autorizaciones',ok:'Retirar',peligro:true})) return;
   retiroPendiente=null; box.innerHTML='<div class="msg warn">Haciendo el respaldo de la base y retirando…</div>';
   let R; try{ R=await API.retirar(p.nombre, p.numeros, motivo, p.conservar, false); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo retirar: \${esc(e.message)}</div>\`; return; }
   await refrescar(); pintarBase();
@@ -1094,6 +1094,51 @@ css = css.replace(/\n$/, '') + `
 .sta-retirar-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0}
 @media(max-width:820px){.sta-retirar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
+
+// 8p) Reactivar retirados (pedido de Edwin, 22/12/2026; server/orlant-sta.js → cargar y revertirReactivados). Si una carga
+// trae un número retirado, su caso vuelve con los datos nuevos y la gestión que ya tenía. El mensaje de la carga dice dónde
+// quedaron; el historial de cargas los cuenta en «Reactivados», con «Revertir» (revisa, pide confirmación y los vuelve a
+// retirar); y «Eliminar carga» no los borra: también vuelven a quedar retirados.
+M('ya exista no se vuelven a cargar.</p>', 'ya exista no se vuelven a cargar. Si un caso estaba <b>retirado</b>, vuelve a la STA con los datos de esta carga y conserva su gestión.</p>');
+L(`.</div>\`
+    + (dup?`, `.</div>\`
+    + (R.reactivados?\`<div class="msg ok">Los reactivados quedaron así: \${partesReactivados(R.reactivadosEn)}. Conservan la gestión que tenían. Si no debían volver, usa «Revertir» en el historial de cargas.</div>\`:'')
+    + (dup?`);
+L('<th>Cargados</th><th>No cargados (ya existían)</th>', '<th>Cargados</th><th>Reactivados</th><th>No cargados (ya existían)</th>');
+L('<td><span class="tag v">${c.nuevos}</span></td>', '<td><span class="tag v">${c.nuevos}</span></td><td class="nw">${celdaReactivados(c)}</td>');
+L(`function pedirBorrarCarga(id){
+  const cg=S.cargas.find(c=>c.id===id); if(!cg) return;
+  const l=casosDeCarga(id);
+`, `// 22/12/2026 (pedido de Edwin): los casos retirados que una carga reactivó.
+function partesReactivados(p){ return [['sin asignar',p.sinAsignar],['en la bandeja de su asesora',p.asignadoPendiente],['gestionados',p.gestionado],['fuera de gestión',p.fuera]]
+  .filter(x=>x[1]).map(([t,n])=>\`\${t} <b>\${fmt(n)}</b>\`).join(' · '); }
+function celdaReactivados(c){
+  if(!c.reactivados) return '0';
+  return \`<span class="tag \${c.revertidos?'':'v'}">\${fmt(c.reactivados)}</span>\`
+    + (c.porRevertir?\` <button class="btn sm" type="button" aria-label="Revertir los reactivados de \${esc(c.archivo)}" onclick="revertirReactivados('\${c.id}')">Revertir</button>\`:'')
+    + (c.revertidos?\`<div class="muted" style="font-size:12px;white-space:normal;width:180px">\${c.revertidos===1?'Revertido':'Revertidos'}\${c.revertidos<c.reactivados?' '+fmt(c.revertidos):''} · \${verFecha(c.revertidosAt,true)}\${c.revertidosPor?' · '+esc(c.revertidosPor):''}</div>\`:'');
+}
+async function revertirReactivados(id){
+  const cg=S.cargas.find(c=>c.id===id); if(!cg) return;
+  let R; try{ R=await API.revertirReactivados(id,true); }catch(e){ toast('No se pudo revisar: '+e.message); return; }
+  if(!R.aRevertir){ await refrescar(); pintarBase(); toast(R.mensaje); return; }
+  const uno=R.aRevertir===1;
+  if(!await confirmar(\`¿Volver a retirar \${uno?'el caso':\`los \${fmt(R.aRevertir)} casos\`} que reactivó «\${cg.archivo}»? \${uno?'Queda como estaba':'Quedan como estaban'} antes de esa carga, con la gestión que \${uno?'tenía':'tenían'}. Los casos nuevos de la carga no cambian.\`
+    + (R.enBandeja?\` Salen de la bandeja de su asesora: \${fmt(R.enBandeja)}.\`:'')
+    + (R.conGestionNueva?\` Se quedan en la STA, porque ya tienen una gestión nueva: \${fmt(R.conGestionNueva)}.\`:'')
+    + (R.retiroDevuelto?\` Se quedan en la STA, porque su retiro ya se devolvió: \${fmt(R.retiroDevuelto)}.\`:'')
+    + \` Casos en la STA: \${fmt(R.totalAntes)} → \${fmt(R.totalDespues)}.\`,{titulo:'Revertir reactivados',ok:'Revertir',peligro:true})) return;
+  const r=await accion(()=>API.revertirReactivados(id,false),'No se pudo revertir'); await refrescar(); pintarBase();
+  if(r) $('cargaMsg').innerHTML=\`<div class="msg ok">\${esc(r.mensaje)}.</div>\`;
+}
+function pedirBorrarCarga(id){
+  const cg=S.cargas.find(c=>c.id===id); if(!cg) return;
+  const todos=casosDeCarga(id), l=todos.filter(c=>!c._react), re=todos.length-l.length; // los reactivados no se borran
+`);
+L(`incluidos los que están en la bandeja de los agentes.</p>
+`, `incluidos los que están en la bandeja de los agentes.</p>
+      \${re?\`<p class="muted">Los casos que esta carga reactivó (<b>\${fmt(re)}</b>) no se borran: vuelven a quedar retirados, como estaban. Si alguno ya tiene una gestión nueva, se queda en la STA.</p>\`:''}
+`);
 
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a

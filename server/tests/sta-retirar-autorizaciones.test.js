@@ -2,7 +2,8 @@
 // Casos que no debían estar en la STA salen de TODA la plataforma con una marca reversible (sta_casos.retiroId →
 // sta_retiros). No se borra nada: «Devolver» los deja tal como estaban. Solo el administrador completo retira y devuelve.
 //  - «Revisar» (dryRun) hace las cuentas y no escribe nada; retirar exige motivo y un respaldo completo hecho antes;
-//  - los casos retirados no salen en ninguna lectura ni Excel, no se pueden gestionar y no vuelven a entrar con una carga;
+//  - los casos retirados no salen en ninguna lectura ni Excel y no se pueden gestionar;
+//  - una carga que los trae los reactiva (pedido de Edwin, 22/12/2026): sta-reactivar-retirados-22dic.test.js;
 //  - las pantallas que ya estaban abiertas se enteran: el supervisor con la lectura parcial y la asesora cada 20 s.
 // La parte del navegador corre la app PUBLICADA (public/js/orlant-sta-app.js) completa, con un DOM mínimo, contra la ruta
 // real. El HTML de Edwin (docs/orlant/sta/Gestion_STA.html) no cambia. Datos INVENTADOS.
@@ -11,17 +12,14 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
+const { montar, leer, APP, XLSX } = require('./sta-app-dom');
 
 const REPO = path.join(__dirname, '..', '..');
-const leer = (r) => fs.readFileSync(path.join(REPO, r), 'utf8');
-const APP = leer('public/js/orlant-sta-app.js');
-const XLSX = require(path.join(REPO, 'public', 'js', 'vendor', 'xlsx-0.20.3.full.min.js'));
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const B = '/api/orlant/sta';
 let admin, sup, supOtro, tA, tB, cli, ger, idA, idB;
@@ -237,7 +235,7 @@ test('retirar: salen de todas las lecturas; sus datos y su historial quedan en l
   assert.equal((await devolverRetiro(r.retiroId)).status, 409, 'un retiro se devuelve una vez');
 });
 
-test('un caso retirado no se puede gestionar, asignar, mover ni regresar, y no vuelve a entrar con ninguna carga', async () => {
+test('un caso retirado no se puede gestionar, asignar, mover ni regresar; solo vuelve si una carga lo trae o si se devuelve', async () => {
   const lista = LISTA();
   const r = ok(await retirar({ numeros: lista }));
   const congelado = () => db.prepare('SELECT * FROM sta_casos WHERE retiroId IS NOT NULL ORDER BY id').all();
@@ -254,13 +252,9 @@ test('un caso retirado no se puede gestionar, asignar, mover ni regresar, y no v
   const pedidos = ok(await request(app).post(B + '/asignar').set(H(sup)).send({ agenteId: idB, cantidad: 500 }));
   assert.equal(pedidos.asignados, pedidos.disponibles);
   ok(await request(app).post(B + '/devolver').set(H(sup)).send({ agenteId: idB, cantidad: 500 }));
-  // Cargas: los retirados se cuentan aparte (una vez cada uno) y no cambian de Estado.
-  const c = ok(await cargarBase('base-ret-3.xlsx', lista.concat([lista[0]]).map((n) => fila(n, 'Sin contacto')).concat([fila('RET-NUEVO-1')])));
-  assert.deepEqual([c.nuevos, c.dup, c.actEst, c.retirados], [1, 0, 0, 9]);
-  // Pedido del usuario (21/12/2026): dice cuándo y con qué archivo se retiraron. Sin punto final: lo pone la pantalla.
-  const dia = STA.retiros(db).find((x) => x.id === r.retiroId).fecha.slice(0, 10).split('-').reverse().join('/');
-  assert.equal(c.mensaje, `Entró 1 caso nuevo. 9 no entraron porque ya se habían retirado de la STA el ${dia} («retirar-inventado.xlsx»). Esta carga no retiró ningún caso`);
-  assert.match(ultimoHistorial('STA_CARGA').detalle, /9 retirados \(no entraron\)/);
+  // Una carga que no los trae, «Actualizar estado» y el histórico no los tocan.
+  const c = ok(await cargarBase('base-ret-3.xlsx', [fila('RET-NUEVO-1')]));
+  assert.deepEqual([c.nuevos, c.dup, c.reactivados, c.mensaje], [1, 0, 0, 'Entró 1 caso nuevo']);
   const e = ok(await request(app).post(B + '/estados').set(H(sup)).send({ archivo: 'e2.xlsx', filas: lista.map((n) => ({ numero: n, estado: 'Cumplida' })) }));
   assert.deepEqual([e.actualizados, e.noExisten, e.retirados], [0, 0, 9]);
   const hg = (dryRun) => request(app).post(B + '/historico').set(H(sup)).send({ archivo: 'h2.xlsx', dryRun, filas: [Object.assign(fila(gestA, 'Facturado'), { codificacion: 'Agendado', fechaGestion: '2026-10-06', asesor: 'Asesora Inventada Ret A' })] });
@@ -342,42 +336,7 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
   assert.deepEqual(faltan, [], 'la lista de permitidas tiene consultas que ya no existen');
 });
 
-// ── La app publicada, completa, con un DOM mínimo ──
-function elemento(id) {
-  const clases = new Set();
-  return { id, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, style: {}, dataset: {}, scrollTop: 0, scrollLeft: 0, clientWidth: 900,
-    classList: { add: (c) => clases.add(c), remove: (c) => clases.delete(c), contains: (c) => clases.has(c), toggle: (c, on) => { const x = on === undefined ? !clases.has(c) : on; if (x) clases.add(c); else clases.delete(c); } },
-    addEventListener() {}, focus() {}, select() {}, remove() {}, appendChild() {}, insertAdjacentHTML() {}, querySelector: () => elemento('x'), querySelectorAll: () => [] };
-}
-function montar(token) {
-  const els = new Map(), $ = (id) => { if (!els.has(id)) els.set(id, elemento(id)); return els.get(id); };
-  // La tabla de la bandeja: al repintarla, su desplazamiento vuelve a 0, como en el navegador.
-  const bandeja = $('agTabla'); let html = '', tw = null, pintadas = 0;
-  Object.defineProperty(bandeja, 'innerHTML', { get: () => html, set: (v) => { html = v; pintadas++; tw = v.includes('class="tw"') ? elemento('tw') : null; } });
-  const raiz = { getElementById: $, addEventListener() {}, querySelectorAll: () => [],
-    querySelector: (s) => (s === '#agTabla .tw' ? tw : s === '#alertaRell' ? null : $('sel:' + s)) };
-  const teclas = [], excel = [], llamadas = [];
-  const pedir = async (metodo, u, cuerpo) => {
-    llamadas.push(metodo + ' ' + u);
-    const r = await request(app)[metodo.toLowerCase()]('/api' + u).set(H(token)).send(cuerpo);
-    if (r.status >= 400) throw Object.assign(new Error(r.body.error || 'error ' + r.status), { status: r.status });
-    return r.body;
-  };
-  // El envoltorio de la plataforma (public/js/orlant-sta.js) con su API real; solo la descarga del archivo va aparte.
-  const env = { module: { exports: {} }, apiRequest: pedir, encodeURIComponent };
-  vm.runInNewContext(leer('public/js/orlant-sta.js') + '\nmodule.exports.api = _staApi;', env);
-  const api = Object.assign({}, env.module.exports.api());
-  api.archivoCarga = async (id) => { const r = await request(app).get(B + '/cargas/' + id + '/archivo').set(H(token)).responseType('blob'); return r.status === 200 ? { nombre: 'base.xlsx', datos: r.body } : null; };
-  const descargas = [];
-  const ventana = {};
-  const ctx = { window: ventana, console, XLSX: Object.assign({}, XLSX, { writeFile: (wb, nombre) => excel.push({ wb, nombre }) }), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {},
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {}, innerWidth: 1200, innerHeight: 800,
-    FileReader: class { readAsArrayBuffer(f) { this.result = f.datos; this.onload({ target: { result: f.datos } }); } },
-    document: { title: 'x', addEventListener: (t, f) => teclas.push(f), removeEventListener() {}, body: { appendChild() {} }, createElement: () => Object.assign(elemento('a'), { click() { descargas.push(this.download); } }) } };
-  vm.runInNewContext(APP + '\nthis.crear = staCrearApp;', ctx);
-  const inst = ctx.crear(raiz, api, () => true, () => {});
-  return { inst, app: ventana.STAapp, $, excel, descargas, llamadas, tw: () => tw, pintadas: () => pintadas, aceptar: () => teclas.pop()({ key: 'Enter' }) };
-}
+// ── La app publicada, completa, con un DOM mínimo (sta-app-dom.js) ──
 const filasExcel = (x) => XLSX.utils.sheet_to_json(x.wb.Sheets[x.wb.SheetNames[0]], { defval: '' });
 const numeros = (x) => filasExcel(x).map((f) => String(f['Numero Autorizacion']));
 const archivoDe = (lista, col) => {
@@ -536,16 +495,4 @@ test('una base anterior a esta función recibe la columna y la tabla sin perder 
     assert.ok(gen.includes(t) && APP.includes(t), t);
     assert.ok(!edwin.includes(t), 'el HTML de Edwin no se toca: ' + t);
   }
-});
-
-test('mensaje de la carga: sin nuevos, un solo retirado y números de dos retiros distintos (cada uno con su archivo y su cuenta)', async () => {
-  const [a, b, c] = ['MSJ-1', 'MSJ-2', 'MSJ-3'];
-  assert.equal(ok(await cargarBase('msj-1.xlsx', [fila(a), fila(b), fila(c)])).mensaje, 'Entraron 3 casos nuevos');
-  const r1 = ok(await retirar({ numeros: [a], archivo: 'msj-retiro-1.xlsx' }));
-  const dia = STA.retiros(db).find((x) => x.id === r1.retiroId).fecha.slice(0, 10).split('-').reverse().join('/');
-  assert.equal(ok(await cargarBase('msj-2.xlsx', [fila(a)])).mensaje,
-    `No entró ningún caso nuevo. 1 no entró porque ya se había retirado de la STA el ${dia} («msj-retiro-1.xlsx»). Esta carga no retiró ningún caso`);
-  ok(await retirar({ numeros: [b, c], archivo: 'msj-retiro-2.xlsx' }));
-  assert.equal(ok(await cargarBase('msj-3.xlsx', [fila(a), fila(b), fila(c), fila(c), fila('MSJ-4')])).mensaje,
-    `Entró 1 caso nuevo. 3 no entraron porque ya se habían retirado de la STA el ${dia} («msj-retiro-1.xlsx»: 1) y el ${dia} («msj-retiro-2.xlsx»: 2). Esta carga no retiró ningún caso`);
 });

@@ -95,6 +95,11 @@ function asegurarTablas(db) {
   const cols = new Set(db.prepare('PRAGMA table_info(sta_cargas)').all().map((c) => c.name));
   if (!cols.has('eliminadaAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaAt TEXT');
   if (!cols.has('eliminadaPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN eliminadaPor TEXT');
+  // Reactivar retirados (pedido de Edwin, 22/12/2026): cuántos reactivó la carga y, si se revirtió, cuántos, cuándo y quién.
+  if (!cols.has('reactivados')) db.exec('ALTER TABLE sta_cargas ADD COLUMN reactivados INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('revertidos')) db.exec('ALTER TABLE sta_cargas ADD COLUMN revertidos INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('revertidosAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN revertidosAt TEXT');
+  if (!cols.has('revertidosPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN revertidosPor TEXT');
   asegurarCambios(db);
   asegurarRetiros(db);
 }
@@ -103,8 +108,11 @@ function asegurarTablas(db) {
 // (disponibles, bandejas, Gestionados, gráficas, tablero del cliente, resúmenes y descargas) con una marca reversible:
 // sta_casos.retiroId apunta al retiro (sta_retiros) que los sacó; NULL = el caso está activo. No se borra nada: el caso
 // conserva sus datos, su asesora y su gestión, y sta_gestiones (solo de agregar) no se toca, solo se oculta. «Devolver»
-// un retiro le quita la marca y el caso vuelve tal como estaba. Una carga nueva no vuelve a meter un número retirado.
+// un retiro le quita la marca y el caso vuelve tal como estaba.
 // Toda consulta de casos activos lleva `retiroId IS NULL` (lo cuida server/tests/sta-retirar-autorizaciones.test.js).
+// Reactivar (pedido de Edwin, 22/12/2026): si una carga trae un número retirado, ese caso vuelve a estar activo con los datos
+// de la carga y con la gestión que ya tenía. sta_reactivaciones guarda, por caso, de qué retiro salió, cómo estaba la fila
+// («antes») y cuál era su última gestión, para poder revertir la carga (revertirReactivados).
 const _conRetiros = new WeakSet();
 function asegurarRetiros(db) {
   if (_conRetiros.has(db)) return;
@@ -128,6 +136,19 @@ function asegurarRetiros(db) {
       createdAt TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_sta_casos_retiro ON sta_casos (retiroId);
+    CREATE TABLE IF NOT EXISTS sta_reactivaciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      cargaId INTEGER NOT NULL,
+      casoId INTEGER NOT NULL,
+      retiroId INTEGER NOT NULL,
+      antes TEXT NOT NULL,
+      ultGestion INTEGER NOT NULL DEFAULT 0,
+      fecha TEXT NOT NULL,
+      revertidaAt TEXT,
+      UNIQUE (cargaId, casoId)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sta_reactivaciones_retiro ON sta_reactivaciones (retiroId);
   `);
   _conRetiros.add(db);
 }
@@ -135,8 +156,8 @@ function asegurarRetiros(db) {
 // Lentitud de Gestión STA (pedido del usuario, 09/12/2026): después de cada acción la app del supervisor volvía a
 // descargar todos los casos (~7 MB de JSON). Ahora el servidor anota en sta_cambios el número de cada caso que cambia
 // (disparadores: valen para cualquier ruta, migración o carga) y /estado?desde=<rev> devuelve solo esos casos.
-//   op: 'i' alta, 'u' cambio, 'd' baja (de sta_casos), 'g' gestión (sta_gestiones: cambia _ng y _ult) y 'r' se devolvió un
-//   retiro (16/12/2026: la lectura siguiente es la completa).
+//   op: 'i' alta, 'u' cambio, 'd' baja (de sta_casos), 'g' gestión (sta_gestiones: cambia _ng y _ult) y 'r' volvieron casos
+//   retirados (16/12/2026 y 22/12/2026: la lectura siguiente es la completa).
 // La tabla no cuenta para datos_version (db.js, TABLAS_STA_SIN_VERSION): como el resto de STA, no vacía la caché de
 // los tableros. Solo guarda números de autorización, nunca datos del caso, y se poda sola: queda con los últimos
 // CAMBIOS_GUARDADOS; quien pida desde antes recibe el estado completo.
@@ -178,6 +199,10 @@ function asegurarCambios(db) {
     END;
   `);
 }
+// Casos retirados que vuelven a estar activos (se devolvió su retiro o una carga los reactivó): conservan su id, así que su
+// lugar no es el final de la lista. Con esta marca la próxima lectura del supervisor es la completa (estadoSupervisorDesde)
+// y el orden queda igual que en una pantalla recién abierta.
+function _marcarCompleta(db) { db.prepare("INSERT INTO sta_cambios (campana, numero, op) VALUES (?, '', 'r')").run(CAMPANA); }
 // Último número de cambio (0 si nunca cambió nada). sqlite_sequence sigue aunque la poda borre filas.
 function revActual(db) {
   const r = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'sta_cambios'").get();
@@ -285,19 +310,35 @@ function filaCaso(r) {
 }
 
 // ── Carga (procesarCarga del HTML, del lado del servidor) ──
-// Pedido del usuario (21/12/2026): los números que no entran por estar retirados se explican con la fecha y el archivo de
-// su retiro («131 retirados» parecía decir que esa carga los había retirado). porRetiro: Map(retiroId → cuántos).
-function _textoRetirados(db, porRetiro) {
-  const total = [...porRetiro.values()].reduce((s, n) => s + n, 0);
-  if (!total) return '';
-  const leer = db.prepare('SELECT fecha, archivo FROM sta_retiros WHERE campana = ? AND id = ?');
-  const de = [...porRetiro].sort((a, b) => a[0] - b[0]).map(([id, n]) => {
-    const r = leer.get(CAMPANA, id);
-    if (!r) return '';
-    return `el ${String(r.fecha).slice(0, 10).split('-').reverse().join('/')} («${r.archivo}»${porRetiro.size > 1 ? ': ' + n : ''})`;
-  }).filter(Boolean);
-  const cuando = de.length > 1 ? de.slice(0, -1).join(', ') + ' y ' + de[de.length - 1] : de.join('');
-  return `. ${total} ${total === 1 ? 'no entró porque ya se había retirado' : 'no entraron porque ya se habían retirado'} de la STA${cuando ? ' ' + cuando : ''}. Esta carga no retiró ningún caso`;
+// Pedido de Edwin (22/12/2026): los días en que se habían retirado los casos que la carga reactivó, «el 16/12» (con el año
+// solo si no es el de hoy); si salieron de varios retiros, cada día una vez: «el 16/12 y el 20/12».
+function _diasDeRetiro(db, ids, hoy) {
+  const leer = db.prepare('SELECT fecha FROM sta_retiros WHERE campana = ? AND id = ?');
+  const dias = [...new Set([...ids].map((id) => leer.get(CAMPANA, id)).filter(Boolean).map((r) => String(r.fecha).slice(0, 10)))].sort()
+    .map((d) => 'el ' + d.slice(8, 10) + '/' + d.slice(5, 7) + (d.slice(0, 4) === hoy.slice(0, 4) ? '' : '/' + d.slice(0, 4)));
+  return dias.length > 1 ? dias.slice(0, -1).join(', ') + ' y ' + dias[dias.length - 1] : dias.join('');
+}
+// Lo que cambia en la fila de un caso al reactivarlo o gestionarlo: se guarda en «antes» y se repone al revertir. Todas las
+// columnas de sta_casos menos id, campana y numero (lo cuida sta-reactivar-retirados-22dic.test.js).
+const COLS_CASO = ['datos', 'cargaId', 'cargaFecha', 'agenteId', 'asignado', 'estado', 'tipi', 'obs', 'fg', 'citas', 'rell', 'prev', 'hist', 'retiroId'];
+// Devuelve la función que reactiva un caso retirado (ex: su fila) con la fila «o» de la carga. Los valores de la carga mandan; una celda vacía o una
+// columna que no trae no borra lo que había. La gestión, su historial y su asesora se conservan; el Estado nuevo sigue la
+// regla de siempre (aplicarEstado). Si estaba pendiente con una asesora que ya no está activa, queda disponible: en la
+// bandeja de una cuenta inactiva nadie lo ve. Esa función dice en qué parte quedó (_parteCaso).
+function _reactivador(db, { cargaId, hoy, por }) {
+  const foto = db.prepare('INSERT INTO sta_reactivaciones (campana, cargaId, casoId, retiroId, antes, ultGestion, fecha) VALUES (?,?,?,?,?,?,?)');
+  const ultima = db.prepare('SELECT COALESCE(MAX(id), 0) n FROM sta_gestiones WHERE campana = ? AND numero = ?');
+  const volver = db.prepare('UPDATE sta_casos SET retiroId = NULL, datos = ?, cargaId = ?, cargaFecha = ?, agenteId = ?, asignado = ? WHERE id = ? AND retiroId IS NOT NULL');
+  const leer = db.prepare('SELECT * FROM sta_casos WHERE id = ? AND retiroId IS NULL');
+  return (ex, o) => {
+    foto.run(CAMPANA, cargaId, ex.id, ex.retiroId, JSON.stringify(Object.fromEntries(COLS_CASO.map((c) => [c, ex[c]]))), ultima.get(CAMPANA, ex.numero).n, hoy);
+    const d = JSON.parse(ex.datos);
+    for (const [k, v] of Object.entries(o)) if (k !== 'Estado' && v !== '') d[k] = v;
+    const sinAsesora = ex.estado === 'pendiente' && ex.agenteId != null && !esAsesorSta(db, ex.agenteId);
+    volver.run(JSON.stringify(d), cargaId, hoy, sinAsesora ? null : ex.agenteId, sinAsesora ? '' : ex.asignado, ex.id);
+    aplicarEstado(db, leer.get(ex.id), o['Estado'], hoy, 'carga', por);
+    return _parteCaso(leer.get(ex.id));
+  };
 }
 // filas: objetos ya leídos por el navegador (claves = columnas del Excel, fechas en «AAAA-MM-DD HH:MM:SS»).
 function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
@@ -315,8 +356,9 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     gz = zlib.gzipSync(Buffer.from(archivoB64, 'base64'));
   }
   const hoy = ahora();
-  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0, retirados: 0 };
-  const porRetiro = new Map();
+  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0,
+    reactivados: 0, reactivadosEn: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 } };
+  const deRetiros = new Set();
   db.transaction(() => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
@@ -326,6 +368,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       .run(CAMPANA, hoy, nombre, gz, por || null, new Date().toISOString()).lastInsertRowid;
     const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
     const insertar = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES (?,?,?,?,?,?)');
+    const reactivar = _reactivador(db, { cargaId, hoy, por });
     const conEstado = cols.includes('Estado');
     const vistos = new Set();
     for (const f of filas) {
@@ -343,8 +386,15 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       if (!k || k.length > 80) { res.sinNum++; continue; }
       o['Numero Autorizacion'] = k;
       const ex = leer.get(CAMPANA, k);
-      // Retirar autorizaciones (16/12/2026): un número retirado no vuelve a entrar ni cambia de Estado.
-      if (ex && ex.retiroId != null) { if (!vistos.has(k)) { res.retirados++; porRetiro.set(ex.retiroId, (porRetiro.get(ex.retiroId) || 0) + 1); } vistos.add(k); continue; }
+      // Pedido de Edwin (22/12/2026): un número retirado que viene en la carga se reactiva (no se crea otro caso). Los
+      // retirados que no vienen siguen retirados. Repetido en el archivo: la primera fila lo reactiva y las demás «ya existían».
+      if (ex && ex.retiroId != null) {
+        res.reactivadosEn[reactivar(ex, o)]++;
+        res.reactivados++;
+        deRetiros.add(ex.retiroId);
+        vistos.add(k);
+        continue;
+      }
       if (ex || vistos.has(k)) {
         res.dup++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
@@ -368,15 +418,19 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       res.nuevos++;
       if (fuera) res.nuevosFuera++;
     }
-    db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ? WHERE id = ?').run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, cargaId);
+    db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ?, reactivados = ? WHERE id = ?')
+      .run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, res.reactivados, cargaId);
+    // Vuelven con su id de antes: como al devolver un retiro, la próxima lectura del supervisor es la completa.
+    if (res.reactivados) _marcarCompleta(db);
     res.cargaId = Number(cargaId);
   })();
+  res.retiradosEl = _diasDeRetiro(db, deRetiros, hoy);
   // La pantalla le pone el punto final.
   res.mensaje = (res.nuevos === 1 ? 'Entró 1 caso nuevo' : res.nuevos ? `Entraron ${res.nuevos} casos nuevos` : 'No entró ningún caso nuevo')
     + (res.dup ? `; ${res.dup} ya existían, ${res.actEst} actualizados` : '')
     + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
     + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
-    + _textoRetirados(db, porRetiro);
+    + (res.reactivados ? `; ${res.reactivados} ${res.reactivados === 1 ? 'reactivado (se había retirado' : 'reactivados (se habían retirado'} ${res.retiradosEl})` : '');
   return res;
 }
 
@@ -523,12 +577,14 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
 function cargas(db) {
   asegurarTablas(db);
   return db.prepare(`SELECT c.id, c.fecha, c.archivo, c.leidas, c.nuevos, c.dup, c.sinNum, c.actEst, c.eliminados, c.cargadoPorNombre, c.eliminadaAt, c.eliminadaPor,
+                            c.reactivados, c.revertidos, c.revertidosAt, c.revertidosPor,
                             (c.archivoGz IS NOT NULL) tieneArchivo, (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL) casosActuales,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NULL) sinAsignar,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NOT NULL AND s.estado = 'pendiente') pendientes,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.estado = 'gestionado') gestionados,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NOT NULL) retirados
-                     FROM sta_cargas c WHERE c.campana = ? ORDER BY c.id DESC`).all(CAMPANA).map((r) => Object.assign(r, { tieneArchivo: !!r.tieneArchivo }));
+                     FROM sta_cargas c WHERE c.campana = ? ORDER BY c.id DESC`).all(CAMPANA)
+    .map((r) => Object.assign(r, { tieneArchivo: !!r.tieneArchivo, porRevertir: r.reactivados && !r.eliminadaAt ? _reactivadosDe(db, r.id).filter(_seRevierte).length : 0 }));
 }
 function archivoDeCarga(db, id) {
   asegurarTablas(db);
@@ -541,24 +597,86 @@ function archivoDeCarga(db, id) {
 // con conservar=true se quedan los gestionados.
 // Pedido 3 de Edwin (23/11/2026): la carga YA NO desaparece del registro: queda «Eliminada» (fecha y
 // quién), con «eliminados» sumados, y sin el Excel original (eliminar la base es quitar sus datos).
+// Reactivar (22/12/2026): los casos que la carga reactivó ya estaban en la STA antes de ella, así que nunca se borran:
+// vuelven a quedar retirados (_volverARetirar), con o sin «conservar», y los que ya tienen una gestión nueva se quedan.
 function borrarCarga(db, id, conservar, por) {
   asegurarTablas(db);
   const cg = db.prepare('SELECT id, eliminadaAt FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(id));
   if (!cg) throw new StaError(404, 'Esa carga no existe');
   if (cg.eliminadaAt) throw new StaError(409, 'Esa carga ya fue eliminada');
-  let n = 0, k = 0;
+  let n = 0, k = 0, rv;
   db.transaction(() => {
+    rv = _volverARetirar(db, cg.id, por);
     // Retirar autorizaciones (16/12/2026): los casos retirados de la carga se quedan (con su marca), para que el retiro
-    // se pueda devolver y para que una carga nueva no los vuelva a meter.
+    // se pueda devolver y para que una carga nueva los pueda reactivar con su gestión.
+    const entraron = 'cargaId = ? AND id NOT IN (SELECT casoId FROM sta_reactivaciones WHERE cargaId = ?)'; // con ella, como nuevos
     if (conservar) {
-      k = db.prepare("SELECT COUNT(*) n FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL AND estado = 'gestionado'").get(cg.id).n;
-      n = db.prepare("DELETE FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL AND estado <> 'gestionado'").run(cg.id).changes;
+      k = db.prepare(`SELECT COUNT(*) n FROM sta_casos WHERE ${entraron} AND retiroId IS NULL AND estado = 'gestionado'`).get(cg.id, cg.id).n;
+      n = db.prepare(`DELETE FROM sta_casos WHERE ${entraron} AND retiroId IS NULL AND estado <> 'gestionado'`).run(cg.id, cg.id).changes;
     } else {
-      n = db.prepare('DELETE FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL').run(cg.id).changes;
+      n = db.prepare(`DELETE FROM sta_casos WHERE ${entraron} AND retiroId IS NULL`).run(cg.id, cg.id).changes;
     }
     db.prepare('UPDATE sta_cargas SET eliminados = eliminados + ?, eliminadaAt = ?, eliminadaPor = ?, archivoGz = NULL WHERE id = ?').run(n, ahora(), String(por || '').slice(0, 120), cg.id);
   })();
-  return { eliminados: n, conservados: k };
+  return { eliminados: n, conservados: k, vuelvenARetirados: rv.revertidos, seQuedan: rv.seQuedan };
+}
+
+// ── Reactivar retirados: revertir (pedido de Edwin, 22/12/2026) ──
+// Los casos que la carga reactivó y que siguen activos con ella. «nueva»: ya los gestionaron después de reactivarlos;
+// «devuelto»: su retiro ya se devolvió completo, así que no hay a dónde regresarlos.
+function _reactivadosDe(db, cargaId) {
+  return db.prepare(`SELECT x.id, x.casoId, s.estado, s.agenteId,
+                            (SELECT COALESCE(MAX(g.id), 0) FROM sta_gestiones g WHERE g.campana = s.campana AND g.numero = s.numero) > x.ultGestion nueva,
+                            (SELECT r.devueltoAt FROM sta_retiros r WHERE r.id = x.retiroId) IS NOT NULL devuelto
+                     FROM sta_reactivaciones x JOIN sta_casos s ON s.id = x.casoId AND s.cargaId = x.cargaId AND s.retiroId IS NULL
+                     WHERE x.cargaId = ? ORDER BY x.casoId`).all(Number(cargaId));
+}
+function _seRevierte(x) { return !x.nueva && !x.devuelto; }
+// Dentro de una transacción: los reactivados de la carga vuelven a su retiro con la fila tal como estaba antes de ella
+// (datos, gestión, asesora, carga). Los que ya tienen una gestión nueva se quedan: ese trabajo no se pierde ni se oculta.
+function _volverARetirar(db, cargaId, por) {
+  const todos = _reactivadosDe(db, cargaId), van = todos.filter(_seRevierte), hoy = ahora();
+  const up = db.prepare(`UPDATE sta_casos SET ${COLS_CASO.map((c) => c + ' = ?').join(', ')} WHERE id = ? AND retiroId IS NULL`);
+  const leer = db.prepare('SELECT antes FROM sta_reactivaciones WHERE id = ?');
+  const marcar = db.prepare('UPDATE sta_reactivaciones SET revertidaAt = ? WHERE id = ?');
+  for (const x of van) {
+    const antes = JSON.parse(leer.get(x.id).antes);
+    up.run(...COLS_CASO.map((c) => antes[c]), x.casoId);
+    marcar.run(hoy, x.id);
+  }
+  if (van.length) {
+    db.prepare('UPDATE sta_cargas SET revertidos = revertidos + ?, revertidosAt = ?, revertidosPor = ? WHERE id = ?')
+      .run(van.length, hoy, String(por || '').slice(0, 120), Number(cargaId));
+  }
+  return { revertidos: van.length, seQuedan: todos.length - van.length };
+}
+// «Revertir» del historial de cargas: vuelve a retirar solo lo que esa carga reactivó. Sus casos nuevos no cambian.
+// dryRun = las mismas cuentas, sin escribir.
+function revertirReactivados(db, { cargaId, por, dryRun }) {
+  asegurarTablas(db);
+  const cg = db.prepare('SELECT id, eliminadaAt FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(cargaId));
+  if (!cg) throw new StaError(404, 'Esa carga no existe');
+  if (cg.eliminadaAt) throw new StaError(409, 'Esa carga ya fue eliminada');
+  const res = { dryRun: !!dryRun, cargaId: cg.id };
+  db.transaction(() => {
+    const todos = _reactivadosDe(db, cg.id), van = todos.filter(_seRevierte);
+    res.aRevertir = van.length;
+    res.conGestionNueva = todos.filter((x) => x.nueva).length;
+    res.retiroDevuelto = todos.filter((x) => !x.nueva && x.devuelto).length;
+    res.enBandeja = van.filter((x) => _parteCaso(x) === 'asignadoPendiente').length;
+    res.totalAntes = _activos(db);
+    res.totalDespues = res.totalAntes - van.length;
+    if (dryRun || !van.length) return;
+    _volverARetirar(db, cg.id, por);
+    res.totalDespues = _activos(db);
+  })();
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  res.mensaje = (dryRun ? 'Revisión (no se cambió nada): ' : '')
+    + plural(res.aRevertir, dryRun ? 'caso volvería a quedar retirado' : 'caso volvió a quedar retirado', dryRun ? 'casos volverían a quedar retirados' : 'casos volvieron a quedar retirados')
+    + (res.conGestionNueva ? '; ' + plural(res.conGestionNueva, 'se queda porque ya tiene', 'se quedan porque ya tienen') + ' una gestión nueva' : '')
+    + (res.retiroDevuelto ? '; ' + plural(res.retiroDevuelto, 'se queda porque su retiro ya se devolvió', 'se quedan porque su retiro ya se devolvió') : '')
+    + `. Casos en la STA: ${res.totalAntes} → ${res.totalDespues}`;
+  return res;
 }
 
 // ── Asignación (filtrar / asignar / aceptarExistentes / devolverSel / pasarSel) ──
@@ -909,20 +1027,19 @@ function devolverRetiro(db, { retiroId, por, dryRun }) {
     res.totalDespues = res.totalAntes + filas.length;
     if (dryRun) return;
     db.prepare('UPDATE sta_casos SET retiroId = NULL WHERE campana = ? AND retiroId = ?').run(CAMPANA, rt.id);
-    // Vuelven con su id de antes: su lugar no es el final de la lista. Con esta marca la próxima lectura del supervisor es
-    // la completa (estadoSupervisorDesde), y el orden queda igual que en una pantalla recién abierta.
-    if (filas.length) db.prepare("INSERT INTO sta_cambios (campana, numero, op) VALUES (?, ?, 'r')").run(CAMPANA, filas[0].numero);
+    if (filas.length) _marcarCompleta(db);
     db.prepare('UPDATE sta_retiros SET devueltoAt = ?, devueltoPor = ?, devueltos = ? WHERE id = ?').run(ahora(), String(por || '').slice(0, 120), filas.length, rt.id);
     res.totalDespues = _activos(db);
   })();
   res.mensaje = (dryRun ? 'Revisión (no se devolvió nada): ' : '') + `${dryRun ? 'volverían' : 'volvieron'} ${res.aDevolver} casos a la STA. Casos en la STA: ${res.totalAntes} → ${res.totalDespues}`;
   return res;
 }
-// Los retiros (del más nuevo al más viejo), con cuántos casos siguen retirados por cada uno.
+// Los retiros (del más nuevo al más viejo), con cuántos casos siguen retirados por cada uno y a cuántos los reactivó una carga.
 function retiros(db) {
   asegurarTablas(db);
   return db.prepare(`SELECT r.id, r.fecha, r.archivo, r.motivo, r.por, r.conservarGestionados, r.pedidos, r.retirados, r.devueltoAt, r.devueltoPor, r.devueltos,
-                            (SELECT COUNT(*) FROM sta_casos s WHERE s.retiroId = r.id) actuales
+                            (SELECT COUNT(*) FROM sta_casos s WHERE s.retiroId = r.id) actuales,
+                            (SELECT COUNT(*) FROM sta_reactivaciones x WHERE x.retiroId = r.id AND x.revertidaAt IS NULL) reactivados
                      FROM sta_retiros r WHERE r.campana = ? ORDER BY r.id DESC`).all(CAMPANA)
     .map((r) => Object.assign(r, { conservarGestionados: !!r.conservarGestionados }));
 }
@@ -937,11 +1054,19 @@ function estaRetirado(db, numero) {
 }
 
 // ── Lecturas ──
+// 22/12/2026: marca (_react) los casos que están activos porque su carga los reactivó: «Eliminar carga» no los borra.
+function _conReactivados(db, casos) {
+  const react = new Set(db.prepare(`SELECT s.numero FROM sta_reactivaciones x
+                                    JOIN sta_casos s ON s.id = x.casoId AND s.cargaId = x.cargaId AND s.retiroId IS NULL
+                                    WHERE x.campana = ?`).all(CAMPANA).map((r) => r.numero));
+  if (react.size) for (const c of casos) if (react.has(c._id)) c._react = true;
+  return casos;
+}
 // Supervisor/administrativos: todo (casos, asesores, cargas y configuración).
 function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
-    casos: conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db)), // + STA18
+    casos: _conReactivados(db, conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db))), // + STA18
     agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
     rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
   };
@@ -966,7 +1091,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
   }
   const ops = new Map();
   for (const c of db.prepare('SELECT numero, op FROM sta_cambios WHERE campana = ? AND seq > ? ORDER BY seq').iterate(CAMPANA, d)) {
-    if (c.op === 'r') return null; // se devolvió un retiro (16/12/2026): el estado completo
+    if (c.op === 'r') return null; // volvieron casos retirados (devueltos o reactivados): el estado completo
     const o = ops.get(c.numero) || { entro: false };
     if (c.op === 'i' || c.op === 'd') o.entro = true;
     ops.set(c.numero, o);
@@ -983,7 +1108,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
   const siguen = new Set(filas.map((r) => r.numero));
   return {
     parcial: true, desde: d, rev, epoca: EPOCA,
-    casos: conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen)),
+    casos: _conReactivados(db, conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen))),
     borrados: lista.filter((n) => !siguen.has(n)),
     mover: filas.filter((r) => ops.get(r.numero).entro).map((r) => r.numero),
     agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
@@ -1088,4 +1213,5 @@ module.exports = {
   ESTADOS_GESTION, esGestionable, actualizarEstados, cargarHistorico,
   estadoSupervisorDesde, revActual, CAMBIOS_GUARDADOS, MAX_PARCIAL, EPOCA, // 09/12/2026: lectura parcial del supervisor
   retirar, devolverRetiro, retiros, numerosRetirados, estaRetirado, // 16/12/2026: retirar autorizaciones
+  revertirReactivados, COLS_CASO, // 22/12/2026: una carga reactiva los retirados que trae
 };
