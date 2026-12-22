@@ -58,6 +58,9 @@ module.exports = function comun(nombre) {
     return { js, nuevas };
   }
 
+  // Los porcentajes, con coma decimal como los demás números (fmt): en el HTML unos salían «55.3 %» y otros «55,3 %».
+  const porcentajes = (js) => js.replace(/\$\{(pct\([^{}]*\)|p)\} %/g, (t, v) => '${fmt(' + v + ')} %');
+
   // Lo que ya nadie llama se quita solo, pero la lista queda escrita: un cambio del HTML no quita algo sin avisar.
   function quitarSinUso(js, markup, esperadas, deLaVentana) {
     const sobran = [];
@@ -108,5 +111,5 @@ module.exports = function comun(nombre) {
     if (sinToken.length) falla('variables sin definir: ' + sinToken.join(', '));
   }
 
-  return { falla, una, todas, entre, icono, trozo, funciones, ponerPropias, quitarSinUso, manejadores, revisar };
+  return { falla, una, todas, entre, icono, trozo, funciones, ponerPropias, porcentajes, quitarSinUso, manejadores, revisar };
 };

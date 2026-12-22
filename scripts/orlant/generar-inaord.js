@@ -19,7 +19,7 @@ const origen = process.argv[2] || path.join(process.env.USERPROFILE || process.e
 const html = fs.readFileSync(origen, 'utf8').replace(/\r\n/g, '\n');
 const nuestro = fs.readFileSync(path.join(__dirname, 'inaord-funciones.js'), 'utf8').replace(/\r\n/g, '\n');
 
-const { falla, una, todas, entre, icono, trozo, funciones: deEdwin, ponerPropias, quitarSinUso, manejadores, revisar } = require('./generador-comun')('generar-inaord');
+const { falla, una, todas, entre, icono, trozo, funciones: deEdwin, ponerPropias, porcentajes, quitarSinUso, manejadores, revisar } = require('./generador-comun')('generar-inaord');
 
 // ── Pantallas ─────────────────────────────────────────────────────────
 let markup = entre(html, '<!-- ================= AGENTE ================= -->', '<!-- ================= GESTIÓN CORREO ================= -->');
@@ -219,7 +219,7 @@ L("<tr class=\"exrow\" style=\"cursor:pointer\" onclick=\"document.getElementByI
   "<tr class=\"exrow\" onclick=\"verFilaExamen(${i})\"><td class=\"nw\">${esc(o.cod)}</td><td><button type=\"button\" class=\"enl\" id=\"exb${i}\" aria-expanded=\"false\" aria-controls=\"exd${i}\">${esc(o.ex)}</button></td>");
 
 // 11) Lo que ya nadie llama
-js = quitarSinUso(js, markup, ['estadoTxt', 'limpiarMs', 'nice'], ['iniciar', 'alMostrar', 'silenciar', 'apagar']);
+js = quitarSinUso(porcentajes(js), markup, ['estadoTxt', 'limpiarMs', 'nice'], ['iniciar', 'alMostrar', 'silenciar', 'apagar']);
 js = js.replace(/\/\* =+\n\s+(.+?)\n=+ \*\//g, '/* ---------- $1 ---------- */').replace(/\n{3,}/g, '\n\n').trim();
 
 // 12) Manejadores y revisiones

@@ -18,7 +18,7 @@ const repo = process.argv[3] || path.join(__dirname, '..', '..');
 const origen = process.argv[2] || path.join(process.env.USERPROFILE || process.env.HOME || '', 'Downloads', 'Gestion_Inasistencia_y_Ordenamiento3P (1).html');
 const html = fs.readFileSync(origen, 'utf8').replace(/\r\n/g, '\n');
 const nuestro = fs.readFileSync(path.join(__dirname, 'correo-funciones.js'), 'utf8').replace(/\r\n/g, '\n');
-const { falla, una, todas, entre, trozo, funciones, ponerPropias, quitarSinUso, manejadores, revisar } = require('./generador-comun')('generar-correo');
+const { falla, una, todas, entre, trozo, funciones, ponerPropias, porcentajes, quitarSinUso, manejadores, revisar } = require('./generador-comun')('generar-correo');
 
 // ── Listas ── las del servidor son las del HTML, menos el valor que era el nombre de una persona (nunca se imprime cuál).
 {
@@ -49,6 +49,9 @@ M('<p class="nota" id="coMiLineaN" style="color:var(--muted);font-size:12px;marg
 M('<p class="muted" id="coMisRegN" style="margin:-6px 0 10px;font-size:12px">Últimos 50. Puedes eliminar los de hoy si te equivocaste.', '<p class="nota" id="coMisRegN">');
 M('<p class="muted" id="coRegInfo" style="margin:-6px 0 10px;font-size:12px">', '<p class="nota" id="coRegInfo">');
 M(entre(markup, '          <span style="flex:1"></span>\n          <button class="btn peligro hidden" id="coBtnEj"', '        </div>\n        <div class="kpis" id="coGKpis">'), '');
+// Registros: los mismos filtros que las demás pantallas; en el celular, las fechas y los campos van de a dos.
+M(`<div class="card fila" style="padding:12px 16px">\n          <div class="f" style="min-width:230px">Mes<div id="coRMesBox">`, `<div class="card fila filtros-gr" style="padding:12px 16px">\n          <div class="f" style="min-width:230px">Mes<div id="coRMesBox">`);
+M('<label class="f">Desde<', '<label class="f co-medio">Desde<'); M('<label class="f">Hasta<', '<label class="f co-medio">Hasta<');
 M('<button class="act" data-g="d" onclick="coGran(\'d\')">', '<button class="act" data-g="d" aria-pressed="true" onclick="coGran(\'d\')">');
 M('<button data-g="s"', '<button data-g="s" aria-pressed="false"'); M('<button data-g="m"', '<button data-g="m" aria-pressed="false"');
 markup = `<div class="ina-app">
@@ -107,12 +110,13 @@ L("<button class=\"btn sm peligro\" style=\"margin-top:6px\" onclick=\"coBorrarR
 L("<td><button class=\"btn sm peligro\" onclick=\"coBorrarReg('${r.id}')\">Eliminar</button></td>", "<td><button class=\"btn sm peligro\" aria-label=\"Eliminar el registro del ${verFecha(r.fecha)} a las ${r.fecha.slice(11,16)}\" onclick=\"coBorrarReg('${r.id}')\">Eliminar</button></td>");
 L('<th>Observación</th><th></th></tr>', '<th>Observación</th><th><span class="sr">Acciones</span></th></tr>');
 L('<div class="tw" style="max-height:260px">', '<div class="tw co-top">');
+L("<th>${esc(tit.replace('Correos por ',''))}</th>", "<th>${esc(tit.replace('Correos por ','').replace(/^./,x=>x.toUpperCase()))}</th>");
 // «1 registro», no «1 registros»
 L("`${fmt(l.length)} registros`;", "`${fmt(l.length)} ${l.length===1?'registro':'registros'}`;");
 // Excel: SheetJS se carga solo cuando hace falta.
 L("function coExportar(){ const l=coFiltrados(); if(!l.length) return toast('No hay registros para exportar');", "async function coExportar(){ const l=coFiltrados(); if(!l.length) return toast('No hay registros para exportar');\n  try{ await API.excel(); }catch(e){ return toast(e.message); }");
 js = js.split('document.querySelectorAll(').join('ROOT.querySelectorAll(').split('document.querySelector(').join('ROOT.querySelector(');
-js = quitarSinUso(js, markup, [], ['iniciar', 'alMostrar', 'apagar']);
+js = quitarSinUso(porcentajes(js), markup, [], ['iniciar', 'alMostrar', 'apagar']);
 js = js.replace(/\n{3,}/g, '\n\n').trim();
 
 const nombres = [...funciones('\n' + js)];

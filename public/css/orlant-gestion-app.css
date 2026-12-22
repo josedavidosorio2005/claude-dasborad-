@@ -242,7 +242,13 @@ td.nw,td .btn{white-space:nowrap}
   input[type=checkbox]{width:24px;height:24px}
   .kpis,.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .filtros-gr>.f{flex:1 1 100%}
+  .filtros-gr>.co-medio,#coFCampos>.f{flex:1 1 calc(50% - 6px)}
+  #coFCampos{width:100%}
   .inp.co-filtro{max-width:100%}
+  .sec-h{flex-wrap:wrap}
+  .co-campo-b .btn{min-width:44px}
+  .sec-h .seg{flex:1 1 100%}
+  .sec-h .seg button{flex:1;padding:6px 8px}
   .dona .leyenda>button{align-items:center;min-height:44px}
   .modal-bg{padding:10px}
   .modal .bd{padding:14px}

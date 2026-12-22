@@ -763,7 +763,7 @@ function hbarSVG(id,rows,series,{pct100=false,maxLabel=26,maxFijo=0,lbMax=260}={
     g+=`<rect x="${LB}" y="${y}" width="${iw}" height="${bh}" rx="4" fill="var(--g-carril)"/>`;
     const segs=r.vals.map((v,k)=>({v,k})).filter(s=>s.v>0);
     segs.forEach((s,j)=>{ const w=pct100? (t? s.v/t*iw:0) : s.v/max*iw; const ult=j===segs.length-1, ww=Math.max(w-(ult?0:2),1);
-      const tip=`<b>${esc(r.label)}</b><br><span style="color:${series[s.k].color}">●</span> ${esc(series[s.k].nombre)}: <b>${fmt(s.v)}</b> (${pct(s.v,t)} %)`;
+      const tip=`<b>${esc(r.label)}</b><br><span style="color:${series[s.k].color}">●</span> ${esc(series[s.k].nombre)}: <b>${fmt(s.v)}</b> (${fmt(pct(s.v,t))} %)`;
       const d=ult?barraH(x,y,ww,bh,4):`M${x},${y}h${ww}v${bh}h${-ww}Z`;
       g+=`<path d="${d}" fill="${series[s.k].color}" data-tip="${esc(tip)}"/>`; x+=w; });
     const ex=pct100? W-R+8 : x+8;
@@ -776,13 +776,13 @@ function hbarSVG(id,rows,series,{pct100=false,maxLabel=26,maxFijo=0,lbMax=260}={
 function donaSVG(items,total,centro,clic=false){
   const dk=it=> clic&&it.nombre!=='Otros' ? ` data-k="${esc(it.nombre)}" style="cursor:pointer"` : '';
   const R=88,r=56,cx=100,cy=100; let a0=-Math.PI/2, segs='';
-  items.forEach(it=>{ const a1=a0+it.n/total*Math.PI*2, tip=`<b>${esc(it.nombre)}</b><br>${fmt(it.n)} · ${pct(it.n,total)} %`;
+  items.forEach(it=>{ const a1=a0+it.n/total*Math.PI*2, tip=`<b>${esc(it.nombre)}</b><br>${fmt(it.n)} · ${fmt(pct(it.n,total))} %`;
     if(items.length===1) segs+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${it.color}" stroke-width="${R-r}" data-tip="${esc(tip+(clic?'<br><i>Clic para ver '+T.losExs+'</i>':''))}"${dk(it)}/>`;
     else { const lg=a1-a0>Math.PI?1:0, P=(rad,a)=>`${cx+rad*Math.cos(a)},${cy+rad*Math.sin(a)}`;
       segs+=`<path d="M${P(R,a0)} A${R},${R} 0 ${lg} 1 ${P(R,a1)} L${P(r,a1)} A${r},${r} 0 ${lg} 0 ${P(r,a0)}Z" fill="${it.color}" stroke="${C_SUP}" stroke-width="2" data-tip="${esc(tip+(clic?'<br><i>Clic para ver '+T.losExs+'</i>':''))}"${dk(it)}/>`; }
     a0=a1; });
   return `<div class="dona"><svg width="200" height="200" viewBox="0 0 200 200">${segs}<text x="${cx}" y="${cy+2}" text-anchor="middle" class="dona-n">${fmt(total)}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" class="dona-t">${centro}</text></svg>
-    <div class="leyenda">${items.map(it=>`<${clic&&it.nombre!=='Otros'?'button type="button"':'div'} data-tip="${esc(`<b>${esc(it.nombre)}</b><br>${fmt(it.n)} · ${pct(it.n,total)} %`+(clic?'<br><i>Clic para ver '+T.losExs+'</i>':''))}"${dk(it)}><span><i style="background:${it.color}"></i>${esc(corta(it.nombre,34))}</span><span><b>${fmt(it.n)}</b> <span class="muted">${pct(it.n,total)} %</span></span></${clic&&it.nombre!=='Otros'?'button':'div'}>`).join('')}</div></div>`;
+    <div class="leyenda">${items.map(it=>`<${clic&&it.nombre!=='Otros'?'button type="button"':'div'} data-tip="${esc(`<b>${esc(it.nombre)}</b><br>${fmt(it.n)} · ${fmt(pct(it.n,total))} %`+(clic?'<br><i>Clic para ver '+T.losExs+'</i>':''))}"${dk(it)}><span><i style="background:${it.color}"></i>${esc(corta(it.nombre,34))}</span><span><b>${fmt(it.n)}</b> <span class="muted">${fmt(pct(it.n,total))} %</span></span></${clic&&it.nombre!=='Otros'?'button':'div'}>`).join('')}</div></div>`;
 }
 function agrupar(lista,fn,max=7){ const m=new Map(); lista.forEach(c=>{ const k=fn(c)||'(vacío)'; m.set(k,(m.get(k)||0)+1); });
   let a=[...m.entries()].sort((x,y)=>y[1]-x[1]); if(a.length>max+1){ const r=a.slice(max).reduce((s,x)=>s+x[1],0); a=a.slice(0,max).concat([['Otros',r]]); } return a; }
@@ -838,7 +838,7 @@ function verExamenesTipi(tipi){
     <div class="bd">
       <p class="muted" style="margin-top:0;font-size:12px">Según los filtros aplicados en Gráficas. Da clic en ${T.unEx} para ver los pacientes.</p>
       <div class="tw" style="max-height:none"><table><thead><tr><th>Código</th><th>${T.Ex}</th><th>Gestiones</th><th>%</th>${conAg?'<th>Agendas</th>':''}</tr></thead><tbody>
-      ${filas.map((o,i)=>`<tr class="exrow" data-onclick="IOapp.verFilaExamen(${i})"><td class="nw">${esc(o.cod)}</td><td><button type="button" class="enl" id="exb${i}" aria-expanded="false" aria-controls="exd${i}">${esc(o.ex)}</button></td><td><b>${fmt(o.n)}</b></td><td>${pct(o.n,l.length)} %</td>${conAg?`<td>${fmt(o.a)}</td>`:''}</tr>
+      ${filas.map((o,i)=>`<tr class="exrow" data-onclick="IOapp.verFilaExamen(${i})"><td class="nw">${esc(o.cod)}</td><td><button type="button" class="enl" id="exb${i}" aria-expanded="false" aria-controls="exd${i}">${esc(o.ex)}</button></td><td><b>${fmt(o.n)}</b></td><td>${fmt(pct(o.n,l.length))} %</td>${conAg?`<td>${fmt(o.a)}</td>`:''}</tr>
         <tr id="exd${i}" class="hidden"><td></td><td colspan="${conAg?4:3}"><table class="sub-t"><thead><tr><th>Fecha gestión</th><th>Paciente</th><th>Documento</th><th>${T.fechaCita}</th><th>Asesor</th>${conAg?'<th>Agendas</th>':''}</tr></thead><tbody>
           ${o.pac.sort((a,b)=>b._fg.localeCompare(a._fg)).map(c=>`<tr><td class="nw">${verFecha(c._fg,true)}</td><td>${esc(paciente(c))}</td><td class="nw">${esc(c.PACIDE)}</td><td class="nw">${verFecha(c.FECHA_CITA)}</td><td>${esc(nombreAgente(c._agente))}</td>${conAg?`<td>${c._citas||0}</td>`:''}</tr>`).join('')}
         </tbody></table></td></tr>`).join('')}
@@ -874,13 +874,13 @@ function pintarGraficas(){
   // 1. Agendas por asesor
   if(!ases.length) $('grAgAs').innerHTML=vacioG('No hay asesores.');
   else { const rows=ases.map(a=>{ const o=dat(a.id); return {label:a.nombre,vals:[o.citas],etq:`${fmt(o.citas)} agenda${o.citas===1?'':'s'}`,
-      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(o.citas)}</b><br>${T.Casos} gestionad${T.ga}s: ${fmt(o.g)}<br>Efectividad: ${pct(o.citas,o.g)} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
+      tip:`<b>${esc(a.nombre)}</b><br>Agendas: <b>${fmt(o.citas)}</b><br>${T.Casos} gestionad${T.ga}s: ${fmt(o.g)}<br>Efectividad: ${fmt(pct(o.citas,o.g))} %`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
     $('grAgAs').innerHTML=hbarSVG('grAgAs',rows,[{nombre:'Agendas',color:G_AG}]); }
 
   // Agendas por examen
   { const m=new Map(); gs.forEach(c=>{ const k=String(c.NOMBRE_EXAMEN||'')||'(vacío)'; const o=m.get(k)||{a:0,g:0,cod:c.CODIGO_EXAMEN}; o.a+=(c._citas||0); o.g++; m.set(k,o); });
     const rows=[...m.entries()].filter(([,o])=>o.a>0).sort((x,y)=>y[1].a-x[1].a).map(([k,o])=>({label:k,vals:[o.a],etq:`${fmt(o.a)} agenda${o.a===1?'':'s'}`,
-      tip:`<b>${esc(k)}</b><br>Código: ${esc(o.cod)}<br>Agendas: <b>${fmt(o.a)}</b><br>${T.Casos} gestionad${T.ga}s: ${fmt(o.g)}<br>Efectividad: ${pct(o.a,o.g)} %`}));
+      tip:`<b>${esc(k)}</b><br>Código: ${esc(o.cod)}<br>Agendas: <b>${fmt(o.a)}</b><br>${T.Casos} gestionad${T.ga}s: ${fmt(o.g)}<br>Efectividad: ${fmt(pct(o.a,o.g))} %`}));
     $('grAgEx').innerHTML = rows.length ? hbarSVG('grAgEx',rows,[{nombre:'Agendas',color:G_AG}],{maxLabel:70,lbMax:470}) : vacioG('Aún no hay agendas para estos filtros.'); }
   const asesCon=ases.filter(a=>dat(a.id).g>0);
   if(!gs.length){ ['grDona','grEfec','grDia'].forEach(id=>$(id).innerHTML=vacioG()); }
@@ -890,7 +890,7 @@ function pintarGraficas(){
     GS_ACTUAL=gs;
     $('grDona').innerHTML=donaSVG(cnt.map(([t,n])=>({nombre:t,n,color:t==='Otros'?OTRO:colTipi(t)})),gs.length,'gestiones',true)+'<p class="muted" style="font-size:12px;margin:8px 0 0">Da clic en una codificación para ver de qué '+T.exs+' son.</p>';
     // 4. Efectividad
-    const rowsE=asesCon.map(a=>{ const o=dat(a.id), p=pct(o.citas,o.g); return {label:a.nombre,vals:[p],etq:`${p} %`,tip:`<b>${esc(a.nombre)}</b><br>${fmt(o.citas)} agendas ÷ ${fmt(o.g)} gestionados<br>Efectividad: <b>${p} %</b>`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
+    const rowsE=asesCon.map(a=>{ const o=dat(a.id), p=pct(o.citas,o.g); return {label:a.nombre,vals:[p],etq:`${fmt(p)} %`,tip:`<b>${esc(a.nombre)}</b><br>${fmt(o.citas)} agendas ÷ ${fmt(o.g)} gestionados<br>Efectividad: <b>${fmt(p)} %</b>`}; }).sort((x,y)=>y.vals[0]-x.vals[0]);
     $('grEfec').innerHTML=hbarSVG('grEfec',rowsE,[{nombre:'Efectividad',color:G_AG}],{maxFijo:Math.max(100,...rowsE.map(r=>r.vals[0]))});
     // 5. Por día
     const fechas=gs.map(c=>c._fg.slice(0,10)).sort();
@@ -913,7 +913,7 @@ function pintarGraficas(){
   const filasPor=(campo,max)=>{ const m=new Map(); U.forEach(c=>{ const k=String(c[campo]??'')||'(vacío)'; if(!m.has(k)) m.set(k,SER.map(()=>0)); m.get(k)[parte(c)]++; });
     let a=[...m.entries()].sort((x,y)=>y[1].reduce((s,v)=>s+v,0)-x[1].reduce((s,v)=>s+v,0));
     if(max && a.length>max) a=a.slice(0,max);
-    return a.map(([k,v])=>{ const t=v.reduce((s,x)=>s+x,0); return {label:k,vals:v,tip:`<b>${esc(k)}</b><br>Total: ${fmt(t)}<br>`+SER.map((s,i)=>v[i]?`<span style="color:${s.color}">●</span> ${s.nombre}: ${fmt(v[i])} (${pct(v[i],t)} %)`:'').filter(Boolean).join('<br>')}; }); };
+    return a.map(([k,v])=>{ const t=v.reduce((s,x)=>s+x,0); return {label:k,vals:v,tip:`<b>${esc(k)}</b><br>Total: ${fmt(t)}<br>`+SER.map((s,i)=>v[i]?`<span style="color:${s.color}">●</span> ${s.nombre}: ${fmt(v[i])} (${fmt(pct(v[i],t))} %)`:'').filter(Boolean).join('<br>')}; }); };
   $('grEnt2').innerHTML=hbarSVG('grEnt2',filasPor('NOMBRE_ENTIDAD',15),SER,{maxLabel:26})+leyenda(SER);
   const espG=agrupar(U,c=>String(c.ESPNOM||'').trim(),7);
   $('grServ2').innerHTML=donaSVG(espG.map(([t,n],i)=>({nombre:t,n,color:t==='Otros'?OTRO:PAL[i%8]})),U.length,'registros');
