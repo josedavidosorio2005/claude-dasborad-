@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.397.0 — 22/12/2026
+
+- **ORLANT, gestión de Ordenamiento 3P** (pedido de Edwin, con su diseño): ya funciona la tercera subpestaña de «STA, Inasistencia y Ordenamiento 3P». Se
+  usa igual que Inasistencia: cargar la base, habilitar asesoras, asignar, codificar, gráficas y gestionados.
+- Tiene su propia base, sus propias asesoras y sus propias tipificaciones. Codificar una orden no mueve las inasistencias del mismo paciente.
+- En esa base, «APELLIDO1» y «APELLIDO2» son del médico, y «APELLIDO_1» y «APELLIDO_2» del paciente: cada uno sale en su lugar.
+- Una orden con el mismo documento, la misma fecha de ordenamiento y el mismo código entra una sola vez. Como la base no trae teléfonos, la pantalla
+  tampoco los muestra. Hay una gráfica por diagnóstico.
+- La base arranca vacía y el cliente todavía no ve nada: su vista, solo con totales, viene después.
+
 ## 1.396.0 — 22/12/2026
 
 - **ORLANT, gestión de Inasistencias** (pedido de Edwin, con su diseño): la ventana «Gestión STA» ahora se llama «STA, Inasistencia y Ordenamiento 3P»

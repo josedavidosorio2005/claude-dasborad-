@@ -11,9 +11,7 @@ var INAORD_NOMBRES = { ina: 'Inasistencia', ord: 'Ordenamiento 3P' };
 var _io = { quien: null, acceso: null, apps: {}, tab: 'sta', pedido: 0, vigilaSta: false, titulo: typeof document === 'undefined' ? '' : document.title };
 
 function inaordPestanas(acceso) {
-  if (!acceso) return ['sta'];
-  if (acceso.rol === 'supervisor') return ['sta', 'ina', 'ord'];
-  return ['sta'].concat(['ina', 'ord'].filter(function (m) { return acceso.modulos.indexOf(m) !== -1; }));
+  return ['sta'].concat(['ina', 'ord'].filter(function (m) { return !!acceso && acceso.modulos.indexOf(m) !== -1; }));
 }
 
 function _ioApi(mod, sinAcceso) {
@@ -118,12 +116,7 @@ async function inaordMostrar(t) {
   _io.tab = t;
   _ioPintarBarra();
   if (cambia) document.getElementById('sta-modal').scrollTop = 0;
-  if (_io.tab === 'sta') return;
-  if (_io.acceso.modulos.indexOf(t) === -1) {
-    document.getElementById(t + '-host').innerHTML = '<p class="io-nota" role="status">' + INAORD_NOMBRES[t] + ' todavía no está disponible.</p>';
-    return;
-  }
-  await _ioAbrirApp(t);
+  if (_io.tab !== 'sta') await _ioAbrirApp(_io.tab);
 }
 
 // ── Enganches de la ventana (orlant-sta.js) y de la sesión (session.js y ver-como.js) ──
