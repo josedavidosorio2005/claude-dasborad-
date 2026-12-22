@@ -424,6 +424,7 @@ function createApp() {
   api.use(require('./routes/orlant-sta')); // Fase STA: «Gestión STA» de ORLANT
   api.use(require('./routes/orlant-inaord')); // 22/12/2026: Inasistencia y Ordenamiento 3P de ORLANT, en la ventana de la STA
   api.use(require('./routes/orlant-correo')); // 22/12/2026: «Gestión correo» de ORLANT
+  api.use(require('./routes/orlant-totales')); // 22/12/2026: solo los totales de esos tres módulos, para el cliente de ORLANT
   api.use(require('./routes/orlant-equidad')); // Equidad profesionales de ORLANT (pedido de Edwin, 24/11)
   api.use(require('./routes/orlant-tablero')); // Fase N1: tablero nuevo de ORLANT (solo ADMIN)
   api.use(require('./routes/orlant-nuevo')); // ORLANT nuevo (10/12/2026): el tablero de Edwin con nuestro diseño

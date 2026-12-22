@@ -3,11 +3,12 @@
    logo y la paleta: solo tokens de styles.css / paleta.css (docs/sistema-de-diseno.md), sin colores nuevos. Su verde
    de botones y de lo activo = nuestro acento (--acento); sus series = --serie-N (las pone orlant-nuevo.js); el
    semáforo (--c-success / --c-warning / --c-danger) solo para estados, siempre con texto. */
-#on-overlay{display:none;position:fixed;inset:0;z-index:calc(var(--z-panel) + 1);background:var(--c-bg);
-  --on-sobre-acento:var(--btn-primario-fg);
+#on-overlay{display:none;position:fixed;inset:0;z-index:calc(var(--z-panel) + 1);background:var(--c-bg);}
+/* .on-totales (orlant-totales.js) también se ve en el ORLANT de siempre, fuera de este tablero: lleva sus mismas variables y su letra. */
+#on-overlay,.on-totales{--on-sobre-acento:var(--btn-primario-fg);
   --on-sombra:0 4px 14px rgba(var(--shadow-rgb),.08);
   --on-sombra-menu:0 18px 40px rgba(var(--shadow-rgb),.18);}
-:root[data-theme="dark"] #on-overlay{--on-sobre-acento:var(--c-bg);--on-sombra:0 8px 24px rgba(var(--shadow-rgb),.25);--on-sombra-menu:0 18px 40px rgba(var(--shadow-rgb),.5);}
+:root[data-theme="dark"] :is(#on-overlay,.on-totales){--on-sobre-acento:var(--c-bg);--on-sombra:0 8px 24px rgba(var(--shadow-rgb),.25);--on-sombra-menu:0 18px 40px rgba(var(--shadow-rgb),.5);}
 #on-overlay.show{display:block;}
 #on-modal{height:100dvh;overflow-y:auto;background:var(--c-bg);}
 /* La cabecera queda encima de los filtros (z-index 5, para que su menú tape las tarjetas) al bajar. */
@@ -42,8 +43,8 @@
 }
 
 /* La letra del HTML y su menú lateral (Tráfico Inbound, Agendas) */
-#on-host{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;color:var(--c-text);}
-#on-host button,#on-host input,#on-host select,#on-host summary{font-family:inherit;}
+#on-host,.on-totales{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;color:var(--c-text);}
+:is(#on-host,.on-totales) :is(button,input,select,summary){font-family:inherit;}
 .on-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100dvh - var(--on-cab,76px));}
 .on-nav{background:var(--c-surface);border-right:1px solid var(--c-border);}
 /* 14/12 (Edwin): el botón de plegar y la lista van juntos, pegados bajo el encabezado (antes el sticky era de la lista). */
@@ -349,6 +350,27 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-hb-bar.on-hb-partes i{border-radius:0;}
 @media (max-width:700px){.on-mot-row.on-sta-cod{grid-template-columns:12px minmax(0,1fr) 46px 50px 14px;}}
 .on-si-menu{margin-top:16px;}
+/* Totales de Inasistencia, Ordenamiento 3P y Gestión correo para el cliente (22/12/2026, orlant-totales.js): las piezas de la STA, con
+   letra de 12 px o más y botones de 44 px en tableta y teléfono. */
+.on-totales :is(.on-campo>span,.on-cardh>small,.on-kpi-hint,.on-hb-sub){font-size:12px;}
+.on-totales .on-campo>span{letter-spacing:.8px;}
+.on-totales .on-tot-cuerpo:focus{outline:none;} /* solo recibe el foco cuando el botón que se pulsó ya no está */
+.on-tot-cuerpo{transition:opacity .15s;}
+.on-totales[aria-busy="true"] .on-tot-cuerpo:not(:has(>.loading-state)){opacity:.55;}
+@media (min-width:701px){.on-totales .on-kpis:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr));}} /* correos de un solo mes: sin «Promedio por mes» */
+.on-filtros--tot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;}
+.on-filtros.on-filtros--tot .on-campo{flex:initial;}
+@media (max-width:1200px){.on-filtros--tot{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px){.on-filtros--tot{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:768px){
+  .on-totales :is(.on-campo select,.on-campo input,.on-limpiar,.on-seg button){height:44px;}
+  .on-totales button.on-sta-cod{min-height:44px;}
+  .on-tot-barra button{height:44px;}
+}
+/* La misma barra en el ORLANT de siempre: la elegida conserva su texto claro también con el puntero encima. */
+.gd-sta-subs .gd-subtab-btn.on:is(:hover,:focus-visible){color:var(--c-on-brand);border-color:var(--c-brand);}
+@media (max-width:600px){.on-tot-barra button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:13px;}}
+@media (min-width:901px){.on-nav-larga .on-nav-btn{align-items:flex-start;line-height:1.3;white-space:normal;}}
 .on-si-torta{display:flex;flex-direction:column;align-items:center;gap:12px;}
 .on-si-torta .on-sv{max-width:270px;}
 .on-si-partes{display:flex;flex-direction:column;gap:4px;width:100%;max-width:440px;}
@@ -522,6 +544,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-nav-btn{height:100%;justify-content:flex-start;gap:5px;padding:6px 8px;font-size:12.5px;line-height:1.15;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;}
   .on-nav-btn>span:last-child{min-width:0;}
   .on-nav-ico{width:18px;font-size:15px;}
+  .on-nav-larga{grid-column:1 / -1;}
   .on-main{padding:12px 8px 28px;}
   .on-card,.on-ina-grid>.on-card{padding:16px 14px;}
   .on-card2{padding:14px 12px;}

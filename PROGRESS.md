@@ -8,16 +8,18 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.398.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.399.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
-- **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.398.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
+- **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
   (`scripts/orlant/generar-inaord.js`; el HTML vive fuera del repo) y habla con `/api/orlant/gestion` (`server/orlant-inaord.js`, tablas `inaord_*`).
-  El supervisor y el administrador cargan, asignan y configuran; la asesora entra solo si la habilitan, y ve lo suyo; el cliente recibe 403 hasta tener
-  su vista de totales. **Hecho:** los dos, sin datos y cada uno con su base (`MODULOS`). La STA no cambia.
+  El supervisor y el administrador cargan, asignan y configuran; la asesora entra solo si la habilitan, y ve lo suyo; el cliente recibe 403 en la
+  gestión. **Hecho:** los dos, sin datos y cada uno con su base (`MODULOS`). La STA no cambia.
   **Gestión correo** tiene tarjeta y ventana propias (`public/js/orlant-correo.js`, `/api/orlant/correo`, `server/orlant-correo.js`, tablas `correo_*`), del
-  mismo HTML (`scripts/orlant/generar-correo.js`): la asesora activada registra correos y ve los suyos; el supervisor arma los campos y ve todo. **Falta:** la
-  vista del cliente, solo con totales (`CORREO.totales` ya los calcula).
+  mismo HTML (`scripts/orlant/generar-correo.js`): la asesora activada registra correos y ve los suyos; el supervisor arma los campos y ve todo.
+  **Vista del cliente (v1.399.0), solo totales:** `/api/orlant/totales` (`server/routes/orlant-totales.js`) y `public/js/orlant-totales.js`. Inasistencia y 3P son
+  subpestañas de la STA en los dos tableros; Gestión correo, una sección del ORLANT nuevo. Cada una sale cuando su módulo tiene datos.
+- **Revisión visual de tableros (22/12):** Clínica Aurora revisada, 11 fallos sin corregir; espera el OK del usuario (`docs/revision-visual-tableros.md`).
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
   y su asesora, y «Revertir» las deja como estaban (tabla `sta_reactivaciones`). Prueba: `sta-reactivar-retirados-22dic.test.js`.
 - **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del

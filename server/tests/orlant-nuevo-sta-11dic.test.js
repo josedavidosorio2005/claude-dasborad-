@@ -42,7 +42,7 @@ test('la sección STA va después de Calidad (y antes de Equidad) y solo se mues
   assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,sta');
   assert.equal(keys(false), 'inbound,servicio,outbound,agendas,calidad', 'sin casos o con 403');
   assert.equal(keys(null), 'inbound,servicio,outbound,agendas,calidad', 'mientras no responde');
-  assert.match(JS, /if \(_on\.seccion === 'sta' && !staHay\) _on\.seccion = 'inbound';/);
+  assert.match(JS, /_on\.sta\.hay = staHay; _onTrasHay\('sta'\);/); // si estaba abierta y ya no hay, vuelve a Tráfico Inbound (orlant-nuevo-cache-15dic)
 });
 
 test('usa las rutas de STA de siempre (vista cliente, solo lectura) y no toca Gestión STA', () => {

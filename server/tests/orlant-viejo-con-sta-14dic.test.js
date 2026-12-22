@@ -11,15 +11,17 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-sta-dashboard.js'), 'utf8');
+const TOT = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-totales.js'), 'utf8'); // 22/12: Inasistencia y Ordenamiento 3P
 
-async function destapar(hay) {
+// `tot`: qué tienen Inasistencia y Ordenamiento 3P (aquí, nada); con datos lo prueba orlant-totales-pantalla-22dic.
+async function destapar(hay, tot) {
   const pedidos = [];
-  const ctx = { module: undefined, console, Promise, apiRequest: (m, u) => { pedidos.push(m + ' ' + u); return Promise.resolve({ hay }); } };
+  const ctx = { module: undefined, console, Promise, apiRequest: (m, u) => { pedidos.push(m + ' ' + u); return Promise.resolve(u === '/orlant/sta/hay' ? { hay } : tot || { ina: false, ord: false, correo: false }); } };
   vm.createContext(ctx);
-  vm.runInContext(SRC, ctx);
-  const tabs = [{ key: 'flujo' }, { key: 'sta_gestion', oculta: true }];
+  vm.runInContext(TOT + '\n' + SRC, ctx);
+  const tabs = [{ key: 'flujo' }, { key: 'sta_gestion', label: 'Gestión de la base STA', oculta: true }];
   await ctx.staResumenDestapar(tabs);
-  return { oculta: tabs[1].oculta, otra: tabs[0].oculta, pedidos };
+  return { oculta: tabs[1].oculta, nombre: tabs[1].label, otra: tabs[0].oculta, pedidos };
 }
 
 test('el ORLANT de siempre vuelve a destapar «Gestión de la base STA» cuando hay base STA', async () => {
@@ -27,7 +29,8 @@ test('el ORLANT de siempre vuelve a destapar «Gestión de la base STA» cuando 
   const r = await destapar(true);
   assert.equal(r.oculta, false);
   assert.equal(r.otra, undefined, 'no toca otras pestañas');
-  assert.deepEqual(r.pedidos, ['GET /orlant/sta/hay'], 'solo pregunta si hay (sin bajar el resumen)');
+  assert.equal(r.nombre, 'Gestión de la base STA', 'solo con la STA, su nombre de siempre');
+  assert.deepEqual(r.pedidos, ['GET /orlant/sta/hay', 'GET /orlant/totales/hay'], 'solo pregunta si hay (sin bajar el resumen)');
 });
 
 test('sin base STA (o sin permiso) la pestaña sigue oculta', async () => {
@@ -35,7 +38,7 @@ test('sin base STA (o sin permiso) la pestaña sigue oculta', async () => {
   assert.equal(r.oculta, true);
   const ctx = { module: undefined, console, Promise, apiRequest: () => Promise.reject(new Error('403')) };
   vm.createContext(ctx);
-  vm.runInContext(SRC, ctx);
+  vm.runInContext(TOT + '\n' + SRC, ctx);
   const tabs = [{ key: 'sta_gestion', oculta: true }];
   await ctx.staResumenDestapar(tabs);
   assert.equal(tabs[0].oculta, true, 'un 403 de /hay no la destapa');
@@ -49,7 +52,7 @@ test('el ORLANT nuevo sigue con su «STA» y nada se borró: pestaña, panel, ex
   assert.match(gd, /_gdExportarStaResumen\(p, i\)/);
   const nuevo = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-nuevo.js'), 'utf8');
   assert.match(nuevo, /apiRequest\('GET', '\/orlant\/sta\/hay'\)/);
-  assert.match(nuevo, /sta\) cuerpo = onStaHtml\(\)/); // 21/12: con el diseño del tablero (orlant-nuevo-sta.js)
+  assert.match(nuevo, /sta\) cuerpo = _on\.tot\.hay \? onTotStaHtml\(\) : onStaHtml\(\)/); // 21/12: con el diseño del tablero (orlant-nuevo-sta.js); 22/12: con sus subpestañas
   assert.match(nuevo, /\{ key: 'sta', label: 'STA'/);
   const sta = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-sta.js'), 'utf8');
   assert.ok(!/STA_PESTANA_EN_TABLERO_VIEJO/.test(sta), '«Gestión STA» no depende del interruptor');

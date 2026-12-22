@@ -36,7 +36,10 @@ test('351: las tres graficas por ancho usan gdAnchoSinMenu (con respaldo si no e
   // Ninguna otra grafica del tablero mide el ancho de su contenedor (las demas usan la ventana).
   // orlant-nuevo.js (11/12/2026) mide #on-host: es una ventana fija aparte (fuera de #gd-panels), el menu lateral no la cambia.
   // orlant-inaord-app.js y orlant-correo-app.js (22/12/2026), igual: corren en sus propias ventanas (#sta-overlay, #correo-overlay).
-  const otros = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'js')).filter((f) => f.endsWith('.js') && !/^(tipificacion|lineas-internas|gd-menu-lateral|row-actions|sura-televentas.*|orlant-sta-app|orlant-inaord-app|orlant-correo-app|orlant-nuevo)\.js$/.test(f));
+  // orlant-totales.js (22/12/2026) dibuja sus gráficas SVG a la medida real de la tarjeta y las vuelve a dibujar si esa medida cambia
+  // (al abrir o plegar el menú): no tiene cortes que comparar.
+  assert.match(PUB('js/orlant-totales.js'), /new ResizeObserver\(function \(\) \{ if \(s\.datos && !s\.error && el\.clientWidth && Math\.abs\(medir\(\) - ancho\) > 24\) pintar\(\); \}\)\.observe\(el\);/);
+  const otros = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'js')).filter((f) => f.endsWith('.js') && !/^(tipificacion|lineas-internas|gd-menu-lateral|row-actions|sura-televentas.*|orlant-sta-app|orlant-inaord-app|orlant-correo-app|orlant-totales|orlant-nuevo)\.js$/.test(f));
   for (const f of otros) assert.doesNotMatch(PUB('js/' + f), /\.clientWidth\b/, f + ' mide el ancho de un contenedor: revisar si cambia con el menu');
 });
 

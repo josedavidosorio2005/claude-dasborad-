@@ -3,6 +3,7 @@
 // /orlant/sta/estado?vista=cliente, solo lectura) y las mismas cifras de «Gráficas»; aquí solo cambia cómo se ven, y al tocar
 // una codificación se abren sus servicios con su cantidad. Gestión STA, su HTML y la pestaña del ORLANT de siempre no cambian.
 // Cálculos: orlant-nuevo-sta-logic.js. Los clics y los filtros llegan por onStaClic y onStaCambio (orlant-nuevo.js).
+// Las piezas «onSta…Card» y _onSta… con parámetros las usan también los totales del cliente (orlant-totales.js, 22/12/2026).
 'use strict';
 
 var _onStaPedido = 0;
@@ -68,45 +69,58 @@ var ON_STA_MET = {
 };
 function _onStaKpisHtml() {
   var R = onStaResumen(_on.sta.datos, _on.sta.f);
-  var l = [['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
-    ['pct', onFmtP(R.efectividad), 'Efectividad', 'Citas ÷ gestiones'], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']];
+  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
+    ['pct', onFmtP(R.efectividad), 'Efectividad', 'Citas ÷ gestiones'], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']], _on.sta.met, 'data-on-stamet');
+}
+// l: [su gráfica (o null: sin gráfica), cifra, nombre, detalle]; abierta: la gráfica que se ve; attr: el atributo de su botón.
+function onStaKpisCard(l, abierta, attr) {
   return '<div class="on-kpis on-sta-kpis">' + l.map(function (x) {
-    var sel = x[0] === _on.sta.met;
+    var sel = x[0] === abierta;
     var dentro = '<span class="on-kpi-val">' + _onEsc(x[1]) + '</span><span class="on-kpi-lbl">' + x[2] + '</span><span class="on-kpi-hint">' + x[3] + '</span>';
-    return x[0] ? '<button type="button" class="on-card on-kpi' + (sel ? ' sel' : '') + '" data-on-stamet="' + x[0] + '" aria-pressed="' + sel + '" title="Ver ' + x[2] + ' por día o por mes">' + dentro + '</button>'
+    return x[0] ? '<button type="button" class="on-card on-kpi' + (sel ? ' sel' : '') + '" ' + attr + '="' + x[0] + '" aria-pressed="' + sel + '" title="Ver ' + x[2] + ' por día o por mes">' + dentro + '</button>'
       : '<div class="on-card on-kpi">' + dentro + '</div>';
   }).join('') + '</div>';
 }
 function _onStaSerieHtml() {
-  var s = _on.sta, X = ON_STA_MET[s.met], dias = onStaSerie(s.datos, s.f, false);
-  var porMes = s.porMes == null ? dias.length > 62 : s.porMes; // como Agendas: con más de dos meses, por mes
-  var l = porMes ? onStaSerie(s.datos, s.f, true) : dias, lbl = porMes ? _onEtqMes : _onEtqDia, per = porMes ? 'por mes' : 'por día';
-  var ctl = l.length ? onSeg('data-on-staper', [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') : '';
+  var s = _on.sta;
+  return onStaSerieCard({ met: s.met, porMes: s.porMes, attr: 'data-on-staper', citas: 'Citas', serie: function (porMes) { return onStaSerie(s.datos, s.f, porMes); } });
+}
+// o: { met: de ON_STA_MET, porMes: true, false o null (automático), attr, citas: el nombre de las agendas en el globo,
+// sub: el detalle del título (o el de ON_STA_MET), serie(porMes) }.
+function onStaSerieCard(o) {
+  var X = ON_STA_MET[o.met], dias = o.serie(false);
+  var porMes = o.porMes == null ? dias.length > 62 : o.porMes; // como Agendas: con más de dos meses, por mes
+  var l = porMes ? o.serie(true) : dias, lbl = porMes ? _onEtqMes : _onEtqDia, per = porMes ? 'por mes' : 'por día';
+  var ctl = l.length ? onSeg(o.attr, [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') : '';
   var M = { kind: X.tipo, f: X.tipo === 'p' ? svPct : svNumero };
   var cuerpo = !l.length ? _onVacio('No hay gestiones con estos filtros.') : svPanel(M, l.map(function (x) { return x.k; }), l.map(X.v), onSerie(0), X.t, {
-    H: 340, showX: true, etq: lbl, tip: function (i) { var x = l[i]; return s.met === 'n' ? '<br>Agendas: ' + onFmtN(x.citas) : '<br>Gestiones: ' + onFmtN(x.n) + (s.met === 'pct' ? '<br>Citas: ' + onFmtN(x.citas) : ''); },
+    H: 340, showX: true, etq: lbl, tip: function (i) { var x = l[i]; return o.met === 'n' ? '<br>Agendas: ' + onFmtN(x.citas) : '<br>Gestiones: ' + onFmtN(x.n) + (o.met === 'pct' ? '<br>' + o.citas + ': ' + onFmtN(x.citas) : ''); },
   }) + svLeyenda([{ t: X.t, c: onSerie(0), forma: 'punto' }]);
-  return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + X.t + ' ' + per + '</h3> <small>' + X.sub + '</small>' + ctl + '</div>' + cuerpo + '</div>';
+  return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + X.t + ' ' + per + '</h3> <small>' + (o.sub || X.sub) + '</small>' + ctl + '</div>' + cuerpo + '</div>';
 }
 
 // Codificación: la torta y la lista completa. Al tocar una (en la lista o en la torta) se abren sus servicios.
 function _onStaCodHtml() {
-  var C = onStaCodificacion(_on.sta.datos, _on.sta.f), abierta = _on.sta.cod;
-  var cab = '<div class="on-cardh"><h3>Codificación</h3> <small>Toca una codificación para ver sus servicios</small></div>';
+  return onStaCodCard(onStaCodificacion(_on.sta.datos, _on.sta.f), { abierta: _on.sta.cod, attr: 'data-on-stacod', id: 'on-sta-cod-', de: 'servicio', des: 'servicios' });
+}
+// C: lo que da onStaCodificacion. o: { abierta, attr, id: el comienzo de los id, de y des: de qué es el desglose («servicio», «servicios») }.
+function onStaCodCard(C, o) {
+  var abierta = o.abierta;
+  var cab = '<div class="on-cardh"><h3>Codificación</h3> <small>Toca una codificación para ver sus ' + o.des + '</small></div>';
   if (!C.total) return '<div class="on-card on-agd">' + cab + _onVacio('No hay gestiones con estos filtros.') + '</div>';
   var filas = C.filas.map(function (x, i) {
-    var ver = x.nombre === abierta, id = 'on-sta-cod-' + i;
+    var ver = x.nombre === abierta, id = o.id + i;
     var det = !ver ? '' : svHbars(x.servicios.map(function (s) { return { label: s.nombre, n: s.n, c: onSerie(i) }; }), x.n, { fmtN: onFmtN, fmtP: onFmtP });
-    return '<li><button type="button" class="on-mot-row on-sta-cod" data-on-stacod="' + _onEsc(x.nombre) + '" data-on-pi="' + i + '" aria-expanded="' + ver + '" aria-controls="' + id + '"><i style="background:' + onSerie(i) + '"></i><span>' + _onEsc(x.nombre) + '</span>' +
+    return '<li><button type="button" class="on-mot-row on-sta-cod" ' + o.attr + '="' + _onEsc(x.nombre) + '" data-on-pi="' + i + '" aria-expanded="' + ver + '" aria-controls="' + id + '"><i style="background:' + onSerie(i) + '"></i><span>' + _onEsc(x.nombre) + '</span>' +
       '<span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span>' + ON_DD_FLECHA + '</button>' +
-      '<div class="on-sta-serv" id="' + id + '" role="region" aria-label="' + _onEsc(x.nombre + ', por servicio') + '"' + (ver ? '' : ' hidden') + '>' + (ver ? '<p class="on-sta-serv-t">' + _onEsc(x.nombre) + ' por servicio · ' + onFmtN(x.n) + (x.n === 1 ? ' gestión' : ' gestiones') + '</p>' + det : '') + '</div></li>';
+      '<div class="on-sta-serv" id="' + id + '" role="region" aria-label="' + _onEsc(x.nombre + ', por ' + o.de) + '"' + (ver ? '' : ' hidden') + '>' + (ver ? '<p class="on-sta-serv-t">' + _onEsc(x.nombre) + ' por ' + o.de + ' · ' + onFmtN(x.n) + (x.n === 1 ? ' gestión' : ' gestiones') + '</p>' + det : '') + '</div></li>';
   }).join('');
   return '<div class="on-card on-agd">' + cab + '<div class="on-mot-grid"><div class="on-card on-card2 on-mot-torta on-sta-torta">' +
     svTorta(C.filas.map(function (x, i) { return { name: x.nombre, n: x.n, c: onSerie(i) }; }), C.total, 'gestiones', _onTxtSobre, 'Codificación de las gestiones') + '</div>' +
     '<div class="on-card on-card2"><ul class="on-mot-leg on-sta-cods">' + filas + '</ul><div class="on-mot-row on-sta-cod on-mot-total"><i></i><span>Total</span><span class="on-mot-n">' + onFmtN(C.total) + '</span><span class="on-mot-p">100,0 %</span></div></div></div></div>';
 }
 
-function _onStaTarjeta(titulo, sub, cuerpo) { return '<div class="on-card on-card2"><div class="on-cardh"><h4>' + titulo + '</h4> <small>' + _onEsc(sub) + '</small></div><div class="on-scroll">' + cuerpo + '</div></div>'; }
+function _onStaTarjeta(titulo, sub, cuerpo, clase) { return '<div class="on-card on-card2' + (clase || '') + '"><div class="on-cardh"><h4>' + titulo + '</h4> <small>' + _onEsc(sub) + '</small></div><div class="on-scroll">' + cuerpo + '</div></div>'; }
 function _onStaBarras(filas, color, vacio) {
   var tot = filas.reduce(function (t, x) { return t + x.n; }, 0);
   return filas.length ? svHbars(filas.map(function (x) { return { label: x.nombre, sub: x.sub, n: x.n, c: color }; }), tot, { fmtN: onFmtN, fmtP: onFmtP }) : _onVacio(vacio);
@@ -126,19 +140,22 @@ function _onStaGestionHtml() {
 function _onStaColorParte(i) { return i === 2 ? 'var(--c-text-muted)' : onSerie([0, 2, 0, 4][i]); }
 function _onStaBaseHtml() {
   var S = _on.sta.datos, f = _on.sta.f, base = onStaBase(S, f);
-  var barras = function (campo, max) {
-    var filas = onStaComposicion(S, f, campo).slice(0, max || undefined), top = filas.length ? filas[0].n : 1;
-    return filas.length ? '<ul class="on-hb">' + filas.map(function (x) {
-      var det = ON_STA_PARTES.map(function (p, i) { return x.partes[i] ? p + ': ' + onFmtN(x.partes[i]) + ' (' + onFmtP(x.partes[i] / x.n * 100) + ')' : ''; }).filter(Boolean);
-      return '<li class="on-hb-row" data-tip="' + _onEsc('<b>' + _onEsc(x.nombre) + '</b><br>' + det.join('<br>')) + '"><div class="on-hb-l"><span>' + _onEsc(x.nombre) + '<span class="sr-only"> · ' + _onEsc(det.join(' · ')) + '</span></span></div>' +
-        '<div class="on-hb-bar on-hb-partes" aria-hidden="true">' + x.partes.map(function (n, i) { return n ? '<i style="width:' + (n / top * 100).toFixed(2) + '%;background:' + _onStaColorParte(i) + '"></i>' : ''; }).join('') + '</div>' +
-        '<div class="on-hb-n">' + onFmtN(x.n) + '</div><div class="on-hb-p">' + onFmtP(x.n / base.length * 100) + '</div></li>';
-    }).join('') + '</ul>' : _onVacio('Sin casos con estos filtros.');
-  };
+  var barras = function (campo, max) { return onStaPartesBarras(onStaComposicion(S, f, campo).slice(0, max || undefined), base.length, 'Sin casos con estos filtros.'); };
   return '<div class="on-card on-agd"><div class="on-cardh"><h3>Base STA</h3> <small>' + onFmtN(base.length) + ' casos · solo cambian con Entidad y Servicio</small></div>' +
     svLeyenda(ON_STA_PARTES.map(function (p, i) { return { t: p, c: _onStaColorParte(i) }; })) + '<div class="on-agd-grid">' +
     _onStaTarjeta('Por servicio', 'Casos de la base', barras('serv')) + _onStaTarjeta('Por entidad', 'Casos de la base', barras('ent')) +
     _onStaTarjeta('Por estado', 'El estado que trae la base', barras('est')) + _onStaTarjeta('Por descripción CUPS', 'Las 10 con más casos', barras('cups', 10)) + '</div></div>';
+}
+
+// Barras partidas por estado de gestión. filas: lo que da onStaComposicion; total: el de toda la base (para el %).
+function onStaPartesBarras(filas, total, vacio) {
+  var top = filas.length ? filas[0].n : 1;
+  return filas.length ? '<ul class="on-hb">' + filas.map(function (x) {
+    var det = ON_STA_PARTES.map(function (p, i) { return x.partes[i] ? p + ': ' + onFmtN(x.partes[i]) + ' (' + onFmtP(x.partes[i] / x.n * 100) + ')' : ''; }).filter(Boolean);
+    return '<li class="on-hb-row" data-tip="' + _onEsc('<b>' + _onEsc(x.nombre) + '</b><br>' + det.join('<br>')) + '"><div class="on-hb-l"><span>' + _onEsc(x.nombre) + '<span class="sr-only"> · ' + _onEsc(det.join(' · ')) + '</span></span></div>' +
+      '<div class="on-hb-bar on-hb-partes" aria-hidden="true">' + x.partes.map(function (n, i) { return n ? '<i style="width:' + (n / top * 100).toFixed(2) + '%;background:' + _onStaColorParte(i) + '"></i>' : ''; }).join('') + '</div>' +
+      '<div class="on-hb-n">' + onFmtN(x.n) + '</div><div class="on-hb-p">' + onFmtP(x.n / total * 100) + '</div></li>';
+  }).join('') + '</ul>' : _onVacio(vacio);
 }
 
 // Clics y filtros de la sección. true = atendido.

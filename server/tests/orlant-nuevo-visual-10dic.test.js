@@ -130,14 +130,14 @@ test('pantalla: se carga orlant-nuevo-svg.js antes del tablero; el CSS no trae c
   const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
   const a = html.indexOf('<script src="js/orlant-nuevo-svg.js"></script>'), b = html.indexOf('<script src="js/orlant-nuevo.js"></script>');
   assert.ok(a !== -1 && a < b);
-  assert.match(CSS, /#on-host\{font-family:"Segoe UI",system-ui/);
+  assert.match(CSS, /#on-host,\.on-totales\{font-family:"Segoe UI",system-ui/); // .on-totales: el mismo diseño en el ORLANT de siempre (22/12)
   assert.doesNotMatch(CSS.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b/);
   // Los colores de las series salen de la paleta (--serie-N), nunca de los verdes, naranjas o rojos del HTML.
   assert.doesNotMatch(JS + fs.readFileSync(path.join(PUB, 'js', 'orlant-nuevo-svg.js'), 'utf8'), /#(?:74B859|4FD8FF|FF5C6C|25D366|F59E0B)\b/i);
 });
 
 test('Calidad se queda al final del menú, con las gráficas SVG del HTML (por mes, por asesor y torta), sin Chart.js', () => {
-  assert.deepEqual(ON.ON_SECCIONES.map((s) => s.key), ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'sta', 'equidad']); // STA (11/12) y Equidad (14/12) van después
+  assert.deepEqual(ON.ON_SECCIONES.map((s) => s.key), ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'sta', 'correo', 'equidad']); // STA (11/12), Gestión correo (22/12) y Equidad (14/12) van después
   assert.ok(!/<canvas|new Chart\(|onDibujarCalidad/.test(JS));
   for (const f of ['calidad-nombre-clave.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js', 'orlant-nuevo-logic.js']) if (fs.existsSync(path.join(PUB, 'js', f))) vm.runInThisContext(fs.readFileSync(path.join(PUB, 'js', f), 'utf8'), { filename: f });
   Object.assign(globalThis, { CG: '#111111', CO: '#222222', CR: '#333333' });

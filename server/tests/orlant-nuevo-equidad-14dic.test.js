@@ -17,14 +17,15 @@ Object.assign(global, L);
 const ON = require('../../public/js/orlant-nuevo.js');
 
 test('la sección «Equidad profesionales» va después de STA y solo se muestra con acceso y citas', () => {
-  assert.deepEqual(ON.ON_SECCIONES.slice(-2).map((x) => [x.key, x.label]), [['sta', 'STA'], ['equidad', 'Equidad profesionales']]);
+  assert.deepEqual(ON.ON_SECCIONES.slice(-3).map((x) => [x.key, x.label]), [['sta', 'STA'], ['correo', 'Gestión correo'], ['equidad', 'Equidad profesionales']]); // Gestión correo: 22/12
   const keys = (sta, eq) => ON.onSeccionesVisibles(sta, eq).map((x) => x.key).join(',');
   assert.equal(keys(true, true), 'inbound,servicio,outbound,agendas,calidad,sta,equidad');
   assert.equal(keys(false, true), 'inbound,servicio,outbound,agendas,calidad,equidad');
   assert.equal(keys(true, false), 'inbound,servicio,outbound,agendas,calidad,sta', 'sin acceso o sin citas');
   assert.equal(keys(null, null), 'inbound,servicio,outbound,agendas,calidad', 'mientras no responde');
   assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,sta', 'sin respuesta de Equidad no se muestra');
-  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
+  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ _onVisibles\(\)/);
+  assert.match(JS, /function _onVisibles\(\) \{ return onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay, _on\.tot\.hay\); \}/);
 });
 
 test('usa la misma ruta y la misma app de la pestaña del ORLANT de siempre, sin rutas nuevas', () => {
@@ -34,7 +35,7 @@ test('usa la misma ruta y la misma app de la pestaña del ORLANT de siempre, sin
   assert.ok(!/\/orlant\/nuevo\/equidad/.test(JS), 'sin ruta propia');
   assert.ok(!/equidad/i.test(fs.readFileSync(path.join(ROOT, 'server', 'routes', 'orlant-nuevo.js'), 'utf8')), 'el servidor del nuevo no cambia');
   // Si quedó elegida y esta vez no hay acceso, vuelve a Tráfico inbound.
-  assert.match(JS, /if \(_on\.seccion === 'equidad' && !eqHay\) _on\.seccion = 'inbound';/);
+  assert.match(JS, /_on\.eq\.hay = eqHay; _onTrasHay\('eq'\);/); // lo decide _onTrasHay (orlant-nuevo-cache-15dic)
 });
 
 test('la app se monta una vez por apertura y se vuelve a enganchar al pintar', () => {

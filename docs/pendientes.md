@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.398.0)
+## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.399.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -72,10 +72,11 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 **Martes 22/12 (pedido del usuario al cierre del 21/12):**
 1. Revisar en el Historial la corrida de las 7:00: la primera automática de Infondo y de Bivett (`flujo,cdr`) y la primera del IVR de ORLANT
    (1 consulta de `diagram_1`). Las tres traen el 21/12. Molano está apagado: no debe salir.
-2. **Inasistencia, Ordenamiento 3P y Gestión correo** con el HTML de Edwin (no entra al repo). **Hechos el 22/12 (v1.396.0, v1.397.0 y v1.398.0), sin datos.** Falta:
-   - Del código: la vista del cliente, solo con totales (F4).
+2. **Inasistencia, Ordenamiento 3P y Gestión correo** con el HTML de Edwin (no entra al repo). **Hechos el 22/12 (v1.396.0 a v1.399.0), sin datos,
+   con la vista del cliente (solo totales).** Falta:
    - Del supervisor: montar la primera base real de Inasistencia y de Ordenamiento 3P y habilitar a las asesoras, desde la ventana. En Gestión correo,
      activar a las asesoras y revisar las opciones de cada campo (la lista de entidades del HTML traía el nombre de una persona y no se incluyó).
+     **El cliente empieza a ver cada módulo apenas tenga datos:** conviene revisar esa primera carga antes de avisarle.
    - Del usuario: **a la malla le falta un festivo.** Según la prensa, la Ley 2578 de 2026 creó el de la Virgen de Chiquinquirá (9 de julio, pasa al lunes:
      13/07/2026 y 12/07/2027) y tiene una demanda en la Corte Constitucional, sin fallo conocido. La lista de Edwin lo trae; `mallaFestivosColombia` (`public/js/malla-logic.js`) no. ¿Se agrega? Se puede hacer también a mano, en los
      festivos de la Malla. La lista de Edwin llega hasta 2027: con la de la plataforma corregida, estas pantallas pueden usar esa y no vencerse.
@@ -83,6 +84,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
+6. **Revisión visual de tableros:** Clínica Aurora, lista (`docs/revision-visual-tableros.md`, 11 fallos, varios en todos los tableros). El usuario decide si se
+   corrigen y si se sigue con otro tablero; la reconstrucción sigue en pausa.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
    - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. Las 1.548 llamadas con

@@ -334,6 +334,7 @@ const L = require('../../public/js/orlant-nuevo-logic.js');
 const SV = require('../../public/js/orlant-nuevo-svg.js');
 Object.assign(global, L, { svPonerAncho: SV.svPonerAncho });
 const STA = require('../../public/js/orlant-nuevo-sta.js');
+Object.assign(global, require('../../public/js/orlant-totales.js'));
 Object.assign(global, STA, require('../../public/js/orlant-nuevo-sta-logic.js'));
 const ONJ = require('../../public/js/orlant-nuevo.js');
 Object.assign(global, { _on: ONJ._on, _onEsc: (s) => String(s) });
@@ -360,18 +361,19 @@ function montar() {
     if (valor instanceof Error) p.mal(valor); else p.ok(valor);
   };
   Object.assign(ONJ._on, { seccion: 'inbound', canal: 'call', datos: null, error: null });
-  ONJ._on.sta.hay = null; ONJ._on.eq.hay = null;
+  ONJ._on.sta.hay = null; ONJ._on.eq.hay = null; ONJ._on.tot.hay = null;
   return { host, menu, ua, pedidos, responder };
 }
 const vuelta = () => new Promise((r) => setImmediate(r));
 const secciones = (html) => [...html.matchAll(/data-on-seccion="(\w+)"/g)].map((m) => m[1]).join(',');
 const DATOS_VACIOS = { campana: C, call: [], wpp: [] };
-const R_UA = '/dashboard/ultima-actualizacion?campana=ORLANT', R_STA = '/orlant/sta/hay', R_EQ = '/orlant/equidad/hay', R_DATOS = '/orlant/nuevo/datos';
+const R_UA = '/dashboard/ultima-actualizacion?campana=ORLANT', R_STA = '/orlant/sta/hay', R_TOT = '/orlant/totales/hay', R_EQ = '/orlant/equidad/hay', R_DATOS = '/orlant/nuevo/datos';
+const NADA = { ina: false, ord: false, correo: false }; // Inasistencia, 3P y Gestión correo (22/12) sin datos: como antes
 
 test('navegador: esqueleto al abrir y el menú completo apenas responde cada ruta, sin esperar los datos', async () => {
   const { host, menu, ua, pedidos, responder } = montar();
   const fin = ONJ.onCargar();
-  assert.deepEqual(pedidos.map((p) => p.metodo + ' ' + p.ruta), ['GET ' + R_UA, 'GET ' + R_STA, 'GET ' + R_EQ, 'GET ' + R_DATOS], 'las 4 a la vez');
+  assert.deepEqual(pedidos.map((p) => p.metodo + ' ' + p.ruta), ['GET ' + R_UA, 'GET ' + R_STA, 'GET ' + R_TOT, 'GET ' + R_EQ, 'GET ' + R_DATOS], 'las 5 a la vez');
   assert.match(host.html, /<div class="on-esqueleto">/, 'el esqueleto mientras llegan los datos');
   assert.match(host.html, /role="status" aria-live="polite"><span class="spinner" aria-hidden="true"><\/span>Cargando el tablero…/);
   assert.match(host.html, /<div class="on-sk-cuerpo" aria-hidden="true">/);
@@ -385,6 +387,9 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   responder(R_EQ, { hay: true });
   await vuelta();
   assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,sta,equidad');
+  responder(R_TOT, { ina: false, ord: false, correo: true });
+  await vuelta();
+  assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,sta,correo,equidad', 'Gestión correo, entre STA y Equidad');
   responder(R_UA, { fechaColombia: '15/12/2026 07:05:00' });
   await vuelta();
   assert.match(ua.html, /Última actualización: 15\/12\/2026 07:05:00/);
@@ -395,7 +400,7 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   await fin;
   assert.doesNotMatch(host.html, /on-esqueleto/, 'llegaron los datos: se va el esqueleto');
   assert.match(host.html, /Todavía no hay Flujo de llamadas de entrada de ORLANT\./);
-  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,sta,equidad', 'el menú completo sigue');
+  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,sta,correo,equidad', 'el menú completo sigue');
 });
 
 test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; si fallan, el aviso con «Intentar de nuevo»', async () => {
@@ -403,8 +408,9 @@ test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; s
   const fin = ONJ.onCargar();
   responder(R_DATOS, DATOS_VACIOS);
   await vuelta();
-  assert.match(host.html, /Todavía no hay Flujo de llamadas de entrada de ORLANT\./, 'no espera a las otras 3');
+  assert.match(host.html, /Todavía no hay Flujo de llamadas de entrada de ORLANT\./, 'no espera a las otras 4');
   responder(R_STA, new Error('403'));
+  responder(R_TOT, new Error('403'));
   responder(R_EQ, { hay: false });
   responder(R_UA, null);
   await fin;
@@ -413,7 +419,7 @@ test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; s
   const m = montar();
   const fin2 = ONJ.onCargar();
   m.responder(R_DATOS, new Error('Error del servidor'));
-  m.responder(R_STA, { hay: false }); m.responder(R_EQ, { hay: false }); m.responder(R_UA, null);
+  m.responder(R_STA, { hay: false }); m.responder(R_TOT, NADA); m.responder(R_EQ, { hay: false }); m.responder(R_UA, null);
   await fin2;
   assert.match(m.host.html, /role="alert"><p>No se pudo cargar el tablero: Error del servidor<\/p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo<\/button>/);
 });
@@ -422,9 +428,10 @@ test('navegador: las respuestas de una apertura anterior ya no pintan nada', asy
   const { host, menu, pedidos, responder } = montar();
   const primera = ONJ.onCargar();
   const segunda = ONJ.onCargar(); // «Intentar de nuevo» o volver a abrir antes de que respondiera
-  assert.equal(pedidos.length, 8);
+  assert.equal(pedidos.length, 10);
   const cuerpo = host.pintadas, menuAntes = menu.html;
   responder(R_STA, { hay: true }, 0);
+  responder(R_TOT, { ina: true, ord: true, correo: true }, 0);
   responder(R_EQ, { hay: true }, 0);
   responder(R_UA, { fechaColombia: '01/01/2026 00:00:00' }, 0);
   responder(R_DATOS, DATOS_VACIOS, 0);
@@ -432,8 +439,10 @@ test('navegador: las respuestas de una apertura anterior ya no pintan nada', asy
   assert.equal(host.pintadas, cuerpo, 'la primera no pinta');
   assert.equal(menu.html, menuAntes);
   assert.equal(ONJ._on.sta.hay, null);
+  assert.equal(ONJ._on.tot.hay, null);
   assert.equal(ONJ._on.datos, null);
   responder(R_STA, { hay: false }, 1);
+  responder(R_TOT, NADA, 1);
   responder(R_EQ, { hay: true }, 1);
   responder(R_UA, null, 1);
   await vuelta();
@@ -449,6 +458,9 @@ test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (
   const fin = ONJ.onCargar();
   assert.match(host.html, /Cargando la base STA…/);
   responder(R_STA, { hay: false });
+  await vuelta();
+  assert.equal(ONJ._on.seccion, 'sta', 'su sección también lleva Inasistencia y Ordenamiento 3P (22/12): espera a saber si tienen datos');
+  responder(R_TOT, NADA);
   await vuelta();
   assert.equal(ONJ._on.seccion, 'inbound');
   assert.match(host.html, /<div class="on-esqueleto">/, 'se vuelve a pintar el cuerpo con el esqueleto');
