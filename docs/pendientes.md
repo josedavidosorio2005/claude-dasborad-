@@ -9,12 +9,20 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre)
 
+**Malla del «Equipo Sistemas», pedido del usuario del 22/12, sin empezar:**
+- Integrantes: las cuentas id 44 (ADMIN) e id 43 (SISTEMAS). La administra la cuenta id 45 (Jhojan), desde su cuenta y **solo ese equipo**, validado en el servidor.
+- El permiso va por usuario, no por el rol SISTEMAS. La cuenta 43 solo ve sus turnos en «Mi malla»; la 44 también los ve y conserva sus permisos de ADMIN.
+- Mismo patrón y reglas de «Equipo Calidad», sin tocar las otras mallas ni crear turnos.
+- Por dónde empezar: `server/malla.js` (`EQUIPO_CALIDAD`, `PERM_SOLO_CALIDAD`, `puedeLeer`, `puedeEditar`, `campanasDe`, `asesorasDe`), «Mi malla» en `server/routes/malla.js` (hoy elige el equipo por
+  el rol, y aquí debe ser por cuenta), `public/js/malla-cal.js` y `public/js/users.js`. Pruebas que sirven de modelo: `malla-equipo-calidad-09dic` y `malla-solo-equipo-calidad-16dic`.
+- Diferencia con «Equipo Calidad»: `mallaSoloCalidad` solo quita acceso; el permiso de la cuenta 45 lo da. Antes de empezar, mirar qué rol tiene esa cuenta y qué ve hoy en la Malla.
+
 **#1293, el conteo de gestiones, abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P.
 Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público).
 **Antes de mergearlo:** traer `main`, **subirle la versión** (dice 1.402.0, menor que las que ya entraron después) y **poner su entrada arriba en el `CHANGELOG.md`**, con la fecha del
 merge. Choca también en `PROGRESS.md`, el histórico (su parte 11 va después de las que ya están) y `server/package*.json`.
 
-**Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, todas en producción (histórico, partes 1 a 10). La última es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
+**Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, 1.403.0 (Clínica Aurora, parte 1) y 1.403.1 (botones de Codificación). La 1.403.1 (#1296) se mergeó a las 17:45 (histórico, partes 1 a 13). La 1.401.2 es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.
 
 **Hecho el lunes 21/12:**
