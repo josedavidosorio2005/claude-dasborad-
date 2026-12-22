@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.399.0)
+## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.400.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -84,8 +84,8 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
-6. **Revisión visual de tableros:** Clínica Aurora, lista (`docs/revision-visual-tableros.md`, 11 fallos, varios en todos los tableros). El usuario decide si se
-   corrigen y si se sigue con otro tablero; la reconstrucción sigue en pausa.
+6. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
+   tablero. El siguiente paso pedido es el piloto de Clínica Aurora al estilo del ORLANT nuevo.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
    - **Revisar con Jhojan:** se tomó «total enrutadas» como el total que entró al IVR. Las 1.548 llamadas con
