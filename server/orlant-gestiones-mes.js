@@ -26,6 +26,5 @@ function marcar(prev, fgActual, hoy) {
   const si = new Set(ultima.values());
   return l.map(({ cuenta, ...p }, i) => (si.has(i) ? { ...p, cuenta: true } : p));
 }
-const queCuentan = (prev, fgActual, hoy) => marcar(prev, fgActual, hoy).filter((p) => p.cuenta);
 
-module.exports = { mesDe, marcar, queCuentan };
+module.exports = { mesDe, marcar };

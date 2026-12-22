@@ -86,19 +86,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
-6. **STA: ¿cuentan todas las gestiones de un caso, o solo la última?** (pregunta de Edwin, 22/12; él espera que cuenten todas). Hoy cuenta **solo la última**: al regresar un
-   caso a disponibles y volverlo a codificar, o al gestionar un «Volver a llamar», la anterior deja de sumar. Es igual en Inasistencia y en Ordenamiento 3P, que aún no tienen
-   datos. **No se cambió** (decisión del usuario). Si contaran todas:
-   - **Cambian:** Gestionados y Efectividad, las gráficas por día y por mes, Codificación con sus servicios, y las gestiones por asesor, por servicio y por entidad. En los dos
-     tableros, en «Gráficas» y Gestionados del supervisor y en lo que ve cada asesora de lo suyo.
-   - **No cambian:** Pendientes en bandejas, Sin asignar y las gráficas de la base (servicio, entidad, estado y CUPS de los casos).
-   - **Agendas:** con los datos de hoy no cambia, porque ninguna de las gestiones que se sumarían tiene cita. En adelante subiría si se regresa un caso que ya tenía cita, y esa
-     cita contaría dos veces.
-   - **Efectividad** (agendas ÷ gestiones): baja en todos los meses, porque solo se suman gestiones sin cita.
-   - **Lo anterior se puede recalcular** desde septiembre de 2026: `sta_gestiones` tiene todas las de la plataforma y coincide con los casos (producción, 22/12, solo conteos). No
-     está todo el histórico de septiembre a noviembre: de una autorización repetida en esos Excel solo entró la gestión más reciente, y para contar las otras hay que volver a leerlos.
-   - **Para Edwin:** si cuentan todas; si un caso que se regresa para corregir un error cuenta dos veces; y desde qué mes, porque cambiaría cifras que el cliente ya vio. Las cifras,
-     mes a mes, las tiene el usuario (no van aquí: el repositorio es público).
+6. **STA, Inasistencia y 3P: qué gestiones cuentan.** ~~¿Todas, o solo la última?~~ — **regla definitiva de Edwin (22/12):** por caso y mes calendario, la última de ese mes
+   (v1.402.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
+   - **Suben** los gestionados de los meses cerrados y **baja** su efectividad. El mes en curso no cambia hoy; al cerrarse, entran los casos regresados que nadie volvió a gestionar.
+   - **«Agendas» sigue siendo la suma de citas**, no el número de casos agendados (casi siempre es lo mismo; un caso puede traer varias citas). Para Edwin, si la prefiere por casos.
+   - **Los retirados** siguen fuera de todos los meses, también de los cerrados: un retiro baja las cifras de meses anteriores, y una carga que los reactive las sube.
+   - **Los tres Excel del histórico** (25/11): 890 filas no entraron. 69 estaban repetidas dentro del mismo archivo y no cambian nada. Las otras 821 eran de casos que ya estaban
+     en la plataforma: esa gestión no está guardada, y contarla sumaría **como mucho** una por fila a su mes. El número exacto sale de esos tres archivos, que no están en este equipo.
 7. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
    tablero.
 8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en

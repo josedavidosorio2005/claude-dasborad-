@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.402.0 — 22/12/2026
+
+- **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
+  de ese mes**, con su fecha, su codificación, su asesora y sus citas.
+  - En el mismo mes: «No contesta» el día 1 y «Agendado» el día 15 es un caso agendado de ese mes.
+  - **Un mes cerrado ya no cambia.** «No contesta» en noviembre y «Agendado» en diciembre: noviembre sigue igual y diciembre suma uno agendado. Tampoco cambia si
+    el caso se regresa a disponibles.
+  - En el mes en curso, un caso regresado deja de contar hasta que se vuelva a gestionar, como siempre. Con varios meses elegidos, se suman los meses.
+- **Suben los gestionados de los meses anteriores y baja su efectividad.** Antes, al volver a gestionar un caso, la gestión del mes anterior dejaba de contar.
+- Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
+  las que suman. **No se borró ni se cambió ningún dato.**
+- La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
 ## 1.401.2 — 22/12/2026
 
 - **Talento humano, el festivo nuevo de julio en las vacaciones:** la Virgen de Chiquinquirá, el lunes 13/07/2026 y el lunes 12/07/2027. Unas vacaciones que

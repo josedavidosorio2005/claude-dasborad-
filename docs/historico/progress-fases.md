@@ -28376,3 +28376,21 @@ Con el OK del usuario (v1.401.2): el 13/07/2026 y el 12/07/2027 también en el c
   vacación guarda sus días cuando se registra; solo la fecha de regreso se calcula al mostrarla.
 - **Prueba:** `th-festivo-chiquinquira-22dic.test.js` compara el calendario de Talento humano con el de la Malla, año por año de 2024 a 2035, para que no se separen.
 - Si la Corte tumba la ley, hay que quitarlo en los dos sitios: el botón «Quitar» de la Malla no cambia Talento humano.
+
+## Martes 22/12/2026 (parte 11): una gestión por caso y mes en la STA, Inasistencia y Ordenamiento 3P
+
+Regla definitiva de Edwin, transmitida por el usuario (v1.402.0); reemplaza la pregunta que estaba en pendientes. **El PR queda abierto: lo aprueba el usuario con la tabla de
+antes y después.**
+
+- **La regla:** por cada caso y cada mes calendario (hora de Colombia) cuenta una gestión, la última de ese mes, con su fecha, codificación, asesora y citas de ese momento. Un mes
+  cerrado no cambia por gestiones posteriores ni por regresar el caso. En el mes en curso queda lo de siempre: el regresado deja de contar. Varios meses juntos son su suma.
+- **Dónde vive:** `marcar()` en `server/orlant-gestiones-mes.js`, un solo sitio. Se calcula al leer, con el historial que cada caso ya guarda (`prev` y la gestión actual). No escribe
+  nada ni toca el historial. La usan la STA (tablero nuevo, el de siempre, supervisor, asesora, resumen y «Ver gestiones»), Inasistencia, 3P y los totales del cliente.
+- **Las lecturas parciales** (la app pide solo lo que cambió) incluyen ahora el mes en su época: al empezar un mes, todas releen, porque ese día cambian las cuentas del mes que cerró.
+- **Las tarjetas y sus tablas cuadran:** quien ya no tiene cuenta de asesora sale con el nombre que quedó en el historial (antes esas gestiones no salían en la tabla por asesora).
+- **Se comprobó con datos de producción**, solo conteos y sin escribir nada: «Todos» es la suma de los meses, y el historial de cada caso coincide con `sta_gestiones`.
+- **Los 890 repetidos del histórico:** el Historial los separa en 821 que ya existían y 69 repetidos dentro del mismo archivo. Los 69 no cambian nada. Los 821 traen una gestión que
+  no se guardó; para saber cuántas entrarían hacen falta los tres Excel, que no están en este equipo. No se recargó nada.
+- **Pruebas:** `orlant-gestiones-mes-22dic.test.js`, con reloj de mentira y los mismos casos en los tres módulos: mismo mes, cambio de mes, regresado, retirado, último día del mes a
+  las 11 p. m., varios meses juntos, y que leer no escribe. Tres pruebas fijaban la regla anterior (`faseSTA11`, `orlant-sta-detalle-22dic` y `sta-retirar-autorizaciones`) y dos
+  dependían de que hoy fuera diciembre (`orlant-sta-detalle-22dic` y `orlant-totales-cliente-22dic`): tienen el reloj fijo.

@@ -71,7 +71,7 @@ var ON_STA_MET = {
 };
 function _onStaKpisHtml() {
   var R = onStaResumen(_on.sta.datos, _on.sta.f);
-  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
+  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados, uno por mes'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
     ['pct', onFmtP(R.efectividad), 'Efectividad', 'Citas ÷ gestiones'], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']], _on.sta.met, 'data-on-stamet');
 }
 // l: [su gráfica (o null: sin gráfica), cifra, nombre, detalle]; abierta: la gráfica que se ve; attr: el atributo de su botón.

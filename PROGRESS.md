@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.401.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.402.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -23,6 +23,9 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
   llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.402.0, 22/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes. Un mes cerrado no
+  cambia por lo que pase después; en el mes en curso, un caso regresado deja de contar. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
+  cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
   También en las vacaciones de Talento humano (v1.401.2), que tiene su propio calendario: `scripts/gestion-humana/th-festivo-chiquinquira.js`, y una prueba que compara los dos.
@@ -1468,3 +1471,4 @@ mismo orden):
 - STA, Inasistencia y 3P: gráficas por día hábil, tope de 100 %, «Ver gestiones» y «Descripción CUPS» (v1.401.0, 2026-12-22).
 - Malla: el festivo de la Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (v1.401.1, 2026-12-22).
 - Talento humano: ese mismo festivo en las vacaciones (v1.401.2, 2026-12-22).
+- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.402.0, 2026-12-22).

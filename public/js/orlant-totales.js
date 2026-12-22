@@ -52,7 +52,7 @@ function totModuloHtml(s, id) {
   var base = function (l, nombre) {
     return onStaPartesBarras(l.map(function (x) { return { nombre: nombre ? nombre(x.nombre) : x.nombre, n: x.partes[0] + x.partes[1] + x.partes[2], partes: x.partes }; }), R.registros, sinR);
   };
-  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', TOT_SUB.n], ['citas', onFmtN(R.agendas), 'Agendas', 'Citas agendadas'],
+  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', TOT_SUB.n + ', uno por mes'], ['citas', onFmtN(R.agendas), 'Agendas', 'Citas agendadas'],
     ['pct', onFmtP(R.gestiones ? R.agendas / R.gestiones * 100 : null), 'Efectividad', TOT_SUB.pct], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']], s.met, 'data-tot-met') +
     onStaSerieCard({ met: s.met, porMes: s.porMes, attr: 'data-tot-per', citas: 'Agendas', sub: TOT_SUB[s.met], serie: serie }) +
     onStaCodCard(cods, { abierta: s.cod, attr: 'data-tot-cod', id: id + 'cod-', de: 'especialidad', des: 'especialidades' }) +
