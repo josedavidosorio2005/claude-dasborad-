@@ -87,7 +87,7 @@ test('Exportar con One & Done activa: titulo "One & Done"; en otra sub-pestaña:
 });
 
 test('Excel de WhatsApp por rangos: sin xlsxFilasSeguras no exporta y muestra un error', () => {
-  const src = extraer(JS('whatsapp-tiempos.js'), 'function _wppTiemposExportExcel');
+  const src = extraer(JS('whatsapp-tiempos.js'), 'function _wppTiemposExportExcel') + '\n' + extraer(JS('whatsapp-tiempos.js'), 'function _wppTiemposMesesArchivo');
   const correr = (conProteccion) => {
     const ctx = {
       toasts: [], escritos: [],

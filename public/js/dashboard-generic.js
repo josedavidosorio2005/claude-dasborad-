@@ -594,6 +594,7 @@ function _gdChart(canvasId, cfg){
   var note = contenedor ? contenedor.querySelector('.oc-nodata') : null;
   // Fase 152 (B4): en movil/tableta, leyenda debajo y etiquetas del eje
   // inclinadas (filtros-movil-logic.js).
+  if(typeof gdOpcionesGraficaLineas === 'function') gdOpcionesGraficaLineas(cfg); // 22/12/2026: líneas con las cifras a la vista (charts.js)
   if(typeof gdOpcionesGraficaMovil === 'function' && typeof window !== 'undefined') gdOpcionesGraficaMovil(cfg, window.innerWidth);
   _gdVerDatosBoton(el, canvasId, empty);
   if(empty){
@@ -932,6 +933,7 @@ async function _gdBootstrap(conservar){
   if(ovB) ovB.classList.toggle('gd-botones-resaltados', typeof gdBotonesResaltados === 'function' && gdBotonesResaltados(_gd.cliente));
   _gd.compSel = conservar ? conservar.compSel : '';
   _gd.mesesSel = conservar ? conservar.mesesSel : [];
+  if(!conservar) _gd.mesesUno = {}; // 22/12/2026
   _gd.vistaSel = conservar ? conservar.vistaSel : ((_gd.config.vista && _gd.config.vista.opciones[0] && _gd.config.vista.opciones[0].valor) || '');
 
   // Fase 90 (tema B, hallazgo real en produccion: el selector "MES" de
@@ -1573,7 +1575,8 @@ function _gdActualizarCompararContra(){
   // Fase 207: con Todos o varios meses no hay "mes anterior" contra el que comparar.
   var sinComparar = todosAutonomos || !gdMesUnicoMarcado();
   wrap.style.display = sinComparar ? 'none' : '';
-  nota.style.display = sinComparar ? '' : 'none';
+  // 22/12/2026: un tablero sin ninguna pestaña de resumen no habla de ellas.
+  nota.style.display = sinComparar && gdDependeDeCargasGenericas(_gd.config.layout) ? '' : 'none';
   nota.textContent = todosAutonomos ? 'La comparación aplica a las pestañas de resumen' : 'La comparación aplica con un solo mes marcado en MESES';
 }
 
@@ -1736,16 +1739,66 @@ function gdMesesPestanaHtml(tab){
   if(!_gdMesesPorPestana() || !gdTabConMesesPropios(_gd.cliente, tab)) return '';
   var sel = _gdMeses();
   var meses = (_gd.periodos || []).slice().sort();
+  var uno = _gdVistaUnMes(); // 22/12/2026: vista de un solo mes, sin «Todos»
   var btn = function(valor, texto, on){ return '<button type="button" class="gd-subtab-btn' + (on ? ' on' : '') + '" data-gdmes="' + esc(valor) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(texto) + '</button>'; };
-  return '<div class="gd-meses-pestana" role="group" aria-label="Meses de esta pestaña"><span class="gd-meses-pestana-lbl">Meses</span>' +
-    btn('', 'Todos', !sel.length) + meses.map(function(m){ return btn(m, _gdMesLargo(m), sel.indexOf(m) !== -1); }).join('') + '</div>';
+  return '<div class="gd-meses-pestana" role="group" aria-label="Meses de esta pestaña"><span class="gd-meses-pestana-lbl">' + (uno ? 'Mes' : 'Meses') + '</span>' +
+    (uno ? '' : btn('', 'Todos', !sel.length)) + meses.map(function(m){ return btn(m, _gdMesLargo(m), sel.indexOf(m) !== -1); }).join('') + '</div>';
 }
 function gdMesesPestanaClick(mes){
   _gd.mesesSel = gdMesesAlternar(_gdMeses(), mes);
+  if(mes && _gdVistaUnMes()) _gd.mesesSel = [mes];
   _gdMesesBoton();
   _gdMesDesdeMeses();
   var b = document.querySelector('#gd-panels button[data-gdmes="' + (window.CSS && CSS.escape ? CSS.escape(mes) : mes) + '"]');
   if(b) b.focus(); // el foco se queda en el mes que se acaba de tocar (teclado)
+}
+// ── 22/12/2026 (revisión visual): el mes de arriba es siempre el que se ve adentro ──
+// Una vista de UN solo mes (Inasistencia «Por especialidad», Encuestas «Por entidad» y «Por día») se elige con los botones
+// de arriba: al entrar queda marcado el mes que se muestra y al volver a una vista de varios meses vuelve lo que había.
+function _gdVistaUnMes(){ return !!(_gd.mesesUno && _gd.mesesUno[_gd.tab]); }
+function _gdPonerMeses(lista){
+  if(lista.join(',') !== _gdMeses().join(',')){
+    _gd.mesesSel = lista.slice();
+    _gd.mesesPorTab = _gd.mesesPorTab || {}; _gd.mesesPorTab[_gd.tab] = lista.slice();
+    _gdMesesBoton();
+    _gdPintarSubtitulo();
+    _gdPintarCompararContra();
+    renderGenericKpis();
+  }
+  var fila = document.querySelector('#gd-panels .gd-meses-pestana');
+  var tab = ((_gd.config && _gd.config.layout && _gd.config.layout.tabs) || []).find(function(t){ return t.key === _gd.tab; });
+  var html = fila && tab ? gdMesesPestanaHtml(tab) : '';
+  if(!html || html === fila.outerHTML) return;
+  var foco = fila.contains(document.activeElement) ? document.activeElement.getAttribute('data-gdmes') : null;
+  fila.outerHTML = html;
+  if(foco === null) return;
+  var b = document.querySelector('#gd-panels .gd-meses-pestana [data-gdmes="' + foco + '"]');
+  if(b) b.focus();
+}
+// `meses`: los que puede mostrar la vista (ya filtrados por los de arriba); `visto`: el último que se miró. Devuelve el mes
+// a dibujar, o '' si este tablero no tiene los botones arriba (la vista usa entonces los suyos).
+function gdUnMesArriba(meses, visto){
+  if(!_gdMesesPorPestana() || !meses || !meses.length) return '';
+  _gd.mesesUno = _gd.mesesUno || {};
+  if(!_gd.mesesUno[_gd.tab]) _gd.mesesUno[_gd.tab] = { antes: _gdMeses().slice() };
+  var mes = meses.indexOf(visto) !== -1 ? visto : meses[meses.length - 1];
+  _gdPonerMeses([mes]);
+  return mes;
+}
+function gdVariosMesesArriba(){
+  if(!_gdVistaUnMes()) return false;
+  var antes = _gd.mesesUno[_gd.tab].antes;
+  delete _gd.mesesUno[_gd.tab];
+  _gdPonerMeses(antes);
+  return true;
+}
+// Un filtro de mes propio del panel (WhatsApp › Nivel de Servicio) marca ese mismo mes arriba. true = se redibujó la pestaña.
+function gdMarcarMesArriba(mes){
+  if(!_gdMesesPorPestana() || !mes || (_gd.periodos || []).indexOf(mes) === -1 || _gdMeses().join(',') === mes) return false;
+  _gd.mesesSel = [mes];
+  _gdMesesBoton();
+  _gdMesDesdeMeses();
+  return true;
 }
 // Al cambiar de pestaña: guarda los meses de la que se deja y pone los de la nueva (Todos si nunca se eligió).
 function _gdMesesAlCambiarTab(anterior, nueva){
@@ -1946,6 +1999,7 @@ function renderGenericTabs(){
     return '<button class="atab'+(sec ? ' gd-tab-sec-'+sec : '')+'" data-gdtab="'+esc(t.key)+'">'+esc(t.label)+'</button>';
   }).join('');
   if(typeof gdMenuLateralAplicar === 'function') gdMenuLateralAplicar(_gd.cliente); // Fase 348 (G) / 349 / 350: menu lateral, solo los clientes de la lista (Mobilize, Aurora, HLM y ORLANT)
+  if(typeof gdPestanasMas === 'function') gdPestanasMas(); // 22/12/2026: «N más ›» si la fila de pestañas no cabe
 }
 
 // La navegacion por pestanas usa data-gdtab (no un onclick con texto libre).
@@ -1985,6 +2039,7 @@ function switchGenericTab(key, op){
   var redibujar = !(op.siIgual && op.siIgual === _gdFirmaPestana() && document.getElementById('gd-panels').children.length);
   if(redibujar) _gd.subtab = null; // cada pestana nueva empieza en su primera sub-pestana (si tiene)
   document.querySelectorAll('#gd-tabs .atab').forEach(function(el){ el.classList.toggle('atab-active', el.dataset.gdtab===key); });
+  if(typeof gdPestanaALaVista === 'function') gdPestanaALaVista(); // 22/12/2026
   _gdActualizarBotonAparte(); // Fase 314
   if(redibujar){
     Object.keys(_gd.charts).forEach(function(k){ try{_gd.charts[k].destroy();}catch(e){} delete _gd.charts[k]; });

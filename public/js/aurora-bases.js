@@ -102,6 +102,19 @@ function _abEnlazar(el, camp, p, i) {
   });
 }
 
+// 22/12/2026 (revisión visual): en una vista de un solo mes el mes se elige con los botones de arriba (gdUnMesArriba), para
+// que arriba y adentro digan lo mismo. Sin esos botones (otros tableros), los propios de siempre.
+// Devuelve { meses, botones } y deja el mes que se ve en st[campo].
+function _abMesDeLaVista(datos, st, campo, unSoloMes, i) {
+  var meses = abMesesConDatos(datos.filas, _abMeses());
+  if (!unSoloMes && typeof gdVariosMesesArriba === 'function' && gdVariosMesesArriba()) meses = abMesesConDatos(datos.filas, _abMeses());
+  var arriba = unSoloMes && typeof gdUnMesArriba === 'function' ? gdUnMesArriba(meses, st[campo]) : '';
+  if (arriba) st[campo] = arriba;
+  else if (meses.length && meses.indexOf(st[campo]) === -1) st[campo] = meses[meses.length - 1];
+  var botones = !arriba && meses.length > 1 ? '<div class="ab-meses">' + _abBotones(campo, meses.map(function (m) { return { v: m, t: _abMesLargo(m) }; }), st[campo], i, 'Mes') + '</div>' : '';
+  return { meses: meses, botones: botones };
+}
+
 // ── Inasistencia ──
 async function _abRenderInasistencia(p, i) {
   var el = document.getElementById('gd-p' + i); if (!el) return;
@@ -110,16 +123,15 @@ async function _abRenderInasistencia(p, i) {
   var datos;
   try { datos = await _abCargar('inasistencia', camp); } catch (e) { el.innerHTML = '<div class="aurora-card"><div class="gd-aviso-mes" role="status">' + esc(e.message) + '</div></div>'; return; }
   if (!datos.filas.length) { _abVacio(el, 'Inasistencia', 'Inasistencia', 'Todavía no hay base de inasistencias. Súbela en Cargar datos › ' + esc(camp) + ' › Inasistencia (Aurora) › Subir.'); return; }
-  var st = _abEstado(camp), meses = abMesesConDatos(datos.filas, _abMeses());
+  if (el.isConnected === false) return; // mientras cargaba se cambió de pestaña
+  var st = _abEstado(camp), vista = _abMesDeLaVista(datos, st, 'inaMes', st.ina === 'especialidad', i), meses = vista.meses;
   if (!meses.length) { _abSinDatos(el, 'Inasistencia', 'Sin citas para los meses elegidos.'); return; }
-  if (meses.indexOf(st.inaMes) === -1) st.inaMes = meses[meses.length - 1];
   var vistas = _abBotones('ina', [{ v: 'mes', t: 'Por mes' }, { v: 'especialidad', t: 'Por especialidad' }], st.ina, i, 'Ver inasistencia');
   var nota = '<p class="ab-nota">% de inasistencia = citas con estado «No asistió» ÷ total de citas.</p>';
   if (st.ina === 'especialidad') {
     var esp = inaPorEspecialidad(datos.filas, [st.inaMes]);
-    var selMes = meses.length > 1 ? '<div class="ab-meses">' + _abBotones('inaMes', meses.map(function (m) { return { v: m, t: _abMesLargo(m) }; }), st.inaMes, i, 'Mes') + '</div>' : '';
     var alto = Math.max(340, Math.min(560, 18 * esp.length + 300));
-    el.innerHTML = gdGraficaHtml('Inasistencia por especialidad', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.inaMes)) + '</b> · ' + esp.length + ' especialidad(es), de mayor a menor</p>' + selMes + nota +
+    el.innerHTML = gdGraficaHtml('Inasistencia por especialidad', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.inaMes)) + '</b> · ' + esp.length + ' especialidad(es), de mayor a menor</p>' + vista.botones + nota +
       '<div class="aurora-chart-wrap" style="height:' + alto + 'px"><canvas id="gd-c' + i + '-ab-ina"></canvas></div>', { destacado: true, acciones: vistas });
     _abLinea('gd-c' + i + '-ab-ina', esp.map(function (x) { return x.especialidad; }), esp.map(function (x) { return x.pct; }), abPct, null, '% inasistencia');
   } else {
@@ -139,21 +151,20 @@ async function _abRenderEncuestas(p, i) {
   var datos;
   try { datos = await _abCargar('encuestas', camp); } catch (e) { el.innerHTML = '<div class="aurora-card"><div class="gd-aviso-mes" role="status">' + esc(e.message) + '</div></div>'; return; }
   if (!datos.filas.length) { _abVacio(el, 'Encuestas', 'Encuestas', 'Todavía no hay compilado de encuestas. Súbelo en Cargar datos › ' + esc(camp) + ' › Encuestas (Aurora) › Subir.'); return; }
-  var st = _abEstado(camp), meses = abMesesConDatos(datos.filas, _abMeses());
+  if (el.isConnected === false) return; // mientras cargaba se cambió de pestaña
+  var st = _abEstado(camp), vista = _abMesDeLaVista(datos, st, 'encMes', st.enc === 'entidad' || st.enc === 'dia', i), meses = vista.meses;
   if (!meses.length) { _abSinDatos(el, 'Encuestas', 'Sin encuestas para los meses elegidos.'); return; }
-  if (meses.indexOf(st.encMes) === -1) st.encMes = meses[meses.length - 1];
   var vistas = _abBotones('enc', [{ v: 'mes', t: 'Por mes' }, { v: 'entidad', t: 'Por entidad' }, { v: 'dia', t: 'Por día' }], st.enc, i, 'Ver encuestas');
-  var selMes = meses.length > 1 ? '<div class="ab-meses">' + _abBotones('encMes', meses.map(function (m) { return { v: m, t: _abMesLargo(m) }; }), st.encMes, i, 'Mes') + '</div>' : '';
   var nota = '<p class="ab-nota">Las encuestas sin entidad no se cuentan.</p>';
   if (st.enc === 'entidad') {
     var ent = encPorEntidad(datos.filas, [st.encMes]);
     var alto = Math.max(340, Math.min(560, 18 * ent.length + 300));
-    el.innerHTML = gdGraficaHtml('Encuestas por entidad', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.encMes)) + '</b> · ' + ent.length + ' entidad(es), de mayor a menor</p>' + selMes + nota +
+    el.innerHTML = gdGraficaHtml('Encuestas por entidad', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.encMes)) + '</b> · ' + ent.length + ' entidad(es), de mayor a menor</p>' + vista.botones + nota +
       '<div class="aurora-chart-wrap" style="height:' + alto + 'px"><canvas id="gd-c' + i + '-ab-enc"></canvas></div>', { destacado: true, acciones: vistas });
     _abLinea('gd-c' + i + '-ab-enc', ent.map(function (x) { return x.entidad; }), ent.map(function (x) { return x.n; }), _abFmtN, null, 'Encuestas');
   } else if (st.enc === 'dia') {
     var fec = encPorFecha(datos.filas, [st.encMes]);
-    el.innerHTML = gdGraficaHtml('Encuestas por día', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.encMes)) + '</b> · un punto por día con encuestas</p>' + selMes + nota +
+    el.innerHTML = gdGraficaHtml('Encuestas por día', '<p class="ab-sub">Mes: <b>' + esc(_abMesLargo(st.encMes)) + '</b> · un punto por día con encuestas</p>' + vista.botones + nota +
       '<div class="aurora-chart-wrap" style="height:340px"><canvas id="gd-c' + i + '-ab-enc"></canvas></div>', { destacado: true, acciones: vistas });
     _abLinea('gd-c' + i + '-ab-enc', fec.map(function (x) { return _abFechaCorta(x.fecha); }), fec.map(function (x) { return x.n; }), _abFmtN, null, 'Encuestas');
   } else {

@@ -90,8 +90,9 @@ function _paletaDeCss(){
   }catch(e){ return null; }
 }
 
-// Colores de eje/leyenda/fondo-de-datalabel -- reasignables por tema.
-var CHART_GRID='#f0f4f8', CHART_TICK='#4f6f7d', CHART_DL_BG='rgba(255,255,255,0.75)';
+// Colores de eje/leyenda/fondo-de-datalabel -- reasignables por tema. 22/12/2026: el fondo de las cifras va al 95 % (antes 75 y
+// 78 %): sobre las barras de color el texto quedaba en 3,62 y 3,03 a 1; ahora 4,84 y 4,70.
+var CHART_GRID='#f0f4f8', CHART_TICK='#4f6f7d', CHART_DL_BG='rgba(255,255,255,0.95)';
 
 // Puente con theme.js: reasigna la paleta (desde paleta.css) y el semaforo segun el tema
 // actual. El resto de los archivos leen estas variables por NOMBRE al construir cada grafico.
@@ -105,10 +106,10 @@ function aplicarTemaCharts(){
   SERIE_PRINCIPAL = sv(0); SERIE_SECUNDARIA = sv(1); SERIE_SECUNDARIA_BORDE = null; SERIE_LINEA = sv(2); SERIE_NO_CONECTADA = sv(3);
   if(oscuro){
     CG='#4ade80'; CR='#f87171'; CO='#fbbf24';
-    CHART_GRID='#23414c'; CHART_TICK='#8fb4bf'; CHART_DL_BG='rgba(19,44,53,0.78)';
+    CHART_GRID='#23414c'; CHART_TICK='#8fb4bf'; CHART_DL_BG='rgba(19,44,53,0.95)';
   } else {
     CG='#1f9d55'; CR='#e74c3c'; CO='#c26a00';
-    CHART_GRID='#f0f4f8'; CHART_TICK='#4f6f7d'; CHART_DL_BG='rgba(255,255,255,0.75)';
+    CHART_GRID='#f0f4f8'; CHART_TICK='#4f6f7d'; CHART_DL_BG='rgba(255,255,255,0.95)';
   }
   // Fase 214: el color por defecto de Chart.js (#666) sigue al tema.
   if(typeof Chart !== 'undefined' && Chart.defaults) Chart.defaults.color = CHART_TICK;
@@ -321,6 +322,47 @@ function loDatalabelsAuto(o, formatter){
   if(formatter) o.plugins.datalabels.formatter = formatter;
   return o;
 }
+// 22/12/2026 (revisión visual de los tableros): en una gráfica solo de líneas la primera cifra caía sobre el eje y, con dos
+// líneas cerca, una cifra tapaba la otra. _gdChart lo aplica a todas: cada punto en el centro de su espacio (como las
+// barras) y la cifra de la línea más baja, debajo. Lo que una gráfica ya pide por su cuenta no se toca.
+function gdOpcionesGraficaLineas(cfg){
+  var ds = (cfg && cfg.data && cfg.data.datasets) || [];
+  if(!ds.length || !ds.every(function(d){ return (d.type || cfg.type) === 'line'; })) return cfg;
+  var o = cfg.options = cfg.options || {};
+  if(o.indexAxis === 'y') return cfg;
+  o.scales = o.scales || {};
+  var x = o.scales.x = o.scales.x || {};
+  if(x.offset === undefined) x.offset = true;
+  var dl = o.plugins && o.plugins.datalabels;
+  if(dl && dl.align === 'top'){
+    dl.align = gdAlinearCifraLinea;
+    if(dl.anchor !== 'end') dl.offset = Math.max(Number(dl.offset) || 0, 7); // la cifra no tapa su punto
+  }
+  return cfg;
+}
+// 'bottom' solo para la línea más baja en ese punto, si hay otra encima y la cifra cabe antes del eje. Las líneas punteadas
+// (meta y promedio) no cuentan: no llevan cifra.
+var GD_CIFRA_LINEA_ALTO = 26;
+function gdAlinearCifraLinea(ctx){
+  var g = ctx.chart, i = ctx.dataIndex;
+  if(!g || !g.chartArea) return 'top';
+  var alto = function(k){
+    var d = g.data.datasets[k], v = d.data[i], e = g.scales[d.yAxisID || 'y'];
+    if(d.borderDash || !e || v === null || v === undefined || !isFinite(v) || !g.isDatasetVisible(k)) return null;
+    return e.getPixelForValue(v);
+  };
+  var yo = alto(ctx.datasetIndex);
+  if(yo === null || g.chartArea.bottom - yo < GD_CIFRA_LINEA_ALTO) return 'top';
+  var otraEncima = false;
+  for(var k = 0; k < g.data.datasets.length; k++){
+    var y = k === ctx.datasetIndex ? null : alto(k);
+    if(y === null) continue;
+    if(y > yo || (y === yo && k < ctx.datasetIndex)) return 'top';
+    otraEncima = true;
+  }
+  return otraEncima ? 'bottom' : 'top';
+}
+
 // Fase 145 (pedido de Edwin): el % de cada porcion de una torta ya no es
 // siempre blanco -- se elige por contraste con el color de ESA porcion
 // (contrasteTextoSobreRelleno, contraste-logic.js): texto oscuro sobre

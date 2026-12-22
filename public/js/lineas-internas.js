@@ -89,17 +89,19 @@ function _liRenderFlujo(el, p, i, datos) {
   // Fase 351: tamaño y giro de los numeros con el ancho que tendria sin el menu lateral.
   var elFlujo = document.getElementById('gd-c' + i + '-li-flujo');
   var et = liEtiquetasBarras(serie.puntos.length, (elFlujo && (typeof gdAnchoSinMenu === 'function' ? gdAnchoSinMenu(elFlujo) : elFlujo.clientWidth)) || window.innerWidth);
-  o.plugins.datalabels = Object.assign({}, o.plugins.datalabels, { display: et.display, clamp: true, clip: false,
+  // 22/12/2026: giradas van sin fondo: el de una cifra tapaba la de la barra de al lado.
+  o.plugins.datalabels = Object.assign({}, o.plugins.datalabels, et.rotacion ? { padding: 0, backgroundColor: function (ctx) { return ctx.dataset.yAxisID === 'y2' ? CHART_DL_BG : null; } } : {}, { display: et.display, clamp: true, clip: false,
     font: { size: et.tamano, weight: 'bold' },
     rotation: function (ctx) { return ctx.dataset.yAxisID === 'y2' ? 0 : et.rotacion; },
     anchor: 'end', align: function (ctx) { return ctx.dataset.yAxisID === 'y2' ? 'top' : 'end'; }, offset: 2,
     formatter: function (v, ctx) { return ctx.dataset.yAxisID === 'y2' ? _liFmtPct(v) : liCantidadTexto(v); },
     color: function (ctx) { return typeof colorTextoSerie === 'function' ? colorTextoSerie(ctx.dataset.borderColor) : ctx.dataset.borderColor; } });
   o.plugins.tooltip = { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + (ctx.dataset.yAxisID === 'y2' ? _liFmtPct(ctx.parsed.y) : _liFmtN(ctx.parsed.y)); } } };
-  o.scales.y = Object.assign({}, o.scales.y, { beginAtZero: true, grace: et.rotacion ? '30%' : '15%', title: { display: true, text: 'WhatsApp', color: o.scales.y.ticks.color } });
+  o.scales.y = Object.assign({}, o.scales.y, { beginAtZero: true, grace: et.aire, title: { display: true, text: 'WhatsApp', color: o.scales.y.ticks.color } });
   o.scales.y2 = { position: 'right', beginAtZero: true, min: 0, max: 100, grid: { display: false },
     ticks: { font: { size: 12 }, color: o.scales.y.ticks.color, callback: function (v) { return v + ' %'; } },
     title: { display: true, text: 'Nivel de atención', color: o.scales.y.ticks.color } };
+  if (serie.porArea && o.scales.x) o.scales.x.ticks = Object.assign({}, o.scales.x.ticks, { autoSkip: false }); // 22/12/2026: los 5 nombres de área, también en el teléfono
   o.layout = { padding: { top: 22, left: 4, right: 4 } };
   _gdChart('gd-c' + i + '-li-flujo', { type: 'bar', data: { labels: etiquetas, datasets: [
     { label: 'Total de WhatsApp', data: serie.puntos.map(function (x) { return x.total; }), backgroundColor: cTotal, borderColor: cTotal, maxBarThickness: 36, order: 2 },

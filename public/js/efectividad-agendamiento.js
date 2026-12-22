@@ -196,7 +196,7 @@ function _eaDibujarGrafica(i, filas, contactos){
   // Citas, v1.100.1). Con muchos asesores, solo las del %.
   if(contactos){
     o.plugins.datalabels.color = (typeof colorSerie==='function' ? colorSerie('principal') : '#004150');
-    o.plugins.datalabels.backgroundColor = (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.75)');
+    o.plugins.datalabels.backgroundColor = (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.95)');
     o.plugins.datalabels.borderRadius = 3;
     o.plugins.datalabels.display = function(ctx){ return ctx.dataset.type === 'line'; };
     o.scales.y.grace = '8%';

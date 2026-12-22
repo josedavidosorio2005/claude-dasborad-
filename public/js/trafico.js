@@ -721,6 +721,7 @@ var TRAFICO_SUBTAB_TITULOS = {
 // minutos, la tolerancia que pidio el jefe y que aun no tiene dato
 // cargado) -- Llamadas sigue usando TRAFICO_SUBTAB_TITULOS, sin cambios.
 var TRAFICO_WPP_SUBTAB_TITULOS = Object.assign({}, TRAFICO_SUBTAB_TITULOS, {
+  abandono: 'WhatsApp abandonados', // 22/12/2026: decía «Llamadas abandonadas»
   sl: 'Nivel de Servicio',
 });
 var TRAFICO_SUBTAB_CANVAS_SUFIJO = {

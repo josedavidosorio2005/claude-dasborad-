@@ -31,6 +31,9 @@ function gdTextoBotonFiltros(n) {
 // etiquetas del eje X se inclinan hasta 45 grados y se saltan las que no
 // caben (mismo criterio que One & Done), para que no se monten. Tortas y
 // barras horizontales no tienen eje X de categorias: solo la leyenda.
+// 22/12/2026: una gráfica que pide TODOS sus nombres (autoSkip:false, ej. especialidades o asesores) los conserva, girados
+// lo que haga falta hasta quedar verticales, mientras quepan (GD_ANCHO_NOMBRE px por nombre). Antes salían 3 de 6.
+var GD_ANCHO_NOMBRE = 14;
 function gdOpcionesGraficaMovil(cfg, ancho) {
   if (!cfg || !(ancho <= GD_ANCHO_MOVIL)) return cfg;
   var o = cfg.options = cfg.options || {};
@@ -42,6 +45,8 @@ function gdOpcionesGraficaMovil(cfg, ancho) {
   o.scales = o.scales || {};
   var x = o.scales.x = o.scales.x || {};
   x.ticks = x.ticks || {};
+  var nombres = ((cfg.data && cfg.data.labels) || []).length;
+  if (x.ticks.autoSkip === false && nombres * GD_ANCHO_NOMBRE <= ancho - 80) { x.ticks.maxRotation = 90; return cfg; }
   x.ticks.autoSkip = true;
   x.ticks.maxRotation = 45;
   if (x.ticks.minRotation === undefined || x.ticks.minRotation > 45) x.ticks.minRotation = 0;

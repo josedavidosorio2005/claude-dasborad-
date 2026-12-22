@@ -28297,3 +28297,19 @@ F4 del pedido de Edwin (v1.399.0), y con esto quedan las cuatro fases: Inasisten
 - **Revisión visual de tableros:** un subagente de solo lectura revisó Clínica Aurora; sus 11 fallos se comprobaron uno por uno y el informe se le mostró al usuario
   (`docs/revision-visual-tableros.md`). No se empezó otro tablero.
 - No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 6): los 11 fallos de la revisión visual, corregidos
+
+Punto 2 del segundo pedido del día (v1.400.0). OK del usuario a los 11 de `docs/revision-visual-tableros.md` y a las dos mejoras. Solo presentación y textos.
+
+- **En la pieza común, no tablero por tablero:** la primera columna fija y las tablas en el teléfono (`styles.css`), las cifras de las líneas (`charts.js`), el mes de
+  arriba contra el de adentro (`dashboard-generic.js`) y «N más ›» en la fila de pestañas (`gd-menu-lateral.js`). Los textos, en el archivo de cada pestaña.
+- **«Total del mes» de WhatsApp › Nivel de servicio:** con varios meses elegidos sumaba todos. Ahora hay un total por mes y uno de todos, también en Excel y PDF. Con datos
+  inventados, octubre a diciembre: antes «Total del mes» 5.561; después 2.109, 2.010 y 1.442, y «Total de los 3 meses» 5.561.
+- **Comparación antes y después** de ORLANT, Clínica Aurora, las dos sedes de La María, MOBILIZE y SURA, a 375, 768 y 1440, con datos inventados: 321 vistas por ancho. Los
+  datos de todas las gráficas son iguales; solo cambian los textos previstos. La columna fija ya no tapa cifras y no queda contraste bajo en la pieza común.
+- **Hallado y corregido en la revisión:** partir las palabras de la primera columna letra por letra, y las cifras giradas de «Gestión líneas internas» que se tapaban con su
+  propio fondo.
+- **Quedan como estaban**, porque no son de la pieza común: dos cifras de «Equidad profesionales» y los textos claros de SURA (los dos son el HTML de Edwin).
+- **Pruebas:** `visual-tableros-22dic.test.js` (15). Dos pruebas que fijaban lo anterior se ajustaron sin quitarles lo que protegen.
+- No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.

@@ -50,6 +50,7 @@ function _wppTiemposFiltrosPanel(i, ocultar) {
   if (!barra) return;
   var hijos = barra.children;
   for (var k = 0; k < hijos.length - 1; k++) hijos[k].style.display = ocultar ? 'none' : '';
+  barra.classList.toggle('gd-filtros-sin-uso', !!ocultar); // 22/12/2026: sin filtros que abrir, sin «Filtros (3)» en el teléfono (styles.css)
 }
 
 async function _wppTiemposCargarOpciones(campana) {
@@ -127,9 +128,34 @@ function _wppTiemposAplicar(i) {
   estado.skill = skill ? skill.value : '';
   estado.nota = '';
   _wppTiemposEstado[campana] = estado;
+  // 22/12/2026: el mes que se elige aquí queda marcado también arriba (gdMarcarMesArriba vuelve a dibujar la pestaña).
+  if (estado.mes && typeof gdMarcarMesArriba === 'function' && gdMarcarMesArriba(estado.mes)) return;
   var notaEl = document.querySelector('#tww-content-' + i + ' p[style*="margin:0 0 8px"]');
   if (notaEl) notaEl.remove();
   _wppTiemposDibujar(i, campana);
+}
+
+// 22/12/2026 (revisión visual): «Total del mes» suma UN solo mes. Con varios meses marcados salía la suma de todos con ese
+// nombre; ahora hay un total por cada mes y, al final, el de los meses juntos. r = /rangos; los totales de cada mes salen de
+// la tabla «Por mes» (/resumen), con la misma cola. Devuelve [{ mes, texto, n, pct }]; mes = '' en el de todos.
+function _wppTiemposTotales(r, resumen) {
+  var meses = (r.meses || []).filter(Boolean);
+  if (meses.length < 2) return [{ mes: r.mes || meses[0] || '', texto: 'Total del mes', n: r.total, pct: 100 }];
+  var porMes = (resumen && resumen.porMes) || [];
+  var filas = porMes.length ? meses.map(function (m) {
+    var g = porMes.filter(function (x) { return x.mes === m; })[0], n = g ? g.total : 0;
+    return { mes: m, texto: 'Total del mes', n: n, pct: r.total ? Math.round(n / r.total * 1000) / 10 : 0 };
+  }) : [];
+  return filas.concat([{ mes: '', texto: 'Total de los ' + meses.length + ' meses', n: r.total, pct: 100 }]);
+}
+// Los meses de la respuesta: «Octubre 2026» o «Oct 2026, Nov 2026» (en el Excel y el PDF con varios meses salía vacío).
+function _wppTiemposMesesTexto(r) {
+  var meses = ((r && r.meses) || []).filter(Boolean);
+  return meses.length > 1 ? gdMesesTexto(meses, _wppTiemposMesLbl) : _wppTiemposMesLbl((r && r.mes) || meses[0]);
+}
+function _wppTiemposMesesArchivo(r) { // «2026-10» o «2026-10_a_2026-12»
+  var meses = ((r && r.meses) || []).filter(Boolean).sort();
+  return meses.length > 1 ? meses[0] + '_a_' + meses[meses.length - 1] : ((r && r.mes) || meses[0] || '');
 }
 
 function _wppTiemposFmtPct(v) {
@@ -196,7 +222,9 @@ async function _wppTiemposDibujar(i, campana) {
   }
   if (tabla) tabla.innerHTML = '<div class="table-wrap"><table class="aurora-table"><thead><tr><th class="th-izq">Tiempo de respuesta</th><th>Conversaciones</th><th>%</th></tr></thead><tbody>' +
     r.rangos.map(function (x) { return '<tr><td>' + esc(x.label) + '</td><td>' + x.cantidad.toLocaleString('es-CO') + '</td><td>' + _wppTiemposFmtPct(x.pct) + '</td></tr>'; }).join('') +
-    '<tr><td><strong>Total del mes</strong></td><td><strong>' + r.total.toLocaleString('es-CO') + '</strong></td><td>100 %</td></tr>' +
+    _wppTiemposTotales(r, resumen).map(function (t, k, l) {
+      return '<tr><td><strong>' + esc(t.texto + (l.length > 1 && t.mes ? ' · ' + _wppTiemposMesLbl(t.mes) : '')) + '</strong></td><td><strong>' + t.n.toLocaleString('es-CO') + '</strong></td><td>' + _wppTiemposFmtPct(t.pct) + '</td></tr>';
+    }).join('') +
     '</tbody></table></div>';
 }
 
@@ -248,7 +276,7 @@ function _wppTiemposDatosPorCola(campana) {
   var s = _wppTiemposUltimoResumen[campana];
   if (!s) return [];
   return _wppTiemposDatosGrupos(s.porSkill, 'Cola', function (g) { return g.skill; })
-    .map(function (f) { return Object.assign({ Mes: _wppTiemposMesLbl(s.mes) }, f); });
+    .map(function (f) { return Object.assign({ Mes: _wppTiemposMesesTexto(_wppTiemposUltimo[campana] || s) }, f); });
 }
 
 function _wppTiemposDatosPorMes(campana) {
@@ -262,10 +290,12 @@ function _wppTiemposDatosPorMes(campana) {
 function _wppTiemposDatosExport(campana) {
   var r = _wppTiemposUltimo[campana];
   if (!r || !r.total) return [];
-  var mes = _wppTiemposMesLbl(r.mes);
+  var mes = _wppTiemposMesesTexto(r);
   var cola = r.skill || 'Todas';
   return r.rangos.map(function (x) { return { Mes: mes, Cola: cola, 'Tiempo de respuesta': x.label, Conversaciones: x.cantidad, '%': x.pct }; })
-    .concat([{ Mes: mes, Cola: cola, 'Tiempo de respuesta': 'Total del mes', Conversaciones: r.total, '%': 100 }]);
+    .concat(_wppTiemposTotales(r, _wppTiemposUltimoResumen[campana]).map(function (t) {
+      return { Mes: t.mes ? _wppTiemposMesLbl(t.mes) : mes, Cola: cola, 'Tiempo de respuesta': t.texto, Conversaciones: t.n, '%': t.pct };
+    }));
 }
 
 function _wppTiemposExportExcel(i) {
@@ -284,7 +314,7 @@ function _wppTiemposExportExcel(i) {
   if (porCola.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(porCola)), 'PorCola');
   var porMes = _wppTiemposDatosPorMes(campana);
   if (porMes.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(porMes)), 'PorMes');
-  XLSX.writeFile(wb, 'WhatsApp_Nivel_Servicio_Tiempos_' + String(campana).replace(/\s+/g, '_') + '_' + (_wppTiemposUltimo[campana] || {}).mes + '.xlsx');
+  XLSX.writeFile(wb, 'WhatsApp_Nivel_Servicio_Tiempos_' + String(campana).replace(/\s+/g, '_') + '_' + _wppTiemposMesesArchivo(_wppTiemposUltimo[campana]) + '.xlsx');
 }
 
 function _wppTiemposExportPrint(i) {
