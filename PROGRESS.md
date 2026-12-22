@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.401.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.401.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -25,6 +25,7 @@ narrativo de cada fase, fase por fase, vive en
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
+  También en las vacaciones de Talento humano (v1.401.2), que tiene su propio calendario: `scripts/gestion-humana/th-festivo-chiquinquira.js`, y una prueba que compara los dos.
 - **Piloto de Clínica Aurora al estilo del ORLANT nuevo (22/12), sin código:** la tabla de cada pestaña e indicador y dónde queda está en
   [`docs/plan-aurora-nuevo.md`](docs/plan-aurora-nuevo.md). Espera el OK del usuario; no se sigue con otro tablero.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
@@ -1466,3 +1467,4 @@ mismo orden):
 - Tableros de siempre: los 11 fallos de la revisión visual y dos mejoras en el teléfono (v1.400.0, 2026-12-22).
 - STA, Inasistencia y 3P: gráficas por día hábil, tope de 100 %, «Ver gestiones» y «Descripción CUPS» (v1.401.0, 2026-12-22).
 - Malla: el festivo de la Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (v1.401.1, 2026-12-22).
+- Talento humano: ese mismo festivo en las vacaciones (v1.401.2, 2026-12-22).
