@@ -357,6 +357,10 @@ function leerMeses(txt) {
   if (l.length > 600 || l.some((m) => !RE_MES.test(m))) throw new CorreoError(400, 'Meses inválidos');
   return [...new Set(l)];
 }
+function hayRegistros(db) {
+  asegurarTablas(db);
+  return !!db.prepare('SELECT 1 FROM correo_registros WHERE campana = ? AND borradoAt IS NULL LIMIT 1').get(CAMPANA);
+}
 // Los meses que tienen registros, del más nuevo al más viejo (de una asesora o de todas).
 function mesesConRegistros(db, asesorId = null) {
   asegurarTablas(db);
@@ -464,5 +468,5 @@ function contarAsesores(db, meses) {
 
 module.exports = {
   CAMPANA, TABLAS, CorreoError, asegurarTablas, MAX_CANTIDAD, MAX_OBS, MAX_CAMPOS,
-  config, cambiarConfig, estaActiva, activar, asesores, registrar, borrar, estado, totales,
+  config, cambiarConfig, estaActiva, activar, asesores, registrar, borrar, estado, hayRegistros, totales,
 };

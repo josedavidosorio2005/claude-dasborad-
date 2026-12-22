@@ -597,8 +597,65 @@ function estadoAsesora(db, mod, userId, pide) {
   return out;
 }
 
+// ── Totales: lo único que ve el cliente (22/12/2026) ──
+// Las cuentas de «Gráficas» del supervisor, ya sumadas. La consulta agrupa dentro de la base de datos y de cada registro lee solo la
+// entidad, la especialidad y la sede: documento, nombre, contacto, observación, examen, diagnóstico, médico y asesora nunca salen
+// de la tabla. Entidad y especialidad van en todo; las fechas (de gestión), solo en lo gestionado.
+const SIN_DATO = '(vacío)';
+function hayCasos(db, mod) {
+  modulo(mod);
+  asegurarTablas(db);
+  return !!db.prepare('SELECT 1 FROM inaord_casos WHERE modulo = ? LIMIT 1').get(mod);
+}
+function _grupos(db, mod) {
+  const campo = (c) => `COALESCE(NULLIF(TRIM(json_extract(datos, '$.${c}')), ''), '${SIN_DATO}')`;
+  return db.prepare(`SELECT ${campo('NOMBRE_ENTIDAD')} entidad, ${campo('ESPNOM')} especialidad, ${campo('CODIGO_SEDE')} sede,
+      CASE WHEN estado = 'gestionado' THEN 0 WHEN agenteId IS NOT NULL THEN 1 ELSE 2 END parte,
+      CASE WHEN estado = 'gestionado' THEN tipi ELSE '' END tipi, CASE WHEN estado = 'gestionado' THEN substr(fg, 1, 10) ELSE '' END dia,
+      COUNT(*) n, SUM(CASE WHEN estado = 'gestionado' THEN citas ELSE 0 END) agendas
+    FROM inaord_casos WHERE modulo = ? GROUP BY 1, 2, 3, 4, 5, 6`).all(mod);
+}
+function totales(db, mod, filtros, d) {
+  const m = modulo(mod), f = filtros || {};
+  asegurarTablas(db);
+  const entidad = corto(f.entidad, MAX_TEXTO), especialidad = corto(f.especialidad, MAX_TEXTO), desde = _dia(f.desde), hasta = _dia(f.hasta);
+  const todo = _grupos(db, mod);
+  const sumar = (l, k) => l.reduce((t, x) => t + x[k], 0);
+  // Las filas de `l` juntas por `clave`, en un Map: cada grupo lo arma `nuevo` y lo llena `sumarle`.
+  const juntar = (l, clave, nuevo, sumarle) => {
+    const g = new Map();
+    for (const x of l) { const k = x[clave]; if (!g.has(k)) g.set(k, nuevo(k)); sumarle(g.get(k), x); }
+    return [...g.values()];
+  };
+  const deMayorAMenor = (cuanto) => (a, b) => cuanto(b) - cuanto(a) || a.nombre.localeCompare(b.nombre, 'es');
+  const gestionado = todo.filter((x) => x.parte === 0);
+  const base = todo.filter((x) => (!entidad || x.entidad === entidad) && (!especialidad || x.especialidad === especialidad));
+  const gestiones = base.filter((x) => x.parte === 0 && (!desde || x.dia >= desde) && (!hasta || x.dia <= hasta));
+  const gestionesPor = (clave) => juntar(gestiones, clave, (nombre) => ({ nombre, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; })
+    .sort(deMayorAMenor((o) => o.gestiones));
+  const basePor = (clave) => juntar(base, clave, (nombre) => ({ nombre, partes: [0, 0, 0] }), (o, x) => { o.partes[x.parte] += x.n; })
+    .sort(deMayorAMenor((o) => o.partes[0] + o.partes[1] + o.partes[2]));
+  const nombres = (clave) => [...new Set(todo.map((x) => x[clave]))].sort((a, b) => a.localeCompare(b, 'es'));
+  return {
+    modulo: mod, nombre: m.nombre, hoy: ahora(d).slice(0, 10),
+    // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
+    entidades: nombres('entidad'), especialidades: nombres('especialidad'),
+    meses: juntar(gestionado.map((x) => ({ mes: x.dia.slice(0, 7), n: x.n })), 'mes', (mes) => ({ mes, gestiones: 0 }), (o, x) => { o.gestiones += x.n; }).sort((a, b) => (a.mes < b.mes ? 1 : -1)),
+    resumen: {
+      registros: sumar(base, 'n'), gestiones: sumar(gestiones, 'n'), agendas: sumar(gestiones, 'agendas'),
+      pendientes: sumar(base.filter((x) => x.parte === 1), 'n'), sinAsignar: sumar(base.filter((x) => x.parte === 2), 'n'),
+    },
+    dias: juntar(gestiones, 'dia', (dia) => ({ dia, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; }).sort((a, b) => (a.dia < b.dia ? -1 : 1)),
+    codificacion: juntar(gestiones, 'tipi', (nombre) => ({ nombre, gestiones: 0, agendas: 0, filas: [] }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; o.filas.push(x); })
+      .map(({ filas, ...o }) => ({ ...o, especialidades: juntar(filas, 'especialidad', (nombre) => ({ nombre, gestiones: 0 }), (e, x) => { e.gestiones += x.n; }).sort(deMayorAMenor((e) => e.gestiones)) }))
+      .sort(deMayorAMenor((o) => o.gestiones)),
+    porEspecialidad: gestionesPor('especialidad'), porEntidad: gestionesPor('entidad'),
+    base: { especialidad: basePor('especialidad'), entidad: basePor('entidad'), sede: basePor('sede') }, // partes: gestionado, pendiente y sin asignar
+  };
+}
+
 module.exports = {
   CAMPANA, MODULOS, TABLAS, EPOCA, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
   config, cambiarTipi, esAsesora, asesoras, candidatas, habilitarAsesora, quitarAsesora,
-  cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora,
+  cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales,
 };
