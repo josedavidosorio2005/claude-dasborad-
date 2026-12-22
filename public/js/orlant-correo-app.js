@@ -178,9 +178,9 @@ function coPintarForm(antes){
   $('coForm').innerHTML = `<div class="co-form">
     <label class="f">Cantidad *<input type="number" min="1" step="1" inputmode="numeric" class="inp" id="coCant" value="${esc(a.cant)}"></label>
     ${CO.campos.filter(c=>c.opciones.length).map(c=>{ const v=c.opciones.includes(a.valores[c.id])?a.valores[c.id]:'';
-      return `<label class="f">${esc(c.nombre)}${c.obligatorio?' *':''}${c.opciones.length>25
-        ? `<input class="inp coVal" data-c="${c.id}" list="coList_${c.id}" placeholder="Escribe para buscar…" value="${esc(v)}"><datalist id="coList_${c.id}">${c.opciones.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`
-        : `<select class="inp coVal" data-c="${c.id}"><option value="">Selecciona…</option>${c.opciones.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}</label>`; }).join('')}
+      return `<label class="f" for="coV_${c.id}">${esc(c.nombre)}${c.obligatorio?' *':''}${c.opciones.length>25
+        ? `<input class="inp coVal" id="coV_${c.id}" data-c="${c.id}" list="coList_${c.id}" placeholder="Escribe para buscar…" value="${esc(v)}"><datalist id="coList_${c.id}">${c.opciones.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`
+        : `<select class="inp coVal" id="coV_${c.id}" data-c="${c.id}"><option value="">Selecciona…</option>${c.opciones.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}</label>`; }).join('')}
     <label class="f">Observación (opcional)<textarea class="inp" id="coObs" rows="2" maxlength="2000">${esc(a.obs)}</textarea></label>
     <p class="muted co-nota">La fecha y hora se registran automáticamente al guardar.</p>
     <button class="btn ok" id="coBtnReg" data-onclick="COapp.coRegistrar()">Registrar correo</button></div>`;
