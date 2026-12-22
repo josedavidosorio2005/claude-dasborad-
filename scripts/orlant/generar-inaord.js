@@ -179,6 +179,13 @@ L(`'<span class="tag mismo-t" title="\${T.yaGestOtra}">Completar</span> '`, '`<s
 L('`<span class="tag a" title="${T.otrosDelPac}">🔁 ${n}</span>`', `\`<span class="tag a" title="\${T.otrosDelPac}">${icono('history')}<span class="sr">\${T.otrosDelPac}: </span>\${n}</span>\``);
 L('<th></th><th>Historial</th>', '<th><span class="sr">Codificar</span></th><th>Historial</th>');
 L('<th></th><th>Llamar el</th>', '<th><span class="sr">Gestionar</span></th><th>Llamar el</th>');
+// Varias de la misma cédula: el botón va de primero, como en la bandeja (en el celular la tabla se desliza y al final no se veía).
+L('<th>${T.fechaCita}</th><th>Código</th><th>${T.Ex}</th><th></th><th></th></tr>', '<th><span class="sr">Gestionar</span></th><th>${T.fechaCita}</th><th>Código</th><th>${T.Ex}</th><th><span class="sr">Asignación</span></th></tr>');
+{
+  const boton = "<td><button class=\"btn pri sm\" onclick=\"abrirCodificarUna('${esc(x._id)}')\">Gestionar</button></td>";
+  L('\n        ' + boton + '</tr>`', '</tr>`');
+  L('${lista.map(x=>`<tr><td class="nw">${verFecha(x.FECHA_CITA)}</td>', '${lista.map(x=>`<tr>' + boton + '<td class="nw">${verFecha(x.FECHA_CITA)}</td>');
+}
 L("tipi:'↩ Regresada a disponibles'", "tipi:'Regresada a disponibles'");
 L('<b>📋 Trazabilidad del paciente:', '<b>Trazabilidad del paciente:');
 L('👤 <b>Este paciente ya fue', '<b>Este paciente ya fue');

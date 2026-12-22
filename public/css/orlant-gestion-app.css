@@ -42,7 +42,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:1
 .inp::placeholder{color:var(--c-text-muted);opacity:1}
 .inp:disabled{background:var(--c-surface-alt);color:var(--c-text-2);cursor:not-allowed}
 select.inp option{background:var(--c-surface);color:var(--c-text)}
-.inp.buscar{width:340px}
+.inp.buscar{width:420px}
 .grid-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}
 .rango{display:flex;align-items:center;gap:6px}
 .rango .inp{flex:1;padding-right:4px;padding-left:8px;font-size:var(--fs-small)}

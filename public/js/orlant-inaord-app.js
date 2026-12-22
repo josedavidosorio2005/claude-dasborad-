@@ -207,10 +207,9 @@ function abrirCodificar(id){
     <header><h3 id="modalT">${esc(paciente(c))} · ${esc(c.PACTID)} ${esc(c.PACIDE)}</h3><button class="x" aria-label="Cerrar" data-onclick="IOapp.cerrarModal()">×</button></header>
     <div class="bd">
       <div class="hist" style="margin-bottom:12px"><b>Esta cédula tiene ${lista.length} ${T.casos} diferentes por gestionar.</b><br>Elige cuál deseas gestionar primero; al guardarla te mostraré la siguiente.</div>
-      <div class="tw" style="max-height:none"><table><thead><tr><th>${T.fechaCita}</th><th>Código</th><th>${T.Ex}</th><th></th><th></th></tr></thead><tbody>
-      ${lista.map(x=>`<tr><td class="nw">${verFecha(x.FECHA_CITA)}</td><td class="nw">${esc(x.CODIGO_EXAMEN)}</td><td>${esc(x.NOMBRE_EXAMEN)}</td>
-        <td>${etiquetaDueno(x)}${x._rell&&x._rell.estado==='pendiente'?' <span class="tag">Rellamada</span>':''}</td>
-        <td><button class="btn pri sm" data-onclick="IOapp.abrirCodificarUna('${esc(x._id)}')">Gestionar</button></td></tr>`).join('')}
+      <div class="tw" style="max-height:none"><table><thead><tr><th><span class="sr">Gestionar</span></th><th>${T.fechaCita}</th><th>Código</th><th>${T.Ex}</th><th><span class="sr">Asignación</span></th></tr></thead><tbody>
+      ${lista.map(x=>`<tr><td><button class="btn pri sm" data-onclick="IOapp.abrirCodificarUna('${esc(x._id)}')">Gestionar</button></td><td class="nw">${verFecha(x.FECHA_CITA)}</td><td class="nw">${esc(x.CODIGO_EXAMEN)}</td><td>${esc(x.NOMBRE_EXAMEN)}</td>
+        <td>${etiquetaDueno(x)}${x._rell&&x._rell.estado==='pendiente'?' <span class="tag">Rellamada</span>':''}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
     <footer><button class="btn" data-onclick="IOapp.cerrarModal()">Cancelar</button></footer>
