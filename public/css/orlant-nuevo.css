@@ -548,12 +548,26 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpis--basico>*,.on-kpis--basico>:nth-child(-n+3){grid-column:auto;}
   .on-kpis--basico>:first-child{grid-column:1 / -1;}
 }
+/* Clínica Aurora (22/12/2026): nueve tarjetas, las tres cantidades arriba y seis tasas y tiempos debajo. */
+.on-kpis.on-kpis--siempre{grid-template-columns:repeat(6,minmax(0,1fr));}
+.on-kpis--siempre>:nth-child(-n+3){grid-column:span 2;}
+@media (max-width:1100px){.on-kpis--siempre>*{grid-column:span 2;}}
+@media (max-width:700px){
+  .on-kpis.on-kpis--siempre{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .on-kpis--siempre>*,.on-kpis--siempre>:nth-child(-n+3){grid-column:auto;}
+  .on-kpis--siempre>:first-child{grid-column:1 / -1;}
+}
 .on-per-wrap{max-height:520px;overflow:auto;}
 .on-per-tabla{min-width:0;} /* la regla global table{min-width:600px} la cortaba en el celular */
 .on-per-tabla :is(thead,tbody,tfoot) :is(th,td):nth-child(n+2){text-align:right;}
 .on-per-tabla thead th{position:sticky;top:0;z-index:1;white-space:normal;}
 .on-per-tabla tfoot :is(th,td){position:sticky;bottom:0;background:var(--c-surface-subtle);border-top:1px solid var(--c-border-control);border-bottom:0;font-weight:700;}
 @container (max-width:760px){.on-per-tabla :is(th,td){padding-inline:8px;}}
+/* Las nueve columnas de Clínica Aurora caben en la tableta sin correr la tabla de lado. */
+@container (min-width:641px) and (max-width:900px){
+  .on-per-tabla.on-per-tabla--9 :is(th,td){padding-inline:5px;}
+  .on-per-tabla.on-per-tabla--9 thead th{font-size:11.5px;letter-spacing:0;text-transform:none;}
+}
 @container (max-width:640px){
   .on-per-tabla thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .on-per-tabla,.on-per-tabla :is(tbody,tfoot){display:block;}

@@ -75,13 +75,15 @@ function nombreDeCola(db, campana) {
   return (s) => m.get(claveCola(s)) || s;
 }
 
+// Clínica Aurora (`comoSiempre`): un día sin la columna de abandonadas va sin dato, como en su tablero de siempre; en los demás se calcula.
 function flujo(db, campana) {
+  const sinCalcular = ficha(campana).comoSiempre === true;
   return db.prepare('SELECT fecha, skillName, totalLlamadas, contestadas, llamadasAbandonadas, serviceLevel10secPct, serviceLevel20secPct, serviceLevel30secPct, asaSegundos, ataSegundos, ahtSegundos FROM calidad_nivel_servicio_diario WHERE campana = ? ORDER BY fecha, skillName')
     .all(campana)
     .filter((r) => ficha(campana).skillEntrada(r.skillName))
     .map((r) => ({
       s: r.skillName, d: String(r.fecha).slice(0, 10),
-      i: Number(r.totalLlamadas) || 0, a: Number(r.contestadas) || 0, b: traficoAbandonadasDe(r),
+      i: Number(r.totalLlamadas) || 0, a: Number(r.contestadas) || 0, b: sinCalcular && r.llamadasAbandonadas == null ? null : traficoAbandonadasDe(r),
       n10: _num(r.serviceLevel10secPct), n20: _num(r.serviceLevel20secPct), n30: _num(r.serviceLevel30secPct),
       asa: _num(r.asaSegundos), ata: _num(r.ataSegundos), aht: _num(r.ahtSegundos),
     }));

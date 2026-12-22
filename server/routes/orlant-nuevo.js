@@ -21,6 +21,8 @@ const router = express.Router();
 function puedeVer(actor, CAMPANA) {
   if (clientesRegistro.esCampanaRetirada(db, CAMPANA)) return false;
   if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ? AND activo = 1').get(CAMPANA)) return false;
+  // Piloto (Clínica Aurora, 22/12/2026): solo el administrador completo.
+  if (CAMPANAS[CAMPANA].soloAdmin) return !!isFullAdmin(actor);
   // Tablero básico (pedido escrito del usuario, 21/12/2026): el administrador completo, GERENCIA (por su rol, sin marcarle la
   // campaña) y quien supervisa la campaña. Nadie más, aunque tenga la campaña marcada.
   if (CAMPANAS[CAMPANA].basico) {
@@ -32,9 +34,11 @@ function puedeVer(actor, CAMPANA) {
 // indicadores de Infondo y Bivett por su rol, pero no por eso sus monitoreos. En ORLANT es lo mismo que puedeVer.
 const puedeVerCalidad = (actor, CAMPANA) => puedeVer(actor, CAMPANA) && campaignAccess(actor, CAMPANA);
 // Los tableros básicos que esta persona abre directo desde la tarjeta de la campaña (GET /dashboard/clientes).
-const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && puedeVer(actor, c));
+const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && !CAMPANAS[c].soloAdmin && puedeVer(actor, c));
+// Los que están en piloto: su tarjeta abre el tablero de siempre, y ahí esta persona tiene el botón «Nuevo».
+const tablerosPiloto = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].soloAdmin && puedeVer(actor, c));
 
-for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
+for (const [CAMPANA, { ruta, nombre, basico, calidad }] of Object.entries(CAMPANAS)) {
   const sinAcceso = 'Sin acceso al tablero de ' + nombre;
   // La respuesta sale de la caché de opciones (15/12/2026): ya en texto, la misma para todos los que pasan el permiso, y se
   // borra sola con cualquier cambio de datos. Si no está (justo después de un deploy), espera lo que trae el hilo aparte en vez
@@ -60,7 +64,8 @@ for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
 
   // Calidad (fase 4): mismas reglas que GET /monitoreos (el rol CALIDAD, solo lo suyo; sin teléfono) y, para el cliente,
   // sin evaluador, observaciones, motivo escrito por el equipo ni ID de agente (el asesor, con su nombre real).
-  router.get(ruta + '/calidad', requireActor, wrap((req, res) => {
+  // Un tablero que todavía no tiene esa sección (Clínica Aurora, por partes) no abre la ruta.
+  if (calidad !== false) router.get(ruta + '/calidad', requireActor, wrap((req, res) => {
     if (!puedeVerCalidad(req.actor, CAMPANA)) return res.status(403).json({ error: sinAcceso });
     res.set('Cache-Control', 'private, no-store');
     res.json(ON.datosCalidad(db, req.actor, CAMPANA));
@@ -70,3 +75,4 @@ for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
 module.exports = router;
 module.exports.puedeVer = puedeVer;
 module.exports.tablerosDirectos = tablerosDirectos;
+module.exports.tablerosPiloto = tablerosPiloto;

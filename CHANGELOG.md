@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.403.0 — 22/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 1, las llamadas):** al estilo del ORLANT nuevo, con el botón «Nuevo» de su tablero. **Solo lo ve el administrador.** El tablero de siempre
+  no cambia para nadie.
+- **Las mismas cifras de hoy:** llamadas recibidas, contestadas y abandonadas, nivel de servicio a 20 segundos, nivel de atención, tasa de abandono, AHT, ASA y ATA, con las mismas metas y los
+  tres colores. Cada tarjeta abre su gráfica, por día o por mes, y debajo está la tabla. Abre en el último mes; «Todos» queda a un clic.
+- Faltan WhatsApp, la salida, Agendas, Inasistencia y las demás pestañas: van por partes, cada una con su revisión.
+
 ## 1.401.2 — 22/12/2026
 
 - **Talento humano, el festivo nuevo de julio en las vacaciones:** la Virgen de Chiquinquirá, el lunes 13/07/2026 y el lunes 12/07/2027. Unas vacaciones que

@@ -27,7 +27,7 @@ afterEach(() => { L.onUsarCampana('ORLANT'); delete L.ON_CAMPANAS['CAMPAÑA DE P
 
 test('la ficha de ORLANT: las mismas secciones, metas, líneas, colas y rutas de siempre', () => {
   const F = L.onFicha();
-  assert.deepEqual(Object.keys(L.ON_CAMPANAS), ['ORLANT', 'INFONDO', 'CLINICA BIVETT']);
+  assert.deepEqual(Object.keys(L.ON_CAMPANAS), ['ORLANT', 'INFONDO', 'CLINICA BIVETT', 'CLINICA AURORA']); // Aurora, en piloto desde el 22/12/2026
   assert.deepEqual(Object.keys(TC.CAMPANAS), Object.keys(L.ON_CAMPANAS), 'las mismas en el servidor y en el navegador');
   assert.equal(F.ruta, TC.ficha('ORLANT').ruta);
   assert.deepEqual(F.metas, { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 });
