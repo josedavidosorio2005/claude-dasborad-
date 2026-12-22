@@ -109,6 +109,81 @@ function gdAnchoSinMenu(el) {
   return gdAnchoEquivalente(w, panels.clientWidth, menu);
 }
 
+// 22/12/2026 (revisión visual): en el teléfono se veían 2 de 10 pestañas sin ninguna pista de que hay más. Si la fila no cabe,
+// a la derecha queda fijo un botón con cuántas faltan («8 más ›») que la corre; al volver hacia el principio, una sombra a la
+// izquierda dice que quedaron otras atrás. Vale para todos los tableros y todos los anchos; si caben todas, no sale nada. El
+// botón es solo una ayuda para el dedo y el mouse: con teclado y lector de pantalla las pestañas ya se recorren todas.
+// Lógica pura: cuántas quedan por fuera a cada lado. pestanas = [{ izq, der }] en px; la vista va de `izq` a `der`.
+function gdPestanasFuera(pestanas, izq, der) {
+  var f = { izq: 0, der: 0 };
+  (pestanas || []).forEach(function (p) { if (p.der > der + 2) f.der++; else if (p.izq < izq - 2) f.izq++; });
+  return f;
+}
+var _gdPestanasOyendo = false, _gdPestanasPend = false;
+function _gdPestanasLista(tabs) {
+  return Array.prototype.filter.call(tabs.querySelectorAll('.atab'), function (b) { return b.offsetParent !== null; });
+}
+function gdPestanasMas() {
+  var tabs = document.getElementById('gd-tabs');
+  if (!tabs || !tabs.getBoundingClientRect) return;
+  var boton = tabs.querySelector('.gd-tabs-mas');
+  if (!boton) {
+    boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'gd-tabs-mas';
+    boton.tabIndex = -1;
+    boton.setAttribute('aria-hidden', 'true');
+    boton.addEventListener('click', function () {
+      var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tabs.scrollBy({ left: Math.round(tabs.clientWidth * 0.7), behavior: quieto ? 'auto' : 'smooth' });
+    });
+    tabs.appendChild(boton);
+  }
+  if (!_gdPestanasOyendo) {
+    _gdPestanasOyendo = true;
+    tabs.addEventListener('scroll', _gdPestanasProgramar, { passive: true });
+    window.addEventListener('resize', _gdPestanasProgramar);
+  }
+  // Primero sin el botón: su propio ancho no puede ser la causa de que la fila no quepa.
+  boton.hidden = true;
+  tabs.classList.remove('gd-tabs-larga');
+  var cabe = tabs.scrollWidth <= tabs.clientWidth + 2;
+  tabs.classList.toggle('gd-tabs-larga', !cabe);
+  tabs.classList.toggle('gd-tabs-hay-izq', !cabe && tabs.scrollLeft > 4);
+  if (cabe) return;
+  boton.hidden = false;
+  _gdPestanasContar();
+}
+function _gdPestanasContar() {
+  var tabs = document.getElementById('gd-tabs'), boton = tabs && tabs.querySelector('.gd-tabs-mas');
+  if (!boton || boton.hidden) return;
+  var c = tabs.getBoundingClientRect();
+  var fuera = gdPestanasFuera(_gdPestanasLista(tabs).map(function (b) { var r = b.getBoundingClientRect(); return { izq: r.left, der: r.right }; }), c.left, c.right);
+  // Lo que tapa el propio botón también falta por ver.
+  if (fuera.der) {
+    var limite = boton.getBoundingClientRect().left;
+    fuera = gdPestanasFuera(_gdPestanasLista(tabs).map(function (b) { var r = b.getBoundingClientRect(); return { izq: r.left, der: r.left + r.width / 2 }; }), c.left, limite);
+  }
+  boton.classList.toggle('gd-tabs-mas-fin', !fuera.der);
+  var texto = fuera.der ? fuera.der + ' más ›' : '';
+  if (boton.textContent !== texto) boton.textContent = texto;
+  tabs.classList.toggle('gd-tabs-hay-izq', tabs.scrollLeft > 4);
+}
+function _gdPestanasProgramar(e) {
+  if (_gdPestanasPend) return;
+  _gdPestanasPend = true;
+  var f = e && e.type === 'resize' ? gdPestanasMas : _gdPestanasContar;
+  (window.requestAnimationFrame || setTimeout)(function () { _gdPestanasPend = false; f(); });
+}
+// La pestaña abierta queda siempre a la vista (se llama al cambiar de pestaña). Solo corre la fila, nunca la página.
+function gdPestanaALaVista() {
+  var tabs = document.getElementById('gd-tabs'), b = tabs && tabs.querySelector('.atab-active');
+  if (!b || !b.getBoundingClientRect || tabs.scrollWidth <= tabs.clientWidth + 2) return;
+  var r = b.getBoundingClientRect(), c = tabs.getBoundingClientRect();
+  tabs.scrollLeft += Math.round(r.left - c.left - (c.width - r.width) / 2);
+  _gdPestanasContar();
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { GD_MENU_LATERAL_CLIENTES: GD_MENU_LATERAL_CLIENTES, gdMenuIcono: gdMenuIcono, gdMenuLateralActivo: gdMenuLateralActivo, gdAnchoEquivalente: gdAnchoEquivalente };
+  module.exports = { GD_MENU_LATERAL_CLIENTES: GD_MENU_LATERAL_CLIENTES, gdMenuIcono: gdMenuIcono, gdMenuLateralActivo: gdMenuLateralActivo, gdAnchoEquivalente: gdAnchoEquivalente, gdPestanasFuera: gdPestanasFuera };
 }

@@ -299,9 +299,11 @@ function liOpciones(filas, meses, filtro, campo) {
 // antes se apagaban con mas de 12 puntos (Área Patología: 19 dias) y Chart.js
 // escondia las que se tocaban ('auto'). Con muchas barras o pantalla angosta, letra
 // mas chica y girada, pero visibles. -> { display, tamano, rotacion }
+// 22/12/2026: en el teléfono (menos de 480 px) se giran antes: con 3 meses, «1.234» no cabía sobre su barra.
 function liEtiquetasBarras(nPuntos, ancho) {
   var n = Math.max(1, Number(nPuntos) || 1), a = Number(ancho) || 1440;
   var porBarra = a / (n * 3); // 3 barras por punto
+  if (a < 480 && porBarra < 45) return { display: true, tamano: porBarra < 14 ? 9 : 10, rotacion: -90 };
   return { display: true, tamano: porBarra < 14 ? 9 : (porBarra < 22 ? 10 : 12), rotacion: porBarra < 18 ? -90 : 0 };
 }
 // Texto de la cantidad sobre la barra: siempre un numero, tambien el 0.

@@ -69,7 +69,7 @@ function _erroresPintar(camp) {
   var mesSel = st.mes;
   var plan = d.planes[mesSel];
   var filas = (d.porAsesor[mesSel] || []);
-  var selMes = '<label class="ca-filtro err-mes">Mes <select data-camp="' + cs + '" data-onchange="erroresElegirMes(this.dataset.camp, this.value)">' +
+  var selMes = '<label class="ca-filtro err-mes">Mes del detalle <select data-camp="' + cs + '" data-onchange="erroresElegirMes(this.dataset.camp, this.value)">' +
     visibles.slice().reverse().map(function (m) { return '<option value="' + esc(m) + '"' + (m === mesSel ? ' selected' : '') + '>' + esc(_errMesLbl(m)) + '</option>'; }).join('') + '</select></label>';
   var tabla = filas.length ? '<div style="overflow-x:auto"><table class="aurora-rank-table err-tabla"><tr><th>Asesora</th><th>Errores</th><th>Observación</th></tr>' + filas.map(function (a) {
     var obs = a.registros.map(function (r) {
@@ -79,7 +79,7 @@ function _erroresPintar(camp) {
   }).join('') + '</table></div>' : '<p class="ca-vacio">Sin errores registrados en ' + esc(_errMesLbl(mesSel)) + '.</p>';
   host.innerHTML =
     '<div class="aurora-card">' + cab + aviso + '<div class="aurora-chart-wrap err-chart"><canvas id="err-c-' + c.i + '"></canvas></div></div>' +
-    '<div class="err-mes-fila">' + selMes + '</div>' +
+    '<div class="err-mes-fila">' + selMes + (visibles.length > 1 ? '<p class="ab-nota err-mes-nota">La gráfica muestra los meses marcados arriba; el plan de acción y los errores por asesor son de un solo mes: <b>' + esc(_errMesLbl(mesSel)) + '</b>.</p>' : '') + '</div>' +
     '<div class="cmp-duo">' +
       '<div class="aurora-card"><div class="aurora-card-title">Plan de acción · ' + esc(_errMesLbl(mesSel)) + '</div>' +
         (plan && plan.texto ? '<div class="err-plan">' + esc(plan.texto) + '</div><p class="cpl-ayuda">Actualizado por ' + esc(plan.actualizadoPorNombre) + ' · ' + esc(plan.actualizadoEn) + '</p>' : '<p class="ca-vacio">Sin plan de acción para este mes.</p>') + '</div>' +

@@ -131,7 +131,7 @@ function _ecDibujarGraficaContactos(i, filas){
   // fondo de etiqueta del tema) y, en pantallas angostas, solo las del %.
   o.plugins.datalabels = { align:'end', anchor:'end', font:{size:12,weight:'bold'},
     color: (typeof colorSerie==='function' ? colorSerie('principal') : '#004150'),
-    backgroundColor: (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.75)'), borderRadius:3, padding:{ top:1, bottom:1, left:3, right:3 },
+    backgroundColor: (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.95)'), borderRadius:3, padding:{ top:1, bottom:1, left:3, right:3 },
     display: function(ctx){ return ctx.dataset.type === 'line' || !ctx.chart || ctx.chart.width > 480; },
     formatter:function(v,ctx){ return ctx.dataset.type==='line' ? (v!=null ? citasAtendidasFmtPct(v/100) : '') : gdFmtValor(v); } };
   loDatalabelsAuto(o);

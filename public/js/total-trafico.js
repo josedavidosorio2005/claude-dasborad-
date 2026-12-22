@@ -93,7 +93,7 @@ function _ttPintarPanel(p, i){
   if(_ttMuestraOcupacion(campana)) html += '<div id="tt-ocup-'+i+'" hidden></div>';
   // Fase 297: Aurora y HLM, lineas de ingreso por mes con su propio titulo.
   if(typeof totalTraficoLineasAplica === 'function' && totalTraficoLineasAplica(campana)){ // Fase 300: + ORLANT
-    html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes</div>';
+    html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes (solo entrada)</div>';
   }
   html += '<div class="aurora-chart-wrap" style="height:320px"><canvas id="tt-c-'+i+'"></canvas></div>';
   html += '</div>';
@@ -195,7 +195,7 @@ function _ttDibujarGrafica(i, filas, canal){
   };
   o.plugins.datalabels = { align:'end', anchor:'end', font:{size:12,weight:'bold'},
     color: (typeof colorSerie==='function' ? colorSerie('principal') : '#004150'),
-    backgroundColor: (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.75)'), borderRadius:3, padding:{ top:1, bottom:1, left:3, right:3 },
+    backgroundColor: (typeof CHART_DL_BG!=='undefined' ? CHART_DL_BG : 'rgba(255,255,255,0.95)'), borderRadius:3, padding:{ top:1, bottom:1, left:3, right:3 },
     display: function(ctx){ return !ctx.chart || ctx.chart.width > 480; },
     formatter: function(v){ return gdFmtValor(v); } };
   loDatalabelsAuto(o);
