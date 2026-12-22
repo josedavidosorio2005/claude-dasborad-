@@ -75,7 +75,8 @@ async function igualAlCompleto(paso, cli) {
   const a = cli.S(), b = completo.S();
   assert.deepEqual(Object.keys(a.casos), Object.keys(b.casos), paso + ': mismo orden');
   assert.equal(JSON.stringify(Object.values(a.casos)), JSON.stringify(Object.values(b.casos)), paso + ': mismos casos');
-  for (const k of ['agentes', 'tipis', 'efectivas', 'columnas', 'cargas', 'histCuenta']) assert.deepEqual(a[k], b[k], paso + ': ' + k);
+  for (const k of ['agentes', 'tipis', 'efectivas', 'columnas', 'cargas', 'histCuenta', 'festivos']) assert.deepEqual(a[k], b[k], paso + ': ' + k);
+  assert.ok(a.festivos.includes('2026-12-08'), paso + ': la app conserva los festivos de las gráficas, que no viajan en la lectura parcial');
   assert.equal(cli.rev(), completo.rev(), paso + ': mismo rev');
   return llamadas[n];
 }

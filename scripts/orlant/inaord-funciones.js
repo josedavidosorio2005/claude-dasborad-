@@ -29,7 +29,7 @@ async function cargarEstado(){
   const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?0:r.agentes]);
   const cambio = !r.parcial || llegan.length>0 || borrados.length>0 || docs.size>0 || firma!==FIRMA;
   VISTA=r.vista; REV=r.rev; EPOCA=r.epoca; FIRMA=firma;
-  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:r.festivos||[] };
+  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:(r.parcial ? S.festivos : r.festivos)||[] };
   if(esAsesor) agenteActual=String(r.yo.id);
   const dif=new Date(String(r.ahora||'').replace(' ','T')).getTime()-Date.now();
   DESFASE = Math.abs(dif)>90000 ? dif : 0; // el reloj o la zona horaria de ese equipo no es la de Colombia

@@ -217,7 +217,7 @@ async function cargarEstado(){
   const cfg = r.config || {};
   const casos = r.parcial ? S.casos : {};
   S = { agentes:(r.agentes||[]).map(a=>({id:String(a.id),nombre:a.nombre,activo:a.activo!==false})), tipis:(cfg.tipis||[]).slice(), efectivas:(cfg.efectivas||[]).slice(),
-        columnas:(cfg.columnas||CAMPOS).slice(), casos, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1, festivos:r.festivos||[] };
+        columnas:(cfg.columnas||CAMPOS).slice(), casos, cargas:(r.cargas||[]).map(c=>Object.assign({},c,{id:String(c.id)})).reverse(), seq:1, festivos:(r.parcial ? S.festivos : r.festivos)||[] };
   if(r.parcial){
     const mover = new Set(r.mover||[]);
     for(const n of (r.borrados||[])) delete casos[n];

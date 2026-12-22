@@ -1054,7 +1054,8 @@ function estaRetirado(db, numero) {
 }
 
 // ── Lecturas ──
-// Los festivos de la Malla, para las gráficas por día (pedido de Edwin y Jairo, 22/12/2026; public/js/orlant-dias-habiles.js).
+// Los festivos de la Malla, para las gráficas por día (pedido de Edwin y Jairo, 22/12/2026; public/js/orlant-dias-habiles.js). Van solo
+// en los estados completos: con una lectura parcial, la app conserva los que ya tiene.
 const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // 22/12/2026: marca (_react) los casos que están activos porque su carga los reactivó: «Eliminar carga» no los borra.
 function _conReactivados(db, casos) {
@@ -1113,7 +1114,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
     casos: _conReactivados(db, conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen))),
     borrados: lista.filter((n) => !siguen.has(n)),
     mover: filas.filter((r) => ops.get(r.numero).entro).map((r) => r.numero),
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
+    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
   };
 }
 // Asesor: SOLO sus casos (pendientes, gestionados y rellamadas), sin los de nadie más.

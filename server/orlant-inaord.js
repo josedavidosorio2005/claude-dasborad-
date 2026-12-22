@@ -548,7 +548,8 @@ function _desdeValido(db, desde, epoca) {
   return d;
 }
 const enPartes = (lista, fn) => { for (let i = 0; i < lista.length; i += 500) fn(lista.slice(i, i + 500)); };
-// Los festivos de la Malla, para las gráficas por día (public/js/orlant-dias-habiles.js).
+// Los festivos de la Malla, para las gráficas por día (public/js/orlant-dias-habiles.js). Van solo en los estados completos: con una
+// lectura parcial, la app conserva los que ya tiene.
 const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // Supervisor y administrador: todos los registros, solo con los campos que usa su pantalla. Con `desde`, los que cambiaron.
 function estadoSupervisor(db, mod, pide) {
@@ -556,7 +557,7 @@ function estadoSupervisor(db, mod, pide) {
   asegurarTablas(db);
   let out;
   db.transaction(() => {
-    const base = { rev: revActual(db), epoca: EPOCA, cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: ahora(), festivos: festivos(db) };
+    const base = { rev: revActual(db), epoca: EPOCA, cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: ahora() };
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     if (d !== null) {
       const ids = db.prepare('SELECT DISTINCT casoId FROM inaord_cambios WHERE modulo = ? AND seq > ? LIMIT ?').all(mod, d, MAX_PARCIAL + 1).map((r) => r.casoId);
@@ -567,7 +568,7 @@ function estadoSupervisor(db, mod, pide) {
         return;
       }
     }
-    out = Object.assign(base, { casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor)) });
+    out = Object.assign(base, { festivos: festivos(db), casos: db.prepare('SELECT * FROM inaord_casos WHERE modulo = ? ORDER BY id').all(mod).map((r) => filaCaso(r, m.campos_supervisor)) });
   })();
   return out;
 }
@@ -579,7 +580,7 @@ function estadoAsesora(db, mod, userId, pide) {
   const ag = Number(userId);
   let out;
   db.transaction(() => {
-    const base = { rev: revActual(db), epoca: EPOCA, config: config(db, mod), ahora: ahora(), festivos: festivos(db) };
+    const base = { rev: revActual(db), epoca: EPOCA, config: config(db, mod), ahora: ahora() };
     const suyos = '(SELECT documento FROM inaord_casos WHERE modulo = ? AND agenteId = ?)';
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     let filas;
@@ -589,7 +590,10 @@ function estadoAsesora(db, mod, userId, pide) {
       filas = [];
       enPartes(docs, (p) => filas.push(...db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN (${p.map(() => '?').join(',')}) AND documento IN ${suyos}`).all(mod, ...p, mod, ag)));
       Object.assign(base, { parcial: true, desde: d, docs });
-    } else filas = db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN ${suyos} ORDER BY id`).all(mod, mod, ag);
+    } else {
+      filas = db.prepare(`SELECT * FROM inaord_casos WHERE modulo = ? AND documento IN ${suyos} ORDER BY id`).all(mod, mod, ag);
+      base.festivos = festivos(db);
+    }
     const casos = filas.map((r) => filaCaso(r, m.campos_asesora));
     // Los nombres de quienes aparecen en esos registros (quien lo tiene, quien lo gestionó antes, a quién se regresó).
     const ids = new Set([String(ag)]);
@@ -654,7 +658,6 @@ function totales(db, mod, filtros, d) {
   const hoy = ahora(d).slice(0, 10);
   return {
     modulo: mod, nombre: m.nombre, hoy,
-    // Desde el mes de la primera gestión: la gráfica por día no muestra los no hábiles en los que nadie gestionó.
     festivos: festivos(db),
     // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
     entidades: nombres('entidad'), especialidades: nombres('especialidad'),
