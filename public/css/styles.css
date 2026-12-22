@@ -925,7 +925,7 @@ tbody td{padding:10px 16px;font-size:var(--fs-body);color:var(--c-text);}
   .gd-tabla-scroll table td:first-child,.gd-tabla-scroll table th[scope="row"]:first-child{background:var(--c-surface);}
   /* Sin el mínimo de 600 px de toda tabla: la primera columna se estiraba hasta tapar las cifras. */
   .gd-tabla-scroll table{min-width:0;}
-  .gd-tabla-scroll table td:first-child{max-width:46vw;overflow-wrap:anywhere;}
+  .gd-tabla-scroll table td:first-child{max-width:46vw;overflow-wrap:break-word;}
   #gd-modal .gd-filtros-toggle,#gd-modal .gd-filtros-plegables .btn-sm,#gd-modal .gd-filtros-plegables .btn-primary,
   #gd-modal .gd-filtros-plegables select,#gd-modal .gd-filtros-plegables input:not([type="checkbox"]),
   #gd-modal .gd-subtab-btn{min-height:44px;}
