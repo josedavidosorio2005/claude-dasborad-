@@ -25,17 +25,22 @@ var ON_SECCIONES = [
   // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
   // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
   // dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
+  // Desde el 22/12 (Edwin), con dos subpestañas más, «Inasistencia» y «Ordenamiento 3P» (solo totales, orlant-totales.js): cada
+  // una sale cuando tiene datos, y entonces la sección se llama «STA, Inasistencia y Ordenamiento 3P» (onTotNombre).
   { key: 'sta', label: 'STA', ico: '📋' },
+  // 22/12 (Edwin): los totales de «Gestión correo», cuando hay correos registrados.
+  { key: 'correo', label: 'Gestión correo', ico: '✉️' },
   // 14/12 (reunión con Edwin): «Equidad profesionales», la misma vista de la pestaña del ORLANT de siempre (eqCrearApp,
   // orlant-equidad-app.js), con los mismos datos y permisos. Como STA, solo aparece si /orlant/equidad/hay dice que hay
   // citas y acceso (403 o { hay: false } a quien no la tiene). No se quita del ORLANT de siempre.
   { key: 'equidad', label: 'Equidad profesionales', ico: '⚖️' },
 ];
-// Secciones que se muestran: las de la ficha de la campaña (orlant-nuevo-logic.js); STA y Equidad, además, solo cuando el
-// servidor confirmó que hay datos y que esta persona los puede ver.
-function onSeccionesVisibles(staHay, eqHay) {
-  var suyas = onFicha().secciones;
-  return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && (x.key !== 'sta' || staHay === true) && (x.key !== 'equidad' || eqHay === true) && (x.key !== 'calidad' || _onVeCalidad()); });
+// Secciones que se muestran: las de la ficha de la campaña (orlant-nuevo-logic.js); STA, Gestión correo y Equidad, además, solo
+// cuando el servidor confirmó que hay datos y que esta persona los puede ver. tot: qué tienen Inasistencia, 3P y Gestión correo.
+function onSeccionesVisibles(staHay, eqHay, tot) {
+  var suyas = onFicha().secciones, t = tot || {};
+  var hay = { sta: staHay === true || t.ina === true || t.ord === true, correo: t.correo === true, equidad: eqHay === true };
+  return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && hay[x.key] !== false && (x.key !== 'calidad' || _onVeCalidad()); });
 }
 // Calidad en un tablero básico: solo con acceso a la campaña, como lo exige el servidor (Gerencia entra por su rol y ve los
 // indicadores, no los monitoreos). En ORLANT, siempre: quien abre su tablero tiene ese acceso.
@@ -65,6 +70,9 @@ function _onEstadoInicial() {
     cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
     // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
     sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
+    // Los totales de Inasistencia, 3P y Gestión correo (22/12, orlant-totales.js): hay = respuesta de /orlant/totales/hay; sub = la
+    // subpestaña elegida de la STA; apps = los componentes ya armados (uno por módulo y por apertura).
+    tot: { hay: null, sub: 'sta', apps: {} },
     // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
     eq: { hay: null, el: null, error: false },
     // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
@@ -203,6 +211,7 @@ async function onCargar() {
   _on.datos = null; _on.error = null;
   // Calidad se vuelve a pedir al abrir el tablero (o al entrar a su sección): un pedido viejo ya no cuenta.
   _onCalPedido++; _on.cal.datos = null; _on.cal.error = null; _on.cal.cargando = false; _on.cal.dlg = null;
+  _on.tot.apps = {}; // igual los totales de Inasistencia, 3P y Gestión correo
   onRender();
   // 15/12/2026: cada respuesta se pinta apenas llega (antes se esperaba a las 4 y el menú quedaba con 3 secciones): la
   // «Última actualización», el menú con STA y Equidad y, al final, el tablero, que mientras tanto muestra su esqueleto.
@@ -217,20 +226,20 @@ async function onCargar() {
   var sta = (suyas.indexOf('sta') === -1 ? no : apiRequest('GET', '/orlant/sta/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; }))
     .then(function (staHay) {
       if (!vigente()) return;
-      _on.sta.hay = staHay;
-      var antes = _on.seccion;
-      if (_on.seccion === 'sta' && !staHay) _on.seccion = 'inbound';
-      if (_on.seccion !== antes) onRender(); else onPintarMenu();
+      _on.sta.hay = staHay; _onTrasHay('sta');
+    });
+  // Inasistencia, Ordenamiento 3P y Gestión correo (22/12): qué tiene datos; sus totales se piden al entrar a cada uno.
+  var tot = (suyas.indexOf('correo') === -1 ? no : apiRequest('GET', '/orlant/totales/hay').catch(function () { return null; }))
+    .then(function (hay) {
+      if (!vigente()) return;
+      _on.tot.hay = hay || {}; _onTrasHay('tot');
     });
   // Equidad (14/12): igual que STA, con la ruta y los permisos de la pestaña del ORLANT de siempre.
   _on.eq.el = null; _on.eq.error = false;
   var eq = (suyas.indexOf('equidad') === -1 ? no : apiRequest('GET', '/orlant/equidad/hay').then(function (r) { return !!(r && r.hay === true); }, function () { return false; }))
     .then(function (eqHay) {
       if (!vigente()) return;
-      _on.eq.hay = eqHay;
-      var antes = _on.seccion;
-      if (_on.seccion === 'equidad' && !eqHay) _on.seccion = 'inbound';
-      if (_on.seccion !== antes) onRender(); else onPintarMenu();
+      _on.eq.hay = eqHay; _onTrasHay('eq');
     });
   var datos = null, error = null;
   try { datos = await apiRequest('GET', onFicha().ruta + '/datos'); } catch (e) { error = e; }
@@ -239,8 +248,17 @@ async function onCargar() {
     if (datos) onIniciar(datos);
     onRender();
   }
-  await Promise.all([ua, sta, eq]);
+  await Promise.all([ua, sta, tot, eq]);
 }
+// Llegó la respuesta de una de esas rutas: se actualiza el menú. Si la sección abierta ya no tiene datos (o permiso), se vuelve a
+// Tráfico Inbound. La de la STA depende de dos rutas: espera a las dos, y entonces se pinta con sus subpestañas.
+function _onTrasHay(ruta) {
+  var antes = _on.seccion, de = { sta: ['sta', 'tot'], correo: ['tot'], equidad: ['eq'] }[antes] || [];
+  if (de.indexOf(ruta) === -1 || de.some(function (r) { return _on[r].hay === null; })) return onPintarMenu();
+  if (!_onVisibles().some(function (x) { return x.key === antes; })) _on.seccion = 'inbound';
+  if (_on.seccion !== antes || antes === 'sta') onRender(); else onPintarMenu();
+}
+function _onVisibles() { return onSeccionesVisibles(_on.sta.hay, _on.eq.hay, _on.tot.hay); }
 // «Última actualización» en el encabezado: larga en escritorio y corta («Act. dd/mm hh:mm») en el teléfono, como el
 // tablero de siempre (gdUltimaActTexto). Sin fecha (sin cargas) no se muestra nada: nunca se inventa una.
 function onUltimaActHtml(r) {
@@ -329,8 +347,8 @@ function onAjustarAncho() {
 var _onAnchoPintado = 0;
 // Un botón del menú de secciones (lo usan onRender y onPintarMenu).
 function _onMenuItemHtml(x) {
-  var on = x.key === _on.seccion;
-  return '<li><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(x.label) + '</span></button></li>';
+  var on = x.key === _on.seccion, label = x.key === 'sta' && _on.tot.hay ? onTotNombre() : x.label;
+  return '<li' + (label.length > 24 ? ' class="on-nav-larga"' : '') + '><button type="button" class="on-nav-btn' + (on ? ' on' : '') + '" data-on-seccion="' + x.key + '"' + (on ? ' aria-current="page"' : '') + '><span class="on-nav-ico" aria-hidden="true">' + x.ico + '</span><span>' + _onEsc(label) + '</span></button></li>';
 }
 // Solo el menú (15/12/2026): STA y Equidad aparecen apenas responde su ruta, sin esperar los datos del tablero ni volver a
 // pintar el cuerpo (el esqueleto o la sección abierta siguen igual). Si el foco estaba en un botón del menú, vuelve a él.
@@ -339,7 +357,7 @@ function onPintarMenu() {
   if (!ul) return;
   var act = document.activeElement;
   var foco = act && ul.contains(act) && act.getAttribute ? act.getAttribute('data-on-seccion') : null;
-  ul.innerHTML = onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(_onMenuItemHtml).join('');
+  ul.innerHTML = _onVisibles().map(_onMenuItemHtml).join('');
   if (foco) { var b = ul.querySelector('[data-on-seccion="' + foco + '"]'); if (b) b.focus(); }
 }
 // Esqueleto (15/12/2026): mientras llegan los datos, la forma del tablero (canales, indicadores y dos gráficas) en gris
@@ -359,10 +377,11 @@ function onRender() {
   _onAnchoPintado = svPonerAncho(_onAnchoGrafica());
   _onOcultarTip();
   var d = _on.datos;
-  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + onSeccionesVisibles(_on.sta.hay, _on.eq.hay).map(_onMenuItemHtml).join('') + '</ul></div></nav>';
+  var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + _onVisibles().map(_onMenuItemHtml).join('') + '</ul></div></nav>';
   var cuerpo, cal = _on.seccion === 'calidad', sta = _on.seccion === 'sta', eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
-  else if (sta) cuerpo = onStaHtml();
+  else if (sta) cuerpo = _on.tot.hay ? onTotStaHtml() : onStaHtml(); // con las subpestañas que tengan datos
+  else if (_on.seccion === 'correo') cuerpo = onTotHuecoHtml();
   else if (eqS) cuerpo = onEquidadHtml();
   else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
@@ -371,10 +390,11 @@ function onRender() {
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>';
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? 'STA' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? (_on.tot.hay ? onTotNombre() : 'STA') : _on.seccion === 'correo' ? 'Gestión correo' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (eqS) onEquidadEnganchar();
+  if (document.getElementById('on-tot')) onTotEnganchar(sta ? onTotSub() : 'correo');
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }
@@ -1302,6 +1322,10 @@ var _onTipUlt = null, _onPiUlt = null;
 function _onMostrarTip(ev, html) {
   var tip = document.getElementById('on-tip'); if (!tip) return;
   if (_onTipUlt !== html) { tip.innerHTML = html; _onTipUlt = html; }
+  onPonerTip(tip, ev);
+}
+// El globo junto al puntero, sin salirse de la pantalla (también el de orlant-totales.js en el ORLANT de siempre).
+function onPonerTip(tip, ev) {
   tip.hidden = false;
   var w = tip.offsetWidth, h = tip.offsetHeight, x = ev.clientX + 14, y = ev.clientY + 14;
   if (x + w > window.innerWidth - 10) x = ev.clientX - w - 14;
@@ -1380,7 +1404,8 @@ function _onEventos(host) {
   });
   host.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
-    if (!b && _on.seccion === 'sta' && onStaPorcion(ev.target)) return;
+    var enSta = _on.seccion === 'sta' && (!_on.tot.hay || onTotSub() === 'sta');
+    if (!b && enSta && onStaPorcion(ev.target)) return;
     if (!b || !host.contains(b)) return;
     var ds = b.dataset;
     if (ds.onSeccion) {
@@ -1393,7 +1418,8 @@ function _onEventos(host) {
       onRender(); _onFocoDe(_onSel('data-on-seccion', ds.onSeccion)); return;
     }
     if (onSalClic(ds)) return; // Tráfico Outbound
-    if (_on.seccion === 'sta' && onStaClic(ds)) return;
+    if (enSta && onStaClic(ds)) return;
+    if (ds.onTotsub) { _on.tot.sub = ds.onTotsub; onRender(); _onFocoDe(_onSel('data-on-totsub', ds.onTotsub)); return; }
     if (ds.onAgdcat) {
       var pc = ds.onAgdcat.split('|'), sel = _onAgdCats(pc[0]).slice(), i = sel.indexOf(pc[1]);
       if (i !== -1) { if (sel.length === 1) return; sel.splice(i, 1); } else sel.push(pc[1]);

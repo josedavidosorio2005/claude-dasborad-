@@ -28,7 +28,7 @@ test('el botón dice lo que hace y a qué lista controla, abierto y plegado (com
 });
 
 test('el botón va arriba de la lista de secciones y el plegado se marca en el contenedor', () => {
-  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay\)/);
+  assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ _onVisibles\(\)/);
   assert.match(JS, /'<div class="on-layout' \+ \(_on\.menuPlegado \? ' on-menu-plegado' : ''\) \+ '">' \+ nav/);
   assert.match(JS, /case 'menu': \{/);
   assert.match(JS, /_on\.menuPlegado = !_on\.menuPlegado; _onMenuGuardar\(_on\.menuPlegado\);/);

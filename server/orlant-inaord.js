@@ -636,8 +636,12 @@ function totales(db, mod, filtros, d) {
   const basePor = (clave) => juntar(base, clave, (nombre) => ({ nombre, partes: [0, 0, 0] }), (o, x) => { o.partes[x.parte] += x.n; })
     .sort(deMayorAMenor((o) => o.partes[0] + o.partes[1] + o.partes[2]));
   const nombres = (clave) => [...new Set(todo.map((x) => x[clave]))].sort((a, b) => a.localeCompare(b, 'es'));
+  const dias = juntar(gestiones, 'dia', (dia) => ({ dia, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; }).sort((a, b) => (a.dia < b.dia ? -1 : 1));
+  const hoy = ahora(d).slice(0, 10);
   return {
-    modulo: mod, nombre: m.nombre, hoy: ahora(d).slice(0, 10),
+    modulo: mod, nombre: m.nombre, hoy,
+    // Desde el mes de la primera gestión: la gráfica por día no muestra los no hábiles en los que nadie gestionó.
+    festivos: dias.length ? Object.keys(require('./malla-casos').festivosEnRango(db, dias[0].dia.slice(0, 8) + '01', hoy)).sort() : [],
     // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
     entidades: nombres('entidad'), especialidades: nombres('especialidad'),
     meses: juntar(gestionado.map((x) => ({ mes: x.dia.slice(0, 7), n: x.n })), 'mes', (mes) => ({ mes, gestiones: 0 }), (o, x) => { o.gestiones += x.n; }).sort((a, b) => (a.mes < b.mes ? 1 : -1)),
@@ -645,7 +649,7 @@ function totales(db, mod, filtros, d) {
       registros: sumar(base, 'n'), gestiones: sumar(gestiones, 'n'), agendas: sumar(gestiones, 'agendas'),
       pendientes: sumar(base.filter((x) => x.parte === 1), 'n'), sinAsignar: sumar(base.filter((x) => x.parte === 2), 'n'),
     },
-    dias: juntar(gestiones, 'dia', (dia) => ({ dia, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; }).sort((a, b) => (a.dia < b.dia ? -1 : 1)),
+    dias,
     codificacion: juntar(gestiones, 'tipi', (nombre) => ({ nombre, gestiones: 0, agendas: 0, filas: [] }), (o, x) => { o.gestiones += x.n; o.agendas += x.agendas; o.filas.push(x); })
       .map(({ filas, ...o }) => ({ ...o, especialidades: juntar(filas, 'especialidad', (nombre) => ({ nombre, gestiones: 0 }), (e, x) => { e.gestiones += x.n; }).sort(deMayorAMenor((e) => e.gestiones)) }))
       .sort(deMayorAMenor((o) => o.gestiones)),

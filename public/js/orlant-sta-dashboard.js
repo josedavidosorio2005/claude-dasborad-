@@ -5,6 +5,8 @@
 // Es lo que ve el CLIENTE de ORLANT (que no tiene la tarjeta «Gestión STA»); también el
 // supervisor de ORLANT y los administrativos. Lee GET /api/orlant/sta/resumen, que solo trae
 // agregados (ningún número de autorización, paciente ni asesor). Toda la base: no depende de «Meses».
+// 22/12/2026 (pedido de Edwin): la pestaña lleva también «Inasistencia» y «Ordenamiento 3P» (solo totales, orlant-totales.js) como
+// subpestañas, cada una cuando tiene datos, y entonces se llama «STA, Inasistencia y Ordenamiento 3P». Lo de la STA no cambia.
 'use strict';
 
 // ── Lógica pura (se prueba en Node) ──
@@ -76,7 +78,9 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 
 // ── Navegador ──
-var _staRes = { datos: null };
+// hay: qué tienen la STA y los otros dos módulos; sub: la subpestaña que se ve; apps: los totales ya armados (se conservan al volver a
+// pintar el tablero, con sus filtros).
+var _staRes = { datos: null, hay: { sta: false, tot: null }, sub: 'sta', apps: {} };
 
 function _staResCargar() {
   return apiRequest('GET', '/orlant/sta/resumen').then(function (r) { _staRes.datos = r; return r; });
@@ -93,17 +97,47 @@ var STA_PESTANA_EN_TABLERO_VIEJO = true;
 // Lentitud 04/12 (parte 2): pregunta solo «¿hay?» (/hay); el resumen se pide al exportar.
 function staResumenDestapar(tabs) {
   if (!STA_PESTANA_EN_TABLERO_VIEJO) return Promise.resolve([]); // 11/12: ni la pregunta (/hay) se hace
-  return apiRequest('GET', '/orlant/sta/hay').then(function (r) {
-    if (r && r.hay === true) { var t = (tabs || []).find(function (x) { return x.key === 'sta_gestion'; }); if (t) t.oculta = false; }
+  var pedir = function (ruta) { return apiRequest('GET', ruta).catch(function () { return null; }); }; // sin permiso o sin red: como si no hubiera
+  return Promise.all([pedir('/orlant/sta/hay'), pedir('/orlant/totales/hay')]).then(function (r) {
+    _staRes.datos = null; _staRes.sub = 'sta'; _staRes.apps = {};
+    _staRes.hay = { sta: !!(r[0] && r[0].hay === true), tot: r[1] };
+    var subs = _staResSubs(), t = (tabs || []).find(function (x) { return x.key === 'sta_gestion'; });
+    if (t && subs.length) { t.oculta = false; t.labelSta = t.labelSta || t.label; t.label = totNombre(subs, t.labelSta); }
     return [];
   }).catch(function () { return []; });
 }
+function _staResSubs() { return totSubpestanas(_staRes.hay.sta, _staRes.hay.tot); }
 
 // Pedido de Edwin (23/11/2026): la MISMA visual de «Gráficas» del panel de Gestión STA (el código de
 // Edwin: agendas por asesor, codificación general, efectividad por asesor, gestiones por día y análisis
 // por campos de la base), de solo lectura, con sus filtros. Antes eran gráficas propias más simples.
 async function _staResumenRenderPanel(p, i) {
   var host = document.getElementById('gd-p' + i); if (!host) return;
+  var subs = _staResSubs();
+  if (subs.some(function (x) { return x[0] !== 'sta'; })) return _staResSubpestanas(host, subs, p);
+  return _staResMontarSta(host, p);
+}
+// La barra y, debajo, una subpestaña a la vez. La STA se monta la primera vez que se entra a ella, igual que cuando está sola.
+function _staResSubpestanas(host, subs, p) {
+  if (!subs.some(function (x) { return x[0] === _staRes.sub; })) _staRes.sub = subs[0][0];
+  host.innerHTML = (subs.length < 2 ? '' : '<div class="gd-subtabs gd-sta-subs" aria-label="' + esc(totNombre(subs, 'STA')) + '">' + subs.map(function (x) {
+    return '<button type="button" class="gd-subtab-btn" data-sta-sub="' + x[0] + '">' + esc(x[1]) + '</button>';
+  }).join('') + '</div>') + '<div class="sta-res-de-sta"></div><div class="sta-res-de-tot"></div>';
+  var deSta = host.querySelector('.sta-res-de-sta'), deTot = host.querySelector('.sta-res-de-tot');
+  var ver = function (sub) {
+    _staRes.sub = sub;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-sta-sub]'), function (b) { b.classList.toggle('on', b.dataset.staSub === sub); });
+    deSta.hidden = sub !== 'sta'; deTot.hidden = sub === 'sta';
+    if (sub === 'sta') return deSta.querySelector('.sta-res-app') ? null : _staResMontarSta(deSta, p);
+    var app = _staRes.apps[sub] = _staRes.apps[sub] || totCrear(sub);
+    deTot.textContent = '';
+    deTot.appendChild(app.el);
+    app.mostrar();
+  };
+  if (subs.length > 1) host.firstElementChild.addEventListener('click', function (ev) { var b = ev.target.closest('[data-sta-sub]'); if (b && b.dataset.staSub !== _staRes.sub) ver(b.dataset.staSub); });
+  return ver(_staRes.sub);
+}
+async function _staResMontarSta(host, p) {
   host.innerHTML = '<div class="aurora-card"><div class="aurora-card-title">' + esc(p.titulo || 'Gestión de la base STA') + '</div><div class="loading-state"><span class="spinner" aria-hidden="true"></span>Cargando…</div></div>';
   if (typeof staMontarCliente !== 'function' || typeof staCrearApp !== 'function') {
     host.innerHTML = '<div class="aurora-card"><div class="gd-vacio" role="status">No se pudo abrir la visual de Gestión STA.</div></div>';
@@ -116,13 +150,20 @@ async function _staResumenRenderPanel(p, i) {
     host.appendChild(cont);
     await staMontarCliente(cont);
   } catch (e) {
-    if (document.getElementById('gd-p' + i)) host.innerHTML = '<div class="aurora-card"><div class="gd-vacio" role="status">No se pudo leer la base STA.</div></div>';
+    if (cont.parentNode === host) host.innerHTML = '<div class="aurora-card"><div class="gd-vacio" role="status">No se pudo leer la base STA.</div></div>';
   }
 }
 
 async function _gdExportarStaResumen() {
   var r = _staRes.datos;
   if (!r) { try { r = await _staResCargar(); } catch (e) { r = null; } }
-  if (!r || !r.total) return [{ titulo: 'Gestión de la base STA', tipo: 'aviso', filas: [], mensaje: 'Todavía no hay casos en la base STA.' }];
-  return staResumenFilasExport(r);
+  var otros = _staResSubs().filter(function (x) { return x[0] !== 'sta'; }), out = [];
+  if (r && r.total) out = staResumenFilasExport(r);
+  else if (!otros.length || _staRes.hay.sta) out = [{ titulo: 'Gestión de la base STA', tipo: 'aviso', filas: [], mensaje: 'Todavía no hay casos en la base STA.' }];
+  // Inasistencia y Ordenamiento 3P: también toda la base, sin los filtros de su subpestaña.
+  for (var i = 0; i < otros.length; i++) {
+    try { out = out.concat(totFilasExport(await apiRequest('GET', '/orlant/totales/' + otros[i][0]))); }
+    catch (e) { out.push({ titulo: otros[i][1], tipo: 'aviso', filas: [], mensaje: 'No se pudieron leer los totales de ' + otros[i][1] + '.' }); }
+  }
+  return out;
 }

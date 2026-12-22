@@ -155,7 +155,7 @@ test('nada personal: ni en las respuestas del cliente ni en la forma de lo que l
     assert.doesNotMatch(txt, /PRIV|990000|3990001122|@|"C99/i, u);
     anotar(r.body);
   }
-  assert.deepEqual([...claves].sort(), ['agendas', 'asesores', 'base', 'clave', 'codificacion', 'correo', 'correos', 'dia', 'dias', 'entidad', 'entidades', 'especialidad', 'especialidades', 'gestiones', 'hoy', 'ina', 'mejorDia', 'mes', 'meses',
+  assert.deepEqual([...claves].sort(), ['agendas', 'asesores', 'base', 'clave', 'codificacion', 'correo', 'correos', 'dia', 'dias', 'entidad', 'entidades', 'especialidad', 'especialidades', 'festivos', 'gestiones', 'hoy', 'ina', 'mejorDia', 'mes', 'meses',
     'modulo', 'nombre', 'ord', 'partes', 'pendientes', 'porDia', 'porEntidad', 'porEspecialidad', 'porMes', 'porSemana', 'promedioDia', 'promedioMes', 'promedioSemana', 'registros', 'resumen', 'sede', 'sinAsignar'], 'una clave nueva se revisa antes de llegar al cliente');
   // La consulta de los totales solo nombra esos tres campos del registro.
   const fuente = INA.totales.toString() + require('fs').readFileSync(require.resolve('../orlant-inaord'), 'utf8').match(/function _grupos[\s\S]*?\n}\n/)[0];

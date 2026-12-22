@@ -66,7 +66,7 @@ test('El tablero decide la pestaña con /hay (no con /estado ni /resumen); el pa
   const cuerpo = (src, fn) => src.slice(src.indexOf('function ' + fn), src.indexOf('\n}\n', src.indexOf('function ' + fn)));
   assert.match(cuerpo(eq, 'equidadDestapar'), /apiRequest\('GET', '\/orlant\/equidad\/hay'\)/);
   assert.doesNotMatch(cuerpo(eq, 'equidadDestapar'), /_eqCargarEstado|\/estado/);
-  assert.match(cuerpo(sta, 'staResumenDestapar'), /apiRequest\('GET', '\/orlant\/sta\/hay'\)/);
+  assert.match(cuerpo(sta, 'staResumenDestapar'), /Promise\.all\(\[pedir\('\/orlant\/sta\/hay'\), pedir\('\/orlant\/totales\/hay'\)\]\)/); // 22/12: también Inasistencia y 3P, solo «¿hay?»
   assert.doesNotMatch(cuerpo(sta, 'staResumenDestapar'), /_staResCargar|\/resumen/);
   // Al pintar la pestaña y al exportar, cada uno pide sus datos si aún no los tiene.
   assert.match(cuerpo(eq, '_equidadRenderPanel'), /if \(!datos\) \{ try \{ datos = await _eqCargarEstado\(\)/);

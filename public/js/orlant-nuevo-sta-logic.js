@@ -53,15 +53,18 @@ function onStaResumen(S, f) {
     sinAsignar: base.filter(function (c) { return c.parte === 2; }).length,
   };
 }
-// Por día (todos los días seguidos, también sin gestión, hasta hoy) o por mes: [{ k, n, citas, pct }].
+// Por día (todos los días seguidos, también sin gestión, hasta hoy) o por mes: [{ k, n, citas, pct }]. filas: [{ d, n, citas }].
 function onStaSerie(S, f, porMes) {
-  var g = onStaGestiones(S, f).filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.d); }), o = {};
+  return onSerieSeguida(onStaGestiones(S, f).map(function (x) { return { d: x.d, n: 1, citas: x.citas }; }), f, S.hoy, porMes);
+}
+function onSerieSeguida(filas, f, hoy, porMes) {
+  var g = filas.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.d); }), o = {};
   if (!g.length) return [];
   var ds = g.map(function (x) { return x.d; }).sort(), ini = f.desde || ds[0], fin = f.hasta || ds[ds.length - 1];
-  if (S.hoy && fin > S.hoy) fin = ds[ds.length - 1] > S.hoy ? ds[ds.length - 1] : S.hoy;
+  if (hoy && fin > hoy) fin = ds[ds.length - 1] > hoy ? ds[ds.length - 1] : hoy;
   var t = Date.parse(ini + 'T00:00:00Z'), hasta = Date.parse(fin + 'T00:00:00Z');
   for (var i = 0; t <= hasta && i < 800; i++, t += 864e5) { var d = new Date(t).toISOString().slice(0, 10); o[porMes ? d.slice(0, 7) : d] = { n: 0, citas: 0 }; }
-  g.forEach(function (x) { var k = porMes ? x.d.slice(0, 7) : x.d; var p = o[k] = o[k] || { n: 0, citas: 0 }; p.n++; p.citas += x.citas; });
+  g.forEach(function (x) { var k = porMes ? x.d.slice(0, 7) : x.d; var p = o[k] = o[k] || { n: 0, citas: 0 }; p.n += x.n; p.citas += x.citas; });
   return Object.keys(o).sort().map(function (k) { return { k: k, n: o[k].n, citas: o[k].citas, pct: o[k].n ? o[k].citas / o[k].n * 100 : null }; });
 }
 function _staOrden(a, b) { return b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'); }
@@ -106,5 +109,5 @@ function onStaComposicion(S, f, campo) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { ON_STA_PARTES: ON_STA_PARTES, onStaPreparar: onStaPreparar, onStaMeses: onStaMeses, onStaRangoMes: onStaRangoMes, onStaBase: onStaBase, onStaGestiones: onStaGestiones, onStaResumen: onStaResumen,
-    onStaSerie: onStaSerie, onStaCodificacion: onStaCodificacion, onStaPor: onStaPor, onStaAsesores: onStaAsesores, onStaComposicion: onStaComposicion };
+    onStaSerie: onStaSerie, onSerieSeguida: onSerieSeguida, onStaCodificacion: onStaCodificacion, onStaPor: onStaPor, onStaAsesores: onStaAsesores, onStaComposicion: onStaComposicion };
 }

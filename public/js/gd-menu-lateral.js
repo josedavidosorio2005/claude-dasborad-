@@ -16,6 +16,7 @@ var GD_MENU_LATERAL_CLIENTES = ['MOBILIZE', 'CLINICA AURORA', 'HOSPITAL LA MARIA
 // «salida» antes de «WhatsApp» (Aurora: «Llamadas y WhatsApp de salida»). Fase 350: «Efectividad de
 // Citas» (ORLANT) con icono propio, distinto del de Agendamiento. Mobilize, Aurora y HLM quedan igual.
 var GD_MENU_ICONOS = [
+  [/\bSTA\b|ordenamiento/i, 'i-punto'], // el de siempre de la STA, también con «Inasistencia» en su nombre (ORLANT, 22/12)
   [/equidad/i, 'i-users'], // Equidad profesionales (ORLANT, 24/11)
   [/efectividad/i, 'i-trending-up'],
   [/calidad/i, 'i-circle-check'],
