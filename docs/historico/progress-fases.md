@@ -28376,3 +28376,24 @@ Con el OK del usuario (v1.401.2): el 13/07/2026 y el 12/07/2027 también en el c
   vacación guarda sus días cuando se registra; solo la fecha de regreso se calcula al mostrarla.
 - **Prueba:** `th-festivo-chiquinquira-22dic.test.js` compara el calendario de Talento humano con el de la Malla, año por año de 2024 a 2035, para que no se separen.
 - Si la Corte tumba la ley, hay que quitarlo en los dos sitios: el botón «Quitar» de la Malla no cambia Talento humano.
+
+## Martes 22/12/2026 (parte 12): Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas)
+
+Con el OK del usuario a la tabla de `docs/plan-aurora-nuevo.md`, sin agrupar por año (v1.403.0, #1294). Piloto: solo el administrador, y el tablero de siempre queda igual para todos.
+El usuario revisó las capturas y pidió mergearla el mismo 22/12. **Entra antes que el #1293** (el conteo de gestiones, que esperaba a Edwin y se había numerado 1.402.0, con la parte 11 de
+esta bitácora en su rama): a ese hay que subirle la versión y ordenar el CHANGELOG al mergearlo.
+
+- **Una ficha más del mismo motor,** sin copiar código: `ON_CAMPANAS` en el navegador y `CAMPANAS` en `server/tablero-campanas.js`, ruta `/api/aurora/nuevo`. Dos opciones nuevas:
+  - `soloAdmin`: las rutas responden 403 a quien no sea el administrador completo. `GET /dashboard/clientes` trae `piloto`, y con eso sale el botón «Nuevo»: el navegador no mira el rol. La
+    tarjeta de Aurora sigue abriendo el tablero de siempre, también al administrador. Al preparar las respuestas, no va antes que lo que ven los clientes.
+  - `comoSiempre`: las fórmulas de `trafico-logic.js` y las metas de «Umbrales» con sus tres colores. ORLANT, Infondo y Bivett siguen con las suyas.
+- **Qué era distinto en el motor y quedó como en Aurora:** el nivel de servicio a 20 s es el promedio simple de los días (el motor lo pondera por llamadas) y por eso no tiene «Cantidad»; un
+  periodo sin abandonos trae el ATA en 0; un día sin la columna de abandonadas queda sin dato en la cantidad; y la línea de la gráfica principal es el nivel de atención, sin meta.
+- **Nueve tarjetas,** cada una con su gráfica por día y por mes: recibidas, contestadas, abandonadas, nivel de servicio, nivel de atención, tasa de abandono, AHT, ASA y ATA. Debajo, la tabla.
+- **Prueba de los dos tableros:** `aurora-nuevo-llamadas-22dic.test.js` (11) compara, con datos inventados, el de siempre contra el nuevo por día, por mes, con un mes, con dos salteados y con
+  todos; los colores; y que ningún otro rol entre, aunque tenga la campaña marcada. **Con las filas de producción** (solo lectura, en memoria, solo conteos) tampoco hubo ninguna cifra distinta.
+- **Sin ajustar, para Edwin:** si el nivel de servicio a 20 s debe ser el promedio simple de los días o ponderado por llamadas.
+- **Queda para la última parte, según el plan:** Exportar, «Ver datos», la variación contra el mes anterior, el rótulo de mes parcial y «Actualizar datos».
+- Pruebas puestas al día por la campaña nueva, sin quitar nada: la lista de campañas con tablero nuevo (`tablero-por-campana-21dic` y `fase294-precalentar-opciones`), la respuesta de `/dashboard/clientes`
+  (`fase153-registro-clientes`, con `piloto`) y la matriz de acceso (`fase118-matriz-acceso`), que ahora prueba la ruta de Aurora rol por rol como «solo administrador».
+- Revisado en pantalla a 375, 768 (oscuro) y 1440 con datos inventados: nada se sale y sin errores. No se consultó Wolkvox y no se escribió nada en producción.
