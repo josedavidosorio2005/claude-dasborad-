@@ -28226,3 +28226,19 @@ Ordenamiento 3P, F3 «Gestión correo» y F4 la vista del cliente. Esta es la F1
 - **Revisión en local, con datos inventados,** a 375, 768 y 1440, claro y oscuro: sin desbordes, sin letra de menos de 12 px, sin botones chicos y sin
   errores de consola, con teclado y con «Ver como». Con 20.000 registros: abrir 0,8 s, asignar 500 en 0,3 s y guardar una gestión en 0,07 s.
 - No se cargó ninguna base real, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 3): Ordenamiento 3P de ORLANT
+
+F2 del pedido de Edwin (v1.397.0). Usa la misma pantalla, las mismas rutas y las mismas reglas de Inasistencia; lo propio va en `MODULOS.ord`
+(`server/orlant-inaord.js`) y en la configuración del HTML (`COLMAP`).
+
+- **Apellidos:** en esa base, `APELLIDO1` y `APELLIDO2` son del médico y `APELLIDO_1` y `APELLIDO_2` del paciente. El navegador junta los del médico con
+  su nombre y el servidor guarda solo los del paciente. Probado también con las columnas en el orden contrario.
+- **Duplicado:** documento + fecha de ordenamiento + código de la orden. «Agendado» es la efectiva. Sin teléfonos ni fecha de solicitud, porque la base no
+  los trae, y con una gráfica por diagnóstico.
+- **Aparte de Inasistencia:** base, asesoras, tipificaciones, cargas y gestiones. El mismo paciente puede estar en las dos sin mezclarse.
+- **Pruebas:** `orlant-ordenamiento3p-22dic.test.js` (5), contra las rutas reales y con la app publicada.
+- **Festivos:** la lista de Edwin trae el nuevo (13/07/2026 y 12/07/2027; según la prensa, Ley 2578 de 2026, con demanda en la Corte) y la malla no. Quedó en
+  pendientes; no se tocó la malla.
+- **Revisión visual** a 375 y 1440 (claro) y 768 (oscuro) con 500 órdenes inventadas: sin desbordes, letra pequeña, botones chicos ni errores de consola.
+- No se cargó ninguna base real, no se consultó Wolkvox y no se escribió nada en producción.
