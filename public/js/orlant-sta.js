@@ -37,6 +37,8 @@ function _staApi(vista) {
     // Pedido de Edwin (25/11, 2:45 p. m.): histórico con gestión; dryRun = revisar sin escribir.
     historico: function (archivo, filas, dryRun) { return apiRequest('POST', STA_BASE + '/historico', { archivo: archivo, filas: filas, dryRun: !!dryRun }); },
     borrarCarga: function (id, conservar) { return apiRequest('DELETE', STA_BASE + '/cargas/' + encodeURIComponent(id) + (conservar ? '?conservar=1' : '')); },
+    // 22/12/2026 (pedido de Edwin): volver a retirar los casos que una carga reactivó. dryRun = revisar, sin escribir.
+    revertirReactivados: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/cargas/' + encodeURIComponent(id) + '/revertir-reactivados', { dryRun: !!dryRun }); },
     descargar: async function (id) {
       try {
         var r = await fetch(API_BASE + STA_BASE + '/cargas/' + encodeURIComponent(id) + '/archivo', { headers: apiHeaders(false) });

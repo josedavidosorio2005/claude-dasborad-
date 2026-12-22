@@ -80,7 +80,7 @@ router.get(BASE + '/resumen', requireActor, h((req, res) => {
 router.post(BASE + '/cargas', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.cargar(db, { archivo: b.archivo, filas: b.filas, columnas: b.columnas, archivoB64: b.archivoB64, por: actorLabel(req.actor) });
-  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.retirados ? `, ${r.retirados} retirados (no entraron)` : ''));
+  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.reactivados ? `, ${r.reactivados} reactivados (retirados ${r.retiradosEl})` : ''));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026): «Actualizar estado» (Numero Autorizacion + Estado), solo casos existentes.
@@ -106,7 +106,19 @@ router.get(BASE + '/cargas/:id/archivo', requireActor, soloGestor, h((req, res) 
 }));
 router.delete(BASE + '/cargas/:id', requireActor, soloGestor, h((req, res) => {
   const r = STA.borrarCarga(db, req.params.id, req.query.conservar === '1', actorLabel(req.actor));
-  log(req, 'STA_CARGA_ELIMINAR', `${STA.CAMPANA} · carga ${Number(req.params.id)}: ${r.eliminados} casos eliminados, ${r.conservados} gestionados conservados`);
+  log(req, 'STA_CARGA_ELIMINAR', `${STA.CAMPANA} · carga ${Number(req.params.id)}: ${r.eliminados} casos eliminados, ${r.conservados} gestionados conservados`
+    + (r.vuelvenARetirados ? `, ${r.vuelvenARetirados} reactivados volvieron a quedar retirados` : '') + (r.seQuedan ? `, ${r.seQuedan} reactivados se quedaron` : ''));
+  res.json(r);
+}));
+// Pedido de Edwin (22/12/2026): «Revertir» los casos retirados que una carga reactivó. Lo hace quien puede cargar y eliminar
+// cargas; solo vuelve a retirar lo que esa carga trajo de vuelta. dryRun = revisar sin escribir.
+router.post(BASE + '/cargas/:id/revertir-reactivados', requireActor, soloGestor, h((req, res) => {
+  const r = STA.revertirReactivados(db, { cargaId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
+  if (!r.dryRun && r.aRevertir) {
+    log(req, 'STA_REACTIVADOS_REVERTIR', `${STA.CAMPANA} · carga ${r.cargaId}: ${r.aRevertir} reactivados volvieron a quedar retirados`
+      + (r.conGestionNueva ? `, ${r.conGestionNueva} se quedaron (gestión nueva)` : '') + (r.retiroDevuelto ? `, ${r.retiroDevuelto} se quedaron (retiro devuelto)` : '')
+      + ` · STA ${r.totalAntes} → ${r.totalDespues}`);
+  }
   res.json(r);
 }));
 router.post(BASE + '/asignar', requireActor, soloGestor, h((req, res) => {

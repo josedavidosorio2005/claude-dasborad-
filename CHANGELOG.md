@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.395.0 — 22/12/2026
+
+- **Gestión STA, las autorizaciones retiradas vuelven si una base nueva las trae** (pedido de Edwin): el caso se reactiva con los datos de esa base
+  y conserva la gestión, el historial y la asesora que ya tenía. No se crea un caso repetido, y las retiradas que no vienen en la base siguen retiradas.
+- El mensaje de la carga lo dice. Por ejemplo: «131 reactivados (se habían retirado el 16/12)», y debajo cuántos quedaron sin asignar, en la
+  bandeja de su asesora, gestionados o fuera de gestión.
+- El historial de cargas tiene una columna nueva, «Reactivados», con el botón «Revertir»: los vuelve a dejar retirados, tal como estaban. Los que ya
+  tengan una gestión nueva se quedan, para no perder ese trabajo.
+- «Eliminar carga» no borra los casos reactivados: también vuelven a quedar retirados.
+
 ## 1.394.1 — 21/12/2026
 
 - **Gestión STA, mensaje al cargar una base:** cuando unas autorizaciones no entran porque ya se habían retirado, ahora lo dice claro, con la fecha y
