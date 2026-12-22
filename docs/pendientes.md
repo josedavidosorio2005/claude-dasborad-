@@ -7,7 +7,17 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.401.2)
+## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre; producción 1.401.2)
+
+**Dos PR abiertos que esperan al usuario, sin mergear:**
+1. **#1293 (v1.402.0), el conteo de gestiones** de la STA, Inasistencia y Ordenamiento 3P con la regla definitiva de Edwin: por cada caso y cada mes cuenta una gestión, la última de ese
+   mes. Cambia cifras que el cliente ya vio, así que espera el OK del usuario a la tabla de antes y después (la tiene en el chat y en el relevo; aquí no va porque el repositorio es público).
+2. **#1294 (v1.403.0), Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas):** solo para el administrador. Espera la revisión de las capturas.
+
+Los dos tocan `CHANGELOG.md`, `PROGRESS.md`, el histórico y la versión: el segundo que se mergee se actualiza antes con `main`. La bitácora de cada uno va en su PR.
+
+**Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, todas en producción (histórico, partes 1 a 10). La última es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
+humano (#1292), comprobada en el archivo que se sirve.
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
