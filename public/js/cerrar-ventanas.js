@@ -15,6 +15,7 @@ var CERRAR_VENTANAS_FUNCIONES = {
   'detalle-monitoreo-overlay': 'closeDetalleMonitoreo',
   'stv-overlay': 'closeSuraTeleventas',
   'sta-overlay': 'closeOrlantSta', // 22/12: sin esto, la STA seguía consultando sus rellamadas después de salir
+  'correo-overlay': 'closeOrlantCorreo',
   'gd-overlay': 'closeGenericDashboard',
   'dashcfg-overlay': 'closeDashCfgModal',
   'cargas-overlay': 'closeCargas',

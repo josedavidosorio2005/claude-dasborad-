@@ -1,8 +1,8 @@
-/* orlant-gestion-app.css — 22/12/2026. Estilos de «Inasistencia» y «Ordenamiento 3P» de ORLANT dentro de su Shadow DOM
-   (orlant-inaord-app.js). Se escriben a mano: el HTML de Edwin trae su propio tema oscuro y aquí las mismas piezas usan SOLO los
+/* orlant-gestion-app.css — 22/12/2026. Estilos de «Inasistencia», «Ordenamiento 3P» y «Gestión correo» de ORLANT dentro de su
+   Shadow DOM (orlant-inaord-app.js y orlant-correo-app.js). Se escriben a mano: el HTML de Edwin trae su propio tema oscuro y aquí las mismas piezas usan SOLO los
    tokens de la plataforma (styles.css y paleta.css, docs/sistema-de-diseno.md), que entran a la sombra por herencia y cambian
    solos con el tema. Nada de letras de menos de 12 px ni pesos de más de 700. Verde, ámbar y rojo, solo para estados.
-   scripts/orlant/generar-inaord.js revisa que aquí estén todas las clases y variables que usa la app. */
+   Los generadores (scripts/orlant/generador-comun.js) revisan que aquí estén todas las clases y variables que usan las apps. */
 :host{display:block;
   --muted:var(--c-text-2);             /* estilos en línea del HTML que quedaron igual */
   --g-otros:var(--c-border-control);   /* gráficas: «Otros» y «Sin asignar» */
@@ -43,6 +43,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:1
 .inp:disabled{background:var(--c-surface-alt);color:var(--c-text-2);cursor:not-allowed}
 select.inp option{background:var(--c-surface);color:var(--c-text)}
 .inp.buscar{width:420px}
+.inp.ancho{width:100%}
 .grid-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}
 .rango{display:flex;align-items:center;gap:6px}
 .rango .inp{flex:1;padding-right:4px;padding-left:8px;font-size:var(--fs-small)}
@@ -153,6 +154,7 @@ td.nw,td .btn{white-space:nowrap}
 .ch .hov:hover .cruz{opacity:1}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:var(--fs-note)}
 .leyenda i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;vertical-align:-1px}
+.leyenda i.ref{width:18px;height:0;border-top:2px dashed var(--c-text-2);border-radius:0;vertical-align:3px}
 .dot{display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:50%;vertical-align:-1px}
 .dona{display:flex;flex-wrap:wrap;align-items:center;gap:22px}
 .dona svg{flex:none;width:200px}
@@ -164,6 +166,29 @@ td.nw,td .btn{white-space:nowrap}
 .ag-gest{display:grid;grid-template-columns:minmax(340px,1fr) minmax(460px,1.25fr);gap:18px;align-items:start}
 .ag-gest>*{min-width:0}
 .mini-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+
+/* Gestión correo */
+.co-grid{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
+.co-grid>*{min-width:0}
+.co-form{display:flex;flex-direction:column;gap:12px}
+#coForm:focus{outline:none}
+.co-nota{margin:0;font-size:var(--fs-note)}
+.card .co-t{margin:0}
+.co-asesores{max-width:760px}
+.co-nuevo{flex-wrap:nowrap;margin-bottom:12px}
+.co-nuevo .inp{flex:1}
+.co-campos-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.co-campo{margin-bottom:0}
+.co-campo-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+.co-campo-b{gap:8px;margin-bottom:12px}
+.co-buscar{margin-bottom:8px}
+.co-ops{max-height:280px;overflow:auto;border:1px solid var(--c-border);border-radius:var(--r-md)}
+.co-op{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid var(--c-border-soft);font-size:var(--fs-small)}
+.co-op:first-child{border-top:0}
+.co-op>span:first-child{min-width:0;overflow-wrap:anywhere}
+.acc-btns{display:flex;flex:none;gap:6px}
+.tw.co-top{max-height:260px}
+.inp.co-filtro{max-width:220px}
 
 /* Ventanas, avisos y trazabilidad */
 .modal-bg{position:fixed;inset:0 0 var(--version-nueva-alto,0px);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(var(--shadow-rgb),.55)}
@@ -203,7 +228,7 @@ td.nw,td .btn{white-space:nowrap}
   .ag-gest{grid-template-columns:minmax(0,1fr)}
   .ag-gest>#agResumen{order:-1}
 }
-@media (max-width:1000px){.gr-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.gr-grid,.co-grid,.co-campos-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.asig{grid-template-columns:minmax(0,1fr)}}
 /* Celular y tableta: lo que se toca mide 44 px y los campos no hacen que el navegador acerque la página */
 @media (max-width:768px){
@@ -217,6 +242,7 @@ td.nw,td .btn{white-space:nowrap}
   input[type=checkbox]{width:24px;height:24px}
   .kpis,.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .filtros-gr>.f{flex:1 1 100%}
+  .inp.co-filtro{max-width:100%}
   .dona .leyenda>button{align-items:center;min-height:44px}
   .modal-bg{padding:10px}
   .modal .bd{padding:14px}

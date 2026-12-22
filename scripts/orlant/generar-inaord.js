@@ -19,23 +19,7 @@ const origen = process.argv[2] || path.join(process.env.USERPROFILE || process.e
 const html = fs.readFileSync(origen, 'utf8').replace(/\r\n/g, '\n');
 const nuestro = fs.readFileSync(path.join(__dirname, 'inaord-funciones.js'), 'utf8').replace(/\r\n/g, '\n');
 
-const falla = (m) => { throw new Error('generar-inaord: ' + m); };
-function una(s, a, b) {
-  const n = s.split(a).length - 1;
-  if (n !== 1) falla(`«${a.slice(0, 80)}» aparece ${n} veces`);
-  return s.replace(a, () => b);
-}
-function todas(s, a, b, cuantas) {
-  const n = s.split(a).length - 1;
-  if (n !== cuantas) falla(`«${a.slice(0, 80)}» aparece ${n} veces y se esperaban ${cuantas}`);
-  return s.split(a).join(b);
-}
-function entre(s, a, b) {
-  const i = s.indexOf(a), j = s.indexOf(b, i + 1);
-  if (i < 0 || j < 0 || s.indexOf(a, i + 1) > -1) falla(`no encontré el tramo que empieza en «${a.slice(0, 60)}»`);
-  return s.slice(i, j);
-}
-const icono = (n) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-${n}"></use></svg>`;
+const { falla, una, todas, entre, icono, trozo, funciones: deEdwin, ponerPropias, quitarSinUso, manejadores, revisar } = require('./generador-comun')('generar-inaord');
 
 // ── Pantallas ─────────────────────────────────────────────────────────
 let markup = entre(html, '<!-- ================= AGENTE ================= -->', '<!-- ================= GESTIÓN CORREO ================= -->');
@@ -86,20 +70,7 @@ const correo = script.slice(script.indexOf('   GESTIÓN CORREO (sistema independ
 let js = entre(script, 'const TX_COMUN=', '\n/* =====================================================================\n   GESTIÓN CORREO (sistema');
 const L = (a, b) => { js = una(js, a, b); };
 
-// El texto de una función de nivel superior: su línea y las que siguen, hasta la próxima que empiece en la columna 0 y no sea «}».
-function trozo(s, nombre) {
-  const m = new RegExp('(^|\\n)(async )?function ' + nombre + '\\(').exec(s);
-  if (!m) falla('no encontré la función ' + nombre);
-  const ini = m.index + m[1].length, lineas = s.slice(ini).split('\n');
-  let fin = 1;
-  while (fin < lineas.length && (lineas[fin] === '' || /^[\s}]/.test(lineas[fin]))) fin++;
-  while (fin > 1 && lineas[fin - 1] === '') fin--;
-  const t = lineas.slice(0, fin).join('\n');
-  if (/\n(async )?function /.test(t)) falla('el bloque de ' + nombre + ' se comió otra función');
-  return t;
-}
 const quitar = (nombre) => { const t = trozo(js, nombre); js = js.replace(t + '\n', () => ''); };
-const deEdwin = (s) => new Set([...s.matchAll(/(?:^|\n)(?:async )?function (\w+)\(/g)].map((m) => m[1]));
 
 // 1) Configuración de los dos sistemas: sin nombres de base local, ejemplos ni tipificaciones (viven en el servidor).
 L(" db:'gestion_inasistencia',", ''); L(" db:'gestion_ordenamiento3p',", '');
@@ -131,21 +102,8 @@ js = todas(js, 'coMFCb(k);', 'pintarGestionados();', 3);
 
 // 5) Las funciones de inaord-funciones.js: en el lugar de la que tiene el mismo nombre, o en la sección «Plataforma» si es nueva.
 {
-  const bloques = [], nuevas = [];
-  let com = [], act = null;
-  for (const linea of nuestro.slice(nuestro.indexOf('//# FUNCIONES\n') + '//# FUNCIONES\n'.length).split('\n')) {
-    const m = /^(?:async )?function (\w+)\(/.exec(linea);
-    if (m) { act = { nombre: m[1], lineas: com.concat(linea) }; bloques.push(act); com = []; }
-    else if (linea.startsWith('//')) { act = null; if (/──/.test(linea)) com = []; else com.push(linea); }
-    else if (act && (linea === '' || /^[\s}]/.test(linea))) act.lineas.push(linea);
-    else if (linea.trim()) falla('inaord-funciones.js: texto suelto «' + linea.slice(0, 60) + '»');
-  }
-  const suyas = deEdwin(js);
-  for (const f of bloques) {
-    const texto = f.lineas.join('\n').trimEnd();
-    if (suyas.has(f.nombre)) js = js.replace(trozo(js, f.nombre), () => texto); else nuevas.push(texto);
-  }
-  L('/* =====================================================================\n   Eventos de carga', '/* ---------- Plataforma ---------- */\n' + nuevas.join('\n') + '\n\n/* =====================================================================\n   Eventos de carga');
+  const r = ponerPropias(js, nuestro, 'inaord-funciones.js'); js = r.js;
+  L('/* =====================================================================\n   Eventos de carga', '/* ---------- Plataforma ---------- */\n' + r.nuevas.join('\n') + '\n\n/* =====================================================================\n   Eventos de carga');
 }
 
 // 6) Shadow DOM: lo que buscaba en document busca en ROOT.
@@ -260,55 +218,14 @@ M('<button class="act" data-g="d" onclick="grGran(\'d\')">Por día</button><butt
 L("<tr class=\"exrow\" style=\"cursor:pointer\" onclick=\"document.getElementById('exd${i}').classList.toggle('hidden')\"><td class=\"nw\">${esc(o.cod)}</td><td>▸ ${esc(o.ex)}</td>",
   "<tr class=\"exrow\" onclick=\"verFilaExamen(${i})\"><td class=\"nw\">${esc(o.cod)}</td><td><button type=\"button\" class=\"enl\" id=\"exb${i}\" aria-expanded=\"false\" aria-controls=\"exd${i}\">${esc(o.ex)}</button></td>");
 
-// 11) Lo que ya nadie llama (se quita solo; la lista queda escrita para que un cambio del HTML no quite algo sin avisar).
-{
-  const esperadas = ['estadoTxt', 'limpiarMs', 'nice'], deLaVentana = ['iniciar', 'alMostrar', 'silenciar', 'apagar'], sobran = [];
-  for (let otra = true; otra;) {
-    otra = false;
-    for (const n of deEdwin(js)) {
-      const usos = (js + markup).match(new RegExp('(?<![\\w$.])' + n + '(?![\\w$])', 'g')).length;
-      if (usos === 1 && !deLaVentana.includes(n)) { quitar(n); sobran.push(n); otra = true; }
-    }
-  }
-  if (sobran.sort().join() !== esperadas.join()) falla('funciones sin uso: ' + sobran.join(', ') + ' (se esperaban ' + esperadas.join(', ') + ')');
-}
+// 11) Lo que ya nadie llama
+js = quitarSinUso(js, markup, ['estadoTxt', 'limpiarMs', 'nice'], ['iniciar', 'alMostrar', 'silenciar', 'apagar']);
 js = js.replace(/\/\* =+\n\s+(.+?)\n=+ \*\//g, '/* ---------- $1 ---------- */').replace(/\n{3,}/g, '\n\n').trim();
 
-// 12) Manejadores: data-on…="IOapp.<función>(…)", los atiende acciones.js (la CSP no deja correr código en atributos).
+// 12) Manejadores y revisiones
 const nombres = [...deEdwin('\n' + js)];
-{
-  const re = new RegExp('(^|[^.\\w$])(' + nombres.join('|') + ')\\(', 'g');
-  const pasar = (s) => s.replace(/ on(click|change|input|keydown)="([^"]*)"/g, (t, ev, code) => ` data-on${ev}="${code.replace(re, '$1IOapp.$2(')}"`);
-  markup = pasar(markup); js = pasar(js);
-  const todo = markup + js, acciones = require(path.join(__dirname, '..', '..', 'public/js/acciones.js'));
-  const enLinea = todo.match(/[\s"'`]on(?:click|change|input|keydown|submit|load|error|focus|blur)\s*=\s*\\?["']/g);
-  if (enLinea) falla('quedó un manejador en línea: ' + enLinea.slice(0, 3).join(' | '));
-  for (const m of todo.matchAll(/ data-on(?:click|change|input|keydown)="([^"]*)"/g)) {
-    const muestra = m[1].replace(/'\$\{[^}]*\}'/g, "'x'").replace(/\$\{[^}]*\}/g, '1');
-    let prog; try { prog = acciones.analizar(muestra); } catch (e) { falla('acciones.js no entiende «' + m[1] + '»: ' + e.message); }
-    (function ver(l) { l.forEach((s) => { if (s.t === 'si') ver(s.s); else if (s.t === 'llamar' && s.r[0] !== 'event' && (s.r[0] !== 'IOapp' || !nombres.includes(s.r[1]))) falla('manejador sin función de la app: ' + m[1]); }); })(prog);
-  }
-}
-
-// 13) Revisiones de lo que quedó
-{
-  const todo = markup + '\n' + js, css = fs.readFileSync(path.join(repo, 'public/css/orlant-gestion-app.css'), 'utf8');
-  const mal = (re, que) => { const m = todo.match(re); if (m) falla(que + ': ' + [...new Set(m)].slice(0, 5).join(' | ').slice(0, 200)); };
-  mal(/SEMILLA|semilla|indexedDB|localStorage|sessionStorage|coPintar|CO_EJ|CO_ENT|(?<!\w)CO\./g, 'quedó algo del guardado local, los ejemplos o correo');
-  mal(/document\.(?!title\b|createElement\b)\w+/g, 'quedó una referencia a document');
-  mal(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?=["';)])|rgba?\(/g, 'quedó un color fijo');
-  mal(/font-weight:\s*[89]00|font-size:\s*(?:\d|1[01])(?:\.\d+)?px/g, 'letra de menos de 12 px o peso mayor a 700');
-  const emoji = (todo.match(/\p{Extended_Pictographic}/gu) || []).filter((x) => x !== '📞');
-  if (emoji.length || (todo.match(/📞/g) || []).length !== 1) falla('emoji: ' + emoji.join(' '));
-  const usadas = new Set();
-  for (const m of todo.matchAll(/class="([^"]*)"/g)) m[1].replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, (e) => ' ' + [...e.matchAll(/'([a-z][\w -]*)'/g)].map((x) => x[1]).join(' ') + ' ').split(/\s+/).filter(Boolean).forEach((c) => usadas.add(c));
-  for (const m of todo.matchAll(/classList\.(?:add|toggle)\('([\w-]+)'/g)) usadas.add(m[1]);
-  const sinEstilo = [...usadas].filter((c) => !/^(?:coms|grms|rgms|gsSel)$/.test(c) && !new RegExp('\\.' + c + '(?![\\w-])').test(css));
-  if (sinEstilo.length) falla('clases sin estilo en orlant-gestion-app.css: ' + sinEstilo.join(', '));
-  const plataforma = fs.readFileSync(path.join(repo, 'public/css/styles.css'), 'utf8') + fs.readFileSync(path.join(repo, 'public/css/paleta.css'), 'utf8') + css;
-  const sinToken = [...new Set([...(todo + css).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))].filter((v) => v !== '--serie-' && v !== '--version-nueva-alto' && !plataforma.includes(v + ':'));
-  if (sinToken.length) falla('variables sin definir: ' + sinToken.join(', '));
-}
+({ markup, js } = manejadores(markup, js, 'IOapp', nombres));
+revisar(repo, markup, js, { prohibido: /SEMILLA|semilla|indexedDB|localStorage|sessionStorage|coPintar|CO_EJ|CO_ENT|(?<!\w)CO\./g, emojis: { '📞': 1 }, sinEstilo: ['coms', 'grms', 'rgms', 'gsSel'] });
 
 const app = `// orlant-inaord-app.js — «Inasistencia» y «Ordenamiento 3P» de ORLANT (el HTML de Edwin dentro de la plataforma).
 // GENERADO por scripts/orlant/generar-inaord.js: no editar a mano. Las reglas, los textos y las gráficas son los del HTML; lo que

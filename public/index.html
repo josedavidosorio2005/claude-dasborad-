@@ -1184,6 +1184,25 @@
   </div>
 </div>
 
+<!-- ══ GESTIÓN CORREO (ORLANT, 22/12/2026): HTML de Edwin en Shadow DOM (orlant-correo.js) ══ -->
+<div role="dialog" aria-modal="true" aria-labelledby="correo-title" id="correo-overlay">
+  <div id="correo-modal">
+    <div class="aurora-header">
+      <div>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="correo-title">Gestión correo</h2>
+        <div class="aurora-sub" id="correo-sub"></div>
+      </div>
+      <div class="gd-header-derecha">
+        <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
+          <button class="aurora-close" id="correo-cerrar-btn" type="button" data-onclick="closeOrlantCorreo()">X Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="correo-host"></div>
+    <span class="sr-only" tabindex="0">Fin de Gestión correo</span>
+  </div>
+</div>
+
 <!-- ══ TELEVENTAS (SURA, Fase 215): tablero propio, su contenido vive en un Shadow DOM (sura-televentas.js) ══ -->
 <div role="dialog" aria-modal="true" aria-labelledby="stv-title" id="stv-overlay">
   <div id="stv-modal">
@@ -1841,6 +1860,8 @@
         <li><a id="asesor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" data-onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
         <!-- «STA, Inasistencia y Ordenamiento 3P» (solo ASESOR de ORLANT; lo muestra enterAsesorPage) -->
         <li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" data-onclick="openOrlantSta()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-phone"></use></svg></span> STA, Inasistencia y Ordenamiento 3P</a></li>
+        <!-- 22/12: «Gestión correo» de ORLANT (solo la asesora que el supervisor activó; lo muestra correoPortal, orlant-correo.js) -->
+        <li id="asesor-menu-correo-li" class="hidden"><a id="asesor-menu-correo" role="button" tabindex="0" data-onclick="openOrlantCorreo()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-mail"></use></svg></span> Gestión correo</a></li>
         <li><a id="asesor-menu-malla" role="button" tabindex="0" data-onclick="showAsesorSection('malla')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-calendar"></use></svg></span> Mi malla</a></li><!-- Fase 358 -->
       </ul>
     </aside>
@@ -2500,6 +2521,8 @@
 <script src="js/orlant-sta.js"></script>
 <script src="js/orlant-inaord-app.js"></script>
 <script src="js/orlant-inaord.js"></script>
+<script src="js/orlant-correo-app.js"></script>
+<script src="js/orlant-correo.js"></script>
 <script src="js/orlant-tablero.js"></script>
 <script src="js/orlant-nuevo-logic.js"></script>
 <script src="js/orlant-nuevo-svg.js"></script>
