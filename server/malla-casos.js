@@ -125,6 +125,9 @@ function festivosEnRango(db, desde, hasta) {
   }
   return m;
 }
+// 22/12/2026: los que usan las gráficas por día de la STA, de Inasistencia y de Ordenamiento 3P (public/js/orlant-dias-habiles.js),
+// ['AAAA-MM-DD']: desde 2025 (antes de la primera gestión de ORLANT) hasta el fin del año que viene.
+function festivosGraficas(db, hoy) { return Object.keys(festivosEnRango(db, '2025-01-01', Number(hoy.slice(0, 4)) + 1 + '-12-31')).sort(); }
 function festivosDeSemana(db, lunes) {
   const m = festivosEnRango(db, lunes, L.mallaFechaDelDia(lunes, 7));
   return Object.keys(m).sort().map((f) => ({ fecha: f, nombre: m[f] }));
@@ -157,4 +160,4 @@ function quitarFestivo(db, fecha, quien, ahora) {
 }
 
 module.exports = { MAX_TIPOS, TIPOS_SEMILLA, crearTablas, tipos, tiposMapa, tipoActivo, codigosQueCuentanTrabajado, crearTipo, editarTipo,
-  festivosDelAnio, festivosEnRango, festivosDeSemana, agregarFestivo, quitarFestivo }; // B
+  festivosDelAnio, festivosEnRango, festivosGraficas, festivosDeSemana, agregarFestivo, quitarFestivo }; // B

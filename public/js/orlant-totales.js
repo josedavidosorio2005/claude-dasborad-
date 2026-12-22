@@ -40,13 +40,9 @@ function totFiltrosHtml(mod, d, hoy) {
 var TOT_SUB = { n: 'Registros codificados', citas: 'Citas agendadas en las gestiones', pct: 'Agendas ÷ gestiones' };
 function totModuloHtml(s, id) {
   var d = s.datos, R = d.resumen, sinG = 'No hay gestiones con estos filtros.', sinA = 'No hay agendas con estos filtros.', sinR = 'No hay registros con estos filtros.';
-  // Por día, como en la gráfica del supervisor: sin los fines de semana ni los festivos en los que nadie gestionó. Un «Desde» muy
-  // anterior a la primera gestión empieza en el mes de ella.
+  // Por día, los días hábiles de la STA (onSerieSeguida). Un «Desde» muy anterior a la primera gestión empieza en el mes de ella.
   var primero = d.dias.length ? d.dias[0].dia.slice(0, 8) + '01' : '', f = { desde: s.f.desde && s.f.desde < primero ? primero : s.f.desde, hasta: s.f.hasta };
-  var serie = function (porMes) {
-    var l = onSerieSeguida(d.dias.map(function (x) { return { d: x.dia, n: x.gestiones, citas: x.agendas }; }), f, d.hoy, porMes);
-    return porMes ? l : l.filter(function (x) { return x.n > 0 || (new Date(x.k + 'T00:00:00Z').getUTCDay() % 6 !== 0 && d.festivos.indexOf(x.k) === -1); });
-  };
+  var serie = function (porMes) { return onSerieSeguida(d.dias.map(function (x) { return { d: x.dia, n: x.gestiones, citas: x.agendas }; }), f, d.hoy, porMes, d.festivos); };
   var cods = { total: R.gestiones, filas: d.codificacion.map(function (c) {
     return { nombre: c.nombre, n: c.gestiones, pct: c.gestiones / R.gestiones * 100, servicios: c.especialidades.map(function (e) { return { nombre: e.nombre, n: e.gestiones }; }) };
   }) };

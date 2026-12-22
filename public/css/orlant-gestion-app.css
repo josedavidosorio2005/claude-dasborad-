@@ -18,6 +18,7 @@ small{font-size:var(--fs-note)}
 .fila{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tit-sec{margin:0;font-size:var(--fs-h3);font-weight:700}
 .nota{margin:-6px 0 10px;color:var(--c-text-2);font-size:var(--fs-note)}
+.nota-dia{margin:8px 0 0}
 .vacio{padding:40px 10px;text-align:center;color:var(--c-text-2)}
 .alerta-txt{color:var(--c-danger-text);font-size:var(--fs-note);font-weight:600}
 

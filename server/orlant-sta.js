@@ -1054,6 +1054,8 @@ function estaRetirado(db, numero) {
 }
 
 // ── Lecturas ──
+// Los festivos de la Malla, para las gráficas por día (pedido de Edwin y Jairo, 22/12/2026; public/js/orlant-dias-habiles.js).
+const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // 22/12/2026: marca (_react) los casos que están activos porque su carga los reactivó: «Eliminar carga» no los borra.
 function _conReactivados(db, casos) {
   const react = new Set(db.prepare(`SELECT s.numero FROM sta_reactivaciones x
@@ -1067,7 +1069,7 @@ function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
     casos: _conReactivados(db, conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db))), // + STA18
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
+    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
     rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
   };
 }
@@ -1111,7 +1113,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
     casos: _conReactivados(db, conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen))),
     borrados: lista.filter((n) => !siguen.has(n)),
     mover: filas.filter((r) => ops.get(r.numero).entro).map((r) => r.numero),
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
+    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
   };
 }
 // Asesor: SOLO sus casos (pendientes, gestionados y rellamadas), sin los de nadie más.
@@ -1151,7 +1153,7 @@ function estadoCliente(db) {
     if (gh.length) o._prev = gh;
     return o;
   });
-  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora() };
+  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora(), festivos: festivos(db) };
 }
 
 // Gestiones del histórico que cuentan aunque el caso esté disponible (ajuste del usuario, 25/11).

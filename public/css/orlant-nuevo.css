@@ -166,6 +166,7 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-top:10px;font-size:14px;color:var(--c-text-2);}
 .on-leyenda i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;vertical-align:-1px;}
 .on-leyenda .on-ley-punto{border-radius:50%;}
+.on-leyenda .on-ley-pasa{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);} /* un valor que pasa el tope del eje */
 .on-leyenda .on-ley-raya{width:16px;height:0;border-radius:0;border-top:2px dashed var(--c-text-muted);background:none;vertical-align:4px;}
 .on-leyenda .on-ley-ok{background:var(--c-success);}
 .on-leyenda .on-ley-alerta{background:var(--c-warning);}
@@ -186,6 +187,7 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-sv-val-sin{stroke:none;}
 .on-sv-hueco{fill:var(--c-surface);}
 .on-card2 .on-sv-hueco{fill:var(--c-surface-subtle);}
+.on-sv-pasa{stroke:var(--c-surface);}
 .on-sv-ok{fill:var(--c-success);stroke:var(--c-surface);}
 .on-sv-alerta{fill:var(--c-warning);stroke:var(--c-surface);}
 .on-sv-mal{fill:var(--c-danger);stroke:var(--c-surface);}

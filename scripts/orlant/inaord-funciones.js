@@ -9,7 +9,7 @@
 //# ESTADO
 /* Plataforma: lo que guardaba IndexedDB vive en el servidor (/api/orlant/gestion, server/orlant-inaord.js). Cada acción llama a
    su ruta y después relee; el servidor manda solo lo que cambió desde la última lectura (REV y EPOCA). */
-let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[] };
+let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] };
 let VISTA=null, REV=null, EPOCA=null, FIRMA='', DESFASE=0;
 let supTab='asignar', codFg='', guardando=false, focoAntes=null;
 
@@ -29,12 +29,16 @@ async function cargarEstado(){
   const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?0:r.agentes]);
   const cambio = !r.parcial || llegan.length>0 || borrados.length>0 || docs.size>0 || firma!==FIRMA;
   VISTA=r.vista; REV=r.rev; EPOCA=r.epoca; FIRMA=firma;
-  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[] };
+  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:r.festivos||[] };
   if(esAsesor) agenteActual=String(r.yo.id);
   const dif=new Date(String(r.ahora||'').replace(' ','T')).getTime()-Date.now();
   DESFASE = Math.abs(dif)>90000 ? dif : 0; // el reloj o la zona horaria de ese equipo no es la de Colombia
   return cambio;
 }
+// Los días de las gráficas por día (js/orlant-dias-habiles.js): «dias» son los del periodo; lo de un fin de semana o un festivo va en
+// el siguiente día hábil, si es de los meses elegidos y no pasa de «hasta» ni de hoy.
+function diasGrafica(l,dias,hasta,meses){ const hoy=ahora().slice(0,10);
+  return diasHabilesGrafica(l.map(c=>c._fg.slice(0,10)),{desde:dias[0],hasta:dias[dias.length-1],tope:hasta&&hasta<hoy?hasta:hoy,festivos:S.festivos,meses:meses&&[...meses]}); }
 async function refrescar(){
   try{ await cargarEstado(); return true; }
   catch(e){ if(e.status===403) API.sinAcceso(); else toast('No se pudo leer '+MOD.nombre+': '+e.message); return false; }
@@ -318,4 +322,4 @@ async function borrarTipi(i){
 }
 // ── Salir ── silenciar: al cerrar la ventana; apagar: al salir de la sesión (esta app no se vuelve a usar).
 function silenciar(){ clearInterval(sonando); document.title=TITULO; }
-function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[] }; IDX_DOC=null; GS_ACTUAL=[]; }
+function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] }; IDX_DOC=null; GS_ACTUAL=[]; }

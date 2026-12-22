@@ -218,6 +218,25 @@ M('<button class="act" data-g="d" onclick="grGran(\'d\')">Por día</button><butt
 L("<tr class=\"exrow\" style=\"cursor:pointer\" onclick=\"document.getElementById('exd${i}').classList.toggle('hidden')\"><td class=\"nw\">${esc(o.cod)}</td><td>▸ ${esc(o.ex)}</td>",
   "<tr class=\"exrow\" onclick=\"verFilaExamen(${i})\"><td class=\"nw\">${esc(o.cod)}</td><td><button type=\"button\" class=\"enl\" id=\"exb${i}\" aria-expanded=\"false\" aria-controls=\"exd${i}\">${esc(o.ex)}</button></td>");
 
+// 10b) Pedido de Edwin y Jairo (22/12/2026): las gráficas por día, solo con días hábiles; lo de un fin de semana o un festivo se suma al
+// siguiente (js/orlant-dias-habiles.js). Van de principio a fin del periodo elegido, hasta hoy, como «Promedio por día hábil». Los festivos
+// son los de la Malla, que manda el servidor: no una lista aparte.
+{
+  const nota = (id) => `<p class="nota nota-dia"${id}>Lo gestionado en fin de semana o festivo se suma al siguiente día hábil.</p>`;
+  L(entre(js, '// Festivos de Colombia 2025-2027', 'function diasHabiles('), ''); L('!FESTIVOS_CO.has(k)', '!S.festivos.includes(k)');
+  L("    let dias=diasHabiles(d||fechas[0],h||fechas[fechas.length-1]); fechas.forEach(f=>{ if(!dias.includes(f)) dias.push(f); }); dias.sort();\n    if(GR_MESES) dias=dias.filter(x=>GR_MESES.has(x.slice(0,7)));\n",
+    '    const dias=diasPeriodoGr(gs,d,h), H=diasGrafica(gs,dias,h,GR_MESES);\n');
+  L("cats=porMes?[...new Set(dias.map(x=>x.slice(0,7)))]:dias;", "cats=porMes?[...new Set(dias.concat(fechas).map(x=>x.slice(0,7)))].sort():H.dias, de=x=>gs.filter(c=>(porMes?c._fg.slice(0,7):H.de[c._fg.slice(0,10)])===x);");
+  L("vals:cats.map(x=>gs.filter(c=>c._fg.startsWith(x)).length)}", 'vals:cats.map(x=>de(x).length)}');
+  L("vals:cats.map(x=>gs.filter(c=>c._fg.startsWith(x)).reduce((t,c)=>t+(c._citas||0),0))}", 'vals:cats.map(x=>de(x).reduce((t,c)=>t+(c._citas||0),0))}');
+  L("$('grDiaT').textContent=porMes?'Gestiones por mes':'Gestiones por día';", "$('grDiaT').textContent=porMes?'Gestiones por mes':'Gestiones por día'; $('grDiaP').classList.toggle('hidden',porMes);");
+  M('<div id="grDia"></div>', '<div id="grDia"></div>' + nota(' id="grDiaP"'));
+  L("  const porDia=new Map(); mes.forEach(c=>{ const d=c._fg.slice(0,10), o=", "  const H=diasGrafica(mes,dias,'',sel), porDia=new Map(); mes.forEach(c=>{ const d=H.de[c._fg.slice(0,10)], o=");
+  L("vals:dias.map(d=>(porDia.get(d)||{g:0}).g)}", 'vals:H.dias.map(d=>(porDia.get(d)||{g:0}).g)}'); L("vals:dias.map(d=>(porDia.get(d)||{a:0}).a)}", 'vals:H.dias.map(d=>(porDia.get(d)||{a:0}).a)}');
+  L("$('agLinea').innerHTML = dias.length ? lineaSVG('agLinea',dias,", "$('agLinea').innerHTML = H.dias.length ? lineaSVG('agLinea',H.dias,");
+  L('<div id="agLinea"></div></div>', '<div id="agLinea"></div>' + nota('') + '</div>');
+}
+
 // 11) Lo que ya nadie llama
 js = quitarSinUso(porcentajes(js), markup, ['estadoTxt', 'limpiarMs', 'nice'], ['iniciar', 'alMostrar', 'silenciar', 'apagar']);
 js = js.replace(/\/\* =+\n\s+(.+?)\n=+ \*\//g, '/* ---------- $1 ---------- */').replace(/\n{3,}/g, '\n\n').trim();

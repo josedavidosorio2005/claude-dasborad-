@@ -65,7 +65,7 @@ function _onStaFiltrosHtml() {
 var ON_STA_MET = {
   n: { t: 'Gestiones', tipo: 'n', v: function (x) { return x.n; }, sub: 'Casos codificados' },
   citas: { t: 'Agendas', tipo: 'n', v: function (x) { return x.citas; }, sub: 'Citas brindadas en las gestiones' },
-  pct: { t: 'Efectividad', tipo: 'p', v: function (x) { return x.pct; }, sub: 'Citas ÷ gestiones' },
+  pct: { t: 'Efectividad', tipo: 'p', tope: 100, v: function (x) { return x.pct; }, sub: 'Citas ÷ gestiones' }, // pasa de 100 % si una gestión da varias citas
 };
 function _onStaKpisHtml() {
   var R = onStaResumen(_on.sta.datos, _on.sta.f);
@@ -89,13 +89,15 @@ function _onStaSerieHtml() {
 // sub: el detalle del título (o el de ON_STA_MET), serie(porMes) }.
 function onStaSerieCard(o) {
   var X = ON_STA_MET[o.met], dias = o.serie(false);
-  var porMes = o.porMes == null ? dias.length > 62 : o.porMes; // como Agendas: con más de dos meses, por mes
+  var dosMeses = !dias.length || Date.parse(dias[dias.length - 1].k) - Date.parse(dias[0].k) < 62 * 864e5;
+  var porMes = o.porMes == null ? !dosMeses : o.porMes; // como Agendas: con más de dos meses, por mes
   var l = porMes ? o.serie(true) : dias, lbl = porMes ? _onEtqMes : _onEtqDia, per = porMes ? 'por mes' : 'por día';
   var ctl = l.length ? onSeg(o.attr, [['dia', 'Por día'], ['mes', 'Por mes']], porMes ? 'mes' : 'dia', 'Agrupar', 'on-seg-v') : '';
   var M = { kind: X.tipo, f: X.tipo === 'p' ? svPct : svNumero };
   var cuerpo = !l.length ? _onVacio('No hay gestiones con estos filtros.') : svPanel(M, l.map(function (x) { return x.k; }), l.map(X.v), onSerie(0), X.t, {
-    H: 340, showX: true, etq: lbl, tip: function (i) { var x = l[i]; return o.met === 'n' ? '<br>Agendas: ' + onFmtN(x.citas) : '<br>Gestiones: ' + onFmtN(x.n) + (o.met === 'pct' ? '<br>' + o.citas + ': ' + onFmtN(x.citas) : ''); },
-  }) + svLeyenda([{ t: X.t, c: onSerie(0), forma: 'punto' }]);
+    H: 380, showX: true, etq: lbl, tope: X.tope, seguida: true, tip: function (i) { var x = l[i]; return o.met === 'n' ? '<br>Agendas: ' + onFmtN(x.citas) : '<br>Gestiones: ' + onFmtN(x.n) + (o.met === 'pct' ? '<br>' + o.citas + ': ' + onFmtN(x.citas) : ''); },
+  }) + svLeyenda([{ t: X.t, c: onSerie(0), forma: 'punto' }].concat(X.tope && l.some(function (x) { return X.v(x) > X.tope; }) ? [{ t: 'Más de ' + X.tope + ' %: va en el tope, con su valor', c: onSerie(0), forma: 'pasa' }] : [])) +
+    (porMes ? '' : '<p class="on-note">' + DIAS_HABILES_NOTA + '</p>');
   return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + X.t + ' ' + per + '</h3> <small>' + (o.sub || X.sub) + '</small>' + ctl + '</div>' + cuerpo + '</div>';
 }
 

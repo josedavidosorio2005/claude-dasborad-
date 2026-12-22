@@ -548,13 +548,15 @@ function _desdeValido(db, desde, epoca) {
   return d;
 }
 const enPartes = (lista, fn) => { for (let i = 0; i < lista.length; i += 500) fn(lista.slice(i, i + 500)); };
+// Los festivos de la Malla, para las gráficas por día (public/js/orlant-dias-habiles.js).
+const festivos = (db) => require('./malla-casos').festivosGraficas(db, ahora());
 // Supervisor y administrador: todos los registros, solo con los campos que usa su pantalla. Con `desde`, los que cambiaron.
 function estadoSupervisor(db, mod, pide) {
   const m = modulo(mod);
   asegurarTablas(db);
   let out;
   db.transaction(() => {
-    const base = { rev: revActual(db), epoca: EPOCA, cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: ahora() };
+    const base = { rev: revActual(db), epoca: EPOCA, cargas: cargas(db, mod), agentes: asesoras(db, mod), candidatas: candidatas(db, mod), config: config(db, mod), ahora: ahora(), festivos: festivos(db) };
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     if (d !== null) {
       const ids = db.prepare('SELECT DISTINCT casoId FROM inaord_cambios WHERE modulo = ? AND seq > ? LIMIT ?').all(mod, d, MAX_PARCIAL + 1).map((r) => r.casoId);
@@ -577,7 +579,7 @@ function estadoAsesora(db, mod, userId, pide) {
   const ag = Number(userId);
   let out;
   db.transaction(() => {
-    const base = { rev: revActual(db), epoca: EPOCA, config: config(db, mod), ahora: ahora() };
+    const base = { rev: revActual(db), epoca: EPOCA, config: config(db, mod), ahora: ahora(), festivos: festivos(db) };
     const suyos = '(SELECT documento FROM inaord_casos WHERE modulo = ? AND agenteId = ?)';
     const d = pide && pide.desde !== undefined ? _desdeValido(db, pide.desde, pide.epoca) : null;
     let filas;
@@ -653,7 +655,7 @@ function totales(db, mod, filtros, d) {
   return {
     modulo: mod, nombre: m.nombre, hoy,
     // Desde el mes de la primera gestión: la gráfica por día no muestra los no hábiles en los que nadie gestionó.
-    festivos: dias.length ? Object.keys(require('./malla-casos').festivosEnRango(db, dias[0].dia.slice(0, 8) + '01', hoy)).sort() : [],
+    festivos: festivos(db),
     // Para los filtros: lo que hay en toda la base, y los meses con gestión, del más nuevo al más viejo.
     entidades: nombres('entidad'), especialidades: nombres('especialidad'),
     meses: juntar(gestionado.map((x) => ({ mes: x.dia.slice(0, 7) })), 'mes', (mes) => ({ mes, gestiones: 0 }), (o) => { o.gestiones++; }).sort((a, b) => (a.mes < b.mes ? 1 : -1)),
