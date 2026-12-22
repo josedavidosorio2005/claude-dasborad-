@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.403.1 — 22/12/2026
+
+- **ORLANT nuevo, STA, Codificación** (pedido de Edwin): «Ver gestiones» y «Descripción CUPS» van en la misma línea de cada servicio, con su barra, su cantidad y su porcentaje. Antes iban
+  debajo y alargaban la lista. Si falta espacio se acorta la barra, y en una lista angosta dicen «Gestiones» y «CUPS». En el celular siguen debajo, los dos juntos.
+- Ninguna cifra cambia, ni lo que abre cada botón, ni quién lo ve.
+
 ## 1.403.0 — 22/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 1, las llamadas):** al estilo del ORLANT nuevo, con el botón «Nuevo» de su tablero. **Solo lo ve el administrador.** El tablero de siempre

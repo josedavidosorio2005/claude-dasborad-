@@ -28397,3 +28397,13 @@ esta bitácora en su rama): a ese hay que subirle la versión y ordenar el CHANG
 - Pruebas puestas al día por la campaña nueva, sin quitar nada: la lista de campañas con tablero nuevo (`tablero-por-campana-21dic` y `fase294-precalentar-opciones`), la respuesta de `/dashboard/clientes`
   (`fase153-registro-clientes`, con `piloto`) y la matriz de acceso (`fase118-matriz-acceso`), que ahora prueba la ruta de Aurora rol por rol como «solo administrador».
 - Revisado en pantalla a 375, 768 (oscuro) y 1440 con datos inventados: nada se sale y sin errores. No se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 13): los botones de cada servicio, en su misma línea (ORLANT nuevo, STA)
+
+Pedido de Edwin (v1.403.1). En Codificación, «Ver gestiones» y «Descripción CUPS» iban debajo de cada servicio y alargaban la lista.
+
+- `svHbars` tiene la opción `linea`: nombre, barra, cantidad, % y botones (`acc`) en una fila, con las mismas columnas en toda la lista (subgrid). Las demás listas de barras no cambian.
+- Si falta ancho cede la barra; en una lista angosta se esconde la primera palabra del botón, y el nombre completo queda en `title` y `aria-label`. Hasta 600 px van debajo.
+- Los totales de Inasistencia y Ordenamiento 3P usan la misma lista, sin botones.
+- Prueba: `orlant-sta-detalle-22dic.test.js`. No cambia ninguna cifra, ruta ni permiso.
+- **Otra sesión retomó el trabajo:** la anterior se cortó por límite de uso, con esto sin commit.
