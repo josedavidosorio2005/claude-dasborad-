@@ -230,6 +230,12 @@ function _mPascua(anio) { // algoritmo anónimo gregoriano (Meeus/Jones/Butcher)
 }
 function _mMasDias(d, n) { var x = new Date(d.getTime()); x.setUTCDate(x.getUTCDate() + n); return x; }
 function _mAlLunes(d) { var dow = d.getUTCDay(); return dow === 1 ? d : _mMasDias(d, (8 - dow) % 7); }
+// 22/12/2026 (pedido del usuario): el festivo de la Virgen de Chiquinquirá (Ley 2578 de 2026: 9 de julio, que pasa al lunes). La ley
+// está demandada en la Corte Constitucional y no se conoce fallo; por eso va aparte y con sus dos fechas, no con la regla.
+//  - Si la Corte la tumba: el administrador le da «Quitar» en los festivos de la Malla (sin esperar un deploy), o se borra la fecha de aquí.
+//  - Si queda en firme: borrar esta lista y poner en la de abajo [_mAlLunes(F(7, 9)), 'Virgen de Chiquinquirá'], que sirve para todos los
+//    años. Mientras tanto, de 2028 en adelante NO sale (sería el 10/07/2028).
+var MALLA_FESTIVOS_DEMANDADOS = { '2026-07-13': 'Virgen de Chiquinquirá', '2027-07-12': 'Virgen de Chiquinquirá' };
 function mallaFestivosColombia(anio) {
   anio = Number(anio);
   if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) return [];
@@ -243,7 +249,9 @@ function mallaFestivosColombia(anio) {
     [_mAlLunes(F(8, 15)), 'Asunción de la Virgen'], [_mAlLunes(F(10, 12)), 'Día de la Raza'], [_mAlLunes(F(11, 1)), 'Todos los Santos'],
     [_mAlLunes(F(11, 11)), 'Independencia de Cartagena'], [F(12, 8), 'Inmaculada Concepción'], [F(12, 25), 'Navidad'],
   ];
-  return lista.map(function (x) { return { fecha: _mIso(x[0]), nombre: x[1] }; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+  return lista.map(function (x) { return { fecha: _mIso(x[0]), nombre: x[1] }; })
+    .concat(Object.keys(MALLA_FESTIVOS_DEMANDADOS).filter(function (f) { return f.slice(0, 4) === String(anio); }).map(function (f) { return { fecha: f, nombre: MALLA_FESTIVOS_DEMANDADOS[f] }; }))
+    .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
 }
 // El horario de una semana con los festivos encima: un festivo en un día que el grupo trabaja usa el
 // horario «festivo» del grupo (o descansa si el grupo no lo tiene: así queda por defecto). Un festivo en

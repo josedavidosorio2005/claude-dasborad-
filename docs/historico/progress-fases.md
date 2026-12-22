@@ -28337,3 +28337,17 @@ Pedido de Edwin y Jairo (v1.401.0), transmitido por escrito por el usuario. `Ges
   1440, claro y oscuro, como administrador, Gerencia, supervisor y cliente; con teclado y saliendo de la sesión con la ventana abierta. Nada se sale del marco y sin errores.
 - **Pregunta de Edwin (¿se cuentan todas las gestiones de un caso?):** hoy cuenta solo la última. No se cambió; la respuesta está en `docs/pendientes.md`.
 - No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 8): el festivo de la Virgen de Chiquinquirá en la malla
+
+Pedido del usuario (v1.401.1): el 13/07/2026 y el 12/07/2027, fácil de quitar si la Corte tumba la Ley 2578 de 2026.
+
+- **Antes de tocar nada**, con la sesión del usuario y solo leyendo: ninguna de las 15 campañas de la Malla (con el equipo de Calidad) tiene turnos ese lunes en 2026 ni en 2027,
+  la puntualidad no tiene a nadie esos días y Gestión correo no tiene registros. No cambia ninguna hora, que era la condición para seguir.
+- **Dónde:** `MALLA_FESTIVOS_DEMANDADOS` (`public/js/malla-logic.js`), una lista aparte con sus dos fechas y no la regla «9 de julio al lunes». Se quita desde la Malla ›
+  «Festivos» (por fecha, sin deploy) o borrando la fecha de la lista. De 2028 en adelante no sale hasta que se decida.
+- **Lo usan también** la puntualidad, Gestión correo y las gráficas por día de la STA, Inasistencia y Ordenamiento 3P, que ya leían los festivos de la Malla.
+- **Hallado y corregido:** si una fecha ya tenía un ajuste guardado y la lista cambiaba, quitarla o agregarla podía fallar por la llave repetida (`INSERT OR REPLACE`).
+- **No se tocó:** el calendario de las vacaciones de Talento humano, que viene del HTML de Edwin y no trae este festivo (en pendientes, para el usuario).
+- **Pruebas:** `malla-festivo-chiquinquira-22dic.test.js` (4). `faseM1-malla-festivos` fijaba las listas de 2026 y 2027: ahora incluyen la fecha nueva.
+- **Conteo de gestiones de la STA:** cifras reales leídas en producción (solo conteos, 0 escrituras) y la respuesta en `docs/pendientes.md`. Sin cambios de código.

@@ -150,9 +150,10 @@ function agregarFestivo(db, b, quien, ahora) {
     db.prepare('DELETE FROM malla_festivos_ajuste WHERE fecha = ?').run(b.fecha); // vuelve el de ley
     return { festivo: { fecha: b.fecha, nombre: ley.nombre, origen: 'ley' }, restaurado: true };
   }
-  if (aj) return { error: 'Ese día ya es festivo', status: 409 };
+  if (aj && aj.accion === 'agregar') return { error: 'Ese día ya es festivo', status: 409 };
   if (!nombreFestivoValido(b.nombre)) return { error: 'Escribe el nombre del festivo (3 a 60 caracteres)' };
-  db.prepare("INSERT INTO malla_festivos_ajuste (fecha, nombre, accion, creadoPor, createdAt) VALUES (?, ?, 'agregar', ?, ?)").run(b.fecha, b.nombre.trim(), quien, ahora);
+  // OR REPLACE (22/12/2026): un festivo de la lista puede salir de ella (o entrar) con su ajuste ya guardado, y la fecha es la llave.
+  db.prepare("INSERT OR REPLACE INTO malla_festivos_ajuste (fecha, nombre, accion, creadoPor, createdAt) VALUES (?, ?, 'agregar', ?, ?)").run(b.fecha, b.nombre.trim(), quien, ahora);
   return { festivo: { fecha: b.fecha, nombre: b.nombre.trim(), origen: 'manual' } };
 }
 // Quitar un festivo: uno agregado se borra; uno de ley queda marcado como quitado.
@@ -161,7 +162,7 @@ function quitarFestivo(db, fecha, quien, ahora) {
   const f = festivosDelAnio(db, Number(fecha.slice(0, 4))).find((x) => x.fecha === fecha);
   if (!f) return { error: 'Festivo no encontrado', status: 404 };
   if (f.origen === 'manual') db.prepare('DELETE FROM malla_festivos_ajuste WHERE fecha = ?').run(fecha);
-  else db.prepare("INSERT INTO malla_festivos_ajuste (fecha, nombre, accion, creadoPor, createdAt) VALUES (?, ?, 'quitar', ?, ?)").run(fecha, f.nombre, quien, ahora);
+  else db.prepare("INSERT OR REPLACE INTO malla_festivos_ajuste (fecha, nombre, accion, creadoPor, createdAt) VALUES (?, ?, 'quitar', ?, ?)").run(fecha, f.nombre, quien, ahora);
   return { festivo: f };
 }
 

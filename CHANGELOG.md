@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.401.1 — 22/12/2026
+
+- **Malla, el festivo nuevo de julio:** la Virgen de Chiquinquirá, el lunes 13/07/2026 y el lunes 12/07/2027. Funciona como los demás festivos: ese día el grupo
+  descansa, o usa su horario de festivo si lo tiene. **Hoy ninguna campaña tiene turnos en esas dos fechas**, así que no cambia ninguna hora ya cargada.
+- La ley que lo creó está demandada en la Corte Constitucional. Si se cae, el administrador lo quita en la Malla, botón «Festivos», con «Quitar», sin esperar otra
+  versión. Las gráficas por día de ORLANT usan los mismos festivos.
+
 ## 1.401.0 — 22/12/2026
 
 - **ORLANT, gráficas por día de la STA, Inasistencia y Ordenamiento 3P** (pedido de Edwin y Jairo): van solo de lunes a viernes, sin festivos. Lo gestionado un

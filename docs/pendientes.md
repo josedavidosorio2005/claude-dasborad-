@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.400.0)
+## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.401.1)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -77,14 +77,29 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
    - Del supervisor: montar la primera base real de Inasistencia y de Ordenamiento 3P y habilitar a las asesoras, desde la ventana. En Gestión correo,
      activar a las asesoras y revisar las opciones de cada campo (la lista de entidades del HTML traía el nombre de una persona y no se incluyó).
      **El cliente empieza a ver cada módulo apenas tenga datos:** conviene revisar esa primera carga antes de avisarle.
-   - Del usuario: **a la malla le falta un festivo.** Según la prensa, la Ley 2578 de 2026 creó el de la Virgen de Chiquinquirá (9 de julio, pasa al lunes:
-     13/07/2026 y 12/07/2027) y tiene una demanda en la Corte Constitucional, sin fallo conocido. La lista de Edwin lo trae; `mallaFestivosColombia` (`public/js/malla-logic.js`) no. ¿Se agrega? Se puede hacer también a mano, en los
-     festivos de la Malla. La lista de Edwin llega hasta 2027: con la de la plataforma corregida, estas pantallas pueden usar esa y no vencerse.
+   - ~~A la malla le falta un festivo~~ — **hecho (v1.401.1, 22/12):** Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (`MALLA_FESTIVOS_DEMANDADOS`,
+     `public/js/malla-logic.js`). Producción, solo lectura: ninguna de las 15 campañas tenía turnos esos dos días. Queda:
+     - **La demanda contra la Ley 2578 de 2026** seguía sin fallo conocido el 22/12 (según la prensa, un fallo valdría de 2027 en adelante). Si la tumban, el administrador
+       le da «Quitar» al 12/07/2027 en la Malla › «Festivos». Si queda en firme, se pasa a la regla: con la lista de hoy, en 2028 no sale (sería el 10/07).
+     - **Del usuario:** las vacaciones de Talento humano cuentan los días con su propio calendario (el del HTML de Edwin), que no trae este festivo. ¿Se agrega también?
 3. ~~**STA, el histórico de cargas**~~ — **hecho (v1.395.0, #1283, 22/12)**: tiene la columna «Reactivados».
 4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
-6. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
+6. **STA: ¿cuentan todas las gestiones de un caso, o solo la última?** (pregunta de Edwin, 22/12; él espera que cuenten todas). Hoy cuenta **solo la última**: al regresar un
+   caso a disponibles y volverlo a codificar, o al gestionar un «Volver a llamar», la anterior deja de sumar. Es igual en Inasistencia y en Ordenamiento 3P, que aún no tienen
+   datos. **No se cambió** (decisión del usuario). Si contaran todas:
+   - **Cambian:** Gestionados y Efectividad, las gráficas por día y por mes, Codificación con sus servicios, y las gestiones por asesor, por servicio y por entidad. En los dos
+     tableros, en «Gráficas» y Gestionados del supervisor y en lo que ve cada asesora de lo suyo.
+   - **No cambian:** Pendientes en bandejas, Sin asignar y las gráficas de la base (servicio, entidad, estado y CUPS de los casos).
+   - **Agendas:** con los datos de hoy no cambia, porque ninguna de las gestiones que se sumarían tiene cita. En adelante subiría si se regresa un caso que ya tenía cita, y esa
+     cita contaría dos veces.
+   - **Efectividad** (agendas ÷ gestiones): baja en todos los meses, porque solo se suman gestiones sin cita.
+   - **Lo anterior se puede recalcular** desde septiembre de 2026: `sta_gestiones` tiene todas las de la plataforma y coincide con los casos (producción, 22/12, solo conteos). No
+     está todo el histórico de septiembre a noviembre: de una autorización repetida en esos Excel solo entró la gestión más reciente, y para contar las otras hay que volver a leerlos.
+   - **Para Edwin:** si cuentan todas; si un caso que se regresa para corregir un error cuenta dos veces; y desde qué mes, porque cambiaría cifras que el cliente ya vio. Las cifras,
+     mes a mes, las tiene el usuario (no van aquí: el repositorio es público).
+7. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
    tablero. El siguiente paso pedido es el piloto de Clínica Aurora al estilo del ORLANT nuevo.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
