@@ -21,6 +21,8 @@ const router = express.Router();
 function puedeVer(actor, CAMPANA) {
   if (clientesRegistro.esCampanaRetirada(db, CAMPANA)) return false;
   if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ? AND activo = 1').get(CAMPANA)) return false;
+  // Piloto (Clínica Aurora, 22/12/2026): solo el administrador completo.
+  if (CAMPANAS[CAMPANA].soloAdmin) return !!isFullAdmin(actor);
   // Tablero básico (pedido escrito del usuario, 21/12/2026): el administrador completo, GERENCIA (por su rol, sin marcarle la
   // campaña) y quien supervisa la campaña. Nadie más, aunque tenga la campaña marcada.
   if (CAMPANAS[CAMPANA].basico) {
@@ -32,7 +34,9 @@ function puedeVer(actor, CAMPANA) {
 // indicadores de Infondo y Bivett por su rol, pero no por eso sus monitoreos. En ORLANT es lo mismo que puedeVer.
 const puedeVerCalidad = (actor, CAMPANA) => puedeVer(actor, CAMPANA) && campaignAccess(actor, CAMPANA);
 // Los tableros básicos que esta persona abre directo desde la tarjeta de la campaña (GET /dashboard/clientes).
-const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && puedeVer(actor, c));
+const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && !CAMPANAS[c].soloAdmin && puedeVer(actor, c));
+// Los que están en piloto: su tarjeta abre el tablero de siempre, y ahí esta persona tiene el botón «Nuevo».
+const tablerosPiloto = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].soloAdmin && puedeVer(actor, c));
 
 for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
   const sinAcceso = 'Sin acceso al tablero de ' + nombre;
@@ -70,3 +74,4 @@ for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
 module.exports = router;
 module.exports.puedeVer = puedeVer;
 module.exports.tablerosDirectos = tablerosDirectos;
+module.exports.tablerosPiloto = tablerosPiloto;

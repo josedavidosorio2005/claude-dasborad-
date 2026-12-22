@@ -24,7 +24,7 @@ const { ADAPTERS } = require('../dashboard-adapters');
 const { recalcularResumenOrlantDesdeTrafico } = require('../resumen-orlant-trafico');
 const { obtenerUltimaActualizacion } = require('../ultima-actualizacion');
 const clientesRegistro = require('../clientes-registro');
-const { tablerosDirectos } = require('./orlant-nuevo');
+const { tablerosDirectos, tablerosPiloto } = require('./orlant-nuevo');
 const { wrap, nowStr, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -148,6 +148,7 @@ router.get(
       // 21/12/2026: tableros que abre directo desde su tarjeta (Infondo y Clínica Bivett), aunque la campaña no esté en sus
       // listas (Gerencia los ve por su rol). Solo dice a cuáles entra: cada ruta vuelve a exigir el permiso.
       tableros: tablerosDirectos(a),
+      piloto: tablerosPiloto(a), // 22/12/2026: tablero nuevo en prueba (Clínica Aurora): solo dice si sale el botón «Nuevo»
     });
   })
 );

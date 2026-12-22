@@ -531,6 +531,15 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpis--basico>*,.on-kpis--basico>:nth-child(-n+3){grid-column:auto;}
   .on-kpis--basico>:first-child{grid-column:1 / -1;}
 }
+/* Clínica Aurora (22/12/2026): nueve tarjetas, las tres cantidades arriba y seis tasas y tiempos debajo. */
+.on-kpis.on-kpis--siempre{grid-template-columns:repeat(6,minmax(0,1fr));}
+.on-kpis--siempre>:nth-child(-n+3){grid-column:span 2;}
+@media (max-width:1100px){.on-kpis--siempre>*{grid-column:span 2;}}
+@media (max-width:700px){
+  .on-kpis.on-kpis--siempre{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .on-kpis--siempre>*,.on-kpis--siempre>:nth-child(-n+3){grid-column:auto;}
+  .on-kpis--siempre>:first-child{grid-column:1 / -1;}
+}
 .on-per-wrap{max-height:520px;overflow:auto;}
 .on-per-tabla{min-width:0;} /* la regla global table{min-width:600px} la cortaba en el celular */
 .on-per-tabla :is(thead,tbody,tfoot) :is(th,td):nth-child(n+2){text-align:right;}

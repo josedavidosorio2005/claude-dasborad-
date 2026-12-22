@@ -2,9 +2,9 @@
 // en cada una. El tablero es uno solo (server/orlant-nuevo.js y public/js/orlant-nuevo*.js); una campaña nueva es una ficha
 // aquí y otra en ON_CAMPANAS (public/js/orlant-nuevo-logic.js: nombre, logo, secciones, metas, líneas). Lista CERRADA: una
 // campaña sin ficha no tiene ruta y pedir sus datos es un error, nunca se calcula con las reglas de otra.
-// Hoy: ORLANT (completo) y, desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada).
+// Hoy: ORLANT (completo); desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada); y Clínica Aurora, en piloto.
 'use strict';
-const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT } = require('./wolkvox-destinos');
+const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_AURORA } = require('./wolkvox-destinos');
 
 const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
@@ -32,6 +32,10 @@ const CAMPANAS = Object.freeze({
   }),
   [CAMPANA_INFONDO]: fichaBasica('/infondo/nuevo', 'Infondo'),
   [CAMPANA_BIVETT]: fichaBasica('/bivett/nuevo', 'Clínica Bivett'),
+  // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md), por partes. Hoy: las llamadas. `soloAdmin`: solo el
+  // administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual para todos. Cuenta las mismas filas que ese
+  // tablero: todo el Flujo de llamadas de la campaña.
+  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, skillEntrada: () => true }),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);

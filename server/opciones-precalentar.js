@@ -45,7 +45,8 @@ function tareasDe(db, campana) {
   // `primero` (v1.359.3): va antes que todas las demas y el hilo aparte la entrega apenas la tiene (la ruta la espera).
   if (m('tablero-campanas').tiene(campana)) {
     const ON = m('orlant-nuevo');
-    t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana), primero: true });
+    // Un piloto que solo ve el administrador no se le adelanta a lo que ven los clientes.
+    t.push({ clave: ON.claveDatos(campana), calcular: () => ON.datosTexto(db, campana), primero: !m('tablero-campanas').ficha(campana).soloAdmin });
   }
   return t;
 }

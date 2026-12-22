@@ -53,7 +53,19 @@ var ON_CAMPANAS = {
   },
   INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
   'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
+  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas. Solo el administrador (lo decide el servidor).
+  // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
+  'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
+    logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
+    secciones: ['inbound'], soloAdmin: true, comoSiempre: true,
+  }),
 };
+Object.defineProperty(ON_CAMPANAS['CLINICA AURORA'], 'metas', { enumerable: true, get: function () { return _onMetasDeSiempre('CLINICA AURORA'); } });
+// Las metas de la pantalla «Umbrales», las mismas que ya leyó el tablero de siempre (dashboard-generic.js). Cerca: hasta dónde va el amarillo.
+function _onMetasDeSiempre(campana) {
+  var de = function (metrica, k) { var u = typeof _gdUmbralPara === 'function' ? _gdUmbralPara(metrica, campana) : null; return u && u[k] != null ? Number(u[k]) : null; };
+  return { n20: de('service_level', 'verde'), n20Cerca: de('service_level', 'amarillo'), pb: de('tasa_abandono', 'verde'), pbCerca: de('tasa_abandono', 'amarillo') };
+}
 function _onFichaBasica(nombre, ruta) {
   return {
     nombre: nombre, logo: null, ruta: ruta, basico: true, secciones: ['inbound', 'calidad'], metas: { n20: null, pb: null },
@@ -155,12 +167,26 @@ function onAgregar(rows) {
     suma('asa', r.asa, r.a); suma('aht', r.aht, r.a); suma('ata', r.ata, r.b);
   });
   var pr = function (k) { return p[k][1] ? p[k][0] / p[k][1] : null; };
+  if (onFicha().comoSiempre) return _onComoSiempre(rows || [], t, pr);
   return {
     i: t.i, a: t.a, b: t.hayB ? t.b : null, dias: Object.keys(t.dias).length,
     pa: t.i ? t.a / t.i * 100 : null, pb: t.iB ? t.b / t.iB * 100 : null,
     n10: pr('n10'), n20: pr('n20'), n30: pr('n30'), asa: pr('asa'), ata: pr('ata'), aht: pr('aht'),
     // Atendidas en ≤ 20 s (cantidad), como el HTML: NS 20 s × recibidas.
     a20: p.n20[1] ? p.n20[0] / 100 : null,
+  };
+}
+
+// Clínica Aurora: lo mismo, con las funciones de su tablero de siempre (trafico-logic.js). El nivel de servicio es el promedio simple de los
+// días (no se pondera por llamadas), y un periodo con datos y sin abandonos trae el ATA en 0.
+function _onComoSiempre(rows, t, pr) {
+  var L = _onTL(), f = rows.map(function (r) { return { totalLlamadas: r.i, contestadas: r.a, llamadasAbandonadas: r.b, serviceLevel20secPct: r.n20, ataSegundos: r.ata }; });
+  // Un día sin la columna de abandonadas cuenta recibidas − contestadas para la tasa, como allá.
+  var ab = f.reduce(function (s, x) { return s + L.traficoAbandonadasDe(x); }, 0), pct = L.traficoPctAtencionAbandono(t.i, t.a, ab), r2 = function (v) { return v == null ? null : Math.round(v * 100) / 100; };
+  return {
+    i: t.i, a: t.a, b: t.hayB ? t.b : null, dias: Object.keys(t.dias).length, pa: pct.nivelAtencionPct, pb: pct.tasaAbandonoPct,
+    n10: null, n20: L.traficoServiceLevelPromedioPeriodo(f, 'serviceLevel20secPct'), n30: null, a20: null,
+    asa: r2(pr('asa')), aht: r2(pr('aht')), ata: L.traficoAtaPromedioPeriodo(f),
   };
 }
 
@@ -198,7 +224,8 @@ function onAsesoresAgenda(rows, agd, sel) {
 // Ocupación (la de la plataforma, ocupacionAgregar de trafico-logic.js) con los filtros de fecha. Todos los
 // asesores, sin filtro de línea (como el HTML).
 function _onTL() {
-  if (typeof ocupacionAgregar === 'function') return { ocupacionAgregar: ocupacionAgregar };
+  if (typeof ocupacionAgregar === 'function') return { ocupacionAgregar: ocupacionAgregar, traficoPctAtencionAbandono: traficoPctAtencionAbandono, traficoAbandonadasDe: traficoAbandonadasDe,
+    traficoServiceLevelPromedioPeriodo: traficoServiceLevelPromedioPeriodo, traficoAtaPromedioPeriodo: traficoAtaPromedioPeriodo };
   if (typeof require === 'function') return require('./trafico-logic.js');
   return null;
 }
@@ -555,6 +582,7 @@ var ON_METRICAS = {
   b: { t: 'Llamadas abandonadas', tipo: 'n', sub: 'Número de llamadas abandonadas' },
   aht: { t: 'TMO / AHT', tipo: 't', sub: 'Tiempo medio de operación (CDR de entrada)' },
   asa: { t: 'ASA', tipo: 't', sub: 'Velocidad media de respuesta' },
+  ata: { t: 'ATA', tipo: 't', sub: 'Tiempo medio que esperó quien colgó' },
   ase: { t: 'Número de asesores', tipo: 'n', sub: 'Asesores distintos que registraron agendas' },
   // WhatsApp (fase 2)
   r3: { t: 'Atendidas de 0 a 3 min', tipo: 'p', sub: 'Chats atendidos en 3 min o menos ÷ atendidos con tiempo (ANSWER_TIME)', cant: 'w', cantT: 'Chats de 0 a 3 min' },
@@ -570,15 +598,25 @@ var ON_METRICAS_WA = {
   pb: { sub: 'Abandonados ÷ recibidos', cantT: 'Abandonados' },
   ase: { sub: 'Asesores distintos que tipificaron agendas en el CDR de WhatsApp' },
 };
+// Clínica Aurora (22/12/2026): el Flujo trae sus tiempos ya promediados por día.
+var ON_SUB_SIEMPRE = { aht: 'Tiempo medio de operación · ponderado por las contestadas', asa: 'Velocidad media de respuesta · ponderada por las contestadas', ata: 'Tiempo medio que esperó quien colgó · ponderado por las abandonadas' };
+// El color de una cifra contra su meta: 'good', 'warn' (cerca) o 'bad'. Sin «cerca» en la ficha, solo cumple o no cumple. menor: es mejor
+// un número más bajo (el abandono).
+function onEstadoMeta(v, meta, cerca, menor) {
+  if (v == null || meta == null) return null;
+  var llega = function (x) { return menor ? v <= x : v >= x; };
+  return llega(meta) ? 'good' : cerca != null && llega(cerca) ? 'warn' : 'bad';
+}
 function onMetrica(key, canal) {
   var M = ON_METRICAS[key];
   if (!M) return null;
   M = Object.assign({}, M, canal === 'wpp' ? ON_METRICAS_WA[key] : null);
   // La meta, la de la ficha de la campaña: el abandono y el nivel de servicio.
   var F = onFicha(), m = F.metas;
+  if (F.comoSiempre && ON_SUB_SIEMPRE[key]) M.sub = ON_SUB_SIEMPRE[key];
   if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
   else if (key === 'pb' && F.basico) M.sub += ' · meta sin definir';
-  if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = 'Meta ' + m.n20 + ' %'; }
+  if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = (F.comoSiempre ? 'Promedio simple de los días · meta ' : 'Meta ') + m.n20 + ' %'; }
   else if (key === 'n20' && F.basico) M.sub = 'Contestadas en 20 s o menos · meta sin definir';
   return M;
 }
@@ -741,7 +779,7 @@ if (typeof module !== 'undefined' && module.exports) {
     onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle, onPorPeriodo: onPorPeriodo,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
-    onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, ON_RT: ON_RT,
+    onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, onEstadoMeta: onEstadoMeta, ON_RT: ON_RT,
     onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
     onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
     ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,

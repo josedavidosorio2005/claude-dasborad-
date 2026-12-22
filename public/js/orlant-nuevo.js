@@ -179,7 +179,8 @@ function onPantallaCompleta() {
 // tiene permiso; en los básicos, solo a quien el servidor le dijo que puede (TABLEROS_DIRECTOS). El servidor lo vuelve a exigir.
 var _onBotonCampana = 'ORLANT';
 function onPintarBotonNuevo(cliente) {
-  var hay = onTieneTablero(cliente) && (!ON_CAMPANAS[cliente].basico || (typeof TABLEROS_DIRECTOS !== 'undefined' && TABLEROS_DIRECTOS.indexOf(cliente) !== -1));
+  var F = onTieneTablero(cliente) ? ON_CAMPANAS[cliente] : null, en = function (l) { return l.indexOf(cliente) !== -1; };
+  var hay = !!F && (F.soloAdmin ? typeof TABLEROS_PILOTO !== 'undefined' && en(TABLEROS_PILOTO) : !F.basico || (typeof TABLEROS_DIRECTOS !== 'undefined' && en(TABLEROS_DIRECTOS)));
   if (hay) _onBotonCampana = cliente;
   var b = document.getElementById('gd-nuevo-btn');
   if (b) b.classList.toggle('hidden', !hay);
@@ -364,13 +365,13 @@ function onPintarMenu() {
 // Esqueleto (15/12/2026): mientras llegan los datos, la forma del tablero (canales, indicadores y dos gráficas) en gris
 // suave, en vez de un cuadro casi vacío. Es decorativo (aria-hidden); el aviso para lectores de pantalla es el de antes.
 function onEsqueletoHtml() {
-  var kpis = '', basico = onFicha().basico;
-  for (var i = 0; i < (basico ? 7 : 10); i++) kpis += '<span class="on-sk on-sk-kpi"></span>';
+  var kpis = '', basico = onFicha().basico, siempre = onFicha().comoSiempre;
+  for (var i = 0; i < (siempre ? 9 : basico ? 7 : 10); i++) kpis += '<span class="on-sk on-sk-kpi"></span>';
   var graf = '<div class="on-card on-sk-graf"><span class="on-sk on-sk-titulo"></span><span class="on-sk on-sk-area"></span></div>';
   return '<div class="on-esqueleto">' +
     '<div class="loading-state on-sk-aviso" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>' +
     '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
-    '<div class="on-kpis on-sk-kpis' + (basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
+    '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
 function onRender() {
   var host = document.getElementById('on-host');
@@ -499,8 +500,8 @@ function onRapidosHtml(agendas) {
 
 // Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más». En el básico, 7 y sin «Ver más».
 function onKpis() {
-  var basico = onFicha().basico, k = basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
-  return '<div class="on-kpis' + (basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
+  var basico = onFicha().basico, siempre = onFicha().comoSiempre, k = siempre ? _onKpisSiempre() : basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
+  return '<div class="on-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
@@ -510,17 +511,16 @@ function onKpis() {
       : '<div class="' + cls + '" title="' + _onEsc(x.t || 'Este dato no viene para el periodo elegido') + '">' + dentro + '</div>';
   }).join('') + (basico ? '' : '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button>') + '</div>';
 }
-function _onCumple(ok, txt) { return txt + ' · ' + (ok ? 'Cumple' : 'No cumple'); }
+var ON_ESTADO_TXT = { good: 'Cumple', warn: 'Cerca', bad: 'No cumple' };
+function _onMeta(v, meta, cerca, menor, txt) { var e = onEstadoMeta(v, meta, cerca, menor); return { s: txt + ' ' + meta + ' %' + (e ? ' · ' + ON_ESTADO_TXT[e] : ''), e: e }; }
 // Lo que va debajo de la cifra y su semáforo, con las metas de la ficha. Sin meta: `sinMeta` y sin semáforo.
 function _onMetaN20(v) {
-  var m = onFicha().metas.n20;
-  if (m == null) return { s: 'Contestadas en 20 s o menos', e: null };
-  return v == null ? { s: 'Meta ' + m + ' %', e: null } : { s: _onCumple(v >= m, 'Meta ' + m + ' %'), e: v >= m ? 'good' : 'bad' };
+  var M = onFicha().metas;
+  return M.n20 == null ? { s: 'Contestadas en 20 s o menos', e: null } : _onMeta(v, M.n20, M.n20Cerca, false, 'Meta');
 }
 function _onMetaPb(v) {
-  var m = onFicha().metas.pb;
-  if (m == null) return { s: 'Abandonos ÷ recibidos', e: null };
-  return v == null ? { s: 'Meta máx. ' + m + ' %', e: null } : { s: _onCumple(v <= m, 'Meta máx. ' + m + ' %'), e: v <= m ? 'good' : 'bad' };
+  var M = onFicha().metas;
+  return M.pb == null ? { s: 'Abandonos ÷ recibidos', e: null } : _onMeta(v, M.pb, M.pbCerca, true, 'Meta máx.');
 }
 // Tablero básico (pedido del usuario, 21/12/2026): los indicadores de Hospital La María, en el orden del pedido. Solo el Flujo de
 // entrada. Un indicador sin dato en el periodo dice «—», nunca 0; una meta que Edwin no ha dado dice «Meta sin definir».
@@ -537,11 +537,28 @@ function _onKpisBasico() {
     { k: 'aht', v: onFmtM(A.aht), n: 'TMO / AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
   ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
 }
+// Clínica Aurora (22/12/2026): los nueve indicadores de «Tráfico de Llamadas» de su tablero de siempre, con sus fórmulas y sus metas.
+function _onKpisSiempre() {
+  // El color del abandono sale de la cifra con un decimal, la que se ve en la tarjeta (como en el tablero de siempre).
+  var A = onAgregar(onFiltrarFlujo(_on.datos.call, _on.f)), P = _onMetaPb(A.pb == null ? null : Math.round(A.pb * 10) / 10), N = _onMetaN20(A.n20);
+  return [
+    { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
+    { k: 'a', v: onFmtN(A.a), n: 'Llamadas contestadas', s: 'Número de llamadas' },
+    { k: 'b', v: onFmtN(A.b), n: 'Llamadas abandonadas', s: 'Colgaron en la espera', d: A.b },
+    { k: 'n20', v: onFmtP(A.n20), n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
+    { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.call.atencion, d: A.pa },
+    { k: 'pb', v: onFmtP(A.pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ recibidas', d: A.pb },
+    { k: 'aht', v: onFmtM(A.aht), n: 'AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
+    { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta', d: A.asa },
+    { k: 'ata', v: onFmtS(A.ata), n: 'ATA', s: 'Espera de quien colgó', d: A.ata },
+  ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
+}
 // Debajo de la gráfica: los 7 indicadores por día o por mes (el mismo «Por día / Por mes») y el total del periodo elegido.
 function onTablaBasicaHtml() {
   var rows = onFiltrarFlujo(_on.datos.call, _on.f), filas = onPorPeriodo(rows, _on.mes), que = _on.mes ? 'mes' : 'día';
   if (!filas.length) return '';
   var cols = [['Recibidas', 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
+  if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([cols[4], ['Nivel de atención', 'pa', onFmtP], cols[3], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
   var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
   return '<div class="on-card"><div class="on-cardh"><h3>Detalle por ' + que + '</h3> <small>' + _onEsc(_onPeriodoTxt()) + '</small></div>' +
     '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +
@@ -633,20 +650,20 @@ function onGraficaHtml() {
 function _onVistaFlujo() {
   var d = _on.datos, wa = _onWa(), T0 = _onT();
   var rows = onFiltrarFlujo(_onFilas(), _on.f), lbl = _on.mes ? _onEtqMes : _onEtqDia;
-  var dias = _onPeriodos(rows);
-  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + ' · ' + _onPerTxt() + (wa ? '' : ' · nivel de servicio 20 s'), controles: onPerSeg() };
+  var dias = _onPeriodos(rows), na = !!onFicha().comoSiempre, franja = na ? 'Nivel de atención' : 'Nivel de servicio 20 s', meta = na ? null : onFicha().metas.n20;
+  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + ' · ' + _onPerTxt() + (wa ? '' : ' · ' + franja.toLowerCase()), controles: onPerSeg() };
   if (!dias.length) { r.controles = ''; r.cuerpo = _onVacio('Sin datos'); return r; }
   var c = { ent: onSerie(0), ate: onSerie(1), ns: onSerie(2) };
   var filas = dias.map(function (x) { var del = rows.filter(function (q) { return _onPeriodo(q.d) === x; }); var A = onAgregar(del); A.W = wa ? onRespuesta(del, d.wans) : null; return A; });
   var tips = filas.map(function (A, j) {
     var t = '<b>' + svEsc(lbl(dias[j], true)) + '</b><br><span style="color:' + c.ent + '">●</span> ' + T0.ent + ': ' + onFmtN(A.i) + '<br><span style="color:' + c.ate + '">●</span> ' + T0.ate + ': ' + onFmtN(A.a) +
       '<br>' + T0.aba + ': ' + (A.b == null ? '—' : onFmtN(A.b));
-    if (!wa) return t + '<br><span style="color:' + c.ns + '">●</span> NS 20 s: <b>' + onFmtP(A.n20) + '</b>';
+    if (!wa) return t + '<br><span style="color:' + c.ns + '">●</span> ' + (na ? franja : 'NS 20 s') + ': <b>' + onFmtP(na ? A.pa : A.n20) + '</b>';
     var W = A.W;
     return W && W.n ? t + '<br>Tiempo de respuesta<br>0 a 3 min: <b>' + onFmtP(W.a / W.n * 100) + '</b> · 3 a 5 min: <b>' + onFmtP(W.b / W.n * 100) + '</b> · más de 5 min: <b>' + onFmtP(W.c / W.n * 100) + '</b>' : t;
   });
-  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, meta: onFicha().metas.n20, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
-  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: 'Nivel de servicio 20 s', c: c.ns, forma: 'punto' }].concat(onFicha().metas.n20 == null ? [] : [{ t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }])));
+  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, campo: na ? 'pa' : 'n20', franja: franja, meta: meta, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
+  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: franja, c: c.ns, forma: 'punto' }].concat(meta == null ? [] : [{ t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }])));
   return r;
 }
 
