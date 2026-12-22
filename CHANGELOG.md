@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.396.0 — 22/12/2026
+
+- **ORLANT, gestión de Inasistencias** (pedido de Edwin, con su diseño): la ventana «Gestión STA» ahora se llama «STA, Inasistencia y Ordenamiento 3P»
+  y tiene una subpestaña para cada una. **La STA y sus datos no cambian.** Ordenamiento 3P llega en la próxima versión.
+- El supervisor y los administradores suben la base en Excel, eligen qué asesoras entran, reparten los casos (primero los más antiguos, con filtros), los
+  devuelven o los pasan a otra persona, y ven las gráficas, los gestionados y las tipificaciones.
+- La asesora entra solo si la habilitaron y ve solo sus pacientes. La tipificación y la observación son obligatorias. Si agenda, escribe cuántas agendas;
+  «Volver a llamar» le pide la fecha y la hora, y le avisa cuando llega el momento.
+- Un registro con el mismo documento, la misma fecha y el mismo examen entra una sola vez. Si dos personas trabajan el mismo caso a la vez, vale lo de la
+  primera y a la otra le sale un aviso.
+- La base arranca vacía. El cliente todavía no ve nada de Inasistencia: su vista, solo con totales, viene después.
+
 ## 1.395.0 — 22/12/2026
 
 - **Gestión STA, las autorizaciones retiradas vuelven si una base nueva las trae** (pedido de Edwin): el caso se reactiva con los datos de esa base

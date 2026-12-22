@@ -8,8 +8,15 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.394.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.396.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Inasistencia y Ordenamiento 3P de ORLANT (v1.396.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
+  3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
+  (`scripts/orlant/generar-inaord.js`; el HTML vive fuera del repo) y habla con `/api/orlant/gestion` (`server/orlant-inaord.js`, tablas `inaord_*`).
+  El supervisor y el administrador cargan, asignan y configuran; la asesora entra solo si la habilitan, y ve lo suyo; el cliente recibe 403 hasta tener
+  su vista de totales. **Hecho:** Inasistencia, sin datos. **Falta:** Ordenamiento 3P, «Gestión correo» y la vista del cliente. La STA no cambia.
+- **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
+  y su asesora, y «Revertir» las deja como estaban (tabla `sta_reactivaciones`). Prueba: `sta-reactivar-retirados-22dic.test.js`.
 - **ORLANT nuevo, pedidos de Edwin del 21/12 (v1.383.0 a 1.386.0):** Servicio Inbound con seis tarjetas y su gráfica, uso del
   menú en % y todo con los filtros (`ON_SI`, `onSiSerie`; el IVR guarda OK y colgadas por opción desde la corrida del 22/12);
   Agendas con filtro por mes; Equidad con «Total» (`scripts/orlant/eq-total.js`); STA con el diseño del tablero y los servicios
@@ -1437,3 +1444,5 @@ mismo orden):
 - Infondo y Clínica Bivett: tablero básico de llamadas de entrada, por día y por mes (v1.393.0, 2026-12-21).
 - Consultorio Dr. Julián Molano: primera conexión y destino por API, apagado (v1.394.0, 2026-12-21).
 - STA: el mensaje de la carga dice cuándo y con qué archivo se retiraron los que no entran (v1.394.1, 2026-12-21).
+- STA: una carga reactiva las autorizaciones retiradas que trae, y se puede revertir (v1.395.0, 2026-12-22).
+- ORLANT: Inasistencia, en la ventana «STA, Inasistencia y Ordenamiento 3P» (v1.396.0, 2026-12-22).

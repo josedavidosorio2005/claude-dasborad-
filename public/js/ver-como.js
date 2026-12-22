@@ -70,6 +70,7 @@ function _verComoLimpiarPantalla() {
   if (typeof calSondeoReiniciar === 'function') calSondeoReiniciar();
   if (typeof calReiniciarSesion === 'function') calReiniciarSesion(); // Fase 365
   if (typeof ticketsAlSalir === 'function') ticketsAlSalir();
+  if (typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: Inasistencia y Ordenamiento 3P
   if (typeof cerrarVentanasAbiertas === 'function') cerrarVentanasAbiertas(); // Fase 362: toda ventana abierta (Calidad, etc.)
   if (typeof hideAllPages === 'function') hideAllPages();
 }

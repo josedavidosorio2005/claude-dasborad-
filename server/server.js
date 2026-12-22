@@ -197,6 +197,10 @@ function createApp() {
   // leer el cuerpo).
   const RUTA_SURA_BASE = /^\/api\/sura-televentas\/[^/]+\/bases\/[^/]+\/[^/]+$/;
   const jsonLimiteSura = express.json({ limit: '40mb' });
+  // 22/12/2026: una base de Inasistencia (u Ordenamiento 3P) de ORLANT manda sus filas ya leídas, unos 0,5 KB cada una y
+  // hasta 50.000. Como en SURA, el tope de cargas responde 403 sin leer el cuerpo a quien no puede cargar.
+  const RUTA_INAORD_BASE = /^\/api\/orlant\/gestion\/(ina|ord)\/cargas$/;
+  const jsonLimiteInaord = express.json({ limit: '30mb' });
   // Fase GH3: un soporte de Talento humano de hasta 8 MB llega en base64 (≈10,7 MB).
   const jsonLimiteSoportes = express.json({ limit: '12mb' });
   // Fase 154: el login es la unica ruta que lee un cuerpo sin sesion; su
@@ -259,6 +263,7 @@ function createApp() {
     if (rutaNormalizada(req) === RUTA_LOGIN) return jsonLogin(req, res, next);
     if (RUTAS_LIMITE_MAYOR.includes(rutaNormalizada(req))) return jsonLimiteMayor(req, res, next);
     if (req.method === 'POST' && RUTA_SURA_BASE.test(rutaNormalizada(req))) return jsonLimiteSura(req, res, next);
+    if (req.method === 'POST' && RUTA_INAORD_BASE.test(rutaNormalizada(req))) return jsonLimiteInaord(req, res, next);
     // Fase GH2: cada sección de Talento humano va entera (hasta 6 MB; la revisa gh-estado.js).
     if (req.method === 'PUT' && /^\/api\/gh\/estado\/[a-z0-9_]{1,60}$/.test(rutaNormalizada(req))) return jsonLimiteMayor(req, res, next);
     if (req.method === 'POST' && rutaNormalizada(req) === '/api/gh/archivos') return jsonLimiteSoportes(req, res, next);
@@ -417,6 +422,7 @@ function createApp() {
   api.use(require('./routes/total-trafico')); // Fase 219
   api.use(require('./routes/sura-televentas')); // Fase 215
   api.use(require('./routes/orlant-sta')); // Fase STA: «Gestión STA» de ORLANT
+  api.use(require('./routes/orlant-inaord')); // 22/12/2026: Inasistencia y Ordenamiento 3P de ORLANT, en la ventana de la STA
   api.use(require('./routes/orlant-equidad')); // Equidad profesionales de ORLANT (pedido de Edwin, 24/11)
   api.use(require('./routes/orlant-tablero')); // Fase N1: tablero nuevo de ORLANT (solo ADMIN)
   api.use(require('./routes/orlant-nuevo')); // ORLANT nuevo (10/12/2026): el tablero de Edwin con nuestro diseño

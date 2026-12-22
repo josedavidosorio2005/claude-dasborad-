@@ -28192,3 +28192,37 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   retirado de la STA el 16/12/2026 («Bajar del sinco.xlsx»). Esta carga no retiró ningún caso.» La fecha y el archivo salen de `sta_retiros`; si vienen
   de varios retiros, nombra cada uno con su cuenta. Empieza con «Entraron N casos nuevos» y ya no dice «0 ya existían, 0 actualizados». Solo cambia el
   texto. Pruebas: `sta-retirar-autorizaciones.test.js` y `faseSTA-orlant-gestion-sta.test.js` (124 de la STA en verde).
+
+## Martes 22/12/2026 (parte 1): la STA reactiva las autorizaciones retiradas que trae una carga
+
+- **#1283 (v1.395.0, pedido de Edwin), en producción a las 8:46:** si una base de la STA trae un número retirado, el caso vuelve con los datos de esa
+  base y conserva su gestión, su historial y su asesora. No se crea otro caso, y los retirados que no vienen siguen retirados.
+  - El historial de cargas tiene la columna «Reactivados» con «Revertir». Los casos que ya tengan una gestión nueva no se revierten.
+  - Tabla nueva `sta_reactivaciones` y 4 columnas en `sta_cargas`. Solo se agrega: el deploy no movió ningún caso.
+  - Prueba: `sta-reactivar-retirados-22dic.test.js` (12, con datos inventados).
+
+## Martes 22/12/2026 (parte 2): Inasistencia de ORLANT, en la ventana «STA, Inasistencia y Ordenamiento 3P»
+
+Pedido de Edwin, con su HTML de una sola página (vive fuera del repo; trae datos de ejemplo y no se copia). Son cuatro fases: F1 Inasistencia, F2
+Ordenamiento 3P, F3 «Gestión correo» y F4 la vista del cliente. Esta es la F1 (v1.396.0).
+
+- **Ventana:** la de la STA, con otro nombre y tres subpestañas (`public/js/orlant-inaord.js`). La STA sigue en su sitio, sin cambios en su código de
+  gestión ni en sus datos; hay una prueba que compara sus tablas antes y después. Ordenamiento 3P dice «todavía no está disponible» hasta la F2.
+- **Pantalla:** `scripts/orlant/generar-inaord.js` la arma desde el HTML de Edwin (reglas, textos y gráficas suyas) con los estilos y los colores de la
+  plataforma, claro y oscuro. El generador se detiene si queda un dato de ejemplo, un color fijo o un botón sin función.
+- **Servidor:** `server/orlant-inaord.js` y `server/routes/orlant-inaord.js` (`/api/orlant/gestion`). Tablas propias `inaord_*`.
+  - Entran el administrador completo y el supervisor de ORLANT (cargan, asignan y configuran), y la asesora de ORLANT que ellos habiliten, que ve solo sus
+    registros y los de la misma cédula. El cliente, Gerencia y las demás campañas reciben 403.
+  - Reglas del HTML: duplicado = documento + fecha + código; se asignan primero los más antiguos; tipificación y observación obligatorias; las efectivas
+    piden agendas; «Volver a llamar» pide fecha y hora futuras; al codificar, los demás pendientes de la cédula pasan a esa asesora; regresar conserva la
+    trazabilidad.
+  - Dos personas a la vez no se pisan: gana la primera, y a la otra se le avisa (409) y se le cierra ese caso. Si lo que falla es la red, la ventana sigue
+    abierta con lo escrito.
+  - El Historial guarda solo conteos. Cada gestión queda además en `inaord_gestiones`, que solo se agrega.
+- **Cambios frente al HTML:** las asesoras son usuarias de la plataforma que el supervisor habilita (no nombres sueltos); una carga eliminada queda en la
+  lista como «Eliminada»; no hay selector de «quién eres»; el botón «Gestionar» va de primero cuando una cédula tiene varias, porque en el celular no se veía.
+- **Pruebas:** `orlant-inasistencia-22dic.test.js` (12, servidor) y `orlant-inasistencia-pantalla-22dic.test.js` (13, la app publicada corriendo completa
+  contra las rutas reales, incluidas las fechas de Excel en tres zonas horarias).
+- **Revisión en local, con datos inventados,** a 375, 768 y 1440, claro y oscuro: sin desbordes, sin letra de menos de 12 px, sin botones chicos y sin
+  errores de consola, con teclado y con «Ver como». Con 20.000 registros: abrir 0,8 s, asignar 500 en 0,3 s y guardar una gestión en 0,07 s.
+- No se cargó ninguna base real, no se consultó Wolkvox y no se escribió nada en producción.

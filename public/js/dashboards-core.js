@@ -48,10 +48,10 @@ function renderDashGrid(){
   var antes = extra.filter(function(t){ return t.key!=='cargar' && t.key!=='tickets'; }).map(tarjetaEntrada).join('');
   var despues = extra.filter(function(t){ return t.key==='cargar' || t.key==='tickets'; }).map(tarjetaEntrada).join('');
   grid.innerHTML = antes + grid.innerHTML + despues;
-  // Fase STA: «Gestión STA» de ORLANT, después de Calidad (supervisor de ORLANT, ADMIN, GERENCIA;
+  // Fase STA: «STA, Inasistencia y Ordenamiento 3P» de ORLANT, después de Calidad (supervisor de ORLANT y ADMIN;
   // el servidor revisa cada ruta). El cliente de ORLANT nunca la ve (ve las gráficas en su Dashboard).
   if (typeof staVeTarjeta === 'function' && staVeTarjeta(currentUser, isFullAdmin())) {
-    var staHtml = tarjetaEntrada({ key: 'sta', label: 'Gestión STA', sub: 'ORLANT: base STA, asignación y gestión', icon: 'i-phone', accion: 'openOrlantSta' });
+    var staHtml = tarjetaEntrada({ key: 'sta', label: 'STA, Inasistencia y Ordenamiento 3P', sub: 'ORLANT: bases, asignación y gestión', icon: 'i-phone', accion: 'openOrlantSta' });
     var cal = grid.querySelector('[data-onclick="onDashBtn(\'Calidad\')"]'); // S8: data-onclick (acciones.js)
     if (cal) cal.insertAdjacentHTML('afterend', staHtml); else grid.insertAdjacentHTML('afterbegin', staHtml);
   }

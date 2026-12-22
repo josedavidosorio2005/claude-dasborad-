@@ -2389,6 +2389,16 @@ div.ca-bar-fila{cursor:default}
 .eq-cuadro-abrir{margin-top:4px;font-weight:600;color:var(--acento-texto)}
 #sta-modal{height:100dvh;overflow-y:auto;background:var(--c-bg);}
 #sta-modal .aurora-header{position:sticky;top:0;z-index:var(--z-sticky-header);border-radius:0;gap:12px;}
+/* 22/12/2026 (Edwin): las tres subpestañas de esta ventana (orlant-inaord.js). Clase propia, con el aspecto de .tk-tab-btn. */
+.io-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;border-bottom:1px solid var(--c-border);background:var(--c-surface)}
+.io-tabs.hidden,.io-tab-btn.hidden,.io-tab-aviso.hidden{display:none}
+.io-tab-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border:1px solid var(--c-border-control);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-text);font-size:var(--fs-body);font-weight:600;cursor:pointer}
+.io-tab-btn:hover{border-color:var(--acento);background:var(--acento-suave)}
+.io-tab-btn.on{border-color:var(--c-brand);background:var(--c-brand);color:var(--c-on-brand)}
+.io-tab-aviso{padding:2px 8px;border-radius:var(--r-pill);background:var(--c-warning-bg);color:var(--c-warning-text);font-size:var(--fs-note)}
+.io-nota{margin:0;padding:48px 20px;text-align:center;color:var(--c-text-2)}
+@media(max-width:768px){.io-tabs{padding:10px 12px}.io-tab-btn{padding:8px 14px}
+  #sta-modal .aurora-header{flex-wrap:nowrap;padding:10px 14px}#sta-modal .aurora-header>div:first-child{min-width:0}#sta-title{font-size:var(--fs-body-lg);line-height:1.25}}
 #stv-overlay.show{display:block;}
 #stv-modal{height:100dvh;overflow-y:auto;background:var(--c-bg);}
 #stv-modal .aurora-header{position:sticky;top:0;z-index:var(--z-sticky-header);border-radius:0;gap:12px;}

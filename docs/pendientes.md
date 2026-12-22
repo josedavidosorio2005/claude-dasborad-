@@ -7,7 +7,7 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el martes 22/12/2026 (actualizado el 21/12 al cierre; producción 1.394.1)
+## Para el martes 22/12/2026 (actualizado el 22/12; producción 1.396.0)
 
 **Hecho el lunes 21/12:**
 - **IVR del ORLANT real encendido** (el usuario agregó `ivr` a `WOLKVOX_ORLANT_AUTO_MODULOS` en SSM, después de la corrida de
@@ -72,12 +72,13 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 **Martes 22/12 (pedido del usuario al cierre del 21/12):**
 1. Revisar en el Historial la corrida de las 7:00: la primera automática de Infondo y de Bivett (`flujo,cdr`) y la primera del IVR de ORLANT
    (1 consulta de `diagram_1`). Las tres traen el 21/12. Molano está apagado: no debe salir.
-2. **Empezar Inasistencia y Ordenamiento 3P** con el HTML de Edwin (`Gestion_Inasistencia_y_Ordenamiento3P.html`, recibido el 21/12 a las 17:05; no se ha
-   abierto). Puede traer datos reales embebidos: no entra al repo.
-3. **STA, el histórico de cargas** (opcional; decide el usuario): el mensaje de la carga ya explica los que no entran por estar retirados (v1.394.1), pero la
-   tabla de cargas todavía no: la del 21/12 muestra 187 leídas y 56 nuevas, sin decir que 131 estaban retirados.
-4. **STA, con Edwin:** los 131 son Terapias (126 «En proceso» y 5 «Sin contacto»). ¿Se deben gestionar? Volver a cargarlos no los mete, y «Devolver» regresa el
-   retiro completo (2.834). Regresar solo esos 131 necesita un cambio.
+2. **Inasistencia y Ordenamiento 3P** con el HTML de Edwin (no entra al repo). **Inasistencia: hecha el 22/12 (v1.396.0), sin datos.** Falta:
+   - Del código: Ordenamiento 3P (F2), «Gestión correo» (F3) y la vista del cliente, solo con totales (F4).
+   - Del supervisor: montar la primera base real y habilitar a las asesoras, desde la ventana.
+   - Con Edwin: los días hábiles salen de su lista de festivos, que llega hasta 2027. ¿Quién la actualiza para 2028?
+3. ~~**STA, el histórico de cargas**~~ — **hecho (v1.395.0, #1283, 22/12)**: tiene la columna «Reactivados».
+4. **STA, los 131 de Terapias:** Edwin pidió que una carga reactive las autorizaciones retiradas, y ya funciona (v1.395.0, 22/12). Falta que el supervisor
+   vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
 
 **Antes (lunes 21/12), pendientes de la entrega con Jhojan:**
