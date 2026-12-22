@@ -7,14 +7,12 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre; producción 1.401.2)
+## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre)
 
-**Dos PR abiertos que esperan al usuario, sin mergear:**
-1. **#1293 (v1.402.0), el conteo de gestiones** de la STA, Inasistencia y Ordenamiento 3P con la regla definitiva de Edwin: por cada caso y cada mes cuenta una gestión, la última de ese
-   mes. Cambia cifras que el cliente ya vio, así que espera el OK del usuario a la tabla de antes y después (la tiene en el chat y en el relevo; aquí no va porque el repositorio es público).
-2. **#1294 (v1.403.0), Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas):** solo para el administrador. Espera la revisión de las capturas.
-
-Los dos tocan `CHANGELOG.md`, `PROGRESS.md`, el histórico y la versión: el segundo que se mergee se actualiza antes con `main`. La bitácora de cada uno va en su PR.
+**#1293, el conteo de gestiones, abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P.
+Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público).
+**Antes de mergearlo:** traer `main`, **subirle la versión** (dice 1.402.0, menor que las que ya entraron después) y **poner su entrada arriba en el `CHANGELOG.md`**, con la fecha del
+merge. Choca también en `PROGRESS.md`, el histórico (su parte 11 va después de las que ya están) y `server/package*.json`.
 
 **Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, todas en producción (histórico, partes 1 a 10). La última es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.
@@ -113,7 +111,7 @@ humano (#1292), comprobada en el archivo que se sirve.
    tablero.
 8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en
    [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **El usuario dio el OK a la tabla (22/12), sin agrupar por año.**
-   - **Parte 1, las llamadas (v1.403.0):** hecha y en revisión del usuario. Después siguen WhatsApp y salida; Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
+   - **Parte 1, las llamadas (v1.403.0, #1294):** el usuario revisó las capturas y pidió mergearla (22/12). Siguen WhatsApp y salida; Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
      variación contra el mes anterior, mes parcial y «Actualizar datos»).
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.

@@ -28379,7 +28379,9 @@ Con el OK del usuario (v1.401.2): el 13/07/2026 y el 12/07/2027 también en el c
 
 ## Martes 22/12/2026 (parte 12): Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas)
 
-Con el OK del usuario a la tabla de `docs/plan-aurora-nuevo.md`, sin agrupar por año (v1.403.0). Piloto: solo el administrador, y el tablero de siempre queda igual para todos.
+Con el OK del usuario a la tabla de `docs/plan-aurora-nuevo.md`, sin agrupar por año (v1.403.0, #1294). Piloto: solo el administrador, y el tablero de siempre queda igual para todos.
+El usuario revisó las capturas y pidió mergearla el mismo 22/12. **Entra antes que el #1293** (el conteo de gestiones, que esperaba a Edwin y se había numerado 1.402.0, con la parte 11 de
+esta bitácora en su rama): a ese hay que subirle la versión y ordenar el CHANGELOG al mergearlo.
 
 - **Una ficha más del mismo motor,** sin copiar código: `ON_CAMPANAS` en el navegador y `CAMPANAS` en `server/tablero-campanas.js`, ruta `/api/aurora/nuevo`. Dos opciones nuevas:
   - `soloAdmin`: las rutas responden 403 a quien no sea el administrador completo. `GET /dashboard/clientes` trae `piloto`, y con eso sale el botón «Nuevo»: el navegador no mira el rol. La
