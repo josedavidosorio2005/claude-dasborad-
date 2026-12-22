@@ -162,10 +162,26 @@ test('nada del paciente: ni otras columnas, ni el número de autorización, ni u
   for (const q of ['43.567.890', '43567890', '300 123 4567', '3001234567', 'PRIVNOMBRE', 'PRIVAUT46']) assert.equal((await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA', buscar: q })).encontrados, 0, q);
 });
 
-test('tapar números: documentos y teléfonos sí; fechas, horas, cantidades y códigos cortos no', () => {
-  for (const [antes, despues] of [['Tel 3001234567.', 'Tel [número oculto].'], ['300-123-45-67', '[número oculto]'], ['fijo 444 12 34', 'fijo [número oculto]'], ['CC 1.017.234.567', 'CC [número oculto]'], ['doc 43,567,890', 'doc [número oculto]'], ['+57 3001234567', '+[número oculto]'],
-    ['a 3001234567 o 3109876543', 'a [número oculto] o [número oculto]'], ['Cita 15-10-2026 a las 10:30', 'Cita 15-10-2026 a las 10:30'], ['el 2026-12-22 08:00', 'el 2026-12-22 08:00'], ['de 8.30 - 10.30', 'de 8.30 - 10.30'], ['CUPS 890202, 3 intentos', 'CUPS 890202, 3 intentos'], ['', ''], [null, '']]) {
-    assert.equal(taparNumeros(antes), despues, String(antes));
+test('tapar números: documentos y teléfonos, los separe lo que los separe, y correos', () => {
+  const N = '[número oculto]';
+  for (const [antes, despues] of [['Tel 3001234567.', `Tel ${N}.`], ['300-123-45-67', N], ['fijo 444 12 34', `fijo ${N}`], ['CC 1.017.234.567', `CC ${N}`], ['doc 43,567,890', `doc ${N}`], ['+57 3001234567', `+${N}`], ['a 3001234567 o 3109876543', `a ${N} o ${N}`],
+    ['300  123   4567', N], ['300 - 123 - 4567', N], ['43. 567. 890', N], ['(300) 123 4567', `(${N}`], ['300/123/4567', N], ['300\t123\n4567', N], ['300\u00a0123\u00a04567', N], ['300–123—4567', N], ['300_123_4567', N], ['300*123*4567', N], ['３００１２３４５６７', N], ['CC43567890', `CC${N}`],
+    // Pegado a una fecha o a una hora: se tapa el número y lo demás se lee. Con cifras de más, lo que parece una fecha es un número.
+    ['15-10-2026 3001234567', `15-10-2026 ${N}`], ['3001234567 10:30', `${N} 10:30`], ['30 01 2034 567', N], ['30-01-2034-567', N],
+    // Cédulas viejas, de 5 o 6 cifras: solo si antes dice que lo son.
+    ['C.C. No. 765.432', `C.C. No. ${N}`], ['cédula: 98765', `cédula: ${N}`], ['cc765432', `cc${N}`],
+    ['escribir a maria.perez@correo.com hoy', 'escribir a [correo oculto] hoy']]) assert.equal(taparNumeros(antes), despues, JSON.stringify(antes));
+  // Lo que no es un dato del paciente se lee igual.
+  for (const igual of ['Cita 15-10-2026 a las 10:30', 'el 2026-12-22 08:00', 'a las 10:30 15/01/2027', 'CITA 15/01/27 10 AM', 'del 15-01-2027 - 20-01-2027', '15/01/2027, 3 PM', 'el 15 10 2026', 'de 8:00 - 10:30', 'CUPS 890202, 3 intentos', 'cups: 890202 - 890203', 'Dra. 5 de 12', 'copago 45.000', '']) assert.equal(taparNumeros(igual), igual);
+  assert.equal(taparNumeros(null), '');
+  // Mil números al azar, con cualquier separador (menos «:», que es el de la hora) y dentro de cualquier frase: siempre se tapan.
+  let s = 7; const az = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; }, de = (l) => l[az(l.length)];
+  const SEP = ['', ' ', '  ', '.', '-', ' - ', ', ', '/', ' (', ') ', '\n', '\t', '\u00a0', '–', ';', '. '], ANTES = ['', 'Tel ', 'llamar al ', 'el 15-01-2027 al ', 'a las 10:30 '], DESPUES = ['', '.', ' en la tarde', ' o el 15/01/2027', ' 10:30'];
+  for (let k = 0; k < 1000; k++) {
+    const largo = 7 + az(4), a = de(ANTES), b = de(DESPUES); let num = '';
+    for (let i = 0; i < largo; i++) num += (i && az(3) === 0 ? de(SEP) : '') + (i ? az(10) : 3);
+    const r = taparNumeros(a + num + b), queda = r.replace('15-01-2027', '').replace('15/01/2027', '').replaceAll('10:30', '');
+    assert.ok(r.includes(N) && (queda.match(/\d/g) || []).length < 5, JSON.stringify([a + num + b, r]));
   }
 });
 

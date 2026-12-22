@@ -60,15 +60,26 @@ function mensajeDatoPaciente(campo, texto) {
   return campo + ' tiene «' + n + '», que parece un documento o teléfono (datos de pacientes). Escríbelo sin ese número; las fechas sí se pueden escribir.';
 }
 
-// 22/12/2026 («Ver gestiones» de la STA): el texto con esos números tapados, para quien puede leer la observación pero no debe ver
-// el documento ni el teléfono del paciente. Aquí bastan 7 cifras (un teléfono fijo), juntas o con un solo espacio, punto, coma o
-// guion entre ellas; las fechas se quedan. Un nombre escrito a mano no se puede reconocer.
-const RE_NUMERO_LARGO = /\d(?:[ .,-]?\d){6,}/g;
+// 22/12/2026 («Ver gestiones» de la STA): el texto con los documentos, teléfonos y correos tapados, para quien puede leer la
+// observación pero no debe ver esos datos del paciente. Ante la duda, tapa: 7 cifras o más sin una letra en medio, las separe lo que
+// las separe (espacios, puntos, paréntesis, barras, saltos de línea…), y desde 5 si justo antes dice que es un documento o un
+// teléfono (cédulas viejas). Las fechas, las horas y los códigos CUPS se quedan. Un nombre, o un número en letras, no se reconoce.
+const RE_CORREO = /[^\s@<>()]{1,64}@[^\s@<>()]{1,200}\.[^\s@<>()]{2,}/g; // con topes: un texto largo sin espacios no lo pone lento
+const RE_HORA = /(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:])/g;
+const RE_CUPS = /(?<=\bcups[^\p{L}\p{N}]{0,4})\d{6}(?!\d)/giu;
+const RE_FECHA_SUELTA = /(?<!\d[-./ ]?)(\d{1,4})([-./ ])(\d{1,2})\2(\d{1,4})(?!\d|\2\d)/g; // con más cifras pegadas es un número, no una fecha
+const RE_NUMERO = /(?<=(?<![\p{L}\p{N}])(?:c\.? ?c|t\.? ?i|r\.? ?c|c\.? ?e|doc|documento|c[eé]dula|identificaci[oó]n|tel|tel[eé]fono|cel|celular|m[oó]vil|fijo)(?!\p{L})[^\p{N}\n]{0,12})\p{Nd}(?:[^\p{L}\p{N}]*\p{Nd}){4,}|\p{Nd}(?:[^\p{L}\p{N}]*\p{Nd}){6,}/giu;
+function _fechaSuelta(a, sep, b, c) {
+  if (a.length === 4) return c.length <= 2 && _esFecha(a, b, c, true);
+  if (a.length > 2) return false;
+  return c.length === 4 ? _esFecha(a, b, c, false) : c.length === 2 && sep !== ' ' && c >= '20' && c <= '39' && _esFecha(a, b, '20' + c, false);
+}
 function taparNumeros(texto) {
-  const original = String(texto || '');
+  const t = String(texto || '').replace(RE_CORREO, '[correo oculto]'), x = (m) => 'x'.repeat(m.length);
+  const visto = t.replace(RE_HORA, x).replace(RE_CUPS, x).replace(RE_FECHA_SUELTA, (m, a, sep, b, c) => (_fechaSuelta(a, sep, b, c) ? x(m) : m)); // del mismo largo
   let out = '', i = 0;
-  for (const m of _sinFechas(original).matchAll(RE_NUMERO_LARGO)) { out += original.slice(i, m.index) + '[número oculto]'; i = m.index + m[0].length; }
-  return out + original.slice(i);
+  for (const m of visto.matchAll(RE_NUMERO)) { out += t.slice(i, m.index) + '[número oculto]'; i = m.index + m[0].length; }
+  return out + t.slice(i);
 }
 
 module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros };
