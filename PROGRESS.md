@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.403.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.403.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -1472,3 +1472,4 @@ mismo orden):
 - Malla: el festivo de la Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (v1.401.1, 2026-12-22).
 - Talento humano: ese mismo festivo en las vacaciones (v1.401.2, 2026-12-22).
 - Clínica Aurora: las llamadas al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.403.0, 2026-12-22).
+- ORLANT nuevo › STA: los botones de cada servicio, en su misma línea (v1.403.1, 2026-12-22).

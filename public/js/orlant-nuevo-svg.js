@@ -494,12 +494,13 @@ function svTorta(slices, total, unidad, txt, titulo) {
 }
 
 // ── Barras horizontales con número y % (hbars del HTML) ──
-// items: [{ label, sub, pre (html), tag (html), n, c, full, pie (html, debajo de la barra) }], total, o = { fmtN, fmtP }.
+// items: [{ label, sub, pre (html), tag (html), n, c, full, acc (html, sus botones, al final de la línea) }], total,
+// o = { fmtN, fmtP, linea: cada uno en una sola línea, con las mismas columnas }.
 function svHbars(items, total, o) {
   var max = Math.max(_svMax(items.map(function (x) { return x.n; })), 1);
-  return '<ul class="on-hb">' + items.map(function (x) {
+  return '<ul class="on-hb' + (o.linea ? ' on-hb--linea' : '') + '">' + items.map(function (x) {
     return '<li class="on-hb-row" title="' + svEsc(x.full || x.label) + '"><div class="on-hb-l">' + (x.pre || '') + '<span>' + svEsc(x.label) + (x.sub ? '<small class="on-hb-sub">' + svEsc(x.sub) + '</small>' : '') + '</span>' + (x.tag || '') + '</div>' +
-      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div>' + (x.pie ? '<div class="on-hb-pie">' + x.pie + '</div>' : '') + '</li>';
+      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div>' + (x.acc ? '<div class="on-hb-acc">' + x.acc + '</div>' : '') + '</li>';
   }).join('') + '</ul>';
 }
 // Barras de inasistencia (inaBars del HTML): el % y «inasistencias / programadas».
