@@ -1,0 +1,190 @@
+# Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
+
+**Estado: SOLO LA TABLA, sin código. Espera el OK del usuario.** Comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
+
+**Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
+motor (`ON_CAMPANAS`), sin copiar código y con las reglas y metas de Aurora. Botón «Nuevo» solo para el administrador, validado en el
+servidor. El tablero actual queda intacto. Una prueba automática compara las cifras de los dos; si algo no cuadra, se dice y no se ajusta a
+la fuerza. Por partes, un PR por parte, sin consultas a Wolkvox, y sin seguir con otro tablero sin su OK.
+
+## 1. Dónde queda cada cosa
+
+«Qué se hace»:
+- **Igual:** el motor ya lo tiene y da la misma cifra.
+- **Se adapta:** el motor lo calcula distinto, o lo calcula y no lo muestra. Pasa a la regla de Aurora, solo para Aurora.
+- **Se construye:** el motor no lo tiene. Usa los mismos cálculos y las mismas rutas del tablero actual; solo cambia el dibujo.
+
+### Lo común a todas las pestañas
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Logo, título, «Última actualización», tema, pantalla completa y botón de Wolkvox del administrador | Encabezado | Igual |
+| Aviso de error con «Reintentar» | En cada sección | Igual |
+| Aviso de sin datos, con el botón que lleva al mes que sí tiene | En cada sección | Se adapta: se agrega el botón |
+| Ayudas «?» de las tarjetas (nivel de servicio y AHT) | En las mismas tarjetas | Se adapta: con el texto de Aurora |
+| «Meses» en cada pestaña: uno, varios o salteados; abre en «Todos» | Un solo filtro arriba para todo (Año, Mes, Día, Desde, Hasta), que también deja marcar varios meses | Como el ORLANT nuevo: abre en el último mes, con «Todos» a un clic |
+| Agrupar por día, mes o año | «Por día / Por mes» | Por año no se pone: solo hay datos de 2026. Se agrega si se pide |
+| Semáforo de 3 colores: nivel de servicio 80/65, abandono 5/10, nota 90/70 | Las mismas metas, de la misma tabla (`umbrales_semaforo`) | Se adapta: el motor solo dice «Cumple» o «No cumple» |
+| «Actualizar datos» | Encabezado | Se construye |
+| Variación contra el mes anterior | En las mismas tarjetas | Se construye |
+| Rótulo de mes parcial | Junto al periodo | Se construye |
+| «Ver datos» de cada gráfica | En cada gráfica | Se construye |
+| «Exportar» a Excel y PDF lo que se ve | Encabezado, con las mismas hojas y columnas de hoy | Se construye |
+
+### Tráfico de Llamadas → Tráfico Inbound, canal Llamadas
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Total de llamadas | Tarjeta «Llamadas recibidas» | Igual |
+| Llamadas contestadas y Llamadas abandonadas | Una tarjeta cada una | Se adapta: hoy el motor solo las muestra al abrir un indicador |
+| Nivel de servicio a 20 s: tarjeta y gráfica con su meta | Tarjeta y gráfica | Se adapta: promedio simple de los días, como hoy. El motor lo pondera por llamadas |
+| Nivel de atención | Tarjeta | Igual, sin meta |
+| Tasa de abandono: tarjeta y gráfica con su meta | Tarjeta y gráfica | Se adapta: 3 colores |
+| Flujo de llamadas: total, contestadas y línea de nivel de atención | Gráfica principal | Se adapta: la línea será la de nivel de atención, no la de nivel de servicio |
+| AHT y ASA | Tarjeta y gráfica de cada uno | Igual |
+| ATA | Tarjeta y gráfica | Se adapta: el motor lo calcula y no lo muestra |
+| Ver o comparar por skill | Filtro de línea y «Por línea / Total» | Se adapta: también en la gráfica principal |
+
+### Tráfico de WhatsApp → Tráfico Inbound, canal WhatsApp
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Total de WhatsApp | Tarjeta «Chats recibidos» | Igual |
+| WhatsApp contestados y WhatsApp abandonados | Una tarjeta cada uno | Se adapta: hoy solo salen al abrir un indicador |
+| Nivel de servicio a 20 s: tarjeta y gráfica, sin meta | Tarjeta y gráfica | Se adapta: el motor no lo muestra en WhatsApp |
+| Nivel de atención | Tarjeta | Igual, sin meta |
+| Tasa de abandono: tarjeta y gráfica con su meta | Tarjeta y gráfica | Se adapta: 3 colores |
+| Flujo de WhatsApp: total, contestados y línea de nivel de atención | Gráfica principal | Se adapta: se agrega la línea |
+| ASA | Tarjeta y gráfica | Se adapta: un día sin ASA queda vacío, sin rellenarlo con otra tabla |
+| ATA | Tarjeta y gráfica | Se adapta: el motor lo calcula y no lo muestra |
+| «% contestado en 0 a 3 minutos» y «Conversaciones contestadas» | Dos tarjetas | Se adapta: menos de 180 s, como hoy. El motor incluye los 180 exactos |
+| Barras por rango: 0 a 3, 3 a 5, 5 a 8, 8 a 10 y 10 minutos en adelante | Gráfica | Se adapta: el motor solo tiene 3 rangos |
+| Tablas por rango (con «Total del mes»), por cola y por mes | Las tres, debajo de esa gráfica | Se construye |
+| Ver o comparar por cola | Filtro de línea y «Por línea / Total» | Se adapta: también en la gráfica principal |
+
+### Total tráfico → sección nueva
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Total ingresados, Total contestados y Nivel de atención total | Tres tarjetas | Se construye |
+| Líneas de ingreso por mes: total, llamadas y WhatsApp (solo entrada) | Gráfica | Se construye |
+
+### Llamadas y WhatsApp de salida → Tráfico Outbound
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Llamadas de salida y WhatsApp de salida | Una tarjeta por canal | Se adapta: la regla de salida de Aurora. En llamadas, el motor usa la de ORLANT |
+| Gráfica por mes de cada canal, con ▲ ▼ y su nota | Gráfica de cada canal | Se adapta: se agrega la variación |
+| Tabla por mes con la fuente de cada cifra (CDR o archivo mensual) | Tabla | Se construye |
+
+### Agendas → Agendas
+
+La sección del motor lee la tabla de ORLANT, con 3P y General. La de Aurora es otra (`agendas_usuaria`).
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Agendas por mes: una línea por base (asignadas y cumplidas, cancelaciones, inasistencias) y el total, por fecha de registro o de cita | Gráfica con los mismos botones | Se construye |
+| Agendas por usuario que registra, por especialidad y por profesional, con «Ver más» | Gráfica con los mismos botones | Se construye |
+| Filtros: fecha de registro, fecha de cita, entidad, usuario, especialidad, profesional, sede y base | Los mismos | Se construye |
+| Nota de las bases que no traen fecha de registro | Debajo de la gráfica | Se construye |
+
+### Tipificación → sección nueva
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Total llamadas y Total WhatsApp | Dos tarjetas | Se construye |
+| Torta de llamadas y torta de WhatsApp | Dos tortas | Se construye: «Motivos» del motor se parece, pero separa entrada y salida |
+| Filtros de cada una: agente, skill o cola, entrada o salida | Los mismos | Se construye |
+
+### Inasistencia → sección nueva
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Inasistencia por mes y Promedio de los meses | Gráfica con la línea del promedio | Se construye: «No asistió» ÷ total de citas y promedio simple de los meses. El motor usa la fórmula de ORLANT |
+| Inasistencia por especialidad de un mes | Gráfica | Se construye |
+| Nota con la fórmula | Debajo de la gráfica | Se construye |
+
+### Encuestas → sección nueva
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Encuestas por mes y Promedio de los meses | Gráfica con la línea del promedio | Se construye |
+| Encuestas por entidad | Gráfica | Se construye |
+| Encuestas por día | Gráfica | Se construye |
+| Nota: las encuestas sin entidad no se cuentan | Debajo de la gráfica | Se construye |
+
+### Calidad → Calidad
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Monitoreos calificados, Promedio general, Con fallos en ítems críticos y Asesores evaluados | Cuatro tarjetas | Igual |
+| Calificación por asesor, calificación por mes y torta por clasificación | Tres gráficas | Igual |
+| Resultado por asesor (con el promedio del equipo) e Ítems más afectados | Tabla y lista | Igual |
+| Llamadas con fallas | Tabla | Se adapta: falta la columna «Observación» |
+| Detalle del monitoreo, Detalle por mes, Resumen por asesor y Diccionario | Los mismos botones | Igual |
+| Filtros: plantilla, mes y asesor | Los mismos | Igual |
+
+### Errores → sección nueva
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Flujo de errores por mes | Gráfica | Se construye |
+| Plan de acción del mes, con autor y fecha | Tarjeta | Se construye |
+| Errores por asesor: asesora, errores y observación | Tabla | Se construye |
+| «Agregar errores» y «Plan de acción del mes» (escribir, editar y borrar) | Los mismos botones, que abren las ventanas de hoy | Se construye |
+| «Mes del detalle» y los avisos de mes fuera de lo elegido y de mes sin errores | En la sección | Se construye |
+
+### Botón «Gestión líneas internas» → sección nueva en el menú
+
+| Hoy | En el nuevo | Qué se hace |
+|---|---|---|
+| Flujo WhatsApp de entrada: botones «Todas» y uno por área | Los mismos botones | Se construye |
+| Total de WhatsApp, Contestadas, Abandonadas y Nivel de atención | Cuatro tarjetas | Se construye |
+| Barras de las tres cantidades con la línea de nivel de atención, por área o por día | Gráfica | Se construye |
+| Torta «CDR llamadas» con filtros de agente, skill y tipo | Torta | Se construye |
+| Torta «WhatsApp» con filtros de agente y skill | Torta | Se construye |
+
+## 2. Lo que el motor tiene y Aurora no
+
+No se muestra, porque Aurora no lo tiene hoy y el dato no existe o está incompleto:
+- **Sin dato:** Ocupación, ACW, No conectadas, TMO de WhatsApp, chats al mismo tiempo, Servicio Inbound (IVR), STA, Gestión correo y Equidad.
+- **Dato incompleto:** Tasa de agenda, Citas agendadas, Talk, Motivos, Contactabilidad y Número de asesores. Por la API, la Tipificación de
+  Aurora solo trae a los agentes de Inconexión, mientras que el flujo de llamadas trae toda la línea.
+- Si se pide Tasa de agenda más adelante: los códigos de Aurora son `AGENDA_INCONEXION`, `_2` y `_3`, no los de ORLANT.
+
+## 3. Lo que hoy no cuadra (pasa igual en el tablero actual y no se ajusta)
+
+1. **Total tráfico puede contar dos veces los mismos chats.** Los de Confirmaciones y Recordaciones suman como entrada (Tráfico de WhatsApp) y
+   otra vez como salida (códigos 4062 y 4063). Está preguntado a Edwin desde el 04/12 (`docs/pendientes.md`): ¿cuál regla queda?
+2. **Nivel de servicio a 20 s de llamadas.** Hoy es el promedio simple de los días; un día con pocas llamadas pesa lo mismo que uno con muchas.
+   El ORLANT nuevo lo pondera por llamadas y da otra cifra. Para Aurora se conserva la de hoy hasta que Edwin diga.
+3. **Nivel de servicio a 20 s de WhatsApp.** Desde diciembre sale vacío: con la API no se guarda, porque Edwin dijo que sale de otra base.
+4. **La codificación «PRUEBA» sale en la Tipificación:** en WhatsApp, todos los meses; en llamadas, solo desde diciembre. La carga manual la
+   excluye solo en llamadas, y la de la API en ninguno.
+
+## 4. Cómo se construye
+
+- **Ficha de Aurora** en las dos listas (`ON_CAMPANAS` y `CAMPANAS` de `server/tablero-campanas.js`), con un modo nuevo «solo administrador»:
+  - el servidor responde 403 a los demás roles en todas sus rutas;
+  - el botón «Nuevo» sale solo si el servidor lo dice (`GET /dashboard/clientes`), sin que el navegador mire el rol;
+  - la tarjeta de Aurora sigue abriendo el tablero actual;
+  - no entra de primera en el precalentado, que es para lo que ve el cliente.
+- **Sin copiar código:** los cálculos salen de los mismos archivos del tablero actual (`*-logic.js`) y de sus mismas rutas. Lo que cambia por
+  campaña se lee de la ficha. ORLANT, Infondo y Bivett siguen igual, y sus pruebas no se tocan.
+- **Prueba automática:** una base inventada, los mismos meses en los dos tableros y cada indicador de la tabla comparado uno a uno.
+- **Pruebas que fijan la lista de fichas** y hay que poner al día con la nueva: `tablero-por-campana-21dic` (la lista exacta y que ORLANT tenga
+  todas las secciones). `version-nueva-10dic` prohíbe que el botón mire el rol: se respeta.
+
+**Por partes, en el orden que pidió el usuario, un PR por parte:**
+1. Llamadas, con la ficha, el acceso solo del administrador, el semáforo de 3 colores y la prueba que compara las cifras.
+2. WhatsApp y salida.
+3. Agendas e Inasistencia.
+4. El resto: Total tráfico, Tipificación, Encuestas, Calidad, Errores, Gestión líneas internas y lo común (Exportar, «Ver datos», variación
+   contra el mes anterior, mes parcial y «Actualizar datos»). Puede ir en dos PR.
+
+## 5. Antes de abrirlo a otros roles (fuera del piloto)
+
+- Aurora oculta al cliente los nombres de las asesoras, salvo en Agendas. El motor los manda a todos los que pueden verlo.
+- El rol Calidad ve todos los monitoreos en el tablero actual y solo los suyos en el motor.
+- Las observaciones de Errores pueden traer cédulas.

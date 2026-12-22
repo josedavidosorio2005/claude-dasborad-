@@ -41,6 +41,9 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
 - **[usuarios.md](usuarios.md)** — reglas para crear usuarios: nombre completo
   (lo que se ve en el encabezado), usuario de 3 a 32 caracteres y la regla de Edwin
   para los usuarios de cliente (Fase 280).
+- **[plan-aurora-nuevo.md](plan-aurora-nuevo.md)** — piloto de Clínica Aurora al
+  estilo del ORLANT nuevo: dónde queda cada pestaña e indicador, qué se
+  adapta y qué se construye (22/12/2026; espera el OK del usuario).
 - **[marca.md](marca.md)** — dónde viven el logo, el favicon, los colores
   oficiales y la tipografía (Fase 132): qué archivo usar en cada sitio y
   los tokens CSS de marca.

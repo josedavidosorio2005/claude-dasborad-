@@ -28351,3 +28351,17 @@ Pedido del usuario (v1.401.1): el 13/07/2026 y el 12/07/2027, fácil de quitar s
 - **No se tocó:** el calendario de las vacaciones de Talento humano, que viene del HTML de Edwin y no trae este festivo (en pendientes, para el usuario).
 - **Pruebas:** `malla-festivo-chiquinquira-22dic.test.js` (4). `faseM1-malla-festivos` fijaba las listas de 2026 y 2027: ahora incluyen la fecha nueva.
 - **Conteo de gestiones de la STA:** cifras reales leídas en producción (solo conteos, 0 escrituras) y la respuesta en `docs/pendientes.md`. Sin cambios de código.
+
+## Martes 22/12/2026 (parte 9): la 1.401.0 y la 1.401.1 en producción, y la tabla del piloto de Clínica Aurora
+
+- **v1.401.0 en producción** (#1289, merge `fbd3dac9`), comprobada con la sesión del usuario, solo leyendo y sin escribir nada: los nueve archivos públicos iguales a los del repo;
+  en los cuatro meses y en «Todos», la suma de la gráfica por día y la de por mes dan lo mismo que la tarjeta, ningún punto cae en sábado, domingo ni festivo, y en todos los
+  servicios «Descripción CUPS» suma su número. «Ver gestiones» de las tres codificaciones más grandes trae las mismas gestiones que la gráfica, solo con entidad, descripción CUPS,
+  fecha, asesora, codificación y observación, y sin números largos a la vista.
+- **v1.401.1 en producción** (#1290, merge `0a0ce06b`). Justo antes de mergear se volvió a mirar la Malla: ningún grupo cargado en esas dos semanas.
+- **Piloto de Clínica Aurora, sin código:** el inventario (hecho por un subagente) se comprobó entero contra el código y contra producción, solo con conteos, y salió la tabla de
+  `docs/plan-aurora-nuevo.md`. Lo que el inventario tenía distinto: faltaba el botón de Wolkvox del administrador; diciembre sí trae WhatsApp abandonados; los códigos de agenda
+  de Aurora no son los de ORLANT; y la codificación «PRUEBA» sale en WhatsApp todos los meses y en llamadas desde diciembre.
+- **Para Edwin**, sin ajustar nada: los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico; y el nivel de servicio a 20 s de llamadas es el promedio simple de
+  los días, no ponderado.
+- No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
