@@ -673,6 +673,8 @@ function drawRet2(){
 function exportRet(){const r=filtRet();if(!r.length){toast('No hay registros para exportar');return}writeBook(r.map(rowOut),`Gestion_Humana_Retirados_${stamp()}.xlsx`)}
 
 /* ===================== FESTIVOS DE COLOMBIA ===================== */
+/* SinCo (22/12/2026): Virgen de Chiquinquirá (Ley 2578 de 2026, demandada). Las mismas fechas de la Malla. */
+const FEST_DEMANDADOS=['2026-07-13','2027-07-12'];
 const _fest={};
 function festivos(y){
   if(_fest[y])return _fest[y];
@@ -683,7 +685,7 @@ function festivos(y){
   const L=[new Date(y,0,1),new Date(y,4,1),new Date(y,6,20),new Date(y,7,7),new Date(y,11,8),new Date(y,11,25),
     lunes(new Date(y,0,6)),lunes(new Date(y,2,19)),lunes(new Date(y,5,29)),lunes(new Date(y,7,15)),lunes(new Date(y,9,12)),lunes(new Date(y,10,1)),lunes(new Date(y,10,11)),
     add(pascua,-3),add(pascua,-2),add(pascua,43),add(pascua,64),add(pascua,71)];
-  return _fest[y]=new Set(L.map(iso));
+  return _fest[y]=new Set(L.map(iso).concat(FEST_DEMANDADOS.filter(f=>f.slice(0,4)===String(y))));
 }
 const esHabil=(d,sab)=>d.getDay()!==0&&(sab||d.getDay()!==6)&&!festivos(d.getFullYear()).has(iso(d));
 function habiles(a,b,sab){const x=pd(a),y=pd(b);if(!x||!y||y<x)return 0;let n=0;for(const d=new Date(x);d<=y;d.setDate(d.getDate()+1))if(esHabil(d,sab))n++;return n}

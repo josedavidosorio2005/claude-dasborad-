@@ -148,6 +148,8 @@ for (const [antes, despues] of IMPORTAR_EMPLEADOS) js = una(js, antes, despues);
 // 10) Pedido del usuario (18/12/2026): los «Indicadores de impacto» se calculan solos desde las fichas; 🌱 manda (ver
 //     th-indicadores-impacto.js).
 for (const [antes, despues] of require('./th-indicadores-impacto').INDICADORES_IMPACTO) js = una(js, antes, despues);
+// 11) Pedido del usuario (22/12/2026): el festivo de la Virgen de Chiquinquirá (ver th-festivo-chiquinquira.js).
+for (const [antes, despues] of require('./th-festivo-chiquinquira').FESTIVO_CHIQUINQUIRA) js = una(js, antes, despues);
 
 // ── Página (dentro de SinCo, en un iframe del mismo origen) ──
 const pagina = `<!DOCTYPE html>

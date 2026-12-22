@@ -28365,3 +28365,14 @@ Pedido del usuario (v1.401.1): el 13/07/2026 y el 12/07/2027, fácil de quitar s
 - **Para Edwin**, sin ajustar nada: los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico; y el nivel de servicio a 20 s de llamadas es el promedio simple de
   los días, no ponderado.
 - No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 10): el festivo de la Virgen de Chiquinquirá en las vacaciones de Talento humano
+
+Con el OK del usuario (v1.401.2): el 13/07/2026 y el 12/07/2027 también en el calendario de Talento humano, que es el del HTML de Edwin y no el de la Malla.
+
+- **Sin tocar el HTML de Edwin** (no está en este equipo): el cambio va en su generador (`scripts/gestion-humana/th-festivo-chiquinquira.js`) y el mismo reemplazo, una sola vez,
+  en lo generado, como en los cambios anteriores de Talento humano.
+- **Qué cambia:** los días hábiles de unas vacaciones que pasen por ese lunes (uno menos), la fecha de regreso y los días hábiles de las novedades. **Lo ya registrado no cambia:** cada
+  vacación guarda sus días cuando se registra; solo la fecha de regreso se calcula al mostrarla.
+- **Prueba:** `th-festivo-chiquinquira-22dic.test.js` compara el calendario de Talento humano con el de la Malla, año por año de 2024 a 2035, para que no se separen.
+- Si la Corte tumba la ley, hay que quitarlo en los dos sitios: el botón «Quitar» de la Malla no cambia Talento humano.
