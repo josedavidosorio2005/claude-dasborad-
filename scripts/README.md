@@ -139,6 +139,11 @@ ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
 ## scripts/orlant/ — generadores de ORLANT
 
 - **`generar-sta.js`** — genera «Gestión STA» desde el HTML de Edwin (`docs/orlant/sta/`).
+- **`generar-inaord.js`** y **`generar-correo.js`** (22/12/2026) — generan «Inasistencia» y «Ordenamiento 3P» (`public/js/orlant-inaord-app.js`)
+  y «Gestión correo» (`public/js/orlant-correo-app.js`) desde el HTML de una sola página de Edwin, que **vive fuera del repo** (trae
+  ejemplos con nombres). Lo que se reemplaza está en `inaord-funciones.js` y `correo-funciones.js`; lo que comparten, en
+  `generador-comun.js`. El del correo toma piezas del otro: si cambia Inasistencia, se corren los dos, en ese orden. Fallan si queda
+  un ejemplo, un color fijo, una clase sin estilo o un botón sin función.
 - **`generar-equidad.js`** — genera «Equidad profesionales» (`public/js/orlant-equidad-app.js` y
   `public/css/orlant-equidad-app.css`) desde el HTML de Edwin, que **vive fuera del repo** porque trae las
   bases reales pegadas adentro. Vacía esos datos y falla si queda alguno. Uso:

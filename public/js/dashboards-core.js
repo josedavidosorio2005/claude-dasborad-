@@ -55,6 +55,12 @@ function renderDashGrid(){
     var cal = grid.querySelector('[data-onclick="onDashBtn(\'Calidad\')"]'); // S8: data-onclick (acciones.js)
     if (cal) cal.insertAdjacentHTML('afterend', staHtml); else grid.insertAdjacentHTML('afterbegin', staHtml);
   }
+  // 22/12/2026 (Edwin): «Gestión correo» de ORLANT, al lado; la ven los mismos y el servidor revisa cada ruta.
+  if (typeof correoVeTarjeta === 'function' && correoVeTarjeta(currentUser, isFullAdmin())) {
+    var corHtml = tarjetaEntrada({ key: 'correo', label: 'Gestión correo', sub: 'ORLANT: registro de los correos gestionados', icon: 'i-mail', accion: 'openOrlantCorreo' });
+    var junto = grid.querySelector('[data-entrada="sta"]');
+    if (junto) junto.insertAdjacentHTML('afterend', corHtml); else grid.insertAdjacentHTML('afterbegin', corHtml);
+  }
   // Fase N1: tablero nuevo de ORLANT, en prueba: SOLO el administrador completo (el servidor lo revisa).
   if (typeof orlantTableroVeTarjeta === 'function' && orlantTableroVeTarjeta(isFullAdmin())) {
     var otHtml = tarjetaEntrada({ key: 'orlant_tablero', label: 'ORLANT · Tablero nuevo', sub: 'En prueba: inbound, outbound, back office y asesores', icon: 'i-layout-dashboard', accion: 'openOrlantTablero' });

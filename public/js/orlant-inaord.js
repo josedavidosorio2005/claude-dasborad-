@@ -61,16 +61,20 @@ function _ioVigilar(t, root) {
 }
 
 // ── Las apps ──
-function _ioMontar(mod) {
-  var host = document.getElementById(mod + '-host');
+// La sombra de una app con los estilos de orlant-gestion-app.css (también la usa «Gestión correo», orlant-correo.js).
+function gestionSombra(host, markup) {
   var root = host.attachShadow({ mode: 'open' });
   Acciones.escuchar(root); // S8: change y submit no salen de la sombra
   var v = window.__BUILD_ID__ ? '?v=' + encodeURIComponent(window.__BUILD_ID__) : '';
-  root.innerHTML = '<link rel="stylesheet" href="css/orlant-gestion-app.css' + v + '">' + INAORD_MARKUP;
+  root.innerHTML = '<link rel="stylesheet" href="css/orlant-gestion-app.css' + v + '">' + markup;
   // Hasta que lleguen los estilos no se muestra nada (se verían las dos pantallas en crudo).
   var hoja = root.querySelector('link'), mostrar = function () { host.style.visibility = ''; };
   host.style.visibility = 'hidden';
   hoja.addEventListener('load', mostrar); hoja.addEventListener('error', mostrar);
+  return root;
+}
+function _ioMontar(mod) {
+  var host = document.getElementById(mod + '-host'), root = gestionSombra(host, INAORD_MARKUP);
   var x = { root: root, lista: false };
   var vigente = function () { return _io.apps[mod] === x; };
   x.app = inaordCrearApp(root, _ioApi(mod, function () { if (vigente()) _ioQuitarAcceso(mod); }), mod, function () { return _sta.abierto && vigente(); });

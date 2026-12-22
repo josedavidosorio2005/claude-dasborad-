@@ -28242,3 +28242,27 @@ F2 del pedido de Edwin (v1.397.0). Usa la misma pantalla, las mismas rutas y las
   pendientes; no se tocó la malla.
 - **Revisión visual** a 375 y 1440 (claro) y 768 (oscuro) con 500 órdenes inventadas: sin desbordes, letra pequeña, botones chicos ni errores de consola.
 - No se cargó ninguna base real, no se consultó Wolkvox y no se escribió nada en producción.
+
+## Martes 22/12/2026 (parte 4): Gestión correo de ORLANT
+
+F3 del pedido de Edwin (v1.398.0). En su HTML es una entrada aparte de los otros sistemas; por eso tiene su tarjeta y su ventana, al lado de la STA, y no
+una cuarta subpestaña.
+
+- **Servidor:** `server/orlant-correo.js` y `server/routes/orlant-correo.js` (`/api/orlant/correo`), con tablas propias `correo_*`.
+  - La asesora de ORLANT que el supervisor activó registra correos, ve solo los suyos y elimina solo los suyos de hoy. El supervisor de ORLANT y el
+    administrador completo activan, arman los campos y sus opciones, y ven, exportan y eliminan cualquiera. El cliente, Gerencia y las demás campañas
+    reciben 403.
+  - Reglas del HTML: cantidad entera desde 1, solo valores de la lista, fecha y hora del servidor; quitar un campo o una opción no toca lo registrado, y
+    cambiarle el texto a una opción la cambia también en los registros que la tenían.
+  - Dos supervisores no se pisan los campos (409 y se recargan), y el mismo envío dos veces es un solo registro. Eliminar marca la fila, no la borra.
+  - Solo baja los registros de los meses que se están viendo. El Historial guarda ids y conteos.
+- **Pantalla:** `scripts/orlant/generar-correo.js`. Lo que comparten los dos generadores quedó en `generador-comun.js`, y la app de Inasistencia salió
+  igual, byte por byte, antes de cambiarle los porcentajes (ahora todos con coma decimal).
+- **Cambios frente al HTML:** las asesoras son usuarias de la plataforma que el supervisor activa; un campo recién creado no se pide hasta que tenga
+  opciones (en el HTML bloqueaba el registro); el promedio por día hábil usa los festivos de la Malla. La lista de entidades traía el nombre de una
+  persona: no se incluyó.
+- **Hallado y corregido en la revisión con teclado:** al aceptar con Enter el nombre de un campo, el cuadro se volvía a abrir.
+- **Pruebas:** `orlant-correo-22dic.test.js` (10, servidor) y `orlant-correo-pantalla-22dic.test.js` (12, la app publicada corriendo contra las rutas).
+- **Revisión visual** con 892 registros inventados, a 375, 768 y 1440, claro y oscuro, con clics y teclado: sin desbordes, letra pequeña, botones chicos ni
+  errores de consola.
+- No se cargaron datos reales, no se consultó Wolkvox y no se escribió nada en producción.
