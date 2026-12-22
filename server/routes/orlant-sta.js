@@ -30,6 +30,9 @@ function esClienteSta(actor) {
   // 25/11: GERENCIA con ORLANT ve el STA como el cliente (pestaña del Dashboard, solo lectura).
   return !!actor && (actor.rol === 'CLIENTES_DASH' || actor.rol === 'GERENCIA') && campaignAccess(actor, STA.CAMPANA);
 }
+// Pedido de Edwin y Jairo (22/12/2026): quién lee las gestiones de cada caso desde el tablero nuevo («Ver gestiones»). El cliente no,
+// hasta que Edwin lo confirme: la observación es texto libre y puede traer datos del paciente.
+const veGestiones = (actor) => esGestor(actor) || (!!actor && actor.rol === 'GERENCIA' && campaignAccess(actor, STA.CAMPANA));
 const soloGestor = (req, res, next) => (esGestor(req.actor) ? next() : res.status(403).json({ error: 'Solo el supervisor de ORLANT o un administrativo' }));
 const soloAsesor = (req, res, next) => (esAsesorSta(req.actor) ? next() : res.status(403).json({ error: 'Solo los asesores de ORLANT' }));
 
@@ -52,7 +55,7 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
   // casos recortados). La ven el cliente de ORLANT y quienes gestionan el STA (mismo Dashboard).
   if (req.query.vista === 'cliente') {
     if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a las gráficas STA' });
-    return res.json(Object.assign({ vista: 'cliente' }, STA.estadoCliente(db)));
+    return res.json(Object.assign({ vista: 'cliente', verGestiones: veGestiones(req.actor) }, STA.estadoCliente(db)));
   }
   // 09/12/2026 (lentitud): con «desde» y «epoca» (los de su última lectura) el supervisor recibe solo lo que cambió;
   // si no se puede (rev viejo, de otro arranque o demasiados cambios), el estado completo, como siempre.
@@ -74,6 +77,12 @@ router.get(BASE + '/hay', requireActor, h((req, res) => {
 router.get(BASE + '/resumen', requireActor, h((req, res) => {
   if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso al resumen STA' });
   res.json(STA.resumen(db));
+}));
+
+// Solo lee. Va por POST para que el texto que se busca no quede en la dirección ni en los registros del servidor.
+router.post(BASE + '/casos-codificacion', requireActor, h((req, res) => {
+  if (!veGestiones(req.actor)) return res.status(403).json({ error: 'Las gestiones de cada caso solo las ven el administrador, Gerencia y el supervisor de ORLANT' });
+  res.json(STA.casosDeCodificacion(db, req.body || {}));
 }));
 
 // ── Supervisor ──

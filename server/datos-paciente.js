@@ -60,4 +60,15 @@ function mensajeDatoPaciente(campo, texto) {
   return campo + ' tiene «' + n + '», que parece un documento o teléfono (datos de pacientes). Escríbelo sin ese número; las fechas sí se pueden escribir.';
 }
 
-module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente };
+// 22/12/2026 («Ver gestiones» de la STA): el texto con esos números tapados, para quien puede leer la observación pero no debe ver
+// el documento ni el teléfono del paciente. Aquí bastan 7 cifras (un teléfono fijo), juntas o con un solo espacio, punto, coma o
+// guion entre ellas; las fechas se quedan. Un nombre escrito a mano no se puede reconocer.
+const RE_NUMERO_LARGO = /\d(?:[ .,-]?\d){6,}/g;
+function taparNumeros(texto) {
+  const original = String(texto || '');
+  let out = '', i = 0;
+  for (const m of _sinFechas(original).matchAll(RE_NUMERO_LARGO)) { out += original.slice(i, m.index) + '[número oculto]'; i = m.index + m[0].length; }
+  return out + original.slice(i);
+}
+
+module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros };

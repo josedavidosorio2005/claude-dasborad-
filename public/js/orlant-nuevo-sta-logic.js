@@ -20,7 +20,7 @@ function onStaPreparar(r) {
     var id = c._agente == null ? '' : String(c._agente);
     var parte = c._estado === 'gestionado' ? 0 : c._estado === 'fuera' ? 3 : id ? 1 : 2;
     casos.push(Object.assign({ ag: id, parte: parte }, b));
-    var suma = function (a, tipi, fg, citas) { gest.push(Object.assign({ caso: casos.length - 1, ag: a == null ? '' : String(a), tipi: _staTxt(tipi), ef: !!ef[tipi], d: String(fg || '').slice(0, 10), citas: Number(citas) || 0 }, b)); };
+    var suma = function (a, tipi, fg, citas) { gest.push(Object.assign({ caso: casos.length - 1, ag: a == null ? '' : String(a), tipi: _staTxt(tipi), ef: !!ef[tipi], fg: String(fg || ''), d: String(fg || '').slice(0, 10), citas: Number(citas) || 0 }, b)); };
     if (parte === 0) suma(c._agente, c._tipi, c._fg, c._citas);
     (c._prev || []).forEach(function (p) { if (p && p.cuenta && p.fg) suma(p.agente, p.tipi, p.fg, p.citas); });
   });
@@ -91,6 +91,14 @@ function onStaCodificacion(S, f) {
     }).sort(_staOrden),
   };
 }
+// Las gestiones de una codificación en un servicio: las que suma su número en el desglose. De ellas salen «Ver gestiones» (en el
+// servidor) y «Descripción CUPS» (aquí): cuántas hay de cada descripción, de mayor a menor.
+function onStaDelServicio(S, f, cod, serv) { return onStaGestiones(S, f).filter(function (g) { return g.tipi === cod && g.serv === serv; }); }
+function onStaCups(S, f, cod, serv) {
+  var o = {};
+  onStaDelServicio(S, f, cod, serv).forEach(function (g) { o[g.cups] = (o[g.cups] || 0) + 1; });
+  return Object.keys(o).map(function (k) { return { nombre: k, n: o[k] }; }).sort(_staOrden);
+}
 // Gestiones, o agendas (solo las efectivas), por 'ent' o 'serv'. Agendas: el mayor entre casos agendados y citas (Edwin, 27/11).
 function onStaPor(S, f, campo, agendas) {
   var o = {};
@@ -118,6 +126,6 @@ function onStaComposicion(S, f, campo) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ON_STA_PARTES: ON_STA_PARTES, onStaPreparar: onStaPreparar, onStaMeses: onStaMeses, onStaRangoMes: onStaRangoMes, onStaBase: onStaBase, onStaGestiones: onStaGestiones, onStaResumen: onStaResumen,
-    onStaSerie: onStaSerie, onSerieSeguida: onSerieSeguida, onStaCodificacion: onStaCodificacion, onStaPor: onStaPor, onStaAsesores: onStaAsesores, onStaComposicion: onStaComposicion };
+  module.exports = { ON_STA_PARTES: ON_STA_PARTES, onStaTxt: _staTxt, onStaPreparar: onStaPreparar, onStaMeses: onStaMeses, onStaRangoMes: onStaRangoMes, onStaBase: onStaBase, onStaGestiones: onStaGestiones, onStaResumen: onStaResumen,
+    onStaSerie: onStaSerie, onSerieSeguida: onSerieSeguida, onStaCodificacion: onStaCodificacion, onStaDelServicio: onStaDelServicio, onStaCups: onStaCups, onStaPor: onStaPor, onStaAsesores: onStaAsesores, onStaComposicion: onStaComposicion };
 }

@@ -69,7 +69,7 @@ function _onEstadoInicial() {
     // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
     cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
     // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
-    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null }, // orlant-nuevo-sta.js
+    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false, dlg: null }, // orlant-nuevo-sta.js
     // Los totales de Inasistencia, 3P y Gestión correo (22/12, orlant-totales.js): hay = respuesta de /orlant/totales/hay; sub = la
     // subpestaña elegida de la STA; apps = los componentes ya armados (uno por módulo y por apertura).
     tot: { hay: null, sub: 'sta', apps: {} },
@@ -160,6 +160,7 @@ function closeOrlantNuevo() {
   _onOcultarTip();
   var d = document.getElementById('on-vermas-dlg'); if (d && d.open) d.close();
   var dc = document.getElementById('on-cal-dlg'); if (dc && dc.open) dc.close();
+  var ds = document.getElementById('on-sta-dlg'); if (ds && ds.open) ds.close();
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
   var overlay = document.getElementById('on-overlay');
   overlay.classList.remove('show');
@@ -1400,6 +1401,7 @@ function _onEventos(host) {
       });
       return;
     }
+    if (t.id === 'on-sta-dlg-q') { onStaBuscar(t.value); return; }
     if (t.id === 'on-cal-dlg-q' && _on.cal.dlg) { _on.cal.dlg.q = t.value; _on.cal.dlg.exacto = null; _onCalPintarDlg('#on-cal-dlg-q'); }
   });
   host.addEventListener('click', function (ev) {

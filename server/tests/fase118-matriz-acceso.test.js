@@ -166,6 +166,7 @@ declarar(['GET /orlant/sta/estado', 'GET /orlant/sta/resumen', 'GET /orlant/sta/
   'GET /orlant/sta/gestiones' /* Fase STA19: soloGestor, probado en faseSTA19 */,
   'GET /orlant/sta/retiros' /* 16/12: soloGestor */, 'POST /orlant/sta/retiros', 'POST /orlant/sta/retiros/:id/devolver' /* 16/12: solo el administrador completo; los tres, probados en sta-retirar-autorizaciones */,
   'POST /orlant/sta/cargas/:id/revertir-reactivados' /* 22/12: soloGestor, probado en sta-reactivar-retirados-22dic */,
+  'POST /orlant/sta/casos-codificacion' /* 22/12: solo lee; administrador, Gerencia y supervisor de ORLANT; probado en orlant-sta-detalle-22dic */,
   'POST /orlant/sta/gestionados/regresar', 'POST /orlant/sta/estados' /* pedido de Edwin 25/11: soloGestor, probado en faseSTA9 */, 'POST /orlant/sta/historico' /* 25/11 2:45 p. m.: soloGestor, probado en faseSTA11 */], 'skip'); // pedido 2 de Edwin (23/11): soloGestor, probado en faseSTA5
 // Inasistencia y Ordenamiento 3P de ORLANT (22/12/2026): gestor = los mismos de la STA; asesora = solo si el gestor la
 // habilitó en ese módulo, y solo lo suyo; nadie más. Probado rol por rol en orlant-inasistencia-22dic.test.js.

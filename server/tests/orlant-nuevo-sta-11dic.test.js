@@ -47,7 +47,9 @@ test('la sección STA va después de Calidad (y antes de Equidad) y solo se mues
 
 test('usa las rutas de STA de siempre (vista cliente, solo lectura) y no toca Gestión STA', () => {
   assert.match(JS, /apiRequest\('GET', '\/orlant\/sta\/hay'\)/);
-  assert.deepEqual(STA.match(/apiRequest\([^)]*\)/g), ["apiRequest('GET', '/orlant/sta/estado?vista=cliente')"]);
+  // 22/12/2026: «Ver gestiones» se pide aparte. Es un POST que solo lee, para no dejar en la dirección lo que se busca (orlant-sta-detalle-22dic).
+  assert.deepEqual([...STA.matchAll(/apiRequest\('(\w+)', '([^']*)'/g)].map((m) => m[1] + ' ' + m[2]), ['GET /orlant/sta/estado?vista=cliente', 'POST /orlant/sta/casos-codificacion']);
+  assert.equal((STA.match(/apiRequest\(/g) || []).length, 2, 'ninguno más');
   assert.ok(!/staMontarCliente|STAapp/.test(JS + STA.replace(/^\/\/.*$/gm, '')), 'ya no monta la app de Edwin dentro del tablero');
   assert.match(leer('js', 'orlant-sta.js'), /var app = staCrearApp\(root, _staApi\('cliente'\)/, 'la pestaña del ORLANT de siempre sigue igual');
   const idx = leer('index.html'), pos = (f) => idx.indexOf('js/' + f + '"');
