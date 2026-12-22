@@ -50,6 +50,19 @@ const MODULOS = {
     tipis: ['Reagendado', 'No contesta', 'Número errado', 'No desea reagendar', 'Volver a llamar', 'Ya tiene cita'],
     efectivas: ['Reagendado'],
   },
+  ord: {
+    nombre: 'Ordenamiento 3P', caso: 'orden',
+    // Aquí APELLIDO1 y APELLIDO2 son siempre los del PACIENTE. En esta base sus encabezados son APELLIDO_1 y APELLIDO_2; los que se
+    // llaman APELLIDO1 y APELLIDO2 son del MÉDICO, y el navegador los junta con su nombre en MEDNOM (COLMAP y post del HTML). La
+    // «cita» es la fecha de ordenamiento y el «examen», la orden. Esta base no trae teléfonos ni fecha de solicitud.
+    campos: PACIENTE.concat(['FECHA_CITA', 'CITESP', 'ESPNOM', 'CITTIP', 'CODIGO_EXAMEN', 'NOMBRE_EXAMEN', 'CITMED', 'MEDNOM', 'DX_COD', 'DX_NOM', 'CODIGO_SEDE',
+      'CODIGO_ENTIDAD', 'NOMBRE_ENTIDAD']),
+    campos_asesora: PACIENTE.concat(['FECHA_CITA', 'CODIGO_EXAMEN', 'NOMBRE_EXAMEN', 'CITTIP', 'CITESP', 'ESPNOM', 'CITMED', 'MEDNOM', 'DX_COD', 'DX_NOM', 'CODIGO_SEDE',
+      'CODIGO_ENTIDAD', 'NOMBRE_ENTIDAD']),
+    campos_supervisor: PACIENTE.concat(['FECHA_CITA', 'CODIGO_EXAMEN', 'NOMBRE_EXAMEN', 'ESPNOM', 'MEDNOM', 'NOMBRE_ENTIDAD', 'CODIGO_SEDE', 'DX_NOM']),
+    tipis: ['Agendado', 'No contesta', 'Número errado', 'No desea agendar', 'Volver a llamar', 'Ya tiene cita'],
+    efectivas: ['Agendado'],
+  },
 };
 function modulo(id) {
   const m = Object.prototype.hasOwnProperty.call(MODULOS, String(id)) ? MODULOS[id] : null;

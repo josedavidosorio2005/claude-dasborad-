@@ -219,9 +219,9 @@ test('le quitan el acceso con la pantalla abierta: la siguiente lectura lo dice 
 
 // ── La ventana ──
 const { inaordPestanas } = require('../../public/js/orlant-inaord.js');
-test('subpestañas: el supervisor ve las tres; la asesora, la STA y donde esté habilitada', () => {
+test('subpestañas: el supervisor ve las tres; la asesora, la STA y donde esté habilitada (el servidor dice cuáles)', () => {
   assert.deepEqual(inaordPestanas(null), ['sta']);
-  assert.deepEqual(inaordPestanas({ rol: 'supervisor', modulos: ['ina'] }), ['sta', 'ina', 'ord']);
+  assert.deepEqual(inaordPestanas({ rol: 'supervisor', modulos: ['ina', 'ord'] }), ['sta', 'ina', 'ord']);
   assert.deepEqual(inaordPestanas({ rol: 'asesor', modulos: [] }), ['sta'], 'como antes: sin barra');
   assert.deepEqual(inaordPestanas({ rol: 'asesor', modulos: ['ord', 'ina'] }), ['sta', 'ina', 'ord']);
   const html = leer('public/index.html'), ventana = html.slice(html.indexOf('id="sta-overlay"'), html.indexOf('id="stv-overlay"'));
@@ -255,15 +255,16 @@ function ventana(acceso) {
   return { ctx, hechos, visibles: () => ['sta', 'ina', 'ord'].filter((t) => !el('io-tab-' + t).clases.has('hidden')), barra: () => !el('io-tabs').clases.has('hidden'), a_la_vista: () => ['sta', 'ina', 'ord'].filter((t) => !el(t + '-host').clases.has('hidden')) };
 }
 test('ventana de la supervisora: abre en la STA, monta cada app al entrar y al salir de la sesión no queda nada', async () => {
-  const V = ventana({ rol: 'supervisor', modulos: ['ina'] });
+  const V = ventana({ rol: 'supervisor', modulos: ['ina', 'ord'] });
   await V.ctx.inaordAlAbrir();
   assert.deepEqual([V.barra(), V.visibles(), V.a_la_vista(), V.hechos], [true, ['sta', 'ina', 'ord'], ['sta'], []], 'nada se consulta hasta entrar');
   await V.ctx.inaordMostrar('ina'); await V.ctx.inaordMostrar('sta'); await V.ctx.inaordMostrar('ina');
   assert.deepEqual(V.hechos, ['crear ina', 'iniciar ina', 'mostrar ina']);
-  assert.deepEqual(V.a_la_vista(), ['ina']);
-  V.ctx.inaordAlCerrar(); assert.equal(V.hechos.pop(), 'silenciar ina');
+  await V.ctx.inaordMostrar('ord');
+  assert.deepEqual([V.a_la_vista(), V.hechos.splice(-2)], [['ord'], ['crear ord', 'iniciar ord']], 'cada subpestaña es otra app, con su propia base');
+  V.ctx.inaordAlCerrar(); assert.deepEqual(V.hechos.splice(-2), ['silenciar ina', 'silenciar ord']);
   V.ctx.inaordAlSalir();
-  assert.deepEqual(V.hechos.slice(-2), ['apagar ina', 'anfitrión nuevo ina-host']);
+  assert.deepEqual(V.hechos.slice(-4), ['apagar ina', 'anfitrión nuevo ina-host', 'apagar ord', 'anfitrión nuevo ord-host']);
   // Entra otra persona, sin salir por el botón (por ejemplo, con «Ver como»): tampoco ve lo de la anterior.
   await V.ctx.inaordAlAbrir(); await V.ctx.inaordMostrar('ina'); V.ctx.currentUser = { id: 2, rol: 'ADMIN' }; V.hechos.length = 0;
   await V.ctx.inaordAlAbrir();

@@ -2396,7 +2396,6 @@ div.ca-bar-fila{cursor:default}
 .io-tab-btn:hover{border-color:var(--acento);background:var(--acento-suave)}
 .io-tab-btn.on{border-color:var(--c-brand);background:var(--c-brand);color:var(--c-on-brand)}
 .io-tab-aviso{padding:2px 8px;border-radius:var(--r-pill);background:var(--c-warning-bg);color:var(--c-warning-text);font-size:var(--fs-note)}
-.io-nota{margin:0;padding:48px 20px;text-align:center;color:var(--c-text-2)}
 @media(max-width:768px){.io-tabs{padding:10px 12px}.io-tab-btn{padding:8px 14px}
   #sta-modal .aurora-header{flex-wrap:nowrap;padding:10px 14px}#sta-modal .aurora-header>div:first-child{min-width:0}#sta-title{font-size:var(--fs-body-lg);line-height:1.25}}
 #stv-overlay.show{display:block;}
