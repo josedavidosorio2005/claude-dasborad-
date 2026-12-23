@@ -123,6 +123,14 @@ async function inaordMostrar(t) {
   if (_io.tab !== 'sta') await _ioAbrirApp(_io.tab);
 }
 
+// Abre la ventana directo en un módulo ('sta', 'ina' u 'ord'): el botón del ORLANT nuevo (23/12/2026). La subpestaña se elige antes de que
+// responda /acceso; si esa persona no entra a ese módulo, queda la STA, como siempre (_ioPintarBarra).
+function openOrlantGestion(mod) {
+  var p = openOrlantSta();
+  _io.tab = mod;
+  return p;
+}
+
 // ── Enganches de la ventana (orlant-sta.js) y de la sesión (session.js y ver-como.js) ──
 async function inaordAlAbrir() {
   var quien = currentUser ? currentUser.id + '|' + currentUser.rol : '';

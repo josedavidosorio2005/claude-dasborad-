@@ -512,6 +512,10 @@ function createApp() {
         const rel = path.relative(PUBLIC_DIR, filePath).split(path.sep).join('/');
         if (rel === 'index.html') {
           res.set('Cache-Control', 'no-cache');
+        } else if (rel.startsWith('img/iconos/')) {
+          // 23/12/2026: el archivo de íconos cambia cuando se agrega uno. Se revalida siempre (304 si sigue igual): con los 7 días de las
+          // demás imágenes, un ícono nuevo no salía hasta que vencía la copia del navegador.
+          res.set('Cache-Control', 'no-cache');
         } else if (rel.startsWith('img/')) {
           res.set('Cache-Control', 'public, max-age=604800');
         } else if (/^(js|css)\//.test(rel) && res.req && res.req.query && res.req.query.v === BUILD_ID) {

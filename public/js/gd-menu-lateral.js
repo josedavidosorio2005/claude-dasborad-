@@ -58,7 +58,7 @@ function gdMenuLateralAplicar(cliente) {
   Array.prototype.forEach.call(tabs.querySelectorAll('button[data-gdtab]'), function (b) {
     if (b.querySelector('svg.icono')) return;
     var txt = b.textContent;
-    b.innerHTML = '<svg class="icono gd-menu-ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#' + gdMenuIcono(txt) + '"></use></svg><span class="gd-menu-txt">' + esc(txt) + '</span>';
+    b.innerHTML = '<svg class="icono gd-menu-ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#' + gdMenuIcono(txt) + '"></use></svg><span class="gd-menu-txt">' + esc(txt) + '</span>';
   });
   if (!tog) {
     tog = document.createElement('button');

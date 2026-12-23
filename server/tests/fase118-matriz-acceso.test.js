@@ -179,7 +179,7 @@ declarar(['GET /orlant/correo/acceso', 'GET /orlant/correo/estado', 'POST /orlan
   'POST /orlant/correo/asesores', 'POST /orlant/correo/campos'], 'skip');
 // 22/12/2026: solo los totales de esos tres módulos (server/routes/orlant-totales.js), para el cliente y Gerencia de ORLANT y sus
 // gestores. Quién entra y qué no sale, en orlant-totales-cliente-22dic.test.js.
-declarar(['GET /orlant/totales/hay', 'GET /orlant/totales/correo', 'GET /orlant/totales/:modulo'], 'skip');
+declarar(['GET /orlant/totales/hay', 'GET /orlant/totales/correo', 'GET /orlant/totales/correo/gestiones', 'GET /orlant/totales/:modulo'], 'skip');
 // Equidad profesionales de ORLANT (24/11/2026): ver = admin, gerencia y supervisor de ORLANT; cargar = admin,
 // cargarDatos y supervisor de ORLANT. Probado rol por rol en faseEQ2-equidad-profesionales.test.js.
 declarar(['GET /orlant/equidad/estado', 'GET /orlant/equidad/hay', 'GET /orlant/equidad/resumen', 'POST /orlant/equidad/cargas/:grupo', 'PUT /orlant/equidad/entidades', 'PUT /orlant/equidad/opciones'], 'skip'); // opciones: solo admin (faseEQ3)

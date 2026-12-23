@@ -152,7 +152,7 @@ test('la página cablea el botón, el diálogo, los scripts y la tecla Escape', 
   assert.match(index, /id="gd-reporte-pdf-btn"[^>]*class|class="aurora-close hidden" id="gd-reporte-pdf-btn"/);
   assert.match(index, />Exportar PDF<\/span>/);
   // Icono propio (en el telefono solo se ve el icono: no puede ser el mismo de «Exportar»).
-  assert.match(index, /onclick="reportePdfAbrir\(\)"><svg[^>]*><use href="img\/iconos\/lucide\.svg#i-file-text">/);
+  assert.match(index, /onclick="reportePdfAbrir\(\)"><svg[^>]*><use href="img\/iconos\/lucide\.svg\?v=2#i-file-text">/);
   assert.match(fs.readFileSync(path.join(pub, 'img', 'iconos', 'lucide.svg'), 'utf8'), /<symbol id="i-file-text" viewBox="0 0 24 24">/);
   assert.match(index, /id="modal-reporte-pdf"/);
   const iLogic = index.indexOf('js/reporte-pdf-logic.js');

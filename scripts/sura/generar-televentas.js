@@ -114,7 +114,7 @@ markup = una(markup, '<div class="brand"><div><h1>TELEVENTAS SURA</h1></div></di
 const ICONOS = { p1: 'upload', p9: 'target', p2: 'users', p5: 'phone', p7: 'chart-column', p3: 'trending-up', p10: 'file-spreadsheet' };
 markup = markup.replace(/<button class="tab( on)?" data-p="(p\d+)"><i>[^<]*<\/i>/g, (m, on, p) => {
   if (!ICONOS[p]) throw new Error('pestana sin icono ' + p);
-  return `<button class="tab${on || ''}" type="button" data-p="${p}"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-${ICONOS[p]}"></use></svg>`;
+  return `<button class="tab${on || ''}" type="button" data-p="${p}"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-${ICONOS[p]}"></use></svg>`;
 });
 if (/<i>/.test(markup.slice(0, markup.indexOf('</header>')))) throw new Error('quedo un emoji en las pestanas');
 markup = markup.trim();

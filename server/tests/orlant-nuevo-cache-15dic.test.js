@@ -368,7 +368,8 @@ const vuelta = () => new Promise((r) => setImmediate(r));
 const secciones = (html) => [...html.matchAll(/data-on-seccion="(\w+)"/g)].map((m) => m[1]).join(',');
 const DATOS_VACIOS = { campana: C, call: [], wpp: [] };
 const R_UA = '/dashboard/ultima-actualizacion?campana=ORLANT', R_STA = '/orlant/sta/hay', R_TOT = '/orlant/totales/hay', R_EQ = '/orlant/equidad/hay', R_DATOS = '/orlant/nuevo/datos';
-const NADA = { ina: false, ord: false, correo: false }; // Inasistencia, 3P y Gestión correo (22/12) sin datos: como antes
+// 23/12 (pedido del usuario): Inasistencia, 3P y Gestión correo salen con permiso aunque no tengan datos («Aún no hay base cargada»).
+const NADA = { ina: false, ord: false, correo: false };
 
 test('navegador: esqueleto al abrir y el menú completo apenas responde cada ruta, sin esperar los datos', async () => {
   const { host, menu, ua, pedidos, responder } = montar();
@@ -389,7 +390,7 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,sta,equidad');
   responder(R_TOT, { ina: false, ord: false, correo: true });
   await vuelta();
-  assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,sta,correo,equidad', 'Gestión correo, entre STA y Equidad');
+  assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,sta,ina,ord,correo,equidad', 'los tres módulos, entre STA y Equidad');
   responder(R_UA, { fechaColombia: '15/12/2026 07:05:00' });
   await vuelta();
   assert.match(ua.html, /Última actualización: 15\/12\/2026 07:05:00/);
@@ -400,7 +401,7 @@ test('navegador: esqueleto al abrir y el menú completo apenas responde cada rut
   await fin;
   assert.doesNotMatch(host.html, /on-esqueleto/, 'llegaron los datos: se va el esqueleto');
   assert.match(host.html, /Todavía no hay Flujo de llamadas de entrada de ORLANT\./);
-  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,sta,correo,equidad', 'el menú completo sigue');
+  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,sta,ina,ord,correo,equidad', 'el menú completo sigue');
 });
 
 test('navegador: los datos se pintan aunque STA y Equidad no hayan respondido; si fallan, el aviso con «Intentar de nuevo»', async () => {
@@ -448,19 +449,16 @@ test('navegador: las respuestas de una apertura anterior ya no pintan nada', asy
   await vuelta();
   responder(R_DATOS, DATOS_VACIOS, 1);
   await segunda;
-  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,equidad', 'la segunda sí');
+  assert.equal(secciones(host.html), 'inbound,servicio,outbound,agendas,calidad,sta,ina,ord,correo,equidad', 'la segunda sí');
 });
 
-test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (y el foco del menú no se pierde)', async () => {
+test('navegador: con STA abierto y sin permiso esta vez, vuelve a Tráfico inbound; sin base, lo dice (y el foco del menú no se pierde)', async () => {
   const { host, menu, responder } = montar();
   ONJ._on.seccion = 'sta';
   ONJ._on.sta.hay = true; // de la apertura anterior
   const fin = ONJ.onCargar();
   assert.match(host.html, /Cargando la base STA…/);
-  responder(R_STA, { hay: false });
-  await vuelta();
-  assert.equal(ONJ._on.seccion, 'sta', 'su sección también lleva Inasistencia y Ordenamiento 3P (22/12): espera a saber si tienen datos');
-  responder(R_TOT, NADA);
+  responder(R_STA, new Error('403'));
   await vuelta();
   assert.equal(ONJ._on.seccion, 'inbound');
   assert.match(host.html, /<div class="on-esqueleto">/, 'se vuelve a pintar el cuerpo con el esqueleto');
@@ -474,8 +472,27 @@ test('navegador: con STA abierto y sin STA esta vez, vuelve a Tráfico inbound (
   await vuelta();
   assert.equal(secciones(menu.html), 'inbound,servicio,outbound,agendas,calidad,equidad');
   assert.equal(enfocado, '[data-on-seccion="agendas"]');
+  responder(R_TOT, new Error('403'));
   responder(R_UA, null);
   responder(R_DATOS, DATOS_VACIOS);
+  await fin;
+});
+
+test('navegador: con la STA abierta y la base vacía, se queda y dice que aún no hay base (23/12)', async () => {
+  const { host, menu, responder } = montar();
+  ONJ._on.seccion = 'sta';
+  const fin = ONJ.onCargar();
+  assert.doesNotMatch(host.html, /Aún no hay base/, 'mientras no responde, no lo dice');
+  responder(R_STA, { hay: false });
+  await vuelta();
+  assert.equal(ONJ._on.seccion, 'sta');
+  assert.match(host.html, /role="status"><h3>Aún no hay base cargada<\/h3>/);
+  assert.doesNotMatch(host.html, /data-on-modulo/, 'sin el botón: no se sabe si gestiona');
+  responder(R_TOT, Object.assign({ gestor: true }, NADA));
+  await vuelta();
+  assert.match(host.html, /data-on-modulo="sta">Ir a STA<\/button>/);
+  assert.match(host.html, /data-on-seccion="ina"/);
+  responder(R_EQ, { hay: false }); responder(R_UA, null); responder(R_DATOS, DATOS_VACIOS);
   await fin;
 });
 

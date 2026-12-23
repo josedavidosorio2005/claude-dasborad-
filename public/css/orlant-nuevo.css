@@ -419,12 +419,31 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:768px){
   .on-totales :is(.on-campo select,.on-campo input,.on-limpiar,.on-seg button){height:44px;}
   .on-totales button.on-sta-cod{min-height:44px;}
-  .on-tot-barra button{height:44px;}
 }
 /* La misma barra en el ORLANT de siempre: la elegida conserva su texto claro también con el puntero encima. */
 .gd-sta-subs .gd-subtab-btn.on:is(:hover,:focus-visible){color:var(--c-on-brand);border-color:var(--c-brand);}
-@media (max-width:600px){.on-tot-barra button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:13px;}}
-@media (min-width:901px){.on-nav-larga .on-nav-btn{align-items:flex-start;line-height:1.3;white-space:normal;}}
+/* Los módulos en el tablero (23/12/2026): el botón para ir al módulo y el aviso sin base. */
+.on-modulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;margin-bottom:14px;}
+.on-modulo p{margin:0;font-size:13px;color:var(--c-text-2);}
+.on-sin-base h3{margin:0 0 6px;font-size:17px;color:var(--c-text);}
+.on-sin-base p{margin:0;}
+/* Lo de quien gestiona: el filtro de asesor y las gestiones de correo. */
+@media (min-width:701px){ /* 6 o 7 tarjetas de correo: ninguna queda sola en su fila */
+  .on-totales .on-kpis:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr));}
+  .on-totales .on-kpis:has(>:nth-child(7):last-child){grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+@media (min-width:1300px){.on-totales .on-kpis:has(>:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr));}.on-totales .on-kpis:has(>:nth-child(7):last-child){grid-template-columns:repeat(7,minmax(0,1fr));}}
+.on-filtros--tot.on-filtros--equipo{grid-template-columns:repeat(6,minmax(0,1fr)) auto;}
+@media (max-width:1400px){.on-filtros--tot.on-filtros--equipo{grid-template-columns:repeat(3,minmax(0,1fr));}.on-filtros--equipo>:last-child{grid-column:1 / -1;align-items:flex-start;}}
+@media (max-width:700px){.on-filtros--tot.on-filtros--equipo{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-totales .on-mpanel+.on-mpanel{margin-top:10px;}
+.on-tot-tabla{overflow-x:auto;}
+.on-tot-tabla:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
+.on-cor-ges td{border-top:1px solid var(--c-border);overflow-wrap:break-word;}
+@media (min-width:701px){.on-cor-ges{min-width:1000px;}.on-cor-ges td:last-child{width:28%;}}
+.on-tot-ges[aria-busy="true"]{opacity:.6;}
+@media (max-width:1024px){.on-modulo .on-btn{min-height:44px;}}
+@media (max-width:700px){.on-modulo{justify-content:flex-start;}.on-cor-ges tr{border-bottom:0;}.on-cor-ges tr+tr{margin-top:8px;padding-top:8px;border-top:1px dashed var(--c-border);}.on-cor-ges td,.on-cor-ges td:last-child{border:0;overflow-wrap:anywhere;}}
 .on-si-torta{display:flex;flex-direction:column;align-items:center;gap:12px;}
 .on-si-torta .on-sv{max-width:270px;}
 .on-si-partes{display:flex;flex-direction:column;gap:4px;width:100%;max-width:440px;}
@@ -597,7 +616,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:1200px){.on-ina-grid,.on-mot-grid,.on-agd-grid{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:900px){
   /* minmax(0,1fr): la columna se encoge con la pantalla y lo ancho (tablas, menú) se desplaza dentro de su recuadro. */
-  .on-layout{grid-template-columns:minmax(0,1fr);}
+  .on-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;} /* con poco contenido, el alto que sobra va abajo y no al menú */
   .on-nav{border-right:0;border-bottom:1px solid var(--c-border);}
   .on-nav ul{position:static;flex-direction:row;overflow-x:auto;padding:8px 12px;}
   /* 14/12: en 900 px o menos el menú va arriba, como siempre: sin botón de plegar y nunca plegado. */
@@ -619,10 +638,9 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   /* En el celular, márgenes más cortos: el espacio es para los datos. Las secciones van de a tres por fila, sin deslizar de lado
      (15/12: con seis en una sola fila los nombres se montaban unos sobre otros). */
   .on-nav ul,.on-layout.on-menu-plegado .on-nav ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px 8px;}
-  .on-nav-btn{height:100%;justify-content:flex-start;gap:5px;padding:6px 8px;font-size:12.5px;line-height:1.15;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;}
+  .on-nav-btn{height:100%;justify-content:flex-start;gap:4px;padding:6px 4px 6px 7px;font-size:12px;line-height:1.15;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;}
   .on-nav-btn>span:last-child{min-width:0;}
   .on-nav-ico{width:18px;font-size:15px;}
-  .on-nav-larga{grid-column:1 / -1;}
   .on-main{padding:12px 8px 28px;}
   .on-card,.on-ina-grid>.on-card{padding:16px 14px;}
   .on-card2{padding:14px 12px;}
@@ -639,6 +657,10 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:600px){
   .on-dlg.on-modal{width:calc(100% - 16px);padding:16px 14px 18px;}
   .on-mcards{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));}
+}
+@media (max-width:374px){ /* «Ordenamiento 3P» sin partirse */
+  .on-nav ul,.on-layout.on-menu-plegado .on-nav ul{gap:2px;padding:6px 4px;}
+  .on-nav-btn{padding:6px 2px 6px 6px;font-size:11.5px;}
 }
 @media (max-width:400px){
   .on-filtros--flujo .on-campo:has(>.on-dd){grid-column:1 / -1;}
