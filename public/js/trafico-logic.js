@@ -437,7 +437,7 @@ function traficoSegundosDesdeTextoOTexto(v) {
 // de adivinar por el valor. Sin `ws` (o con una version vieja de SheetJS
 // sin cellNF), el comportamiento es EXACTAMENTE igual al de antes.
 function traficoParseFilas(aoa, ws) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = traficoColIndexMap(aoa[0]);
   var faltantes = TRAFICO_COLUMNAS_OBLIGATORIAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -468,18 +468,18 @@ function traficoParseFilas(aoa, ws) {
     // MES/AÑO son redundantes con DATE y no alcanzan para reconstruir un
     // dia completo (no hay dia-del-mes en ellas) — si DATE no es valida, la
     // fila se descarta explicando por que, en vez de inventar un dia.
-    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE invalida o vacia (MES/AÑO no bastan para reconstruir el dia), se omitio.'); continue; }
-    if (!skillName) { avisos.push('Fila ' + filaNum + ' (' + fecha + '): SKILL_NAME vacio, se omitio.'); continue; }
-    if (traficoEsFilaTotal(skillName)) { avisos.push('Fila ' + filaNum + ' (' + fecha + '): SKILL_NAME "' + skillName + '" parece una fila TOTAL/resumen de la base, se omitio (nunca se suma como si fuera una linea real).'); continue; }
-    if (totalLlamadas === null || totalLlamadas < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): TOTAL LLAMADAS invalido, se omitio.'); continue; }
-    if (contestadas === null || contestadas < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): LLAMADAS CONTESTADAS invalido, se omitio.'); continue; }
-    if (contestadas > totalLlamadas) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): contestadas (' + contestadas + ') supera el total (' + totalLlamadas + '), se omitio.'); continue; }
+    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE inválida o vacía (MES/AÑO no bastan para reconstruir el día), se omitió.'); continue; }
+    if (!skillName) { avisos.push('Fila ' + filaNum + ' (' + fecha + '): SKILL_NAME vacío, se omitió.'); continue; }
+    if (traficoEsFilaTotal(skillName)) { avisos.push('Fila ' + filaNum + ' (' + fecha + '): SKILL_NAME "' + skillName + '" parece una fila TOTAL/resumen de la base, se omitió (nunca se suma como si fuera una línea real).'); continue; }
+    if (totalLlamadas === null || totalLlamadas < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): TOTAL LLAMADAS inválido, se omitió.'); continue; }
+    if (contestadas === null || contestadas < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): LLAMADAS CONTESTADAS inválido, se omitió.'); continue; }
+    if (contestadas > totalLlamadas) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + skillName + '): contestadas (' + contestadas + ') supera el total (' + totalLlamadas + '), se omitió.'); continue; }
     // Fase 86 (tema 2, hallazgo real Fase 85): una fecha mal digitada (ej.
     // "2030" en vez de "2026") corre la ventana por defecto del panel a un
     // mes casi vacio -- se rechaza, nunca "posterior a hoy" (un dia
     // cualquiera del mes en curso es valido).
-    if (_traficoFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ' (' + skillName + '): DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
-    if (_traficoFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) { avisos.push('Fila ' + filaNum + ' (' + skillName + '): DATE ' + fecha + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).'); }
+    if (_traficoFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ' (' + skillName + '): DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
+    if (_traficoFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) { avisos.push('Fila ' + filaNum + ' (' + skillName + '): DATE ' + fecha + ' es anterior a 2020, revisa si está bien digitada (no se omitió).'); }
 
     var fila = {
       fecha: fecha,
@@ -514,7 +514,7 @@ function traficoParseFilas(aoa, ws) {
   }
 
 
-  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos validas.' };
+  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos válidas.' };
   return {
     filas: filas,
     avisos: avisos,
@@ -884,11 +884,11 @@ function traficoValidarNuevoMapeo(input) {
   var skillName = String((input && input.skillName) == null ? '' : input.skillName).trim();
   if (!skillName) return { error: 'Escribe el SKILL_NAME real de Wolkvox.' };
   var campana = (input && input.campana) || '';
-  if (!campana) return { error: 'Selecciona la campana a la que pertenece este skill.' };
+  if (!campana) return { error: 'Selecciona la campaña a la que pertenece este skill.' };
   var sedesDisponibles = (input && input.sedesDisponibles) || [];
   var sede = (input && input.sede) || '';
   if (sedesDisponibles.length && !sede) {
-    return { error: 'Esta campana tiene mas de una sede: elige cual sede corresponde a este skill.' };
+    return { error: 'Esta campaña tiene más de una sede: elige cuál sede corresponde a este skill.' };
   }
   var mapeosExistentes = (input && input.mapeosExistentes) || [];
   if (mapeosExistentes.some(function (m) { return m.skillName === skillName && m.campana === campana; })) {

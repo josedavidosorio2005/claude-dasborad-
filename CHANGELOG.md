@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.409.1 — 23/12/2026
+
+- **Textos con sus tildes:** los avisos, botones, tablas y mensajes de error que salían sin tilde o sin ñ ahora están bien escritos («Usuario o contraseña incorrectos», «Tu sesión
+  expiró», «El archivo está vacío», «Clasificación», «Crítico»). Solo cambia el texto en pantalla.
+- **No cambian** las plantillas ni los archivos de Excel, los nombres de sus columnas, ninguna cifra, regla ni permiso.
+
 ## 1.409.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 4b, la última: Errores, Gestión líneas internas y lo común):** sigue siendo **solo para el administrador**, y el tablero de siempre no

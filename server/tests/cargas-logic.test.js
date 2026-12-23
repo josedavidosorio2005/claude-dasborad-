@@ -62,7 +62,7 @@ test('cargasDetectarFormulaSinValor: detecta la primera formula sin calcular en 
   assert.equal(r.celda, 'B2'); // "Base asignada" es la primera fila con formula
   assert.equal(r.etiqueta, 'Base asignada');
   assert.match(r.formula, /COUNTA/);
-  assert.match(r.mensaje, /formula de Excel/i);
+  assert.match(r.mensaje, /f[oó]rmula de Excel/i);
   assert.match(r.mensaje, /Base asignada/);
 });
 
@@ -220,7 +220,7 @@ test('cargasParseFilaUnica: archivo VIEJO con las filas autoTrafico llenas -- se
   assert.equal(res.filas[0].nivel_atencion_3p, undefined);
   assert.equal(res.avisos.length, 2);
   assert.match(res.avisos[0], /Llamadas 3P/);
-  assert.match(res.avisos[0], /se toma automaticamente de Trafico/);
+  assert.match(res.avisos[0], /se toma automáticamente de Tráfico/);
   assert.match(res.avisos[1], /Nivel Atencion 3P/);
 });
 
@@ -300,7 +300,7 @@ test('cargasProcesarHoja + archivo consolidado real: la hoja valida se procesa, 
     (aoa) => cmParseRows(aoa, ITEMS_TEST)
   );
   assert.equal(rMon.vacia, undefined);
-  assert.match(rMon.error, /formula de Excel/i);
+  assert.match(rMon.error, /fórmula de Excel/i);
 
   // La hoja mala NO afecto el resultado de las otras dos: siguen siendo
   // exactamente lo que eran antes de procesar 'Monitoreos'.
@@ -319,7 +319,7 @@ test('cargasProcesarHoja: hoja realmente AUSENTE del archivo (ninguna pestana co
     ['INSTRUCCIONES', 'resumen', 'Diaro', 'tipificacion', 'asesores', 'DATA']
   );
   assert.equal(r.vacia, undefined);
-  assert.match(r.error, /No se encontro la hoja "diario"/);
+  assert.match(r.error, /No se encontró la hoja "diario"/);
   assert.match(r.error, /no la borres ni la renombres/i);
   assert.match(r.error, /INSTRUCCIONES, resumen, Diaro, tipificacion, asesores, DATA/);
 });
@@ -344,7 +344,7 @@ test('cargasProcesarHoja: hoja ausente sin ninguna otra hoja en el archivo -- el
     () => { throw new Error('no deberia llamarse el parser'); },
     []
   );
-  assert.match(r.error, /No se encontro la hoja "DATA"/);
+  assert.match(r.error, /No se encontró la hoja "DATA"/);
   assert.match(r.error, /\(el archivo no tiene ninguna hoja\)/);
 });
 

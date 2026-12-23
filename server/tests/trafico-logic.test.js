@@ -234,9 +234,9 @@ test('filas invalidas se descartan con un aviso explicando por que (fecha vacia,
   assert.ok(!res.error, res.error);
   assert.equal(res.filas.length, 1);
   assert.equal(res.avisos.length, 3);
-  assert.match(res.avisos[0], /DATE invalida/);
+  assert.match(res.avisos[0], /DATE inválida/);
   assert.match(res.avisos[1], /supera el total/);
-  assert.match(res.avisos[2], /SKILL_NAME vacio/);
+  assert.match(res.avisos[2], /SKILL_NAME vacío/);
 });
 
 // Fase 86 (tema 2, hallazgo real Fase 85: una fila suelta con fecha
@@ -458,7 +458,7 @@ test('traficoValidarNuevoMapeo: SKILL_NAME vacio (o solo espacios) se rechaza co
 
 test('traficoValidarNuevoMapeo: sin campana seleccionada se rechaza con mensaje claro', () => {
   const r = traficoValidarNuevoMapeo({ skillName: 'CALL_INBOUND_AURORA', campana: '' });
-  assert.match(r.error, /Selecciona la campana/);
+  assert.match(r.error, /Selecciona la campaña/);
 });
 
 test('traficoValidarNuevoMapeo: campana multi-sede sin sede elegida se rechaza', () => {
@@ -466,7 +466,7 @@ test('traficoValidarNuevoMapeo: campana multi-sede sin sede elegida se rechaza',
     skillName: 'CALL_HLM', campana: 'HOSPITAL LA MARIA', sede: '',
     sedesDisponibles: [{ valor: 'CASTILLA' }, { valor: 'SEDE33' }],
   });
-  assert.match(r.error, /mas de una sede/);
+  assert.match(r.error, /más de una sede/);
 });
 
 test('traficoValidarNuevoMapeo: SKILL_NAME que ya existe para ESE cliente se rechaza; en otro cliente es valido (Fase 163)', () => {

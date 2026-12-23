@@ -121,7 +121,7 @@ function citasAtendidasParseFilas(aoa, ahora, ws) {
     var agendas = _caNumeroEntero(row[map.agendas]);
     var atendidas = _caNumeroEntero(row[map.atendidas]);
     if (agendas === null || atendidas === null) {
-      avisos.push('Fila ' + (r + 1) + ' (' + mes + '): AGENDAS/ATENDIDAS invalido, se omite.');
+      avisos.push('Fila ' + (r + 1) + ' (' + mes + '): AGENDAS/ATENDIDAS inválido, se omite.');
       continue;
     }
 

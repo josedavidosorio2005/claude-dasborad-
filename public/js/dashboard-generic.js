@@ -387,7 +387,7 @@ function _gdRenderFiltroBar(p, i, tipo){
     var estadoS = _gdSerieFiltro[key] || {};
     var actual = gdSerieSeleccionada(p.series, estadoS.label);
     host.innerHTML = '<div class="gd-panel-filtro">' +
-      '<div><label for="gd-serief-'+i+'">Linea</label><select id="gd-serief-'+i+'">' +
+      '<div><label for="gd-serief-'+i+'">Línea</label><select id="gd-serief-'+i+'">' +
         p.series.map(function(s){ return '<option value="'+esc(s.label)+'"'+(actual && actual.label===s.label?' selected':'')+'>'+esc(s.label)+'</option>'; }).join('') +
       '</select></div>' +
       '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
@@ -401,7 +401,7 @@ function _gdRenderFiltroBar(p, i, tipo){
     var disponiblesU = gdValoresDistintos(base.filas, base.campo);
     var actualU = gdValorFiltroUnico(disponiblesU, (_gdUnicoFiltro[key]||{}).valor);
     host.innerHTML = '<div class="gd-panel-filtro">' +
-      '<div><label for="gd-unicof-'+i+'">Linea</label><select id="gd-unicof-'+i+'">' +
+      '<div><label for="gd-unicof-'+i+'">Línea</label><select id="gd-unicof-'+i+'">' +
         disponiblesU.map(function(v){ return '<option value="'+esc(v)+'"'+(v===actualU?' selected':'')+'>'+esc(v)+'</option>'; }).join('') +
       '</select></div>' +
       '<button class="btn-sm" data-onclick="_gdAplicarFiltroPanel('+i+')">Aplicar</button>' +
@@ -2599,7 +2599,7 @@ function _gdRenderCalidad(p, i){
   // de diseño de ESTE grafico puntual, no el motor de umbrales de
   // semaforo-logic.js (no hay umbral configurable de por medio aqui).
   _gdChart('gd-c'+i, { type:'doughnut',
-    data:{ labels:['Sobresaliente','No Critico','Critico'], datasets:[{ data:[r.sobresaliente,r.noCritico,r.critico], backgroundColor:[
+    data:{ labels:['Sobresaliente','No Crítico','Crítico'], datasets:[{ data:[r.sobresaliente,r.noCritico,r.critico], backgroundColor:[
       (typeof CG!=='undefined'?CG:'#27ae60'), (typeof CO!=='undefined'?CO:'#e67e22'), (typeof CR!=='undefined'?CR:'#e74c3c') ] }] },
     options: loDatalabelsAuto(loPie()) });
 }
@@ -2933,7 +2933,7 @@ async function _gdExportarInasistencia(p, i){
 
   if(vista === 'porespecialidad'){
     var mesesEspExp = estado.meses || []; // Fase 207: los de MESES con datos
-    if(!mesesEspExp.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia todavia.' }];
+    if(!mesesEspExp.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia todavía.' }];
     var paramsEsp = new URLSearchParams();
     paramsEsp.set('campana', campana);
     paramsEsp.set('meses', mesesEspExp.join(','));
@@ -2957,7 +2957,7 @@ async function _gdExportarInasistencia(p, i){
   var datosPorMes = [];
   try{ datosPorMes = await apiRequest('GET', '/calidad/inasistencia/mensual?'+paramsMes.toString()) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   var agregado = inasistenciaAgregarPorMes(datosPorMes);
-  if(!agregado.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia todavia.' }];
+  if(!agregado.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin datos de Inasistencia todavía.' }];
   // Fase 109: "Exportar trae los mismos valores de la tabla" -- la tabla de
   // datos debajo de la grafica de linea trae Mes/% de inasistencia/Total de
   // citas (ver _inasistenciaTablaHtml, inasistencia.js), mismas 3 columnas
@@ -3107,7 +3107,7 @@ async function _gdDatosPanelesTab(){
     }
     // Fase 85: tipo de panel no reconocido -- un aviso claro, nunca se
     // rompe ni se ignora en silencio (ver GD_EXPORT_TIPOS_SOPORTADOS).
-    out.push({ titulo: p.titulo || p.tipo || ('panel ' + i), tipo: 'aviso', filas: [], mensaje: 'Este panel (tipo "' + (p.tipo || '?') + '") todavia no tiene soporte de exportacion.' });
+    out.push({ titulo: p.titulo || p.tipo || ('panel ' + i), tipo: 'aviso', filas: [], mensaje: 'Este panel (tipo "' + (p.tipo || '?') + '") todavía no tiene soporte de exportación.' });
   }
   return out;
 }

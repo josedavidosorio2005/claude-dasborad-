@@ -58,8 +58,8 @@ async function submitCambiarPasswordPropia() {
   var actual = document.getElementById('cop-actual').value;
   var nueva = document.getElementById('cop-nueva').value;
   var confirmar = document.getElementById('cop-confirmar').value;
-  if (!actual || !nueva) { showToast('Completa la contrasena actual y la nueva'); return; }
-  if (nueva.length < PASSWORD_MIN) { showToast('La nueva contrasena debe tener al menos ' + PASSWORD_MIN + ' caracteres'); return; }
+  if (!actual || !nueva) { showToast('Completa la contraseña actual y la nueva'); return; }
+  if (nueva.length < PASSWORD_MIN) { showToast('La nueva contraseña debe tener al menos ' + PASSWORD_MIN + ' caracteres'); return; }
   if (contrasenaMuyLarga(nueva)) { showToast(contrasenaMuyLarga(nueva), 'error'); return; }
   if (nueva !== confirmar) { showToast('Las contrasenas nuevas no coinciden'); return; }
 
@@ -77,7 +77,7 @@ async function submitCambiarPasswordPropia() {
     _copAlTerminar = null;
     _copModoObligatorio(false);
     closeModal('modal-change-own-password');
-    showToast('Contrasena actualizada');
+    showToast('Contraseña actualizada');
     if (continuar) await continuar();
   } catch (e) {
     showToast(e.message, 'error');

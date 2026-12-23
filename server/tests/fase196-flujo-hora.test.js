@@ -41,7 +41,7 @@ test('lector: DATE AAAAMMDD, HOUR, totales del archivo; columnas obligatorias', 
   assert.match(L.flujoHoraParseFilas([['DATE', 'SKILL_NAME', 'INBOUND_CALLS']]).error, /Faltan columnas obligatorias: HOUR, ANSWER_CALLS, ABANDON_CALLS\./);
   const dup = L.flujoHoraParseFilas([H, fila(20250303, 'SKILL SAC', 8, 9, 8, 1), fila(20250303, 'SKILL SAC', 8, 9, 8, 1)]);
   assert.equal(dup.filas.length, 1, 'la misma fila dos veces no se suma dos veces');
-  assert.ok(dup.avisos.some((a) => /ya venia en el archivo/.test(a)));
+  assert.ok(dup.avisos.some((a) => /ya venía en el archivo/.test(a)));
 });
 
 test('matriz: filas = horas, columnas = los 31 dias de marzo, totales por fila, columna y general', () => {

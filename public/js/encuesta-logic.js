@@ -205,7 +205,7 @@ function encuestaResumenTexto(conteos) {
 // Devuelve { error } si falta una columna obligatoria. Si no:
 // { filas, avisos, conteos, dias, desde, hasta }.
 function encuestaParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var h = encuestaBuscarEncabezado(aoa, 20);
   if (h === -1) {
     var mapPrimera = encuestaColIndexMap(aoa[0]);
@@ -221,8 +221,8 @@ function encuestaParseFilas(aoa) {
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
     var filaNum = i + 1;
     var fecha = encuestaParseFecha(row[map.fecha]);
-    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE invalida o vacia, se omitio.'); continue; }
-    if (_encuestaFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
+    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE inválida o vacía, se omitió.'); continue; }
+    if (_encuestaFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
     var resp = {};
     ENCUESTA_PREGUNTAS.forEach(function (p) {
       var r = encuestaParseRespuesta(row[map[p.key]], p);
@@ -232,7 +232,7 @@ function encuestaParseFilas(aoa) {
     });
     var comentario = map.comentario === undefined || _encuestaSinRespuesta(row[map.comentario]) ? '' : _encuestaNorm(row[map.comentario]);
     if (comentario.length > ENCUESTA_COMENTARIO_MAX) {
-      avisos.push('Fila ' + filaNum + ': comentario de mas de ' + ENCUESTA_COMENTARIO_MAX + ' caracteres, se recorto.');
+      avisos.push('Fila ' + filaNum + ': comentario de más de ' + ENCUESTA_COMENTARIO_MAX + ' caracteres, se recortó.');
       comentario = comentario.slice(0, ENCUESTA_COMENTARIO_MAX);
     }
     var agente = _encuestaNorm(row[map.agente]).slice(0, 200);

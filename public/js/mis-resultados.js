@@ -30,7 +30,7 @@ function mrMostrarSinDatosOCanvas(canvasId, hayDatos, etiqueta){
   } else {
     if(_mrc[canvasId]){ try{_mrc[canvasId].destroy();}catch(e){} delete _mrc[canvasId]; }
     wrap.setAttribute('data-mr-wrap-de', canvasId);
-    wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--c-text-muted);font-size:var(--fs-small);text-align:center;padding:0 16px">Sin datos de '+esc(etiqueta)+' todavia.</div>';
+    wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--c-text-muted);font-size:var(--fs-small);text-align:center;padding:0 16px">Sin datos de '+esc(etiqueta)+' todavía.</div>';
   }
 }
 // Los monitoreos del asesor logueado — MIGRADO A SERVIDOR: GET /api/monitoreos/mios
@@ -124,8 +124,8 @@ async function renderMisResultados(){
   document.getElementById('mr-kpis').innerHTML =
     '<div class="aurora-kpi"><div class="kv">'+total+'</div><div class="kl">Monitoreos Realizados'+(_mrMesFiltro?' ('+_mrMesFiltro+')':'')+'</div></div>'+
     '<div class="aurora-kpi '+promClsMr+'"><div class="kv">'+((typeof semaforoBadgeHtml === 'function')?semaforoBadgeHtml(promColorMr):'')+(total?promedio:'—')+'</div><div class="kl">Puntaje Promedio</div></div>'+
-    '<div class="aurora-kpi '+promClsMr+'"><div class="kv" style="font-size:1rem">'+calEstadoHtml(clasifGeneral)+'</div><div class="kl">Clasificacion General</div></div>'+
-    '<div class="aurora-kpi kpi-red"><div class="kv">'+fallosTotal+'</div><div class="kl">Total Fallos Criticos</div></div>';
+    '<div class="aurora-kpi '+promClsMr+'"><div class="kv" style="font-size:1rem">'+calEstadoHtml(clasifGeneral)+'</div><div class="kl">Clasificación General</div></div>'+
+    '<div class="aurora-kpi kpi-red"><div class="kv">'+fallosTotal+'</div><div class="kl">Total Fallos Críticos</div></div>';
 
   // Fase 136 (PR 7, F09 de la auditoria de la Fase 135): sin monitoreos,
   // un doughnut de 3 valores en 0 no dibuja ningun sector -- quedaba un
@@ -133,9 +133,9 @@ async function renderMisResultados(){
   // (que SI avisa "Sin datos..." en ese caso, ver dashboard-generic.js
   // _gdAvisoSinDatosMesHtml). Mismo texto/patron, aplicado aqui porque
   // esta vista (portal Asesor) no pasa por ese motor de paneles.
-  mrMostrarSinDatosOCanvas('mr-ch-clasif', total > 0, 'Distribucion de Clasificacion');
+  mrMostrarSinDatosOCanvas('mr-ch-clasif', total > 0, 'Distribución de Clasificación');
   if (total > 0) {
-    mrmk('mr-ch-clasif',{type:'doughnut',data:{labels:['Sobresaliente','No Critico','Critico'],datasets:[{data:[sobresaliente,noCritico,critico],backgroundColor:[CG,CO,CR]}]},options:loDatalabelsAuto(loPie())});
+    mrmk('mr-ch-clasif',{type:'doughnut',data:{labels:['Sobresaliente','No Crítico','Crítico'],datasets:[{data:[sobresaliente,noCritico,critico],backgroundColor:[CG,CO,CR]}]},options:loDatalabelsAuto(loPie())});
   }
 
   var labels = arr.map(function(m,i){ return m.fecha || ('#'+(i+1)); });
@@ -146,9 +146,9 @@ async function renderMisResultados(){
 
   var rows = arr.slice().reverse();
   _misMonitoreosList = rows;
-  var html = '<tr><th>Fecha</th><th>Campana</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th><th></th></tr>';
+  var html = '<tr><th>Fecha</th><th>Campaña</th><th>Evaluador</th><th>Puntaje</th><th>Clasificación</th><th>Nivel Crítico</th><th></th></tr>';
   if(rows.length===0){
-    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">'+(_mrMesFiltro?'No tienes monitoreos en '+_mrMesFiltro:'Aun no tienes monitoreos de calidad registrados')+'</td></tr>';
+    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">'+(_mrMesFiltro?'No tienes monitoreos en '+_mrMesFiltro:'Aún no tienes monitoreos de calidad registrados')+'</td></tr>';
   } else {
     rows.forEach(function(m,i){
       // Pedido de Edwin (23/11/2026): «Sin ver» en rojo hasta que la abra con «Ver detalle».
@@ -194,7 +194,7 @@ function mrKpisDescuentoHtml(md, promCls, promColor, clasif){
   var v = function(x){ return x===null||x===undefined ? '—' : x; };
   return '<div class="aurora-kpi"><div class="kv">'+md.monitoreos+'</div><div class="kl">Monitoreos Realizados'+(_mrMesFiltro?' ('+_mrMesFiltro+')':'')+'</div></div>'+
     '<div class="aurora-kpi '+promCls+'"><div class="kv">'+((typeof semaforoBadgeHtml === 'function')?semaforoBadgeHtml(promColor):'')+(md.monitoreos?md.promedio:'—')+'</div><div class="kl">Puntaje Promedio</div></div>'+
-    '<div class="aurora-kpi '+promCls+'"><div class="kv" style="font-size:1rem">'+calEstadoHtml(clasif)+'</div><div class="kl">Clasificacion General</div></div>'+
+    '<div class="aurora-kpi '+promCls+'"><div class="kv" style="font-size:1rem">'+calEstadoHtml(clasif)+'</div><div class="kl">Clasificación General</div></div>'+
     '<div class="aurora-kpi kpi-red"><div class="kv">'+md.enCero+'</div><div class="kl">Calificaciones en 0 %</div></div>'+
     '<div class="aurora-kpi"><div class="kv">'+v(md.mejor)+'</div><div class="kl">Mejor calificación</div></div>'+
     '<div class="aurora-kpi"><div class="kv">'+v(md.peor)+'</div><div class="kl">Peor calificación</div></div>';

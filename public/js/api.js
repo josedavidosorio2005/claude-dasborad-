@@ -16,7 +16,7 @@ var PASSWORD_MIN = 8; // politica minima de contrasena (debe coincidir con el se
 var PASSWORD_MAX_BYTES = 72;
 function contrasenaMuyLarga(p) {
   if (new TextEncoder().encode(String(p)).length <= PASSWORD_MAX_BYTES) return '';
-  return 'La contrasena es demasiado larga: maximo ' + PASSWORD_MAX_BYTES + ' bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o mas)';
+  return 'La contraseña es demasiado larga: máximo ' + PASSWORD_MAX_BYTES + ' bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o más)';
 }
 
 function apiHeaders(json){
@@ -29,11 +29,11 @@ function apiHeaders(json){
 // Traduce fallos técnicos a un mensaje que el usuario entienda.
 // Si el servidor ya envió un texto claro en data.error, ese tiene prioridad.
 function friendlyHttpError(status){
-  if (status === 401) return 'Tu sesion expiro. Vuelve a iniciar sesion.';
-  if (status === 403) return 'No tienes permiso para realizar esta accion.';
-  if (status === 404) return 'No se encontro el recurso solicitado.';
+  if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+  if (status === 403) return 'No tienes permiso para realizar esta acción.';
+  if (status === 404) return 'No se encontró el recurso solicitado.';
   if (status === 409) return 'El dato ya existe o esta en uso.';
-  if (status === 429) return 'Demasiados intentos seguidos. Espera un momento e intentalo de nuevo.';
+  if (status === 429) return 'Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.';
   if (status >= 500) return 'El servidor tuvo un problema. Intentalo de nuevo en unos minutos.';
   return 'Error ' + status;
 }
@@ -51,7 +51,7 @@ async function apiRequest(method, path, body){
       });
     } catch(e){
       // fetch solo rechaza por fallo de red / CORS / servidor caído
-      throw new Error('No se pudo conectar con el servidor. Revisa tu conexion e intentalo de nuevo.');
+      throw new Error('No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.');
     }
     data = null;
     try { data = await res.json(); } catch(e){}

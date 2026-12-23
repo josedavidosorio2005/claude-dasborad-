@@ -185,7 +185,7 @@ function inasistenciaParseFechaCita(v) {
 // sin id de cita, 2 citas con la misma sede/especialidad/fecha/entidad/
 // estado son 2 citas reales, no un error de carga.
 function inasistenciaParseFilas(aoa, ahora) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = inasistenciaColIndexMap(aoa[0]);
   var faltantes = INASISTENCIA_COLUMNAS_OBLIGATORIAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -219,20 +219,20 @@ function inasistenciaParseFilas(aoa, ahora) {
     if (!especialidadCruda) especialidadSinDato++;
 
     if (!fecha) {
-      avisos.push('Fila ' + filaNum + ': FECHA_CITA invalida o vacia, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_CITA inválida o vacía, se omitió.');
       continue;
     }
     if (_inasistenciaFechaLimites.fechaLimitesEsFutura(fecha, ahora)) {
-      avisos.push('Fila ' + filaNum + ': FECHA_CITA ' + fecha + ' esta en el futuro, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_CITA ' + fecha + ' está en el futuro, se omitió.');
       continue;
     }
     if (_inasistenciaFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) {
-      avisos.push('Fila ' + filaNum + ': FECHA_CITA ' + fecha + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).');
+      avisos.push('Fila ' + filaNum + ': FECHA_CITA ' + fecha + ' es anterior a 2020, revisa si está bien digitada (no se omitió).');
     }
     var campo = INASISTENCIA_CITEST_CAMPO[citestCrudo];
     if (!campo) {
       citestDesconocidos++;
-      avisos.push('Fila ' + filaNum + ': CITEST "' + citestCrudo + '" no reconocido (debe ser C/I/P/T), se omitio.');
+      avisos.push('Fila ' + filaNum + ': CITEST "' + citestCrudo + '" no reconocido (debe ser C/I/P/T), se omitió.');
       continue;
     }
 
@@ -246,7 +246,7 @@ function inasistenciaParseFilas(aoa, ahora) {
         'revisa si este es realmente el archivo de Inasistencia. La carga se cancelo, no se guardo nada.',
     };
   }
-  if (!crudas.length) return { error: 'Ninguna fila valida (revisa los avisos anteriores).', avisos: avisos };
+  if (!crudas.length) return { error: 'Ninguna fila válida (revisa los avisos anteriores).', avisos: avisos };
 
   // Privacidad (Fase 78, agendasAplicarPrivacidadEntidad TAL CUAL, nunca
   // duplicada): la frecuencia se cuenta sobre TODAS las filas crudas de

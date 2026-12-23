@@ -51,12 +51,12 @@ const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 72;
 
 const passwordSchema = z
-  .string(reqStr('La contrasena es obligatoria', 'La contrasena debe ser texto'))
-  .min(PASSWORD_MIN, `La contrasena debe tener al menos ${PASSWORD_MIN} caracteres`)
-  .max(PASSWORD_MAX, `La contrasena no puede superar ${PASSWORD_MAX} caracteres`)
+  .string(reqStr('La contraseña es obligatoria', 'La contraseña debe ser texto'))
+  .min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
+  .max(PASSWORD_MAX, `La contraseña no puede superar ${PASSWORD_MAX} caracteres`)
   // Con tildes, ñ o emojis, 72 caracteres pueden ser mas de 72 bytes.
   .refine((s) => Buffer.byteLength(s, 'utf8') <= PASSWORD_MAX, {
-    message: `La contrasena es demasiado larga: maximo ${PASSWORD_MAX} bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o mas)`,
+    message: `La contraseña es demasiado larga: máximo ${PASSWORD_MAX} bytes (las letras con tilde, la ñ y los emojis cuentan como 2 o más)`,
   });
 
 const userSchema = z
@@ -145,7 +145,7 @@ const changePasswordBody = z.object({
 // al nombre de usuario" se aplica en el handler (routes/auth.js), porque
 // necesita el usuario de la sesion, no solo el body.
 const changeOwnPasswordBody = z.object({
-  currentPassword: z.string(reqStr('La contrasena actual es obligatoria')).min(1, 'La contrasena actual es obligatoria'),
+  currentPassword: z.string(reqStr('La contraseña actual es obligatoria')).min(1, 'La contraseña actual es obligatoria'),
   newPassword: passwordSchema,
 });
 

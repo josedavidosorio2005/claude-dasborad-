@@ -246,7 +246,7 @@ function createApp() {
     if (!identidadParaLimiteDeTasa(req)) {
       // Mismos mensajes que requireActor (con token vencido o sin token).
       const conToken = String(req.headers.authorization || '').startsWith('Bearer ');
-      return responderSinLeerCuerpo(req, res, 401, { error: conToken ? 'Sesion invalida o expirada' : 'No autenticado' });
+      return responderSinLeerCuerpo(req, res, 401, { error: conToken ? 'Sesión inválida o expirada' : 'No autenticado' });
     }
     // Fase 157: ademas de la firma, una sesion vigente (no cerrada, sin
     // cambio de clave despues, usuario que existe y activo), como requireActor.

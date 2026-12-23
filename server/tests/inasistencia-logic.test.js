@@ -119,8 +119,8 @@ test('inasistenciaParseFilas: falta una columna obligatoria -> error explicito, 
 });
 
 test('inasistenciaParseFilas: hoja vacia -> error explicito', () => {
-  assert.match(inasistenciaParseFilas([]).error, /vacio/);
-  assert.match(inasistenciaParseFilas(null).error, /vacio/);
+  assert.match(inasistenciaParseFilas([]).error, /vacío/);
+  assert.match(inasistenciaParseFilas(null).error, /vacío/);
 });
 
 test('inasistenciaParseFilas: filas vacias se ignoran (no generan aviso ni error)', () => {
@@ -142,7 +142,7 @@ test('inasistenciaParseFilas: fecha invalida -> fila omitida con aviso', () => {
   const aoa = [header(), ['SEDE 1', 'AUDIFONOS', 'no es fecha', 'EPS UNO', 'T']];
   const res = inasistenciaParseFilas(aoa, AHORA);
   assert.equal(res.filas, undefined);
-  assert.ok(res.avisos.some((a) => /invalida/.test(a)));
+  assert.ok(res.avisos.some((a) => /inválida/.test(a)));
 });
 
 test('inasistenciaParseFilas: fecha futura se rechaza (defensa igual a Agendas/Tipificacion) -- la fila se omite con aviso', () => {

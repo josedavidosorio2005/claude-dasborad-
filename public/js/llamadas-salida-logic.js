@@ -105,7 +105,7 @@ function _llamadasSalidaListaFilas(nums) {
 // Devuelve { error } si falta una columna obligatoria (nunca filas parciales
 // en ese caso). Si no: { filas, avisos, sinAsesor, telefonosEnAmbosTipos }.
 function llamadasSalidaParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = llamadasSalidaColIndexMap(aoa[0]);
   var faltantes = LLAMADAS_SALIDA_COLUMNAS.filter(function (c) { return c.obligatoria && map[c.key] === undefined; });
   if (faltantes.length) {
@@ -141,7 +141,7 @@ function llamadasSalidaParseFilas(aoa) {
   }
 
   if (omitidas.tipo.length) avisos.push(omitidas.tipo.length + ' fila(s) con un TIPO que no es "Conectada" ni "No conectada", se omitieron (filas ' + _llamadasSalidaListaFilas(omitidas.tipo) + ').');
-  if (omitidas.fecha.length) avisos.push(omitidas.fecha.length + ' fila(s) con DATE invalida o vacia, se omitieron (filas ' + _llamadasSalidaListaFilas(omitidas.fecha) + ').');
+  if (omitidas.fecha.length) avisos.push(omitidas.fecha.length + ' fila(s) con DATE inválida o vacía, se omitieron (filas ' + _llamadasSalidaListaFilas(omitidas.fecha) + ').');
   if (omitidas.futura.length) avisos.push(omitidas.futura.length + ' fila(s) con DATE en el futuro, se omitieron (filas ' + _llamadasSalidaListaFilas(omitidas.futura) + ').');
   if (sinAsesor.length) avisos.push(sinAsesor.length + ' fila(s) sin AGENT_NAME: se cargan como "' + LLAMADAS_SALIDA_SIN_ASESOR + '" (filas ' + _llamadasSalidaListaFilas(sinAsesor) + ').');
   var telefonosEnAmbosTipos = Object.keys(tiposPorDiaTel).filter(function (k) {
@@ -185,7 +185,7 @@ function llamadasNoConectadasColIndexMap(headerRow) {
 // { error } si falta una columna obligatoria; si no, { filas, avisos,
 // noConectadas, columnasUsadas, porMes }.
 function llamadasNoConectadasParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = llamadasNoConectadasColIndexMap(aoa[0]);
   var faltantes = LLAMADAS_NO_CONECTADAS_COLUMNAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -200,15 +200,15 @@ function llamadasNoConectadasParseFilas(aoa) {
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
     var filaNum = i + 1;
     var fecha = _llamadasSalidaUnicas.llamadasUnicasParseFecha(row[map.fecha]);
-    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE invalida o vacia, se omitio.'); continue; }
-    if (_llamadasSalidaFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
+    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE inválida o vacía, se omitió.'); continue; }
+    if (_llamadasSalidaFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
     var agente = llamadasSalidaNormTexto(row[map.agente]);
     if (!agente) { agente = LLAMADAS_SALIDA_SIN_ASESOR; sinAsesor++; }
     filas.push([fecha, agente.slice(0, 200), llamadasSalidaNormTexto(row[map.resultado]).toUpperCase().replace(/\s+/g, '').slice(0, 40) || null, llamadasNoConectadasTimbre(row[map.ringTime])]);
     porMes[fecha.slice(0, 7)] = (porMes[fecha.slice(0, 7)] || 0) + 1;
   }
   if (sinAsesor) avisos.push(sinAsesor + ' fila(s) sin AGENT_NAME: se cargan como "' + LLAMADAS_SALIDA_SIN_ASESOR + '".');
-  if (!filas.length) return { error: 'Ninguna llamada no conectada valida en el archivo.', avisos: avisos };
+  if (!filas.length) return { error: 'Ninguna llamada no conectada válida en el archivo.', avisos: avisos };
   return {
     filas: filas, avisos: avisos, noConectadas: filas.length, porMes: porMes,
     columnasUsadas: LLAMADAS_NO_CONECTADAS_COLUMNAS.map(function (c) { return c.label; }),

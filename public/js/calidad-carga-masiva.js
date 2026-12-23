@@ -40,7 +40,7 @@ function cmElegirPlantilla(v){
 function descargarPlantillaMonitoreos(){
   if(typeof XLSX==='undefined'){ showToast('No se pudo cargar el generador de Excel.'); return; }
   var items = cmItems(); // Fase CM1: la elegida (o la principal si hay una sola)
-  if(!items.length){ showToast('Esta campana no tiene plantilla de calificacion.'); return; }
+  if(!items.length){ showToast('Esta campaña no tiene plantilla de calificación.'); return; }
 
   // Fase 117: item.label viene del diccionario de criterios de Calidad,
   // texto libre configurado desde Gestion de Usuarios/Calidad -- igual que
@@ -70,7 +70,7 @@ function descargarPlantillaMonitoreos(){
 async function procesarArchivoMonitoreos(input){
   var plantilla = cmPlantillaElegida(); // Fase CM1
   var items = cmItems();
-  if(!items.length){ showToast('Esta campana no tiene plantilla de calificacion.'); input.value=''; return; }
+  if(!items.length){ showToast('Esta campaña no tiene plantilla de calificación.'); input.value=''; return; }
   var file = input.files && input.files[0];
   if(!file) return;
 
@@ -83,7 +83,7 @@ async function procesarArchivoMonitoreos(input){
     var sheetName = wb.SheetNames.indexOf('Monitoreos')!==-1 ? 'Monitoreos' : wb.SheetNames[0];
     var ws = wb.Sheets[sheetName];
     aoa = XLSX.utils.sheet_to_json(ws, { header:1, blankrows:false, defval:null });
-  }catch(e){ showToast('El archivo no es un Excel valido'); input.value=''; return; }
+  }catch(e){ showToast('El archivo no es un Excel válido'); input.value=''; return; }
 
   var res = cmParseRows(aoa, items);
   if(res.error){ showToast(res.error, 'error'); input.value=''; return; }
@@ -98,11 +98,11 @@ async function procesarArchivoMonitoreos(input){
 function _renderPreviewMonitoreos(nombre, filas, avisos){
   document.getElementById('cm-preview-nombre').textContent = nombre;
   document.getElementById('cm-avisos').innerHTML = avisos.map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
-  var head = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID Llamada</th><th># Items respondidos</th></tr>';
+  var head = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID Llamada</th><th># Ítems respondidos</th></tr>';
   var body = filas.slice(0,60).map(function(f){
     return '<tr><td>'+esc(f.asesor)+'</td><td>'+esc(f.fecha)+'</td><td>'+esc(typeof cc2CanalAuditadoTexto==='function'?cc2CanalAuditadoTexto(f.canalAuditado):(f.canalAuditado||'Sin dato'))+'</td><td>'+esc(f.idLlamada||'—')+'</td><td>'+Object.keys(f.answers).length+'</td></tr>';
   }).join('');
-  if(filas.length>60) body += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas mas</td></tr>';
+  if(filas.length>60) body += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas más</td></tr>';
   document.getElementById('cm-preview-table').innerHTML = head + body;
   document.getElementById('cm-preview-card').style.display = '';
 }

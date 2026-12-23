@@ -28,7 +28,7 @@ test('con la sesion vencida y un archivo grande, llega el 401 con su mensaje (no
   const res = await request(app).post(RUTA_CARGA).set('Authorization', 'Bearer token-vencido')
     .set('Content-Type', 'application/json').send(grande);
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, 'Sesion invalida o expirada');
+  assert.equal(res.body.error, 'Sesión inválida o expirada');
 });
 
 test('el login con un cuerpo grande se rechaza (413) sin procesarlo', async () => {

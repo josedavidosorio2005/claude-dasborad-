@@ -89,7 +89,7 @@ test('usuario suspendido no puede iniciar sesion -> 401 generico', async () => {
 
   const res = await login('agomez', 'cli123');
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, 'Usuario o contrasena incorrectos');
+  assert.equal(res.body.error, 'Usuario o contraseña incorrectos');
 
   // reactivar para no afectar otras pruebas del mismo archivo
   await request(app).put(`/api/users/${target.id}/active`).set('Authorization', `Bearer ${adminToken}`);

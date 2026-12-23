@@ -119,7 +119,7 @@ function bloqueadaPorCambioDePassword(actor, req) {
   return !RUTAS_PERMITIDAS_SIN_CAMBIAR_PASSWORD.includes(ruta);
 }
 function responderCambioDePassword(res) {
-  return res.status(403).json({ error: 'Debes cambiar tu contrasena antes de continuar.', codigo: 'DEBE_CAMBIAR_PASSWORD' });
+  return res.status(403).json({ error: 'Debes cambiar tu contraseña antes de continuar.', codigo: 'DEBE_CAMBIAR_PASSWORD' });
 }
 
 // Middleware: exige un token válido en el header Authorization: Bearer <token>
@@ -132,7 +132,7 @@ function requireAuth(req, res, next) {
     req.auth = decoded; // { isMasterAdmin, userId, rol }
     next();
   } catch (e) {
-    return res.status(401).json({ error: 'Sesion invalida o expirada' });
+    return res.status(401).json({ error: 'Sesión inválida o expirada' });
   }
 }
 
@@ -230,7 +230,7 @@ function requireActor(req, res, next) {
     try {
       req.auth = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
     } catch (e) {
-      return res.status(401).json({ error: 'Sesion invalida o expirada' });
+      return res.status(401).json({ error: 'Sesión inválida o expirada' });
     }
   }
   const actor = getActor(req);

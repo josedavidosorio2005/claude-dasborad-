@@ -25,8 +25,8 @@ function renderUsers(filter){
     tbody.innerHTML='';
     noRes.innerHTML = (users.length===0)
       ? '<div class="empty-state"><div class="es-icon">&#128101;</div>'+
-        '<div class="es-title">Aun no hay usuarios</div>'+
-        '<div class="es-hint">Crea el primero con el boton &laquo;+ Nuevo Usuario&raquo; de arriba.</div></div>'
+        '<div class="es-title">Aún no hay usuarios</div>'+
+        '<div class="es-hint">Crea el primero con el botón &laquo;+ Nuevo Usuario&raquo; de arriba.</div></div>'
       : '<div class="empty-state"><div class="es-icon">&#128269;</div>'+
         '<div class="es-title">Sin coincidencias</div>'+
         '<div class="es-hint">Ningún usuario coincide con la búsqueda o los filtros. Prueba con otro nombre, rol o campaña.</div></div>';
@@ -53,10 +53,10 @@ function renderUsers(filter){
     } else if(u.rol==='CALIDAD' || u.rol==='REPORTES' || u.rol==='SUPERVISOR'){
       var asignadas=CAMPANAS_CALIDAD.filter(function(c){return u.perms['campana_'+c]===true;});
       extra='<div style="font-size:var(--fs-note);color:'+(asignadas.length?'var(--c-success-text)':'var(--c-danger-dark)')+';margin-top:2px">'+
-        calEstadoHtml(asignadas.length? '✅ '+asignadas.join(', ') : '⚠ Sin campanas asignadas', { sinColor:true })+'</div>';
+        calEstadoHtml(asignadas.length? '✅ '+asignadas.join(', ') : '⚠ Sin campañas asignadas', { sinColor:true })+'</div>';
     } else if(u.rol==='ASESOR'){
       extra='<div style="font-size:var(--fs-note);color:'+(u.asesorCampana?'var(--c-success-text)':'var(--c-danger-dark)')+';margin-top:2px">'+
-        calEstadoHtml(u.asesorCampana? '✅ '+u.asesorCampana : '⚠ Sin operacion asignada', { sinColor:true })+'</div>';
+        calEstadoHtml(u.asesorCampana? '✅ '+u.asesorCampana : '⚠ Sin operación asignada', { sinColor:true })+'</div>';
     } else if(u.rol==='ADMIN' && u.perms.mallaSoloCalidad===true){ // 16/12: restricción de esta persona
       extra='<div style="font-size:var(--fs-note);color:var(--c-text-muted);margin-top:2px">Malla de turnos: solo «Equipo Calidad»</div>';
     }
@@ -86,7 +86,7 @@ function renderUsers(filter){
     var kebabId='row-actions-kebab-'+u.id;
     var itemsMenu=
       (canVerComo?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();verComoIniciar('+u.id+')">Ver como este usuario</button>':'')+
-      (canPass?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();openPassModal('+u.id+')">Cambiar contrasena</button>':'')+
+      (canPass?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();openPassModal('+u.id+')">Cambiar contraseña</button>':'')+
       (canSusp?'<button type="button" role="menuitem" class="row-actions-menu-item" tabindex="-1" data-onclick="rowActionsCerrarTodos();toggleActive('+u.id+')">'+sl+'</button>':'')+
       (canDel?'<button type="button" role="menuitem" class="row-actions-menu-item danger" tabindex="-1" data-onclick="rowActionsCerrarTodos();openDeleteModal('+u.id+')">Eliminar</button>':'');
     var kebab=itemsMenu?(
@@ -414,7 +414,7 @@ async function saveUserModal(){
   var problemaUsuario = usuarioProblema(user);
   if(problemaUsuario){ showToast(problemaUsuario, 'error'); return; }
   if(pass && pass.length < PASSWORD_MIN){
-    showToast('La contrasena debe tener al menos '+PASSWORD_MIN+' caracteres');return;
+    showToast('La contraseña debe tener al menos '+PASSWORD_MIN+' caracteres');return;
   }
   if(pass && contrasenaMuyLarga(pass)){ showToast(contrasenaMuyLarga(pass), 'error'); return; }
   // Fase 222: el acceso se marca a mano; sin ninguno no se guarda.
@@ -432,7 +432,7 @@ async function saveUserModal(){
   if(mode==='create'){
     if(!isFullAdmin()&&!can('crearUsuarios')){showToast('Sin permiso');return;}
     if(!pass || pass.length < PASSWORD_MIN){
-      showToast('Define una contrasena de al menos '+PASSWORD_MIN+' caracteres para el nuevo usuario');return;
+      showToast('Define una contraseña de al menos '+PASSWORD_MIN+' caracteres para el nuevo usuario');return;
     }
     var clientChecks=(rol==='CLIENTES_DASH'||rol==='GERENCIA')?getClientChecks():null;
     var campaignChecks=(rol==='CALIDAD'||rol==='REPORTES'||rol==='GERENCIA')?getCampaignChecks():null;
@@ -525,15 +525,15 @@ async function savePass(){
   var id=parseInt(document.getElementById('pass-id').value);
   var np=document.getElementById('pass-new').value;
   var cp=document.getElementById('pass-confirm').value;
-  if(!np){showToast('Ingresa una contrasena');return;}
-  if(np.length < PASSWORD_MIN){showToast('La contrasena debe tener al menos '+PASSWORD_MIN+' caracteres');return;}
+  if(!np){showToast('Ingresa una contraseña');return;}
+  if(np.length < PASSWORD_MIN){showToast('La contraseña debe tener al menos '+PASSWORD_MIN+' caracteres');return;}
   if(contrasenaMuyLarga(np)){showToast(contrasenaMuyLarga(np), 'error');return;}
   if(np!==cp){showToast('Las contrasenas no coinciden');return;}
   var btnP=document.querySelector('#modal-pass .btn-primary');
   try{
     await withButtonLoading(btnP,'Cambiando...',function(){ return apiRequest('PUT','/users/'+id+'/password',{password:np}); });
     closeModal('modal-pass');
-    showToast('Contrasena actualizada');
+    showToast('Contraseña actualizada');
   }catch(e){ showToast(e.message, 'error'); }
 }
 

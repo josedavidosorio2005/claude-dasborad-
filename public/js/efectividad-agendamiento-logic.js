@@ -163,7 +163,7 @@ function efectividadAgendamientoParseFilas(aoa, ahora, ws) {
     var gestiones = _eaNumeroEntero(row[map.gestiones]);
     var agendas = _eaNumeroEntero(row[map.agendas]);
     if (gestiones === null || agendas === null) {
-      avisos.push('Fila ' + (r + 1) + ' (' + asesor + '): CANTIDAD DE GESTIONES/AGENDAS invalido, se omite.');
+      avisos.push('Fila ' + (r + 1) + ' (' + asesor + '): CANTIDAD DE GESTIONES/AGENDAS inválido, se omite.');
       continue;
     }
 
