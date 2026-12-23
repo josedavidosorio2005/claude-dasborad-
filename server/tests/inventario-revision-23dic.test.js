@@ -194,6 +194,17 @@ test('Historial: el buscador, el conteo y el Excel dicen lo mismo, también con 
   assert.equal(XLSX.utils.sheet_to_json(wb.Sheets.Historial).length, 1205);
 });
 
+// ── Excel ──
+test('el Excel de una lista sin filas trae los títulos, los mismos y en el mismo orden que con filas', () => {
+  const titulos = (a, js) => { a.run(js); return a.excel().filas[0]; };
+  const lleno = abrir({ torre: [{ id: 't1', codigo: '20001', serialt: 'S1', estado: 'Libre' }, { id: 't2', codigo: '20002', estado: 'Malo' }, { id: 't3', codigo: '20003', estado: 'En reparación' }, { id: 't4', codigo: '20004', estado: 'Asignado', persona: 'Ana Inventada' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo' }], log: [{ id: 'l1', ts: '2026-12-01T08:00', accion: 'Edición' }] });
+  const vacio = abrir({});
+  for (const js of ["exportCombo('libres')", "exportCombo('malos')", "exportCombo('reparacion')", "exportCombo('asignados')", 'exportAdmin()', 'exportLog()', "exportView('torre')"]) {
+    const con = titulos(lleno, js), sin = titulos(vacio, js);
+    assert.ok(con.length > 5 && !con.includes(''), js); assert.deepEqual(sin, con, js);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

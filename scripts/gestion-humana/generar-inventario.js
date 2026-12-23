@@ -220,6 +220,12 @@ function cell(sk,k,v,r){`],
   ["XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Historial_inventario_", "XLSX.utils.book_append_sheet(wb,logSheet(logRows()),'Historial');writeWB(wb,`Historial_inventario_"],
   ["let LOGQ='';", "let LOGQ='';\nconst logRows=()=>{const q=norm(LOGQ);return DB.log.filter(l=>!q||tiene(textoDe(l),q))};/* SinCo (revisión 23/12/2026) */"],
   ["const draw=()=>{const q=norm(LOGQ),rows=DB.log.filter(l=>!q||norm(Object.values(l).join(' ')).includes(q)).slice(0,1000);$('#lc').textContent=`${rows.length} movimiento(s)`+(rows.length===1000?' (primeros 1000)':'');", "const draw=()=>{const L=logRows(),rows=L.slice(0,1000);$('#lc').textContent=`${L.length} movimiento(s)`+(L.length>1000?' (se ven los primeros 1000; el Excel los trae todos)':'');"],
+  // Un Excel sin filas salía en blanco, sin los títulos de las columnas.
+  ["function adminSheet(){return XLSX.utils.json_to_sheet(admData(DB.admin),{header:", "function adminSheet(L=DB.admin){return XLSX.utils.json_to_sheet(admData(L),{header:"],
+  ["XLSX.utils.json_to_sheet(admData(admRows())),'Equipos Administrables')", "adminSheet(admRows()),'Equipos Administrables')"],
+  ['tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}', "tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})),{header:['fecha','usuario','accion','tipo','codigo','detalle']})}"],
+  ["observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}", "observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}"],
+  ['XLSX.utils.json_to_sheet(data),MODE_T[mode][0])', "XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0])"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
