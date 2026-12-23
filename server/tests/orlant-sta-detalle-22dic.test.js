@@ -1,8 +1,9 @@
 // orlant-sta-detalle-22dic.test.js — «Ver gestiones» y «Descripción CUPS» de cada servicio de una codificación, en la sección STA del
 // ORLANT nuevo (pedido de Edwin y Jairo, 22/12/2026).
-//  - «Ver gestiones»: solo administrador, Gerencia y supervisor de ORLANT, y lo decide el servidor. Trae los casos que suma el número del
-//    servicio, cada uno con TODAS sus gestiones, por páginas y con buscador. Nunca un nombre, documento o teléfono de la base ni el número
-//    de autorización; en la observación, los documentos y teléfonos salen tapados y no se pueden buscar;
+//  - «Ver gestiones»: administrador, Gerencia y supervisor de ORLANT y, desde el 23/12, el cliente (sus reglas y su interruptor, en
+//    ver-gestiones-cliente-23dic); lo decide el servidor. Trae los casos que suma el número del servicio, cada uno con su N.º de
+//    autorización y TODAS sus gestiones, por páginas y con buscador. Nunca un nombre, documento o teléfono de la base; en la observación,
+//    los documentos y teléfonos salen tapados y no se pueden buscar, salvo para quien gestiona;
 //  - «Descripción CUPS»: también la ve el cliente. Suma el número del servicio.
 // Las dos con los filtros de arriba. Datos INVENTADOS; lo que no debe verse lleva una marca propia (PRIV…).
 'use strict';
@@ -38,11 +39,12 @@ before(async () => {
   crear('det_ger', 'Gerencia', 'GERENCIA', { Gerencia: true, cliente_ORLANT: true });
   crear('det_gero', 'Gerencia Otra', 'GERENCIA', { Gerencia: true, cliente_MOBILIZE: true });
   crear('det_cli', 'Cliente', 'CLIENTES_DASH', { ClientesDash: true, cliente_ORLANT: true });
+  crear('det_clio', 'Cliente Otro', 'CLIENTES_DASH', { ClientesDash: true, cliente_MOBILIZE: true });
   crear('det_cal', 'Calidad', 'CALIDAD', { Calidad: true, campana_ORLANT: true });
   crear('det_rep', 'Reportes', 'REPORTES', { Calidad: true, campana_ORLANT: true, cliente_ORLANT: true });
   idA = crear('det_a', 'Asesora Uno', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   idB = crear('det_b', 'Asesora Dós', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
-  for (const u of ['sup', 'supo', 'ger', 'gero', 'cli', 'cal', 'rep', 'a', 'b']) T[u] = await tokenFor('det_' + u, 'Clave#2026x');
+  for (const u of ['sup', 'supo', 'ger', 'gero', 'cli', 'clio', 'cal', 'rep', 'a', 'b']) T[u] = await tokenFor('det_' + u, 'Clave#2026x');
   T.admin = await tokenFor('admin', MASTER_PASSWORD);
   // 45 de laboratorio sin contestar, cada uno en su día; 4 de medicina especializada.
   const filas = Array.from({ length: 45 }, (_, i) => caso(LAB, i % 3 ? 'EPS UNO' : 'EPS DOS', i % 2 ? 'HEMOGRAMA' : 'GLUCOSA')).concat([caso(MED, 'EPS UNO', 'CONSULTA ' + MALO), caso(MED, 'EPS UNO', 'CONTROL'), caso(MED, 'EPS DOS', 'CONTROL'), caso(MED, 'EPS UNO', '')]);
@@ -59,26 +61,26 @@ before(async () => {
   codificar('PRIVAUT49', idB, 'No contesta', 'Tercera', '2026-12-05');
 });
 
-test('permisos: administrador, Gerencia y supervisor de ORLANT; nadie más, y lo decide el servidor', async () => {
+test('permisos: administrador, Gerencia, supervisor y cliente de ORLANT; nadie más, y lo decide el servidor', async () => {
   const cuerpo = { codificacion: 'No contesta', servicio: LAB };
   const estado = async (t) => (await request(app).get('/api/orlant/sta/estado?vista=cliente').set(H(t))).body.verGestiones;
-  for (const u of ['admin', 'sup', 'ger']) assert.deepEqual([(await pedir(T[u], cuerpo)).status, await estado(T[u])], [200, true], u);
-  for (const u of ['cli', 'a', 'b', 'cal', 'rep', 'supo', 'gero']) {
+  for (const u of ['admin', 'sup', 'ger', 'cli']) assert.deepEqual([(await pedir(T[u], cuerpo)).status, await estado(T[u])], [200, true], u);
+  for (const u of ['a', 'b', 'cal', 'rep', 'supo', 'gero', 'clio']) {
     const r = await pedir(T[u], cuerpo);
     assert.equal(r.status, 403, u);
     assert.deepEqual(Object.keys(r.body), ['error'], u + ': sin datos');
   }
-  assert.equal(await estado(T.cli), false, 'al cliente no se le muestra el botón');
   assert.equal((await pedir(null, cuerpo)).status, 401);
   assert.equal((await pedir(T.sup, cuerpo)).headers['cache-control'], 'no-store');
 });
 
-test('«Ver como» Gerencia: se puede leer, con sus permisos; escribir sigue bloqueado', async () => {
+test('«Ver como»: se puede leer, con los permisos de esa persona; escribir sigue bloqueado', async () => {
   const idDe = (u) => db.prepare('SELECT id FROM users WHERE user = ?').get(u).id;
   const como = async (u) => { const r = await request(app).post('/api/admin/ver-como/' + idDe(u)).set(H(T.admin)); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.token; };
   const g = await como('det_ger'), c = await como('det_cli');
   assert.equal((await pedir(g, { codificacion: 'No contesta', servicio: LAB })).status, 200);
-  assert.equal((await pedir(c, { codificacion: 'No contesta', servicio: LAB })).status, 403, 'como el cliente, tampoco');
+  assert.deepEqual(Object.keys((await ver({ codificacion: 'No contesta', servicio: LAB }, c)).lista[0]), ['numero', 'servicio', 'gestiones'], 'como el cliente, lo del cliente');
+  assert.equal((await request(app).put('/api/orlant/sta/ver-gestiones-cliente').set(H(c)).send({ abierto: false })).body.codigo, 'SOLO_LECTURA_VER_COMO');
   assert.equal((await request(app).post('/api/orlant/sta/asignar').set(H(g)).send({ agenteId: idA, cantidad: 1 })).body.codigo, 'SOLO_LECTURA_VER_COMO');
 });
 
@@ -104,7 +106,7 @@ test('un caso con tres gestiones: se ven las tres, en orden y con su asesora, y 
   const r = await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA' });
   assert.deepEqual([r.gestiones, r.casos], [3, 3]);
   const c = r.lista[0]; // la más reciente primero
-  assert.deepEqual([c.cups, c.entidad], ['(vacío)', 'EPS UNO']);
+  assert.deepEqual([c.numero, c.cups, c.entidad], ['PRIVAUT49', '(vacío)', 'EPS UNO']);
   assert.deepEqual(c.gestiones.map((g) => [g.fecha, g.asesora, g.codificacion, g.observacion, g.suma]), [
     ['2026-12-01 10:00', 'Asesora Uno', 'No contesta', 'Primera', false], // se regresó: hoy el tablero no la cuenta
     ['2026-12-04 10:00', 'Asesora Dós', 'Volver a llamar', 'Segunda', false],
@@ -134,9 +136,10 @@ test('páginas de 20: ninguno se repite ni falta, y una página que no existe da
   assert.equal((await ver(Object.assign({ pagina: 99 }, cuerpo))).pagina, 3);
 });
 
-test('buscador: por observación, asesora, codificación, CUPS, entidad o fecha, sin tildes ni mayúsculas', async () => {
+test('buscador: por N.º de autorización, observación, asesora, codificación, CUPS, entidad o fecha, sin tildes ni mayúsculas', async () => {
   const buscar = async (q, servicio = 'MEDICINA ESPECIALIZADA', codificacion = 'No contesta') => { const r = await ver({ codificacion, servicio, buscar: q }); return [r.encontrados, r.casos]; };
   assert.deepEqual(await buscar('la hija'), [1, 3]);
+  assert.deepEqual(await buscar('privaut48'), [1, 3]);
   assert.deepEqual(await buscar('DOS volver'), [1, 3], 'todas las palabras, en cualquier parte del caso');
   assert.deepEqual(await buscar('05/12/2026'), [1, 3]);
   assert.deepEqual(await buscar('buzon'), [1, 3]);
@@ -147,33 +150,42 @@ test('buscador: por observación, asesora, codificación, CUPS, entidad o fecha,
   assert.deepEqual([r.encontrados, r.paginas, r.pagina, r.lista.length], [22, 2, 2, 2]);
 });
 
-test('nada del paciente: ni otras columnas, ni el número de autorización, ni un documento o teléfono escrito en la observación', async () => {
-  for (const [cod, serv] of [['No contesta', LAB], ['No contesta', 'MEDICINA ESPECIALIZADA'], ['Agendado', 'MEDICINA ESPECIALIZADA']]) {
+test('nada del paciente: ni otras columnas de la base, ni un documento o teléfono escrito en la observación', async () => {
+  const MEDICINA = { codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA' };
+  for (const u of ['ger', 'sup', 'admin']) for (const [cod, serv] of [['No contesta', LAB], ['No contesta', 'MEDICINA ESPECIALIZADA'], ['Agendado', 'MEDICINA ESPECIALIZADA']]) {
     for (let p = 1; p <= 3; p++) {
-      const r = await ver({ codificacion: cod, servicio: serv, pagina: p }), t = JSON.stringify(r);
-      assert.doesNotMatch(t, /PRIV|43567890|43\.567|300 ?123|4567/);
+      const r = await ver({ codificacion: cod, servicio: serv, pagina: p }, T[u]), t = JSON.stringify(r).replace(/"PRIVAUT\d+"/g, '');
+      assert.doesNotMatch(u === 'ger' ? t : t.replace(OBS, ''), /PRIV|43567890|43\.567|300 ?123|4567/, u);
       assert.deepEqual(Object.keys(r).sort(), ['casos', 'desde', 'encontrados', 'gestiones', 'lista', 'pagina', 'paginas']);
-      for (const c of r.lista) { assert.deepEqual(Object.keys(c).sort(), ['cups', 'entidad', 'gestiones']); for (const g of c.gestiones) assert.deepEqual(Object.keys(g).sort(), ['asesora', 'codificacion', 'fecha', 'observacion', 'suma']); }
+      for (const c of r.lista) { assert.deepEqual(Object.keys(c).sort(), ['cups', 'entidad', 'gestiones', 'numero']); for (const g of c.gestiones) assert.deepEqual(Object.keys(g).sort(), ['asesora', 'codificacion', 'fecha', 'observacion', 'suma']); }
     }
   }
-  const r = await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA', buscar: 'hija' });
-  assert.equal(r.lista[0].gestiones[0].observacion, 'Contesta la hija, CC [número oculto], pide que la llamen al [número oculto] el 15-10-2026', 'lo demás se lee completo');
-  // Tampoco se puede averiguar buscándolo.
-  for (const q of ['43.567.890', '43567890', '300 123 4567', '3001234567', 'PRIVNOMBRE', 'PRIVAUT46']) assert.equal((await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA', buscar: q })).encontrados, 0, q);
+  const obs = async (u) => (await ver(Object.assign({ buscar: 'hija' }, MEDICINA), T[u])).lista[0].gestiones[0].observacion;
+  assert.equal(await obs('ger'), 'Contesta la hija, CC •••, pide que la llamen al ••• el 15-10-2026', 'lo demás se lee completo');
+  for (const u of ['sup', 'admin']) assert.equal(await obs(u), OBS, 'quien gestiona ya lo lee así en el módulo');
+  // Quien lo recibe tapado tampoco lo puede averiguar buscándolo.
+  for (const q of ['43.567.890', '43567890', '300 123 4567', '3001234567', 'PRIVNOMBRE']) assert.equal((await ver(Object.assign({ buscar: q }, MEDICINA), T.ger)).encontrados, 0, q);
+  assert.equal((await ver(Object.assign({ buscar: '300 123 4567' }, MEDICINA))).encontrados, 1);
 });
 
 test('tapar números: documentos y teléfonos, los separe lo que los separe, y correos', () => {
-  const N = '[número oculto]';
+  const N = '•••';
   for (const [antes, despues] of [['Tel 3001234567.', `Tel ${N}.`], ['300-123-45-67', N], ['fijo 444 12 34', `fijo ${N}`], ['CC 1.017.234.567', `CC ${N}`], ['doc 43,567,890', `doc ${N}`], ['+57 3001234567', `+${N}`], ['a 3001234567 o 3109876543', `a ${N} o ${N}`],
     ['300  123   4567', N], ['300 - 123 - 4567', N], ['43. 567. 890', N], ['(300) 123 4567', `(${N}`], ['300/123/4567', N], ['300\t123\n4567', N], ['300\u00a0123\u00a04567', N], ['300–123—4567', N], ['300_123_4567', N], ['300*123*4567', N], ['３００１２３４５６７', N], ['CC43567890', `CC${N}`],
     // Pegado a una fecha o a una hora: se tapa el número y lo demás se lee. Con cifras de más, lo que parece una fecha es un número.
     ['15-10-2026 3001234567', `15-10-2026 ${N}`], ['3001234567 10:30', `${N} 10:30`], ['30 01 2034 567', N], ['30-01-2034-567', N],
     // Cédulas viejas, de 5 o 6 cifras: solo si antes dice que lo son.
     ['C.C. No. 765.432', `C.C. No. ${N}`], ['cédula: 98765', `cédula: ${N}`], ['cc765432', `cc${N}`],
-    ['escribir a maria.perez@correo.com hoy', 'escribir a [correo oculto] hoy']]) assert.equal(taparNumeros(antes), despues, JSON.stringify(antes));
+    ['escribir a maria.perez@correo.com hoy', 'escribir a ••• hoy']]) assert.equal(taparNumeros(antes), despues, JSON.stringify(antes));
   // Lo que no es un dato del paciente se lee igual.
   for (const igual of ['Cita 15-10-2026 a las 10:30', 'el 2026-12-22 08:00', 'a las 10:30 15/01/2027', 'CITA 15/01/27 10 AM', 'del 15-01-2027 - 20-01-2027', '15/01/2027, 3 PM', 'el 15 10 2026', 'de 8:00 - 10:30', 'CUPS 890202, 3 intentos', 'cups: 890202 - 890203', 'Dra. 5 de 12', 'copago 45.000', '']) assert.equal(taparNumeros(igual), igual);
   assert.equal(taparNumeros(null), '');
+  // El N.º de autorización de ese mismo caso se queda, escrito como sea; otro número igual de largo, no.
+  for (const [propio, antes, despues] of [['240001234567', 'Aut 240001234567, tel 3001234567', `Aut 240001234567, tel ${N}`], ['240001234567', 'aut 2400-0123-4567.', 'aut 2400-0123-4567.'], ['240001234567', 'aut 240001234568', `aut ${N}`],
+    ['AUT-2026-0012345', 'la aut-2026-0012345 sigue abierta', 'la aut-2026-0012345 sigue abierta'], ['1234567', 'autorización 1234567', 'autorización 1234567'],
+    ['240001234567', 'aut 240001234567 15-10-2026', 'aut 240001234567 15-10-2026'], ['240001234567', '240001234567 2 citas a las 10:30', '240001234567 2 citas a las 10:30'],
+    // Si es el final de un teléfono o de un documento, es ese teléfono.
+    ['1234567', 'tel 300 1234567', `tel ${N}`], ['1234567', 'tel 3001234567', `tel ${N}`], ['45', 'doc 43567845', `doc ${N}`], ['', 'tel 3001234567', `tel ${N}`]]) assert.equal(taparNumeros(antes, propio), despues, JSON.stringify([propio, antes]));
   // Mil números al azar, con cualquier separador (menos «:», que es el de la hora) y dentro de cualquier frase: siempre se tapan.
   let s = 7; const az = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; }, de = (l) => l[az(l.length)];
   const SEP = ['', ' ', '  ', '.', '-', ' - ', ', ', '/', ' (', ') ', '\n', '\t', '\u00a0', '–', ';', '. '], ANTES = ['', 'Tel ', 'llamar al ', 'el 15-01-2027 al ', 'a las 10:30 '], DESPUES = ['', '.', ' en la tarde', ' o el 15/01/2027', ' 10:30'];
@@ -228,7 +240,7 @@ async function abrir(token, responder) {
 const abrirCod = (P, cod) => { P.$$('[data-on-stacod]').find((b) => b.dataset.onStacod === cod).click(); };
 const boton = (P, que, serv) => P.$$('[data-on-staver]').find((b) => b.dataset.onStaver === que && b.dataset.onStaserv === serv);
 
-test('los botones: dos en cada servicio de todas las codificaciones; el cliente solo ve «Descripción CUPS»; en los totales no hay', async () => {
+test('los botones: dos en cada servicio de todas las codificaciones, también para el cliente; en los totales del tablero de siempre no hay', async () => {
   const P = await abrir(T.sup);
   assert.equal(P.$$('[data-on-staver]').length, 0, 'cerradas, no hay botones');
   for (const cod of ['No contesta', 'Agendado']) {
@@ -239,9 +251,9 @@ test('los botones: dos en cada servicio de todas las codificaciones; el cliente 
     for (const b of P.$$('[data-on-staver]')) assert.equal(b.getAttribute('aria-label'), b.textContent + ': ' + b.dataset.onStaserv, 'el nombre dice de qué servicio es');
   }
   const C = await abrir(T.cli); abrirCod(C, 'No contesta');
-  assert.deepEqual([...new Set(C.$$('[data-on-staver]').map((b) => b.textContent))], ['Descripción CUPS']);
+  assert.deepEqual([...new Set(C.$$('[data-on-staver]').map((b) => b.textContent))], ['Ver gestiones', 'Descripción CUPS']);
   const tot = P.w.onStaCodCard({ total: 1, filas: [{ nombre: 'X', n: 1, pct: 100, servicios: [{ nombre: 'E', n: 1, pct: 100 }] }] }, { abierta: 'X', attr: 'data-tot-cod', id: 'x-', de: 'especialidad', des: 'especialidades' });
-  assert.ok(!tot.includes('data-on-staver'), 'Inasistencia y 3P: queda para después');
+  assert.ok(!tot.includes('data-on-staver'), 'solo si se piden (acc)');
 });
 
 // Pedido de Edwin (22/12/2026): los botones iban debajo de cada servicio y alargaban la lista.
@@ -256,7 +268,7 @@ test('una sola fila por servicio: nombre, barra, cantidad, % y sus botones, en e
     assert.deepEqual(b.map((x) => [x.getAttribute('title'), x.getAttribute('aria-label'), x.querySelector('.on-ver-1').textContent, x.querySelector('.on-ver-2').textContent]),
       [['Ver gestiones: ' + serv, 'Ver gestiones: ' + serv, 'Ver ', 'gestiones'], ['Descripción CUPS: ' + serv, 'Descripción CUPS: ' + serv, 'Descripción ', 'CUPS']]);
   }
-  // Los totales de Inasistencia y Ordenamiento 3P usan la misma lista (hoy sin botones); las demás listas de barras siguen como estaban.
+  // Los totales de Inasistencia y Ordenamiento 3P usan la misma lista, con o sin botones; las demás listas de barras siguen como estaban.
   const tot = P.w.onStaCodCard({ total: 1, filas: [{ nombre: 'X', n: 1, pct: 100, servicios: [{ nombre: 'E', n: 1, pct: 100 }] }] }, { abierta: 'X', attr: 'data-tot-cod', id: 'x-', de: 'especialidad', des: 'especialidades' });
   assert.ok(tot.includes('<ul class="on-hb on-hb--linea">') && !tot.includes('on-hb-acc'));
   assert.ok(P.w.svHbars([{ label: 'A', n: 1, c: '#000000' }], 1, { fmtN: String, fmtP: String }).startsWith('<ul class="on-hb"><li'));
@@ -280,7 +292,7 @@ test('«Descripción CUPS»: se abre sin preguntar nada, suma el número del ser
   assert.deepEqual([numero, dlg.querySelector('.on-sta-cups-total b').textContent], ['30', '30']);
   assert.equal(P.pedidos.length, antes, 'con lo que ya está en la página');
   dlg.querySelector('[data-on-accion="sta-dlg-cerrar"]').click();
-  assert.deepEqual([dlg.open, dlg.innerHTML, P.w._on.sta.dlg], [false, '', null]);
+  assert.deepEqual([dlg.open, dlg.innerHTML, P.w._onGes], [false, '', null]);
   assert.deepEqual([P.d.activeElement.dataset.onStaver, P.d.activeElement.dataset.onStaserv], ['cups', LAB]);
 });
 
@@ -289,7 +301,7 @@ test('«Ver gestiones»: con los filtros de arriba, por páginas, y al cerrar no
   P.w.onStaCambio({ id: 'on-sta-ag', value: String(idA) }); P.w.onStaCambio({ id: 'on-sta-desde', value: '2026-11-02' });
   boton(P, 'ges', LAB).click();
   const dlg = P.dlg(), est = () => dlg.querySelector('#on-sta-dlg-est').textContent, casos = () => dlg.querySelectorAll('tbody').length;
-  assert.equal(est(), 'Cargando las gestiones…');
+  assert.equal(est(), 'Cargando…');
   assert.deepEqual(P.post(), [{ codificacion: 'No contesta', servicio: LAB, asesor: String(idA), entidad: '', desde: '2026-11-02', hasta: '', buscar: '', pagina: 1 }]);
   await P.hasta(() => casos() === 20);
   assert.equal(est(), '44 casos · página 1 de 3');
@@ -302,7 +314,7 @@ test('«Ver gestiones»: con los filtros de arriba, por páginas, y al cerrar no
   paso(1).click(); await P.hasta(() => est().endsWith('página 3 de 3'));
   assert.equal(P.d.activeElement.dataset.onStapag, '-1', 'en la última, el foco pasa al botón que sigue sirviendo');
   dlg.close();
-  assert.deepEqual([dlg.innerHTML, P.w._on.sta.dlg], ['', null]);
+  assert.deepEqual([dlg.innerHTML, P.w._onGes], ['', null]);
   assert.equal(P.d.activeElement.dataset.onStaver, 'ges');
 });
 
@@ -312,13 +324,16 @@ test('un caso con varias gestiones dice cuál suma, y el texto con HTML sale com
   const dlg = P.dlg(); await P.hasta(() => dlg.querySelectorAll('tbody').length === 3);
   assert.equal(dlg.querySelector('#on-sta-dlg-est').textContent, '3 casos');
   const filas = dlg.querySelector('tbody').querySelectorAll('tr');
-  assert.deepEqual(filas.map((f) => f.textContent), ['1. (vacío)EPS UNO · 3 gestiones', '01/12/2026 10:00Asesora UnoNo contestaPrimera', '04/12/2026 10:00Asesora DósVolver a llamarSegunda', '05/12/2026 10:00Asesora DósNo contestaSuma en esta cifraTercera']);
+  assert.deepEqual(dlg.querySelectorAll('thead th').map((x) => x.textContent), ['N.º de autorización', 'Fecha', 'Asesor', 'Codificación', 'Observación']);
+  assert.equal(filas[1].querySelector('td').getAttribute('rowspan'), '3', 'el número, una sola vez por caso');
+  assert.deepEqual(filas.map((f) => f.textContent), ['1. (vacío)EPS UNO · 3 gestiones', 'PRIVAUT49Copiar01/12/2026 10:00Asesora UnoNo contestaPrimera', '04/12/2026 10:00Asesora DósVolver a llamarSegunda', '05/12/2026 10:00Asesora DósNo contestaSuma en esta cifraTercera']);
   assert.ok(dlg.textContent.includes('Buzón ' + MALO) && !dlg.innerHTML.includes(MALO) && !dlg.querySelectorAll('img').length);
-  assert.doesNotMatch(dlg.textContent, /PRIV|43\.567|300 123/);
+  assert.doesNotMatch(dlg.textContent, /PRIVNOMBRE|43\.567|300 123/);
+  assert.ok(dlg.textContent.endsWith('salen como •••.'), 'y dice por qué hay •••');
 });
 
 test('buscador: espera a que se termine de escribir, no pierde el campo, y una respuesta que llega tarde no pisa a la última', async () => {
-  const cola = [], R = (mas) => Object.assign({ gestiones: 3, casos: 2, encontrados: 2, pagina: 1, paginas: 1, desde: 0, lista: [{ entidad: 'E', cups: 'C', gestiones: [{ fecha: '2026-12-01 10:00', asesora: '', codificacion: 'No contesta', observacion: '', suma: true }] }] }, mas);
+  const cola = [], R = (mas) => Object.assign({ gestiones: 3, casos: 2, encontrados: 2, pagina: 1, paginas: 1, desde: 0, lista: [{ numero: 'N1', entidad: 'E', cups: 'C', gestiones: [{ fecha: '2026-12-01 10:00', asesora: '', codificacion: 'No contesta', observacion: '', suma: true }] }] }, mas);
   const P = await abrir(T.sup, () => new Promise((ok, mal) => cola.push({ ok, mal }))); abrirCod(P, 'No contesta');
   boton(P, 'ges', LAB).click();
   const dlg = P.dlg(), campo = dlg.querySelector('#on-sta-dlg-q'), est = () => dlg.querySelector('#on-sta-dlg-est').textContent, quieto = () => new Promise((r) => setTimeout(r, 5));
@@ -339,7 +354,7 @@ test('buscador: espera a que se termine de escribir, no pierde el campo, y una r
   escribir('nadie'); P.correr(); cola[3].ok(R({ encontrados: 0, lista: [] })); await quieto();
   assert.match(dlg.querySelector('#on-sta-dlg-res').textContent, /Ningún caso coincide/);
   escribir('x'); P.correr(); cola[4].mal(new Error('Sin conexión ' + MALO)); await quieto();
-  assert.equal(dlg.querySelector('[role="alert"] p').textContent, 'No se pudieron leer las gestiones: Sin conexión ' + MALO);
+  assert.equal(dlg.querySelector('[role="alert"] p').textContent, 'No se pudo leer: Sin conexión ' + MALO);
   dlg.querySelector('[data-on-accion="sta-dlg-otra"]').click(); cola[5].ok(R()); await quieto();
   assert.equal(dlg.querySelectorAll('tbody').length, 1, '«Intentar de nuevo» pide lo mismo');
   // Se cierra con una respuesta en camino: no vuelve a escribir nada.

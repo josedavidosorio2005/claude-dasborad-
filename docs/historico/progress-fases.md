@@ -28618,3 +28618,25 @@ gestionados del mes elegido.
 - **De paso, en el celular:** los desplegables largos de la STA corrían la página de lado (572 px en 375). Ya no.
 - **Pruebas:** `buscador-gestiones-23dic.test.js` (4) corre las apps publicadas contra las rutas reales.
 - **Vista** en la app local con datos inventados: supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 12): «Ver gestiones» para el cliente, con el N.º de autorización, y en Inasistencia y 3P
+
+Tercera y última entrega del pedido de Edwin (v1.414.0). El mismo día el usuario aprobó por escrito que el cliente de ORLANT abra «Ver gestiones», con reglas, en lugar de dejarlo apagado.
+
+- **Antes:** el cliente no lo veía. No tenía el botón y el servidor le respondía 403. Solo tenía «Descripción CUPS».
+- **Qué recibe cada quien** lo arma el servidor, campo por campo (`server/orlant-ver-gestiones.js`), y el buscador lee ese mismo texto, así que buscando no se averigua nada que no se vea:
+  - **Cliente:** N.º de autorización, fecha, servicio, codificación y observación tapada. Sin asesora, entidad ni CUPS.
+  - **Gerencia:** lo de antes (con asesora, entidad y CUPS) más el N.º de autorización, con la observación tapada.
+  - **Supervisor de ORLANT y administrador completo:** lo mismo, con la observación completa. En el módulo ya la leían así.
+- **Lo que se tapa** (`taparNumeros`): documentos, teléfonos y correos, siempre como «•••» (antes decía «número oculto»). No se tapan las fechas, las horas, los códigos CUPS ni el N.º de autorización de ese mismo
+  caso, salvo que sea el final de un número más largo. Lo guardado no cambia. **Un nombre escrito a mano no se reconoce** (está dicho en las notas de la versión y en pendientes).
+- **El cliente solo consulta.** Regresar, asignar, codificar, cargar y descargar la base le siguen respondiendo 403, y solo ve ORLANT. «Ver como» lo muestra igual que a él.
+- **El interruptor** está arriba de STA, Inasistencia y Ordenamiento 3P, solo para el administrador completo. Empieza encendido, vale para las tres y rige desde la siguiente consulta. Cada cambio queda en el
+  Historial (`STA_VER_GESTIONES_CLIENTE`).
+- **Inasistencia y 3P:** cada especialidad de una codificación tiene «Ver gestiones» y «Ver exámenes» (en 3P, «Ver órdenes»), que ocupa el lugar de «Descripción CUPS» con los nombres y las cantidades de
+  `NOMBRE_EXAMEN`. Los casos salen de las mismas gestiones que suman la cifra (`_suman`), así que siempre cuadran. Sus bases no traen N.º de autorización: se usa el N.º de registro, con el que el buscador del
+  módulo encuentra el caso. El filtro de asesor sigue siendo solo de quien gestiona.
+- **La ventana** es una sola para las tres y ya no se vuelve a pintar con el tablero. El número lleva «Copiar»; si el navegador no deja, lo selecciona y avisa.
+- **Pruebas:** `ver-gestiones-cliente-23dic.test.js` (10), con las tres pestañas, los cinco datos, el interruptor y la pantalla del cliente. `orlant-sta-detalle-22dic` pasó a la regla nueva: antes comprobaba
+  que el cliente no entrara.
+- **Vista** en la app local con datos inventados: cliente, Gerencia, supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
