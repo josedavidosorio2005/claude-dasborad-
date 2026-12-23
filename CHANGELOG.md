@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.414.0 — 23/12/2026
+
+- **ORLANT nuevo, «Ver gestiones» también para el cliente:** ve solo cinco datos de cada gestión: N.º de autorización, fecha, servicio, codificación y observación. Nunca el nombre, la cédula ni el teléfono
+  del paciente, ni la asesora.
+- **En las observaciones,** los números que parecen una cédula o un teléfono, y los correos, le salen al cliente como «•••». Las fechas y el N.º de autorización sí se ven. Quien supervisa y el
+  administrador siguen leyendo la observación completa, y lo guardado no cambia. Un nombre escrito a mano no se puede reconocer: ese sí se vería.
+- **N.º de autorización con botón «Copiar»** en «Ver gestiones», para buscar ese caso en el módulo.
+- **Inasistencia y Ordenamiento 3P** tienen lo mismo en cada especialidad: «Ver gestiones», con el N.º de registro, y «Ver exámenes» o «Ver órdenes» con sus cantidades.
+- **Para apagarlo rápido:** el administrador tiene arriba de cada pestaña la casilla «El cliente puede abrir «Ver gestiones»». Al quitarla, el cliente deja de verlo de inmediato en las tres.
+
 ## 1.413.0 — 23/12/2026
 
 - **ORLANT, buscador de casos en «STA y gestiones proactivas»:** en «Gestionados», el buscador por N.º de autorización ya no está junto a «Exportar a Excel». Va solo, encima de la lista, y encuentra el
