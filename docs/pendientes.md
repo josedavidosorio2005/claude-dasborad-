@@ -16,7 +16,7 @@ Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de ant
 Va con la versión que siga a la de `main`, y no se mergea hasta que el usuario confirme el OK de Edwin (el 23/12 aún no lo había dado). Si entra otro PR antes, hay que volver a traer `main` y
 revisar que su versión siga siendo la mayor.
 
-**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas»), 1.405.0 (Clínica Aurora, parte 2), 1.406.0 (los módulos en el menú de ORLANT nuevo) y 1.407.0 (Clínica Aurora, parte 3).
+**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas»), 1.405.0 (Clínica Aurora, parte 2), 1.406.0 (los módulos en el menú de ORLANT nuevo), 1.407.0 (Clínica Aurora, parte 3) y 1.408.0 (Clínica Aurora, parte 4a).
 
 **Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, 1.403.0 (Clínica Aurora, parte 1) y 1.403.1 (botones de Codificación). La 1.403.1 (#1296) se mergeó a las 17:45 (histórico, partes 1 a 13). La 1.401.2 es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.
@@ -119,7 +119,8 @@ humano (#1292), comprobada en el archivo que se sirve.
      variación contra el mes anterior, mes parcial y «Actualizar datos»).
    - **Parte 2, WhatsApp y salida (v1.405.0, #1299, 23/12):** el usuario revisó las capturas y pidió mergearla. Las cifras cuadran con el tablero de siempre.
    - **Parte 3, Agendas e Inasistencia (v1.407.0, #1302, 23/12):** el usuario revisó las capturas y pidió mergearla. Las cifras cuadran con el tablero de siempre.
-   - **Lo que falta (parte 4),** pieza por pieza, está en la sección 5 del plan. OK del usuario (23/12): en dos PR, 4a y 4b.
+   - **Parte 4a, Total tráfico, Tipificación, Encuestas y Calidad (v1.408.0, 23/12):** hecha. Las cifras cuadran con el tablero de siempre, con datos inventados y con las filas de producción.
+   - **Lo que falta (parte 4b),** pieza por pieza, está en la sección 5 del plan: Errores, Gestión líneas internas y lo común.
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 

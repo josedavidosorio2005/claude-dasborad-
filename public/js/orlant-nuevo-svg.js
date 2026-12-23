@@ -372,6 +372,7 @@ function _svFigura(x, y, c, forma, r) {
   return f ? '<path d="' + f + '" style="fill:' + c + '"/>' : '<circle cx="' + _svR(x) + '" cy="' + _svR(y) + '" r="' + r + '" style="fill:' + c + '"/>';
 }
 function svLineas(ks, series, o) {
+  var juntas = {};
   var n = ks.length, W = _svAncho, chico = W < SV_CHICO, H = o.h || 320, p = { l: chico ? 52 : 64, r: chico ? 12 : 20, t: 30, b: 30 }, h = H - p.t - p.b, bw = (W - p.l - p.r) / Math.max(n, 1);
   _svZona(p.l, W - p.r);
   var mx = svPaso(Math.max(_svMax(series.map(function (s) { return _svMax(s.v); })) * 1.15, 4) / 4) * 4;
@@ -383,13 +384,29 @@ function svLineas(ks, series, o) {
     g += '<g style="stroke:' + s.c + '">' + _svLinea(s.v.map(function (v, j) { return [X(j), Y(v)]; }), '', s.ancho || 2.4) + '</g>';
     s.v.forEach(function (v, j) {
       g += _svFigura(X(j), Y(v), s.c, s.forma, bw < 14 ? 3 : 4.5);
-      if (cada && j % cada === 0) arriba += _svVal(X(j), Y(v) - 11, o.fmt(v), 12);
+      if (cada && j % cada === 0) (juntas[j] || (juntas[j] = [])).push({ y: Y(v), t: o.fmt(v) });
     });
   });
+  Object.keys(juntas).forEach(function (j) { _svJuntas(juntas[j], H - p.b).forEach(function (c) { arriba += _svVal(X(+j), c.y, c.t, 12); }); });
   g += arriba + ks.map(function (k, j) {
     return _svTip(p.l + bw * j, p.t, bw, h, '<b>' + svEsc(o.etq(k, true)) + '</b>' + series.map(function (s) { return '<br><span style="color:' + s.c + '">●</span> ' + svEsc(s.n) + ': <b>' + svEsc(o.fmt(s.v[j])) + '</b>'; }).join(''));
   }).join('');
   return _svSvg(W, H, g, o.titulo) + '<div class="on-leyenda">' + series.map(function (s) { return '<span><svg class="on-ley-fig" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">' + _svFigura(7, 7, s.c, s.forma, 4.5) + '</svg>' + svEsc(s.n) + '</span>'; }).join('') + '</div>';
+}
+
+// Las cifras de varias líneas en un mismo punto del eje, sin montarse: la de arriba, sobre su punto; si otra línea pasa pegada, la suya va
+// debajo del suyo. Si debajo no cabe (junto al eje o a otra cifra), suben una sobre otra. Dos iguales se escriben una vez.
+function _svJuntas(pts, piso) {
+  var l = pts.slice().sort(function (a, b) { return a.y - b.y; }), out = [], i = 0;
+  while (i < l.length) {
+    var g = [l[i++]];
+    while (i < l.length && l[i].y - g[g.length - 1].y < 26) g.push(l[i++]);
+    var ult = g[g.length - 1].y, libre = ult + 18 <= piso && !(i < l.length && l[i].y - ult < 46);
+    g = g.filter(function (x, k) { return g.map(function (z) { return z.t; }).indexOf(x.t) === k; });
+    if (g.length > 1 && libre) out.push({ y: ult + 21, t: g.pop().t });
+    g.forEach(function (x, k) { out.push({ y: g[0].y - 11 - 14 * (g.length - 1 - k), t: x.t }); });
+  }
+  return out;
 }
 
 // ── Por asesor (renderOcu, renderOcuW, renderAcw y «Agendas por asesor» del HTML): línea de mayor a menor con el nombre

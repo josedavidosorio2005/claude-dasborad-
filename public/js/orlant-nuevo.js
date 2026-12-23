@@ -1079,7 +1079,7 @@ function onAgendasHtml() {
 // ── Calidad (fase 4): la pestaña Calidad de ORLANT («Resultado de los monitoreos», calidad-panel.js) con las gráficas del HTML ──
 // Se pide aparte (GET /orlant/nuevo/calidad) la primera vez que se abre la sección. Los cálculos son los de la pestaña
 // (onCalVista, con calidad-equipo-logic.js); el detalle de un monitoreo y el Diccionario, los del Módulo de Calidad.
-var ON_CAL_LIMITE = 10, _ON_CAL_OBS_TH = '<th scope="col">Observación</th>';
+var ON_CAL_LIMITE = 10, _ON_CAL_OBS_TH = '<th scope="col" class="on-cal-obs-c">Observación</th>';
 function _onHoyMes() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 // Nombre para mostrar («Invalid Date» guardado = «Sin asesor», Fase 333).
 function _onCalNombre(n) { return typeof textoFormatoNombre === 'function' ? textoFormatoNombre(n) : n; }
@@ -1224,7 +1224,7 @@ function _onCalTablasHtml(V) {
 function _onCalObsTxt(m) { return String((m && m.observaciones) || '').trim(); }
 function _onCalHayObs(lista) { return !!onFicha().comoSiempre && lista.some(_onCalObsTxt); }
 function _onCalObsTd(m, volver) {
-  return '<td data-l="Observación">' + (!_onCalObsTxt(m) ? '—' : '<button type="button" class="on-link" data-on-calobs="' + m.id + '"' + (volver ? ' data-on-calvolver="1"' : '') + ' aria-label="Ver la observación del monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">Ver observación</button>') + '</td>';
+  return '<td class="on-cal-obs-c" data-l="Observación">' + (!_onCalObsTxt(m) ? '—' : '<button type="button" class="on-link" data-on-calobs="' + m.id + '"' + (volver ? ' data-on-calvolver="1"' : '') + ' aria-label="Ver la observación del monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">Ver observación</button>') + '</td>';
 }
 function _onCalFallasHtml(V) {
   var c = _on.cal, f = V.fallas, todas = !!c.verTodas, obs = _onCalHayObs(f);

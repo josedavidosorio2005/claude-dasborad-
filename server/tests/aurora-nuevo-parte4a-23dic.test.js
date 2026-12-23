@@ -91,6 +91,14 @@ test('Total tráfico: las tres tarjetas y las tres líneas de cada mes, iguales 
   }
 });
 
+test('Total tráfico: las cifras de dos líneas que van juntas no se montan', () => {
+  const dibujo = (l) => { const h = N.w.oaTotalHtml(estado('ttrafico', l.map(([a, b], i) => ({ mes: MESES[i], llamadasEntrada: a, whatsappEntrada: b })), [])); return h.split('<div class="on-leyenda">')[0]; };
+  const por = (h) => { const r = {}; for (const m of h.matchAll(/class="on-sv-val" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)) (r[m[1]] || (r[m[1]] = [])).push({ y: Number(m[2]), t: m[3] }); return Object.values(r); };
+  const r = por(dibujo([[4825, 5172], [4665, 4721], [0, 0], [40, 9000]]));
+  assert.equal(r.length, 4); assert.deepEqual(r.map((x) => x.length), [3, 3, 1, 3], 'las tres cifras de cada mes; el mes en cero, una sola vez');
+  for (const c of r) { const y = c.map((x) => x.y).sort((a, b) => a - b); for (let i = 1; i < y.length; i++) assert.ok(y[i] - y[i - 1] >= 13, JSON.stringify(c)); }
+});
+
 test('Encuestas: por mes, el promedio y, de cada mes, cada entidad y cada día, iguales en las dos pantallas', async () => {
   const filas = (await get('/calidad/aurora-encuestas/datos' + Q)).filas, r = { campana: AUR };
   for (const meses of ELEGIDOS) {

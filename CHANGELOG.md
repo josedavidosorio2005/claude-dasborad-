@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.408.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 4a: Total tráfico, Tipificación, Encuestas y Calidad):** sigue siendo **solo para el administrador**, y el tablero de siempre no
+  cambia para nadie.
+- **Total tráfico:** ingresados, contestados y nivel de atención de llamadas y WhatsApp juntos, y la gráfica de entrada de cada mes.
+- **Tipificación:** una torta de llamadas y otra de WhatsApp, cada una con sus filtros (agente, skill o cola, y entrada o salida) y con la lista completa al lado, con cantidad y porcentaje.
+- **Encuestas:** las de cada mes con el promedio y, del mes que se elija, cuántas por entidad y cuántas por día.
+- **Calidad:** las mismas tarjetas, gráficas y tablas de su pestaña, con la columna «Observación» en las llamadas con fallas y en el detalle por mes.
+- Las cifras son las mismas del tablero de siempre.
+
 ## 1.407.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 3, Agendas e Inasistencia):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
