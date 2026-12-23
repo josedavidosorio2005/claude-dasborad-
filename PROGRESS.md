@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.410.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.411.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -45,6 +45,11 @@ narrativo de cada fase, fase por fase, vive en
   - **Parte 4b (v1.409.0, 23/12): Errores, Gestión líneas internas y lo común.** `errores` y `lineasint` están en `public/js/orlant-nuevo-aurora-gestion.js`; las ventanas de Errores son las de
     `errores.js`. Lo común (variación, mes parcial, «Ver datos», «Exportar», «Actualizar datos» y el botón al mes con datos) está en `public/js/orlant-nuevo-comun.js`, solo para las fichas
     `comoSiempre`. Una sección nueva suma su hoja a `OC_HOJAS` y su base a `OC_MODULOS`. Prueba: `aurora-nuevo-parte4b-23dic.test.js`.
+- **Piloto de Hospital La María al estilo del ORLANT nuevo (v1.411.0, 23/12; OK del usuario al plan):** una ficha por sede en el mismo motor (`/hlm-castilla/nuevo` y `/hlm-sede33/nuevo`; el padre no
+  lleva). Solo el administrador; el tablero de siempre no cambia. Plan: [`docs/plan-hlm-nuevo.md`](docs/plan-hlm-nuevo.md).
+  - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
+  - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
+  - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1505,3 +1510,4 @@ mismo orden):
 - Clínica Aurora: Errores, Gestión líneas internas, Exportar y «Ver datos» al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.409.0, 2026-12-23).
 - Textos de pantalla con sus tildes; pendientes rehechos en tablas; plan de Hospital La María al estilo del ORLANT nuevo (v1.409.1, 2026-12-23).
 - Inventario Sistemas: el código lo pone el servidor, por rangos, con carga masiva de Excel (v1.410.0, 2026-12-23).
+- Hospital La María al estilo del ORLANT nuevo: un tablero por sede, en piloto y solo para el administrador; WhatsApp y salida, pendientes de definir (v1.411.0, 2026-12-23).

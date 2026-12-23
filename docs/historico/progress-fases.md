@@ -28552,3 +28552,21 @@ Pedido prioritario del usuario del 23/12 (v1.410.0): que el código, obligatorio
 - **Prueba:** `inventario-codigos-23dic.test.js`: dos guardados a la vez, primero y último de cada rango, rango lleno, retirado y eliminado, cambio de tipo, Excel con repetidos, 500 filas y revertir.
   Además, un recorrido al azar de 600 pasos (semilla fija) revisa después de cada uno que ningún código se repita, se reutilice ni salga de su rango; con otras ocho semillas, 12.000 pasos sin fallas.
   En la app local, con datos inventados, el recorrido completo a 375, 768 y 1440 px.
+
+## Miércoles 23/12/2026 (parte 9): Hospital La María al estilo del ORLANT nuevo, un tablero por sede
+
+El usuario aprobó `docs/plan-hlm-nuevo.md` el 23/12 y pidió empezar (v1.411.0): botón «Nuevo» solo para el administrador, el tablero de siempre sin cambios, ningún indicador perdido y las cifras iguales.
+Las dos partes del plan se hicieron en un solo PR, porque casi todo ya estaba en el motor.
+
+- **Dos fichas** (`ON_CAMPANAS` y `server/tablero-campanas.js`), una por sede; el padre («Sin sede») no lleva. `fichaPiloto` reúne lo que comparten con Clínica Aurora.
+- **Encabezado:** el hospital, la sede y «Cambiar sede», que vuelve a la pantalla de las sedes. A 375 px la fila de botones no cabía (se corría a 394): «Cerrar» sube a la fila del logo.
+- **Calidad por sede, en el servidor:** los monitoreos están guardados en el padre. `monitoreosCalidad` y `plantillasCalidad` usan la regla que ya tenía la pestaña (`calidad-sedes.js`). Una campaña
+  sin sedes recibe exactamente lo mismo que antes; lo fija una prueba para ORLANT, Aurora, Infondo y Bivett.
+- **WhatsApp y salida, pendientes de Edwin:** la ficha dice qué falta (`pendiente`) y cada sección lo muestra solo mientras no haya datos: el canal WhatsApp, Tráfico Outbound, Tipificación de WhatsApp,
+  las tarjetas de Salida General y 3P, y una nota en Total tráfico. No se inventó ninguna regla ni se muestra ninguna cifra.
+- **Tipificación:** si el servidor dice que la campaña reparte la salida por la línea del asesor, salen sus tarjetas de siempre (`clasifTarjetasSalida`). Aurora no la usa y queda igual.
+- **Prueba:** `hlm-nuevo-23dic.test.js` (9). Dibuja los dos tableros con los mismos datos inventados y compara, por sede, por mes y con cada filtro, llamadas, Total tráfico, Tipificación y Calidad.
+  También que una sede no muestre nada de la otra, y 403 a los demás roles.
+- **Reglas de pruebas que cambiaron:** cinco listas cerradas que ahora traen las dos sedes: `tablero-por-campana-21dic`, `fase294-precalentar-opciones`, `fase153-registro-clientes`,
+  `fase118-matriz-acceso` y `calidad-observaciones-documento-16dic`. En la última, además, las cuentas de cliente de las dos sedes entran al recorrido que comprueba que no reciben ese texto.
+- **Vista** en la app local con datos inventados: claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
