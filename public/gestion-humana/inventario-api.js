@@ -28,6 +28,7 @@
     error: 'No se pudo guardar en SinCo. Se intentará de nuevo con tu próximo cambio o al cerrar. ',
     choque: 'Otra persona de Sistemas cambió lo mismo que tú y guardó primero. Tu último cambio no se guardó: ya ves lo que guardó la otra persona. Revísalo y hazlo de nuevo si hace falta. Si acabas de generar un acta, no la uses.',
     codigo: 'No se guardó tu último cambio: ',
+    carga: 'No hay conexión con SinCo y no quedó nada cargado. Cuando vuelva, sube el archivo otra vez.',
   };
 
   // ── Las secciones del documento de Edwin que van al servidor ──
@@ -259,11 +260,19 @@
       var vuelta = function (n) {
         return vaciar().then(function () {
           if (!fallo && !perdido && n < 8 && (enVuelo || pendiente())) return vuelta(n + 1);
-          if (fallo) carga = null;
+          if (fallo && c) deshacer();
           return { ok: !fallo && !perdido && !pendiente(), perdido: perdido, carga: cargaHecha };
         });
       };
       return vuelta(0);
+    }
+    // Una carga de Excel sin red no queda a medias (así siempre se puede revertir): la pantalla vuelve a lo último guardado.
+    function deshacer() {
+      carga = null; fallo = false; perdido = true;
+      Object.keys(ahora).concat(Object.keys(app)).forEach(function (k) { app[k] = ahora[k] = guardadoDe(k); });
+      opts.pintar(documento());
+      aviso('guardado');
+      aviso('codigo', TEXTOS.carga);
     }
     // Vuelve a leer todo (después de revertir una carga).
     function recargar() {

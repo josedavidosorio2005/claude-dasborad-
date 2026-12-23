@@ -15,6 +15,7 @@
   const refrescar = () => C.leer().then((r) => { datos = r; return r; });
   const deServidor = (rg) => (datos && rg ? datos.rangos.find((x) => x.clave === rg.clave) : null);
   const n = (v) => Number(v).toLocaleString('es-CO');
+  const cuando = (iso) => new Date(iso).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
   const lleno = (rg) => { const d = deServidor(rg); return !!d && !d.siguiente; };
   const porQueNo = (rg) => (!rg ? 'Este tipo todavía no tiene rango de códigos. Elígelo en «Editar formulario».' : lleno(rg) ? `El rango de ${rg.nombre} (${rg.desde} a ${rg.hasta}) está lleno.` : '');
 
@@ -72,8 +73,8 @@
       const pon = () => {
         const d = deServidor(rg), no = porQueNo(rg);
         el.value = (d && d.siguiente) || '';
-        nota.textContent = no || (d ? `Es el que sigue (${rg.nombre}). Queda en firme al guardar.` : 'Buscando el que sigue…');
-        nota.style.color = no ? 'var(--bad)' : '';
+        nota.textContent = no || (d ? `Es el que sigue (${rg.nombre}). Queda en firme al guardar.${d.aviso ? ` Solo quedan ${n(d.disponibles)} códigos en este rango.` : ''}` : 'Buscando el que sigue…');
+        nota.style.color = no || (d && d.aviso) ? 'var(--bad)' : '';
         el.dispatchEvent(new Event('input'));
       };
       pon();
@@ -99,6 +100,7 @@
       const g = S[a].fields.find((x) => x.k !== S[a].key && (x.k === f.k || norm(x.l) === norm(f.l)));
       if (g) nuevo[g.k] = v; else if (!f.hide) sin.push(`${f.l}: ${f.t === 'date' || f.t === 'datetime' ? fmtDT(v) : v}`);
     }
+    for (const k in r) if (k !== 'id' && !S[sk].F[k] && !S[a].F[k]) nuevo[k] = r[k]; // lo que no es un campo (el último responsable)
     if (S[a].F.estado && !nuevo.estado) nuevo.estado = 'Libre';
     return { nuevo, sin };
   }
@@ -206,6 +208,14 @@
       return `<tr><td data-l="Hoja">${esc(f.hoja)}</td><td data-l="Fila" class="num">${f.fila}</td><td data-l="Tipo">${esc(P.map(tipoDe).join(', ') || '—')}</td><td data-l="Código" class="code">${esc(P.map((p) => (previa ? p.va : p.r[R.llave(p.sk)]) || '—').join(', ') || '—')}</td><td data-l="Descripción">${esc(P.map(desc).filter(Boolean).join(', ') || '—')}</td><td data-l="Resultado">${f.motivo ? `<span style="color:var(--bad)">Rechazada: ${esc(f.motivo)}</span>` : P.some((p) => p.id) ? 'Actualiza el que ya existe' : previa ? 'Se carga' : 'Cargada'}</td></tr>`;
     }).join('')}</tbody></table></div>${filas.length > TOPE ? `<p class="cod-nota">Se muestran las primeras ${TOPE} de ${n(filas.length)}.</p>` : ''}`;
   }
+  // «Combinar»: lo que la fila no dice queda como estaba. Sin esto, el estado volvería a «Libre», y la propiedad y el tipo a los de siempre.
+  function soloLoQueDice(p, raw) {
+    const dice = (...h) => Object.keys(raw).some((x) => h.includes(norm(x)) && clean(raw[x]) !== '');
+    for (const k in p.r) if (p.r[k] === '') delete p.r[k];
+    if (!dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
+    if (!dice('propiedad', 'proveedor', 'propietario', 'propietario / proveedor')) delete p.r.propiedad;
+    if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
+  }
   let CARGA = null;
   async function cargar(nombre, sheets, mode) {
     const X = leer(sheets);
@@ -213,7 +223,8 @@
     await C.guardarAhora(); // lo que falte por guardar, antes de comparar con el servidor
     const planas = [];
     X.filas.forEach((f, i) => f.piezas.forEach((p) => planas.push({ n: i, p })));
-    const { piezas } = await C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)] })), MODOS[mode]);
+    const [{ piezas }, { cargas }] = await Promise.all([C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)] })), MODOS[mode]), refrescar()]);
+    const otra = mode !== 'replace' && cargas.find((c) => c.archivo === nombre && !c.revertidaAt); // subir dos veces el mismo archivo crearía todo dos veces
     planas.forEach(({ n: i, p }, j) => { const v = piezas[j]; p.va = v.codigo || p.r[R.llave(p.sk)]; p.id = v.id; if (v.motivo) X.filas[i].motivo = [X.filas[i].motivo, v.motivo].filter(Boolean).join(' · '); });
     X.filas.forEach((f) => { if (!f.piezas.length) f.motivo = 'La fila no tiene datos del elemento'; });
     const malas = X.filas.filter((f) => f.motivo), buenas = X.filas.filter((f) => !f.motivo);
@@ -221,6 +232,7 @@
     const puede = buenas.length > 0 || (mode !== 'replace' && !X.filas.length);
     modal('Vista previa · ' + nombre, `<p style="margin-top:0">Todavía no se ha guardado nada.</p>${cifras(X.filas.length, buenas.length, malas.length)}
       ${mode === 'replace' ? '<div class="note w">Reemplaza todo el inventario actual por estas filas. Los códigos ya usados no se vuelven a usar.</div>' : ''}
+      ${otra ? `<div class="note w">Ya se cargó un archivo con este nombre el ${esc(cuando(otra.fecha))} (${n(otra.cargadas)} ${otra.cargadas === 1 ? 'fila' : 'filas'}). Si es el mismo, las filas sin código quedarían dos veces.</div>` : ''}
       ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
       ${X.agentes.length ? `<div class="note">También trae ${n(X.agentes.length)} agentes.</div>` : ''}${tabla(malas.concat(buenas), true)}`,
       `${malas.length ? `<div class="left"><button class="btn" ${A('invRechazadas')}>Descargar rechazadas</button></div>` : ''}<button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${puede ? '' : 'disabled'} ${A('invCargarYa')}>${buenas.length || X.filas.length ? `Cargar ${n(buenas.length)} ${buenas.length === 1 ? 'fila' : 'filas'}` : 'Cargar agentes'}</button>`, 'lg');
@@ -231,7 +243,7 @@
     for (const f of buenas) for (const p of f.piezas) {
       const k = R.llave(p.sk), ya = p.id && DB[p.sk].find((x) => x.id === p.id);
       if (p.id) p.r.id = p.id;
-      if (ya) { if (p.sk === 'admin') delete p.r.fecha; p.r = Object.assign(ya, p.r); continue; } // conserva la fecha en que se registró
+      if (ya) { soloLoQueDice(p, f.raw); p.r = Object.assign(ya, p.r); continue; }
       if (!p.r[k]) { p.r[k] = R.marca(p.r.id); orden.push(p.r.id); }
       DB[p.sk].push(p.r);
     }
@@ -242,9 +254,9 @@
     save();
     $$('#mfoot .btn').forEach((b) => { b.disabled = true; });
     const r = await C.guardarAhora({ archivo: nombre, modo: MODOS[mode], filas: X.filas.length, cargadas: buenas.length, rechazadas: malas.length, orden });
-    if (r.perdido) return; // ya se ve el motivo, y no quedó nada cargado
+    if (r.perdido) return; // no la aceptó o no hay red: ya se ve el motivo, y no quedó nada cargado
     render();
-    if (!r.ok) { closeModal(); return; } // sin red: el aviso queda abajo y se guarda al volver
+    if (!r.ok) { closeModal(); return; }
     modal('Carga terminada', `${cifras(X.filas.length, buenas.length, malas.length)}<p>Si algo quedó mal, puedes revertir la carga completa aquí o después, en «Rangos de códigos».</p>${tabla(malas.concat(buenas), false)}`,
       `<div class="left">${malas.length ? `<button class="btn" ${A('invRechazadas')}>Descargar rechazadas</button> ` : ''}${r.carga ? `<button class="btn danger" ${A('invRevertir', r.carga)}>Revertir carga</button>` : ''}</div><button class="btn pri" ${A('closeModal')}>Entendido</button>`, 'lg');
   }
@@ -275,7 +287,7 @@
         const t = tiposDe(R.porClave(r.clave)).join(', ');
         return `<tr><td data-l="Rango"><span><b>${esc(r.nombre)}</b>${t && norm(t) !== norm(r.nombre) ? `<small class="cod-nota">${esc(t)}</small>` : ''}</span></td><td data-l="Códigos" style="white-space:nowrap">${r.desde} a ${r.hasta}</td><td data-l="Asignados" class="num">${n(r.asignados)}</td><td data-l="Siguiente" class="code num">${r.reservado ? 'Reservado' : r.siguiente || 'Lleno'}</td><td data-l="Disponibles" class="num"${r.aviso ? ' style="color:var(--bad);font-weight:800"' : ''}>${n(r.disponibles)}</td></tr>`;
       }).join('')}</tbody></table>` : '<div class="empty">Cargando…</div>'}</div></div>
-      <div class="card"><h2 class="htitle" style="font-size:15px">Cargas de Excel</h2>${D && D.cargas.length ? `<div class="tablewrap" style="max-height:none"><table class="t cod-tabla"><thead><tr><th>Fecha</th><th>Archivo</th><th>Quién</th><th class="num">Filas</th><th class="num">Cargadas</th><th class="num">Rechazadas</th><th></th></tr></thead><tbody>${D.cargas.map((c) => `<tr><td data-l="Fecha">${esc(new Date(c.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }))}</td><td data-l="Archivo">${esc(c.archivo)}</td><td data-l="Quién">${esc(c.usuario)}</td><td data-l="Filas" class="num">${n(c.filas)}</td><td data-l="Cargadas" class="num">${n(c.cargadas)}</td><td data-l="Rechazadas" class="num">${n(c.rechazadas)}</td><td data-l="Estado">${c.revertidaAt ? 'Revertida' : `<button class="btn sm danger" ${A('invRevertir', c.id)}>Revertir</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hdesc" style="margin:0">Todavía no se ha cargado ningún Excel.</p>'}</div>`;
+      <div class="card"><h2 class="htitle" style="font-size:15px">Cargas de Excel</h2>${D && D.cargas.length ? `<div class="tablewrap" style="max-height:none"><table class="t cod-tabla"><thead><tr><th>Fecha</th><th>Archivo</th><th>Quién</th><th class="num">Filas</th><th class="num">Cargadas</th><th class="num">Rechazadas</th><th></th></tr></thead><tbody>${D.cargas.map((c) => `<tr><td data-l="Fecha">${esc(cuando(c.fecha))}</td><td data-l="Archivo">${esc(c.archivo)}</td><td data-l="Quién">${esc(c.usuario)}</td><td data-l="Filas" class="num">${n(c.filas)}</td><td data-l="Cargadas" class="num">${n(c.cargadas)}</td><td data-l="Rechazadas" class="num">${n(c.rechazadas)}</td><td data-l="Estado">${c.revertidaAt ? 'Revertida' : `<button class="btn sm danger" ${A('invRevertir', c.id)}>Revertir</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hdesc" style="margin:0">Todavía no se ha cargado ningún Excel.</p>'}</div>`;
   }
   const clave = () => JSON.stringify(datos);
   async function verRangos() {

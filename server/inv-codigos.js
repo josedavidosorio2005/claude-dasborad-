@@ -84,9 +84,9 @@ function anotarExistentes(db, ahora) {
     if (rg && R.enRango(a.c, rg) && veces[a.c] === 1 && ids[a.id] === 1) { bueno.run(Number(a.c), rg.clave, a.sk, a.id, ahora); n.buenos += 1; } else { previo.run(a.sk, a.id, a.c); n.previos += 1; }
   }
   const usados = codigosDe(D, new Set());
-  for (const f of db.prepare('SELECT valor FROM inv_respaldo').all()) { try { codigosDe(JSON.parse(f.valor), usados); } catch (e) { /* copia ilegible: no se toca */ } }
+  for (const f of db.prepare('SELECT valor FROM inv_respaldo').iterate()) { try { codigosDe(JSON.parse(f.valor), usados); } catch (e) { /* copia ilegible: no se toca */ } }
   const eliminado = db.prepare("INSERT OR IGNORE INTO inv_codigos (codigo, rango, seccion, activoId, origen, asignadoPor, asignadoAt, hasta) VALUES (?,?,'','','historial','',?,?)");
-  for (const c of usados) if (!veces[c]) n.historial += eliminado.run(Number(c), R.rangoDeCodigo(c).clave, ahora, ahora).changes;
+  for (const c of usados) { const rg = R.rangoDeCodigo(c); if (rg && !veces[c]) n.historial += eliminado.run(Number(c), rg.clave, ahora, ahora).changes; } // 20000, 30000… no son de ningún rango
   return n;
 }
 
@@ -144,6 +144,7 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
       vistos.add(id);
       const suyo = L.porId.get(id), previo = L.previos.get(sk + '|' + id), marca = R.esMarca(c);
       if (sigueAlla(suyo, sk, id)) { mal(sk, c, 'El mismo activo está dos veces'); continue; }
+      if (marca && c !== R.marca(id)) { mal(sk, '', 'El código por asignar es de otro activo'); continue; }
       if (previo !== undefined && (!suyo || c === previo)) { // de antes de esta regla: conserva el que tenía, aunque sea vacío
         if (suyo) { cerrar.run(ahora, id); L.porId.delete(id); } // una copia de antes de cambiarle el tipo
         if (marca) asignados[id] = previo; else if (c !== previo) mal(sk, c, 'El código de un activo no se puede cambiar');

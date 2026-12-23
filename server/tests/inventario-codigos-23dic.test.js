@@ -206,10 +206,10 @@ test('los de antes que cambian de tipo: conservan el número si es de ese rango 
 test('los códigos de elementos eliminados antes de esta regla tampoco se reutilizan; una copia sí los devuelve, un Excel no', async () => {
   const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
   guarda.run('portatil', JSON.stringify([{ id: 'a', codigo: '10002' }]));
-  guarda.run('log', JSON.stringify([{ id: 'l1', codigo: '10001', accion: 'Eliminación' }, { id: 'l2', codigo: 'POR-1' }, { id: 'l3', codigo: '10002' }]));
+  guarda.run('log', JSON.stringify([{ id: 'l1', codigo: '10001', accion: 'Eliminación' }, { id: 'l2', codigo: 'POR-1' }, { id: 'l3', codigo: '10002' }, { id: 'l4', codigo: '20000' }, { id: 'l5', codigo: '10000' }, { id: 'l6', codigo: 30000 }]));
   guarda.run('actas', JSON.stringify([{ id: 'x', items: [{ codigo: '30001', eqCode: '10003' }] }]));
   db.prepare("INSERT INTO inv_respaldo (fecha, usuario, afectados, valor) VALUES ('x','',20,?)").run(JSON.stringify({ v: 2, mouse: [{ id: 'mm', codigomouse: '40001' }] }));
-  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 0, historial: 4 });
+  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 0, historial: 4 }, 'los redondos (10000, 20000…) no son de ningún rango: ni cuentan ni la detienen');
   const a = { id: 'a', codigo: '10002' };
   assert.deepEqual((await poner({ portatil: [a, { id: 'n', codigo: m('n') }], monitor: [{ id: 'o', codigom: m('o') }], teclado: [{ id: 't', codigotcd: m('t') }] })).body.codigos, { n: '10004', o: '30002', t: '40002' });
   assert.match((await revisar([{ n: 0, seccion: 'portatil', codigo: '10001' }])).body.piezas[0].motivo, /ya se usó/);
@@ -218,6 +218,12 @@ test('los códigos de elementos eliminados antes de esta regla tampoco se reutil
   assert.equal((await poner({ portatil: [a, n, viejo] })).status, 200, 'al restaurar una copia, vuelve');
   assert.equal((await poner({ portatil: [a, n], torre: [{ id: 'viejo', codigo: m('viejo') }] })).status, 200);
   assert.match((await poner({ portatil: [a, n, { id: 'otro', codigo: '10001' }] })).body.error, /ya se usó/, 'ya tiene dueño: otro no lo toma');
+});
+
+test('la marca de un activo no le sirve a otro: así no se copia un código', async () => {
+  assert.equal((await poner({ portatil: [{ id: 'a', codigo: m('a') }] })).body.codigos.a, '10001');
+  assert.match((await poner({ portatil: [{ id: 'a', codigo: '10001' }, { id: 'b', codigo: m('a') }] })).body.error, /es de otro activo/);
+  assert.equal((await leer()).portatil.d.length, 1);
 });
 
 test('un mismo activo no puede quedar en dos tipos a la vez', async () => {
@@ -359,6 +365,35 @@ test('permisos: los de hoy, revisados en el servidor', async () => {
   assert.equal((await request(app).get('/api/inv/codigos')).status, 401);
   assert.equal((await request(app).get('/api/inv/codigos').set(H(tk.admin))).status, 200);
   for (const carga of [{}, { modo: 'agregar', filas: 3, cargadas: 1, rechazadas: 1, orden: [] }]) assert.equal((await poner({ torre: [] }, { carga })).status, 400, 'las filas tienen que cuadrar');
+});
+
+test('una carga sin red no queda a medias; y si el servidor sí la guardó pero no llegó la respuesta, no se pierde ni se duplica', async () => {
+  for (const llego of [false, true]) {
+    db.exec('DELETE FROM inv_estado; DELETE FROM inv_codigos; DELETE FROM inv_cargas');
+    const avisos = []; let corte = false, pantalla = null;
+    const api_ = async (me, ru, b) => {
+      if (corte && me === 'PUT' && !llego) throw new Error('Failed to fetch');
+      const x = await request(app)[me.toLowerCase()]('/api' + ru).set(H(tk.SISTEMAS)).send(b);
+      if (corte && me === 'PUT') throw new Error('Failed to fetch');
+      if (x.status !== 200) throw Object.assign(new Error(x.body.error), { status: x.status, data: x.body });
+      return x.body;
+    };
+    const a = api.crearAlmacen({ api: api_, local: { getItem: () => null, setItem() {} }, yo: 'x', pintar: (d) => { pantalla = JSON.parse(d); }, alAviso: (...x) => avisos.push(x), codigos() {}, esperaMs: 60000 });
+    a.cargar({});
+    a.setItem(api.LLAVE, JSON.stringify({ torre: [{ id: 'antes', codigo: m('antes') }] }));
+    assert.equal((await a.guardarAhora()).ok, true);
+    corte = true;
+    a.setItem(api.LLAVE, JSON.stringify({ torre: [{ id: 'antes', codigo: '20001' }, { id: 'x1', codigo: m('x1') }] }));
+    const carga = { archivo: 'a.xlsx', modo: 'agregar', filas: 1, cargadas: 1, rechazadas: 0, orden: ['x1'] };
+    assert.deepEqual(await a.guardarAhora(carga), { ok: false, perdido: true, carga: null });
+    assert.deepEqual([pantalla.torre, avisos.at(-1)], [[{ id: 'antes', codigo: '20001' }], ['codigo', api.TEXTOS.carga]]);
+    assert.equal(a.hayPendientes(), false, 'no se reintenta sola');
+    corte = false;
+    a.setItem(api.LLAVE, JSON.stringify({ torre: [{ id: 'antes', codigo: '20001', sede: 'Otra' }] }));
+    assert.equal((await a.guardarAhora()).ok, true);
+    assert.deepEqual((await leer()).torre.d.map((x) => x.id + x.codigo + (x.sede || '')), llego ? ['antes20001Otra', 'x120002'] : ['antes20001Otra'], llego ? 'la que sí llegó sigue' : 'no quedó nada');
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM inv_cargas').get().c, llego ? 1 : 0, 'y se puede revertir');
+  }
 });
 
 test('en la pantalla: si el servidor no acepta el código, se ve el motivo y vuelve lo que hay en SinCo', async () => {
