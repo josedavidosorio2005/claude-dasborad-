@@ -242,6 +242,18 @@ test('Panel: el título de la gráfica de un tipo propio dice «las sillas» y �
   }
 });
 
+test('«Limpiar filtros» está en todas las vistas con filtros y las deja completas, sin cambiar de pestaña', () => {
+  const acta = (id, firmada) => ({ id, numero: 'ACT-' + id, tipo: 'entrega', creada: '2026-12-01T08:00', items: [], ...(firmada ? { firmada: { fileId: 'x', fileName: 'x.pdf', fecha: '2026-12-02T08:00' } } : {}) });
+  const a = abrir({ torre: ['Libre', 'Asignado', 'En reparación', 'Malo'].flatMap((estado, i) => [1, 2].map((n) => ({ id: 't' + i + n, codigo: 'T' + i + n, estado }))), admin: [1, 2].map((n) => ({ id: 'a' + n, tipo: 'UPS', codigo: '7000' + n, estado: 'Activo' })), actas: [acta('1'), acta('2'), acta('3', true), acta('4', true)] },
+    [1, 2].map((n) => ({ id: 'e' + n, nombre: 'Persona ' + n, numId: '90000' + n, estado: 'Activo' })));
+  for (const [vista, q, tabla, antes] of [['torre', '#q', '#tw', 8], ['libres', '#cq', '#cw', 2], ['asignados', '#cq', '#cw', 2], ['reparacion', '#cq', '#cw', 2], ['malos', '#cq', '#cw', 2], ['admin', '#admq', '#admw', 2], ['agentes', '#ag2q', '#ag2w', 2], ['actas', '#acq', '#acw', 2]]) {
+    a.run(`go('${vista}')`); a.escribir(q, 'nada de nada'); assert.equal(a.filas(tabla).length, 0, vista);
+    pulsar(a, BOTON, 'Limpiar filtros'); assert.deepEqual([a.run('CUR'), a.filas(tabla).length], [vista, antes], vista);
+  }
+  a.run("invActasModo('firm')"); a.escribir('#acq', 'nada'); pulsar(a, BOTON, 'Limpiar filtros');
+  assert.deepEqual([a.run('ACMODE'), a.filas('#acw').map((f) => f[0].slice(0, 5))], ['firm', ['ACT-3', 'ACT-4']], 'en Actas firmadas se queda en firmadas');
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

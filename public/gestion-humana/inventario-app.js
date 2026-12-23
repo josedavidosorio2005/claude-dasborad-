@@ -313,6 +313,8 @@ function vbar(cats,series,acts,xTitle){
 
 /* ========= Panel ========= */
 const PANEL={sede:'ambos',op:'ambos',ram:'ambos',rend:'ambos',est:'ambos'};
+const btnLimpiar=v=>`<button class="btn sm ghost" ${A('limpiar',v)}>Limpiar filtros</button>`;
+function limpiar(v){const m=window.ACMODE;sinFiltros(v);window.ACMODE=m;render()}
 function goF(sk,key,val){Object.assign(UI[sk],BLANKF);if(key)UI[sk][key]=key==='pend'||key==='dup'?true:val;go(sk)}
 function ptog(ch,v){PANEL[ch]=v;vPanel()}
 function seriesFor(mode,fnM,fnP){const s=[];if(mode!=='port')s.push({name:'Mesa',color:'#3CA0DC',vals:fnM});if(mode!=='mesa')s.push({name:'Portátiles',color:'#7b6cf2',vals:fnP});return s}
@@ -497,7 +499,7 @@ function vAdmin(){const all=DB.admin.filter(x=>!AUI2.tipo||x.tipo===AUI2.tipo),t
    <div class="card chartcard"><div class="top"><span class="ttl">Equipos por sede</span></div><p class="csub">${AUI2.tipo?esc(AUI2.tipo)+' por sede':'Todos los equipos administrables por sede'}, separados por estado.</p>${legendOf(ser)}${hbars(sedeRows,ser)}</div></div>
   <div class="card"><div class="headrow"><span class="htitle" style="font-size:15px">Equipos registrados</span></div>
    <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="admq" placeholder="Código, marca, modelo, serial, IP, responsable…" value="${esc(AUI2.q)}"></label>
-   <label class="fl"><span>Sede</span><select id="admsede">${selOpts('sedes',AUI2.sede,'Todas','Sin sede')}</select></label><label class="fl"><span>Estado</span><select id="admest"><option value="">Todos</option>${ADM_ST.map(([s])=>`<option ${AUI2.estado===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+   <label class="fl"><span>Sede</span><select id="admsede">${selOpts('sedes',AUI2.sede,'Todas','Sin sede')}</select></label><label class="fl"><span>Estado</span><select id="admest"><option value="">Todos</option>${ADM_ST.map(([s])=>`<option ${AUI2.estado===s?'selected':''}>${s}</option>`).join('')}</select></label>${btnLimpiar('admin')}</div>
    <div class="countline" id="admcount"></div></div>
   <div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="admw" style="border:0"></div></div>`;
   $('#admq').oninput=e=>{AUI2.q=e.target.value;drawAdm()};$('#admsede').onchange=e=>{AUI2.sede=e.target.value;drawAdm()};$('#admest').onchange=e=>{AUI2.estado=e.target.value;drawAdm()};drawAdm()}
@@ -874,7 +876,7 @@ function vCombo(mode){const u=CUI[mode],asg=mode==='asignados';
     `<div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="cq" placeholder="${asg?'Agente, cédula, código…':'Código, marca, modelo…'}" value="${esc(u.q)}"></label>
      <label class="fl"><span>Tipo</span><select data-cf="tipo"><option value="">Todos</option>${tipoAll().filter(([k])=>mode!=='asignados'||isEq(k)).map(([k,l])=>`<option value="${k}" ${u.tipo===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
      <label class="fl"><span>Sede</span><select data-cf="sede">${selOpts('sedes',u.sede,'Todas','Sin sede')}</select></label>
-     <label class="fl"><span>Operación</span><select data-cf="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label></div>
+     <label class="fl"><span>Operación</span><select data-cf="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>${btnLimpiar(mode)}</div>
      <div class="countline" id="ccount"></div>`)+`<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="cw" style="border:0"></div></div>`;
   $('#cq').oninput=e=>{u.q=e.target.value;drawCombo(mode)};$$('[data-cf]').forEach(el=>el.onchange=()=>{u[el.dataset.cf]=el.value;drawCombo(mode)});drawCombo(mode)}
 function drawCombo(mode){const u=CUI[mode],rows=comboRows(mode),cols=COMBO_COLS[mode],all=comboAll(mode);
@@ -1349,7 +1351,7 @@ function vActas(){const L=DB.actas,c=k=>L.filter(a=>actaSt(a)===k).length,late=L
     `<div class="grid kpis" style="margin-bottom:14px">${[['Por completar',c('generar'),'generar','Falta generar el PDF'],['Por firmar',c('firmar'),'firmar','Falta subir el PDF firmado'],['Firmadas',c('firmada'),'firmada','Proceso cerrado'],['Atrasadas',late,'late','3 o más días hábiles sin cerrar']].map(([l,v,f,dd])=>`<div class="card kpi" style="background:var(--card2)" ${A('acF',f)}><div class="l">${l}</div><div class="v" style="font-size:26px;${f==='late'&&v?'color:var(--bad)':''}">${v}</div><div class="d">${dd}</div></div>`).join('')}</div>
      <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="acq" placeholder="Número, agente, cédula, código de equipo…" value="${esc(ACUI.q)}"></label>
      <label class="fl"><span>Estado</span><select id="acest"><option value="">Todas</option><option value="pend" ${ACUI.est==='pend'?'selected':''}>Pendientes (sin cerrar)</option>${Object.entries(ACTA_ST).map(([k,[l]])=>`<option value="${k}" ${ACUI.est===k?'selected':''}>${l}</option>`).join('')}<option value="late" ${ACUI.est==='late'?'selected':''}>Atrasadas</option></select></label>
-     <label class="fl"><span>Tipo</span><select id="actipo"><option value="">Todos</option>${Object.entries(ACTA_T).map(([k,v])=>`<option value="${k}" ${ACUI.tipo===k?'selected':''}>${v.t}</option>`).join('')}</select></label></div><div class="countline" id="account"></div>`)+
+     <label class="fl"><span>Tipo</span><select id="actipo"><option value="">Todos</option>${Object.entries(ACTA_T).map(([k,v])=>`<option value="${k}" ${ACUI.tipo===k?'selected':''}>${v.t}</option>`).join('')}</select></label>${btnLimpiar('actas')}</div><div class="countline" id="account"></div>`)+
     `<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="acw" style="border:0"></div></div>`;
   $('#acq').oninput=e=>{ACUI.q=e.target.value;drawActas()};$('#acest').onchange=e=>{ACUI.est=e.target.value;drawActas()};$('#actipo').onchange=e=>{ACUI.tipo=e.target.value;drawActas()};drawActas()}
 function acF(f){ACUI.est=f;vActas()}
@@ -1416,7 +1418,7 @@ window.addEventListener('storage',e=>{if(e.key===LS&&e.newValue){try{DB=Object.a
 /* ========= Delegación de clics: todos los botones ========= */
 const goAgFalta=()=>modal('Agentes sin nombre o sin cédula',`<table class="t"><thead><tr><th>Nombre</th><th>Cédula</th><th>Elementos</th><th class="act">Acciones</th></tr></thead><tbody>${DB.agentes.filter(a=>!a.nombre||!a.cedula).map(a=>`<tr style="cursor:default"><td>${a.nombre?esc(a.nombre):'<span class="pend">FALTA NOMBRE</span>'}</td><td>${a.cedula?esc(a.cedula):'<span class="pend">FALTA CÉDULA</span>'}</td><td>${equiposDe(a.id).length}</td><td class="act"><button class="btn sm pri" ${A('openAgDetail',a.id)}>Ver agente</button></td></tr>`).join('')}</tbody></table>`,`<button class="btn ghost" ${A('closeModal')}>Cerrar</button>`);
 const acGoLate=()=>{sinFiltros('actas');ACUI.est='late';go('actas')};
-const ACT={setPT,openInventario,openInvTab,closeInv,toggleMenu,openComp,doComp,acGoLate,openActaFill,doActaFill,openActaGen,doActaGen,dlActa,delActa,pickFirma,delFirma,openFile,acF,openTipoEditor,saveTipo,delTipo,goC,toggleSec,invF,exportInv,printInv,openEstado,doEstado,exportCombo,printCombo,openGestion,doGestion,goAgFalta,openDetail,openAgDetail,openAgForm,saveAgente,delAgente,openAsignar,doAsignar,openDevolver,doDevolver,openAsignarEquipo,doAsignarEquipo,printActaAgente,exportAgentes,printAgentes,go,goF,ptog,closeModal,openForm,saveForm,delRec,openRelease,doRelease,releaseLaptop,armarMesa,openAssign,doAssign,openAdmForm,saveAdm,delAdm,admEstadoEq,doAdmEstado,admTipo,admSede,admEstado,admRegistrar,printAdmin,
+const ACT={limpiar,setPT,openInventario,openInvTab,closeInv,toggleMenu,openComp,doComp,acGoLate,openActaFill,doActaFill,openActaGen,doActaGen,dlActa,delActa,pickFirma,delFirma,openFile,acF,openTipoEditor,saveTipo,delTipo,goC,toggleSec,invF,exportInv,printInv,openEstado,doEstado,exportCombo,printCombo,openGestion,doGestion,goAgFalta,openDetail,openAgDetail,openAgForm,saveAgente,delAgente,openAsignar,doAsignar,openDevolver,doDevolver,openAsignarEquipo,doAsignarEquipo,printActaAgente,exportAgentes,printAgentes,go,goF,ptog,closeModal,openForm,saveForm,delRec,openRelease,doRelease,releaseLaptop,armarMesa,openAssign,doAssign,openAdmForm,saveAdm,delAdm,admEstadoEq,doAdmEstado,admTipo,admSede,admEstado,admRegistrar,printAdmin,
   exportAll,exportView,exportAdmin,exportLog,printList,printFicha,backupJSON,pickFile,resetSeed,wipe,clearF};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const fn=ACT[el.dataset.act];if(!fn)return;
   e.preventDefault();const args=el.dataset.a!=null?el.dataset.a.split('|'):[];try{fn(...args)}catch(err){console.error(err);toast('Error: '+err.message,true)}});

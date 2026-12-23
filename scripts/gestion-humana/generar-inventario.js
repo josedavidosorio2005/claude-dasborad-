@@ -233,6 +233,12 @@ function cell(sk,k,v,r){`],
   // «Otro estado» en el Panel abre la lista con esos: el filtro «Estado» lo dice.
   ['if(u.estado&&r.estado!==u.estado)return false;', "if(u.estado==='__otro'?catOf(r)!=='otro':u.estado&&r.estado!==u.estado)return false;"],
   ["${selOpts('estados',u.estado,'Todos')}</select>", "${selOpts('estados',u.estado,'Todos')}${u.estado==='__otro'?'<option value=\"__otro\" selected>Otro estado</option>':''}</select>"],
+  // «Limpiar filtros» solo estaba en la lista de cada tipo. Ahora también en Libres, Asignados, En reparación, Malos, Equipos administrables, Actas y Agentes.
+  ['function goF(sk,key,val){', "const btnLimpiar=v=>`<button class=\"btn sm ghost\" ${A('limpiar',v)}>Limpiar filtros</button>`;\nfunction limpiar(v){const m=window.ACMODE;sinFiltros(v);window.ACMODE=m;render()}\nfunction goF(sk,key,val){"],
+  ["${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label></div>\n     <div class=\"countline\" id=\"ccount\">", "${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>${btnLimpiar(mode)}</div>\n     <div class=\"countline\" id=\"ccount\">"],
+  ["</select></label></div>\n   <div class=\"countline\" id=\"admcount\">", "</select></label>${btnLimpiar('admin')}</div>\n   <div class=\"countline\" id=\"admcount\">"],
+  ["</select></label></div><div class=\"countline\" id=\"account\">", "</select></label>${btnLimpiar('actas')}</div><div class=\"countline\" id=\"account\">"],
+  ['const ACT={setPT,', 'const ACT={limpiar,setPT,'],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
@@ -241,6 +247,7 @@ const REVISION_GH = [
   ["(!q||norm(e.nombre+' '+e.numId).includes(q)))", "(!q||norm(e.nombre+' '+e.numId).includes(q)||(/^[\\d.\\s]+$/.test(q)&&ced_(e.numId).includes(ced_(q)))))"],
   ["const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`", "const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`"],
   ["${esc(title(it.sk,it.r))}<\\/span>`:''}).join('');", "${esc(title(it.sk,it.r))}<\\/span>`).join('')).join('');"],
+  ["<\\/select><\\/label><\\/div><div class=\"countline\" id=\"ag2c\">", "<\\/select><\\/label>${btnLimpiar('agentes')}<\\/div><div class=\"countline\" id=\"ag2c\">"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
