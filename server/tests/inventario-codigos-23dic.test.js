@@ -396,6 +396,19 @@ test('una carga sin red no queda a medias; y si el servidor sí la guardó pero 
   }
 });
 
+test('una carga que el servidor rechaza sin guardar nada: dice por qué; si no se sabe si llegó, pide mirar antes de repetirla', async () => {
+  for (const [status, texto] of [[413, api.TEXTOS.cargaNo + 'Muy grande.'], [502, api.TEXTOS.carga]]) {
+    const avisos = [], a = api.crearAlmacen({ api: async () => { throw Object.assign(new Error('Muy grande.'), { status }); }, local: { getItem: () => null, setItem() {} }, yo: 'x', pintar() {}, alAviso: (...x) => avisos.push(x), esperaMs: 60000 });
+    a.cargar({});
+    a.setItem(api.LLAVE, JSON.stringify({ torre: [{ id: 'n', codigo: m('n') }] }));
+    assert.deepEqual(await a.guardarAhora({ archivo: 'a.xlsx', modo: 'agregar', filas: 1, cargadas: 1, rechazadas: 0, orden: ['n'] }), { ok: false, perdido: true, carga: null });
+    assert.deepEqual(avisos.at(-1), ['codigo', texto]);
+  }
+  // Un cambio de antes que no se pudo guardar no se lleva por delante: la carga ni empieza (se guarda primero, sin carga).
+  const cod = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gestion-humana', 'inventario-codigos.js'), 'utf8');
+  assert.equal(cod.split('if (!await alDia()) return;').length, 3, 'al cargar y al revertir');
+});
+
 test('en la pantalla: si el servidor no acepta el código, se ve el motivo y vuelve lo que hay en SinCo', async () => {
   const avisos = [], pintado = [];
   const a = api.crearAlmacen({ api: async (me) => { if (me === 'PUT') throw Object.assign(new Error('El rango está lleno.'), { status: 422, data: {} }); return { secciones: { torre: { valor: '[{"id":"s"}]', version: 3 } } }; }, local: { getItem: () => null, setItem() {} }, yo: 'x', pintar: (d) => pintado.push(JSON.parse(d)), alAviso: (...x) => avisos.push(x), esperaMs: 0 });

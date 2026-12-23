@@ -217,10 +217,16 @@
     if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
   }
   let CARGA = null;
+  // Antes de cargar o revertir, lo que falte por guardar: así, si algo falla, no se lleva un cambio de antes. false: ya se ve el motivo.
+  async function alDia() {
+    const g = await C.guardarAhora();
+    if (!g.ok && !g.perdido) toast('Todavía hay un cambio sin guardar en SinCo. Cuando vuelva la conexión, inténtalo otra vez.', true);
+    return g.ok;
+  }
   async function cargar(nombre, sheets, mode) {
     const X = leer(sheets);
     if (!X.filas.length && !X.agentes.length) { modal('No hay filas para cargar', `<p>En <b>${esc(nombre)}</b> no hay elementos en ninguna hoja conocida.${X.ignoradas.length ? ' Hojas no reconocidas: ' + esc(X.ignoradas.join(', ')) + '.' : ''}</p><p>Descarga la plantilla y llena la hoja de cada tipo.</p>`, `<button class="btn" ${A('invPlantilla')}>Descargar plantilla</button><button class="btn pri" ${A('closeModal')}>Entendido</button>`, true); return; }
-    await C.guardarAhora(); // lo que falte por guardar, antes de comparar con el servidor
+    if (!await alDia()) return;
     const planas = [];
     X.filas.forEach((f, i) => f.piezas.forEach((p) => planas.push({ n: i, p })));
     const [{ piezas }, { cargas }] = await Promise.all([C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)] })), MODOS[mode]), refrescar()]);
@@ -268,7 +274,7 @@
   async function invRevertir(id) {
     if (!await ask('Se quita todo lo que trajo esta carga y lo que cambió vuelve a como estaba. Los códigos que usó <b>no se vuelven a usar</b>. ¿Revertir la carga?', 'Revertir carga', true)) return;
     try {
-      await C.guardarAhora();
+      if (!await alDia()) return;
       await C.revertir(id);
       await C.recargar();
       await refrescar();

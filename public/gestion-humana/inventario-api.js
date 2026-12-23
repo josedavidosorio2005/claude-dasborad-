@@ -28,7 +28,8 @@
     error: 'No se pudo guardar en SinCo. Se intentará de nuevo con tu próximo cambio o al cerrar. ',
     choque: 'Otra persona de Sistemas cambió lo mismo que tú y guardó primero. Tu último cambio no se guardó: ya ves lo que guardó la otra persona. Revísalo y hazlo de nuevo si hace falta. Si acabas de generar un acta, no la uses.',
     codigo: 'No se guardó tu último cambio: ',
-    carga: 'No hay conexión con SinCo y no quedó nada cargado. Cuando vuelva, sube el archivo otra vez.',
+    carga: 'Se cortó la conexión con SinCo antes de confirmar la carga. Cuando vuelva, abre «Rangos de códigos»: si el archivo no sale en «Cargas de Excel», súbelo otra vez.',
+    cargaNo: 'No quedó nada cargado: ',
   };
 
   // ── Las secciones del documento de Edwin que van al servidor ──
@@ -113,7 +114,7 @@
     // ahora = lo que debe quedar guardado (lo de la app y lo que guardaron otras personas).
     var srv = {}, app = {}, ahora = {}, gh = {}, revGH = 0;
     var timer = null, enVuelo = null, fallo = false, choques = 0, subiendo = 0, revisado = 0;
-    var carga = null, cargaHecha = null, perdido = false; // una carga de Excel va con su guardado, para poder revertirla
+    var carga = null, cargaHecha = null, perdido = false, error = null; // una carga de Excel va con su guardado, para poder revertirla
     var llavePersona = LLAVE + '_persona_' + (opts.yo || ''), persona = { user: '', lastBackup: '' };
     function aviso(tipo, texto) { if (opts.alAviso) opts.alAviso(tipo, texto || ''); }
     function ocupada() { return subiendo > 0 || !!(opts.ocupada && opts.ocupada()); }
@@ -197,7 +198,7 @@
       }).catch(function (e) {
         if (e && e.status === 409 && e.data && e.data.secciones) return juntar(e.data.secciones);
         if (e && e.status === 422) return perder(TEXTOS.codigo + e.message);
-        fallo = true; // se reintenta con el próximo cambio, al volver a la ventana o al cerrar: sin bucle
+        fallo = true; error = e; // se reintenta con el próximo cambio, al volver a la ventana o al cerrar: sin bucle
         aviso('error', TEXTOS.error + ((e && e.message) || ''));
       }).then(function () {
         enVuelo = null;
@@ -223,7 +224,7 @@
         opts.pintar(documento());
         aviso(motivo ? 'codigo' : 'choque', motivo || TEXTOS.choque);
       }, function (e) {
-        fallo = true;
+        fallo = true; error = e;
         aviso('error', TEXTOS.error + ((e && e.message) || ''));
       });
     }
@@ -266,13 +267,14 @@
       };
       return vuelta(0);
     }
-    // Una carga de Excel sin red no queda a medias (así siempre se puede revertir): la pantalla vuelve a lo último guardado.
+    // Una carga de Excel que no se pudo guardar no queda a medias (así siempre se puede revertir): la pantalla vuelve a lo último guardado.
+    // Sin respuesta (o con un error del servidor) puede que sí la haya guardado: por eso se le pide mirar antes de subirla otra vez.
     function deshacer() {
       carga = null; fallo = false; perdido = true;
       Object.keys(ahora).concat(Object.keys(app)).forEach(function (k) { app[k] = ahora[k] = guardadoDe(k); });
       opts.pintar(documento());
       aviso('guardado');
-      aviso('codigo', TEXTOS.carga);
+      aviso('codigo', error && error.status >= 400 && error.status < 500 ? TEXTOS.cargaNo + error.message : TEXTOS.carga);
     }
     // Vuelve a leer todo (después de revertir una carga).
     function recargar() {
@@ -366,7 +368,7 @@
       var almacen = crearAlmacen({ api: api, local: window.localStorage, yo: r.yo, alAviso: alAviso, ocupada: ocupada,
         codigos: function (c) { window.INV_COD.tomar(c); },
         // Su código ya sabe tomar el documento que guardó «otra pestaña»: aquí, otra persona.
-        pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc })); } });
+        pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc || '{"v":2}' })); } });
       almacen.cargar(r.secciones, r.gh);
       window.INV_STORE = almacen;
       window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob,
