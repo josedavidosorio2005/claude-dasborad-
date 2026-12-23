@@ -250,6 +250,9 @@ const REVISION_GH = [
   ["<\\/select><\\/label><\\/div><div class=\"countline\" id=\"ag2c\">", "<\\/select><\\/label>${btnLimpiar('agentes')}<\\/div><div class=\"countline\" id=\"ag2c\">"],
   // «Ir a Asignados de esta persona» dejaba puestos los filtros de antes: podía salir la lista vacía o a medias.
   ["try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};", "sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};"],
+  // Al recibir con el acta ya firmada: si el PDF no se pudo guardar, la ventana decía «guardada firmada».
+  ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 

@@ -262,6 +262,24 @@ test('«Ir a Asignados de esta persona» muestra todo lo que tiene, aunque hubie
   assert.equal(a.run('CUR'), 'asignados'); assert.deepEqual(a.filas('#cw').map((f) => f[1]).sort(), ['20001', '40001']);
 });
 
+test('recibir con el acta ya firmada: si el PDF no se pudo guardar, lo dice; ya no dice «guardada firmada»', async () => {
+  const suyo = { estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' };
+  const recibir = async (una, falla) => {
+    const a = abrir({ agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }], monitor: [{ id: 'm1', codigom: '30001', ...suyo }] }), pdf = [{ name: 'firmada.pdf', type: 'application/pdf', size: 10 }];
+    if (falla) a.run("IDB.put=async()=>{throw new Error('sin conexión')}");
+    a.listas['.rtChk'] = [{ checked: true, dataset: { v: 'monitor|m1' } }]; a.listas['.rtDest'] = [{ value: 'Libre', dataset: { v: 'monitor|m1' } }];
+    a.run(una ? "ACT.openRecibo('g1','monitor','m1')" : "ACT.openReciboTodo('g1')");
+    a.el(una ? '#rcM' : '#rtM').value = 'Retiro'; a.el(una ? '#rcPdf' : '#rtPdf').files = pdf;
+    await a.run(una ? "ACT.doRecibo('g1','monitor','m1')" : "ACT.doReciboTodo('g1')");
+    assert.deepEqual([a.guardado().monitor[0].estado, a.guardado().actas.length, !!a.guardado().actas[0].firmada], ['Libre', 1, !falla], 'el elemento sí se recibió');
+    return texto(a.el('#mbody').innerHTML);
+  };
+  for (const una of [true, false]) {
+    assert.match(await recibir(una, false), /guardada firmada/);
+    const dice = await recibir(una, true); assert.match(dice, /el PDF firmado no se guardó: súbalo en Actas/); assert.doesNotMatch(dice, /guardada firmada/);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

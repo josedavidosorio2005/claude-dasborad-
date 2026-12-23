@@ -326,7 +326,7 @@ window.doRecibo=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),mot=
   if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rcM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const L=await conActa(()=>{setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot)},mot,f);
-  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibido${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};
+  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibido${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 // --- recibir TODO lo que tiene el agente con una sola acta (retiros)
 window.openReciboTodo=function(aid){const a=findAg(aid),eq=equiposDe(aid);if(!eq.length){toast('Este agente no tiene elementos asignados.');return}
   const op=v=>[['Libre','✅ Libre'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo']].map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}<\/option>`).join('');
@@ -343,7 +343,7 @@ window.doReciboTodo=async function(aid){const a=findAg(aid),sel=$$('.rtChk').fil
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const dest={};$$('.rtDest').forEach(s=>dest[s.dataset.v]=s.value);
   const L=await conActa(()=>sel.forEach(v=>{const [sk,id]=v.split('|'),r=find(sk,id);if(!r)return;setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);
-  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};
+  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 window.nuevaTec=function(){closeModal();go('ingreso');setTimeout(()=>{try{openTipoEditor()}catch(e){}},150);toast('Cree el tipo de tecnología y registre sus elementos; luego aparecerán para entregar.')};
 // agentes enlazados a GH: no se editan ni se eliminan desde Sistemas
 const _agForm=window.openAgForm,_agDel=window.delAgente;
