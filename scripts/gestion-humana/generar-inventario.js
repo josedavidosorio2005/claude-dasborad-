@@ -226,6 +226,8 @@ function cell(sk,k,v,r){`],
   ['tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}', "tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})),{header:['fecha','usuario','accion','tipo','codigo','detalle']})}"],
   ["observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}", "observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}"],
   ['XLSX.utils.json_to_sheet(data),MODE_T[mode][0])', "XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0])"],
+  // Actas: el buscador no encontraba lo que se ve en el renglón (la observación, la fecha, el tipo) ni el serial.
+  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

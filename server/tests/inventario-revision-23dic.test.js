@@ -218,6 +218,16 @@ test('Agentes: la cédula se encuentra con puntos o sin ellos, y se ve todo lo q
   busca(''); assert.equal(a.filas('#ag2w')[0][4], 'T3M1M2', 'la torre y los dos monitores');
 });
 
+// ── Actas ──
+test('Actas: el buscador encuentra lo que se ve en el renglón y el serial de los elementos', () => {
+  const item = { elem: 'Torre', codigo: '20001', eqCode: '20001', desc: 'MARCA UNO', serial: 'SER-77' };
+  const a = abrir({ actas: [{ id: 'zzinterno1', numero: 'ACT-2026-0001', tipo: 'entrega', creada: '2026-11-30T08:00', nombre: 'Ana Inventada', cedula: '900000123', obs: 'Ingreso a la campaña', items: [item] }, { id: 'zzinterno2', numero: 'ACT-2026-0002', tipo: 'devolucion', creada: '2026-12-01T08:00', nombre: 'Beto Inventado', cedula: '900000456', motivo: 'Cambio de puesto', items: [] }] });
+  a.run("go('actas')");
+  const busca = (q) => { a.escribir('#acq', q); return a.filas('#acw').map((f) => f[0].slice(0, 13).trim()); };
+  for (const q of ['campaña', '30/11/2026', 'entrega', 'ser-77', 'marca uno', '900.000.123', 'ana inventada', 'act-2026-0001', '20001']) assert.deepEqual(busca(q), ['ACT-2026-0001'], q);
+  assert.deepEqual([busca('puesto'), busca('zzinterno'), busca('').length], [['ACT-2026-0002'], [], 2]);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
