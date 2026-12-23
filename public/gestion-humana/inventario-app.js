@@ -1264,7 +1264,7 @@ function openActaFill(id){const a=DB.actas.find(x=>x.id===id),T=ACTA_T[a.tipo],n
 function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#afFecha').value||today();a.entrega=$('#afTec').value.trim();if($('#afTecn'))a.tecnico=$('#afTecn').value.trim();a.obs=$('#afObs').value.trim();
   a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
 
-const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
+const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
 function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}
 /* subir PDF firmado (para uno o varios elementos, o para un acta) */
 let UPL=null;

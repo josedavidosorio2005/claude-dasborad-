@@ -243,6 +243,8 @@ function cell(sk,k,v,r){`],
   ["$('#mtitle').textContent.startsWith('Agente'))openAgDetail(aid);else render()}", "$('#mtitle').textContent.startsWith('Agente'))verHistAg(aid);else render()}"],
   ['save();openAgDetail(f.agenteId)}', 'save();verHistAg(f.agenteId)}'],
   ["save();render();openAgDetail(a.id);toast('Agente guardado.')}", "save();render();verHistAg(a.id);toast('Agente guardado.')}"],
+  // «Cambiar PDF» en el mismo minuto en que se subió el primero (al ver que era el equivocado): seguía mostrando el primero. La hora se guarda sin segundos.
+  ['DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort(', 'DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort('],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

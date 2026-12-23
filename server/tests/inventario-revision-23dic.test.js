@@ -290,6 +290,13 @@ test('«Historial y actas» de una persona: después de subir o quitar un PDF, o
   await a.run("ACT.saveAgente('g1')"); assert.match(enFicha('guardar sus datos'), /Ana Inventada Ñ/);
 });
 
+test('«Cambiar PDF» muestra el nuevo, también si se cambia en el mismo minuto', async () => {
+  const a = abrir({ agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123', estado: 'Activo' }], monitor: [{ id: 'm1', codigom: '30001', estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' }],
+    firmas: [{ id: 'f0', agenteId: 'g1', itemKey: 'm1:equipo', fileId: 'x0', fileName: 'de ayer.pdf', fecha: '2026-12-01T08:00' }] });
+  const muestra = () => { a.run("ACT.verHistAg('g1')"); return /<span class="pill g" title="([^"]*)">✓ Firmada/.exec(a.el('#mbody').innerHTML)[1]; };
+  for (const name of ['equivocada.pdf', 'la buena.pdf']) { a.run("UPL={aid:'g1',keys:['m1:equipo'],actaId:''}"); await a.run(`onPdf({name:'${name}',type:'application/pdf',size:10})`); a.run("DB.firmas.slice(1).forEach(f=>{f.fecha='2026-12-23T10:15'})"); assert.equal(muestra(), name); }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
