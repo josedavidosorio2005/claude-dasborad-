@@ -102,23 +102,26 @@
     if (S[a].F.estado && !nuevo.estado) nuevo.estado = 'Libre';
     return { nuevo, sin };
   }
+  // Solo pasa con los de antes del 23/12/2026: otro elemento tiene el mismo código.
+  const repetido = (c, id) => R.seccionesDe(DB).some((k) => (DB[k] || []).some((x) => x.id !== id && x[R.llave(k)] === c));
+  const pideNuevo = (c, id, rg) => !R.enRango(c, rg) || repetido(c, id);
   function invCambiarTipo(sk, id) {
     const r = find(sk, id);
     if (r.agenteId) { toast('Está asignado a una persona. Primero recíbelo y después cambia el tipo.', true); return; }
     modal(`Cambiar tipo · ${cap(S[sk].one)} ${title(sk, r)}`, `<div class="f"><label for="ctA">Tipo nuevo</label><select id="ctA">${KINDS.filter((k) => k !== sk).map((k) => `<option value="${k}">${esc(cap(S[k].one))}</option>`).join('')}</select></div><div id="ctQue" style="margin-top:12px" role="status"></div>`,
       `<button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" id="ctSi" ${A('invHacerCambio', sk, id)}>Cambiar tipo</button>`, true);
     const pinta = () => {
-      const a = $('#ctA').value, de = R.rangoDe(sk, DB.tipos), rg = R.rangoDe(a, DB.tipos), otro = !R.enRango(r[S[sk].key], rg), no = otro ? porQueNo(rg) : '', d = deServidor(rg), { sin } = pasar(sk, a, r);
+      const a = $('#ctA').value, de = R.rangoDe(sk, DB.tipos), rg = R.rangoDe(a, DB.tipos), otro = pideNuevo(r[S[sk].key], id, rg), no = otro ? porQueNo(rg) : '', d = deServidor(rg), { sin } = pasar(sk, a, r);
       $('#ctSi').disabled = !!no;
       $('#ctQue').innerHTML = (no ? `<div class="note w">${esc(no)}</div>` : otro
-        ? `<div class="note w"><b>Es otro rango de códigos.</b> Pasa de ${esc(de ? de.nombre : 'sin rango')} a ${esc(rg.nombre)}: deja el código <b>${esc(title(sk, r))}</b> y recibe uno nuevo${d ? ` (sigue el ${d.siguiente})` : ''}. El anterior queda en el Historial y no se vuelve a usar.</div>`
+        ? `<div class="note w"><b>${de === rg ? 'Otro elemento tiene el mismo código.' : 'Es otro rango de códigos.'}</b> Pasa de ${esc(de ? de.nombre : 'sin rango')} a ${esc(rg.nombre)}: ${r[S[sk].key] ? `deja el código <b>${esc(r[S[sk].key])}</b> y recibe uno nuevo` : 'recibe un código'}${d ? ` (sigue el ${d.siguiente})` : ''}.${r[S[sk].key] ? ' El anterior queda en el Historial y no se vuelve a usar.' : ''}</div>`
         : `<div class="note">Es el mismo rango: conserva el código <b>${esc(title(sk, r))}</b>.</div>`) + (sin.length ? `<div class="note">Estos datos no tienen lugar en el tipo nuevo y quedan solo en el Historial: ${esc(sin.join(' · '))}</div>` : '');
     };
     $('#ctA').onchange = pinta; pinta();
     refrescar().then(() => { if ($('#ctA')) pinta(); }).catch(() => { /* se revisa al guardar */ });
   }
   async function invHacerCambio(sk, id) {
-    const a = $('#ctA').value, r = find(sk, id), rg = R.rangoDe(a, DB.tipos), viejo = r[S[sk].key] || '', otro = !R.enRango(viejo, rg);
+    const a = $('#ctA').value, r = find(sk, id), rg = R.rangoDe(a, DB.tipos), viejo = r[S[sk].key] || '', otro = pideNuevo(viejo, id, rg);
     if (otro && !await ask(`${esc(cap(S[sk].one))} <b>${esc(viejo || 'sin código')}</b> pasa a ser ${esc(S[a].one)} y recibe un código nuevo. ¿Confirmas el cambio?`, 'Sí, cambiar')) return;
     const { nuevo, sin } = pasar(sk, a, r), cod = otro ? R.marca(id) : viejo;
     nuevo[S[a].key] = cod;
@@ -228,7 +231,7 @@
     for (const f of buenas) for (const p of f.piezas) {
       const k = R.llave(p.sk), ya = p.id && DB[p.sk].find((x) => x.id === p.id);
       if (p.id) p.r.id = p.id;
-      if (ya) { p.r = Object.assign(ya, p.r); continue; }
+      if (ya) { if (p.sk === 'admin') delete p.r.fecha; p.r = Object.assign(ya, p.r); continue; } // conserva la fecha en que se registró
       if (!p.r[k]) { p.r[k] = R.marca(p.r.id); orden.push(p.r.id); }
       DB[p.sk].push(p.r);
     }

@@ -28543,8 +28543,12 @@ Pedido prioritario del usuario del 23/12 (v1.410.0): que el código, obligatorio
 - **«Cambiar tipo»** no existía. Pasa los campos que se llaman igual; los demás quedan escritos en el Historial, con el código anterior.
 - **Excel:** plantilla con las columnas del Inventario, vista previa que no escribe y carga anotada en `inv_cargas`. Un código repetido dentro del archivo se rechaza en todas sus filas. Al revertir, si
   alguien ya cambió un elemento de la carga, no se quita nada y dice cuál; lo que Gestión humana actualiza solo no cuenta.
-- **Los activos que ya existían** conservan su código, cumpla o no. La migración `inv23dic_codigos_existentes_v1` solo los anota.
+- **Los activos que ya existían** conservan su código, cumpla o no. La migración `inv23dic_codigos_existentes_v1` solo los anota (`inv_codigos_previos`). Si su número es de algún rango, queda apartado:
+  no se le da a otro, tampoco si estaba repetido o era de otro tipo.
+- **Los códigos de elementos eliminados antes** también quedan usados: la migración los toma del historial, las entregas, las actas y las copias de `inv_respaldo`. Los recupera su elemento si se
+  restaura una copia; un Excel, no.
 - **También se corrigió** (pendiente 29): el código salía vacío en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, para monitores, teclados, mouse y diademas.
 - **El HTML de Edwin no se tocó.** No está en este equipo, así que los reemplazos (`CODIGOS`) se agregaron al generador y se aplicaron una vez, con el mismo código, a los archivos ya generados.
 - **Prueba:** `inventario-codigos-23dic.test.js`: dos guardados a la vez, primero y último de cada rango, rango lleno, retirado y eliminado, cambio de tipo, Excel con repetidos, 500 filas y revertir.
+  Además, un recorrido al azar de 600 pasos (semilla fija) revisa después de cada uno que ningún código se repita, se reutilice ni salga de su rango; con otras ocho semillas, 12.000 pasos sin fallas.
   En la app local, con datos inventados, el recorrido completo a 375, 768 y 1440 px.

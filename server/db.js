@@ -5981,5 +5981,5 @@ module.exports.calidadEnSedesHlm = calidadEnSedesHlm;
 // existían, tal como están: no cambia ningún activo ni ningún código.
 runOnceMigration('inv23dic_codigos_existentes_v1', () => {
   const n = db.transaction(() => require('./inv-codigos').anotarExistentes(db, new Date().toISOString()))();
-  if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_existentes_v1 aplicada (' + n.buenos + ' con código de su rango, ' + n.previos + ' quedan como estaban).');
+  if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_existentes_v1 aplicada (' + n.buenos + ' con código de su rango, ' + n.previos + ' quedan como estaban, ' + n.historial + ' de elementos ya eliminados).');
 });

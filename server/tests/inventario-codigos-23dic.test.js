@@ -172,12 +172,114 @@ test('los que ya existían no se renumeran: conservan su código, aunque no cump
   const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
   const viejos = { portatil: [{ id: 'v1', codigo: '10002' }, { id: 'v2', codigo: 'POR-7' }, { id: 'v3' }], torre: [{ id: 'v4', codigo: '20001' }, { id: 'v5', codigo: '20001' }] };
   for (const k in viejos) guarda.run(k, JSON.stringify(viejos[k]));
-  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 4 });
+  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 4, historial: 0 });
   assert.deepEqual((await leer()).portatil.d, viejos.portatil, 'la migración no toca ningún activo');
   const r = await poner({ portatil: viejos.portatil.map((x) => ({ ...x, ram: '8 GB' })).concat({ id: 'n1', codigo: m('n1') }, { id: 'n2', codigo: m('n2') }), torre: viejos.torre });
   assert.equal(r.status, 200, r.body.error);
   assert.deepEqual((await leer()).portatil.d.map((x) => x.codigo), ['10002', 'POR-7', undefined, '10001', '10003'], 'lo nuevo salta el 10002, que ya está usado');
   assert.match((await poner({ portatil: [{ id: 'v2', codigo: 'POR-8' }] })).body.error, /no se puede cambiar/);
+  // El 20001 lo tienen dos: no se le da a un tercero, ni por el formulario ni por Excel.
+  assert.equal((await poner({ torre: viejos.torre.concat({ id: 'n3', codigo: m('n3') }) })).body.codigos.n3, '20002');
+  for (const modo of ['agregar', 'combinar', 'reemplazar']) assert.match((await revisar([{ n: 0, seccion: 'torre', codigo: '20001' }], modo)).body.piezas[0].motivo, /ya existe/, modo);
+  assert.equal((await resumen()).rangos[1].asignados, 2, 'el repetido cuenta una vez');
+});
+
+test('los de antes que cambian de tipo: conservan el número si es de ese rango y no está repetido; una copia los devuelve a como estaban', async () => {
+  const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
+  const viejos = { monitor: [{ id: 'a', codigom: '10001' }, { id: 'b', codigom: 'M-2' }, { id: 'c', codigom: '10009' }], torre: [{ id: 'd', codigo: '10009' }] };
+  for (const k in viejos) guarda.run(k, JSON.stringify(viejos[k]));
+  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 0, previos: 4, historial: 0 });
+  assert.equal((await poner({ portatil: [{ id: 'n', codigo: m('n') }] })).body.codigos.n, '10002', 'el 10001 es de un monitor de antes');
+  const n = { id: 'n', codigo: '10002' };
+  assert.equal((await poner({ monitor: viejos.monitor.slice(1), portatil: [n, { id: 'a', codigo: '10001' }] })).status, 200, 'ya estaba en ese rango: lo conserva');
+  assert.equal(db.prepare('SELECT activoId FROM inv_codigos WHERE codigo = 10001').get().activoId, 'a');
+  assert.match((await poner({ monitor: [viejos.monitor[1]], portatil: [n, { id: 'a', codigo: '10001' }, { id: 'c', codigo: '10009' }] })).body.error, /10009 ya se usó/, 'repetido: ese no');
+  assert.equal((await poner({ monitor: [viejos.monitor[1]], portatil: [n, { id: 'a', codigo: '10001' }, { id: 'c', codigo: m('c') }] })).body.codigos.c, '10003');
+  assert.equal((await poner({ monitor: [], portatil: [n, { id: 'a', codigo: '10001' }, { id: 'c', codigo: '10003' }, { id: 'b', codigo: m('b') }] })).body.codigos.b, '10004');
+  // La copia de antes: los tres vuelven a ser monitores, con sus códigos de entonces; y se pueden volver a guardar.
+  assert.equal((await poner({ ...viejos, portatil: [n] })).status, 200);
+  assert.equal((await poner({ monitor: viejos.monitor.map((x) => ({ ...x, sede: 'Sede inventada' })) })).status, 200);
+  assert.deepEqual((await leer()).monitor.d.map((x) => x.codigom), ['10001', 'M-2', '10009']);
+  assert.equal((await poner({ portatil: [n, { id: 'z', codigo: m('z') }] })).body.codigos.z, '10005', 'los que soltaron no vuelven');
+});
+
+test('los códigos de elementos eliminados antes de esta regla tampoco se reutilizan; una copia sí los devuelve, un Excel no', async () => {
+  const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
+  guarda.run('portatil', JSON.stringify([{ id: 'a', codigo: '10002' }]));
+  guarda.run('log', JSON.stringify([{ id: 'l1', codigo: '10001', accion: 'Eliminación' }, { id: 'l2', codigo: 'POR-1' }, { id: 'l3', codigo: '10002' }]));
+  guarda.run('actas', JSON.stringify([{ id: 'x', items: [{ codigo: '30001', eqCode: '10003' }] }]));
+  db.prepare("INSERT INTO inv_respaldo (fecha, usuario, afectados, valor) VALUES ('x','',20,?)").run(JSON.stringify({ v: 2, mouse: [{ id: 'mm', codigomouse: '40001' }] }));
+  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 0, historial: 4 });
+  const a = { id: 'a', codigo: '10002' };
+  assert.deepEqual((await poner({ portatil: [a, { id: 'n', codigo: m('n') }], monitor: [{ id: 'o', codigom: m('o') }], teclado: [{ id: 't', codigotcd: m('t') }] })).body.codigos, { n: '10004', o: '30002', t: '40002' });
+  assert.match((await revisar([{ n: 0, seccion: 'portatil', codigo: '10001' }])).body.piezas[0].motivo, /ya se usó/);
+  const n = { id: 'n', codigo: '10004' }, viejo = { id: 'viejo', codigo: '10001' }, carga = { archivo: 'x.xlsx', modo: 'agregar', filas: 1, cargadas: 1, rechazadas: 0, orden: [] };
+  assert.equal((await poner({ portatil: [a, n, viejo] }, { carga })).status, 422);
+  assert.equal((await poner({ portatil: [a, n, viejo] })).status, 200, 'al restaurar una copia, vuelve');
+  assert.equal((await poner({ portatil: [a, n], torre: [{ id: 'viejo', codigo: m('viejo') }] })).status, 200);
+  assert.match((await poner({ portatil: [a, n, { id: 'otro', codigo: '10001' }] })).body.error, /ya se usó/, 'ya tiene dueño: otro no lo toma');
+});
+
+test('un mismo activo no puede quedar en dos tipos a la vez', async () => {
+  await poner({ mouse: [{ id: 'x', codigomouse: m('x') }] });
+  assert.match((await poner({ teclado: [{ id: 'x', codigotcd: '40001' }] })).body.error, /dos veces/);
+  assert.equal((await poner({ mouse: [], teclado: [{ id: 'x', codigotcd: '40001' }] })).status, 200);
+  assert.equal((await poner({ teclado: [] })).status, 200);
+  assert.equal((await poner({ mouse: [{ id: 'x', codigomouse: '40001' }] })).status, 200, 'si ya no está en el otro, sí');
+});
+
+test('al azar (semilla fija): después de cada paso ningún código se repite, se reutiliza ni sale de su rango', () => {
+  let z = 20261223; const azar = (n) => { z = (z * 1103515245 + 12345) % 2147483648; return Math.floor((z / 2147483648) * n); }, uno = (l) => l[azar(l.length)];
+  const TIPOS = [{ key: 'tcel', label: 'Celulares', rango: 'telefonia' }, { key: 'tsil', label: 'Sillas', rango: 'mobiliario' }], SK = [...Object.keys(R.DE_TIPO), 'tcel', 'tsil'];
+  const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
+  const viejos = { tipos: TIPOS, portatil: [{ id: 'v1', codigo: '10002' }, { id: 'v2', codigo: '10004' }, { id: 'v3', codigo: '10004' }, { id: 'v4', codigo: 'POR-7' }, { id: 'v5' }], monitor: [{ id: 'v6', codigom: '10006' }, { id: 'v7', codigom: '30002' }], log: [{ id: 'l', codigo: '20003' }] };
+  for (const k in viejos) guarda.run(k, JSON.stringify(viejos[k]));
+  C.anotarExistentes(db, 'x');
+  const estado = () => { const o = {}; for (const [k, s] of Object.entries(E.leerTodo(db))) o[k] = { v: s.version, d: JSON.parse(s.valor), t: s.valor }; return o; };
+  const duenos = new Map([['20003', '?']]), previos = new Map(Object.entries({ v2: '10004', v3: '10004', v4: 'POR-7', v5: '', v6: '10006' })), copias = [], cargasHechas = [], cuenta = {};
+  let sig = 0, filasAntes = 0;
+  const cods = (D) => SK.flatMap((sk) => ((D[sk] || {}).d || []).map((x) => ({ sk, id: x.id, c: String(x[R.llave(sk)] || '') })));
+  const guardar = (nuevo, extra) => { const H = estado(), cambios = {}; for (const k in nuevo) cambios[k] = { valor: JSON.stringify(nuevo[k]), version: H[k] ? H[k].v : 0 }; return Object.keys(cambios).length ? E.guardar(db, { cambios, ...extra }, 'x') : { status: 200 }; };
+  const lista = (H, k) => (H[k] ? JSON.parse(H[k].t) : []);
+  for (let paso = 0; paso < 600; paso++) {
+    const H = estado(), que = paso % 150 === 149 ? 'borrar' : uno(['nuevo', 'nuevo', 'nuevo', 'nuevo', 'nuevo', 'editar', 'eliminar', 'tipo', 'tipo', 'excel', 'revertir', 'copia', 'mal']), sk = uno(SK), ls = lista(H, sk), k = R.llave(sk);
+    let r = null, rechazo = false;
+    if (que === 'nuevo') { const id = 'n' + ++sig; r = guardar({ [sk]: ls.concat({ id, [k]: m(id) }), log: [{ id: 'l' + sig, codigo: m(id) }].concat(lista(H, 'log')).slice(0, 30) }); }
+    if (que === 'editar' && ls.length) { const x = uno(ls); x.nota = 'n' + paso; r = guardar({ [sk]: ls }); }
+    if (que === 'eliminar' && ls.length) { const x = uno(ls); r = guardar({ [sk]: ls.filter((y) => y !== x) }); }
+    if (que === 'borrar') r = guardar(Object.fromEntries(SK.filter((x) => H[x]).map((x) => [x, []])));
+    if (que === 'tipo' && ls.length) { // como lo hace la pantalla (invHacerCambio)
+      const x = uno(ls), a = uno(SK.filter((y) => y !== sk)), rg = R.rangoDe(a, TIPOS), c = String(x[k] || ''), rep = cods(H).some((y) => y.id !== x.id && y.c === c);
+      r = guardar({ [sk]: ls.filter((y) => y !== x), [a]: lista(H, a).concat({ id: x.id, [R.llave(a)]: !R.enRango(c, rg) || rep ? m(x.id) : c }) });
+    }
+    if (que === 'excel') {
+      const rg = R.rangoDe(sk, TIPOS), modo = uno(['agregar', 'agregar', 'combinar']), piezas = Array.from({ length: 1 + azar(8) }, (_, n) => ({ n, seccion: sk, codigo: uno(['', '', '', String(rg.desde + azar(40)), String(rg.desde + azar(40)), '85000', 'X-1', ls.length ? String(uno(ls)[k] || '') : '']) }));
+      const v = C.revisar(db, piezas, modo), nuevas = [], orden = [], L = ls;
+      v.forEach((p) => { if (!p.codigo) { assert.ok(p.motivo); return; } if (p.id) { L.find((y) => y.id === p.id).nota = 'x' + paso; return; } const id = 'n' + ++sig; if (p.nuevo) orden.push(id); nuevas.push({ id, [k]: p.nuevo ? m(id) : p.codigo, va: p.codigo }); });
+      const buenas = v.filter((p) => p.codigo).length, va = Object.fromEntries(nuevas.map((x) => [x.id, x.va])); nuevas.forEach((x) => { delete x.va; });
+      if (buenas) { r = guardar({ [sk]: L.concat(nuevas) }, { carga: { archivo: 'x', modo, filas: v.length, cargadas: buenas, rechazadas: v.length - buenas, orden } }); assert.equal(r.status, 200, r.error); cargasHechas.push(r.carga); for (const x of cods(estado())) if (va[x.id]) assert.equal(x.c, va[x.id], 'el de la vista previa'); }
+    }
+    if (que === 'revertir' && cargasHechas.length) { r = E.revertirCarga(db, cargasHechas.pop(), 'x'); assert.ok([200, 409].includes(r.status)); if (r.status === 409) { assert.match(r.error, /No se puede revertir/); rechazo = true; } }
+    if (que === 'copia' && copias.length) { const D = uno(copias), nuevo = {}; for (const x of SK) { const t = D[x] ? D[x].t : '[]'; if (t !== (H[x] ? H[x].t : '[]')) nuevo[x] = JSON.parse(t); } r = guardar(nuevo); assert.equal(r.status, 200, 'una copia propia siempre vuelve: ' + r.error); }
+    if (que === 'mal') { const otro = uno(cods(H).filter((x) => x.c && x.sk !== sk).concat({ c: '95000' })); r = guardar({ [sk]: ls.concat({ id: 'malo' + paso, [k]: otro.c }) }); rechazo = true; assert.equal(r.status, 422, otro.c); }
+    if (!r) continue;
+    if (!rechazo) assert.equal(r.status, 200, que + ' ' + sk + ': ' + r.error);
+    cuenta[que] = (cuenta[que] || 0) + 1;
+    const D = estado(), hoy = cods(D), vistos = new Map();
+    if (rechazo) assert.deepEqual(D, H, 'un rechazo no deja nada');
+    assert.ok(!JSON.stringify(D).includes('Por asignar'));
+    for (const x of hoy) {
+      const deAntes = previos.get(x.id) === x.c && (viejos[x.sk] || []).some((y) => y.id === x.id);
+      if (deAntes) { if (x.c) assert.ok(!vistos.has(x.c) || previos.has(vistos.get(x.c)), 'el de antes solo se repite con otro de antes'); vistos.set(x.c, x.id); continue; }
+      assert.ok(R.enRango(x.c, R.rangoDe(x.sk, TIPOS)), que + ': ' + JSON.stringify(x));
+      assert.ok(!vistos.has(x.c), 'repetido ' + x.c); vistos.set(x.c, x.id);
+      if (duenos.has(x.c)) assert.equal(duenos.get(x.c), x.id, 'reutilizado ' + x.c); else duenos.set(x.c, x.id);
+    }
+    const filas = db.prepare('SELECT COUNT(*) c FROM inv_codigos').get().c; assert.ok(filas >= filasAntes, 'nunca se borra un código'); filasAntes = filas;
+    if (paso % 25 === 0) copias.push(D);
+  }
+  assert.ok(Object.keys(cuenta).length === 9 && Object.values(cuenta).every((x) => x >= 4), JSON.stringify(cuenta));
+  assert.ok(C.resumen(db).every((x) => x.asignados + x.disponibles === 9999));
 });
 
 // ── Excel ──

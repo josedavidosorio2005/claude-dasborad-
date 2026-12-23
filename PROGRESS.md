@@ -117,7 +117,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Inventario Sistemas, el código lo pone el servidor (v1.410.0, 23/12; pedido del usuario):** consecutivo y por rangos (`public/gestion-humana/inventario-rangos.js`, la misma tabla para
   el navegador y el servidor). `server/inv-codigos.js` lo asigna dentro de la transacción del guardado; `inv_codigos.codigo` es la llave y nunca se borra. Un activo nuevo llega con una marca
   («Por asignar (id)») que el servidor cambia por el definitivo. Un código fuera de rango, repetido o cambiado a mano: 422, y no se guarda nada.
-  - Los activos de antes conservan su código (`inv_codigos_previos`, migración `inv23dic_codigos_existentes_v1`): no se renumera nada sin OK del usuario.
+  - Los activos de antes conservan su código (`inv_codigos_previos`, migración `inv23dic_codigos_existentes_v1`): no se renumera nada sin OK del usuario. Su número, y el de los eliminados antes
+    (historial y copias), queda apartado: no se le da a otro.
   - Pantalla: `inventario-codigos.js` (a mano) y los reemplazos `CODIGOS` del generador. Excel con vista previa y carga reversible (`inv_cargas`). Un tipo propio lleva su rango en `tipos[].rango`.
   - Rutas: `GET /inv/codigos`, `POST /inv/codigos/revisar`, `POST /inv/cargas/:id/revertir`, con los permisos de siempre. Prueba: `inventario-codigos-23dic.test.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
