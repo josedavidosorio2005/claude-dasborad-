@@ -317,7 +317,10 @@ function seriesFor(mode,fnM,fnP){const s=[];if(mode!=='port')s.push({name:'Mesa'
 function togs(ch){return `<div class="pills">${[['ambos','Ambos'],['mesa','Mesa'],['port','Portátiles']].map(([k,l])=>`<button class="pillbtn ${PANEL[ch]===k?'on':''}" ${A('ptog',ch,k)}>${PANEL[ch]===k?'✓ ':''}${l}</button>`).join('')}</div>`}
 function legend(mode){return `<div class="legend">${mode!=='port'?'<span><i style="background:#3CA0DC"></i>Mesa</span>':''}${mode!=='mesa'?'<span><i style="background:#7b6cf2"></i>Portátiles</span>':''}</div>`}
 /* ========= Listas ========= */
-function selOpts(list,cur,all,none){return `<option value="">${all}</option>${none?`<option value="__none" ${cur==='__none'?'selected':''}>${none}</option>`:''}${(DB.lists[list]||[]).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}
+/* SinCo (revisión 23/12/2026): lo de Ajustes y, al final, lo que hay en los datos y allá no está. */
+const opcionesDe=list=>{const k={sedes:'sede',operaciones:'operacion',estados:'estado',propiedades:'propiedad'}[list],L=DB.lists[list]||[],D=[...allEq(),...allComp()].map(x=>x.r).concat(k==='estado'?[]:DB.admin);
+  return [...L,...[...new Set(D.map(r=>r[k]))].filter(v=>v&&!L.includes(v)).sort((a,b)=>String(a).localeCompare(String(b),'es'))]};
+function selOpts(list,cur,all,none){return `<option value="">${all}</option>${none?`<option value="__none" ${cur==='__none'?'selected':''}>${none}</option>`:''}${opcionesDe(list).map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}
 function vList(sk){const s=S[sk],u=UI[sk],has=k=>!!s.F[k],isLibre=COMPS.includes(sk);if(isLibre)LASTCOMP=sk;
   const filt=`<div class="filters">
     <label class="fl grow"><span>Buscar</span><input type="search" id="q" placeholder="Código, serial, persona, modelo…" value="${esc(u.q)}"></label>

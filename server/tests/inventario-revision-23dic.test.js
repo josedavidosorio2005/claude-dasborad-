@@ -61,6 +61,24 @@ test('el buscador mira lo que se ve: ni los códigos internos ni [object Object]
   assert.deepEqual([busca('torre', 'marca'), busca('torre', '  MARCA dos '), busca('malos', 'ana inventada'), busca('libres', '20001'), busca('libres', 'servidor')], [2, 1, 1, 1, 1], 'lo de siempre se sigue encontrando');
 });
 
+// ── Filtros ──
+test('los filtros ofrecen también la sede, la operación, el estado y el propietario que hay en los datos y no en Ajustes', () => {
+  const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Perdido', sede: 'Bello', operacion: 'Campaña "Ñu"', propiedad: 'Otro proveedor' }, { id: 't2', codigo: '20002', estado: 'Libre', sede: 'Jerico' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo', sede: 'Itagüí' }] });
+  const opciones = (h, campo) => texto(h.split(`<select ${campo}>`)[1].split('</select>')[0].replace(/<\/option>/g, '|')).split('|').filter(Boolean);
+  a.run("go('torre')");
+  const h = a.el('#view').innerHTML;
+  assert.deepEqual(opciones(h, 'data-f="sede"'), ['Todas', 'Sin sede', 'Jerico', 'Sonson', 'Medellin', 'Bello', 'Itagüí']);
+  assert.equal(opciones(h, 'data-f="operacion"').at(-1), 'Campaña "Ñu"');
+  assert.deepEqual(opciones(h, 'data-f="estado"'), ['Todos', 'Asignado', 'Libre', 'En reparación', 'Malo', 'Dado de baja', 'Perdido'], 'sin los de un administrable');
+  assert.deepEqual(opciones(h, 'data-f="propiedad"'), ['Todas', 'InConexion', 'Alcom', 'Otro proveedor']);
+  // Al llegar desde una gráfica, el desplegable dice qué filtro está puesto.
+  a.run("goF('torre','operacion','Campaña \"Ñu\"')");
+  assert.match(a.el('#view').innerHTML, /<option value="Campaña &quot;Ñu&quot;" selected>/);
+  assert.equal(a.filas('#tw').length, 1);
+  a.run("go('libres')"); assert.ok(opciones(a.el('#view').innerHTML, 'data-cf="sede"').includes('Bello'));
+  a.run("go('admin')"); assert.ok(opciones(a.el('#view').innerHTML, 'id="admsede"').includes('Itagüí'));
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

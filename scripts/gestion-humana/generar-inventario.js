@@ -172,6 +172,12 @@ function filterRows(sk){const u=UI[sk]`],
   ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;\n    return true});", 'if(q&&!tiene(textoDe(r),q))return false;\n    return true});'],
   ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;return true});", "if(q&&!tiene(textoDe(r)+' '+norm(cval({sk,r},'tipo')),q))return false;return true});"],
   ["(!q||norm(Object.values(x).join(' ')).includes(q))", '(!q||tiene(textoDe(x),q))'],
+  // Los filtros solo ofrecían lo de las listas de Ajustes: lo que llega de Gestión humana o de un Excel con otro nombre no se podía filtrar.
+  ['function selOpts(list,cur,all,none){', `/* SinCo (revisión 23/12/2026): lo de Ajustes y, al final, lo que hay en los datos y allá no está. */
+const opcionesDe=list=>{const k={sedes:'sede',operaciones:'operacion',estados:'estado',propiedades:'propiedad'}[list],L=DB.lists[list]||[],D=[...allEq(),...allComp()].map(x=>x.r).concat(k==='estado'?[]:DB.admin);
+  return [...L,...[...new Set(D.map(r=>r[k]))].filter(v=>v&&!L.includes(v)).sort((a,b)=>String(a).localeCompare(String(b),'es'))]};
+function selOpts(list,cur,all,none){`],
+  ["${(DB.lists[list]||[]).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}", "${opcionesDe(list).map(v=>`<option value=\"${esc(v)}\" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}"],
 ];
 const REVISION_GH = [
 ];
