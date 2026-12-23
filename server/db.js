@@ -5976,3 +5976,10 @@ function calidadEnSedesHlm() {
 }
 runOnceMigration('hlm_sedes_calidad_17dic_v1', calidadEnSedesHlm);
 module.exports.calidadEnSedesHlm = calidadEnSedesHlm;
+
+// 23/12/2026 (pedido del usuario): códigos del Inventario de sistemas por rango (inv-codigos.js). Anota los activos que ya
+// existían, tal como están: no cambia ningún activo ni ningún código.
+runOnceMigration('inv23dic_codigos_existentes_v1', () => {
+  const n = db.transaction(() => require('./inv-codigos').anotarExistentes(db, new Date().toISOString()))();
+  if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_existentes_v1 aplicada (' + n.buenos + ' con código de su rango, ' + n.previos + ' quedan como estaban).');
+});

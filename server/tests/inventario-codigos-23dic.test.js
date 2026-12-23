@@ -1,0 +1,291 @@
+// inventario-codigos-23dic.test.js — 23/12/2026 (pedido del usuario): el código de cada activo del Inventario lo pone el
+// servidor, consecutivo, sin repetidos y por rangos (server/inv-codigos.js e inventario-rangos.js). Datos INVENTADOS.
+'use strict';
+const { test, before, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const E = require('../inv-estado');
+const C = require('../inv-codigos');
+const R = require('../../public/gestion-humana/inventario-rangos.js');
+const api = require('../../public/gestion-humana/inventario-api.js');
+const G = require('../../scripts/gestion-humana/generar-inventario.js');
+
+const H = (t) => ({ Authorization: 'Bearer ' + t });
+const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
+const tk = {};
+before(async () => {
+  tk.admin = await tokenFor('admin', MASTER_PASSWORD);
+  for (const [user, rol] of [['cod_sis', 'SISTEMAS'], ['cod_sup', 'SUPERVISOR'], ['cod_gh', 'GESTION_HUMANA']]) {
+    db.prepare('INSERT INTO users (nombre, user, rol, active, password_hash, perms, createdAt, debe_cambiar_password) VALUES (?,?,?,1,?,?,?,0)')
+      .run('Persona ' + user, user, rol, bcrypt.hashSync('Clave#2026x', 4), '{}', new Date().toISOString());
+    tk[rol] = await tokenFor(user, 'Clave#2026x');
+  }
+});
+beforeEach(() => { for (const t of E.TABLAS) db.exec('DELETE FROM ' + t); });
+
+const leer = async () => { const s = (await request(app).get('/api/inv/estado').set(H(tk.SISTEMAS))).body.secciones, o = {}; for (const k in s) o[k] = { v: s[k].version, d: JSON.parse(s[k].valor) }; return o; };
+const mandar = (cambios, extra, t) => request(app).put('/api/inv/estado').set(H(t || tk.SISTEMAS)).send(Object.assign({ cambios }, extra));
+// Cambia secciones partiendo de lo que hay.
+async function poner(nuevo, extra) {
+  const hay = await leer(), cambios = {};
+  for (const k in nuevo) cambios[k] = { valor: JSON.stringify(nuevo[k]), version: hay[k] ? hay[k].v : 0 };
+  return mandar(cambios, extra);
+}
+const m = (id) => R.marca(id);
+const usar = (desde, hasta, rango) => { const p = db.prepare("INSERT INTO inv_codigos (codigo, rango, seccion, activoId, asignadoAt, hasta) VALUES (?,?,'portatil',?,'2026-12-23','2026-12-23')"); db.transaction(() => { for (let i = desde; i <= hasta; i++) p.run(i, rango, 'viejo' + i); })(); };
+const resumen = async () => (await request(app).get('/api/inv/codigos').set(H(tk.SISTEMAS))).body;
+
+test('los rangos son los del pedido, los dos últimos reservados, y cada tipo va al suyo', () => {
+  assert.deepEqual(R.RANGOS.map((r) => [r.desde, r.hasta, !!r.reservado]), [[10001, 19999, false], [20001, 29999, false], [30001, 39999, false], [40001, 49999, false], [50001, 59999, false], [60001, 69999, false], [70001, 79999, false], [80001, 89999, true], [90001, 99999, true]]);
+  const de = (k, t) => (R.rangoDe(k, t) || {}).desde;
+  assert.deepEqual(['portatil', 'torre', 'monitor', 'diadema', 'teclado', 'mouse', 'admin'].map((k) => de(k)), [10001, 20001, 30001, 40001, 40001, 40001, 70001]);
+  assert.equal(de('tabc'), undefined, 'un tipo propio sin rango no tiene de dónde');
+  assert.equal(de('tabc', [{ key: 'tabc', rango: 'mobiliario' }]), 60001);
+  for (const x of ['libre', 'otros', 'no-existe', undefined]) assert.equal(R.rangoDe('tabc', [{ key: 'tabc', rango: x }]), null, 'de los reservados no se asigna');
+});
+
+test('el servidor pone el código que sigue, también en el historial, y los periféricos comparten consecutivo', async () => {
+  const r = await poner({ portatil: [{ id: 'a', codigo: m('a'), nom: 'equipomed-' + m('a') }, { id: 'b', codigo: m('b') }], diadema: [{ id: 'd', codigodiadema: m('d') }], teclado: [{ id: 't', codigotcd: m('t') }], mouse: [{ id: 'x', codigomouse: m('x') }],
+    admin: [{ id: 'ad', tipo: 'Switch', codigo: m('ad') }], tipos: [{ key: 'tcel', label: 'Celulares', one: 'celular', rango: 'telefonia' }], tcel: [{ id: 'c', codigo: m('c') }], log: [{ id: 'l1', codigo: m('a'), detalle: 'Se registró ' + m('a') }] });
+  assert.equal(r.status, 200, r.body.error);
+  assert.deepEqual(r.body.codigos, { a: '10001', b: '10002', d: '40001', t: '40002', x: '40003', ad: '70001', c: '50001' });
+  const g = await leer();
+  assert.deepEqual([g.portatil.d[0], g.log.d[0]], [{ id: 'a', codigo: '10001', nom: 'equipomed-10001' }, { id: 'l1', codigo: '10001', detalle: 'Se registró 10001' }]);
+  assert.ok(!JSON.stringify(g).includes('Por asignar'));
+});
+
+test('dos personas guardan a la vez: dos códigos distintos', async () => {
+  await poner({ portatil: [] });
+  const uno = { portatil: { valor: JSON.stringify([{ id: 'p1', codigo: m('p1') }]), version: 1 } }, dos = { portatil: { valor: JSON.stringify([{ id: 'p2', codigo: m('p2') }]), version: 1 } };
+  const r = await Promise.all([mandar(uno), mandar(dos, {}, tk.admin)]);
+  assert.deepEqual(r.map((x) => x.status).sort(), [200, 409], 'la segunda se entera y junta');
+  // Con el puente del navegador (junta solo) y en secciones que comparten consecutivo.
+  const cliente = (t) => { const a = api.crearAlmacen({ api: async (me, ru, b) => { const x = await request(app)[me.toLowerCase()]('/api' + ru).set(H(t)).send(b); if (x.status !== 200) throw Object.assign(new Error(x.body.error), { status: x.status, data: x.body }); return x.body; }, local: { getItem: () => null, setItem() {} }, yo: 'x', pintar() {}, esperaMs: 0, codigos(c) { a.puestos = Object.assign(a.puestos || {}, c); } }); return a; };
+  const A = cliente(tk.SISTEMAS), B = cliente(tk.admin), S = (await request(app).get('/api/inv/estado').set(H(tk.admin))).body.secciones;
+  A.cargar(S); B.cargar(S);
+  const doc = (al, f) => { const d = JSON.parse(al.getItem(api.LLAVE)); f(d); al.setItem(api.LLAVE, JSON.stringify(d)); };
+  doc(A, (d) => { d.portatil.push({ id: 'pa', codigo: m('pa') }); d.mouse = [{ id: 'ma', codigomouse: m('ma') }]; });
+  doc(B, (d) => { d.portatil.push({ id: 'pb', codigo: m('pb') }); d.teclado = [{ id: 'tb', codigotcd: m('tb') }]; });
+  const z = await Promise.all([A.guardarAhora(), B.guardarAhora()]);
+  assert.deepEqual(z.map((x) => [x.ok, x.perdido]), [[true, false], [true, false]]);
+  const todos = { ...A.puestos, ...B.puestos };
+  assert.equal(new Set(Object.values(todos)).size, 4);
+  assert.deepEqual(Object.values(todos).sort(), ['10002', '10003', '40001', '40002']);
+  const g = await leer();
+  assert.deepEqual(g.portatil.d.map((x) => x.codigo).sort(), ['10001', '10002', '10003']);
+});
+
+test('la base no admite el mismo código dos veces, ni dos vigentes para un activo', () => {
+  const p = db.prepare("INSERT INTO inv_codigos (codigo, rango, seccion, activoId, asignadoAt) VALUES (?,'torres','torre',?,'x')");
+  p.run(20001, 'a');
+  assert.throws(() => p.run(20001, 'b'), /UNIQUE/);
+  assert.throws(() => p.run(20002, 'a'), /UNIQUE/);
+  assert.throws(() => p.run(5, 'c'), /CHECK/);
+});
+
+test('primero y último de cada rango; y el rango lleno no guarda nada ni pasa al siguiente', async () => {
+  const casos = [['portatil', 'codigo'], ['torre', 'codigo'], ['monitor', 'codigom'], ['mouse', 'codigomouse'], ['tcel', 'codigo'], ['tmob', 'codigo'], ['admin', 'codigo']];
+  const tipos = [{ key: 'tcel', label: 'Celulares', rango: 'telefonia' }, { key: 'tmob', label: 'Sillas', rango: 'mobiliario' }];
+  assert.equal((await poner({ tipos })).status, 200);
+  for (const [sk, k] of casos) {
+    const rg = R.rangoDe(sk, tipos);
+    assert.equal((await poner({ [sk]: [{ id: sk + '1', [k]: m(sk + '1') }] })).body.codigos[sk + '1'], String(rg.desde));
+    usar(rg.desde + 1, rg.hasta - 1, rg.clave);
+    const hay = (await leer())[sk].d;
+    assert.equal((await poner({ [sk]: hay.concat({ id: sk + '2', [k]: m(sk + '2') }) })).body.codigos[sk + '2'], String(rg.hasta));
+    const antes = (await leer())[sk];
+    const r = await poner({ [sk]: antes.d.concat({ id: sk + '3', [k]: m(sk + '3') }), log: [{ id: 'no-queda' }] });
+    assert.equal(r.status, 422);
+    assert.match(r.body.error, /está lleno/);
+    const g = await leer();
+    assert.deepEqual([g[sk], g.log], [antes, undefined], 'no quedó nada a medias');
+    const f = (await resumen()).rangos.find((x) => x.clave === rg.clave);
+    assert.deepEqual([f.asignados, f.disponibles, f.siguiente, f.aviso], [9999, 0, null, true]);
+  }
+});
+
+test('el aviso sale cuando queda menos del 5 %, no antes', async () => {
+  usar(10001, 10001 + 9498, 'portatiles'); // 9.499 usados: quedan 500 de 9.999 (5,0005 %)
+  const f = async () => (await resumen()).rangos[0];
+  assert.deepEqual([(await f()).disponibles, (await f()).aviso], [500, false]);
+  usar(19500, 19500, 'portatiles');
+  assert.deepEqual([(await f()).disponibles, (await f()).aviso], [499, true]);
+  assert.deepEqual((await resumen()).rangos.slice(7).map((r) => [r.reservado, r.siguiente, r.aviso]), [[true, null, false], [true, null, false]]);
+});
+
+test('un código usado no vuelve: retirado, eliminado o con todo borrado', async () => {
+  await poner({ portatil: [{ id: 'a', codigo: m('a') }, { id: 'b', codigo: m('b') }] });
+  await poner({ portatil: [{ id: 'a', codigo: '10001', estado: 'Dado de baja' }] }); // uno retirado y el otro eliminado
+  assert.equal((await poner({ portatil: [{ id: 'a', codigo: '10001', estado: 'Dado de baja' }, { id: 'c', codigo: m('c') }] })).body.codigos.c, '10003');
+  await poner({ portatil: [] }); // «Borrar todo»
+  assert.equal((await poner({ portatil: [{ id: 'd', codigo: m('d') }] })).body.codigos.d, '10004');
+  const r = await poner({ portatil: [{ id: 'd', codigo: '10004' }, { id: 'e', codigo: '10002' }] });
+  assert.equal(r.status, 422);
+  assert.match(r.body.error, /10002 ya se usó/);
+});
+
+test('editar no cambia el código, y no se puede escribir uno a mano fuera de su rango ni reservado', async () => {
+  await poner({ torre: [{ id: 'a', codigo: m('a'), ram: '8 GB' }] });
+  assert.equal((await poner({ torre: [{ id: 'a', codigo: '20001', ram: '16 GB' }] })).status, 200);
+  assert.deepEqual((await leer()).torre.d, [{ id: 'a', codigo: '20001', ram: '16 GB' }]);
+  assert.equal((await poner({ torre: [{ id: 'a', codigo: m('a') }] })).body.codigos.a, '20001', 'la marca no le da otro');
+  const mal = async (x, re) => { const r = await poner({ torre: [{ id: 'a', codigo: '20001' }].concat(x) }); assert.equal(r.status, 422, JSON.stringify(x)); assert.match(r.body.error, re); };
+  assert.match((await poner({ torre: [{ id: 'a', codigo: '20005' }] })).body.error, /no se puede cambiar/);
+  await mal({ id: 'b', codigo: '10001' }, /no está en el rango/);
+  await mal({ id: 'b', codigo: '80001' }, /rango reservado/);
+  await mal({ id: 'b', codigo: '90001' }, /rango reservado/);
+  await mal({ id: 'b', codigo: '020002' }, /no está en el rango/);
+  await mal({ id: 'b', codigo: '' }, /./);
+  await mal({ codigo: '20002' }, /identificador/);
+  await mal({ id: 'a', codigo: '20001' }, /dos veces/);
+  assert.equal((await leer()).torre.d.length, 1);
+});
+
+test('cambio de tipo: a otro rango, código nuevo y el anterior anotado; en el mismo rango lo conserva', async () => {
+  await poner({ portatil: [{ id: 'a', codigo: m('a') }], mouse: [{ id: 'x', codigomouse: m('x') }] });
+  const no = await poner({ portatil: [], torre: [{ id: 'a', codigo: '10001' }] });
+  assert.match(no.body.error, /código nuevo/);
+  const r = await poner({ portatil: [], torre: [{ id: 'a', codigo: m('a') }], log: [{ id: 'l', codigo: m('a'), detalle: 'Antes: portátil con el código 10001' }] });
+  assert.deepEqual([r.status, r.body.codigos], [200, { a: '20001' }]);
+  assert.deepEqual(db.prepare("SELECT codigo, hasta IS NULL AS vigente FROM inv_codigos WHERE activoId = 'a' ORDER BY codigo").all(), [{ codigo: 10001, vigente: 0 }, { codigo: 20001, vigente: 1 }]);
+  assert.equal((await leer()).log.d[0].codigo, '20001');
+  assert.equal((await poner({ mouse: [], teclado: [{ id: 'x', codigotcd: '40001' }] })).status, 200);
+  assert.equal(db.prepare("SELECT seccion FROM inv_codigos WHERE activoId = 'x'").get().seccion, 'teclado');
+  assert.equal((await poner({ portatil: [{ id: 'b', codigo: m('b') }] })).body.codigos.b, '10002', 'el 10001 no se reutiliza');
+  // Una copia de antes del cambio lo devuelve a su código de entonces.
+  assert.equal((await poner({ torre: [], portatil: [{ id: 'b', codigo: '10002' }, { id: 'a', codigo: '10001' }] })).status, 200);
+  assert.deepEqual(db.prepare("SELECT codigo FROM inv_codigos WHERE activoId = 'a' AND hasta IS NULL").all(), [{ codigo: 10001 }]);
+});
+
+test('un tipo propio sin rango no recibe códigos hasta que lo elijan', async () => {
+  const r = await poner({ tipos: [{ key: 'tcam', label: 'Cámaras' }], tcam: [{ id: 'c', codigo: m('c') }] });
+  assert.equal(r.status, 422);
+  assert.match(r.body.error, /todavía no tiene rango/);
+  assert.equal((await poner({ tipos: [{ key: 'tcam', label: 'Cámaras', rango: 'telefonia' }], tcam: [{ id: 'c', codigo: m('c') }] })).body.codigos.c, '50001');
+  assert.equal((await poner({ tipos: [{ key: 'tcam', label: 'Cámaras', rango: 'libre' }], tcam: [{ id: 'c', codigo: '50001' }, { id: 'c2', codigo: m('c2') }] })).status, 422, 'de un reservado no');
+});
+
+test('los que ya existían no se renumeran: conservan su código, aunque no cumpla o esté vacío', async () => {
+  const guarda = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')");
+  const viejos = { portatil: [{ id: 'v1', codigo: '10002' }, { id: 'v2', codigo: 'POR-7' }, { id: 'v3' }], torre: [{ id: 'v4', codigo: '20001' }, { id: 'v5', codigo: '20001' }] };
+  for (const k in viejos) guarda.run(k, JSON.stringify(viejos[k]));
+  assert.deepEqual(C.anotarExistentes(db, 'x'), { buenos: 1, previos: 4 });
+  assert.deepEqual((await leer()).portatil.d, viejos.portatil, 'la migración no toca ningún activo');
+  const r = await poner({ portatil: viejos.portatil.map((x) => ({ ...x, ram: '8 GB' })).concat({ id: 'n1', codigo: m('n1') }, { id: 'n2', codigo: m('n2') }), torre: viejos.torre });
+  assert.equal(r.status, 200, r.body.error);
+  assert.deepEqual((await leer()).portatil.d.map((x) => x.codigo), ['10002', 'POR-7', undefined, '10001', '10003'], 'lo nuevo salta el 10002, que ya está usado');
+  assert.match((await poner({ portatil: [{ id: 'v2', codigo: 'POR-8' }] })).body.error, /no se puede cambiar/);
+});
+
+// ── Excel ──
+const revisar = (piezas, modo) => request(app).post('/api/inv/codigos/revisar').set(H(tk.SISTEMAS)).send({ piezas, modo: modo || 'agregar' });
+
+test('Excel: vacíos en el orden de las filas, repetidos y fuera de rango rechazados con motivo, y no escribe nada', async () => {
+  await poner({ portatil: [{ id: 'a', codigo: m('a') }, { id: 'b', codigo: m('b') }] });
+  await poner({ portatil: [{ id: 'a', codigo: '10001' }] }); // el 10002 ya se usó
+  const p = (n, seccion, codigo) => ({ n, seccion, codigo });
+  const filas = [p(0, 'portatil', ''), p(1, 'portatil', '10003'), p(2, 'portatil', '10001'), p(3, 'portatil', '10002'), p(4, 'portatil', '10050'), p(5, 'portatil', '10050'), p(6, 'portatil', '20001'), p(7, 'portatil', '85000'), p(8, 'portatil', 'POR-1'), p(9, 'portatil', ''),
+    p(10, 'mouse', ''), p(11, 'teclado', ''), p(12, 'portatil', ''), p(12, 'mouse', '10')]; // la 12 trae dos elementos y uno está mal
+  const antes = db.prepare('SELECT COUNT(*) c FROM inv_codigos').get().c;
+  const r = (await revisar(filas)).body.piezas;
+  assert.deepEqual(r.map((x) => x.codigo || null), ['10004', '10003', null, null, null, null, null, null, null, '10005', '40001', '40002', null, null]);
+  const mot = r.map((x) => x.motivo || '');
+  assert.match(mot[2], /ya existe/); assert.match(mot[3], /ya se usó/); assert.match(mot[4], /repetido en el archivo/); assert.match(mot[5], /repetido en el archivo/);
+  assert.match(mot[6], /no está en el rango/); assert.match(mot[7], /reservado/); assert.match(mot[8], /POR-1 no está/); assert.match(mot[13], /no está en el rango/);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM inv_codigos').get().c, antes);
+  assert.deepEqual((await revisar([p(0, 'portatil', '10001')], 'combinar')).body.piezas, [{ codigo: '10001', id: 'a' }], 'al combinar, es ese mismo activo');
+  assert.ok((await revisar([p(0, 'torre', '10001')], 'combinar')).body.piezas[0].motivo, 'de otro tipo, no');
+  for (const b of [{}, { piezas: [{ n: 0, seccion: 'users' }], modo: 'agregar' }, { piezas: [], modo: 'x' }]) assert.equal((await request(app).post('/api/inv/codigos/revisar').set(H(tk.SISTEMAS)).send(b)).status, 400);
+});
+
+test('una carga de 500 filas: 500 = cargadas + rechazadas, y se revierte sin reutilizar los códigos', async () => {
+  await poner({ torre: [{ id: 'mia', codigo: m('mia'), ram: '8 GB' }], agentes: [{ id: 'ag', nombre: 'Persona Inventada' }] });
+  const filas = Array.from({ length: 500 }, (_, i) => ({ n: i, seccion: 'torre', codigo: i % 100 === 0 ? '10' : '' }));
+  const r = (await revisar(filas)).body.piezas, buenas = r.filter((x) => x.codigo);
+  assert.deepEqual([buenas.length, r.length - buenas.length], [495, 5]);
+  assert.deepEqual([buenas[0].codigo, buenas[494].codigo], ['20002', '20496']);
+  // En desorden dentro de la lista: manda el orden de las filas.
+  const nuevas = buenas.map((x, i) => ({ id: 'n' + i, codigo: m('n' + i) })), orden = nuevas.map((x) => x.id);
+  const g0 = await poner({ torre: [{ id: 'mia', codigo: '20001', ram: '16 GB' }].concat(nuevas.slice().reverse()), log: [{ id: 'l' }] }, { carga: { archivo: 'inventado.xlsx', modo: 'agregar', filas: 500, cargadas: 495, rechazadas: 5, orden } });
+  assert.equal(g0.status, 200, g0.body.error);
+  assert.deepEqual([g0.body.codigos.n0, g0.body.codigos.n494], ['20002', '20496'], 'los mismos de la vista previa');
+  const c = (await resumen()).cargas;
+  assert.deepEqual([c.length, c[0].filas, c[0].cargadas, c[0].rechazadas, c[0].archivo, c[0].revertidaAt, 'cambios' in c[0]], [1, 500, 495, 5, 'inventado.xlsx', null, false]);
+  const rev = (t, id) => request(app).post(`/api/inv/cargas/${id}/revertir`).set(H(t || tk.SISTEMAS)).send({});
+  assert.equal((await rev(null, 999999)).status, 404);
+  assert.equal((await rev(null, c[0].id)).status, 200);
+  const g = await leer();
+  assert.deepEqual(g.torre.d, [{ id: 'mia', codigo: '20001', ram: '8 GB' }], 'lo que cambió vuelve a como estaba');
+  assert.equal(g.log.d[0].accion, 'Carga de Excel revertida');
+  assert.deepEqual([(await rev(null, c[0].id)).status, !!(await resumen()).cargas[0].revertidaAt], [409, true], 'una sola vez');
+  assert.equal((await poner({ torre: g.torre.d.concat({ id: 'z', codigo: m('z') }) })).body.codigos.z, '20497');
+});
+
+test('revertir: si después cambiaron algo de la carga no quita nada; lo que llega solo de Gestión humana no cuenta', async () => {
+  const carga = { archivo: 'x.xlsx', modo: 'agregar', filas: 2, cargadas: 2, rechazadas: 0, orden: ['a', 'b'] };
+  await poner({ mouse: [{ id: 'a', codigomouse: m('a'), agenteId: 'ag', persona: 'P' }, { id: 'b', codigomouse: m('b') }], agentes: [{ id: 'ag', nombre: 'P' }] }, { carga });
+  const id = (await resumen()).cargas[0].id, rev = () => request(app).post(`/api/inv/cargas/${id}/revertir`).set(H(tk.admin)).send({});
+  await poner({ mouse: [{ id: 'a', codigomouse: '40001', agenteId: 'ag', persona: 'P2', operacion: 'Otra' }, { id: 'b', codigomouse: '40002', estado: 'Malo' }] });
+  const r = await rev();
+  assert.deepEqual([r.status, /1 elemento.*40002/.test(r.body.error)], [409, true], r.body.error);
+  assert.equal((await leer()).mouse.d.length, 2);
+  await poner({ mouse: [{ id: 'a', codigomouse: '40001', agenteId: 'ag', persona: 'P2', operacion: 'Otra' }, { id: 'b', codigomouse: '40002' }], agentes: [{ id: 'ag', nombre: 'P2' }] });
+  assert.equal((await rev()).status, 200);
+  const g = await leer();
+  assert.deepEqual([g.mouse.d, g.agentes.d], [[], [{ id: 'ag', nombre: 'P2' }]], 'la persona que cambió después se deja');
+});
+
+test('«Reemplazar todo» y «Restaurar» cumplen las mismas reglas y no reinician el consecutivo', async () => {
+  await poner({ monitor: [{ id: 'a', codigom: m('a') }, { id: 'b', codigom: m('b') }] });
+  const copia = (await leer()).monitor.d;
+  const r = await poner({ monitor: [{ id: 'c', codigom: m('c') }] }, { carga: { archivo: 'r.xlsx', modo: 'reemplazar', filas: 1, cargadas: 1, rechazadas: 0, orden: ['c'] } });
+  assert.equal(r.body.codigos.c, '30003');
+  assert.equal((await poner({ monitor: copia })).status, 200, 'una copia propia vuelve con sus códigos');
+  assert.match((await poner({ monitor: copia.concat({ id: 'ajeno', codigom: '0012' }) })).body.error, /no está en el rango/);
+  assert.equal((await poner({ monitor: copia.concat({ id: 'z', codigom: m('z') }) })).body.codigos.z, '30004');
+});
+
+test('permisos: los de hoy, revisados en el servidor', async () => {
+  for (const [t, s] of [[tk.SUPERVISOR, 403], [tk.GESTION_HUMANA, 403]]) {
+    assert.equal((await request(app).get('/api/inv/codigos').set(H(t))).status, s);
+    assert.equal((await request(app).post('/api/inv/codigos/revisar').set(H(t)).send({ piezas: [], modo: 'agregar' })).status, s);
+    assert.equal((await request(app).post('/api/inv/cargas/1/revertir').set(H(t)).send({})).status, s);
+  }
+  assert.equal((await request(app).get('/api/inv/codigos')).status, 401);
+  assert.equal((await request(app).get('/api/inv/codigos').set(H(tk.admin))).status, 200);
+  for (const carga of [{}, { modo: 'agregar', filas: 3, cargadas: 1, rechazadas: 1, orden: [] }]) assert.equal((await poner({ torre: [] }, { carga })).status, 400, 'las filas tienen que cuadrar');
+});
+
+test('en la pantalla: si el servidor no acepta el código, se ve el motivo y vuelve lo que hay en SinCo', async () => {
+  const avisos = [], pintado = [];
+  const a = api.crearAlmacen({ api: async (me) => { if (me === 'PUT') throw Object.assign(new Error('El rango está lleno.'), { status: 422, data: {} }); return { secciones: { torre: { valor: '[{"id":"s"}]', version: 3 } } }; }, local: { getItem: () => null, setItem() {} }, yo: 'x', pintar: (d) => pintado.push(JSON.parse(d)), alAviso: (...x) => avisos.push(x), esperaMs: 0 });
+  a.cargar({});
+  a.setItem(api.LLAVE, JSON.stringify({ torre: [{ id: 'n', codigo: m('n') }] }));
+  assert.deepEqual(await a.guardarAhora(), { ok: false, perdido: true, carga: null });
+  assert.deepEqual([pintado[0].torre, avisos[0][0], avisos[0][1]], [[{ id: 's' }], 'codigo', api.TEXTOS.codigo + 'El rango está lleno.']);
+  assert.equal(a.hayPendientes(), false);
+});
+
+// ── Lo generado ──
+test('el generador: cada cambio está una sola vez en lo que se sirve, y ya no se escribe ni se repite un código', () => {
+  const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8').replace(/\r\n/g, '\n'), js = lee('inventario-app.js'), html = lee('inventario.html');
+  for (const [antes, despues] of G.CODIGOS) {
+    if (despues) assert.equal(js.split(despues).length - 1, 1, despues.slice(0, 70));
+    if (!despues.includes(antes)) assert.ok(!js.includes(antes), antes.slice(0, 70));
+  }
+  assert.ok(js.includes(G.EXCEL[2]));
+  // El código y el serial de cada tipo, en Libres, Asignados, En reparación y Malos.
+  const ini = js.indexOf('const cval='), cval = new Function('S', 'isEq', 'tipoL', 'eqName', 'itemComp', 'cap', 'realV', js.slice(ini, js.indexOf('\nfunction comboRows', ini)) + '\nreturn cval;')(
+    Object.fromEntries(['torre', 'monitor', 'teclado', 'mouse', 'diadema'].map((k) => [k, { key: R.llave(k) }])), () => true, String, () => '', null, String, (v) => !!v);
+  for (const [sk, ser] of [['torre', 'serialt'], ['monitor', 'serialm'], ['teclado', 'serialtcd'], ['mouse', 'serialmouse'], ['diadema', 'serialdiadema']]) {
+    const x = { sk, r: { [R.llave(sk)]: 'C-' + sk, [ser]: 'S-' + sk } };
+    assert.deepEqual([cval(x, 'codigo'), cval(x, 'serial')], ['C-' + sk, 'S-' + sk]);
+  }
+  assert.ok(html.includes(G.GUIONES) && lee('inventario.css').includes(G.CSS_CODIGOS.trim()));
+  assert.ok(!js.includes('Ya existe un ${esc(s.one)} con el código'));
+  assert.match(lee('inventario-api.js'), /'inventario-app\.js', 'inventario-gh\.js', 'inventario-codigos\.js'/);
+  assert.ok(!/\son[a-z]+=["'`]/.test(lee('inventario-codigos.js')), 'sin manejadores en línea (CSP)');
+});
