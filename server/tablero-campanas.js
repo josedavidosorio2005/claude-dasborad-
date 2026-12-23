@@ -2,15 +2,21 @@
 // en cada una. El tablero es uno solo (server/orlant-nuevo.js y public/js/orlant-nuevo*.js); una campaña nueva es una ficha
 // aquí y otra en ON_CAMPANAS (public/js/orlant-nuevo-logic.js: nombre, logo, secciones, metas, líneas). Lista CERRADA: una
 // campaña sin ficha no tiene ruta y pedir sus datos es un error, nunca se calcula con las reglas de otra.
-// Hoy: ORLANT (completo); desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada); y Clínica Aurora, en piloto.
+// Hoy: ORLANT (completo); desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada); y en piloto, Clínica Aurora y las dos
+// sedes de Hospital La María (23/12/2026).
 'use strict';
-const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_AURORA } = require('./wolkvox-destinos');
+const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33 } = require('./wolkvox-destinos');
 
 const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
 // Tablero básico (pedido del usuario, 21/12/2026): llamadas de entrada con los indicadores de Hospital La María. Cuenta solo el
 // skill «LINEA DE ENTRADA» de la campaña. No trae salida, WhatsApp ni asesores. Quién lo ve: routes/orlant-nuevo.js, puedeVer.
 const fichaBasica = (ruta, nombre) => Object.freeze({ ruta, nombre, basico: true, skillEntrada: (s) => _norm(s) === 'LINEA DE ENTRADA' });
+
+// En piloto (`soloAdmin`): solo el administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual para todos. Cuenta las
+// mismas filas que ese tablero (`comoSiempre`): todo el Flujo de llamadas, todas las colas del Tráfico de WhatsApp (`whatsapp`) y la salida por mes
+// con la regla de la campaña (`salidaMensual`, salida-cdr.js). `claveCola`: una cola se llama igual en el Tráfico y en los tiempos.
+const fichaPiloto = (ruta, nombre) => Object.freeze({ ruta, nombre, basico: true, soloAdmin: true, comoSiempre: true, whatsapp: true, salidaMensual: true, skillEntrada: () => true, claveCola: _norm });
 
 const CAMPANAS = Object.freeze({
   [CAMPANA_ORLANT]: Object.freeze({
@@ -32,11 +38,13 @@ const CAMPANAS = Object.freeze({
   }),
   [CAMPANA_INFONDO]: fichaBasica('/infondo/nuevo', 'Infondo'),
   [CAMPANA_BIVETT]: fichaBasica('/bivett/nuevo', 'Clínica Bivett'),
-  // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md), por partes. Hoy, las llamadas y, desde el 23/12,
-  // WhatsApp, la salida y Calidad; las demás secciones leen las rutas de su tablero de siempre. `soloAdmin`: solo el administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual
-  // para todos. Cuenta las mismas filas que ese tablero: todo el Flujo de llamadas y todas las colas del Tráfico de WhatsApp (`whatsapp`),
-  // y la salida por mes con la regla de Aurora (`salidaMensual`, salida-cdr.js). `claveCola`: una cola se llama igual en el Tráfico y en los tiempos.
-  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, whatsapp: true, salidaMensual: true, skillEntrada: () => true, claveCola: _norm }),
+  // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md). Las secciones que no salen de /datos leen las rutas de su
+  // tablero de siempre.
+  [CAMPANA_AURORA]: fichaPiloto('/aurora/nuevo', 'Clínica Aurora'),
+  // Hospital La María, piloto (OK del usuario, 23/12/2026, docs/plan-hlm-nuevo.md): una ficha por sede, nunca el padre. Su Calidad vive en el
+  // padre y se separa por la plantilla (calidad-sedes.js).
+  [CAMPANA_HLM_CASTILLA]: fichaPiloto('/hlm-castilla/nuevo', 'Hospital La María, Sede Castilla'),
+  [CAMPANA_HLM_SEDE33]: fichaPiloto('/hlm-sede33/nuevo', 'Hospital La María, Sede 33'),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);

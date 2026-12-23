@@ -213,7 +213,10 @@ function onPintarBotonNuevo(cliente) {
 // Wolkvox del administrador completo («Probar conexión»).
 function onPintarCabecera() {
   var F = onFicha(), img = document.getElementById('on-cliente-logo'), t = document.getElementById('on-title'), w = document.getElementById('on-wolkvox-btn');
-  if (t) { t.textContent = F.nombre; t.classList.toggle('sr-only', !!F.logo); }
+  var sede = document.getElementById('on-sede'), cambiar = document.getElementById('on-cambiar-sede-btn');
+  if (t) { t.textContent = F.titulo || F.nombre; t.classList.toggle('sr-only', !!F.logo); }
+  if (sede) { sede.textContent = F.sede || ''; sede.classList.toggle('hidden', !F.sede); }
+  if (cambiar) cambiar.classList.toggle('hidden', !F.padre);
   if (typeof ocPintarCabecera === 'function') ocPintarCabecera();
   if (w) w.classList.toggle('hidden', !(F.basico && typeof wvPruebaVisible === 'function' && wvPruebaVisible(onCampanaActual())));
   if (img) img.hidden = !F.logo;
@@ -222,6 +225,14 @@ function onPintarCabecera() {
   img.setAttribute('src', F.logo.src);
   img.alt = F.logo.alt; img.width = F.logo.ancho; img.height = F.logo.alto;
   img.style.setProperty('--gd-logo-alto', F.logo.alto + 'px'); img.style.setProperty('--gd-logo-alto-movil', F.logo.altoMovil + 'px');
+}
+// «Cambiar sede» (Hospital La María): cierra los dos tableros y vuelve a la pantalla de elegir la sede (selector-sede.js).
+function onCambiarSede() {
+  var padre = onFicha().padre;
+  if (!padre) return;
+  closeOrlantNuevo();
+  closeGenericDashboard();
+  gdAbrirSelectorSede(padre);
 }
 // La ventana de Wolkvox va fuera del tablero: en pantalla completa no se vería, así que primero se sale de ella.
 function onProbarConexion() {
@@ -314,6 +325,7 @@ function onIniciar(d) {
 }
 function _onAnioValido() {
   var anios = onAnios(_on.datos);
+  if (!anios.length && _on.f.anio && _onPendiente()) return; // una parte pendiente, sin datos: el mes elegido sigue al volver
   if (!_on.f.anio || anios.indexOf(_on.f.anio) === -1) {
     _on.f.anio = anios[anios.length - 1] || String(new Date().getFullYear());
     _on.f.dia = ''; _on.f.desde = ''; _on.f.hasta = '';
@@ -425,9 +437,9 @@ function onRender() {
   else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
-  else if (_on.seccion === 'outbound' && onFicha().salidaMensual) cuerpo = onSalMesHtml(); // Clínica Aurora (orlant-nuevo-siempre.js)
+  else if (_on.seccion === 'outbound' && onFicha().salidaMensual) cuerpo = !(d.salm || []).length && _onPendiente() || onSalMesHtml(); // Clínica Aurora (orlant-nuevo-siempre.js)
   else if (_on.seccion === 'outbound') cuerpo = onCanalesHtml() + onSalidaHtml();
-  else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>';
+  else if (!_on.skills.length) cuerpo = onCanalesHtml() + (_onPendiente() || '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>');
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
   var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : mod ? mod : propia ? propia.nombre : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
@@ -503,6 +515,12 @@ function onMenuTogHtml(plegado) {
     '" aria-label="' + (plegado ? 'Mostrar el menú' : 'Ocultar el menú') + '">' +
     (plegado ? '<span aria-hidden="true">»</span> <span class="on-nav-tog-txt">Menú</span>' : '<span aria-hidden="true">«</span>') + '</button>';
 }
+// Una parte del tablero que falta definir (ficha.pendiente, Hospital La María): su aviso, o '' si no lo está. Quien la llama ya sabe que no hay datos.
+function onPendienteHtml(k, que) {
+  var p = (onFicha().pendiente || {})[k];
+  return p ? '<div class="on-card on-empty on-sin-base" role="status"><h3>' + _onEsc(que) + ': pendiente</h3><p>' + _onEsc(p) + '</p></div>' : '';
+}
+function _onPendiente() { return _on.seccion === 'outbound' ? onPendienteHtml('salida', 'Tráfico Outbound') : _onWa() ? onPendienteHtml('wpp', 'WhatsApp de esta sede') : ''; }
 // Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero). El básico es solo de llamadas: no lo lleva (Clínica Aurora sí).
 function onCanalesHtml() {
   if (onFicha().basico && !onFicha().whatsapp) return '';
