@@ -28425,7 +28425,7 @@ Pedido del usuario del 22/12 (v1.404.0). El código quedó escrito la tarde del 
 
 ## Miércoles 23/12/2026 (parte 2): Clínica Aurora al estilo del ORLANT nuevo, WhatsApp y salida
 
-Parte 2 del piloto (v1.406.0, `docs/plan-aurora-nuevo.md`). Solo la ve el administrador; el tablero de siempre no cambia.
+Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el administrador; el tablero de siempre no cambia.
 
 - **WhatsApp:** ocho tarjetas con las fórmulas de `trafico-whatsapp-logic.js` (el nivel de servicio, ponderado por los recibidos y sin meta). Un día sin ASA queda vacío: no se rellena con los
   tiempos de respuesta, como sí hace el ORLANT.
@@ -28437,4 +28437,6 @@ Parte 2 del piloto (v1.406.0, `docs/plan-aurora-nuevo.md`). Solo la ve el admini
 - **Prueba nueva:** `aurora-nuevo-whatsapp-salida-23dic.test.js` (8), que compara los dos tableros: por día, por mes, por cola, con un mes, dos salteados y todos. Todas las cifras cuadran.
   **Con las filas de WhatsApp de producción** (solo lectura, en memoria, solo conteos): 6.220 cifras comparadas, ninguna distinta.
 - **Prueba de la parte 1 al día, sin quitar nada:** las secciones (ahora también la salida) y lo que trae `/datos` (ahora también WhatsApp y salida).
+- **OK del usuario (23/12):** revisó las capturas, aceptó los dos detalles de diseño y pidió mergearla antes que el #1293, que Edwin aún no aprueba. Por eso es la 1.405.0 y el conteo pasa a la 1.406.0.
+- **Lo que falta para completar Aurora** quedó en la sección 5 del plan. No se empieza sin el OK del usuario.
 - **Los otros tableros:** el HTML de ORLANT, Infondo, Bivett y la Aurora de siempre es igual con y sin el cambio. Revisado a 375, 768 y 1440, en claro y oscuro, con datos inventados.

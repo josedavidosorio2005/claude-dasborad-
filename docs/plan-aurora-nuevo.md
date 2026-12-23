@@ -1,7 +1,7 @@
 # Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
 
 **Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; parte 2 (WhatsApp y salida), en la
-v1.406.0 (23/12/2026). Siguen las partes 3 y 4.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+v1.405.0 (23/12/2026). Siguen las partes 3 y 4.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
 solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
 
 **Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
@@ -184,7 +184,22 @@ No se muestra, porque Aurora no lo tiene hoy y el dato no existe o está incompl
 4. El resto: Total tráfico, Tipificación, Encuestas, Calidad, Errores, Gestión líneas internas y lo común (Exportar, «Ver datos», variación
    contra el mes anterior, mes parcial y «Actualizar datos»). Puede ir en dos PR.
 
-## 5. Antes de abrirlo a otros roles (fuera del piloto)
+## 5. Lo que falta (23/12/2026, sin empezar: espera el OK del usuario)
+
+| Qué falta | Parte | ¿Depende de Edwin? |
+|---|---|---|
+| Agendas: por mes (3 bases y total, por fecha de registro o de cita), el ranking por usuario, especialidad y profesional, y sus filtros | 3 | No |
+| Inasistencia: por mes con el promedio, y por especialidad | 3 | No |
+| Total tráfico: tres tarjetas y la gráfica por mes | 4 | No para construirlo como hoy; sí para corregir el doble conteo (sección 3, punto 1) |
+| Tipificación: dos tarjetas y dos tortas con sus filtros | 4 | No para construirla como hoy; sí para quitar «PRUEBA» (sección 3, punto 4) |
+| Encuestas: por mes, por entidad y por día | 4 | No |
+| Calidad: ya está en el motor; falta la columna «Observación» y activarla en Aurora | 4 | No |
+| Errores: gráfica, plan de acción, tabla y los botones de escribir | 4 | No, mientras solo lo vea el administrador |
+| Gestión líneas internas: tarjetas, barras y dos tortas | 4 | No |
+| Lo común: Exportar, «Ver datos», variación contra el mes anterior, mes parcial, «Actualizar datos» y el botón que lleva al mes con datos | 4 | No |
+| Abrirlo a los demás roles | Después | Sí (sección 6) |
+
+## 6. Antes de abrirlo a otros roles (fuera del piloto)
 
 - Aurora oculta al cliente los nombres de las asesoras, salvo en Agendas. El motor los manda a todos los que pueden verlo.
 - El rol Calidad ve todos los monitoreos en el tablero actual y solo los suyos en el motor.

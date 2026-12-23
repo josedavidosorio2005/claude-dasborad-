@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.406.0 — 23/12/2026
+## 1.405.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 2, WhatsApp y la salida):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
 - **WhatsApp:** chats recibidos, contestados y abandonados, nivel de servicio a 20 segundos, nivel de atención, tasa de abandono, ASA y ATA, con las mismas cifras de hoy. Debajo van los
