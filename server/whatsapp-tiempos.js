@@ -184,6 +184,7 @@ function whatsappTiemposResumen(db, { campana, mes, meses, skill }) {
 module.exports = {
   CAMPOS_FILA,
   RANGOS,
+  CASE_RANGO, // Clínica Aurora en el tablero nuevo (23/12/2026)
   whatsappTiemposResumen,
   impactoWhatsappTiempos,
   cargarWhatsappTiempos,

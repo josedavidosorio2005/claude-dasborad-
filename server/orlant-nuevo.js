@@ -202,9 +202,10 @@ function ocupacion(db, campana) {
 // ASA: el de skill_1. Hasta el 10/12/2026, uno de 1.000 s o más llegaba con coma de miles y no se leía (v1.347.3): el día quedaba
 // vacío y el promedio salía solo de los días rápidos. Sin ASA, es el promedio del tiempo hasta contestar de los chats de esa cola y
 // ese día (whatsapp_tiempos, ANSWER_TIME de skill_10): el mismo dato (comprobado en las 115 filas que traen los dos).
+// Clínica Aurora (`comoSiempre`): un día sin ASA va sin dato, como en su tablero de siempre.
 function whatsappFlujo(db, campana) {
-  const espera = new Map(), { claveCola } = ficha(campana);
-  for (const t of db.prepare('SELECT skill, substr(fecha,1,10) AS d, AVG(segundos) AS s FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, d').all(campana)) espera.set(claveCola(t.skill) + '|' + t.d, t.s);
+  const espera = new Map(), { claveCola, comoSiempre } = ficha(campana);
+  if (!comoSiempre) for (const t of db.prepare('SELECT skill, substr(fecha,1,10) AS d, AVG(segundos) AS s FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, d').all(campana)) espera.set(claveCola(t.skill) + '|' + t.d, t.s);
   const filas = db.prepare(`SELECT colaWhatsapp, fechaInicio, fechaFin, totalWhatsapp, contestados, abandonados, serviceLevel10secPct,
       serviceLevel20secPct, serviceLevel30secPct, asaSegundos, ataSegundos, ahtSegundos
     FROM trafico_whatsapp WHERE campana = ? ORDER BY fechaInicio, colaWhatsapp`).all(campana);
@@ -231,6 +232,24 @@ function whatsappRespuesta(db, campana, nombre) {
       SUM(CASE WHEN segundos > 300 THEN 1 ELSE 0 END) AS c
     FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, fecha ORDER BY fecha, skill`).all(campana)
     .map((r) => [nombre(r.skill), String(r.d).slice(0, 10), r.a, r.b, r.c]);
+}
+
+// Clínica Aurora (23/12/2026): los cinco rangos de su tablero de siempre (whatsapp-tiempos.js: menos de 3, 5, 8 y 10 minutos, y el resto),
+// por cola y día: [cola, día, y las conversaciones de cada rango].
+function whatsappRangos(db, campana, nombre) {
+  const { RANGOS, CASE_RANGO } = require('./whatsapp-tiempos');
+  const por = new Map();
+  for (const r of db.prepare(`SELECT skill, substr(fecha,1,10) AS d, ${CASE_RANGO} AS rango, COUNT(*) AS n FROM whatsapp_tiempos WHERE campana = ? GROUP BY skill, d, rango ORDER BY d, skill`).all(campana)) {
+    const s = nombre(r.skill), k = s + '|' + r.d, f = por.get(k) || por.set(k, [s, r.d].concat(RANGOS.map(() => 0))).get(k);
+    f[2 + RANGOS.findIndex((x) => x.key === r.rango)] += r.n;
+  }
+  return [...por.values()];
+}
+// Clínica Aurora: la salida de cada mes, la misma de su pestaña de siempre (salida-cdr.js: el CDR manda; si no, el archivo mensual), sin
+// asesores: [mes, llamadas, fuente, chats, fuente].
+function salidaPorMes(db, campana) {
+  const total = (f, c) => (f[c + '3p'] || 0) + (f[c + 'General'] || 0) + (f[c + 'SinAsignar'] || 0);
+  return require('./salida-cdr').salidaCombinadaPorMes(db, campana).map((f) => [f.mes, total(f, 'llamadas'), f.fuenteLlamadas, total(f, 'wpp'), f.fuenteWpp]);
 }
 
 const _WA_ENTRADA_SQL = "campana = ? AND canal = 'WHATSAPP' AND (tipoInteraccion IS NULL OR tipoInteraccion <> 'outbound_ma')";
@@ -404,7 +423,16 @@ function datos(db, actor, campana) {
   campana = campana || CAMPANA_ORLANT;
   // Tablero básico (Infondo y Clínica Bivett, 21/12/2026): solo el Flujo de entrada. Ni la salida ni los nombres de los
   // asesores viajan: ese tablero no los muestra.
-  if (ficha(campana).basico) return { campana, call: flujo(db, campana) };
+  const F = ficha(campana);
+  if (F.basico) {
+    const out = { campana, call: flujo(db, campana) };
+    if (F.whatsapp) { // Clínica Aurora (23/12/2026)
+      const w = whatsappFlujo(db, campana);
+      Object.assign(out, { wpp: w.dias, wppSoloMes: w.soloMes, wrg: whatsappRangos(db, campana, nombreDeCola(db, campana)) });
+    }
+    if (F.salidaMensual) out.salm = salidaPorMes(db, campana);
+    return out;
+  }
   const wa = whatsappFlujo(db, campana);
   const cc = chatsConCola(db, campana);
   const nombre = nombreDeCola(db, campana);

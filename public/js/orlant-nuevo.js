@@ -55,7 +55,7 @@ function _onEstadoInicial() {
     abierto: false, datos: null, error: null, seccion: 'inbound', canal: 'call', skills: [], skillsPor: { call: [], wpp: [] }, lineasPor: {},
     f: { lineas: [], anio: '', meses: [], dia: '', desde: '', hasta: '' },
     // porLinea: «Por línea» (como el HTML, la vista que abre); el tiempo de respuesta de WhatsApp abre en «Total».
-    metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, motSub: 'all', abiertos: {},
+    metrica: null, unidad: 'p', porLinea: true, rtPorLinea: false, flujoPorLinea: false, motSub: 'all', abiertos: {},
     // Inbound (15/12): «Por día / Por mes» de las gráficas por periodo (flujo, indicadores, Talk, chats al mismo tiempo y no
     // conectadas), el mismo selector de Outbound. Uno solo para toda la sección, como `sal.mes` en Outbound.
     mes: false,
@@ -89,9 +89,18 @@ var ON_TXT = {
 };
 // El tablero básico dice «Recibidas» y «Contestadas» también en la gráfica, como sus tarjetas (21/12/2026).
 var ON_TXT_BASICO = Object.assign({}, ON_TXT.call, { ent: 'Recibidas', ate: 'Contestadas' });
-function _onT() { return onFicha().basico ? ON_TXT_BASICO : ON_TXT[_on.canal] || ON_TXT.call; }
+var ON_TXT_BASICO_WA = Object.assign({}, ON_TXT.wpp, { ate: 'Contestados' }); // Clínica Aurora (23/12/2026)
+function _onT() { return onFicha().basico ? (_onWa() ? ON_TXT_BASICO_WA : ON_TXT_BASICO) : ON_TXT[_on.canal] || ON_TXT.call; }
 function _onWa() { return _on.canal === 'wpp'; }
 function _onFilas(d) { d = d || _on.datos || {}; return _on.seccion === 'outbound' ? onSalDias(d) : (_onWa() ? d.wpp : d.call) || []; }
+// Las filas de las que salen los años, los meses y los días de los filtros. En Clínica Aurora (23/12/2026), también los días que solo tienen
+// tiempos de respuesta (son otra base que el Tráfico) y, en la salida, sus meses.
+function _onFilasFiltro(d) {
+  d = d || _on.datos || {};
+  if (_on.seccion === 'outbound' && onFicha().salidaMensual) return (d.salm || []).map(function (r) { return { d: r[0] + '-01' }; });
+  var l = _onFilas(d);
+  return _on.seccion !== 'outbound' && _onWa() && d.wrg ? l.concat(d.wrg.map(function (w) { return { s: w[0], d: w[1] }; })) : l;
+}
 function _onOrden(lista) { return _onWa() ? onOrdenColas(lista) : onOrdenSkills(lista); }
 
 function _onEsc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -280,7 +289,7 @@ function onPintarUltimaAct(r) {
 function onIniciar(d) {
   _on.datos = d;
   var unicos = function (rows) { return Object.keys((rows || []).reduce(function (o, r) { o[r.s] = 1; return o; }, {})); };
-  _on.skillsPor = { call: onOrdenSkills(unicos(d.call)), wpp: onOrdenColas(unicos(d.wpp)) };
+  _on.skillsPor = { call: onOrdenSkills(unicos(d.call)), wpp: onOrdenColas(unicos((d.wpp || []).concat((d.wrg || []).map(function (w) { return { s: w[0] }; })))) };
   _on.skills = _on.skillsPor[_on.canal];
   if (!_on.f.lineas.length || _on.f.lineas.some(function (s) { return _on.skills.indexOf(s) === -1; })) _on.f.lineas = _on.skills.slice();
   _on.sim = null; _on.simClave = ''; _on.simError = null; _on.simCargando = false;
@@ -293,7 +302,7 @@ function _onAnioValido() {
     _on.f.dia = ''; _on.f.desde = ''; _on.f.hasta = '';
     _on.f.meses = _onMesPorDefecto();
   } else _onMesesValidos();
-  if (_on.f.dia && !_onFilas().some(function (r) { return onFechaOk(r.d, _on.f); })) _on.f.dia = ''; // ese día no está en este canal o sección
+  if (_on.f.dia && !_onFilasFiltro().some(function (r) { return onFechaOk(r.d, _on.f); })) _on.f.dia = ''; // ese día no está en este canal o sección
 }
 // Revisión de Edwin (10/12/2026): con todos los meses, la gráfica por día era una franja sin fin. El tablero abre en el
 // último mes con datos del año (el mes en curso); «Todos los meses» sigue en el filtro Mes.
@@ -306,12 +315,12 @@ function _onMesesValidos() {
 }
 function onAnios(d) {
   var s = {};
-  _onFilas(d).forEach(function (r) { s[r.d.slice(0, 4)] = 1; });
+  _onFilasFiltro(d).forEach(function (r) { s[r.d.slice(0, 4)] = 1; });
   return Object.keys(s).sort();
 }
 function onMesesDisponibles() {
   var s = {};
-  _onFilas().forEach(function (r) { if (r.d.slice(0, 4) === _on.f.anio) s[r.d.slice(0, 7)] = 1; });
+  _onFilasFiltro().forEach(function (r) { if (r.d.slice(0, 4) === _on.f.anio) s[r.d.slice(0, 7)] = 1; });
   return Object.keys(s).sort();
 }
 // Llamadas / WhatsApp: cada canal recuerda sus líneas, y un indicador que no existe en el otro canal se cierra (como el HTML).
@@ -323,6 +332,7 @@ function onCambiarCanal(c, sinPintar) {
   var antes = (_on.lineasPor[c] || []).filter(function (s) { return _on.skills.indexOf(s) !== -1; });
   _on.f.lineas = antes.length ? antes : _on.skills.slice();
   var soloLlamadas = ['n20', 'aht', 'acw', 'talk', 'ina', 'asi', 'nc'], soloWa = ['rt', 'tmow', 'sim'];
+  if (onFicha().comoSiempre) soloLlamadas = ['aht']; // Clínica Aurora: su WhatsApp también tiene el nivel de servicio a 20 s
   if (_on.metrica === 'mot' || (c === 'wpp' && soloLlamadas.indexOf(_on.metrica) !== -1) || (c === 'call' && soloWa.indexOf(_on.metrica) !== -1)) _on.metrica = null;
   _on.motSub = 'all';
   if (_on.datos) _onAnioValido();
@@ -370,7 +380,7 @@ function onEsqueletoHtml() {
   var graf = '<div class="on-card on-sk-graf"><span class="on-sk on-sk-titulo"></span><span class="on-sk on-sk-area"></span></div>';
   return '<div class="on-esqueleto">' +
     '<div class="loading-state on-sk-aviso" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando el tablero…</div>' +
-    '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
+    '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico && !onFicha().whatsapp ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
     '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
 function onRender() {
@@ -388,11 +398,12 @@ function onRender() {
   else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
+  else if (_on.seccion === 'outbound' && onFicha().salidaMensual) cuerpo = onSalMesHtml(); // Clínica Aurora (orlant-nuevo-siempre.js)
   else if (_on.seccion === 'outbound') cuerpo = onCanalesHtml() + onSalidaHtml();
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>';
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? (_on.tot.hay ? onTotNombre() : 'STA') : _on.seccion === 'correo' ? 'Gestión correo' : eqS ? 'Equidad profesionales' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : sta ? (_on.tot.hay ? onTotNombre() : 'STA') : _on.seccion === 'correo' ? 'Gestión correo' : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (eqS) onEquidadEnganchar();
@@ -443,9 +454,9 @@ function onMenuTogHtml(plegado) {
     '" aria-label="' + (plegado ? 'Mostrar el menú' : 'Ocultar el menú') + '">' +
     (plegado ? '<span aria-hidden="true">»</span> <span class="on-nav-tog-txt">Menú</span>' : '<span aria-hidden="true">«</span>') + '</button>';
 }
-// Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero). El básico es solo de llamadas: no lo lleva.
+// Selector de canal (como el HTML: «Llamadas» y «WhatsApp» arriba del tablero). El básico es solo de llamadas: no lo lleva (Clínica Aurora sí).
 function onCanalesHtml() {
-  if (onFicha().basico) return '';
+  if (onFicha().basico && !onFicha().whatsapp) return '';
   return '<div class="on-chbar" role="group" aria-label="Canal">' + [['call', 'Llamadas', '📞'], ['wpp', 'WhatsApp', '💬']].map(function (x) {
     var on = x[0] === _on.canal;
     return '<button type="button" class="' + (on ? 'on' : '') + '" data-on-canal="' + x[0] + '" aria-pressed="' + on + '"><span class="on-ci" aria-hidden="true">' + x[2] + '</span>' + x[1] + '</button>';
@@ -467,21 +478,22 @@ function onFiltrosHtml() {
   var mesesDd = '<details class="on-dd" data-on-dd="meses"' + (_on.abiertos.meses ? ' open' : '') + '><summary><span>' + _onEsc(lblMeses) + '</span>' + flecha + '</summary><div class="on-dd-menu" role="group" aria-label="Meses">' +
     '<label class="on-check on-check-todas"><input type="checkbox" data-on-mes="__todos"' + (!f.meses.length ? ' checked' : '') + '> Todos los meses</label><div class="on-dd-sep"></div>' +
     meses.map(function (m) { return '<label class="on-check"><input type="checkbox" data-on-mes="' + _onEsc(m) + '"' + (f.meses.indexOf(m) !== -1 ? ' checked' : '') + '> ' + _onEsc(onMesTxt(m)) + '</label>'; }).join('') + '</div></details>';
-  var pool = _onFilas().filter(function (r) { return r.d.slice(0, 4) === f.anio && (!f.meses.length || f.meses.indexOf(r.d.slice(0, 7)) !== -1); });
+  var pool = _onFilasFiltro().filter(function (r) { return r.d.slice(0, 4) === f.anio && (!f.meses.length || f.meses.indexOf(r.d.slice(0, 7)) !== -1); });
   var opDias = f.meses.length === 1
     ? Object.keys(pool.reduce(function (o, r) { o[r.d] = 1; return o; }, {})).sort().map(function (x) { return [x, onDiaTxt(x)]; })
     : Object.keys(pool.reduce(function (o, r) { o[Number(r.d.slice(8))] = 1; return o; }, {})).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return [String(x), 'Día ' + x]; });
   var fechas = pool.map(function (r) { return r.d; }).sort();
   var min = fechas[0] || '', max = fechas[fechas.length - 1] || '';
   // Outbound no tiene filtro de línea (como el HTML): la salida no entra por ningún skill. El básico, con una sola línea, tampoco.
+  var porMes = _on.seccion === 'outbound' && !!onFicha().salidaMensual; // por mes: sin Día, Desde ni Hasta
   var sinLinea = _on.seccion === 'outbound' || (onFicha().basico && _on.skills.length < 2);
-  return '<div class="on-card on-filtros on-filtros--flujo' + (sinLinea ? ' on-filtros--sin-linea' : '') + '" role="group" aria-label="Filtros">' +
+  return '<div class="on-card on-filtros on-filtros--flujo' + (sinLinea ? ' on-filtros--sin-linea' : '') + (porMes ? ' on-filtros--mes' : '') + '" role="group" aria-label="Filtros">' +
     (sinLinea ? '' : '<div class="on-campo"><span id="on-lbl-lineas">Línea / Canal</span>' + lineas + '</div>') +
     '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label>' +
     '<div class="on-campo"><span>Mes</span>' + mesesDd + '</div>' +
-    '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + _onEsc(x[0]) + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
+    (porMes ? '' : '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + _onEsc(x[0]) + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
     '<label class="on-campo"><span>Desde</span><input type="date" id="on-desde" value="' + _onEsc(f.desde) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>' +
-    '<label class="on-campo"><span>Hasta</span><input type="date" id="on-hasta" value="' + _onEsc(f.hasta) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>' +
+    '<label class="on-campo"><span>Hasta</span><input type="date" id="on-hasta" value="' + _onEsc(f.hasta) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>') +
     '<div class="on-campo"><button type="button" class="on-limpiar" data-on-accion="limpiar">Limpiar</button></div>' +
     '</div>';
 }
@@ -500,8 +512,8 @@ function onRapidosHtml(agendas) {
 
 // Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más». En el básico, 7 y sin «Ver más».
 function onKpis() {
-  var basico = onFicha().basico, siempre = onFicha().comoSiempre, k = siempre ? _onKpisSiempre() : basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
-  return '<div class="on-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
+  var basico = onFicha().basico, siempre = onFicha().comoSiempre, k = siempre ? (_onWa() ? _onKpisSiempreWa() : _onKpisSiempre()) : basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
+  return '<div class="on-kpis' + (siempre ? (k.length === 8 ? ' on-kpis--ocho' : ' on-kpis--siempre') : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
@@ -545,7 +557,7 @@ function _onKpisSiempre() {
     { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
     { k: 'a', v: onFmtN(A.a), n: 'Llamadas contestadas', s: 'Número de llamadas' },
     { k: 'b', v: onFmtN(A.b), n: 'Llamadas abandonadas', s: 'Colgaron en la espera', d: A.b },
-    { k: 'n20', v: A.n20 == null ? '—' : A.n20.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' %', n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
+    { k: 'n20', v: _onPct2(A.n20), n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
     { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.call.atencion, d: A.pa },
     { k: 'pb', v: onFmtP(A.pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ recibidas', d: A.pb },
     { k: 'aht', v: onFmtM(A.aht), n: 'AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
@@ -553,16 +565,34 @@ function _onKpisSiempre() {
     { k: 'ata', v: onFmtS(A.ata), n: 'ATA', s: 'Espera de quien colgó', d: A.ata },
   ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
 }
+// Los ocho de su «Tráfico de WhatsApp» (23/12/2026). El nivel de servicio, ponderado por los recibidos y sin meta, como allá. Los otros dos
+// («% contestado en 0 a 3 minutos» y «Conversaciones contestadas») salen de otra base y van con sus rangos (orlant-nuevo-siempre.js).
+function _onKpisSiempreWa() {
+  var rows = onFiltrarFlujo(_on.datos.wpp, _on.f), A = onAgregar(rows, 'wpp'), hay = rows.length > 0;
+  var pct = function (n) { return n == null || !A.i ? null : Math.round(n / A.i * 1000) / 10; }, pa = pct(A.a), pb = pct(A.b), P = _onMetaPb(pb); // un decimal, como la tarjeta de siempre
+  return [
+    { k: 'i', v: onFmtN(A.i), n: 'Chats recibidos', s: 'Número de chats', d: hay ? A.i : null },
+    { k: 'a', v: onFmtN(A.a), n: 'Chats contestados', s: 'Número de chats', d: hay ? A.a : null },
+    { k: 'b', v: onFmtN(A.b), n: 'Chats abandonados', s: 'Se fueron en la espera', d: A.b },
+    { k: 'n20', v: _onPct2(A.n20), n: 'Nivel de servicio (20 s)', s: 'Contestados en 20 s o menos', t: 'Ponderado por los chats recibidos', d: A.n20 },
+    { k: 'pa', v: onFmtP(pa), n: 'Nivel de atención', s: ON_TXT.wpp.atencion, d: pa },
+    { k: 'pb', v: onFmtP(pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonados ÷ recibidos', d: pb },
+    { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta', d: A.asa },
+    { k: 'ata', v: onFmtS(A.ata), n: 'ATA', s: 'Espera de quien abandonó', d: A.ata },
+  ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
+}
+function _onPct2(v) { return v == null ? '—' : v.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' %'; }
 // Debajo de la gráfica: los 7 indicadores por día o por mes (el mismo «Por día / Por mes») y el total del periodo elegido.
 function onTablaBasicaHtml() {
-  var rows = onFiltrarFlujo(_on.datos.call, _on.f), filas = onPorPeriodo(rows, _on.mes), que = _on.mes ? 'mes' : 'día';
+  var wa = _onWa(), rows = onFiltrarFlujo(_onFilas(), _on.f), filas = onPorPeriodo(rows, _on.mes, _on.canal), que = _on.mes ? 'mes' : 'día';
   if (!filas.length) return '';
   var cols = [['Recibidas', 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
   if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([['Nivel de servicio (20\u00a0s)', 'n20', onFmtP], ['Nivel de atención', 'pa', onFmtP], ['Tasa de abandono', 'pb', onFmtP], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
+  if (wa) cols = [['Recibidos', 'i', onFmtN], ['Contestados', 'a', onFmtN], ['Abandonados', 'b', onFmtN]].concat(cols.slice(3).filter(function (c) { return c[1] !== 'aht'; })); // su WhatsApp no trae AHT
   var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
   return '<div class="on-card"><div class="on-cardh"><h3>Detalle por ' + que + '</h3> <small>' + _onEsc(_onPeriodoTxt()) + '</small></div>' +
     '<div class="on-tabla-wrap on-per-wrap" tabindex="0" role="region" aria-label="Detalle por ' + que + '"><table class="on-tabla on-per-tabla' + (onFicha().comoSiempre ? ' on-per-tabla--9' : '') + '"><thead><tr><th scope="col">' + (_on.mes ? 'Mes' : 'Día') + '</th>' + cols.map(function (c) { return '<th scope="col">' + c[0] + '</th>'; }).join('') + '</tr></thead>' +
-    '<tbody>' + filas.map(function (A) { return fila((_on.mes ? onMesTxt : onDiaTxt)(A.k), A); }).join('') + '</tbody><tfoot>' + fila('Total', onAgregar(rows)) + '</tfoot></table></div></div>';
+    '<tbody>' + filas.map(function (A) { return fila((_on.mes ? onMesTxt : onDiaTxt)(A.k), A); }).join('') + '</tbody><tfoot>' + fila('Total', onAgregar(rows, _on.canal)) + '</tfoot></table></div></div>';
 }
 // Cada chat se enlaza con la cola de su tipificación por la hora en que se abrió, y esa hora se guarda desde el 11/12/2026
 // (v1.350.0, desplegada el 11/12: la primera corrida que la guarda es la de las 7:00 del 12/12): de ahí salen el TMO y los
@@ -651,20 +681,29 @@ function _onVistaFlujo() {
   var d = _on.datos, wa = _onWa(), T0 = _onT();
   var rows = onFiltrarFlujo(_onFilas(), _on.f), lbl = _on.mes ? _onEtqMes : _onEtqDia;
   var dias = _onPeriodos(rows), na = !!onFicha().comoSiempre, franja = na ? 'Nivel de atención' : 'Nivel de servicio 20 s', meta = na ? null : onFicha().metas.n20;
-  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + ' · ' + _onPerTxt() + (wa ? '' : ' · ' + franja.toLowerCase()), controles: onPerSeg() };
+  var ns = !wa || na; // la franja de arriba: en el WhatsApp de ORLANT no va
+  var r = { titulo: T0.flujo, sub: T0.ent + ' vs. ' + T0.ate.toLowerCase() + ' · ' + _onPerTxt() + (ns ? ' · ' + franja.toLowerCase() : ''), controles: onPerSeg() };
   if (!dias.length) { r.controles = ''; r.cuerpo = _onVacio('Sin datos'); return r; }
   var c = { ent: onSerie(0), ate: onSerie(1), ns: onSerie(2) };
-  var filas = dias.map(function (x) { var del = rows.filter(function (q) { return _onPeriodo(q.d) === x; }); var A = onAgregar(del); A.W = wa ? onRespuesta(del, d.wans) : null; return A; });
+  // Una gráfica del total o, en Clínica Aurora, también una por línea o cola («Por línea», 23/12/2026).
+  var grupos = na ? _on.f.lineas.map(function (s) { return { s: s, rows: rows.filter(function (q) { return q.s === s; }) }; }).filter(function (g) { return g.rows.length; }) : [];
+  if (grupos.length > 1) r.controles += onSeg('data-on-vista', [['lineas', 'Por línea'], ['total', 'Total']], _on.flujoPorLinea ? 'lineas' : 'total', 'Vista', 'on-seg-v');
+  if (grupos.length < 2 || !_on.flujoPorLinea) r.cuerpo = _onFlujoSvg(rows, dias, lbl, c, ns, T0.flujo);
+  else r.cuerpo = grupos.map(function (g) { var n = onNombreLinea(g.s, _on.canal); return '<div class="on-mpanel"><h4 class="on-flujo-cola">' + _onEsc(n) + '</h4>' + _onFlujoSvg(g.rows, dias, lbl, c, ns, T0.flujo + ' · ' + n) + '</div>'; }).join('');
+  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(!ns ? [] : [{ t: franja, c: c.ns, forma: 'punto' }].concat(meta == null ? [] : [{ t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }])));
+  return r;
+}
+function _onFlujoSvg(rows, dias, lbl, c, ns, titulo) {
+  var d = _on.datos, wa = _onWa(), T0 = _onT(), na = !!onFicha().comoSiempre, franja = na ? 'Nivel de atención' : 'Nivel de servicio 20 s', meta = na ? null : onFicha().metas.n20;
+  var filas = dias.map(function (x) { var del = rows.filter(function (q) { return _onPeriodo(q.d) === x; }); var A = onAgregar(del, _on.canal); A.W = wa && d.wans ? onRespuesta(del, d.wans) : null; return A; });
   var tips = filas.map(function (A, j) {
     var t = '<b>' + svEsc(lbl(dias[j], true)) + '</b><br><span style="color:' + c.ent + '">●</span> ' + T0.ent + ': ' + onFmtN(A.i) + '<br><span style="color:' + c.ate + '">●</span> ' + T0.ate + ': ' + onFmtN(A.a) +
       '<br>' + T0.aba + ': ' + (A.b == null ? '—' : onFmtN(A.b));
-    if (!wa) return t + '<br><span style="color:' + c.ns + '">●</span> ' + (na ? franja : 'NS 20 s') + ': <b>' + onFmtP(na ? A.pa : A.n20) + '</b>';
+    if (ns) return t + '<br><span style="color:' + c.ns + '">●</span> ' + (na ? franja : 'NS 20 s') + ': <b>' + onFmtP(na ? A.pa : A.n20) + '</b>';
     var W = A.W;
     return W && W.n ? t + '<br>Tiempo de respuesta<br>0 a 3 min: <b>' + onFmtP(W.a / W.n * 100) + '</b> · 3 a 5 min: <b>' + onFmtP(W.b / W.n * 100) + '</b> · más de 5 min: <b>' + onFmtP(W.c / W.n * 100) + '</b>' : t;
   });
-  r.cuerpo = svFlujo({ dias: dias, filas: filas, ns: !wa, campo: na ? 'pa' : 'n20', franja: franja, meta: meta, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: T0.flujo + ' ' + _onPerTxt() });
-  r.leyenda = svLeyenda([{ t: T0.ent, c: c.ent }, { t: T0.ate, c: c.ate }].concat(wa ? [] : [{ t: franja, c: c.ns, forma: 'punto' }].concat(meta == null ? [] : [{ t: 'Cumple meta', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No cumple', cls: 'on-ley-mal', forma: 'punto' }])));
-  return r;
+  return svFlujo({ dias: dias, filas: filas, ns: ns, campo: na ? 'pa' : 'n20', franja: franja, meta: meta, unidad: T0.unidad, c: c, ct: { ent: _onTxtSerie(0), ate: _onTxtSerie(1) }, etq: lbl, tips: tips, titulo: titulo + ' ' + _onPerTxt() });
 }
 
 // Indicador por día o por mes (renderMetric del HTML): una gráfica por línea («Por línea») o el total, con la meta.
@@ -1222,7 +1261,7 @@ function _onCalPintarDlg(enfocar) {
 }
 // Tráfico inbound, en el orden del HTML: filtros, botones de línea, tarjetas y la tarjeta de la gráfica. Nada debajo.
 function onInboundHtml() {
-  if (onFicha().basico) return onFiltrosHtml() + onKpis() + onGraficaHtml() + onTablaBasicaHtml();
+  if (onFicha().basico) return onFiltrosHtml() + onKpis() + onGraficaHtml() + onTablaBasicaHtml() + (_onWa() ? onRangosHtml() : ''); // los rangos: Clínica Aurora
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
 
@@ -1466,7 +1505,7 @@ function _onEventos(host) {
     }
     if (ds.onSivista) { _on.si.porLinea = ds.onSivista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-sivista', ds.onSivista)); return; }
     if (ds.onUnidad) { _on.unidad = ds.onUnidad; onRender(); _onFocoDe(_onSel('data-on-unidad', ds.onUnidad)); return; }
-    if (ds.onVista) { if (_on.metrica === 'rt') _on.rtPorLinea = ds.onVista === 'lineas'; else _on.porLinea = ds.onVista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-vista', ds.onVista)); return; }
+    if (ds.onVista) { if (_on.metrica === 'rt') _on.rtPorLinea = ds.onVista === 'lineas'; else if (!_on.metrica) _on.flujoPorLinea = ds.onVista === 'lineas'; else _on.porLinea = ds.onVista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-vista', ds.onVista)); return; }
     if (ds.onMotsub) { _on.motSub = ds.onMotsub; onRender(); _onFocoDe(_onSel('data-on-motsub', ds.onMotsub)); return; }
     // Calidad: ver un monitoreo (desde «Detalle por mes», con «Volver a la lista») y, desde «Resumen por asesor», sus monitoreos.
     if (ds.onCalver) {
