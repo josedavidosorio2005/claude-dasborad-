@@ -568,9 +568,10 @@ function importAdmRows(rows,mode){let n=0;const g=(o,...ks)=>{for(const k of ks)
 
 /* ========= Historial ========= */
 let LOGQ='';
+const logRows=()=>{const q=norm(LOGQ);return DB.log.filter(l=>!q||tiene(textoDe(l),q))};/* SinCo (revisión 23/12/2026) */
 function vLog(){$('#view').innerHTML=header('Historial de movimientos','Registro de altas, cambios, liberaciones, asignaciones y eliminaciones.',`<button class="btn" ${A('exportLog')}>${ic('xls')} Excel</button>`,
   `<div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="lq" placeholder="Código, acción, usuario…" value="${esc(LOGQ)}"></label></div><div class="countline" id="lc"></div>`)+`<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="lw" style="border:0"></div></div>`;
-  const draw=()=>{const q=norm(LOGQ),rows=DB.log.filter(l=>!q||norm(Object.values(l).join(' ')).includes(q)).slice(0,1000);$('#lc').textContent=`${rows.length} movimiento(s)`+(rows.length===1000?' (primeros 1000)':'');
+  const draw=()=>{const L=logRows(),rows=L.slice(0,1000);$('#lc').textContent=`${L.length} movimiento(s)`+(L.length>1000?' (se ven los primeros 1000; el Excel los trae todos)':'');
     $('#lw').innerHTML=rows.length?`<table class="t"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Tipo</th><th>Código</th><th>Detalle</th></tr></thead><tbody>${rows.map(l=>`<tr style="cursor:default"><td>${esc(fmtDT(l.ts))}</td><td>${esc(l.usuario)}</td><td>${esc(l.accion)}</td><td>${esc(l.tipo)}</td><td class="code">${esc(l.codigo)}</td><td style="white-space:normal;max-width:520px">${esc(l.detalle)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin movimientos.</div>'};
   $('#lq').oninput=e=>{LOGQ=e.target.value;draw()};draw();}
 
@@ -612,11 +613,11 @@ async function wipe(){if(!await ask('Se borrará <b>todo</b> el inventario y el 
 /* ========= Exportación ========= */
 function rowsFor(sk,list){const s=S[sk];return list.map(r=>{const o={};s.fields.forEach(f=>{let v=r[f.k]??'';if(f.t==='chk')v=v?'Sí':'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);o[exportName(f)]=v});return o})}
 function sheetOf(sk,list){const s=S[sk],ws=XLSX.utils.json_to_sheet(rowsFor(sk,list),{header:s.fields.map(exportName)});ws['!cols']=s.fields.map(f=>({wch:Math.max(10,Math.min(32,exportName(f).length+4))}));ws['!autofilter']={ref:ws['!ref']||'A1'};return ws}
-function logSheet(){return XLSX.utils.json_to_sheet(DB.log.map(l=>({fecha:fmtDT(l.ts),usuario:l.usuario,accion:l.accion,tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}
+function logSheet(L=DB.log){return XLSX.utils.json_to_sheet(L.map(l=>({fecha:fmtDT(l.ts),usuario:l.usuario,accion:l.accion,tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}
 function writeWB(wb,name){try{const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});download(name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));toast('Excel exportado.')}catch(e){toast('No se pudo exportar: '+e.message,true)}}
 function exportAll(){const wb=XLSX.utils.book_new();KINDS.forEach(k=>XLSX.utils.book_append_sheet(wb,sheetOf(k,DB[k]),S[k].sheet));XLSX.utils.book_append_sheet(wb,agSheet(),'Agentes');XLSX.utils.book_append_sheet(wb,asigSheet(),'Asignaciones');XLSX.utils.book_append_sheet(wb,adminSheet(),'Equipos Administrables');XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Inventario_Activos_Tecnologicos_${today()}.xlsx`)}
 function exportView(sk){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetOf(sk,filterRows(sk)),S[sk].sheet.slice(0,31));writeWB(wb,`${S[sk].label.replace(/\s+/g,'_')}_${today()}.xlsx`)}
-function exportLog(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Historial_inventario_${today()}.xlsx`)}
+function exportLog(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,logSheet(logRows()),'Historial');writeWB(wb,`Historial_inventario_${today()}.xlsx`)}
 function doPrint(landscape){let st=$('#pgsize');if(!st){st=document.createElement('style');st.id='pgsize';document.head.appendChild(st)}st.textContent=`@media print{@page{size:${landscape?'landscape':'portrait'}}}`;
   setTimeout(()=>{try{window.print()}catch(e){toast('La impresión está bloqueada aquí. Abre el archivo directamente en Chrome o Edge.',true)}},60)}
 function printList(sk){const s={...S[sk],cols:S[sk].cols.filter(c=>c[0]!=='_asig')},rows=filterRows(sk);

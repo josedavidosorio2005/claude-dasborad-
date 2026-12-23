@@ -215,6 +215,11 @@ function cell(sk,k,v,r){`],
   ["`<td>${esc(k==='precio'?money(r[k]):r[k]??'')}</td>`", '`<td>${esc(verCampo(sk,k,r))}</td>`'],
   ["v=fmtDT(v);else if(f.t==='num')v=money(v);", "v=fmtDT(v);else if(f.t==='num'&&!f.custom)v=money(v);"],
   ["v=fmtDT(v);if(f.t==='num')v=money(v);return `<td class=\"k\">", "v=fmtDT(v);if(f.t==='num'&&!f.custom)v=money(v);return `<td class=\"k\">"],
+  // Historial: el Excel salía completo aunque se hubiera buscado algo, y el conteo decía 1000 cuando había más.
+  ["function logSheet(){return XLSX.utils.json_to_sheet(DB.log.map(", "function logSheet(L=DB.log){return XLSX.utils.json_to_sheet(L.map("],
+  ["XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Historial_inventario_", "XLSX.utils.book_append_sheet(wb,logSheet(logRows()),'Historial');writeWB(wb,`Historial_inventario_"],
+  ["let LOGQ='';", "let LOGQ='';\nconst logRows=()=>{const q=norm(LOGQ);return DB.log.filter(l=>!q||tiene(textoDe(l),q))};/* SinCo (revisión 23/12/2026) */"],
+  ["const draw=()=>{const q=norm(LOGQ),rows=DB.log.filter(l=>!q||norm(Object.values(l).join(' ')).includes(q)).slice(0,1000);$('#lc').textContent=`${rows.length} movimiento(s)`+(rows.length===1000?' (primeros 1000)':'');", "const draw=()=>{const L=logRows(),rows=L.slice(0,1000);$('#lc').textContent=`${L.length} movimiento(s)`+(L.length>1000?' (se ven los primeros 1000; el Excel los trae todos)':'');"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

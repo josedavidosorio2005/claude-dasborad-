@@ -181,6 +181,19 @@ test('el PDF de la lista dice lo mismo que la pantalla: el rendimiento, y los ca
   a.run("printFicha('tcam','c1')"); assert.match(texto(a.el('#print').innerHTML), /Megapíxeles12(?!\d)/);
 });
 
+test('Historial: el buscador, el conteo y el Excel dicen lo mismo, también con más de 1.000 movimientos', () => {
+  const log = Array.from({ length: 1205 }, (_, i) => ({ id: 'zzinterno' + i, ts: i < 3 ? '2026-11-30T23:59' : '2026-12-01T08:00', usuario: 'Sistemas Uno', accion: i % 5 ? 'Edición' : 'Registro nuevo', tipo: 'torre', codigo: String(20001 + i), detalle: '' }));
+  const a = abrir({ log }), ver = () => [a.el('#lc').textContent, a.filas('#lw').length];
+  const excel = () => { a.run('exportLog()'); return a.excel().filas.length - 1; };
+  a.run("go('historial')");
+  assert.deepEqual([...ver(), excel()], ['1205 movimiento(s) (se ven los primeros 1000; el Excel los trae todos)', 1000, 1205]);
+  for (const [q, n] of [['registro', 241], ['30/11/2026', 3], ['20001', 1]]) { a.escribir('#lq', q); assert.deepEqual([...ver(), excel()], [n + ' movimiento(s)', n, n], q); }
+  a.escribir('#lq', 'zzinterno'); assert.deepEqual(ver(), ['0 movimiento(s)', 0], 'sin los códigos internos');
+  // El Excel completo del Panel sigue trayendo todo el historial.
+  a.run('exportAll()'); const wb = XLSX.read(a.descargas.at(-1).blob.partes[0]);
+  assert.equal(XLSX.utils.sheet_to_json(wb.Sheets.Historial).length, 1205);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
