@@ -1173,12 +1173,12 @@
   </div>
 </div>
 
-<!-- ══ STA, INASISTENCIA Y ORDENAMIENTO 3P (ORLANT): HTML de Edwin en Shadow DOM (orlant-sta.js y orlant-inaord.js) ══ -->
+<!-- ══ STA Y GESTIONES PROACTIVAS (ORLANT): HTML de Edwin en Shadow DOM (orlant-sta.js y orlant-inaord.js) ══ -->
 <div role="dialog" aria-modal="true" aria-labelledby="sta-title" id="sta-overlay">
   <div id="sta-modal">
     <div class="aurora-header">
       <div>
-        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="sta-title">STA, Inasistencia y Ordenamiento 3P</h2>
+        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="sta-title">STA y gestiones proactivas</h2>
         <div class="aurora-sub" id="sta-sub"></div>
       </div>
       <div class="gd-header-derecha">
@@ -1187,35 +1187,18 @@
         </div>
       </div>
     </div>
-    <!-- 22/12 (Edwin): tres subpestañas (orlant-inaord.js). La asesora ve solo aquellas en las que está habilitada -->
-    <div class="io-tabs hidden" id="io-tabs" aria-label="Bases de gestión">
+    <!-- 22/12 y 23/12 (Edwin): cuatro pestañas (orlant-inaord.js). La asesora ve solo aquellas en las que está habilitada -->
+    <div class="io-tabs hidden" id="io-tabs" aria-label="STA y gestiones proactivas">
       <button type="button" class="io-tab-btn on" id="io-tab-sta" aria-controls="sta-host" data-onclick="inaordMostrar('sta')">STA<span class="io-tab-aviso hidden">Volver a llamar</span></button>
       <button type="button" class="io-tab-btn" id="io-tab-ina" aria-controls="ina-host" data-onclick="inaordMostrar('ina')">Inasistencia<span class="io-tab-aviso hidden">Volver a llamar</span></button>
       <button type="button" class="io-tab-btn" id="io-tab-ord" aria-controls="ord-host" data-onclick="inaordMostrar('ord')">Ordenamiento 3P<span class="io-tab-aviso hidden">Volver a llamar</span></button>
+      <button type="button" class="io-tab-btn" id="io-tab-correo" aria-controls="correo-host" data-onclick="inaordMostrar('correo')">Gestión correo</button>
     </div>
     <div id="sta-host"></div>
     <div id="ina-host" class="hidden"></div>
     <div id="ord-host" class="hidden"></div>
-    <span class="sr-only" tabindex="0">Fin de STA, Inasistencia y Ordenamiento 3P</span>
-  </div>
-</div>
-
-<!-- ══ GESTIÓN CORREO (ORLANT, 22/12/2026): HTML de Edwin en Shadow DOM (orlant-correo.js) ══ -->
-<div role="dialog" aria-modal="true" aria-labelledby="correo-title" id="correo-overlay">
-  <div id="correo-modal">
-    <div class="aurora-header">
-      <div>
-        <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><img class="mod-logo" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="130" height="26"><h2 id="correo-title">Gestión correo</h2>
-        <div class="aurora-sub" id="correo-sub"></div>
-      </div>
-      <div class="gd-header-derecha">
-        <div class="gd-header-acciones" style="display:flex;align-items:center;gap:8px">
-          <button class="aurora-close" id="correo-cerrar-btn" type="button" data-onclick="closeOrlantCorreo()">X Cerrar</button>
-        </div>
-      </div>
-    </div>
-    <div id="correo-host"></div>
-    <span class="sr-only" tabindex="0">Fin de Gestión correo</span>
+    <div id="correo-host" class="hidden"></div>
+    <span class="sr-only" tabindex="0">Fin de STA y gestiones proactivas</span>
   </div>
 </div>
 
@@ -1874,10 +1857,8 @@
           <span id="asesor-menu-calidad-badge" class="hidden asesor-badge-nuevos"></span>
         </a></li>
         <li><a id="asesor-menu-tickets" class="tk-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" data-onclick="ticketsAbrir()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-message-circle"></use></svg></span> Sugerencias / Tickets<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></a></li><!-- Fase 364 -->
-        <!-- «STA, Inasistencia y Ordenamiento 3P» (solo ASESOR de ORLANT; lo muestra enterAsesorPage) -->
-        <li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" data-onclick="openOrlantSta()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-phone"></use></svg></span> STA, Inasistencia y Ordenamiento 3P</a></li>
-        <!-- 22/12: «Gestión correo» de ORLANT (solo la asesora que el supervisor activó; lo muestra correoPortal, orlant-correo.js) -->
-        <li id="asesor-menu-correo-li" class="hidden"><a id="asesor-menu-correo" role="button" tabindex="0" data-onclick="openOrlantCorreo()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-mail"></use></svg></span> Gestión correo</a></li>
+        <!-- «STA y gestiones proactivas», con Gestión correo adentro (solo ASESOR de ORLANT; lo muestra enterAsesorPage) -->
+        <li id="asesor-menu-sta-li" class="hidden"><a id="asesor-menu-sta" role="button" tabindex="0" data-onclick="openOrlantSta()"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-phone"></use></svg></span> STA y gestiones proactivas</a></li>
         <li><a id="asesor-menu-malla" role="button" tabindex="0" data-onclick="showAsesorSection('malla')"><span class="s-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-calendar"></use></svg></span> Mi malla</a></li><!-- Fase 358 -->
       </ul>
     </aside>

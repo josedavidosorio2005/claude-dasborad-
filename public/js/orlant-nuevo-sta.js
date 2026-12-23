@@ -1,4 +1,4 @@
-// orlant-nuevo-sta.js — sección «STA» del ORLANT nuevo con el diseño del tablero (pedido de Edwin, 21/12/2026: la app de
+// orlant-nuevo-sta.js — la pestaña «STA» (de «STA y gestiones proactivas») del ORLANT nuevo, con el diseño del tablero (pedido de Edwin, 21/12/2026: la app de
 // Gestión STA dentro del tablero «chocaba» con el resto). Los mismos datos y permisos de siempre (GET
 // /orlant/sta/estado?vista=cliente, solo lectura) y las mismas cifras de «Gráficas»; aquí solo cambia cómo se ven, y al tocar
 // una codificación se abren sus servicios con su cantidad. Gestión STA, su HTML y la pestaña del ORLANT de siempre no cambian.
@@ -23,7 +23,7 @@ function _onStaPedir() {
   }, function (e) {
     if (mio !== _onStaPedido) return;
     s.cargando = false; s.error = e;
-  }).then(function () { if (mio === _onStaPedido && _on.abierto && _on.seccion === 'sta') onRender(); });
+  }).then(function () { if (mio === _onStaPedido && _on.abierto && onPestanaAbierta() === 'sta') onRender(); });
 }
 function _onStaFiltroInicial() {
   var r = onStaRangoMes(_on.sta.datos.hoy.slice(0, 7));

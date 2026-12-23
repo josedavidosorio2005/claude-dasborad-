@@ -28581,3 +28581,22 @@ Las dos partes del plan se hicieron en un solo PR, porque casi todo ya estaba en
 - **Reglas de pruebas que cambiaron:** cinco listas cerradas que ahora traen las dos sedes: `tablero-por-campana-21dic`, `fase294-precalentar-opciones`, `fase153-registro-clientes`,
   `fase118-matriz-acceso` y `calidad-observaciones-documento-16dic`. En la última, además, las cuentas de cliente de las dos sedes entran al recorrido que comprueba que no reciben ese texto.
 - **Vista** en la app local con datos inventados: claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 10): «STA y gestiones proactivas» de ORLANT, un solo módulo con cuatro pestañas
+
+Pedido de Edwin (23/12), por escrito del usuario. Es la primera de tres entregas (v1.412.0); las otras dos son el buscador del módulo y «Ver gestiones».
+
+- **El nombre nuevo** está en la tarjeta del menú principal, en el título de la ventana, en el portal de la asesora y en el ORLANT nuevo. En el ORLANT de siempre, la pestaña de la STA lo toma cuando también
+  trae Inasistencia u Ordenamiento 3P (`totNombre`); con la STA sola sigue diciendo «Gestión de la base STA».
+- **Una sola ventana:** Gestión correo dejó de tener la suya (`correo-overlay`), su tarjeta y su botón del portal. `orlant-inaord.js` arma las cuatro pestañas y `orlant-correo.js` quedó solo con el API de
+  correo. La ruta vieja `/orlant/correo/acceso` se conserva para una página abierta antes del cambio.
+- **Quién ve qué, lo dice el servidor** (`GET /orlant/gestion/acceso`): el administrador y el supervisor de ORLANT, las cuatro; la asesora, la STA y las que le habilitaron. Quien solo pueda ver una, ve solo
+  esa. Hoy nadie tiene únicamente correo: las que están activas en correo son asesoras de ORLANT, que ya tienen la STA. La regla quedó hecha y probada.
+- **Enlaces viejos:** `openOrlantCorreo()` y `openOrlantGestion(mod)` abren la ventana en su pestaña. No hay direcciones con `#` a estos módulos.
+- **La base de la STA** se lee cuando se ve su pestaña, una vez por apertura; la de la asesora, siempre, por sus avisos de «Volver a llamar». Quien entra directo a otra pestaña no la espera.
+- **Al salir de la sesión,** o con «Ver como», ahora también se borra de la página la STA de la persona anterior. Antes quedaba armada hasta la siguiente apertura.
+- **ORLANT nuevo:** la sección `proactivas` reemplaza a `sta`, `ina`, `ord` y `correo`. Se cierra sola solo cuando las dos rutas de permisos dijeron que no; si falla una, queda en la primera pestaña que sí.
+  El nombre largo va en dos líneas en el menú, y en tableta el menú corrido de lado ya no vuelve al comienzo al cambiar de sección.
+- **Pruebas:** `proactivas-ventana-23dic.test.js` (9) corre los tres archivos de la ventana sobre el pedazo real de `index.html`, con las pestañas que dice el servidor para cada cuenta. Las de la ventana de
+  correo y las subpestañas viejas salieron, porque las cubre esta. Cambiaron las listas de secciones de otras ocho.
+- **Vista** en la app local con datos inventados: administrador, supervisor, tres asesoras, cliente y Gerencia, en claro y oscuro, a 375, 768 y 1440 px. Sin errores en la consola.

@@ -1,14 +1,13 @@
-// orlant-correo-pantalla-22dic.test.js — La pantalla de «Gestión correo» de ORLANT (pedido de Edwin, 22/12/2026) y su ventana. La
-// app publicada corre completa contra las rutas reales (inaord-app-dom.js):
+// orlant-correo-pantalla-22dic.test.js — La pantalla de «Gestión correo» de ORLANT (pedido de Edwin, 22/12/2026). La app publicada
+// corre completa contra las rutas reales (inaord-app-dom.js):
 //  - sale del HTML de Edwin sin sus ejemplos ni nombres, sin guardar nada en el navegador y con cada botón conectado;
 //  - asesora: registra con las reglas del HTML; si falla la red o le cambian los campos, no pierde lo escrito ni se cuenta doble;
-//  - supervisor: activa, arma los campos, filtra por mes o por fechas (bajando solo esos meses), exporta y ve las gestiones;
-//  - la ventana: quién ve la tarjeta y el botón del portal, y al salir de la sesión no queda nada en la página.
+//  - supervisor: activa, arma los campos, filtra por mes o por fechas (bajando solo esos meses), exporta y ve las gestiones.
+// Quién la ve y su ventana (desde el 23/12, la cuarta pestaña de «STA y gestiones proactivas»), en proactivas-ventana-23dic.
 // Datos INVENTADOS.
 'use strict';
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { db, tokenFor, request, app: servidor } = require('./helpers');
 const { montarCorreo, leer, XLSX } = require('./inaord-app-dom');
@@ -216,68 +215,6 @@ test('le quitan el acceso con la pantalla abierta: no se guarda y la pantalla se
   assert.deepEqual(r.body, { rol: 'asesor', activo: false });
 });
 
-// ── La ventana (orlant-correo.js) con un DOM mínimo y una app de mentira ──
-function ventana(usuario, { iniciar, acceso } = {}) {
-  const els = new Map(), hechos = [];
-  const el = (id) => {
-    if (!els.has(id)) {
-      const clases = new Set(id === 'asesor-menu-correo-li' ? ['hidden'] : []);
-      els.set(id, { id, innerHTML: '', textContent: '', clases, classList: { add: (c) => clases.add(c), remove: (c) => clases.delete(c), toggle: (c, on) => { if (on) clases.add(c); else clases.delete(c); } },
-        getElementById: (i) => el(id + ' ' + i), cloneNode() { return 'nuevo ' + id; }, replaceWith(x) { hechos.push('anfitrión ' + x); els.delete(id); } });
-    }
-    return els.get(id);
-  };
-  const ctx = { module: { exports: {} }, window: {}, console, encodeURIComponent, esc: (s) => String(s), currentUser: usuario, document: { getElementById: el, body: { style: {} } }, CORREO_MARKUP: '',
-    gestionSombra: (host) => { hechos.push('sombra'); return host; }, showToast: (t) => hechos.push('aviso ' + t), staVeTarjeta: () => true, asegurarXLSX() {},
-    apiRequest: async (m, u) => { hechos.push(m + ' ' + u); if (!acceso) throw new Error('sin respuesta'); return acceso; },
-    correoCrearApp: (root, api, abierto) => { ctx.api = api; ctx.abierto = abierto; return { iniciar: async () => { hechos.push('iniciar'); if (iniciar) await iniciar(); }, alMostrar: async () => { hechos.push('mostrar'); }, apagar: () => hechos.push('apagar'), vista: () => (usuario.rol === 'ASESOR' ? 'asesor' : 'supervisor') }; } };
-  vm.runInNewContext(leer('public/js/orlant-correo.js'), ctx);
-  return { ctx, hechos, el, abierta: () => el('correo-overlay').clases.has('show'), portal: () => !el('asesor-menu-correo-li').clases.has('hidden') };
-}
-test('la ventana: se monta una vez, se vuelve a leer al abrir, y al cambiar de persona no queda nada', async () => {
-  const V = ventana({ id: 1, rol: 'SUPERVISOR' });
-  await V.ctx.openOrlantCorreo();
-  assert.deepEqual([V.abierta(), V.ctx.abierto(), V.hechos, V.el('correo-sub').textContent], [true, true, ['sombra', 'iniciar'], 'ORLANT · Asesores, campos y registros']);
-  V.ctx.closeOrlantCorreo();
-  assert.deepEqual([V.abierta(), V.ctx.abierto(), V.ctx.document.body.style.overflow], [false, false, '']);
-  await V.ctx.openOrlantCorreo(); assert.deepEqual(V.hechos.splice(0), ['sombra', 'iniciar', 'mostrar']);
-  V.ctx.currentUser = { id: 2, rol: 'SUPERVISOR' }; await V.ctx.openOrlantCorreo();
-  assert.deepEqual(V.hechos.splice(0), ['apagar', 'anfitrión nuevo correo-host', 'sombra', 'iniciar']);
-  V.ctx.correoAlSalir(); assert.deepEqual(V.hechos.splice(0), ['apagar', 'anfitrión nuevo correo-host']);
-  V.ctx.correoAlSalir(); assert.deepEqual(V.hechos, [], 'sin ventana abierta no hace nada');
-});
-test('la ventana: si no se puede abrir, ofrece reintentar; sin acceso, se cierra y lo dice', async () => {
-  let falla = Object.assign(new Error('Sin conexión'), { status: 500 });
-  let V = ventana({ id: 1, rol: 'SUPERVISOR' }, { iniciar: async () => { if (falla) throw falla; } });
-  await V.ctx.openOrlantCorreo();
-  assert.match(V.el('correo-host coCargando').innerHTML, /No se pudo abrir Gestión correo: Sin conexión[\s\S]*data-onclick="_corIniciar\(\)">Reintentar/);
-  falla = null; await V.ctx._corIniciar(); assert.equal(V.el('correo-sub').textContent, 'ORLANT · Asesores, campos y registros');
-  V = ventana({ id: 3, rol: 'ASESOR', asesorCampana: 'ORLANT' }, { acceso: { rol: 'asesor', activo: false }, iniciar: async () => { throw Object.assign(new Error('x'), { status: 403 }); } });
-  await V.ctx.openOrlantCorreo(); await new Promise((r) => setTimeout(r, 5));
-  assert.ok(!V.abierta() && !V.portal() && V.hechos.includes('aviso Ya no tienes acceso a Gestión correo') && V.hechos.includes('apagar'));
-});
-test('quién la ve: la tarjeta, los mismos de la STA menos la asesora; ella, el botón de su portal solo si está activa', async () => {
-  const V = ventana({ id: 1, rol: 'SUPERVISOR' });
-  assert.equal(V.ctx.module.exports.correoVeTarjeta({ rol: 'SUPERVISOR' }, false), true);
-  assert.equal(V.ctx.module.exports.correoVeTarjeta({ rol: 'ASESOR' }, false), false);
-  assert.equal(V.ctx.module.exports.correoVeTarjeta(null, true), true);
-  const orlant = { id: 3, rol: 'ASESOR', asesorCampana: 'ORLANT' };
-  for (const [usuario, acceso, ve, pregunta] of [[orlant, { activo: true }, true, 1], [orlant, { activo: false }, false, 1], [orlant, null, false, 1], [{ id: 4, rol: 'ASESOR', asesorCampana: 'MOBILIZE' }, { activo: true }, false, 0], [{ id: 1, rol: 'SUPERVISOR' }, { activo: true }, false, 0]]) {
-    const P = ventana(usuario, { acceso }); await P.ctx.correoPortal();
-    assert.deepEqual([P.portal(), P.hechos.length], [ve, pregunta], JSON.stringify([usuario.rol, usuario.asesorCampana, acceso]));
-  }
-});
-test('la página y la sesión: la ventana está puesta, y salir o «Ver como» la limpian', () => {
-  const html = leer('public/index.html');
-  assert.match(html, /<h2 id="correo-title">Gestión correo<\/h2>[\s\S]*data-onclick="closeOrlantCorreo\(\)"[\s\S]*<div id="correo-host"><\/div>/);
-  assert.match(html, /<script src="js\/orlant-inaord\.js"><\/script>\n<script src="js\/orlant-correo-app\.js"><\/script>\n<script src="js\/orlant-correo\.js"><\/script>/);
-  assert.match(html, /<li id="asesor-menu-correo-li" class="hidden">/);
-  assert.match(leer('public/js/dashboards-core.js'), /correoVeTarjeta\(currentUser, isFullAdmin\(\)\)[\s\S]{0,300}accion: 'openOrlantCorreo'/);
-  assert.match(leer('public/img/iconos/lucide.svg'), /<symbol id="i-mail"/);
-  const ses = leer('public/js/session.js'), salir = ses.slice(ses.indexOf('function doLogout'), ses.indexOf('\n}', ses.indexOf('function doLogout')));
-  assert.ok(salir.includes('correoAlSalir()') && salir.indexOf('correoAlSalir()') < salir.indexOf('authToken=null'));
-  assert.ok(ses.slice(ses.indexOf('function enterAsesorPage')).includes('correoPortal()'));
-  const vc = leer('public/js/ver-como.js');
-  assert.ok(vc.slice(vc.indexOf('function _verComoLimpiarPantalla')).includes('correoAlSalir()'));
-  assert.equal(require('../../public/js/cerrar-ventanas.js').CERRAR_VENTANAS_FUNCIONES['correo-overlay'], 'closeOrlantCorreo');
+test('la página: la app y su API se cargan después de la ventana de las cuatro pestañas (23/12: proactivas-ventana-23dic)', () => {
+  assert.match(leer('public/index.html'), /<script src="js\/orlant-inaord\.js"><\/script>\n<script src="js\/orlant-correo-app\.js"><\/script>\n<script src="js\/orlant-correo\.js"><\/script>/);
 });

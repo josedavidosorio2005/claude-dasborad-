@@ -36,10 +36,10 @@ const RESP = {
 };
 const DIC = { ag: '', ent: '', serv: '', desde: '2026-12-01', hasta: '2026-12-31' };
 
-test('la sección STA va después de Calidad (y antes de Equidad) y solo se muestra cuando el servidor dijo que hay base STA', () => {
+test('la entrada de la STA va después de Calidad (y antes de Equidad) y solo se muestra cuando el servidor dijo que puede verla', () => {
   const w = ventana();
   const keys = (hay) => { w.hay = hay; return vm.runInContext('onSeccionesVisibles(hay).map(function (x) { return x.key; }).join(",")', w); };
-  assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,sta');
+  assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,proactivas');
   assert.equal(keys(false), 'inbound,servicio,outbound,agendas,calidad', 'sin casos o con 403');
   assert.equal(keys(null), 'inbound,servicio,outbound,agendas,calidad', 'mientras no responde');
   assert.match(JS, /_on\.sta\.hay = staHay; _onTrasHay\('sta'\);/); // si estaba abierta y ya no hay, vuelve a Tráfico Inbound (orlant-nuevo-cache-15dic)
@@ -95,7 +95,7 @@ test('por día salen todos los días hábiles hasta hoy (también en 0); por mes
 test('pantalla: carga, pinta y al tocar una codificación se abren sus servicios; al tocarla otra vez se cierra', async () => {
   let pedidos = 0;
   const w = ventana((m, r) => { pedidos++; assert.equal(m + ' ' + r, 'GET /orlant/sta/estado?vista=cliente'); return Promise.resolve(RESP); });
-  vm.runInContext("_on.abierto = false; _on.seccion = 'sta'; var html1 = onStaHtml(); onStaHtml();", w);
+  vm.runInContext("_on.abierto = false; _on.seccion = 'proactivas'; var html1 = onStaHtml(); onStaHtml();", w);
   assert.match(w.html1, /role="status"/);
   await new Promise((r) => setImmediate(r));
   assert.equal(pedidos, 1, 'un solo pedido');
@@ -116,12 +116,12 @@ test('pantalla: carga, pinta y al tocar una codificación se abren sus servicios
 test('los textos de la base salen escapados y un error ofrece intentar de nuevo', async () => {
   const malo = '<img src=x onerror=alert(1)>';
   const w = ventana(() => Promise.resolve(Object.assign({}, RESP, { casos: [ges(malo, malo, '2026-12-01', { Entidad: malo, Estado: malo, 'Descripcion Cups': malo })], agentes: [{ id: 7, nombre: malo }] })));
-  vm.runInContext("_on.seccion = 'sta'; onStaHtml();", w);
+  vm.runInContext("_on.seccion = 'proactivas'; onStaHtml();", w);
   await new Promise((r) => setImmediate(r));
   w.malo = malo;
   assert.ok(!vm.runInContext('_on.sta.cod = malo; onStaHtml()', w).includes('<img'));
   const e = ventana(() => Promise.reject(new Error('sin red')));
-  vm.runInContext("_on.seccion = 'sta'; onStaHtml();", e);
+  vm.runInContext("_on.seccion = 'proactivas'; onStaHtml();", e);
   await new Promise((r) => setImmediate(r));
   assert.match(vm.runInContext('onStaHtml()', e), /role="alert"><p>No se pudo leer la base STA: sin red<\/p><button[^>]*data-on-accion="sta-reintentar"/);
 });

@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.412.0 — 23/12/2026
+
+- **ORLANT, «STA y gestiones proactivas»:** es el nombre nuevo de «STA, Inasistencia y Ordenamiento 3P», en la tarjeta del menú principal, en el título del módulo y en el portal de la asesora.
+- **Gestión correo es ahora la cuarta pestaña de ese módulo** y ya no tiene tarjeta aparte. Nadie pierde acceso: cada persona ve las mismas pestañas que ya podía ver.
+- **ORLANT nuevo:** en el menú lateral queda una sola entrada, «STA y gestiones proactivas», con cuatro pestañas arriba: STA, Inasistencia, Ordenamiento 3P y Gestión correo. Equidad profesionales
+  sigue aparte.
+- **«Ir a…»** abre directo la pestaña que se pidió, sin esperar a que cargue la base de la STA.
+- En el ORLANT de siempre, la pestaña de la STA toma el mismo nombre cuando también trae Inasistencia u Ordenamiento 3P. No cambia ninguna cifra ni ningún permiso.
+
 ## 1.411.0 — 23/12/2026
 
 - **Hospital La María, tablero nuevo en prueba:** uno por sede (Sede Castilla y Sede 33), con el diseño del ORLANT nuevo. Es **solo para el administrador**, con el botón «Nuevo» dentro del tablero

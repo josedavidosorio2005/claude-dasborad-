@@ -217,7 +217,7 @@ async function abrir(token, responder) {
   w.onRender = () => { cuerpo.innerHTML = w.onStaHtml(); };
   w.onAjustarAncho = () => {}; // en el navegador corre antes de devolver el foco (captura); este DOM solo sube
   w._onEventos(host);
-  vm.runInContext("_on.abierto = true; _on.seccion = 'sta'; _on.tot.hay = null;", w);
+  vm.runInContext("_on.abierto = true; _on.seccion = 'proactivas'; _on.tot.hay = null;", w);
   const P = { w, d, pedidos, $: (s) => cuerpo.querySelector(s), $$: (s) => cuerpo.querySelectorAll(s), dlg: () => d.getElementById('on-sta-dlg'), post: () => JSON.parse(JSON.stringify(pedidos.filter((x) => x[0].startsWith('POST')).map((x) => x[1]))),
     hasta: async (f, que) => { for (let i = 0; i < 400 && !f(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(f(), que || String(f)); },
     correr: () => { for (let i = 0; i < esperas.length; i++) if (esperas[i] && esperas[i].ms === 300) { const x = esperas[i]; esperas[i] = null; x.f(); } } };

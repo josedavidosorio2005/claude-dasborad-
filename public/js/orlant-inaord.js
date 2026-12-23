@@ -1,17 +1,20 @@
-// orlant-inaord.js — 22/12/2026 (pedido de Edwin): las subpestañas «Inasistencia» y «Ordenamiento 3P» de la ventana de la
-// STA de ORLANT. Cada una es el HTML de Edwin (orlant-inaord-app.js) en su propio Shadow DOM y habla con /api/orlant/gestion
-// (server/routes/orlant-inaord.js). La STA sigue igual, en su sitio de siempre (orlant-sta.js): aquí solo está la barra que
-// muestra una a la vez. Qué ve cada quien lo decide el servidor: el supervisor de ORLANT y el administrador, las tres; la
-// asesora, la STA y los módulos en los que la habilitaron (si no hay ninguno, no sale la barra y todo queda como antes).
+// orlant-inaord.js — la ventana «STA y gestiones proactivas» de ORLANT (pedido de Edwin, 22/12/2026; con ese nombre y con «Gestión
+// correo» adentro, desde el 23/12). Aquí está la barra de pestañas (STA, Inasistencia, Ordenamiento 3P y Gestión correo), que muestra una a
+// la vez, y las apps de las tres últimas: cada una es el HTML de Edwin en su propio Shadow DOM (orlant-inaord-app.js y
+// orlant-correo-app.js) y habla con su API (/api/orlant/gestion y /api/orlant/correo). La de la STA sigue en orlant-sta.js. Qué pestañas ve
+// cada quien lo decide el servidor (GET /orlant/gestion/acceso): el supervisor de ORLANT y el administrador, las cuatro; la asesora, la STA
+// y las que le habilitaron. Quien solo puede ver una, ve solo esa.
 'use strict';
 
 var INAORD_BASE = '/orlant/gestion';
-var INAORD_NOMBRES = { ina: 'Inasistencia', ord: 'Ordenamiento 3P' };
-// quien: la persona de la sesión que abrió esto; apps: { ina: { app, root, lista } }; tab: la última subpestaña vista.
+var INAORD_NOMBRES = { sta: 'STA', ina: 'Inasistencia', ord: 'Ordenamiento 3P', correo: 'Gestión correo' };
+// quien: la persona de la sesión que abrió esto; acceso: lo que dijo el servidor; apps: { ina: { app, root, lista } }; tab: la pestaña que se ve.
 var _io = { quien: null, acceso: null, apps: {}, tab: 'sta', pedido: 0, vigilaSta: false, titulo: typeof document === 'undefined' ? '' : document.title };
 
 function inaordPestanas(acceso) {
-  return ['sta'].concat(['ina', 'ord'].filter(function (m) { return !!acceso && acceso.modulos.indexOf(m) !== -1; }));
+  return Object.keys(INAORD_NOMBRES).filter(function (t) {
+    return !!acceso && (t === 'sta' || t === 'correo' ? acceso[t] === true : acceso.modulos.indexOf(t) !== -1);
+  });
 }
 
 function _ioApi(mod, sinAcceso) {
@@ -40,18 +43,27 @@ function _ioApi(mod, sinAcceso) {
 // ── La barra ──
 function _ioPintarBarra() {
   var visibles = inaordPestanas(_io.acceso);
-  if (visibles.indexOf(_io.tab) === -1) _io.tab = 'sta';
-  document.getElementById('io-tabs').classList.toggle('hidden', visibles.length < 2);
-  ['sta', 'ina', 'ord'].forEach(function (t) {
+  if (visibles.indexOf(_io.tab) === -1) _io.tab = visibles[0] || 'sta';
+  // Con la STA sola no hace falta la barra, como siempre. Si lo único que ve es otra, sí: dice cuál es.
+  document.getElementById('io-tabs').classList.toggle('hidden', visibles.length < 2 && _io.tab === 'sta');
+  Object.keys(INAORD_NOMBRES).forEach(function (t) {
     var b = document.getElementById('io-tab-' + t);
     b.classList.toggle('hidden', visibles.indexOf(t) === -1);
     b.classList.toggle('on', t === _io.tab);
     document.getElementById(t + '-host').classList.toggle('hidden', t !== _io.tab);
     _ioMarcar(t);
   });
+  ioSubtitulo();
 }
-// La hora de volver a llamar llegó en una subpestaña que no se está viendo: su botón lo dice (la app ya suena sola).
+// Debajo del título: qué se hace en la pestaña que se ve. La STA avisa mientras lee su base (orlant-sta.js).
+function ioSubtitulo() {
+  var asesora = !!_io.acceso && _io.acceso.rol === 'asesor';
+  document.getElementById('sta-sub').textContent = !_io.acceso || (_io.tab === 'sta' && _sta.abriendo) ? 'Cargando…'
+    : 'ORLANT · ' + (_io.tab === 'correo' ? (asesora ? 'Mis correos' : 'Asesores, campos y registros') : asesora ? 'Mis casos' : 'Base, asignación y tipificaciones');
+}
+// La hora de volver a llamar llegó en una pestaña que no se está viendo: su botón lo dice (la app ya suena sola). En correo no hay llamadas.
 function _ioMarcar(t) {
+  if (t === 'correo') return;
   var root = t === 'sta' ? _sta.root : _io.apps[t] && _io.apps[t].root;
   var llamar = !!root && t !== _io.tab && !!root.querySelector('#alertaRell');
   document.querySelector('#io-tab-' + t + ' .io-tab-aviso').classList.toggle('hidden', !llamar);
@@ -61,7 +73,7 @@ function _ioVigilar(t, root) {
 }
 
 // ── Las apps ──
-// La sombra de una app con los estilos de orlant-gestion-app.css (también la usa «Gestión correo», orlant-correo.js).
+// La sombra de una app con los estilos de orlant-gestion-app.css.
 function gestionSombra(host, markup) {
   var root = host.attachShadow({ mode: 'open' });
   Acciones.escuchar(root); // S8: change y submit no salen de la sombra
@@ -74,21 +86,26 @@ function gestionSombra(host, markup) {
   return root;
 }
 function _ioMontar(mod) {
-  var host = document.getElementById(mod + '-host'), root = gestionSombra(host, INAORD_MARKUP);
+  var correo = mod === 'correo', host = document.getElementById(mod + '-host'), root = gestionSombra(host, correo ? CORREO_MARKUP : INAORD_MARKUP);
   var x = { root: root, lista: false };
   var vigente = function () { return _io.apps[mod] === x; };
-  x.app = inaordCrearApp(root, _ioApi(mod, function () { if (vigente()) _ioQuitarAcceso(mod); }), mod, function () { return _sta.abierto && vigente(); });
+  var sinAcceso = function () { if (vigente()) _ioQuitarAcceso(mod); };
+  // Al cambiar el tamaño, correo se vuelve a dibujar a la medida de la pantalla: solo si es la pestaña que se ve.
+  x.app = correo ? correoCrearApp(root, correoApi(sinAcceso), function () { return _sta.abierto && vigente() && _io.tab === mod; })
+    : inaordCrearApp(root, _ioApi(mod, sinAcceso), mod, function () { return _sta.abierto && vigente(); });
+  _io.apps[mod] = x;
+  if (correo) return x;
   // Los manejadores del HTML llaman a window.IOapp: la app que recibe el clic, el foco o la tecla pasa a ser la activa.
   ['pointerdown', 'focusin', 'keydown'].forEach(function (ev) { host.addEventListener(ev, function () { x.app.activar(); }, true); });
-  _io.apps[mod] = x;
   if (_io.acceso.rol === 'asesor') _ioVigilar(mod, root);
   return x;
 }
 async function _ioAbrirApp(mod) {
+  if (mod === 'sta') return staAbrirApp();
   var x = _io.apps[mod] || _ioMontar(mod);
   if (x.lista) return x.app.alMostrar();
   if (x.abriendo) return x.abriendo;
-  var aviso = x.root.getElementById('inaCargando');
+  var aviso = x.root.getElementById(mod === 'correo' ? 'coCargando' : 'inaCargando');
   aviso.textContent = 'Cargando…';
   x.abriendo = x.app.iniciar().then(function () { x.lista = true; }, function (e) {
     if (_io.apps[mod] !== x) return;
@@ -98,13 +115,22 @@ async function _ioAbrirApp(mod) {
   await x.abriendo;
   x.abriendo = null;
 }
-// Le quitaron el acceso con la ventana abierta: se borra lo que tenía en pantalla y vuelve a la STA.
+// Lo que puede ver ahora. Lo que ya no, se borra de la página.
+function _ioPonerAcceso(acceso) {
+  var ve = inaordPestanas(acceso);
+  _io.acceso = acceso;
+  Object.keys(_io.apps).forEach(function (m) { if (ve.indexOf(m) === -1) _ioBorrarApp(m); });
+}
+// Le quitaron el acceso con la ventana abierta: a la asesora, el de esa pestaña; a quien gestiona, el de todas menos la STA, que ya lo dice
+// ella misma. Pasa a la primera que sí ve; si no le queda ninguna, se cierra.
 function _ioQuitarAcceso(mod) {
-  _ioBorrarApp(mod);
-  _io.acceso = Object.assign({}, _io.acceso, { modulos: _io.acceso.modulos.filter(function (m) { return m !== mod; }) });
-  if (_io.acceso.rol !== 'asesor') _io.acceso = null;
-  _ioPintarBarra();
+  var a = _io.acceso, estaba = _io.tab, queda = function (m) { return a.rol === 'asesor' && m !== mod; };
+  _ioPonerAcceso({ rol: a.rol, sta: a.sta, modulos: a.modulos.filter(queda), correo: a.correo && queda('correo') });
   showToast('Ya no tienes acceso a ' + INAORD_NOMBRES[mod]);
+  if (!_sta.abierto) return;
+  if (!inaordPestanas(_io.acceso).length) return closeOrlantSta();
+  _ioPintarBarra();
+  if (_io.tab !== estaba) _ioAbrirApp(_io.tab);
 }
 // Un anfitrión nuevo, sin sombra: no quedan en la página datos de pacientes ni manejadores de la app anterior.
 function _ioBorrarApp(mod) {
@@ -120,46 +146,58 @@ async function inaordMostrar(t) {
   _io.tab = t;
   _ioPintarBarra();
   if (cambia) document.getElementById('sta-modal').scrollTop = 0;
-  if (_io.tab !== 'sta') await _ioAbrirApp(_io.tab);
+  await _ioAbrirApp(_io.tab);
 }
 
-// Abre la ventana directo en un módulo ('sta', 'ina' u 'ord'): el botón del ORLANT nuevo (23/12/2026). La subpestaña se elige antes de que
-// responda /acceso; si esa persona no entra a ese módulo, queda la STA, como siempre (_ioPintarBarra).
-function openOrlantGestion(mod) {
-  var p = openOrlantSta();
-  _io.tab = mod;
-  return p;
-}
+// Abre la ventana directo en una pestaña ('sta', 'ina', 'ord' o 'correo'): los botones «Ir a…» del ORLANT nuevo (23/12/2026). Si esa persona
+// no puede verla, queda en la primera que sí (_ioPintarBarra).
+function openOrlantGestion(mod) { return openOrlantSta(mod); }
 
 // ── Enganches de la ventana (orlant-sta.js) y de la sesión (session.js y ver-como.js) ──
-async function inaordAlAbrir() {
+// tab: la pestaña que se pidió; sin ella, la última que vio.
+async function inaordAlAbrir(tab) {
   var quien = currentUser ? currentUser.id + '|' + currentUser.rol : '';
   if (_io.quien !== quien) { inaordAlSalir(); _io.quien = quien; }
-  var pedido = ++_io.pedido, acceso;
+  var pedido = ++_io.pedido, pidio = tab || _io.tab, primera = null, abierta = null, acceso;
+  // A quien gestiona le tocan las cuatro: se abren de una vez y el servidor lo confirma. La asesora, la primera vez, espera a que le diga cuáles.
+  if (!_io.acceso && (isFullAdmin() || currentUser.rol !== 'ASESOR')) _io.acceso = { rol: 'supervisor', sta: true, modulos: ['ina', 'ord'], correo: true };
+  _io.tab = pidio;
   _ioPintarBarra();
+  if (_io.acceso) { primera = _io.tab; abierta = _ioAbrirApp(primera); }
   try { acceso = await apiRequest('GET', INAORD_BASE + '/acceso'); } catch (e) {
-    if (e.status !== 403 && _io.pedido === pedido) showToast('No se pudo abrir Inasistencia ni Ordenamiento 3P: ' + e.message);
-    return;
+    if (_io.pedido !== pedido || !_sta.abierto) return;
+    if (e.status === 403) {
+      _ioPonerAcceso(null);
+      showToast('Ya no tienes acceso a STA y gestiones proactivas');
+      return closeOrlantSta();
+    }
+    showToast('No se pudo revisar qué pestañas puedes ver: ' + e.message);
+    acceso = _io.acceso || { rol: 'asesor', sta: true, modulos: [], correo: false };
   }
   if (_io.pedido !== pedido || !_sta.abierto) return;
-  _io.acceso = acceso;
-  Object.keys(_io.apps).forEach(function (m) { if (acceso.modulos.indexOf(m) === -1) _ioBorrarApp(m); });
-  if (acceso.rol === 'asesor' && acceso.modulos.length) {
-    if (!_io.vigilaSta) { _io.vigilaSta = true; _ioVigilar('sta', _sta.root); }
-    // Todas sus bandejas, aunque mire otra: los avisos de «Volver a llamar» no esperan a que abra la subpestaña.
-    acceso.modulos.forEach(function (m) { if (m !== _io.tab) _ioAbrirApp(m); });
+  _ioPonerAcceso(acceso);
+  // La que pidió, si al abrir todavía no se sabía que podía verla y entretanto no tocó otra.
+  if (!primera || _io.tab === primera) _io.tab = pidio;
+  _ioPintarBarra();
+  if (_io.tab !== primera) abierta = _ioAbrirApp(_io.tab);
+  var suyas = inaordPestanas(acceso);
+  if (acceso.rol === 'asesor' && suyas.length > 1) {
+    // Todas sus bandejas, aunque mire otra: los avisos de «Volver a llamar» no esperan a que abra la pestaña.
+    suyas.forEach(function (t) { if (t !== 'correo' && t !== _io.tab) _ioAbrirApp(t); });
+    if (acceso.sta && !_io.vigilaSta) { _io.vigilaSta = true; _ioVigilar('sta', _sta.root); }
   }
-  await inaordMostrar(_io.tab);
+  return abierta;
 }
 function inaordAlCerrar() {
   _io.pedido++;
-  Object.keys(_io.apps).forEach(function (m) { _io.apps[m].app.silenciar(); });
+  Object.keys(_io.apps).forEach(function (m) { if (_io.apps[m].app.silenciar) _io.apps[m].app.silenciar(); });
 }
-// Al salir de la sesión, o al entrar o salir de «Ver como»: no queda nada de la persona anterior.
+// Al salir de la sesión, o al entrar o salir de «Ver como»: no queda nada de la persona anterior, tampoco en la STA.
 function inaordAlSalir() {
   _io.pedido++;
   Object.keys(_io.apps).forEach(_ioBorrarApp);
-  _io.quien = null; _io.acceso = null; _io.tab = 'sta';
+  staAlSalir();
+  _io.quien = null; _io.acceso = null; _io.tab = 'sta'; _io.vigilaSta = false;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { inaordPestanas: inaordPestanas, _ioApi: _ioApi, INAORD_NOMBRES: INAORD_NOMBRES };

@@ -1,7 +1,7 @@
 // orlant-totales-pantalla-22dic.test.js — lo que el CLIENTE ve de Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (pedido
 // de Edwin, 22/12/2026), en los dos tableros. Los archivos de la página corren completos, con un DOM mínimo, contra las rutas reales:
-//  - la pestaña de la STA se llama «STA, Inasistencia y Ordenamiento 3P» y lleva una subpestaña por cada módulo con datos; sin datos
-//    todo se ve como antes;
+//  - en el ORLANT nuevo, una sola entrada del menú, «STA y gestiones proactivas», con una pestaña por módulo (pedido de Edwin, 23/12);
+//  - en el de siempre, la pestaña de la STA lleva ese nombre y una subpestaña por cada módulo con datos; sin datos todo se ve como antes;
 //  - las cifras son las del servidor, y en la página no aparece ningún paciente, médico, observación ni asesora;
 //  - una respuesta que llega tarde no pisa a la última, y un fallo se puede reintentar.
 // Datos INVENTADOS. Lo que no debe verse lleva una marca propia (PRIV…).
@@ -67,43 +67,63 @@ const D = (mas) => Object.assign({ modulo: 'ina', nombre: 'Inasistencia', hoy: '
   porEspecialidad: [{ nombre: 'AUDIOLOGÍA', gestiones: 6, agendas: 3 }], porEntidad: [{ nombre: 'EPS UNO', gestiones: 5, agendas: 3 }, { nombre: MALO, gestiones: 1, agendas: 0 }],
   base: { especialidad: [{ nombre: 'AUDIOLOGÍA', partes: [6, 4, 10] }], entidad: [{ nombre: 'EPS UNO', partes: [6, 4, 10] }], sede: [{ nombre: '1', partes: [6, 4, 5] }, { nombre: '(vacío)', partes: [0, 0, 5] }] } }, mas);
 
-test('cada subpestaña sale cuando su módulo tiene datos, y el nombre dice las que hay', () => {
+const NOMBRE = 'STA y gestiones proactivas'; // el nombre que pidió Edwin el 23/12
+test('ORLANT de siempre: cada subpestaña sale cuando su módulo tiene datos; con alguna, el nombre nuevo', () => {
   const { w } = abrir(() => new Promise(() => {}));
   const ver = (sta, hay) => { const l = w.totSubpestanas(sta, hay); return [l.map((x) => x[0]).join(','), w.totNombre(l, 'STA')]; };
-  assert.deepEqual(ver(true, { ina: true, ord: true, correo: true }), ['sta,ina,ord', 'STA, Inasistencia y Ordenamiento 3P'], 'el nombre que pidió Edwin');
-  assert.deepEqual(ver(true, { ina: true, ord: false }), ['sta,ina', 'STA e Inasistencia']);
-  assert.deepEqual(ver(true, { ina: false, ord: true }), ['sta,ord', 'STA y Ordenamiento 3P']);
-  assert.deepEqual(ver(false, { ina: true, ord: true }), ['ina,ord', 'Inasistencia y Ordenamiento 3P']);
-  assert.deepEqual(ver(false, { ina: true }), ['ina', 'Inasistencia']);
+  assert.deepEqual(ver(true, { ina: true, ord: true, correo: true }), ['sta,ina,ord', NOMBRE]);
+  assert.deepEqual(ver(true, { ina: true, ord: false }), ['sta,ina', NOMBRE]);
+  assert.deepEqual(ver(true, { ina: false, ord: true }), ['sta,ord', NOMBRE]);
+  assert.deepEqual(ver(false, { ina: true }), ['ina', NOMBRE]);
   for (const nada of [null, {}, { ina: false, ord: false, correo: true }]) assert.deepEqual(ver(true, nada), ['sta', 'STA'], 'sin datos, el nombre de siempre');
   assert.deepEqual(ver(null, null), ['', 'STA'], 'mientras no responde');
 });
 
-// 23/12 (pedido del usuario): en el ORLANT nuevo ya no hay barra de subpestañas. Cada módulo es una entrada del menú, la ve quien tiene
-// permiso y, sin datos, lo dice. El tablero de siempre sigue con sus subpestañas (prueba siguiente).
-test('ORLANT nuevo: cada módulo en su entrada del menú, por permiso y no por datos; el botón al módulo, solo para quien gestiona', () => {
+test('ORLANT nuevo: una sola entrada del menú y una pestaña por módulo, por permiso y no por datos; el botón al módulo, solo para quien gestiona', () => {
   const { w } = abrir(() => new Promise(() => {}));
-  const menu = () => vm.runInContext('_onVisibles().map(_onMenuItemHtml).join("")', w);
-  const nombres = () => [...menu().matchAll(/data-on-seccion="(\w+)"[^>]*>.*?<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1] + ':' + m[2]).slice(5);
-  const poner = (sta, tot) => vm.runInContext('_on.sta.hay = ' + JSON.stringify(sta) + '; _on.tot.hay = ' + JSON.stringify(tot) + ';', w);
-  const html = (k) => w.onModuloHtml(k), VACIA = 'Aún no hay base cargada', CUATRO = ['sta:STA', 'ina:Inasistencia', 'ord:Ordenamiento 3P', 'correo:Gestión correo'];
+  const menu = () => [...vm.runInContext('_onVisibles().map(_onMenuItemHtml).join("")', w).matchAll(/data-on-seccion="(\w+)"[^>]*>.*?<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1] + ':' + m[2]).slice(5);
+  const poner = (sta, tot, pestana = 'sta') => vm.runInContext('Object.assign(_on, { seccion: "proactivas", pestana: ' + JSON.stringify(pestana) + ' }); _on.sta.hay = ' + JSON.stringify(sta) + '; _on.tot.hay = ' + JSON.stringify(tot) + ';', w);
+  const pestanas = () => [...w.onPestanasHtml(w.onPestanaAbierta()).matchAll(/data-on-pestana="(\w+)" aria-selected="(\w+)"[^>]*>([^<]*)</g)].map((m) => m[1] + ':' + m[3] + (m[2] === 'true' ? '*' : ''));
+  const html = (k) => w.onModuloHtml(k), VACIA = 'Aún no hay base cargada', UNA = ['proactivas:' + NOMBRE], CUATRO = ['sta:STA*', 'ina:Inasistencia', 'ord:Ordenamiento 3P', 'correo:Gestión correo'];
   poner(true, { ina: true, ord: true, correo: true });
-  assert.deepEqual(nombres(), CUATRO);
+  assert.deepEqual([menu(), pestanas()], [UNA, CUATRO]);
   assert.equal(html('sta'), w.onStaHtml(), 'la STA de siempre');
   for (const k of ['ina', 'ord', 'correo']) assert.equal(html(k), '<div id="on-tot"></div>', 'el cliente: sus totales, sin botón');
   poner('vacia', { ina: false, ord: false, correo: false, gestor: true });
-  assert.deepEqual(nombres(), CUATRO, 'sin datos también salen');
+  assert.deepEqual([menu(), pestanas()], [UNA, CUATRO], 'sin datos también salen');
   for (const [k, n] of [['sta', 'STA'], ['ina', 'Inasistencia'], ['ord', 'Ordenamiento 3P'], ['correo', 'Gestión correo']]) {
     assert.ok(html(k).includes('<h3>' + VACIA + '</h3>') && !html(k).includes('on-tot"'), k);
     assert.ok(html(k).includes('data-on-modulo="' + k + '">Ir a ' + n + '</button>'), 'el botón de quien gestiona');
   }
+  // Cada quien ve sus pestañas; si no puede ver la elegida, queda en la primera que sí.
+  poner(true, {}, 'correo');
+  assert.deepEqual([menu(), pestanas()], [UNA, ['sta:STA*']], 'solo la STA');
+  poner(false, { correo: true });
+  assert.deepEqual([menu(), pestanas()], [UNA, ['correo:Gestión correo*']], 'solo correo');
   poner(null, null);
-  assert.deepEqual(nombres(), [], 'mientras no responde');
+  assert.deepEqual(menu(), [], 'mientras no responde');
   for (const k of ['sta', 'ina', 'ord', 'correo']) assert.ok(/Cargando/.test(html(k)) && !html(k).includes(VACIA), 'ni dice que no hay base');
   poner(false, {});
-  assert.deepEqual(nombres(), [], 'sin permiso (403)');
-  // Los tableros básicos (Infondo, Clínica Bivett) no las piden ni las muestran.
-  assert.equal(vm.runInContext('Object.keys(ON_CAMPANAS).filter(function (c) { return ["ina", "ord", "correo"].some(function (k) { return ON_CAMPANAS[c].secciones.indexOf(k) !== -1; }); }).join()', w), 'ORLANT');
+  assert.deepEqual(menu(), [], 'sin permiso (403)');
+  // Los tableros básicos (Infondo, Clínica Bivett) no la piden ni la muestran.
+  assert.equal(vm.runInContext('Object.keys(ON_CAMPANAS).filter(function (c) { return ON_CAMPANAS[c].secciones.indexOf("proactivas") !== -1; }).join()', w), 'ORLANT');
+});
+
+test('ORLANT nuevo: al tocar una pestaña se ve su módulo, con el foco en ella; volver a una no la pide otra vez', async () => {
+  const P = abrir((u) => Promise.resolve(u.startsWith('/orlant/totales/correo') ? new Promise(() => {}) : D(u.includes('/ord') ? { nombre: 'Ordenamiento 3P' } : {})));
+  P.d.body.innerHTML = '<div id="on-overlay"><div id="on-modal"></div><div id="on-host"></div></div>';
+  const $ = (s) => P.d.querySelector(s), panel = () => $('#on-pest-panel');
+  P.w._onEventos(P.d.getElementById('on-host'));
+  vm.runInContext('Object.assign(_on, { abierto: true, seccion: "proactivas", datos: null }); _on.sta.hay = "vacia"; _on.tot.hay = { ina: true, ord: true, correo: true }; onRender();', P.w);
+  assert.ok($('#on-h2').textContent === NOMBRE && panel().textContent.includes('Aún no hay base cargada'));
+  for (const k of ['ina', 'ord', 'correo', 'ina']) {
+    const b = $('[data-on-pestana="' + k + '"]'); b.focus(); b.click(); await vuelta();
+    const abierta = $('.on-pest [aria-selected="true"]');
+    assert.deepEqual([abierta.dataset.onPestana, P.d.activeElement === abierta, abierta.getAttribute('aria-controls'), panel().getAttribute('role'), panel().getAttribute('aria-labelledby')], [k, true, panel().id, 'tabpanel', abierta.id]);
+    assert.equal(panel().querySelectorAll('.on-totales').length, 1, 'un módulo a la vez');
+  }
+  assert.deepEqual(P.pedidos.map((x) => x.split('/totales/')[1].split('?')[0]), ['ina', 'ord', 'correo']);
+  assert.deepEqual(P.d.querySelectorAll('.on-pest button').map((b) => b.textContent), ['STA', 'Inasistencia', 'Ordenamiento 3P', 'Gestión correo']);
 });
 
 test('ORLANT de siempre: la pestaña toma el nombre nuevo con su ícono de siempre, y sale aunque la STA esté vacía', async () => {
@@ -113,9 +133,9 @@ test('ORLANT de siempre: la pestaña toma el nombre nuevo con su ícono de siemp
     await w.staResumenDestapar(tabs);
     return [tabs[1].oculta, tabs[1].label, w.gdMenuIcono(tabs[1].label), tabs[0].label];
   };
-  assert.deepEqual(await destapar(true, { ina: true, ord: true, correo: true }), [false, 'STA, Inasistencia y Ordenamiento 3P', 'i-punto', 'Inasistencia']);
+  assert.deepEqual(await destapar(true, { ina: true, ord: true, correo: true }), [false, NOMBRE, 'i-punto', 'Inasistencia']);
   assert.deepEqual(await destapar(true, { ina: false, ord: false, correo: true }), [false, 'Gestión de la base STA', 'i-punto', 'Inasistencia'], 'Gestión correo no va en esta pestaña');
-  assert.deepEqual(await destapar(false, { ina: false, ord: true, correo: false }), [false, 'Ordenamiento 3P', 'i-punto', 'Inasistencia']);
+  assert.deepEqual(await destapar(false, { ina: false, ord: true, correo: false }), [false, NOMBRE, 'i-punto', 'Inasistencia']);
   assert.deepEqual(await destapar(false, { ina: false, ord: false, correo: true }), [true, 'Gestión de la base STA', 'i-punto', 'Inasistencia'], 'sigue oculta');
   assert.equal(abrir(() => 0).w.gdMenuIcono('Inasistencia'), 'i-ban', 'la otra pestaña conserva el suyo');
 });

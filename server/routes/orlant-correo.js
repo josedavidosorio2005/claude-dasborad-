@@ -33,7 +33,8 @@ const log = (req, accion, detalle) => logEvent(accion, null, actorLabel(req.acto
 
 router.use(BASE, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
-// Con esto el portal de la asesora sabe si le muestra «Gestión correo».
+// Quién entra a «Gestión correo». Desde el 23/12/2026 la ventana lo pregunta en GET /orlant/gestion/acceso, con las demás pestañas; esta
+// queda para las páginas que se abrieron antes.
 router.get(BASE + '/acceso', requireActor, h((req, res) => {
   if (esGestor(req.actor)) return res.json({ rol: 'supervisor', activo: true });
   if (esAsesorSta(req.actor)) return res.json({ rol: 'asesor', activo: !!asesoraActiva(req.actor) });
