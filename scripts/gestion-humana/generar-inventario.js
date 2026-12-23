@@ -130,6 +130,9 @@ const UBICACION_OPCIONAL = [
 // Pedido de Jhojan (23/12/2026): si el equipo es alquilado, el código sí se escribe (el del proveedor). Por eso al editar
 // también puede cambiar, y entonces se espera al servidor igual que con uno nuevo.
 const CODIGOS = [
+  // «Propietario / proveedor» no se puede quitar de un formulario: de él depende el código.
+  ["const LOCKED=['estado','administrable','fechaestado','tecnico','persona','identificacion','fechaasig'];",
+    "const LOCKED=['estado','administrable','fechaestado','tecnico','persona','identificacion','fechaasig',/* SinCo: el código depende de él */'propiedad'];"],
   ["o=readForm(sk),key=s.key;\n  if(!o[key]){toast('El código es obligatorio.',true);$('#i_'+key).focus();return}",
     "o=readForm(sk),key=s.key,nid=id||uid(),tenia=id&&find(sk,id)[key]||'',campo=$('#i_'+key).value.trim(),cod=await INV_COD.codigo(sk,id,nid);if(cod===null)return;o[key]=cod;/* SinCo: lo pone el servidor; si es alquilado, el que ya trae el equipo */"],
   ["if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder;", "if(!o.nom&&$('#i_nom')?.placeholder)o.nom=INV_COD.nombre($('#i_nom').placeholder,campo,cod);else if(o.nom&&cod!==tenia)o.nom=INV_COD.nombre(o.nom,tenia,cod);"],
@@ -293,7 +296,17 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   .cod-tabla tr{padding:10px 12px;border-bottom:1px solid var(--line)}
   table.t.cod-tabla td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right;overflow-wrap:anywhere}
   .cod-tabla td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:none}
-}`;
+  table.t.ent thead{display:none}
+  table.t.ent,table.t.ent tbody{display:block}
+  table.t.ent tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.t.ent td{border:0;padding:0;white-space:normal;max-width:100%;overflow:visible}
+  table.t.ent td[colspan]{flex:1 1 100%}
+  table.t.ent td.act{position:static;background:none;box-shadow:none}
+  table.t.ent .entSel{width:100%}
+  table.t.ent tbody tr:hover td,table.t.ent tbody tr.has td,table.t.ent tbody tr.has td:first-child{background:none;box-shadow:none}
+  table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
+}
+@media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
 <!-- Carga inventario-app.js, inventario-gh.js e inventario-codigos.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;

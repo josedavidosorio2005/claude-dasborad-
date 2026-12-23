@@ -1117,7 +1117,7 @@ function fixedNames(){const {sk,base,t}=TED;let fs;
   return fs}
 function dupOf(i){const f=TED.t.fields[i];const n=norm(f.l);if(!n)return '';const fx=fixedNames().find(x=>norm(x.l)===n);if(fx)return `Ya existe el campo “${fx.l}” en ${fx.g}. No hace falta crearlo de nuevo.`;
   const j=TED.t.fields.findIndex((x,k)=>k!==i&&!TED.drop[x.k]&&norm(x.l)===n);return j>-1?`Este nombre ya lo usa otro campo adicional.`:''}
-const LOCKED=['estado','administrable','fechaestado','tecnico','persona','identificacion','fechaasig'];
+const LOCKED=['estado','administrable','fechaestado','tecnico','persona','identificacion','fechaasig',/* SinCo: el código depende de él */'propiedad'];
 function origFields(sk){if(!sk)return [];if(S[sk].custom){const t=DB.tipos.find(x=>x.key===sk);return buildSchema({...t,fields:[]}).groups.flatMap(g=>g[1].map(f=>({...f,_g:g[0]})))}return (BASE_GROUPS[sk]||S[sk].groups).flatMap(g=>g[1].map(f=>({...f,_g:g[0]})))}
 const dataCount=(sk,k)=>sk&&DB[sk]?DB[sk].filter(r=>r[k]!=null&&r[k]!==''&&r[k]!=='N/A').length:0;
 const FTL=t=>t==='datetime'?'Fecha y hora':(FT.find(x=>x[0]===t)||FT[0])[1];

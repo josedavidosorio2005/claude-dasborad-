@@ -262,4 +262,14 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   .cod-tabla tr{padding:10px 12px;border-bottom:1px solid var(--line)}
   table.t.cod-tabla td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right;overflow-wrap:anywhere}
   .cod-tabla td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:none}
+  table.t.ent thead{display:none}
+  table.t.ent,table.t.ent tbody{display:block}
+  table.t.ent tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.t.ent td{border:0;padding:0;white-space:normal;max-width:100%;overflow:visible}
+  table.t.ent td[colspan]{flex:1 1 100%}
+  table.t.ent td.act{position:static;background:none;box-shadow:none}
+  table.t.ent .entSel{width:100%}
+  table.t.ent tbody tr:hover td,table.t.ent tbody tr.has td,table.t.ent tbody tr.has td:first-child{background:none;box-shadow:none}
+  table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
 }
+@media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}
