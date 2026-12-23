@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.408.0 — 23/12/2026
+## 1.407.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 3, Agendas e Inasistencia):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
 - **Agendas:** las citas de cada mes por base (asignadas y cumplidas, cancelaciones e inasistencias) y el total, por fecha de registro o de cita, y la lista por usuario que registra,

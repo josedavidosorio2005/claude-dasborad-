@@ -28460,7 +28460,7 @@ Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión cor
 
 ## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
 
-Parte 3 del piloto (v1.408.0, `docs/plan-aurora-nuevo.md`). OK del usuario para construirla; el PR no se mergea hasta que vea las capturas. Solo la ve el administrador.
+Parte 3 del piloto (v1.407.0, #1302, `docs/plan-aurora-nuevo.md`). El usuario dio el OK para construirla y, el mismo día, a las capturas y a mergearla antes que el #1293. Solo la ve el administrador.
 
 - **Datos:** las mismas rutas del tablero de siempre, que se piden al entrar a cada sección. El servidor no cambia.
 - **Cuentas:** las de `agendas-usuaria-logic.js` y `aurora-bases-logic.js`, sin copiar ninguna fórmula. Una opción que ya no existe en el mes o la base elegidos se quita, como siempre.
