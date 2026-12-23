@@ -248,6 +248,8 @@ const REVISION_GH = [
   ["const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`", "const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`"],
   ["${esc(title(it.sk,it.r))}<\\/span>`:''}).join('');", "${esc(title(it.sk,it.r))}<\\/span>`).join('')).join('');"],
   ["<\\/select><\\/label><\\/div><div class=\"countline\" id=\"ag2c\">", "<\\/select><\\/label>${btnLimpiar('agentes')}<\\/div><div class=\"countline\" id=\"ag2c\">"],
+  // «Ir a Asignados de esta persona» dejaba puestos los filtros de antes: podía salir la lista vacía o a medias.
+  ["try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};", "sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 

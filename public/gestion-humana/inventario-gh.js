@@ -314,7 +314,7 @@ function trasRecibo(aid,txt){const a=findAg(aid);render();
   modal('Recibido ✓',`<div class="note">${esc(txt)}<\/div>${activo?`<p style="margin:12px 0 0">¿Le va a entregar un elemento nuevo a <b>${esc(a.nombre)}<\/b>? Ábralo en Agentes y seleccione lo que le entrega; se generará un acta solo de lo nuevo.<\/p>`:''}`,
    `<span style="flex:1"><\/span><button class="btn ghost" ${A('closeModal')}>Cerrar<\/button>${activo?`<button class="btn pri" ${A('irAgente',aid)}>Ir al agente para entregarle otro →<\/button>`:''}`)}
 window.irAgente=function(aid){closeModal();go('agentes');setTimeout(()=>openAgente(aid),60)};
-window.irAsignados=function(aid){const a=findAg(aid);closeModal();try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};
+window.irAsignados=function(aid){const a=findAg(aid);closeModal();sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};
 window.openRecibo=function(aid,sk,id){const a=findAg(aid),r=find(sk,id);
   modal(`Recibir ${S[sk].one} ${title(sk,r)} · ${a.nombre}`,`${cabecera(a,GH.deAgente(a))}
    <div class="note">El agente entrega <b>${esc(cap(S[sk].one))} ${esc(title(sk,r))}<\/b> (${esc(descEq(sk,r))}) a Sistemas. Se genera un acta solo de este recibo.<\/div>

@@ -254,6 +254,14 @@ test('«Limpiar filtros» está en todas las vistas con filtros y las deja compl
   assert.deepEqual([a.run('ACMODE'), a.filas('#acw').map((f) => f[0].slice(0, 5))], ['firm', ['ACT-3', 'ACT-4']], 'en Actas firmadas se queda en firmadas');
 });
 
+// ── Botones y ventanas ──
+test('«Ir a Asignados de esta persona» muestra todo lo que tiene, aunque hubieran quedado filtros puestos', () => {
+  const suyo = { estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' };
+  const a = abrir({ agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }], torre: [{ id: 't1', codigo: '20001', sede: 'Jerico', ...suyo }], mouse: [{ id: 'm1', codigomouse: '40001', sede: 'Sonson', ...suyo }], monitor: [{ id: 'm2', codigom: '30001', estado: 'Asignado', persona: 'Otra Persona', identificacion: '900000124' }] });
+  a.run("Object.assign(CUI.asignados,{tipo:'mouse',sede:'Medellin',operacion:'Infondo'});ACT.irAsignados('g1')");
+  assert.equal(a.run('CUR'), 'asignados'); assert.deepEqual(a.filas('#cw').map((f) => f[1]).sort(), ['20001', '40001']);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
