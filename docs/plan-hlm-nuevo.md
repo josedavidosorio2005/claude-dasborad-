@@ -1,6 +1,8 @@
 # Plan: Hospital La María al estilo del ORLANT nuevo (23/12/2026)
 
-**Estado: solo el plan, sin código. Espera el OK del usuario a la tabla y a las decisiones de la sección 5.**
+**Estado: aprobado por el usuario el 23/12/2026 y construido en un solo PR (v1.411.0), solo para el administrador.** Se hizo todo lo de las dos
+partes de la sección 6. WhatsApp y la salida tienen su espacio con un aviso, sin ninguna cifra, hasta que Edwin responda los puntos 3 y 4.
+Detalle: `docs/historico/progress-fases.md` (23/12/2026, parte 9).
 
 Pedido del usuario (23/12/2026): el plan de Hospital La María (HLM) al estilo del ORLANT nuevo, como el de
 [Clínica Aurora](plan-aurora-nuevo.md). Está comprobado contra el código (v1.409.0) y contra producción (solo lectura y solo conteos).
@@ -40,10 +42,10 @@ Una pestaña oculta aparece sola cuando tiene datos.
 | Logo: hoy solo sale el de InConexión | Encabezado | Igual, hasta que Edwin mande el del hospital |
 | Tráfico de Llamadas: total, contestadas, abandonadas, nivel de servicio a 20 s, nivel de atención, abandono, AHT, ASA y ATA | Tráfico Inbound, canal Llamadas | Igual |
 | Semáforo de 3 colores con las metas de «Umbrales» | Las mismas metas, de la misma tabla | Igual |
-| Tráfico de WhatsApp, con sus rangos de tiempo y tablas | Tráfico Inbound, canal WhatsApp | Igual en el código. **El canal sale solo si la sede tiene WhatsApp** (hoy, ninguna) |
+| Tráfico de WhatsApp, con sus rangos de tiempo y tablas | Tráfico Inbound, canal WhatsApp | Igual en el código. **Sin datos, el canal dice que está pendiente** (pedido del usuario del 23/12); con datos, se ve solo |
 | Total tráfico: tres tarjetas y la gráfica por mes | Total tráfico | Igual |
 | Tipificación: dos tarjetas, dos tortas y sus filtros | Tipificación | Se adapta: hoy HLM puede separar la salida en General y 3P, y Aurora no. Sin salida no se nota |
-| Llamadas y WhatsApp de salida, por mes | Tráfico Outbound | Se adapta: **la sección sale solo si hay datos**, como hoy. Con General, 3P y «Sin clasificar» si Edwin dice que HLM las usa |
+| Llamadas y WhatsApp de salida, por mes | Tráfico Outbound | Se adapta: **sin datos, la sección dice que está pendiente** (pedido del usuario del 23/12). Con General, 3P y «Sin clasificar» si Edwin dice que HLM las usa |
 | Calidad: tarjetas, gráficas, tablas, filtros y botones | Calidad | **Se adapta (servidor):** los monitoreos de las sedes están guardados en el padre y se separan por el nombre de la plantilla. El motor hoy busca solo por campaña y daría cero |
 | Exportar, «Ver datos», variación, mes parcial, «Actualizar datos» y el botón que lleva al mes con datos | Los mismos botones | Igual |
 | Botón de Wolkvox del administrador | Encabezado | Igual |

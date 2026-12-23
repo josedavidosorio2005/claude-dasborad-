@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.411.0 — 23/12/2026
+
+- **Hospital La María, tablero nuevo en prueba:** uno por sede (Sede Castilla y Sede 33), con el diseño del ORLANT nuevo. Es **solo para el administrador**, con el botón «Nuevo» dentro del tablero
+  de cada sede. El tablero de siempre no cambia para nadie.
+- **Trae lo mismo de hoy, con las mismas cifras:** Tráfico de Llamadas, Total tráfico, Tipificación y Calidad, más «Exportar», «Ver datos», la variación contra el mes anterior y «Cambiar sede».
+- **Pendiente de definir:** el WhatsApp y las llamadas de salida de cada sede. El espacio ya está, con un aviso que lo dice y sin ninguna cifra. Cuando haya datos, se ven solos.
+
 ## 1.410.0 — 23/12/2026
 
 - **Inventario Sistemas, el código se llena solo:** al registrar un elemento, el sistema pone el código que sigue según su tipo. Ya no se escribe a mano ni se puede repetir, aunque dos

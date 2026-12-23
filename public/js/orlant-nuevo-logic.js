@@ -63,7 +63,24 @@ var ON_CAMPANAS = {
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
   }),
 };
-Object.defineProperty(ON_CAMPANAS['CLINICA AURORA'], 'metas', { enumerable: true, get: function () { return _onMetasDeSiempre('CLINICA AURORA'); } });
+// Hospital La María (23/12/2026, docs/plan-hlm-nuevo.md): una ficha por sede; el padre no lleva. `titulo` y `sede`: lo que dice el encabezado, con
+// «Cambiar sede». `pendiente`: lo que falta definir en cada parte; se dice solo mientras no haya datos, y nunca se inventa la regla.
+function _onFichaSedeHlm(sede, ruta) {
+  return Object.assign(_onFichaBasica('Hospital La María, ' + sede, ruta), {
+    titulo: 'Hospital La María', sede: sede, padre: 'HOSPITAL LA MARIA',
+    secciones: ['inbound', 'outbound', 'ttrafico', 'tipif', 'calidad'], soloAdmin: true, comoSiempre: true, whatsapp: true, salidaMensual: true,
+    lineas: [{ k: '', orden: 1, serie: 0 }], // cualquier skill de su Flujo, con su nombre tal cual (como en el tablero de siempre)
+    pendiente: {
+      wpp: 'Falta definir qué colas de WhatsApp son de esta sede. Hasta entonces no se muestra ninguna cifra.',
+      salida: 'Las llamadas y los chats de salida llegan sin la sede. Falta definir cómo se sabe de qué sede es cada uno. Hasta entonces no se muestra ninguna cifra.',
+    },
+  });
+}
+ON_CAMPANAS['HOSPITAL LA MARIA - CASTILLA'] = _onFichaSedeHlm('Sede Castilla', '/hlm-castilla/nuevo');
+ON_CAMPANAS['HOSPITAL LA MARIA - SEDE 33'] = _onFichaSedeHlm('Sede 33', '/hlm-sede33/nuevo');
+Object.keys(ON_CAMPANAS).filter(function (c) { return ON_CAMPANAS[c].comoSiempre; }).forEach(function (c) {
+  Object.defineProperty(ON_CAMPANAS[c], 'metas', { enumerable: true, get: function () { return _onMetasDeSiempre(c); } });
+});
 // Las metas de la pantalla «Umbrales», las mismas que ya leyó el tablero de siempre (dashboard-generic.js). Cerca: hasta dónde va el amarillo.
 function _onMetasDeSiempre(campana) {
   var de = function (metrica, k) { var u = typeof _gdUmbralPara === 'function' ? _gdUmbralPara(metrica, campana) : null; return u && u[k] != null ? Number(u[k]) : null; };
@@ -96,7 +113,7 @@ function onLineaDeSkill(s) {
   var l = onFicha().lineas.filter(function (x) { return n.indexOf(x.k) !== -1; })[0];
   return l ? l.k : null;
 }
-function onNombreSkill(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? l.nombre : String(s); }
+function onNombreSkill(s) { var l = onLineaFicha(onLineaDeSkill(s)); return (l && l.nombre) || String(s); }
 function _onOrdenLinea(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? l.orden : 9; }
 function onOrdenSkills(lista) {
   return lista.slice().sort(function (a, b) { return _onOrdenLinea(a) - _onOrdenLinea(b) || String(a).localeCompare(String(b)); });
