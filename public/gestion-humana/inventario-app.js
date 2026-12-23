@@ -256,7 +256,7 @@ const tiene=(t,q)=>t.includes(q)||(/^\d{1,3}(\.\d{3})+$/.test(q)&&t.includes(q.r
 function filterRows(sk){const u=UI[sk],q=norm(u.q),dups=u.dup?dupSet(sk):null;
   let rows=DB[sk].filter(r=>{
     if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
-    if(u.estado&&r.estado!==u.estado)return false;
+    if(u.estado==='__otro'?catOf(r)!=='otro':u.estado&&r.estado!==u.estado)return false;
     if(u.operacion){if(u.operacion==='__none'){if(r.operacion)return false}else if(r.operacion!==u.operacion)return false}
     if(u.propiedad&&r.propiedad!==u.propiedad)return false;
     if(u.pend&&!pendCount(r))return false;
@@ -328,7 +328,7 @@ function vList(sk){const s=S[sk],u=UI[sk],has=k=>!!s.F[k],isLibre=COMPS.includes
     <label class="fl grow"><span>Buscar</span><input type="search" id="q" placeholder="Código, serial, persona, modelo…" value="${esc(u.q)}"></label>
     ${has('sede')?`<label class="fl"><span>Sede</span><select data-f="sede">${selOpts('sedes',u.sede,'Todas','Sin sede')}</select></label>`:''}
     ${has('operacion')?`<label class="fl"><span>Operación</span><select data-f="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>`:''}
-    ${has('estado')?`<label class="fl"><span>Estado</span><select data-f="estado">${selOpts('estados',u.estado,'Todos')}</select></label>`:''}
+    ${has('estado')?`<label class="fl"><span>Estado</span><select data-f="estado">${selOpts('estados',u.estado,'Todos')}${u.estado==='__otro'?'<option value="__otro" selected>Otro estado</option>':''}</select></label>`:''}
     ${has('ram')&&(sk==='torre'||sk==='portatil')?`<label class="fl"><span>Rendimiento</span><select data-f="rend"><option value="">Todos</option>${REND_K.map(k=>`<option value="${k}" ${u.rend===k?'selected':''}>${REND[k][0]} (${REND[k][1]})</option>`).join('')}</select></label>`:''}
     ${has('propiedad')?`<label class="fl"><span>Propiedad</span><select data-f="propiedad">${selOpts('propiedades',u.propiedad,'Todas')}</select></label>`:''}
   </div>
@@ -1030,7 +1030,7 @@ function vPanel(){
   const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
   const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');
   // 1. estado
-  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
+  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):c==='otro'?(t?A('goF',t,'estado','__otro'):A('go',goList)):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
   // 2. rendimiento (solo equipos con RAM)
   const RP=P.filter(x=>x.eq&&(x.t==='torre'||x.t==='portatil'));
   const rend=REND_K.map(kk=>({label:`${REND[kk][0]} (${REND[kk][1]})`,value:RP.filter(x=>rendOf(x.r)===kk).length,color:REND[kk][2],act:A('goF',t==='portatil'?'portatil':'torre','rend',kk)}));
@@ -1355,7 +1355,7 @@ function vActas(){const L=DB.actas,c=k=>L.filter(a=>actaSt(a)===k).length,late=L
 function acF(f){ACUI.est=f;vActas()}
 function drawActas(){const q=norm(ACUI.q),rows=DB.actas.filter(a=>{const st=actaSt(a);
   if(ACUI.est==='pend'&&st==='firmada')return false;if(ACUI.est==='late'&&(st==='firmada'||habiles(a.creada)<3))return false;if(ACTA_ST[ACUI.est]&&st!==ACUI.est)return false;
-  if(ACUI.tipo&&a.tipo!==ACUI.tipo)return false;return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});
+  if(ACUI.tipo&&a.tipo!==ACUI.tipo)return false;return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});
   $('#account').textContent=`${rows.length} acta(s) con estos filtros (de ${DB.actas.length}).`;
   $('#acw').innerHTML=rows.length?`<table class="t"><thead><tr><th>Número</th><th>Tipo</th><th>Agente</th><th>Equipo(s)</th><th>Motivo</th><th>Estado</th><th class="act">Acciones</th></tr></thead><tbody>${rows.map(a=>{const st=actaSt(a),T=ACTA_T[a.tipo]||ACTA_T.entrega,dh=habiles(a.creada),eqs=[...new Set(a.items.map(i=>i.eqCode))].join(', ');
     return `<tr data-ac="${a.id}"><td class="code">${esc(a.numero)}<br><small style="color:var(--muted);font-weight:500">${esc(fmtDT(a.creada))}</small></td><td><span class="pill ${T.c}">${esc(T.t)}</span></td><td>${a.nombre?`${esc(a.nombre)}<br><small style="color:var(--muted)">CC ${esc(a.cedula||'—')}</small>`:'<span style="color:var(--muted)">—</span>'}</td><td title="${esc(a.items.map(i=>i.elem+' '+i.codigo).join(', '))}">${esc(eqs)} <small style="color:var(--muted)">(${a.items.length} elem.)</small></td><td style="max-width:200px" title="${esc(a.motivo||a.obs||'')}">${esc(a.motivo||a.obs||'')}</td>

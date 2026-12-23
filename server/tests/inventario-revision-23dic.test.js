@@ -114,6 +114,9 @@ test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», q
   assert.deepEqual(dona(h), { 'En uso': '1', Libres: '2', 'En reparación': '0', Malos: '1', 'Dados de baja': '1', 'Otro estado': '1' });
   a.run("go('libres')"); assert.equal(a.filas('#cw').length, 2, 'lo mismo que la lista de Libres');
   assert.match(h, /Otro estado: 1/, 'también en las barras, para que sumen el total');
+  // Con un tipo elegido, el clic abre esos.
+  a.run("go('panel');setPT('torre')"); pulsar(a, DONA, 'Otro estado');
+  assert.deepEqual(a.filas('#tw').map((f) => f[0]), ['20002']); assert.match(a.el('#view').innerHTML, /<option value="__otro" selected>Otro estado/);
   // Sin estados propios, el Panel queda como estaba.
   assert.deepEqual(Object.keys(dona(abrir({ torre: torre.filter((r) => r.id !== 't3') }).el('#view').innerHTML)), ['En uso', 'Libres', 'En reparación', 'Malos', 'Dados de baja']);
 });
@@ -226,6 +229,9 @@ test('Actas: el buscador encuentra lo que se ve en el renglón y el serial de lo
   const busca = (q) => { a.escribir('#acq', q); return a.filas('#acw').map((f) => f[0].slice(0, 13).trim()); };
   for (const q of ['campaña', '30/11/2026', 'entrega', 'ser-77', 'marca uno', '900.000.123', 'ana inventada', 'act-2026-0001', '20001']) assert.deepEqual(busca(q), ['ACT-2026-0001'], q);
   assert.deepEqual([busca('puesto'), busca('zzinterno'), busca('').length], [['ACT-2026-0002'], [], 2]);
+  // Las firmadas, también por el día en que se cerraron.
+  a.run("DB.actas[0].firmada={fileId:'x',fileName:'x.pdf',fecha:'2026-12-15T10:00'};acF('firmada')");
+  assert.deepEqual([busca('15/12/2026'), busca('firmada'), busca('14/12/2026')], [['ACT-2026-0001'], ['ACT-2026-0001'], []]);
 });
 
 test('Panel: el título de la gráfica de un tipo propio dice «las sillas» y «los celulares»', () => {

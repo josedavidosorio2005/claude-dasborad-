@@ -189,7 +189,7 @@ function selOpts(list,cur,all,none){`],
   ["const CATS=[['uso'", "const CATS_=[['uso'"],
   ["e==='Dado de baja'?'baja':'libre'}", "e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}"],
   ['const P=panelPool(t),sub=', "const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub="],
-  ["mode?A('goC',mode,t):A('goF',", "mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',"],
+  ["mode?A('goC',mode,t):A('goF',", "mode?A('goC',mode,t):c==='otro'?(t?A('goF',t,'estado','__otro'):A('go',goList)):A('goF',"],
   // Lo que se abre desde el Panel llegaba con los filtros de antes: una tarjeta decía 126 y la lista mostraba 30.
   ["function go(r){if(!VALID.includes(r))r='panel';", `/* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
 function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
@@ -227,9 +227,12 @@ function cell(sk,k,v,r){`],
   ["observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}", "observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}"],
   ['XLSX.utils.json_to_sheet(data),MODE_T[mode][0])', "XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0])"],
   // Actas: el buscador no encontraba lo que se ve en el renglón (la observación, la fecha, el tipo) ni el serial.
-  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
+  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
   // «los sillas»: el género de un tipo propio no se guarda; sale de su nombre en singular.
   ["const fem=tag=>/^Nueva/.test(S[tag].nuevo||'');", "const fem=tag=>/^Nueva/.test(S[tag].nuevo||'')||(!!S[tag].custom&&/a$/.test(norm(S[tag].one).split(' ')[0]));"],
+  // «Otro estado» en el Panel abre la lista con esos: el filtro «Estado» lo dice.
+  ['if(u.estado&&r.estado!==u.estado)return false;', "if(u.estado==='__otro'?catOf(r)!=='otro':u.estado&&r.estado!==u.estado)return false;"],
+  ["${selOpts('estados',u.estado,'Todos')}</select>", "${selOpts('estados',u.estado,'Todos')}${u.estado==='__otro'?'<option value=\"__otro\" selected>Otro estado</option>':''}</select>"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
