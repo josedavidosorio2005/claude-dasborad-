@@ -200,6 +200,8 @@ declarar(['GET /orlant/nuevo/datos', 'GET /orlant/nuevo/simultaneos' /* fase 2 (
 declarar(['GET /infondo/nuevo/datos', 'GET /infondo/nuevo/calidad', 'GET /bivett/nuevo/datos', 'GET /bivett/nuevo/calidad'], 'skip');
 // Clínica Aurora, tablero nuevo en piloto (22/12/2026): solo el administrador completo. También en aurora-nuevo-llamadas-22dic.
 declarar(['GET /aurora/nuevo/datos', 'GET /aurora/nuevo/calidad' /* parte 4a, 23/12/2026 */], 'admin');
+// Hospital La María, tablero nuevo por sede, en piloto (23/12/2026): solo el administrador completo. También en hlm-nuevo-23dic.
+declarar(['GET /hlm-castilla/nuevo/datos', 'GET /hlm-castilla/nuevo/calidad', 'GET /hlm-sede33/nuevo/datos', 'GET /hlm-sede33/nuevo/calidad'], 'admin');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');
@@ -419,6 +421,8 @@ declarar(['GET /gh/acceso', 'GET /gh/estado', 'GET /gh/inventario' /* P3: faseP3
 // P2 (07/12/2026): el Inventario de Edwin en el servidor -- ADMIN y SISTEMAS; bitácora y copias, solo ADMIN; probado
 // rol por rol en faseP2-inventario-servidor.test.js.
 declarar(['GET /inv/estado', 'PUT /inv/estado', 'POST /inv/archivos', 'GET /inv/archivos/:id', 'DELETE /inv/archivos/:id', 'GET /inv/bitacora', 'GET /inv/respaldos', 'GET /inv/respaldos/:id'], 'skip');
+// 23/12/2026: el código por rangos y las cargas de Excel; los mismos dos roles, probado en inventario-codigos-23dic.test.js.
+declarar(['GET /inv/codigos', 'POST /inv/codigos/revisar', 'POST /inv/cargas/:id/revertir'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 

@@ -12,6 +12,9 @@
 (function () {
   'use strict';
 
+  // 23/12/2026: el código de cada activo lo pone el servidor (inventario-rangos.js, inventario-codigos.js).
+  var R = typeof module !== 'undefined' && module.exports ? require('./inventario-rangos.js') : window.INV_RANGOS;
+
   var LLAVE = 'inventario_activos_inconexion_v1';
   var PREFERENCIA = LLAVE + '_navc'; // secciones del menú plegadas: es de cada navegador
   var DE_GH = { inconexion_gh_empleados_v1: 'empleados', inconexion_gh_empleados_v1_vac: 'vac', inconexion_gh_empleados_v1_nov: 'nov' };
@@ -24,6 +27,9 @@
   var TEXTOS = {
     error: 'No se pudo guardar en SinCo. Se intentará de nuevo con tu próximo cambio o al cerrar. ',
     choque: 'Otra persona de Sistemas cambió lo mismo que tú y guardó primero. Tu último cambio no se guardó: ya ves lo que guardó la otra persona. Revísalo y hazlo de nuevo si hace falta. Si acabas de generar un acta, no la uses.',
+    codigo: 'No se guardó tu último cambio: ',
+    carga: 'Se cortó la conexión con SinCo antes de confirmar la carga. Cuando vuelva, abre «Rangos de códigos»: si el archivo no sale en «Cargas de Excel», súbelo otra vez.',
+    cargaNo: 'No quedó nada cargado: ',
   };
 
   // ── Las secciones del documento de Edwin que van al servidor ──
@@ -100,13 +106,15 @@
   // ── INV_STORE: misma forma que localStorage ──
   // opts: api(método, ruta, cuerpo) → Promise (error con .status y .data); local: el localStorage del navegador;
   //   yo: la cuenta de SinCo; pintar(texto): la app toma ese documento (lo que su código hacía cuando otra pestaña
-  //   guardaba); ocupada(): hay una ventana abierta o alguien está escribiendo; alAviso(tipo, texto); esperaMs.
+  //   guardaba); ocupada(): hay una ventana abierta o alguien está escribiendo; alAviso(tipo, texto); esperaMs;
+  //   codigos({ id: código }): los que puso el servidor, para cambiarlos en la pantalla.
   function crearAlmacen(opts) {
     var esperaMs = opts.esperaMs === undefined ? 500 : opts.esperaMs;
     // Por sección, en texto JSON: srv = lo último que se sabe del servidor; app = lo que tiene la app en pantalla;
     // ahora = lo que debe quedar guardado (lo de la app y lo que guardaron otras personas).
     var srv = {}, app = {}, ahora = {}, gh = {}, revGH = 0;
     var timer = null, enVuelo = null, fallo = false, choques = 0, subiendo = 0, revisado = 0;
+    var carga = null, cargaHecha = null, perdido = false, error = null; // una carga de Excel va con su guardado, para poder revertirla
     var llavePersona = LLAVE + '_persona_' + (opts.yo || ''), persona = { user: '', lastBackup: '' };
     function aviso(tipo, texto) { if (opts.alAviso) opts.alAviso(tipo, texto || ''); }
     function ocupada() { return subiendo > 0 || !!(opts.ocupada && opts.ocupada()); }
@@ -123,7 +131,7 @@
         revGH = deGH.rev;
         Object.keys(DE_GH).forEach(function (k) { gh[k] = JSON.stringify(deGH[DE_GH[k]] || []); });
       }
-      srv = {}; app = {}; ahora = {}; choques = 0; fallo = false;
+      srv = {}; app = {}; ahora = {}; choques = 0; fallo = false; carga = null;
       Object.keys(secciones || {}).filter(esSeccion).forEach(function (k) {
         srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 };
         app[k] = ahora[k] = srv[k].valor;
@@ -156,7 +164,7 @@
         else ahora[x] = u;
         app[x] = nuevo;
       });
-      if (choque) { Promise.resolve(enVuelo).then(perder); return; }
+      if (choque) { Promise.resolve(enVuelo).then(function () { return perder(); }); return; }
       if (pendiente()) programar(esperaMs);
     }
 
@@ -174,14 +182,23 @@
       });
       if (!Object.keys(cambios).length) return Promise.resolve();
       fallo = false;
-      try { pedido = Promise.resolve(opts.api('PUT', '/inv/estado', { cambios: cambios })); } catch (e) { pedido = Promise.reject(e); }
+      var cuerpo = { cambios: cambios };
+      if (carga) cuerpo.carga = carga;
+      try { pedido = Promise.resolve(opts.api('PUT', '/inv/estado', cuerpo)); } catch (e) { pedido = Promise.reject(e); }
       enVuelo = pedido.then(function (r) {
         choques = 0;
-        Object.keys(cambios).forEach(function (k) { srv[k] = { valor: cambios[k].valor, version: r.versiones[k] }; });
+        var cod = r.codigos || {};
+        Object.keys(cambios).forEach(function (k) { srv[k] = { valor: R.ponerCodigos(cambios[k].valor, cod, true), version: r.versiones[k] }; });
+        if (cuerpo.carga) { cargaHecha = r.carga; carga = null; }
+        if (Object.keys(cod).length) {
+          [ahora, app].forEach(function (o) { Object.keys(o).forEach(function (k) { o[k] = R.ponerCodigos(o[k], cod, true); }); });
+          if (opts.codigos) opts.codigos(cod);
+        }
         aviso('guardado');
       }).catch(function (e) {
         if (e && e.status === 409 && e.data && e.data.secciones) return juntar(e.data.secciones);
-        fallo = true; // se reintenta con el próximo cambio, al volver a la ventana o al cerrar: sin bucle
+        if (e && e.status === 422) return perder(TEXTOS.codigo + e.message);
+        fallo = true; error = e; // se reintenta con el próximo cambio, al volver a la ventana o al cerrar: sin bucle
         aviso('error', TEXTOS.error + ((e && e.message) || ''));
       }).then(function () {
         enVuelo = null;
@@ -199,14 +216,15 @@
       ks.forEach(function (k) { srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 }; ahora[k] = u[k]; });
     }
     // Las dos cambiamos lo mismo: queda lo de la otra persona, completo (lo mío se guardaba todo junto).
-    function perder() {
+    function perder(motivo) {
+      perdido = true;
       if (timer) { clearTimeout(timer); timer = null; }
       return Promise.resolve(opts.api('GET', '/inv/estado')).then(function (r) {
         cargar(r.secciones, r.gh);
         opts.pintar(documento());
-        aviso('choque', TEXTOS.choque);
+        aviso(motivo ? 'codigo' : 'choque', motivo || TEXTOS.choque);
       }, function (e) {
-        fallo = true;
+        fallo = true; error = e;
         aviso('error', TEXTOS.error + ((e && e.message) || ''));
       });
     }
@@ -236,6 +254,32 @@
       if (timer) { clearTimeout(timer); timer = null; }
       return enVuelo ? enVuelo.then(function () { if (timer) { clearTimeout(timer); timer = null; } return enviar(); }) : enviar();
     }
+    // Guarda ya y dice cómo quedó: { ok } guardado; { perdido } no se pudo y se dejó lo del servidor; ninguno: sin red.
+    function guardarAhora(c) {
+      if (c) { carga = c; cargaHecha = null; }
+      perdido = false;
+      var vuelta = function (n) {
+        return vaciar().then(function () {
+          if (!fallo && !perdido && n < 8 && (enVuelo || pendiente())) return vuelta(n + 1);
+          if (fallo && c) deshacer();
+          return { ok: !fallo && !perdido && !pendiente(), perdido: perdido, carga: cargaHecha };
+        });
+      };
+      return vuelta(0);
+    }
+    // Una carga de Excel que no se pudo guardar no queda a medias (así siempre se puede revertir): la pantalla vuelve a lo último guardado.
+    // Sin respuesta (o con un error del servidor) puede que sí la haya guardado: por eso se le pide mirar antes de subirla otra vez.
+    function deshacer() {
+      carga = null; fallo = false; perdido = true;
+      Object.keys(ahora).concat(Object.keys(app)).forEach(function (k) { app[k] = ahora[k] = guardadoDe(k); });
+      opts.pintar(documento());
+      aviso('guardado');
+      aviso('codigo', error && error.status >= 400 && error.status < 500 ? TEXTOS.cargaNo + error.message : TEXTOS.carga);
+    }
+    // Vuelve a leer todo (después de revertir una carga).
+    function recargar() {
+      return Promise.resolve(opts.api('GET', '/inv/estado')).then(function (r) { cargar(r.secciones, r.gh); opts.pintar(documento()); });
+    }
     // Mientras sube un PDF no se cambia el documento debajo de su código: sigue con el acta cuando termina de subir.
     function subida(promesa) {
       subiendo += 1;
@@ -243,7 +287,7 @@
       promesa.then(listo, listo);
       return promesa;
     }
-    return { cargar: cargar, getItem: getItem, setItem: setItem, vaciar: vaciar, revisar: revisar, subida: subida,
+    return { cargar: cargar, getItem: getItem, setItem: setItem, vaciar: vaciar, guardarAhora: guardarAhora, recargar: recargar, revisar: revisar, subida: subida,
       hayPendientes: function () { return !!enVuelo || !!timer || pendiente(); } };
   }
 
@@ -280,8 +324,8 @@
     v.firstChild.textContent = texto;
   }
   function alAviso(tipo, texto) {
-    if (tipo === 'choque' && typeof window.modal === 'function') {
-      window.modal('Otra persona guardó primero', '<p style="margin:0" role="alert"></p>', '<button class="btn pri" data-act="closeModal">Entendido</button>', true);
+    if ((tipo === 'choque' || tipo === 'codigo') && typeof window.modal === 'function') {
+      window.modal(tipo === 'codigo' ? 'No se guardó' : 'Otra persona guardó primero', '<p style="margin:0" role="alert"></p>', '<button class="btn pri" data-act="closeModal">Entendido</button>', true);
       document.querySelector('#mbody p').textContent = texto;
       return;
     }
@@ -322,15 +366,20 @@
     var api = function (m, p, b) { return padre.apiRequest(m, p, b); };
     return api('GET', '/inv/estado').then(function (r) {
       var almacen = crearAlmacen({ api: api, local: window.localStorage, yo: r.yo, alAviso: alAviso, ocupada: ocupada,
+        codigos: function (c) { window.INV_COD.tomar(c); },
         // Su código ya sabe tomar el documento que guardó «otra pestaña»: aquí, otra persona.
-        pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc })); } });
+        pintar: function (doc) { window.dispatchEvent(new StorageEvent('storage', { key: LLAVE, newValue: doc || '{"v":2}' })); } });
       almacen.cargar(r.secciones, r.gh);
       window.INV_STORE = almacen;
       window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob,
-        archivos: function () { return crearArchivos({ api: api, aBase64: aBase64, subida: almacen.subida }); } };
+        archivos: function () { return crearArchivos({ api: api, aBase64: aBase64, subida: almacen.subida }); },
+        codigos: { leer: function () { return api('GET', '/inv/codigos'); }, // 23/12/2026: ver inventario-codigos.js
+          revisar: function (piezas, modo) { return api('POST', '/inv/codigos/revisar', { piezas: piezas, modo: modo }); },
+          revertir: function (id) { return api('POST', '/inv/cargas/' + encodeURIComponent(id) + '/revertir', {}); },
+          guardarAhora: almacen.guardarAhora, recargar: almacen.recargar } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
-      return cargarApp(['inventario-app.js', 'inventario-gh.js']);
+      return cargarApp(['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js']);
     }).catch(function (e) {
       mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });

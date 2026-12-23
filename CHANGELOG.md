@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.411.0 — 23/12/2026
+## 1.412.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,27 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.411.0 — 23/12/2026
+
+- **Hospital La María, tablero nuevo en prueba:** uno por sede (Sede Castilla y Sede 33), con el diseño del ORLANT nuevo. Es **solo para el administrador**, con el botón «Nuevo» dentro del tablero
+  de cada sede. El tablero de siempre no cambia para nadie.
+- **Trae lo mismo de hoy, con las mismas cifras:** Tráfico de Llamadas, Total tráfico, Tipificación y Calidad, más «Exportar», «Ver datos», la variación contra el mes anterior y «Cambiar sede».
+- **Pendiente de definir:** el WhatsApp y las llamadas de salida de cada sede. El espacio ya está, con un aviso que lo dice y sin ninguna cifra. Cuando haya datos, se ven solos.
+
+## 1.410.0 — 23/12/2026
+
+- **Inventario Sistemas, el código se llena solo:** al registrar un elemento, el sistema pone el código que sigue según su tipo. Ya no se escribe a mano ni se puede repetir, aunque dos
+  personas guarden a la vez.
+- **Rangos:** portátiles 10001 a 19999; torres y todo en uno 20001 a 29999; monitores 30001 a 39999; diademas, teclados y mouse 40001 a 49999; telefonía, impresoras y red 50001 a 59999;
+  mobiliario 60001 a 69999; equipos administrables 70001 a 79999. Del 80001 en adelante queda reservado.
+- **Un código usado no se vuelve a usar,** aunque el elemento se retire o se elimine. Al crear una tecnología nueva (celulares, sillas…) se elige su rango.
+- **Cargar todo desde Excel:** plantilla para descargar, vista previa antes de guardar y, al final, cuántas filas se cargaron y cuántas se rechazaron, con el motivo. La carga se puede revertir.
+- **«Rangos de códigos»,** en el menú: cuántos códigos van, cuál sigue y cuántos quedan. Avisa cuando queda menos del 5 %.
+- **«Cambiar tipo»:** si el elemento pasa a un tipo de otro rango, avisa, pide confirmar y le da un código nuevo. El anterior queda en el Historial.
+- **Corregido:** en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, el código salía vacío en monitores, teclados, mouse y diademas.
+- **«Combinar» un Excel** ya no cambia lo que la fila no trae. Antes, sin el estado, un elemento malo volvía a «Libre».
+- Los elementos que ya tenían código lo conservan. Si no es del rango de su tipo, «Rangos de códigos» lo dice.
 
 ## 1.409.1 — 23/12/2026
 

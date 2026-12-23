@@ -54,6 +54,7 @@ const { traficoAbandonadasDe } = require('../public/js/trafico-logic.js');
 const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
 const { claveNombre } = require('./enlace-asesor');
+const calidadSedes = require('./calidad-sedes'); // 23/12/2026: los monitoreos de una sede de Hospital La María están en el padre
 const { aplicarAliasAFilas } = require('./alias-asesores');
 const { opcionesConCache, opcionGuardada } = require('./cache-opciones');
 
@@ -406,13 +407,17 @@ function _monitoreoNuevo(r, interno) {
 }
 function monitoreosCalidad(db, actor, campana) {
   const propios = _calSoloPropios(actor);
-  return db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE campana = @campana' + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
-    .all({ campana, uid: (actor && actor.id) || 0, nombre: claveNombre((actor && actor.nombre) || '') })
+  const cond = calidadSedes.condicionMonitoreos(db, campana); // la misma regla de GET /monitoreos; sin sedes, `campana = @campana`
+  return db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE ' + cond.sql + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
+    .all({ ...cond.params, campana, uid: (actor && actor.id) || 0, nombre: claveNombre((actor && actor.nombre) || '') })
     .map((r) => _monitoreoNuevo(r, !priv.esCuentaCliente(actor)));
 }
 // Plantillas de la campaña (también las versiones viejas, con las que se calificaron monitoreos de antes).
+// En una sede, también las del padre que son de esa sede (nunca las de la otra).
 function plantillasCalidad(db, campana) {
-  return db.prepare('SELECT id, nombre, version, campana, engine, items, principal, activo FROM calidad_plantillas WHERE campana = ? ORDER BY principal DESC, id').all(campana)
+  const padre = calidadSedes.padreDe(db, campana), sedeDe = padre ? calidadSedes.sedeDePlantilla(db) : null;
+  return db.prepare('SELECT id, nombre, version, campana, engine, items, principal, activo FROM calidad_plantillas WHERE campana IN (?, ?) ORDER BY principal DESC, id').all(campana, padre || campana)
+    .filter((r) => r.campana === campana || sedeDe(r) === campana)
     .map((r) => ({
       id: r.id, nombre: r.nombre || r.campana, version: r.version || 1, campana: r.campana, engine: r.engine, items: _json(r.items, []),
       principal: r.principal === undefined ? true : !!r.principal, activo: r.activo === undefined ? true : !!r.activo,

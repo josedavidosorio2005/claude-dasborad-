@@ -38,6 +38,10 @@
 }
 @media (max-width:480px){
   #on-modal .gd-marca-logo{width:140px;height:28px;}
+  /* Las sedes de Hospital La María tienen un botón más («Cambiar sede») y la fila no cabía: «Cerrar» sube a la del logo. */
+  #on-modal .on-acciones:has(#on-cambiar-sede-btn:not([hidden])){gap:4px;}
+  #on-modal .on-acciones:has(#on-cambiar-sede-btn:not([hidden])) #on-cerrar-btn{position:absolute;top:8px;left:16px;}
+  #on-modal .gd-header-derecha:has(#on-cambiar-sede-btn:not([hidden])) .gd-marca-inconexion{min-height:46px;}
   #on-modal .gd-ua-largo{display:none;}
   #on-modal .gd-ua-corto{display:inline;}
 }

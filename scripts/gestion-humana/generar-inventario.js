@@ -22,6 +22,8 @@
 //   - sin «Abrir en otra pestaña»: la sesión de SinCo vive en su pestaña, y dos copias abiertas chocarían al guardar;
 //   - una confirmación más antes de «Restaurar» y de «Reemplazar todo» (pedido de Edwin, 07/12/2026);
 //   - en «Ubicación», «Motivo / novedad», «Fecha de retiro» y «Adicionales» opcionales (pedido de Edwin, 16/12/2026);
+//   - el código de cada activo lo pone el servidor, por rangos, y el Excel pasa por una vista previa (pedido del usuario,
+//     23/12/2026; ver CODIGOS);
 //   - seguridad: los textos que se pintaban sin pasar por su esc(), y revisar los códigos de una copia .json;
 //   - en el celular, objetivos táctiles de 44 px (como Talento humano), al final de su hoja.
 // Corre en un iframe del mismo origen. Falla si un reemplazo no encuentra su texto exacto (el HTML cambió): revisar el
@@ -121,6 +123,44 @@ const UBICACION_OPCIONAL = [
   ['toast(`Todos los campos son obligatorios. Falta', 'toast(`Todos los campos con * son obligatorios. Falta'],
 ];
 
+// Pedido del usuario (23/12/2026): el código de cada activo lo pone el SERVIDOR (server/inv-codigos.js), consecutivo y sin
+// repetidos, según el rango de su tipo. Lo que se cambia de su código: los formularios ya no dejan escribirlo ni «Guardar
+// igual» con uno repetido; un activo nuevo se guarda con una marca que el servidor cambia por el definitivo; el editor de
+// tipos pide el rango; y la importación de Excel pasa por la vista previa. Lo nuevo está en inventario-codigos.js, a mano.
+const CODIGOS = [
+  ["o=readForm(sk),key=s.key;\n  if(!o[key]){toast('El código es obligatorio.',true);$('#i_'+key).focus();return}",
+    "o=readForm(sk),key=s.key,nid=id||uid();o[key]=INV_COD.codigo(sk,id,nid);/* SinCo: lo pone el servidor */\n  if(!o[key]&&!id)return;"],
+  ["if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder;", "if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder.replace(/-[^-]*$/,()=>'-'+o[key]);"],
+  ["\n  const dup=DB[sk].find(r=>r[key]===o[key]&&r.id!==id);\n  if(dup&&!await ask(`Ya existe un ${esc(s.one)} con el código <b>${esc(o[key])}</b>. ¿Guardar de todas formas?`,'Guardar igual'))return;", ''],
+  ['DB[sk].push({id:uid(),...o});', 'DB[sk].push({id:nid,...o});'],
+  ["save();closeModal();render();toast(id?'Guardado correctamente.':COMPS", "save();if(!id){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.':COMPS"],
+  ["const codigo=v('adCod');if(!codigo){toast('El código es obligatorio.',true);return}\n  if(DB.admin.some(a=>a.codigo===codigo&&a.id!==id)){toast(`Ya existe un equipo con el código ${codigo}.`,true);return}",
+    "const nid=id||uid(),codigo=INV_COD.codigo('admin',id,nid);if(!codigo&&!id)return;/* SinCo: lo pone el servidor */"],
+  ['DB.admin.push({id:uid(),fecha:nowLocal(),...data});log(', 'DB.admin.push({id:nid,fecha:nowLocal(),...data});log('],
+  ["save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado", "save();if(!id&&!await INV_COD.guardado())return;toast(id?'Guardado correctamente.':`${data.tipo} ${INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo)} registrado"],
+  ["${id?'':'readonly'} title=\"Se asigna solo según el tipo\"></div>", "readonly title=\"Lo pone el sistema, no se puede escribir\"><small class=\"cod-nota\">${id?'No cambia al editar':'Lo pone el sistema al guardar'}</small></div>"],
+  ["El código se asigna solo según el tipo: ${ADM_T.map(t=>`${t[0].toLowerCase()} desde ${t[1]}`).join(', ')}.", '${INV_COD.textoRango(\'admin\')}'],
+  ['migrateV2();syncAgents();applyCustom();for(const [id,data] of Object.entries(files))', 'migrateV2();syncAgents();applyCustom();INV_COD.marcar();for(const [id,data] of Object.entries(files))'],
+  ["log('Restauración de copia','','',f.name);save();render();", "log('Restauración de copia','','',f.name);save();if(!await INV_COD.guardado())return;render();"],
+  ['<option value="merge">Combinar: actualizar por código y agregar nuevos</option>', '<option value="agregar">Agregar: cada fila es un activo nuevo</option><option value="merge">Combinar: actualizar por código y agregar nuevos</option>'],
+  ["<button class=\"btn\" ${A('pickFile','fileXlsx')}>Importar Excel</button>", "<button class=\"btn\" ${A('invPlantilla')}>Descargar plantilla</button><button class=\"btn pri\" ${A('pickFile','fileXlsx')}>Importar Excel</button>"],
+  ["const mode=$('#impMode')?.value||'merge';", "const mode=$('#impMode')?.value||'agregar';"],
+  ['Ej.: Celulares corporativos para supervisores"></div></div>', 'Ej.: Celulares corporativos para supervisores"></div>${INV_COD.selRango(t,hasRecs)}</div>'],
+  ["const a=$('#te_asig');if(a)t.asig=a.checked}", "const a=$('#te_asig');if(a)t.asig=a.checked;const g=$('#te_rango');if(g)t.rango=g.value}"],
+  ["{toast('Escribe el nombre en plural y en singular.',true);return}", "{toast('Escribe el nombre en plural y en singular.',true);return}\n  if(!base&&!INV_COD.rangoDe(t)){toast('Elige el rango de códigos de este tipo.',true);return}/* SinCo */"],
+  // En Libres, Asignados, En reparación y Malos, y en su Excel y PDF, el código (y el serial) salía vacío en monitores,
+  // teclados, mouse y diademas: cada tipo lo guarda con su propio nombre.
+  ["return k==='serial'?(x.r.serialt||x.r.serialp||x.r.serial):", "return k==='codigo'?x.r[S[x.sk].key]:k==='serial'?['serialt','serialp','serialm','serialtcd','serialmouse','serialdiadema','serial'].map(z=>x.r[z]).find(realV):"],
+  ["o['Serial']=x.r.serialt||x.r.serialp||'';", "o['Serial']=cval(x,'serial')||'';"],
+  ['equipoId:rec.id,codigo:rec.codigo,', 'equipoId:rec.id,codigo:rec[S[sk].key]||rec.codigo,'],
+];
+// Desde que el Excel ya está leído hasta que termina su importación: la hace inventario-codigos.js, con vista previa.
+const EXCEL = ['    const res=importSheets(sheets,mode),tot=', "  }catch(err){toast('No se pudo leer el Excel: '", '    await INV_COD.cargar(f.name,sheets,mode);/* SinCo: vista previa, códigos por rango y reversible */\n'];
+function conCodigos(js) {
+  for (const [antes, despues] of CODIGOS) js = una(js, antes, despues);
+  return tramo(js, ...EXCEL);
+}
+
 function adaptarApp(js) {
   // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
   js = una(js, "header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',", "header('Panel general','',");
@@ -161,6 +201,8 @@ function adaptarApp(js) {
   js = una(js, ":cap(lbl)+' a entregar'}", ":esc(cap(lbl))+' a entregar'}");
   // f) Ubicación con 3 campos opcionales (Edwin, 16/12/2026): ver UBICACION_OPCIONAL.
   for (const [antes, despues] of UBICACION_OPCIONAL) js = una(js, antes, despues);
+  // g) El código lo pone el servidor (23/12/2026): ver CODIGOS.
+  js = conCodigos(js);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -198,6 +240,28 @@ const CSS_CELULAR = `
   .ghsec .ghm small{white-space:normal}
   .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
 }`;
+
+// 23/12/2026: el campo del código y «Rangos de códigos» (inventario-codigos.js).
+const CSS_CODIGOS = `
+/* SinCo (23/12): el código lo pone el sistema. */
+.f input[readonly]{background:transparent;border-style:dashed;font-weight:800;cursor:default}
+.cod-nota{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
+table.t.cod-tabla td,table.t.cod-tabla th{white-space:normal;max-width:none;overflow:visible;text-overflow:clip}
+.cod-tabla tr{cursor:default}
+table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.cod-cifras{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 22px;margin:0 0 12px;font-size:15px}
+.cod-cifras b{font-size:20px;color:#fff}
+.cod-cifras .mal b{color:var(--bad)}
+@media (max-width:640px){
+  .cod-tabla thead{display:none}
+  .cod-tabla,.cod-tabla tbody,.cod-tabla tr,.cod-tabla td{display:block;width:auto}
+  .cod-tabla tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.t.cod-tabla td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right;overflow-wrap:anywhere}
+  .cod-tabla td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:none}
+}`;
+const GUIONES = `<script src="inventario-rangos.js"></script>
+<!-- Carga inventario-app.js, inventario-gh.js e inventario-codigos.js, en ese orden. -->
+<script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
 // de Edwin: ${que}. Sin los datos de su plantilla. No editar a mano.
@@ -257,8 +321,7 @@ ${p.marcado}
 
 <script src="../js/vendor/xlsx-0.20.3.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" defer></script>
 <script src="../js/vendor/jspdf-4.2.1.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" defer></script>
-<!-- Carga inventario-app.js y después inventario-gh.js, en ese orden. -->
-<script src="inventario-api.js"></script>
+${GUIONES}
 </body>
 </html>
 `;
@@ -266,7 +329,7 @@ ${p.marcado}
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
     adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -274,7 +337,7 @@ ${p.marcado}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, CSS_CODIGOS, GUIONES, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

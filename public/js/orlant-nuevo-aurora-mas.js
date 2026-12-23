@@ -18,7 +18,13 @@ function oaTotalHtml(s) {
         { n: 'Total (llamadas + WhatsApp ingresados)', v: G.total, c: 'var(--c-text)', forma: 'circulo', cifras: true, ancho: 3.4 },
         { n: 'Llamadas ingresadas', v: G.llamadas, c: onSerie(0), forma: 'cuadro', cifras: true },
         { n: 'WhatsApp ingresados', v: G.whatsapp, c: onSerie(3), forma: 'triangulo', cifras: true },
-      ], { fmt: onFmtN, etq: _onEtqMes, h: 360, titulo: 'Llamadas y WhatsApp de entrada por mes' }) + '</div>';
+      ], { fmt: onFmtN, etq: _onEtqMes, h: 360, titulo: 'Llamadas y WhatsApp de entrada por mes' }) + '</div>' + _oaTotalPendiente(del);
+}
+// Lo que todavía no suma porque falta definirlo (Hospital La María). Con datos, el aviso se va solo.
+function _oaTotalPendiente(del) {
+  var hay = function (k) { return del.some(function (r) { return r[k] > 0; }); };
+  var falta = onFicha().pendiente ? [hay('whatsappEntrada') ? '' : 'el WhatsApp', hay('llamadasSalida') || hay('whatsappSalida') ? '' : 'la salida'].filter(Boolean) : [];
+  return falta.length ? '<p class="on-note" role="note">Este total todavía no trae ' + falta.join(' ni ') + ' de esta sede: falta definir cómo se separa' + (falta.length > 1 ? 'n' : '') + ' por sede.</p>' : '';
 }
 
 // ── Encuestas ── Por mes y, del mes elegido, por entidad y por día.
@@ -55,10 +61,17 @@ function _oaTipVacio() { return { agente: '', skill: '', sentido: '', url: '', d
 function oaTipUrl(s, t) {
   var meses = s.f.meses.length ? s.f.meses : _oaMeses(s), c = s.c[t.canal], r = gdRangoDeMeses(meses);
   var q = meses.length === 1 ? { mes: meses[0] } : { desde: r.desde, hasta: r.hasta, meses: meses.join(',') };
-  q = Object.assign({ campana: onCampanaActual(), canal: t.canal }, q, { agente: c.agente, skill: c.skill, sentido: c.sentido, salida: t.canal === 'LLAMADAS' ? '1' : '' });
+  q = Object.assign({ campana: onCampanaActual(), canal: t.canal }, q, { agente: c.agente, skill: c.skill, sentido: c.sentido, salida: t.canal === 'LLAMADAS' ? '1' : '', lineas: s.filas.op[t.canal].clasificacionAsesores ? '1' : '' });
   return ON_PROPIAS.tipif.ruta + '/totales?' + Object.keys(q).filter(function (k) { return q[k]; }).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
 }
 // Lo de un canal: sus cifras, su torta y su «Distribución». Las porciones, las de siempre: 15 en el computador y la tableta y 10 en el celular.
+// Hospital La María reparte la salida por la línea del asesor (lo dice el servidor): sus tarjetas de siempre o, sin salida, lo que falta definir.
+function _oaTipLineas(t, c) {
+  var L = c.datos && c.datos.lineas;
+  if (!L) return '';
+  if (!L.salida && (onFicha().pendiente || {}).salida) return '<p class="on-note" role="note" style="margin-bottom:14px">Salida General y Salida 3P: pendientes. ' + _onEsc(onFicha().pendiente.salida) + '</p>';
+  return svCifras(clasifTarjetasSalida(L, t.canal).tarjetas.map(function (x) { return [onFmtN(x.valor), x.etiqueta]; }));
+}
 function oaTipHtml(t, c, ancho, vacio) { // vacio: el aviso, si no es el de siempre
   var P = (c.datos && c.datos.porTipo) || { total: 0 }, S = c.datos && c.datos.resumenSalida, sin = vacio || '<div class="on-empty">Sin datos de ' + t.nombre + ' cargados para este período.</div>';
   var total = S ? S.totalLlamadas || 0 : P.total || 0; // «Total llamadas» no cambia con «Entrada o salida»
@@ -87,14 +100,15 @@ function oaTipificacionHtml(s) {
 function _oaTipPintar(s, el, t) {
   var c = s.c[t.canal], url = oaTipUrl(s, t), caja = el.querySelector('[data-oa-canal="' + t.canal + '"]');
   if (!caja) return;
-  var vacio = s.f.meses.length && !c.agente && !c.skill && !c.sentido ? ocSinDatosHtml('Tipificación de ' + t.nombre, s.f.meses, (s.filas.op[t.canal].meses || []).slice().sort()) : '';
+  var pend = t.canal === 'WHATSAPP' && !(s.filas.op[t.canal].meses || []).length ? onPendienteHtml('wpp', 'WhatsApp de esta sede') : '';
+  var vacio = pend || (s.f.meses.length && !c.agente && !c.skill && !c.sentido ? ocSinDatosHtml('Tipificación de ' + t.nombre, s.f.meses, (s.filas.op[t.canal].meses || []).slice().sort()) : '');
   if (c.url !== url) {
     c.url = url; c.error = null;
     apiRequest('GET', url).then(function (r) { if (c.url === url) c.datos = r || {}; }, function (e) { if (c.url === url) { c.error = e; c.datos = null; } }).then(function () { if (c.url === url && el.isConnected) { c.lista = url; _oaTipPintar(s, el, t); } });
   }
   caja.setAttribute('aria-busy', String(c.lista !== url));
   caja.innerHTML = c.error ? '<div class="on-vacio" role="alert"><p>No se pudo cargar la tipificación de ' + t.nombre + ': ' + _onEsc(c.error.message) + '</p><button type="button" class="on-btn" data-oa-tipre="' + t.canal + '">Intentar de nuevo</button></div>'
-    : c.datos ? oaTipHtml(t, c, _onAnchoGrafica(), vacio) : '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando ' + t.nombre + '…</div>';
+    : c.datos ? (pend ? '' : _oaTipLineas(t, c)) + oaTipHtml(t, c, _onAnchoGrafica(), vacio) : '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando ' + t.nombre + '…</div>';
   ocPonerVerDatos(caja);
 }
 function _oaTipDe(canal) { return OA_TIP.filter(function (t) { return t.canal === canal; })[0]; }

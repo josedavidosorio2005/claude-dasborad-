@@ -44,7 +44,7 @@ beforeEach(() => { for (const t of E.TABLAS) db.exec('DELETE FROM ' + t); llamad
 const leer = (t) => request(app).get('/api/inv/estado').set(H(t));
 const poner = (t, cambios) => request(app).put('/api/inv/estado').set(H(t)).send({ cambios });
 const sec = (valor, version) => ({ valor: typeof valor === 'string' ? valor : JSON.stringify(valor), version: version || 0 });
-const torres = (n, extra) => Array.from({ length: n }, (_, i) => Object.assign({ id: 'tor' + i, codigo: 'INVENTADO-' + i }, extra));
+const torres = (n, extra) => Array.from({ length: n }, (_, i) => Object.assign({ id: 'tor' + i, codigo: String(20001 + i), serial: 'INVENTADO-' + i }, extra));
 
 // ── El servidor ──
 test('permisos: el administrador y SISTEMAS; nadie más', async () => {
@@ -70,7 +70,7 @@ test('guardar: varias secciones a la vez, cada una con su versión, y sin caché
   assert.equal(vacio.headers['cache-control'], 'no-store');
   let r = await poner(tk.sis, { torre: sec(torres(2)), log: sec([{ id: 'l1' }]), lists: sec({ sedes: ['Medellin'] }) });
   assert.deepEqual([r.status, r.body], [200, { versiones: { torre: 1, log: 1, lists: 1 } }]);
-  r = await poner(tk.admin, { torre: sec(torres(3), 1), tabc1234: sec([{ id: 'cel1' }]) });
+  r = await poner(tk.admin, { torre: sec(torres(3), 1), tabc1234: sec([]) });
   assert.deepEqual([r.status, r.body], [200, { versiones: { torre: 2, tabc1234: 1 } }]);
   const g = await leer(tk.sis);
   assert.deepEqual(Object.keys(g.body.secciones).sort(), ['lists', 'log', 'tabc1234', 'torre']);
@@ -102,14 +102,14 @@ test('guardar: solo las secciones del Inventario, con su forma, su tamaño y có
   for (const c of malos) assert.equal((await poner(tk.admin, c)).status, 400, JSON.stringify(c));
   assert.equal((await request(app).put('/api/inv/estado').set(H(tk.admin)).send({ cambios: JSON.parse('{"__proto__":{"valor":"[]","version":0}}') })).status, 400);
   // Los textos que escriben las personas sí pueden traer cualquier cosa: la app los pinta con esc().
-  assert.equal((await poner(tk.admin, { torre: sec([{ id: 't1', codigo: '<b>"x"</b>', persona: "O'Hara & Cía" }]) })).status, 200);
+  assert.equal((await poner(tk.admin, { torre: sec([{ id: 't1', codigo: '20001', serial: '<b>"x"</b>', persona: "O'Hara & Cía" }]) })).status, 200);
   assert.equal((await poner(tk.admin, { log: sec([{ id: 'l1', detalle: 'x'.repeat(E.MAX_BYTES) }]) })).status, 413);
   assert.deepEqual(Object.keys((await leer(tk.admin)).body.secciones), ['torre']);
 });
 
 test('antes de un cambio grande queda una copia, con la forma de la copia .json de Edwin, y el Historial lo dice', async () => {
   await poner(tk.admin, { torre: sec(torres(30)), agentes: sec([{ id: 'ag1', nombre: 'Persona Inventada' }]) });
-  await poner(tk.sis, { torre: sec(torres(30).map((t, i) => (i < 5 ? Object.assign(t, { estado: 'Malo' }) : t)).concat({ id: 'nueva' }), 1) });
+  await poner(tk.sis, { torre: sec(torres(30).map((t, i) => (i < 5 ? Object.assign(t, { estado: 'Malo' }) : t)).concat({ id: 'nueva', codigo: '20031' }), 1) });
   assert.deepEqual((await request(app).get('/api/inv/respaldos').set(H(tk.admin))).body, [], 'el trabajo de todos los días no');
   const r = await poner(tk.sis, { torre: sec([], 2), agentes: sec([], 1) }); // «Borrar todo»
   assert.deepEqual(r.body, { versiones: { torre: 3, agentes: 2 } });

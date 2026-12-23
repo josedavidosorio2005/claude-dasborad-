@@ -18,7 +18,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 3 | **Aurora, cifras:** los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico (entrada y salida) | Edwin | Contarlos solo como salida. Corrige una cifra que el cliente ya ve |
 | 4 | **Aurora, cifras:** nivel de servicio a 20 s de llamadas. ¿Promedio simple de los días o ponderado por llamadas? | Edwin | Ponderado: un día con pocas llamadas hoy pesa igual que uno lleno |
 | 5 | **Aurora e Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación? | Edwin | Sí, quitarla al leer, sin borrar nada |
-| 6 | **Hospital La María, tablero nuevo:** solo el plan (`plan-hlm-nuevo.md`) | Usuario | Dar el OK a la tabla; son dos PR |
+| 6 | **Hospital La María, tablero nuevo:** construido y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
@@ -38,7 +38,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 |---|---|---|---|
 | 19 | **Ticket #7:** que un supervisor corrija un monitoreo que ya guardó | Edwin | Sí, solo los que calificó, dejando en el Historial la nota de antes y la de después |
 | 20 | **Ticket #6:** 10 minutos de baño al día | Edwin | Ponerlo como informativo en la Malla. Medirlo necesita otro reporte de Wolkvox |
-| 21 | **Ticket #9:** coaching mensual por asesor | Edwin | Diseñarlo primero; es un módulo nuevo. Los borradores de respuesta de los tres están en la sección 5 |
+| 21 | **Ticket #9:** coaching mensual por asesor | Edwin | Diseñarlo primero; es un módulo nuevo. Los borradores de respuesta de los cuatro están en la sección 5 |
 | 21b | **Ticket #10** (ORLANT, 18/12, sin responder): un apartado de Calidad y Formación con lineamientos y procedimientos, para consultarlo al agendar | Edwin | Responder que se recibió. Es un módulo nuevo: definir antes quién sube el contenido y quién lo mantiene |
 | 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Usuario | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
 | 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Usuario | Corregirlo por la pantalla; es una escritura en producción |
@@ -47,7 +47,6 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Edwin | Dejarlo y decirlo en la pantalla, si no lo quiere filtrado |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Edwin | Abrir en la principal |
 | 28 | **Calidad, aviso:** los monitoreos del formato viejo de Aurora y HLM no se deben volver a subir por Excel | Usuario, a Edwin | Avisarle: se calificarían con la plantilla nueva |
-| 29 | **Inventario:** el código sale vacío en torres, monitores, teclados, mouse y diademas. Viene del HTML de Edwin | Edwin | Preguntarle si lo quiere; se arregla en el generador |
 | 30 | **Aurora, WhatsApp de diciembre:** Wolkvox respondía 0 abandonados. El 21/12 se corrigieron los días sin llamadas | Usuario | Compararlo una vez con el reporte de Wolkvox |
 | 31 | **ORLANT, IVR:** ¿la opción que nombra General y 3P cuenta como General? ¿«Total enrutadas» es todo lo que entró al IVR? | Jhojan | Dejarlo así hasta que responda |
 | 32 | **ORLANT, IVR:** transferencias reales (`agent_13`), y contención y recontacto | Usuario; Jairo e Isabel | Seguir con la aproximación. El sondeo necesita OK escrito |
@@ -117,6 +116,17 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 - **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para los coaching, y nos parece muy
   útil llevar el histórico de los compromisos de cada asesor. Vamos a definir cómo se cargarían, quién los vería y cómo sería el
   seguimiento mes a mes. Te contamos cuando tengamos la propuesta.»
+
+**Ticket #10: apartado de Calidad y Formación (ORLANT)**
+
+- **Qué hay hoy:** el «Diccionario» de Calidad (qué se evalúa y cuánto pesa), «Mis resultados» (los monitoreos de cada asesora) y la guía de uso de la plataforma. Nada que diga cómo agendar cada
+  servicio o entidad.
+- **Qué faltaría:** la pantalla de consulta por servicio y entidad, con buscador; un permiso para publicar y corregir; la fecha desde la que rige cada tema y su versión anterior; y el contenido, que lo
+  entrega la operación, sin datos de pacientes. Opcional: que la asesora confirme que lo leyó.
+- **Preguntas para Edwin:** ¿se hace? ¿Quién publica y quién revisa? ¿Solo ORLANT o todas las campañas? ¿Lo ve el cliente?
+- **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para que los asesores consulten los lineamientos y procedimientos de cada servicio y entidad mientras agendan, y
+  nos parece útil. Para armar bien la propuesta, cuéntanos: 1) qué es lo que más consultan hoy y dónde lo tienen (Word, PDF, Excel, chats); 2) quién lo mantendría al día y cada cuánto cambia;
+  3) si nos puedes compartir un ejemplo, sin datos de pacientes. Con eso la definimos y te contamos.»
 
 ## 6. Preguntas viejas (noviembre) que siguen sin respuesta escrita
 

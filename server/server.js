@@ -269,6 +269,7 @@ function createApp() {
     if (req.method === 'POST' && rutaNormalizada(req) === '/api/gh/archivos') return jsonLimiteSoportes(req, res, next);
     // P2 (07/12/2026): el Inventario manda las secciones que cambiaron, y sus actas firmadas (PDF de hasta 8 MB).
     if (req.method === 'PUT' && rutaNormalizada(req) === '/api/inv/estado') return jsonLimiteMayor(req, res, next);
+    if (req.method === 'POST' && rutaNormalizada(req) === '/api/inv/codigos/revisar') return jsonLimiteMayor(req, res, next); // las filas de un Excel
     if (req.method === 'POST' && rutaNormalizada(req) === '/api/inv/archivos') return jsonLimiteSoportes(req, res, next);
     return jsonLimiteNormal(req, res, next);
   }
