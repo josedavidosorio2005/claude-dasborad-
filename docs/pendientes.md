@@ -98,7 +98,7 @@ humano (#1292), comprobada en el archivo que se sirve.
 5. Molano y lo de Jhojan, arriba.
 6. **STA, Inasistencia y 3P: qué gestiones cuentan.** ~~¿Todas, o solo la última?~~ — **regla definitiva de Edwin (22/12):** por caso y mes calendario, la última de ese mes
    (v1.405.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
-   - **Suben** los gestionados de los meses cerrados y **baja** su efectividad. El mes en curso no cambia hoy; al cerrarse, entran los casos regresados que nadie volvió a gestionar.
+   - **Suben** los gestionados y **baja** la efectividad, en los meses cerrados y también en el mes en curso: la cifra no salta al cerrarse el mes.
    - **«Agendas» sigue siendo la suma de citas**, no el número de casos agendados (casi siempre es lo mismo; un caso puede traer varias citas). Para Edwin, si la prefiere por casos.
    - **Los retirados** siguen fuera de todos los meses, también de los cerrados: un retiro baja las cifras de meses anteriores, y una carga que los reactive las sube.
    - **Los tres Excel del histórico** (25/11): 890 filas no entraron. 69 estaban repetidas dentro del mismo archivo y no cambian nada. Las otras 821 eran de casos que ya estaban
