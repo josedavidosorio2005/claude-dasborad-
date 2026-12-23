@@ -370,7 +370,7 @@ function closeModal(){$('#modal').classList.add('hide')}
 $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
 function ask(msg,yes='Aceptar',danger){return new Promise(res=>{$('#abody').innerHTML=msg;const b=$('#ayes');b.textContent=yes;b.className='btn '+(danger?'danger':'pri');$('#ask').classList.remove('hide');
   const done=v=>{$('#ask').classList.add('hide');b.onclick=$('#ano').onclick=$('#ano2').onclick=null;res(v)};b.onclick=()=>done(true);$('#ano').onclick=$('#ano2').onclick=()=>done(false)})}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('menuopen')){toggleMenu(false);return}if($('#ask').classList.contains('hide'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('menuopen')){toggleMenu(false);return}if($('#ask').classList.contains('hide'))closeModal();else $('#ano').click()});
 const find=(sk,id)=>DB[sk].find(r=>r.id===id);
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function openDetail(sk,id){const s=S[sk],r=find(sk,id);if(!r)return;

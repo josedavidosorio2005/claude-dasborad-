@@ -24,21 +24,21 @@ function caja(sel) {
 }
 // Abre el Inventario con esos datos, como lo hace inventario-api.js.
 function abrir(datos, personas = [], ausencias = {}) {
-  const cajas = {}, listas = {}, descargas = [], el = (sel) => (cajas[sel] = cajas[sel] || caja(sel));
+  const cajas = {}, listas = {}, descargas = [], oyentes = {}, el = (sel) => (cajas[sel] = cajas[sel] || caja(sel));
   let blob = null;
   const guardado = { inventario_activos_inconexion_v1: JSON.stringify({ v: 2, ...datos }), [GH]: JSON.stringify(personas), [GH + '_vac']: JSON.stringify(ausencias.vac || []), [GH + '_nov']: JSON.stringify(ausencias.nov || []) };
   const nada = () => {};
   const ctx = vm.createContext({
     console, XLSX, setTimeout: () => 0, clearTimeout: nada, addEventListener: nada, dispatchEvent: nada, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900,
     location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob: class { constructor(p) { this.partes = p; } }, URL: { createObjectURL: (b) => { blob = b; return 'blob:x'; }, revokeObjectURL: nada }, Event: class {},
-    document: { body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
+    document: { body: caja('body'), head: caja('head'), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); }, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
     SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } },
   });
   ctx.window = vm.runInContext('globalThis', ctx);
   for (const g of GUIONES) g.runInContext(ctx);
   const run = (js) => vm.runInContext(js, ctx);
-  return { run, el, listas, descargas,
+  return { run, el, listas, descargas, tecla: (key) => oyentes.keydown.forEach((f) => f({ key })),
     escribir: (sel, v) => { el(sel).value = v; el(sel).oninput({ target: { value: v } }); },
     // Lo que muestra una tabla: una lista por fila, con el texto de cada celda.
     filas: (sel) => filas(el(sel).innerHTML),
@@ -316,6 +316,18 @@ test('«Borrar todo» y «Restaurar datos de la plantilla» no deshacen lo que s
     assert.deepEqual(['marcat', 'velocidad', 'x1'].map((k) => a.run(`(S.torre.F['${k}']||{}).l||''`)), ['Marca de la CPU', '', 'Garantía'], `${que}: el formulario de torres queda como estaba`);
     assert.equal(a.run('S.tcelu1.F.serial.l'), 'IMEI', `${que}: y el de un tipo propio`); assert.equal(a.guardado().lastBackup, '2026-12-01T08:00', `${que}: y la fecha de la última copia`);
   }
+});
+
+test('Escape cancela la pregunta y deja abierta la ventana de abajo; sin pregunta, cierra la ventana', async () => {
+  const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Libre' }] });
+  const abierta = (sel) => { const c = new Set(['hide']); a.el(sel).classList = { add: (x) => c.add(x), remove: (x) => c.delete(x), contains: (x) => c.has(x) }; return () => !c.has('hide'); };
+  const pregunta = abierta('#ask'), ventana = abierta('#modal');
+  a.run('document.body.classList.contains=()=>false'); a.el('#ano').click = () => a.el('#ano').onclick();
+  a.run("openDetail('torre','t1')"); const fin = a.run("ACT.delRec('torre','t1')");
+  assert.deepEqual([pregunta(), ventana()], [true, true]);
+  a.tecla('Escape'); assert.deepEqual([pregunta(), ventana()], [false, true], 'cancela la pregunta'); await fin;
+  assert.equal(a.run('DB.torre.length'), 1, 'y no elimina nada');
+  a.tecla('Escape'); assert.equal(ventana(), false, 'otra vez: cierra la ventana');
 });
 
 // ── El generador ──

@@ -250,6 +250,8 @@ function cell(sk,k,v,r){`],
   // «Borrar todo» y «Restaurar datos de la plantilla» conservan los tipos y los campos agregados, pero perdían los nombres, los obligatorios y los campos quitados en «Editar formulario» (y la fecha de la última copia).
   ['ex=DB.extra;DB=blankDB();Object.assign(DB,{user:u,lists:Ls,tipos:tp,extra:ex});', 'ex=DB.extra,bm=DB.baseMods,lb=DB.lastBackup;DB=blankDB();Object.assign(DB,{user:u,lastBackup:lb,lists:Ls,tipos:tp,extra:ex,baseMods:bm});'],
   ['ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});', 'ls=DB.lists,bm=DB.baseMods;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex,baseMods:bm});'],
+  // Con una pregunta abierta, Escape no hacía nada: ahora es «Cancelar» (la ventana de abajo sigue abierta).
+  ["if($('#ask').classList.contains('hide'))closeModal()});", "if($('#ask').classList.contains('hide'))closeModal();else $('#ano').click()});"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
