@@ -729,3 +729,6 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-cardh:has(>.on-err-botones)>small{margin-left:0;}
 .on-per-tabla.on-err-tabla td:last-child{white-space:normal;}
 @container (max-width:640px){.on-per-tabla.on-err-tabla td{grid-column:1 / -1;}}
+#on-host .on-mot-grid+.btn-ver-datos{margin:-6px 0 16px auto;}
+/* Revisión final (23/12/2026): los controles que medían 40 o 42 px en el celular y la tableta. */
+@media (max-width:1024px){#on-host [data-on-canal],#on-host :is(#on-anio,#on-cal-pl,.on-dd-buscar){min-height:44px;}}

@@ -28508,3 +28508,7 @@ Errores, Gestión líneas internas y lo común a todas las secciones (v1.409.0, 
 - **Prueba:** `aurora-nuevo-parte4b-23dic.test.js` (10). Dibuja las dos pantallas con los mismos datos inventados y compara Errores, los botones de cada área y las tortas con cada filtro, la variación
   de cada tarjeta por mes y canal, y las hojas de Exportar. Ninguna diferencia.
 - **Reglas de pruebas que cambiaron:** la lista de secciones (5 archivos), que ahora trae las dos nuevas.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 6.897 cifras de la parte 4b comparadas, por mes y con cada filtro. Ninguna distinta.
+- **Revisión final de Clínica Aurora:** con el código de la 4b se repitieron las comparaciones de las partes 2, 3 y 4a contra producción. En total, 27.744 cifras; ninguna distinta. Las diez secciones se
+  vieron en claro y oscuro, a 375, 768 y 1440 px: nada se sale de la pantalla. Se corrigió la altura de cinco controles en el celular (40–42 px a 44) y un botón pegado a otra tarjeta en Calidad.
+- **Cuánto tarda en abrir** (copia local, datos inventados, mediana de 9): 60 ms el nuevo, 52 ms el de siempre; cada sección, entre 11 y 122 ms la primera vez.
