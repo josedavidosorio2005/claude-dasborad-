@@ -205,6 +205,8 @@ function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes
   // Con «Administrables» elegido, las barras por sede y por operación abrían Torres.
   ["act:isEq(lsk)?A('goF',lsk,'sede',", "act:t==='admin'?A('admSede',s==='Sin sede'?'__none':s):isEq(lsk)?A('goF',lsk,'sede',"],
   ["act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});", "act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});"],
+  // «Agentes sin nombre o sin cédula» › Ver: la vista Agentes (las personas de Gestión humana) no tiene ese filtro, y abría a todos.
+  ["const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};", `const goAgFalta=()=>modal('Agentes sin nombre o sin cédula',\`<table class="t"><thead><tr><th>Nombre</th><th>Cédula</th><th>Elementos</th><th class="act">Acciones</th></tr></thead><tbody>\${DB.agentes.filter(a=>!a.nombre||!a.cedula).map(a=>\`<tr style="cursor:default"><td>\${a.nombre?esc(a.nombre):'<span class="pend">FALTA NOMBRE</span>'}</td><td>\${a.cedula?esc(a.cedula):'<span class="pend">FALTA CÉDULA</span>'}</td><td>\${equiposDe(a.id).length}</td><td class="act"><button class="btn sm pri" \${A('openAgDetail',a.id)}>Ver agente</button></td></tr>\`).join('')}</tbody></table>\`,\`<button class="btn ghost" \${A('closeModal')}>Cerrar</button>\`);`],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

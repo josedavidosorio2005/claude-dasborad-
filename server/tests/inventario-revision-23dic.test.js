@@ -157,6 +157,14 @@ test('Panel con «Administrables»: las barras por sede y por operación abren l
   }
 });
 
+test('«Agentes sin nombre o sin cédula» › Ver muestra solo a esos, y desde ahí se abre cada uno', () => {
+  const a = abrir({ agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123', estado: 'Activo' }, { id: 'g2', nombre: 'Beto Inventado', cedula: '', estado: 'Activo' }, { id: 'g3', nombre: '', cedula: '900000456', estado: 'Activo' }] }, [{ id: 'e1', nombre: 'Ana Inventada', numId: '900.000.123', estado: 'Activo' }]);
+  pulsar(a, RENGLON, 'Agentes sin nombre o sin cédula2');
+  const h = a.el('#mbody').innerHTML;
+  assert.deepEqual(filas(h).map((f) => f.slice(0, 2)), [['Beto Inventado', 'FALTA CÉDULA'], ['FALTA NOMBRE', '900000456']]);
+  assert.ok(h.includes('data-act="openAgDetail" data-a="g2"'));
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
