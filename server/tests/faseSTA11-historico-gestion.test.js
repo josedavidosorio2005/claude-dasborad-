@@ -158,7 +158,8 @@ test('app: gestFiltradas suma la gestión del histórico de un caso disponible, 
   assert.deepEqual([v._agente, v._tipi, v._citas, v._estado, v._id], ['7', 'Agenda InConexion', 1, 'gestionado', 'b#h0']);
   assert.equal(ctx.gestFiltradas('7', '2026-11-01', '2026-11-30').length, 1, 'filtra por asesora y fechas');
   assert.equal(ctx.S.casos.b._estado, 'pendiente', 'el caso sigue disponible');
-  assert.match(APP, /c\._virtual\?' disabled title="Gestión del histórico: el caso ya está disponible"'/);
+  // 22/12/2026: ahora también son de un caso que ya se volvió a gestionar (una por caso y mes), así que el texto lo dice.
+  assert.match(APP, /c\._virtual\?' disabled title="Gestión anterior de este caso: solo se puede regresar la actual"'/);
 });
 
 test('permisos y validación: solo quien gestiona el STA; archivo vacío o sin nombre, 400', async () => {

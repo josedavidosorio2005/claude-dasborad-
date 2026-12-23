@@ -9,7 +9,7 @@
 //# ESTADO
 /* Plataforma: lo que guardaba IndexedDB vive en el servidor (/api/orlant/gestion, server/orlant-inaord.js). Cada acción llama a
    su ruta y después relee; el servidor manda solo lo que cambió desde la última lectura (REV y EPOCA). */
-let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] };
+let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] };
 let VISTA=null, REV=null, EPOCA=null, FIRMA='', DESFASE=0;
 let supTab='asignar', codFg='', guardando=false, focoAntes=null, gsMesListo=false;
 
@@ -26,15 +26,25 @@ async function cargarEstado(){
   llegan.forEach(c=>{ casos[c._id]=c; });
   const esAsesor = r.vista==='asesor', ags = new Map(r.parcial && esAsesor ? S.agentes.map(a=>[a.id,a]) : []);
   (r.agentes||[]).forEach(a=>ags.set(a.id,a));
-  const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?0:r.agentes]);
+  const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?r.histCuenta:r.agentes]);
   const cambio = !r.parcial || llegan.length>0 || borrados.length>0 || docs.size>0 || firma!==FIRMA;
   VISTA=r.vista; REV=r.rev; EPOCA=r.epoca; FIRMA=firma;
-  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:(r.parcial ? S.festivos : r.festivos)||[] };
+  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:(r.parcial ? S.festivos : r.festivos)||[], histCuenta:r.histCuenta||[] };
   if(esAsesor) agenteActual=String(r.yo.id);
   const dif=new Date(String(r.ahora||'').replace(' ','T')).getTime()-Date.now();
   DESFASE = Math.abs(dif)>90000 ? dif : 0; // el reloj o la zona horaria de ese equipo no es la de Colombia
   return cambio;
 }
+// Las gestiones que cuentan: por registro y mes, la última (server/orlant-gestiones-mes.js). Son la actual y las anteriores que marca el
+// servidor, a nombre de quien las hizo.
+function gestionAnterior(c,g,id,ag){ return Object.assign({},c,{_id:id,_virtual:true,_estado:'gestionado',_agente:ag,_tipi:g.tipi,_obs:g.obs||'',_fg:g.fg,_citas:g.citas||0,_rell:null}); }
+function gestionesCuentan(){ const out=[];
+  for(const c of Object.values(S.casos)){ if(c._estado==='gestionado') out.push(c);
+    (c._prev||[]).forEach((g,i)=>{ if(g.cuenta) out.push(gestionAnterior(c,g,c._id+'#'+i,g.ag)); }); }
+  return out; }
+// Las de la asesora. De un registro que ya no es de sus pacientes solo tiene la fecha, la codificación y las agendas.
+function misGestiones(){ return Object.values(S.casos).filter(c=>c._agente===agenteActual&&c._estado==='gestionado')
+  .concat(S.histCuenta.map((g,i)=>gestionAnterior(S.casos[g.id]||{},g,'h'+i,agenteActual))); }
 // Los días de las gráficas por día (js/orlant-dias-habiles.js): «dias» son los del periodo; lo de un fin de semana o un festivo va en
 // el siguiente día hábil, si es de los meses elegidos y no pasa de «hasta» ni de hoy.
 function diasGrafica(l,dias,hasta,meses){ const hoy=ahora().slice(0,10);
@@ -309,7 +319,7 @@ function gestSupLista(){
 // «Mes» arranca en el mes actual y llena las fechas «Desde» y «Hasta».
 function llenarGsMes(){
   const sel=$('gsMes'), act=ahora().slice(0,7), v=gsMesListo?sel.value:act, ms=new Set([act]);
-  Object.values(S.casos).forEach(c=>{ if(c._estado==='gestionado'&&c._fg) ms.add(c._fg.slice(0,7)); });
+  gestionesCuentan().forEach(c=>ms.add(c._fg.slice(0,7)));
   if(v) ms.add(v);
   sel.innerHTML=[...ms].sort().reverse().map(m=>`<option value="${m}">${mesLargo(m)}</option>`).join('')+'<option value="">Todos los meses</option>';
   sel.value=v;
@@ -398,4 +408,4 @@ async function borrarTipi(i){
 }
 // ── Salir ── silenciar: al cerrar la ventana; apagar: al salir de la sesión (esta app no se vuelve a usar).
 function silenciar(){ clearInterval(sonando); document.title=TITULO; }
-function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] }; IDX_DOC=null; GS_ACTUAL=[]; }
+function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] }; IDX_DOC=null; GS_ACTUAL=[]; }
