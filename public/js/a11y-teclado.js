@@ -16,9 +16,10 @@
 'use strict';
 
 (function () {
-  // Fase 356: + las pestañas de «Sugerencias / Tickets» (clase propia, mismo patrón). 22/12: + las de la ventana de la STA.
-  var SEL_TABLIST = '.aurora-tabs, .gd-subtabs, .io-tabs, .tk-tabs';
-  var SEL_TAB = '.atab, .gd-subtab-btn, .io-tab-btn, .tk-tab-btn';
+  // Fase 356: + las pestañas de «Sugerencias / Tickets» (clase propia, mismo patrón). 22/12: + las de la ventana de la STA. 23/12: + las
+  // mismas en el ORLANT nuevo (.on-pest).
+  var SEL_TABLIST = '.aurora-tabs, .gd-subtabs, .io-tabs, .on-pest, .tk-tabs';
+  var SEL_TAB = '.atab, .gd-subtab-btn, .io-tab-btn, .on-pest-btn, .tk-tab-btn';
   var _idSeq = 0;
 
   function esActiva(btn) {

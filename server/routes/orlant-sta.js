@@ -4,7 +4,8 @@
 //    eliminar), asignar / devolver / pasar, gráficas, gestiones y tipificaciones.
 //  - ASESOR de ORLANT: SOLO sus casos (bandeja, codificar, volver a llamar, histórico, indicadores).
 //  - CLIENTE de ORLANT (CLIENTES_DASH): /resumen (agregados) y /estado?vista=cliente (la visual de
-//    «Gráficas» de Edwin, solo lectura, con los casos recortados: ver estadoCliente).
+//    «Gráficas» de Edwin, solo lectura, con los casos recortados: ver estadoCliente). Desde el 23/12/2026, también «Ver gestiones»
+//    (vistaGestiones): solo lee, con los cinco datos aprobados, y hay un interruptor para apagarlo.
 //  - Nadie más (403).
 'use strict';
 const fs = require('fs');
@@ -13,6 +14,7 @@ const express = require('express');
 const db = require('../db');
 const { requireActor, campaignAccess, isFullAdmin } = require('../auth');
 const STA = require('../orlant-sta');
+const VER_GESTIONES = require('../orlant-ver-gestiones');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -30,9 +32,14 @@ function esClienteSta(actor) {
   // 25/11: GERENCIA con ORLANT ve el STA como el cliente (pestaña del Dashboard, solo lectura).
   return !!actor && (actor.rol === 'CLIENTES_DASH' || actor.rol === 'GERENCIA') && campaignAccess(actor, STA.CAMPANA);
 }
-// Pedido de Edwin y Jairo (22/12/2026): quién lee las gestiones de cada caso desde el tablero nuevo («Ver gestiones»). El cliente no,
-// hasta que Edwin lo confirme: la observación es texto libre y puede traer datos del paciente.
-const veGestiones = (actor) => esGestor(actor) || (!!actor && actor.rol === 'GERENCIA' && campaignAccess(actor, STA.CAMPANA));
+// «Ver gestiones» del ORLANT nuevo (STA, Inasistencia y Ordenamiento 3P): qué recibe quien pregunta (orlant-ver-gestiones.js), o null si no
+// las ve. Pedido de Edwin y Jairo (22/12/2026); el cliente, desde el 23/12/2026 (aprobado por escrito), mientras el interruptor siga encendido.
+function vistaGestiones(actor) {
+  if (esGestor(actor)) return 'equipo';
+  if (!esClienteSta(actor)) return null;
+  return actor.rol === 'GERENCIA' ? 'gerencia' : VER_GESTIONES.clienteAbierto(db) ? 'cliente' : null;
+}
+const SIN_GESTIONES = 'No tienes permiso para ver las gestiones de cada caso';
 const soloGestor = (req, res, next) => (esGestor(req.actor) ? next() : res.status(403).json({ error: 'Solo el supervisor de ORLANT o un administrativo' }));
 const soloAsesor = (req, res, next) => (esAsesorSta(req.actor) ? next() : res.status(403).json({ error: 'Solo los asesores de ORLANT' }));
 
@@ -55,7 +62,7 @@ router.get(BASE + '/estado', requireActor, h((req, res) => {
   // casos recortados). La ven el cliente de ORLANT y quienes gestionan el STA (mismo Dashboard).
   if (req.query.vista === 'cliente') {
     if (!esGestor(req.actor) && !esClienteSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a las gráficas STA' });
-    return res.json(Object.assign({ vista: 'cliente', verGestiones: veGestiones(req.actor) }, STA.estadoCliente(db)));
+    return res.json(Object.assign({ vista: 'cliente', verGestiones: vistaGestiones(req.actor) !== null }, STA.estadoCliente(db)));
   }
   // 09/12/2026 (lentitud): con «desde» y «epoca» (los de su última lectura) el supervisor recibe solo lo que cambió;
   // si no se puede (rev viejo, de otro arranque o demasiados cambios), el estado completo, como siempre.
@@ -81,8 +88,20 @@ router.get(BASE + '/resumen', requireActor, h((req, res) => {
 
 // Solo lee. Va por POST para que el texto que se busca no quede en la dirección ni en los registros del servidor.
 router.post(BASE + '/casos-codificacion', requireActor, h((req, res) => {
-  if (!veGestiones(req.actor)) return res.status(403).json({ error: 'Las gestiones de cada caso solo las ven el administrador, Gerencia y el supervisor de ORLANT' });
-  res.json(STA.casosDeCodificacion(db, req.body || {}));
+  const vista = vistaGestiones(req.actor);
+  if (!vista) return res.status(403).json({ error: SIN_GESTIONES });
+  res.json(STA.casosDeCodificacion(db, req.body || {}, vista));
+}));
+// El interruptor del cliente: lo cambia solo el administrador completo, rige desde la siguiente consulta y queda en el Historial.
+router.put(BASE + '/ver-gestiones-cliente', requireActor, h((req, res) => {
+  if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador puede cambiarlo' });
+  const abierto = (req.body || {}).abierto;
+  if (typeof abierto !== 'boolean') return res.status(400).json({ error: 'Indica si el cliente puede abrir «Ver gestiones»' });
+  if (abierto !== VER_GESTIONES.clienteAbierto(db)) {
+    VER_GESTIONES.abrirAlCliente(db, abierto);
+    log(req, 'STA_VER_GESTIONES_CLIENTE', abierto ? 'Encendido: el cliente puede abrir «Ver gestiones»' : 'Apagado: el cliente ya no puede abrir «Ver gestiones»');
+  }
+  res.json({ abierto });
 }));
 
 // ── Supervisor ──
@@ -238,3 +257,5 @@ module.exports = router;
 module.exports.esGestor = esGestor;
 module.exports.esAsesorSta = esAsesorSta;
 module.exports.esClienteSta = esClienteSta;
+module.exports.vistaGestiones = vistaGestiones;
+module.exports.SIN_GESTIONES = SIN_GESTIONES;

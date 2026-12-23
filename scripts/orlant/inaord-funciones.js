@@ -11,7 +11,7 @@
    su ruta y después relee; el servidor manda solo lo que cambió desde la última lectura (REV y EPOCA). */
 let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] };
 let VISTA=null, REV=null, EPOCA=null, FIRMA='', DESFASE=0;
-let supTab='asignar', codFg='', guardando=false, focoAntes=null;
+let supTab='asignar', codFg='', guardando=false, focoAntes=null, gsMesListo=false;
 
 //# FUNCIONES
 // Devuelve true si cambió algo de lo que se pinta.
@@ -195,7 +195,7 @@ async function revisarRellamadas(){
 function pintarSup(t){
   if(t==='base') pintarBase(); if(t==='asignar') pintarAsignar(); if(t==='tipis') pintarTipis();
   if(t==='graficas'){ llenarSelects(); grMesIniciar(); pintarGrMes(); pintarGraficas(); }
-  if(t==='gestionados'){ llenarSelects(); llenarRg(); pintarGestSup(); actualizarRg(); }
+  if(t==='gestionados'){ llenarSelects(); llenarGsMes(); llenarRg(); pintarGestSup(); actualizarRg(); }
 }
 function tabSup(t,recienLeido){
   supTab=t;
@@ -310,6 +310,82 @@ async function regresar(ids){
   if(r) toast(`${r.regresados} ${r.regresados===1?'gestión regresada':'gestiones regresadas'} ${destTx}`);
 }
 function cambiarRgTi(){ RG.esp=null; RG.ex=null; actualizarRg(); }
+// ── Gestionados, como en la STA (pedido de Edwin, 23/12/2026) ──
+// Lo que se exporta a Excel depende solo de los filtros, no del buscador.
+function gestSupLista(){
+  const ti=$('gsTi').value;
+  return gestFiltradas($('gsAg').value,$('gsD').value,$('gsH').value).filter(c=>!ti||c._tipi===ti).sort((a,b)=>b._fg.localeCompare(a._fg));
+}
+// «Mes» arranca en el mes actual y llena las fechas «Desde» y «Hasta».
+function llenarGsMes(){
+  const sel=$('gsMes'), act=ahora().slice(0,7), v=gsMesListo?sel.value:act, ms=new Set([act]);
+  gestionesCuentan().forEach(c=>ms.add(c._fg.slice(0,7)));
+  if(v) ms.add(v);
+  sel.innerHTML=[...ms].sort().reverse().map(m=>`<option value="${m}">${mesLargo(m)}</option>`).join('')+'<option value="">Todos los meses</option>';
+  sel.value=v;
+  if(!gsMesListo){ gsMesListo=true; ponerGsMes(); }
+}
+function fechasGsMes(){ const m=$('gsMes').value; return m?[m+'-01',coFinMes(m)]:['','']; }
+function ponerGsMes(){ [$('gsD').value,$('gsH').value]=fechasGsMes(); }
+function elegirGsMes(){ ponerGsMes(); pintarGestSup(); }
+// Los filtros que pueden quedar escondidos: agente, codificación y unas fechas distintas a las del mes elegido.
+function gsIndicador(){
+  const f=fechasGsMes(), n=['gsAg','gsTi'].filter(id=>$(id).value).length+($('gsD').value!==f[0]||$('gsH').value!==f[1]?1:0);
+  $('gsFilAct').innerHTML = n && $('gsFiltros').classList.contains('hidden') ? `Hay ${n} filtro${n>1?'s':''} aplicado${n>1?'s':''} · <button type="button" class="enl" onclick="limpiarGs()">Quitar filtros</button>` : '';
+}
+function limpiarGs(){ ['gsAg','gsTi'].forEach(id=>$(id).value=''); ponerGsMes(); pintarGestSup(); }
+// Con algo escrito en el buscador, la lista muestra los casos en CUALQUIER bandeja y de cualquier fecha (primero el registro o el
+// documento exacto), dónde está cada uno y el botón para regresarlo a disponibles.
+function buscadosSup(){
+  const q=normHeader($('gsQ').value); if(!q) return null;
+  const parecido=c=>{ const d=normHeader(c.PACIDE); return c._id===q||d===q?3:d.startsWith(q)?2:(d+' '+normHeader(paciente(c))).includes(q)?1:0; };
+  return Object.values(S.casos).map(c=>[parecido(c),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+function bandejaDe(c){
+  const de=c._agente?' · '+nombreAgente(c._agente):'';
+  if(c._estado==='gestionado') return (c._rell&&c._rell.estado==='pendiente'?'Volver a llamar':'Gestionado')+de;
+  return c._agente?'Pendiente'+de:'Sin asignar';
+}
+function pintarBuscados(max){
+  const l=buscadosSup(); $('gsQx').classList.toggle('hidden',!l); if(!l) return false;
+  const q=$('gsQ').value.trim(), n=l.length;
+  $('gsInfo').textContent=n?`${fmt(n)} ${n===1?'caso':'casos'} con «${q}» en todas las bandejas${n>max?`. Se muestran ${max}: escribe algo más para acotar`:''}`:'';
+  if(!n){ $('gsTabla').innerHTML='<div class="card vacio">No hay ningún caso con ese documento, nombre o número de registro. Revisa que esté bien escrito.</div>'; return true; }
+  $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th>N.º de registro</th><th>Dónde está</th><th>Regresar</th><th>Documento</th><th>Paciente</th><th>${T.Ex}</th><th>Última codificación</th><th>Ver gestión</th></tr></thead><tbody>
+    ${l.slice(0,max).map(c=>{ const g=gestionesDe(c).pop(); return `<tr><td class="nw"><b>${esc(c._id)}</b></td><td><span class="tag">${esc(bandejaDe(c))}</span></td>
+      <td>${c._estado==='gestionado'||c._agente?`<button type="button" class="btn sm" aria-label="Regresar a disponibles el registro ${esc(c._id)}" onclick="regresarUno('${esc(c._id)}')">Regresar a disponibles</button>`:'<span class="muted">Ya está disponible</span>'}</td>
+      <td class="nw">${esc(c.PACIDE)}</td><td>${esc(paciente(c))}</td><td>${esc(c.NOMBRE_EXAMEN)}</td><td>${g?`<span class="tag ${S.efectivas.includes(g.tipi)?'v':''}">${esc(g.tipi)}</span> <small class="muted">${verFecha(g.fg)}</small>`:'<span class="muted">—</span>'}</td><td>${botonOjo(c)}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+  return true;
+}
+function limpiarBusqueda(){ $('gsQ').value=''; pintarGestSup(); $('gsQ').focus(); }
+// Lo mismo que «Regresar marcados» (gestionado) o «Devolver» (pendiente de una asesora), para ese caso.
+async function regresarUno(id){
+  const c=S.casos[id]; if(!c) return;
+  const pend=c._estado==='pendiente', cual=`El registro ${c._id} (${paciente(c)})`;
+  if(!await confirmar(pend?`${cual} está pendiente en la bandeja de ${nombreAgente(c._agente)}. ¿Devolverlo a disponibles?`:`${cual} vuelve a disponibles, sin asignar. Su codificación actual pasa al historial y queda otra vez por gestionar. ¿Continuar?`,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>pend?API.devolver(c._agente,[c._id]):API.regresar([c._id],null),'No se pudo regresar');
+  await refrescar(); GS_SEL.delete(c._id); llenarRg(); pintarGestSup(); actualizarRg();
+  if(r) toast((pend?r.devueltos:r.regresados)?`El registro ${c._id} ya está en disponibles`:'Ese caso ya había cambiado: mira dónde está ahora');
+}
+// «Ver gestión»: todas las gestiones de ese registro, de la primera a la última.
+function gestionesDe(c){ return seguimiento(c).filter(g=>!g.reg); }
+function botonOjo(c){
+  const n=gestionesDe(c).length; if(!n) return '';
+  return `<button type="button" class="btn sm" title="Ver gestión" aria-label="Ver gestión del registro ${esc(c._id)} (${n} ${n===1?'gestión':'gestiones'})" onclick="verGestion('${esc(c._id)}')"><svg class="ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-eye"></use></svg>${n}</button>`;
+}
+function verGestion(id){
+  const c=S.casos[id]; if(!c) return;
+  const g=gestionesDe(c);
+  pintarModal(`<div class="modal-bg" onclick="if(event.target===this)cerrarModal()"><div class="modal">
+    <header><h3>Historial del registro ${esc(c._id)} · ${esc(paciente(c))}</h3><button class="x" onclick="cerrarModal()">×</button></header>
+    <div class="bd"><p class="fila" style="margin:0 0 12px"><b>${fmt(g.length)} ${g.length===1?'gestión':'gestiones'}</b>${conteo(g,x=>x.tipi).map(([t,n])=>`<span class="tag ${S.efectivas.includes(t)?'v':''}">${n} × ${esc(t)}</span>`).join('')}</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Agente</th><th>Codificación</th><th>Agendas</th><th>Observación</th></tr></thead><tbody>
+      ${g.map((x,i)=>`<tr><td>${i+1}</td><td class="nw">${verFecha(x.fg)}</td><td class="nw">${esc(String(x.fg||'').slice(11,19))}</td><td>${esc(nombreAgente(x.ag))}</td><td><span class="tag ${S.efectivas.includes(x.tipi)?'v':''}">${esc(x.tipi)}</span></td><td>${x.citas||''}</td><td>${esc(x.obs||'')}${x.rell?` <small class="muted">· volver a llamar el ${verFecha(x.rell,true)}</small>`:''}</td></tr>`).join('')}
+      </tbody></table></div></div>
+    <footer><button class="btn" onclick="cerrarModal()">Cerrar</button></footer>
+  </div></div>`);
+}
 function verFilaExamen(i){
   const f=$('exd'+i), abrir=f.classList.contains('hidden'); f.classList.toggle('hidden',!abrir);
   const b=$('exb'+i); if(b) b.setAttribute('aria-expanded',String(abrir));

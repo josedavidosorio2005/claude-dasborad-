@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.412.0 — 23/12/2026
+## 1.415.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,34 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.414.0 — 23/12/2026
+
+- **ORLANT nuevo, «Ver gestiones» también para el cliente:** ve solo cinco datos de cada gestión: N.º de autorización, fecha, servicio, codificación y observación. Nunca el nombre, la cédula ni el teléfono
+  del paciente, ni la asesora.
+- **En las observaciones,** los números que parecen una cédula o un teléfono, y los correos, le salen al cliente como «•••». Las fechas y el N.º de autorización sí se ven. Quien supervisa y el
+  administrador siguen leyendo la observación completa, y lo guardado no cambia. Un nombre escrito a mano no se puede reconocer: ese sí se vería.
+- **N.º de autorización con botón «Copiar»** en «Ver gestiones», para buscar ese caso en el módulo.
+- **Inasistencia y Ordenamiento 3P** tienen lo mismo en cada especialidad: «Ver gestiones», con el N.º de registro, y «Ver exámenes» o «Ver órdenes» con sus cantidades.
+- **Para apagarlo rápido:** el administrador tiene arriba de cada pestaña la casilla «El cliente puede abrir «Ver gestiones»». Al quitarla, el cliente deja de verlo de inmediato en las tres.
+
+## 1.413.0 — 23/12/2026
+
+- **ORLANT, buscador de casos en «STA y gestiones proactivas»:** en «Gestionados», el buscador por N.º de autorización ya no está junto a «Exportar a Excel». Va solo, encima de la lista, y encuentra el
+  caso en cualquier bandeja (disponible, pendiente, gestionado o fuera de gestión) y de cualquier fecha.
+- **Dice dónde está el caso** y ahí mismo se puede regresar a disponibles, a quien ya podía hacerlo.
+- **Lo que se exporta a Excel** depende solo de los filtros, no de lo que esté escrito en el buscador.
+- **Inasistencia y Ordenamiento 3P** tienen el mismo buscador (por documento, paciente o número de registro), el filtro por mes, que arranca en el mes actual, y «Ver gestión» en cada caso.
+- En el celular, la pantalla del supervisor en la STA ya no se corre de lado.
+
+## 1.412.0 — 23/12/2026
+
+- **ORLANT, «STA y gestiones proactivas»:** es el nombre nuevo de «STA, Inasistencia y Ordenamiento 3P», en la tarjeta del menú principal, en el título del módulo y en el portal de la asesora.
+- **Gestión correo es ahora la cuarta pestaña de ese módulo** y ya no tiene tarjeta aparte. Nadie pierde acceso: cada persona ve las mismas pestañas que ya podía ver.
+- **ORLANT nuevo:** en el menú lateral queda una sola entrada, «STA y gestiones proactivas», con cuatro pestañas arriba: STA, Inasistencia, Ordenamiento 3P y Gestión correo. Equidad profesionales
+  sigue aparte.
+- **«Ir a…»** abre directo la pestaña que se pidió, sin esperar a que cargue la base de la STA.
+- En el ORLANT de siempre, la pestaña de la STA toma el mismo nombre cuando también trae Inasistencia u Ordenamiento 3P. No cambia ninguna cifra ni ningún permiso.
 
 ## 1.411.0 — 23/12/2026
 

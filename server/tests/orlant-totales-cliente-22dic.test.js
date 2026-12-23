@@ -1,5 +1,6 @@
 // orlant-totales-cliente-22dic.test.js — lo que el CLIENTE de ORLANT ve de Inasistencia, Ordenamiento 3P y Gestión correo (pedido
-// de Edwin, 22/12/2026): SOLO totales, resueltos y validados en el servidor (server/routes/orlant-totales.js).
+// de Edwin, 22/12/2026): los totales, resueltos y validados en el servidor (server/routes/orlant-totales.js). «Ver gestiones», que el
+// cliente abre desde el 23/12, va en ver-gestiones-cliente-23dic.
 //  - lo ven el cliente y Gerencia con ORLANT y quienes gestionan; la asesora y las demás campañas, 403;
 //  - las cifras son las de «Gráficas» del supervisor, con los mismos filtros;
 //  - de un registro no sale nada personal: ni documento, nombre, contacto, observación, examen, diagnóstico, médico ni asesora.
@@ -67,7 +68,7 @@ test('accesos: el cliente y Gerencia con ORLANT, y quienes gestionan; nadie más
 });
 
 test('sin datos: no hay nada que mostrar y los totales están en cero', async () => {
-  assert.deepEqual(await ver('/hay'), { ina: false, ord: false, correo: false });
+  assert.deepEqual(await ver('/hay'), { ina: false, ord: false, correo: false, verGestiones: true });
   const v = await ver('/ina');
   assert.deepEqual([v.modulo, v.nombre, v.resumen, v.dias, v.codificacion, v.meses, v.entidades], ['ina', 'Inasistencia', { registros: 0, gestiones: 0, agendas: 0, pendientes: 0, sinAsignar: 0 }, [], [], [], []]);
   assert.match(v.hoy, /^\d{4}-\d{2}-\d{2}$/);
@@ -87,7 +88,7 @@ test('las cifras son las de «Gráficas» del supervisor, con y sin filtros', as
   codificar(idB, 99000005, 'Volver a llamar', undefined, '2026-12-12T15:00:00Z');
   codificar(idB, 99000006, 'No contesta', undefined, '2026-12-01T04:30:00Z');
 
-  assert.deepEqual(await ver('/hay'), { ina: true, ord: false, correo: false });
+  assert.deepEqual(await ver('/hay'), { ina: true, ord: false, correo: false, verGestiones: true });
   const casos = ok(await request(app).get(G + '/ina/estado').set(H(sup))).casos;
   const vacio = (x) => String(x || '').trim() || '(vacío)';
   // La misma cuenta de pintarGraficas (orlant-inaord-app.js), sobre los registros que recibe el supervisor.
@@ -144,7 +145,7 @@ test('Ordenamiento 3P y Gestión correo van aparte, cada uno con lo suyo', async
   const cfg = CORREO.config(db), valores = Object.fromEntries(cfg.campos.filter((c) => c.opciones.length).map((c) => [c.id, c.opciones[0]]));
   const uno = (cantidad, fecha) => CORREO.registrar(db, { id: idA, nombre: 'PRIVASESORA A', etiqueta: 'prueba' }, { cantidad, valores, obs: 'PRIVOBSERVACION' }, new Date(fecha));
   uno(3, '2026-12-10T15:00:00Z'); uno(2, '2026-12-10T16:00:00Z'); uno(4, '2026-11-20T15:00:00Z');
-  assert.deepEqual(await ver('/hay'), { ina: true, ord: true, correo: true });
+  assert.deepEqual(await ver('/hay'), { ina: true, ord: true, correo: true, verGestiones: true });
   const c = await ver('/correo'), dic = await ver('/correo?meses=2026-12');
   assert.deepEqual([c.correos, c.registros, c.asesores, c.mejorDia], [9, 3, 1, { dia: '2026-12-10', correos: 5 }]);
   assert.deepEqual([dic.correos, dic.registros, dic.meses.map((m) => m.mes)], [5, 2, ['2026-12', '2026-11']]);
@@ -160,7 +161,7 @@ test('nada personal: ni en las respuestas del cliente ni en la forma de lo que l
     anotar(r.body);
   }
   assert.deepEqual([...claves].sort(), ['agendas', 'asesores', 'base', 'clave', 'codificacion', 'correo', 'correos', 'dia', 'dias', 'entidad', 'entidades', 'especialidad', 'especialidades', 'festivos', 'gestiones', 'hoy', 'ina', 'mejorDia', 'mes', 'meses',
-    'modulo', 'nombre', 'ord', 'partes', 'pendientes', 'porDia', 'porEntidad', 'porEspecialidad', 'porMes', 'porSemana', 'promedioDia', 'promedioMes', 'promedioSemana', 'registros', 'resumen', 'sede', 'sinAsignar'], 'una clave nueva se revisa antes de llegar al cliente');
+    'modulo', 'nombre', 'ord', 'partes', 'pendientes', 'porDia', 'porEntidad', 'porEspecialidad', 'porMes', 'porSemana', 'promedioDia', 'promedioMes', 'promedioSemana', 'registros', 'resumen', 'sede', 'sinAsignar', 'verGestiones'], 'una clave nueva se revisa antes de llegar al cliente');
   // La consulta de los totales solo nombra esos tres campos del registro.
   const fuente = INA.totales.toString() + require('fs').readFileSync(require.resolve('../orlant-inaord'), 'utf8').match(/function _filas[\s\S]*?\n}\n/)[0];
   assert.deepEqual([...fuente.matchAll(/campo\('([A-Z_]+)'\)/g)].map((m) => m[1]).sort(), ['CODIGO_SEDE', 'ESPNOM', 'NOMBRE_ENTIDAD']);

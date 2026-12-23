@@ -1,15 +1,14 @@
-// orlant-inasistencia-pantalla-22dic.test.js — La pantalla de «Inasistencia» y las tres subpestañas de la ventana de la STA
-// (pedido de Edwin, 22/12/2026). La app publicada corre completa contra las rutas reales (inaord-app-dom.js):
+// orlant-inasistencia-pantalla-22dic.test.js — La pantalla de «Inasistencia» de ORLANT (pedido de Edwin, 22/12/2026). La app publicada
+// corre completa contra las rutas reales (inaord-app-dom.js):
 //  - sale del HTML de Edwin sin sus ejemplos, sin guardar nada en el navegador y con cada botón conectado;
 //  - supervisora: carga el Excel, habilita, asigna, devuelve, pasa, regresa y exporta;
 //  - asesora: codifica con las reglas del HTML; si otra persona se adelanta o falla la red, no se pierde lo escrito;
-//  - la ventana: qué subpestañas ve cada quien, y al salir de la sesión no quedan datos de pacientes en la página.
+//  - la ventana: qué pestañas ve cada quien, y al salir de la sesión no quedan datos de pacientes en la página.
 // Datos INVENTADOS.
 'use strict';
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
-const vm = require('vm');
 const { execFileSync } = require('child_process');
 const bcrypt = require('bcryptjs');
 const { db, tokenFor, request, app: servidor } = require('./helpers');
@@ -217,81 +216,24 @@ test('le quitan el acceso con la pantalla abierta: la siguiente lectura lo dice 
   assert.equal(B.sinAcceso(), 1);
 });
 
-// ── La ventana ──
+// ── La ventana ── (entera, con las cuatro pestañas y cada rol: proactivas-ventana-23dic)
 const { inaordPestanas } = require('../../public/js/orlant-inaord.js');
-test('subpestañas: el supervisor ve las tres; la asesora, la STA y donde esté habilitada (el servidor dice cuáles)', () => {
-  assert.deepEqual(inaordPestanas(null), ['sta']);
-  assert.deepEqual(inaordPestanas({ rol: 'supervisor', modulos: ['ina', 'ord'] }), ['sta', 'ina', 'ord']);
-  assert.deepEqual(inaordPestanas({ rol: 'asesor', modulos: [] }), ['sta'], 'como antes: sin barra');
-  assert.deepEqual(inaordPestanas({ rol: 'asesor', modulos: ['ord', 'ina'] }), ['sta', 'ina', 'ord']);
-  const html = leer('public/index.html'), ventana = html.slice(html.indexOf('id="sta-overlay"'), html.indexOf('id="stv-overlay"'));
-  assert.match(ventana, /<h2 id="sta-title">STA, Inasistencia y Ordenamiento 3P<\/h2>/);
-  assert.deepEqual([...ventana.matchAll(/id="io-tab-(\w+)"[^>]*data-onclick="inaordMostrar\('(\w+)'\)">([^<]+)</g)].map((m) => m.slice(1, 4).join(':')), ['sta:sta:STA', 'ina:ina:Inasistencia', 'ord:ord:Ordenamiento 3P']);
-  assert.ok(['sta-host', 'ina-host', 'ord-host'].every((h) => ventana.includes('id="' + h + '"')));
-  assert.match(html, /<script src="js\/orlant-sta\.js"><\/script>\n<script src="js\/orlant-inaord-app\.js"><\/script>\n<script src="js\/orlant-inaord\.js"><\/script>/);
-  assert.match(leer('public/js/a11y-teclado.js'), /SEL_TABLIST = '[^']*\.io-tabs[^']*';\n\s*var SEL_TAB = '[^']*\.io-tab-btn/);
-  for (const f of ['public/js/dashboards-core.js', 'public/index.html']) assert.match(leer(f), /STA, Inasistencia y Ordenamiento 3P/, f);
+test('pestañas: las que dice el servidor, siempre en el mismo orden; sin respuesta, ninguna', () => {
+  assert.deepEqual(inaordPestanas(null), []);
+  assert.deepEqual(inaordPestanas({ rol: 'supervisor', sta: true, modulos: ['ina', 'ord'], correo: true }), ['sta', 'ina', 'ord', 'correo']);
+  assert.deepEqual(inaordPestanas({ rol: 'asesor', sta: true, modulos: [], correo: false }), ['sta']);
+  assert.deepEqual(inaordPestanas({ rol: 'asesor', sta: true, modulos: ['ord', 'ina'], correo: false }), ['sta', 'ina', 'ord']);
+  assert.deepEqual(inaordPestanas({ rol: 'asesor', sta: false, modulos: [], correo: true }), ['correo']);
+  assert.match(leer('public/index.html'), /<script src="js\/orlant-sta\.js"><\/script>\n<script src="js\/orlant-inaord-app\.js"><\/script>\n<script src="js\/orlant-inaord\.js"><\/script>/);
 });
-
-// La ventana entera (orlant-inaord.js) con un DOM mínimo y apps de mentira.
-function ventana(acceso) {
-  const els = new Map(), hechos = [];
-  const el = (id) => {
-    if (!els.has(id)) {
-      const clases = new Set(['hidden']);
-      els.set(id, { id, innerHTML: '', textContent: '', style: {}, scrollTop: 5, clases, oyentes: 0,
-        classList: { toggle: (c, on) => { if (on) clases.add(c); else clases.delete(c); }, contains: (c) => clases.has(c) },
-        addEventListener() { this.oyentes++; },
-        attachShadow() { this.shadowRoot = { innerHTML: '', querySelector: (s) => (s === 'link' ? el('hoja') : null), getElementById: (i) => el(id + ' ' + i) }; return this.shadowRoot; },
-        cloneNode() { return 'nuevo ' + id; }, replaceWith(x) { hechos.push('anfitrión ' + x); els.delete(id); } });
-    }
-    return els.get(id);
-  };
-  const ctx = { module: { exports: {} }, window: {}, console, encodeURIComponent, esc: (s) => String(s), currentUser: { id: 1, rol: acceso.rol }, _sta: { abierto: true, root: { querySelector: () => null } },
-    document: { title: 'InConexion', getElementById: el, querySelector: (s) => el(s) }, INAORD_MARKUP: '', Acciones: { escuchar() {} }, asegurarXLSX() {}, MutationObserver: class { observe() {} },
-    showToast: (t) => hechos.push('aviso ' + t), apiRequest: async () => { if (acceso.error) throw Object.assign(new Error('x'), { status: acceso.error }); return { rol: acceso.rol, modulos: acceso.modulos }; },
-    inaordCrearApp: (root, api, mod) => { hechos.push('crear ' + mod); ctx.apis[mod] = api; return { iniciar: async () => { hechos.push('iniciar ' + mod); }, activar() {}, alMostrar: async () => { hechos.push('mostrar ' + mod); }, silenciar: () => hechos.push('silenciar ' + mod), apagar: () => hechos.push('apagar ' + mod) }; }, apis: {} };
-  vm.runInNewContext(leer('public/js/orlant-inaord.js'), ctx);
-  return { ctx, hechos, visibles: () => ['sta', 'ina', 'ord'].filter((t) => !el('io-tab-' + t).clases.has('hidden')), barra: () => !el('io-tabs').clases.has('hidden'), a_la_vista: () => ['sta', 'ina', 'ord'].filter((t) => !el(t + '-host').clases.has('hidden')) };
-}
-test('ventana de la supervisora: abre en la STA, monta cada app al entrar y al salir de la sesión no queda nada', async () => {
-  const V = ventana({ rol: 'supervisor', modulos: ['ina', 'ord'] });
-  await V.ctx.inaordAlAbrir();
-  assert.deepEqual([V.barra(), V.visibles(), V.a_la_vista(), V.hechos], [true, ['sta', 'ina', 'ord'], ['sta'], []], 'nada se consulta hasta entrar');
-  await V.ctx.inaordMostrar('ina'); await V.ctx.inaordMostrar('sta'); await V.ctx.inaordMostrar('ina');
-  assert.deepEqual(V.hechos, ['crear ina', 'iniciar ina', 'mostrar ina']);
-  await V.ctx.inaordMostrar('ord');
-  assert.deepEqual([V.a_la_vista(), V.hechos.splice(-2)], [['ord'], ['crear ord', 'iniciar ord']], 'cada subpestaña es otra app, con su propia base');
-  V.ctx.inaordAlCerrar(); assert.deepEqual(V.hechos.splice(-2), ['silenciar ina', 'silenciar ord']);
-  V.ctx.inaordAlSalir();
-  assert.deepEqual(V.hechos.slice(-4), ['apagar ina', 'anfitrión nuevo ina-host', 'apagar ord', 'anfitrión nuevo ord-host']);
-  // Entra otra persona, sin salir por el botón (por ejemplo, con «Ver como»): tampoco ve lo de la anterior.
-  await V.ctx.inaordAlAbrir(); await V.ctx.inaordMostrar('ina'); V.ctx.currentUser = { id: 2, rol: 'ADMIN' }; V.hechos.length = 0;
-  await V.ctx.inaordAlAbrir();
-  assert.deepEqual(V.hechos, ['apagar ina', 'anfitrión nuevo ina-host']);
-  assert.deepEqual(V.a_la_vista(), ['sta']);
-});
-test('ventana de la asesora: sin módulos no cambia nada; con uno, su bandeja se abre sola para los avisos', async () => {
-  let V = ventana({ rol: 'asesor', modulos: [] });
-  await V.ctx.inaordAlAbrir();
-  assert.deepEqual([V.barra(), V.a_la_vista(), V.hechos], [false, ['sta'], []]);
-  V = ventana({ rol: 'asesor', modulos: ['ina'] });
-  await V.ctx.inaordAlAbrir(); await new Promise((r) => setTimeout(r, 5));
-  assert.deepEqual([V.barra(), V.visibles(), V.a_la_vista(), V.hechos], [true, ['sta', 'ina'], ['sta'], ['crear ina', 'iniciar ina']]);
-  await V.ctx.inaordMostrar('ina');
-  V.ctx.apis.ina.sinAcceso(); // le quitaron el acceso
-  assert.deepEqual([V.barra(), V.a_la_vista()], [false, ['sta']]);
-  assert.ok(V.hechos.includes('anfitrión nuevo ina-host') && V.hechos.includes('aviso Ya no tienes acceso a Inasistencia'));
-  V = ventana({ rol: 'x', modulos: [], error: 403 }); // sin acceso (no debería abrir la ventana): solo la STA, sin avisos
-  await V.ctx.inaordAlAbrir(); assert.deepEqual([V.barra(), V.hechos], [false, []]);
-});
-test('la sesión: salir y «Ver como» borran las dos apps, y al cerrar todo se cierra también la ventana de la STA', () => {
+test('la sesión: salir y «Ver como» borran las cuatro pestañas, y al cerrar todo se cierra también su ventana', () => {
   const ses = leer('public/js/session.js'), salir = ses.slice(ses.indexOf('function doLogout'), ses.indexOf('\n}', ses.indexOf('function doLogout')));
   assert.ok(salir.includes('inaordAlSalir()') && salir.indexOf('inaordAlSalir()') < salir.indexOf('authToken=null'));
   const vc = leer('public/js/ver-como.js');
   assert.ok(vc.slice(vc.indexOf('function _verComoLimpiarPantalla')).includes('inaordAlSalir()'));
   assert.equal(require('../../public/js/cerrar-ventanas.js').CERRAR_VENTANAS_FUNCIONES['sta-overlay'], 'closeOrlantSta');
   assert.match(leer('public/js/orlant-sta.js'), /function closeOrlantSta\(\) \{\n {2}_sta\.abierto = false;\n[^\n]*inaordAlCerrar\(\)/);
+  assert.match(leer('public/js/orlant-inaord.js'), /function inaordAlSalir\(\) \{[^}]*staAlSalir\(\);/, 'también la STA');
   assert.ok(INAORD_MARKUP.includes('id="inaCargando" role="status"'));
   // Las tablas nuevas no vacían la caché de los tableros con cada codificación (como las de la STA).
   const { TABLAS_SIN_VERSION_DATOS } = require('../db');

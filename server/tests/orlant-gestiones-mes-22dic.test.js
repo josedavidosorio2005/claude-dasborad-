@@ -214,14 +214,16 @@ test('la misma cifra en todas las pantallas de la STA: tablero nuevo, tablero de
     }
     // «Ver gestiones»: el historial completo de cada caso, y marcadas solo las que suman.
     for (const c of L.onStaCodificacion(S, f).filas) for (const s of c.servicios) {
-      const v = STA.casosDeCodificacion(db, { codificacion: c.nombre, servicio: s.nombre, desde, hasta });
-      assert.deepEqual([v.gestiones, v.lista.flatMap((x) => x.gestiones).filter((g) => g.suma).length], [s.n, s.n], [m, c.nombre, s.nombre].join(' '));
+      for (const vista of ['cliente', 'equipo']) {
+        const v = STA.casosDeCodificacion(db, { codificacion: c.nombre, servicio: s.nombre, desde, hasta }, vista);
+        assert.deepEqual([v.gestiones, v.lista.flatMap((x) => x.gestiones).filter((g) => g.suma).length], [s.n, s.n], [m, c.nombre, s.nombre].join(' '));
+      }
     }
     if (m) { total.gestiones += r.gestiones; total.citas += r.citas; } else assert.deepEqual([r.gestiones, r.citas], [total.gestiones, total.citas], 'todos = la suma de los meses');
   }
   const R = STA.resumen(db);
   assert.deepEqual([R.gestionados + R.gestionesHistorico, R.citas], [total.gestiones, total.citas]);
-  assert.equal(STA.casosDeCodificacion(db, { codificacion: 'Agendado', servicio: S.casos.find((c) => c.ent === 'MISMO MES').serv, entidad: 'MISMO MES' }).lista[0].gestiones.length, 2, 'la que no suma también se ve');
+  assert.equal(STA.casosDeCodificacion(db, { codificacion: 'Agendado', servicio: S.casos.find((c) => c.ent === 'MISMO MES').serv, entidad: 'MISMO MES' }, 'cliente').lista[0].gestiones.length, 2, 'la que no suma también se ve');
 });
 
 test('Inasistencia y 3P: supervisor, asesoras y totales del cliente dan lo mismo; a la asesora no le llegan datos de quien ya no es su paciente', async () => {
@@ -236,6 +238,18 @@ test('Inasistencia y 3P: supervisor, asesoras y totales del cliente dan lo mismo
       const deEllas = [a, b].map((x) => x.app.misGestiones().filter((c) => c._fg.startsWith(m)).length);
       assert.equal(deEllas[0] + deEllas[1], v.resumen.gestiones, 'las dos asesoras ' + m);
       assert.deepEqual(deEllas, [idA, idB].map((id) => l.filter((c) => c._agente === String(id)).length));
+      // «Ver gestiones» y los exámenes de cada cifra (23/12/2026), también para el cliente y en los meses cerrados: el historial completo de cada
+      // registro, y marcadas solo las que suman en ese mes.
+      for (const c of v.codificacion) for (const e of c.especialidades) {
+        const pide = { codificacion: c.nombre, especialidad: e.nombre, desde, hasta }, que = [M.nombre, m, c.nombre, e.nombre].join(' ');
+        for (const vista of ['cliente', 'equipo']) {
+          const r = INA.casosDeCodificacion(db, M.mod, pide, vista), marcadas = r.lista.flatMap((x) => x.gestiones).filter((g) => g.suma);
+          assert.equal(r.paginas, 1);
+          assert.deepEqual([r.gestiones, marcadas.length], [e.gestiones, e.gestiones], que);
+          assert.ok(marcadas.every((g) => g.codificacion === c.nombre && g.fecha.startsWith(m)), que);
+        }
+        assert.equal(INA.examenesDeCodificacion(db, M.mod, pide).gestiones, e.gestiones, que);
+      }
     }
     assert.deepEqual(INA.totales(db, M.mod, {}).meses.map((x) => x.mes), ['2026-12', '2026-11', '2026-10']);
     const h = INA.estadoAsesora(db, M.mod, idA).histCuenta;

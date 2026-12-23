@@ -50,7 +50,15 @@ M('<p class="nota" style="color:var(--muted);font-size:12px;margin:-6px 0 10px">
 // Gráficas, Gestionados y Tipificaciones
 M('<button class="vermas" id="grVerMas" onclick="grVerMas()"><span class="mas">＋</span> Ver más</button>', '<button class="vermas" id="grVerMas" aria-expanded="false" aria-controls="grKpis2" onclick="grVerMas()"><span class="mas" aria-hidden="true">+</span> Ver más</button>');
 M('<button class="vermas" id="btnGsFil" style="margin:0" onclick="toggleGsFiltros()"><span class="mas">＋</span> Buscar, filtrar y exportar</button>',
-  '<button class="vermas corto" id="btnGsFil" aria-expanded="false" aria-controls="gsFiltros" onclick="toggleGsFiltros()"><span class="mas" aria-hidden="true">+</span> Buscar, filtrar y exportar</button>');
+  '<label class="chk">Mes<select class="inp" id="gsMes" aria-label="Mes de gestión" onchange="elegirGsMes()"></select></label>\n        <button class="vermas corto" id="btnGsFil" aria-expanded="false" aria-controls="gsFiltros" onclick="toggleGsFiltros()"><span class="mas" aria-hidden="true">+</span> Filtrar y exportar</button>');
+// Pedido de Edwin (23/12/2026), igual que en la STA: el buscador va solo, encima de la lista, y encuentra el caso en cualquier bandeja.
+M('        <label class="f">Buscar<input class="inp" id="gsQ" placeholder="Documento o paciente" oninput="pintarGestSup()"></label>\n', '');
+M('      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>', `      <div class="card gs-buscar" role="search">
+        <label for="gsQ" id="gsQT">Buscar un caso</label>
+        <div class="fila"><input class="inp buscar" id="gsQ" aria-labelledby="gsQT" placeholder="Documento, paciente o N.º de registro" autocomplete="off" aria-describedby="gsQAyuda" oninput="pintarGestSup()"><button type="button" class="btn sm hidden" id="gsQx" onclick="limpiarBusqueda()">Quitar búsqueda</button></div>
+        <p class="nota" id="gsQAyuda">Lo encuentra en cualquier bandeja (sin asignar, pendientes, por volver a llamar o gestionados) y de cualquier fecha. No cambia lo que se exporta a Excel.</p>
+      </div>
+      <p class="muted" id="gsInfo" role="status" style="margin:0 0 10px"></p>`);
 M('onchange="RG.esp=null;RG.ex=null;actualizarRg()"', 'onchange="cambiarRgTi()"');
 M('<p class="muted" style="margin:-6px 0 12px;font-size:12.5px">Las gestiones que regreses', '<p class="nota">Las gestiones que regreses');
 M('<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación" style="flex:1"', '<input class="inp" id="nuevaTipi" placeholder="Nueva tipificación" aria-label="Nueva tipificación" maxlength="80" style="flex:1"');
@@ -128,7 +136,6 @@ js = js.replace(/(pintarModal\(`<div class="modal-bg"[^\n]*?)<div class="modal"/
 js = js.replace(/(aria-labelledby="modalT"[^\n]*>\n\s*<header><h3)>/g, '$1 id="modalT">');
 js = js.replace(/<button class="x" onclick="cerrarModal\(\)">×<\/button>/g, '<button class="x" aria-label="Cerrar" onclick="cerrarModal()">×</button>');
 js = js.replace(/<a onclick="([^"]*)">(<b>)?([^<]*)(<\/b>)?<\/a>/g, (t, on, b, texto) => `<button type="button" class="enl${b ? ' listo' : ''}" onclick="${on}">${texto}</button>`);
-L('<a style="cursor:pointer;color:var(--sky)" onclick="limpiarGs()">Quitar filtros</a>', '<button type="button" class="enl" onclick="limpiarGs()">Quitar filtros</button>');
 js = todas(js, '<span>▾</span>', '<span aria-hidden="true">▾</span>', 4);
 js = todas(js, 'placeholder="Buscar…"', 'placeholder="Buscar…" aria-label="Buscar en la lista"', 2);
 
@@ -175,6 +182,10 @@ L('id="dest_${a.id}" style="padding:5px 8px">', 'id="dest_${a.id}" aria-label="P
 L("onclick=\"selTodos('${a.id}',this.checked)\" title=\"Seleccionar todos\">", "onclick=\"selTodos('${a.id}',this.checked)\" aria-label=\"Seleccionar todos\">");
 L("onchange=\"selUno('${a.id}','${esc(c._id)}',this.checked)\">", "aria-label=\"Seleccionar ${esc(c.PACIDE)}\" onchange=\"selUno('${a.id}','${esc(c._id)}',this.checked)\">");
 L('title="Marcar todas las visibles" onclick="marcarGsTodos(this.checked)">', 'aria-label="Marcar todas las visibles" onclick="marcarGsTodos(this.checked)">');
+// Pedido de Edwin (23/12/2026), como en la STA: con algo en el buscador se pintan los casos encontrados, y cada fila tiene «Ver gestión».
+L("function pintarGestSup(){ gsIndicador();\n", "function pintarGestSup(){ gsIndicador(); if(pintarBuscados(20)) return;\n");
+L('<th>Codificación</th><th>Agendas</th><th>Agente</th></tr></thead>', '<th>Codificación</th><th>Agendas</th><th>Agente</th><th>Ver gestión</th></tr></thead>');
+L("<td>${esc(nombreAgente(c._agente))}</td></tr>`).join('')}\n  </tbody></table></div>${l.length>max?", "<td>${esc(nombreAgente(c._agente))}</td><td>${botonOjo(c)}</td></tr>`).join('')}\n  </tbody></table></div>${l.length>max?");
 L('<input type="checkbox" class="gsSel" value="${esc(c._id)}"', '<input type="checkbox" class="gsSel" aria-label="Marcar ${esc(c.PACIDE)}" value="${esc(c._id)}"');
 L('<div class="kpis" style="grid-template-columns:repeat(4,1fr);margin:10px 0 14px">', '<div class="kpis k4">');
 L('<div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">', '<div class="kpis k3">');
@@ -212,7 +223,7 @@ L(entre(js, '/* leyenda de la línea de referencia (punteada) */', '/* Columnas 
 L("<div class=\"leyenda\">${items.map(it=>`<div data-tip=", "<div class=\"leyenda\">${items.map(it=>`<${clic&&it.nombre!=='Otros'?'button type=\"button\"':'div'} data-tip=");
 L("<span class=\"muted\">${pct(it.n,total)} %</span></span></div>`).join('')}</div></div>`;", "<span class=\"muted\">${pct(it.n,total)} %</span></span></${clic&&it.nombre!=='Otros'?'button':'div'}>`).join('')}</div></div>`;");
 L("$('grVerMas').innerHTML=abrir?'<span class=\"mas\">－</span> Ver menos':'<span class=\"mas\">＋</span> Ver más';", "$('grVerMas').innerHTML=abrir?'<span class=\"mas\" aria-hidden=\"true\">−</span> Ver menos':'<span class=\"mas\" aria-hidden=\"true\">+</span> Ver más'; $('grVerMas').setAttribute('aria-expanded',String(abrir));");
-L("$('btnGsFil').innerHTML = abrir ? '<span class=\"mas\">－</span> Ocultar filtros' : '<span class=\"mas\">＋</span> Buscar, filtrar y exportar';", "$('btnGsFil').innerHTML = abrir ? '<span class=\"mas\" aria-hidden=\"true\">−</span> Ocultar filtros' : '<span class=\"mas\" aria-hidden=\"true\">+</span> Buscar, filtrar y exportar'; $('btnGsFil').setAttribute('aria-expanded',String(abrir));");
+L("$('btnGsFil').innerHTML = abrir ? '<span class=\"mas\">－</span> Ocultar filtros' : '<span class=\"mas\">＋</span> Buscar, filtrar y exportar';", "$('btnGsFil').innerHTML = abrir ? '<span class=\"mas\" aria-hidden=\"true\">−</span> Ocultar filtros' : '<span class=\"mas\" aria-hidden=\"true\">+</span> Filtrar y exportar'; $('btnGsFil').setAttribute('aria-expanded',String(abrir));");
 L("b.classList.toggle('act',b.dataset.g===g)); pintarGraficas(); }", "{ b.classList.toggle('act',b.dataset.g===g); b.setAttribute('aria-pressed',String(b.dataset.g===g)); }); pintarGraficas(); }");
 M('<button class="act" data-g="d" onclick="grGran(\'d\')">Por día</button><button data-g="m"', '<button class="act" data-g="d" aria-pressed="true" onclick="grGran(\'d\')">Por día</button><button data-g="m" aria-pressed="false"');
 L("<tr class=\"exrow\" style=\"cursor:pointer\" onclick=\"document.getElementById('exd${i}').classList.toggle('hidden')\"><td class=\"nw\">${esc(o.cod)}</td><td>▸ ${esc(o.ex)}</td>",

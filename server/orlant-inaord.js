@@ -22,8 +22,9 @@
 'use strict';
 
 const crypto = require('crypto');
-const { StaError, ahora, normClave, esVolver } = require('./orlant-sta');
+const { StaError, ahora, normClave, esVolver, leerPedidoGestiones } = require('./orlant-sta');
 const GM = require('./orlant-gestiones-mes');
+const VER_GESTIONES = require('./orlant-ver-gestiones');
 
 const CAMPANA = 'ORLANT';
 const MAX_FILAS = 50000;
@@ -137,6 +138,7 @@ function asegurarTablas(db) {
       createdAt TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_inaord_gestiones_doc ON inaord_gestiones (modulo, documento);
+    CREATE INDEX IF NOT EXISTS idx_inaord_gestiones_caso ON inaord_gestiones (casoId, fg);
     CREATE TABLE IF NOT EXISTS inaord_asesoras (
       modulo TEXT NOT NULL,
       userId INTEGER NOT NULL,
@@ -530,7 +532,7 @@ function avisoRellamada(db, mod, userId, id, accion, d) {
 const prevDe = (r) => GM.marcar(json(r.prev), r.estado === 'gestionado' ? r.fg : '');
 // Las que cuentan de un registro: la actual y la última de cada mes anterior, cada una con quien la hizo.
 const gestionesDe = (r) => (r.estado === 'gestionado' ? [{ ...r, ag: r.agenteId }] : []).concat(prevDe(r).filter((p) => p.cuenta))
-  .map((g) => ({ agente: g.ag == null ? '' : String(g.ag), tipi: g.tipi, dia: g.fg.slice(0, 10), agendas: g.citas || 0 }));
+  .map((g) => ({ agente: g.ag == null ? '' : String(g.ag), tipi: g.tipi, fg: g.fg, dia: g.fg.slice(0, 10), agendas: g.citas || 0 }));
 function filaCaso(r, campos) {
   const d = JSON.parse(r.datos), o = {};
   for (const c of campos) if (d[c] !== undefined && d[c] !== '') o[c] = d[c];
@@ -643,12 +645,17 @@ function _filas(db, mod) {
   const registros = db.prepare('SELECT id, estado, agenteId, tipi, fg, citas, prev FROM inaord_casos WHERE modulo = ?').all(mod).map((r) => {
     const tres = L.tres.get(r.id), [entidad, especialidad, sede] = tres, hecho = r.estado === 'gestionado', agente = r.agenteId == null ? '' : String(r.agenteId);
     vivos.set(r.id, tres);
-    for (const g of gestionesDe(r)) gestiones.push({ entidad, especialidad, agente: g.agente, tipi: g.tipi, dia: g.dia, agendas: g.agendas });
+    for (const g of gestionesDe(r)) gestiones.push({ id: r.id, entidad, especialidad, agente: g.agente, tipi: g.tipi, fg: g.fg, dia: g.dia, agendas: g.agendas });
     return { entidad, especialidad, sede, agente, parte: hecho ? 0 : agente ? 1 : 2 };
   });
   L.filas = { registros, gestiones };
   L.tres = vivos; L.rev = rev;
   return L.filas;
+}
+// Las gestiones que suman con esos filtros: de aquí salen las cifras y, de cada cifra, «Ver gestiones» y los exámenes.
+function _suman(db, mod, f) {
+  return _filas(db, mod).gestiones.filter((x) => (!f.entidad || x.entidad === f.entidad) && (!f.especialidad || x.especialidad === f.especialidad) && (!f.asesor || x.agente === f.asesor) &&
+    (!f.desde || x.dia >= f.desde) && (!f.hasta || x.dia <= f.hasta));
 }
 // asesor (23/12/2026): solo lo manda la ruta de quien gestiona; va en las gestiones y en los pendientes, como en «Gráficas».
 function totales(db, mod, filtros, d) {
@@ -666,7 +673,7 @@ function totales(db, mod, filtros, d) {
   const elegido = (x) => (!entidad || x.entidad === entidad) && (!especialidad || x.especialidad === especialidad);
   const suyo = (x) => !asesor || x.agente === asesor;
   const base = registros.filter(elegido);
-  const gestiones = todas.filter((x) => elegido(x) && suyo(x) && (!desde || x.dia >= desde) && (!hasta || x.dia <= hasta));
+  const gestiones = _suman(db, mod, { entidad, especialidad, asesor, desde, hasta });
   const gestionesPor = (clave) => juntar(gestiones, clave, (nombre) => ({ nombre, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones++; o.agendas += x.agendas; })
     .sort(deMayorAMenor((o) => o.gestiones));
   const basePor = (clave) => juntar(base, clave, (nombre) => ({ nombre, partes: [0, 0, 0] }), (o, x) => { o.partes[x.parte]++; })
@@ -692,8 +699,39 @@ function totales(db, mod, filtros, d) {
   };
 }
 
+// ── «Ver gestiones» y los exámenes (en 3P, órdenes) de una codificación en una especialidad (23/12/2026, pedido de Edwin: como en la STA) ──
+// b: { codificacion, especialidad, entidad, asesor, desde, hasta, buscar, pagina }. Las gestiones son las de la cifra que se tocó (_suman).
+function _deLaCifra(db, mod, b) {
+  modulo(mod);
+  asegurarTablas(db);
+  const p = leerPedidoGestiones(b, 'especialidad');
+  return { p, suman: _suman(db, mod, { entidad: p.ent, especialidad: p.grupo, asesor: p.ag, desde: p.desde, hasta: p.hasta }).filter((x) => x.tipi === p.cod) };
+}
+function _porCaso(db, sql, ids) { // sql con «IN (?)»: por tandas, un id por signo
+  const out = [];
+  for (let i = 0; i < ids.length; i += 500) { const l = ids.slice(i, i + 500); out.push(...db.prepare(sql.replace('(?)', '(' + l.map(() => '?').join(',') + ')')).all(...l)); }
+  return out;
+}
+const _examenes = (db, ids) => new Map(_porCaso(db, `SELECT id, COALESCE(NULLIF(TRIM(json_extract(datos, '$.NOMBRE_EXAMEN')), ''), '${SIN_DATO}') examen FROM inaord_casos WHERE id IN (?)`, ids).map((r) => [r.id, r.examen]));
+// Esta base no trae N.º de autorización: el caso se busca en el módulo por su N.º de registro (el id).
+function casosDeCodificacion(db, mod, b, vista) {
+  const { p, suman } = _deLaCifra(db, mod, b), de = new Map(suman.map((x) => [x.id, x]));
+  return VER_GESTIONES.listar(vista, suman.map((x) => ({ caso: x.id, fg: x.fg })), (ids) => {
+    const examen = _examenes(db, ids), ges = new Map(ids.map((id) => [id, []]));
+    for (const g of _porCaso(db, 'SELECT casoId, fg, asesora, tipi, obs FROM inaord_gestiones WHERE casoId IN (?) ORDER BY casoId, fg, id', ids)) ges.get(g.casoId).push(g);
+    return ids.map((id) => ({ numero: String(id), servicio: p.grupo, entidad: de.get(id).entidad, cups: examen.get(id), gestiones: ges.get(id) }));
+  }, p);
+}
+// Lo que en la STA es «Descripción CUPS»: cuántas de esas gestiones hay de cada examen u orden, de mayor a menor. Solo nombres y cantidades.
+function examenesDeCodificacion(db, mod, b) {
+  const { suman } = _deLaCifra(db, mod, b), examen = _examenes(db, [...new Set(suman.map((x) => x.id))]), n = new Map();
+  for (const x of suman) { const k = examen.get(x.id); n.set(k, (n.get(k) || 0) + 1); }
+  return { gestiones: suman.length, lista: [...n].map(([nombre, c]) => ({ nombre, n: c })).sort((a, z) => z.n - a.n || a.nombre.localeCompare(z.nombre, 'es')) };
+}
+
 module.exports = {
   CAMPANA, MODULOS, TABLAS, EPOCA, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
   config, cambiarTipi, esAsesora, asesoras, candidatas, habilitarAsesora, quitarAsesora,
   cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales, gestionesDe,
+  casosDeCodificacion, examenesDeCodificacion,
 };

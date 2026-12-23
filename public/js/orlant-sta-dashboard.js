@@ -6,7 +6,7 @@
 // supervisor de ORLANT y los administrativos. Lee GET /api/orlant/sta/resumen, que solo trae
 // agregados (ningún número de autorización, paciente ni asesor). Toda la base: no depende de «Meses».
 // 22/12/2026 (pedido de Edwin): la pestaña lleva también «Inasistencia» y «Ordenamiento 3P» (solo totales, orlant-totales.js) como
-// subpestañas, cada una cuando tiene datos, y entonces se llama «STA, Inasistencia y Ordenamiento 3P». Lo de la STA no cambia.
+// subpestañas, cada una cuando tiene datos, y entonces se llama «STA y gestiones proactivas» (23/12/2026). Lo de la STA no cambia.
 'use strict';
 
 // ── Lógica pura (se prueba en Node) ──

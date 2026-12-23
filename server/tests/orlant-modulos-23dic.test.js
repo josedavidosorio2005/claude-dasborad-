@@ -1,5 +1,5 @@
-// orlant-modulos-23dic.test.js — los módulos STA, Inasistencia, Ordenamiento 3P y Gestión correo en el menú del ORLANT nuevo (pedido del
-// usuario, 23/12/2026):
+// orlant-modulos-23dic.test.js — los módulos STA, Inasistencia, Ordenamiento 3P y Gestión correo en el ORLANT nuevo (pedido del usuario,
+// 23/12/2026):
 //  - las cifras del tablero son las del módulo con los mismos filtros. Se comparan corriendo las dos pantallas publicadas sobre las
 //    mismas rutas: lo que dicen las tarjetas y los globos del módulo contra lo que recibe y pinta el tablero;
 //  - por asesor, por examen, por médico y las gestiones de correo solo le llegan a quien gestiona (administrador y supervisor de ORLANT):
@@ -252,14 +252,8 @@ test('pantalla de correo: total o por asesor, por campo y las gestiones por pág
   assert.deepEqual([C.$('.on-tot-ges'), C.$('[data-tot-f="ag"]'), C.$('[data-tot-ase]'), C.pedidos.filter((u) => /gestiones|equipo/.test(u)).length], [null, null, null, 0]);
 });
 
-test('el botón «Ir a…» cierra los dos tableros y abre el módulo por su subpestaña', () => {
-  const pasos = [], w = { console, module: undefined, document: { getElementById: () => null, addEventListener() {} }, addEventListener() {} };
-  w.window = w; vm.createContext(w);
-  vm.runInContext(leer('public/js/orlant-inaord.js'), w);
-  w.openOrlantSta = () => { pasos.push('abre'); return Promise.resolve(); };
-  w.openOrlantGestion('ord');
-  assert.deepEqual([pasos, vm.runInContext('_io.tab', w)], [['abre'], 'ord']);
-  assert.match(leer('public/js/orlant-nuevo.js'), /function onIrAlModulo\(k\) \{\n {2}closeOrlantNuevo\(\);\n {2}if \(typeof closeGenericDashboard === 'function'\) closeGenericDashboard\(\);\n {2}return k === 'correo' \? openOrlantCorreo\(\) : openOrlantGestion\(k\);/);
+test('el botón «Ir a…» cierra los dos tableros y abre la ventana en esa misma pestaña', () => { // la ventana: proactivas-ventana-23dic
+  assert.match(leer('public/js/orlant-nuevo.js'), /function onIrAlModulo\(k\) \{\n {2}closeOrlantNuevo\(\);\n {2}if \(typeof closeGenericDashboard === 'function'\) closeGenericDashboard\(\);\n {2}return openOrlantGestion\(k\);/);
 });
 
 test('íconos: todas las páginas piden el mismo archivo con versión, el servidor lo revalida, y las tarjetas del menú tienen el suyo', async () => {
@@ -272,7 +266,7 @@ test('íconos: todas las páginas piden el mismo archivo con versión, el servid
   assert.deepEqual(usos.filter((u) => u[2] && !hay.has(u[2])), [], 'ninguno falta en el archivo');
   // Las tarjetas del menú principal: cada una dice su ícono por el nombre, y todos están en el archivo.
   const deTarjetas = ['dashboards-core.js', 'dashboards-logic.js', 'orlant-tablero.js', 'talento-humano.js'].flatMap((f) => [...leer('public/js/' + f).matchAll(/icon: ?'i-([\w-]+)'/g)].map((m) => m[1]));
-  assert.ok(deTarjetas.length >= 15 && deTarjetas.includes('mail'), 'Gestión correo lleva el de correo');
+  assert.ok(deTarjetas.length >= 15);
   assert.deepEqual(deTarjetas.filter((n) => !hay.has(n)), []);
   const r = await request(app).get('/img/iconos/lucide.svg?v=2');
   if (r.status !== 404) { // Express no sirve archivos desde una carpeta con punto (.claude)

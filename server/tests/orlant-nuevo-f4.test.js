@@ -154,7 +154,7 @@ test('pantalla: sección «Calidad» al final del menú, se pide aparte y escapa
   Object.assign(global, L); // los globales que el navegador ya tiene (orlant-nuevo-logic.js)
   const front = require('../../public/js/orlant-nuevo.js');
   // 11/12 (Edwin): STA va después de Calidad y solo aparece con base STA (orlant-nuevo-sta-11dic).
-  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'servicio', 'outbound', 'ttrafico', 'agendas', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad', 'errores', 'lineasint', 'sta', 'ina', 'ord', 'correo', 'equidad']); // 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'errores' y 'lineasint', solo de Clínica Aurora (23/12); Gestión correo (22/12); Equidad (14/12) al final
+  assert.deepEqual(front.ON_SECCIONES.map((x) => x.key), ['inbound', 'servicio', 'outbound', 'ttrafico', 'agendas', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad', 'errores', 'lineasint', 'proactivas', 'equidad']); // 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'errores' y 'lineasint', solo de Clínica Aurora (23/12); la STA, en «STA y gestiones proactivas» (23/12); Equidad (14/12) al final
   const js = fs.readFileSync(path.join(__dirname, '../../public/js/orlant-nuevo.js'), 'utf8');
   for (const k of ["apiRequest('GET', onFicha().ruta + '/calidad')", 'function onCalidadHtml', 'data-on-accion="cal-detalle"', 'data-on-accion="cal-resumen"', 'data-on-accion="cal-dicc"', 'caDetalleHtml(m,', 'cmpDiccionarioHtml(p)']) {
     assert.ok(js.includes(k), k);

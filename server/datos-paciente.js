@@ -60,8 +60,8 @@ function mensajeDatoPaciente(campo, texto) {
   return campo + ' tiene «' + n + '», que parece un documento o teléfono (datos de pacientes). Escríbelo sin ese número; las fechas sí se pueden escribir.';
 }
 
-// 22/12/2026 («Ver gestiones» de la STA): el texto con los documentos, teléfonos y correos tapados, para quien puede leer la
-// observación pero no debe ver esos datos del paciente. Ante la duda, tapa: 7 cifras o más sin una letra en medio, las separe lo que
+// 22 y 23/12/2026 («Ver gestiones» de ORLANT): el texto con los documentos, teléfonos y correos tapados («•••»), para quien puede leer la
+// observación pero no debe ver esos datos del paciente. `propio`: el N.º de autorización del caso, que se queda. Ante la duda, tapa: 7 cifras o más sin una letra en medio, las separe lo que
 // las separe (espacios, puntos, paréntesis, barras, saltos de línea…), y desde 5 si justo antes dice que es un documento o un
 // teléfono (cédulas viejas). Las fechas, las horas y los códigos CUPS se quedan. Un nombre, o un número en letras, no se reconoce.
 const RE_CORREO = /[^\s@<>()]{1,64}@[^\s@<>()]{1,200}\.[^\s@<>()]{2,}/g; // con topes: un texto largo sin espacios no lo pone lento
@@ -74,11 +74,17 @@ function _fechaSuelta(a, sep, b, c) {
   if (a.length > 2) return false;
   return c.length === 4 ? _esFecha(a, b, c, false) : c.length === 2 && sep !== ' ' && c >= '20' && c <= '39' && _esFecha(a, b, '20' + c, false);
 }
-function taparNumeros(texto) {
-  const t = String(texto || '').replace(RE_CORREO, '[correo oculto]'), x = (m) => 'x'.repeat(m.length);
-  const visto = t.replace(RE_HORA, x).replace(RE_CUPS, x).replace(RE_FECHA_SUELTA, (m, a, sep, b, c) => (_fechaSuelta(a, sep, b, c) ? x(m) : m)); // del mismo largo
+const TAPADO = '•••';
+// Ese número tal cual o con separadores en medio, si es tan largo que se taparía. Con más cifras justo antes no: sería el final de un teléfono.
+function _rePropio(propio) {
+  const n = String(propio || '').trim();
+  return n.replace(/\D/g, '').length < 7 ? null : new RegExp('(?<!\\p{N}[ .-]?)' + [...n].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[ .-]?') + '(?!\\p{N})', 'giu');
+}
+function taparNumeros(texto, propio) {
+  const t = String(texto || '').replace(RE_CORREO, TAPADO), x = (m) => 'x'.repeat(m.length), re = _rePropio(propio);
+  const visto = (re ? t.replace(re, x) : t).replace(RE_HORA, x).replace(RE_CUPS, x).replace(RE_FECHA_SUELTA, (m, a, sep, b, c) => (_fechaSuelta(a, sep, b, c) ? x(m) : m)); // del mismo largo
   let out = '', i = 0;
-  for (const m of visto.matchAll(RE_NUMERO)) { out += t.slice(i, m.index) + '[número oculto]'; i = m.index + m[0].length; }
+  for (const m of visto.matchAll(RE_NUMERO)) { out += t.slice(i, m.index) + TAPADO; i = m.index + m[0].length; }
   return out + t.slice(i);
 }
 
