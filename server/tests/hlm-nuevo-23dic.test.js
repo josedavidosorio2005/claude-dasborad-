@@ -208,6 +208,12 @@ test('lo pendiente de Edwin: el espacio con su aviso, sin ninguna cifra, y volve
     o.seccion = 'outbound'; const s = N.w._onPendiente(); assert.match(s, /Tráfico Outbound: pendiente/); assert.match(s, /llegan sin la sede/); o.seccion = 'inbound'; assert.equal(N.w._onPendiente(), '');
     assert.match(N.w.oaTipHtml ? N.w.onPendienteHtml('wpp', 'WhatsApp de esta sede') : '', /pendiente/);
   }
+  // En Tipificación, con un mes elegido también: el WhatsApp dice que está pendiente, no «sin datos».
+  for (const meses of [[], ['2026-11']]) for (const c of [CAS, 'CLINICA AURORA']) {
+    usar(c); const x = estado('tipif', { op: { LLAMADAS: { meses: MESES }, WHATSAPP: { meses: [] } } }, meses), t = N.w.OA_TIP[1], caja = { innerHTML: '', setAttribute: nada, querySelectorAll: () => [], querySelector: () => null };
+    Object.assign(x.c.WHATSAPP, { url: N.w.oaTipUrl(x, t), datos: { porTipo: { total: 0, filas: [] } } }); N.w._oaTipPintar(x, { isConnected: true, querySelector: () => caja, querySelectorAll: () => [] }, t);
+    assert.equal(/WhatsApp de esta sede: pendiente/.test(caja.innerHTML), c === CAS, c + meses); assert.equal(/Sin datos/i.test(caja.innerHTML), c !== CAS, c + meses);
+  }
   usar('CLINICA AURORA'); assert.equal(N.w.onPendienteHtml('wpp', 'x'), '', 'Aurora no tiene nada pendiente');
 });
 

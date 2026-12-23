@@ -18,7 +18,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 3 | **Aurora, cifras:** los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico (entrada y salida) | Edwin | Contarlos solo como salida. Corrige una cifra que el cliente ya ve |
 | 4 | **Aurora, cifras:** nivel de servicio a 20 s de llamadas. ¿Promedio simple de los días o ponderado por llamadas? | Edwin | Ponderado: un día con pocas llamadas hoy pesa igual que uno lleno |
 | 5 | **Aurora e Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación? | Edwin | Sí, quitarla al leer, sin borrar nada |
-| 6 | **Hospital La María, tablero nuevo:** solo el plan (`plan-hlm-nuevo.md`) | Usuario | Dar el OK a la tabla; son dos PR |
+| 6 | **Hospital La María, tablero nuevo:** construido y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
