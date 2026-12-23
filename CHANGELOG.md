@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.402.0 — 22/12/2026
+## 1.405.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,27 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.404.0 — 23/12/2026
+
+- **Malla de turnos: «Equipo Sistemas».** El equipo de sistemas ya tiene su propia malla, como la del «Equipo Calidad»: grupos, horarios, novedades y copiar a la semana siguiente.
+  La arma la persona encargada, desde su cuenta, y no ve ni cambia ninguna otra malla. Cada persona del equipo ve su turno en «Mi malla». El administrador también la ve.
+- Se marca persona por persona en Administración › Usuarios › Editar: «es del «Equipo Sistemas»» y «administra el «Equipo Sistemas»». El rol SISTEMAS solo, sin marcar, no da nada.
+- Empieza vacía: no se creó ningún turno, y las demás mallas quedan igual.
+
+## 1.403.1 — 22/12/2026
+
+- **ORLANT nuevo, STA, Codificación** (pedido de Edwin): «Ver gestiones» y «Descripción CUPS» van en la misma línea de cada servicio, con su barra, su cantidad y su porcentaje. Antes iban
+  debajo y alargaban la lista. Si falta espacio se acorta la barra, y en una lista angosta dicen «Gestiones» y «CUPS». En el celular siguen debajo, los dos juntos.
+- Ninguna cifra cambia, ni lo que abre cada botón, ni quién lo ve.
+
+## 1.403.0 — 22/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 1, las llamadas):** al estilo del ORLANT nuevo, con el botón «Nuevo» de su tablero. **Solo lo ve el administrador.** El tablero de siempre
+  no cambia para nadie.
+- **Las mismas cifras de hoy:** llamadas recibidas, contestadas y abandonadas, nivel de servicio a 20 segundos, nivel de atención, tasa de abandono, AHT, ASA y ATA, con las mismas metas y los
+  tres colores. Cada tarjeta abre su gráfica, por día o por mes, y debajo está la tabla. Abre en el último mes; «Todos» queda a un clic.
+- Faltan WhatsApp, la salida, Agendas, Inasistencia y las demás pestañas: van por partes, cada una con su revisión.
 
 ## 1.401.2 — 22/12/2026
 

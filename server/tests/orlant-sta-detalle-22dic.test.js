@@ -247,6 +247,28 @@ test('los botones: dos en cada servicio de todas las codificaciones; el cliente 
   assert.ok(!tot.includes('data-on-staver'), 'Inasistencia y 3P: queda para después');
 });
 
+// Pedido de Edwin (22/12/2026): los botones iban debajo de cada servicio y alargaban la lista.
+test('una sola fila por servicio: nombre, barra, cantidad, % y sus botones, en ese orden, igual en la STA y en los totales', async () => {
+  const P = await abrir(T.sup); abrirCod(P, 'No contesta');
+  const lista = P.$$('.on-sta-serv .on-hb')[0], filas = lista.elementos;
+  assert.ok(lista.classList.contains('on-hb--linea') && filas.length > 0);
+  for (const f of filas) {
+    assert.deepEqual(f.elementos.map((x) => x.className), ['on-hb-l', 'on-hb-bar', 'on-hb-n', 'on-hb-p', 'on-hb-acc']);
+    const b = [...f.querySelectorAll('button')], serv = f.querySelector('.on-hb-l span').textContent;
+    // En una lista angosta se ve solo la última palabra; el nombre completo va siempre en title y aria-label.
+    assert.deepEqual(b.map((x) => [x.getAttribute('title'), x.getAttribute('aria-label'), x.querySelector('.on-ver-1').textContent, x.querySelector('.on-ver-2').textContent]),
+      [['Ver gestiones: ' + serv, 'Ver gestiones: ' + serv, 'Ver ', 'gestiones'], ['Descripción CUPS: ' + serv, 'Descripción CUPS: ' + serv, 'Descripción ', 'CUPS']]);
+  }
+  // Los totales de Inasistencia y Ordenamiento 3P usan la misma lista (hoy sin botones); las demás listas de barras siguen como estaban.
+  const tot = P.w.onStaCodCard({ total: 1, filas: [{ nombre: 'X', n: 1, pct: 100, servicios: [{ nombre: 'E', n: 1, pct: 100 }] }] }, { abierta: 'X', attr: 'data-tot-cod', id: 'x-', de: 'especialidad', des: 'especialidades' });
+  assert.ok(tot.includes('<ul class="on-hb on-hb--linea">') && !tot.includes('on-hb-acc'));
+  assert.ok(P.w.svHbars([{ label: 'A', n: 1, c: '#000000' }], 1, { fmtN: String, fmtP: String }).startsWith('<ul class="on-hb"><li'));
+  const css = leer('css/orlant-nuevo.css');
+  assert.match(css, /\.on-hb--linea \.on-hb-row\{grid-column:1 \/ -1;grid-template-columns:subgrid;/, 'las mismas columnas en toda la lista');
+  assert.match(css, /\.on-hb--linea:has\(\.on-hb-acc\)\{grid-template-columns:minmax\(min-content,max-content\) minmax\(60px,1fr\) max-content max-content max-content;\}/, 'si falta ancho, cede la barra');
+  assert.match(css, /\.on-sta-ver:focus-visible\{outline:3px solid var\(--c-focus\);/);
+});
+
 test('«Descripción CUPS»: se abre sin preguntar nada, suma el número del servicio, y al cerrar vuelve el foco', async () => {
   const P = await abrir(T.cli); abrirCod(P, 'No contesta');
   const antes = P.pedidos.length;

@@ -117,7 +117,7 @@ router.post('/malla/copiar', requireActor, wrap((req, res) => {
 // La asesora: su turno de esta semana y de la siguiente (solo lo suyo). 09/12: también la persona de Calidad (rol
 // CALIDAD), con la malla del «Equipo Calidad».
 router.get('/malla/mia', requireActor, wrap((req, res) => {
-  const campana = req.actor.rol === 'CALIDAD' ? M.EQUIPO_CALIDAD : (req.actor.rol === 'ASESOR' ? req.actor.asesorCampana : null);
+  const campana = M.miMalla(req.actor); // 22/12: también el «Equipo Sistemas», por cuenta
   if (!req.actor.id || !campana) return res.json({ semanas: [] });
   const actual = L.mallaLunesDe(fechaLimitesHoyColombia());
   const semanas = [actual, L.mallaSumarSemanas(actual, 1)].map((s) => ({ semana: s, turno: M.turnoDe(db, req.actor.id, campana, s),

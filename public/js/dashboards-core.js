@@ -34,7 +34,7 @@ function renderDashGrid(){
   // Fase STA: el cliente de ORLANT (CLIENTES_DASH) sin Tickets; el servidor también lo niega.
   var pu = (currentUser && currentUser.perms) || {};
   var sinTickets = rolActual==='CLIENTES_DASH' && (pu.campana_ORLANT===true || pu.cliente_ORLANT===true);
-  var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets);
+  var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets, { administra: pu.mallaAdminSistemas===true, equipo: pu.mallaEquipoSistemas===true });
   var tarjetaEntrada = function(t){
     var esTk = t.key==='tickets'; // Fase 364: la tarjeta lleva el contador de tickets nuevos
     return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk?' aria-haspopup="dialog"':'')+' data-onclick="'+t.accion+'()">'+
@@ -144,7 +144,7 @@ function openClientByEl(el){
 // (session.js) porque ensurePerms usa esas listas. Si falla, quedan los
 // valores de constants.js.
 async function loadDashboardClientes(){
-  TABLEROS_DIRECTOS = []; // nunca los de la sesión anterior
+  TABLEROS_DIRECTOS = []; TABLEROS_PILOTO = []; // nunca los de la sesión anterior
   try{
     var r = await apiRequest('GET','/dashboard/clientes');
     if(r && Array.isArray(r.clientes)) BUILT_CLIENT_DASHBOARDS = r.clientes;
@@ -152,6 +152,7 @@ async function loadDashboardClientes(){
     if(r && Array.isArray(r.campanasCalidad)) CAMPANAS_CALIDAD = r.campanasCalidad;
     if(r && Array.isArray(r.registro)) aplicarRegistroClientes(r.registro); // Fase 153 (Paso 2)
     if(r && Array.isArray(r.tableros)) TABLEROS_DIRECTOS = r.tableros;
+    if(r && Array.isArray(r.piloto)) TABLEROS_PILOTO = r.piloto;
   }catch(e){ /* deja la lista por defecto */ }
 }
 document.getElementById('clients-modal-overlay').addEventListener('click',function(e){if(e.target===this)closeClientsModal();});

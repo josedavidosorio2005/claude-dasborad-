@@ -50,5 +50,5 @@ test('cableado: entrada por dashPantallaDeEntrada, «Inicio» en el panel y en e
   const i = leer('index.html');
   assert.match(i, /id="menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard\(\)"/);
   assert.match(i, /id="supervisor-menu-inicio" role="button" tabindex="0" data-onclick="enterUserDashboard\(\)"/);
-  assert.match(leer('js/dashboards-core.js'), /dashTarjetasEntrada\(rolActual, isFullAdmin\(\), puedeCargar, sinTickets\)/); // Fase STA: + sinTickets
+  assert.match(leer('js/dashboards-core.js'), /dashTarjetasEntrada\(rolActual, isFullAdmin\(\), puedeCargar, sinTickets, \{ administra: pu\.mallaAdminSistemas===true, equipo: pu\.mallaEquipoSistemas===true \}\)/); // Fase STA: + sinTickets · 22/12/2026: + «Equipo Sistemas» de la malla
 });

@@ -7,17 +7,16 @@ decidir nada, solo priorizar cuándo invertir el tiempo). Lo ya cerrado
 no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 ítem tiene prioridad, cómo se cierra, y la fecha en que se anotó.
 
-## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre; producción 1.401.2)
+## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre)
 
-**Dos PR abiertos que esperan al usuario, sin mergear:**
-1. **#1293 (v1.402.0), el conteo de gestiones** de la STA, Inasistencia y Ordenamiento 3P con la regla definitiva de Edwin: por cada caso y cada mes cuenta una gestión, la última de ese
-   mes, igual en el mes en curso y en los cerrados (precisión del usuario, 22/12: un caso regresado sigue contando). Cambia cifras que el cliente ya vio: **Edwin debe aprobar la tabla de
-   antes y después** (está en el chat y en el relevo; aquí no va porque el repositorio es público). «Agendados» son citas (decisión del usuario).
-2. **#1294 (v1.403.0), Clínica Aurora al estilo del ORLANT nuevo, parte 1 (las llamadas):** solo para el administrador. Espera la revisión de las capturas.
+~~**Malla del «Equipo Sistemas»**~~ — **hecha (v1.404.0, 23/12).** Falta que la persona encargada (cuenta 45) arme el primer grupo; la malla empieza vacía.
 
-Los dos tocan `CHANGELOG.md`, `PROGRESS.md`, el histórico y la versión: el segundo que se mergee se actualiza antes con `main`. La bitácora de cada uno va en su PR.
+**#1293, el conteo de gestiones (v1.405.0), abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P,
+igual en el mes en curso y en los cerrados: un caso regresado sigue contando. «Agendados» son citas (decisión del usuario). Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la
+tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público). Ya trae `main` y la versión al día (23/12). **Si entra otro PR antes,**
+hay que volver a traer `main` y revisar que su versión siga siendo la mayor.
 
-**Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, todas en producción (histórico, partes 1 a 10). La última es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
+**Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, 1.403.0 (Clínica Aurora, parte 1) y 1.403.1 (botones de Codificación). La 1.403.1 (#1296) se mergeó a las 17:45 (histórico, partes 1 a 13). La 1.401.2 es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.
 
 **Hecho el lunes 21/12:**
@@ -98,7 +97,7 @@ humano (#1292), comprobada en el archivo que se sirve.
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
 6. **STA, Inasistencia y 3P: qué gestiones cuentan.** ~~¿Todas, o solo la última?~~ — **regla definitiva de Edwin (22/12):** por caso y mes calendario, la última de ese mes
-   (v1.402.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
+   (v1.405.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
    - **Suben** los gestionados de los meses cerrados y **baja** su efectividad. El mes en curso no cambia hoy; al cerrarse, entran los casos regresados que nadie volvió a gestionar.
    - **«Agendas» sigue siendo la suma de citas**, no el número de casos agendados (casi siempre es lo mismo; un caso puede traer varias citas). Para Edwin, si la prefiere por casos.
    - **Los retirados** siguen fuera de todos los meses, también de los cerrados: un retiro baja las cifras de meses anteriores, y una carga que los reactive las sube.
@@ -107,7 +106,9 @@ humano (#1292), comprobada en el archivo que se sirve.
 7. **Revisión visual de tableros:** los 11 fallos de Clínica Aurora, corregidos en todos los tableros de siempre (v1.400.0, 22/12). El usuario decide si se sigue con otro
    tablero.
 8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en
-   [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **Sin código: espera el OK del usuario.**
+   [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **El usuario dio el OK a la tabla (22/12), sin agrupar por año.**
+   - **Parte 1, las llamadas (v1.403.0, #1294):** el usuario revisó las capturas y pidió mergearla (22/12). Siguen WhatsApp y salida; Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
+     variación contra el mes anterior, mes parcial y «Actualizar datos»).
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 

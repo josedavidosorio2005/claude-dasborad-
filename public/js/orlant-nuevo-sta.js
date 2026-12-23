@@ -105,17 +105,17 @@ function onStaSerieCard(o) {
 
 // Codificación: la torta y la lista completa. Al tocar una (en la lista o en la torta) se abren sus servicios.
 function _onStaCodHtml() {
-  return onStaCodCard(onStaCodificacion(_on.sta.datos, _on.sta.f), { abierta: _on.sta.cod, attr: 'data-on-stacod', id: 'on-sta-cod-', de: 'servicio', des: 'servicios', pie: _onStaServBotones });
+  return onStaCodCard(onStaCodificacion(_on.sta.datos, _on.sta.f), { abierta: _on.sta.cod, attr: 'data-on-stacod', id: 'on-sta-cod-', de: 'servicio', des: 'servicios', acc: _onStaServBotones });
 }
 // C: lo que da onStaCodificacion. o: { abierta, attr, id: el comienzo de los id, de y des: de qué es el desglose («servicio», «servicios»),
-// pie(nombre): lo que va debajo de cada uno (html) }.
+// acc(nombre): sus botones (html), en la misma línea }.
 function onStaCodCard(C, o) {
   var abierta = o.abierta;
   var cab = '<div class="on-cardh"><h3>Codificación</h3> <small>Toca una codificación para ver sus ' + o.des + '</small></div>';
   if (!C.total) return '<div class="on-card on-agd">' + cab + _onVacio('No hay gestiones con estos filtros.') + '</div>';
   var filas = C.filas.map(function (x, i) {
     var ver = x.nombre === abierta, id = o.id + i;
-    var det = !ver ? '' : svHbars(x.servicios.map(function (s) { return { label: s.nombre, n: s.n, c: onSerie(i), pie: o.pie ? o.pie(s.nombre) : '' }; }), x.n, { fmtN: onFmtN, fmtP: onFmtP });
+    var det = !ver ? '' : svHbars(x.servicios.map(function (s) { return { label: s.nombre, n: s.n, c: onSerie(i), acc: o.acc ? o.acc(s.nombre) : '' }; }), x.n, { fmtN: onFmtN, fmtP: onFmtP, linea: true });
     return '<li><button type="button" class="on-mot-row on-sta-cod" ' + o.attr + '="' + _onEsc(x.nombre) + '" data-on-pi="' + i + '" aria-expanded="' + ver + '" aria-controls="' + id + '"><i style="background:' + onSerie(i) + '"></i><span>' + _onEsc(x.nombre) + '</span>' +
       '<span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span>' + ON_DD_FLECHA + '</button>' +
       '<div class="on-sta-serv" id="' + id + '" role="region" aria-label="' + _onEsc(x.nombre + ', por ' + o.de) + '"' + (ver ? '' : ' hidden') + '>' + (ver ? '<p class="on-sta-serv-t">' + _onEsc(x.nombre) + ' por ' + o.de + ' · ' + onFmtN(x.n) + (x.n === 1 ? ' gestión' : ' gestiones') + '</p>' + det : '') + '</div></li>';
@@ -131,10 +131,13 @@ function onStaCodCard(C, o) {
 // servidor dijo que sí. Las dos llevan los filtros de arriba, y al cerrar no queda nada de ellas en la página.
 // _on.sta.dlg: { que: 'ges' | 'cups', cod, serv, q, pag, irA: hacia qué página, r: lo que respondió, error, turno }.
 var ON_STA_DLG = { ges: 'Ver gestiones', cups: 'Descripción CUPS' }, _onStaEspera = null;
+// En una lista angosta el CSS esconde la primera palabra: «Gestiones» y «CUPS». El nombre completo queda en title y aria-label.
 function _onStaServBotones(serv) {
-  return '<div class="on-sta-vers">' + Object.keys(ON_STA_DLG).filter(function (k) { return k !== 'ges' || _on.sta.verGestiones; }).map(function (k) {
-    return '<button type="button" class="on-sta-ver" data-on-staver="' + k + '" data-on-staserv="' + _onEsc(serv) + '" aria-label="' + _onEsc(ON_STA_DLG[k] + ': ' + serv) + '">' + ON_STA_DLG[k] + '</button>';
-  }).join('') + '</div>';
+  return Object.keys(ON_STA_DLG).filter(function (k) { return k !== 'ges' || _on.sta.verGestiones; }).map(function (k) {
+    var t = ON_STA_DLG[k], i = t.indexOf(' ') + 1, nombre = _onEsc(t + ': ' + serv);
+    return '<button type="button" class="on-sta-ver" data-on-staver="' + k + '" data-on-staserv="' + _onEsc(serv) + '" title="' + nombre + '" aria-label="' + nombre + '">' +
+      '<span class="on-ver-1">' + t.slice(0, i) + '</span><span class="on-ver-2">' + t.slice(i) + '</span></button>';
+  }).join('');
 }
 function _onStaFecha(d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); }
 function _onStaPeriodo(f) {

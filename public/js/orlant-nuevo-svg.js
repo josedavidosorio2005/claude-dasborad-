@@ -161,12 +161,13 @@ function svLeyenda(items) {
 // ct: { ent, ate } (tonos de texto), etq(d, largo), tips: [html], titulo,
 // meta (% del nivel de servicio; sin ella no hay línea ni semáforo) }.
 function svFlujo(o) {
+  var k = o.campo || 'n20'; // lo que va en la franja de arriba: el nivel de servicio o, en Clínica Aurora, el de atención
   var n = o.dias.length, noNS = !o.ns, W = _svAncho, chico = W < SV_CHICO, H = noNS ? 380 : 470, pad = { l: chico ? 56 : 60, r: chico ? (noNS ? 12 : 48) : 60, t: 26, b: 34 };
   if (!n) return '';
   _svZona(pad.l, W - pad.r);
   var bw = (W - pad.l - pad.r) / n, cx = function (i) { return pad.l + bw * i + bw / 2; };
   var lT = pad.t + 18, lH = 120, lB = lT + lH;
-  var nsVals = o.filas.filter(function (x) { return x.i && x.n20 != null; }).map(function (x) { return x.n20; });
+  var nsVals = o.filas.filter(function (x) { return x.i && x[k] != null; }).map(function (x) { return x[k]; });
   var lo = Math.max(0, Math.min(60, Math.floor((Math.min(_svMin(nsVals), o.meta == null ? 100 : o.meta) - 8) / 10) * 10)), hi = 100;
   var yN = function (v) { return lB - lH * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo); };
   var bT = noNS ? pad.t + 34 : lB + 46, bB = H - pad.b, bH = bB - bT;
@@ -180,7 +181,7 @@ function svFlujo(o) {
   if (!noNS) {
     g += '<rect class="on-sv-ns-banda" x="' + pad.l + '" y="' + (lT - 14) + '" width="' + (W - pad.l - pad.r) + '" height="' + (lH + 28) + '" rx="10"/>';
     // El título va encima de la franja: dentro, tapaba el número de los primeros días.
-    g += '<text class="on-sv-ns-t" x="' + (pad.l + 10) + '" y="' + (pad.t - 8) + '" font-size="11.5" font-weight="700" letter-spacing="1">NIVEL DE SERVICIO 20 s</text>';
+    g += '<text class="on-sv-ns-t" x="' + (pad.l + 10) + '" y="' + (pad.t - 8) + '" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.franja && k !== 'n20' ? o.franja.toUpperCase() : 'NIVEL DE SERVICIO 20 s') + '</text>';
     [lo, (lo + hi) / 2, hi].forEach(function (v) {
       var y = yN(v);
       g += '<line class="on-sv-ns-rej" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + _svR(y) + '" y2="' + _svR(y) + '" stroke-dasharray="3 4"/><text class="on-sv-ns-t" x="' + (W - pad.r + 10) + '" y="' + _svR(y + 4) + '" font-size="12">' + Math.round(v) + ' %</text>';
@@ -194,7 +195,7 @@ function svFlujo(o) {
   // Los números de las barras: los dos si caben; si no, el de las entrantes (o recibidos); si tampoco, ninguno (están en el globo).
   // Si los dos quedan tan juntos que se tocan (un mes completo), el de las entrantes sube un renglón.
   var dig = svNumero(maxI).length * fs * 0.6, nums = muchos ? 0 : w + gap >= dig * 0.85 ? 2 : bw >= dig + 2 ? 1 : 0;
-  var cadaNs = Math.max(1, _svCada(0, bw, o.filas.map(function (x) { return svPct(x.n20); }), 12.5));
+  var cadaNs = Math.max(1, _svCada(0, bw, o.filas.map(function (x) { return svPct(x[k]); }), 12.5));
   var bars = '', labels = '', pts = [], xs = [];
   o.filas.forEach(function (x, j) {
     var c = cx(j), x1 = c - grp / 2, x2 = x1 + w + gap;
@@ -205,7 +206,7 @@ function svFlujo(o) {
     if (nums) labels += _svVal(nums === 2 ? x1 + w / 2 : c, yi, svNumero(x.i), fs, 'on-sv-val-sin', o.ct.ent);
     if (nums === 2) labels += _svVal(x2 + w / 2, ya, svNumero(x.a), fs, 'on-sv-val-sin', o.ct.ate);
     if (j % ex.paso === 0) xs.push([c, o.dias[j]]);
-    if (x.i && !noNS && x.n20 != null) pts.push([c, yN(x.n20), x.n20, j]);
+    if (x.i && !noNS && x[k] != null) pts.push([c, yN(x[k]), x[k], j]);
     labels += _svTip(pad.l + bw * j, pad.t, bw, H - pad.t - pad.b, o.tips[j]);
   });
   g += xs.map(function (x) { return '<text class="on-sv-x" x="' + _svR(x[0]) + '" y="' + (H - pad.b + 20) + '" text-anchor="middle" font-size="' + ex.fs + '">' + svEsc(o.etq(x[1], ex.largo)) + '</text>'; }).join('');
@@ -493,12 +494,13 @@ function svTorta(slices, total, unidad, txt, titulo) {
 }
 
 // ── Barras horizontales con número y % (hbars del HTML) ──
-// items: [{ label, sub, pre (html), tag (html), n, c, full, pie (html, debajo de la barra) }], total, o = { fmtN, fmtP }.
+// items: [{ label, sub, pre (html), tag (html), n, c, full, acc (html, sus botones, al final de la línea) }], total,
+// o = { fmtN, fmtP, linea: cada uno en una sola línea, con las mismas columnas }.
 function svHbars(items, total, o) {
   var max = Math.max(_svMax(items.map(function (x) { return x.n; })), 1);
-  return '<ul class="on-hb">' + items.map(function (x) {
+  return '<ul class="on-hb' + (o.linea ? ' on-hb--linea' : '') + '">' + items.map(function (x) {
     return '<li class="on-hb-row" title="' + svEsc(x.full || x.label) + '"><div class="on-hb-l">' + (x.pre || '') + '<span>' + svEsc(x.label) + (x.sub ? '<small class="on-hb-sub">' + svEsc(x.sub) + '</small>' : '') + '</span>' + (x.tag || '') + '</div>' +
-      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div>' + (x.pie ? '<div class="on-hb-pie">' + x.pie + '</div>' : '') + '</li>';
+      '<div class="on-hb-bar" aria-hidden="true"><i style="width:' + Math.max(1.5, x.n / max * 100).toFixed(1) + '%;background:' + x.c + '"></i></div><div class="on-hb-n">' + o.fmtN(x.n) + '</div><div class="on-hb-p">' + o.fmtP(total ? x.n / total * 100 : 0) + '</div>' + (x.acc ? '<div class="on-hb-acc">' + x.acc + '</div>' : '') + '</li>';
   }).join('') + '</ul>';
 }
 // Barras de inasistencia (inaBars del HTML): el % y «inasistencias / programadas».

@@ -898,6 +898,16 @@
       </label>
       <div id="mu-malla-ayuda" class="hint" style="font-size:0.78rem;color:var(--c-text-muted);margin-top:4px">Es de este usuario, no del rol. En la Malla de turnos ve y edita solo el equipo de Calidad: no ve ni cambia los horarios de las campañas ni los festivos.</div>
     </div>
+    <!-- 22/12/2026: «Equipo Sistemas» de la Malla, por cuenta y no por rol; solo para SISTEMAS y ADMIN (users.js, syncMallaSistemas). -->
+    <div class="client-perms-section" id="mu-malla-sis-section" style="display:none">
+      <label class="client-perm-item" style="display:flex">
+        <input type="checkbox" id="mu-malla-sis-equipo" aria-describedby="mu-malla-sis-ayuda"> Malla de turnos: es del «Equipo Sistemas»
+      </label>
+      <label class="client-perm-item" id="mu-malla-sis-admin-fila" style="display:flex">
+        <input type="checkbox" id="mu-malla-sis-admin" aria-describedby="mu-malla-sis-ayuda"> Malla de turnos: administra el «Equipo Sistemas»
+      </label>
+      <div id="mu-malla-sis-ayuda" class="hint" style="font-size:0.78rem;color:var(--c-text-muted);margin-top:4px">Es de este usuario, no del rol. Quien es del equipo ve su turno en «Mi malla». Quien lo administra arma los horarios de ese equipo y de ninguna otra malla.</div>
+    </div>
     <!-- Fase 153 (PR 5): solo rol CALIDAD; todas apagadas por defecto. -->
     <!-- Fase 237: acceso por plantilla de calificacion (users.js, buildPlantillaCheckboxes). -->
     <div class="client-perms-section" id="mu-plantillas-section" style="display:none">

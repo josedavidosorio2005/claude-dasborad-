@@ -345,13 +345,23 @@ button.on-sta-cod:hover,button.on-sta-cod.on-hl,button.on-sta-cod[aria-expanded=
 button.on-sta-cod:focus-visible{outline:3px solid var(--c-focus);outline-offset:-2px;}
 button.on-sta-cod[aria-expanded="true"]{font-weight:700;}
 button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
-.on-sta-serv{margin:4px 0 10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);}
+.on-sta-serv{margin:4px 0 10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);container-type:inline-size;}
 .on-sta-serv-t{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--c-text-2);}
 .on-sta-torta .on-sv-porcion{cursor:pointer;}
 /* «Ver gestiones» y «Descripción CUPS» de cada servicio, y su ventana (22/12/2026) */
-.on-hb-pie{grid-column:1 / -1;}
-.on-sta-vers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
-.on-sta-ver{min-height:30px;padding:3px 12px;border:1px solid var(--c-border-control);border-radius:999px;background:transparent;color:var(--c-text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+/* Pedido de Edwin (22/12/2026): cada servicio en una sola línea (nombre, barra, cantidad, % y sus botones), con las mismas columnas en toda la
+   lista. Si falta ancho se acorta la barra, no el nombre ni las cifras; y en una lista angosta los botones dicen «Gestiones» y «CUPS». En el
+   celular los botones van debajo, los dos juntos. */
+.on-hb-acc{display:flex;gap:6px;}
+.on-sta-ver{position:relative;min-height:26px;padding:2px 8px;border:1px solid var(--c-border-control);border-radius:999px;background:transparent;color:var(--c-text);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;}
+@media (min-width:601px){
+  .on-hb--linea{display:grid;grid-template-columns:minmax(min-content,max-content) minmax(60px,1fr) max-content max-content;gap:2px 8px;}
+  .on-hb--linea:has(.on-hb-acc){grid-template-columns:minmax(min-content,max-content) minmax(60px,1fr) max-content max-content max-content;}
+  .on-hb--linea .on-hb-row{grid-column:1 / -1;grid-template-columns:subgrid;gap:2px 8px;}
+  .on-hb--linea .on-hb-l>span{overflow-wrap:break-word;}
+  @container (max-width:539px){.on-ver-1{display:none;}.on-ver-2{text-transform:capitalize;}}
+}
+@media (min-width:1201px){.on-mot-grid:has(>.on-sta-torta){grid-template-columns:minmax(320px,460px) minmax(530px,1fr);}} /* la torta cede antes que la lista */
 .on-sta-ver:hover{border-color:var(--acento);color:var(--acento-texto);}
 .on-sta-ver:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px;}
 .on-dlg.on-sta-dlg{width:min(1000px,calc(100% - 48px));}
@@ -372,7 +382,14 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-sta-pag{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:16px;font-size:13px;color:var(--c-text);}
 .on-sta-pag .on-btn{min-height:44px;}
 .on-sta-pag .on-btn:disabled{opacity:.5;cursor:default;}
-@media (max-width:1024px){.on-sta-ver{min-height:44px;padding-inline:16px;}.on-sta-vers{gap:8px;}.on-sta-dlg .on-modal-x{width:44px;height:44px;}}
+/* Con el dedo: el botón se ve de 30 px y se toca en 44, sin montarse con el de al lado ni con la fila siguiente. */
+@media (max-width:1024px){.on-sta-ver{min-height:30px;}.on-sta-ver::after{content:"";position:absolute;inset:-8px -3px;}.on-sta-ver:last-child::after{right:0;}.on-hb-row:has(.on-hb-acc){min-height:44px;}.on-sta-dlg .on-modal-x{width:44px;height:44px;}}
+@media (max-width:600px){
+  .on-hb-acc{grid-column:1 / -1;gap:8px;}
+  .on-sta-ver{flex:1 1 0;max-width:calc(50% - 4px);min-height:44px;}
+  .on-sta-ver::after{content:none;}
+  @container (max-width:239px){.on-ver-1{display:none;}.on-ver-2{text-transform:capitalize;}}
+}
 @media (max-width:700px){
   .on-dlg.on-sta-dlg{width:calc(100% - 16px);}
   .on-sta-ges thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
@@ -531,12 +548,26 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpis--basico>*,.on-kpis--basico>:nth-child(-n+3){grid-column:auto;}
   .on-kpis--basico>:first-child{grid-column:1 / -1;}
 }
+/* Clínica Aurora (22/12/2026): nueve tarjetas, las tres cantidades arriba y seis tasas y tiempos debajo. */
+.on-kpis.on-kpis--siempre{grid-template-columns:repeat(6,minmax(0,1fr));}
+.on-kpis--siempre>:nth-child(-n+3){grid-column:span 2;}
+@media (max-width:1100px){.on-kpis--siempre>*{grid-column:span 2;}}
+@media (max-width:700px){
+  .on-kpis.on-kpis--siempre{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .on-kpis--siempre>*,.on-kpis--siempre>:nth-child(-n+3){grid-column:auto;}
+  .on-kpis--siempre>:first-child{grid-column:1 / -1;}
+}
 .on-per-wrap{max-height:520px;overflow:auto;}
 .on-per-tabla{min-width:0;} /* la regla global table{min-width:600px} la cortaba en el celular */
 .on-per-tabla :is(thead,tbody,tfoot) :is(th,td):nth-child(n+2){text-align:right;}
 .on-per-tabla thead th{position:sticky;top:0;z-index:1;white-space:normal;}
 .on-per-tabla tfoot :is(th,td){position:sticky;bottom:0;background:var(--c-surface-subtle);border-top:1px solid var(--c-border-control);border-bottom:0;font-weight:700;}
 @container (max-width:760px){.on-per-tabla :is(th,td){padding-inline:8px;}}
+/* Las nueve columnas de Clínica Aurora caben en la tableta sin correr la tabla de lado. */
+@container (min-width:641px) and (max-width:900px){
+  .on-per-tabla.on-per-tabla--9 :is(th,td){padding-inline:5px;}
+  .on-per-tabla.on-per-tabla--9 thead th{font-size:11.5px;letter-spacing:0;text-transform:none;}
+}
 @container (max-width:640px){
   .on-per-tabla thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .on-per-tabla,.on-per-tabla :is(tbody,tfoot){display:block;}

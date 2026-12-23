@@ -55,6 +55,8 @@ var BUILT_CLIENT_DASHBOARDS = ['ORLANT', 'MOBILIZE'];
 // 21/12/2026: tableros que esta persona abre directo desde la tarjeta de la campaña (Infondo y Clínica Bivett,
 // orlant-nuevo.js). Lo dice el servidor en GET /dashboard/clientes (`tableros`).
 var TABLEROS_DIRECTOS = [];
+// 22/12/2026: campañas con el tablero nuevo en piloto (Clínica Aurora) que esta persona puede abrir con «Nuevo» (`piloto` de esa respuesta).
+var TABLEROS_PILOTO = [];
 
 var ADMIN_ACTIONS = [
   {key:'crearUsuarios',    label:'Crear usuarios'},

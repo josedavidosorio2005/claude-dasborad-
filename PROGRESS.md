@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.402.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.405.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -23,14 +23,17 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
   llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
-- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.402.0, 22/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.405.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
   mes en curso y en los cerrados. Un caso regresado sigue contando con ella (en las bandejas sale disponible) hasta que otra del mismo mes la reemplace. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
   cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
   También en las vacaciones de Talento humano (v1.401.2), que tiene su propio calendario: `scripts/gestion-humana/th-festivo-chiquinquira.js`, y una prueba que compara los dos.
-- **Piloto de Clínica Aurora al estilo del ORLANT nuevo (22/12), sin código:** la tabla de cada pestaña e indicador y dónde queda está en
-  [`docs/plan-aurora-nuevo.md`](docs/plan-aurora-nuevo.md). Espera el OK del usuario; no se sigue con otro tablero.
+- **Piloto de Clínica Aurora al estilo del ORLANT nuevo (v1.403.0, 22/12; OK del usuario a la tabla):** la parte 1, las llamadas. Plan y partes en
+  [`docs/plan-aurora-nuevo.md`](docs/plan-aurora-nuevo.md). Es el mismo motor con una ficha más (`ON_CAMPANAS` y `server/tablero-campanas.js`, ruta `/api/aurora/nuevo`):
+  - `soloAdmin`: solo el administrador completo; a los demás, 403. El botón «Nuevo» sale según `piloto` de `GET /dashboard/clientes`. La tarjeta abre el tablero de siempre, que no cambia.
+  - `comoSiempre`: usa las fórmulas de `trafico-logic.js` y las metas de «Umbrales», con sus tres colores. No usa las de ORLANT.
+  - `aurora-nuevo-llamadas-22dic.test.js` compara los dos tableros, cifra por cifra.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -114,6 +117,9 @@ narrativo de cada fase, fase por fase, vive en
   lista cerrada (`EXTRAS_PARA_CLIENTE`, `server/privacidad-cliente.js`); antes le llegaba «Tipificación sistema».
   `calidad-observaciones-documento-16dic.test.js` recorre todas las rutas GET como cliente. `datos-paciente.js` queda para
   SURA y el «Plan de acción» de Errores.
+- **Malla de turnos, «Equipo Sistemas» (v1.404.0, 23/12; pedido del usuario):** va por cuenta, no por el rol. `mallaEquipoSistemas` (es del equipo: ve su turno en «Mi malla», `M.miMalla`)
+  y `mallaAdminSistemas` (arma esa malla y ninguna otra), con sus casillas en «Editar usuario». La migración `malla22dic_equipo_sistemas_v1` marca las cuentas 43 y 44 (equipo) y 45
+  (administra). Prueba: `malla-equipo-sistemas-22dic.test.js`.
 - **Malla de turnos, una cuenta limitada a «Equipo Calidad» (v1.365.0, 16/12; pedido del usuario):** permiso
   `mallaSoloCalidad` de la cuenta, no del rol (casilla en «Editar usuario», solo para ADMIN). Solo quita acceso: ninguna
   campaña, ni festivos ni tipos de excepción. La migración `malla16dic_solo_calidad_cuenta_v1` se la pone a la cuenta id 40.
@@ -1471,4 +1477,7 @@ mismo orden):
 - STA, Inasistencia y 3P: gráficas por día hábil, tope de 100 %, «Ver gestiones» y «Descripción CUPS» (v1.401.0, 2026-12-22).
 - Malla: el festivo de la Virgen de Chiquinquirá, 13/07/2026 y 12/07/2027 (v1.401.1, 2026-12-22).
 - Talento humano: ese mismo festivo en las vacaciones (v1.401.2, 2026-12-22).
-- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.402.0, 2026-12-22).
+- Clínica Aurora: las llamadas al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.403.0, 2026-12-22).
+- ORLANT nuevo › STA: los botones de cada servicio, en su misma línea (v1.403.1, 2026-12-22).
+- Malla de turnos: «Equipo Sistemas», por cuenta y no por rol (v1.404.0, 2026-12-23).
+- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.405.0, 2026-12-23).
