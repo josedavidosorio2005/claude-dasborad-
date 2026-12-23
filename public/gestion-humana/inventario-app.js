@@ -1005,8 +1005,8 @@ function goC(mode,tipo){CUI[mode].tipo=tipo||'';go(mode)}
     t.textContent=el.dataset.tip;t.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-10),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-10:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'})})();
 
 function panelTypes(){return [['','Todos'],...EQK.map(k=>[k,S[k].label]),...COMPS.map(k=>[k,S[k].short||S[k].label]),['admin','Administrables']]}
-const CATS=[['uso','En uso',CC.green,'asignados'],['libre','Libres',CC.sky,'libres'],['rep','En reparación',CC.orange,'reparacion'],['malo','Malos',CC.red,'malos'],['baja','Dados de baja',CC.gray,'']];
-function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En reparación'?'rep':e==='Malo'?'malo':e==='Dado de baja'?'baja':'libre'}
+const CATS_=[['uso','En uso',CC.green,'asignados'],['libre','Libres',CC.sky,'libres'],['rep','En reparación',CC.orange,'reparacion'],['malo','Malos',CC.red,'malos'],['baja','Dados de baja',CC.gray,'']];
+function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En reparación'?'rep':e==='Malo'?'malo':e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}
 const marcaOf=(sk,r)=>{const f=S[sk].fields.find(x=>/^marca/.test(x.k));return f?r[f.k]:''};
 /* todos los elementos del inventario (equipos + componentes libres e instalados) */
 function panelPool(t){const out=[];if(!t||t==='admin')DB.admin.forEach(x=>out.push({t:'admin',cat:admCat(x),sede:x.sede||'',op:'',marca:x.marca||'',r:x,eq:0}));if(t==='admin')return out;
@@ -1022,10 +1022,10 @@ function vPanel(){
   const m=DB.torre,p=DB.portatil,cnt=(a,f)=>a.filter(f).length,all=[...m,...p],t=PFILT.t,tl=(panelTypes().find(x=>x[0]===t)||['','Todos'])[1];
   const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
     ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
-  const P=panelPool(t),sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
+  const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
   const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';
   // 1. estado
-  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
+  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
   // 2. rendimiento (solo equipos con RAM)
   const RP=P.filter(x=>x.eq&&(x.t==='torre'||x.t==='portatil'));
   const rend=REND_K.map(kk=>({label:`${REND[kk][0]} (${REND[kk][1]})`,value:RP.filter(x=>rendOf(x.r)===kk).length,color:REND[kk][2],act:A('goF',t==='portatil'?'portatil':'torre','rend',kk)}));

@@ -185,6 +185,11 @@ function selOpts(list,cur,all,none){`],
   ["marca:r.marcat||r.marcap||r.marca||'',r,eq:1}", "marca:marcaOf(sk,r)||'',r,eq:1}"],
   // La tarjeta «Portátiles» solo contaba como alquilados los de Alcom, y no los de otro proveedor.
   ["${cnt(p,r=>r.propiedad==='Alcom')} alquilados", '${cnt(p,r=>esRenta(r.propiedad))} alquilados'],
+  // La dona y las barras contaban como «Libres» los estados propios de Ajustes (p. ej. «En préstamo»), que no están en Libres. Van aparte, solo si hay.
+  ["const CATS=[['uso'", "const CATS_=[['uso'"],
+  ["e==='Dado de baja'?'baja':'libre'}", "e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}"],
+  ['const P=panelPool(t),sub=', "const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub="],
+  ["mode?A('goC',mode,t):A('goF',", "mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',"],
 ];
 const REVISION_GH = [
 ];

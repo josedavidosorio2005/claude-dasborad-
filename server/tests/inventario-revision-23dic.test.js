@@ -105,6 +105,19 @@ test('la tarjeta «Portátiles» cuenta como alquilados los de cualquier proveed
   assert.deepEqual(tarjetas(a.el('#view').innerHTML)['Portátiles'], ['4', '2 propios · 2 alquilados'], 'sin propietario escrito, la app pone InConexion');
 });
 
+// La dona de estado: { nombre: número }.
+const dona = (h) => Object.fromEntries(h.split('¿En qué estado están')[1].split('class="card chartcard"')[0].split('class="drow"').slice(1).map((r) => [texto('<x' + r.split('class="dl1"')[1].split('</span>')[0]), texto('<x' + r.split('<b')[1].split('</b>')[0])]));
+
+test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», que es lo que se puede entregar', () => {
+  const torre = [['t1', 'Libre'], ['t2', ''], ['t3', 'En préstamo'], ['t4', 'Malo'], ['t5', 'Dado de baja'], ['t6', 'Asignado']].map(([id, estado], i) => ({ id, codigo: '2000' + i, estado, sede: 'Jerico' }));
+  const a = abrir({ torre }), h = a.el('#view').innerHTML;
+  assert.deepEqual(dona(h), { 'En uso': '1', Libres: '2', 'En reparación': '0', Malos: '1', 'Dados de baja': '1', 'Otro estado': '1' });
+  a.run("go('libres')"); assert.equal(a.filas('#cw').length, 2, 'lo mismo que la lista de Libres');
+  assert.match(h, /Otro estado: 1/, 'también en las barras, para que sumen el total');
+  // Sin estados propios, el Panel queda como estaba.
+  assert.deepEqual(Object.keys(dona(abrir({ torre: torre.filter((r) => r.id !== 't3') }).el('#view').innerHTML)), ['En uso', 'Libres', 'En reparación', 'Malos', 'Dados de baja']);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
