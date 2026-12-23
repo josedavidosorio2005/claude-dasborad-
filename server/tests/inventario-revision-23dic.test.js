@@ -228,6 +228,14 @@ test('Actas: el buscador encuentra lo que se ve en el renglón y el serial de lo
   assert.deepEqual([busca('puesto'), busca('zzinterno'), busca('').length], [['ACT-2026-0002'], [], 2]);
 });
 
+test('Panel: el título de la gráfica de un tipo propio dice «las sillas» y «los celulares»', () => {
+  const tipo = (key, label, one) => ({ key, label, one, gen: 'm', desc: '', icon: 'otro', asig: true, rango: 'mobiliario', fields: [] });
+  const a = abrir({ tipos: [tipo('t1', 'Sillas', 'silla'), tipo('t2', 'Celulares', 'celular'), tipo('t3', 'Memorias USB', 'memoria USB')] });
+  for (const [t, dice] of [['t1', 'las sillas'], ['t2', 'los celulares'], ['t3', 'las memorias usb'], ['diadema', 'las diademas'], ['torre', 'las torres'], ['portatil', 'los portátiles']]) {
+    a.run(`setPT('${t}')`); assert.ok(texto(a.el('#view').innerHTML).includes(`¿En qué estado están ${dice}?`), dice);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

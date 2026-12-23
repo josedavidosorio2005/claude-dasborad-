@@ -1368,7 +1368,7 @@ $('#filePdf').onchange=e=>{const f=e.target.files[0];e.target.value='';onPdf(f)}
 /* ========= Cambiar / quitar / agregar un componente puntual ========= */
 const COMP_COLOR={torre:'#3CA0DC',portatil:'#e07bd0',equipo:'#3CA0DC',monitor:'#2fc4b2',teclado:'#7b6cf2',mouse:'#e8c547',diadema:'#64B450'};
 const libresOk=tag=>DB[tag].filter(compLibre);
-const fem=tag=>/^Nueva/.test(S[tag].nuevo||'');
+const fem=tag=>/^Nueva/.test(S[tag].nuevo||'')||(!!S[tag].custom&&/a$/.test(norm(S[tag].one).split(' ')[0]));
 function compDesc(tag,c){return CF(tag).filter(f=>f.k!==S[tag].key).map(f=>c[f.k]).filter(realV).join(' ')}
 function openComp(sk,eqId,tag,mode,back){const r=find(sk,eqId),a=r.agenteId?findAg(r.agenteId):null,lib=libresOk(tag),lbl=S[tag].one,la=fem(tag)?'la':'el',cur=itemsEq(sk,r).find(i=>i.comp===tag);
   const T={cambio:`Cambiar ${lbl} · equipo ${r.codigo}`,quitar:`Quitar ${lbl} · equipo ${r.codigo}`,agregar:`Agregar ${lbl} · equipo ${r.codigo}`}[mode];
