@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.417.0 — 23/12/2026
+
+- **Clínica Aurora, Total tráfico** (respuesta de Edwin): Confirmaciones y Recordaciones cuentan **solo como salida**. Antes el mismo chat sumaba dos veces, como WhatsApp de entrada y como WhatsApp de
+  salida. Por eso bajan el WhatsApp de entrada y los totales de todos los meses. Una nota debajo de la gráfica lo explica.
+- **«Tráfico de WhatsApp» no cambia:** sigue mostrando sus tres colas, con su detalle y su nivel de servicio.
+- **La codificación «PRUEBA»** ya no cuenta en la Tipificación de Aurora ni en lo que sale de ella: la salida y Total tráfico. No se borró ningún dato.
+- Es igual en el tablero de siempre y en el nuevo. Los otros clientes no cambian.
+
 ## 1.416.0 — 23/12/2026
 
 - **Inventario Sistemas, el código depende de «Propietario / proveedor»** (pedido de Jhojan):

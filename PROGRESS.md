@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.416.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.417.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -57,6 +57,9 @@ narrativo de cada fase, fase por fase, vive en
   - **Parte 4b (v1.409.0, 23/12): Errores, Gestión líneas internas y lo común.** `errores` y `lineasint` están en `public/js/orlant-nuevo-aurora-gestion.js`; las ventanas de Errores son las de
     `errores.js`. Lo común (variación, mes parcial, «Ver datos», «Exportar», «Actualizar datos» y el botón al mes con datos) está en `public/js/orlant-nuevo-comun.js`, solo para las fichas
     `comoSiempre`. Una sección nueva suma su hoja a `OC_HOJAS` y su base a `OC_MODULOS`. Prueba: `aurora-nuevo-parte4b-23dic.test.js`.
+- **Clínica Aurora, qué cuenta (v1.417.0, 23/12; respuestas de Edwin):** en `SALIDA_POR_CLIENTE` (`server/tipificaciones.js`) y solo para Aurora. `colasDeSalida`: Confirmaciones y Recordaciones cuentan solo
+  como salida; Total tráfico no las suma como entrada, y «Tráfico de WhatsApp» conserva sus tres colas. `sinCodificaciones`: «PRUEBA» no cuenta en la Tipificación, la salida ni Total tráfico. Son filtros al
+  leer, sin borrar nada, y valen en los dos tableros. El nivel de servicio queda como estaba. Prueba: `aurora-respuestas-edwin-23dic.test.js`.
 - **Piloto de Hospital La María al estilo del ORLANT nuevo (v1.411.0, 23/12; OK del usuario al plan):** una ficha por sede en el mismo motor (`/hlm-castilla/nuevo` y `/hlm-sede33/nuevo`; el padre no
   lleva). Solo el administrador; el tablero de siempre no cambia. Plan: [`docs/plan-hlm-nuevo.md`](docs/plan-hlm-nuevo.md).
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
@@ -1535,3 +1538,4 @@ mismo orden):
 - ORLANT nuevo: «Ver gestiones» con el N.º de autorización, también para el cliente (cinco datos y un interruptor), y en Inasistencia y 3P (v1.414.0, 2026-12-23).
 - STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.415.0, 2026-12-23).
 - Inventario Sistemas: el código depende del propietario (el alquilado lleva el del proveedor) y varios elementos a una persona en una sola acta (v1.416.0, 2026-12-23).
+- Clínica Aurora: Confirmaciones y Recordaciones cuentan solo como salida, y «PRUEBA» sale de la Tipificación, en los dos tableros (v1.417.0, 2026-12-23).
