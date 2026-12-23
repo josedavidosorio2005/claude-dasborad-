@@ -163,6 +163,7 @@ function oaCrear(tipo) {
       cuerpo.innerHTML = T.cuerpo(s);
       if (T.despues) T.despues(s, el);
     }
+    ocPonerVerDatos(el);
   }
   function volverA(sel) { pintar(); (parte(sel) || parte('.on-tot-cuerpo')).focus(); }
   function hecho(r) { if (typeof r === 'string') volverA(r); return !!r; }
@@ -172,6 +173,7 @@ function oaCrear(tipo) {
     if (d.oaAccion === 'mas') { s.mas = !s.mas; volverA('[data-oa-accion="mas"]'); }
     else if (d.oaAccion === 'limpiar') { s.f = _oaFiltro(); if (T.limpiar) T.limpiar(s); pintar(); }
     else if (d.oaAccion === 'reintentar') pedir();
+    else if (d.ocMes) { s.f.meses = [d.ocMes]; volverA('.on-dd>summary'); }
     else if (b && T.clic) hecho(T.clic(s, d, el));
   });
   el.addEventListener('change', function (ev) {
@@ -189,6 +191,8 @@ function oaCrear(tipo) {
   });
   return { el: el, estado: s, mostrar: function () { if (s.filas || s.error) pintar(); else pedir(); } };
 }
+// Después de cargar datos: se vuelven a pedir, con los mismos filtros.
+function oaRenovar(s) { s.filas = null; s.error = null; if (s.c) Object.keys(s.c).forEach(function (k) { s.c[k].url = ''; }); }
 // El componente va a su sitio después de cada pintada del tablero.
 function oaHuecoHtml() { return '<div id="on-oa"></div>'; }
 function oaEnganchar(tipo) {

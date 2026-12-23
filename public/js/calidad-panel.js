@@ -186,7 +186,11 @@ function _cmpRender(p, i) {
 function _cmpHojasExport(camp) {
   var c = _cmpCtx[camp], vista = c && c.vista;
   if (!vista || !vista.v.total) return [{ titulo: 'Calidad', tipo: 'aviso', filas: [], mensaje: 'Sin monitoreos de Calidad para el filtro actual.' }];
-  var v = vista.v, k = v.kpis, ve = c.ve, st = _cmpFiltro[camp];
+  return cmpHojasDe(vista, c, _cmpFiltro[camp]);
+}
+// Las hojas de una vista con monitoreos (también las usa el tablero nuevo de Clínica Aurora, orlant-nuevo-comun.js).
+function cmpHojasDe(vista, c, st) {
+  var v = vista.v, k = v.kpis, ve = c.ve;
   var r1 = function (n) { return n === null || n === undefined || isNaN(n) ? '' : Math.round(n * 10) / 10; };
   var hojas = [], hoja = function (titulo, filas) { if (filas.length) hojas.push({ titulo: titulo, tipo: 'tabla', filas: filas }); };
   var resumen = { 'Meses': ceMesFiltroDesc(st.meses) };

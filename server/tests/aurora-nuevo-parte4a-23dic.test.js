@@ -14,7 +14,7 @@ const AUR = 'CLINICA AURORA', Q = '?campana=' + encodeURIComponent(AUR);
 const leer = (...f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', ...f), 'utf8').replace(/\r\n/g, '\n');
 const COMUN = ['mes-nombre-logic.js', 'fecha-limites-logic.js', 'texto-formato-logic.js', 'duplicados-exactos-logic.js', 'trafico-logic.js', 'mes-global-logic.js', 'graficas-lineas-logic.js', 'agendas-usuaria-logic.js', 'aurora-bases-logic.js',
   'lineas-internas-logic.js', 'tipificacion-logic.js', 'total-trafico.js', 'calidad-nombre-clave.js', 'calidad-analisis-logic.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js'].filter((f) => fs.existsSync(path.join(__dirname, '..', '..', 'public', 'js', f)));
-const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js', 'orlant-nuevo.js'];
+const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js', 'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo.js'];
 const plano = (x) => JSON.parse(JSON.stringify(x)), nada = () => {}, noche = '2026-12-23T00:00:00.000Z';
 let admin, monitoreos, plantillas, calNuevo;
 const pedir = (u, token = admin) => request(app).get('/api' + u).set({ Authorization: 'Bearer ' + token });
@@ -160,7 +160,7 @@ test('Tipificación: cada mes, cada canal y cada filtro dan los mismos totales, 
 
 test('Tipificación: cambiar un filtro pide solo ese canal, una respuesta atrasada no pisa a la nueva y un fallo se puede reintentar', async () => {
   const op = { LLAMADAS: { meses: ['2026-10', '2026-11'], agentes: ['A', 'B'], skills: [] }, WHATSAPP: { meses: ['2026-11'], agentes: [], skills: [] } }, s = estado('tipif', { op }, []), T = N.w.OA_TIPOS.tipif;
-  const cajas = {}, el = { isConnected: true, querySelector: (q) => { const c = /data-oa-canal="(\w+)"/.exec(q)[1]; return cajas[c] || (cajas[c] = { innerHTML: '', setAttribute(k, v) { this[k] = v; } }); } };
+  const cajas = {}, el = { isConnected: true, querySelector: (q) => { const c = /data-oa-canal="(\w+)"/.exec(q)[1]; return cajas[c] || (cajas[c] = { innerHTML: '', querySelectorAll: () => [], setAttribute(k, v) { this[k] = v; } }); } };
   const pedidos = [], api = N.w.apiRequest, espera = () => new Promise((r) => setImmediate(r)); N.w.apiRequest = (m, u) => new Promise((ok, mal) => pedidos.push({ u, ok, mal }));
   const resp = (n) => ({ porTipo: { total: n, todas: [{ tipificacion: 'UNO', cantidad: n }] }, resumenSalida: { totalLlamadas: n } });
   try {
@@ -218,7 +218,7 @@ test('Calidad: la observación se lee en el diálogo del tablero, sin interpreta
 test('el menú de Clínica Aurora trae las secciones en el orden de su tablero; ORLANT, Infondo y Bivett no cambian', () => {
   const de = (c) => { N.w.onUsarCampana(c); return plano(N.w.onSeccionesVisibles(true, true, { ina: true, ord: true, correo: true }).map((x) => x.key)); };
   N.w.isFullAdmin = () => true;
-  assert.deepEqual(de(AUR).slice(0, 7), ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas']);
+  assert.deepEqual(de(AUR).slice(0, 10), ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad', 'errores', 'lineasint']);
   const suyas = Object.keys(N.w.ON_PROPIAS); assert.deepEqual(suyas.slice().sort(), Object.keys(N.w.OA_TIPOS).sort(), 'cada sección propia tiene su componente');
   for (const c of ['ORLANT', 'INFONDO', 'CLINICA BIVETT']) assert.ok(!de(c).some((k) => suyas.includes(k)), c);
   N.w.onUsarCampana(AUR);

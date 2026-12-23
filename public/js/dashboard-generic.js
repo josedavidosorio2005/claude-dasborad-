@@ -2753,7 +2753,11 @@ async function _gdExportarTotalTrafico(p, i){
   try{ filas = await apiRequest('GET', '/calidad/total-trafico/mensual?campana='+encodeURIComponent(p.campana)) || []; }catch(e){ return [_gdAvisoErrorExport(titulo)]; }
   var filasM = (typeof gdAplicarFiltroMeses === 'function' ? gdAplicarFiltroMeses(filas, function(f){ return f.mes; }) : filas);
   if(!filasM.length) return [{ titulo: titulo, tipo: 'aviso', filas: [], mensaje: 'Sin tráfico para los meses elegidos.' }];
-  var conCitas = typeof totalTraficoMuestraCitas === 'function' && totalTraficoMuestraCitas(p.campana); // Fase B1
+  return [{ titulo: titulo, tipo: 'tabla', filas: gdFilasTotalTrafico(p.campana, filasM) }];
+}
+// Las filas de Total tráfico para exportar, con su total (también las usa el tablero nuevo de Clínica Aurora, orlant-nuevo-comun.js).
+function gdFilasTotalTrafico(campana, filasM){
+  var conCitas = typeof totalTraficoMuestraCitas === 'function' && totalTraficoMuestraCitas(campana); // Fase B1
   var pct = function(v){ return v === null || v === undefined ? '—' : gdFmtValor(v*100, '%'); };
   var fila = function(mes, f, nivel){
     var o = { Mes: mes, 'Llamadas de entrada': f.llamadasEntrada, 'Llamadas contestadas': f.llamadasContestadas, 'WhatsApp de entrada': f.whatsappEntrada,
@@ -2771,7 +2775,7 @@ async function _gdExportarTotalTrafico(p, i){
   var sumaTt = totalTraficoSumaFilas(filasM);
   tot.citasAsignadas = sumaTt.citasAsignadas; tot.efectividadAgendamiento = sumaTt.efectividadAgendamiento;
   out.push(fila('TOTAL ('+citasAtendidasRangoLbl(filasM)+')', tot, sumaTt.nivelAtencion));
-  return [{ titulo: titulo, tipo: 'tabla', filas: out }];
+  return out;
 }
 
 async function _gdExportarEfectividadCitas(p, i){

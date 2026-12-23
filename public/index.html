@@ -1115,6 +1115,9 @@
         <div class="gd-header-acciones on-acciones">
           <!-- 21/12/2026: solo en los tableros que se abren directo desde la tarjeta (Infondo, Clínica Bivett) y solo el administrador completo; el servidor lo exige igual. -->
           <button class="aurora-close hidden" id="on-wolkvox-btn" type="button" aria-haspopup="dialog" aria-label="Probar conexión con Wolkvox" title="Probar conexión con Wolkvox" data-onclick="onProbarConexion()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-phone"></use></svg> <span class="gd-btn-txt">Probar conexión</span></button>
+          <!-- 23/12/2026 (Clínica Aurora): los del tablero de siempre (orlant-nuevo-comun.js). -->
+          <button class="aurora-close hidden" id="on-actualizar-btn" type="button" aria-label="Actualizar datos" title="Actualizar datos" data-onclick="ocActualizar()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-refresh-cw"></use></svg> <span class="gd-btn-txt">Actualizar datos</span></button>
+          <button class="aurora-close hidden" id="on-export-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Exportar" title="Exportar" data-onclick="ocExportar()"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-download"></use></svg> <span class="gd-btn-txt">Exportar</span></button>
           <button class="aurora-close theme-toggle" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema" title="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-moon"></use></svg></button>
           <button class="aurora-close" type="button" data-onclick="onPantallaCompleta()" aria-label="Pantalla completa" title="Pantalla completa"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-maximize"></use></svg></button>
           <button class="aurora-close" id="on-cerrar-btn" type="button" data-onclick="closeOrlantNuevo()">X Cerrar</button>
@@ -2542,6 +2545,8 @@
 <script src="js/orlant-nuevo-siempre.js"></script>
 <script src="js/orlant-nuevo-aurora.js"></script>
 <script src="js/orlant-nuevo-aurora-mas.js"></script>
+<script src="js/orlant-nuevo-aurora-gestion.js"></script>
+<script src="js/orlant-nuevo-comun.js"></script>
 <script src="js/orlant-nuevo-sta-logic.js"></script>
 <script src="js/orlant-nuevo-sta.js"></script>
 <script src="js/orlant-totales.js"></script>

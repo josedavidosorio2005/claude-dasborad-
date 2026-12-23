@@ -28,6 +28,8 @@ var ON_SECCIONES = [
   { key: 'inaesp', label: 'Inasistencia', ico: '🚫' },
   { key: 'encuestas', label: 'Encuestas', ico: '⭐' },
   { key: 'calidad', label: 'Calidad', ico: '✅' },
+  { key: 'errores', label: 'Errores', ico: '⚠️' },
+  { key: 'lineasint', label: 'Gestión líneas internas', ico: '☎️' },
   // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
   // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
   // dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
@@ -125,6 +127,7 @@ function _onEtqMes(m, largo) { return largo ? onMesTxt(m) : ON_MESES[Number(m.sl
 
 // Colores: solo las series de paleta.css (charts.js las deja en PC y PC_EXTRA), una por línea. El semáforo (cumple,
 // por debajo, por encima) va solo en lo que se compara con una meta, y siempre con su texto en la leyenda o la tarjeta.
+function _onComun() { return typeof ocHay === 'function' && ocHay(); } // lo común del tablero de siempre de Clínica Aurora (orlant-nuevo-comun.js)
 function _onPaleta() { return (typeof PC !== 'undefined' && PC.length) ? PC.concat(typeof PC_EXTRA !== 'undefined' ? PC_EXTRA : []) : []; }
 function onSerie(i) { var pc = _onPaleta(); return pc.length ? pc[i % pc.length] : 'var(--serie-' + ((i % 20) + 1) + ')'; }
 // Tono de TEXTO de la serie i (paleta.css: --serie-texto-1 a -6, ≥ 4,5:1).
@@ -180,6 +183,7 @@ function closeOrlantNuevo() {
   var d = document.getElementById('on-vermas-dlg'); if (d && d.open) d.close();
   var dc = document.getElementById('on-cal-dlg'); if (dc && dc.open) dc.close();
   var ds = document.getElementById('on-sta-dlg'); if (ds && ds.open) ds.close();
+  if (_onComun()) { ocCerrarMenu(false); if (typeof erroresCerrar === 'function') erroresCerrar(); }
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
   var overlay = document.getElementById('on-overlay');
   overlay.classList.remove('show');
@@ -210,6 +214,7 @@ function onPintarBotonNuevo(cliente) {
 function onPintarCabecera() {
   var F = onFicha(), img = document.getElementById('on-cliente-logo'), t = document.getElementById('on-title'), w = document.getElementById('on-wolkvox-btn');
   if (t) { t.textContent = F.nombre; t.classList.toggle('sr-only', !!F.logo); }
+  if (typeof ocPintarCabecera === 'function') ocPintarCabecera();
   if (w) w.classList.toggle('hidden', !(F.basico && typeof wvPruebaVisible === 'function' && wvPruebaVisible(onCampanaActual())));
   if (img) img.hidden = !F.logo;
   if (!img || !F.logo || img.getAttribute('src') === F.logo.src) return;
@@ -227,13 +232,14 @@ function onProbarConexion() {
 function onRenderSiAbierto() { if (_on.abierto && _on.datos) onRender(); }
 
 var _onPedido = 0;
-async function onCargar() {
+async function onCargar(conservar) { // conservar: las secciones de Clínica Aurora siguen con sus filtros
   var mio = ++_onPedido;
   _on.datos = null; _on.error = null;
   // Calidad se vuelve a pedir al abrir el tablero (o al entrar a su sección): un pedido viejo ya no cuenta.
   _onCalPedido++; _on.cal.datos = null; _on.cal.error = null; _on.cal.cargando = false; _on.cal.dlg = null;
   _on.tot.apps = {}; // igual los totales de Inasistencia, 3P y Gestión correo
-  _on.propias = {}; // y las de Clínica Aurora
+  if (conservar !== true) _on.propias = {}; // y las de Clínica Aurora
+  else Object.keys(_on.propias).forEach(function (k) { oaRenovar(_on.propias[k].estado); });
   onRender();
   // 15/12/2026: cada respuesta se pinta apenas llega (antes se esperaba a las 4 y el menú quedaba con 3 secciones): la
   // «Última actualización», el menú con STA y Equidad y, al final, el tablero, que mientras tanto muestra su esqueleto.
@@ -394,13 +400,15 @@ function onEsqueletoHtml() {
     '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico && !onFicha().whatsapp ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
     '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
-// Las secciones con sus propios datos (Clínica Aurora, 23/12/2026): las dibujan orlant-nuevo-aurora.js y orlant-nuevo-aurora-mas.js.
+// Las secciones con sus propios datos (Clínica Aurora, 23/12/2026): las dibujan orlant-nuevo-aurora.js, orlant-nuevo-aurora-mas.js y orlant-nuevo-aurora-gestion.js.
 var ON_PROPIAS = {
   ttrafico: { nombre: 'Total tráfico', ruta: '/calidad/total-trafico/mensual', vacia: 'Cuando haya llamadas o WhatsApp, de entrada o de salida, aquí se verá el total por mes.' },
   agbases: { nombre: 'Agendas', ruta: '/calidad/agendas-usuaria/datos', vacia: 'Cuando se carguen las bases de citas, aquí se verán las agendas.' },
   tipif: { nombre: 'Tipificación', ruta: '/calidad/tipificacion', vacia: 'Cuando se carguen el CDR de llamadas o el de WhatsApp, aquí se verán sus tipificaciones.' },
   inaesp: { nombre: 'Inasistencia', ruta: '/calidad/aurora-inasistencia/datos', vacia: 'Cuando se cargue la base de inasistencias, aquí se verá el porcentaje por mes y por especialidad.' },
   encuestas: { nombre: 'Encuestas', ruta: '/calidad/aurora-encuestas/datos', vacia: 'Cuando se cargue el compilado de encuestas, aquí se verán por mes, por entidad y por día.' },
+  errores: { nombre: 'Errores', ruta: '/calidad/errores', vacia: '' },
+  lineasint: { nombre: 'Gestión líneas internas', ruta: '/calidad/aurora-li-flujo', vacia: 'Cuando se carguen las bases de las líneas internas, aquí se verán sus indicadores.' },
 };
 function onRender() {
   var host = document.getElementById('on-host');
@@ -428,6 +436,7 @@ function onRender() {
   if (eqS) onEquidadEnganchar();
   if (document.getElementById('on-tot')) onTotEnganchar(_on.seccion);
   if (propia) oaEnganchar(_on.seccion);
+  if (_onComun()) ocPonerVerDatos(host);
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }
@@ -553,11 +562,12 @@ function onRapidosHtml(agendas) {
 // Tarjetas (las 9 del HTML de Edwin, de cada canal) y «Ver más». En el básico, 7 y sin «Ver más».
 function onKpis() {
   var basico = onFicha().basico, siempre = onFicha().comoSiempre, k = siempre ? (_onWa() ? _onKpisSiempreWa() : _onKpisSiempre()) : basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
-  return '<div class="on-kpis' + (siempre ? (k.length === 8 ? ' on-kpis--ocho' : ' on-kpis--siempre') : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
+  var C = _onComun() ? ocInbound() : null; // la variación contra el mes anterior, como siempre
+  return (C ? ocParcialHtml(C.parcial) : '') + '<div class="on-kpis' + (siempre ? (k.length === 8 ? ' on-kpis--ocho' : ' on-kpis--siempre') : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
-    var dentro = '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>';
+    var dentro = '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>' + (C && C.de ? ocVariacionHtml(C.de(x.k)) : '');
     var tit = x.t ? x.t + ' · clic para ver el detalle' : 'Ver ' + x.n + ' por día';
     return x.k ? '<button type="button" class="' + cls + '" data-on-metrica="' + x.k + '" aria-pressed="' + !!sel + '" title="' + _onEsc(tit) + '">' + dentro + '</button>'
       : '<div class="' + cls + '" title="' + _onEsc(x.t || 'Este dato no viene para el periodo elegido') + '">' + dentro + '</div>';
@@ -1312,6 +1322,7 @@ function _onCalPintarDlg(enfocar) {
 }
 // Tráfico inbound, en el orden del HTML: filtros, botones de línea, tarjetas y la tarjeta de la gráfica. Nada debajo.
 function onInboundHtml() {
+  if (_onComun() && !onFiltrarFlujo(_onFilas(), _on.f).length) return onFiltrosHtml() + ocInboundVacioHtml() + (_onWa() ? onRangosHtml() : '');
   if (onFicha().basico) return onFiltrosHtml() + onKpis() + onGraficaHtml() + onTablaBasicaHtml() + (_onWa() ? onRangosHtml() : ''); // los rangos: Clínica Aurora
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }
@@ -1518,6 +1529,7 @@ function _onEventos(host) {
     var enSta = _on.seccion === 'sta';
     if (!b && enSta && onStaPorcion(ev.target)) return;
     if (!b || !host.contains(b)) return;
+    if (_onComun() && ocClic(b)) return;
     var ds = b.dataset;
     if (ds.onSeccion) {
       onCerrarDesplegables();
