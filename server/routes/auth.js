@@ -173,7 +173,7 @@ router.post(
       const ok = await compararIgualandoTiempo(password, MASTER_ADMIN_PASSWORD_HASH);
       if (!ok) {
         registrarLogin(req, 'LOGIN_FALLIDO', { nombre: '-', user, rol: '-' }, 'Contrasena incorrecta');
-        return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
+        return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
       }
       registrarLogin(req, 'LOGIN_OK', { nombre: 'Administrador', user: MASTER_ADMIN_USER, rol: 'ADMIN' }, '');
       const token = signToken({ isMasterAdmin: true, rol: 'ADMIN' });
@@ -189,19 +189,19 @@ router.post(
     if (!row) {
       await compararSinUsuario(password);
       registrarLogin(req, 'LOGIN_FALLIDO', { nombre: '-', user, rol: '-' }, 'Usuario no existe');
-      return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
     const ok = await compararIgualandoTiempo(password, row.password_hash);
     if (!ok) {
       registrarLogin(req, 'LOGIN_FALLIDO', row, 'Contrasena incorrecta');
-      return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
     if (!row.active) {
       // Fase 151: mismo 401 generico que una contrasena incorrecta -- un 403
       // distinto confirmaba que la contrasena probada era la correcta. El
       // motivo real queda solo en el Historial.
       registrarLogin(req, 'LOGIN_FALLIDO', row, 'Usuario suspendido');
-      return res.status(401).json({ error: 'Usuario o contrasena incorrectos' });
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
 
     // 05/12/2026: si su hash tiene otro costo (las de antes, 10), se re-hashea
@@ -262,7 +262,7 @@ router.put(
   wrap(async (req, res) => {
     if (req.actor.isMasterAdmin) {
       return res.status(400).json({
-        error: 'El administrador maestro no puede cambiar su contrasena desde aqui (vive en la configuracion del servidor).',
+        error: 'El administrador maestro no puede cambiar su contraseña desde aquí (vive en la configuración del servidor).',
       });
     }
     const { currentPassword, newPassword } = req.body;
@@ -270,10 +270,10 @@ router.put(
     if (!row) return res.status(401).json({ error: 'No autenticado' });
 
     const ok = await bcrypt.compare(currentPassword, row.password_hash);
-    if (!ok) return res.status(401).json({ error: 'La contrasena actual no es correcta' });
+    if (!ok) return res.status(401).json({ error: 'La contraseña actual no es correcta' });
 
     if (newPassword.toLowerCase() === row.user.toLowerCase()) {
-      return res.status(400).json({ error: 'La nueva contrasena no puede ser igual al nombre de usuario' });
+      return res.status(400).json({ error: 'La nueva contraseña no puede ser igual al nombre de usuario' });
     }
 
     const hash = await hashContrasena(newPassword);

@@ -258,7 +258,7 @@ async function _traficoWppRenderPanel(p, i) {
   if(!estado.skills.length) estado.skills = colas.slice();
   _traficoWppEstado[campana] = estado;
 
-  var GRAN_LABEL = { dia:'Dia', mes:'Mes', anio:'Año' }; // Fase 250: 'Dia' igual que Llamadas
+  var GRAN_LABEL = { dia:'Día', mes:'Mes', anio:'Año' }; // Fase 250: 'Dia' igual que Llamadas
   var subActivo = _traficoWppSubtabActivo[campana] || 'resumen';
   // Fase 120: si quedo guardado 'aht' de antes de apagarlo (URL vieja
   // compartida, o estado en memoria de una sesion anterior), cae a Resumen
@@ -614,7 +614,7 @@ async function procesarArchivoTraficoWpp(input) {
     var sheetName = wb.SheetNames.indexOf('DATA') !== -1 ? 'DATA' : wb.SheetNames[0];
     var ws = wb.Sheets[sheetName];
     aoa = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: null });
-  } catch (e) { showToast('El archivo no es un Excel valido'); input.value = ''; return; }
+  } catch (e) { showToast('El archivo no es un Excel válido'); input.value = ''; return; }
 
   var res = traficoWppParseFilas(aoa, ws);
   if (res.error) { showToast(res.error, 'error'); input.value = ''; return; }
@@ -627,12 +627,12 @@ async function procesarArchivoTraficoWpp(input) {
 function _renderPreviewTraficoWpp(nombre, res) {
   document.getElementById('tww-errores').innerHTML = (res.avisos || []).map(function (a) { return '&#9888; ' + esc(a); }).join('<br>');
   document.getElementById('tww-preview-resumen').textContent =
-    nombre + ' — ' + res.filas.length + ' fila(s) validas, ' + res.colas.length + ' cola(s), ' +
+    nombre + ' — ' + res.filas.length + ' fila(s) válidas, ' + res.colas.length + ' cola(s), ' +
     res.periodos.length + ' periodo(s)';
   var html = res.filas.slice(0, 60).map(function (f) {
     return '<tr><td>' + esc(f.colaWhatsapp) + '</td><td>' + esc(f.fechaInicio) + '</td><td>' + esc(f.fechaFin) + '</td><td>' + f.totalWhatsapp + '</td><td>' + f.contestados + '</td></tr>';
   }).join('');
-  if (res.filas.length > 60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y ' + (res.filas.length - 60) + ' filas mas</td></tr>';
+  if (res.filas.length > 60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y ' + (res.filas.length - 60) + ' filas más</td></tr>';
   document.getElementById('tww-preview-tbody').innerHTML = html;
   document.getElementById('tww-preview-card').style.display = '';
 }

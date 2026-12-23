@@ -144,7 +144,7 @@ function cargasParseFilaUnica(spec, aoa) {
     // ruido.
     if (col.autoTrafico) {
       if (row[1] !== undefined && row[1] !== null && String(row[1]).trim() !== '') {
-        avisos.push('Se ignoro "' + col.label + '" -- este dato se toma automaticamente de Trafico de Llamadas/WhatsApp, no hace falta llenarlo a mano.');
+        avisos.push('Se ignoró "' + col.label + '" -- este dato se toma automáticamente de Tráfico de Llamadas/WhatsApp, no hace falta llenarlo a mano.');
       }
       return;
     }
@@ -155,7 +155,7 @@ function cargasParseFilaUnica(spec, aoa) {
 }
 
 function cargasParseMultiFila(spec, aoa) {
-  if (!aoa.length) return { error: 'El archivo esta vacio' };
+  if (!aoa.length) return { error: 'El archivo está vacío' };
   var headers = aoa[0].map(function (h) { return cargasColPorLabel(spec, h); });
   if (!headers.some(Boolean)) return { error: 'Los encabezados no coinciden con la plantilla. Descarga la plantilla.' };
   var filas = [];
@@ -235,8 +235,8 @@ function cargasDetectarFormulaSinValor(ws) {
         formula: cell.f,
         etiqueta: etiqueta,
         mensaje: 'La celda ' + addr + (etiqueta ? ' ("' + etiqueta + '")' : '') +
-          ' tiene una formula de Excel ("=' + cell.f + '") sin calcular. ' +
-          'Escribe el numero final ya calculado, no una formula — probablemente este archivo nunca se abrio ' +
+          ' tiene una fórmula de Excel ("=' + cell.f + '") sin calcular. ' +
+          'Escribe el número final ya calculado, no una fórmula — probablemente este archivo nunca se abrió ' +
           'en Excel o LibreOffice para forzar el recalculo.',
       };
     }
@@ -381,7 +381,7 @@ function cargasPlanConsolidado(secciones, calidadCols, traficoCols, traficoWppCo
   }
   if (traficoWppCols) {
     plan.push({
-      tipo: 'trafico', canalFijo: 'voz', hoja: CARGAS_HOJA_TRAFICO_LLAMADAS, titulo: 'Trafico de Llamadas (Wolkvox)',
+      tipo: 'trafico', canalFijo: 'voz', hoja: CARGAS_HOJA_TRAFICO_LLAMADAS, titulo: 'Tráfico de Llamadas (Wolkvox)',
       descripcion: 'Una fila por skill/linea y dia, tal cual el export de voz de Wolkvox.',
       filaUnica: false, columnas: traficoCols,
       notasExtra: [
@@ -921,8 +921,8 @@ function cargasProcesarHoja(hojaPlan, aoa, ws, parseFn, nombresHojasArchivo, dia
   if (!ws) {
     var encontradas = (nombresHojasArchivo || []).join(', ') || '(el archivo no tiene ninguna hoja)';
     return Object.assign({}, base, {
-      error: 'No se encontro la hoja "' + hojaPlan.hoja + '" en tu archivo. ' +
-        'Si esta seccion no aplica para esta campana, no la borres ni la renombres: dejala vacia. ' +
+      error: 'No se encontró la hoja "' + hojaPlan.hoja + '" en tu archivo. ' +
+        'Si esta sección no aplica para esta campaña, no la borres ni la renombres: déjala vacía. ' +
         'Hojas encontradas en tu archivo: ' + encontradas + '.',
     });
   }

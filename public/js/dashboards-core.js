@@ -79,13 +79,13 @@ function renderDashGrid(){
 function onDashBtn(key){
   var m=DASH_MODULES.find(function(x){return x.key===key;});
   if(m&&m.soon){
-    showToast('El modulo '+m.label+' todavia no esta disponible. Te avisaremos cuando este listo.');
+    showToast('El módulo '+m.label+' todavía no está disponible. Te avisaremos cuando esté listo.');
     return;
   }
   if(key==='ClientesDash'){openClientsModal();return;}
   if(key==='Calidad'){openCalidad();return;}
   if(key==='Gerencia'){openGerencia();return;}
-  showToast('El modulo '+(m?m.label:key)+' todavia no esta disponible.');
+  showToast('El módulo '+(m?m.label:key)+' todavía no está disponible.');
 }
 
 // Fase 83: mismo criterio que renderDashGrid -- solo se pintan los
@@ -134,7 +134,7 @@ function openClientByEl(el){
   }
   // Fase 3: cualquier cliente con dashboard configurado se abre con el modulo generico.
   if (BUILT_CLIENT_DASHBOARDS.indexOf(c) !== -1) { openGenericDashboard(c); return; }
-  showToast('El dashboard de '+c+' esta en preparacion. Pronto lo veras aqui.');
+  showToast('El dashboard de '+c+' está en preparación. Pronto lo verás aquí.');
 }
 
 // Lista de clientes con dashboard configurado (Fase 3). Se pide al servidor tras

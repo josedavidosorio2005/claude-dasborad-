@@ -76,7 +76,7 @@ test('solo se omiten las filas vacias (y se cuentan); lo ilegible va en UN aviso
   assert.equal(r.vacias, 4, '2 filas totalmente vacias + 2 de WhatsApp con la celda ANSWER_TIME vacia');
   assert.deepEqual(r.avisos, [
     '8 fila(s) de WhatsApp con un ANSWER_TIME que no se pudo leer como segundos, se omitieron (filas 7, 8, 9, 10, 11 y 3 más).',
-    '2 fila(s) de WhatsApp sin ANSWER_TIME (celda vacia), se omitieron (filas 5, 6).',
+    '2 fila(s) de WhatsApp sin ANSWER_TIME (celda vacía), se omitieron (filas 5, 6).',
   ]);
   // Filas en blanco que SheetJS ya no entrega (blankrows:false) tambien cuentan.
   const ws = { '!ref': 'A1:G20' };

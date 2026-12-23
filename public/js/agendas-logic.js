@@ -159,7 +159,7 @@ function agendasValorCrudoSiFechaBoxeada(v, ws, fila0based, col0based) {
 // `opciones` (Fase 210): { codigosEntidad: [codigo] } -- la Clasificacion de
 // lineas del cliente, solo la usa la base cruda (ver agendasParseFilasCruda).
 function agendasParseFilas(aoa, ws, opciones) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   if (agendasEsBaseCruda(aoa[0])) return agendasParseFilasCruda(aoa, ws, opciones);
   var map = agendasColIndexMap(aoa[0]);
   var faltantes = AGENDAS_COLUMNAS_OBLIGATORIAS.filter(function (c) { return map[c.key] === undefined; });
@@ -191,7 +191,7 @@ function agendasParseFilas(aoa, ws, opciones) {
     var fechaSolicitud = agendasParseFechaSolicitud(fechaCrudaSolicitud);
 
     if (!sede || !examen || !especialidad || !profesional) {
-      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (sede/examen/especialidad/profesional), se omitio.');
+      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (sede/examen/especialidad/profesional), se omitió.');
       continue;
     }
     // Fase 104 (pedido de InCo, ranking de asesores): antes, una fila SIN
@@ -203,20 +203,20 @@ function agendasParseFilas(aoa, ws, opciones) {
     var asesor = asesorCruda || 'SIN ASESOR';
     if (!asesorCruda) asesoresSinDato++;
     if (!fechaSolicitud) {
-      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD invalida o vacia, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD inválida o vacía, se omitió.');
       continue;
     }
     // Fase 86 (tema 2): solo se compara la parte de fecha (los primeros 10
     // caracteres de 'AAAA-MM-DD HH:MM:SS').
     if (_agendasFechaLimites.fechaLimitesEsFutura(fechaSolicitud.slice(0, 10))) {
-      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD ' + fechaSolicitud + ' esta en el futuro, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD ' + fechaSolicitud + ' está en el futuro, se omitió.');
       continue;
     }
     if (_agendasFechaLimites.fechaLimitesEsSospechosaAntigua(fechaSolicitud.slice(0, 10))) {
-      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD ' + fechaSolicitud + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).');
+      avisos.push('Fila ' + filaNum + ': FECHA_SOLICITUD ' + fechaSolicitud + ' es anterior a 2020, revisa si está bien digitada (no se omitió).');
     }
     if (AGENDAS_TIPOS_LINEA.indexOf(tipoLinea) === -1) {
-      avisos.push('Fila ' + filaNum + ': TIPO DE LINEA debe ser 3P o GENERAL (vino "' + tipoLinea + '"), se omitio.');
+      avisos.push('Fila ' + filaNum + ': TIPO DE LINEA debe ser 3P o GENERAL (vino "' + tipoLinea + '"), se omitió.');
       continue;
     }
 
@@ -228,7 +228,7 @@ function agendasParseFilas(aoa, ws, opciones) {
   }
 
   if (!filas.length) {
-    return { error: 'Ninguna fila valida (revisa los avisos anteriores).', avisos: avisos };
+    return { error: 'Ninguna fila válida (revisa los avisos anteriores).', avisos: avisos };
   }
 
   var priv = agendasAplicarPrivacidadEntidad(filas);
@@ -344,17 +344,17 @@ function agendasParseFilasCruda(aoa, ws, opciones) {
     var especialidad = agendasNormTexto(row[map.especialidad]);
     var profesional = agendasNormTexto(row[map.profesional]);
     if (!sede || !examen || !especialidad || !profesional) {
-      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (sede/examen/especialidad/profesional), se omitio.');
+      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (sede/examen/especialidad/profesional), se omitió.');
       continue;
     }
     var fechaCruda = pos ? agendasValorCrudoSiFechaBoxeada(row[map.fechaSolicitud], ws, pos.fila(i), pos.col(map.fechaSolicitud)) : row[map.fechaSolicitud];
     var fechaSolicitud = agendasParseFechaSolicitud(fechaCruda);
     if (!fechaSolicitud) {
-      avisos.push('Fila ' + filaNum + ': FECHA_SOL invalida o vacia, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_SOL inválida o vacía, se omitió.');
       continue;
     }
     if (_agendasFechaLimites.fechaLimitesEsFutura(fechaSolicitud.slice(0, 10))) {
-      avisos.push('Fila ' + filaNum + ': FECHA_SOL ' + fechaSolicitud + ' esta en el futuro, se omitio.');
+      avisos.push('Fila ' + filaNum + ': FECHA_SOL ' + fechaSolicitud + ' está en el futuro, se omitió.');
       continue;
     }
     var usuario = agendasNormUsuario(row[map.usuario]);
@@ -373,7 +373,7 @@ function agendasParseFilasCruda(aoa, ws, opciones) {
       entidad: map.entidad !== undefined ? agendasNormTexto(row[map.entidad]) : '',
     });
   }
-  if (!filas.length) return { error: 'Ninguna fila valida (revisa los avisos anteriores).', avisos: avisos };
+  if (!filas.length) return { error: 'Ninguna fila válida (revisa los avisos anteriores).', avisos: avisos };
   var priv = agendasAplicarPrivacidadEntidad(filas);
   if (duplicadas > 0) {
     avisos.push('Se encontraron ' + duplicadas + ' fila(s) exactamente duplicada(s) (mismos valores en TODAS las columnas del archivo) -- se conservo solo 1 de cada una.');

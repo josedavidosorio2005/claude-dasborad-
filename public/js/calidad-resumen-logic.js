@@ -101,7 +101,7 @@ function calidadResumenEsFilaTotal(nombre) {
 // { filas: [[agente, monitoreos, puntaje, fallos]], avisos, sinCalcular,
 //   monitoreos (total), promedio (ponderado por monitoreos) }.
 function calidadResumenParseFilas(aoa, ws) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = calidadResumenColIndexMap(aoa[0]);
   var faltantes = CALIDAD_RESUMEN_COLUMNAS.filter(function (c) { return c.obligatoria && map[c.key] === undefined; });
   if (faltantes.length) {
@@ -142,7 +142,7 @@ function calidadResumenParseFilas(aoa, ws) {
       sinCalcular.slice(0, 5).join(', ') + (sinCalcular.length > 5 ? ' y ' + (sinCalcular.length - 5) + ' más' : '') + '). ' + CALIDAD_RESUMEN_MSG_FORMULAS);
   }
   if (totales.length) avisos.push(totales.length + ' fila(s) de total o promedio, no son asesores: se omitieron (filas ' + totales.join(', ') + ').');
-  if (repetidos.length) avisos.push(repetidos.length + ' asesor(es) repetido(s), se dejo la primera fila de cada uno (filas ' + repetidos.join(', ') + ').');
+  if (repetidos.length) avisos.push(repetidos.length + ' asesor(es) repetido(s), se dejó la primera fila de cada uno (filas ' + repetidos.join(', ') + ').');
   var total = filas.reduce(function (a, f) { return a + f[1]; }, 0);
   var suma = filas.reduce(function (a, f) { return a + f[1] * f[2]; }, 0);
   return { filas: filas, avisos: avisos, sinCalcular: sinCalcular.length, monitoreos: total, promedio: total ? Math.round(suma / total * 100) / 100 : null };

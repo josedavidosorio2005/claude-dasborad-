@@ -33,7 +33,7 @@ test('carga masiva: filas vacias con formulas se saltan sin aviso', () => {
   const r = L.cmParseRows(aoa, ITEMS);
   assert.equal(r.error, undefined, r.error);
   assert.equal(r.filas.length, 2);
-  assert.deepEqual(r.avisos, ['Fila 9: ASESOR vacio, se omitio.']);
+  assert.deepEqual(r.avisos, ['Fila 9: ASESOR vacío, se omitió.']);
 });
 
 test('promedio del equipo = todos los monitoreos; por encima/por debajo sin redondear', () => {

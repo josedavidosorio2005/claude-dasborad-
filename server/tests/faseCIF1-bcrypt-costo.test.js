@@ -79,7 +79,7 @@ test('crear usuario: mas de 72 bytes se rechaza con mensaje claro; 72 justos se 
   const enie = await request(app).post('/api/users').set(H)
     .send({ nombre: 'Persona Inventada Larga', user: 'cif1_largo', password: 'ñ'.repeat(37), rol: 'GERENCIA' }); // 37 caracteres, 74 bytes
   assert.equal(enie.status, 400);
-  assert.match(enie.body.error, /maximo 72 bytes/);
+  assert.match(enie.body.error, /máximo 72 bytes/);
   const ascii = await request(app).post('/api/users').set(H)
     .send({ nombre: 'Persona Inventada Larga', user: 'cif1_largo', password: 'a'.repeat(73), rol: 'GERENCIA' });
   assert.equal(ascii.status, 400);
@@ -96,12 +96,12 @@ test('cambiar contrasena (la propia y la de otro): mas de 72 bytes se rechaza; u
   const propia = await request(app).put('/api/auth/password').set({ Authorization: 'Bearer ' + tk })
     .send({ currentPassword: CLAVE, newPassword: 'é'.repeat(40) }); // 80 bytes
   assert.equal(propia.status, 400);
-  assert.match(propia.body.error, /maximo 72 bytes/);
+  assert.match(propia.body.error, /máximo 72 bytes/);
   const id = db.prepare('SELECT id FROM users WHERE user = ?').get('cif1_viejo').id;
   const H = { Authorization: 'Bearer ' + admin };
   const otro = await request(app).put(`/api/users/${id}/password`).set(H).send({ password: 'é'.repeat(40) });
   assert.equal(otro.status, 400);
-  assert.match(otro.body.error, /maximo 72 bytes/);
+  assert.match(otro.body.error, /máximo 72 bytes/);
   const bien = await request(app).put(`/api/users/${id}/password`).set(H).send({ password: 'Otra#Inventada2026' });
   assert.equal(bien.status, 200, JSON.stringify(bien.body));
   assert.equal(bcrypt.getRounds(hashDe('cif1_viejo')), contrasenas.COSTO);

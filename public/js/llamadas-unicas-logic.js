@@ -137,7 +137,7 @@ function _llamadasUnicasNormalizarTelefono(v) {
 // aunque su valor nunca se guarde -- hace falta para deduplicar) -- NUNCA
 // vuelca filas parciales en ese caso. Si no, { filas, avisos, duplicadosQuitados }.
 function llamadasUnicasParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = llamadasUnicasColIndexMap(aoa[0]);
   var faltantes = LLAMADAS_UNICAS_COLUMNAS_OBLIGATORIAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -160,19 +160,19 @@ function llamadasUnicasParseFilas(aoa) {
     var fecha = llamadasUnicasParseFecha(row[map.fecha]);
 
     if (!skillCrudo) {
-      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (skill), se omitio.');
+      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (skill), se omitió.');
       continue;
     }
     if (!fecha) {
-      avisos.push('Fila ' + filaNum + ': DATE invalida o vacia, se omitio.');
+      avisos.push('Fila ' + filaNum + ': DATE inválida o vacía, se omitió.');
       continue;
     }
     if (!telefono) {
-      avisos.push('Fila ' + filaNum + ': TELEPHONE invalido o vacio, se omitio.');
+      avisos.push('Fila ' + filaNum + ': TELEPHONE inválido o vacío, se omitió.');
       continue;
     }
     if (_llamadasUnicasFechaLimites.fechaLimitesEsFutura(fecha)) {
-      avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' esta en el futuro, se omitio.');
+      avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' está en el futuro, se omitió.');
       continue;
     }
 
@@ -263,7 +263,7 @@ function llamadasAbandonadasColIndexMap(headerRow) {
 // duplicadosQuitados, abandonadas, columnasUsadas }. Unica = un telefono una
 // sola vez por dia (dias distintos cuentan aparte), igual que las contestadas.
 function llamadasAbandonadasParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = llamadasAbandonadasColIndexMap(aoa[0]);
   var faltantes = LLAMADAS_ABANDONADAS_COLUMNAS.filter(function (c) { return c.obligatoria && map[c.key] === undefined; });
   if (faltantes.length) {
@@ -281,10 +281,10 @@ function llamadasAbandonadasParseFilas(aoa) {
     var fecha = llamadasUnicasParseFecha(row[map.fecha]);
     var telefono = _llamadasUnicasNormalizarTelefono(row[map.telefono]);
     var skill = llamadasUnicasNormTexto(row[map.skill]);
-    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE invalida o vacia, se omitio.'); continue; }
-    if (!telefono) { avisos.push('Fila ' + filaNum + ': ANI invalido o vacio, se omitio.'); continue; }
-    if (!skill) { avisos.push('Fila ' + filaNum + ': falta SKILL_NAME, se omitio.'); continue; }
-    if (_llamadasUnicasFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
+    if (!fecha) { avisos.push('Fila ' + filaNum + ': DATE inválida o vacía, se omitió.'); continue; }
+    if (!telefono) { avisos.push('Fila ' + filaNum + ': ANI inválido o vacío, se omitió.'); continue; }
+    if (!skill) { avisos.push('Fila ' + filaNum + ': falta SKILL_NAME, se omitió.'); continue; }
+    if (_llamadasUnicasFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ': DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
     if (map.resultado !== undefined && llamadasUnicasNormTexto(row[map.resultado]).toUpperCase() !== 'ABANDON') { noAbandono++; continue; }
     if (map.tipoInteraccion !== undefined) {
       var tipo = llamadasUnicasNormTexto(row[map.tipoInteraccion]).toLowerCase();
@@ -297,7 +297,7 @@ function llamadasAbandonadasParseFilas(aoa) {
   }
   if (noAbandono) avisos.push(noAbandono + ' fila(s) con RESULT distinto de ABANDON, no se contaron.');
   if (deSalida) avisos.push(deSalida + ' fila(s) que no son de ingreso (TYPE_INTERACTION distinto de inbound), no se contaron.');
-  if (!filas.length) return { error: 'Ninguna llamada abandonada valida en el archivo.', avisos: avisos };
+  if (!filas.length) return { error: 'Ninguna llamada abandonada válida en el archivo.', avisos: avisos };
   var columnasUsadas = LLAMADAS_ABANDONADAS_COLUMNAS.filter(function (c) { return map[c.key] !== undefined; }).map(function (c) { return c.label; });
   return { filas: filas, avisos: avisos, duplicadosQuitados: duplicadosQuitados, abandonadas: filas.length, columnasUsadas: columnasUsadas };
 }

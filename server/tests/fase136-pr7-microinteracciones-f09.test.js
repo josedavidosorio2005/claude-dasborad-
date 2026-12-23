@@ -17,14 +17,14 @@ async function js(f) { const r = await request(app).get('/js/' + f); assert.equa
 test('mis-resultados.js: el doughnut de clasificacion muestra "Sin datos" en vez de un hueco en blanco cuando no hay monitoreos', async () => {
   const texto = await js('mis-resultados.js');
   assert.match(texto, /function mrMostrarSinDatosOCanvas\(/);
-  assert.match(texto, /mrMostrarSinDatosOCanvas\('mr-ch-clasif', total > 0, 'Distribucion de Clasificacion'\)/);
+  assert.match(texto, /mrMostrarSinDatosOCanvas\('mr-ch-clasif', total > 0, 'Distribución de Clasificación'\)/);
   assert.match(texto, /if \(total > 0\) \{\s*mrmk\('mr-ch-clasif'/);
 });
 
 test('calidad.js: el doughnut de Reportes de Calidad (admin) tiene el mismo aviso', async () => {
   const texto = await js('calidad.js');
   assert.match(texto, /function ccMostrarSinDatosOCanvas\(/);
-  assert.match(texto, /ccMostrarSinDatosOCanvas\('cch-clasificacion', arr\.length > 0, 'Distribucion de Clasificacion'\)/);
+  assert.match(texto, /ccMostrarSinDatosOCanvas\('cch-clasificacion', arr\.length > 0, 'Distribución de Clasificación'\)/);
   assert.match(texto, /if \(arr\.length > 0\) \{\s*ccmk\('cch-clasificacion'/);
 });
 

@@ -152,7 +152,7 @@ function cmParseRespuesta(v){
 // real, ver cmDetectarFilaEncabezado). items: plantilla de calificacion de
 // la campana (n, cat, label, weight, critico).
 function cmParseRows(aoa, items){
-  if(!aoa || !aoa.length) return { error: 'La hoja "Monitoreos" esta vacia' };
+  if(!aoa || !aoa.length) return { error: 'La hoja "Monitoreos" está vacía' };
   var filaEncabezado = cmDetectarFilaEncabezado(aoa, items);
   var map = cmColIndexMap(aoa[filaEncabezado], items);
   var faltantes = CM_LABELS_OBLIGATORIAS.filter(function(k){ return map.fijas[k]===undefined; });
@@ -162,7 +162,7 @@ function cmParseRows(aoa, items){
   }
   var itemsConColumna = items.filter(function(it){ return map.items[it.n]!==undefined; });
   if(itemsConColumna.length===0){
-    return { error: 'No se reconocio ninguna columna de item de la plantilla de calificacion. Los encabezados deben coincidir exactamente con los nombres de la hoja Diccionario.' };
+    return { error: 'No se reconoció ninguna columna de ítem de la plantilla de calificación. Los encabezados deben coincidir exactamente con los nombres de la hoja Diccionario.' };
   }
 
   var filas = [];
@@ -177,7 +177,7 @@ function cmParseRows(aoa, items){
     // ORLANT). Ahora la fila se omite con un aviso para corregir esa celda en el Excel.
     var asesorCelda = row[map.fijas.asesor];
     if(asesorCelda instanceof Date || /^\s*invalid date\s*$/i.test(String(asesorCelda == null ? '' : asesorCelda))){
-      avisos.push('Fila '+fila+': el nombre del asesor viene como fecha en el Excel (revisa el formato de esa celda), se omitio.');
+      avisos.push('Fila '+fila+': el nombre del asesor viene como fecha en el Excel (revisa el formato de esa celda), se omitió.');
       continue;
     }
     var asesor = asesorCelda==null ? '' : String(asesorCelda).trim();
@@ -187,14 +187,14 @@ function cmParseRows(aoa, items){
       // "—", "SIN FALLOS CRITICOS"): sin asesor, sin fecha y sin ningun item
       // respondido no es un monitoreo -- se salta sin aviso.
       var algoCargado = fecha || itemsConColumna.some(function(it){ return !!cmParseRespuesta(row[map.items[it.n]]); });
-      if(algoCargado) avisos.push('Fila '+fila+': ASESOR vacio, se omitio.');
+      if(algoCargado) avisos.push('Fila '+fila+': ASESOR vacío, se omitió.');
       continue;
     }
-    if(!fecha){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA invalida, se omitio.'); continue; }
+    if(!fecha){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA inválida, se omitió.'); continue; }
     // Fase 86 (tema 2): fecha futura -> se rechaza; fecha anterior a 2020
     // -> solo se advierte, no se omite.
-    if(_cmFechaLimites.fechaLimitesEsFutura(fecha)){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA '+fecha+' esta en el futuro, se omitio.'); continue; }
-    if(_cmFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA '+fecha+' es anterior a 2020, revisa si esta bien digitada (no se omitio).'); }
+    if(_cmFechaLimites.fechaLimitesEsFutura(fecha)){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA '+fecha+' está en el futuro, se omitió.'); continue; }
+    if(_cmFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)){ avisos.push('Fila '+fila+' ('+asesor+'): FECHA '+fecha+' es anterior a 2020, revisa si está bien digitada (no se omitió).'); }
 
     var canal = map.fijas.canal!==undefined ? cmCanal(row[map.fijas.canal]) : 'LLAMADA';
     // 09/12/2026 (pedido de Edwin): el canal auditado sale de la columna CANAL; una fila sin él queda «Sin dato» (con aviso).
@@ -207,7 +207,7 @@ function cmParseRows(aoa, items){
       var r = cmParseRespuesta(row[map.items[it.n]]);
       if(r){ answers[it.n] = r; respondidos++; }
     });
-    if(respondidos===0){ avisos.push('Fila '+fila+' ('+asesor+', '+fecha+'): ningun item respondido (SI/NO/N-A), se omitio.'); continue; }
+    if(respondidos===0){ avisos.push('Fila '+fila+' ('+asesor+', '+fecha+'): ningún ítem respondido (SI/NO/N-A), se omitió.'); continue; }
     if(!canalAuditado) sinCanal++;
 
     filas.push({
@@ -224,7 +224,7 @@ function cmParseRows(aoa, items){
       filaExcel: fila, // 19/12/2026: para que el servidor diga en qué fila faltan ítems por calificar
     });
   }
-  if(filas.length===0) return { error: 'La hoja "Monitoreos" no tiene filas de datos validas.' };
+  if(filas.length===0) return { error: 'La hoja "Monitoreos" no tiene filas de datos válidas.' };
   var sinColumna = items.filter(function(it){ return map.items[it.n]===undefined; }); // 15/12/2026: ítems de la plantilla que el archivo no trae
   return { filas: filas, avisos: avisos, sinCanal: sinCanal, sinColumna: sinColumna }; // 09/12/2026: el aviso de las filas sin canal lo arma la pantalla
 }

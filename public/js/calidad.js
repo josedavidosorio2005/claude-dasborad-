@@ -352,7 +352,7 @@ function populateCalCampanaSelect(){
   var sel = document.getElementById('cal-campana-sel');
   var accesibles = calAccessibleCampanas();
   if(accesibles.length===0){
-    sel.innerHTML = '<option value="">Sin campanas asignadas</option>';
+    sel.innerHTML = '<option value="">Sin campañas asignadas</option>';
     return;
   }
   sel.innerHTML = accesibles.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
@@ -545,7 +545,7 @@ function renderCalMonitoreosTable(){
   clPonerBuscador(document.getElementById('cal-monitoreos-buscar'), 'mon', conTelBusca);
   var totalSinBuscar = arr.length;
   arr = clBuscar('mon', arr, clCamposMonitoreo, conTelBusca);
-  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificacion</th><th>Evaluador</th><th>Puntaje</th><th>Clasificacion</th><th>Fallos</th><th>Nivel Critico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
+  var html = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID/Llamada</th>'+(verTel?'<th>Teléfono</th>':'')+'<th>Codificación</th><th>Evaluador</th><th>Puntaje</th><th>Clasificación</th><th>Fallos</th><th>Nivel Crítico</th>'+(conAcciones?'<th class="cl-acc"><span class="sr-only">Acciones</span></th>':'')+'</tr>'; // Fase 348 (C3): columna fija a la derecha
   // Fase 348 (C1): 10 filas por pagina (o 20); los KPIs siguen contando todas.
   var corte = clCortar('mon', arr);
   if(arr.length===0){
@@ -634,7 +634,7 @@ function renderCalResumenTable(){
     byAsesor[m.asesor].fallos += (m.fallos||0);
   });
   var names = Object.keys(byAsesor);
-  var html = '<tr><th>Asesor</th><th># Monitoreos</th><th>Prom. Puntaje</th><th>Clasificacion</th><th>Total Fallos Criticos</th><th>Alerta</th></tr>';
+  var html = '<tr><th>Asesor</th><th># Monitoreos</th><th>Prom. Puntaje</th><th>Clasificación</th><th>Total Fallos Críticos</th><th>Alerta</th></tr>';
   if(names.length===0){
     html += '<tr><td colspan="6" style="text-align:center;color:var(--c-text-muted)">Sin datos'+(_cmesFiltro?' en '+_cmesFiltro:'')+'</td></tr>';
   } else {
@@ -679,7 +679,7 @@ function renderCalKpis(){
   var html =
     tarjetaTotal+
     '<div class="aurora-kpi '+promCardCls+'"><div class="kv">'+promCardBadge+(total?promedio:'—')+'</div><div class="kl">'+(calVeSoloPropios()?'Promedio de mis monitoreos':'Promedio Puntaje')+'</div></div>'+
-    '<div class="aurora-kpi kpi-red"><div class="kv">'+criticos+'</div><div class="kl">'+(calVeSoloPropios()?'Mis monitoreos críticos absolutos':'Monitoreos Criticos Absolutos')+'</div></div>';
+    '<div class="aurora-kpi kpi-red"><div class="kv">'+criticos+'</div><div class="kl">'+(calVeSoloPropios()?'Mis monitoreos críticos absolutos':'Monitoreos Críticos Absolutos')+'</div></div>';
 
   // 09/12/2026 (Edwin): la meta de nota por asesor sale siempre (85 % por campaña si nadie la cambió). La meta de
   // monitoreos de los evaluadores (cronograma de Admin › Metas Calidad) sale solo si alguien la programó.
@@ -745,7 +745,7 @@ function renderCalConfig(){
     } else if(isFullAdmin()){
       pv.innerHTML = '<div class="qi-pill"><div class="qv" style="font-size:0.85rem">Vista de administrador — sin meta individual propia</div><div class="ql">Consulte Admin &gt; Cronograma y Metas para ver todas las metas</div></div>';
     } else {
-      pv.innerHTML = '<div class="qi-pill"><div class="qv" style="font-size:0.9rem">Sin meta asignada</div><div class="ql">Este mes aun no tiene una meta individual programada en Admin</div></div>';
+      pv.innerHTML = '<div class="qi-pill"><div class="qv" style="font-size:0.9rem">Sin meta asignada</div><div class="ql">Este mes aún no tiene una meta individual programada en Admin</div></div>';
     }
   }
   var rows = users.filter(function(u){ return u.rol==='CALIDAD' || u.rol==='SUPERVISOR'; });
@@ -771,9 +771,9 @@ function renderCalCodificacionesAdmin(){
   var tbl = document.getElementById('cal-codificaciones-table');
   if(!tbl) return;
   var rows = calCodificaciones(_ccampana).slice().sort(function(a,b){ return a.valor.localeCompare(b.valor); });
-  var html = '<tr><th>Codificacion</th><th>Estado</th><th></th></tr>';
+  var html = '<tr><th>Codificación</th><th>Estado</th><th></th></tr>';
   if(rows.length===0){
-    html += '<tr><td colspan="3" style="text-align:center;color:var(--c-text-muted)">Sin codificaciones cargadas todavia -- el campo sigue siendo texto libre</td></tr>';
+    html += '<tr><td colspan="3" style="text-align:center;color:var(--c-text-muted)">Sin codificaciones cargadas todavía -- el campo sigue siendo texto libre</td></tr>';
   } else {
     rows.forEach(function(c){
       html += '<tr><td>'+esc(c.valor)+'</td><td>'+calEstadoHtml(c.activo?'✅ Activa':'⛔ Desactivada')+'</td>'+
@@ -787,7 +787,7 @@ async function calCodificacionesAgregar(){
   if(!isFullAdmin()){ showToast('Solo el administrador puede administrar el catalogo de codificaciones'); return; }
   var ta = document.getElementById('cf-cod-nuevas');
   var valores = (ta.value||'').split('\n').map(function(v){ return v.trim(); }).filter(function(v){ return v.length>0; });
-  if(valores.length===0){ showToast('Pegue al menos una codificacion'); return; }
+  if(valores.length===0){ showToast('Pegue al menos una codificación'); return; }
   try{
     var r = await apiRequest('POST','/calidad/codificaciones/bulk',{ campana: _ccampana, valores: valores });
     ta.value = '';
@@ -806,7 +806,7 @@ async function calCodificacionToggle(id, activo){
     await loadCalData(_ccampana, _cmesFiltro || undefined);
     renderCalCodificacionesAdmin();
     renderCalCodifCampoForm('');
-    showToast(activo ? 'Codificacion reactivada' : 'Codificacion desactivada');
+    showToast(activo ? 'Codificación reactivada' : 'Codificación desactivada');
   }catch(e){ showToast(e.message, 'error'); }
 }
 
@@ -831,12 +831,12 @@ function ccMostrarSinDatosOCanvas(canvasId, hayDatos, etiqueta){
   } else {
     if(_cc[canvasId]){ try{_cc[canvasId].destroy();}catch(e){} delete _cc[canvasId]; }
     wrap.setAttribute('data-cc-wrap-de', canvasId);
-    wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--c-text-muted);font-size:var(--fs-small);text-align:center;padding:0 16px">Sin datos de '+esc(etiqueta)+' todavia.</div>';
+    wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--c-text-muted);font-size:var(--fs-small);text-align:center;padding:0 16px">Sin datos de '+esc(etiqueta)+' todavía.</div>';
   }
 }
 
 async function descargarReporteGeneral(){
-  if(typeof XLSX==='undefined'){ showToast('No se pudo cargar el generador de Excel. Verifique su conexion a internet e intente de nuevo.'); return; }
+  if(typeof XLSX==='undefined'){ showToast('No se pudo cargar el generador de Excel. Verifique su conexión a internet e intente de nuevo.'); return; }
   var mes = _cmesFiltro || gdHoyLocal().slice(0,7);
   var campanas = calAccessibleCampanas();
   var wb = XLSX.utils.book_new();
@@ -879,7 +879,7 @@ async function descargarReporteGeneral(){
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
   }
   XLSX.writeFile(wb, 'Reporte_Cumplimiento_'+mes+'.xlsx');
-  showToast('Reporte de '+mes+' descargado — una hoja por campana con acceso');
+  showToast('Reporte de '+mes+' descargado — una hoja por campaña con acceso');
 }
 
 function closeSupervisionLider(){
@@ -913,7 +913,7 @@ function verSupervisionLider(camp, mes, liderNombre){
   var misMon = arr.filter(function(m){
     return calMonthKey(m.fecha)===mes && String(m.evaluadorUserId)===String(l.liderId);
   }).sort(function(a,b){ return (b.fecha||'').localeCompare(a.fecha||''); });
-  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal auditado</th><th>Puntaje</th><th>Clasificacion</th><th>Nivel Critico</th></tr>';
+  var html = '<tr><th>Fecha</th><th>Asesor</th><th>Canal auditado</th><th>Puntaje</th><th>Clasificación</th><th>Nivel Crítico</th></tr>';
   if(misMon.length===0){
     html += '<tr><td colspan="6" style="text-align:center;color:var(--c-text-muted)">Sin monitoreos registrados este mes</td></tr>';
   } else {
@@ -937,13 +937,13 @@ function renderCalReportes(){
 
   document.getElementById('cal-reportes-kpis').innerHTML =
     '<div class="aurora-kpi kpi-green"><div class="kv">'+sobresaliente+'</div><div class="kl">'+calEstadoHtml('🟢 Sobresaliente')+'</div></div>'+
-    '<div class="aurora-kpi kpi-org"><div class="kv">'+noCritico+'</div><div class="kl">'+calEstadoHtml('🟡 No Critico')+'</div></div>'+
-    '<div class="aurora-kpi kpi-red"><div class="kv">'+critico+'</div><div class="kl">'+calEstadoHtml('🔴 Critico')+'</div></div>'+
+    '<div class="aurora-kpi kpi-org"><div class="kv">'+noCritico+'</div><div class="kl">'+calEstadoHtml('🟡 No Crítico')+'</div></div>'+
+    '<div class="aurora-kpi kpi-red"><div class="kv">'+critico+'</div><div class="kl">'+calEstadoHtml('🔴 Crítico')+'</div></div>'+
     '<div class="aurora-kpi"><div class="kv">'+arr.length+'</div><div class="kl">Total Evaluados'+(_cmesFiltro?' ('+_cmesFiltro+')':'')+'</div></div>';
 
-  ccMostrarSinDatosOCanvas('cch-clasificacion', arr.length > 0, 'Distribucion de Clasificacion');
+  ccMostrarSinDatosOCanvas('cch-clasificacion', arr.length > 0, 'Distribución de Clasificación');
   if (arr.length > 0) {
-    ccmk('cch-clasificacion',{type:'doughnut',data:{labels:['Sobresaliente','No Critico','Critico'],datasets:[{data:[sobresaliente,noCritico,critico],backgroundColor:[CG,CO,CR]}]},options:loDatalabelsAuto(loPie())});
+    ccmk('cch-clasificacion',{type:'doughnut',data:{labels:['Sobresaliente','No Crítico','Crítico'],datasets:[{data:[sobresaliente,noCritico,critico],backgroundColor:[CG,CO,CR]}]},options:loDatalabelsAuto(loPie())});
   }
 
   renderCalMetaNota();

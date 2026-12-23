@@ -38,7 +38,7 @@ async function procesarArchivoTrafico(input){
     var sheetName = traficoElegirHoja(wb.SheetNames);
     var ws = wb.Sheets[sheetName];
     aoa = XLSX.utils.sheet_to_json(ws, { header:1, blankrows:false, defval:null });
-  }catch(e){ showToast('El archivo no es un Excel valido'); input.value=''; return; }
+  }catch(e){ showToast('El archivo no es un Excel válido'); input.value=''; return; }
 
   var res = traficoParseFilas(aoa, ws);
   if(res.error){ showToast(res.error, 'error'); input.value=''; return; }
@@ -50,13 +50,13 @@ async function procesarArchivoTrafico(input){
 function _renderPreviewTrafico(nombre, res){
   document.getElementById('tv-errores').innerHTML = (res.avisos||[]).map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
   document.getElementById('tv-preview-resumen').textContent =
-    nombre + ' — ' + res.filas.length + ' fila(s) validas, ' + res.skills.length + ' skill(s), ' +
+    nombre + ' — ' + res.filas.length + ' fila(s) válidas, ' + res.skills.length + ' skill(s), ' +
     res.meses.length + ' mes(es) (' + res.meses.join(', ') + ')';
   var html = res.filas.slice(0,60).map(function(f){
     var nivel = f.nivelAtencionPct===undefined ? '—' : gdFmtPctEs(f.nivelAtencionPct);
     return '<tr><td>'+esc(f.fecha)+'</td><td>'+esc(f.skillName)+'</td><td>'+f.totalLlamadas+'</td><td>'+f.contestadas+'</td><td>'+esc(nivel)+'</td></tr>';
   }).join('');
-  if(res.filas.length>60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(res.filas.length-60)+' filas mas</td></tr>';
+  if(res.filas.length>60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(res.filas.length-60)+' filas más</td></tr>';
   document.getElementById('tv-preview-tbody').innerHTML = html;
   document.getElementById('tv-preview-card').style.display = '';
 }
@@ -96,7 +96,7 @@ async function guardarTrafico(){
   try{
     resp = await withButtonLoading(btn, 'Guardando...', function(){ return apiRequest('POST','/calidad/trafico/carga', _tvParsed); });
   }catch(e){ showToast(e.message, 'error'); return; }
-  var msg = resp.insertadas + ' fila(s) guardadas en ' + resp.campanas.length + ' campana(s)';
+  var msg = resp.insertadas + ' fila(s) guardadas en ' + resp.campanas.length + ' campaña(s)';
   if(resp.skillsSinAsignar && resp.skillsSinAsignar.length){
     msg += '. ' + resp.skillsSinAsignar.length + ' skill(s) nueva(s) sin asignar: ' + resp.skillsSinAsignar.join(', ');
   }
@@ -156,7 +156,7 @@ async function renderTraficoSkills(){
     rows.forEach(function(r){ var v = r.campana || '(SIN ASIGNAR)'; if(campanasPresentes.indexOf(v)===-1) campanasPresentes.push(v); });
     campanasPresentes.sort();
     var prevFiltro = filterEl.value;
-    filterEl.innerHTML = '<option value="">Todas las campanas</option>' + campanasPresentes.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
+    filterEl.innerHTML = '<option value="">Todas las campañas</option>' + campanasPresentes.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
     if(prevFiltro && campanasPresentes.indexOf(prevFiltro)!==-1) filterEl.value = prevFiltro;
   }
 
@@ -175,7 +175,7 @@ function _renderTraficoSkillsTable(){
 
   if(!rows.length){
     tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--c-text-muted)">' +
-      (filtro ? 'Ninguna skill mapeada a esta campana.' : 'Todavia no se ha cargado trafico de ninguna skill.') + '</td></tr>';
+      (filtro ? 'Ninguna skill mapeada a esta campaña.' : 'Todavía no se ha cargado tráfico de ninguna skill.') + '</td></tr>';
     return;
   }
   var campanas = _traficoCampanasAsignables();
@@ -224,7 +224,7 @@ async function guardarMapeoSkill(idx){
   var campana = sel.value || null;
   var sedes = TRAFICO_CAMPANAS_MULTISEDE[campana] || [];
   if(campana && sedes.length && (!sedeSel || !sedeSel.value)){
-    showToast('Esta campana tiene mas de una sede: elige cual sede corresponde a esta skill.');
+    showToast('Esta campaña tiene más de una sede: elige cuál sede corresponde a esta skill.');
     return;
   }
   var sede = (campana && sedes.length && sedeSel) ? sedeSel.value : null;
@@ -249,7 +249,7 @@ function _traficoPoblarCampanaNuevoSkill(){
   var sel = document.getElementById('tv-skill-nuevo-campana');
   if(!sel || sel.options.length) return;
   var campanas = _traficoCampanasAsignables();
-  sel.innerHTML = '<option value="">— Selecciona una campana —</option>' + campanas.map(function(c){
+  sel.innerHTML = '<option value="">— Selecciona una campaña —</option>' + campanas.map(function(c){
     return '<option value="'+esc(c.valor)+'">'+esc(c.label)+'</option>';
   }).join('');
 }
@@ -302,7 +302,7 @@ async function registrarNuevoMapeoSkill(){
   }catch(e){ showToast(e.message, 'error'); return; }
 
   var campanaLabel = v.campana + (v.sede ? ' — ' + v.sede : '');
-  showToast('Skill "'+v.skillName+'" registrado y asignado a '+campanaLabel+'. Quedara listo para cuando llegue trafico con este nombre.');
+  showToast('Skill "'+v.skillName+'" registrado y asignado a '+campanaLabel+'. Quedará listo para cuando llegue tráfico con este nombre.');
   nombreInput.value = '';
   campSel.value = '';
   _traficoToggleSedeSelNuevo();
@@ -324,7 +324,7 @@ async function renderTraficoCobertura(){
   catch(e){ tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--c-text-muted)">'+esc(e.message)+'</td></tr>'; return; }
 
   if(!rows.length){
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--c-text-muted)">Todavia no se ha cargado ningun mes de trafico.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--c-text-muted)">Todavía no se ha cargado ningún mes de tráfico.</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(function(r){
@@ -646,7 +646,7 @@ async function _traficoRenderPanel(p, i){
   estado.sede = sede;
   _traficoEstado[claveEstado] = estado;
 
-  var GRAN_LABEL = { dia:'Dia', mes:'Mes', anio:'Año' };
+  var GRAN_LABEL = { dia:'Día', mes:'Mes', anio:'Año' };
   var subActivo = _traficoSubtabActivo[claveEstado] || 'resumen';
   // Fase 131 (Parte 2, Mobilize): `p.etiquetaLinea`/`p.etiquetaLineaPlural`
   // (opcionales) cambian SOLO el texto del filtro de linea -- Mobilize dice
@@ -701,7 +701,7 @@ async function _traficoRenderPanel(p, i){
 // canales desde esta fase) -- solo el prefijo de ids del DOM cambia.
 var TRAFICO_SUBTAB_TITULOS = {
   abandono: 'Llamadas abandonadas',
-  aht: 'AHT — tiempo promedio de atencion',
+  aht: 'AHT — tiempo promedio de atención',
   asaata: 'ASA y ATA — tiempo promedio de respuesta y de abandono',
   sl: 'Nivel de Servicio a 20 segundos',
   // Fase 239: las sub-pestañas "asa" (ASA sola, Fase 131) y "asaaht" (ASA y

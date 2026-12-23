@@ -56,7 +56,7 @@ function renderInvKpis(){
   if(!r){
     html = '<div class="aurora-kpi"><div class="kv">—</div><div class="kl">Cargando...</div></div>';
   } else {
-    html += '<div class="aurora-kpi"><div class="kv">'+r.total+'</div><div class="kl">Items Registrados</div></div>';
+    html += '<div class="aurora-kpi"><div class="kv">'+r.total+'</div><div class="kl">Ítems Registrados</div></div>';
     html += '<div class="aurora-kpi kpi-pur"><div class="kv">'+r.totalUnidades.toLocaleString('es-CO')+'</div><div class="kl">Unidades Totales</div></div>';
     html += '<div class="aurora-kpi kpi-org"><div class="kv">$'+Number(r.valorTotal).toLocaleString('es-CO')+'</div><div class="kl">Valor Total</div></div>';
     var disp = (r.porEstado||[]).find(function(e){return e.estado==='Disponible';});
@@ -100,9 +100,9 @@ function _invFiltered(){
 // ═══════════════════════════════════════════════════════════
 function renderInvTabla(){
   var items = _invFiltered().slice().sort(function(a,b){ return a.categoria.localeCompare(b.categoria) || a.nombre.localeCompare(b.nombre); });
-  var html = '<tr><th>Nombre</th><th>Categoria</th><th>Cantidad</th><th>Unidad</th><th>Ubicacion</th><th>Estado</th><th>Proveedor</th><th>Costo Unit.</th><th></th></tr>';
+  var html = '<tr><th>Nombre</th><th>Categoría</th><th>Cantidad</th><th>Unidad</th><th>Ubicación</th><th>Estado</th><th>Proveedor</th><th>Costo Unit.</th><th></th></tr>';
   if(items.length === 0){
-    html += '<tr><td colspan="9" style="text-align:center;color:var(--c-text-muted)">No hay items en el inventario'+(_invFiltroCat||_invFiltroEstado?' con estos filtros':'')+'</td></tr>';
+    html += '<tr><td colspan="9" style="text-align:center;color:var(--c-text-muted)">No hay ítems en el inventario'+(_invFiltroCat||_invFiltroEstado?' con estos filtros':'')+'</td></tr>';
   } else {
     items.forEach(function(it){
       var estadoCls = it.estado==='Disponible'?'kpi-green':it.estado==='En Uso'?'kpi-org':it.estado==='Mantenimiento'?'kpi-pur':'kpi-red';
@@ -126,7 +126,7 @@ function renderInvTabla(){
 // ═══════════════════════════════════════════════════════════
 function invNuevoItem(){
   _invEditId = null;
-  document.getElementById('inv-modal-title').textContent = 'Nuevo Item de Inventario';
+  document.getElementById('inv-modal-title').textContent = 'Nuevo Ítem de Inventario';
   document.getElementById('inv-nombre').value = '';
   document.getElementById('inv-categoria').value = '';
   document.getElementById('inv-descripcion').value = '';
@@ -142,9 +142,9 @@ function invNuevoItem(){
 
 function invEditarItem(id){
   var it = _invItems.find(function(x){return x.id===id;});
-  if(!it){ showToast('Item no encontrado'); return; }
+  if(!it){ showToast('Ítem no encontrado'); return; }
   _invEditId = id;
-  document.getElementById('inv-modal-title').textContent = 'Editar Item';
+  document.getElementById('inv-modal-title').textContent = 'Editar Ítem';
   document.getElementById('inv-nombre').value = it.nombre;
   document.getElementById('inv-categoria').value = it.categoria;
   document.getElementById('inv-descripcion').value = it.descripcion;
@@ -186,7 +186,7 @@ async function invGuardarItem(){
       }
     });
   }catch(e){ showToast(e.message, 'error'); return; }
-  showToast(_invEditId ? 'Item actualizado' : 'Item creado');
+  showToast(_invEditId ? 'Ítem actualizado' : 'Ítem creado');
   closeInvItemModal();
   await loadInvData();
   renderInvFiltros();
@@ -202,7 +202,7 @@ async function invEliminarItem(id){
   if(!confirm('Eliminar "'+it.nombre+'" y todos sus movimientos?')) return;
   try{ await apiRequest('DELETE','/inventario/items/'+id); }
   catch(e){ showToast(e.message, 'error'); return; }
-  showToast('Item eliminado');
+  showToast('Ítem eliminado');
   await loadInvData();
   renderInvFiltros();
   renderInvKpis();
@@ -215,14 +215,14 @@ async function invEliminarItem(id){
 // MOVIMIENTOS
 // ═══════════════════════════════════════════════════════════
 function renderInvMovimientosTabla(){
-  var html = '<tr><th>Fecha</th><th>Item</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th><th>Registrado por</th></tr>';
+  var html = '<tr><th>Fecha</th><th>Ítem</th><th>Tipo</th><th>Cantidad</th><th>Motivo</th><th>Registrado por</th></tr>';
   if(_invMovimientos.length === 0){
     html += '<tr><td colspan="6" style="text-align:center;color:var(--c-text-muted)">No hay movimientos registrados</td></tr>';
   } else {
     _invMovimientos.forEach(function(m){
       var item = _invItems.find(function(x){return x.id===m.itemId;});
       var tipoCls = m.tipo==='Entrada'?'kpi-green':m.tipo==='Salida'?'kpi-red':m.tipo==='Ajuste'?'kpi-org':'kpi-pur';
-      html += '<tr><td>'+esc(m.fecha)+'</td><td>'+(item?esc(item.nombre):'Item #'+m.itemId)+'</td>'+
+      html += '<tr><td>'+esc(m.fecha)+'</td><td>'+(item?esc(item.nombre):'Ítem #'+m.itemId)+'</td>'+
         '<td><span class="'+tipoCls+'" style="font-weight:600">'+esc(m.tipo)+'</span></td>'+
         '<td class="peak">'+m.cantidad+'</td>'+
         '<td>'+esc(m.motivo||'-')+'</td>'+
@@ -237,7 +237,7 @@ function invNuevoMovimiento(){
     return '<option value="'+it.id+'">'+esc(it.nombre)+' ('+it.cantidad+' '+esc(it.unidad)+')</option>';
   }).join('');
   if(_invItems.length === 0){
-    showToast('Primero crea items en el inventario'); return;
+    showToast('Primero crea ítems en el inventario'); return;
   }
   document.getElementById('inv-mov-tipo').value = 'Entrada';
   document.getElementById('inv-mov-cantidad').value = '';
@@ -257,8 +257,8 @@ async function invGuardarMovimiento(){
     motivo: document.getElementById('inv-mov-motivo').value.trim(),
     destino: document.getElementById('inv-mov-destino').value.trim()
   };
-  if(!body.itemId){ showToast('Seleccione un item'); return; }
-  if(!body.cantidad || body.cantidad < 1){ showToast('Ingrese una cantidad valida'); return; }
+  if(!body.itemId){ showToast('Seleccione un ítem'); return; }
+  if(!body.cantidad || body.cantidad < 1){ showToast('Ingrese una cantidad válida'); return; }
   if(!body.fecha){ showToast('Ingrese la fecha'); return; }
   var btn = document.querySelector('#inv-mov-modal .btn-primary');
   try{
@@ -332,15 +332,15 @@ async function invProcesarArchivoItems(input){
     };
   }).filter(function(it){ return it.nombre; });
 
-  if(items.length === 0){ showToast('No se encontraron items con nombre valido'); input.value=''; return; }
+  if(items.length === 0){ showToast('No se encontraron ítems con nombre válido'); input.value=''; return; }
 
   var btn = document.getElementById('inv-cargar-items-btn');
   try{
-    await withButtonLoading(btn, 'Cargando '+items.length+' items...', async function(){
+    await withButtonLoading(btn, 'Cargando '+items.length+' ítems...', async function(){
       await apiRequest('POST','/inventario/carga-items', { items: items });
     });
   }catch(e){ showToast(e.message, 'error'); input.value=''; return; }
-  showToast(items.length+' items cargados correctamente');
+  showToast(items.length+' ítems cargados correctamente');
   input.value = '';
   await loadInvData();
   renderInvFiltros();
@@ -396,7 +396,7 @@ async function renderInventarioSection(){
 function renderInvAdminStats(){
   var r = _invResumen;
   if(!r) return;
-  var html = '<div class="stat-card"><div class="stat-num">'+r.total+'</div><div class="stat-label">Items</div></div>'+
+  var html = '<div class="stat-card"><div class="stat-num">'+r.total+'</div><div class="stat-label">Ítems</div></div>'+
     '<div class="stat-card" style="border-left-color:var(--c-purple)"><div class="stat-num">'+r.totalUnidades.toLocaleString('es-CO')+'</div><div class="stat-label">Unidades</div></div>'+
     '<div class="stat-card" style="border-left-color:var(--c-warning)"><div class="stat-num">$'+Number(r.valorTotal).toLocaleString('es-CO')+'</div><div class="stat-label">Valor Total</div></div>';
   var el = document.getElementById('inv-admin-stats');
@@ -407,7 +407,7 @@ function renderInvAdminTabla(){
   var items = _invItems.slice().sort(function(a,b){ return a.categoria.localeCompare(b.categoria) || a.nombre.localeCompare(b.nombre); });
   var html = '';
   if(items.length === 0){
-    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">No hay items. Crea uno o carga un Excel.</td></tr>';
+    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">No hay ítems. Crea uno o carga un Excel.</td></tr>';
   } else {
     items.forEach(function(it){
       html += '<tr><td><strong>'+esc(it.nombre)+'</strong></td><td>'+esc(it.categoria)+'</td><td class="peak">'+it.cantidad+'</td><td>'+esc(it.unidad)+'</td>'+

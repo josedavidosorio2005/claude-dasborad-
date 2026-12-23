@@ -73,10 +73,10 @@ async function deleteDashCfg(cliente){
   // borra los Excel ya cargados (bug real: alguien perdio una carga real
   // de ORLANT al recrear su dashboard) -- si se vuelve a crear el
   // dashboard para el mismo cliente, esos datos se ven de inmediato.
-  if(!confirm('Eliminar la configuracion del dashboard de '+cliente+'? Los datos ya cargados (Excel de meses anteriores) NO se borran -- si vuelves a crear el dashboard de este cliente, se veran de nuevo.')) return;
+  if(!confirm('Eliminar la configuración del dashboard de '+cliente+'? Los datos ya cargados (Excel de meses anteriores) NO se borran -- si vuelves a crear el dashboard de este cliente, se verán de nuevo.')) return;
   try{ await apiRequest('DELETE', '/dashboards/config/'+encodeURIComponent(cliente)); }
   catch(e){ showToast(e.message, 'error'); return; }
-  showToast('Configuracion del dashboard eliminada (los datos cargados se conservaron)');
+  showToast('Configuración del dashboard eliminada (los datos cargados se conservaron)');
   await loadDashboardClientes();
   renderDashboardsSection();
 }
@@ -238,7 +238,7 @@ function _dcRender(){
         ? '<input type="text" value="'+esc(_dcEditCliente)+'" aria-label="Cliente" disabled>'
         : '<select id="dc-cliente" data-onchange="_dcSet(\'cliente\',this.value)">'+clientesLibres.map(function(c){ return '<option'+(c===st.cliente?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select>')+
     '</div>'+
-    '<div class="ig"><label>Titulo del dashboard</label><input aria-label="Titulo del dashboard" type="text" value="'+esc(st.titulo)+'" data-oninput="_dcSet(\'titulo\',this.value)"></div>'+
+    '<div class="ig"><label>Título del dashboard</label><input aria-label="Título del dashboard" type="text" value="'+esc(st.titulo)+'" data-oninput="_dcSet(\'titulo\',this.value)"></div>'+
   '</div>';
 
   // Vista
@@ -257,10 +257,10 @@ function _dcRender(){
   st.secciones.forEach(function(s, si){
     h += '<div class="section-card" style="margin-bottom:8px"><div class="form-row">'+
       '<div class="ig"><label>Clave (sin espacios)</label><input aria-label="Clave (sin espacios)" type="text" value="'+esc(s.key)+'" data-oninput="_dcSec('+si+',\'key\',this.value)"></div>'+
-      '<div class="ig"><label>Titulo</label><input aria-label="Titulo" type="text" value="'+esc(s.titulo)+'" data-oninput="_dcSec('+si+',\'titulo\',this.value)"></div>'+
+      '<div class="ig"><label>Título</label><input aria-label="Título" type="text" value="'+esc(s.titulo)+'" data-oninput="_dcSec('+si+',\'titulo\',this.value)"></div>'+
       '<div class="ig"><label>Cadencia</label><select aria-label="Cadencia" data-onchange="_dcSec('+si+',\'cadencia\',this.value)">'+_opt(_DC_CADENCIAS,s.cadencia)+'</select></div>'+
       '<div class="ig"><label>Periodo</label><select aria-label="Periodo" data-onchange="_dcSec('+si+',\'periodo\',this.value)">'+_opt(_DC_PERIODOS,s.periodo)+'</select></div>'+
-      '<div class="ig"><label>Fila unica</label><input aria-label="Fila unica" type="checkbox" '+(s.filaUnica?'checked':'')+' data-onchange="_dcSec('+si+',\'filaUnica\',this.checked)"></div>'+
+      '<div class="ig"><label>Fila única</label><input aria-label="Fila única" type="checkbox" '+(s.filaUnica?'checked':'')+' data-onchange="_dcSec('+si+',\'filaUnica\',this.checked)"></div>'+
     '</div>';
     h += '<div style="padding-left:8px">';
     s.columnas.forEach(function(c, ci){
@@ -273,9 +273,9 @@ function _dcRender(){
       '</div>';
     });
     h += '<button class="btn-sm btn-edit" data-onclick="_dcAddCol('+si+')">+ columna</button> '+
-         '<button class="btn-sm btn-delete" data-onclick="_dcDelSec('+si+')">Eliminar seccion</button></div></div>';
+         '<button class="btn-sm btn-delete" data-onclick="_dcDelSec('+si+')">Eliminar sección</button></div></div>';
   });
-  h += '<button class="btn-sm btn-edit" data-onclick="_dcAddSec()">+ seccion</button>';
+  h += '<button class="btn-sm btn-edit" data-onclick="_dcAddSec()">+ sección</button>';
 
   // KPIs del tablero
   h += '<h4 style="margin:14px 0 6px">KPIs del tablero superior</h4>';
@@ -283,30 +283,30 @@ function _dcRender(){
   h += '<button class="btn-sm btn-edit" data-onclick="_dcAddKpi()">+ KPI</button>';
 
   // Pestañas y paneles
-  h += '<h4 style="margin:14px 0 6px">Pestanas y paneles</h4>';
+  h += '<h4 style="margin:14px 0 6px">Pestañas y paneles</h4>';
   st.tabs.forEach(function(t, ti){
     h += '<div class="section-card" style="margin-bottom:8px"><div class="form-row">'+
-      '<div class="ig"><label>Clave pestana</label><input aria-label="Clave pestana" type="text" value="'+esc(t.key)+'" data-oninput="_dcTab('+ti+',\'key\',this.value)"></div>'+
+      '<div class="ig"><label>Clave pestaña</label><input aria-label="Clave pestaña" type="text" value="'+esc(t.key)+'" data-oninput="_dcTab('+ti+',\'key\',this.value)"></div>'+
       '<div class="ig"><label>Etiqueta</label><input aria-label="Etiqueta" type="text" value="'+esc(t.label)+'" data-oninput="_dcTab('+ti+',\'label\',this.value)"></div>'+
-      '<button class="btn-sm btn-delete" data-onclick="_dcDelTab('+ti+')">Eliminar pestana</button>'+
+      '<button class="btn-sm btn-delete" data-onclick="_dcDelTab('+ti+')">Eliminar pestaña</button>'+
     '</div><div style="padding-left:8px">';
     t.panels.forEach(function(p, pi){ h += _dcRenderPanelRow(ti, pi, p); });
     h += '<button class="btn-sm btn-edit" data-onclick="_dcAddPanel('+ti+')">+ panel</button></div></div>';
   });
-  h += '<button class="btn-sm btn-edit" data-onclick="_dcAddTab()">+ pestana</button>';
+  h += '<button class="btn-sm btn-edit" data-onclick="_dcAddTab()">+ pestaña</button>';
 
   document.getElementById('dashcfg-body').innerHTML = h;
 }
 
 function _dcRenderFuenteRow(kind, k, ki){
   return '<div class="form-row" style="align-items:end">'+
-    '<div class="ig"><label>Titulo</label><input aria-label="Titulo" type="text" value="'+esc(k.titulo)+'" data-oninput="_dcKpi('+ki+',\'titulo\',this.value)"></div>'+
-    '<div class="ig"><label>Seccion</label><select aria-label="Seccion" data-onchange="_dcKpi('+ki+',\'s\',this.value)">'+_opt(_seccionKeys(),k.s)+'</select></div>'+
+    '<div class="ig"><label>Título</label><input aria-label="Título" type="text" value="'+esc(k.titulo)+'" data-oninput="_dcKpi('+ki+',\'titulo\',this.value)"></div>'+
+    '<div class="ig"><label>Sección</label><select aria-label="Sección" data-onchange="_dcKpi('+ki+',\'s\',this.value)">'+_opt(_seccionKeys(),k.s)+'</select></div>'+
     '<div class="ig"><label>Modo</label><select aria-label="Modo" data-onchange="_dcKpi('+ki+',\'modo\',this.value)">'+_opt(_DC_MODOS,k.modo)+'</select></div>'+
     '<div class="ig"><label>Campo</label><input aria-label="Campo" type="text" value="'+esc(k.campo)+'" data-oninput="_dcKpi('+ki+',\'campo\',this.value)"></div>'+
     '<div class="ig"><label>Formula (opcional, ej. campo_a/campo_b*100)</label><input aria-label="Formula (opcional, ej. campo_a/campo_b*100)" type="text" value="'+esc(k.formula)+'" data-oninput="_dcKpi('+ki+',\'formula\',this.value)"></div>'+
     '<div class="ig"><label>Formato</label><select aria-label="Formato" data-onchange="_dcKpi('+ki+',\'formato\',this.value)">'+_opt(_DC_FORMATOS,k.formato)+'</select></div>'+
-    '<div class="ig"><label>Meta (numero o columna)</label><input aria-label="Meta (numero o columna)" type="text" value="'+esc(k.meta)+'" data-oninput="_dcKpi('+ki+',\'meta\',this.value)"></div>'+
+    '<div class="ig"><label>Meta (número o columna)</label><input aria-label="Meta (número o columna)" type="text" value="'+esc(k.meta)+'" data-oninput="_dcKpi('+ki+',\'meta\',this.value)"></div>'+
     '<div class="ig"><label>Mejor si</label><select aria-label="Mejor si" data-onchange="_dcKpi('+ki+',\'direccion\',this.value)">'+_opt(['mayor','menor'],k.direccion||'mayor')+'</select></div>'+
     '<button class="btn-sm btn-delete" data-onclick="_dcDelKpi('+ki+')">x</button>'+
   '</div>';
@@ -323,11 +323,11 @@ function _dcRenderPanelRow(ti, pi, p){
   var esCalidad = p.tipo==='calidad_kpis' || p.tipo==='calidad_pie';
   var h = '<div class="form-row" style="align-items:end">'+
     '<div class="ig"><label>Tipo</label><select aria-label="Tipo" data-onchange="_dcPanel('+ti+','+pi+',\'tipo\',this.value)">'+_opt(_DC_TIPOS_PANEL,p.tipo)+'</select></div>'+
-    '<div class="ig"><label>Titulo</label><input aria-label="Titulo" type="text" value="'+esc(p.titulo)+'" data-oninput="_dcPanel('+ti+','+pi+',\'titulo\',this.value)"></div>';
+    '<div class="ig"><label>Título</label><input aria-label="Título" type="text" value="'+esc(p.titulo)+'" data-oninput="_dcPanel('+ti+','+pi+',\'titulo\',this.value)"></div>';
   if(esCalidad){
-    h += '<div class="ig"><label>Campana de Calidad</label><input aria-label="Campana de Calidad" type="text" value="'+esc(p.campana)+'" data-oninput="_dcPanel('+ti+','+pi+',\'campana\',this.value)"></div>';
+    h += '<div class="ig"><label>Campaña de Calidad</label><input aria-label="Campaña de Calidad" type="text" value="'+esc(p.campana)+'" data-oninput="_dcPanel('+ti+','+pi+',\'campana\',this.value)"></div>';
   } else {
-    h += '<div class="ig"><label>Seccion</label><select aria-label="Seccion" data-onchange="_dcPanel('+ti+','+pi+',\'s\',this.value)">'+_opt(_seccionKeys(),p.s)+'</select></div>'+
+    h += '<div class="ig"><label>Sección</label><select aria-label="Sección" data-onchange="_dcPanel('+ti+','+pi+',\'s\',this.value)">'+_opt(_seccionKeys(),p.s)+'</select></div>'+
       (p.tipo==='pie' || p.tipo==='tabla' ? '' : '<div class="ig"><label>Modo</label><select aria-label="Modo" data-onchange="_dcPanel('+ti+','+pi+',\'modo\',this.value)">'+_opt(_DC_MODOS,p.modo)+'</select></div>')+
       (p.tipo==='tabla' ? '' : '<div class="ig"><label>Campo</label><input aria-label="Campo" type="text" value="'+esc(p.campo)+'" data-oninput="_dcPanel('+ti+','+pi+',\'campo\',this.value)"></div>')+
       '<div class="ig"><label>Etiqueta X (filas/pie)</label><input aria-label="Etiqueta X (filas/pie)" type="text" value="'+esc(p.x)+'" data-oninput="_dcPanel('+ti+','+pi+',\'x\',this.value)"></div>'+
@@ -363,7 +363,7 @@ function _dcAddKpi(){ _dcState.kpis.push(_dcNuevoKpi()); _dcRender(); }
 function _dcKpi(i,k,v){ _dcState.kpis[i][k]=v; }
 function _dcDelKpi(i){ _dcState.kpis.splice(i,1); _dcRender(); }
 function _dcTab(i,k,v){ _dcState.tabs[i][k]=v; }
-function _dcAddTab(){ _dcState.tabs.push({ key:'tab'+(_dcState.tabs.length+1), label:'Pestana', panels:[] }); _dcRender(); }
+function _dcAddTab(){ _dcState.tabs.push({ key:'tab'+(_dcState.tabs.length+1), label:'Pestaña', panels:[] }); _dcRender(); }
 function _dcDelTab(i){ _dcState.tabs.splice(i,1); _dcRender(); }
 function _dcAddPanel(ti){ _dcState.tabs[ti].panels.push(_dcNuevoPanel()); _dcRender(); }
 function _dcPanel(ti,pi,k,v){ _dcState.tabs[ti].panels[pi][k]=v; if(k==='tipo'||k==='s') _dcRender(); }
@@ -372,7 +372,7 @@ function _dcDelPanel(ti,pi){ _dcState.tabs[ti].panels.splice(pi,1); _dcRender();
 // ── Previsualizar (sin guardar) ────────────────────────────
 function previewDashCfg(){
   var body;
-  try{ body = _dcToConfig(); }catch(e){ showToast('Configuracion invalida: '+e.message); return; }
+  try{ body = _dcToConfig(); }catch(e){ showToast('Configuración inválida: '+e.message); return; }
   if(!body.cliente){ showToast('Elige un cliente'); return; }
   if(typeof openGenericDashboardPreview !== 'function'){ showToast('No se pudo abrir la previsualizacion'); return; }
   openGenericDashboardPreview({
@@ -384,9 +384,9 @@ function previewDashCfg(){
 // ── Guardar ────────────────────────────────────────────────
 async function saveDashCfg(){
   var body;
-  try{ body = _dcToConfig(); }catch(e){ showToast('Configuracion invalida: '+e.message); return; }
+  try{ body = _dcToConfig(); }catch(e){ showToast('Configuración inválida: '+e.message); return; }
   if(!body.cliente){ showToast('Elige un cliente'); return; }
-  if(!body.titulo){ showToast('Escribe un titulo'); return; }
+  if(!body.titulo){ showToast('Escribe un título'); return; }
   var btn = document.querySelector('#dashcfg-modal .btn-primary');
   try{
     await withButtonLoading(btn, 'Guardando...', function(){

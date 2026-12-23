@@ -53,7 +53,7 @@ var ON_CAMPANAS = {
   },
   INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
   'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
-  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, todo su tablero de siempre menos Errores y Gestión de líneas internas (23/12). Solo el administrador (lo decide el servidor).
+  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; desde el 23/12 tiene todo su tablero de siempre. Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },

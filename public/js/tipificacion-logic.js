@@ -388,7 +388,7 @@ function tipificacionEtiqueta(valorOriginal) {
 // pasa `{ codificacionesExcluidas: TIPIFICACION_CDR_EXCLUIR_POR_DEFECTO }`
 // (ver ese comentario arriba) desde su propio llamador.
 function tipificacionParseFilas(aoa, ws, canal, opciones) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var codificacionesExcluidas = (opciones && opciones.codificacionesExcluidas) || [];
   var map = tipificacionColIndexMap(aoa[0]);
   // Fase 168: HistChat de WhatsApp por SKILL_ID (sin SKILL_NAME).
@@ -478,12 +478,12 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
 
     if (!agente || !tipificacion || !skill) {
       omitidas.faltaDato++;
-      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (agente/tipificacion/skill), se omitio.');
+      avisos.push('Fila ' + filaNum + ': falta un dato obligatorio (agente/tipificación/skill), se omitió.');
       continue;
     }
     if (!fecha) {
       omitidas.fecha++;
-      avisos.push('Fila ' + filaNum + ': ' + (colFecha === map.fechaCierre ? 'DATE_CLOSE' : 'DATE') + ' invalida o vacia, se omitio.');
+      avisos.push('Fila ' + filaNum + ': ' + (colFecha === map.fechaCierre ? 'DATE_CLOSE' : 'DATE') + ' inválida o vacía, se omitió.');
       continue;
     }
     // Fase 86 (tema 2): fecha futura -> se rechaza (nunca "posterior a
@@ -491,11 +491,11 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
     // a 2020 -> solo se advierte, no se omite.
     if (_tipificacionFechaLimites.fechaLimitesEsFutura(fecha)) {
       omitidas.futura++;
-      avisos.push('Fila ' + filaNum + ' (' + agente + '): DATE ' + fecha + ' esta en el futuro, se omitio.');
+      avisos.push('Fila ' + filaNum + ' (' + agente + '): DATE ' + fecha + ' está en el futuro, se omitió.');
       continue;
     }
     if (_tipificacionFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) {
-      avisos.push('Fila ' + filaNum + ' (' + agente + '): DATE ' + fecha + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).');
+      avisos.push('Fila ' + filaNum + ' (' + agente + '): DATE ' + fecha + ' es anterior a 2020, revisa si está bien digitada (no se omitió).');
     }
 
     // Fase 131, Parte 3 (configurable, decision tomada con el usuario,
@@ -599,11 +599,11 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
     var detalleExclusion = Object.keys(excluidasPorCodificacion).map(function (k) {
       return tipificacionEtiqueta(k) + ' (' + excluidasPorCodificacion[k] + ')';
     }).join(', ');
-    avisos.push('Se excluyeron ' + totalExcluidas + ' fila(s) por codificacion de prueba (lista configurable): ' + detalleExclusion + '.');
+    avisos.push('Se excluyeron ' + totalExcluidas + ' fila(s) por codificación de prueba (lista configurable): ' + detalleExclusion + '.');
   }
 
   if (!filas.length) {
-    return { error: 'Ninguna fila valida (revisa los avisos anteriores).', avisos: avisos, excluidas: totalExcluidas, ignoradasPorSkill: totalIgnoradasSkill };
+    return { error: 'Ninguna fila válida (revisa los avisos anteriores).', avisos: avisos, excluidas: totalExcluidas, ignoradasPorSkill: totalIgnoradasSkill };
   }
   // Fase 88: solo filas EXACTAMENTE iguales en TODAS las columnas (mismo
   // agente/fecha/hora/duracionMin/tipificacion/skill) -- nunca "casi

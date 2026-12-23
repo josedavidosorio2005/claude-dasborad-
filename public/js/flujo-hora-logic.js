@@ -71,7 +71,7 @@ function _fhEntero(v) {
 
 // { error } si falta una columna obligatoria; si no, { filas, avisos, totales, dias, desde, hasta }.
 function flujoHoraParseFilas(aoa) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = flujoHoraColIndexMap(aoa[0]);
   var faltantes = FLUJO_HORA_COLUMNAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -87,23 +87,23 @@ function flujoHoraParseFilas(aoa) {
     if (!row || row.every(function (v) { return v === '' || v === null || v === undefined; })) continue;
     var n = i + 1;
     var fecha = flujoHoraParseFecha(row[map.fecha]);
-    if (!fecha) { avisos.push('Fila ' + n + ': DATE invalida o vacia, se omitio.'); continue; }
-    if (_flujoHoraFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + n + ': DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
+    if (!fecha) { avisos.push('Fila ' + n + ': DATE inválida o vacía, se omitió.'); continue; }
+    if (_flujoHoraFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + n + ': DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
     var hora = _fhEntero(row[map.hora]);
-    if (hora === null || hora > 23) { avisos.push('Fila ' + n + ': HOUR invalida (0 a 23), se omitio.'); continue; }
+    if (hora === null || hora > 23) { avisos.push('Fila ' + n + ': HOUR inválida (0 a 23), se omitió.'); continue; }
     var skill = _fhNorm(row[map.skill]);
-    if (!skill) { avisos.push('Fila ' + n + ': falta SKILL_NAME, se omitio.'); continue; }
+    if (!skill) { avisos.push('Fila ' + n + ': falta SKILL_NAME, se omitió.'); continue; }
     var c = {};
     var mal = FLUJO_HORA_METRICAS.filter(function (m) { c[m.key] = _fhEntero(row[map[m.key]]); return c[m.key] === null; });
-    if (mal.length) { avisos.push('Fila ' + n + ': cantidad invalida en ' + mal.map(function (m) { return FLUJO_HORA_COLUMNAS.filter(function (x) { return x.key === m.key; })[0].label; }).join(', ') + ', se omitio.'); continue; }
+    if (mal.length) { avisos.push('Fila ' + n + ': cantidad inválida en ' + mal.map(function (m) { return FLUJO_HORA_COLUMNAS.filter(function (x) { return x.key === m.key; })[0].label; }).join(', ') + ', se omitió.'); continue; }
     var clave = fecha + '|' + hora + '|' + skill.toUpperCase();
-    if (vistos[clave]) { avisos.push('Fila ' + n + ': ' + fecha + ' a las ' + hora + ' h de ' + skill + ' ya venia en el archivo, se omitio (no se suma dos veces).'); continue; }
+    if (vistos[clave]) { avisos.push('Fila ' + n + ': ' + fecha + ' a las ' + hora + ' h de ' + skill + ' ya venía en el archivo, se omitió (no se suma dos veces).'); continue; }
     vistos[clave] = true;
     filas.push([fecha, hora, skill.slice(0, 200), c.ingresadas, c.contestadas, c.abandonadas]);
     FLUJO_HORA_METRICAS.forEach(function (m) { totales[m.key] += c[m.key]; });
     dias[fecha] = true;
   }
-  if (!filas.length) return { error: 'Ninguna fila valida en el archivo.', avisos: avisos };
+  if (!filas.length) return { error: 'Ninguna fila válida en el archivo.', avisos: avisos };
   var lista = Object.keys(dias).sort();
   return { filas: filas, avisos: avisos, totales: totales, dias: lista.length, desde: lista[0], hasta: lista[lista.length - 1] };
 }

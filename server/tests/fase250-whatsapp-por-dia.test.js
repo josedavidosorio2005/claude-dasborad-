@@ -70,7 +70,7 @@ test('la pantalla arma el desplegable con traficoWppGranularidades y cae a "mes"
   const src = fs.readFileSync(path.join(JS, 'trafico-whatsapp.js'), 'utf8');
   assert.match(src, /var granOpc = traficoWppGranularidades\(datosCampana\.filas\);\n {2}if\(granOpc\.indexOf\(estado\.granularidad\) === -1\) estado\.granularidad = 'mes';/);
   assert.match(src, /'<select id="tww-f-gran-'\+i\+'">' \+ granOpc\.map\(/);
-  assert.match(src, /var GRAN_LABEL = \{ dia:'Dia', mes:'Mes', anio:'Año' \};/);
+  assert.match(src, /var GRAN_LABEL = \{ dia:'Día', mes:'Mes', anio:'Año' \};/);
   // mismo rotulo que Llamadas
-  assert.match(fs.readFileSync(path.join(JS, 'trafico.js'), 'utf8'), /var GRAN_LABEL = \{ dia:'Dia', mes:'Mes', anio:'Año' \};/);
+  assert.match(fs.readFileSync(path.join(JS, 'trafico.js'), 'utf8'), /var GRAN_LABEL = \{ dia:'Día', mes:'Mes', anio:'Año' \};/);
 });

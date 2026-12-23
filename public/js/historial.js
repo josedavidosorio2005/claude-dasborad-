@@ -37,8 +37,8 @@ function renderHist(filter,tipo){
     tbody.innerHTML='';
     noRes.innerHTML = (historial.length===0)
       ? '<div class="empty-state"><div class="es-icon">&#128203;</div>'+
-        '<div class="es-title">Sin eventos todavia</div>'+
-        '<div class="es-hint">Las acciones sobre usuarios (crear, editar, suspender, cambiar permisos...) se registran aqui automaticamente.</div></div>'
+        '<div class="es-title">Sin eventos todavía</div>'+
+        '<div class="es-hint">Las acciones sobre usuarios (crear, editar, suspender, cambiar permisos...) se registran aquí automáticamente.</div></div>'
       : '<div class="empty-state"><div class="es-icon">&#128269;</div>'+
         '<div class="es-title">Sin coincidencias</div>'+
         '<div class="es-hint">Ningun evento coincide con el texto o el filtro aplicado.</div></div>';

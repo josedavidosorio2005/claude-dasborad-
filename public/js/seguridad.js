@@ -22,11 +22,11 @@ function renderAlertaSeguridad(data){
   var partes=[];
   if(data && data.fallosMasivos && data.fallosMasivos.length){
     var lista=data.fallosMasivos.map(function(f){return '@'+f.username+' ('+f.intentos+' intentos)';}).join(', ');
-    partes.push(lista+': 10 o mas intentos fallidos de inicio de sesion en las ultimas 24 horas.');
+    partes.push(lista+': 10 o más intentos fallidos de inicio de sesión en las últimas 24 horas.');
   }
   if(data && data.ipsNuevasAdmin && data.ipsNuevasAdmin.length){
     var lista2=data.ipsNuevasAdmin.map(function(a){return '@'+a.username+' desde la IP '+a.ip;}).join(', ');
-    partes.push(lista2+': inicio de sesion de administrador desde una IP nueva.');
+    partes.push(lista2+': inicio de sesión de administrador desde una IP nueva.');
   }
   if(!partes.length){ banner.classList.add('hidden'); return; }
   texto.textContent = partes.join(' ');

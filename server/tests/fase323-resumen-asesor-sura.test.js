@@ -42,5 +42,5 @@ test('las tres vistas usan la variante SURA solo con una plantilla por descuento
   assert.match(pa, /<th>Alerta críticos<\/th><th>Total fallos críticos<\/th>/, 'la de siempre sigue');
   assert.match(mr, /if\(plPrin && plPrin\.engine==='descuento' && typeof caMetricasDescuento==='function'\)/);
   assert.match(mr, /Calificaciones en 0 %/);
-  assert.match(mr, /Total Fallos Criticos/, 'la de siempre sigue para las demás campañas');
+  assert.match(mr, /Total Fallos Críticos/, 'la de siempre sigue para las demás campañas');
 });

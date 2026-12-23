@@ -89,7 +89,7 @@ test('HistCDR: DATE boxeado SIN `ws` -- la fila se descarta (DATE invalida), nun
   const aoa = [HEADER_HISTCDR, filaHistCdrBoxeada()];
   const res = tipificacionParseFilas(aoa); // sin ws
   assert.ok(res.error, 'sin ws no hay como recuperar el serial real -- DATE queda invalida, ninguna fila valida');
-  assert.ok(/DATE invalida/.test(res.avisos[0]));
+  assert.ok(/DATE inválida/.test(res.avisos[0]));
 });
 
 test('HistCDR: fraccion de dia exactamente 0 (fecha sin hora real) -- hora queda null, nunca "00:00:00" inventado', () => {

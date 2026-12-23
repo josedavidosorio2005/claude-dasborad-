@@ -69,8 +69,8 @@ async function _cargasAvisarSiVersionVieja(){
     var res = await fetch((typeof API_BASE!=='undefined'?API_BASE:'/api')+'/health');
     var data = await res.json();
     if(data && data.buildId && typeof window.__BUILD_ID__ === 'string' && data.buildId !== window.__BUILD_ID__){
-      aviso.textContent = '⚠ Esta pagina quedo abierta desde ANTES del ultimo cambio en la plataforma. ' +
-        'Antes de cargar un archivo, guarda lo que tengas sin guardar y RECARGA la pagina (F5) -- ' +
+      aviso.textContent = '⚠ Esta página quedó abierta desde ANTES del último cambio en la plataforma. ' +
+        'Antes de cargar un archivo, guarda lo que tengas sin guardar y RECARGA la página (F5) -- ' +
         'de lo contrario la carga puede fallar con "hoja no reconocida" aunque el archivo este bien.';
       aviso.style.display = '';
     }
@@ -448,11 +448,11 @@ async function onCargaClienteChange(){
     desc.textContent = 'Centro de cargas: ' + focoDesc.nombre + ' de ' + centroNombreMes(focoDesc.mes) +
       '. Del archivo solo se cargan las filas de ese mes; los demás meses no se tocan.';
   } else if(!_cargasPlan.length){
-    desc.textContent = cliente ? 'Esta campana no tiene secciones configuradas.' : '';
+    desc.textContent = cliente ? 'Esta campaña no tiene secciones configuradas.' : '';
   } else {
     desc.textContent = 'Esta plantilla trae ' + _cargasPlan.length + ' hoja(s): ' +
       _cargasPlan.map(function(h){ return h.hoja; }).join(', ') +
-      '. La(s) que no apliquen hoy pueden quedar vacias.';
+      '. La(s) que no apliquen hoy pueden quedar vacías.';
   }
   renderCargasExistentes();
   _cargasPintarSkillsWhatsapp(cliente);
@@ -637,7 +637,7 @@ async function procesarArchivoConsolidado(input){
   // (se deja tal cual, nunca se adivina). No cambia ningun otro valor
   // leido del archivo -- solo agrega metadata de formato a cada celda.
   try{ wb = XLSX.read(new Uint8Array(buf), {type:'array', sheetStubs:true, cellNF:true}); }
-  catch(e){ showToast('El archivo no es un Excel valido'); input.value=''; return; }
+  catch(e){ showToast('El archivo no es un Excel válido'); input.value=''; return; }
 
   var calidad = _cargasCalidadPorCampana[cliente] || null;
   _cargasArchivoNombre = file.name;
@@ -1089,7 +1089,7 @@ function _renderPreviewCarga(){
   document.getElementById('carga-preview-nombre').textContent = _cargasArchivoNombre;
   var html = '<tr><th>Hoja</th><th>Tipo</th><th>Estado</th></tr>';
   html += _cargasResultados.map(function(r){
-    var tipoLabel = r.tipo==='seccion' ? 'Gestion de base' : (r.tipo==='calidad' ? 'Calidad' :
+    var tipoLabel = r.tipo==='seccion' ? 'Gestión de base' : (r.tipo==='calidad' ? 'Calidad' :
       (r.tipo==='agendas' ? 'Agendas' :
       (r.tipo==='inasistencia' ? 'Inasistencia' :
       // Fase 153: sin estas tres, la vista previa las rotulaba "Trafico de Llamadas".
@@ -1106,7 +1106,7 @@ function _renderPreviewCarga(){
       r.tipo==='calidad_resumen' ? 'Calidad: resumen por asesor' :
       r.tipo==='agendas_usuaria' ? 'Agendas' :
       (r.tipo==='encuesta' ? 'Encuesta' :
-      (r.canal==='whatsapp' ? 'Trafico de WhatsApp' : 'Trafico de Llamadas'))))))))))));
+      (r.canal==='whatsapp' ? 'Tráfico de WhatsApp' : 'Tráfico de Llamadas'))))))))))));
     return '<tr><td>'+esc(r.titulo)+'</td><td>'+esc(tipoLabel)+'</td><td>'+_cargasEstadoLabel(r)+'</td></tr>';
   }).join('');
   var avisos = [];
@@ -1136,7 +1136,7 @@ async function _cargasGuardarSeccion(cliente, periodo, r){
       var cuando=d.cargadoEn ? (' el '+d.cargadoEn) : '';
       if(!confirm('Ya existe una carga para '+d.cliente+' / '+d.seccion+' / '+d.periodo+
                   ' (cargada'+quien+cuando+'). ¿Reemplazarla con este archivo?')){
-        return { ok:false, mensaje: 'Se dejo la carga anterior sin tocar.' };
+        return { ok:false, mensaje: 'Se dejó la carga anterior sin tocar.' };
       }
       try{
         await apiRequest('POST','/dashboard/cargas', Object.assign({}, payload, { reemplazar:true }));
@@ -1175,18 +1175,18 @@ async function _cargasGuardarTrafico(r, campana){
       }).join('\n');
       var totalExistentes = afectados.reduce(function(a,p){ return a+p.filasExistentes; }, 0);
       var totalABorrar = afectados.reduce(function(a,p){ return a+(p.filasABorrar||0); }, 0);
-      var msg = 'La hoja de Trafico va a REEMPLAZAR '+totalExistentes+' registro(s) ya cargados';
+      var msg = 'La hoja de Tráfico va a REEMPLAZAR '+totalExistentes+' registro(s) ya cargados';
       if(totalABorrar>0) msg += ' y BORRAR '+totalABorrar+' registro(s) que ya no vienen en el archivo nuevo';
       msg += ':\n\n'+detalle+'\n\n¿Continuar?';
       if(!confirm(msg)){
-        return { ok:false, mensaje: 'Se dejo el trafico anterior sin tocar.' };
+        return { ok:false, mensaje: 'Se dejó el tráfico anterior sin tocar.' };
       }
     }
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
     var resp = await apiRequest('POST','/calidad/trafico/carga', parsed);
     _trafico = {}; // invalida el cache de los paneles trafico_combo abiertos
-    return { ok:true, mensaje: resp.insertadas+' fila(s) en '+resp.campanas.length+' campana(s)'+
+    return { ok:true, mensaje: resp.insertadas+' fila(s) en '+resp.campanas.length+' campaña(s)'+
       (resp.borradas ? ', '+resp.borradas+' borrada(s) fuera del archivo nuevo' : '')+
       (resp.skillsSinAsignar && resp.skillsSinAsignar.length ? '. '+resp.skillsSinAsignar.length+' skill(s) sin asignar' : '')+
       (resp.skillsRegistradas && resp.skillsRegistradas.length ? '. Skills nuevas registradas: '+resp.skillsRegistradas.join(', ') : '') };
@@ -1216,11 +1216,11 @@ async function _cargasGuardarTraficoWhatsapp(cliente, r){
       }).join('\n');
       var totalExistentes = afectados.reduce(function(a,p){ return a+p.filasExistentes; }, 0);
       var totalABorrar = afectados.reduce(function(a,p){ return a+(p.filasABorrar||0); }, 0);
-      var msg = 'La hoja de Trafico de WhatsApp va a REEMPLAZAR '+totalExistentes+' periodo(s) ya cargado(s)';
+      var msg = 'La hoja de Tráfico de WhatsApp va a REEMPLAZAR '+totalExistentes+' periodo(s) ya cargado(s)';
       if(totalABorrar>0) msg += ' y BORRAR '+totalABorrar+' periodo(s) que ya no vienen en el archivo nuevo';
       msg += ':\n\n'+detalle+'\n\n¿Continuar?';
       if(!confirm(msg)){
-        return { ok:false, mensaje: 'Se dejo el trafico de WhatsApp anterior sin tocar.' };
+        return { ok:false, mensaje: 'Se dejó el tráfico de WhatsApp anterior sin tocar.' };
       }
     }
   }catch(e){ return { ok:false, mensaje: e.message }; }
@@ -1309,13 +1309,13 @@ async function _cargasGuardarTipificacion(cliente, r){
     if(impacto.filasExistentes > 0 || fraseAliasTip){
       var msg = '';
       if(impacto.filasExistentes > 0){
-        msg += 'Esta carga va a REEMPLAZAR '+impacto.filasExistentes+' registro(s) de tipificacion de '+
+        msg += 'Esta carga va a REEMPLAZAR '+impacto.filasExistentes+' registro(s) de tipificación de '+
           (r.canalTipificacion==='WHATSAPP'?'WhatsApp':'Llamadas')+' ya cargados, del '+
           _agendasFmtFechaCorta(impacto.desde)+' al '+_agendasFmtFechaCorta(impacto.hasta)+'.';
       }
       if(fraseAliasTip) msg += (msg?' ':'')+fraseAliasTip;
       msg += '\n\n¿Continuar y sobrescribir?';
-      if(!confirm(msg)) return { ok:false, mensaje: 'Se dejo la tipificacion anterior sin tocar.' };
+      if(!confirm(msg)) return { ok:false, mensaje: 'Se dejó la tipificación anterior sin tocar.' };
     }
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
@@ -1345,12 +1345,12 @@ async function _cargasGuardarLlamadasUnicas(cliente, r){
     if(impacto.filasExistentes > 0 || fraseAliasLu){
       var msgLu = '';
       if(impacto.filasExistentes > 0){
-        msgLu += 'Esta carga va a REEMPLAZAR '+impacto.filasExistentes+' registro(s) de llamadas unicas ya cargados, del '+
+        msgLu += 'Esta carga va a REEMPLAZAR '+impacto.filasExistentes+' registro(s) de llamadas únicas ya cargados, del '+
           _agendasFmtFechaCorta(impacto.desde)+' al '+_agendasFmtFechaCorta(impacto.hasta)+'.';
       }
       if(fraseAliasLu) msgLu += (msgLu?' ':'')+fraseAliasLu;
       msgLu += '\n\n¿Continuar y sobrescribir?';
-      if(!confirm(msgLu)) return { ok:false, mensaje: 'Se dejaron las llamadas unicas anteriores sin tocar.' };
+      if(!confirm(msgLu)) return { ok:false, mensaje: 'Se dejaron las llamadas únicas anteriores sin tocar.' };
     }
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
@@ -1586,7 +1586,7 @@ async function _cargasGuardarInasistencia(cliente, r){
       msg += ' Esto va a REEMPLAZAR ' + impacto.filasExistentes + ' registro(s) ya cargados de ese/esos mes(es).';
     }
     msg += '\n\n¿Continuar?';
-    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejo la inasistencia anterior sin tocar.' };
+    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejó la inasistencia anterior sin tocar.' };
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
     var resp = await apiRequest('POST','/calidad/inasistencia/carga', parsed);
@@ -1621,7 +1621,7 @@ async function _cargasGuardarEfectividadAgendamiento(cliente, r){
         (r.advertenciasEfectividad.length > 5 ? '\n…' : '');
     }
     msg += '\n\n¿Continuar?';
-    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejo la efectividad de agendamiento anterior sin tocar.' };
+    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejó la efectividad de agendamiento anterior sin tocar.' };
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
     var resp = await apiRequest('POST','/calidad/efectividad-agendamiento/carga', parsed);
@@ -1649,7 +1649,7 @@ async function _cargasGuardarCitasAtendidas(cliente, r){
         (r.advertenciasEfectividad.length > 5 ? '\n…' : '');
     }
     msg += '\n\n¿Continuar?';
-    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejo la efectividad de citas anterior sin tocar.' };
+    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejó la efectividad de citas anterior sin tocar.' };
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
     var resp = await apiRequest('POST','/calidad/efectividad-citas/carga', parsed);
@@ -1666,13 +1666,13 @@ async function _cargasGuardarCitasAtendidas(cliente, r){
 async function _cargasGuardarSalida(cliente, r){
   var filas = r.filas;
   var textoAnio = salidaTextoConfirmacionAnio(filas);
-  var msgAnio = 'Se va a interpretar el MES de cada fila asi:\n\n' + textoAnio + '\n\n¿Es correcto el año?';
+  var msgAnio = 'Se va a interpretar el MES de cada fila así:\n\n' + textoAnio + '\n\n¿Es correcto el año?';
   if(!confirm(msgAnio)){
     var anioCorregido = prompt('Escribe el año correcto (4 digitos, ej. 2026) para TODAS las filas de este archivo:');
     if(anioCorregido === null) return { ok:false, mensaje:'Carga cancelada.' };
     anioCorregido = anioCorregido.trim();
     if(!/^\d{4}$/.test(anioCorregido)){
-      return { ok:false, mensaje:'Carga cancelada: "'+anioCorregido+'" no es un año valido (4 digitos).' };
+      return { ok:false, mensaje:'Carga cancelada: "'+anioCorregido+'" no es un año válido (4 dígitos).' };
     }
     filas = filas.map(function(f){
       return Object.assign({}, f, { mes: mesNombreAAAAMM(f.mesTexto, anioCorregido, null) });
@@ -1693,7 +1693,7 @@ async function _cargasGuardarSalida(cliente, r){
       return { ok:false, mensaje:'Carga cancelada: con ese año las filas ya no son de '+centroNombreMes(focoSalida.mes)+'. Súbelas desde ese mes o con la pantalla anterior.' };
     }
     var textoAnioCorregido = salidaTextoConfirmacionAnio(filas);
-    if(!confirm('Se va a interpretar el MES de cada fila asi:\n\n'+textoAnioCorregido+'\n\n¿Continuar con esta correccion?')){
+    if(!confirm('Se va a interpretar el MES de cada fila así:\n\n'+textoAnioCorregido+'\n\n¿Continuar con esta corrección?')){
       return { ok:false, mensaje:'Carga cancelada.' };
     }
   }
@@ -1709,7 +1709,7 @@ async function _cargasGuardarSalida(cliente, r){
       msg += ' Esto va a REEMPLAZAR ' + impacto.filasExistentes + ' registro(s) ya cargados de ese/esos mes(es).';
     }
     msg += '\n\n¿Continuar?';
-    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejo la salida anterior sin tocar.' };
+    if(!confirm(msg)) return { ok:false, mensaje: 'Se dejó la salida anterior sin tocar.' };
   }catch(e){ return { ok:false, mensaje: e.message }; }
   try{
     var resp = await apiRequest('POST','/calidad/salida/carga', parsed);
@@ -1727,7 +1727,7 @@ async function guardarCarga(){
   var necesitaPeriodo = conDatos.some(function(r){ return r.tipo==='seccion'; });
   var periodo = document.getElementById('carga-periodo').value;
   if(necesitaPeriodo && !periodo){
-    showToast('Indica el periodo (mes) para guardar las hojas de Gestion de base');
+    showToast('Indica el periodo (mes) para guardar las hojas de Gestión de base');
     return;
   }
 
@@ -1781,9 +1781,9 @@ async function renderCargasExistentes(){
     try{ rows = await apiRequest('GET','/dashboard/cargas?cliente='+encodeURIComponent(cliente)) || []; }
     catch(e){ /* silencioso */ }
   }
-  var html = '<tr><th>Seccion</th><th>Periodo</th><th>Cadencia</th><th>Filas</th><th>Cargado por</th><th>Fecha</th><th></th></tr>';
+  var html = '<tr><th>Sección</th><th>Periodo</th><th>Cadencia</th><th>Filas</th><th>Cargado por</th><th>Fecha</th><th></th></tr>';
   if(rows.length===0){
-    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">Sin cargas de Gestion de base todavia</td></tr>';
+    html += '<tr><td colspan="7" style="text-align:center;color:var(--c-text-muted)">Sin cargas de Gestión de base todavía</td></tr>';
   } else {
     rows.forEach(function(c){
       var titulo = (_cargasSpec && _cargasSpec.secciones[c.seccion]) ? _cargasSpec.secciones[c.seccion].titulo : c.seccion;
