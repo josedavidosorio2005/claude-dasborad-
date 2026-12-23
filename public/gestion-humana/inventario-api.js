@@ -115,6 +115,7 @@
     var srv = {}, app = {}, ahora = {}, gh = {}, revGH = 0;
     var timer = null, enVuelo = null, fallo = false, choques = 0, subiendo = 0, revisado = 0;
     var carga = null, cargaHecha = null, perdido = false, error = null; // una carga de Excel va con su guardado, para poder revertirla
+    var copia = false; // se restauró una copia: el servidor deja cada código como venía (inv-codigos.js)
     var llavePersona = LLAVE + '_persona_' + (opts.yo || ''), persona = { user: '', lastBackup: '' };
     function aviso(tipo, texto) { if (opts.alAviso) opts.alAviso(tipo, texto || ''); }
     function ocupada() { return subiendo > 0 || !!(opts.ocupada && opts.ocupada()); }
@@ -131,7 +132,7 @@
         revGH = deGH.rev;
         Object.keys(DE_GH).forEach(function (k) { gh[k] = JSON.stringify(deGH[DE_GH[k]] || []); });
       }
-      srv = {}; app = {}; ahora = {}; choques = 0; fallo = false; carga = null;
+      srv = {}; app = {}; ahora = {}; choques = 0; fallo = false; carga = null; copia = false;
       Object.keys(secciones || {}).filter(esSeccion).forEach(function (k) {
         srv[k] = { valor: String(secciones[k].valor), version: Number(secciones[k].version) || 0 };
         app[k] = ahora[k] = srv[k].valor;
@@ -184,12 +185,14 @@
       fallo = false;
       var cuerpo = { cambios: cambios };
       if (carga) cuerpo.carga = carga;
+      if (copia) cuerpo.copia = true;
       try { pedido = Promise.resolve(opts.api('PUT', '/inv/estado', cuerpo)); } catch (e) { pedido = Promise.reject(e); }
       enVuelo = pedido.then(function (r) {
         choques = 0;
         var cod = r.codigos || {};
         Object.keys(cambios).forEach(function (k) { srv[k] = { valor: R.ponerCodigos(cambios[k].valor, cod, true), version: r.versiones[k] }; });
         if (cuerpo.carga) { cargaHecha = r.carga; carga = null; }
+        if (cuerpo.copia) copia = false;
         if (Object.keys(cod).length) {
           [ahora, app].forEach(function (o) { Object.keys(o).forEach(function (k) { o[k] = R.ponerCodigos(o[k], cod, true); }); });
           if (opts.codigos) opts.codigos(cod);
@@ -255,8 +258,9 @@
       return enVuelo ? enVuelo.then(function () { if (timer) { clearTimeout(timer); timer = null; } return enviar(); }) : enviar();
     }
     // Guarda ya y dice cómo quedó: { ok } guardado; { perdido } no se pudo y se dejó lo del servidor; ninguno: sin red.
-    function guardarAhora(c) {
+    function guardarAhora(c, deCopia) {
       if (c) { carga = c; cargaHecha = null; }
+      if (deCopia) copia = true;
       perdido = false;
       var vuelta = function (n) {
         return vaciar().then(function () {

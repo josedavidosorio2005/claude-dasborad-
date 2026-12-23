@@ -7,6 +7,64 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.416.0 — 23/12/2026
+
+- **Inventario Sistemas, el código depende de «Propietario / proveedor»** (pedido de Jhojan):
+  - **De InConexion:** lo pone el sistema, igual que antes.
+  - **Alquilado (Alcom u otro proveedor):** se escribe a mano, es obligatorio y es el que ya trae el equipo. Si cambias el propietario en el formulario, el campo cambia solo.
+- **Ningún código se repite en todo el inventario,** sin importar mayúsculas ni espacios de más. Si ya existe, dice qué equipo lo tiene. El de un proveedor no gasta el consecutivo; si su número cae en
+  un rango, el automático se lo salta.
+- **Al cambiar de propietario un equipo guardado,** avisa qué pasa con el código y pide confirmar. **Los que ya estaban no se renumeran.** Si a un alquilado le quedó un código del sistema, la lista dice «Falta
+  el del proveedor» y «Rangos de códigos» dice cuál es, para corregirlo.
+- **Carga de Excel:** un alquilado sin código se rechaza, con el motivo. La plantilla trae la columna «Propietario / proveedor» también en Equipos Administrables, y las instrucciones lo explican.
+- **Varios elementos a una persona:** en una sola entrega se pueden escoger varios, también del mismo tipo (dos monitores), con «＋ Otro del mismo tipo», y sumarle más a quien ya tiene. Salen en una sola
+  acta. En «Agentes» se ve todo lo que tiene cada quien y se puede recibir uno solo sin soltar los demás.
+- **Al entregar,** el sistema comprueba que la persona siga activa en Gestión humana y que el elemento no lo tenga otra, no esté en reparación ni malo.
+- **En el celular,** la ventana para entregar y la de «Recibir todo» ya no se tapan.
+
+## 1.415.0 — 23/12/2026
+
+- **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
+  de ese mes**, con su fecha, su codificación, su asesora y sus citas.
+  - En el mismo mes: «No contesta» el día 1 y «Agendado» el día 15 es un caso agendado de ese mes.
+  - **Lo de otro mes no lo cambia.** «No contesta» en noviembre y «Agendado» en diciembre: noviembre sigue igual y diciembre suma uno agendado.
+  - **Un caso regresado a disponibles sigue contando** con su última gestión de ese mes, aunque en las bandejas salga como disponible. Si se vuelve a gestionar en
+    el mismo mes, la nueva la reemplaza: no suma dos veces. Antes dejaba de contar.
+  - La regla es la misma en el mes en curso y en los cerrados: la cifra de un mes no salta al cerrarse. Con varios meses elegidos, se suman los meses.
+- **Suben los gestionados y baja la efectividad**, también en diciembre. Antes, al regresar un caso o volver a gestionarlo, la gestión anterior dejaba de contar.
+- En «Gestionados» del supervisor, un caso regresado sigue en la lista con la casilla apagada: ya no se puede volver a regresar.
+- Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
+  las que suman. **No se borró ni se cambió ningún dato.**
+- La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.414.0 — 23/12/2026
+
+- **ORLANT nuevo, «Ver gestiones» también para el cliente:** ve solo cinco datos de cada gestión: N.º de autorización, fecha, servicio, codificación y observación. Nunca el nombre, la cédula ni el teléfono
+  del paciente, ni la asesora.
+- **En las observaciones,** los números que parecen una cédula o un teléfono, y los correos, le salen al cliente como «•••». Las fechas y el N.º de autorización sí se ven. Quien supervisa y el
+  administrador siguen leyendo la observación completa, y lo guardado no cambia. Un nombre escrito a mano no se puede reconocer: ese sí se vería.
+- **N.º de autorización con botón «Copiar»** en «Ver gestiones», para buscar ese caso en el módulo.
+- **Inasistencia y Ordenamiento 3P** tienen lo mismo en cada especialidad: «Ver gestiones», con el N.º de registro, y «Ver exámenes» o «Ver órdenes» con sus cantidades.
+- **Para apagarlo rápido:** el administrador tiene arriba de cada pestaña la casilla «El cliente puede abrir «Ver gestiones»». Al quitarla, el cliente deja de verlo de inmediato en las tres.
+
+## 1.413.0 — 23/12/2026
+
+- **ORLANT, buscador de casos en «STA y gestiones proactivas»:** en «Gestionados», el buscador por N.º de autorización ya no está junto a «Exportar a Excel». Va solo, encima de la lista, y encuentra el
+  caso en cualquier bandeja (disponible, pendiente, gestionado o fuera de gestión) y de cualquier fecha.
+- **Dice dónde está el caso** y ahí mismo se puede regresar a disponibles, a quien ya podía hacerlo.
+- **Lo que se exporta a Excel** depende solo de los filtros, no de lo que esté escrito en el buscador.
+- **Inasistencia y Ordenamiento 3P** tienen el mismo buscador (por documento, paciente o número de registro), el filtro por mes, que arranca en el mes actual, y «Ver gestión» en cada caso.
+- En el celular, la pantalla del supervisor en la STA ya no se corre de lado.
+
+## 1.412.0 — 23/12/2026
+
+- **ORLANT, «STA y gestiones proactivas»:** es el nombre nuevo de «STA, Inasistencia y Ordenamiento 3P», en la tarjeta del menú principal, en el título del módulo y en el portal de la asesora.
+- **Gestión correo es ahora la cuarta pestaña de ese módulo** y ya no tiene tarjeta aparte. Nadie pierde acceso: cada persona ve las mismas pestañas que ya podía ver.
+- **ORLANT nuevo:** en el menú lateral queda una sola entrada, «STA y gestiones proactivas», con cuatro pestañas arriba: STA, Inasistencia, Ordenamiento 3P y Gestión correo. Equidad profesionales
+  sigue aparte.
+- **«Ir a…»** abre directo la pestaña que se pidió, sin esperar a que cargue la base de la STA.
+- En el ORLANT de siempre, la pestaña de la STA toma el mismo nombre cuando también trae Inasistencia u Ordenamiento 3P. No cambia ninguna cifra ni ningún permiso.
+
 ## 1.411.0 — 23/12/2026
 
 - **Hospital La María, tablero nuevo en prueba:** uno por sede (Sede Castilla y Sede 33), con el diseño del ORLANT nuevo. Es **solo para el administrador**, con el botón «Nuevo» dentro del tablero

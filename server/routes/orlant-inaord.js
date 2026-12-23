@@ -1,5 +1,5 @@
 // routes/orlant-inaord.js — 22/12/2026 (pedido de Edwin): «Inasistencia» y «Ordenamiento 3P» de ORLANT (ver orlant-inaord.js).
-// Van en la misma ventana de la Gestión STA, cada uno en su subpestaña. Quién puede qué (pedido del usuario):
+// Van en la ventana de la Gestión STA («STA y gestiones proactivas» desde el 23/12), cada uno en su pestaña. Quién puede qué (pedido del usuario):
 //  - GESTOR (administrador completo y supervisor de ORLANT, los mismos de la STA): cargar y eliminar bases, habilitar
 //    asesoras, asignar, devolver, pasar, regresar, tipificaciones, gráficas y gestionados;
 //  - ASESORA de ORLANT que el gestor habilitó en ESE módulo: solo sus registros (y los de la misma cédula);
@@ -10,6 +10,7 @@ const express = require('express');
 const db = require('../db');
 const { requireActor } = require('../auth');
 const INA = require('../orlant-inaord');
+const CORREO = require('../orlant-correo');
 const { esGestor, esAsesorSta } = require('./orlant-sta');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
@@ -39,11 +40,12 @@ const log = (req, accion, detalle) => logEvent(accion, null, actorLabel(req.acto
 
 router.use(BASE, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
-// A qué módulos entra quien pregunta: con esto la ventana arma sus subpestañas.
+// Qué pestañas ve quien pregunta en «STA y gestiones proactivas»: la STA, los módulos de aquí y Gestión correo (23/12/2026). Las rutas de
+// cada una lo vuelven a revisar.
 router.get(BASE + '/acceso', requireActor, h((req, res) => {
   const todos = Object.keys(INA.MODULOS);
-  if (esGestor(req.actor)) return res.json({ rol: 'supervisor', modulos: todos });
-  if (esAsesorSta(req.actor)) return res.json({ rol: 'asesor', modulos: todos.filter((m) => puedeAsesora(req.actor, m)) });
+  if (esGestor(req.actor)) return res.json({ rol: 'supervisor', sta: true, modulos: todos, correo: true });
+  if (esAsesorSta(req.actor)) return res.json({ rol: 'asesor', sta: true, modulos: todos.filter((m) => puedeAsesora(req.actor, m)), correo: CORREO.estaActiva(db, req.actor.id) });
   return res.status(403).json({ error: 'Sin acceso a estos módulos' });
 }));
 

@@ -16,14 +16,14 @@ const L = require('../../public/js/orlant-nuevo-logic.js');
 Object.assign(global, L);
 const ON = require('../../public/js/orlant-nuevo.js');
 
-test('la sección «Equidad profesionales» va después de STA y solo se muestra con acceso y citas', () => {
-  assert.deepEqual(ON.ON_SECCIONES.slice(-5).map((x) => [x.key, x.label]), [['sta', 'STA'], ['ina', 'Inasistencia'], ['ord', 'Ordenamiento 3P'], ['correo', 'Gestión correo'], ['equidad', 'Equidad profesionales']]); // Gestión correo: 22/12
+test('la sección «Equidad profesionales» va después de «STA y gestiones proactivas» y solo se muestra con acceso y citas', () => {
+  assert.deepEqual(ON.ON_SECCIONES.slice(-2).map((x) => [x.key, x.label]), [['proactivas', 'STA y gestiones proactivas'], ['equidad', 'Equidad profesionales']]); // 23/12: la STA, con las otras gestiones
   const keys = (sta, eq) => ON.onSeccionesVisibles(sta, eq).map((x) => x.key).join(',');
-  assert.equal(keys(true, true), 'inbound,servicio,outbound,agendas,calidad,sta,equidad');
+  assert.equal(keys(true, true), 'inbound,servicio,outbound,agendas,calidad,proactivas,equidad');
   assert.equal(keys(false, true), 'inbound,servicio,outbound,agendas,calidad,equidad');
-  assert.equal(keys(true, false), 'inbound,servicio,outbound,agendas,calidad,sta', 'sin acceso o sin citas');
+  assert.equal(keys(true, false), 'inbound,servicio,outbound,agendas,calidad,proactivas', 'sin acceso o sin citas');
   assert.equal(keys(null, null), 'inbound,servicio,outbound,agendas,calidad', 'mientras no responde');
-  assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,sta', 'sin respuesta de Equidad no se muestra');
+  assert.equal(keys(true), 'inbound,servicio,outbound,agendas,calidad,proactivas', 'sin respuesta de Equidad no se muestra');
   assert.match(JS, /'<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' \+ onMenuTogHtml\(_on\.menuPlegado\) \+ '<ul id="on-nav-lista">' \+ _onVisibles\(\)/);
   assert.match(JS, /function _onVisibles\(\) \{ return onSeccionesVisibles\(_on\.sta\.hay, _on\.eq\.hay, _on\.tot\.hay\); \}/);
 });

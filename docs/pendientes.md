@@ -13,7 +13,6 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
-| 1 | **Conteo de gestiones** en STA, Inasistencia y 3P (#1293): una por caso y mes, la última. Listo, sin mergear | Edwin | Que apruebe la tabla de antes y después (la tiene el usuario). Cambia cifras que el cliente ya vio. Si entra otro PR antes, volver a traer `main`. Además, 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas: recomiendo dejarlo así |
 | 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Antes faltan dos ajustes: ocultar al cliente los nombres de las asesoras, y qué ve el rol Calidad (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
 | 3 | **Aurora, cifras:** los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico (entrada y salida) | Edwin | Contarlos solo como salida. Corrige una cifra que el cliente ya ve |
 | 4 | **Aurora, cifras:** nivel de servicio a 20 s de llamadas. ¿Promedio simple de los días o ponderado por llamadas? | Edwin | Ponderado: un día con pocas llamadas hoy pesa igual que uno lleno |
@@ -27,6 +26,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Usuario y Edwin | El usuario elige un día con llamadas y da el OK a 2 consultas. Edwin dice para qué son las colas 4044 y 4371 |
 | 13 | **Yepes, Sascha y Cartera:** sin empezar | Edwin y Jhojan | Esperar. Cartera no entra por ahora |
 | 14 | **Inasistencia, 3P y Gestión correo de ORLANT:** hechos, sin datos | Supervisor de ORLANT | Montar la primera base y habilitar a las asesoras. Revisarla antes de avisar al cliente: lo ve apenas tenga datos |
+| 14b | **ORLANT, «Ver gestiones» del cliente:** un nombre escrito a mano en la observación no se puede tapar | Supervisor de ORLANT | Pedir a las asesoras que no escriban nombres. Si aparece alguno, el administrador quita la casilla «El cliente puede abrir «Ver gestiones»» mientras se corrige |
 | 15 | **Malla del «Equipo Sistemas»:** empieza vacía | La persona encargada | Que arme el primer grupo |
 | 16 | **Mallas de las campañas:** hay campañas sin malla y semanas sin grupos (la del 28/12, en todas las campañas al 18/12) | Los líderes | Recordárselo esta semana |
 | 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Usuario | Hacerlo desde Empleados › Importar Excel, marcando «Ya existen» |
@@ -36,6 +36,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
+| 1 | **Conteo de gestiones** (hecho, v1.415.0): 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas | Usuario | Dejarlo así. Para contarlas harían falta esos tres Excel |
 | 19 | **Ticket #7:** que un supervisor corrija un monitoreo que ya guardó | Edwin | Sí, solo los que calificó, dejando en el Historial la nota de antes y la de después |
 | 20 | **Ticket #6:** 10 minutos de baño al día | Edwin | Ponerlo como informativo en la Malla. Medirlo necesita otro reporte de Wolkvox |
 | 21 | **Ticket #9:** coaching mensual por asesor | Edwin | Diseñarlo primero; es un módulo nuevo. Los borradores de respuesta de los cuatro están en la sección 5 |

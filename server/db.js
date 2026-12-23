@@ -5983,3 +5983,9 @@ runOnceMigration('inv23dic_codigos_existentes_v1', () => {
   const n = db.transaction(() => require('./inv-codigos').anotarExistentes(db, new Date().toISOString()))();
   if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_existentes_v1 aplicada (' + n.buenos + ' con código de su rango, ' + n.previos + ' quedan como estaban, ' + n.historial + ' de elementos ya eliminados).');
 });
+// Pedido de Jhojan (23/12/2026): el código de un equipo alquilado es el del proveedor. Los que ya estaban se anotan como tales; no
+// cambia ningún activo ni ningún código.
+runOnceMigration('inv23dic_codigos_proveedor_v1', () => {
+  const n = db.transaction(() => require('./inv-codigos').anotarAlquilados(db, new Date().toISOString()))();
+  if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_proveedor_v1 aplicada (alquilados: ' + n.proveedor + ' con el código del proveedor, ' + n.sistema + ' con uno del sistema, ' + n.sinCodigo + ' sin código).');
+});

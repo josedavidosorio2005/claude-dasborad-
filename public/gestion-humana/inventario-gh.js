@@ -255,26 +255,29 @@ function cabecera(a,e){const st=GH.estadoHoy(e);
    <div class="agdat"><div class="ghlock"><label><span class="lk">🔒<\/span> Cédula<\/label><input readonly value="${esc(a.cedula)}"><\/div><div class="ghlock"><label><span class="lk">🔒<\/span> Nombre<\/label><input readonly value="${esc(a.nombre)}"><\/div><div class="ghlock"><label><span class="lk">🔒<\/span> Operación<\/label><input readonly value="${esc(a.operacion||'—')}"><\/div><div class="ghlock"><label><span class="lk">🔒<\/span> Sede<\/label><input readonly value="${esc(a.sede||'—')}"><\/div><\/div>`}
 window.openAgente=function(aid){DESDE_AG=false;const a=findAg(aid);if(!a){toast('Agente no encontrado.',true);return}
   const e=GH.deAgente(a),ret=!e||e.estado==='Retirado',eq=equiposDe(aid),C=cats();
-  const filas=C.map(([k,l,sks])=>{const it=eq.filter(x=>CATL(x.sk)===k);
-    if(it.length)return it.map(x=>`<tr class="has"><td><b>${ic(x.sk)} ${esc(l)}<\/b><\/td><td class="code">${esc(title(x.sk,x.r))}<\/td><td>${esc(descEq(x.sk,x.r))}<div style="font-size:12px;color:var(--muted)">Entregado ${esc(fmtDT(x.r.fechaasig)||'')}<\/div><\/td>
+  const filas=C.map(([k,l,sks])=>{const it=eq.filter(x=>CATL(x.sk)===k),tiene=/* SinCo (23/12/2026): lo que ya tiene y, debajo, lo que se le suma */it.map(x=>`<tr class="has"><td><b>${ic(x.sk)} ${esc(l)}<\/b><\/td><td class="code">${esc(title(x.sk,x.r))}<\/td><td>${esc(descEq(x.sk,x.r))}<div style="font-size:12px;color:var(--muted)">Entregado ${esc(fmtDT(x.r.fechaasig)||'')}<\/div><\/td>
       <td class="act"><span class="lkchip" title="Para cambiarlo, primero recíbalo en Asignados">🔒 Entregado<\/span><\/td><\/tr>`).join('');
-    if(ret)return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\/b><\/td><td colspan="3" style="color:var(--muted)">—<\/td><\/tr>`;
+    if(ret)return tiene||`<tr><td><b>${ic(sks[0])} ${esc(l)}<\/b><\/td><td colspan="3" style="color:var(--muted)">—<\/td><\/tr>`;
     const lib=sks.flatMap(sk=>(DB[sk]||[]).filter(isLibre).map(r=>[sk,r])).sort((p,q)=>String(title(p[0],p[1])).localeCompare(String(title(q[0],q[1])),'es',{numeric:true}));
-    return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\/b><\/td><td colspan="2">${lib.length?`<select class="entSel" data-cat="${k}"><option value="">— No entregar —<\/option>${lib.map(([sk,r])=>`<option value="${sk}|${r.id}">${sks.length>1?cap(S[sk].one)+' · ':''}${esc(title(sk,r))} · ${esc(descEq(sk,r))}<\/option>`).join('')}<\/select>`:'<span style="color:var(--muted);font-size:12.5px">No hay elementos libres de este tipo. Regístrelos en “Registrar ingreso”.<\/span>'}<\/td><td class="act" style="color:var(--muted);font-size:12px">${lib.length?lib.length+' libre(s)':''}<\/td><\/tr>`}).join('');
+    if(it.length&&!lib.length)return tiene;
+    return tiene+`<tr><td><b>${ic(sks[0])} ${it.length?'Sumarle: ':''}${esc(l)}<\/b><\/td><td colspan="2" class="entC">${lib.length?`<select class="entSel" data-cat="${k}" aria-label="${esc(l)} a entregar"><option value="">— ${it.length?'No sumarle otro':'No entregar'} —<\/option>${lib.map(([sk,r])=>`<option value="${sk}|${r.id}">${sks.length>1?cap(S[sk].one)+' · ':''}${esc(title(sk,r))} · ${esc(descEq(sk,r))}<\/option>`).join('')}<\/select>${lib.length>1?`<button class="btn sm ghost entMas" ${A('otroEnt',k)} hidden>＋ Otro del mismo tipo<\/button>`:''}`:'<span style="color:var(--muted);font-size:12.5px">No hay elementos libres de este tipo. Regístrelos en “Registrar ingreso”.<\/span>'}<\/td><td class="act" style="color:var(--muted);font-size:12px">${lib.length?lib.length+' libre(s)':''}<\/td><\/tr>`}).join('');
   // tecnologías del catálogo que aún no se han creado: se muestran igual
   const usados=new Set(C.flatMap(([k])=>[k,S[k]&&S[k].icon,norm(S[k]&&(S[k].one||''))]));
   const extra=ret?'':ICONS.filter(([ik,l])=>!['otro','diadema','monitor','portatil','teclado','mouse'].includes(ik)&&!usados.has(ik)&&!usados.has(norm(l))).map(([ik,l])=>`<tr class="ph"><td><b>${ic(ik)} ${esc(l)}<\/b><\/td><td colspan="2"><span>No hay elementos de este tipo registrados.<\/span><\/td><td class="act"><button class="btn sm ghost" ${A('nuevaTec')}>＋ Registrar tipo<\/button><\/td><\/tr>`).join('');
   modal(`Agente · ${a.nombre}`,`${cabecera(a,e)}
-    <h3 class="enth">Elementos por categoría<\/h3><p class="enthp">${ret?'Esta persona está retirada: solo puede <b>recibir<\/b> los elementos que tenga.':'Seleccione en cada categoría lo que le va a entregar. Solo puede tener un elemento por categoría.'}<\/p>${eq.length&&!ret?`<div class="note lknote">🔒 Lo que ya tiene entregado no se modifica aquí. Si un elemento se dañó o se lo va a cambiar: <b>1)<\/b> vaya a <b>Asignados<\/b> y dele <b>📥 Recibir<\/b> (allí elige si queda libre, en reparación o malo); <b>2)<\/b> vuelva a este agente y entréguele el nuevo. Se genera un acta solo de lo nuevo que le entregue. <button class="btn sm" ${A('irAsignados',aid)}>Ir a Asignados de esta persona →<\/button><\/div>`:''}
+    <h3 class="enth">Elementos por categoría<\/h3><p class="enthp">${ret?'Esta persona está retirada: solo puede <b>recibir<\/b> los elementos que tenga.':'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'}<\/p>${eq.length&&!ret?`<div class="note lknote">🔒 Lo que ya tiene entregado no se modifica aquí. Si un elemento se dañó o se lo va a cambiar: <b>1)<\/b> vaya a <b>Asignados<\/b> y dele <b>📥 Recibir<\/b> (allí elige si queda libre, en reparación o malo); <b>2)<\/b> vuelva a este agente y entréguele el nuevo. Se genera un acta solo de lo nuevo que le entregue. <button class="btn sm" ${A('irAsignados',aid)}>Ir a Asignados de esta persona →<\/button><\/div>`:''}
     <div class="tablewrap" style="max-height:none"><table class="t ent"><thead><tr><th>Categoría<\/th><th>Código<\/th><th>Descripción<\/th><th class="act">Acciones<\/th><\/tr><\/thead><tbody>${filas}${extra}<\/tbody><\/table><\/div>
     ${ret?'':`<div class="resent" id="resEnt"><\/div>`}
     ${ret?'':`<div class="fg" style="margin-top:14px"><div class="f"><label>Fecha de entrega<\/label><input type="datetime-local" id="entF" value="${nowLocal()}"><\/div><div class="f req"><label>Observación de la entrega<\/label><input id="entObs" placeholder="Ej.: ingreso a la campaña, puesto 12…"><\/div><\/div>`}`,
    `<button class="btn ghost" ${A('verHistAg',aid)}>Historial y actas<\/button><span style="flex:1"><\/span><button class="btn ghost" ${A('closeModal')}>Cerrar<\/button>${ret?'':`<button class="btn pri" ${A('doEntrega',aid)}>Entregar seleccionados y generar acta<\/button>`}`,'lg')
   if(!ret){const upd=()=>{const L=$$('.entSel').filter(x=>x.value).map(x=>{const [sk,id]=x.value.split('|'),r=find(sk,id);return {sk,r}});
     $('#resEnt').innerHTML=L.length?`<h4>📦 Lo que se le va a entregar (${L.length})<\/h4><div class="resl">${L.map(({sk,r})=>`<div class="resi">${ic(sk)}<div><b>${esc(cap(S[sk].one))} · ${esc(title(sk,r))}<\/b><span>${esc(descEq(sk,r))}<\/span><\/div><\/div>`).join('')}<\/div><p>Se generará <b>una sola acta<\/b> con todos estos elementos.<\/p>`:`<p class="resv">Seleccione arriba lo que le va a entregar; aquí aparecerá el resumen antes de generar el acta.<\/p>`;
-    const b=document.querySelector('#mfoot [data-act="doEntrega"]');if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta'};
-    $$('.entSel').forEach(x=>x.addEventListener('change',upd));upd()}
+    const b=document.querySelector('#mfoot [data-act="doEntrega"]');if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta';
+    /* SinCo (23/12/2026): el mismo no se elige dos veces, y «Otro» aparece si queda alguno libre. */
+    $$('.entMas').forEach(m=>{const s=$$(`.entSel[data-cat="${m.dataset.a}"]`),v=s.map(x=>x.value).filter(Boolean);s.forEach(x=>[...x.options].forEach(o=>{o.disabled=!!o.value&&o.value!==x.value&&v.includes(o.value)}));m.hidden=v.length<s.length||s.length>=s[0].options.length-1})};
+    $('#mbody .t.ent').onchange=upd;upd()}
 };
+window.otroEnt=function(k){const s=$$(`.entSel[data-cat="${k}"]`),n=s[0].cloneNode(true);n.value='';s[s.length-1].after(n);n.dispatchEvent(new Event('change',{bubbles:true}));n.focus()};/* SinCo */
 window.verHistAg=function(aid){agDetalleOrig(aid)};
 // genera el acta (PDF) de los movimientos hechos en fn()
 async function conActa(fn,obs,firmado){const antes=new Set(DB.actas.map(x=>x.id));window._skipActaToast=Date.now();fn();save();
@@ -285,11 +288,10 @@ async function conActa(fn,obs,firmado){const antes=new Set(DB.actas.map(x=>x.id)
   return nuevas}
 window.doEntrega=async function(aid){const a=findAg(aid),e=GH.deAgente(a);
   if(!e||e.estado==='Retirado'){toast('Esta persona no está activa en Gestión Humana.',true);return}
-  const sel=$$('.entSel').filter(s=>s.value).map(s=>s.value.split('|'));
+  const sel=[...new Set($$('.entSel').map(s=>s.value).filter(Boolean))].map(v=>v.split('|'));/* SinCo */
   if(!sel.length){toast('Seleccione al menos un elemento para entregar.',true);return}
   const obs=$('#entObs').value.trim();if(!obs){toast('Escriba la observación de la entrega.',true);$('#entObs').focus();return}
-  const f=$('#entF').value||nowLocal(),eq=equiposDe(aid);
-  for(const [sk] of sel)if(eq.some(x=>CATL(x.sk)===CATL(sk))){toast('Ya tiene un elemento de esa categoría. Primero recíbalo desde Asignados.',true);return}
+  const f=$('#entF').value||nowLocal();
   const n=await conActa(()=>sel.forEach(([sk,id])=>{const r=find(sk,id);if(r&&isLibre(r)){if(e.centro)r.operacion=e.centro;setAgent(sk,r,a,f,obs)}}),obs);
   render();openAgente(aid);toast(`Se entregaron ${sel.length} elemento(s) a ${a.nombre}. Acta ${n.map(x=>x.numero).join(', ')} generada: imprímala, hágala firmar y súbala en Actas.`)};
 const destHTML=`<div class="f"><label>¿A dónde pasa el elemento que devuelve?<\/label><div class="dest">${[['Libre','✅ Libre (en buen estado)'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo / dañado']].map(([v,l],i)=>`<label><input type="radio" name="dest" value="${v}" ${i?'':'checked'}> ${l}<\/label>`).join('')}<\/div><\/div>`;
@@ -359,7 +361,7 @@ const _openEstado=window.openEstado;
 window.openEstado=function(sk,id,pre){const r=find(sk,id);
   if(r&&r.agenteId&&findAg(r.agenteId)){toast('Este elemento está entregado a un agente: primero recíbalo (allí elige si queda libre, en reparación o malo) y se genera el acta.');return openRecibo(r.agenteId,sk,id)}
   return _openEstado(sk,id,pre)};
-if(typeof ACT!=='undefined')Object.assign(ACT,{irAgente,irAsignados,openEstado,openAgForm,delAgente,nuevaTec,openReciboTodo,doReciboTodo,openAgente,verHistAg,doEntrega,openCambio,doCambio,openRecibo,doRecibo,openAgDetail:openAgente,openAsignarEquipo,openAsignar,openGestion,openDevolver});
+if(typeof ACT!=='undefined')Object.assign(ACT,{otroEnt,irAgente,irAsignados,openEstado,openAgForm,delAgente,nuevaTec,openReciboTodo,doReciboTodo,openAgente,verHistAg,doEntrega,openCambio,doCambio,openRecibo,doRecibo,openAgDetail:openAgente,openAsignarEquipo,openAsignar,openGestion,openDevolver});
 const st=document.createElement('style');st.textContent=`
 .lkchip{display:inline-block;padding:4px 10px;border-radius:999px;border:1px dashed #2a4a58;color:#8fa9b5;font-size:12px;font-weight:700;white-space:nowrap;cursor:help}.lknote{margin:10px 0 12px;line-height:1.55}.lknote .btn{margin-left:6px}
 .agdat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.agdat .ghlock label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:4px;font-weight:700}.agdat .ghlock input{width:100%;padding:9px 10px;border-radius:10px}

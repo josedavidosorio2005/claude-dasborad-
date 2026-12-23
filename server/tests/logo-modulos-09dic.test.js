@@ -14,7 +14,7 @@ const bloque = (id) => { const i = idx.indexOf('id="' + id + '"'); assert.ok(i >
 const BLANCO = /<img class="mod-logo" src="img\/marca\/logo-horizontal-blanco\.png"[^>]*alt="InConexion"/;
 
 test('los módulos de cabecera oscura llevan el logo blanco, antes de su título', () => {
-  for (const [id, titulo] of [['calidad-overlay', 'calidad-modal-title'], ['centro-overlay', 'cc-title'], ['sta-overlay', 'sta-title'], ['correo-overlay', 'correo-title'],
+  for (const [id, titulo] of [['calidad-overlay', 'calidad-modal-title'], ['centro-overlay', 'cc-title'], ['sta-overlay', 'sta-title'],
     ['ot-overlay', 'ot-title'], ['eq-overlay', 'eq-title'], ['supervisar-lider-overlay', 'supervisar-lider-modal-title']]) {
     const b = bloque(id);
     assert.match(b, BLANCO, id);
@@ -39,9 +39,9 @@ test('las imágenes existen y no se tocó el HTML de Edwin de Gestión STA', () 
   for (const f of ['logo-horizontal-blanco.png', 'logo-horizontal-blanco@2x.png', 'logo-horizontal-color.png', 'logo-horizontal-color@2x.png']) {
     assert.ok(fs.existsSync(path.join(PUB, 'img', 'marca', f)), f);
   }
-  // Los 10 del 09/12 y «Gestión correo» (22/12/2026). El ORLANT nuevo (10/12/2026) también lleva el logo (regla de Edwin: todos los módulos); desde el
+  // Los 10 del 09/12. El ORLANT nuevo (10/12/2026) también lleva el logo (regla de Edwin: todos los módulos); desde el
   // 11/12 (pedido de Edwin) es el logo grande del tablero de siempre, arriba a la derecha (gd-marca-logo), no mod-logo.
-  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 11);
+  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 10);
   const nuevo = bloque('on-overlay');
   assert.match(nuevo, /<img class="gd-marca-logo" src="img\/marca\/logo-horizontal-blanco\.png"[^>]*alt="InConexion"/);
 });

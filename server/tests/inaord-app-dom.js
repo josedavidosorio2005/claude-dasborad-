@@ -81,7 +81,7 @@ function montarApp(token, o) {
 const montar = (token, modulo) => montarApp(token, { codigo: APP, crear: 'inaordCrearApp', global: 'IOapp', ventana: 'public/js/orlant-inaord.js',
   abrir: (crear, raiz, v, sinAcceso) => crear(raiz, v._ioApi(modulo, sinAcceso), modulo, () => true) });
 const montarCorreo = (token) => montarApp(token, { codigo: leer('public/js/orlant-correo-app.js'), crear: 'correoCrearApp', global: 'COapp', ventana: 'public/js/orlant-correo.js', lee: ['coForm', 'coFCampos', 'dlg'],
-  abrir: (crear, raiz, v, sinAcceso) => { const inst = crear(raiz, Object.assign(v._corApi(), { sinAcceso: () => { sinAcceso(); inst.apagar(); } }), () => true); return inst; } });
+  abrir: (crear, raiz, v, sinAcceso) => { const inst = crear(raiz, v.correoApi(() => { sinAcceso(); inst.apagar(); }), () => true); return inst; } });
 // Un Excel como el que guarda Excel: las fechas son números con formato de fecha.
 function libro(filas) {
   const ws = XLSX.utils.aoa_to_sheet(filas.map((f) => f.map((v) => (v && v.fecha ? null : v))));

@@ -30,27 +30,19 @@ var ON_SECCIONES = [
   { key: 'calidad', label: 'Calidad', ico: '✅' },
   { key: 'errores', label: 'Errores', ico: '⚠️' },
   { key: 'lineasint', label: 'Gestión líneas internas', ico: '☎️' },
-  // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
-  // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
-  // dice que hay casos; quien no tiene permiso de STA recibe 403 y no la ve.
-  { key: 'sta', label: 'STA', ico: '📋' },
-  // 22/12 (Edwin): «Inasistencia», «Ordenamiento 3P» y «Gestión correo» (orlant-totales.js). Desde el 23/12 (pedido del usuario) cada una
-  // tiene su entrada, como la STA, y salen también sin datos («Aún no hay base cargada»): las ve quien tiene permiso.
-  { key: 'ina', label: 'Inasistencia', ico: '🚫' },
-  { key: 'ord', label: 'Ordenamiento 3P', ico: '📝' },
-  { key: 'correo', label: 'Gestión correo', ico: '✉️' },
+  // 23/12 (Edwin): una sola entrada con cuatro pestañas arriba (ON_MODULOS): la STA (11/12, orlant-nuevo-sta.js), Inasistencia,
+  // Ordenamiento 3P y Gestión correo (22/12, orlant-totales.js). Cada pestaña sale para quien tiene permiso, aunque no tenga datos («Aún no
+  // hay base cargada»).
+  { key: 'proactivas', label: 'STA y gestiones proactivas', ico: '📋' },
   // 14/12 (reunión con Edwin): «Equidad profesionales», la misma vista de la pestaña del ORLANT de siempre (eqCrearApp,
   // orlant-equidad-app.js), con los mismos datos y permisos. Como STA, solo aparece si /orlant/equidad/hay dice que hay
   // citas y acceso (403 o { hay: false } a quien no la tiene). No se quita del ORLANT de siempre.
   { key: 'equidad', label: 'Equidad profesionales', ico: '⚖️' },
 ];
-// Secciones que se muestran: las de la ficha de la campaña (orlant-nuevo-logic.js). STA, Inasistencia, 3P y Gestión correo, además, solo
-// cuando el servidor confirmó que esta persona las puede ver, tengan o no datos; Equidad, cuando también los tiene. staHay: true, 'vacia'
-// (puede verla y no hay base), false (sin permiso) o null (no ha respondido); tot: lo que respondió /orlant/totales/hay ({} sin permiso).
+// Secciones que se muestran: las de la ficha de la campaña (orlant-nuevo-logic.js). «STA y gestiones proactivas», además, solo si esta
+// persona puede ver alguna de sus pestañas; Equidad, si puede verla y tiene datos.
 function onSeccionesVisibles(staHay, eqHay, tot) {
-  var suyas = onFicha().secciones, t = tot || {};
-  var puede = function (k) { return typeof t[k] === 'boolean'; };
-  var hay = { sta: staHay === true || staHay === 'vacia', ina: puede('ina'), ord: puede('ord'), correo: puede('correo'), equidad: eqHay === true };
+  var suyas = onFicha().secciones, hay = { proactivas: onPestanas(staHay, tot).length > 0, equidad: eqHay === true };
   return ON_SECCIONES.filter(function (x) { return suyas.indexOf(x.key) !== -1 && hay[x.key] !== false && (x.key !== 'calidad' || _onVeCalidad()); });
 }
 // Calidad en un tablero básico: solo con acceso a la campaña, como lo exige el servidor (Gerencia entra por su rol y ve los
@@ -80,10 +72,11 @@ function _onEstadoInicial() {
     // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
     cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
     // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
-    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false, dlg: null }, // orlant-nuevo-sta.js
+    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false }, // orlant-nuevo-sta.js
     // Inasistencia, 3P y Gestión correo (22/12, orlant-totales.js): hay = respuesta de /orlant/totales/hay; apps = los componentes ya
     // armados (uno por módulo y por apertura).
     tot: { hay: null, apps: {} },
+    pestana: 'sta', // la elegida en «STA y gestiones proactivas»
     propias: {}, // Agendas e Inasistencia de Clínica Aurora ya creadas (orlant-nuevo-aurora.js)
     // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
     eq: { hay: null, el: null, error: false },
@@ -262,13 +255,13 @@ async function onCargar(conservar) { // conservar: las secciones de Clínica Aur
   // STA: se vuelve a preguntar en cada apertura y los datos se leen de nuevo al entrar a la sección.
   onStaReiniciar();
   var suyas = onFicha().secciones, no = Promise.resolve(false); // sin la sección en la ficha, ni se pregunta
-  var sta = (suyas.indexOf('sta') === -1 ? no : apiRequest('GET', '/orlant/sta/hay').then(function (r) { return r && r.hay === true ? true : 'vacia'; }, function () { return false; }))
+  var sta = (suyas.indexOf('proactivas') === -1 ? no : apiRequest('GET', '/orlant/sta/hay').then(function (r) { return r && r.hay === true ? true : 'vacia'; }, function () { return false; }))
     .then(function (staHay) {
       if (!vigente()) return;
       _on.sta.hay = staHay; _onTrasHay('sta');
     });
-  // Inasistencia, Ordenamiento 3P y Gestión correo (22/12): qué tiene datos; sus totales se piden al entrar a cada uno.
-  var tot = (suyas.indexOf('correo') === -1 ? no : apiRequest('GET', '/orlant/totales/hay').catch(function () { return null; }))
+  // Inasistencia, Ordenamiento 3P y Gestión correo (22/12): qué tiene datos; sus totales se piden al entrar a cada pestaña.
+  var tot = (suyas.indexOf('proactivas') === -1 ? no : apiRequest('GET', '/orlant/totales/hay').catch(function () { return null; }))
     .then(function (hay) {
       if (!vigente()) return;
       _on.tot.hay = hay || {}; _onTrasHay('tot');
@@ -290,12 +283,13 @@ async function onCargar(conservar) { // conservar: las secciones de Clínica Aur
   await Promise.all([ua, sta, tot, eq]);
 }
 // Llegó la respuesta de una de esas rutas: se actualiza el menú. Si la sección abierta ya no tiene datos (o permiso), se vuelve a
-// Tráfico Inbound. La de la STA lleva el botón al módulo, que lo dice la otra ruta: se pinta con cada una.
+// Tráfico Inbound. «STA y gestiones proactivas» depende de dos rutas (una dice si ve la STA y la otra, las demás pestañas y si gestiona): se
+// pinta con cada una y solo se cierra cuando ya respondieron las dos.
 function _onTrasHay(ruta) {
-  var antes = _on.seccion, de = { sta: ['sta', 'tot'], ina: ['tot'], ord: ['tot'], correo: ['tot'], equidad: ['eq'] }[antes] || [];
+  var antes = _on.seccion, de = { proactivas: ['sta', 'tot'], equidad: ['eq'] }[antes] || [];
   if (de.indexOf(ruta) === -1) return onPintarMenu();
-  if (!_onVisibles().some(function (x) { return x.key === antes; })) _on.seccion = 'inbound';
-  if (_on.seccion !== antes || ON_MODULOS[antes]) onRender(); else onPintarMenu();
+  if (!de.some(function (r) { return _on[r].hay === null; }) && !_onVisibles().some(function (x) { return x.key === antes; })) _on.seccion = 'inbound';
+  if (_on.seccion !== antes || antes === 'proactivas') onRender(); else onPintarMenu();
 }
 function _onVisibles() { return onSeccionesVisibles(_on.sta.hay, _on.eq.hay, _on.tot.hay); }
 // «Última actualización» en el encabezado: larga en escritorio y corta («Act. dd/mm hh:mm») en el teléfono, como el
@@ -429,9 +423,9 @@ function onRender() {
   _onOcultarTip();
   var d = _on.datos;
   var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + _onVisibles().map(_onMenuItemHtml).join('') + '</ul></div></nav>';
-  var cuerpo, cal = _on.seccion === 'calidad', mod = ON_MODULOS[_on.seccion], propia = ON_PROPIAS[_on.seccion], eqS = _on.seccion === 'equidad';
+  var cuerpo, cal = _on.seccion === 'calidad', mod = onPestanaAbierta(), propia = ON_PROPIAS[_on.seccion], eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
-  else if (mod) cuerpo = onModuloHtml(_on.seccion); // STA, Inasistencia, Ordenamiento 3P y Gestión correo
+  else if (mod) cuerpo = onPestanasHtml(mod); // STA y gestiones proactivas
   else if (eqS) cuerpo = onEquidadHtml();
   else if (propia) cuerpo = oaHuecoHtml(); // Clínica Aurora: se piden aparte, como Calidad
   else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
@@ -442,35 +436,56 @@ function onRender() {
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + (_onPendiente() || '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>');
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : mod ? mod : propia ? propia.nombre : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : mod ? 'STA y gestiones proactivas' : propia ? propia.nombre : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var menu = document.getElementById('on-nav-lista'), corrido = menu ? menu.scrollLeft : 0; // en tableta el menú se corre de lado: sigue donde estaba
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
+  menu = document.getElementById('on-nav-lista'); if (menu) menu.scrollLeft = corrido;
   if (eqS) onEquidadEnganchar();
-  if (document.getElementById('on-tot')) onTotEnganchar(_on.seccion);
+  if (document.getElementById('on-tot')) onTotEnganchar(mod);
   if (propia) oaEnganchar(_on.seccion);
   if (_onComun()) ocPonerVerDatos(host);
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }
-// ── STA, Inasistencia, Ordenamiento 3P y Gestión correo ── Desde el 23/12/2026 (pedido del usuario), cada módulo es una entrada del menú.
-// Lo ve quien ya tenía permiso, aunque todavía no haya datos: entonces dice «Aún no hay base cargada». Cargar, asignar y gestionar sigue en
-// el módulo del menú principal: quien gestiona (lo dice el servidor: hay.gestor) tiene el botón para ir.
+// ── STA y gestiones proactivas ── Desde el 23/12/2026 (pedido de Edwin), una sola sección con una pestaña por módulo, en el mismo orden y con
+// los mismos nombres que la ventana del menú principal (orlant-inaord.js). Cada una la ve quien ya tenía permiso, aunque todavía no haya datos:
+// entonces dice «Aún no hay base cargada». Cargar, asignar y gestionar sigue en esa ventana: quien gestiona (lo dice el servidor: hay.gestor)
+// tiene el botón para ir.
 var ON_MODULOS = { sta: 'STA', ina: 'Inasistencia', ord: 'Ordenamiento 3P', correo: 'Gestión correo' };
+// Las pestañas de esta persona. staHay: true, 'vacia' (puede verla y no hay base), false (sin permiso) o null (no ha respondido); tot: lo que
+// respondió /orlant/totales/hay ({} sin permiso).
+function onPestanas(staHay, tot) {
+  return Object.keys(ON_MODULOS).filter(function (k) { return k === 'sta' ? staHay === true || staHay === 'vacia' : !!tot && typeof tot[k] === 'boolean'; });
+}
+// La que se está viendo (null en las demás secciones): la elegida o, si el servidor ya dijo que no puede verla, la primera que sí (si falta
+// saber de las otras, una de ellas: dice «Cargando»).
+function onPestanaAbierta() {
+  if (_on.seccion !== 'proactivas') return null;
+  var ve = onPestanas(_on.sta.hay, _on.tot.hay), k = _on.pestana;
+  return ve.indexOf(k) !== -1 || (k === 'sta' ? _on.sta.hay : _on.tot.hay) === null ? k : ve[0] || (_on.tot.hay === null ? 'ina' : 'sta');
+}
+function onPestanasHtml(abierta) {
+  return '<div class="on-chbar on-pest" role="tablist" aria-label="STA y gestiones proactivas">' + onPestanas(_on.sta.hay, _on.tot.hay).map(function (k) {
+    var on = k === abierta;
+    return '<button type="button" role="tab" class="on-pest-btn' + (on ? ' on' : '') + '" id="on-pest-' + k + '" data-on-pestana="' + k + '" aria-selected="' + on + '" aria-controls="on-pest-panel">' + ON_MODULOS[k] + '</button>';
+  }).join('') + '</div><div id="on-pest-panel" role="tabpanel" aria-labelledby="on-pest-' + abierta + '">' + onModuloHtml(abierta) + '</div>';
+}
 function onModuloHay(k) { return k === 'sta' ? _on.sta.hay : _on.tot.hay ? _on.tot.hay[k] === true : null; } // null: el servidor no ha respondido
 function onModuloHtml(k) {
   var correo = k === 'correo', hay = onModuloHay(k), gestor = !!_on.tot.hay && _on.tot.hay.gestor === true;
-  return (!gestor ? '' : '<div class="on-modulo"><p>' + (correo ? 'Los correos se registran en su módulo.' : 'Las bases se cargan, se asignan y se gestionan en su módulo.') + '</p>' +
+  return (!gestor ? '' : '<div class="on-modulo">' + (correo ? '' : onGesInterruptorHtml()) + '<p>' + (correo ? 'Los correos se registran en su módulo.' : 'Las bases se cargan, se asignan y se gestionan en su módulo.') + '</p>' +
     '<button type="button" class="on-btn on-btn-sec" data-on-modulo="' + k + '">Ir a ' + ON_MODULOS[k] + '</button></div>') +
     (hay === null && k !== 'sta' ? '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando…</div>'
       : hay === 'vacia' || hay === false ? '<div class="on-card on-empty on-sin-base" role="status"><h3>Aún no hay base cargada</h3><p>' +
       (correo ? 'Cuando los asesores registren correos, aquí se verán sus indicadores.' : 'Cuando se cargue la base de ' + ON_MODULOS[k] + ', aquí se verán sus indicadores.') + '</p></div>'
       : k === 'sta' ? onStaHtml() : onTotHuecoHtml());
 }
-// Se cierran los dos tableros: el módulo se abre sobre el menú principal, como desde su tarjeta.
+// Se cierran los dos tableros: la ventana se abre sobre el menú principal, como desde su tarjeta, en esa misma pestaña.
 function onIrAlModulo(k) {
   closeOrlantNuevo();
   if (typeof closeGenericDashboard === 'function') closeGenericDashboard();
-  return k === 'correo' ? openOrlantCorreo() : openOrlantGestion(k);
+  return openOrlantGestion(k);
 }
 // La STA (11/12, Edwin), desde el 21/12/2026 con el diseño de este tablero: orlant-nuevo-sta.js. Las otras tres: orlant-totales.js.
 // ── Equidad profesionales (14/12, Edwin) ── La misma vista de la pestaña del ORLANT de siempre (orlant-equidad.js:
@@ -1539,12 +1554,11 @@ function _onEventos(host) {
       });
       return;
     }
-    if (t.id === 'on-sta-dlg-q') { onStaBuscar(t.value); return; }
     if (t.id === 'on-cal-dlg-q' && _on.cal.dlg) { _on.cal.dlg.q = t.value; _on.cal.dlg.exacto = null; _onCalPintarDlg('#on-cal-dlg-q'); }
   });
   host.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
-    var enSta = _on.seccion === 'sta';
+    var enSta = onPestanaAbierta() === 'sta';
     if (!b && enSta && onStaPorcion(ev.target)) return;
     if (!b || !host.contains(b)) return;
     if (_onComun() && ocClic(b)) return;
@@ -1560,6 +1574,7 @@ function _onEventos(host) {
     }
     if (onSalClic(ds)) return; // Tráfico Outbound
     if (enSta && onStaClic(ds)) return;
+    if (ds.onPestana) { _on.pestana = ds.onPestana; onRender(); _onFocoDe(_onSel('data-on-pestana', ds.onPestana)); return; }
     if (ds.onModulo) { onIrAlModulo(ds.onModulo); return; }
     if (ds.onAgdcat) {
       var pc = ds.onAgdcat.split('|'), sel = _onAgdCats(pc[0]).slice(), i = sel.indexOf(pc[1]);
@@ -1627,6 +1642,7 @@ function _onEventos(host) {
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
     if (onStaCambio(t)) return; // filtros de STA
+    if (ds.onGescli !== undefined) { onGesInterruptor(t); return; } // el cliente y «Ver gestiones»
     // Filtro de mes de Agendas: al cambiarlo, la gráfica vuelve a elegir sola entre día y mes.
     if (ds.onAgdm !== undefined) {
       var ms = _onAgdMeses().filter(function (m) { return m !== ds.onAgdm; });
@@ -1686,6 +1702,6 @@ function _onSel(attr, v) { return '[' + attr + '="' + (typeof CSS !== 'undefined
 function _onFocoDe(sel) { var el = document.querySelector('#on-host ' + sel); if (el) el.focus(); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onPintarCabecera: onPintarCabecera, openOrlantNuevo: openOrlantNuevo, onRapidosHtml: onRapidosHtml, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
+  module.exports = { onPestanas: onPestanas, onPestanaAbierta: onPestanaAbierta, onPestanasHtml: onPestanasHtml, onCargar: onCargar, onEsqueletoHtml: onEsqueletoHtml, onPintarMenu: onPintarMenu, onSeccionesVisibles: onSeccionesVisibles, onEquidadHtml: onEquidadHtml, onMenuTogHtml: onMenuTogHtml, _onMenuPlegadoGuardado: _onMenuPlegadoGuardado, _onMenuGuardar: _onMenuGuardar, onUltimaActHtml: onUltimaActHtml, onPintarBotonNuevo: onPintarBotonNuevo, onPintarCabecera: onPintarCabecera, openOrlantNuevo: openOrlantNuevo, onRapidosHtml: onRapidosHtml, onCerrarDesplegables: onCerrarDesplegables, _on: _on, closeOrlantNuevo: closeOrlantNuevo, onMesTxt: onMesTxt, onDiaTxt: onDiaTxt, onSeg: onSeg, _onSel: _onSel, ON_TXT: ON_TXT, ON_SECCIONES: ON_SECCIONES,
     _onCalNota: _onCalNota, _onCalPill: _onCalPill, onIniciar: onIniciar, onCambiarCanal: onCambiarCanal, _onPeriodoTxt: _onPeriodoTxt, onKpis: onKpis, onGraficaHtml: onGraficaHtml, onInboundHtml: onInboundHtml, onTablaBasicaHtml: onTablaBasicaHtml, onCanalesHtml: onCanalesHtml, onFiltrosHtml: onFiltrosHtml, onProbarConexion: onProbarConexion, onAgendasHtml: onAgendasHtml, onCalidadHtml: onCalidadHtml, onServicioKpis: onServicioKpis, onServicioGraficaHtml: onServicioGraficaHtml, onServicioHtml: onServicioHtml, onServicioMenuHtml: onServicioMenuHtml };
 }

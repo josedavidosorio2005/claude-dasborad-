@@ -28423,6 +28423,7 @@ Pedido del usuario del 22/12 (v1.404.0). El código quedó escrito la tarde del 
 - **Corrida de las 7:00 del 23/12** (Historial, solo lectura), con los datos del 22/12: ORLANT (7 consultas, con el IVR), Aurora (4), HLM (2 por sede), Infondo (2) y Bivett (2), sin errores ni 403.
 - **Botones de Codificación (v1.403.1)** vistos en producción: en la misma línea a 1440 y 768, y debajo a 375.
 
+
 ## Miércoles 23/12/2026 (parte 2): Clínica Aurora al estilo del ORLANT nuevo, WhatsApp y salida
 
 Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el administrador; el tablero de siempre no cambia.
@@ -28441,6 +28442,7 @@ Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el
 - **Lo que falta para completar Aurora** quedó en la sección 5 del plan. No se empieza sin el OK del usuario.
 - **Los otros tableros:** el HTML de ORLANT, Infondo, Bivett y la Aurora de siempre es igual con y sin el cambio. Revisado a 375, 768 y 1440, en claro y oscuro, con datos inventados.
 
+
 ## Miércoles 23/12/2026 (parte 3): ORLANT nuevo, los módulos en el menú
 
 Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión correo en el menú lateral, con el diseño del tablero.
@@ -28457,6 +28459,38 @@ Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión cor
   dirección del archivo de íconos.
 - **Velocidad** (local, mismos datos, `main` contra la rama, 11 aperturas alternadas): administrador, 46 a 45 ms; cliente, 33 a 30 ms; las mismas 5 peticiones. El detalle se pide al entrar.
 - **En pantalla:** 375, 768 y 1440, por rol, con datos y sin base, en claro y oscuro. Se corrigió de paso el hueco blanco bajo el menú del celular cuando hay poco contenido.
+
+## Martes 22/12/2026 (parte 11): una gestión por caso y mes en la STA, Inasistencia y Ordenamiento 3P
+
+Regla definitiva de Edwin, transmitida por el usuario (v1.406.0; se numeró 1.402.0 al abrir el PR); reemplaza la pregunta que estaba en pendientes. **Edwin aprobó la tabla de antes y
+después el 23/12** (v1.415.0).
+
+- **La regla:** por cada caso y cada mes calendario (hora de Colombia) cuenta una gestión, la última de ese mes, con su fecha, codificación, asesora y citas de ese momento. No
+  cambia por lo que pase en otro mes. Varios meses juntos son su suma. «Agendados» son citas, como siempre (decisión del usuario).
+- **El mes en curso, igual que los cerrados** (precisión del usuario, 22/12 a las 5 p. m.; la primera versión del PR dejaba de contar los regresados hasta el cierre): un caso regresado
+  sigue contando con su última gestión de ese mes y en las bandejas sale como disponible. Si se vuelve a gestionar en el mismo mes, la nueva la reemplaza. Así la cifra no salta al
+  cerrar el mes, y el conteo no depende de qué día es hoy.
+- **Dónde vive:** `marcar()` en `server/orlant-gestiones-mes.js`, un solo sitio. Se calcula al leer, con el historial que cada caso ya guarda (`prev` y la gestión actual). No escribe
+  nada ni toca el historial. La usan la STA (tablero nuevo, el de siempre, supervisor, asesora, resumen y «Ver gestiones»), Inasistencia, 3P y los totales del cliente.
+- **En «Gestionados» del supervisor,** un caso regresado sigue en la lista, porque cuenta, con la casilla apagada: solo se puede regresar la gestión actual de un caso.
+- **Las tarjetas y sus tablas cuadran:** quien ya no tiene cuenta de asesora sale con el nombre que quedó en el historial (antes esas gestiones no salían en la tabla por asesora).
+- **Se comprobó con datos de producción**, solo conteos y sin escribir nada: «Todos» es la suma de los meses, y el historial de cada caso coincide con `sta_gestiones`.
+- **Los 890 repetidos del histórico:** el Historial los separa en 821 que ya existían y 69 repetidos dentro del mismo archivo. Los 69 no cambian nada. Los 821 traen una gestión que
+  no se guardó; para saber cuántas entrarían hacen falta los tres Excel, que no están en este equipo. No se recargó nada.
+- **Pruebas:** `orlant-gestiones-mes-22dic.test.js`, con reloj de mentira y los mismos casos en los tres módulos: mismo mes, cambio de mes, regresado sin volver a gestionar,
+  regresado y gestionado otra vez el mismo mes, la misma cifra el último día del mes y el primero del siguiente, retirado, último día a las 11 p. m., varios meses juntos, y que leer no
+  escribe. Tres pruebas fijaban la regla anterior (`faseSTA11`, `orlant-sta-detalle-22dic` y `orlant-totales-cliente-22dic`, que ahora compara los totales con el historial contado
+  por la base de datos). `orlant-sta-detalle-22dic` tiene además el reloj fijo: su sección abre en el mes en curso.
+- **23/12:** se trajo `main` con las versiones 1.403.0 a 1.404.0 y se le subió la versión. Sigue esperando el OK de Edwin.
+- **23/12, después de la parte 2 de Aurora (1.405.0):** se trajo `main` otra vez y pasó a la 1.406.0.
+- **23/12, después de los módulos en el menú de ORLANT nuevo (1.406.0):** se trajo `main` y pasó a la 1.407.0. El detalle del equipo del tablero (`orlant-inaord-equipo.js`) también
+  cuenta una gestión por caso y mes, con la asesora que la hizo, para que siga igual al módulo.
+- **23/12, después de Clínica Aurora completa (1.409.0):** se trajo `main` y pasó a la 1.410.0. Nada de Aurora toca este conteo.
+- **23/12, a las 11:43:** se trajo `main` otra vez (1.409.1: pendientes en tablas y textos con tildes) y pasó a la 1.411.0. La 1.410.0 queda para el primer PR de Hospital La María.
+- **23/12, por la tarde:** se trajeron el #1306 (códigos del Inventario, 1.410.0) y el #1307 (Hospital La María, 1.411.0), y pasó a la 1.412.0. Solo chocaban la versión, las notas y el índice.
+- **23/12, cierre:** Edwin aprobó la tabla, y el usuario, que septiembre quede una décima por encima de ella: la diferencia son los casos retirados que una carga de ese mismo día devolvió. Se trajo `main` con las
+  tres entregas de «STA y gestiones proactivas» (1.412.0 a 1.414.0) y pasó a la 1.415.0. En Inasistencia y 3P, «Ver gestiones» y «Ver exámenes» salen de las mismas gestiones que cuentan (`_suman`), también en un
+  mes cerrado, y el filtro «Mes» de «Gestionados» ofrece los meses que solo tienen gestiones anteriores. `buscador-gestiones-23dic` cambió una cifra por la regla: un caso regresado también se exporta.
 
 ## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
 
@@ -28581,3 +28615,87 @@ Las dos partes del plan se hicieron en un solo PR, porque casi todo ya estaba en
 - **Reglas de pruebas que cambiaron:** cinco listas cerradas que ahora traen las dos sedes: `tablero-por-campana-21dic`, `fase294-precalentar-opciones`, `fase153-registro-clientes`,
   `fase118-matriz-acceso` y `calidad-observaciones-documento-16dic`. En la última, además, las cuentas de cliente de las dos sedes entran al recorrido que comprueba que no reciben ese texto.
 - **Vista** en la app local con datos inventados: claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 10): «STA y gestiones proactivas» de ORLANT, un solo módulo con cuatro pestañas
+
+Pedido de Edwin (23/12), por escrito del usuario. Es la primera de tres entregas (v1.412.0); las otras dos son el buscador del módulo y «Ver gestiones».
+
+- **El nombre nuevo** está en la tarjeta del menú principal, en el título de la ventana, en el portal de la asesora y en el ORLANT nuevo. En el ORLANT de siempre, la pestaña de la STA lo toma cuando también
+  trae Inasistencia u Ordenamiento 3P (`totNombre`); con la STA sola sigue diciendo «Gestión de la base STA».
+- **Una sola ventana:** Gestión correo dejó de tener la suya (`correo-overlay`), su tarjeta y su botón del portal. `orlant-inaord.js` arma las cuatro pestañas y `orlant-correo.js` quedó solo con el API de
+  correo. La ruta vieja `/orlant/correo/acceso` se conserva para una página abierta antes del cambio.
+- **Quién ve qué, lo dice el servidor** (`GET /orlant/gestion/acceso`): el administrador y el supervisor de ORLANT, las cuatro; la asesora, la STA y las que le habilitaron. Quien solo pueda ver una, ve solo
+  esa. Hoy nadie tiene únicamente correo: las que están activas en correo son asesoras de ORLANT, que ya tienen la STA. La regla quedó hecha y probada.
+- **Enlaces viejos:** `openOrlantCorreo()` y `openOrlantGestion(mod)` abren la ventana en su pestaña. No hay direcciones con `#` a estos módulos.
+- **La base de la STA** se lee cuando se ve su pestaña, una vez por apertura; la de la asesora, siempre, por sus avisos de «Volver a llamar». Quien entra directo a otra pestaña no la espera.
+- **Al salir de la sesión,** o con «Ver como», ahora también se borra de la página la STA de la persona anterior. Antes quedaba armada hasta la siguiente apertura.
+- **ORLANT nuevo:** la sección `proactivas` reemplaza a `sta`, `ina`, `ord` y `correo`. Se cierra sola solo cuando las dos rutas de permisos dijeron que no; si falla una, queda en la primera pestaña que sí.
+  El nombre largo va en dos líneas en el menú, y en tableta el menú corrido de lado ya no vuelve al comienzo al cambiar de sección.
+- **Pruebas:** `proactivas-ventana-23dic.test.js` (9) corre los tres archivos de la ventana sobre el pedazo real de `index.html`, con las pestañas que dice el servidor para cada cuenta. Las de la ventana de
+  correo y las subpestañas viejas salieron, porque las cubre esta. Cambiaron las listas de secciones de otras ocho.
+- **Vista** en la app local con datos inventados: administrador, supervisor, tres asesoras, cliente y Gerencia, en claro y oscuro, a 375, 768 y 1440 px. Sin errores en la consola.
+
+## Miércoles 23/12/2026 (parte 11): el buscador de casos de «Gestionados», solo y en todas las bandejas
+
+Segunda de las tres entregas del pedido de Edwin (v1.413.0). El buscador por N.º de autorización estaba en la fila de los filtros y «Exportar a Excel»: parecía parte de la descarga, y solo miraba los
+gestionados del mes elegido.
+
+- **STA** (`generar-sta.js`): va en su propia tarjeta, justo encima de la lista. Con algo escrito, la lista muestra los casos con ese número en cualquier bandeja y de cualquier fecha, primero el exacto: dónde
+  está cada uno (disponible, pendiente de quién, por volver a llamar, gestionado por quién o fuera de gestión), su última codificación con «Ver gestión» y el botón para regresarlo a disponibles.
+- **Regresar** usa las rutas de siempre: `/gestionados/regresar` si está gestionado y `/devolver` si está pendiente de una asesora. Los permisos no cambian: solo el supervisor y el administrador. Si por su
+  estado el caso va a quedar «Fuera de gestión», la confirmación lo dice antes; si otra persona ya lo movió, el aviso también.
+- **La descarga ya no depende del buscador**, solo de los filtros. «Cambios de estado» sí lo sigue: con un número escrito, muestra solo los de ese caso, de cualquier fecha.
+- **Inasistencia y Ordenamiento 3P** (`generar-inaord.js`, `inaord-funciones.js`): lo mismo, por documento, paciente (sin importar las tildes) o N.º de registro (`inaord_casos.id`). Además el filtro «Mes»,
+  que arranca en el mes actual como en la STA, y «Ver gestión» en cada fila. Lo que ya tenían (regresar por codificación, especialidad, examen y fechas; gráficas por día hábil) no cambió.
+- **Lo que no aplica a estos dos:** el N.º de autorización, porque sus bases no lo traen (se usa el N.º de registro), «Actualizar estado» con sus «Cambios de estado» y «Retirar autorizaciones». A Gestión
+  correo no se le llevó nada, como pidió Edwin.
+- **De paso, en el celular:** los desplegables largos de la STA corrían la página de lado (572 px en 375). Ya no.
+- **Pruebas:** `buscador-gestiones-23dic.test.js` (4) corre las apps publicadas contra las rutas reales.
+- **Vista** en la app local con datos inventados: supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 12): «Ver gestiones» para el cliente, con el N.º de autorización, y en Inasistencia y 3P
+
+Tercera y última entrega del pedido de Edwin (v1.414.0). El mismo día el usuario aprobó por escrito que el cliente de ORLANT abra «Ver gestiones», con reglas, en lugar de dejarlo apagado.
+
+- **Antes:** el cliente no lo veía. No tenía el botón y el servidor le respondía 403. Solo tenía «Descripción CUPS».
+- **Qué recibe cada quien** lo arma el servidor, campo por campo (`server/orlant-ver-gestiones.js`), y el buscador lee ese mismo texto, así que buscando no se averigua nada que no se vea:
+  - **Cliente:** N.º de autorización, fecha, servicio, codificación y observación tapada. Sin asesora, entidad ni CUPS.
+  - **Gerencia:** lo de antes (con asesora, entidad y CUPS) más el N.º de autorización, con la observación tapada.
+  - **Supervisor de ORLANT y administrador completo:** lo mismo, con la observación completa. En el módulo ya la leían así.
+- **Lo que se tapa** (`taparNumeros`): documentos, teléfonos y correos, siempre como «•••» (antes decía «número oculto»). No se tapan las fechas, las horas, los códigos CUPS ni el N.º de autorización de ese mismo
+  caso, salvo que sea el final de un número más largo. Lo guardado no cambia. **Un nombre escrito a mano no se reconoce** (está dicho en las notas de la versión y en pendientes).
+- **El cliente solo consulta.** Regresar, asignar, codificar, cargar y descargar la base le siguen respondiendo 403, y solo ve ORLANT. «Ver como» lo muestra igual que a él.
+- **El interruptor** está arriba de STA, Inasistencia y Ordenamiento 3P, solo para el administrador completo. Empieza encendido, vale para las tres y rige desde la siguiente consulta. Cada cambio queda en el
+  Historial (`STA_VER_GESTIONES_CLIENTE`).
+- **Inasistencia y 3P:** cada especialidad de una codificación tiene «Ver gestiones» y «Ver exámenes» (en 3P, «Ver órdenes»), que ocupa el lugar de «Descripción CUPS» con los nombres y las cantidades de
+  `NOMBRE_EXAMEN`. Los casos salen de las mismas gestiones que suman la cifra (`_suman`), así que siempre cuadran. Sus bases no traen N.º de autorización: se usa el N.º de registro, con el que el buscador del
+  módulo encuentra el caso. El filtro de asesor sigue siendo solo de quien gestiona.
+- **La ventana** es una sola para las tres y ya no se vuelve a pintar con el tablero. El número lleva «Copiar»; si el navegador no deja, lo selecciona y avisa.
+- **Pruebas:** `ver-gestiones-cliente-23dic.test.js` (10), con las tres pestañas, los cinco datos, el interruptor y la pantalla del cliente. `orlant-sta-detalle-22dic` pasó a la regla nueva: antes comprobaba
+  que el cliente no entrara.
+- **Vista** en la app local con datos inventados: cliente, Gerencia, supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 13): Inventario Sistemas, el código por propietario y varios elementos a una persona
+
+Pedido de Jhojan (Sistemas), urgente porque están subiendo equipos (v1.416.0). Los equipos alquilados ya traen el código de su proveedor, y desde la v1.410.0 el sistema les ponía uno propio.
+
+- **La regla** está en un solo sitio para el navegador y el servidor (`inventario-rangos.js`): es alquilado todo lo que no diga InConexion, igual que el `esRenta` de Edwin. El de InConexion sigue con su
+  consecutivo; el alquilado lleva el código escrito. «N/A», «sin código», «000» o vacío no son un código.
+- **Único en todo el inventario:** `inv_codigos_proveedor` guarda los de proveedores con su `clave` (sin mayúsculas, tildes ni espacios de más), y se comparan también con los del sistema, de cualquier tipo.
+  El mensaje nombra el equipo («Portátil LENOVO T14 (Alcom)»), nunca a la persona. El automático se salta los que caen en su rango, y no vuelve a dar ese número aunque el equipo ya no esté. El de un equipo
+  del proveedor que salió sí se puede volver a escribir: es suyo.
+- **Al cambiar de propietario:** el formulario dice qué va a pasar y pide confirmar. A un equipo que pasa a alquilado no le sirve el número que le puso el sistema, pero sí el que había escrito una persona:
+  puede ser justo el del proveedor.
+- **Lo que ya estaba no se tocó.** La migración solo anota. En producción, a las 15:47, había un alquilado con un código del sistema (registrado ese día, después de la v1.410.0): la lista, su ficha y «Rangos
+  de códigos» lo dicen, para corregirlo a mano con el OK del usuario.
+- **Excel:** el propietario se lee de su columna, con cualquiera de sus títulos y en cualquier hoja, y de ahí sale si el código es automático u obligatorio. «Combinar» no cambia de propietario a nadie. Un código
+  que Excel volvió fecha se rechaza con ese motivo.
+- **Entregas, qué había:** ya se podían entregar juntos varios elementos de tipos distintos con una sola acta, sumarle después uno de otro tipo y recibir uno solo. Faltaban dos del mismo tipo, y «Agentes»
+  mostraba uno por tipo. Se agregó eso, más la comprobación en el servidor: antes solo la hacía la pantalla.
+- **En el celular** la columna de «libres» tapaba la lista para escoger. En pantallas angostas cada elemento va apilado.
+- **«Propietario / proveedor» ya no se puede quitar** de un formulario: de él depende el código.
+- **Ensayo de restauración** (commit aparte): en el CI de `main` falló una vez porque otra prueba se quedó con el puerto y la app se cerró sola. Se reprodujo; ahora toma un puerto fuera de los que reparte el
+  sistema y, si la app se cierra antes de responder, prueba con otro.
+- **Pruebas:** `inventario-propietario-23dic.test.js` (12). Cambiaron tres textos en `inventario-codigos-23dic` y el guardado de ejemplo de `faseP3-vinculo-gh-inventario`, que ahora va como copia.
+- **Vista** en la app local con datos inventados y clics reales, a 375, 768 y 1440 px: formulario, confirmaciones, listas, entregas, recibos, Excel (agregar, combinar, revertir), cambiar el tipo, un tipo propio y
+  restaurar una copia. Sin errores en la consola.

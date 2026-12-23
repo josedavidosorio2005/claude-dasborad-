@@ -185,7 +185,7 @@ test('los que ya existían no se renumeran: conservan su código, aunque no cump
   assert.match((await poner({ portatil: [{ id: 'v2', codigo: 'POR-8' }] })).body.error, /no se puede cambiar/);
   // El 20001 lo tienen dos: no se le da a un tercero, ni por el formulario ni por Excel.
   assert.equal((await poner({ torre: viejos.torre.concat({ id: 'n3', codigo: m('n3') }) })).body.codigos.n3, '20002');
-  for (const modo of ['agregar', 'combinar', 'reemplazar']) assert.match((await revisar([{ n: 0, seccion: 'torre', codigo: '20001' }], modo)).body.piezas[0].motivo, /ya existe/, modo);
+  for (const modo of ['agregar', 'combinar', 'reemplazar']) assert.match((await revisar([{ n: 0, seccion: 'torre', codigo: '20001' }], modo)).body.piezas[0].motivo, /20001 ya lo tiene otro equipo: Torre \(InConexion\)/, modo);
   assert.equal((await resumen()).rangos[1].asignados, 2, 'el repetido cuenta una vez');
 });
 
@@ -302,7 +302,7 @@ test('Excel con equipos administrables: cada fila toma el rango de su tipo; camb
   const p = (n, codigo, tipo) => ({ n, seccion: 'admin', codigo, tipo });
   const r = (await revisar([p(0, '', 'Router / Firewall'), p(1, '', 'UPS'), p(2, '50010', 'Switch'), p(3, '70010', 'Switch'), p(4, '50011', 'Servidor'), p(5, ''), p(6, '50001', 'Switch')])).body.piezas;
   assert.deepEqual(r.map((x) => x.codigo || null), ['50002', '70002', '50010', null, null, '70003', null]);
-  assert.match(r[3].motivo, /70010 no está en el rango \(Telefonía/); assert.match(r[4].motivo, /50011 no está en el rango \(Equipos Administrables/); assert.match(r[6].motivo, /ya existe/);
+  assert.match(r[3].motivo, /70010 no está en el rango \(Telefonía/); assert.match(r[4].motivo, /50011 no está en el rango \(Equipos Administrables/); assert.match(r[6].motivo, /ya lo tiene otro equipo: Switch \(InConexion\)/);
   const c = (await revisar([p(0, '50001', 'Access Point'), p(1, '70001', 'Switch'), p(2, '70001')].map((x, n) => ({ ...x, n })).slice(0, 2), 'combinar')).body.piezas;
   assert.deepEqual(c[0], { codigo: '50001', id: 'sw' });
   assert.match(c[1].motivo, /edítalo en la plataforma/);
@@ -405,7 +405,7 @@ test('Excel: vacíos en el orden de las filas, repetidos y fuera de rango rechaz
   const r = (await revisar(filas)).body.piezas;
   assert.deepEqual(r.map((x) => x.codigo || null), ['10004', '10003', null, null, null, null, null, null, null, '10005', '40001', '40002', null, null]);
   const mot = r.map((x) => x.motivo || '');
-  assert.match(mot[2], /ya existe/); assert.match(mot[3], /ya se usó/); assert.match(mot[4], /repetido en el archivo/); assert.match(mot[5], /repetido en el archivo/);
+  assert.match(mot[2], /ya lo tiene otro equipo: Portátil/); assert.match(mot[3], /ya se usó en un equipo que ya no está/); assert.match(mot[4], /repetido en el archivo/); assert.match(mot[5], /repetido en el archivo/);
   assert.match(mot[6], /no está en el rango/); assert.match(mot[7], /reservado/); assert.match(mot[8], /POR-1 no está/); assert.match(mot[13], /no está en el rango/);
   assert.equal(db.prepare('SELECT COUNT(*) c FROM inv_codigos').get().c, antes);
   assert.deepEqual((await revisar([p(0, 'portatil', '10001')], 'combinar')).body.piezas, [{ codigo: '10001', id: 'a' }], 'al combinar, es ese mismo activo');
