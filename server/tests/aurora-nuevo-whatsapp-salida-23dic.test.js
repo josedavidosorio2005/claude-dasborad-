@@ -18,8 +18,8 @@ const S = require('../../public/js/semaforo-logic.js');
 const AUR = 'CLINICA AURORA', WA = 'WHATSAPP', CONF = 'CONFIRMACIONES WHATSAPP', REC = 'RECORDACIONES 3 DIAS';
 const leer = (...f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', ...f), 'utf8').replace(/\r\n/g, '\n');
 const UMBRALES = [{ metrica: 'service_level', campana: '', verde: 80, amarillo: 65, direccion: 'mayor_es_mejor' }, { metrica: 'tasa_abandono', campana: '', verde: 5, amarillo: 10, direccion: 'menor_es_mejor' }];
-const PAGINA = ['mes-nombre-logic.js', 'fecha-limites-logic.js', 'trafico-logic.js', 'trafico-whatsapp-logic.js', 'whatsapp-tiempos-logic.js', 'graficas-lineas-logic.js', 'orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js',
-  'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo.js'];
+const PAGINA = ['mes-nombre-logic.js', 'fecha-limites-logic.js', 'trafico-logic.js', 'trafico-whatsapp-logic.js', 'whatsapp-tiempos-logic.js', 'mes-global-logic.js', 'graficas-lineas-logic.js', 'orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js',
+  'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'kpi-tarjeta-logic.js', 'orlant-nuevo-comun.js', 'orlant-nuevo.js'];
 let admin, filas;
 const get = async (u) => { const r = await request(app).get('/api' + u).set({ Authorization: 'Bearer ' + admin }); assert.equal(r.status, 200, u); return r.body; };
 const Q = '?campana=' + encodeURIComponent(AUR);

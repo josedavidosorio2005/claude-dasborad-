@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.409.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 4b, la última: Errores, Gestión líneas internas y lo común):** sigue siendo **solo para el administrador**, y el tablero de siempre no
+  cambia para nadie. Ya tiene todas las secciones del tablero de siempre.
+- **Errores:** los errores de cada mes, el plan de acción y los errores de cada asesora con su observación. «Agregar errores» y «Plan de acción del mes» abren las mismas ventanas de hoy.
+- **Gestión líneas internas:** el WhatsApp de cada área (o de cada día, si se elige una), con su nivel de atención, y las tipificaciones de llamadas y de WhatsApp con sus filtros.
+- **En todas las secciones:** «Exportar» (Excel o PDF), «Ver datos» debajo de cada gráfica y «Actualizar datos», que abre el Centro de cargas en la base de esa sección.
+- **Tráfico y salida:** con un solo mes elegido, las tarjetas dicen cuánto cambió frente al mes anterior; el mes en curso se marca como parcial. Si no hay datos, un botón lleva al último mes que sí tiene.
+- Las cifras son las mismas del tablero de siempre.
+
 ## 1.408.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 4a: Total tráfico, Tipificación, Encuestas y Calidad):** sigue siendo **solo para el administrador**, y el tablero de siempre no

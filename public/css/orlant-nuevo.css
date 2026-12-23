@@ -700,3 +700,35 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpi,.on-mas,.on-mcard,.on-sv-porcion{transition:none;}
   .on-sk{animation:none;}
 }
+
+/* ── Clínica Aurora, parte 4b (23/12/2026): Errores, Gestión líneas internas y lo común (orlant-nuevo-comun.js) ── */
+.on-kpi-var{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;margin-top:6px;font-size:12px;font-weight:700;line-height:1.3;color:var(--c-text-2);}
+.on-kpi-var small{font-size:11px;font-weight:500;color:var(--c-text-2);}
+.on-kpi-var--buena{color:var(--c-success-text);}
+.on-kpi-var--mala{color:var(--c-danger-text);}
+.on-parcial{margin:0 0 10px;font-size:13px;color:var(--c-text-2);}
+.on-parcial b{color:var(--c-text);}
+.on-empty p{margin:0 0 10px;}
+.on-empty p:last-child{margin:0;}
+#on-host .btn-ver-datos{margin:10px 0 0 auto;}
+#on-export-menu{position:fixed;z-index:20;width:170px;overflow:hidden;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);box-shadow:var(--on-sombra-menu);}
+#on-export-menu button{display:block;width:100%;min-height:44px;padding:9px 16px;border:0;background:none;color:var(--c-text);font:inherit;font-size:14px;text-align:left;cursor:pointer;}
+#on-export-menu button+button{border-top:1px solid var(--c-border);}
+#on-export-menu button:hover,#on-export-menu button:focus-visible{background:var(--acento-suave);}
+#on-export-menu button:focus-visible{outline:3px solid var(--c-focus);outline-offset:-3px;}
+#centro-overlay.on-encima{z-index:calc(var(--z-panel) + 2);}
+.on-err-botones{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;}
+.on-err-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
+.on-err-plan{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--c-text);}
+.on-err-tabla .on-link{display:inline-block;min-height:32px;margin-right:12px;}
+.on-err-tabla .on-link:disabled{color:var(--c-text-2);text-decoration:none;cursor:not-allowed;}
+.on-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--c-warning-bg);color:var(--c-text);font-size:13px;}
+@media (max-width:1024px){.on-err-botones .on-btn,.on-aviso .on-btn,.on-empty .on-btn,#on-host .btn-ver-datos,.on-err-tabla .on-link{min-height:44px;}}
+@media (max-width:900px){.on-err-duo{grid-template-columns:minmax(0,1fr);gap:0;}}
+@media (max-width:700px){.on-err-botones{margin-left:0;width:100%;}.on-err-botones .on-btn{flex:1 1 auto;}}
+.on-cardh:has(>.on-err-botones)>small{margin-left:0;}
+.on-per-tabla.on-err-tabla td:last-child{white-space:normal;}
+@container (max-width:640px){.on-per-tabla.on-err-tabla td{grid-column:1 / -1;}}
+#on-host .on-mot-grid+.btn-ver-datos{margin:-6px 0 16px auto;}
+/* Revisión final (23/12/2026): los controles que medían 40 o 42 px en el celular y la tableta. */
+@media (max-width:1024px){#on-host [data-on-canal],#on-host :is(#on-anio,#on-cal-pl,.on-dd-buscar){min-height:44px;}}

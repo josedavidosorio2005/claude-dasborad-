@@ -114,7 +114,8 @@ function _errDialogo() {
     ov.innerHTML = '<div class="cc2-dlg ca-dlg-ancho"><div class="cmp-dlg-cab"><h3 id="err-ov-t"></h3><button type="button" class="cmp-x" aria-label="Cerrar" title="Cerrar (Esc)" data-onclick="erroresCerrar()"><span aria-hidden="true">×</span></button></div><div id="err-ov-b"></div><div class="modal-btns"><button type="button" class="btn-cancel" data-onclick="erroresCerrar()">Cerrar</button></div></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov) erroresCerrar(); });
   }
-  var host = document.getElementById('gd-overlay') || document.body;
+  var nuevo = document.getElementById('on-overlay'); // 23/12/2026: el tablero nuevo de Clínica Aurora usa estas mismas ventanas
+  var host = (nuevo && nuevo.classList.contains('show') ? nuevo : document.getElementById('gd-overlay')) || document.body;
   if (ov.parentNode !== host) host.appendChild(ov);
   return ov;
 }
@@ -272,6 +273,7 @@ async function _errRecargar(mensaje, mesGuardado, avisar) {
   if (mesGuardado) st.mes = mesGuardado;
   st.avisoMes = avisar ? mesGuardado : '';
   _erroresPintar(camp);
+  if (typeof oaErroresAlGuardar === 'function') oaErroresAlGuardar(camp);
   _errPintarEditor(mensaje);
 }
 async function erroresGuardar() {
@@ -352,6 +354,7 @@ async function _errPlanRecargar(mensaje) {
   var st = _errEstado[camp] || (_errEstado[camp] = { clave: _errClave(), mes: '' });
   st.mes = _errPl.mes; st.avisoMes = _errPl.mes;
   _erroresPintar(camp);
+  if (typeof oaErroresAlGuardar === 'function') oaErroresAlGuardar(camp);
   _errPintarPlan(mensaje);
 }
 async function erroresGuardarPlan() {

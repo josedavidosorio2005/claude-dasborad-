@@ -59,8 +59,8 @@ function oaTipUrl(s, t) {
   return ON_PROPIAS.tipif.ruta + '/totales?' + Object.keys(q).filter(function (k) { return q[k]; }).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
 }
 // Lo de un canal: sus cifras, su torta y su «Distribución». Las porciones, las de siempre: 15 en el computador y la tableta y 10 en el celular.
-function oaTipHtml(t, c, ancho) {
-  var P = (c.datos && c.datos.porTipo) || { total: 0 }, S = c.datos && c.datos.resumenSalida, sin = '<div class="on-empty">Sin datos de ' + t.nombre + ' cargados para este período.</div>';
+function oaTipHtml(t, c, ancho, vacio) { // vacio: el aviso, si no es el de siempre
+  var P = (c.datos && c.datos.porTipo) || { total: 0 }, S = c.datos && c.datos.resumenSalida, sin = vacio || '<div class="on-empty">Sin datos de ' + t.nombre + ' cargados para este período.</div>';
   var total = S ? S.totalLlamadas || 0 : P.total || 0; // «Total llamadas» no cambia con «Entrada o salida»
   if (!P.total) return S ? svCifras([[onFmtN(total), t.total]]) + sin : sin;
   var pct = function (v) { return tipificacionPctTexto(Math.round(v * 100) / 100); };
@@ -87,13 +87,15 @@ function oaTipificacionHtml(s) {
 function _oaTipPintar(s, el, t) {
   var c = s.c[t.canal], url = oaTipUrl(s, t), caja = el.querySelector('[data-oa-canal="' + t.canal + '"]');
   if (!caja) return;
+  var vacio = s.f.meses.length && !c.agente && !c.skill && !c.sentido ? ocSinDatosHtml('Tipificación de ' + t.nombre, s.f.meses, (s.filas.op[t.canal].meses || []).slice().sort()) : '';
   if (c.url !== url) {
     c.url = url; c.error = null;
     apiRequest('GET', url).then(function (r) { if (c.url === url) c.datos = r || {}; }, function (e) { if (c.url === url) { c.error = e; c.datos = null; } }).then(function () { if (c.url === url && el.isConnected) { c.lista = url; _oaTipPintar(s, el, t); } });
   }
   caja.setAttribute('aria-busy', String(c.lista !== url));
   caja.innerHTML = c.error ? '<div class="on-vacio" role="alert"><p>No se pudo cargar la tipificación de ' + t.nombre + ': ' + _onEsc(c.error.message) + '</p><button type="button" class="on-btn" data-oa-tipre="' + t.canal + '">Intentar de nuevo</button></div>'
-    : c.datos ? oaTipHtml(t, c, _onAnchoGrafica()) : '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando ' + t.nombre + '…</div>';
+    : c.datos ? oaTipHtml(t, c, _onAnchoGrafica(), vacio) : '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando ' + t.nombre + '…</div>';
+  ocPonerVerDatos(caja);
 }
 function _oaTipDe(canal) { return OA_TIP.filter(function (t) { return t.canal === canal; })[0]; }
 

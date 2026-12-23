@@ -55,6 +55,7 @@ function closeCentroCargas() {
   _ccOcultarTeleventas();
   var cerrar = function () { document.getElementById('centro-overlay').classList.remove('show'); };
   if (typeof motionCerrarModal === 'function') motionCerrarModal('centro-modal', cerrar); else cerrar();
+  if (typeof ocCentroCerrado === 'function') ocCentroCerrado(); // abierto desde el tablero nuevo de Clínica Aurora
 }
 
 async function ccCambiarCliente() {
