@@ -165,6 +165,22 @@ test('«Agentes sin nombre o sin cédula» › Ver muestra solo a esos, y desde 
   assert.ok(h.includes('data-act="openAgDetail" data-a="g2"'));
 });
 
+// ── Listas, fichas y PDF ──
+test('el PDF de la lista dice lo mismo que la pantalla: el rendimiento, y los campos propios (Sí / No, fecha y número)', () => {
+  const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Libre', ram: '4 GB' }, { id: 't2', codigo: '20002', estado: 'Libre' }],
+    tipos: [{ key: 'tcam', label: 'Cámaras', one: 'cámara', gen: 'm', desc: '', icon: 'camara', asig: true, rango: 'telefonia', fields: [{ k: 'xgar', l: 'Garantía hasta', t: 'date' }, { k: 'xnoc', l: 'Visión nocturna', t: 'chk' }, { k: 'xmpx', l: 'Megapíxeles', t: 'num' }] }],
+    tcam: [{ id: 'c1', codigo: '50001', estado: 'Libre', xgar: '2027-03-31', xnoc: '1', xmpx: 12, precio: 150000 }, { id: 'c2', codigo: '50002', estado: 'Libre', xnoc: '' }] });
+  const col = (h, nombre) => { const i = h.split(/<th(?=[ >])/).slice(1).map((x) => texto('<th' + x.split('</th>')[0]).replace(/ [▲▼]$/, '')).indexOf(nombre); return filas(h).map((f) => f[i]); };
+  for (const [sk, nombre, dice] of [['torre', 'Rendimiento', ['Bajo', 'Sin dato']], ['tcam', 'Garantía hasta', ['31/03/2027', '']], ['tcam', 'Visión nocturna', ['Sí', '']]]) {
+    a.run(`go('${sk}');printList('${sk}')`);
+    assert.deepEqual([col(a.el('#tw').innerHTML, nombre), col(a.el('#print').innerHTML, nombre)], [dice, dice], nombre);
+  }
+  // La ficha: el precio es plata; un número propio, no.
+  a.run("openDetail('tcam','c1')"); const ficha = texto(a.el('#mbody').innerHTML);
+  assert.match(ficha, /Megapíxeles12(?!\d)/); assert.match(ficha, /Precio\$\s?150\.000/);
+  a.run("printFicha('tcam','c1')"); assert.match(texto(a.el('#print').innerHTML), /Megapíxeles12(?!\d)/);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

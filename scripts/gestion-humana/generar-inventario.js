@@ -207,6 +207,14 @@ function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes
   ["act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});", "act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});"],
   // «Agentes sin nombre o sin cédula» › Ver: la vista Agentes (las personas de Gestión humana) no tiene ese filtro, y abría a todos.
   ["const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};", `const goAgFalta=()=>modal('Agentes sin nombre o sin cédula',\`<table class="t"><thead><tr><th>Nombre</th><th>Cédula</th><th>Elementos</th><th class="act">Acciones</th></tr></thead><tbody>\${DB.agentes.filter(a=>!a.nombre||!a.cedula).map(a=>\`<tr style="cursor:default"><td>\${a.nombre?esc(a.nombre):'<span class="pend">FALTA NOMBRE</span>'}</td><td>\${a.cedula?esc(a.cedula):'<span class="pend">FALTA CÉDULA</span>'}</td><td>\${equiposDe(a.id).length}</td><td class="act"><button class="btn sm pri" \${A('openAgDetail',a.id)}>Ver agente</button></td></tr>\`).join('')}</tbody></table>\`,\`<button class="btn ghost" \${A('closeModal')}>Cerrar</button>\`);`],
+  // El PDF de Torres y Portátiles salía con «Rendimiento» vacío; y un campo propio «Sí / No» salía «1», una fecha propia sin formato y un número propio como plata.
+  ['function cell(sk,k,v,r){', `/* SinCo (revisión 23/12/2026): el dato como se ve, según el tipo de su campo. */
+const verCampo=(sk,k,r)=>{const v=r[k]??'',t=((S[sk]||{F:{}}).F[k]||{}).t;return k==='_rend'?REND[rendOf(r)][0]:k==='precio'?money(v):t==='chk'?(v?'Sí':''):t==='date'||t==='datetime'?fmtDT(v):v};
+function cell(sk,k,v,r){`],
+  ["if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(v)}", "if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(S[sk]&&S[sk].F[k]?verCampo(sk,k,r):v)}"],
+  ["`<td>${esc(k==='precio'?money(r[k]):r[k]??'')}</td>`", '`<td>${esc(verCampo(sk,k,r))}</td>`'],
+  ["v=fmtDT(v);else if(f.t==='num')v=money(v);", "v=fmtDT(v);else if(f.t==='num'&&!f.custom)v=money(v);"],
+  ["v=fmtDT(v);if(f.t==='num')v=money(v);return `<td class=\"k\">", "v=fmtDT(v);if(f.t==='num'&&!f.custom)v=money(v);return `<td class=\"k\">"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

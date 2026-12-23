@@ -343,6 +343,8 @@ function vList(sk){const s=S[sk],u=UI[sk],has=k=>!!s.F[k],isLibre=COMPS.includes
   $$('[data-c]').forEach(el=>el.onchange=()=>{u[el.dataset.c]=el.checked;el.parentElement.classList.toggle('on',el.checked);drawTable(sk)});
   drawTable(sk);}
 function clearF(sk){Object.assign(UI[sk],BLANKF);vList(sk)}
+/* SinCo (revisión 23/12/2026): el dato como se ve, según el tipo de su campo. */
+const verCampo=(sk,k,r)=>{const v=r[k]??'',t=((S[sk]||{F:{}}).F[k]||{}).t;return k==='_rend'?REND[rendOf(r)][0]:k==='precio'?money(v):t==='chk'?(v?'Sí':''):t==='date'||t==='datetime'?fmtDT(v):v};
 function cell(sk,k,v,r){if(k==='_rend')return rendPill(r);if(k==='_asig'&&sk==='admin')return `<span style="display:inline-flex;gap:6px">${admActs(r)}<button class="btn sm ghost" ${A('admEstadoEq',r.id)}>Estado</button></span>`;if(k==='_asig'&&!isEq(sk)){const st=r.estado;let m='';
     if(st==='En reparación')m=`<button class="btn sm pri" ${A('openEstado',sk,r.id,'Libre')}>Reparado</button>`;else if(st==='Malo')m=`<button class="btn sm" ${A('openEstado',sk,r.id,'En reparación')}>A reparación</button>`;
     else if(st!=='Dado de baja')m=sk==='torre'?`<button class="btn sm pri" ${A('armarMesa',r.id)}>Armar equipo</button>`:['monitor','diadema','teclado','mouse'].includes(sk)?`<button class="btn sm pri" ${A('openAssign',sk,r.id)}>Asignar a equipo</button>`:'';
@@ -352,7 +354,7 @@ function cell(sk,k,v,r){if(k==='_rend')return rendPill(r);if(k==='_asig'&&sk==='
     return `<span style="display:inline-flex;gap:6px">${m}<button class="btn sm ghost" ${A('openEstado',sk,r.id)}>Estado</button></span>`}
   if(v==null||v==='')return '';if(isPend(v))return '<span class="pend">PENDIENTE</span>';
   if(k==='estado')return stPill(v);
-  if(k==='precio')return esc(money(v));if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(v)}
+  if(k==='precio')return esc(money(v));if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(S[sk]&&S[sk].F[k]?verCampo(sk,k,r):v)}
 function drawTable(sk){const s=S[sk],u=UI[sk],rows=filterRows(sk),dups=dupSet(sk);
   $('#count').textContent=`${rows.length} ${rows.length===1?'registro':'registros'} con estos filtros (de ${DB[sk].length}).`;
   if(!rows.length){$('#tw').innerHTML=`<div class="empty">${DB[sk].length?'Ningún registro coincide con los filtros.':'Aún no hay registros. Regístralos en “Registrar ingreso”.'}</div>`;return}
@@ -370,7 +372,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.b
 const find=(sk,id)=>DB[sk].find(r=>r.id===id);
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function openDetail(sk,id){const s=S[sk],r=find(sk,id);if(!r)return;
-  const body=s.groups.map(([g,fs])=>`<fieldset><legend>${esc(g)}</legend><div class="dl">${fs.filter(f=>!(f.k==='renta'&&!esRenta(r.propiedad))&&!(f.k==='precio'&&esRenta(r.propiedad))).map(f=>{let v=r[f.k];if(f.t==='chk')v=v?'Sí':'No';else if(f.t==='datetime'||f.t==='date')v=fmtDT(v);else if(f.t==='num')v=money(v);
+  const body=s.groups.map(([g,fs])=>`<fieldset><legend>${esc(g)}</legend><div class="dl">${fs.filter(f=>!(f.k==='renta'&&!esRenta(r.propiedad))&&!(f.k==='precio'&&esRenta(r.propiedad))).map(f=>{let v=r[f.k];if(f.t==='chk')v=v?'Sí':'No';else if(f.t==='datetime'||f.t==='date')v=fmtDT(v);else if(f.t==='num'&&!f.custom)v=money(v);
     return `<div><span>${esc(f.l)}</span><b>${v===''||v==null?'<i style="color:#55707c">—</i>':isPend(v)?'<i class="pend" style="font-style:normal">PENDIENTE</i>':esc(v)}</b></div>`}).join('')}</div></fieldset>`).join('');
   const hist=DB.log.filter(l=>l.codigo===r[s.key]&&l.tipo===s.one).slice(0,8);
   const hh=hist.length?`<fieldset><legend>Últimos movimientos</legend><table class="t"><tbody>${hist.map(l=>`<tr style="cursor:default"><td>${esc(fmtDT(l.ts))}</td><td>${esc(l.accion)}</td><td style="white-space:normal">${esc(l.detalle)}</td></tr>`).join('')}</tbody></table></fieldset>`:'';
@@ -619,10 +621,10 @@ function doPrint(landscape){let st=$('#pgsize');if(!st){st=document.createElemen
   setTimeout(()=>{try{window.print()}catch(e){toast('La impresión está bloqueada aquí. Abre el archivo directamente en Chrome o Edge.',true)}},60)}
 function printList(sk){const s={...S[sk],cols:S[sk].cols.filter(c=>c[0]!=='_asig')},rows=filterRows(sk);
   $('#print').innerHTML=`<div class="ph"><div><h1>${esc(s.label)}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${rows.length} registros<br>${esc(fmtDT(nowLocal()))}</div></div>
-  <table><thead><tr>${s.cols.map(([,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(([k])=>`<td>${esc(k==='precio'?money(r[k]):r[k]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  <table><thead><tr>${s.cols.map(([,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(([k])=>`<td>${esc(verCampo(sk,k,r))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   doPrint(true)}
 function printFicha(sk,id){const s=S[sk],r=find(sk,id);
-  const groups=s.groups.map(([g,fs])=>{const cells=fs.filter(f=>f.t!=='chk').map(f=>{let v=r[f.k]??'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);if(f.t==='num')v=money(v);return `<td class="k">${esc(f.l)}</td><td>${esc(v)}</td>`});
+  const groups=s.groups.map(([g,fs])=>{const cells=fs.filter(f=>f.t!=='chk').map(f=>{let v=r[f.k]??'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);if(f.t==='num'&&!f.custom)v=money(v);return `<td class="k">${esc(f.l)}</td><td>${esc(v)}</td>`});
     const rows=[];for(let i=0;i<cells.length;i+=2)rows.push(`<tr>${cells[i]}${cells[i+1]||'<td class="k"></td><td></td>'}</tr>`);return `<table class="fic"><tr><th colspan="4">${esc(g)}</th></tr>${rows.join('')}</table>`}).join('');
   $('#print').innerHTML=`<div class="ph"><div><h1>Ficha y acta de entrega de ${esc(s.one)}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">Código <b style="font-size:16px">${esc(r[s.key])}</b><br>Impreso: ${esc(fmtDT(nowLocal()))}</div></div>${groups}
   <p style="margin-top:14px">Quien recibe declara que el equipo y sus componentes se entregan en buen estado y se compromete a su cuidado y uso adecuado para las labores asignadas.</p>
