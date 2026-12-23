@@ -28571,6 +28571,8 @@ Las dos partes del plan se hicieron en un solo PR, porque casi todo ya estaba en
 - **Tipificación:** si el servidor dice que la campaña reparte la salida por la línea del asesor, salen sus tarjetas de siempre (`clasifTarjetasSalida`). Aurora no la usa y queda igual.
 - **Prueba:** `hlm-nuevo-23dic.test.js` (9). Dibuja los dos tableros con los mismos datos inventados y compara, por sede, por mes y con cada filtro, llamadas, Total tráfico, Tipificación y Calidad.
   También que una sede no muestre nada de la otra, y 403 a los demás roles.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 2.483 cifras comparadas en las dos sedes, por día, por mes y con cada filtro. Ninguna distinta. En producción hay por ahora
+  un solo mes de llamadas (diciembre); los otros meses se compararon con datos inventados.
 - **Reglas de pruebas que cambiaron:** cinco listas cerradas que ahora traen las dos sedes: `tablero-por-campana-21dic`, `fase294-precalentar-opciones`, `fase153-registro-clientes`,
   `fase118-matriz-acceso` y `calidad-observaciones-documento-16dic`. En la última, además, las cuentas de cliente de las dos sedes entran al recorrido que comprueba que no reciben ese texto.
 - **Vista** en la app local con datos inventados: claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
