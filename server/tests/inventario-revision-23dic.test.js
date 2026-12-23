@@ -79,6 +79,17 @@ test('los filtros ofrecen también la sede, la operación, el estado y el propie
   a.run("go('admin')"); assert.ok(opciones(a.el('#view').innerHTML, 'id="admsede"').includes('Itagüí'));
 });
 
+// ── Gráficas y totales ──
+// Las barras de una gráfica: { etiqueta: número }.
+const barras = (h, titulo) => Object.fromEntries(h.split('<div class="card chartcard"').find((c) => texto(c.split('</span>')[0].split('class="ttl">')[1] || '') === titulo).split('<div class="hrow"').slice(1).map((r) => [texto(r.split('class="hl"')[1].split('</span>')[0].replace(/^[^>]*>/, '')), texto(r.split('class="hv">')[1].split('</span>')[0])]));
+
+test('las gráficas por sede cuentan también las sedes que no están en Ajustes: la suma da el total', () => {
+  const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Libre', sede: 'Bello' }, { id: 't2', codigo: '20002', estado: 'Malo', sede: 'Jerico' }, { id: 't3', codigo: '20003', estado: 'Malo' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo', sede: 'Itagüí' }, { id: 'a2', tipo: 'UPS', codigo: '70002', estado: 'Activo', sede: 'Bello' }] });
+  assert.deepEqual(barras(a.el('#view').innerHTML, 'Elementos por sede'), { Jerico: '1', Bello: '2', 'Itagüí': '1', 'Sin sede': '1' });
+  a.run("setPT('torre')"); assert.deepEqual(barras(a.el('#view').innerHTML, 'Equipos por sede'), { Jerico: '1', Bello: '1', 'Sin sede': '1' });
+  a.run("go('admin')"); assert.deepEqual(barras(a.el('#view').innerHTML, 'Equipos por sede'), { Jerico: '0', Sonson: '0', Medellin: '0', 'Itagüí': '1', Bello: '1', 'Sin sede': '0' });
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

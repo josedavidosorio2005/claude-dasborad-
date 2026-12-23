@@ -483,7 +483,7 @@ const AUI2={tipo:'',q:'',sede:'',estado:''};
 function admRows(){const q=norm(AUI2.q);return DB.admin.filter(x=>(!AUI2.tipo||x.tipo===AUI2.tipo)&&(!AUI2.sede||(AUI2.sede==='__none'?!x.sede:x.sede===AUI2.sede))&&(!AUI2.estado||x.estado===AUI2.estado)&&(!q||tiene(textoDe(x),q))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}))}
 function vAdmin(){const all=DB.admin.filter(x=>!AUI2.tipo||x.tipo===AUI2.tipo),tot=all.length,c=s=>all.filter(x=>x.estado===s).length;
   const tipoRows=ADM_T.map(([t])=>({label:t,vals:ADM_ST.map(([s])=>DB.admin.filter(x=>x.tipo===t&&x.estado===s).length),act:A('admTipo',t)})).filter(r=>r.vals.some(v=>v));
-  const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=sedes.map(s=>({label:s,vals:ADM_ST.map(([st])=>all.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.estado===st).length),act:A('admSede',s==='Sin sede'?'__none':s)}));
+  const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows=sedes.map(s=>({label:s,vals:ADM_ST.map(([st])=>all.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.estado===st).length),act:A('admSede',s==='Sin sede'?'__none':s)}));
   const ser=ADM_ST.map(([l,,col])=>({name:l,color:col}));
   $('#view').innerHTML=header('Equipos administrables','Equipos de red e infraestructura: servidores, switches, DVR/NVR, routers y firewalls, access points y UPS. El código se asigna solo según el tipo.',
     `<button class="btn" ${A('exportAdmin')}>${ic('xls')} Excel</button><button class="btn" ${A('printAdmin')}>${ic('pdf')} PDF</button><button class="btn pri" ${A('admRegistrar')}>${ic('plus')} Registrar equipo administrable</button>`,
@@ -1031,7 +1031,7 @@ function vPanel(){
   const rend=REND_K.map(kk=>({label:`${REND[kk][0]} (${REND[kk][1]})`,value:RP.filter(x=>rendOf(x.r)===kk).length,color:REND[kk][2],act:A('goF',t==='portatil'?'portatil':'torre','rend',kk)}));
   // 3. sede y 4. operación: barras apiladas por estado
   const ser=CATS.map(([c,l,col])=>({name:l,color:col}));
-  const sedes=[...DB.lists.sedes];if(P.some(x=>!x.sede))sedes.push('Sin sede');
+  const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');
   const sedeRows=sedes.map(s=>({label:s,vals:CATS.map(([c])=>P.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.cat===c).length),act:isEq(lsk)?A('goF',lsk,'sede',s==='Sin sede'?'__none':s):A('go',goList)})).filter(r=>r.vals.some(v=>v));
   const ops=[...DB.lists.operaciones,...new Set(P.map(x=>x.op).filter(o=>o&&!DB.lists.operaciones.includes(o)))];
   const opRows=ops.map(o=>({label:o,vals:CATS.map(([c])=>P.filter(x=>x.op===o&&x.cat===c).length),act:A('goF',isEq(lsk)?lsk:'torre','operacion',o)})).filter(r=>r.vals.some(v=>v));

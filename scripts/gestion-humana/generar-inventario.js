@@ -178,6 +178,9 @@ const opcionesDe=list=>{const k={sedes:'sede',operaciones:'operacion',estados:'e
   return [...L,...[...new Set(D.map(r=>r[k]))].filter(v=>v&&!L.includes(v)).sort((a,b)=>String(a).localeCompare(String(b),'es'))]};
 function selOpts(list,cur,all,none){`],
   ["${(DB.lists[list]||[]).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}", "${opcionesDe(list).map(v=>`<option value=\"${esc(v)}\" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}"],
+  // Las gráficas por sede dejaban por fuera las sedes que no están en Ajustes: la suma no daba el total.
+  ["const sedes=[...DB.lists.sedes];if(P.some(x=>!x.sede))sedes.push('Sin sede');", "const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');"],
+  ["const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=", "const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows="],
 ];
 const REVISION_GH = [
 ];
