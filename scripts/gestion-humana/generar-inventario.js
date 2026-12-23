@@ -127,21 +127,23 @@ const UBICACION_OPCIONAL = [
 // repetidos, según el rango de su tipo. Lo que se cambia de su código: los formularios ya no dejan escribirlo ni «Guardar
 // igual» con uno repetido; un activo nuevo se guarda con una marca que el servidor cambia por el definitivo; el editor de
 // tipos pide el rango; y la importación de Excel pasa por la vista previa. Lo nuevo está en inventario-codigos.js, a mano.
+// Pedido de Jhojan (23/12/2026): si el equipo es alquilado, el código sí se escribe (el del proveedor). Por eso al editar
+// también puede cambiar, y entonces se espera al servidor igual que con uno nuevo.
 const CODIGOS = [
   ["o=readForm(sk),key=s.key;\n  if(!o[key]){toast('El código es obligatorio.',true);$('#i_'+key).focus();return}",
-    "o=readForm(sk),key=s.key,nid=id||uid();o[key]=INV_COD.codigo(sk,id,nid);/* SinCo: lo pone el servidor */\n  if(!o[key]&&!id)return;"],
-  ["if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder;", "if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder.replace(/-[^-]*$/,()=>'-'+o[key]);"],
+    "o=readForm(sk),key=s.key,nid=id||uid(),tenia=id&&find(sk,id)[key]||'',campo=$('#i_'+key).value.trim(),cod=await INV_COD.codigo(sk,id,nid);if(cod===null)return;o[key]=cod;/* SinCo: lo pone el servidor; si es alquilado, el que ya trae el equipo */"],
+  ["if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder;", "if(!o.nom&&$('#i_nom')?.placeholder)o.nom=INV_COD.nombre($('#i_nom').placeholder,campo,cod);else if(o.nom&&cod!==tenia)o.nom=INV_COD.nombre(o.nom,tenia,cod);"],
   ["\n  const dup=DB[sk].find(r=>r[key]===o[key]&&r.id!==id);\n  if(dup&&!await ask(`Ya existe un ${esc(s.one)} con el código <b>${esc(o[key])}</b>. ¿Guardar de todas formas?`,'Guardar igual'))return;", ''],
   ['DB[sk].push({id:uid(),...o});', 'DB[sk].push({id:nid,...o});'],
-  ["save();closeModal();render();toast(id?'Guardado correctamente.':COMPS", "save();if(!id){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.':COMPS"],
+  ["save();closeModal();render();toast(id?'Guardado correctamente.':COMPS", "save();if(!id||cod!==tenia){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.'+(cod!==tenia?` Código nuevo: ${o[key]}.`:''):COMPS"],
   ["const codigo=v('adCod');if(!codigo){toast('El código es obligatorio.',true);return}\n  if(DB.admin.some(a=>a.codigo===codigo&&a.id!==id)){toast(`Ya existe un equipo con el código ${codigo}.`,true);return}",
-    "const nid=id||uid(),codigo=await INV_COD.codigoAdm(id,nid,v('adTipo'));if(codigo===null)return;/* SinCo: lo pone el servidor */"],
+    "const nid=id||uid(),tenia=id&&DB.admin.find(a=>a.id===id).codigo||'',codigo=await INV_COD.codigo('admin',id,nid,v('adTipo'));if(codigo===null)return;/* SinCo: lo pone el servidor; si es alquilado, el que ya trae el equipo */"],
   ['DB.admin.push({id:uid(),fecha:nowLocal(),...data});log(', 'DB.admin.push({id:nid,fecha:nowLocal(),...data});log('],
-  ["save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado", "save();const otro=INV_COD.nuevo(codigo);if(otro&&!await INV_COD.guardado())return;const cod=INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo);toast(id?'Guardado correctamente.'+(otro?` Código nuevo: ${cod}.`:''):`${data.tipo} ${cod} registrado"],
+  ["save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado", "save();const otro=codigo!==tenia;if(otro&&!await INV_COD.guardado())return;const cod=INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo);toast(id?'Guardado correctamente.'+(otro?` Código nuevo: ${cod}.`:''):`${data.tipo} ${cod} registrado"],
   ["${id?'':'readonly'} title=\"Se asigna solo según el tipo\"></div>", "readonly title=\"Lo pone el sistema, no se puede escribir\"><small class=\"cod-nota\">${id?'No cambia al editar':'Lo pone el sistema al guardar'}</small></div>"],
   ["El código se asigna solo según el tipo: ${ADM_T.map(t=>`${t[0].toLowerCase()} desde ${t[1]}`).join(', ')}.", '${INV_COD.textoAdm()}'],
   ['migrateV2();syncAgents();applyCustom();for(const [id,data] of Object.entries(files))', 'migrateV2();syncAgents();applyCustom();INV_COD.marcar();for(const [id,data] of Object.entries(files))'],
-  ["log('Restauración de copia','','',f.name);save();render();", "log('Restauración de copia','','',f.name);save();if(!await INV_COD.guardado())return;render();"],
+  ["log('Restauración de copia','','',f.name);save();render();", "log('Restauración de copia','','',f.name);save();if(!await INV_COD.guardado(true))return;render();"],
   ['<option value="merge">Combinar: actualizar por código y agregar nuevos</option>', '<option value="agregar">Agregar: cada fila es un activo nuevo</option><option value="merge">Combinar: actualizar por código y agregar nuevos</option>'],
   ["<button class=\"btn\" ${A('pickFile','fileXlsx')}>Importar Excel</button>", "<button class=\"btn\" ${A('invPlantilla')}>Descargar plantilla</button><button class=\"btn pri\" ${A('pickFile','fileXlsx')}>Importar Excel</button>"],
   ["const mode=$('#impMode')?.value||'merge';", "const mode=$('#impMode')?.value||'agregar';"],
@@ -153,7 +155,30 @@ const CODIGOS = [
   ["return k==='serial'?(x.r.serialt||x.r.serialp||x.r.serial):", "return k==='codigo'?x.r[S[x.sk].key]:k==='serial'?['serialt','serialp','serialm','serialtcd','serialmouse','serialdiadema','serial'].map(z=>x.r[z]).find(realV):"],
   ["o['Serial']=x.r.serialt||x.r.serialp||'';", "o['Serial']=cval(x,'serial')||'';"],
   ['equipoId:rec.id,codigo:rec.codigo,', 'equipoId:rec.id,codigo:rec[S[sk].key]||rec.codigo,'],
+  // El propietario decide el código: que se diga en Ajustes, y que salga en el Excel de los administrables (para volver a subirlo).
+  ['el formulario pide el precio de renta.', 'el formulario pide el precio de renta y el código que ya trae el equipo.'],
+  ["'Tipo':x.tipo,'Marca':x.marca||'',", "'Tipo':x.tipo,'Propietario / proveedor':x.propiedad||'InConexion','Marca':x.marca||'',"],
+  ["{header:['Código','Tipo','Marca',", "{header:['Código','Tipo','Propietario / proveedor','Marca',"],
 ];
+// Pedido de Jhojan (23/12/2026): en una sola entrega se le pueden dar varios elementos a una persona, también del mismo tipo (dos
+// monitores), y sumarle más a quien ya tiene. En su HTML era uno por categoría. El acta ya los listaba todos y ya se podía
+// recibir uno solo. VARIOS: la ventana del agente (la pieza de entrega); VARIOS_APP: el texto de la ficha.
+const VARIOS = [
+  ["const it=eq.filter(x=>CATL(x.sk)===k);\n    if(it.length)return it.map(x=>`<tr class=\"has\">", "const it=eq.filter(x=>CATL(x.sk)===k),tiene=/* SinCo (23/12/2026): lo que ya tiene y, debajo, lo que se le suma */it.map(x=>`<tr class=\"has\">"],
+  ["🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return `<tr><td>", "🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return tiene||`<tr><td>"],
+  ["return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\"><option value=\"\">— No entregar —<\\/option>", "if(it.length&&!lib.length)return tiene;\n    return tiene+`<tr><td><b>${ic(sks[0])} ${it.length?'Sumarle: ':''}${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\" aria-label=\"${esc(l)} a entregar\"><option value=\"\">— ${it.length?'No sumarle otro':'No entregar'} —<\\/option>"],
+  ["<\\/option>`).join('')}<\\/select>`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo.", "<\\/option>`).join('')}<\\/select>${lib.length>1?`<button class=\"btn sm ghost entMas\" ${A('otroEnt',k)} hidden>＋ Otro del mismo tipo<\\/button>`:''}`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo."],
+  ['Seleccione en cada categoría lo que le va a entregar. Solo puede tener un elemento por categoría.', 'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'],
+  ["if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta'};\n    $$('.entSel').forEach(x=>x.addEventListener('change',upd));upd()}", "if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta';\n    /* SinCo (23/12/2026): el mismo no se elige dos veces, y «Otro» aparece si queda alguno libre. */\n    $$('.entMas').forEach(m=>{const s=$$(`.entSel[data-cat=\"${m.dataset.a}\"]`),v=s.map(x=>x.value).filter(Boolean);s.forEach(x=>[...x.options].forEach(o=>{o.disabled=!!o.value&&o.value!==x.value&&v.includes(o.value)}));m.hidden=v.length<s.length||s.length>=s[0].options.length-1})};\n    $('#mbody .t.ent').onchange=upd;upd()}"],
+  ["window.verHistAg=function(aid){agDetalleOrig(aid)};", "window.otroEnt=function(k){const s=$$(`.entSel[data-cat=\"${k}\"]`),n=s[0].cloneNode(true);n.value='';s[s.length-1].after(n);n.dispatchEvent(new Event('change',{bubbles:true}));n.focus()};/* SinCo */\nwindow.verHistAg=function(aid){agDetalleOrig(aid)};"],
+  ["const sel=$$('.entSel').filter(s=>s.value).map(s=>s.value.split('|'));", "const sel=[...new Set($$('.entSel').map(s=>s.value).filter(Boolean))].map(v=>v.split('|'));/* SinCo */"],
+  ["const obs=$('#entObs').value.trim();if(!obs){toast('Escriba la observación de la entrega.',true);$('#entObs').focus();return}\n  const f=$('#entF').value||nowLocal(),eq=equiposDe(aid);\n  for(const [sk] of sel)if(eq.some(x=>CATL(x.sk)===CATL(sk))){toast('Ya tiene un elemento de esa categoría. Primero recíbalo desde Asignados.',true);return}", "const obs=$('#entObs').value.trim();if(!obs){toast('Escriba la observación de la entrega.',true);$('#entObs').focus();return}\n  const f=$('#entF').value||nowLocal();"],
+  ["Object.assign(ACT,{irAgente,", "Object.assign(ACT,{otroEnt,irAgente,"],
+  // En la lista de Agentes, a quien tiene dos del mismo tipo se le veía uno.
+  ["const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`", "const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`"],
+  ["${esc(title(it.sk,it.r))}<\\/span>`:''}).join('');", "${esc(title(it.sk,it.r))}<\\/span>`).join('')).join('');"],
+];
+const VARIOS_APP = [['y luego entréguele el nuevo desde <b>Agentes</b> (solo un elemento por categoría).', 'y luego entréguele el nuevo desde <b>Agentes</b>.']];
 // Desde que el Excel ya está leído hasta que termina su importación: la hace inventario-codigos.js, con vista previa.
 const EXCEL = ['    const res=importSheets(sheets,mode),tot=', "  }catch(err){toast('No se pudo leer el Excel: '", '    await INV_COD.cargar(f.name,sheets,mode);/* SinCo: vista previa, códigos por rango y reversible */\n'];
 function conCodigos(js) {
@@ -203,6 +228,8 @@ function adaptarApp(js) {
   for (const [antes, despues] of UBICACION_OPCIONAL) js = una(js, antes, despues);
   // g) El código lo pone el servidor (23/12/2026): ver CODIGOS.
   js = conCodigos(js);
+  // h) Varios elementos a una persona (Jhojan, 23/12/2026): ver VARIOS.
+  for (const [antes, despues] of VARIOS_APP) js = una(js, antes, despues);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -215,7 +242,9 @@ function adaptarVinculo(js) {
 }
 // El agente que sale de Gestión humana lleva siempre el mismo código: si 2 personas abren a la vez, no queda 2 veces.
 function adaptarEntrega(js) {
-  return una(js, "a={id:uid(),nombre:e.nombre,cedula:c,", "a={id:'gh-'+e.id,nombre:e.nombre,cedula:c,");
+  js = una(js, "a={id:uid(),nombre:e.nombre,cedula:c,", "a={id:'gh-'+e.id,nombre:e.nombre,cedula:c,");
+  for (const [antes, despues] of VARIOS) js = una(js, antes, despues);
+  return js;
 }
 
 // Solo para el celular (≤768 px) y al final de su hoja: objetivos táctiles de 44 px (docs/sistema-de-diseno.md) y que
@@ -243,10 +272,13 @@ const CSS_CELULAR = `
 
 // 23/12/2026: el campo del código y «Rangos de códigos» (inventario-codigos.js).
 const CSS_CODIGOS = `
-/* SinCo (23/12): el código lo pone el sistema. */
+/* SinCo (23/12): el código lo pone el sistema (si es alquilado, se escribe); y varios elementos a una persona. */
 .f input[readonly]{background:transparent;border-style:dashed;font-weight:800;cursor:default}
 .cod-nota{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
 .cod-antes{display:block;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0}
+.cod-antes.mal{color:var(--bad)}
+table.t.ent .entSel+.entSel,table.t.ent .entMas{margin-top:8px}
+.entMas[hidden]{display:none}
 table.t.cod-tabla td,table.t.cod-tabla th{white-space:normal;max-width:none;overflow:visible;text-overflow:clip}
 .cod-tabla tr{cursor:default}
 table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -338,7 +370,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, CSS_CODIGOS, GUIONES, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, GUIONES, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

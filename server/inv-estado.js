@@ -12,8 +12,9 @@
 const { esSeccion, esObjeto, vacio, revisarCopia } = require('../public/gestion-humana/inventario-api.js');
 const R = require('../public/gestion-humana/inventario-rangos.js');
 const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
+const V = require('./inv-vinculo');
 
-const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_cargas']);
+const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
 const MAX_SECCIONES = 100;
 const CAMBIO_GRANDE = 20; // registros que se quitan o se cambian en un solo guardado
@@ -96,7 +97,7 @@ function leerCambios(cuerpo) {
   try { revisarCopia(datos); } catch (e) { return { error: 'Hay códigos internos que no son válidos' }; }
   const carga = leerCarga(cuerpo.carga);
   if (carga && carga.error) return carga;
-  return { lista, carga };
+  return { lista, carga, copia: cuerpo.copia === true && !carga }; // `copia`: se restauró una copia, y cada cosa vuelve como estaba
 }
 // Lo que se anota de una carga de Excel (para poder revertirla). Las filas siempre cuadran: cargadas + rechazadas.
 function leerCarga(c) {
@@ -125,6 +126,7 @@ function guardarYa(db, r, quien) {
       if (c.fila.version !== c.version) choques[c.k] = { valor: c.fila.valor, version: c.fila.version };
     }
     if (Object.keys(choques).length) return { status: 409, error: 'Otra persona guardó cambios antes', secciones: choques };
+    revisarEntregas(db, r);
     const asignados = ponerCodigos(db, r, quien, ahora);
 
     const anterior = {};
@@ -150,20 +152,47 @@ function guardarYa(db, r, quien) {
   })();
 }
 
+// Lo que se entrega (pedido de Jhojan, 23/12/2026: varios elementos a una persona, también del mismo tipo). La pantalla solo deja
+// entregar lo que está libre a quien está activo en Gestión humana; aquí se vuelve a mirar, por si algo cambió mientras tanto. Un
+// Excel y una copia traen las asignaciones que ya tenían: no se miran, ni un elemento que solo se enlaza con la persona que ya decía.
+const NO_SE_ENTREGA = { 'En reparación': 'está en reparación', Malo: 'está malo', 'Dado de baja': 'está dado de baja' };
+function revisarEntregas(db, r) {
+  if (r.carga || r.copia) return;
+  const leer = db.prepare('SELECT valor FROM inv_estado WHERE seccion = ?'), ced = (v) => String(v || '').replace(/[^0-9A-Za-z]/g, ''), igual = (a, b) => !!a && a === b;
+  const enBase = (k) => { const f = leer.get(k); return f ? JSON.parse(f.valor) : []; };
+  const de = (k) => (r.lista.find((c) => c.k === k) || { dato: null }).dato || enBase(k);
+  let antes = null, agentes = null, gente = null;
+  const entregas = r.lista.filter((c) => R.seccionesDe({ [c.k]: 1 }).includes(c.k)).flatMap((c) => c.dato.filter((x) => x && x.agenteId).map((x) => ({ k: c.k, x })));
+  if (!entregas.length) return;
+  const guardado = (id) => {
+    if (!antes) { antes = new Map(); for (const f of db.prepare('SELECT seccion FROM inv_estado').all()) if (R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) for (const x of enBase(f.seccion)) if (x) antes.set(x.id, x); }
+    return antes.get(id);
+  };
+  for (const { k, x } of entregas) {
+    const g = guardado(x.id);
+    if (g && (g.agenteId === x.agenteId || igual(ced(g.identificacion), ced(x.identificacion)) || (!g.agenteId && igual(R.clave(g.persona), R.clave(x.persona))))) continue;
+    if (!agentes) { agentes = new Map(de('agentes').filter(Boolean).map((a) => [a.id, a])); gente = V.paraInventario(db).empleados.filter((e) => e.estado !== 'Retirado'); }
+    const a = agentes.get(x.agenteId), que = R.nombreDe(k, x, de('tipos'));
+    const no = !a || !gente.some((e) => e.id === a.ghId || igual(ced(e.numId), ced(a.cedula))) ? 'la persona no está activa en Gestión humana'
+      : g && g.agenteId ? 'ya lo tiene otra persona: primero recíbelo' : g && NO_SE_ENTREGA[g.estado] ? NO_SE_ENTREGA[g.estado] : '';
+    if (no) throw C.fallo('No se puede entregar ' + que + ': ' + no + '. Si acabas de generar un acta, no la uses.');
+  }
+}
+
 // 23/12/2026: los códigos de los activos nuevos (inv-codigos.js), en esta misma transacción. Cambia la marca «Por asignar
 // (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
 function ponerCodigos(db, r, quien, ahora) {
   const cambiadas = r.lista.map((c) => c.k), D = {};
   for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) if (f.seccion === 'tipos' || R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) D[f.seccion] = cambiadas.includes(f.seccion) ? null : f.seccion === 'tipos' ? JSON.parse(f.valor) : [];
   for (const c of r.lista) D[c.k] = c.dato;
-  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : '');
+  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '');
   // Todas las marcas de lo que llegó: la de un activo ya guardado (por ejemplo, en su historial) toma el código que tiene;
   // la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
-  const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = ? AND hasta IS NULL'), codigos = {};
+  const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = @id AND hasta IS NULL UNION ALL SELECT codigo FROM inv_codigos_proveedor WHERE activoId = @id AND hasta IS NULL'), codigos = {};
   for (const c of r.lista) {
     const ids = R.marcasDe(c.valor);
     if (!ids.length) continue;
-    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get(id) || { codigo: '' }).codigo);
+    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get({ id }) || { codigo: '' }).codigo);
     c.valor = R.ponerCodigos(c.valor, codigos, true); c.dato = JSON.parse(c.valor);
   }
   return codigos;
@@ -226,7 +255,7 @@ function revertirYa(db, id, quien) {
     const co = new Date(d.getTime() - 5 * 3600000); // la hora de Colombia, como la del navegador
     log.unshift({ id: 'rev' + g.id + '-' + d.getTime().toString(36), ts: `${co.getUTCFullYear()}-${p(co.getUTCMonth() + 1)}-${p(co.getUTCDate())}T${p(co.getUTCHours())}:${p(co.getUTCMinutes())}`, usuario: quien || '', accion: 'Carga de Excel revertida', tipo: '', codigo: '', detalle: g.archivo + ' · ' + g.cargadas + ' filas cargadas' });
     cambios.log = { valor: JSON.stringify(log.slice(0, 5000)), version: hay.log ? hay.log.version : 0 };
-    const r = guardar(db, { cambios }, quien);
+    const r = guardar(db, { cambios, copia: true }, quien);
     if (r.status !== 200) throw C.fallo(r.error || 'No se pudo revertir'); // deshace todo
     db.prepare('UPDATE inv_cargas SET revertidaAt = ?, revertidaPor = ? WHERE id = ?').run(d.toISOString(), quien || '', g.id);
     return { status: 200, respaldo: r.respaldo, afectados: r.afectados };
