@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.404.0 — 23/12/2026
+
+- **Malla de turnos: «Equipo Sistemas».** El equipo de sistemas ya tiene su propia malla, como la del «Equipo Calidad»: grupos, horarios, novedades y copiar a la semana siguiente.
+  La arma la persona encargada, desde su cuenta, y no ve ni cambia ninguna otra malla. Cada persona del equipo ve su turno en «Mi malla». El administrador también la ve.
+- Se marca persona por persona en Administración › Usuarios › Editar: «es del «Equipo Sistemas»» y «administra el «Equipo Sistemas»». El rol SISTEMAS solo, sin marcar, no da nada.
+- Empieza vacía: no se creó ningún turno, y las demás mallas quedan igual.
+
 ## 1.403.1 — 22/12/2026
 
 - **ORLANT nuevo, STA, Codificación** (pedido de Edwin): «Ver gestiones» y «Descripción CUPS» van en la misma línea de cada servicio, con su barra, su cantidad y su porcentaje. Antes iban

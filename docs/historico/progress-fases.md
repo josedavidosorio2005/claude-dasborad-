@@ -28407,3 +28407,18 @@ Pedido de Edwin (v1.403.1). En Codificación, «Ver gestiones» y «Descripción
 - Los totales de Inasistencia y Ordenamiento 3P usan la misma lista, sin botones.
 - Prueba: `orlant-sta-detalle-22dic.test.js`. No cambia ninguna cifra, ruta ni permiso.
 - **Otra sesión retomó el trabajo:** la anterior se cortó por límite de uso, con esto sin commit.
+
+## Miércoles 23/12/2026 (parte 1): Malla de turnos, «Equipo Sistemas»
+
+Pedido del usuario del 22/12 (v1.404.0). El código quedó escrito la tarde del 22/12, sin commit; el 23/12 se revisó, se probó en pantalla y se subió.
+
+- **Antes de empezar (producción, solo lectura):** la cuenta 45 es SISTEMAS y no veía ninguna malla; la 43 es SISTEMAS y la 44, ADMIN. No hay otra cuenta SISTEMAS.
+- **Por cuenta, no por rol:** `mallaEquipoSistemas` (es del equipo) y `mallaAdminSistemas` (lo administra), en `server/malla.js`. Todo lo decide el servidor con `puedeLeer`, `puedeEditar`,
+  `asesorasDe` y la función nueva `miMalla`, que elige la malla de cada quien. Una asesora o una persona de Calidad ya tiene la suya por el rol: la marca no les cambia nada.
+- **Quien administra** solo tiene «Equipo Sistemas»: otra campaña o «Equipo Calidad» le responden 403 (404 en un grupo ajeno), y no cambia festivos ni tipos de excepción. La cuenta limitada a
+  «Equipo Calidad» (id 40) sigue igual y no ve este equipo.
+- **La migración** `malla22dic_equipo_sistemas_v1` marca las cuentas 43, 44 y 45 solo si tienen el rol de hoy, conserva sus permisos y queda en el Historial. No crea turnos.
+- **Prueba:** `malla-equipo-sistemas-22dic.test.js` (9). Recorrida en pantalla con cuentas inventadas a 375, 768 (oscuro) y 1440: crear el grupo, «Mi malla», las tarjetas y las casillas; sin errores.
+- **Visto de paso, sin tocar:** a 768 px el horario de cada día queda muy justo en la vista «Por grupo». Es de todas las mallas, desde antes.
+- **Corrida de las 7:00 del 23/12** (Historial, solo lectura), con los datos del 22/12: ORLANT (7 consultas, con el IVR), Aurora (4), HLM (2 por sede), Infondo (2) y Bivett (2), sin errores ni 403.
+- **Botones de Codificación (v1.403.1)** vistos en producción: en la misma línea a 1440 y 768, y debajo a 375.
