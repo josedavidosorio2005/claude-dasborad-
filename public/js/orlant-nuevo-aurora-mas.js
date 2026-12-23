@@ -69,7 +69,7 @@ function oaTipUrl(s, t) {
 function _oaTipLineas(t, c) {
   var L = c.datos && c.datos.lineas;
   if (!L) return '';
-  if (!L.salida && (onFicha().pendiente || {}).salida) return '<p class="on-note" role="note">Salida General y Salida 3P: pendientes. ' + _onEsc(onFicha().pendiente.salida) + '</p>';
+  if (!L.salida && (onFicha().pendiente || {}).salida) return '<p class="on-note" role="note" style="margin-bottom:14px">Salida General y Salida 3P: pendientes. ' + _onEsc(onFicha().pendiente.salida) + '</p>';
   return svCifras(clasifTarjetasSalida(L, t.canal).tarjetas.map(function (x) { return [onFmtN(x.valor), x.etiqueta]; }));
 }
 function oaTipHtml(t, c, ancho, vacio) { // vacio: el aviso, si no es el de siempre
@@ -101,7 +101,7 @@ function _oaTipPintar(s, el, t) {
   var c = s.c[t.canal], url = oaTipUrl(s, t), caja = el.querySelector('[data-oa-canal="' + t.canal + '"]');
   if (!caja) return;
   var pend = t.canal === 'WHATSAPP' && !(s.filas.op[t.canal].meses || []).length ? onPendienteHtml('wpp', 'WhatsApp de esta sede') : '';
-  var vacio = pend || s.f.meses.length && !c.agente && !c.skill && !c.sentido ? ocSinDatosHtml('Tipificación de ' + t.nombre, s.f.meses, (s.filas.op[t.canal].meses || []).slice().sort()) : '';
+  var vacio = pend || (s.f.meses.length && !c.agente && !c.skill && !c.sentido ? ocSinDatosHtml('Tipificación de ' + t.nombre, s.f.meses, (s.filas.op[t.canal].meses || []).slice().sort()) : '');
   if (c.url !== url) {
     c.url = url; c.error = null;
     apiRequest('GET', url).then(function (r) { if (c.url === url) c.datos = r || {}; }, function (e) { if (c.url === url) { c.error = e; c.datos = null; } }).then(function () { if (c.url === url && el.isConnected) { c.lista = url; _oaTipPintar(s, el, t); } });
