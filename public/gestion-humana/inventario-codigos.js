@@ -283,6 +283,11 @@
   }
 
   // ── La vista «Rangos de códigos» ──
+  // Los de antes del 23/12/2026 con un código que no es de su rango: lo conservan, y no cuentan en «Asignados».
+  function fueraDeRango() {
+    const v = R.seccionesDe(DB).flatMap((sk) => (DB[sk] || []).filter((r) => { const c = r[R.llave(sk)]; return c && !R.esMarca(c) && !R.enRango(c, R.rangoDe(sk, DB.tipos)); }).map((r) => `${sk === 'admin' ? r.tipo : cap(S[sk].one)} ${r[R.llave(sk)]}`));
+    return v.length ? `<div class="note" style="margin:12px">${v.length === 1 ? 'Un elemento de antes conserva' : n(v.length) + ' elementos de antes conservan'} un código que no es de su rango: ${esc(v.slice(0, 20).join(', '))}${v.length > 20 ? ` y ${n(v.length - 20)} más` : ''}.</div>` : '';
+  }
   const tiposDe = (rg) => [...KINDS.filter((k) => R.rangoDe(k, DB.tipos) === rg).map((k) => S[k].label), ...(rg.clave === 'administrables' ? ['Equipos administrables'] : [])];
   function vRangos() {
     const D = datos, btns = `<button class="btn" ${A('invPlantilla')}>${ic('xls')} Descargar plantilla</button><button class="btn pri" ${A('pickFile', 'fileXlsx')}>${ic('xls')} Importar Excel</button>`;
@@ -292,7 +297,7 @@
       `<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" style="border:0;max-height:none">${D ? `<table class="t cod-tabla"><thead><tr><th>Rango</th><th>Códigos</th><th class="num">Asignados</th><th class="num">Siguiente</th><th class="num">Disponibles</th></tr></thead><tbody>${D.rangos.map((r) => {
         const t = tiposDe(R.porClave(r.clave)).join(', ');
         return `<tr><td data-l="Rango"><span><b>${esc(r.nombre)}</b>${t && norm(t) !== norm(r.nombre) ? `<small class="cod-nota">${esc(t)}</small>` : ''}</span></td><td data-l="Códigos" style="white-space:nowrap">${r.desde} a ${r.hasta}</td><td data-l="Asignados" class="num">${n(r.asignados)}</td><td data-l="Siguiente" class="code num">${r.reservado ? 'Reservado' : r.siguiente || 'Lleno'}</td><td data-l="Disponibles" class="num"${r.aviso ? ' style="color:var(--bad);font-weight:800"' : ''}>${n(r.disponibles)}</td></tr>`;
-      }).join('')}</tbody></table>` : '<div class="empty">Cargando…</div>'}</div></div>
+      }).join('')}</tbody></table>${fueraDeRango()}` : '<div class="empty">Cargando…</div>'}</div></div>
       <div class="card"><h2 class="htitle" style="font-size:15px">Cargas de Excel</h2>${D && D.cargas.length ? `<div class="tablewrap" style="max-height:none"><table class="t cod-tabla"><thead><tr><th>Fecha</th><th>Archivo</th><th>Quién</th><th class="num">Filas</th><th class="num">Cargadas</th><th class="num">Rechazadas</th><th></th></tr></thead><tbody>${D.cargas.map((c) => `<tr><td data-l="Fecha">${esc(cuando(c.fecha))}</td><td data-l="Archivo">${esc(c.archivo)}</td><td data-l="Quién">${esc(c.usuario)}</td><td data-l="Filas" class="num">${n(c.filas)}</td><td data-l="Cargadas" class="num">${n(c.cargadas)}</td><td data-l="Rechazadas" class="num">${n(c.rechazadas)}</td><td data-l="Estado">${c.revertidaAt ? 'Revertida' : `<button class="btn sm danger" ${A('invRevertir', c.id)}>Revertir</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hdesc" style="margin:0">Todavía no se ha cargado ningún Excel.</p>'}</div>`;
   }
   const clave = () => JSON.stringify(datos);

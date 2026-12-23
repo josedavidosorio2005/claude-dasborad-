@@ -28546,7 +28546,9 @@ Pedido prioritario del usuario del 23/12 (v1.410.0): que el código, obligatorio
   Una carga que no se pudo guardar no queda a medias: la pantalla vuelve a lo guardado y lo dice; si no se sabe si alcanzó a llegar, pide mirar «Cargas de Excel» antes de repetirla. Con un cambio de antes todavía sin guardar, la carga no empieza, para no llevárselo. Si se sube otra vez un archivo con el mismo nombre, la vista previa avisa, porque las filas sin código quedarían dos veces.
   «Combinar» ahora deja como estaba lo que la fila no trae: antes, sin la columna del estado, un elemento malo volvía a «Libre».
 - **Los activos que ya existían** conservan su código, cumpla o no. La migración `inv23dic_codigos_existentes_v1` solo los anota (`inv_codigos_previos`). Si su número es de algún rango, queda apartado:
-  no se le da a otro, tampoco si estaba repetido o era de otro tipo.
+  no se le da a otro, tampoco si estaba repetido o era de otro tipo. «Rangos de códigos» nombra los que no están en el rango de su tipo.
+- **Con los activos de producción** (23/12, solo lectura): todos tienen código y ninguno está repetido. La migración se ensayó en memoria con ellos y no renumera ninguno. Los que están fuera de su rango
+  esperan la decisión del usuario.
 - **Los códigos de elementos eliminados antes** también quedan usados: la migración los toma del historial, las entregas, las actas y las copias de `inv_respaldo`. Los recupera su elemento si se
   restaura una copia; un Excel, no.
 - **También se corrigió** (pendiente 29): el código salía vacío en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, para monitores, teclados, mouse y diademas.
