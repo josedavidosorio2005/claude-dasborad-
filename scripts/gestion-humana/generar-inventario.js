@@ -135,11 +135,11 @@ const CODIGOS = [
   ['DB[sk].push({id:uid(),...o});', 'DB[sk].push({id:nid,...o});'],
   ["save();closeModal();render();toast(id?'Guardado correctamente.':COMPS", "save();if(!id){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.':COMPS"],
   ["const codigo=v('adCod');if(!codigo){toast('El código es obligatorio.',true);return}\n  if(DB.admin.some(a=>a.codigo===codigo&&a.id!==id)){toast(`Ya existe un equipo con el código ${codigo}.`,true);return}",
-    "const nid=id||uid(),codigo=INV_COD.codigo('admin',id,nid);if(!codigo&&!id)return;/* SinCo: lo pone el servidor */"],
+    "const nid=id||uid(),codigo=await INV_COD.codigoAdm(id,nid,v('adTipo'));if(codigo===null)return;/* SinCo: lo pone el servidor */"],
   ['DB.admin.push({id:uid(),fecha:nowLocal(),...data});log(', 'DB.admin.push({id:nid,fecha:nowLocal(),...data});log('],
-  ["save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado", "save();if(!id&&!await INV_COD.guardado())return;toast(id?'Guardado correctamente.':`${data.tipo} ${INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo)} registrado"],
+  ["save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado", "save();const otro=INV_COD.nuevo(codigo);if(otro&&!await INV_COD.guardado())return;const cod=INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo);toast(id?'Guardado correctamente.'+(otro?` Código nuevo: ${cod}.`:''):`${data.tipo} ${cod} registrado"],
   ["${id?'':'readonly'} title=\"Se asigna solo según el tipo\"></div>", "readonly title=\"Lo pone el sistema, no se puede escribir\"><small class=\"cod-nota\">${id?'No cambia al editar':'Lo pone el sistema al guardar'}</small></div>"],
-  ["El código se asigna solo según el tipo: ${ADM_T.map(t=>`${t[0].toLowerCase()} desde ${t[1]}`).join(', ')}.", '${INV_COD.textoRango(\'admin\')}'],
+  ["El código se asigna solo según el tipo: ${ADM_T.map(t=>`${t[0].toLowerCase()} desde ${t[1]}`).join(', ')}.", '${INV_COD.textoAdm()}'],
   ['migrateV2();syncAgents();applyCustom();for(const [id,data] of Object.entries(files))', 'migrateV2();syncAgents();applyCustom();INV_COD.marcar();for(const [id,data] of Object.entries(files))'],
   ["log('Restauración de copia','','',f.name);save();render();", "log('Restauración de copia','','',f.name);save();if(!await INV_COD.guardado())return;render();"],
   ['<option value="merge">Combinar: actualizar por código y agregar nuevos</option>', '<option value="agregar">Agregar: cada fila es un activo nuevo</option><option value="merge">Combinar: actualizar por código y agregar nuevos</option>'],
@@ -246,6 +246,7 @@ const CSS_CODIGOS = `
 /* SinCo (23/12): el código lo pone el sistema. */
 .f input[readonly]{background:transparent;border-style:dashed;font-weight:800;cursor:default}
 .cod-nota{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
+.cod-antes{display:block;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0}
 table.t.cod-tabla td,table.t.cod-tabla th{white-space:normal;max-width:none;overflow:visible;text-overflow:clip}
 .cod-tabla tr{cursor:default}
 table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}

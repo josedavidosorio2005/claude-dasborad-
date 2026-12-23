@@ -724,9 +724,12 @@ asumir en qué quedó una fase anterior.
   - **El código de cada activo lo pone el servidor** (pedido del usuario, 23/12/2026,
     v1.410.0): consecutivo, sin repetidos y por rangos (`inventario-rangos.js`,
     `server/inv-codigos.js`). Un código usado nunca se reutiliza y `inv_codigos` no se
-    borra. 80001–89999 y 90001–99999 están reservados: de ahí no se asigna. **Los activos
-    que ya existían no se renumeran** sin OK del usuario. Los cambios a su HTML van en
-    `CODIGOS` (generador); lo nuevo, en `inventario-codigos.js`.
+    borra. 80001–89999 y 90001–99999 están reservados: de ahí no se asigna. Entre los
+    equipos administrables, switch, router y access point van en 50001–59999; los demás, en
+    70001–79999. **Los activos que ya existían no se renumeran**, ni al editarlos ni al
+    cambiarles el tipo: si su código no es de su rango, dice «Código anterior a los rangos»
+    (decisión del usuario, 23/12/2026). Los cambios a su HTML van en `CODIGOS` (generador);
+    lo nuevo, en `inventario-codigos.js`.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

@@ -17,14 +17,18 @@
   var AVISO = 0.05; // queda menos del 5 %
   // Los tipos del HTML de Edwin. Uno creado por Sistemas («Nueva tecnología») trae su rango en `rango`.
   var DE_TIPO = { portatil: 'portatiles', torre: 'torres', monitor: 'monitores', diadema: 'perifericos', teclado: 'perifericos', mouse: 'perifericos', admin: 'administrables' };
+  // Los equipos administrables se guardan juntos, pero los de red van en «Telefonía, impresoras y red» (usuario, 23/12/2026).
+  var DE_RED = ['switch', 'router / firewall', 'access point'];
   var LLAVES = { monitor: 'codigom', teclado: 'codigotcd', mouse: 'codigomouse', diadema: 'codigodiadema' };
   var PROPIO = /^t[a-z0-9]{1,20}$/;
 
   function porClave(k) { for (var i = 0; i < RANGOS.length; i++) if (RANGOS[i].clave === k) return RANGOS[i]; return null; }
   function llave(sk) { return LLAVES[sk] || 'codigo'; }
-  // El rango de un tipo, o null si todavía no tiene (o si dice uno reservado: de ahí no se asigna).
-  function rangoDe(sk, tipos) {
+  // El rango de un tipo, o null si todavía no tiene (o si dice uno reservado: de ahí no se asigna). `sub`: el tipo de un
+  // equipo administrable; los demás no lo usan.
+  function rangoDe(sk, tipos, sub) {
     var k = Object.prototype.hasOwnProperty.call(DE_TIPO, sk) ? DE_TIPO[sk] : null;
+    if (sk === 'admin' && DE_RED.indexOf(String(sub || '').trim().toLowerCase()) >= 0) k = 'telefonia';
     if (!k && Array.isArray(tipos)) tipos.forEach(function (t) { if (t && t.key === sk) k = t.rango; });
     var r = k ? porClave(k) : null;
     return r && !r.reservado ? r : null;
@@ -36,6 +40,11 @@
   function esCodigo(c) { return /^[1-9]\d{4}$/.test(String(c)); }
   function rangoDeCodigo(c) { if (!esCodigo(c)) return null; return RANGOS.filter(function (r) { return +c >= r.desde && +c <= r.hasta; })[0] || null; }
   function enRango(c, r) { return !!r && esCodigo(c) && +c >= r.desde && +c <= r.hasta; }
+  // «Código anterior a los rangos»: uno de antes del 23/12/2026 que no es del rango de su tipo. Lo conserva siempre.
+  function esAnterior(sk, r, tipos) {
+    var c = r[llave(sk)];
+    return c !== undefined && c !== null && String(c).trim() !== '' && !esMarca(c) && !enRango(c, rangoDe(sk, tipos, r.tipo));
+  }
   // Por qué un código escrito no sirve para ese rango, o ''.
   function motivoNo(c, r) {
     if (enRango(c, r)) return '';
@@ -56,7 +65,7 @@
   function marcasDe(t) { var ids = []; String(t).replace(MARCA, function (m, id) { ids.push(id); return m; }); return ids; }
 
   var API = { RANGOS: RANGOS, AVISO: AVISO, DE_TIPO: DE_TIPO, porClave: porClave, llave: llave, rangoDe: rangoDe, seccionesDe: seccionesDe, esCodigo: esCodigo, rangoDeCodigo: rangoDeCodigo,
-    enRango: enRango, motivoNo: motivoNo, marca: marca, esMarca: esMarca, ponerCodigos: ponerCodigos, marcasDe: marcasDe };
+    enRango: enRango, esAnterior: esAnterior, motivoNo: motivoNo, marca: marca, esMarca: esMarca, ponerCodigos: ponerCodigos, marcasDe: marcasDe };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else window.INV_RANGOS = API;
 })();
