@@ -28471,4 +28471,5 @@ Parte 3 del piloto (v1.408.0, `docs/plan-aurora-nuevo.md`). OK del usuario para 
   cada base y con cada filtro, solos y combinados. Ninguna diferencia.
 - **Reglas de pruebas que cambiaron:** la lista de secciones (4 archivos), que ahora trae las dos de Aurora.
 - **Arreglo de una prueba de la v1.406.0:** la comparación de Gestión correo a veces leía el módulo antes de que llegaran sus datos (lo pintaba en ceros). Ahora los espera. Las cifras estaban bien.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 11.466 cifras comparadas, de agosto a diciembre, por mes y con cada opción de cada filtro. Ninguna distinta.
 - **Exportar** no va aquí: es de la parte 4, con lo demás que es común a todas las secciones.
