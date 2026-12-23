@@ -32,10 +32,11 @@ const CAMPANAS = Object.freeze({
   }),
   [CAMPANA_INFONDO]: fichaBasica('/infondo/nuevo', 'Infondo'),
   [CAMPANA_BIVETT]: fichaBasica('/bivett/nuevo', 'Clínica Bivett'),
-  // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md), por partes. Hoy: las llamadas. `soloAdmin`: solo el
-  // administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual para todos. Cuenta las mismas filas que ese
-  // tablero: todo el Flujo de llamadas de la campaña.
-  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, calidad: false, skillEntrada: () => true }),
+  // Clínica Aurora, piloto (OK del usuario, 22/12/2026, docs/plan-aurora-nuevo.md), por partes. Hoy: las llamadas y, desde el 23/12,
+  // WhatsApp y la salida. `soloAdmin`: solo el administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual
+  // para todos. Cuenta las mismas filas que ese tablero: todo el Flujo de llamadas y todas las colas del Tráfico de WhatsApp (`whatsapp`),
+  // y la salida por mes con la regla de Aurora (`salidaMensual`, salida-cdr.js). `claveCola`: una cola se llama igual en el Tráfico y en los tiempos.
+  [CAMPANA_AURORA]: Object.freeze({ ruta: '/aurora/nuevo', nombre: 'Clínica Aurora', basico: true, soloAdmin: true, comoSiempre: true, calidad: false, whatsapp: true, salidaMensual: true, skillEntrada: () => true, claveCola: _norm }),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);

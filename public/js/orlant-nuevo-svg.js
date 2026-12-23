@@ -334,6 +334,7 @@ function svPanel(M, ds, vals, color, name, o) {
 }
 
 // ── Línea por periodo con su promedio (inaLine del HTML: inasistencia, citas asistidas, chats al mismo tiempo) ──
+// Sin `avg`, sin línea de promedio. debajo(x) -> { t, cls } | null: un texto bajo el punto (Clínica Aurora, 23/12/2026: la variación del mes).
 // pts: [{ k, v }], o = { c, avg, fmt (cantidades) | null (%), fmtAvg, lbl(k), tip(x), h, max (techo fijo del eje) }.
 function svLineaPeriodo(pts, o) {
   var W = _svAncho, chico = W < SV_CHICO, H = o.h || 300, p = { l: chico ? 52 : 64, r: chico ? 12 : 20, t: 30, b: 30 }, h = H - p.t - p.b, bw = (W - p.l - p.r) / Math.max(pts.length, 1);
@@ -346,7 +347,7 @@ function svLineaPeriodo(pts, o) {
   var cada = _svCada(pts.length, bw, pts.map(function (x) { return F(x.v); }), 12);
   var g = '';
   for (var i = 0; i <= 4; i++) { var v = mx * i / 4; g += _svRejilla(p.l, W - p.r, Y(v), o.fmt ? svEje(v) : (Math.round(v * 10) / 10).toLocaleString('es-CO') + '%'); }
-  var pr = _svPromedio(pts.map(function (x, j) { return [X(j), Y(x.v)]; }), p.l, W - p.r, Y(o.avg), 'Promedio ' + (o.fmtAvg ? o.fmtAvg(o.avg) : o.fmt ? F(Math.round(o.avg)) : F(o.avg)), p.t - 14);
+  var pr = o.avg == null ? { g: '', tapa: function () { return false; } } : _svPromedio(pts.map(function (x, j) { return [X(j), Y(x.v)]; }), p.l, W - p.r, Y(o.avg), 'Promedio ' + (o.fmtAvg ? o.fmtAvg(o.avg) : o.fmt ? F(Math.round(o.avg)) : F(o.avg)), p.t - 14);
   g += pr.g;
   g += _svEjeXTxt(pts.map(function (x, j) { return [X(j), x.k]; }).filter(function (x, j) { return j % ex.paso === 0; }), function (k) { return o.lbl(k, ex.largo); }, H, p.b, ex.fs);
   g += _svLinea(pts.map(function (x, j) { return [X(j), Y(x.v)]; }), o.c, 3);
@@ -355,6 +356,9 @@ function svLineaPeriodo(pts, o) {
     var lleno = o.sel && o.sel.indexOf(x.k) !== -1;
     g += lleno ? '<circle cx="' + _svR(X(j)) + '" cy="' + _svR(Y(x.v)) + '" r="' + (muchos ? 4.5 : 6.5) + '" fill="' + o.c + '" stroke="' + o.c + '" stroke-width="2.4"/>' : _svPunto(X(j), Y(x.v), o.c, muchos || bw < 14 ? 3.5 : 5);
     if (cada && j % cada === 0 && !pr.tapa(X(j), Y(x.v), F(x.v))) g += _svVal(X(j), Y(x.v) - 11, F(x.v), 12);
+    // Bajo el punto o, si quedaría encima del eje, sobre su cifra.
+    var b = o.debajo ? o.debajo(x) : null, yb = Y(x.v) + 22;
+    if (b && bw >= String(b.t).length * 6.4) g += _svVal(X(j), yb > p.t + h - 4 ? Y(x.v) - 26 : yb, b.t, 11, b.cls);
     g += _svTip(p.l + bw * j, p.t, bw, h, o.tip(x));
   });
   return _svSvg(W, H, g, o.titulo);

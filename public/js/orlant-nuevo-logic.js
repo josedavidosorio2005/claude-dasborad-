@@ -53,11 +53,14 @@ var ON_CAMPANAS = {
   },
   INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
   'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
-  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas. Solo el administrador (lo decide el servidor).
+  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas, WhatsApp y la salida (23/12). Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
-    secciones: ['inbound'], soloAdmin: true, comoSiempre: true,
+    secciones: ['inbound', 'outbound'], soloAdmin: true, comoSiempre: true,
+    whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
+    salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
+    colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
   }),
 };
 Object.defineProperty(ON_CAMPANAS['CLINICA AURORA'], 'metas', { enumerable: true, get: function () { return _onMetasDeSiempre('CLINICA AURORA'); } });
@@ -155,7 +158,9 @@ function onFiltrarFlujo(call, f) {
 }
 
 // Agregado del Flujo (fórmulas del HTML): NS ponderado por recibidas, ASA y AHT por contestadas, ATA por abandonadas.
-function onAgregar(rows) {
+// `canal` solo cambia algo en Clínica Aurora, que en cada canal tiene su fórmula.
+function onAgregar(rows, canal) {
+  if (canal === 'wpp' && onFicha().comoSiempre) return _onComoSiempreWa(rows || []);
   // `b` puede no venir (WhatsApp cargado a mano sin abandonados): el abandono sale solo de las filas que lo traen.
   var t = { i: 0, a: 0, b: 0, iB: 0, hayB: false, dias: {} };
   var p = { n10: [0, 0], n20: [0, 0], n30: [0, 0], asa: [0, 0], ata: [0, 0], aht: [0, 0] };
@@ -188,6 +193,31 @@ function _onComoSiempre(rows, t, pr) {
     n10: null, n20: L.traficoServiceLevelPromedioPeriodo(f, 'serviceLevel20secPct'), n30: null, a20: null,
     asa: r2(pr('asa')), aht: r2(pr('aht')), ata: L.traficoAtaPromedioPeriodo(f),
   };
+}
+
+// Clínica Aurora, WhatsApp (23/12/2026): lo mismo, con la función de su tablero de siempre (trafico-whatsapp-logic.js). Allá el nivel de servicio
+// sí se pondera, por los recibidos. El filtro siempre deja un solo año: «por año» es el total de todo lo elegido.
+function _onComoSiempreWa(rows) {
+  var agregar = typeof traficoWppAgregarPorPeriodo === 'function' ? traficoWppAgregarPorPeriodo : require('./trafico-whatsapp-logic.js').traficoWppAgregarPorPeriodo, dias = {};
+  var x = agregar(rows.map(function (r) {
+    dias[r.d] = 1;
+    return { fechaInicio: r.d, fechaFin: r.d, colaWhatsapp: r.s, totalWhatsapp: r.i, contestados: r.a, abandonados: r.b, serviceLevel20secPct: r.n20, asaSegundos: r.asa, ataSegundos: r.ata, ahtSegundos: r.aht };
+  }), { granularidad: 'anio', combinar: true })[0] || {};
+  var v = function (k) { return x[k] == null ? null : x[k]; };
+  return { i: x.totalLlamadas || 0, a: x.contestadas || 0, b: v('llamadasAbandonadas'), dias: Object.keys(dias).length, pa: v('nivelAtencionPct'), pb: v('tasaAbandonoPct'),
+    n10: null, n20: v('serviceLevel20secPct'), n30: null, a20: null, asa: v('asaSegundos'), ata: v('ataSegundos'), aht: v('ahtSegundos') };
+}
+// Las conversaciones contestadas por rango de tiempo de respuesta, con los filtros de cola y fecha. por: 'cola', 'mes' o nada (todas juntas).
+// No depende de que ese día tenga Tráfico: son dos bases. -> [{ k, n, r: [las de cada rango] }]
+function onRangos(wrg, f, por) {
+  var g = {};
+  (wrg || []).forEach(function (w) {
+    if (f.lineas.indexOf(w[0]) === -1 || !onFechaOk(w[1], f)) return;
+    var k = por === 'cola' ? w[0] : por === 'mes' ? w[1].slice(0, 7) : 'total', x = g[k] || (g[k] = { k: k, n: 0, r: w.slice(2).map(function () { return 0; }) });
+    w.slice(2).forEach(function (n, i) { x.r[i] += n; x.n += n; });
+  });
+  var ks = Object.keys(g);
+  return (por === 'cola' ? onOrdenColas(ks) : ks.sort()).map(function (k) { return g[k]; });
 }
 
 // Tasa de agenda = tipificaciones de agenda del CDR (mismos skills y días) ÷ atendidas. Sin CDR para esos días: null.
@@ -594,11 +624,14 @@ var ON_METRICAS = {
 var ON_METRICAS_WA = {
   i: { t: 'Chats recibidos' },
   pa: { sub: 'Contestados ÷ recibidos', cantT: 'Contestados' },
+  a: { t: 'Chats contestados', sub: 'Número de chats contestados' }, // Clínica Aurora (23/12/2026)
+  b: { t: 'Chats abandonados', sub: 'Número de chats abandonados' },
   tag: { sub: 'Agendas del CDR de WhatsApp (AGENDADA_InConexion, AGENDADA_InConexion_2, AGENDA_NUTRICION) ÷ atendidos' },
   pb: { sub: 'Abandonados ÷ recibidos', cantT: 'Abandonados' },
   ase: { sub: 'Asesores distintos que tipificaron agendas en el CDR de WhatsApp' },
 };
 // Clínica Aurora (22/12/2026): el Flujo trae sus tiempos ya promediados por día.
+var ON_SUB_SIEMPRE_WA = { asa: 'Velocidad media de respuesta · ponderada por los contestados', ata: 'Tiempo medio que esperó quien abandonó el chat · ponderado por los abandonados' };
 var ON_SUB_SIEMPRE = { aht: 'Tiempo medio de operación · ponderado por las contestadas', asa: 'Velocidad media de respuesta · ponderada por las contestadas', ata: 'Tiempo medio que esperó quien colgó · ponderado por las abandonadas' };
 // El color de una cifra contra su meta: 'good', 'warn' (cerca) o 'bad'. Sin «cerca» en la ficha, solo cumple o no cumple. menor: es mejor
 // un número más bajo (el abandono).
@@ -613,18 +646,21 @@ function onMetrica(key, canal) {
   M = Object.assign({}, M, canal === 'wpp' ? ON_METRICAS_WA[key] : null);
   // La meta, la de la ficha de la campaña: el abandono y el nivel de servicio.
   var F = onFicha(), m = F.metas;
-  if (F.comoSiempre && ON_SUB_SIEMPRE[key]) M.sub = ON_SUB_SIEMPRE[key];
+  var sub = canal === 'wpp' ? ON_SUB_SIEMPRE_WA : ON_SUB_SIEMPRE;
+  if (F.comoSiempre && sub[key]) M.sub = sub[key];
   if (F.comoSiempre && key === 'n20') { delete M.cant; delete M.cantT; } // un promedio simple de días no se pasa a cantidad de llamadas
   if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
   else if (key === 'pb' && F.basico) M.sub += ' · meta sin definir';
-  if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = (F.comoSiempre ? 'Promedio simple de los días · meta ' : 'Meta ') + m.n20 + ' %'; }
+  // En WhatsApp, Clínica Aurora no tiene meta de nivel de servicio (la de «Umbrales» es de llamadas).
+  if (key === 'n20' && F.comoSiempre && canal === 'wpp') M.sub = 'Contestados en 20 s o menos · ponderado por los recibidos';
+  else if (key === 'n20' && m.n20 != null) { M.meta = m.n20; M.sub = (F.comoSiempre ? 'Promedio simple de los días · meta ' : 'Meta ') + m.n20 + ' %'; }
   else if (key === 'n20' && F.basico) M.sub = 'Contestadas en 20 s o menos · meta sin definir';
   return M;
 }
 var ON_RT = { r3: 'a', r35: 'b', r5: 'c' };
 function onValorDia(key, rows, datos, sel, unidad, canal) {
   var wa = canal === 'wpp';
-  var A = onAgregar(rows);
+  var A = onAgregar(rows, canal);
   if (key === 'tag') {
     var ag = onAgendasCdr(rows, wa ? datos.motw : datos.mot, datos.agendaCodigos), at = onAtendidasTasa(rows, canal);
     if (unidad === 'n') return ag;
@@ -666,10 +702,10 @@ function onSerieMetrica(key, datos, f, porLinea, unidad, canal, porMes) {
 
 // Tabla del tablero básico (21/12/2026): una fila por día (o por mes) con sus indicadores. Cada fila sale de todas sus llamadas,
 // con las fórmulas de las tarjetas (nunca un promedio de promedios).
-function onPorPeriodo(rows, porMes) {
+function onPorPeriodo(rows, porMes, canal) {
   var por = {};
   (rows || []).forEach(function (r) { var k = porMes ? r.d.slice(0, 7) : r.d; (por[k] = por[k] || []).push(r); });
-  return Object.keys(por).sort().map(function (k) { var A = onAgregar(por[k]); A.k = k; return A; });
+  return Object.keys(por).sort().map(function (k) { var A = onAgregar(por[k], canal); A.k = k; return A; });
 }
 
 // Tabla de detalle: una fila por día y skill, ordenable.
@@ -777,7 +813,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ON_CAMPANAS: ON_CAMPANAS, onTieneTablero: onTieneTablero, onFicha: onFicha, onCampanaActual: onCampanaActual, onLineaFicha: onLineaFicha, onUsarCampana: onUsarCampana, onMetaOcu: onMetaOcu, onLugarCola: onLugarCola, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
     onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
-    onAgregar: onAgregar, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
+    onAgregar: onAgregar, onRangos: onRangos, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle, onPorPeriodo: onPorPeriodo,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, onEstadoMeta: onEstadoMeta, ON_RT: ON_RT,

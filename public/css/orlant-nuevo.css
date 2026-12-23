@@ -558,6 +558,15 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpis--siempre>:first-child{grid-column:1 / -1;}
 }
 .on-per-wrap{max-height:520px;overflow:auto;}
+/* Clínica Aurora, WhatsApp y salida (23/12/2026): ocho tarjetas en dos filas, las dos de la salida, los rangos y sus tablas. */
+.on-kpis.on-kpis--ocho{grid-template-columns:repeat(4,minmax(0,1fr));}
+.on-kpis.on-kpis--dos{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media (max-width:700px){.on-kpis.on-kpis--ocho{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-filtros.on-filtros--mes{grid-template-columns:repeat(2,minmax(0,260px)) auto;justify-content:start;}
+@media (max-width:600px){.on-filtros.on-filtros--mes{grid-template-columns:minmax(0,1fr);}}
+.on-flujo-cola,.on-rangos-t{margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--c-text);}
+.on-pct{color:var(--c-text-2);font-weight:400;}
+.on-fila-sel :is(th,td){font-weight:700;background:var(--c-surface-subtle);}
 .on-per-tabla{min-width:0;} /* la regla global table{min-width:600px} la cortaba en el celular */
 .on-per-tabla :is(thead,tbody,tfoot) :is(th,td):nth-child(n+2){text-align:right;}
 .on-per-tabla thead th{position:sticky;top:0;z-index:1;white-space:normal;}
@@ -572,6 +581,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-per-tabla thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .on-per-tabla,.on-per-tabla :is(tbody,tfoot){display:block;}
   .on-per-tabla tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;padding:10px 2px;border-bottom:1px solid var(--c-border);}
+  .on-per-tabla:is(.on-rg-5,.on-rg-7) tr{grid-template-columns:minmax(0,1fr);} /* nombres largos: un dato por renglón */
   .on-per-tabla :is(tbody,tfoot) :is(th,td){position:static;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0;border:0;background:none;}
   .on-per-tabla :is(tbody,tfoot) th{grid-column:1 / -1;font-weight:700;}
   .on-per-tabla td::before{content:attr(data-l);color:var(--c-text-2);font-size:12px;font-weight:600;text-align:left;white-space:normal;}
