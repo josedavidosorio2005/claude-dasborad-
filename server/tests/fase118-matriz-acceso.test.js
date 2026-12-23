@@ -419,6 +419,8 @@ declarar(['GET /gh/acceso', 'GET /gh/estado', 'GET /gh/inventario' /* P3: faseP3
 // P2 (07/12/2026): el Inventario de Edwin en el servidor -- ADMIN y SISTEMAS; bitácora y copias, solo ADMIN; probado
 // rol por rol en faseP2-inventario-servidor.test.js.
 declarar(['GET /inv/estado', 'PUT /inv/estado', 'POST /inv/archivos', 'GET /inv/archivos/:id', 'DELETE /inv/archivos/:id', 'GET /inv/bitacora', 'GET /inv/respaldos', 'GET /inv/respaldos/:id'], 'skip');
+// 23/12/2026: el código por rangos y las cargas de Excel; los mismos dos roles, probado en inventario-codigos-23dic.test.js.
+declarar(['GET /inv/codigos', 'POST /inv/codigos/revisar', 'POST /inv/cargas/:id/revertir'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 
