@@ -181,6 +181,8 @@ function selOpts(list,cur,all,none){`],
   // Las gráficas por sede dejaban por fuera las sedes que no están en Ajustes: la suma no daba el total.
   ["const sedes=[...DB.lists.sedes];if(P.some(x=>!x.sede))sedes.push('Sin sede');", "const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');"],
   ["const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=", "const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows="],
+  // «Marcas más comunes»: monitores, teclados, mouse y diademas guardan la marca con otro nombre, y salían todos «Sin dato».
+  ["marca:r.marcat||r.marcap||r.marca||'',r,eq:1}", "marca:marcaOf(sk,r)||'',r,eq:1}"],
 ];
 const REVISION_GH = [
 ];

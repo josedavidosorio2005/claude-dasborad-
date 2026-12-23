@@ -1010,7 +1010,7 @@ function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En repar
 const marcaOf=(sk,r)=>{const f=S[sk].fields.find(x=>/^marca/.test(x.k));return f?r[f.k]:''};
 /* todos los elementos del inventario (equipos + componentes libres e instalados) */
 function panelPool(t){const out=[];if(!t||t==='admin')DB.admin.forEach(x=>out.push({t:'admin',cat:admCat(x),sede:x.sede||'',op:'',marca:x.marca||'',r:x,eq:0}));if(t==='admin')return out;
-  EQK.forEach(sk=>{if(t&&t!==sk)return;DB[sk].forEach(r=>out.push({t:sk,cat:catOf(r),sede:r.sede||'',op:r.operacion||'',marca:r.marcat||r.marcap||r.marca||'',r,eq:1}))});
+  EQK.forEach(sk=>{if(t&&t!==sk)return;DB[sk].forEach(r=>out.push({t:sk,cat:catOf(r),sede:r.sede||'',op:r.operacion||'',marca:marcaOf(sk,r)||'',r,eq:1}))});
   COMPS.forEach(tag=>{if(t&&t!==tag)return;invRows(tag).forEach(x=>{if(!t&&tag==='torre'&&x.src==='eq')return;
     const cat=x.src==='libre'?(compLibre(x.v)?'libre':x.v.estado==='En reparación'?'rep':x.v.estado==='Malo'?'malo':'baja'):catOf(x.v);
     const marca=x.src==='libre'?marcaOf(tag,x.v):(()=>{const f=CF(tag).find(f=>/^marca/.test(f.k));return f?x.v[f.k]:''})();

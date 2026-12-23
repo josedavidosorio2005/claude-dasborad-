@@ -90,6 +90,13 @@ test('las gráficas por sede cuentan también las sedes que no están en Ajustes
   a.run("go('admin')"); assert.deepEqual(barras(a.el('#view').innerHTML, 'Equipos por sede'), { Jerico: '0', Sonson: '0', Medellin: '0', 'Itagüí': '1', Bello: '1', 'Sin sede': '0' });
 });
 
+test('«Marcas más comunes» cuenta la marca de cada tipo, no solo la de torres y portátiles', () => {
+  const uno = (id, campo) => [{ id, [campo]: 'MARCA Ñ', estado: 'Libre' }];
+  const a = abrir({ torre: uno('t', 'marcat'), portatil: uno('p', 'marcap'), monitor: uno('m', 'marcam'), teclado: uno('k', 'marcatcd'), mouse: uno('r', 'marcamouse'), diadema: uno('d', 'marcadiadema').concat({ id: 'd2', estado: 'Libre' }), admin: [{ id: 'a', tipo: 'UPS', marca: 'MARCA Ñ', estado: 'Activo' }] });
+  assert.deepEqual(barras(a.el('#view').innerHTML, 'Marcas más comunes'), { 'MARCA Ñ': '7', 'Sin dato': '1' });
+  for (const t of ['monitor', 'teclado', 'mouse']) { a.run(`setPT('${t}')`); assert.deepEqual(barras(a.el('#view').innerHTML, 'Marcas más comunes'), { 'MARCA Ñ': '1' }, t); }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
