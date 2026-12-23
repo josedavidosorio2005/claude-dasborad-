@@ -183,6 +183,8 @@ function selOpts(list,cur,all,none){`],
   ["const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=", "const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows="],
   // «Marcas más comunes»: monitores, teclados, mouse y diademas guardan la marca con otro nombre, y salían todos «Sin dato».
   ["marca:r.marcat||r.marcap||r.marca||'',r,eq:1}", "marca:marcaOf(sk,r)||'',r,eq:1}"],
+  // La tarjeta «Portátiles» solo contaba como alquilados los de Alcom, y no los de otro proveedor.
+  ["${cnt(p,r=>r.propiedad==='Alcom')} alquilados", '${cnt(p,r=>esRenta(r.propiedad))} alquilados'],
 ];
 const REVISION_GH = [
 ];

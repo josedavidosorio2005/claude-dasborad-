@@ -1021,7 +1021,7 @@ function setPT(t){PFILT.t=t||'';vPanel()}
 function vPanel(){
   const m=DB.torre,p=DB.portatil,cnt=(a,f)=>a.filter(f).length,all=[...m,...p],t=PFILT.t,tl=(panelTypes().find(x=>x[0]===t)||['','Todos'])[1];
   const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
-    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>r.propiedad==='Alcom')} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
+    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
   const P=panelPool(t),sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
   const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';
   // 1. estado

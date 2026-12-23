@@ -97,6 +97,14 @@ test('«Marcas más comunes» cuenta la marca de cada tipo, no solo la de torres
   for (const t of ['monitor', 'teclado', 'mouse']) { a.run(`setPT('${t}')`); assert.deepEqual(barras(a.el('#view').innerHTML, 'Marcas más comunes'), { 'MARCA Ñ': '1' }, t); }
 });
 
+// Las tarjetas de arriba del Panel: { nombre: [número, lo que dice debajo] }.
+const tarjetas = (h) => Object.fromEntries(h.split('<div class="card kpi').slice(1).map((c) => [texto('<x' + c.split('<div class="l"')[1].split('</div>')[0]), [texto('<x' + c.split('<div class="v"')[1].split('</div>')[0]), texto('<x' + c.split('<div class="d"')[1].split('</div>')[0])]]));
+
+test('la tarjeta «Portátiles» cuenta como alquilados los de cualquier proveedor', () => {
+  const a = abrir({ portatil: ['InConexion', 'Alcom', 'Otro proveedor', ''].map((propiedad, i) => ({ id: 'p' + i, codigo: '1000' + i, estado: 'Libre', propiedad })) });
+  assert.deepEqual(tarjetas(a.el('#view').innerHTML)['Portátiles'], ['4', '1 propios · 2 alquilados']);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
