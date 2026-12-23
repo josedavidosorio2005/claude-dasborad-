@@ -60,7 +60,7 @@ const paciente = c => [c.NOMBRE_PACIENTE,c.APELLIDO1,c.APELLIDO2].filter(x=>x!=n
 const docDe = c => normClave(c.PACIDE);
 /* Plataforma: lo que guardaba IndexedDB vive en el servidor (/api/orlant/gestion, server/orlant-inaord.js). Cada acción llama a
    su ruta y después relee; el servidor manda solo lo que cambió desde la última lectura (REV y EPOCA). */
-let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] };
+let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] };
 let VISTA=null, REV=null, EPOCA=null, FIRMA='', DESFASE=0;
 let supTab='asignar', codFg='', guardando=false, focoAntes=null, gsMesListo=false;
 
@@ -128,7 +128,7 @@ const CO_MF={}, CO_MF_BOX={ag:'agMesBox'};
 function coMF(k){ return CO_MF[k]||(CO_MF[k]={sel:new Set([ahora().slice(0,7)]),abierto:false}); }
 function coMFReset(k){ CO_MF[k]={sel:new Set([ahora().slice(0,7)]),abierto:false}; }
 function coMFOpciones(k){ const act=ahora().slice(0,7), m=new Map([[act,0]]);
-  Object.values(S.casos).forEach(c=>{ if(c._agente===agenteActual&&c._estado==='gestionado'&&c._fg){ const x=c._fg.slice(0,7); m.set(x,(m.get(x)||0)+1); } });
+  misGestiones().forEach(c=>{ const x=c._fg.slice(0,7); m.set(x,(m.get(x)||0)+1); });
   return [...m.entries()].sort((a,b)=>b[0].localeCompare(a[0])); }
 function coMFTexto(k,largo){ const s=coMF(k).sel, act=ahora().slice(0,7); if(!s) return 'Todos los meses'; if(!s.size) return 'Ningún mes';
   if(s.size===1){ const m=[...s][0]; return mesLargo(m)+(!largo&&m===act?' (mes actual)':''); }
@@ -335,7 +335,7 @@ ROOT.addEventListener('keydown',tecla);
 ROOT.addEventListener('click',ubicarListas);
 
 function pintarGestionados(){
-  const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort((a,b)=>b._fg.localeCompare(a._fg));
+  const todos=misGestiones().sort((a,b)=>b._fg.localeCompare(a._fg));
   $('cntGest').textContent=todos.length;
   // periodo elegido en el filtro de mes (por defecto, el mes actual)
   const sel=coMF('ag').sel, per=coMFCorto('ag'), perC=per.charAt(0).toUpperCase()+per.slice(1);
@@ -363,7 +363,7 @@ function pintarGestionados(){
   if(q){ const otros=todos.filter(c=>String(c.PACIDE).toLowerCase().includes(q)).length;
     vacio = otros ? `Ese documento no está en ${esc(per)}, pero tienes ${fmt(otros)} ${otros===1?'gestión':'gestiones'} de él en otros meses. Elige "Todos los meses" en el filtro de Mes para ${otros===1?'verla':'verlas'}.` : 'No encontré gestiones con ese documento.'; }
   $('agGestTabla').innerHTML = l.length ? `<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Documento</th><th>Paciente</th></tr></thead><tbody>
-    ${l.map(c=>`<tr><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)}</td><td class="nw">${esc(c.PACIDE)}</td><td>${esc(paciente(c))}</td></tr>`).join('')}
+    ${l.map(c=>`<tr><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)}</td><td class="nw">${esc(c.PACIDE||'—')}</td><td>${c.PACIDE?esc(paciente(c)):'<span class="muted">Ya no está en tus registros</span>'}</td></tr>`).join('')}
   </tbody></table></div>` : `<div class="card vacio">${vacio}</div>`;
 }
 // la gráfica del agente se ajusta al ancho de la ventana
@@ -709,7 +709,7 @@ function diasPeriodoGr(gs,d,h){ const hoy=ahora().slice(0,10), f=gs.map(c=>c._fg
 const MESES_L=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const mesLargo=m=>`${MESES_L[+m.slice(5,7)-1]} ${m.slice(0,4)}`;
 function grMesesOpciones(){ const act=ahora().slice(0,7), m=new Map([[act,0]]);
-  Object.values(S.casos).forEach(c=>{ if(c._estado==='gestionado'&&c._fg){ const k=c._fg.slice(0,7); m.set(k,(m.get(k)||0)+1); } });
+  gestionesCuentan().forEach(c=>{ const k=c._fg.slice(0,7); m.set(k,(m.get(k)||0)+1); });
   return [...m.entries()].sort((a,b)=>b[0].localeCompare(a[0])); }
 function grMesIniciar(){ if(!grMesIni){ grMesIni=true; GR_MESES=new Set([ahora().slice(0,7)]); } }
 function grMesTexto(conActual=true){ const act=ahora().slice(0,7);
@@ -731,7 +731,7 @@ function grMesTodos(){ GR_MESES=null; pintarGrMes(); pintarGraficas(); }
 // si se escribe un rango de fechas, ese rango manda y el mes pasa a "Todos los meses"
 function grFechaCambio(){ if($('grD').value||$('grH').value){ GR_MESES=null; pintarGrMes(); } pintarGraficas(); }
 ROOT.addEventListener('click',e=>{ if(grMesAbierto && !e.target.closest('.grms')){ grMesAbierto=false; pintarGrMes(); } });
-function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado' && (!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }
+function gestFiltradas(ag,d,h){ return gestionesCuentan().filter(c=>(!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }
 function diasHabiles(a,b){ const out=[]; const d=new Date(a+'T00:00:00'), f=new Date(b+'T00:00:00');
   while(d<=f && out.length<800){ const w=d.getDay(), k=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; if(w!==0&&w!==6&&!S.festivos.includes(k)) out.push(k); d.setDate(d.getDate()+1); } return out; }
 const dm=s=>`${s.slice(8,10)}/${s.slice(5,7)}`;
@@ -984,7 +984,7 @@ function rgResumen(){ const n=rgLista().length, ti=$('rgTi').value;
   $('btnRgSel').disabled=!GS_SEL.size; $('btnRgSel').textContent=`Regresar marcados (${GS_SEL.size})`; }
 function actualizarRg(){ pintarRgFiltros(); rgResumen(); }
 function marcarGs(el){ el.checked?GS_SEL.add(el.value):GS_SEL.delete(el.value); rgResumen(); }
-function marcarGsTodos(on){ ROOT.querySelectorAll('#gsTabla .gsSel').forEach(cb=>{ cb.checked=on; on?GS_SEL.add(cb.value):GS_SEL.delete(cb.value); }); rgResumen(); }
+function marcarGsTodos(on){ ROOT.querySelectorAll('#gsTabla .gsSel:not(:disabled)').forEach(cb=>{ cb.checked=on; on?GS_SEL.add(cb.value):GS_SEL.delete(cb.value); }); rgResumen(); }
 async function regresar(ids){
   const dest=$('rgAg').value, n0=ids.length; if(!n0) return;
   const destTx=dest?`a la bandeja de ${nombreAgente(dest)}`:'a disponibles (sin asignar)';
@@ -1004,13 +1004,13 @@ function gsIndicador(){
 }
 function limpiarGs(){ ['gsAg','gsTi'].forEach(id=>$(id).value=''); ponerGsMes(); pintarGestSup(); }
 function pintarGestSup(){ gsIndicador(); if(pintarBuscados(20)) return;
-  const l=gestSupLista(), tot=Object.values(S.casos).filter(c=>c._estado==='gestionado').length;
+  const l=gestSupLista(), tot=gestionesCuentan().length;
   const max=20;
   $('gsInfo').innerHTML = `${l.length.toLocaleString('es-CO')} gestiones${l.length!==tot?` (de ${tot.toLocaleString('es-CO')} en total)`:''}`
     + (l.length>max?` · Se muestran las últimas ${max}. Para ver todas usa <b>Exportar a Excel</b>.`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
   $('gsTabla').innerHTML=`<div class="tw"><table><thead><tr><th style="width:34px"><input type="checkbox" aria-label="Marcar todas las visibles" data-onclick="IOapp.marcarGsTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Documento</th><th>Paciente</th><th>${T.Ex}</th><th>Codificación</th><th>Agendas</th><th>Agente</th><th>Ver gestión</th></tr></thead><tbody>
-    ${l.slice(0,max).map(c=>`<tr><td><input type="checkbox" class="gsSel" aria-label="Marcar ${esc(c.PACIDE)}" value="${esc(c._id)}" ${GS_SEL.has(c._id)?'checked':''} data-onchange="IOapp.marcarGs(this)"></td><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)}</td><td class="nw">${esc(c.PACIDE)}</td><td>${esc(paciente(c))}</td><td>${esc(c.NOMBRE_EXAMEN)}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td><td>${botonOjo(c)}</td></tr>`).join('')}
+    ${l.slice(0,max).map(c=>`<tr><td><input type="checkbox" class="gsSel" aria-label="Marcar ${esc(c.PACIDE)}" value="${esc(c._id)}" ${c._virtual?'disabled title="Gestión anterior de este registro: solo se puede regresar la actual"':GS_SEL.has(c._id)?'checked':''} data-onchange="IOapp.marcarGs(this)"></td><td class="nw">${verFecha(c._fg)}</td><td class="nw">${c._fg.slice(11,19)}</td><td class="nw">${esc(c.PACIDE)}</td><td>${esc(paciente(c))}</td><td>${esc(c.NOMBRE_EXAMEN)}</td><td><span class="tag ${S.efectivas.includes(c._tipi)?'v':''}">${esc(c._tipi)}</span></td><td>${c._citas||''}</td><td>${esc(nombreAgente(c._agente))}</td><td>${botonOjo(c)}</td></tr>`).join('')}
   </tbody></table></div>${l.length>max?`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas ${max} de ${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" data-onclick="IOapp.exportarGestionados()">Descargar todas (Excel)</button></div>`:''}`;
 }
 async function exportarGestionados(){
@@ -1052,15 +1052,25 @@ async function cargarEstado(){
   llegan.forEach(c=>{ casos[c._id]=c; });
   const esAsesor = r.vista==='asesor', ags = new Map(r.parcial && esAsesor ? S.agentes.map(a=>[a.id,a]) : []);
   (r.agentes||[]).forEach(a=>ags.set(a.id,a));
-  const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?0:r.agentes]);
+  const cfg = r.config||{tipis:[],efectivas:[]}, firma = JSON.stringify([cfg, r.cargas||0, r.candidatas||0, esAsesor?r.histCuenta:r.agentes]);
   const cambio = !r.parcial || llegan.length>0 || borrados.length>0 || docs.size>0 || firma!==FIRMA;
   VISTA=r.vista; REV=r.rev; EPOCA=r.epoca; FIRMA=firma;
-  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:(r.parcial ? S.festivos : r.festivos)||[] };
+  S={ agentes:[...ags.values()], candidatas:r.candidatas||[], tipis:cfg.tipis.slice(), efectivas:cfg.efectivas.slice(), casos, cargas:r.cargas||[], festivos:(r.parcial ? S.festivos : r.festivos)||[], histCuenta:r.histCuenta||[] };
   if(esAsesor) agenteActual=String(r.yo.id);
   const dif=new Date(String(r.ahora||'').replace(' ','T')).getTime()-Date.now();
   DESFASE = Math.abs(dif)>90000 ? dif : 0; // el reloj o la zona horaria de ese equipo no es la de Colombia
   return cambio;
 }
+// Las gestiones que cuentan: por registro y mes, la última (server/orlant-gestiones-mes.js). Son la actual y las anteriores que marca el
+// servidor, a nombre de quien las hizo.
+function gestionAnterior(c,g,id,ag){ return Object.assign({},c,{_id:id,_virtual:true,_estado:'gestionado',_agente:ag,_tipi:g.tipi,_obs:g.obs||'',_fg:g.fg,_citas:g.citas||0,_rell:null}); }
+function gestionesCuentan(){ const out=[];
+  for(const c of Object.values(S.casos)){ if(c._estado==='gestionado') out.push(c);
+    (c._prev||[]).forEach((g,i)=>{ if(g.cuenta) out.push(gestionAnterior(c,g,c._id+'#'+i,g.ag)); }); }
+  return out; }
+// Las de la asesora. De un registro que ya no es de sus pacientes solo tiene la fecha, la codificación y las agendas.
+function misGestiones(){ return Object.values(S.casos).filter(c=>c._agente===agenteActual&&c._estado==='gestionado')
+  .concat(S.histCuenta.map((g,i)=>gestionAnterior(S.casos[g.id]||{},g,'h'+i,agenteActual))); }
 // Los días de las gráficas por día (js/orlant-dias-habiles.js): «dias» son los del periodo; lo de un fin de semana o un festivo va en
 // el siguiente día hábil, si es de los meses elegidos y no pasa de «hasta» ni de hoy.
 function diasGrafica(l,dias,hasta,meses){ const hoy=ahora().slice(0,10);
@@ -1141,7 +1151,7 @@ function cambiarRgTi(){ RG.esp=null; RG.ex=null; actualizarRg(); }
 // «Mes» arranca en el mes actual y llena las fechas «Desde» y «Hasta».
 function llenarGsMes(){
   const sel=$('gsMes'), act=ahora().slice(0,7), v=gsMesListo?sel.value:act, ms=new Set([act]);
-  Object.values(S.casos).forEach(c=>{ if(c._estado==='gestionado'&&c._fg) ms.add(c._fg.slice(0,7)); });
+  gestionesCuentan().forEach(c=>ms.add(c._fg.slice(0,7)));
   if(v) ms.add(v);
   sel.innerHTML=[...ms].sort().reverse().map(m=>`<option value="${m}">${mesLargo(m)}</option>`).join('')+'<option value="">Todos los meses</option>';
   sel.value=v;
@@ -1211,7 +1221,7 @@ async function cambiarTipi(cuerpo,msg){
   await refrescar(); pintarTipis(); if(r&&msg) toast(msg); return r;
 }
 function silenciar(){ clearInterval(sonando); document.title=TITULO; }
-function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[] }; IDX_DOC=null; GS_ACTUAL=[]; }
+function apagar(){ silenciar(); clearInterval(reloj); agenteActual=null; S={ agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] }; IDX_DOC=null; GS_ACTUAL=[]; }
 
 /* ---------- Eventos de carga ---------- */
 const drop=$('drop');
@@ -1220,7 +1230,7 @@ const drop=$('drop');
 drop.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarCarga(f); });
 $('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });
 
-const IOapp = { isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, abrirPanelAgente, tabAgente, coMF, coMFReset, coMFOpciones, coMFTexto, coMFCorto, coMFPintar, coMFToggle, coMFCerrar, coMFSolo, coMFTodos, coMFMarcar, coFinMes, coDiasPeriodo, indiceDocs, historial, seguimiento, historialHTML, badgeHist, porCompletar, misPendientes, pintarBandeja, pendientesDoc, etiquetaDueno, abrirCodificar, otroAsesorHTML, abrirCodificarUna, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, crearAgente, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, eliminarAgente, barraH, barraV, kpiH, tipShow, llenarSelects, limpiarGr, grVerMas, grGran, diasPeriodoGr, grMesesOpciones, grMesIniciar, grMesTexto, pintarGrMes, grMesToggle, grMesCerrar, grMesMarcar, grMesSolo, grMesTodos, grFechaCambio, gestFiltradas, diasHabiles, escala, corta, leyenda, colTipi, hbarSVG, donaSVG, agrupar, lineaSVG, colSVG, verExamenesTipi, pintarGraficas, gestSupLista, llenarRg, rgBase, rgOpciones, rgLista, rgTexto, rgMsHTML, pintarRgFiltros, rgToggle, rgCerrar, rgFiltrar, rgTodosDe, rgMarcar, rgTodo, rgResumen, actualizarRg, marcarGs, marcarGsTodos, regresar, regresarFiltro, regresarMarcados, toggleGsFiltros, gsIndicador, limpiarGs, pintarGestSup, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, cargarEstado, diasGrafica, refrescar, accion, aplicarTextos, iniciar, alMostrar, marcarPestana, pintarModal, tecla, abrirArchivo, ubicarListas, repintarAgente, pintarSup, ponerAlDia, filtrosApi, cambiarRgTi, llenarGsMes, fechasGsMes, ponerGsMes, elegirGsMes, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, gestionesDe, botonOjo, verGestion, verFilaExamen, cambiarTipi, silenciar, apagar };
+const IOapp = { isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, abrirPanelAgente, tabAgente, coMF, coMFReset, coMFOpciones, coMFTexto, coMFCorto, coMFPintar, coMFToggle, coMFCerrar, coMFSolo, coMFTodos, coMFMarcar, coFinMes, coDiasPeriodo, indiceDocs, historial, seguimiento, historialHTML, badgeHist, porCompletar, misPendientes, pintarBandeja, pendientesDoc, etiquetaDueno, abrirCodificar, otroAsesorHTML, abrirCodificarUna, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, pedirBorrarCarga, borrarCarga, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, crearAgente, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, eliminarAgente, barraH, barraV, kpiH, tipShow, llenarSelects, limpiarGr, grVerMas, grGran, diasPeriodoGr, grMesesOpciones, grMesIniciar, grMesTexto, pintarGrMes, grMesToggle, grMesCerrar, grMesMarcar, grMesSolo, grMesTodos, grFechaCambio, gestFiltradas, diasHabiles, escala, corta, leyenda, colTipi, hbarSVG, donaSVG, agrupar, lineaSVG, colSVG, verExamenesTipi, pintarGraficas, gestSupLista, llenarRg, rgBase, rgOpciones, rgLista, rgTexto, rgMsHTML, pintarRgFiltros, rgToggle, rgCerrar, rgFiltrar, rgTodosDe, rgMarcar, rgTodo, rgResumen, actualizarRg, marcarGs, marcarGsTodos, regresar, regresarFiltro, regresarMarcados, toggleGsFiltros, gsIndicador, limpiarGs, pintarGestSup, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, cargarEstado, gestionAnterior, gestionesCuentan, misGestiones, diasGrafica, refrescar, accion, aplicarTextos, iniciar, alMostrar, marcarPestana, pintarModal, tecla, abrirArchivo, ubicarListas, repintarAgente, pintarSup, ponerAlDia, filtrosApi, cambiarRgTi, llenarGsMes, fechasGsMes, ponerGsMes, elegirGsMes, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, gestionesDe, botonOjo, verGestion, verFilaExamen, cambiarTipi, silenciar, apagar };
 const activar = function(){ if (typeof window !== 'undefined') window.IOapp = IOapp; };
 activar();
 return { iniciar: iniciar, activar: activar, alMostrar: alMostrar, silenciar: silenciar, apagar: apagar, vista: function(){ return VISTA; } };

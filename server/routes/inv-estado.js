@@ -44,13 +44,14 @@ router.put('/inv/estado', requireActor, wrap((req, res) => {
 // ── Códigos por rango (23/12/2026, inv-codigos.js) ── El código definitivo lo asigna el PUT de arriba; esto solo lo muestra.
 router.get('/inv/codigos', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
-  res.json({ rangos: C.resumen(db), cargas: E.cargas(db) });
+  res.json({ rangos: C.resumen(db), cargas: E.cargas(db), ...C.origenes(db) });
 }));
 // Vista previa de un Excel: qué código le toca a cada fila o por qué se rechaza. No escribe nada.
 router.post('/inv/codigos/revisar', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const b = req.body || {}, ok = Array.isArray(b.piezas) && b.piezas.length <= 20000 && ['agregar', 'combinar', 'reemplazar'].includes(b.modo) &&
-    b.piezas.every((p) => p && Number.isInteger(p.n) && typeof p.seccion === 'string' && esSeccion(p.seccion) && [p.codigo, p.tipo].every((x) => x === undefined || (typeof x === 'string' && x.length <= 200)));
+    b.piezas.every((p) => p && Number.isInteger(p.n) && typeof p.seccion === 'string' && esSeccion(p.seccion) && [p.codigo, p.tipo, p.propiedad].every((x) => x === undefined || (typeof x === 'string' && x.length <= 200)) &&
+      (p.dicePropietario === undefined || typeof p.dicePropietario === 'boolean'));
   if (!ok) return res.status(400).json({ error: 'Las filas no son válidas' });
   res.json({ piezas: C.revisar(db, b.piezas, b.modo) });
 }));

@@ -1,9 +1,10 @@
 // orlant-totales.js — 22/12/2026 (pedido de Edwin): lo que el CLIENTE de ORLANT ve de «Inasistencia», «Ordenamiento 3P» y
-// «Gestión correo»: SOLO totales. Al navegador no llega ningún registro: el servidor manda las cuentas ya hechas, y son las de
-// «Gráficas» del supervisor (server/routes/orlant-totales.js). Se ven con el diseño de la sección STA del ORLANT nuevo (sus piezas,
+// «Gestión correo»: los totales. El servidor manda las cuentas ya hechas, y son las de «Gráficas» del supervisor
+// (server/routes/orlant-totales.js). Se ven con el diseño de la sección STA del ORLANT nuevo (sus piezas,
 // orlant-nuevo-sta.js) en los dos tableros: en el de siempre, como subpestañas de la STA cuando hay datos; en el ORLANT nuevo, cada una en
 // su pestaña de «STA y gestiones proactivas» (23/12/2026). Ahí, quien gestiona ve también lo de sus «Gráficas» por asesor (d.equipo), que el
-// servidor no manda a nadie más.
+// servidor no manda a nadie más. En las pestañas del ORLANT nuevo, cada especialidad de una codificación lleva además «Ver gestiones» (a quien
+// el servidor le dijo que puede) y sus exámenes u órdenes, en la misma ventana de la STA (onGesAbrir).
 'use strict';
 
 var TOT_MODULOS = { ina: 'Inasistencia', ord: 'Ordenamiento 3P' };
@@ -50,10 +51,10 @@ function totModuloHtml(s, id) {
   var base = function (l, nombre) {
     return onStaPartesBarras(l.map(function (x) { return { nombre: nombre ? nombre(x.nombre) : x.nombre, n: x.partes[0] + x.partes[1] + x.partes[2], partes: x.partes }; }), R.registros, sinR);
   };
-  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', TOT_SUB.n], ['citas', onFmtN(R.agendas), 'Agendas', 'Citas agendadas'],
+  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', TOT_SUB.n + ', uno por mes'], ['citas', onFmtN(R.agendas), 'Agendas', 'Citas agendadas'],
     ['pct', onFmtP(R.gestiones ? R.agendas / R.gestiones * 100 : null), 'Efectividad', TOT_SUB.pct], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']], s.met, 'data-tot-met') +
     onStaSerieCard({ met: s.met, porMes: s.porMes, attr: 'data-tot-per', citas: 'Agendas', sub: TOT_SUB[s.met], serie: serie }) +
-    onStaCodCard(cods, { abierta: s.cod, attr: 'data-tot-cod', id: id + 'cod-', de: 'especialidad', des: 'especialidades' }) +
+    onStaCodCard(cods, { abierta: s.cod, attr: 'data-tot-cod', id: id + 'cod-', de: 'especialidad', des: 'especialidades', acc: s.ver ? function (esp) { return onGesBotones(esp, s.ver); } : null }) +
     (d.equipo ? totEquipoHtml(d) : '') +
     '<div class="on-card on-agd"><div class="on-cardh"><h3>Agendas y gestiones</h3> <small>Con los filtros de arriba</small></div><div class="on-agd-grid">' +
       _onStaTarjeta('Agendas por especialidad', 'Citas agendadas', barras(d.porEspecialidad, 'agendas', onSerie(3), sinA)) + _onStaTarjeta('Gestiones por especialidad', TOT_SUB.n, barras(d.porEspecialidad, 'gestiones', onSerie(0), sinG)) +
@@ -62,6 +63,20 @@ function totModuloHtml(s, id) {
       svLeyenda(ON_STA_PARTES.slice(0, 3).map(function (p, i) { return { t: p, c: _onStaColorParte(i) }; })) + '<div class="on-agd-grid">' +
       _onStaTarjeta('Por especialidad', 'Registros de la base', base(d.base.especialidad)) + _onStaTarjeta('Por entidad', 'Registros de la base', base(d.base.entidad)) +
       _onStaTarjeta('Por sede', 'Registros de la base', base(d.base.sede, function (n) { return n === ON_STA_SIN ? n : 'Sede ' + n; }), ' on-span2 on-dos-col') + (d.equipo ? totBaseEquipoHtml(d, base) : '') + '</div></div>' + (d.equipo ? totFechasHtml(d) : '');
+}
+// «Ver gestiones» y, en vez de «Descripción CUPS», los exámenes o las órdenes de una especialidad en una codificación.
+var TOT_VER = { ina: ['Ver exámenes', 'Exámenes', 'examen', 'exámenes'], ord: ['Ver órdenes', 'Órdenes', 'orden', 'órdenes'] };
+function totAbrir(mod, s, que, esp) {
+  var T = TOT_VER[mod], cups = que === 'cups', f = s.f, ruta = '/orlant/totales/' + mod;
+  var q = { codificacion: s.cod, especialidad: esp, entidad: f.ent, desde: f.desde, hasta: f.hasta }, ase = f.ag && s.datos.equipo ? s.datos.equipo.asesores.filter(function (a) { return a.id === f.ag; })[0] : null;
+  if (f.ag) q.asesor = f.ag;
+  onGesAbrir({
+    que: que, titulo: cups ? T[1] : s.ver.ges, cod: s.cod, grupo: esp, numero: 'N.º de registro', cosas: T.slice(2), filtros: [_onStaPeriodo(f)].concat(ase ? ase.nombre : [], f.ent || []),
+    pedir: function (texto, pag) {
+      return cups ? apiRequest('GET', ruta + '/examenes?' + Object.keys(q).filter(function (k) { return q[k]; }).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'))
+        : apiRequest('POST', ruta + '/casos-codificacion', Object.assign({ buscar: texto, pagina: pag }, q));
+    },
+  });
 }
 // ── Lo de quien gestiona (server/orlant-inaord-equipo.js): las mismas cuentas de «Gráficas» del módulo ──
 var TOT_TXT = { ina: { ex: 'examen', cita: 'fecha de cita', dela: 'inasistencias' }, ord: { ex: 'orden', cita: 'fecha de ordenamiento', dela: 'órdenes' } };
@@ -169,12 +184,14 @@ function totGestionesHtml(g) {
 }
 
 // ── El componente ── Se arma una vez por apertura del tablero, guarda sus filtros y se puede quitar y volver a poner en la página.
-// equipo: con lo de quien gestiona (solo lo pide el ORLANT nuevo; el servidor lo vuelve a exigir).
+// equipo: con lo de quien gestiona; ver: con los botones de cada especialidad, true si puede abrir «Ver gestiones» o false si solo los
+// exámenes (los pide solo el ORLANT nuevo; el servidor lo vuelve a exigir).
 var _totN = 0;
-function totCrear(mod, equipo) {
+function totCrear(mod, equipo, ver) {
   var correo = mod === 'correo', nombre = correo ? 'Gestión correo' : TOT_MODULOS[mod], id = 'tot' + (++_totN) + '-';
   var hoy = fechaLimitesHoyColombia(), pedido = 0, filtros = '', ancho = 0;
-  var s = { datos: null, error: null, f: inicial(), met: 'n', porMes: null, cod: null, per: 'dia', porAsesor: false, ges: { r: null, error: null, pag: 1, turno: 0 } };
+  var s = { datos: null, error: null, f: inicial(), met: 'n', porMes: null, cod: null, per: 'dia', porAsesor: false, ges: { r: null, error: null, pag: 1, turno: 0 },
+    ver: correo || ver === undefined ? null : Object.assign(ver ? { ges: 'Ver gestiones' } : {}, { cups: TOT_VER[mod][0] }) };
   function inicial() { var f = correo ? { mes: hoy.slice(0, 7) } : totFiltroInicial(hoy); if (equipo) f.ag = ''; return f; }
   var el = document.createElement('div'), conGes = correo && equipo;
   el.className = 'on-totales';
@@ -242,6 +259,7 @@ function totCrear(mod, equipo) {
     if (p) return verCod(s.datos.codificacion[Number(p.getAttribute('data-on-pi'))].nombre); // una porción abre la misma que su fila
     var ds = b ? b.dataset : {};
     if (ds.totCod !== undefined) return verCod(ds.totCod);
+    if (ds.onStaver) return totAbrir(mod, s, ds.onStaver, ds.onStaserv);
     if (ds.totMet) { s.met = ds.totMet; pintar(); }
     if (ds.totPer) { if (correo) s.per = ds.totPer; else s.porMes = ds.totPer === 'mes'; pintar(); }
     if (ds.totAse) { s.porAsesor = ds.totAse === 'asesor'; pintar(); }
@@ -284,7 +302,7 @@ function onTotHuecoHtml() { return '<div id="on-tot"></div>'; }
 // El componente va a su sitio después de cada pintada del tablero.
 function onTotEnganchar(mod) {
   var cont = document.getElementById('on-tot'); if (!cont) return;
-  var app = _on.tot.apps[mod] = _on.tot.apps[mod] || totCrear(mod, _on.tot.hay.gestor === true);
+  var app = _on.tot.apps[mod] = _on.tot.apps[mod] || totCrear(mod, _on.tot.hay.gestor === true, _on.tot.hay.verGestiones === true);
   cont.appendChild(app.el);
   app.mostrar();
 }

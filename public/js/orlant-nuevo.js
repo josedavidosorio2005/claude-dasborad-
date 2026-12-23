@@ -72,7 +72,7 @@ function _onEstadoInicial() {
     // Calidad (fase 4): meses null = el mes por defecto ([] = todos); asesores null = todos.
     cal: { datos: null, error: null, cargando: false, vista: null, plId: null, meses: null, asesores: null, q: '', verTodas: false, dlg: null, dlgFoco: null },
     // STA (11/12): hay = respuesta de /orlant/sta/hay; f = filtros; cod = la codificación abierta por servicio (21/12).
-    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false, dlg: null }, // orlant-nuevo-sta.js
+    sta: { hay: null, datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false }, // orlant-nuevo-sta.js
     // Inasistencia, 3P y Gestión correo (22/12, orlant-totales.js): hay = respuesta de /orlant/totales/hay; apps = los componentes ya
     // armados (uno por módulo y por apertura).
     tot: { hay: null, apps: {} },
@@ -474,7 +474,7 @@ function onPestanasHtml(abierta) {
 function onModuloHay(k) { return k === 'sta' ? _on.sta.hay : _on.tot.hay ? _on.tot.hay[k] === true : null; } // null: el servidor no ha respondido
 function onModuloHtml(k) {
   var correo = k === 'correo', hay = onModuloHay(k), gestor = !!_on.tot.hay && _on.tot.hay.gestor === true;
-  return (!gestor ? '' : '<div class="on-modulo"><p>' + (correo ? 'Los correos se registran en su módulo.' : 'Las bases se cargan, se asignan y se gestionan en su módulo.') + '</p>' +
+  return (!gestor ? '' : '<div class="on-modulo">' + (correo ? '' : onGesInterruptorHtml()) + '<p>' + (correo ? 'Los correos se registran en su módulo.' : 'Las bases se cargan, se asignan y se gestionan en su módulo.') + '</p>' +
     '<button type="button" class="on-btn on-btn-sec" data-on-modulo="' + k + '">Ir a ' + ON_MODULOS[k] + '</button></div>') +
     (hay === null && k !== 'sta' ? '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando…</div>'
       : hay === 'vacia' || hay === false ? '<div class="on-card on-empty on-sin-base" role="status"><h3>Aún no hay base cargada</h3><p>' +
@@ -1554,7 +1554,6 @@ function _onEventos(host) {
       });
       return;
     }
-    if (t.id === 'on-sta-dlg-q') { onStaBuscar(t.value); return; }
     if (t.id === 'on-cal-dlg-q' && _on.cal.dlg) { _on.cal.dlg.q = t.value; _on.cal.dlg.exacto = null; _onCalPintarDlg('#on-cal-dlg-q'); }
   });
   host.addEventListener('click', function (ev) {
@@ -1643,6 +1642,7 @@ function _onEventos(host) {
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
     if (onStaCambio(t)) return; // filtros de STA
+    if (ds.onGescli !== undefined) { onGesInterruptor(t); return; } // el cliente y «Ver gestiones»
     // Filtro de mes de Agendas: al cambiarlo, la gráfica vuelve a elegir sola entre día y mes.
     if (ds.onAgdm !== undefined) {
       var ms = _onAgdMeses().filter(function (m) { return m !== ds.onAgdm; });

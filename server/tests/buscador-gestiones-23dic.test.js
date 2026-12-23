@@ -177,9 +177,10 @@ for (const [mod, nombre] of [['ina', 'Inasistencia'], ['ord', 'Ordenamiento 3P']
     await post(sup, b + '/regresar', { ids: [ids[1]] }); await responder(P, true); await v;
     assert.equal(P.aviso(), 'Ese caso ya había cambiado: mira dónde está ahora');
     assert.equal(JSON.parse(caso('80000002').prev).length, 1, 'una sola vez');
-    // Lo que se exporta sale de los filtros, no del buscador.
+    // Lo que se exporta sale de los filtros, no del buscador. Con la regla de Edwin (una gestión por caso y mes, la última) siguen contando la
+    // de agosto del primero y la del segundo, aunque ya se regresó: por eso también salen.
     buscar('80000004'); await P.app.exportarGestionados();
-    assert.deepEqual(XLSX.utils.sheet_to_json(P.excel.pop().wb.Sheets.Gestionados).map((o) => String(o.Documento)), ['80000001']);
+    assert.deepEqual(XLSX.utils.sheet_to_json(P.excel.pop().wb.Sheets.Gestionados).map((o) => String(o.Documento)), ['80000001', '80000002', '80000001']);
     // La asesora y el cliente siguen sin poder regresar casos.
     for (const t of [tA, tB, cli]) assert.equal((await request(app).post('/api/orlant' + b + '/regresar').set(H(t)).send({ ids: [ids[0]] })).status, 403);
   });

@@ -2,7 +2,8 @@
 // Gestión STA dentro del tablero «chocaba» con el resto). Los mismos datos y permisos de siempre (GET
 // /orlant/sta/estado?vista=cliente, solo lectura) y las mismas cifras de «Gráficas»; aquí solo cambia cómo se ven, y al tocar
 // una codificación se abren sus servicios con su cantidad. Gestión STA, su HTML y la pestaña del ORLANT de siempre no cambian.
-// 22/12/2026 (Edwin y Jairo): cada servicio de una codificación lleva «Ver gestiones» y «Descripción CUPS», cada uno en su ventana.
+// 22/12/2026 (Edwin y Jairo): cada servicio de una codificación lleva «Ver gestiones» y «Descripción CUPS», cada uno en su ventana, que
+// desde el 23/12/2026 usan también Inasistencia y Ordenamiento 3P (onGes…).
 // Cálculos: orlant-nuevo-sta-logic.js. Los clics y los filtros llegan por onStaClic y onStaCambio (orlant-nuevo.js).
 // Las piezas «onSta…Card» y _onSta… con parámetros las usan también los totales del cliente (orlant-totales.js, 22/12/2026).
 'use strict';
@@ -11,7 +12,7 @@ var _onStaPedido = 0;
 // Cada apertura del tablero vuelve a leer los datos y empieza en el mes en curso.
 function onStaReiniciar() {
   _onStaPedido++;
-  Object.assign(_on.sta, { datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false, dlg: null });
+  Object.assign(_on.sta, { datos: null, cargando: false, error: null, f: null, met: 'n', porMes: null, cod: null, verGestiones: false });
 }
 function _onStaPedir() {
   var mio = ++_onStaPedido, s = _on.sta;
@@ -43,8 +44,7 @@ function onStaHtml() {
     if (!s.cargando) _onStaPedir();
     return '<div class="loading-state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Cargando la base STA…</div>';
   }
-  return _onStaFiltrosHtml() + _onStaKpisHtml() + _onStaSerieHtml() + _onStaCodHtml() + _onStaGestionHtml() + _onStaBaseHtml() +
-    '<dialog class="on-dlg on-modal on-sta-dlg" id="on-sta-dlg" aria-labelledby="on-sta-dlg-tit"></dialog>';
+  return _onStaFiltrosHtml() + _onStaKpisHtml() + _onStaSerieHtml() + _onStaCodHtml() + _onStaGestionHtml() + _onStaBaseHtml();
 }
 
 function _onStaOpciones(valores, sel, todos) {
@@ -71,7 +71,7 @@ var ON_STA_MET = {
 };
 function _onStaKpisHtml() {
   var R = onStaResumen(_on.sta.datos, _on.sta.f);
-  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
+  return onStaKpisCard([['n', onFmtN(R.gestiones), 'Gestionados', 'Casos codificados, uno por mes'], ['citas', onFmtN(R.citas), 'Agendas', 'Citas brindadas'],
     ['pct', onFmtP(R.efectividad), 'Efectividad', 'Citas ÷ gestiones'], [null, onFmtN(R.pendientes), 'Pendientes en bandejas', 'Asignados, sin gestionar'], [null, onFmtN(R.sinAsignar), 'Sin asignar', 'Disponibles en la base']], _on.sta.met, 'data-on-stamet');
 }
 // l: [su gráfica (o null: sin gráfica), cifra, nombre, detalle]; abierta: la gráfica que se ve; attr: el atributo de su botón.
@@ -125,20 +125,23 @@ function onStaCodCard(C, o) {
     '<div class="on-card on-card2"><ul class="on-mot-leg on-sta-cods">' + filas + '</ul><div class="on-mot-row on-sta-cod on-mot-total"><i></i><span>Total</span><span class="on-mot-n">' + onFmtN(C.total) + '</span><span class="on-mot-p">100,0 %</span></div></div></div></div>';
 }
 
-// ── La ventana de un servicio dentro de una codificación (pedido de Edwin y Jairo, 22/12/2026) ──
-// «Descripción CUPS» sale de las gestiones que ya están en la página: suman el número del servicio. «Ver gestiones» se pide al
-// servidor (POST /orlant/sta/casos-codificacion), que decide quién la ve y no manda ningún dato del paciente; el botón solo sale si el
-// servidor dijo que sí. Las dos llevan los filtros de arriba, y al cerrar no queda nada de ellas en la página.
-// _on.sta.dlg: { que: 'ges' | 'cups', cod, serv, q, pag, irA: hacia qué página, r: lo que respondió, error, turno }.
-var ON_STA_DLG = { ges: 'Ver gestiones', cups: 'Descripción CUPS' }, _onStaEspera = null;
-// En una lista angosta el CSS esconde la primera palabra: «Gestiones» y «CUPS». El nombre completo queda en title y aria-label.
-function _onStaServBotones(serv) {
-  return Object.keys(ON_STA_DLG).filter(function (k) { return k !== 'ges' || _on.sta.verGestiones; }).map(function (k) {
-    var t = ON_STA_DLG[k], i = t.indexOf(' ') + 1, nombre = _onEsc(t + ': ' + serv);
-    return '<button type="button" class="on-sta-ver" data-on-staver="' + k + '" data-on-staserv="' + _onEsc(serv) + '" title="' + nombre + '" aria-label="' + nombre + '">' +
+// ── La ventana de una cifra del desglose (pedidos de Edwin y Jairo, 22 y 23/12/2026) ── De un servicio en la STA y de una especialidad en
+// Inasistencia y Ordenamiento 3P (orlant-totales.js). «Ver gestiones» se pide al servidor, que decide quién la ve y qué datos manda de cada
+// caso (server/orlant-ver-gestiones.js): aquí solo se pinta lo que llegó, y el botón sale si el servidor dijo que sí. «Descripción CUPS» (en
+// los otros dos, los exámenes o las órdenes) son nombres y cantidades que suman ese número. Llevan los filtros de arriba, y al cerrar no
+// queda nada de ellas en la página.
+var _onGes = null, _onGesEspera = null;
+var ON_STA_DLG = { ges: 'Ver gestiones', cups: 'Descripción CUPS' };
+// Los botones de un renglón. nombres: como ON_STA_DLG, solo los que puede ver. En una lista angosta el CSS esconde la primera palabra
+// («Gestiones», «CUPS»); el nombre completo queda en title y aria-label.
+function onGesBotones(grupo, nombres) {
+  return Object.keys(nombres).map(function (k) {
+    var t = nombres[k], i = t.indexOf(' ') + 1, nombre = _onEsc(t + ': ' + grupo);
+    return '<button type="button" class="on-sta-ver" data-on-staver="' + k + '" data-on-staserv="' + _onEsc(grupo) + '" title="' + nombre + '" aria-label="' + nombre + '">' +
       '<span class="on-ver-1">' + t.slice(0, i) + '</span><span class="on-ver-2">' + t.slice(i) + '</span></button>';
   }).join('');
 }
+function _onStaServBotones(serv) { return onGesBotones(serv, _on.sta.verGestiones ? ON_STA_DLG : { cups: ON_STA_DLG.cups }); }
 function _onStaFecha(d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); }
 function _onStaPeriodo(f) {
   var m = _onStaMesDe(f);
@@ -146,67 +149,135 @@ function _onStaPeriodo(f) {
 }
 function _onStaCuantas(n, una, varias) { return onFmtN(n) + ' ' + (n === 1 ? una : varias); }
 function onStaAbrir(que, serv) {
-  var s = _on.sta, dlg = document.getElementById('on-sta-dlg');
-  if (!dlg || !dlg.showModal || !ON_STA_DLG[que]) return;
-  var d = s.dlg = { que: que, cod: s.cod, serv: serv, q: '', pag: 1, r: null, error: null, turno: 0 }, f = s.f;
-  dlg.innerHTML = '<div class="on-modal-head"><h2 id="on-sta-dlg-tit">' + ON_STA_DLG[que] + '</h2><button type="button" class="on-modal-x" data-on-accion="sta-dlg-cerrar" aria-label="Cerrar">✕</button></div>' +
-    '<p class="on-modal-ctx"><b>' + _onEsc(d.cod) + '</b> en <b>' + _onEsc(serv) + '</b> · ' + _onEsc([_onStaPeriodo(f)].concat(f.ag ? s.datos.agentes[f.ag] || [] : [], f.ent || []).join(' · ')) + '</p>' +
-    (que === 'cups' ? _onStaCupsHtml(d) : '<label class="on-campo on-sta-buscar"><span>Buscar</span><input type="search" id="on-sta-dlg-q" maxlength="100" autocomplete="off" placeholder="Asesor, observación, codificación, CUPS…"></label>' +
-      '<p class="on-sta-serv-t" id="on-sta-dlg-est" role="status"></p><div id="on-sta-dlg-res"></div>');
-  dlg.addEventListener('close', function () {
-    clearTimeout(_onStaEspera);
-    s.dlg = null; dlg.innerHTML = '';
-    if (_on.abierto) _onFocoDe('[data-on-staver="' + que + '"]' + _onSel('data-on-staserv', serv));
-  }, { once: true });
-  dlg.showModal();
-  if (que === 'ges') _onStaPedirGestiones();
+  var s = _on.sta, f = s.f, cod = s.cod;
+  onGesAbrir({
+    que: que, titulo: ON_STA_DLG[que], cod: cod, grupo: serv, numero: 'N.º de autorización', cosas: ['descripción', 'descripciones'],
+    filtros: [_onStaPeriodo(f)].concat(f.ag ? s.datos.agentes[f.ag] || [] : [], f.ent || []),
+    pedir: que === 'cups' ? function () { return { lista: onStaCups(s.datos, f, cod, serv) }; } : function (q, pag) { // la de CUPS sale de las gestiones que ya están en la página
+      return apiRequest('POST', '/orlant/sta/casos-codificacion', { codificacion: cod, servicio: serv, asesor: f.ag, entidad: f.ent, desde: f.desde, hasta: f.hasta, buscar: q, pagina: pag });
+    },
+  });
 }
-function _onStaCupsHtml(d) {
-  var l = onStaCups(_on.sta.datos, _on.sta.f, d.cod, d.serv), total = l.reduce(function (t, x) { return t + x.n; }, 0);
-  return '<p class="on-sta-serv-t">' + _onStaCuantas(l.length, 'descripción', 'descripciones') + ' en ' + _onStaCuantas(total, 'gestión', 'gestiones') + '</p>' +
-    svHbars(l.map(function (x) { return { label: x.nombre, n: x.n, c: onSerie(0) }; }), total, { fmtN: onFmtN, fmtP: onFmtP }) +
-    '<p class="on-sta-cups-total"><span>Total</span><b>' + onFmtN(total) + '</b></p>';
+// La ventana vive fuera de lo que el tablero vuelve a pintar: si llegan datos mientras está abierta, sigue ahí.
+function _onGesDlg() {
+  var d = document.getElementById('on-sta-dlg');
+  if (d) return d;
+  d = document.createElement('dialog');
+  if (!d.showModal) return null;
+  d.className = 'on-dlg on-modal on-sta-dlg'; d.id = 'on-sta-dlg'; d.setAttribute('aria-labelledby', 'on-sta-dlg-tit');
+  (document.getElementById('on-overlay') || document.body).appendChild(d);
+  d.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'), ds = b ? b.dataset : {}, g = _onGes;
+    if (!g) return;
+    if (ds.onGescopiar) onGesCopiar(b);
+    if (ds.onStapag) { g.pag += Number(ds.onStapag); g.irA = ds.onStapag; _onGesPedir(); }
+    if (ds.onAccion === 'sta-dlg-otra') { (document.getElementById('on-sta-dlg-q') || d).focus(); _onGesPedir(); }
+    if (ds.onAccion === 'sta-dlg-cerrar') d.close();
+  });
+  d.addEventListener('input', function (ev) {
+    var g = _onGes;
+    if (!g || ev.target.id !== 'on-sta-dlg-q') return;
+    g.q = ev.target.value; g.pag = 1; g.turno++; // lo que venga en camino ya no sirve
+    clearTimeout(_onGesEspera);
+    _onGesEspera = setTimeout(function () { if (_onGes === g) _onGesPedir(); }, 300);
+  });
+  d.addEventListener('close', function () {
+    var g = _onGes;
+    clearTimeout(_onGesEspera);
+    _onGes = null; d.innerHTML = '';
+    if (g && _on.abierto) _onFocoDe('[data-on-staver="' + g.o.que + '"]' + _onSel('data-on-staserv', g.o.grupo));
+  });
+  return d;
 }
-function _onStaPedirGestiones() {
-  var d = _on.sta.dlg, f = _on.sta.f, turno = ++d.turno;
-  var listo = function (r, e) { if (_on.sta.dlg !== d || d.turno !== turno) return; d.r = r; d.error = e; if (r) d.pag = r.pagina; _onStaPintarGestiones(); };
-  _onStaPintarGestiones(true);
-  apiRequest('POST', '/orlant/sta/casos-codificacion', { codificacion: d.cod, servicio: d.serv, asesor: f.ag, entidad: f.ent, desde: f.desde, hasta: f.hasta, buscar: d.q, pagina: d.pag })
-    .then(function (r) { listo(r, null); }, function (e) { listo(null, e); });
+// o: { que: 'ges' (casos, con buscador y páginas) o 'cups' (nombres y cantidades), titulo, cod, grupo, filtros: textos, numero: cómo se
+// llama el número del caso, cosas: [una, varias], pedir(q, pagina): lo que se pinta o su promesa }.
+function onGesAbrir(o) {
+  var d = _onGesDlg();
+  if (!d || !o.titulo) return;
+  _onGes = { o: o, q: '', pag: 1, irA: null, r: null, error: null, turno: 0 };
+  d.innerHTML = '<div class="on-modal-head"><h2 id="on-sta-dlg-tit">' + _onEsc(o.titulo) + '</h2><button type="button" class="on-modal-x" data-on-accion="sta-dlg-cerrar" aria-label="Cerrar">✕</button></div>' +
+    '<p class="on-modal-ctx"><b>' + _onEsc(o.cod) + '</b> en <b>' + _onEsc(o.grupo) + '</b> · ' + _onEsc(o.filtros.join(' · ')) + '</p>' +
+    (o.que === 'cups' ? '' : '<label class="on-campo on-sta-buscar"><span>Buscar</span><input type="search" id="on-sta-dlg-q" maxlength="100" autocomplete="off" placeholder="' + _onEsc(o.numero) + ', fecha, observación…"></label>') +
+    '<p class="on-sta-serv-t" id="on-sta-dlg-est" role="status"></p><div id="on-sta-dlg-res"></div>';
+  d.showModal();
+  _onGesPedir();
+}
+function _onGesPedir() {
+  var g = _onGes, turno = ++g.turno, r = g.o.pedir(g.q, g.pag);
+  var listo = function (x, e) { if (_onGes !== g || g.turno !== turno) return; g.r = x; g.error = e; if (x && x.pagina) g.pag = x.pagina; _onGesPintar(); };
+  if (!r.then) return listo(r, null);
+  _onGesPintar(true);
+  r.then(function (x) { listo(x, null); }, function (e) { listo(null, e); });
 }
 // Solo cambia la lista: el buscador no se vuelve a pintar mientras se escribe.
-function _onStaPintarGestiones(pidiendo) {
-  var d = _on.sta.dlg, r = d.r, res = document.getElementById('on-sta-dlg-res'), est = document.getElementById('on-sta-dlg-est');
-  if (!res || !est) return;
+function _onGesPintar(pidiendo) {
+  var g = _onGes, r = g.r, q = g.q.trim(), cups = g.o.que === 'cups', res = document.getElementById('on-sta-dlg-res'), est = document.getElementById('on-sta-dlg-est');
   res.setAttribute('aria-busy', String(!!pidiendo));
   if (pidiendo && r) return; // la lista anterior sigue a la vista hasta que llegue la nueva
-  est.textContent = pidiendo ? 'Cargando las gestiones…' : !r ? '' : d.q.trim() ? _onStaCuantas(r.encontrados, 'caso', 'casos') + ' de ' + onFmtN(r.casos) + ' con «' + d.q.trim() + '»' :
+  var total = cups && r ? r.lista.reduce(function (t, x) { return t + x.n; }, 0) : 0;
+  est.textContent = pidiendo ? 'Cargando…' : !r ? '' : cups ? _onStaCuantas(r.lista.length, g.o.cosas[0], g.o.cosas[1]) + ' en ' + _onStaCuantas(total, 'gestión', 'gestiones') : q ? _onStaCuantas(r.encontrados, 'caso', 'casos') + ' de ' + onFmtN(r.casos) + ' con «' + q + '»' :
     r.gestiones !== r.casos ? _onStaCuantas(r.gestiones, 'gestión', 'gestiones') + ' en ' + _onStaCuantas(r.casos, 'caso', 'casos') : _onStaCuantas(r.casos, 'caso', 'casos');
   if (r && r.paginas > 1 && !pidiendo) est.textContent += ' · página ' + onFmtN(r.pagina) + ' de ' + onFmtN(r.paginas);
+  g.est = est.textContent;
   res.innerHTML = pidiendo ? '<div class="loading-state"><span class="spinner" aria-hidden="true"></span></div>' :
-    !r ? '<div class="on-vacio" role="alert"><p>No se pudieron leer las gestiones: ' + _onEsc(d.error.message) + '</p><button type="button" class="on-btn" data-on-accion="sta-dlg-otra">Intentar de nuevo</button></div>' :
-    !r.lista.length ? _onVacio(d.q.trim() ? 'Ningún caso coincide con lo que buscas.' : 'No hay gestiones con estos filtros.') : _onStaCasosHtml(r);
-  if (!d.irA || pidiendo) return;
+    !r ? '<div class="on-vacio" role="alert"><p>No se pudo leer: ' + _onEsc(g.error.message) + '</p><button type="button" class="on-btn" data-on-accion="sta-dlg-otra">Intentar de nuevo</button></div>' :
+    !r.lista.length ? _onVacio(q ? 'Ningún caso coincide con lo que buscas.' : 'No hay gestiones con estos filtros.') : cups ? svHbars(r.lista.map(function (x) { return { label: x.nombre, n: x.n, c: onSerie(0) }; }), total, { fmtN: onFmtN, fmtP: onFmtP }) +
+      '<p class="on-sta-cups-total"><span>Total</span><b>' + onFmtN(total) + '</b></p>' : _onGesCasosHtml(r, g.o.numero);
+  if (!g.irA || pidiendo) return;
   // Cambió de página: se ve desde el comienzo y el foco sigue en los botones de las páginas.
   var l = Array.prototype.filter.call(res.querySelectorAll('[data-on-stapag]'), function (x) { return !x.hasAttribute('disabled'); });
-  var b = l.filter(function (x) { return x.dataset.onStapag === d.irA; })[0] || l[0];
-  d.irA = null; document.getElementById('on-sta-dlg').scrollTop = 0;
+  var b = l.filter(function (x) { return x.dataset.onStapag === g.irA; })[0] || l[0];
+  g.irA = null; document.getElementById('on-sta-dlg').scrollTop = 0;
   if (b) b.focus({ preventScroll: true });
 }
-function _onStaCasosHtml(r) {
+// Un caso por grupo, con su número en la primera columna. Al cliente el servidor le manda otro caso: sin CUPS, sin entidad y sin asesora, con
+// el servicio (o la especialidad).
+function _onGesCasosHtml(r, numero) {
   var ir = function (hacia, t, no) { return '<button type="button" class="on-btn on-btn-sec" data-on-stapag="' + hacia + '"' + (no ? ' disabled' : '') + '>' + t + '</button>'; };
-  return '<table class="on-sta-ges"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">Codificación</th><th scope="col">Observación</th></tr></thead>' + r.lista.map(function (c, i) {
+  var corto = r.lista[0].cups === undefined, segunda = !corto ? 'Asesor' : numero === 'N.º de registro' ? 'Especialidad' : 'Servicio', cols = [numero, 'Fecha', segunda, 'Codificación', 'Observación'];
+  var td = function (i, html, mas) { return '<td data-l="' + cols[i] + '"' + (mas || '') + '>' + html + '</td>'; };
+  return '<table class="on-sta-ges on-ges' + (corto ? ' on-ges--corta' : '') + '"><thead><tr>' + cols.map(function (c) { return '<th scope="col">' + c + '</th>'; }).join('') + '</tr></thead>' + r.lista.map(function (c, i) {
     var varias = c.gestiones.length > 1;
-    return '<tbody><tr><th colspan="4" scope="rowgroup">' + onFmtN(r.desde + i + 1) + '. ' + _onEsc(c.cups) + '<small>' + _onEsc(c.entidad) + ' · ' + _onStaCuantas(c.gestiones.length, 'gestión', 'gestiones') + '</small></th></tr>' + c.gestiones.map(function (g) {
-      return '<tr><td data-l="Fecha">' + _onStaFecha(g.fecha) + ' ' + _onEsc(g.fecha.slice(11)) + '</td><td data-l="Asesor">' + _onEsc(g.asesora || 'Sin dato') + '</td><td data-l="Codificación">' + _onEsc(g.codificacion) + (varias && g.suma ? '<em>Suma en esta cifra</em>' : '') + '</td><td data-l="Observación">' + _onEsc(g.observacion || '—') + '</td></tr>';
+    return '<tbody>' + (corto ? '' : '<tr><th colspan="5" scope="rowgroup">' + onFmtN(r.desde + i + 1) + '. ' + _onEsc(c.cups) + '<small>' + _onEsc(c.entidad) + ' · ' + _onStaCuantas(c.gestiones.length, 'gestión', 'gestiones') + '</small></th></tr>') + c.gestiones.map(function (x, j) {
+      return '<tr>' + (j ? '' : td(0, '<span class="on-ges-caso"><b>' + _onEsc(c.numero) + '</b><button type="button" class="on-sta-ver" data-on-gescopiar="' + _onEsc(c.numero) + '" aria-label="Copiar el ' + numero + ' ' + _onEsc(c.numero) + '">Copiar</button></span>', varias ? ' rowspan="' + c.gestiones.length + '"' : '')) +
+        td(1, _onStaFecha(x.fecha) + ' ' + _onEsc(x.fecha.slice(11))) + td(2, _onEsc(corto ? c.servicio : x.asesora || 'Sin dato')) + td(3, _onEsc(x.codificacion) + (varias && x.suma ? '<em>Suma en esta cifra</em>' : '')) + td(4, _onEsc(x.observacion || '—')) + '</tr>';
     }).join('') + '</tbody>';
-  }).join('') + '</table>' + (r.paginas > 1 ? '<div class="on-sta-pag" role="group" aria-label="Páginas">' + ir(-1, 'Anterior', r.pagina === 1) + '<span>Página ' + onFmtN(r.pagina) + ' de ' + onFmtN(r.paginas) + '</span>' + ir(1, 'Siguiente', r.pagina === r.paginas) + '</div>' : '');
+  }).join('') + '</table>' + (JSON.stringify(r.lista).indexOf('•••') === -1 ? '' : '<p class="on-note">Los números que parecen una cédula o un teléfono, y los correos, salen como •••.</p>') +
+    (r.paginas > 1 ? '<div class="on-sta-pag" role="group" aria-label="Páginas">' + ir(-1, 'Anterior', r.pagina === 1) + '<span>Página ' + onFmtN(r.pagina) + ' de ' + onFmtN(r.paginas) + '</span>' + ir(1, 'Siguiente', r.pagina === r.paginas) + '</div>' : '');
 }
-function onStaBuscar(texto) {
-  var d = _on.sta.dlg; if (!d) return;
-  d.q = texto; d.pag = 1; d.turno++; // lo que venga en camino ya no sirve
-  clearTimeout(_onStaEspera);
-  _onStaEspera = setTimeout(function () { if (_on.sta.dlg === d) _onStaPedirGestiones(); }, 300);
+// Copia el número, para buscar ese caso en el módulo. Si el navegador no deja, lo selecciona. El aviso va en la ventana: uno de la página
+// quedaría detrás.
+function onGesCopiar(b) {
+  var g = _onGes, num = b.dataset.onGescopiar, est = document.getElementById('on-sta-dlg-est');
+  var decir = function (t, aviso) {
+    b.textContent = t; est.textContent = aviso;
+    setTimeout(function () { b.textContent = 'Copiar'; if (est.textContent === aviso) est.textContent = g.est; }, 2500);
+  };
+  var aMano = function () {
+    var s = window.getSelection && window.getSelection();
+    if (s && s.selectAllChildren) s.selectAllChildren(b.parentElement.querySelector('b'));
+    decir('Copiar', 'No se pudo copiar solo: el número ' + num + ' quedó seleccionado para copiarlo.');
+  };
+  if (!(navigator.clipboard && navigator.clipboard.writeText)) return aMano();
+  return navigator.clipboard.writeText(num).then(function () { decir('Copiado', 'Copiado: ' + num); }, aMano);
+}
+
+// El interruptor del cliente, en la barra de arriba de cada pestaña: solo al administrador completo (el servidor lo vuelve a exigir).
+function onGesInterruptorHtml() {
+  var si = _on.tot.hay && _on.tot.hay.clienteVeGestiones;
+  return typeof si !== 'boolean' ? '' : '<label class="on-check on-ges-cli"><input type="checkbox" role="switch" data-on-gescli' + (si ? ' checked' : '') + '>El cliente puede abrir «Ver gestiones»</label>';
+}
+function onGesInterruptor(t) {
+  var si = t.checked;
+  t.disabled = true;
+  return apiRequest('PUT', '/orlant/sta/ver-gestiones-cliente', { abierto: si }).then(function (r) {
+    if (_on.tot.hay) _on.tot.hay.clienteVeGestiones = r.abierto;
+    showToast(r.abierto ? 'Listo: el cliente puede abrir «Ver gestiones»' : 'Listo: el cliente ya no puede abrir «Ver gestiones»');
+  }, function (e) { showToast('No se pudo cambiar: ' + e.message, 'error'); }).then(function () {
+    var u = document.querySelector('#on-host [data-on-gescli]'); // entre tanto se pudo volver a pintar
+    if (!u || !_on.tot.hay) return;
+    u.checked = _on.tot.hay.clienteVeGestiones; u.disabled = false; u.focus();
+  });
 }
 
 function _onStaTarjeta(titulo, sub, cuerpo, clase) { return '<div class="on-card on-card2' + (clase || '') + '"><div class="on-cardh"><h4>' + titulo + '</h4> <small>' + _onEsc(sub) + '</small></div><div class="on-scroll">' + cuerpo + '</div></div>'; }
@@ -255,9 +326,6 @@ function onStaClic(ds) {
   if (ds.onStamet) { s.met = ds.onStamet; onRender(); _onFocoDe(_onSel('data-on-stamet', ds.onStamet)); return true; }
   if (ds.onStaper) { s.porMes = ds.onStaper === 'mes'; onRender(); _onFocoDe(_onSel('data-on-staper', ds.onStaper)); return true; }
   if (ds.onStaver) { onStaAbrir(ds.onStaver, ds.onStaserv); return true; }
-  if (ds.onStapag && s.dlg) { s.dlg.pag += Number(ds.onStapag); s.dlg.irA = ds.onStapag; _onStaPedirGestiones(); return true; }
-  if (ds.onAccion === 'sta-dlg-otra' && s.dlg) { document.getElementById('on-sta-dlg-q').focus(); _onStaPedirGestiones(); return true; }
-  if (ds.onAccion === 'sta-dlg-cerrar') { document.getElementById('on-sta-dlg').close(); return true; }
   if (ds.onAccion === 'sta-reintentar') { s.error = null; onRender(); return true; }
   if (ds.onAccion === 'sta-limpiar') { s.f = _onStaFiltroInicial(); s.met = 'n'; s.porMes = null; s.cod = null; onRender(); _onFocoDe('[data-on-accion="sta-limpiar"]'); return true; }
   return false;
@@ -279,4 +347,4 @@ function onStaCambio(t) {
   return true;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { onStaHtml: onStaHtml, onStaReiniciar: onStaReiniciar, onStaClic: onStaClic, onStaCambio: onStaCambio, onStaPorcion: onStaPorcion };
+if (typeof module !== 'undefined' && module.exports) module.exports = { onStaHtml: onStaHtml, onStaReiniciar: onStaReiniciar, onStaClic: onStaClic, onStaCambio: onStaCambio, onStaPorcion: onStaPorcion, onGesInterruptorHtml: onGesInterruptorHtml };

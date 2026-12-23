@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.413.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.416.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -16,6 +16,10 @@ narrativo de cada fase, fase por fase, vive en
   (`onPestanas`, `onPestanaAbierta`). Prueba: `proactivas-ventana-23dic.test.js`.
 - **«Gestionados» de STA, Inasistencia y 3P (v1.413.0, 23/12):** el buscador va solo, encima de la lista (`gsQ`, `pintarBuscados`), en cualquier bandeja y fecha, con «Regresar a disponibles» (`regresarUno`,
   las mismas rutas de siempre). Lo que se exporta depende solo de los filtros. Todo sale de los generadores. Prueba: `buscador-gestiones-23dic.test.js`.
+- **«Ver gestiones» del ORLANT nuevo (v1.414.0, 23/12; aprobado para el cliente por escrito):** STA, Inasistencia y 3P usan la misma ventana (`onGesAbrir`, `public/js/orlant-nuevo-sta.js`) y las mismas reglas
+  (`server/orlant-ver-gestiones.js`). El servidor arma lo que recibe cada quien (`vistaGestiones`): `equipo`, todo; `gerencia`, con los números tapados (`taparNumeros`, «•••»); `cliente`, solo número, fecha,
+  servicio, codificación y observación tapada. Interruptor del cliente: `PUT /orlant/sta/ver-gestiones-cliente` (administrador completo; `app_config.orlantVerGestionesCliente`), con su casilla arriba de
+  cada pestaña. Prueba: `ver-gestiones-cliente-23dic.test.js`.
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** Inasistencia y 3P son el HTML de Edwin dentro de la plataforma
   (`scripts/orlant/generar-inaord.js`; el HTML vive fuera del repo) y hablan con `/api/orlant/gestion` (`server/orlant-inaord.js`, tablas `inaord_*`).
   El supervisor y el administrador cargan, asignan y configuran; la asesora entra solo si la habilitan, y ve lo suyo; el cliente recibe 403 en la
@@ -30,8 +34,11 @@ narrativo de cada fase, fase por fase, vive en
   y `img/iconos/` se revalida siempre.
 - **STA, Inasistencia y Ordenamiento 3P, días hábiles y detalle (v1.401.0, 22/12; pedido de Edwin y Jairo):** las gráficas por día van de lunes a viernes sin festivos
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
-  llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
-  de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
+  llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`; quién y qué ve, en la
+  v1.414.0) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.415.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
+  mes en curso y en los cerrados. Un caso regresado sigue contando con ella (en las bandejas sale disponible) hasta que otra del mismo mes la reemplace. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
+  cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
   `public/js/malla-logic.js`) porque la Ley 2578 de 2026 está demandada. Se quita desde la Malla › «Festivos». Prueba: `malla-festivo-chiquinquira-22dic.test.js`.
   También en las vacaciones de Talento humano (v1.401.2), que tiene su propio calendario: `scripts/gestion-humana/th-festivo-chiquinquira.js`, y una prueba que compara los dos.
@@ -132,6 +139,12 @@ narrativo de cada fase, fase por fase, vive en
     al cambiarles el tipo. Su número, y el de los eliminados antes (historial y copias), queda apartado: no se le da a otro.
   - Pantalla: `inventario-codigos.js` (a mano) y los reemplazos `CODIGOS` del generador. Excel con vista previa y carga reversible (`inv_cargas`). Un tipo propio lleva su rango en `tipos[].rango`.
   - Rutas: `GET /inv/codigos`, `POST /inv/codigos/revisar`, `POST /inv/cargas/:id/revertir`, con los permisos de siempre. Prueba: `inventario-codigos-23dic.test.js`.
+- **Inventario Sistemas, código por propietario y varios a una persona (v1.416.0, 23/12; pedido de Jhojan):** lo de arriba vale para lo de InConexion. Un alquilado (`esAlquilado`: cualquier otro
+  propietario) lleva el código del proveedor, escrito a mano y obligatorio: `inv_codigos_proveedor`, único por `clave` (sin mayúsculas ni espacios de más) contra todo el inventario.
+  - Al cambiar de propietario cambia el código. El que puso el sistema no le sirve a un alquilado; el que escribió una persona, sí. Nada se renumera solo: `porCorregir` (en `GET /inv/codigos`) dice qué
+    alquilados tienen uno del sistema o ninguno. Una copia restaurada (`copia: true`) deja cada código como venía.
+  - Entregas: varios por persona, también del mismo tipo (`VARIOS` del generador). El servidor las vuelve a mirar (`revisarEntregas`, `server/inv-estado.js`), menos en cargas y copias.
+  - Migración `inv23dic_codigos_proveedor_v1`: solo anota. Prueba: `inventario-propietario-23dic.test.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1519,3 +1532,6 @@ mismo orden):
 - Hospital La María al estilo del ORLANT nuevo: un tablero por sede, en piloto y solo para el administrador; WhatsApp y salida, pendientes de definir (v1.411.0, 2026-12-23).
 - ORLANT: «STA y gestiones proactivas», un solo módulo y una sola entrada del ORLANT nuevo con cuatro pestañas; Gestión correo es la cuarta (v1.412.0, 2026-12-23).
 - ORLANT: el buscador de casos de «Gestionados» va solo y busca en todas las bandejas; Inasistencia y 3P quedan con lo mismo que la STA (v1.413.0, 2026-12-23).
+- ORLANT nuevo: «Ver gestiones» con el N.º de autorización, también para el cliente (cinco datos y un interruptor), y en Inasistencia y 3P (v1.414.0, 2026-12-23).
+- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.415.0, 2026-12-23).
+- Inventario Sistemas: el código depende del propietario (el alquilado lleva el del proveedor) y varios elementos a una persona en una sola acta (v1.416.0, 2026-12-23).
