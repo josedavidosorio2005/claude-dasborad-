@@ -241,3 +241,20 @@ main{padding-right:44px;padding-left:40px}
 .sinco-logo-menu{display:block;width:150px;height:auto;margin-bottom:4px}
 .hdesc:empty{display:none}
 @media (max-width:768px){.sinco-marca{padding:4px 8px 0}.sinco-marca h1{font-size:19px}.sinco-logo{width:140px}}
+/* SinCo (23/12): el código lo pone el sistema. */
+.f input[readonly]{background:transparent;border-style:dashed;font-weight:800;cursor:default}
+.cod-nota{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
+.cod-antes{display:block;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0}
+table.t.cod-tabla td,table.t.cod-tabla th{white-space:normal;max-width:none;overflow:visible;text-overflow:clip}
+.cod-tabla tr{cursor:default}
+table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.cod-cifras{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 22px;margin:0 0 12px;font-size:15px}
+.cod-cifras b{font-size:20px;color:#fff}
+.cod-cifras .mal b{color:var(--bad)}
+@media (max-width:640px){
+  .cod-tabla thead{display:none}
+  .cod-tabla,.cod-tabla tbody,.cod-tabla tr,.cod-tabla td{display:block;width:auto}
+  .cod-tabla tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.t.cod-tabla td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right;overflow-wrap:anywhere}
+  .cod-tabla td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:none}
+}

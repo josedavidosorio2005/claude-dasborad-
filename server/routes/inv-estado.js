@@ -8,6 +8,8 @@ const { requireActor, isFullAdmin } = require('../auth');
 const E = require('../inv-estado');
 const AR = require('../inv-archivos');
 const V = require('../inv-vinculo');
+const C = require('../inv-codigos');
+const { esSeccion } = require('../../public/gestion-humana/inventario-api.js');
 const { wrap, actorLabel, logEvent } = require('./shared');
 
 const router = express.Router();
@@ -34,9 +36,31 @@ router.put('/inv/estado', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const r = E.guardar(db, req.body, actorLabel(req.actor));
   if (r.status === 409) return res.status(409).json({ error: r.error, secciones: r.secciones });
-  if (r.status !== 200) return res.status(r.status).json({ error: r.error });
+  if (r.status !== 200) return res.status(r.status).json(r.codigos ? { error: r.error, codigos: r.codigos } : { error: r.error });
   if (r.respaldo) logEvent('INVENTARIO_CAMBIO_GRANDE', { nombre: 'inventario de sistemas', user: '-', rol: 'inventario' }, actorLabel(req.actor), r.afectados + ' registros quitados o cambiados en un solo guardado; quedó la copia ' + r.respaldo);
-  res.json({ versiones: r.versiones });
+  res.json({ versiones: r.versiones, ...(Object.keys(r.codigos).length ? { codigos: r.codigos } : {}), ...(r.carga ? { carga: r.carga } : {}) });
+}));
+
+// ── Códigos por rango (23/12/2026, inv-codigos.js) ── El código definitivo lo asigna el PUT de arriba; esto solo lo muestra.
+router.get('/inv/codigos', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  res.json({ rangos: C.resumen(db), cargas: E.cargas(db) });
+}));
+// Vista previa de un Excel: qué código le toca a cada fila o por qué se rechaza. No escribe nada.
+router.post('/inv/codigos/revisar', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const b = req.body || {}, ok = Array.isArray(b.piezas) && b.piezas.length <= 20000 && ['agregar', 'combinar', 'reemplazar'].includes(b.modo) &&
+    b.piezas.every((p) => p && Number.isInteger(p.n) && typeof p.seccion === 'string' && esSeccion(p.seccion) && [p.codigo, p.tipo].every((x) => x === undefined || (typeof x === 'string' && x.length <= 200)));
+  if (!ok) return res.status(400).json({ error: 'Las filas no son válidas' });
+  res.json({ piezas: C.revisar(db, b.piezas, b.modo) });
+}));
+router.post('/inv/cargas/:id/revertir', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  if (!/^[1-9]\d{0,9}$/.test(String(req.params.id))) return res.status(404).json({ error: 'No existe esa carga' });
+  const r = E.revertirCarga(db, Number(req.params.id), actorLabel(req.actor));
+  if (r.status !== 200) return res.status(r.status).json({ error: r.error });
+  if (r.respaldo) logEvent('INVENTARIO_CAMBIO_GRANDE', { nombre: 'inventario de sistemas', user: '-', rol: 'inventario' }, actorLabel(req.actor), 'Carga de Excel revertida: ' + r.afectados + ' registros quitados o cambiados; quedó la copia ' + r.respaldo);
+  res.json({ ok: true });
 }));
 
 // ── Actas firmadas en S3 privado (apagado sin ACTAS_S3_BUCKET) ──

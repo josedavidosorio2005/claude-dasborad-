@@ -10,8 +10,10 @@
 'use strict';
 
 const { esSeccion, esObjeto, vacio, revisarCopia } = require('../public/gestion-humana/inventario-api.js');
+const R = require('../public/gestion-humana/inventario-rangos.js');
+const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
 
-const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos']);
+const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_cargas']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
 const MAX_SECCIONES = 100;
 const CAMBIO_GRANDE = 20; // registros que se quitan o se cambian en un solo guardado
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS inv_respaldo (
   valor TEXT NOT NULL
 );
 `);
+  C.crearTablas(db);
 }
 
 // auth se carga aquí (no arriba): db.js carga este archivo y auth.js necesita db.js.
@@ -91,13 +94,28 @@ function leerCambios(cuerpo) {
     lista.push({ k, valor: c.valor, version: c.version, dato, bytes });
   }
   try { revisarCopia(datos); } catch (e) { return { error: 'Hay códigos internos que no son válidos' }; }
-  return { lista };
+  const carga = leerCarga(cuerpo.carga);
+  if (carga && carga.error) return carga;
+  return { lista, carga };
+}
+// Lo que se anota de una carga de Excel (para poder revertirla). Las filas siempre cuadran: cargadas + rechazadas.
+function leerCarga(c) {
+  if (c === undefined || c === null) return null;
+  const n = (v) => Number.isInteger(v) && v >= 0 && v <= 100000;
+  if (typeof c !== 'object' || !['agregar', 'combinar', 'reemplazar'].includes(c.modo) || !n(c.filas) || !n(c.cargadas) || !n(c.rechazadas) || c.filas !== c.cargadas + c.rechazadas || !Array.isArray(c.orden) || c.orden.length > 100000) return { error: 'La carga no es válida' };
+  return { archivo: String(c.archivo || '').slice(0, 200), modo: c.modo, filas: c.filas, cargadas: c.cargadas, rechazadas: c.rechazadas, orden: c.orden.map(String) };
 }
 
 // Guarda las secciones que cambiaron si cada `version` es la que hay (0 = todavía no existe). Todo o nada.
 function guardar(db, cuerpo, quien) {
   const r = leerCambios(cuerpo);
   if (r.error) return { status: r.status || 400, error: r.error };
+  try { return guardarYa(db, r, quien); } catch (e) {
+    if (!e.invCodigos) throw e;
+    return { status: 422, error: e.message, codigos: e.invCodigos }; // un código no cumple: no se guardó nada
+  }
+}
+function guardarYa(db, r, quien) {
   const ahora = new Date().toISOString();
   return db.transaction(() => {
     const leer = db.prepare('SELECT valor, version FROM inv_estado WHERE seccion = ?');
@@ -107,6 +125,7 @@ function guardar(db, cuerpo, quien) {
       if (c.fila.version !== c.version) choques[c.k] = { valor: c.fila.valor, version: c.fila.version };
     }
     if (Object.keys(choques).length) return { status: 409, error: 'Otra persona guardó cambios antes', secciones: choques };
+    const asignados = ponerCodigos(db, r, quien, ahora);
 
     const anterior = {};
     let n = 0;
@@ -126,7 +145,91 @@ function guardar(db, cuerpo, quien) {
     }
     db.prepare('INSERT INTO inv_bitacora (fecha, usuario, secciones, bytes) VALUES (?,?,?,?)')
       .run(ahora, quien || '', JSON.stringify(resumen), r.lista.reduce((t, c) => t + c.bytes, 0));
-    return { status: 200, versiones, respaldo, afectados: n };
+    const carga = r.carga ? anotarCarga(db, r, anterior, quien, ahora) : null;
+    return { status: 200, versiones, respaldo, afectados: n, codigos: asignados, carga };
+  })();
+}
+
+// 23/12/2026: los códigos de los activos nuevos (inv-codigos.js), en esta misma transacción. Cambia la marca «Por asignar
+// (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
+function ponerCodigos(db, r, quien, ahora) {
+  const cambiadas = r.lista.map((c) => c.k), D = {};
+  for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) if (f.seccion === 'tipos' || R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) D[f.seccion] = cambiadas.includes(f.seccion) ? null : f.seccion === 'tipos' ? JSON.parse(f.valor) : [];
+  for (const c of r.lista) D[c.k] = c.dato;
+  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : '');
+  // Todas las marcas de lo que llegó: la de un activo ya guardado (por ejemplo, en su historial) toma el código que tiene;
+  // la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
+  const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = ? AND hasta IS NULL'), codigos = {};
+  for (const c of r.lista) {
+    const ids = R.marcasDe(c.valor);
+    if (!ids.length) continue;
+    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get(id) || { codigo: '' }).codigo);
+    c.valor = R.ponerCodigos(c.valor, codigos, true); c.dato = JSON.parse(c.valor);
+  }
+  return codigos;
+}
+
+// ── Cargas de Excel que se pueden revertir ──
+// Por sección (menos el historial), cómo estaba cada registro que cambió y cómo quedó: { sección: { id: [antes, después] } }.
+function anotarCarga(db, r, anterior, quien, ahora) {
+  const cambios = {};
+  for (const c of r.lista) {
+    if (c.k === 'log' || !Array.isArray(c.dato)) continue;
+    const A = new Map(anterior[c.k].map((x) => [clave(x), x])), B = new Map(c.dato.map((x) => [clave(x), x])), d = {};
+    for (const [id, x] of B) if (JSON.stringify(A.get(id)) !== JSON.stringify(x)) d[id] = [A.get(id) || null, x];
+    for (const [id, x] of A) if (!B.has(id)) d[id] = [x, null];
+    if (Object.keys(d).length) cambios[c.k] = d;
+  }
+  const g = r.carga;
+  return Number(db.prepare('INSERT INTO inv_cargas (fecha, usuario, archivo, modo, filas, cargadas, rechazadas, cambios) VALUES (?,?,?,?,?,?,?,?)')
+    .run(ahora, quien || '', g.archivo, g.modo, g.filas, g.cargadas, g.rechazadas, JSON.stringify(cambios)).lastInsertRowid);
+}
+function cargas(db) {
+  return db.prepare('SELECT id, fecha, usuario, archivo, modo, filas, cargadas, rechazadas, revertidaAt, revertidaPor FROM inv_cargas ORDER BY id DESC LIMIT 100').all();
+}
+// Para saber si alguien cambió un registro después de la carga. No cuentan los datos que el Inventario trae solo de Gestión
+// humana (inventario-gh.js, syncGH) en los elementos que tienen una persona asignada.
+function firma(x) {
+  if (!x) return 'null';
+  const y = Object.assign({}, x);
+  if (y.agenteId) for (const k of ['persona', 'identificacion', 'operacion']) delete y[k];
+  return JSON.stringify(Object.keys(y).sort().map((k) => [k, y[k]]));
+}
+// Deja lo de esa carga como estaba. Si alguien ya cambió algo de lo que trajo, no revierte nada y dice qué. Los códigos que
+// usó quedan usados: nunca se reutilizan.
+function revertirCarga(db, id, quien) {
+  try { return revertirYa(db, id, quien); } catch (e) {
+    if (!e.invCodigos) throw e;
+    return { status: 409, error: 'No se puede revertir: ' + e.message };
+  }
+}
+function revertirYa(db, id, quien) {
+  return db.transaction(() => {
+    const g = db.prepare('SELECT * FROM inv_cargas WHERE id = ?').get(id);
+    if (!g) return { status: 404, error: 'No existe esa carga' };
+    if (g.revertidaAt) return { status: 409, error: 'Esa carga ya se revirtió' };
+    const hay = leerTodo(db), cambios = {}, tocados = [], activos = R.seccionesDe(hay);
+    for (const [k, d] of Object.entries(JSON.parse(g.cambios))) {
+      const ahora = JSON.parse(hay[k] ? hay[k].valor : vacio(k)), por = new Map(ahora.map((x) => [clave(x), x])), vuelven = [];
+      for (const [rid, [antes, despues]] of Object.entries(d)) {
+        if (firma(por.get(rid)) !== firma(despues)) {
+          if (!activos.includes(k)) { delete d[rid]; continue; } // una persona o un acta que cambió después se deja como está
+          tocados.push(String((despues || antes)[R.llave(k)] || 'un elemento sin código'));
+        }
+        if (antes && !despues) vuelven.push(antes);
+      }
+      const queda = ahora.filter((x) => !d[clave(x)] || d[clave(x)][0]).map((x) => (d[clave(x)] ? d[clave(x)][0] : x)).concat(vuelven);
+      cambios[k] = { valor: JSON.stringify(queda), version: hay[k] ? hay[k].version : 0 };
+    }
+    if (tocados.length) return { status: 409, error: 'No se puede revertir: después de la carga cambiaron ' + tocados.length + ' elemento(s): ' + tocados.slice(0, 10).join(', ') + (tocados.length > 10 ? '…' : '') + '.' };
+    const d = new Date(), p = (n) => String(n).padStart(2, '0'), log = JSON.parse(hay.log ? hay.log.valor : '[]');
+    const co = new Date(d.getTime() - 5 * 3600000); // la hora de Colombia, como la del navegador
+    log.unshift({ id: 'rev' + g.id + '-' + d.getTime().toString(36), ts: `${co.getUTCFullYear()}-${p(co.getUTCMonth() + 1)}-${p(co.getUTCDate())}T${p(co.getUTCHours())}:${p(co.getUTCMinutes())}`, usuario: quien || '', accion: 'Carga de Excel revertida', tipo: '', codigo: '', detalle: g.archivo + ' · ' + g.cargadas + ' filas cargadas' });
+    cambios.log = { valor: JSON.stringify(log.slice(0, 5000)), version: hay.log ? hay.log.version : 0 };
+    const r = guardar(db, { cambios }, quien);
+    if (r.status !== 200) throw C.fallo(r.error || 'No se pudo revertir'); // deshace todo
+    db.prepare('UPDATE inv_cargas SET revertidaAt = ?, revertidaPor = ? WHERE id = ?').run(d.toISOString(), quien || '', g.id);
+    return { status: 200, respaldo: r.respaldo, afectados: r.afectados };
   })();
 }
 
@@ -147,4 +250,4 @@ function respaldo(db, id) {
   return f ? JSON.parse(f.valor) : null;
 }
 
-module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
+module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };

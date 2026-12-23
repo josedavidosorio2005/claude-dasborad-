@@ -47,7 +47,6 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Edwin | Dejarlo y decirlo en la pantalla, si no lo quiere filtrado |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Edwin | Abrir en la principal |
 | 28 | **Calidad, aviso:** los monitoreos del formato viejo de Aurora y HLM no se deben volver a subir por Excel | Usuario, a Edwin | Avisarle: se calificarían con la plantilla nueva |
-| 29 | **Inventario:** el código sale vacío en torres, monitores, teclados, mouse y diademas. Viene del HTML de Edwin | Edwin | Preguntarle si lo quiere; se arregla en el generador |
 | 30 | **Aurora, WhatsApp de diciembre:** Wolkvox respondía 0 abandonados. El 21/12 se corrigieron los días sin llamadas | Usuario | Compararlo una vez con el reporte de Wolkvox |
 | 31 | **ORLANT, IVR:** ¿la opción que nombra General y 3P cuenta como General? ¿«Total enrutadas» es todo lo que entró al IVR? | Jhojan | Dejarlo así hasta que responda |
 | 32 | **ORLANT, IVR:** transferencias reales (`agent_13`), y contención y recontacto | Usuario; Jairo e Isabel | Seguir con la aproximación. El sondeo necesita OK escrito |

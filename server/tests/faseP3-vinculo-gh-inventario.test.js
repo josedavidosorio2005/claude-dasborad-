@@ -13,6 +13,7 @@ const V = require('../inv-vinculo');
 const inv = require('../../public/gestion-humana/inventario-api.js');
 const th = require('../../public/gestion-humana/talento-humano-api.js');
 
+const RANGOS = require('../../public/gestion-humana/inventario-rangos.js');
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const K = 'inconexion_gh_empleados_v1';
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
@@ -33,10 +34,12 @@ before(async () => {
   for (const r of ['SISTEMAS', 'GESTION_HUMANA', 'GERENCIA', 'AUX_ADMIN', 'SUPERVISOR', 'ASESOR']) tk[r] = await crear('p3_' + r.toLowerCase(), r);
 });
 after(() => { delete process.env.GH_ROL_ACTIVO; });
-beforeEach(() => { db.exec('DELETE FROM inv_estado; DELETE FROM gh_estado;'); });
+beforeEach(() => { db.exec('DELETE FROM inv_estado; DELETE FROM inv_codigos_previos; DELETE FROM gh_estado;'); });
 
 const gh = (clave, valor) => { const f = db.prepare('SELECT version FROM gh_estado WHERE clave = ?').get(clave); return request(app).put('/api/gh/estado/' + clave).set(H(tk.admin)).send({ valor: JSON.stringify(valor), version: f ? f.version : 0 }).expect(200); };
-const guardarInv = (o) => request(app).put('/api/inv/estado').set(H(tk.admin)).send({ cambios: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { valor: JSON.stringify(v), version: 0 }])) }).expect(200);
+// Los elementos de estas pruebas llevan códigos de antes de los rangos (23/12/2026): quedan anotados como existentes.
+const previos = (o) => { for (const sk of RANGOS.seccionesDe(o)) for (const r of o[sk] || []) db.prepare('INSERT OR IGNORE INTO inv_codigos_previos VALUES (?,?,?)').run(sk, r.id, r[RANGOS.llave(sk)] || ''); };
+const guardarInv = (o) => { previos(o); return request(app).put('/api/inv/estado').set(H(tk.admin)).send({ cambios: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { valor: JSON.stringify(v), version: 0 }])) }).expect(200); };
 const deInventario = async (t) => (await request(app).get('/api/inv/estado').set(H(t || tk.SISTEMAS)).expect(200)).body.gh;
 const deTH = async () => (await request(app).get('/api/gh/inventario').set(H(tk.admin)).expect(200)).body.inventario;
 

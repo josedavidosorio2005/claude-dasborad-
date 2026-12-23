@@ -417,17 +417,15 @@ function applyTake(tag,tid){if(!tid){delete FORM.take[tag];return}const t=DB[tag
   toast(`Datos tomados de ${TAG_LABEL[tag]}. Al guardar se retirará de esa lista.`);}
 function readForm(sk){const o={};S[sk].fields.forEach(f=>{const el=$('#i_'+f.k);if(!el)return;let v=f.t==='chk'?(el.checked?'1':''):el.value.trim();
   if(f.t==='num')v=v===''?'':Number(v);else if(f.t==='text')v=clean(v,f);else if(f.t==='area')v=clean(v);o[f.k]=v});return o}
-async function saveForm(again){if(!reqCheck($('#frm')))return;const {sk,id,take}=FORM,s=S[sk],o=readForm(sk),key=s.key;
-  if(!o[key]){toast('El código es obligatorio.',true);$('#i_'+key).focus();return}
+async function saveForm(again){if(!reqCheck($('#frm')))return;const {sk,id,take}=FORM,s=S[sk],o=readForm(sk),key=s.key,nid=id||uid();o[key]=INV_COD.codigo(sk,id,nid);/* SinCo: lo pone el servidor */
+  if(!o[key]&&!id)return;
   const miss=s.fields.find(f=>f.req&&f.k!==key&&(f.k in o)&&(o[f.k]===''||o[f.k]==null));if(miss){toast(`El campo “${miss.l}” es obligatorio.`,true);$('#i_'+miss.k)?.focus();return}
-  if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder;
-  const dup=DB[sk].find(r=>r[key]===o[key]&&r.id!==id);
-  if(dup&&!await ask(`Ya existe un ${esc(s.one)} con el código <b>${esc(o[key])}</b>. ¿Guardar de todas formas?`,'Guardar igual'))return;
+  if(!o.nom&&$('#i_nom')?.placeholder)o.nom=$('#i_nom').placeholder.replace(/-[^-]*$/,()=>'-'+o[key]);
   if(id){const r=find(sk,id);const ch=s.fields.filter(f=>(f.k in o)&&String(r[f.k]??'')!==String(o[f.k]??'')).map(f=>`${f.l}: “${r[f.k]??''}” → “${o[f.k]??''}”`);Object.assign(r,o);if(ch.length)log('Edición',sk,o[key],ch.join('; '))}
-  else{DB[sk].push({id:uid(),...o});log('Registro nuevo',sk,o[key],[o.sede&&'Sede: '+o.sede,o.operacion&&'Operación: '+o.operacion].filter(Boolean).join(' · '))}
+  else{DB[sk].push({id:nid,...o});log('Registro nuevo',sk,o[key],[o.sede&&'Sede: '+o.sede,o.operacion&&'Operación: '+o.operacion].filter(Boolean).join(' · '))}
   for(const [tag,tid] of Object.entries(take)){const t=DB[tag].find(x=>x.id===tid);if(t){DB[tag]=DB[tag].filter(x=>x.id!==tid);log('Asignado desde libres',tag,t[S[tag].key],`Se usó en ${s.one} ${o[key]}`)}}
   const rec=id?find(sk,id):DB[sk][DB[sk].length-1];
-  save();closeModal();render();toast(id?'Guardado correctamente.':COMPS.includes(sk)?`${cap(S[sk].one)} ${o[key]} ${/^Nueva/.test(S[sk].nuevo)?'registrada':'registrado'} en el inventario (libre).`:`Equipo ${o[key]} registrado en Equipos libres. Usa “Asignar” para entregarlo a un agente.`);if(again==='again')openForm(sk);}
+  save();if(!id){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.':COMPS.includes(sk)?`${cap(S[sk].one)} ${o[key]} ${/^Nueva/.test(S[sk].nuevo)?'registrada':'registrado'} en el inventario (libre).`:`Equipo ${o[key]} registrado en Equipos libres. Usa “Asignar” para entregarlo a un agente.`);if(again==='again')openForm(sk);}
 async function delRec(sk,id){const s=S[sk],r=find(sk,id);if(!await ask(`¿Eliminar el ${esc(s.one)} <b>${esc(title(sk,r))}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
   if(r.agenteId)setAgent(sk,r,null,'','Equipo eliminado del inventario');DB[sk]=DB[sk].filter(x=>x.id!==id);log('Eliminación',sk,r[s.key],r.persona?'Estaba a cargo de '+r.persona:'');save();closeModal();render();toast('Registro eliminado.')}
 
@@ -505,7 +503,7 @@ function openAdmForm(id){const x=id?DB.admin.find(a=>a.id===id):{tipo:AUI2.tipo|
   if(!id&&CUR!=='ingreso'){admRegistrar();return}
   const sel=(idd,list,v)=>`<select id="${idd}">${list.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   modal(id?`Editar equipo administrable ${x.codigo}`:'Registrar equipo administrable',`<div class="fg">
-    <div class="f req"><label>Tipo</label>${sel('adTipo',ADM_T.map(t=>t[0]),x.tipo)}</div><div class="f"><label>Código</label><input id="adCod" value="${esc(id?x.codigo:admNext(x.tipo))}" ${id?'':'readonly'} title="Se asigna solo según el tipo"></div>
+    <div class="f req"><label>Tipo</label>${sel('adTipo',ADM_T.map(t=>t[0]),x.tipo)}</div><div class="f"><label>Código</label><input id="adCod" value="${esc(id?x.codigo:admNext(x.tipo))}" readonly title="Lo pone el sistema, no se puede escribir"><small class="cod-nota">${id?'No cambia al editar':'Lo pone el sistema al guardar'}</small></div>
     <div class="f"><label>Marca</label><input id="adMarca" value="${esc(x.marca||'')}" placeholder="Ej.: Ubiquiti" list="dlAdMarca"><datalist id="dlAdMarca">${[...new Set(DB.admin.map(a=>a.marca).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
     <div class="f"><label>Modelo</label><input id="adModelo" value="${esc(x.modelo||'')}" placeholder="Ej.: USW-24"></div><div class="f"><label>Serial</label><input id="adSerial" value="${esc(x.serial||'')}"></div>
     <div class="f"><label>Dirección IP</label><input id="adIp" value="${esc(x.ip||'')}" placeholder="192.168.1.10" inputmode="decimal"></div>
@@ -513,20 +511,19 @@ function openAdmForm(id){const x=id?DB.admin.find(a=>a.id===id):{tipo:AUI2.tipo|
     <div class="f"><label>Responsable</label><input id="adResp" value="${esc(x.responsable||'')}"></div><div class="f"><label>Estado</label>${id?`<input value="${esc(x.estado)}" disabled><small style="color:var(--muted)">Se cambia con el botón Estado</small><input type="hidden" id="adEst" value="${esc(x.estado)}">`:sel('adEst',['Disponible','Activo'],x.estado)+'<small style="color:var(--muted)">Disponible: queda en Libres · Activo: ya está instalado</small>'}</div>
     <div class="f"><label>Propietario / proveedor</label>${sel('i_propiedad',DB.lists.propiedades.includes(x.propiedad||'InConexion')?DB.lists.propiedades:[...DB.lists.propiedades,x.propiedad],x.propiedad||'InConexion')}</div><div class="f"><label>Precio</label><input type="number" min="0" step="1" id="adPrecio" value="${esc(x.precio??'')}"></div><div class="f"><label>Precio de renta mensual</label><input type="number" min="0" step="1" id="i_renta" value="${esc(x.renta??'')}"></div>
     <div class="f wide"><label>Observaciones</label><textarea id="adObs" rows="2">${esc(x.obs||'')}</textarea></div></div>
-    <p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">El código se asigna solo según el tipo: ${ADM_T.map(t=>`${t[0].toLowerCase()} desde ${t[1]}`).join(', ')}.</p>`,
+    <p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">${INV_COD.textoAdm()}</p>`,
    `${id?`<div class="left"><button class="btn danger" ${A('delAdm',id)}>Eliminar</button></div>`:''}<button class="btn ghost" ${A('closeModal')}>Cancelar</button>${id?'':`<button class="btn" ${A('saveAdm','','again')}>Guardar y registrar otro</button>`}<button class="btn pri" ${A('saveAdm',id||'')}>${id?'Guardar':'Registrar equipo'}</button>`);
   $$('#mbody .f').forEach(f=>{if(!f.querySelector('[readonly],[disabled]'))f.classList.add('req')});
   rentaToggle();$('#i_propiedad').addEventListener('change',rentaToggle);
   if(!id)$('#adTipo').onchange=e=>{$('#adCod').value=admNext(e.target.value)}}
 async function saveAdm(id,again){if(!reqCheck($('#mbody')))return;const v=k=>$('#'+k).value.trim(),ip=v('adIp');
   if(!ipOk(ip)){toast('La dirección IP no es válida. Ejemplo: 192.168.1.10',true);$('#adIp').focus();return}
-  const codigo=v('adCod');if(!codigo){toast('El código es obligatorio.',true);return}
-  if(DB.admin.some(a=>a.codigo===codigo&&a.id!==id)){toast(`Ya existe un equipo con el código ${codigo}.`,true);return}
+  const nid=id||uid(),codigo=await INV_COD.codigoAdm(id,nid,v('adTipo'));if(codigo===null)return;/* SinCo: lo pone el servidor */
   const dupIp=ip&&DB.admin.find(a=>a.ip===ip&&a.id!==id);if(dupIp&&!await ask(`La IP <b>${esc(ip)}</b> ya está registrada en ${esc(dupIp.tipo)} ${esc(dupIp.codigo)}. ¿Guardar de todas formas?`,'Guardar igual'))return;
   const data={tipo:v('adTipo'),codigo,marca:v('adMarca').toUpperCase(),modelo:v('adModelo'),serial:v('adSerial'),ip,sede:v('adSede'),ubic:v('adUbic'),responsable:v('adResp'),estado:v('adEst'),obs:v('adObs'),propiedad:v('i_propiedad'),precio:esRenta(v('i_propiedad'))?'':numV(v('adPrecio')),renta:esRenta(v('i_propiedad'))?numV(v('i_renta')):''};
   if(id){const x=DB.admin.find(a=>a.id===id),ch=Object.keys(data).filter(k=>String(x[k]||'')!==String(data[k]||'')).map(k=>`${k}: “${x[k]||''}” → “${data[k]}”`);Object.assign(x,data);if(ch.length)log('Edición','',codigo,`Administrable ${data.tipo} · ${ch.join('; ')}`)}
-  else{DB.admin.push({id:uid(),fecha:nowLocal(),...data});log('Registro nuevo','administrable',codigo,`${data.tipo} ${[data.marca,data.modelo].filter(Boolean).join(' ')}${ip?' · IP '+ip:''}${data.sede?' · '+data.sede:''}`)}
-  save();toast(id?'Guardado correctamente.':`${data.tipo} ${codigo} registrado en Equipos administrables.`);closeModal();render();if(again==='again')openAdmForm()}
+  else{DB.admin.push({id:nid,fecha:nowLocal(),...data});log('Registro nuevo','administrable',codigo,`${data.tipo} ${[data.marca,data.modelo].filter(Boolean).join(' ')}${ip?' · IP '+ip:''}${data.sede?' · '+data.sede:''}`)}
+  save();const otro=INV_COD.nuevo(codigo);if(otro&&!await INV_COD.guardado())return;const cod=INV_COD.ver(DB.admin.find(a=>a.id===nid)?.codigo);toast(id?'Guardado correctamente.'+(otro?` Código nuevo: ${cod}.`:''):`${data.tipo} ${cod} registrado en Equipos administrables.`);closeModal();render();if(again==='again')openAdmForm()}
 function admEstadoEq(id,pre){const x=DB.admin.find(a=>a.id===id),opts=ADM_ST.filter(s=>s[0]!==x.estado);pre=pre&&opts.some(o=>o[0]===pre)?pre:opts[0][0];
   const desc={'Disponible':'En bodega, listo para instalar (aparece en Libres).','Activo':'Instalado y funcionando en la red.','En mantenimiento':'En revisión o reparación (aparece en En reparación y crea acta).','Fuera de servicio':'Dañado, no funciona (aparece en Malos y crea acta).','Dado de baja':'Sale de uso definitivamente (crea acta de baja).'};
   modal(`Estado · ${x.tipo} ${x.codigo}`,`<div class="note">Estado actual: <span class="pill ${(ADM_ST.find(s=>s[0]===x.estado)||ADM_ST[0])[1]}">${esc(x.estado)}</span></div><div style="margin-bottom:12px">${opts.map(([s,cls])=>`<label class="opt"><input type="radio" name="adst" value="${s}" ${s===pre?'checked':''}><span><span class="pill ${cls}">${s}</span> <small style="display:inline;margin-left:6px">${desc[s]||''}</small></span></label>`).join('')}</div>
@@ -575,8 +572,8 @@ function vSettings(){
    <div class="card"><h3>Usuario</h3><p>Nombre que queda registrado en el historial de movimientos.</p><div class="f"><input id="usr" value="${esc(DB.user)}" placeholder="Ej.: Sistemas - Juan Pérez"></div></div>
    <div class="card"><h3>Copia de seguridad</h3><p>Los datos se guardan en SinCo (${(size/1024).toFixed(0)} KB), para todas las personas de Sistemas. Descarga una copia cuando quieras y restáurala si la necesitas.</p><div class="btns"><button class="btn pri" ${A('backupJSON')}>Descargar copia (.json)</button><button class="btn" ${A('pickFile','fileJson')}>Restaurar copia</button></div><p style="margin-top:12px">Última copia: <b style="color:#fff">${DB.lastBackup?esc(fmtDT(DB.lastBackup)):'nunca'}</b></p></div>
    <div class="card"><h3>Excel</h3><p>Exporta todo el inventario con la estructura de la plantilla, o importa un archivo con las mismas hojas.</p><div class="btns"><button class="btn pri" ${A('exportAll')}>${ic('xls')} Exportar inventario</button></div>
-     <div class="f" style="margin-top:14px"><label>Al importar</label><select id="impMode"><option value="merge">Combinar: actualizar por código y agregar nuevos</option><option value="replace">Reemplazar todo el inventario</option></select></div>
-     <div class="btns" style="margin-top:10px"><button class="btn" ${A('pickFile','fileXlsx')}>Importar Excel</button></div></div>
+     <div class="f" style="margin-top:14px"><label>Al importar</label><select id="impMode"><option value="agregar">Agregar: cada fila es un activo nuevo</option><option value="merge">Combinar: actualizar por código y agregar nuevos</option><option value="replace">Reemplazar todo el inventario</option></select></div>
+     <div class="btns" style="margin-top:10px"><button class="btn" ${A('invPlantilla')}>Descargar plantilla</button><button class="btn pri" ${A('pickFile','fileXlsx')}>Importar Excel</button></div></div>
    ${L('sedes','Sedes','Una por línea. Se usan en los desplegables de sede.')}
    ${L('operaciones','Departamentos / operaciones','Una por línea.')}
    ${L('estados','Estados','Una por línea. “Asignado” y “Libre” se usan en el panel.')}
@@ -591,15 +588,13 @@ async function backupJSON(){DB.lastBackup=nowLocal();save();const files={};for(c
 $('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!(Array.isArray(d.mesa)||Array.isArray(d.torre)))throw new Error('El archivo no es una copia de este inventario.');SINCO_INV.revisarCopia(d);/* SinCo */
   if(!await ask(`Se reemplazarán los datos actuales por la copia <b>${esc(f.name)}</b> (${(d.torre||d.mesa||[]).length} torres, ${(d.portatil||[]).length} portátiles). ¿Continuar?`,'Restaurar',true))return;
   if(!await ask(SINCO_INV.CONFIRMAR.copia,'Sí, restaurar',true))return;/* SinCo */
-  const files=d._files||{};delete d._files;DB=Object.assign(blankDB(),d);migrateV2();syncAgents();applyCustom();for(const [id,data] of Object.entries(files)){try{await IDB.put(id,await dataToBlob(data))}catch(e){}}log('Restauración de copia','','',f.name);save();render();toast('Copia restaurada.')}catch(err){toast('No se pudo restaurar: '+err.message,true)}};
+  const files=d._files||{};delete d._files;DB=Object.assign(blankDB(),d);migrateV2();syncAgents();applyCustom();INV_COD.marcar();for(const [id,data] of Object.entries(files)){try{await IDB.put(id,await dataToBlob(data))}catch(e){}}log('Restauración de copia','','',f.name);save();if(!await INV_COD.guardado())return;render();toast('Copia restaurada.')}catch(err){toast('No se pudo restaurar: '+err.message,true)}};
 $('#fileXlsx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const sheets={};wb.SheetNames.forEach(n=>sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:true}));
-    const mode=$('#impMode')?.value||'merge';
+    const mode=$('#impMode')?.value||'agregar';
     if(mode==='replace'&&!await ask('Se reemplazará todo el inventario actual por el contenido del Excel. ¿Continuar?','Reemplazar',true))return;
     if(mode==='replace'&&!await ask(SINCO_INV.CONFIRMAR.excel,'Sí, reemplazar todo',true))return;/* SinCo */
-    const res=importSheets(sheets,mode),tot=Object.values(res.sum).reduce((a,b)=>a+b,0);
-    log('Importación de Excel','','',`${f.name} · ${mode==='replace'?'reemplazo':'combinación'} · ${tot} registros`);save();render();
-    modal('Importación completada',`<p>Se procesaron <b>${tot}</b> registros de <b>${esc(f.name)}</b>:</p><ul>${Object.entries(res.sum).map(([k,v])=>`<li>${esc(S[k]?S[k].label:k==='administrables'?'Equipos administrables':'Agentes')}: ${v}</li>`).join('')||'<li>Ninguno</li>'}</ul>${res.skipped?`<div class="note w">Se omitieron ${res.skipped} filas sin datos suficientes (solo código o vacías).</div>`:''}${res.ignored.length?`<div class="note">Hojas no reconocidas: ${esc(res.ignored.join(', '))}</div>`:''}`,`<button class="btn pri" ${A('closeModal')}>Entendido</button>`,true);
+    await INV_COD.cargar(f.name,sheets,mode);/* SinCo: vista previa, códigos por rango y reversible */
   }catch(err){toast('No se pudo leer el Excel: '+err.message,true)}};
 async function resetSeed(){if(!await ask('Se reemplazarán todos los datos actuales por los de la plantilla original. ¿Continuar?','Restaurar',true))return;if(!await ask(SINCO_INV.CONFIRMAR.plantilla,'Sí, restaurar',true))return;/* SinCo */const u=DB.user,lb=DB.lastBackup,tp=DB.tipos,ex=DB.extra,ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});Object.keys(ls).forEach(k=>{if(k.startsWith('opt_'))DB.lists[k]=ls[k]});tp.forEach(t=>DB[t.key]=[]);applyCustom();save();render();toast('Datos de la plantilla restaurados.')}
 async function wipe(){if(!await ask('Se borrará <b>todo</b> el inventario y el historial. Descarga una copia antes si la necesitas. ¿Continuar?','Borrar todo',true))return;const u=DB.user,Ls=DB.lists,tp=DB.tipos,ex=DB.extra;DB=blankDB();Object.assign(DB,{user:u,lists:Ls,tipos:tp,extra:ex});tp.forEach(t=>DB[t.key]=[]);applyCustom();log('Inventario borrado','','','');save();render();toast('Inventario vacío.')}
@@ -634,7 +629,7 @@ const agByName=n=>n?DB.agentes.find(a=>norm(a.nombre)===norm(n)):null;
 const cleanCed=c=>String(c||'').replace(/[.\s,]/g,'').trim();
 const agLabel=a=>`${a.nombre||'(sin nombre)'} · CC ${a.cedula||'sin cédula'}`;
 function equiposDe(aid){return allEq().filter(x=>x.r.agenteId===aid)}
-function openAsig(sk,rec,a,fecha,obs){DB.asig.unshift({id:uid(),sk,equipoId:rec.id,codigo:rec.codigo,equipo:[rec.marcat||rec.marcap,rec.modelot||rec.modelop].filter(Boolean).join(' '),agenteId:a.id,nombre:a.nombre,cedula:a.cedula,desde:fecha||nowLocal(),hasta:'',obs:obs||'',obsDev:''})}
+function openAsig(sk,rec,a,fecha,obs){DB.asig.unshift({id:uid(),sk,equipoId:rec.id,codigo:rec[S[sk].key]||rec.codigo,equipo:[rec.marcat||rec.marcap,rec.modelot||rec.modelop].filter(Boolean).join(' '),agenteId:a.id,nombre:a.nombre,cedula:a.cedula,desde:fecha||nowLocal(),hasta:'',obs:obs||'',obsDev:''})}
 function closeAsig(rec,obs){DB.asig.filter(x=>x.equipoId===rec.id&&!x.hasta).forEach(x=>{x.hasta=nowLocal();x.obsDev=obs||''})}
 /* asigna (o quita con a=null) un agente a un equipo y deja historial */
 function setAgent(sk,rec,a,fecha,obs){const prev=rec.agenteId?findAg(rec.agenteId):null;
@@ -855,7 +850,7 @@ const MODE_T={asignados:['Asignados','Elementos entregados a un agente (torres, 
   malos:['Malos','Equipos y elementos dañados que no se pueden entregar. Puedes enviarlos a reparación o darlos de baja con el botón Estado.']};
 const cval=(x,k)=>{if(x.sk==='admin'){const r=x.r;return k==='tipo'?r.tipo:k==='equipo'?[r.marca,r.modelo].filter(Boolean).join(' ')+(r.ip?' · IP '+r.ip:''):k==='nom'?(r.ubic||''):k==='motivo'?r.obs:k==='tecnico'?r.tecnico:k==='serial'?r.serial:k==='operacion'?'':r[k]}
   if(!isEq(x.sk)){const it=itemComp(x.sk,x.r);if(k==='codigo')return it.codigo;if(k==='equipo')return it.desc;if(k==='serial')return it.serial;if(k==='tipo')return cap(S[x.sk].one);if(k==='nom')return '';if(k==='fechaestado')return x.r.fechaestado||'';return x.r[k]}
-  return k==='serial'?(x.r.serialt||x.r.serialp||x.r.serial):k==='tipo'?(tipoL(x.sk)):k==='equipo'?eqName(x.r):x.r[k]};
+  return k==='codigo'?x.r[S[x.sk].key]:k==='serial'?['serialt','serialp','serialm','serialtcd','serialmouse','serialdiadema','serial'].map(z=>x.r[z]).find(realV):k==='tipo'?(tipoL(x.sk)):k==='equipo'?eqName(x.r):x.r[k]};
 function comboRows(mode){const u=CUI[mode],q=norm(u.q);const rows=comboAll(mode).filter(({sk,r})=>{
   if(u.tipo&&u.tipo!==sk)return false;
   if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
@@ -881,7 +876,7 @@ function drawCombo(mode){const u=CUI[mode],rows=comboRows(mode),cols=COMBO_COLS[
     const v=cval(x,k);return `<td class="${k==='codigo'?'code':''}" title="${esc(v??'')}">${k==='fechaasig'||k==='fechaestado'?esc(fmtDT(v)):k==='persona'&&!realV(v)&&!x.r.agenteId?'<span class="pend">AGENTE PENDIENTE</span>':k==='persona'&&!v&&x.r.agenteId?'<span class="pend">FALTA NOMBRE</span>':k==='identificacion'&&!v?'<span class="pend">FALTA CÉDULA</span>':cell(x.sk,k,v,x.r)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
   $$('#cw th').forEach(th=>th.onclick=()=>{const k=th.dataset.cs;if(k==='_asig')return;if(u.sort===k)u.dir*=-1;else{u.sort=k;u.dir=1}drawCombo(mode)});
   $$('#cw tbody tr').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-act]'))return;if(tr.dataset.sk==='admin')openAdmForm(tr.dataset.id);else openDetail(tr.dataset.sk,tr.dataset.id)})}
-function exportCombo(mode){const cols=COMBO_COLS[mode].filter(c=>c[0]!=='_asig');const data=comboRows(mode).map(x=>{const o={};cols.forEach(([k,l])=>{const v=cval(x,k);o[l]=k==='fechaasig'||k==='fechaestado'?fmtDT(v):v??''});o['Serial']=x.r.serialt||x.r.serialp||'';return o});
+function exportCombo(mode){const cols=COMBO_COLS[mode].filter(c=>c[0]!=='_asig');const data=comboRows(mode).map(x=>{const o={};cols.forEach(([k,l])=>{const v=cval(x,k);o[l]=k==='fechaasig'||k==='fechaestado'?fmtDT(v):v??''});o['Serial']=cval(x,'serial')||'';return o});
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),MODE_T[mode][0]);writeWB(wb,`${MODE_T[mode][0].replace(/\s+/g,'_')}_${today()}.xlsx`)}
 function printCombo(mode){const cols=COMBO_COLS[mode].filter(c=>c[0]!=='_asig'),rows=comboRows(mode);
   $('#print').innerHTML=`<div class="ph"><div><h1>${MODE_T[mode][0]}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${rows.length} equipos<br>${esc(fmtDT(nowLocal()))}</div></div>
@@ -1137,7 +1132,7 @@ function drawTipoEditor(){const {sk,isNew,base,t}=TED,hasRecs=sk&&DB[sk]&&DB[sk]
    :`<div class="fg"><div class="f req"><label>Nombre en plural</label><input id="te_label" value="${esc(t.label)}" placeholder="Ej.: Celulares, Impresoras, Tablets"></div>
      <div class="f req"><label>Nombre en singular</label><input id="te_one" value="${esc(t.one)}" placeholder="Ej.: celular, impresora"></div>
      <div class="f wide"><label>Ícono</label><div class="icpick">${ICONS.map(([k,l])=>`<button type="button" class="icb ${t.icon===k?'on':''}" data-ic="${k}" title="${l}">${ic(k)}<span>${l}</span></button>`).join('')}</div></div>
-     <div class="f wide"><label>Descripción (se ve en la tarjeta)</label><input id="te_desc" value="${esc(t.desc)}" placeholder="Ej.: Celulares corporativos para supervisores"></div></div>
+     <div class="f wide"><label>Descripción (se ve en la tarjeta)</label><input id="te_desc" value="${esc(t.desc)}" placeholder="Ej.: Celulares corporativos para supervisores"></div>${INV_COD.selRango(t,hasRecs)}</div>
      <label class="opt" style="margin-top:12px${hasRecs?';opacity:.6':''}"><input type="checkbox" id="te_asig" ${t.asig?'checked':''} ${hasRecs?'disabled':''}><span>Se asigna a agentes<small>Sí: funciona como un portátil (entra a Equipos libres, se asigna a un agente, tiene estado). No: funciona como una diadema o un monitor (inventario de componentes libres).${hasRecs?' No se puede cambiar porque ya hay registros.':''}</small></span></label>`;
   // campos existentes (de la plantilla o fijos del tipo)
   const of=isNew?[]:origFields(sk).filter(f=>!f.hide&&!['persona','identificacion','fechaasig'].includes(f.k));
@@ -1158,7 +1153,7 @@ function drawTipoEditor(){const {sk,isNew,base,t}=TED,hasRecs=sk&&DB[sk]&&DB[sk]
       <div id="feList">${rows||'<p style="color:var(--muted);margin:6px 0">Aún no hay campos adicionales.</p>'}</div>
       <button class="btn sm" id="feAdd" style="margin-top:10px">${ic('plus')} Agregar campo</button></fieldset>`,
    `<div class="left">${!isNew&&!base?`<button class="btn danger" ${A('delTipo',sk)}>Eliminar tipo</button>`:''}</div><button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${A('saveTipo')}>Guardar formulario</button>`);
-  const sync=()=>{if(!base){['label','one','desc'].forEach(k=>{const el=$('#te_'+k);if(el)t[k]=el.value.trim()});const a=$('#te_asig');if(a)t.asig=a.checked}
+  const sync=()=>{if(!base){['label','one','desc'].forEach(k=>{const el=$('#te_'+k);if(el)t[k]=el.value.trim()});const a=$('#te_asig');if(a)t.asig=a.checked;const g=$('#te_rango');if(g)t.rango=g.value}
     $$('[data-fe]').forEach(el=>{const f=t.fields[+el.dataset.i],w=el.dataset.fe;if(w==='l')f.l=el.value;else if(w==='t')f.t=el.value;else if(w==='o')TED.opts[f.k]=el.value;else if(w==='r')f.req=el.checked});
     $$('[data-bl]').forEach(el=>{const k=el.dataset.bl,o=of.find(f=>f.k===k);const m=TED.mods[k]=TED.mods[k]||{};const v=el.value.trim();if(v&&v!==o.l)m.l=v;else delete m.l});
     $$('[data-br]').forEach(el=>{const k=el.dataset.br,o=of.find(f=>f.k===k);const m=TED.mods[k]=TED.mods[k]||{};if(!!el.checked!==!!o.req)m.req=el.checked;else delete m.req})};
@@ -1180,6 +1175,7 @@ function saveTipo(){const {sk,isNew,base,t}=TED;TED.sync();
   const rep=keep.find(f=>fixedNames().some(x=>norm(x.l)===norm(f.l)));if(rep){toast(`El campo “${rep.l}” ya existe en el formulario. Cámbiale el nombre o quítalo.`,true);return}
   if(keep.some(f=>f.t==='sel'&&!String(TED.opts[f.k]||'').split(',').map(x=>x.trim()).filter(Boolean).length)){toast('Escribe las opciones de las listas desplegables, separadas por coma.',true);return}
   if(!base&&(!t.label||!t.one)){toast('Escribe el nombre en plural y en singular.',true);return}
+  if(!base&&!INV_COD.rangoDe(t)){toast('Elige el rango de códigos de este tipo.',true);return}/* SinCo */
   if(!base){const clash=Object.keys(S).find(k=>k!==sk&&(norm(S[k].label)===norm(t.label)||norm(S[k].short||'')===norm(t.label)));if(clash){toast(`Ya existe un tipo llamado “${S[clash].label}”.`,true);return}}
   // eliminar información de los campos borrados
   const borrados=[];for(const k of Object.keys(TED.drop)){const f=[...origFields(sk),...t.fields].find(x=>x.k===k);const n=dataCount(sk,k);if(sk&&DB[sk])DB[sk].forEach(r=>delete r[k]);

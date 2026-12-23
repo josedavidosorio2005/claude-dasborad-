@@ -77,7 +77,7 @@ test('lo generado: sin datos con forma de persona (cédulas, celulares, correos)
 
 test('la página: sin código en línea y con las librerías de SinCo, no las viejas de Edwin', () => {
   assert.doesNotMatch(pagina, /<script>/);
-  assert.deepEqual(pagina.match(/<script src="[^"]+"/g).map((s) => s.slice(13, -1)), ['../js/acciones.js', '../js/vendor/xlsx-0.20.3.full.min.js', '../js/vendor/jspdf-4.2.1.umd.min.js', 'inventario-api.js']);
+  assert.deepEqual(pagina.match(/<script src="[^"]+"/g).map((s) => s.slice(13, -1)), ['../js/acciones.js', '../js/vendor/xlsx-0.20.3.full.min.js', '../js/vendor/jspdf-4.2.1.umd.min.js', 'inventario-rangos.js', 'inventario-api.js']);
   for (const t of [app, vinculo, pagina]) assert.doesNotMatch(t, /make_xlsx_lib|jsPDF - PDF Document|enMarco/);
   const jspdf = fs.readFileSync(path.join(PUB, 'js', 'vendor', 'jspdf-4.2.1.umd.min.js'));
   const huella = crypto.createHash('sha384').update(jspdf).digest('hex');
@@ -101,7 +101,7 @@ test('Edwin, 07/12/2026: una confirmación más antes de «Restaurar» y «Reemp
   // Cada una va justo después de la suya y antes de cambiar datos.
   assert.match(app, /¿Continuar\?`,'Restaurar',true\)\)return;\s*if\(!await ask\(SINCO_INV\.CONFIRMAR\.copia,[^)]*\)\)return;[^\n]*\n\s*const files=/);
   assert.match(app, /'Restaurar',true\)\)return;if\(!await ask\(SINCO_INV\.CONFIRMAR\.plantilla,[^)]*\)\)return;\/\* SinCo \*\/const u=DB\.user/);
-  assert.match(app, /'Reemplazar',true\)\)return;\s*if\(mode==='replace'&&!await ask\(SINCO_INV\.CONFIRMAR\.excel,[^)]*\)\)return;[^\n]*\n\s*const res=importSheets/);
+  assert.match(app, /'Reemplazar',true\)\)return;\s*if\(mode==='replace'&&!await ask\(SINCO_INV\.CONFIRMAR\.excel,[^)]*\)\)return;[^\n]*\n\s*await INV_COD\.cargar\(/);
   assert.equal((app.match(/SINCO_INV\.CONFIRMAR/g) || []).length, 3, '«Combinar» y «Borrar todo» siguen como en su HTML');
   for (const t of Object.values(api.CONFIRMAR)) assert.match(t, /todas<\/b> las personas de Sistemas/);
   assert.match(app, /<h3>Zona de cuidado<\/h3>/);
