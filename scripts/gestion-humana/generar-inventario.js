@@ -247,6 +247,9 @@ function cell(sk,k,v,r){`],
   ['DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort(', 'DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort('],
   // «¿Eliminar el torre…?», «¿Eliminar el diadema…?»: con su artículo.
   ['¿Eliminar el ${esc(s.one)} <b>', "¿Eliminar ${fem(sk)?'la':'el'} ${esc(s.one)} <b>"],
+  // «Borrar todo» y «Restaurar datos de la plantilla» conservan los tipos y los campos agregados, pero perdían los nombres, los obligatorios y los campos quitados en «Editar formulario» (y la fecha de la última copia).
+  ['ex=DB.extra;DB=blankDB();Object.assign(DB,{user:u,lists:Ls,tipos:tp,extra:ex});', 'ex=DB.extra,bm=DB.baseMods,lb=DB.lastBackup;DB=blankDB();Object.assign(DB,{user:u,lastBackup:lb,lists:Ls,tipos:tp,extra:ex,baseMods:bm});'],
+  ['ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});', 'ls=DB.lists,bm=DB.baseMods;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex,baseMods:bm});'],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

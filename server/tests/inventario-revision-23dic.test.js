@@ -307,6 +307,17 @@ test('«¿Eliminar la torre…?» y «Torre … recibida»: cada tipo con su art
   }
 });
 
+test('«Borrar todo» y «Restaurar datos de la plantilla» no deshacen lo que se cambió en «Editar formulario»', async () => {
+  for (const que of ['wipe', 'resetSeed']) {
+    const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Libre' }], tipos: [{ key: 'tcelu1', label: 'Celulares', one: 'celular', desc: '', icon: 'celular', asig: true, fields: [], rango: 'telefonia' }], extra: { torre: [{ k: 'x1', l: 'Garantía', t: 'text' }] },
+      baseMods: { torre: { marcat: { l: 'Marca de la CPU' }, velocidad: { removed: true } }, tcelu1: { serial: { l: 'IMEI' } } }, lastBackup: '2026-12-01T08:00' });
+    a.run('ask=async()=>true'); await a.run(`ACT.${que}()`);
+    assert.deepEqual([a.guardado().torre.length, a.guardado().tipos.length], [0, 1], que);
+    assert.deepEqual(['marcat', 'velocidad', 'x1'].map((k) => a.run(`(S.torre.F['${k}']||{}).l||''`)), ['Marca de la CPU', '', 'Garantía'], `${que}: el formulario de torres queda como estaba`);
+    assert.equal(a.run('S.tcelu1.F.serial.l'), 'IMEI', `${que}: y el de un tipo propio`); assert.equal(a.guardado().lastBackup, '2026-12-01T08:00', `${que}: y la fecha de la última copia`);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
