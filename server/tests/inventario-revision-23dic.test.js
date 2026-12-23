@@ -205,6 +205,19 @@ test('el Excel de una lista sin filas trae los títulos, los mismos y en el mism
   }
 });
 
+// ── Agentes ──
+test('Agentes: la cédula se encuentra con puntos o sin ellos, y se ve todo lo que tiene cada persona', () => {
+  const p = (id, nombre, numId) => ({ id, nombre, numId, estado: 'Activo', centro: 'Infondo' });
+  const mon = (id) => ({ id, codigom: 'M' + id, estado: 'Asignado', agenteId: 'gh-e1', persona: 'Ana Inventada', identificacion: '900000123' });
+  const a = abrir({ agentes: [{ id: 'gh-e1', ghId: 'e1', nombre: 'Ana Inventada', cedula: '900000123', estado: 'Activo' }], monitor: [mon('1'), mon('2')], torre: [{ ...mon('3'), codigo: 'T3' }] }, [p('e1', 'Ana Inventada', '900.000.123'), p('e2', 'Beto Inventado', '900000456'), p('e3', 'Caro 77 Inventada', 'PPT-901')]);
+  a.run("go('agentes')");
+  const busca = (q) => { a.escribir('#ag2q', q); return a.filas('#ag2w').map((f) => f[1]); };
+  for (const q of ['900000123', '900.000.123', '900.000.12', '000123', 'ana inv']) assert.deepEqual(busca(q), ['Ana Inventada'], q);
+  for (const q of ['900000456', '900.000.456']) assert.deepEqual(busca(q), ['Beto Inventado'], q);
+  assert.deepEqual([busca('77'), busca('ppt-901'), busca('900').length, busca('900.000.999').length], [['Caro 77 Inventada'], ['Caro 77 Inventada'], 2, 0]);
+  busca(''); assert.equal(a.filas('#ag2w')[0][4], 'T3M1M2', 'la torre y los dos monitores');
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

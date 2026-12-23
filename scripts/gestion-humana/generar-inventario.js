@@ -230,6 +230,10 @@ function cell(sk,k,v,r){`],
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
   ["const AG2={q:'',op:''};", "const AG2=window.AG2={q:'',op:''};"],
+  // Agentes: la cédula se encuentra con puntos o sin ellos, y a quien tiene dos elementos del mismo tipo se le ven los dos (se veía uno).
+  ["(!q||norm(e.nombre+' '+e.numId).includes(q)))", "(!q||norm(e.nombre+' '+e.numId).includes(q)||(/^[\\d.\\s]+$/.test(q)&&ced_(e.numId).includes(ced_(q)))))"],
+  ["const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`", "const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`"],
+  ["${esc(title(it.sk,it.r))}<\\/span>`:''}).join('');", "${esc(title(it.sk,it.r))}<\\/span>`).join('')).join('');"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 

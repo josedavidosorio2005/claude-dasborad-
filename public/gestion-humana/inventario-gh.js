@@ -238,12 +238,12 @@ window.vAgentes=function(){syncGH();const L=GH.activos(),ops=[...new Set(L.map(e
    `<div class="filters"><label class="fl grow"><span>Buscar<\/span><input type="search" id="ag2q" placeholder="Cédula o nombre…" value="${esc(AG2.q)}"><\/label><label class="fl"><span>Operación<\/span><select id="ag2op"><option value="">Todas<\/option>${ops.map(o=>`<option ${o===AG2.op?'selected':''}>${esc(o)}<\/option>`).join('')}<\/select><\/label><\/div><div class="countline" id="ag2c"><\/div>`)+
    `<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="ag2w" style="border:0"><\/div><\/div>`;
   $('#ag2q').oninput=e=>{AG2.q=e.target.value;drawAg2()};$('#ag2op').onchange=e=>{AG2.op=e.target.value;drawAg2()};drawAg2()};
-function drawAg2(){const q=norm(AG2.q),L=GH.activos().filter(e=>(!AG2.op||e.centro===AG2.op)&&(!q||norm(e.nombre+' '+e.numId).includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+function drawAg2(){const q=norm(AG2.q),L=GH.activos().filter(e=>(!AG2.op||e.centro===AG2.op)&&(!q||norm(e.nombre+' '+e.numId).includes(q)||(/^[\d.\s]+$/.test(q)&&ced_(e.numId).includes(ced_(q))))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   $('#ag2c').textContent=`${L.length} agente(s) activos en Gestión Humana`;
   const C=cats();
   $('#ag2w').innerHTML=L.length?`<table class="t"><thead><tr><th>Cédula<\/th><th>Nombre<\/th><th>Operación<\/th><th>Sede<\/th><th>Elementos entregados<\/th><th>Hoy<\/th><th class="act">Acciones<\/th><\/tr><\/thead><tbody>${L.map(e=>{
     const a=DB.agentes.find(x=>x.ghId===e.id),eq=a?equiposDe(a.id):[],st=GH.estadoHoy(e);
-    const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`<span class="echip on" title="${esc(l)}: ${esc(title(it.sk,it.r))}">${ic(it.sk)}${esc(title(it.sk,it.r))}<\/span>`:''}).join('');
+    const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`<span class="echip on" title="${esc(l)}: ${esc(title(it.sk,it.r))}">${ic(it.sk)}${esc(title(it.sk,it.r))}<\/span>`).join('')).join('');
     return `<tr data-aid="${a?a.id:''}"><td class="code">${esc(e.numId)}<\/td><td><b>${esc(e.nombre)}<\/b><div style="font-size:12px;color:var(--muted)">${esc(e.cargo||'')}<\/div><\/td><td>${esc(e.centro||'')}<\/td><td>${esc(e.sede||'')}<\/td>
       <td>${chips||'<span style="color:var(--muted);font-size:12.5px">Sin elementos<\/span>'}<\/td><td>${st?`<span class="ghst ${st.c}">${st.ic} ${esc(st.t==='vac'?'Vacaciones':'Ausente')}<\/span>`:'<span class="ghst ok">Disponible<\/span>'}<\/td>
       <td class="act"><button class="btn sm pri" ${A('openAgente',a?a.id:'')}>Abrir<\/button><\/td><\/tr>`}).join('')}<\/tbody><\/table>`:'<div class="empty">No hay personas activas en Gestión Humana. Regístrelas allá y aparecerán aquí.<\/div>';
