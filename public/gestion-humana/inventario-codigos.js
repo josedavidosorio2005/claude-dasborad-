@@ -129,8 +129,7 @@
     nuevo[S[a].key] = cod;
     if (otro && viejo && nuevo.nom) nuevo.nom = String(nuevo.nom).split(viejo).join(cod);
     DB[sk] = DB[sk].filter((x) => x.id !== id); DB[a].push(nuevo);
-    DB.asig.forEach((h) => { if (h.equipoId === id) h.sk = a; });
-    DB.actas.forEach((x) => { if (x.eqId === id) x.sk = a; });
+    DB.asig.forEach((h) => { if (h.equipoId === id) h.sk = a; }); // las actas no cambian: conservan el código que tenía ese día
     log('Cambio de tipo', a, cod, `Antes: ${S[sk].one} con el código ${viejo || '(sin código)'}${sin.length ? ' · Datos del tipo anterior: ' + sin.join('; ') : ''}`);
     save();
     if (!await INV_COD.guardado()) return;
