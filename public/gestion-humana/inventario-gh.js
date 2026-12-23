@@ -232,7 +232,7 @@ function syncGH(){let ch=false;GH.todos().forEach(e=>{const c=ced_(e.numId);if(!
   equiposDe(a.id).forEach(({r})=>{if(r.persona!==a.nombre||r.identificacion!==a.cedula||(e.centro&&r.operacion!==e.centro)){r.persona=a.nombre;r.identificacion=a.cedula;if(e.centro)r.operacion=e.centro;ch=true}})});if(ch)save()}
 window.syncGH=syncGH;syncGH();
 // --- vista Agentes
-const AG2={q:'',op:''};
+const AG2=window.AG2={q:'',op:''};
 window.vAgentes=function(){syncGH();const L=GH.activos(),ops=[...new Set(L.map(e=>e.centro).filter(Boolean))].sort();
   $('#view').innerHTML=header('Agentes','Personas activas registradas en Gestión Humana. Abra un agente para entregarle equipos (un acta con todo lo entregado) o para cambiar o recibir un elemento.','',
    `<div class="filters"><label class="fl grow"><span>Buscar<\/span><input type="search" id="ag2q" placeholder="Cédula o nombre…" value="${esc(AG2.q)}"><\/label><label class="fl"><span>Operación<\/span><select id="ag2op"><option value="">Todas<\/option>${ops.map(o=>`<option ${o===AG2.op?'selected':''}>${esc(o)}<\/option>`).join('')}<\/select><\/label><\/div><div class="countline" id="ag2c"><\/div>`)+

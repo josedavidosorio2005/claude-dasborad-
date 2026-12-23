@@ -273,7 +273,9 @@ const title=(sk,r)=>r[S[sk].key]||'(sin código)';
 const MENU=[['sec','Menú'],['panel','Panel general'],['sec','Ciclo de elementos'],['ingreso','Registrar ingreso','1'],['libres','Libres','2'],['asignados','Asignados','3'],['reparacion','En reparación','4'],['malos','Malos','5'],['sec','Gestión'],['agentes','Agentes'],['actas','Actas'],['admin','Equipos administrables'],['historial','Historial'],['ajustes','Ajustes y datos']];
 const VALID=['panel','ingreso','actas','inventario','asignados','libres','reparacion','malos',...KINDS,'agentes','admin','historial','ajustes'];
 let CUR=(()=>{try{const h=(location.hash||'').slice(1);return VALID.includes(h)?h:'panel'}catch(e){return 'panel'}})();
-function go(r){if(!VALID.includes(r))r='panel';if(!inInv(CUR)&&inInv(r))PREV=CUR;toggleMenu(false);CUR=r;try{history.replaceState(null,'','#'+r)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+/* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
+function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
+function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes(r))r='panel';if(!inInv(CUR)&&inInv(r))PREV=CUR;toggleMenu(false);CUR=r;try{history.replaceState(null,'','#'+r)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
 function drawNav(){
   let sec='';const MENU2=[];MENU.forEach(x=>{MENU2.push(x);if(x[0]==='portatil')EQK.filter(k=>S[k].custom).forEach(k=>MENU2.push([k,S[k].label]));if(x[0]==='inv-mouse')INV.filter(k=>S[k].custom).forEach(k=>MENU2.push(['inv-'+k,S[k].label]))});
   $('#menu').innerHTML=MENU2.map(([k,l,step])=>{if(k==='sec'){sec=l;return `<button class="sec" ${A('toggleSec',l)}>${esc(l)}<span>${NAVC[l]?'▸':'▾'}</span></button>`}
@@ -503,7 +505,7 @@ function drawAdm(){const rows=admRows();$('#admcount').textContent=`${rows.lengt
      <td class="act"><span style="display:inline-flex;gap:6px">${admActs(x)}<button class="btn sm" ${A('admEstadoEq',x.id)}>Estado</button><button class="btn sm ghost" ${A('openAdmForm',x.id)}>Editar</button><button class="btn sm danger" ${A('delAdm',x.id)}>✕</button></span></td></tr>`}).join('')}</tbody></table>`
    :`<div class="empty">${DB.admin.length?'Ningún equipo coincide con los filtros.':'Aún no hay equipos administrables. Regístralos con “Registrar equipo administrable”.'}</div>`;
   $$('#admw tbody tr').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-act]'))return;openAdmForm(tr.dataset.id)})}
-const admGo=()=>CUR==='admin'?vAdmin():go('admin');const admTipo=t=>{AUI2.tipo=t||'';admGo()},admSede=s=>{AUI2.sede=s;admGo()},admEstado=s=>{AUI2.estado=s||'';admGo()};
+const admGo=()=>CUR==='admin'?vAdmin():go('admin');const admPon=(k,v)=>{if(CUR!=='admin')sinFiltros('admin');AUI2[k]=v||'';admGo()},admTipo=t=>admPon('tipo',t),admSede=s=>admPon('sede',s),admEstado=s=>admPon('estado',s);
 function admRegistrar(){go('ingreso');openAdmForm()}
 function openAdmForm(id){const x=id?DB.admin.find(a=>a.id===id):{tipo:AUI2.tipo||'Servidor',estado:'Disponible',sede:DB.lists.sedes[0]||''};
   if(!id&&CUR!=='ingreso'){admRegistrar();return}
@@ -998,7 +1000,7 @@ function linechart(cats,series){const W=1200,H=250,L=44,Rr=40,T=18,B=34,pw=W-L-R
       s.vals.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5.5" fill="#102530" stroke="${s.color}" stroke-width="3" data-tip="${esc(cats[i])} · ${esc(s.name)}: ${v}"/>`).join('')});
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`}
 const legendOf=series=>`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
-function goC(mode,tipo){CUI[mode].tipo=tipo||'';go(mode)}
+function goC(mode,tipo){sinFiltros(mode);CUI[mode].tipo=tipo||'';go(mode)}
 /* tooltip */
 (()=>{const t=document.createElement('div');t.id='tip';document.body.appendChild(t);
   document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(!el){t.style.opacity=0;return}
@@ -1023,7 +1025,7 @@ function vPanel(){
   const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
     ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
   const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
-  const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';
+  const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');
   // 1. estado
   const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
   // 2. rendimiento (solo equipos con RAM)
@@ -1065,7 +1067,7 @@ function vPanel(){
     `<button class="btn" ${A('exportAll')}>${ic('xls')} Excel</button><button class="btn" ${A('go','ingreso')}>${ic('ingreso')} Registrar ingreso</button>`,
     `<div class="pfilter"><span class="pfl">Ver gráficas de:</span><div class="pills">${panelTypes().map(([kk,l])=>`<button class="pillbtn ${t===kk?'on':''}" ${A('setPT',kk)}>${t===kk?'✓ ':''}${esc(l)}</button>`).join('')}</div></div>`)}
   ${!DB.lastBackup?`<div class="banner"><span>Los datos se guardan en SinCo, para todas las personas de Sistemas. Si quieres una copia, descárgala aquí.</span><button class="btn sm" ${A('backupJSON')}>Descargar copia</button></div>`:''}
-  <div class="grid kpis">${k.map(x=>`<div class="card kpi" ${A('go',x[0])}><div class="l">${ic(x[0])}${x[1]}</div><div class="v">${x[2]}</div><div class="d">${x[3]}</div></div>`).join('')}</div>
+  <div class="grid kpis">${k.map(x=>`<div class="card kpi" ${A('go','*'+x[0])}><div class="l">${ic(x[0])}${x[1]}</div><div class="v">${x[2]}</div><div class="d">${x[3]}</div></div>`).join('')}</div>
   <div class="grid two">
     ${card(`¿En qué estado están ${t==='admin'?'los equipos administrables':t?(fem(t)?'las ':'los ')+esc(tl.toLowerCase()):'los equipos y elementos'}?`,t==='admin'?'Servidores, switches, DVR/NVR, routers, access points y UPS: activos, disponibles, en mantenimiento, fuera de servicio o dados de baja.':`${esc(tl)}: cuántos están en uso, libres, en reparación, malos o dados de baja.${t&&!isEq(t)?' Las instaladas en un equipo toman el estado de ese equipo.':''}${!t?' Los administrables activos cuentan como en uso.':''}`,donut(est,elemW),`<span class="sum">${pct(est[0].value,tot)}% en uso · ${est[1].value} libres para entregar</span><button class="btn" ${A('goC','libres',t)}>Ver libres</button>`)}
     ${RP.length?card('Rendimiento según la memoria RAM','Torres y portátiles. Bajo: menos de 8 GB · Medio: 8 a 15 GB · Alto: 16 GB o más.',donut(rend,'equipos'),`<span class="sum">${rend[0].value?`${rend[0].value} equipo(s) con rendimiento bajo: candidatos para ampliar memoria`:'Ningún equipo con rendimiento bajo'}</span><button class="btn" ${A('goF',t==='portatil'?'portatil':'torre','rend','bajo')}>Ver rendimiento bajo</button>`)
@@ -1077,7 +1079,7 @@ function vPanel(){
     ${card(`Valor ${t==='admin'?'de los equipos administrables':t?(fem(t)?'de las ':'de los ')+esc(tl.toLowerCase()):'del inventario'} ${porQ}`,'Suma del precio de compra de los elementos propios de InConexion que están en uso, libres, en reparación o malos (no cuenta lo dado de baja ni lo rentado).'+(t?'':' Haz clic en un tipo para verlo por sede.'),compraRows.some(r=>r.vals[0])?hbars(compraRows,[{name:'Valor de compra',color:CC.green}],MF):`<div class="empty" style="padding:40px 10px">Aún no hay precios registrados. Agrégalos en el campo “Precio” al registrar o editar cada elemento.</div>`,`<span class="sum">Total: <b>${money(totC)||'$ 0'}</b> · ${sinP} propio(s) sin precio</span><button class="btn" ${A('go',goList)}>Ver datos</button>`)}
     ${card(`Renta mensual ${porQ}`,'Lo que se paga cada mes por elementos de proveedores diferentes a InConexion, separado por proveedor.',rentaRows.length?legendOf(rser)+hbars(rentaRows,rser,MF):`<div class="empty" style="padding:40px 10px">No hay elementos rentados con precio de renta registrado.</div>`,`<span class="sum">Total al mes: <b>${money(totR)||'$ 0'}</b> · ${VP.filter(x=>esRenta(x.r.propiedad)).length} elemento(s) de proveedores</span><button class="btn" ${A('go',goList)}>Ver datos</button>`)}
     <div class="card"><span class="htitle" style="font-size:15px;min-width:0">Calidad de los datos</span>${sub('Datos que conviene completar o corregir.')}<ul class="qlist">${q.map(x=>`<li><span>${esc(x[0])}${x[4]?`<br><small>${esc(x[4])}</small>`:''}</span><span style="display:flex;gap:10px;align-items:center"><span class="pill ${x[1]?x[2]:'g'}">${x[1]}</span>${x[1]?`<button class="btn sm" ${x[3]}>Ver</button>`:''}</span></li>`).join('')}</ul></div>
-    ${card('Movimientos de los últimos 6 meses',`${esc(tl)}: lo que ingresa, se asigna, se devuelve o se daña cada mes.`,legendOf(mov)+linechart(months.map(x=>x[1]),mov),`<span class="sum">Este mes: ${mov.map(s=>`${s.vals[5]} ${s.name.toLowerCase()}`).join(' · ')}</span><button class="btn" ${A('go','historial')}>Ver historial</button>`,true)}
+    ${card('Movimientos de los últimos 6 meses',`${esc(tl)}: lo que ingresa, se asigna, se devuelve o se daña cada mes.`,legendOf(mov)+linechart(months.map(x=>x[1]),mov),`<span class="sum">Este mes: ${mov.map(s=>`${s.vals[5]} ${s.name.toLowerCase()}`).join(' · ')}</span><button class="btn" ${A('go','*historial')}>Ver historial</button>`,true)}
   </div>`;}
 
 /* ========= Tipos de tecnología y formularios personalizables ========= */

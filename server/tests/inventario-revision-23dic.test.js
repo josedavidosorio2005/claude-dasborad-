@@ -118,6 +118,27 @@ test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», q
   assert.deepEqual(Object.keys(dona(abrir({ torre: torre.filter((r) => r.id !== 't3') }).el('#view').innerHTML)), ['En uso', 'Libres', 'En reparación', 'Malos', 'Dados de baja']);
 });
 
+// ── Lo que se abre desde el Panel ──
+// Hace clic en la primera cosa con ese data-act y esa data-a.
+const clic = (a, act, arg) => { const h = a.el('#view').innerHTML; assert.ok(h.includes(`data-act="${act}" data-a="${arg}"`), `no está ${act} ${arg}`); a.run(`ACT[${JSON.stringify(act)}](...${JSON.stringify(arg.split('|'))})`); };
+
+test('una tarjeta o una gráfica del Panel abre su lista completa, sin los filtros que hubieran quedado puestos', () => {
+  const t = (id, x) => ({ id, codigo: id, estado: 'Libre', sede: 'Jerico', ...x });
+  const a = abrir({ torre: [t('20001'), t('20002', { sede: 'Sonson' }), t('20003', { estado: 'Malo' })], monitor: [{ id: 'm1', codigom: '30001', estado: 'Libre' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo', sede: 'Sonson' }, { id: 'a2', tipo: 'Servidor', codigo: '70002', estado: 'Activo' }], log: [{ id: 'l1', ts: '2026-12-01T08:00', accion: 'Registro nuevo', tipo: 'torre', codigo: '20001' }] });
+  const ensuciar = () => a.run("Object.assign(CUI.libres,{q:'zz',tipo:'monitor',sede:'Medellin',operacion:'Infondo'});Object.assign(UI.torre,{q:'zz',sede:'Medellin',dup:true});Object.assign(AUI2,{q:'zz',tipo:'UPS',sede:'Medellin',estado:'Disponible'});LOGQ='zz';AG2.q='zz';AG2.op='Infondo';go('panel')");
+  ensuciar(); clic(a, 'go', '*libres'); assert.equal(a.filas('#cw').length, 3, 'tarjeta Libres');
+  ensuciar(); clic(a, 'goC', 'libres|'); assert.equal(a.filas('#cw').length, 3, '«Ver libres»');
+  ensuciar(); clic(a, 'go', '*torre'); assert.equal(a.filas('#tw').length, 3, 'tarjeta Torres');
+  ensuciar(); clic(a, 'go', '*historial'); assert.equal(a.filas('#lw').length, 1, '«Ver historial»');
+  ensuciar(); a.run("setPT('admin')"); clic(a, 'admEstado', 'Activo'); assert.equal(a.filas('#admw').length, 2, 'administrables activos');
+  ensuciar(); a.run("setPT('admin')"); clic(a, 'go', '*admin'); assert.equal(a.filas('#admw').length, 2, '«Ver datos» de administrables');
+  ensuciar(); a.run("setPT('')"); clic(a, 'go', '*agentes'); assert.equal(a.run("JSON.stringify([AG2.q,AG2.op])"), '["",""]', 'tarjeta Agentes');
+  // Por el menú, cada lista conserva los filtros que la persona dejó.
+  ensuciar(); a.run("go('libres')"); assert.equal(a.filas('#cw').length, 0);
+  // Dentro de Equipos administrables, las tarjetas siguen sumándose al tipo elegido.
+  a.run("go('*admin');admTipo('UPS');admEstado('Activo')"); assert.deepEqual(a.filas('#admw').map((f) => f[1]), ['UPS']);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

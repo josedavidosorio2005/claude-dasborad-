@@ -190,8 +190,19 @@ function selOpts(list,cur,all,none){`],
   ["e==='Dado de baja'?'baja':'libre'}", "e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}"],
   ['const P=panelPool(t),sub=', "const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub="],
   ["mode?A('goC',mode,t):A('goF',", "mode?A('goC',mode,t):c==='otro'?A('go',goList):A('goF',"],
+  // Lo que se abre desde el Panel llegaba con los filtros de antes: una tarjeta decía 126 y la lista mostraba 30.
+  ["function go(r){if(!VALID.includes(r))r='panel';", `/* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
+function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
+function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes(r))r='panel';`],
+  ["function goC(mode,tipo){CUI[mode].tipo=tipo||'';go(mode)}", "function goC(mode,tipo){sinFiltros(mode);CUI[mode].tipo=tipo||'';go(mode)}"],
+  ["goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';", "goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');"],
+  ["${k.map(x=>`<div class=\"card kpi\" ${A('go',x[0])}>", "${k.map(x=>`<div class=\"card kpi\" ${A('go','*'+x[0])}>"],
+  ["${A('go','historial')}>Ver historial</button>", "${A('go','*historial')}>Ver historial</button>"],
+  ["admTipo=t=>{AUI2.tipo=t||'';admGo()},admSede=s=>{AUI2.sede=s;admGo()},admEstado=s=>{AUI2.estado=s||'';admGo()};", "admPon=(k,v)=>{if(CUR!=='admin')sinFiltros('admin');AUI2[k]=v||'';admGo()},admTipo=t=>admPon('tipo',t),admSede=s=>admPon('sede',s),admEstado=s=>admPon('estado',s);"],
 ];
 const REVISION_GH = [
+  // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
+  ["const AG2={q:'',op:''};", "const AG2=window.AG2={q:'',op:''};"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
