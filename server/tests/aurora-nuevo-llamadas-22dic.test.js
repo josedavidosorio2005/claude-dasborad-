@@ -167,13 +167,14 @@ test('un indicador que no viene en el periodo dice «—» y «Sin dato», nunca
 
 // ── Quién lo abre ──
 test('solo el administrador: a los demás roles, 403 en sus rutas y sin botón, aunque tengan la campaña marcada', async () => {
-  assert.equal(TC.ficha(AUR).ruta, L.ON_CAMPANAS[AUR].ruta); assert.equal(TC.ficha(AUR).soloAdmin, true); assert.deepEqual(L.ON_CAMPANAS[AUR].secciones, ['inbound', 'outbound', 'agbases', 'inaesp']); // la salida, desde la parte 2; Agendas e Inasistencia, desde la 3 (23/12/2026)
+  assert.equal(TC.ficha(AUR).ruta, L.ON_CAMPANAS[AUR].ruta); assert.equal(TC.ficha(AUR).soloAdmin, true); assert.deepEqual(L.ON_CAMPANAS[AUR].secciones, ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad']); // por partes: la salida, la 2; Agendas e Inasistencia, la 3; las demás, la 4a (23/12/2026)
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + AUR]: true, ['campana_' + AUR]: true };
   const Q = { supervisor: await cuenta('SUPERVISOR', { ['supervisa_' + AUR]: true, ...marcada }), gerencia: await cuenta('GERENCIA', marcada), calidad: await cuenta('CALIDAD', marcada),
     reportes: await cuenta('REPORTES', marcada), cliente: await cuenta('CLIENTES_DASH', marcada), auxiliar: await cuenta('AUX_ADMIN', marcada) };
   assert.equal((await get('/aurora/nuevo/datos')).status, 401, 'sin sesión');
   for (const [quien, tk] of Object.entries(Q)) { const r = await get('/aurora/nuevo/datos', tk); assert.equal(r.status, 403, quien); assert.doesNotMatch(JSON.stringify(r.body), /INVENTADA/); }
-  for (const u of ['/aurora/nuevo/calidad', '/aurora/nuevo/simultaneos?colas=X']) assert.equal((await get(u, admin)).status, 404, u + ': esa sección todavía no existe aquí');
+  for (const [quien, tk] of Object.entries(Q)) assert.equal((await get('/aurora/nuevo/calidad', tk)).status, 403, quien + ' en Calidad'); // la ruta existe desde la parte 4a (23/12/2026)
+  assert.equal((await get('/aurora/nuevo/simultaneos?colas=X', admin)).status, 404, 'aquí no existe');
   const r = await get('/aurora/nuevo/datos', admin);
   assert.equal(r.status, 200); assert.equal(r.body.campana, AUR); assert.equal(r.body.call.length, 10); assert.match(r.headers['cache-control'], /no-store/);
   // Desde la parte 2 (23/12/2026), también WhatsApp (wpp, wppSoloMes, wrg) y la salida por mes (salm).

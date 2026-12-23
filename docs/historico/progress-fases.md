@@ -28473,3 +28473,21 @@ Parte 3 del piloto (v1.407.0, #1302, `docs/plan-aurora-nuevo.md`). El usuario di
 - **Arreglo de una prueba de la v1.406.0:** la comparación de Gestión correo a veces leía el módulo antes de que llegaran sus datos (lo pintaba en ceros). Ahora los espera. Las cifras estaban bien.
 - **Con las filas de producción** (solo lectura, en memoria, solo conteos): 11.466 cifras comparadas, de agosto a diciembre, por mes y con cada opción de cada filtro. Ninguna distinta.
 - **Exportar** no va aquí: es de la parte 4, con lo demás que es común a todas las secciones.
+
+## Miércoles 23/12/2026 (parte 5): Clínica Aurora al estilo del ORLANT nuevo, parte 4a
+
+Total tráfico, Tipificación, Encuestas y Calidad (v1.408.0, `docs/plan-aurora-nuevo.md`). Pedido del usuario del 23/12: 4a y 4b en PR separados, solo para el administrador, y se mergean si la CI
+está en verde y las cifras salen iguales.
+
+- **Datos y cuentas:** las rutas y los archivos del tablero de siempre (`total-trafico.js`, `graficas-lineas-logic.js`, `aurora-bases-logic.js`, `tipificacion-logic.js`). Total tráfico y la
+  codificación «PRUEBA» quedan como hoy, hasta que Edwin responda.
+- **El componente** (`orlant-nuevo-aurora.js`) ahora recibe secciones por un registro (`OA_TIPOS`): cada una dice su estado, su cuerpo y sus clics. Las tres nuevas están en
+  `orlant-nuevo-aurora-mas.js`.
+- **Tipificación:** cada canal pide sus cifras ya sumadas cuando cambia un filtro; mientras llegan se queda lo anterior, atenuado, y una respuesta atrasada no pisa a la nueva. Las porciones
+  son las de siempre (15, y 10 en el celular), con la lista completa al lado y «Otras» desplegable.
+- **Calidad:** la sección ya existía en el motor. Se activó para Aurora y se le sumó la columna «Observación», que sale solo si algún monitoreo de la lista la trae y se lee en el diálogo del tablero.
+  Dos plantillas con el mismo nombre se distinguen por su versión, como en la pestaña. ORLANT queda igual.
+- **`svLineas`:** cuando dos líneas van juntas, la cifra de la de abajo pasa debajo de su punto. Antes se montaban.
+- **Prueba:** `aurora-nuevo-parte4a-23dic.test.js` (9). Dibuja las dos pantallas con los mismos datos inventados: 504 combinaciones de Tipificación, 63 de Calidad y todos los meses de las otras dos.
+- **Reglas de pruebas que cambiaron:** la lista de secciones (5 archivos), que ahora trae las de Aurora, y la ruta de Calidad de Aurora, que antes no existía y ahora responde solo al administrador.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 3.161 cifras comparadas, por mes y con filtros. Ninguna distinta.

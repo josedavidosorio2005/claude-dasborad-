@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.407.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.408.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -39,6 +39,9 @@ narrativo de cada fase, fase por fase, vive en
     Los rangos y la salida se dibujan en `public/js/orlant-nuevo-siempre.js`. Prueba que compara: `aurora-nuevo-whatsapp-salida-23dic.test.js`.
   - **Parte 3 (v1.407.0, 23/12): Agendas e Inasistencia** (`agbases`, `inaesp`; `ON_PROPIAS` y `public/js/orlant-nuevo-aurora.js`). Leen las mismas rutas del tablero de siempre y usan sus mismas
     cuentas (`agendas-usuaria-logic.js`, `aurora-bases-logic.js`), sin cambios en el servidor. Prueba que compara las dos pantallas: `aurora-nuevo-agendas-inasistencia-23dic.test.js`.
+  - **Parte 4a (v1.408.0, 23/12): Total tráfico, Tipificación, Encuestas y Calidad** (`ttrafico`, `tipif`, `encuestas` en `public/js/orlant-nuevo-aurora-mas.js`; Calidad es la del motor).
+    Mismas rutas y cuentas de siempre; cada sección se suma a `OA_TIPOS`. La Tipificación pide las cifras ya sumadas (`/totales`), un canal por vez. Calidad ya responde en `/aurora/nuevo/calidad`,
+    solo al administrador, y la columna «Observación» sale solo en las fichas `comoSiempre`. Prueba que compara las dos pantallas: `aurora-nuevo-parte4a-23dic.test.js`.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1488,3 +1491,4 @@ mismo orden):
 - Clínica Aurora: WhatsApp y la salida al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.405.0, 2026-12-23).
 - ORLANT nuevo: STA, Inasistencia, Ordenamiento 3P y Gestión correo, cada uno en su entrada del menú (v1.406.0, 2026-12-23).
 - Clínica Aurora: Agendas e Inasistencia al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.407.0, 2026-12-23).
+- Clínica Aurora: Total tráfico, Tipificación, Encuestas y Calidad al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.408.0, 2026-12-23).

@@ -199,7 +199,7 @@ declarar(['GET /orlant/nuevo/datos', 'GET /orlant/nuevo/simultaneos' /* fase 2 (
 // campaña; sus monitoreos, solo con acceso a la campaña. Campaña fija: probado rol por rol en tablero-basico-21dic.test.js.
 declarar(['GET /infondo/nuevo/datos', 'GET /infondo/nuevo/calidad', 'GET /bivett/nuevo/datos', 'GET /bivett/nuevo/calidad'], 'skip');
 // Clínica Aurora, tablero nuevo en piloto (22/12/2026): solo el administrador completo. También en aurora-nuevo-llamadas-22dic.
-declarar(['GET /aurora/nuevo/datos'], 'admin');
+declarar(['GET /aurora/nuevo/datos', 'GET /aurora/nuevo/calidad' /* parte 4a, 23/12/2026 */], 'admin');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');
