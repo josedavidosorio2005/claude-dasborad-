@@ -53,11 +53,11 @@ var ON_CAMPANAS = {
   },
   INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
   'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
-  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas, WhatsApp y la salida (23/12). Solo el administrador (lo decide el servidor).
+  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas, WhatsApp, la salida, las agendas y la inasistencia (23/12). Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
-    secciones: ['inbound', 'outbound'], soloAdmin: true, comoSiempre: true,
+    secciones: ['inbound', 'outbound', 'agbases', 'inaesp'], soloAdmin: true, comoSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],

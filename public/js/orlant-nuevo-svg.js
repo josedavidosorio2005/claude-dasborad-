@@ -364,6 +364,34 @@ function svLineaPeriodo(pts, o) {
   return _svSvg(W, H, g, o.titulo);
 }
 
+// ── Varias líneas por mes (Clínica Aurora, 23/12/2026: una por base de agendas y el total) ── Cada serie con su color y su figura.
+// series: [{ n, v: [por periodo], c, forma: 'circulo'|'cuadro'|'triangulo'|'rombo', cifras: con sus números, ancho }], o = { fmt, etq(k, largo), h, titulo }.
+function _svFigura(x, y, c, forma, r) {
+  var f = { cuadro: 'M' + _svR(x - r) + ',' + _svR(y - r) + 'h' + 2 * r + 'v' + 2 * r + 'h' + -2 * r + 'Z', triangulo: 'M' + _svR(x) + ',' + _svR(y - r - 1) + 'l' + (r + 1) + ',' + 2 * r + 'h' + -2 * (r + 1) + 'Z',
+    rombo: 'M' + _svR(x) + ',' + _svR(y - r - 1.5) + 'l' + (r + 1.5) + ',' + (r + 1.5) + 'l' + -(r + 1.5) + ',' + (r + 1.5) + 'l' + -(r + 1.5) + ',' + -(r + 1.5) + 'Z' }[forma];
+  return f ? '<path d="' + f + '" style="fill:' + c + '"/>' : '<circle cx="' + _svR(x) + '" cy="' + _svR(y) + '" r="' + r + '" style="fill:' + c + '"/>';
+}
+function svLineas(ks, series, o) {
+  var n = ks.length, W = _svAncho, chico = W < SV_CHICO, H = o.h || 320, p = { l: chico ? 52 : 64, r: chico ? 12 : 20, t: 30, b: 30 }, h = H - p.t - p.b, bw = (W - p.l - p.r) / Math.max(n, 1);
+  _svZona(p.l, W - p.r);
+  var mx = svPaso(Math.max(_svMax(series.map(function (s) { return _svMax(s.v); })) * 1.15, 4) / 4) * 4;
+  var X = function (i) { return p.l + bw * i + bw / 2; }, Y = function (v) { return p.t + h - h * v / mx; }, ex = svEjeX(n, W - p.l - p.r, n && _svPorMes(ks[0])), g = '', arriba = '';
+  for (var i = 0; i <= 4; i++) g += _svRejilla(p.l, W - p.r, Y(mx * i / 4), svEje(mx * i / 4));
+  g += _svEjeXTxt(ks.map(function (k, j) { return [X(j), k]; }).filter(function (x, j) { return j % ex.paso === 0; }), function (k) { return o.etq(k, ex.largo); }, H, p.b, ex.fs);
+  series.slice().reverse().forEach(function (s) { // la primera queda encima
+    var cada = s.cifras ? _svCada(n, bw, s.v.map(o.fmt), 12) : 0;
+    g += '<g style="stroke:' + s.c + '">' + _svLinea(s.v.map(function (v, j) { return [X(j), Y(v)]; }), '', s.ancho || 2.4) + '</g>';
+    s.v.forEach(function (v, j) {
+      g += _svFigura(X(j), Y(v), s.c, s.forma, bw < 14 ? 3 : 4.5);
+      if (cada && j % cada === 0) arriba += _svVal(X(j), Y(v) - 11, o.fmt(v), 12);
+    });
+  });
+  g += arriba + ks.map(function (k, j) {
+    return _svTip(p.l + bw * j, p.t, bw, h, '<b>' + svEsc(o.etq(k, true)) + '</b>' + series.map(function (s) { return '<br><span style="color:' + s.c + '">●</span> ' + svEsc(s.n) + ': <b>' + svEsc(o.fmt(s.v[j])) + '</b>'; }).join(''));
+  }).join('');
+  return _svSvg(W, H, g, o.titulo) + '<div class="on-leyenda">' + series.map(function (s) { return '<span><svg class="on-ley-fig" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">' + _svFigura(7, 7, s.c, s.forma, 4.5) + '</svg>' + svEsc(s.n) + '</span>'; }).join('') + '</div>';
+}
+
 // ── Por asesor (renderOcu, renderOcuW, renderAcw y «Agendas por asesor» del HTML): línea de mayor a menor con el nombre
 // corto girado. o = { items: [{ n, v, tip, cls (clase del punto) }], c, max, ejeTxt(v), valTxt(v), banda: [de, a, txt],
 // ref: { v, txt, cls, izq }, linea100: true, pad, H, hueco (puntos huecos), valDebajo }.
@@ -522,6 +550,6 @@ function svCifras(l) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SV_W: SV_W, svAnchoDe: svAnchoDe, svPonerAncho: svPonerAncho, svBarrasAsesor: svBarrasAsesor, svEje: svEje, SV_MUCHOS: SV_MUCHOS, svEsc: svEsc, svPaso: svPaso, svNiceUp: svNiceUp, svEjeX: svEjeX, svPct: svPct, svNumero: svNumero, svCorto: svCorto,
-    svLeyenda: svLeyenda, svFlujo: svFlujo, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
+    svLeyenda: svLeyenda, svFlujo: svFlujo, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svLineas: svLineas, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
     svAgdDia: svAgdDia, svTorta: svTorta, svHbars: svHbars, svInaBars: svInaBars, svCifras: svCifras };
 }

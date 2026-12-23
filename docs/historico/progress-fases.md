@@ -28457,3 +28457,19 @@ Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión cor
   dirección del archivo de íconos.
 - **Velocidad** (local, mismos datos, `main` contra la rama, 11 aperturas alternadas): administrador, 46 a 45 ms; cliente, 33 a 30 ms; las mismas 5 peticiones. El detalle se pide al entrar.
 - **En pantalla:** 375, 768 y 1440, por rol, con datos y sin base, en claro y oscuro. Se corrigió de paso el hueco blanco bajo el menú del celular cuando hay poco contenido.
+
+## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
+
+Parte 3 del piloto (v1.407.0, #1302, `docs/plan-aurora-nuevo.md`). El usuario dio el OK para construirla y, el mismo día, a las capturas y a mergearla antes que el #1293. Solo la ve el administrador.
+
+- **Datos:** las mismas rutas del tablero de siempre, que se piden al entrar a cada sección. El servidor no cambia.
+- **Cuentas:** las de `agendas-usuaria-logic.js` y `aurora-bases-logic.js`, sin copiar ninguna fórmula. Una opción que ya no existe en el mes o la base elegidos se quita, como siempre.
+- **Decisiones de diseño:** los filtros de cada sección son propios y el mes sale de sus bases, sin «Año». La lista por usuario, especialidad o profesional es de barras partidas por base (antes,
+  una línea entre nombres). Las dos gráficas de Inasistencia se ven a la vez, y el mes de la segunda se elige en ella. Junto al porcentaje van las citas: «No asistió» y total.
+- **Gráfica nueva del motor:** `svLineas` (una línea por serie, cada una con su color y su figura).
+- **Prueba:** `aurora-nuevo-agendas-inasistencia-23dic.test.js` (5). Dibuja las dos pantallas con los mismos datos inventados y compara lo publicado: todos los meses, cada uno y dos salteados, con
+  cada base y con cada filtro, solos y combinados. Ninguna diferencia.
+- **Reglas de pruebas que cambiaron:** la lista de secciones (4 archivos), que ahora trae las dos de Aurora.
+- **Arreglo de una prueba de la v1.406.0:** la comparación de Gestión correo a veces leía el módulo antes de que llegaran sus datos (lo pintaba en ceros). Ahora los espera. Las cifras estaban bien.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 11.466 cifras comparadas, de agosto a diciembre, por mes y con cada opción de cada filtro. Ninguna distinta.
+- **Exportar** no va aquí: es de la parte 4, con lo demás que es común a todas las secciones.

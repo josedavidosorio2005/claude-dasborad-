@@ -31,7 +31,8 @@ test('la ficha de ORLANT: las mismas secciones, metas, líneas, colas y rutas de
   assert.deepEqual(Object.keys(TC.CAMPANAS), Object.keys(L.ON_CAMPANAS), 'las mismas en el servidor y en el navegador');
   assert.equal(F.ruta, TC.ficha('ORLANT').ruta);
   assert.deepEqual(F.metas, { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 });
-  assert.deepEqual(F.secciones, ON.ON_SECCIONES.map((x) => x.key));
+  // Todas menos las dos de Clínica Aurora con sus propias bases (23/12/2026).
+  assert.deepEqual(F.secciones, ON.ON_SECCIONES.map((x) => x.key).filter((k) => k !== 'agbases' && k !== 'inaesp'));
   assert.equal(L.onMetrica('pb', 'call').sub, 'Abandonadas ÷ recibidas · meta máx. 5 %');
   assert.equal(L.onMetrica('pb', 'wpp').sub, 'Abandonados ÷ recibidos · meta máx. 5 %');
   assert.equal(L.onMetrica('n20', 'call').sub, 'Meta 80 %');

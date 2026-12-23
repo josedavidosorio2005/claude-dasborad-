@@ -21,6 +21,9 @@ var ON_SECCIONES = [
   // 15/12 (Edwin): llamadas y chats de salida (orlant-nuevo-salida.js), entre Inbound y Agendas como en su HTML.
   { key: 'outbound', label: 'Tráfico Outbound', ico: '📤' },
   { key: 'agendas', label: 'Agendas', ico: '📅' },
+  // 23/12/2026: las de Clínica Aurora, con sus propias bases (orlant-nuevo-aurora.js).
+  { key: 'agbases', label: 'Agendas', ico: '📅' },
+  { key: 'inaesp', label: 'Inasistencia', ico: '🚫' },
   { key: 'calidad', label: 'Calidad', ico: '✅' },
   // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
   // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
@@ -76,6 +79,7 @@ function _onEstadoInicial() {
     // Inasistencia, 3P y Gestión correo (22/12, orlant-totales.js): hay = respuesta de /orlant/totales/hay; apps = los componentes ya
     // armados (uno por módulo y por apertura).
     tot: { hay: null, apps: {} },
+    propias: {}, // Agendas e Inasistencia de Clínica Aurora ya creadas (orlant-nuevo-aurora.js)
     // Equidad (14/12): hay = respuesta de /orlant/equidad/hay; el = la app montada (una vez por apertura, en un Shadow DOM).
     eq: { hay: null, el: null, error: false },
     // Menú lateral plegado (14/12, Edwin): se lee de la preferencia guardada cada vez que se abre el tablero.
@@ -226,6 +230,7 @@ async function onCargar() {
   // Calidad se vuelve a pedir al abrir el tablero (o al entrar a su sección): un pedido viejo ya no cuenta.
   _onCalPedido++; _on.cal.datos = null; _on.cal.error = null; _on.cal.cargando = false; _on.cal.dlg = null;
   _on.tot.apps = {}; // igual los totales de Inasistencia, 3P y Gestión correo
+  _on.propias = {}; // y las de Clínica Aurora
   onRender();
   // 15/12/2026: cada respuesta se pinta apenas llega (antes se esperaba a las 4 y el menú quedaba con 3 secciones): la
   // «Última actualización», el menú con STA y Equidad y, al final, el tablero, que mientras tanto muestra su esqueleto.
@@ -386,6 +391,11 @@ function onEsqueletoHtml() {
     '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico && !onFicha().whatsapp ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
     '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
+// Las secciones con su propia base (Clínica Aurora, 23/12/2026): las dibuja orlant-nuevo-aurora.js.
+var ON_PROPIAS = {
+  agbases: { nombre: 'Agendas', ruta: '/calidad/agendas-usuaria/datos', vacia: 'Cuando se carguen las bases de citas, aquí se verán las agendas.' },
+  inaesp: { nombre: 'Inasistencia', ruta: '/calidad/aurora-inasistencia/datos', vacia: 'Cuando se cargue la base de inasistencias, aquí se verá el porcentaje por mes y por especialidad.' },
+};
 function onRender() {
   var host = document.getElementById('on-host');
   if (!host) return;
@@ -393,10 +403,11 @@ function onRender() {
   _onOcultarTip();
   var d = _on.datos;
   var nav = '<nav class="on-nav" aria-label="Secciones del tablero"><div class="on-nav-in">' + onMenuTogHtml(_on.menuPlegado) + '<ul id="on-nav-lista">' + _onVisibles().map(_onMenuItemHtml).join('') + '</ul></div></nav>';
-  var cuerpo, cal = _on.seccion === 'calidad', mod = ON_MODULOS[_on.seccion], eqS = _on.seccion === 'equidad';
+  var cuerpo, cal = _on.seccion === 'calidad', mod = ON_MODULOS[_on.seccion], propia = ON_PROPIAS[_on.seccion], eqS = _on.seccion === 'equidad';
   if (cal) cuerpo = onCalidadHtml(); // Calidad se pide aparte: no espera a los datos del resto del tablero
   else if (mod) cuerpo = onModuloHtml(_on.seccion); // STA, Inasistencia, Ordenamiento 3P y Gestión correo
   else if (eqS) cuerpo = onEquidadHtml();
+  else if (propia) cuerpo = oaHuecoHtml(); // Clínica Aurora: se piden aparte, como Calidad
   else if (!d && !_on.error) cuerpo = onEsqueletoHtml();
   else if (!d) cuerpo = '<div class="on-vacio" role="alert"><p>No se pudo cargar el tablero: ' + _onEsc(_on.error && _on.error.message) + '</p><button type="button" class="on-btn" data-on-accion="reintentar">Intentar de nuevo</button></div>';
   else if (_on.seccion === 'agendas') cuerpo = onRapidosHtml(true) + onAgendasHtml();
@@ -405,11 +416,12 @@ function onRender() {
   else if (!_on.skills.length) cuerpo = onCanalesHtml() + '<div class="on-card on-empty">' + (_onWa() ? 'Todavía no hay Tráfico de WhatsApp de ' + onFicha().nombre + ' por día.' : 'Todavía no hay Flujo de llamadas de entrada de ' + onFicha().nombre + '.') + '</div>';
   else if (_on.seccion === 'servicio') cuerpo = onServicioHtml(); // solo llamadas (Edwin, 21/12/2026)
   else cuerpo = onCanalesHtml() + onInboundHtml();
-  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : mod ? mod : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
+  var h2 = _on.seccion === 'agendas' ? 'Agendas' : _on.seccion === 'servicio' ? 'Servicio inbound' : cal ? 'Calidad' : mod ? mod : propia ? propia.nombre : eqS ? 'Equidad profesionales' : _on.seccion === 'outbound' && onFicha().salidaMensual ? 'Tráfico outbound' : (_on.seccion === 'outbound' ? 'Tráfico outbound · ' : 'Tráfico inbound · ') + _onT().nombre;
   host.innerHTML = '<div class="on-layout' + (_on.menuPlegado ? ' on-menu-plegado' : '') + '">' + nav + '<section class="on-main" aria-labelledby="on-h2"><h2 class="sr-only" id="on-h2">' + h2 + '</h2>' + cuerpo + '</section></div>' +
     '<div class="on-tip" id="on-tip" role="tooltip" hidden></div>';
   if (eqS) onEquidadEnganchar();
   if (document.getElementById('on-tot')) onTotEnganchar(_on.seccion);
+  if (propia) oaEnganchar(_on.seccion);
   var cab = document.querySelector('#on-modal .aurora-header');
   if (cab) host.style.setProperty('--on-cab', cab.offsetHeight + 'px');
 }

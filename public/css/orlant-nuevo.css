@@ -417,7 +417,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:1200px){.on-filtros--tot{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:700px){.on-filtros--tot{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:768px){
-  .on-totales :is(.on-campo select,.on-campo input,.on-limpiar,.on-seg button){height:44px;}
+  .on-totales :is(.on-campo select,.on-campo input:not([type="checkbox"]),.on-limpiar,.on-seg button){height:44px;}
   .on-totales button.on-sta-cod{min-height:44px;}
 }
 /* La misma barra en el ORLANT de siempre: la elegida conserva su texto claro también con el puntero encima. */
@@ -583,6 +583,23 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:700px){.on-kpis.on-kpis--ocho{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-filtros.on-filtros--mes{grid-template-columns:repeat(2,minmax(0,260px)) auto;justify-content:start;}
 @media (max-width:600px){.on-filtros.on-filtros--mes{grid-template-columns:minmax(0,1fr);}}
+/* Clínica Aurora, Agendas e Inasistencia (23/12/2026, orlant-nuevo-aurora.js): diez filtros en dos filas, la base y las barras por base. */
+.on-filtros.on-filtros--oa{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media (max-width:1200px){.on-filtros.on-filtros--oa{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px){.on-filtros.on-filtros--oa{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-oa-base{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px;}
+.on-oa-base>span:first-child{font-size:13px;font-weight:700;color:var(--c-text-2);}
+.on-oa-mas{margin-top:14px;text-align:center;}
+.on-oa-mes{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--c-text-2);}
+.on-oa-mes select{height:40px;padding:0 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-bg);color:var(--c-text);font-size:13px;}
+.on-leyenda .on-ley-fig{margin-right:6px;vertical-align:-2px;}
+.on-hb--oa .on-hb-row{grid-template-columns:minmax(150px,30%) 1fr 64px;}
+@media (max-width:1024px){.on-oa :is(.on-oa-mes select,.on-oa-mas button,.on-campo select,.on-campo input[type="date"],.on-dd>summary,.on-limpiar,.on-seg button){height:44px;}.on-oa .on-check{min-height:44px;}.on-oa .on-seg-v{margin-left:0;}}
+@media (max-width:600px){
+  .on-hb--oa .on-hb-row{grid-template-columns:minmax(0,1fr) auto;}
+  .on-oa .on-seg{display:flex;flex-wrap:wrap;margin-left:0;}
+  .on-oa .on-seg button{flex:1 1 auto;}
+}
 .on-flujo-cola,.on-rangos-t{margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--c-text);}
 .on-pct{color:var(--c-text-2);font-weight:400;}
 .on-fila-sel :is(th,td){font-weight:700;background:var(--c-surface-subtle);}
