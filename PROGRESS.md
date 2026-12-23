@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.409.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.410.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -114,6 +114,13 @@ narrativo de cada fase, fase por fase, vive en
   buscaba en los eventos (`AUS`), nunca en los empleados (`DB`). Reemplazos en `scripts/gestion-humana/th-ausentismo-empleados.js`,
   que aplica el generador; el HTML de Edwin no estaba en este equipo y el archivo generado recibió esos mismos reemplazos.
   Prueba: `th-ausentismo-empleados-16dic.test.js` (el formulario generado en una VM con un DOM de mentira).
+- **Inventario Sistemas, el código lo pone el servidor (v1.410.0, 23/12; pedido del usuario):** consecutivo y por rangos (`public/gestion-humana/inventario-rangos.js`, la misma tabla para
+  el navegador y el servidor). `server/inv-codigos.js` lo asigna dentro de la transacción del guardado; `inv_codigos.codigo` es la llave y nunca se borra. Un activo nuevo llega con una marca
+  («Por asignar (id)») que el servidor cambia por el definitivo. Un código fuera de rango, repetido o cambiado a mano: 422, y no se guarda nada.
+  - Los activos de antes conservan su código (`inv_codigos_previos`, migración `inv23dic_codigos_existentes_v1`): no se renumera nada sin OK del usuario. Su número, y el de los eliminados antes
+    (historial y copias), queda apartado: no se le da a otro.
+  - Pantalla: `inventario-codigos.js` (a mano) y los reemplazos `CODIGOS` del generador. Excel con vista previa y carga reversible (`inv_cargas`). Un tipo propio lleva su rango en `tipos[].rango`.
+  - Rutas: `GET /inv/codigos`, `POST /inv/codigos/revisar`, `POST /inv/cargas/:id/revertir`, con los permisos de siempre. Prueba: `inventario-codigos-23dic.test.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1497,3 +1504,4 @@ mismo orden):
 - Clínica Aurora: Total tráfico, Tipificación, Encuestas y Calidad al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.408.0, 2026-12-23).
 - Clínica Aurora: Errores, Gestión líneas internas, Exportar y «Ver datos» al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.409.0, 2026-12-23).
 - Textos de pantalla con sus tildes; pendientes rehechos en tablas; plan de Hospital La María al estilo del ORLANT nuevo (v1.409.1, 2026-12-23).
+- Inventario Sistemas: el código lo pone el servidor, por rangos, con carga masiva de Excel (v1.410.0, 2026-12-23).

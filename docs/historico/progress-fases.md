@@ -28526,3 +28526,29 @@ Pedido del usuario del 23/12 (v1.409.1). El #1304 (parte 4b, v1.409.0) se merge�
 - **Arreglo pequeño:** textos de pantalla sin tilde, pendiente desde la Fase 146 (301 líneas, con los mensajes de contraseña y sesión del servidor). No se tocaron las plantillas ni los
   encabezados de Excel, que Edwin usa, ni las apps que salen de sus HTML. 23 archivos de prueba fijaban el texto viejo.
 - **Plan de Hospital La María** (`docs/plan-hlm-nuevo.md`), sin código: dos fichas (una por sede), dos PR, y lo que falta de Edwin.
+
+## Miércoles 23/12/2026 (parte 8): Inventario Sistemas, el código lo pone el servidor
+
+Pedido prioritario del usuario del 23/12 (v1.410.0): que el código, obligatorio, se llene solo, consecutivo, sin duplicados y según el tipo de equipo.
+
+- **Cómo estaba:** se escribía a mano (`codigo`; en monitor, teclado, mouse y diadema, `codigom`, `codigotcd`, `codigomouse` y `codigodiadema`). Uno repetido solo avisaba («Guardar igual»). En los
+  equipos administrables lo calculaba el navegador, con otras bases (4001 a 9001).
+- **Rangos:** los siete del pedido más los dos reservados. Diademas, teclados y mouse comparten consecutivo. Switch, router y access point siguen en «Equipos Administrables», que es donde el
+  Inventario los registra. Telefonía, impresoras y mobiliario no existían como tipo: se crean con «Nueva tecnología», que ahora pide el rango.
+- **Servidor** (`server/inv-codigos.js`): asigna dentro de la transacción de `guardar`. `inv_codigos.codigo` es la llave primaria y hay un índice único por activo vigente. Sigue el menor del rango que
+  nunca se ha usado. Nada borra esa tabla: ni eliminar, ni «Borrar todo», ni «Reemplazar todo», ni «Restaurar».
+- **El navegador** manda los activos nuevos con la marca «Por asignar (id)», y el servidor la cambia en todo lo que guarda (el activo, el historial, el nombre del equipo). El formulario muestra el que
+  sigue, de solo lectura; cancelar no gasta nada.
+- **Si algo no cumple** (fuera de rango, reservado, repetido, cambiado a mano, rango lleno): 422, no se guarda nada y la persona ve el motivo.
+- **«Cambiar tipo»** no existía. Pasa los campos que se llaman igual; los demás quedan escritos en el Historial, con el código anterior.
+- **Excel:** plantilla con las columnas del Inventario, vista previa que no escribe y carga anotada en `inv_cargas`. Un código repetido dentro del archivo se rechaza en todas sus filas. Al revertir, si
+  alguien ya cambió un elemento de la carga, no se quita nada y dice cuál; lo que Gestión humana actualiza solo no cuenta.
+- **Los activos que ya existían** conservan su código, cumpla o no. La migración `inv23dic_codigos_existentes_v1` solo los anota (`inv_codigos_previos`). Si su número es de algún rango, queda apartado:
+  no se le da a otro, tampoco si estaba repetido o era de otro tipo.
+- **Los códigos de elementos eliminados antes** también quedan usados: la migración los toma del historial, las entregas, las actas y las copias de `inv_respaldo`. Los recupera su elemento si se
+  restaura una copia; un Excel, no.
+- **También se corrigió** (pendiente 29): el código salía vacío en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, para monitores, teclados, mouse y diademas.
+- **El HTML de Edwin no se tocó.** No está en este equipo, así que los reemplazos (`CODIGOS`) se agregaron al generador y se aplicaron una vez, con el mismo código, a los archivos ya generados.
+- **Prueba:** `inventario-codigos-23dic.test.js`: dos guardados a la vez, primero y último de cada rango, rango lleno, retirado y eliminado, cambio de tipo, Excel con repetidos, 500 filas y revertir.
+  Además, un recorrido al azar de 600 pasos (semilla fija) revisa después de cada uno que ningún código se repita, se reutilice ni salga de su rango; con otras ocho semillas, 12.000 pasos sin fallas.
+  En la app local, con datos inventados, el recorrido completo a 375, 768 y 1440 px.

@@ -40,6 +40,7 @@ const RUTAS_DE_CARGA = [
   { re: /^\/api\/orlant\/sta\/cargas(\/\d+(\/revertir-reactivados)?)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // Fase STA (la ruta exige ORLANT); 25/11: sin GERENCIA; 22/12: + revertir reactivados
   { re: /^\/api\/orlant\/gestion\/[^/]+\/cargas(\/\d+)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // 22/12: Inasistencia y Ordenamiento 3P (la ruta exige ORLANT)
   { re: /^\/api\/orlant\/equidad\/cargas\/[^/]+$/, puede: (a) => isFullAdmin(a) || canLoadData(a) || a.rol === 'SUPERVISOR' }, // Equidad (24/11; la ruta exige ORLANT)
+  { re: /^\/api\/inv\/cargas\/\d+\/revertir$/, puede: (a) => isFullAdmin(a) || a.rol === 'SISTEMAS' }, // 23/12: revertir una carga de Excel del Inventario
   { re: /\/carga(\/impacto)?$/, puede: (a) => canLoadAnyModule(a) },
   { re: /^\/api\/dashboard\/cargas(\/\d+)?$/, puede: (a) => canLoadAnyModule(a) },
   { re: /^\/api\/centro-cargas\/versiones\/[^/]+\/deshacer$/, puede: (a) => canLoadAnyModule(a) },
