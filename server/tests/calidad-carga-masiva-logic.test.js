@@ -79,8 +79,8 @@ test('cmParseRows: fixture de 3 hojas de Cartera — filas validas, invalidas de
   // invalida (deben descartarse con aviso, no romper el resto de la carga).
   assert.equal(res.filas.length, 3);
   assert.equal(res.avisos.length, 2);
-  assert.match(res.avisos[0], /asesor.*vacio/i);
-  assert.match(res.avisos[1], /fecha.*invalida/i);
+  assert.match(res.avisos[0], /asesor.*vacío/i);
+  assert.match(res.avisos[1], /fecha.*inválida/i);
 
   const f1 = res.filas.find((f) => f.idLlamada === 'ID-TEST-001');
   assert.equal(f1.asesor, 'Asesor Prueba Uno');
@@ -122,7 +122,7 @@ test('Fase 86: cmParseRows -- FECHA anterior a 2020 SOLO se advierte, no se omit
 });
 
 test('cmParseRows: hoja vacia o sin columnas obligatorias -> error legible', () => {
-  assert.match(cmParseRows([], ITEMS_CARTERA).error, /vacia/i);
+  assert.match(cmParseRows([], ITEMS_CARTERA).error, /vacía/i);
   const sinAsesor = [['FECHA', 'CANAL'], ['2026-09-01', 'LLAMADA']];
   assert.match(cmParseRows(sinAsesor, ITEMS_CARTERA).error, /ASESOR/);
 });

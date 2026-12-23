@@ -8,10 +8,11 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
 
 ## Vigentes — se actualizan fase tras fase
 
-- **[pendientes.md](pendientes.md)** — único lugar con lo que falta:
-  antes de entregar a Edwin, esperando a Edwin, esperando decisión de
-  InCo, deuda técnica (con costo/riesgo), y lo que queda para después de
-  la entrega.
+- **[pendientes.md](pendientes.md)** — único lugar con lo que falta, en
+  tablas: qué es, de quién depende y qué se recomienda. Lo anterior al
+  23/12/2026, en `historico/pendientes-hasta-2026-12-23.md`.
+- **[plan-hlm-nuevo.md](plan-hlm-nuevo.md)** — plan de Hospital La María al
+  estilo del ORLANT nuevo (sin código, espera el OK del usuario).
 - **[inventario-bases-orlant.md](inventario-bases-orlant.md)** — las 9
   bases de ORLANT: hoja, columnas, de dónde sale cada una, qué pestaña
   alimenta.

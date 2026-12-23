@@ -195,7 +195,7 @@ function _wppTiemposListaFilas(nums) {
 // omiten sin ser error: totalmente vacias (tambien las que SheetJS ya no
 // entrega, si se pasa ws) y las de WhatsApp con la celda ANSWER_TIME vacia.
 function wppTiemposParseFilas(aoa, ws) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = wppTiemposColIndexMap(aoa[0]);
   var faltantes = WPP_TIEMPOS_COLUMNAS.filter(function (c) { return c.obligatoria && map[c.key] === undefined; });
   if (faltantes.length) {
@@ -235,9 +235,9 @@ function wppTiemposParseFilas(aoa, ws) {
   var textos = {
     tiempo: 'con un ANSWER_TIME que no se pudo leer como segundos',
     resultado: 'con RESULT distinto de ANSWER',
-    fecha: 'con DATE invalida o vacia',
+    fecha: 'con DATE inválida o vacía',
     futura: 'con DATE en el futuro',
-    sinTiempo: 'sin ANSWER_TIME (celda vacia)',
+    sinTiempo: 'sin ANSWER_TIME (celda vacía)',
   };
   Object.keys(textos).forEach(function (k) {
     var nums = porMotivo[k];

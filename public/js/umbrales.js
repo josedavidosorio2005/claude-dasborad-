@@ -18,7 +18,7 @@ async function renderUmbralesSection(){
   var sel = document.getElementById('umbral-campana-sel');
   if(sel){
     var campanas = (typeof CAMPANAS_CON_PLANTILLA !== 'undefined' ? CAMPANAS_CON_PLANTILLA : []);
-    sel.innerHTML = '<option value="">— Todas las campanas (default global) —</option>' +
+    sel.innerHTML = '<option value="">— Todas las campañas (default global) —</option>' +
       campanas.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
   }
 
@@ -79,7 +79,7 @@ function renderUmbralesTabla(){
 function editUmbral(id){
   if(!isFullAdmin()){ showToast('Solo el administrador puede editar umbrales'); return; }
   var row = _umbralesAll.find(function(r){ return r.id===id; });
-  if(!row){ showToast('No se encontro el umbral a editar'); return; }
+  if(!row){ showToast('No se encontró el umbral a editar'); return; }
   _editingUmbralId = id;
   document.getElementById('umbral-metrica-input').value = row.metrica;
   document.getElementById('umbral-campana-sel').value = row.campana || '';

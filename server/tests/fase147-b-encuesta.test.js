@@ -67,7 +67,7 @@ test('fuera de rango = sin respuesta con aviso; columnas extra (TELEPHONE) se ig
   assert.deepEqual(r.filas, [['2026-09-03', 'A', 'S', null, null, null, null, '', '', '', '']]); // Fase 331: sin hora en el texto -> ''; Fase 344: TELEPHONE no es ANI -> ''
   assert.equal(r.avisos.length, 6); // Fase 184: + el aviso de que falta CONN_ID
   assert.match(r.avisos[0], /Fila 2: Q01 fuera de rango \(0 a 10\)/);
-  assert.match(r.avisos[4], /Fila 4: DATE invalida/);
+  assert.match(r.avisos[4], /Fila 4: DATE inválida/);
   assert.ok(!JSON.stringify(r.filas).includes('3001234567'));
 });
 
@@ -82,7 +82,7 @@ test('DATE: Date con getters locales (las 23:50 no pasan al dia siguiente), seri
 test('comentario de mas de 1000 caracteres se recorta con aviso; falta columna obligatoria = error', () => {
   const r = L.encuestaParseFilas([HEADER, ['A', 'S', '2026-09-03', 1, 1, 1, 1, 'x'.repeat(1200)]]);
   assert.equal(r.filas[0][7].length, 1000);
-  assert.match(r.avisos[0], /se recorto/);
+  assert.match(r.avisos[0], /se recortó/);
   const e = L.encuestaParseFilas([['AGENT_NAME', 'SKILL_NAME', 'DATE', 'Q01', 'Q02', 'Q03'], ['A', 'S', '2026-09-03', 1, 1, 1]]);
   assert.match(e.error, /Faltan columnas obligatorias: Q04/);
 });

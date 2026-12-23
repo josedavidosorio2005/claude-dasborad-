@@ -84,7 +84,7 @@ function salidaParseFilas(aoa, ahora, anioForzado) {
     var wpp3p = _salidaNumeroEntero(row[map.wpp3p]);
     var wppGeneral = _salidaNumeroEntero(row[map.wppGeneral]);
     if (llamadas3p === null || llamadasGeneral === null || wpp3p === null || wppGeneral === null) {
-      avisos.push('Fila ' + (r + 1) + ' (' + mes + '): LINEA 3P/LINEA GENERAL/WHATSAPP 3P/WHATSAPP GENERAL invalido (debe ser un numero entero >= 0), se omite.');
+      avisos.push('Fila ' + (r + 1) + ' (' + mes + '): LINEA 3P/LINEA GENERAL/WHATSAPP 3P/WHATSAPP GENERAL inválido (debe ser un número entero >= 0), se omite.');
       continue;
     }
 

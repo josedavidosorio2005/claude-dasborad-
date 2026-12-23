@@ -33,7 +33,7 @@ test('login fallido (contrasena incorrecta) queda en el Historial con el motivo,
   const adminToken = await tokenFor('admin', MASTER_PASSWORD);
   const res = await login('psuarez', 'clave-mala-a-proposito');
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, 'Usuario o contrasena incorrectos');
+  assert.equal(res.body.error, 'Usuario o contraseña incorrectos');
 
   const h = await ultimoHist(adminToken);
   assert.equal(h.accion, 'LOGIN_FALLIDO');
@@ -47,7 +47,7 @@ test('login fallido (usuario inexistente) tambien queda registrado, con el nombr
   const nombre = 'fantasma_' + Date.now();
   const res = await login(nombre, 'loquesea1234');
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, 'Usuario o contrasena incorrectos');
+  assert.equal(res.body.error, 'Usuario o contraseña incorrectos');
 
   const h = await ultimoHist(adminToken);
   assert.equal(h.accion, 'LOGIN_FALLIDO');

@@ -258,7 +258,7 @@ test('archivo VIEJO de voz (hoja "DATA", EJEMPLO.xlsx): el slot LLAMADAS lo reco
   // El slot WHATSAPP, sin hoja real que usar, queda "ausente" (aviso, no
   // bloquea el guardado del otro slot).
   const rWpp = cargasProcesarHoja(slotWpp, null, undefined, parseTraficoAuto, nombresHojas);
-  assert.match(rWpp.error, /No se encontro la hoja "WHATSAPP"/);
+  assert.match(rWpp.error, /No se encontró la hoja "WHATSAPP"/);
   assert.equal(rWpp.filas, undefined);
 });
 

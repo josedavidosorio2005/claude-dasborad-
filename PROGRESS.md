@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.410.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.411.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -27,7 +27,7 @@ narrativo de cada fase, fase por fase, vive en
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
   llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
-- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.410.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.411.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
   mes en curso y en los cerrados. Un caso regresado sigue contando con ella (en las bandejas sale disponible) hasta que otra del mismo mes la reemplace. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
   cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
@@ -199,7 +199,7 @@ narrativo de cada fase, fase por fase, vive en
   en 120 a 420 ms (espera del servidor ~110 ms, de eso ~80 de red) y el tablero listo en 443 a 512 ms; lo que queda es
   bajar 204 KB tras un rato quieto (~290 ms). Justo después de un deploy, la primera apertura (en los primeros
   segundos) tardó 8,2 s: la caché está vacía hasta que termina el precalentado; desde los 30 s, 437 a 463 ms. Opciones
-  para bajar más y para el arranque: `docs/pendientes.md` (15/12).
+  para bajar más y para el arranque: `docs/historico/pendientes-hasta-2026-12-23.md` (15/12).
 - **Gestión STA con lectura parcial (#1112, v1.334.5, 09/12):** después de cada acción, el supervisor pide solo los
   casos que cambiaron (`GET /estado?desde=<rev>&epoca=<época>`), no los ~7,1 MB de todos los casos. En local, con 7.000
   casos inventados: sin cambios, de 7,29 MB · 237 ms a 0,00 MB · 12 ms; después de asignar 200, a 0,21 MB · 20 ms.
@@ -284,7 +284,7 @@ narrativo de cada fase, fase por fase, vive en
   arriba del título. El HTML de Edwin de Gestión STA no se tocó: el logo va en la cabecera de SinCo.
 - **Inventario de sistemas con el logo (#1119, v1.338.0, 09/12; pedido de Edwin):** logo oficial y título «Inventario
   Sistemas» arriba, siempre visibles, y logo en el menú lateral. Sin la barra blanca de arriba ni el texto del Panel
-  general. Regla nueva de Edwin: todos los módulos llevan el logo; los que faltan están en `docs/pendientes.md`.
+  general. Regla nueva de Edwin: todos los módulos llevan el logo; los que faltan están en `docs/historico/pendientes-hasta-2026-12-23.md`.
 - **Talento humano con el logo y sin la barra de arriba (#1118, v1.337.0, 09/12; pedido de Edwin):** logo oficial de
   InConexion y Quicksand en el menú, sin el encabezado repetido del Panel ni la barra blanca con «×» (la salida es
   «⌂ Menú principal»). Sale del generador (`scripts/gestion-humana/generar-talento-humano.js`).
@@ -307,7 +307,7 @@ narrativo de cada fase, fase por fase, vive en
   13:00). En producción, la réplica ya no tenía fila ni datos (inventario de solo lectura, 10:58). Desplegado a las
   11:12 (1.334.6); falta ver la corrida de las 13:00 del MOBILIZE real en el Historial. ⛔ Quedan sin uso en SSM
   `WOLKVOX_AUTO_ACTIVO`, `WOLKVOX_AUTO_MODULOS` y `WOLKVOX_LOGIN_ACTIVO` (borrarlos lo decide el usuario).
-- **Revisión del miércoles 09/12/2026** (detalle en `docs/pendientes.md`, sección del 09/12):
+- **Revisión del miércoles 09/12/2026** (detalle en `docs/historico/pendientes-hasta-2026-12-23.md`, sección del 09/12):
   - **Corridas de las 7:00:** el 08/12 (consulta el 07/12) todo bien. El 09/12 (consulta el 08/12, festivo) dio 404 en
     `cdr_5` y `skill_10` de ORLANT y en `skill_10` de Aurora. No se perdió nada: el 08/12 no tuvo nada contestado.
     Desde la v1.334.3 (#1109) ese caso queda «ok» con una nota, no como error.
@@ -315,14 +315,14 @@ narrativo de cada fase, fase por fase, vive en
     unos 1.000 ms y la de Aurora, de 1.645 ms a unos 1.000 ms. Falta ver la línea «[precalentar] hilo aparte» en el
     registro (CloudShell, lo hace el usuario).
   - **SURA abre más rápido (#1110, v1.334.4):** en fría, de 2.453 ms a 2.064 ms; en tibia, de 1.488 ms a 1.129 ms. Lo
-    que queda son sus 3,4 MB de bases (propuestas en `docs/pendientes.md`).
+    que queda son sus 3,4 MB de bases (propuestas en `docs/historico/pendientes-hasta-2026-12-23.md`).
   - **Meses de Excel de antes del #1102:** revisados en solo lectura, sin daño.
 - **Siguen abiertos desde el cierre del sábado 05/12:**
   - ~~**Respaldo cifrado del 06/12**~~ — **revisado el 07/12:** «Salud del servidor» del 06/12 dice respaldo de las
     03:15, 183,6 MB, servicio `success` y subida a S3 OK (primera con AES256, desde 1.327.13). Que el objeto quedó
     cifrado y que el SDK lo lee solo se puede ver en S3 (sin `aws` en este equipo y sin la Política 1 de IAM).
   - **Tablero nuevo de ORLANT, llamadas de entrada (entrega del 09/12):** hacerle a Edwin las 10 preguntas de
-    `docs/pendientes.md` § 3, punto 9. Antes, revisar con sesión el Mapa de skills: el total del tablero no cuadra con
+    `docs/historico/pendientes-hasta-2026-12-23.md` § 3, punto 9. Antes, revisar con sesión el Mapa de skills: el total del tablero no cuadra con
     Tráfico de llamadas si los otros skills no están en «No cuenta».
   - **Necesitan el OK del usuario** (nada se hace sin él):
     - rotar el `JWT_SECRET` (cierra todas las sesiones) y la clave IAM;
@@ -336,7 +336,7 @@ narrativo de cada fase, fase por fase, vive en
   132 (cierre), 4 pruebas nuevas en
   `server/tests/fase132-07-marca-registrada.test.js` que fallan si
   vuelve a aparecer "InConexión" o el nombre sin ® en `index.html`.
-  Logo de Mobilize (provisional, ver `docs/pendientes.md`) en el
+  Logo de Mobilize (provisional, ver `docs/historico/pendientes-hasta-2026-12-23.md`) en el
   encabezado de su propio dashboard, nunca en los demás clientes —
   Fase 132 (Parte 8), `public/img/clientes/mobilize-logo.png` + `@2x`,
   prueba en `server/tests/fase132-08-logo-mobilize.test.js`. Verificado
@@ -383,7 +383,7 @@ narrativo de cada fase, fase por fase, vive en
   - **#1079 (1.327.9):** el historial de Inventario filtra por el día de Colombia (antes, un movimiento después de las
     19:00 quedaba en el día siguiente).
   - Pantallas a 1440 y 375 px iguales a `main` en cada lote (solo cambia la etiqueta de versión). Lo que no alcanzó:
-    `docs/pendientes.md` § 3.
+    `docs/historico/pendientes-hasta-2026-12-23.md` § 3.
   - **Parte 2 (mismo día, v1.327.10–1.327.11, #1081–#1083):**
     - **#1081 (1.327.10), errores no capturados**, con la decisión del usuario: un rechazo se anota con detalle y el
       servidor sigue; una excepción se anota y el proceso sale con código 1 para que Docker lo reinicie. La política
@@ -708,8 +708,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Infraestructura**: estado vigente (cuenta AWS, recursos, pipeline,
   respaldos) en [`docs/infraestructura.md`](docs/infraestructura.md).
 - **Pendientes**: un solo lugar, [`docs/pendientes.md`](docs/pendientes.md),
-  en 3 bloques (Fase 137): esperando una decisión tuya, esperando a Edwin,
-  y técnico sin dueño.
+  en tablas: qué es, de quién depende y qué se recomienda (rehecho el
+  23/12/2026).
 - **Mapa de la documentación**: [`docs/README.md`](docs/README.md).
 
 ### Números de control
@@ -718,7 +718,7 @@ narrativo de cada fase, fase por fase, vive en
 sesión). El detalle de cada verificación está en
 [`docs/historico/progress-fases.md`](docs/historico/progress-fases.md),
 en la fase indicada. La cuenta CLIENTES_DASH no se ha vuelto a verificar
-desde la Fase 130 (ver `docs/pendientes.md`, sección 1).
+desde la Fase 130 (ver `docs/historico/pendientes-hasta-2026-12-23.md`, sección 1).
 
 | Indicador | Valor | Fase |
 |---|---|---|
@@ -1499,4 +1499,5 @@ mismo orden):
 - Clínica Aurora: Agendas e Inasistencia al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.407.0, 2026-12-23).
 - Clínica Aurora: Total tráfico, Tipificación, Encuestas y Calidad al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.408.0, 2026-12-23).
 - Clínica Aurora: Errores, Gestión líneas internas, Exportar y «Ver datos» al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.409.0, 2026-12-23).
-- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.410.0, 2026-12-23).
+- Textos de pantalla con sus tildes; pendientes rehechos en tablas; plan de Hospital La María al estilo del ORLANT nuevo (v1.409.1, 2026-12-23).
+- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.411.0, 2026-12-23).

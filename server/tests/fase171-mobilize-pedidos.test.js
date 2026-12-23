@@ -65,7 +65,7 @@ test('Llamadas de salida: cada fila cuenta, sin agente = "Sin asesor", TIPO con 
   ]);
   assert.deepEqual(r.avisos, [
     '1 fila(s) con un TIPO que no es "Conectada" ni "No conectada", se omitieron (filas 12).',
-    '1 fila(s) con DATE invalida o vacia, se omitieron (filas 11).',
+    '1 fila(s) con DATE inválida o vacía, se omitieron (filas 11).',
     '2 fila(s) sin AGENT_NAME: se cargan como "Sin asesor" (filas 4, 5).',
   ]);
   assert.ok(!JSON.stringify(r.filas).includes('3001'), 'el telefono nunca sale del parser');

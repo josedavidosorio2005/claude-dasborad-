@@ -179,7 +179,7 @@ function populateMetaLiderSelect(){
     return (u.rol==='CALIDAD' || u.rol==='SUPERVISOR') && u.active && u.perms['campana_'+camp]===true;
   }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
   if(candidatos.length===0){
-    sel.innerHTML = '<option value="">— Sin usuarios de Calidad/Supervisor con acceso a esta campana —</option>';
+    sel.innerHTML = '<option value="">— Sin usuarios de Calidad/Supervisor con acceso a esta campaña —</option>';
   } else {
     sel.innerHTML = '<option value="">Seleccione un responsable...</option>' +
       candidatos.map(function(u){ return '<option value="'+u.id+'">'+esc(u.nombre)+' ('+esc(u.rol)+')</option>'; }).join('');
@@ -227,7 +227,7 @@ function renderMetasHistory(){
 function editMetaMes(id){
   if(!isFullAdmin()){ showToast('Solo el administrador puede editar el cronograma'); return; }
   var row = _metasAll.find(function(r){ return r.id===id; });
-  if(!row){ showToast('No se encontro la meta a editar'); return; }
+  if(!row){ showToast('No se encontró la meta a editar'); return; }
   _editingMetaId = id;
   document.getElementById('meta-campana-sel').value = row.campana;
   populateMetaLiderSelect();
@@ -253,8 +253,8 @@ async function saveMetaMes(){
   var whatsapp = document.getElementById('meta-whatsapp-sel').value==='SI';
   var pctWhatsapp = parseInt(document.getElementById('meta-pctwpp-input').value,10)||0;
   if(!mes){ showToast('Seleccione el mes'); return; }
-  if(!liderId){ showToast('Seleccione el lider responsable / persona a cargo'); return; }
-  if(!metaGrupal || metaGrupal<1){ showToast('Ingrese una meta valida'); return; }
+  if(!liderId){ showToast('Seleccione el líder responsable / persona a cargo'); return; }
+  if(!metaGrupal || metaGrupal<1){ showToast('Ingrese una meta válida'); return; }
   if(!asesores || asesores<1){ showToast('Ingrese la cantidad de asesores'); return; }
   if(!dias || dias<1){ showToast('Ingrese los dias laborales del mes'); return; }
 
@@ -344,7 +344,7 @@ async function renderNivelServicioSection(){
     _nivelServicioAll.forEach(function(r){ if(campanas.indexOf(r.campana)===-1) campanas.push(r.campana); });
     campanas.sort();
     var prevCamp = campFilter.value;
-    campFilter.innerHTML = '<option value="">Todas las campanas</option>' + campanas.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
+    campFilter.innerHTML = '<option value="">Todas las campañas</option>' + campanas.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('');
     if(prevCamp && campanas.indexOf(prevCamp)!==-1) campFilter.value = prevCamp;
   }
 
@@ -402,7 +402,7 @@ function renderNivelServicioHistory(){
 function editNivelServicio(id){
   if(!isFullAdmin()){ showToast('Solo el administrador puede editar el nivel de servicio'); return; }
   var row = _nivelServicioAll.find(function(r){ return r.id===id; });
-  if(!row){ showToast('No se encontro el registro a editar'); return; }
+  if(!row){ showToast('No se encontró el registro a editar'); return; }
   _editingNivelServicioId = id;
   document.getElementById('ns-campana-sel').value = row.campana;
   document.getElementById('ns-mes-input').value = row.mes;
@@ -513,7 +513,7 @@ function _nsdParsePct(v){
 }
 
 function _nsdParseRows(aoa){
-  if(!aoa || !aoa.length) return { error: 'El archivo esta vacio' };
+  if(!aoa || !aoa.length) return { error: 'El archivo está vacío' };
   var map = _nsdColIndexMap(aoa[0]);
   var faltantes = NSD_LABELS_OBLIGATORIAS.filter(function(k){ return map[k]===undefined; });
   if(faltantes.length){
@@ -531,20 +531,20 @@ function _nsdParseRows(aoa){
     var contestadas = Number(row[map.contestadas]);
     var pct = map.serviceLevel20secPct===undefined ? null : _nsdParsePct(row[map.serviceLevel20secPct]);
     var fila = (i+1);
-    if(!fecha){ avisos.push('Fila '+fila+': fecha invalida, se omitio.'); continue; }
-    if(!skillName){ avisos.push('Fila '+fila+': SKILL_NAME vacio, se omitio.'); continue; }
-    if(!isFinite(totalLlamadas) || totalLlamadas<0){ avisos.push('Fila '+fila+' ('+fecha+'): TOTAL LLAMADAS invalido, se omitio.'); continue; }
-    if(!isFinite(contestadas) || contestadas<0){ avisos.push('Fila '+fila+' ('+fecha+'): LLAMADAS CONTESTADAS invalido, se omitio.'); continue; }
-    if(contestadas>totalLlamadas){ avisos.push('Fila '+fila+' ('+fecha+'): contestadas ('+contestadas+') supera el total ('+totalLlamadas+'), se omitio.'); continue; }
+    if(!fecha){ avisos.push('Fila '+fila+': fecha inválida, se omitió.'); continue; }
+    if(!skillName){ avisos.push('Fila '+fila+': SKILL_NAME vacío, se omitió.'); continue; }
+    if(!isFinite(totalLlamadas) || totalLlamadas<0){ avisos.push('Fila '+fila+' ('+fecha+'): TOTAL LLAMADAS inválido, se omitió.'); continue; }
+    if(!isFinite(contestadas) || contestadas<0){ avisos.push('Fila '+fila+' ('+fecha+'): LLAMADAS CONTESTADAS inválido, se omitió.'); continue; }
+    if(contestadas>totalLlamadas){ avisos.push('Fila '+fila+' ('+fecha+'): contestadas ('+contestadas+') supera el total ('+totalLlamadas+'), se omitió.'); continue; }
     filas.push({ fecha: fecha, skillName: skillName, totalLlamadas: totalLlamadas, contestadas: contestadas, serviceLevel20secPct: pct });
   }
-  if(filas.length===0) return { error: 'El archivo no tiene filas de datos validas.' };
+  if(filas.length===0) return { error: 'El archivo no tiene filas de datos válidas.' };
   return { filas: filas, avisos: avisos };
 }
 
 async function procesarArchivoNivelServicioDiario(input){
   var campana = document.getElementById('nsd-campana-sel').value;
-  if(!campana){ showToast('Selecciona una campana primero'); input.value=''; return; }
+  if(!campana){ showToast('Selecciona una campaña primero'); input.value=''; return; }
   var file = input.files && input.files[0];
   if(!file) return;
 
@@ -557,7 +557,7 @@ async function procesarArchivoNivelServicioDiario(input){
     var sheetName = wb.SheetNames.indexOf('DATA')!==-1 ? 'DATA' : wb.SheetNames[0];
     var ws = wb.Sheets[sheetName];
     aoa = XLSX.utils.sheet_to_json(ws, { header:1, blankrows:false, defval:null });
-  }catch(e){ showToast('El archivo no es un Excel valido'); input.value=''; return; }
+  }catch(e){ showToast('El archivo no es un Excel válido'); input.value=''; return; }
 
   var res = _nsdParseRows(aoa);
   if(res.error){ showToast(res.error, 'error'); input.value=''; return; }
@@ -572,7 +572,7 @@ function _renderPreviewNivelServicioDiario(nombre, filas, avisos){
     var pctTxt = f.serviceLevel20secPct===null ? '—' : gdFmtPctEs(f.serviceLevel20secPct);
     return '<tr><td>'+esc(f.fecha)+'</td><td>'+esc(f.skillName)+'</td><td>'+f.totalLlamadas+'</td><td>'+f.contestadas+'</td><td>'+esc(pctTxt)+'</td></tr>';
   }).join('');
-  if(filas.length>60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas mas</td></tr>';
+  if(filas.length>60) html += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas más</td></tr>';
   document.getElementById('nsd-preview-tbody').innerHTML = html;
   document.getElementById('nsd-preview-card').style.display = '';
 }

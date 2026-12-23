@@ -146,7 +146,7 @@ test('fila vacia, encabezado repetido y fila TOTAL se omiten con aviso (no se su
   assert.ok(!r.error, r.error);
   assert.equal(r.filas.length, 17);
   assert.equal(suma(r.filas, 'totalLlamadas'), 67);
-  assert.equal(r.avisos.filter((a) => /se omitio/.test(a)).length, 2, JSON.stringify(r.avisos));
+  assert.equal(r.avisos.filter((a) => /se omitió/.test(a)).length, 2, JSON.stringify(r.avisos));
 });
 
 test('alias y compatibilidad: ORLANT (TOTAL LLAMADAS...) y Mobilize viejo (LLAMADAS INGRESADAS...) siguen igual', () => {

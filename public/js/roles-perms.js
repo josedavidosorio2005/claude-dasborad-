@@ -58,7 +58,7 @@ function openRoleDetail(roleKey){
     document.getElementById('detail-subtitle').textContent='Configura las acciones y los roles que puede manejar cada Auxiliar Admin.';
     renderAuxPerms('');
   } else {
-    document.getElementById('detail-subtitle').textContent='Activa o desactiva el acceso a cada modulo del dashboard.';
+    document.getElementById('detail-subtitle').textContent='Activa o desactiva el acceso a cada módulo del dashboard.';
     document.getElementById('detail-table-title').textContent='Usuarios con rol '+role.label;
     document.getElementById('perm-user-search').value='';
     document.getElementById('perm-user-search').oninput=filterPermUsers;

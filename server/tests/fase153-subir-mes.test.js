@@ -129,7 +129,7 @@ test('sin filas de ese mes: error claro y nada que guardar', () => {
   assert.equal(r.error, 'El archivo no trae filas de Agosto 2026 (trae: julio 2).');
   // Si el lector ya rechazo todas las filas, el resultado pasa tal cual (con
   // sus avisos de "DATE invalida", nunca tapados por un mensaje del Centro).
-  const rechazadas = { tipo: 'llamadas_unicas', filas: [], avisos: ['Fila 2: DATE invalida o vacia, se omitio.'] };
+  const rechazadas = { tipo: 'llamadas_unicas', filas: [], avisos: ['Fila 2: DATE inválida o vacía, se omitió.'] };
   assert.equal(L.centroFiltrarResultado(rechazadas, 'llamadas_unicas', '2026-08'), rechazadas);
 });
 

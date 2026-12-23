@@ -28486,6 +28486,7 @@ después.**
 - **23/12, después de los módulos en el menú de ORLANT nuevo (1.406.0):** se trajo `main` y pasó a la 1.407.0. El detalle del equipo del tablero (`orlant-inaord-equipo.js`) también
   cuenta una gestión por caso y mes, con la asesora que la hizo, para que siga igual al módulo.
 - **23/12, después de Clínica Aurora completa (1.409.0):** se trajo `main` y pasó a la 1.410.0. Nada de Aurora toca este conteo.
+- **23/12, a las 11:43:** se trajo `main` otra vez (1.409.1: pendientes en tablas y textos con tildes) y pasó a la 1.411.0. La 1.410.0 queda para el primer PR de Hospital La María.
 
 ## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
 
@@ -28541,3 +28542,17 @@ Errores, Gestión líneas internas y lo común a todas las secciones (v1.409.0, 
 - **Revisión final de Clínica Aurora:** con el código de la 4b se repitieron las comparaciones de las partes 2, 3 y 4a contra producción. En total, 27.744 cifras; ninguna distinta. Las diez secciones se
   vieron en claro y oscuro, a 375, 768 y 1440 px: nada se sale de la pantalla. Se corrigió la altura de cinco controles en el celular (40–42 px a 44) y un botón pegado a otra tarjeta en Calidad.
 - **Cuánto tarda en abrir** (copia local, datos inventados, mediana de 9): 60 ms el nuevo, 52 ms el de siempre; cada sección, entre 11 y 122 ms la primera vez.
+
+## Miércoles 23/12/2026 (parte 7): pendientes rehechos, textos con tilde y plan de Hospital La María
+
+Pedido del usuario del 23/12 (v1.409.1). El #1304 (parte 4b, v1.409.0) se mergeó a las 11:14.
+
+- **Pendientes:** `docs/pendientes.md` pasó de 1.874 líneas a tablas con qué es, de quién depende y qué se recomienda. Lo anterior quedó entero en `docs/historico/pendientes-hasta-2026-12-23.md`.
+- **Cerrados, comprobados en producción (solo lectura, solo conteos):**
+  - **Los 131 casos de la STA:** el retiro del 16/12 tenía 2.834 casos; la carga de Isabel reactivó 131 y quedan 2.703 retirados. Edwin la reemplaza.
+  - El usuario «test» (id 39), que tenía 4 casos de la STA, ya no existe.
+  - Las corridas de Wolkvox del 23/12 a las 7:00 salieron bien en las siete campañas encendidas, con Infondo, Bivett y el IVR de ORLANT.
+  - La pregunta de Errores de Aurora: Edwin respondió que el cliente sí puede leer las observaciones.
+- **Arreglo pequeño:** textos de pantalla sin tilde, pendiente desde la Fase 146 (301 líneas, con los mensajes de contraseña y sesión del servidor). No se tocaron las plantillas ni los
+  encabezados de Excel, que Edwin usa, ni las apps que salen de sus HTML. 23 archivos de prueba fijaban el texto viejo.
+- **Plan de Hospital La María** (`docs/plan-hlm-nuevo.md`), sin código: dos fichas (una por sede), dos PR, y lo que falta de Edwin.

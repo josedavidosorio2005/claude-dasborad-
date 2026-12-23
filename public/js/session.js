@@ -40,7 +40,7 @@ async function doLogin() {
     }
     await _entrarTrasLogin(data);
   } catch(e) {
-    err.textContent = e.message || 'Usuario o contrasena incorrectos';
+    err.textContent = e.message || 'Usuario o contraseña incorrectos';
     err.style.display='block';
   } finally {
     if(btn){ btn.disabled=false; btn.textContent='Ingresar'; }
@@ -250,7 +250,7 @@ function renderSupervisorClientsGrid(){
   });
   grid.innerHTML = html || '<div class="empty-state"><div class="es-icon">&#129309;</div>'+
     '<div class="es-title">Sin dashboards asignados</div>'+
-    '<div class="es-hint">Solicita al administrador acceso a las campanas o clientes que supervisas.</div></div>';
+    '<div class="es-hint">Solicita al administrador acceso a las campañas o clientes que supervisas.</div></div>';
 }
 
 // Fase 352 (C, pedido de Edwin): un recuadro por campaña (las mismas de antes: las que tiene con

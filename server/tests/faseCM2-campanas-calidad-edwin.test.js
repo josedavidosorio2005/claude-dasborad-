@@ -71,7 +71,7 @@ test('carga masiva: encabezados de Infondo/Cartera/Sascha/Bivett, codificación 
     ['Persona Inventada', '13/0872026', '125', 'CORREO', 'c-3', 'C3', 'SI', 'SI']];
   const r2 = L.cmParseRows(a2, items);
   assert.deepEqual(r2.filas.map((f) => [f.canal, f.idLlamada, f.codificacion]), [['CORREO', 'c-1', 'C1'], ['WPP', 'c-2', 'C2']]);
-  assert.ok(r2.avisos.some((x) => /FECHA invalida/.test(x)), 'la fecha mal escrita se salta con aviso');
+  assert.ok(r2.avisos.some((x) => /FECHA inválida/.test(x)), 'la fecha mal escrita se salta con aviso');
   // Bivett
   const a3 = [['Nombre del Asesor', 'Fecha', 'ID / Llamada', '# Teléfono', 'Codificación', 'Evaluador', '1. Ítem', '2. Ítem'], ['Persona Inventada', '2026-11-03', 'b-1', '1', 'CB', 'Evaluadora Inventada', 'SI', 'SI']];
   const r3 = L.cmParseRows(a3, items);

@@ -205,7 +205,7 @@ function traficoWppTiempo(v) {
 // FECHA INICIO..FECHA FIN) -- ver traficoWppParseFilas (dispatcher, mas
 // abajo) para el formato DIARIO nuevo (Wolkvox real).
 function traficoWppParseFilasPeriodo(aoa, ws) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   var map = traficoWppColIndexMap(aoa[0]);
   var faltantes = TRAFICO_WPP_COLUMNAS_OBLIGATORIAS.filter(function (c) { return map[c.key] === undefined; });
   if (faltantes.length) {
@@ -234,20 +234,20 @@ function traficoWppParseFilasPeriodo(aoa, ws) {
     var totalWhatsapp = traficoWppNumero(row[map.totalWhatsapp]);
     var contestados = traficoWppNumero(row[map.contestados]);
 
-    if (!colaWhatsapp) { avisos.push('Fila ' + filaNum + ': NOMBRE_COLA_WHATSAPP vacio, se omitio.'); continue; }
-    if (traficoWppEsFilaTotal(colaWhatsapp)) { avisos.push('Fila ' + filaNum + ': NOMBRE_COLA_WHATSAPP "' + colaWhatsapp + '" parece una fila TOTAL/resumen de la base, se omitio (nunca se suma como si fuera una cola real).'); continue; }
-    if (!fechaInicio) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA INICIO invalida o vacia, se omitio.'); continue; }
-    if (!fechaFin) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN invalida o vacia, se omitio.'); continue; }
-    if (fechaFin < fechaInicio) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN (' + fechaFin + ') es anterior a FECHA INICIO (' + fechaInicio + '), se omitio.'); continue; }
-    if (totalWhatsapp === null || totalWhatsapp < 0) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): TOTAL WHATSAPP invalido, se omitio.'); continue; }
-    if (contestados === null || contestados < 0) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): WHATSAPP CONTESTADOS invalido, se omitio.'); continue; }
-    if (contestados > totalWhatsapp) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): contestados (' + contestados + ') supera el total (' + totalWhatsapp + '), se omitio.'); continue; }
+    if (!colaWhatsapp) { avisos.push('Fila ' + filaNum + ': NOMBRE_COLA_WHATSAPP vacío, se omitió.'); continue; }
+    if (traficoWppEsFilaTotal(colaWhatsapp)) { avisos.push('Fila ' + filaNum + ': NOMBRE_COLA_WHATSAPP "' + colaWhatsapp + '" parece una fila TOTAL/resumen de la base, se omitió (nunca se suma como si fuera una cola real).'); continue; }
+    if (!fechaInicio) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA INICIO inválida o vacía, se omitió.'); continue; }
+    if (!fechaFin) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN inválida o vacía, se omitió.'); continue; }
+    if (fechaFin < fechaInicio) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN (' + fechaFin + ') es anterior a FECHA INICIO (' + fechaInicio + '), se omitió.'); continue; }
+    if (totalWhatsapp === null || totalWhatsapp < 0) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): TOTAL WHATSAPP inválido, se omitió.'); continue; }
+    if (contestados === null || contestados < 0) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): WHATSAPP CONTESTADOS inválido, se omitió.'); continue; }
+    if (contestados > totalWhatsapp) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): contestados (' + contestados + ') supera el total (' + totalWhatsapp + '), se omitió.'); continue; }
     // Fase 86 (tema 2): solo FECHA FIN se compara contra el limite -- un
     // periodo puede terminar legitimamente el ultimo dia del mes en curso;
     // FECHA INICIO nunca es mas tardia que FECHA FIN (ya lo exige el check
     // de arriba), asi que queda cubierta sola.
-    if (_traficoWppFechaLimites.fechaLimitesEsFutura(fechaFin)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN ' + fechaFin + ' esta en el futuro, se omitio.'); continue; }
-    if (_traficoWppFechaLimites.fechaLimitesEsSospechosaAntigua(fechaInicio)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA INICIO ' + fechaInicio + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).'); }
+    if (_traficoWppFechaLimites.fechaLimitesEsFutura(fechaFin)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA FIN ' + fechaFin + ' está en el futuro, se omitió.'); continue; }
+    if (_traficoWppFechaLimites.fechaLimitesEsSospechosaAntigua(fechaInicio)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): FECHA INICIO ' + fechaInicio + ' es anterior a 2020, revisa si está bien digitada (no se omitió).'); }
 
     var fila = {
       colaWhatsapp: colaWhatsapp,
@@ -278,7 +278,7 @@ function traficoWppParseFilasPeriodo(aoa, ws) {
     periodosSet[fechaInicio + '_' + fechaFin] = true;
   }
 
-  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos validas.' };
+  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos válidas.' };
   return {
     filas: filas,
     avisos: avisos,
@@ -338,14 +338,14 @@ function traficoWppParseFilasDiario(aoa, ws) {
     var totalWhatsapp = traficoWppNumero(row[map.totalWhatsapp]);
     var contestados = traficoWppNumero(row[map.contestados]);
 
-    if (!colaWhatsapp) { avisos.push('Fila ' + filaNum + ': SKILL_NAME vacio, se omitio.'); continue; }
-    if (traficoWppEsFilaTotal(colaWhatsapp)) { avisos.push('Fila ' + filaNum + ': SKILL_NAME "' + colaWhatsapp + '" parece una fila TOTAL/resumen de la base, se omitio (nunca se suma como si fuera una cola real).'); continue; }
-    if (!fecha) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE invalida o vacia, se omitio.'); continue; }
-    if (totalWhatsapp === null || totalWhatsapp < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): INBOUND_CALLS invalido, se omitio.'); continue; }
-    if (contestados === null || contestados < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): ANSWER_CALLS invalido, se omitio.'); continue; }
-    if (contestados > totalWhatsapp) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): ANSWER_CALLS (' + contestados + ') supera INBOUND_CALLS (' + totalWhatsapp + '), se omitio.'); continue; }
-    if (_traficoWppFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE ' + fecha + ' esta en el futuro, se omitio.'); continue; }
-    if (_traficoWppFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE ' + fecha + ' es anterior a 2020, revisa si esta bien digitada (no se omitio).'); }
+    if (!colaWhatsapp) { avisos.push('Fila ' + filaNum + ': SKILL_NAME vacío, se omitió.'); continue; }
+    if (traficoWppEsFilaTotal(colaWhatsapp)) { avisos.push('Fila ' + filaNum + ': SKILL_NAME "' + colaWhatsapp + '" parece una fila TOTAL/resumen de la base, se omitió (nunca se suma como si fuera una cola real).'); continue; }
+    if (!fecha) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE inválida o vacía, se omitió.'); continue; }
+    if (totalWhatsapp === null || totalWhatsapp < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): INBOUND_CALLS inválido, se omitió.'); continue; }
+    if (contestados === null || contestados < 0) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): ANSWER_CALLS inválido, se omitió.'); continue; }
+    if (contestados > totalWhatsapp) { avisos.push('Fila ' + filaNum + ' (' + fecha + ', ' + colaWhatsapp + '): ANSWER_CALLS (' + contestados + ') supera INBOUND_CALLS (' + totalWhatsapp + '), se omitió.'); continue; }
+    if (_traficoWppFechaLimites.fechaLimitesEsFutura(fecha)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE ' + fecha + ' está en el futuro, se omitió.'); continue; }
+    if (_traficoWppFechaLimites.fechaLimitesEsSospechosaAntigua(fecha)) { avisos.push('Fila ' + filaNum + ' (' + colaWhatsapp + '): DATE ' + fecha + ' es anterior a 2020, revisa si está bien digitada (no se omitió).'); }
 
     var fila = {
       colaWhatsapp: colaWhatsapp,
@@ -376,7 +376,7 @@ function traficoWppParseFilasDiario(aoa, ws) {
     periodosSet[fecha + '_' + fecha] = true;
   }
 
-  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos validas.' };
+  if (filas.length === 0) return { error: 'El archivo no tiene filas de datos válidas.' };
   return {
     filas: filas,
     avisos: avisos,
@@ -388,7 +388,7 @@ function traficoWppParseFilasDiario(aoa, ws) {
 // Dispatcher publico: detecta el formato por el encabezado (Fase 116) y
 // delega al parser que corresponde -- ver traficoWppEsFormatoDiario.
 function traficoWppParseFilas(aoa, ws) {
-  if (!aoa || !aoa.length) return { error: 'El archivo esta vacio.' };
+  if (!aoa || !aoa.length) return { error: 'El archivo está vacío.' };
   if (traficoWppEsFormatoDiario(aoa[0])) return traficoWppParseFilasDiario(aoa, ws);
   return traficoWppParseFilasPeriodo(aoa, ws);
 }

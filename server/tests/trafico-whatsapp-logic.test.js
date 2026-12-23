@@ -181,10 +181,10 @@ test('filas invalidas se descartan con un aviso explicando por que', () => {
   assert.ok(!res.error, res.error);
   assert.equal(res.filas.length, 1);
   assert.equal(res.avisos.length, 4);
-  assert.match(res.avisos[0], /FECHA INICIO invalida/);
+  assert.match(res.avisos[0], /FECHA INICIO inválida/);
   assert.match(res.avisos[1], /supera el total/);
   assert.match(res.avisos[2], /anterior a FECHA INICIO/);
-  assert.match(res.avisos[3], /NOMBRE_COLA_WHATSAPP vacio/);
+  assert.match(res.avisos[3], /NOMBRE_COLA_WHATSAPP vacío/);
 });
 
 // Fase 86 (tema 2): solo FECHA FIN se compara contra el limite -- un

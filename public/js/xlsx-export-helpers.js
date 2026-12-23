@@ -40,7 +40,7 @@ function xlsxAgregarAvisoDemo(wb) {
   if (typeof seedDemoActivo === 'undefined' || !seedDemoActivo) return;
   var ws = XLSX.utils.aoa_to_sheet([
     ['DATOS DE DEMOSTRACION'],
-    ['La informacion de este archivo es de prueba y NO corresponde a la operacion real.'],
+    ['La información de este archivo es de prueba y NO corresponde a la operación real.'],
   ]);
   XLSX.utils.book_append_sheet(wb, ws, 'AVISO');
 }

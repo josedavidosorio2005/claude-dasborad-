@@ -24,7 +24,7 @@ test('CDR de llamadas sin columnas obligatorias: error que las nombra todas (nun
     { error: 'Faltan columnas obligatorias: DATE, DESCRIPTION_COD_ACT.' });
   assert.deepEqual(T.tipificacionParseFilas([['DATE', 'DESCRIPTION_COD_ACT', 'SKILL_NAME'], ['2026-09-01', 'A', 'X']], null, 'LLAMADAS'),
     { error: 'Faltan columnas obligatorias: AGENT_NAME.' });
-  assert.deepEqual(T.tipificacionParseFilas([], null, 'LLAMADAS'), { error: 'El archivo esta vacio.' });
+  assert.deepEqual(T.tipificacionParseFilas([], null, 'LLAMADAS'), { error: 'El archivo está vacío.' });
 });
 
 test('CDR de WhatsApp sin SKILL_NAME ni SKILL_ID: error; con SKILL_ID pero sin la tabla de skills: error claro', () => {
@@ -60,12 +60,12 @@ test('CDR con encabezado repetido, fila de totales y filas vacias: solo entran l
   assert.deepEqual(r.filas.map((f) => f.fecha), ['2026-09-01', '2026-09-02']);
   // Fase 185: con mas de una omitida, un resumen por causa va primero.
   assert.deepEqual(r.avisos, ['De 4 fila(s) del archivo se omitieron 2: 1 sin asesor, tipificación o skill, 1 con fecha inválida o vacía (detalle fila por fila abajo).',
-    'Fila 3: DATE invalida o vacia, se omitio.', 'Fila 6: falta un dato obligatorio (agente/tipificacion/skill), se omitio.']);
+    'Fila 3: DATE inválida o vacía, se omitió.', 'Fila 6: falta un dato obligatorio (agente/tipificación/skill), se omitió.']);
 });
 
 test('CDR donde ninguna fila sirve: error (no una carga vacia que borre el mes)', () => {
   const r = T.tipificacionParseFilas([HCDR, ['Total', '', '', '', ''], HCDR], null, 'LLAMADAS');
-  assert.match(r.error, /Ninguna fila valida/);
+  assert.match(r.error, /Ninguna fila válida/);
 });
 
 test('WhatsApp por rangos con filas raras: encabezado repetido, totales, vacias, otras colas y fecha mala', () => {
@@ -82,7 +82,7 @@ test('WhatsApp por rangos con filas raras: encabezado repetido, totales, vacias,
   assert.deepEqual(r.filas, [['WHATSAPP 3P', '2026-10-01', 9, 100], ['WHATSAPP 3P', '2026-10-02', 10, 400]]);
   assert.equal(r.ignoradasNoWhatsapp, 3, 'encabezado repetido, "Total" y la otra cola');
   assert.equal(r.vacias, 1);
-  assert.deepEqual(r.avisos, ['1 fila(s) de WhatsApp con DATE invalida o vacia, se omitieron (filas 7).']);
+  assert.deepEqual(r.avisos, ['1 fila(s) de WhatsApp con DATE inválida o vacía, se omitieron (filas 7).']);
   assert.deepEqual(W.wppTiemposParseFilas([['SKILL_NAME', 'DATE'], ['WHATSAPP X', '2026-10-01']], null), { error: 'Faltan columnas obligatorias: RESULT, ANSWER_TIME.' });
 });
 

@@ -23,7 +23,7 @@ function _gerApplyWritePerm(){
 // ═══════════════════════════════════════════════════════════
 async function openGerencia(){
   if(!(isFullAdmin() || (currentUser && currentUser.perms && currentUser.perms.Gerencia))){
-    showToast('No tienes acceso al modulo de Gerencia'); return;
+    showToast('No tienes acceso al módulo de Gerencia'); return;
   }
   document.getElementById('gerencia-overlay').classList.add('show');
   await loadGerData();
@@ -140,7 +140,7 @@ function renderGerPanel(){
 // TABLA DETALLADA
 // ═══════════════════════════════════════════════════════════
 function renderGerTabla(){
-  var html = '<tr><th>Nombre</th><th>Categoria</th><th>Valor</th><th>Unidad</th><th>Meta</th><th>Cumple</th><th>Observaciones</th><th></th></tr>';
+  var html = '<tr><th>Nombre</th><th>Categoría</th><th>Valor</th><th>Unidad</th><th>Meta</th><th>Cumple</th><th>Observaciones</th><th></th></tr>';
   if(_gerKpis.length === 0){
     html += '<tr><td colspan="8" style="text-align:center;color:var(--c-text-muted)">No hay indicadores para '+_gerPeriodoSel+'</td></tr>';
   } else {
@@ -288,7 +288,7 @@ async function gerProcesarArchivo(input){
     };
   }).filter(function(k){ return k.nombre; });
 
-  if(kpis.length === 0){ showToast('No se encontraron indicadores con nombre valido'); input.value=''; return; }
+  if(kpis.length === 0){ showToast('No se encontraron indicadores con nombre válido'); input.value=''; return; }
 
   var btn = document.getElementById('ger-cargar-btn');
   try{

@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.410.0 — 23/12/2026
+## 1.411.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.409.1 — 23/12/2026
+
+- **Textos con sus tildes:** los avisos, botones, tablas y mensajes de error que salían sin tilde o sin ñ ahora están bien escritos («Usuario o contraseña incorrectos», «Tu sesión
+  expiró», «El archivo está vacío», «Clasificación», «Crítico»). Solo cambia el texto en pantalla.
+- **No cambian** las plantillas ni los archivos de Excel, los nombres de sus columnas, ninguna cifra, regla ni permiso.
 
 ## 1.409.0 — 23/12/2026
 
