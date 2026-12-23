@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.405.0 — 23/12/2026
+## 1.406.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.405.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 2, WhatsApp y la salida):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
+- **WhatsApp:** chats recibidos, contestados y abandonados, nivel de servicio a 20 segundos, nivel de atención, tasa de abandono, ASA y ATA, con las mismas cifras de hoy. Debajo van los
+  tiempos de respuesta por rangos (0 a 3, 3 a 5, 5 a 8, 8 a 10 y 10 minutos en adelante), con sus tablas por rango, por cola y por mes.
+- **Salida:** las llamadas y el WhatsApp de salida de cada mes, con la subida o la bajada frente al mes anterior y de dónde sale cada cifra.
+- La gráfica principal también se puede ver «Por línea»: una por cada cola de WhatsApp.
+- Desde diciembre, el nivel de servicio a 20 segundos de WhatsApp sale «Sin dato», igual que en el tablero de siempre.
 
 ## 1.404.0 — 23/12/2026
 

@@ -28423,9 +28423,28 @@ Pedido del usuario del 22/12 (v1.404.0). El código quedó escrito la tarde del 
 - **Corrida de las 7:00 del 23/12** (Historial, solo lectura), con los datos del 22/12: ORLANT (7 consultas, con el IVR), Aurora (4), HLM (2 por sede), Infondo (2) y Bivett (2), sin errores ni 403.
 - **Botones de Codificación (v1.403.1)** vistos en producción: en la misma línea a 1440 y 768, y debajo a 375.
 
+
+## Miércoles 23/12/2026 (parte 2): Clínica Aurora al estilo del ORLANT nuevo, WhatsApp y salida
+
+Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el administrador; el tablero de siempre no cambia.
+
+- **WhatsApp:** ocho tarjetas con las fórmulas de `trafico-whatsapp-logic.js` (el nivel de servicio, ponderado por los recibidos y sin meta). Un día sin ASA queda vacío: no se rellena con los
+  tiempos de respuesta, como sí hace el ORLANT.
+- **Rangos:** los cinco de siempre, contados en el servidor (`whatsappRangos`, con el mismo `CASE_RANGO` de `whatsapp-tiempos.js`): 180 segundos exactos no entran en «0 a 3 minutos». Un mes
+  que solo tiene tiempos de respuesta también se puede elegir, y sus tarjetas dicen «Sin dato», no 0.
+- **Salida:** las cifras y la fuente salen de `salida-cdr.js`, como en su pestaña. Las tarjetas suman los meses elegidos; las gráficas y la tabla traen todos los meses del año, con los elegidos
+  resaltados, para poder comparar.
+- **Decisiones de diseño:** «% contestado en 0 a 3 minutos» y «Conversaciones contestadas» van con sus rangos y no arriba, porque salen de otra base. La variación en las tarjetas es de la parte 4.
+- **Prueba nueva:** `aurora-nuevo-whatsapp-salida-23dic.test.js` (8), que compara los dos tableros: por día, por mes, por cola, con un mes, dos salteados y todos. Todas las cifras cuadran.
+  **Con las filas de WhatsApp de producción** (solo lectura, en memoria, solo conteos): 6.220 cifras comparadas, ninguna distinta.
+- **Prueba de la parte 1 al día, sin quitar nada:** las secciones (ahora también la salida) y lo que trae `/datos` (ahora también WhatsApp y salida).
+- **OK del usuario (23/12):** revisó las capturas, aceptó los dos detalles de diseño y pidió mergearla antes que el #1293, que Edwin aún no aprueba. Por eso es la 1.405.0 y el conteo pasa a la 1.406.0.
+- **Lo que falta para completar Aurora** quedó en la sección 5 del plan. No se empieza sin el OK del usuario.
+- **Los otros tableros:** el HTML de ORLANT, Infondo, Bivett y la Aurora de siempre es igual con y sin el cambio. Revisado a 375, 768 y 1440, en claro y oscuro, con datos inventados.
+
 ## Martes 22/12/2026 (parte 11): una gestión por caso y mes en la STA, Inasistencia y Ordenamiento 3P
 
-Regla definitiva de Edwin, transmitida por el usuario (v1.405.0; se numeró 1.402.0 al abrir el PR); reemplaza la pregunta que estaba en pendientes. **El PR queda abierto: Edwin debe aprobar la tabla de antes y
+Regla definitiva de Edwin, transmitida por el usuario (v1.406.0; se numeró 1.402.0 al abrir el PR); reemplaza la pregunta que estaba en pendientes. **El PR queda abierto: Edwin debe aprobar la tabla de antes y
 después.**
 
 - **La regla:** por cada caso y cada mes calendario (hora de Colombia) cuenta una gestión, la última de ese mes, con su fecha, codificación, asesora y citas de ese momento. No
@@ -28445,3 +28464,4 @@ después.**
   escribe. Tres pruebas fijaban la regla anterior (`faseSTA11`, `orlant-sta-detalle-22dic` y `orlant-totales-cliente-22dic`, que ahora compara los totales con el historial contado
   por la base de datos). `orlant-sta-detalle-22dic` tiene además el reloj fijo: su sección abre en el mes en curso.
 - **23/12:** se trajo `main` con las versiones 1.403.0 a 1.404.0 y se le subió la versión. Sigue esperando el OK de Edwin.
+- **23/12, después de la parte 2 de Aurora (1.405.0):** se trajo `main` otra vez y pasó a la 1.406.0.
