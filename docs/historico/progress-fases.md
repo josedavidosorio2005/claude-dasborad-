@@ -28485,3 +28485,59 @@ después.**
 - **23/12, después de la parte 2 de Aurora (1.405.0):** se trajo `main` otra vez y pasó a la 1.406.0.
 - **23/12, después de los módulos en el menú de ORLANT nuevo (1.406.0):** se trajo `main` y pasó a la 1.407.0. El detalle del equipo del tablero (`orlant-inaord-equipo.js`) también
   cuenta una gestión por caso y mes, con la asesora que la hizo, para que siga igual al módulo.
+- **23/12, después de Clínica Aurora completa (1.409.0):** se trajo `main` y pasó a la 1.410.0. Nada de Aurora toca este conteo.
+
+## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
+
+Parte 3 del piloto (v1.407.0, #1302, `docs/plan-aurora-nuevo.md`). El usuario dio el OK para construirla y, el mismo día, a las capturas y a mergearla antes que el #1293. Solo la ve el administrador.
+
+- **Datos:** las mismas rutas del tablero de siempre, que se piden al entrar a cada sección. El servidor no cambia.
+- **Cuentas:** las de `agendas-usuaria-logic.js` y `aurora-bases-logic.js`, sin copiar ninguna fórmula. Una opción que ya no existe en el mes o la base elegidos se quita, como siempre.
+- **Decisiones de diseño:** los filtros de cada sección son propios y el mes sale de sus bases, sin «Año». La lista por usuario, especialidad o profesional es de barras partidas por base (antes,
+  una línea entre nombres). Las dos gráficas de Inasistencia se ven a la vez, y el mes de la segunda se elige en ella. Junto al porcentaje van las citas: «No asistió» y total.
+- **Gráfica nueva del motor:** `svLineas` (una línea por serie, cada una con su color y su figura).
+- **Prueba:** `aurora-nuevo-agendas-inasistencia-23dic.test.js` (5). Dibuja las dos pantallas con los mismos datos inventados y compara lo publicado: todos los meses, cada uno y dos salteados, con
+  cada base y con cada filtro, solos y combinados. Ninguna diferencia.
+- **Reglas de pruebas que cambiaron:** la lista de secciones (4 archivos), que ahora trae las dos de Aurora.
+- **Arreglo de una prueba de la v1.406.0:** la comparación de Gestión correo a veces leía el módulo antes de que llegaran sus datos (lo pintaba en ceros). Ahora los espera. Las cifras estaban bien.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 11.466 cifras comparadas, de agosto a diciembre, por mes y con cada opción de cada filtro. Ninguna distinta.
+- **Exportar** no va aquí: es de la parte 4, con lo demás que es común a todas las secciones.
+
+## Miércoles 23/12/2026 (parte 5): Clínica Aurora al estilo del ORLANT nuevo, parte 4a
+
+Total tráfico, Tipificación, Encuestas y Calidad (v1.408.0, `docs/plan-aurora-nuevo.md`). Pedido del usuario del 23/12: 4a y 4b en PR separados, solo para el administrador, y se mergean si la CI
+está en verde y las cifras salen iguales.
+
+- **Datos y cuentas:** las rutas y los archivos del tablero de siempre (`total-trafico.js`, `graficas-lineas-logic.js`, `aurora-bases-logic.js`, `tipificacion-logic.js`). Total tráfico y la
+  codificación «PRUEBA» quedan como hoy, hasta que Edwin responda.
+- **El componente** (`orlant-nuevo-aurora.js`) ahora recibe secciones por un registro (`OA_TIPOS`): cada una dice su estado, su cuerpo y sus clics. Las tres nuevas están en
+  `orlant-nuevo-aurora-mas.js`.
+- **Tipificación:** cada canal pide sus cifras ya sumadas cuando cambia un filtro; mientras llegan se queda lo anterior, atenuado, y una respuesta atrasada no pisa a la nueva. Las porciones
+  son las de siempre (15, y 10 en el celular), con la lista completa al lado y «Otras» desplegable.
+- **Calidad:** la sección ya existía en el motor. Se activó para Aurora y se le sumó la columna «Observación», que sale solo si algún monitoreo de la lista la trae y se lee en el diálogo del tablero.
+  Dos plantillas con el mismo nombre se distinguen por su versión, como en la pestaña. ORLANT queda igual.
+- **`svLineas`:** cuando dos líneas van juntas, la cifra de la de abajo pasa debajo de su punto. Antes se montaban.
+- **Prueba:** `aurora-nuevo-parte4a-23dic.test.js` (9). Dibuja las dos pantallas con los mismos datos inventados: 504 combinaciones de Tipificación, 63 de Calidad y todos los meses de las otras dos.
+- **Reglas de pruebas que cambiaron:** la lista de secciones (5 archivos), que ahora trae las de Aurora, y la ruta de Calidad de Aurora, que antes no existía y ahora responde solo al administrador.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 3.161 cifras comparadas, por mes y con filtros. Ninguna distinta.
+
+## Miércoles 23/12/2026 (parte 6): Clínica Aurora al estilo del ORLANT nuevo, parte 4b
+
+Errores, Gestión líneas internas y lo común a todas las secciones (v1.409.0, `docs/plan-aurora-nuevo.md`). El #1303 (parte 4a, v1.408.0) se mergeó a las 10:40 y se verificó en producción.
+
+- **Errores** (`orlant-nuevo-aurora-gestion.js`): la ruta y las cuentas de siempre. Agregar, editar, borrar y el plan del mes se hacen en las mismas ventanas (`errores.js`), que ahora se cuelgan del
+  tablero que esté abierto y avisan al nuevo cuando guardan. Edwin respondió que el cliente SÍ puede leer las observaciones: queda anotado para cuando se abra a otros roles.
+- **Gestión líneas internas:** lee sus tres bases a la vez. Gráfica nueva del motor, `svGrupos` (barras agrupadas con el porcentaje arriba): la cantidad de cada barra se ve siempre que quepa, girada
+  si hace falta (pedido de Edwin, Fase 314).
+- **Lo común** (`orlant-nuevo-comun.js`), solo para las fichas `comoSiempre`: variación contra el mes anterior y mes parcial (`kpi-tarjeta-logic.js`, `mes-global-logic.js`), el botón que lleva al
+  último mes con datos, «Ver datos» (la tabla sale de los globos de la gráfica), «Exportar» a Excel o PDF y «Actualizar datos», que al cerrar vuelve a leer sin perder los filtros.
+- **Exportar** usa las columnas de siempre. Las filas de Total tráfico y las hojas de Calidad salieron a funciones que comparten los dos tableros (`gdFilasTotalTrafico`, `cmpHojasDe`): Calidad sigue
+  con su lista cerrada, sin observación, evaluador ni teléfono, y Errores va sin observaciones.
+- **Diferencia a propósito:** el nivel de servicio de WhatsApp, el AHT, el ASA y el ATA no llevan variación, porque en el tablero de siempre tampoco.
+- **Prueba:** `aurora-nuevo-parte4b-23dic.test.js` (10). Dibuja las dos pantallas con los mismos datos inventados y compara Errores, los botones de cada área y las tortas con cada filtro, la variación
+  de cada tarjeta por mes y canal, y las hojas de Exportar. Ninguna diferencia.
+- **Reglas de pruebas que cambiaron:** la lista de secciones (5 archivos), que ahora trae las dos nuevas.
+- **Con las filas de producción** (solo lectura, en memoria, solo conteos): 6.897 cifras de la parte 4b comparadas, por mes y con cada filtro. Ninguna distinta.
+- **Revisión final de Clínica Aurora:** con el código de la 4b se repitieron las comparaciones de las partes 2, 3 y 4a contra producción. En total, 27.744 cifras; ninguna distinta. Las diez secciones se
+  vieron en claro y oscuro, a 375, 768 y 1440 px: nada se sale de la pantalla. Se corrigió la altura de cinco controles en el celular (40–42 px a 44) y un botón pegado a otra tarjeta en Calidad.
+- **Cuánto tarda en abrir** (copia local, datos inventados, mediana de 9): 60 ms el nuevo, 52 ms el de siempre; cada sección, entre 11 y 122 ms la primera vez.

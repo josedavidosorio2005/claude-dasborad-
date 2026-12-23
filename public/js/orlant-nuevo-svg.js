@@ -222,6 +222,44 @@ function svFlujo(o) {
   return _svSvg(W, H, g + bars + line + labels, o.titulo);
 }
 
+// ── Barras agrupadas con un % arriba (Gestión líneas internas de Clínica Aurora, 23/12/2026) ── Por día o, con `nombres`, por área.
+// o = { ks, series: [{ n, c, ct (tono de texto), v: [por grupo] }], pct: [% o null], cp (su color), franja, unidad, nombres, etq(k, largo), tip(j), titulo }.
+// El número de cada barra se ve siempre que quepa, girado si hace falta (pedido de Edwin, Fase 314); si ni así, queda en el globo.
+function svGrupos(o) {
+  var n = o.ks.length, W = _svAncho, chico = W < SV_CHICO, x1 = chico ? 48 : 60, x2 = W - (chico ? 48 : 60), bw = (x2 - x1) / Math.max(n, 1), giro = !!o.nombres && bw < 110;
+  if (!n) return '';
+  var H = 470 + (giro ? 44 : 0), b = giro ? 78 : 34, lT = 44, lB = lT + 90, bT = lB + 60, bB = H - b, cx = function (i) { return x1 + bw * i + bw / 2; };
+  _svZona(x1, x2);
+  var ps = o.pct.filter(function (v) { return v != null; }), lo = ps.length ? Math.max(0, Math.min(60, Math.floor((_svMin(ps) - 8) / 10) * 10)) : 0, yP = function (v) { return lB - (lB - lT) * (v - lo) / (100 - lo); };
+  var tope = _svMax(o.series.map(function (s) { return _svMax(s.v); })), max = svPaso(Math.max(tope * 1.06, 4) / 4) * 4, yB = function (v) { return bB - (bB - bT) * v / max; };
+  var grp = Math.min(bw * 0.8, 190), sep = Math.min(grp * 0.04, 6), w = (grp - sep * (o.series.length - 1)) / o.series.length;
+  var fs = w < 34 ? 10 : 12, cabe = w + sep >= svNumero(tope).length * fs * 0.6 + 2, girado = !cabe && w >= 8.5;
+  var g = '<rect class="on-sv-ns-banda" x="' + x1 + '" y="' + (lT - 14) + '" width="' + (x2 - x1) + '" height="' + (lB - lT + 28) + '" rx="10"/><text class="on-sv-ns-t" x="' + (x1 + 10) + '" y="18" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.franja) + '</text>';
+  [lo, (lo + 100) / 2, 100].forEach(function (v) {
+    g += '<line class="on-sv-ns-rej" x1="' + x1 + '" x2="' + x2 + '" y1="' + _svR(yP(v)) + '" y2="' + _svR(yP(v)) + '" stroke-dasharray="3 4"/><text class="on-sv-ns-t" x="' + (x2 + 8) + '" y="' + _svR(yP(v) + 4) + '" font-size="12">' + Math.round(v) + ' %</text>';
+  });
+  for (var i = 0; i <= 4; i++) g += _svRejilla(x1, x2, yB(max * i / 4), svEje(max * i / 4));
+  g += '<text class="on-sv-eje on-sv-eje-t" x="' + (x1 + 10) + '" y="' + (bT - 32) + '" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.unidad) + '</text>';
+  o.series.forEach(function (s, q) {
+    s.v.forEach(function (v, j) {
+      var x = cx(j) - grp / 2 + q * (w + sep), y = yB(v), t = svNumero(v), m = x + w / 2;
+      g += '<rect x="' + _svR(x) + '" y="' + _svR(y) + '" width="' + _svR(w) + '" height="' + _svR(bB - y) + '" fill="' + s.c + '" rx="' + (w > 8 ? 3 : 1) + '"/>';
+      if (cabe) g += _svVal(m, y - 6, t, fs, 'on-sv-val-sin', s.ct);
+      else if (girado) g += '<text class="on-sv-val on-sv-val-sin" transform="translate(' + _svR(m + 3.5) + ',' + _svR(y - 5) + ') rotate(-90)" font-size="' + fs + '" font-weight="800" style="fill:' + s.ct + '">' + svEsc(t) + '</text>';
+    });
+  });
+  // Por áreas son grupos distintos: puntos sueltos, sin línea que los una.
+  var cada = _svCada(0, bw, o.pct.map(svPct), 12.5), ex = svEjeX(n, x2 - x1, false);
+  if (!o.nombres) g += _svLinea(o.pct.map(function (v, j) { return v == null ? null : [cx(j), yP(v)]; }), o.cp, 2.6);
+  o.pct.forEach(function (v, j) {
+    if (v != null) g += '<circle cx="' + _svR(cx(j)) + '" cy="' + _svR(yP(v)) + '" r="' + (bw < 14 ? 3.5 : 5) + '" fill="' + o.cp + '"/>' + (j % cada === 0 ? _svVal(cx(j), yP(v) - 11, svPct(v), 12.5) : '');
+    if (giro) g += '<text class="on-sv-x" transform="translate(' + _svR(cx(j) + 4) + ',' + (bB + 14) + ') rotate(-35)" text-anchor="end" font-size="11.5">' + svEsc(o.etq(o.ks[j])) + '</text>';
+    else if (o.nombres || j % ex.paso === 0) g += '<text class="on-sv-x" x="' + _svR(cx(j)) + '" y="' + (bB + 20) + '" text-anchor="middle" font-size="' + ex.fs + '">' + svEsc(o.etq(o.ks[j], ex.largo)) + '</text>';
+    g += _svTip(x1 + bw * j, 26, bw, bB - 26, o.tip(j));
+  });
+  return _svSvg(W, H, g, o.titulo);
+}
+
 // ── Salida por periodo (renderOut del HTML, 15/12/2026): franja de la contactabilidad arriba y barras de lo realizado abajo ──
 // o = { pts: [{ k, v, p (% o null), tip }], prom, c: { bar, linea }, ct (tono de texto), franja, unidad, etq(k, largo), titulo }.
 function svSalida(o) {
@@ -364,6 +402,51 @@ function svLineaPeriodo(pts, o) {
   return _svSvg(W, H, g, o.titulo);
 }
 
+// ── Varias líneas por mes (Clínica Aurora, 23/12/2026: una por base de agendas y el total) ── Cada serie con su color y su figura.
+// series: [{ n, v: [por periodo], c, forma: 'circulo'|'cuadro'|'triangulo'|'rombo', cifras: con sus números, ancho }], o = { fmt, etq(k, largo), h, titulo }.
+function _svFigura(x, y, c, forma, r) {
+  var f = { cuadro: 'M' + _svR(x - r) + ',' + _svR(y - r) + 'h' + 2 * r + 'v' + 2 * r + 'h' + -2 * r + 'Z', triangulo: 'M' + _svR(x) + ',' + _svR(y - r - 1) + 'l' + (r + 1) + ',' + 2 * r + 'h' + -2 * (r + 1) + 'Z',
+    rombo: 'M' + _svR(x) + ',' + _svR(y - r - 1.5) + 'l' + (r + 1.5) + ',' + (r + 1.5) + 'l' + -(r + 1.5) + ',' + (r + 1.5) + 'l' + -(r + 1.5) + ',' + -(r + 1.5) + 'Z' }[forma];
+  return f ? '<path d="' + f + '" style="fill:' + c + '"/>' : '<circle cx="' + _svR(x) + '" cy="' + _svR(y) + '" r="' + r + '" style="fill:' + c + '"/>';
+}
+function svLineas(ks, series, o) {
+  var juntas = {};
+  var n = ks.length, W = _svAncho, chico = W < SV_CHICO, H = o.h || 320, p = { l: chico ? 52 : 64, r: chico ? 12 : 20, t: 30, b: 30 }, h = H - p.t - p.b, bw = (W - p.l - p.r) / Math.max(n, 1);
+  _svZona(p.l, W - p.r);
+  var mx = svPaso(Math.max(_svMax(series.map(function (s) { return _svMax(s.v); })) * 1.15, 4) / 4) * 4;
+  var X = function (i) { return p.l + bw * i + bw / 2; }, Y = function (v) { return p.t + h - h * v / mx; }, ex = svEjeX(n, W - p.l - p.r, n && _svPorMes(ks[0])), g = '', arriba = '';
+  for (var i = 0; i <= 4; i++) g += _svRejilla(p.l, W - p.r, Y(mx * i / 4), svEje(mx * i / 4));
+  g += _svEjeXTxt(ks.map(function (k, j) { return [X(j), k]; }).filter(function (x, j) { return j % ex.paso === 0; }), function (k) { return o.etq(k, ex.largo); }, H, p.b, ex.fs);
+  series.slice().reverse().forEach(function (s) { // la primera queda encima
+    var cada = s.cifras ? _svCada(n, bw, s.v.map(o.fmt), 12) : 0;
+    g += '<g style="stroke:' + s.c + '">' + _svLinea(s.v.map(function (v, j) { return [X(j), Y(v)]; }), '', s.ancho || 2.4) + '</g>';
+    s.v.forEach(function (v, j) {
+      g += _svFigura(X(j), Y(v), s.c, s.forma, bw < 14 ? 3 : 4.5);
+      if (cada && j % cada === 0) (juntas[j] || (juntas[j] = [])).push({ y: Y(v), t: o.fmt(v) });
+    });
+  });
+  Object.keys(juntas).forEach(function (j) { _svJuntas(juntas[j], H - p.b).forEach(function (c) { arriba += _svVal(X(+j), c.y, c.t, 12); }); });
+  g += arriba + ks.map(function (k, j) {
+    return _svTip(p.l + bw * j, p.t, bw, h, '<b>' + svEsc(o.etq(k, true)) + '</b>' + series.map(function (s) { return '<br><span style="color:' + s.c + '">●</span> ' + svEsc(s.n) + ': <b>' + svEsc(o.fmt(s.v[j])) + '</b>'; }).join(''));
+  }).join('');
+  return _svSvg(W, H, g, o.titulo) + '<div class="on-leyenda">' + series.map(function (s) { return '<span><svg class="on-ley-fig" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">' + _svFigura(7, 7, s.c, s.forma, 4.5) + '</svg>' + svEsc(s.n) + '</span>'; }).join('') + '</div>';
+}
+
+// Las cifras de varias líneas en un mismo punto del eje, sin montarse: la de arriba, sobre su punto; si otra línea pasa pegada, la suya va
+// debajo del suyo. Si debajo no cabe (junto al eje o a otra cifra), suben una sobre otra. Dos iguales se escriben una vez.
+function _svJuntas(pts, piso) {
+  var l = pts.slice().sort(function (a, b) { return a.y - b.y; }), out = [], i = 0;
+  while (i < l.length) {
+    var g = [l[i++]];
+    while (i < l.length && l[i].y - g[g.length - 1].y < 26) g.push(l[i++]);
+    var ult = g[g.length - 1].y, libre = ult + 18 <= piso && !(i < l.length && l[i].y - ult < 46);
+    g = g.filter(function (x, k) { return g.map(function (z) { return z.t; }).indexOf(x.t) === k; });
+    if (g.length > 1 && libre) out.push({ y: ult + 21, t: g.pop().t });
+    g.forEach(function (x, k) { out.push({ y: g[0].y - 11 - 14 * (g.length - 1 - k), t: x.t }); });
+  }
+  return out;
+}
+
 // ── Por asesor (renderOcu, renderOcuW, renderAcw y «Agendas por asesor» del HTML): línea de mayor a menor con el nombre
 // corto girado. o = { items: [{ n, v, tip, cls (clase del punto) }], c, max, ejeTxt(v), valTxt(v), banda: [de, a, txt],
 // ref: { v, txt, cls, izq }, linea100: true, pad, H, hueco (puntos huecos), valDebajo }.
@@ -476,11 +559,11 @@ function svAgdDia(pts, o) {
 
 // ── Torta de motivos (renderMot del HTML): los 10 primeros y «Otros», con el % dentro de cada porción ──
 // slices: [{ name, n, c (color) | otros: true }], total, unidad ('llamadas' | 'chats'), txt(c) -> { color, halo }.
-function svTorta(slices, total, unidad, txt, titulo) {
+function svTorta(slices, total, unidad, txt, titulo, pct) { // pct: cómo se escribe el % del globo (sin él, un decimal)
   var R = 190, cx = 220, cy = 220, ang = -Math.PI / 2, svg = '', chico = _svAncho < SV_CHICO;
   slices.forEach(function (s, i) {
     var frac = s.n / total, a2 = ang + frac * 2 * Math.PI;
-    var tip = '<b>' + svEsc(s.name) + '</b><br>' + svEsc(svNumero(s.n) + ' ' + unidad + ' · ' + (Math.round(frac * 1000) / 10).toLocaleString('es-CO', { minimumFractionDigits: 1 }) + ' %');
+    var tip = '<b>' + svEsc(s.name) + '</b><br>' + svEsc(svNumero(s.n) + ' ' + unidad + ' · ' + (pct ? pct(frac * 100) : (Math.round(frac * 1000) / 10).toLocaleString('es-CO', { minimumFractionDigits: 1 }) + ' %'));
     var relleno = s.otros ? ' class="on-sv-otros on-sv-porcion"' : ' class="on-sv-porcion" fill="' + s.c + '"';
     if (frac >= 0.9999) svg += '<circle' + relleno + ' cx="' + cx + '" cy="' + cy + '" r="' + R + '" data-on-pi="' + i + '" data-tip="' + svEsc(tip) + '"/>';
     else {
@@ -522,6 +605,6 @@ function svCifras(l) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SV_W: SV_W, svAnchoDe: svAnchoDe, svPonerAncho: svPonerAncho, svBarrasAsesor: svBarrasAsesor, svEje: svEje, SV_MUCHOS: SV_MUCHOS, svEsc: svEsc, svPaso: svPaso, svNiceUp: svNiceUp, svEjeX: svEjeX, svPct: svPct, svNumero: svNumero, svCorto: svCorto,
-    svLeyenda: svLeyenda, svFlujo: svFlujo, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
+    svLeyenda: svLeyenda, svFlujo: svFlujo, svGrupos: svGrupos, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svLineas: svLineas, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
     svAgdDia: svAgdDia, svTorta: svTorta, svHbars: svHbars, svInaBars: svInaBars, svCifras: svCifras };
 }

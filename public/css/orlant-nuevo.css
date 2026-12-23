@@ -417,7 +417,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:1200px){.on-filtros--tot{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:700px){.on-filtros--tot{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:768px){
-  .on-totales :is(.on-campo select,.on-campo input,.on-limpiar,.on-seg button){height:44px;}
+  .on-totales :is(.on-campo select,.on-campo input:not([type="checkbox"]),.on-limpiar,.on-seg button){height:44px;}
   .on-totales button.on-sta-cod{min-height:44px;}
 }
 /* La misma barra en el ORLANT de siempre: la elegida conserva su texto claro también con el puntero encima. */
@@ -583,6 +583,35 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:700px){.on-kpis.on-kpis--ocho{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-filtros.on-filtros--mes{grid-template-columns:repeat(2,minmax(0,260px)) auto;justify-content:start;}
 @media (max-width:600px){.on-filtros.on-filtros--mes{grid-template-columns:minmax(0,1fr);}}
+/* Clínica Aurora, Agendas e Inasistencia (23/12/2026, orlant-nuevo-aurora.js): diez filtros en dos filas, la base y las barras por base. */
+.on-filtros.on-filtros--oa{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media (max-width:1200px){.on-filtros.on-filtros--oa{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px){.on-filtros.on-filtros--oa{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.on-oa-base{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px;}
+.on-oa-base>span:first-child{font-size:13px;font-weight:700;color:var(--c-text-2);}
+.on-oa-mas{margin-top:14px;text-align:center;}
+.on-oa-mes{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--c-text-2);}
+.on-oa-mes select{height:40px;padding:0 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-bg);color:var(--c-text);font-size:13px;}
+.on-leyenda .on-ley-fig{margin-right:6px;vertical-align:-2px;}
+.on-hb--oa .on-hb-row{grid-template-columns:minmax(150px,30%) 1fr 64px;}
+@media (max-width:1024px){.on-oa :is(.on-oa-mes select,.on-oa-mas button,.on-campo select,.on-campo input[type="date"],.on-dd>summary,.on-limpiar,.on-seg button){height:44px;}.on-oa .on-check{min-height:44px;}.on-oa .on-seg-v{margin-left:0;}}
+@media (max-width:600px){
+  .on-hb--oa .on-hb-row{grid-template-columns:minmax(0,1fr) auto;}
+  .on-oa .on-seg{display:flex;flex-wrap:wrap;margin-left:0;}
+  .on-oa .on-seg button{flex:1 1 auto;}
+}
+/* Clínica Aurora, parte 4 (23/12/2026, orlant-nuevo-aurora-mas.js): las tres tarjetas de Total tráfico, los filtros de cada canal de la
+   Tipificación (dentro de su tarjeta) y la observación de un monitoreo. */
+.on-kpis.on-kpis--tres{grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (max-width:700px){.on-kpis.on-kpis--tres{grid-template-columns:repeat(2,minmax(0,1fr));}.on-kpis--tres>:last-child{grid-column:1 / -1;}}
+.on-filtros.on-oa-tip{margin-bottom:16px;}
+.on-filtros.on-oa-tip .on-campo{flex:1 1 200px;max-width:320px;}
+.on-oa-canal{transition:opacity .15s;}
+.on-oa-canal[aria-busy="true"]:not(:has(>.loading-state)){opacity:.55;}
+@media (max-width:700px){.on-oa-canal .on-mot-row{grid-template-columns:12px minmax(0,1fr) 46px 58px;}} /* «100,00 %» en un renglón */
+.on-tabla :is(td,th).on-cal-obs-c{text-align:left;}
+.on-cal-obs-c .on-link{white-space:nowrap;}
+.on-cal-obs{margin:0;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6;color:var(--c-text);}
 .on-flujo-cola,.on-rangos-t{margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--c-text);}
 .on-pct{color:var(--c-text-2);font-weight:400;}
 .on-fila-sel :is(th,td){font-weight:700;background:var(--c-surface-subtle);}
@@ -671,3 +700,35 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpi,.on-mas,.on-mcard,.on-sv-porcion{transition:none;}
   .on-sk{animation:none;}
 }
+
+/* ── Clínica Aurora, parte 4b (23/12/2026): Errores, Gestión líneas internas y lo común (orlant-nuevo-comun.js) ── */
+.on-kpi-var{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;margin-top:6px;font-size:12px;font-weight:700;line-height:1.3;color:var(--c-text-2);}
+.on-kpi-var small{font-size:11px;font-weight:500;color:var(--c-text-2);}
+.on-kpi-var--buena{color:var(--c-success-text);}
+.on-kpi-var--mala{color:var(--c-danger-text);}
+.on-parcial{margin:0 0 10px;font-size:13px;color:var(--c-text-2);}
+.on-parcial b{color:var(--c-text);}
+.on-empty p{margin:0 0 10px;}
+.on-empty p:last-child{margin:0;}
+#on-host .btn-ver-datos{margin:10px 0 0 auto;}
+#on-export-menu{position:fixed;z-index:20;width:170px;overflow:hidden;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);box-shadow:var(--on-sombra-menu);}
+#on-export-menu button{display:block;width:100%;min-height:44px;padding:9px 16px;border:0;background:none;color:var(--c-text);font:inherit;font-size:14px;text-align:left;cursor:pointer;}
+#on-export-menu button+button{border-top:1px solid var(--c-border);}
+#on-export-menu button:hover,#on-export-menu button:focus-visible{background:var(--acento-suave);}
+#on-export-menu button:focus-visible{outline:3px solid var(--c-focus);outline-offset:-3px;}
+#centro-overlay.on-encima{z-index:calc(var(--z-panel) + 2);}
+.on-err-botones{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;}
+.on-err-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
+.on-err-plan{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--c-text);}
+.on-err-tabla .on-link{display:inline-block;min-height:32px;margin-right:12px;}
+.on-err-tabla .on-link:disabled{color:var(--c-text-2);text-decoration:none;cursor:not-allowed;}
+.on-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--c-warning-bg);color:var(--c-text);font-size:13px;}
+@media (max-width:1024px){.on-err-botones .on-btn,.on-aviso .on-btn,.on-empty .on-btn,#on-host .btn-ver-datos,.on-err-tabla .on-link{min-height:44px;}}
+@media (max-width:900px){.on-err-duo{grid-template-columns:minmax(0,1fr);gap:0;}}
+@media (max-width:700px){.on-err-botones{margin-left:0;width:100%;}.on-err-botones .on-btn{flex:1 1 auto;}}
+.on-cardh:has(>.on-err-botones)>small{margin-left:0;}
+.on-per-tabla.on-err-tabla td:last-child{white-space:normal;}
+@container (max-width:640px){.on-per-tabla.on-err-tabla td{grid-column:1 / -1;}}
+#on-host .on-mot-grid+.btn-ver-datos{margin:-6px 0 16px auto;}
+/* Revisión final (23/12/2026): los controles que medían 40 o 42 px en el celular y la tableta. */
+@media (max-width:1024px){#on-host [data-on-canal],#on-host :is(#on-anio,#on-cal-pl,.on-dd-buscar){min-height:44px;}}

@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.407.0 — 23/12/2026
+## 1.410.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,34 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.409.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 4b, la última: Errores, Gestión líneas internas y lo común):** sigue siendo **solo para el administrador**, y el tablero de siempre no
+  cambia para nadie. Ya tiene todas las secciones del tablero de siempre.
+- **Errores:** los errores de cada mes, el plan de acción y los errores de cada asesora con su observación. «Agregar errores» y «Plan de acción del mes» abren las mismas ventanas de hoy.
+- **Gestión líneas internas:** el WhatsApp de cada área (o de cada día, si se elige una), con su nivel de atención, y las tipificaciones de llamadas y de WhatsApp con sus filtros.
+- **En todas las secciones:** «Exportar» (Excel o PDF), «Ver datos» debajo de cada gráfica y «Actualizar datos», que abre el Centro de cargas en la base de esa sección.
+- **Tráfico y salida:** con un solo mes elegido, las tarjetas dicen cuánto cambió frente al mes anterior; el mes en curso se marca como parcial. Si no hay datos, un botón lleva al último mes que sí tiene.
+- Las cifras son las mismas del tablero de siempre.
+
+## 1.408.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 4a: Total tráfico, Tipificación, Encuestas y Calidad):** sigue siendo **solo para el administrador**, y el tablero de siempre no
+  cambia para nadie.
+- **Total tráfico:** ingresados, contestados y nivel de atención de llamadas y WhatsApp juntos, y la gráfica de entrada de cada mes.
+- **Tipificación:** una torta de llamadas y otra de WhatsApp, cada una con sus filtros (agente, skill o cola, y entrada o salida) y con la lista completa al lado, con cantidad y porcentaje.
+- **Encuestas:** las de cada mes con el promedio y, del mes que se elija, cuántas por entidad y cuántas por día.
+- **Calidad:** las mismas tarjetas, gráficas y tablas de su pestaña, con la columna «Observación» en las llamadas con fallas y en el detalle por mes.
+- Las cifras son las mismas del tablero de siempre.
+
+## 1.407.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 3, Agendas e Inasistencia):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
+- **Agendas:** las citas de cada mes por base (asignadas y cumplidas, cancelaciones e inasistencias) y el total, por fecha de registro o de cita, y la lista por usuario que registra,
+  por especialidad o por profesional. Trae los filtros de hoy: mes, entidad, usuario, especialidad, profesional, sede, fechas y base.
+- **Inasistencia:** el porcentaje de cada mes con el promedio, y el de cada especialidad en el mes que se elija, con cuántas citas son.
+- Las cifras son las mismas del tablero de siempre.
 
 ## 1.406.0 — 23/12/2026
 

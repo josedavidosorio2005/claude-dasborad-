@@ -50,8 +50,8 @@ function onSalMesHtml() {
   var suma = function (i) { return del.reduce(function (t, r) { return t + r[i]; }, 0); };
   var canales = [{ n: 'Llamadas de salida', i: 1, c: onSerie(0) }, { n: 'WhatsApp de salida', i: 3, c: onSerie(0) }];
   var meses = todos.map(function (r) { return r[0]; });
-  return onFiltrosHtml() +
-    '<div class="on-kpis on-kpis--dos">' + canales.map(function (x) { return '<div class="on-card on-kpi"><span class="on-kpi-val">' + onFmtN(suma(x.i)) + '</span><span class="on-kpi-lbl">' + x.n + '</span><span class="on-kpi-hint">' + _onEsc(per) + '</span></div>'; }).join('') + '</div>' +
+  return onFiltrosHtml() + ocParcialHtml(gdRotuloParcialMeses(f.meses.length ? del.map(function (r) { return r[0]; }) : meses, gdHoyLocal(), onMesTxt)) +
+    '<div class="on-kpis on-kpis--dos">' + canales.map(function (x) { return '<div class="on-card on-kpi"><span class="on-kpi-val">' + onFmtN(suma(x.i)) + '</span><span class="on-kpi-lbl">' + x.n + '</span><span class="on-kpi-hint">' + _onEsc(per) + '</span>' + ocVariacionHtml(ocSalida(x.i)) + '</div>'; }).join('') + '</div>' +
     canales.map(function (x) {
       var vals = todos.map(function (r) { return r[x.i]; }), vari = variacionMesAMes(vals, meses), v = {};
       meses.forEach(function (m, j) { v[m] = _onVarTxt(vari[j]); });

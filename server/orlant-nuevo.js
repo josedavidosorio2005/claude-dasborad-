@@ -412,9 +412,9 @@ function monitoreosCalidad(db, actor, campana) {
 }
 // Plantillas de la campaña (también las versiones viejas, con las que se calificaron monitoreos de antes).
 function plantillasCalidad(db, campana) {
-  return db.prepare('SELECT id, nombre, campana, engine, items, principal, activo FROM calidad_plantillas WHERE campana = ? ORDER BY principal DESC, id').all(campana)
+  return db.prepare('SELECT id, nombre, version, campana, engine, items, principal, activo FROM calidad_plantillas WHERE campana = ? ORDER BY principal DESC, id').all(campana)
     .map((r) => ({
-      id: r.id, nombre: r.nombre || r.campana, campana: r.campana, engine: r.engine, items: _json(r.items, []),
+      id: r.id, nombre: r.nombre || r.campana, version: r.version || 1, campana: r.campana, engine: r.engine, items: _json(r.items, []),
       principal: r.principal === undefined ? true : !!r.principal, activo: r.activo === undefined ? true : !!r.activo,
     }));
 }
