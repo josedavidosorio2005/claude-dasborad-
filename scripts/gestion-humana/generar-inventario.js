@@ -245,6 +245,8 @@ function cell(sk,k,v,r){`],
   ["save();render();openAgDetail(a.id);toast('Agente guardado.')}", "save();render();verHistAg(a.id);toast('Agente guardado.')}"],
   // «Cambiar PDF» en el mismo minuto en que se subió el primero (al ver que era el equivocado): seguía mostrando el primero. La hora se guarda sin segundos.
   ['DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort(', 'DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort('],
+  // «¿Eliminar el torre…?», «¿Eliminar el diadema…?»: con su artículo.
+  ['¿Eliminar el ${esc(s.one)} <b>', "¿Eliminar ${fem(sk)?'la':'el'} ${esc(s.one)} <b>"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
@@ -259,6 +261,7 @@ const REVISION_GH = [
   // Al recibir con el acta ya firmada: si el PDF no se pudo guardar, la ventana decía «guardada firmada».
   ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
   ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["recibido${dest==='Libre'?", "recibid${fem(sk)?'a':'o'}${dest==='Libre'?"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 

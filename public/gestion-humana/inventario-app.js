@@ -438,7 +438,7 @@ async function saveForm(again){if(!reqCheck($('#frm')))return;const {sk,id,take}
   for(const [tag,tid] of Object.entries(take)){const t=DB[tag].find(x=>x.id===tid);if(t){DB[tag]=DB[tag].filter(x=>x.id!==tid);log('Asignado desde libres',tag,t[S[tag].key],`Se usó en ${s.one} ${o[key]}`)}}
   const rec=id?find(sk,id):DB[sk][DB[sk].length-1];
   save();if(!id){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.':COMPS.includes(sk)?`${cap(S[sk].one)} ${o[key]} ${/^Nueva/.test(S[sk].nuevo)?'registrada':'registrado'} en el inventario (libre).`:`Equipo ${o[key]} registrado en Equipos libres. Usa “Asignar” para entregarlo a un agente.`);if(again==='again')openForm(sk);}
-async function delRec(sk,id){const s=S[sk],r=find(sk,id);if(!await ask(`¿Eliminar el ${esc(s.one)} <b>${esc(title(sk,r))}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
+async function delRec(sk,id){const s=S[sk],r=find(sk,id);if(!await ask(`¿Eliminar ${fem(sk)?'la':'el'} ${esc(s.one)} <b>${esc(title(sk,r))}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
   if(r.agenteId)setAgent(sk,r,null,'','Equipo eliminado del inventario');DB[sk]=DB[sk].filter(x=>x.id!==id);log('Eliminación',sk,r[s.key],r.persona?'Estaba a cargo de '+r.persona:'');save();closeModal();render();toast('Registro eliminado.')}
 
 /* ========= Movimientos ========= */

@@ -297,6 +297,16 @@ test('«Cambiar PDF» muestra el nuevo, también si se cambia en el mismo minuto
   for (const name of ['equivocada.pdf', 'la buena.pdf']) { a.run("UPL={aid:'g1',keys:['m1:equipo'],actaId:''}"); await a.run(`onPdf({name:'${name}',type:'application/pdf',size:10})`); a.run("DB.firmas.slice(1).forEach(f=>{f.fecha='2026-12-23T10:15'})"); assert.equal(muestra(), name); }
 });
 
+test('«¿Eliminar la torre…?» y «Torre … recibida»: cada tipo con su artículo', async () => {
+  const suyo = { estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' };
+  const a = abrir({ tipos: [{ key: 'tsilla1', label: 'Sillas', one: 'silla', gen: 'f', desc: '', icon: 'otro', asig: true, fields: [], rango: 'mobiliario' }], agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }], torre: [{ id: 't1', codigo: '20001', ...suyo }], monitor: [{ id: 'm1', codigom: '30001', ...suyo }], tsilla1: [{ id: 's1', codigo: '60001', ...suyo }] });
+  a.run('var pregunto="";ask=async(t)=>{pregunto=t;return false}');
+  for (const [sk, id, dice, recibe] of [['torre', 't1', '¿Eliminar la torre 20001?', 'Torre 20001 recibida'], ['monitor', 'm1', '¿Eliminar el monitor 30001?', 'Monitor 30001 recibido'], ['tsilla1', 's1', '¿Eliminar la silla 60001?', 'Silla 60001 recibida']]) {
+    await a.run(`ACT.delRec('${sk}','${id}')`); assert.ok(texto(a.run('pregunto')).startsWith(dice), texto(a.run('pregunto')));
+    a.run(`ACT.openRecibo('g1','${sk}','${id}')`); a.el('#rcM').value = 'Retiro'; a.el('#rcPdf').files = []; await a.run(`ACT.doRecibo('g1','${sk}','${id}')`); assert.ok(texto(a.el('#mbody').innerHTML).startsWith(recibe), texto(a.el('#mbody').innerHTML));
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

@@ -326,7 +326,7 @@ window.doRecibo=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),mot=
   if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rcM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const L=await conActa(()=>{setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot)},mot,f);
-  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibido${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
+  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibid${fem(sk)?'a':'o'}${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 // --- recibir TODO lo que tiene el agente con una sola acta (retiros)
 window.openReciboTodo=function(aid){const a=findAg(aid),eq=equiposDe(aid);if(!eq.length){toast('Este agente no tiene elementos asignados.');return}
   const op=v=>[['Libre','✅ Libre'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo']].map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}<\/option>`).join('');
