@@ -211,7 +211,7 @@ test('Calidad: la observación se lee en el diálogo del tablero, sin interpreta
   c.dlg = { vista: 'obs', id: m.id, volver: null }; N.w._onCalPintarDlg();
   assert.equal(N.el('on-cal-dlg-tit').textContent, 'Observación'); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /Texto &lt;b&gt;inventado&lt;\/b&gt;/); assert.doesNotMatch(N.el('on-cal-dlg-cuerpo').innerHTML, /cal-volver/);
   c.dlg = { vista: 'obs', id: m.id, volver: { mes: m.mes } }; N.w._onCalPintarDlg(); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /data-on-accion="cal-volver"/);
-  c.dlg = { vista: 'detalle', mes: m.mes, q: '', exacto: null }; N.w._onCalPintarDlg(); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /<th scope="col">Observación<\/th>/); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /data-on-calobs="\d+" data-on-calvolver="1"/);
+  c.dlg = { vista: 'detalle', mes: m.mes, q: '', exacto: null }; N.w._onCalPintarDlg(); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /<th scope="col" class="on-cal-obs-c">Observación<\/th>/); assert.match(N.el('on-cal-dlg-cuerpo').innerHTML, /data-on-calobs="\d+" data-on-calvolver="1"/);
   c.dlg = null; N.w.onUsarCampana('ORLANT'); assert.doesNotMatch(N.w.onCalidadHtml(), /Observación/); N.w.onUsarCampana(AUR);
 });
 
