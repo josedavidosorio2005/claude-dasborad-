@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.404.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.406.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -31,6 +31,8 @@ narrativo de cada fase, fase por fase, vive en
   - `soloAdmin`: solo el administrador completo; a los demás, 403. El botón «Nuevo» sale según `piloto` de `GET /dashboard/clientes`. La tarjeta abre el tablero de siempre, que no cambia.
   - `comoSiempre`: usa las fórmulas de `trafico-logic.js` y las metas de «Umbrales», con sus tres colores. No usa las de ORLANT.
   - `aurora-nuevo-llamadas-22dic.test.js` compara los dos tableros, cifra por cifra.
+  - **Parte 2 (v1.406.0, 23/12): WhatsApp y la salida por mes.** `/datos` suma `wpp`, `wrg` (cuántas conversaciones por día, cola y rango) y `salm` (la salida por mes, con `salidaCombinadaPorMes`).
+    Los rangos y la salida se dibujan en `public/js/orlant-nuevo-siempre.js`. Prueba que compara: `aurora-nuevo-whatsapp-salida-23dic.test.js`.
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1477,3 +1479,4 @@ mismo orden):
 - Clínica Aurora: las llamadas al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.403.0, 2026-12-22).
 - ORLANT nuevo › STA: los botones de cada servicio, en su misma línea (v1.403.1, 2026-12-22).
 - Malla de turnos: «Equipo Sistemas», por cuenta y no por rol (v1.404.0, 2026-12-23).
+- Clínica Aurora: WhatsApp y la salida al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.406.0, 2026-12-23).

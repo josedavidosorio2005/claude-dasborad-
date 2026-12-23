@@ -113,8 +113,10 @@ humano (#1292), comprobada en el archivo que se sirve.
    tablero.
 8. **Piloto de Clínica Aurora al estilo del ORLANT nuevo:** la tabla de cada pestaña e indicador, y dónde queda en el nuevo, está en
    [`plan-aurora-nuevo.md`](plan-aurora-nuevo.md), comprobada contra el código y producción (22/12, solo conteos). **El usuario dio el OK a la tabla (22/12), sin agrupar por año.**
-   - **Parte 1, las llamadas (v1.403.0, #1294):** el usuario revisó las capturas y pidió mergearla (22/12). Siguen WhatsApp y salida; Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
+   - **Parte 1, las llamadas (v1.403.0, #1294):** el usuario revisó las capturas y pidió mergearla (22/12). Siguen Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
      variación contra el mes anterior, mes parcial y «Actualizar datos»).
+   - **Parte 2, WhatsApp y salida (v1.406.0, 23/12):** PR abierto, **sin mergear: espera la revisión de las capturas**. Las cifras cuadran con el tablero de siempre, también con las filas de
+     producción. Si entra otro PR antes, hay que traer `main` y revisar la versión.
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 

@@ -1,6 +1,7 @@
 # Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
 
-**Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; siguen las partes 2 a 4.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+**Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; parte 2 (WhatsApp y salida), en la
+v1.406.0 (23/12/2026). Siguen las partes 3 y 4.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
 solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
 
 **Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
@@ -58,7 +59,7 @@ la fuerza. Por partes, un PR por parte, sin consultas a Wolkvox, y sin seguir co
 | Flujo de WhatsApp: total, contestados y línea de nivel de atención | Gráfica principal | Se adapta: se agrega la línea |
 | ASA | Tarjeta y gráfica | Se adapta: un día sin ASA queda vacío, sin rellenarlo con otra tabla |
 | ATA | Tarjeta y gráfica | Se adapta: el motor lo calcula y no lo muestra |
-| «% contestado en 0 a 3 minutos» y «Conversaciones contestadas» | Dos tarjetas | Se adapta: menos de 180 s, como hoy. El motor incluye los 180 exactos |
+| «% contestado en 0 a 3 minutos» y «Conversaciones contestadas» | Dos cifras, junto a las barras por rango | Se adapta: menos de 180 s, como hoy. El motor incluye los 180 exactos |
 | Barras por rango: 0 a 3, 3 a 5, 5 a 8, 8 a 10 y 10 minutos en adelante | Gráfica | Se adapta: el motor solo tiene 3 rangos |
 | Tablas por rango (con «Total del mes»), por cola y por mes | Las tres, debajo de esa gráfica | Se construye |
 | Ver o comparar por cola | Filtro de línea y «Por línea / Total» | Se adapta: también en la gráfica principal |
