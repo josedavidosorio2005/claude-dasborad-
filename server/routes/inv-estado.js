@@ -50,7 +50,7 @@ router.get('/inv/codigos', requireActor, wrap((req, res) => {
 router.post('/inv/codigos/revisar', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const b = req.body || {}, ok = Array.isArray(b.piezas) && b.piezas.length <= 20000 && ['agregar', 'combinar', 'reemplazar'].includes(b.modo) &&
-    b.piezas.every((p) => p && Number.isInteger(p.n) && typeof p.seccion === 'string' && esSeccion(p.seccion) && (p.codigo === undefined || (typeof p.codigo === 'string' && p.codigo.length <= 200)));
+    b.piezas.every((p) => p && Number.isInteger(p.n) && typeof p.seccion === 'string' && esSeccion(p.seccion) && [p.codigo, p.tipo].every((x) => x === undefined || (typeof x === 'string' && x.length <= 200)));
   if (!ok) return res.status(400).json({ error: 'Las filas no son válidas' });
   res.json({ piezas: C.revisar(db, b.piezas, b.modo) });
 }));
