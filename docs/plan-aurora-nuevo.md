@@ -184,12 +184,14 @@ No se muestra, porque Aurora no lo tiene hoy y el dato no existe o está incompl
 4. El resto: Total tráfico, Tipificación, Encuestas, Calidad, Errores, Gestión líneas internas y lo común (Exportar, «Ver datos», variación
    contra el mes anterior, mes parcial y «Actualizar datos»). Puede ir en dos PR.
 
-## 5. Lo que falta (23/12/2026, sin empezar: espera el OK del usuario)
+## 5. Lo que falta (23/12/2026)
+
+La parte 3 está construida (v1.408.0) y espera que el usuario vea las capturas. La parte 4 no se empieza sin su OK.
 
 | Qué falta | Parte | ¿Depende de Edwin? |
 |---|---|---|
-| Agendas: por mes (3 bases y total, por fecha de registro o de cita), el ranking por usuario, especialidad y profesional, y sus filtros | 3 | No |
-| Inasistencia: por mes con el promedio, y por especialidad | 3 | No |
+| Agendas: por mes (3 bases y total, por fecha de registro o de cita), el ranking por usuario, especialidad y profesional, y sus filtros | 3, hecha | No |
+| Inasistencia: por mes con el promedio, y por especialidad | 3, hecha | No |
 | Total tráfico: tres tarjetas y la gráfica por mes | 4 | No para construirlo como hoy; sí para corregir el doble conteo (sección 3, punto 1) |
 | Tipificación: dos tarjetas y dos tortas con sus filtros | 4 | No para construirla como hoy; sí para quitar «PRUEBA» (sección 3, punto 4) |
 | Encuestas: por mes, por entidad y por día | 4 | No |

@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.408.0 — 23/12/2026
+
+- **Clínica Aurora, tablero nuevo en prueba (parte 3, Agendas e Inasistencia):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.
+- **Agendas:** las citas de cada mes por base (asignadas y cumplidas, cancelaciones e inasistencias) y el total, por fecha de registro o de cita, y la lista por usuario que registra,
+  por especialidad o por profesional. Trae los filtros de hoy: mes, entidad, usuario, especialidad, profesional, sede, fechas y base.
+- **Inasistencia:** el porcentaje de cada mes con el promedio, y el de cada especialidad en el mes que se elija, con cuántas citas son.
+- Las cifras son las mismas del tablero de siempre.
+
 ## 1.406.0 — 23/12/2026
 
 - **ORLANT nuevo: cada módulo con su entrada en el menú.** STA, Inasistencia, Ordenamiento 3P y Gestión correo salen por separado, con el diseño del tablero y sus filtros.

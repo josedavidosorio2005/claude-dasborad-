@@ -118,7 +118,9 @@ humano (#1292), comprobada en el archivo que se sirve.
    - **Parte 1, las llamadas (v1.403.0, #1294):** el usuario revisó las capturas y pidió mergearla (22/12). Siguen Agendas e Inasistencia; y el resto con lo común (Exportar, «Ver datos»,
      variación contra el mes anterior, mes parcial y «Actualizar datos»).
    - **Parte 2, WhatsApp y salida (v1.405.0, #1299, 23/12):** el usuario revisó las capturas y pidió mergearla. Las cifras cuadran con el tablero de siempre.
-   - **Lo que falta,** pieza por pieza, está en la sección 5 del plan. **No se empieza sin el OK del usuario.**
+   - **Parte 3, Agendas e Inasistencia (v1.408.0, 23/12):** construida con el OK del usuario, con las mismas cifras del tablero de siempre. **PR abierto: no se mergea hasta que el usuario
+     vea las capturas.**
+   - **Lo que falta (parte 4),** pieza por pieza, está en la sección 5 del plan. **No se empieza sin el OK del usuario.**
    - **Para Edwin:** los chats de Confirmaciones y Recordaciones suman en Total tráfico como entrada y otra vez como salida (la pregunta del 04/12, más abajo); si el nivel de
      servicio a 20 s de llamadas debe ser el promedio simple de los días (hoy) o ponderado por llamadas; y si la codificación «PRUEBA» debe salir en la Tipificación.
 

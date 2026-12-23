@@ -167,7 +167,7 @@ test('un indicador que no viene en el periodo dice «—» y «Sin dato», nunca
 
 // ── Quién lo abre ──
 test('solo el administrador: a los demás roles, 403 en sus rutas y sin botón, aunque tengan la campaña marcada', async () => {
-  assert.equal(TC.ficha(AUR).ruta, L.ON_CAMPANAS[AUR].ruta); assert.equal(TC.ficha(AUR).soloAdmin, true); assert.deepEqual(L.ON_CAMPANAS[AUR].secciones, ['inbound', 'outbound']); // la salida, desde la parte 2 (23/12/2026)
+  assert.equal(TC.ficha(AUR).ruta, L.ON_CAMPANAS[AUR].ruta); assert.equal(TC.ficha(AUR).soloAdmin, true); assert.deepEqual(L.ON_CAMPANAS[AUR].secciones, ['inbound', 'outbound', 'agbases', 'inaesp']); // la salida, desde la parte 2; Agendas e Inasistencia, desde la 3 (23/12/2026)
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + AUR]: true, ['campana_' + AUR]: true };
   const Q = { supervisor: await cuenta('SUPERVISOR', { ['supervisa_' + AUR]: true, ...marcada }), gerencia: await cuenta('GERENCIA', marcada), calidad: await cuenta('CALIDAD', marcada),
     reportes: await cuenta('REPORTES', marcada), cliente: await cuenta('CLIENTES_DASH', marcada), auxiliar: await cuenta('AUX_ADMIN', marcada) };

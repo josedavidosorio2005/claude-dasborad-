@@ -135,7 +135,8 @@ test('STA: las tarjetas del tablero son las de «Gráficas» de Gestión STA, co
 
 test('Gestión correo: las tarjetas, por asesor y por campo son las del módulo, con mes y asesor', async () => {
   const P = appIna.montarCorreo(sup); await P.inst.iniciar(); await P.app.coMFTodos('g');
-  for (let i = 0; i < 200 && !/Registros/.test(P.$('coGKpis').innerHTML); i++) { P.app.coTab && await P.app.coTab('gestiones'); await new Promise((r) => setTimeout(r, 5)); }
+  // La pestaña se pinta en ceros mientras llegan sus datos: se espera a que traiga los 47 registros.
+  for (let i = 0; i < 400 && tarjetas(P.$('coGKpis').innerHTML).Registros !== 47; i++) { P.app.coTab && await P.app.coTab('gestiones'); await new Promise((r) => setTimeout(r, 5)); }
   for (const meses of ['', '2026-10', '2026-11']) for (const ag of ['', String(ids[0]), String(ids[1])]) {
     P.app.coMF('g').sel = meses ? new Set([meses]) : null; P.$('coGAs').value = ag; P.app.coPintarGestiones();
     const k = tarjetas(P.$('coGKpis').innerHTML), d = await ver(sup, '/correo' + q({ meses, asesor: ag, equipo: '1' })), que = meses + ' ' + ag;
