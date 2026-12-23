@@ -166,7 +166,7 @@ const CODIGOS = [
 const VARIOS = [
   ["const it=eq.filter(x=>CATL(x.sk)===k);\n    if(it.length)return it.map(x=>`<tr class=\"has\">", "const it=eq.filter(x=>CATL(x.sk)===k),tiene=/* SinCo (23/12/2026): lo que ya tiene y, debajo, lo que se le suma */it.map(x=>`<tr class=\"has\">"],
   ["🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return `<tr><td>", "🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return tiene||`<tr><td>"],
-  ["return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\"><option value=\"\">— No entregar —<\\/option>", "if(it.length&&!lib.length)return tiene;\n    return tiene+`<tr><td><b>${ic(sks[0])} ${it.length?'Sumarle: ':''}${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\" aria-label=\"${esc(l)} a entregar\"><option value=\"\">— ${it.length?'No sumarle otro':'No entregar'} —<\\/option>"],
+  ["return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\"><option value=\"\">— No entregar —<\\/option>", "if(it.length&&!lib.length)return tiene;\n    return tiene+`<tr><td><b>${ic(sks[0])} ${it.length?'Sumarle: ':''}${esc(l)}<\\/b><\\/td><td colspan=\"2\" class=\"entC\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\" aria-label=\"${esc(l)} a entregar\"><option value=\"\">— ${it.length?'No sumarle otro':'No entregar'} —<\\/option>"],
   ["<\\/option>`).join('')}<\\/select>`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo.", "<\\/option>`).join('')}<\\/select>${lib.length>1?`<button class=\"btn sm ghost entMas\" ${A('otroEnt',k)} hidden>＋ Otro del mismo tipo<\\/button>`:''}`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo."],
   ['Seleccione en cada categoría lo que le va a entregar. Solo puede tener un elemento por categoría.', 'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'],
   ["if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta'};\n    $$('.entSel').forEach(x=>x.addEventListener('change',upd));upd()}", "if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta';\n    /* SinCo (23/12/2026): el mismo no se elige dos veces, y «Otro» aparece si queda alguno libre. */\n    $$('.entMas').forEach(m=>{const s=$$(`.entSel[data-cat=\"${m.dataset.a}\"]`),v=s.map(x=>x.value).filter(Boolean);s.forEach(x=>[...x.options].forEach(o=>{o.disabled=!!o.value&&o.value!==x.value&&v.includes(o.value)}));m.hidden=v.length<s.length||s.length>=s[0].options.length-1})};\n    $('#mbody .t.ent').onchange=upd;upd()}"],
@@ -277,6 +277,8 @@ const CSS_CODIGOS = `
 .cod-nota{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
 .cod-antes{display:block;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0}
 .cod-antes.mal{color:var(--bad)}
+table.t.ent td.entC{white-space:normal;max-width:none;overflow:visible}
+table.t.ent .entSel{display:block}
 table.t.ent .entSel+.entSel,table.t.ent .entMas{margin-top:8px}
 .entMas[hidden]{display:none}
 table.t.cod-tabla td,table.t.cod-tabla th{white-space:normal;max-width:none;overflow:visible;text-overflow:clip}

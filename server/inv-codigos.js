@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS inv_cargas (
 const lista = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 const texto = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const fallo = (mensaje, codigos) => Object.assign(new Error(mensaje), { invCodigos: codigos || [] });
-// Lo puso el sistema (los demás los escribió una persona antes del 23/12/2026).
+// Lo puso el sistema. Los demás los escribió una persona: antes del 23/12/2026, o en la columna del código de un Excel.
 const delSistema = (f) => !!f && ['automatico', 'excel'].includes(f.origen);
 
 // Los códigos con forma de código que aparecen en un documento, en cualquier parte (activos, historial, entregas, actas).
@@ -218,7 +218,7 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
       if (R.esAlquilado(r.propiedad)) { // el código del proveedor. Lo que ya estaba así se queda como está
         if (!(eraAlquilado && !marca && c === cAnt) && !(copia && !marca)) {
           const no = (marca ? R.falta(r.propiedad) : R.motivoProveedor(c, r.propiedad)) ||
-            (ant && !eraAlquilado && c === cAnt && R.enRango(c, R.rangoDe(ant.s, D.tipos, ant.r.tipo)) ? 'El código ' + c + ' es del sistema. ' + R.falta(r.propiedad) : '');
+            (!eraAlquilado && delSistema(suyo) && c === String(suyo.codigo) ? 'El código ' + c + ' lo puso el sistema. ' + R.falta(r.propiedad) : '');
           if (no) { mal(sk, marca ? '' : c, no); continue; }
         }
         alquilados.push({ sk, id, c });
@@ -259,7 +259,7 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
       if (suyo) { mal(sk, c, 'El código de un activo no se puede cambiar'); continue; }
       const motivo = R.motivoNo(c, rg) || (de ? 'El código ' + c + ' ya se usó en otro activo' : '');
       if (motivo) { mal(sk, c, motivo); continue; }
-      usar(sk, id, c, rg, origen === 'excel' ? 'excel' : 'escrito');
+      usar(sk, id, c, rg, 'escrito');
     }
   }
   // El de un alquilado no puede ser el de ningún otro activo, con todo el inventario como va a quedar. Si ya estaban así desde antes, siguen.
@@ -364,16 +364,18 @@ function resumen(db) {
   });
 }
 
-// Los ids de los alquilados a los que les falta el código del proveedor: tienen uno que puso el sistema, o ninguno.
-function porCorregir(db) {
-  const L = libro(db), D = {}, out = [];
+// Lo que la pantalla no puede saber sola, por id. `porCorregir`: alquilados a los que les falta el código del proveedor (tienen uno
+// que puso el sistema, o ninguno). `escritos`: los de InConexion con un código de su rango que escribió una persona: si resulta
+// que el equipo es alquilado, puede ser el del proveedor y lo conserva.
+function origenes(db) {
+  const L = libro(db), D = {}, out = { porCorregir: [], escritos: [] };
   for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) D[f.seccion] = JSON.parse(f.valor);
   for (const sk of R.seccionesDe(D)) for (const r of lista(D[sk])) {
-    if (!r.id || !R.esAlquilado(r.propiedad)) continue;
-    const c = texto(r[R.llave(sk)]), suyo = L.porId.get(String(r.id));
-    if (!c || (delSistema(suyo) && String(suyo.codigo) === c)) out.push(String(r.id));
+    if (!r.id) continue;
+    const c = texto(r[R.llave(sk)]), f = L.porId.get(String(r.id)), suyo = f && String(f.codigo) === c ? f : null;
+    if (R.esAlquilado(r.propiedad) ? !c || delSistema(suyo) : suyo && !delSistema(suyo)) out[R.esAlquilado(r.propiedad) ? 'porCorregir' : 'escritos'].push(String(r.id));
   }
   return out;
 }
 
-module.exports = { crearTablas, anotarExistentes, anotarAlquilados, asignar, revisar, resumen, porCorregir, fallo };
+module.exports = { crearTablas, anotarExistentes, anotarAlquilados, asignar, revisar, resumen, origenes, fallo };

@@ -44,7 +44,7 @@ router.put('/inv/estado', requireActor, wrap((req, res) => {
 // ── Códigos por rango (23/12/2026, inv-codigos.js) ── El código definitivo lo asigna el PUT de arriba; esto solo lo muestra.
 router.get('/inv/codigos', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
-  res.json({ rangos: C.resumen(db), cargas: E.cargas(db), porCorregir: C.porCorregir(db) });
+  res.json({ rangos: C.resumen(db), cargas: E.cargas(db), ...C.origenes(db) });
 }));
 // Vista previa de un Excel: qué código le toca a cada fila o por qué se rechaza. No escribe nada.
 router.post('/inv/codigos/revisar', requireActor, wrap((req, res) => {

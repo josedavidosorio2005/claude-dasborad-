@@ -63,7 +63,7 @@
   function clave(c) { return plano(c).toUpperCase(); }
   function falta(propiedad) { return 'Es alquilado (' + String(propiedad).trim() + '): escribe el código que ya trae el equipo'; }
   // Por qué lo escrito no sirve como código del proveedor, o ''. «N/A», «sin código» o «000» no son un código.
-  var NO_ES = /^(n\/?a|s\/?[cn]|sin( codigo)?|no( (tiene|aplica))?|ninguno|pendiente|x+|[0\W]+)$/;
+  var NO_ES = /^(n[/. ]?a\.?|s[/. ]?[cn]\.?|sin( codigo)?|no( (tiene|aplica))?|ninguno|pendiente|x+|[0\W]+)$/;
   function motivoProveedor(c, propiedad) {
     var t = String(c === undefined || c === null ? '' : c).trim();
     if (!t || /por asignar/i.test(t) || NO_ES.test(plano(t))) return falta(propiedad);

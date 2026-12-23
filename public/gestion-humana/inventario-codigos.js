@@ -27,6 +27,8 @@
   const alq = R.esAlquilado, limpio = (c) => String(c === undefined || c === null ? '' : c).replace(/\s+/g, ' ').trim();
   // A un alquilado le falta el código del proveedor: tiene uno que puso el sistema, o ninguno. Lo dice el servidor.
   const porCorregir = (r) => alq(r.propiedad) && !!datos && (datos.porCorregir || []).includes(r.id);
+  // El código de uno de InConexión lo puso el sistema: si el equipo pasa a ser alquilado, no le sirve. El que escribió una persona, sí.
+  const delSistema = (sk, r) => !alq(r.propiedad) && R.enRango(r[R.llave(sk)], rangoDe(sk, r.tipo)) && !(datos && (datos.escritos || []).includes(r.id));
   // De quién es, según el formulario abierto (si alguien quitó ese campo del formulario, lo que ya decía).
   const duenoEn = (x) => { const s = $('#i_propiedad'); return s ? s.value : (x && x.propiedad) || ''; };
   // Por qué ese código no sirve para un alquilado, o ''. Si está repetido, dice qué equipo lo tiene.
@@ -39,20 +41,26 @@
   const porQueNo = (rg) => (!rg ? 'Este tipo todavía no tiene rango de códigos. Elígelo en «Editar formulario».' : lleno(rg) ? `El rango de ${rg.nombre} (${rg.desde} a ${rg.hasta}) está lleno.` : '');
 
   // ── Lo que usan los formularios de Edwin (ver CODIGOS en el generador) ──
+  let MIRANDO = false;
   const INV_COD = window.INV_COD = {
     // El código con el que se guarda; null: no se guarda, y ya se vio por qué (o la persona dijo que no).
     //   - de InConexión: el mismo de siempre al editar; uno nuevo lleva la marca que el servidor cambia por el definitivo. El rango de
     //     un equipo administrable depende de su tipo (`sub`), que se cambia en el mismo formulario;
     //   - alquilado: el que está escrito.
     // Antes de tocar el código de uno ya guardado, se confirma.
-    async codigo(sk, id, nid, sub) {
+    async codigo(...a) {
+      if (MIRANDO) return null; // doble clic: el primero todavía está preguntando
+      MIRANDO = true;
+      try { return await INV_COD.elegir(...a); } finally { MIRANDO = false; }
+    },
+    async elegir(sk, id, nid, sub) {
       const x = id ? find(sk, id) : null, viejo = (x && x[R.llave(sk)]) || '', era = !!x && alq(x.propiedad), prop = duenoEn(x), rg = rangoDe(sk, sub), el = $(sk === 'admin' ? '#adCod' : '#i_' + S[sk].key);
       const no = (m) => { toast(m, true); if (el && !el.readOnly) el.focus(); return null; };
       const que = x && `${esc(sk === 'admin' ? x.tipo : cap(S[sk].one))} <b>${esc(viejo || 'sin código')}</b>`, queda = viejo ? ' El anterior queda en el Historial.' : '';
       if (alq(prop)) {
         const c = el && !el.readOnly ? limpio(el.value) : viejo;
         if (era && c === viejo) return viejo; // no se tocó
-        const mal = noSirve(c, prop, id) || (x && c === viejo && R.enRango(c, rangoDe(sk, x.tipo)) ? `El ${c} es del sistema. ${R.falta(prop)}` : '');
+        const mal = noSirve(c, prop, id) || (x && c === viejo && delSistema(sk, x) ? `El ${c} lo puso el sistema. ${R.falta(prop)}` : '');
         if (mal) return no(mal);
         if (R.clave(c) !== R.clave(viejo)) { // al guardar se vuelve a mirar; así, si otra persona lo acaba de usar, no se pierde lo escrito
           try { const { piezas } = await C.revisar([{ n: 0, seccion: sk, codigo: c, propiedad: prop }], 'agregar'); if (piezas[0].motivo) return no(piezas[0].motivo); } catch (e) { /* sin red: se mira al guardar */ }
@@ -68,12 +76,12 @@
     },
     // El nombre del equipo termina en su código («equipomed-10001»): si cambia el código, cambia con él.
     nombre: (nom, viejo, cod) => (viejo && String(nom).endsWith('-' + viejo) ? String(nom).slice(0, -String(viejo).length) + cod : nom),
-    nuevo: (c) => R.esMarca(c),
     ver: (c) => (!c || R.esMarca(c) ? 'con el código por asignar' : c),
     // Guarda ya. false: el servidor no lo aceptó, y la pantalla ya muestra lo que hay en SinCo con el motivo.
     async guardado(deCopia) {
       const b = $$('#mfoot .btn'); b.forEach((x) => { x.disabled = true; });
       const r = await C.guardarAhora(null, deCopia);
+      if (r.ok) await refrescar().catch(() => { /* se vuelve a pedir al abrir un formulario */ }); // el que sigue, y a quién le falta el del proveedor
       b.forEach((x) => { x.disabled = false; });
       return !r.perdido;
     },
@@ -111,13 +119,13 @@
   // El campo del código, según «Propietario / proveedor» y, en un administrable, su tipo (`sub()`). `x`: el que se edita.
   function campoCodigo(sk, x, el, nota, sub) {
     const viejo = (x && x[R.llave(sk)]) || '', era = !!x && alq(x.propiedad), id = x && x.id;
-    let escrito = era || (x && !R.enRango(viejo, rangoDe(sk, x.tipo))) ? viejo : '', modo = null; // lo que se escribió no se pierde al ir y volver
+    let escrito = null, modo = null; // lo que se escribió no se pierde al ir y volver
     nota.setAttribute('aria-live', 'polite');
     const pon = () => {
       const prop = duenoEn(x), si = alq(prop), rg = rangoDe(sk, sub && sub()), antes = el.value;
       if (si !== modo) {
         if (modo) escrito = el.value;
-        modo = si; el.readOnly = !si; el.value = si ? escrito : viejo;
+        modo = si; el.readOnly = !si; el.value = !si || (escrito === null && x && !delSistema(sk, x)) ? viejo : escrito || '';
         el.closest('.f').classList.toggle('req', si || sk !== 'admin');
         if (si) { el.maxLength = 40; el.placeholder = 'El que ya trae el equipo'; el.removeAttribute('title'); } else { el.removeAttribute('maxlength'); el.placeholder = ''; el.title = 'Lo pone el sistema, no se puede escribir'; el.closest('.f').classList.remove('falta'); }
       }
@@ -125,7 +133,8 @@
       let t = '', ojo = true;
       if (mal) t = mal + '.';
       else if (si && x && porCorregir(x) && c === viejo) t = `${viejo ? `El ${viejo} lo puso el sistema. ` : ''}Escribe el código que ya trae el equipo de ${prop}.`;
-      else if (si && x && !era) { t = `Ahora es de ${prop}: escribe el código que ya trae el equipo.${viejo ? ` El ${viejo} queda en el Historial.` : ''}`; ojo = !c; }
+      else if (si && x && !era && c && c === viejo && !delSistema(sk, x)) t = `Ahora es de ${prop}. Si el equipo trae otro código, cámbialo.`;
+      else if (si && x && !era) { t = `Ahora es de ${prop}: escribe el código que ya trae el equipo.${viejo ? ` El ${viejo} queda en el Historial.` : ''}`; ojo = !c || c === viejo; }
       else if (si) { t = `El que ya trae el equipo de ${prop}. No se puede repetir.`; ojo = false; }
       else if (!x) notaNuevo(el, nota, rg);
       else if (era && !(porCorregir(x) && R.enRango(viejo, rg))) {
@@ -245,7 +254,7 @@
     const wb = XLSX.utils.book_new(), hoja = (nombre, filas, anchos) => { const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols'] = anchos; XLSX.utils.book_append_sheet(wb, ws, nombre); };
     const L = DB.lists, uno = (t, v) => [t, v.join(', ')];
     hoja(LEEME, [['Cómo llenar esta plantilla'], ['1.', 'Una fila por elemento, en la hoja de su tipo. No cambies los títulos de las columnas.'],
-      ['2.', 'Escribe de quién es en «Propietario / proveedor» (o «Propiedad»). Si lo dejas vacío, es de InConexion.'],
+      ['2.', 'Escribe de quién es en «Propietario / proveedor». Si lo dejas vacío, es de InConexion.'],
       ['3.', 'De InConexion: deja vacía la columna del código; el sistema pone el que sigue, en el orden de las filas. Si escribes uno, se acepta solo si está en el rango de su tipo y no está repetido, ni aquí ni en el sistema.'],
       ['4.', 'Alquilado (Alcom u otro proveedor): escribe el código que ya trae el equipo. Es obligatorio: sin él, la fila se rechaza. No se puede repetir. Pon esa columna como texto para que Excel no cambie los ceros.'],
       ['5.', 'Súbela en «Ajustes y datos» → «Importar Excel». Verás una vista previa antes de guardar.'], [],
@@ -264,8 +273,9 @@
   // De quién es la pieza y, si es alquilada, su código tal como está en la celda: a los de InConexión se les completan ceros y al del
   // proveedor no se le cambia nada. `esCod(título)`: la columna del código. Una fecha es un código que Excel cambió.
   function conDueno(p, raw, def, esCod) {
-    const k = R.llave(p.sk);
-    if (!realV(p.r.propiedad)) p.r.propiedad = def || 'InConexion';
+    const k = R.llave(p.sk), d = Object.keys(raw).find((x) => DUENO.includes(norm(x)) && realV(clean(raw[x]))); // vacío, «N/A» o «PENDIENTE»: no lo dice
+    p.dice = !!d;
+    p.r.propiedad = d ? clean(raw[d], { t: 'sel', o: 'propiedades' }) : def || 'InConexion'; // `def`: en la hoja de alquilados de Edwin, Alcom
     if (!alq(p.r.propiedad)) return p;
     const h = Object.keys(raw).find((x) => esCod(norm(x)) && raw[x] !== null && String(raw[x]).trim() !== '');
     p.fecha = !!h && raw[h] instanceof Date;
@@ -277,9 +287,8 @@
     const queda = DB.admin; let r;
     try { DB.admin = []; importAdmRows([raw], 'replace'); r = DB.admin[0]; } finally { DB.admin = queda; }
     if (!r) return null;
-    const k = Object.keys(raw).find((h) => norm(h) === 'codigo'), d = Object.keys(raw).find((h) => DUENO.includes(norm(h)) && clean(raw[h]) !== '');
+    const k = Object.keys(raw).find((h) => norm(h) === 'codigo');
     r.codigo = codLimpio(k ? clean(raw[k]) : '');
-    r.propiedad = d ? clean(raw[d], { t: 'sel', o: 'propiedades' }) : '';
     return [conDueno({ sk: 'admin', r }, raw, '', (h) => h === 'codigo')];
   }
   // Los elementos de una fila: uno, o varios si es una hoja vieja con teclado, mouse o diadema en la misma fila.
@@ -306,7 +315,7 @@
       if (tg === 'asig') { X.asig.push(...llenas); continue; }
       if (!tg) { X.ignoradas.push(hoja); continue; }
       const adm = tg === 'adm', sch = adm ? null : tg[0] === '_mesa' ? LEG.mesa : S[tg[0]];
-      const raras = Object.keys(llenas[0]).filter((h) => !/^__EMPTY/.test(h) && !(adm ? ADM_COL.some((c) => norm(c) === norm(h)) || ['ip', 'obs', 'fecha de registro'].includes(norm(h)) : sch.A[norm(h)] || norm(h) === 'identif' || (tg[0] === 'portatil' && LEG.portatil.A[norm(h)])));
+      const raras = Object.keys(llenas[0]).filter((h) => !/^__EMPTY/.test(h) && !DUENO.includes(norm(h)) && !(adm ? ADM_COL.some((c) => norm(c) === norm(h)) || ['ip', 'obs', 'fecha de registro'].includes(norm(h)) : sch.A[norm(h)] || norm(h) === 'identif' || (tg[0] === 'portatil' && LEG.portatil.A[norm(h)])));
       if (raras.length) X.columnas.push(`${hoja}: ${raras.join(', ')}`);
       llenas.forEach((raw) => {
         const f = { hoja, fila: (raw.__rowNum__ || 0) + 1, raw, piezas: (adm ? deAdmin(raw) : deFila(tg[0], tg[1], raw)) || [] };
@@ -333,7 +342,7 @@
     const dice = diceEn(raw);
     for (const k in p.r) if (p.r[k] === '') delete p.r[k];
     if (!dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
-    if (!dice(...DUENO)) delete p.r.propiedad;
+    if (!p.dice) delete p.r.propiedad;
     if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
   }
   let CARGA = null;
@@ -349,9 +358,9 @@
     if (!await alDia()) return;
     const planas = [];
     X.filas.forEach((f, i) => f.piezas.forEach((p) => planas.push({ n: i, p })));
-    const [{ piezas }, { cargas }] = await Promise.all([C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)], tipo: p.sk !== 'admin' || (mode === 'merge' && !diceEn(X.filas[i].raw)('tipo')) ? undefined : p.r.tipo, propiedad: String(p.r.propiedad || ''), dicePropietario: diceEn(X.filas[i].raw)(...DUENO) })), MODOS[mode]), refrescar()]);
+    const [{ piezas }, { cargas }] = await Promise.all([C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)], tipo: p.sk !== 'admin' || (mode === 'merge' && !diceEn(X.filas[i].raw)('tipo')) ? undefined : p.r.tipo, propiedad: String(p.r.propiedad || ''), dicePropietario: !!p.dice })), MODOS[mode]), refrescar()]);
     const otra = mode !== 'replace' && cargas.find((c) => c.archivo === nombre && !c.revertidaAt); // subir dos veces el mismo archivo crearía todo dos veces
-    planas.forEach(({ n: i, p }, j) => { const v = piezas[j]; p.va = v.codigo || p.r[R.llave(p.sk)]; p.id = v.id; if (v.id) p.r[R.llave(p.sk)] = v.codigo; if (v.propiedad) p.r.propiedad = v.propiedad; if (v.motivo) X.filas[i].motivo = [X.filas[i].motivo, v.motivo].filter(Boolean).join(' · '); });
+    planas.forEach(({ n: i, p }, j) => { const v = piezas[j]; p.va = v.codigo || p.r[R.llave(p.sk)]; p.id = v.id; if (v.id) p.r[R.llave(p.sk)] = v.codigo; if (v.propiedad) p.r.propiedad = v.propiedad; if (v.motivo && !p.fecha) X.filas[i].motivo = [X.filas[i].motivo, v.motivo].filter(Boolean).join(' · '); });
     X.filas.forEach((f) => { if (!f.piezas.length) f.motivo = 'La fila no tiene datos del elemento'; });
     const malas = X.filas.filter((f) => f.motivo), buenas = X.filas.filter((f) => !f.motivo);
     CARGA = { X, nombre, mode, malas, buenas };
