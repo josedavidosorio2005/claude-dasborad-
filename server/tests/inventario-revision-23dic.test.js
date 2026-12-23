@@ -1,0 +1,72 @@
+// inventario-revision-23dic.test.js — 23/12/2026 (revisión a fondo del Inventario de sistemas, pedida por el usuario): una
+// prueba por cada arreglo. Corre el código que se sirve (inventario-app.js, -gh.js y -codigos.js) con una pantalla simulada:
+// cada prueba hace lo que haría la persona y lee lo que se ve, el Excel o el PDF. Datos INVENTADOS.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const XLSX = require('../../public/js/vendor/xlsx-0.20.3.full.min.js');
+const G = require('../../scripts/gestion-humana/generar-inventario.js');
+
+const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
+const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
+const GUIONES = ['inventario-rangos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
+const GH = 'inconexion_gh_empleados_v1';
+
+// La pantalla: cada selector es una caja que guarda lo que el código escribe en ella.
+function caja(sel) {
+  const c = { sel, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, readOnly: false, dataset: {}, options: [], files: [], style: {}, junto: '',
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => true }, querySelector: () => null, querySelectorAll: () => [], closest: () => caja('padre'),
+    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, addEventListener() {}, focus() {}, click() {} };
+  return c;
+}
+// Abre el Inventario con esos datos, como lo hace inventario-api.js.
+function abrir(datos, personas = [], ausencias = {}) {
+  const cajas = {}, listas = {}, descargas = [], el = (sel) => (cajas[sel] = cajas[sel] || caja(sel));
+  let blob = null;
+  const guardado = { inventario_activos_inconexion_v1: JSON.stringify({ v: 2, ...datos }), [GH]: JSON.stringify(personas), [GH + '_vac']: JSON.stringify(ausencias.vac || []), [GH + '_nov']: JSON.stringify(ausencias.nov || []) };
+  const nada = () => {};
+  const ctx = vm.createContext({
+    console, XLSX, setTimeout: () => 0, clearTimeout: nada, addEventListener: nada, dispatchEvent: nada, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900,
+    location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob: class { constructor(p) { this.partes = p; } }, URL: { createObjectURL: (b) => { blob = b; return 'blob:x'; }, revokeObjectURL: nada }, Event: class {},
+    document: { body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
+    INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
+    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } },
+  });
+  ctx.window = vm.runInContext('globalThis', ctx);
+  for (const g of GUIONES) g.runInContext(ctx);
+  const run = (js) => vm.runInContext(js, ctx);
+  return { run, el, listas, descargas,
+    escribir: (sel, v) => { el(sel).value = v; el(sel).oninput({ target: { value: v } }); },
+    // Lo que muestra una tabla: una lista por fila, con el texto de cada celda.
+    filas: (sel) => filas(el(sel).innerHTML),
+    excel: () => { const d = descargas.at(-1), wb = XLSX.read(d.blob.partes[0]); return { nombre: d.nombre, filas: XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }) }; },
+    guardado: () => JSON.parse(guardado.inventario_activos_inconexion_v1) };
+}
+const texto = (h) => h.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const filas = (h) => (h.split('<tbody>')[1] || '').split('</tbody>')[0].split('<tr').slice(1).map((f) => f.split('<td').slice(1).map((c) => texto('<td' + c)));
+
+// ── Buscadores ──
+test('el buscador mira lo que se ve: ni los códigos internos ni [object Object], y las fechas como se muestran', () => {
+  const a = abrir({ torre: [{ id: 'zzinterno1', codigo: '20001', marcat: 'MARCA UNO', estado: 'Libre', fecha: '2026-11-30T23:59' }, { id: 'zzinterno2', codigo: '20002', marcat: 'MARCA DOS', estado: 'Malo', ultimoAgente: { nombre: 'Ana Inventada' }, ultResp: 'Ana Inventada' },
+    { id: 'zzinterno5', codigo: '20003', estado: 'Asignado', persona: 'Beto Inventado', identificacion: '900000123' }],
+    admin: [{ id: 'zzinterno3', tipo: 'Servidor', codigo: '70001', estado: 'Disponible', fecha: '2026-12-01T08:00' }] });
+  const de = { torre: ['#q', '#tw'], libres: ['#cq', '#cw'], asignados: ['#cq', '#cw'], malos: ['#cq', '#cw'], admin: ['#admq', '#admw'] };
+  const busca = (vista, q) => { a.run(`go('${vista}')`); a.escribir(de[vista][0], q); return a.filas(de[vista][1]).length; };
+  for (const vista of Object.keys(de)) for (const q of ['zzinterno', '[object']) assert.equal(busca(vista, q), 0, `${vista}: «${q}»`);
+  assert.deepEqual([busca('torre', '30/11/2026 23:59'), busca('libres', '30/11/2026'), busca('admin', '01/12/2026')], [1, 1, 1], 'la fecha como se ve');
+  assert.deepEqual([busca('asignados', '900000123'), busca('asignados', '900.000.123'), busca('torre', '900.000.123'), busca('asignados', '900.000.124')], [1, 1, 1, 0], 'la cédula, con puntos o sin ellos');
+  assert.deepEqual([busca('torre', 'marca'), busca('torre', '  MARCA dos '), busca('malos', 'ana inventada'), busca('libres', '20001'), busca('libres', 'servidor')], [2, 1, 1, 1, 1], 'lo de siempre se sigue encontrando');
+});
+
+// ── El generador ──
+test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
+  for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
+    const hoy = lee(f).replace(/\r\n/g, '\n');
+    let antes = hoy; // se deshacen del último al primero, y se vuelven a hacer como los hace el generador
+    for (const [a, b] of lista.slice().reverse()) { assert.equal(antes.split(b).length, 2, `${f}: ${b.slice(0, 80)}`); antes = antes.replace(b, () => a); }
+    assert.ok(G.conRevision(antes, lista) === hoy, f);
+  }
+});

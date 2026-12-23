@@ -250,6 +250,9 @@ const rendOf=r=>{const g=ramGB(r.ram);return g==null?'sin':g<8?'bajo':g<16?'medi
 const rendPill=r=>{const k=rendOf(r);return `<span class="pill ${REND[k][3]}" title="${esc(r.ram||'')}">${REND[k][0]}</span>`};
 const BLANKF={q:'',sede:'',estado:'',operacion:'',propiedad:'',rend:'',pend:false,dup:false};
 const UI={};KINDS.forEach(k=>UI[k]=Object.assign({sort:S[k].key,dir:1},BLANKF));
+/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\d{4}-\d\d-\d\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const tiene=(t,q)=>t.includes(q)||(/^\d{1,3}(\.\d{3})+$/.test(q)&&t.includes(q.replace(/\./g,'')));
 function filterRows(sk){const u=UI[sk],q=norm(u.q),dups=u.dup?dupSet(sk):null;
   let rows=DB[sk].filter(r=>{
     if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
@@ -259,7 +262,7 @@ function filterRows(sk){const u=UI[sk],q=norm(u.q),dups=u.dup?dupSet(sk):null;
     if(u.pend&&!pendCount(r))return false;
     if(u.rend&&rendOf(r)!==u.rend)return false;
     if(dups&&!dups.has(r[S[sk].key]))return false;
-    if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;
+    if(q&&!tiene(textoDe(r),q))return false;
     return true});
   const k=u.sort,d=u.dir;
   if(k==='_rend')rows.sort((a,b)=>(REND_K.indexOf(rendOf(a))-REND_K.indexOf(rendOf(b)))*d);else rows.sort((a,b)=>String(a[k]??'').localeCompare(String(b[k]??''),'es',{numeric:true})*d);
@@ -474,7 +477,7 @@ const admBase=t=>(ADM_T.find(x=>x[0]===t)||ADM_T[6])[1];
 function admNext(t){const b=admBase(t),used=DB.admin.filter(x=>x.tipo===t).map(x=>parseInt(x.codigo,10)).filter(n=>!isNaN(n));let n=used.length?Math.max(...used)+1:b;while(DB.admin.some(x=>String(x.codigo)===String(n)))n++;return String(n)}
 const ipOk=v=>!v||/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v);
 const AUI2={tipo:'',q:'',sede:'',estado:''};
-function admRows(){const q=norm(AUI2.q);return DB.admin.filter(x=>(!AUI2.tipo||x.tipo===AUI2.tipo)&&(!AUI2.sede||(AUI2.sede==='__none'?!x.sede:x.sede===AUI2.sede))&&(!AUI2.estado||x.estado===AUI2.estado)&&(!q||norm(Object.values(x).join(' ')).includes(q))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}))}
+function admRows(){const q=norm(AUI2.q);return DB.admin.filter(x=>(!AUI2.tipo||x.tipo===AUI2.tipo)&&(!AUI2.sede||(AUI2.sede==='__none'?!x.sede:x.sede===AUI2.sede))&&(!AUI2.estado||x.estado===AUI2.estado)&&(!q||tiene(textoDe(x),q))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}))}
 function vAdmin(){const all=DB.admin.filter(x=>!AUI2.tipo||x.tipo===AUI2.tipo),tot=all.length,c=s=>all.filter(x=>x.estado===s).length;
   const tipoRows=ADM_T.map(([t])=>({label:t,vals:ADM_ST.map(([s])=>DB.admin.filter(x=>x.tipo===t&&x.estado===s).length),act:A('admTipo',t)})).filter(r=>r.vals.some(v=>v));
   const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=sedes.map(s=>({label:s,vals:ADM_ST.map(([st])=>all.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.estado===st).length),act:A('admSede',s==='Sin sede'?'__none':s)}));
@@ -855,7 +858,7 @@ function comboRows(mode){const u=CUI[mode],q=norm(u.q);const rows=comboAll(mode)
   if(u.tipo&&u.tipo!==sk)return false;
   if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
   if(u.operacion){if(u.operacion==='__none'){if(r.operacion)return false}else if(r.operacion!==u.operacion)return false}
-  if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;return true});
+  if(q&&!tiene(textoDe(r)+' '+norm(cval({sk,r},'tipo')),q))return false;return true});
   rows.sort((a,b)=>String(cval(a,u.sort)??'').localeCompare(String(cval(b,u.sort)??''),'es',{numeric:true})*u.dir);return rows}
 function vCombo(mode){const u=CUI[mode],asg=mode==='asignados';
   $('#view').innerHTML=header(MODE_T[mode][0],MODE_T[mode][1],

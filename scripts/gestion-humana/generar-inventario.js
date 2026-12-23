@@ -161,6 +161,22 @@ function conCodigos(js) {
   return tramo(js, ...EXCEL);
 }
 
+// Revisión a fondo del 23/12/2026 (pedida por el usuario): lo que fallaba en los filtros, las gráficas, lo exportado y las
+// ventanas. Se aplican al final, en este orden. Cada arreglo tiene su prueba en inventario-revision-23dic.test.js.
+const REVISION_APP = [
+  // El buscador miraba también los códigos internos (y «[object Object]»), y no encontraba una fecha como se ve en la lista.
+  ['function filterRows(sk){const u=UI[sk]', `/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const tiene=(t,q)=>t.includes(q)||(/^\\d{1,3}(\\.\\d{3})+$/.test(q)&&t.includes(q.replace(/\\./g,'')));
+function filterRows(sk){const u=UI[sk]`],
+  ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;\n    return true});", 'if(q&&!tiene(textoDe(r),q))return false;\n    return true});'],
+  ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;return true});", "if(q&&!tiene(textoDe(r)+' '+norm(cval({sk,r},'tipo')),q))return false;return true});"],
+  ["(!q||norm(Object.values(x).join(' ')).includes(q))", '(!q||tiene(textoDe(x),q))'],
+];
+const REVISION_GH = [
+];
+const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
+
 function adaptarApp(js) {
   // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
   js = una(js, "header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',", "header('Panel general','',");
@@ -203,6 +219,8 @@ function adaptarApp(js) {
   for (const [antes, despues] of UBICACION_OPCIONAL) js = una(js, antes, despues);
   // g) El código lo pone el servidor (23/12/2026): ver CODIGOS.
   js = conCodigos(js);
+  // h) La revisión del 23/12/2026: ver REVISION_APP.
+  js = conRevision(js, REVISION_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -329,7 +347,7 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', REVISION_GH);
   const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
@@ -338,7 +356,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, CSS_CODIGOS, GUIONES, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, CSS_CODIGOS, GUIONES, REVISION_APP, REVISION_GH, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;
