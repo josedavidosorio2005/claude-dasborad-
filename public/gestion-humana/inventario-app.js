@@ -1059,7 +1059,7 @@ function vPanel(){
   const q=[['Torres con datos PENDIENTE',cnt(m,r=>pendCount(r)),'w',A('goF','torre','pend','1')],['Portátiles con datos PENDIENTE',cnt(p,r=>pendCount(r)),'w',A('goF','portatil','pend','1')],
     ['Torres sin sede',cnt(m,r=>!r.sede),'w',A('goF','torre','sede','__none')],['Torres sin operación',cnt(m,r=>!r.operacion),'s',A('goF','torre','operacion','__none')],
     ['Códigos repetidos en torres',dM.size,'b',A('goF','torre','dup','1'),[...dM].join(', ')],['Códigos repetidos en portátiles',dP.size,'b',A('goF','portatil','dup','1'),[...dP].join(', ')],['Agentes sin nombre o sin cédula',agFalta,'w',A('goAgFalta')],
-    ['Actas pendientes por firmar o completar',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'w',A('go','actas')],['Actas atrasadas (3+ días hábiles)',DB.actas.filter(a=>actaSt(a)!=='firmada'&&habiles(a.creada)>=3).length,'b',A('acGoLate')]];
+    ['Actas pendientes por firmar o completar',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'w',A('go','*actas')],['Actas atrasadas (3+ días hábiles)',DB.actas.filter(a=>actaSt(a)!=='firmada'&&habiles(a.creada)>=3).length,'b',A('acGoLate')]];
   const card=(ttl,s,body,foot,wide)=>`<div class="card chartcard" ${wide?'style="grid-column:1/-1"':''}><div class="top"><span class="ttl">${ttl}</span></div>${sub(s)}${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
   const tot=P.length;
   $('#view').innerHTML=`
@@ -1412,7 +1412,7 @@ window.addEventListener('storage',e=>{if(e.key===LS&&e.newValue){try{DB=Object.a
 
 /* ========= Delegación de clics: todos los botones ========= */
 const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};
-const acGoLate=()=>{ACUI.est='late';go('actas')};
+const acGoLate=()=>{sinFiltros('actas');ACUI.est='late';go('actas')};
 const ACT={setPT,openInventario,openInvTab,closeInv,toggleMenu,openComp,doComp,acGoLate,openActaFill,doActaFill,openActaGen,doActaGen,dlActa,delActa,pickFirma,delFirma,openFile,acF,openTipoEditor,saveTipo,delTipo,goC,toggleSec,invF,exportInv,printInv,openEstado,doEstado,exportCombo,printCombo,openGestion,doGestion,goAgFalta,openDetail,openAgDetail,openAgForm,saveAgente,delAgente,openAsignar,doAsignar,openDevolver,doDevolver,openAsignarEquipo,doAsignarEquipo,printActaAgente,exportAgentes,printAgentes,go,goF,ptog,closeModal,openForm,saveForm,delRec,openRelease,doRelease,releaseLaptop,armarMesa,openAssign,doAssign,openAdmForm,saveAdm,delAdm,admEstadoEq,doAdmEstado,admTipo,admSede,admEstado,admRegistrar,printAdmin,
   exportAll,exportView,exportAdmin,exportLog,printList,printFicha,backupJSON,pickFile,resetSeed,wipe,clearF};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const fn=ACT[el.dataset.act];if(!fn)return;

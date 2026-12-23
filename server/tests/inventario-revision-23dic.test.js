@@ -119,24 +119,34 @@ test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», q
 });
 
 // ── Lo que se abre desde el Panel ──
-// Hace clic en la primera cosa con ese data-act y esa data-a.
-const clic = (a, act, arg) => { const h = a.el('#view').innerHTML; assert.ok(h.includes(`data-act="${act}" data-a="${arg}"`), `no está ${act} ${arg}`); a.run(`ACT[${JSON.stringify(act)}](...${JSON.stringify(arg.split('|'))})`); };
+// Hace clic en lo que se ve con ese texto. `pieza`: cómo empieza ese pedazo de la pantalla (una tarjeta, una barra, un renglón…).
+const TARJETA = '<div class="card kpi', RENGLON = '<li>', DONA = 'class="drow"', BARRA = '<div class="hrow"', BOTON = '<button';
+const pulsar = (a, pieza, dice) => { const h = a.el('#view').innerHTML.split(pieza).slice(1).find((c) => texto('<x' + c).startsWith(dice)); assert.ok(h, 'no se ve ' + dice);
+  const [, act, , arg] = /data-act="(\w+)"( data-a="([^"]*)")?/.exec(h); a.run(`ACT.${act}(...${JSON.stringify(arg == null ? [] : texto(arg).split('|'))})`); };
 
 test('una tarjeta o una gráfica del Panel abre su lista completa, sin los filtros que hubieran quedado puestos', () => {
   const t = (id, x) => ({ id, codigo: id, estado: 'Libre', sede: 'Jerico', ...x });
   const a = abrir({ torre: [t('20001'), t('20002', { sede: 'Sonson' }), t('20003', { estado: 'Malo' })], monitor: [{ id: 'm1', codigom: '30001', estado: 'Libre' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo', sede: 'Sonson' }, { id: 'a2', tipo: 'Servidor', codigo: '70002', estado: 'Activo' }], log: [{ id: 'l1', ts: '2026-12-01T08:00', accion: 'Registro nuevo', tipo: 'torre', codigo: '20001' }] });
-  const ensuciar = () => a.run("Object.assign(CUI.libres,{q:'zz',tipo:'monitor',sede:'Medellin',operacion:'Infondo'});Object.assign(UI.torre,{q:'zz',sede:'Medellin',dup:true});Object.assign(AUI2,{q:'zz',tipo:'UPS',sede:'Medellin',estado:'Disponible'});LOGQ='zz';AG2.q='zz';AG2.op='Infondo';go('panel')");
-  ensuciar(); clic(a, 'go', '*libres'); assert.equal(a.filas('#cw').length, 3, 'tarjeta Libres');
-  ensuciar(); clic(a, 'goC', 'libres|'); assert.equal(a.filas('#cw').length, 3, '«Ver libres»');
-  ensuciar(); clic(a, 'go', '*torre'); assert.equal(a.filas('#tw').length, 3, 'tarjeta Torres');
-  ensuciar(); clic(a, 'go', '*historial'); assert.equal(a.filas('#lw').length, 1, '«Ver historial»');
-  ensuciar(); a.run("setPT('admin')"); clic(a, 'admEstado', 'Activo'); assert.equal(a.filas('#admw').length, 2, 'administrables activos');
-  ensuciar(); a.run("setPT('admin')"); clic(a, 'go', '*admin'); assert.equal(a.filas('#admw').length, 2, '«Ver datos» de administrables');
-  ensuciar(); a.run("setPT('')"); clic(a, 'go', '*agentes'); assert.equal(a.run("JSON.stringify([AG2.q,AG2.op])"), '["",""]', 'tarjeta Agentes');
-  // Por el menú, cada lista conserva los filtros que la persona dejó.
-  ensuciar(); a.run("go('libres')"); assert.equal(a.filas('#cw').length, 0);
-  // Dentro de Equipos administrables, las tarjetas siguen sumándose al tipo elegido.
-  a.run("go('*admin');admTipo('UPS');admEstado('Activo')"); assert.deepEqual(a.filas('#admw').map((f) => f[1]), ['UPS']);
+  const sucios = "Object.assign(CUI.libres,{q:'zz',tipo:'monitor',sede:'Medellin',operacion:'Infondo'});Object.assign(UI.torre,{q:'zz',sede:'Medellin',dup:true});Object.assign(AUI2,{q:'zz',tipo:'UPS',sede:'Medellin',estado:'Disponible'});LOGQ='zz';";
+  const abre = (pieza, dice, tabla, n, tipo = '') => { a.run(`${sucios}go('panel');setPT('${tipo}')`); pulsar(a, pieza, dice); assert.equal(a.filas(tabla).length, n, `${tipo || 'todos'} › ${dice}`); };
+  abre(TARJETA, 'Libres', '#cw', 3); abre(DONA, 'Libres', '#cw', 3); abre(BOTON, 'Ver libres', '#cw', 3); abre(TARJETA, 'Torres', '#tw', 3); abre(BOTON, 'Ver historial', '#lw', 1);
+  abre(DONA, 'Activos', '#admw', 2, 'admin'); abre(BOTON, 'Ver datos', '#admw', 2, 'admin'); abre(BOTON, 'Ver datos', '#tw', 3, 'torre');
+  // Agentes: su buscador también llega vacío.
+  a.run("go('agentes')"); a.escribir('#ag2q', 'zz'); a.run("go('panel');setPT('')"); pulsar(a, TARJETA, 'Agentes'); assert.match(a.el('#view').innerHTML, /id="ag2q"[^>]*value=""/);
+  // Por el menú, cada lista conserva los filtros que la persona dejó; y dentro de Equipos administrables, las tarjetas se siguen sumando al tipo elegido.
+  a.run(sucios + "go('panel');go('libres')"); assert.equal(a.filas('#cw').length, 0);
+  a.run("Object.assign(AUI2,{q:'',sede:'',estado:''});go('admin')"); pulsar(a, TARJETA, '1Activo'); assert.deepEqual(a.filas('#admw').map((f) => f[1]), ['UPS']);
+});
+
+test('«Actas pendientes» y «Actas atrasadas» del Panel abren esas actas, aunque antes se estuviera en Firmadas o en Novedades de GH', () => {
+  const acta = (id, x) => ({ id, numero: 'ACT-2026-000' + id, tipo: 'entrega', creada: '2026-11-02T08:00', nombre: 'Ana Inventada', cedula: '900000123', items: [], ...x });
+  const a = abrir({ actas: [acta('1'), acta('2'), acta('3', { firmada: { fileId: 'x', fileName: 'x.pdf', fecha: '2026-11-03T08:00' } })] });
+  for (const modo of ["ACMODE='firm';ACUI.est='firmada'", "ACMODE='gh'", "ACMODE='pend';ACUI.est='generar';ACUI.q='zz';ACUI.tipo='baja'"]) {
+    for (const [pieza, dice, est] of [[TARJETA, 'Actas pendientes', 'pend'], [RENGLON, 'Actas pendientes', 'pend'], [RENGLON, 'Actas atrasadas', 'late']]) {
+      a.run(`${modo};go('panel')`); pulsar(a, pieza, dice);
+      assert.deepEqual([a.run('CUR'), a.run('ACMODE'), a.run('ACUI.est'), a.filas('#acw').length], ['actas', 'pend', est, 2], `${modo} → ${dice}`);
+    }
+  }
 });
 
 // ── El generador ──
