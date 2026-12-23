@@ -19,7 +19,7 @@ test('index.html: el boton de tema del tablero va justo despues de Exportar y us
   assert.match(etiqueta, /onclick="toggleTema\(\)"/);
   assert.match(etiqueta, /type="button"/);
   assert.match(etiqueta, /aria-label="[^"]+"/, 'texto accesible');
-  assert.match(etiqueta, /lucide\.svg#i-(moon|sun)/, 'icono Lucide');
+  assert.match(etiqueta, /lucide\.svg\?v=2#i-(moon|sun)/, 'icono Lucide');
   // Entre Exportar y el boton de tema no hay otro boton.
   const entre = html.slice(exp, html.lastIndexOf('<button', btn));
   assert.equal((entre.match(/<button/g) || []).length, 0);

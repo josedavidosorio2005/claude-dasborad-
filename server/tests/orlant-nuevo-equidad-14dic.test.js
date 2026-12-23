@@ -17,7 +17,7 @@ Object.assign(global, L);
 const ON = require('../../public/js/orlant-nuevo.js');
 
 test('la sección «Equidad profesionales» va después de STA y solo se muestra con acceso y citas', () => {
-  assert.deepEqual(ON.ON_SECCIONES.slice(-3).map((x) => [x.key, x.label]), [['sta', 'STA'], ['correo', 'Gestión correo'], ['equidad', 'Equidad profesionales']]); // Gestión correo: 22/12
+  assert.deepEqual(ON.ON_SECCIONES.slice(-5).map((x) => [x.key, x.label]), [['sta', 'STA'], ['ina', 'Inasistencia'], ['ord', 'Ordenamiento 3P'], ['correo', 'Gestión correo'], ['equidad', 'Equidad profesionales']]); // Gestión correo: 22/12
   const keys = (sta, eq) => ON.onSeccionesVisibles(sta, eq).map((x) => x.key).join(',');
   assert.equal(keys(true, true), 'inbound,servicio,outbound,agendas,calidad,sta,equidad');
   assert.equal(keys(false, true), 'inbound,servicio,outbound,agendas,calidad,equidad');

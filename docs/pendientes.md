@@ -13,10 +13,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 **#1293, el conteo de gestiones, abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P.
 Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público).
-Queda como 1.406.0, con `main` al día, y no se mergea hasta que el usuario confirme el OK de Edwin (el 23/12 aún no lo había dado). Si entra otro PR antes, hay que volver a traer `main` y
+Queda como 1.407.0, con `main` al día, y no se mergea hasta que el usuario confirme el OK de Edwin (el 23/12 aún no lo había dado). Si entra otro PR antes, hay que volver a traer `main` y
 revisar que su versión siga siendo la mayor.
 
-**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas») y 1.405.0 (Clínica Aurora, parte 2).
+**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas»), 1.405.0 (Clínica Aurora, parte 2) y 1.406.0 (los módulos en el menú de ORLANT nuevo).
 
 **Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, 1.403.0 (Clínica Aurora, parte 1) y 1.403.1 (botones de Codificación). La 1.403.1 (#1296) se mergeó a las 17:45 (histórico, partes 1 a 13). La 1.401.2 es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.

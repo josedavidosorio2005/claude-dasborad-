@@ -12,7 +12,10 @@
 // (server/tests/fase152-f10-iconos.test.js).
 'use strict';
 
-var ICONOS_SPRITE = 'img/iconos/lucide.svg';
+// «?v=2» (23/12/2026): el navegador guardaba el archivo 7 días y un ícono nuevo no salía hasta que vencía (la tarjeta «Gestión
+// correo» se veía sin ícono). Ahora el servidor pide revalidarlo (server.js) y esta dirección nueva deja atrás la copia vieja. En todas
+// las páginas va la misma, para descargarlo una sola vez.
+var ICONOS_SPRITE = 'img/iconos/lucide.svg?v=2';
 
 function iconoSvg(nombre, clase) {
   var n = String(nombre || '').replace(/[^a-z0-9-]/g, '');

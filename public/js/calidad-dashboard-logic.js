@@ -154,7 +154,7 @@ var CAL_ESTADO_ICONOS = [
 ];
 function calIconoHtml(icono, clase) {
   return '<svg class="icono' + (clase ? ' ' + clase : '') +
-    '" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-' + icono + '"></use></svg>';
+    '" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-' + icono + '"></use></svg>';
 }
 function calEstadoHtml(texto, opts) {
   var t = String(texto == null ? '' : texto);

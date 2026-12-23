@@ -52,7 +52,7 @@ test('el ORLANT nuevo sigue con su «STA» y nada se borró: pestaña, panel, ex
   assert.match(gd, /_gdExportarStaResumen\(p, i\)/);
   const nuevo = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-nuevo.js'), 'utf8');
   assert.match(nuevo, /apiRequest\('GET', '\/orlant\/sta\/hay'\)/);
-  assert.match(nuevo, /sta\) cuerpo = _on\.tot\.hay \? onTotStaHtml\(\) : onStaHtml\(\)/); // 21/12: con el diseño del tablero (orlant-nuevo-sta.js); 22/12: con sus subpestañas
+  assert.match(nuevo, /: k === 'sta' \? onStaHtml\(\) : onTotHuecoHtml\(\)/); // 21/12: con el diseño del tablero (orlant-nuevo-sta.js); 23/12: cada módulo, en su entrada
   assert.match(nuevo, /\{ key: 'sta', label: 'STA'/);
   const sta = fs.readFileSync(path.join(ROOT, 'public', 'js', 'orlant-sta.js'), 'utf8');
   assert.ok(!/STA_PESTANA_EN_TABLERO_VIEJO/.test(sta), '«Gestión STA» no depende del interruptor');

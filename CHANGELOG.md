@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.406.0 — 23/12/2026
+
+- **ORLANT nuevo: cada módulo con su entrada en el menú.** STA, Inasistencia, Ordenamiento 3P y Gestión correo salen por separado, con el diseño del tablero y sus filtros.
+  Mientras un módulo no tenga datos dice «Aún no hay base cargada». Los ve quien ya los podía ver.
+- **Para el supervisor y el administrador** hay más detalle, con las mismas cifras del módulo: por asesor, por examen (u orden), por médico, por diagnóstico y por fechas, y en Gestión
+  correo por asesor, por cada campo y la lista de gestiones. También un botón para ir al módulo, donde se sigue cargando, asignando y gestionando.
+- **El cliente y Gerencia** siguen viendo en Inasistencia, 3P y Gestión correo solo los totales, sin asesores ni datos de pacientes.
+- **La tarjeta «Gestión correo» ya muestra su ícono.** El navegador guardaba el archivo de íconos anterior durante una semana; ahora los íconos nuevos se ven enseguida.
+- El tablero de siempre no cambia, y ninguna cifra tampoco.
+
 ## 1.405.0 — 23/12/2026
 
 - **Clínica Aurora, tablero nuevo en prueba (parte 2, WhatsApp y la salida):** sigue siendo **solo para el administrador**, y el tablero de siempre no cambia para nadie.

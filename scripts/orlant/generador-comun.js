@@ -22,7 +22,7 @@ module.exports = function comun(nombre) {
     if (i < 0 || j < 0 || s.indexOf(a, i + 1) > -1) falla(`no encontré el tramo que empieza en «${a.slice(0, 60)}»`);
     return s.slice(i, j);
   }
-  const icono = (n) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-${n}"></use></svg>`;
+  const icono = (n) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-${n}"></use></svg>`;
 
   // El texto de una función de nivel superior: su línea y las que siguen, hasta la próxima que empiece en la columna 0 y no sea «}».
   function trozo(s, funcion) {

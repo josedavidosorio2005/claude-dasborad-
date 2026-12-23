@@ -29,7 +29,7 @@ function gdAbrirSelectorSede(padre) {
   var grid = document.getElementById('sede-grid');
   grid.innerHTML = sedes.map(function (s) {
     return '<button type="button" class="sede-btn" data-sede="' + esc(s.campana) + '" data-onclick="gdAbrirSede(this.dataset.sede)">' +
-      '<span class="sede-btn-ico" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-map-pin"></use></svg></span>' +
+      '<span class="sede-btn-ico" aria-hidden="true"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-map-pin"></use></svg></span>' +
       '<span class="sede-btn-nombre">' + esc(s.etiqueta) + '</span>' +
       '<span class="sede-btn-sub">Solo los datos de esta sede</span></button>';
   }).join('') || '<div class="empty-state"><div class="es-title">Sin sedes asignadas</div>' +

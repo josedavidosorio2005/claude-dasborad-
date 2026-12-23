@@ -15,8 +15,8 @@ const idsSprite = new Set([...sprite.matchAll(/<symbol id="i-([a-z0-9-]+)"/g)].m
 
 test('iconoSvg: SVG decorativo (aria-hidden, sin foco) que usa el sprite del repo', () => {
   const s = iconoSvg('users');
-  assert.equal(s, '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-users"></use></svg>');
-  assert.equal(ICONOS_SPRITE, 'img/iconos/lucide.svg', 'mismo origen: sin CDN');
+  assert.equal(s, '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-users"></use></svg>');
+  assert.equal(ICONOS_SPRITE, 'img/iconos/lucide.svg?v=2', 'mismo origen: sin CDN');
   assert.match(iconoSvg('x"><script>'), /#i-xscript"/, 'el nombre se limpia');
 });
 
@@ -32,7 +32,7 @@ test('el sprite: solo dibujos (sin scripts ni enlaces), con currentColor, y su l
 test('todo icono que se usa existe en el sprite y va con aria-hidden', () => {
   const fuentes = [html, ...fs.readdirSync(path.join(PUB, 'js')).filter((f) => f.endsWith('.js')).map((f) => leer('js/' + f))].join('\n');
   const usados = new Set([
-    ...[...fuentes.matchAll(/lucide\.svg#i-([a-z0-9-]+)/g)].map((m) => m[1]),
+    ...[...fuentes.matchAll(/lucide\.svg\?v=2#i-([a-z0-9-]+)/g)].map((m) => m[1]),
     ...[...fuentes.matchAll(/iconoSvg\('([a-z0-9-]+)'/g)].map((m) => m[1]),
   ]);
   assert.ok(usados.size >= 20);
