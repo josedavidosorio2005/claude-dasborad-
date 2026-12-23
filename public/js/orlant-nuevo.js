@@ -20,10 +20,13 @@ var ON_SECCIONES = [
   { key: 'servicio', label: 'Servicio Inbound', ico: '🛎️' },
   // 15/12 (Edwin): llamadas y chats de salida (orlant-nuevo-salida.js), entre Inbound y Agendas como en su HTML.
   { key: 'outbound', label: 'Tráfico Outbound', ico: '📤' },
+  // 23/12/2026: las de Clínica Aurora, con sus propios datos (orlant-nuevo-aurora.js y orlant-nuevo-aurora-mas.js), en el orden de su tablero.
+  { key: 'ttrafico', label: 'Total tráfico', ico: '📊' },
   { key: 'agendas', label: 'Agendas', ico: '📅' },
-  // 23/12/2026: las de Clínica Aurora, con sus propias bases (orlant-nuevo-aurora.js).
   { key: 'agbases', label: 'Agendas', ico: '📅' },
+  { key: 'tipif', label: 'Tipificación', ico: '🏷️' },
   { key: 'inaesp', label: 'Inasistencia', ico: '🚫' },
+  { key: 'encuestas', label: 'Encuestas', ico: '⭐' },
   { key: 'calidad', label: 'Calidad', ico: '✅' },
   // 11/12 (Edwin): los datos, permisos y fórmulas de la pestaña «Gestión de la base STA» del ORLANT de siempre; desde el
   // 21/12, con el diseño de este tablero (orlant-nuevo-sta.js). Como allá, solo aparece si /orlant/sta/hay
@@ -391,10 +394,13 @@ function onEsqueletoHtml() {
     '<div class="on-sk-cuerpo" aria-hidden="true">' + (basico && !onFicha().whatsapp ? '' : '<div class="on-sk-fila"><span class="on-sk on-sk-chip"></span><span class="on-sk on-sk-chip"></span></div>') +
     '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
-// Las secciones con su propia base (Clínica Aurora, 23/12/2026): las dibuja orlant-nuevo-aurora.js.
+// Las secciones con sus propios datos (Clínica Aurora, 23/12/2026): las dibujan orlant-nuevo-aurora.js y orlant-nuevo-aurora-mas.js.
 var ON_PROPIAS = {
+  ttrafico: { nombre: 'Total tráfico', ruta: '/calidad/total-trafico/mensual', vacia: 'Cuando haya llamadas o WhatsApp, de entrada o de salida, aquí se verá el total por mes.' },
   agbases: { nombre: 'Agendas', ruta: '/calidad/agendas-usuaria/datos', vacia: 'Cuando se carguen las bases de citas, aquí se verán las agendas.' },
+  tipif: { nombre: 'Tipificación', ruta: '/calidad/tipificacion', vacia: 'Cuando se carguen el CDR de llamadas o el de WhatsApp, aquí se verán sus tipificaciones.' },
   inaesp: { nombre: 'Inasistencia', ruta: '/calidad/aurora-inasistencia/datos', vacia: 'Cuando se cargue la base de inasistencias, aquí se verá el porcentaje por mes y por especialidad.' },
+  encuestas: { nombre: 'Encuestas', ruta: '/calidad/aurora-encuestas/datos', vacia: 'Cuando se cargue el compilado de encuestas, aquí se verán por mes, por entidad y por día.' },
 };
 function onRender() {
   var host = document.getElementById('on-host');
@@ -858,22 +864,26 @@ function _onVistaMot() {
   r.cuerpo = _onMotCuerpo(M, wa ? 'chats' : 'llamadas', wa ? 'Chats tipificados' : 'Llamadas tipificadas');
   return r;
 }
-// Cifras, torta y «Distribución» de unos motivos (onMotivos): Inbound y Outbound.
-function _onMotCuerpo(M, unidad, txtTotal) {
+// Cifras, torta y «Distribución» de unos motivos (onMotivos): Inbound y Outbound. `o`: los textos de la Tipificación de Clínica Aurora, que
+// son otros (orlant-nuevo-aurora-mas.js): { cifras, distintos, principal, otros, agrupa, titulo, pct }.
+var _ON_MOT_TXT = { cifras: [], distintos: 'Motivos distintos', principal: 'Motivo principal', otros: 'otros', agrupa: 'Ver los motivos agrupados en Otros', titulo: '', pct: null };
+function _onMotCuerpo(M, unidad, txtTotal, o) {
+  o = Object.assign({}, _ON_MOT_TXT, o);
+  var pct = o.pct || onFmtP;
   var distintos = M.porciones.reduce(function (t, p) { return t + (p.otros ? p.otros.length : 1); }, 0);
   var slices = M.porciones.map(function (p, i) { return { name: p.motivo, n: p.n, c: p.otros ? null : onSerie(i), otros: !!p.otros }; });
   var filas = M.porciones.map(function (p, i) {
     var punto = '<i' + (p.otros ? ' class="on-mot-otros-c"' : ' style="background:' + onSerie(i) + '"') + '></i>';
-    var celdas = '<span class="on-mot-n">' + onFmtN(p.n) + '</span><span class="on-mot-p">' + onFmtP(p.pct) + '</span>';
+    var celdas = '<span class="on-mot-n">' + onFmtN(p.n) + '</span><span class="on-mot-p">' + pct(p.pct) + '</span>';
     if (!p.otros) return '<div class="on-mot-row" data-on-pi="' + i + '">' + punto + '<span>' + _onEsc(p.motivo) + '</span>' + celdas + '</div>';
-    return '<details class="on-mot-otros"><summary class="on-mot-row" data-on-pi="' + i + '" title="Ver los motivos agrupados en Otros">' + punto + '<span>' + _onEsc(p.motivo) + ' <b class="on-chev"><span class="on-chev-ver">Ver detalle ▾</span><span class="on-chev-ocultar">Ocultar ▴</span></b></span>' + celdas + '</summary>' +
-      '<div class="on-otros-list">' + p.otros.map(function (o) { return '<div class="on-mot-row on-mot-sub"><i></i><span>' + _onEsc(o.motivo) + '</span><span class="on-mot-n">' + onFmtN(o.n) + '</span><span class="on-mot-p">' + onFmtP(o.n / M.total * 100) + '</span></div>'; }).join('') + '</div></details>';
+    return '<details class="on-mot-otros"><summary class="on-mot-row" data-on-pi="' + i + '" title="' + o.agrupa + '">' + punto + '<span>' + _onEsc(p.motivo) + ' <b class="on-chev"><span class="on-chev-ver">Ver detalle ▾</span><span class="on-chev-ocultar">Ocultar ▴</span></b></span>' + celdas + '</summary>' +
+      '<div class="on-otros-list">' + p.otros.map(function (x) { return '<div class="on-mot-row on-mot-sub"><i></i><span>' + _onEsc(x.motivo) + '</span><span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + pct(x.n / M.total * 100) + '</span></div>'; }).join('') + '</div></details>';
   }).join('');
   var hayOtros = M.porciones.some(function (p) { return p.otros; });
-  return _onCifras([[onFmtN(M.total), txtTotal], [onFmtN(distintos), 'Motivos distintos'], [M.porciones[0].motivo, 'Motivo principal · ' + onFmtP(M.porciones[0].pct), null, 'on-cifra-txt']]) +
-    '<div class="on-mot-grid"><div class="on-card on-card2 on-mot-torta">' + svTorta(slices, M.total, unidad, _onTxtSobre) + '</div>' +
-    '<div class="on-card on-card2"><div class="on-cardh"><h4>Distribución</h4> <small>Top ' + (M.porciones.length - (hayOtros ? 1 : 0)) + (hayOtros ? ' + otros' : '') + '</small></div><div class="on-mot-leg">' + filas +
-    '<div class="on-mot-row on-mot-total"><i></i><span>Total</span><span class="on-mot-n">' + onFmtN(M.total) + '</span><span class="on-mot-p">100,0 %</span></div></div></div></div>';
+  return _onCifras(o.cifras.concat([[onFmtN(M.total), txtTotal], [onFmtN(distintos), o.distintos], [M.porciones[0].motivo, o.principal + ' · ' + pct(M.porciones[0].pct), null, 'on-cifra-txt']])) +
+    '<div class="on-mot-grid"><div class="on-card on-card2 on-mot-torta">' + svTorta(slices, M.total, unidad, _onTxtSobre, o.titulo, o.pct) + '</div>' +
+    '<div class="on-card on-card2"><div class="on-cardh"><h4>Distribución</h4> <small>Top ' + (M.porciones.length - (hayOtros ? 1 : 0)) + (hayOtros ? ' + ' + o.otros : '') + '</small></div><div class="on-mot-leg">' + filas +
+    '<div class="on-mot-row on-mot-total"><i></i><span>Total</span><span class="on-mot-n">' + onFmtN(M.total) + '</span><span class="on-mot-p">' + pct(100) + '</span></div></div></div></div>';
 }
 
 // «Chats abiertos al mismo tiempo» (renderSim del HTML): se pide al servidor con las colas de entrada elegidas.
@@ -1069,7 +1079,7 @@ function onAgendasHtml() {
 // ── Calidad (fase 4): la pestaña Calidad de ORLANT («Resultado de los monitoreos», calidad-panel.js) con las gráficas del HTML ──
 // Se pide aparte (GET /orlant/nuevo/calidad) la primera vez que se abre la sección. Los cálculos son los de la pestaña
 // (onCalVista, con calidad-equipo-logic.js); el detalle de un monitoreo y el Diccionario, los del Módulo de Calidad.
-var ON_CAL_LIMITE = 10;
+var ON_CAL_LIMITE = 10, _ON_CAL_OBS_TH = '<th scope="col">Observación</th>';
 function _onHoyMes() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 // Nombre para mostrar («Invalid Date» guardado = «Sin asesor», Fase 333).
 function _onCalNombre(n) { return typeof textoFormatoNombre === 'function' ? textoFormatoNombre(n) : n; }
@@ -1121,7 +1131,7 @@ function onCalidadHtml() {
 function _onCalFiltrosHtml(V) {
   var c = _on.cal, as = c.asesores, q = String(c.q || '').trim().toLowerCase();
   var pl = V.plantillas.length > 1 ? '<label class="on-campo"><span>Plantilla</span><select id="on-cal-pl">' + V.plantillas.map(function (p) {
-    return '<option value="' + _onEsc(p.id) + '"' + (V.pl && p.id === V.pl.id ? ' selected' : '') + '>' + _onEsc(p.nombre) + '</option>';
+    return '<option value="' + _onEsc(p.id) + '"' + (V.pl && p.id === V.pl.id ? ' selected' : '') + '>' + _onEsc(onCalPlantillaNombre(p, V.plantillas)) + '</option>';
   }).join('') + '</select></label>' : '';
   var meses = '<details class="on-dd" data-on-dd="calmeses"' + (_on.abiertos.calmeses ? ' open' : '') + '><summary>' + _onEsc(V.mesDesc) + '</summary><div class="on-dd-menu" role="group" aria-label="Meses">' +
     '<label class="on-check"><input type="checkbox" data-on-calmes="__todos"' + (!V.meses.length ? ' checked' : '') + '> Todos los meses</label>' +
@@ -1209,15 +1219,22 @@ function _onCalTablasHtml(V) {
   var cardItems = '<div class="on-card on-card2"><div class="on-cardh"><h4>Ítems más afectados</h4> <small>Monitoreos con el ítem en NO · % del total · toca un ítem para ver los asesores</small></div><div class="on-hb-scroll">' + items + '</div></div>';
   return '<div class="on-agd-grid on-cal-bloque">' + tabla + cardItems + '</div>';
 }
+// «Observación» (23/12/2026, Clínica Aurora): la columna de su Calidad de siempre, que sale solo si algún monitoreo de la lista la trae. Se
+// lee en el mismo diálogo de Calidad. Al cliente el servidor no se la manda (datosCalidad).
+function _onCalObsTxt(m) { return String((m && m.observaciones) || '').trim(); }
+function _onCalHayObs(lista) { return !!onFicha().comoSiempre && lista.some(_onCalObsTxt); }
+function _onCalObsTd(m, volver) {
+  return '<td data-l="Observación">' + (!_onCalObsTxt(m) ? '—' : '<button type="button" class="on-link" data-on-calobs="' + m.id + '"' + (volver ? ' data-on-calvolver="1"' : '') + ' aria-label="Ver la observación del monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">Ver observación</button>') + '</td>';
+}
 function _onCalFallasHtml(V) {
-  var c = _on.cal, f = V.fallas, todas = !!c.verTodas;
+  var c = _on.cal, f = V.fallas, todas = !!c.verTodas, obs = _onCalHayObs(f);
   var cab = '<div class="on-cardh"><h4>Llamadas con fallas (' + onFmtN(f.length) + ')</h4> <small>Algún ítem en NO · las más recientes primero · toca la fecha para ver el monitoreo</small></div>';
   if (!f.length) return '<div class="on-card on-card2">' + cab + '<p class="on-empty">Ninguna llamada con fallas en el periodo elegido.</p></div>';
   var filas = (todas ? f : f.slice(0, ON_CAL_LIMITE)).map(function (m) {
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
-      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Nota">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td></tr>';
+      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Nota">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td>' + (obs ? _onCalObsTd(m) : '') + '</tr>';
   }).join('');
-  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
     (f.length > ON_CAL_LIMITE ? '<button type="button" class="on-btn on-btn-sec on-cal-vermas" data-on-accion="cal-vertodas" aria-expanded="' + todas + '">' + (todas ? 'Ver menos' : 'Ver más (' + onFmtN(f.length - ON_CAL_LIMITE) + ')') + '</button>' : '') + '</div>';
 }
 
@@ -1230,7 +1247,7 @@ function _onCalAbrir(vista, extra) {
   var hoy = _onHoyMes();
   if (vista === 'detalle') c.dlg = { vista: 'detalle', mes: extra.mes || onCalMesDialogo(ON_CE.ceMesesDetalle(V.arr), hoy), q: extra.q || '', exacto: extra.exacto || null };
   else if (vista === 'resumen') c.dlg = { vista: 'resumen', mes: onCalMesDialogo(ON_CE.ceMesesConDatos(V.arr), hoy), q: '' };
-  else if (vista === 'ver') c.dlg = { vista: 'ver', id: extra.id, volver: extra.volver || null };
+  else if (vista === 'ver' || vista === 'obs') c.dlg = { vista: vista, id: extra.id, volver: extra.volver || null };
   else c.dlg = { vista: 'dicc' };
   if (!dlg.open) { c.dlgFoco = document.activeElement; if (dlg.showModal) dlg.showModal(); }
   _onCalPintarDlg();
@@ -1247,17 +1264,17 @@ function _onCalDetalleHtml(V, D) {
   var ev = !!_on.cal.datos.evaluador;
   // Desde «Resumen por asesor» se ven los de ESE asesor (exacto: «Ana Pérez» no trae también a «Ana Pérez Gómez»).
   var base = D.exacto ? V.arr.filter(function (m) { return ON_CE.ceKey(m.asesor) === ON_CE.ceKey(D.exacto); }) : V.arr;
-  var d = ON_CE.ceDetalleMes(base, D.mes, D.exacto ? '' : D.q);
+  var d = ON_CE.ceDetalleMes(base, D.mes, D.exacto ? '' : D.q), obs = _onCalHayObs(d.lista);
   var filas = d.lista.map(function (m) {
     var sinNota = m.puntaje === null || m.puntaje === undefined || m.puntaje === '';
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" data-on-calvolver="1" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
       '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Código de gestión">' + _onEsc(m.codificacion || '—') + '</td>' + (ev ? '<td data-l="Evaluador">' + _onEsc(m.evaluador || '—') + '</td>' : '') +
-      '<td data-l="Calificación">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || (sinNota ? '' : 'Sin afectaciones')) + '</td></tr>';
+      '<td data-l="Calificación">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || (sinNota ? '' : 'Sin afectaciones')) + '</td>' + (obs ? _onCalObsTd(m, true) : '') + '</tr>';
   }).join('');
   return '<div class="on-filtros on-cal-dlg-filtros">' + _onCalMesSelect(ON_CE.ceMesesDetalle(V.arr), D.mes) + _onCalBuscar(D.q) + '</div>' +
     _onCalMiniKpis([[onFmtN(d.total), 'Monitoreos'], [onFmtP(d.promedio), 'Calificación definitiva'], [d.promedio == null ? '—' : _onEsc(d.clase.t), 'Clasificación'], [onFmtN(d.incompletos), 'Incompletos']]) +
     '<p class="on-sub">' + _onEsc(onMesTxtTodos(D.mes)) + (D.exacto ? ' · ' + _onEsc(_onCalNombre(D.exacto)) : D.q ? ' · «' + _onEsc(D.q.trim()) + '»' : '') + ' · toca la fecha para ver la plantilla completa</p>' +
-    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th></tr></thead><tbody>' +
+    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' +
     (filas || '<tr><td colspan="' + (ev ? 7 : 6) + '">' + (D.q || D.exacto ? 'Ningún monitoreo de ese asesor en este mes.' : 'Sin monitoreos en este mes.') + '</td></tr>') + '</tbody></table></div>';
 }
 function onMesTxtTodos(m) { return m === 'all' ? 'Todos los meses' : onMesTxt(m); }
@@ -1280,11 +1297,11 @@ function _onCalPintarDlg(enfocar) {
   var html = '';
   if (D.vista === 'detalle') { tit.textContent = 'Detalle por mes'; html = _onCalDetalleHtml(V, D); }
   else if (D.vista === 'resumen') { tit.textContent = 'Resumen por asesor' + (V.pl ? ' · ' + V.pl.nombre : ''); html = _onCalResumenHtml(V, D); }
-  else if (D.vista === 'ver') {
-    var m = (c.datos.monitoreos || []).filter(function (x) { return x.id === D.id; })[0];
-    tit.textContent = m ? 'Monitoreo del ' + onFechaLarga(m.fecha) : 'Monitoreo';
+  else if (D.vista === 'ver' || D.vista === 'obs') {
+    var m = (c.datos.monitoreos || []).filter(function (x) { return x.id === D.id; })[0], cual = m ? 'Monitoreo del ' + onFechaLarga(m.fecha) : 'Monitoreo', soloObs = D.vista === 'obs';
+    tit.textContent = soloObs ? 'Observación' : cual;
     html = (D.volver ? '<button type="button" class="on-btn on-btn-sec on-cal-volver" data-on-accion="cal-volver">← Volver a la lista</button>' : '') +
-      (!m ? '<p class="on-vacio">Este monitoreo ya no está en la lista.</p>' : typeof caDetalleHtml === 'function' ? caDetalleHtml(m, _onCaPlantillaDe(m, c.datos.plantillas || [])) : '');
+      (!m ? '<p class="on-vacio">Este monitoreo ya no está en la lista.</p>' : soloObs ? '<p class="on-sub">' + _onEsc(cual + ' · ' + _onCalNombre(m.asesor)) + '</p><p class="on-cal-obs">' + _onEsc(_onCalObsTxt(m)) + '</p>' : typeof caDetalleHtml === 'function' ? caDetalleHtml(m, _onCaPlantillaDe(m, c.datos.plantillas || [])) : '');
   } else {
     var p = onCalPlantillaDicc(c.datos, V.pl);
     tit.textContent = 'Diccionario de criterios' + (p ? ' · ' + p.nombre : '');
@@ -1409,7 +1426,7 @@ function onVerMasDialogo() {
 }
 
 // ── El globo de las gráficas (el «tip» del HTML) y la torta que se resalta con su fila ──
-var _onTipUlt = null, _onPiUlt = null;
+var _onTipUlt = null, _onPiUlt = null, _onPiDe = null;
 function _onMostrarTip(ev, html) {
   var tip = document.getElementById('on-tip'); if (!tip) return;
   if (_onTipUlt !== html) { tip.innerHTML = html; _onTipUlt = html; }
@@ -1428,11 +1445,13 @@ function _onOcultarTip() {
   if (typeof document === 'undefined') return;
   var tip = document.getElementById('on-tip'); if (tip) tip.hidden = true;
 }
-function _onResaltar(i) {
-  if (_onPiUlt === i) return;
-  _onPiUlt = i;
+// `pi`: la porción o la fila donde está el puntero. Se resalta con la suya: la Tipificación de Clínica Aurora tiene dos tortas.
+function _onResaltar(pi) {
+  var i = pi ? pi.getAttribute('data-on-pi') : null, de = pi ? pi.closest('.on-mot-grid') : null;
+  if (_onPiUlt === i && _onPiDe === de) return;
+  _onPiUlt = i; _onPiDe = de;
   var host = document.getElementById('on-host'); if (!host) return;
-  Array.prototype.forEach.call(host.querySelectorAll('[data-on-pi]'), function (el) { el.classList.toggle('on-hl', i !== null && el.getAttribute('data-on-pi') === i); });
+  Array.prototype.forEach.call(host.querySelectorAll('[data-on-pi]'), function (el) { el.classList.toggle('on-hl', i !== null && el.getAttribute('data-on-pi') === i && el.closest('.on-mot-grid') === de); });
 }
 
 // ── Eventos ──
@@ -1455,7 +1474,7 @@ function _onEventos(host) {
     var el = t ? t.closest('[data-tip]') : null;
     if (el && host.contains(el)) _onMostrarTip(ev, el.getAttribute('data-tip')); else _onOcultarTip();
     var pi = t ? t.closest('[data-on-pi]') : null;
-    _onResaltar(pi && host.contains(pi) ? pi.getAttribute('data-on-pi') : null);
+    _onResaltar(pi && host.contains(pi) ? pi : null);
   });
   host.addEventListener('mouseleave', function () { _onOcultarTip(); _onResaltar(null); });
   // Tab dentro de una ventana del tablero (Calidad, «Más indicadores»): da la vuelta dentro de ella. El atajo global
@@ -1542,10 +1561,10 @@ function _onEventos(host) {
     if (ds.onVista) { if (_on.metrica === 'rt') _on.rtPorLinea = ds.onVista === 'lineas'; else if (!_on.metrica) _on.flujoPorLinea = ds.onVista === 'lineas'; else _on.porLinea = ds.onVista === 'lineas'; onRender(); _onFocoDe(_onSel('data-on-vista', ds.onVista)); return; }
     if (ds.onMotsub) { _on.motSub = ds.onMotsub; onRender(); _onFocoDe(_onSel('data-on-motsub', ds.onMotsub)); return; }
     // Calidad: ver un monitoreo (desde «Detalle por mes», con «Volver a la lista») y, desde «Resumen por asesor», sus monitoreos.
-    if (ds.onCalver) {
+    if (ds.onCalver || ds.onCalobs) {
       var c0 = _on.cal;
       var volver = ds.onCalvolver && c0.dlg && c0.dlg.vista === 'detalle' ? { mes: c0.dlg.mes, q: c0.dlg.q, exacto: c0.dlg.exacto } : null;
-      _onCalAbrir('ver', { id: Number(ds.onCalver), volver: volver });
+      _onCalAbrir(ds.onCalver ? 'ver' : 'obs', { id: Number(ds.onCalver || ds.onCalobs), volver: volver });
       return;
     }
     if (ds.onCalresumen !== undefined) { _onCalAbrir('detalle', { mes: _on.cal.dlg && _on.cal.dlg.mes, exacto: ds.onCalresumen }); return; }

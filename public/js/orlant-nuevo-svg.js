@@ -504,11 +504,11 @@ function svAgdDia(pts, o) {
 
 // ── Torta de motivos (renderMot del HTML): los 10 primeros y «Otros», con el % dentro de cada porción ──
 // slices: [{ name, n, c (color) | otros: true }], total, unidad ('llamadas' | 'chats'), txt(c) -> { color, halo }.
-function svTorta(slices, total, unidad, txt, titulo) {
+function svTorta(slices, total, unidad, txt, titulo, pct) { // pct: cómo se escribe el % del globo (sin él, un decimal)
   var R = 190, cx = 220, cy = 220, ang = -Math.PI / 2, svg = '', chico = _svAncho < SV_CHICO;
   slices.forEach(function (s, i) {
     var frac = s.n / total, a2 = ang + frac * 2 * Math.PI;
-    var tip = '<b>' + svEsc(s.name) + '</b><br>' + svEsc(svNumero(s.n) + ' ' + unidad + ' · ' + (Math.round(frac * 1000) / 10).toLocaleString('es-CO', { minimumFractionDigits: 1 }) + ' %');
+    var tip = '<b>' + svEsc(s.name) + '</b><br>' + svEsc(svNumero(s.n) + ' ' + unidad + ' · ' + (pct ? pct(frac * 100) : (Math.round(frac * 1000) / 10).toLocaleString('es-CO', { minimumFractionDigits: 1 }) + ' %'));
     var relleno = s.otros ? ' class="on-sv-otros on-sv-porcion"' : ' class="on-sv-porcion" fill="' + s.c + '"';
     if (frac >= 0.9999) svg += '<circle' + relleno + ' cx="' + cx + '" cy="' + cy + '" r="' + R + '" data-on-pi="' + i + '" data-tip="' + svEsc(tip) + '"/>';
     else {

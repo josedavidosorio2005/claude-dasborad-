@@ -131,9 +131,9 @@ test('Inasistencia: por mes, el promedio y cada especialidad de cada mes, iguale
   assert.equal((N.w.oaInasistenciaHtml(estado('inaesp', inas)).match(/citas con estado «No asistió» ÷ total de citas/g) || []).length, 2);
 });
 
-test('el menú de Clínica Aurora trae las dos secciones; ORLANT, Infondo y Bivett no cambian', () => {
+test('el menú de Clínica Aurora trae Agendas e Inasistencia; ORLANT, Infondo y Bivett no cambian', () => {
   const de = (c) => { N.w.onUsarCampana(c); return plano(N.w.onSeccionesVisibles(true, true, { ina: true, ord: true, correo: true }).map((x) => x.key)); };
-  assert.deepEqual(de(AUR), ['inbound', 'outbound', 'agbases', 'inaesp']);
+  assert.deepEqual(de(AUR).filter((k) => k === 'agbases' || k === 'inaesp'), ['agbases', 'inaesp']); // el menú completo: aurora-nuevo-parte4a-23dic
   for (const c of ['ORLANT', 'INFONDO', 'CLINICA BIVETT']) assert.ok(!de(c).some((k) => k === 'agbases' || k === 'inaesp'), c);
   N.w.onUsarCampana(AUR);
 });

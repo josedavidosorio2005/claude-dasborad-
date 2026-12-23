@@ -3,7 +3,7 @@
 //   GET /api/orlant/nuevo/simultaneos?colas=A|B -> «Chats abiertos al mismo tiempo» de esas colas de WhatsApp (fase 2).
 //   GET /api/orlant/nuevo/calidad -> los monitoreos de Calidad de ORLANT y sus plantillas (fase 4, solo lectura).
 // Desde el 21/12/2026, las rutas se crean por cada campaña con ficha (server/tablero-campanas.js): ORLANT, y /infondo/nuevo y
-// /bivett/nuevo (tablero básico: /datos y /calidad). Quién ve cada uno: puedeVer.
+// /bivett/nuevo (tablero básico: /datos y /calidad); desde el 22/12, también /aurora/nuevo. Quién ve cada uno: puedeVer.
 // El de ORLANT lo ven los MISMOS que hoy abren el tablero de ORLANT (GET /dashboard/ORLANT): el administrador y quien tiene
 // cliente_ORLANT o campana_ORLANT, incluida la cuenta de cliente (con el nombre real de los asesores desde el 10/12).
 'use strict';
@@ -38,7 +38,7 @@ const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS
 // Los que están en piloto: su tarjeta abre el tablero de siempre, y ahí esta persona tiene el botón «Nuevo».
 const tablerosPiloto = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].soloAdmin && puedeVer(actor, c));
 
-for (const [CAMPANA, { ruta, nombre, basico, calidad }] of Object.entries(CAMPANAS)) {
+for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
   const sinAcceso = 'Sin acceso al tablero de ' + nombre;
   // La respuesta sale de la caché de opciones (15/12/2026): ya en texto, la misma para todos los que pasan el permiso, y se
   // borra sola con cualquier cambio de datos. Si no está (justo después de un deploy), espera lo que trae el hilo aparte en vez
@@ -64,8 +64,7 @@ for (const [CAMPANA, { ruta, nombre, basico, calidad }] of Object.entries(CAMPAN
 
   // Calidad (fase 4): mismas reglas que GET /monitoreos (el rol CALIDAD, solo lo suyo; sin teléfono) y, para el cliente,
   // sin evaluador, observaciones, motivo escrito por el equipo ni ID de agente (el asesor, con su nombre real).
-  // Un tablero que todavía no tiene esa sección (Clínica Aurora, por partes) no abre la ruta.
-  if (calidad !== false) router.get(ruta + '/calidad', requireActor, wrap((req, res) => {
+  router.get(ruta + '/calidad', requireActor, wrap((req, res) => {
     if (!puedeVerCalidad(req.actor, CAMPANA)) return res.status(403).json({ error: sinAcceso });
     res.set('Cache-Control', 'private, no-store');
     res.json(ON.datosCalidad(db, req.actor, CAMPANA));

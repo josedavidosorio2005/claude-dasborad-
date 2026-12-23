@@ -53,11 +53,11 @@ var ON_CAMPANAS = {
   },
   INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
   'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
-  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, las llamadas, WhatsApp, la salida, las agendas y la inasistencia (23/12). Solo el administrador (lo decide el servidor).
+  // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; hoy, todo su tablero de siempre menos Errores y Gestión de líneas internas (23/12). Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
-    secciones: ['inbound', 'outbound', 'agbases', 'inaesp'], soloAdmin: true, comoSiempre: true,
+    secciones: ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad'], soloAdmin: true, comoSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
@@ -764,6 +764,10 @@ function onCalPlantillaPorDefecto(cal) {
   var P = onCalPlantillas(cal);
   return P.lista.slice().sort(function (a, b) { return P.conteo[b.id] - P.conteo[a.id]; })[0] || null;
 }
+// Con la versión solo si otra de la lista se llama igual (la anterior y la nueva), como en la pestaña.
+function onCalPlantillaNombre(q, lista) {
+  return q.nombre + (lista.some(function (x) { return x.id !== q.id && x.nombre === q.nombre; }) ? ' (versión ' + (q.version || 1) + ')' : '');
+}
 // Diccionario: el de la plantilla con la que se califica HOY (la principal y activa); sin principal, la elegida (Fase 279).
 function onCalPlantillaDicc(cal, pl) {
   var pls = (cal && cal.plantillas) || [];
@@ -819,7 +823,7 @@ if (typeof module !== 'undefined' && module.exports) {
     onRespuesta: onRespuesta, onTmoWa: onTmoWa, onAsesoresWa: onAsesoresWa, onOcupacionWa: onOcupacionWa, onSimultaneos: onSimultaneos, onMetrica: onMetrica, onEstadoMeta: onEstadoMeta, ON_RT: ON_RT,
     onAgdDisponibles: onAgdDisponibles, onAniosAgendas: onAniosAgendas, onMesesAgendas: onMesesAgendas, onAgdPerOk: onAgdPerOk, onAgendas: onAgendas, onAgendasPor: onAgendasPor,
     onMesOk: onMesOk, onInaAgg: onInaAgg, onInasistencia: onInasistencia,
-    ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaDicc: onCalPlantillaDicc,
+    ON_CE: ON_CE, onCalPlantillas: onCalPlantillas, onCalPlantillaPorDefecto: onCalPlantillaPorDefecto, onCalPlantillaNombre: onCalPlantillaNombre, onCalPlantillaDicc: onCalPlantillaDicc,
     onCalTieneNo: onCalTieneNo, onCalMotivo: onCalMotivo, onCalNombresUnicos: onCalNombresUnicos, onCalVista: onCalVista, onCalMesDialogo: onCalMesDialogo,
     onFmtN: onFmtN, onFmtP: onFmtP, onFmtM: onFmtM, onFmtS: onFmtS, onFmtSeg1: onFmtSeg1, onFmtHm: onFmtHm,
     ON_SI: ON_SI, ON_SI_TRANSFERENCIA: ON_SI_TRANSFERENCIA, onLineaDeOpcion: onLineaDeOpcion, onOpcionSede: onOpcionSede, onOpcionPulse: onOpcionPulse, onOpcionWhatsapp3P: onOpcionWhatsapp3P, onNombreOpcion: onNombreOpcion, onSiSerie: onSiSerie, onSiPorLinea: onSiPorLinea, onSiOpciones: onSiOpciones, // 21/12/2026

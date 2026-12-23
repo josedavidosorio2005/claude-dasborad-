@@ -600,6 +600,15 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-oa .on-seg{display:flex;flex-wrap:wrap;margin-left:0;}
   .on-oa .on-seg button{flex:1 1 auto;}
 }
+/* Clínica Aurora, parte 4 (23/12/2026, orlant-nuevo-aurora-mas.js): las tres tarjetas de Total tráfico, los filtros de cada canal de la
+   Tipificación (dentro de su tarjeta) y la observación de un monitoreo. */
+.on-kpis.on-kpis--tres{grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (max-width:700px){.on-kpis.on-kpis--tres{grid-template-columns:repeat(2,minmax(0,1fr));}.on-kpis--tres>:last-child{grid-column:1 / -1;}}
+.on-filtros.on-oa-tip{margin-bottom:16px;}
+.on-filtros.on-oa-tip .on-campo{flex:1 1 200px;max-width:320px;}
+.on-oa-canal{transition:opacity .15s;}
+.on-oa-canal[aria-busy="true"]:not(:has(>.loading-state)){opacity:.55;}
+.on-cal-obs{margin:0;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6;color:var(--c-text);}
 .on-flujo-cola,.on-rangos-t{margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--c-text);}
 .on-pct{color:var(--c-text-2);font-weight:400;}
 .on-fila-sel :is(th,td){font-weight:700;background:var(--c-surface-subtle);}
