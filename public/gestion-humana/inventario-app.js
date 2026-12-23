@@ -1034,10 +1034,10 @@ function vPanel(){
   // 3. sede y 4. operación: barras apiladas por estado
   const ser=CATS.map(([c,l,col])=>({name:l,color:col}));
   const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');
-  const sedeRows=sedes.map(s=>({label:s,vals:CATS.map(([c])=>P.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.cat===c).length),act:isEq(lsk)?A('goF',lsk,'sede',s==='Sin sede'?'__none':s):A('go',goList)})).filter(r=>r.vals.some(v=>v));
+  const sedeRows=sedes.map(s=>({label:s,vals:CATS.map(([c])=>P.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.cat===c).length),act:t==='admin'?A('admSede',s==='Sin sede'?'__none':s):isEq(lsk)?A('goF',lsk,'sede',s==='Sin sede'?'__none':s):A('go',goList)})).filter(r=>r.vals.some(v=>v));
   const ops=[...DB.lists.operaciones,...new Set(P.map(x=>x.op).filter(o=>o&&!DB.lists.operaciones.includes(o)))];
   const opRows=ops.map(o=>({label:o,vals:CATS.map(([c])=>P.filter(x=>x.op===o&&x.cat===c).length),act:A('goF',isEq(lsk)?lsk:'torre','operacion',o)})).filter(r=>r.vals.some(v=>v));
-  const sinOp=P.filter(x=>!x.op);if(sinOp.length)opRows.push({label:'Sin operación',vals:CATS.map(([c])=>sinOp.filter(x=>x.cat===c).length),act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});
+  const sinOp=P.filter(x=>!x.op);if(sinOp.length)opRows.push({label:'Sin operación',vals:CATS.map(([c])=>sinOp.filter(x=>x.cat===c).length),act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});
   // 5. tipos (solo en Todos) o marcas
   const typeRows=panelTypes().slice(1).map(([kk,l])=>({label:l,vals:CATS.map(([c])=>P.filter(x=>x.t===kk&&x.cat===c).length),act:A('setPT',kk)})).filter(r=>r.vals.some(v=>v));
   const mk={};P.forEach(x=>{const v=realV(x.marca)?String(x.marca).trim().toUpperCase():'Sin dato';mk[v]=(mk[v]||0)+1});const mkRows=Object.entries(mk).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,v])=>({label:l,vals:[v],act:A('go',goList)}));

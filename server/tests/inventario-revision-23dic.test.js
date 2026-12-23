@@ -149,6 +149,14 @@ test('«Actas pendientes» y «Actas atrasadas» del Panel abren esas actas, aun
   }
 });
 
+test('Panel con «Administrables»: las barras por sede y por operación abren los administrables, no las torres', () => {
+  const a = abrir({ torre: [{ id: 't1', codigo: '20001', estado: 'Libre', sede: 'Jerico' }], admin: [{ id: 'a1', tipo: 'UPS', codigo: '70001', estado: 'Activo', sede: 'Jerico' }, { id: 'a2', tipo: 'Servidor', codigo: '70002', estado: 'Disponible', sede: 'Jerico' }, { id: 'a3', tipo: 'Servidor', codigo: '70003', estado: 'Activo' }] });
+  for (const [dice, codigos] of [['Jerico', ['70001', '70002']], ['Sin sede', ['70003']], ['Sin operación', ['70001', '70002', '70003']]]) {
+    a.run("go('panel');setPT('admin')"); pulsar(a, BARRA, dice);
+    assert.deepEqual([a.run('CUR'), a.filas('#admw').map((f) => f[0]).sort()], ['admin', codigos], dice);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

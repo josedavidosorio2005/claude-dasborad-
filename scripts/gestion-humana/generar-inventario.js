@@ -202,6 +202,9 @@ function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes
   // «Actas pendientes» y «Actas atrasadas», en Calidad de los datos: viniendo de «Actas firmadas» o de «Novedades de GH», abrían esa otra vista.
   ["'w',A('go','actas')],['Actas atrasadas", "'w',A('go','*actas')],['Actas atrasadas"],
   ["const acGoLate=()=>{ACUI.est='late';go('actas')};", "const acGoLate=()=>{sinFiltros('actas');ACUI.est='late';go('actas')};"],
+  // Con «Administrables» elegido, las barras por sede y por operación abrían Torres.
+  ["act:isEq(lsk)?A('goF',lsk,'sede',", "act:t==='admin'?A('admSede',s==='Sin sede'?'__none':s):isEq(lsk)?A('goF',lsk,'sede',"],
+  ["act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});", "act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
