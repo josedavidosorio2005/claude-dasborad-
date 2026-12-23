@@ -7,6 +7,21 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.416.0 — 23/12/2026
+
+- **Inventario Sistemas, el código depende de «Propietario / proveedor»** (pedido de Jhojan):
+  - **De InConexion:** lo pone el sistema, igual que antes.
+  - **Alquilado (Alcom u otro proveedor):** se escribe a mano, es obligatorio y es el que ya trae el equipo. Si cambias el propietario en el formulario, el campo cambia solo.
+- **Ningún código se repite en todo el inventario,** sin importar mayúsculas ni espacios de más. Si ya existe, dice qué equipo lo tiene. El de un proveedor no gasta el consecutivo; si su número cae en
+  un rango, el automático se lo salta.
+- **Al cambiar de propietario un equipo guardado,** avisa qué pasa con el código y pide confirmar. **Los que ya estaban no se renumeran.** Si a un alquilado le quedó un código del sistema, la lista dice «Falta
+  el del proveedor» y «Rangos de códigos» dice cuál es, para corregirlo.
+- **Carga de Excel:** un alquilado sin código se rechaza, con el motivo. La plantilla trae la columna «Propietario / proveedor» también en Equipos Administrables, y las instrucciones lo explican.
+- **Varios elementos a una persona:** en una sola entrega se pueden escoger varios, también del mismo tipo (dos monitores), con «＋ Otro del mismo tipo», y sumarle más a quien ya tiene. Salen en una sola
+  acta. En «Agentes» se ve todo lo que tiene cada quien y se puede recibir uno solo sin soltar los demás.
+- **Al entregar,** el sistema comprueba que la persona siga activa en Gestión humana y que el elemento no lo tenga otra, no esté en reparación ni malo.
+- **En el celular,** la ventana para entregar y la de «Recibir todo» ya no se tapan.
+
 ## 1.415.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última

@@ -28674,3 +28674,28 @@ Tercera y última entrega del pedido de Edwin (v1.414.0). El mismo día el usuar
 - **Pruebas:** `ver-gestiones-cliente-23dic.test.js` (10), con las tres pestañas, los cinco datos, el interruptor y la pantalla del cliente. `orlant-sta-detalle-22dic` pasó a la regla nueva: antes comprobaba
   que el cliente no entrara.
 - **Vista** en la app local con datos inventados: cliente, Gerencia, supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.
+
+## Miércoles 23/12/2026 (parte 13): Inventario Sistemas, el código por propietario y varios elementos a una persona
+
+Pedido de Jhojan (Sistemas), urgente porque están subiendo equipos (v1.416.0). Los equipos alquilados ya traen el código de su proveedor, y desde la v1.410.0 el sistema les ponía uno propio.
+
+- **La regla** está en un solo sitio para el navegador y el servidor (`inventario-rangos.js`): es alquilado todo lo que no diga InConexion, igual que el `esRenta` de Edwin. El de InConexion sigue con su
+  consecutivo; el alquilado lleva el código escrito. «N/A», «sin código», «000» o vacío no son un código.
+- **Único en todo el inventario:** `inv_codigos_proveedor` guarda los de proveedores con su `clave` (sin mayúsculas, tildes ni espacios de más), y se comparan también con los del sistema, de cualquier tipo.
+  El mensaje nombra el equipo («Portátil LENOVO T14 (Alcom)»), nunca a la persona. El automático se salta los que caen en su rango, y no vuelve a dar ese número aunque el equipo ya no esté. El de un equipo
+  del proveedor que salió sí se puede volver a escribir: es suyo.
+- **Al cambiar de propietario:** el formulario dice qué va a pasar y pide confirmar. A un equipo que pasa a alquilado no le sirve el número que le puso el sistema, pero sí el que había escrito una persona:
+  puede ser justo el del proveedor.
+- **Lo que ya estaba no se tocó.** La migración solo anota. En producción, a las 15:47, había un alquilado con un código del sistema (registrado ese día, después de la v1.410.0): la lista, su ficha y «Rangos
+  de códigos» lo dicen, para corregirlo a mano con el OK del usuario.
+- **Excel:** el propietario se lee de su columna, con cualquiera de sus títulos y en cualquier hoja, y de ahí sale si el código es automático u obligatorio. «Combinar» no cambia de propietario a nadie. Un código
+  que Excel volvió fecha se rechaza con ese motivo.
+- **Entregas, qué había:** ya se podían entregar juntos varios elementos de tipos distintos con una sola acta, sumarle después uno de otro tipo y recibir uno solo. Faltaban dos del mismo tipo, y «Agentes»
+  mostraba uno por tipo. Se agregó eso, más la comprobación en el servidor: antes solo la hacía la pantalla.
+- **En el celular** la columna de «libres» tapaba la lista para escoger. En pantallas angostas cada elemento va apilado.
+- **«Propietario / proveedor» ya no se puede quitar** de un formulario: de él depende el código.
+- **Ensayo de restauración** (commit aparte): en el CI de `main` falló una vez porque otra prueba se quedó con el puerto y la app se cerró sola. Se reprodujo; ahora toma un puerto fuera de los que reparte el
+  sistema y, si la app se cierra antes de responder, prueba con otro.
+- **Pruebas:** `inventario-propietario-23dic.test.js` (12). Cambiaron tres textos en `inventario-codigos-23dic` y el guardado de ejemplo de `faseP3-vinculo-gh-inventario`, que ahora va como copia.
+- **Vista** en la app local con datos inventados y clics reales, a 375, 768 y 1440 px: formulario, confirmaciones, listas, entregas, recibos, Excel (agregar, combinar, revertir), cambiar el tipo, un tipo propio y
+  restaurar una copia. Sin errores en la consola.

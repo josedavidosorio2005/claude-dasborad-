@@ -39,7 +39,7 @@ beforeEach(() => { db.exec('DELETE FROM inv_estado; DELETE FROM inv_codigos_prev
 const gh = (clave, valor) => { const f = db.prepare('SELECT version FROM gh_estado WHERE clave = ?').get(clave); return request(app).put('/api/gh/estado/' + clave).set(H(tk.admin)).send({ valor: JSON.stringify(valor), version: f ? f.version : 0 }).expect(200); };
 // Los elementos de estas pruebas llevan códigos de antes de los rangos (23/12/2026): quedan anotados como existentes.
 const previos = (o) => { for (const sk of RANGOS.seccionesDe(o)) for (const r of o[sk] || []) db.prepare('INSERT OR IGNORE INTO inv_codigos_previos VALUES (?,?,?)').run(sk, r.id, r[RANGOS.llave(sk)] || ''); };
-const guardarInv = (o) => { previos(o); return request(app).put('/api/inv/estado').set(H(tk.admin)).send({ cambios: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { valor: JSON.stringify(v), version: 0 }])) }).expect(200); };
+const guardarInv = (o) => { previos(o); return request(app).put('/api/inv/estado').set(H(tk.admin)).send({ copia: true, cambios: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { valor: JSON.stringify(v), version: 0 }])) }).expect(200); }; // como una copia: ya vienen entregados
 const deInventario = async (t) => (await request(app).get('/api/inv/estado').set(H(t || tk.SISTEMAS)).expect(200)).body.gh;
 const deTH = async () => (await request(app).get('/api/gh/inventario').set(H(tk.admin)).expect(200)).body.inventario;
 

@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.415.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.416.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -139,6 +139,12 @@ narrativo de cada fase, fase por fase, vive en
     al cambiarles el tipo. Su número, y el de los eliminados antes (historial y copias), queda apartado: no se le da a otro.
   - Pantalla: `inventario-codigos.js` (a mano) y los reemplazos `CODIGOS` del generador. Excel con vista previa y carga reversible (`inv_cargas`). Un tipo propio lleva su rango en `tipos[].rango`.
   - Rutas: `GET /inv/codigos`, `POST /inv/codigos/revisar`, `POST /inv/cargas/:id/revertir`, con los permisos de siempre. Prueba: `inventario-codigos-23dic.test.js`.
+- **Inventario Sistemas, código por propietario y varios a una persona (v1.416.0, 23/12; pedido de Jhojan):** lo de arriba vale para lo de InConexion. Un alquilado (`esAlquilado`: cualquier otro
+  propietario) lleva el código del proveedor, escrito a mano y obligatorio: `inv_codigos_proveedor`, único por `clave` (sin mayúsculas ni espacios de más) contra todo el inventario.
+  - Al cambiar de propietario cambia el código. El que puso el sistema no le sirve a un alquilado; el que escribió una persona, sí. Nada se renumera solo: `porCorregir` (en `GET /inv/codigos`) dice qué
+    alquilados tienen uno del sistema o ninguno. Una copia restaurada (`copia: true`) deja cada código como venía.
+  - Entregas: varios por persona, también del mismo tipo (`VARIOS` del generador). El servidor las vuelve a mirar (`revisarEntregas`, `server/inv-estado.js`), menos en cargas y copias.
+  - Migración `inv23dic_codigos_proveedor_v1`: solo anota. Prueba: `inventario-propietario-23dic.test.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1528,3 +1534,4 @@ mismo orden):
 - ORLANT: el buscador de casos de «Gestionados» va solo y busca en todas las bandejas; Inasistencia y 3P quedan con lo mismo que la STA (v1.413.0, 2026-12-23).
 - ORLANT nuevo: «Ver gestiones» con el N.º de autorización, también para el cliente (cinco datos y un interruptor), y en Inasistencia y 3P (v1.414.0, 2026-12-23).
 - STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.415.0, 2026-12-23).
+- Inventario Sistemas: el código depende del propietario (el alquilado lleva el del proveedor) y varios elementos a una persona en una sola acta (v1.416.0, 2026-12-23).

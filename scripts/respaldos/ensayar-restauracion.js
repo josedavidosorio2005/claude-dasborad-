@@ -60,9 +60,11 @@ function entorno(db, puerto, clave) {
     JWT_SECRET: crypto.randomBytes(48).toString('hex'), RATE_LIMIT_MAX: '100000', LOGIN_RATE_LIMIT_MAX: '1000',
   });
 }
-const puertoLibre = () => new Promise((ok, mal) => {
-  const s = net.createServer().on('error', mal);
-  s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
+// Un puerto libre, fuera de los que el sistema reparte solo (desde 32768 en Linux y 49152 en Windows): con muchas pruebas a la
+// vez, otra se quedaba a veces con uno de esos antes de que la app lo abriera (CI de main, 23/12/2026).
+const puertoLibre = (intento = 1) => new Promise((ok, mal) => {
+  const s = net.createServer().on('error', (e) => (intento < 20 ? puertoLibre(intento + 1).then(ok, mal) : mal(e)));
+  s.listen(crypto.randomInt(20000, 30000), '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
 });
 
 async function enPantalla(base, clave) {
@@ -131,17 +133,21 @@ async function main(argv) {
     if (esperado) for (const [t, n] of Object.entries(esperado)) decir(antes[t] === n, `${t}: ${antes[t] ?? 'sin tabla'} filas en el respaldo, se esperaban ${n}`);
 
     const clave = crypto.randomBytes(18).toString('hex');
-    const puerto = await puertoLibre();
-    const base = `http://127.0.0.1:${puerto}`;
-    const t0 = Date.now();
-    hijo = spawn(process.execPath, ['server.js'], { cwd: SERVER, env: entorno(copia, puerto, clave), stdio: 'ignore' });
-    let salio = false; hijo.once('exit', () => { salio = true; });
-    let salud = null;
-    while (!salud && !salio && Date.now() - t0 < 180000) {
-      salud = await fetch(base + '/api/health').then((r) => r.json()).catch(() => null);
-      if (!salud) await new Promise((ok) => setTimeout(ok, 250));
+    let salud = null, base, t0, salio, error;
+    for (let intento = 1; ; intento++) {
+      const puerto = await puertoLibre();
+      base = `http://127.0.0.1:${puerto}`; t0 = Date.now(); salio = false; error = '';
+      hijo = spawn(process.execPath, ['server.js'], { cwd: SERVER, env: entorno(copia, puerto, clave), stdio: ['ignore', 'ignore', 'pipe'] });
+      hijo.stderr.on('data', (d) => { error = (error + d).slice(-8000); });
+      hijo.once('close', () => { salio = true; });
+      while (!salud && !salio && Date.now() - t0 < 180000) {
+        salud = await fetch(base + '/api/health', { signal: AbortSignal.timeout(5000) }).then((r) => r.json()).catch(() => null);
+        if (!salud) await new Promise((ok) => setTimeout(ok, 250));
+      }
+      if (salud || !salio || intento === 3) break; // se cerró sola antes de responder: si otro programa le ganó el puerto, con otro arranca
     }
-    if (!decir(!!(salud && salud.ok), salud ? `la app ${salud.version} arranca con el respaldo en ${((Date.now() - t0) / 1000).toFixed(1)} s` : 'la app no arrancó con el respaldo')) return 1;
+    const porQue = (error.match(/\b(E[A-Z]{4,}|SQLITE_[A-Z_]+|[A-Z]\w*Error)\b/) || [''])[0]; // solo el código: el mensaje puede traer datos
+    if (!decir(!!(salud && salud.ok), salud ? `la app ${salud.version} arranca con el respaldo en ${((Date.now() - t0) / 1000).toFixed(1)} s` : 'la app no arrancó con el respaldo' + (porQue && ` (${porQue})`))) return 1;
 
     const login = await (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'ensayo', password: clave }) })).json();
     if (!decir(!!login.token, 'inicio de sesión')) return 1;
