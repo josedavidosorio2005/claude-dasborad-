@@ -186,7 +186,7 @@ test('«Exportar»: el tráfico sale por periodo con las columnas de siempre, co
   N.w.onCambiarCanal('wpp'); Object.assign(on.f, { meses: [], anio: '2026' }); H = plano(N.w.ocHojas()); assert.deepEqual(H.map((h) => h.titulo).slice(0, 2), ['Trafico de WhatsApp', 'WhatsApp por cola']);
   const suma = (l) => l.reduce((a, x) => a + x['Total WhatsApp'], 0); assert.equal(suma(H[0].filas), filasWa.reduce((a, f) => a + f.totalWhatsapp, 0)); assert.equal(suma(H[1].filas), suma(H[0].filas)); assert.equal(H[0].filas[0].Cola, 'Todas (combinado)');
   // Los nombres van escapados en el PDF, y una sección sin datos lleva su aviso.
-  const p = N.w.ocImprimirHtml([{ titulo: 'A<b>', filas: [{ X: '<img src=x>', Y: 1234.5, Z: null }] }, { titulo: 'B', filas: [], mensaje: 'Nada' }]); assert.match(p, /A&lt;b&gt;/); assert.match(p, /&lt;img src=x&gt;/); assert.match(p, /1\.234,5/); assert.match(p, /<h2>B<\/h2><p>Nada<\/p>/); assert.doesNotMatch(p, /<img/);
+  const p = N.w.ocPrintHtml([{ titulo: 'A<b>', filas: [{ X: '<img src=x>', Y: 1234.5, Z: null }] }, { titulo: 'B', filas: [], mensaje: 'Nada' }]); assert.match(p, /A&lt;b&gt;/); assert.match(p, /&lt;img src=x&gt;/); assert.match(p, /1\.234,5/); assert.match(p, /<h2>B<\/h2><p>Nada<\/p>/); assert.doesNotMatch(p, /<img/);
   on.propias = {}; on.seccion = 'encuestas'; assert.equal(N.w.ocHojas(), null, 'sin datos todavía no se exporta'); on.seccion = 'inbound'; N.w.onCambiarCanal('call');
 });
 

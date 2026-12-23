@@ -237,7 +237,7 @@ function ocExportarExcel() {
   }).catch(_ocAviso);
 }
 // PDF: la impresión del navegador, en una ventana aparte, como siempre.
-function ocImprimirHtml(hojas) {
+function ocPrintHtml(hojas) {
   var num = function (v) { return v === null || v === undefined ? '' : typeof v === 'number' ? v.toLocaleString('es-CO') : String(v); };
   var demo = typeof seedDemoActivo !== 'undefined' && seedDemoActivo ? '<p style="background:#92400e;color:#fff;padding:8px 12px;font-weight:700">⚠ DATOS DE DEMOSTRACIÓN — la información de este documento es de prueba y no corresponde a la operación real.</p>' : '';
   return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + _onEsc(onFicha().nombre + ' — ' + _ocSeccion()) + '</title><style>body{font-family:Segoe UI,system-ui,sans-serif;color:#2a4a58;margin:28px}h1,h2{color:#0d4a5e}h1{font-size:18px}h2{font-size:15px}table{border-collapse:collapse;width:100%;margin:10px 0 22px;font-size:11px}th{background:#0d4a5e;color:#fff;padding:6px 8px;text-align:left}td{padding:5px 8px;border-bottom:1px solid #dde8ef}</style></head><body>' + demo +
@@ -251,7 +251,7 @@ function ocExportarPdf() {
   var hojas = _ocListas(); if (!hojas) return;
   var w = window.open('', '_blank');
   if (!w) return showToast('No se pudo exportar: permite las ventanas emergentes para exportar a PDF.', 'error');
-  try { w.document.write(ocImprimirHtml(hojas)); w.document.close(); setTimeout(function () { w.focus(); w.print(); }, 300); } catch (e) { w.close(); _ocAviso(e); }
+  try { w.document.write(ocPrintHtml(hojas)); w.document.close(); setTimeout(function () { w.focus(); w.print(); }, 300); } catch (e) { w.close(); _ocAviso(e); }
 }
 // El menú «Excel / PDF»: flechas, Escape y clic afuera, como el del tablero de siempre.
 function ocCerrarMenu(foco) {
