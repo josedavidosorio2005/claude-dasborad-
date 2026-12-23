@@ -5,6 +5,7 @@
 'use strict';
 
 function _oaTarjeta(v, nombre, nota) { return '<div class="on-card on-kpi"><span class="on-kpi-val">' + v + '</span><span class="on-kpi-lbl">' + nombre + '</span><span class="on-kpi-hint">' + _onEsc(nota) + '</span></div>'; }
+function _oaNota(t) { return t ? '<p class="on-note">' + _onEsc(t) + '</p>' : ''; }
 function _oaDelMes(s) { return s.filas.filter(function (r) { return !s.f.meses.length || s.f.meses.indexOf(r.mes) !== -1; }); }
 
 // ── Total tráfico ── Las tarjetas suman la entrada y la salida (cada salida cuenta como contestada, como siempre); la gráfica, solo la entrada.
@@ -18,7 +19,7 @@ function oaTotalHtml(s) {
         { n: 'Total (llamadas + WhatsApp ingresados)', v: G.total, c: 'var(--c-text)', forma: 'circulo', cifras: true, ancho: 3.4 },
         { n: 'Llamadas ingresadas', v: G.llamadas, c: onSerie(0), forma: 'cuadro', cifras: true },
         { n: 'WhatsApp ingresados', v: G.whatsapp, c: onSerie(3), forma: 'triangulo', cifras: true },
-      ], { fmt: onFmtN, etq: _onEtqMes, h: 360, titulo: 'Llamadas y WhatsApp de entrada por mes' }) + '</div>' + _oaTotalPendiente(del);
+      ], { fmt: onFmtN, etq: _onEtqMes, h: 360, titulo: 'Llamadas y WhatsApp de entrada por mes' }) + _oaNota(totalTraficoNotaColas(onCampanaActual())) + '</div>' + _oaTotalPendiente(del);
 }
 // Lo que todavía no suma porque falta definirlo (Hospital La María). Con datos, el aviso se va solo.
 function _oaTotalPendiente(del) {

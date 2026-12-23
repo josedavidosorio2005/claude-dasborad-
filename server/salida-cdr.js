@@ -39,6 +39,7 @@ function salidaPorGuion(c) { return require('./tipificaciones').salidaPorGuion(c
 function condSalidaLlamadasSql(c) { return require('./tipificaciones').condSalidaLlamadasSql(c); }
 function condSalidaWhatsappSql(c) { return require('./tipificaciones').condSalidaWhatsappSql(c); }
 function salidaSinLineas(c) { return require('./tipificaciones').salidaSinLineas(c); }
+function sinCodificacionesSql(c) { return require('./tipificaciones').sinCodificacionesSql(c); }
 
 const LINEAS = ['3P', 'GENERAL'];
 const SKILL_SALIDA_LLAMADAS = 'LLAMADAS DE SALIDA';
@@ -53,13 +54,14 @@ function salidasPorAsesor(db, campana, mes) {
   const condLlam = salidaPorGuion(campana) ? condSalidaLlamadasSql(campana) : `skill = @skillLlam AND ${TIPO_SALIDA_LLAMADAS}`;
   // Fase 278: el WhatsApp de salida con la regla del cliente (Aurora: 0, 4062 y 4063).
   const condWpp = condSalidaWhatsappSql(campana);
+  const fuera = sinCodificacionesSql(campana); // Aurora: «PRUEBA» no cuenta (Edwin, 23/12/2026)
   return db.prepare(`
     SELECT substr(fecha,1,7) AS mes, agente,
       SUM(CASE WHEN canal = 'LLAMADAS' AND ${condLlam} THEN 1 ELSE 0 END) AS llamadas,
       SUM(CASE WHEN canal = 'WHATSAPP' AND ${condWpp} THEN 1 ELSE 0 END) AS wpp
     FROM tipificaciones
     WHERE campana = @campana${filtroMes}
-      AND ((canal = 'LLAMADAS' AND ${condLlam}) OR (canal = 'WHATSAPP' AND ${condWpp}))
+      AND ((canal = 'LLAMADAS' AND ${condLlam}) OR (canal = 'WHATSAPP' AND ${condWpp}))${fuera && ' AND ' + fuera}
     GROUP BY mes, agente
     ORDER BY mes, agente`).all({ campana, mes: mes || null, skillLlam: SKILL_SALIDA_LLAMADAS });
 }

@@ -37,7 +37,7 @@ t.cargarTipificaciones(db, { campana: AURORA, canal: 'WHATSAPP', archivoNombre: 
 test('la regla de salida esta en un solo lugar: ORLANT y Aurora (provisional) con la de ORLANT; los demas, no', () => {
   assert.deepEqual(t.SALIDA_POR_CLIENTE, {
     ORLANT: { regla: 'guion', clasificacionAsesores: true, waSoloColasWhatsapp: true }, // Fase E10
-    'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] } }, // Fases 277-278; 04/12: solo las 3 colas
+    'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] }, colasDeSalida: ['CONFIRMACIONES WHATSAPP', 'RECORDACIONES 3 DIAS'], sinCodificaciones: ['PRUEBA'] }, // Fases 277-278; 04/12: solo las 3 colas; 23/12: solo salida y sin «PRUEBA»
     'CLINICA AURORA PRUEBAS API': { regla: 'guion', clasificacionAsesores: false, sinLineas: true }, // Fase AU17: sin «pendiente» (antes AU13)
     'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // Fase 229, provisional
     'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true }, // Fase 354: cada sede, como el padre
