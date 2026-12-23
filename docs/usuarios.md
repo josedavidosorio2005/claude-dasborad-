@@ -30,6 +30,14 @@ Administración › Usuarios › **+ Nuevo Usuario**. Fase 280 (06/11/2026).
 - Vale desde la siguiente acción, sin volver a iniciar sesión. Nadie se la quita a sí mismo: la cambia otro administrador.
 - No limita «Ver como este usuario», que sigue siendo de solo lectura.
 
+## Malla de turnos: «Equipo Sistemas» (23/12/2026)
+
+- En «Editar usuario», una cuenta **SISTEMAS** o **Administrador** trae la casilla «**Malla de turnos: es del «Equipo Sistemas»**»: esa persona sale en la malla del equipo y ve
+  su turno en «Mi malla». No le da nada más.
+- Una cuenta **SISTEMAS** trae también «**Malla de turnos: administra el «Equipo Sistemas»**»: arma los horarios de ese equipo y de ninguna otra malla, y no cambia los festivos.
+- Son de cada persona, no del rol: una cuenta SISTEMAS sin marcar no ve la malla. El administrador completo ya la ve y la edita sin marcar nada.
+- Al cambiar a la persona a otro rol, las casillas se apagan. Valen desde la siguiente acción; para ver la tarjeta nueva, la persona vuelve a entrar.
+
 ## Regla de Edwin para los usuarios de cliente (rol Dashboard Clientes)
 
 - El **usuario** va con la **primera letra en mayúscula y el resto en minúscula**,

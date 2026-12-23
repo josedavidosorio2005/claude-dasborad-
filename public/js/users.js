@@ -60,6 +60,8 @@ function renderUsers(filter){
     } else if(u.rol==='ADMIN' && u.perms.mallaSoloCalidad===true){ // 16/12: restricción de esta persona
       extra='<div style="font-size:var(--fs-note);color:var(--c-text-muted);margin-top:2px">Malla de turnos: solo «Equipo Calidad»</div>';
     }
+    var mallaSis=[u.perms.mallaEquipoSistemas===true?'es del «Equipo Sistemas»':'', u.perms.mallaAdminSistemas===true?'administra el «Equipo Sistemas»':''].filter(Boolean); // 22/12
+    if(mallaSis.length) extra+='<div style="font-size:var(--fs-note);color:var(--c-text-muted);margin-top:2px">Malla de turnos: '+mallaSis.join(' y ')+'</div>';
     // Fase 83 (hallazgo real): estos 4 botones se pintaban SIEMPRE, solo
     // atenuados+"disabled" cuando faltaba el permiso -- el candado real
     // vive en el servidor (editarUsuarios/cambiarPassword/
@@ -183,6 +185,7 @@ function openEditModal(id){
   buildPlantillaCheckboxes(u.perms, u.rol); // Fase 237
   syncRolDescripcion(u.rol); // Fase 253
   syncMallaSolo(u.rol, u.perms); // 16/12
+  syncMallaSistemas(u.rol, u.perms); // 22/12
   document.getElementById('modal-user').classList.add('show');
 }
 
@@ -210,6 +213,7 @@ function onRolChange(){
   buildCargarModulosCheckboxes(null, rol);
   buildPlantillaCheckboxes(null, rol); // Fase 237
   syncMallaSolo(rol, null); // 16/12
+  syncMallaSistemas(rol, null); // 22/12
 }
 
 // 16/12/2026 (pedido del usuario): «Malla de turnos: solo «Equipo Calidad»». Es una restricción de la persona, no del
@@ -224,6 +228,28 @@ function aplicarMallaSolo(perms, rol){
   var cb=document.getElementById('mu-malla-solo-calidad');
   if(rol==='ADMIN' && cb && cb.checked) perms.mallaSoloCalidad=true;
   else if(perms.mallaSoloCalidad!==undefined) perms.mallaSoloCalidad=false;
+  return perms;
+}
+
+// 22/12/2026 (pedido del usuario): «Equipo Sistemas» de la Malla, por persona. Del equipo pueden ser SISTEMAS y ADMIN; lo
+// administra una cuenta SISTEMAS marcada (el administrador completo ya puede). Con otro rol las dos quedan apagadas.
+var MALLA_SISTEMAS_CASILLAS={ 'mu-malla-sis-equipo':['mallaEquipoSistemas',['SISTEMAS','ADMIN']], 'mu-malla-sis-admin':['mallaAdminSistemas',['SISTEMAS']] };
+function syncMallaSistemas(rol, perms){
+  var sec=document.getElementById('mu-malla-sis-section'), fila=document.getElementById('mu-malla-sis-admin-fila');
+  if(!sec || !fila) return;
+  sec.style.display=(rol==='SISTEMAS' || rol==='ADMIN')?'block':'none';
+  fila.style.display=(rol==='SISTEMAS')?'flex':'none';
+  Object.keys(MALLA_SISTEMAS_CASILLAS).forEach(function(id){
+    var c=MALLA_SISTEMAS_CASILLAS[id];
+    document.getElementById(id).checked=!!(c[1].indexOf(rol)!==-1 && perms && perms[c[0]]===true);
+  });
+}
+function aplicarMallaSistemas(perms, rol){
+  Object.keys(MALLA_SISTEMAS_CASILLAS).forEach(function(id){
+    var c=MALLA_SISTEMAS_CASILLAS[id], cb=document.getElementById(id);
+    if(c[1].indexOf(rol)!==-1 && cb && cb.checked) perms[c[0]]=true;
+    else if(perms[c[0]]!==undefined) perms[c[0]]=false;
+  });
   return perms;
 }
 
@@ -418,6 +444,7 @@ async function saveUserModal(){
     aplicarCargarModulos(payload.perms, rol);
     aplicarPlantillas(payload.perms, rol); // Fase 237
     aplicarMallaSolo(payload.perms, rol); // 16/12
+    aplicarMallaSistemas(payload.perms, rol); // 22/12
     if(rol==='ASESOR') payload.asesorCampana = document.getElementById('mu-asesor-campana').value;
     var btnC=document.querySelector('#modal-user .btn-primary');
     try{
@@ -449,6 +476,7 @@ async function saveUserModal(){
     aplicarCargarModulos(newPerms, rol);
     aplicarPlantillas(newPerms, rol); // Fase 237
     aplicarMallaSolo(newPerms, rol); // 16/12
+    aplicarMallaSistemas(newPerms, rol); // 22/12
     payload={ nombre:nombre, user:user, rol:rol, perms:newPerms }; // Fase 239: sin "var" repetido (ESLint no-redeclare)
     if(pass) payload.password=pass;
     if(rol==='ASESOR') payload.asesorCampana=document.getElementById('mu-asesor-campana').value;

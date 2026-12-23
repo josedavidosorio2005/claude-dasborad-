@@ -34,7 +34,7 @@ function renderDashGrid(){
   // Fase STA: el cliente de ORLANT (CLIENTES_DASH) sin Tickets; el servidor también lo niega.
   var pu = (currentUser && currentUser.perms) || {};
   var sinTickets = rolActual==='CLIENTES_DASH' && (pu.campana_ORLANT===true || pu.cliente_ORLANT===true);
-  var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets);
+  var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets, { administra: pu.mallaAdminSistemas===true, equipo: pu.mallaEquipoSistemas===true });
   var tarjetaEntrada = function(t){
     var esTk = t.key==='tickets'; // Fase 364: la tarjeta lleva el contador de tickets nuevos
     return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk?' aria-haspopup="dialog"':'')+' data-onclick="'+t.accion+'()">'+

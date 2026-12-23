@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.403.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.404.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -114,6 +114,9 @@ narrativo de cada fase, fase por fase, vive en
   lista cerrada (`EXTRAS_PARA_CLIENTE`, `server/privacidad-cliente.js`); antes le llegaba «Tipificación sistema».
   `calidad-observaciones-documento-16dic.test.js` recorre todas las rutas GET como cliente. `datos-paciente.js` queda para
   SURA y el «Plan de acción» de Errores.
+- **Malla de turnos, «Equipo Sistemas» (v1.404.0, 23/12; pedido del usuario):** va por cuenta, no por el rol. `mallaEquipoSistemas` (es del equipo: ve su turno en «Mi malla», `M.miMalla`)
+  y `mallaAdminSistemas` (arma esa malla y ninguna otra), con sus casillas en «Editar usuario». La migración `malla22dic_equipo_sistemas_v1` marca las cuentas 43 y 44 (equipo) y 45
+  (administra). Prueba: `malla-equipo-sistemas-22dic.test.js`.
 - **Malla de turnos, una cuenta limitada a «Equipo Calidad» (v1.365.0, 16/12; pedido del usuario):** permiso
   `mallaSoloCalidad` de la cuenta, no del rol (casilla en «Editar usuario», solo para ADMIN). Solo quita acceso: ninguna
   campaña, ni festivos ni tipos de excepción. La migración `malla16dic_solo_calidad_cuenta_v1` se la pone a la cuenta id 40.
@@ -1473,3 +1476,4 @@ mismo orden):
 - Talento humano: ese mismo festivo en las vacaciones (v1.401.2, 2026-12-22).
 - Clínica Aurora: las llamadas al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.403.0, 2026-12-22).
 - ORLANT nuevo › STA: los botones de cada servicio, en su misma línea (v1.403.1, 2026-12-22).
+- Malla de turnos: «Equipo Sistemas», por cuenta y no por rol (v1.404.0, 2026-12-23).

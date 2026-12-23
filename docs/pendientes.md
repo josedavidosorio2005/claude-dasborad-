@@ -9,13 +9,7 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 ## Para el miércoles 23/12/2026 (actualizado el 22/12 al cierre)
 
-**Malla del «Equipo Sistemas», pedido del usuario del 22/12, sin empezar:**
-- Integrantes: las cuentas id 44 (ADMIN) e id 43 (SISTEMAS). La administra la cuenta id 45 (Jhojan), desde su cuenta y **solo ese equipo**, validado en el servidor.
-- El permiso va por usuario, no por el rol SISTEMAS. La cuenta 43 solo ve sus turnos en «Mi malla»; la 44 también los ve y conserva sus permisos de ADMIN.
-- Mismo patrón y reglas de «Equipo Calidad», sin tocar las otras mallas ni crear turnos.
-- Por dónde empezar: `server/malla.js` (`EQUIPO_CALIDAD`, `PERM_SOLO_CALIDAD`, `puedeLeer`, `puedeEditar`, `campanasDe`, `asesorasDe`), «Mi malla» en `server/routes/malla.js` (hoy elige el equipo por
-  el rol, y aquí debe ser por cuenta), `public/js/malla-cal.js` y `public/js/users.js`. Pruebas que sirven de modelo: `malla-equipo-calidad-09dic` y `malla-solo-equipo-calidad-16dic`.
-- Diferencia con «Equipo Calidad»: `mallaSoloCalidad` solo quita acceso; el permiso de la cuenta 45 lo da. Antes de empezar, mirar qué rol tiene esa cuenta y qué ve hoy en la Malla.
+~~**Malla del «Equipo Sistemas»**~~ — **hecha (v1.404.0, 23/12).** Falta que la persona encargada (cuenta 45) arme el primer grupo; la malla empieza vacía.
 
 **#1293, el conteo de gestiones, abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P.
 Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público).

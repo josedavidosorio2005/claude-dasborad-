@@ -4,7 +4,8 @@
 //    acceso a la campaña;
 //  - leer la malla de una campaña: además REPORTES con acceso a la campaña;
 //  - la asesora ve solo SU turno (su campaña). El cliente no ve nada de la malla;
-//  - una cuenta con `mallaSoloCalidad` (16/12/2026) ve y edita solo «Equipo Calidad», aunque sea ADMIN.
+//  - una cuenta con `mallaSoloCalidad` (16/12/2026) ve y edita solo «Equipo Calidad», aunque sea ADMIN;
+//  - «Equipo Sistemas» (22/12/2026) va por cuenta, no por rol: ver PERM_EQUIPO_SISTEMAS y PERM_ADMIN_SISTEMAS.
 'use strict';
 const { isFullAdmin, campaignAccess } = require('./auth');
 const { leerRegistro } = require('./clientes-registro');
@@ -25,12 +26,32 @@ const soloEquipoCalidad = (actor) => !!(actor && actor.perms && actor.perms[PERM
 // Administra lo que es de todas las campañas (festivos y tipos de excepción).
 const administra = (actor) => !!isFullAdmin(actor) && !soloEquipoCalidad(actor);
 
+// Pedido del usuario (22/12/2026): «Equipo Sistemas», como el de Calidad pero por CUENTA y no por el rol SISTEMAS:
+//  - `mallaEquipoSistemas`: la persona es del equipo y ve su turno en «Mi malla»; no le da nada más;
+//  - `mallaAdminSistemas`: la persona arma la malla de ese equipo, y solo la de ese (el administrador completo también).
+// Se marcan en Administración › Usuarios › Editar. Una asesora o una persona de Calidad ya tiene su malla por el rol.
+const EQUIPO_SISTEMAS = 'Equipo Sistemas';
+const PERM_EQUIPO_SISTEMAS = 'mallaEquipoSistemas';
+const PERM_ADMIN_SISTEMAS = 'mallaAdminSistemas';
+const ROLES_CON_MALLA_PROPIA = ['ASESOR', 'CALIDAD'];
+const _marca = (u, k) => !!(u && u.perms && u.perms[k] === true);
+const esDeSistemas = (u) => _marca(u, PERM_EQUIPO_SISTEMAS) && !ROLES_CON_MALLA_PROPIA.includes(u.rol);
+const editaSistemas = (actor) => !soloEquipoCalidad(actor) && (!!isFullAdmin(actor) || _marca(actor, PERM_ADMIN_SISTEMAS));
+// La malla en la que cada persona tiene su propio turno («Mi malla»), o null.
+function miMalla(actor) {
+  if (actor.rol === 'CALIDAD') return EQUIPO_CALIDAD;
+  if (actor.rol === 'ASESOR') return actor.asesorCampana;
+  return esDeSistemas(actor) ? EQUIPO_SISTEMAS : null;
+}
+
 function puedeEditar(actor, campana) {
+  if (campana === EQUIPO_SISTEMAS) return editaSistemas(actor);
   if (esEquipoCalidad(campana)) return isFullAdmin(actor);
   if (soloEquipoCalidad(actor)) return false;
   return isFullAdmin(actor) || (!!actor && actor.rol === 'SUPERVISOR' && campaignAccess(actor, campana));
 }
 function puedeLeer(actor, campana) {
+  if (campana === EQUIPO_SISTEMAS) return editaSistemas(actor);
   if (esEquipoCalidad(campana)) return isFullAdmin(actor);
   if (soloEquipoCalidad(actor)) return false;
   return puedeEditar(actor, campana) || (!!actor && actor.rol === 'REPORTES' && campaignAccess(actor, campana));
@@ -38,13 +59,18 @@ function puedeLeer(actor, campana) {
 // Campañas en las que esta persona puede ver la malla (solo activas del registro).
 function campanasDe(db, actor) {
   const lista = leerRegistro(db).map((c) => c.nombre).filter((n) => puedeLeer(actor, n));
-  return puedeLeer(actor, EQUIPO_CALIDAD) ? lista.concat([EQUIPO_CALIDAD]) : lista; // 09/12: al final, después de las campañas
+  return lista.concat([EQUIPO_SISTEMAS, EQUIPO_CALIDAD].filter((n) => puedeLeer(actor, n))); // 09/12: al final, después de las campañas
 }
 
 // Fase 363: una campaña con puntualidad puede usar las asesoras de otra, solo para leerlas (sus cuentas no cambian;
 // ver puntualidad.js, `asesorasDe`). La réplica de MOBILIZE, que lo usaba, salió el 09/12/2026. El resto, las suyas.
 function asesorasDe(db, campana) {
   if (esEquipoCalidad(campana)) return db.prepare("SELECT id, nombre FROM users WHERE rol = 'CALIDAD' AND active = 1 ORDER BY nombre").all();
+  if (campana === EQUIPO_SISTEMAS) {
+    return db.prepare('SELECT id, nombre, rol, perms FROM users WHERE active = 1 ORDER BY nombre').all().filter((u) => {
+      try { return esDeSistemas({ rol: u.rol, perms: JSON.parse(u.perms || '{}') }); } catch (e) { return false; }
+    }).map((u) => ({ id: u.id, nombre: u.nombre }));
+  }
   return require('./puntualidad').asesorasDe(db, campana);
 }
 
@@ -145,4 +171,4 @@ function turnoDe(db, asesorId, campana, lunes) {
   return { semana: g.semana, grupo: g.nombre, horario: aj.horario, especiales: aj.especiales, festivos: fe.festivos, color: (orden.indexOf(g.id) % COLORES) + 1 };
 }
 
-module.exports = { L, EQUIPO_CALIDAD, esEquipoCalidad, PERM_SOLO_CALIDAD, soloEquipoCalidad, administra, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };
+module.exports = { L, EQUIPO_SISTEMAS, PERM_EQUIPO_SISTEMAS, PERM_ADMIN_SISTEMAS, miMalla, EQUIPO_CALIDAD, esEquipoCalidad, PERM_SOLO_CALIDAD, soloEquipoCalidad, administra, puedeEditar, puedeLeer, campanasDe, asesorasDe, semana, obtener, crear, editar, borrar, asignar, copiar, turnoDe };
