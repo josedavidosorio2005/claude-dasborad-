@@ -28423,6 +28423,7 @@ Pedido del usuario del 22/12 (v1.404.0). El código quedó escrito la tarde del 
 - **Corrida de las 7:00 del 23/12** (Historial, solo lectura), con los datos del 22/12: ORLANT (7 consultas, con el IVR), Aurora (4), HLM (2 por sede), Infondo (2) y Bivett (2), sin errores ni 403.
 - **Botones de Codificación (v1.403.1)** vistos en producción: en la misma línea a 1440 y 768, y debajo a 375.
 
+
 ## Miércoles 23/12/2026 (parte 2): Clínica Aurora al estilo del ORLANT nuevo, WhatsApp y salida
 
 Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el administrador; el tablero de siempre no cambia.
@@ -28441,6 +28442,7 @@ Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el
 - **Lo que falta para completar Aurora** quedó en la sección 5 del plan. No se empieza sin el OK del usuario.
 - **Los otros tableros:** el HTML de ORLANT, Infondo, Bivett y la Aurora de siempre es igual con y sin el cambio. Revisado a 375, 768 y 1440, en claro y oscuro, con datos inventados.
 
+
 ## Miércoles 23/12/2026 (parte 3): ORLANT nuevo, los módulos en el menú
 
 Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión correo en el menú lateral, con el diseño del tablero.
@@ -28457,6 +28459,38 @@ Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión cor
   dirección del archivo de íconos.
 - **Velocidad** (local, mismos datos, `main` contra la rama, 11 aperturas alternadas): administrador, 46 a 45 ms; cliente, 33 a 30 ms; las mismas 5 peticiones. El detalle se pide al entrar.
 - **En pantalla:** 375, 768 y 1440, por rol, con datos y sin base, en claro y oscuro. Se corrigió de paso el hueco blanco bajo el menú del celular cuando hay poco contenido.
+
+## Martes 22/12/2026 (parte 11): una gestión por caso y mes en la STA, Inasistencia y Ordenamiento 3P
+
+Regla definitiva de Edwin, transmitida por el usuario (v1.406.0; se numeró 1.402.0 al abrir el PR); reemplaza la pregunta que estaba en pendientes. **Edwin aprobó la tabla de antes y
+después el 23/12** (v1.415.0).
+
+- **La regla:** por cada caso y cada mes calendario (hora de Colombia) cuenta una gestión, la última de ese mes, con su fecha, codificación, asesora y citas de ese momento. No
+  cambia por lo que pase en otro mes. Varios meses juntos son su suma. «Agendados» son citas, como siempre (decisión del usuario).
+- **El mes en curso, igual que los cerrados** (precisión del usuario, 22/12 a las 5 p. m.; la primera versión del PR dejaba de contar los regresados hasta el cierre): un caso regresado
+  sigue contando con su última gestión de ese mes y en las bandejas sale como disponible. Si se vuelve a gestionar en el mismo mes, la nueva la reemplaza. Así la cifra no salta al
+  cerrar el mes, y el conteo no depende de qué día es hoy.
+- **Dónde vive:** `marcar()` en `server/orlant-gestiones-mes.js`, un solo sitio. Se calcula al leer, con el historial que cada caso ya guarda (`prev` y la gestión actual). No escribe
+  nada ni toca el historial. La usan la STA (tablero nuevo, el de siempre, supervisor, asesora, resumen y «Ver gestiones»), Inasistencia, 3P y los totales del cliente.
+- **En «Gestionados» del supervisor,** un caso regresado sigue en la lista, porque cuenta, con la casilla apagada: solo se puede regresar la gestión actual de un caso.
+- **Las tarjetas y sus tablas cuadran:** quien ya no tiene cuenta de asesora sale con el nombre que quedó en el historial (antes esas gestiones no salían en la tabla por asesora).
+- **Se comprobó con datos de producción**, solo conteos y sin escribir nada: «Todos» es la suma de los meses, y el historial de cada caso coincide con `sta_gestiones`.
+- **Los 890 repetidos del histórico:** el Historial los separa en 821 que ya existían y 69 repetidos dentro del mismo archivo. Los 69 no cambian nada. Los 821 traen una gestión que
+  no se guardó; para saber cuántas entrarían hacen falta los tres Excel, que no están en este equipo. No se recargó nada.
+- **Pruebas:** `orlant-gestiones-mes-22dic.test.js`, con reloj de mentira y los mismos casos en los tres módulos: mismo mes, cambio de mes, regresado sin volver a gestionar,
+  regresado y gestionado otra vez el mismo mes, la misma cifra el último día del mes y el primero del siguiente, retirado, último día a las 11 p. m., varios meses juntos, y que leer no
+  escribe. Tres pruebas fijaban la regla anterior (`faseSTA11`, `orlant-sta-detalle-22dic` y `orlant-totales-cliente-22dic`, que ahora compara los totales con el historial contado
+  por la base de datos). `orlant-sta-detalle-22dic` tiene además el reloj fijo: su sección abre en el mes en curso.
+- **23/12:** se trajo `main` con las versiones 1.403.0 a 1.404.0 y se le subió la versión. Sigue esperando el OK de Edwin.
+- **23/12, después de la parte 2 de Aurora (1.405.0):** se trajo `main` otra vez y pasó a la 1.406.0.
+- **23/12, después de los módulos en el menú de ORLANT nuevo (1.406.0):** se trajo `main` y pasó a la 1.407.0. El detalle del equipo del tablero (`orlant-inaord-equipo.js`) también
+  cuenta una gestión por caso y mes, con la asesora que la hizo, para que siga igual al módulo.
+- **23/12, después de Clínica Aurora completa (1.409.0):** se trajo `main` y pasó a la 1.410.0. Nada de Aurora toca este conteo.
+- **23/12, a las 11:43:** se trajo `main` otra vez (1.409.1: pendientes en tablas y textos con tildes) y pasó a la 1.411.0. La 1.410.0 queda para el primer PR de Hospital La María.
+- **23/12, por la tarde:** se trajeron el #1306 (códigos del Inventario, 1.410.0) y el #1307 (Hospital La María, 1.411.0), y pasó a la 1.412.0. Solo chocaban la versión, las notas y el índice.
+- **23/12, cierre:** Edwin aprobó la tabla, y el usuario, que septiembre quede una décima por encima de ella: la diferencia son los casos retirados que una carga de ese mismo día devolvió. Se trajo `main` con las
+  tres entregas de «STA y gestiones proactivas» (1.412.0 a 1.414.0) y pasó a la 1.415.0. En Inasistencia y 3P, «Ver gestiones» y «Ver exámenes» salen de las mismas gestiones que cuentan (`_suman`), también en un
+  mes cerrado, y el filtro «Mes» de «Gestionados» ofrece los meses que solo tienen gestiones anteriores. `buscador-gestiones-23dic` cambió una cifra por la regla: un caso regresado también se exporta.
 
 ## Miércoles 23/12/2026 (parte 4): Clínica Aurora al estilo del ORLANT nuevo, Agendas e Inasistencia
 

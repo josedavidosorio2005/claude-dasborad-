@@ -7,12 +7,14 @@
 //  - «Descripción CUPS»: también la ve el cliente. Suma el número del servicio.
 // Las dos con los filtros de arriba. Datos INVENTADOS; lo que no debe verse lleva una marca propia (PRIV…).
 'use strict';
-const { test, before } = require('node:test');
+const { test, before, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
+// El reloj, en diciembre de 2026, el mes de los datos: la sección abre en el mes en curso.
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-22T15:00:00-05:00') });
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const { pagina, Nodo } = require('./dom-minimo');
 const STA = require('../orlant-sta');
@@ -116,12 +118,13 @@ test('un caso con tres gestiones: se ven las tres, en orden y con su asesora, y 
   // El filtro de asesora elige los casos; de cada caso se siguen viendo todas sus gestiones.
   const b = await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA', asesor: String(idB) });
   assert.deepEqual([b.casos, b.lista[0].gestiones.length], [1, 3]);
-  // El histórico que cuenta aunque el caso esté disponible: dos gestiones de un solo caso.
-  const fila = db.prepare("SELECT prev FROM sta_casos WHERE numero = 'PRIVAUT49'").get();
-  db.prepare("UPDATE sta_casos SET prev = ? WHERE numero = 'PRIVAUT49'").run(JSON.stringify(JSON.parse(fila.prev).map((p, i) => (i ? p : Object.assign({}, p, { cuenta: true })))));
+  // Una por caso y mes, la última (regla de Edwin, 22/12/2026; antes, la del histórico sumaba aparte en el mismo mes). Si la primera
+  // hubiera sido en noviembre, contaría en noviembre: dos gestiones de un solo caso.
+  const mover = (de, a) => { for (const [t, c] of [['sta_casos', 'prev'], ['sta_gestiones', 'fg']]) db.prepare(`UPDATE ${t} SET ${c} = replace(${c}, ?, ?) WHERE numero = 'PRIVAUT49'`).run(de, a); };
+  mover('2026-12-01 10:00:00', '2026-11-25 10:00:00');
   const h = await ver({ codificacion: 'No contesta', servicio: 'MEDICINA ESPECIALIZADA' });
   assert.deepEqual([h.gestiones, h.casos, h.lista[0].gestiones.map((g) => g.suma)], [4, 3, [true, false, true]]);
-  db.prepare("UPDATE sta_casos SET prev = ? WHERE numero = 'PRIVAUT49'").run(fila.prev);
+  mover('2026-11-25 10:00:00', '2026-12-01 10:00:00');
 });
 
 test('páginas de 20: ninguno se repite ni falta, y una página que no existe da la última', async () => {
@@ -215,7 +218,7 @@ Nodo.prototype.showModal = function () { this.open = true; this.setAttribute('op
 Nodo.prototype.close = function () { this.open = false; this.removeAttribute('open'); this.lanzar('close'); };
 async function abrir(token, responder) {
   const d = pagina(), pedidos = [], esperas = [];
-  const w = { console, module: undefined, document: d, innerWidth: 1440, innerHeight: 900, addEventListener() {}, clearTimeout: (i) => { if (esperas[i - 1]) esperas[i - 1] = null; }, setTimeout: (f, ms) => esperas.push({ f, ms }),
+  const w = { console, Date, module: undefined, document: d, innerWidth: 1440, innerHeight: 900, addEventListener() {}, clearTimeout: (i) => { if (esperas[i - 1]) esperas[i - 1] = null; }, setTimeout: (f, ms) => esperas.push({ f, ms }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }), ResizeObserver: class { observe() {} },
     apiRequest: async (m, u, b) => {
       pedidos.push([m + ' ' + u, b]);

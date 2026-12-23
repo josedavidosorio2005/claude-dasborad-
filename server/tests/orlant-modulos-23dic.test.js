@@ -52,6 +52,13 @@ before(async () => {
     const suyos = db.prepare("SELECT id FROM inaord_casos WHERE modulo = ? AND agenteId IS NOT NULL ORDER BY id").all(mod), de = db.prepare('SELECT agenteId, estado FROM inaord_casos WHERE id = ?');
     // Al codificar, los demás registros de esa cédula pasan a la misma persona: se mira de quién es en ese momento.
     suyos.filter((_, i) => i % 4).forEach((c) => { const citas = az(3), a = de.get(c.id).agenteId; INA.codificar(db, mod, a, c.id, citas ? { tipi: INA.MODULOS[mod].efectivas[0], obs: 'PRIVOBS', citas } : { tipi: 'No contesta', obs: 'PRIVOBS' }, dia()); });
+    // Con la regla de una gestión por caso y mes (22/12/2026): unos regresados y otros vueltos a gestionar por otra persona, en el mismo mes o en otro.
+    const hechos = db.prepare("SELECT id, fg FROM inaord_casos WHERE modulo = ? AND estado = 'gestionado' ORDER BY id").all(mod).filter((_, i) => i % 3 === 0);
+    INA.regresar(db, mod, { ids: hechos.map((c) => c.id) });
+    hechos.filter((_, i) => i % 2).forEach((c, i) => {
+      db.prepare('UPDATE inaord_casos SET agenteId = ? WHERE id = ?').run(ids[i % 3], c.id);
+      INA.codificar(db, mod, ids[i % 3], c.id, { tipi: INA.MODULOS[mod].efectivas[0], obs: 'PRIVOBS', citas: 1 }, new Date(c.fg.slice(0, 7) === '2026-10' && i % 2 ? '2026-10-31T20:00:00Z' : '2026-11-30T20:00:00Z'));
+    });
   }
   const filas = Array.from({ length: 60 }, (_, i) => ({ 'Numero Autorizacion': 'MOD-' + (i + 1), Entidad: ENT[az(3)], Estado: 'En proceso', Servicio: 'SERVICIO ' + az(3), 'Descripcion Cups': 'CUPS ' + az(6), 'Fecha Ingreso Sta': '2026-10-0' + (1 + az(9)) + ' 08:00:00' }));
   STA.cargar(db, { archivo: 'sta.xlsx', columnas: STA.CAMPOS, filas, por: 'prueba' });
@@ -190,7 +197,12 @@ test('el detalle del equipo sigue a la base después de cada cambio', () => {
   const n = (d) => d.porAsesor.find((x) => x.nombre === noms[1]), ahora = leerlo();
   assert.deepEqual([n(ahora).gestiones - n(antes).gestiones, n(ahora).agendas - n(antes).agendas], [1, 2]);
   INA.regresar(db, 'ina', { ids: [c.id] });
-  assert.equal(n(leerlo()).gestiones, n(antes).gestiones);
+  // Regla de Edwin (22/12/2026): regresarlo no quita su gestión; la de otro mes se suma y sigue siendo de quien la hizo.
+  assert.equal(n(leerlo()).gestiones, n(antes).gestiones + 1);
+  db.prepare('UPDATE inaord_casos SET agenteId = ? WHERE id = ?').run(ids[0], c.id);
+  INA.codificar(db, 'ina', ids[0], c.id, { tipi: 'No contesta', obs: 'x' }, new Date('2026-12-01T15:00:00Z'));
+  const de0 = (d) => d.porAsesor.find((x) => x.nombre === noms[0]).gestiones;
+  assert.deepEqual([n(leerlo()).gestiones - n(antes).gestiones, de0(leerlo()) - de0(antes)], [1, 1]);
 });
 
 // ── La pantalla ──

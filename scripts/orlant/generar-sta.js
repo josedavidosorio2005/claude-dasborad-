@@ -320,7 +320,7 @@ funcion('pintarGestSup', `function pintarGestSup(){
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
   const vis=l.slice(0,max), marcables=vis.filter(c=>!c._virtual), todos=marcables.length>0&&marcables.every(c=>selGest.has(c._id));
   $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" \${todos?'checked':''} onchange="marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Servicio</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
-    \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td>\${esc(c['Servicio']||'')}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
+    \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión anterior de este caso: solo se puede regresar la actual"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td>\${esc(c['Servicio']||'')}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
   </tbody></table></div>\${l.length>max?\`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas \${max} de \${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="exportarGestionados()">Descargar todas (Excel)</button></div>\`:''}\`;
 }
 // Pedido de Edwin (23/12/2026): con algo escrito en el buscador, la lista muestra los casos con ese número en CUALQUIER bandeja y
@@ -713,14 +713,14 @@ async function confirmarHistorico(){
 function cancelarHistorico(){ histPendiente=null; $('histMsg').innerHTML='<div class="msg warn">No se cargó nada.</div>'; }
 function exportarExcel(){`);
 
-// 8g) Ajuste del usuario (25/11): la gestión del histórico de un caso que quedó disponible («En proceso» o
-// «Sin contacto» con codificación) cuenta en las gráficas y en Gestionados, a nombre de su asesora y en su
-// fecha, como una gestión «virtual» (no se puede marcar ni regresar: el caso ya está disponible).
+// 8g) Ajuste del usuario (25/11) y regla de Edwin (22/12/2026): por cada caso y mes cuenta una gestión, la última. Las anteriores que
+// cuentan las marca el servidor con `cuenta` (server/orlant-gestiones-mes.js) y aquí son gestiones «virtuales»: suman en las gráficas y en
+// Gestionados, a nombre de su asesora y en su fecha, pero no se pueden marcar ni regresar (solo la actual del caso).
 L("function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado' && (!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }",
   "function gestHistCuenta(){ const out=[]; for(const c of Object.values(S.casos)) (c._prev||[]).forEach((p,i)=>{ if(p&&p.cuenta&&p.fg) out.push(Object.assign({},c,{_id:c._id+'#h'+i,_virtual:true,_estado:'gestionado',_agente:p.agente==null?null:String(p.agente),_tipi:p.tipi||'',_obs:p.obs||'',_fg:p.fg,_citas:p.citas||0,_rell:null})); }); return out; }\n"
   + "function gestFiltradas(ag,d,h){ return Object.values(S.casos).filter(c=>c._estado==='gestionado').concat(gestHistCuenta()).filter(c=>(!ag||c._agente===ag) && (!d||c._fg.slice(0,10)>=d) && (!h||c._fg.slice(0,10)<=h)); }");
 
-// 8h) STA14 (25/11): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones del histórico que cuentan.
+// 8h) STA14 (25/11): «Gestionados» y «Mi efectividad» de la asesora suman sus gestiones anteriores que cuentan.
 L("const todos=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').sort(",
   "const todosMeses=Object.values(S.casos).filter(c=>c._agente===agenteActual && c._estado==='gestionado').concat(S.histCuenta||[]).sort(");
 

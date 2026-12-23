@@ -18,6 +18,7 @@
 const zlib = require('zlib');
 const crypto = require('crypto');
 const VER_GESTIONES = require('./orlant-ver-gestiones');
+const { marcar } = require('./orlant-gestiones-mes'); // cuáles cuentan: una por caso y mes, la última
 const TABLERO = require('../public/js/orlant-nuevo-sta-logic.js'); // las cuentas del ORLANT nuevo («Ver gestiones»)
 
 const CAMPANA = 'ORLANT';
@@ -300,14 +301,28 @@ function asesores(db, { incluirInactivos } = {}) {
   return db.prepare(`SELECT id, nombre, active FROM users WHERE rol = 'ASESOR' AND asesorCampana = ?${incluirInactivos ? '' : ' AND active = 1'} ORDER BY nombre`).all(CAMPANA)
     .map((u) => ({ id: u.id, nombre: u.nombre, activo: u.active === 1 }));
 }
+// Las de la lista, con las inactivas, más quien hizo alguna gestión y ya no tiene cuenta de asesora de ORLANT: sale con el nombre que quedó
+// en el historial, para que las tablas por asesora sumen lo mismo que las tarjetas (22/12/2026).
+function _asesorasConGestion(db) {
+  const l = asesores(db, { incluirInactivos: true }), estan = new Set(l.map((a) => a.id));
+  return l.concat(db.prepare("SELECT agenteId id, MAX(asesora) nombre FROM sta_gestiones WHERE campana = ? AND agenteId IS NOT NULL GROUP BY agenteId").all(CAMPANA)
+    .filter((a) => !estan.has(a.id)).map((a) => ({ id: a.id, nombre: a.nombre || 'Cuenta eliminada', activo: false })));
+}
 function esAsesorSta(db, id) {
   return !!db.prepare("SELECT 1 FROM users WHERE id = ? AND rol = 'ASESOR' AND asesorCampana = ? AND active = 1").get(Number(id), CAMPANA);
 }
 
+// Las gestiones anteriores de un caso: su lista `prev`, con las que cuentan marcadas (orlant-gestiones-mes.js).
+function _prevDe(r) {
+  if (!r.prev) return [];
+  let l; try { l = JSON.parse(r.prev); } catch { return []; }
+  return marcar(l, r.estado === 'gestionado' ? r.fg : '');
+}
+const prevQueCuenta = (r) => _prevDe(r).filter((p) => p.cuenta);
 function filaCaso(r) {
   return Object.assign(JSON.parse(r.datos), {
     _id: r.numero, _cargaId: r.cargaId, _carga: r.cargaFecha || '', _agente: r.agenteId, _asignado: r.asignado, _estado: r.estado,
-    _tipi: r.tipi, _obs: r.obs, _fg: r.fg, _citas: r.citas, _rell: r.rell ? JSON.parse(r.rell) : null, _prev: r.prev ? JSON.parse(r.prev) : [], _hist: r.hist ? JSON.parse(r.hist) : [],
+    _tipi: r.tipi, _obs: r.obs, _fg: r.fg, _citas: r.citas, _rell: r.rell ? JSON.parse(r.rell) : null, _prev: _prevDe(r), _hist: r.hist ? JSON.parse(r.hist) : [],
   });
 }
 
@@ -974,7 +989,7 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
   const res = { dryRun: !!dryRun, conservarGestionados: conservar, leidos: 0, sinNum: 0, repetidos: 0, noExisten: 0, noExistenLista: [],
     yaRetirados: 0, conservados: 0, aRetirar: 0, porParte: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 },
     porAsesora: {}, rellamadasPendientes: 0, gestiones: 0, citas: 0, porCarga: {}, totalAntes: 0, totalDespues: 0 };
-  const leer = db.prepare('SELECT id, numero, agenteId, estado, citas, rell, prev, cargaId, retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
+  const leer = db.prepare('SELECT id, numero, agenteId, estado, fg, citas, rell, prev, cargaId, retiroId FROM sta_casos WHERE campana = ? AND numero = ?');
   const nGest = db.prepare('SELECT COUNT(*) n FROM sta_gestiones WHERE campana = ? AND numero = ?');
   const nombres = new Map(asesores(db, { incluirInactivos: true }).map((a) => [a.id, a.nombre]));
   const archivos = new Map(db.prepare('SELECT id, archivo FROM sta_cargas WHERE campana = ?').all(CAMPANA).map((c) => [c.id, c.archivo]));
@@ -997,9 +1012,9 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
       const parte = _parteCaso(r);
       res.porParte[parte]++;
       if (parte === 'asignadoPendiente') sumar(res.porAsesora, nombres.get(r.agenteId) || 'asesora ' + r.agenteId);
-      // Las citas que salen de las gráficas: la gestión de hoy y las anteriores que cuentan (el histórico), como resumen().
+      // Las citas que salen de las gráficas: la gestión actual y las anteriores que cuentan, como resumen().
       if (r.estado === 'gestionado') res.citas += r.citas || 0;
-      for (const p of prevQueCuenta(r.prev)) res.citas += p.citas || 0;
+      for (const p of prevQueCuenta(r)) res.citas += p.citas || 0;
       try { if (r.rell && JSON.parse(r.rell).estado === 'pendiente') res.rellamadasPendientes++; } catch (e) { /* rell ilegible: no cuenta */ }
       res.gestiones += nGest.get(CAMPANA, k).n;
       sumar(res.porCarga, r.cargaId == null ? '(sin carga)' : archivos.get(r.cargaId) || 'carga ' + r.cargaId);
@@ -1084,7 +1099,7 @@ function estadoSupervisor(db) {
   asegurarTablas(db);
   return {
     casos: _conReactivados(db, conResumenGestiones(db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(filaCaso), resumenGestiones(db))), // + STA18
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
+    agentes: _asesorasConGestion(db), cargas: cargas(db), config: config(db), ahora: ahora(), festivos: festivos(db),
     rev: revActual(db), epoca: EPOCA, // 09/12/2026: desde aquí pide la app la próxima vez (estadoSupervisorDesde)
   };
 }
@@ -1128,7 +1143,7 @@ function estadoSupervisorDesde(db, desde, epoca) {
     casos: _conReactivados(db, conResumenGestiones(filas.map(filaCaso), resumenGestionesDe(db, siguen))),
     borrados: lista.filter((n) => !siguen.has(n)),
     mover: filas.filter((r) => ops.get(r.numero).entro).map((r) => r.numero),
-    agentes: asesores(db, { incluirInactivos: true }), cargas: cargas(db), config: config(db), ahora: ahora(),
+    agentes: _asesorasConGestion(db), cargas: cargas(db), config: config(db), ahora: ahora(),
   };
 }
 // Asesor: SOLO sus casos (pendientes, gestionados y rellamadas), sin los de nadie más.
@@ -1139,13 +1154,13 @@ function estadoAsesor(db, agenteId) {
     config: config(db), ahora: ahora(), histMax: HIST_ASESOR, histCuenta: histCuentaDe(db, agenteId),
   };
 }
-// STA14 (25/11): las gestiones del histórico que cuentan («En proceso»/«Sin contacto» con codificación) son de su
-// asesora aunque el caso esté disponible o lo tenga otra. Para su «Gestionados» y «Mi efectividad» van SOLO el
-// número de autorización, la codificación, la fecha y las citas (nada más del caso ni la observación).
+// STA14 (25/11) y 22/12/2026: las gestiones anteriores que cuentan (la última de cada mes) son de quien las hizo, aunque el
+// caso esté disponible o lo tenga otra asesora. Para su «Gestionados» y «Mi efectividad» van SOLO el número de autorización,
+// la codificación, la fecha y las citas (nada más del caso ni la observación).
 function histCuentaDe(db, agenteId) {
   const out = [];
-  for (const r of db.prepare(`SELECT numero, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND prev LIKE '%"cuenta":true%' ORDER BY id`).all(CAMPANA)) {
-    for (const p of prevQueCuenta(r.prev)) if (p.agente != null && String(p.agente) === String(agenteId)) out.push({ numero: r.numero, tipi: p.tipi || '', fg: p.fg, citas: p.citas || 0 });
+  for (const r of db.prepare('SELECT numero, estado, fg, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND prev IS NOT NULL ORDER BY id').all(CAMPANA)) {
+    for (const p of prevQueCuenta(r)) if (p.agente != null && String(p.agente) === String(agenteId)) out.push({ numero: r.numero, tipi: p.tipi || '', fg: p.fg, citas: p.citas || 0 });
   }
   return out;
 }
@@ -1161,7 +1176,7 @@ function _casoCliente(r, i) {
   const d = JSON.parse(r.datos);
   const o = { _id: 'c' + (i + 1), _agente: r.agenteId, _estado: r.estado, _tipi: r.estado === 'gestionado' ? r.tipi : '', _fg: r.estado === 'gestionado' ? r.fg : '', _citas: r.estado === 'gestionado' ? r.citas || 0 : 0 };
   for (const k of CAMPOS_CLIENTE) o[k] = d[k] === undefined ? '' : d[k];
-  const gh = prevQueCuenta(r.prev).map((p) => ({ cuenta: true, agente: p.agente, tipi: p.tipi, fg: p.fg, citas: p.citas || 0 }));
+  const gh = prevQueCuenta(r).map((p) => ({ cuenta: true, agente: p.agente, tipi: p.tipi, fg: p.fg, citas: p.citas || 0 }));
   if (gh.length) o._prev = gh;
   return o;
 }
@@ -1169,7 +1184,7 @@ function estadoCliente(db) {
   asegurarTablas(db);
   const c = config(db);
   const casos = db.prepare('SELECT datos, agenteId, estado, tipi, fg, citas, prev FROM sta_casos WHERE campana = ? AND retiroId IS NULL ORDER BY id').all(CAMPANA).map(_casoCliente);
-  return { casos, agentes: asesores(db, { incluirInactivos: true }), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora(), festivos: festivos(db) };
+  return { casos, agentes: _asesorasConGestion(db), config: { tipis: c.tipis, efectivas: c.efectivas, columnas: CAMPOS_CLIENTE }, ahora: ahora(), festivos: festivos(db) };
 }
 
 // ── «Ver gestiones» del ORLANT nuevo (pedido de Edwin y Jairo, 22/12/2026) ──
@@ -1189,7 +1204,7 @@ function casosDeCodificacion(db, b, vista) {
   asegurarTablas(db);
   const p = leerPedidoGestiones(b, 'servicio');
   const filas = db.prepare(`SELECT numero, datos, agenteId, estado, tipi, fg, citas, prev
-                            FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND (estado = 'gestionado' OR prev LIKE '%"cuenta":true%') ORDER BY id`).all(CAMPANA);
+                            FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND (estado = 'gestionado' OR prev IS NOT NULL) ORDER BY id`).all(CAMPANA);
   const S = TABLERO.onStaPreparar({ casos: filas.map(_casoCliente) });
   const suman = TABLERO.onStaDelServicio(S, { ag: p.ag, ent: p.ent, serv: '', desde: p.desde, hasta: p.hasta }, p.cod, p.grupo);
   return VER_GESTIONES.listar(vista, suman, (casos) => {
@@ -1198,11 +1213,6 @@ function casosDeCodificacion(db, b, vista) {
   }, p);
 }
 
-// Gestiones del histórico que cuentan aunque el caso esté disponible (ajuste del usuario, 25/11).
-function prevQueCuenta(prev) {
-  if (!prev) return [];
-  try { return (JSON.parse(prev) || []).filter((p) => p && p.cuenta && p.fg); } catch { return []; }
-}
 // Cliente de ORLANT (gráficas del STA en su Dashboard): SOLO agregados, sin números de
 // autorización, observaciones ni nombres de asesor.
 // Lentitud 04/12 (parte 2): ¿la base tiene casos? Lo mismo que resumen(db).total > 0, sin leer la base: el
@@ -1235,8 +1245,8 @@ function resumen(db) {
       if (ef.has(r.tipi)) out.agendas++;
       out.citas += r.citas || 0;
     }
-    for (const p of prevQueCuenta(r.prev)) {
-      out.gestionesHistorico = (out.gestionesHistorico || 0) + 1;
+    for (const p of prevQueCuenta(r)) {
+      out.gestionesHistorico = (out.gestionesHistorico || 0) + 1; // las que no son la actual: de otros meses, de un caso regresado o del Excel histórico
       out.porTipi[p.tipi] = (out.porTipi[p.tipi] || 0) + 1;
       const x = out.porDia[p.fg.slice(0, 10)] || (out.porDia[p.fg.slice(0, 10)] = { gestiones: 0, citas: 0 });
       x.gestiones++; x.citas += p.citas || 0;

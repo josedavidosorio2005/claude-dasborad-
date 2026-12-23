@@ -124,9 +124,13 @@ test('las cifras son las de «Gráficas» del supervisor, con y sin filtros', as
   assert.deepEqual(v.dias.map((x) => x.dia), ['2026-11-30', '2026-12-10', '2026-12-11', '2026-12-12'], 'el día es el de Colombia');
 });
 
-test('al regresar un registro a disponibles, el cliente deja de contarlo, como el supervisor', async () => {
+// Regla de Edwin (22/12/2026): regresar un registro no quita su gestión, que sigue contando en su mes (antes dejaba de contar).
+test('al regresar un registro a disponibles, el cliente lo sigue contando en su mes, como el supervisor, y sale sin asignar', async () => {
+  const antes = (await ver('/ina')).resumen;
   await post(sup, '/ina/regresar', { ids: [casoDe(99000002)] });
-  assert.deepEqual((await ver('/ina')).resumen, { registros: 8, gestiones: 4, agendas: 3, pendientes: 2, sinAsignar: 2 });
+  const despues = (await ver('/ina')).resumen;
+  assert.deepEqual(despues, { registros: 8, gestiones: 5, agendas: 3, pendientes: 2, sinAsignar: 2 });
+  assert.deepEqual(despues, { ...antes, sinAsignar: antes.sinAsignar + 1 });
 });
 
 test('Ordenamiento 3P y Gestión correo van aparte, cada uno con lo suyo', async () => {
@@ -165,23 +169,26 @@ test('nada personal: ni en las respuestas del cliente ni en la forma de lo que l
 });
 
 test('los totales se responden de memoria, pero siguen a la base después de cada cambio', () => {
-  // La misma cuenta, hecha entera por la base de datos en una sola consulta.
+  // La misma cuenta, hecha entera por la base de datos en una sola consulta. Las gestiones y las agendas salen del historial: de cada
+  // registro, la última de cada mes.
+  const deSuMes = (que) => `COALESCE((SELECT ${que} FROM inaord_gestiones g WHERE g.casoId = c.id AND NOT EXISTS (SELECT 1 FROM inaord_gestiones d WHERE d.casoId = g.casoId
+    AND substr(d.fg, 1, 7) = substr(g.fg, 1, 7) AND (d.fg > g.fg OR (d.fg = g.fg AND d.id > g.id)))), 0)`;
   const V = (c) => "COALESCE(NULLIF(TRIM(json_extract(datos, '$." + c + "')), ''), '(vacío)')";
-  const directo = (mod) => db.prepare("SELECT " + V('NOMBRE_ENTIDAD') + " || '/' || " + V('ESPNOM') + " || '/' || " + V('CODIGO_SEDE') + " k, SUM(estado = 'gestionado') g, SUM(estado <> 'gestionado' AND agenteId IS NOT NULL) p, SUM(estado <> 'gestionado' AND agenteId IS NULL) s, SUM(CASE WHEN estado = 'gestionado' THEN citas ELSE 0 END) a FROM inaord_casos WHERE modulo = ? GROUP BY 1 ORDER BY 1").all(mod);
+  const directo = (mod) => db.prepare("SELECT " + V('NOMBRE_ENTIDAD') + " || '/' || " + V('ESPNOM') + " || '/' || " + V('CODIGO_SEDE') + " k, SUM(estado = 'gestionado') g, SUM(estado <> 'gestionado' AND agenteId IS NOT NULL) p, SUM(estado <> 'gestionado' AND agenteId IS NULL) s, SUM(" + deSuMes('SUM(g.citas)') + ") a, SUM(" + deSuMes('COUNT(*)') + ") n FROM inaord_casos c WHERE modulo = ? GROUP BY 1 ORDER BY 1").all(mod);
   // Con los totales: cada combinación de entidad y especialidad, y sus sedes.
   const deMemoria = (mod) => {
     const T0 = INA.totales(db, mod, {}), out = [];
     for (const entidad of T0.entidades) for (const especialidad of T0.especialidades) {
       const t = INA.totales(db, mod, { entidad, especialidad });
       for (const s of t.base.sede) out.push({ k: entidad + '/' + especialidad + '/' + s.nombre, g: s.partes[0], p: s.partes[1], s: s.partes[2] });
-      if (t.base.sede.length) out[out.length - 1].a = t.resumen.agendas; // las agendas no van por sede: se comparan por combinación
+      if (t.base.sede.length) Object.assign(out[out.length - 1], { a: t.resumen.agendas, n: t.resumen.gestiones }); // no van por sede: se comparan por combinación
     }
     return out;
   };
   const iguales = (que) => ['ina', 'ord'].forEach((mod) => {
     const d = directo(mod), m = deMemoria(mod), orden = (l) => l.map((x) => [x.k, x.g, x.p, x.s].join(' ')).sort();
     assert.deepEqual(orden(m), orden(d), que + ', ' + mod);
-    assert.equal(m.reduce((t, x) => t + (x.a || 0), 0), d.reduce((t, x) => t + x.a, 0), que + ', agendas de ' + mod);
+    for (const [k, nombre] of [['a', 'agendas'], ['n', 'gestiones']]) assert.equal(m.reduce((t, x) => t + (x[k] || 0), 0), d.reduce((t, x) => t + x[k], 0), que + ', ' + nombre + ' de ' + mod);
   });
   const id = (doc) => casoDe(doc, 'ord'), pendientes = () => INA.totales(db, 'ord', {}).resumen;
   iguales('al empezar');
@@ -194,7 +201,9 @@ test('los totales se responden de memoria, pero siguen a la base después de cad
   codificar(idA, 99000011, 'Agendado', 3, '2026-12-16T15:00:00Z', 'ord'); iguales('codificar');
   const antes = pendientes();
   INA.regresar(db, 'ord', { ids: [id(99000011)], por: 'prueba' }); iguales('regresar');
-  assert.deepEqual([pendientes().gestiones, pendientes().agendas], [antes.gestiones - 1, antes.agendas - 3]);
+  assert.deepEqual(pendientes(), { ...antes, sinAsignar: antes.sinAsignar + 1 }, 'su gestión sigue contando en el mes'); // regla de Edwin (22/12/2026)
+  INA.asignar(db, 'ord', { agenteId: idA, cantidad: 9 }); codificar(idA, 99000011, 'No contesta', 0, '2026-12-17T15:00:00Z', 'ord'); iguales('gestionarlo otra vez');
+  assert.deepEqual([pendientes().gestiones, pendientes().agendas], [antes.gestiones, antes.agendas - 3], 'en el mismo mes, la nueva reemplaza a la otra');
   INA.quitarAsesora(db, 'ord', idB, 'prueba'); iguales('quitar a una asesora');
   INA.borrarCarga(db, 'ord', c.cargaId, false, 'prueba'); iguales('eliminar la carga');
   assert.ok(!INA.totales(db, 'ord', {}).entidades.includes('EPS NUEVA'), 'lo eliminado deja de salir en los filtros');

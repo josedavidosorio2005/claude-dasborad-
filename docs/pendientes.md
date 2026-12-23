@@ -13,7 +13,6 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
-| 1 | **Conteo de gestiones** en STA, Inasistencia y 3P (#1293): una por caso y mes, la última. Listo, sin mergear | Usuario | Edwin aprobó la tabla el 23/12. Ese mismo día una carga devolvió casos retirados de septiembre y ese mes ya no da igual que en la tabla: falta que el usuario diga si se mergea así. Además, 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas: recomiendo dejarlo así |
 | 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Antes faltan dos ajustes: ocultar al cliente los nombres de las asesoras, y qué ve el rol Calidad (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
 | 3 | **Aurora, cifras:** los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico (entrada y salida) | Edwin | Contarlos solo como salida. Corrige una cifra que el cliente ya ve |
 | 4 | **Aurora, cifras:** nivel de servicio a 20 s de llamadas. ¿Promedio simple de los días o ponderado por llamadas? | Edwin | Ponderado: un día con pocas llamadas hoy pesa igual que uno lleno |
@@ -37,6 +36,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
+| 1 | **Conteo de gestiones** (hecho, v1.415.0): 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas | Usuario | Dejarlo así. Para contarlas harían falta esos tres Excel |
 | 19 | **Ticket #7:** que un supervisor corrija un monitoreo que ya guardó | Edwin | Sí, solo los que calificó, dejando en el Historial la nota de antes y la de después |
 | 20 | **Ticket #6:** 10 minutos de baño al día | Edwin | Ponerlo como informativo en la Malla. Medirlo necesita otro reporte de Wolkvox |
 | 21 | **Ticket #9:** coaching mensual por asesor | Edwin | Diseñarlo primero; es un módulo nuevo. Los borradores de respuesta de los cuatro están en la sección 5 |

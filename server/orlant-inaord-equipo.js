@@ -10,11 +10,12 @@ const SIN_DATO = '(vacío)', TOP = 10;
 const unDecimal = (n) => Math.round(n * 10) / 10;
 
 // Los datos de la base no cambian después de la carga: se leen una vez por registro. Lo de la gestión, solo si algo cambió.
+// `registros`: uno por registro, con su bandeja; `gestiones`: una por caso y mes, la última (orlant-gestiones-mes.js), con quien la hizo.
 const _leido = new WeakMap(); // por base de datos: módulo → { rev, hasta, fijo: id → […], filas }
 function _filas(db, mod) {
   if (!_leido.has(db)) _leido.set(db, new Map());
   const de = _leido.get(db), rev = INA.revActual(db);
-  if (!de.has(mod)) de.set(mod, { rev: -1, hasta: 0, fijo: new Map(), filas: [] });
+  if (!de.has(mod)) de.set(mod, { rev: -1, hasta: 0, fijo: new Map(), filas: null });
   const L = de.get(mod);
   if (L.rev === rev) return L.filas;
   const campo = (c) => `COALESCE(NULLIF(TRIM(json_extract(datos, '$.${c}')), ''), '${SIN_DATO}')`;
@@ -22,12 +23,14 @@ function _filas(db, mod) {
     substr(COALESCE(json_extract(datos, '$.FECHA_CITA'), ''), 1, 10), substr(COALESCE(json_extract(datos, '$.FECHA_SOL'), ''), 1, 7)
     FROM inaord_casos WHERE modulo = ? AND id > ? ORDER BY id`).raw().all(mod, L.hasta);
   for (const [id, ...resto] of nuevos) { L.fijo.set(id, resto); L.hasta = id; }
-  const vivos = new Map();
-  L.filas = db.prepare("SELECT id, estado = 'gestionado', agenteId, substr(fg, 1, 10), citas FROM inaord_casos WHERE modulo = ?").raw().all(mod).map(([id, hecho, agente, dia, citas]) => {
-    const x = L.fijo.get(id), [documento, entidad, especialidad, examen, medico, dx, cita, solicitud] = x;
-    vivos.set(id, x);
-    return { documento, entidad, especialidad, examen, medico, dx, cita, solicitud, agente: agente == null ? '' : String(agente), parte: hecho ? 0 : agente == null ? 2 : 1, dia: hecho ? dia : '', agendas: hecho ? citas || 0 : 0 };
+  const vivos = new Map(), gestiones = [];
+  const registros = db.prepare('SELECT id, estado, agenteId, tipi, fg, citas, prev FROM inaord_casos WHERE modulo = ?').all(mod).map((r) => {
+    const x = L.fijo.get(r.id), [documento, entidad, especialidad, examen, medico, dx, cita, solicitud] = x;
+    vivos.set(r.id, x);
+    for (const g of INA.gestionesDe(r)) gestiones.push({ entidad, especialidad, examen, agente: g.agente, dia: g.dia, agendas: g.agendas });
+    return { documento, entidad, especialidad, examen, medico, dx, cita, solicitud, parte: r.estado === 'gestionado' ? 0 : r.agenteId == null ? 2 : 1 };
   });
+  L.filas = { registros, gestiones };
   L.fijo = vivos; L.rev = rev;
   return L.filas;
 }
@@ -49,11 +52,12 @@ function _diasDelPeriodo(dias, f, hoy, festivos) {
 function detalle(db, mod, q, T) {
   const txt = (v) => String(v == null ? '' : v).trim().slice(0, 300), f = { entidad: txt(q.entidad), especialidad: txt(q.especialidad), desde: q.desde || '', hasta: q.hasta || '' };
   const agentes = INA.asesoras(db, mod), ag = txt(q.asesor);
-  const base = _filas(db, mod).filter((x) => (!f.entidad || x.entidad === f.entidad) && (!f.especialidad || x.especialidad === f.especialidad));
-  const gs = base.filter((x) => x.parte === 0 && (!ag || x.agente === ag) && (!f.desde || x.dia >= f.desde) && (!f.hasta || x.dia <= f.hasta));
+  const { registros, gestiones } = _filas(db, mod), elegido = (x) => (!f.entidad || x.entidad === f.entidad) && (!f.especialidad || x.especialidad === f.especialidad);
+  const base = registros.filter(elegido);
+  const gs = gestiones.filter((x) => elegido(x) && (!ag || x.agente === ag) && (!f.desde || x.dia >= f.desde) && (!f.hasta || x.dia <= f.hasta));
   const juntar = (l, clave) => {
     const m = new Map();
-    for (const x of l) { const k = x[clave]; if (!m.has(k)) m.set(k, { gestiones: 0, agendas: 0, partes: [0, 0, 0] }); const o = m.get(k); o.gestiones++; o.agendas += x.agendas; o.partes[x.parte]++; }
+    for (const x of l) { const k = x[clave]; if (!m.has(k)) m.set(k, { gestiones: 0, agendas: 0, partes: [0, 0, 0] }); const o = m.get(k); o.gestiones++; o.agendas += x.agendas || 0; if (x.parte !== undefined) o.partes[x.parte]++; }
     return m;
   };
   const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
