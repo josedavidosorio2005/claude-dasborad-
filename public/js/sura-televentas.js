@@ -190,7 +190,7 @@ function _stvCalidadMontar(root, cliente) {
   if (!tabs || !wrap || root.querySelector('.tab[data-p="pcal"]')) return;
   var btn = document.createElement('button');
   btn.className = 'tab'; btn.type = 'button'; btn.dataset.p = 'pcal'; btn.hidden = true;
-  btn.innerHTML = '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg>Calidad';
+  btn.innerHTML = '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-circle-check"></use></svg>Calidad';
   tabs.appendChild(btn);
   var sec = document.createElement('section');
   sec.id = 'pcal'; sec.hidden = true;

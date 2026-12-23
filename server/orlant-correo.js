@@ -22,6 +22,7 @@
 const crypto = require('crypto');
 const { CAMPANA, ahora } = require('./orlant-sta');
 const { CAMPOS_INICIALES } = require('./orlant-correo-listas');
+const { taparNumeros } = require('./datos-paciente');
 
 // Las tablas (server/db.js las deja fuera de la versión de los datos: ninguna respuesta en caché las lee).
 const TABLAS = Object.freeze(['correo_config', 'correo_campos', 'correo_asesores', 'correo_registros', 'correo_cambios']);
@@ -433,12 +434,13 @@ function diasDelPeriodo(conRegistros, meses, hoy, fest) {
 }
 // Cuántos correos y registros hay por día, semana (el lunes) y mes. NUNCA lleva asesoras (ni nombre ni id), observación
 // ni los valores de los campos: solo números y fechas. meses: lista de AAAA-MM, o null para todos. `d`: para las pruebas.
-function totales(db, { meses = null, d } = {}) {
+// asesor (23/12/2026): solo lo manda la ruta de quien gestiona.
+function totales(db, { meses = null, asesor = null, d } = {}) {
   asegurarTablas(db);
   const hoy = ahora(d).slice(0, 10), indice = mesesConRegistros(db);
   const elegidos = meses && leerMeses(meses.join(','));
   const filas = db.prepare(`SELECT substr(fecha, 1, 10) dia, SUM(cantidad) correos, COUNT(*) registros FROM correo_registros
-                            WHERE campana = ? AND borradoAt IS NULL GROUP BY dia ORDER BY dia`).all(CAMPANA)
+                            WHERE campana = ? AND borradoAt IS NULL${asesor ? ' AND asesorId = ?' : ''} GROUP BY dia ORDER BY dia`).all(...[CAMPANA].concat(asesor ? [Number(asesor)] : []))
     .filter((f) => !elegidos || elegidos.includes(f.dia.slice(0, 7)));
   const sumar = (campo) => filas.reduce((t, f) => t + f[campo], 0);
   const correos = sumar('correos'), registros = sumar('registros');
@@ -453,20 +455,60 @@ function totales(db, { meses = null, d } = {}) {
   const mejor = filas.reduce((a, f) => (!a || f.correos > a.correos ? f : a), null);
   const promedio = (l) => (l.length ? unDecimal(correos / l.length) : 0);
   return {
-    correos, registros, dias: dias.length, asesores: contarAsesores(db, elegidos),
+    correos, registros, dias: dias.length, asesores: contarAsesores(db, elegidos, asesor),
     promedioDia: promedio(porDia), promedioSemana: promedio(porSemana), promedioMes: promedio(porMes),
     mejorDia: mejor ? { dia: mejor.dia, correos: mejor.correos } : null,
     meses: indice, porDia, porSemana, porMes,
   };
 }
 // Cuántas asesoras registraron en el periodo (solo el número).
-function contarAsesores(db, meses) {
+function contarAsesores(db, meses, asesor) {
   if (meses && !meses.length) return 0;
   return db.prepare(`SELECT COUNT(DISTINCT asesorId) n FROM correo_registros WHERE campana = ? AND borradoAt IS NULL
-                     ${meses ? `AND substr(fecha, 1, 7) IN (${meses.map(() => '?').join(',')})` : ''}`).get(CAMPANA, ...(meses || [])).n;
+                     ${meses ? `AND substr(fecha, 1, 7) IN (${meses.map(() => '?').join(',')})` : ''}${asesor ? ' AND asesorId = ?' : ''}`).get(CAMPANA, ...(meses || []), ...(asesor ? [Number(asesor)] : [])).n;
+}
+
+// ── Lo que el ORLANT nuevo muestra SOLO a quien gestiona (23/12/2026, pedido del usuario): lo mismo que ya ve en «Gestiones» y
+// «Registros» del módulo. Quién lo pide lo revisa routes/orlant-totales.js. ──
+const POR_PAGINA = 20;
+function _donde(meses, asesor) {
+  const m = meses && leerMeses(meses.join(','));
+  return { sql: `campana = ? AND borradoAt IS NULL${m ? (m.length ? ` AND substr(fecha, 1, 7) IN (${m.map(() => '?').join(',')})` : ' AND 0') : ''}${asesor ? ' AND asesorId = ?' : ''}`,
+    con: [CAMPANA].concat(m || [], asesor ? [Number(asesor)] : []) };
+}
+// Correos por asesor (y por día, para su línea) y por cada campo del formulario, de mayor a menor.
+function equipo(db, { meses = null, asesor = null } = {}) {
+  const w = _donde(meses, asesor), lista = asesores(db).asesores, nombres = new Map(lista.map((a) => [a.id, a.nombre]));
+  const mayor = (a, b) => b.correos - a.correos || a.nombre.localeCompare(b.nombre, 'es');
+  const por = new Map();
+  for (const f of db.prepare(`SELECT asesorId id, substr(fecha, 1, 10) dia, SUM(cantidad) correos, COUNT(*) registros FROM correo_registros WHERE ${w.sql} GROUP BY id, dia ORDER BY dia`).all(...w.con)) {
+    if (!por.has(f.id)) por.set(f.id, { nombre: nombres.get(f.id) || '—', correos: 0, registros: 0, dias: [] });
+    const x = por.get(f.id); x.correos += f.correos; x.registros += f.registros; x.dias.push({ dia: f.dia, correos: f.correos });
+  }
+  const campos = config(db).campos.map((c) => ({ id: c.id, nombre: c.nombre, m: new Map() }));
+  for (const f of db.prepare(`SELECT valores, SUM(cantidad) correos FROM correo_registros WHERE ${w.sql} GROUP BY valores`).all(...w.con)) {
+    const v = JSON.parse(f.valores);
+    for (const c of campos) { const k = v[c.id] || '(sin dato)'; c.m.set(k, (c.m.get(k) || 0) + f.correos); }
+  }
+  return {
+    asesores: lista.map((a) => ({ id: String(a.id), nombre: a.nombre, activo: a.activo })), porAsesor: [...por.values()].sort(mayor),
+    porCampo: campos.map((c) => ({ nombre: c.nombre, filas: [...c.m].map(([nombre, correos]) => ({ nombre, correos })).sort(mayor) })),
+  };
+}
+// Las gestiones registradas, de la más nueva a la más vieja. La observación es texto libre: los documentos y teléfonos salen tapados,
+// como en «Ver gestiones» de la STA.
+function gestiones(db, { meses = null, asesor = null, pagina = 1 } = {}) {
+  if (!Number.isInteger(pagina) || pagina < 1) throw new CorreoError(400, 'Página inválida');
+  const campos = config(db).campos, w = _donde(meses, asesor), nombres = new Map(asesores(db).asesores.map((a) => [a.id, a.nombre]));
+  const total = db.prepare(`SELECT COUNT(*) n FROM correo_registros WHERE ${w.sql}`).get(...w.con).n, paginas = Math.max(1, Math.ceil(total / POR_PAGINA)), p = Math.min(pagina, paginas);
+  const lista = db.prepare(`SELECT fecha, asesorId, cantidad, valores, obs FROM correo_registros WHERE ${w.sql} ORDER BY fecha DESC, id DESC LIMIT ? OFFSET ?`).all(...w.con, POR_PAGINA, (p - 1) * POR_PAGINA).map((r) => {
+    const v = JSON.parse(r.valores);
+    return { fecha: r.fecha.slice(0, 16), asesor: nombres.get(r.asesorId) || '—', cantidad: r.cantidad, valores: campos.map((c) => v[c.id] || ''), observacion: taparNumeros(r.obs || '') };
+  });
+  return { total, pagina: p, paginas, campos: campos.map((c) => c.nombre), lista };
 }
 
 module.exports = {
   CAMPANA, TABLAS, CorreoError, asegurarTablas, MAX_CANTIDAD, MAX_OBS, MAX_CAMPOS,
-  config, cambiarConfig, estaActiva, activar, asesores, registrar, borrar, estado, hayRegistros, totales,
+  config, cambiarConfig, estaActiva, activar, asesores, registrar, borrar, estado, hayRegistros, totales, equipo, gestiones,
 };

@@ -28442,6 +28442,24 @@ Parte 2 del piloto (v1.405.0, #1299, `docs/plan-aurora-nuevo.md`). Solo la ve el
 - **Lo que falta para completar Aurora** quedó en la sección 5 del plan. No se empieza sin el OK del usuario.
 - **Los otros tableros:** el HTML de ORLANT, Infondo, Bivett y la Aurora de siempre es igual con y sin el cambio. Revisado a 375, 768 y 1440, en claro y oscuro, con datos inventados.
 
+
+## Miércoles 23/12/2026 (parte 3): ORLANT nuevo, los módulos en el menú
+
+Pedido del usuario (v1.406.0). STA, Inasistencia, Ordenamiento 3P y Gestión correo en el menú lateral, con el diseño del tablero.
+
+- **Cómo estaba:** Inasistencia y 3P eran subpestañas de la STA, solo con datos, y con los mismos totales para todos. Gestión correo tenía su sección, sin detalle por asesor.
+- **Menú:** cada módulo es una entrada. Sale si el servidor dice que esa persona lo puede ver, tenga o no datos; sin base, «Aún no hay base cargada». Mientras no responde, «Cargando…».
+- **Detalle de quien gestiona** (administrador completo y supervisor de ORLANT), con las cuentas de «Gráficas» del módulo: `server/orlant-inaord-equipo.js` y `equipo`/`gestiones` en
+  `server/orlant-correo.js`. Va aparte de los totales, que siguen sin leer documento, examen, médico ni asesor. El cliente y Gerencia reciben 403 si lo piden.
+- **Decisión:** Gerencia sigue solo con totales en Inasistencia, 3P y correo, como hoy. En la STA conserva «Ver gestiones». Las observaciones de correo salen con documentos y teléfonos tapados.
+- **El ícono:** existía desde el 22/12, pero `img/` se guarda 7 días en el navegador. Ahora va con versión y `img/iconos/` con `no-cache` (304 si no cambió). No faltaba ningún otro.
+- **Comparación** (`orlant-modulos-23dic.test.js`, 12): corre las pantallas de los módulos y las del tablero sobre las mismas rutas, con fechas, asesor, entidad y especialidad o servicio
+  (60 combinaciones en Inasistencia, 60 en 3P, 60 en la STA y 9 en correo): ninguna diferencia. No usa la regla nueva del conteo (#1293).
+- **Reglas de pruebas que cambiaron:** las secciones del menú (4 archivos), la barra de subpestañas del ORLANT nuevo (ahora entradas; la del tablero de siempre se sigue probando) y la
+  dirección del archivo de íconos.
+- **Velocidad** (local, mismos datos, `main` contra la rama, 11 aperturas alternadas): administrador, 46 a 45 ms; cliente, 33 a 30 ms; las mismas 5 peticiones. El detalle se pide al entrar.
+- **En pantalla:** 375, 768 y 1440, por rol, con datos y sin base, en claro y oscuro. Se corrigió de paso el hueco blanco bajo el menú del celular cuando hay poco contenido.
+
 ## Martes 22/12/2026 (parte 11): una gestión por caso y mes en la STA, Inasistencia y Ordenamiento 3P
 
 Regla definitiva de Edwin, transmitida por el usuario (v1.406.0; se numeró 1.402.0 al abrir el PR); reemplaza la pregunta que estaba en pendientes. **El PR queda abierto: Edwin debe aprobar la tabla de antes y
@@ -28465,3 +28483,5 @@ después.**
   por la base de datos). `orlant-sta-detalle-22dic` tiene además el reloj fijo: su sección abre en el mes en curso.
 - **23/12:** se trajo `main` con las versiones 1.403.0 a 1.404.0 y se le subió la versión. Sigue esperando el OK de Edwin.
 - **23/12, después de la parte 2 de Aurora (1.405.0):** se trajo `main` otra vez y pasó a la 1.406.0.
+- **23/12, después de los módulos en el menú de ORLANT nuevo (1.406.0):** se trajo `main` y pasó a la 1.407.0. El detalle del equipo del tablero (`orlant-inaord-equipo.js`) también
+  cuenta una gestión por caso y mes, con la asesora que la hizo, para que siga igual al módulo.

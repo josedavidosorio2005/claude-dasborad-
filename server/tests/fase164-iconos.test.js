@@ -17,7 +17,7 @@ const sprite = leer('img/iconos/lucide.svg');
 test('calEstadoHtml: el emoji pasa a icono Lucide decorativo y la palabra queda como texto', () => {
   assert.equal(typeof L.calEstadoHtml, 'function');
   const h = L.calEstadoHtml('🔴 CRITICO');
-  assert.match(h, /^<span class="estado-con-icono estado-critico"><svg class="icono" aria-hidden="true" focusable="false"><use href="img\/iconos\/lucide\.svg#i-punto"><\/use><\/svg>CRITICO<\/span>$/);
+  assert.match(h, /^<span class="estado-con-icono estado-critico"><svg class="icono" aria-hidden="true" focusable="false"><use href="img\/iconos\/lucide\.svg\?v=2#i-punto"><\/use><\/svg>CRITICO<\/span>$/);
   assert.doesNotMatch(h, /🔴/);
   const casos = { '🟡 NO CRITICO': ['punto', 'medio'], '🟢 SOBRESALIENTE': ['punto', 'ok'], '✅ SIN FALLOS CRITICOS': ['circle-check', 'ok'],
     '⚠️ ALERTA': ['triangle-alert', 'medio'], '🚨 CRITICO FRECUENTE': ['octagon-alert', 'critico'], '❌ No': ['circle-x', 'critico'] };
@@ -72,9 +72,9 @@ test('pantallas sin emoji: Calidad, Metas, Mis resultados e inicio de modulos', 
   }
   const mods = leer('js/constants.js').match(/var DASH_MODULES = \[[\s\S]*?\];/)[0];
   assert.doesNotMatch(mods, /&#1\d{4,5};|&#10003;/, 'los modulos del inicio ya no usan emoji');
-  assert.match(mods, /lucide\.svg#i-circle-check/);
+  assert.match(mods, /lucide\.svg\?v=2#i-circle-check/);
   // Fase 357 (B): las tarjetas de entrada (Administración, Mi portal, Cargar Datos) salen de
   // dashTarjetasEntrada con su icono de Lucide; el SVG se pinta igual en dashboards-core.js.
-  assert.match(leer('js/dashboards-core.js'), /dash-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img\/iconos\/lucide\.svg#'\+t\.icon\+'">/);
+  assert.match(leer('js/dashboards-core.js'), /dash-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img\/iconos\/lucide\.svg\?v=2#'\+t\.icon\+'">/);
   assert.match(leer('js/dashboards-logic.js'), /key: 'cargar', label: 'Cargar Datos'[^}]*icon: 'i-upload'/);
 });

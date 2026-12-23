@@ -528,6 +528,9 @@ function avisoRellamada(db, mod, userId, id, accion, d) {
 // ── Lecturas ──
 // Las gestiones anteriores de un registro, con las que cuentan marcadas: la última de cada mes (orlant-gestiones-mes.js).
 const prevDe = (r) => GM.marcar(json(r.prev), r.estado === 'gestionado' ? r.fg : '');
+// Las que cuentan de un registro: la actual y la última de cada mes anterior, cada una con quien la hizo.
+const gestionesDe = (r) => (r.estado === 'gestionado' ? [{ ...r, ag: r.agenteId }] : []).concat(prevDe(r).filter((p) => p.cuenta))
+  .map((g) => ({ agente: g.ag == null ? '' : String(g.ag), tipi: g.tipi, dia: g.fg.slice(0, 10), agendas: g.citas || 0 }));
 function filaCaso(r, campos) {
   const d = JSON.parse(r.datos), o = {};
   for (const c of campos) if (d[c] !== undefined && d[c] !== '') o[c] = d[c];
@@ -638,19 +641,20 @@ function _filas(db, mod) {
   const vivos = new Map(); // lo de una carga eliminada tampoco se queda en memoria
   const gestiones = [];
   const registros = db.prepare('SELECT id, estado, agenteId, tipi, fg, citas, prev FROM inaord_casos WHERE modulo = ?').all(mod).map((r) => {
-    const tres = L.tres.get(r.id), [entidad, especialidad, sede] = tres, hecho = r.estado === 'gestionado';
+    const tres = L.tres.get(r.id), [entidad, especialidad, sede] = tres, hecho = r.estado === 'gestionado', agente = r.agenteId == null ? '' : String(r.agenteId);
     vivos.set(r.id, tres);
-    for (const g of (hecho ? [r] : []).concat(prevDe(r).filter((p) => p.cuenta))) gestiones.push({ entidad, especialidad, tipi: g.tipi, dia: g.fg.slice(0, 10), agendas: g.citas || 0 });
-    return { entidad, especialidad, sede, parte: hecho ? 0 : r.agenteId != null ? 1 : 2 };
+    for (const g of gestionesDe(r)) gestiones.push({ entidad, especialidad, agente: g.agente, tipi: g.tipi, dia: g.dia, agendas: g.agendas });
+    return { entidad, especialidad, sede, agente, parte: hecho ? 0 : agente ? 1 : 2 };
   });
   L.filas = { registros, gestiones };
   L.tres = vivos; L.rev = rev;
   return L.filas;
 }
+// asesor (23/12/2026): solo lo manda la ruta de quien gestiona; va en las gestiones y en los pendientes, como en «Gráficas».
 function totales(db, mod, filtros, d) {
   const m = modulo(mod), f = filtros || {};
   asegurarTablas(db);
-  const entidad = corto(f.entidad, MAX_TEXTO), especialidad = corto(f.especialidad, MAX_TEXTO), desde = _dia(f.desde), hasta = _dia(f.hasta);
+  const entidad = corto(f.entidad, MAX_TEXTO), especialidad = corto(f.especialidad, MAX_TEXTO), desde = _dia(f.desde), hasta = _dia(f.hasta), asesor = corto(f.asesor, 15);
   const { registros, gestiones: todas } = _filas(db, mod);
   // Las filas de `l` juntas por `clave`, en un Map: cada grupo lo arma `nuevo` y lo llena `sumarle`.
   const juntar = (l, clave, nuevo, sumarle) => {
@@ -660,8 +664,9 @@ function totales(db, mod, filtros, d) {
   };
   const deMayorAMenor = (cuanto) => (a, b) => cuanto(b) - cuanto(a) || a.nombre.localeCompare(b.nombre, 'es');
   const elegido = (x) => (!entidad || x.entidad === entidad) && (!especialidad || x.especialidad === especialidad);
+  const suyo = (x) => !asesor || x.agente === asesor;
   const base = registros.filter(elegido);
-  const gestiones = todas.filter((x) => elegido(x) && (!desde || x.dia >= desde) && (!hasta || x.dia <= hasta));
+  const gestiones = todas.filter((x) => elegido(x) && suyo(x) && (!desde || x.dia >= desde) && (!hasta || x.dia <= hasta));
   const gestionesPor = (clave) => juntar(gestiones, clave, (nombre) => ({ nombre, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones++; o.agendas += x.agendas; })
     .sort(deMayorAMenor((o) => o.gestiones));
   const basePor = (clave) => juntar(base, clave, (nombre) => ({ nombre, partes: [0, 0, 0] }), (o, x) => { o.partes[x.parte]++; })
@@ -676,7 +681,7 @@ function totales(db, mod, filtros, d) {
     meses: juntar(todas.map((x) => ({ mes: GM.mesDe(x.dia) })), 'mes', (mes) => ({ mes, gestiones: 0 }), (o) => { o.gestiones++; }).sort((a, b) => (a.mes < b.mes ? 1 : -1)),
     resumen: {
       registros: base.length, gestiones: gestiones.length, agendas: gestiones.reduce((t, x) => t + x.agendas, 0),
-      pendientes: base.filter((x) => x.parte === 1).length, sinAsignar: base.filter((x) => x.parte === 2).length,
+      pendientes: base.filter((x) => x.parte === 1 && suyo(x)).length, sinAsignar: base.filter((x) => x.parte === 2).length,
     },
     dias,
     codificacion: juntar(gestiones, 'tipi', (nombre) => ({ nombre, gestiones: 0, agendas: 0, filas: [] }), (o, x) => { o.gestiones++; o.agendas += x.agendas; o.filas.push(x); })
@@ -690,5 +695,5 @@ function totales(db, mod, filtros, d) {
 module.exports = {
   CAMPANA, MODULOS, TABLAS, EPOCA, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
   config, cambiarTipi, esAsesora, asesoras, candidatas, habilitarAsesora, quitarAsesora,
-  cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales,
+  cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales, gestionesDe,
 };

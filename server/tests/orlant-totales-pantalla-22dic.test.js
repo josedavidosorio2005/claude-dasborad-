@@ -79,29 +79,31 @@ test('cada subpestaña sale cuando su módulo tiene datos, y el nombre dice las 
   assert.deepEqual(ver(null, null), ['', 'STA'], 'mientras no responde');
 });
 
-test('ORLANT nuevo: sin datos nuevos la sección STA es la misma; con datos, la barra de subpestañas y «Gestión correo» aparte', () => {
+// 23/12 (pedido del usuario): en el ORLANT nuevo ya no hay barra de subpestañas. Cada módulo es una entrada del menú, la ve quien tiene
+// permiso y, sin datos, lo dice. El tablero de siempre sigue con sus subpestañas (prueba siguiente).
+test('ORLANT nuevo: cada módulo en su entrada del menú, por permiso y no por datos; el botón al módulo, solo para quien gestiona', () => {
   const { w } = abrir(() => new Promise(() => {}));
   const menu = () => vm.runInContext('_onVisibles().map(_onMenuItemHtml).join("")', w);
   const nombres = () => [...menu().matchAll(/data-on-seccion="(\w+)"[^>]*>.*?<span>([^<]*)<\/span><\/button>/g)].map((m) => m[1] + ':' + m[2]).slice(5);
-  const poner = (sta, tot) => vm.runInContext('_on.sta.hay = ' + sta + '; _on.tot.hay = ' + JSON.stringify(tot) + '; _on.tot.sub = "sta";', w);
-  poner(true, { ina: false, ord: false, correo: false });
-  assert.deepEqual(nombres(), ['sta:STA']);
-  assert.equal(w.onTotStaHtml(), w.onStaHtml(), 'lo mismo de antes, sin barra');
+  const poner = (sta, tot) => vm.runInContext('_on.sta.hay = ' + JSON.stringify(sta) + '; _on.tot.hay = ' + JSON.stringify(tot) + ';', w);
+  const html = (k) => w.onModuloHtml(k), VACIA = 'Aún no hay base cargada', CUATRO = ['sta:STA', 'ina:Inasistencia', 'ord:Ordenamiento 3P', 'correo:Gestión correo'];
   poner(true, { ina: true, ord: true, correo: true });
-  assert.deepEqual(nombres(), ['sta:STA, Inasistencia y Ordenamiento 3P', 'correo:Gestión correo']);
-  assert.match(menu(), /<li class="on-nav-larga"><button type="button" class="on-nav-btn" data-on-seccion="sta"/, 'el nombre largo tiene su sitio en el menú');
-  const h = w.onTotStaHtml();
-  assert.match(h, /<div class="on-chbar on-tot-barra" role="group" aria-label="STA, Inasistencia y Ordenamiento 3P"><button type="button" class="on" data-on-totsub="sta" aria-pressed="true">STA<\/button><button type="button" class="" data-on-totsub="ina" aria-pressed="false">Inasistencia<\/button>/);
-  assert.ok(h.endsWith(w.onStaHtml()), 'y debajo, la STA de siempre');
-  vm.runInContext('_on.tot.sub = "ord"', w);
-  assert.match(w.onTotStaHtml(), /data-on-totsub="ord" aria-pressed="true">Ordenamiento 3P<\/button><\/div><div id="on-tot"><\/div>$/);
-  poner(false, { ina: true, ord: false, correo: false });
-  assert.deepEqual(nombres(), ['sta:Inasistencia']);
-  assert.equal(w.onTotStaHtml(), '<div id="on-tot"></div>', 'una sola: sin barra, directo a sus totales');
-  poner(false, { ina: false, ord: false, correo: false });
-  assert.deepEqual(nombres(), []);
+  assert.deepEqual(nombres(), CUATRO);
+  assert.equal(html('sta'), w.onStaHtml(), 'la STA de siempre');
+  for (const k of ['ina', 'ord', 'correo']) assert.equal(html(k), '<div id="on-tot"></div>', 'el cliente: sus totales, sin botón');
+  poner('vacia', { ina: false, ord: false, correo: false, gestor: true });
+  assert.deepEqual(nombres(), CUATRO, 'sin datos también salen');
+  for (const [k, n] of [['sta', 'STA'], ['ina', 'Inasistencia'], ['ord', 'Ordenamiento 3P'], ['correo', 'Gestión correo']]) {
+    assert.ok(html(k).includes('<h3>' + VACIA + '</h3>') && !html(k).includes('on-tot"'), k);
+    assert.ok(html(k).includes('data-on-modulo="' + k + '">Ir a ' + n + '</button>'), 'el botón de quien gestiona');
+  }
+  poner(null, null);
+  assert.deepEqual(nombres(), [], 'mientras no responde');
+  for (const k of ['sta', 'ina', 'ord', 'correo']) assert.ok(/Cargando/.test(html(k)) && !html(k).includes(VACIA), 'ni dice que no hay base');
+  poner(false, {});
+  assert.deepEqual(nombres(), [], 'sin permiso (403)');
   // Los tableros básicos (Infondo, Clínica Bivett) no las piden ni las muestran.
-  assert.equal(vm.runInContext('Object.keys(ON_CAMPANAS).filter(function (c) { return ON_CAMPANAS[c].secciones.indexOf("correo") !== -1; }).join()', w), 'ORLANT');
+  assert.equal(vm.runInContext('Object.keys(ON_CAMPANAS).filter(function (c) { return ["ina", "ord", "correo"].some(function (k) { return ON_CAMPANAS[c].secciones.indexOf(k) !== -1; }); }).join()', w), 'ORLANT');
 });
 
 test('ORLANT de siempre: la pestaña toma el nombre nuevo con su ícono de siempre, y sale aunque la STA esté vacía', async () => {
@@ -302,5 +304,5 @@ test('la página carga orlant-totales.js después de las piezas de la STA y ante
   const js = leer('js', 'orlant-totales.js');
   assert.doesNotMatch(js, /#[0-9a-fA-F]{6}\b/, 'solo colores de la paleta');
   assert.doesNotMatch(js, /\son(?:click|change|input|keydown)=/, 'S8: nada en línea');
-  assert.deepEqual([...js.matchAll(/apiRequest\('([A-Z]+)'/g)].map((m) => m[1]), ['GET'], 'solo lectura');
+  assert.deepEqual([...js.matchAll(/apiRequest\('([A-Z]+)'/g)].map((m) => m[1]), ['GET', 'GET'], 'solo lectura');
 });

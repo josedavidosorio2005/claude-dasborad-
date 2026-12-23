@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.406.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.407.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
   3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
@@ -19,11 +19,15 @@ narrativo de cada fase, fase por fase, vive en
   mismo HTML (`scripts/orlant/generar-correo.js`): la asesora activada registra correos y ve los suyos; el supervisor arma los campos y ve todo.
   **Vista del cliente (v1.399.0), solo totales:** `/api/orlant/totales` (`server/routes/orlant-totales.js`) y `public/js/orlant-totales.js`. Inasistencia y 3P son
   subpestañas de la STA en los dos tableros; Gestión correo, una sección del ORLANT nuevo. Cada una sale cuando su módulo tiene datos.
+- **ORLANT nuevo, los módulos en el menú (v1.406.0, 23/12; pedido del usuario):** `sta`, `ina`, `ord` y `correo` son secciones propias (`ON_MODULOS`, `onModuloHtml`), sin la barra de
+  subpestañas, que queda solo en el tablero de siempre. Salen por permiso, no por datos: sin base dicen «Aún no hay base cargada». Quien gestiona (`gestor` en `/orlant/totales/hay`) tiene
+  «Ir a …» y el detalle por asesor (`?equipo=1`, `?asesor=`, `/orlant/totales/correo/gestiones`; `server/orlant-inaord-equipo.js`); al cliente y a Gerencia, 403. Íconos: `lucide.svg?v=2`,
+  y `img/iconos/` se revalida siempre.
 - **STA, Inasistencia y Ordenamiento 3P, días hábiles y detalle (v1.401.0, 22/12; pedido de Edwin y Jairo):** las gráficas por día van de lunes a viernes sin festivos
   (`public/js/orlant-dias-habiles.js`, con los festivos de la Malla), también en Gestión STA y en la pestaña de siempre, que usan la misma pieza; el eje de la efectividad
   llega a 100 %. En el ORLANT nuevo, cada servicio de una codificación tiene «Ver gestiones» (`POST /api/orlant/sta/casos-codificacion`: administrador, Gerencia y supervisor
   de ORLANT; nunca datos del paciente, `taparNumeros` en `server/datos-paciente.js`) y «Descripción CUPS». Pruebas: `orlant-dias-habiles-22dic` y `orlant-sta-detalle-22dic`.
-- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.406.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
+- **STA, Inasistencia y 3P, qué gestiones cuentan (v1.407.0, 23/12; regla definitiva de Edwin):** por caso y mes calendario, UNA: la última de ese mes, igual en el
   mes en curso y en los cerrados. Un caso regresado sigue contando con ella (en las bandejas sale disponible) hasta que otra del mismo mes la reemplace. Se calcula al leer (`server/orlant-gestiones-mes.js`), sin escribir nada, y es la misma
   cuenta en los dos tableros, los totales del cliente, las asesoras y «Ver gestiones». Prueba: `orlant-gestiones-mes-22dic.test.js`.
 - **Festivo de la Virgen de Chiquinquirá (v1.401.1, 22/12; pedido del usuario):** 13/07/2026 y 12/07/2027, en una lista aparte (`MALLA_FESTIVOS_DEMANDADOS`,
@@ -1483,4 +1487,5 @@ mismo orden):
 - ORLANT nuevo › STA: los botones de cada servicio, en su misma línea (v1.403.1, 2026-12-22).
 - Malla de turnos: «Equipo Sistemas», por cuenta y no por rol (v1.404.0, 2026-12-23).
 - Clínica Aurora: WhatsApp y la salida al estilo del ORLANT nuevo, en piloto y solo para el administrador (v1.405.0, 2026-12-23).
-- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.406.0, 2026-12-23).
+- ORLANT nuevo: STA, Inasistencia, Ordenamiento 3P y Gestión correo, cada uno en su entrada del menú (v1.406.0, 2026-12-23).
+- STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.407.0, 2026-12-23).

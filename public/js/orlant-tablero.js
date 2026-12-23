@@ -229,7 +229,7 @@ function otRender() {
   var s = _ot, d = s.datos;
   var nav = '<nav class="ot-nav" aria-label="Secciones del tablero"><ul>' + OT_SECCIONES.map(function (x) {
     return '<li><button type="button" class="ot-nav-btn' + (x.key === s.seccion ? ' on' : '') + '" data-ot-seccion="' + x.key + '"' + (x.key === s.seccion ? ' aria-current="page"' : '') + '>' +
-      '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#' + x.icon + '"></use></svg><span>' + _otEsc(x.label) + '</span></button></li>';
+      '<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#' + x.icon + '"></use></svg><span>' + _otEsc(x.label) + '</span></button></li>';
   }).join('') + '</ul></nav>';
   var atajos = [['todo', 'Todo'], ['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['mes_anterior', 'Mes anterior'], ['tres_meses', 'Últimos 3 meses'], ['otro', 'Otras fechas']];
   var filtros = '<div class="ot-filtros" role="group" aria-label="Filtros">' +

@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.406.0 — 23/12/2026
+## 1.407.0 — 23/12/2026
 
 - **ORLANT, cómo se cuentan las gestiones de la STA, Inasistencia y Ordenamiento 3P** (regla de Edwin): por cada caso y cada mes cuenta **una** gestión, **la última
   de ese mes**, con su fecha, su codificación, su asesora y sus citas.
@@ -21,6 +21,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Es igual en ORLANT nuevo, el tablero de siempre, los totales del cliente, los «Gestionados» de cada asesora y «Ver gestiones», que sigue mostrando todas y marca
   las que suman. **No se borró ni se cambió ningún dato.**
 - La tabla por asesora incluye a quien ya no tiene cuenta, para que sume lo mismo que la tarjeta.
+
+## 1.406.0 — 23/12/2026
+
+- **ORLANT nuevo: cada módulo con su entrada en el menú.** STA, Inasistencia, Ordenamiento 3P y Gestión correo salen por separado, con el diseño del tablero y sus filtros.
+  Mientras un módulo no tenga datos dice «Aún no hay base cargada». Los ve quien ya los podía ver.
+- **Para el supervisor y el administrador** hay más detalle, con las mismas cifras del módulo: por asesor, por examen (u orden), por médico, por diagnóstico y por fechas, y en Gestión
+  correo por asesor, por cada campo y la lista de gestiones. También un botón para ir al módulo, donde se sigue cargando, asignando y gestionando.
+- **El cliente y Gerencia** siguen viendo en Inasistencia, 3P y Gestión correo solo los totales, sin asesores ni datos de pacientes.
+- **La tarjeta «Gestión correo» ya muestra su ícono.** El navegador guardaba el archivo de íconos anterior durante una semana; ahora los íconos nuevos se ven enseguida.
+- El tablero de siempre no cambia, y ninguna cifra tampoco.
 
 ## 1.405.0 — 23/12/2026
 

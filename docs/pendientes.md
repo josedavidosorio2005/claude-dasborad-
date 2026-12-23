@@ -13,10 +13,10 @@ no se deja aquí — queda en `docs/historico/progress-fases.md`. Cada
 
 **#1293, el conteo de gestiones, abierto y sin mergear: espera a Edwin.** Por cada caso y cada mes cuenta una gestión, la última de ese mes, en la STA, Inasistencia y Ordenamiento 3P.
 Cambia cifras que el cliente ya vio, así que Edwin debe aprobar la tabla de antes y después (la tiene el usuario, en el chat y en el relevo; aquí no va porque el repositorio es público).
-Queda como 1.406.0, con `main` al día, y no se mergea hasta que el usuario confirme el OK de Edwin (el 23/12 aún no lo había dado). Si entra otro PR antes, hay que volver a traer `main` y
+Queda como 1.407.0, con `main` al día, y no se mergea hasta que el usuario confirme el OK de Edwin (el 23/12 aún no lo había dado). Si entra otro PR antes, hay que volver a traer `main` y
 revisar que su versión siga siendo la mayor.
 
-**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas») y 1.405.0 (Clínica Aurora, parte 2).
+**Hecho el miércoles 23/12:** 1.404.0 (malla del «Equipo Sistemas»), 1.405.0 (Clínica Aurora, parte 2) y 1.406.0 (los módulos en el menú de ORLANT nuevo).
 
 **Hecho el martes 22/12:** versiones 1.395.0 a 1.401.2, 1.403.0 (Clínica Aurora, parte 1) y 1.403.1 (botones de Codificación). La 1.403.1 (#1296) se mergeó a las 17:45 (histórico, partes 1 a 13). La 1.401.2 es el festivo del 13/07/2026 y del 12/07/2027 en las vacaciones de Talento
 humano (#1292), comprobada en el archivo que se sirve.
@@ -99,7 +99,7 @@ humano (#1292), comprobada en el archivo que se sirve.
    vuelva a cargar esa base: entran con su gestión y su asesora, y se puede revertir desde el historial de cargas.
 5. Molano y lo de Jhojan, arriba.
 6. **STA, Inasistencia y 3P: qué gestiones cuentan.** ~~¿Todas, o solo la última?~~ — **regla definitiva de Edwin (22/12):** por caso y mes calendario, la última de ese mes
-   (v1.406.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
+   (v1.407.0). **PR listo, sin mergear: espera el OK del usuario** con la tabla de antes y después de producción (las cifras las tiene él; no van aquí: el repositorio es público).
    - **Suben** los gestionados y **baja** la efectividad, en los meses cerrados y también en el mes en curso: la cifra no salta al cerrarse el mes.
    - **«Agendas» sigue siendo la suma de citas**, no el número de casos agendados (casi siempre es lo mismo; un caso puede traer varias citas). Para Edwin, si la prefiere por casos.
    - **Los retirados** siguen fuera de todos los meses, también de los cerrados: un retiro baja las cifras de meses anteriores, y una carga que los reactive las sube.

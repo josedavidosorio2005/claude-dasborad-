@@ -40,11 +40,11 @@ function calidadCampanasRegistro() {
 // soon:true  -> el módulo aparece en el dashboard pero todavía no está construido.
 // Se muestra atenuado con etiqueta "Próximamente" en vez de abrir una pantalla vacía.
 var DASH_MODULES = [
-  {key:'Calidad',      label:'Calidad',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-circle-check"></use></svg>', sub:'Control de Calidad',     cls:'mod-calidad'},
+  {key:'Calidad',      label:'Calidad',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-circle-check"></use></svg>', sub:'Control de Calidad',     cls:'mod-calidad'},
   // Fase 383: el módulo «Inventario» (anterior) se retiró; lo reemplaza el «Inventario de sistemas».
-  {key:'Gerencia',     label:'Gerencia',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-chart-column"></use></svg>',sub:'Indicadores Ejecutivos',  cls:'mod-gerencia'},
+  {key:'Gerencia',     label:'Gerencia',           icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-chart-column"></use></svg>',sub:'Indicadores Ejecutivos',  cls:'mod-gerencia'},
   // Fase GH7: el módulo «Gestión Humana» (personal por campaña) se retiró; lo reemplaza «Talento humano».
-  {key:'ClientesDash', label:'Dashboard Clientes', icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg#i-layout-dashboard"></use></svg>',sub:'Seguimiento de Clientes', cls:'mod-clientes'}
+  {key:'ClientesDash', label:'Dashboard Clientes', icon:'<svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-layout-dashboard"></use></svg>',sub:'Seguimiento de Clientes', cls:'mod-clientes'}
 ];
 
 // Dashboards de cliente que ya están construidos. El resto de CLIENTES_LIST
