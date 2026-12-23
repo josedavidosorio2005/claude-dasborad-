@@ -280,6 +280,16 @@ test('recibir con el acta ya firmada: si el PDF no se pudo guardar, lo dice; ya 
   }
 });
 
+test('«Historial y actas» de una persona: después de subir o quitar un PDF, o de guardar sus datos, sigue en su ficha', async () => {
+  const a = abrir({ agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123', estado: 'Activo' }], monitor: [{ id: 'm1', codigom: '30001', estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' }] });
+  const abierta = () => { a.el('#modal').classList.contains = (c) => c !== 'hide'; }, enFicha = (que) => { const t = texto(a.el('#mbody').innerHTML); assert.match(t, /Historial de asignaciones/, que); a.el('#mbody').innerHTML = ''; return t; };
+  a.run("ACT.verHistAg('g1')"); abierta(); a.run("UPL={aid:'g1',keys:['m1:equipo'],actaId:''}");
+  await a.run("onPdf({name:'firmada.pdf',type:'application/pdf',size:10})"); assert.match(enFicha('subir'), /1 con acta firmada/);
+  a.run('ask=async()=>true'); await a.run('ACT.delFirma(DB.firmas[0].id)'); assert.match(enFicha('quitar'), /0 con acta firmada/);
+  Object.entries({ nombre: 'Ana Inventada Ñ', cedula: '900000123', operacion: '', sede: '', cargo: 'Agente', telefono: '', estado: 'Activo', notas: '' }).forEach(([k, v]) => { a.el('#ag_' + k).value = v; });
+  await a.run("ACT.saveAgente('g1')"); assert.match(enFicha('guardar sus datos'), /Ana Inventada Ñ/);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

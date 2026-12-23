@@ -729,7 +729,7 @@ async function saveAgente(id){const v=k=>$('#ag_'+k).value.trim();const nombre=v
     equiposDe(id).forEach(({r})=>{r.persona=a.nombre;r.identificacion=a.cedula});DB.asig.filter(x=>x.agenteId===id&&!x.hasta).forEach(x=>{x.nombre=a.nombre;x.cedula=a.cedula});
     if(a.estado==='Retirado'&&equiposDe(id).length&&await ask(`${esc(a.nombre)} quedó como <b>Retirado</b> y aún tiene ${equiposDe(id).length} equipo(s). ¿Devolverlos todos y dejarlos libres?`,'Devolver equipos'))equiposDe(id).forEach(({sk,r})=>setAgent(sk,r,null,'','Retiro del agente'))}
   else{a={id:uid(),...data,creado:nowLocal()};DB.agentes.push(a);log('Agente nuevo','agente',a.cedula,a.nombre)}
-  save();render();openAgDetail(a.id);toast('Agente guardado.')}
+  save();render();verHistAg(a.id);toast('Agente guardado.')}
 async function delAgente(id){const a=findAg(id),eq=equiposDe(id);if(eq.length){toast('Primero devuelve los equipos asignados a este agente.',true);return}
   if(!await ask(`¿Eliminar al agente <b>${esc(a.nombre)}</b> (CC ${esc(a.cedula)})? El historial de asignaciones se conserva.`,'Eliminar',true))return;
   DB.agentes=DB.agentes.filter(x=>x.id!==id);log('Agente eliminado','agente',a.cedula,a.nombre);save();closeModal();render()}
@@ -1277,10 +1277,10 @@ async function onPdf(file){if(!file||!UPL)return;const {aid,actaId}=UPL;let keys
   const a=findAg(aid);keys.forEach(k=>DB.firmas.push({id:uid(),agenteId:aid,itemKey:k,fileId,fileName:file.name,size:file.size,fecha:nowLocal(),actaId:actaId||''}));
   if(acta){acta.firmada={fileId,fileName:file.name,size:file.size,fecha:nowLocal()}}
   log('Acta firmada subida','agente',a?a.cedula:'',`${file.name} · ${keys.length} elemento(s)${acta?' · '+acta.numero:''}`);save();
-  toast('Acta firmada guardada.');if(!$('#modal').classList.contains('hide')&&$('#mtitle').textContent.startsWith('Agente'))openAgDetail(aid);else render()}
+  toast('Acta firmada guardada.');if(!$('#modal').classList.contains('hide')&&$('#mtitle').textContent.startsWith('Agente'))verHistAg(aid);else render()}
 async function delFirma(fid){const f=DB.firmas.find(x=>x.id===fid);if(!f||!await ask(`¿Quitar el acta firmada <b>${esc(f.fileName)}</b> de este elemento?`,'Quitar',true))return;
   DB.firmas=DB.firmas.filter(x=>x.id!==fid);if(!DB.firmas.some(x=>x.fileId===f.fileId)){try{await IDB.del(f.fileId)}catch(e){}DB.actas.forEach(a=>{if(a.firmada&&a.firmada.fileId===f.fileId)a.firmada=null})}
-  save();openAgDetail(f.agenteId)}
+  save();verHistAg(f.agenteId)}
 /* ========= Generar acta en PDF ========= */
 function openActaGen(aid,keys,tipo){const ags=DB.agentes.filter(a=>equiposDe(a.id).length).sort((x,y)=>String(x.nombre).localeCompare(String(y.nombre)));
   aid=aid||'';const sel=String(keys||'').split(',').filter(Boolean);
