@@ -5927,6 +5927,35 @@ function mallaSoloCalidadCuenta() {
 runOnceMigration('malla16dic_solo_calidad_cuenta_v1', mallaSoloCalidadCuenta);
 module.exports.mallaSoloCalidadCuenta = mallaSoloCalidadCuenta;
 
+// 22/12/2026 (pedido del usuario): «Equipo Sistemas» en la Malla de turnos (ver server/malla.js). Las cuentas 43 y 44 son del
+// equipo y la 45 lo administra. Son permisos de esas cuentas, no del rol, y se ponen o se quitan en Administración ›
+// Usuarios › Editar. Solo si la cuenta existe con el rol de hoy; no toca sus otros permisos ni ningún horario. Idempotente.
+const CUENTAS_MALLA_SISTEMAS = [
+  { id: 43, rol: 'SISTEMAS', perm: 'mallaEquipoSistemas', detalle: 'Malla de turnos: del «Equipo Sistemas»' },
+  { id: 44, rol: 'ADMIN', perm: 'mallaEquipoSistemas', detalle: 'Malla de turnos: del «Equipo Sistemas»' },
+  { id: 45, rol: 'SISTEMAS', perm: 'mallaAdminSistemas', detalle: 'Malla de turnos: administra «Equipo Sistemas»' },
+];
+function mallaEquipoSistemasCuentas() {
+  let n = 0;
+  db.transaction(() => {
+    for (const c of CUENTAS_MALLA_SISTEMAS) {
+      const u = db.prepare('SELECT id, nombre, user, rol, perms FROM users WHERE id = ? AND rol = ?').get(c.id, c.rol);
+      let perms = null;
+      try { perms = u ? JSON.parse(u.perms || '{}') : null; } catch (e) { perms = null; }
+      if (!perms || perms[c.perm] === true) continue;
+      const d = new Date(), p = (x) => String(x).padStart(2, '0');
+      db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(JSON.stringify(Object.assign({}, perms, { [c.perm]: true })), u.id);
+      db.prepare('INSERT INTO historial (ts, fecha, accion, nombre, username, rol, actor, detalle) VALUES (?,?,?,?,?,?,?,?)')
+        .run(d.getTime(), `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`,
+          'PERMISOS', u.nombre, u.user, u.rol, 'Actualización de la plataforma (@despliegue)', c.detalle);
+      n++;
+    }
+  })();
+  if (!config.isTest) console.log('[db] Migracion malla22dic_equipo_sistemas_v1 aplicada (' + n + ' cuentas).');
+}
+runOnceMigration('malla22dic_equipo_sistemas_v1', mallaEquipoSistemasCuentas);
+module.exports.mallaEquipoSistemasCuentas = mallaEquipoSistemasCuentas;
+
 // 17/12/2026 (decisión del usuario): la pestaña Calidad también en cada sede de Hospital La María. Las sedes nacieron sin ella
 // (Fase 354). Se agrega con el mismo panel del padre («Resultado de los monitoreos»), oculta: se destapa sola si la sede tiene
 // monitoreos, como en el padre. Qué monitoreos son de cada sede lo decide el servidor al leer (calidad-sedes.js): aquí no se

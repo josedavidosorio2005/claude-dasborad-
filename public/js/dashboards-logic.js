@@ -88,14 +88,17 @@ function dashClientesLibres(clientesList, construidos, registro, editando) {
 // de los módulos por permiso, tarjetas de entrada: «Administración» (ADMIN, y el Auxiliar Admin
 // que ya entraba al panel), «Mi portal» (SUPERVISOR) y «Cargar Datos» (quien puede cargar).
 // Puro: se prueba en Node.
-function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets) {
-  var t = [];
+// malla (22/12/2026): los permisos de «Equipo Sistemas» de esta cuenta, { administra, equipo }. El servidor decide.
+function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets, malla) {
+  var t = [], ms = malla || {};
   if (esFullAdmin || rol === 'AUX_ADMIN') t.push({ key: 'admin', label: 'Administración', sub: 'Usuarios, permisos, historial y configuración', icon: 'i-lock', accion: 'enterAdminPanel' });
   if (rol === 'SUPERVISOR' && !esFullAdmin) t.push({ key: 'portal', label: 'Mi portal', sub: 'Tus clientes, cargas y metas de Calidad', icon: 'i-users', accion: 'enterSupervisorPage' });
   // Fase 358: «Malla de turnos» (ADMIN y supervisor editan; Reportes la ve).
   if (esFullAdmin || rol === 'SUPERVISOR' || rol === 'REPORTES') t.push({ key: 'malla', label: 'Malla de turnos', sub: 'Horarios por semana y grupos de asesoras', icon: 'i-calendar', accion: 'mallaAbrir' });
+  else if (ms.administra) t.push({ key: 'malla', label: 'Malla de turnos', sub: 'Horarios por semana del equipo de Sistemas', icon: 'i-calendar', accion: 'mallaAbrir' });
   // Pedido de Edwin (09/12/2026): cada persona de Calidad ve su turno del «Equipo Calidad».
-  if (rol === 'CALIDAD' && !esFullAdmin) t.push({ key: 'mimalla', label: 'Mi malla', sub: 'Tu horario de esta semana y de la siguiente', icon: 'i-calendar', accion: 'mallaMiaAbrir' });
+  // 22/12/2026: y cada persona del «Equipo Sistemas» el suyo (va por cuenta; también si es administrador).
+  if ((rol === 'CALIDAD' && !esFullAdmin) || (ms.equipo && rol !== 'ASESOR')) t.push({ key: 'mimalla', label: 'Mi malla', sub: 'Tu horario de esta semana y de la siguiente', icon: 'i-calendar', accion: 'mallaMiaAbrir' });
   if (puedeCargar) t.push({ key: 'cargar', label: 'Cargar Datos', sub: 'Subir Excel de los dashboards', icon: 'i-upload', accion: 'openCentroCargas' });
   // «Inventario de sistemas», para ADMIN y SISTEMAS. P4 (07/12/2026, docs/plan-gh-sistemas-desde-cero.md): abre el de Edwin, tal cual su HTML.
   if (esFullAdmin || rol === 'SISTEMAS') t.push({ key: 'activos', label: 'Inventario de sistemas', sub: 'Equipos y elementos tecnológicos', icon: 'i-package', accion: 'inventarioSistemasAbrir' });

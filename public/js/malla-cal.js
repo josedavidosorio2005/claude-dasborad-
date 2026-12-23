@@ -125,9 +125,14 @@ function mallaHoyHtml(d, lunes, hoy) {
     (lista ? '<ul class="mc-hoy-lista">' + lista + '</ul>' : '<p class="vis-vacio">Hoy nadie tiene turno.</p>') + '</details>';
 }
 
+// Cómo se llama a la gente de cada malla: la de los dos equipos no es de una campaña.
+function mallaCalQuien(campana) {
+  return campana === 'Equipo Calidad' ? 'Personas de Calidad' : campana === 'Equipo Sistemas' ? 'Personas de Sistemas' : 'Personas';
+}
+
 // Todo lo de la vista de turnos (dentro de #ml-grupos).
 function mallaCalHtml(d, lunes, hoy, vista) {
-  var pe = !!d.puedeEditar, equipo = d.campana === 'Equipo Calidad';
+  var pe = !!d.puedeEditar;
   if (!(d.grupos || []).length) {
     return '<div class="mc-vacio"><p class="vis-vacio">Esta semana no tiene malla todavía.</p>' +
       (pe ? '<p class="mc-vacio-btns"><button type="button" class="btn-primary" data-mc-accion="nuevo-grupo">+ Crear el primer grupo</button> <button type="button" class="btn-cancel" data-mc-accion="traer-anterior">Copiar la semana anterior aquí</button></p>' : '') + '</div>';
@@ -138,7 +143,7 @@ function mallaCalHtml(d, lunes, hoy, vista) {
     '<p class="mc-ayuda-linea">' + (pe ? (vista === 'personas' ? 'Toca el día de una persona para darle un horario especial o una novedad.' : 'Toca un día para cambiar su horario; toca el nombre del grupo para sus personas.') : 'Solo lectura.') +
     ' <span class="mc-leyenda"><span class="mc-ley mc-ley-especial">Especial</span><span class="mc-ley mc-ley-fest">Festivo</span><span class="mc-ley mc-ley-desc">Descanso</span></span></p></div>';
   return cab + mallaHoyHtml(d, lunes, hoy) + (vista === 'personas' ? mallaCalPersonasHtml(d, lunes, hoy, pe) : mallaCalGruposHtml(d, lunes, hoy, pe)) +
-    (sin.length && vista !== 'personas' ? '<p class="mc-sin">' + (equipo ? 'Personas de Calidad' : 'Personas') + ' sin grupo esta semana (' + sin.length + '): ' + sin.map(function (p) { return _mcEsc(p.nombre); }).join(', ') + '.' + (pe ? ' Agrégalas desde el nombre de un grupo.' : '') + '</p>' : '');
+    (sin.length && vista !== 'personas' ? '<p class="mc-sin">' + mallaCalQuien(d.campana) + ' sin grupo esta semana (' + sin.length + '): ' + sin.map(function (p) { return _mcEsc(p.nombre); }).join(', ') + '.' + (pe ? ' Agrégalas desde el nombre de un grupo.' : '') + '</p>' : '');
 }
 
 // ── Panel (un <dialog> a la derecha; en el celular, pantalla completa) ──
@@ -301,7 +306,7 @@ var ML_HORARIO_NUEVO = (function () {
   var d = { entrada: '08:00', salida: '17:00', almuerzo: '12:00', almuerzoMin: 60 };
   return { 1: d, 2: d, 3: d, 4: d, 5: d, 6: null, 7: null };
 })();
-function mallaPanelGrupoHtml(g, asesoras, grupos, puedeEditar, equipo) {
+function mallaPanelGrupoHtml(g, asesoras, grupos, puedeEditar, campana) {
   var nuevo = !g.id, dis = puedeEditar ? '' : ' disabled', fe = (g.horario || {}).festivo || null;
   var marcadas = {};
   (g.asesoras || []).forEach(function (a) { marcadas[a.id] = true; });
@@ -311,7 +316,7 @@ function mallaPanelGrupoHtml(g, asesoras, grupos, puedeEditar, equipo) {
     return '<label class="mc-pers" data-mc-nombre="' + _mcEsc(String(a.nombre).toLowerCase()) + '"><input type="checkbox" value="' + Number(a.id) + '"' + (marcadas[a.id] ? ' checked' : '') + dis + '> <span>' + _mcEsc(a.nombre) + '</span>' +
       (otro ? '<span class="mc-otro">' + (marcadas[a.id] ? '' : 'Está en ' + _mcEsc(otro) + ' · si la marcas, pasa a este grupo') + '</span>' : '') + '</label>';
   }).join('');
-  var quien = equipo ? 'Personas de Calidad' : 'Personas';
+  var quien = mallaCalQuien(campana);
   return '<form class="mc-panel" id="mc-form" data-mc-form="grupo" novalidate>' + _mcCab(nuevo ? 'Nuevo grupo' : 'Grupo', nuevo ? 'Crear un grupo' : g.nombre, '') +
     '<div class="ig"><label for="mc-nombre">Nombre del grupo</label><input type="text" id="mc-nombre" maxlength="' + MALLA_NOMBRE_MAX + '" value="' + _mcEsc(g.nombre || '') + '"' + dis + ' placeholder="Ej.: Mañana" data-mc-foco>' + _mcErrHtml('mc-nombre-err') + '</div>' +
     (nuevo ? '<p class="vis-ayuda">Empieza de lunes a viernes, de 08:00 a 17:00, con almuerzo de 12:00 a 13:00. Después toca cada día en el calendario para ajustarlo.</p>' : '') +
@@ -336,7 +341,7 @@ function _mcLeerGrupo() {
 function mallaAbrirGrupo(gIdx, origen) {
   var d = _ml.datos, nuevo = gIdx === null || gIdx === undefined, g = nuevo ? { id: null, nombre: '', horario: JSON.parse(JSON.stringify(ML_HORARIO_NUEVO)), asesoras: [] } : d.grupos[gIdx];
   _mc.panel = { tipo: 'grupo', gIdx: nuevo ? null : gIdx, grupo: g };
-  _mcAbrirPanel(mallaPanelGrupoHtml(g, d.asesoras, d.grupos, d.puedeEditar, d.campana === 'Equipo Calidad'), origen);
+  _mcAbrirPanel(mallaPanelGrupoHtml(g, d.asesoras, d.grupos, d.puedeEditar, d.campana), origen);
   _mcPanel().className = 'ml-panel' + (nuevo ? '' : ' ml-color-' + (g.color || ((gIdx % 8) + 1)));
   _mc.panel.inicial = _mcLeerGrupo();
 }
