@@ -28600,3 +28600,21 @@ Pedido de Edwin (23/12), por escrito del usuario. Es la primera de tres entregas
 - **Pruebas:** `proactivas-ventana-23dic.test.js` (9) corre los tres archivos de la ventana sobre el pedazo real de `index.html`, con las pestañas que dice el servidor para cada cuenta. Las de la ventana de
   correo y las subpestañas viejas salieron, porque las cubre esta. Cambiaron las listas de secciones de otras ocho.
 - **Vista** en la app local con datos inventados: administrador, supervisor, tres asesoras, cliente y Gerencia, en claro y oscuro, a 375, 768 y 1440 px. Sin errores en la consola.
+
+## Miércoles 23/12/2026 (parte 11): el buscador de casos de «Gestionados», solo y en todas las bandejas
+
+Segunda de las tres entregas del pedido de Edwin (v1.413.0). El buscador por N.º de autorización estaba en la fila de los filtros y «Exportar a Excel»: parecía parte de la descarga, y solo miraba los
+gestionados del mes elegido.
+
+- **STA** (`generar-sta.js`): va en su propia tarjeta, justo encima de la lista. Con algo escrito, la lista muestra los casos con ese número en cualquier bandeja y de cualquier fecha, primero el exacto: dónde
+  está cada uno (disponible, pendiente de quién, por volver a llamar, gestionado por quién o fuera de gestión), su última codificación con «Ver gestión» y el botón para regresarlo a disponibles.
+- **Regresar** usa las rutas de siempre: `/gestionados/regresar` si está gestionado y `/devolver` si está pendiente de una asesora. Los permisos no cambian: solo el supervisor y el administrador. Si por su
+  estado el caso va a quedar «Fuera de gestión», la confirmación lo dice antes; si otra persona ya lo movió, el aviso también.
+- **La descarga ya no depende del buscador**, solo de los filtros. «Cambios de estado» sí lo sigue: con un número escrito, muestra solo los de ese caso, de cualquier fecha.
+- **Inasistencia y Ordenamiento 3P** (`generar-inaord.js`, `inaord-funciones.js`): lo mismo, por documento, paciente (sin importar las tildes) o N.º de registro (`inaord_casos.id`). Además el filtro «Mes»,
+  que arranca en el mes actual como en la STA, y «Ver gestión» en cada fila. Lo que ya tenían (regresar por codificación, especialidad, examen y fechas; gráficas por día hábil) no cambió.
+- **Lo que no aplica a estos dos:** el N.º de autorización, porque sus bases no lo traen (se usa el N.º de registro), «Actualizar estado» con sus «Cambios de estado» y «Retirar autorizaciones». A Gestión
+  correo no se le llevó nada, como pidió Edwin.
+- **De paso, en el celular:** los desplegables largos de la STA corrían la página de lado (572 px en 375). Ya no.
+- **Pruebas:** `buscador-gestiones-23dic.test.js` (4) corre las apps publicadas contra las rutas reales.
+- **Vista** en la app local con datos inventados: supervisor y administrador, claro y oscuro, a 375, 768 y 1440 px. Nada se sale de la pantalla y no hay errores en la consola.

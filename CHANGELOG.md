@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.413.0 — 23/12/2026
+
+- **ORLANT, buscador de casos en «STA y gestiones proactivas»:** en «Gestionados», el buscador por N.º de autorización ya no está junto a «Exportar a Excel». Va solo, encima de la lista, y encuentra el
+  caso en cualquier bandeja (disponible, pendiente, gestionado o fuera de gestión) y de cualquier fecha.
+- **Dice dónde está el caso** y ahí mismo se puede regresar a disponibles, a quien ya podía hacerlo.
+- **Lo que se exporta a Excel** depende solo de los filtros, no de lo que esté escrito en el buscador.
+- **Inasistencia y Ordenamiento 3P** tienen el mismo buscador (por documento, paciente o número de registro), el filtro por mes, que arranca en el mes actual, y «Ver gestión» en cada caso.
+- En el celular, la pantalla del supervisor en la STA ya no se corre de lado.
+
 ## 1.412.0 — 23/12/2026
 
 - **ORLANT, «STA y gestiones proactivas»:** es el nombre nuevo de «STA, Inasistencia y Ordenamiento 3P», en la tarjeta del menú principal, en el título del módulo y en el portal de la asesora.

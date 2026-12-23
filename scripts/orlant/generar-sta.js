@@ -128,10 +128,13 @@ M(`<label class="f">Gestión desde<input type="date" class="inp" id="grD" onchan
 M(`<label class="f">Desde<input type="date" class="inp" id="gsD" onchange="pintarGestSup()">`,
   `<label class="f">Mes<select class="inp" id="gsMes" aria-label="Mes de gestión" onchange="elegirMes('gs')"></select></label>
         <label class="f">Desde<input type="date" class="inp" id="gsD" onchange="pintarGestSup()">`);
+// Pedido de Edwin (23/12/2026): el buscador por N.º de autorización sale de la fila de los filtros y «Exportar a Excel», donde
+// parecía parte de la descarga; va solo, justo encima de la lista (abajo, con gsInfo).
+M('        <label class="f">Buscar<input class="inp" id="gsQ" placeholder="Numero Autorizacion" oninput="pintarGestSup()"></label>\n', '');
 M(`      <div id="gsTabla"></div>`, `      <div id="gsTabla"></div>
       <div class="card sta-cambios" style="margin-top:16px">
         <h3>Cambios de estado</h3>
-        <p class="muted" style="margin-top:0;font-size:12px">Lo que cambió «Actualizar estado» o la carga de la base, con quién lo hizo (no la asesora). El buscador de arriba filtra por Numero Autorizacion.</p>
+        <p class="muted" style="margin-top:0;font-size:12px">Lo que cambió «Actualizar estado» o la carga de la base, con quién lo hizo (no la asesora). Si buscas un caso arriba, aquí quedan solo sus cambios, de cualquier fecha.</p>
         <div id="gsCambios"></div>
       </div>`);
 // Pedido de Edwin (25/11/2026): «Cargar base de datos» y «Actualizar estado» en dos cuadros lado a lado.
@@ -174,7 +177,12 @@ M(`      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`, `      <div
         <button class="btn" style="align-self:flex-end" id="gsRegSelBtn" onclick="regresarSel()" disabled>Regresar marcados (0)</button>
       </div>
       <p class="muted" style="margin:-4px 0 10px;font-size:12px">Los casos vuelven a la bolsa libre para reasignarlos; su gestión queda en «Gestiones anteriores».</p>
-      <p class="muted" id="gsInfo" style="margin:0 0 10px"></p>`);
+      <div class="card gs-buscar" role="search">
+        <label class="f" for="gsQ" id="gsQT">Buscar un caso por N.º de autorización</label>
+        <div class="fila"><input class="inp" id="gsQ" aria-labelledby="gsQT" placeholder="Escribe o pega el número" autocomplete="off" aria-describedby="gsQAyuda" oninput="pintarGestSup()"><button type="button" class="btn sm hidden" id="gsQx" onclick="limpiarBusqueda()">Quitar búsqueda</button></div>
+        <p class="muted" id="gsQAyuda">Lo encuentra en cualquier bandeja (disponibles, pendientes, gestionados o fuera de gestión) y de cualquier fecha. No cambia lo que se exporta a Excel.</p>
+      </div>
+      <p class="muted" id="gsInfo" role="status" aria-live="polite" style="margin:0 0 10px"></p>`);
 markup = `<div class="sta-app">\n${markup.trim()}\n</div>`;
 
 // ── Lógica ─────────────────────────────────────────────────────────────
@@ -306,6 +314,7 @@ funcion('pintarGestSup', `function pintarGestSup(){
   pintarRegTiOpciones(tis);
   const vivos=new Set(l.map(c=>c._id)); [...selGest].forEach(id=>{ if(!vivos.has(id)) selGest.delete(id); });
   pintarRegSelBtn(); // Fase E13: «Asignar marcados a <asesor>» si se eligió uno
+  if(pintarBuscados(max)) return;
   $('gsInfo').innerHTML = \`\${l.length.toLocaleString('es-CO')} gestiones\${l.length!==tot?\` (de \${tot.toLocaleString('es-CO')} en total)\`:''}\`
     + (l.length>max?\` · Se muestran las últimas \${max}. Para ver todas usa <b>Exportar a Excel</b>.\`:'');
   if(!l.length){ $('gsTabla').innerHTML='<div class="card vacio">No hay gestiones para mostrar.</div>'; return; }
@@ -313,6 +322,43 @@ funcion('pintarGestSup', `function pintarGestSup(){
   $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th><input type="checkbox" aria-label="Marcar todos los mostrados" \${todos?'checked':''} onchange="marcarGestTodos(this.checked)"></th><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Servicio</th><th>Codificación</th><th>Citas</th><th>Agente</th></tr></thead><tbody>
     \${vis.map(c=>\`<tr><td><input type="checkbox" aria-label="Marcar \${esc(c['Numero Autorizacion'])}" \${selGest.has(c._id)?'checked':''}\${c._virtual?' disabled title="Gestión del histórico: el caso ya está disponible"':''} onchange="marcarGest(\${jsArg(c._id)},this.checked)"></td><td class="nw">\${verFecha(c._fg)}</td><td class="nw">\${c._fg.slice(11,19)==='00:00:00'?'':c._fg.slice(11,19)}</td><td class="nw">\${esc(c['Numero Autorizacion'])}</td><td>\${esc(c['Servicio']||'')}</td><td><span class="tag \${S.efectivas.includes(c._tipi)?'v':''}">\${esc(c._tipi)}</span></td><td>\${c._citas||''}</td><td>\${esc(nombreAgente(c._agente))}</td></tr>\`).join('')}
   </tbody></table></div>\${l.length>max?\`<div class="fila" style="margin-top:10px"><span class="muted">Mostrando las últimas \${max} de \${l.length.toLocaleString('es-CO')}.</span><button class="btn pri sm" onclick="exportarGestionados()">Descargar todas (Excel)</button></div>\`:''}\`;
+}
+// Pedido de Edwin (23/12/2026): con algo escrito en el buscador, la lista muestra los casos con ese número en CUALQUIER bandeja y
+// de cualquier fecha (primero el número exacto), dónde está cada uno y el botón para regresarlo a disponibles.
+function buscadosSup(){
+  const q=$('gsQ').value.trim().toLowerCase(); if(!q) return null;
+  const parecido=c=>{ const n=String(c['Numero Autorizacion']).toLowerCase(); return n===q?3:n.startsWith(q)?2:n.includes(q)?1:0; };
+  return Object.values(S.casos).map(c=>[parecido(c),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+function bandejaDe(c){
+  const de=c._agente?' · '+nombreAgente(c._agente):'';
+  if(c._estado==='gestionado') return (c._rell&&c._rell.estado==='pendiente'?'Volver a llamar':'Gestionado')+de;
+  return c._estado==='fuera'?'Fuera de gestión':c._agente?'Pendiente'+de:'Disponible';
+}
+function pintarBuscados(max){
+  const l=buscadosSup(); $('gsQx').classList.toggle('hidden',!l); if(!l) return false;
+  const q=$('gsQ').value.trim(), n=l.length;
+  $('gsInfo').textContent=n?\`\${n.toLocaleString('es-CO')} \${n===1?'caso':'casos'} con «\${q}» en todas las bandejas\${n>max?\`. Se muestran \${max}: escribe más números para acotar\`:''}\`:'';
+  if(!n){ $('gsTabla').innerHTML='<div class="card vacio">No hay ningún caso con ese número. Revisa que esté bien escrito; los casos retirados no aparecen.</div>'; return true; }
+  $('gsTabla').innerHTML=\`<div class="tw"><table><thead><tr><th>Numero Autorizacion</th><th>Dónde está</th><th>Regresar</th><th>Última codificación</th><th>Servicio</th><th>Descripcion Cups</th><th>Estado</th></tr></thead><tbody>
+    \${l.slice(0,max).map(c=>\`<tr><td class="nw"><b>\${esc(c['Numero Autorizacion'])}</b></td><td><span class="tag">\${esc(bandejaDe(c))}</span></td>
+      <td>\${c._estado==='gestionado'||(c._estado==='pendiente'&&c._agente)?\`<button type="button" class="btn sm nw" aria-label="Regresar a disponibles el caso \${esc(c['Numero Autorizacion'])}" onclick="regresarUno(\${jsArg(c._id)})">Regresar a disponibles</button>\`:\`<span class="muted">\${c._estado==='fuera'?'No se gestiona con ese estado':'Ya está disponible'}</span>\`}</td>
+      <td>\${ultimaCod(c)}</td><td>\${esc(c['Servicio']||'')}</td><td>\${esc(c['Descripcion Cups']||'')}</td><td>\${esc(c['Estado']||'')}</td></tr>\`).join('')}
+  </tbody></table></div>\`;
+  return true;
+}
+function limpiarBusqueda(){ $('gsQ').value=''; pintarGestSup(); $('gsQ').focus(); }
+// Lo mismo que «Regresar marcados» (gestionado) o «Devolver a disponibles» (pendiente de una asesora), para ese caso.
+async function regresarUno(id){
+  const c=S.casos[id]; if(!c) return;
+  const num=c['Numero Autorizacion'], pend=c._estado==='pendiente', fuera=!pend&&!gestionableSTA(c);
+  const msg=pend?\`El caso \${num} está pendiente en la bandeja de \${nombreAgente(c._agente)}. ¿Devolverlo a disponibles?\`
+    :fuera?\`El caso \${num} tiene el estado «\${c['Estado']}»: al regresarlo queda «Fuera de gestión», no en disponibles. Su gestión queda en «Gestiones anteriores». ¿Continuar?\`
+    :\`¿Regresar a disponibles el caso \${num}? Vuelve a la bolsa libre para reasignarlo; su gestión queda en «Gestiones anteriores».\`;
+  if(!await confirmar(msg,{titulo:'Regresar a disponibles',ok:'Regresar'})) return;
+  const r=await accion(()=>pend?API.devolver(c._agente,[c._id]):API.regresar({numeros:[c._id]}),'No se pudo regresar');
+  await refrescar(); pintarGestSup();
+  if(r) toast(!(pend?r.devueltos:r.regresados)?'Ese caso ya había cambiado: mira dónde está ahora':fuera?\`El caso \${num} quedó «Fuera de gestión»\`:\`El caso \${num} ya está en disponibles\`);
 }
 const selGest=new Set();
 // Fase STA16 (pedido de Edwin, 30/11): el botón dice qué codificación y cuántos casos regresa, y se actualiza al cambiarla.
@@ -606,8 +652,7 @@ function llenarSelects(){
 L("function gestSupLista(){", `function cambiosEstado(){
   const q=$('gsQ').value.trim().toLowerCase(), d=$('gsD').value, h=$('gsH').value, out=[];
   Object.values(S.casos).forEach(c=>(c._hist||[]).forEach(x=>{ if(!x||!x.fecha||!(x.origen==='actualizar'||x.origen==='carga')) return;
-    const f=String(x.fecha).slice(0,10); if((d&&f<d)||(h&&f>h)) return;
-    if(q&&!String(c['Numero Autorizacion']).toLowerCase().includes(q)) return;
+    const f=String(x.fecha).slice(0,10); if(q?!String(c['Numero Autorizacion']).toLowerCase().includes(q):(d&&f<d)||(h&&f>h)) return;
     out.push({c,x}); }));
   return out.sort((a,b)=>String(b.x.fecha).localeCompare(String(a.x.fecha)));
 }
@@ -619,6 +664,11 @@ function pintarCambios(){
   </tbody></table></div>\${l.length>max?\`<p class="muted" style="margin:8px 0 0;font-size:12px">Se muestran los \${max} más recientes de \${l.length.toLocaleString('es-CO')}. Usa el buscador o las fechas para acotar.</p>\`:''}\`;
 }
 function gestSupLista(){`);
+// Pedido de Edwin (23/12/2026): lo que se exporta a Excel depende solo de los filtros, no del buscador.
+funcion('gestSupLista', `function gestSupLista(){
+  const ti=$('gsTi').value;
+  return gestFiltradas($('gsAg').value,$('gsD').value,$('gsH').value).filter(c=>!ti||c._tipi===ti).sort((a,b)=>b._fg.localeCompare(a._fg));
+}`);
 
 // 8f) Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. Primero revisa (dryRun) y luego carga.
 L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCarga(f); e.target.value=''; });",
@@ -823,7 +873,18 @@ css = una(css, '@media(max-width:820px){.sta-cargas-dos{grid-template-columns:mi
 .btn.sta-ojo{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 8px}
 .btn.sta-ojo svg{flex:0 0 auto}
 .sta-historial{max-width:880px}
-.sta-hist-res{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}`);
+.sta-hist-res{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* Pedido de Edwin (23/12/2026): el buscador de un caso, solo, encima de la lista de gestiones. */
+.gs-buscar{padding:14px 16px}
+.gs-buscar label.f{margin-bottom:6px;color:var(--txt);font-size:14px;font-weight:700}
+.gs-buscar .inp{flex:1 1 220px;max-width:420px}
+.gs-buscar p{margin:8px 0 0;font-size:12px}
+#gsTabla .btn,#gsTabla .tag{white-space:nowrap}
+.sta-ult small{font-size:12px}
+/* En el celular, un desplegable no ensancha la página y las filas de la lista no se estiran (la tabla se desliza en su caja). */
+.fila>.f{min-width:0;max-width:100%}
+.fila>.f .inp{max-width:100%}
+@media(max-width:820px){#gsTabla table{min-width:1200px}}`);
 
 // 8m) Fase STA19 (pedido de Edwin, 30/11/2026): el historial al final de cada fila en el Excel de Gestionados y en el
 // de «Descargar» (Historial de cargas): «Total gestiones» y, por cada gestión en orden, fecha, codificación, asesora y
