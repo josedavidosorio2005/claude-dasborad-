@@ -324,5 +324,6 @@ test('la página carga orlant-totales.js después de las piezas de la STA y ante
   const js = leer('js', 'orlant-totales.js');
   assert.doesNotMatch(js, /#[0-9a-fA-F]{6}\b/, 'solo colores de la paleta');
   assert.doesNotMatch(js, /\son(?:click|change|input|keydown)=/, 'S8: nada en línea');
-  assert.deepEqual([...js.matchAll(/apiRequest\('([A-Z]+)'/g)].map((m) => m[1]), ['GET', 'GET'], 'solo lectura');
+  // El POST es «Ver gestiones»: solo lee, y así lo que se busca no queda en la dirección (ver-gestiones-cliente-23dic).
+  assert.deepEqual([...js.matchAll(/apiRequest\('([A-Z]+)', ([^)]*)/g)].map((m) => m[1] + (m[1] === 'POST' ? ' ' + m[2].split(',')[0] : '')), ['GET', "POST ruta + '/casos-codificacion'", 'GET', 'GET'], 'solo lectura');
 });

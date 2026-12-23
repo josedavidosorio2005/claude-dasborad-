@@ -22,7 +22,8 @@
 'use strict';
 
 const crypto = require('crypto');
-const { StaError, ahora, normClave, esVolver } = require('./orlant-sta');
+const { StaError, ahora, normClave, esVolver, leerPedidoGestiones } = require('./orlant-sta');
+const VER_GESTIONES = require('./orlant-ver-gestiones');
 
 const CAMPANA = 'ORLANT';
 const MAX_FILAS = 50000;
@@ -136,6 +137,7 @@ function asegurarTablas(db) {
       createdAt TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_inaord_gestiones_doc ON inaord_gestiones (modulo, documento);
+    CREATE INDEX IF NOT EXISTS idx_inaord_gestiones_caso ON inaord_gestiones (casoId, fg);
     CREATE TABLE IF NOT EXISTS inaord_asesoras (
       modulo TEXT NOT NULL,
       userId INTEGER NOT NULL,
@@ -626,14 +628,19 @@ function _filas(db, mod) {
   const nuevos = db.prepare(`SELECT id, ${campo('NOMBRE_ENTIDAD')}, ${campo('ESPNOM')}, ${campo('CODIGO_SEDE')} FROM inaord_casos WHERE modulo = ? AND id > ? ORDER BY id`).raw().all(mod, L.hasta);
   for (const [id, ...tres] of nuevos) { L.tres.set(id, tres); L.hasta = id; }
   const vivos = new Map(); // lo de una carga eliminada tampoco se queda en memoria
-  L.filas = db.prepare(`SELECT id, estado = 'gestionado', agenteId, tipi, substr(fg, 1, 10), citas FROM inaord_casos WHERE modulo = ?`).raw().all(mod).map(([id, hecho, asignado, tipi, dia, citas]) => {
+  L.filas = db.prepare(`SELECT id, estado = 'gestionado', agenteId, tipi, fg, citas FROM inaord_casos WHERE modulo = ?`).raw().all(mod).map(([id, hecho, asignado, tipi, fg, citas]) => {
     const tres = L.tres.get(id), [entidad, especialidad, sede] = tres;
     vivos.set(id, tres);
     const agente = asignado == null ? '' : String(asignado);
-    return hecho ? { entidad, especialidad, sede, agente, parte: 0, tipi, dia, agendas: citas } : { entidad, especialidad, sede, agente, parte: agente ? 1 : 2, tipi: '', dia: '', agendas: 0 };
+    return hecho ? { id, entidad, especialidad, sede, agente, parte: 0, tipi, fg, dia: fg.slice(0, 10), agendas: citas } : { id, entidad, especialidad, sede, agente, parte: agente ? 1 : 2, tipi: '', fg: '', dia: '', agendas: 0 };
   });
   L.tres = vivos; L.rev = rev;
   return L.filas;
+}
+// Las gestiones que suman con esos filtros: de aquí salen las cifras y, de cada cifra, «Ver gestiones» y los exámenes.
+function _suman(db, mod, f) {
+  return _filas(db, mod).filter((x) => x.parte === 0 && (!f.entidad || x.entidad === f.entidad) && (!f.especialidad || x.especialidad === f.especialidad) && (!f.asesor || x.agente === f.asesor) &&
+    (!f.desde || x.dia >= f.desde) && (!f.hasta || x.dia <= f.hasta));
 }
 // asesor (23/12/2026): solo lo manda la ruta de quien gestiona; va en las gestiones y en los pendientes, como en «Gráficas».
 function totales(db, mod, filtros, d) {
@@ -651,7 +658,7 @@ function totales(db, mod, filtros, d) {
   const gestionado = todo.filter((x) => x.parte === 0);
   const base = todo.filter((x) => (!entidad || x.entidad === entidad) && (!especialidad || x.especialidad === especialidad));
   const suyo = (x) => !asesor || x.agente === asesor;
-  const gestiones = base.filter((x) => x.parte === 0 && suyo(x) && (!desde || x.dia >= desde) && (!hasta || x.dia <= hasta));
+  const gestiones = _suman(db, mod, { entidad, especialidad, asesor, desde, hasta });
   const gestionesPor = (clave) => juntar(gestiones, clave, (nombre) => ({ nombre, gestiones: 0, agendas: 0 }), (o, x) => { o.gestiones++; o.agendas += x.agendas; })
     .sort(deMayorAMenor((o) => o.gestiones));
   const basePor = (clave) => juntar(base, clave, (nombre) => ({ nombre, partes: [0, 0, 0] }), (o, x) => { o.partes[x.parte]++; })
@@ -678,8 +685,39 @@ function totales(db, mod, filtros, d) {
   };
 }
 
+// ── «Ver gestiones» y los exámenes (en 3P, órdenes) de una codificación en una especialidad (23/12/2026, pedido de Edwin: como en la STA) ──
+// b: { codificacion, especialidad, entidad, asesor, desde, hasta, buscar, pagina }. Las gestiones son las de la cifra que se tocó (_suman).
+function _deLaCifra(db, mod, b) {
+  modulo(mod);
+  asegurarTablas(db);
+  const p = leerPedidoGestiones(b, 'especialidad');
+  return { p, suman: _suman(db, mod, { entidad: p.ent, especialidad: p.grupo, asesor: p.ag, desde: p.desde, hasta: p.hasta }).filter((x) => x.tipi === p.cod) };
+}
+function _porCaso(db, sql, ids) { // sql con «IN (?)»: por tandas, un id por signo
+  const out = [];
+  for (let i = 0; i < ids.length; i += 500) { const l = ids.slice(i, i + 500); out.push(...db.prepare(sql.replace('(?)', '(' + l.map(() => '?').join(',') + ')')).all(...l)); }
+  return out;
+}
+const _examenes = (db, ids) => new Map(_porCaso(db, `SELECT id, COALESCE(NULLIF(TRIM(json_extract(datos, '$.NOMBRE_EXAMEN')), ''), '${SIN_DATO}') examen FROM inaord_casos WHERE id IN (?)`, ids).map((r) => [r.id, r.examen]));
+// Esta base no trae N.º de autorización: el caso se busca en el módulo por su N.º de registro (el id).
+function casosDeCodificacion(db, mod, b, vista) {
+  const { p, suman } = _deLaCifra(db, mod, b), de = new Map(suman.map((x) => [x.id, x]));
+  return VER_GESTIONES.listar(vista, suman.map((x) => ({ caso: x.id, fg: x.fg })), (ids) => {
+    const examen = _examenes(db, ids), ges = new Map(ids.map((id) => [id, []]));
+    for (const g of _porCaso(db, 'SELECT casoId, fg, asesora, tipi, obs FROM inaord_gestiones WHERE casoId IN (?) ORDER BY casoId, fg, id', ids)) ges.get(g.casoId).push(g);
+    return ids.map((id) => ({ numero: String(id), servicio: p.grupo, entidad: de.get(id).entidad, cups: examen.get(id), gestiones: ges.get(id) }));
+  }, p);
+}
+// Lo que en la STA es «Descripción CUPS»: cuántas de esas gestiones hay de cada examen u orden, de mayor a menor. Solo nombres y cantidades.
+function examenesDeCodificacion(db, mod, b) {
+  const { suman } = _deLaCifra(db, mod, b), examen = _examenes(db, [...new Set(suman.map((x) => x.id))]), n = new Map();
+  for (const x of suman) { const k = examen.get(x.id); n.set(k, (n.get(k) || 0) + 1); }
+  return { gestiones: suman.length, lista: [...n].map(([nombre, c]) => ({ nombre, n: c })).sort((a, z) => z.n - a.n || a.nombre.localeCompare(z.nombre, 'es')) };
+}
+
 module.exports = {
   CAMPANA, MODULOS, TABLAS, EPOCA, CAMBIOS_GUARDADOS, MAX_PARCIAL, StaError, modulo, asegurarTablas, revActual, claveDe,
   config, cambiarTipi, esAsesora, asesoras, candidatas, habilitarAsesora, quitarAsesora,
   cargar, cargas, borrarCarga, libres, asignar, devolver, pasar, regresar, codificar, avisoRellamada, estadoSupervisor, estadoAsesora, hayCasos, totales,
+  casosDeCodificacion, examenesDeCodificacion,
 };
