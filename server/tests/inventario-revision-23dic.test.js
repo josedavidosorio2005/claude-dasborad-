@@ -102,7 +102,7 @@ const tarjetas = (h) => Object.fromEntries(h.split('<div class="card kpi').slice
 
 test('la tarjeta «Portátiles» cuenta como alquilados los de cualquier proveedor', () => {
   const a = abrir({ portatil: ['InConexion', 'Alcom', 'Otro proveedor', ''].map((propiedad, i) => ({ id: 'p' + i, codigo: '1000' + i, estado: 'Libre', propiedad })) });
-  assert.deepEqual(tarjetas(a.el('#view').innerHTML)['Portátiles'], ['4', '1 propios · 2 alquilados']);
+  assert.deepEqual(tarjetas(a.el('#view').innerHTML)['Portátiles'], ['4', '2 propios · 2 alquilados'], 'sin propietario escrito, la app pone InConexion');
 });
 
 // ── El generador ──
