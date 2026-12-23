@@ -7,8 +7,11 @@
 //     aunque el activo se retire, se elimine, se borre todo o se restaure una copia;
 //   - un activo no cambia de código al editarse; si pasa a un tipo de otro rango recibe uno nuevo y el anterior queda
 //     anotado a su nombre (`hasta`);
-//   - los que ya existían antes de esto con un código que no cumple (o sin código) lo conservan tal cual (inv_codigos_previos)
-//     hasta que el usuario decida: aquí no se renumera nada. Su número, si es de algún rango, queda apartado: no se le da a otro;
+//   - los que ya existían antes de esto con un código que no cumple (o sin código) lo conservan tal cual (inv_codigos_previos):
+//     «código anterior a los rangos». No se renumeran al editarlos ni al cambiarles el tipo, y no cuentan en el consecutivo
+//     (decisión del usuario, 23/12/2026). Nadie más puede tener ese código; si es de algún rango, queda apartado;
+//   - entre los equipos administrables, los de red (switch, router, access point) van en 50001 a 59999 y los demás en 70001
+//     a 79999: el rango sale del tipo de cada uno, y pasar de un grupo al otro es cambiar de rango;
 //   - los códigos de elementos eliminados antes de esto (solo quedan en el historial, las entregas, las actas y las copias)
 //     también quedan usados (origen «historial»). Los recupera su elemento si se restaura una copia; un Excel, no.
 // El navegador manda «Por asignar (<id>)» donde va el código de un activo nuevo; aquí se cambia por el definitivo en todo
@@ -72,7 +75,7 @@ function anotarExistentes(db, ahora) {
   const todos = [], veces = {}, ids = {};
   for (const sk of R.seccionesDe(D)) for (const r of lista(D[sk])) {
     if (!r.id) continue;
-    const c = texto(r[R.llave(sk)]); todos.push({ sk, id: String(r.id), c });
+    const c = texto(r[R.llave(sk)]); todos.push({ sk, id: String(r.id), c, tipo: r.tipo });
     if (c) veces[c] = (veces[c] || 0) + 1;
     ids[r.id] = (ids[r.id] || 0) + 1;
   }
@@ -80,7 +83,7 @@ function anotarExistentes(db, ahora) {
   const previo = db.prepare('INSERT OR IGNORE INTO inv_codigos_previos (seccion, activoId, codigo) VALUES (?,?,?)');
   const n = { buenos: 0, previos: 0, historial: 0 };
   for (const a of todos) {
-    const rg = R.rangoDe(a.sk, D.tipos);
+    const rg = R.rangoDe(a.sk, D.tipos, a.tipo);
     if (rg && R.enRango(a.c, rg) && veces[a.c] === 1 && ids[a.id] === 1) { bueno.run(Number(a.c), rg.clave, a.sk, a.id, ahora); n.buenos += 1; } else { previo.run(a.sk, a.id, a.c); n.previos += 1; }
   }
   const usados = codigosDe(D, new Set());
@@ -92,17 +95,20 @@ function anotarExistentes(db, ahora) {
 
 // Los códigos de una transacción: lo usado en la base más lo que se va asignando.
 function libro(db) {
-  const porCodigo = new Map(), porId = new Map(), previos = new Map(), cursor = {};
+  const porCodigo = new Map(), porId = new Map(), previos = new Map(), previasDe = new Map(), cursor = {};
   for (const f of db.prepare('SELECT codigo, seccion, activoId, hasta, origen FROM inv_codigos').all()) { porCodigo.set(String(f.codigo), f); if (!f.hasta) porId.set(f.activoId, f); }
   for (const f of db.prepare('SELECT seccion, activoId, codigo FROM inv_codigos_previos').all()) {
     previos.set(f.seccion + '|' + f.activoId, f.codigo);
+    previasDe.set(f.activoId, (previasDe.get(f.activoId) || []).concat(f));
     if (!R.esCodigo(f.codigo)) continue; // el número de uno de antes queda apartado; si lo tienen varios, no es de ninguno
     const ya = porCodigo.get(f.codigo);
     if (!ya) porCodigo.set(f.codigo, { codigo: Number(f.codigo), seccion: f.seccion, activoId: f.activoId, previo: true });
     else if (ya.previo && ya.activoId !== f.activoId) ya.activoId = '';
   }
   return {
-    porCodigo, porId, previos,
+    porCodigo, porId, previos, previasDe,
+    // El código con el que venía un activo de antes, o ''.
+    deAntes(id) { const c = new Set((previasDe.get(id) || []).map((f) => f.codigo)); return c.size === 1 ? [...c][0] : ''; },
     // El menor del rango que nunca se ha usado, o null si el rango está lleno.
     siguiente(rg) {
       let n = cursor[rg.clave] || rg.desde;
@@ -122,13 +128,18 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
   const cerrar = db.prepare('UPDATE inv_codigos SET hasta = ? WHERE activoId = ? AND hasta IS NULL');
   const reabrir = db.prepare('UPDATE inv_codigos SET hasta = NULL, seccion = ?, activoId = ? WHERE codigo = ?');
   const mover = db.prepare('UPDATE inv_codigos SET seccion = ? WHERE codigo = ?');
+  const previoEn = db.prepare('INSERT OR REPLACE INTO inv_codigos_previos (seccion, activoId, codigo) VALUES (?,?,?)');
   const mal = (sk, codigo, motivo) => problemas.push({ seccion: sk, codigo, motivo });
-  // Pasó a otro tipo, pero lo que se guarda no lo quita del anterior: quedaría en los dos.
-  const sigueAlla = (suyo, sk, id) => {
-    if (!suyo || suyo.seccion === sk || cambiadas.includes(suyo.seccion)) return false;
-    const f = db.prepare('SELECT valor FROM inv_estado WHERE seccion = ?').get(suyo.seccion);
-    return !!f && lista(JSON.parse(f.valor)).some((x) => texto(x.id) === id);
+  const base = {}, guardada = (s) => { // una sección como está en la base, antes de este guardado
+    if (!base[s]) { const f = db.prepare('SELECT valor FROM inv_estado WHERE seccion = ?').get(s); base[s] = f ? lista(JSON.parse(f.valor)) : []; }
+    return base[s];
   };
+  const como = (s) => (cambiadas.includes(s) ? lista(D[s]) : guardada(s)); // y como va a quedar
+  // Pasó a otro tipo, pero lo que se guarda no lo quita del anterior: quedaría en los dos.
+  const sigueAlla = (otra, sk, id) => otra !== sk && !cambiadas.includes(otra) && guardada(otra).some((x) => texto(x.id) === id);
+  // Otro elemento tiene ese mismo código: solo pasa con los de antes.
+  const repetido = (c, id) => R.seccionesDe(D).some((s) => como(s).some((x) => texto(x[R.llave(s)]) === c && texto(x.id) !== id));
+  const devolver = (sk, id, de) => { cerrar.run(ahora, id); reabrir.run(sk, id, de.codigo); L.porId.set(id, Object.assign(de, { hasta: null, seccion: sk, activoId: id })); };
   const usar = (sk, id, codigo, rg, de) => {
     cerrar.run(ahora, id);
     puesto.run(Number(codigo), rg.clave, sk, id, de, quien || '', ahora);
@@ -136,21 +147,32 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
     L.porCodigo.set(codigo, f); L.porId.set(id, f);
   };
   for (const sk of R.seccionesDe(D).filter((k) => cambiadas.includes(k))) {
-    const rg = R.rangoDe(sk, D.tipos), k = R.llave(sk);
+    const k = R.llave(sk);
     for (const r of lista(D[sk])) {
-      const id = texto(r.id), c = texto(r[k]);
+      const id = texto(r.id), c = texto(r[k]), rg = R.rangoDe(sk, D.tipos, r.tipo);
       if (!id) { mal(sk, c, 'Le falta el identificador interno'); continue; }
       if (vistos.has(id)) { mal(sk, c, 'El mismo activo está dos veces'); continue; }
       vistos.add(id);
       const suyo = L.porId.get(id), previo = L.previos.get(sk + '|' + id), marca = R.esMarca(c);
-      if (sigueAlla(suyo, sk, id)) { mal(sk, c, 'El mismo activo está dos veces'); continue; }
+      if ((suyo ? [suyo] : L.previasDe.get(id) || []).some((f) => sigueAlla(f.seccion, sk, id))) { mal(sk, c, 'El mismo activo está dos veces'); continue; }
       if (marca && c !== R.marca(id)) { mal(sk, '', 'El código por asignar es de otro activo'); continue; }
-      if (previo !== undefined && (!suyo || c === previo)) { // de antes de esta regla: conserva el que tenía, aunque sea vacío
+      // Un administrable de antes cuyo código sí es del rango del tipo que tenía, y pasa a un tipo de otro: como cualquiera, uno nuevo.
+      const pasaDeRango = marca && sk === 'admin' && !!R.rangoDeCodigo(previo) && !R.enRango(previo, rg) &&
+        guardada(sk).some((x) => texto(x.id) === id && R.enRango(previo, R.rangoDe(sk, D.tipos, x.tipo)));
+      const de = L.porCodigo.get(c), fueSuyo = !!de && !de.previo && de.activoId === id; // un código que ya tuvo: una copia lo devuelve
+      if (previo !== undefined && !pasaDeRango && (c === previo || (!suyo && !fueSuyo))) { // de antes de esta regla: conserva el que tenía, aunque sea vacío
         if (suyo) { cerrar.run(ahora, id); L.porId.delete(id); } // una copia de antes de cambiarle el tipo
         if (marca) asignados[id] = previo; else if (c !== previo) mal(sk, c, 'El código de un activo no se puede cambiar');
         continue;
       }
-      const mismoRango = suyo && (suyo.seccion === sk || R.enRango(suyo.codigo, rg));
+      const antes = suyo || pasaDeRango ? '' : L.deAntes(id);
+      if (antes && (marca || c === antes) && !repetido(antes, id)) { // uno de antes que cambió de tipo: conserva su código
+        const f = L.porCodigo.get(antes);
+        if (marca) asignados[id] = antes;
+        if (!R.enRango(antes, rg)) previoEn.run(sk, id, antes); else if (f.previo) usar(sk, id, antes, rg, 'anterior'); else devolver(sk, id, f);
+        continue;
+      }
+      const mismoRango = suyo && ((suyo.seccion === sk && sk !== 'admin') || R.enRango(suyo.codigo, rg));
       if (suyo && !marca && c === String(suyo.codigo) && !mismoRango) { mal(sk, c, 'Al cambiar a un tipo de otro rango hay que asignarle un código nuevo'); continue; }
       if (suyo && (marca ? mismoRango : c === String(suyo.codigo))) { // el mismo de siempre
         if (marca) asignados[id] = String(suyo.codigo);
@@ -159,10 +181,8 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
       }
       if (!rg) { mal(sk, c, 'Este tipo todavía no tiene rango de códigos: elígelo en «Editar formulario»'); continue; }
       if (marca) { pendientes.push({ sk, id, rg }); continue; }
-      const de = L.porCodigo.get(c);
-      const devuelto = de && R.enRango(c, rg) && (de.activoId === id || (!de.activoId && !de.previo && origen !== 'excel'));
-      if (devuelto && de.previo) { usar(sk, id, c, rg, 'anterior'); continue; } // uno de antes que cambia de tipo sin salir de su rango
-      if (devuelto) { cerrar.run(ahora, id); reabrir.run(sk, id, Number(c)); L.porId.set(id, Object.assign(de, { hasta: null, seccion: sk, activoId: id })); continue; } // una copia de antes de cambiarle el tipo o de eliminarlo
+      const devuelto = R.enRango(c, rg) && (fueSuyo || (!!de && !de.previo && !de.activoId && origen !== 'excel'));
+      if (devuelto) { devolver(sk, id, de); continue; } // una copia de antes de cambiarle el tipo o de eliminarlo
       if (suyo) { mal(sk, c, 'El código de un activo no se puede cambiar'); continue; }
       const motivo = R.motivoNo(c, rg) || (de ? 'El código ' + c + ' ya se usó en otro activo' : '');
       if (motivo) { mal(sk, c, motivo); continue; }
@@ -181,9 +201,10 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
   return { asignados };
 }
 
-// Vista previa de un Excel, sin escribir: `piezas` = [{ n, seccion, id?, codigo }] en el orden de las filas (un `n` por
-// fila; una fila puede traer varios elementos). Devuelve por pieza { codigo } o { motivo }. En «agregar» un código que ya
-// está en el sistema se rechaza; en «combinar» y «reemplazar», el del mismo tipo dice que es ese mismo activo ({ id }).
+// Vista previa de un Excel, sin escribir: `piezas` = [{ n, seccion, codigo, tipo? }] en el orden de las filas (un `n` por
+// fila; una fila puede traer varios elementos; `tipo`, el de un equipo administrable, si la fila lo dice). Devuelve por
+// pieza { codigo } o { motivo }. En «agregar» un código que ya está en el sistema se rechaza; en «combinar» y
+// «reemplazar», el del mismo tipo dice que es ese mismo activo ({ id }).
 // Un código repetido en el archivo se rechaza en todas sus filas: no se adivina cuál es la buena.
 function revisar(db, piezas, modo) {
   const L = libro(db), D = {}, out = piezas.map(() => ({}));
@@ -193,10 +214,12 @@ function revisar(db, piezas, modo) {
   const veces = {}, malas = new Set(), no = (i, motivo) => { out[i] = { motivo }; malas.add(piezas[i].n); };
   for (const p of piezas) { const c = texto(p.codigo); if (c) veces[c] = (veces[c] || 0) + 1; }
   piezas.forEach((p, i) => {
-    const c = texto(p.codigo), rg = R.rangoDe(p.seccion, tipos);
+    const c = texto(p.codigo), rg = R.rangoDe(p.seccion, tipos, p.tipo);
     if (!c) { if (!rg) no(i, 'Este tipo todavía no tiene rango de códigos: elígelo en «Editar formulario»'); return; }
     if (veces[c] > 1) return no(i, 'El código ' + c + ' está repetido en el archivo');
     const mismo = modo === 'agregar' ? undefined : actual.get(p.seccion + '|' + c);
+    // El mismo activo. Si la fila le pone un tipo de otro rango, tendría que dejar su código: eso se hace en la pantalla, confirmando.
+    if (mismo && p.seccion === 'admin' && p.tipo && !R.enRango(c, rg) && L.previos.get('admin|' + mismo) !== c) return no(i, R.motivoNo(c, rg) + '. Para cambiarle el tipo a ese equipo, edítalo en la plataforma');
     if (mismo) { out[i] = { codigo: c, id: mismo }; return; }
     if (!rg) return no(i, 'Este tipo todavía no tiene rango de códigos: elígelo en «Editar formulario»');
     const motivo = R.motivoNo(c, rg);
@@ -208,7 +231,7 @@ function revisar(db, piezas, modo) {
   piezas.forEach((p, i) => { if (!malas.has(p.n) && out[i].codigo && !out[i].id) L.porCodigo.set(out[i].codigo, {}); });
   piezas.forEach((p, i) => {
     if (malas.has(p.n) || out[i].codigo) return;
-    const rg = R.rangoDe(p.seccion, tipos), c = L.siguiente(rg);
+    const rg = R.rangoDe(p.seccion, tipos, p.tipo), c = L.siguiente(rg);
     if (!c) return no(i, 'El rango de ' + rg.nombre + ' (' + rg.desde + ' a ' + rg.hasta + ') está lleno');
     L.porCodigo.set(c, {}); out[i] = { codigo: c, nuevo: true };
   });
