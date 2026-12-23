@@ -99,6 +99,7 @@
       const g = S[a].fields.find((x) => x.k !== S[a].key && (x.k === f.k || norm(x.l) === norm(f.l)));
       if (g) nuevo[g.k] = v; else if (!f.hide) sin.push(`${f.l}: ${f.t === 'date' || f.t === 'datetime' ? fmtDT(v) : v}`);
     }
+    for (const k in r) if (k !== 'id' && !S[sk].F[k] && !S[a].F[k]) nuevo[k] = r[k]; // lo que no es un campo (el último responsable)
     if (S[a].F.estado && !nuevo.estado) nuevo.estado = 'Libre';
     return { nuevo, sin };
   }
@@ -206,6 +207,14 @@
       return `<tr><td data-l="Hoja">${esc(f.hoja)}</td><td data-l="Fila" class="num">${f.fila}</td><td data-l="Tipo">${esc(P.map(tipoDe).join(', ') || '—')}</td><td data-l="Código" class="code">${esc(P.map((p) => (previa ? p.va : p.r[R.llave(p.sk)]) || '—').join(', ') || '—')}</td><td data-l="Descripción">${esc(P.map(desc).filter(Boolean).join(', ') || '—')}</td><td data-l="Resultado">${f.motivo ? `<span style="color:var(--bad)">Rechazada: ${esc(f.motivo)}</span>` : P.some((p) => p.id) ? 'Actualiza el que ya existe' : previa ? 'Se carga' : 'Cargada'}</td></tr>`;
     }).join('')}</tbody></table></div>${filas.length > TOPE ? `<p class="cod-nota">Se muestran las primeras ${TOPE} de ${n(filas.length)}.</p>` : ''}`;
   }
+  // «Combinar»: lo que la fila no dice queda como estaba. Sin esto, el estado volvería a «Libre», y la propiedad y el tipo a los de siempre.
+  function soloLoQueDice(p, raw) {
+    const dice = (...h) => Object.keys(raw).some((x) => h.includes(norm(x)) && clean(raw[x]) !== '');
+    for (const k in p.r) if (p.r[k] === '') delete p.r[k];
+    if (!dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
+    if (!dice('propiedad', 'proveedor', 'propietario', 'propietario / proveedor')) delete p.r.propiedad;
+    if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
+  }
   let CARGA = null;
   async function cargar(nombre, sheets, mode) {
     const X = leer(sheets);
@@ -231,7 +240,7 @@
     for (const f of buenas) for (const p of f.piezas) {
       const k = R.llave(p.sk), ya = p.id && DB[p.sk].find((x) => x.id === p.id);
       if (p.id) p.r.id = p.id;
-      if (ya) { if (p.sk === 'admin') delete p.r.fecha; p.r = Object.assign(ya, p.r); continue; } // conserva la fecha en que se registró
+      if (ya) { soloLoQueDice(p, f.raw); p.r = Object.assign(ya, p.r); continue; }
       if (!p.r[k]) { p.r[k] = R.marca(p.r.id); orden.push(p.r.id); }
       DB[p.sk].push(p.r);
     }

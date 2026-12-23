@@ -28543,6 +28543,7 @@ Pedido prioritario del usuario del 23/12 (v1.410.0): que el código, obligatorio
 - **«Cambiar tipo»** no existía. Pasa los campos que se llaman igual; los demás quedan escritos en el Historial, con el código anterior.
 - **Excel:** plantilla con las columnas del Inventario, vista previa que no escribe y carga anotada en `inv_cargas`. Un código repetido dentro del archivo se rechaza en todas sus filas. Al revertir, si
   alguien ya cambió un elemento de la carga, no se quita nada y dice cuál; lo que Gestión humana actualiza solo no cuenta.
+  «Combinar» ahora deja como estaba lo que la fila no trae: antes, sin la columna del estado, un elemento malo volvía a «Libre».
 - **Los activos que ya existían** conservan su código, cumpla o no. La migración `inv23dic_codigos_existentes_v1` solo los anota (`inv_codigos_previos`). Si su número es de algún rango, queda apartado:
   no se le da a otro, tampoco si estaba repetido o era de otro tipo.
 - **Los códigos de elementos eliminados antes** también quedan usados: la migración los toma del historial, las entregas, las actas y las copias de `inv_respaldo`. Los recupera su elemento si se

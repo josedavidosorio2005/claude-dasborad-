@@ -18,6 +18,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **«Rangos de códigos»,** en el menú: cuántos códigos van, cuál sigue y cuántos quedan. Avisa cuando queda menos del 5 %.
 - **«Cambiar tipo»:** si el elemento pasa a un tipo de otro rango, avisa, pide confirmar y le da un código nuevo. El anterior queda en el Historial.
 - **Corregido:** en Libres, Asignados, En reparación y Malos, y en su Excel y PDF, el código salía vacío en monitores, teclados, mouse y diademas.
+- **«Combinar» un Excel** ya no cambia lo que la fila no trae. Antes, sin el estado, un elemento malo volvía a «Libre».
 - Los elementos que ya tenían código lo conservan.
 
 ## 1.409.1 — 23/12/2026
