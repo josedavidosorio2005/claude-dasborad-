@@ -48,18 +48,13 @@ function renderDashGrid(){
   var antes = extra.filter(function(t){ return t.key!=='cargar' && t.key!=='tickets'; }).map(tarjetaEntrada).join('');
   var despues = extra.filter(function(t){ return t.key==='cargar' || t.key==='tickets'; }).map(tarjetaEntrada).join('');
   grid.innerHTML = antes + grid.innerHTML + despues;
-  // Fase STA: «STA, Inasistencia y Ordenamiento 3P» de ORLANT, después de Calidad (supervisor de ORLANT y ADMIN;
-  // el servidor revisa cada ruta). El cliente de ORLANT nunca la ve (ve las gráficas en su Dashboard).
+  // Fase STA: «STA y gestiones proactivas» de ORLANT, después de Calidad (supervisor de ORLANT y ADMIN; el servidor revisa cada
+  // ruta). Desde el 23/12/2026 (pedido de Edwin) lleva también Gestión correo, que ya no tiene tarjeta aparte. El cliente de ORLANT
+  // nunca la ve (ve las gráficas en su Dashboard).
   if (typeof staVeTarjeta === 'function' && staVeTarjeta(currentUser, isFullAdmin())) {
-    var staHtml = tarjetaEntrada({ key: 'sta', label: 'STA, Inasistencia y Ordenamiento 3P', sub: 'ORLANT: bases, asignación y gestión', icon: 'i-phone', accion: 'openOrlantSta' });
+    var staHtml = tarjetaEntrada({ key: 'sta', label: 'STA y gestiones proactivas', sub: 'ORLANT: STA, Inasistencia, Ordenamiento 3P y Gestión correo', icon: 'i-phone', accion: 'openOrlantSta' });
     var cal = grid.querySelector('[data-onclick="onDashBtn(\'Calidad\')"]'); // S8: data-onclick (acciones.js)
     if (cal) cal.insertAdjacentHTML('afterend', staHtml); else grid.insertAdjacentHTML('afterbegin', staHtml);
-  }
-  // 22/12/2026 (Edwin): «Gestión correo» de ORLANT, al lado; la ven los mismos y el servidor revisa cada ruta.
-  if (typeof correoVeTarjeta === 'function' && correoVeTarjeta(currentUser, isFullAdmin())) {
-    var corHtml = tarjetaEntrada({ key: 'correo', label: 'Gestión correo', sub: 'ORLANT: registro de los correos gestionados', icon: 'i-mail', accion: 'openOrlantCorreo' });
-    var junto = grid.querySelector('[data-entrada="sta"]');
-    if (junto) junto.insertAdjacentHTML('afterend', corHtml); else grid.insertAdjacentHTML('afterbegin', corHtml);
   }
   // Fase N1: tablero nuevo de ORLANT, en prueba: SOLO el administrador completo (el servidor lo revisa).
   if (typeof orlantTableroVeTarjeta === 'function' && orlantTableroVeTarjeta(isFullAdmin())) {

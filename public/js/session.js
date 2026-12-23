@@ -193,10 +193,9 @@ function enterAsesorPage(){
   // Fase 95 (tema C): aviso de monitoreo(s) nuevo(s) de calidad, solo para
   // el rol ASESOR (quien tiene "Mis Resultados"). No para admin ni Calidad.
   if(typeof calCargarAlertaNuevos === 'function') calCargarAlertaNuevos();
-  // Fase STA: «STA, Inasistencia y Ordenamiento 3P» en el portal del asesor, solo si es ASESOR de ORLANT (el servidor lo revisa).
+  // Fase STA: «STA y gestiones proactivas» en el portal del asesor, solo si es ASESOR de ORLANT (el servidor lo revisa, pestaña por pestaña).
   var sta=document.getElementById('asesor-menu-sta-li');
   if(sta) sta.classList.toggle('hidden', !(typeof staVeTarjeta==='function' && staVeTarjeta(currentUser,false)));
-  if(typeof correoPortal==='function') correoPortal(); // 22/12: «Gestión correo», solo si el supervisor la activó
   showAsesorSection('calidad');
 }
 
@@ -317,8 +316,7 @@ function doLogout(){
   if(typeof calSondeoReiniciar === 'function') calSondeoReiniciar(); // Fase 236
   if(typeof calReiniciarSesion === 'function') calReiniciarSesion(); // Fase 365: plantillas de Calidad del usuario anterior
   if(typeof ticketsAlSalir === 'function') ticketsAlSalir(); // Fase 356
-  if(typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: Inasistencia y Ordenamiento 3P (datos de pacientes)
-  if(typeof correoAlSalir === 'function') correoAlSalir(); // 22/12: Gestión correo
+  if(typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: STA y gestiones proactivas (datos de pacientes)
   if(typeof cerrarVentanasAbiertas === 'function') cerrarVentanasAbiertas(); // Fase 362: toda ventana abierta (Calidad, etc.)
   currentUser=null; authToken=null; users=[]; historial=[]; historialTotal=null; historialInfo={ total: 0, totalFiltrado: 0, limite: 1000, recortado: false };
   seedDemoActivo=false; renderSeedDemoBanner();

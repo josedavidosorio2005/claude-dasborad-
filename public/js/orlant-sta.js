@@ -1,11 +1,12 @@
-// orlant-sta.js — Fase STA: abre «Gestión STA» de ORLANT (desde el 22/12, la primera subpestaña de «STA, Inasistencia y
-// Ordenamiento 3P»; las otras dos, en orlant-inaord.js) (HTML de Edwin, generado en
-// orlant-sta-app.js) en su overlay, dentro de un Shadow DOM, con el objeto API que habla con
-// /api/orlant/sta (server/routes/orlant-sta.js). Qué ve cada quien lo decide el servidor:
-// supervisor de ORLANT / ADMIN / GERENCIA → vista de supervisor; ASESOR de ORLANT → solo sus casos.
+// orlant-sta.js — Fase STA: abre la ventana «STA y gestiones proactivas» de ORLANT (con ese nombre desde el 23/12/2026) y arma su primera
+// pestaña, la STA: el HTML de Edwin (generado en orlant-sta-app.js) dentro de un Shadow DOM, con el objeto API que habla con
+// /api/orlant/sta (server/routes/orlant-sta.js). Las otras pestañas (Inasistencia, Ordenamiento 3P y Gestión correo) y la barra, en
+// orlant-inaord.js. Qué ve cada quien lo decide el servidor: supervisor de ORLANT y administrador → vista de supervisor; ASESOR de
+// ORLANT → solo sus casos.
 'use strict';
 
-var _sta = { host: null, root: null, app: null, abierto: false };
+// alDia: la STA ya se leyó en esta apertura de la ventana; abriendo: la lectura que va en camino.
+var _sta = { host: null, root: null, app: null, abierto: false, alDia: false, abriendo: null };
 var STA_BASE = '/orlant/sta';
 
 // ArrayBuffer -> base64 sin armar un string gigante a mano (como Televentas).
@@ -114,14 +115,19 @@ function _staRegistrarHost(host, app) {
   _staSincronizarTema();
 }
 
-async function openOrlantSta() {
+// Abre la ventana en `tab` ('sta', 'ina', 'ord' o 'correo'); sin ella, en la última pestaña que vio.
+async function openOrlantSta(tab) {
   var overlay = document.getElementById('sta-overlay');
   if (typeof closeClientsModal === 'function') closeClientsModal();
   overlay.classList.add('show');
   if (typeof motionAbrirDialogo === 'function') motionAbrirDialogo(overlay);
   document.body.style.overflow = 'hidden';
-  _sta.abierto = true;
-  document.getElementById('sta-sub').textContent = 'Cargando…';
+  _sta.abierto = true; _sta.alDia = false; _sta.abriendo = null;
+  return inaordAlAbrir(tab);
+}
+// La pestaña STA: su base se lee la primera vez que se ve en cada apertura (la asesora, siempre, por sus «Volver a llamar»). Así, quien
+// abre directo en otra pestaña no espera la base de la STA, que es la más grande.
+function staAbrirApp() {
   if (!_sta.host) {
     _sta.host = document.getElementById('sta-host');
     _sta.root = _sta.host.shadowRoot || _sta.host.attachShadow({ mode: 'open' });
@@ -130,21 +136,32 @@ async function openOrlantSta() {
   if (!_sta.app) {
     _sta.root.innerHTML = _staHojaCss() + STA_MARKUP;
     if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2): SheetJS para subir y exportar
-    _sta.app = staCrearApp(_sta.root, _staApi(), function () { return _sta.abierto; }, closeOrlantSta);
-    _staRegistrarHost(_sta.host, _sta.app);
+    var app = _sta.app = staCrearApp(_sta.root, _staApi(), function () { return _sta.abierto && _sta.app === app; }, closeOrlantSta);
+    _staRegistrarHost(_sta.host, app);
   }
   _staSincronizarTema();
   _sta.app.activar();
-  if (typeof inaordAlAbrir === 'function') inaordAlAbrir(); // las otras dos subpestañas
-  try {
-    await _sta.app.iniciar();
-    document.getElementById('sta-sub').textContent = _sta.app.vista() === 'supervisor'
-      ? 'ORLANT · Base, asignación y tipificaciones'
-      : 'ORLANT · Mis casos';
-  } catch (e) {
-    document.getElementById('sta-sub').textContent = '';
-    if (typeof showToast === 'function') showToast('No se pudo abrir la STA: ' + e.message);
-  }
+  if (_sta.alDia) return Promise.resolve();
+  if (_sta.abriendo) return _sta.abriendo;
+  // Si entretanto se cerró y se volvió a abrir, manda la lectura de la última apertura.
+  var mia = _sta.abriendo = _sta.app.iniciar().then(function () { return true; }, function (e) {
+    if (_sta.abriendo === mia) showToast('No se pudo abrir la STA: ' + e.message);
+    return false;
+  }).then(function (leyo) {
+    if (_sta.abriendo !== mia) return;
+    _sta.abriendo = null; _sta.alDia = leyo;
+    ioSubtitulo();
+  });
+  ioSubtitulo();
+  return mia;
+}
+// Al salir de la sesión, o al entrar o salir de «Ver como» (inaordAlSalir): un anfitrión nuevo, sin los casos de la persona anterior.
+function staAlSalir() {
+  if (!_sta.app) return;
+  _sta.app.silenciar();
+  var host = document.getElementById('sta-host');
+  host.replaceWith(host.cloneNode(false));
+  _sta.host = _sta.root = _sta.app = _sta.abriendo = null;
 }
 
 function closeOrlantSta() {
@@ -175,7 +192,8 @@ async function staMontarCliente(contenedor) {
   return app;
 }
 
-// ¿Quién ve la tarjeta «STA, Inasistencia y Ordenamiento 3P»? (el servidor vuelve a revisar cada ruta)
+// ¿Quién ve la tarjeta «STA y gestiones proactivas»? (el servidor vuelve a revisar cada ruta) Es la entrada de las cuatro pestañas: el
+// servidor le da Inasistencia, 3P y correo solo a personas de esta misma lista.
 // Supervisor con ORLANT, ADMIN y los ASESOR de ORLANT. Nunca el cliente ni (desde el 25/11) GERENCIA.
 function staVeTarjeta(user, esFullAdmin) {
   if (esFullAdmin) return true;

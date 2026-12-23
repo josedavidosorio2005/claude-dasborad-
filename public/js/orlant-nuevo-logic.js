@@ -27,7 +27,7 @@ var ON_CAMPANAS = {
     nombre: 'ORLANT', // en los textos
     logo: { src: 'img/clientes/orlant-logo.png', src2: 'img/clientes/orlant-logo@2x.png', alt: 'Orlant', ancho: 92, alto: 28, altoMovil: 22 },
     ruta: '/orlant/nuevo', // + /datos, /simultaneos y /calidad
-    secciones: ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'sta', 'ina', 'ord', 'correo', 'equidad'],
+    secciones: ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'proactivas', 'equidad'],
     // Nivel de servicio 20 s (mínimo), abandono (máximo) y ocupación (franja), en %.
     metas: { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 },
     // Líneas de entrada, en el orden en que se reconocen por el nombre del skill. orden: el de la pantalla; serie: su color;

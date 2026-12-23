@@ -8,19 +8,22 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.411.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.412.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
-- **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** la ventana de la STA se llama «STA, Inasistencia y Ordenamiento
-  3P» y tiene tres subpestañas (`public/js/orlant-inaord.js`). Cada una es el HTML de Edwin dentro de la plataforma
-  (`scripts/orlant/generar-inaord.js`; el HTML vive fuera del repo) y habla con `/api/orlant/gestion` (`server/orlant-inaord.js`, tablas `inaord_*`).
+- **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
+  Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
+  (la de la asesora, siempre). `openOrlantCorreo()` y `openOrlantGestion(mod)` abren su pestaña. En el ORLANT nuevo es una sola sección, `proactivas`, con las mismas pestañas
+  (`onPestanas`, `onPestanaAbierta`). Prueba: `proactivas-ventana-23dic.test.js`.
+- **Inasistencia, Ordenamiento 3P y Gestión correo de ORLANT (v1.396.0 a v1.399.0, 22/12; pedido de Edwin):** Inasistencia y 3P son el HTML de Edwin dentro de la plataforma
+  (`scripts/orlant/generar-inaord.js`; el HTML vive fuera del repo) y hablan con `/api/orlant/gestion` (`server/orlant-inaord.js`, tablas `inaord_*`).
   El supervisor y el administrador cargan, asignan y configuran; la asesora entra solo si la habilitan, y ve lo suyo; el cliente recibe 403 en la
   gestión. **Hecho:** los dos, sin datos y cada uno con su base (`MODULOS`). La STA no cambia.
-  **Gestión correo** tiene tarjeta y ventana propias (`public/js/orlant-correo.js`, `/api/orlant/correo`, `server/orlant-correo.js`, tablas `correo_*`), del
+  **Gestión correo** (`public/js/orlant-correo.js`, `/api/orlant/correo`, `server/orlant-correo.js`, tablas `correo_*`) sale del
   mismo HTML (`scripts/orlant/generar-correo.js`): la asesora activada registra correos y ve los suyos; el supervisor arma los campos y ve todo.
   **Vista del cliente (v1.399.0), solo totales:** `/api/orlant/totales` (`server/routes/orlant-totales.js`) y `public/js/orlant-totales.js`. Inasistencia y 3P son
-  subpestañas de la STA en los dos tableros; Gestión correo, una sección del ORLANT nuevo. Cada una sale cuando su módulo tiene datos.
-- **ORLANT nuevo, los módulos en el menú (v1.406.0, 23/12; pedido del usuario):** `sta`, `ina`, `ord` y `correo` son secciones propias (`ON_MODULOS`, `onModuloHtml`), sin la barra de
-  subpestañas, que queda solo en el tablero de siempre. Salen por permiso, no por datos: sin base dicen «Aún no hay base cargada». Quien gestiona (`gestor` en `/orlant/totales/hay`) tiene
+  subpestañas de la STA en el tablero de siempre, cuando tienen datos; en el ORLANT nuevo son pestañas, con Gestión correo.
+- **ORLANT nuevo, los módulos (v1.406.0, 23/12; pedido del usuario):** `sta`, `ina`, `ord` y `correo` (`ON_MODULOS`, `onModuloHtml`) salen por permiso, no por datos: sin base dicen
+  «Aún no hay base cargada». Quien gestiona (`gestor` en `/orlant/totales/hay`) tiene
   «Ir a …» y el detalle por asesor (`?equipo=1`, `?asesor=`, `/orlant/totales/correo/gestiones`; `server/orlant-inaord-equipo.js`); al cliente y a Gerencia, 403. Íconos: `lucide.svg?v=2`,
   y `img/iconos/` se revalida siempre.
 - **STA, Inasistencia y Ordenamiento 3P, días hábiles y detalle (v1.401.0, 22/12; pedido de Edwin y Jairo):** las gráficas por día van de lunes a viernes sin festivos
@@ -1512,3 +1515,4 @@ mismo orden):
 - Textos de pantalla con sus tildes; pendientes rehechos en tablas; plan de Hospital La María al estilo del ORLANT nuevo (v1.409.1, 2026-12-23).
 - Inventario Sistemas: el código lo pone el servidor, por rangos, con carga masiva de Excel (v1.410.0, 2026-12-23).
 - Hospital La María al estilo del ORLANT nuevo: un tablero por sede, en piloto y solo para el administrador; WhatsApp y salida, pendientes de definir (v1.411.0, 2026-12-23).
+- ORLANT: «STA y gestiones proactivas», un solo módulo y una sola entrada del ORLANT nuevo con cuatro pestañas; Gestión correo es la cuarta (v1.412.0, 2026-12-23).

@@ -212,7 +212,7 @@ test('Calidad en el menú: con acceso a la campaña sí; Gerencia (que entra por
   globalThis.currentUser = { perms: { campana_INFONDO: true } }; assert.deepEqual(claves(), ['inbound', 'calidad']);
   globalThis.currentUser = null; globalThis.isFullAdmin = () => true; assert.deepEqual(claves(), ['inbound', 'calidad']);
   L.onUsarCampana('ORLANT'); globalThis.isFullAdmin = () => false;
-  assert.deepEqual(claves(), ['inbound', 'servicio', 'outbound', 'agendas', 'sta', 'equidad', 'calidad'].filter((k) => ON.ON_SECCIONES.some((s) => s.key === k)).sort((a, b) => ON.ON_SECCIONES.findIndex((s) => s.key === a) - ON.ON_SECCIONES.findIndex((s) => s.key === b)), 'ORLANT: las de siempre');
+  assert.deepEqual(claves(), ['inbound', 'servicio', 'outbound', 'agendas', 'proactivas', 'equidad', 'calidad'].filter((k) => ON.ON_SECCIONES.some((s) => s.key === k)).sort((a, b) => ON.ON_SECCIONES.findIndex((s) => s.key === a) - ON.ON_SECCIONES.findIndex((s) => s.key === b)), 'ORLANT: las de siempre');
 });
 
 test('la tarjeta: abre directo el tablero a quien lo puede ver; a los demás, lo de siempre. Gerencia ve las dos tarjetas', () => {

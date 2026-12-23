@@ -2,8 +2,8 @@
 // «Gestión correo»: SOLO totales. Al navegador no llega ningún registro: el servidor manda las cuentas ya hechas, y son las de
 // «Gráficas» del supervisor (server/routes/orlant-totales.js). Se ven con el diseño de la sección STA del ORLANT nuevo (sus piezas,
 // orlant-nuevo-sta.js) en los dos tableros: en el de siempre, como subpestañas de la STA cuando hay datos; en el ORLANT nuevo, cada una en
-// su entrada del menú (23/12/2026). Ahí, quien gestiona ve también lo de sus «Gráficas» por asesor (d.equipo), que el servidor no manda a
-// nadie más.
+// su pestaña de «STA y gestiones proactivas» (23/12/2026). Ahí, quien gestiona ve también lo de sus «Gráficas» por asesor (d.equipo), que el
+// servidor no manda a nadie más.
 'use strict';
 
 var TOT_MODULOS = { ina: 'Inasistencia', ord: 'Ordenamiento 3P' };
@@ -13,12 +13,8 @@ function totSubpestanas(staHay, hay) {
   return [['sta', 'STA', staHay], ['ina', TOT_MODULOS.ina, hay && hay.ina], ['ord', TOT_MODULOS.ord, hay && hay.ord]]
     .filter(function (x) { return x[2] === true; }).map(function (x) { return x.slice(0, 2); });
 }
-// «STA, Inasistencia y Ordenamiento 3P», con lo que tiene datos. Si solo hay STA, `soloSta`: el nombre que ya tenía.
-function totNombre(subs, soloSta) {
-  var n = subs.map(function (x) { return x[1]; }), ultimo = n[n.length - 1];
-  if (!n.length || (n.length === 1 && subs[0][0] === 'sta')) return soloSta;
-  return n.length === 1 ? ultimo : n.slice(0, -1).join(', ') + (/^h?i/i.test(ultimo) ? ' e ' : ' y ') + ultimo;
-}
+// El nombre de esa pestaña. Si solo hay STA, `soloSta`: el que ya tenía.
+function totNombre(subs, soloSta) { return subs.some(function (x) { return x[0] !== 'sta'; }) ? 'STA y gestiones proactivas' : soloSta; }
 
 // ── Inasistencia y Ordenamiento 3P ── s: { datos, f: { ent, esp, desde, hasta }, met, porMes, cod }; id: el comienzo de los id.
 function totFiltroInicial(hoy) { var r = onStaRangoMes(hoy.slice(0, 7)); return { ent: '', esp: '', desde: r[0], hasta: r[1] }; }

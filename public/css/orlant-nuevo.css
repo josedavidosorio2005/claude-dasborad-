@@ -60,7 +60,8 @@
 .on-layout.on-menu-plegado{grid-template-columns:auto minmax(0,1fr);}
 .on-layout.on-menu-plegado .on-nav ul{display:none;}
 .on-layout.on-menu-plegado .on-nav-tog{margin-bottom:0;}
-.on-nav-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--c-text-2);font-size:14px;font-weight:700;letter-spacing:.2px;text-align:left;white-space:nowrap;cursor:pointer;}
+.on-nav-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--c-text-2);font-size:14px;font-weight:700;letter-spacing:.2px;line-height:1.25;text-align:left;cursor:pointer;}
+.on-nav-btn>span:last-child{min-width:0;}
 .on-nav-btn:hover{background:var(--c-surface-subtle);color:var(--c-text);}
 .on-nav-btn.on{background:var(--acento-suave);color:var(--c-text);}
 .on-nav-btn.on::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--acento);}
@@ -84,6 +85,10 @@
 .on-chbar button.on{background:var(--acento);color:var(--on-sobre-acento);box-shadow:0 4px 14px color-mix(in srgb,var(--acento) 30%,transparent);}
 .on-chbar button[data-on-canal="wpp"].on{background:var(--serie-4);box-shadow:0 4px 14px color-mix(in srgb,var(--serie-4) 30%,transparent);}
 .on-ci{font-size:16px;}
+/* Las pestañas de «STA y gestiones proactivas» (23/12/2026): la misma barra; en el celular, de a dos por fila. */
+.on-pest{flex-wrap:wrap;}
+.on-chbar .on-pest-btn{min-height:44px;}
+@media (max-width:700px){.on-chbar.on-pest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.on-chbar .on-pest-btn{justify-content:center;height:auto;padding:6px 8px;line-height:1.2;}}
 
 /* Filtros (Línea / Canal, Año, Mes, Día, Desde, Hasta, Limpiar) */
 .on-filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:12px;}
@@ -653,6 +658,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-nav{border-right:0;border-bottom:1px solid var(--c-border);}
   .on-nav ul{position:static;flex-direction:row;overflow-x:auto;padding:8px 12px;}
   /* 14/12: en 900 px o menos el menú va arriba, como siempre: sin botón de plegar y nunca plegado. */
+  .on-nav-btn{white-space:nowrap;}
   .on-nav-tog{display:none;}
   .on-nav-in{position:static;padding:0;}
   .on-layout.on-menu-plegado{grid-template-columns:minmax(0,1fr);}
@@ -672,7 +678,6 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
      (15/12: con seis en una sola fila los nombres se montaban unos sobre otros). */
   .on-nav ul,.on-layout.on-menu-plegado .on-nav ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px 8px;}
   .on-nav-btn{height:100%;justify-content:flex-start;gap:4px;padding:6px 4px 6px 7px;font-size:12px;line-height:1.15;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;}
-  .on-nav-btn>span:last-child{min-width:0;}
   .on-nav-ico{width:18px;font-size:15px;}
   .on-main{padding:12px 8px 28px;}
   .on-card,.on-ina-grid>.on-card{padding:16px 14px;}

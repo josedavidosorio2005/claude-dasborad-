@@ -69,10 +69,10 @@ test('accesos: solo el gestor de ORLANT y la asesora habilitada; cliente, gerenc
       assert.equal((await request(app)[m](B + u).set(H(t)).send({})).status, 403, `${quien}: ${m} ${u}`);
     }
   }
-  for (const t of [admin, sup]) assert.deepEqual(ok(await request(app).get(B + '/acceso').set(H(t))), { rol: 'supervisor', modulos: Object.keys(INA.MODULOS) });
+  for (const t of [admin, sup]) assert.deepEqual(ok(await request(app).get(B + '/acceso').set(H(t))), { rol: 'supervisor', sta: true, modulos: Object.keys(INA.MODULOS), correo: true });
   assert.equal((await request(app).get(B + '/no-existe/estado').set(H(sup))).status, 404);
   // La asesora de ORLANT que nadie ha habilitado no entra.
-  assert.deepEqual(ok(await request(app).get(B + '/acceso').set(H(tA))), { rol: 'asesor', modulos: [] });
+  assert.deepEqual(ok(await request(app).get(B + '/acceso').set(H(tA))), { rol: 'asesor', sta: true, modulos: [], correo: false });
   assert.equal((await request(app).get(B + '/ina/estado').set(H(tA))).status, 403);
   assert.equal((await codificar(tA, 1, {})).status, 403);
   // Solo se habilita a una asesora activa de ORLANT.
