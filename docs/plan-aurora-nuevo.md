@@ -154,15 +154,17 @@ No se muestra, porque Aurora no lo tiene hoy y el dato no existe o está incompl
   Aurora solo trae a los agentes de Inconexión, mientras que el flujo de llamadas trae toda la línea.
 - Si se pide Tasa de agenda más adelante: los códigos de Aurora son `AGENDA_INCONEXION`, `_2` y `_3`, no los de ORLANT.
 
-## 3. Lo que hoy no cuadra (pasa igual en el tablero actual y no se ajusta)
+## 3. Lo que no cuadraba, y lo que respondió Edwin (23/12/2026)
 
-1. **Total tráfico puede contar dos veces los mismos chats.** Los de Confirmaciones y Recordaciones suman como entrada (Tráfico de WhatsApp) y
-   otra vez como salida (códigos 4062 y 4063). Está preguntado a Edwin desde el 04/12 (`docs/pendientes.md`): ¿cuál regla queda?
+Vale igual para el tablero de siempre y el nuevo, porque los dos leen la misma cuenta.
+
+1. **Total tráfico contaba dos veces los mismos chats. Corregido:** Confirmaciones y Recordaciones cuentan **solo como salida** (`colasDeSalida`, `server/tipificaciones.js`).
+   La pestaña «Tráfico de WhatsApp» conserva sus tres colas, con su detalle y su nivel de servicio; una nota en Total tráfico dice por qué ahí la entrada es menor.
 2. **Nivel de servicio a 20 s de llamadas.** Hoy es el promedio simple de los días; un día con pocas llamadas pesa lo mismo que uno con muchas.
-   El ORLANT nuevo lo pondera por llamadas y da otra cifra. Para Aurora se conserva la de hoy hasta que Edwin diga.
+   El ORLANT nuevo lo pondera por llamadas y da otra cifra. **Edwin: para Aurora queda igual.**
 3. **Nivel de servicio a 20 s de WhatsApp.** Desde diciembre sale vacío: con la API no se guarda, porque Edwin dijo que sale de otra base.
-4. **La codificación «PRUEBA» sale en la Tipificación:** en WhatsApp, todos los meses; en llamadas, solo desde diciembre. La carga manual la
-   excluye solo en llamadas, y la de la API en ninguno.
+4. **La codificación «PRUEBA» salía en la Tipificación. Corregido:** ya no cuenta en la Tipificación ni en lo que sale de ella (la salida y Total tráfico). Es un filtro al
+   leer (`sinCodificaciones`): las filas siguen en la base. Solo sale la que se llama exactamente así.
 
 ## 4. Cómo se construye
 
@@ -192,8 +194,8 @@ La parte 3 está hecha (v1.407.0, #1302): el usuario aprobó las capturas el 23/
 |---|---|---|
 | Agendas: por mes (3 bases y total, por fecha de registro o de cita), el ranking por usuario, especialidad y profesional, y sus filtros | 3, hecha | No |
 | Inasistencia: por mes con el promedio, y por especialidad | 3, hecha | No |
-| Total tráfico: tres tarjetas y la gráfica por mes | 4a, hecha | No para construirlo como hoy; sí para corregir el doble conteo (sección 3, punto 1) |
-| Tipificación: dos tarjetas y dos tortas con sus filtros | 4a, hecha | No para construirla como hoy; sí para quitar «PRUEBA» (sección 3, punto 4) |
+| Total tráfico: tres tarjetas y la gráfica por mes | 4a, hecha | Respondido: sin doble conteo (sección 3, punto 1) |
+| Tipificación: dos tarjetas y dos tortas con sus filtros | 4a, hecha | Respondido: sin «PRUEBA» (sección 3, punto 4) |
 | Encuestas: por mes, por entidad y por día | 4a, hecha | No |
 | Calidad: la del motor, con la columna «Observación» | 4a, hecha | No |
 | Errores: gráfica, plan de acción, tabla y los botones de escribir | 4b, hecha | No |

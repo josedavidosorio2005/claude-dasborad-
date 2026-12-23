@@ -14,9 +14,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
 | 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Antes faltan dos ajustes: ocultar al cliente los nombres de las asesoras, y qué ve el rol Calidad (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
-| 3 | **Aurora, cifras:** los chats de Confirmaciones y Recordaciones suman dos veces en Total tráfico (entrada y salida) | Edwin | Contarlos solo como salida. Corrige una cifra que el cliente ya ve |
-| 4 | **Aurora, cifras:** nivel de servicio a 20 s de llamadas. ¿Promedio simple de los días o ponderado por llamadas? | Edwin | Ponderado: un día con pocas llamadas hoy pesa igual que uno lleno |
-| 5 | **Aurora e Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación? | Edwin | Sí, quitarla al leer, sin borrar nada |
+| 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Edwin | Sí, quitarla al leer, sin borrar nada |
 | 6 | **Hospital La María, tablero nuevo:** construido y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |

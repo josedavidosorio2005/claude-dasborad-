@@ -86,7 +86,13 @@ const SALIDA_POR_CLIENTE = {
   // 4019 (Whatsapp de entrada) no es salida. Llamadas igual.
   // Pedido de Edwin (reunión 04/12/2026): la Tipificación de WhatsApp de la Aurora real muestra solo las 3 colas del Tráfico
   // de WhatsApp (los nombres de FILTROS_AURORA.waSkills, wolkvox-destinos.js, o sus códigos) y la salida (ver waSoloColasSql).
-  'CLINICA AURORA': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] } },
+  // Respuestas de Edwin (23/12/2026): Confirmaciones y Recordaciones cuentan SOLO como salida (`colasDeSalida`: con esos nombres están en
+  // el Tráfico de WhatsApp, y Total tráfico no las suma como entrada), y la codificación «PRUEBA» no cuenta en la Tipificación ni en lo que
+  // sale de ella, la salida y Total tráfico (`sinCodificaciones`).
+  'CLINICA AURORA': {
+    regla: 'guion', clasificacionAsesores: false, sinLineas: true, whatsappSalidaSkillIds: ['0', '4062', '4063'], waSoloColasTrafico: { skillIds: ['4019', '4062', '4063'] },
+    colasDeSalida: ['CONFIRMACIONES WHATSAPP', 'RECORDACIONES 3 DIAS'], sinCodificaciones: ['PRUEBA'],
+  },
   // Fase AU13 (pedido del usuario, 30/11/2026): la réplica «CLINICA AURORA PRUEBAS API» con la misma regla de
   // llamadas de salida que Aurora (solo el total), pero el WhatsApp de salida queda en 0 («pendiente definición de
   // colas») hasta que Edwin diga qué colas cuentan: no se infiere nada de la Tipificación de WhatsApp de la API.
@@ -150,6 +156,16 @@ function waSoloColasSql(campana, canal) {
       ") OR TRIM(COALESCE(skill, '')) IN (" + ids.map((x) => _sqlTexto('Skill ' + x)).join(', ') + ') OR ' + condSalidaWhatsappSql(campana) + ')';
   }
   return '';
+}
+// ¿Esta cola del Tráfico de WhatsApp es de salida? Por nombre, sin distinguir mayúsculas, tildes ni espacios de más.
+function colaEsDeSalida(campana, cola) {
+  const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  return ((SALIDA_POR_CLIENTE[campana] || {}).colasDeSalida || []).includes(norm(cola));
+}
+// Codificaciones que este cliente no cuenta. Filtro de lectura: las filas siguen en la base. '' si no tiene ninguna.
+function sinCodificacionesSql(campana) {
+  const l = (SALIDA_POR_CLIENTE[campana] || {}).sinCodificaciones || [];
+  return l.length ? "UPPER(TRIM(COALESCE(tipificacion, ''))) NOT IN (" + l.map(_sqlTexto).join(', ') + ')' : '';
 }
 function condSalidaCanalSql(campana, canal) { return canal === 'WHATSAPP' ? condSalidaWhatsappSql(campana) : condSalidaLlamadasSql(campana); }
 // Fase 278: el cliente muestra solo el total de salida (sin lineas General / 3P).
@@ -265,6 +281,7 @@ function tipificacionesWhereClausulas(q) {
   const clausulas = ['campana = @campana', 'canal = @canal'];
   const params = { campana: q.campana, canal: q.canal };
   if (waSoloColasSql(q.campana, q.canal)) clausulas.push(waSoloColasSql(q.campana, q.canal)); // Fase E10
+  if (sinCodificacionesSql(q.campana)) clausulas.push(sinCodificacionesSql(q.campana));
   if (q.mes) {
     // Fase 88: rango directo sobre `fecha` (columna sin hora, 'AAAA-MM-DD')
     // en vez de `substr(fecha,1,7) = @mes` -- mismo resultado, pero ahora
@@ -405,7 +422,7 @@ function skillOpcionesSql(campana) {
   return salidaPorGuion(campana) ? SKILL_GUION_SQL : `CASE WHEN ${COND_SALIDA_SQL} THEN '${SKILL_SALIDA}' ELSE skill END`;
 }
 function tipificacionesOpciones(db, campana, canal) {
-  const soloWa = waSoloColasSql(campana, canal) ? ' AND ' + waSoloColasSql(campana, canal) : ''; // Fase E10
+  const soloWa = [waSoloColasSql(campana, canal), sinCodificacionesSql(campana)].filter(Boolean).map((x) => ' AND ' + x).join(''); // Fase E10
   const distintos = (columna) =>
     db.prepare(`SELECT DISTINCT ${columna} AS v FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa} ORDER BY v`).all(campana, canal).map((r) => r.v);
   return {
@@ -422,7 +439,7 @@ function tipificacionesOpciones(db, campana, canal) {
     // evalua sobre sus combinaciones distintas (decenas) y no fila por fila
     // (todo el historial): el mismo resultado, sin el costo.
     skills: canal === 'LLAMADAS'
-      ? db.prepare(`SELECT DISTINCT ${skillOpcionesSql(campana)} AS v FROM (SELECT DISTINCT skill, skillId, tipoInteraccion FROM tipificaciones WHERE campana = ? AND canal = ?) ORDER BY v`)
+      ? db.prepare(`SELECT DISTINCT ${skillOpcionesSql(campana)} AS v FROM (SELECT DISTINCT skill, skillId, tipoInteraccion FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa}) ORDER BY v`)
         .all(campana, canal).map((r) => r.v)
       : distintos('skill'),
   };
@@ -432,7 +449,8 @@ function tipificacionesOpciones(db, campana, canal) {
 // tablero al abrirse para destapar la pestaña y armar MESES). Lee solo el
 // indice (campana, canal, fecha): no recorre agentes ni skills.
 function tipificacionesMeses(db, campana) {
-  const st = db.prepare('SELECT DISTINCT substr(fecha,1,7) AS v FROM tipificaciones WHERE campana = ? AND canal = ? ORDER BY v');
+  const fuera = sinCodificacionesSql(campana);
+  const st = db.prepare(`SELECT DISTINCT substr(fecha,1,7) AS v FROM tipificaciones WHERE campana = ? AND canal = ?${fuera && ' AND ' + fuera} ORDER BY v`);
   const out = {};
   CANALES.forEach((canal) => { out[canal] = st.all(campana, canal).map((r) => r.v); });
   return out;
@@ -455,6 +473,8 @@ module.exports = {
   usaClasificacionAsesores,
   tipificacionesWhereClausulas,
   waSoloColasSql,
+  colaEsDeSalida,
+  sinCodificacionesSql,
   salidaPorGuion,
   SKILL_SALIDA,
   esSkillSalida,

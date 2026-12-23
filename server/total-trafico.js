@@ -4,7 +4,7 @@
 //   - llamadas de entrada: ingresadas y contestadas de Trafico de Llamadas
 //     (calidad_nivel_servicio_diario);
 //   - WhatsApp de entrada: ingresados y contestados de Trafico de WhatsApp
-//     (trafico_whatsapp);
+//     (trafico_whatsapp), sin las colas que el cliente cuenta como salida;
 //   - llamadas y WhatsApp de salida: los de la pestaña de salida
 //     (salidaCombinadaPorMes: General + 3P + sin clasificar).
 // Decision de Edwin (opcion A): cada salida cuenta como contestada (la hizo el
@@ -20,9 +20,9 @@
 
 const { salidaCombinadaPorMes } = require('./salida-cdr');
 const { CAMPANA_ORLANT, skillFlujoOrlant } = require('./wolkvox-destinos'); // Fase E8
+const { colaEsDeSalida } = require('./tipificaciones');
 
 function totalTraficoPorMes(db, campana) {
-  const porMes = (sql) => new Map(db.prepare(sql).all(campana).map((r) => [r.mes, r]));
   // Fase E8 (Edwin, 02/12/2026, OK del usuario): en ORLANT las llamadas de entrada cuentan solo CALL INBOUND ORLANT 3P,
   // CALL INBOUND ORLANT GENERAL y REGIMEN ESPECIALES, igual que Tráfico de llamadas (Fase E7). Las otras skills siguen
   // guardadas; solo no se suman. Otros clientes, igual que siempre.
@@ -34,7 +34,14 @@ function totalTraficoPorMes(db, campana) {
     m.ing += r.ing || 0; m.con += r.con || 0;
     llam.set(r.mes, m);
   }
-  const wpp = porMes('SELECT substr(fechaInicio,1,7) AS mes, SUM(totalWhatsapp) AS ing, SUM(contestados) AS con FROM trafico_whatsapp WHERE campana = ? GROUP BY mes');
+  // En Aurora, Confirmaciones y Recordaciones cuentan solo como salida, nunca también como entrada (Edwin, 23/12/2026).
+  const wpp = new Map();
+  for (const r of db.prepare('SELECT substr(fechaInicio,1,7) AS mes, colaWhatsapp, SUM(totalWhatsapp) AS ing, SUM(contestados) AS con FROM trafico_whatsapp WHERE campana = ? GROUP BY mes, colaWhatsapp').all(campana)) {
+    if (colaEsDeSalida(campana, r.colaWhatsapp)) continue;
+    const m = wpp.get(r.mes) || { mes: r.mes, ing: 0, con: 0 };
+    m.ing += r.ing || 0; m.con += r.con || 0;
+    wpp.set(r.mes, m);
+  }
   const sal = new Map(salidaCombinadaPorMes(db, campana).map((f) => [f.mes, f]));
   const citas = new Map(db.prepare(
     `SELECT substr(fechaSolicitud,1,7) AS mes, COUNT(*) AS n,
