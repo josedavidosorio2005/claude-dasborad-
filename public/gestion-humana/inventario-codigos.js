@@ -254,11 +254,16 @@
     }).join('')}</tbody></table></div>${filas.length > TOPE ? `<p class="cod-nota">Se muestran las primeras ${TOPE} de ${n(filas.length)}.</p>` : ''}`;
   }
   const diceEn = (raw) => (...h) => Object.keys(raw).some((x) => h.includes(norm(x)) && clean(raw[x]) !== '');
+  // El estado que trae la fila cuando no es ninguno de los que hay: la app lo dejaría en «Libre» (o «Activo») sin decirlo.
+  const estadoRaro = (p, raw) => {
+    const h = Object.keys(raw).find((x) => norm(x) === 'estado'), e = h ? String(clean(raw[h])) : '';
+    return (p.sk === 'admin' ? ADM_ST.map((s) => s[0]) : DB.lists.estados).some((x) => norm(x) === norm(e)) ? '' : e;
+  };
   // «Combinar»: lo que la fila no dice queda como estaba. Sin esto, el estado volvería a «Libre», y la propiedad y el tipo a los de siempre.
-  function soloLoQueDice(p, raw) {
-    const dice = diceEn(raw);
+  function soloLoQueDice(p, raw, ya) {
+    const dice = diceEn(raw), raro = estadoRaro(p, raw);
     for (const k in p.r) if (p.r[k] === '') delete p.r[k];
-    if (!dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
+    if (raro ? !p.r.persona || norm(raro) === norm(ya.estado) : !dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
     if (!dice('propiedad', 'proveedor', 'propietario', 'propietario / proveedor')) delete p.r.propiedad;
     if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
   }
@@ -281,11 +286,16 @@
     X.filas.forEach((f) => { if (!f.piezas.length) f.motivo = 'La fila no tiene datos del elemento'; });
     const malas = X.filas.filter((f) => f.motivo), buenas = X.filas.filter((f) => !f.motivo);
     CARGA = { X, nombre, mode, malas, buenas };
+    const raros = {};
+    buenas.forEach(({ hoja, raw, piezas: [p] }) => {
+      const e = estadoRaro(p, raw), k = e && `${hoja}: ${e} → ${mode === 'merge' && DB[p.sk].some((x) => x.id === p.id) ? 'sigue el que tenía' : p.r.estado}`;
+      if (e) raros[k] = (raros[k] || 0) + 1;
+    });
     const puede = buenas.length > 0 || (mode !== 'replace' && !X.filas.length);
     modal('Vista previa · ' + nombre, `<p style="margin-top:0">Todavía no se ha guardado nada.</p>${cifras(X.filas.length, buenas.length, malas.length)}
       ${mode === 'replace' ? '<div class="note w">Reemplaza todo el inventario actual por estas filas. Los códigos ya usados no se vuelven a usar.</div>' : ''}
       ${otra ? `<div class="note w">Ya se cargó un archivo con este nombre el ${esc(cuando(otra.fecha))} (${n(otra.cargadas)} ${otra.cargadas === 1 ? 'fila' : 'filas'}). Si es el mismo, las filas sin código quedarían dos veces.</div>` : ''}
-      ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
+      ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${Object.keys(raros).length ? `<div class="note w">Estados que no se reconocen, y cómo quedan esas filas. ${esc(Object.entries(raros).map(([k, c]) => `${k} (${n(c)})`).join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
       ${X.agentes.length ? `<div class="note">También trae ${n(X.agentes.length)} agentes.</div>` : ''}${tabla(malas.concat(buenas), true)}`,
       `${malas.length ? `<div class="left"><button class="btn" ${A('invRechazadas')}>Descargar rechazadas</button></div>` : ''}<button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${puede ? '' : 'disabled'} ${A('invCargarYa')}>${buenas.length || X.filas.length ? `Cargar ${n(buenas.length)} ${buenas.length === 1 ? 'fila' : 'filas'}` : 'Cargar agentes'}</button>`, 'lg');
   }
@@ -295,7 +305,7 @@
     for (const f of buenas) for (const p of f.piezas) {
       const k = R.llave(p.sk), ya = p.id && DB[p.sk].find((x) => x.id === p.id);
       if (p.id) p.r.id = p.id;
-      if (ya) { soloLoQueDice(p, f.raw); p.r = Object.assign(ya, p.r); continue; }
+      if (ya) { soloLoQueDice(p, f.raw, ya); p.r = Object.assign(ya, p.r); continue; }
       if (!p.r[k]) { p.r[k] = R.marca(p.r.id); orden.push(p.r.id); }
       DB[p.sk].push(p.r);
     }

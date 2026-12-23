@@ -330,6 +330,24 @@ test('Escape cancela la pregunta y deja abierta la ventana de abajo; sin pregunt
   a.tecla('Escape'); assert.equal(ventana(), false, 'otra vez: cierra la ventana');
 });
 
+// ── Excel ──
+test('Excel: un estado que no se reconoce se avisa en la vista previa, y al combinar no cambia el que tenía', async () => {
+  const datos = () => ({ torre: [{ id: 't1', codigo: '20001', marcat: 'UNO', estado: 'Perdido' }, { id: 't2', codigo: '20002', marcat: 'DOS', estado: 'Malo' }, { id: 't3', codigo: '20003', marcat: 'TRES', estado: 'Malo' }], admin: [{ id: 'a1', tipo: 'Servidor', codigo: '70001', estado: 'Disponible' }] });
+  const hojas = { Torres: [{ 'Código torre': '20001', Estado: 'Perdido' }, { 'Código torre': '20002', Estado: 'Dañado' }, { 'Código torre': '20003', Estado: 'en reparacion' }, { 'Código torre': '', Marca: 'NUEVA', Estado: 'Dañado' }], 'Equipos Administrables': [{ Tipo: 'Servidor', 'Código': '70001', Estado: 'Libre' }] };
+  const ids = { 20001: 't1', 20002: 't2', 20003: 't3', 70001: 'a1' };
+  const cargar = async (modo) => {
+    const a = abrir(datos());
+    a.run('SINCO_INV.codigos').revisar = async (piezas) => ({ piezas: piezas.map((p) => (modo === 'merge' && ids[p.codigo] ? { codigo: p.codigo, id: ids[p.codigo] } : { codigo: '2999' + p.n })) });
+    await a.run('INV_COD').cargar('prueba.xlsx', hojas, modo); return a;
+  };
+  const m = await cargar('merge');
+  assert.match(texto(m.el('#mbody').innerHTML), /Estados que no se reconocen, y cómo quedan esas filas\. Torres: Perdido → sigue el que tenía \(1\) · Torres: Dañado → sigue el que tenía \(1\) · Torres: Dañado → Libre \(1\) · Equipos Administrables: Libre → sigue el que tenía \(1\)/);
+  await m.run('ACT.invCargarYa()');
+  assert.deepEqual([...m.run("DB.torre.map(r=>r.estado)"), m.run('DB.admin[0].estado')], ['Perdido', 'Malo', 'En reparación', 'Libre', 'Disponible']);
+  const g = await cargar('agregar');
+  assert.match(texto(g.el('#mbody').innerHTML), /Torres: Perdido → Libre \(1\) · Torres: Dañado → Libre \(2\) · Equipos Administrables: Libre → Activo \(1\)/);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
