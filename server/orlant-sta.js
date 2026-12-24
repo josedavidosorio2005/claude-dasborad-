@@ -257,14 +257,25 @@ function sinCeros(k) { return DIGITOS.test(k) ? k.replace(/^0+(?=\d)/, '') : k; 
 // Excel guarda 15 cifras: a un número más largo que viene como número le cambió las últimas por ceros, y el que viene como «7,9E+15» perdió las
 // suyas. El real no se puede recuperar: esa fila se rechaza.
 function redondeado(v) { return typeof v === 'number' ? Math.abs(v) >= 1e15 : typeof v === 'string' && /^\d+([.,]\d+)?e\+\d+$/i.test(v.trim()); }
-// Para leer un archivo: caso(k) = la fila del caso con ese número o, si nadie lo tiene igual, la del que es el mismo sin contar los ceros de
-// adelante (si hay varios, el más completo). anotar(n) suma un caso que entró en el mismo archivo.
+// Para leer un archivo. caso(k) = el caso con ese número o, si nadie lo tiene igual, el que es el mismo sin contar los ceros de adelante (si hay
+// varios, el más completo). Un activo va antes que un retirado: el doble que se retiró no vuelve porque la base traiga su número. Al retirar
+// (igualPrimero) manda el que tiene ese número. nuevo(k) = con qué número entra un caso nuevo: si ya tuvo gestiones (se eliminó su carga), con el
+// de ellas, para que conserve su historial. anotar(n) suma un caso que entró en el mismo archivo.
 function _buscador(db) {
   const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
-  const completo = new Map(); // número sin los ceros de adelante → el más completo que hay
-  const anotar = (n) => { if (DIGITOS.test(n) && n.length > (completo.get(sinCeros(n)) || '').length) completo.set(sinCeros(n), n); };
-  for (const r of db.prepare('SELECT numero FROM sta_casos WHERE campana = ?').all(CAMPANA)) anotar(r.numero);
-  return { anotar, caso: (k) => leer.get(CAMPANA, k) || (completo.has(sinCeros(k)) ? leer.get(CAMPANA, completo.get(sinCeros(k))) : undefined) };
+  const mapa = (sql) => { // número sin los ceros de adelante → los que hay, el más completo primero
+    const m = new Map(), anotar = (n) => { if (DIGITOS.test(n)) m.set(sinCeros(n), [...(m.get(sinCeros(n)) || []), n].sort((a, b) => b.length - a.length)); };
+    for (const r of db.prepare(sql).all(CAMPANA)) anotar(r.numero);
+    return { anotar, iguales: (k) => m.get(sinCeros(k)) || [] };
+  };
+  const casos = mapa('SELECT numero FROM sta_casos WHERE campana = ?'), gestiones = mapa('SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?');
+  const caso = (k, igualPrimero) => {
+    const igual = leer.get(CAMPANA, k);
+    if (igual && (igualPrimero || igual.retiroId == null)) return igual;
+    const otros = casos.iguales(k).map((n) => leer.get(CAMPANA, n));
+    return otros.find((r) => r.retiroId == null) || igual || otros[0];
+  };
+  return { anotar: casos.anotar, caso, nuevo: (k) => gestiones.iguales(k)[0] || k };
 }
 // Lo que se cuenta de los números de un archivo. La fila venía sin los ceros del caso (sinCeros) o los trae y el caso está guardado sin ellos (conCeros,
 // con los dos números: se arregla con «Corregir números de autorización»).
@@ -445,7 +456,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
     // El mismo número puede venir en dos filas, con los ceros y sin ellos: si es un caso nuevo, entra con el más completo.
     const completo = new Map();
     for (const f of filas) {
-      const v = f && typeof f === 'object' ? f[COL_NUMERO] : '', k = redondeado(v) ? '' : normClave(v);
+      const k = normClave(f && typeof f === 'object' ? f[COL_NUMERO] : '');
       if (DIGITOS.test(k) && k.length <= 80 && k.length > (completo.get(sinCeros(k)) || '').length) completo.set(sinCeros(k), k);
     }
     const insertar = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES (?,?,?,?,?,?)');
@@ -469,8 +480,10 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       if (!k || k.length > 80) { res.sinNum++; continue; }
       if (typeof viene === 'number') { const e = String(o['Entidad'] || '(vacía)'); res.comoNumero++; res.comoNumeroEn[e] = (res.comoNumeroEn[e] || 0) + 1; }
       const ex = buscar.caso(k), repetido = !!ex && vistos.has(ex.id);
-      if (ex && !repetido) { vistos.add(ex.id); _anotarCeros(res, k, ex.numero); }
-      o[COL_NUMERO] = ex ? ex.numero : completo.get(sinCeros(k)) || k;
+      const num = ex ? ex.numero : buscar.nuevo(completo.get(sinCeros(k)) || k);
+      if (ex && !repetido) vistos.add(ex.id);
+      if (!repetido) _anotarCeros(res, k, num);
+      o[COL_NUMERO] = num;
       // Pedido de Edwin (22/12/2026): un número retirado que viene en la carga se reactiva (no se crea otro caso). Los
       // retirados que no vienen siguen retirados. Repetido en el archivo: la primera fila lo reactiva y las demás «ya existían».
       if (ex && ex.retiroId != null) {
@@ -617,9 +630,10 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
         .run(CAMPANA, hoy, 'Histórico · ' + nombre, quien || null, new Date().toISOString()).lastInsertRowid;
     }
     const ins = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, agenteId, asignado, estado, tipi, obs, fg, citas, prev, hist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-    for (const { f, fg, num: k } of elegidas.values()) {
-      const ya = buscar.caso(k);
-      if (ya) { _anotarCeros(res, k, ya.numero); res.existen++; if (ya.retiroId != null) res.retirados++; continue; } // retirado (16/12/2026): tampoco entra
+    for (const { f, fg, num } of elegidas.values()) {
+      const ya = buscar.caso(num), k = ya ? ya.numero : buscar.nuevo(num);
+      _anotarCeros(res, num, k);
+      if (ya) { res.existen++; if (ya.retiroId != null) res.retirados++; continue; } // retirado (16/12/2026): tampoco entra
       const asesorTxt = txt(f.asesor, 120);
       const agenteId = ases.get(normHeader(asesorTxt));
       if (!agenteId) { res.sinAsesor++; res.asesoresSinUsuario[asesorTxt || '(vacío)'] = (res.asesoresSinUsuario[asesorTxt || '(vacío)'] || 0) + 1; continue; }
@@ -1083,7 +1097,7 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
       if (redondeado(v)) { _anotarRedondeado(res, v); continue; }
       const k = typeof v === 'string' || typeof v === 'number' ? normClave(v) : '';
       if (!k || k.length > 80) { res.sinNum++; continue; }
-      const r = buscar.caso(k), cual = r ? r.id : sinCeros(k);
+      const r = buscar.caso(k, true), cual = r ? r.id : sinCeros(k);
       if (vistos.has(cual)) { res.repetidos++; continue; }
       vistos.add(cual);
       if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_LISTA_INFORME) res.noExistenLista.push(k); continue; }

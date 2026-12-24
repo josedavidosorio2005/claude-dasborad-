@@ -711,8 +711,9 @@ function sinRetirados(filas,ret){
   const hi=filas.findIndex(f=>(f||[]).some(h=>normHeader(h)==='numero autorizacion'));
   if(hi<0) throw new Error('sin la columna Numero Autorizacion');
   const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion');
-  const activos=new Set(Object.keys(S.casos).filter(k=>!ret.has(k)).map(sinCeros)), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
-  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !ret.has(k)&&!fuera.has(sinCeros(k)); });
+  const activos=new Map(Object.keys(S.casos).filter(k=>!ret.has(k)).map(k=>[sinCeros(k),k])), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
+  const vienen=new Set(filas.map((f,i)=>i>hi&&f?normClave(f[iN]):''));
+  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !fuera.has(sinCeros(k))&&!(ret.has(k)&&vienen.has(activos.get(sinCeros(k)))); });
 }
 async function exportarExcel(){
   await refrescar(); // 16/12/2026

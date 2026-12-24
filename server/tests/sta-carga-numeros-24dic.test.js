@@ -78,6 +78,8 @@ test('en un mismo archivo, con ceros y sin ellos: un solo caso, con el número m
   const r = await cargar([fila('7900010', S1), fila('0007900010'), fila('0007900011', S1), fila(7900011), fila('07900012', S1), fila(7900012), fila('0007900012', { Estado: 'Facturado' })]);
   assert.deepEqual([r.leidas, r.nuevos, r.dup, r.actEst, total()], [7, 3, 4, 0, n0 + 3]);
   for (const n of ['0007900010', '0007900011', '0007900012']) { const d = JSON.parse(caso(n).datos); assert.deepEqual([d[COL], d.Servicio, d.Estado], [n, S1.Servicio, 'En proceso'], n); }
+  // La fila repetida de un caso nuevo no le cambia el Estado, aunque sea la segunda.
+  await cargar([fila('7900013'), fila('0007900013', { Estado: 'Facturado' })]); assert.equal(estado('0007900013'), 'En proceso');
   // Con varias formas en el archivo de un caso que ya existe, cuenta la primera fila.
   const r2 = await cargar([fila('7900010', { Estado: 'Sin contacto' }), fila('0007900010', { Estado: 'Facturado' })]);
   assert.deepEqual([r2.nuevos, r2.dup, r2.actEst, estado('0007900010')], [0, 2, 1, 'Sin contacto']);
@@ -115,6 +117,36 @@ test('si los dos ya existían de antes, cada fila va a su caso y no se crea un t
   const r2 = await cargar([fila('07900040', { Estado: 'Cumplida' })]);
   assert.deepEqual([r2.nuevos, estado('7900040'), estado('0007900040'), total()], [0, 'Agendada', 'Cumplida', n0], 'va al más completo');
   assert.equal((await retirar(['7900040', '0007900040'], true)).aRetirar, 2);
+});
+
+test('de dos casos con el mismo número se retira uno: la base no lo devuelve, actualiza el que quedó', async () => {
+  // El que se retira, el que queda, cómo lo trae la base y si trae además el completo.
+  for (const [i, fuera, queda, viene] of [[0, '7900050', '0007900050', 7900050], [1, '0007900051', '7900051', '0007900051'], [2, '0007900052', '7900052', '07900052']]) {
+    suelto(fuera); suelto(queda); assert.equal((await retirar([fuera])).retirados, 1);
+    const n0 = total(), igual = () => { assert.ok(caso(fuera).retiroId, 'sigue retirado ' + i); assert.equal(estado(fuera), 'En proceso'); assert.equal(total(), n0); };
+    const r = await cargar([fila(viene, { Estado: 'Sin contacto' })]);
+    assert.deepEqual([r.nuevos, r.reactivados, r.dup, r.actEst, estado(queda)], [0, 0, 1, 1, 'Sin contacto'], 'carga ' + i); igual();
+    const e = await estados([[viene, 'Agendada']]); assert.deepEqual([e.actualizados, e.retirados, estado(queda)], [1, 0, 'Agendada'], 'estados ' + i); igual();
+    // Repetir la lista de retiros no se lleva el que quedó: ahí manda el número igual.
+    const v = await retirar([fuera], true); assert.deepEqual([v.aRetirar, v.yaRetirados], [0, 1]);
+    const h = await historico([Object.assign(fila(viene), { codificacion: 'No contesta', fechaGestion: '2026-10-05', asesor: 'Asesora Inventada Cn' })], true); assert.deepEqual([h.existen, h.retirados], [1, 0]);
+  }
+  // Con los dos retirados, la base devuelve el que tiene su número igual.
+  suelto('7900053'); suelto('0007900053'); await retirar(['7900053', '0007900053']);
+  assert.equal((await cargar([fila(7900053)])).reactivados, 1); assert.deepEqual([caso('7900053').retiroId, !!caso('0007900053').retiroId], [null, true]);
+});
+
+test('un caso gestionado cuya carga se eliminó vuelve con su historial, venga con los ceros o sin ellos', async () => {
+  for (const [antes, viene, aviso] of [['0007900055', 7900055, [1, 0]], ['7900056', '0007900056', [0, 1]]]) {
+    const c = await cargar([fila(antes)]); dar(antes); await codificar(antes, { tipi: 'No contesta', obs: 'Antes de eliminar la carga' });
+    ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup))); assert.equal(caso(antes), undefined);
+    const r = await cargar([fila(viene)]); assert.deepEqual([r.nuevos, r.sinCeros, r.conCeros], [1, ...aviso], antes);
+    const x = ok(await request(app).get(B + '/estado').set(H(sup))).casos.filter((q) => STA.sinCeros(String(q[COL])) === STA.sinCeros(antes)); assert.deepEqual(x.map((q) => [q[COL], q._ng]), [[antes, 1]]);
+  }
+  // También en el histórico.
+  const c = await cargar([fila('0007900057')]); dar('0007900057'); await codificar('0007900057', { tipi: 'No contesta', obs: 'x' }); ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
+  await historico([Object.assign(fila(7900057), { codificacion: 'No contesta', fechaGestion: '2026-10-05', asesor: 'Asesora Inventada Cn', Estado: 'Facturado' })]);
+  assert.deepEqual([caso('7900057'), gestiones('0007900057').length], [undefined, 2]);
 });
 
 test('«Actualizar estado» y el histórico: la misma regla', async () => {
@@ -190,6 +222,10 @@ test('«Descargar»: el Excel que trae el número sin ceros sale con el completo
   const quedan = [['0007900080', 1], ['0007900082', 1], ['7900083', 0]];
   assert.deepEqual(await bajar(s), quedan, 'pantalla vieja');
   const nueva = montar(sup); await nueva.inst.iniciar(); assert.deepEqual(await bajar(nueva), quedan, 'pantalla nueva');
+  // Si el archivo solo trae el número del que se retiró, la fila es del activo: sale con su número y su historial.
+  suelto('7900084'); suelto('0007900084'); dar('0007900084'); await codificar('0007900084', { tipi: 'No contesta', obs: 'x' }); await retirar(['7900084']);
+  const o = montar(sup); await o.inst.iniciar(); await o.app.procesarCarga(libro([enExcel(7900084)])); o.excel.length = 0; await o.app.descargarCarga(String(STA.cargas(db)[0].id));
+  assert.deepEqual(XLSX.utils.sheet_to_json(o.excel[0].wb.Sheets[o.excel[0].wb.SheetNames[0]], { defval: '' }).map((x) => [String(x[COL]), x['Total gestiones']]), [['0007900084', 1]]);
 });
 
 test('todo sale del generador, y el HTML de Edwin no se toca', () => {

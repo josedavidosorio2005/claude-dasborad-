@@ -1331,8 +1331,9 @@ L("R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter
 L("<td>${c.sinNum||0}</td>", "<td>${c.sinNum||0}${c.redondeados?` <small class=\"muted\">(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td>");
 // «Descargar»: la fila de un caso retirado sale del archivo aunque ahí venga sin los ceros, y las demás encuentran su historial y salen con el
 // número completo.
-L("  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));\n", `  const activos=new Set(Object.keys(S.casos).filter(k=>!ret.has(k)).map(sinCeros)), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
-  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !ret.has(k)&&!fuera.has(sinCeros(k)); });
+L("  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));\n", `  const activos=new Map(Object.keys(S.casos).filter(k=>!ret.has(k)).map(k=>[sinCeros(k),k])), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
+  const vienen=new Set(filas.map((f,i)=>i>hi&&f?normClave(f[iN]):''));
+  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !fuera.has(sinCeros(k))&&!(ret.has(k)&&vienen.has(activos.get(sinCeros(k)))); });
 `);
 L("  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/12/2026\n  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(real(f)||normClave(f[iN]))||[]):[]);\n",
   `  // 24/12/2026: el caso de cada fila es el corregido, el que tiene ese número o el que solo se diferencia en los ceros de adelante.
