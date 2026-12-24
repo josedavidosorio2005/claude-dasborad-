@@ -1264,7 +1264,6 @@ async function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#af
   a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
 
 const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
-function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}
 /* subir PDF firmado (para uno o varios elementos, o para un acta) */
 let UPL=null;
 function pickFirma(aid,keys,actaId){UPL={aid,keys:String(keys||'').split(',').filter(Boolean),actaId:actaId||''};$('#filePdf').click()}
@@ -1338,7 +1337,7 @@ function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast
   download(`${acta.numero}_${ACTA_T[acta.tipo].t.replace(/\s+/g,'_')}_${(acta.nombre||acta.items[0]?.codigo||'').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.pdf`,d.output('blob'))}
 
 function dlActa(id){const a=DB.actas.find(x=>x.id===id);if(a)pdfActa(a)}
-async function delActa(id){const a=DB.actas.find(x=>x.id===id);if(!await ask(`¿Eliminar el registro del acta <b>${esc(a.numero)}</b>?${a.firmada?' También se quitará el PDF firmado asociado.':''}`,'Eliminar',true))return;
+async function delActa(id){const a=DB.actas.find(x=>x.id===id);if(!await ask(`¿Eliminar el registro del acta <b>${esc(a.numero)}</b>? Su número no se vuelve a usar.${a.firmada?' También se quitará el PDF firmado asociado.':''}`,'Eliminar',true))return;
   if(a.firmada){DB.firmas=DB.firmas.filter(f=>f.fileId!==a.firmada.fileId);try{await IDB.del(a.firmada.fileId)}catch(e){}}
   DB.actas=DB.actas.filter(x=>x.id!==id);log('Acta eliminada','agente',a.cedula,a.numero);save();render()}
 /* ========= Apartado Actas ========= */

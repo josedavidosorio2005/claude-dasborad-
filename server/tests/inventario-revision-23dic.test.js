@@ -297,6 +297,97 @@ test('dos personas a la vez: cada acta con su número, el mismo que sale en el P
   assert.equal(new Set(guardadas().map((a) => a.numero)).size, 6, 'ninguno se repite');
 });
 
+// ── 24/12/2026 (aprobado por el usuario): el número de un acta eliminada no se vuelve a usar nunca ──
+const Y = new Date().getFullYear();
+// Una base vacía con lo que se le pida, y personas que la abren cada una en su navegador.
+function conServidor(datos) {
+  const db = new Database(':memory:'); E.crearTablas(db);
+  const poner = (cambios, extra) => { const hay = E.leerTodo(db); return E.guardar(db, { ...extra, cambios: Object.fromEntries(Object.entries(cambios).map(([k, v]) => [k, { valor: JSON.stringify(v), version: hay[k] ? hay[k].version : 0 }])) }, 'x'); };
+  const api = async (metodo, ruta, cuerpo) => {
+    if (metodo === 'GET') return { secciones: E.leerTodo(db) };
+    const r = E.guardar(db, cuerpo, 'x'); if (r.status !== 200) throw Object.assign(new Error(r.error), { status: r.status, data: r }); return r;
+  };
+  assert.equal(poner(datos, { copia: true }).status, 200);
+  return { db, poner,
+    de: (k) => { const s = E.leerTodo(db)[k]; return s ? JSON.parse(s.valor) : []; },
+    numeros() { return this.de('actas').map((a) => a.numero); },
+    persona() { const p = abrir(E.leerTodo(db), [], {}, api); p.run('var pdf=[];pdfActa=(a)=>pdf.push(a.numero);var dijo=[];toast=(t)=>dijo.push(t);var pregunto=[];ask=async(t)=>{pregunto.push(t);return true}'); return p; } };
+}
+const recibir = (p, id) => { p.run(`ACT.openRecibo('g1','monitor','${id}')`); p.el('#rcM').value = 'Retiro'; p.el('#rcPdf').files = []; return p.run(`ACT.doRecibo('g1','monitor','${id}')`); };
+const eliminar = async (p, numero) => { await p.run(`ACT.delActa(DB.actas.find(a=>a.numero==='${numero}').id)`); await p.run('INV_STORE').guardarAhora(); };
+const MONITORES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 'm' + n, codigom: '3000' + n, propiedad: 'InConexion', estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' }));
+const ANA = [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }];
+const N = (n) => `ACT-${Y}-${String(n).padStart(4, '0')}`;
+
+test('el número de un acta eliminada no lo toma la siguiente: ni al eliminar la última, ni entre dos personas a la vez, ni con «Borrar todo»', async () => {
+  const s = conServidor({ agentes: ANA, monitor: MONITORES }), A = s.persona();
+  await recibir(A, 'm1'); await recibir(A, 'm2'); assert.deepEqual([...A.run('pdf')], [N(1), N(2)]);
+  await eliminar(A, N(2)); assert.deepEqual(s.numeros(), [N(1)]);
+  assert.match(texto(A.run('pregunto[0]')), new RegExp(`¿Eliminar el registro del acta ${N(2)}\\? Su número no se vuelve a usar\\.$`), 'y al eliminarla lo dice');
+  await recibir(A, 'm3'); assert.equal(A.run('pdf').at(-1), N(3), 'antes volvía a salir el 2, que puede estar impreso y firmado');
+  // Dos personas a la vez: una elimina la última y la otra genera una nueva sin haberse enterado.
+  const B = s.persona(); await Promise.all([eliminar(A, N(3)), recibir(B, 'm4')]);
+  assert.deepEqual([s.numeros(), [...B.run('pdf')]], [[N(4), N(1)], [N(4)]], 'la nueva no toma el de la eliminada, y las demás siguen igual');
+  // Se eliminan todas, y después «Borrar todo»: tampoco vuelve a empezar.
+  const C = s.persona(); await eliminar(C, N(4)); await eliminar(C, N(1)); assert.deepEqual(s.numeros(), []);
+  await recibir(C, 'm5'); assert.deepEqual(s.numeros(), [N(5)]);
+  await C.run('wipe()'); await C.run('INV_STORE').guardarAhora(); assert.deepEqual([s.numeros(), s.de('monitor').length], [[], 0]);
+  assert.equal(s.poner({ agentes: ANA, monitor: MONITORES }, { copia: true }).status, 200);
+  const D = s.persona(); await recibir(D, 'm6'); assert.deepEqual(s.numeros(), [N(6)]);
+  // Cada año tiene su cuenta.
+  assert.equal(s.poner({ actas: [{ id: 'z1', numero: 'Por asignar (z1)', creada: `${Y + 1}-01-02T08:00`, items: [] }, { id: 'z2', numero: 'Por asignar (z2)', creada: `${Y}-12-31T08:00`, items: [] }, ...s.de('actas')] }).status, 200);
+  assert.deepEqual(s.numeros(), [`ACT-${Y + 1}-0001`, N(7), N(6)]);
+});
+
+test('«Restaurar copia» y «Revertir carga»: cada acta vuelve con su número, y los que ya se usaron no se repiten', async () => {
+  const s = conServidor({ agentes: ANA, monitor: MONITORES }), A = s.persona();
+  await recibir(A, 'm1'); await recibir(A, 'm2'); const copia = JSON.stringify(E.documento(s.db));
+  await eliminar(A, N(2)); await recibir(A, 'm3'); assert.deepEqual(s.numeros(), [N(3), N(1)]);
+  // La copia de antes: vuelve la 2 (con su número) y se va la 3, que también queda usada.
+  const { v, ...doc } = JSON.parse(copia); assert.equal(v, 2); assert.equal(s.poner(doc, { copia: true }).status, 200); assert.deepEqual(s.numeros(), [N(2), N(1)]);
+  const B = s.persona(); await recibir(B, 'm4'); assert.deepEqual(s.numeros(), [N(4), N(2), N(1)]);
+  // Una copia de otro computador, con un acta que allá se eliminó (solo queda en su historial): ese papel también existe.
+  assert.equal(s.poner({ actas: s.de('actas'), log: [{ id: 'l1', accion: 'Acta eliminada', detalle: N(9) }, { id: 'l2', accion: 'Edición', detalle: N(500) }] }, { copia: true }).status, 200);
+  const C = s.persona(); await recibir(C, 'm5'); assert.equal(s.numeros()[0], N(10));
+  // Una carga de Excel que entrega algo crea su acta. Al revertirla, el acta se va y su número queda usado.
+  const nueva = { id: 'k1', numero: 'Por asignar (k1)', creada: `${Y}-12-24T08:00`, items: [] };
+  const r = s.poner({ actas: [nueva, ...s.de('actas')] }, { carga: { archivo: 'x.xlsx', modo: 'agregar', filas: 1, cargadas: 1, rechazadas: 0, orden: [] } }); assert.deepEqual([r.status, s.numeros()[0]], [200, N(11)]);
+  assert.equal(E.revertirCarga(s.db, r.carga, 'x').status, 200); assert.deepEqual(s.numeros(), [N(10), N(4), N(2), N(1)]);
+  const D = s.persona(); await recibir(D, 'm6'); assert.equal(s.numeros()[0], N(12));
+  // Y si la carga quitó un acta (no hay forma en la pantalla, pero por si acaso), al revertirla vuelve con el suyo.
+  const q = s.poner({ actas: s.de('actas').slice(1) }, { carga: { archivo: 'y.xlsx', modo: 'reemplazar', filas: 0, cargadas: 0, rechazadas: 0, orden: [] } });
+  assert.equal(E.revertirCarga(s.db, q.carga, 'x').status, 200); assert.deepEqual(s.numeros().sort(), [N(1), N(10), N(12), N(2), N(4)].sort());
+});
+
+test('dos actas con el mismo número en una copia de antes: a la más nueva el servidor le pone uno que nadie ha usado', async () => {
+  const acta = (id, n, dia) => ({ id, numero: N(n), creada: `${Y}-01-0${dia}T08:00`, tipo: 'entrega', items: [] });
+  const s = conServidor({ agentes: ANA, monitor: MONITORES, actas: [acta('a3', 3, 3), acta('a2', 2, 2), acta('a1', 1, 1)] }), A = s.persona();
+  await eliminar(A, N(3)); assert.equal(s.poner({ actas: [acta('b2', 2, 4), acta('a2', 2, 2), acta('a1', 1, 1)] }, { copia: true }).status, 200);
+  const B = s.persona(); await B.run('INV_STORE').vaciar(); // al abrir, la app de Edwin arregla las repetidas
+  assert.deepEqual(s.de('actas').map((a) => [a.id, a.numero]), [['b2', N(4)], ['a2', N(2)], ['a1', N(1)]], 'antes le ponía el 3, el de la eliminada');
+});
+
+test('una página abierta desde antes, que todavía le pone ella el número al acta, no puede usar uno que ya se usó', () => {
+  const s = conServidor({ actas: [{ id: 'a1', numero: N(5), items: [] }] }), nueva = (id, n) => ({ id, numero: N(n), items: [] });
+  assert.equal(s.poner({ actas: [] }).status, 200, 'se elimina la 5');
+  const r = s.poner({ actas: [nueva('a2', 5)], agentes: ANA }); assert.equal(r.status, 422); assert.match(r.error, new RegExp(`^El número ${N(5)} ya es de otra acta\\. Recarga la página .* no la uses\\.$`));
+  assert.deepEqual([s.numeros(), s.de('agentes')], [[], []], 'no se guarda nada');
+  assert.equal(s.poner({ actas: [nueva('a2', 6)] }).status, 200, 'con uno que no se ha usado, sí'); assert.equal(s.poner({ actas: [{ ...nueva('a2', 6), obs: 'con una nota' }] }).status, 200, 'y la que ya está se edita como siempre');
+});
+
+test('la migración anota los números que ya se usaron, también los de actas eliminadas, y no cambia ninguna acta', () => {
+  const db = new Database(':memory:'); E.crearTablas(db);
+  const sec = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoAt) VALUES (?,?,3,'x')"), actas = JSON.stringify([{ id: 'a', numero: 'ACT-2026-0003' }, null, { id: 'b', numero: 'sin número' }]);
+  sec.run('actas', actas); sec.run('monitor', 'esto no es JSON');
+  sec.run('log', JSON.stringify([{ accion: 'Acta eliminada', detalle: 'ACT-2026-0007' }, { accion: 'Acta generada', detalle: 'ACT-2025-0002 · Acta de entrega' }, { accion: 'Edición', detalle: 'ACT-2026-0900' }, { accion: 'Acta firmada subida', detalle: 'ACT-2026-0800.pdf · 1 elemento(s)' }]));
+  assert.deepEqual(E.anotarActas(db), [{ anio: '2025', mayor: 2 }, { anio: '2026', mayor: 7 }], 'lo escrito a mano en otra parte no cuenta');
+  db.prepare("INSERT INTO inv_respaldo (fecha, afectados, valor) VALUES ('x', 1, ?)").run(JSON.stringify({ v: 2, actas: [{ id: 'c', numero: 'ACT-2026-0011' }], log: [{ accion: 'Acta eliminada', detalle: 'ACT-2024-0004' }] }));
+  db.prepare("INSERT INTO inv_respaldo (fecha, afectados, valor) VALUES ('x', 1, 'roto')").run();
+  db.prepare("INSERT INTO inv_cargas (fecha, modo, filas, cargadas, rechazadas, cambios) VALUES ('x', 'agregar', 1, 1, 0, ?)").run(JSON.stringify({ torre: { t: [null, { id: 't' }] }, actas: { d: [null, { id: 'd', numero: 'ACT-2026-0015' }] } }));
+  assert.deepEqual(E.anotarActas(db), [{ anio: '2024', mayor: 4 }, { anio: '2025', mayor: 2 }, { anio: '2026', mayor: 15 }], 'y los de las copias y las cargas');
+  assert.deepEqual(db.prepare("SELECT valor, version FROM inv_estado WHERE seccion = 'actas'").get(), { valor: actas, version: 3 });
+});
+
 test('el botón «PDF» de un acta que todavía no se ha guardado lo explica; no la saca con «Por asignar» impreso', () => {
   const acta = { creada: '2026-12-24T08:00', tipo: 'entrega', fecha: '2026-12-24', nombre: 'Ana Inventada', cedula: '900000123', items: [] };
   const a = abrir({ actas: [{ ...acta, id: 'k1', numero: 'Por asignar (k1)' }, { ...acta, id: 'k2', numero: 'ACT-2026-0002' }] });

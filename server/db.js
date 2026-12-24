@@ -5989,3 +5989,9 @@ runOnceMigration('inv23dic_codigos_proveedor_v1', () => {
   const n = db.transaction(() => require('./inv-codigos').anotarAlquilados(db, new Date().toISOString()))();
   if (!config.isTest) console.log('[db] Migracion inv23dic_codigos_proveedor_v1 aplicada (alquilados: ' + n.proveedor + ' con el código del proveedor, ' + n.sistema + ' con uno del sistema, ' + n.sinCodigo + ' sin código).');
 });
+// 24/12/2026 (aprobado por el usuario): el número de un acta eliminada no se reutiliza nunca (inv-estado.js). Anota el mayor que ha
+// tenido cada año, también el de las que ya se eliminaron. No cambia ninguna acta.
+runOnceMigration('inv24dic_actas_mayor_v1', () => {
+  const n = db.transaction(() => require('./inv-estado').anotarActas(db))();
+  if (!config.isTest) console.log('[db] Migracion inv24dic_actas_mayor_v1 aplicada (' + (n.map((x) => x.anio + ': ' + x.mayor).join(', ') || 'todavía no hay actas') + ').');
+});

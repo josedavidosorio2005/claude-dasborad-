@@ -14,7 +14,7 @@ const R = require('../public/gestion-humana/inventario-rangos.js');
 const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
 const V = require('./inv-vinculo');
 
-const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas']);
+const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
 const MAX_SECCIONES = 100;
 const CAMBIO_GRANDE = 20; // registros que se quitan o se cambian en un solo guardado
@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS inv_respaldo (
   usuario TEXT NOT NULL DEFAULT '',
   afectados INTEGER NOT NULL,
   valor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS inv_actas_mayor (
+  anio TEXT PRIMARY KEY,
+  mayor INTEGER NOT NULL
 );
 `);
   C.crearTablas(db);
@@ -189,7 +193,7 @@ function ponerCodigos(db, r, quien, ahora) {
   for (const c of r.lista) D[c.k] = c.dato;
   const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '', r.vuelven);
   const llegan = r.lista.find((c) => c.k === 'actas');
-  if (llegan) numerarActas(llegan.dato, asignados);
+  if (llegan) numerarActas(db, llegan.dato, asignados, r.copia && r.lista.find((c) => c.k === 'log'), r.copia);
   // Todas las marcas de lo que llegó: la de un activo o un acta que ya estaban guardados (por ejemplo, en el historial) toma el código que
   // tienen; la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
   const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = @id AND hasta IS NULL UNION ALL SELECT codigo FROM inv_codigos_proveedor WHERE activoId = @id AND hasta IS NULL'), codigos = {};
@@ -207,18 +211,44 @@ function ponerCodigos(db, r, quien, ahora) {
   return codigos;
 }
 
-// 24/12/2026: el número de cada acta nueva, como el que ponía el navegador (ACT-<año>-<el mayor más uno>). Lo pone el servidor en la misma
-// transacción: dos personas a la vez generaban dos actas con el mismo número, y al volver a abrir le cambiaba a una que ya estaba
-// impresa. Llegan de la más nueva a la más vieja.
-function numerarActas(actas, asignados) {
-  const mayor = {};
-  for (const a of actas) { const m = a && /^ACT-(\d{4})-(\d{1,9})$/.exec(String(a.numero)); if (m) mayor[m[1]] = Math.max(mayor[m[1]] || 0, Number(m[2])); }
+// 24/12/2026: el número de cada acta nueva (ACT-<año>-<el que sigue>). Lo pone el servidor en la misma transacción: dos personas a la vez
+// generaban dos actas con el mismo número, y al volver a abrir le cambiaba a una que ya estaba impresa. Llegan de la más nueva a la más vieja.
+// El de un acta eliminada no se vuelve a usar nunca (aprobado por el usuario, 24/12/2026): `inv_actas_mayor` guarda el mayor que ha tenido
+// cada año y nunca baja, tampoco con «Borrar todo», con «Restaurar copia» ni al revertir una carga.
+const NUMERO = /^ACT-(\d{4})-(\d{1,9})$/;
+const numerosDe = (actas, log) => (actas || []).map((a) => a && a.numero).concat((log || []).filter((l) => l && /^Acta (generada|eliminada)$/.test(l.accion)).map((l) => String(l.detalle).split(' · ')[0]));
+function subirMayor(db, numeros) {
+  const mayor = {}, poner = db.prepare('INSERT INTO inv_actas_mayor (anio, mayor) VALUES (?,?) ON CONFLICT(anio) DO UPDATE SET mayor = MAX(mayor, excluded.mayor)');
+  for (const n of numeros) { const m = NUMERO.exec(String(n)); if (m) mayor[m[1]] = Math.max(mayor[m[1]] || 0, Number(m[2])); }
+  for (const y of Object.keys(mayor)) poner.run(y, mayor[y]);
+}
+function numerarActas(db, actas, asignados, log, copia) {
+  const mayor = db.prepare('SELECT mayor FROM inv_actas_mayor WHERE anio = ?'), sigue = db.prepare('UPDATE inv_actas_mayor SET mayor = mayor + 1 WHERE anio = ? RETURNING mayor');
+  if (!copia) { // una copia trae las suyas con su número. Si no, el navegador nunca escribe uno: solo lo hacía una página abierta desde antes
+    const f = db.prepare("SELECT valor FROM inv_estado WHERE seccion = 'actas'").get(), tienen = new Map((f ? JSON.parse(f.valor) : []).filter(Boolean).map((a) => [a.id, a.numero]));
+    for (const a of actas) {
+      const m = a && a.numero !== tienen.get(a.id) && NUMERO.exec(String(a.numero));
+      if (m && Number(m[2]) <= (mayor.get(m[1]) || { mayor: 0 }).mayor) throw C.fallo('El número ' + a.numero + ' ya es de otra acta. Recarga la página y vuelve a hacer el movimiento. Si acabas de generar un acta, no la uses.');
+    }
+  }
+  subirMayor(db, numerosDe(actas, log && log.dato));
   for (const a of actas.slice().reverse()) {
     if (!a || !a.id || a.numero !== R.marca(a.id)) continue;
     const y = (/^\d{4}(?=-)/.exec(String(a.creada)) || [String(new Date(Date.now() - 5 * 3600000).getUTCFullYear())])[0]; // la hora de Colombia
-    mayor[y] = (mayor[y] || 0) + 1;
-    asignados[a.id] = `ACT-${y}-${String(mayor[y]).padStart(4, '0')}`;
+    subirMayor(db, ['ACT-' + y + '-0']);
+    asignados[a.id] = `ACT-${y}-${String(sigue.get(y).mayor).padStart(4, '0')}`;
   }
+}
+// Los números que ya se usaron antes de esta regla: los de las actas que hay y los que quedaron en el historial, en las copias de respaldo y en
+// las cargas de Excel. Corre una sola vez (migración), sin tocar ninguna acta.
+function anotarActas(db) {
+  const leer = (t) => { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }; // lo que no se puede leer no se toca
+  const lista = (v) => (Array.isArray(v) ? v : []), numeros = [], ver = (d) => numeros.push(...numerosDe(lista(d.actas), lista(d.log)));
+  for (const f of db.prepare("SELECT seccion, valor FROM inv_estado WHERE seccion IN ('actas', 'log')").all()) ver({ [f.seccion]: leer(f.valor) });
+  for (const f of db.prepare('SELECT valor FROM inv_respaldo').iterate()) ver(leer(f.valor));
+  for (const f of db.prepare('SELECT cambios FROM inv_cargas').iterate()) ver({ actas: Object.values(leer(f.cambios).actas || {}).flat() });
+  subirMayor(db, numeros);
+  return db.prepare('SELECT anio, mayor FROM inv_actas_mayor ORDER BY anio').all();
 }
 
 // ── Cargas de Excel que se pueden revertir ──
@@ -303,4 +333,4 @@ function respaldo(db, id) {
   return f ? JSON.parse(f.valor) : null;
 }
 
-module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
+module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
