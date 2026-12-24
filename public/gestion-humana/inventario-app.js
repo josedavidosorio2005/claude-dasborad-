@@ -128,7 +128,7 @@ const TAG_LABEL={torre:'Torres libres',monitor:'Monitores libres',diadema:'Diade
 const LS='inventario_activos_inconexion_v1';
 const DEFAULT_LISTS={
   sedes:['Jerico','Sonson','Medellin'],
-  operaciones:['Clinica Orlant','Clinica Aurora','Hospital La Maria','Clinica Bivett','Infondo','Mobilize','Sascha Fitness','Consul Andres Yepe','Tecnologia','Administrativos'],
+  operaciones:['Clinica Orlant','Clinica Aurora','Hospital La Maria','Clinica Bivett','Infondo','Mobilize','Sascha Fitness','Consul Andres Yepe','Tecnologia','Administrativos','Flamingo','Practicantes'],
   estados:['Asignado','Libre','En reparación','Malo','Dado de baja'],
   propiedades:['InConexion','Alcom']
 };
@@ -282,7 +282,7 @@ function drawNav(){
     const lab=l||S[k].label;let n='',on=CUR===k,route=k,ick=k;
     if(k.startsWith('inv-')){const t=k.slice(4);n=invRows(t).length;ick=t;on=CUR===k||CUR===t}
     else if(k==='componentes'){n=COMPS.reduce((a,c)=>a+DB[c].length,0);on=COMPS.includes(CUR);route=LASTCOMP}
-    else if(S[k])n=DB[k].length;else if(MODE_F[k])n=comboAll(k).length;else if(k==='agentes')n=DB.agentes.length;else if(k==='actas')n=DB.actas.filter(a=>actaSt(a)!=='firmada').length||'';else if(k==='admin')n=DB.admin.length;else if(k==='historial')n=DB.log.length;
+    else if(S[k])n=DB[k].length;else if(MODE_F[k])n=comboAll(k).length;else if(k==='agentes')n=agLista().length;else if(k==='actas')n=DB.actas.filter(a=>actaSt(a)!=='firmada').length||'';else if(k==='admin')n=DB.admin.length;else if(k==='historial')n=DB.log.length;
     if(NAVC[sec]&&!on)return '';
     return `<button class="it ${on?'on':''}" ${A('go',route)} title="${esc(lab)}">${step?`<span class="step">${step}</span>`:ic(ick)}<span class="lab">${esc(lab)}</span>${n!==''?`<span class="n">${n}</span>`:''}</button>`}).join('');
   $('#sidefoot').innerHTML=`Usuario: <b>${esc(DB.user||'sin definir')}</b><br>Última copia: <b>${DB.lastBackup?esc(fmtDT(DB.lastBackup)):'nunca'}</b>${STORE_OK?'':'<br><span style="color:var(--warn)">⚠ Este navegador no permite guardar</span>'}`;}
@@ -1010,6 +1010,8 @@ function goC(mode,tipo){sinFiltros(mode);CUI[mode].tipo=tipo||'';go(mode)}
   document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(!el){t.style.opacity=0;return}
     t.textContent=el.dataset.tip;t.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-10),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-10:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'})})();
 
+/* SinCo (24/12/2026): los de la vista Agentes: las personas activas en Gestión humana, con su registro de aquí. */
+const agLista=()=>window.GH?GH.activos().map(e=>DB.agentes.find(a=>a.ghId===e.id)||{id:'-'}):DB.agentes;
 function panelTypes(){return [['','Todos'],...EQK.map(k=>[k,S[k].label]),...COMPS.map(k=>[k,S[k].short||S[k].label]),['admin','Administrables']]}
 const CATS_=[['uso','En uso',CC.green,'asignados'],['libre','Libres',CC.sky,'libres'],['rep','En reparación',CC.orange,'reparacion'],['malo','Malos',CC.red,'malos'],['baja','Dados de baja',CC.gray,'']];
 function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En reparación'?'rep':e==='Malo'?'malo':e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}
@@ -1027,7 +1029,7 @@ function setPT(t){PFILT.t=t||'';vPanel()}
 function vPanel(){
   const m=DB.torre,p=DB.portatil,cnt=(a,f)=>a.filter(f).length,all=[...m,...p],t=PFILT.t,tl=(panelTypes().find(x=>x[0]===t)||['','Todos'])[1];
   const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
-    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
+    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',agLista().length,`${agLista().filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
   const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
   const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');
   // 1. estado

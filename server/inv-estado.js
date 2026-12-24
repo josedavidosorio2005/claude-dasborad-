@@ -316,6 +316,20 @@ function revertirYa(db, id, quien) {
   })();
 }
 
+// Agrega al final de «Departamentos / operaciones» las que falten, como lo haría Sistemas en «Ajustes y datos». Si ya está, aunque sea con otras
+// mayúsculas o tildes, no la repite; las demás, los equipos y las asignaciones no se tocan. Sin una lista guardada vale la de inventario-app.js.
+function agregarOperaciones(db, nombres) {
+  const s = leerTodo(db).lists; let L = null;
+  try { L = JSON.parse(s.valor); } catch (e) { return []; }
+  if (!L || !Array.isArray(L.operaciones)) return [];
+  const hay = L.operaciones.map(R.clave), faltan = nombres.filter((n) => !hay.includes(R.clave(n)));
+  if (!faltan.length) return [];
+  L.operaciones.push(...faltan);
+  const r = guardar(db, { cambios: { lists: { valor: JSON.stringify(L), version: s.version } } }, 'SinCo');
+  if (r.status !== 200) throw new Error(r.error);
+  return faltan;
+}
+
 // Lo que pasa con los PDF firmados también queda en la bitácora (sin el nombre del archivo).
 function anotar(db, que, quien, bytes) {
   db.prepare('INSERT INTO inv_bitacora (fecha, usuario, secciones, bytes) VALUES (?,?,?,?)').run(new Date().toISOString(), quien || '', JSON.stringify({ [que]: {} }), bytes || 0);
@@ -333,4 +347,4 @@ function respaldo(db, id) {
   return f ? JSON.parse(f.valor) : null;
 }
 
-module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
+module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, agregarOperaciones, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };

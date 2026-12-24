@@ -22,7 +22,7 @@ const GH = 'inconexion_gh_empleados_v1';
 function caja(sel) {
   const c = { sel, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, readOnly: false, dataset: {}, options: [], files: [], style: {}, junto: '',
     classList: { add() {}, remove() {}, toggle() {}, contains: () => true }, querySelector: () => null, querySelectorAll: () => [], closest: () => caja('padre'),
-    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, addEventListener() {}, focus() {}, click() {} };
+    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener() {}, focus() {}, click() {} };
   return c;
 }
 // Abre el Inventario con esos datos, como lo hace inventario-api.js. Con `servidor` (api(método, ruta, cuerpo)), los lee y los guarda ahí de verdad.
@@ -116,6 +116,17 @@ test('la tarjeta «Portátiles» cuenta como alquilados los de cualquier proveed
 });
 
 // La dona de estado: { nombre: número }.
+test('la tarjeta «Agentes» y el número del menú cuentan a las mismas personas que la lista que abren: las activas', () => {
+  const p = (n, estado) => ({ id: 'e' + n, nombre: 'Persona Inventada ' + n, numId: '90000010' + n, estado, centro: 'Infondo' });
+  const mon = (id, n) => ({ id, codigom: '3000' + n, estado: 'Asignado', agenteId: 'gh-e' + n, persona: 'Persona Inventada ' + n, identificacion: '90000010' + n });
+  // La 3 se retiró y todavía tiene un monitor: no sale en la lista. Sigue contando en «Equipos asignados» y en «Novedades de GH».
+  const a = abrir({ agentes: [{ id: 'gh-e3', ghId: 'e3', nombre: 'Persona Inventada 3', cedula: '900000103', estado: 'Activo' }], monitor: [mon('m1', 1), mon('m3', 3)] }, [p(1, 'Activo'), p(2, 'Activo'), p(3, 'Retirado')]);
+  a.run("go('panel')"); const t = tarjetas(a.el('#view').innerHTML);
+  assert.deepEqual([t.Agentes, t['Equipos asignados']], [['2', '1 con equipo asignado'], ['2', '2 agentes con equipo']]);
+  assert.match(a.el('#menu').innerHTML, /Agentes<\/span><span class="n">2</, 'el menú'); assert.equal(a.run('DB.agentes.length'), 3);
+  pulsar(a, '<div class="card kpi', '2Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
+});
+
 const dona = (h) => Object.fromEntries(h.split('¿En qué estado están')[1].split('class="card chartcard"')[0].split('class="drow"').slice(1).map((r) => [texto('<x' + r.split('class="dl1"')[1].split('</span>')[0]), texto('<x' + r.split('<b')[1].split('</b>')[0])]));
 
 test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», que es lo que se puede entregar', () => {
@@ -540,6 +551,47 @@ test('Excel: un archivo grande no deja pegada la vista previa: cada fila no se c
 });
 
 // ── El generador ──
+// ── 24/12/2026 (pedido del usuario): «Flamingo» y «Practicantes» para asignar equipos. Solo en el Inventario ──
+const NUEVAS = ['Flamingo', 'Practicantes'];
+test('«Flamingo» y «Practicantes» están en el formulario, en los filtros, en lo que se exporta y en la plantilla; y un Excel se puede volver a importar', async () => {
+  const gente = NUEVAS.map((centro, i) => ({ id: 'e' + i, nombre: 'Persona Inventada ' + 'AB'[i], numId: '90000010' + i, estado: 'Activo', centro, sede: 'Jerico' }));
+  const datos = { torre: [{ id: 't1', codigo: '20001', marcat: 'UNO', estado: 'Libre', operacion: 'Flamingo', propiedad: 'InConexion' }, { id: 't2', codigo: '20002', marcat: 'DOS', estado: 'Libre', propiedad: 'InConexion' }, { id: 't3', codigo: '20003', marcat: 'TRES', estado: 'Libre', operacion: 'Infondo', propiedad: 'InConexion' }] };
+  const a = abrir(datos, gente), opciones = (h, campo) => texto(h.split(`<select ${campo}>`)[1].split('</select>')[0].replace(/<\/option>/g, '|')).split('|').filter(Boolean);
+  const estan = (l, donde) => { for (const n of NUEVAS) assert.equal(l.filter((x) => x === n).length, 1, `${n} · ${donde}`); };
+  // Donde se elige: el formulario de cada tipo.
+  for (const sk of ['torre', 'portatil', 'monitor', 'teclado', 'mouse', 'diadema']) { a.run(`go('ingreso');openForm('${sk}')`); estan(texto(/<select id="i_operacion"[^>]*>(.*?)<\/select>/.exec(a.el('#mbody').innerHTML)[1].replace(/<\/option>/g, '|')).split('|'), 'formulario de ' + sk); }
+  // Al entregar, la campaña es la de esa persona en Gestión humana (el filtro de Agentes también sale de ahí).
+  a.run("go('agentes')"); estan(opciones(a.el('#view').innerHTML, 'id="ag2op"'), 'filtro de Agentes');
+  for (const [i, sk] of [['e0', 't1'], ['e1', 't2']]) { a.listas['.entSel'] = [{ value: 'torre|' + sk }]; a.el('#entObs').value = 'Ingreso'; a.el('#entF').value = ''; await a.run(`ACT.doEntrega('gh-${i}')`); }
+  assert.deepEqual(['t1', 't2', 't3'].map((id) => a.run(`find('torre','${id}').operacion`)), ['Flamingo', 'Practicantes', 'Infondo'], 'y las que ya estaban no cambian');
+  // Donde se filtra: cada lista y las de Libres, Asignados, En reparación y Malos.
+  for (const v of ['torre', 'portatil', 'monitor']) { a.run(`go('${v}')`); estan(opciones(a.el('#view').innerHTML, 'data-f="operacion"'), 'filtro de ' + v); }
+  for (const v of ['libres', 'asignados', 'reparacion', 'malos']) { a.run(`go('${v}')`); estan(opciones(a.el('#view').innerHTML, 'data-cf="operacion"'), 'filtro de ' + v); }
+  a.run("go('asignados')"); for (const [i, n] of NUEVAS.entries()) { a.run(`CUI.asignados.operacion='${n}';vCombo('asignados')`); assert.equal(a.filas('#cw').length, 1); assert.match(a.filas('#cw')[0].join(' '), new RegExp(`2000${i + 1}.*${n}`)); a.run("exportCombo('asignados')"); assert.deepEqual(a.excel().filas.slice(1).map((f) => f[a.excel().filas[0].indexOf('Operación')]), [n], 'el Excel de esa lista'); }
+  for (const n of NUEVAS) { a.run("go('panel')"); pulsar(a, '<div class="hrow"', n); assert.deepEqual([a.run('UI.torre.operacion'), a.filas('#tw').length], [n, 1], 'la barra de esa operación, en el Panel'); }
+  // La plantilla las nombra, y el Excel que se exporta se puede volver a subir: también escrita de otra forma queda con su nombre.
+  a.run('ACT.invPlantilla()'); assert.ok(NUEVAS.every((n) => a.excel().filas.find((f) => f[0] === 'Operaciones')[1].split(', ').includes(n)));
+  a.run('exportAll()'); const wb = XLSX.read(a.descargas.at(-1).blob.partes[0], { cellDates: true }), hojas = Object.fromEntries(wb.SheetNames.map((h) => [h, XLSX.utils.sheet_to_json(wb.Sheets[h], { defval: '', raw: true })]));
+  const torres = hojas[wb.SheetNames.find((h) => /torre/i.test(h))], col = Object.keys(torres[0]).find((k) => /operaci/i.test(k)); assert.deepEqual(torres.map((f) => f[col]), [...NUEVAS, 'Infondo']);
+  torres[0][col] = 'FLAMINGO'; torres[1][col] = ' practicantes ';
+  const b = abrir({}); b.run('SINCO_INV.codigos').leer = async () => ({ rangos: [], cargas: [] }); b.run('SINCO_INV.codigos').revisar = async (p) => ({ piezas: p.map((x) => ({ codigo: x.codigo, nuevo: true })) });
+  await b.run('INV_COD').cargar('inventario.xlsx', { Torres: torres }, 'agregar'); await b.run('ACT.invCargarYa()');
+  assert.deepEqual(b.run('DB.torre.map(r=>r.operacion).join()'), [...NUEVAS, 'Infondo'].join());
+});
+
+test('la migración agrega las dos operaciones a la lista guardada, al final y una sola vez, sin tocar nada más', () => {
+  const con = (operaciones) => conServidor({ lists: { sedes: ['Jerico'], operaciones, estados: ['Libre'], propiedades: ['InConexion'] }, torre: [{ id: 't1', codigo: '20001', operacion: 'Infondo', estado: 'Libre' }] });
+  const s = con(['Infondo', 'Tecnologia', 'Una propia']), torre = E.leerTodo(s.db).torre;
+  assert.deepEqual(E.agregarOperaciones(s.db, NUEVAS), NUEVAS);
+  assert.deepEqual(s.de('lists'), { sedes: ['Jerico'], operaciones: ['Infondo', 'Tecnologia', 'Una propia', ...NUEVAS], estados: ['Libre'], propiedades: ['InConexion'] }); assert.equal(E.leerTodo(s.db).lists.version, 2, 'quien la tenga abierta se entera');
+  assert.deepEqual(E.agregarOperaciones(s.db, NUEVAS), [], 'otra vez no hace nada'); assert.equal(E.leerTodo(s.db).lists.version, 2); assert.deepEqual(E.leerTodo(s.db).torre, torre);
+  // Si Sistemas ya la puso, con otras mayúsculas o tildes, no se repite.
+  const t = con([' FLAMINGÓ ', 'Infondo']); assert.deepEqual(E.agregarOperaciones(t.db, NUEVAS), ['Practicantes']); assert.deepEqual(t.de('lists').operaciones, [' FLAMINGÓ ', 'Infondo', 'Practicantes']);
+  // Sin una lista guardada (o si no se puede leer), nada: vale la de la app, que ya las trae.
+  const u = conServidor({ agentes: ANA }); assert.deepEqual(E.agregarOperaciones(u.db, NUEVAS), []); assert.equal(E.leerTodo(u.db).lists, undefined);
+  assert.ok(NUEVAS.every((n) => abrir({}).run('DB.lists.operaciones').includes(n)));
+});
+
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
     const hoy = lee(f).replace(/\r\n/g, '\n');

@@ -35,6 +35,11 @@ async function poner(nuevo, extra) {
   return mandar(cambios, extra);
 }
 const m = (id) => R.marca(id);
+
+test('24/12/2026: las migraciones de las actas y de las operaciones corren solas; «Flamingo» y «Practicantes» no son campañas de SinCo', () => {
+  for (const n of ['inv24dic_actas_mayor_v1', 'inv24dic_operaciones_flamingo_practicantes_v1']) assert.ok(db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(n), n);
+  for (const [tabla, col] of [['clientes_registro', 'nombre'], ['dashboards_config', 'cliente'], ['users', 'perms']]) assert.equal(db.prepare(`SELECT COUNT(*) c FROM ${tabla} WHERE UPPER(${col}) LIKE '%FLAMINGO%' OR UPPER(${col}) LIKE '%PRACTICANTES%'`).get().c, 0, tabla);
+});
 const usar = (desde, hasta, rango) => { const p = db.prepare("INSERT INTO inv_codigos (codigo, rango, seccion, activoId, asignadoAt, hasta) VALUES (?,?,'portatil',?,'2026-12-23','2026-12-23')"); db.transaction(() => { for (let i = desde; i <= hasta; i++) p.run(i, rango, 'viejo' + i); })(); };
 const resumen = async () => (await request(app).get('/api/inv/codigos').set(H(tk.SISTEMAS))).body;
 

@@ -5995,3 +5995,9 @@ runOnceMigration('inv24dic_actas_mayor_v1', () => {
   const n = db.transaction(() => require('./inv-estado').anotarActas(db))();
   if (!config.isTest) console.log('[db] Migracion inv24dic_actas_mayor_v1 aplicada (' + (n.map((x) => x.anio + ': ' + x.mayor).join(', ') || 'todavía no hay actas') + ').');
 });
+// 24/12/2026 (pedido del usuario): «Flamingo» y «Practicantes» entre las operaciones del Inventario de sistemas, para asignarles equipos.
+// Solo ahí: no son campañas de SinCo (ni tablero, ni Calidad, ni Malla, ni permisos).
+runOnceMigration('inv24dic_operaciones_flamingo_practicantes_v1', () => {
+  const n = require('./inv-estado').agregarOperaciones(db, ['Flamingo', 'Practicantes']);
+  if (!config.isTest) console.log('[db] Migracion inv24dic_operaciones_flamingo_practicantes_v1 aplicada (' + (n.join(', ') || 'no hacía falta agregar ninguna') + ').');
+});

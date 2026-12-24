@@ -292,6 +292,12 @@ function cell(sk,k,v,r){`],
   // 24/12/2026 (aprobado por el usuario): el número de un acta eliminada no se vuelve a usar nunca. Lo cuida el servidor (inv-estado.js), que pone todos los números; aquí ya no se calcula ninguno, y al eliminar un acta se dice.
   ["function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}\n/* subir PDF firmado", '/* subir PDF firmado'],
   ['¿Eliminar el registro del acta <b>${esc(a.numero)}</b>?${a.firmada?', '¿Eliminar el registro del acta <b>${esc(a.numero)}</b>? Su número no se vuelve a usar.${a.firmada?'],
+  // La tarjeta «Agentes» del Panel (y el número del menú) contaba también a las personas retiradas, y la lista que abre solo muestra a las activas (fila 44b, 24/12/2026). Quién tiene equipos y ya se retiró sigue en «Equipos asignados» y en «Novedades de GH».
+  ['function panelTypes(){', "/* SinCo (24/12/2026): los de la vista Agentes: las personas activas en Gestión humana, con su registro de aquí. */\nconst agLista=()=>window.GH?GH.activos().map(e=>DB.agentes.find(a=>a.ghId===e.id)||{id:'-'}):DB.agentes;\nfunction panelTypes(){"],
+  ["else if(k==='agentes')n=DB.agentes.length;", "else if(k==='agentes')n=agLista().length;"],
+  ["['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`]", "['agentes','Agentes',agLista().length,`${agLista().filter(a=>equiposDe(a.id).length).length} con equipo asignado`]"],
+  // «Flamingo» y «Practicantes» (pedido del usuario, 24/12/2026): solo en el Inventario. A la lista ya guardada las agrega una migración (server/db.js); la próxima, Sistemas la agrega en «Ajustes y datos».
+  ["'Consul Andres Yepe','Tecnologia','Administrativos'],", "'Consul Andres Yepe','Tecnologia','Administrativos','Flamingo','Practicantes'],"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
