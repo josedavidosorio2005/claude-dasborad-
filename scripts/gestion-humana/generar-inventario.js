@@ -298,6 +298,8 @@ function cell(sk,k,v,r){`],
   ["['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`]", "['agentes','Agentes',agLista().length,`${agLista().filter(a=>equiposDe(a.id).length).length} con equipo asignado`]"],
   // «Flamingo» y «Practicantes» (pedido del usuario, 24/12/2026): solo en el Inventario. A la lista ya guardada las agrega una migración (server/db.js); la próxima, Sistemas la agrega en «Ajustes y datos».
   ["'Consul Andres Yepe','Tecnologia','Administrativos'],", "'Consul Andres Yepe','Tecnologia','Administrativos','Flamingo','Practicantes'],"],
+  // Una RAM escrita como un número solo («16») son GB: salía como «RAM no registrada». Los rangos de Edwin (8 y 16) no cambian; lo que no se entiende sigue sin dato.
+  ["const ramGB=v=>{const t=String(v||'');const n=parseFloat(t.replace(',','.'));return /gb/i.test(t)&&n?n:null};", "const ramGB=v=>{const t=String(v||'').trim();const n=parseFloat(t.replace(',','.'));return n&&(/gb/i.test(t)||(/^\\d+([.,]\\d+)?$/.test(t)&&n<=256))?n:null};"],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

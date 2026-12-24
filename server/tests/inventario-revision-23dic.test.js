@@ -127,6 +127,12 @@ test('la tarjeta «Agentes» y el número del menú cuentan a las mismas persona
   pulsar(a, '<div class="card kpi"', 'Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
 });
 
+test('una RAM escrita sin «GB» cuenta en su rango; lo que no se entiende sigue «Sin dato»', () => {
+  const a = abrir({ torre: ['4', '7,8', '8', '16', ' 32 ', '16 GB', '8GB', '512 MB', '4096', '0', 'PENDIENTE', '', 'DDR4'].map((ram, i) => ({ id: 't' + i, codigo: '2000' + i, estado: 'Libre', ram })) });
+  assert.equal(a.run("DB.torre.map(rendOf).join()"), 'bajo,bajo,medio,alto,alto,alto,medio,sin,sin,sin,sin,sin,sin');
+  a.run("go('torre');UI.torre.rend='alto';vList('torre')"); assert.equal(a.filas('#tw').length, 3, 'y el filtro por rendimiento los encuentra');
+});
+
 const dona = (h) => Object.fromEntries(h.split('¿En qué estado están')[1].split('class="card chartcard"')[0].split('class="drow"').slice(1).map((r) => [texto('<x' + r.split('class="dl1"')[1].split('</span>')[0]), texto('<x' + r.split('<b')[1].split('</b>')[0])]));
 
 test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», que es lo que se puede entregar', () => {

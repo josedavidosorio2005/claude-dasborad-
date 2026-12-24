@@ -243,7 +243,7 @@ const isPend=v=>v==='PENDIENTE';
 const pendCount=r=>Object.values(r).filter(isPend).length;
 function dupSet(sk){const key=S[sk].key,c={};DB[sk].forEach(r=>{if(r[key])c[r[key]]=(c[r[key]]||0)+1});return new Set(Object.keys(c).filter(k=>c[k]>1))}
 /* ========= Rendimiento según RAM ========= */
-const ramGB=v=>{const t=String(v||'');const n=parseFloat(t.replace(',','.'));return /gb/i.test(t)&&n?n:null};
+const ramGB=v=>{const t=String(v||'').trim();const n=parseFloat(t.replace(',','.'));return n&&(/gb/i.test(t)||(/^\d+([.,]\d+)?$/.test(t)&&n<=256))?n:null};
 const REND={bajo:['Bajo','menos de 8 GB','#ef7070','b'],medio:['Medio','8 a 15 GB','#f0a35a','w'],alto:['Alto','16 GB o más','#64B450','g'],sin:['Sin dato','RAM no registrada','#5f7884','m']};
 const REND_K=['bajo','medio','alto','sin'];
 const rendOf=r=>{const g=ramGB(r.ram);return g==null?'sin':g<8?'bajo':g<16?'medio':'alto'};
