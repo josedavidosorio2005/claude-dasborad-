@@ -118,6 +118,11 @@
 .on-punto{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;vertical-align:middle;}
 .on-limpiar{height:40px;padding:0 16px;border:1px solid var(--acento);border-radius:10px;background:transparent;color:var(--acento-texto);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:.15s;}
 .on-limpiar:hover{background:color-mix(in srgb,var(--acento) 12%,transparent);}
+/* Celular y tableta (24/12/2026, revisión de Hospital La María): los filtros y los botones de Tráfico Inbound, Outbound y Calidad miden 44 px, como los de las
+   demás secciones. Con 40 px, además, «Año» quedaba más alto que los otros filtros de su misma fila. */
+@media (max-width:1024px){
+  #on-host .on-filtros :is(select,input[type="date"],.on-dd>summary,.on-limpiar,.on-btn),#on-host :is(.on-seg button,.on-back,.on-cal-vermas,.on-filtros .on-check,summary.on-hb-fila){min-height:44px;}
+}
 
 /* Botones rápidos de línea */
 .on-quick{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px;}
