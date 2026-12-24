@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.418.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.419.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -153,6 +153,11 @@ narrativo de cada fase, fase por fase, vive en
   - El número de un acta nueva es una marca («Por asignar (id)»), como los códigos: lo pone `numerarActas` (`server/inv-estado.js`) al guardar, en la misma transacción. El PDF sale después (`INV_COD.numeradas`).
   - Una copia restaurada o una carga revertida devuelve también los códigos que ya estaban repetidos (`asignar(…, vuelven)`, `server/inv-codigos.js`). Para lo nuevo, la regla sigue igual.
   - Prueba: `inventario-revision-23dic.test.js`, una por arreglo.
+- **Inventario Sistemas, actas y campañas (v1.419.0, 24/12; pedido del usuario):**
+  - **El número de un acta eliminada no se reutiliza nunca:** `inv_actas_mayor` guarda el mayor de cada año y no baja (`numerarActas`, `server/inv-estado.js`). La migración `inv24dic_actas_mayor_v1` anota los que ya se
+    usaron (actas, historial, respaldos y cargas) y no cambia ninguna. Una copia o una carga revertida trae las suyas con su número, que también cuenta.
+  - **Las campañas del Inventario** (`DB.lists.operaciones`) son solo de ese módulo: no son las de SinCo. Sistemas las edita en «Ajustes y datos», «Departamentos / operaciones». «Flamingo» y «Practicantes» entraron por
+    la migración `inv24dic_operaciones_flamingo_practicantes_v1`, que agrega solo las que falten. **Al entregar, la campaña es la «Operación» de la persona en Talento humano**, que es otra lista.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1545,3 +1550,4 @@ mismo orden):
 - Inventario Sistemas: el código depende del propietario (el alquilado lleva el del proveedor) y varios elementos a una persona en una sola acta (v1.416.0, 2026-12-23).
 - Clínica Aurora: Confirmaciones y Recordaciones cuentan solo como salida, y «PRUEBA» sale de la Tipificación, en los dos tableros (v1.417.0, 2026-12-23).
 - Inventario Sistemas, revisión a fondo: unos 30 arreglos en buscador, filtros, Panel, Excel, actas, copias y celular (v1.418.0, 2026-12-24).
+- Inventario Sistemas: el número de un acta eliminada no se reutiliza, campañas «Flamingo» y «Practicantes», y la tarjeta «Agentes» y la RAM corregidas (v1.419.0, 2026-12-24).
