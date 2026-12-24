@@ -641,6 +641,25 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:600px){.on-filtros.on-filtros--om{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;}.on-filtros--om .on-limpiar{width:100%;}}
 #on-host .aurora-table.fh-tabla thead th,#on-host .aurora-table.fh-tabla thead :is(.fh-hora,.fh-total,.fh-dias-titulo){background:var(--c-surface-subtle);color:var(--c-text-2);}
 #on-host .aurora-table.fh-tabla thead th.fh-dias-titulo{border-bottom:1px solid var(--c-border);}
+/* MOBILIZE, parte 3 (24/12/2026, orlant-nuevo-mobilize-encuesta.js): la nota de las tarjetas de Tipificación y, de la Encuesta, su encabezado, las cuatro
+   preguntas (de a dos por fila en el computador) y los comentarios. En el celular la tabla se corre de lado, como las demás. */
+.on-om-nota{margin:-4px 0 16px;}
+.on-om-enc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;}
+.on-om-enc>div{flex:1 1 260px;}
+.on-om-enc .on-note{margin:4px 0 0;}
+.on-om-enc-n{margin:0;font-size:14px;color:var(--c-text);}
+.on-om-enc-n b{font-size:22px;font-variant-numeric:tabular-nums;}
+.on-om-preguntas{align-items:stretch;}
+.on-om-pregunta .on-om-mon{margin-left:auto;}
+.on-om-pie{margin:8px 0 0;text-align:center;font-size:13px;color:var(--c-text-2);}
+.on-om-pie b{color:var(--c-text);font-variant-numeric:tabular-nums;}
+.on-tabla.on-om-coment :is(th,td){text-align:left;white-space:normal;vertical-align:top;}
+.on-om-coment thead th{position:sticky;top:0;z-index:1;letter-spacing:.6px;}
+.on-om-coment td:first-child{white-space:nowrap;}
+.on-om-coment .on-om-coment-t{min-width:240px;overflow-wrap:anywhere;line-height:1.5;}
+.on-om-coment .on-om-coment-id{min-width:130px;overflow-wrap:anywhere;color:var(--c-text-2);}
+@media (max-width:1024px){.on-om-enc .on-btn,.on-om-pregunta .on-om-mon{min-height:44px;}}
+@media (max-width:600px){.on-om-enc .on-btn{width:100%;justify-content:center;}}
 .on-sub--q3{margin:-4px 0 10px;}
 .on-per-wrap{max-height:520px;overflow:auto;}
 /* Clínica Aurora, WhatsApp y salida (23/12/2026): ocho tarjetas en dos filas, las dos de la salida, los rangos y sus tablas. */

@@ -78,13 +78,13 @@ function _onFichaSedeHlm(sede, ruta) {
 }
 ON_CAMPANAS['HOSPITAL LA MARIA - CASTILLA'] = _onFichaSedeHlm('Sede Castilla', '/hlm-castilla/nuevo');
 ON_CAMPANAS['HOSPITAL LA MARIA - SEDE 33'] = _onFichaSedeHlm('Sede 33', '/hlm-sede33/nuevo');
-// MOBILIZE (24/12/2026, docs/plan-mobilize-nuevo.md), partes 1 y 2: llamadas de entrada con Eficacia y Solución en primer contacto, Llamadas únicas,
-// Tráfico Outbound (`salidas`), Flujo por hora (`horas`) y Calidad. No tiene WhatsApp.
+// MOBILIZE (24/12/2026, docs/plan-mobilize-nuevo.md), partes 1 a 3: llamadas de entrada con Eficacia y Solución en primer contacto, Llamadas únicas,
+// Tráfico Outbound (`salidas`), Flujo por hora (`horas`), Tipificación (`tipllam`), Encuesta (`encuesta`) y Calidad. No tiene WhatsApp.
 // `soloTitulos`: sus tarjetas llevan solo la cifra y el título, como las pidió Edwin en noviembre, con el color de su meta; la meta se lee al abrir la
 // tarjeta. `eficacia` y `fcrBase`: las dos tarjetas propias (orlant-nuevo-mobilize.js). `textos`: como dice su tablero de siempre.
 ON_CAMPANAS.MOBILIZE = Object.assign(_onFichaBasica('Mobilize', '/mobilize/nuevo'), {
   logo: { src: 'img/clientes/mobilize-logo.png', src2: 'img/clientes/mobilize-logo@2x.png', alt: 'Mobilize', ancho: 140, alto: 25, altoMovil: 20 },
-  secciones: ['inbound', 'unicas', 'salidas', 'horas', 'calidad'], soloAdmin: true, comoSiempre: true, soloTitulos: true, eficacia: true, fcrBase: 'empezaron',
+  secciones: ['inbound', 'unicas', 'salidas', 'horas', 'tipllam', 'encuesta', 'calidad'], soloAdmin: true, comoSiempre: true, soloTitulos: true, eficacia: true, fcrBase: 'empezaron',
   lineas: [{ k: 'SAC', nombre: 'SAC', orden: 1, serie: 0 }, { k: 'KEY ACCOUNT', nombre: 'Key Account', orden: 2, serie: 1 }],
   textos: { rec: 'Llamadas ingresadas', ent: 'Ingresadas', atencion: 'Contestadas / ingresadas', col: 'Llamadas ingresadas', filtro: 'Tipo de línea' },
 });

@@ -299,10 +299,11 @@ function _encuestaFiltrosTexto(campana) {
 }
 
 // Bloques exportables: una tabla por pregunta + comentarios.
-function _encuestaDatosExport(campana) {
-  var u = _encuestaUltimo[campana];
+function _encuestaDatosExport(campana) { return encuestaBloquesExport(_encuestaUltimo[campana], _encuestaVeAsesores(campana)); }
+// Las mismas tablas, de lo que respondió el servidor (también las usa el tablero nuevo de MOBILIZE, orlant-nuevo-mobilize-encuesta.js).
+// u: { resumen, comentarios }; ve: si esa persona ve los nombres de los asesores.
+function encuestaBloquesExport(u, ve) {
   if (!u || !u.resumen || !u.resumen.total) return [];
-  var ve = _encuestaVeAsesores(campana);
   var bloques = (ENCUESTA_PREGUNTAS || []).map(function (q) {
     var d = (u.resumen.preguntas || []).filter(function (x) { return x.key === q.key; })[0] || { valores: [], respondieron: 0, sinRespuesta: 0 };
     var filas = d.valores.map(function (x) { return { Respuesta: encuestaEtiquetaValor(q, x.valor), Cantidad: x.cantidad }; });
