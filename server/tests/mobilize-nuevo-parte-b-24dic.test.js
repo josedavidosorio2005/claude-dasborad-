@@ -160,7 +160,8 @@ test('al cambiar de filtro manda lo último elegido: lo ya pedido no se repite, 
 
 test('solo el administrador: 403 a los demás en las rutas del tablero nuevo; las rutas de datos son las de siempre, con sus mismos permisos', async () => {
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + C]: true, ['campana_' + C]: true };
-  for (const rol of ['SUPERVISOR', 'GERENCIA', 'CALIDAD', 'CLIENTES_DASH', 'AUX_ADMIN', 'ASESOR']) {
+  const roles = require('../validation').ROLES.filter((r) => r !== 'ADMIN'); assert.ok(roles.length >= 10 && roles.includes('SISTEMAS'), 'todos los roles');
+  for (const rol of roles) {
     const tk = await cuenta(rol, marcada); for (const r of ['/datos', '/calidad']) assert.equal((await pedir('/mobilize/nuevo' + r, tk)).status, 403, rol + r);
     const l = await pedir('/dashboard/clientes', tk); if (l.status === 200) assert.deepEqual(l.body.piloto, [], rol);
     const sin = await cuenta(rol, {}); for (const r of ['/calidad/llamadas-unicas/por-mes', '/calidad/llamadas-salida/por-mes', '/calidad/llamadas-salida/detalle', '/calidad/flujo-hora/mes']) if (rol === 'ASESOR' || rol === 'CLIENTES_DASH') assert.equal((await pedir(r + '?campana=' + C, sin)).status, 403, rol + r);
