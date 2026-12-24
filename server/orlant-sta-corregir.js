@@ -54,7 +54,7 @@ const _cuentas = (db) => ({ casos: db.prepare('SELECT COUNT(*) n, COUNT(retiroId
   gestiones: db.prepare('SELECT COUNT(*) n, COUNT(DISTINCT numero) d FROM sta_gestiones WHERE campana = ?').get(CAMPANA) });
 // Cambia el número de un caso en los tres lugares. Devuelve cuántas gestiones siguieron a su caso.
 function _renombrar(db) {
-  const deCaso = db.prepare('UPDATE sta_casos SET numero = ?, datos = ? WHERE id = ? AND campana = ? AND numero = ?'); // activo o retirado: su retiroId no cambia
+  const deCaso = db.prepare('UPDATE sta_casos SET numero = ?, datos = ? WHERE id = ? AND campana = ? AND numero = ?'); // activo o retirado: sigue como estaba
   const deGestiones = db.prepare('UPDATE sta_gestiones SET numero = ? WHERE campana = ? AND numero = ?');
   return (r, a) => {
     if (deCaso.run(a, STA.conNumero(r.datos, a), r.id, CAMPANA, r.numero).changes !== 1) throw new StaError(409, 'La base cambió: no se cambió ningún número. Vuelve a revisar.');

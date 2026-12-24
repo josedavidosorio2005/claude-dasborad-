@@ -303,6 +303,14 @@ test('pantalla del administrador: lee solo la hoja «Corregir», revisa, confirm
   await s.app.confirmarCorreccion(); assert.ok(caso(P[0]));
 });
 
+test('recién abierta la ventana: espera a la librería de Excel, y si no carga lo dice', async () => {
+  const s = montar(admin), L = s.pagina.XLSX, archivo = libro([['Corregir', [TITULOS, ['7999997', '0007999997']]]]); await s.inst.iniciar();
+  delete s.pagina.XLSX; s.pagina.asegurarXLSX = async () => { s.pagina.XLSX = L; };
+  await s.app.procesarCorreccion(archivo); assert.match(s.$('corMsg').innerHTML, /Revisión \(no se cambió nada\)/);
+  delete s.pagina.XLSX; s.pagina.asegurarXLSX = async () => { throw new Error('sin red'); };
+  await s.app.procesarCorreccion(archivo); assert.match(s.$('corMsg').innerHTML, /No se pudo cargar el lector de Excel\. Revisa la conexión/);
+});
+
 test('pantallas abiertas desde antes: el supervisor no ve la tarjeta, y todas quedan igual que una recién abierta', async () => {
   const s = montar(sup), as = montar(tA); await s.inst.iniciar(); await as.inst.iniciar();
   assert.equal(s.$('cardCorregir').classList.contains('hidden'), true);

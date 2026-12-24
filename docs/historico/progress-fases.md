@@ -28781,4 +28781,5 @@ Pedido de Edwin, transmitido por el usuario el mismo día (v1.421.0). **La corre
 - **Lo que cuelga del número:** la ventana que una asesora tenía abierta sigue sirviendo, «Revertir carga» conserva el número real y el Excel que se descarga de una carga sale con él y con su historial.
 - **En producción, solo leyendo:** la base de cada día vuelve a traer esos mismos casos sin los ceros. Si se corrigen antes de que la carga los reconozca, entrarían otra vez como casos nuevos. La propuesta para evitarlo,
   sin construir, está en `docs/plan-sta-numeros.md`.
-- **Pruebas:** `sta-corregir-numero-24dic.test.js` (12). Se quitó cada protección, una por una, y la prueba falló las 19 veces.
+- **Pruebas:** `sta-corregir-numero-24dic.test.js` (13). Se quitó cada protección, una por una, y la prueba falló las 20 veces. Con clics reales y datos inventados: revisar, corregir y revertir, a 375, 768 y 1440 px, en
+  claro y oscuro. Ahí apareció que, recién abierta la ventana, el archivo se leía antes de que cargara la librería de Excel: ya espera.

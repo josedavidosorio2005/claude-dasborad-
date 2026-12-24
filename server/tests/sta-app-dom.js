@@ -49,7 +49,7 @@ function montar(token) {
   vm.runInContext(leer('public/js/orlant-dias-habiles.js'), ctx); // como en la página: antes que la app
   vm.runInContext(APP + '\nthis.crear = staCrearApp;', ctx);
   const inst = ctx.crear(raiz, api, () => true, () => {});
-  return { inst, app: ventana.STAapp, $, excel, descargas, llamadas, tw: () => tw, pintadas: () => pintadas, aceptar: () => teclas.pop()({ key: 'Enter' }), cancelar: () => teclas.pop()({ key: 'Escape' }),
+  return { inst, app: ventana.STAapp, pagina: ctx, $, excel, descargas, llamadas, tw: () => tw, pintadas: () => pintadas, aceptar: () => teclas.pop()({ key: 'Enter' }), cancelar: () => teclas.pop()({ key: 'Escape' }),
     // Espera a que la app abra su ventana de confirmación y devuelve el texto.
     ventana: async () => { for (let i = 0; i < 400 && !teclas.length; i++) await new Promise((r) => setTimeout(r, 5)); if (!teclas.length) throw new Error('no se abrió la ventana'); return $('dlg').innerHTML; } };
 }

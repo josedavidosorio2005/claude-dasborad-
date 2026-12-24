@@ -653,6 +653,7 @@ function leerPares(file){
 }
 async function procesarCorreccion(file){
   const box=$('corMsg'); correccionPendiente=null; box.innerHTML=`<div class="msg warn">Leyendo ${esc(file.name)}…</div>`;
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ box.innerHTML='<div class="msg err">No se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.</div>'; return; } } // carga al abrir la STA: puede que aún no haya terminado
   let pares; try{ pares=await leerPares(file); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo leer el archivo: ${esc(e.message)}</div>`; return; }
   if(!pares.length){ box.innerHTML='<div class="msg err">La hoja «Corregir» no trae números.</div>'; return; }
   box.innerHTML=`<div class="msg warn">Revisando ${fmt(pares.length)} filas (no se cambia nada)…</div>`;
