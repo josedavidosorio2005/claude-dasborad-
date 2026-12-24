@@ -9,6 +9,7 @@
 var OM_TIPOS_LLAMADA = [['inbound', 'Entrada', 'Llamadas de entrada'], ['outbound_ma', 'Salida', 'Llamadas de salida'], ['otro', 'Otro', 'Otras llamadas']]; // [valor, opción, nombre de su total]
 var OM_NOTA_CONECTADA = 'Aquí, una salida «no conectada» es la que el asesor tipificó como no contestada. En Tráfico Outbound se cuenta con otra regla: por eso esas cifras pueden ser distintas. Estas tres no cambian con «Entrada o salida».';
 function omTipllamRutas(s) {
+  if (_omSinMes(s)) return [];
   var meses = s.f.meses.length ? s.f.meses : _oaMeses(s), r = gdRangoDeMeses(meses); // un mes, o el rango con su lista: el servidor no suma los del medio
   return [_omRuta('tipllam', '/totales', Object.assign({ canal: 'LLAMADAS', salida: '1', agente: s.f.agente, skill: s.f.skill, tipoInteraccion: s.f.tipo },
     meses.length === 1 ? { mes: meses[0] } : { desde: r.desde, hasta: r.hasta, meses: meses.join(',') }))];
@@ -29,7 +30,7 @@ function omEncuestaFiltros(s) {
   var r = gdRangoDeMeses(s.f.meses);
   return { desde: r.desde, hasta: r.hasta, meses: s.f.meses.length > 1 ? s.f.meses.join(',') : '', skill: s.f.skill, agente: s.f.agente };
 }
-function omEncuestaRutas(s) { var f = omEncuestaFiltros(s); return [_omRuta('encuesta', '/resumen', f), _omRuta('encuesta', '/comentarios', f)]; }
+function omEncuestaRutas(s) { var f = omEncuestaFiltros(s); return _omSinMes(s) ? [] : [_omRuta('encuesta', '/resumen', f), _omRuta('encuesta', '/comentarios', f)]; }
 
 // Una barra por respuesta posible, aunque tenga 0. pts: [{ t (la respuesta), v, txt (lo que se escribe encima), tip }], o = { pct, c, ct, titulo }.
 function omBarrasRespuesta(pts, o) {
