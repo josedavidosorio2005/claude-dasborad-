@@ -7,6 +7,20 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.418.0 — 24/12/2026
+
+- **Inventario Sistemas, revisión completa:** se probó cada ventana, botón, filtro, Excel y PDF, y se corrigió lo que fallaba. No cambió ningún dato guardado.
+- **Dos personas a la vez:** cada acta lleva un número que no se repite, y es el mismo que sale impreso. El PDF sale cuando el movimiento ya quedó guardado. Si otra persona cambió lo mismo y guardó
+  primero, lo avisa y no descarga un acta que no vale.
+- **Importar Excel:** volver a subir con «Combinar» el archivo que se exportó ya no crea repetidos. Antes de cargar avisa si un serial ya está en el sistema o si un estado no se reconoce.
+- **«Restaurar copia» y «Revertir carga»** devuelven todo como estaba. «Borrar todo» ya no pierde lo cambiado en «Editar formulario».
+- **Buscador y filtros:** el buscador mira lo que se ve en la pantalla, también la fecha y la cédula con puntos o sin ellos. Los filtros ofrecen todas las sedes, operaciones y estados que hay, y «Limpiar
+  filtros» está en todas las listas.
+- **Panel:** las gráficas por sede y «Marcas más comunes» cuentan todos los elementos, y una tarjeta abre su lista sin los filtros que hubieran quedado puestos.
+- **Excel y PDF de las listas:** salen completos y con lo mismo que se ve. El Excel del Historial respeta la búsqueda.
+- **Actas:** al recibir con el acta firmada, si el PDF no se guardó, lo dice. «Cambiar PDF» muestra el nuevo.
+- **En el celular** ya se ven completos el título, el código de cada equipo y los valores del Panel.
+
 ## 1.417.0 — 23/12/2026
 
 - **Clínica Aurora, Total tráfico** (respuesta de Edwin): Confirmaciones y Recordaciones cuentan **solo como salida**. Antes el mismo chat sumaba dos veces, como WhatsApp de entrada y como WhatsApp de

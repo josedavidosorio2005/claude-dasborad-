@@ -28711,3 +28711,23 @@ Tres respuestas que el usuario transmitió por escrito (v1.417.0). Valen igual e
 - **El nivel de servicio queda igual:** en llamadas, el promedio simple de los días.
 - **Son filtros al leer** (`colasDeSalida` y `sinCodificaciones`, `server/tipificaciones.js`), solo de Aurora: no se borró ni se cambió ningún dato, y ORLANT y Hospital La María siguen igual.
 - **Pruebas:** `aurora-respuestas-edwin-23dic.test.js` (7) compara las rutas, las dos pantallas y que la entrada más la salida den el total. `fase220-aurora-salida` fija la regla nueva.
+
+## Jueves 24/12/2026 (parte 1): Inventario Sistemas, revisión a fondo
+
+Pedida por el usuario el 23/12 (v1.418.0). Se recorrió todo el módulo en la app local, con datos inventados y clics reales, comparando lo que se ve con lo que queda en la base: cada tipo de elemento, los equipos
+administrables, entregar, cambiar y recibir, las actas, Excel, copias, «Editar formulario», los permisos, el teclado, sin conexión y dos personas a la vez. Unos 30 arreglos:
+
+- **Actas:** el número lo calculaba cada navegador, y dos personas a la vez sacaban dos actas con el mismo. Ahora lo pone el servidor al guardar, en la misma transacción que los códigos, y el PDF sale después. Si otra
+  persona guardó primero lo mismo, no se descarga nada. Sin conexión, el movimiento queda pendiente y el acta se descarga luego en «Actas». Al recibir con el acta firmada, dice si el PDF no se pudo guardar.
+- **Excel:** volver a subir con «Combinar» lo exportado creaba otra vez los elementos sin código. Ahora se reconocen, y lo que no cambia no se toca. La vista previa avisa los seriales que ya están y los estados que no
+  se reconocen.
+- **Copias:** si el inventario ya traía dos equipos con el mismo código y uno era alquilado, «Revertir carga» y «Restaurar copia» se negaban. Vuelven como estaban. «Borrar todo» conserva lo de «Editar formulario».
+- **Buscador, filtros y Panel:** el buscador miraba también códigos internos; los filtros y las gráficas solo conocían las sedes, operaciones y estados de «Ajustes»; y una tarjeta abría su lista con filtros viejos.
+- **Listas:** el PDF traía vacío «Rendimiento», el Excel del Historial no seguía la búsqueda y el de una lista vacía salía sin títulos. Escape cancela la pregunta que esté abierta.
+- **Celular:** los botones tapaban el título y el código, y los valores en pesos se salían de su tarjeta. Se recorrieron 52 pantallas a 375, 768 y 1440 px, en claro y oscuro: ninguna se corre hacia los lados y no hay
+  errores en la consola.
+- **No se cambió** lo que es decisión de Edwin: está en `docs/pendientes.md`, fila 44b.
+- **Pruebas:** `inventario-revision-23dic.test.js` (30, una por arreglo) y una más en `inventario-propietario-23dic.test.js`. Cada una falla sin su arreglo.
+- **En producción, solo leyendo:** ningún acta tiene el número repetido, y volver a combinar en memoria el Excel de los activos reales no cambia nada.
+- **Lo demás del día:** la parte 14 de ayer (Aurora) quedó comprobada en producción, mes por mes y en los dos tableros. El portátil de Alcom que tenía un código del sistema ya lleva el del proveedor, y el consecutivo de
+  portátiles sigue donde iba.
