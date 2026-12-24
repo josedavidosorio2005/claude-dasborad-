@@ -195,12 +195,13 @@
   async function sopEliminar(id) {
     const s = uno(id);
     if (!s || !await ask(`¿Eliminar el soporte <b>${esc(s.nombre)}</b> (${esc(TIPOS[s.tipo])}, ${esc(fmtDT(s.fecha))}) de ${esc(s.equipo)} ${esc(codigoHoy(s) || s.codigo)}? Queda anotado quién lo eliminó y cuándo.`, 'Eliminar', true)) return;
-    try { await C.borrar(id); } catch (e) { toast('No se pudo eliminar el soporte: ' + e.message, true); return; }
-    anotar('Soporte eliminado', s); save();
+    let r;
+    try { r = await C.borrar(id); } catch (e) { toast('No se pudo eliminar el soporte: ' + e.message, true); return; }
+    if (r.borrado) { anotar('Soporte eliminado', s); save(); } // si no, otra persona ya lo había eliminado: el Historial dice quién
     await refrescar().catch(() => { s.borradoAt = new Date().toISOString(); });
     if (abierta() && $('#sopSec')) pintaSeccion($('#sopSec').dataset.id); else if (abierta()) closeModal();
     if (CUR === 'soportes') tablaSoportes();
-    toast('Soporte eliminado.');
+    toast(r.borrado ? 'Soporte eliminado.' : 'Otra persona ya lo había eliminado.');
   }
 
   // ── Al cambiar el estado, recibir o editar un equipo ──

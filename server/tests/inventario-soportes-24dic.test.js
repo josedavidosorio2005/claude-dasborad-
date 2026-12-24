@@ -348,9 +348,9 @@ test('pantalla: adjuntar es opcional; una fecha futura avisa antes de registrar,
 });
 
 test('pantalla: eliminar pide confirmación y queda en el Historial; la vista muestra también los de equipos que ya no están', async () => {
-  let hay = [fila(), fila({ id: 's9', equipoId: 'ido', actual: null, codigo: 'ALC-9', tipo: 'devuelto', nombre: 'devolucion.pdf' })];
+  let yaNoEsta = false, hay = [fila(), fila({ id: 's9', equipoId: 'ido', actual: null, codigo: 'ALC-9', tipo: 'devuelto', nombre: 'devolucion.pdf' })];
   const a = abrir({ ...DATOS, log: [{ id: 'l9', ts: '2026-12-01T10:00', accion: 'Eliminación', tipo: 'portátil', codigo: 'ALC-9', detalle: 'inventado' }] }, async (m, r) => {
-    if (m === 'DELETE') { hay = hay.map((s) => (r.endsWith(s.id) ? { ...s, borradoPor: 'Persona inventada', borradoAt: '2026-12-24T16:00:00.000Z' } : s)); return { borrado: true }; }
+    if (m === 'DELETE') { hay = hay.map((s) => (r.endsWith(s.id) ? { ...s, borradoPor: 'Persona inventada', borradoAt: '2026-12-24T16:00:00.000Z' } : s)); return { borrado: !yaNoEsta }; }
     return { soportes: hay, activos: true };
   });
   a.run("go('soportes')"); await espera();
@@ -371,6 +371,9 @@ test('pantalla: eliminar pide confirmación y queda en el Historial; la vista mu
   assert.deepEqual([a.dato().log[0].accion, a.dato().log[0].codigo], ['Soporte eliminado', 'ALC-1']);
   assert.equal(a.el('#sopc').textContent, 'Un soporte');
   a.el('#sopfVer').onchange({ target: { value: 'eliminados' } }); assert.match(t(), /Persona inventada/);
+  // Con la lista vieja: otra persona ya lo eliminó, y el Historial no dice que fue esta.
+  yaNoEsta = true; const movs = a.dato().log.length; await a.run("ACT.sopEliminar('s9')"); await espera();
+  assert.deepEqual([a.dato().log.length, a.avisos.at(-1)], [movs, 'Otra persona ya lo había eliminado.']);
 });
 
 test('al cerrar el Inventario se espera lo que esté subiendo, y un archivo solo se abre como PDF o imagen', async () => {

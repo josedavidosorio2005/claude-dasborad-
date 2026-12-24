@@ -28800,5 +28800,6 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El PR esp
 - **Fotos del iPhone (HEIC):** el teléfono las pasa a JPG al subirlas. En un computador se convierten si el navegador sabe abrirlas; si no, se explica qué hacer. Una foto de más de 3 MB se reduce antes de subirla.
 - **Lo que hay que saber:** no existe un estado «devuelto al proveedor»; se registra con «Dado de baja» o con la «Fecha de retiro». Un soporte se sube a un equipo que esté en el Inventario. Para corregirle un dato, se
   elimina y se sube otra vez. La copia .json del Inventario no trae los archivos.
-- **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 47 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
-  baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px.
+- **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
+  baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
+  a la vez con el mismo soporte.
