@@ -66,6 +66,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 43 | **Malla, fase 3:** qué indicadores ve la asesora en su portal | Edwin | Que elija tres o cuatro |
 | 44 | **Malla en el celular:** ¿quien reportó el bloqueo es del equipo de Calidad? Ya está corregido | Usuario | Confirmarlo y cerrar |
 | 44b | **Inventario Sistemas**, así lo hace el HTML de Edwin: (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres, aunque el número cuente también portátiles y lo demás; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo. Ya se corrigieron el número de las actas eliminadas, la tarjeta «Agentes» y la RAM sin «GB» (v1.419.0) | Edwin | (c) Una ventana con cuántos hay de cada tipo, que lleve a cada lista ya filtrada. (d) y (e) Dejarlos |
+| 44c | **Inventario Sistemas, soportes de los equipos** (v1.423.0): falta subir a mano las fichas que ya hay en papel | Sistemas | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
 
 ## 3. Con fecha
 

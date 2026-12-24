@@ -30,7 +30,12 @@ function inventarioSistemasCerrar() {
   fr.style.display = 'none';
   fr.parentNode.insertBefore(nuevo, fr);
   var almacen = null, envio = null;
-  try { almacen = fr.contentWindow && fr.contentWindow.INV_STORE; envio = almacen && almacen.vaciar(); } catch (e) { envio = null; }
+  try {
+    almacen = fr.contentWindow && fr.contentWindow.INV_STORE; envio = almacen && almacen.vaciar();
+    // 24/12/2026: si estaba subiendo soportes, termina (y guarda lo que anota en el Historial) antes de descargarse.
+    var sop = envio && fr.contentWindow.INV_SOP;
+    if (sop) envio = Promise.resolve(envio).then(sop.listo).then(almacen.vaciar);
+  } catch (e) { envio = null; }
   Promise.resolve(envio).then(function () {
     if (almacen && almacen.hayPendientes() && typeof showToast === 'function') showToast('No se pudo guardar lo último del Inventario. Ábrelo y revísalo.');
   }).catch(function () { /* nada */ }).then(function () { if (fr.parentNode) fr.parentNode.removeChild(fr); });

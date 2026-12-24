@@ -14,7 +14,7 @@ const R = require('../public/gestion-humana/inventario-rangos.js');
 const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
 const V = require('./inv-vinculo');
 
-const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor']);
+const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor', 'inv_soportes']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
 const MAX_SECCIONES = 100;
 const CAMBIO_GRANDE = 20; // registros que se quitan o se cambian en un solo guardado
