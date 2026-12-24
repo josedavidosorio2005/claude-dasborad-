@@ -662,7 +662,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:600px){ /* la fecha en dos renglones y menos aire: el comentario se alcanza a ver sin correr la tabla */
   .on-om-enc .on-btn{width:100%;justify-content:center;}
   .on-tabla.on-om-coment :is(th,td){padding:10px 7px;}
-  .on-om-coment td:first-child{white-space:normal;min-width:48px;}
+  .on-om-coment td:first-child{white-space:normal;min-width:62px;}
 }
 .on-sub--q3{margin:-4px 0 10px;}
 .on-per-wrap{max-height:520px;overflow:auto;}
