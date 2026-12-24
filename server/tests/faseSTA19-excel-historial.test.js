@@ -39,9 +39,9 @@ const normHeader = (h) => String(h ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
 const normClave = (v) => String(v == null ? '' : v).trim().replace(/\.0+$/, '');
 const verFecha = (s) => String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + '/' + String(s).slice(0, 4);
 const horaG = (fg) => { const h = String(fg || '').slice(11, 19); return h === '00:00:00' ? '' : h; };
-const funcs = () => new Function('XLSX', 'normHeader', 'normClave', 'verFecha', 'horaG', 'esc',
-  ['colsHistorial', 'celdasHistorial', 'maxHistorial'].map((n) => una(APP, n)).concat(['hojaConHistorial', 'filasConHistorial'].map((n) => funcionDe(APP, n))).join('\n')
-  + '\nreturn { colsHistorial, celdasHistorial, hojaConHistorial, filasConHistorial };')(XLSX, normHeader, normClave, verFecha, horaG, esc);
+const funcs = () => new Function('XLSX', 'normHeader', 'normClave', 'verFecha', 'horaG', 'esc', 'S',
+  ['sinCeros', 'colsHistorial', 'celdasHistorial', 'maxHistorial'].map((n) => una(APP, n)).concat(['hojaConHistorial', 'filasConHistorial'].map((n) => funcionDe(APP, n))).join('\n')
+  + '\nreturn { colsHistorial, celdasHistorial, hojaConHistorial, filasConHistorial };')(XLSX, normHeader, normClave, verFecha, horaG, esc, { casos: {} });
 const G = (fg, tipi, asesora) => ({ numero: 'x', fg, tipi, asesora });
 
 before(async () => {

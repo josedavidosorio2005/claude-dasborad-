@@ -84,6 +84,7 @@ function verFecha(s, conHora){
 }
 function verValor(c,v){ return CAMPOS_FECHA.includes(c) ? verFecha(v, c==='Fecha Ingreso Sta') : esc(v); }
 function normClave(v){ return String(v??'').trim().replace(/\.0+$/,''); }
+function sinCeros(k){ return /^\d+$/.test(k)?k.replace(/^0+(?=\d)/,''):k; } // 24/12/2026: la misma regla del servidor
 function normHeader(h){ return String(h??'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase().replace(/\s+/g,' '); }
 let tt; function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('on'),3200); }
 function nombreAgente(id){ const a=S.agentes.find(x=>x.id===id); return a?a.nombre:'—'; }
@@ -329,11 +330,12 @@ function pintarBase(){
   pintarCorregir(); // 24/12/2026
   $('histCargas').innerHTML = S.cargas.length
     ? `<div class="tw" style="max-height:300px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Filas leídas</th><th>Cargados</th><th>Reactivados</th><th>No cargados (ya existían)</th><th>Estado actualizado</th><th>Sin número</th><th>Casos actuales</th><th></th></tr></thead><tbody>
-      ${S.cargas.slice().reverse().map(c=>`<tr${c.eliminadaAt?' class="sta-fila-eliminada"':''}><td class="nw">${verFecha(c.fecha,true)}</td><td>${esc(c.archivo)}</td><td>${c.leidas}</td><td><span class="tag v">${c.nuevos}</span></td><td class="nw">${celdaReactivados(c)}</td><td><span class="tag a">${c.dup}</span></td><td>${c.actEst||0}</td><td>${c.sinNum||0}</td><td>${casosDeCarga(c.id).length}${c.retirados?` <small class="muted">(${c.retirados} retirados)</small>`:''}</td><td class="nw">${c.eliminadaAt?`<span class="tag sta-eliminada">Eliminada</span> <span class="muted" style="font-size:12px">${verFecha(c.eliminadaAt,true)}${c.eliminadaPor?' · '+esc(c.eliminadaPor):''}</span>`:`${c.tieneArchivo?`<button class="btn sm" data-onclick="STAapp.descargarCarga('${c.id}')">Descargar</button> `:''}<button class="btn sm peligro" data-onclick="STAapp.pedirBorrarCarga('${c.id}')">Eliminar carga</button>`}</td></tr>`).join('')}
+      ${S.cargas.slice().reverse().map(c=>`<tr${c.eliminadaAt?' class="sta-fila-eliminada"':''}><td class="nw">${verFecha(c.fecha,true)}</td><td>${esc(c.archivo)}</td><td>${c.leidas}</td><td><span class="tag v">${c.nuevos}</span></td><td class="nw">${celdaReactivados(c)}</td><td><span class="tag a">${c.dup}</span></td><td>${c.actEst||0}</td><td>${c.sinNum||0}${c.redondeados?` <small class="muted">(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td><td>${casosDeCarga(c.id).length}${c.retirados?` <small class="muted">(${c.retirados} retirados)</small>`:''}</td><td class="nw">${c.eliminadaAt?`<span class="tag sta-eliminada">Eliminada</span> <span class="muted" style="font-size:12px">${verFecha(c.eliminadaAt,true)}${c.eliminadaPor?' · '+esc(c.eliminadaPor):''}</span>`:`${c.tieneArchivo?`<button class="btn sm" data-onclick="STAapp.descargarCarga('${c.id}')">Descargar</button> `:''}<button class="btn sm peligro" data-onclick="STAapp.pedirBorrarCarga('${c.id}')">Eliminar carga</button>`}</td></tr>`).join('')}
       </tbody></table></div>`
     : `<p class="muted">Todavía no se ha cargado ninguna base.</p>`;
 }
-function leerArchivo(file){
+async function leerArchivo(file){
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ throw new Error('no se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.'); } }
   return new Promise((ok,ko)=>{ const r=new FileReader();
     r.onload=e=>{ try{ const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
       const ws=wb.Sheets[wb.SheetNames[0]]; ok(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})); }catch(err){ ko(err); } };
@@ -368,6 +370,7 @@ async function procesarCarga(file){
     + (dup?`<div class="msg warn">No se cargaron <b>${dup}</b> casos porque su Numero Autorizacion ya existe.</div>`:'')
     + (actEst?`<div class="msg ok">Se actualizó el <b>Estado</b> de <b>${actEst}</b> casos que ya existían:<br>${Object.entries(cambios).map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join('<br>')}</div>`:'')
     + (sinNum?`<div class="msg warn"><b>${sinNum}</b> filas se omitieron porque no tienen Numero Autorizacion.</div>`:'')
+    + avisoNumeros(R,['cargó','cargaron'])
     + (faltan.length?`<div class="msg err">Columnas que no se encontraron en el archivo: ${faltan.map(esc).join(', ')}</div>`:'');
 }
 function casosDeCarga(id){ return Object.values(S.casos).filter(c=>c._cargaId===id); }
@@ -460,7 +463,7 @@ async function procesarEstados(file){
   if(iE<0){ box.innerHTML='<div class="msg err">No encontré la columna <b>Estado</b> en el archivo.</div>'; return; }
   const objs=[];
   for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f || f.every(v=>v===''||v==null)) continue;
-    const n=f[iN], e=f[iE]; objs.push({numero:typeof n==='number'?String(n):String(n??'').trim(), estado:String(e??'').trim()}); }
+    const n=f[iN], e=f[iE]; objs.push({numero:typeof n==='number'?n:String(n??'').trim(), estado:String(e??'').trim()}); }
   if(!objs.length){ box.innerHTML='<div class="msg err">El archivo no tiene filas.</div>'; return; }
   box.innerHTML=`<div class="msg warn">Actualizando ${objs.length.toLocaleString('es-CO')} estados…</div>`;
   let R; try{ R=await API.estados(file.name, objs); }catch(e){ box.innerHTML=`<div class="msg err">No se pudo actualizar: ${esc(e.message)}</div>`; return; }
@@ -469,7 +472,8 @@ async function procesarEstados(file){
   box.innerHTML=`<div class="msg ok">${esc(R.mensaje)}.</div>`
     + (cambios.length?`<div class="msg ok" style="font-size:13px">${cambios.map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ')}</div>`:'')
     + (R.sinNum||R.sinEstado||R.repetidos?`<div class="msg warn">${[R.sinNum?R.sinNum+' sin número':'',R.sinEstado?R.sinEstado+' sin estado':'',R.repetidos?R.repetidos+' repetidas en el archivo (cuenta la primera)':''].filter(Boolean).join(' · ')}.</div>`:'')
-    + (R.noExisten?`<div class="msg err"><b>${R.noExisten.toLocaleString('es-CO')}</b> números de autorización no existen en la base y no se crearon:<br><span class="sta-no-existen">${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'');
+    + (R.noExisten?`<div class="msg err"><b>${R.noExisten.toLocaleString('es-CO')}</b> números de autorización no existen en la base y no se crearon:<br><span class="sta-no-existen">${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'')
+    + avisoNumeros(R,['actualizó','actualizaron']);
 }
 function descargarPlantillaEstado(){
   if(typeof XLSX==='undefined'){ toast('No se pudo preparar el archivo de Excel'); return; }
@@ -504,7 +508,8 @@ function resumenHistorico(R){
     + (Object.keys(R.porEstado||{}).length?`<div class="msg ok" style="font-size:13px">Por estado: ${lista(R.porEstado)}. Citas (Agenda InConexion = 1): <b>${R.citas}</b>.</div>`:'')
     + (R.sinAsesor?`<div class="msg err">Asesoras sin usuario en la plataforma (no entran): ${lista(R.asesoresSinUsuario)}</div>`:'')
     + (Object.keys(R.codificacionDesconocida||{}).length?`<div class="msg warn">Codificaciones que no están en la lista: ${lista(R.codificacionDesconocida)}</div>`:'')
-    + (R.sinNum||R.sinFecha?`<div class="msg warn">${R.sinNum?R.sinNum+' sin número':''}${R.sinNum&&R.sinFecha?' · ':''}${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'');
+    + (R.sinNum||R.sinFecha?`<div class="msg warn">${R.sinNum?R.sinNum+' sin número':''}${R.sinNum&&R.sinFecha?' · ':''}${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'')
+    + avisoNumeros(R,['carga','cargan']);
 }
 async function confirmarHistorico(){
   if(!histPendiente) return; const box=$('histMsg'), p=histPendiente; histPendiente=null;
@@ -578,7 +583,7 @@ function numerosDelExcel(filas){
   const hi=filas.findIndex(r=>(r||[]).some(h=>normHeader(h)==='numero autorizacion'));
   if(hi<0) return null;
   const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), out=[];
-  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f||f.every(v=>v===''||v==null)) continue; const n=f[iN]; out.push(typeof n==='number'?String(n):String(n??'').trim()); }
+  for(let r=hi+1;r<filas.length;r++){ const f=filas[r]; if(!f||f.every(v=>v===''||v==null)) continue; const n=f[iN]; out.push(typeof n==='number'?n:String(n??'').trim()); }
   return out;
 }
 async function procesarRetiro(file){
@@ -603,7 +608,8 @@ function resumenRetiro(R){
     + (Object.keys(R.porAsesora||{}).length?`<div class="msg warn" style="font-size:13px">Salen de la bandeja de: ${lista(R.porAsesora)}</div>`:'')
     + (Object.keys(R.porCarga||{}).length?`<div class="msg ok" style="font-size:13px">Por carga: ${lista(R.porCarga)}</div>`:'')
     + (R.noExisten?`<div class="msg err"><b>${n(R.noExisten)}</b> números no existen en la base:<br><span class="sta-no-existen">${(R.noExistenLista||[]).map(esc).join(', ')}${R.noExisten>(R.noExistenLista||[]).length?' …':''}</span></div>`:'')
-    + (R.sinNum||R.repetidos?`<div class="msg warn">${[R.sinNum?n(R.sinNum)+' sin número':'',R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'');
+    + (R.sinNum||R.repetidos?`<div class="msg warn">${[R.sinNum?n(R.sinNum)+' sin número':'',R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'')
+    + avisoNumeros(R,['retira','retiran']);
 }
 async function confirmarRetiro(){
   if(!retiroPendiente) return;
@@ -687,10 +693,19 @@ async function confirmarCorreccion(){
 function cancelarCorreccion(){ correccionPendiente=null; $('corMsg').innerHTML='<div class="msg warn">No se corrigió nada.</div>'; }
 async function revertirCorreccion(id){
   let R; try{ R=await API.revertirCorreccion(id,true); }catch(e){ toast('No se pudo revisar la corrección: '+e.message); return; }
+  if(!R.aRevertir){ toast('No hay ningún caso para devolver: ya no están en la base, o su número anterior ya es de otro caso.'); return; }
   if(!await confirmar(`¿Devolver ${fmt(R.aRevertir)} ${R.aRevertir===1?'caso':'casos'} al número que ${R.aRevertir===1?'tenía':'tenían'} antes? Conservan todo lo demás, también las gestiones hechas después de corregir.`
     + (R.chocan?` Se quedan con el número real, porque el anterior ya es de otro caso: ${fmt(R.chocan)}.`:'')
     + (R.yaNoEstan?` Ya no están en la base: ${fmt(R.yaNoEstan)}.`:''),{titulo:'Revertir corrección',ok:'Revertir',peligro:true})) return;
   const r=await accion(()=>API.revertirCorreccion(id,false),'No se pudo revertir'); await refrescar(); pintarBase(); if(r) toast(r.mensaje);
+}
+// 24/12/2026: lo que hay que saber de los números de un archivo. que: lo que no se hizo con los redondeados, para una fila y para varias.
+function avisoNumeros(R,que){
+  const lista=(l,n)=>`<br><span class="sta-no-existen">${l.map(esc).join(', ')}${n>l.length?' …':''}</span>`;
+  const ent=Object.entries(R.comoNumeroEn||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}: ${fmt(n)}`).join(', ');
+  return (R.redondeados?`<div class="msg err"><b>${fmt(R.redondeados)}</b> ${R.redondeados===1?'fila no se '+que[0]:'filas no se '+que[1]}: el número de autorización tiene más de 15 cifras y Excel le cambió las últimas, así que no es el real. Pide el archivo con la columna Numero Autorizacion como texto:${lista(R.redondeadosLista,R.redondeados)}</div>`:'')
+    + (R.conCeros?`<div class="msg warn"><b>${fmt(R.conCeros)}</b> ${R.conCeros===1?'caso ya estaba guardado':'casos ya estaban guardados'} sin los ceros de adelante que trae este archivo. No se ${R.conCeros===1?'creó':'crearon'} otra vez. El administrador ${R.conCeros===1?'le':'les'} pone el número completo en «Corregir números de autorización»:${lista(R.conCerosLista.map(([viene,guardado])=>guardado+' → '+viene),R.conCeros)}</div>`:'')
+    + (R.comoNumero?`<div class="msg warn"><b>${fmt(R.comoNumero)}</b> ${R.comoNumero===1?'fila trae':'filas traen'} el número de autorización como número y no como texto (${ent}). Excel les pudo quitar los ceros de adelante. Pide la base con la columna Numero Autorizacion como texto.</div>`:'');
 }
 async function numerosRetirados(){ const r=await API.retiros(); return new Set(((r&&r.numeros)||[]).map(normClave)); }
 // Quita del Excel original de una carga (hoja 1, como arreglos) las filas de los números retirados (un Set).
@@ -698,7 +713,9 @@ function sinRetirados(filas,ret){
   const hi=filas.findIndex(f=>(f||[]).some(h=>normHeader(h)==='numero autorizacion'));
   if(hi<0) throw new Error('sin la columna Numero Autorizacion');
   const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion');
-  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));
+  const activos=new Map(Object.keys(S.casos).filter(k=>!ret.has(k)).map(k=>[sinCeros(k),k])), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
+  const vienen=new Set(filas.map((f,i)=>i>hi&&f?normClave(f[iN]):''));
+  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !fuera.has(sinCeros(k))&&!(ret.has(k)&&vienen.has(activos.get(sinCeros(k)))); });
 }
 async function exportarExcel(){
   await refrescar(); // 16/12/2026
@@ -1315,11 +1332,13 @@ function filasConHistorial(filas,H){
   if(hi<0) return null;
   const iN=filas[hi].findIndex(h=>normHeader(h)==='numero autorizacion'), ancho=filas[hi].length;
   const vacia=f=>!f||f.every(v=>v===''||v==null);
-  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/12/2026
-  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(real(f)||normClave(f[iN]))||[]):[]);
+  // 24/12/2026: el caso de cada fila es el corregido, el que tiene ese número o el que solo se diferencia en los ceros de adelante.
+  const completo=new Map(); for(const k of [...Object.keys(S.casos),...H.keys()]) if(k.length>(completo.get(sinCeros(k))||'').length) completo.set(sinCeros(k),k);
+  const casoDe=k=>(H.corregidos&&H.corregidos.get(k))||(S.casos[k]||H.has(k)?k:completo.get(sinCeros(k))||k);
+  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(casoDe(normClave(f[iN])))||[]):[]);
   const max=maxHistorial(hist);
   return filas.map((f,r)=>{ const g=(f||[]).slice(); if(r<hi||(r>hi&&vacia(f))) return g; while(g.length<ancho) g.push('');
-    if(r>hi&&real(f)) g[iN]=real(f);
+    if(r>hi){ const k=normClave(f[iN]), c=casoDe(k); if(c.length>k.length) g[iN]=c; }
     return r===hi ? g.concat(colsHistorial(max)) : g.concat(celdasHistorial(hist[r],max)); });
 }
 async function exportarGestionados(){
@@ -1374,7 +1393,7 @@ $('archivoCor').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) 
 
 function abrirArchivo(id){ $(id).click(); } // S8: abre el selector de archivo de una zona de carga
 
-var STAapp = { estadoVacio, normCaso, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, firmaBandeja, repintarBandeja, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, llenarMesAg, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, partesReactivados, celdaReactivados, revertirReactivados, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, filaExcelSTA, nombreArchivoSTA, opcionesServicio, pintarExtrasBase, descargarBases, sinAsignarLista, verSinAsignar, pintarSinAsignar, exportarSinAsignar, pintarRetirar, pintarRetiros, numerosDelExcel, procesarRetiro, resumenRetiro, confirmarRetiro, cancelarRetiro, devolverRetiro, pintarCorregir, pintarCorrecciones, leerPares, procesarCorreccion, resumenCorreccion, confirmarCorreccion, cancelarCorreccion, revertirCorreccion, numerosRetirados, sinRetirados, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, serviciosSTA, rangoRegresar, enRangoRegresar, rangoRegresarTxt, gestParaRegresar, gestRegresarBase, cupsSTA, gestionableSTA, asesorRegresar, opcionesRegCups, regCupsTexto, pintarRegCupsLista, toggleRegCups, cerrarRegCups, filtrarRegCups, regCupsNormalizar, marcarRegCups, todoRegCups, cambiarRegServ, textoRegresar, resultadoRegresar, pintarRegSelBtn, pintarRegTiOpciones, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, historialPorCaso, colsHistorial, celdasHistorial, maxHistorial, hojaConHistorial, filasConHistorial, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, abrirArchivo, $: $ };
+var STAapp = { estadoVacio, normCaso, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, sinCeros, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, firmaBandeja, repintarBandeja, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, llenarMesAg, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, casosDeCarga, partesReactivados, celdaReactivados, revertirReactivados, pedirBorrarCarga, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, filaExcelSTA, nombreArchivoSTA, opcionesServicio, pintarExtrasBase, descargarBases, sinAsignarLista, verSinAsignar, pintarSinAsignar, exportarSinAsignar, pintarRetirar, pintarRetiros, numerosDelExcel, procesarRetiro, resumenRetiro, confirmarRetiro, cancelarRetiro, devolverRetiro, pintarCorregir, pintarCorrecciones, leerPares, procesarCorreccion, resumenCorreccion, confirmarCorreccion, cancelarCorreccion, revertirCorreccion, avisoNumeros, numerosRetirados, sinRetirados, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, gestSupLista, pintarGestSup, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, serviciosSTA, rangoRegresar, enRangoRegresar, rangoRegresarTxt, gestParaRegresar, gestRegresarBase, cupsSTA, gestionableSTA, asesorRegresar, opcionesRegCups, regCupsTexto, pintarRegCupsLista, toggleRegCups, cerrarRegCups, filtrarRegCups, regCupsNormalizar, marcarRegCups, todoRegCups, cambiarRegServ, textoRegresar, resultadoRegresar, pintarRegSelBtn, pintarRegTiOpciones, pintarRegTiBtn, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, historialPorCaso, colsHistorial, celdasHistorial, maxHistorial, hojaConHistorial, filasConHistorial, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, abrirArchivo, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
 return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; }, silenciar: function(){ clearInterval(sonando); document.title=TITULO; } };
 }

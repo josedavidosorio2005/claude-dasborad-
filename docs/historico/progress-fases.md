@@ -28819,3 +28819,25 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 8): STA de ORLANT, el mismo número con o sin los ceros
+
+Decisión del usuario del mismo día (v1.424.0): «un número sin ceros y el mismo con ceros son el mismo caso: se actualiza, no se duplica. Un número redondeado por Excel se rechaza con un aviso claro». Es la condición para aplicar la
+corrección de la parte 5, que sigue sin aplicarse.
+
+- **La regla:** se busca el caso con ese número igual y, si no hay, el que solo se diferencia en los ceros de adelante. Solo para números de puros dígitos. Si hay varios, gana el más completo. Vale en las cuatro lecturas: la carga,
+  «Actualizar estado», el histórico y «Retirar autorizaciones».
+- **Qué cambia en el caso:** lo mismo que antes al volver a venir en una base: el Estado y su historial. El número guardado no se toca, aunque el archivo lo traiga completo: para eso está «Corregir números de autorización», que
+  deja registro y se puede revertir. El aviso de la carga lista esos dos números.
+- **Un caso nuevo que viene dos veces en el archivo,** con los ceros y sin ellos, entra una vez y con el número completo.
+- **Redondeados:** Excel guarda 15 cifras. Un número más largo que viene como número, o un texto como «7,9E+15», ya perdió las últimas. Esas filas se rechazan y se listan; el resto del archivo entra. `sta_cargas` tiene la columna
+  nueva `redondeados` y el Historial también lo dice.
+- **Aviso, sin bloquear:** cuántas filas traen el número como número y de qué entidad.
+- **La pantalla** (`scripts/orlant/generar-sta.js`, sección 8r) manda el número como está en el Excel, para que el servidor lo distinga de un texto. «Descargar» encuentra el historial y quita los retirados con la misma regla.
+- **Los casos que ya estaban dos veces** no se unen: cada fila va al que tiene su número igual. Si se retira uno de los dos, la base no lo devuelve: actualiza el que quedó.
+- **Un caso gestionado cuya carga se eliminó** vuelve con su historial, venga con los ceros o sin ellos.
+- **Con internet lento,** un archivo elegido antes de que llegara la librería de Excel daba «XLSX is not defined». Las cuatro lecturas la esperan (`leerArchivo`, en el generador). La carga de Televentas de SURA tiene el mismo caso y no se tocó.
+- **«Revertir» una corrección (v1.421.0), dos fallas de la revisión del mismo día:** la asesora con la página abierta pedía el caso por el número real y recibía 409; ahora `numeroVigente` también lo traduce de vuelta. Y con 0 casos
+  para devolver respondía 200 y quedaba marcada como revertida, sin poder repetirse; ahora responde 409 y no la marca. Pruebas en `sta-corregir-numero-24dic.test.js`.
+- **Pruebas:** `sta-carga-numeros-24dic.test.js` (13), con datos inventados; la parte de la pantalla corre la app publicada con un Excel de verdad. Se quitaron 51 protecciones, una por una, y la prueba lo notó. En pantalla, a 375, 768 y 1440 px, en
+  claro y oscuro.

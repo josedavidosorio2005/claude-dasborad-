@@ -27,7 +27,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 13 | **Yepes, Sascha y Cartera:** sin empezar | Edwin y Jhojan | Esperar. Cartera no entra por ahora |
 | 14 | **Inasistencia, 3P y Gestión correo de ORLANT:** hechos, sin datos | Supervisor de ORLANT | Montar la primera base y habilitar a las asesoras. Revisarla antes de avisar al cliente: lo ve apenas tenga datos |
 | 14b | **ORLANT, «Ver gestiones» del cliente:** un nombre escrito a mano en la observación no se puede tapar | Supervisor de ORLANT | Pedir a las asesoras que no escriban nombres. Si aparece alguno, el administrador quita la casilla «El cliente puede abrir «Ver gestiones»» mientras se corrige |
-| 14c | **STA de ORLANT, números sin los ceros de adelante:** la corrección está lista y no se ha aplicado. La base de cada día los vuelve a traer sin los ceros, así que después entrarían como casos nuevos | Usuario | Primero, que la carga los reconozca (`plan-sta-numeros.md`, puntos 1 y 2). Después, revisar la lista y aplicarla |
+| 14c | **STA de ORLANT, números sin los ceros de adelante:** la carga ya reconoce el mismo número con ceros o sin ellos (v1.424.0). La corrección de los que ya entraron está lista y no se ha aplicado | Usuario | Revisar la vista previa y aplicarla. Pasos en `plan-sta-numeros.md` |
 | 14d | **STA de ORLANT:** hay casos que están dos veces, uno con los ceros y otro sin ellos | Edwin | Que diga cuál queda. No se unen ni se borran solos |
 | 15 | **Malla del «Equipo Sistemas»:** empieza vacía | La persona encargada | Que arme el primer grupo |
 | 16 | **Mallas de las campañas:** hay campañas sin malla y semanas sin grupos (la del 28/12, en todas las campañas al 18/12) | Los líderes | Recordárselo esta semana |
@@ -94,6 +94,8 @@ Nada de esto lo nota un usuario hoy. No se aplica sin pedirlo.
 | 52 | Sesión del administrador maestro: no hay forma de cerrar todas a la vez | Bajo | Hacerlo solo si se sospecha de una sesión |
 | 53 | Código y estilos sin uso | Medio | Un barrido cuando se retire un tablero de siempre |
 | 54 | Sin revisar a mano: el editor de permisos, el contenido de los PDF, el tema oscuro a 768 px en los tableros de siempre, y una gráfica que una vez salió montada en el portal de la asesora a 375 px | Bajo | Hacerlo en la próxima revisión visual |
+| 55 | Administración › Usuarios: si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Medio | Que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
+| 56 | SURA, Televentas: con internet lento, un archivo elegido apenas se abre da «XLSX is not defined». En la STA ya se corrigió (v1.424.0) | Bajo | Esperar la librería, igual que en la STA |
 
 ## 5. Borradores de respuesta de los tickets abiertos
 

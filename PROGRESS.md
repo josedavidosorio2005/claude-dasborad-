@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.423.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.424.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -19,7 +19,10 @@ narrativo de cada fase, fase por fase, vive en
   `server/routes/orlant-nuevo.js`); los pilotos siguen siendo solo del administrador. Cargar, editar y borrar lo decide el servidor: sin `cargarDatos`, todo da 403. Su casilla del formulario, que no se veía en ningún rol, ya se ve (`syncSupervisa`). Prueba: `permisos-sistemas-clientes-24dic.test.js`.
 - **STA de ORLANT, corregir números de autorización (v1.421.0, 24/12; pedido de Edwin):** tarjeta en «Cargar base», solo para el administrador completo (`server/orlant-sta-corregir.js`, `/orlant/sta/correcciones`, tablas
   `sta_correcciones` y `sta_correcciones_casos`). Cambia solo el número, en el caso y en sus gestiones; revisa antes, separa los que chocan con otro caso y se puede revertir. `STA.numeroVigente` traduce un número viejo al
-  real. **No se ha aplicado:** antes, la carga tiene que reconocer los números corregidos (`docs/plan-sta-numeros.md`). Prueba: `sta-corregir-numero-24dic.test.js`.
+  real. **No se ha aplicado.** Prueba: `sta-corregir-numero-24dic.test.js`.
+- **STA de ORLANT, el mismo número con o sin los ceros de adelante (v1.424.0, 24/12; decisión del usuario):** es el mismo caso en las cuatro lecturas de un archivo (carga, estados, histórico y retiros). Busca el número igual y, si
+  no hay, el que solo se diferencia en los ceros (`_buscador` y `sinCeros`, `server/orlant-sta.js`; solo puros dígitos). Un activo va antes que un retirado. Actualiza el caso sin cambiarle el número. Rechaza el que Excel redondeó (`redondeado`: más de 15 cifras
+  como número) y dice cuántos vinieron como número. La pantalla manda el número como está en el Excel. Ver `docs/plan-sta-numeros.md`. Prueba: `sta-carga-numeros-24dic.test.js`.
 - **«Gestionados» de STA, Inasistencia y 3P (v1.413.0, 23/12):** el buscador va solo, encima de la lista (`gsQ`, `pintarBuscados`), en cualquier bandeja y fecha, con «Regresar a disponibles» (`regresarUno`,
   las mismas rutas de siempre). Lo que se exporta depende solo de los filtros. Todo sale de los generadores. Prueba: `buscador-gestiones-23dic.test.js`.
 - **«Ver gestiones» del ORLANT nuevo (v1.414.0, 23/12; aprobado para el cliente por escrito):** STA, Inasistencia y 3P usan la misma ventana (`onGesAbrir`, `public/js/orlant-nuevo-sta.js`) y las mismas reglas
@@ -1569,3 +1572,4 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
