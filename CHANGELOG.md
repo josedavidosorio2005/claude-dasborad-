@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.424.0 — 24/12/2026
+
+- **STA de ORLANT: el mismo número de autorización, con los ceros de adelante o sin ellos, es el mismo caso.** Cuando una base trae esa columna como número, Excel borra los ceros y antes se creaba otro caso. Ahora se actualiza
+  el que ya está. Vale para «Cargar base», «Actualizar estado de autorizaciones» y «Retirar autorizaciones».
+- **Un número de más de 15 cifras que viene como número no entra:** Excel le cambia las últimas y el real no se puede recuperar. El aviso dice cuáles son y las demás filas se cargan.
+- **La carga avisa** cuántas filas traen el número como número y de qué entidad, y qué casos están guardados sin los ceros que trae el archivo.
+- **No le cambia el número a ningún caso.** Eso se hace aparte, en «Corregir números de autorización».
+- **Si un caso está dos veces y se retira uno,** la base del día siguiente no lo devuelve: actualiza el que quedó.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de
