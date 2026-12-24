@@ -15,6 +15,9 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
   estilo del ORLANT nuevo (construido el 23/12/2026, v1.411.0).
 - **[plan-mobilize-nuevo.md](plan-mobilize-nuevo.md)** — plan de MOBILIZE al
   estilo del ORLANT nuevo (parte 1 de 3 construida el 24/12/2026, v1.420.0).
+- **[plan-sta-numeros.md](plan-sta-numeros.md)** — STA de ORLANT: cómo evitar
+  que un número de autorización pierda los ceros al cargar la base (propuesta
+  del 24/12/2026, sin construir).
 - **[inventario-bases-orlant.md](inventario-bases-orlant.md)** — las 9
   bases de ORLANT: hoja, columnas, de dónde sale cada una, qué pestaña
   alimenta.

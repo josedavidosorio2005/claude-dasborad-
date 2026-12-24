@@ -58,7 +58,8 @@ function openRoleDetail(roleKey){
     document.getElementById('detail-subtitle').textContent='Configura las acciones y los roles que puede manejar cada Auxiliar Admin.';
     renderAuxPerms('');
   } else {
-    document.getElementById('detail-subtitle').textContent='Activa o desactiva el acceso a cada módulo del dashboard.';
+    document.getElementById('detail-subtitle').textContent='Activa o desactiva el acceso a cada módulo del dashboard.'+
+      (roleKey==='SISTEMAS'?' «Dashboard Clientes» abre la lista; en ella salen los clientes que marques en las columnas de la derecha, de cada persona.':'');
     document.getElementById('detail-table-title').textContent='Usuarios con rol '+role.label;
     document.getElementById('perm-user-search').value='';
     document.getElementById('perm-user-search').oninput=filterPermUsers;
@@ -67,9 +68,11 @@ function openRoleDetail(roleKey){
 }
 function filterPermUsers(){renderPermTable(currentRole,document.getElementById('perm-user-search').value);}
 
+// Roles con una columna por cliente en esta tabla. 24/12/2026: también SISTEMAS; sin ellas, «Dashboard Clientes» abría una lista vacía.
+function permsConClientes(roleKey){ return roleKey==='CLIENTES_DASH' || roleKey==='SISTEMAS'; }
 function allDashPermsOn(u){
   var ok=DASH_MODULES.every(function(m){return u.perms[m.key]===true;});
-  if(!ok||u.rol!=='CLIENTES_DASH') return ok;
+  if(!ok||!permsConClientes(u.rol)) return ok;
   return clientesAsignables(CLIENTES_LIST).every(function(c){return u.perms['cliente_'+c]===true;}); // Fase W1
 }
 
@@ -83,7 +86,7 @@ function renderPermTable(roleKey,filter){
   var thead=document.getElementById('perm-thead');
   var tbody=document.getElementById('perm-tbody');
   var cols=DASH_MODULES.map(function(m){return {key:m.key,label:m.label};});
-  if(roleKey==='CLIENTES_DASH') clientesAsignables(CLIENTES_LIST).forEach(function(c){cols.push({key:'cliente_'+c,label:c});}); // Fase W1
+  if(permsConClientes(roleKey)) clientesAsignables(CLIENTES_LIST).forEach(function(c){cols.push({key:'cliente_'+c,label:c});}); // Fase W1
   thead.innerHTML='<th class="col-user">Usuario</th><th class="col-all">Acceso total</th>'+
     cols.map(function(c){return '<th>'+c.label+'</th>';}).join('');
   if(!ru.length){tbody.innerHTML='';noRes.classList.remove('hidden');return;}
@@ -125,7 +128,7 @@ function toggleAllPerms(el){
   var uid=parseInt(el.dataset.uid), val=el.checked, roleKey=el.dataset.role;
   var u=users.find(function(x){return x.id===uid;}); if(!u) return;
   var cols=DASH_MODULES.map(function(m){return m.key;});
-  if(roleKey==='CLIENTES_DASH') clientesAsignables(CLIENTES_LIST).forEach(function(c){cols.push('cliente_'+c);}); // Fase W1
+  if(permsConClientes(roleKey)) clientesAsignables(CLIENTES_LIST).forEach(function(c){cols.push('cliente_'+c);}); // Fase W1
   cols.forEach(function(k){u.perms[k]=val;});
   document.querySelectorAll('#prow-'+uid+' .mini-toggle input').forEach(function(cb){cb.checked=val;});
   persistPerms(u, 'acceso total', val?'Todos activados':'Todos desactivados');
