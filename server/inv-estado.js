@@ -107,10 +107,12 @@ function leerCarga(c) {
   return { archivo: String(c.archivo || '').slice(0, 200), modo: c.modo, filas: c.filas, cargadas: c.cargadas, rechazadas: c.rechazadas, orden: c.orden.map(String) };
 }
 
-// Guarda las secciones que cambiaron si cada `version` es la que hay (0 = todavía no existe). Todo o nada.
-function guardar(db, cuerpo, quien) {
+// Guarda las secciones que cambiaron si cada `version` es la que hay (0 = todavía no existe). Todo o nada. `vuelven`: al revertir una
+// carga, los que quedan como estaban antes (en una copia son todos).
+function guardar(db, cuerpo, quien, vuelven) {
   const r = leerCambios(cuerpo);
   if (r.error) return { status: r.status || 400, error: r.error };
+  r.vuelven = vuelven;
   try { return guardarYa(db, r, quien); } catch (e) {
     if (!e.invCodigos) throw e;
     return { status: 422, error: e.message, codigos: e.invCodigos }; // un código no cumple: no se guardó nada
@@ -185,7 +187,7 @@ function ponerCodigos(db, r, quien, ahora) {
   const cambiadas = r.lista.map((c) => c.k), D = {};
   for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) if (f.seccion === 'tipos' || R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) D[f.seccion] = cambiadas.includes(f.seccion) ? null : f.seccion === 'tipos' ? JSON.parse(f.valor) : [];
   for (const c of r.lista) D[c.k] = c.dato;
-  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '');
+  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '', r.vuelven);
   const llegan = r.lista.find((c) => c.k === 'actas');
   if (llegan) numerarActas(llegan.dato, asignados);
   // Todas las marcas de lo que llegó: la de un activo o un acta que ya estaban guardados (por ejemplo, en el historial) toma el código que
@@ -258,7 +260,7 @@ function revertirYa(db, id, quien) {
     const g = db.prepare('SELECT * FROM inv_cargas WHERE id = ?').get(id);
     if (!g) return { status: 404, error: 'No existe esa carga' };
     if (g.revertidaAt) return { status: 409, error: 'Esa carga ya se revirtió' };
-    const hay = leerTodo(db), cambios = {}, tocados = [], activos = R.seccionesDe(hay);
+    const hay = leerTodo(db), cambios = {}, tocados = [], activos = R.seccionesDe(hay), deAntes = new Set();
     for (const [k, d] of Object.entries(JSON.parse(g.cambios))) {
       const ahora = JSON.parse(hay[k] ? hay[k].valor : vacio(k)), por = new Map(ahora.map((x) => [clave(x), x])), vuelven = [];
       for (const [rid, [antes, despues]] of Object.entries(d)) {
@@ -267,6 +269,7 @@ function revertirYa(db, id, quien) {
           tocados.push(String((despues || antes)[R.llave(k)] || 'un elemento sin código'));
         }
         if (antes && !despues) vuelven.push(antes);
+        if (antes) deAntes.add(String(rid));
       }
       const queda = ahora.filter((x) => !d[clave(x)] || d[clave(x)][0]).map((x) => (d[clave(x)] ? d[clave(x)][0] : x)).concat(vuelven);
       cambios[k] = { valor: JSON.stringify(queda), version: hay[k] ? hay[k].version : 0 };
@@ -276,7 +279,7 @@ function revertirYa(db, id, quien) {
     const co = new Date(d.getTime() - 5 * 3600000); // la hora de Colombia, como la del navegador
     log.unshift({ id: 'rev' + g.id + '-' + d.getTime().toString(36), ts: `${co.getUTCFullYear()}-${p(co.getUTCMonth() + 1)}-${p(co.getUTCDate())}T${p(co.getUTCHours())}:${p(co.getUTCMinutes())}`, usuario: quien || '', accion: 'Carga de Excel revertida', tipo: '', codigo: '', detalle: g.archivo + ' · ' + g.cargadas + ' filas cargadas' });
     cambios.log = { valor: JSON.stringify(log.slice(0, 5000)), version: hay.log ? hay.log.version : 0 };
-    const r = guardar(db, { cambios, copia: true }, quien);
+    const r = guardar(db, { cambios, copia: true }, quien, deAntes);
     if (r.status !== 200) throw C.fallo(r.error || 'No se pudo revertir'); // deshace todo
     db.prepare('UPDATE inv_cargas SET revertidaAt = ?, revertidaPor = ? WHERE id = ?').run(d.toISOString(), quien || '', g.id);
     return { status: 200, respaldo: r.respaldo, afectados: r.afectados };
