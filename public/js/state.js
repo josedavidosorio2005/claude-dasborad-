@@ -26,7 +26,7 @@ function buildPerms(rol, clientChecks, campaignChecks) {
   p = {}; // Fase 239: sin "var" repetido (la de arriba ya la declara; ESLint no-redeclare)
   DASH_MODULES.forEach(function(m){ p[m.key] = (m.key === defMod); });
   // 25/11/2026 (pedido de Edwin, usuario de Jairo): GERENCIA ya no recibe Calidad a la fuerza y elige sus clientes.
-  if (rol === 'CLIENTES_DASH' || rol === 'SUPERVISOR' || rol === 'GERENCIA') {
+  if (rol === 'CLIENTES_DASH' || rol === 'SUPERVISOR' || rol === 'GERENCIA' || rol === 'SISTEMAS') { // 24/12: SISTEMAS, por cuenta
     CLIENTES_LIST.forEach(function(c){
       p['cliente_' + c] = clientChecks ? (clientChecks[c] === true) : false; // Fase 222: sin casillas, ninguno
     });
@@ -49,7 +49,7 @@ function ensurePerms(u) {
   }
   var defMod = ROLE_DEFAULT[u.rol];
   DASH_MODULES.forEach(function(m){ if(u.perms[m.key]===undefined) u.perms[m.key]=(m.key===defMod); });
-  if (u.rol==='CLIENTES_DASH' || u.rol==='SUPERVISOR' || u.rol==='GERENCIA') { // 25/11: GERENCIA sin Calidad forzada, con clientes
+  if (u.rol==='CLIENTES_DASH' || u.rol==='SUPERVISOR' || u.rol==='GERENCIA' || u.rol==='SISTEMAS') { // 25/11: GERENCIA sin Calidad forzada, con clientes; 24/12: SISTEMAS
     CLIENTES_LIST.forEach(function(c){ if(u.perms['cliente_'+c]===undefined) u.perms['cliente_'+c]=false; });
   }
   if (u.rol==='CALIDAD' || u.rol==='REPORTES' || u.rol==='SUPERVISOR') {

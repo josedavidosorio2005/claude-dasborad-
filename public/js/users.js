@@ -46,7 +46,7 @@ function renderUsers(filter){
       var sup=supervisorClientes(u.perms);
       extra='<div style="font-size:var(--fs-note);color:'+(sup.length?'var(--c-success-text)':'var(--c-danger-dark)')+';margin-top:2px">'+
         calEstadoHtml(sup.length? '✅ Supervisa: '+sup.join(', ') : '⚠ No supervisa ningún cliente', { sinColor:true })+'</div>';
-    } else if(u.rol==='GERENCIA'){ // 25/11: sus clientes
+    } else if(u.rol==='GERENCIA' || (u.rol==='SISTEMAS' && u.perms.ClientesDash===true)){ // 25/11: sus clientes; 24/12: SISTEMAS, si tiene «Dashboard Clientes»
       var cli=CLIENTES_LIST.filter(function(c){return u.perms['cliente_'+c]===true;});
       extra='<div style="font-size:var(--fs-note);color:'+(cli.length?'var(--c-success-text)':'var(--c-danger-dark)')+';margin-top:2px">'+
         calEstadoHtml(cli.length? '✅ Clientes: '+cli.join(', ') : '⚠ Sin clientes asignados', { sinColor:true })+'</div>';
@@ -164,7 +164,8 @@ function openEditModal(id){
   document.getElementById('mu-rol').value=u.rol;
   document.getElementById('mu-pass-hint').style.display='block';
   syncSupervisa(u.rol, u); // Fase 283
-  if (u.rol==='CLIENTES_DASH' || u.rol==='GERENCIA'){ // 25/11: GERENCIA también elige clientes
+  syncClientesHint(u.rol);
+  if (eligeClientes(u.rol)){ // 25/11: GERENCIA también elige clientes; 24/12: SISTEMAS
     buildClientCheckboxes(u.perms);
     document.getElementById('mu-client-perms').style.display='block';
   } else {
@@ -199,7 +200,8 @@ function onRolChange(){
   syncRolDescripcion(rol);
   // Fase 283: "Acceso a clientes" es solo de las cuentas de cliente; el SUPERVISOR
   // tiene su lista propia ("Clientes que supervisa").
-  var show=(rol==='CLIENTES_DASH' || rol==='GERENCIA'); // 25/11: GERENCIA también
+  var show=eligeClientes(rol); // 25/11: GERENCIA también; 24/12: SISTEMAS
+  syncClientesHint(rol);
   document.getElementById('mu-client-perms').style.display=show?'block':'none';
   if(show) buildClientCheckboxes(null);
   syncSupervisa(rol, null);
@@ -296,6 +298,21 @@ function buildAsesorCampanaSelect(existingCampana){
   var campanas=calidadCampanasRegistro(); // Fase 262: tambien Aurora y Hospital La Maria
   sel.innerHTML=campanas.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join('');
   sel.value = existingCampana && campanas.indexOf(existingCampana)!==-1 ? existingCampana : campanas[0];
+}
+
+// Roles a los que se les marcan clientes («Acceso a clientes»). 24/12/2026 (pedido del usuario): también SISTEMAS, por cuenta y no por el
+// rol. Antes ninguna pantalla se las ofrecía: «Dashboard Clientes» quedaba encendido y la lista, vacía. Ver un cliente no deja cargar,
+// editar ni borrar: eso lo da «Puede cargar datos operativos», aparte, y lo valida el servidor.
+var ROLES_ELIGEN_CLIENTES=['CLIENTES_DASH','GERENCIA','SISTEMAS'];
+function eligeClientes(rol){ return ROLES_ELIGEN_CLIENTES.indexOf(rol)!==-1; }
+function syncClientesHint(rol){
+  var h=document.getElementById('mu-client-sis-ayuda');
+  if(h) h.style.display=(rol==='SISTEMAS')?'block':'none';
+}
+// SISTEMAS con algún cliente marcado lleva también la tarjeta «Dashboard Clientes», que es por donde los abre.
+function aplicarClientesSistemas(perms, rol){
+  if(rol==='SISTEMAS' && CLIENTES_LIST.some(function(c){ return perms['cliente_'+c]===true; })) perms.ClientesDash=true;
+  return perms;
 }
 
 function buildClientCheckboxes(existingPerms){
@@ -434,7 +451,7 @@ async function saveUserModal(){
     if(!pass || pass.length < PASSWORD_MIN){
       showToast('Define una contraseña de al menos '+PASSWORD_MIN+' caracteres para el nuevo usuario');return;
     }
-    var clientChecks=(rol==='CLIENTES_DASH'||rol==='GERENCIA')?getClientChecks():null;
+    var clientChecks=eligeClientes(rol)?getClientChecks():null;
     var campaignChecks=(rol==='CALIDAD'||rol==='REPORTES'||rol==='GERENCIA')?getCampaignChecks():null;
     var payload={ nombre:nombre, user:user, password:pass, rol:rol,
                    perms:buildPerms(rol,clientChecks,campaignChecks) };
@@ -445,6 +462,7 @@ async function saveUserModal(){
     aplicarPlantillas(payload.perms, rol); // Fase 237
     aplicarMallaSolo(payload.perms, rol); // 16/12
     aplicarMallaSistemas(payload.perms, rol); // 22/12
+    aplicarClientesSistemas(payload.perms, rol); // 24/12
     if(rol==='ASESOR') payload.asesorCampana = document.getElementById('mu-asesor-campana').value;
     var btnC=document.querySelector('#modal-user .btn-primary');
     try{
@@ -461,7 +479,7 @@ async function saveUserModal(){
     var u=users.find(function(x){return x.id===id;}); if(!u) return;
     var prevRol=u.rol;
     var newPerms = (prevRol!==rol) ? buildPerms(rol,null,null) : Object.assign({},u.perms);
-    if(rol==='CLIENTES_DASH' || rol==='GERENCIA'){ // 25/11
+    if(eligeClientes(rol)){ // 25/11
       var cc=getClientChecks();
       CLIENTES_LIST.forEach(function(c){newPerms['cliente_'+c]=cc[c]===true;});
     }
@@ -477,6 +495,7 @@ async function saveUserModal(){
     aplicarPlantillas(newPerms, rol); // Fase 237
     aplicarMallaSolo(newPerms, rol); // 16/12
     aplicarMallaSistemas(newPerms, rol); // 22/12
+    aplicarClientesSistemas(newPerms, rol); // 24/12
     payload={ nombre:nombre, user:user, rol:rol, perms:newPerms }; // Fase 239: sin "var" repetido (ESLint no-redeclare)
     if(pass) payload.password=pass;
     if(rol==='ASESOR') payload.asesorCampana=document.getElementById('mu-asesor-campana').value;
