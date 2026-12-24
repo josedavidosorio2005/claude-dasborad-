@@ -57,6 +57,19 @@ test('dos personas suben a la vez el mismo archivo al mismo equipo: queda uno, y
   assert.deepEqual([(await envio('eva')).status, llegaron], [409, 2], 'uno que ya está ni se manda al almacén');
   assert.deepEqual(SO.listar(db).map((s) => s.subidoPor), ['ana']); db.close();
 });
+test('doble clic en «Subir soporte» mientras una foto se convierte: sube una vez; antes quedaba dos veces en el Historial', async () => {
+  const hay = []; let envios = 0, listo;
+  const a = abrir(DATOS, async (m, r, c) => { if (m !== 'POST') return { soportes: hay.slice(), activos: true }; envios += 1; await espera(2); if (!hay.some((x) => x.id === c.id)) hay.push(fila({ id: c.id, nombre: c.nombre })); return hay.find((x) => x.id === c.id); });
+  a.run("openDetail('portatil','p1')"); a.el('#sopSec').dataset.id = 'p1'; await espera(); a.poner('#sopTipo'); a.run("ACT.sopAbrir('p1')");
+  const lenta = archivo('foto.pdf', PDF), yaEsta = new Promise((ok) => { listo = ok; }), corte = lenta.slice.bind(lenta);
+  lenta.slice = (x, y) => ({ arrayBuffer: async () => { await yaEsta; return corte(x, y).arrayBuffer(); } });
+  await a.elegir(lenta); a.el('#sopFecha').value = '2026-11-05';
+  const dos = [a.run("ACT.sopSubir('p1')"), a.run("ACT.sopSubir('p1')")]; await espera(); assert.equal(envios, 0, 'todavía se convierte');
+  listo(); await Promise.all(dos); await espera(30);
+  assert.deepEqual([envios, hay.length, a.dato().log.filter((l) => l.accion === 'Soporte subido').length], [1, 1, 1]);
+  // Después se puede subir otro.
+  a.run("ACT.sopAbrir('p1')"); await a.elegir(archivo('otra.pdf', PDF)); a.el('#sopFecha').value = '2026-11-05'; await a.run("ACT.sopSubir('p1')"); await espera(30); assert.equal(hay.length, 2);
+});
 test('un archivo de 0 bytes: dice que está vacío, no que «no es un PDF»', async () => {
   const a = abrir(DATOS, async () => ({ soportes: [], activos: true }));
   a.poner('#sopTipo'); a.run("openDetail('portatil','p1'); ACT.sopAbrir('p1')");

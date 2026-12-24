@@ -12,6 +12,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Inventario Sistemas, revisión de los soportes y del módulo completo.** Lo que se encontró fallando:
 - **Un soporte recién subido no se veía** si se cerraba la ficha y se volvía a abrir mientras subía: decía que el equipo no tenía soportes, aunque sí había quedado. Tampoco salía en la vista «Soportes». Ya sale en las dos.
 - **Dos personas que subían el mismo archivo a la vez** dejaban el soporte repetido. Ya queda uno solo.
+- **Un doble clic en «Subir soporte»** lo anotaba dos veces en el Historial. Ya no.
 - **Con el teclado no se podía trabajar.** Las ventanas se abrían sin recibir el foco y Tab seguía por detrás; las filas y las tarjetas no se podían abrir, no se podía adjuntar el acta firmada y había que pasar por el menú cerrado. Ahora Enter abre la fila,
   Tab se queda en la ventana, Escape la cierra y se vuelve al mismo punto de la lista. Al cerrar el Inventario se vuelve a su tarjeta. Con el mouse o en el celular todo sigue igual.
 - **Lector de pantalla:** los campos quedan unidos a su título, y las ventanas y los avisos se leen. También se puede hacer clic en el título de un campo para escribir en él.

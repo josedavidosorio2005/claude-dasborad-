@@ -173,9 +173,12 @@
     $('#sopTipo').focus();
   }
   function sopCerrar(id) { $('#sopNuevo').innerHTML = ''; pintaSeccion(id); const b = $('#sopNuevo button'); if (b) b.focus(); }
+  let subiendo = false; // doble clic: el botón se deshabilita cuando la foto ya se convirtió
   async function sopSubir(id) {
+    if (subiendo) return;
+    subiendo = true;
     let d;
-    try { d = await escrito(); } catch (e) { toast(e.message, true); return; }
+    try { d = await escrito(); } catch (e) { toast(e.message, true); return; } finally { subiendo = false; }
     if (!d) { toast('Elige al menos un archivo.', true); return; }
     const b = $$('#sopNuevo button, #sopNuevo input, #sopNuevo select'), s = $('#sopSubir');
     b.forEach((x) => { x.disabled = true; });
