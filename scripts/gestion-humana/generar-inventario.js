@@ -466,7 +466,7 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
 }
 @media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
-<!-- Carga inventario-app.js, inventario-gh.js, inventario-codigos.js e inventario-soportes.js, en ese orden. -->
+<!-- Carga inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario

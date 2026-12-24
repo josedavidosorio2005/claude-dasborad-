@@ -117,13 +117,16 @@ async function subir(db, cuerpo, quien, opts) {
   if (uno.get(cuerpo.id)) return ya(uno.get(cuerpo.id));
   const eq = equipos(db).porId.get(cuerpo.equipoId);
   if (!eq) return { status: 404, error: 'Ese equipo ya no está en el Inventario. Recarga la página.' };
-  if (db.prepare('SELECT 1 FROM inv_soportes WHERE equipoId = ? AND sha256 = ? AND borradoAt IS NULL').get(eq.id, sha)) return { status: 409, error: 'Ese archivo ya está en los soportes de este equipo' };
+  const repetido = () => (db.prepare('SELECT 1 FROM inv_soportes WHERE equipoId = ? AND sha256 = ? AND borradoAt IS NULL').get(eq.id, sha) ? { status: 409, error: 'Ese archivo ya está en los soportes de este equipo' } : null);
+  if (repetido()) return repetido();
   const key = PREFIJO + cuerpo.id + '-' + Date.now() + '.' + r.tipo.ext; // sin el nombre del archivo ni el código del equipo
   const { PutObjectCommand } = require('@aws-sdk/client-s3');
   await ((opts && opts.cliente) || cliente(env)).send(new PutObjectCommand({ Bucket: b, Key: key, Body: r.buf, ContentType: r.tipo.mime, ServerSideEncryption: 'AES256' }));
-  const n = db.prepare('INSERT OR IGNORE INTO inv_soportes (id, equipoId, seccion, codigo, equipo, tipo, fecha, observacion, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(cuerpo.id, eq.id, eq.seccion, eq.codigo, eq.equipo, cuerpo.tipo, cuerpo.fecha, r.obs, limpiarNombre(cuerpo.nombre), r.tipo.mime, r.buf.length, sha, key, quien || '', new Date().toISOString()).changes;
-  if (!n) return ya(uno.get(cuerpo.id)); // el mismo envío, dos veces a la vez
+  // Mientras subía pudo quedar guardado: el mismo envío dos veces a la vez, o el mismo archivo por otra persona.
+  if (uno.get(cuerpo.id)) return ya(uno.get(cuerpo.id));
+  if (repetido()) return repetido();
+  db.prepare('INSERT INTO inv_soportes (id, equipoId, seccion, codigo, equipo, tipo, fecha, observacion, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(cuerpo.id, eq.id, eq.seccion, eq.codigo, eq.equipo, cuerpo.tipo, cuerpo.fecha, r.obs, limpiarNombre(cuerpo.nombre), r.tipo.mime, r.buf.length, sha, key, quien || '', new Date().toISOString());
   anotar(db, 'soporte:subido', quien, r.buf.length);
   return { status: 201, soporte: meta(uno.get(cuerpo.id), eq.id) };
 }

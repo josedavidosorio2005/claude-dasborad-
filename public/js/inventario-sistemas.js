@@ -9,9 +9,13 @@ function inventarioSistemasUrl(buildId) {
   return 'gestion-humana/inventario.html' + (buildId ? '?v=' + encodeURIComponent(buildId) : '');
 }
 
+// Lo que lo abrió: al cerrarlo, el foco vuelve ahí y no al comienzo de la página (24/12/2026).
+var inventarioSistemasVolver = null;
+
 function inventarioSistemasAbrir() {
   var fr = document.getElementById('is-frame');
   if (!fr) return;
+  if (document.activeElement !== fr) inventarioSistemasVolver = document.activeElement;
   if (!fr.getAttribute('src')) fr.setAttribute('src', inventarioSistemasUrl(typeof window !== 'undefined' && window.__BUILD_ID__));
   openModal('is-overlay');
   try { fr.focus(); } catch (e) { /* nada */ }
@@ -21,6 +25,8 @@ function inventarioSistemasAbrir() {
 // pendiente y luego el iframe se descarga: al salir no quedan datos en memoria, y al volver a abrir se lee lo último.
 function inventarioSistemasCerrar() {
   closeModal('is-overlay');
+  if (inventarioSistemasVolver) inventarioSistemasVolver.focus({ preventScroll: true });
+  inventarioSistemasVolver = null;
   var fr = document.getElementById('is-frame');
   if (!fr) return;
   // Desde ya queda otro iframe en su lugar, por si la vuelven a abrir mientras se guarda.

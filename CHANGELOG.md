@@ -7,6 +7,18 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.427.0 — 24/12/2026
+
+- **Inventario Sistemas, revisión de los soportes y del módulo completo.** Lo que se encontró fallando:
+- **Un soporte recién subido no se veía** si se cerraba la ficha y se volvía a abrir mientras subía: decía que el equipo no tenía soportes, aunque sí había quedado. Tampoco salía en la vista «Soportes». Ya sale en las dos.
+- **Dos personas que subían el mismo archivo a la vez** dejaban el soporte repetido. Ya queda uno solo.
+- **Un doble clic en «Subir soporte»** lo anotaba dos veces en el Historial. Ya no.
+- **Con el teclado no se podía trabajar.** Las ventanas se abrían sin recibir el foco y Tab seguía por detrás; las filas y las tarjetas no se podían abrir, no se podía adjuntar el acta firmada y había que pasar por el menú cerrado. Ahora Enter abre la fila,
+  Tab se queda en la ventana, Escape la cierra y se vuelve al mismo punto de la lista. Al cerrar el Inventario se vuelve a su tarjeta. Con el mouse o en el celular todo sigue igual.
+- **Lector de pantalla:** los campos quedan unidos a su título, y las ventanas y los avisos se leen. También se puede hacer clic en el título de un campo para escribir en él.
+- **Mensajes:** un archivo de 0 KB dice que está vacío, uno que apenas pasa de 8 MB ya no dice «pesa 8 MB y el máximo es 8 MB», y un Excel de una fila dice «1 fila».
+- **Historial:** un nombre de archivo largo y sin espacios se cortaba. Ya se ve completo.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de

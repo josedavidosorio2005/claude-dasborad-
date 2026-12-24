@@ -28819,3 +28819,24 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 11): Inventario Sistemas, revisión de los soportes y del teclado
+
+Pedida por el usuario el mismo día (v1.427.0). Se recorrieron los soportes, 22 vistas y 10 ventanas del Inventario en la app local, con clics reales, archivos inventados y un S3 simulado, a 375, 768 y 1440 px, también con
+un inventario inventado de 1.500 equipos. Se corrigió solo lo que fallaba:
+
+- **Soportes, lo recién subido:** con el servidor lento, al cerrar la ficha y volverla a abrir, el aviso decía «Soporte guardado», pero la ficha seguía en «Todavía no tiene soportes». Lo mismo en la vista «Soportes». Ahora lo que
+  esté abierto se vuelve a pintar al terminar, sin borrar lo que la persona esté escribiendo.
+- **Dos personas y el mismo archivo:** si lo subían a la vez al mismo equipo, quedaban dos soportes iguales, porque lo repetido solo se miraba antes de mandarlo al almacén. Ahora se mira también al volver.
+  El archivo de la segunda persona queda en el almacén sin registro, como ya pasaba con el envío doble: el permiso del servidor no incluye borrar.
+- **Doble clic en «Subir soporte»** mientras una foto se convertía: quedaba un solo soporte, pero dos renglones en el Historial y dos avisos. El botón se deshabilitaba tarde; ahora una marca (`subiendo`) lo frena antes.
+- **El teclado:** al abrir una ventana el foco quedaba detrás, en la lista; las filas, las tarjetas y el recuadro del acta firmada no se podían abrir; el menú cerrado recibía el foco sin verse, y al cerrar una ventana, o el Inventario, se volvía al comienzo de la página.
+  Lo resuelve `inventario-teclado.js`, escrito a mano: mira lo que pinta el código de Edwin, sin cambiarlo. Con 1.101 torres agrega unos 15 ms.
+- **Lector de pantalla:** campos sin título (estado, administrables, recibir, «Ajustes»), y ventanas y avisos que no se anunciaban.
+- **Mensajes y textos:** archivo de 0 KB, archivo que apenas pasa de 8 MB, «1 filas» en la vista previa de un Excel, y nombres largos cortados en el Historial y en «Últimos movimientos».
+- **Se probó y estaba bien:** nombres raros o con código, sin extensión, 8 MB justos, PNG transparente, sin conexión, almacén caído, cerrar el Inventario mientras sube, dos personas que eliminan el mismo soporte y una
+  que elimina el equipo mientras la otra le sube uno. Un equipo eliminado que vuelve a entrar, por el formulario o por Excel, recupera sus soportes; también se conservan al revertir una carga, combinar, reemplazar todo, cambiar de tipo, restaurar una copia y borrar todo.
+  En todas las vistas se usaron los botones, filtros y buscadores, menos los de borrar e imprimir (678 pasos, a 375 y 1440 px), sin un error ni una vista que se corra hacia los lados.
+- **Las barras de las gráficas no reciben el foco:** son un atajo de los filtros, que sí se usan con el teclado.
+- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (15). Se quitaron 61 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
+  para no repetirla.
