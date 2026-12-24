@@ -94,6 +94,8 @@ Nada de esto lo nota un usuario hoy. No se aplica sin pedirlo.
 | 52 | Sesión del administrador maestro: no hay forma de cerrar todas a la vez | Bajo | Hacerlo solo si se sospecha de una sesión |
 | 53 | Código y estilos sin uso | Medio | Un barrido cuando se retire un tablero de siempre |
 | 54 | Sin revisar a mano: el editor de permisos, el contenido de los PDF, el tema oscuro a 768 px en los tableros de siempre, y una gráfica que una vez salió montada en el portal de la asesora a 375 px | Bajo | Hacerlo en la próxima revisión visual |
+| 55 | Administración › Usuarios: si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Medio | Que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
+| 56 | SURA, Televentas: con internet lento, un archivo elegido apenas se abre da «XLSX is not defined». En la STA ya se corrigió (v1.424.0) | Bajo | Esperar la librería, igual que en la STA |
 
 ## 5. Borradores de respuesta de los tickets abiertos
 

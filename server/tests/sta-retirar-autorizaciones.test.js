@@ -315,6 +315,7 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
     // aunque su caso esté retirado.
     "const deCaso = db.prepare('UPDATE sta_casos SET numero = ?, datos = ? WHERE id = ? AND campana = ? AND numero = ?'); // activo o retirado: sigue como estaba",
     "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.antes) ORDER BY x.id`).all(...[CAMPANA].concat(antes === undefined ? [] : [antes]));",
+    "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.despues)`).get(CAMPANA, k);",
     // Migración del historial de gestiones (Fase STA17), ya corrida: no muestra nada.
     "for (const r of db.prepare('SELECT numero, agenteId, tipi, obs, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA)) {",
   ];

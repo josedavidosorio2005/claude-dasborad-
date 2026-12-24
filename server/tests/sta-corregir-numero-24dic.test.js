@@ -244,6 +244,28 @@ test('el número real quedó de un caso que ya se eliminó: tampoco se mezclan s
   ok(await request(app).delete(B + '/cargas/' + otra.cargaId).set(H(sup)));
 });
 
+test('después de revertir, la asesora con la página abierta codifica con el número real que ve; si ese número ya es de otro caso, no', async () => {
+  const [a, b] = [corto(90), corto(91)]; await cargar('pag.xlsx', [fila(a), fila(b)]);
+  db.prepare('UPDATE sta_casos SET agenteId = ? WHERE numero IN (?, ?) AND retiroId IS NULL').run(idA, a, b);
+  const rv = ok(await corregir({ pares: pares([a, b]), dryRun: true })), r = ok(await corregir({ pares: pares([a, b]), firma: rv.firma })); assert.equal(r.aCorregir, 2);
+  ok(await revertir(r.correccionId)); const g0 = gestiones().length;
+  ok(await codificar(tA, real(a), { tipi: 'No contesta', obs: 'Con la página abierta' }));
+  assert.deepEqual([caso(a).estado, gestiones().length, gestiones().pop().numero, caso(real(a))], ['gestionado', g0 + 1, a, undefined]);
+  suelto(real(b)); assert.equal((await codificar(tA, real(b), { tipi: 'No contesta', obs: 'x' })).status, 409, 'es el caso de otro');
+  db.prepare('UPDATE sta_casos SET retiroId = 1 WHERE numero = ?').run(a); assert.equal((await codificar(tA, real(a), { tipi: 'No contesta', obs: 'x' })).status >= 400, true, 'retirado');
+  db.prepare('DELETE FROM sta_casos WHERE numero IN (?, ?, ?)').run(a, b, real(b));
+});
+
+test('«Revertir» sin ningún caso para devolver: lo dice y no queda marcada como revertida; antes ya no se podía volver a intentar', async () => {
+  const a = corto(92); await cargar('nada.xlsx', [fila(a)]);
+  const rv = ok(await corregir({ pares: pares([a]), dryRun: true })), r = ok(await corregir({ pares: pares([a]), firma: rv.firma }));
+  suelto(a); // hoy otro caso tiene el número anterior
+  assert.deepEqual([ok(await revertir(r.correccionId, { dryRun: true })).aRevertir, (await revertir(r.correccionId)).status], [0, 409]);
+  const s = montar(admin); await s.inst.iniciar(); await s.app.revertirCorreccion(String(r.correccionId)); assert.match(s.$('toast').textContent || s.$('toast').innerHTML, /No hay ningún caso para devolver/);
+  db.prepare('DELETE FROM sta_casos WHERE numero = ?').run(a);
+  assert.equal(ok(await revertir(r.correccionId)).aRevertir, 1, 'todavía se puede'); assert.ok(caso(a)); db.prepare('DELETE FROM sta_casos WHERE numero = ?').run(a);
+});
+
 test('con retiros y cargas: el retirado corregido no vuelve en «Descargar», y revertir una carga no le devuelve el número viejo', async () => {
   const [a, b, x] = [corto(71), corto(72), corto(73)];
   const c1 = await cargar('ret-1.xlsx', [fila(a), fila(b), fila(x)]);

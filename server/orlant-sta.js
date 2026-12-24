@@ -1184,11 +1184,16 @@ function _corregidos(db, antes) {
 }
 // [número que tenía, número real]: el Excel original de una carga trae el viejo, y con esto encuentra el historial de sus casos.
 function numerosCorregidos(db) { asegurarTablas(db); return _corregidos(db).map((x) => [x.antes, x.despues]); }
-// Una pantalla abierta desde antes de la corrección pide el caso por el número que tenía: la asesora no pierde lo que escribió.
+// Una pantalla abierta desde antes de la corrección pide el caso por el número que tenía; y si después se revirtió, por el real: la asesora no
+// pierde lo que escribió.
 function numeroVigente(db, numero) {
   asegurarTablas(db);
   const k = normClave(numero), x = k ? _corregidos(db, k)[0] : null;
-  return x ? x.despues : k;
+  if (x || !k) return x ? x.despues : k;
+  const r = db.prepare(`SELECT x.antes FROM sta_correcciones_casos x JOIN sta_casos s ON s.id = x.casoId AND s.numero = x.antes AND s.retiroId IS NULL
+                        WHERE x.campana = ? AND x.despues = ? AND x.revertidoAt IS NOT NULL
+                        AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.despues)`).get(CAMPANA, k);
+  return r ? r.antes : k;
 }
 function estaRetirado(db, numero) {
   asegurarTablas(db);

@@ -28837,5 +28837,7 @@ corrección de la parte 5, que sigue sin aplicarse.
 - **Los casos que ya estaban dos veces** no se unen: cada fila va al que tiene su número igual. Si se retira uno de los dos, la base no lo devuelve: actualiza el que quedó.
 - **Un caso gestionado cuya carga se eliminó** vuelve con su historial, venga con los ceros o sin ellos.
 - **Con internet lento,** un archivo elegido antes de que llegara la librería de Excel daba «XLSX is not defined». Las cuatro lecturas la esperan (`leerArchivo`, en el generador). La carga de Televentas de SURA tiene el mismo caso y no se tocó.
+- **«Revertir» una corrección (v1.421.0), dos fallas de la revisión del mismo día:** la asesora con la página abierta pedía el caso por el número real y recibía 409; ahora `numeroVigente` también lo traduce de vuelta. Y con 0 casos
+  para devolver respondía 200 y quedaba marcada como revertida, sin poder repetirse; ahora responde 409 y no la marca. Pruebas en `sta-corregir-numero-24dic.test.js`.
 - **Pruebas:** `sta-carga-numeros-24dic.test.js` (13), con datos inventados; la parte de la pantalla corre la app publicada con un Excel de verdad. Se quitaron 51 protecciones, una por una, y la prueba lo notó. En pantalla, a 375, 768 y 1440 px, en
   claro y oscuro.

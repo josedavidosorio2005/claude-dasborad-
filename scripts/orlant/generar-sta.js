@@ -1293,6 +1293,7 @@ async function confirmarCorreccion(){
 function cancelarCorreccion(){ correccionPendiente=null; $('corMsg').innerHTML='<div class="msg warn">No se corrigió nada.</div>'; }
 async function revertirCorreccion(id){
   let R; try{ R=await API.revertirCorreccion(id,true); }catch(e){ toast('No se pudo revisar la corrección: '+e.message); return; }
+  if(!R.aRevertir){ toast('No hay ningún caso para devolver: ya no están en la base, o su número anterior ya es de otro caso.'); return; }
   if(!await confirmar(\`¿Devolver \${fmt(R.aRevertir)} \${R.aRevertir===1?'caso':'casos'} al número que \${R.aRevertir===1?'tenía':'tenían'} antes? Conservan todo lo demás, también las gestiones hechas después de corregir.\`
     + (R.chocan?\` Se quedan con el número real, porque el anterior ya es de otro caso: \${fmt(R.chocan)}.\`:'')
     + (R.yaNoEstan?\` Ya no están en la base: \${fmt(R.yaNoEstan)}.\`:''),{titulo:'Revertir corrección',ok:'Revertir',peligro:true})) return;
