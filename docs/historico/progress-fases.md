@@ -28799,3 +28799,23 @@ Pedido del usuario del mismo día (v1.422.0). Los permisos de producción no se 
 - **Qué puede traer datos personales en lo que ve:** las observaciones de «Errores» de Clínica Aurora y las de los monitoreos de Calidad son texto libre, y las ve cualquier cuenta interna con el cliente marcado. Quitárselas
   a Sistemas, como ya se hace con la cuenta del cliente, está en `docs/pendientes.md` (fila 9c).
 - **No ve:** la gestión de STA, Inasistencia, 3P, correo ni Equidad de ORLANT, el teléfono de los monitoreos, el archivo original de SURA, el Historial ni los permisos de otras cuentas.
+
+## Jueves 24/12/2026 (parte 7): Inventario, soportes de los equipos
+
+Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuario aprobó las capturas y el almacén de los archivos.
+
+- **Qué trae:** en la ficha de cada equipo, también en los administrables, la sección «Soportes». Se suben uno o varios archivos (PDF, JPG o PNG, de hasta 8 MB), con tipo, fecha de la ficha, observación y quién lo subió. En
+  una pantalla táctil sale además «Tomar foto». Se pueden adjuntar al cambiar el estado, al recibir y al editar: primero se guarda lo de siempre y después se sube el archivo. La vista «Soportes» los junta todos.
+- **Dónde se guardan:** en el S3 privado de las actas firmadas, bajo `actas/inventario/soportes/`, que ya cubre el permiso del servidor. No se tocó AWS, SSM ni IAM. En el disco del servidor ocuparían espacio y habría que
+  sumarlos al respaldo; así, en la base queda solo la ficha de cada archivo (`inv_soportes`), y esa sí entra en el respaldo de siempre.
+- **Por qué no se pierden:** `inv_soportes` es aparte del documento del Inventario. «Restaurar copia», «Revertir carga», un Excel y «Borrar todo» no la tocan.
+- **De qué equipo es cada uno:** del que tiene su identificador. Si ya no existe, del que hoy tiene su código en ese tipo: uno del sistema, que no se reutiliza, o el último del proveedor. Un código que se corrigió no
+  sirve, porque hoy puede ser de otro.
+- **Seguridad:** solo el administrador y Sistemas, revisado en el servidor. El tipo se mira en el contenido. No hay enlaces públicos y la respuesta nunca dice dónde está guardado. Eliminar pide confirmación, queda en el
+  Historial y en la bitácora, y no borra el objeto de S3.
+- **Fotos del iPhone (HEIC):** el teléfono las pasa a JPG al subirlas. En un computador se convierten si el navegador sabe abrirlas; si no, se explica qué hacer. Una foto de más de 3 MB se reduce antes de subirla.
+- **Lo que hay que saber:** no existe un estado «devuelto al proveedor»; se registra con «Dado de baja» o con la «Fecha de retiro». Un soporte se sube a un equipo que esté en el Inventario. Para corregirle un dato, se
+  elimina y se sube otra vez. La copia .json del Inventario no trae los archivos.
+- **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
+  baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
+  a la vez con el mismo soporte.

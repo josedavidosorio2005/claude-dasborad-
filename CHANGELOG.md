@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.423.0 — 24/12/2026
+
+- **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de
+  hasta 8 MB, uno o varios a la vez. En el celular se puede tomar la foto ahí mismo.
+- **Cada soporte lleva** el tipo (Recibido del proveedor, Devuelto al proveedor, Novedad u Otro), la fecha que dice la ficha, aunque sea de antes, una observación opcional y quién lo subió.
+- **También se adjunta al cambiar el estado, recibir o editar un equipo.** Es opcional: si el archivo no se puede subir, lo demás queda guardado y se avisa.
+- **No se pierden.** Un equipo devuelto o eliminado conserva sus soportes, y se consultan en la vista nueva «Soportes». Restaurar una copia, revertir una carga o importar un Excel no los toca.
+- **Solo los ve quien entra al Inventario.** Eliminar uno pide confirmación y queda anotado quién lo hizo.
+- **Fotos del iPhone (HEIC):** el teléfono las convierte solo al subirlas. En un computador, si el navegador no puede abrirlas, la pantalla explica qué hacer.
+
 ## 1.422.0 — 24/12/2026
 
 - **Un usuario de Sistemas ya puede ver los tableros de los clientes.** Al editarlo, en Administración › Usuarios, sale «Acceso a clientes»: ahí se marcan los que va a ver. También salen como columnas en Permisos › Sistemas.

@@ -3,6 +3,7 @@
 //   - INV_STORE: lo que su código guardaba en localStorage va al servidor (/api/inv/estado), por secciones con versión;
 //   - P3: las personas de Gestión humana, que su código leía de localStorage, llegan con el Inventario (solo lectura);
 //   - SINCO_INV.archivos(): lo que guardaba en IndexedDB (los PDF firmados) va a S3 privado (/api/inv/archivos);
+//   - SINCO_INV.soportes: los archivos de cada equipo (24/12/2026, inventario-soportes.js), también en S3 privado;
 //   - SINCO_INV.revisarCopia(): antes de «Restaurar», que los códigos internos de la copia .json sean códigos;
 //   - SINCO_INV.CONFIRMAR: la confirmación de más de «Restaurar» y «Reemplazar todo» (Edwin, 07/12/2026).
 // Dos personas a la vez: si la otra guardó antes (409), se juntan los cambios registro por registro y se vuelve a
@@ -57,12 +58,13 @@
 
   // «data:…;base64,…» (los PDF firmados de una copia .json) → archivo. Siempre PDF: así un archivo de la copia que
   // diga ser una página web no se abre como página, con la sesión de SinCo.
-  function dataABlob(d) {
+  // `tipo`: el de un soporte, si es uno de los que se aceptan.
+  function dataABlob(d, tipo) {
     var s = String(d), coma = s.indexOf(',');
     if (s.slice(0, 5) !== 'data:' || coma < 0 || !/;base64$/.test(s.slice(0, coma))) return Promise.reject(new Error('archivo no válido'));
     var bin = atob(s.slice(coma + 1)), u = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return Promise.resolve(new Blob([u], { type: 'application/pdf' }));
+    return Promise.resolve(new Blob([u], { type: ['image/jpeg', 'image/png'].indexOf(tipo) !== -1 ? tipo : 'application/pdf' }));
   }
 
   // ── Dos personas a la vez ──
@@ -312,6 +314,22 @@
     };
   }
 
+  // ── Los soportes de cada equipo (24/12/2026): inventario-soportes.js ──
+  // opts: api, aBase64 y subida, como arriba; guardarAhora: la del almacén.
+  function crearSoportes(opts) {
+    var ruta = '/inv/soportes', de = function (id) { return ruta + '/' + encodeURIComponent(id); };
+    return {
+      guardarAhora: opts.guardarAhora,
+      leer: function () { return opts.api('GET', ruta); },
+      // s: { id, equipoId, tipo, fecha, observacion, nombre }. El tipo del archivo lo mira el servidor en el contenido.
+      subir: function (s, archivo) {
+        return opts.subida(Promise.resolve(opts.aBase64(archivo)).then(function (b64) { return opts.api('POST', ruta, Object.assign({}, s, { base64: b64 })); }));
+      },
+      traer: function (id) { return opts.api('GET', de(id)).then(function (r) { return dataABlob('data:;base64,' + r.base64, r.mime); }); },
+      borrar: function (id) { return opts.api('DELETE', de(id)); },
+    };
+  }
+
   // ── En el navegador: leer del servidor y después cargar la app de Edwin, en orden ──
   function aBase64(blob) {
     return new Promise(function (ok, ko) {
@@ -377,13 +395,14 @@
       window.INV_STORE = almacen;
       window.SINCO_INV = { CONFIRMAR: CONFIRMAR, revisarCopia: revisarCopia, dataABlob: dataABlob,
         archivos: function () { return crearArchivos({ api: api, aBase64: aBase64, subida: almacen.subida }); },
+        soportes: crearSoportes({ api: api, aBase64: aBase64, subida: almacen.subida, guardarAhora: almacen.guardarAhora }),
         codigos: { leer: function () { return api('GET', '/inv/codigos'); }, // 23/12/2026: ver inventario-codigos.js
           revisar: function (piezas, modo) { return api('POST', '/inv/codigos/revisar', { piezas: piezas, modo: modo }); },
           revertir: function (id) { return api('POST', '/inv/cargas/' + encodeURIComponent(id) + '/revertir', {}); },
           guardarAhora: almacen.guardarAhora, recargar: almacen.recargar } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
-      return cargarApp(['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js']);
+      return cargarApp(['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js']);
     }).catch(function (e) {
       mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });
@@ -391,7 +410,7 @@
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { LLAVE: LLAVE, PREFERENCIA: PREFERENCIA, CONFIRMAR: CONFIRMAR, TEXTOS: TEXTOS, LISTAS: LISTAS, OBJETOS: OBJETOS, esSeccion: esSeccion, esObjeto: esObjeto, vacio: vacio,
-      revisarCopia: revisarCopia, dataABlob: dataABlob, unir: unir, crearAlmacen: crearAlmacen, crearArchivos: crearArchivos };
+      revisarCopia: revisarCopia, dataABlob: dataABlob, unir: unir, crearAlmacen: crearAlmacen, crearArchivos: crearArchivos, crearSoportes: crearSoportes };
   } else {
     arrancar();
   }
