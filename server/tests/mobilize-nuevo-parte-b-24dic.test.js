@@ -117,6 +117,12 @@ test('Flujo por hora: las tres tablas, sus totales, sus colores y sus hojas son 
   }
   const uno = await X.nuevaHoras({ meses: ['2026-11'] }), T = uno.tablas[0], n = (t) => comparador.num(t.split(' ')[0]); // los totales suman la fila y la columna
   for (const f of T.slice(2, -1)) assert.equal(f.slice(1, -1).reduce((s, x) => s + n(x), 0), comparador.num(f.at(-1)), f[0]); assert.equal(T.at(-1).length, 32);
+  // En el Excel y en el PDF, la hora va primero (en los de siempre sale después del día 31); las demás hojas quedan como estaban.
+  const w = X.N.w, hojas = w.OC_HOJAS.horas(uno.s), dias = Array.from({ length: 30 }, (_, i) => String(i + 1)), orden = ['Hora', ...dias, 'Total'], visto = [], antes = [w.ocHojas, w._ocSeccion, w._ocMesesTxt];
+  for (const h of hojas) { assert.deepEqual(plano(h.cols), orden); assert.deepEqual(plano(h.cols).sort(), Object.keys(h.filas[0]).sort(), 'ni sobra ni falta una columna'); }
+  assert.deepEqual([...w.ocPrintHtml([hojas[0]]).matchAll(/<th>([^<]*)<\/th>/g)].map((x) => x[1]), orden); assert.match(w.ocPrintHtml([hojas[0]]), /<tbody><tr><td>\d+:00 - \d+:00<\/td>/); assert.match(w.ocPrintHtml([{ titulo: 'x', filas: [{ B: 1, A: 2 }] }]), /<th>B<\/th><th>A<\/th>/);
+  Object.assign(w, { ocHojas: () => [hojas[0], { titulo: 'x', filas: [{ B: 1, A: 2 }] }], _ocSeccion: () => 's', _ocMesesTxt: () => 'm', asegurarXLSX: () => Promise.resolve(), xlsxAgregarAvisoDemo: () => {}, xlsxFilasSeguras: (f) => f, xlsxNombreHojaUnico: (t) => t, XLSX: { utils: { book_new: () => ({}), json_to_sheet: (f, o) => o, book_append_sheet: (_, o, t) => visto.push([t, o]) }, writeFile: () => {} } });
+  await w.ocExportarExcel(); [w.ocHojas, w._ocSeccion, w._ocMesesTxt] = antes; assert.deepEqual(plano(visto.map((x) => x[1])), [{ header: orden }, {}]);
 });
 
 test('los filtros de cada sección, el orden del menú y los avisos', async () => {
@@ -154,7 +160,8 @@ test('al cambiar de filtro manda lo último elegido: lo ya pedido no se repite, 
 
 test('solo el administrador: 403 a los demás en las rutas del tablero nuevo; las rutas de datos son las de siempre, con sus mismos permisos', async () => {
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + C]: true, ['campana_' + C]: true };
-  for (const rol of ['SUPERVISOR', 'GERENCIA', 'CALIDAD', 'CLIENTES_DASH', 'AUX_ADMIN', 'ASESOR']) {
+  const roles = require('../validation').ROLES.filter((r) => r !== 'ADMIN'); assert.ok(roles.length >= 10 && roles.includes('SISTEMAS'), 'todos los roles');
+  for (const rol of roles) {
     const tk = await cuenta(rol, marcada); for (const r of ['/datos', '/calidad']) assert.equal((await pedir('/mobilize/nuevo' + r, tk)).status, 403, rol + r);
     const l = await pedir('/dashboard/clientes', tk); if (l.status === 200) assert.deepEqual(l.body.piloto, [], rol);
     const sin = await cuenta(rol, {}); for (const r of ['/calidad/llamadas-unicas/por-mes', '/calidad/llamadas-salida/por-mes', '/calidad/llamadas-salida/detalle', '/calidad/flujo-hora/mes']) if (rol === 'ASESOR' || rol === 'CLIENTES_DASH') assert.equal((await pedir(r + '?campana=' + C, sin)).status, 403, rol + r);

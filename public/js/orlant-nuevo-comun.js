@@ -237,7 +237,7 @@ function ocExportarExcel() {
   return asegurarXLSX().then(function () {
     var wb = XLSX.utils.book_new(), usados = {};
     xlsxAgregarAvisoDemo(wb); // primero, si los datos son de demostración
-    hojas.forEach(function (h) { XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(h.filas && h.filas.length ? h.filas : [{ Aviso: h.mensaje || 'Sin datos.' }])), xlsxNombreHojaUnico(h.titulo, usados)); });
+    hojas.forEach(function (h) { XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(h.filas && h.filas.length ? h.filas : [{ Aviso: h.mensaje || 'Sin datos.' }]), h.cols ? { header: h.cols } : {}), xlsxNombreHojaUnico(h.titulo, usados)); });
     XLSX.writeFile(wb, nombre);
   }).catch(_ocAviso);
 }
@@ -248,7 +248,7 @@ function ocPrintHtml(hojas) {
   return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + _onEsc(onFicha().nombre + ' — ' + _ocSeccion()) + '</title><style>body{font-family:Segoe UI,system-ui,sans-serif;color:#2a4a58;margin:28px}h1,h2{color:#0d4a5e}h1{font-size:18px}h2{font-size:15px}table{border-collapse:collapse;width:100%;margin:10px 0 22px;font-size:11px}th{background:#0d4a5e;color:#fff;padding:6px 8px;text-align:left}td{padding:5px 8px;border-bottom:1px solid #dde8ef}</style></head><body>' + demo +
     '<h1>' + _onEsc(onFicha().nombre + ' — ' + _ocSeccion()) + '</h1><p>Periodo: ' + _onEsc(_ocMesesTxt()) + '</p>' + hojas.map(function (h) {
     if (!h.filas || !h.filas.length) return '<h2>' + _onEsc(h.titulo) + '</h2><p>' + _onEsc(h.mensaje || 'Sin datos.') + '</p>';
-    var ks = Object.keys(h.filas[0]);
+    var ks = h.cols || Object.keys(h.filas[0]);
     return '<h2>' + _onEsc(h.titulo) + '</h2><table><thead><tr>' + ks.map(function (k) { return '<th>' + _onEsc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' + h.filas.map(function (f) { return '<tr>' + ks.map(function (k) { return '<td>' + _onEsc(num(f[k])) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   }).join('') + '<p style="color:#5b7a88;font-size:10px">Generado por InConexion Platform — ' + new Date().toLocaleString('es-CO') + '</p></body></html>';
 }
