@@ -70,6 +70,13 @@ function _staApi(vista) {
       return apiRequest('POST', STA_BASE + '/retiros', { archivo: archivo, numeros: numeros, motivo: motivo, conservarGestionados: !!conservarGestionados, dryRun: !!dryRun });
     },
     devolverRetiro: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/retiros/' + encodeURIComponent(id) + '/devolver', { dryRun: !!dryRun }); },
+    // 24/12/2026 (pedido de Edwin): corregir números que entraron sin los ceros de adelante. dryRun = «Revisar», sin escribir; «firma» es la de
+    // esa revisión: el servidor solo corrige lo mismo que se revisó.
+    correcciones: function () { return apiRequest('GET', STA_BASE + '/correcciones'); },
+    corregir: function (archivo, pares, motivo, dryRun, firma) {
+      return apiRequest('POST', STA_BASE + '/correcciones', { archivo: archivo, pares: pares, motivo: motivo, dryRun: !!dryRun, firma: firma });
+    },
+    revertirCorreccion: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/correcciones/' + encodeURIComponent(id) + '/revertir', { dryRun: !!dryRun }); },
     // Fase STA19: el archivo original de una carga, para agregarle el historial antes de guardarlo.
     archivoCarga: async function (id) {
       try {

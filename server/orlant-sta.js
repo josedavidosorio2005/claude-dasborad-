@@ -152,6 +152,34 @@ function asegurarRetiros(db) {
       UNIQUE (cargaId, casoId)
     );
     CREATE INDEX IF NOT EXISTS idx_sta_reactivaciones_retiro ON sta_reactivaciones (retiroId);
+    -- Corregir números de autorización (pedido de Edwin, 24/12/2026; orlant-sta-corregir.js): quién, cuándo y qué número tenía cada caso.
+    CREATE TABLE IF NOT EXISTS sta_correcciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      archivo TEXT NOT NULL,
+      motivo TEXT NOT NULL DEFAULT '',
+      por TEXT NOT NULL DEFAULT '',
+      pedidos INTEGER NOT NULL DEFAULT 0,
+      corregidos INTEGER NOT NULL DEFAULT 0,
+      respaldo TEXT,
+      revertidaAt TEXT,
+      revertidaPor TEXT,
+      revertidos INTEGER NOT NULL DEFAULT 0,
+      createdAt TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sta_correcciones_casos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      correccionId INTEGER NOT NULL,
+      campana TEXT NOT NULL,
+      casoId INTEGER NOT NULL,
+      antes TEXT NOT NULL,
+      despues TEXT NOT NULL,
+      gestiones INTEGER NOT NULL DEFAULT 0,
+      revertidoAt TEXT,
+      UNIQUE (correccionId, casoId)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sta_correcciones_antes ON sta_correcciones_casos (campana, antes);
   `);
   _conRetiros.add(db);
 }
@@ -638,6 +666,14 @@ function borrarCarga(db, id, conservar, por) {
   return { eliminados: n, conservados: k, vuelvenARetirados: rv.revertidos, seQuedan: rv.seQuedan };
 }
 
+// Los datos de la base de un caso (su JSON) con ese número de autorización. Si ya lo tenían, el mismo texto.
+function conNumero(datos, numero) {
+  const d = JSON.parse(datos);
+  if (d['Numero Autorizacion'] === numero) return datos;
+  d['Numero Autorizacion'] = numero;
+  return JSON.stringify(d);
+}
+
 // ── Reactivar retirados: revertir (pedido de Edwin, 22/12/2026) ──
 // Los casos que la carga reactivó y que siguen activos con ella. «nueva»: ya los gestionaron después de reactivarlos;
 // «devuelto»: su retiro ya se devolvió completo, así que no hay a dónde regresarlos.
@@ -656,8 +692,10 @@ function _volverARetirar(db, cargaId, por) {
   const up = db.prepare(`UPDATE sta_casos SET ${COLS_CASO.map((c) => c + ' = ?').join(', ')} WHERE id = ? AND retiroId IS NULL`);
   const leer = db.prepare('SELECT antes FROM sta_reactivaciones WHERE id = ?');
   const marcar = db.prepare('UPDATE sta_reactivaciones SET revertidaAt = ? WHERE id = ?');
+  const numero = db.prepare('SELECT numero FROM sta_casos WHERE id = ? AND retiroId IS NULL');
   for (const x of van) {
     const antes = JSON.parse(leer.get(x.id).antes);
+    antes.datos = conNumero(antes.datos, numero.get(x.casoId).numero); // 24/12/2026: pudo corregirse después de reactivarlo
     up.run(...COLS_CASO.map((c) => antes[c]), x.casoId);
     marcar.run(hoy, x.id);
   }
@@ -940,7 +978,7 @@ function codificar(db, agenteId, numero, body, d) {
   }
   let out;
   db.transaction(() => {
-    const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, normClave(numero));
+    const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, numeroVigente(db, numero));
     const rell = r && r.rell ? JSON.parse(r.rell) : null;
     const esRell = !!(rell && rell.estado === 'pendiente');
     if (!r || r.retiroId != null || r.agenteId !== Number(agenteId) || (r.estado !== 'pendiente' && !esRell)) throw new StaError(409, 'Este caso ya no está en tu bandeja');
@@ -959,7 +997,7 @@ function codificar(db, agenteId, numero, body, d) {
 function avisoRellamada(db, agenteId, numero, accion, d) {
   asegurarTablas(db);
   if (accion !== 'pos' && accion !== 'ya') throw new StaError(400, 'Acción inválida');
-  const r = db.prepare('SELECT id, agenteId, rell FROM sta_casos WHERE campana = ? AND numero = ? AND retiroId IS NULL').get(CAMPANA, normClave(numero));
+  const r = db.prepare('SELECT id, agenteId, rell FROM sta_casos WHERE campana = ? AND numero = ? AND retiroId IS NULL').get(CAMPANA, numeroVigente(db, numero));
   const rell = r && r.rell ? JSON.parse(r.rell) : null;
   if (!r || r.agenteId !== Number(agenteId) || !rell || rell.estado !== 'pendiente') throw new StaError(409, 'Esa rellamada ya no está pendiente');
   if (accion === 'pos') { rell.cuando = ahora(new Date((d ? d.getTime() : Date.now()) + 10 * 60000)).slice(0, 17) + '00'; rell.avisado = false; } else rell.avisado = true;
@@ -1072,10 +1110,27 @@ function retiros(db) {
                      FROM sta_retiros r WHERE r.campana = ? ORDER BY r.id DESC`).all(CAMPANA)
     .map((r) => Object.assign(r, { conservarGestionados: !!r.conservarGestionados }));
 }
-// Números retirados: la app los quita del Excel original de una carga antes de descargarlo.
+// Números retirados: la app los quita del Excel original de una carga antes de descargarlo. De un caso al que se le corrigió el número
+// (24/12/2026) va también el que tenía: es el que trae ese Excel.
 function numerosRetirados(db) {
   asegurarTablas(db);
-  return db.prepare('SELECT numero FROM sta_casos WHERE campana = ? AND retiroId IS NOT NULL ORDER BY numero').all(CAMPANA).map((r) => r.numero);
+  return db.prepare('SELECT numero FROM sta_casos WHERE campana = ? AND retiroId IS NOT NULL ORDER BY numero').all(CAMPANA).map((r) => r.numero)
+    .concat(_corregidos(db).filter((x) => x.retiroId != null).map((x) => x.antes));
+}
+// Corregir números de autorización (24/12/2026; orlant-sta-corregir.js): los casos que siguen corregidos, con el número que tenían. Si hoy
+// otro caso tiene ese número viejo, no cuenta: el número es del otro.
+function _corregidos(db, antes) {
+  return db.prepare(`SELECT x.antes, x.despues, s.retiroId FROM sta_correcciones_casos x JOIN sta_casos s ON s.id = x.casoId AND s.numero = x.despues
+                     WHERE x.campana = ? AND x.revertidoAt IS NULL${antes === undefined ? '' : ' AND x.antes = ?'}
+                     AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.antes) ORDER BY x.id`).all(...[CAMPANA].concat(antes === undefined ? [] : [antes]));
+}
+// [número que tenía, número real]: el Excel original de una carga trae el viejo, y con esto encuentra el historial de sus casos.
+function numerosCorregidos(db) { asegurarTablas(db); return _corregidos(db).map((x) => [x.antes, x.despues]); }
+// Una pantalla abierta desde antes de la corrección pide el caso por el número que tenía: la asesora no pierde lo que escribió.
+function numeroVigente(db, numero) {
+  asegurarTablas(db);
+  const k = normClave(numero), x = k ? _corregidos(db, k)[0] : null;
+  return x ? x.despues : k;
 }
 function estaRetirado(db, numero) {
   asegurarTablas(db);
@@ -1269,4 +1324,5 @@ module.exports = {
   estadoSupervisorDesde, revActual, CAMBIOS_GUARDADOS, MAX_PARCIAL, EPOCA, // 09/12/2026: lectura parcial del supervisor
   retirar, devolverRetiro, retiros, numerosRetirados, estaRetirado, // 16/12/2026: retirar autorizaciones
   revertirReactivados, COLS_CASO, // 22/12/2026: una carga reactiva los retirados que trae
+  numerosCorregidos, numeroVigente, conNumero, parteCaso: _parteCaso, marcarCompleta: _marcarCompleta, // 24/12/2026: corregir números (orlant-sta-corregir.js)
 };
