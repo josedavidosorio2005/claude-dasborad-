@@ -28827,12 +28827,14 @@ un inventario inventado de 1.500 equipos. Se corrigió solo lo que fallaba:
 
 - **Soportes, lo recién subido:** con el servidor lento, al cerrar la ficha y volverla a abrir, el aviso decía «Soporte guardado», pero la ficha seguía en «Todavía no tiene soportes». Lo mismo en la vista «Soportes». Ahora lo que
   esté abierto se vuelve a pintar al terminar, sin borrar lo que la persona esté escribiendo.
-- **El teclado:** al abrir una ventana el foco quedaba detrás, en la lista; las filas y las tarjetas no se podían abrir; el menú cerrado recibía el foco sin verse, y al cerrar una ventana se volvía al comienzo de la página.
+- **Dos personas y el mismo archivo:** si lo subían a la vez al mismo equipo, quedaban dos soportes iguales, porque lo repetido solo se miraba antes de mandarlo al almacén. Ahora se mira también al volver.
+- **El teclado:** al abrir una ventana el foco quedaba detrás, en la lista; las filas y las tarjetas no se podían abrir; el menú cerrado recibía el foco sin verse, y al cerrar una ventana, o el Inventario, se volvía al comienzo de la página.
   Lo resuelve `inventario-teclado.js`, escrito a mano: mira lo que pinta el código de Edwin, sin cambiarlo. Con 1.101 torres agrega unos 15 ms.
 - **Lector de pantalla:** campos sin título (estado, administrables, recibir, «Ajustes»), y ventanas y avisos que no se anunciaban.
-- **Mensajes y textos:** archivo de 0 KB, archivo que apenas pasa de 8 MB, y nombres largos cortados en el Historial y en «Últimos movimientos».
-- **Se probó y estaba bien:** nombres raros o con código, sin extensión, 8 MB justos, PNG transparente, sin conexión, almacén caído, cerrar el Inventario mientras sube y dos personas a la vez. Ninguna vista se corre
-  hacia los lados.
+- **Mensajes y textos:** archivo de 0 KB, archivo que apenas pasa de 8 MB, «1 filas» en la vista previa de un Excel, y nombres largos cortados en el Historial y en «Últimos movimientos».
+- **Se probó y estaba bien:** nombres raros o con código, sin extensión, 8 MB justos, PNG transparente, sin conexión, almacén caído, cerrar el Inventario mientras sube y dos personas a la vez. Un
+  equipo eliminado que vuelve a entrar, por el formulario o por Excel, recupera sus soportes; también se conservan al revertir una carga, combinar, reemplazar todo, cambiar de tipo, restaurar una copia y borrar todo.
+  Se abrieron todas las vistas y se usó cada botón, filtro y buscador (678 pasos, a 375 y 1440 px), sin un error ni una vista que se corra hacia los lados.
 - **Las barras de las gráficas no reciben el foco:** son un atajo de los filtros, que sí se usan con el teclado.
-- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (11). Se quitaron 51 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
+- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (14). Se quitaron 58 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
   para no repetirla.

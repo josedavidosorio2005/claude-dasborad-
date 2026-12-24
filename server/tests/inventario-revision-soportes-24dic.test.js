@@ -45,6 +45,17 @@ test('la vista «Soportes», abierta mientras sube uno, también lo muestra al t
   assert.equal(a.el('#sopc').textContent, 'Un soporte');
   assert.match(a.el('#sopw').innerHTML, /ficha\.pdf/);
 });
+test('dos personas suben a la vez el mismo archivo al mismo equipo: queda uno, y a la otra se le dice; antes quedaban los dos', async () => {
+  const E = require('../inv-estado'), SO = require('../inv-soportes'), db = new (require('better-sqlite3'))(':memory:');
+  E.crearTablas(db); SO.crearTablas(db); require('../inv-codigos').crearTablas(db);
+  assert.equal(E.guardar(db, { copia: true, cambios: { portatil: { valor: JSON.stringify(DATOS.portatil), version: 0 } } }, 'siembra').status, 200);
+  let llegaron = 0, seguir; const los2 = new Promise((ok) => { seguir = ok; }); // los dos llegan al almacén antes de que el primero quede en la base
+  const opts = { env: { ACTAS_S3_BUCKET: 'inventado' }, cliente: { send: async () => { llegaron += 1; if (llegaron === 2) seguir(); await los2; } } };
+  const envio = (id) => SO.subir(db, { id, equipoId: 'p1', tipo: 'recibido', fecha: '2026-11-05', nombre: 'ficha.pdf', base64: PDF.toString('base64') }, id, opts);
+  const [ana, luis] = await Promise.all([envio('ana'), envio('luis')]);
+  assert.equal(ana.status, 201); assert.deepEqual(luis, { status: 409, error: 'Ese archivo ya está en los soportes de este equipo' });
+  assert.deepEqual(SO.listar(db).map((s) => s.subidoPor), ['ana']); db.close();
+});
 test('un archivo de 0 bytes: dice que está vacío, no que «no es un PDF»', async () => {
   const a = abrir(DATOS, async () => ({ soportes: [], activos: true }));
   a.poner('#sopTipo'); a.run("openDetail('portatil','p1'); ACT.sopAbrir('p1')");
@@ -165,6 +176,13 @@ test('teclado: el menú cerrado no recibe el foco; al abrirlo entra, y al elegir
   p.$('[data-act="go"]').focus(); assert.equal(p.tecla('Tab'), true); assert.equal(p.foco().id, 'togBtn', 'Tab no sale a lo que está tapado');
   abre(false); p.pinto('body'); assert.equal(p.foco().id, 'railMenu', 'Escape: vuelve a «Menú»');
   abre(true); p.pinto('menu'); abre(false); p.pinto('body', 'view'); assert.equal(p.foco().id, 'view');
+});
+test('teclado: al cerrar el Inventario, el foco vuelve a la tarjeta de SinCo que lo abrió, no al comienzo de la página', () => {
+  const src = fs.readFileSync(path.join(PUB, '..', 'js', 'inventario-sistemas.js'), 'utf8'), foco = [], doc = { getElementById: () => fr };
+  const fr = { style: {}, parentNode: { insertBefore() {}, removeChild() {} }, getAttribute: () => 'inventario.html', cloneNode: () => ({ removeAttribute() {} }), focus() { doc.activeElement = fr; } };
+  const tarjeta = doc.activeElement = { focus: (o) => foco.push(o && o.preventScroll) }, abrir = 'inventarioSistemasAbrir();', cerrar = 'inventarioSistemasCerrar();';
+  const c = vm.createContext({ document: doc, openModal() {}, closeModal() {} }); vm.runInContext(src + abrir + abrir + cerrar, c); assert.deepEqual(foco, [true], 'sin correr la página, aunque se haya pedido abrir dos veces');
+  doc.activeElement = tarjeta; vm.runInContext(cerrar, c); assert.equal(foco.length, 1, 'cerrado otra vez (al salir de la sesión) no mueve el foco');
 });
 test('lector de pantalla: las ventanas dicen qué son, los avisos se leen y cada campo queda unido a su título', () => {
   const campo = h('input', { id: 'stMot' }), sinId = h('input', {}), suyo = h('input', { type: 'radio' }), lista = h('textarea', {}), oculto = h('input', { type: 'hidden' }), chulo = h('input', { type: 'checkbox' }), destino = h('select', {}), pdf = h('input', { id: 'rcPdf', type: 'file' }), dicho = h('input', { 'aria-label': 'Tipo' });
