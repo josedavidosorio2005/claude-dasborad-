@@ -74,14 +74,14 @@ module.exports = function comparadorC({ pedir, periodos, panel = PANEL_TIPIF }) 
   }
   async function nuevaEncuesta(f) {
     const r = await seccion('encuesta', f); if (/Sin datos de Encuesta/.test(r.html)) return Object.assign(r, { vacio: true });
-    const preguntas = {};
+    const preguntas = {}, dibujos = {};
     for (const [, q, h] of r.html.matchAll(/data-om-q="(q\d)">([\s\S]*?)(?=<div class="on-card on-chart-card on-om-pregunta"|<div class="on-card"><div class="on-cardh"><h3>Comentarios|$)/g)) {
-      const g = globos(h), v = {}, pct = g.some((x) => x.v.length > 1);
+      const g = globos(h), v = {}, pct = g.some((x) => x.v.length > 1); dibujos[q] = h;
       for (const x of g) v[x.t.replace(/^Respuesta /, '')] = num(x.v[0][1]) || 0;
       preguntas[q] = { valores: v, pct, pie: texto(/<p class="on-om-pie">([\s\S]*?)<\/p>/.exec(h)[1]) }; if (q === 'q1') preguntas[q].nps = texto(/aria-live="polite">([\s\S]*?)<\/div><\/div>/.exec(h)[1]);
     }
     const n = /on-om-enc-n">([\s\S]*?)<\/p>/.exec(r.html), i = r.html.indexOf('<h3>Comentarios');
-    return Object.assign(r, { total: texto(n[1]), preguntas, comentarios: i < 0 ? [] : celdas(r.html.slice(i)), monitoreo: (r.html.match(/data-om-mon="/g) || []).length });
+    return Object.assign(r, { total: texto(n[1]), preguntas, dibujos, comentarios: i < 0 ? [] : celdas(r.html.slice(i)), monitoreo: (r.html.match(/data-om-mon="/g) || []).length });
   }
   return Object.assign(X, { viejaTipificacion, nuevaTipificacion, viejaEncuesta, nuevaEncuesta, seccionC: seccion });
 };

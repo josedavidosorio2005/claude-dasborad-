@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.429.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, tercera y última parte.** El botón «Nuevo», que solo ve el administrador, ya tiene todas las pestañas del tablero de siempre, con las mismas cuentas:
+  - **Tipificación:** la torta y la lista de mayor a menor, con cantidad y porcentaje, solo de llamadas. Arriba, el total de la salida, las conectadas y las no conectadas. Se filtra por agente, skill y «Entrada o salida».
+  - **Encuesta:** las cuatro preguntas con todas las respuestas posibles, cuántos respondieron y cuántos no, y los botones «Cantidad / NPS» en la primera. Debajo, los comentarios. Se filtra por skill y asesor.
+  - **«Preguntas de la encuesta» y «Monitoreo»** abren las mismas ventanas de hoy.
+- **Una nota en Tipificación:** ahí las llamadas de salida «conectadas» se cuentan con una regla distinta a la de Tráfico Outbound, y por eso las cifras pueden ser distintas. Falta definir cuál va.
+- **Una diferencia con el tablero de siempre:** si no hay ninguna encuesta con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero.
+- **El tablero de siempre no cambia.**
+
 ## 1.428.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:

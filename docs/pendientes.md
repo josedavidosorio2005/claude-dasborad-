@@ -19,7 +19,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
-| 9b | **MOBILIZE, tablero nuevo:** las partes 1 y 2 de 3 están construidas y solo las ve el administrador (`plan-mobilize-nuevo.md`) | Usuario | Mirarlas y dar el OK a la parte 3: Tipificación y Encuesta |
+| 9b | **MOBILIZE, tablero nuevo:** las tres partes están construidas y solo las ve el administrador (`plan-mobilize-nuevo.md`). ¿Se abre a otros roles? | Usuario | Mirarlo primero. Antes de abrirlo falta definir qué es una salida «conectada» y revisar la sección 7 del plan |
 | 9c | **Cuentas de Sistemas que consultan los tableros:** ven las observaciones de los monitoreos de Calidad y las de «Errores» de Clínica Aurora, que son texto libre y pueden traer datos de un paciente | Usuario | Quitárselas, como ya se hace con la cuenta del cliente. Es un cambio chico |
 | 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |

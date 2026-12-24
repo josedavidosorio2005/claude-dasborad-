@@ -69,10 +69,21 @@ test('Encuesta: las cuatro preguntas, el NPS, los comentarios y las hojas de Exp
     if (!num(V.total)) { assert.equal(U.total, V.total); vacias++; continue; } // sin encuestas: el de siempre dibuja cuatro gráficas en 0; el nuevo solo lo dice
     assert.equal(num(U.total), num(V.total), que(f)); assert.deepEqual(U.preguntas, V.preguntas, que(f)); assert.equal(U.monitoreo, V.monitoreo); assert.equal(U.monitoreo, 4);
     for (const q of Object.values(U.preguntas)) if (!q.pct) assert.equal(Object.values(q.valores).reduce((s, x) => s + x, 0), num(q.pie.split('·')[0]), que(f));
+    // Cada barra mide lo suyo: el alto va con su cifra, y la respuesta sin nadie no tiene barra. El encabezado cuenta los mismos comentarios de la tabla.
+    for (const [q, h] of Object.entries(U.dibujos)) { const v = Object.values(U.preguntas[q].valores).filter((x) => x > 0), a = [...h.matchAll(/<rect x="[^"]*" y="[^"]*" width="[^"]*" height="([\d.]+)" rx/g)].map((m) => Number(m[1])); assert.equal(a.length, v.length, que(f) + q); a.forEach((x, i) => assert.ok(Math.abs(x / a[0] - v[i] / v[0]) < 0.02, que(f) + q + ' ' + x)); }
+    assert.equal(num(/<h3>Comentarios<\/h3> <small>([^<]*)</.exec(U.html)[1]), U.comentarios.length ? U.comentarios.length - 1 : 0, que(f));
     if (vista) { assert.match(U.preguntas.q1.nps, /^NPS \(promotores − detractores\) -?[\d,]+NPS = /); conNps++; } else assert.equal(U.preguntas.q1.nps, '');
     assert.doesNotMatch(U.html, /NaN|undefined|null|De otra campaña|No debe salir/, que(f)); assert.ok(!U.html.includes(TEL) && !JSON.stringify(U.hojas).includes(TEL), 'nunca el teléfono');
   }
   assert.ok(n > 80 && sinMes === 24 && conNps > 30, [n, vacias, sinMes, conNps].join());
+});
+
+test('lo que se ve distinto en la Encuesta (se dice, no se ajusta): meses salteados al «Aplicar filtros», y un filtro sin ninguna encuesta', async () => {
+  const salteados = ['2026-08', '2026-11'], cuantas = async (l) => num((await X.nuevaEncuesta({ meses: l })).total), V = X.V, abierto = await X.viejaEncuesta({ meses: salteados });
+  assert.equal(num(abierto.total), (await cuantas(['2026-08'])) + (await cuantas(['2026-11'])), 'al abrir, los dos suman solo los elegidos'); assert.equal(await cuantas(salteados), num(abierto.total));
+  V.el('gd-p0').dataset.campana = C; for (const k of ['desde', 'hasta']) V.el('enc-f-' + k + '-0').value = abierto.estado[k]; V.w._encuestaAplicarFiltros(0); await X.listo(); // el botón del panel de siempre, sin cambiar nada
+  assert.equal(num(V.el('enc-total-0').textContent), num(abierto.total) + (await cuantas(['2026-09'])), 'el de siempre suma ahora también septiembre');
+  const nadie = await X.nuevaEncuesta({ meses: ['2026-08'], skill: SK[1], agente: AS[0] }); assert.equal(nadie.total, 'No hay encuestas con estos filtros.'); assert.doesNotMatch(nadie.html, /<svg|<table/); assert.match(nadie.html, /data-om-preguntas/); assert.deepEqual(Object.values(nadie.hojas), [[]]);
 });
 
 const CAJA = { innerHTML: '', setAttribute() {}, querySelectorAll: () => [] }, EL = { isConnected: true, querySelector: (q) => (/data-om-caja/.test(q) ? CAJA : { boton: q }) };
