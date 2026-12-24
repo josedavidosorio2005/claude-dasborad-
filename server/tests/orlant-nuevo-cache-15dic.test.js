@@ -308,7 +308,7 @@ test('403 y 401 sin calcular ni guardar nada en la caché', async () => {
 test('el precalentado (hilo aparte, solo lectura) deja lista la misma respuesta, sin errores', async () => {
   // Una tarea suya, y ninguna de un cliente sin el tablero nuevo.
   assert.equal(pre.tareasDe(db, C).filter((x) => x.clave === ON.claveDatos(C)).length, 1);
-  assert.ok(!pre.tareasDe(db, 'MOBILIZE').some((x) => x.clave.includes('orlant-nuevo')));
+  assert.ok(!pre.tareasDe(db, 'SURA').some((x) => x.clave.includes('orlant-nuevo'))); // MOBILIZE ya tiene ficha (24/12/2026)
 
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   subirVersion(); // caché vacía, como después de una carga

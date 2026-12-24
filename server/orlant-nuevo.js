@@ -57,6 +57,8 @@ const { claveNombre } = require('./enlace-asesor');
 const calidadSedes = require('./calidad-sedes'); // 23/12/2026: los monitoreos de una sede de Hospital La María están en el padre
 const { aplicarAliasAFilas } = require('./alias-asesores');
 const { opcionesConCache, opcionGuardada } = require('./cache-opciones');
+const { eficaciaPorDia } = require('./eficacia');
+const { encuestasFcrPorDia } = require('./encuestas');
 
 // «Servicio Inbound» (pedido del usuario, 18/12/2026; docs/plan-orlant-servicio-inbound.md): el recontacto en 24 h ya se
 // calcula (wolkvox-recontacto.js, solo conteos por día), pero sale en el tablero SOLO con esta bandera encendida, cuando
@@ -436,6 +438,9 @@ function datos(db, actor, campana) {
       Object.assign(out, { wpp: w.dias, wppSoloMes: w.soloMes, wrg: whatsappRangos(db, campana, nombreDeCola(db, campana)) });
     }
     if (F.salidaMensual) out.salm = salidaPorMes(db, campana);
+    // MOBILIZE (24/12/2026): solo conteos por día, sin asesores ni datos de la llamada o de la encuesta.
+    if (F.eficacia) { const e = eficaciaPorDia(db, campana); Object.assign(out, { ef: e.dias, efCodigos: e.codigos }); }
+    if (F.primerContacto) out.fcr = encuestasFcrPorDia(db, campana);
     return out;
   }
   const wa = whatsappFlujo(db, campana);

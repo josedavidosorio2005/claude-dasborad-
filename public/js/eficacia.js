@@ -126,7 +126,11 @@ async function _eficaciaDibujar(i, campana, desde, hasta) {
 // Fase 199: tabla por mes para el Excel/PDF de la sub-pestaña "Eficacia".
 function _eficaciaDatosExport(i) {
   var r = _eficaciaUltimo[i];
-  return ((r && r.meses) || []).map(function (m) {
+  return eficaciaFilasExport((r && r.meses) || []);
+}
+// Las columnas de esa tabla (también las usa el tablero nuevo de MOBILIZE, orlant-nuevo-mobilize.js).
+function eficaciaFilasExport(meses) {
+  return meses.map(function (m) {
     return { Mes: m.periodo, 'Contestadas de ingreso': m.contestadas, 'Con código positivo': m.positivas, '% Eficacia': m.pct };
   });
 }

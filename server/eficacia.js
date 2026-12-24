@@ -53,19 +53,18 @@ function eficaciaCodigoDe(tipificacion, codigos) {
   return _indice(codigos).get(eficaciaNorm(tipificacion)) || null;
 }
 
-// Por mes del rango: contestadas de ingreso, positivas, % y el detalle por
-// codigo positivo. `codigos` = la lista de la campaña (null si no tiene).
-function eficaciaPorMes(db, { campana, desde, hasta }) {
-  // 09/12/2026: sin la réplica de MOBILIZE (Fase A10), cada campaña usa solo su propia lista.
-  const codigos = EFICACIA_CODIGOS_POSITIVOS[campana] || null;
-  if (!codigos) return { codigos: null, meses: [] };
+// 09/12/2026: sin la réplica de MOBILIZE (Fase A10), cada campaña usa solo su propia lista (null si no tiene).
+const _codigosDe = (campana) => EFICACIA_CODIGOS_POSITIVOS[campana] || null;
+// Los conteos por periodo del rango: contestadas de ingreso, positivas y el detalle por codigo positivo. `largo`: cuantas
+// letras de la fecha hacen el periodo (7 = mes, 10 = dia).
+function _contar(db, { campana, desde, hasta }, codigos, largo) {
   const idx = _indice(codigos);
   const params = { campana };
   let rango = '';
   if (desde) { rango += ' AND fecha >= @desde'; params.desde = desde; }
   if (hasta) { rango += ' AND fecha <= @hasta'; params.hasta = hasta; }
   const filas = db
-    .prepare(`SELECT substr(fecha,1,7) AS periodo, tipificacion, COUNT(*) AS n FROM tipificaciones
+    .prepare(`SELECT substr(fecha,1,${largo === 10 ? 10 : 7}) AS periodo, tipificacion, COUNT(*) AS n FROM tipificaciones
       WHERE campana = @campana AND canal = 'LLAMADAS'
         AND skill NOT IN (${SKILLS_SALIDA_CDR.map((x) => "'" + x + "'").join(', ')})${rango}
       GROUP BY periodo, tipificacion`)
@@ -77,12 +76,26 @@ function eficaciaPorMes(db, { campana, desde, hasta }) {
     const c = idx.get(eficaciaNorm(f.tipificacion));
     if (c) { m.positivas += f.n; m.porCodigo[c] = (m.porCodigo[c] || 0) + f.n; }
   }
+  return Object.values(meses).sort((a, b) => (a.periodo < b.periodo ? -1 : 1));
+}
+
+// Por mes del rango: contestadas de ingreso, positivas, % y el detalle por
+// codigo positivo. `codigos` = la lista de la campaña (null si no tiene).
+function eficaciaPorMes(db, q) {
+  const codigos = _codigosDe(q.campana);
+  if (!codigos) return { codigos: null, meses: [] };
   return {
     codigos,
-    meses: Object.values(meses).sort((a, b) => (a.periodo < b.periodo ? -1 : 1)).map((m) => ({
+    meses: _contar(db, q, codigos, 7).map((m) => ({
       ...m, pct: m.contestadas > 0 ? Math.round((m.positivas / m.contestadas) * 1000) / 10 : null,
     })),
   };
 }
+// Tablero nuevo de MOBILIZE (24/12/2026): los mismos conteos por dia, para que respondan a sus filtros de fecha:
+// [dia, contestadas de ingreso, con codigo positivo].
+function eficaciaPorDia(db, campana) {
+  const codigos = _codigosDe(campana);
+  return { codigos, dias: codigos ? _contar(db, { campana }, codigos, 10).map((d) => [d.periodo, d.contestadas, d.positivas]) : [] };
+}
 
-module.exports = { EFICACIA_CODIGOS_POSITIVOS, eficaciaNorm, eficaciaVariantes, eficaciaCodigoDe, eficaciaPorMes };
+module.exports = { EFICACIA_CODIGOS_POSITIVOS, eficaciaNorm, eficaciaVariantes, eficaciaCodigoDe, eficaciaPorMes, eficaciaPorDia };

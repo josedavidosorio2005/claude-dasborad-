@@ -27,7 +27,7 @@ afterEach(() => { L.onUsarCampana('ORLANT'); delete L.ON_CAMPANAS['CAMPAÑA DE P
 
 test('la ficha de ORLANT: las mismas secciones, metas, líneas, colas y rutas de siempre', () => {
   const F = L.onFicha();
-  assert.deepEqual(Object.keys(L.ON_CAMPANAS), ['ORLANT', 'INFONDO', 'CLINICA BIVETT', 'CLINICA AURORA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']); // Aurora (22/12/2026) y las dos sedes de Hospital La María (23/12/2026), en piloto
+  assert.deepEqual(Object.keys(L.ON_CAMPANAS), ['ORLANT', 'INFONDO', 'CLINICA BIVETT', 'CLINICA AURORA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'MOBILIZE']); // Aurora (22/12/2026), las dos sedes de Hospital La María (23/12/2026) y MOBILIZE (24/12/2026), en piloto
   assert.deepEqual(Object.keys(TC.CAMPANAS), Object.keys(L.ON_CAMPANAS), 'las mismas en el servidor y en el navegador');
   assert.equal(F.ruta, TC.ficha('ORLANT').ruta);
   assert.deepEqual(F.metas, { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 });
@@ -77,16 +77,16 @@ test('botón y encabezado: solo en una campaña con ficha, con su logo y su nomb
   assert.equal(titulo.textContent, 'ORLANT'); assert.equal(el.srcset, undefined, 'ORLANT no vuelve a cargar su logo');
   L.ON_CAMPANAS['CAMPAÑA DE PRUEBA'] = OTRA; L.onUsarCampana('CAMPAÑA DE PRUEBA'); ON.onPintarCabecera();
   assert.deepEqual([titulo.textContent, el.src, img.alt, img.width, el.est['--gd-logo-alto']], ['CAMPAÑA DE PRUEBA', 'img/clientes/otra.png', 'Otra', 80, '30px']);
-  assert.throws(() => L.onUsarCampana('MOBILIZE'), /no tiene el tablero nuevo/);
+  assert.throws(() => L.onUsarCampana('SURA'), /no tiene el tablero nuevo/);
 });
 
 test('servidor: una campaña sin ficha no tiene ruta y nunca se calcula con las reglas de otra', async () => {
-  for (const c of ['MOBILIZE', 'CONSULTORIO DR. JULIAN MOLANO', 'constructor']) {
+  for (const c of ['SURA', 'CONSULTORIO DR. JULIAN MOLANO', 'constructor']) {
     assert.equal(TC.tiene(c), false);
     assert.throws(() => ONS.datos(db, null, c), /no tiene el tablero nuevo/);
   }
   const admin = await tokenFor('admin', MASTER_PASSWORD);
   const H = { Authorization: 'Bearer ' + admin };
   assert.equal((await request(app).get('/api/orlant/nuevo/datos').set(H)).status, 200);
-  assert.equal((await request(app).get('/api/mobilize/nuevo/datos').set(H)).status, 404);
+  assert.equal((await request(app).get('/api/sura/nuevo/datos').set(H)).status, 404);
 });

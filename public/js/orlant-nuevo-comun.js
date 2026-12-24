@@ -17,7 +17,11 @@ function _ocMesCorto(m) { return onMesTxt(m).split(' ')[0].toLowerCase(); }
 function ocVariacionHtml(v) {
   return !v || v.enCurso ? '' : '<span class="on-kpi-var on-kpi-var--' + (v.bueno === null ? 'igual' : v.bueno ? 'buena' : 'mala') + '"><span aria-hidden="true">' + v.flecha + '</span><span class="sr-only">' + (v.dir === 'igual' ? 'Igual' : v.dir === 'sube' ? 'Sube' : 'Baja') + '</span> ' + _onEsc(v.valor) + ' <small>' + _onEsc(v.contra) + '</small></span>';
 }
-function ocParcialHtml(texto) { return texto ? '<p class="on-parcial" role="note"><b>' + _onEsc(texto) + '</b> · ' + (/en curso/.test(texto) ? 'Sin comparación' : 'Mes en curso: sin comparación') + '</p>' : ''; }
+function ocParcialHtml(texto) {
+  if (!texto) return '';
+  var nota = onFicha().soloTitulos ? '' : ' · ' + (/en curso/.test(texto) ? 'Sin comparación' : 'Mes en curso: sin comparación'); // sin comparaciones en las tarjetas, no hay qué avisar
+  return '<p class="on-parcial" role="note"><b>' + _onEsc(texto) + '</b>' + nota + '</p>';
+}
 // Las tarjetas de Inbound que se comparan y cómo: [unidad, bajar es mejor]. El nivel de servicio de WhatsApp no se compara, como siempre.
 var OC_COMPARA = { i: ['num'], a: ['num'], b: ['num', true], pa: ['pct'], pb: ['pct', true], n20: ['pct'] };
 function _ocValor(A, k) { return A[k] == null ? null : k === 'pa' || k === 'pb' ? Math.round(A[k] * 10) / 10 : A[k]; } // los % se restan con un decimal, como se ven
@@ -47,7 +51,7 @@ function ocSinDatosHtml(que, meses, conDatos, cuando) {
 }
 function ocInboundVacioHtml() {
   var f = _on.f, con = {};
-  if (!f.lineas.length) return '<div class="on-card on-empty" role="status">Elige al menos una cola.</div>';
+  if (!f.lineas.length) return '<div class="on-card on-empty" role="status">Elige al menos una ' + (_onWa() ? 'cola' : 'línea') + '.</div>';
   _onFilas().forEach(function (r) { if (f.lineas.indexOf(r.s) !== -1) con[r.d.slice(0, 7)] = 1; });
   return '<div class="on-card">' + ocSinDatosHtml(_onWa() ? 'Tráfico de WhatsApp' : 'Tráfico de Llamadas', f.meses, Object.keys(con).sort(), _onPeriodoTxt()) + '</div>';
 }
@@ -138,10 +142,10 @@ function ocClic(b) {
 function _ocR2(v) { return v == null ? null : Math.round(v * 100) / 100; }
 function _ocPct1(n, total) { return total ? Math.round(n / total * 1000) / 10 : 0; }
 function _ocFilasTrafico(rows, linea) {
-  var wa = _onWa();
+  var wa = _onWa(), total = wa ? 'Total WhatsApp' : (onFicha().textos || {}).col || 'Total Llamadas';
   return onPorPeriodo(rows, _on.mes, _on.canal).map(function (A) {
     var o = { Periodo: A.k };
-    o[wa ? 'Cola' : 'Skill'] = linea; o[wa ? 'Total WhatsApp' : 'Total Llamadas'] = A.i; o[wa ? 'WhatsApp Contestados' : 'Llamadas Contestadas'] = A.a; o[wa ? 'WhatsApp Abandonados' : 'Llamadas Abandonadas'] = A.b;
+    o[wa ? 'Cola' : 'Skill'] = linea; o[total] = A.i; o[wa ? 'WhatsApp Contestados' : 'Llamadas Contestadas'] = A.a; o[wa ? 'WhatsApp Abandonados' : 'Llamadas Abandonadas'] = A.b;
     Object.assign(o, { '% Nivel de Atencion': _ocR2(A.pa), '% Tasa de Abandono': _ocR2(A.pb), '% Service Level 20s': _ocR2(A.n20), 'ASA (seg)': _ocR2(A.asa), 'ATA (seg)': _ocR2(A.ata) });
     if (!wa) o['AHT (seg)'] = _ocR2(A.aht);
     return o;
@@ -162,7 +166,7 @@ var OC_HOJAS = {
     var wa = _onWa(), rows = onFiltrarFlujo(_onFilas(), _on.f), l = _on.f.lineas.filter(function (s) { return rows.some(function (r) { return r.s === s; }); }), nombre = function (s) { return onNombreLinea(s, _on.canal); };
     var T = [{ titulo: wa ? 'Trafico de WhatsApp' : 'Trafico de Llamadas', filas: _ocFilasTrafico(rows, l.length === 1 ? nombre(l[0]) : 'Todas (combinado)'), mensaje: 'Sin datos para el periodo y los filtros elegidos.' }];
     if (l.length > 1) T.push({ titulo: wa ? 'WhatsApp por cola' : 'Llamadas por línea', filas: l.reduce(function (t, s) { return t.concat(_ocFilasTrafico(rows.filter(function (r) { return r.s === s; }), nombre(s))); }, []) });
-    return wa ? T.concat(_ocRangos()) : T;
+    return wa ? T.concat(_ocRangos()) : onFicha().eficacia ? T.concat(omHojas()) : T; // MOBILIZE: Eficacia y One & Done
   },
   outbound: function () {
     return [['Llamadas de salida', 1], ['WhatsApp de salida', 3]].map(function (x) {

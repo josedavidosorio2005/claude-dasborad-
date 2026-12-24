@@ -600,6 +600,29 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
   .on-kpis--siempre>*,.on-kpis--siempre>:nth-child(-n+3){grid-column:auto;}
   .on-kpis--siempre>:first-child{grid-column:1 / -1;}
 }
+/* MOBILIZE (24/12/2026): once tarjetas, las seis de su resumen de siempre arriba y las otras cinco debajo. Sus barras por mes: los meses elegidos,
+   llenos; los demás del año, solo con el borde. */
+.on-kpis.on-kpis--once{grid-template-columns:repeat(30,minmax(0,1fr));}
+.on-kpis--once>*{grid-column:span 6;}
+.on-kpis--once>:nth-child(-n+6){grid-column:span 5;}
+.on-kpis--once .on-kpi{justify-content:center;min-height:92px;}
+@media (max-width:1100px){
+  .on-kpis.on-kpis--once{grid-template-columns:repeat(12,minmax(0,1fr));}
+  .on-kpis--once>*,.on-kpis--once>:nth-child(-n+6){grid-column:span 3;}
+  .on-kpis--once>:nth-child(-n+3){grid-column:span 4;}
+}
+@media (max-width:700px){
+  .on-kpis.on-kpis--once{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .on-kpis--once>*,.on-kpis--once>:nth-child(-n+6),.on-kpis--once>:nth-child(-n+3){grid-column:auto;}
+  .on-kpis--once>:first-child{grid-column:1 / -1;}
+  .on-kpis--once .on-kpi{min-height:82px;}
+}
+.on-sv-mes{stroke-width:1.8;}
+.on-sv-mes--otro{fill-opacity:.14;}
+.on-sv-x--sel{font-weight:800;fill:var(--c-text);}
+.on-leyenda .on-ley-otros{border:1.8px solid var(--serie-texto-1);background:color-mix(in srgb,var(--serie-1) 14%,transparent);}
+.on-note--larga{overflow-wrap:anywhere;line-height:1.55;}
+.on-sub--q3{margin:-4px 0 10px;}
 .on-per-wrap{max-height:520px;overflow:auto;}
 /* Clínica Aurora, WhatsApp y salida (23/12/2026): ocho tarjetas en dos filas, las dos de la salida, los rangos y sus tablas. */
 .on-kpis.on-kpis--ocho{grid-template-columns:repeat(4,minmax(0,1fr));}

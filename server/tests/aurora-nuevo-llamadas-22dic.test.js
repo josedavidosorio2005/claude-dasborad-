@@ -180,7 +180,7 @@ test('solo el administrador: a los demás roles, 403 en sus rutas y sin botón, 
   // Desde la parte 2 (23/12/2026), también WhatsApp (wpp, wppSoloMes, wrg) y la salida por mes (salm).
   assert.deepEqual(Object.keys(r.body).sort(), ['call', 'campana', 'salm', 'wpp', 'wppSoloMes', 'wrg'], 'solo cantidades: nada de asesores ni pacientes');
   // La lista de tarjetas dice lo mismo que las rutas, y la tarjeta de Aurora sigue abriendo el de siempre también al administrador.
-  assert.deepEqual((await get('/dashboard/clientes', admin)).body.piloto, [AUR, 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']); // las dos sedes, desde el 23/12/2026
+  assert.deepEqual((await get('/dashboard/clientes', admin)).body.piloto, [AUR, 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'MOBILIZE']); // las dos sedes, desde el 23/12/2026; MOBILIZE, desde el 24
   for (const [quien, tk] of Object.entries(Q)) assert.deepEqual((await get('/dashboard/clientes', tk)).body.piloto, [], quien);
   for (const tk of [admin, ...Object.values(Q)]) assert.ok(!(await get('/dashboard/clientes', tk)).body.tableros.includes(AUR));
 });

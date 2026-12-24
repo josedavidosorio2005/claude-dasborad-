@@ -95,7 +95,7 @@ var ON_TXT = {
 // El tablero básico dice «Recibidas» y «Contestadas» también en la gráfica, como sus tarjetas (21/12/2026).
 var ON_TXT_BASICO = Object.assign({}, ON_TXT.call, { ent: 'Recibidas', ate: 'Contestadas' });
 var ON_TXT_BASICO_WA = Object.assign({}, ON_TXT.wpp, { ate: 'Contestados' }); // Clínica Aurora (23/12/2026)
-function _onT() { return onFicha().basico ? (_onWa() ? ON_TXT_BASICO_WA : ON_TXT_BASICO) : ON_TXT[_on.canal] || ON_TXT.call; }
+function _onT() { var F = onFicha(); return !F.basico ? ON_TXT[_on.canal] || ON_TXT.call : _onWa() ? ON_TXT_BASICO_WA : F.textos ? Object.assign({}, ON_TXT_BASICO, F.textos) : ON_TXT_BASICO; }
 function _onWa() { return _on.canal === 'wpp'; }
 function _onFilas(d) { d = d || _on.datos || {}; return _on.seccion === 'outbound' ? onSalDias(d) : (_onWa() ? d.wpp : d.call) || []; }
 // Las filas de las que salen los años, los meses y los días de los filtros. En Clínica Aurora (23/12/2026), también los días que solo tienen
@@ -570,7 +570,7 @@ function onFiltrosHtml() {
   var porMes = _on.seccion === 'outbound' && !!onFicha().salidaMensual; // por mes: sin Día, Desde ni Hasta
   var sinLinea = _on.seccion === 'outbound' || (onFicha().basico && _on.skills.length < 2);
   return '<div class="on-card on-filtros on-filtros--flujo' + (sinLinea ? ' on-filtros--sin-linea' : '') + (porMes ? ' on-filtros--mes' : '') + '" role="group" aria-label="Filtros">' +
-    (sinLinea ? '' : '<div class="on-campo"><span id="on-lbl-lineas">Línea / Canal</span>' + lineas + '</div>') +
+    (sinLinea ? '' : '<div class="on-campo"><span id="on-lbl-lineas">' + (T0.filtro || 'Línea / Canal') + '</span>' + lineas + '</div>') +
     '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label>' +
     '<div class="on-campo"><span>Mes</span>' + mesesDd + '</div>' +
     (porMes ? '' : '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + _onEsc(x[0]) + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
@@ -596,12 +596,15 @@ function onRapidosHtml(agendas) {
 function onKpis() {
   var basico = onFicha().basico, siempre = onFicha().comoSiempre, k = siempre ? (_onWa() ? _onKpisSiempreWa() : _onKpisSiempre()) : basico ? _onKpisBasico() : _onWa() ? _onKpisWa() : _onKpisLlamadas();
   var C = _onComun() ? ocInbound() : null; // la variación contra el mes anterior, como siempre
-  return (C ? ocParcialHtml(C.parcial) : '') + '<div class="on-kpis' + (siempre ? (k.length === 8 ? ' on-kpis--ocho' : ' on-kpis--siempre') : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
+  var solo = !!onFicha().soloTitulos; // MOBILIZE: solo la cifra y el título; la meta y la variación no se escriben (el lector de pantalla sí las dice)
+  return (C ? ocParcialHtml(C.parcial) : '') + '<div class="on-kpis' + (siempre ? (k.length === 8 ? ' on-kpis--ocho' : k.length === 11 ? ' on-kpis--once' : ' on-kpis--siempre') : basico ? ' on-kpis--basico' : k.length > 9 ? ' on-kpis--10' : '') + '">' + k.map(function (x) {
     var sel = x.k && _on.metrica === x.k;
     var cls = 'on-card on-kpi' + (x.e ? ' on-kpi--' + x.e : '') + (x.na ? ' on-kpi--na' : '') + (sel ? ' sel' : '');
     // «1 h 58 min» no cabe con la letra de las cifras cortas.
-    var dentro = '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span><span class="on-kpi-hint">' + _onEsc(x.s) + '</span>' + (C && C.de ? ocVariacionHtml(C.de(x.k)) : '');
+    var dentro = '<span class="on-kpi-val' + (String(x.v).length > 8 ? ' on-kpi-val--largo' : '') + '">' + x.v + '</span><span class="on-kpi-lbl">' + _onEsc(x.n) + '</span>' + (!solo ? '<span class="on-kpi-hint">' + _onEsc(x.s) + '</span>' + (C && C.de ? ocVariacionHtml(C.de(x.k)) : '') :
+      (x.aviso ? '<span class="on-kpi-hint">' + _onEsc(x.aviso) + '</span>' : '') + (x.e || x.v === '—' ? '<span class="sr-only"> · ' + _onEsc(x.s) + '</span>' : ''));
     var tit = x.t ? x.t + ' · clic para ver el detalle' : 'Ver ' + x.n + ' por día';
+    if (solo && x.e) tit = x.s + ' · ' + tit;
     return x.k ? '<button type="button" class="' + cls + '" data-on-metrica="' + x.k + '" aria-pressed="' + !!sel + '" title="' + _onEsc(tit) + '">' + dentro + '</button>'
       : '<div class="' + cls + '" title="' + _onEsc(x.t || 'Este dato no viene para el periodo elegido') + '">' + dentro + '</div>';
   }).join('') + (basico ? '' : '<button type="button" class="on-mas" data-on-accion="vermas" aria-haspopup="dialog" title="Más indicadores"><span aria-hidden="true">+</span>Ver más</button>') + '</div>';
@@ -635,18 +638,20 @@ function _onKpisBasico() {
 // Clínica Aurora (22/12/2026): los nueve indicadores de «Tráfico de Llamadas» de su tablero de siempre, con sus fórmulas y sus metas.
 function _onKpisSiempre() {
   // El color del abandono sale de la cifra con un decimal, la que se ve en la tarjeta (como en el tablero de siempre).
-  var A = onAgregar(onFiltrarFlujo(_on.datos.call, _on.f)), P = _onMetaPb(A.pb == null ? null : Math.round(A.pb * 10) / 10), N = _onMetaN20(A.n20);
-  return [
-    { k: 'i', v: onFmtN(A.i), n: 'Llamadas recibidas', s: 'Número de llamadas' },
+  var A = onAgregar(onFiltrarFlujo(_on.datos.call, _on.f)), P = _onMetaPb(A.pb == null ? null : Math.round(A.pb * 10) / 10), N = _onMetaN20(A.n20), T0 = _onT();
+  var l = [
+    { k: 'i', v: onFmtN(A.i), n: T0.rec, s: 'Número de llamadas' },
     { k: 'a', v: onFmtN(A.a), n: 'Llamadas contestadas', s: 'Número de llamadas' },
     { k: 'b', v: onFmtN(A.b), n: 'Llamadas abandonadas', s: 'Colgaron en la espera', d: A.b },
     { k: 'n20', v: _onPct2(A.n20), n: 'Nivel de servicio (20 s)', s: N.s, e: N.e, t: 'Promedio simple de los días, sin ponderar por llamadas: contestadas en los primeros 20 segundos', d: A.n20 },
-    { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: ON_TXT.call.atencion, d: A.pa },
-    { k: 'pb', v: onFmtP(A.pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ recibidas', d: A.pb },
+    { k: 'pa', v: onFmtP(A.pa), n: 'Nivel de atención', s: T0.atencion, d: A.pa },
+    { k: 'pb', v: onFmtP(A.pb), n: 'Tasa de abandono', s: P.s, e: P.e, t: 'Abandonadas ÷ ' + T0.ent.toLowerCase(), d: A.pb },
     { k: 'aht', v: onFmtM(A.aht), n: 'AHT (min)', s: 'Tiempo medio de operación', d: A.aht },
     { k: 'asa', v: onFmtS(A.asa), n: 'ASA', s: 'Velocidad media de respuesta', d: A.asa },
     { k: 'ata', v: onFmtS(A.ata), n: 'ATA', s: 'Espera de quien colgó', d: A.ata },
   ].map(function (x) { return x.d === null ? { v: '—', n: x.n, s: 'Sin dato para el periodo', na: true } : x; });
+  // MOBILIZE: Eficacia y Solución en primer contacto, después de la tasa de abandono, como en su fila de siempre.
+  return onFicha().eficacia ? l.slice(0, 6).concat(omTarjetas(), l.slice(6)) : l;
 }
 // Los ocho de su «Tráfico de WhatsApp» (23/12/2026). El nivel de servicio, ponderado por los recibidos y sin meta, como allá. Los otros dos
 // («% contestado en 0 a 3 minutos» y «Conversaciones contestadas») salen de otra base y van con sus rangos (orlant-nuevo-siempre.js).
@@ -669,7 +674,7 @@ function _onPct2(v) { return v == null ? '—' : v.toLocaleString('es-CO', { min
 function onTablaBasicaHtml() {
   var wa = _onWa(), rows = onFiltrarFlujo(_onFilas(), _on.f), filas = onPorPeriodo(rows, _on.mes, _on.canal), que = _on.mes ? 'mes' : 'día';
   if (!filas.length) return '';
-  var cols = [['Recibidas', 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
+  var cols = [[_onT().ent, 'i', onFmtN], ['Contestadas', 'a', onFmtN], ['Abandonadas', 'b', onFmtN], ['% de abandono', 'pb', onFmtP], ['Nivel de servicio (20 s)', 'n20', onFmtP], ['ASA', 'asa', onFmtS], ['TMO / AHT (min)', 'aht', onFmtM]];
   if (onFicha().comoSiempre) cols = cols.slice(0, 3).concat([['Nivel de servicio (20\u00a0s)', 'n20', onFmtP], ['Nivel de atención', 'pa', onFmtP], ['Tasa de abandono', 'pb', onFmtP], ['AHT (min)', 'aht', onFmtM], cols[5], ['ATA', 'ata', onFmtS]]); // el orden de sus tarjetas
   if (wa) cols = [['Recibidos', 'i', onFmtN], ['Contestados', 'a', onFmtN], ['Abandonados', 'b', onFmtN]].concat(cols.slice(3).filter(function (c) { return c[1] !== 'aht'; })); // su WhatsApp no trae AHT
   var fila = function (t, A) { return '<tr><th scope="row">' + _onEsc(t) + '</th>' + cols.map(function (c) { return '<td data-l="' + c[0] + '">' + c[2](A[c[1]]) + '</td>'; }).join('') + '</tr>'; };
@@ -753,7 +758,7 @@ function _onCifras(l) { return svCifras(l); }
 function onGraficaHtml() {
   var m = _on.metrica, T0 = _onT();
   var r = !m ? _onVistaFlujo() : m === 'ocu' && _onWa() ? _onVistaOcuWa() : m === 'ocu' ? _onVistaOcu() : m === 'acw' ? _onVistaAcw() : m === 'talk' ? _onVistaTalk()
-    : m === 'nc' ? onNcVista() : m === 'mot' ? _onVistaMot() : m === 'sim' ? onSimHtml() : m === 'ina' || m === 'asi' ? onInaHtml(m === 'asi') : _onVistaMetrica(m);
+    : m === 'nc' ? onNcVista() : m === 'ef' || m === 'fcr' ? omVista(m) : m === 'mot' ? _onVistaMot() : m === 'sim' ? onSimHtml() : m === 'ina' || m === 'asi' ? onInaHtml(m === 'asi') : _onVistaMetrica(m);
   var volver = m ? '<button type="button" class="on-back" data-on-accion="volver">' + T0.volver + '</button>' : '';
   return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + _onEsc(r.titulo) + '</h3> <small>' + (r.subHtml || _onEsc(r.sub || '')) + '</small>' + (r.controles || '') + volver + '</div>' +
     r.cuerpo + (r.leyenda || '') + '</div>';

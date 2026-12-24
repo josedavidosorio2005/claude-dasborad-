@@ -3,9 +3,9 @@
 // aquí y otra en ON_CAMPANAS (public/js/orlant-nuevo-logic.js: nombre, logo, secciones, metas, líneas). Lista CERRADA: una
 // campaña sin ficha no tiene ruta y pedir sus datos es un error, nunca se calcula con las reglas de otra.
 // Hoy: ORLANT (completo); desde el 21/12/2026, Infondo y Clínica Bivett (básico: solo llamadas de entrada); y en piloto, Clínica Aurora y las dos
-// sedes de Hospital La María (23/12/2026).
+// sedes de Hospital La María (23/12/2026) y MOBILIZE (24/12/2026, por partes).
 'use strict';
-const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33 } = require('./wolkvox-destinos');
+const { skillFlujoOrlant, CAMPANA_ORLANT, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_AURORA, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, CAMPANA_REAL: CAMPANA_MOBILIZE } = require('./wolkvox-destinos');
 
 const _norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
@@ -45,6 +45,9 @@ const CAMPANAS = Object.freeze({
   // padre y se separa por la plantilla (calidad-sedes.js).
   [CAMPANA_HLM_CASTILLA]: fichaPiloto('/hlm-castilla/nuevo', 'Hospital La María, Sede Castilla'),
   [CAMPANA_HLM_SEDE33]: fichaPiloto('/hlm-sede33/nuevo', 'Hospital La María, Sede 33'),
+  // MOBILIZE, piloto (OK del usuario, 24/12/2026, docs/plan-mobilize-nuevo.md), parte 1: llamadas de entrada, Eficacia, Solución en primer contacto y
+  // Calidad. No tiene WhatsApp y su salida va en otra parte. `eficacia` y `primerContacto`: sus conteos por día, con las reglas de sus pestañas.
+  [CAMPANA_MOBILIZE]: Object.freeze({ ruta: '/mobilize/nuevo', nombre: 'Mobilize', basico: true, soloAdmin: true, comoSiempre: true, eficacia: true, primerContacto: true, skillEntrada: () => true }),
 });
 
 const tiene = (campana) => Object.prototype.hasOwnProperty.call(CAMPANAS, campana);
