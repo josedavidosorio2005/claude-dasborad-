@@ -28740,8 +28740,8 @@ Pedido del usuario del mismo día (v1.419.0).
   anota los que ya se usaron, también los de actas eliminadas que quedaron en el historial, los respaldos y las cargas; ninguna acta cambió de número.
 - **Una página abierta desde antes de la actualización** no puede guardar un acta con un número ya usado: avisa que hay que recargar.
 - **Campañas «Flamingo» y «Practicantes»** para asignar equipos. La lista es propia del Inventario («Ajustes y datos», «Departamentos / operaciones»): no tiene que ver con los tableros, Calidad, la Malla ni los
-  permisos. De ella salen el formulario, los filtros, la plantilla y la importación. La migración agrega solo las que falten.
+  permisos. De ella salen el formulario, los filtros, la plantilla y la importación. La migración agrega solo las que falten; si no pudiera, la app arranca igual y Sistemas las escribe en ese cuadro.
 - **Al entregar un equipo la campaña no se escoge:** es la «Operación» que la persona tiene en Talento humano. Esa lista es de otro módulo y no se tocó.
 - **Fila 44b:** se corrigieron la tarjeta «Agentes», que contaba a los retirados, y la RAM sin «GB», que salía como no registrada. Los otros tres detalles siguen anotados, porque son decisiones de Edwin.
-- **Pruebas:** 10 nuevas, y cada arreglo falla sin su cambio. Con clics reales y datos inventados: las campañas de punta a punta (registrar, filtrar, entregar, exportar, importar, revertir) y las actas con dos
+- **Pruebas:** 11 nuevas, y cada arreglo falla sin su cambio. Con clics reales y datos inventados: las campañas de punta a punta (registrar, filtrar, entregar, exportar, importar, revertir) y las actas con dos
   personas a la vez, «Restaurar copia» y «Revertir carga». 53 pantallas a 375, 768 y 1440 px, sin desbordes ni errores.
