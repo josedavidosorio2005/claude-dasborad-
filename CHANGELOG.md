@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.421.0 — 24/12/2026
+
+- **STA de ORLANT, «Corregir números de autorización»** (pedido de Edwin). Hay casos que entraron sin los ceros de adelante. En «Cargar base», el administrador sube un Excel con el número guardado y el número real, lo
+  revisa y después lo aplica. Cambia solo el número: cada caso conserva sus gestiones, citas, asesora, fechas e historial.
+- **Nada se une ni se borra.** Si el número real ya es de otro caso, los dos quedan como están y salen en una lista aparte. Si una fila no es el mismo número sin los ceros, no se corrige nada.
+- **Queda el registro** de quién, cuándo y por qué, con un respaldo de la base antes, y se puede revertir.
+- **Todavía no se ha corregido ningún número:** falta el visto bueno a la lista.
+
 ## 1.420.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, primera parte de tres.** El administrador ve el botón «Nuevo» en el tablero de MOBILIZE y abre dos secciones: **Tráfico Inbound**, con las llamadas, la Eficacia y la Solución en primer

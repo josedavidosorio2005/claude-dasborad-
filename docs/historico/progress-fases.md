@@ -28766,3 +28766,19 @@ Pedido del usuario del mismo día, con el OK al plan (v1.420.0). Detalle en `doc
   el ASA y el ATA «promedio del periodo» del tablero de siempre suman también el mes de en medio. No se cambió ninguna fórmula; queda para Edwin (`docs/pendientes.md`, fila 26b).
 - **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. Las partes 2 y 3 no se empezaron.
 - **Se probó** con teclado, con «Ver datos», con Exportar y con los demás roles, y a 375, 768 y 1440 px en claro y oscuro.
+
+## Jueves 24/12/2026 (parte 5): STA de ORLANT, corregir números de autorización
+
+Pedido de Edwin, transmitido por el usuario el mismo día (v1.421.0). **La corrección no se ha aplicado en producción:** falta el OK a la vista previa.
+
+- **Qué pasó:** en el Excel de la base, el número de autorización de una entidad viene como número y no como texto, y Excel le quita los ceros de adelante.
+- **Qué hace la corrección** (`server/orlant-sta-corregir.js`, tarjeta «Corregir números de autorización» en «Cargar base», solo el administrador completo): lee la hoja «Corregir» (columna A, el número guardado; B, el
+  real) y cambia el número en el caso, en su dato de la base y en sus gestiones. Lo demás no se toca. Vale también para los retirados, que siguen retirados.
+- **Seguros:** cada pareja tiene que ser el mismo número sin los ceros; con una fila que no lo sea, no se corrige nada. Si el número real ya es de otro caso, salen los dos aparte. Se aplica solo lo que se revisó: si la
+  base cambió en el medio, pide revisar otra vez. Es todo o nada, con respaldo antes y las cuentas comparadas al final.
+- **Registro y vuelta atrás:** `sta_correcciones` guarda quién, cuándo, el motivo y el respaldo; `sta_correcciones_casos`, el antes y el después de cada caso. «Revertir» devuelve el número anterior y conserva las gestiones
+  hechas después.
+- **Lo que cuelga del número:** la ventana que una asesora tenía abierta sigue sirviendo, «Revertir carga» conserva el número real y el Excel que se descarga de una carga sale con él y con su historial.
+- **En producción, solo leyendo:** la base de cada día vuelve a traer esos mismos casos sin los ceros. Si se corrigen antes de que la carga los reconozca, entrarían otra vez como casos nuevos. La propuesta para evitarlo,
+  sin construir, está en `docs/plan-sta-numeros.md`.
+- **Pruebas:** `sta-corregir-numero-24dic.test.js` (12). Se quitó cada protección, una por una, y la prueba falló las 19 veces.

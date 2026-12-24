@@ -26,6 +26,8 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 13 | **Yepes, Sascha y Cartera:** sin empezar | Edwin y Jhojan | Esperar. Cartera no entra por ahora |
 | 14 | **Inasistencia, 3P y Gestión correo de ORLANT:** hechos, sin datos | Supervisor de ORLANT | Montar la primera base y habilitar a las asesoras. Revisarla antes de avisar al cliente: lo ve apenas tenga datos |
 | 14b | **ORLANT, «Ver gestiones» del cliente:** un nombre escrito a mano en la observación no se puede tapar | Supervisor de ORLANT | Pedir a las asesoras que no escriban nombres. Si aparece alguno, el administrador quita la casilla «El cliente puede abrir «Ver gestiones»» mientras se corrige |
+| 14c | **STA de ORLANT, números sin los ceros de adelante:** la corrección está lista y no se ha aplicado. La base de cada día los vuelve a traer sin los ceros, así que después entrarían como casos nuevos | Usuario | Primero, que la carga los reconozca (`plan-sta-numeros.md`, puntos 1 y 2). Después, revisar la lista y aplicarla |
+| 14d | **STA de ORLANT:** hay casos que están dos veces, uno con los ceros y otro sin ellos | Edwin | Que diga cuál queda. No se unen ni se borran solos |
 | 15 | **Malla del «Equipo Sistemas»:** empieza vacía | La persona encargada | Que arme el primer grupo |
 | 16 | **Mallas de las campañas:** hay campañas sin malla y semanas sin grupos (la del 28/12, en todas las campañas al 18/12) | Los líderes | Recordárselo esta semana |
 | 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Usuario | Hacerlo desde Empleados › Importar Excel, marcando «Ya existen» |
