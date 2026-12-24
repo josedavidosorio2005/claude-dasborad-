@@ -164,8 +164,8 @@ test('las tarjetas: once, en el orden de siempre, solo con la cifra y el título
   assert.deepEqual(con, ['Nivel de servicio (20 s)', 'Tasa de abandono']); assert.match(h, /sr-only[^>]*>[^<]*(umple|meta|Meta)/);
 });
 
-test('no se pierde ninguna pestaña: Llamadas, Calidad y las de la parte 2; las demás siguen en el tablero de siempre', () => {
-  X.N.w.onUsarCampana(C); assert.deepEqual(plano(X.N.w.onSeccionesVisibles(true, true, {}).map((x) => x.key)), ['inbound', 'unicas', 'salidas', 'horas', 'calidad']); // la parte 2: mobilize-nuevo-parte-b-24dic.test.js
+test('no se pierde ninguna pestaña: Llamadas, Calidad y las de las partes 2 y 3; las demás siguen en el tablero de siempre', () => {
+  X.N.w.onUsarCampana(C); assert.deepEqual(plano(X.N.w.onSeccionesVisibles(true, true, {}).map((x) => x.key)), ['inbound', 'unicas', 'salidas', 'horas', 'tipllam', 'encuesta', 'calidad']); // las partes 2 y 3: mobilize-nuevo-parte-b-24dic y -c-24dic.test.js
   const tipos = LAYOUT.tabs.flatMap((t) => t.panels.map((p) => p.tipo)); for (const t of ['trafico_combo', 'calidad_monitoreos_panel']) assert.ok(tipos.includes(t), t);
   assert.ok(tipos.length > 2, 'el de siempre conserva las suyas');
   // Las siete sub-pestañas de «Flujo de Llamadas» tienen su tarjeta en el nuevo.

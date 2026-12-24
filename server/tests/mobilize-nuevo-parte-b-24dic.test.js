@@ -120,7 +120,7 @@ test('Flujo por hora: las tres tablas, sus totales, sus colores y sus hojas son 
 });
 
 test('los filtros de cada sección, el orden del menú y los avisos', async () => {
-  X.N.w.onUsarCampana(C); assert.deepEqual(plano(X.N.w.onSeccionesVisibles(true, true, {}).map((x) => [x.key, x.label])), [['inbound', 'Tráfico Inbound'], ['unicas', 'Llamadas únicas'], ['salidas', 'Tráfico Outbound'], ['horas', 'Flujo por hora'], ['calidad', 'Calidad']]);
+  X.N.w.onUsarCampana(C); assert.deepEqual(plano(X.N.w.onSeccionesVisibles(true, true, {}).map((x) => [x.key, x.label])), [['inbound', 'Tráfico Inbound'], ['unicas', 'Llamadas únicas'], ['salidas', 'Tráfico Outbound'], ['horas', 'Flujo por hora'], ['tipllam', 'Tipificación'], ['encuesta', 'Encuesta'], ['calidad', 'Calidad']]);
   const cuales = (h) => [...h.matchAll(/<label class="on-campo"><span>([^<]*)<\/span><select[^>]*data-oa-f="(\w+)"/g)].map((m) => [m[1], m[2]]), op = (h, k) => [...new RegExp('data-oa-f="' + k + '">([\\s\\S]*?)</select>').exec(h)[1].matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
   const u = await X.nuevaUnicas({ meses: [] }), s = await X.nuevaSalidas({ meses: [] }), h = await X.nuevaHoras({ meses: [] });
   assert.deepEqual(cuales(u.filtros), [['Skill', 'skill'], ['Asesor', 'agente']]); assert.deepEqual(cuales(s.filtros), [['Tipo', 'tipo'], ['Asesor', 'agente']]); assert.deepEqual(cuales(h.filtros), []);

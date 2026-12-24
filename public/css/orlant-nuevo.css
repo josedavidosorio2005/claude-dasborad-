@@ -657,7 +657,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-om-coment thead th{position:sticky;top:0;z-index:1;letter-spacing:.6px;}
 .on-om-coment td:first-child{white-space:nowrap;}
 .on-om-coment .on-om-coment-t{min-width:240px;overflow-wrap:anywhere;line-height:1.5;}
-.on-om-coment .on-om-coment-id{min-width:130px;overflow-wrap:anywhere;color:var(--c-text-2);}
+.on-om-coment .on-om-coment-id{min-width:172px;overflow-wrap:anywhere;color:var(--c-text-2);}
 @media (max-width:1024px){.on-om-enc .on-btn,.on-om-pregunta .on-om-mon{min-height:44px;}}
 @media (max-width:600px){.on-om-enc .on-btn{width:100%;justify-content:center;}}
 .on-sub--q3{margin:-4px 0 10px;}

@@ -32,7 +32,7 @@ test('la ficha de ORLANT: las mismas secciones, metas, líneas, colas y rutas de
   assert.equal(F.ruta, TC.ficha('ORLANT').ruta);
   assert.deepEqual(F.metas, { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 });
   // Todas menos las de Clínica Aurora (23/12/2026) y las de MOBILIZE (24/12/2026) con sus propios datos.
-  const DE_AURORA = ['ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'errores', 'lineasint'], DE_MOBILIZE = ['unicas', 'salidas', 'horas'];
+  const DE_AURORA = ['ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'errores', 'lineasint'], DE_MOBILIZE = ['unicas', 'salidas', 'horas', 'tipllam', 'encuesta'];
   assert.deepEqual(F.secciones, ON.ON_SECCIONES.map((x) => x.key).filter((k) => !DE_AURORA.includes(k) && !DE_MOBILIZE.includes(k)));
   assert.equal(L.onMetrica('pb', 'call').sub, 'Abandonadas ÷ recibidas · meta máx. 5 %');
   assert.equal(L.onMetrica('pb', 'wpp').sub, 'Abandonados ÷ recibidos · meta máx. 5 %');
