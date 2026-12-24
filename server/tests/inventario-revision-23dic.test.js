@@ -439,6 +439,15 @@ test('Excel: volver a subir con «Combinar» lo que se acaba de exportar no crea
   }
 });
 
+test('Excel: un archivo grande no deja pegada la vista previa: cada fila no se compara con todo el inventario', async () => {
+  const N = 300, a = abrir({ torre: Array.from({ length: N }, (_, n) => ({ id: 't' + n, codigo: n % 2 ? String(20001 + n) : '', marcat: 'UNO', serialt: 'SER-' + n, estado: 'Libre', propiedad: 'InConexion' })) });
+  a.run('SINCO_INV.codigos').leer = async () => ({ rangos: [], cargas: [] }); a.run('SINCO_INV.codigos').revisar = async (p) => ({ piezas: p.map((x) => ({ codigo: '2' + (5000 + x.n), nuevo: true })) });
+  a.run("var veces=0;DB.torre.forEach((r)=>{const v=r.serialt;Object.defineProperty(r,'serialt',{enumerable:true,get(){veces++;return v}})})"); // cuántas veces se mira el serial de los que ya están
+  await a.run('INV_COD').cargar('grande.xlsx', { Torres: Array.from({ length: N }, (_, n) => ({ 'Código torre': '', Marca: 'NUEVA', Serial: n ? 'OTRO-' + n : 'SER-9' })) }, 'merge');
+  assert.match(texto(a.el('#mbody').innerHTML), /Una fila trae un serial que ya está en el sistema: Torre SER-9 \(20010\)/);
+  assert.ok(a.run('veces') < 20 * N, `${a.run('veces')} veces para ${N} equipos`);
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {

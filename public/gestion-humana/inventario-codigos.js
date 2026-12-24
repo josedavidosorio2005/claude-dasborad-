@@ -93,7 +93,7 @@
     async numeradas(actas) {
       if (!await INV_COD.guardado()) return false;
       if (!actas.some((a) => R.esMarca(a.numero))) return true;
-      closeModal(); render(); toast('No hay conexión con SinCo. El movimiento se guarda cuando vuelva; el acta la descargas después en «Actas».', true);
+      closeModal(); render(); toast('No hay conexión con SinCo. El movimiento se guarda cuando vuelva; el acta la descargas, o la subes firmada, después en «Actas».', true);
       return false;
     },
     // El botón «PDF» de un acta que todavía no se ha guardado: se explica, en vez de sacarla con «Por asignar (…)» impreso.
@@ -361,19 +361,20 @@
   };
   // «Combinar» lo que se acaba de exportar: una fila sin código, igual a la que da el Excel para uno que no tiene (los de antes), es ese mismo.
   function reconocer(planas, X) {
-    const ya = new Set();
+    const sin = {}; // por tipo, los que no tienen código y la fila que da el Excel para cada uno (se arma una sola vez)
+    const de = (sk) => (sin[sk] = sin[sk] || DB[sk].filter((y) => !y[R.llave(sk)]).map((y) => [y.id, Object.entries((sk === 'admin' ? admData([y]) : rowsFor(sk, [y]))[0]).map(([h, v]) => [h, String(v)])]));
     for (const { n: i, p } of planas) {
-      const k = R.llave(p.sk), raw = X.filas[i].raw;
-      if (p.r[k]) continue;
-      const x = DB[p.sk].find((y) => !y[k] && !ya.has(y.id) && Object.entries((p.sk === 'admin' ? admData([y]) : rowsFor(p.sk, [y]))[0]).every(([h, v]) => h in raw && String(raw[h]) === String(v)));
-      if (x) { ya.add(x.id); p.id = x.id; }
+      if (p.r[R.llave(p.sk)]) continue;
+      const raw = X.filas[i].raw, L = de(p.sk), j = L.findIndex(([, e]) => e.every(([h, v]) => h in raw && String(raw[h]) === v));
+      if (j >= 0) p.id = L.splice(j, 1)[0][0];
     }
   }
   // El serial que ya tiene otro del mismo tipo: si es el mismo elemento, quedaría dos veces. Avisa y la persona decide.
   const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], serialDe = (r) => SERIAL.map((k) => r[k]).find(realV) || '';
   function conSerial(filas) {
+    const por = {}, de = (sk) => (por[sk] = por[sk] || new Map(DB[sk].filter((y) => serialDe(y)).map((y) => [norm(serialDe(y)), y]).reverse())); // si se repite, el primero
     return filas.flatMap((f) => f.piezas).filter((p) => !p.id && serialDe(p.r)).flatMap((p) => {
-      const x = DB[p.sk].find((y) => norm(serialDe(y)) === norm(serialDe(p.r)));
+      const x = de(p.sk).get(norm(serialDe(p.r)));
       return x ? [`${tipoDe(p)} ${serialDe(p.r)} (${x[R.llave(p.sk)] || 'sin código'})`] : [];
     });
   }
