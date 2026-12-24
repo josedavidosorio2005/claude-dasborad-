@@ -199,9 +199,11 @@ También hay que saber:
 ### Parte 3: qué salió al comparar (24/12/2026)
 
 La misma prueba, ahora con Tipificación y Encuesta: cada mes, «Todos», meses juntos y salteados, y cada filtro. También se compararon los dos tableros con lo que responde producción, solo leyendo: 40 combinaciones
-de filtros en Tipificación y 33 en la Encuesta. **Todas las cifras dan igual.** No se cambió ninguna fórmula. Se ve distinta una sola cosa:
+de filtros en Tipificación y 33 en la Encuesta. **Todas las cifras dan igual.** No se cambió ninguna fórmula ni el tablero de siempre. Se ven distintas dos cosas, las dos en la Encuesta:
 
 - **Un filtro sin ninguna encuesta.** El de siempre dibuja las cuatro preguntas en cero; el nuevo dice «No hay encuestas con estos filtros.».
+- **Meses salteados con «Aplicar filtros».** El de siempre, al abrir, suma solo los elegidos; pero al pulsar ese botón suma también el mes de en medio, porque pierde la lista de meses. El nuevo suma siempre solo los
+  elegidos. Es parecido al caso de la parte 1 y se decide con él (`docs/pendientes.md`, fila 26b).
 
 También hay que saber:
 
@@ -209,12 +211,10 @@ También hay que saber:
   tarjetas lo dice. Cuando se defina cuál va, se quita.
 - **Las tres tarjetas de la salida no cambian con «Entrada o salida»,** como hoy. Sí cambian con el agente, el skill y los meses.
 - **«Entrada o salida» manda el filtro «Tipo» de hoy** (Entrante, Saliente u Otro), no el que usa Aurora: en MOBILIZE las llamadas de tipo «Otro» no son de entrada.
-- **Los meses salteados en la Encuesta de siempre:** al abrir suma solo los elegidos, pero al pulsar «Aplicar filtros» suma también el mes de en medio, porque pierde la lista de meses. El nuevo suma siempre solo los
-  elegidos. Es parecido al caso de la parte 1 (`docs/pendientes.md`, fila 26b). El de siempre no se tocó.
 
 ## 7. Antes de abrirlo a otros roles
 
 - **Nombres de los asesores:** el cliente de MOBILIZE ya los ve en su tablero de siempre. No hay que ocultar nada.
-- **«Monitoreo» de la Encuesta:** el cliente no lo ve, tampoco en el nuevo. Esa ventana muestra el teléfono de quien llamó solo a Calidad, Supervisor,
-  Reportes y el administrador, como hoy.
+- **«Monitoreo» de la Encuesta:** el cliente no lo ve, tampoco en el nuevo. Es la misma ventana de hoy y no muestra el teléfono de quien llamó; el servidor
+  se lo manda solo a Calidad, Supervisor, Reportes y el administrador.
 - **Rol Calidad:** en el tablero de siempre ve todos los monitoreos; en el motor, solo los suyos (la misma tarea de Aurora y Hospital La María).

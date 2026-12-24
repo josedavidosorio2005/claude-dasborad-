@@ -124,6 +124,8 @@ test('«Cantidad / NPS», «Preguntas de la encuesta» y «Monitoreo»: las vent
   assert.deepEqual(resto, { campana: C, desde: '2026-08-01', hasta: '2026-11-30', meses: '2026-08,2026-11', skill: SK[0], agente: AS[1] });
   // Desde el panel de siempre, los suyos: igual que antes.
   await X.viejaEncuesta({ meses: ['2026-09'], skill: SK[1] }); const pv = params('?' + X.V.w._encMonQuery(C, 'q1')); assert.deepEqual(pv, { campana: C, pregunta: 'q1', estado: 'todas', desde: '2026-09-01', hasta: '2026-09-30', skill: SK[1] });
+  // En el PDF, lo que escribió una persona va como texto, nunca como código de la página.
+  const pdf = w.ocPrintHtml([{ titulo: 'Encuesta — Comentarios', filas: (await X.nuevaEncuesta({ meses: ['2026-08'] })).hojas['Encuesta — Comentarios'] }]); assert.match(pdf, /Comentario inventado &lt;b&gt;2026-08&lt;\/b&gt;/); assert.doesNotMatch(pdf, /<b>2026-08/);
   // Reintentar tras una falla sigue siendo el de las demás secciones.
   assert.equal(T.clic(s, { omOtra: '' }, EL), '.on-tot-cuerpo'); assert.ok(!T.clic(s, {}, EL));
 });

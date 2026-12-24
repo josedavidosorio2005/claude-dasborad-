@@ -28842,8 +28842,8 @@ Pedido del usuario del mismo día (v1.429.0). Detalle en `docs/plan-mobilize-nue
 - **Cómo está hecho:** dos secciones más de `OA_TIPOS`, en `public/js/orlant-nuevo-mobilize-encuesta.js`. La torta y la «Distribución» son las de Clínica Aurora. Las preguntas y el «Monitoreo» abren las ventanas de
   siempre, con los meses y los filtros que se ven. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM.
 - **Lo que se partió para no copiar cuentas:** `tipificacionTarjetasSalida`, `encuestaBloquesExport` y los filtros opcionales de `encMonAbrir`. El tablero de siempre los usa y enseña lo mismo.
-- **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Lo único distinto: con un filtro sin
-  ninguna encuesta, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero.
+- **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Se ven distintas dos cosas en la
+  Encuesta: con un filtro sin ninguna, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero; y con meses salteados el de siempre suma también el de en medio al pulsar «Aplicar filtros», y el nuevo no.
 - **La prueba protege de verdad:** se hicieron 39 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las ventanas, Exportar y los permisos), y falló siempre.
 - **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», las dos ventanas, la pantalla completa, una falla de red con su reintento y los demás roles. A 375, 768 y
   1440 px, en claro y oscuro.

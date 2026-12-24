@@ -14,7 +14,7 @@ sepan que hay nuevo, que se corrigio y que falta.
   - **Encuesta:** las cuatro preguntas con todas las respuestas posibles, cuántos respondieron y cuántos no, y los botones «Cantidad / NPS» en la primera. Debajo, los comentarios. Se filtra por skill y asesor.
   - **«Preguntas de la encuesta» y «Monitoreo»** abren las mismas ventanas de hoy.
 - **Una nota en Tipificación:** ahí las llamadas de salida «conectadas» se cuentan con una regla distinta a la de Tráfico Outbound, y por eso las cifras pueden ser distintas. Falta definir cuál va.
-- **Una diferencia con el tablero de siempre:** si no hay ninguna encuesta con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero.
+- **Dos diferencias con el tablero de siempre, en la Encuesta:** si no hay ninguna con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero. Y al juntar meses salteados suma siempre solo los elegidos (allá, al pulsar «Aplicar filtros», entra también el mes de en medio).
 - **El tablero de siempre no cambia.**
 
 ## 1.428.0 — 24/12/2026
