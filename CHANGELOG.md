@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.425.0 — 24/12/2026
+
+- **Las cuentas de Sistemas ya no reciben las observaciones.** Son textos que escribe el equipo y pueden traer datos de un paciente. Al consultar los tableros de los clientes no les llegan:
+  - de Calidad: la observación de cada monitoreo, el motivo y la causa escritos a mano, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Son los mismos campos que ya no recibe la cuenta del cliente;
+  - de «Errores» de Clínica Aurora: la observación de cada error y el plan de acción del mes.
+- **Sigue viendo lo demás:** notas, clasificación, ítems, asesor, evaluador y cantidad de errores. En «Errores», en el lugar del plan de acción, la pantalla dice por qué no salen.
+- **Los demás usuarios siguen igual.** Ningún permiso ni dato cambió.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de

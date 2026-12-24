@@ -79,7 +79,7 @@ function encMonContenidoHtml(d, pregunta) {
   var html = '<p class="cen-ayuda">' + esc(reglaTxt) + (reglaTxt ? ' · ' : '') + 'mismo periodo y filtros del panel. ' +
     filas.length + (filas.length === 1 ? ' llamada' : ' llamadas') + ': ' + resueltas + ' resuelta' + (resueltas === 1 ? '' : 's') + ', ' + (filas.length - resueltas) + ' pendiente' + (filas.length - resueltas === 1 ? '' : 's') + '.</p>';
   if (!filas.length) return html + '<p class="cen-vacio">Ninguna llamada calificó mal esta pregunta en el periodo.</p>' + _encMonAvisoSinId(d);
-  html += '<div class="cen-tabla-wrap"><table class="aurora-rank-table cen-tabla"><thead><tr><th>Fecha y hora</th><th>ID de la llamada</th><th>Agente</th><th>Calificó mal</th><th>Estado</th><th>Nota</th><th>Observación</th></tr></thead><tbody>' +
+  html += '<div class="cen-tabla-wrap"><table class="aurora-rank-table cen-tabla"><thead><tr><th>Fecha y hora</th><th>ID de la llamada</th><th>Agente</th><th>Calificó mal</th><th>Estado</th><th>Nota</th>' + (d.sinTextos ? '' : '<th>Observación</th>') + '</tr></thead><tbody>' + // 24/12: a Sistemas no le llega
     filas.map(function (f) {
       var m = f.monitoreo || {};
       return '<tr><td class="enc-mon-fh">' + esc(cenFecha(f.fecha)) + (f.hora ? '<br><span class="cen-nota">' + esc(f.hora) + '</span>' : '') + '</td>' +
@@ -88,7 +88,7 @@ function encMonContenidoHtml(d, pregunta) {
         '<td>' + _encMonEstadoHtml(f) + '</td>' +
         '<td class="peak">' + (f.monitoreo ? esc(m.puntaje != null ? m.puntaje : '—') + (m.clasificacion ? ' ' + calEstadoHtml(m.clasificacion) : '') : '—') + '</td>' +
         // Fase 352 (B): la observacion en una ventana, no completa en la fila.
-        '<td class="cen-obs">' + (f.monitoreo ? verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) : '—') + '</td></tr>';
+        (d.sinTextos ? '' : '<td class="cen-obs">' + (f.monitoreo ? verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) : '—') + '</td>') + '</tr>';
     }).join('') + '</tbody></table></div>';
   return html + _encMonAvisoSinId(d);
 }

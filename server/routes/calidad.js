@@ -156,10 +156,11 @@ function puedeVerPlantillasDe(actor, campana) {
 // CLIENTES_DASH, GERENCIA, el ASESOR (tambien en /monitoreos/mios, Fase 343) y el
 // resto reciben la fila SIN ese campo.
 // (la regla vive en auth.js: puedeVerTelefono, Fase 344)
+// 24/12/2026 (pedido del usuario): SISTEMAS, además, sin las observaciones ni los demás textos libres (privacidad-cliente.js).
 function monitoreoPara(actor, row) {
   const m = toMonitoreo(row);
   if (!puedeVerTelefono(actor)) delete m.telefono;
-  return m;
+  return privacidad.sinTextosLibres(actor) ? privacidad.monitoreoSinTextos(m) : m;
 }
 
 // Fase 346: agrega fechaLlamada (AAAA-MM-DD) a los monitoreos de origen encuesta, con UNA consulta
@@ -618,7 +619,7 @@ router.get(
     // cambia ningún dato.
     const desde = alertaAsesorDesdeId();
     // 16/12/2026 (ticket #8): lista cerrada de campos; con el motivo de afectación y la causa.
-    res.json(rows.map((r) => Object.assign(monitoreoParaAsesor(toMonitoreo(r)), { sinVer: !r.vistoPorAsesorAt && r.id > desde })));
+    res.json(rows.map((r) => Object.assign(monitoreoParaAsesor(monitoreoPara(req.actor, r)), { sinVer: !r.vistoPorAsesorAt && r.id > desde })));
   })
 );
 
@@ -715,7 +716,7 @@ router.put(
       logCalEvent('MONITOREO_VISTO', row.asesor, row.campana, req.actor, '');
     }
     const updated = db.prepare('SELECT * FROM monitoreos WHERE id = ?').get(row.id);
-    res.json(monitoreoParaAsesor(toMonitoreo(updated))); // Fase 343: sin telefono; 16/12/2026: lista cerrada
+    res.json(monitoreoParaAsesor(monitoreoPara(req.actor, updated))); // Fase 343: sin telefono; 16/12/2026: lista cerrada
   })
 );
 
