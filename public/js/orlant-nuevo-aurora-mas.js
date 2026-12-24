@@ -92,7 +92,7 @@ function oaTipificacionHtml(s) {
   return OA_TIP.map(function (t) {
     var c = s.c[t.canal], op = s.filas.op[t.canal], lista = function (l, nombre) { return [['', 'Todos']].concat((l || []).map(function (v) { return [v, nombre(v)]; })); };
     return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>Tipificación de ' + t.nombre + '</h3> <small>' + _onEsc(_oaMesesTxt(s.f.meses)) + '</small></div>' +
-      '<div class="on-filtros on-oa-tip" role="group" aria-label="Filtros de ' + t.nombre + '">' + _oaTipFiltro(t, c, 'agente', 'Agente', lista(op.agentes, textoFormatoNombre)) +
+      '<div class="on-filtros on-oa-tip" role="group" aria-label="Filtros de ' + t.nombre + '">' + ((op.agentes || []).length ? _oaTipFiltro(t, c, 'agente', 'Agente', lista(op.agentes, textoFormatoNombre)) : '') + // al cliente el servidor no le manda los agentes
         _oaTipFiltro(t, c, 'skill', t.skill, lista(op.skills, function (v) { return tipificacionEtiquetaSkill(v, onCampanaActual()); })) + _oaTipFiltro(t, c, 'sentido', 'Entrada o salida', OA_SENTIDOS) + '</div>' +
       '<div class="on-oa-canal" data-oa-canal="' + t.canal + '"></div></div>';
   }).join('');

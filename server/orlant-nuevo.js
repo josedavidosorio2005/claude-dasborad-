@@ -46,6 +46,8 @@
 // del usuario, 10/12/2026; antes «Asesor N»). El ORLANT de siempre no cambia. En Calidad, el cliente sigue sin
 // evaluador, observaciones, motivo escrito por el equipo ni nada de `extras` que no sea el tipo de llamada (ni el ID de
 // agente ni la cédula), y nadie recibe el teléfono.
+// Desde el 24/12/2026, las campañas que copian su tablero de siempre (`comoSiempre`, hoy en piloto) siguen en Calidad las reglas de ese
+// tablero: Clínica Aurora y Hospital La María le ocultan al cliente los nombres («Asesor 1, 2…»), y el rol CALIDAD ve toda su campaña.
 'use strict';
 
 const { CAMPANA_ORLANT } = require('./wolkvox-destinos');
@@ -53,6 +55,7 @@ const { ficha } = require('./tablero-campanas'); // qué skills y colas cuentan 
 const { traficoAbandonadasDe } = require('../public/js/trafico-logic.js');
 const OC = require('./ocupacion');
 const priv = require('./privacidad-cliente');
+const clientesRegistro = require('./clientes-registro');
 const { claveNombre } = require('./enlace-asesor');
 const calidadSedes = require('./calidad-sedes'); // 23/12/2026: los monitoreos de una sede de Hospital La María están en el padre
 const { aplicarAliasAFilas } = require('./alias-asesores');
@@ -385,13 +388,23 @@ function colasConChats(db, campana) {
 
 // ── Calidad (fase 4) ──
 const _json = (s, def) => { if (s == null || s === '') return def; try { return JSON.parse(s); } catch (e) { return def; } };
-// Como GET /monitoreos (soloPropios, Fase 334): el rol CALIDAD ve solo lo que calificó; el supervisor y los demás, el
-// consolidado de la pestaña Calidad del tablero; el administrador, todo.
-function _calSoloPropios(actor) {
+// En ORLANT, como en la Fase 334: el rol CALIDAD ve solo lo que calificó; el supervisor y los demás, el consolidado de la pestaña
+// Calidad del tablero; el administrador, todo. En las `comoSiempre` (24/12/2026), como GET /monitoreos hoy (veTodaLaCampana,
+// routes/calidad.js, decisión del 18/12/2026): el rol CALIDAD ve todos los de su campaña.
+function _calSoloPropios(actor, campana) {
   // auth.js abre la base (db.js): se carga aquí, al usarlo, para que el hilo del precalentado (solo lectura, sin db.js)
   // pueda cargar este archivo (15/12/2026).
-  const { isFullAdmin } = require('./auth');
-  return !!actor && !actor.isMasterAdmin && !isFullAdmin(actor) && actor.rol === 'CALIDAD';
+  const { isFullAdmin, canEvaluateCampaign } = require('./auth');
+  if (!actor || actor.isMasterAdmin || isFullAdmin(actor) || actor.rol !== 'CALIDAD') return false;
+  return !(ficha(campana).comoSiempre && canEvaluateCampaign(actor, campana));
+}
+// ¿Esta persona ve los nombres de los asesores en Calidad? El equipo, siempre. La cuenta del cliente: en ORLANT sí (10/12/2026); en las
+// `comoSiempre`, la regla de su pestaña de siempre (_cmpVeAsesores, calidad-panel.js): solo si el registro lo permite, y nunca si la campaña
+// los oculta. En una sede también manda el padre, como en GET /monitoreos.
+function _calVeAsesores(db, actor, campana) {
+  if (!priv.esCuentaCliente(actor)) return true;
+  if ([campana, calidadSedes.padreDe(db, campana)].some((c) => !!c && priv.ocultaAsesores(db, actor, c))) return false;
+  return !ficha(campana).comoSiempre || clientesRegistro.asesorVisibleCliente(db, campana);
 }
 const _CAL_COLS = 'id, campana, asesor, fecha, mes, idLlamada, codificacion, canalAuditado, answers, puntaje, fallos, plantillaId, extras, evaluador, observaciones';
 const _CAL_PROPIOS = ' AND (evaluadorUserId = @uid OR (evaluadorUserId IS NULL AND nombre_clave(evaluador) = @nombre))';
@@ -408,11 +421,14 @@ function _monitoreoNuevo(r, interno) {
   return m;
 }
 function monitoreosCalidad(db, actor, campana) {
-  const propios = _calSoloPropios(actor);
+  const propios = _calSoloPropios(actor, campana);
   const cond = calidadSedes.condicionMonitoreos(db, campana); // la misma regla de GET /monitoreos; sin sedes, `campana = @campana`
-  return db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE ' + cond.sql + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
+  const lista = db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE ' + cond.sql + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
     .all({ ...cond.params, campana, uid: (actor && actor.id) || 0, nombre: claveNombre((actor && actor.nombre) || '') })
     .map((r) => _monitoreoNuevo(r, !priv.esCuentaCliente(actor)));
+  if (_calVeAsesores(db, actor, campana)) return lista;
+  const alias = priv.seudonimos(lista.map((m) => m.asesor)); // los mismos «Asesor N» de GET /monitoreos: son las mismas filas
+  return lista.map((m) => Object.assign(m, { asesor: alias(m.asesor) }));
 }
 // Plantillas de la campaña (también las versiones viejas, con las que se calificaron monitoreos de antes).
 // En una sede, también las del padre que son de esa sede (nunca las de la otra).
@@ -507,12 +523,12 @@ function datosSimultaneos(db, actor, campana, colas) {
   return simultaneos(db, campana || CAMPANA_ORLANT, colas);
 }
 
-// Calidad (fase 4): los monitoreos y las plantillas de la campaña, con el nombre real del asesor.
-// propios = el rol CALIDAD (solo lo que calificó); evaluador = si la respuesta trae evaluador y observaciones.
+// Calidad (fase 4): los monitoreos y las plantillas de la campaña. propios = solo lo que calificó (rol CALIDAD en ORLANT); evaluador = si
+// la respuesta trae evaluador y observaciones; asesores = si trae los nombres (si no, «Asesor N», y la pantalla no dibuja nada por asesor).
 function datosCalidad(db, actor, campana) {
   campana = campana || CAMPANA_ORLANT;
   const cliente = priv.esCuentaCliente(actor);
-  return { campana, monitoreos: monitoreosCalidad(db, actor, campana), plantillas: plantillasCalidad(db, campana), propios: _calSoloPropios(actor), evaluador: !cliente };
+  return { campana, monitoreos: monitoreosCalidad(db, actor, campana), plantillas: plantillasCalidad(db, campana), propios: _calSoloPropios(actor, campana), evaluador: !cliente, asesores: _calVeAsesores(db, actor, campana) };
 }
 
 module.exports = { BANDERAS,

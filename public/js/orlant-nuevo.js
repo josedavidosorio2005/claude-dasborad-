@@ -192,11 +192,12 @@ function onPantallaCompleta() {
   if (el && el.requestFullscreen) el.requestFullscreen().catch(function () {});
 }
 // Botón «Nuevo» en la cabecera del tablero: solo en las campañas con ficha. En ORLANT, quien abre el tablero de la campaña ya
-// tiene permiso; en los básicos, solo a quien el servidor le dijo que puede (TABLEROS_DIRECTOS). El servidor lo vuelve a exigir.
+// tiene permiso; en los demás, solo a quien el servidor le dijo que puede (TABLEROS_PILOTO en los que copian su tablero de siempre;
+// TABLEROS_DIRECTOS en Infondo y Bivett). El servidor lo vuelve a exigir.
 var _onBotonCampana = 'ORLANT';
 function onPintarBotonNuevo(cliente) {
   var F = onTieneTablero(cliente) ? ON_CAMPANAS[cliente] : null, en = function (l) { return l.indexOf(cliente) !== -1; };
-  var hay = !!F && (F.soloAdmin ? typeof TABLEROS_PILOTO !== 'undefined' && en(TABLEROS_PILOTO) : !F.basico || (typeof TABLEROS_DIRECTOS !== 'undefined' && en(TABLEROS_DIRECTOS)));
+  var hay = !!F && (F.comoSiempre ? typeof TABLEROS_PILOTO !== 'undefined' && en(TABLEROS_PILOTO) : !F.basico || (typeof TABLEROS_DIRECTOS !== 'undefined' && en(TABLEROS_DIRECTOS)));
   if (hay) _onBotonCampana = cliente;
   var b = document.getElementById('gd-nuevo-btn');
   if (b) b.classList.toggle('hidden', !hay);
@@ -1144,6 +1145,9 @@ function _onCalNota(p) {
 function _onCalColorClase(k) { return k === 'ok' ? CG : k === 'warn' ? CO : CR; }
 // El punto de cada asesor en la gráfica, con el mismo semáforo (verde, naranja, rojo).
 function _onCalPunto(p) { return { ok: 'on-sv-ok', warn: 'on-sv-alerta', bad: 'on-sv-mal' }[ON_CE.ceClase(p).k] || ''; }
+// ¿El servidor mandó los nombres de los asesores? (24/12/2026, `asesores` de datosCalidad). Al cliente de Clínica Aurora le llegan «Asesor 1,
+// 2…»: como en su tablero de siempre, no se dibuja nada por asesor (ni filtro, ni columnas, ni hojas de Exportar).
+function _onCalVe() { return !_on.cal.datos || _on.cal.datos.asesores !== false; }
 var _onCalPedido = 0;
 function _onPedirCal() {
   var c = _on.cal, mio = ++_onCalPedido;
@@ -1196,9 +1200,9 @@ function _onCalFiltrosHtml(V) {
     }).join('') + (V.asesores.length ? '' : '<p class="on-sub">Sin asesores para los meses elegidos.</p>') + '</div></details>';
   var dicc = onCalPlantillaDicc(c.datos, V.pl);
   return '<div class="on-filtros" role="group" aria-label="Filtros de Calidad">' + pl +
-    '<div class="on-campo"><span>Mes</span>' + meses + '</div><div class="on-campo"><span>Asesor</span>' + asesores + '</div>' +
+    '<div class="on-campo"><span>Mes</span>' + meses + '</div>' + (_onCalVe() ? '<div class="on-campo"><span>Asesor</span>' + asesores + '</div>' : '') +
     '<button type="button" class="on-btn on-btn-sec" data-on-accion="cal-detalle" aria-haspopup="dialog">Detalle por mes</button>' +
-    '<button type="button" class="on-btn on-btn-sec" data-on-accion="cal-resumen" aria-haspopup="dialog">Resumen por asesor</button>' +
+    (_onCalVe() ? '<button type="button" class="on-btn on-btn-sec" data-on-accion="cal-resumen" aria-haspopup="dialog">Resumen por asesor</button>' : '') +
     (dicc ? '<button type="button" class="on-btn on-btn-sec" data-on-accion="cal-dicc" aria-haspopup="dialog">Diccionario</button>' : '') + '</div>';
 }
 function _onCalKpisHtml(V) {
@@ -1229,7 +1233,7 @@ function _onCalGraficasHtml(V) {
       lbl: _onEtqMes, tip: function (x) { return tip(onMesTxt(x.k), x.v, x.n); }, titulo: 'Calificación definitiva por mes' }) +
       svLeyenda([{ t: 'Calificación definitiva', c: onSerie(0), forma: 'punto' }, { t: 'Promedio del periodo', forma: 'raya', cls: 'on-ley-prom' }])
     : _onVacio('Sin monitoreos calificados.'));
-  var g2 = card('Calificación definitiva por asesor', periodo + ' · promedio de sus monitoreos', v.porAsesor.length
+  var g2 = !_onCalVe() ? '' : card('Calificación definitiva por asesor', periodo + ' · promedio de sus monitoreos', v.porAsesor.length
     ? svPorAsesor({ items: v.porAsesor.map(function (a) { return { n: _onCalNombre(a.name), v: a.avg, cls: _onCalPunto(a.avg), tip: tip(_onCalNombre(a.name), a.avg, a.cnt) }; }), c: onSerie(0), max: 100,
       ejeTxt: function (x) { return Math.round(x) + '%'; }, valTxt: svPct, banda: [90, 100, 'Sobresaliente 90–100 %'], ref: { v: 70, txt: 'Crítico: menos de 70 %', izq: true }, titulo: 'Calificación definitiva por asesor' }) +
       svLeyenda([{ t: 'Sobresaliente (90–100 %)', cls: 'on-ley-ok', forma: 'punto' }, { t: 'No crítico (70–89 %)', cls: 'on-ley-alerta', forma: 'punto' }, { t: 'Crítico (0–69 %)', cls: 'on-ley-mal', forma: 'punto' }])
@@ -1244,7 +1248,7 @@ function _onCalGraficasHtml(V) {
   return g1 + g2 + g3;
 }
 function _onCalTablasHtml(V) {
-  var v = V.v, eq = V.vsEq, pl = V.pl, periodo = V.mesDesc === 'Todos' ? 'Todos los meses' : V.mesDesc;
+  var v = V.v, eq = V.vsEq, pl = V.pl, periodo = V.mesDesc === 'Todos' ? 'Todos los meses' : V.mesDesc, ve = _onCalVe();
   var nota = eq.equipo == null ? '' : '<p class="on-sub on-cal-equipo">Promedio del equipo: <b>' + onFmtP(eq.equipo) + '</b> · ▲ ' + onFmtN(eq.encima) + ' igual o por encima · ▼ ' + onFmtN(eq.debajo) + ' por debajo</p>';
   var filas = v.porAsesor.map(function (a, i) {
     var vs = eq.equipo == null || a.sinAsesor ? '' : a.avg >= eq.equipo
@@ -1252,20 +1256,20 @@ function _onCalTablasHtml(V) {
       : ' <span class="on-cal-vs" title="Por debajo del promedio del equipo" aria-hidden="true">▼</span><span class="sr-only"> (por debajo del promedio del equipo)</span>';
     return '<tr><td class="on-cal-num">' + (i + 1) + '</td><th scope="row">' + _onEsc(_onCalNombre(a.name)) + '</th><td data-l="Monitoreos">' + onFmtN(a.cnt) + '</td><td data-l="Calif. definitiva"><span>' + onFmtP(a.avg) + vs + '</span></td><td data-l="Clasificación">' + _onCalPill(a.clase) + '</td><td data-l="' + _onEsc(v.columnaFinal) + '">' + onFmtN(a.final) + '</td></tr>';
   }).join('');
-  var tabla = '<div class="on-card on-card2"><div class="on-cardh"><h4>Resultado por asesor</h4> <small>' + _onEsc(periodo) + ' · de mayor a menor</small></div>' + nota +
+  var tabla = !ve ? '' : '<div class="on-card on-card2"><div class="on-cardh"><h4>Resultado por asesor</h4> <small>' + _onEsc(periodo) + ' · de mayor a menor</small></div>' + nota +
     '<div class="on-tabla-wrap on-hb-scroll"><table class="on-tabla on-cal-tabla" aria-label="Resultado por asesor"><thead><tr><th scope="col">#</th><th scope="col">Asesor</th><th scope="col">Monit.</th><th scope="col">Calif. definitiva</th><th scope="col">Clasificación</th><th scope="col">' + _onEsc(v.columnaFinal) + '</th></tr></thead><tbody>' +
     (filas || '<tr><td colspan="6">No hay monitoreos completos en el periodo elegido.</td></tr>') + '</tbody></table></div></div>';
   var items = v.total && pl && (pl.items || []).length ? '<ul class="on-cal-items">' + v.items.map(function (x) {
     var fila = '<span class="on-hb-l">' + _onEsc(x.it.n + '. ' + x.it.label) + (x.it.critico ? '<small>⚠ Ítem crítico</small>' : '') + '</span>' +
       '<span class="on-hb-barra" aria-hidden="true"><i style="width:' + (x.c ? Math.max(1.5, x.pct) : 0).toFixed(1) + '%;background:' + onSerie(0) + '"></i></span>' +
       '<b class="on-hb-n">' + onFmtN(x.c) + '</b><span class="on-hb-p">' + onFmtP(x.pct) + '</span>';
-    if (!x.c) return '<li class="on-hb-fila">' + fila + '</li>';
+    if (!x.c || !ve) return '<li class="on-hb-fila">' + fila + '</li>';
     return '<li><details><summary class="on-hb-fila">' + fila + '</summary><ul class="on-cal-quienes" aria-label="Asesores con este ítem en NO">' + x.asesores.map(function (a) {
       return '<li>' + _onEsc(_onCalNombre(a.asesor)) + ' <span>(' + onFmtN(a.veces) + ')</span></li>';
     }).join('') + '</ul></details></li>';
   }).join('') + '</ul>' : '<p class="on-empty">Sin datos en el periodo elegido.</p>';
-  var cardItems = '<div class="on-card on-card2"><div class="on-cardh"><h4>Ítems más afectados</h4> <small>Monitoreos con el ítem en NO · % del total · toca un ítem para ver los asesores</small></div><div class="on-hb-scroll">' + items + '</div></div>';
-  return '<div class="on-agd-grid on-cal-bloque">' + tabla + cardItems + '</div>';
+  var cardItems = '<div class="on-card on-card2"><div class="on-cardh"><h4>Ítems más afectados</h4> <small>Monitoreos con el ítem en NO · % del total' + (ve ? ' · toca un ítem para ver los asesores' : '') + '</small></div><div class="on-hb-scroll">' + items + '</div></div>';
+  return '<div class="' + (ve ? 'on-agd-grid ' : '') + 'on-cal-bloque">' + tabla + cardItems + '</div>';
 }
 // «Observación» (23/12/2026, Clínica Aurora): la columna de su Calidad de siempre, que sale solo si algún monitoreo de la lista la trae. Se
 // lee en el mismo diálogo de Calidad. Al cliente el servidor no se la manda (datosCalidad).
@@ -1275,14 +1279,14 @@ function _onCalObsTd(m, volver) {
   return '<td class="on-cal-obs-c" data-l="Observación">' + (!_onCalObsTxt(m) ? '—' : '<button type="button" class="on-link" data-on-calobs="' + m.id + '"' + (volver ? ' data-on-calvolver="1"' : '') + ' aria-label="Ver la observación del monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">Ver observación</button>') + '</td>';
 }
 function _onCalFallasHtml(V) {
-  var c = _on.cal, f = V.fallas, todas = !!c.verTodas, obs = _onCalHayObs(f);
+  var c = _on.cal, f = V.fallas, todas = !!c.verTodas, obs = _onCalHayObs(f), ve = _onCalVe();
   var cab = '<div class="on-cardh"><h4>Llamadas con fallas (' + onFmtN(f.length) + ')</h4> <small>Algún ítem en NO · las más recientes primero · toca la fecha para ver el monitoreo</small></div>';
   if (!f.length) return '<div class="on-card on-card2">' + cab + '<p class="on-empty">Ninguna llamada con fallas en el periodo elegido.</p></div>';
   var filas = (todas ? f : f.slice(0, ON_CAL_LIMITE)).map(function (m) {
-    return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + ' de ' + _onEsc(_onCalNombre(m.asesor)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
-      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Nota">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td>' + (obs ? _onCalObsTd(m) : '') + '</tr>';
+    return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + (ve ? ' de ' + _onEsc(_onCalNombre(m.asesor)) : '') + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
+      (ve ? '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td>' : '') + '<td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Nota">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || '—') + '</td>' + (obs ? _onCalObsTd(m) : '') + '</tr>';
   }).join('');
-  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
+  return '<div class="on-card on-card2">' + cab + '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla" aria-label="Llamadas con fallas"><thead><tr><th scope="col">Fecha</th>' + (ve ? '<th scope="col">Asesor</th>' : '') + '<th scope="col">ID llamada</th><th scope="col">Nota</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
     (f.length > ON_CAL_LIMITE ? '<button type="button" class="on-btn on-btn-sec on-cal-vermas" data-on-accion="cal-vertodas" aria-expanded="' + todas + '">' + (todas ? 'Ver menos' : 'Ver más (' + onFmtN(f.length - ON_CAL_LIMITE) + ')') + '</button>' : '') + '</div>';
 }
 
@@ -1290,7 +1294,7 @@ function _onCalFallasHtml(V) {
 // vuelve a pintar solo (sin redibujar el tablero), así el foco se queda en el control que se usó.
 function _onCalAbrir(vista, extra) {
   var c = _on.cal, V = c.vista, dlg = document.getElementById('on-cal-dlg');
-  if (!V || !dlg) return;
+  if (!V || !dlg || (vista === 'resumen' && !_onCalVe())) return;
   extra = extra || {};
   var hoy = _onHoyMes();
   if (vista === 'detalle') c.dlg = { vista: 'detalle', mes: extra.mes || onCalMesDialogo(ON_CE.ceMesesDetalle(V.arr), hoy), q: extra.q || '', exacto: extra.exacto || null };
@@ -1309,21 +1313,21 @@ function _onCalMesSelect(meses, actual) {
 function _onCalBuscar(q) { return '<label class="on-campo"><span>Asesor</span><input type="search" id="on-cal-dlg-q" placeholder="Buscar asesor" value="' + _onEsc(q) + '"></label>'; }
 function _onCalMiniKpis(l) { return '<div class="on-mini-kpis">' + l.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + _onEsc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
 function _onCalDetalleHtml(V, D) {
-  var ev = !!_on.cal.datos.evaluador;
+  var ev = !!_on.cal.datos.evaluador, ve = _onCalVe();
   // Desde «Resumen por asesor» se ven los de ESE asesor (exacto: «Ana Pérez» no trae también a «Ana Pérez Gómez»).
   var base = D.exacto ? V.arr.filter(function (m) { return ON_CE.ceKey(m.asesor) === ON_CE.ceKey(D.exacto); }) : V.arr;
   var d = ON_CE.ceDetalleMes(base, D.mes, D.exacto ? '' : D.q), obs = _onCalHayObs(d.lista);
   var filas = d.lista.map(function (m) {
     var sinNota = m.puntaje === null || m.puntaje === undefined || m.puntaje === '';
     return '<tr><th scope="row"><button type="button" class="on-link" data-on-calver="' + m.id + '" data-on-calvolver="1" aria-label="Ver el monitoreo del ' + _onEsc(onFechaLarga(m.fecha)) + '">' + _onEsc(onFechaLarga(m.fecha)) + '</button></th>' +
-      '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td><td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Código de gestión">' + _onEsc(m.codificacion || '—') + '</td>' + (ev ? '<td data-l="Evaluador">' + _onEsc(m.evaluador || '—') + '</td>' : '') +
+      (ve ? '<td data-l="Asesor">' + _onEsc(_onCalNombre(m.asesor)) + '</td>' : '') + '<td data-l="ID llamada">' + _onEsc(m.idLlamada || '—') + '</td><td data-l="Código de gestión">' + _onEsc(m.codificacion || '—') + '</td>' + (ev ? '<td data-l="Evaluador">' + _onEsc(m.evaluador || '—') + '</td>' : '') +
       '<td data-l="Calificación">' + _onCalNota(m.puntaje) + '</td><td class="on-cal-motivo" data-l="Motivo de afectación">' + _onEsc(onCalMotivo(m, V.pl) || (sinNota ? '' : 'Sin afectaciones')) + '</td>' + (obs ? _onCalObsTd(m, true) : '') + '</tr>';
   }).join('');
-  return '<div class="on-filtros on-cal-dlg-filtros">' + _onCalMesSelect(ON_CE.ceMesesDetalle(V.arr), D.mes) + _onCalBuscar(D.q) + '</div>' +
+  return '<div class="on-filtros on-cal-dlg-filtros">' + _onCalMesSelect(ON_CE.ceMesesDetalle(V.arr), D.mes) + (ve ? _onCalBuscar(D.q) : '') + '</div>' +
     _onCalMiniKpis([[onFmtN(d.total), 'Monitoreos'], [onFmtP(d.promedio), 'Calificación definitiva'], [d.promedio == null ? '—' : _onEsc(d.clase.t), 'Clasificación'], [onFmtN(d.incompletos), 'Incompletos']]) +
     '<p class="on-sub">' + _onEsc(onMesTxtTodos(D.mes)) + (D.exacto ? ' · ' + _onEsc(_onCalNombre(D.exacto)) : D.q ? ' · «' + _onEsc(D.q.trim()) + '»' : '') + ' · toca la fecha para ver la plantilla completa</p>' +
-    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th><th scope="col">Asesor</th><th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' +
-    (filas || '<tr><td colspan="' + (ev ? 7 : 6) + '">' + (D.q || D.exacto ? 'Ningún monitoreo de ese asesor en este mes.' : 'Sin monitoreos en este mes.') + '</td></tr>') + '</tbody></table></div>';
+    '<div class="on-tabla-wrap"><table class="on-tabla on-cal-tabla on-cal-tabla--ancha" aria-label="Detalle por mes"><thead><tr><th scope="col">Fecha</th>' + (ve ? '<th scope="col">Asesor</th>' : '') + '<th scope="col">ID llamada</th><th scope="col">Código de gestión</th>' + (ev ? '<th scope="col">Evaluador</th>' : '') + '<th scope="col">Calificación</th><th scope="col" class="on-cal-motivo">Motivo de afectación</th>' + (obs ? _ON_CAL_OBS_TH : '') + '</tr></thead><tbody>' +
+    (filas || '<tr><td colspan="' + (5 + (ev ? 1 : 0) + (ve ? 1 : 0)) + '">' + (D.q || D.exacto ? 'Ningún monitoreo de ese asesor en este mes.' : 'Sin monitoreos en este mes.') + '</td></tr>') + '</tbody></table></div>';
 }
 function onMesTxtTodos(m) { return m === 'all' ? 'Todos los meses' : onMesTxt(m); }
 function _onCalResumenHtml(V, D) {
