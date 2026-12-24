@@ -1200,6 +1200,113 @@ L(`incluidos los que están en la bandeja de los agentes.</p>
       \${re?\`<p class="muted">Los casos que esta carga reactivó (<b>\${fmt(re)}</b>) no se borran: vuelven a quedar retirados, como estaban. Si alguno ya tiene una gestión nueva, se queda en la STA.</p>\`:''}
 `);
 
+// 8q) Corregir números de autorización (pedido de Edwin, 24/12/2026; server/orlant-sta-corregir.js). Casos que entraron sin los ceros de
+// adelante. Tarjeta solo para el administrador completo, debajo de «Retirar autorizaciones»: lee la hoja «Corregir» (columna A, el número
+// guardado hoy; columna B, el real), primero revisa sin escribir y después corrige lo mismo que se revisó. Las correcciones hechas se listan
+// con «Revertir». Al «Descargar» una carga, su Excel sale con el número real y con el historial de esos casos.
+M(`        <div id="retLista"></div>
+      </div>
+`, `        <div id="retLista"></div>
+      </div>
+      <div class="card hidden" id="cardCorregir">
+        <h3>Corregir números de autorización</h3>
+        <p class="muted" style="margin-top:0">Para casos que entraron sin los ceros de adelante. Excel con una hoja llamada <b>Corregir</b>: en la columna A, el número guardado hoy; en la B, el número real, las dos como texto. Cambia solo el número: cada caso conserva sus gestiones, citas, asesora, fechas e historial. Si el número real ya es de otro caso, no se toca ninguno de los dos y se muestran aparte. Primero se revisa sin cambiar nada; antes de corregir se hace un respaldo completo de la base, y «Revertir» devuelve los números de antes.</p>
+        <label class="f" style="margin-bottom:10px">Motivo<input class="inp" id="corMotivo" maxlength="300" placeholder="Por qué se corrigen (queda en el registro)"></label>
+        <div class="drop" id="dropCor" onclick="abrirArchivo('archivoCor')">
+          <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo<br><span class="muted">.xlsx o .xls, con la hoja «Corregir» · primero se revisa</span>
+        </div>
+        <input type="file" id="archivoCor" accept=".xlsx,.xls" class="hidden" aria-label="Archivo con los números de autorización a corregir">
+        <div id="corMsg" role="status" aria-live="polite"></div>
+        <div id="corLista"></div>
+      </div>
+`);
+L("  pintarRetirar(); // 16/12/2026\n", "  pintarRetirar(); // 16/12/2026\n  pintarCorregir(); // 24/12/2026\n");
+L("$('archivoRet').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarRetiro(f); e.target.value=''; });",
+  "$('archivoRet').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarRetiro(f); e.target.value=''; });\n"
+  + "const dropCor=$('dropCor'); // 24/12/2026: corregir números de autorización\n"
+  + "['dragenter','dragover'].forEach(e=>dropCor.addEventListener(e,ev=>{ev.preventDefault();dropCor.classList.add('on');}));\n"
+  + "['dragleave','drop'].forEach(e=>dropCor.addEventListener(e,ev=>{ev.preventDefault();dropCor.classList.remove('on');}));\n"
+  + "dropCor.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarCorreccion(f); });\n"
+  + "$('archivoCor').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarCorreccion(f); e.target.value=''; });");
+L('async function numerosRetirados(){', `// 24/12/2026 (pedido de Edwin): «Corregir números de autorización», solo el administrador (el mismo permiso que «Retirar autorizaciones»).
+let correccionPendiente=null;
+function pintarCorregir(){
+  const card=$('cardCorregir'); if(!card) return;
+  card.classList.toggle('hidden', !S.puedeRetirar);
+  if(S.puedeRetirar) pintarCorrecciones();
+}
+async function pintarCorrecciones(){
+  let r; try{ r=await API.correcciones(); }catch(e){ $('corLista').innerHTML=\`<div class="msg err">No se pudo leer la lista de correcciones: \${esc(e.message)}</div>\`; return; }
+  const l=(r&&r.correcciones)||[];
+  $('corLista').innerHTML = l.length ? \`<h4 style="margin:14px 0 6px">Correcciones hechas</h4><div class="tw" style="max-height:260px"><table><thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Motivo</th><th>Quién</th><th>Números corregidos</th><th></th></tr></thead><tbody>\${l.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha,true)}</td><td>\${esc(x.archivo)}</td><td>\${esc(x.motivo)}</td><td>\${esc(x.por)}</td><td>\${fmt(x.corregidos)}</td><td class="nw">\${x.revertidaAt?\`<span class="tag">\${x.revertidos<x.corregidos?'Revertidos '+fmt(x.revertidos):'Revertida'}</span> <span class="muted" style="font-size:12px">\${verFecha(x.revertidaAt,true)}\${x.revertidaPor?' · '+esc(x.revertidaPor):''}</span>\`:\`<button class="btn sm" type="button" onclick="revertirCorreccion('\${x.id}')">Revertir</button>\`}</td></tr>\`).join('')}</tbody></table></div>\` : '';
+}
+// Solo la hoja «Corregir», por posición: columna A, el número guardado; columna B, el real. Las filas de arriba sin un número son títulos.
+function leerPares(file){
+  return new Promise((ok,ko)=>{ const r=new FileReader();
+    r.onload=e=>{ try{ const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}), hoja=wb.SheetNames.find(n=>normHeader(n)==='corregir');
+      if(!hoja) throw new Error('no tiene una hoja llamada «Corregir»');
+      const ws=wb.Sheets[hoja], R=XLSX.utils.decode_range(ws['!ref']||'A1'), pares=[], digitos=/^\\d+$/;
+      const texto=c=>!c||c.v==null?'':typeof c.v==='number'&&!Number.isSafeInteger(c.v)?String(c.w||c.v):String(c.v).trim();
+      for(let f=R.s.r+1;f<=R.e.r+1;f++){ const antes=texto(ws['A'+f]), real=texto(ws['B'+f]);
+        if((!antes&&!real)||(!pares.length&&!digitos.test(antes)&&!digitos.test(real))) continue;
+        pares.push({fila:f,antes,real}); }
+      ok(pares); }catch(err){ ko(err); } };
+    r.onerror=()=>ko(r.error); r.readAsArrayBuffer(file); });
+}
+async function procesarCorreccion(file){
+  const box=$('corMsg'); correccionPendiente=null; box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ box.innerHTML='<div class="msg err">No se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.</div>'; return; } } // carga al abrir la STA: puede que aún no haya terminado
+  let pares; try{ pares=await leerPares(file); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo leer el archivo: \${esc(e.message)}</div>\`; return; }
+  if(!pares.length){ box.innerHTML='<div class="msg err">La hoja «Corregir» no trae números.</div>'; return; }
+  box.innerHTML=\`<div class="msg warn">Revisando \${fmt(pares.length)} filas (no se cambia nada)…</div>\`;
+  let R; try{ R=await API.corregir(file.name, pares, $('corMotivo').value, true); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  const puede=R.aCorregir>0&&!R.invalidos;
+  correccionPendiente=puede?{ nombre:file.name, pares, firma:R.firma }:null;
+  box.innerHTML=resumenCorreccion(R)+(puede?\`<div class="fila" style="margin-top:8px"><button type="button" class="btn pri" onclick="confirmarCorreccion()">Corregir \${fmt(R.aCorregir)} \${R.aCorregir===1?'número':'números'}</button><button type="button" class="btn" onclick="cancelarCorreccion()">Cancelar</button></div>\`:'');
+}
+function resumenCorreccion(R){
+  const p=R.porParte||{}, DONDE={sinAsignar:'Sin asignar',asignadoPendiente:'Pendiente',gestionado:'Gestionado',fuera:'Fuera de gestión',retirado:'Retirado',eliminado:'Se eliminó con su carga'};
+  const caso=(n,o)=>\`<td class="nw"><b>\${esc(n)}</b></td><td>\${DONDE[o.parte]||''}\${o.asesora?' · '+esc(o.asesora):''}</td><td>\${esc(o.estado||'')}</td><td>\${fmt(o.gestiones||0)}</td><td>\${fmt(o.citas||0)}</td>\`;
+  const mas=(n,l)=>n>l.length?\` … y \${fmt(n-l.length)} más\`:'';
+  return \`<div class="msg \${R.dryRun?'warn':'ok'}">\${esc(R.mensaje)}.</div>\`
+    + \`<div class="kpis sta-retirar-kpis">\${[[R.dryRun?'Se corrigen':'Corregidos',R.dryRun&&R.invalidos?0:R.aCorregir],['El número real ya existe',R.chocan],['No aparecen',R.noAparecen],['Filas rechazadas',R.invalidos]].map(([a,b])=>\`<div class="kpi"><small>\${a}</small><b>\${fmt(b)}</b></div>\`).join('')}</div>\`
+    + (R.invalidos?\`<div class="msg err"><b>Con este archivo no se corrige nada.</b> Estas filas no son el mismo número sin los ceros de adelante; revisa que el archivo no tenga las filas corridas:<ul class="sta-cor-malas">\${R.invalidosLista.slice(0,50).map(x=>\`<li>\${x.fila?'Fila '+fmt(x.fila)+': ':''}\${esc(x.antes||'(vacío)')} → \${esc(x.real||'(vacío)')}, \${esc(x.motivo)}</li>\`).join('')}</ul>\${mas(R.invalidos,R.invalidosLista.slice(0,50))}</div>\`:'')
+    + (R.aCorregir?\`<div class="msg ok" style="font-size:13px">Casos activos: <b>\${fmt(R.activos)}</b> (sin asignar \${fmt(p.sinAsignar||0)}, pendientes \${fmt(p.asignadoPendiente||0)}, gestionados \${fmt(p.gestionado||0)}, fuera de gestión \${fmt(p.fuera||0)}) · retirados: <b>\${fmt(R.retirados)}</b>. Conservan lo suyo: <b>\${fmt(R.conGestiones)}</b> con gestiones (\${fmt(R.gestiones)}), <b>\${fmt(R.conCitas)}</b> con citas (\${fmt(R.citas)}) y <b>\${fmt(R.conAsesora)}</b> con asesora.</div>\`:'')
+    + (R.chocan?\`<h4 style="margin:14px 0 6px">El número real ya existe: no se toca ninguno de los dos</h4><div class="tw" style="max-height:320px"><table><thead><tr><th>Número guardado</th><th>Dónde está</th><th>Estado</th><th>Gestiones</th><th>Citas</th><th>Número real</th><th>Dónde está</th><th>Estado</th><th>Gestiones</th><th>Citas</th></tr></thead><tbody>\${R.chocanLista.map(x=>\`<tr>\${caso(x.antes,x.guardado)}\${caso(x.real,x.otro)}</tr>\`).join('')}</tbody></table></div>\${mas(R.chocan,R.chocanLista)}\`:'')
+    + (R.noAparecen?\`<div class="msg warn"><b>\${fmt(R.noAparecen)}</b> \${R.noAparecen===1?'número no aparece':'números no aparecen'} en la base:<br><span class="sta-no-existen">\${R.noAparecenLista.map(esc).join(', ')}\${mas(R.noAparecen,R.noAparecenLista)}</span></div>\`:'')
+    + (R.yaReales||R.repetidos?\`<div class="msg warn">\${[R.yaReales?fmt(R.yaReales)+(R.yaReales===1?' ya tenía':' ya tenían')+' el número real':'',R.repetidos?fmt(R.repetidos)+(R.repetidos===1?' fila repetida':' filas repetidas')+' en el archivo (cuenta una)':''].filter(Boolean).join(' · ')}.</div>\`:'');
+}
+async function confirmarCorreccion(){
+  if(!correccionPendiente) return;
+  const p=correccionPendiente, box=$('corMsg'), motivo=$('corMotivo').value.trim();
+  if(!motivo){ toast('Escribe el motivo de la corrección'); $('corMotivo').focus(); return; }
+  if(!await confirmar('¿Corregir estos números? Cambia solo el número de autorización; los casos conservan todo lo demás. Antes se hace un respaldo completo de la base, y «Revertir» devuelve los números de antes.',{titulo:'Corregir números de autorización',ok:'Corregir'})) return;
+  correccionPendiente=null; box.innerHTML='<div class="msg warn">Haciendo el respaldo de la base y corrigiendo…</div>';
+  let R; try{ R=await API.corregir(p.nombre, p.pares, motivo, false, p.firma); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo corregir: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase();
+  box.innerHTML=resumenCorreccion(R)+(R.respaldo?\`<div class="msg ok" style="font-size:13px">Respaldo completo de la base antes de corregir: \${esc(R.respaldo)}</div>\`:'');
+}
+function cancelarCorreccion(){ correccionPendiente=null; $('corMsg').innerHTML='<div class="msg warn">No se corrigió nada.</div>'; }
+async function revertirCorreccion(id){
+  let R; try{ R=await API.revertirCorreccion(id,true); }catch(e){ toast('No se pudo revisar la corrección: '+e.message); return; }
+  if(!await confirmar(\`¿Devolver \${fmt(R.aRevertir)} \${R.aRevertir===1?'caso':'casos'} al número que \${R.aRevertir===1?'tenía':'tenían'} antes? Conservan todo lo demás, también las gestiones hechas después de corregir.\`
+    + (R.chocan?\` Se quedan con el número real, porque el anterior ya es de otro caso: \${fmt(R.chocan)}.\`:'')
+    + (R.yaNoEstan?\` Ya no están en la base: \${fmt(R.yaNoEstan)}.\`:''),{titulo:'Revertir corrección',ok:'Revertir',peligro:true})) return;
+  const r=await accion(()=>API.revertirCorreccion(id,false),'No se pudo revertir'); await refrescar(); pintarBase(); if(r) toast(r.mensaje);
+}
+async function numerosRetirados(){`);
+// El Excel original de una carga trae el número viejo de un caso corregido: sale con el real y con su historial.
+L("((r&&r.gestiones)||[]).forEach(g=>{ const k=normClave(g.numero); if(!m.has(k)) m.set(k,[]); m.get(k).push(g); });\n",
+  "((r&&r.gestiones)||[]).forEach(g=>{ const k=normClave(g.numero); if(!m.has(k)) m.set(k,[]); m.get(k).push(g); });\n  m.corregidos=new Map((r&&r.corregidos)||[]); // 24/12/2026: número que tenía → número real\n");
+L("  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(normClave(f[iN]))||[]):[]);\n",
+  "  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/12/2026\n  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(real(f)||normClave(f[iN]))||[]):[]);\n");
+L("  return filas.map((f,r)=>{ const g=(f||[]).slice(); if(r<hi||(r>hi&&vacia(f))) return g; while(g.length<ancho) g.push('');\n",
+  "  return filas.map((f,r)=>{ const g=(f||[]).slice(); if(r<hi||(r>hi&&vacia(f))) return g; while(g.length<ancho) g.push('');\n    if(r>hi&&real(f)) g[iN]=real(f);\n");
+css = css.replace(/\n$/, '') + `
+/* 24/12/2026: «Corregir números de autorización» (solo el administrador) */
+.sta-cor-malas{margin:6px 0 0;padding-left:18px;overflow-wrap:anywhere}
+`;
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso

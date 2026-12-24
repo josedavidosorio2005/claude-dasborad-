@@ -4120,7 +4120,8 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // 16/12/2026: + sta_retiros (retirar autorizaciones; tampoco lo lee ninguna respuesta en caché).
 // 22/12/2026: + sta_reactivaciones (los retirados que una carga reactivó; igual) y las de Inasistencia y Ordenamiento 3P
 // (inaord_*, misma ventana y mismo uso: ninguna respuesta en caché las lee), y las de Gestión correo (correo_*; igual).
-const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones', 'sta_cambios', 'sta_retiros', 'sta_reactivaciones'].concat(require('./orlant-inaord').TABLAS, require('./orlant-correo').TABLAS);
+// 24/12/2026: + sta_correcciones y sta_correcciones_casos (corregir números de autorización; igual).
+const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones', 'sta_cambios', 'sta_retiros', 'sta_reactivaciones', 'sta_correcciones', 'sta_correcciones_casos'].concat(require('./orlant-inaord').TABLAS, require('./orlant-correo').TABLAS);
 const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos', 'csp_infracciones' /* S8: conteos de la CSP, no son datos de tableros */].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
