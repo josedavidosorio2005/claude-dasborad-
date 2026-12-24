@@ -19,7 +19,7 @@ var ON_SECCIONES = [
   // contención y recontacto en 24 h, «Pendiente» hasta que Jhojan los defina (docs/plan-orlant-servicio-inbound.md).
   { key: 'servicio', label: 'Servicio Inbound', ico: '🛎️' },
   // 24/12/2026: Llamadas únicas, la salida y el Flujo por hora de MOBILIZE (orlant-nuevo-mobilize-mas.js), con sus propios datos.
-  { key: 'unicas', label: 'Llamadas únicas', ico: '👤' },
+  { key: 'unicas', label: 'Llamadas únicas', ico: '1️⃣' },
   { key: 'salidas', label: 'Tráfico Outbound', ico: '📤' },
   { key: 'horas', label: 'Flujo por hora', ico: '🕒' },
   // 15/12 (Edwin): llamadas y chats de salida (orlant-nuevo-salida.js), entre Inbound y Agendas como en su HTML.
