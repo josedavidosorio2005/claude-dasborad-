@@ -24,9 +24,10 @@ function puedeVer(actor, CAMPANA) {
   // Piloto (Clínica Aurora, 22/12/2026): solo el administrador completo.
   if (CAMPANAS[CAMPANA].soloAdmin) return !!isFullAdmin(actor);
   // Tablero básico (pedido escrito del usuario, 21/12/2026): el administrador completo, GERENCIA (por su rol, sin marcarle la
-  // campaña) y quien supervisa la campaña. Nadie más, aunque tenga la campaña marcada.
+  // campaña) y quien supervisa la campaña. Desde el 24/12/2026 (pedido del usuario), también una cuenta SISTEMAS con el cliente
+  // marcado, solo para consultar. Nadie más, aunque tenga la campaña marcada.
   if (CAMPANAS[CAMPANA].basico) {
-    return !!isFullAdmin(actor) || (!!actor && (actor.rol === 'GERENCIA' || (actor.rol === 'SUPERVISOR' && campaignAccess(actor, CAMPANA))));
+    return !!isFullAdmin(actor) || (!!actor && (actor.rol === 'GERENCIA' || (['SUPERVISOR', 'SISTEMAS'].includes(actor.rol) && campaignAccess(actor, CAMPANA))));
   }
   return campaignAccess(actor, CAMPANA); // admin completo, o cliente_ORLANT / campana_ORLANT (como clienteAccess)
 }

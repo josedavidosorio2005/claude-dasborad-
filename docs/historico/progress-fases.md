@@ -28784,9 +28784,25 @@ Pedido de Edwin, transmitido por el usuario el mismo día (v1.421.0). **La corre
 - **Pruebas:** `sta-corregir-numero-24dic.test.js` (13). Se quitó cada protección, una por una, y la prueba falló las 20 veces. Con clics reales y datos inventados: revisar, corregir y revertir, a 375, 768 y 1440 px, en
   claro y oscuro. Ahí apareció que, recién abierta la ventana, el archivo se leía antes de que cargara la librería de Excel: ya espera.
 
+## Jueves 24/12/2026 (parte 6): una cuenta de Sistemas ve los tableros de los clientes, solo para consultar
+
+Pedido del usuario del mismo día (v1.422.0). Los permisos de producción no se tocaron: los marca el usuario en Administración.
+
+- **Qué pasaba:** «Dashboard Clientes» (`ClientesDash`) solo abre la lista. Los clientes que salen en ella son los marcados en la cuenta (`cliente_<C>`), y ninguna pantalla los ofrecía para el rol SISTEMAS: la persona veía
+  «Sin clientes asignados».
+- **Qué cambió:** «Acceso a clientes» en Usuarios › Editar y una columna por cliente en Permisos › Sistemas. Es de cada cuenta; el rol no da ninguno. Infondo y Bivett, que solo abrían el administrador, Gerencia y quien los
+  supervisa, abren también con el cliente marcado. Los pilotos (Aurora, las dos sedes de HLM y MOBILIZE nuevos) siguen siendo solo del administrador.
+- **Solo consulta:** no hizo falta una regla nueva. Cargar es el permiso `cargarDatos`, aparte; editar y borrar piden otros roles. La prueba recorre todas las rutas que escriben, con seis clientes y filas reales en la base de
+  prueba: todas responden 403 y no cambia ninguna tabla. Aparte quedan su sesión, los tickets, el Inventario y la malla de su equipo.
+- **Otra falla que apareció al probarlo con clics:** la casilla «Puede cargar datos operativos» no se veía en ningún rol, porque el estilo base de esas secciones es «no mostrar» y nada la encendía. Y al crear una cuenta
+  pasando por REPORTES en la lista de roles, quedaba marcada por debajo. Se ve en todos los roles (menos SUPERVISOR, que tiene su lista) y se desmarca al salir de REPORTES. Las cuentas ya guardadas no se tocaron.
+- **Qué puede traer datos personales en lo que ve:** las observaciones de «Errores» de Clínica Aurora y las de los monitoreos de Calidad son texto libre, y las ve cualquier cuenta interna con el cliente marcado. Quitárselas
+  a Sistemas, como ya se hace con la cuenta del cliente, está en `docs/pendientes.md` (fila 9c).
+- **No ve:** la gestión de STA, Inasistencia, 3P, correo ni Equidad de ORLANT, el teléfono de los monitoreos, el archivo original de SURA, el Historial ni los permisos de otras cuentas.
+
 ## Jueves 24/12/2026 (parte 7): Inventario, soportes de los equipos
 
-Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El PR espera la revisión del usuario.
+Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuario aprobó las capturas y el almacén de los archivos.
 
 - **Qué trae:** en la ficha de cada equipo, también en los administrables, la sección «Soportes». Se suben uno o varios archivos (PDF, JPG o PNG, de hasta 8 MB), con tipo, fecha de la ficha, observación y quién lo subió. En
   una pantalla táctil sale además «Tomar foto». Se pueden adjuntar al cambiar el estado, al recibir y al editar: primero se guarda lo de siempre y después se sube el archivo. La vista «Soportes» los junta todos.

@@ -20,6 +20,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
 | 9b | **MOBILIZE, tablero nuevo:** la parte 1 de 3 está construida y solo la ve el administrador (`plan-mobilize-nuevo.md`) | Usuario | Mirarla y dar el OK a la parte 2: Llamadas únicas, Flujo por hora y Salida |
+| 9c | **Cuentas de Sistemas que consultan los tableros:** ven las observaciones de los monitoreos de Calidad y las de «Errores» de Clínica Aurora, que son texto libre y pueden traer datos de un paciente | Usuario | Quitárselas, como ya se hace con la cuenta del cliente. Es un cambio chico |
 | 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Usuario y Edwin | El usuario elige un día con llamadas y da el OK a 2 consultas. Edwin dice para qué son las colas 4044 y 4371 |
@@ -66,7 +67,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 43 | **Malla, fase 3:** qué indicadores ve la asesora en su portal | Edwin | Que elija tres o cuatro |
 | 44 | **Malla en el celular:** ¿quien reportó el bloqueo es del equipo de Calidad? Ya está corregido | Usuario | Confirmarlo y cerrar |
 | 44b | **Inventario Sistemas**, así lo hace el HTML de Edwin: (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres, aunque el número cuente también portátiles y lo demás; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo. Ya se corrigieron el número de las actas eliminadas, la tarjeta «Agentes» y la RAM sin «GB» (v1.419.0) | Edwin | (c) Una ventana con cuántos hay de cada tipo, que lleve a cada lista ya filtrada. (d) y (e) Dejarlos |
-| 44c | **Inventario Sistemas, soportes de los equipos:** construido y sin entrar a producción (v1.423.0) | Usuario | Mirar las capturas y dar el OK. Después, Sistemas sube a mano las fichas que ya tiene, empezando por una: será la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
+| 44c | **Inventario Sistemas, soportes de los equipos** (v1.423.0): falta subir a mano las fichas que ya hay en papel | Sistemas | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
 
 ## 3. Con fecha
 

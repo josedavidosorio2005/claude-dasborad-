@@ -53,10 +53,12 @@ test('permisos por defecto: GERENCIA ya no recibe Calidad a la fuerza y lleva su
 
 test('formulario: «Acceso a clientes» para GERENCIA (crear, editar y al cambiar de rol); campaña ya no obligatoria', () => {
   const u = fs.readFileSync(path.join(JS, 'users.js'), 'utf8');
-  assert.match(u, /if \(u\.rol==='CLIENTES_DASH' \|\| u\.rol==='GERENCIA'\)\{ \/\/ 25\/11: GERENCIA también elige clientes\n    buildClientCheckboxes\(u\.perms\);/);
-  assert.match(u, /var show=\(rol==='CLIENTES_DASH' \|\| rol==='GERENCIA'\);/);
-  assert.match(u, /var clientChecks=\(rol==='CLIENTES_DASH'\|\|rol==='GERENCIA'\)\?getClientChecks\(\):null;/);
-  assert.match(u, /if\(rol==='CLIENTES_DASH' \|\| rol==='GERENCIA'\)\{ \/\/ 25\/11\n      var cc=getClientChecks\(\);/);
+  // 24/12/2026: la lista de roles está en un solo sitio (eligeClientes), también con SISTEMAS.
+  assert.match(u, /var ROLES_ELIGEN_CLIENTES=\['CLIENTES_DASH','GERENCIA','SISTEMAS'\];/);
+  assert.match(u, /if \(eligeClientes\(u\.rol\)\)\{ [^\n]*\n    buildClientCheckboxes\(u\.perms\);/);
+  assert.match(u, /var show=eligeClientes\(rol\);/);
+  assert.match(u, /var clientChecks=eligeClientes\(rol\)\?getClientChecks\(\):null;/);
+  assert.match(u, /if\(eligeClientes\(rol\)\)\{ \/\/ 25\/11\n      var cc=getClientChecks\(\);/);
   assert.match(u, /if\(\(rol==='CALIDAD'\|\|rol==='REPORTES'\) && !algunoMarcado\(getCampaignChecks\(\)\)\)/);
   assert.match(u, /'✅ Clientes: '\+cli\.join\(', '\)/);
 });
