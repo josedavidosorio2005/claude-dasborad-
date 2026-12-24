@@ -16,9 +16,11 @@
 // - Fase 344: el telefono (ANI) de la encuesta sale SOLO con opts.verTelefono (la ruta
 //   lo pide con puedeVerTelefono: CALIDAD, SUPERVISOR, Reportes, administrador). Por
 //   defecto no sale. '' = la encuesta se cargo sin ANI (se ve «—»).
+// - 24/12/2026: con opts.sinTextos (SISTEMAS, privacidad-cliente.js) la observacion del monitoreo no sale.
 // Logica de base de datos sin Express.
 'use strict';
 const { clausulaSinPruebas, esCuentaPruebasEncuesta } = require('./encuestas'); // pendiente #4: sin la cuenta «Pruebas»
+const { monitoreoSinTextos } = require('./privacidad-cliente');
 
 // 15 minutos: alcanza para escuchar una llamada y calificar; el formulario
 // abierto lo renueva solo (cada RENOVAR_MS), asi que solo vence si la persona
@@ -91,18 +93,19 @@ function esDelActor(b, actor) {
   return b.userId === actor.id;
 }
 
-function monitoreoResumen(m) {
-  return {
+function monitoreoResumen(m, sinTextos) {
+  const out = {
     id: m.id, fecha: m.fecha, asesor: m.asesor, evaluador: m.evaluador, // fecha = la de la calificacion
     puntaje: m.puntaje, clasificacion: m.clasificacion, observaciones: m.observaciones || '',
   };
+  return sinTextos ? monitoreoSinTextos(out) : out;
 }
 
 // Lista de llamadas mal calificadas. estado: 'pendientes' | 'resueltas' | 'todas'.
 // pregunta (opcional): solo las que fallaron ESA pregunta (boton "Monitoreo"
 // de la Encuesta). Devuelve { reglas, filas, conteo: { pendientes, resueltas, sinId } }.
 function listar(db, q, actor, opts) {
-  const verTelefono = !!(opts && opts.verTelefono);
+  const verTelefono = !!(opts && opts.verTelefono), sinTextos = !!(opts && opts.sinTextos);
   const reglasTodas = reglasDe(db, q.campana);
   if (!reglasTodas.length) return { reglas: [], filas: [], conteo: { pendientes: 0, resueltas: 0, sinId: 0 } };
   const reglas = q.pregunta ? reglasTodas.filter((r) => r.pregunta === q.pregunta) : reglasTodas;
@@ -155,7 +158,7 @@ function listar(db, q, actor, opts) {
       fallas: fallasDeFila(f, reglasTodas),
       estado,
       bloqueo: b ? { nombre: b.nombre, propio: esDelActor(b, actor), expira: new Date(b.expira).toISOString() } : null,
-      monitoreo: m ? monitoreoResumen(m) : null,
+      monitoreo: m ? monitoreoResumen(m, sinTextos) : null,
     };
     if (verTelefono) fila.telefono = f.telefono || '';
     out.push(fila);

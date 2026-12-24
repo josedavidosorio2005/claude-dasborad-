@@ -28799,3 +28799,23 @@ Pedido del usuario del mismo día (v1.422.0). Los permisos de producción no se 
 - **Qué puede traer datos personales en lo que ve:** las observaciones de «Errores» de Clínica Aurora y las de los monitoreos de Calidad son texto libre, y las ve cualquier cuenta interna con el cliente marcado. Quitárselas
   a Sistemas, como ya se hace con la cuenta del cliente, está en `docs/pendientes.md` (fila 9c).
 - **No ve:** la gestión de STA, Inasistencia, 3P, correo ni Equidad de ORLANT, el teléfono de los monitoreos, el archivo original de SURA, el Historial ni los permisos de otras cuentas.
+
+## Jueves 24/12/2026 (parte 9): Sistemas consulta los tableros sin las observaciones
+
+Pedido del usuario del mismo día (v1.425.0). Cierra la fila 9c de `docs/pendientes.md`. No cambió ningún permiso ni dato.
+
+- **Por qué:** desde la v1.422.0, una cuenta SISTEMAS con un cliente marcado ve su Calidad y, en Clínica Aurora, los «Errores». Las observaciones son texto libre y pueden traer datos de un paciente.
+- **Dónde se decide:** en un solo sitio, `server/privacidad-cliente.js`: `sinTextosLibres(actor)` es cierto para el rol SISTEMAS, aunque la cuenta tenga más permisos marcados. El dato no sale del servidor.
+- **Rutas que lo devolvían** (las encontró una prueba que recorre todas las rutas GET con un texto centinela en cada campo libre):
+  - `/monitoreos`: lista del Módulo de Calidad y de la pestaña Calidad de cada tablero, también Televentas de SURA;
+  - `/<campaña>/nuevo/calidad`: la Calidad de los siete tableros nuevos;
+  - `/calidad/encuestas/monitoreo`: Calidad de encuestas de MOBILIZE (solo si la cuenta tuviera ese permiso);
+  - `/calidad/errores`: «Errores» de Clínica Aurora;
+  - `/monitoreos/mios` y `/monitoreos/:id/visto`: solo si la cuenta antes fue de un asesor.
+- **Qué no sale de un monitoreo:** `observaciones` y, de `extras`, todo lo que no esté en la lista del cliente (`EXTRAS_PARA_CLIENTE`: placa, tipo de llamada e ID de agente). Quedan fuera el motivo, el motivo escrito, la
+  causa, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Es la misma función para los dos roles (`monitoreoSinTextos`). El asesor y el evaluador sí salen: son del equipo.
+- **Qué no sale de «Errores»:** la observación de cada error y el plan de acción del mes. Aquí el cliente sí los recibe, como siempre, porque son sus pacientes. El plan se revisa al guardarlo, pero esa revisión solo reconoce
+  números: un nombre pasa.
+- **En la pantalla:** la columna «Observación» no se pinta y, en «Errores», el lugar del plan dice por qué. La respuesta lleva `sinTextos` solo para SISTEMAS.
+- **Los demás roles:** la prueba compara ocho roles, ruta por ruta, con y sin el filtro: reciben exactamente lo mismo.
+- **Lo que sigue saliendo:** los comentarios de la Encuesta de MOBILIZE, que los escribe quien responde la encuesta y no son de un monitoreo. También los ve la cuenta del cliente.

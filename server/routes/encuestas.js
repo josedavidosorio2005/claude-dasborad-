@@ -15,6 +15,7 @@ const db = require('../db');
 const { opcionesConCache } = require('../cache-opciones');
 const { requireActor, campaignAccess, canLoadModule, campanaDeCarga, canVerCalidadEncuestas, canEvaluateCampaign, puedeVerTelefono } = require('../auth');
 const encMon = require('../encuesta-monitoreo'); // Fase 331
+const privacidad = require('../privacidad-cliente'); // 24/12/2026: SISTEMAS, sin las observaciones
 const { validate, schemas } = require('../validation');
 const {
   impactoEncuestas,
@@ -143,8 +144,9 @@ router.get(
   validate(schemas.encuestaMonitoreoQuery, 'query'),
   wrap((req, res) => {
     if (!canVerCalidadEncuestas(req.actor, req.query.campana)) return sinCalidadEncuestas(res);
-    const verTelefono = puedeVerTelefono(req.actor);
-    const r = encMon.listar(db, req.query, req.actor, { verTelefono });
+    const verTelefono = puedeVerTelefono(req.actor), sinTextos = privacidad.sinTextosLibres(req.actor);
+    const r = encMon.listar(db, req.query, req.actor, { verTelefono, sinTextos });
+    if (sinTextos) r.sinTextos = true; // la pantalla no pinta la columna «Observación»
     res.json(Object.assign(r, { verTelefono, activa: r.reglas.length > 0, puedeCalificar: canEvaluateCampaign(req.actor, req.query.campana), bloqueoMinutos: encMon.BLOQUEO_MS / 60000 }));
   })
 );
