@@ -13,6 +13,14 @@ const PDF = Buffer.from('%PDF-1.4 ficha inventada');
 const DATOS = { portatil: [{ id: 'p1', codigo: 'ALC-1', marcap: 'LENOVO', estado: 'Libre', propiedad: 'Alcom' }], log: [] };
 const fila = (x) => ({ id: 's1', equipoId: 'p1', actual: 'p1', seccion: 'portatil', codigo: 'ALC-1', equipo: 'Portátil LENOVO', tipo: 'recibido', fecha: '2026-11-05', observacion: '', nombre: 'ficha.pdf', mime: 'application/pdf', bytes: 2048, subidoPor: 'Persona inventada', subidoAt: '2026-12-24T15:00:00.000Z', ...x });
 
+// ── Excel ──
+test('un Excel de una sola fila: la vista previa dice «1 fila», no «1 filas»', () => {
+  const cifras = vm.runInNewContext('n = String; ' + /const cifras = (.+);\r?\n/.exec(fs.readFileSync(path.join(PUB, 'inventario-codigos.js'), 'utf8'))[1]);
+  const dice = (...x) => cifras(...x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(dice(1, 1, 0), '1 fila = 1 cargada + 0 rechazadas');
+  assert.equal(dice(3, 2, 1), '3 filas = 2 cargadas + 1 rechazada');
+});
+
 // ── Soportes ──
 // Sube un archivo con el servidor lento y, mientras tanto, la persona hace otra cosa (`mientras`).
 async function lento(mientras) {

@@ -344,7 +344,7 @@
   }
   const desc = (p) => (p.sk === 'admin' ? [p.r.tipo, p.r.marca, p.r.modelo].filter(Boolean).join(' ') : eqName(p.r));
   const tipoDe = (p) => (p.sk === 'admin' ? 'Administrable' : cap(S[p.sk].one));
-  const cifras = (t, c, r) => `<div class="cod-cifras"><span><b>${n(t)}</b> filas</span><span>=</span><span><b>${n(c)}</b> ${c === 1 ? 'cargada' : 'cargadas'}</span><span>+</span><span class="${r ? 'mal' : ''}"><b>${n(r)}</b> ${r === 1 ? 'rechazada' : 'rechazadas'}</span></div>`;
+  const cifras = (t, c, r) => `<div class="cod-cifras"><span><b>${n(t)}</b> ${t === 1 ? 'fila' : 'filas'}</span><span>=</span><span><b>${n(c)}</b> ${c === 1 ? 'cargada' : 'cargadas'}</span><span>+</span><span class="${r ? 'mal' : ''}"><b>${n(r)}</b> ${r === 1 ? 'rechazada' : 'rechazadas'}</span></div>`;
   const TOPE = 300;
   function tabla(filas, previa) {
     if (!filas.length) return '';
