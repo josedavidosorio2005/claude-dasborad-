@@ -12,6 +12,8 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
   tablas: qué es, de quién depende y qué se recomienda. Lo anterior al
   23/12/2026, en `historico/pendientes-hasta-2026-12-23.md`.
 - **[plan-hlm-nuevo.md](plan-hlm-nuevo.md)** — plan de Hospital La María al
+  estilo del ORLANT nuevo (construido el 23/12/2026, v1.411.0).
+- **[plan-mobilize-nuevo.md](plan-mobilize-nuevo.md)** — plan de MOBILIZE al
   estilo del ORLANT nuevo (sin código, espera el OK del usuario).
 - **[inventario-bases-orlant.md](inventario-bases-orlant.md)** — las 9
   bases de ORLANT: hoja, columnas, de dónde sale cada una, qué pestaña

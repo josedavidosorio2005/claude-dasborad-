@@ -19,6 +19,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
+| 9b | **MOBILIZE, tablero nuevo:** el plan está listo en `plan-mobilize-nuevo.md`, sin código | Usuario | Aprobarlo. Son tres PR, solo para el administrador, y ninguna respuesta de Edwin frena la construcción |
 | 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Usuario y Edwin | El usuario elige un día con llamadas y da el OK a 2 consultas. Edwin dice para qué son las colas 4044 y 4371 |
@@ -140,6 +141,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | ORLANT | Asistencia de citas por mes: falta el archivo y la fórmula |
 | ORLANT | Pestañas ocultas sin base: Ordenamiento Médico, Recuperación de Cancelados y Flujo Mensual. ¿Se retiran? (Ordenamiento 3P ya tiene su propio módulo) |
 | MOBILIZE | ¿Con qué base se calcula el FCR? ¿«Otros_motivos» baja la eficacia? ¿Las salidas «Cliente_no_contesta» cuentan como conectadas? |
+| MOBILIZE | Tablero nuevo: ¿las tarjetas solo con la cifra y el título, como pidió en noviembre, o también con la meta y la variación, como en Aurora? |
 | MOBILIZE | Salida de agosto y septiembre: faltan filas; hay que volver a subir los archivos |
 | MOBILIZE | Nivel del NPS que obliga a auditar la llamada, y los datos personales que pidió dejar para después |
 | Aurora | Agendas por usuaria: ¿cuentan las confirmaciones o las citas creadas? ¿«No contesta» cuenta? |
