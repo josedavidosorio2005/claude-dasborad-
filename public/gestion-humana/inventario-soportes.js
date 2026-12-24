@@ -68,7 +68,7 @@
     if (t !== 'pdf' && f.size > GRANDE) {
       try { const x = await aJpg(f, f.type); if (x.size < f.size) return pone(jpg, x); } catch (e) { /* muy grande para este navegador: va como está, si cabe */ }
     }
-    if (f.size > MAX) throw new Error(`«${nom}» pesa ${peso(f.size)} y el máximo es 8 MB.${t === 'pdf' ? ' Escanéalo con menor resolución.' : ''}`);
+    if (f.size > MAX) throw new Error(`«${nom}» pesa ${peso(f.size) === peso(MAX) ? 'un poco más de 8 MB' : peso(f.size)} y el máximo es 8 MB.${t === 'pdf' ? ' Escanéalo con menor resolución.' : ''}`);
     return pone(nom, f);
   }
 

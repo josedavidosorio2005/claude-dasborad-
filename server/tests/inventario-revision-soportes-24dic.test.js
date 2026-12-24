@@ -44,6 +44,13 @@ test('un archivo de 0 bytes: dice que está vacío, no que «no es un PDF»', as
   assert.match(a.el('#sopNota').innerHTML, /«ficha\.pdf» está vacío \(0 KB\)\. Vuelve a guardarlo o a descargarlo/);
   assert.match(a.el('#sopNota').innerHTML, /«otra\.pdf» no es un PDF, JPG ni PNG/);
 });
+test('un archivo que apenas pasa de 8 MB: no dice «pesa 8 MB y el máximo es 8 MB»', async () => {
+  const a = abrir(DATOS, async () => ({ soportes: [], activos: true })), justo = Buffer.concat([PDF, Buffer.alloc(8 * 1024 * 1024 - PDF.length, 32)]);
+  a.poner('#sopTipo'); a.run("openDetail('portatil','p1'); ACT.sopAbrir('p1')");
+  await a.elegir(archivo('justo.pdf', justo), archivo('pasado.pdf', Buffer.concat([justo, Buffer.from(' ')])));
+  assert.match(a.el('#sopNota').innerHTML, /«pasado\.pdf» pesa un poco más de 8 MB y el máximo es 8 MB/);
+  assert.match(a.el('#sopEleg').innerHTML, /justo\.pdf/); assert.doesNotMatch(a.el('#sopNota').innerHTML, /justo/);
+});
 test('un nombre de archivo largo y sin espacios se parte en el Historial y en «Últimos movimientos»; antes se cortaba', () => {
   assert.match(fs.readFileSync(path.join(PUB, 'inventario-soportes.js'), 'utf8'), /#lw td,#mbody fieldset td\{overflow-wrap:break-word\}/);
 });
@@ -138,10 +145,10 @@ test('teclado: al abrir una ventana el foco entra y no se sale con Tab; al cerra
   p.abre('#modal'); p.$('[data-act="saveForm"]').focus(); p.$('#mfoot').poner([h('button', { 'data-act': 'otro' }, 'Otro')]); p.pinto('mfoot'); assert.equal(p.foco().id, 'mbox');
 });
 test('teclado: con el mouse o en el celular nada se mueve, y al cerrar una ventana no se vuelve a un campo de texto', () => {
-  const p = pagina([h('input', { id: 'q' }), h('table', {}, h('tbody', {}, renglon('p1')))]);
-  p.$('#q').focus(); p.mouse(); p.abre('#modal'); assert.equal(p.foco().id, 'mbox');
+  const cuerpo = h('tbody', {}, renglon('p1')), p = pagina([h('input', { id: 'q' }), h('table', {}, cuerpo)]);
+  p.$('#q').focus(); p.tecla('a'); p.mouse(); p.abre('#modal'); assert.equal(p.foco().id, 'mbox');
   p.cierra('#modal'); assert.equal(p.foco().id, 'mbox', 'no abre el teclado del celular');
-  E.activo = null; p.pinto('view'); assert.equal(p.foco(), null, 'al volver a pintar no toma el foco');
+  p.$('[data-act="openEstado"]').focus(); cuerpo.poner([renglon('p1')]); p.pinto('view'); assert.equal(p.foco(), null, 'al volver a pintar no toma el foco');
 });
 test('teclado: el menú cerrado no recibe el foco; al abrirlo entra, y al elegir sigue en lo que se abrió', () => {
   const p = pagina([h('p', {}, 'vista')]), abre = (si) => p.$('body').classList[si ? 'add' : 'remove']('menuopen');
@@ -152,12 +159,12 @@ test('teclado: el menú cerrado no recibe el foco; al abrirlo entra, y al elegir
   abre(true); p.pinto('menu'); abre(false); p.pinto('body', 'view'); assert.equal(p.foco().id, 'view');
 });
 test('lector de pantalla: las ventanas dicen qué son, los avisos se leen y cada campo queda unido a su título', () => {
-  const campo = h('input', { id: 'stMot' }), sinId = h('input', {}), suyo = h('input', { type: 'radio' }), lista = h('textarea', {}), oculto = h('input', { type: 'hidden' }), chulo = h('input', { type: 'checkbox' }), destino = h('select', {});
-  const p = pagina([h('div', { class: 'card' }, h('h3', {}, 'Sedes'), lista)], [h('div', { class: 'f' }, h('label', {}, 'Motivo'), campo), h('div', { class: 'ghlock' }, h('label', {}, 'Cédula'), sinId), h('label', { class: 'opt' }, suyo, 'Libre'), h('div', { class: 'f' }, h('label', {}, 'Estado'), oculto),
+  const campo = h('input', { id: 'stMot' }), sinId = h('input', {}), suyo = h('input', { type: 'radio' }), lista = h('textarea', {}), oculto = h('input', { type: 'hidden' }), chulo = h('input', { type: 'checkbox' }), destino = h('select', {}), pdf = h('input', { id: 'rcPdf', type: 'file' }), dicho = h('input', { 'aria-label': 'Tipo' });
+  const p = pagina([h('div', { class: 'card' }, h('h3', {}, 'Sedes'), lista)], [h('div', { class: 'f' }, h('label', {}, 'Motivo'), campo), h('div', { class: 'ghlock' }, h('label', {}, 'Cédula'), sinId), h('label', { class: 'opt' }, suyo, 'Libre'), h('div', { class: 'f' }, h('label', {}, 'Estado'), oculto), h('div', { class: 'f' }, h('label', {}, 'Acta firmada'), h('label', { class: 'ghdrop' }, pdf, 'Adjuntar')), h('div', { class: 'f' }, h('label', {}, 'Otro'), dicho),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Pasa a'))), h('tbody', {}, h('tr', {}, h('td', {}, chulo), h('td', {}, destino), h('td', {}, 'Torre 20001'))))]);
   assert.deepEqual([campo, sinId].map((c) => c.labels.map((l) => l.textContent)), [['Motivo'], ['Cédula']]);
   assert.deepEqual([suyo, lista, chulo, destino].map((c) => c.getAttribute('aria-label')), [null, 'Sedes', 'Torre 20001', 'Pasa a']);
-  assert.equal(p.$$('label').find((l) => l.textContent === 'Estado').htmlFor, '');
+  for (const l of ['Estado', 'Acta firmada', 'Otro']) assert.equal(p.$$('label').find((x) => x.textContent === l).htmlFor, '', l + ': no es de un campo oculto ni de uno que ya tiene título');
   const at = (s, ...k) => k.map((x) => p.$(s).getAttribute(x));
   assert.deepEqual(at('#mbox', 'role', 'aria-modal', 'aria-labelledby'), ['dialog', 'true', 'mtitle']);
   assert.deepEqual([...at('#ask .box', 'role', 'aria-modal', 'aria-describedby'), p.$('#' + p.$('#ask .box').getAttribute('aria-labelledby')).textContent], ['alertdialog', 'true', 'abody', 'Confirmar']);
