@@ -78,6 +78,15 @@ function _onFichaSedeHlm(sede, ruta) {
 }
 ON_CAMPANAS['HOSPITAL LA MARIA - CASTILLA'] = _onFichaSedeHlm('Sede Castilla', '/hlm-castilla/nuevo');
 ON_CAMPANAS['HOSPITAL LA MARIA - SEDE 33'] = _onFichaSedeHlm('Sede 33', '/hlm-sede33/nuevo');
+// MOBILIZE (24/12/2026, docs/plan-mobilize-nuevo.md), parte 1: llamadas de entrada, Eficacia, Solución en primer contacto y Calidad. No tiene WhatsApp.
+// `soloTitulos`: sus tarjetas llevan solo la cifra y el título, como las pidió Edwin en noviembre, con el color de su meta; la meta se lee al abrir la
+// tarjeta. `eficacia` y `fcrBase`: las dos tarjetas propias (orlant-nuevo-mobilize.js). `textos`: como dice su tablero de siempre.
+ON_CAMPANAS.MOBILIZE = Object.assign(_onFichaBasica('Mobilize', '/mobilize/nuevo'), {
+  logo: { src: 'img/clientes/mobilize-logo.png', src2: 'img/clientes/mobilize-logo@2x.png', alt: 'Mobilize', ancho: 140, alto: 25, altoMovil: 20 },
+  soloAdmin: true, comoSiempre: true, soloTitulos: true, eficacia: true, fcrBase: 'empezaron',
+  lineas: [{ k: 'SAC', nombre: 'SAC', orden: 1, serie: 0 }, { k: 'KEY ACCOUNT', nombre: 'Key Account', orden: 2, serie: 1 }],
+  textos: { rec: 'Llamadas ingresadas', ent: 'Ingresadas', atencion: 'Contestadas / ingresadas', col: 'Llamadas ingresadas', filtro: 'Tipo de línea' },
+});
 Object.keys(ON_CAMPANAS).filter(function (c) { return ON_CAMPANAS[c].comoSiempre; }).forEach(function (c) {
   Object.defineProperty(ON_CAMPANAS[c], 'metas', { enumerable: true, get: function () { return _onMetasDeSiempre(c); } });
 });
@@ -666,6 +675,7 @@ function onMetrica(key, canal) {
   var sub = canal === 'wpp' ? ON_SUB_SIEMPRE_WA : ON_SUB_SIEMPRE;
   if (F.comoSiempre && sub[key]) M.sub = sub[key];
   if (F.comoSiempre && key === 'n20') { delete M.cant; delete M.cantT; } // un promedio simple de días no se pasa a cantidad de llamadas
+  if (F.textos && canal !== 'wpp') { if (key === 'i') M.t = F.textos.rec; M.sub = String(M.sub || '').replace('recibidas', F.textos.ent.toLowerCase()); }
   if (key === 'pb' && m.pb != null) { M.meta = m.pb; M.sub += ' · meta máx. ' + m.pb + ' %'; }
   else if (key === 'pb' && F.basico) M.sub += ' · meta sin definir';
   // En WhatsApp, Clínica Aurora no tiene meta de nivel de servicio (la de «Umbrales» es de llamadas).

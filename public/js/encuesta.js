@@ -527,8 +527,10 @@ async function _encuestaDibujarOneAndDone(i, campana, desde, hasta, base) {
   }
 }
 
-function _encuestaOadDatosExport(i) {
-  return (_encuestaOadUltimo[i] || []).map(function (s) {
+function _encuestaOadDatosExport(i) { return encuestaOadFilasExport(_encuestaOadUltimo[i] || []); }
+// Las columnas de esa tabla (también las usa el tablero nuevo de MOBILIZE, orlant-nuevo-mobilize.js).
+function encuestaOadFilasExport(serie) {
+  return serie.map(function (s) {
     return {
       Periodo: s.periodo,
       'One & Done (%)': s.sinEncuestas ? 'Sin encuestas este mes' : s.pct,

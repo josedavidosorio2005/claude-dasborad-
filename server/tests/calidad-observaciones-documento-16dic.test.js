@@ -281,7 +281,8 @@ test('ninguna ruta GET del servidor le entrega el número a una cuenta de client
   for (const c of ['ORLANT', 'MOBILIZE']) deAdmin.push(...(await rutasQueLoEntregan(admin, c)).rutas);
   // 21/12/2026: + los monitoreos de Infondo y Clínica Bivett (su tablero básico). El cliente no entra a esas rutas (403).
   // 23/12/2026: + los de Clínica Aurora y los de las dos sedes de Hospital La María (tableros en piloto, solo el administrador; a los demás, 403).
-  assert.deepEqual([...new Set(deAdmin)].sort(), ['/api/aurora/nuevo/calidad', '/api/bivett/nuevo/calidad', '/api/calidad/encuestas/monitoreo', '/api/hlm-castilla/nuevo/calidad', '/api/hlm-sede33/nuevo/calidad', '/api/infondo/nuevo/calidad', '/api/monitoreos', '/api/orlant/nuevo/calidad']);
+  // 24/12/2026: + los de MOBILIZE, también en piloto.
+  assert.deepEqual([...new Set(deAdmin)].sort(), ['/api/aurora/nuevo/calidad', '/api/bivett/nuevo/calidad', '/api/calidad/encuestas/monitoreo', '/api/hlm-castilla/nuevo/calidad', '/api/hlm-sede33/nuevo/calidad', '/api/infondo/nuevo/calidad', '/api/mobilize/nuevo/calidad', '/api/monitoreos', '/api/orlant/nuevo/calidad']);
   for (const c of ['ORLANT', 'MOBILIZE', 'CLINICA AURORA', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'SURA', 'INFONDO', 'CLINICA BIVETT']) {
     const r = await rutasQueLoEntregan(cli[c], c);
     assert.ok(r.ok >= 20, c + ': el cliente sí recibe respuestas (' + r.ok + ')');

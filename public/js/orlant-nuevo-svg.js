@@ -260,6 +260,30 @@ function svGrupos(o) {
   return _svSvg(W, H, g, o.titulo);
 }
 
+// ── Un % por mes, en barras (Eficacia y Solución en primer contacto de MOBILIZE, 24/12/2026) ── El eje, siempre de 0 a 100 %. Los meses elegidos van
+// llenos y con el nombre en negrita; los demás del año, solo con el borde. Un mes sin dato no lleva barra: dice por qué (`sin`), nunca 0 %.
+// pts: [{ k, v (% o null), sel, sin, tip }], o = { c, ct (tono de texto), etq(k, largo), titulo }.
+function svBarrasPct(pts, o) {
+  var n = pts.length, W = _svAncho, chico = W < SV_CHICO, x1 = chico ? 46 : 64, x2 = W - (chico ? 12 : 20), bw = (x2 - x1) / Math.max(n, 1), w = Math.min(72, bw * 0.6);
+  if (!n) return '';
+  _svZona(x1, x2);
+  // El número va encima de su barra; si no cabe, girado (pedido de Edwin, Fase 314).
+  var gira = pts.some(function (x) { return x.v != null && svPct(x.v).length * 12.5 * 0.6 > bw; }), H = gira ? 360 : 340, t = gira ? 56 : 30, bB = H - 34, ex = svEjeX(n, x2 - x1, true);
+  var cx = function (i) { return x1 + bw * i + bw / 2; }, Y = function (v) { return bB - (bB - t) * v / 100; }, g = '';
+  var girado = function (x, y, txt, cls, est) { return '<text class="' + cls + '" transform="translate(' + _svR(x + 4) + ',' + _svR(y) + ') rotate(-90)" font-size="11.5"' + est + '>' + svEsc(txt) + '</text>'; };
+  for (var i = 0; i <= 4; i++) g += _svRejilla(x1, x2, Y(25 * i), 25 * i + '%');
+  pts.forEach(function (x, j) {
+    if (x.v != null) {
+      g += '<rect class="' + (x.sel ? 'on-sv-mes' : 'on-sv-mes on-sv-mes--otro') + '" x="' + _svR(cx(j) - w / 2) + '" y="' + _svR(Y(x.v)) + '" width="' + _svR(w) + '" height="' + _svR(bB - Y(x.v)) + '" rx="' + (w > 8 ? 4 : 1) + '" style="fill:' + o.c + ';stroke:' + o.c + '"/>';
+      g += gira ? girado(cx(j), Y(x.v) - 6, svPct(x.v), 'on-sv-val on-sv-val-sin', ' font-weight="800" style="fill:' + o.ct + '"') : _svVal(cx(j), Y(x.v) - 8, svPct(x.v), 12.5, 'on-sv-val-sin', o.ct);
+    } else if (String(x.sin).length * 6.2 > bw) g += girado(cx(j), bB - 8, x.sin, 'on-sv-x', '');
+    else g += '<text class="on-sv-x" x="' + _svR(cx(j)) + '" y="' + (bB - 10) + '" text-anchor="middle" font-size="11.5">' + svEsc(x.sin) + '</text>';
+    if (j % ex.paso === 0) g += '<text class="on-sv-x' + (x.sel ? ' on-sv-x--sel' : '') + '" x="' + _svR(cx(j)) + '" y="' + (bB + 20) + '" text-anchor="middle" font-size="' + ex.fs + '">' + svEsc(o.etq(x.k, ex.largo)) + '</text>';
+    g += _svTip(x1 + bw * j, t, bw, bB - t, x.tip);
+  });
+  return _svSvg(W, H, g, o.titulo);
+}
+
 // ── Salida por periodo (renderOut del HTML, 15/12/2026): franja de la contactabilidad arriba y barras de lo realizado abajo ──
 // o = { pts: [{ k, v, p (% o null), tip }], prom, c: { bar, linea }, ct (tono de texto), franja, unidad, etq(k, largo), titulo }.
 function svSalida(o) {
@@ -605,6 +629,6 @@ function svCifras(l) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SV_W: SV_W, svAnchoDe: svAnchoDe, svPonerAncho: svPonerAncho, svBarrasAsesor: svBarrasAsesor, svEje: svEje, SV_MUCHOS: SV_MUCHOS, svEsc: svEsc, svPaso: svPaso, svNiceUp: svNiceUp, svEjeX: svEjeX, svPct: svPct, svNumero: svNumero, svCorto: svCorto,
-    svLeyenda: svLeyenda, svFlujo: svFlujo, svGrupos: svGrupos, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svLineas: svLineas, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
+    svLeyenda: svLeyenda, svFlujo: svFlujo, svGrupos: svGrupos, svBarrasPct: svBarrasPct, svSalida: svSalida, svApiladas: svApiladas, svPanel: svPanel, svLineaPeriodo: svLineaPeriodo, svLineas: svLineas, svPorAsesor: svPorAsesor, svSimAsesor: svSimAsesor, svTalk: svTalk,
     svAgdDia: svAgdDia, svTorta: svTorta, svHbars: svHbars, svInaBars: svInaBars, svCifras: svCifras };
 }

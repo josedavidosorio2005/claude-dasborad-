@@ -182,17 +182,26 @@ function encuestasComentarios(db, q, { incluirAgentes }) {
   return db.prepare(`SELECT ${cols} FROM encuestas WHERE ${where} AND comentario <> '' ORDER BY fecha DESC, id DESC LIMIT 1000`).all(params);
 }
 
-// FCR por mes (Parte C): encuestas con q3 = 1 sobre la base elegida.
-function encuestasFcrPorMes(db, q) {
+// Los conteos del FCR por periodo: `largo`, cuantas letras de la fecha lo hacen (7 = mes, 10 = dia).
+function _fcrConteos(db, q, largo) {
   const { where, params } = whereClausulas(q);
-  const base = FCR_BASES.includes(q.base) ? q.base : 'total';
   return db.prepare(
-    `SELECT substr(fecha,1,7) AS periodo, COUNT(*) AS total,
+    `SELECT substr(fecha,1,${largo === 10 ? 10 : 7}) AS periodo, COUNT(*) AS total,
             SUM(CASE WHEN q3 IS NOT NULL THEN 1 ELSE 0 END) AS respondieron,
             SUM(CASE WHEN q1 IS NOT NULL THEN 1 ELSE 0 END) AS empezaron,
             SUM(CASE WHEN q3 = 1 THEN 1 ELSE 0 END) AS si
        FROM encuestas WHERE ${where} GROUP BY periodo ORDER BY periodo`
-  ).all(params).map((r) => {
+  ).all(params);
+}
+// Tablero nuevo de MOBILIZE (24/12/2026): por dia, para que responda a sus filtros de fecha:
+// [dia, encuestas, respondieron la pregunta 3, contestaron la pregunta 1, dijeron «Sí» en la 3].
+function encuestasFcrPorDia(db, campana) {
+  return _fcrConteos(db, { campana }, 10).map((r) => [r.periodo, r.total, r.respondieron, r.empezaron, r.si]);
+}
+// FCR por mes (Parte C): encuestas con q3 = 1 sobre la base elegida.
+function encuestasFcrPorMes(db, q) {
+  const base = FCR_BASES.includes(q.base) ? q.base : 'total';
+  return _fcrConteos(db, q, 7).map((r) => {
     const den = base === 'respondieron' ? r.respondieron : base === 'empezaron' ? r.empezaron : r.total;
     return { periodo: r.periodo, base, si: r.si, total: r.total, respondieron: r.respondieron, empezaron: r.empezaron, den, pct: den > 0 ? Math.round((r.si / den) * 1000) / 10 : null };
   });
@@ -210,4 +219,5 @@ module.exports = {
   encuestasResumen,
   encuestasComentarios,
   encuestasFcrPorMes,
+  encuestasFcrPorDia,
 };

@@ -204,6 +204,8 @@ declarar(['GET /infondo/nuevo/datos', 'GET /infondo/nuevo/calidad', 'GET /bivett
 declarar(['GET /aurora/nuevo/datos', 'GET /aurora/nuevo/calidad' /* parte 4a, 23/12/2026 */], 'admin');
 // Hospital La María, tablero nuevo por sede, en piloto (23/12/2026): solo el administrador completo. También en hlm-nuevo-23dic.
 declarar(['GET /hlm-castilla/nuevo/datos', 'GET /hlm-castilla/nuevo/calidad', 'GET /hlm-sede33/nuevo/datos', 'GET /hlm-sede33/nuevo/calidad'], 'admin');
+// MOBILIZE, tablero nuevo en piloto (24/12/2026): solo el administrador completo. También en mobilize-nuevo-24dic.
+declarar(['GET /mobilize/nuevo/datos', 'GET /mobilize/nuevo/calidad'], 'admin');
 
 declarar(['POST /users'], 'permiso:crearUsuarios');
 declarar(['PUT /users/:id'], 'permiso:editarUsuarios');
