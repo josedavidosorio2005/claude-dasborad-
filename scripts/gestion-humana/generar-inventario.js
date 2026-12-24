@@ -395,6 +395,26 @@ const CSS_CELULAR = `
   .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
 }`;
 
+// 24/12/2026 (revisión): va al final.
+const CSS_REVISION = `
+/* SinCo (revisión, 24/12): lo que se veía mal al recorrer todas las ventanas. */
+.f .dest input{width:auto;flex:none} /* «¿A dónde pasa?»: cada opción en su renglón, no partida */
+.f:has(>.dest){grid-column:1/-1}
+@media (max-width:768px){
+  .headrow>div:first-child:not(:only-child){flex:1 1 260px!important} /* si los botones no caben al lado del título, bajan */
+  .headrow{margin-bottom:12px}
+  .headrow .btn{white-space:normal}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla){display:block;overflow-x:auto}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla) td{white-space:normal}
+}
+@media (max-width:640px){
+  #cw th.act,#cw td.act,#admw th.act,#admw td.act{position:static;box-shadow:none} /* los botones fijos tapaban el código */
+  .hb.money .hrow{grid-template-columns:minmax(0,1fr) auto!important} /* los valores en pesos: la barra, debajo */
+  .hb.money .ht{grid-column:1/-1;grid-row:2}
+  .foot{flex-wrap:wrap}
+  #toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}
+}`;
+
 // 23/12/2026: el campo del código y «Rangos de códigos» (inventario-codigos.js).
 const CSS_CODIGOS = `
 /* SinCo (23/12): el código lo pone el sistema (si es alquilado, se escribe); y varios elementos a una persona. */
@@ -499,7 +519,7 @@ ${GUIONES}
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
     conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', REVISION_GH);
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -507,7 +527,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, GUIONES, REVISION_APP, REVISION_GH, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

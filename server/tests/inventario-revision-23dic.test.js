@@ -297,6 +297,18 @@ test('dos personas a la vez: cada acta con su número, el mismo que sale en el P
   assert.equal(new Set(guardadas().map((a) => a.numero)).size, 6, 'ninguno se repite');
 });
 
+// ── En el celular ──
+test('celular: el título y el texto no quedan debajo de los botones, y el código de cada equipo se ve', () => {
+  const css = lee('inventario.css').replace(/\r\n/g, '\n'), nueva = G.CSS_REVISION.trim().replace(/\r\n/g, '\n'), app = lee('inventario-app.js'), gh = lee('inventario-gh.js');
+  assert.ok(css.trim().endsWith(nueva), 'lo servido es lo que pone el generador, y va al final');
+  const en = (ancho) => nueva.split(`@media (max-width:${ancho}px){`)[1].split('\n}')[0], siempre = nueva.split('@media')[0];
+  assert.match(siempre, /\.f \.dest input\{width:auto;flex:none\}/, '«¿A dónde pasa?»: la opción no se parte, en ningún ancho');
+  assert.match(en(768), /\.headrow>div:first-child:not\(:only-child\)\{flex:1 1 260px!important\}/); assert.match(en(768), /\.mbody fieldset>table\.t[^{]*\{display:block;overflow-x:auto\}/, 'la tabla de una ficha no se sale de su recuadro');
+  assert.match(en(640), /#cw td\.act[^{]*#admw td\.act\{position:static/); assert.match(en(640), /\.hb\.money \.hrow\{grid-template-columns:minmax\(0,1fr\) auto!important\}/, 'los valores en pesos caben en su tarjeta');
+  // Y son los nombres que usa el código de Edwin: si su HTML los cambia, hay que volver a mirarlo.
+  assert.match(app, /class="headrow"><div style="flex:1;min-width:280px"/); assert.match(gh, /<div class="dest">/); assert.ok(app.includes("class=\"hb ${fmt.money?'money':''}\"") && app.includes('id="admw"') && (app + gh).includes('id="cw"'));
+});
+
 // ── Botones y ventanas ──
 test('«Ir a Asignados de esta persona» muestra todo lo que tiene, aunque hubieran quedado filtros puestos', () => {
   const suyo = { estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' };
