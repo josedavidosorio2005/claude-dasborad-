@@ -35,6 +35,29 @@ async function poner(nuevo, extra) {
   return mandar(cambios, extra);
 }
 const m = (id) => R.marca(id);
+
+test('24/12/2026: las migraciones de las actas y de las operaciones corren solas; «Flamingo» y «Practicantes» no son campañas de SinCo', () => {
+  for (const n of ['inv24dic_actas_mayor_v1', 'inv24dic_operaciones_flamingo_practicantes_v1']) assert.ok(db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(n), n);
+  for (const [tabla, col] of [['clientes_registro', 'nombre'], ['dashboards_config', 'cliente'], ['users', 'perms']]) assert.equal(db.prepare(`SELECT COUNT(*) c FROM ${tabla} WHERE UPPER(${col}) LIKE '%FLAMINGO%' OR UPPER(${col}) LIKE '%PRACTICANTES%'`).get().c, 0, tabla);
+});
+// La app arranca de verdad (otro proceso) con una copia de la base de las pruebas en la que esa migración todavía no ha corrido.
+test('24/12/2026: si las operaciones no se pudieran agregar, la app arranca igual y la lista queda como estaba', () => {
+  const Database = require('better-sqlite3'), os = require('os'), { spawnSync } = require('child_process');
+  const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-arranque-')), M = 'inv24dic_operaciones_flamingo_practicantes_v1';
+  const arrancar = (nombre, antes) => {
+    const ruta = path.join(carpeta, nombre + '.db'); fs.writeFileSync(ruta, db.serialize());
+    let b = new Database(ruta); b.prepare('DELETE FROM schema_migrations WHERE name = ?').run(M);
+    b.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoAt) VALUES ('lists', ?, 7, '2026-12-23')").run(JSON.stringify({ operaciones: ['Infondo'], sedes: ['Jerico'] })); if (antes) b.exec(antes); b.close();
+    const r = spawnSync(process.execPath, ['-e', "require('./db')"], { cwd: path.join(__dirname, '..'), env: Object.assign({}, process.env, { DB_PATH: ruta }), encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    b = new Database(ruta); const f = b.prepare("SELECT valor, version FROM inv_estado WHERE seccion = 'lists'").get(), corrio = !!b.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(M); b.close();
+    return [JSON.parse(f.valor), f.version, corrio];
+  };
+  try {
+    assert.deepEqual(arrancar('bien'), [{ operaciones: ['Infondo', 'Flamingo', 'Practicantes'], sedes: ['Jerico'] }, 8, true]);
+    assert.deepEqual(arrancar('falla', "CREATE TRIGGER falla BEFORE UPDATE ON inv_estado BEGIN SELECT RAISE(ABORT, 'prueba'); END"), [{ operaciones: ['Infondo'], sedes: ['Jerico'] }, 7, true]);
+  } finally { fs.rmSync(carpeta, { recursive: true, force: true }); }
+});
 const usar = (desde, hasta, rango) => { const p = db.prepare("INSERT INTO inv_codigos (codigo, rango, seccion, activoId, asignadoAt, hasta) VALUES (?,?,'portatil',?,'2026-12-23','2026-12-23')"); db.transaction(() => { for (let i = desde; i <= hasta; i++) p.run(i, rango, 'viejo' + i); })(); };
 const resumen = async () => (await request(app).get('/api/inv/codigos').set(H(tk.SISTEMAS))).body;
 
