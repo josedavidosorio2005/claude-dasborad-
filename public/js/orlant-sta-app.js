@@ -334,7 +334,8 @@ function pintarBase(){
       </tbody></table></div>`
     : `<p class="muted">Todavía no se ha cargado ninguna base.</p>`;
 }
-function leerArchivo(file){
+async function leerArchivo(file){
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ throw new Error('no se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.'); } }
   return new Promise((ok,ko)=>{ const r=new FileReader();
     r.onload=e=>{ try{ const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
       const ws=wb.Sheets[wb.SheetNames[0]]; ok(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})); }catch(err){ ko(err); } };

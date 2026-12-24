@@ -605,6 +605,10 @@ L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) 
   + "['dragleave','drop'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.remove('on');}));\n"
   + "dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });\n"
   + "$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });");
+// La librería que lee Excel se pide al abrir la STA (orlant-sta.js). Con internet lento, un archivo elegido antes de que llegara decía «XLSX is not defined».
+L("function leerArchivo(file){\n", `async function leerArchivo(file){
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ throw new Error('no se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.'); } }
+`);
 L("function exportarExcel(){", `// Pedido de Edwin (25/11): «Actualizar estado». Lee Numero Autorizacion y Estado; el resto lo hace el servidor.
 async function procesarEstados(file){
   const box=$('estadoMsg'); box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;

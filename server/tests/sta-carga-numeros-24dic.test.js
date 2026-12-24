@@ -209,6 +209,19 @@ test('pantalla: el Excel con la columna como número se reconoce, y los avisos l
   await a.app.procesarRetiro(libro([[7900070], [12345678901234567]], [COL])); assert.match(a.$('retMsg').innerHTML, /se retirarían 1 casos[\s\S]*<b>1<\/b> fila no se retira: el número/);
 });
 
+test('pantalla: con internet lento, leer un archivo espera la librería de Excel; antes decía «XLSX is not defined»', async () => {
+  await cargar([fila('0007900090')]);
+  for (const [leer, msg, archivo, dice] of [
+    ['procesarCarga', 'cargaMsg', () => libro([enExcel('0007900091')]), /Entró 1 caso nuevo/], ['procesarEstados', 'estadoMsg', () => libro([['0007900090', 'Agendada']], [COL, 'Estado']), /En proceso → Agendada: <b>1<\/b>|En proceso → Agendada: 1/],
+    ['revisarHistorico', 'histMsg', () => libro([['0007900090', 'No contesta', '2026-10-05', 'Asesora Inventada Cn']], [COL, 'CODIFICACION', 'FECHA GESTION', 'ASESOR']), /1 ya existían/], ['procesarRetiro', 'retMsg', () => libro([['0007900090']], [COL]), /se retirarían 1 casos/]]) {
+    const s = montar(admin), lib = s.pagina.XLSX; await s.inst.iniciar(); delete s.pagina.XLSX;
+    s.pagina.asegurarXLSX = async () => { throw new Error('sin red'); };
+    await s.app[leer](archivo()); assert.match(s.$(msg).innerHTML, /No se pudo leer el archivo: no se pudo cargar el lector de Excel\. Revisa la conexión e inténtalo de nuevo\./, leer);
+    s.pagina.asegurarXLSX = () => new Promise((listo) => setTimeout(() => { s.pagina.XLSX = lib; listo(lib); }, 20));
+    await s.app[leer](archivo()); assert.match(s.$(msg).innerHTML, dice, leer);
+  }
+});
+
 test('«Descargar»: el Excel que trae el número sin ceros sale con el completo, con su historial y sin los retirados', async () => {
   await cargar([fila('0007900080'), fila('0007900081'), fila('7900082'), fila('0007900083')]); dar('0007900080', '7900082');
   await codificar('0007900080', { tipi: 'Agendado', obs: 'x', citas: 1 }); await codificar('7900082', { tipi: 'No contesta', obs: 'x' });

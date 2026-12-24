@@ -15,6 +15,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **La carga avisa** cuántas filas traen el número como número y de qué entidad, y qué casos están guardados sin los ceros que trae el archivo.
 - **No le cambia el número a ningún caso.** Eso se hace aparte, en «Corregir números de autorización».
 - **Si un caso está dos veces y se retira uno,** la base del día siguiente no lo devuelve: actualiza el que quedó.
+- **Con internet lento,** elegir un archivo apenas se abre la STA ya no da error: la pantalla espera a que cargue el lector de Excel.
 
 ## 1.423.0 — 24/12/2026
 

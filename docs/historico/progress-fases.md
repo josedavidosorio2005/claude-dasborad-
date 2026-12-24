@@ -28836,5 +28836,6 @@ corrección de la parte 5, que sigue sin aplicarse.
 - **La pantalla** (`scripts/orlant/generar-sta.js`, sección 8r) manda el número como está en el Excel, para que el servidor lo distinga de un texto. «Descargar» encuentra el historial y quita los retirados con la misma regla.
 - **Los casos que ya estaban dos veces** no se unen: cada fila va al que tiene su número igual. Si se retira uno de los dos, la base no lo devuelve: actualiza el que quedó.
 - **Un caso gestionado cuya carga se eliminó** vuelve con su historial, venga con los ceros o sin ellos.
+- **Con internet lento,** un archivo elegido antes de que llegara la librería de Excel daba «XLSX is not defined». Las cuatro lecturas la esperan (`leerArchivo`, en el generador). La carga de Televentas de SURA tiene el mismo caso y no se tocó.
 - **Pruebas:** `sta-carga-numeros-24dic.test.js` (13), con datos inventados; la parte de la pantalla corre la app publicada con un Excel de verdad. Se quitaron 51 protecciones, una por una, y la prueba lo notó. En pantalla, a 375, 768 y 1440 px, en
   claro y oscuro.
