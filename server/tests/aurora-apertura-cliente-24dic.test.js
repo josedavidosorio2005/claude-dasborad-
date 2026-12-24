@@ -183,4 +183,9 @@ test('ORLANT nuevo no cambia: su cliente sigue con los nombres y su rol Calidad,
   assert.deepEqual([cli.asesores, cli.monitoreos.map((m) => m.asesor)], [true, ['Ana Prueba']]); assert.deepEqual([cal.propios, cal.monitoreos.length], [true, 0]);
   // Hospital La María oculta los nombres en el padre y vale para sus dos sedes; MOBILIZE se los muestra a su cliente, como hoy.
   for (const [c, ve] of [['HOSPITAL LA MARIA - CASTILLA', false], ['HOSPITAL LA MARIA - SEDE 33', false], ['MOBILIZE', true]]) assert.equal(ON.datosCalidad(db, { rol: 'CLIENTES_DASH' }, c).asesores, ve, c);
+  // Las dos reglas, por separado: si la sede dijera que sí, manda el padre; y si el registro dice que no, no van.
+  const leer = (c) => db.prepare('SELECT parametros p FROM clientes_registro WHERE nombre = ?').get(c).p, poner = (c, p) => assert.equal(db.prepare('UPDATE clientes_registro SET parametros = ? WHERE nombre = ?').run(p, c).changes, 1, c);
+  for (const [c, cambio] of [['HOSPITAL LA MARIA - CASTILLA', { asesorVisibleCliente: true, asesorOcultoCliente: false }], ['MOBILIZE', { asesorVisibleCliente: false }]]) {
+    const antes = leer(c); poner(c, JSON.stringify({ ...JSON.parse(antes), ...cambio })); assert.equal(ON.datosCalidad(db, { rol: 'CLIENTES_DASH' }, c).asesores, false, c); poner(c, antes);
+  }
 });

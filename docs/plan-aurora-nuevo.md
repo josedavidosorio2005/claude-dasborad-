@@ -1,7 +1,7 @@
 # Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
 
 **Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; parte 2 (WhatsApp y salida), en la
-v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador. Desde la v1.430.0 está listo para abrirse a otros roles, sin abrir (sección 6).** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
 solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
 
 **Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
