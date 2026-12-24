@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.422.0 — 24/12/2026
+
+- **Un usuario de Sistemas ya puede ver los tableros de los clientes.** Al editarlo, en Administración › Usuarios, sale «Acceso a clientes»: ahí se marcan los que va a ver. También salen como columnas en Permisos › Sistemas.
+  Es de cada persona, no del rol. Antes se podía marcar «Dashboard Clientes», pero la lista le salía vacía.
+- **Solo para consultar.** Con «Puede cargar datos operativos» sin marcar, el sistema le rechaza cargar, editar y borrar datos, en todos los clientes. Conserva el Inventario y su malla.
+- **La casilla «Puede cargar datos operativos» no se veía** en el formulario de usuarios, en ningún rol. Ya se ve. Además, al crear una cuenta y pasar por «REPORTES» en la lista de roles, quedaba marcada sin que nadie lo
+  notara: ya no.
+- **Los tableros nuevos que hoy solo ve el administrador siguen igual**, y las demás cuentas conservan lo que tenían.
+
 ## 1.421.0 — 24/12/2026
 
 - **STA de ORLANT, «Corregir números de autorización»** (pedido de Edwin). Hay casos que entraron sin los ceros de adelante. En «Cargar base», el administrador sube un Excel con el número guardado y el número real, lo

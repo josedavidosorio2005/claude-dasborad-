@@ -38,6 +38,18 @@ Administración › Usuarios › **+ Nuevo Usuario**. Fase 280 (06/11/2026).
 - Son de cada persona, no del rol: una cuenta SISTEMAS sin marcar no ve la malla. El administrador completo ya la ve y la edita sin marcar nada.
 - Al cambiar a la persona a otro rol, las casillas se apagan. Valen desde la siguiente acción; para ver la tarjeta nueva, la persona vuelve a entrar.
 
+## Una cuenta de Sistemas que consulta los tableros (24/12/2026)
+
+1. Administración › Usuarios › **Editar** la cuenta.
+2. Deja sin marcar «**Puede cargar datos operativos**». Con esa casilla marcada, sí podría cargar. (Hasta la v1.421.0 no se veía; desde la v1.422.0, sí.)
+3. En «**Acceso a clientes**», marca los que va a ver, o «Marcar todo».
+4. **Guardar**. «Dashboard Clientes» se enciende solo; la persona vuelve a entrar para ver la tarjeta.
+
+- Es de esa cuenta, no del rol: las demás cuentas de Sistemas siguen igual. Un cliente nuevo se marca a mano.
+- Conserva el Inventario y las casillas de la malla del «Equipo Sistemas».
+- No ve los tableros nuevos que son solo del administrador, ni la gestión de STA, Inasistencia, 3P, correo y Equidad de ORLANT.
+- Sí ve las observaciones de los monitoreos de Calidad y las de «Errores» de Clínica Aurora, que son texto libre y pueden nombrar a una persona.
+
 ## Regla de Edwin para los usuarios de cliente (rol Dashboard Clientes)
 
 - El **usuario** va con la **primera letra en mayúscula y el resto en minúscula**,

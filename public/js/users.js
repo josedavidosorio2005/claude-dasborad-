@@ -264,7 +264,7 @@ function syncSupervisa(rol, user){
   var esSup=(rol==='SUPERVISOR');
   if(sec) sec.style.display=esSup?'block':'none';
   var cd=document.getElementById('mu-cargar-datos-section');
-  if(cd) cd.style.display=esSup?'none':'';
+  if(cd) cd.style.display=esSup?'none':'block'; // 24/12/2026: con '' quedaba como dice la hoja de estilos, que es «no mostrar»: no se veía en ningún rol
   if(!esSup) return;
   var marcados=user ? supervisorClientesIniciales(user.rol, user.perms, CLIENTES_LIST) : [];
   document.getElementById('mu-supervisa-grid').innerHTML=clientesAsignables(CLIENTES_LIST).map(function(c){ // Fase W1: sin internas
@@ -286,11 +286,13 @@ function aplicarSupervisa(perms, rol){
 
 // REPORTES siempre puede cargar datos (feedback Edwin 2.1): el backend lo fuerza;
 // aqui se refleja marcando y bloqueando el check para que el admin lo entienda.
+// 24/12/2026: al pasar de REPORTES a otro rol se desmarca. La marca la puso el formulario, no la persona: antes seguía puesta (y
+// escondida), y una cuenta nueva que pasara por REPORTES en la lista de roles quedaba pudiendo cargar datos.
 function syncCargarDatosLock(rol){
   var cd=document.getElementById('mu-cargar-datos');
   var note=document.getElementById('mu-cargar-datos-reportes-note');
   if(rol==='REPORTES'){ cd.checked=true; cd.disabled=true; if(note) note.style.display='block'; }
-  else { cd.disabled=false; if(note) note.style.display='none'; }
+  else { if(cd.disabled) cd.checked=false; cd.disabled=false; if(note) note.style.display='none'; }
 }
 
 function buildAsesorCampanaSelect(existingCampana){

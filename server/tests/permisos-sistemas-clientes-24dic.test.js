@@ -5,7 +5,7 @@
 //    solo del administrador;
 //  - TODA ruta que escribe (se recorren todas, sin la validación del cuerpo) le responde 403, y no cambia ni una fila;
 //  - es de la cuenta y no del rol: otra cuenta SISTEMAS sin clientes sigue igual, y las dos conservan el Inventario y su malla;
-//  - las dos pantallas (Usuarios y Permisos) ofrecen los clientes a SISTEMAS.
+//  - las dos pantallas (Usuarios y Permisos) ofrecen los clientes a SISTEMAS, y la casilla de cargar datos se ve y no queda marcada sola.
 'use strict';
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
@@ -124,7 +124,7 @@ function pantalla(usuarios) {
     apiRequest: async (m, u, b) => { enviados.push([m, u, JSON.parse(JSON.stringify(b))]); return Object.assign({ id: 45 }, JSON.parse(JSON.stringify(b))); }, withButtonLoading: (b, t, f) => f() };
   sb.window = sb; sb.addEventListener = () => {}; vm.createContext(sb);
   for (const f of ['registro-clientes.js', 'constants.js', 'state.js', 'perfil-supervisor-logic.js', 'usuario-regla-logic.js', 'centro-cargas-logic.js', 'dashboards-logic.js', 'ui-core.js', 'roles-perms.js', 'users.js']) vm.runInContext(leer(f), sb, { filename: f });
-  vm.runInContext('CLIENTES_LIST = ' + JSON.stringify(['ORLANT', 'SURA', 'INFONDO']) + '; CAMPANAS_CALIDAD = ["ORLANT"]; currentUser = { rol: "ADMIN", isMasterAdmin: true, perms: { isAdmin: true } }; closeUserModal = renderUsers = renderRoles = function () {};', sb);
+  vm.runInContext('CLIENTES_LIST = ' + JSON.stringify(['ORLANT', 'SURA', 'INFONDO']) + '; CAMPANAS_CALIDAD = ["ORLANT"]; PASSWORD_MIN = 8; contrasenaMuyLarga = function () { return false; }; currentUser = { rol: "ADMIN", isMasterAdmin: true, perms: { isAdmin: true } }; closeUserModal = renderUsers = renderRoles = function () {};', sb);
   sb.users = usuarios.map((u) => { sb.ensurePerms(u); return u; });
   return { sb, el, enviados };
 }
@@ -145,8 +145,27 @@ test('Usuarios › Editar: SISTEMAS trae «Acceso a clientes», y guardar conser
   const o = s.enviados[0][2].perms; assert.deepEqual([o.ClientesDash, o.cliente_ORLANT, o.Inventario, o.mallaEquipoSistemas], [false, false, true, true]);
 });
 
+test('«Puede cargar datos operativos» se ve en todos los roles (menos SUPERVISOR) y no queda marcada al pasar por REPORTES', async () => {
+  assert.match(leer('../css/styles.css'), /\.client-perms-section\{[^}]*display:none/, 'por eso cada sección se enciende a mano');
+  const { sb, el, enviados } = pantalla([cuenta(45, { ClientesDash: true, cargarDatos: true })]);
+  const estado = (rol) => { el('mu-rol').value = rol; sb.onRolChange(); const c = el('mu-cargar-datos'); return [el('mu-cargar-datos-section').style.display, c.checked, c.disabled]; };
+  sb.openCreateModal();
+  assert.deepEqual(estado('CALIDAD'), ['block', false, false]);
+  assert.deepEqual(estado('REPORTES'), ['block', true, true], 'REPORTES siempre carga');
+  assert.deepEqual(estado('ASESOR'), ['block', false, false]);
+  estado('REPORTES'); assert.equal(estado('SUPERVISOR')[0], 'none', 'el supervisor carga lo de sus clientes, por su propia lista');
+  estado('REPORTES'); assert.deepEqual(estado('SISTEMAS'), ['block', false, false]);
+  Object.entries({ 'mu-nombre': 'Persona Nueva', 'mu-user': 'persona_nueva', 'mu-pass': PW }).forEach(([k, v]) => { el(k).value = v; }); await sb.saveUserModal();
+  assert.deepEqual([enviados[0][0], enviados[0][1], !!enviados[0][2].perms.cargarDatos], ['POST', '/users', false], 'la cuenta nueva no queda cargando');
+  // Al editar se ve como está guardada, y se puede quitar.
+  sb.openEditModal(45); assert.deepEqual([el('mu-cargar-datos-section').style.display, el('mu-cargar-datos').checked, el('mu-cargar-datos').disabled], ['block', true, false]);
+});
+
 test('Permisos › SISTEMAS: una columna por cliente, de cada persona; otros roles siguen igual', () => {
   const { sb, el } = pantalla([cuenta(45, { ClientesDash: true }), cuenta(43, {})]);
+  assert.deepEqual([sb.users[1].perms.cliente_SURA, sb.users[1].perms.ClientesDash], [false, false], 'sin marcar es «no», nunca «sí»');
+  const nueva = sb.buildPerms('SISTEMAS', { ORLANT: true, SURA: false }, null);
+  assert.deepEqual([nueva.cliente_ORLANT, nueva.cliente_SURA, nueva.cliente_INFONDO, nueva.Calidad], [true, false, false, false], 'al crear, solo los marcados');
   const claves = (rol) => { sb.renderPermTable(rol, ''); return [...new Set((el('perm-tbody').innerHTML.match(/data-uid="45" data-key="[^"]+"/g) || []).map((x) => x.replace(/.*data-key="|"$/g, '')))]; };
   assert.deepEqual(claves('SISTEMAS').filter((k) => k.startsWith('cliente_')), ['cliente_ORLANT', 'cliente_SURA', 'cliente_INFONDO']);
   sb.openRoleDetail('SISTEMAS'); assert.match(el('detail-subtitle').textContent, /salen los clientes que marques/);
