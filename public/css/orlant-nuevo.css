@@ -627,14 +627,18 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-kpis.on-kpis--una{grid-template-columns:minmax(0,1fr);}
 .on-om-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start;}
 .on-om-tabla{min-width:0;}
-.on-om-tabla thead th{position:sticky;top:0;z-index:1;white-space:normal;}
+.on-om-tabla thead th{position:sticky;top:0;z-index:1;letter-spacing:.6px;}
 .on-om-tabla :is(thead,tbody) :is(th,td):nth-child(n+2){text-align:right;}
 .on-om-tabla tbody th{white-space:normal;overflow-wrap:anywhere;}
 @media (max-width:1100px){.on-om-duo{grid-template-columns:minmax(0,1fr);}}
-@media (max-width:600px){.on-om-tabla :is(th,td){padding:10px 6px;}.on-om-tabla thead th{font-size:11.5px;letter-spacing:0;text-transform:none;}}
+@media (max-width:600px){.on-om-tabla :is(th,td){padding:10px 6px;}.on-om-tabla thead th{font-size:11.5px;letter-spacing:0;text-transform:none;white-space:normal;}}
 .on-om-colores{padding-block:14px;}
 .on-om-colores .fh-leyenda:first-child{margin-top:0;}
-#on-host .fh-tabla{min-width:max-content;}
+#on-host .fh-tabla thead tr:nth-child(2) th{text-align:center;}
+#on-host .aurora-table.fh-tabla :is(thead,tbody) .fh-hora{padding-right:10px;box-shadow:1px 0 0 var(--c-border-control);} /* al correr la tabla, los números pasan por detrás de la hora */
+@media (min-width:1025px){#on-host .aurora-table.fh-tabla :is(thead tr:nth-child(2) th,tbody td){padding-inline:3px;}} /* los 31 días caben en un computador */
+@media (max-width:1024px){#on-host .aurora-table.fh-tabla thead th.fh-dias-titulo{padding-left:12px;text-align:left;}} /* al centro no se veía sin correr la tabla */
+@media (max-width:600px){.on-filtros.on-filtros--om{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;}.on-filtros--om .on-limpiar{width:100%;}}
 #on-host .aurora-table.fh-tabla thead th,#on-host .aurora-table.fh-tabla thead :is(.fh-hora,.fh-total,.fh-dias-titulo){background:var(--c-surface-subtle);color:var(--c-text-2);}
 #on-host .aurora-table.fh-tabla thead th.fh-dias-titulo{border-bottom:1px solid var(--c-border);}
 .on-sub--q3{margin:-4px 0 10px;}

@@ -35,7 +35,7 @@ function oaQuitarAusentes(s) {
   OA_LISTAS.forEach(function (x) { if (s.f[x[0]] && auOpcionesAgendas(hay, x[0]).indexOf(s.f[x[0]]) === -1) s.f[x[0]] = ''; });
 }
 function oaFiltrosHtml(s) {
-  if (s.tipo !== 'agbases') return '<div class="on-card on-filtros on-filtros--agd" role="group" aria-label="Filtros de ' + ON_PROPIAS[s.tipo].nombre + '">' + _oaMesDd(s) + (OA_TIPOS[s.tipo].filtros ? OA_TIPOS[s.tipo].filtros(s) : '') + _OA_LIMPIAR + '</div>'; // las demás, el mes y, en MOBILIZE, los suyos
+  if (s.tipo !== 'agbases') return '<div class="on-card on-filtros on-filtros--agd' + (OA_TIPOS[s.tipo].filtros ? ' on-filtros--om' : '') + '" role="group" aria-label="Filtros de ' + ON_PROPIAS[s.tipo].nombre + '">' + _oaMesDd(s) + (OA_TIPOS[s.tipo].filtros ? OA_TIPOS[s.tipo].filtros(s) : '') + _OA_LIMPIAR + '</div>'; // las demás, el mes y, en MOBILIZE, los suyos
   var hay = _oaParaOpciones(s);
   return '<div class="on-card on-filtros on-filtros--tot on-filtros--oa" role="group" aria-label="Filtros de Agendas">' + _oaMesDd(s) +
     OA_LISTAS.map(function (x) {
