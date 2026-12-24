@@ -28819,3 +28819,16 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 16): Hospital La María nuevo, revisión completa contra su tablero de siempre
+
+Pedido del usuario el mismo día (v1.431.0). Las dos sedes, con datos inventados, en claro y oscuro a 375, 768 y 1440 px. Sigue solo para el administrador y no se fusiona hoy.
+
+- **Primera falla, corregida:** en el celular y la tableta, los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad medían de 32 a 40 px, y «Año» quedaba más alto que los demás de su fila. Ahora miden 44 px,
+  como los de Total tráfico y Tipificación. Es una regla en `public/css/orlant-nuevo.css` (hasta 1024 px) y vale para todos los tableros nuevos,
+  también ORLANT, Infondo y Bivett, que ya están abiertos; en el computador no cambia nada.
+- **Segunda falla, corregida:** al abrir un indicador con el teclado, el foco se perdía (volvía al comienzo de la página). Ahora se queda en la misma tarjeta, como en los demás botones (`public/js/orlant-nuevo.js`).
+- **Las cifras, sin diferencias:** `hlm-nuevo-revision-24dic.test.js` compara con las funciones y las rutas del tablero de siempre lo que la prueba del 23/12 dejó sin datos: WhatsApp, sus rangos y la salida de cada sede; cada
+  línea o cola; cada mes, meses juntos y salteados y «Todos»; un día y un tramo de fechas; las tarjetas, la tabla, «Ver datos» y Exportar. Son 264 combinaciones de Inbound, 36 de los rangos y 12 de la salida.
+- **Una sede no muestra nada de la otra ni del padre:** se revisa en lo que manda el servidor y en cada pantalla dibujada.
+- **En el navegador:** nada cortado ni corrido de lado, globos, teclado, menú plegado, Exportar, la falla de red de cada sección con «Intentar de nuevo» y «Cambiar sede». Sin errores en la consola.

@@ -1598,6 +1598,7 @@ function _onEventos(host) {
       if (desdeVentana) dlg.close();
       // Las tarjetas abren y cierran su gráfica; «Más indicadores» siempre la abre (como el HTML).
       _on.metrica = !desdeVentana && _on.metrica === ds.onMetrica ? null : ds.onMetrica; onRender();
+      if (!desdeVentana) _onFocoDe(_onSel('data-on-metrica', ds.onMetrica)); // con el teclado se sigue en la misma tarjeta
       var g = host.querySelector('.on-chart-card'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'nearest' });
       return;
     }
