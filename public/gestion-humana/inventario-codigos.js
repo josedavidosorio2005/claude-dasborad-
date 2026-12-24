@@ -96,6 +96,12 @@
       closeModal(); render(); toast('No hay conexión con SinCo. El movimiento se guarda cuando vuelva; el acta la descargas después en «Actas».', true);
       return false;
     },
+    // El botón «PDF» de un acta que todavía no se ha guardado: se explica, en vez de sacarla con «Por asignar (…)» impreso.
+    sinNumero(a) {
+      if (!R.esMarca(a.numero)) return false;
+      toast('Esta acta todavía no se ha guardado en SinCo, así que no tiene número. Cuando vuelva la conexión, descárgala otra vez.', true);
+      return true;
+    },
     // Los códigos que puso el servidor, en lo que está en pantalla y en memoria.
     tomar(cod) {
       const v = (x) => { if (typeof x === 'string') return x.includes('Por asignar (') ? R.ponerCodigos(x, cod) : x; if (x && typeof x === 'object') for (const k in x) { const y = v(x[k]); if (y !== x[k]) x[k] = y; } return x; };

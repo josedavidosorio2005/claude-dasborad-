@@ -1302,7 +1302,7 @@ async function doActaGen(){const aid=$('#agSel').value;if(!aid){toast('Seleccion
     items:its.map(strip),creada:nowLocal(),generada:true,generadaEn:nowLocal(),firmada:null};
   DB.actas.unshift(acta);log('Acta generada','agente',a.cedula,`${acta.numero} · ${ACTA_T[acta.tipo].t} · ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */
   pdfActa(acta);closeModal();render();toast(`Acta ${acta.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
-function pdfActa(acta){if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}
+function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}
   const T=ACTA_T[acta.tipo]||ACTA_T.entrega,{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'letter'}),W=215.9,M=16;let y=0;const teal=[0,60,80],sky=[60,160,220],gray=[90,100,110];
   const fd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:s};
   const box=(x,yy,w,h)=>{d.setDrawColor(200,212,219);d.setLineWidth(.3);d.rect(x,yy,w,h)};

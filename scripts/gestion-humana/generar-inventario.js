@@ -287,6 +287,8 @@ function cell(sk,k,v,r){`],
   ["· ${its.length} elemento(s)`);save();\n  pdfActa(acta);", "· ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */\n  pdfActa(acta);"],
   ['function doActaFill(id){', 'async function doActaFill(id){'],
   ['${ACTA_T[a.tipo].t}`);save();pdfActa(a);', '${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);'],
+  // El botón «PDF» de «Actas» sin conexión: un acta que todavía no se ha guardado salía con «Por asignar (…)» impreso. Ahora lo explica.
+  ['function pdfActa(acta){if(!window.jspdf){', 'function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){'],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).

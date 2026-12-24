@@ -297,6 +297,14 @@ test('dos personas a la vez: cada acta con su número, el mismo que sale en el P
   assert.equal(new Set(guardadas().map((a) => a.numero)).size, 6, 'ninguno se repite');
 });
 
+test('el botón «PDF» de un acta que todavía no se ha guardado lo explica; no la saca con «Por asignar» impreso', () => {
+  const acta = { creada: '2026-12-24T08:00', tipo: 'entrega', fecha: '2026-12-24', nombre: 'Ana Inventada', cedula: '900000123', items: [] };
+  const a = abrir({ actas: [{ ...acta, id: 'k1', numero: 'Por asignar (k1)' }, { ...acta, id: 'k2', numero: 'ACT-2026-0002' }] });
+  a.run(`var escrito=[],dijo=[];toast=(t)=>dijo.push(t);window.jspdf={jsPDF:function(){return new Proxy({},{get:(_,k)=>k==='text'?(t)=>escrito.push([].concat(t).join(' ')):k==='splitTextToSize'?(t)=>[String(t)]:k==='getNumberOfPages'?()=>1:()=>{}})}}`);
+  a.run("ACT.dlActa('k1')"); assert.deepEqual([a.descargas.length, a.run('escrito').length], [0, 0]); assert.match(a.run('dijo').at(-1), /todavía no se ha guardado en SinCo, así que no tiene número/);
+  a.run("ACT.dlActa('k2')"); assert.match(a.descargas.at(-1).nombre, /^ACT-2026-0002_/, 'la que ya tiene número sale como siempre'); assert.ok([...a.run('escrito')].includes('ACT-2026-0002')); assert.equal(a.run('dijo').length, 1);
+});
+
 // ── En el celular ──
 test('celular: el título y el texto no quedan debajo de los botones, y el código de cada equipo se ve', () => {
   const css = lee('inventario.css').replace(/\r\n/g, '\n'), nueva = G.CSS_REVISION.trim().replace(/\r\n/g, '\n'), app = lee('inventario-app.js'), gh = lee('inventario-gh.js');
