@@ -97,4 +97,4 @@ function borrar(db, id, quien) {
   return { status: 200, borrado: n > 0 };
 }
 
-module.exports = { MAX_BYTES, PREFIJO, crearTablas, bucket, leer, subir, leerArchivo, borrar };
+module.exports = { MAX_BYTES, PREFIJO, crearTablas, bucket, cliente: _cliente, leer, subir, leerArchivo, borrar };
