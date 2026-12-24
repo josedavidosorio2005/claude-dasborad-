@@ -124,7 +124,7 @@ test('la tarjeta «Agentes» y el número del menú cuentan a las mismas persona
   a.run("go('panel')"); const t = tarjetas(a.el('#view').innerHTML);
   assert.deepEqual([t.Agentes, t['Equipos asignados']], [['2', '1 con equipo asignado'], ['2', '2 agentes con equipo']]);
   assert.match(a.el('#menu').innerHTML, /Agentes<\/span><span class="n">2</, 'el menú'); assert.equal(a.run('DB.agentes.length'), 3);
-  pulsar(a, '<div class="card kpi', '2Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
+  pulsar(a, '<div class="card kpi"', 'Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
 });
 
 const dona = (h) => Object.fromEntries(h.split('¿En qué estado están')[1].split('class="card chartcard"')[0].split('class="drow"').slice(1).map((r) => [texto('<x' + r.split('class="dl1"')[1].split('</span>')[0]), texto('<x' + r.split('<b')[1].split('</b>')[0])]));
