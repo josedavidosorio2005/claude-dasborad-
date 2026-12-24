@@ -179,23 +179,44 @@ function revisarEntregas(db, r) {
   }
 }
 
-// 23/12/2026: los códigos de los activos nuevos (inv-codigos.js), en esta misma transacción. Cambia la marca «Por asignar
-// (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
+// 23/12/2026: los códigos de los activos nuevos (inv-codigos.js) y el número de las actas, en esta misma transacción. Cambia la marca
+// «Por asignar (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
 function ponerCodigos(db, r, quien, ahora) {
   const cambiadas = r.lista.map((c) => c.k), D = {};
   for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) if (f.seccion === 'tipos' || R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) D[f.seccion] = cambiadas.includes(f.seccion) ? null : f.seccion === 'tipos' ? JSON.parse(f.valor) : [];
   for (const c of r.lista) D[c.k] = c.dato;
   const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '');
-  // Todas las marcas de lo que llegó: la de un activo ya guardado (por ejemplo, en su historial) toma el código que tiene;
-  // la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
+  const llegan = r.lista.find((c) => c.k === 'actas');
+  if (llegan) numerarActas(llegan.dato, asignados);
+  // Todas las marcas de lo que llegó: la de un activo o un acta que ya estaban guardados (por ejemplo, en el historial) toma el código que
+  // tienen; la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
   const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = @id AND hasta IS NULL UNION ALL SELECT codigo FROM inv_codigos_proveedor WHERE activoId = @id AND hasta IS NULL'), codigos = {};
+  let actas = null; // las que ya estaban
+  const deActa = (id) => {
+    if (!actas) { const f = db.prepare("SELECT valor FROM inv_estado WHERE seccion = 'actas'").get(); actas = new Map((f ? JSON.parse(f.valor) : []).filter(Boolean).map((a) => [a.id, a.numero])); }
+    return actas.get(id);
+  };
   for (const c of r.lista) {
     const ids = R.marcasDe(c.valor);
     if (!ids.length) continue;
-    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get({ id }) || { codigo: '' }).codigo);
+    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get({ id }) || { codigo: deActa(id) || '' }).codigo);
     c.valor = R.ponerCodigos(c.valor, codigos, true); c.dato = JSON.parse(c.valor);
   }
   return codigos;
+}
+
+// 24/12/2026: el número de cada acta nueva, como el que ponía el navegador (ACT-<año>-<el mayor más uno>). Lo pone el servidor en la misma
+// transacción: dos personas a la vez generaban dos actas con el mismo número, y al volver a abrir le cambiaba a una que ya estaba
+// impresa. Llegan de la más nueva a la más vieja.
+function numerarActas(actas, asignados) {
+  const mayor = {};
+  for (const a of actas) { const m = a && /^ACT-(\d{4})-(\d{1,9})$/.exec(String(a.numero)); if (m) mayor[m[1]] = Math.max(mayor[m[1]] || 0, Number(m[2])); }
+  for (const a of actas.slice().reverse()) {
+    if (!a || !a.id || a.numero !== R.marca(a.id)) continue;
+    const y = (/^\d{4}(?=-)/.exec(String(a.creada)) || [String(new Date(Date.now() - 5 * 3600000).getUTCFullYear())])[0]; // la hora de Colombia
+    mayor[y] = (mayor[y] || 0) + 1;
+    asignados[a.id] = `ACT-${y}-${String(mayor[y]).padStart(4, '0')}`;
+  }
 }
 
 // ── Cargas de Excel que se pueden revertir ──

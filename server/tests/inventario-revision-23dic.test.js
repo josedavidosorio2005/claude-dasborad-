@@ -8,6 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const XLSX = require('../../public/js/vendor/xlsx-0.20.3.full.min.js');
+const Database = require('better-sqlite3');
+const E = require('../inv-estado');
+const API = require('../../public/gestion-humana/inventario-api.js');
 const G = require('../../scripts/gestion-humana/generar-inventario.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
@@ -22,23 +25,30 @@ function caja(sel) {
     insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, addEventListener() {}, focus() {}, click() {} };
   return c;
 }
-// Abre el Inventario con esos datos, como lo hace inventario-api.js.
-function abrir(datos, personas = [], ausencias = {}) {
-  const cajas = {}, listas = {}, descargas = [], oyentes = {}, el = (sel) => (cajas[sel] = cajas[sel] || caja(sel));
+// Abre el Inventario con esos datos, como lo hace inventario-api.js. Con `servidor` (api(método, ruta, cuerpo)), los lee y los guarda ahí de verdad.
+function abrir(datos, personas = [], ausencias = {}, servidor = null) {
+  const cajas = {}, listas = {}, descargas = [], oyentes = {}, ventana = {}, avisos = [], el = (sel) => (cajas[sel] = cajas[sel] || caja(sel));
   let blob = null;
   const guardado = { inventario_activos_inconexion_v1: JSON.stringify({ v: 2, ...datos }), [GH]: JSON.stringify(personas), [GH + '_vac']: JSON.stringify(ausencias.vac || []), [GH + '_nov']: JSON.stringify(ausencias.nov || []) };
   const nada = () => {};
   const ctx = vm.createContext({
-    console, XLSX, setTimeout: () => 0, clearTimeout: nada, addEventListener: nada, dispatchEvent: nada, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900,
+    console, XLSX, setTimeout: () => 0, clearTimeout: nada, addEventListener: (t, fn) => { (ventana[t] = ventana[t] || []).push(fn); }, dispatchEvent: nada, NodeFilter: {}, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900,
     location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob: class { constructor(p) { this.partes = p; } }, URL: { createObjectURL: (b) => { blob = b; return 'blob:x'; }, revokeObjectURL: nada }, Event: class {},
-    document: { body: caja('body'), head: caja('head'), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); }, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
+    document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); }, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
-    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } },
+    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), codigos: { leer: async () => ({ rangos: [], cargas: [] }),
+      // El servidor le pone su número a cada acta nueva.
+      guardarAhora: async () => { const c = {}; vm.runInContext('DB.actas', ctx).forEach((x) => { if (/^Por asignar/.test(x.numero)) c[x.id] = 'ACT-DE-PRUEBA'; }); ctx.INV_COD.tomar(c); return { ok: true }; } } },
   });
   ctx.window = vm.runInContext('globalThis', ctx);
+  if (servidor) {
+    const almacen = API.crearAlmacen({ api: servidor, local: { getItem: () => null, setItem: nada }, esperaMs: 1, ocupada: () => true, alAviso: (t, x) => avisos.push([t, x]), codigos: (c) => ctx.INV_COD.tomar(c),
+      pintar: (d) => ventana.storage.forEach((f) => f({ key: API.LLAVE, newValue: d })) });
+    almacen.cargar(datos); ctx.INV_STORE = almacen; Object.assign(ctx.SINCO_INV.codigos, { guardarAhora: almacen.guardarAhora });
+  }
   for (const g of GUIONES) g.runInContext(ctx);
   const run = (js) => vm.runInContext(js, ctx);
-  return { run, el, listas, descargas, tecla: (key) => oyentes.keydown.forEach((f) => f({ key })),
+  return { run, el, listas, descargas, avisos, tecla: (key) => oyentes.keydown.forEach((f) => f({ key })),
     escribir: (sel, v) => { el(sel).value = v; el(sel).oninput({ target: { value: v } }); },
     // Lo que muestra una tabla: una lista por fila, con el texto de cada celda.
     filas: (sel) => filas(el(sel).innerHTML),
@@ -252,6 +262,39 @@ test('«Limpiar filtros» está en todas las vistas con filtros y las deja compl
   }
   a.run("invActasModo('firm')"); a.escribir('#acq', 'nada'); pulsar(a, BOTON, 'Limpiar filtros');
   assert.deepEqual([a.run('ACMODE'), a.filas('#acw').map((f) => f[0].slice(0, 5))], ['firm', ['ACT-3', 'ACT-4']], 'en Actas firmadas se queda en firmadas');
+});
+
+test('dos personas a la vez: cada acta con su número, el mismo que sale en el PDF; lo que no quedó guardado no descarga ningún acta', async () => {
+  const db = new Database(':memory:'), Y = new Date().getFullYear(), suyo = { estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' }; let red = true;
+  E.crearTablas(db);
+  const api = async (metodo, ruta, cuerpo) => {
+    if (!red) throw new Error('sin red');
+    if (metodo === 'GET') return { secciones: E.leerTodo(db) };
+    const r = E.guardar(db, cuerpo, 'x'); if (r.status !== 200) throw Object.assign(new Error(r.error), { status: r.status, data: r }); return r;
+  };
+  const datos = { agentes: [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }], monitor: [1, 2, 3, 4, 5].map((n) => ({ id: 'm' + n, codigom: '3000' + n, propiedad: 'InConexion', ...suyo })), actas: [{ id: 'x1', numero: `ACT-${Y}-0007`, creada: Y + '-01-02T08:00', tipo: 'entrega', items: [] }] };
+  assert.equal(E.guardar(db, { copia: true, cambios: Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, { valor: JSON.stringify(v), version: 0 }])) }, 'x').status, 200);
+  const persona = () => { const p = abrir(E.leerTodo(db), [], {}, api); p.run('var pdf=[];pdfActa=(a)=>pdf.push(a.numero);var dijo=[];toast=(t)=>dijo.push(t)'); return p; };
+  const recibir = (p, id, motivo = 'Retiro') => { p.run(`ACT.openRecibo('g1','monitor','${id}')`); p.el('#rcM').value = motivo; p.el('#rcPdf').files = []; return p.run(`ACT.doRecibo('g1','monitor','${id}')`); };
+  const guardadas = () => JSON.parse(E.leerTodo(db).actas.valor), deEquipo = (id) => guardadas().filter((a) => a.items.some((i) => i.eqId === id || i.key.startsWith(id + ':'))).map((a) => a.numero);
+  const A = persona(), B = persona();
+  await Promise.all([recibir(A, 'm1'), recibir(B, 'm2')]); // A y B abrieron antes de que la otra guardara
+  assert.deepEqual([...A.run('pdf'), ...B.run('pdf')].sort(), [`ACT-${Y}-0008`, `ACT-${Y}-0009`], 'dos números seguidos');
+  assert.deepEqual([deEquipo('m1'), deEquipo('m2')], [[...A.run('pdf')], [...B.run('pdf')]], 'cada PDF lleva el número que quedó guardado');
+  assert.match(texto(B.el('#mbody').innerHTML), new RegExp(`Acta ${B.run('pdf[0]')} generada`), 'y es el que se ve');
+  // La misma devolución, las dos: queda la primera; a la segunda no le sale un acta de algo que no se guardó.
+  await recibir(A, 'm3'); await recibir(B, 'm3', 'Se dañó');
+  assert.deepEqual([A.run('pdf').length, B.run('pdf').length, deEquipo('m3').length], [2, 1, 1]); assert.equal(B.avisos.at(-1)[0], 'choque');
+  // Sin red: el movimiento queda pendiente y el acta se descarga cuando se guarde.
+  red = false; await recibir(A, 'm4');
+  assert.equal(A.run('pdf').length, 2, 'sin red no hay PDF'); assert.match(A.run('dijo').at(-1), /No hay conexión con SinCo/); assert.equal(deEquipo('m4').length, 0);
+  red = true; await A.run('INV_STORE').vaciar(); assert.deepEqual(deEquipo('m4'), [`ACT-${Y}-0011`]);
+  A.run(`ACT.dlActa(DB.actas.find(a=>a.items.some(i=>i.key.startsWith('m4:'))).id)`); assert.equal(A.run('pdf').at(-1), `ACT-${Y}-0011`);
+  // El acta manual, igual; y su número queda también en el Historial.
+  const C = persona(); C.run("ACT.openActaGen('g1')"); Object.assign(C.el('#agSel'), { value: 'g1' }); C.el('#agTipo').value = 'entrega'; C.el('#agFecha').value = ''; C.listas['[data-item]:checked'] = [{ dataset: { item: 'm5:equipo' } }];
+  await C.run('ACT.doActaGen()'); assert.deepEqual([[...C.run('pdf')], deEquipo('m5')], [[`ACT-${Y}-0012`], [`ACT-${Y}-0012`]]);
+  const todo = E.leerTodo(db); assert.ok(JSON.parse(todo.log.valor).some((l) => l.accion === 'Acta generada' && l.detalle.startsWith(`ACT-${Y}-0012 ·`))); assert.ok(!JSON.stringify(todo).includes('Por asignar'));
+  assert.equal(new Set(guardadas().map((a) => a.numero)).size, 6, 'ninguno se repite');
 });
 
 // ── Botones y ventanas ──

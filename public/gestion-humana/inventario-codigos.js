@@ -8,7 +8,8 @@
 //     equipo administrable que pasa a ser de red, o al revés);
 //   - los de antes con un código que no es de su rango dicen «Código anterior a los rangos»: no se renumeran;
 //   - Excel: plantilla, vista previa (filas = cargadas + rechazadas, con su motivo) y carga que se puede revertir;
-//   - la vista «Rangos de códigos».
+//   - la vista «Rangos de códigos»;
+//   - el número de cada acta nueva: también lo pone el servidor, y el PDF sale cuando ya quedó guardada (24/12/2026).
 // Los rangos están en inventario-rangos.js; las reglas, en el servidor (server/inv-codigos.js).
 /* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
    log, save, find, go, header, render, drawNav, normRow, explode, sheetTarget, rowsFor, admData, importAdmRows, importAgentRows, importAsigRows, syncAgents, eqName, title, fmtDT, today, writeWB, nowLocal, marcarNav */
@@ -84,6 +85,16 @@
       if (r.ok) await refrescar().catch(() => { /* se vuelve a pedir al abrir un formulario */ }); // el que sigue, y a quién le falta el del proveedor
       b.forEach((x) => { x.disabled = false; });
       return !r.perdido;
+    },
+    // 24/12/2026: el número de un acta nueva también lo pone el servidor al guardar (como la marca de un código). Dos personas a la
+    // vez no pueden tener el mismo, y es el que sale impreso.
+    acta() { const id = uid(); return { id, numero: R.marca(id) }; },
+    // Antes del PDF: que el acta haya quedado guardada, con su número. false: no quedó, y ya se vio por qué (otra persona cambió lo mismo, o no hay red).
+    async numeradas(actas) {
+      if (!await INV_COD.guardado()) return false;
+      if (!actas.some((a) => R.esMarca(a.numero))) return true;
+      closeModal(); render(); toast('No hay conexión con SinCo. El movimiento se guarda cuando vuelva; el acta la descargas después en «Actas».', true);
+      return false;
     },
     // Los códigos que puso el servidor, en lo que está en pantalla y en memoria.
     tomar(cod) {

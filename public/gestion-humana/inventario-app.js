@@ -1247,7 +1247,7 @@ function flushActas(){if(!ACTQ.length||!DB)return;const q=ACTQ;ACTQ=[];const out
   for(const L of Object.values(by)){const e=L.some(x=>x.tipo==='entrega'),d=L.some(x=>x.tipo==='devolucion');
     out.push({tipo:e&&d?'cambio':L[0].tipo,ag:L[0].ag,items:L.flatMap(x=>x.items.map(i=>({...i,dir:x.tipo==='entrega'?'recibe':'devuelve'}))),motivo:[...new Set(L.flatMap(x=>String(x.motivo||'').split(' · ')).map(t=>t.trim()).filter(t=>t&&!/^(Cambio por |Cambio de equipo: reemplaza |Equipo entregado a )/.test(t)))].join(' · ')})}
   est.forEach(x=>out.push(x));
-  out.forEach(c=>{const a=c.ag;DB.actas.unshift({id:uid(),numero:actaNum(),tipo:c.tipo,fecha:today(),agenteId:a?a.id:'',nombre:a?a.nombre:'',cedula:a?a.cedula:'',operacion:a?a.operacion||'':'',sede:a?a.sede||'':(c.sede||''),
+  out.forEach(c=>{const a=c.ag;DB.actas.unshift({...INV_COD.acta(),tipo:c.tipo,fecha:today(),agenteId:a?a.id:'',nombre:a?a.nombre:'',cedula:a?a.cedula:'',operacion:a?a.operacion||'':'',sede:a?a.sede||'':(c.sede||''),
     entrega:DB.user||'',tecnico:c.tecnico||'',obs:'',motivo:c.motivo||'',items:c.items.map(strip),creada:nowLocal(),auto:true,generada:false,firmada:null})});
   if(out.length){const msg=`Se ${out.length>1?'crearon':'creó'} ${out.length} acta(s) pendiente(s) en “Actas”: ${out.map(c=>ACTA_T[c.tipo].t.toLowerCase()).join(', ')}.`;setTimeout(()=>toast(msg),1900)}}
 /* completar y generar un acta pendiente */
@@ -1260,8 +1260,8 @@ function openActaFill(id){const a=DB.actas.find(x=>x.id===id),T=ACTA_T[a.tipo],n
    <fieldset style="margin-top:14px"><legend>Elementos del acta (${a.items.length})</legend><table class="t"><tbody>${a.items.map(i=>`<tr style="cursor:default"><td>${i.dir?`<span class="pill ${i.dir==='recibe'?'g':'s'}">${i.dir==='recibe'?'Recibe':'Devuelve'}</span>`:''}</td><td><b>${esc(i.elem)}</b></td><td class="code">${esc(i.codigo)}</td><td style="white-space:normal">${esc(i.desc)}</td><td>${esc(i.serial||'')}</td></tr>`).join('')}</tbody></table></fieldset>
    <div class="f wide"><label>Observaciones</label><textarea id="afObs" rows="4" placeholder="Estado en que se entrega o recibe, accesorios, daños encontrados…">${esc(a.obs||a.motivo||'')}</textarea></div>`,
    `<div class="left"><button class="btn danger" ${A('delActa',id)}>Anular acta</button></div><button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${A('doActaFill',id)}>${ic('pdf')} Generar PDF para firmar</button>`)}
-function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#afFecha').value||today();a.entrega=$('#afTec').value.trim();if($('#afTecn'))a.tecnico=$('#afTecn').value.trim();a.obs=$('#afObs').value.trim();
-  a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
+async function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#afFecha').value||today();a.entrega=$('#afTec').value.trim();if($('#afTecn'))a.tecnico=$('#afTecn').value.trim();a.obs=$('#afObs').value.trim();
+  a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
 
 const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
 function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}
@@ -1295,12 +1295,12 @@ function openActaGen(aid,keys,tipo){const ags=DB.agentes.filter(a=>equiposDe(a.i
      `<div class="btns" style="margin-bottom:8px"><button class="btn sm ghost" id="agAll">Marcar todos</button><button class="btn sm ghost" id="agNone">Quitar todos</button></div>`+its.map(it=>`<label class="opt"><input type="checkbox" data-item="${it.key}" ${!sel.length||sel.includes(it.key)?'checked':''}><span><b>${esc(it.elem)}</b> ${esc(it.codigo)} <small style="display:inline">· ${esc(it.desc||'')}${it.serial?' · Serial '+esc(it.serial):''}${it.comp!=='equipo'?' · del equipo '+esc(it.eqCode):''}</small></span></label>`).join('');
     $('#agAll')?.addEventListener('click',()=>$$('[data-item]').forEach(x=>x.checked=true));$('#agNone')?.addEventListener('click',()=>$$('[data-item]').forEach(x=>x.checked=false))};
   $('#agSel').onchange=()=>{sel.length=0;drawItems()};drawItems()}
-function doActaGen(){const aid=$('#agSel').value;if(!aid){toast('Selecciona el agente.',true);return}
+async function doActaGen(){const aid=$('#agSel').value;if(!aid){toast('Selecciona el agente.',true);return}
   const keys=$$('[data-item]:checked').map(x=>x.dataset.item);if(!keys.length){toast('Marca al menos un elemento.',true);return}
   const its=itemsDe(aid).filter(i=>keys.includes(i.key)),a=findAg(aid);
-  const acta={id:uid(),numero:actaNum(),tipo:$('#agTipo').value,fecha:$('#agFecha').value||today(),agenteId:aid,nombre:a.nombre,cedula:a.cedula,operacion:a.operacion||'',sede:a.sede||'',entrega:$('#agEntrega').value.trim(),obs:$('#agObs').value.trim(),
+  const acta={...INV_COD.acta(),tipo:$('#agTipo').value,fecha:$('#agFecha').value||today(),agenteId:aid,nombre:a.nombre,cedula:a.cedula,operacion:a.operacion||'',sede:a.sede||'',entrega:$('#agEntrega').value.trim(),obs:$('#agObs').value.trim(),
     items:its.map(strip),creada:nowLocal(),generada:true,generadaEn:nowLocal(),firmada:null};
-  DB.actas.unshift(acta);log('Acta generada','agente',a.cedula,`${acta.numero} · ${ACTA_T[acta.tipo].t} · ${its.length} elemento(s)`);save();
+  DB.actas.unshift(acta);log('Acta generada','agente',a.cedula,`${acta.numero} · ${ACTA_T[acta.tipo].t} · ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */
   pdfActa(acta);closeModal();render();toast(`Acta ${acta.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
 function pdfActa(acta){if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}
   const T=ACTA_T[acta.tipo]||ACTA_T.entrega,{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'letter'}),W=215.9,M=16;let y=0;const teal=[0,60,80],sky=[60,160,220],gray=[90,100,110];

@@ -280,6 +280,13 @@ function cell(sk,k,v,r){`],
   ['ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});', 'ls=DB.lists,bm=DB.baseMods;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex,baseMods:bm});'],
   // Con una pregunta abierta, Escape no hacía nada: ahora es «Cancelar» (la ventana de abajo sigue abierta).
   ["if($('#ask').classList.contains('hide'))closeModal()});", "if($('#ask').classList.contains('hide'))closeModal();else $('#ano').click()});"],
+  // El número de un acta nueva también lo pone el servidor al guardar: dos personas a la vez generaban dos actas con el mismo número, y al volver a abrir le cambiaba a la que ya estaba impresa. El PDF sale cuando el acta ya quedó guardada.
+  ['DB.actas.unshift({id:uid(),numero:actaNum(),tipo:c.tipo,', 'DB.actas.unshift({...INV_COD.acta(),tipo:c.tipo,'],
+  ["const acta={id:uid(),numero:actaNum(),tipo:$('#agTipo').value,", "const acta={...INV_COD.acta(),tipo:$('#agTipo').value,"],
+  ['function doActaGen(){', 'async function doActaGen(){'],
+  ["· ${its.length} elemento(s)`);save();\n  pdfActa(acta);", "· ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */\n  pdfActa(acta);"],
+  ['function doActaFill(id){', 'async function doActaFill(id){'],
+  ['${ACTA_T[a.tipo].t}`);save();pdfActa(a);', '${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);'],
 ];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
@@ -293,6 +300,12 @@ const REVISION_GH = [
   ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
   ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
   ["recibido${dest==='Libre'?", "recibid${fem(sk)?'a':'o'}${dest==='Libre'?"],
+  // El acta sale cuando el movimiento ya quedó guardado y con el número del servidor (ver INV_COD.numeradas). Si otra persona cambió lo mismo y guardó primero, ya no se descarga un acta de algo que no se hizo.
+  ["if(obs&&!x.obs)x.obs=obs});save();\n  if(firmado)for(", "if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */\n  if(firmado)for("],
+  ["setAgent(sk,r,a,f,obs)}}),obs);\n  render();", "setAgent(sk,r,a,f,obs)}}),obs);if(!n)return;\n  render();"],
+  ["`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);\n  render();", "`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;\n  render();"],
+  ["aplicarDestino(sk,r,a,dest,mot)},mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest,mot)},mot,f);if(!L)return;\n  trasRecibo("],
+  ["aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);if(!L)return;\n  trasRecibo("],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
