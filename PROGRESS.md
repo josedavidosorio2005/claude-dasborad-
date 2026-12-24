@@ -62,6 +62,7 @@ narrativo de cada fase, fase por fase, vive en
   leer, sin borrar nada, y valen en los dos tableros. El nivel de servicio queda como estaba. Prueba: `aurora-respuestas-edwin-23dic.test.js`.
 - **Piloto de Hospital La María al estilo del ORLANT nuevo (v1.411.0, 23/12; OK del usuario al plan):** una ficha por sede en el mismo motor (`/hlm-castilla/nuevo` y `/hlm-sede33/nuevo`; el padre no
   lleva). Solo el administrador; el tablero de siempre no cambia. Plan: [`docs/plan-hlm-nuevo.md`](docs/plan-hlm-nuevo.md).
+- **MOBILIZE al estilo del ORLANT nuevo:** solo el plan (24/12), sin código; espera el OK del usuario: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
   - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
   - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.

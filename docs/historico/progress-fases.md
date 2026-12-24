@@ -28745,3 +28745,11 @@ Pedido del usuario del mismo día (v1.419.0).
 - **Fila 44b:** se corrigieron la tarjeta «Agentes», que contaba a los retirados, y la RAM sin «GB», que salía como no registrada. Los otros tres detalles siguen anotados, porque son decisiones de Edwin.
 - **Pruebas:** 11 nuevas, y cada arreglo falla sin su cambio. Con clics reales y datos inventados: las campañas de punta a punta (registrar, filtrar, entregar, exportar, importar, revertir) y las actas con dos
   personas a la vez, «Restaurar copia» y «Revertir carga». 53 pantallas a 375, 768 y 1440 px, sin desbordes ni errores.
+
+## Jueves 24/12/2026 (parte 3): plan de MOBILIZE al estilo del ORLANT nuevo (sin código)
+
+Pedido del usuario del mismo día: solo el plan, sin escribir código hasta su OK. Está en `docs/plan-mobilize-nuevo.md`.
+
+- **Qué dice:** qué muestra hoy cada una de las seis pestañas, dónde quedaría en el tablero nuevo (igual, se adapta o se construye), tres PR y qué debe decidir Edwin. Ninguna respuesta suya frena la construcción.
+- **Cómo se comprobó:** contra el código y contra producción, solo leyendo y solo con conteos por mes.
+- **Lo que apareció al leer:** las llamadas de salida «conectadas» dan distinto en «Llamadas Únicas y de Salida» y en «Tipificación», porque cada pestaña usa su regla. Es la pregunta que ya estaba pendiente con Edwin.
