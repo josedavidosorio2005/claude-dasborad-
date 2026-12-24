@@ -126,3 +126,10 @@ test('en el celular y la tableta, los filtros y los botones de Inbound, Outbound
   assert.equal(bloque.length, 1); assert.match(bloque[0], /min-height:44px/);
   for (const s of ['select', 'input[type="date"]', '.on-dd>summary', '.on-limpiar', '.on-btn', '.on-seg button', '.on-back', '.on-cal-vermas', '.on-filtros .on-check', 'summary.on-hb-fila']) assert.ok(bloque[0].includes(s), s);
 });
+
+test('al abrir y cerrar un indicador, el foco sigue en su tarjeta (con el teclado no se vuelve al comienzo)', () => {
+  const w = abrir(CAS, 'call'), oye = {}, focos = [], nodo = { querySelector: () => null, querySelectorAll: () => [], contains: () => true, addEventListener: (k, fn) => { (oye[k] = oye[k] || []).push(fn); } };
+  w.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} }; w.addEventListener = () => {}; w.onRender = () => focos.push('pinta'); w._onFocoDe = (s) => focos.push(s);
+  w._onEventos(nodo); const b = { dataset: { onMetrica: 'pb' }, disabled: false, closest: () => null, getAttribute: () => null }, ev = { target: { closest: (s) => (/^(button|\[data-on)/.test(s) ? b : null) }, preventDefault: () => {}, stopPropagation: () => {} };
+  for (const abierta of ['pb', null]) { focos.length = 0; oye.click.forEach((fn) => fn(ev)); assert.equal(w._on.metrica, abierta); assert.deepEqual(focos, ['pinta', '[data-on-metrica="pb"]']); }
+});

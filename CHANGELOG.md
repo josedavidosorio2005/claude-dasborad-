@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.431.0 — 24/12/2026
+
+- **Tableros nuevos, en el celular y la tableta:** los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad son un poco más altos, del mismo tamaño que en las demás secciones, para tocarlos sin equivocarse.
+  Antes «Año» quedaba más alto que los otros filtros de su misma fila. También se nota en ORLANT, Infondo y Clínica Bivett, que ya están abiertos. En el computador no cambia nada.
+- **Con el teclado:** al abrir un indicador con Enter, se sigue en la misma tarjeta. Antes había que volver a empezar desde arriba.
+- **Hospital La María nuevo, revisado:** cada sede se comparó con su tablero de siempre, con datos inventados, y todas las cifras dieron lo mismo. Sigue siendo solo para el administrador.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de
