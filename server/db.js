@@ -810,6 +810,7 @@ require('./gh-estado').crearTablas(db);
 require('./gh-archivos').crearTablas(db); // Fase GH3: soportes de Talento humano (el archivo va a S3) // Fase GH2: Talento humano en el servidor
 require('./inv-estado').crearTablas(db); // P2 (07/12/2026): el Inventario de Edwin en el servidor
 require('./inv-archivos').crearTablas(db); // y sus actas firmadas (el PDF va a S3)
+require('./inv-soportes').crearTablas(db); // 24/12/2026: y los soportes de cada equipo (el archivo va a S3)
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
 require('./malla-casos').crearTablas(db); // Fase M1: casos especiales de la malla (tipos de excepción, festivos)
 {

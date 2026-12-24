@@ -1,5 +1,6 @@
 // routes/inv-estado.js — P2 de docs/plan-gh-sistemas-desde-cero.md (07/12/2026): guardado del Inventario de activos
-// tecnológicos de Edwin en el servidor (inv-estado.js) y sus actas firmadas en S3 privado (inv-archivos.js).
+// tecnológicos de Edwin en el servidor (inv-estado.js) y, en S3 privado, sus actas firmadas (inv-archivos.js) y los soportes de
+// cada equipo (inv-soportes.js, 24/12/2026).
 // Administrador completo y SISTEMAS. Sin caché. La bitácora y los logs nunca llevan el contenido.
 'use strict';
 const express = require('express');
@@ -7,6 +8,7 @@ const db = require('../db');
 const { requireActor, isFullAdmin } = require('../auth');
 const E = require('../inv-estado');
 const AR = require('../inv-archivos');
+const SO = require('../inv-soportes');
 const V = require('../inv-vinculo');
 const C = require('../inv-codigos');
 const { esSeccion } = require('../../public/gestion-humana/inventario-api.js');
@@ -67,7 +69,7 @@ router.post('/inv/cargas/:id/revertir', requireActor, wrap((req, res) => {
 // ── Actas firmadas en S3 privado (apagado sin ACTAS_S3_BUCKET) ──
 // El cliente S3 de pruebas lo pone solo el test (app.locals.invS3Cliente); en producción es el real.
 const s3 = (req) => ({ cliente: req.app.locals.invS3Cliente });
-const fallaS3 = (res, que, e) => { console.error('[inv] no se pudo ' + que + ' en S3: ' + (e && e.name)); res.status(502).json({ error: 'No se pudo ' + que + ' el acta firmada. Intenta de nuevo.' }); };
+const fallaS3 = (res, que, e, algo) => { console.error('[inv] no se pudo ' + que + ' en S3: ' + (e && e.name)); res.status(502).json({ error: 'No se pudo ' + que + ' ' + (algo || 'el acta firmada') + '. Intenta de nuevo.' }); };
 
 router.post('/inv/archivos', requireActor, wrap(async (req, res) => {
   if (!permitido(req, res)) return;
@@ -88,6 +90,32 @@ router.get('/inv/archivos/:id', requireActor, wrap(async (req, res) => {
 router.delete('/inv/archivos/:id', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const r = AR.borrar(db, String(req.params.id || ''), actorLabel(req.actor));
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.json({ borrado: r.borrado });
+}));
+
+// ── Soportes de cada equipo (24/12/2026, pedido de Jhojan) ── El mismo bucket privado y los mismos dos roles.
+router.get('/inv/soportes', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  res.json({ soportes: SO.listar(db), activos: !!AR.bucket() });
+}));
+router.post('/inv/soportes', requireActor, wrap(async (req, res) => {
+  if (!permitido(req, res)) return;
+  let r;
+  try { r = await SO.subir(db, req.body, actorLabel(req.actor), s3(req)); } catch (e) { return fallaS3(res, 'guardar', e, 'el soporte'); }
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.status(r.status).json(r.soporte);
+}));
+router.get('/inv/soportes/:id', requireActor, wrap(async (req, res) => {
+  if (!permitido(req, res)) return;
+  let r;
+  try { r = await SO.leerArchivo(db, String(req.params.id || ''), s3(req)); } catch (e) { return fallaS3(res, 'traer', e, 'el soporte'); }
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.json(r.archivo);
+}));
+router.delete('/inv/soportes/:id', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const r = SO.borrar(db, String(req.params.id || ''), actorLabel(req.actor));
   if (r.error) return res.status(r.status).json({ error: r.error });
   res.json({ borrado: r.borrado });
 }));
