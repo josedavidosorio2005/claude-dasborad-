@@ -234,9 +234,13 @@ test('el número real quedó de un caso que ya se eliminó: tampoco se mezclan s
   db.prepare('UPDATE sta_casos SET agenteId = ? WHERE numero = ? AND retiroId IS NULL').run(idA, real(a));
   ok(await codificar(tA, real(a), { tipi: 'No contesta', obs: 'Del eliminado' }));
   ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
-  const otra = await cargar('elim2.xlsx', [fila(a)]);
+  // Entró sin los ceros antes de que la carga los reconociera (v1.424.0). Hoy la base le devuelve su número y su historial, y no hay qué corregir.
+  db.prepare("INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES ('ORLANT', ?, ?, 1, '2026-12-01 08:00:00', 'pendiente')").run(a, JSON.stringify(fila(a)));
   const r = ok(await corregir({ pares: pares([a]), dryRun: true }));
   assert.deepEqual([r.aCorregir, r.chocan, r.chocanLista[0].otro], [0, 1, { parte: 'eliminado', gestiones: 1 }]);
+  db.prepare('DELETE FROM sta_casos WHERE numero = ? AND retiroId IS NULL').run(a);
+  const otra = await cargar('elim2.xlsx', [fila(a)]); assert.deepEqual([otra.nuevos, otra.sinCeros], [1, 1]);
+  assert.equal(ok(await corregir({ pares: pares([a]), dryRun: true })).yaReales, 1, 'ya tiene su número');
   ok(await request(app).delete(B + '/cargas/' + otra.cargaId).set(H(sup)));
 });
 
