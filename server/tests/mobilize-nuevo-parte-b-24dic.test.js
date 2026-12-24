@@ -133,6 +133,25 @@ test('los filtros de cada sección, el orden del menú y los avisos', async () =
   X.N.w.gdHoyLocal = () => '2026-12-24'; for (const f of [X.nuevaUnicas, X.nuevaSalidas, X.nuevaHoras]) { assert.match(texto((await f({ meses: ['2026-12'] })).html), /parcial/i); assert.doesNotMatch(texto((await f({ meses: ['2026-11'] })).html), /parcial/i); }
 });
 
+test('al cambiar de filtro manda lo último elegido: lo ya pedido no se repite, una falla no se queda guardada y se puede volver a intentar', async () => {
+  const w = X.N.w, antes = w.apiRequest, T = w.OA_TIPOS.unicas, S = Object.assign({ tipo: 'unicas' }, T.estado()), espera = [], ya = () => new Promise((r) => setImmediate(r));
+  const caja = { innerHTML: '', setAttribute(k, v) { this[k] = v; }, querySelectorAll: () => [] }, el = { isConnected: true, querySelector: () => caja };
+  const elige = (agente) => { S.f.agente = agente; T.despues(S, el); }, mes = (n) => [{ periodo: '2026-08', total: n, contestadas: n, abandonadas: 0 }], responde = async (de, r, mal) => { const i = espera.findIndex((x) => x.de === de), p = espera.splice(i, 1)[0]; if (mal) p.no(new Error(mal)); else p.si(r); await ya(); await ya(); };
+  w.apiRequest = (m, ruta) => new Promise((si, no) => espera.push({ de: new URLSearchParams(ruta.split('?')[1]).get('agente') || '', si, no }));
+  try {
+    S.filas = { meses: ['2026-08'], agentes: ['A', 'B'] }; elige(''); assert.match(caja.innerHTML, /Cargando/); assert.equal(caja['aria-busy'], 'true'); assert.equal(T.listo(S), false, 'Exportar espera');
+    await responde('', mes(500)); assert.match(caja.innerHTML, />500</); assert.equal(caja['aria-busy'], 'false'); assert.equal(T.listo(S), true);
+    elige('A'); elige('B'); assert.match(caja.innerHTML, />500</, 'mientras llega, se queda lo anterior'); assert.equal(caja['aria-busy'], 'true'); assert.equal(T.listo(S), false);
+    await responde('B', mes(22)); await responde('A', mes(11)); assert.match(caja.innerHTML, />22</, 'lo de A llegó tarde y no se pinta'); assert.doesNotMatch(caja.innerHTML, />11</);
+    T.despues(S, el); assert.match(caja.innerHTML, />22</, 'ni al volver a pintar'); assert.equal(w.OC_HOJAS.unicas(S)[0].filas[0]['Total únicas'], 22, 'ni sale en Exportar');
+    elige('A'); assert.equal(espera.length, 0, 'lo ya pedido no se repite'); await ya(); await ya(); assert.match(caja.innerHTML, />11</);
+    elige('C'); elige('B'); await ya(); await responde('C', null, 'se cayó'); assert.match(caja.innerHTML, />22</, 'una falla de lo que ya no está elegido no se ve'); assert.equal(S.c.q.error, null);
+    elige('C'); assert.equal(espera.length, 1, 'y al volver a él se pide otra vez'); await responde('C', null, 'se cayó'); assert.match(caja.innerHTML, /No se pudo cargar Llamadas únicas: se cayó[\s\S]*data-om-otra/); assert.equal(T.listo(S), false);
+    assert.equal(T.clic(S, { omOtra: '' }, el), '.on-tot-cuerpo', 'el botón desaparece: el foco pasa a la sección'); elige('C'); assert.match(caja.innerHTML, /Cargando/); await responde('C', mes(33)); assert.match(caja.innerHTML, />33</); assert.equal(T.listo(S), true);
+    w.oaRenovar(S); S.filas = { meses: ['2026-08'], agentes: ['A', 'B', 'C'] }; elige('C'); assert.equal(espera.length, 1, 'con datos recién cargados se pide todo'); await responde('C', mes(44)); assert.match(caja.innerHTML, />44</);
+  } finally { w.apiRequest = antes; }
+});
+
 test('solo el administrador: 403 a los demás en las rutas del tablero nuevo; las rutas de datos son las de siempre, con sus mismos permisos', async () => {
   const marcada = { ClientesDash: true, Calidad: true, ['cliente_' + C]: true, ['campana_' + C]: true };
   for (const rol of ['SUPERVISOR', 'GERENCIA', 'CALIDAD', 'CLIENTES_DASH', 'AUX_ADMIN', 'ASESOR']) {

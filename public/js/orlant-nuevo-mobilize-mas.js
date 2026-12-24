@@ -139,7 +139,7 @@ function _omTraer(s, el) {
     if (!c.url) c.memo = {};
     c.url = clave; c.lista = null; c.error = null;
     Promise.all(rutas.map(function (r) { return c.memo[r] || (c.memo[r] = apiRequest('GET', r)); }))
-      .then(function (l) { if (c.url === clave) c.datos = l; }, function (e) { if (c.url === clave) { c.error = e; c.datos = c.html = null; c.memo = {}; } })
+      .then(function (l) { if (c.url === clave) c.datos = l; }, function (e) { c.memo = {}; if (c.url === clave) { c.error = e; c.datos = c.html = null; } })
       .then(function () { if (c.url === clave) { c.lista = clave; if (el.isConnected) _omTraer(s, el); } });
   }
   if (c.lista === clave && !c.error) c.html = T.dibujar(s, c.datos);
@@ -158,7 +158,7 @@ function _omSeccion(tipo, o) {
     cuerpo: function () { return '<div class="on-oa-canal" data-om-caja></div>'; },
     despues: _omTraer,
     listo: function (s) { return !!s.c.q.datos && s.c.q.lista === s.c.q.url; }, // para Exportar
-    clic: function (s, d, el) { if (d.omOtra !== undefined) { s.c.q.url = ''; _omTraer(s, el); return true; } },
+    clic: function (s, d) { if (d.omOtra !== undefined) { s.c.q.url = ''; return '.on-tot-cuerpo'; } }, // se vuelve a pintar, y con eso a pedir
   }, o);
 }
 Object.assign(OA_TIPOS, {
