@@ -14,7 +14,8 @@ sepan que hay nuevo, que se corrigio y que falta.
   - **Tráfico Outbound:** total, no conectadas, conectadas y tasa de contacto, con el detalle por asesor y por día. Si falta la base de no conectadas, dice «Pendiente».
   - **Flujo por hora:** las tres tablas de hora por día del mes. En el celular se corren de lado y la hora queda fija.
 - **Cada sección tiene su filtro de meses:** se pueden juntar varios, también salteados. «Ver datos», Exportar y «Actualizar datos» funcionan en las tres.
-- **Dos diferencias con el tablero de siempre:** el detalle por asesor y por día de la salida ahora sigue los meses elegidos (allá solo sigue Desde y Hasta), y un mes que no se ha cargado dice que no hay datos, en vez de 0.
+- **Tres diferencias con el tablero de siempre:** el detalle por asesor y por día de la salida ahora sigue los meses elegidos (allá solo sigue Desde y Hasta); un mes que no se ha cargado dice que no hay datos, en vez de 0; y en el
+  Excel y el PDF de Flujo por hora, la hora va de primera (allá sale después del día 31).
 - **Qué falta:** Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre. El tablero de siempre no cambia.
 
 ## 1.423.0 — 24/12/2026

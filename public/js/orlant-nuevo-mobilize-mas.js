@@ -182,7 +182,10 @@ Object.assign(OC_HOJAS, {
   },
   horas: function (s) {
     var meses = _omHorasMeses(s);
-    return meses.length ? _flujoHoraTablasExport([].concat.apply([], s.c.q.datos), meses) : [{ titulo: 'Flujo por hora', filas: [], mensaje: 'Sin flujo por hora para estos meses.' }];
+    if (!meses.length) return [{ titulo: 'Flujo por hora', filas: [], mensaje: 'Sin flujo por hora para estos meses.' }];
+    return _flujoHoraTablasExport([].concat.apply([], s.c.q.datos), meses).map(function (h) { // cols: la hora, primero. Las columnas de los días son números y el navegador las pone antes
+      return Object.assign({ cols: ['Hora'].concat(Object.keys(h.filas[0]).filter(function (k) { return k !== 'Hora'; })) }, h);
+    });
   },
 });
 

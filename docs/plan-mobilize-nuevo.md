@@ -191,7 +191,8 @@ Una prueba corre el código de los dos tableros con los mismos datos inventados 
 También hay que saber:
 
 - **Los filtros Desde y Hasta de cada mitad no pasaron:** cada sección filtra por meses, como las demás del tablero nuevo.
-- **Exportar trae los meses y los filtros elegidos,** como el resto del tablero nuevo. El Excel de únicas y salida de siempre trae todos los meses.
+- **Exportar trae los meses y los filtros elegidos,** como el resto del tablero nuevo. El Excel de únicas y salida de siempre trae todos los meses. En el de Flujo por hora, «Hora» va de primera columna: en el
+  Excel y el PDF de siempre sale después del día 31 (los nombres de los días son números y el navegador los pone antes). El de siempre no se tocó.
 - **Con «Todos» y un mes sin la base de no conectadas,** el total, las no conectadas y la tasa de contacto dicen «Pendiente», como hoy: no se suma a medias. El aviso dice qué mes falta.
 - **«Conectada» sigue como en «Llamadas Únicas y de Salida»** (sección 4, punto 1). No se unificó con la de Tipificación.
 
