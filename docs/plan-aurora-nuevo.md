@@ -1,7 +1,7 @@
 # Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
 
 **Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; parte 2 (WhatsApp y salida), en la
-v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador.** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador. Desde la v1.430.0 está listo para abrirse a otros roles, sin abrir (sección 6).** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
 solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
 
 **Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
@@ -201,10 +201,57 @@ La parte 3 está hecha (v1.407.0, #1302): el usuario aprobó las capturas el 23/
 | Errores: gráfica, plan de acción, tabla y los botones de escribir | 4b, hecha | No |
 | Gestión líneas internas: tarjetas, barras y dos tortas | 4b, hecha | No |
 | Lo común: Exportar, «Ver datos», variación contra el mes anterior, mes parcial, «Actualizar datos» y el botón que lleva al mes con datos | 4b, hecha | No |
-| Abrirlo a los demás roles | Después | Sí (sección 6) |
+| Abrirlo a los demás roles | Listo, sin abrir (24/12/2026) | No. Lo decide el usuario (sección 6) |
 
-## 6. Antes de abrirlo a otros roles (fuera del piloto)
+## 6. Abrirlo a la clínica y al equipo: listo, pero NO abierto (v1.430.0, 24/12/2026)
 
-- Aurora oculta al cliente los nombres de las asesoras, salvo en Agendas. El motor los manda a todos los que pueden verlo.
-- El rol Calidad ve todos los monitoreos en el tablero actual y solo los suyos en el motor.
-- Las observaciones de Errores: **Edwin respondió que el cliente SÍ puede leerlas** (el usuario lo transmitió por escrito, 23/12/2026). Al abrirlo al cliente, se muestran.
+Pedido del usuario (24/12/2026): dejar listo lo que faltaba para abrirlo al cliente, sin abrirlo. **Sigue solo para el administrador** (`soloAdmin`): los demás roles
+reciben 403. La regla es una sola: cada rol ve lo mismo que hoy ve en el tablero de siempre, ni más ni menos.
+
+### Qué vería el cliente
+
+Lo decide el servidor, no la pantalla. Donde no llegan los nombres, la pantalla tampoco deja un filtro, una columna o una hoja vacía.
+
+| Sección | Qué vería (lo de hoy) | En el servidor |
+|---|---|---|
+| Tráfico Inbound y Outbound, Total tráfico | Todo: son cantidades | Sin nombres |
+| Agendas | Todo, con el nombre de quien registra | Es la excepción de Aurora desde el 10/11 (Fase 317) |
+| Tipificación | Todo, sin el filtro «Agente» | Ya no mandaba los agentes, y un agente escrito a mano en la dirección no filtra |
+| Inasistencia y Encuestas | Todo | Sin nombres |
+| Calidad | Tarjetas, nota por mes, clasificación, ítems más afectados, llamadas con fallas, detalle por mes y Diccionario. Nada por asesor | **Se arregló:** mandaba los nombres. Ahora van «Asesor 1, 2…», los mismos de su pestaña de siempre. Tampoco van el evaluador, la observación ni el teléfono |
+| Errores | Los errores por mes, el plan de acción y las observaciones, con «Asesor 1, 2…». Sin los botones de escribir | Ya lo hacía. Edwin confirmó que sí lee las observaciones (23/12/2026) |
+| Gestión líneas internas | Todo, sin el filtro «Agente» | Ya no mandaba los agentes |
+| «Ver datos» y «Exportar» | Lo que se ve en la sección. En Calidad, sin la hoja ni la columna del asesor | Salen de lo que ya llegó |
+| «Actualizar datos» y Wolkvox | No salen | Piden permiso de carga y administrador |
+
+### Qué vería el rol Calidad
+
+Una cuenta CALIDAD con Clínica Aurora marcada. Hoy abre el tablero de siempre completo, así que vería lo mismo en el nuevo.
+
+| Sección | Qué vería | Estado |
+|---|---|---|
+| Tráfico Inbound y Outbound, Total tráfico, Inasistencia y Encuestas | Todo | Listo |
+| Agendas, Tipificación y Gestión líneas internas | Todo, con los nombres y el filtro «Agente» | Listo |
+| Calidad | **Todos** los monitoreos de la campaña, con asesor, evaluador y observación, aunque no los haya calificado | Listo. El motor le mostraba solo los suyos; en el tablero de siempre ve todos desde el 18/12/2026 |
+| Errores | Consulta, con nombres y observaciones. No agrega, edita ni borra | Listo |
+| «Exportar» | Lo que ve | Listo |
+| «Actualizar datos» | Solo si tiene permiso de cargar | Listo |
+
+Los demás roles (supervisor, Gerencia, Reportes y Sistemas) entrarían si hoy abren el tablero de siempre, con los datos que hoy reciben.
+
+### Cómo se abre, cuando el usuario lo diga
+
+1. Quitar `soloAdmin` de la ficha de Aurora en las dos listas (`server/tablero-campanas.js` y `ON_CAMPANAS`), solo en Aurora: Hospital La María usa la misma base de ficha.
+2. Poner al día las pruebas que hoy exigen «solo el administrador».
+3. No hay que tocar nada más: entran los mismos que abren su tablero de siempre (`puedeVer`), y la tarjeta sigue abriendo el de siempre, con el botón «Nuevo».
+
+La prueba `aurora-apertura-cliente-24dic.test.js` abre la ficha solo dentro de la prueba y busca un nombre marcado en toda la respuesta de cada ruta que pide la pantalla.
+
+### Lo que decide el usuario
+
+| Pregunta | Se recomienda |
+|---|---|
+| ¿Cuándo se abre, y a todos de una vez? Hoy es todo o nada: al abrirlo entran la clínica y el equipo | Primero el equipo unos días y después la clínica. Es un cambio pequeño aparte |
+| ¿El rol Calidad ve el tablero completo o solo la sección Calidad? | Completo, como hoy en el de siempre |
+| ¿La tarjeta de Aurora sigue abriendo el de siempre, con el botón «Nuevo»? | Sí, como en ORLANT, hasta que la clínica se acostumbre |
+| En el ORLANT nuevo, el rol Calidad ve solo lo que calificó; en su pestaña de siempre ve todo. ¿Se igualan? | Sí, pero aparte: aquí no se tocó ORLANT |

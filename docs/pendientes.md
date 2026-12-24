@@ -13,7 +13,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 
 | # | Qué es | De quién depende | Qué se recomienda |
 |---|---|---|---|
-| 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Antes faltan dos ajustes: ocultar al cliente los nombres de las asesoras, y qué ve el rol Calidad (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
+| 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Los dos ajustes que faltaban ya están (v1.430.0): el cliente no recibe los nombres de las asesoras y el rol Calidad ve lo de hoy. Quedan cuatro preguntas cortas (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
 | 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Edwin | Sí, quitarla al leer, sin borrar nada |
 | 6 | **Hospital La María, tablero nuevo:** construido y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |

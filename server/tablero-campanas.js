@@ -16,6 +16,7 @@ const fichaBasica = (ruta, nombre) => Object.freeze({ ruta, nombre, basico: true
 // En piloto (`soloAdmin`): solo el administrador completo, con el botón «Nuevo» de su tablero de siempre, que sigue igual para todos. Cuenta las
 // mismas filas que ese tablero (`comoSiempre`): todo el Flujo de llamadas, todas las colas del Tráfico de WhatsApp (`whatsapp`) y la salida por mes
 // con la regla de la campaña (`salidaMensual`, salida-cdr.js). `claveCola`: una cola se llama igual en el Tráfico y en los tiempos.
+// Abrirlo es quitar `soloAdmin` aquí y en ON_CAMPANAS (24/12/2026): entran los mismos que abren su tablero de siempre (routes/orlant-nuevo.js, puedeVer).
 const fichaPiloto = (ruta, nombre) => Object.freeze({ ruta, nombre, basico: true, soloAdmin: true, comoSiempre: true, whatsapp: true, salidaMensual: true, skillEntrada: () => true, claveCola: _norm });
 
 const CAMPANAS = Object.freeze({
