@@ -138,8 +138,9 @@ const renglon = (id, extra = []) => Object.assign(h('tr', { 'data-id': id }, h('
 test('teclado: las filas, las tarjetas y los títulos que ordenan reciben el foco y se abren con Enter o la barra; lo demás no cambia', () => {
   const orden = Object.assign(h('th', {}, 'Código'), { onclick() {} }), acciones = Object.assign(h('th', { class: 'act' }, 'Acciones'), { onclick() {} }), quieta = h('tr', {}, h('td', {}, 'un movimiento'));
   const barra = h('svg', { 'data-act': 'goF' }), tarjeta = h('div', { 'data-act': 'go', 'data-a': 'libres' }, 'Libres 4'), conBoton = h('div', { 'data-act': 'go' }, h('button', {}, 'Ver detalle')), f = renglon('p1');
-  const p = pagina([h('table', {}, h('thead', {}, h('tr', {}, orden, acciones)), h('tbody', {}, f, quieta)), barra, tarjeta, conBoton]);
-  assert.deepEqual([f, orden, tarjeta].map((e) => [e.tabIndex, e.getAttribute('role')]), [[0, null], [0, null], [0, 'button']], 'la fila sigue siendo una fila');
+  const acta = h('label', { class: 'ghdrop' }, h('input', { type: 'file', hidden: '' }), 'Seleccionar el acta firmada'); // su campo está oculto: solo se abría con el mouse
+  const p = pagina([h('table', {}, h('thead', {}, h('tr', {}, orden, acciones)), h('tbody', {}, f, quieta)), barra, tarjeta, conBoton], [acta]);
+  assert.deepEqual([f, orden, tarjeta, acta].map((e) => [e.tabIndex, e.getAttribute('role')]), [[0, null], [0, null], [0, 'button'], [0, 'button']], 'la fila sigue siendo una fila');
   assert.deepEqual([quieta, acciones, barra, conBoton].map((e) => e.tabIndex), [-1, -1, -1, -1], 'ni lo que no hace nada, ni un paso de más');
   f.focus(); assert.equal(p.tecla('Enter'), true); tarjeta.focus(); assert.equal(p.tecla(' '), true, 'la barra no baja la pantalla');
   assert.deepEqual(p.clics, [f, tarjeta]);

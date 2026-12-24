@@ -1,7 +1,7 @@
 // inventario-teclado.js — 24/12/2026. Escrito a mano (NO lo genera el script): se carga de último. Lo que le faltaba al HTML de Edwin para
 // usarse con el teclado y con un lector de pantalla. No cambia ninguna regla ni lo que hace cada clic:
-//   - las filas, las tarjetas y los títulos que ordenan una tabla reciben el foco y se abren con Enter o la barra espaciadora. Las barras de
-//     las gráficas no: son un atajo de los filtros, que ya se usan con el teclado;
+//   - las filas, las tarjetas, los títulos que ordenan una tabla y el recuadro para adjuntar el acta firmada reciben el foco y se abren con
+//     Enter o la barra espaciadora. Las barras de las gráficas no: son un atajo de los filtros, que ya se usan con el teclado;
 //   - al abrir el menú, una ventana o una pregunta, el foco entra y Tab no se sale; al cerrarla, vuelve a donde estaba;
 //   - el menú cerrado no recibe el foco, cada campo queda unido a su título y los avisos se leen.
 /* global $, $$ */
@@ -19,9 +19,9 @@
 
   // ── Lo que solo atendía el clic, y los campos sin título ──
   function marcar(zona) {
-    $$('tr,th,[data-act]', zona).forEach((e) => {
+    $$('tr,th,[data-act],.ghdrop', zona).forEach((e) => {
       const celda = /^T[RH]$/.test(e.tagName);
-      if (e.matches(PARADA) || (celda ? !e.onclick || e.matches('.act') : !e.click || e.querySelector(NATIVO))) return; // una tarjeta con su botón ya se abre con él
+      if (e.matches(PARADA) || (celda ? !e.onclick || e.matches('.act') : !e.click || $$(NATIVO, e).some((x) => !x.hasAttribute('hidden')))) return; // una tarjeta con su botón ya se abre con él
       e.tabIndex = 0;
       if (!celda) e.setAttribute('role', 'button');
     });
