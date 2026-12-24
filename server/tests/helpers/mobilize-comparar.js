@@ -1,6 +1,7 @@
 // mobilize-comparar.js — MOBILIZE, tablero de siempre contra tablero nuevo (24/12/2026, docs/plan-mobilize-nuevo.md). Corre el código REAL de los
 // dos en una página mínima (vm), con los mismos datos y los mismos filtros, y devuelve lo que enseña cada uno con la misma forma. Lo usa
-// mobilize-nuevo-24dic.test.js con datos inventados, y sirve para comparar con los de producción sin guardar nada.
+// mobilize-nuevo-24dic.test.js con datos inventados, y sirve para comparar con los de producción sin guardar nada. Las tres secciones de la parte 2
+// (Llamadas únicas, Tráfico Outbound y Flujo por hora), en `unicas`, `salidas` y `horas`: mobilize-nuevo-parte-b-24dic.test.js.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -9,10 +10,10 @@ const vm = require('vm');
 const JS = path.join(__dirname, '..', '..', '..', 'public', 'js');
 const leer = (f) => fs.readFileSync(path.join(JS, f), 'utf8').replace(/\r\n/g, '\n');
 const COMUN = ['texto-formato-logic.js', 'fecha-limites-logic.js', 'duplicados-exactos-logic.js', 'mes-global-logic.js', 'mes-nombre-logic.js', 'trafico-logic.js', 'agendas-usuaria-logic.js', 'aurora-bases-logic.js', 'lineas-internas-logic.js',
-  'clasificacion-asesores-logic.js', 'tipificacion-logic.js', 'encuesta-logic.js', 'semaforo-logic.js', 'kpi-tarjeta-logic.js', 'calidad-nombre-clave.js', 'calidad-analisis-logic.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js',
-  'graficas-lineas-logic.js', 'total-trafico.js', 'eficacia.js', 'encuesta.js'].filter((f) => fs.existsSync(path.join(JS, f)));
+  'clasificacion-asesores-logic.js', 'tipificacion-logic.js', 'encuesta-logic.js', 'llamadas-unicas-logic.js', 'llamadas-salida-logic.js', 'flujo-hora-logic.js', 'semaforo-logic.js', 'kpi-tarjeta-logic.js', 'calidad-nombre-clave.js', 'calidad-analisis-logic.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js',
+  'graficas-lineas-logic.js', 'total-trafico.js', 'eficacia.js', 'encuesta.js', 'llamadas-unicas.js', 'flujo-hora.js'].filter((f) => fs.existsSync(path.join(JS, f)));
 const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js',
-  'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo-mobilize.js', 'orlant-nuevo.js'];
+  'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo-mobilize.js', 'orlant-nuevo-mobilize-mas.js', 'orlant-nuevo.js'];
 const CALIDAD = ['tipificacion.js', 'ver-observacion.js', 'calidad-panel.js'].filter((f) => fs.existsSync(path.join(JS, f)));
 const plano = (x) => JSON.parse(JSON.stringify(x)), nada = () => {};
 const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -96,6 +97,45 @@ module.exports = function comparador({ pedir, panel, periodos, umbral }) {
     N.w.onUsarCampana(C); Object.assign(N.w._on.cal, { datos: nuevos, plId: f.plId, meses: f.meses, asesores: f.asesores, verTodas: true }); const html = N.w.onCalidadHtml();
     return { siempre: hojas(V.w._cmpHojasExport(C)), nuevo: hojas(N.w.OC_HOJAS.calidad()), html };
   }
-  return { V, N, siempre, nuevo, calidad, listo };
+
+  // ── Parte 2 ── Cada sección en los dos tableros, con los mismos filtros. `f`: { meses, skill, agente, tipo, desde, hasta } (desde y hasta, solo
+  // en el de siempre: el nuevo filtra por meses). Las cifras salen de lo que se dibuja: las tarjetas, los globos de la gráfica y las tablas.
+  const C = 'MOBILIZE', nulo = (t) => (/\d/.test(t) ? num(t) : t); // «Pendiente» y «—» se comparan como texto
+  const tarjetas = (h) => Object.fromEntries([...h.matchAll(/on-kpi-val">([^<]*)<\/span><span class="on-kpi-lbl">([^<]*)</g)].map((m) => [limpio(m[2]), nulo(limpio(m[1]))]));
+  const globos = (h) => Object.fromEntries([...h.matchAll(/data-tip="([^"]*)"/g)].map((m) => plano(N.w.ocLeerGlobo(limpio(m[1])))).map((g) => [g.t, Object.fromEntries(g.v.map(([k, v]) => [k, nulo(v)]))]));
+  const tablas = (h) => [...h.matchAll(/<table[\s\S]*?<\/table>/g)].map((t) => [...t[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t([hd])([^>]*)>([\s\S]*?)<\/t[hd]>/g)].map((c) => { const n = /fh-(alto|medio|bajo)/.exec(c[2]); return texto(c[3]) + (n ? ' ' + n[1] : ''); })));
+  const barras = (id) => { const c = V.charts[id]; return c ? Object.fromEntries(plano(c.data.labels).map((m, i) => [m, Object.fromEntries(c.data.datasets.map((d) => [d.label, d.data[i] == null ? 'Pendiente' : d.data[i]]))])) : {}; };
+  function limpiarViejo(f) {
+    for (const k of Object.keys(V.els)) delete V.els[k]; for (const k of Object.keys(V.charts)) delete V.charts[k];
+    V.w._gd.periodos = periodos.slice(); V.w._gd.mesesSel = f.meses.slice(); V.w._llamadasUnicasOpciones = {}; V.w._llamadasSalidaOpciones = {}; V.w._flujoHoraOpciones = {};
+    V.w._llamadasUnicasEstado = { [C]: { desde: f.desde || '', hasta: f.hasta || '', skill: f.skill || '', agente: f.agente || '' } };
+    V.w._llamadasSalidaEstado = { [C]: { desde: f.desde || '', hasta: f.hasta || '', tipo: f.tipo || '', agente: f.agente || '' } };
+  }
+  // La pestaña «Llamadas Únicas y de Salida» de siempre: sus dos mitades.
+  async function viejaUnicasSalida(f) {
+    limpiarViejo(f); await V.w._llamadasUnicasRenderPanel({ campana: C }, 0); await listo();
+    const d = tablas(V.el('ls-detalle-0').innerHTML), t = V.el('ls-detalle-0').innerHTML, de = (n) => (t.includes(n) ? d[n === 'Detalle por día' && t.includes('Detalle por asesor') ? 1 : 0] : null);
+    return { unicas: { tarjetas: kv(V.el('lu-kpis-0').innerHTML, nulo), meses: barras('lu-canvas-0') }, salidas: { tarjetas: kv(V.el('ls-kpis-0').innerHTML, nulo), meses: barras('ls-canvas-0'), aviso: /quedan pendientes en los meses/.test(V.el('ls-kpis-0').innerHTML), asesores: de('Detalle por asesor'), dias: de('Detalle por día') } };
+  }
+  // Una sección del nuevo, sin pantalla: sus consultas, su dibujo y sus hojas de Exportar.
+  async function seccion(tipo, f) {
+    N.w.onUsarCampana(C); const T = N.w.OA_TIPOS[tipo], s = Object.assign({ tipo }, T.estado()); s.filas = await T.pedir(C); Object.assign(s.f, { meses: f.meses.slice(), skill: f.skill || '', agente: f.agente || '', tipo: f.tipo || '' });
+    const filtros = N.w.oaFiltrosHtml(s), rutas = plano(T.rutas(s)), datos = await Promise.all(rutas.map((u) => api('GET', u))), html = T.dibujar(s, datos); s.c.q.datos = datos;
+    return { s, filtros, rutas, html, tarjetas: tarjetas(html), meses: globos(html), tablas: tablas(html), hojas: Object.fromEntries(plano(N.w.OC_HOJAS[tipo](s)).map((h) => [h.titulo, h.filas])) };
+  }
+  const nuevaUnicas = (f) => seccion('unicas', f);
+  async function nuevaSalidas(f) {
+    const r = await seccion('salidas', f), de = (n) => (r.html.includes('<h3>' + n) ? r.tablas[n === 'Detalle por día' && r.html.includes('<h3>Detalle por asesor') ? 1 : 0] : null);
+    return Object.assign(r, { aviso: /<b>Pendiente:<\/b> falta la base/.test(r.html), asesores: de('Detalle por asesor'), dias: de('Detalle por día') });
+  }
+  async function viejaHoras(f) {
+    limpiarViejo(f); await V.w._flujoHoraRenderPanel({ campana: C }, 1); await listo(); const h = V.el('gd-p1').innerHTML;
+    return { html: h, tablas: tablas(h), titulos: [...h.matchAll(/(Ingresadas|Contestadas|Abandonadas) — ([^<]*) <span class="fh-total-titulo">\(([^)]*)\)/g)].map((m) => [m[1], texto(m[2]), num(m[3])]), nota: /cada día suma ese día de todos los meses/.test(h), hojas: Object.fromEntries(plano(await V.w._gdExportarFlujoHora({ campana: C })).map((x) => [x.titulo, x.filas])) };
+  }
+  async function nuevaHoras(f) {
+    const r = await seccion('horas', f);
+    return Object.assign(r, { titulos: [...r.html.matchAll(/<h3>Llamadas (\w+)<\/h3> <small>([^<]*) · total: <b>([^<]*)</g)].map((m) => [m[1][0].toUpperCase() + m[1].slice(1), texto(m[2]), num(m[3])]), nota: /cada día suma ese día de todos los meses/.test(r.html) });
+  }
+  return { V, N, siempre, nuevo, calidad, listo, viejaUnicasSalida, nuevaUnicas, nuevaSalidas, viejaHoras, nuevaHoras };
 };
 Object.assign(module.exports, { texto, limpio, num, seg, plano });

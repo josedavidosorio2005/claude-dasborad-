@@ -219,6 +219,7 @@ function ocHojas() {
   if (ON_PROPIAS[k]) {
     if (!app || !app.estado.filas || (k === 'tipif' && document.querySelector('#on-oa [aria-busy="true"]'))) return null;
     var T = OA_TIPOS[k];
+    if (T.listo && T.hay(app.estado.filas) && !T.listo(app.estado)) return null; // MOBILIZE: falta lo que depende de sus filtros
     return (T.hay ? T.hay(app.estado.filas) : app.estado.filas.length) ? OC_HOJAS[k](app.estado) : [{ titulo: ON_PROPIAS[k].nombre, mensaje: 'Aún no hay base cargada.' }];
   }
   return (k === 'calidad' ? _on.cal.datos : _on.datos) ? OC_HOJAS[k]() : null;
@@ -286,7 +287,7 @@ function ocExportar() {
 }
 
 // ── «Actualizar datos» ── El Centro de cargas, en el módulo de la sección abierta. Al cerrarlo se vuelven a leer los datos.
-var OC_MODULOS = { outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
+var OC_MODULOS = { unicas: 'llamadas_unicas', salidas: 'llamadas_unicas', horas: 'flujo_hora', outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
 var _ocCentro = false;
 function ocActualizar() {
   _ocSalirPantallaCompleta();
