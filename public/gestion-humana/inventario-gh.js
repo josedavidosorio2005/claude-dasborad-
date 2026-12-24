@@ -166,8 +166,7 @@ try{let ch=false;
   const n0=DB.actas.length;DB.actas=DB.actas.filter(a=>!(ESTA.includes(a.tipo)&&!a.firmada));if(DB.actas.length!==n0)ch=true;
   if(ch)save()}catch(e){console.error(e)}
 // --- Actas: numeración sin repetidos
-window.actaNum=function(){const y=new Date().getFullYear(),mx=Math.max(0,...DB.actas.map(a=>{const m=String(a.numero||'').match(new RegExp('ACT-'+y+'-(\\d+)'));return m?+m[1]:0}));return `ACT-${y}-${String(mx+1).padStart(4,'0')}`};
-try{const vis=new Set();let ch=false;DB.actas.slice().sort((a,b)=>String(a.creada).localeCompare(String(b.creada))).forEach(a=>{if(vis.has(a.numero)){a.numero=actaNum();ch=true}vis.add(a.numero)});if(ch)save()}catch(e){}
+try{const vis=new Set();let ch=false;DB.actas.slice().sort((a,b)=>String(a.creada).localeCompare(String(b.creada))).forEach(a=>{if(vis.has(a.numero)){a.numero=INV_RANGOS.marca(a.id);ch=true}vis.add(a.numero)});if(ch)save()}catch(e){}
 // --- Actas: vista de pendientes y botón "Actas firmadas"
 window.ACMODE='pend';
 const _vActas=window.vActas;

@@ -22,7 +22,7 @@ const GH = 'inconexion_gh_empleados_v1';
 function caja(sel) {
   const c = { sel, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, readOnly: false, dataset: {}, options: [], files: [], style: {}, junto: '',
     classList: { add() {}, remove() {}, toggle() {}, contains: () => true }, querySelector: () => null, querySelectorAll: () => [], closest: () => caja('padre'),
-    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, addEventListener() {}, focus() {}, click() {} };
+    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, replaceWith(x) { c.reemplazo = x; }, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener() {}, focus() {}, click() {} };
   return c;
 }
 // Abre el Inventario con esos datos, como lo hace inventario-api.js. Con `servidor` (api(método, ruta, cuerpo)), los lee y los guarda ahí de verdad.
@@ -116,6 +116,23 @@ test('la tarjeta «Portátiles» cuenta como alquilados los de cualquier proveed
 });
 
 // La dona de estado: { nombre: número }.
+test('la tarjeta «Agentes» y el número del menú cuentan a las mismas personas que la lista que abren: las activas', () => {
+  const p = (n, estado) => ({ id: 'e' + n, nombre: 'Persona Inventada ' + n, numId: '90000010' + n, estado, centro: 'Infondo' });
+  const mon = (id, n) => ({ id, codigom: '3000' + n, estado: 'Asignado', agenteId: 'gh-e' + n, persona: 'Persona Inventada ' + n, identificacion: '90000010' + n });
+  // La 3 se retiró y todavía tiene un monitor: no sale en la lista. Sigue contando en «Equipos asignados» y en «Novedades de GH».
+  const a = abrir({ agentes: [{ id: 'gh-e3', ghId: 'e3', nombre: 'Persona Inventada 3', cedula: '900000103', estado: 'Activo' }], monitor: [mon('m1', 1), mon('m3', 3)] }, [p(1, 'Activo'), p(2, 'Activo'), p(3, 'Retirado')]);
+  a.run("go('panel')"); const t = tarjetas(a.el('#view').innerHTML);
+  assert.deepEqual([t.Agentes, t['Equipos asignados']], [['2', '1 con equipo asignado'], ['2', '2 agentes con equipo']]);
+  assert.match(a.el('#menu').innerHTML, /Agentes<\/span><span class="n">2</, 'el menú'); assert.equal(a.run('DB.agentes.length'), 3);
+  pulsar(a, '<div class="card kpi"', 'Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
+});
+
+test('una RAM escrita sin «GB» cuenta en su rango; lo que no se entiende sigue «Sin dato»', () => {
+  const a = abrir({ torre: ['4', '7,8', '8', '16', ' 32 ', '16 GB', '8GB', '512 MB', '4096', '0', 'PENDIENTE', '', 'DDR4'].map((ram, i) => ({ id: 't' + i, codigo: '2000' + i, estado: 'Libre', ram })) });
+  assert.equal(a.run("DB.torre.map(rendOf).join()"), 'bajo,bajo,medio,alto,alto,alto,medio,sin,sin,sin,sin,sin,sin');
+  a.run("go('torre');UI.torre.rend='alto';vList('torre')"); assert.equal(a.filas('#tw').length, 3, 'y el filtro por rendimiento los encuentra');
+});
+
 const dona = (h) => Object.fromEntries(h.split('¿En qué estado están')[1].split('class="card chartcard"')[0].split('class="drow"').slice(1).map((r) => [texto('<x' + r.split('class="dl1"')[1].split('</span>')[0]), texto('<x' + r.split('<b')[1].split('</b>')[0])]));
 
 test('la dona de estado: un estado propio de Ajustes no cuenta como «Libre», que es lo que se puede entregar', () => {
@@ -297,6 +314,97 @@ test('dos personas a la vez: cada acta con su número, el mismo que sale en el P
   assert.equal(new Set(guardadas().map((a) => a.numero)).size, 6, 'ninguno se repite');
 });
 
+// ── 24/12/2026 (aprobado por el usuario): el número de un acta eliminada no se vuelve a usar nunca ──
+const Y = new Date().getFullYear();
+// Una base vacía con lo que se le pida, y personas que la abren cada una en su navegador.
+function conServidor(datos) {
+  const db = new Database(':memory:'); E.crearTablas(db);
+  const poner = (cambios, extra) => { const hay = E.leerTodo(db); return E.guardar(db, { ...extra, cambios: Object.fromEntries(Object.entries(cambios).map(([k, v]) => [k, { valor: JSON.stringify(v), version: hay[k] ? hay[k].version : 0 }])) }, 'x'); };
+  const api = async (metodo, ruta, cuerpo) => {
+    if (metodo === 'GET') return { secciones: E.leerTodo(db) };
+    const r = E.guardar(db, cuerpo, 'x'); if (r.status !== 200) throw Object.assign(new Error(r.error), { status: r.status, data: r }); return r;
+  };
+  assert.equal(poner(datos, { copia: true }).status, 200);
+  return { db, poner,
+    de: (k) => { const s = E.leerTodo(db)[k]; return s ? JSON.parse(s.valor) : []; },
+    numeros() { return this.de('actas').map((a) => a.numero); },
+    persona() { const p = abrir(E.leerTodo(db), [], {}, api); p.run('var pdf=[];pdfActa=(a)=>pdf.push(a.numero);var dijo=[];toast=(t)=>dijo.push(t);var pregunto=[];ask=async(t)=>{pregunto.push(t);return true}'); return p; } };
+}
+const recibir = (p, id) => { p.run(`ACT.openRecibo('g1','monitor','${id}')`); p.el('#rcM').value = 'Retiro'; p.el('#rcPdf').files = []; return p.run(`ACT.doRecibo('g1','monitor','${id}')`); };
+const eliminar = async (p, numero) => { await p.run(`ACT.delActa(DB.actas.find(a=>a.numero==='${numero}').id)`); await p.run('INV_STORE').guardarAhora(); };
+const MONITORES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 'm' + n, codigom: '3000' + n, propiedad: 'InConexion', estado: 'Asignado', agenteId: 'g1', persona: 'Ana Inventada', identificacion: '900000123' }));
+const ANA = [{ id: 'g1', nombre: 'Ana Inventada', cedula: '900000123' }];
+const N = (n) => `ACT-${Y}-${String(n).padStart(4, '0')}`;
+
+test('el número de un acta eliminada no lo toma la siguiente: ni al eliminar la última, ni entre dos personas a la vez, ni con «Borrar todo»', async () => {
+  const s = conServidor({ agentes: ANA, monitor: MONITORES }), A = s.persona();
+  await recibir(A, 'm1'); await recibir(A, 'm2'); assert.deepEqual([...A.run('pdf')], [N(1), N(2)]);
+  await eliminar(A, N(2)); assert.deepEqual(s.numeros(), [N(1)]);
+  assert.match(texto(A.run('pregunto[0]')), new RegExp(`¿Eliminar el registro del acta ${N(2)}\\? Su número no se vuelve a usar\\.$`), 'y al eliminarla lo dice');
+  await recibir(A, 'm3'); assert.equal(A.run('pdf').at(-1), N(3), 'antes volvía a salir el 2, que puede estar impreso y firmado');
+  // Dos personas a la vez: una elimina la última y la otra genera una nueva sin haberse enterado.
+  const B = s.persona(); await Promise.all([eliminar(A, N(3)), recibir(B, 'm4')]);
+  assert.deepEqual([s.numeros(), [...B.run('pdf')]], [[N(4), N(1)], [N(4)]], 'la nueva no toma el de la eliminada, y las demás siguen igual');
+  // Se eliminan todas, y después «Borrar todo»: tampoco vuelve a empezar.
+  const C = s.persona(); await eliminar(C, N(4)); await eliminar(C, N(1)); assert.deepEqual(s.numeros(), []);
+  await recibir(C, 'm5'); assert.deepEqual(s.numeros(), [N(5)]);
+  await C.run('wipe()'); await C.run('INV_STORE').guardarAhora(); assert.deepEqual([s.numeros(), s.de('monitor').length], [[], 0]);
+  assert.equal(s.poner({ agentes: ANA, monitor: MONITORES }, { copia: true }).status, 200);
+  const D = s.persona(); await recibir(D, 'm6'); assert.deepEqual(s.numeros(), [N(6)]);
+  // Cada año tiene su cuenta.
+  assert.equal(s.poner({ actas: [{ id: 'z1', numero: 'Por asignar (z1)', creada: `${Y + 1}-01-02T08:00`, items: [] }, { id: 'z2', numero: 'Por asignar (z2)', creada: `${Y}-12-31T08:00`, items: [] }, ...s.de('actas')] }).status, 200);
+  assert.deepEqual(s.numeros(), [`ACT-${Y + 1}-0001`, N(7), N(6)]);
+});
+
+test('«Restaurar copia» y «Revertir carga»: cada acta vuelve con su número, y los que ya se usaron no se repiten', async () => {
+  const s = conServidor({ agentes: ANA, monitor: MONITORES }), A = s.persona();
+  await recibir(A, 'm1'); await recibir(A, 'm2'); const copia = JSON.stringify(E.documento(s.db));
+  await eliminar(A, N(2)); await recibir(A, 'm3'); assert.deepEqual(s.numeros(), [N(3), N(1)]);
+  // La copia de antes: vuelve la 2 (con su número) y se va la 3, que también queda usada.
+  const { v, ...doc } = JSON.parse(copia); assert.equal(v, 2); assert.equal(s.poner(doc, { copia: true }).status, 200); assert.deepEqual(s.numeros(), [N(2), N(1)]);
+  const B = s.persona(); await recibir(B, 'm4'); assert.deepEqual(s.numeros(), [N(4), N(2), N(1)]);
+  // Una copia de otro computador, con un acta que allá se eliminó (solo queda en su historial): ese papel también existe.
+  assert.equal(s.poner({ actas: s.de('actas'), log: [{ id: 'l1', accion: 'Acta eliminada', detalle: N(9) }, { id: 'l2', accion: 'Edición', detalle: N(500) }] }, { copia: true }).status, 200);
+  const C = s.persona(); await recibir(C, 'm5'); assert.equal(s.numeros()[0], N(10));
+  // Una carga de Excel que entrega algo crea su acta. Al revertirla, el acta se va y su número queda usado.
+  const nueva = { id: 'k1', numero: 'Por asignar (k1)', creada: `${Y}-12-24T08:00`, items: [] };
+  const r = s.poner({ actas: [nueva, ...s.de('actas')] }, { carga: { archivo: 'x.xlsx', modo: 'agregar', filas: 1, cargadas: 1, rechazadas: 0, orden: [] } }); assert.deepEqual([r.status, s.numeros()[0]], [200, N(11)]);
+  assert.equal(E.revertirCarga(s.db, r.carga, 'x').status, 200); assert.deepEqual(s.numeros(), [N(10), N(4), N(2), N(1)]);
+  const D = s.persona(); await recibir(D, 'm6'); assert.equal(s.numeros()[0], N(12));
+  // Y si la carga quitó un acta (no hay forma en la pantalla, pero por si acaso), al revertirla vuelve con el suyo.
+  const q = s.poner({ actas: s.de('actas').slice(1) }, { carga: { archivo: 'y.xlsx', modo: 'reemplazar', filas: 0, cargadas: 0, rechazadas: 0, orden: [] } });
+  assert.equal(E.revertirCarga(s.db, q.carga, 'x').status, 200); assert.deepEqual(s.numeros().sort(), [N(1), N(10), N(12), N(2), N(4)].sort());
+});
+
+test('dos actas con el mismo número en una copia de antes: a la más nueva el servidor le pone uno que nadie ha usado', async () => {
+  const acta = (id, n, dia) => ({ id, numero: N(n), creada: `${Y}-01-0${dia}T08:00`, tipo: 'entrega', items: [] });
+  const s = conServidor({ agentes: ANA, monitor: MONITORES, actas: [acta('a3', 3, 3), acta('a2', 2, 2), acta('a1', 1, 1)] }), A = s.persona();
+  await eliminar(A, N(3)); assert.equal(s.poner({ actas: [acta('b2', 2, 4), acta('a2', 2, 2), acta('a1', 1, 1)] }, { copia: true }).status, 200);
+  const B = s.persona(); await B.run('INV_STORE').vaciar(); // al abrir, la app de Edwin arregla las repetidas
+  assert.deepEqual(s.de('actas').map((a) => [a.id, a.numero]), [['b2', N(4)], ['a2', N(2)], ['a1', N(1)]], 'antes le ponía el 3, el de la eliminada');
+});
+
+test('una página abierta desde antes, que todavía le pone ella el número al acta, no puede usar uno que ya se usó', () => {
+  const s = conServidor({ actas: [{ id: 'a1', numero: N(5), items: [] }] }), nueva = (id, n) => ({ id, numero: N(n), items: [] });
+  assert.equal(s.poner({ actas: [] }).status, 200, 'se elimina la 5');
+  const r = s.poner({ actas: [nueva('a2', 5)], agentes: ANA }); assert.equal(r.status, 422); assert.match(r.error, new RegExp(`^El número ${N(5)} ya es de otra acta\\. Recarga la página .* no la uses\\.$`));
+  assert.deepEqual([s.numeros(), s.de('agentes')], [[], []], 'no se guarda nada');
+  assert.equal(s.poner({ actas: [nueva('a2', 6)] }).status, 200, 'con uno que no se ha usado, sí'); assert.equal(s.poner({ actas: [{ ...nueva('a2', 6), obs: 'con una nota' }] }).status, 200, 'y la que ya está se edita como siempre');
+});
+
+test('la migración anota los números que ya se usaron, también los de actas eliminadas, y no cambia ninguna acta', () => {
+  const db = new Database(':memory:'); E.crearTablas(db);
+  const sec = db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoAt) VALUES (?,?,3,'x')"), actas = JSON.stringify([{ id: 'a', numero: 'ACT-2026-0003' }, null, { id: 'b', numero: 'sin número' }]);
+  sec.run('actas', actas); sec.run('monitor', 'esto no es JSON');
+  sec.run('log', JSON.stringify([{ accion: 'Acta eliminada', detalle: 'ACT-2026-0007' }, { accion: 'Acta generada', detalle: 'ACT-2025-0002 · Acta de entrega' }, { accion: 'Edición', detalle: 'ACT-2026-0900' }, { accion: 'Acta firmada subida', detalle: 'ACT-2026-0800.pdf · 1 elemento(s)' }]));
+  assert.deepEqual(E.anotarActas(db), [{ anio: '2025', mayor: 2 }, { anio: '2026', mayor: 7 }], 'lo escrito a mano en otra parte no cuenta');
+  db.prepare("INSERT INTO inv_respaldo (fecha, afectados, valor) VALUES ('x', 1, ?)").run(JSON.stringify({ v: 2, actas: [{ id: 'c', numero: 'ACT-2026-0011' }], log: [{ accion: 'Acta eliminada', detalle: 'ACT-2024-0004' }] }));
+  db.prepare("INSERT INTO inv_respaldo (fecha, afectados, valor) VALUES ('x', 1, 'roto')").run();
+  db.prepare("INSERT INTO inv_cargas (fecha, modo, filas, cargadas, rechazadas, cambios) VALUES ('x', 'agregar', 1, 1, 0, ?)").run(JSON.stringify({ torre: { t: [null, { id: 't' }] }, actas: { d: [null, { id: 'd', numero: 'ACT-2026-0015' }] } }));
+  assert.deepEqual(E.anotarActas(db), [{ anio: '2024', mayor: 4 }, { anio: '2025', mayor: 2 }, { anio: '2026', mayor: 15 }], 'y los de las copias y las cargas');
+  assert.deepEqual(db.prepare("SELECT valor, version FROM inv_estado WHERE seccion = 'actas'").get(), { valor: actas, version: 3 });
+});
+
 test('el botón «PDF» de un acta que todavía no se ha guardado lo explica; no la saca con «Por asignar» impreso', () => {
   const acta = { creada: '2026-12-24T08:00', tipo: 'entrega', fecha: '2026-12-24', nombre: 'Ana Inventada', cedula: '900000123', items: [] };
   const a = abrir({ actas: [{ ...acta, id: 'k1', numero: 'Por asignar (k1)' }, { ...acta, id: 'k2', numero: 'ACT-2026-0002' }] });
@@ -449,6 +557,47 @@ test('Excel: un archivo grande no deja pegada la vista previa: cada fila no se c
 });
 
 // ── El generador ──
+// ── 24/12/2026 (pedido del usuario): «Flamingo» y «Practicantes» para asignar equipos. Solo en el Inventario ──
+const NUEVAS = ['Flamingo', 'Practicantes'];
+test('«Flamingo» y «Practicantes» están en el formulario, en los filtros, en lo que se exporta y en la plantilla; y un Excel se puede volver a importar', async () => {
+  const gente = NUEVAS.map((centro, i) => ({ id: 'e' + i, nombre: 'Persona Inventada ' + 'AB'[i], numId: '90000010' + i, estado: 'Activo', centro, sede: 'Jerico' }));
+  const datos = { torre: [{ id: 't1', codigo: '20001', marcat: 'UNO', estado: 'Libre', operacion: 'Flamingo', propiedad: 'InConexion' }, { id: 't2', codigo: '20002', marcat: 'DOS', estado: 'Libre', propiedad: 'InConexion' }, { id: 't3', codigo: '20003', marcat: 'TRES', estado: 'Libre', operacion: 'Infondo', propiedad: 'InConexion' }] };
+  const a = abrir(datos, gente), opciones = (h, campo) => texto(h.split(`<select ${campo}>`)[1].split('</select>')[0].replace(/<\/option>/g, '|')).split('|').filter(Boolean);
+  const estan = (l, donde) => { for (const n of NUEVAS) assert.equal(l.filter((x) => x === n).length, 1, `${n} · ${donde}`); };
+  // Donde se elige: el formulario de cada tipo.
+  for (const sk of ['torre', 'portatil', 'monitor', 'teclado', 'mouse', 'diadema']) { a.run(`go('ingreso');openForm('${sk}')`); estan(texto(/<select id="i_operacion"[^>]*>(.*?)<\/select>/.exec(a.el('#mbody').innerHTML)[1].replace(/<\/option>/g, '|')).split('|'), 'formulario de ' + sk); }
+  // Al entregar, la campaña es la de esa persona en Gestión humana (el filtro de Agentes también sale de ahí).
+  a.run("go('agentes')"); estan(opciones(a.el('#view').innerHTML, 'id="ag2op"'), 'filtro de Agentes');
+  for (const [i, sk] of [['e0', 't1'], ['e1', 't2']]) { a.listas['.entSel'] = [{ value: 'torre|' + sk }]; a.el('#entObs').value = 'Ingreso'; a.el('#entF').value = ''; await a.run(`ACT.doEntrega('gh-${i}')`); }
+  assert.deepEqual(['t1', 't2', 't3'].map((id) => a.run(`find('torre','${id}').operacion`)), ['Flamingo', 'Practicantes', 'Infondo'], 'y las que ya estaban no cambian');
+  // Donde se filtra: cada lista y las de Libres, Asignados, En reparación y Malos.
+  for (const v of ['torre', 'portatil', 'monitor']) { a.run(`go('${v}')`); estan(opciones(a.el('#view').innerHTML, 'data-f="operacion"'), 'filtro de ' + v); }
+  for (const v of ['libres', 'asignados', 'reparacion', 'malos']) { a.run(`go('${v}')`); estan(opciones(a.el('#view').innerHTML, 'data-cf="operacion"'), 'filtro de ' + v); }
+  a.run("go('asignados')"); for (const [i, n] of NUEVAS.entries()) { a.run(`CUI.asignados.operacion='${n}';vCombo('asignados')`); assert.equal(a.filas('#cw').length, 1); assert.match(a.filas('#cw')[0].join(' '), new RegExp(`2000${i + 1}.*${n}`)); a.run("exportCombo('asignados')"); assert.deepEqual(a.excel().filas.slice(1).map((f) => f[a.excel().filas[0].indexOf('Operación')]), [n], 'el Excel de esa lista'); }
+  for (const n of NUEVAS) { a.run("go('panel')"); pulsar(a, '<div class="hrow"', n); assert.deepEqual([a.run('UI.torre.operacion'), a.filas('#tw').length], [n, 1], 'la barra de esa operación, en el Panel'); }
+  // La plantilla las nombra, y el Excel que se exporta se puede volver a subir: también escrita de otra forma queda con su nombre.
+  a.run('ACT.invPlantilla()'); assert.ok(NUEVAS.every((n) => a.excel().filas.find((f) => f[0] === 'Operaciones')[1].split(', ').includes(n)));
+  a.run('exportAll()'); const wb = XLSX.read(a.descargas.at(-1).blob.partes[0], { cellDates: true }), hojas = Object.fromEntries(wb.SheetNames.map((h) => [h, XLSX.utils.sheet_to_json(wb.Sheets[h], { defval: '', raw: true })]));
+  const torres = hojas[wb.SheetNames.find((h) => /torre/i.test(h))], col = Object.keys(torres[0]).find((k) => /operaci/i.test(k)); assert.deepEqual(torres.map((f) => f[col]), [...NUEVAS, 'Infondo']);
+  torres[0][col] = 'FLAMINGO'; torres[1][col] = ' practicantes ';
+  const b = abrir({}); b.run('SINCO_INV.codigos').leer = async () => ({ rangos: [], cargas: [] }); b.run('SINCO_INV.codigos').revisar = async (p) => ({ piezas: p.map((x) => ({ codigo: x.codigo, nuevo: true })) });
+  await b.run('INV_COD').cargar('inventario.xlsx', { Torres: torres }, 'agregar'); await b.run('ACT.invCargarYa()');
+  assert.deepEqual(b.run('DB.torre.map(r=>r.operacion).join()'), [...NUEVAS, 'Infondo'].join());
+});
+
+test('la migración agrega las dos operaciones a la lista guardada, al final y una sola vez, sin tocar nada más', () => {
+  const con = (operaciones) => conServidor({ lists: { sedes: ['Jerico'], operaciones, estados: ['Libre'], propiedades: ['InConexion'] }, torre: [{ id: 't1', codigo: '20001', operacion: 'Infondo', estado: 'Libre' }] });
+  const s = con(['Infondo', 'Tecnologia', 'Una propia']), torre = E.leerTodo(s.db).torre;
+  assert.deepEqual(E.agregarOperaciones(s.db, NUEVAS), NUEVAS);
+  assert.deepEqual(s.de('lists'), { sedes: ['Jerico'], operaciones: ['Infondo', 'Tecnologia', 'Una propia', ...NUEVAS], estados: ['Libre'], propiedades: ['InConexion'] }); assert.equal(E.leerTodo(s.db).lists.version, 2, 'quien la tenga abierta se entera');
+  assert.deepEqual(E.agregarOperaciones(s.db, NUEVAS), [], 'otra vez no hace nada'); assert.equal(E.leerTodo(s.db).lists.version, 2); assert.deepEqual(E.leerTodo(s.db).torre, torre);
+  // Si Sistemas ya la puso, con otras mayúsculas o tildes, no se repite.
+  const t = con([' FLAMINGÓ ', 'Infondo']); assert.deepEqual(E.agregarOperaciones(t.db, NUEVAS), ['Practicantes']); assert.deepEqual(t.de('lists').operaciones, [' FLAMINGÓ ', 'Infondo', 'Practicantes']);
+  // Sin una lista guardada (o si no se puede leer), nada: vale la de la app, que ya las trae.
+  const u = conServidor({ agentes: ANA }); assert.deepEqual(E.agregarOperaciones(u.db, NUEVAS), []); assert.equal(E.leerTodo(u.db).lists, undefined);
+  assert.ok(NUEVAS.every((n) => abrir({}).run('DB.lists.operaciones').includes(n)));
+});
+
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
     const hoy = lee(f).replace(/\r\n/g, '\n');

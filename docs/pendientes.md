@@ -62,7 +62,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 42 | **Correos y SMS** que se iban a definir para el 23/12 | Isabel | Preguntarle si sigue en pie |
 | 43 | **Malla, fase 3:** qué indicadores ve la asesora en su portal | Edwin | Que elija tres o cuatro |
 | 44 | **Malla en el celular:** ¿quien reportó el bloqueo es del equipo de Calidad? Ya está corregido | Usuario | Confirmarlo y cerrar |
-| 44b | **Inventario Sistemas**, así lo hace el HTML de Edwin: (a) si se elimina la última acta, la siguiente toma su número; (b) la tarjeta «Agentes» cuenta también a los retirados y la lista no; (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo; (f) una RAM escrita sin «GB» sale como «Sin dato» | Edwin | Cambiar (a), porque ese papel puede estar firmado, y (b). Lo demás, si le estorba |
+| 44b | **Inventario Sistemas**, así lo hace el HTML de Edwin: (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres, aunque el número cuente también portátiles y lo demás; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo. Ya se corrigieron el número de las actas eliminadas, la tarjeta «Agentes» y la RAM sin «GB» (v1.419.0) | Edwin | (c) Una ventana con cuántos hay de cada tipo, que lleve a cada lista ya filtrada. (d) y (e) Dejarlos |
 
 ## 3. Con fecha
 

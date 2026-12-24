@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.419.0 — 24/12/2026
+
+- **Inventario Sistemas, dos campañas nuevas: «Flamingo» y «Practicantes».** Salen en el formulario de cada equipo, en los filtros, en el Panel, en los Excel, en la plantilla y al importar. Son solo del
+  Inventario. Las demás campañas y las asignaciones no cambian. Para agregar otra: «Ajustes y datos», cuadro «Departamentos / operaciones», una por línea.
+- **El número de un acta eliminada no se vuelve a usar:** ese papel puede estar impreso o firmado. Vale también con dos personas a la vez, al restaurar una copia y al revertir una carga. Las actas que ya existen
+  conservan su número.
+- **La tarjeta «Agentes» del Panel** y el número del menú cuentan solo a las personas activas, igual que la lista que abren.
+- **RAM:** un equipo con «16», sin «GB», ya cuenta en su rango. Antes salía como «RAM no registrada».
+
 ## 1.418.0 — 24/12/2026
 
 - **Inventario Sistemas, revisión completa:** se probó cada ventana, botón, filtro, Excel y PDF, y se corrigió lo que fallaba. No cambió ningún dato guardado.
