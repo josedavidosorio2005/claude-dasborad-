@@ -13,8 +13,8 @@ depende de Edwin. Está comprobado contra el código (v1.423.0), sin mirar produ
 - **Les falta lo que ya tienen las otras campañas:** Tipificación, Exportar, «Ver datos», la variación contra el mes anterior, el aviso de mes parcial
   y dos tarjetas (nivel de atención y ATA). Casi todo está construido.
 - **La Tipificación ya se guarda desde julio y hoy no se ve en ningún tablero.** Mostrarla no necesita ninguna consulta nueva a Wolkvox.
-- **Recomendación:** tres PR, con las dos campañas en cada uno. Los dos primeros, solo para el administrador; el tercero los abre. Hay otros dos que
-  solo se hacen si Edwin los pide: la salida y el indicador propio de cada campaña.
+- **Recomendación:** tres PR, con las dos campañas en cada uno. Los dos primeros, solo para el administrador; el tercero los abre. Hay otros tres
+  opcionales: la salida y el indicador propio de cada campaña, si Edwin los pide, y la carga a mano de las llamadas, si el usuario la quiere.
 - **Edwin frena la apertura, no la construcción:** faltan sus metas y los logos.
 
 ## 2. Qué hay hoy
@@ -25,10 +25,10 @@ Las dos campañas son iguales por dentro: una sola línea de llamadas («LINEA D
 
 | Tablero | Quién lo abre | Qué trae |
 |---|---|---|
-| **El nuevo, básico.** Se abre directo desde la tarjeta | El administrador, Gerencia, el supervisor de la campaña y la cuenta de Sistemas que la tenga marcada | Tráfico Inbound y Calidad |
+| **El nuevo, básico.** Se abre directo desde la tarjeta | El administrador, Gerencia, el supervisor de la campaña y la cuenta de Sistemas que la tenga marcada | Tráfico Inbound y Calidad. Gerencia ve Calidad solo con la campaña marcada |
 | **El de siempre** | Calidad, Reportes o un cliente, si se les marca la campaña | Solo la pestaña Calidad, que aparece cuando hay monitoreos |
 
-Quien abre el nuevo ya no llega al de siempre desde la tarjeta.
+Quien abre el nuevo ya no llega al de siempre desde la tarjeta: por eso hoy no tiene Exportar ni la columna «Observación».
 
 ### Pestaña por pestaña
 
@@ -81,7 +81,7 @@ Vale para las dos campañas.
 | Tráfico Outbound | `orlant-nuevo-siempre.js`: `onSalMesHtml`, por mes | Se adapta | El dato: hoy no se guarda | Mediano, si Edwin la pide |
 | Tasa de agenda (Bivett) | `orlant-nuevo-logic.js`: `onAgendasCdr` | Se adapta | Los códigos de Bivett. Sale de la Tipificación guardada | Chico, si Edwin los da |
 | Eficacia (Infondo) | `server/eficacia.js`: `eficaciaPorDia`, con la tarjeta de MOBILIZE | Se adapta | Los códigos de Infondo. Sale de la Tipificación guardada | Chico, si Edwin los da |
-| Agendas e Inasistencia (Bivett) | `orlant-nuevo-aurora.js` | Se construye | La base de citas y su lector | Grande, solo si Edwin la pide |
+| Agendas e Inasistencia (Bivett) | `orlant-nuevo-aurora.js`: `oaAgendasHtml`, `oaInasistenciaHtml` | La vista se adapta; lo demás se construye | La base de citas y su lector | Grande, solo si Edwin la pide |
 
 **Lo que el motor tiene y ellas no:** WhatsApp, Total tráfico, Ocupación, ACW, No conectadas, Servicio Inbound (IVR), STA, Gestión correo, Equidad,
 Encuestas, Errores y Gestión líneas internas. No se muestra, porque esos datos no existen.
@@ -94,7 +94,7 @@ formas de calcular: la de ORLANT, que ellas usan hoy, y la «de siempre», de Au
 | Qué | Infondo y Bivett hoy | Aurora, Hospital La María y MOBILIZE | Cómo quedaría |
 |---|---|---|---|
 | Nivel de servicio (20 s) | Ponderado: un día con más llamadas pesa más | Promedio simple: todos los días pesan igual | Ponderado, como hoy |
-| ASA y TMO | Ponderados por las contestadas | Igual | Igual |
+| ASA y TMO | Ponderados por las contestadas | Igual | Como hoy |
 | ATA | No se muestra | Ponderado por las abandonadas; sin abandonos, 0 | Ponderado; sin abandonos, «—», porque nadie colgó |
 | Un día sin la cifra de abandonadas | Se calcula: recibidas menos contestadas | La cantidad queda sin dato | Como hoy |
 | Metas | «Meta sin definir», sin color | Las de la pantalla «Umbrales» | Las que dé Edwin para cada una, en su ficha |
@@ -106,19 +106,21 @@ formas de calcular: la de ORLANT, que ellas usan hoy, y la «de siempre», de Au
   ven el ponderado: cambiarlo les movería cifras que conocen.
 - **El total de la Tipificación puede no dar igual a las contestadas,** porque sale de otro reporte (`cdr_1`). Se compara mes a mes al construir. Si no
   cuadra, se dice; no se ajusta.
-- **Sacar «PRUEBA» de la Tipificación de Infondo no la saca de las recibidas ni de las contestadas:** esas llegan ya sumadas de Wolkvox.
+- **Sacar «PRUEBA» de la Tipificación de Infondo no la saca de las recibidas, de las contestadas ni del TMO:** las dos primeras llegan
+  ya sumadas de Wolkvox, y el TMO cuenta todas las contestadas del día.
 
 ## 5. Cómo se construye
 
-**Cinco partes, un PR por parte, con las dos campañas en cada uno.** Comparten la misma ficha, así que separarlas sería hacer el trabajo dos veces.
+**Tres PR, y otros tres opcionales.** Cada uno trae las dos campañas: comparten la misma ficha, así que separarlas sería hacer el trabajo dos veces.
 
 | PR | Qué trae | Riesgo | Quién lo ve | Depende de |
 |---|---|---|---|---|
-| **1. Lo común** | Exportar, «Ver datos», variación, mes parcial, ir al mes con datos, nivel de atención, ATA y la «Observación» de Calidad. «Actualizar datos», solo en Calidad | Medio: toca un archivo que usan Aurora, Hospital La María y MOBILIZE | Administrador | El OK del usuario |
-| **2. Tipificación** | Torta, «Distribución» y filtro de asesor, solo de entrada. Infondo, sin «PRUEBA» | Bajo: usa rutas que ya existen | Administrador | Que entre antes el #1325 |
+| **1. Lo común** | Exportar, «Ver datos», variación, mes parcial, ir al mes con datos, nivel de atención, ATA y la «Observación» de Calidad. «Actualizar datos», solo en Calidad | Medio: toca archivos que usan Aurora, Hospital La María y MOBILIZE | Administrador | El OK del usuario, y que entren antes #1321 y #1325 |
+| **2. Tipificación** | Torta, «Distribución» y filtro de asesor, solo de entrada. Infondo, sin «PRUEBA» | Bajo: usa rutas que ya existen | Administrador | El PR 1 |
 | **3. Apertura** | Metas, logos y todo lo anterior para los demás roles, con los cuidados de la sección 6 | Medio: cambia lo que ve cada persona | Los roles que diga el usuario | Edwin (metas y logos) y el usuario |
 | 4. Salida, si la piden | Tráfico Outbound por mes | Alto: cambia lo que se guarda de Wolkvox | Administrador | Edwin (la regla) y autorización escrita |
 | 5. Indicador propio, si dan los códigos | Eficacia en Infondo y Tasa de agenda en Bivett | Bajo: sale de lo guardado | Administrador | Edwin (los códigos) |
+| 6. Carga a mano, si la quieren | El Flujo y la Tipificación en el Centro de cargas, por si Wolkvox falla | Bajo: los lectores ya existen | Quien puede cargar datos | El usuario |
 
 **Cómo se hace el PR 1.** Hoy una sola opción de la ficha (`comoSiempre`) enciende tres cosas a la vez: lo común, las cuentas y las metas generales. Si
 se la ponemos a Infondo y Bivett, les cambia el nivel de servicio y les aparece una meta que Edwin no dio. Por eso se separa en dos: `comun`, para
@@ -135,7 +137,8 @@ viendo lo mismo de hoy. Abrirlo es pasar esas líneas al primer nivel.
 - cada rol, uno por uno, en cada ruta;
 - claro y oscuro a 375, 768 y 1440, y capturas para el usuario antes de fusionar.
 
-**Vuelta atrás:** los PR 1, 2 y 5 se revierten sin dejar datos ni configuración. El 3 lleva una migración pequeña (sección 6). El 4 deja filas de salida guardadas.
+**Vuelta atrás:** los PR 1, 2 y 5 se revierten sin dejar datos ni configuración. El 3 y el 6 llevan una migración pequeña
+(el ajuste de la sección 6 y los módulos de carga). El 4 deja filas de salida guardadas.
 
 ## 6. Privacidad: qué ve hoy cada rol
 
@@ -167,7 +170,7 @@ este plan lo cambia.
 | 2 | Los dos logos | El PR 3 | Mientras tanto, el nombre de la campaña |
 | 3 | ¿El nivel de servicio pesa más los días con más llamadas, o todos los días igual? | No | Dejarlo ponderado, como se ve hoy y como ORLANT |
 | 4 | Infondo: ¿la codificación «PRUEBA» sale de la Tipificación? | No | Sí, al leer, sin borrar nada, como en Aurora |
-| 5 | ¿Quieren ver las llamadas de salida? ¿Todas las de cada operación son de esa campaña, y qué codificaciones cuentan como contestada? | El PR 4 | Sí en Infondo, que hace muchas más. En Bivett, esperar |
+| 5 | ¿Quieren ver las llamadas de salida? ¿Todas las de cada operación son de esa campaña, y qué codificaciones cuentan como contestada? | El PR 4 | Empezar por Infondo. Conviene responder pronto: lo que hoy no se guarda solo se recupera con consultas nuevas |
 | 6 | Infondo: ¿qué codificaciones son un buen resultado? Bivett: ¿cuáles cuentan como cita agendada? | El PR 5 | Mandarle la lista de las que ya hay, para que marque |
 | 7 | Bivett: ¿atienden domingos y festivos? | No | Mostrar los días tal como llegan |
 | 8 | Bivett: ¿llevan agendas e inasistencia, y en qué archivo? | No | No incluirlas hasta ver el archivo |
@@ -176,12 +179,12 @@ este plan lo cambia.
 
 | # | Pregunta | Recomendación |
 |---|---|---|
-| 1 | ¿OK a los tres primeros PR, solo para el administrador al principio? | Sí, después de que entren los de MOBILIZE (#1321 y #1325), porque tocan los mismos archivos |
+| 1 | ¿OK a los PR 1 y 2, solo para el administrador? | Sí, después de que entren los de MOBILIZE (#1321 y #1325), porque tocan los mismos archivos. El PR 3 se decide aparte, cuando Edwin dé las metas |
 | 2 | ¿Quién lo ve al abrirlo? | Gerencia, los supervisores y Sistemas, que ya abren el básico. Después, Calidad y Reportes. El cliente, de último |
 | 3 | ¿El rol Calidad ve todos los monitoreos o solo los suyos? | Todos los de su campaña, como en el tablero de siempre. La misma respuesta para Aurora y Hospital La María |
 | 4 | ¿Gerencia ve la Tipificación? | No al principio. Si la pide, sin nombres de asesores |
 | 5 | ¿Autoriza por escrito guardar la salida? | Solo cuando Edwin dé la regla. Día a día no suma consultas, porque ya llega en `cdr_1`. Los meses anteriores sí: van aparte, con el número de consultas antes |
-| 6 | ¿Se agrega la carga a mano de llamadas y de Tipificación, por si Wolkvox falla? | Sí, en un PR chico aparte: los lectores ya existen y solo hay que activar los dos módulos en cada campaña |
+| 6 | ¿Se agrega la carga a mano de llamadas y de Tipificación, por si Wolkvox falla? | Sí, en el PR 6: los lectores ya existen y solo hay que activar los dos módulos en cada campaña |
 
 ## 8. Lo que no se haría
 
