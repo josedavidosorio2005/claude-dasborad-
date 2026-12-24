@@ -347,6 +347,11 @@ function _tipificacionQueryStringSalida(campana, compartido, deCanal){
   return params.toString();
 }
 
+// Las tres tarjetas de la salida: [cifra, nombre]. También las dibuja el tablero nuevo de MOBILIZE (orlant-nuevo-mobilize-encuesta.js).
+function tipificacionTarjetasSalida(resumen){
+  var pct = resumen.total ? Math.round((resumen.conectadas/resumen.total)*10000)/100 : null;
+  return [[resumen.total, 'Llamadas de salida'], [resumen.conectadas, 'Conectadas'+(pct===null?'':' ('+tipificacionPctTexto(pct)+')')], [resumen.noConectadas, 'No conectadas']];
+}
 function _tipificacionTarjetasSalidaHtml(resumen){
   // Fase 183 (pedido de Edwin): en ORLANT una sola tarjeta con el total del mes.
   if(resumen.soloTotal) return '<div class="aurora-kpi"><div class="kv">'+(resumen.totalLlamadas||0).toLocaleString('es-CO')+'</div><div class="kl">Total llamadas</div></div>';

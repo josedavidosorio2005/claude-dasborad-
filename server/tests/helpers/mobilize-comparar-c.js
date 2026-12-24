@@ -19,7 +19,6 @@ const PANEL_TIPIF = { tipo: 'tipificacion_panel', titulo: 'Tipificación', campa
 module.exports = function comparadorC({ pedir, periodos, panel = PANEL_TIPIF }) {
   const X = comparador({ pedir, panel: { tipo: 'trafico_combo', campana: C }, periodos }), { V, N, listo } = X;
   for (const p of [V, N]) for (const f of ['calidad-encuestas-logic.js', 'encuesta-monitoreo.js']) vm.runInContext(leer(f), p.w, { filename: f });
-  vm.runInContext(leer('tipificacion.js'), V.w, { filename: 'tipificacion.js' });
   vm.runInContext(leer('orlant-nuevo-mobilize-encuesta.js'), N.w, { filename: 'orlant-nuevo-mobilize-encuesta.js' });
   V.w.verObsBotonHtml = N.w.verObsBotonHtml = (t) => (t ? 'Ver observación' : '—'); V.w.calEstadoHtml = N.w.calEstadoHtml = (c) => c;
   // Exportar del tablero de siempre: sus dos funciones, y el aviso de un mes sin datos, sacadas de dashboard-generic.js.

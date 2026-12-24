@@ -738,13 +738,6 @@ function tipificacionPctTexto(pct) {
   return Number(pct).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
 }
 
-// Las tres tarjetas de la salida: [cifra, nombre]. resumen: { total, conectadas, noConectadas } de /resumen-salida o /totales. Las dibujan la pestaña
-// Tipificación (tipificacion.js) y el tablero nuevo de MOBILIZE (orlant-nuevo-mobilize-encuesta.js).
-function tipificacionTarjetasSalida(resumen) {
-  var pct = resumen.total ? Math.round((resumen.conectadas / resumen.total) * 10000) / 100 : null;
-  return [[resumen.total, 'Llamadas de salida'], [resumen.conectadas, 'Conectadas' + (pct === null ? '' : ' (' + tipificacionPctTexto(pct) + ')')], [resumen.noConectadas, 'No conectadas']];
-}
-
 // "1.234 (12,34 %)" con coma decimal.
 function tipificacionCantidadPct(cantidad, total) {
   var pct = total ? Math.round((cantidad / total) * 10000) / 100 : 0;

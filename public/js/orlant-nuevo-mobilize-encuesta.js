@@ -1,6 +1,6 @@
 // orlant-nuevo-mobilize-encuesta.js — MOBILIZE en el tablero nuevo, parte 3 (24/12/2026, docs/plan-mobilize-nuevo.md): Tipificación (solo llamadas) y la
 // Encuesta de satisfacción. Los datos son los de su tablero de siempre (las mismas rutas, con sus mismos permisos) y las cuentas también:
-// tipificacion-logic.js, encuesta-logic.js y encuesta.js. Aquí solo cambia el dibujo. La torta y la «Distribución» son las de Clínica Aurora
+// tipificacion.js, encuesta-logic.js y encuesta.js. Aquí solo cambia el dibujo. La torta y la «Distribución» son las de Clínica Aurora
 // (orlant-nuevo-aurora-mas.js); los filtros, los avisos y las consultas, los de la parte 2 (orlant-nuevo-mobilize-mas.js).
 'use strict';
 
