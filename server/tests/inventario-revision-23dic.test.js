@@ -348,6 +348,34 @@ test('Excel: un estado que no se reconoce se avisa en la vista previa, y al comb
   assert.match(texto(g.el('#mbody').innerHTML), /Torres: Perdido → Libre \(1\) · Torres: Dañado → Libre \(2\) · Equipos Administrables: Libre → Activo \(1\)/);
 });
 
+test('Excel: volver a subir con «Combinar» lo que se acaba de exportar no crea nada ni cambia nada, tampoco lo que no tiene código', async () => {
+  const datos = { torre: [{ id: 't1', codigo: '20001', marcat: 'UNO', serialt: 'SER-1', estado: 'Libre', precio: 1500000, fecha: '2026-12-01T08:30', adicionales: 'Cable\ny base', propiedad: 'InConexion' }, { id: 't2', codigo: '', marcat: 'DOS', serialt: 'PENDIENTE', estado: 'En préstamo', ram: '16 GB', propiedad: 'InConexion' },
+      { id: 't3', codigo: '', marcat: 'DOS', serialt: 'PENDIENTE', estado: 'En préstamo', ram: '16 GB', propiedad: 'InConexion' }], monitor: [{ id: 'm1', codigom: 'ALC-7', marcam: 'TRES', estado: 'Malo', propiedad: 'Alcom', precio: 90000 }],
+    admin: [{ id: 'a1', tipo: 'Servidor', codigo: '70001', marca: 'CUATRO', serial: 'SER-4', estado: 'Disponible', obs: 'Uno\nDos', propiedad: 'InConexion', fecha: '2026-12-01T08:00' }, { id: 'a2', tipo: 'UPS', codigo: '', estado: 'Activo', propiedad: 'InConexion', fecha: '2026-12-01T08:00' }] };
+  const ids = { 20001: 't1', 'ALC-7': 'm1', 70001: 'a1' };
+  const subir = async (a, cambia, modo = 'merge', nombre = 'inventario.xlsx') => {
+    a.run('exportAll()'); const wb = XLSX.read(a.descargas.at(-1).blob.partes[0], { cellDates: true }), hojas = {};
+    for (const h of wb.SheetNames) hojas[h] = XLSX.utils.sheet_to_json(wb.Sheets[h], { defval: '', raw: true });
+    if (cambia) cambia(hojas);
+    a.run('SINCO_INV.codigos').leer = async () => ({ rangos: [], cargas: [{ id: 1, archivo: 'inventario.xlsx', fecha: '2026-12-01T08:00', cargadas: 6 }] });
+    a.run('SINCO_INV.codigos').revisar = async (piezas) => ({ piezas: piezas.map((p) => (modo === 'merge' && ids[p.codigo] ? { codigo: p.codigo, id: ids[p.codigo], ...(p.codigo === 'ALC-7' ? { propiedad: 'Alcom' } : {}) } : p.codigo ? { motivo: 'El código ya está' } : { codigo: '2999' + p.n, nuevo: true })) });
+    await a.run('INV_COD').cargar(nombre, hojas, modo); return texto(a.el('#mbody').innerHTML);
+  };
+  const a = abrir(datos), antes = JSON.stringify(['torre', 'monitor', 'admin'].map((k) => a.run(`JSON.stringify(DB.${k})`)));
+  const dice = await subir(a);
+  assert.match(dice, /6 filas=6 cargadas\+0 rechazadas/); assert.equal(dice.split('Actualiza el que ya existe').length - 1, 6, 'las seis se reconocen'); assert.doesNotMatch(dice, /dos veces/, 'y no avisa que quedarían dos veces');
+  await a.run('ACT.invCargarYa()');
+  assert.equal(JSON.stringify(['torre', 'monitor', 'admin'].map((k) => a.run(`JSON.stringify(DB.${k})`))), antes, 'todo queda igual, también los saltos de línea');
+  // Si a la fila sin código le cambiaron algo, no se sabe cuál es: es una nueva, como siempre.
+  const b = abrir(datos), otra = await subir(b, (h) => { const f = h[Object.keys(h).find((k) => /torre/i.test(k))][1]; f[Object.keys(f).find((k) => /ram/i.test(k))] = '32 GB'; });
+  assert.equal(otra.split('Actualiza el que ya existe').length - 1, 5); assert.match(otra, /Ya se cargó un archivo con este nombre/);
+  // Un serial que ya está en el sistema se avisa, en «Combinar» y en «Agregar»: el archivo puede tener otro nombre.
+  for (const modo of ['merge', 'agregar']) {
+    const c = abrir(datos), aviso = await subir(c, (h) => { for (const k in h) h[k] = /torre/i.test(k) ? [{ 'Código torre': '', Marca: 'UNO', Serial: ' ser-1 ' }, { 'Código torre': '', Marca: 'NUEVA', Serial: 'SER-99' }, { 'Código torre': '', Marca: 'NUEVA', Serial: 'PENDIENTE' }] : []; }, modo, 'otro nombre.xlsx');
+    assert.match(aviso, /Una fila trae un serial que ya está en el sistema: Torre ser-1 \(20001\)\. Si es el mismo elemento, quedaría dos veces/, modo);
+  }
+});
+
 // ── El generador ──
 test('el generador: cada arreglo está una sola vez en lo que se sirve; si Edwin manda otro HTML, vuelven solos', () => {
   for (const [f, lista] of [['inventario-app.js', G.REVISION_APP], ['inventario-gh.js', G.REVISION_GH]]) {
