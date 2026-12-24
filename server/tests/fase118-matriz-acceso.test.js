@@ -428,6 +428,8 @@ declarar(['GET /gh/acceso', 'GET /gh/estado', 'GET /gh/inventario' /* P3: faseP3
 declarar(['GET /inv/estado', 'PUT /inv/estado', 'POST /inv/archivos', 'GET /inv/archivos/:id', 'DELETE /inv/archivos/:id', 'GET /inv/bitacora', 'GET /inv/respaldos', 'GET /inv/respaldos/:id'], 'skip');
 // 23/12/2026: el código por rangos y las cargas de Excel; los mismos dos roles, probado en inventario-codigos-23dic.test.js.
 declarar(['GET /inv/codigos', 'POST /inv/codigos/revisar', 'POST /inv/cargas/:id/revertir'], 'skip');
+// 24/12/2026: los soportes de cada equipo; los mismos dos roles, probado en inventario-soportes-24dic.test.js.
+declarar(['GET /inv/soportes', 'POST /inv/soportes', 'GET /inv/soportes/:id', 'DELETE /inv/soportes/:id'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 

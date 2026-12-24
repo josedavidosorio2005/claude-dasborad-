@@ -171,6 +171,9 @@ narrativo de cada fase, fase por fase, vive en
     usaron (actas, historial, respaldos y cargas) y no cambia ninguna. Una copia o una carga revertida trae las suyas con su número, que también cuenta.
   - **Las campañas del Inventario** (`DB.lists.operaciones`) son solo de ese módulo: no son las de SinCo. Sistemas las edita en «Ajustes y datos», «Departamentos / operaciones». «Flamingo» y «Practicantes» entraron por
     la migración `inv24dic_operaciones_flamingo_practicantes_v1`, que agrega solo las que falten. **Al entregar, la campaña es la «Operación» de la persona en Talento humano**, que es otra lista.
+- **Inventario Sistemas, soportes de los equipos (v1.423.0, 24/12; pedido de Jhojan):** `server/inv-soportes.js` (tabla `inv_soportes`, aparte de `inv_estado`: copias, cargas y Excel no la tocan) y
+  `public/gestion-humana/inventario-soportes.js` (a mano, se carga al final). El archivo va al S3 privado de las actas, en `actas/inventario/soportes/`. Rutas: `GET/POST /inv/soportes` y `GET/DELETE /inv/soportes/:id`,
+  con los permisos de siempre. Cada soporte es del equipo con su identificador o, si ya no existe, del que hoy tiene su código. Prueba: `inventario-soportes-24dic.test.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1567,4 +1570,5 @@ mismo orden):
 - MOBILIZE nuevo, parte 1 de 3: llamadas, Eficacia, Solución en primer contacto y Calidad, en piloto y solo para el administrador (v1.420.0, 2026-12-24).
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
+- Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
 - MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.428.0, 2026-12-24).
