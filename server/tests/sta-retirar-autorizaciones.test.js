@@ -307,9 +307,9 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
     "db.prepare('UPDATE sta_casos SET rell = ? WHERE id = ?').run(JSON.stringify(rell), r.id);",
     "db.prepare(\"UPDATE sta_casos SET estado = 'gestionado', tipi = ?, obs = ?, fg = ?, citas = ?, rell = ?, prev = ? WHERE id = ?\")",
     "out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id));",
-    // Leen la marca justo después (cargar, actualizarEstados y codificar).
+    // Leen la marca justo después (el buscador de casos de cargar, actualizarEstados, cargarHistorico y retirar, y codificar).
     "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
-    "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
+    "for (const r of db.prepare('SELECT numero FROM sta_casos WHERE campana = ?').all(CAMPANA)) anotar(r.numero);",
     "const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, numeroVigente(db, numero));",
     // Corregir números de autorización (24/12/2026): también cambia el de un caso retirado, que sigue retirado; y un número está ocupado
     // aunque su caso esté retirado.

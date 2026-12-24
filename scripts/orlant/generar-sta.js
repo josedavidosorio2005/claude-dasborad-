@@ -1307,6 +1307,41 @@ css = css.replace(/\n$/, '') + `
 .sta-cor-malas{margin:6px 0 0;padding-left:18px;overflow-wrap:anywhere}
 `;
 
+// 8r) El número con y sin los ceros de adelante (decisión del usuario, 24/12/2026; docs/plan-sta-numeros.md). Es el mismo caso: lo reconoce el
+// servidor (orlant-sta.js, _buscador). Aquí: el número viaja como está en el Excel (si es un número, como número), para que el servidor sepa cuál
+// pudo perder los ceros y cuál quedó redondeado; los avisos de cada archivo; y «Descargar» busca los casos con la misma regla.
+L("objs.push({numero:typeof n==='number'?String(n):String(n??'').trim(), estado:", "objs.push({numero:typeof n==='number'?n:String(n??'').trim(), estado:");
+L("out.push(typeof n==='number'?String(n):String(n??'').trim()); }", "out.push(typeof n==='number'?n:String(n??'').trim()); }");
+L("function normHeader(h){", `function sinCeros(k){ return /^\\d+$/.test(k)?k.replace(/^0+(?=\\d)/,''):k; } // 24/12/2026: la misma regla del servidor
+function normHeader(h){`);
+L("async function numerosRetirados(){", `// 24/12/2026: lo que hay que saber de los números de un archivo. que: lo que no se hizo con los redondeados, para una fila y para varias.
+function avisoNumeros(R,que){
+  const lista=(l,n)=>\`<br><span class="sta-no-existen">\${l.map(esc).join(', ')}\${n>l.length?' …':''}</span>\`;
+  const ent=Object.entries(R.comoNumeroEn||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>\`\${esc(k)}: \${fmt(n)}\`).join(', ');
+  return (R.redondeados?\`<div class="msg err"><b>\${fmt(R.redondeados)}</b> \${R.redondeados===1?'fila no se '+que[0]:'filas no se '+que[1]}: el número de autorización tiene más de 15 cifras y Excel le cambió las últimas, así que no es el real. Pide el archivo con la columna Numero Autorizacion como texto:\${lista(R.redondeadosLista,R.redondeados)}</div>\`:'')
+    + (R.conCeros?\`<div class="msg warn"><b>\${fmt(R.conCeros)}</b> \${R.conCeros===1?'caso ya estaba guardado':'casos ya estaban guardados'} sin los ceros de adelante que trae este archivo. No se \${R.conCeros===1?'creó':'crearon'} otra vez. El administrador \${R.conCeros===1?'le':'les'} pone el número completo en «Corregir números de autorización»:\${lista(R.conCerosLista.map(([viene,guardado])=>guardado+' → '+viene),R.conCeros)}</div>\`:'')
+    + (R.comoNumero?\`<div class="msg warn"><b>\${fmt(R.comoNumero)}</b> \${R.comoNumero===1?'fila trae':'filas traen'} el número de autorización como número y no como texto (\${ent}). Excel les pudo quitar los ceros de adelante. Pide la base con la columna Numero Autorizacion como texto.</div>\`:'');
+}
+async function numerosRetirados(){`);
+// Los avisos, en las cuatro lecturas de un archivo.
+L("filas se omitieron porque no tienen Numero Autorizacion.</div>`:'')\n", "filas se omitieron porque no tienen Numero Autorizacion.</div>`:'')\n    + avisoNumeros(R,['cargó','cargaron'])\n");
+L("${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'');", "${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'')\n    + avisoNumeros(R,['actualizó','actualizaron']);");
+L("${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'');", "${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'')\n    + avisoNumeros(R,['carga','cargan']);");
+L("R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'');", "R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'')\n    + avisoNumeros(R,['retira','retiran']);");
+L("<td>${c.sinNum||0}</td>", "<td>${c.sinNum||0}${c.redondeados?` <small class=\"muted\">(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td>");
+// «Descargar»: la fila de un caso retirado sale del archivo aunque ahí venga sin los ceros, y las demás encuentran su historial y salen con el
+// número completo.
+L("  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));\n", `  const activos=new Set(Object.keys(S.casos).filter(k=>!ret.has(k)).map(sinCeros)), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
+  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !ret.has(k)&&!fuera.has(sinCeros(k)); });
+`);
+L("  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/12/2026\n  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(real(f)||normClave(f[iN]))||[]):[]);\n",
+  `  // 24/12/2026: el caso de cada fila es el corregido, el que tiene ese número o el que solo se diferencia en los ceros de adelante.
+  const completo=new Map(); for(const k of [...Object.keys(S.casos),...H.keys()]) if(k.length>(completo.get(sinCeros(k))||'').length) completo.set(sinCeros(k),k);
+  const casoDe=k=>(H.corregidos&&H.corregidos.get(k))||(S.casos[k]||H.has(k)?k:completo.get(sinCeros(k))||k);
+  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(casoDe(normClave(f[iN])))||[]):[]);
+`);
+L("    if(r>hi&&real(f)) g[iN]=real(f);\n", "    if(r>hi){ const k=normClave(f[iN]), c=casoDe(k); if(c.length>k.length) g[iN]=c; }\n");
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso

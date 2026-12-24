@@ -29,6 +29,8 @@ const fila = (n, mas) => Object.assign({ 'Fecha Ingreso Sta': '2026-11-10 08:00:
   'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO INVENTADO' }, mas);
 const excelB64 = (filas) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas, { header: STA.CAMPOS }), 'Base'); return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }); };
 const cargar = async (archivo, filas) => ok(await request(app).post(B + '/cargas').set(H(sup)).send({ archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) }), archivo);
+// Un caso que ya estaba en la base con otro igual sin contar los ceros: desde la v1.424.0 la carga no crea el segundo (sta-carga-numeros-24dic.test.js).
+const suelto = (n) => { db.prepare("INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES ('ORLANT', ?, ?, 1, '2026-12-01 08:00:00', 'pendiente')").run(n, JSON.stringify(fila(n))); };
 const codificar = (t, n, datos) => request(app).post(B + '/casos/' + encodeURIComponent(n) + '/codificar').set(H(t)).send(datos);
 const pares = (l) => l.map((x, i) => (Array.isArray(x) ? { fila: i + 2, antes: x[0], real: x[1] } : { fila: i + 2, antes: x, real: real(x) }));
 const corregir = (cuerpo, t) => request(app).post(B + '/correcciones').set(H(t || admin)).send(Object.assign({ archivo: 'corregir-inventado.xlsx', motivo: 'Entraron sin los ceros (inventado)' }, cuerpo));
@@ -68,7 +70,8 @@ before(async () => {
   idB = crear('cor_b', 'Asesora Inventada Cor B', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, sup2, cli, ger, sis, tA, tB] = await Promise.all(['cor_sup', 'cor_sup2', 'cor_cli', 'cor_ger', 'cor_sis', 'cor_a', 'cor_b'].map((u) => tokenFor(u, 'Clave#2026x')));
   // En la base, como en la real: el número vino como número de Excel y quedó sin ceros. Otros casos no tienen nada que ver.
-  await cargar('base-ceros-1.xlsx', N.map((n) => fila(n)).concat([fila(real(N[9])), fila(real(N[10])), fila('932-1234567890', { Entidad: 'OTRA ENTIDAD' })]));
+  await cargar('base-ceros-1.xlsx', N.map((n) => fila(n)).concat([fila('932-1234567890', { Entidad: 'OTRA ENTIDAD' })]));
+  suelto(real(N[9])); suelto(real(N[10]));
   const dar = (id, nums) => db.prepare(`UPDATE sta_casos SET agenteId = ?, asignado = '2026-12-01 08:00:00' WHERE numero IN (${nums.map(() => '?').join(',')})`).run(id, ...nums);
   dar(idA, [N[0], N[1], N[2], N[3], N[4], N[8], N[9]]); dar(idB, [N[5], real(N[9])]);
   ok(await codificar(tA, N[3], { tipi: 'Volver a llamar', obs: 'Primera', cuando: '2099-01-01 08:00:00' }));
@@ -133,9 +136,9 @@ test('pedidos inválidos, sin revisar antes o con la base cambiada: no se corrig
     const no = await corregir(cuerpo); assert.equal(no.status, estado, JSON.stringify(cuerpo).slice(0, 80)); assert.match(no.body.error, re);
   }
   // Entre la revisión y el OK entró un caso con uno de los números reales.
-  const c = await cargar('en-medio.xlsx', [fila(real(N[0]))]);
+  suelto(real(N[0]));
   assert.equal((await corregir({ pares: p, firma: r.firma })).status, 409);
-  ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
+  db.prepare('DELETE FROM sta_casos WHERE numero = ? AND retiroId IS NULL').run(real(N[0]));
   // Sin respaldo no se corrige.
   const bueno = ruta.respaldar, error = console.error; console.error = () => {};
   ruta.respaldar = async () => { throw new Error('disco lleno (inventado)'); };
@@ -212,9 +215,8 @@ test('trabajo después de corregir: la ventana abierta de la asesora sigue sirvi
   const ver = (n, t) => request(app).get(B + '/casos/' + n + '/gestiones').set(H(t));
   assert.deepEqual([ok(await ver(N[3], tA)).numero, ok(await ver(N[3], tA)).gestiones.length, ok(await ver(real(N[3]), sup)).gestiones.length, (await ver(N[3], tB)).status], [real(N[3]), 2, 2, 403]);
   assert.equal((await ver(N[8], sup)).status, 404, 'el retirado sigue retirado');
-  // Entra un caso nuevo con uno de los números viejos, y otro corregido se elimina con su carga.
-  const c = await cargar('despues.xlsx', [fila(N[1]), fila(corto(50))]);
-  assert.equal(c.nuevos, 2);
+  // Hay otro caso con uno de los números viejos, y otro corregido se elimina con su carga.
+  suelto(N[1]);
   assert.equal((await codificar(tA, N[1], { tipi: 'No contesta', obs: 'x' })).status, 409, 'ese número ya es del caso nuevo, que está libre');
   db.prepare('DELETE FROM sta_casos WHERE numero = ? AND retiroId IS NULL').run(real(N[2]));
   const nuevo = caso(N[1]), rv = ok(await revertir(r.correccionId, { dryRun: true }));
@@ -223,7 +225,7 @@ test('trabajo después de corregir: la ventana abierta de la asesora sigue sirvi
   assert.equal(d.mensaje, '7 casos volvieron a su número anterior; 1 se queda con el número real porque el anterior ya es de otro caso; 1 ya no está en la base');
   assert.deepEqual([caso(N[1]), !!caso(real(N[1])), caso(N[0]).citas, gestiones().filter((g) => g.numero === N[0]).length, gestiones().length], [nuevo, true, 3, 1, g0 + 1]);
   // Lo que quedó corregido sigue anotado; se deja todo como al principio para las demás pruebas.
-  ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
+  db.prepare('DELETE FROM sta_casos WHERE numero = ? AND retiroId IS NULL').run(N[1]);
   assert.deepEqual(STA.numerosCorregidos(db), [[N[1], real(N[1])]]);
 });
 
@@ -271,7 +273,7 @@ const libro = (hojas) => { const wb = XLSX.utils.book_new(); for (const [n, f] o
 const TITULOS = ['N.º guardado hoy', 'N.º real'];
 
 test('pantalla del administrador: lee solo la hoja «Corregir», revisa, confirma, y «Revertir»', async () => {
-  const P = [corto(81), corto(82), corto(83)]; await cargar('pant.xlsx', P.map((n) => fila(n)).concat([fila(real(P[2]))]));
+  const P = [corto(81), corto(82), corto(83)]; await cargar('pant.xlsx', P.map((n) => fila(n))); suelto(real(P[2]));
   const s = montar(admin); await s.inst.iniciar();
   assert.equal(s.$('cardCorregir').classList.contains('hidden'), false);
   // La hoja «Por confirmar» va primero y no se lee; los títulos no son una fila; los números van como texto.
