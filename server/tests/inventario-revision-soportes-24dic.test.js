@@ -54,6 +54,7 @@ test('dos personas suben a la vez el mismo archivo al mismo equipo: queda uno, y
   const envio = (id) => SO.subir(db, { id, equipoId: 'p1', tipo: 'recibido', fecha: '2026-11-05', nombre: 'ficha.pdf', base64: PDF.toString('base64') }, id, opts);
   const [ana, luis] = await Promise.all([envio('ana'), envio('luis')]);
   assert.equal(ana.status, 201); assert.deepEqual(luis, { status: 409, error: 'Ese archivo ya está en los soportes de este equipo' });
+  assert.deepEqual([(await envio('eva')).status, llegaron], [409, 2], 'uno que ya está ni se manda al almacén');
   assert.deepEqual(SO.listar(db).map((s) => s.subidoPor), ['ana']); db.close();
 });
 test('un archivo de 0 bytes: dice que está vacío, no que «no es un PDF»', async () => {

@@ -28836,5 +28836,5 @@ un inventario inventado de 1.500 equipos. Se corrigió solo lo que fallaba:
   equipo eliminado que vuelve a entrar, por el formulario o por Excel, recupera sus soportes; también se conservan al revertir una carga, combinar, reemplazar todo, cambiar de tipo, restaurar una copia y borrar todo.
   Se abrieron todas las vistas y se usó cada botón, filtro y buscador (678 pasos, a 375 y 1440 px), sin un error ni una vista que se corra hacia los lados.
 - **Las barras de las gráficas no reciben el foco:** son un atajo de los filtros, que sí se usan con el teclado.
-- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (14). Se quitaron 58 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
+- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (14). Se quitaron 59 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
   para no repetirla.
