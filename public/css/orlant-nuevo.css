@@ -633,8 +633,8 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 @media (max-width:1100px){.on-om-duo{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:600px){.on-om-tabla :is(th,td){padding:10px 6px;}.on-om-tabla thead th{font-size:11.5px;letter-spacing:0;text-transform:none;white-space:normal;}}
 .on-om-colores{padding-block:14px;}
-.on-om-colores .fh-leyenda:first-child{margin-top:0;}
-#on-host .fh-tabla thead tr:nth-child(2) th{text-align:center;}
+.on-om-colores .on-note:first-child{margin:0 0 8px;}
+#on-host .fh-tabla thead tr:nth-child(2) th{min-width:22px;text-align:center;} /* un domingo en 0 no queda más angosto */
 #on-host .aurora-table.fh-tabla :is(thead,tbody) .fh-hora{padding-right:10px;box-shadow:1px 0 0 var(--c-border-control);} /* al correr la tabla, los números pasan por detrás de la hora */
 @media (min-width:1025px){#on-host .aurora-table.fh-tabla :is(thead tr:nth-child(2) th,tbody td){padding-inline:3px;}} /* los 31 días caben en un computador */
 @media (max-width:1024px){#on-host .aurora-table.fh-tabla thead th.fh-dias-titulo{padding-left:12px;text-align:left;}} /* al centro no se veía sin correr la tabla */

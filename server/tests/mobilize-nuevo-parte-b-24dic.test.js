@@ -6,6 +6,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { app, db, request, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const comparador = require('./helpers/mobilize-comparar');
 const { CONFIGS } = require('../dashboard-config-seed');
@@ -45,6 +46,9 @@ before(async () => {
   // Otra campaña: nunca sale.
   T.run('SURA', 'LLAMADAS', 'OTRA ASESORA', '2026-08-03', SK[0], 'inbound', 1); A.run('SURA', '2026-08-03', SK[0]); N.run('SURA', '2026-08-03', 'OTRA ASESORA'); H.run('SURA', '2026-08-03', 9, SK[0], 7777, 7000, 777);
   X = comparador({ pedir: (u) => get(u), panel: PANEL, periodos: MESES });
+  // Exportar del tablero de siempre: sus dos funciones, sacadas de dashboard-generic.js.
+  const dg = leer('js', 'dashboard-generic.js'), una = (n) => { const i = dg.indexOf('async function ' + n + '('); assert.ok(i > 0, n); return dg.slice(i, dg.indexOf('\n}\n', i) + 3); };
+  vm.runInContext(una('_gdExportarLlamadasUnicas') + una('_gdExportarLlamadasSalida'), X.V.w);
 });
 
 // Todos, cada mes, dos seguidos, dos salteados, tres con un mes pendiente y todos menos el pendiente.
@@ -64,9 +68,9 @@ test('Llamadas únicas: las tarjetas, la gráfica por mes y la hoja de Exportar 
   }
   assert.ok(n >= 80 && una > 10 && una < n && sinFilas > 0 && sinMes === 8, [n, una, sinFilas, sinMes].join()); // sinFilas: el mes está cargado, pero no con ese skill o ese asesor: 0, como siempre
   const U = await X.nuevaUnicas({ meses: [] }); assert.ok(U.html.includes(X.V.w.esc(X.V.w.LLAMADAS_UNICAS_AVISO)), 'la nota de por qué no coincide con el Flujo');
-  // Exportar, contra la hoja del tablero de siempre (dashboard-generic.js): todos los meses.
-  const pm = await get('/calidad/llamadas-unicas/por-mes?campana=' + C);
-  assert.deepEqual(U.hojas['Llamadas de ingreso únicas'], pm.map((m) => ({ Mes: X.N.w.onMesTxt(m.periodo), 'Total únicas': m.total, 'Contestadas únicas': m.contestadas, 'Abandonadas únicas': m.abandonadas, Fuente: X.V.w.llamadasUnicasFuenteMes(m) })));
+  // Exportar, contra la hoja que descarga el tablero de siempre, que trae todos los meses. Con meses elegidos, las filas de esos meses.
+  const [hoja] = plano(await X.V.w._gdExportarLlamadasUnicas({ campana: C })), mia = async (meses) => (await X.nuevaUnicas({ meses })).hojas[hoja.titulo]; assert.equal(hoja.filas.length, 6);
+  assert.deepEqual(await mia([]), hoja.filas); for (const meses of ELEGIDOS.slice(1)) assert.deepEqual(await mia(meses), hoja.filas.filter((x) => meses.map(X.N.w.onMesTxt).includes(x.Mes)), que(meses));
 });
 
 test('Tráfico Outbound: las cuatro tarjetas, la gráfica y «Pendiente» son los de siempre, con cada mes, tipo y asesor', async () => {
@@ -80,10 +84,10 @@ test('Tráfico Outbound: las cuatro tarjetas, la gráfica y «Pendiente» son lo
     assert.doesNotMatch(U.html, /NaN|undefined|null/, que(f)); n++;
   }
   assert.ok(n >= 60 && pend > 5, n + ' ' + pend);
-  // Exportar: las columnas de siempre, con «Pendiente».
-  const U = await X.nuevaSalidas({ meses: [] }), pm = await get('/calidad/llamadas-salida/por-mes?campana=' + C), p = (v) => (v === null ? 'Pendiente' : v);
-  assert.deepEqual(U.hojas['Llamadas de salida'], pm.map((m) => ({ Mes: X.N.w.onMesTxt(m.periodo), 'Total llamadas de salida': p(m.total), 'No conectadas': p(m.noConectadas), Conectadas: m.conectadas, Fuente: X.V.w.llamadasSalidaFuenteMes(m) })));
-  assert.ok(U.hojas['Llamadas de salida'].some((x) => x['No conectadas'] === 'Pendiente') && U.hojas['Llamadas de salida'].some((x) => x['No conectadas'] === 0), 'pendiente y cero no son lo mismo');
+  // Exportar: la hoja de siempre, con «Pendiente».
+  const [hoja] = plano(await X.V.w._gdExportarLlamadasSalida(C)), mia = async (meses) => (await X.nuevaSalidas({ meses })).hojas[hoja.titulo]; assert.equal(hoja.filas.length, 7);
+  assert.deepEqual(await mia([]), hoja.filas); for (const meses of ELEGIDOS.slice(1)) assert.deepEqual(await mia(meses), hoja.filas.filter((x) => meses.map(X.N.w.onMesTxt).includes(x.Mes)), que(meses));
+  assert.ok(hoja.filas.some((x) => x['No conectadas'] === 'Pendiente') && hoja.filas.some((x) => x['No conectadas'] === 0), 'pendiente y cero no son lo mismo');
 });
 
 test('Tráfico Outbound: el detalle por asesor y por día es el de siempre; con meses elegidos, solo el de esos meses', async () => {
@@ -123,7 +127,8 @@ test('los filtros de cada sección, el orden del menú y los avisos', async () =
   assert.deepEqual(op(s.filtros, 'tipo'), ['', 'CONECTADA', 'NO_CONECTADA']); assert.deepEqual(op(u.filtros, 'skill'), ['', ...(await get('/calidad/llamadas-unicas/opciones?campana=' + C)).skills]); assert.ok(op(s.filtros, 'agente').length === 4);
   for (const x of [u, s, h]) { assert.match(x.filtros, /Limpiar/); assert.match(x.filtros, /Mes/); }
   // Un mes sin datos: lo dice y ofrece los que sí tienen.
-  const H10 = X.N.w.OA_TIPOS.horas, S = Object.assign({ tipo: 'horas' }, H10.estado()); S.filas = await H10.pedir(C); S.f.meses = ['2026-10']; assert.deepEqual(plano(H10.rutas(S)), []); assert.match(H10.dibujar(S, []), /on-empty|on-vacio|on-aviso/); assert.doesNotMatch(H10.dibujar(S, []), /<table/);
+  const H10 = X.N.w.OA_TIPOS.horas, S = Object.assign({ tipo: 'horas' }, H10.estado()); S.filas = await H10.pedir(C); S.f.meses = ['2026-10']; assert.deepEqual(plano(H10.rutas(S)), []); assert.match(H10.dibujar(S, []), /Sin datos de Flujo por hora para Octubre 2026\./); assert.doesNotMatch(H10.dibujar(S, []), /<table/); S.c.q.datos = []; assert.deepEqual(plano(X.N.w.OC_HOJAS.horas(S)), [{ titulo: 'Flujo por hora', filas: [], mensaje: 'Sin flujo por hora para estos meses.' }]);
+  for (const t of ['unicas', 'salidas', 'horas']) { assert.equal(X.N.w.OA_TIPOS[t].hay({ meses: [] }), false); assert.ok(X.N.w.ON_PROPIAS[t].vacia, 'sin ninguna base cargada, lo dice: ' + t); }
   // El mes en curso va marcado como parcial, igual que en las demás secciones.
   X.N.w.gdHoyLocal = () => '2026-12-24'; for (const f of [X.nuevaUnicas, X.nuevaSalidas, X.nuevaHoras]) { assert.match(texto((await f({ meses: ['2026-12'] })).html), /parcial/i); assert.doesNotMatch(texto((await f({ meses: ['2026-11'] })).html), /parcial/i); }
 });

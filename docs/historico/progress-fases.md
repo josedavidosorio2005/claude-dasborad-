@@ -28829,5 +28829,6 @@ Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `doc
   mismos archivos. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM. La gráfica de barras agrupadas de Aurora (`svGrupos`) ahora puede ir sin la franja de %, y dice «Pendiente» donde falta el dato.
 - **Comparación:** una prueba corre el código de los dos tableros con los mismos datos inventados, por mes, con meses juntos y salteados y con cada filtro. Las cifras dan igual. Dos cosas se ven distintas: el detalle por asesor
   y por día de la salida sigue los meses elegidos (en el de siempre, solo Desde y Hasta), y un mes sin cargar dice que no hay datos, en vez de 0.
+- **La prueba protege de verdad:** se hicieron 28 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso y los permisos), y falló siempre.
 - **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. La parte 3 (Tipificación y Encuesta) no se empezó.
 - **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», una falla de red con su reintento y los demás roles. A 375, 768 y 1440 px, en claro y oscuro.

@@ -114,7 +114,7 @@ function omSalidasHtml(s, r) {
 function omHorasHtml(s, r) {
   var meses = _omHorasMeses(s), per = _onEsc(_flujoHoraTituloMeses(meses));
   if (!meses.length) return _omSinDatos(s);
-  return _omParcialHtml(meses) + '<div class="on-card on-om-colores">' + _flujoHoraLeyendaHtml() +
+  return _omParcialHtml(meses) + '<div class="on-card on-om-colores"><p class="on-note">Llamadas por hora y día del mes, del reporte de cola por hora de Wolkvox.</p>' + _flujoHoraLeyendaHtml() +
       (meses.length > 1 ? '<p class="on-note">Suma de los meses elegidos: cada día suma ese día de todos los meses.</p>' : '') + '</div>' +
     omHoras(r, meses).map(function (x) {
       return '<div class="on-card on-chart-card" data-om-metrica="' + x.metrica.key + '"><div class="on-cardh"><h3>Llamadas ' + x.metrica.titulo.toLowerCase() + '</h3> <small>' + per + ' · total: <b>' + onFmtN(x.m.total) + '</b></small></div>' + _flujoHoraTablaHtml(x.m, x.metrica) + '</div>';
@@ -180,7 +180,10 @@ Object.assign(OC_HOJAS, {
       return { Mes: onMesTxt(m.periodo), 'Total llamadas de salida': n(m.total), 'No conectadas': n(m.noConectadas), Conectadas: m.conectadas, Fuente: llamadasSalidaFuenteMes(m) };
     }) }];
   },
-  horas: function (s) { return _flujoHoraTablasExport([].concat.apply([], s.c.q.datos), _omHorasMeses(s)); },
+  horas: function (s) {
+    var meses = _omHorasMeses(s);
+    return meses.length ? _flujoHoraTablasExport([].concat.apply([], s.c.q.datos), meses) : [{ titulo: 'Flujo por hora', filas: [], mensaje: 'Sin flujo por hora para estos meses.' }];
+  },
 });
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { omUnicas: omUnicas, omSalidas: omSalidas, omDetalle: omDetalle, omHoras: omHoras };
