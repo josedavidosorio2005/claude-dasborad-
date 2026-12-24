@@ -1,6 +1,6 @@
 # Plan: MOBILIZE al estilo del ORLANT nuevo (24/12/2026)
 
-**Estado: aprobado por el usuario el 24/12/2026. La parte 1 de 3 está construida (v1.420.0): solo la ve el administrador. Las partes 2 y 3 esperan su OK.**
+**Estado: aprobado por el usuario el 24/12/2026. Las tres partes están construidas (v1.420.0, v1.428.0 y v1.429.0): solo las ve el administrador. Falta decidir si se abre a otros roles (sección 7).**
 
 Pedido del usuario (24/12/2026): el plan de MOBILIZE con el estilo del ORLANT nuevo, como los de [Clínica Aurora](plan-aurora-nuevo.md) y
 [Hospital La María](plan-hlm-nuevo.md): qué indicadores hay hoy, cómo quedarían, en cuántos PR y qué depende de Edwin. Está comprobado contra
@@ -157,8 +157,8 @@ cambia la regla una sola vez, en el servidor, y vale para los dos tableros.
 | Parte | Qué trae | Qué puede cambiar con la respuesta de Edwin |
 |---|---|---|
 | 1 ✅ v1.420.0 | La ficha, el acceso, el encabezado, Tráfico Inbound con Eficacia y Solución en primer contacto, Calidad y lo común | Los puntos 2 a 5 |
-| 2 | Llamadas únicas, Flujo por hora y Tráfico Outbound | Las conectadas, las no conectadas y la tasa de contacto (punto 1) |
-| 3 | Tipificación y Encuesta, con NPS, comentarios y «Monitoreo» | Nada: su regla de «conectada» es la recomendada |
+| 2 ✅ v1.428.0 | Llamadas únicas, Flujo por hora y Tráfico Outbound | Las conectadas, las no conectadas y la tasa de contacto (punto 1) |
+| 3 ✅ v1.429.0 | Tipificación y Encuesta, con NPS, comentarios y «Monitoreo» | Nada: su regla de «conectada» es la recomendada |
 
 **Cómo se comprueba cada parte:**
 - una prueba automática compara cada cifra del nuevo con la del tablero de siempre, por mes y por línea, con datos inventados;
@@ -179,9 +179,42 @@ fechas, por día y por mes, y Calidad con sus filtros. **Todo da igual, salvo un
 
 Mientras Edwin responde (sección 5, punto 4), las tarjetas van solo con la cifra y el título.
 
+### Parte 2: qué salió al comparar (24/12/2026)
+
+Una prueba corre el código de los dos tableros con los mismos datos inventados y compara tarjetas, gráficas, tablas y hojas de Exportar: cada mes, «Todos», meses juntos y salteados, y cada filtro
+(skill, asesor y tipo). **Las cifras dan igual.** No se cambió ninguna fórmula ni el tablero de siempre. Se ven distintas dos cosas:
+
+- **El detalle por asesor y por día de la salida.** En el tablero de siempre esas dos tablas no siguen los meses elegidos: solo siguen Desde y Hasta, y muestran todo lo cargado mientras las tarjetas de arriba
+  muestran un mes. En el nuevo siguen los meses elegidos, como sus tarjetas. Con «Todos» son iguales, y con un mes dan lo mismo que el de siempre con ese mes puesto en Desde y Hasta.
+- **Un mes que no se ha cargado.** En las únicas, el de siempre dice 0. El nuevo no ofrece ese mes y, si se pide, dice que no hay datos. Un mes cargado sin llamadas de ese skill o de ese asesor sí dice 0.
+
+También hay que saber:
+
+- **Los filtros Desde y Hasta de cada mitad no pasaron:** cada sección filtra por meses, como las demás del tablero nuevo.
+- **Exportar trae los meses y los filtros elegidos,** como el resto del tablero nuevo. El Excel de únicas y salida de siempre trae todos los meses. En el de Flujo por hora, «Hora» va de primera columna: en el
+  Excel y el PDF de siempre sale después del día 31 (los nombres de los días son números y el navegador los pone antes). El de siempre no se tocó.
+- **Con «Todos» y un mes sin la base de no conectadas,** el total, las no conectadas y la tasa de contacto dicen «Pendiente», como hoy: no se suma a medias. El aviso dice qué mes falta.
+- **«Conectada» sigue como en «Llamadas Únicas y de Salida»** (sección 4, punto 1). No se unificó con la de Tipificación.
+
+### Parte 3: qué salió al comparar (24/12/2026)
+
+La misma prueba, ahora con Tipificación y Encuesta: cada mes, «Todos», meses juntos y salteados, y cada filtro. También se compararon los dos tableros con lo que responde producción, solo leyendo: 40 combinaciones
+de filtros en Tipificación y 33 en la Encuesta. **Todas las cifras dan igual.** No se cambió ninguna fórmula ni el tablero de siempre. Se ven distintas dos cosas, las dos en la Encuesta:
+
+- **Un filtro sin ninguna encuesta.** El de siempre dibuja las cuatro preguntas en cero; el nuevo dice «No hay encuestas con estos filtros.».
+- **Meses salteados con «Aplicar filtros».** El de siempre, al abrir, suma solo los elegidos; pero al pulsar ese botón suma también el mes de en medio, porque pierde la lista de meses. El nuevo suma siempre solo los
+  elegidos. Es parecido al caso de la parte 1 y se decide con él (`docs/pendientes.md`, fila 26b).
+
+También hay que saber:
+
+- **«Conectada» no se unificó** (sección 4, punto 1). Tipificación usa la regla de su pestaña de hoy y Tráfico Outbound la suya, así que las dos secciones pueden mostrar cifras distintas. Una nota debajo de las tres
+  tarjetas lo dice. Cuando se defina cuál va, se quita.
+- **Las tres tarjetas de la salida no cambian con «Entrada o salida»,** como hoy. Sí cambian con el agente, el skill y los meses.
+- **«Entrada o salida» manda el filtro «Tipo» de hoy** (Entrante, Saliente u Otro), no el que usa Aurora: en MOBILIZE las llamadas de tipo «Otro» no son de entrada.
+
 ## 7. Antes de abrirlo a otros roles
 
 - **Nombres de los asesores:** el cliente de MOBILIZE ya los ve en su tablero de siempre. No hay que ocultar nada.
-- **«Monitoreo» de la Encuesta:** el cliente no lo ve, tampoco en el nuevo. Esa ventana muestra el teléfono de quien llamó solo a Calidad, Supervisor,
-  Reportes y el administrador, como hoy.
+- **«Monitoreo» de la Encuesta:** el cliente no lo ve, tampoco en el nuevo. Es la misma ventana de hoy y no muestra el teléfono de quien llamó; el servidor
+  se lo manda solo a Calidad, Supervisor, Reportes y el administrador.
 - **Rol Calidad:** en el tablero de siempre ve todos los monitoreos; en el motor, solo los suyos (la misma tarea de Aurora y Hospital La María).

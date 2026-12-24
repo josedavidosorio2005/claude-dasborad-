@@ -19,7 +19,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
-| 9b | **MOBILIZE, tablero nuevo:** la parte 1 de 3 está construida y solo la ve el administrador (`plan-mobilize-nuevo.md`) | Usuario | Mirarla y dar el OK a la parte 2: Llamadas únicas, Flujo por hora y Salida |
+| 9b | **MOBILIZE, tablero nuevo:** las tres partes están construidas y solo las ve el administrador (`plan-mobilize-nuevo.md`). ¿Se abre a otros roles? | Usuario | Mirarlo primero. Antes de abrirlo falta definir qué es una salida «conectada» y revisar la sección 7 del plan |
 | 9c | **Cuentas de Sistemas que consultan los tableros:** ven las observaciones de los monitoreos de Calidad y las de «Errores» de Clínica Aurora, que son texto libre y pueden traer datos de un paciente | Usuario | Quitárselas, como ya se hace con la cuenta del cliente. Es un cambio chico |
 | 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |
@@ -48,7 +48,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 24 | **SURA:** las versiones guardadas (30 días) no tienen pantalla para restaurar | Usuario | No hacerla por ahora; si hace falta una, se restaura con soporte |
 | 25 | **SURA, diciembre:** «Ventas por día» y «Agentes» dan distinto cumplimiento (una cuenta por fecha y la otra por la base del mes) | Edwin | Que diga cuál manda. Contarle también que 13 contactos no tienen asesor y no salen en el cuadro |
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Edwin | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
-| 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae | Edwin | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
+| 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Edwin | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Edwin | Abrir en la principal |
 | 28 | **Calidad, aviso:** los monitoreos del formato viejo de Aurora y HLM no se deben volver a subir por Excel | Usuario, a Edwin | Avisarle: se calificarían con la plantilla nueva |
 | 30 | **Aurora, WhatsApp de diciembre:** Wolkvox respondía 0 abandonados. El 21/12 se corrigieron los días sin llamadas | Usuario | Compararlo una vez con el reporte de Wolkvox |

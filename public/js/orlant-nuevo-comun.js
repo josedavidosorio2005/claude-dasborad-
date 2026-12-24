@@ -102,7 +102,7 @@ function ocTablaDe(caja) {
   return ocTablaDeGlobos(dibujos.map(function (d) {
     var h = d.previousElementSibling;
     return { n: h && h.classList.contains('on-flujo-cola') ? h.textContent.trim() : d.getAttribute('aria-label') || '', globos: lista(d.querySelectorAll('[data-tip]')).map(function (x) { return x.getAttribute('data-tip'); }) };
-  }), /asesor/i.test(t) ? 'Asesor' : /WhatsApp de entrada$/.test(t) ? 'Área / día' : dibujos[0] && dibujos[0].tagName === 'UL' ? 'Nombre' : 'Período');
+  }), /asesor/i.test(t) ? 'Asesor' : /WhatsApp de entrada$/.test(t) ? 'Área / día' : /^Pregunta \d/.test(t) ? 'Respuesta' : dibujos[0] && dibujos[0].tagName === 'UL' ? 'Nombre' : 'Período');
 }
 // El botón, debajo de cada gráfica con datos. Corre después de cada pintada (la del tablero y la de cada sección).
 function ocPonerVerDatos(raiz) {
@@ -219,6 +219,7 @@ function ocHojas() {
   if (ON_PROPIAS[k]) {
     if (!app || !app.estado.filas || (k === 'tipif' && document.querySelector('#on-oa [aria-busy="true"]'))) return null;
     var T = OA_TIPOS[k];
+    if (T.listo && T.hay(app.estado.filas) && !T.listo(app.estado)) return null; // MOBILIZE: falta lo que depende de sus filtros
     return (T.hay ? T.hay(app.estado.filas) : app.estado.filas.length) ? OC_HOJAS[k](app.estado) : [{ titulo: ON_PROPIAS[k].nombre, mensaje: 'Aún no hay base cargada.' }];
   }
   return (k === 'calidad' ? _on.cal.datos : _on.datos) ? OC_HOJAS[k]() : null;
@@ -236,7 +237,7 @@ function ocExportarExcel() {
   return asegurarXLSX().then(function () {
     var wb = XLSX.utils.book_new(), usados = {};
     xlsxAgregarAvisoDemo(wb); // primero, si los datos son de demostración
-    hojas.forEach(function (h) { XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(h.filas && h.filas.length ? h.filas : [{ Aviso: h.mensaje || 'Sin datos.' }])), xlsxNombreHojaUnico(h.titulo, usados)); });
+    hojas.forEach(function (h) { XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(xlsxFilasSeguras(h.filas && h.filas.length ? h.filas : [{ Aviso: h.mensaje || 'Sin datos.' }]), h.cols ? { header: h.cols } : {}), xlsxNombreHojaUnico(h.titulo, usados)); });
     XLSX.writeFile(wb, nombre);
   }).catch(_ocAviso);
 }
@@ -247,7 +248,7 @@ function ocPrintHtml(hojas) {
   return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + _onEsc(onFicha().nombre + ' — ' + _ocSeccion()) + '</title><style>body{font-family:Segoe UI,system-ui,sans-serif;color:#2a4a58;margin:28px}h1,h2{color:#0d4a5e}h1{font-size:18px}h2{font-size:15px}table{border-collapse:collapse;width:100%;margin:10px 0 22px;font-size:11px}th{background:#0d4a5e;color:#fff;padding:6px 8px;text-align:left}td{padding:5px 8px;border-bottom:1px solid #dde8ef}</style></head><body>' + demo +
     '<h1>' + _onEsc(onFicha().nombre + ' — ' + _ocSeccion()) + '</h1><p>Periodo: ' + _onEsc(_ocMesesTxt()) + '</p>' + hojas.map(function (h) {
     if (!h.filas || !h.filas.length) return '<h2>' + _onEsc(h.titulo) + '</h2><p>' + _onEsc(h.mensaje || 'Sin datos.') + '</p>';
-    var ks = Object.keys(h.filas[0]);
+    var ks = h.cols || Object.keys(h.filas[0]);
     return '<h2>' + _onEsc(h.titulo) + '</h2><table><thead><tr>' + ks.map(function (k) { return '<th>' + _onEsc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' + h.filas.map(function (f) { return '<tr>' + ks.map(function (k) { return '<td>' + _onEsc(num(f[k])) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   }).join('') + '<p style="color:#5b7a88;font-size:10px">Generado por InConexion Platform — ' + new Date().toLocaleString('es-CO') + '</p></body></html>';
 }
@@ -286,7 +287,7 @@ function ocExportar() {
 }
 
 // ── «Actualizar datos» ── El Centro de cargas, en el módulo de la sección abierta. Al cerrarlo se vuelven a leer los datos.
-var OC_MODULOS = { outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
+var OC_MODULOS = { unicas: 'llamadas_unicas', salidas: 'llamadas_unicas', horas: 'flujo_hora', tipllam: 'tipificacion', encuesta: 'encuesta', outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
 var _ocCentro = false;
 function ocActualizar() {
   _ocSalirPantallaCompleta();

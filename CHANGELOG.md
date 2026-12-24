@@ -7,6 +7,27 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.429.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, tercera y última parte.** El botón «Nuevo», que solo ve el administrador, ya tiene todas las pestañas del tablero de siempre, con las mismas cuentas:
+  - **Tipificación:** la torta y la lista de mayor a menor, con cantidad y porcentaje, solo de llamadas. Arriba, el total de la salida, las conectadas y las no conectadas. Se filtra por agente, skill y «Entrada o salida».
+  - **Encuesta:** las cuatro preguntas con todas las respuestas posibles, cuántos respondieron y cuántos no, y los botones «Cantidad / NPS» en la primera. Debajo, los comentarios. Se filtra por skill y asesor.
+  - **«Preguntas de la encuesta» y «Monitoreo»** abren las mismas ventanas de hoy.
+- **Una nota en Tipificación:** ahí las llamadas de salida «conectadas» se cuentan con una regla distinta a la de Tráfico Outbound, y por eso las cifras pueden ser distintas. Falta definir cuál va.
+- **Dos diferencias con el tablero de siempre, en la Encuesta:** si no hay ninguna con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero. Y al juntar meses salteados suma siempre solo los elegidos (allá, al pulsar «Aplicar filtros», entra también el mes de en medio).
+- **El tablero de siempre no cambia.**
+
+## 1.428.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:
+  - **Llamadas únicas:** total, contestadas y abandonadas, por mes, con los filtros de skill y asesor.
+  - **Tráfico Outbound:** total, no conectadas, conectadas y tasa de contacto, con el detalle por asesor y por día. Si falta la base de no conectadas, dice «Pendiente».
+  - **Flujo por hora:** las tres tablas de hora por día del mes. En el celular se corren de lado y la hora queda fija.
+- **Cada sección tiene su filtro de meses:** se pueden juntar varios, también salteados. «Ver datos», Exportar y «Actualizar datos» funcionan en las tres.
+- **Tres diferencias con el tablero de siempre:** el detalle por asesor y por día de la salida ahora sigue los meses elegidos (allá solo sigue Desde y Hasta); un mes que no se ha cargado dice que no hay datos, en vez de 0; y en el
+  Excel y el PDF de Flujo por hora, la hora va de primera (allá sale después del día 31).
+- **Qué falta:** Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre. El tablero de siempre no cambia.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de

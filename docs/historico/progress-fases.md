@@ -28819,3 +28819,32 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 12): MOBILIZE nuevo, parte 2 de 3
+
+Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+
+- **Qué trae:** Llamadas únicas, Tráfico Outbound y Flujo por hora en el tablero nuevo de MOBILIZE, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** tres secciones más del componente que ya usa Clínica Aurora (`OA_TIPOS`), en `public/js/orlant-nuevo-mobilize-mas.js`. Los datos salen de las mismas rutas, con sus mismos permisos, y las cuentas, de los
+  mismos archivos. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM. La gráfica de barras agrupadas de Aurora (`svGrupos`) ahora puede ir sin la franja de %, y dice «Pendiente» donde falta el dato.
+- **Comparación:** una prueba corre el código de los dos tableros con los mismos datos inventados, por mes, con meses juntos y salteados y con cada filtro. Las cifras dan igual. Tres cosas se ven distintas: el detalle por asesor
+  y por día de la salida sigue los meses elegidos (en el de siempre, solo Desde y Hasta); un mes sin cargar dice que no hay datos, en vez de 0; y en el Excel y el PDF de Flujo por hora, la hora va de primera (en los de siempre
+  sale después del día 31).
+- **La prueba protege de verdad:** se hicieron 36 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las respuestas que llegan tarde y los permisos), y falló siempre.
+- **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. La parte 3 (Tipificación y Encuesta) va aparte.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», una falla de red con su reintento y los demás roles. A 375, 768 y 1440 px, en claro y oscuro.
+
+## Jueves 24/12/2026 (parte 13): MOBILIZE nuevo, parte 3 de 3
+
+Pedido del usuario del mismo día (v1.429.0). Detalle en `docs/plan-mobilize-nuevo.md`. Con esto, el tablero nuevo de MOBILIZE tiene todas las pestañas del de siempre.
+
+- **Qué trae:** Tipificación (solo llamadas) y Encuesta, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** dos secciones más de `OA_TIPOS`, en `public/js/orlant-nuevo-mobilize-encuesta.js`. La torta y la «Distribución» son las de Clínica Aurora. Las preguntas y el «Monitoreo» abren las ventanas de
+  siempre, con los meses y los filtros que se ven. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM.
+- **Lo que se partió para no copiar cuentas:** `tipificacionTarjetasSalida`, `encuestaBloquesExport` y los filtros opcionales de `encMonAbrir`. El tablero de siempre los usa y enseña lo mismo.
+- **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Se ven distintas dos cosas en la
+  Encuesta: con un filtro sin ninguna, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero; y con meses salteados el de siempre suma también el de en medio al pulsar «Aplicar filtros», y el nuevo no.
+- **La prueba protege de verdad:** se hicieron 39 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las ventanas, Exportar y los permisos), y falló siempre.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», las dos ventanas, la pantalla completa, una falla de red con su reintento y los demás roles. A 375, 768 y
+  1440 px, en claro y oscuro.
+- **Las llamadas de salida «conectadas» siguen sin unificarse:** cada sección usa la regla de su pestaña de hoy, y una nota lo explica. Falta definir cuál va (sección 5 del plan, punto 1).
