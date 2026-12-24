@@ -28844,4 +28844,7 @@ Pedido del usuario del mismo día (v1.429.0). Detalle en `docs/plan-mobilize-nue
 - **Lo que se partió para no copiar cuentas:** `tipificacionTarjetasSalida`, `encuestaBloquesExport` y los filtros opcionales de `encMonAbrir`. El tablero de siempre los usa y enseña lo mismo.
 - **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Lo único distinto: con un filtro sin
   ninguna encuesta, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero.
+- **La prueba protege de verdad:** se hicieron 39 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las ventanas, Exportar y los permisos), y falló siempre.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», las dos ventanas, la pantalla completa, una falla de red con su reintento y los demás roles. A 375, 768 y
+  1440 px, en claro y oscuro.
 - **Las llamadas de salida «conectadas» siguen sin unificarse:** cada sección usa la regla de su pestaña de hoy, y una nota lo explica. Falta definir cuál va (sección 5 del plan, punto 1).

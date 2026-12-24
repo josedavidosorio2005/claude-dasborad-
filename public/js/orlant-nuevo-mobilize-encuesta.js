@@ -20,7 +20,7 @@ function omTipllamHtml(s, r) {
   return _omParcialHtml(s.f.meses.length ? s.f.meses : _oaMeses(s)) +
     _omTarjetas('on-kpis--tres', tipificacionTarjetasSalida(d.resumenSalida || { total: 0, conectadas: 0, noConectadas: 0 }).map(function (x) { return [onFmtN(x[0]), x[1]]; })) +
     '<p class="on-note on-note--larga on-om-nota">' + OM_NOTA_CONECTADA + '</p>' +
-    '<div class="on-card on-chart-card"><div class="on-cardh"><h3>Tipificación de llamadas</h3> <small>' + _onEsc(_oaMesesTxt(s.f.meses)) + '</small></div>' +
+    '<div class="on-card on-chart-card on-om-tip"><div class="on-cardh"><h3>Tipificación de llamadas</h3> <small>' + _onEsc(_oaMesesTxt(s.f.meses)) + '</small></div>' +
       oaTipHtml(Object.assign({}, _oaTipDe('LLAMADAS'), tipo ? { total: tipo[2] } : {}), { datos: { porTipo: d.porTipo } }, _onAnchoGrafica(), _omSinFilas()) + '</div>';
 }
 

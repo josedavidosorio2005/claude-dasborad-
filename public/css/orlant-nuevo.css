@@ -644,6 +644,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 /* MOBILIZE, parte 3 (24/12/2026, orlant-nuevo-mobilize-encuesta.js): la nota de las tarjetas de Tipificación y, de la Encuesta, su encabezado, las cuatro
    preguntas (de a dos por fila en el computador) y los comentarios. En el celular la tabla se corre de lado, como las demás. */
 .on-om-nota{margin:-4px 0 16px;}
+#on-host .on-om-tip>.on-mot-grid+.btn-ver-datos{margin:10px 0 0 auto;}
 .on-om-enc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;}
 .on-om-enc>div{flex:1 1 260px;}
 .on-om-enc .on-note{margin:4px 0 0;}
