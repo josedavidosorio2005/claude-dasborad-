@@ -59,6 +59,7 @@
   }
   async function preparar(f) {
     const nom = f.name || 'foto.jpg', jpg = nom.replace(/\.[^.]*$/, '') + '.jpg', pone = (nombre, blob) => ({ id: 's' + uid(), nombre, blob });
+    if (!f.size) throw new Error(`«${nom}» está vacío (0 KB). Vuelve a guardarlo o a descargarlo y elígelo otra vez.`);
     const t = tipoReal(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
     if (t === 'heic') {
       try { return pone(jpg, await aJpg(f, 'image/heic')); } catch (e) { throw new Error(`«${nom}» es una foto del iPhone (formato HEIC) y este navegador no la puede abrir. Súbela desde el iPhone, que la convierte sola, o guárdala como JPG.`); }
@@ -104,7 +105,7 @@
     pintaElegidos(b);
   }
   const sopPick = (id) => $('#' + id).click();
-  function sopQuitar(id) { B.archivos = B.archivos.filter((a) => a.id !== id); pintaElegidos(B); }
+  function sopQuitar(id) { B.archivos = B.archivos.filter((a) => a.id !== id); pintaElegidos(B); ($('#sopEleg button') || $('.sop-elegir button')).focus(); }
   // Lo escrito, o null si no hay archivos. Con archivos, la fecha tiene que servir.
   async function escrito() {
     const b = B, d = { b, tipo: $('#sopTipo').value, fecha: $('#sopFecha').value, observacion: $('#sopObs').value.trim() };
@@ -112,6 +113,13 @@
     if (!b.archivos.length) return null;
     if (!d.fecha || d.fecha > today() || d.fecha < '2000-01-01') { $('#sopFecha').focus(); throw new Error(d.fecha > today() ? 'La fecha de la ficha no puede ser posterior a hoy.' : 'Escribe la fecha de la ficha.'); }
     return d;
+  }
+
+  // La ficha o la vista que esté abierta: pudo cerrarse y volverse a abrir mientras algo subía.
+  function repintar() {
+    const caja = $('#sopSec');
+    if (caja && abierta()) pintaSeccion(caja.dataset.id);
+    if (CUR === 'soportes') tablaSoportes();
   }
 
   // ── Subir ── Uno por uno. Devuelve cuántos quedaron y por qué no los demás, que siguen en el formulario para reintentar. `sinGuardar`: lo
@@ -130,7 +138,7 @@
         } catch (e) { r.malos.push(`«${a.nombre}» no se subió: ${e.message}`); }
       }
       if (r.ok) save();
-      await refrescar().catch(() => { /* la lista se vuelve a pedir al abrir otra ficha */ });
+      await refrescar().then(repintar).catch(() => { /* la lista se vuelve a pedir al abrir otra ficha */ });
       return r;
     })();
     enviando += 1; enCurso = Promise.all([enCurso, tarea.catch(() => {})]);
@@ -164,7 +172,7 @@
     escuchar();
     $('#sopTipo').focus();
   }
-  function sopCerrar(id) { $('#sopNuevo').innerHTML = ''; pintaSeccion(id); }
+  function sopCerrar(id) { $('#sopNuevo').innerHTML = ''; pintaSeccion(id); const b = $('#sopNuevo button'); if (b) b.focus(); }
   async function sopSubir(id) {
     let d;
     try { d = await escrito(); } catch (e) { toast(e.message, true); return; }
@@ -175,7 +183,7 @@
     if (r.ok) toast(quedaron(r.ok));
     if (!s.isConnected) { if (r.malos.length) toast(r.malos.join(' '), true); return; } // abrió otra ficha mientras subía
     b.forEach((x) => { x.disabled = false; });
-    if (r.malos.length) { d.b.malos = r.malos; pintaElegidos(d.b); pintaSeccion(id); } else sopCerrar(id);
+    if (r.malos.length) { d.b.malos = r.malos; pintaElegidos(d.b); s.focus(); } else sopCerrar(id);
   }
   const _openDetail = window.openDetail, _openAdmForm = window.openAdmForm;
   window.openDetail = function (sk, id) { _openDetail(sk, id); if (find(sk, id)) seccion(id); };
@@ -199,8 +207,8 @@
     try { r = await C.borrar(id); } catch (e) { toast('No se pudo eliminar el soporte: ' + e.message, true); return; }
     if (r.borrado) { anotar('Soporte eliminado', s); save(); } // si no, otra persona ya lo había eliminado: el Historial dice quién
     await refrescar().catch(() => { s.borradoAt = new Date().toISOString(); });
-    if (abierta() && $('#sopSec')) pintaSeccion($('#sopSec').dataset.id); else if (abierta()) closeModal();
-    if (CUR === 'soportes') tablaSoportes();
+    if (abierta() && !$('#sopSec')) closeModal();
+    repintar();
     toast(r.borrado ? 'Soporte eliminado.' : 'Otra persona ya lo había eliminado.');
   }
 
@@ -320,6 +328,7 @@
 .sop-mov summary{cursor:pointer;font-weight:700;padding:12px 0}
 .sop-mov[open]{padding-bottom:14px}
 #sopNota .note{margin:10px 0 0}
+#lw td,#mbody fieldset td{overflow-wrap:break-word}
 @media (max-width:640px){#sopw td.act{display:block;padding-top:8px}#sopw td.act::before{content:none}}
 @media (max-width:768px){.sop-mov summary{min-height:44px;box-sizing:border-box}}
 </style>`);

@@ -8,12 +8,12 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { PUB, espera, abrir, archivo } = require('./inventario-pantalla');
 const E = require('../inv-estado');
 const SO = require('../inv-soportes');
 const API = require('../../public/gestion-humana/inventario-api.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
-const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
 const HOY = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10); // la fecha de Colombia
 const tk = {}, cubo = new Map(), pedidos = [];
 let falla = false, puerta = null; // `puerta`: una promesa que hace esperar al almacén
@@ -225,45 +225,7 @@ test('cada soporte sigue a su equipo aunque cambie de código o de tipo, y nunca
   assert.equal((await lista())[0].actual, 'p1');
 });
 
-// ── La pantalla ── Corre los archivos que se sirven, con una pantalla simulada: cada selector es una caja que guarda lo que se escribe.
-const GUIONES = ['inventario-rangos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
-const espera = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
-function caja(sel) {
-  const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};
-  const c = { sel, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, readOnly: false, dataset: {}, options: [], files: [], style: {}, junto: '', isConnected: true, oye,
-    classList: { add: (x) => clases.add(x), remove: (x) => clases.delete(x), toggle: (x, si) => (si ? clases.add(x) : clases.delete(x)), contains: (x) => clases.has(x) }, querySelector: () => null, querySelectorAll: () => [], closest: () => caja('padre'),
-    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener: (t, f) => { (oye[t] = oye[t] || []).push(f); }, focus() {}, click() {} };
-  return c;
-}
-// `red`: api(método, ruta, cuerpo) → Promise. `guarda`: lo que responde el almacén al guardar ya mismo. Lo que esté en `faltan` no está en la pantalla ($ da null). La sección «Soportes» y «Adjuntar
-// soporte» están si lo último que se pintó en la ventana las trae (y dejan de estar cuando la ventana muestra otra cosa).
-function abrir(datos, red, guarda) {
-  const cajas = {}, avisos = [], faltan = new Set(['#sopNuevo .sop-form', '#sopTipo', '#i_fecharet', '#mbody input[name=stSel]']), nada = () => {};
-  const PUESTOS = { '#sopMov': 'id="sopMov"', '#sopSec': 'id="sopSec"' };
-  const el = (sel) => {
-    const v = cajas['#mbody'];
-    if (PUESTOS[sel] && !(v && v.junto.includes(PUESTOS[sel]))) return null;
-    return faltan.has(sel) ? null : (cajas[sel] = cajas[sel] || caja(sel));
-  };
-  let pintado = '';
-  cajas['#mbody'] = Object.defineProperty(caja('#mbody'), 'innerHTML', { get: () => pintado, set: (h) => { pintado = h; cajas['#mbody'].junto = ''; for (const s of Object.keys(PUESTOS)) if (cajas[s]) { cajas[s].isConnected = false; delete cajas[s]; } } });
-  const guardado = { inventario_activos_inconexion_v1: JSON.stringify({ v: 2, ...datos }) }, orden = [];
-  const soportes = API.crearSoportes({ api: (m, r, c) => { orden.push(m + ' ' + r); return red(m, r, c); }, aBase64: async (b) => Buffer.from(await b.arrayBuffer()).toString('base64'), subida: (p) => p, guardarAhora: async () => { orden.push('guarda'); return guarda || { ok: true }; } });
-  const ctx = vm.createContext({ console, setTimeout: () => 0, clearTimeout: nada, addEventListener: nada, dispatchEvent: nada, NodeFilter: {}, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900, Uint8Array, FileReader: class { readAsDataURL() { this.result = 'data:x'; this.onload(); } },
-    Image: class { set src(v) { setImmediate(() => this.onerror()); } }, navigator: { userAgent: 'prueba', platform: 'Win32', maxTouchPoints: 0 }, location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: nada }, Event: class {},
-    open: () => ({ close() { orden.push('cierra la pestaña'); } }),
-    document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: () => [], createElement: () => caja('nuevo') },
-    INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
-    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } } });
-  ctx.window = vm.runInContext('globalThis', ctx);
-  for (const g of GUIONES) g.runInContext(ctx);
-  const run = (js) => vm.runInContext(js, ctx);
-  ctx.avisar = (m) => avisos.push(m); run('toast=(m)=>avisar(m)');
-  return { run, el, avisos, orden, poner: (...s) => s.forEach((x) => faltan.delete(x)), dato: () => JSON.parse(guardado.inventario_activos_inconexion_v1),
-    // Abre «Adjuntar soporte» en la ventana que esté abierta y elige archivos.
-    async elegir(...fs_) { el('#sopFile').onchange({ target: { files: fs_, value: 'x' } }); await espera(); } };
-}
-const archivo = (nombre, buf) => Object.assign(new Blob([buf]), { name: nombre });
+// ── La pantalla ── Simulada: inventario-pantalla.js.
 const DATOS = { portatil: [portatil('p1', 'ALC-1', { sede: 'Medellin' })], admin: [{ id: 'a1', tipo: 'Servidor', codigo: 'SRV-9', estado: 'Activo', propiedad: 'Alcom' }], log: [] };
 const fila = (x) => ({ id: 's1', equipoId: 'p1', actual: 'p1', seccion: 'portatil', codigo: 'ALC-1', equipo: 'Portátil LENOVO T14 (Alcom)', tipo: 'recibido', fecha: '2026-11-05', observacion: 'Con <i>cargador</i>', nombre: 'ficha <1>.pdf', mime: 'application/pdf', bytes: 2048, subidoPor: 'Ana <b>', subidoAt: '2026-12-24T15:00:00.000Z', ...x });
 
@@ -271,7 +233,7 @@ test('pantalla: los mismos tipos del servidor, y la sección de la ficha con tod
   const src = fs.readFileSync(path.join(PUB, 'inventario-soportes.js'), 'utf8');
   assert.deepEqual(new Function('return ' + /const TIPOS = (\{[^}]*\})/.exec(src)[1])(), { ...SO.TIPOS });
   assert.ok(!/\son[a-z]+=["'`]/.test(src), 'sin manejadores en línea (CSP)');
-  assert.ok(/'inventario-codigos\.js', 'inventario-soportes\.js'\]/.test(fs.readFileSync(path.join(PUB, 'inventario-api.js'), 'utf8')), 'se carga al final');
+  assert.ok(/'inventario-codigos\.js', 'inventario-soportes\.js', 'inventario-teclado\.js'\]/.test(fs.readFileSync(path.join(PUB, 'inventario-api.js'), 'utf8')), 'se carga al final');
   const a = abrir(DATOS, async () => ({ soportes: [fila(), fila({ id: 's2', tipo: 'devuelto', observacion: '', equipoId: 'viejo', actual: 'p1' }), fila({ id: 's3', equipoId: 'p2', actual: 'p2' }), fila({ id: 's4', borradoAt: '2026-12-24T16:00:00.000Z' })], activos: true }));
   a.run("openDetail('portatil','p1')"); a.el('#sopSec').dataset.id = 'p1'; await espera();
   assert.match(a.el('#mbody').junto, /<fieldset id="sopSec" data-id="p1">/);
