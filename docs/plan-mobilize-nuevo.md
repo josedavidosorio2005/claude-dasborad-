@@ -1,6 +1,6 @@
 # Plan: MOBILIZE al estilo del ORLANT nuevo (24/12/2026)
 
-**Estado: solo el plan. No hay nada construido; espera el OK del usuario.**
+**Estado: aprobado por el usuario el 24/12/2026. La parte 1 de 3 está construida (v1.420.0): solo la ve el administrador. Las partes 2 y 3 esperan su OK.**
 
 Pedido del usuario (24/12/2026): el plan de MOBILIZE con el estilo del ORLANT nuevo, como los de [Clínica Aurora](plan-aurora-nuevo.md) y
 [Hospital La María](plan-hlm-nuevo.md): qué indicadores hay hoy, cómo quedarían, en cuántos PR y qué depende de Edwin. Está comprobado contra
@@ -136,7 +136,7 @@ Gestión correo y Equidad. No se muestra, porque MOBILIZE no tiene esos datos.
 | 3 | ¿Solución en primer contacto se calcula sobre quienes empezaron la encuesta? | Edwin | Dejarlo como hoy y mostrar la fracción («3 de 5 encuestas») al abrir la tarjeta |
 | 4 | En noviembre pidió las tarjetas de MOBILIZE solo con la cifra y el título. ¿En el nuevo también, o con la meta y la variación, como Aurora? | Edwin | Como Aurora: el diseño nuevo tiene espacio. Mientras no responda, solo la cifra y el título |
 | 5 | ¿«Otros_motivos» baja la Eficacia? | Edwin | Dejarlo como hoy |
-| 6 | ¿Solo para el administrador al principio, con el botón «Nuevo» en su tablero? | Usuario | Sí, como Aurora y Hospital La María |
+| 6 | ¿Solo para el administrador al principio, con el botón «Nuevo» en su tablero? | Usuario | ✅ Sí (24/12/2026) |
 | 7 | ¿Únicas y Salida en dos secciones? | Usuario | Sí: cuentan distinto y así cada una tiene sus filtros |
 
 Nada de esto frena la construcción: mientras Edwin responde, cada sección muestra lo mismo que su pestaña de hoy. Con la respuesta del punto 1 se
@@ -156,7 +156,7 @@ cambia la regla una sola vez, en el servidor, y vale para los dos tableros.
 
 | Parte | Qué trae | Qué puede cambiar con la respuesta de Edwin |
 |---|---|---|
-| 1 | La ficha, el acceso, el encabezado, Tráfico Inbound con Eficacia y Solución en primer contacto, Calidad y lo común | Los puntos 2 a 5 |
+| 1 ✅ v1.420.0 | La ficha, el acceso, el encabezado, Tráfico Inbound con Eficacia y Solución en primer contacto, Calidad y lo común | Los puntos 2 a 5 |
 | 2 | Llamadas únicas, Flujo por hora y Tráfico Outbound | Las conectadas, las no conectadas y la tasa de contacto (punto 1) |
 | 3 | Tipificación y Encuesta, con NPS, comentarios y «Monitoreo» | Nada: su regla de «conectada» es la recomendada |
 
@@ -166,6 +166,18 @@ cambia la regla una sola vez, en el servidor, y vale para los dos tableros.
 - claro y oscuro a 375, 768 y 1440, y capturas para el usuario antes de mergear, si las pide.
 
 Si algo no cuadra, se dice; no se ajusta a la fuerza.
+
+### Parte 1: qué salió al comparar (24/12/2026)
+
+Se compararon los dos tableros con las filas de producción, solo leyendo: cada mes de julio a diciembre, «Todos», meses juntos y salteados, las dos líneas, rangos de
+fechas, por día y por mes, y Calidad con sus filtros. **Todo da igual, salvo un caso:**
+
+- **Al elegir meses salteados** (por ejemplo, octubre y diciembre, sin noviembre), el AHT, el ASA y el ATA «promedio del periodo» del tablero de siempre suman también el
+  mes de en medio: usan todas las fechas entre Desde y Hasta. Sus demás tarjetas y sus gráficas suman solo los meses elegidos. La hoja «Eficacia» de su Excel también trae
+  el mes de en medio.
+- **El nuevo suma solo los meses elegidos.** No se cambió ninguna fórmula ni el tablero de siempre. Decidir si allá se corrige es de Edwin (`docs/pendientes.md`, fila 26b).
+
+Mientras Edwin responde (sección 5, punto 4), las tarjetas van solo con la cifra y el título.
 
 ## 7. Antes de abrirlo a otros roles
 

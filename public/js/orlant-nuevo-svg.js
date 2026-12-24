@@ -274,7 +274,7 @@ function svBarrasPct(pts, o) {
   for (var i = 0; i <= 4; i++) g += _svRejilla(x1, x2, Y(25 * i), 25 * i + '%');
   pts.forEach(function (x, j) {
     if (x.v != null) {
-      g += '<rect class="' + (x.sel ? 'on-sv-mes' : 'on-sv-mes on-sv-mes--otro') + '" x="' + _svR(cx(j) - w / 2) + '" y="' + _svR(Y(x.v)) + '" width="' + _svR(w) + '" height="' + _svR(bB - Y(x.v)) + '" rx="' + (w > 8 ? 4 : 1) + '" style="fill:' + o.c + ';stroke:' + o.c + '"/>';
+      g += '<rect class="' + (x.sel ? 'on-sv-mes' : 'on-sv-mes on-sv-mes--otro') + '" x="' + _svR(cx(j) - w / 2) + '" y="' + _svR(Y(x.v)) + '" width="' + _svR(w) + '" height="' + _svR(bB - Y(x.v)) + '" rx="' + (w > 8 ? 4 : 1) + '" style="fill:' + o.c + ';stroke:' + (x.sel ? o.c : o.ct) + '"/>';
       g += gira ? girado(cx(j), Y(x.v) - 6, svPct(x.v), 'on-sv-val on-sv-val-sin', ' font-weight="800" style="fill:' + o.ct + '"') : _svVal(cx(j), Y(x.v) - 8, svPct(x.v), 12.5, 'on-sv-val-sin', o.ct);
     } else if (String(x.sin).length * 6.2 > bw) g += girado(cx(j), bB - 8, x.sin, 'on-sv-x', '');
     else g += '<text class="on-sv-x" x="' + _svR(cx(j)) + '" y="' + (bB - 10) + '" text-anchor="middle" font-size="11.5">' + svEsc(x.sin) + '</text>';

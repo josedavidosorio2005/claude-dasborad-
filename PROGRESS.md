@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.419.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.420.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -62,10 +62,14 @@ narrativo de cada fase, fase por fase, vive en
   leer, sin borrar nada, y valen en los dos tableros. El nivel de servicio queda como estaba. Prueba: `aurora-respuestas-edwin-23dic.test.js`.
 - **Piloto de Hospital La María al estilo del ORLANT nuevo (v1.411.0, 23/12; OK del usuario al plan):** una ficha por sede en el mismo motor (`/hlm-castilla/nuevo` y `/hlm-sede33/nuevo`; el padre no
   lleva). Solo el administrador; el tablero de siempre no cambia. Plan: [`docs/plan-hlm-nuevo.md`](docs/plan-hlm-nuevo.md).
-- **MOBILIZE al estilo del ORLANT nuevo:** solo el plan (24/12), sin código; espera el OK del usuario: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
   - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
   - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.
+- **Piloto de MOBILIZE al estilo del ORLANT nuevo, parte 1 de 3 (v1.420.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, y Calidad. Solo el administrador
+  (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
+  - Lo suyo está en `public/js/orlant-nuevo-mobilize.js`. `/datos` trae además `ef` y `fcr`: los mismos conteos de siempre, por día (`eficaciaPorDia`, `encuestasFcrPorDia`).
+  - Dos opciones nuevas de la ficha: `textos` (sus palabras, como «ingresadas») y `soloTitulos` (tarjetas solo con la cifra y el título, pedido de Edwin de noviembre).
+  - `mobilize-nuevo-24dic.test.js` corre el código de los dos tableros con los mismos datos y compara cada cifra (`tests/helpers/mobilize-comparar.js`).
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1552,3 +1556,4 @@ mismo orden):
 - Clínica Aurora: Confirmaciones y Recordaciones cuentan solo como salida, y «PRUEBA» sale de la Tipificación, en los dos tableros (v1.417.0, 2026-12-23).
 - Inventario Sistemas, revisión a fondo: unos 30 arreglos en buscador, filtros, Panel, Excel, actas, copias y celular (v1.418.0, 2026-12-24).
 - Inventario Sistemas: el número de un acta eliminada no se reutiliza, campañas «Flamingo» y «Practicantes», y la tarjeta «Agentes» y la RAM corregidas (v1.419.0, 2026-12-24).
+- MOBILIZE nuevo, parte 1 de 3: llamadas, Eficacia, Solución en primer contacto y Calidad, en piloto y solo para el administrador (v1.420.0, 2026-12-24).

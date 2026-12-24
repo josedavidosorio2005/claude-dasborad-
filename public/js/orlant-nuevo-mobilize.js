@@ -52,7 +52,7 @@ function _omBarras(meses, elegidos, punto, nombre) {
   return svBarrasPct(meses.map(function (m) { return Object.assign({ k: m, sel: elegidos.indexOf(m) !== -1 }, punto(m)); }), { c: onSerie(0), ct: _onTxtSerie(0), etq: _onEtqMes, titulo: nombre + ' por mes' });
 }
 function _omLeyenda(nombre, meses, elegidos) {
-  return svLeyenda(elegidos.length === meses.length ? [{ t: nombre, c: onSerie(0) }] : [{ t: 'Meses elegidos', c: onSerie(0) }, { t: 'Otros meses del año', cls: 'on-ley-otros' }]);
+  return svLeyenda(elegidos.length === meses.length ? [{ t: nombre, c: onSerie(0) }] : [{ t: elegidos.length === 1 ? 'Mes elegido' : 'Meses elegidos', c: onSerie(0) }, { t: 'Otros meses del año', cls: 'on-ley-otros' }]);
 }
 function _omTip(m, nombre, valor, filas) {
   return '<b>' + svEsc(onMesTxt(m)) + '</b><br><span style="color:' + onSerie(0) + '">●</span> ' + nombre + ': <b>' + svEsc(valor) + '</b>' + filas.map(function (x) { return '<br>' + x[0] + ': ' + onFmtN(x[1]); }).join('');
@@ -85,7 +85,7 @@ function _omVistaFcr() {
     }, ENCUESTA_FCR_TITULO);
   var sin = eleg.filter(function (m) { return !por[m]; }).map(onMesTxt);
   r.leyenda = _omLeyenda(ENCUESTA_FCR_TITULO, meses, eleg) +
-    (!Q.total ? '' : '<h4 class="on-rangos-t">Respuestas de la pregunta 3</h4><p class="on-sub">Las ' + onFmtN(Q.total) + ' encuestas de ' + _onEsc(per) + '</p>' + svCifras([parte(Q.si, Q.pctSi, 'Sí'), parte(Q.no, Q.pctNo, 'No'), parte(Q.sinRespuesta, Q.pctSinRespuesta, 'Sin respuesta')])) +
+    (!Q.total ? '' : '<h4 class="on-rangos-t">Respuestas de la pregunta 3</h4><p class="on-sub on-sub--q3">' + _onEsc(per) + ' · ' + onFmtN(Q.total) + (Q.total === 1 ? ' encuesta' : ' encuestas') + '</p>' + svCifras([parte(Q.si, Q.pctSi, 'Sí'), parte(Q.no, Q.pctNo, 'No'), parte(Q.sinRespuesta, Q.pctSinRespuesta, 'Sin respuesta')])) +
     '<p class="on-note on-note--larga">' + (sin.length ? _onEsc(sin.join(', ')) + ': sin encuestas este mes. ' : '') + _onEsc(encuestaFcrNota(base)) + ' No cambia con el tipo de línea.</p>';
   return r;
 }

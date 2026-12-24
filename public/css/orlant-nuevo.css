@@ -620,8 +620,9 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-sv-mes{stroke-width:1.8;}
 .on-sv-mes--otro{fill-opacity:.14;}
 .on-sv-x--sel{font-weight:800;fill:var(--c-text);}
-.on-leyenda .on-ley-otros{border:1.8px solid var(--serie-1);background:color-mix(in srgb,var(--serie-1) 14%,transparent);}
+.on-leyenda .on-ley-otros{border:1.8px solid var(--serie-texto-1);background:color-mix(in srgb,var(--serie-1) 14%,transparent);}
 .on-note--larga{overflow-wrap:anywhere;line-height:1.55;}
+.on-sub--q3{margin:-4px 0 10px;}
 .on-per-wrap{max-height:520px;overflow:auto;}
 /* Clínica Aurora, WhatsApp y salida (23/12/2026): ocho tarjetas en dos filas, las dos de la salida, los rangos y sus tablas. */
 .on-kpis.on-kpis--ocho{grid-template-columns:repeat(4,minmax(0,1fr));}

@@ -15,7 +15,7 @@ const TC = require('../tablero-campanas');
 const ONS = require('../orlant-nuevo');
 const { texto, limpio, num, plano } = comparador;
 
-const C = 'MOBILIZE', RUTA = '/mobilize/nuevo';
+const C = 'MOBILIZE', RUTA = '/mobilize/nuevo', SAC = 'SKILL SAC', KEY = 'Skill Key Account'; // los nombres de sus dos líneas en Wolkvox
 const leer = (...f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', ...f), 'utf8').replace(/\r\n/g, '\n');
 const LAYOUT = CONFIGS.find((c) => c.cliente === C).layout, PANEL = LAYOUT.tabs.find((t) => t.key === 'flujo').panels.find((p) => p.tipo === 'trafico_combo');
 // Julio: sin CDR ni encuestas. Septiembre: con encuestas, pero nadie contestó. Noviembre: con todo.
@@ -36,12 +36,12 @@ before(async () => {
   const T = db.prepare("INSERT INTO tipificaciones (campana, canal, agente, fecha, hora, tipificacion, skill, tipoInteraccion, skillId, createdAt) VALUES (?,?,'ASESORA INVENTADA',?,'09:00:00',?,?,?,'1','x')");
   const E = db.prepare("INSERT INTO encuestas (campana, fecha, agente, skill, q1, q2, q3, q4, comentario, createdAt) VALUES (?,?,'ASESORA INVENTADA','SAC',?,?,?,?,'Texto inventado','x')");
   MESES.forEach((m, j) => {
-    for (let k = 0; k < 13; k++) { const t = 3 + (k * 5 + j * 3) % 9, b = (k + j) % 4 === 0 ? 1 : 0; F.run(C, dia(m, 1 + k * 2), k % 5 === 4 ? 'KEY ACCOUNT' : 'SAC', t, t - b, b, k === 3 ? null : (k * 13 + j) % 101 + 0.33, k === 2 ? null : 4 + k, b ? 11 + k + j : 0, k === 6 ? null : 180 + k * 17 + j); }
-    F.run(C, dia(m, 3), 'KEY ACCOUNT', 2, 2, 0, 100, 7, 0, 301 + j); // el mismo día, las dos líneas
+    for (let k = 0; k < 13; k++) { const t = 3 + (k * 5 + j * 3) % 9, b = (k + j) % 4 === 0 ? 1 : 0; F.run(C, dia(m, 1 + k * 2), k % 5 === 4 ? KEY : SAC, t, t - b, b, k === 3 ? null : (k * 13 + j) % 101 + 0.33, k === 2 ? null : 4 + k, b ? 11 + k + j : 0, k === 6 ? null : 180 + k * 17 + j); }
+    F.run(C, dia(m, 3), KEY, 2, 2, 0, 100, 7, 0, 301 + j); // el mismo día, las dos líneas
     if (!j) return;
     const cod = ['Link_de_pagos', 'Cmo_pagar_una_multa', 'Felicitaciones', 'Cliente_no_contesta', 'Hurto_de_vehculo', 'ACUERDOS DE PAGO', 'Informacin_general'];
-    for (let k = 0; k < 41 + j; k++) T.run(C, 'LLAMADAS', dia(m, 1 + (k * 3) % 28), cod[(k * k + j) % 7], k % 6 ? 'SAC' : 'KEY ACCOUNT', 'inbound');
-    for (let k = 0; k < 9; k++) { T.run(C, 'LLAMADAS', dia(m, 2 + k), 'Link_de_pagos', k % 2 ? '-' : 'LLAMADAS DE SALIDA', 'outbound'); T.run(C, 'WHATSAPP', dia(m, 2 + k), 'Link_de_pagos', 'SAC', 'inbound'); } // salida y WhatsApp: no cuentan
+    for (let k = 0; k < 41 + j; k++) T.run(C, 'LLAMADAS', dia(m, 1 + (k * 3) % 28), cod[(k * k + j) % 7], k % 6 ? SAC : KEY, 'inbound');
+    for (let k = 0; k < 9; k++) { T.run(C, 'LLAMADAS', dia(m, 2 + k), 'Link_de_pagos', k % 2 ? '-' : 'LLAMADAS DE SALIDA', 'outbound'); T.run(C, 'WHATSAPP', dia(m, 2 + k), 'Link_de_pagos', SAC, 'inbound'); } // salida y WhatsApp: no cuentan
     for (let k = 0; k < 23 + j * 2; k++) { const sin = m === '2026-09' || k % 3 === 2; E.run(C, dia(m, 1 + (k * 5) % 27), sin ? null : k % 11, null, sin ? null : (k + j) % 4 ? 1 : 2, null); }
   });
   T.run('SURA', 'LLAMADAS', '2026-08-03', 'Link_de_pagos', 'SAC', 'inbound'); E.run('SURA', '2026-08-03', 9, null, 1, null); F.run('SURA', '2026-08-03', 'SAC', 7777, 7000, 777, 50, 9, 9, 99); // otra campaña: nunca sale
@@ -58,8 +58,8 @@ const SALTEADOS = ['2026-08', '2026-10'];
 const RANGOS = [{}, { desde: '2026-08-10', hasta: '2026-08-24' }, { desde: '2026-08-15', hasta: '2026-10-09' }, { desde: '2026-10-05' }, { hasta: '2026-09-03' }];
 const MESES_ELEGIDOS = [[], ...MESES.map((m) => [m]), ['2026-08', '2026-09'], SALTEADOS];
 const FILTROS = [];
-for (const meses of MESES_ELEGIDOS) for (const linea of ['', 'SAC', 'KEY ACCOUNT']) for (const gran of ['dia', 'mes']) FILTROS.push({ meses, linea, gran });
-for (const r of RANGOS.slice(1)) for (const linea of ['', 'KEY ACCOUNT']) for (const gran of ['dia', 'mes']) FILTROS.push({ meses: [], linea, gran, ...r });
+for (const meses of MESES_ELEGIDOS) for (const linea of ['', SAC, KEY]) for (const gran of ['dia', 'mes']) FILTROS.push({ meses, linea, gran });
+for (const r of RANGOS.slice(1)) for (const linea of ['', KEY]) for (const gran of ['dia', 'mes']) FILTROS.push({ meses: [], linea, gran, ...r });
 // Con meses salteados, el ASA, el ATA y el AHT «del periodo» del tablero de siempre suman también el mes de en medio (usan todo el rango, no los meses
 // elegidos). El nuevo suma solo los elegidos, como el resto de sus tarjetas. Está explicado en docs/plan-mobilize-nuevo.md.
 const saltea = (f) => f.meses === SALTEADOS;
@@ -115,7 +115,7 @@ test('Exportar: las tres hojas de siempre, con sus columnas y sus filas, más la
   const d = await datos(), r2 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 100) / 100 : v]));
   for (const f of FILTROS) {
     const que = JSON.stringify(f), S = await X.siempre(f), U = X.nuevo(plano(d), f); if (S.vacio) continue;
-    const T = S.hojas.Trafico.map((x) => (f.linea ? Object.assign({}, x, { Skill: f.linea === 'SAC' ? 'SAC' : 'Key Account' }) : x)); // el de siempre dice «Todas (combinado)» aunque haya una sola línea
+    const T = S.hojas.Trafico.map((x) => (f.linea ? Object.assign({}, x, { Skill: f.linea === SAC ? 'SAC' : 'Key Account' }) : x)); // el de siempre dice «Todas (combinado)» aunque haya una sola línea
     if (!(f.linea === '' && U.hojas['Trafico de Llamadas'][0].Skill !== 'Todas (combinado)')) assert.deepEqual(U.hojas['Trafico de Llamadas'].map(r2), T.map(r2), que);
     // Con meses salteados, la hoja Eficacia de siempre trae también el mes de en medio, que no está en su gráfica: aquí, solo los elegidos.
     assert.deepEqual(U.hojas.Eficacia, S.hojas.Eficacia.filter((x) => !saltea(f) || SALTEADOS.includes(x.Mes)), que); assert.deepEqual(U.hojas['One & Done'], S.hojas['One & Done'], que);
@@ -156,7 +156,7 @@ test('las tarjetas: once, en el orden de siempre, solo con la cifra y el título
   assert.deepEqual(U.titulos, ['Llamadas ingresadas', 'Llamadas contestadas', 'Llamadas abandonadas', 'Nivel de servicio (20 s)', 'Nivel de atención', 'Tasa de abandono', 'Eficacia', 'Solución en primer contacto', 'AHT (min)', 'ASA', 'ATA']);
   assert.match(U.html, /on-kpis--once/); assert.doesNotMatch(U.html, /on-var|on-kpi-hint/, 'sin variación ni segunda línea con todas las líneas');
   // Con una línea, Eficacia y primer contacto dicen que son de todas: su cifra no cambia, como hoy.
-  const K = X.nuevo(plano(d), { meses: ['2026-10'], linea: 'KEY ACCOUNT', gran: 'dia' }); assert.equal((K.html.match(/Todas las líneas/g) || []).length, 2);
+  const K = X.nuevo(plano(d), { meses: ['2026-10'], linea: KEY, gran: 'dia' }); assert.equal((K.html.match(/Todas las líneas/g) || []).length, 2);
   for (const k of ['Eficacia', 'Solución en primer contacto']) assert.equal(K.tarjetas[k], U.tarjetas[k], k); assert.notEqual(K.tarjetas['Llamadas ingresadas'], U.tarjetas['Llamadas ingresadas']);
   // Las metas de «Umbrales» pintan el borde (servicio y abandono); el nivel de atención no se mide contra meta (Edwin, 19/10).
   const M = comparador({ pedir: (u) => get(u), panel: PANEL, periodos: MESES, umbral: (m) => ({ service_level: { verde: 80, amarillo: 65 }, tasa_abandono: { verde: 5, amarillo: 10 } })[m] || null });
@@ -175,9 +175,9 @@ test('no se pierde ninguna pestaña: Llamadas y Calidad en esta parte; las demá
 
 test('al abrir Eficacia y primer contacto: una barra por mes del año, los elegidos llenos, el mes sin dato dicho y nunca en 0 %', async () => {
   const d = await datos(), U = X.nuevo(plano(d), { meses: ['2026-08'], linea: '', gran: 'dia' });
-  for (const [h, llenas] of [[U.ef, 1], [U.fcr, 1]]) { assert.equal((h.match(/class="on-sv-mes"/g) || []).length, llenas); assert.match(h, /Meses elegidos/); assert.match(h, /Otros meses del año/); assert.match(h, /todas las líneas/); }
+  for (const [h, llenas] of [[U.ef, 1], [U.fcr, 1]]) { assert.equal((h.match(/class="on-sv-mes"/g) || []).length, llenas); assert.match(h, />Mes elegido</); assert.match(h, /Otros meses del año/); assert.match(h, /todas las líneas/); }
   assert.match(U.ef, /Sin CDR/); assert.match(U.fcr, /Sin encuestas/); // julio
-  const J = X.nuevo(plano(d), { meses: ['2026-07'], linea: '', gran: 'dia' }); assert.deepEqual([J.textos.Eficacia, J.textos['Solución en primer contacto']], ['—', '—']); assert.doesNotMatch(J.ef + J.fcr, />0,0 %</);
+  const J = X.nuevo(plano(d), { meses: ['2026-07'], linea: '', gran: 'dia' }); assert.deepEqual([J.textos.Eficacia, J.textos['Solución en primer contacto']], ['—', '—']); assert.doesNotMatch(J.ef + J.fcr, />0,0 %</); assert.match(X.nuevo(plano(d), { meses: ['2026-08', '2026-10'], linea: '', gran: 'dia' }).ef, />Meses elegidos</);
   const T = X.nuevo(plano(d), { meses: [], linea: '', gran: 'dia' }); assert.doesNotMatch(T.ef + T.fcr, /Otros meses del año/); assert.equal((T.ef.match(/class="on-sv-mes"/g) || []).length, 4);
   // Septiembre: hay encuestas, pero nadie contestó la pregunta 1. La base es 0 y se dice; no es 0 %.
   const S9 = X.nuevo(plano(d), { meses: ['2026-09'], linea: '', gran: 'dia' }); assert.equal(S9.textos['Solución en primer contacto'], '—'); assert.match(S9.fcr, /0 de 0 que contestaron la pregunta 1/);
@@ -186,12 +186,12 @@ test('al abrir Eficacia y primer contacto: una barra por mes del año, los elegi
 test('Calidad: los mismos monitoreos, plantillas y cifras de la pestaña de siempre', async () => {
   const pls = await get('/calidad/plantillas/todas?inactivas=1'), suyos = await get('/monitoreos?campana=' + C), nuevo = await get(RUTA + '/calidad');
   const ids = (l) => l.map((m) => m.id).sort((a, b) => a - b); assert.equal(suyos.length, 30); assert.deepEqual(ids(nuevo.monitoreos), ids(suyos)); assert.ok(!JSON.stringify(nuevo).includes('3000000000'), 'sin teléfonos');
-  const w = X.N.w; w.onUsarCampana(C); const CE = require('../../public/js/calidad-equipo-logic.js');
-  for (const meses of [[], ['2026-10'], ['2026-11'], ['2026-10', '2026-11']]) for (const asesores of [null, ['ANA INVENTADA']]) {
-    Object.assign(w._on.cal, { datos: nuevo, plId: null, meses, asesores, verTodas: true }); const html = w.onCalidadHtml(), que = JSON.stringify([meses, asesores]);
+  for (const meses of [[], ['2026-10'], ['2026-11'], ['2026-10', '2026-11']]) for (const asesores of [null, ['ANA INVENTADA'], ['ANA INVENTADA', 'CARO INVENTADA']]) {
+    const que = JSON.stringify([meses, asesores]), { siempre, nuevo: mia, html } = X.calidad({ monitoreos: plano(suyos), nuevos: nuevo, plantillas: pls }, { meses, asesores, plId: null });
+    assert.deepEqual(mia, siempre, que); assert.deepEqual(Object.keys(siempre), ['Calidad - Resumen', 'Calidad - Por mes', 'Calidad - Clasificación', 'Calidad - Por asesor', 'Calidad - Ítems afectados', 'Calidad - Llamadas con fallas'], que);
     const mios = suyos.filter((m) => (!meses.length || meses.includes(m.mes)) && (!asesores || asesores.includes(m.asesor))), prom = mios.reduce((s, m) => s + m.puntaje, 0) / mios.length;
     const K = Object.fromEntries([...html.matchAll(/on-kpi-valor">([^<]*)<\/span><span class="on-kpi-label">([^<]*)</g)].map((m) => [m[2], m[1]]));
     assert.deepEqual([K['Monitoreos calificados'], K['Asesores evaluados']], [String(mios.length), String(new Set(mios.map((m) => m.asesor)).size)], que); assert.equal(num(K['Promedio general']), Math.round(prom * 10) / 10, que);
   }
-  assert.ok(CE && pls.some((p) => p.campana === C));
+  assert.ok(pls.some((p) => p.campana === C));
 });

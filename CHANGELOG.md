@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.420.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, primera parte de tres.** El administrador ve el botón «Nuevo» en el tablero de MOBILIZE y abre dos secciones: **Tráfico Inbound**, con las llamadas, la Eficacia y la Solución en primer
+  contacto, y **Calidad**. Las cuentas son las mismas. Nadie más ve el botón, y el tablero de siempre no cambia.
+- **Qué falta:** Llamadas únicas y de salida, Flujo por hora, Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre.
+- **Una diferencia al elegir meses salteados** (por ejemplo, octubre y diciembre, sin noviembre): el AHT, el ASA y el ATA «promedio del periodo» del tablero de siempre suman también el mes de en medio. El nuevo suma solo
+  los meses elegidos.
+
 ## 1.419.0 — 24/12/2026
 
 - **Inventario Sistemas, dos campañas nuevas: «Flamingo» y «Practicantes».** Salen en el formulario de cada equipo, en los filtros, en el Panel, en los Excel, en la plantilla y al importar. Son solo del

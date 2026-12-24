@@ -13,6 +13,7 @@ const COMUN = ['texto-formato-logic.js', 'fecha-limites-logic.js', 'duplicados-e
   'graficas-lineas-logic.js', 'total-trafico.js', 'eficacia.js', 'encuesta.js'].filter((f) => fs.existsSync(path.join(JS, f)));
 const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js',
   'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo-mobilize.js', 'orlant-nuevo.js'];
+const CALIDAD = ['tipificacion.js', 'ver-observacion.js', 'calidad-panel.js'].filter((f) => fs.existsSync(path.join(JS, f)));
 const plano = (x) => JSON.parse(JSON.stringify(x)), nada = () => {};
 const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const limpio = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -27,7 +28,8 @@ function pagina(guiones, apiRequest, umbral) {
   const o = () => ({ plugins: { datalabels: {} }, scales: { x: { ticks: {} }, y: { ticks: {} } } });
   const w = { console, setTimeout, clearTimeout, URLSearchParams, module: undefined, innerWidth: 1440, esc: e, escArg: (s) => "'" + e(s) + "'", apiRequest, currentUser: { rol: 'ADMIN' }, CAL_DB: {}, CAL_PLANTILLAS_TODAS: [], PC: ['#0a0', '#00a'], CG: '#0a0', CO: '#a60', CR: '#a00',
     location: { search: '', pathname: '/' }, history: { replaceState: nada }, document: { getElementById: el, addEventListener: nada, querySelectorAll: () => [], querySelector: () => null }, gdGraficaHtml: (t, c) => t + c, _gdUmbralPara: umbral || (() => null),
-    colorSerie: () => '#0a0', loBar: o, lo: o, agregarLineaMeta: nada, estiloBarraSecundaria: () => ({}), avisoPendienteHtml: (q, m) => m, avisoPendienteMesesHtml: () => '', showToast: nada, isFullAdmin: () => true };
+    colorSerie: () => '#0a0', loBar: o, lo: o, agregarLineaMeta: nada, estiloBarraSecundaria: () => ({}), avisoPendienteHtml: (q, m) => m, avisoPendienteMesesHtml: () => '', showToast: nada, isFullAdmin: () => true,
+    loPie: () => ({ plugins: {} }), loFmt: (x) => x, leyendaColorTexto: () => '#000', paletaColoresSinRepetir: (l) => l.map(() => '#000'), _caPill: (c) => c.t, _caPct: (n) => n + '%', _caTieneNo: (m) => Object.values(m.answers || {}).includes('NO') };
   w.window = w; vm.createContext(w);
   const ch = leer('charts.js'), ini = ch.indexOf('function gdFmtValor'); vm.runInContext(ch.slice(ini, ch.indexOf('\n}\n', ini) + 3), w);
   for (const f of [...COMUN, ...guiones]) vm.runInContext(leer(f), w, { filename: f });
@@ -40,7 +42,7 @@ module.exports = function comparador({ pedir, panel, periodos, umbral }) {
   const cache = new Map(); let espera = [];
   const api = (m, u) => { if (!cache.has(u)) cache.set(u, Promise.resolve(pedir(u))); const p = cache.get(u).then(plano); espera.push(p); return p; };
   const listo = async () => { while (espera.length) { const l = espera; espera = []; await Promise.all(l); for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); } };
-  const V = pagina(['trafico.js'], api, umbral), N = pagina(NUEVO, api, umbral);
+  const V = pagina(['trafico.js', ...CALIDAD], api, umbral), N = pagina([...CALIDAD, ...NUEVO], api, umbral);
   const kv = (html, val) => Object.fromEntries([...html.matchAll(/<div class="kv">([^<]*)<\/div>\s*<div class="kl">([\s\S]*?)<\/div>/g)].map((m) => [texto(m[2]), (val || num)(m[1])]));
   const serie = (id, k) => { const c = V.charts[id]; if (!c) return null; const d = c.data.datasets.find((x) => x.label === k); return d ? Object.fromEntries(plano(c.data.labels).map((p, i) => [p, plano(d.data)[i]])) : null; };
 
@@ -84,6 +86,16 @@ module.exports = function comparador({ pedir, panel, periodos, umbral }) {
     for (const h of plano(N.w.OC_HOJAS.inbound())) r.hojas[h.titulo] = h.filas;
     return r;
   }
-  return { V, N, siempre, nuevo, listo };
+  // La pestaña Calidad en los dos, con los mismos monitoreos y plantillas: todas sus hojas (resumen, por mes, clasificación, por asesor, ítems y
+  // llamadas con fallas). `f`: { meses, asesores (null = todos), plId (null = la principal) }.
+  function calidad({ monitoreos, nuevos, plantillas }, f) {
+    const C = 'MOBILIZE', hojas = (l) => Object.fromEntries(plano(l).map((h) => [h.titulo, h.filas]));
+    V.w.CAL_PLANTILLAS_TODAS = plantillas; V.w._cmpGraficas = nada; V.w.CAL_DB[C] = { monitoreos }; V.w._gd.mesesSel = [];
+    V.w._cmpFiltro = { [C]: { clave: 'todos', meses: f.meses, asesores: f.asesores, q: '' } }; V.w._cmpEstado = { [C]: f.plId }; V.w._cmpVerTodas = { [C]: true };
+    V.w._cmpRender({ tipo: 'calidad_monitoreos_panel', campana: C, mesesPropios: true }, 2);
+    N.w.onUsarCampana(C); Object.assign(N.w._on.cal, { datos: nuevos, plId: f.plId, meses: f.meses, asesores: f.asesores, verTodas: true }); const html = N.w.onCalidadHtml();
+    return { siempre: hojas(V.w._cmpHojasExport(C)), nuevo: hojas(N.w.OC_HOJAS.calidad()), html };
+  }
+  return { V, N, siempre, nuevo, calidad, listo };
 };
 Object.assign(module.exports, { texto, limpio, num, seg, plano });

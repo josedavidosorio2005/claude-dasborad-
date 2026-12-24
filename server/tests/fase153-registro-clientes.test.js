@@ -91,7 +91,7 @@ test('GET /api/dashboard/clientes expone las listas del registro (y sigue igual 
   assert.deepEqual(r.body.campanasCalidad, CON_SURA.concat(CM2)); // Fase 321 // Fase CM2
   assert.deepEqual(Object.keys(r.body).sort(), ['campanasCalidad', 'clientes', 'listaClientes', 'piloto', 'registro', 'tableros']);
   assert.deepEqual(r.body.tableros, ['INFONDO', 'CLINICA BIVETT']); // 21/12/2026: los que se abren directo desde su tarjeta
-  assert.deepEqual(r.body.piloto, [AURORA, 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33']); // 22 y 23/12/2026: tablero nuevo en piloto, solo para el administrador
+  assert.deepEqual(r.body.piloto, [AURORA, 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'MOBILIZE']); // 22 a 24/12/2026: tablero nuevo en piloto, solo para el administrador
   const sin = await request(app).get('/api/dashboard/clientes');
   assert.equal(sin.status, 401);
 });

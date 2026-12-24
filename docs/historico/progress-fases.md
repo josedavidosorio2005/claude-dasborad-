@@ -28753,3 +28753,16 @@ Pedido del usuario del mismo día: solo el plan, sin escribir código hasta su O
 - **Qué dice:** qué muestra hoy cada una de las seis pestañas, dónde quedaría en el tablero nuevo (igual, se adapta o se construye), tres PR y qué debe decidir Edwin. Ninguna respuesta suya frena la construcción.
 - **Cómo se comprobó:** contra el código y contra producción, solo leyendo y solo con conteos por mes.
 - **Lo que apareció al leer:** las llamadas de salida «conectadas» dan distinto en «Llamadas Únicas y de Salida» y en «Tipificación», porque cada pestaña usa su regla. Es la pregunta que ya estaba pendiente con Edwin.
+
+## Jueves 24/12/2026 (parte 4): MOBILIZE nuevo, parte 1 de 3
+
+Pedido del usuario del mismo día, con el OK al plan (v1.420.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+
+- **Qué trae:** el botón «Nuevo» en el tablero de MOBILIZE, solo para el administrador y validado en el servidor, con Tráfico Inbound (llamadas, Eficacia y Solución en primer contacto) y Calidad. El tablero de siempre no
+  cambia.
+- **Cómo está hecho:** una ficha más del motor del ORLANT nuevo. Lo que el motor no tenía son la Eficacia y la Solución en primer contacto, con las cuentas y las notas de siempre. Sin consultas a Wolkvox, sin migraciones y
+  sin tocar SSM.
+- **Comparación:** una prueba corre el código de los dos tableros con los mismos datos inventados, y después se hizo lo mismo con las filas de producción, solo leyendo. Todo da igual, salvo al elegir meses salteados: el AHT,
+  el ASA y el ATA «promedio del periodo» del tablero de siempre suman también el mes de en medio. No se cambió ninguna fórmula; queda para Edwin (`docs/pendientes.md`, fila 26b).
+- **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. Las partes 2 y 3 no se empezaron.
+- **Se probó** con teclado, con «Ver datos», con Exportar y con los demás roles, y a 375, 768 y 1440 px en claro y oscuro.
