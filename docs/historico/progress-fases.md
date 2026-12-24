@@ -28799,3 +28799,15 @@ Pedido del usuario del mismo día (v1.422.0). Los permisos de producción no se 
 - **Qué puede traer datos personales en lo que ve:** las observaciones de «Errores» de Clínica Aurora y las de los monitoreos de Calidad son texto libre, y las ve cualquier cuenta interna con el cliente marcado. Quitárselas
   a Sistemas, como ya se hace con la cuenta del cliente, está en `docs/pendientes.md` (fila 9c).
 - **No ve:** la gestión de STA, Inasistencia, 3P, correo ni Equidad de ORLANT, el teléfono de los monitoreos, el archivo original de SURA, el Historial ni los permisos de otras cuentas.
+
+## Jueves 24/12/2026 (parte 12): MOBILIZE nuevo, parte 2 de 3
+
+Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+
+- **Qué trae:** Llamadas únicas, Tráfico Outbound y Flujo por hora en el tablero nuevo de MOBILIZE, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** tres secciones más del componente que ya usa Clínica Aurora (`OA_TIPOS`), en `public/js/orlant-nuevo-mobilize-mas.js`. Los datos salen de las mismas rutas, con sus mismos permisos, y las cuentas, de los
+  mismos archivos. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM. La gráfica de barras agrupadas de Aurora (`svGrupos`) ahora puede ir sin la franja de %, y dice «Pendiente» donde falta el dato.
+- **Comparación:** una prueba corre el código de los dos tableros con los mismos datos inventados, por mes, con meses juntos y salteados y con cada filtro. Las cifras dan igual. Dos cosas se ven distintas: el detalle por asesor
+  y por día de la salida sigue los meses elegidos (en el de siempre, solo Desde y Hasta), y un mes sin cargar dice que no hay datos, en vez de 0.
+- **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. La parte 3 (Tipificación y Encuesta) no se empezó.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», una falla de red con su reintento y los demás roles. A 375, 768 y 1440 px, en claro y oscuro.

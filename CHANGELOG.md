@@ -7,6 +7,16 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.428.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:
+  - **Llamadas únicas:** total, contestadas y abandonadas, por mes, con los filtros de skill y asesor.
+  - **Tráfico Outbound:** total, no conectadas, conectadas y tasa de contacto, con el detalle por asesor y por día. Si falta la base de no conectadas, dice «Pendiente».
+  - **Flujo por hora:** las tres tablas de hora por día del mes. En el celular se corren de lado y la hora queda fija.
+- **Cada sección tiene su filtro de meses:** se pueden juntar varios, también salteados. «Ver datos», Exportar y «Actualizar datos» funcionan en las tres.
+- **Dos diferencias con el tablero de siempre:** el detalle por asesor y por día de la salida ahora sigue los meses elegidos (allá solo sigue Desde y Hasta), y un mes que no se ha cargado dice que no hay datos, en vez de 0.
+- **Qué falta:** Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre. El tablero de siempre no cambia.
+
 ## 1.422.0 — 24/12/2026
 
 - **Un usuario de Sistemas ya puede ver los tableros de los clientes.** Al editarlo, en Administración › Usuarios, sale «Acceso a clientes»: ahí se marcan los que va a ver. También salen como columnas en Permisos › Sistemas.
