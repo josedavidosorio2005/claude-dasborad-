@@ -28819,3 +28819,13 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 14): Usuarios, «cargar datos» se quitaba sola
+
+Falla de la v1.422.0, encontrada el mismo día en la revisión de lo publicado (v1.423.1).
+
+- **Qué pasaba:** `openEditModal` (`public/js/users.js`) marcaba la casilla y después llamaba a `syncCargarDatosLock`, que la desmarca si estaba bloqueada. Queda bloqueada al abrir una cuenta REPORTES, así que la siguiente
+  cuenta que se editara salía sin la marca y, al guardar cualquier otro cambio, perdía el permiso.
+- **Arreglo:** primero el candado y después la marca.
+- **Prueba:** `permisos-sistemas-clientes-24dic.test.js`: abre una REPORTES y después cuatro roles, con y sin el permiso, y mira lo que se guarda. Con el orden de antes, falla.
+- **Las cuentas ya guardadas no se tocaron.** El Historial dice quién editó una cuenta desde la v1.422.0.

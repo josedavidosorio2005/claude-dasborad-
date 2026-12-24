@@ -161,6 +161,18 @@ test('«Puede cargar datos operativos» se ve en todos los roles (menos SUPERVIS
   sb.openEditModal(45); assert.deepEqual([el('mu-cargar-datos-section').style.display, el('mu-cargar-datos').checked, el('mu-cargar-datos').disabled], ['block', true, false]);
 });
 
+test('haber abierto antes una cuenta REPORTES no le quita «cargar datos» a la siguiente', async () => {
+  const de = (id, rol, perms) => Object.assign(cuenta(id, perms), { rol });
+  for (const rol of ['GERENCIA', 'CALIDAD', 'AUX_ADMIN', 'SISTEMAS']) for (const tiene of [true, false]) {
+    const { sb, el, enviados } = pantalla([de(1, 'REPORTES', { cargarDatos: true }), de(45, rol, { ClientesDash: true, cargarDatos: tiene })]), c = el('mu-cargar-datos');
+    for (const g of ['client', 'campaign']) el('mu-' + g + '-perm-grid').todo = true; // GERENCIA y CALIDAD no se guardan sin ninguno
+    sb.openEditModal(1); assert.deepEqual([c.checked, c.disabled], [true, true], 'REPORTES siempre carga');
+    sb.openEditModal(45); assert.deepEqual([c.checked, c.disabled], [tiene, false], rol);
+    await sb.saveUserModal(); assert.equal(enviados.length, 1, rol); assert.equal(enviados[0][2].perms.cargarDatos, tiene, rol + ' al guardar');
+    sb.openEditModal(1); assert.deepEqual([c.checked, c.disabled], [true, true]);
+  }
+});
+
 test('Permisos › SISTEMAS: una columna por cliente, de cada persona; otros roles siguen igual', () => {
   const { sb, el } = pantalla([cuenta(45, { ClientesDash: true }), cuenta(43, {})]);
   assert.deepEqual([sb.users[1].perms.cliente_SURA, sb.users[1].perms.ClientesDash], [false, false], 'sin marcar es «no», nunca «sí»');
