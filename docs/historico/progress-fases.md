@@ -28699,3 +28699,15 @@ Pedido de Jhojan (Sistemas), urgente porque están subiendo equipos (v1.416.0). 
 - **Pruebas:** `inventario-propietario-23dic.test.js` (12). Cambiaron tres textos en `inventario-codigos-23dic` y el guardado de ejemplo de `faseP3-vinculo-gh-inventario`, que ahora va como copia.
 - **Vista** en la app local con datos inventados y clics reales, a 375, 768 y 1440 px: formulario, confirmaciones, listas, entregas, recibos, Excel (agregar, combinar, revertir), cambiar el tipo, un tipo propio y
   restaurar una copia. Sin errores en la consola.
+
+## Miércoles 23/12/2026 (parte 14): Clínica Aurora, las respuestas de Edwin sobre qué cuenta
+
+Tres respuestas que el usuario transmitió por escrito (v1.417.0). Valen igual en el tablero de siempre y en el nuevo.
+
+- **Confirmaciones y Recordaciones cuentan solo como salida.** Están en el Tráfico de WhatsApp y también en la Tipificación, con los códigos que Edwin definió como salida (Fase 278), así que Total tráfico sumaba
+  el mismo chat dos veces. Ahora la entrada es solo la cola «WhatsApp». Se comprobó en producción, mes por mes, que la salida cubre lo que deja de contarse como entrada: ningún chat se queda por fuera.
+- **«Tráfico de WhatsApp» conserva sus tres colas** (el mapeo de Edwin del 26/11), con su detalle y su nivel de servicio. Una nota en Total tráfico, en los dos tableros, dice por qué ahí la entrada es menor.
+- **«PRUEBA» sale de la Tipificación** y de lo que se calcula con ella: la salida y Total tráfico. También de los filtros y de los meses, si no hay nada más. Solo la que se llama exactamente así.
+- **El nivel de servicio queda igual:** en llamadas, el promedio simple de los días.
+- **Son filtros al leer** (`colasDeSalida` y `sinCodificaciones`, `server/tipificaciones.js`), solo de Aurora: no se borró ni se cambió ningún dato, y ORLANT y Hospital La María siguen igual.
+- **Pruebas:** `aurora-respuestas-edwin-23dic.test.js` (7) compara las rutas, las dos pantallas y que la entrada más la salida den el total. `fase220-aurora-salida` fija la regla nueva.

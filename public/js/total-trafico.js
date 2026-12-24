@@ -21,6 +21,10 @@ var _ttTituloPorPanel = {};
 var _ttCanalPorPanel = {};
 var TT_CANALES = [{ v: 'total', t: 'Total' }, { v: 'llamadas', t: 'Llamadas' }, { v: 'whatsapp', t: 'WhatsApp' }];
 function totalTraficoCanalAplica(campana){ return String(campana || '').trim().toUpperCase() === 'ORLANT'; }
+// Respuesta de Edwin (23/12/2026): las colas de Aurora que cuentan solo como salida (`colasDeSalida`, server/tipificaciones.js). Su Tráfico de
+// WhatsApp sí las trae, así que la nota dice por qué aquí la entrada es menor. La usa también el tablero nuevo (orlant-nuevo-aurora-mas.js).
+var TT_NOTA_COLAS = { 'CLINICA AURORA': 'El WhatsApp de entrada es solo la cola WhatsApp: Confirmaciones y Recordaciones cuentan solo como salida.' };
+function totalTraficoNotaColas(campana){ return TT_NOTA_COLAS[campana] || ''; }
 
 async function _totalTraficoRenderPanel(p, i){
   var campana = p.campana;
@@ -96,6 +100,7 @@ function _ttPintarPanel(p, i){
     html += '<div class="aurora-chart-title gl-titulo">Flujo de llamadas &amp; WhatsApp – líneas de ingreso por mes (solo entrada)</div>';
   }
   html += '<div class="aurora-chart-wrap" style="height:320px"><canvas id="tt-c-'+i+'"></canvas></div>';
+  if(totalTraficoNotaColas(campana)) html += '<p class="lu-aviso tt-nota-colas">'+esc(totalTraficoNotaColas(campana))+'</p>';
   html += '</div>';
   host.innerHTML = html;
 
@@ -234,5 +239,5 @@ function _ttDibujarLineas(i, filas, canal){
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoMuestraCitas: totalTraficoMuestraCitas, totalTraficoFilaCanal: totalTraficoFilaCanal, totalTraficoCanalTexto: totalTraficoCanalTexto, totalTraficoCanalAplica: totalTraficoCanalAplica, TT_CANALES: TT_CANALES };
+  module.exports = { totalTraficoSumaFilas: totalTraficoSumaFilas, totalTraficoMuestraCitas: totalTraficoMuestraCitas, totalTraficoFilaCanal: totalTraficoFilaCanal, totalTraficoCanalTexto: totalTraficoCanalTexto, totalTraficoCanalAplica: totalTraficoCanalAplica, totalTraficoNotaColas: totalTraficoNotaColas, TT_CANALES: TT_CANALES };
 }
