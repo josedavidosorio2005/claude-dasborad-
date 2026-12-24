@@ -148,8 +148,10 @@ test('el día que se abra entran los mismos que hoy abren el tablero de siempre,
     const c = await get('/dashboard/clientes', TK[quien]); assert.deepEqual([c.piloto.includes(AUR), c.tableros.includes(AUR)], [si, false], quien);
   }
   for (const quien of ['otroCliente', 'otraCalidad']) assert.equal((await pedir(F.ruta + '/datos', TK[quien])).status, 403, quien);
-  // El botón sale por lo que dice el servidor, sin mirar el rol.
-  for (const [lista, oculto] of [[[AUR], false], [[], true]]) { N.w.TABLEROS_PILOTO = lista; N.w.onPintarBotonNuevo(AUR); assert.equal(N.el('gd-nuevo-btn').classList.hidden, oculto); }
+  // El botón sale por lo que dice el servidor, sin mirar el rol: en piloto y ya abierto (con la ficha del navegador también sin `soloAdmin`).
+  const FN = N.w.ON_CAMPANAS[AUR];
+  for (const piloto of [true, false]) for (const [lista, oculto] of [[[AUR], false], [[], true]]) { FN.soloAdmin = piloto; N.w.TABLEROS_PILOTO = lista; N.w.onPintarBotonNuevo(AUR); assert.equal(N.el('gd-nuevo-btn').classList.hidden, oculto, String(piloto)); }
+  FN.soloAdmin = true;
 }));
 
 test('la pantalla del cliente no dibuja nada por asesor: ni filtros, ni columnas, ni hojas de Exportar', abierto(async () => {
@@ -165,7 +167,8 @@ test('la pantalla del cliente no dibuja nada por asesor: ni filtros, ni columnas
   for (const x of [/Monitoreos calificados/, /Calificación definitiva por mes/, /Monitoreos por clasificación/, /Ítems más afectados/, /Llamadas con fallas \(3\)/, /data-on-accion="cal-detalle"/, /<span>Mes<\/span>/]) assert.match(html, x);
   const d = dialogo({ vista: 'detalle', mes: 'all', q: '', exacto: null }); assert.doesNotMatch(d, /Asesor/); assert.equal((d.match(/<th scope="col"/g) || []).length, 5); assert.equal((d.match(/<tr><th scope="row">/g) || []).length, 6);
   cal.dlg = null; N.w._onCalAbrir('resumen'); assert.equal(cal.dlg, null, '«Resumen por asesor» no se abre');
-  for (const h of hojas()) { assert.doesNotMatch(h.titulo, /asesor/i); assert.doesNotMatch(JSON.stringify(h.filas), /Asesor \d|"Asesor"|Asesores elegidos/); }
+  // Manda lo que dijo el servidor, no el rol que tenga el navegador.
+  for (const rol of ['CLIENTES_DASH', 'ADMIN']) { N.w.currentUser.rol = rol; assert.ok(hojas().length >= 4); for (const h of hojas()) { assert.doesNotMatch(h.titulo, /asesor/i); assert.doesNotMatch(JSON.stringify(h.filas), /Asesor \d|"Asesor"|Asesores elegidos/); } }
 
   const op = async (tk) => ({ op: Object.fromEntries(await Promise.all(N.w.OA_TIP.map(async (t) => [t.canal, await get('/calidad/tipificacion/opciones' + Q + '&canal=' + t.canal, tk)]))) });
   const tip = (o) => N.w.oaTipificacionHtml(estado('tipif', o)), agente = /data-oa-tip="(LLAMADAS|WHATSAPP)\|agente"/;
@@ -174,8 +177,10 @@ test('la pantalla del cliente no dibuja nada por asesor: ni filtros, ni columnas
   assert.match(await li(TK.admin), /data-oa-li="cdr\|agente"/); assert.doesNotMatch(await li(TK.cliente), /data-oa-li="\w+\|agente"/);
 }));
 
-test('ORLANT nuevo no cambia: su cliente sigue con los nombres y su rol Calidad, solo con lo que calificó', () => {
+test('ORLANT nuevo no cambia: su cliente sigue con los nombres y su rol Calidad, solo con lo que calificó; los otros pilotos, la regla de su tablero', () => {
   db.prepare("INSERT INTO monitoreos (campana, asesor, fecha, mes, canal, evaluador, answers, puntaje, createdAt) VALUES ('ORLANT', 'Ana Prueba', '2026-12-03', '2026-12', 'LLAMADA', 'Otra Evaluadora', '{}', 90, 'x')").run();
   const ON = require('../orlant-nuevo'), cli = ON.datosCalidad(db, { rol: 'CLIENTES_DASH' }, 'ORLANT'), cal = ON.datosCalidad(db, { id: 1, rol: 'CALIDAD', nombre: 'X', perms: { campana_ORLANT: true } }, 'ORLANT');
   assert.deepEqual([cli.asesores, cli.monitoreos.map((m) => m.asesor)], [true, ['Ana Prueba']]); assert.deepEqual([cal.propios, cal.monitoreos.length], [true, 0]);
+  // Hospital La María oculta los nombres en el padre y vale para sus dos sedes; MOBILIZE se los muestra a su cliente, como hoy.
+  for (const [c, ve] of [['HOSPITAL LA MARIA - CASTILLA', false], ['HOSPITAL LA MARIA - SEDE 33', false], ['MOBILIZE', true]]) assert.equal(ON.datosCalidad(db, { rol: 'CLIENTES_DASH' }, c).asesores, ve, c);
 });

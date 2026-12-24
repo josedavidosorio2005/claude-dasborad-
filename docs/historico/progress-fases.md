@@ -28819,3 +28819,20 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Jueves 24/12/2026 (parte 15): Clínica Aurora nuevo, listo para abrirse a la clínica (sin abrirlo)
+
+Pedido del usuario (24/12/2026, v1.430.0): preparar la apertura al cliente, con los nombres de los asesores ocultos y validado en el servidor, y definir qué vería el rol Calidad. **No se abrió:** `soloAdmin` sigue en `true` y los
+demás roles reciben 403. La referencia fue lo que cada rol ve hoy en el tablero de siempre.
+
+- **Lo que estaba mal:** solo una ruta mandaba de más. `/aurora/nuevo/calidad` le habría enviado al cliente los nombres reales, porque el motor seguía la regla de ORLANT. Ahora, en las fichas que copian su tablero de siempre
+  (`comoSiempre`), sigue la del registro de clientes (`asesorOcultoCliente`): van «Asesor 1, 2…», los mismos de `GET /monitoreos`. La respuesta dice si trae nombres (`asesores`) y, si no, la pantalla no dibuja filtro, gráfica, tabla,
+  columna, «Resumen por asesor» ni hoja de Exportar.
+- **Lo que ya estaba bien:** Tipificación, líneas internas y Errores ya ocultaban los nombres. No se tocaron; quedaron con prueba. En Tipificación solo se quitó el filtro «Agente», que le habría salido vacío.
+- **Rol Calidad:** el motor le mostraba solo los monitoreos que calificó. En su pestaña de siempre ve todos los de la campaña desde el 18/12, y ahora aquí también. En ORLANT sigue como estaba.
+- **Quién entraría:** `puedeVer` ya sabe qué hacer cuando se quite `soloAdmin`: los mismos que abren el tablero de siempre. Antes, la regla de Infondo y Bivett habría dejado por fuera al cliente y a Calidad. La tarjeta seguiría abriendo el de
+  siempre, con el botón «Nuevo».
+- **También vale para los otros pilotos** (las dos sedes de Hospital La María y MOBILIZE), que siguen cerrados.
+- **Pruebas:** `aurora-apertura-cliente-24dic.test.js` (7). Abre la ficha solo dentro de la prueba, pide todo lo que pide la pantalla con cada cuenta y busca un nombre marcado en toda la respuesta. Se quitó cada cambio, uno por uno, y la
+  prueba lo notó siempre.
+- **Queda por decidir** (usuario): cuándo abrirlo y a quién primero, si el rol Calidad ve el tablero completo, qué abre la tarjeta y si se iguala el ORLANT nuevo (`docs/plan-aurora-nuevo.md`, sección 6).
