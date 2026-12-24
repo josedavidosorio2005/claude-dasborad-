@@ -61,7 +61,7 @@ Vale para las dos campañas.
 
 1. **No hay carga a mano de las llamadas.** En el Centro de cargas, Infondo y Bivett solo tienen Calidad. Si Wolkvox falla un día, ese día queda sin
    datos hasta que se vuelva a pedir (sección 7, pregunta 6 del usuario).
-2. **El permiso de Infondo en el firewall de Wolkvox** está sin confirmar como permanente (`docs/pendientes.md`, fila 33). Depende de Jhojan.
+2. **El permiso de Infondo en el firewall de Wolkvox** está sin confirmar como permanente (`docs/pendientes.md`, fila 33). Lo confirma Sistemas.
 3. **Julio de Bivett son dos días.** La variación de agosto contra julio no dice nada útil; desde septiembre, sí.
 
 ## 3. Qué se reutiliza del motor
@@ -191,4 +191,4 @@ este plan lo cambia.
 - **No mostrar en 0 lo que no se tiene.** Una sección sin dato no aparece.
 - **No cambiar lo que hoy ven** Gerencia, los supervisores y Sistemas hasta que el usuario lo abra.
 - **No tocar el tablero de siempre,** ni borrar o recargar datos.
-- **No incluir a Molano ni a Yepes.** Cuando se enciendan, entran con esta misma ficha. En Molano la línea tiene otro nombre y hay que agregarlo.
+- **No incluir los consultorios.** Cuando se enciendan, entran con esta misma ficha.
