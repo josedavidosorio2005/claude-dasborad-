@@ -189,6 +189,128 @@ function conCodigos(js) {
   return tramo(js, ...EXCEL);
 }
 
+// Revisión a fondo del 23/12/2026 (pedida por el usuario): lo que fallaba en los filtros, las gráficas, lo exportado y las
+// ventanas. Se aplican al final, en este orden. Cada arreglo tiene su prueba en inventario-revision-23dic.test.js.
+const REVISION_APP = [
+  // El buscador miraba también los códigos internos (y «[object Object]»), y no encontraba una fecha como se ve en la lista.
+  ['function filterRows(sk){const u=UI[sk]', `/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const tiene=(t,q)=>t.includes(q)||(/^\\d{1,3}(\\.\\d{3})+$/.test(q)&&t.includes(q.replace(/\\./g,'')));
+function filterRows(sk){const u=UI[sk]`],
+  ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;\n    return true});", 'if(q&&!tiene(textoDe(r),q))return false;\n    return true});'],
+  ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;return true});", "if(q&&!tiene(textoDe(r)+' '+norm(cval({sk,r},'tipo')),q))return false;return true});"],
+  ["(!q||norm(Object.values(x).join(' ')).includes(q))", '(!q||tiene(textoDe(x),q))'],
+  // Los filtros solo ofrecían lo de las listas de Ajustes: lo que llega de Gestión humana o de un Excel con otro nombre no se podía filtrar.
+  ['function selOpts(list,cur,all,none){', `/* SinCo (revisión 23/12/2026): lo de Ajustes y, al final, lo que hay en los datos y allá no está. */
+const opcionesDe=list=>{const k={sedes:'sede',operaciones:'operacion',estados:'estado',propiedades:'propiedad'}[list],L=DB.lists[list]||[],D=[...allEq(),...allComp()].map(x=>x.r).concat(k==='estado'?[]:DB.admin);
+  return [...L,...[...new Set(D.map(r=>r[k]))].filter(v=>v&&!L.includes(v)).sort((a,b)=>String(a).localeCompare(String(b),'es'))]};
+function selOpts(list,cur,all,none){`],
+  ["${(DB.lists[list]||[]).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}", "${opcionesDe(list).map(v=>`<option value=\"${esc(v)}\" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}"],
+  // Las gráficas por sede dejaban por fuera las sedes que no están en Ajustes: la suma no daba el total.
+  ["const sedes=[...DB.lists.sedes];if(P.some(x=>!x.sede))sedes.push('Sin sede');", "const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');"],
+  ["const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=", "const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows="],
+  // «Marcas más comunes»: monitores, teclados, mouse y diademas guardan la marca con otro nombre, y salían todos «Sin dato».
+  ["marca:r.marcat||r.marcap||r.marca||'',r,eq:1}", "marca:marcaOf(sk,r)||'',r,eq:1}"],
+  // La tarjeta «Portátiles» solo contaba como alquilados los de Alcom, y no los de otro proveedor.
+  ["${cnt(p,r=>r.propiedad==='Alcom')} alquilados", '${cnt(p,r=>esRenta(r.propiedad))} alquilados'],
+  // La dona y las barras contaban como «Libres» los estados propios de Ajustes (p. ej. «En préstamo»), que no están en Libres. Van aparte, solo si hay.
+  ["const CATS=[['uso'", "const CATS_=[['uso'"],
+  ["e==='Dado de baja'?'baja':'libre'}", "e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}"],
+  ['const P=panelPool(t),sub=', "const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub="],
+  ["mode?A('goC',mode,t):A('goF',", "mode?A('goC',mode,t):c==='otro'?(t?A('goF',t,'estado','__otro'):A('go',goList)):A('goF',"],
+  // Lo que se abre desde el Panel llegaba con los filtros de antes: una tarjeta decía 126 y la lista mostraba 30.
+  ["function go(r){if(!VALID.includes(r))r='panel';", `/* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
+function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
+function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes(r))r='panel';`],
+  ["function goC(mode,tipo){CUI[mode].tipo=tipo||'';go(mode)}", "function goC(mode,tipo){sinFiltros(mode);CUI[mode].tipo=tipo||'';go(mode)}"],
+  ["goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';", "goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');"],
+  ["${k.map(x=>`<div class=\"card kpi\" ${A('go',x[0])}>", "${k.map(x=>`<div class=\"card kpi\" ${A('go','*'+x[0])}>"],
+  ["${A('go','historial')}>Ver historial</button>", "${A('go','*historial')}>Ver historial</button>"],
+  ["admTipo=t=>{AUI2.tipo=t||'';admGo()},admSede=s=>{AUI2.sede=s;admGo()},admEstado=s=>{AUI2.estado=s||'';admGo()};", "admPon=(k,v)=>{if(CUR!=='admin')sinFiltros('admin');AUI2[k]=v||'';admGo()},admTipo=t=>admPon('tipo',t),admSede=s=>admPon('sede',s),admEstado=s=>admPon('estado',s);"],
+  // «Actas pendientes» y «Actas atrasadas», en Calidad de los datos: viniendo de «Actas firmadas» o de «Novedades de GH», abrían esa otra vista.
+  ["'w',A('go','actas')],['Actas atrasadas", "'w',A('go','*actas')],['Actas atrasadas"],
+  ["const acGoLate=()=>{ACUI.est='late';go('actas')};", "const acGoLate=()=>{sinFiltros('actas');ACUI.est='late';go('actas')};"],
+  // Con «Administrables» elegido, las barras por sede y por operación abrían Torres.
+  ["act:isEq(lsk)?A('goF',lsk,'sede',", "act:t==='admin'?A('admSede',s==='Sin sede'?'__none':s):isEq(lsk)?A('goF',lsk,'sede',"],
+  ["act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});", "act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});"],
+  // «Agentes sin nombre o sin cédula» › Ver: la vista Agentes (las personas de Gestión humana) no tiene ese filtro, y abría a todos.
+  ["const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};", `const goAgFalta=()=>modal('Agentes sin nombre o sin cédula',\`<table class="t"><thead><tr><th>Nombre</th><th>Cédula</th><th>Elementos</th><th class="act">Acciones</th></tr></thead><tbody>\${DB.agentes.filter(a=>!a.nombre||!a.cedula).map(a=>\`<tr style="cursor:default"><td>\${a.nombre?esc(a.nombre):'<span class="pend">FALTA NOMBRE</span>'}</td><td>\${a.cedula?esc(a.cedula):'<span class="pend">FALTA CÉDULA</span>'}</td><td>\${equiposDe(a.id).length}</td><td class="act"><button class="btn sm pri" \${A('openAgDetail',a.id)}>Ver agente</button></td></tr>\`).join('')}</tbody></table>\`,\`<button class="btn ghost" \${A('closeModal')}>Cerrar</button>\`);`],
+  // El PDF de Torres y Portátiles salía con «Rendimiento» vacío; y un campo propio «Sí / No» salía «1», una fecha propia sin formato y un número propio como plata.
+  ['function cell(sk,k,v,r){', `/* SinCo (revisión 23/12/2026): el dato como se ve, según el tipo de su campo. */
+const verCampo=(sk,k,r)=>{const v=r[k]??'',t=((S[sk]||{F:{}}).F[k]||{}).t;return k==='_rend'?REND[rendOf(r)][0]:k==='precio'?money(v):t==='chk'?(v?'Sí':''):t==='date'||t==='datetime'?fmtDT(v):v};
+function cell(sk,k,v,r){`],
+  ["if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(v)}", "if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(S[sk]&&S[sk].F[k]?verCampo(sk,k,r):v)}"],
+  ["`<td>${esc(k==='precio'?money(r[k]):r[k]??'')}</td>`", '`<td>${esc(verCampo(sk,k,r))}</td>`'],
+  ["v=fmtDT(v);else if(f.t==='num')v=money(v);", "v=fmtDT(v);else if(f.t==='num'&&!f.custom)v=money(v);"],
+  ["v=fmtDT(v);if(f.t==='num')v=money(v);return `<td class=\"k\">", "v=fmtDT(v);if(f.t==='num'&&!f.custom)v=money(v);return `<td class=\"k\">"],
+  // Historial: el Excel salía completo aunque se hubiera buscado algo, y el conteo decía 1000 cuando había más.
+  ["function logSheet(){return XLSX.utils.json_to_sheet(DB.log.map(", "function logSheet(L=DB.log){return XLSX.utils.json_to_sheet(L.map("],
+  ["XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Historial_inventario_", "XLSX.utils.book_append_sheet(wb,logSheet(logRows()),'Historial');writeWB(wb,`Historial_inventario_"],
+  ["let LOGQ='';", "let LOGQ='';\nconst logRows=()=>{const q=norm(LOGQ);return DB.log.filter(l=>!q||tiene(textoDe(l),q))};/* SinCo (revisión 23/12/2026) */"],
+  ["const draw=()=>{const q=norm(LOGQ),rows=DB.log.filter(l=>!q||norm(Object.values(l).join(' ')).includes(q)).slice(0,1000);$('#lc').textContent=`${rows.length} movimiento(s)`+(rows.length===1000?' (primeros 1000)':'');", "const draw=()=>{const L=logRows(),rows=L.slice(0,1000);$('#lc').textContent=`${L.length} movimiento(s)`+(L.length>1000?' (se ven los primeros 1000; el Excel los trae todos)':'');"],
+  // Un Excel sin filas salía en blanco, sin los títulos de las columnas.
+  ["function adminSheet(){return XLSX.utils.json_to_sheet(admData(DB.admin),{header:", "function adminSheet(L=DB.admin){return XLSX.utils.json_to_sheet(admData(L),{header:"],
+  ["XLSX.utils.json_to_sheet(admData(admRows())),'Equipos Administrables')", "adminSheet(admRows()),'Equipos Administrables')"],
+  ['tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}', "tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})),{header:['fecha','usuario','accion','tipo','codigo','detalle']})}"],
+  ["observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}", "observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}"],
+  ['XLSX.utils.json_to_sheet(data),MODE_T[mode][0])', "XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0])"],
+  // Actas: el buscador no encontraba lo que se ve en el renglón (la observación, la fecha, el tipo) ni el serial.
+  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
+  // «los sillas»: el género de un tipo propio no se guarda; sale de su nombre en singular.
+  ["const fem=tag=>/^Nueva/.test(S[tag].nuevo||'');", "const fem=tag=>/^Nueva/.test(S[tag].nuevo||'')||(!!S[tag].custom&&/a$/.test(norm(S[tag].one).split(' ')[0]));"],
+  // «Otro estado» en el Panel abre la lista con esos: el filtro «Estado» lo dice.
+  ['if(u.estado&&r.estado!==u.estado)return false;', "if(u.estado==='__otro'?catOf(r)!=='otro':u.estado&&r.estado!==u.estado)return false;"],
+  ["${selOpts('estados',u.estado,'Todos')}</select>", "${selOpts('estados',u.estado,'Todos')}${u.estado==='__otro'?'<option value=\"__otro\" selected>Otro estado</option>':''}</select>"],
+  // «Limpiar filtros» solo estaba en la lista de cada tipo. Ahora también en Libres, Asignados, En reparación, Malos, Equipos administrables, Actas y Agentes.
+  ['function goF(sk,key,val){', "const btnLimpiar=v=>`<button class=\"btn sm ghost\" ${A('limpiar',v)}>Limpiar filtros</button>`;\nfunction limpiar(v){const m=window.ACMODE;sinFiltros(v);window.ACMODE=m;render()}\nfunction goF(sk,key,val){"],
+  ["${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label></div>\n     <div class=\"countline\" id=\"ccount\">", "${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>${btnLimpiar(mode)}</div>\n     <div class=\"countline\" id=\"ccount\">"],
+  ["</select></label></div>\n   <div class=\"countline\" id=\"admcount\">", "</select></label>${btnLimpiar('admin')}</div>\n   <div class=\"countline\" id=\"admcount\">"],
+  ["</select></label></div><div class=\"countline\" id=\"account\">", "</select></label>${btnLimpiar('actas')}</div><div class=\"countline\" id=\"account\">"],
+  ['const ACT={setPT,', 'const ACT={limpiar,setPT,'],
+  // En «Historial y actas» de una persona: al subir, cambiar o quitar un PDF (o al guardar sus datos) se pasaba a la ventana de entregar. Ahora sigue ahí.
+  ["$('#mtitle').textContent.startsWith('Agente'))openAgDetail(aid);else render()}", "$('#mtitle').textContent.startsWith('Agente'))verHistAg(aid);else render()}"],
+  ['save();openAgDetail(f.agenteId)}', 'save();verHistAg(f.agenteId)}'],
+  ["save();render();openAgDetail(a.id);toast('Agente guardado.')}", "save();render();verHistAg(a.id);toast('Agente guardado.')}"],
+  // «Cambiar PDF» en el mismo minuto en que se subió el primero (al ver que era el equivocado): seguía mostrando el primero. La hora se guarda sin segundos.
+  ['DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort(', 'DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort('],
+  // «¿Eliminar el torre…?», «¿Eliminar el diadema…?»: con su artículo.
+  ['¿Eliminar el ${esc(s.one)} <b>', "¿Eliminar ${fem(sk)?'la':'el'} ${esc(s.one)} <b>"],
+  // «Borrar todo» y «Restaurar datos de la plantilla» conservan los tipos y los campos agregados, pero perdían los nombres, los obligatorios y los campos quitados en «Editar formulario» (y la fecha de la última copia).
+  ['ex=DB.extra;DB=blankDB();Object.assign(DB,{user:u,lists:Ls,tipos:tp,extra:ex});', 'ex=DB.extra,bm=DB.baseMods,lb=DB.lastBackup;DB=blankDB();Object.assign(DB,{user:u,lastBackup:lb,lists:Ls,tipos:tp,extra:ex,baseMods:bm});'],
+  ['ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});', 'ls=DB.lists,bm=DB.baseMods;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex,baseMods:bm});'],
+  // Con una pregunta abierta, Escape no hacía nada: ahora es «Cancelar» (la ventana de abajo sigue abierta).
+  ["if($('#ask').classList.contains('hide'))closeModal()});", "if($('#ask').classList.contains('hide'))closeModal();else $('#ano').click()});"],
+  // El número de un acta nueva también lo pone el servidor al guardar: dos personas a la vez generaban dos actas con el mismo número, y al volver a abrir le cambiaba a la que ya estaba impresa. El PDF sale cuando el acta ya quedó guardada.
+  ['DB.actas.unshift({id:uid(),numero:actaNum(),tipo:c.tipo,', 'DB.actas.unshift({...INV_COD.acta(),tipo:c.tipo,'],
+  ["const acta={id:uid(),numero:actaNum(),tipo:$('#agTipo').value,", "const acta={...INV_COD.acta(),tipo:$('#agTipo').value,"],
+  ['function doActaGen(){', 'async function doActaGen(){'],
+  ["· ${its.length} elemento(s)`);save();\n  pdfActa(acta);", "· ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */\n  pdfActa(acta);"],
+  ['function doActaFill(id){', 'async function doActaFill(id){'],
+  ['${ACTA_T[a.tipo].t}`);save();pdfActa(a);', '${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);'],
+  // El botón «PDF» de «Actas» sin conexión: un acta que todavía no se ha guardado salía con «Por asignar (…)» impreso. Ahora lo explica.
+  ['function pdfActa(acta){if(!window.jspdf){', 'function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){'],
+];
+const REVISION_GH = [
+  // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
+  ["const AG2={q:'',op:''};", "const AG2=window.AG2={q:'',op:''};"],
+  // Agentes: la cédula se encuentra con puntos o sin ellos.
+  ["(!q||norm(e.nombre+' '+e.numId).includes(q)))", "(!q||norm(e.nombre+' '+e.numId).includes(q)||(/^[\\d.\\s]+$/.test(q)&&ced_(e.numId).includes(ced_(q)))))"],
+  ["<\\/select><\\/label><\\/div><div class=\"countline\" id=\"ag2c\">", "<\\/select><\\/label>${btnLimpiar('agentes')}<\\/div><div class=\"countline\" id=\"ag2c\">"],
+  // «Ir a Asignados de esta persona» dejaba puestos los filtros de antes: podía salir la lista vacía o a medias.
+  ["try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};", "sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};"],
+  // Al recibir con el acta ya firmada: si el PDF no se pudo guardar, la ventana decía «guardada firmada».
+  ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["recibido${dest==='Libre'?", "recibid${fem(sk)?'a':'o'}${dest==='Libre'?"],
+  // El acta sale cuando el movimiento ya quedó guardado y con el número del servidor (ver INV_COD.numeradas). Si otra persona cambió lo mismo y guardó primero, ya no se descarga un acta de algo que no se hizo.
+  ["if(obs&&!x.obs)x.obs=obs});save();\n  if(firmado)for(", "if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */\n  if(firmado)for("],
+  ["setAgent(sk,r,a,f,obs)}}),obs);\n  render();", "setAgent(sk,r,a,f,obs)}}),obs);if(!n)return;\n  render();"],
+  ["`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);\n  render();", "`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;\n  render();"],
+  ["aplicarDestino(sk,r,a,dest,mot)},mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest,mot)},mot,f);if(!L)return;\n  trasRecibo("],
+  ["aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);if(!L)return;\n  trasRecibo("],
+];
+const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
+
 function adaptarApp(js) {
   // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
   js = una(js, "header('Panel general','Resumen del inventario de activos tecnológicos de InConexion. Elige arriba qué quieres ver; pasa el mouse por las gráficas para ver el detalle y haz clic para abrir la lista.',", "header('Panel general','',");
@@ -233,6 +355,8 @@ function adaptarApp(js) {
   js = conCodigos(js);
   // h) Varios elementos a una persona (Jhojan, 23/12/2026): ver VARIOS.
   for (const [antes, despues] of VARIOS_APP) js = una(js, antes, despues);
+  // i) La revisión del 23/12/2026: ver REVISION_APP.
+  js = conRevision(js, REVISION_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -271,6 +395,26 @@ const CSS_CELULAR = `
   .ghsec .ghm{flex:1 1 calc(100% - 48px)}
   .ghsec .ghm small{white-space:normal}
   .ghsec .ghrow>.btn{flex:1 1 100%;white-space:normal}
+}`;
+
+// 24/12/2026 (revisión): va al final.
+const CSS_REVISION = `
+/* SinCo (revisión, 24/12): lo que se veía mal al recorrer todas las ventanas. */
+.f .dest input{width:auto;flex:none} /* «¿A dónde pasa?»: cada opción en su renglón, no partida */
+.f:has(>.dest){grid-column:1/-1}
+@media (max-width:768px){
+  .headrow>div:first-child:not(:only-child){flex:1 1 260px!important} /* si los botones no caben al lado del título, bajan */
+  .headrow{margin-bottom:12px}
+  .headrow .btn{white-space:normal}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla){display:block;overflow-x:auto}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla) td{white-space:normal}
+}
+@media (max-width:640px){
+  #cw th.act,#cw td.act,#admw th.act,#admw td.act{position:static;box-shadow:none} /* los botones fijos tapaban el código */
+  .hb.money .hrow{grid-template-columns:minmax(0,1fr) auto!important} /* los valores en pesos: la barra, debajo */
+  .hb.money .ht{grid-column:1/-1;grid-row:2}
+  .foot{flex-wrap:wrap}
+  #toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}
 }`;
 
 // 23/12/2026: el campo del código y «Rangos de códigos» (inventario-codigos.js).
@@ -376,8 +520,8 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n';
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', REVISION_GH);
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -385,7 +529,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, GUIONES, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

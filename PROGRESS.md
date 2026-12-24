@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.417.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.418.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -148,6 +148,11 @@ narrativo de cada fase, fase por fase, vive en
     alquilados tienen uno del sistema o ninguno. Una copia restaurada (`copia: true`) deja cada código como venía.
   - Entregas: varios por persona, también del mismo tipo (`VARIOS` del generador). El servidor las vuelve a mirar (`revisarEntregas`, `server/inv-estado.js`), menos en cargas y copias.
   - Migración `inv23dic_codigos_proveedor_v1`: solo anota. Prueba: `inventario-propietario-23dic.test.js`.
+- **Inventario Sistemas, revisión a fondo (v1.418.0, 24/12; pedido del usuario):** unos 30 arreglos. Los del código de Edwin son pares [antes, después] del generador (`REVISION_APP`, `REVISION_GH`; los estilos,
+  `CSS_REVISION`), aplicados igual a lo que se sirve: si Edwin manda otro HTML, vuelven solos.
+  - El número de un acta nueva es una marca («Por asignar (id)»), como los códigos: lo pone `numerarActas` (`server/inv-estado.js`) al guardar, en la misma transacción. El PDF sale después (`INV_COD.numeradas`).
+  - Una copia restaurada o una carga revertida devuelve también los códigos que ya estaban repetidos (`asignar(…, vuelven)`, `server/inv-codigos.js`). Para lo nuevo, la regla sigue igual.
+  - Prueba: `inventario-revision-23dic.test.js`, una por arreglo.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1539,3 +1544,4 @@ mismo orden):
 - STA, Inasistencia y 3P: una gestión por caso y mes, la última (v1.415.0, 2026-12-23).
 - Inventario Sistemas: el código depende del propietario (el alquilado lleva el del proveedor) y varios elementos a una persona en una sola acta (v1.416.0, 2026-12-23).
 - Clínica Aurora: Confirmaciones y Recordaciones cuentan solo como salida, y «PRUEBA» sale de la Tipificación, en los dos tableros (v1.417.0, 2026-12-23).
+- Inventario Sistemas, revisión a fondo: unos 30 arreglos en buscador, filtros, Panel, Excel, actas, copias y celular (v1.418.0, 2026-12-24).

@@ -232,13 +232,13 @@ function syncGH(){let ch=false;GH.todos().forEach(e=>{const c=ced_(e.numId);if(!
   equiposDe(a.id).forEach(({r})=>{if(r.persona!==a.nombre||r.identificacion!==a.cedula||(e.centro&&r.operacion!==e.centro)){r.persona=a.nombre;r.identificacion=a.cedula;if(e.centro)r.operacion=e.centro;ch=true}})});if(ch)save()}
 window.syncGH=syncGH;syncGH();
 // --- vista Agentes
-const AG2={q:'',op:''};
+const AG2=window.AG2={q:'',op:''};
 window.vAgentes=function(){syncGH();const L=GH.activos(),ops=[...new Set(L.map(e=>e.centro).filter(Boolean))].sort();
   $('#view').innerHTML=header('Agentes','Personas activas registradas en Gestión Humana. Abra un agente para entregarle equipos (un acta con todo lo entregado) o para cambiar o recibir un elemento.','',
-   `<div class="filters"><label class="fl grow"><span>Buscar<\/span><input type="search" id="ag2q" placeholder="Cédula o nombre…" value="${esc(AG2.q)}"><\/label><label class="fl"><span>Operación<\/span><select id="ag2op"><option value="">Todas<\/option>${ops.map(o=>`<option ${o===AG2.op?'selected':''}>${esc(o)}<\/option>`).join('')}<\/select><\/label><\/div><div class="countline" id="ag2c"><\/div>`)+
+   `<div class="filters"><label class="fl grow"><span>Buscar<\/span><input type="search" id="ag2q" placeholder="Cédula o nombre…" value="${esc(AG2.q)}"><\/label><label class="fl"><span>Operación<\/span><select id="ag2op"><option value="">Todas<\/option>${ops.map(o=>`<option ${o===AG2.op?'selected':''}>${esc(o)}<\/option>`).join('')}<\/select><\/label>${btnLimpiar('agentes')}<\/div><div class="countline" id="ag2c"><\/div>`)+
    `<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="ag2w" style="border:0"><\/div><\/div>`;
   $('#ag2q').oninput=e=>{AG2.q=e.target.value;drawAg2()};$('#ag2op').onchange=e=>{AG2.op=e.target.value;drawAg2()};drawAg2()};
-function drawAg2(){const q=norm(AG2.q),L=GH.activos().filter(e=>(!AG2.op||e.centro===AG2.op)&&(!q||norm(e.nombre+' '+e.numId).includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+function drawAg2(){const q=norm(AG2.q),L=GH.activos().filter(e=>(!AG2.op||e.centro===AG2.op)&&(!q||norm(e.nombre+' '+e.numId).includes(q)||(/^[\d.\s]+$/.test(q)&&ced_(e.numId).includes(ced_(q))))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   $('#ag2c').textContent=`${L.length} agente(s) activos en Gestión Humana`;
   const C=cats();
   $('#ag2w').innerHTML=L.length?`<table class="t"><thead><tr><th>Cédula<\/th><th>Nombre<\/th><th>Operación<\/th><th>Sede<\/th><th>Elementos entregados<\/th><th>Hoy<\/th><th class="act">Acciones<\/th><\/tr><\/thead><tbody>${L.map(e=>{
@@ -282,7 +282,7 @@ window.verHistAg=function(aid){agDetalleOrig(aid)};
 // genera el acta (PDF) de los movimientos hechos en fn()
 async function conActa(fn,obs,firmado){const antes=new Set(DB.actas.map(x=>x.id));window._skipActaToast=Date.now();fn();save();
   const nuevas=DB.actas.filter(x=>!antes.has(x.id));
-  nuevas.forEach(x=>{x.generada=true;x.generadaEn=nowLocal();x.entrega=x.entrega||DB.user||'';if(obs&&!x.obs)x.obs=obs});save();
+  nuevas.forEach(x=>{x.generada=true;x.generadaEn=nowLocal();x.entrega=x.entrega||DB.user||'';if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */
   if(firmado)for(const x of nuevas){UPL={aid:x.agenteId,keys:'',actaId:x.id};await onPdf(firmado)}
   else nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});
   return nuevas}
@@ -292,7 +292,7 @@ window.doEntrega=async function(aid){const a=findAg(aid),e=GH.deAgente(a);
   if(!sel.length){toast('Seleccione al menos un elemento para entregar.',true);return}
   const obs=$('#entObs').value.trim();if(!obs){toast('Escriba la observación de la entrega.',true);$('#entObs').focus();return}
   const f=$('#entF').value||nowLocal();
-  const n=await conActa(()=>sel.forEach(([sk,id])=>{const r=find(sk,id);if(r&&isLibre(r)){if(e.centro)r.operacion=e.centro;setAgent(sk,r,a,f,obs)}}),obs);
+  const n=await conActa(()=>sel.forEach(([sk,id])=>{const r=find(sk,id);if(r&&isLibre(r)){if(e.centro)r.operacion=e.centro;setAgent(sk,r,a,f,obs)}}),obs);if(!n)return;
   render();openAgente(aid);toast(`Se entregaron ${sel.length} elemento(s) a ${a.nombre}. Acta ${n.map(x=>x.numero).join(', ')} generada: imprímala, hágala firmar y súbala en Actas.`)};
 const destHTML=`<div class="f"><label>¿A dónde pasa el elemento que devuelve?<\/label><div class="dest">${[['Libre','✅ Libre (en buen estado)'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo / dañado']].map(([v,l],i)=>`<label><input type="radio" name="dest" value="${v}" ${i?'':'checked'}> ${l}<\/label>`).join('')}<\/div><\/div>`;
 function aplicarDestino(sk,r,a,dest,mot){if(dest==='Libre')return;r.estado=dest;r.fechaestado=nowLocal();r.motivo=mot;r.ultimoAgente={nombre:a.nombre,cedula:a.cedula,hasta:nowLocal()};r.ultResp=`${a.nombre} · CC ${a.cedula} · hasta ${fmtDT(nowLocal())}`;log('Cambio de estado',sk,title(sk,r),`Libre → ${dest} · ${mot}`)}
@@ -306,7 +306,7 @@ window.openCambio=function(aid,sk,id){const a=findAg(aid),r=find(sk,id),sks=[sk]
 window.doCambio=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),v=$('#cbN')&&$('#cbN').value,mot=$('#cbM').value.trim(),dest=($('input[name=dest]:checked')||{}).value||'Libre';
   if(!v){toast('Seleccione el elemento que recibe a cambio.',true);return}if(!mot){toast('Escriba el motivo del cambio.',true);$('#cbM').focus();return}
   const [nk,nid]=v.split('|'),n=find(nk,nid),e=GH.deAgente(a);
-  const L=await conActa(()=>{setAgent(sk,r,null,'',`Cambio · ${mot}`);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot);if(e&&e.centro)n.operacion=e.centro;setAgent(nk,n,a,nowLocal(),`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);
+  const L=await conActa(()=>{setAgent(sk,r,null,'',`Cambio · ${mot}`);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot);if(e&&e.centro)n.operacion=e.centro;setAgent(nk,n,a,nowLocal(),`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;
   render();openAgente(aid);toast(`Cambio registrado: ${title(sk,r)} → ${title(nk,n)}. Acta ${L.map(x=>x.numero).join(', ')} generada.`)};
 let DESDE_AG=false;
 const volverBtn=aid=>DESDE_AG?`<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button>`:`<button class="btn ghost" ${A('closeModal')}>Cancelar<\/button>`;
@@ -316,7 +316,7 @@ function trasRecibo(aid,txt){const a=findAg(aid);render();
   modal('Recibido ✓',`<div class="note">${esc(txt)}<\/div>${activo?`<p style="margin:12px 0 0">¿Le va a entregar un elemento nuevo a <b>${esc(a.nombre)}<\/b>? Ábralo en Agentes y seleccione lo que le entrega; se generará un acta solo de lo nuevo.<\/p>`:''}`,
    `<span style="flex:1"><\/span><button class="btn ghost" ${A('closeModal')}>Cerrar<\/button>${activo?`<button class="btn pri" ${A('irAgente',aid)}>Ir al agente para entregarle otro →<\/button>`:''}`)}
 window.irAgente=function(aid){closeModal();go('agentes');setTimeout(()=>openAgente(aid),60)};
-window.irAsignados=function(aid){const a=findAg(aid);closeModal();try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};
+window.irAsignados=function(aid){const a=findAg(aid);closeModal();sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};
 window.openRecibo=function(aid,sk,id){const a=findAg(aid),r=find(sk,id);
   modal(`Recibir ${S[sk].one} ${title(sk,r)} · ${a.nombre}`,`${cabecera(a,GH.deAgente(a))}
    <div class="note">El agente entrega <b>${esc(cap(S[sk].one))} ${esc(title(sk,r))}<\/b> (${esc(descEq(sk,r))}) a Sistemas. Se genera un acta solo de este recibo.<\/div>
@@ -327,8 +327,8 @@ window.openRecibo=function(aid,sk,id){const a=findAg(aid),r=find(sk,id);
 window.doRecibo=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),mot=$('#rcM').value.trim(),dest=($('input[name=dest]:checked')||{}).value||'Libre',f=$('#rcPdf').files[0]||null;
   if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rcM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
-  const L=await conActa(()=>{setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot)},mot,f);
-  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibido${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};
+  const L=await conActa(()=>{setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot)},mot,f);if(!L)return;
+  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibid${fem(sk)?'a':'o'}${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 // --- recibir TODO lo que tiene el agente con una sola acta (retiros)
 window.openReciboTodo=function(aid){const a=findAg(aid),eq=equiposDe(aid);if(!eq.length){toast('Este agente no tiene elementos asignados.');return}
   const op=v=>[['Libre','✅ Libre'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo']].map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}<\/option>`).join('');
@@ -344,8 +344,8 @@ window.doReciboTodo=async function(aid){const a=findAg(aid),sel=$$('.rtChk').fil
   if(!sel.length){toast('Seleccione al menos un elemento.',true);return}if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rtM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const dest={};$$('.rtDest').forEach(s=>dest[s.dataset.v]=s.value);
-  const L=await conActa(()=>sel.forEach(v=>{const [sk,id]=v.split('|'),r=find(sk,id);if(!r)return;setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);
-  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};
+  const L=await conActa(()=>sel.forEach(v=>{const [sk,id]=v.split('|'),r=find(sk,id);if(!r)return;setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);if(!L)return;
+  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 window.nuevaTec=function(){closeModal();go('ingreso');setTimeout(()=>{try{openTipoEditor()}catch(e){}},150);toast('Cree el tipo de tecnología y registre sus elementos; luego aparecerán para entregar.')};
 // agentes enlazados a GH: no se editan ni se eliminan desde Sistemas
 const _agForm=window.openAgForm,_agDel=window.delAgente;

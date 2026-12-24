@@ -273,3 +273,20 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
 }
 @media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}
+/* SinCo (revisión, 24/12): lo que se veía mal al recorrer todas las ventanas. */
+.f .dest input{width:auto;flex:none} /* «¿A dónde pasa?»: cada opción en su renglón, no partida */
+.f:has(>.dest){grid-column:1/-1}
+@media (max-width:768px){
+  .headrow>div:first-child:not(:only-child){flex:1 1 260px!important} /* si los botones no caben al lado del título, bajan */
+  .headrow{margin-bottom:12px}
+  .headrow .btn{white-space:normal}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla){display:block;overflow-x:auto}
+  .mbody fieldset>table.t:not(.ent):not(.cod-tabla) td{white-space:normal}
+}
+@media (max-width:640px){
+  #cw th.act,#cw td.act,#admw th.act,#admw td.act{position:static;box-shadow:none} /* los botones fijos tapaban el código */
+  .hb.money .hrow{grid-template-columns:minmax(0,1fr) auto!important} /* los valores en pesos: la barra, debajo */
+  .hb.money .ht{grid-column:1/-1;grid-row:2}
+  .foot{flex-wrap:wrap}
+  #toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}
+}

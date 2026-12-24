@@ -250,16 +250,19 @@ const rendOf=r=>{const g=ramGB(r.ram);return g==null?'sin':g<8?'bajo':g<16?'medi
 const rendPill=r=>{const k=rendOf(r);return `<span class="pill ${REND[k][3]}" title="${esc(r.ram||'')}">${REND[k][0]}</span>`};
 const BLANKF={q:'',sede:'',estado:'',operacion:'',propiedad:'',rend:'',pend:false,dup:false};
 const UI={};KINDS.forEach(k=>UI[k]=Object.assign({sort:S[k].key,dir:1},BLANKF));
+/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\d{4}-\d\d-\d\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const tiene=(t,q)=>t.includes(q)||(/^\d{1,3}(\.\d{3})+$/.test(q)&&t.includes(q.replace(/\./g,'')));
 function filterRows(sk){const u=UI[sk],q=norm(u.q),dups=u.dup?dupSet(sk):null;
   let rows=DB[sk].filter(r=>{
     if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
-    if(u.estado&&r.estado!==u.estado)return false;
+    if(u.estado==='__otro'?catOf(r)!=='otro':u.estado&&r.estado!==u.estado)return false;
     if(u.operacion){if(u.operacion==='__none'){if(r.operacion)return false}else if(r.operacion!==u.operacion)return false}
     if(u.propiedad&&r.propiedad!==u.propiedad)return false;
     if(u.pend&&!pendCount(r))return false;
     if(u.rend&&rendOf(r)!==u.rend)return false;
     if(dups&&!dups.has(r[S[sk].key]))return false;
-    if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;
+    if(q&&!tiene(textoDe(r),q))return false;
     return true});
   const k=u.sort,d=u.dir;
   if(k==='_rend')rows.sort((a,b)=>(REND_K.indexOf(rendOf(a))-REND_K.indexOf(rendOf(b)))*d);else rows.sort((a,b)=>String(a[k]??'').localeCompare(String(b[k]??''),'es',{numeric:true})*d);
@@ -270,7 +273,9 @@ const title=(sk,r)=>r[S[sk].key]||'(sin código)';
 const MENU=[['sec','Menú'],['panel','Panel general'],['sec','Ciclo de elementos'],['ingreso','Registrar ingreso','1'],['libres','Libres','2'],['asignados','Asignados','3'],['reparacion','En reparación','4'],['malos','Malos','5'],['sec','Gestión'],['agentes','Agentes'],['actas','Actas'],['admin','Equipos administrables'],['historial','Historial'],['ajustes','Ajustes y datos']];
 const VALID=['panel','ingreso','actas','inventario','asignados','libres','reparacion','malos',...KINDS,'agentes','admin','historial','ajustes'];
 let CUR=(()=>{try{const h=(location.hash||'').slice(1);return VALID.includes(h)?h:'panel'}catch(e){return 'panel'}})();
-function go(r){if(!VALID.includes(r))r='panel';if(!inInv(CUR)&&inInv(r))PREV=CUR;toggleMenu(false);CUR=r;try{history.replaceState(null,'','#'+r)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+/* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
+function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
+function go(r){if(String(r)[0]==='*')sinFiltros(r=r.slice(1));if(!VALID.includes(r))r='panel';if(!inInv(CUR)&&inInv(r))PREV=CUR;toggleMenu(false);CUR=r;try{history.replaceState(null,'','#'+r)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
 function drawNav(){
   let sec='';const MENU2=[];MENU.forEach(x=>{MENU2.push(x);if(x[0]==='portatil')EQK.filter(k=>S[k].custom).forEach(k=>MENU2.push([k,S[k].label]));if(x[0]==='inv-mouse')INV.filter(k=>S[k].custom).forEach(k=>MENU2.push(['inv-'+k,S[k].label]))});
   $('#menu').innerHTML=MENU2.map(([k,l,step])=>{if(k==='sec'){sec=l;return `<button class="sec" ${A('toggleSec',l)}>${esc(l)}<span>${NAVC[l]?'▸':'▾'}</span></button>`}
@@ -308,19 +313,24 @@ function vbar(cats,series,acts,xTitle){
 
 /* ========= Panel ========= */
 const PANEL={sede:'ambos',op:'ambos',ram:'ambos',rend:'ambos',est:'ambos'};
+const btnLimpiar=v=>`<button class="btn sm ghost" ${A('limpiar',v)}>Limpiar filtros</button>`;
+function limpiar(v){const m=window.ACMODE;sinFiltros(v);window.ACMODE=m;render()}
 function goF(sk,key,val){Object.assign(UI[sk],BLANKF);if(key)UI[sk][key]=key==='pend'||key==='dup'?true:val;go(sk)}
 function ptog(ch,v){PANEL[ch]=v;vPanel()}
 function seriesFor(mode,fnM,fnP){const s=[];if(mode!=='port')s.push({name:'Mesa',color:'#3CA0DC',vals:fnM});if(mode!=='mesa')s.push({name:'Portátiles',color:'#7b6cf2',vals:fnP});return s}
 function togs(ch){return `<div class="pills">${[['ambos','Ambos'],['mesa','Mesa'],['port','Portátiles']].map(([k,l])=>`<button class="pillbtn ${PANEL[ch]===k?'on':''}" ${A('ptog',ch,k)}>${PANEL[ch]===k?'✓ ':''}${l}</button>`).join('')}</div>`}
 function legend(mode){return `<div class="legend">${mode!=='port'?'<span><i style="background:#3CA0DC"></i>Mesa</span>':''}${mode!=='mesa'?'<span><i style="background:#7b6cf2"></i>Portátiles</span>':''}</div>`}
 /* ========= Listas ========= */
-function selOpts(list,cur,all,none){return `<option value="">${all}</option>${none?`<option value="__none" ${cur==='__none'?'selected':''}>${none}</option>`:''}${(DB.lists[list]||[]).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}
+/* SinCo (revisión 23/12/2026): lo de Ajustes y, al final, lo que hay en los datos y allá no está. */
+const opcionesDe=list=>{const k={sedes:'sede',operaciones:'operacion',estados:'estado',propiedades:'propiedad'}[list],L=DB.lists[list]||[],D=[...allEq(),...allComp()].map(x=>x.r).concat(k==='estado'?[]:DB.admin);
+  return [...L,...[...new Set(D.map(r=>r[k]))].filter(v=>v&&!L.includes(v)).sort((a,b)=>String(a).localeCompare(String(b),'es'))]};
+function selOpts(list,cur,all,none){return `<option value="">${all}</option>${none?`<option value="__none" ${cur==='__none'?'selected':''}>${none}</option>`:''}${opcionesDe(list).map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}`}
 function vList(sk){const s=S[sk],u=UI[sk],has=k=>!!s.F[k],isLibre=COMPS.includes(sk);if(isLibre)LASTCOMP=sk;
   const filt=`<div class="filters">
     <label class="fl grow"><span>Buscar</span><input type="search" id="q" placeholder="Código, serial, persona, modelo…" value="${esc(u.q)}"></label>
     ${has('sede')?`<label class="fl"><span>Sede</span><select data-f="sede">${selOpts('sedes',u.sede,'Todas','Sin sede')}</select></label>`:''}
     ${has('operacion')?`<label class="fl"><span>Operación</span><select data-f="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>`:''}
-    ${has('estado')?`<label class="fl"><span>Estado</span><select data-f="estado">${selOpts('estados',u.estado,'Todos')}</select></label>`:''}
+    ${has('estado')?`<label class="fl"><span>Estado</span><select data-f="estado">${selOpts('estados',u.estado,'Todos')}${u.estado==='__otro'?'<option value="__otro" selected>Otro estado</option>':''}</select></label>`:''}
     ${has('ram')&&(sk==='torre'||sk==='portatil')?`<label class="fl"><span>Rendimiento</span><select data-f="rend"><option value="">Todos</option>${REND_K.map(k=>`<option value="${k}" ${u.rend===k?'selected':''}>${REND[k][0]} (${REND[k][1]})</option>`).join('')}</select></label>`:''}
     ${has('propiedad')?`<label class="fl"><span>Propiedad</span><select data-f="propiedad">${selOpts('propiedades',u.propiedad,'Todas')}</select></label>`:''}
   </div>
@@ -335,6 +345,8 @@ function vList(sk){const s=S[sk],u=UI[sk],has=k=>!!s.F[k],isLibre=COMPS.includes
   $$('[data-c]').forEach(el=>el.onchange=()=>{u[el.dataset.c]=el.checked;el.parentElement.classList.toggle('on',el.checked);drawTable(sk)});
   drawTable(sk);}
 function clearF(sk){Object.assign(UI[sk],BLANKF);vList(sk)}
+/* SinCo (revisión 23/12/2026): el dato como se ve, según el tipo de su campo. */
+const verCampo=(sk,k,r)=>{const v=r[k]??'',t=((S[sk]||{F:{}}).F[k]||{}).t;return k==='_rend'?REND[rendOf(r)][0]:k==='precio'?money(v):t==='chk'?(v?'Sí':''):t==='date'||t==='datetime'?fmtDT(v):v};
 function cell(sk,k,v,r){if(k==='_rend')return rendPill(r);if(k==='_asig'&&sk==='admin')return `<span style="display:inline-flex;gap:6px">${admActs(r)}<button class="btn sm ghost" ${A('admEstadoEq',r.id)}>Estado</button></span>`;if(k==='_asig'&&!isEq(sk)){const st=r.estado;let m='';
     if(st==='En reparación')m=`<button class="btn sm pri" ${A('openEstado',sk,r.id,'Libre')}>Reparado</button>`;else if(st==='Malo')m=`<button class="btn sm" ${A('openEstado',sk,r.id,'En reparación')}>A reparación</button>`;
     else if(st!=='Dado de baja')m=sk==='torre'?`<button class="btn sm pri" ${A('armarMesa',r.id)}>Armar equipo</button>`:['monitor','diadema','teclado','mouse'].includes(sk)?`<button class="btn sm pri" ${A('openAssign',sk,r.id)}>Asignar a equipo</button>`:'';
@@ -344,7 +356,7 @@ function cell(sk,k,v,r){if(k==='_rend')return rendPill(r);if(k==='_asig'&&sk==='
     return `<span style="display:inline-flex;gap:6px">${m}<button class="btn sm ghost" ${A('openEstado',sk,r.id)}>Estado</button></span>`}
   if(v==null||v==='')return '';if(isPend(v))return '<span class="pend">PENDIENTE</span>';
   if(k==='estado')return stPill(v);
-  if(k==='precio')return esc(money(v));if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(v)}
+  if(k==='precio')return esc(money(v));if(k==='fecha'||k==='fecharet')return esc(fmtDT(v));return esc(S[sk]&&S[sk].F[k]?verCampo(sk,k,r):v)}
 function drawTable(sk){const s=S[sk],u=UI[sk],rows=filterRows(sk),dups=dupSet(sk);
   $('#count').textContent=`${rows.length} ${rows.length===1?'registro':'registros'} con estos filtros (de ${DB[sk].length}).`;
   if(!rows.length){$('#tw').innerHTML=`<div class="empty">${DB[sk].length?'Ningún registro coincide con los filtros.':'Aún no hay registros. Regístralos en “Registrar ingreso”.'}</div>`;return}
@@ -358,11 +370,11 @@ function closeModal(){$('#modal').classList.add('hide')}
 $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
 function ask(msg,yes='Aceptar',danger){return new Promise(res=>{$('#abody').innerHTML=msg;const b=$('#ayes');b.textContent=yes;b.className='btn '+(danger?'danger':'pri');$('#ask').classList.remove('hide');
   const done=v=>{$('#ask').classList.add('hide');b.onclick=$('#ano').onclick=$('#ano2').onclick=null;res(v)};b.onclick=()=>done(true);$('#ano').onclick=$('#ano2').onclick=()=>done(false)})}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('menuopen')){toggleMenu(false);return}if($('#ask').classList.contains('hide'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('menuopen')){toggleMenu(false);return}if($('#ask').classList.contains('hide'))closeModal();else $('#ano').click()});
 const find=(sk,id)=>DB[sk].find(r=>r.id===id);
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function openDetail(sk,id){const s=S[sk],r=find(sk,id);if(!r)return;
-  const body=s.groups.map(([g,fs])=>`<fieldset><legend>${esc(g)}</legend><div class="dl">${fs.filter(f=>!(f.k==='renta'&&!esRenta(r.propiedad))&&!(f.k==='precio'&&esRenta(r.propiedad))).map(f=>{let v=r[f.k];if(f.t==='chk')v=v?'Sí':'No';else if(f.t==='datetime'||f.t==='date')v=fmtDT(v);else if(f.t==='num')v=money(v);
+  const body=s.groups.map(([g,fs])=>`<fieldset><legend>${esc(g)}</legend><div class="dl">${fs.filter(f=>!(f.k==='renta'&&!esRenta(r.propiedad))&&!(f.k==='precio'&&esRenta(r.propiedad))).map(f=>{let v=r[f.k];if(f.t==='chk')v=v?'Sí':'No';else if(f.t==='datetime'||f.t==='date')v=fmtDT(v);else if(f.t==='num'&&!f.custom)v=money(v);
     return `<div><span>${esc(f.l)}</span><b>${v===''||v==null?'<i style="color:#55707c">—</i>':isPend(v)?'<i class="pend" style="font-style:normal">PENDIENTE</i>':esc(v)}</b></div>`}).join('')}</div></fieldset>`).join('');
   const hist=DB.log.filter(l=>l.codigo===r[s.key]&&l.tipo===s.one).slice(0,8);
   const hh=hist.length?`<fieldset><legend>Últimos movimientos</legend><table class="t"><tbody>${hist.map(l=>`<tr style="cursor:default"><td>${esc(fmtDT(l.ts))}</td><td>${esc(l.accion)}</td><td style="white-space:normal">${esc(l.detalle)}</td></tr>`).join('')}</tbody></table></fieldset>`:'';
@@ -425,7 +437,7 @@ async function saveForm(again){if(!reqCheck($('#frm')))return;const {sk,id,take}
   for(const [tag,tid] of Object.entries(take)){const t=DB[tag].find(x=>x.id===tid);if(t){DB[tag]=DB[tag].filter(x=>x.id!==tid);log('Asignado desde libres',tag,t[S[tag].key],`Se usó en ${s.one} ${o[key]}`)}}
   const rec=id?find(sk,id):DB[sk][DB[sk].length-1];
   save();if(!id||cod!==tenia){if(!await INV_COD.guardado())return;o[key]=INV_COD.ver(rec[key])}closeModal();render();toast(id?'Guardado correctamente.'+(cod!==tenia?` Código nuevo: ${o[key]}.`:''):COMPS.includes(sk)?`${cap(S[sk].one)} ${o[key]} ${/^Nueva/.test(S[sk].nuevo)?'registrada':'registrado'} en el inventario (libre).`:`Equipo ${o[key]} registrado en Equipos libres. Usa “Asignar” para entregarlo a un agente.`);if(again==='again')openForm(sk);}
-async function delRec(sk,id){const s=S[sk],r=find(sk,id);if(!await ask(`¿Eliminar el ${esc(s.one)} <b>${esc(title(sk,r))}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
+async function delRec(sk,id){const s=S[sk],r=find(sk,id);if(!await ask(`¿Eliminar ${fem(sk)?'la':'el'} ${esc(s.one)} <b>${esc(title(sk,r))}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
   if(r.agenteId)setAgent(sk,r,null,'','Equipo eliminado del inventario');DB[sk]=DB[sk].filter(x=>x.id!==id);log('Eliminación',sk,r[s.key],r.persona?'Estaba a cargo de '+r.persona:'');save();closeModal();render();toast('Registro eliminado.')}
 
 /* ========= Movimientos ========= */
@@ -473,10 +485,10 @@ const admBase=t=>(ADM_T.find(x=>x[0]===t)||ADM_T[6])[1];
 function admNext(t){const b=admBase(t),used=DB.admin.filter(x=>x.tipo===t).map(x=>parseInt(x.codigo,10)).filter(n=>!isNaN(n));let n=used.length?Math.max(...used)+1:b;while(DB.admin.some(x=>String(x.codigo)===String(n)))n++;return String(n)}
 const ipOk=v=>!v||/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v);
 const AUI2={tipo:'',q:'',sede:'',estado:''};
-function admRows(){const q=norm(AUI2.q);return DB.admin.filter(x=>(!AUI2.tipo||x.tipo===AUI2.tipo)&&(!AUI2.sede||(AUI2.sede==='__none'?!x.sede:x.sede===AUI2.sede))&&(!AUI2.estado||x.estado===AUI2.estado)&&(!q||norm(Object.values(x).join(' ')).includes(q))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}))}
+function admRows(){const q=norm(AUI2.q);return DB.admin.filter(x=>(!AUI2.tipo||x.tipo===AUI2.tipo)&&(!AUI2.sede||(AUI2.sede==='__none'?!x.sede:x.sede===AUI2.sede))&&(!AUI2.estado||x.estado===AUI2.estado)&&(!q||tiene(textoDe(x),q))).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}))}
 function vAdmin(){const all=DB.admin.filter(x=>!AUI2.tipo||x.tipo===AUI2.tipo),tot=all.length,c=s=>all.filter(x=>x.estado===s).length;
   const tipoRows=ADM_T.map(([t])=>({label:t,vals:ADM_ST.map(([s])=>DB.admin.filter(x=>x.tipo===t&&x.estado===s).length),act:A('admTipo',t)})).filter(r=>r.vals.some(v=>v));
-  const sedes=[...DB.lists.sedes,'Sin sede'],sedeRows=sedes.map(s=>({label:s,vals:ADM_ST.map(([st])=>all.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.estado===st).length),act:A('admSede',s==='Sin sede'?'__none':s)}));
+  const sedes=[...new Set([...DB.lists.sedes,...all.map(x=>x.sede).filter(Boolean)]),'Sin sede'],sedeRows=sedes.map(s=>({label:s,vals:ADM_ST.map(([st])=>all.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.estado===st).length),act:A('admSede',s==='Sin sede'?'__none':s)}));
   const ser=ADM_ST.map(([l,,col])=>({name:l,color:col}));
   $('#view').innerHTML=header('Equipos administrables','Equipos de red e infraestructura: servidores, switches, DVR/NVR, routers y firewalls, access points y UPS. El código se asigna solo según el tipo.',
     `<button class="btn" ${A('exportAdmin')}>${ic('xls')} Excel</button><button class="btn" ${A('printAdmin')}>${ic('pdf')} PDF</button><button class="btn pri" ${A('admRegistrar')}>${ic('plus')} Registrar equipo administrable</button>`,
@@ -486,7 +498,7 @@ function vAdmin(){const all=DB.admin.filter(x=>!AUI2.tipo||x.tipo===AUI2.tipo),t
    <div class="card chartcard"><div class="top"><span class="ttl">Equipos por sede</span></div><p class="csub">${AUI2.tipo?esc(AUI2.tipo)+' por sede':'Todos los equipos administrables por sede'}, separados por estado.</p>${legendOf(ser)}${hbars(sedeRows,ser)}</div></div>
   <div class="card"><div class="headrow"><span class="htitle" style="font-size:15px">Equipos registrados</span></div>
    <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="admq" placeholder="Código, marca, modelo, serial, IP, responsable…" value="${esc(AUI2.q)}"></label>
-   <label class="fl"><span>Sede</span><select id="admsede">${selOpts('sedes',AUI2.sede,'Todas','Sin sede')}</select></label><label class="fl"><span>Estado</span><select id="admest"><option value="">Todos</option>${ADM_ST.map(([s])=>`<option ${AUI2.estado===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+   <label class="fl"><span>Sede</span><select id="admsede">${selOpts('sedes',AUI2.sede,'Todas','Sin sede')}</select></label><label class="fl"><span>Estado</span><select id="admest"><option value="">Todos</option>${ADM_ST.map(([s])=>`<option ${AUI2.estado===s?'selected':''}>${s}</option>`).join('')}</select></label>${btnLimpiar('admin')}</div>
    <div class="countline" id="admcount"></div></div>
   <div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="admw" style="border:0"></div></div>`;
   $('#admq').oninput=e=>{AUI2.q=e.target.value;drawAdm()};$('#admsede').onchange=e=>{AUI2.sede=e.target.value;drawAdm()};$('#admest').onchange=e=>{AUI2.estado=e.target.value;drawAdm()};drawAdm()}
@@ -496,7 +508,7 @@ function drawAdm(){const rows=admRows();$('#admcount').textContent=`${rows.lengt
      <td class="act"><span style="display:inline-flex;gap:6px">${admActs(x)}<button class="btn sm" ${A('admEstadoEq',x.id)}>Estado</button><button class="btn sm ghost" ${A('openAdmForm',x.id)}>Editar</button><button class="btn sm danger" ${A('delAdm',x.id)}>✕</button></span></td></tr>`}).join('')}</tbody></table>`
    :`<div class="empty">${DB.admin.length?'Ningún equipo coincide con los filtros.':'Aún no hay equipos administrables. Regístralos con “Registrar equipo administrable”.'}</div>`;
   $$('#admw tbody tr').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-act]'))return;openAdmForm(tr.dataset.id)})}
-const admGo=()=>CUR==='admin'?vAdmin():go('admin');const admTipo=t=>{AUI2.tipo=t||'';admGo()},admSede=s=>{AUI2.sede=s;admGo()},admEstado=s=>{AUI2.estado=s||'';admGo()};
+const admGo=()=>CUR==='admin'?vAdmin():go('admin');const admPon=(k,v)=>{if(CUR!=='admin')sinFiltros('admin');AUI2[k]=v||'';admGo()},admTipo=t=>admPon('tipo',t),admSede=s=>admPon('sede',s),admEstado=s=>admPon('estado',s);
 function admRegistrar(){go('ingreso');openAdmForm()}
 function openAdmForm(id){const x=id?DB.admin.find(a=>a.id===id):{tipo:AUI2.tipo||'Servidor',estado:'Disponible',sede:DB.lists.sedes[0]||''};
   if(!id&&CUR!=='ingreso'){admRegistrar();return}
@@ -543,8 +555,8 @@ const admCat=x=>({'Disponible':'libre','Activo':'uso','En mantenimiento':'rep','
 async function delAdm(id){const x=DB.admin.find(a=>a.id===id);if(!await ask(`¿Eliminar ${esc(x.tipo)} <b>${esc(x.codigo)}</b>? Esta acción no se puede deshacer.`,'Eliminar',true))return;
   DB.admin=DB.admin.filter(a=>a.id!==id);log('Eliminación','administrable',x.codigo,x.tipo);save();closeModal();render()}
 function admData(rows){return rows.map(x=>({'Código':x.codigo,'Tipo':x.tipo,'Propietario / proveedor':x.propiedad||'InConexion','Marca':x.marca||'','Modelo':x.modelo||'','Serial':x.serial||'','Dirección IP':x.ip||'','Sede':x.sede||'','Ubicación':x.ubic||'','Responsable':x.responsable||'','Estado':x.estado,'Observaciones':x.obs||'','Fecha de registro':fmtDT(x.fecha)}))}
-function adminSheet(){return XLSX.utils.json_to_sheet(admData(DB.admin),{header:['Código','Tipo','Propietario / proveedor','Marca','Modelo','Serial','Dirección IP','Sede','Ubicación','Responsable','Estado','Observaciones','Fecha de registro']})}
-function exportAdmin(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(admData(admRows())),'Equipos Administrables');writeWB(wb,`Equipos_administrables_${today()}.xlsx`)}
+function adminSheet(L=DB.admin){return XLSX.utils.json_to_sheet(admData(L),{header:['Código','Tipo','Propietario / proveedor','Marca','Modelo','Serial','Dirección IP','Sede','Ubicación','Responsable','Estado','Observaciones','Fecha de registro']})}
+function exportAdmin(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,adminSheet(admRows()),'Equipos Administrables');writeWB(wb,`Equipos_administrables_${today()}.xlsx`)}
 function printAdmin(){const d=admData(admRows()),h=['Código','Tipo','Marca','Modelo','Serial','Dirección IP','Sede','Responsable','Estado','Observaciones'];
   $('#print').innerHTML=`<div class="ph"><div><h1>Equipos administrables${AUI2.tipo?' · '+esc(AUI2.tipo):''}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${d.length} equipos<br>${esc(fmtDT(nowLocal()))}</div></div><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${d.map(o=>`<tr>${h.map(x=>`<td>${esc(o[x])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;doPrint(true)}
 function importAdmRows(rows,mode){let n=0;const g=(o,...ks)=>{for(const k of ks){if(o[k]!=null&&o[k]!=='')return String(clean(o[k]))}return ''};
@@ -557,9 +569,10 @@ function importAdmRows(rows,mode){let n=0;const g=(o,...ks)=>{for(const k of ks)
 
 /* ========= Historial ========= */
 let LOGQ='';
+const logRows=()=>{const q=norm(LOGQ);return DB.log.filter(l=>!q||tiene(textoDe(l),q))};/* SinCo (revisión 23/12/2026) */
 function vLog(){$('#view').innerHTML=header('Historial de movimientos','Registro de altas, cambios, liberaciones, asignaciones y eliminaciones.',`<button class="btn" ${A('exportLog')}>${ic('xls')} Excel</button>`,
   `<div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="lq" placeholder="Código, acción, usuario…" value="${esc(LOGQ)}"></label></div><div class="countline" id="lc"></div>`)+`<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="lw" style="border:0"></div></div>`;
-  const draw=()=>{const q=norm(LOGQ),rows=DB.log.filter(l=>!q||norm(Object.values(l).join(' ')).includes(q)).slice(0,1000);$('#lc').textContent=`${rows.length} movimiento(s)`+(rows.length===1000?' (primeros 1000)':'');
+  const draw=()=>{const L=logRows(),rows=L.slice(0,1000);$('#lc').textContent=`${L.length} movimiento(s)`+(L.length>1000?' (se ven los primeros 1000; el Excel los trae todos)':'');
     $('#lw').innerHTML=rows.length?`<table class="t"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Tipo</th><th>Código</th><th>Detalle</th></tr></thead><tbody>${rows.map(l=>`<tr style="cursor:default"><td>${esc(fmtDT(l.ts))}</td><td>${esc(l.usuario)}</td><td>${esc(l.accion)}</td><td>${esc(l.tipo)}</td><td class="code">${esc(l.codigo)}</td><td style="white-space:normal;max-width:520px">${esc(l.detalle)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin movimientos.</div>'};
   $('#lq').oninput=e=>{LOGQ=e.target.value;draw()};draw();}
 
@@ -595,25 +608,25 @@ $('#fileXlsx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
     if(mode==='replace'&&!await ask(SINCO_INV.CONFIRMAR.excel,'Sí, reemplazar todo',true))return;/* SinCo */
     await INV_COD.cargar(f.name,sheets,mode);/* SinCo: vista previa, códigos por rango y reversible */
   }catch(err){toast('No se pudo leer el Excel: '+err.message,true)}};
-async function resetSeed(){if(!await ask('Se reemplazarán todos los datos actuales por los de la plantilla original. ¿Continuar?','Restaurar',true))return;if(!await ask(SINCO_INV.CONFIRMAR.plantilla,'Sí, restaurar',true))return;/* SinCo */const u=DB.user,lb=DB.lastBackup,tp=DB.tipos,ex=DB.extra,ls=DB.lists;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex});Object.keys(ls).forEach(k=>{if(k.startsWith('opt_'))DB.lists[k]=ls[k]});tp.forEach(t=>DB[t.key]=[]);applyCustom();save();render();toast('Datos de la plantilla restaurados.')}
-async function wipe(){if(!await ask('Se borrará <b>todo</b> el inventario y el historial. Descarga una copia antes si la necesitas. ¿Continuar?','Borrar todo',true))return;const u=DB.user,Ls=DB.lists,tp=DB.tipos,ex=DB.extra;DB=blankDB();Object.assign(DB,{user:u,lists:Ls,tipos:tp,extra:ex});tp.forEach(t=>DB[t.key]=[]);applyCustom();log('Inventario borrado','','','');save();render();toast('Inventario vacío.')}
+async function resetSeed(){if(!await ask('Se reemplazarán todos los datos actuales por los de la plantilla original. ¿Continuar?','Restaurar',true))return;if(!await ask(SINCO_INV.CONFIRMAR.plantilla,'Sí, restaurar',true))return;/* SinCo */const u=DB.user,lb=DB.lastBackup,tp=DB.tipos,ex=DB.extra,ls=DB.lists,bm=DB.baseMods;seedDB();Object.assign(DB,{user:u,lastBackup:lb,tipos:tp,extra:ex,baseMods:bm});Object.keys(ls).forEach(k=>{if(k.startsWith('opt_'))DB.lists[k]=ls[k]});tp.forEach(t=>DB[t.key]=[]);applyCustom();save();render();toast('Datos de la plantilla restaurados.')}
+async function wipe(){if(!await ask('Se borrará <b>todo</b> el inventario y el historial. Descarga una copia antes si la necesitas. ¿Continuar?','Borrar todo',true))return;const u=DB.user,Ls=DB.lists,tp=DB.tipos,ex=DB.extra,bm=DB.baseMods,lb=DB.lastBackup;DB=blankDB();Object.assign(DB,{user:u,lastBackup:lb,lists:Ls,tipos:tp,extra:ex,baseMods:bm});tp.forEach(t=>DB[t.key]=[]);applyCustom();log('Inventario borrado','','','');save();render();toast('Inventario vacío.')}
 
 /* ========= Exportación ========= */
 function rowsFor(sk,list){const s=S[sk];return list.map(r=>{const o={};s.fields.forEach(f=>{let v=r[f.k]??'';if(f.t==='chk')v=v?'Sí':'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);o[exportName(f)]=v});return o})}
 function sheetOf(sk,list){const s=S[sk],ws=XLSX.utils.json_to_sheet(rowsFor(sk,list),{header:s.fields.map(exportName)});ws['!cols']=s.fields.map(f=>({wch:Math.max(10,Math.min(32,exportName(f).length+4))}));ws['!autofilter']={ref:ws['!ref']||'A1'};return ws}
-function logSheet(){return XLSX.utils.json_to_sheet(DB.log.map(l=>({fecha:fmtDT(l.ts),usuario:l.usuario,accion:l.accion,tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})))}
+function logSheet(L=DB.log){return XLSX.utils.json_to_sheet(L.map(l=>({fecha:fmtDT(l.ts),usuario:l.usuario,accion:l.accion,tipo:l.tipo,codigo:l.codigo,detalle:l.detalle})),{header:['fecha','usuario','accion','tipo','codigo','detalle']})}
 function writeWB(wb,name){try{const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});download(name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));toast('Excel exportado.')}catch(e){toast('No se pudo exportar: '+e.message,true)}}
 function exportAll(){const wb=XLSX.utils.book_new();KINDS.forEach(k=>XLSX.utils.book_append_sheet(wb,sheetOf(k,DB[k]),S[k].sheet));XLSX.utils.book_append_sheet(wb,agSheet(),'Agentes');XLSX.utils.book_append_sheet(wb,asigSheet(),'Asignaciones');XLSX.utils.book_append_sheet(wb,adminSheet(),'Equipos Administrables');XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Inventario_Activos_Tecnologicos_${today()}.xlsx`)}
 function exportView(sk){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetOf(sk,filterRows(sk)),S[sk].sheet.slice(0,31));writeWB(wb,`${S[sk].label.replace(/\s+/g,'_')}_${today()}.xlsx`)}
-function exportLog(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,logSheet(),'Historial');writeWB(wb,`Historial_inventario_${today()}.xlsx`)}
+function exportLog(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,logSheet(logRows()),'Historial');writeWB(wb,`Historial_inventario_${today()}.xlsx`)}
 function doPrint(landscape){let st=$('#pgsize');if(!st){st=document.createElement('style');st.id='pgsize';document.head.appendChild(st)}st.textContent=`@media print{@page{size:${landscape?'landscape':'portrait'}}}`;
   setTimeout(()=>{try{window.print()}catch(e){toast('La impresión está bloqueada aquí. Abre el archivo directamente en Chrome o Edge.',true)}},60)}
 function printList(sk){const s={...S[sk],cols:S[sk].cols.filter(c=>c[0]!=='_asig')},rows=filterRows(sk);
   $('#print').innerHTML=`<div class="ph"><div><h1>${esc(s.label)}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${rows.length} registros<br>${esc(fmtDT(nowLocal()))}</div></div>
-  <table><thead><tr>${s.cols.map(([,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(([k])=>`<td>${esc(k==='precio'?money(r[k]):r[k]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  <table><thead><tr>${s.cols.map(([,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(([k])=>`<td>${esc(verCampo(sk,k,r))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   doPrint(true)}
 function printFicha(sk,id){const s=S[sk],r=find(sk,id);
-  const groups=s.groups.map(([g,fs])=>{const cells=fs.filter(f=>f.t!=='chk').map(f=>{let v=r[f.k]??'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);if(f.t==='num')v=money(v);return `<td class="k">${esc(f.l)}</td><td>${esc(v)}</td>`});
+  const groups=s.groups.map(([g,fs])=>{const cells=fs.filter(f=>f.t!=='chk').map(f=>{let v=r[f.k]??'';if(f.t==='datetime'||f.t==='date')v=fmtDT(v);if(f.t==='num'&&!f.custom)v=money(v);return `<td class="k">${esc(f.l)}</td><td>${esc(v)}</td>`});
     const rows=[];for(let i=0;i<cells.length;i+=2)rows.push(`<tr>${cells[i]}${cells[i+1]||'<td class="k"></td><td></td>'}</tr>`);return `<table class="fic"><tr><th colspan="4">${esc(g)}</th></tr>${rows.join('')}</table>`}).join('');
   $('#print').innerHTML=`<div class="ph"><div><h1>Ficha y acta de entrega de ${esc(s.one)}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">Código <b style="font-size:16px">${esc(r[s.key])}</b><br>Impreso: ${esc(fmtDT(nowLocal()))}</div></div>${groups}
   <p style="margin-top:14px">Quien recibe declara que el equipo y sus componentes se entregan en buen estado y se compromete a su cuidado y uso adecuado para las labores asignadas.</p>
@@ -715,7 +728,7 @@ async function saveAgente(id){const v=k=>$('#ag_'+k).value.trim();const nombre=v
     equiposDe(id).forEach(({r})=>{r.persona=a.nombre;r.identificacion=a.cedula});DB.asig.filter(x=>x.agenteId===id&&!x.hasta).forEach(x=>{x.nombre=a.nombre;x.cedula=a.cedula});
     if(a.estado==='Retirado'&&equiposDe(id).length&&await ask(`${esc(a.nombre)} quedó como <b>Retirado</b> y aún tiene ${equiposDe(id).length} equipo(s). ¿Devolverlos todos y dejarlos libres?`,'Devolver equipos'))equiposDe(id).forEach(({sk,r})=>setAgent(sk,r,null,'','Retiro del agente'))}
   else{a={id:uid(),...data,creado:nowLocal()};DB.agentes.push(a);log('Agente nuevo','agente',a.cedula,a.nombre)}
-  save();render();openAgDetail(a.id);toast('Agente guardado.')}
+  save();render();verHistAg(a.id);toast('Agente guardado.')}
 async function delAgente(id){const a=findAg(id),eq=equiposDe(id);if(eq.length){toast('Primero devuelve los equipos asignados a este agente.',true);return}
   if(!await ask(`¿Eliminar al agente <b>${esc(a.nombre)}</b> (CC ${esc(a.cedula)})? El historial de asignaciones se conserva.`,'Eliminar',true))return;
   DB.agentes=DB.agentes.filter(x=>x.id!==id);log('Agente eliminado','agente',a.cedula,a.nombre);save();closeModal();render()}
@@ -776,7 +789,7 @@ function printActaAgente(aid){const a=findAg(aid),eq=equiposDe(aid);
   <p style="margin-top:14px">El agente declara recibir los equipos relacionados en buen estado y se compromete a su cuidado, uso adecuado para las labores asignadas y devolución al finalizar su vinculación o cuando la empresa lo requiera.</p>
   <div class="sign"><div>Entrega (Tecnología)<br>Nombre:<br>Fecha:</div><div>Recibe: ${esc(a.nombre)}<br>C.C.: ${esc(a.cedula)}<br>Fecha:</div></div>`;doPrint(false)}
 function agSheet(){return XLSX.utils.json_to_sheet(DB.agentes.map(a=>({nombre:a.nombre,cedula:a.cedula,operacion:a.operacion,sede:a.sede,cargo:a.cargo,telefono:a.telefono,estado:a.estado,notas:a.notas,'equipos asignados':equiposDe(a.id).map(x=>tipoL(x.sk)+' '+(x.r[S[x.sk].key]||'')).join(', ')})),{header:['nombre','cedula','operacion','sede','cargo','telefono','estado','notas','equipos asignados']})}
-function asigSheet(){return XLSX.utils.json_to_sheet(DB.asig.map(h=>({tipo:tipoL(h.sk),codigo:h.codigo,equipo:h.equipo,agente:h.nombre,cedula:h.cedula,entregado:fmtDT(h.desde),devuelto:fmtDT(h.hasta),observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}
+function asigSheet(){return XLSX.utils.json_to_sheet(DB.asig.map(h=>({tipo:tipoL(h.sk),codigo:h.codigo,equipo:h.equipo,agente:h.nombre,cedula:h.cedula,entregado:fmtDT(h.desde),devuelto:fmtDT(h.hasta),observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}
 function exportAgentes(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,agSheet(),'Agentes');XLSX.utils.book_append_sheet(wb,asigSheet(),'Asignaciones');writeWB(wb,`Agentes_y_equipos_${today()}.xlsx`)}
 function printAgentes(){const rows=agRows();$('#print').innerHTML=`<div class="ph"><div><h1>Agentes y equipos asignados</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${rows.length} agentes<br>${esc(fmtDT(nowLocal()))}</div></div>
   <table><thead><tr><th>Nombre</th><th>Cédula</th><th>Operación</th><th>Sede</th><th>Equipos</th><th>Estado</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.nombre)}</td><td>${esc(a.cedula)}</td><td>${esc(a.operacion||'')}</td><td>${esc(a.sede||'')}</td><td>${esc(equiposDe(a.id).map(x=>tipoL(x.sk)+' '+(x.r[S[x.sk].key]||'')).join(', '))}</td><td>${esc(a.estado||'')}</td></tr>`).join('')}</tbody></table>`;doPrint(true)}
@@ -854,7 +867,7 @@ function comboRows(mode){const u=CUI[mode],q=norm(u.q);const rows=comboAll(mode)
   if(u.tipo&&u.tipo!==sk)return false;
   if(u.sede){if(u.sede==='__none'){if(r.sede)return false}else if(r.sede!==u.sede)return false}
   if(u.operacion){if(u.operacion==='__none'){if(r.operacion)return false}else if(r.operacion!==u.operacion)return false}
-  if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;return true});
+  if(q&&!tiene(textoDe(r)+' '+norm(cval({sk,r},'tipo')),q))return false;return true});
   rows.sort((a,b)=>String(cval(a,u.sort)??'').localeCompare(String(cval(b,u.sort)??''),'es',{numeric:true})*u.dir);return rows}
 function vCombo(mode){const u=CUI[mode],asg=mode==='asignados';
   $('#view').innerHTML=header(MODE_T[mode][0],MODE_T[mode][1],
@@ -862,7 +875,7 @@ function vCombo(mode){const u=CUI[mode],asg=mode==='asignados';
     `<div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="cq" placeholder="${asg?'Agente, cédula, código…':'Código, marca, modelo…'}" value="${esc(u.q)}"></label>
      <label class="fl"><span>Tipo</span><select data-cf="tipo"><option value="">Todos</option>${tipoAll().filter(([k])=>mode!=='asignados'||isEq(k)).map(([k,l])=>`<option value="${k}" ${u.tipo===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
      <label class="fl"><span>Sede</span><select data-cf="sede">${selOpts('sedes',u.sede,'Todas','Sin sede')}</select></label>
-     <label class="fl"><span>Operación</span><select data-cf="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label></div>
+     <label class="fl"><span>Operación</span><select data-cf="operacion">${selOpts('operaciones',u.operacion,'Todas','Sin operación')}</select></label>${btnLimpiar(mode)}</div>
      <div class="countline" id="ccount"></div>`)+`<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="cw" style="border:0"></div></div>`;
   $('#cq').oninput=e=>{u.q=e.target.value;drawCombo(mode)};$$('[data-cf]').forEach(el=>el.onchange=()=>{u[el.dataset.cf]=el.value;drawCombo(mode)});drawCombo(mode)}
 function drawCombo(mode){const u=CUI[mode],rows=comboRows(mode),cols=COMBO_COLS[mode],all=comboAll(mode);
@@ -876,7 +889,7 @@ function drawCombo(mode){const u=CUI[mode],rows=comboRows(mode),cols=COMBO_COLS[
   $$('#cw th').forEach(th=>th.onclick=()=>{const k=th.dataset.cs;if(k==='_asig')return;if(u.sort===k)u.dir*=-1;else{u.sort=k;u.dir=1}drawCombo(mode)});
   $$('#cw tbody tr').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-act]'))return;if(tr.dataset.sk==='admin')openAdmForm(tr.dataset.id);else openDetail(tr.dataset.sk,tr.dataset.id)})}
 function exportCombo(mode){const cols=COMBO_COLS[mode].filter(c=>c[0]!=='_asig');const data=comboRows(mode).map(x=>{const o={};cols.forEach(([k,l])=>{const v=cval(x,k);o[l]=k==='fechaasig'||k==='fechaestado'?fmtDT(v):v??''});o['Serial']=cval(x,'serial')||'';return o});
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),MODE_T[mode][0]);writeWB(wb,`${MODE_T[mode][0].replace(/\s+/g,'_')}_${today()}.xlsx`)}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0]);writeWB(wb,`${MODE_T[mode][0].replace(/\s+/g,'_')}_${today()}.xlsx`)}
 function printCombo(mode){const cols=COMBO_COLS[mode].filter(c=>c[0]!=='_asig'),rows=comboRows(mode);
   $('#print').innerHTML=`<div class="ph"><div><h1>${MODE_T[mode][0]}</h1><div>InConexion · Inventario de Activos Tecnológicos</div></div><div style="text-align:right">${rows.length} equipos<br>${esc(fmtDT(nowLocal()))}</div></div>
   <table><thead><tr>${cols.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k])=>{const v=cval(x,k);return `<td>${esc(k==='fechaasig'||k==='fechaestado'?fmtDT(v):v??'')}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;doPrint(true)}
@@ -991,19 +1004,19 @@ function linechart(cats,series){const W=1200,H=250,L=44,Rr=40,T=18,B=34,pw=W-L-R
       s.vals.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5.5" fill="#102530" stroke="${s.color}" stroke-width="3" data-tip="${esc(cats[i])} · ${esc(s.name)}: ${v}"/>`).join('')});
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`}
 const legendOf=series=>`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
-function goC(mode,tipo){CUI[mode].tipo=tipo||'';go(mode)}
+function goC(mode,tipo){sinFiltros(mode);CUI[mode].tipo=tipo||'';go(mode)}
 /* tooltip */
 (()=>{const t=document.createElement('div');t.id='tip';document.body.appendChild(t);
   document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(!el){t.style.opacity=0;return}
     t.textContent=el.dataset.tip;t.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-10),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-10:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'})})();
 
 function panelTypes(){return [['','Todos'],...EQK.map(k=>[k,S[k].label]),...COMPS.map(k=>[k,S[k].short||S[k].label]),['admin','Administrables']]}
-const CATS=[['uso','En uso',CC.green,'asignados'],['libre','Libres',CC.sky,'libres'],['rep','En reparación',CC.orange,'reparacion'],['malo','Malos',CC.red,'malos'],['baja','Dados de baja',CC.gray,'']];
-function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En reparación'?'rep':e==='Malo'?'malo':e==='Dado de baja'?'baja':'libre'}
+const CATS_=[['uso','En uso',CC.green,'asignados'],['libre','Libres',CC.sky,'libres'],['rep','En reparación',CC.orange,'reparacion'],['malo','Malos',CC.red,'malos'],['baja','Dados de baja',CC.gray,'']];
+function catOf(r){if(isAsg(r))return 'uso';const e=r.estado;return e==='En reparación'?'rep':e==='Malo'?'malo':e==='Dado de baja'?'baja':isLibre(r)?'libre':'otro'}
 const marcaOf=(sk,r)=>{const f=S[sk].fields.find(x=>/^marca/.test(x.k));return f?r[f.k]:''};
 /* todos los elementos del inventario (equipos + componentes libres e instalados) */
 function panelPool(t){const out=[];if(!t||t==='admin')DB.admin.forEach(x=>out.push({t:'admin',cat:admCat(x),sede:x.sede||'',op:'',marca:x.marca||'',r:x,eq:0}));if(t==='admin')return out;
-  EQK.forEach(sk=>{if(t&&t!==sk)return;DB[sk].forEach(r=>out.push({t:sk,cat:catOf(r),sede:r.sede||'',op:r.operacion||'',marca:r.marcat||r.marcap||r.marca||'',r,eq:1}))});
+  EQK.forEach(sk=>{if(t&&t!==sk)return;DB[sk].forEach(r=>out.push({t:sk,cat:catOf(r),sede:r.sede||'',op:r.operacion||'',marca:marcaOf(sk,r)||'',r,eq:1}))});
   COMPS.forEach(tag=>{if(t&&t!==tag)return;invRows(tag).forEach(x=>{if(!t&&tag==='torre'&&x.src==='eq')return;
     const cat=x.src==='libre'?(compLibre(x.v)?'libre':x.v.estado==='En reparación'?'rep':x.v.estado==='Malo'?'malo':'baja'):catOf(x.v);
     const marca=x.src==='libre'?marcaOf(tag,x.v):(()=>{const f=CF(tag).find(f=>/^marca/.test(f.k));return f?x.v[f.k]:''})();
@@ -1014,21 +1027,21 @@ function setPT(t){PFILT.t=t||'';vPanel()}
 function vPanel(){
   const m=DB.torre,p=DB.portatil,cnt=(a,f)=>a.filter(f).length,all=[...m,...p],t=PFILT.t,tl=(panelTypes().find(x=>x[0]===t)||['','Todos'])[1];
   const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
-    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>r.propiedad==='Alcom')} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
-  const P=panelPool(t),sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
-  const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList=t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario';
+    ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',DB.agentes.length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
+  const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
+  const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');
   // 1. estado
-  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
+  const est=CATS.map(([c,l,col,mode])=>({label:t==='admin'?({uso:'Activos',libre:'Disponibles',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dados de baja'})[c]:l,value:P.filter(x=>x.cat===c).length,color:col,act:t==='admin'?A('admEstado',({uso:'Activo',libre:'Disponible',rep:'En mantenimiento',malo:'Fuera de servicio',baja:'Dado de baja'})[c]):mode?A('goC',mode,t):c==='otro'?(t?A('goF',t,'estado','__otro'):A('go',goList)):A('goF',isEq(lsk)?lsk:'torre','estado','Dado de baja')}));
   // 2. rendimiento (solo equipos con RAM)
   const RP=P.filter(x=>x.eq&&(x.t==='torre'||x.t==='portatil'));
   const rend=REND_K.map(kk=>({label:`${REND[kk][0]} (${REND[kk][1]})`,value:RP.filter(x=>rendOf(x.r)===kk).length,color:REND[kk][2],act:A('goF',t==='portatil'?'portatil':'torre','rend',kk)}));
   // 3. sede y 4. operación: barras apiladas por estado
   const ser=CATS.map(([c,l,col])=>({name:l,color:col}));
-  const sedes=[...DB.lists.sedes];if(P.some(x=>!x.sede))sedes.push('Sin sede');
-  const sedeRows=sedes.map(s=>({label:s,vals:CATS.map(([c])=>P.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.cat===c).length),act:isEq(lsk)?A('goF',lsk,'sede',s==='Sin sede'?'__none':s):A('go',goList)})).filter(r=>r.vals.some(v=>v));
+  const sedes=[...new Set([...DB.lists.sedes,...P.map(x=>x.sede).filter(Boolean)])];if(P.some(x=>!x.sede))sedes.push('Sin sede');
+  const sedeRows=sedes.map(s=>({label:s,vals:CATS.map(([c])=>P.filter(x=>(s==='Sin sede'?!x.sede:x.sede===s)&&x.cat===c).length),act:t==='admin'?A('admSede',s==='Sin sede'?'__none':s):isEq(lsk)?A('goF',lsk,'sede',s==='Sin sede'?'__none':s):A('go',goList)})).filter(r=>r.vals.some(v=>v));
   const ops=[...DB.lists.operaciones,...new Set(P.map(x=>x.op).filter(o=>o&&!DB.lists.operaciones.includes(o)))];
   const opRows=ops.map(o=>({label:o,vals:CATS.map(([c])=>P.filter(x=>x.op===o&&x.cat===c).length),act:A('goF',isEq(lsk)?lsk:'torre','operacion',o)})).filter(r=>r.vals.some(v=>v));
-  const sinOp=P.filter(x=>!x.op);if(sinOp.length)opRows.push({label:'Sin operación',vals:CATS.map(([c])=>sinOp.filter(x=>x.cat===c).length),act:A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});
+  const sinOp=P.filter(x=>!x.op);if(sinOp.length)opRows.push({label:'Sin operación',vals:CATS.map(([c])=>sinOp.filter(x=>x.cat===c).length),act:t==='admin'?A('go',goList):A('goF',isEq(lsk)?lsk:'torre','operacion','__none')});
   // 5. tipos (solo en Todos) o marcas
   const typeRows=panelTypes().slice(1).map(([kk,l])=>({label:l,vals:CATS.map(([c])=>P.filter(x=>x.t===kk&&x.cat===c).length),act:A('setPT',kk)})).filter(r=>r.vals.some(v=>v));
   const mk={};P.forEach(x=>{const v=realV(x.marca)?String(x.marca).trim().toUpperCase():'Sin dato';mk[v]=(mk[v]||0)+1});const mkRows=Object.entries(mk).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,v])=>({label:l,vals:[v],act:A('go',goList)}));
@@ -1050,7 +1063,7 @@ function vPanel(){
   const q=[['Torres con datos PENDIENTE',cnt(m,r=>pendCount(r)),'w',A('goF','torre','pend','1')],['Portátiles con datos PENDIENTE',cnt(p,r=>pendCount(r)),'w',A('goF','portatil','pend','1')],
     ['Torres sin sede',cnt(m,r=>!r.sede),'w',A('goF','torre','sede','__none')],['Torres sin operación',cnt(m,r=>!r.operacion),'s',A('goF','torre','operacion','__none')],
     ['Códigos repetidos en torres',dM.size,'b',A('goF','torre','dup','1'),[...dM].join(', ')],['Códigos repetidos en portátiles',dP.size,'b',A('goF','portatil','dup','1'),[...dP].join(', ')],['Agentes sin nombre o sin cédula',agFalta,'w',A('goAgFalta')],
-    ['Actas pendientes por firmar o completar',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'w',A('go','actas')],['Actas atrasadas (3+ días hábiles)',DB.actas.filter(a=>actaSt(a)!=='firmada'&&habiles(a.creada)>=3).length,'b',A('acGoLate')]];
+    ['Actas pendientes por firmar o completar',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'w',A('go','*actas')],['Actas atrasadas (3+ días hábiles)',DB.actas.filter(a=>actaSt(a)!=='firmada'&&habiles(a.creada)>=3).length,'b',A('acGoLate')]];
   const card=(ttl,s,body,foot,wide)=>`<div class="card chartcard" ${wide?'style="grid-column:1/-1"':''}><div class="top"><span class="ttl">${ttl}</span></div>${sub(s)}${body}${foot?`<div class="foot">${foot}</div>`:''}</div>`;
   const tot=P.length;
   $('#view').innerHTML=`
@@ -1058,7 +1071,7 @@ function vPanel(){
     `<button class="btn" ${A('exportAll')}>${ic('xls')} Excel</button><button class="btn" ${A('go','ingreso')}>${ic('ingreso')} Registrar ingreso</button>`,
     `<div class="pfilter"><span class="pfl">Ver gráficas de:</span><div class="pills">${panelTypes().map(([kk,l])=>`<button class="pillbtn ${t===kk?'on':''}" ${A('setPT',kk)}>${t===kk?'✓ ':''}${esc(l)}</button>`).join('')}</div></div>`)}
   ${!DB.lastBackup?`<div class="banner"><span>Los datos se guardan en SinCo, para todas las personas de Sistemas. Si quieres una copia, descárgala aquí.</span><button class="btn sm" ${A('backupJSON')}>Descargar copia</button></div>`:''}
-  <div class="grid kpis">${k.map(x=>`<div class="card kpi" ${A('go',x[0])}><div class="l">${ic(x[0])}${x[1]}</div><div class="v">${x[2]}</div><div class="d">${x[3]}</div></div>`).join('')}</div>
+  <div class="grid kpis">${k.map(x=>`<div class="card kpi" ${A('go','*'+x[0])}><div class="l">${ic(x[0])}${x[1]}</div><div class="v">${x[2]}</div><div class="d">${x[3]}</div></div>`).join('')}</div>
   <div class="grid two">
     ${card(`¿En qué estado están ${t==='admin'?'los equipos administrables':t?(fem(t)?'las ':'los ')+esc(tl.toLowerCase()):'los equipos y elementos'}?`,t==='admin'?'Servidores, switches, DVR/NVR, routers, access points y UPS: activos, disponibles, en mantenimiento, fuera de servicio o dados de baja.':`${esc(tl)}: cuántos están en uso, libres, en reparación, malos o dados de baja.${t&&!isEq(t)?' Las instaladas en un equipo toman el estado de ese equipo.':''}${!t?' Los administrables activos cuentan como en uso.':''}`,donut(est,elemW),`<span class="sum">${pct(est[0].value,tot)}% en uso · ${est[1].value} libres para entregar</span><button class="btn" ${A('goC','libres',t)}>Ver libres</button>`)}
     ${RP.length?card('Rendimiento según la memoria RAM','Torres y portátiles. Bajo: menos de 8 GB · Medio: 8 a 15 GB · Alto: 16 GB o más.',donut(rend,'equipos'),`<span class="sum">${rend[0].value?`${rend[0].value} equipo(s) con rendimiento bajo: candidatos para ampliar memoria`:'Ningún equipo con rendimiento bajo'}</span><button class="btn" ${A('goF',t==='portatil'?'portatil':'torre','rend','bajo')}>Ver rendimiento bajo</button>`)
@@ -1070,7 +1083,7 @@ function vPanel(){
     ${card(`Valor ${t==='admin'?'de los equipos administrables':t?(fem(t)?'de las ':'de los ')+esc(tl.toLowerCase()):'del inventario'} ${porQ}`,'Suma del precio de compra de los elementos propios de InConexion que están en uso, libres, en reparación o malos (no cuenta lo dado de baja ni lo rentado).'+(t?'':' Haz clic en un tipo para verlo por sede.'),compraRows.some(r=>r.vals[0])?hbars(compraRows,[{name:'Valor de compra',color:CC.green}],MF):`<div class="empty" style="padding:40px 10px">Aún no hay precios registrados. Agrégalos en el campo “Precio” al registrar o editar cada elemento.</div>`,`<span class="sum">Total: <b>${money(totC)||'$ 0'}</b> · ${sinP} propio(s) sin precio</span><button class="btn" ${A('go',goList)}>Ver datos</button>`)}
     ${card(`Renta mensual ${porQ}`,'Lo que se paga cada mes por elementos de proveedores diferentes a InConexion, separado por proveedor.',rentaRows.length?legendOf(rser)+hbars(rentaRows,rser,MF):`<div class="empty" style="padding:40px 10px">No hay elementos rentados con precio de renta registrado.</div>`,`<span class="sum">Total al mes: <b>${money(totR)||'$ 0'}</b> · ${VP.filter(x=>esRenta(x.r.propiedad)).length} elemento(s) de proveedores</span><button class="btn" ${A('go',goList)}>Ver datos</button>`)}
     <div class="card"><span class="htitle" style="font-size:15px;min-width:0">Calidad de los datos</span>${sub('Datos que conviene completar o corregir.')}<ul class="qlist">${q.map(x=>`<li><span>${esc(x[0])}${x[4]?`<br><small>${esc(x[4])}</small>`:''}</span><span style="display:flex;gap:10px;align-items:center"><span class="pill ${x[1]?x[2]:'g'}">${x[1]}</span>${x[1]?`<button class="btn sm" ${x[3]}>Ver</button>`:''}</span></li>`).join('')}</ul></div>
-    ${card('Movimientos de los últimos 6 meses',`${esc(tl)}: lo que ingresa, se asigna, se devuelve o se daña cada mes.`,legendOf(mov)+linechart(months.map(x=>x[1]),mov),`<span class="sum">Este mes: ${mov.map(s=>`${s.vals[5]} ${s.name.toLowerCase()}`).join(' · ')}</span><button class="btn" ${A('go','historial')}>Ver historial</button>`,true)}
+    ${card('Movimientos de los últimos 6 meses',`${esc(tl)}: lo que ingresa, se asigna, se devuelve o se daña cada mes.`,legendOf(mov)+linechart(months.map(x=>x[1]),mov),`<span class="sum">Este mes: ${mov.map(s=>`${s.vals[5]} ${s.name.toLowerCase()}`).join(' · ')}</span><button class="btn" ${A('go','*historial')}>Ver historial</button>`,true)}
   </div>`;}
 
 /* ========= Tipos de tecnología y formularios personalizables ========= */
@@ -1234,7 +1247,7 @@ function flushActas(){if(!ACTQ.length||!DB)return;const q=ACTQ;ACTQ=[];const out
   for(const L of Object.values(by)){const e=L.some(x=>x.tipo==='entrega'),d=L.some(x=>x.tipo==='devolucion');
     out.push({tipo:e&&d?'cambio':L[0].tipo,ag:L[0].ag,items:L.flatMap(x=>x.items.map(i=>({...i,dir:x.tipo==='entrega'?'recibe':'devuelve'}))),motivo:[...new Set(L.flatMap(x=>String(x.motivo||'').split(' · ')).map(t=>t.trim()).filter(t=>t&&!/^(Cambio por |Cambio de equipo: reemplaza |Equipo entregado a )/.test(t)))].join(' · ')})}
   est.forEach(x=>out.push(x));
-  out.forEach(c=>{const a=c.ag;DB.actas.unshift({id:uid(),numero:actaNum(),tipo:c.tipo,fecha:today(),agenteId:a?a.id:'',nombre:a?a.nombre:'',cedula:a?a.cedula:'',operacion:a?a.operacion||'':'',sede:a?a.sede||'':(c.sede||''),
+  out.forEach(c=>{const a=c.ag;DB.actas.unshift({...INV_COD.acta(),tipo:c.tipo,fecha:today(),agenteId:a?a.id:'',nombre:a?a.nombre:'',cedula:a?a.cedula:'',operacion:a?a.operacion||'':'',sede:a?a.sede||'':(c.sede||''),
     entrega:DB.user||'',tecnico:c.tecnico||'',obs:'',motivo:c.motivo||'',items:c.items.map(strip),creada:nowLocal(),auto:true,generada:false,firmada:null})});
   if(out.length){const msg=`Se ${out.length>1?'crearon':'creó'} ${out.length} acta(s) pendiente(s) en “Actas”: ${out.map(c=>ACTA_T[c.tipo].t.toLowerCase()).join(', ')}.`;setTimeout(()=>toast(msg),1900)}}
 /* completar y generar un acta pendiente */
@@ -1247,10 +1260,10 @@ function openActaFill(id){const a=DB.actas.find(x=>x.id===id),T=ACTA_T[a.tipo],n
    <fieldset style="margin-top:14px"><legend>Elementos del acta (${a.items.length})</legend><table class="t"><tbody>${a.items.map(i=>`<tr style="cursor:default"><td>${i.dir?`<span class="pill ${i.dir==='recibe'?'g':'s'}">${i.dir==='recibe'?'Recibe':'Devuelve'}</span>`:''}</td><td><b>${esc(i.elem)}</b></td><td class="code">${esc(i.codigo)}</td><td style="white-space:normal">${esc(i.desc)}</td><td>${esc(i.serial||'')}</td></tr>`).join('')}</tbody></table></fieldset>
    <div class="f wide"><label>Observaciones</label><textarea id="afObs" rows="4" placeholder="Estado en que se entrega o recibe, accesorios, daños encontrados…">${esc(a.obs||a.motivo||'')}</textarea></div>`,
    `<div class="left"><button class="btn danger" ${A('delActa',id)}>Anular acta</button></div><button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${A('doActaFill',id)}>${ic('pdf')} Generar PDF para firmar</button>`)}
-function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#afFecha').value||today();a.entrega=$('#afTec').value.trim();if($('#afTecn'))a.tecnico=$('#afTecn').value.trim();a.obs=$('#afObs').value.trim();
-  a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
+async function doActaFill(id){const a=DB.actas.find(x=>x.id===id);a.fecha=$('#afFecha').value||today();a.entrega=$('#afTec').value.trim();if($('#afTecn'))a.tecnico=$('#afTecn').value.trim();a.obs=$('#afObs').value.trim();
+  a.generada=true;a.generadaEn=nowLocal();log('Acta generada','agente',a.cedula,`${a.numero} · ${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);closeModal();render();toast(`Acta ${a.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
 
-const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
+const firmaDe=(aid,key)=>DB.firmas.filter(f=>f.agenteId===aid&&f.itemKey===key).reverse().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
 function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}
 /* subir PDF firmado (para uno o varios elementos, o para un acta) */
 let UPL=null;
@@ -1263,10 +1276,10 @@ async function onPdf(file){if(!file||!UPL)return;const {aid,actaId}=UPL;let keys
   const a=findAg(aid);keys.forEach(k=>DB.firmas.push({id:uid(),agenteId:aid,itemKey:k,fileId,fileName:file.name,size:file.size,fecha:nowLocal(),actaId:actaId||''}));
   if(acta){acta.firmada={fileId,fileName:file.name,size:file.size,fecha:nowLocal()}}
   log('Acta firmada subida','agente',a?a.cedula:'',`${file.name} · ${keys.length} elemento(s)${acta?' · '+acta.numero:''}`);save();
-  toast('Acta firmada guardada.');if(!$('#modal').classList.contains('hide')&&$('#mtitle').textContent.startsWith('Agente'))openAgDetail(aid);else render()}
+  toast('Acta firmada guardada.');if(!$('#modal').classList.contains('hide')&&$('#mtitle').textContent.startsWith('Agente'))verHistAg(aid);else render()}
 async function delFirma(fid){const f=DB.firmas.find(x=>x.id===fid);if(!f||!await ask(`¿Quitar el acta firmada <b>${esc(f.fileName)}</b> de este elemento?`,'Quitar',true))return;
   DB.firmas=DB.firmas.filter(x=>x.id!==fid);if(!DB.firmas.some(x=>x.fileId===f.fileId)){try{await IDB.del(f.fileId)}catch(e){}DB.actas.forEach(a=>{if(a.firmada&&a.firmada.fileId===f.fileId)a.firmada=null})}
-  save();openAgDetail(f.agenteId)}
+  save();verHistAg(f.agenteId)}
 /* ========= Generar acta en PDF ========= */
 function openActaGen(aid,keys,tipo){const ags=DB.agentes.filter(a=>equiposDe(a.id).length).sort((x,y)=>String(x.nombre).localeCompare(String(y.nombre)));
   aid=aid||'';const sel=String(keys||'').split(',').filter(Boolean);
@@ -1282,14 +1295,14 @@ function openActaGen(aid,keys,tipo){const ags=DB.agentes.filter(a=>equiposDe(a.i
      `<div class="btns" style="margin-bottom:8px"><button class="btn sm ghost" id="agAll">Marcar todos</button><button class="btn sm ghost" id="agNone">Quitar todos</button></div>`+its.map(it=>`<label class="opt"><input type="checkbox" data-item="${it.key}" ${!sel.length||sel.includes(it.key)?'checked':''}><span><b>${esc(it.elem)}</b> ${esc(it.codigo)} <small style="display:inline">· ${esc(it.desc||'')}${it.serial?' · Serial '+esc(it.serial):''}${it.comp!=='equipo'?' · del equipo '+esc(it.eqCode):''}</small></span></label>`).join('');
     $('#agAll')?.addEventListener('click',()=>$$('[data-item]').forEach(x=>x.checked=true));$('#agNone')?.addEventListener('click',()=>$$('[data-item]').forEach(x=>x.checked=false))};
   $('#agSel').onchange=()=>{sel.length=0;drawItems()};drawItems()}
-function doActaGen(){const aid=$('#agSel').value;if(!aid){toast('Selecciona el agente.',true);return}
+async function doActaGen(){const aid=$('#agSel').value;if(!aid){toast('Selecciona el agente.',true);return}
   const keys=$$('[data-item]:checked').map(x=>x.dataset.item);if(!keys.length){toast('Marca al menos un elemento.',true);return}
   const its=itemsDe(aid).filter(i=>keys.includes(i.key)),a=findAg(aid);
-  const acta={id:uid(),numero:actaNum(),tipo:$('#agTipo').value,fecha:$('#agFecha').value||today(),agenteId:aid,nombre:a.nombre,cedula:a.cedula,operacion:a.operacion||'',sede:a.sede||'',entrega:$('#agEntrega').value.trim(),obs:$('#agObs').value.trim(),
+  const acta={...INV_COD.acta(),tipo:$('#agTipo').value,fecha:$('#agFecha').value||today(),agenteId:aid,nombre:a.nombre,cedula:a.cedula,operacion:a.operacion||'',sede:a.sede||'',entrega:$('#agEntrega').value.trim(),obs:$('#agObs').value.trim(),
     items:its.map(strip),creada:nowLocal(),generada:true,generadaEn:nowLocal(),firmada:null};
-  DB.actas.unshift(acta);log('Acta generada','agente',a.cedula,`${acta.numero} · ${ACTA_T[acta.tipo].t} · ${its.length} elemento(s)`);save();
+  DB.actas.unshift(acta);log('Acta generada','agente',a.cedula,`${acta.numero} · ${ACTA_T[acta.tipo].t} · ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */
   pdfActa(acta);closeModal();render();toast(`Acta ${acta.numero} generada. Imprímela, fírmala y súbela escaneada.`)}
-function pdfActa(acta){if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}
+function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}
   const T=ACTA_T[acta.tipo]||ACTA_T.entrega,{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'letter'}),W=215.9,M=16;let y=0;const teal=[0,60,80],sky=[60,160,220],gray=[90,100,110];
   const fd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:s};
   const box=(x,yy,w,h)=>{d.setDrawColor(200,212,219);d.setLineWidth(.3);d.rect(x,yy,w,h)};
@@ -1337,13 +1350,13 @@ function vActas(){const L=DB.actas,c=k=>L.filter(a=>actaSt(a)===k).length,late=L
     `<div class="grid kpis" style="margin-bottom:14px">${[['Por completar',c('generar'),'generar','Falta generar el PDF'],['Por firmar',c('firmar'),'firmar','Falta subir el PDF firmado'],['Firmadas',c('firmada'),'firmada','Proceso cerrado'],['Atrasadas',late,'late','3 o más días hábiles sin cerrar']].map(([l,v,f,dd])=>`<div class="card kpi" style="background:var(--card2)" ${A('acF',f)}><div class="l">${l}</div><div class="v" style="font-size:26px;${f==='late'&&v?'color:var(--bad)':''}">${v}</div><div class="d">${dd}</div></div>`).join('')}</div>
      <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="acq" placeholder="Número, agente, cédula, código de equipo…" value="${esc(ACUI.q)}"></label>
      <label class="fl"><span>Estado</span><select id="acest"><option value="">Todas</option><option value="pend" ${ACUI.est==='pend'?'selected':''}>Pendientes (sin cerrar)</option>${Object.entries(ACTA_ST).map(([k,[l]])=>`<option value="${k}" ${ACUI.est===k?'selected':''}>${l}</option>`).join('')}<option value="late" ${ACUI.est==='late'?'selected':''}>Atrasadas</option></select></label>
-     <label class="fl"><span>Tipo</span><select id="actipo"><option value="">Todos</option>${Object.entries(ACTA_T).map(([k,v])=>`<option value="${k}" ${ACUI.tipo===k?'selected':''}>${v.t}</option>`).join('')}</select></label></div><div class="countline" id="account"></div>`)+
+     <label class="fl"><span>Tipo</span><select id="actipo"><option value="">Todos</option>${Object.entries(ACTA_T).map(([k,v])=>`<option value="${k}" ${ACUI.tipo===k?'selected':''}>${v.t}</option>`).join('')}</select></label>${btnLimpiar('actas')}</div><div class="countline" id="account"></div>`)+
     `<div class="card" style="padding:0;overflow:hidden"><div class="tablewrap" id="acw" style="border:0"></div></div>`;
   $('#acq').oninput=e=>{ACUI.q=e.target.value;drawActas()};$('#acest').onchange=e=>{ACUI.est=e.target.value;drawActas()};$('#actipo').onchange=e=>{ACUI.tipo=e.target.value;drawActas()};drawActas()}
 function acF(f){ACUI.est=f;vActas()}
 function drawActas(){const q=norm(ACUI.q),rows=DB.actas.filter(a=>{const st=actaSt(a);
   if(ACUI.est==='pend'&&st==='firmada')return false;if(ACUI.est==='late'&&(st==='firmada'||habiles(a.creada)<3))return false;if(ACTA_ST[ACUI.est]&&st!==ACUI.est)return false;
-  if(ACUI.tipo&&a.tipo!==ACUI.tipo)return false;return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});
+  if(ACUI.tipo&&a.tipo!==ACUI.tipo)return false;return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});
   $('#account').textContent=`${rows.length} acta(s) con estos filtros (de ${DB.actas.length}).`;
   $('#acw').innerHTML=rows.length?`<table class="t"><thead><tr><th>Número</th><th>Tipo</th><th>Agente</th><th>Equipo(s)</th><th>Motivo</th><th>Estado</th><th class="act">Acciones</th></tr></thead><tbody>${rows.map(a=>{const st=actaSt(a),T=ACTA_T[a.tipo]||ACTA_T.entrega,dh=habiles(a.creada),eqs=[...new Set(a.items.map(i=>i.eqCode))].join(', ');
     return `<tr data-ac="${a.id}"><td class="code">${esc(a.numero)}<br><small style="color:var(--muted);font-weight:500">${esc(fmtDT(a.creada))}</small></td><td><span class="pill ${T.c}">${esc(T.t)}</span></td><td>${a.nombre?`${esc(a.nombre)}<br><small style="color:var(--muted)">CC ${esc(a.cedula||'—')}</small>`:'<span style="color:var(--muted)">—</span>'}</td><td title="${esc(a.items.map(i=>i.elem+' '+i.codigo).join(', '))}">${esc(eqs)} <small style="color:var(--muted)">(${a.items.length} elem.)</small></td><td style="max-width:200px" title="${esc(a.motivo||a.obs||'')}">${esc(a.motivo||a.obs||'')}</td>
@@ -1356,7 +1369,7 @@ $('#filePdf').onchange=e=>{const f=e.target.files[0];e.target.value='';onPdf(f)}
 /* ========= Cambiar / quitar / agregar un componente puntual ========= */
 const COMP_COLOR={torre:'#3CA0DC',portatil:'#e07bd0',equipo:'#3CA0DC',monitor:'#2fc4b2',teclado:'#7b6cf2',mouse:'#e8c547',diadema:'#64B450'};
 const libresOk=tag=>DB[tag].filter(compLibre);
-const fem=tag=>/^Nueva/.test(S[tag].nuevo||'');
+const fem=tag=>/^Nueva/.test(S[tag].nuevo||'')||(!!S[tag].custom&&/a$/.test(norm(S[tag].one).split(' ')[0]));
 function compDesc(tag,c){return CF(tag).filter(f=>f.k!==S[tag].key).map(f=>c[f.k]).filter(realV).join(' ')}
 function openComp(sk,eqId,tag,mode,back){const r=find(sk,eqId),a=r.agenteId?findAg(r.agenteId):null,lib=libresOk(tag),lbl=S[tag].one,la=fem(tag)?'la':'el',cur=itemsEq(sk,r).find(i=>i.comp===tag);
   const T={cambio:`Cambiar ${lbl} · equipo ${r.codigo}`,quitar:`Quitar ${lbl} · equipo ${r.codigo}`,agregar:`Agregar ${lbl} · equipo ${r.codigo}`}[mode];
@@ -1402,9 +1415,9 @@ function openInvTab(){let w=null;try{w=window.open(location.href.split('#')[0]+'
 window.addEventListener('storage',e=>{if(e.key===LS&&e.newValue){try{DB=Object.assign(blankDB(),JSON.parse(e.newValue));applyCustom();render()}catch(err){}}});
 
 /* ========= Delegación de clics: todos los botones ========= */
-const goAgFalta=()=>{Object.assign(AUI,{q:'',operacion:'',sede:'',estado:'',eq:'falta'});go('agentes')};
-const acGoLate=()=>{ACUI.est='late';go('actas')};
-const ACT={setPT,openInventario,openInvTab,closeInv,toggleMenu,openComp,doComp,acGoLate,openActaFill,doActaFill,openActaGen,doActaGen,dlActa,delActa,pickFirma,delFirma,openFile,acF,openTipoEditor,saveTipo,delTipo,goC,toggleSec,invF,exportInv,printInv,openEstado,doEstado,exportCombo,printCombo,openGestion,doGestion,goAgFalta,openDetail,openAgDetail,openAgForm,saveAgente,delAgente,openAsignar,doAsignar,openDevolver,doDevolver,openAsignarEquipo,doAsignarEquipo,printActaAgente,exportAgentes,printAgentes,go,goF,ptog,closeModal,openForm,saveForm,delRec,openRelease,doRelease,releaseLaptop,armarMesa,openAssign,doAssign,openAdmForm,saveAdm,delAdm,admEstadoEq,doAdmEstado,admTipo,admSede,admEstado,admRegistrar,printAdmin,
+const goAgFalta=()=>modal('Agentes sin nombre o sin cédula',`<table class="t"><thead><tr><th>Nombre</th><th>Cédula</th><th>Elementos</th><th class="act">Acciones</th></tr></thead><tbody>${DB.agentes.filter(a=>!a.nombre||!a.cedula).map(a=>`<tr style="cursor:default"><td>${a.nombre?esc(a.nombre):'<span class="pend">FALTA NOMBRE</span>'}</td><td>${a.cedula?esc(a.cedula):'<span class="pend">FALTA CÉDULA</span>'}</td><td>${equiposDe(a.id).length}</td><td class="act"><button class="btn sm pri" ${A('openAgDetail',a.id)}>Ver agente</button></td></tr>`).join('')}</tbody></table>`,`<button class="btn ghost" ${A('closeModal')}>Cerrar</button>`);
+const acGoLate=()=>{sinFiltros('actas');ACUI.est='late';go('actas')};
+const ACT={limpiar,setPT,openInventario,openInvTab,closeInv,toggleMenu,openComp,doComp,acGoLate,openActaFill,doActaFill,openActaGen,doActaGen,dlActa,delActa,pickFirma,delFirma,openFile,acF,openTipoEditor,saveTipo,delTipo,goC,toggleSec,invF,exportInv,printInv,openEstado,doEstado,exportCombo,printCombo,openGestion,doGestion,goAgFalta,openDetail,openAgDetail,openAgForm,saveAgente,delAgente,openAsignar,doAsignar,openDevolver,doDevolver,openAsignarEquipo,doAsignarEquipo,printActaAgente,exportAgentes,printAgentes,go,goF,ptog,closeModal,openForm,saveForm,delRec,openRelease,doRelease,releaseLaptop,armarMesa,openAssign,doAssign,openAdmForm,saveAdm,delAdm,admEstadoEq,doAdmEstado,admTipo,admSede,admEstado,admRegistrar,printAdmin,
   exportAll,exportView,exportAdmin,exportLog,printList,printFicha,backupJSON,pickFile,resetSeed,wipe,clearF};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const fn=ACT[el.dataset.act];if(!fn)return;
   e.preventDefault();const args=el.dataset.a!=null?el.dataset.a.split('|'):[];try{fn(...args)}catch(err){console.error(err);toast('Error: '+err.message,true)}});

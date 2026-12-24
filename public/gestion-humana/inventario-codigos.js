@@ -8,10 +8,11 @@
 //     equipo administrable que pasa a ser de red, o al revés);
 //   - los de antes con un código que no es de su rango dicen «Código anterior a los rangos»: no se renumeran;
 //   - Excel: plantilla, vista previa (filas = cargadas + rechazadas, con su motivo) y carga que se puede revertir;
-//   - la vista «Rangos de códigos».
+//   - la vista «Rangos de códigos»;
+//   - el número de cada acta nueva: también lo pone el servidor, y el PDF sale cuando ya quedó guardada (24/12/2026).
 // Los rangos están en inventario-rangos.js; las reglas, en el servidor (server/inv-codigos.js).
 /* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
-   log, save, find, go, header, render, drawNav, normRow, explode, sheetTarget, importAdmRows, importAgentRows, importAsigRows, syncAgents, eqName, title, fmtDT, today, writeWB, nowLocal, marcarNav */
+   log, save, find, go, header, render, drawNav, normRow, explode, sheetTarget, rowsFor, admData, importAdmRows, importAgentRows, importAsigRows, syncAgents, eqName, title, fmtDT, today, writeWB, nowLocal, marcarNav */
 (function () {
   'use strict';
   const R = INV_RANGOS, C = SINCO_INV.codigos;
@@ -84,6 +85,22 @@
       if (r.ok) await refrescar().catch(() => { /* se vuelve a pedir al abrir un formulario */ }); // el que sigue, y a quién le falta el del proveedor
       b.forEach((x) => { x.disabled = false; });
       return !r.perdido;
+    },
+    // 24/12/2026: el número de un acta nueva también lo pone el servidor al guardar (como la marca de un código). Dos personas a la
+    // vez no pueden tener el mismo, y es el que sale impreso.
+    acta() { const id = uid(); return { id, numero: R.marca(id) }; },
+    // Antes del PDF: que el acta haya quedado guardada, con su número. false: no quedó, y ya se vio por qué (otra persona cambió lo mismo, o no hay red).
+    async numeradas(actas) {
+      if (!await INV_COD.guardado()) return false;
+      if (!actas.some((a) => R.esMarca(a.numero))) return true;
+      closeModal(); render(); toast('No hay conexión con SinCo. El movimiento se guarda cuando vuelva; el acta la descargas, o la subes firmada, después en «Actas».', true);
+      return false;
+    },
+    // El botón «PDF» de un acta que todavía no se ha guardado: se explica, en vez de sacarla con «Por asignar (…)» impreso.
+    sinNumero(a) {
+      if (!R.esMarca(a.numero)) return false;
+      toast('Esta acta todavía no se ha guardado en SinCo, así que no tiene número. Cuando vuelva la conexión, descárgala otra vez.', true);
+      return true;
     },
     // Los códigos que puso el servidor, en lo que está en pantalla y en memoria.
     tomar(cod) {
@@ -337,11 +354,36 @@
     }).join('')}</tbody></table></div>${filas.length > TOPE ? `<p class="cod-nota">Se muestran las primeras ${TOPE} de ${n(filas.length)}.</p>` : ''}`;
   }
   const diceEn = (raw) => (...h) => Object.keys(raw).some((x) => h.includes(norm(x)) && clean(raw[x]) !== '');
+  // El estado que trae la fila cuando no es ninguno de los que hay: la app lo dejaría en «Libre» (o «Activo») sin decirlo.
+  const estadoRaro = (p, raw) => {
+    const h = Object.keys(raw).find((x) => norm(x) === 'estado'), e = h ? String(clean(raw[h])) : '';
+    return (p.sk === 'admin' ? ADM_ST.map((s) => s[0]) : DB.lists.estados).some((x) => norm(x) === norm(e)) ? '' : e;
+  };
+  // «Combinar» lo que se acaba de exportar: una fila sin código, igual a la que da el Excel para uno que no tiene (los de antes), es ese mismo.
+  function reconocer(planas, X) {
+    const sin = {}; // por tipo, los que no tienen código y la fila que da el Excel para cada uno (se arma una sola vez)
+    const de = (sk) => (sin[sk] = sin[sk] || DB[sk].filter((y) => !y[R.llave(sk)]).map((y) => [y.id, Object.entries((sk === 'admin' ? admData([y]) : rowsFor(sk, [y]))[0]).map(([h, v]) => [h, String(v)])]));
+    for (const { n: i, p } of planas) {
+      if (p.r[R.llave(p.sk)]) continue;
+      const raw = X.filas[i].raw, L = de(p.sk), j = L.findIndex(([, e]) => e.every(([h, v]) => h in raw && String(raw[h]) === v));
+      if (j >= 0) p.id = L.splice(j, 1)[0][0];
+    }
+  }
+  // El serial que ya tiene otro del mismo tipo: si es el mismo elemento, quedaría dos veces. Avisa y la persona decide.
+  const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], serialDe = (r) => SERIAL.map((k) => r[k]).find(realV) || '';
+  function conSerial(filas) {
+    const por = {}, de = (sk) => (por[sk] = por[sk] || new Map(DB[sk].filter((y) => serialDe(y)).map((y) => [norm(serialDe(y)), y]).reverse())); // si se repite, el primero
+    return filas.flatMap((f) => f.piezas).filter((p) => !p.id && serialDe(p.r)).flatMap((p) => {
+      const x = de(p.sk).get(norm(serialDe(p.r)));
+      return x ? [`${tipoDe(p)} ${serialDe(p.r)} (${x[R.llave(p.sk)] || 'sin código'})`] : [];
+    });
+  }
   // «Combinar»: lo que la fila no dice queda como estaba. Sin esto, el estado volvería a «Libre», y la propiedad y el tipo a los de siempre.
-  function soloLoQueDice(p, raw) {
-    const dice = diceEn(raw);
-    for (const k in p.r) if (p.r[k] === '') delete p.r[k];
-    if (!dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
+  function soloLoQueDice(p, raw, ya) {
+    const dice = diceEn(raw), raro = estadoRaro(p, raw);
+    const F = (S[p.sk] || { F: {} }).F; // lo que ya estaba igual tampoco se toca: el Excel le quitaría los saltos de línea
+    for (const k in p.r) if (p.r[k] === '' || p.r[k] === clean(ya[k], F[k])) delete p.r[k];
+    if (raro ? !p.r.persona || norm(raro) === norm(ya.estado) : !dice('estado', 'identif') && !p.r.persona) delete p.r.estado;
     if (!p.dice) delete p.r.propiedad;
     if (p.sk === 'admin') { delete p.r.fecha; if (!dice('tipo')) delete p.r.tipo; }
   }
@@ -358,19 +400,28 @@
     if (!await alDia()) return;
     const planas = [];
     X.filas.forEach((f, i) => f.piezas.forEach((p) => planas.push({ n: i, p })));
-    const [{ piezas }, { cargas }] = await Promise.all([C.revisar(planas.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)], tipo: p.sk !== 'admin' || (mode === 'merge' && !diceEn(X.filas[i].raw)('tipo')) ? undefined : p.r.tipo, propiedad: String(p.r.propiedad || ''), dicePropietario: !!p.dice })), MODOS[mode]), refrescar()]);
-    const otra = mode !== 'replace' && cargas.find((c) => c.archivo === nombre && !c.revertidaAt); // subir dos veces el mismo archivo crearía todo dos veces
-    planas.forEach(({ n: i, p }, j) => { const v = piezas[j]; p.va = v.codigo || p.r[R.llave(p.sk)]; p.id = v.id; if (v.id) p.r[R.llave(p.sk)] = v.codigo; if (v.propiedad) p.r.propiedad = v.propiedad; if (v.motivo && !p.fecha) X.filas[i].motivo = [X.filas[i].motivo, v.motivo].filter(Boolean).join(' · '); });
+    if (mode === 'merge') reconocer(planas, X);
+    const porVer = planas.filter(({ p }) => !p.id);
+    const [{ piezas }, { cargas }] = await Promise.all([C.revisar(porVer.map(({ n: i, p }) => ({ n: i, seccion: p.sk, codigo: p.r[R.llave(p.sk)], tipo: p.sk !== 'admin' || (mode === 'merge' && !diceEn(X.filas[i].raw)('tipo')) ? undefined : p.r.tipo, propiedad: String(p.r.propiedad || ''), dicePropietario: !!p.dice })), MODOS[mode]), refrescar()]);
+    porVer.forEach(({ n: i, p }, j) => { const v = piezas[j]; p.va = v.codigo || p.r[R.llave(p.sk)]; p.id = v.id; if (v.id) p.r[R.llave(p.sk)] = v.codigo; if (v.propiedad) p.r.propiedad = v.propiedad; if (v.motivo && !p.fecha) X.filas[i].motivo = [X.filas[i].motivo, v.motivo].filter(Boolean).join(' · '); });
     X.filas.forEach((f) => { if (!f.piezas.length) f.motivo = 'La fila no tiene datos del elemento'; });
     const malas = X.filas.filter((f) => f.motivo), buenas = X.filas.filter((f) => !f.motivo);
     CARGA = { X, nombre, mode, malas, buenas };
+    const otra = mode !== 'replace' && buenas.some((f) => f.piezas.some((p) => !p.id)) && cargas.find((c) => c.archivo === nombre && !c.revertidaAt); // subir dos veces el mismo archivo crearía todo dos veces
+    const seriales = mode === 'replace' ? [] : conSerial(buenas);
+    const raros = {};
+    buenas.forEach(({ hoja, raw, piezas: [p] }) => {
+      const e = estadoRaro(p, raw), k = e && `${hoja}: ${e} → ${mode === 'merge' && DB[p.sk].some((x) => x.id === p.id) ? 'sigue el que tenía' : p.r.estado}`;
+      if (e) raros[k] = (raros[k] || 0) + 1;
+    });
     const puede = buenas.length > 0 || (mode !== 'replace' && !X.filas.length);
     // Un propietario mal escrito cambiaría la regla del código sin que se note.
     const nuevos = [...new Set(X.filas.flatMap((f) => f.piezas.map((p) => p.r.propiedad)).filter((v) => alq(v) && !DB.lists.propiedades.some((l) => norm(l) === norm(v))))];
     modal('Vista previa · ' + nombre, `<p style="margin-top:0">Todavía no se ha guardado nada.</p>${cifras(X.filas.length, buenas.length, malas.length)}
       ${mode === 'replace' ? '<div class="note w">Reemplaza todo el inventario actual por estas filas. Los códigos ya usados no se vuelven a usar.</div>' : ''}
       ${otra ? `<div class="note w">Ya se cargó un archivo con este nombre el ${esc(cuando(otra.fecha))} (${n(otra.cargadas)} ${otra.cargadas === 1 ? 'fila' : 'filas'}). Si es el mismo, las filas sin código quedarían dos veces.</div>` : ''}
-      ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
+      ${seriales.length ? `<div class="note w">${seriales.length === 1 ? 'Una fila trae un serial que ya está' : `${n(seriales.length)} filas traen seriales que ya están`} en el sistema: ${esc(seriales.slice(0, 20).join(', '))}${seriales.length > 20 ? ` y ${n(seriales.length - 20)} más` : ''}. Si es el mismo elemento, quedaría dos veces: quita esa fila, o escríbele su código y usa «Combinar».</div>` : ''}
+      ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${Object.keys(raros).length ? `<div class="note w">Estados que no se reconocen, y cómo quedan esas filas. ${esc(Object.entries(raros).map(([k, c]) => `${k} (${n(c)})`).join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
       ${nuevos.length ? `<div class="note w">Propietarios que no están en la lista de Ajustes: ${esc(nuevos.join(', '))}. Sus equipos se toman como alquilados.</div>` : ''}
       ${X.agentes.length ? `<div class="note">También trae ${n(X.agentes.length)} agentes.</div>` : ''}${tabla(malas.concat(buenas), true)}`,
       `${malas.length ? `<div class="left"><button class="btn" ${A('invRechazadas')}>Descargar rechazadas</button></div>` : ''}<button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${puede ? '' : 'disabled'} ${A('invCargarYa')}>${buenas.length || X.filas.length ? `Cargar ${n(buenas.length)} ${buenas.length === 1 ? 'fila' : 'filas'}` : 'Cargar agentes'}</button>`, 'lg');
@@ -381,7 +432,7 @@
     for (const f of buenas) for (const p of f.piezas) {
       const k = R.llave(p.sk), ya = p.id && DB[p.sk].find((x) => x.id === p.id);
       if (p.id) p.r.id = p.id;
-      if (ya) { soloLoQueDice(p, f.raw); p.r = Object.assign(ya, p.r); continue; }
+      if (ya) { soloLoQueDice(p, f.raw, ya); p.r = Object.assign(ya, p.r); continue; }
       if (!p.r[k]) { p.r[k] = R.marca(p.r.id); orden.push(p.r.id); }
       DB[p.sk].push(p.r);
     }

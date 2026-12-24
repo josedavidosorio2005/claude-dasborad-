@@ -170,7 +170,7 @@ function libro(db) {
 // miran las de `cambiadas`). `orden`: ids en el orden de las filas de un Excel. `origen`: '' (la pantalla), 'excel' o 'copia' (una
 // copia restaurada o una carga revertida: vuelve como estaba). Devuelve { asignados: {id: código} }; si algo no cumple, lanza
 // un error con `invCodigos` y no se guarda nada.
-function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
+function asignar(db, D, cambiadas, quien, ahora, orden, origen, vuelven) {
   const L = libro(db), problemas = [], asignados = {}, vistos = new Set(), pendientes = [], alquilados = [], copia = origen === 'copia';
   const puesto = db.prepare('INSERT INTO inv_codigos (codigo, rango, seccion, activoId, origen, asignadoPor, asignadoAt) VALUES (?,?,?,?,?,?,?)');
   const cerrar = db.prepare('UPDATE inv_codigos SET hasta = ? WHERE activoId = ? AND hasta IS NULL');
@@ -271,6 +271,7 @@ function asignar(db, D, cambiadas, quien, ahora, orden, origen) {
     }
     for (const l of por.values()) {
       if (l.length < 2 || !l.some((o) => R.esAlquilado(o.x.propiedad))) continue;
+      if (copia && l.every((o) => !vuelven || vuelven.has(o.id))) continue; // ya lo compartían en lo que se restaura: vuelve como estaba (24/12/2026)
       const nuevo = l.find((o) => { const g = guardado(o.id); return !g || R.clave(g.r[R.llave(g.s)]) !== o.k; });
       if (nuevo) mal(nuevo.s, nuevo.c, yaLoTiene(nuevo.c, l.find((o) => o !== nuevo), D.tipos));
     }

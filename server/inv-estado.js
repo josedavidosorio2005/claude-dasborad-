@@ -107,10 +107,12 @@ function leerCarga(c) {
   return { archivo: String(c.archivo || '').slice(0, 200), modo: c.modo, filas: c.filas, cargadas: c.cargadas, rechazadas: c.rechazadas, orden: c.orden.map(String) };
 }
 
-// Guarda las secciones que cambiaron si cada `version` es la que hay (0 = todavía no existe). Todo o nada.
-function guardar(db, cuerpo, quien) {
+// Guarda las secciones que cambiaron si cada `version` es la que hay (0 = todavía no existe). Todo o nada. `vuelven`: al revertir una
+// carga, los que quedan como estaban antes (en una copia son todos).
+function guardar(db, cuerpo, quien, vuelven) {
   const r = leerCambios(cuerpo);
   if (r.error) return { status: r.status || 400, error: r.error };
+  r.vuelven = vuelven;
   try { return guardarYa(db, r, quien); } catch (e) {
     if (!e.invCodigos) throw e;
     return { status: 422, error: e.message, codigos: e.invCodigos }; // un código no cumple: no se guardó nada
@@ -179,23 +181,44 @@ function revisarEntregas(db, r) {
   }
 }
 
-// 23/12/2026: los códigos de los activos nuevos (inv-codigos.js), en esta misma transacción. Cambia la marca «Por asignar
-// (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
+// 23/12/2026: los códigos de los activos nuevos (inv-codigos.js) y el número de las actas, en esta misma transacción. Cambia la marca
+// «Por asignar (<id>)» por el código definitivo en todo lo que se guarda. Si algo no cumple, lanza y no queda nada guardado.
 function ponerCodigos(db, r, quien, ahora) {
   const cambiadas = r.lista.map((c) => c.k), D = {};
   for (const f of db.prepare('SELECT seccion, valor FROM inv_estado').all()) if (f.seccion === 'tipos' || R.seccionesDe({ [f.seccion]: 1 }).includes(f.seccion)) D[f.seccion] = cambiadas.includes(f.seccion) ? null : f.seccion === 'tipos' ? JSON.parse(f.valor) : [];
   for (const c of r.lista) D[c.k] = c.dato;
-  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '');
-  // Todas las marcas de lo que llegó: la de un activo ya guardado (por ejemplo, en su historial) toma el código que tiene;
-  // la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
+  const { asignados } = C.asignar(db, D, cambiadas, quien, ahora, r.carga && r.carga.orden, r.carga ? 'excel' : r.copia ? 'copia' : '', r.vuelven);
+  const llegan = r.lista.find((c) => c.k === 'actas');
+  if (llegan) numerarActas(llegan.dato, asignados);
+  // Todas las marcas de lo que llegó: la de un activo o un acta que ya estaban guardados (por ejemplo, en el historial) toma el código que
+  // tienen; la de uno que se quitó antes de guardar queda vacía. El navegador cambia las mismas en su pantalla.
   const suyo = db.prepare('SELECT codigo FROM inv_codigos WHERE activoId = @id AND hasta IS NULL UNION ALL SELECT codigo FROM inv_codigos_proveedor WHERE activoId = @id AND hasta IS NULL'), codigos = {};
+  let actas = null; // las que ya estaban
+  const deActa = (id) => {
+    if (!actas) { const f = db.prepare("SELECT valor FROM inv_estado WHERE seccion = 'actas'").get(); actas = new Map((f ? JSON.parse(f.valor) : []).filter(Boolean).map((a) => [a.id, a.numero])); }
+    return actas.get(id);
+  };
   for (const c of r.lista) {
     const ids = R.marcasDe(c.valor);
     if (!ids.length) continue;
-    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get({ id }) || { codigo: '' }).codigo);
+    for (const id of ids) if (!(id in codigos)) codigos[id] = id in asignados ? asignados[id] : String((suyo.get({ id }) || { codigo: deActa(id) || '' }).codigo);
     c.valor = R.ponerCodigos(c.valor, codigos, true); c.dato = JSON.parse(c.valor);
   }
   return codigos;
+}
+
+// 24/12/2026: el número de cada acta nueva, como el que ponía el navegador (ACT-<año>-<el mayor más uno>). Lo pone el servidor en la misma
+// transacción: dos personas a la vez generaban dos actas con el mismo número, y al volver a abrir le cambiaba a una que ya estaba
+// impresa. Llegan de la más nueva a la más vieja.
+function numerarActas(actas, asignados) {
+  const mayor = {};
+  for (const a of actas) { const m = a && /^ACT-(\d{4})-(\d{1,9})$/.exec(String(a.numero)); if (m) mayor[m[1]] = Math.max(mayor[m[1]] || 0, Number(m[2])); }
+  for (const a of actas.slice().reverse()) {
+    if (!a || !a.id || a.numero !== R.marca(a.id)) continue;
+    const y = (/^\d{4}(?=-)/.exec(String(a.creada)) || [String(new Date(Date.now() - 5 * 3600000).getUTCFullYear())])[0]; // la hora de Colombia
+    mayor[y] = (mayor[y] || 0) + 1;
+    asignados[a.id] = `ACT-${y}-${String(mayor[y]).padStart(4, '0')}`;
+  }
 }
 
 // ── Cargas de Excel que se pueden revertir ──
@@ -237,7 +260,7 @@ function revertirYa(db, id, quien) {
     const g = db.prepare('SELECT * FROM inv_cargas WHERE id = ?').get(id);
     if (!g) return { status: 404, error: 'No existe esa carga' };
     if (g.revertidaAt) return { status: 409, error: 'Esa carga ya se revirtió' };
-    const hay = leerTodo(db), cambios = {}, tocados = [], activos = R.seccionesDe(hay);
+    const hay = leerTodo(db), cambios = {}, tocados = [], activos = R.seccionesDe(hay), deAntes = new Set();
     for (const [k, d] of Object.entries(JSON.parse(g.cambios))) {
       const ahora = JSON.parse(hay[k] ? hay[k].valor : vacio(k)), por = new Map(ahora.map((x) => [clave(x), x])), vuelven = [];
       for (const [rid, [antes, despues]] of Object.entries(d)) {
@@ -246,6 +269,7 @@ function revertirYa(db, id, quien) {
           tocados.push(String((despues || antes)[R.llave(k)] || 'un elemento sin código'));
         }
         if (antes && !despues) vuelven.push(antes);
+        if (antes) deAntes.add(String(rid));
       }
       const queda = ahora.filter((x) => !d[clave(x)] || d[clave(x)][0]).map((x) => (d[clave(x)] ? d[clave(x)][0] : x)).concat(vuelven);
       cambios[k] = { valor: JSON.stringify(queda), version: hay[k] ? hay[k].version : 0 };
@@ -255,7 +279,7 @@ function revertirYa(db, id, quien) {
     const co = new Date(d.getTime() - 5 * 3600000); // la hora de Colombia, como la del navegador
     log.unshift({ id: 'rev' + g.id + '-' + d.getTime().toString(36), ts: `${co.getUTCFullYear()}-${p(co.getUTCMonth() + 1)}-${p(co.getUTCDate())}T${p(co.getUTCHours())}:${p(co.getUTCMinutes())}`, usuario: quien || '', accion: 'Carga de Excel revertida', tipo: '', codigo: '', detalle: g.archivo + ' · ' + g.cargadas + ' filas cargadas' });
     cambios.log = { valor: JSON.stringify(log.slice(0, 5000)), version: hay.log ? hay.log.version : 0 };
-    const r = guardar(db, { cambios, copia: true }, quien);
+    const r = guardar(db, { cambios, copia: true }, quien, deAntes);
     if (r.status !== 200) throw C.fallo(r.error || 'No se pudo revertir'); // deshace todo
     db.prepare('UPDATE inv_cargas SET revertidaAt = ?, revertidaPor = ? WHERE id = ?').run(d.toISOString(), quien || '', g.id);
     return { status: 200, respaldo: r.respaldo, afectados: r.afectados };

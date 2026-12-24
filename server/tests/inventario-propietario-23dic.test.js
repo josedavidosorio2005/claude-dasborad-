@@ -144,6 +144,23 @@ test('una copia restaurada deja cada código como venía, también un alquilado 
   assert.deepEqual((await info()).porCorregir, ['c']);
 });
 
+test('restaurar una copia y «Revertir carga» devuelven dos que ya compartían código; pero no se lo quitan a uno nuevo', async () => {
+  const viejos = { portatil: [inc('a', '10044'), alc('x', 'AL-9')], monitor: [{ id: 'b', codigom: '10044', propiedad: 'Alcom', marcam: 'LG' }] };
+  for (const k in viejos) db.prepare("INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,'','')").run(k, JSON.stringify(viejos[k]));
+  require('../inv-codigos').anotarExistentes(db, 'x');
+  const carga = { archivo: 'todo.xlsx', modo: 'reemplazar', filas: 1, cargadas: 1, rechazadas: 0, orden: [] }, cargar = async (nuevo, modo) => { const r = await poner(nuevo, { carga: { ...carga, modo } }); assert.equal(r.status, 200, r.body.error); return r.body.carga; };
+  const revertir = (id) => con(request(app).post('/api/inv/cargas/' + id + '/revertir')).send({}), ahora = async () => { const g = await leer(); return { portatil: g.portatil.d, monitor: g.monitor.d }; };
+  // «Reemplazar todo» los quita; revertir los devuelve tal cual.
+  const id = await cargar({ portatil: [alc('n', 'ZZ-1')], monitor: [] }, 'reemplazar');
+  let r = await revertir(id); assert.equal(r.status, 200, r.body.error); assert.deepEqual(await ahora(), viejos);
+  // La copia, después de borrar todo, también.
+  await bien({ portatil: [], monitor: [] }); await bien(viejos, { copia: true }); assert.deepEqual(await ahora(), viejos);
+  // A mano, por Excel o si mientras tanto otro tomó ese código, no.
+  await bien({ monitor: [] }); await mal({ monitor: viejos.monitor }, /10044 ya lo tiene otro equipo/); await mal({ monitor: viejos.monitor }, /10044 ya lo tiene otro equipo/, { carga });
+  const otra = await cargar({ portatil: [viejos.portatil[0]] }, 'reemplazar'); await bien({ monitor: [{ id: 'c', codigom: 'AL-9', propiedad: 'Alcom', marcam: 'HP' }] });
+  const antes = await ahora(); r = await revertir(otra); assert.equal(r.status, 409); assert.match(r.body.error, /AL-9 ya lo tiene otro equipo/); assert.deepEqual(await ahora(), antes, 'no cambió nada');
+});
+
 // ── Varios elementos a una persona ──
 const gente = () => db.prepare("INSERT INTO gh_estado (clave, valor, version, actualizadoPor, actualizadoAt) VALUES ('inconexion_gh_empleados_v1', ?, 1, '', '')")
   .run(JSON.stringify([{ id: 'e1', nombre: 'Persona Uno', numId: '1.001', estado: 'Activo' }, { id: 'e2', nombre: 'Persona Dos', numId: '1002', estado: 'Activo' }, { id: 'e3', nombre: 'Persona Tres', numId: '1003', estado: 'Retirado' }]));
