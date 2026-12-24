@@ -4,6 +4,11 @@
 > actas firmadas (PDF de hasta 8 MB) van al mismo bucket, en `actas/`, con el mismo parámetro y permiso (`server/inv-archivos.js`).
 > Las firmadas de antes siguen guardadas en el bucket. Los pasos de AWS de abajo siguen valiendo.
 
+> **Desde el 24/12/2026 (v1.423.0)** en el mismo bucket van los **soportes de cada equipo** (la ficha con la que el proveedor lo entrega
+> o se le devuelve): PDF, JPG o PNG de hasta 8 MB, en `actas/inventario/soportes/` (`server/inv-soportes.js`). Usan el mismo parámetro y
+> el mismo permiso, así que no hay nada que crear en AWS. La clave no lleva el nombre del archivo ni el código del equipo. Eliminar uno lo
+> marca en la base y ya no se entrega; el objeto queda en S3.
+
 Las actas de entrega y devolución del **Inventario de sistemas** se imprimen desde la plataforma
 («Imprimir / PDF»). La versión **firmada** (escaneada en PDF, hasta 5 MB) se sube en
 Inventario de sistemas → Agentes → (agente) → Actas, y la plataforma la guarda en un bucket S3
