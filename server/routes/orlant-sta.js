@@ -14,6 +14,7 @@ const express = require('express');
 const db = require('../db');
 const { requireActor, campaignAccess, isFullAdmin } = require('../auth');
 const STA = require('../orlant-sta');
+const CORREGIR = require('../orlant-sta-corregir');
 const VER_GESTIONES = require('../orlant-ver-gestiones');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
@@ -194,7 +195,7 @@ router.post(BASE + '/casos/:numero/codificar', requireActor, soloAsesor, h((req,
 // Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones de un caso (solo lectura). El gestor ve cualquiera;
 // la asesora, solo los casos de su bandeja.
 router.get(BASE + '/casos/:numero/gestiones', requireActor, h((req, res) => {
-  const numero = STA.normClave(req.params.numero);
+  const numero = STA.numeroVigente(db, req.params.numero);
   if (!numero || numero.length > 80) return res.status(400).json({ error: 'Número de autorización inválido' });
   if (!esGestor(req.actor)) {
     if (!esAsesorSta(req.actor)) return res.status(403).json({ error: 'Sin acceso a Gestión STA' });
@@ -207,7 +208,8 @@ router.get(BASE + '/casos/:numero/gestiones', requireActor, h((req, res) => {
 // Fase STA19 (pedido de Edwin, 30/11/2026): todas las gestiones (fecha y hora, codificación, asesora) para el
 // historial al final de cada fila en el Excel de Gestionados y en el de «Descargar». Solo el gestor.
 router.get(BASE + '/gestiones', requireActor, soloGestor, h((req, res) => {
-  res.json({ gestiones: STA.todasLasGestiones(db) });
+  // corregidos (24/12/2026): [número que tenía, número real]; el Excel original de una carga trae el viejo.
+  res.json({ gestiones: STA.todasLasGestiones(db), corregidos: STA.numerosCorregidos(db) });
 }));
 router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req, res) => {
   res.json(STA.avisoRellamada(db, req.actor.id, req.params.numero, (req.body || {}).accion));
@@ -216,11 +218,11 @@ router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req,
 // ── Retirar autorizaciones (pedido de Edwin, 16/12/2026) ── ver STA.retirar.
 // Retirar y devolver: solo el administrador completo. La lista la lee también el supervisor: la app la usa para quitar
 // los números retirados del Excel original de una carga antes de descargarlo.
-const soloAdmin = (req, res, next) => (isFullAdmin(req.actor) ? next() : res.status(403).json({ error: 'Solo el administrador puede retirar autorizaciones' }));
+const soloAdmin = (req, res, next) => (isFullAdmin(req.actor) ? next() : res.status(403).json({ error: 'Solo el administrador puede retirar autorizaciones o corregir sus números' }));
 // Respaldo completo de la base justo antes de retirar (como data/antes-de-borrar/ de la Fase W10), con la copia en línea
 // de SQLite (no detiene el servidor). Si falla, no se retira nada. Las pruebas lo cambian por uno de mentira.
-router.respaldar = async function respaldar() {
-  const dir = path.join(path.dirname(db.DB_PATH), 'antes-de-retirar-sta');
+router.respaldar = async function respaldar(carpeta = 'antes-de-retirar-sta') {
+  const dir = path.join(path.dirname(db.DB_PATH), carpeta);
   fs.mkdirSync(dir, { recursive: true });
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
   const nombre = `inconexion-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z.db`;
@@ -250,6 +252,34 @@ router.post(BASE + '/retiros', requireActor, soloAdmin, h(async (req, res) => {
 router.post(BASE + '/retiros/:id/devolver', requireActor, soloAdmin, h((req, res) => {
   const r = STA.devolverRetiro(db, { retiroId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
   if (!r.dryRun) log(req, 'STA_RETIRO_DEVOLVER', `${STA.CAMPANA} · retiro ${r.retiroId}: ${r.aDevolver} casos volvieron · STA ${r.totalAntes} → ${r.totalDespues}`);
+  res.json(r);
+}));
+
+// ── Corregir números de autorización (pedido de Edwin, 24/12/2026) ── ver orlant-sta-corregir.js. Solo el administrador completo: el
+// archivo se revisa (dryRun) y, con el OK, se corrige lo mismo que se revisó, después de un respaldo completo de la base.
+const resumenCorreccion = (r) => `${r.aCorregir} números (${r.activos} casos activos y ${r.retirados} retirados), ${r.gestiones} gestiones conservadas`
+  + `${r.chocan ? `, ${r.chocan} aparte porque el número real ya existe` : ''}${r.yaReales ? `, ${r.yaReales} ya lo tenían` : ''}${r.noAparecen ? `, ${r.noAparecen} no aparecen` : ''}`;
+router.get(BASE + '/correcciones', requireActor, soloAdmin, h((req, res) => { res.json({ correcciones: CORREGIR.correcciones(db) }); }));
+router.post(BASE + '/correcciones', requireActor, soloAdmin, h(async (req, res) => {
+  const b = req.body || {}, datos = { archivo: b.archivo, pares: b.pares, motivo: b.motivo, por: actorLabel(req.actor) };
+  const revision = CORREGIR.corregirNumeros(db, Object.assign({ dryRun: true }, datos));
+  if (b.dryRun === true) return res.json(revision);
+  // Todo lo que impide corregir se dice antes de hacer el respaldo.
+  if (revision.invalidos || !revision.aCorregir || b.firma !== revision.firma || typeof b.motivo !== 'string' || !b.motivo.trim()) {
+    return res.json(CORREGIR.corregirNumeros(db, Object.assign({ dryRun: false, firma: b.firma }, datos)));
+  }
+  let respaldo;
+  try { respaldo = await router.respaldar('antes-de-corregir-sta'); } catch (e) {
+    console.error('[sta] respaldo antes de corregir números falló:', e && e.message);
+    return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se corrigió nada' });
+  }
+  const r = CORREGIR.corregirNumeros(db, Object.assign({ dryRun: false, respaldo, firma: b.firma }, datos));
+  log(req, 'STA_CORREGIR_NUMERO', `${STA.CAMPANA} · corrección ${r.correccionId}: ${resumenCorreccion(r)} · respaldo ${respaldo}`);
+  res.json(Object.assign({ respaldo }, r));
+}));
+router.post(BASE + '/correcciones/:id/revertir', requireActor, soloAdmin, h((req, res) => {
+  const r = CORREGIR.revertirCorreccion(db, { correccionId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
+  if (!r.dryRun) log(req, 'STA_CORRECCION_REVERTIR', `${STA.CAMPANA} · corrección ${r.correccionId}: ${r.aRevertir} casos volvieron a su número anterior${r.chocan ? `, ${r.chocan} se quedan con el real` : ''}${r.yaNoEstan ? `, ${r.yaNoEstan} ya no están` : ''}`);
   res.json(r);
 }));
 
