@@ -29097,6 +29097,16 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario. Vale igual pa
 - **Hospital La María nuevo queda en pausa** (usuario): Edwin lo rediseña desde cero, con descarga en PDF. Molano, Yepes, Cartera y Sascha no se tocan. Anotado en `docs/pendientes.md`.
 - **Se revierte** con un PR que deshaga el merge. Las filas de salida quedarían guardadas, sin que ningún tablero las muestre.
 
+## Lunes 28/12/2026 (parte 10): ORLANT nuevo, el uso del menú en dos tarjetas (v1.434.0)
+
+Pedido de Edwin en la reunión de hoy, transmitido por el usuario.
+
+- **«Uso del menú por línea» y «Uso del menú por opción»** salían fijas debajo de cualquier indicador de Servicio Inbound. Ahora son la séptima y la octava tarjeta, y cada una ocupa el lugar de la gráfica solo al pulsarla.
+- **Qué dice la tarjeta:** el porcentaje de la línea o de la opción más usada, y su nombre. «PULSE» no cuenta como opción más usada, porque es quien no alcanzó a elegir; en la lista sigue saliendo.
+- **Las cuentas son las mismas** (`onSiPorLinea` y `onSiOpciones`): solo cambia dónde se ven. Responden a la línea y a las fechas, como antes.
+- Las ocho tarjetas van de a cuatro por fila (`on-kpis--ocho`), y de a dos en el celular.
+- **Comprobado** con datos inventados: `orlant-servicio-graficas-21dic.test.js` (dos pruebas nuevas), la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro.
+
 ## Lunes 28/12/2026 (parte 13): los chats que se abren un día y se cierran otro (v1.436.0)
 
 Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.

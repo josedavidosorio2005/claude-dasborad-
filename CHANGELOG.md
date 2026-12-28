@@ -13,6 +13,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Qué se ve distinto:** en ORLANT suben los chats, el TMO de WhatsApp (son los chats más largos), las agendas por WhatsApp y los «No contestan». El Tráfico, el abandono, el Nivel de servicio y la Ocupación no cambian.
 - **El último día se completa a la mañana siguiente,** cuando se cierran los chats que quedaron abiertos. Los días de diciembre ya cargados siguen como estaban hasta que se recuperen.
 
+## 1.434.0 — 28/12/2026
+
+- **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada
+  y su porcentaje. Las cifras no cambian.
+
 ## 1.433.0 — 28/12/2026
 
 - **Infondo y Clínica Bivett, «Detalle por día» es una tarjeta más.** La tabla se ve solo al pulsarla, por día o por mes. Ya no queda fija debajo de los demás indicadores.

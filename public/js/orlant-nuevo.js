@@ -1396,8 +1396,10 @@ function onInboundHtml() {
 
 // ── «Servicio Inbound» (definición de Jhojan, 18/12/2026; pedidos de Edwin, 21/12/2026) ──
 // Solo llamadas. Seis tarjetas; cada una abre su gráfica (por día o por mes, el total o por línea). Abre en «Número de
-// llamadas». Debajo, el uso del menú en %. Todo sale de los mismos filtros (onSiSerie, onSiPorLinea y onSiOpciones).
+// llamadas». El uso del menú en %, por línea y por opción, son dos tarjetas más (28/12/2026, reunión con Edwin): solo se ven al
+// pulsarlas. Todo sale de los mismos filtros (onSiSerie, onSiPorLinea y onSiOpciones).
 var ON_SI_APROX = 'Aproximado · según la tipificación del asesor';
+var ON_SI_MENU = { linea: 'Uso del menú por línea', opcion: 'Uso del menú por opción' };
 function _onSiTodas() { return _on.f.lineas.length === _on.skills.length; }
 // Con solo Regímenes Especiales, el menú no se puede separar: ninguna opción la nombra.
 function _onSiSoloRegimen() { return _on.f.lineas.length > 0 && _on.f.lineas.every(function (s) { return onLineaDeSkill(s) === 'REGIMEN'; }); }
@@ -1410,7 +1412,7 @@ function _onSiSinIvr(key) {
 }
 function onServicioKpis() {
   var d = _on.datos, f = _on.f, todas = _onSiTodas();
-  return '<div class="on-kpis on-si-kpis">' + Object.keys(ON_SI).map(function (k) {
+  return '<div class="on-kpis on-kpis--ocho">' + Object.keys(ON_SI).map(function (k) {
     var X = ON_SI[k], T = onSiSerie(k, d, f, { todas: todas }).total, na = !T || T.v == null, s;
     if (na) s = X.ivr ? _onSiSinIvr(k) : k === 'i' ? 'Sin llamadas para la línea o el periodo' : 'Sin llamadas tipificadas para la línea o el periodo';
     else s = k === 'i' ? 'Llamadas que ingresaron' : k === 'ivr' ? (todas ? 'Llamadas que entraron al menú' : 'Eligieron una opción de la línea') : k === 'info' ? 'De ' + onFmtN(T.den) + ' llamadas tipificadas'
@@ -1418,7 +1420,18 @@ function onServicioKpis() {
     var sel = _on.si.met === k;
     return '<button type="button" class="on-card on-kpi' + (na ? ' on-kpi--na' : '') + (sel ? ' sel' : '') + '" data-on-si="' + k + '" aria-pressed="' + sel + '" title="' + _onEsc((k === 'transf' ? ON_SI_APROX + ' · ' : '') + 'Ver ' + X.t + ' por día o por mes') + '">' +
       '<span class="on-kpi-val">' + _onEsc(na ? '—' : X.tipo === 'n' ? onFmtN(T.num) : onFmtP(T.v)) + '</span><span class="on-kpi-lbl">' + _onEsc(X.t) + (k === 'transf' ? ' <span class="on-si-aprox">(aprox.)</span>' : '') + '</span><span class="on-kpi-hint">' + _onEsc(s) + '</span></button>';
-  }).join('') + '</div>';
+  }).join('') + Object.keys(ON_SI_MENU).map(_onSiMenuKpi).join('') + '</div>';
+}
+// Las dos del menú: la línea y la opción que más se usan. «PULSE» no es una opción que alguien elija.
+function _onSiMenuKpi(k) {
+  var M = _onSiMenuDatos(k), l = M.filas.filter(function (x) { return k === 'linea' || !onOpcionPulse(x.opcion); }), x = l.reduce(function (a, b) { return !a || b.n > a.n ? b : a; }, null), sel = _on.si.met === k;
+  return '<button type="button" class="on-card on-kpi' + (x ? '' : ' on-kpi--na') + (sel ? ' sel' : '') + '" data-on-si="' + k + '" aria-pressed="' + sel + '" title="' + _onEsc('Ver ' + ON_SI_MENU[k]) + '">' +
+    '<span class="on-kpi-val">' + (x ? onFmtP(x.pct) : '—') + '</span><span class="on-kpi-lbl">' + ON_SI_MENU[k] + '</span><span class="on-kpi-hint">' + _onEsc(!x ? M.vacio : (l.length > 1 ? 'Más usada: ' : '') + x.nombre) + '</span></button>';
+}
+function _onSiMenuDatos(k) {
+  var todas = _onSiTodas(), M = k === 'linea' ? onSiPorLinea(_on.datos.call, _on.f, _on.skills) : onSiOpciones(_on.datos.ivrOp, _on.f, todas);
+  M.vacio = k === 'linea' ? 'Sin llamadas para la línea o el periodo' : todas || !M.total ? 'Sin datos del IVR para el periodo' : _onSiSinIvr('ivr');
+  return M;
 }
 // La gráfica de la tarjeta elegida: la misma línea de tiempo de los indicadores de Tráfico Inbound.
 var ON_SI_SUB = {
@@ -1427,6 +1440,7 @@ var ON_SI_SUB = {
   ok: 'Pasaron a un skill ÷ llamadas que entraron al IVR, sin «Conocer sede» ni, en 3P, «Agendar citas por WhatsApp»', ivr: 'Detalle del IVR de Wolkvox',
 };
 function onServicioGraficaHtml() {
+  if (ON_SI_MENU[_on.si.met]) return onServicioMenuHtml(_on.si.met);
   var d = _on.datos, f = _on.f, k = _on.si.met, X = ON_SI[k], todas = _onSiTodas(), lbl = _on.mes ? _onEtqMes : _onEtqDia;
   var L = onSiSerie(k, d, f, { todas: todas, porMes: _on.mes, porLinea: true }), varias = L.grupos.length > 1;
   var S = varias && _on.si.porLinea ? L : onSiSerie(k, d, f, { todas: todas, porMes: _on.mes });
@@ -1449,24 +1463,24 @@ function onServicioGraficaHtml() {
   var ctl = hay ? onPerSeg() + (varias ? onSeg('data-on-sivista', [['total', 'Total'], ['lineas', 'Por línea']], _on.si.porLinea ? 'lineas' : 'total', 'Vista', 'on-seg-v') : '') : '';
   return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + _onEsc(X.t + ' ' + _onPerTxt()) + '</h3> <small>' + _onEsc(ON_SI_SUB[k]) + '</small>' + ctl + '</div>' + cuerpo + ley + '</div>';
 }
-// Uso del menú en %: por cuál línea entran (torta) y qué opción eligen (barras).
-function onServicioMenuHtml() {
-  var d = _on.datos, f = _on.f, todas = _onSiTodas();
-  var P = onSiPorLinea(d.call, f, _on.skills), O = onSiOpciones(d.ivrOp, f, todas);
-  var partes = P.filas.map(function (x) { return { name: x.nombre, n: x.n, pct: x.pct, c: onColorSkill(x.clave) }; }).concat(P.otras && P.filas.length ? [{ name: 'Otras líneas', n: P.otras, pct: P.pctOtras, otros: true }] : []);
-  var lineas = !partes.length ? _onVacio('Sin llamadas para la línea o el periodo elegido.')
-    : '<div class="on-si-torta">' + svTorta(partes, P.total, 'llamadas', _onTxtSobre, 'Uso del menú por línea') + '<div class="on-si-partes">' + partes.map(function (x, i) {
+// Uso del menú en %: por cuál línea entran (torta) o qué opción eligen (barras), según la tarjeta pulsada.
+function onServicioMenuHtml(k) {
+  var M = _onSiMenuDatos(k), sub = k === 'linea' ? 'Por cuál línea ingresan · % de las ' + onFmtN(M.total) + ' llamadas del periodo' : 'Última opción elegida · % de las ' + onFmtN(M.total) + ' llamadas que pasaron por el IVR';
+  return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + ON_SI_MENU[k] + '</h3> <small>' + sub + '</small></div>' + (!M.filas.length ? _onVacio(M.vacio + '.') : k === 'linea' ? _onSiLineasHtml(M) : _onSiOpcionesHtml(M)) + '</div>';
+}
+function _onSiLineasHtml(P) {
+  var partes = P.filas.map(function (x) { return { name: x.nombre, n: x.n, pct: x.pct, c: onColorSkill(x.clave) }; }).concat(P.otras ? [{ name: 'Otras líneas', n: P.otras, pct: P.pctOtras, otros: true }] : []);
+  return '<div class="on-si-torta">' + svTorta(partes, P.total, 'llamadas', _onTxtSobre, 'Uso del menú por línea') + '<div class="on-si-partes">' + partes.map(function (x, i) {
       return '<div class="on-mot-row" data-on-pi="' + i + '"><i' + (x.otros ? ' class="on-mot-otros-c"' : ' style="background:' + x.c + '"') + '></i><span>' + _onEsc(x.name) + '</span><span class="on-mot-n">' + onFmtN(x.n) + '</span><span class="on-mot-p">' + onFmtP(x.pct) + '</span></div>';
     }).join('') + '</div></div>';
-  var filas = O.filas.map(function (x) {
+}
+function _onSiOpcionesHtml(O) {
+  return svHbars(O.filas.map(function (x) {
     return { label: x.nombre, full: x.opcion, n: x.n, c: x.linea ? onColorSkill(x.linea) : 'var(--c-text-muted)', tag: x.linea ? '<em class="on-ltag" style="--lc:' + _onTxtSerie(_onSerieLinea(x.linea)) + '">' + (x.linea === '3P' ? '3P' : x.linea === 'GENERAL' ? 'General' : 'Régimen') + '</em>' : '' };
-  });
-  var opciones = filas.length ? svHbars(filas, O.total, { fmtN: onFmtN, fmtP: onFmtP }) : _onVacio(todas || !O.total ? 'Sin datos del IVR para el periodo elegido.' : _onSiSinIvr('ivr'));
-  return '<div class="on-agd-grid on-si-menu"><div class="on-card on-card2"><div class="on-cardh"><h4>Uso del menú por línea</h4> <small>Por cuál línea ingresan · % de las ' + onFmtN(P.total) + ' llamadas del periodo</small></div>' + lineas + '</div>' +
-    '<div class="on-card on-card2"><div class="on-cardh"><h4>Uso del menú por opción</h4> <small>Última opción elegida · % de las ' + onFmtN(O.total) + ' llamadas que pasaron por el IVR</small></div><div class="on-scroll">' + opciones + '</div></div></div>';
+  }), O.total, { fmtN: onFmtN, fmtP: onFmtP });
 }
 function onServicioHtml() {
-  return onFiltrosHtml() + onRapidosHtml() + onServicioKpis() + onServicioGraficaHtml() + onServicioMenuHtml() +
+  return onFiltrosHtml() + onRapidosHtml() + onServicioKpis() + onServicioGraficaHtml() +
     '<p class="on-nota">La tasa de transferencia es aproximada, según la tipificación del asesor (' + _onEsc(ON_SI_TRANSFERENCIA.join(', ')) + ' ÷ llamadas de entrada tipificadas). ' +
     'El IVR se guarda desde el 01/12/2026. Con una línea elegida, cuenta las opciones del menú de esa línea: las que no dicen la línea, como «PULSE», solo cuentan en «Todas». «PULSE» es quien no alcanzó a elegir, o una parte del IVR que no muestra la opción en el reporte: no se cuenta en el abandono.</p>';
 }

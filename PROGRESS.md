@@ -1621,4 +1621,5 @@ mismo orden):
 - Mantenimiento: AWS SDK 3.1194 (#1330) y la acción de AWS de los flujos, 6.3.3 (#1329) (v1.432.3, 2026-12-28).
 - La prueba de versiones mínimas acepta una más nueva de la misma mayor, para que los PR de Dependabot no salgan en rojo (62) (sin cambios en la app, 2026-12-28).
 - Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
+- ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
 - ORLANT y Clínica Aurora: los chats que se abren un día y se cierran otro se suman a su día (22) (v1.436.0, 2026-12-28).
