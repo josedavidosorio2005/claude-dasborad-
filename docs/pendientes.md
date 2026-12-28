@@ -118,11 +118,13 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
+| 62 | **Dependabot:** la prueba de versiones mínimas pide el número exacto, y por eso la CI sale en rojo cada vez que propone subir una de esas librerías (pasó con el #1330) | Que acepte esa versión o una más nueva de la misma mayor. Es pequeño y no afloja la regla: sigue sin dejar volver atrás |
 
 ### Con fecha
 
 | Cuándo | Qué | Quién |
 |---|---|---|
+| **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `ocupacion_whatsapp` (días 1 al 10, 1 consulta) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Ensayar la restauración con un respaldo real (`restaurar-respaldo.md`); nunca se ha hecho con uno | El usuario lo baja de S3 |

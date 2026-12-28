@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.432.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.432.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
   - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
@@ -1613,3 +1613,4 @@ mismo orden):
 - Permisos: ocho ajustes; Gerencia y Auxiliar administrativo leen los textos con los números tapados, y la contraseña en «Editar usuario» pide su permiso (v1.432.1, 2026-12-28).
 - El ID de una llamada, según quién lo lee: sin el celular ni la cédula para Sistemas, y sin el correo de Sascha para Gerencia y Auxiliar administrativo (v1.432.2, 2026-12-28).
 - Pendientes en tres grupos (Edwin, otra persona y lo que ya se puede hacer) y los tableros nuevos comparados con los de siempre en producción (solo documentos, 2026-12-28).
+- Mantenimiento: AWS SDK 3.1194 (#1330) y la acción de AWS de los flujos, 6.3.3 (#1329) (v1.432.3, 2026-12-28).

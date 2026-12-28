@@ -29052,3 +29052,21 @@ en esta bitácora. Salieron:
 | — | ¿Se sigue pidiendo el teléfono en los monitoreos de Calidad? | El formulario ya no lo pide ni lo guarda (Fase 340) |
 
 Se partieron para que cada pregunta quede con quien la responde (9c, 12b y 59b), y entraron la 57 a la 61: lo que dejó el día.
+
+## Lunes 28/12/2026 (parte 6): los dos PR de Dependabot (v1.432.3)
+
+Pedido del usuario: leer las notas de cada versión, y fusionar si no había nada incompatible.
+
+| PR | Qué cambia | Resultado |
+|---|---|---|
+| #1329 | `aws-actions/configure-aws-credentials` 6.3.2 → 6.3.3, la acción con la que ocho flujos entran a AWS | Parche del repositorio oficial, fijado a su SHA. Fusionado a las 11:04; el deploy siguiente la usó y terminó bien |
+| #1330 | `@aws-sdk/client-s3` y `client-ssm` 3.1189 → 3.1194 (v1.432.3) | Misma versión mayor, sin paquetes nuevos y sin cambios incompatibles. Fusionado a las 11:21; deploy bien a las 11:30 |
+
+- **La prueba que frenaba el #1330** (`d11-d17-dependencias-14dic`) pedía exactamente `^3.1189.0`. Ese número se puso el 14/12 (D17) como mínimo, para no volver atrás ni pasar a una versión mayor. No había otro motivo, ni en esta
+  bitácora ni en la revisión de seguridad del 11/12, así que se subió a 3.1194.0 en el mismo PR.
+- **Comprobado con la versión nueva:** 81 de 81 pruebas de las partes que usan el SDK (arranque con SSM, respaldo, actas y soportes), contra servidores falsos locales, y la suite completa en la CI. Que producción haya arrancado confirma que lee
+  sus secretos de SSM.
+- **Memoria del servidor, a los mismos minutos del arranque:** 57 % (525 MB) con el SDK anterior y 55 % (510 MB) con el nuevo, a los 4 min 49 s y a los 4 min 46 s.
+- **Falta comprobar:** que el respaldo del 28/12 a las 22:15 suba a S3; es el primero con los paquetes nuevos. Quedó con fecha en `docs/pendientes.md`.
+- **Se revierte** con un PR que deshaga el merge de cada uno.
+- Entró la 62 a `docs/pendientes.md`: que esa prueba acepte también una versión más nueva de la misma mayor.
