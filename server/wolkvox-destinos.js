@@ -132,6 +132,9 @@ const DESTINOS = Object.freeze({
     recontactoCdr: false,
     // 18/12/2026 (autorización escrita del usuario): módulo `ivr`, diagram_1 un día por consulta, solo conteos (wolkvox-ivr.js).
     ivrDiagram: true,
+    // 28/12/2026 (OK del usuario): el chat que se abrió un día y se cerró otro se suma al día en que se abrió (chats-cierre.js). Llega en la
+    // descarga del día en que se cerró: sin consultas nuevas. También en la Aurora real.
+    sumarCierres: true,
     // Fase N17: CDR de un día por consulta (7 días pasó los 30 s)
     // Fase N22 (Edwin, 01/12/2026): una sola corrida al día, a las 7:00, con el día ANTERIOR completo (antes cada 2 h).
     // Fase N24 (OK del usuario, 07/12/2026): `ahtDesdeCdrGuardado`: si el Flujo crea un día sin AHT y el CDR de ese día ya
@@ -170,6 +173,7 @@ const DESTINOS = Object.freeze({
   aurora_real: Object.freeze({ clave: 'aurora_real', campana: CAMPANA_AURORA, operacion: 'AURORA', interna: false, interruptor: 'WOLKVOX_AURORA_REAL_ACTIVO', modulos: 'WOLKVOX_AURORA_REAL_MODULOS', desdeMes: DESDE_MES_AURORA_REAL, sufijoFranja: ' aurora real', modulosPermitidos: Object.freeze(['cdr', 'whatsapp', 'whatsapp_nivel', 'tipificacion_whatsapp']), cuentasPrueba: false, perfilCdr: 'orlant', encuestaConnId: false, flujoPorModulos: true, filtros: FILTROS_AURORA,
     colaNivelWa: colaNivelWaAurora, colasPropiasWa: colaPropiaWaAurora, tiemposDesdeSkill10: true, saltarDiaValidate: true, soloSkillFlujo: skillFlujoAurora, cdrDiasPorConsulta: 7, ejecutarAhora: true, pararEn403: true,
     horasProgramadas: Object.freeze([7]), diaAnterior: true, porDia: true, esperaEntreConsultasMs: 5000, cdrEsperaMs: 5000, esperaDesdeAsa: true, ahtDesdeCdr: true,
+    sumarCierres: true, // 28/12/2026: ver el ORLANT real
     // Pedidos de Edwin (04/12/2026): «Gestión líneas internas» desde las mismas descargas (sin consultas nuevas), con
     // «lineas_internas» en WOLKVOX_AURORA_REAL_MODULOS (wolkvox-lineas-internas.js). Flujo: las skills que empiezan por «AREA».
     lineasInternas: Object.freeze({ prefijoFlujo: 'AREA' }) }),

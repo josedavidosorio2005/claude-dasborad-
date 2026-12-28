@@ -166,6 +166,8 @@ test('Fase 118 2B.3-2B.6: carga legitima -- SQLite, Historial y GET /por-tipo nu
       'duracionSeg', 'codAct', 'tipoInteraccion', 'hungUp', 'skillId',
       // Fase 191: marca 0/1 de llamada unica (no es PII; el telefono nunca se guarda).
       'unicaDia',
+      // 28/12/2026: el día en que se cerró un chat de WhatsApp (solo la fecha; en una carga por archivo queda vacío).
+      'cierre',
       'archivoNombre', 'cargadoPorNombre', 'createdAt',
     ].sort()
   );
