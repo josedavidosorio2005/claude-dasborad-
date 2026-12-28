@@ -1614,3 +1614,4 @@ mismo orden):
 - El ID de una llamada, según quién lo lee: sin el celular ni la cédula para Sistemas, y sin el correo de Sascha para Gerencia y Auxiliar administrativo (v1.432.2, 2026-12-28).
 - Pendientes en tres grupos (Edwin, otra persona y lo que ya se puede hacer) y los tableros nuevos comparados con los de siempre en producción (solo documentos, 2026-12-28).
 - Mantenimiento: AWS SDK 3.1194 (#1330) y la acción de AWS de los flujos, 6.3.3 (#1329) (v1.432.3, 2026-12-28).
+- La prueba de versiones mínimas acepta una más nueva de la misma mayor, para que los PR de Dependabot no salgan en rojo (62) (sin cambios en la app, 2026-12-28).
