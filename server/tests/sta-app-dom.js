@@ -38,7 +38,7 @@ function montar(token) {
   vm.runInNewContext(leer('public/js/orlant-sta.js') + '\nmodule.exports.api = _staApi;', env);
   const api = Object.assign({}, env.module.exports.api());
   api.archivoCarga = async (id) => { const r = await request(app).get(B + '/cargas/' + id + '/archivo').set(H(token)).responseType('blob'); return r.status === 200 ? { nombre: 'base.xlsx', datos: r.body } : null; };
-  api.cargar = (f, columnas, filas) => pedir('POST', '/orlant/sta/cargas', { archivo: f.name, columnas, filas, archivoB64: Buffer.from(f.datos).toString('base64') });
+  api.cargar = (f, columnas, filas, firma) => pedir('POST', '/orlant/sta/cargas', { archivo: f.name, columnas, filas, firma, archivoB64: Buffer.from(f.datos).toString('base64') });
   const descargas = [];
   const ventana = {};
   const ctx = { window: ventana, console, XLSX: Object.assign({}, XLSX, { writeFile: (wb, nombre) => excel.push({ wb, nombre }) }), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {},

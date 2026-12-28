@@ -268,3 +268,6 @@ td.nw,td .btn{white-space:nowrap}
   .mini-kpis .kpi{padding:10px}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+/* 28/12/2026: el resumen de la carga antes de guardarla */
+.rev-kpis{margin:12px 0 0}
+.rev-bot{margin-top:12px}

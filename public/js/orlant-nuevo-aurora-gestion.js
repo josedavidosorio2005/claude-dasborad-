@@ -21,12 +21,12 @@ function oaErroresHtml(s) {
       tip: function (p) { return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>Errores: <b>' + onFmtN(p.v) + '</b>'; } }) + '</div>' +
     '<div class="on-oa-base">' + _oaMesHtml('data-oa-errmes', vis, s.mes, 'Mes del detalle') + '</div>' +
     '<div class="on-err-duo"><div class="on-card"><div class="on-cardh"><h3>Plan de acción</h3> <small>' + mes + '</small></div>' +
-      (plan && plan.texto ? '<div class="on-err-plan">' + _onEsc(plan.texto) + '</div><p class="on-note">Actualizado por ' + _onEsc(plan.actualizadoPorNombre) + ' · ' + _onEsc(plan.actualizadoEn) + '</p>' : _onVacio('Sin plan de acción para este mes.')) + '</div>' +
+      (d.sinTextos ? _onVacio(ERR_SIN_TEXTOS) : plan && plan.texto ? '<div class="on-err-plan">' + _onEsc(plan.texto) + '</div><p class="on-note">Actualizado por ' + _onEsc(plan.actualizadoPorNombre) + ' · ' + _onEsc(plan.actualizadoEn) + '</p>' : _onVacio('Sin plan de acción para este mes.')) + '</div>' +
     '<div class="on-card"><div class="on-cardh"><h3>Errores por asesor</h3> <small>' + mes + '</small></div>' + (!filas.length ? _onVacio('Sin errores registrados en ' + onMesTxt(s.mes) + '.')
-      : _onTabla('on-err-tabla', ['Asesora', 'Errores', 'Observación'], filas.map(function (a) {
-        return { t: textoFormatoNombre(a.asesor), v: [onFmtN(a.errores), a.registros.map(function (r) {
+      : _onTabla('on-err-tabla', ['Asesora', 'Errores'].concat(d.sinTextos ? [] : ['Observación']), filas.map(function (a) {
+        return { t: textoFormatoNombre(a.asesor), v: [onFmtN(a.errores)].concat(d.sinTextos ? [] : a.registros.map(function (r) {
           return '<button type="button" class="on-link" data-oa-errobs="' + r.id + '"' + (r.observacion ? ' aria-haspopup="dialog"' : ' disabled title="Sin observación"') + '>Ver observación' + (a.registros.length > 1 ? ' (' + r.cantidad + ')' : '') + '</button>';
-        }).join('')] };
+        }).join('')) };
       }))) + '</div></div>';
 }
 // Lo que se guardó o se borró en una ventana de errores.js, que ya volvió a leer los datos: se pinta y el foco tiene a dónde volver.

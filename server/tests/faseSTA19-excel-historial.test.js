@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const RAIZ = path.join(__dirname, '..', '..');
@@ -39,16 +40,16 @@ const normHeader = (h) => String(h ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
 const normClave = (v) => String(v == null ? '' : v).trim().replace(/\.0+$/, '');
 const verFecha = (s) => String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + '/' + String(s).slice(0, 4);
 const horaG = (fg) => { const h = String(fg || '').slice(11, 19); return h === '00:00:00' ? '' : h; };
-const funcs = () => new Function('XLSX', 'normHeader', 'normClave', 'verFecha', 'horaG', 'esc',
-  ['colsHistorial', 'celdasHistorial', 'maxHistorial'].map((n) => una(APP, n)).concat(['hojaConHistorial', 'filasConHistorial'].map((n) => funcionDe(APP, n))).join('\n')
-  + '\nreturn { colsHistorial, celdasHistorial, hojaConHistorial, filasConHistorial };')(XLSX, normHeader, normClave, verFecha, horaG, esc);
+const funcs = () => new Function('XLSX', 'normHeader', 'normClave', 'verFecha', 'horaG', 'esc', 'S',
+  ['sinCeros', 'colsHistorial', 'celdasHistorial', 'maxHistorial'].map((n) => una(APP, n)).concat(['hojaConHistorial', 'filasConHistorial'].map((n) => funcionDe(APP, n))).join('\n')
+  + '\nreturn { colsHistorial, celdasHistorial, hojaConHistorial, filasConHistorial };')(XLSX, normHeader, normClave, verFecha, horaG, esc, { casos: {} });
 const G = (fg, tipi, asesora) => ({ numero: 'x', fg, tipi, asesora });
 
 before(async () => {
   crear('sta19_sup', 'Líder Inventada STA19', 'SUPERVISOR', { campana_ORLANT: true, cliente_ORLANT: true });
   idA = crear('sta19_a', 'Asesora Inventada A19', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA] = await Promise.all(['sta19_sup', 'sta19_a'].map((u) => tokenFor(u, 'Clave#2026x')));
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base19.xlsx', columnas: STA.CAMPOS, filas: [fila('G19-1')] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base19.xlsx', columnas: STA.CAMPOS, filas: [fila('G19-1')] })).status, 200);
 });
 
 test('GET /orlant/sta/gestiones: el gestor ve todas, en orden; la asesora no', async () => {

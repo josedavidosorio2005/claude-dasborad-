@@ -32,8 +32,9 @@ document.addEventListener('click', function (ev) {
   if (host && host.dataset.campana) encMonAbrir(host.dataset.campana, b.getAttribute('data-q'), b);
 });
 
-function _encMonQuery(campana, pregunta) {
-  var e = (typeof _encuestaEstado !== 'undefined' && _encuestaEstado[campana]) || {};
+// filtros: los del tablero nuevo de MOBILIZE (orlant-nuevo-mobilize-encuesta.js); sin ellos, los del panel Encuesta.
+function _encMonQuery(campana, pregunta, filtros) {
+  var e = filtros || (typeof _encuestaEstado !== 'undefined' && _encuestaEstado[campana]) || {};
   return 'campana=' + encodeURIComponent(campana) + '&estado=todas&pregunta=' + encodeURIComponent(pregunta) +
     (e.desde ? '&desde=' + encodeURIComponent(e.desde) : '') +
     (e.hasta ? '&hasta=' + encodeURIComponent(e.hasta) : '') +
@@ -42,7 +43,7 @@ function _encMonQuery(campana, pregunta) {
     (e.agente ? '&agente=' + encodeURIComponent(e.agente) : '');
 }
 
-async function encMonAbrir(campana, pregunta, boton) {
+async function encMonAbrir(campana, pregunta, boton, filtros) {
   var ov = document.getElementById('modal-encuesta-monitoreo');
   var cuerpo = document.getElementById('enc-mon-cuerpo');
   var titulo = document.getElementById('modal-encuesta-monitoreo-title');
@@ -53,7 +54,7 @@ async function encMonAbrir(campana, pregunta, boton) {
   _encMon.boton = boton || null;
   ov.classList.add('show');
   var d;
-  try { d = await apiRequest('GET', '/calidad/encuestas/monitoreo?' + _encMonQuery(campana, pregunta)); }
+  try { d = await apiRequest('GET', '/calidad/encuestas/monitoreo?' + _encMonQuery(campana, pregunta, filtros)); }
   catch (e) { cuerpo.innerHTML = '<p class="cen-vacio">' + esc(e.message) + '</p>'; return; }
   _encMon.ultimo = d;
   cuerpo.innerHTML = encMonContenidoHtml(d, pregunta);
@@ -79,7 +80,7 @@ function encMonContenidoHtml(d, pregunta) {
   var html = '<p class="cen-ayuda">' + esc(reglaTxt) + (reglaTxt ? ' · ' : '') + 'mismo periodo y filtros del panel. ' +
     filas.length + (filas.length === 1 ? ' llamada' : ' llamadas') + ': ' + resueltas + ' resuelta' + (resueltas === 1 ? '' : 's') + ', ' + (filas.length - resueltas) + ' pendiente' + (filas.length - resueltas === 1 ? '' : 's') + '.</p>';
   if (!filas.length) return html + '<p class="cen-vacio">Ninguna llamada calificó mal esta pregunta en el periodo.</p>' + _encMonAvisoSinId(d);
-  html += '<div class="cen-tabla-wrap"><table class="aurora-rank-table cen-tabla"><thead><tr><th>Fecha y hora</th><th>ID de la llamada</th><th>Agente</th><th>Calificó mal</th><th>Estado</th><th>Nota</th><th>Observación</th></tr></thead><tbody>' +
+  html += '<div class="cen-tabla-wrap"><table class="aurora-rank-table cen-tabla"><thead><tr><th>Fecha y hora</th><th>ID de la llamada</th><th>Agente</th><th>Calificó mal</th><th>Estado</th><th>Nota</th>' + (d.sinTextos ? '' : '<th>Observación</th>') + '</tr></thead><tbody>' + // 24/12: a Sistemas no le llega
     filas.map(function (f) {
       var m = f.monitoreo || {};
       return '<tr><td class="enc-mon-fh">' + esc(cenFecha(f.fecha)) + (f.hora ? '<br><span class="cen-nota">' + esc(f.hora) + '</span>' : '') + '</td>' +
@@ -88,7 +89,7 @@ function encMonContenidoHtml(d, pregunta) {
         '<td>' + _encMonEstadoHtml(f) + '</td>' +
         '<td class="peak">' + (f.monitoreo ? esc(m.puntaje != null ? m.puntaje : '—') + (m.clasificacion ? ' ' + calEstadoHtml(m.clasificacion) : '') : '—') + '</td>' +
         // Fase 352 (B): la observacion en una ventana, no completa en la fila.
-        '<td class="cen-obs">' + (f.monitoreo ? verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) : '—') + '</td></tr>';
+        (d.sinTextos ? '' : '<td class="cen-obs">' + (f.monitoreo ? verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) : '—') + '</td>') + '</tr>';
     }).join('') + '</tbody></table></div>';
   return html + _encMonAvisoSinId(d);
 }
