@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.431.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.432.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
@@ -1590,6 +1590,7 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- Hospital La María nuevo: revisión completa contra su tablero de siempre; los controles de Inbound, Outbound y Calidad, de 44 px en el celular y la tableta, y el foco del teclado al abrir un indicador (v1.432.0, 2026-12-24).
 - Clínica Aurora nuevo: listo para abrirse a la clínica, sin nombres de asesores, y con lo que vería el rol Calidad; sigue solo para el administrador (v1.431.0, 2026-12-24).
 - MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
 - MOBILIZE nuevo, parte 3 de 3: Tipificación y Encuesta, en piloto y solo para el administrador (v1.430.0, 2026-12-24).
