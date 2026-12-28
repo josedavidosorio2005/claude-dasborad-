@@ -132,7 +132,8 @@ test('pantalla de la STA: muestra el resumen, guarda solo con «Guardar carga» 
   assert.match(msg(), /Entraron 2 casos nuevos/); assert.deepEqual([cuantos(BASES.sta), STA.cargas(db).length], [n0 + 2, cargas0 + 1]);
   // Otra persona carga mientras se mira el resumen: no se guarda y se dice.
   await s.app.procesarCarga(libro([['8500020']])); await subirCarga(BASES.sta.url, H(sup2), BASES.sta.cuerpo(['0008500020']));
-  await s.app.guardarCarga(); assert.match(msg(), /No se pudo guardar: La base cambió desde la revisión/); assert.equal(cuantos(BASES.sta), n0 + 3);
+  await s.app.guardarCarga(); assert.match(msg(), /La base cambió mientras revisabas: no se guardó nada\. Estas son las cifras de ahora/); assert.equal(cuantos(BASES.sta), n0 + 3);
+  assert.ok(msg().includes('<small>Casos nuevos</small><b>0</b>') && msg().includes('<small>Ya existen</small><b>1</b>'), 'se revisa otra vez, sin volver a subir el archivo'); s.app.cancelarCarga();
   // Un archivo sin nada que guardar no ofrece el botón.
   await s.app.procesarCarga(libro([['8500001'], ['']])); assert.match(msg(), /No hay nada para guardar/); assert.ok(!msg().includes('guardarCarga('));
   // Dos archivos seguidos: manda el último que se eligió, aunque el primero tarde más en leerse o en revisarse.

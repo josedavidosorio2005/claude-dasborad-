@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
@@ -101,7 +102,7 @@ test('cada archivo queda como una carga propia (se puede eliminar) y el Historia
   assert.ok(cg && cg.nuevos === 1);
   const h = db.prepare("SELECT detalle, actor FROM historial WHERE accion = 'STA_HISTORICO' ORDER BY id DESC LIMIT 1").get();
   assert.match(h.detalle, /1 nuevos \(1 gestionados, 0 disponibles\)/);
-  const del = await request(app).delete(B + '/cargas/' + cg.id).set(H(sup));
+  const del = await eliminarCarga(cg.id, H(sup));
   assert.equal(del.status, 200);
   assert.equal(caso('HX-4'), undefined, 'eliminar la carga quita lo del histórico');
 });

@@ -18,6 +18,7 @@
 const zlib = require('zlib');
 const crypto = require('crypto');
 const VER_GESTIONES = require('./orlant-ver-gestiones');
+const MOV = require('./orlant-sta-movimientos');
 const { marcar } = require('./orlant-gestiones-mes'); // cuáles cuentan: una por caso y mes, la última
 const TABLERO = require('../public/js/orlant-nuevo-sta-logic.js'); // las cuentas del ORLANT nuevo («Ver gestiones»)
 
@@ -107,6 +108,7 @@ function asegurarTablas(db) {
   if (!cols.has('aparte')) db.exec('ALTER TABLE sta_cargas ADD COLUMN aparte INTEGER NOT NULL DEFAULT 0'); // 28/12/2026: su número es el de más de un caso (ver `varios`)
   asegurarCambios(db);
   asegurarRetiros(db);
+  MOV.asegurar(db); // 28/12/2026: de qué asesora salió cada caso y a cuál llegó
 }
 
 // Retirar autorizaciones (pedido de Edwin, 16/12/2026): casos que no debían estar en la STA salen de TODA la plataforma
@@ -444,11 +446,16 @@ function transaccionRevisable(db, dryRun, fn) {
   try { db.transaction(() => { fn(); if (dryRun) throw REVISADA; })(); } catch (e) { if (e !== REVISADA) throw e; }
 }
 function firmaDe(filas, decisiones) { return crypto.createHash('sha256').update(JSON.stringify([filas, decisiones])).digest('hex'); }
-function exigirFirma(firma, esperada) {
-  if (firma !== undefined && firma !== esperada) throw new StaError(409, 'La base cambió desde la revisión: no se guardó nada. Vuelve a subir el archivo para revisarlo.');
+function exigirFirma(firma, esperada, mensaje) {
+  if (firma !== undefined && firma !== esperada) throw new StaError(409, mensaje || 'La base cambió desde la revisión: no se guardó nada. Vuelve a subir el archivo para revisarlo.');
 }
+// 28/12/2026: los movimientos entre asesoras que dejó una acción, para el Historial. No viajan a la pantalla (JSON no los incluye).
+function _conMovimientos(r, lista) { return Object.defineProperty(r, 'movimientos', { value: lista || [], enumerable: false }); }
 // filas: objetos ya leídos por el navegador (claves = columnas del Excel, fechas en «AAAA-MM-DD HH:MM:SS»).
-function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }) {
+// reactivar y sacar (28/12/2026, pedido del usuario): quien carga elige si los retirados que vienen en la base vuelven a la STA y si salen de las
+// bandejas los casos que ya no están «En proceso» o «Sin contacto». Sin decir nada, las dos cosas, como pidió Edwin. Con `false`, esos casos
+// quedan tal cual: ni sus datos ni su Estado cambian, y la próxima carga vuelve a preguntar.
+function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma, reactivar, sacar }) {
   asegurarTablas(db);
   const nombre = String(archivo || '').trim().slice(0, 200);
   if (!nombre) throw new StaError(400, 'Falta el nombre del archivo');
@@ -465,8 +472,11 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
   const hoy = ahora();
   const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0,
     reactivados: 0, reactivadosEn: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 }, comoNumero: 0, comoNumeroEn: {}, repetidas: 0, dryRun: !!dryRun, ..._cuentaNumeros() };
-  const deRetiros = new Set(), decisiones = [];
-  transaccionRevisable(db, dryRun, () => {
+  const reactiva = reactivar !== false, saca = sacar !== false;
+  const deRetiros = new Set(), decisiones = [['opciones', reactiva, saca]], porRetiro = new Map(), porBandeja = new Map(), sumar = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  Object.assign(res, { retirados: { vienen: 0, reactiva, porDia: [] }, bandejas: { salen: 0, saca, porAsesora: [], porEstado: {} } });
+  let mov;
+  transaccionRevisable(db, dryRun, () => { mov = MOV.anotar(db, { motivo: 'carga', por, detalle: nombre }, () => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
     c.columnas = c.columnas.slice(0, MAX_COLUMNAS);
@@ -481,7 +491,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
       if (DIGITOS.test(k) && k.length <= 80 && k.length > (completo.get(sinCeros(k)) || '').length) completo.set(sinCeros(k), k);
     }
     const insertar = db.prepare('INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES (?,?,?,?,?,?)');
-    const reactivar = _reactivador(db, { cargaId, hoy, por });
+    const volver = _reactivador(db, { cargaId, hoy, por });
     const conEstado = cols.includes('Estado');
     const vistos = new Set(); // los casos (su id) que ya trajo el archivo
     for (const f of filas) {
@@ -511,11 +521,14 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
       if (ex && !repetido) vistos.add(ex.id);
       if (!repetido) _anotarCeros(res, k, num);
       o[COL_NUMERO] = num;
-      decisiones.push([repetido ? 'repetida' : !ex ? 'nuevo' : ex.retiroId != null ? 'reactivar' : 'existe', num]);
+      const retirado = !!ex && ex.retiroId != null;
+      decisiones.push([repetido ? 'repetida' : !ex ? 'nuevo' : retirado ? (reactiva ? 'reactivar' : 'sigue_retirado') : 'existe', num]);
       // Pedido de Edwin (22/12/2026): un número retirado que viene en la carga se reactiva (no se crea otro caso). Los
       // retirados que no vienen siguen retirados. Repetido en el archivo: la primera fila lo reactiva y las demás «ya existían».
-      if (ex && ex.retiroId != null) {
-        res.reactivadosEn[reactivar(ex, o)]++;
+      if (retirado && !repetido) { res.retirados.vienen++; sumar(porRetiro, ex.retiroId); }
+      if (retirado && !reactiva) { if (repetido) { res.dup++; res.repetidas++; } continue; }
+      if (retirado) {
+        res.reactivadosEn[volver(ex, o)]++;
         res.reactivados++;
         deRetiros.add(ex.retiroId);
         continue;
@@ -524,6 +537,12 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
         res.dup++;
         if (repetido) res.repetidas++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
+        if (!repetido && conEstado && nuevoEst && ex.agenteId != null && ex.estado === 'pendiente' && !esGestionable(nuevoEst)) { // saldría de una bandeja
+          res.bandejas.salen++; sumar(porBandeja, ex.agenteId);
+          res.bandejas.porEstado[nuevoEst] = (res.bandejas.porEstado[nuevoEst] || 0) + 1;
+          decisiones.push(['bandeja', ex.id, ex.agenteId]);
+          if (!saca) continue;
+        }
         if (!repetido && conEstado && nuevoEst) {
           // Pedido de Edwin (25/11): también sin cambio de Estado, para que la regla se cumpla con la base del día.
           const a = aplicarEstado(db, ex, nuevoEst, hoy, 'carga', por);
@@ -550,7 +569,11 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
     res.firma = firmaDe(filas, decisiones);
     exigirFirma(firma, res.firma);
     if (!dryRun) res.cargaId = Number(cargaId);
-  });
+  }); });
+  const dias = new Map(), nombres = new Map(asesores(db, { incluirInactivos: true }).map((a) => [a.id, a.nombre])), fechaDe = db.prepare('SELECT fecha FROM sta_retiros WHERE campana = ? AND id = ?');
+  for (const [id, n] of porRetiro) { const d = String((fechaDe.get(CAMPANA, id) || {}).fecha || '').slice(0, 10); dias.set(d, (dias.get(d) || 0) + n); }
+  res.retirados.porDia = [...dias].sort().map(([dia, n]) => ({ dia, n }));
+  res.bandejas.porAsesora = [...porBandeja].map(([id, n]) => ({ nombre: nombres.get(id) || 'Cuenta ' + id, n })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'));
   res.retiradosEl = _diasDeRetiro(db, deRetiros, hoy);
   // La pantalla le pone el punto final.
   res.mensaje = (dryRun ? 'Revisión (no se guardó nada): ' : '') + (res.nuevos === 1 ? 'Entró 1 caso nuevo' : res.nuevos ? `Entraron ${res.nuevos} casos nuevos` : 'No entró ningún caso nuevo')
@@ -558,8 +581,10 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }
     + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
     + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
     + (res.reactivados ? `; ${res.reactivados} ${res.reactivados === 1 ? 'reactivado (se había retirado' : 'reactivados (se habían retirado'} ${res.retiradosEl})` : '')
+    + (!reactiva && res.retirados.vienen ? `; ${res.retirados.vienen} ${res.retirados.vienen === 1 ? 'sigue retirado' : 'siguen retirados'} (se eligió no reactivar)` : '')
+    + (!saca && res.bandejas.salen ? `; ${res.bandejas.salen} ${res.bandejas.salen === 1 ? 'se quedó' : 'se quedaron'} en la bandeja de su asesora, sin cambiar de Estado (se eligió no sacarlos)` : '')
     + _mensajeNumeros(res, ['cargó', 'cargaron']);
-  return res;
+  return _conMovimientos(res, mov);
 }
 
 // ── Pedido de Edwin (25/11/2026): «Actualizar estado» ──
@@ -575,7 +600,8 @@ function actualizarEstados(db, { archivo, filas, por }) {
   const hoy = ahora();
   const res = { leidas: 0, actualizados: 0, sinCambio: 0, sinNum: 0, sinEstado: 0, repetidos: 0, noExisten: 0, noExistenLista: [], salieron: 0, volvieron: 0, cambios: {}, retirados: 0, ..._cuentaNumeros() };
   const texto = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-  db.transaction(() => {
+  let mov;
+  db.transaction(() => { mov = MOV.anotar(db, { motivo: 'estado', por, detalle: nombre }, () => {
     const buscar = _buscador(db);
     const vistos = new Set(); // por caso (su id) o, si no existe, por su número sin los ceros de adelante
     for (const f of filas) {
@@ -601,12 +627,12 @@ function actualizarEstados(db, { archivo, filas, por }) {
       if (a.efecto && a.efecto.sale) res.salieron++;
       if (a.efecto && a.efecto.vuelve) res.volvieron++;
     }
-  })();
+  }); })();
   res.mensaje = `${res.actualizados} casos actualizados, ${res.sinCambio} sin cambio`
     + (res.salieron ? `; ${res.salieron} salieron de la gestión` : '') + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
     + (res.noExisten ? `; ${res.noExisten} no existen en la base (no se crearon)` : '')
     + (res.retirados ? `; ${res.retirados} están retirados (no se cambiaron)` : '') + _mensajeNumeros(res, ['actualizó', 'actualizaron']);
-  return res;
+  return _conMovimientos(res, mov);
 }
 
 // ── Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión (STA - SEPTIEMBRE / OCTUBRE / NOVIEMBRE) ──
@@ -732,13 +758,25 @@ function archivoDeCarga(db, id) {
 // quién), con «eliminados» sumados, y sin el Excel original (eliminar la base es quitar sus datos).
 // Reactivar (22/12/2026): los casos que la carga reactivó ya estaban en la STA antes de ella, así que nunca se borran:
 // vuelven a quedar retirados (_volverARetirar), con o sin «conservar», y los que ya tienen una gestión nueva se quedan.
-function borrarCarga(db, id, conservar, por) {
+// Revisar antes (28/12/2026, pedido del usuario): `dryRun` hace lo mismo y lo deshace, y dice de qué bandejas salen los casos. Al eliminar se manda
+// la firma de esa revisión: si entretanto alguien gestionó, asignó o retiró un caso de la carga, no se elimina nada. firma null = la pidió una
+// página abierta con la versión anterior.
+const SIN_REVISAR_ELIMINAR = 'Ahora eliminar una carga se revisa antes: recarga la página (F5) y vuelve a intentarlo. No se eliminó nada.';
+const CAMBIO_AL_ELIMINAR = 'Los casos de esta carga cambiaron desde la revisión: no se eliminó nada. Revisa las cifras nuevas.';
+function borrarCarga(db, id, conservar, por, { dryRun, firma } = {}) {
   asegurarTablas(db);
-  const cg = db.prepare('SELECT id, eliminadaAt FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(id));
+  const cg = db.prepare('SELECT id, archivo, eliminadaAt FROM sta_cargas WHERE campana = ? AND id = ?').get(CAMPANA, Number(id));
   if (!cg) throw new StaError(404, 'Esa carga no existe');
   if (cg.eliminadaAt) throw new StaError(409, 'Esa carga ya fue eliminada');
-  let n = 0, k = 0, rv;
-  db.transaction(() => {
+  let n = 0, k = 0, rv, mov;
+  const rev = { dryRun: true };
+  transaccionRevisable(db, dryRun, () => { mov = MOV.anotar(db, { motivo: 'eliminar_carga', por, detalle: cg.archivo }, () => {
+    const suyos = new Set(db.prepare('SELECT casoId FROM sta_reactivaciones WHERE cargaId = ?').all(cg.id).map((x) => x.casoId));
+    const casos = db.prepare('SELECT id, agenteId, estado FROM sta_casos WHERE cargaId = ? AND retiroId IS NULL ORDER BY id').all(cg.id), van = casos.filter((c) => !suyos.has(c.id));
+    rev.firma = firmaDe([cg.id, !!conservar], [casos, _reactivadosDe(db, cg.id)]);
+    exigirFirma(firma, rev.firma, firma === null ? SIN_REVISAR_ELIMINAR : CAMBIO_AL_ELIMINAR);
+    rev.porParte = { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 };
+    for (const c of van) rev.porParte[_parteCaso(c)]++;
     rv = _volverARetirar(db, cg.id, por);
     // Retirar autorizaciones (16/12/2026): los casos retirados de la carga se quedan (con su marca), para que el retiro
     // se pueda devolver y para que una carga nueva los pueda reactivar con su gestión.
@@ -750,8 +788,10 @@ function borrarCarga(db, id, conservar, por) {
       n = db.prepare(`DELETE FROM sta_casos WHERE ${entraron} AND retiroId IS NULL`).run(cg.id, cg.id).changes;
     }
     db.prepare('UPDATE sta_cargas SET eliminados = eliminados + ?, eliminadaAt = ?, eliminadaPor = ?, archivoGz = NULL WHERE id = ?').run(n, ahora(), String(por || '').slice(0, 120), cg.id);
-  })();
-  return { eliminados: n, conservados: k, vuelvenARetirados: rv.revertidos, seQuedan: rv.seQuedan };
+  }); });
+  const de = (estaba) => { const m = new Map(); for (const x of mov) if (x.deId != null && x.estaba === estaba) m.set(x.deId, { nombre: x.de, n: (m.get(x.deId) || { n: 0 }).n + x.n }); return [...m.values()].sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es')); };
+  if (dryRun) Object.assign(rev, { bandejas: de('pendiente'), gestionadosDe: de('gestionado') });
+  return _conMovimientos(Object.assign({ eliminados: n, conservados: k, vuelvenARetirados: rv.revertidos, seQuedan: rv.seQuedan }, dryRun ? rev : {}), mov);
 }
 
 // Los datos de la base de un caso (su JSON) con ese número de autorización. Si ya lo tenían, el mismo texto.
@@ -810,7 +850,7 @@ function revertirReactivados(db, { cargaId, por, dryRun }) {
     res.totalAntes = _activos(db);
     res.totalDespues = res.totalAntes - van.length;
     if (dryRun || !van.length) return;
-    _volverARetirar(db, cg.id, por);
+    _conMovimientos(res, MOV.anotar(db, { motivo: 'revertir', por }, () => { _volverARetirar(db, cg.id, por); }));
     res.totalDespues = _activos(db);
   })();
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -846,19 +886,19 @@ function disponiblesFiltrados(db, filtros) {
 }
 function _cantidad(n) { const c = Number(n); if (!Number.isInteger(c) || c < 1 || c > MAX_FILAS) throw new StaError(400, 'Indica la cantidad (entero de 1 en adelante)'); return c; }
 // Asigna los N más antiguos; si hay menos, los disponibles (decisión del usuario: sin preguntar).
-function asignar(db, { agenteId, cantidad, filtros }) {
+function asignar(db, { agenteId, cantidad, filtros, por }) {
   asegurarTablas(db);
   if (!esAsesorSta(db, agenteId)) throw new StaError(400, 'Ese asesor no es de ORLANT o está inactivo');
   const c = _cantidad(cantidad);
   const h = ahora();
-  let asignados = 0, disponibles = 0;
-  db.transaction(() => {
+  let asignados = 0, disponibles = 0, mov;
+  db.transaction(() => { mov = MOV.anotar(db, { motivo: 'asignar', por }, () => {
     const disp = disponiblesFiltrados(db, filtros);
     disponibles = disp.length;
     const up = db.prepare('UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId IS NULL AND retiroId IS NULL');
     for (const x of disp.slice(0, c)) asignados += up.run(Number(agenteId), h, CAMPANA, x.numero).changes;
-  })();
-  return { pedidos: c, disponibles, asignados };
+  }); })();
+  return _conMovimientos({ pedidos: c, disponibles, asignados }, mov);
 }
 // Los N pendientes más antiguos del asesor (o los números dados), como pendDe/selCantidad del HTML.
 function _pendientesDe(db, agenteId, cantidad, numeros) {
@@ -868,26 +908,35 @@ function _pendientesDe(db, agenteId, cantidad, numeros) {
   if (Array.isArray(numeros)) { const s = new Set(numeros.map(normClave)); return pend.filter((p) => s.has(p.numero)).map((p) => p.numero); }
   return pend.slice(0, _cantidad(cantidad)).map((p) => p.numero);
 }
-function devolver(db, { agenteId, cantidad, numeros }) {
+function devolver(db, { agenteId, cantidad, numeros, por }) {
   asegurarTablas(db);
-  let n = 0;
-  db.transaction(() => {
+  let n = 0, mov;
+  db.transaction(() => { mov = MOV.anotar(db, { motivo: 'devolver', por }, () => {
     const up = db.prepare("UPDATE sta_casos SET agenteId = NULL, asignado = '' WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente' AND retiroId IS NULL");
     for (const k of _pendientesDe(db, agenteId, cantidad, numeros)) n += up.run(CAMPANA, k, Number(agenteId)).changes;
-  })();
-  return { devueltos: n };
+  }); })();
+  return _conMovimientos({ devueltos: n }, mov);
 }
-function pasar(db, { agenteId, destinoId, cantidad, numeros }) {
+function pasar(db, { agenteId, destinoId, cantidad, numeros, por }) {
   asegurarTablas(db);
   if (Number(agenteId) === Number(destinoId)) throw new StaError(400, 'Elige otro asesor');
   if (!esAsesorSta(db, destinoId)) throw new StaError(400, 'El asesor destino no es de ORLANT o está inactivo');
   const h = ahora();
-  let n = 0;
-  db.transaction(() => {
+  let n = 0, mov;
+  db.transaction(() => { mov = MOV.anotar(db, { motivo: 'pasar', por }, () => {
     const up = db.prepare("UPDATE sta_casos SET agenteId = ?, asignado = ? WHERE campana = ? AND numero = ? AND agenteId = ? AND estado = 'pendiente' AND retiroId IS NULL");
     for (const k of _pendientesDe(db, agenteId, cantidad, numeros)) n += up.run(Number(destinoId), h, CAMPANA, k, Number(agenteId)).changes;
-  })();
-  return { pasados: n };
+  }); })();
+  return _conMovimientos({ pasados: n }, mov);
+}
+
+// Los movimientos entre asesoras (28/12/2026; orlant-sta-movimientos.js). Solo lee.
+function movimientos(db, b) {
+  asegurarTablas(db);
+  const p = b || {}, buscar = p.buscar === undefined || p.buscar === null ? '' : p.buscar, pagina = p.pagina === undefined ? 1 : p.pagina;
+  if (typeof buscar !== 'string' || buscar.length > 80) throw new StaError(400, 'Filtro inválido');
+  if (!Number.isInteger(pagina) || pagina < 1 || pagina > 100000) throw new StaError(400, 'Página inválida');
+  return MOV.listar(db, CAMPANA, { buscar, desde: _dia(p.desde), hasta: _dia(p.hasta), pagina });
 }
 
 // ── Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones que NUNCA se pierde ──
@@ -1023,8 +1072,8 @@ function regresarGestionados(db, { tipi, numeros, servicio, cups, desde, hasta, 
   }
   const hoy = ahora();
   const quien = String(por || '').slice(0, 120);
-  let n = 0, asignados = 0;
-  db.transaction(() => {
+  let n = 0, asignados = 0, mov;
+  db.transaction(() => { mov = MOV.anotar(db, { motivo: 'regresar', por, detalle: porTipi ? '«' + String(tipi).trim() + '»' : 'marcados uno a uno' }, () => {
     const up = db.prepare("UPDATE sta_casos SET estado = ?, agenteId = ?, asignado = ?, tipi = '', obs = '', fg = '', citas = 0, rell = NULL, prev = ? WHERE id = ? AND estado = 'gestionado' AND retiroId IS NULL");
     for (const r of filas) {
       const prev = r.prev ? JSON.parse(r.prev) : [];
@@ -1036,8 +1085,8 @@ function regresarGestionados(db, { tipi, numeros, servicio, cups, desde, hasta, 
       const c = up.run(nuevo, aAsesor ? agId : null, aAsesor ? hoy : '', JSON.stringify(prev), r.id).changes;
       n += c; if (aAsesor) asignados += c;
     }
-  })();
-  return Object.assign({ regresados: n, pedidos: porLista ? numeros.length : n }, conAgente ? { asignados, agente: _nombreAsesora(db, agId) } : {});
+  }); })();
+  return _conMovimientos(Object.assign({ regresados: n, pedidos: porLista ? numeros.length : n }, conAgente ? { asignados, agente: _nombreAsesora(db, agId) } : {}), mov);
 }
 
 // ── Codificar (guardarCodificacion del HTML) ── solo el asesor dueño del caso.
@@ -1158,7 +1207,7 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
       .run(CAMPANA, ahora(), nombre, mot, quien, conservar ? 1 : 0, res.leidos, elegidos.length, respaldo ? String(respaldo).slice(0, 200) : null, new Date().toISOString()).lastInsertRowid;
     const up = db.prepare('UPDATE sta_casos SET retiroId = ? WHERE id = ? AND retiroId IS NULL');
     let n = 0;
-    for (const r of elegidos) n += up.run(id, r.id).changes;
+    _conMovimientos(res, MOV.anotar(db, { motivo: 'retirar', por, detalle: mot }, () => { for (const r of elegidos) n += up.run(id, r.id).changes; }));
     if (n !== elegidos.length) throw new StaError(409, 'La base cambió mientras se retiraba: no se retiró nada. Vuelve a revisar.');
     res.retiroId = Number(id);
     res.retirados = n;
@@ -1186,7 +1235,7 @@ function devolverRetiro(db, { retiroId, por, dryRun }) {
     res.aDevolver = filas.length;
     res.totalDespues = res.totalAntes + filas.length;
     if (dryRun) return;
-    db.prepare('UPDATE sta_casos SET retiroId = NULL WHERE campana = ? AND retiroId = ?').run(CAMPANA, rt.id);
+    _conMovimientos(res, MOV.anotar(db, { motivo: 'devolver_retiro', por }, () => { db.prepare('UPDATE sta_casos SET retiroId = NULL WHERE campana = ? AND retiroId = ?').run(CAMPANA, rt.id); }));
     if (filas.length) _marcarCompleta(db);
     db.prepare('UPDATE sta_retiros SET devueltoAt = ?, devueltoPor = ?, devueltos = ? WHERE id = ?').run(ahora(), String(por || '').slice(0, 120), filas.length, rt.id);
     res.totalDespues = _activos(db);
@@ -1414,6 +1463,7 @@ function resumen(db) {
 
 module.exports = {
   CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, transaccionRevisable, firmaDe, exigirFirma, normClave, sinCeros, redondeado, esVolver,
+  textoMovimientos: MOV.texto, movimientos,
   registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, todasLasGestiones, // Fases STA17, STA18 y STA19
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,
