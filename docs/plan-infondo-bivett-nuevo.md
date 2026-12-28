@@ -1,6 +1,10 @@
 # Plan: Infondo y Clínica Bivett al estilo del ORLANT nuevo (24/12/2026)
 
-**Estado (28/12/2026, v1.433.0):** construidas la Tipificación (PR 2) y la salida, que ya se guarda y sale ahí como una tarjeta aparte, no en una sección
+**Estado (28/12/2026, v1.437.0):** construidos también, del PR 1, Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial, para
+quienes ya abren el tablero; y la codificación «PRUEBA» sale de la Tipificación (Edwin, 28/12). Del PR 1 quedan sin hacer, porque no se han pedido, el botón que
+lleva al último mes con datos, el nivel de atención, el ATA, la «Observación» de Calidad y «Actualizar datos».
+
+**Antes, el mismo día (v1.433.0):** construidas la Tipificación (PR 2) y la salida, que ya se guarda y sale ahí como una tarjeta aparte, no en una sección
 Tráfico Outbound (parte del PR 4). «Detalle por día» pasó a ser una tarjeta más. Lo pidió Edwin en la reunión del 28/12 y se abrió a quienes ya
 abren el tablero; Gerencia no ve la Tipificación, como Calidad. Lo demás sigue como plan y espera el OK del usuario. Lo de abajo está escrito como se veía
 el 24/12.

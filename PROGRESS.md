@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.436.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.437.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
   - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
@@ -127,6 +127,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Infondo y Clínica Bivett, Tipificación y salida (v1.433.0, 28/12; reunión con Edwin):** «Detalle por día» es la octava tarjeta (`detalleTarjeta`) y la sección `tipcdr` (`orlant-nuevo-basico.js`) trae la torta con dos tarjetas,
   Entrada y Salida, y filtro de skill; Gerencia no la ve. De la misma `cdr_1` se guarda la salida (`sedeHlm.salida`), que llega sin skill; «PRUEBA» sigue fuera. Julio a noviembre se vuelve a pedir una vez, con `modulo: cdr`
   (`RECARGA_SALIDA`). Prueba: `infondo-bivett-tipificacion-28dic.test.js`.
+- **Infondo y Clínica Bivett, lo común (v1.437.0, 28/12; pedido del usuario y de Edwin):** Exportar, «Ver datos», variación contra el mes anterior y mes parcial, con `orlant-nuevo-comun.js`. En la ficha es `comun`, aparte de `comoSiempre`: no
+  les cambia las cuentas, no les pone metas y no les da «Actualizar datos». La codificación «PRUEBA» sale de la Tipificación al leer (`sinCodificaciones`, `server/tipificaciones.js`); en la base sigue. Por eso la entrada de la Tipificación tiene
+  unas pocas llamadas menos que las contestadas del Tráfico. Prueba: `infondo-bivett-comun-28dic.test.js`.
 - **Chats que se abren un día y se cierran otro (v1.436.0, 28/12; OK del usuario):** `chat_1` llega por el día del cierre y la Tipificación cuenta por el de apertura. En ORLANT y Aurora reales (`sumarCierres`), la corrida suma esos
   chats a su día (`server/chats-cierre.js`, columna `tipificaciones.cierre`), sin consultas nuevas y sin borrar nada. No toca un día cargado a mano ni los meses manuales. Prueba: `chats-cierre-dia-siguiente-28dic.test.js`.
 - **Consultorio Dr. Julián Molano (v1.394.0, 21/12):** destino `molano_real` listo y **apagado** (`flujo,cdr`, solo la skill 4054). Red y «Probar» hechos. Sus dos colas
@@ -1628,6 +1631,7 @@ mismo orden):
 - ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
 - ORLANT y Clínica Aurora: los chats que se abren un día y se cierran otro se suman a su día (22) (v1.436.0, 2026-12-28).
 - Inventario Sistemas: el teclado, el mouse y el sistema operativo salen de «Torre / Todo en uno» (v1.436.1, 2026-12-28).
+- Infondo y Clínica Bivett: Exportar, «Ver datos», variación, mes parcial y sin la codificación «PRUEBA» (v1.437.0, 2026-12-28).
 - Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
 - Inventario Sistemas: «Torre / Todo en uno» en un solo registro y aviso de serial repetido (v1.435.0, 2026-12-28).
 - Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes elegido (v1.435.1, 2026-12-28).

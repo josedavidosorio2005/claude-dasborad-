@@ -29228,3 +29228,21 @@ Corrección de Bryan (Sistemas) a la parte 12, transmitida por el usuario.
 - **Un Excel que traiga esas columnas se sube igual:** los equipos se cargan sin ellas y la vista previa lo avisa, con el nombre de cada columna.
 - **Cómo está hecho:** los cambios al HTML de Edwin siguen en `TODO_EN_UNO`, en el generador; el aviso, en `inventario-codigos.js`. Prueba: `inventario-todo-en-uno-28dic.test.js` (nueve).
 - **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 18): Infondo y Clínica Bivett, lo que les faltaba de los otros tableros nuevos (v1.437.0)
+
+Pedido del usuario, y de Edwin en lo de «PRUEBA». Iguales en los dos.
+
+- **Exportar,** en Excel o PDF: la sección abierta, con los filtros elegidos. Tráfico Inbound, por día o por mes, sin el ATA porque estos tableros no lo muestran. La Tipificación, en dos hojas, entrada y salida, sin nombres. Calidad, con las hojas de
+  siempre: nunca el teléfono, el evaluador ni la observación y, para una cuenta de cliente, sin nombres de asesores (hoy ningún cliente abre estos tableros).
+- **«Ver datos»** debajo de cada gráfica. En el celular la tabla cabe en la ventana: con el estilo común, de 600 px de ancho mínimo, la cifra quedaba fuera de la vista. Ese ajuste es solo de estos dos tableros.
+- **La variación contra el mes anterior,** al elegir un solo mes ya terminado: llamadas recibidas, contestadas, abandonadas, % de abandono y nivel de servicio; y en la Tipificación, la entrada y la salida, con los mismos filtros. Los porcentajes se restan
+  con el decimal que se ve.
+- **El mes parcial:** el mes en curso lo dice y no se compara.
+- **«PRUEBA»** no se muestra ni suma en la Tipificación, ni de entrada ni de salida, ni sale en el filtro de asesor quien solo tenga pruebas. Es al leer, como en Clínica Aurora: en la base siguen. De julio a diciembre son 19 llamadas en Infondo (14 de
+  entrada y 5 de salida) y 16 en Bivett (15 y 1). La entrada de la Tipificación queda en 2.339 y 1.295, y la salida en 1.244 y 144.
+- **Qué deja de cuadrar, y es normal:** las contestadas del Tráfico Inbound no cambian (2.353 y 1.310), así que ya no son iguales a la entrada de la Tipificación. La diferencia son esas 14 y 15.
+- **Cómo está hecho:** en la ficha, `comun` prende los botones y avisos de `orlant-nuevo-comun.js`. Va aparte de `comoSiempre`, que además cambia las cuentas y pone metas: por eso sus cifras son las mismas y las metas siguen «sin definir». Tampoco tienen
+  «Actualizar datos». `sinCodificaciones` (`server/tipificaciones.js`) quita «PRUEBA».
+- **Pruebas:** `infondo-bivett-comun-28dic.test.js` (seis). Una compara la pantalla con y sin lo nuevo, letra por letra. En pantalla a 375, 768 y 1440, en claro y oscuro: 492 comprobaciones, entre ellas cada tabla de «Ver datos» y cada Excel contra los datos.
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

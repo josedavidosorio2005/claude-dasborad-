@@ -25,7 +25,6 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Bivett:** si atiende domingos y festivos | Nada | Mostrar los días tal como llegan |
 | 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
-| 5 | **Infondo y Clínica Bivett:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? Son pocas llamadas en cada una | Nada | Sí, quitarla al leer, sin borrar nada |
 | 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
 | 12b | **Molano:** para qué son las colas de WhatsApp 4044 y 4371 | Su WhatsApp | Sin eso quedan por fuera |
 | 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. **No se tocan, ni tampoco Molano** (usuario, 28/12) |
@@ -107,7 +106,6 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | # | Qué es | Qué se recomienda |
 |---|---|---|
 | 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12), con todos sus filtros revisados (v1.434.1) y solo para el administrador. Edwin lo va a revisar. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
-| 59 | **Infondo y Bivett:** la Tipificación y la salida ya están (v1.433.0). Falta lo común de los demás: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial. ¿Se construye? | Sí. No depende de Edwin (`plan-infondo-bivett-nuevo.md`, sección 5) |
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
 | 6 | **Hospital La María, tablero nuevo: EN PAUSA** (usuario, 28/12). Edwin lo va a rediseñar desde cero, con descarga en PDF. El que está construido sigue solo para el administrador | No hacerle más cambios ni abrirlo. Esperar el diseño de Edwin |
