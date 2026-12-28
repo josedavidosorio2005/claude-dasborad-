@@ -1,4 +1,4 @@
-// inventario-revision-soportes-24dic.test.js — 24/12/2026 (v1.427.0): revisión a fondo de los soportes y del Inventario. Una prueba por arreglo; cada
+// inventario-revision-soportes-24dic.test.js — 24/12/2026 (v1.428.0): revisión a fondo de los soportes y del Inventario. Una prueba por arreglo; cada
 // una falla sin él. Datos INVENTADOS. Corre los archivos que se sirven: los soportes, con la pantalla simulada de inventario-pantalla.js; el teclado
 // (inventario-teclado.js), con una página de mentira armada aquí.
 'use strict';

@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.427.0 — 24/12/2026
+## 1.428.0 — 24/12/2026
 
 - **Inventario Sistemas, revisión de los soportes y del módulo completo.** Lo que se encontró fallando:
 - **Un soporte recién subido no se veía** si se cerraba la ficha y se volvía a abrir mientras subía: decía que el equipo no tenía soportes, aunque sí había quedado. Tampoco salía en la vista «Soportes». Ya sale en las dos.

@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 11): Inventario Sistemas, revisión de los soportes y del teclado
 
-Pedida por el usuario el mismo día (v1.427.0). Se recorrieron los soportes, 22 vistas y 10 ventanas del Inventario en la app local, con clics reales, archivos inventados y un S3 simulado, a 375, 768 y 1440 px, también con
+Pedida por el usuario el mismo día (v1.428.0). Se recorrieron los soportes, 22 vistas y 10 ventanas del Inventario en la app local, con clics reales, archivos inventados y un S3 simulado, a 375, 768 y 1440 px, también con
 un inventario inventado de 1.500 equipos. Se corrigió solo lo que fallaba:
 
 - **Soportes, lo recién subido:** con el servidor lento, al cerrar la ficha y volverla a abrir, el aviso decía «Soporte guardado», pero la ficha seguía en «Todavía no tiene soportes». Lo mismo en la vista «Soportes». Ahora lo que
