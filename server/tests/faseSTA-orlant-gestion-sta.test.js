@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -23,7 +24,7 @@ function crear(user, rol, perms, asesorCampana) {
 const tok = (u) => tokenFor(u, 'Clave#2026x');
 const fila = (n, extra) => Object.assign({ 'Fecha Ingreso Sta': '2026-11-0' + ((n % 9) + 1) + ' 08:00:00', Entidad: n % 2 ? 'ENTIDAD FICTICIA A' : 'ENTIDAD FICTICIA B', 'Numero Autorizacion': 'F' + String(1000 + n), Estado: 'En proceso', 'Descripcion Cups': 'CUPS FICTICIO', 'Fecha Autorizacion': '2026-10-01 00:00:00', 'Fecha Expiracion': '2027-01-01 00:00:00', Servicio: n % 3 ? 'SERVICIO X' : 'SERVICIO Y' }, extra || {});
 const COLS = STA.CAMPOS.slice();
-const cargar = (t, filas, extra) => request(app).post(B + '/cargas').set(H(t)).send(Object.assign({ archivo: 'base-ficticia.xlsx', columnas: COLS, filas }, extra || {}));
+const cargar = (t, filas, extra) => subirCarga(B + '/cargas', H(t), Object.assign({ archivo: 'base-ficticia.xlsx', columnas: COLS, filas }, extra || {}));
 
 before(async () => {
   admin = await tokenFor('admin', MASTER_PASSWORD);

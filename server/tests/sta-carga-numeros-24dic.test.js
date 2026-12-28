@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
 const { montar, leer, APP, XLSX } = require('./sta-app-dom');
@@ -22,7 +23,7 @@ const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.st
 const post = (u, cuerpo, t) => request(app).post(B + u).set(H(t || sup)).send(cuerpo).then((r) => ok(r, u));
 const fila = (n, mas) => Object.assign({ 'Fecha Ingreso Sta': '2026-11-10 08:00:00', Entidad: 'ENTIDAD CEROS', [COL]: n, Estado: 'En proceso', 'Descripcion Cups': 'CUPS INVENTADO',
   'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO INVENTADO' }, mas);
-const cargar = (filas, archivo) => post('/cargas', { archivo: archivo || 'base-inventada.xlsx', columnas: STA.CAMPOS, filas });
+const cargar = (filas, archivo) => subirCarga(B + '/cargas', H(sup), { archivo: archivo || 'base-inventada.xlsx', columnas: STA.CAMPOS, filas }).then((r) => ok(r, 'cargar'));
 const estados = (l) => post('/estados', { archivo: 'estados.xlsx', filas: l.map(([numero, estado]) => ({ numero, estado })) });
 const historico = (filas, dryRun) => post('/historico', { archivo: 'historico.xlsx', filas, dryRun: !!dryRun });
 const retirar = (numeros, dryRun) => post('/retiros', { archivo: 'retiro.xlsx', motivo: 'inventado', numeros, dryRun: !!dryRun }, admin);
@@ -110,12 +111,16 @@ test('«Retirar» y la carga que lo reactiva: con la misma regla, y el caso cons
   assert.deepEqual([caso('0007900030').retiroId, d[COL], d.Servicio, gestiones('0007900030').length], [null, '0007900030', 'OTRO SERVICIO', 1]);
 });
 
-test('si los dos ya existían de antes, cada fila va a su caso y no se crea un tercero', async () => {
+// 28/12/2026 (pedido del usuario): un número que es el de más de un caso ya no se adivina. Queda aparte y no cambia ninguno.
+test('si los dos ya existían de antes, la fila queda aparte: no cambia ninguno ni se crea un tercero', async () => {
   suelto('7900040'); suelto('0007900040');
   const n0 = total(), r = await cargar([fila('7900040', { Estado: 'Agendada' }), fila('0007900040', { Estado: 'Facturado' })]);
-  assert.deepEqual([r.nuevos, r.dup, r.actEst, r.sinCeros, r.conCeros, estado('7900040'), estado('0007900040')], [0, 2, 2, 0, 0, 'Agendada', 'Facturado']);
+  assert.deepEqual([r.nuevos, r.aparte, r.repetidas, r.actEst, r.sinCeros, r.conCeros, estado('7900040'), estado('0007900040')], [0, 1, 1, 0, 0, 0, 'En proceso', 'En proceso']);
+  assert.deepEqual([r.aparteLista[0][0], [...r.aparteLista[0][1]].sort()], ['7900040', ['0007900040', '7900040']]); assert.match(r.mensaje, /1 quedó aparte porque su número es el de más de un caso/);
   const r2 = await cargar([fila('07900040', { Estado: 'Cumplida' })]);
-  assert.deepEqual([r2.nuevos, estado('7900040'), estado('0007900040'), total()], [0, 'Agendada', 'Cumplida', n0], 'va al más completo');
+  assert.deepEqual([r2.nuevos, r2.aparte, estado('7900040'), estado('0007900040'), total()], [0, 1, 'En proceso', 'En proceso', n0]);
+  const e = await estados([['7900040', 'Agendada']]); assert.deepEqual([e.actualizados, e.aparte, estado('7900040')], [0, 1, 'En proceso'], '«Actualizar estado» tampoco adivina');
+  assert.deepEqual((({ aRetirar, aparte }) => [aRetirar, aparte])(await retirar(['07900040'], true)), [0, 1], 'retirar: ninguno lo tiene igual');
   assert.equal((await retirar(['7900040', '0007900040'], true)).aRetirar, 2);
 });
 
@@ -131,9 +136,9 @@ test('de dos casos con el mismo número se retira uno: la base no lo devuelve, a
     const v = await retirar([fuera], true); assert.deepEqual([v.aRetirar, v.yaRetirados], [0, 1]);
     const h = await historico([Object.assign(fila(viene), { codificacion: 'No contesta', fechaGestion: '2026-10-05', asesor: 'Asesora Inventada Cn' })], true); assert.deepEqual([h.existen, h.retirados], [1, 0]);
   }
-  // Con los dos retirados, la base devuelve el que tiene su número igual.
+  // Con los dos retirados no se sabe cuál devolver: queda aparte. Con uno solo, se reactiva.
   suelto('7900053'); suelto('0007900053'); await retirar(['7900053', '0007900053']);
-  assert.equal((await cargar([fila(7900053)])).reactivados, 1); assert.deepEqual([caso('7900053').retiroId, !!caso('0007900053').retiroId], [null, true]);
+  const dos = await cargar([fila(7900053)]); assert.deepEqual([dos.reactivados, dos.nuevos, dos.aparte, !!caso('7900053').retiroId, !!caso('0007900053').retiroId], [0, 0, 1, true, true]);
 });
 
 test('un caso gestionado cuya carga se eliminó vuelve con su historial, venga con los ceros o sin ellos', async () => {
@@ -190,7 +195,7 @@ const enExcel = (n, est, ent) => TIT.map((c) => (c === COL ? n : c === 'Estado' 
 test('pantalla: el Excel con la columna como número se reconoce, y los avisos lo dicen', async () => {
   await cargar([fila('0007900070'), fila('7900071')]);
   const s = montar(sup); await s.inst.iniciar(); const n0 = total();
-  await s.app.procesarCarga(libro([enExcel(7900070, 'Agendada'), enExcel('0007900071'), enExcel(7900072), enExcel(12345678901234567)]));
+  await s.app.procesarCarga(libro([enExcel(7900070, 'Agendada'), enExcel('0007900071'), enExcel(7900072), enExcel(12345678901234567)])); await s.app.guardarCarga();
   const m = s.$('cargaMsg').innerHTML;
   assert.deepEqual([total(), estado('0007900070')], [n0 + 1, 'Agendada']);
   assert.match(m, /Entró 1 caso nuevo; 2 ya existían, 1 actualizados; 1 fuera de gestión \([^)]*\); 1 vino sin los ceros de adelante y se reconoció; 1 no se cargó: Excel redondeó su número\./);
@@ -199,7 +204,7 @@ test('pantalla: el Excel con la columna como número se reconoce, y los avisos l
   assert.match(m, /<b>2<\/b> filas traen el número de autorización como número y no como texto \(ENTIDAD &lt;B&gt;: 2\)\. Excel les pudo quitar los ceros de adelante\./);
   assert.match(s.$('histCargas').innerHTML, /<td>0 <small class="muted">\(y 1 que Excel redondeó\)<\/small><\/td>/);
   // Un archivo con todo en orden no dice nada de esto.
-  await s.app.procesarCarga(libro([enExcel('0007900073')])); assert.ok(!/ceros|como número|Excel/.test(s.$('cargaMsg').innerHTML));
+  await s.app.procesarCarga(libro([enExcel('0007900073')])); await s.app.guardarCarga(); assert.ok(!/ceros|como número|Excel/.test(s.$('cargaMsg').innerHTML));
   // «Actualizar estado», el histórico y «Retirar» también mandan el número como está en el Excel.
   await s.app.procesarEstados(libro([[7900070, 'Facturado'], [12345678901234567, 'Facturado']], [COL, 'Estado']));
   assert.match(s.$('estadoMsg').innerHTML, /1 vino sin los ceros[\s\S]*<b>1<\/b> fila no se actualizó: el número/); assert.equal(estado('0007900070'), 'Facturado');
@@ -212,7 +217,7 @@ test('pantalla: el Excel con la columna como número se reconoce, y los avisos l
 test('pantalla: con internet lento, leer un archivo espera la librería de Excel; antes decía «XLSX is not defined»', async () => {
   await cargar([fila('0007900090')]);
   for (const [leer, msg, archivo, dice] of [
-    ['procesarCarga', 'cargaMsg', () => libro([enExcel('0007900091')]), /Entró 1 caso nuevo/], ['procesarEstados', 'estadoMsg', () => libro([['0007900090', 'Agendada']], [COL, 'Estado']), /En proceso → Agendada: <b>1<\/b>|En proceso → Agendada: 1/],
+    ['procesarCarga', 'cargaMsg', () => libro([enExcel('0007900091')]), /Casos nuevos<\/small><b>1<\/b>/], ['procesarEstados', 'estadoMsg', () => libro([['0007900090', 'Agendada']], [COL, 'Estado']), /En proceso → Agendada: <b>1<\/b>|En proceso → Agendada: 1/],
     ['revisarHistorico', 'histMsg', () => libro([['0007900090', 'No contesta', '2026-10-05', 'Asesora Inventada Cn']], [COL, 'CODIFICACION', 'FECHA GESTION', 'ASESOR']), /1 ya existían/], ['procesarRetiro', 'retMsg', () => libro([['0007900090']], [COL]), /se retirarían 1 casos/]]) {
     const s = montar(admin), lib = s.pagina.XLSX; await s.inst.iniciar(); delete s.pagina.XLSX;
     s.pagina.asegurarXLSX = async () => { throw new Error('sin red'); };
@@ -227,7 +232,7 @@ test('«Descargar»: el Excel que trae el número sin ceros sale con el completo
   await codificar('0007900080', { tipi: 'Agendado', obs: 'x', citas: 1 }); await codificar('7900082', { tipi: 'No contesta', obs: 'x' });
   suelto('7900083');
   const s = montar(sup); await s.inst.iniciar();
-  await s.app.procesarCarga(libro([enExcel(7900080), enExcel(7900081), enExcel('0007900082'), enExcel(7900083), enExcel('0007900083')]));
+  await s.app.procesarCarga(libro([enExcel(7900080), enExcel(7900081), enExcel('0007900082'), enExcel(7900083), enExcel('0007900083')])); await s.app.guardarCarga();
   const id = String(STA.cargas(db)[0].id), bajar = async (x) => { x.excel.length = 0; await x.app.descargarCarga(id); return XLSX.utils.sheet_to_json(x.excel[0].wb.Sheets[x.excel[0].wb.SheetNames[0]], { defval: '' }).map((o) => [String(o[COL]), o['Total gestiones']]); };
   assert.deepEqual(await bajar(s), [['0007900080', 1], ['0007900081', 0], ['0007900082', 1], ['7900083', 0], ['0007900083', 0]]);
   // Se retiran dos, y la pantalla sigue abierta desde antes: sus filas no salen, tampoco la que venía sin los ceros. La otra con el mismo número, sí.
@@ -237,7 +242,7 @@ test('«Descargar»: el Excel que trae el número sin ceros sale con el completo
   const nueva = montar(sup); await nueva.inst.iniciar(); assert.deepEqual(await bajar(nueva), quedan, 'pantalla nueva');
   // Si el archivo solo trae el número del que se retiró, la fila es del activo: sale con su número y su historial.
   suelto('7900084'); suelto('0007900084'); dar('0007900084'); await codificar('0007900084', { tipi: 'No contesta', obs: 'x' }); await retirar(['7900084']);
-  const o = montar(sup); await o.inst.iniciar(); await o.app.procesarCarga(libro([enExcel(7900084)])); o.excel.length = 0; await o.app.descargarCarga(String(STA.cargas(db)[0].id));
+  const o = montar(sup); await o.inst.iniciar(); await o.app.procesarCarga(libro([enExcel(7900084)])); await o.app.guardarCarga(); o.excel.length = 0; await o.app.descargarCarga(String(STA.cargas(db)[0].id));
   assert.deepEqual(XLSX.utils.sheet_to_json(o.excel[0].wb.Sheets[o.excel[0].wb.SheetNames[0]], { defval: '' }).map((x) => [String(x[COL]), x['Total gestiones']]), [['0007900084', 1]]);
 });
 

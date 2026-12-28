@@ -22,7 +22,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { StaError, ahora, normClave, esVolver, leerPedidoGestiones } = require('./orlant-sta');
+const { StaError, ahora, normClave, sinCeros, esVolver, leerPedidoGestiones, transaccionRevisable, firmaDe, exigirFirma } = require('./orlant-sta');
 const GM = require('./orlant-gestiones-mes');
 const VER_GESTIONES = require('./orlant-ver-gestiones');
 
@@ -295,7 +295,11 @@ function _celda(v) {
   return '';
 }
 function claveDe(d) { return normClave(d.PACIDE) + '|' + String(d.FECHA_CITA || '').slice(0, 10) + '|' + normClave(d.CODIGO_EXAMEN); }
-function cargar(db, mod, { archivo, columnas, filas, por }) {
+// 28/12/2026 (pedido del usuario): como en la STA, el mismo documento o el mismo examen con los ceros de adelante y sin ellos es el mismo registro
+// (en Excel, una columna numérica los pierde). Solo para reconocerlo: cada uno se guarda como vino.
+const _claveIgual = (clave) => clave.split('|').map(sinCeros).join('|');
+// dryRun y firma: revisar antes de guardar, igual que en la STA (orlant-sta.js, transaccionRevisable).
+function cargar(db, mod, { archivo, columnas, filas, por, dryRun, firma }) {
   const m = modulo(mod);
   asegurarTablas(db);
   const nombre = corto(archivo, 200);
@@ -306,12 +310,14 @@ function cargar(db, mod, { archivo, columnas, filas, por }) {
   const cols = columnas.map((c) => (m.campos.includes(c) ? c : null)); // una columna que no es de la base no se guarda
   if (!cols.includes('PACIDE')) throw new StaError(400, 'No encontré la columna del documento del paciente en el archivo');
   const hoy = ahora();
-  const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, conHist: 0, sinFecha: 0 };
-  db.transaction(() => {
+  const res = { leidas: 0, nuevos: 0, dup: 0, repetidas: 0, sinNum: 0, conHist: 0, sinFecha: 0, conCeros: 0, aparte: 0, dryRun: !!dryRun };
+  const decisiones = [];
+  transaccionRevisable(db, dryRun, () => {
     const cargaId = db.prepare('INSERT INTO inaord_cargas (modulo, fecha, archivo, por, createdAt) VALUES (?,?,?,?,?)').run(mod, hoy, nombre, corto(por, 120), new Date().toISOString()).lastInsertRowid;
     const estaba = db.prepare('SELECT 1 FROM inaord_casos WHERE modulo = ? AND documento = ? AND cargaId <> ? LIMIT 1');
-    const meter = db.prepare('INSERT INTO inaord_casos (modulo, clave, documento, datos, cargaId, cargaFecha) VALUES (?,?,?,?,?,?) ON CONFLICT(modulo, clave) DO NOTHING');
-    const conHist = new Set();
+    const meter = db.prepare('INSERT INTO inaord_casos (modulo, clave, documento, datos, cargaId, cargaFecha) VALUES (?,?,?,?,?,?)');
+    const conHist = new Set(), hay = new Map(), enArchivo = new Set();
+    for (const r of db.prepare('SELECT clave FROM inaord_casos WHERE modulo = ?').all(mod)) { const q = _claveIgual(r.clave); hay.set(q, (hay.get(q) || []).concat(r.clave)); }
     for (const f of filas) {
       if (!Array.isArray(f)) continue;
       const d = {};
@@ -322,15 +328,24 @@ function cargar(db, mod, { archivo, columnas, filas, por }) {
       if (!doc || doc.length > MAX_DOC) { res.sinNum++; continue; }
       d.PACIDE = doc;
       for (const k of Object.keys(d)) if (d[k] === '') delete d[k];
-      if (!meter.run(mod, claveDe(d), doc, JSON.stringify(d), cargaId, hoy).changes) { res.dup++; continue; }
+      const clave = claveDe(d), q = _claveIgual(clave), son = hay.get(q) || [];
+      const que = enArchivo.has(q) ? 'repetida' : son.length > 1 ? 'aparte' : son.length ? 'existe' : 'nuevo';
+      decisiones.push([que, q]);
+      enArchivo.add(q);
+      if (que === 'aparte') { res.aparte++; continue; } // ya está en más de un registro: no se adivina cuál es
+      if (que !== 'nuevo') { res.dup++; if (que === 'repetida') res.repetidas++; else if (son[0] !== clave) res.conCeros++; continue; }
+      meter.run(mod, clave, doc, JSON.stringify(d), cargaId, hoy);
+      hay.set(q, [clave]);
       res.nuevos++;
       if (!RE_FECHA.test(d.FECHA_CITA || '')) res.sinFecha++;
       if (!conHist.has(doc) && estaba.get(mod, doc, cargaId)) conHist.add(doc);
     }
     res.conHist = conHist.size;
     db.prepare('UPDATE inaord_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, conHist = ? WHERE id = ?').run(res.leidas, res.nuevos, res.dup, res.sinNum, res.conHist, cargaId);
-    res.cargaId = Number(cargaId);
-  })();
+    res.firma = firmaDe(filas, decisiones);
+    exigirFirma(firma, res.firma);
+    if (!dryRun) res.cargaId = Number(cargaId);
+  });
   return res;
 }
 function cargas(db, mod) {

@@ -13,6 +13,7 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -25,7 +26,7 @@ function crear(user, rol, perms, asesorCampana) {
 const tok = (u) => tokenFor(u, 'Clave#2026x');
 const caso = (n) => db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get('ORLANT', n);
 const fila = (n, estado) => ({ 'Fecha Ingreso Sta': '2026-11-0' + ((n % 9) + 1) + ' 08:00:00', Entidad: 'ENTIDAD INVENTADA', 'Numero Autorizacion': 'AE' + n, Estado: estado, 'Descripcion Cups': 'CUPS INVENTADO', 'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO INVENTADO' });
-const cargar = (t, filas) => request(app).post(B + '/cargas').set(H(t)).send({ archivo: 'base-inventada.xlsx', columnas: STA.CAMPOS, filas });
+const cargar = (t, filas) => subirCarga(B + '/cargas', H(t), { archivo: 'base-inventada.xlsx', columnas: STA.CAMPOS, filas });
 const estados = (t, filas) => request(app).post(B + '/estados').set(H(t)).send({ archivo: 'estados-inventados.xlsx', filas });
 
 before(async () => {

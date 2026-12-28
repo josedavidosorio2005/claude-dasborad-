@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const RAIZ = path.join(__dirname, '..', '..');
@@ -48,7 +49,7 @@ before(async () => {
   crear('sta19_sup', 'Líder Inventada STA19', 'SUPERVISOR', { campana_ORLANT: true, cliente_ORLANT: true });
   idA = crear('sta19_a', 'Asesora Inventada A19', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA] = await Promise.all(['sta19_sup', 'sta19_a'].map((u) => tokenFor(u, 'Clave#2026x')));
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base19.xlsx', columnas: STA.CAMPOS, filas: [fila('G19-1')] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base19.xlsx', columnas: STA.CAMPOS, filas: [fila('G19-1')] })).status, 200);
 });
 
 test('GET /orlant/sta/gestiones: el gestor ve todas, en orden; la asesora no', async () => {

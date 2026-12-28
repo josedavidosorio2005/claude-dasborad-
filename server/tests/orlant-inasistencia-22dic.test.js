@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const INA = require('../orlant-inaord');
 const STA = require('../orlant-sta');
 
@@ -33,7 +34,7 @@ const COLS = ['PACIDE', 'PACTID', 'NOMBRE_PACIENTE', 'APELLIDO1', 'APELLIDO2', '
 const reg = (doc, ent, mas) => Object.assign({ PACIDE: doc, PACTID: 'CC', NOMBRE_PACIENTE: 'PACIENTE', APELLIDO1: 'INVENTADO', APELLIDO2: 'PRUEBA', SEXO: 'F', CELULAR: '3000000000',
   FIJO: '6040000000', CORREO: 'inventado@example.com', DIRECCION: 'CALLE INVENTADA 1', FECHA_NACIMIENTO: '1980-01-01 00:00:00', FECHA_CITA: '2026-12-01 00:00:00', FECHA_SOL: '2026-11-03 00:00:00',
   CODIGO_EXAMEN: '100', NOMBRE_EXAMEN: 'EXAMEN INVENTADO', ESPNOM: 'ESPECIALIDAD INVENTADA', MEDNOM: 'MEDICO INVENTADO', NOMBRE_ENTIDAD: ent, CODIGO_SEDE: '1', HORA_CITA: '2026-12-01 00:00:00' }, mas);
-const enviar = (t, archivo, lista, columnas = COLS) => post(t, '/cargas', { archivo, columnas, filas: lista.map((o) => columnas.map((c) => (o[c] === undefined ? '' : o[c]))) });
+const enviar = (t, archivo, lista, columnas = COLS) => subirCarga(B + '/ina/cargas', H(t), { archivo, columnas, filas: lista.map((o) => columnas.map((c) => (o[c] === undefined ? '' : o[c]))) });
 const cargar = async (archivo, lista) => ok(await enviar(sup, archivo, lista), archivo);
 const asignar = async (id, cantidad, ent, t) => ok(await post(t || sup, '/asignar', { agenteId: id, cantidad, filtros: { ent: [ent] } }), 'asignar');
 const codificar = (t, id, datos) => post(t, '/casos/' + id + '/codificar', datos);
@@ -56,7 +57,7 @@ before(async () => {
   [sup, sup2, supOtro, cli, ger, tA, tB, tC, tOtra] = await Promise.all(['ina_sup', 'ina_sup2', 'ina_sup_otra', 'ina_cli', 'ina_ger', 'ina_a', 'ina_b', 'ina_c', 'ina_otra'].map((u) => tokenFor(u, 'Clave#2026x')));
   // Dos casos de la STA: al final deben seguir idénticos.
   const caso = (n) => ({ 'Fecha Ingreso Sta': '2026-11-10 08:00:00', Entidad: 'ENTIDAD STA', 'Numero Autorizacion': n, Estado: 'En proceso', 'Descripcion Cups': 'CUPS', 'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO' });
-  ok(await request(app).post('/api/orlant/sta/cargas').set(H(sup)).send({ archivo: 'sta-inventada.xlsx', columnas: STA.CAMPOS, filas: [caso('STA-1'), caso('STA-2')] }), 'carga STA');
+  ok(await subirCarga('/api/orlant/sta/cargas', H(sup), { archivo: 'sta-inventada.xlsx', columnas: STA.CAMPOS, filas: [caso('STA-1'), caso('STA-2')] }), 'carga STA');
   staAntes = fotoSta();
 });
 

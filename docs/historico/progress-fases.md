@@ -28863,3 +28863,17 @@ Pedido del usuario (v1.425.0).
 - **Una fila igual a lo guardado** no escribe nada ni gasta una edición. La misma llamada dos veces en un archivo sigue valiendo por la última.
 - **Historial:** un `MONITOREO_EDIT` por cada monitoreo que cambia, con el antes y el después, sin textos libres ni teléfonos.
 - **Pruebas:** `calidad-carga-masiva-reglas-28dic.test.js` (9). Se quitaron cuatro reglas, una por una, y la prueba lo notó siempre.
+
+## Lunes 28/12/2026 (parte 2): que una base no vuelva a crear casos repetidos
+
+Pedido del usuario (v1.432.0). El 28/12 a las 7:47, antes de publicar la v1.424.0, una base de la STA que traía los números con los ceros creó 192 casos repetidos.
+
+- **Revisar antes de guardar** (STA, Inasistencia y Ordenamiento 3P): con `dryRun` el servidor hace la misma carga dentro de una transacción y la deshace entera, así que el resumen no puede decir algo distinto de lo que se
+  guarda. Devuelve una `firma` de las filas y de lo que se decidió para cada una. Guardar la exige: sin ella responde 409 (una página abierta con la versión anterior) y, si la base cambió desde la revisión, también.
+- **El mismo número con ceros o sin ellos:** en Inasistencia y Ordenamiento 3P faltaba, en el documento y en el código del examen. Cada registro se guarda como vino; la regla solo sirve para reconocerlo.
+- **Más de un caso con ese número:** queda aparte, con los números en el aviso, y no se cambia ninguno. Vale para «Cargar base», la reactivación, «Actualizar estado» y «Retirar» cuando ninguno lo tiene igual. Antes la STA elegía
+  el que lo tenía igual o el más completo; cambiaron dos pruebas de la v1.424.0. Si solo uno está activo, no hay duda: es ese. El histórico ya rechazaba todo número que existe y la corrección de números ya lo apartaba.
+- **Dos personas a la vez:** las cargas entran de a una. La segunda ve que la base cambió y no guarda; lo mismo un doble clic.
+- **Pantallas:** por los generadores (`generar-sta.js`, sección 8s; `inaord-funciones.js`). Si se eligen dos archivos seguidos, manda el último.
+- **Donde no aplica:** Inasistencia y Ordenamiento 3P no tienen retiro, reactivación ni corrección de números.
+- **Pruebas:** `sta-carga-segura-28dic.test.js` (6), con datos inventados, y las que cargan bases pasaron a revisar y guardar (`carga-revisada.js`). Se quitaron las protecciones una por una. En pantalla, a 375, 768 y 1440 px.

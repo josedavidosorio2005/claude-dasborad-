@@ -29,10 +29,12 @@ function _staApi(vista) {
       var q = vista === 'cliente' ? '?vista=cliente' : (desde != null ? '?desde=' + encodeURIComponent(desde) + '&epoca=' + encodeURIComponent(epoca == null ? '' : epoca) : '');
       return apiRequest('GET', STA_BASE + '/estado' + q);
     },
-    cargar: async function (file, columnas, filas) {
+    // 28/12/2026: primero se revisa (dryRun, no guarda nada) y se guarda con la firma de esa revisión.
+    revisarCarga: function (file, columnas, filas) { return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, dryRun: true }); },
+    cargar: async function (file, columnas, filas, firma) {
       var buf = await file.arrayBuffer();
       var b64 = await _staBase64(buf);
-      return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, archivoB64: b64 });
+      return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, archivoB64: b64, firma: firma });
     },
     // Pedido de Edwin (25/11): «Actualizar estado» (Numero Autorizacion + Estado).
     estados: function (archivo, filas) { return apiRequest('POST', STA_BASE + '/estados', { archivo: archivo, filas: filas }); },

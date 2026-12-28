@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'orlant-sta-app.js'), 'utf8');
@@ -31,7 +32,7 @@ before(async () => {
   const idA = crear('e12_a', 'Asesora Inventada E12', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA] = await Promise.all(['e12_sup', 'e12_a'].map((u) => tokenFor(u, 'Clave#2026x')));
   const filas = [fila('E12-1', 'AUDIOLOGIA'), fila('E12-2', 'AUDIOLOGIA'), fila('E12-3', 'AUDIOLOGIA'), fila('E12-4', 'OTORRINO')];
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base-e12.xlsx', columnas: STA.CAMPOS, filas })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base-e12.xlsx', columnas: STA.CAMPOS, filas })).status, 200);
   for (const n of Object.keys(FG)) {
     db.prepare("UPDATE sta_casos SET agenteId = ?, asignado = '2026-11-30 08:00:00' WHERE campana = 'ORLANT' AND numero = ?").run(idA, n);
     const r = await request(app).post(B + '/casos/' + n + '/codificar').set(H(tA)).send({ tipi: TIPI, obs: 'Llamada inventada E12' });
