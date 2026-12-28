@@ -340,9 +340,6 @@ button.on-kpi--bad:hover{border-left-color:var(--c-danger);}
 .on-mini-kpis span{color:var(--c-text-muted);font-size:var(--fs-small);}
 .on-kpis.on-cal-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
 /* «Servicio Inbound» (18/12/2026): 5 tarjetas sin botón «Ver más»; «(aprox.)» junto al nombre de los indicadores aproximados. */
-.on-kpis.on-si-kpis{grid-template-columns:repeat(6,minmax(0,1fr));}
-@media (max-width:1500px){.on-kpis.on-si-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
-@media (max-width:700px){.on-kpis.on-si-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .on-si-aprox{font-weight:500;color:var(--c-text-muted);}
 /* STA (21/12/2026) */
 .on-filtros--sta{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;}
@@ -432,7 +429,6 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-hb-partes{display:flex;}
 .on-hb-bar.on-hb-partes i{border-radius:0;}
 @media (max-width:700px){.on-mot-row.on-sta-cod{grid-template-columns:12px minmax(0,1fr) 46px 50px 14px;}}
-.on-si-menu{margin-top:16px;}
 /* Totales de Inasistencia, Ordenamiento 3P y Gestión correo para el cliente (22/12/2026, orlant-totales.js): las piezas de la STA, con
    letra de 12 px o más y botones de 44 px en tableta y teléfono. */
 .on-totales :is(.on-campo>span,.on-cardh>small,.on-kpi-hint,.on-hb-sub){font-size:12px;}
@@ -476,6 +472,7 @@ button.on-sta-cod[aria-expanded="true"] .on-dd-flecha{transform:rotate(180deg);}
 .on-si-torta{display:flex;flex-direction:column;align-items:center;gap:12px;}
 .on-si-torta .on-sv{max-width:270px;}
 .on-si-partes{display:flex;flex-direction:column;gap:4px;width:100%;max-width:440px;}
+@media (min-width:901px){.on-si-torta{flex-direction:row;justify-content:center;gap:56px;}.on-si-torta .on-sv{max-width:340px;}}
 .on-cal-kpis .on-kpi{position:relative;padding:15px 10px 13px 14px;border:1px solid var(--c-border);border-left:4px solid var(--acento);border-radius:16px;background:var(--c-surface);box-shadow:var(--on-sombra);box-sizing:border-box;}
 .on-cal-kpis .on-kpi--ok{border-color:color-mix(in srgb,var(--c-success) 55%,transparent);border-left-color:var(--c-success);}
 .on-cal-kpis .on-kpi--alerta{border-color:color-mix(in srgb,var(--c-warning) 55%,transparent);border-left-color:var(--c-warning);}
