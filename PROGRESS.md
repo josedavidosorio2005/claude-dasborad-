@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.427.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.428.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
@@ -182,6 +182,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Inventario Sistemas, soportes de los equipos (v1.423.0, 24/12; pedido de Jhojan):** `server/inv-soportes.js` (tabla `inv_soportes`, aparte de `inv_estado`: copias, cargas y Excel no la tocan) y
   `public/gestion-humana/inventario-soportes.js` (a mano, se carga al final). El archivo va al S3 privado de las actas, en `actas/inventario/soportes/`. Rutas: `GET/POST /inv/soportes` y `GET/DELETE /inv/soportes/:id`,
   con los permisos de siempre. Cada soporte es del equipo con su identificador o, si ya no existe, del que hoy tiene su código. Prueba: `inventario-soportes-24dic.test.js`.
+- **Inventario Sistemas, teclado y lector de pantalla (v1.428.0, 24/12):** `public/gestion-humana/inventario-teclado.js`, a mano y de último. Mira lo que se pinta (`MutationObserver`) y le pone el foco a filas, tarjetas y
+  ventanas; no toca el código de Edwin ni lo que hace cada clic. Una vista o ventana nueva lo hereda sola. Prueba: `inventario-revision-soportes-24dic.test.js`, con `server/tests/inventario-pantalla.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1579,6 +1581,7 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- Inventario Sistemas: revisión de los soportes, y se puede usar con el teclado y con lector de pantalla (v1.428.0, 2026-12-24).
 - Las cuentas de Sistemas no reciben las observaciones de Calidad ni las de «Errores» de Clínica Aurora (v1.427.0, 2026-12-24).
 - STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
 - Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
