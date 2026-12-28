@@ -26,7 +26,8 @@ enlaces.
 1. **Abrir CloudShell.** Consola de AWS → región **N. Virginia (us-east-1)**, arriba a la derecha → el ícono de la terminal, `>_`. Cada bloque se
    pega entero y se espera a que termine. Si pregunta por el texto de varias líneas, «Paste».
 
-2. **Preparar**, todavía sin datos. Baja la versión de Node que usa producción, comprueba su huella y baja el código publicado.
+2. **Preparar**, todavía sin datos. Baja la versión de Node que usa producción, comprueba su huella, baja el
+   código publicado y abre una base vacía, para saber que todo funciona antes de traer el respaldo.
 
    ```bash
    umask 077; mkdir -p /tmp/ensayo/tmp && cd /tmp/ensayo && export TMPDIR=/tmp/ensayo/tmp npm_config_cache=/tmp/ensayo/npm
@@ -35,7 +36,7 @@ enlaces.
    curl -fsSO https://nodejs.org/dist/v24.24.0/$N.tar.gz
    echo "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937  $N.tar.gz" | sha256sum -c && tar xf $N.tar.gz && export PATH="$PWD/$N/bin:$PATH"
    git clone -q --depth 1 https://github.com/josedavidosorio2005/claude-dasborad-.git sinco
-   (cd sinco/server && npm ci --ignore-scripts --omit=dev --no-audit --no-fund) && node -v
+   (cd sinco/server && npm ci --ignore-scripts --omit=dev --no-audit --no-fund && node -e "new (require('better-sqlite3'))(':memory:')") && node -v
    ```
 
    Debe decir `x86_64`; en la línea del disco, **2G o más en la cuarta columna**, lo libre; `node-v24.24.0-linux-x64.tar.gz: OK`; y al final
@@ -90,7 +91,7 @@ En un computador, el guion se corre solo con una base **inventada**. Con `--nave
 | Fecha | Respaldo | Resultado |
 | --- | --- | --- |
 | 17/12/2026 | Base de demostración (1,7 MB), hecho con `scripts/backup.js` | TODO BIEN, 4 s |
-| 28/12/2026 | Base inventada (1,3 MB), en un computador, corriendo de seguido los pasos 2 a 5. AWS, las descargas y el `find` del paso 5 eran sustitutos locales: el espacio y los permisos de CloudShell siguen sin probar | TODO BIEN, 2 s |
+| 28/12/2026 | Base inventada (1,3 MB), en un computador, corriendo de seguido los pasos 2 a 5. AWS, las descargas (Node, código y paquetes) y el `find` del paso 5 eran sustitutos locales. La línea de los paquetes se corrió después de verdad, aparte. Siguen sin probar el espacio y los permisos de CloudShell | TODO BIEN, 2 s |
 | ⛔ pendiente | Uno real, de S3, en CloudShell | Lo corre el usuario |
 
 ## Restauración de verdad (producción)
