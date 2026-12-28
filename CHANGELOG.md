@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.437.0 — 28/12/2026
+
+- **Infondo y Clínica Bivett, «Exportar»:** la sección abierta, en Excel o en PDF, con los filtros elegidos. La Tipificación sale en dos hojas, entrada y salida. En Calidad no van el teléfono, el evaluador ni la observación.
+- **«Ver datos»** debajo de cada gráfica, con sus cifras en una tabla.
+- **La variación contra el mes anterior** en las tarjetas, al elegir un mes terminado, y **el aviso de mes parcial** cuando el mes va en curso.
+- **La codificación «PRUEBA» ya no se muestra ni suma en la Tipificación,** ni de entrada ni de salida, como en Clínica Aurora. No se borró nada, y las cifras de Tráfico Inbound no cambian.
+
 ## 1.436.1 — 28/12/2026
 
 - **Inventario Sistemas, «Torre / Todo en uno»:** salen el teclado, el mouse y el sistema operativo. El teclado y el mouse se registran en su propio apartado, como siempre, y ningún tipo de equipo pide el sistema operativo: ni en el

@@ -1412,7 +1412,7 @@ function _onCalPintarDlg(enfocar) {
 }
 // Tráfico inbound, en el orden del HTML: filtros, botones de línea, tarjetas y la tarjeta de la gráfica. Nada debajo.
 function onInboundHtml() {
-  if (_onComun() && !onFiltrarFlujo(_onFilas(), _on.f).length) return onFiltrosHtml() + ocInboundVacioHtml() + (_onWa() ? onRangosHtml() : '');
+  if (onFicha().comoSiempre && !onFiltrarFlujo(_onFilas(), _on.f).length) return onFiltrosHtml() + ocInboundVacioHtml() + (_onWa() ? onRangosHtml() : '');
   if (onFicha().basico) return onFiltrosHtml() + onKpis() + onGraficaHtml() + (onFicha().detalleTarjeta ? '' : onTablaBasicaHtml()) + (_onWa() ? onRangosHtml() : ''); // los rangos: Clínica Aurora
   return onFiltrosHtml() + onRapidosHtml() + onKpis() + onGraficaHtml() + onVerMasDialogo();
 }

@@ -121,7 +121,7 @@ test('la Tipificación: abre en Entrada; Salida es otra tarjeta y su torta va ap
     assert.deepEqual(e.tarjetas, [['Entrada', 20, true], ['Salida', 5, false]], c); assert.deepEqual(s.tarjetas, [['Entrada', 20, false], ['Salida', 5, true]]);
     assert.equal(e.titulo, 'Tipificación de llamadas de entrada'); assert.equal(s.titulo, 'Tipificación de llamadas de salida');
     assert.deepEqual(e.lista, [['Informacion Inventada', 9], ['Queja Inventada', 7], ['Sin tipificación', 4]].map(([t, n]) => [t, n]).sort((a, b) => b[1] - a[1])); assert.deepEqual(s.lista, [['No Contesta Inventada', 3], ['Contacto Inventado', 2]]);
-    for (const h of [e.html, s.html]) { assert.match(h, /class="on-sv"|<svg/); assert.match(h, /Distribución/); assert.doesNotMatch(h, /undefined|NaN|null|PRUEBA|sin comparación/i); }
+    for (const h of [e.html, s.html]) { assert.match(h, /class="on-sv"|<svg/); assert.match(h, /Distribución/); assert.doesNotMatch(h, /undefined|NaN|null|PRUEBA/i); }
     assert.deepEqual(e.rutas.map((u) => /sentido=(\w+)/.exec(u)[1]), ['entrada', 'salida'], 'las dos de una vez: cambiar de tarjeta no espera');
     const suma = (await get('/calidad/tipificacion/totales?canal=LLAMADAS&campana=' + encodeURIComponent(c))).body.porTipo.total;
     assert.equal(e.tarjetas[0][1] + e.tarjetas[1][1], suma);
