@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.439.0 — 29/12/2026
+
+- **Gestión STA, «Movimientos entre asesoras»** (pestaña Gestionados): de qué asesora salió cada caso, a cuál llegó, quién lo hizo y cuándo. Se busca por número o por fechas. Se registra desde esta versión.
+- **Eliminar una carga** avisa antes cuántos casos están en bandejas y de quién, y pide confirmar.
+- **Subir una base** muestra, antes de guardar, cuántos casos salen de bandejas y cuántos retirados vuelven, y deja elegir. Lo marcado es lo de siempre.
+- **«Regresar por codificación»** explica qué cuenta su número (por ejemplo, «No contesta»), cuántas gestiones se devolvieron, qué día y quién lo hizo.
+- Ninguna cifra cambia.
+
+
 ## 1.438.0 — 28/12/2026
 
 - **Cargar datos:** cada módulo dice si se carga solo o a mano, cuándo fue la última consulta o la última carga y hasta qué día hay datos.

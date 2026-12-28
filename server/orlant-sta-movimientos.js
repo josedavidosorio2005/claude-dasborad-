@@ -72,11 +72,12 @@ function texto(lista, max = 12) {
   const l = [...m.entries()].sort((a, b) => b[1] - a[1]);
   return l.slice(0, max).map(([k, n]) => ` · ${k}: ${n}`).join('') + (l.length > max ? ` · y ${l.length - max} movimientos más` : '');
 }
-// Lo que muestra Gestionados: los más nuevos primero, por número (en cualquier parte, de cualquier fecha) o por fechas.
-function listar(db, campana, { buscar, desde, hasta, pagina }) {
+// Lo que muestra Gestionados: los más nuevos primero, por número (en cualquier parte, de cualquier fecha) o por fechas. igual: el número sin los ceros
+// de adelante; con ellos o sin ellos es el mismo caso, aunque se haya corregido después.
+function listar(db, campana, { buscar, igual, desde, hasta, pagina }) {
   asegurar(db);
   const q = String(buscar || '').trim(), v = [campana], w = ['campana = ?'];
-  if (q) { w.push("numero LIKE ? ESCAPE '\\'"); v.push('%' + q.replace(/[\\%_]/g, (c) => '\\' + c) + '%'); } else {
+  if (q) { w.push("(numero LIKE ? ESCAPE '\\' OR ltrim(numero, '0') = ?)"); v.push('%' + q.replace(/[\\%_]/g, (c) => '\\' + c) + '%', String(igual || q)); } else {
     if (desde) { w.push('fecha >= ?'); v.push(desde + ' 00:00:00'); }
     if (hasta) { w.push('fecha <= ?'); v.push(hasta + ' 23:59:59'); }
   }

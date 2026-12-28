@@ -526,7 +526,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma, 
       // Pedido de Edwin (22/12/2026): un número retirado que viene en la carga se reactiva (no se crea otro caso). Los
       // retirados que no vienen siguen retirados. Repetido en el archivo: la primera fila lo reactiva y las demás «ya existían».
       if (retirado && !repetido) { res.retirados.vienen++; sumar(porRetiro, ex.retiroId); }
-      if (retirado && !reactiva) { if (repetido) { res.dup++; res.repetidas++; } continue; }
+      if (retirado && !reactiva) { res.dup++; if (repetido) res.repetidas++; continue; } // ya existe y no se carga
       if (retirado) {
         res.reactivadosEn[volver(ex, o)]++;
         res.reactivados++;
@@ -936,7 +936,7 @@ function movimientos(db, b) {
   const p = b || {}, buscar = p.buscar === undefined || p.buscar === null ? '' : p.buscar, pagina = p.pagina === undefined ? 1 : p.pagina;
   if (typeof buscar !== 'string' || buscar.length > 80) throw new StaError(400, 'Filtro inválido');
   if (!Number.isInteger(pagina) || pagina < 1 || pagina > 100000) throw new StaError(400, 'Página inválida');
-  return MOV.listar(db, CAMPANA, { buscar, desde: _dia(p.desde), hasta: _dia(p.hasta), pagina });
+  return MOV.listar(db, CAMPANA, { buscar, igual: sinCeros(buscar.trim()), desde: _dia(p.desde), hasta: _dia(p.hasta), pagina });
 }
 
 // ── Fase STA17 (pedido de Edwin, 30/11/2026): historial de gestiones que NUNCA se pierde ──

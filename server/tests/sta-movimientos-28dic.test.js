@@ -84,6 +84,7 @@ test('a) leer los movimientos: solo quien gestiona la STA; por número o por fec
   const uno = ok(await post('/movimientos', { buscar: 'm2' })); assert.equal(uno.total, movs('M2').length); assert.ok(uno.filas.every((x) => x.numero === 'M2'));
   assert.deepEqual([uno.filas[0].de, uno.filas[0].a, uno.filas[0].motivo, uno.filas[0].detalle, uno.filas[0].por], ['Ana Inventada', 'eliminados', 'Eliminar una carga', 'primera.xlsx', lider], 'el más nuevo primero, en palabras');
   assert.equal(ok(await post('/movimientos', { buscar: '%' })).total, 0, 'el % es un carácter, no un comodín'); assert.equal(ok(await post('/movimientos', { desde: '2030-01-01' })).total, 0);
+  db.prepare("INSERT INTO sta_casos (campana, numero, datos, estado, agenteId) VALUES ('ORLANT', '7900123', '{}', 'pendiente', ?)").run(ana); db.prepare("DELETE FROM sta_casos WHERE numero = '7900123'").run(); assert.equal(ok(await post('/movimientos', { buscar: '0007900123' })).total, 1, 'con ceros o sin ellos es el mismo número');
   for (const mal of [{ buscar: 5 }, { desde: 'ayer' }, { pagina: 0 }, { pagina: '1' }]) assert.equal((await post('/movimientos', mal)).status, 400);
   assert.equal(MOV.texto(Array.from({ length: 15 }, (_, i) => ({ de: 'A' + i, a: '', estaba: 'pendiente', queda: 'pendiente', n: 1 }))).split(' · ').length, 14, 'el Historial no crece sin límite'); assert.ok(!('movimientos' in JSON.parse(JSON.stringify(ok(await darA(ana, 1).then((body) => ({ status: 200, body })))))));
 });
@@ -96,7 +97,7 @@ test('c) subir una base: la revisión dice cuántos salen de bandejas y cuántos
   assert.deepEqual(v.bandejas, { salen: 3, saca: true, porAsesora: [{ nombre: 'Ana Inventada', n: 2 }, { nombre: 'Luisa Inventada', n: 1 }], porEstado: { Agendada: 2, Cumplida: 1 } }); assert.deepEqual(v.retirados, { vienen: 2, reactiva: true, porDia: [{ dia: '2026-12-16', n: 2 }] });
   assert.deepEqual([v.salieron, v.reactivados, v.dup], [4, 2, 4], 'el que estaba disponible también sale de la gestión, pero no de una bandeja');
   // Cada elección tiene su propia firma: no se puede guardar otra cosa que la que se revisó.
-  const no = await revisar(base, { reactivar: false, sacar: false }); assert.notEqual(no.firma, v.firma); assert.deepEqual([no.bandejas.salen, no.bandejas.saca, no.retirados.vienen, no.retirados.reactiva, no.reactivados, no.salieron], [3, false, 2, false, 0, 1]);
+  const no = await revisar(base, { reactivar: false, sacar: false }); assert.notEqual(no.firma, v.firma); assert.deepEqual([no.bandejas.salen, no.bandejas.saca, no.retirados.vienen, no.retirados.reactiva, no.reactivados, no.salieron, no.dup], [3, false, 2, false, 0, 1, 6], 'los que siguen retirados cuentan como «ya existen»: las cuentas cuadran con las filas');
   assert.equal((await post('/cargas', { archivo: 'x.xlsx', columnas: CAB, filas: base, reactivar: false, firma: v.firma })).status, 409);
   assert.equal(JSON.stringify(db.prepare('SELECT * FROM sta_casos ORDER BY id').all()), antes, 'revisar no escribe nada');
   // Sin marcar ninguna: esos casos quedan tal cual, con su Estado, su bandeja y su retiro. Lo demás de la carga sí entra.
