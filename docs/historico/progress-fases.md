@@ -28181,6 +28181,8 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Es la primera carga que trae números retirados: las del 17/12 y la del 21/12 por la mañana no traían.
   - No se cambió nada. El texto propuesto para el mensaje y la pregunta para Edwin están en `docs/pendientes.md`.
 - Se cerró el Brave de lectura y se borró su perfil (648 archivos, 143,1 MB, solo datos del navegador; sin descargas).
+- **Ensayado también con un respaldo real,** por pedido del usuario, fuera de producción y sin conexión con ella: TODO BIEN en 9 s. La base abre sana, los ocho conteos son los de ese día, la app 1.434.0 arranca con ella en 1,2 s, los seis
+  tableros abren en pantalla y ninguna tabla perdió filas. Falta la parte de AWS: traerlo de S3 en CloudShell.
 
 ## Lunes 21/12/2026 (parte 9): prueba de un día de Molano y mensaje de la carga de la STA
 

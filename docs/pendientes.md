@@ -126,7 +126,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `whatsapp` (el mes, 1 consulta), que recupera los chats del punto 22 y llena el TMO del 1 al 10; ya no hace falta `ocupacion_whatsapp`. Aurora: `tipificacion_whatsapp` (el mes, 1 consulta) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
-| Enero | Ensayar la restauración con un respaldo real; nunca se ha hecho con uno. El paso a paso está listo en `restaurar-respaldo.md`: se hace dentro de AWS (CloudShell), sin bajar el respaldo a ningún computador | El usuario |
+| Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |
 | Antes del 12/07/2027 | Si tumban la Ley 2578, quitar ese festivo de la Malla y de Talento humano. Si queda en firme, pasarlo a la regla | Usuario |
 
 ### Se puede, pero no lo recomiendo por ahora

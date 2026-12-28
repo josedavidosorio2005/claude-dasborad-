@@ -92,7 +92,8 @@ En un computador, el guion se corre solo con una base **inventada**. Con `--nave
 | --- | --- | --- |
 | 17/12/2026 | Base de demostración (1,7 MB), hecho con `scripts/backup.js` | TODO BIEN, 4 s |
 | 28/12/2026 | Base inventada (1,3 MB), en un computador, corriendo de seguido los pasos 2 a 5. AWS, las descargas (Node, código y paquetes) y el `find` del paso 5 eran sustitutos locales. La línea de los paquetes se corrió después de verdad, aparte. Siguen sin probar el espacio y los permisos de CloudShell | TODO BIEN, 2 s |
-| ⛔ pendiente | Uno real, de S3, en CloudShell | Lo corre el usuario |
+| 28/12/2026 | **Uno real** de producción (223,6 MB), fuera de producción y sin conexión con ella, con `--esperado` y `--navegador` | TODO BIEN, 9 s: base sana, los ocho conteos iguales a los de ese día, la app 1.434.0 arranca en 1,2 s, los seis tableros abren en pantalla y ninguna tabla perdió filas |
+| ⛔ pendiente | Uno real traído de S3, en CloudShell | Lo corre el usuario |
 
 ## Restauración de verdad (producción)
 
