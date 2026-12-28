@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.434.0 — 28/12/2026
+
+- **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada
+  y su porcentaje. Las cifras no cambian.
+
 ## 1.433.0 — 28/12/2026
 
 - **Infondo y Clínica Bivett, «Detalle por día» es una tarjeta más.** La tabla se ve solo al pulsarla, por día o por mes. Ya no queda fija debajo de los demás indicadores.
