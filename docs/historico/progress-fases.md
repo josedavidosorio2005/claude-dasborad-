@@ -29271,4 +29271,4 @@ Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fecha
 - **Días sin traer:** con una consulta al día, la siguiente no vuelve a pedir el día que falló; se avisa hasta que ese día tenga datos. MOBILIZE pide el mes entero tres veces al día, así que la siguiente cubre la anterior. Las líneas internas de Aurora solo guardan el mes en dos de
   sus tablas: de esas se dice el mes.
 - **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
-- **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (nueve). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+- **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (diez). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

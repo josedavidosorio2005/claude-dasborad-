@@ -75,14 +75,25 @@ test('A mano: lo que no tiene consulta, la que no pide nada y la que lleva tres 
   borrar();
   corrida('2026-12-28 07 orlant real', 'ok', 1);
   assert.equal(estado('ORLANT', 'agendas').auto, null);
-  corrida('2026-12-28 07 hlm castilla real whatsapp', 'ok', 0);
-  assert.equal(E.automatica(db, 'HOSPITAL LA MARIA - CASTILLA', carga('tipificacion_whatsapp'), E.corridasDe(db, 'HOSPITAL LA MARIA - CASTILLA', AHORA), AHORA), null);
+  corrida('2026-12-28 07 hlm real castilla whatsapp', 'ok', 0); corrida('2026-12-28 07 hlm real castilla cdr', 'ok', 1);
+  assert.equal(E.automatica(db, 'HOSPITAL LA MARIA - CASTILLA', carga('tipificacion_whatsapp'), E.corridasDe(db, 'HOSPITAL LA MARIA - CASTILLA', AHORA), AHORA), null, 'sin colas no consulta');
+  assert.equal(E.automatica(db, 'HOSPITAL LA MARIA - CASTILLA', carga('tipificacion_llamadas'), E.corridasDe(db, 'HOSPITAL LA MARIA - CASTILLA', AHORA), AHORA).fallo, null);
   borrar(); corrida('2026-12-20 07 orlant real', 'ok', 1);
   assert.equal(estado('ORLANT', 'flujo_llamadas').auto, null);
   const x = L.centroAlDia({ estado: { hasta: '2026-12-24', auto: null }, meses: [{ mes: '2026-12', registros: 5, ultimaCarga: '2026-12-24T14:29:00.000Z', cargadoPor: 'Persona inventada' }] });
   assert.deepEqual(x, { solo: false, mal: false, como: 'Se carga a mano · última carga: 24/12/2026 09:29', datos: 'Datos hasta el 24/12/2026', nota: '' });
   assert.equal(L.centroAlDia({ estado: { hasta: '2026-11', auto: null }, meses: [] }).datos, 'Datos hasta noviembre de 2026');
   assert.equal(L.centroAlDia({ estado: { hasta: null, auto: null }, meses: [] }).datos, 'Sin datos todavía');
+});
+
+test('Cada campaña con consulta automática: sus corridas se reconocen por su nombre real, con su módulo', () => {
+  const reales = Object.values(require('../wolkvox-destinos').DESTINOS).filter((d) => d && !d.interna); assert.ok(reales.length >= 8);
+  borrar();
+  for (const d of reales) for (const m of ['', ' cdr', ' whatsapp_nivel']) corrida('2026-12-28 07' + d.sufijoFranja + m, 'ok', 1);
+  for (const d of reales) {
+    assert.deepEqual(E.corridasDe(db, d.campana, AHORA).map((c) => c.modulo).sort(), ['cdr', 'flujo', 'whatsapp_nivel'], d.campana);
+    assert.ok(E.automatica(db, d.campana, carga('flujo_llamadas'), E.corridasDe(db, d.campana, AHORA), AHORA), d.campana);
+  }
 });
 
 test('Las líneas internas de Aurora solo cuentan como automáticas si sus corridas las nombran', () => {
