@@ -28851,3 +28851,4 @@ Falla de la v1.422.0, encontrada el mismo día en la revisión de lo publicado (
 - **Arreglo:** primero el candado y después la marca.
 - **Prueba:** `permisos-sistemas-clientes-24dic.test.js`: abre una REPORTES y después cuatro roles, con y sin el permiso, y mira lo que se guarda. Con el orden de antes, falla.
 - **Las cuentas ya guardadas no se tocaron.** El Historial dice quién editó una cuenta desde la v1.422.0.
+- **Al publicarla (28/12):** `faseW2-diagnostico.test.js` fallaba los días 28. Buscaba el largo del token inventado (27) en la respuesta del panel de Wolkvox, que también trae la fecha de ayer. Ahora lo busca sin las fechas. La app no cambia.

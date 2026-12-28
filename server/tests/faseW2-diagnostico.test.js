@@ -55,7 +55,9 @@ test('estado: el admin recibe solo los tres si/no (booleanos), nunca valores', a
   assert.equal(r.body.configurado, false);
   assert.deepEqual(r.body.diagnostico, { tokenEncontrado: true, servidorEncontrado: true, servidorFormatoValido: false });
   for (const v of Object.values(r.body.diagnostico)) assert.equal(typeof v, 'boolean');
-  for (const x of [TOKEN, 'servidorfalso99', 'wolkvox.com', String(TOKEN.length)]) assert.ok(!r.text.includes(x), 'no trae ' + x);
+  for (const x of [TOKEN, 'servidorfalso99', 'wolkvox.com']) assert.ok(!r.text.includes(x), 'no trae ' + x);
+  // El largo se busca sin las fechas: el panel sugiere el día de ayer, y los días 28 ese «27» no es el largo del token.
+  assert.ok(!r.text.replace(/\d{4}-\d{2}-\d{2}/g, '').includes(String(TOKEN.length)), 'no trae el largo del token');
 });
 
 test('estado: el diagnostico no sale para nadie mas (403) ni para el Mobilize real (404)', async () => {
