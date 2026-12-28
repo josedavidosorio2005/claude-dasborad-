@@ -1621,6 +1621,8 @@ mismo orden):
 - Pendientes en tres grupos (Edwin, otra persona y lo que ya se puede hacer) y los tableros nuevos comparados con los de siempre en producción (solo documentos, 2026-12-28).
 - Mantenimiento: AWS SDK 3.1194 (#1330) y la acción de AWS de los flujos, 6.3.3 (#1329) (v1.432.3, 2026-12-28).
 - La prueba de versiones mínimas acepta una más nueva de la misma mayor, para que los PR de Dependabot no salgan en rojo (62) (sin cambios en la app, 2026-12-28).
+- Ensayo de restauración dentro de AWS, sin bajar el respaldo a un computador, y los chats que cierran al día siguiente, medidos (22) (solo guion de ensayo y documentos, 2026-12-28).
 - Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
 - ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
+- Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
 - Inventario Sistemas: «Torre / Todo en uno» en un solo registro y aviso de serial repetido (v1.435.0, 2026-12-28).

@@ -13,6 +13,14 @@ sepan que hay nuevo, que se corrigio y que falta.
   serial. Todo es opcional, también el serial. Sale en la ficha, el acta, los buscadores y el Excel de importar y exportar. Los códigos y los equipos ya guardados no cambian, y un Excel viejo sigue sirviendo.
 - **Aviso de serial repetido:** si ese serial ya lo tiene otro equipo, la pantalla lo dice al escribirlo, al guardar y en la vista previa del Excel. Avisa, no impide guardar.
 
+## 1.434.1 — 28/12/2026
+
+- **Clínica Aurora nuevo, los filtros de fecha:** manda lo último que se elige. Una fecha de otro mes ya no deja el tablero en «Sin datos», y el calendario deja elegir cualquier día con datos. La fecha también se puede escribir con
+  el teclado. Cuando haya datos de dos años, «Año» traerá «Todos», para ver diciembre y enero juntos.
+- **Tráfico Outbound:** con varios meses elegidos, las gráficas, la tabla y el Excel traen solo esos. Con uno solo se sigue viendo el año, con ese mes resaltado.
+- **Las metas y sus colores** salen siempre, aunque no se haya abierto antes el tablero de siempre. «Ver datos» de Encuestas por entidad trae todas las entidades.
+- Sigue solo para el administrador. El tablero de siempre no cambia, y los de las demás campañas tampoco.
+
 ## 1.434.0 — 28/12/2026
 
 - **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada

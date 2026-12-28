@@ -59,6 +59,28 @@ test('si los conteos no son los esperados, falla y lo dice', async () => {
   assert.ok(r.salida.includes(`MAL  users: ${usuarios} filas en el respaldo, se esperaban ${usuarios + 1}`), r.salida);
 });
 
+// 28/12/2026: la app borra al arrancar las versiones guardadas que ya vencieron. El ensayo lo daba por falla, y con un respaldo real
+// pasa muchos días.
+test('una versión guardada que ya venció no es una pérdida; una que no ha vencido, sí', async () => {
+  const conVersiones = (nombre, sql = '') => {
+    const f = path.join(dir, nombre);
+    fs.copyFileSync(respaldo, f);
+    const db = new (require('better-sqlite3'))(f);
+    const ins = db.prepare("INSERT INTO cargas_versiones (carga, tabla, campana, mes, motivo, registros, filas, guardadoEn, expiraEn) VALUES ('agendas', 'agendas', 'ORLANT', '2026-01', 'reemplazo', 0, x'00', '2026-01-01T00:00:00.000Z', ?)");
+    ins.run('2026-01-31T00:00:00.000Z'); ins.run('2999-01-01T00:00:00.000Z');
+    if (sql) db.exec(sql);
+    db.close();
+    return f;
+  };
+  const bien = await ensayar(conVersiones('vencida.db'));
+  assert.equal(bien.codigo, 0, bien.salida);
+  assert.match(bien.salida, /RESULTADO: TODO BIEN/);
+  // Un disparador inventado se lleva también la que no ha vencido: eso sí tiene que salir como falla.
+  const mal = await ensayar(conVersiones('perdida.db', "CREATE TRIGGER perdida AFTER DELETE ON cargas_versiones BEGIN DELETE FROM cargas_versiones; END"));
+  assert.equal(mal.codigo, 1);
+  assert.match(mal.salida, /MAL {2}perdieron filas al arrancar: cargas_versiones \(1 → 0\)/);
+});
+
 test('un archivo dañado o que no es una base: falla sin levantar la app y borra la copia', async () => {
   const malo = path.join(dir, 'malo.db');
   const b = Buffer.from(fs.readFileSync(respaldo)); b.fill(0x41, 0, 4096);

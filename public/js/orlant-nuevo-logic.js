@@ -60,6 +60,9 @@ var ON_CAMPANAS = {
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
     secciones: ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad', 'errores', 'lineasint'], soloAdmin: true, comoSiempre: true,
+    // 28/12/2026 (revisión de sus filtros): manda lo último que se elige, para que una fecha de otro mes no deje el tablero sin datos; con datos de varios
+    // años, «Todos» en Año; y las metas se piden al abrir.
+    filtrosDeSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
@@ -172,10 +175,11 @@ function onNombreMotivo(m) {
 
 // ¿La fecha entra en los filtros de fecha? (año, meses, día, desde, hasta). `dia` es «AAAA-MM-DD» (con un mes
 // elegido) o el número de día «7» (con varios meses), como el HTML.
+function onAnioElegido(f) { return f.anio && f.anio !== 'todos' ? String(f.anio) : ''; } // 'todos': Clínica Aurora, con datos de varios años
 function onFechaOk(d, f) {
   d = String(d || '').slice(0, 10);
   if (!d) return false;
-  if (f.anio && d.slice(0, 4) !== String(f.anio)) return false;
+  if (onAnioElegido(f) && d.slice(0, 4) !== onAnioElegido(f)) return false;
   if (f.meses && f.meses.length && f.meses.indexOf(d.slice(0, 7)) === -1) return false;
   if (f.dia) { if (String(f.dia).length > 2) { if (d !== f.dia) return false; } else if (Number(d.slice(8)) !== Number(f.dia)) return false; }
   if (f.desde && d < f.desde) return false;
@@ -225,12 +229,12 @@ function _onComoSiempre(rows, t, pr) {
 }
 
 // Clínica Aurora, WhatsApp (23/12/2026): lo mismo, con la función de su tablero de siempre (trafico-whatsapp-logic.js). Allá el nivel de servicio
-// sí se pondera, por los recibidos. El filtro siempre deja un solo año: «por año» es el total de todo lo elegido.
+// sí se pondera, por los recibidos. Todas las filas van con la misma fecha: «por año» es el total de lo elegido, aunque sea de dos años (28/12/2026).
 function _onComoSiempreWa(rows) {
   var agregar = typeof traficoWppAgregarPorPeriodo === 'function' ? traficoWppAgregarPorPeriodo : require('./trafico-whatsapp-logic.js').traficoWppAgregarPorPeriodo, dias = {};
   var x = agregar(rows.map(function (r) {
     dias[r.d] = 1;
-    return { fechaInicio: r.d, fechaFin: r.d, colaWhatsapp: r.s, totalWhatsapp: r.i, contestados: r.a, abandonados: r.b, serviceLevel20secPct: r.n20, asaSegundos: r.asa, ataSegundos: r.ata, ahtSegundos: r.aht };
+    return { fechaInicio: rows[0].d, fechaFin: rows[0].d, colaWhatsapp: r.s, totalWhatsapp: r.i, contestados: r.a, abandonados: r.b, serviceLevel20secPct: r.n20, asaSegundos: r.asa, ataSegundos: r.ata, ahtSegundos: r.aht };
   }), { granularidad: 'anio', combinar: true })[0] || {};
   var v = function (k) { return x[k] == null ? null : x[k]; };
   return { i: x.totalLlamadas || 0, a: x.contestadas || 0, b: v('llamadasAbandonadas'), dias: Object.keys(dias).length, pa: v('nivelAtencionPct'), pb: v('tasaAbandonoPct'),
@@ -453,7 +457,7 @@ function onAgendasPor(arr, per, cats) {
 // ¿El mes entra en los filtros? La base de inasistencia es mensual: un día o un rango de fechas toman el mes completo.
 function onMesOk(mes, f) {
   mes = String(mes || '');
-  if (f.anio && mes.slice(0, 4) !== f.anio) return false;
+  if (onAnioElegido(f) && mes.slice(0, 4) !== onAnioElegido(f)) return false;
   if (f.meses && f.meses.length && f.meses.indexOf(mes) === -1) return false;
   if (f.dia && String(f.dia).length > 2 && String(f.dia).slice(0, 7) !== mes) return false;
   if (f.desde && mes < f.desde.slice(0, 7)) return false;
@@ -846,7 +850,7 @@ function onCalMesDialogo(meses, hoyMes) { return meses.indexOf(hoyMes) !== -1 ? 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ON_CAMPANAS: ON_CAMPANAS, onTieneTablero: onTieneTablero, onFicha: onFicha, onCampanaActual: onCampanaActual, onLineaFicha: onLineaFicha, onUsarCampana: onUsarCampana, onMetaOcu: onMetaOcu, onLugarCola: onLugarCola, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
-    onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
+    onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onAnioElegido: onAnioElegido, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
     onAgregar: onAgregar, onRangos: onRangos, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle, onPorPeriodo: onPorPeriodo,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,
