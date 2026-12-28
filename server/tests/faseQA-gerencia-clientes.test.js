@@ -13,6 +13,7 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 
 const JS = path.join(__dirname, '..', '..', 'public', 'js');
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -68,7 +69,7 @@ test('Gesti√≥n STA: GERENCIA no ve la tarjeta ni gestiona; con ORLANT ve las gr√
   assert.equal(staVeTarjeta({ rol: 'GERENCIA', perms: { cliente_ORLANT: true } }, false), false);
   const B = '/api/orlant/sta';
   assert.equal((await request(app).get(B + '/estado').set(H(gerOrlant))).status, 403, 'vista de supervisor');
-  assert.equal((await request(app).post(B + '/cargas').set(H(gerOrlant)).send({ archivo: 'x.xlsx', columnas: ['Numero Autorizacion'], filas: [{ 'Numero Autorizacion': 'X1' }] })).status, 403);
+  assert.equal((await subirCarga(B + '/cargas', H(gerOrlant), { archivo: 'x.xlsx', columnas: ['Numero Autorizacion'], filas: [{ 'Numero Autorizacion': 'X1' }] })).status, 403);
   assert.equal((await request(app).post(B + '/estados').set(H(gerOrlant)).send({ archivo: 'x.xlsx', filas: [{ numero: 'X1', estado: 'Anulada' }] })).status, 403);
   const v = await request(app).get(B + '/estado?vista=cliente').set(H(gerOrlant));
   assert.equal(v.status, 200); assert.equal(v.body.vista, 'cliente');

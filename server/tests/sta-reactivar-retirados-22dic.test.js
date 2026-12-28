@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
 const { montar, leer, APP, XLSX } = require('./sta-app-dom');
@@ -39,7 +40,7 @@ before(async () => {
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
 const fila = (n, mas) => Object.assign({ 'Fecha Ingreso Sta': '2026-11-10 08:00:00', Entidad: 'ENTIDAD INVENTADA', 'Numero Autorizacion': n, Estado: 'En proceso', 'Descripcion Cups': 'CUPS INVENTADO',
   'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO VIEJO' }, mas);
-const cargar = async (archivo, filas, columnas, t) => ok(await request(app).post(B + '/cargas').set(H(t || sup)).send({ archivo, columnas: columnas || STA.CAMPOS, filas }), archivo);
+const cargar = async (archivo, filas, columnas, t) => ok(await subirCarga(B + '/cargas', H(t || sup), { archivo, columnas: columnas || STA.CAMPOS, filas }), archivo);
 const retirar = async (numeros, archivo) => ok(await request(app).post(B + '/retiros').set(H(admin)).send({ archivo: archivo || 'retiro-inventado.xlsx', motivo: 'Motivo inventado', numeros }), 'retirar').retiroId;
 const devolver = async (id) => ok(await request(app).post(B + '/retiros/' + id + '/devolver').set(H(admin)).send({}), 'devolver');
 const revertir = (id, cuerpo, t) => request(app).post(B + '/cargas/' + id + '/revertir-reactivados').set(H(t || sup)).send(cuerpo || {});
@@ -326,7 +327,7 @@ test('pantalla: la carga dice dónde quedaron, el historial los cuenta y «Rever
   const s = montar(sup);
   await s.inst.iniciar();
   assert.match(s.$('histCargas').innerHTML, /<th>Cargados<\/th><th>Reactivados<\/th><th>No cargados \(ya existían\)<\/th>/);
-  await s.app.procesarCarga(archivoDe('pan-2 <b>.xlsx', N.map((n) => fila(n, { Entidad: entidad }))));
+  await s.app.procesarCarga(archivoDe('pan-2 <b>.xlsx', N.map((n) => fila(n, { Entidad: entidad })))); await s.app.guardarCarga();
   const msg = texto(s.$('cargaMsg').innerHTML);
   assert.ok(msg.startsWith(`Entró 1 caso nuevo; 4 reactivados (se habían retirado el ${diaDe(r)}).`), msg);
   assert.ok(msg.includes('Los reactivados quedaron así: sin asignar 2 · en la bandeja de su asesora 1 · gestionados 1 .'), msg);

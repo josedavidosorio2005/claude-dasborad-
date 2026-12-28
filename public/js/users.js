@@ -180,8 +180,10 @@ function openEditModal(id){
   var showAsesorEdit=(u.rol==='ASESOR');
   document.getElementById('mu-asesor-note').style.display=showAsesorEdit?'block':'none';
   if(showAsesorEdit) buildAsesorCampanaSelect(u.asesorCampana);
-  document.getElementById('mu-cargar-datos').checked=(u.perms && u.perms.cargarDatos===true);
+  // Primero el candado y después la marca: si la ventana anterior era de una cuenta REPORTES, el candado desmarca la casilla y al guardar esta
+  // cuenta perdía «cargar datos» sin que nadie lo notara.
   syncCargarDatosLock(u.rol);
+  if(u.rol!=='REPORTES') document.getElementById('mu-cargar-datos').checked=(u.perms && u.perms.cargarDatos===true);
   buildCargarModulosCheckboxes(u.perms, u.rol);
   buildPlantillaCheckboxes(u.perms, u.rol); // Fase 237
   syncRolDescripcion(u.rol); // Fase 253

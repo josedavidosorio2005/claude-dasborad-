@@ -11,7 +11,7 @@ const db = require('../db');
 const { requireActor } = require('../auth');
 const INA = require('../orlant-inaord');
 const CORREO = require('../orlant-correo');
-const { esGestor, esAsesorSta } = require('./orlant-sta');
+const { esGestor, esAsesorSta, SIN_REVISAR } = require('./orlant-sta');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -61,8 +61,11 @@ router.get(BASE + '/:modulo/estado', requireActor, h((req, res) => {
 
 // ── Supervisor ──
 router.post(BASE + '/:modulo/cargas', requireActor, deGestor((req, res, mod, b) => {
-  const r = INA.cargar(db, mod, { archivo: b.archivo, columnas: b.columnas, filas: b.filas, por: actorLabel(req.actor) });
-  log(req, 'GESTION_CARGA', `carga ${r.cargaId}: ${r.leidas} filas, ${r.nuevos} nuevas, ${r.dup} idénticas, ${r.sinNum} sin documento`);
+  const datos = { archivo: b.archivo, columnas: b.columnas, filas: b.filas, por: actorLabel(req.actor) };
+  if (b.dryRun === true) return res.json(INA.cargar(db, mod, Object.assign({ dryRun: true }, datos)));
+  if (typeof b.firma !== 'string') return res.status(409).json({ error: SIN_REVISAR });
+  const r = INA.cargar(db, mod, Object.assign({ firma: b.firma }, datos));
+  log(req, 'GESTION_CARGA', `carga ${r.cargaId}: ${r.leidas} filas, ${r.nuevos} nuevas, ${r.dup} idénticas, ${r.sinNum} sin documento${r.aparte ? `, ${r.aparte} aparte (ya está en más de un registro)` : ''}`);
   res.json(r);
 }));
 router.delete(BASE + '/:modulo/cargas/:id', requireActor, deGestor((req, res, mod) => {

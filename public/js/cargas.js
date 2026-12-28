@@ -1151,7 +1151,7 @@ async function _cargasGuardarCalidad(cliente, r){
   try{
     var resp = await apiRequest('POST','/monitoreos/bulk', { campana: cliente, archivoNombre: _cargasArchivoNombre, filas: r.filas });
     var sinU = (resp.sinUsuario||[]).length; // Fase 353
-    return { ok:true, mensaje: (resp.insertadas||0)+' nueva(s), '+(resp.actualizadas||0)+' actualizada(s), '+(resp.omitidas||0)+' omitida(s)'+(sinU ? '; '+sinU+' nombre(s) de asesor sin usuario (enlázalos en Calidad › Configuración)' : '') };
+    return { ok:true, mensaje: cmTextoResultado(resp)+(sinU ? '; '+sinU+' nombre(s) de asesor sin usuario (enlázalos en Calidad › Configuración)' : '') };
   }catch(e){ return { ok:false, mensaje: e.message }; }
 }
 

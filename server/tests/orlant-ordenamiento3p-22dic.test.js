@@ -10,6 +10,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app: servidor, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const { montar, libro, serie, XLSX } = require('./inaord-app-dom');
 const INA = require('../orlant-inaord');
 
@@ -29,7 +30,7 @@ const CAB = ['FECHA_DE_ORDENAMIENTO', 'COD_ESPECIALIDAD', 'NOM_ESPECIALIDAD', 'T
   'COD_CIE10_DIAGNOSTICO', 'NOM_DIAGNOSTICO', 'SEDE_DE_ORDENT', 'COD_RESPONSABLE', 'NOM_RESPONSABLE', 'TIPO_ID_PACIENTE', 'ID_PACIENTE', 'NOMBRE_PACIENTE', 'APELLIDO_1', 'APELLIDO_2'];
 const orden = (doc, dia, cod, dx = 'DIAGNÓSTICO UNO') => [serie(dia), 'E1', 'ESPECIALIDAD', 'P', cod, 'ORDEN ' + cod, 'F1', 'NOMBREMEDICO', 'PRIMEROMEDICO', 'SEGUNDOMEDICO', 'Z10', dx, 1, 'R1', 'ENTIDAD INVENTADA', 'CC', doc,
   'NOMBREPACIENTE', 'PRIMEROPACIENTE', 'SEGUNDOPACIENTE'];
-const subir = (P, nombre, l) => P.app.procesarCarga({ name: nombre, datos: libro(l) });
+const subir = (P, nombre, l) => P.app.procesarCarga({ name: nombre, datos: libro(l) }).then(() => P.app.guardarCarga()); // revisar y guardar
 
 before(async () => {
   crear('ord_sup', 'Líder Inventada', 'SUPERVISOR', { campana_ORLANT: true, cliente_ORLANT: true });
@@ -39,7 +40,7 @@ before(async () => {
   [sup, cli, tA, tB] = await Promise.all(['ord_sup', 'ord_cli', 'ord_a', 'ord_b'].map((u) => tokenFor(u, 'Clave#2026x')));
   // El mismo paciente (91000001) también está en la base de Inasistencia, asignado a la otra asesora.
   for (const [mod, id] of [['ina', idB], ['ord', idA]]) assert.equal((await post(sup, `/${mod}/asesores`, { id })).status, 200);
-  const r = await post(sup, '/ina/cargas', { archivo: 'ina.xlsx', columnas: ['PACIDE', 'FECHA_CITA', 'CODIGO_EXAMEN'], filas: [['91000001', '2026-12-01 00:00:00', '100']] });
+  const r = await subirCarga(B + '/ina/cargas', H(sup), { archivo: 'ina.xlsx', columnas: ['PACIDE', 'FECHA_CITA', 'CODIGO_EXAMEN'], filas: [['91000001', '2026-12-01 00:00:00', '100']] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal((await post(sup, '/ina/asignar', { agenteId: idB, cantidad: 1 })).body.asignados, 1);
 });

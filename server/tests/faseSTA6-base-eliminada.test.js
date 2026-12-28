@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -19,7 +20,7 @@ before(async () => {
 });
 
 test('eliminar una carga sin gestionados: queda en el registro como «Eliminada», sin casos ni archivo; Historial', async () => {
-  const c = await request(app).post(B + '/cargas').set(H(admin)).send({ archivo: 'base-a-eliminar.xlsx', columnas: STA.CAMPOS, filas: [fila(1), fila(2)], archivoB64: Buffer.from('excel inventado').toString('base64') });
+  const c = await subirCarga(B + '/cargas', H(admin), { archivo: 'base-a-eliminar.xlsx', columnas: STA.CAMPOS, filas: [fila(1), fila(2)], archivoB64: Buffer.from('excel inventado').toString('base64') });
   assert.equal(c.status, 200, JSON.stringify(c.body));
   let cg = (await request(app).get(B + '/cargas').set(H(admin))).body.cargas.find((x) => x.archivo === 'base-a-eliminar.xlsx');
   assert.equal(cg.tieneArchivo, true);

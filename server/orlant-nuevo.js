@@ -45,7 +45,7 @@
 // Privacidad: la cuenta de cliente (CLIENTES_DASH) ve el nombre real de los asesores en todas las secciones (cambio
 // del usuario, 10/12/2026; antes «Asesor N»). El ORLANT de siempre no cambia. En Calidad, el cliente sigue sin
 // evaluador, observaciones, motivo escrito por el equipo ni nada de `extras` que no sea el tipo de llamada (ni el ID de
-// agente ni la cédula), y nadie recibe el teléfono.
+// agente ni la cédula), y nadie recibe el teléfono. SISTEMAS (24/12/2026), lo de un rol interno sin los textos libres.
 'use strict';
 
 const { CAMPANA_ORLANT } = require('./wolkvox-destinos');
@@ -395,24 +395,25 @@ function _calSoloPropios(actor) {
 }
 const _CAL_COLS = 'id, campana, asesor, fecha, mes, idLlamada, codificacion, canalAuditado, answers, puntaje, fallos, plantillaId, extras, evaluador, observaciones';
 const _CAL_PROPIOS = ' AND (evaluadorUserId = @uid OR (evaluadorUserId IS NULL AND nombre_clave(evaluador) = @nombre))';
-// Solo lo que pinta la sección (nunca el teléfono ni quién lo vio). Interno: también evaluador, observaciones y extras.
-function _monitoreoNuevo(r, interno) {
+// Solo lo que pinta la sección (nunca el teléfono ni quién lo vio). Interno: también evaluador, observaciones y extras
+// (SISTEMAS, sin los textos libres: privacidad-cliente.js).
+function _monitoreoNuevo(r, actor) {
   const ex = _json(r.extras, null);
   const m = {
     id: r.id, campana: r.campana, asesor: r.asesor, fecha: r.fecha, mes: r.mes,
     idLlamada: r.idLlamada || '', codificacion: r.codificacion || '', canalAuditado: r.canalAuditado || null,
     answers: _json(r.answers, {}), puntaje: r.puntaje, fallos: r.fallos, plantillaId: r.plantillaId || null,
   };
-  if (interno) Object.assign(m, { evaluador: r.evaluador || '', observaciones: r.observaciones || '', extras: ex });
-  else m.extras = ex && ex.tipoLlamada ? { tipoLlamada: ex.tipoLlamada } : null;
-  return m;
+  if (priv.esCuentaCliente(actor)) { m.extras = ex && ex.tipoLlamada ? { tipoLlamada: ex.tipoLlamada } : null; return m; }
+  Object.assign(m, { evaluador: r.evaluador || '', observaciones: r.observaciones || '', extras: ex });
+  return priv.sinTextosLibres(actor) ? priv.monitoreoSinTextos(m) : m;
 }
 function monitoreosCalidad(db, actor, campana) {
   const propios = _calSoloPropios(actor);
   const cond = calidadSedes.condicionMonitoreos(db, campana); // la misma regla de GET /monitoreos; sin sedes, `campana = @campana`
   return db.prepare('SELECT ' + _CAL_COLS + ' FROM monitoreos WHERE ' + cond.sql + (propios ? _CAL_PROPIOS : '') + ' ORDER BY id DESC')
     .all({ ...cond.params, campana, uid: (actor && actor.id) || 0, nombre: claveNombre((actor && actor.nombre) || '') })
-    .map((r) => _monitoreoNuevo(r, !priv.esCuentaCliente(actor)));
+    .map((r) => _monitoreoNuevo(r, actor));
 }
 // Plantillas de la campaña (también las versiones viejas, con las que se calificaron monitoreos de antes).
 // En una sede, también las del padre que son de esa sede (nunca las de la otra).
@@ -508,7 +509,7 @@ function datosSimultaneos(db, actor, campana, colas) {
 }
 
 // Calidad (fase 4): los monitoreos y las plantillas de la campaña, con el nombre real del asesor.
-// propios = el rol CALIDAD (solo lo que calificó); evaluador = si la respuesta trae evaluador y observaciones.
+// propios = el rol CALIDAD (solo lo que calificó); evaluador = si la respuesta trae el evaluador.
 function datosCalidad(db, actor, campana) {
   campana = campana || CAMPANA_ORLANT;
   const cliente = priv.esCuentaCliente(actor);

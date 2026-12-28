@@ -146,12 +146,14 @@ function revertirCorreccion(db, { correccionId, por, dryRun }) {
     }
     res.aRevertir = van.length;
     if (dryRun) return;
+    // Sin nada que devolver no se marca como revertida: si después vuelve a haberlo, todavía se puede.
+    if (!van.length) throw new StaError(409, 'No hay ningún caso para devolver: ya no están en la base, o su número anterior ya es de otro caso');
     const antesDe = _cuentas(db), renombrar = _renombrar(db), hoy = STA.ahora();
     const marcar = db.prepare('UPDATE sta_correcciones_casos SET revertidoAt = ? WHERE id = ?');
     for (const v of van) { renombrar(v.r, v.x.antes); marcar.run(hoy, v.x.id); }
     if (JSON.stringify(_cuentas(db)) !== JSON.stringify(antesDe)) throw new StaError(500, 'Las cuentas no cuadraron: no se revirtió nada');
     db.prepare('UPDATE sta_correcciones SET revertidaAt = ?, revertidaPor = ?, revertidos = ? WHERE id = ?').run(hoy, quienes(por), van.length, c.id);
-    if (van.length) STA.marcarCompleta(db);
+    STA.marcarCompleta(db);
   })();
   res.mensaje = (dryRun ? 'Revisión (no se cambió nada): ' : '') + (dryRun ? plural(res.aRevertir, 'caso volvería', 'casos volverían') : plural(res.aRevertir, 'caso volvió', 'casos volvieron')) + ' a su número anterior'
     + (res.chocan ? `; ${plural(res.chocan, 'se queda', 'se quedan')} con el número real porque el anterior ya es de otro caso` : '')

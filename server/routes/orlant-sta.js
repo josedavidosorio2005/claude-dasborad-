@@ -105,25 +105,33 @@ router.put(BASE + '/ver-gestiones-cliente', requireActor, h((req, res) => {
   res.json({ abierto });
 }));
 
+// Ceros de adelante y números que Excel redondeó (24/12/2026): igual en las cuatro lecturas de un archivo.
+const numerosDe = (r) => `${r.sinCeros ? `, ${r.sinCeros} sin los ceros de adelante` : ''}${r.redondeados ? `, ${r.redondeados} rechazadas (número redondeado por Excel)` : ''}${r.aparte ? `, ${r.aparte} aparte (el número es el de más de un caso)` : ''}`;
+// 28/12/2026 (pedido del usuario): una carga se guarda solo con la firma de su revisión. Una página abierta con la versión anterior no la manda.
+const SIN_REVISAR = 'Ahora cada carga se revisa antes de guardarla: recarga la página (F5) y vuelve a subir el archivo. No se guardó nada.';
+
 // ── Supervisor ──
 router.post(BASE + '/cargas', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const r = STA.cargar(db, { archivo: b.archivo, filas: b.filas, columnas: b.columnas, archivoB64: b.archivoB64, por: actorLabel(req.actor) });
-  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.reactivados ? `, ${r.reactivados} reactivados (retirados ${r.retiradosEl})` : ''));
+  const datos = { archivo: b.archivo, filas: b.filas, columnas: b.columnas, por: actorLabel(req.actor) };
+  if (b.dryRun === true) return res.json(STA.cargar(db, Object.assign({ dryRun: true }, datos)));
+  if (typeof b.firma !== 'string') return res.status(409).json({ error: SIN_REVISAR });
+  const r = STA.cargar(db, Object.assign({ archivoB64: b.archivoB64, firma: b.firma }, datos));
+  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.reactivados ? `, ${r.reactivados} reactivados (retirados ${r.retiradosEl})` : '') + numerosDe(r));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026): «Actualizar estado» (Numero Autorizacion + Estado), solo casos existentes.
 router.post(BASE + '/estados', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.actualizarEstados(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor) });
-  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen` + (r.retirados ? `, ${r.retirados} retirados (sin cambio)` : ''));
+  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen` + (r.retirados ? `, ${r.retirados} retirados (sin cambio)` : '') + numerosDe(r));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. dryRun = revisar sin escribir.
 router.post(BASE + '/historico', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.cargarHistorico(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor), dryRun: b.dryRun === true });
-  if (!r.dryRun) log(req, 'STA_HISTORICO', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos (${r.gestionados} gestionados, ${r.disponibles} disponibles), ${r.existen} ya existían, ${r.sinAsesor} sin asesora`);
+  if (!r.dryRun) log(req, 'STA_HISTORICO', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos (${r.gestionados} gestionados, ${r.disponibles} disponibles), ${r.existen} ya existían, ${r.sinAsesor} sin asesora${numerosDe(r)}`);
   res.json(r);
 }));
 router.get(BASE + '/cargas', requireActor, soloGestor, h((req, res) => res.json({ cargas: STA.cargas(db) })));
@@ -230,7 +238,7 @@ router.respaldar = async function respaldar(carpeta = 'antes-de-retirar-sta') {
   return nombre;
 };
 const resumenRetiro = (r) => `${r.aRetirar} casos (${r.porParte.sinAsignar} sin asignar, ${r.porParte.asignadoPendiente} asignados pendientes, ${r.porParte.gestionado} gestionados, ${r.porParte.fuera} fuera de gestión)`
-  + `${r.conservados ? `, ${r.conservados} gestionados conservados` : ''}${r.yaRetirados ? `, ${r.yaRetirados} ya retirados` : ''}${r.noExisten ? `, ${r.noExisten} no existen` : ''} · STA ${r.totalAntes} → ${r.totalDespues}`;
+  + `${r.conservados ? `, ${r.conservados} gestionados conservados` : ''}${r.yaRetirados ? `, ${r.yaRetirados} ya retirados` : ''}${r.noExisten ? `, ${r.noExisten} no existen` : ''}${numerosDe(r)} · STA ${r.totalAntes} → ${r.totalDespues}`;
 router.get(BASE + '/retiros', requireActor, soloGestor, h((req, res) => {
   res.json({ retiros: STA.retiros(db), numeros: STA.numerosRetirados(db), puedeRetirar: isFullAdmin(req.actor) });
 }));
@@ -285,6 +293,7 @@ router.post(BASE + '/correcciones/:id/revertir', requireActor, soloAdmin, h((req
 
 module.exports = router;
 module.exports.esGestor = esGestor;
+module.exports.SIN_REVISAR = SIN_REVISAR;
 module.exports.esAsesorSta = esAsesorSta;
 module.exports.esClienteSta = esClienteSta;
 module.exports.vistaGestiones = vistaGestiones;
