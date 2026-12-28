@@ -7,6 +7,10 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.432.3 — 28/12/2026
+
+- **Mantenimiento interno:** se puso al día la librería con la que la plataforma guarda en la nube los respaldos y los documentos. No cambia nada en pantalla ni en los datos.
+
 ## 1.432.2 — 28/12/2026
 
 - **El ID de una llamada, para Sistemas:** si trae escrito un celular o una cédula, ese número sale como «•••», igual que para Gerencia y Auxiliar administrativo. Un ID normal se ve completo.
