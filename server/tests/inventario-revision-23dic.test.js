@@ -543,7 +543,7 @@ test('Excel: volver a subir con «Combinar» lo que se acaba de exportar no crea
   // Un serial que ya está en el sistema se avisa, en «Combinar» y en «Agregar»: el archivo puede tener otro nombre.
   for (const modo of ['merge', 'agregar']) {
     const c = abrir(datos), aviso = await subir(c, (h) => { for (const k in h) h[k] = /torre/i.test(k) ? [{ 'Código torre': '', Marca: 'UNO', Serial: ' ser-1 ' }, { 'Código torre': '', Marca: 'NUEVA', Serial: 'SER-99' }, { 'Código torre': '', Marca: 'NUEVA', Serial: 'PENDIENTE' }] : []; }, modo, 'otro nombre.xlsx');
-    assert.match(aviso, /Una fila trae un serial que ya está en el sistema: Torre ser-1 \(20001\)\. Si es el mismo elemento, quedaría dos veces/, modo);
+    assert.match(aviso, /1 serial repetido: Torre ser-1 \(lo tiene Torre 20001\)\. Si es el mismo elemento, quedaría dos veces/, modo);
   }
 });
 
@@ -552,7 +552,7 @@ test('Excel: un archivo grande no deja pegada la vista previa: cada fila no se c
   a.run('SINCO_INV.codigos').leer = async () => ({ rangos: [], cargas: [] }); a.run('SINCO_INV.codigos').revisar = async (p) => ({ piezas: p.map((x) => ({ codigo: '2' + (5000 + x.n), nuevo: true })) });
   a.run("var veces=0;DB.torre.forEach((r)=>{const v=r.serialt;Object.defineProperty(r,'serialt',{enumerable:true,get(){veces++;return v}})})"); // cuántas veces se mira el serial de los que ya están
   await a.run('INV_COD').cargar('grande.xlsx', { Torres: Array.from({ length: N }, (_, n) => ({ 'Código torre': '', Marca: 'NUEVA', Serial: n ? 'OTRO-' + n : 'SER-9' })) }, 'merge');
-  assert.match(texto(a.el('#mbody').innerHTML), /Una fila trae un serial que ya está en el sistema: Torre SER-9 \(20010\)/);
+  assert.match(texto(a.el('#mbody').innerHTML), /1 serial repetido: Torre SER-9 \(lo tiene Torre 20010\)/);
   assert.ok(a.run('veces') < 20 * N, `${a.run('veces')} veces para ${N} equipos`);
 });
 

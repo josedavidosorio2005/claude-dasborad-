@@ -330,6 +330,18 @@ function agregarOperaciones(db, nombres) {
   return faltan;
 }
 
+// 28/12/2026 (Bryan): en «Torre / Todo en uno» todo es opcional. A los tipos propios del rango de torres («Equipos Todo en Uno (AIO)») les quita la marca de
+// «Obligatorio» del serial, que Sistemas les había puesto; en «Editar formulario» se puede volver a poner. Los equipos no se tocan. Devuelve los tipos que cambió.
+function serialTorreOpcional(db) {
+  const S = leerTodo(db); if (!S.tipos || !S.baseMods) return [];
+  const M = JSON.parse(S.baseMods.valor), son = JSON.parse(S.tipos.valor).filter((t) => t && t.rango === 'torres' && M[t.key] && M[t.key].serial && M[t.key].serial.req);
+  if (!son.length) return [];
+  for (const t of son) delete M[t.key].serial.req;
+  const r = guardar(db, { cambios: { baseMods: { valor: JSON.stringify(M), version: S.baseMods.version } } }, 'SinCo');
+  if (r.status !== 200) throw new Error(r.error);
+  return son.map((t) => t.label);
+}
+
 // Lo que pasa con los PDF firmados también queda en la bitácora (sin el nombre del archivo).
 function anotar(db, que, quien, bytes) {
   db.prepare('INSERT INTO inv_bitacora (fecha, usuario, secciones, bytes) VALUES (?,?,?,?)').run(new Date().toISOString(), quien || '', JSON.stringify({ [que]: {} }), bytes || 0);
@@ -347,4 +359,4 @@ function respaldo(db, id) {
   return f ? JSON.parse(f.valor) : null;
 }
 
-module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, agregarOperaciones, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
+module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, agregarOperaciones, serialTorreOpcional, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
