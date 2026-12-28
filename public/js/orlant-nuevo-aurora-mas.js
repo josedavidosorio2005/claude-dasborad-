@@ -85,15 +85,30 @@ function oaTipHtml(t, c, ancho, vacio) { // vacio: el aviso, si no es el de siem
   var parte = !!S && !!c.sentido; // con «Entrada» o «Salida», el total de las llamadas y el de lo elegido
   return _onMotCuerpo(M, t.unidad, parte ? t.nombre + ' de ' + c.sentido : t.total, { cifras: parte ? [[onFmtN(total), t.total]] : [], distintos: 'Tipificaciones distintas', principal: 'Tipificación principal', otros: 'otras', agrupa: 'Ver las tipificaciones agrupadas en Otras', titulo: 'Tipificación de ' + t.nombre, pct: pct });
 }
+function _oaTipOpciones(c, k, opciones) { return opciones.map(function (o) { return '<option value="' + _onEsc(o[0]) + '"' + (o[0] === c[k] ? ' selected' : '') + '>' + _onEsc(o[1]) + '</option>'; }).join(''); }
 function _oaTipFiltro(t, c, k, nombre, opciones) {
-  return '<label class="on-campo"><span>' + nombre + '</span><select data-oa-tip="' + t.canal + '|' + k + '">' + opciones.map(function (o) { return '<option value="' + _onEsc(o[0]) + '"' + (o[0] === c[k] ? ' selected' : '') + '>' + _onEsc(o[1]) + '</option>'; }).join('') + '</select></label>';
+  return '<label class="on-campo"><span>' + nombre + '</span><select data-oa-tip="' + t.canal + '|' + k + '">' + _oaTipOpciones(c, k, opciones) + '</select></label>';
+}
+function _oaTipLista(l, nombre) { return [['', 'Todos']].concat((l || []).map(function (v) { return [v, nombre(v)]; })); }
+// Los skills (o las colas) que se pueden elegir. 28/12/2026 (pedido de Edwin, Clínica Aurora): con Entrada o Salida, solo los de ese sentido; con
+// «Todos», todos. De qué sentido es cada uno lo dice el servidor, con la misma regla del filtro: Confirmaciones y Recordaciones, solo de salida.
+function _oaTipSkills(s, t) {
+  var op = s.filas.op[t.canal], sentido = s.c[t.canal].sentido, por = onFicha().sentidoPrimero && sentido ? op.skillsPorSentido : null;
+  return _oaTipLista(por ? por[sentido] : op.skills, function (v) { return tipificacionEtiquetaSkill(v, onCampanaActual()); });
+}
+// Cambió «Entrada o salida»: la lista de skills es otra, y si el elegido no está en ella vuelve a «Todos», para no dejar la pantalla vacía.
+function _oaTipSeguirSentido(s, el, t) {
+  if (!onFicha().sentidoPrimero) return;
+  var c = s.c[t.canal], l = _oaTipSkills(s, t), sel = el.querySelector('[data-oa-tip="' + t.canal + '|skill"]');
+  if (!l.some(function (o) { return o[0] === c.skill; })) c.skill = '';
+  if (sel) sel.innerHTML = _oaTipOpciones(c, 'skill', l);
 }
 function oaTipificacionHtml(s) {
   return OA_TIP.map(function (t) {
-    var c = s.c[t.canal], op = s.filas.op[t.canal], lista = function (l, nombre) { return [['', 'Todos']].concat((l || []).map(function (v) { return [v, nombre(v)]; })); };
+    var c = s.c[t.canal], op = s.filas.op[t.canal], sentido = _oaTipFiltro(t, c, 'sentido', 'Entrada o salida', OA_SENTIDOS), primero = onFicha().sentidoPrimero;
     return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>Tipificación de ' + t.nombre + '</h3> <small>' + _onEsc(_oaMesesTxt(s.f.meses)) + '</small></div>' +
-      '<div class="on-filtros on-oa-tip" role="group" aria-label="Filtros de ' + t.nombre + '">' + ((op.agentes || []).length ? _oaTipFiltro(t, c, 'agente', 'Agente', lista(op.agentes, textoFormatoNombre)) : '') + // al cliente el servidor no le manda los agentes
-        _oaTipFiltro(t, c, 'skill', t.skill, lista(op.skills, function (v) { return tipificacionEtiquetaSkill(v, onCampanaActual()); })) + _oaTipFiltro(t, c, 'sentido', 'Entrada o salida', OA_SENTIDOS) + '</div>' +
+      '<div class="on-filtros on-oa-tip" role="group" aria-label="Filtros de ' + t.nombre + '">' + (primero ? sentido : '') + ((op.agentes || []).length ? _oaTipFiltro(t, c, 'agente', 'Agente', _oaTipLista(op.agentes, textoFormatoNombre)) : '') + // al cliente el servidor no le manda los agentes
+        _oaTipFiltro(t, c, 'skill', t.skill, _oaTipSkills(s, t)) + (primero ? '' : sentido) + '</div>' +
       '<div class="on-oa-canal" data-oa-canal="' + t.canal + '"></div></div>';
   }).join('');
 }
@@ -136,6 +151,7 @@ Object.assign(OA_TIPOS, {
       if (!t.dataset.oaTip) return;
       var k = t.dataset.oaTip.split('|');
       s.c[k[0]][k[1]] = t.value;
+      if (k[1] === 'sentido') _oaTipSeguirSentido(s, el, _oaTipDe(k[0]));
       _oaTipPintar(s, el, _oaTipDe(k[0])); // el filtro no se vuelve a pintar: el foco sigue en él
       return true;
     },

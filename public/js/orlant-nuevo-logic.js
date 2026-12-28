@@ -69,6 +69,7 @@ var ON_CAMPANAS = {
     filtrosDeSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
+    sentidoPrimero: true, // Tipificación (28/12/2026, pedido de Edwin): «Entrada o salida» va de primero y la lista de skills la sigue
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
   }),
 };

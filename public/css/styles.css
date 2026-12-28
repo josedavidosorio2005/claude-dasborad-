@@ -1745,6 +1745,7 @@ html[data-motion="off"] #gd-panels .aurora-kpi,html[data-motion="off"] #gd-panel
 .cc-tarjeta-nombre{font-weight:700;font-size:var(--fs-body-lg);}
 .cc-tarjeta-dato{color:var(--c-text-2);font-size:var(--fs-body);}
 .cc-tarjeta-sub{color:var(--c-text-muted);font-size:var(--fs-small);}
+.cc-tarjeta-sub.cc-mal{color:var(--c-warning-text);background:var(--c-warning-bg);border-radius:var(--r-sm);padding:4px 8px;font-weight:600;}
 .cc-pill{display:inline-block;border-radius:var(--r-pill);padding:2px 10px;font-size:var(--fs-note);font-weight:700;white-space:nowrap;}
 .cc-pill-ok,.cc-pill-cargado{background:var(--c-success-bg);color:var(--c-success-text);}
 .cc-pill-falta,.cc-pill-en_curso{background:var(--c-warning-bg);color:var(--c-warning-text);}

@@ -29246,3 +29246,29 @@ Pedido del usuario, y de Edwin en lo de «PRUEBA». Iguales en los dos.
   «Actualizar datos». `sinCodificaciones` (`server/tipificaciones.js`) quita «PRUEBA».
 - **Pruebas:** `infondo-bivett-comun-28dic.test.js` (seis). Una compara la pantalla con y sin lo nuevo, letra por letra. En pantalla a 375, 768 y 1440, en claro y oscuro: 492 comprobaciones, entre ellas cada tabla de «Ver datos» y cada Excel contra los datos.
 - **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 19): Aurora nuevo, la lista de skills de la Tipificación sigue a «Entrada o salida» (v1.437.1)
+
+Pedido de Edwin (reunión de las 16:10), transmitido por el usuario.
+
+- **Qué cambia:** en Clínica Aurora, tablero nuevo, «Entrada o salida» va de primero en los dos canales. Con Entrada, la lista de skills (o de colas) trae solo los de entrada; con Salida, solo los de salida; con «Todos», todos. Si el elegido no es de ese
+  sentido, vuelve a «Todos» y lo que se pide ya no lo lleva: la pantalla no queda vacía.
+- **La clasificación es la que ya existía:** `skillsOpciones` (`server/tipificaciones.js`) evalúa la misma regla del filtro (`condSalidaCanalSql`), así que Confirmaciones y Recordaciones salen solo en la salida, con su nombre o como «Skill 4062» y «Skill 4063».
+- **Comprobado en producción, solo leyendo:** de julio a diciembre, cada skill de Aurora cuenta en un solo sentido; ninguno queda en los dos.
+- **Las cifras no cambian:** la suma de los skills de cada lista es el total de ese sentido, y la lista completa es la de siempre.
+- **Los otros tableros nuevos no se tocaron:** Hospital La María usa el mismo componente y MOBILIZE tiene los mismos tres filtros en el mismo orden; siguen igual. Infondo y Clínica Bivett ya separan la entrada de la salida.
+- **Prueba:** `aurora-tipificacion-sentido-28dic.test.js` (tres).
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 20): Cargar datos dice qué tan al día está cada módulo (v1.438.0)
+
+Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fechas distintas entre módulos, unas del 24/12 y otras del 27 o 28/12, y no sabía qué estaba al día.
+
+- **Qué pasaba (revisado en producción, solo leyendo):** no faltaba ningún dato. Las corridas del 25 al 28/12 terminaron bien. «Última carga» era la fecha de la última fila guardada: la corrida del lunes pidió el domingo 27, sin llamadas, y no guardó nada;
+  por eso el Flujo de llamadas y la Tipificación seguían en el 27/12 a las 7:01 y el Flujo de WhatsApp, que sí tuvo chats, en el 28/12. Las del 24/12 son las que se cargan a mano (Agendas, Inasistencia y Encuestas).
+- **Qué dice ahora cada módulo:** si se carga solo o a mano; cuándo fue la última consulta o la última carga; hasta qué día hay datos; qué días se consultaron y no trajeron nada; y si la última consulta falló, no se hizo o dejó un día sin traer, con el día y la marca «Revisar».
+- **De dónde sale:** `server/centro-cargas-estado.js` lee el registro de las corridas programadas (`wolkvox_auto_corridas`). «Se carga solo» no se supone por la configuración: es que ese módulo corrió y consultó en las últimas 72 horas. «Ejecutar ahora» no cuenta.
+- **Días sin traer:** con una consulta al día, la siguiente no vuelve a pedir el día que falló; se avisa hasta que ese día tenga datos. MOBILIZE pide el mes entero tres veces al día, así que la siguiente cubre la anterior. Las líneas internas de Aurora solo guardan el mes en dos de
+  sus tablas: de esas se dice el mes.
+- **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
+- **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (diez). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

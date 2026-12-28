@@ -165,15 +165,18 @@ function _ccRenderTarjetas() {
   _cc.modulos.forEach(function (m) {
     var r = centroResumenModulo(m, mesActual);
     var alDia = m.cargas.every(function (c) { return (c.meses.filter(function (x) { return x.mes === anterior; })[0] || {}).registros > 0; });
-    var estado, clase;
-    if (!r.mesesConDatos) { estado = 'Sin datos todavía'; clase = 'cc-pill-vacio'; }
+    var estado, clase, esteAnio = String(_cc.anio) === mesActual.slice(0, 4);
+    if (esteAnio && centroModuloFalla(m)) { estado = 'Revisar'; clase = 'cc-pill-falta'; } // 28/12/2026: la consulta automática falló o dejó un día sin traer
+    else if (!r.mesesConDatos) { estado = 'Sin datos todavía'; clase = 'cc-pill-vacio'; }
     else if (String(_cc.anio) !== mesActual.slice(0, 4) || alDia) { estado = 'Al día'; clase = 'cc-pill-ok'; }
     else { estado = 'Falta ' + centroNombreMes(anterior).split(' ')[0].toLowerCase(); clase = 'cc-pill-falta'; }
     html += '<button type="button" class="cc-tarjeta" data-onclick="ccAbrirModulo(' + escArg(m.id) + ')">' +
       '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + iconoSvg('file-spreadsheet') + '</span><span class="cc-pill ' + clase + '">' + esc(estado) + '</span></span>' +
       '<span class="cc-tarjeta-nombre">' + esc(m.nombre) + '</span>' +
       '<span class="cc-tarjeta-dato">' + (r.mesesConDatos ? r.mesesConDatos + (r.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + _cc.anio : 'Nada cargado en ' + _cc.anio) + '</span>' +
-      (r.ultimaCarga ? '<span class="cc-tarjeta-sub">Última carga: ' + esc(centroFechaCorta(r.ultimaCarga)) + '</span>' : '') +
+      // De otro año, solo cuándo se cargó: lo demás es de hoy.
+      (esteAnio ? centroAlDiaModulo(m).map(function (x) { return '<span class="cc-tarjeta-sub' + (x.mal ? ' cc-mal' : '') + '">' + esc(x.t) + '</span>'; }).join('')
+        : r.ultimaCarga ? '<span class="cc-tarjeta-sub">Última carga: ' + esc(centroFechaCorta(r.ultimaCarga)) + '</span>' : '') +
       (m.cargas.length > 1 ? '<span class="cc-tarjeta-sub">' + m.cargas.length + ' archivos: ' + esc(m.cargas.map(function (c) { return c.nombre; }).join(' y ')) + '</span>' : '') +
       '</button>';
     if (m.id === 'calidad') html += eq;
@@ -224,6 +227,10 @@ function _ccRenderModulo() {
         ? '<button type="button" class="btn-cancel cc-btn" data-onclick="ccDescargarPlantilla(' + escArg(c.plantilla) + ')">' + iconoSvg('download') + ' Descargar plantilla</button>'
         : '<span class="cc-nota">' + esc(centroNotaSinPlantilla(c.id)) + '</span>') +
       '</span></div>';
+    if (String(_cc.anio) === mesActual.slice(0, 4)) {
+      var al = centroAlDia(c); // 28/12/2026: qué tan al día está
+      html += '<p class="cc-aviso' + (al.mal ? ' cc-aviso-falta' : '') + '">' + esc(al.como + '. ' + al.datos + (al.nota ? '. ' + al.nota : '') + '.') + '</p>';
+    }
     if (huecos.length) html += '<div class="cc-aviso cc-aviso-falta">Faltan meses entre los cargados: ' + esc(huecos.map(function (x) { return centroNombreMes(x).split(' ')[0]; }).join(', ')) + '.</div>';
     html += '<div class="cc-meses">';
     c.meses.forEach(function (x, mi) {
@@ -234,7 +241,7 @@ function _ccRenderModulo() {
         '<div class="cc-mes-cab"><span class="cc-mes-nombre">' + nombre + '</span><span class="cc-pill cc-pill-' + est + '">' + etiqueta + '</span></div>' +
         (x.registros > 0
           ? '<div class="cc-mes-num">' + esc(centroTextoRegistros(x.registros)) + '</div>' +
-            '<div class="cc-mes-meta">' + esc(centroFechaCorta(x.ultimaCarga)) + (x.cargadoPor ? ' · ' + esc(x.cargadoPor) : '') + '</div>' +
+            '<div class="cc-mes-meta">Guardado el ' + esc(centroFechaCorta(x.ultimaCarga)) + (x.cargadoPor ? ' · ' + esc(x.cargadoPor) : '') + '</div>' +
             (x.archivo ? '<div class="cc-mes-archivo" title="' + esc(x.archivo) + '">' + esc(x.archivo) + '</div>' : '')
           : '<div class="cc-mes-num cc-mes-num-vacio">—</div>');
       html += '<div class="cc-mes-acciones">';
