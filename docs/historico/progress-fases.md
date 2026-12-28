@@ -29214,3 +29214,17 @@ Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.
 - **Aprobado por Edwin el 28/12/2026** (transmitido por el usuario): los chats que cierran al día siguiente se cuentan el día en que el paciente escribió, en ORLANT y Clínica Aurora.
 - **Diciembre se recupera el 29/12,** con OK del usuario: 1 consulta por campaña, después de la corrida de las 7:00 y con un respaldo antes (22 en `docs/pendientes.md`).
 - **Se revierte** con un PR que deshaga el merge. La columna quedaría, sin uso, y los chats ya sumados se quedan en su día.
+
+## Lunes 28/12/2026 (parte 17): Inventario Sistemas, sin teclado, mouse ni sistema operativo en «Torre / Todo en uno» (v1.436.1)
+
+Corrección de Bryan (Sistemas) a la parte 12, transmitida por el usuario.
+
+- **Qué sale:** la marca y el serial del teclado y del mouse, que se registran en su propio apartado, y el sistema operativo, que no lo pide ningún tipo de equipo. No están en el formulario, la ficha, la ficha impresa, el acta, los
+  buscadores, la plantilla ni el Excel que se exporta.
+- **Qué queda:** el serial de la torre, el de la pantalla, el procesador (con su velocidad), la RAM y el disco (con su tipo). La velocidad y el tipo de disco son del formulario de Edwin y ya tenían datos.
+- **Antes de quitarlos se contó en producción, solo leyendo:** de 85 equipos, ninguno tenía datos en esos campos. No hay teclados ni mouse que pasar a su apartado.
+- **No se borra nada:** si alguien alcanzó a llenarlos, el dato sigue en el equipo, también al editarlo, al combinar un Excel o al cambiarle el tipo. Solo deja de mostrarse y de buscarse (`SIN_USO`), y ese serial no cuenta como
+  repetido cuando el teclado se registre en su apartado.
+- **Un Excel que traiga esas columnas se sube igual:** los equipos se cargan sin ellas y la vista previa lo avisa, con el nombre de cada columna.
+- **Cómo está hecho:** los cambios al HTML de Edwin siguen en `TODO_EN_UNO`, en el generador; el aviso, en `inventario-codigos.js`. Prueba: `inventario-todo-en-uno-28dic.test.js` (nueve).
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
