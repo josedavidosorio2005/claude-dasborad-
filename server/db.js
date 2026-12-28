@@ -6026,6 +6026,13 @@ runOnceMigration('inv24dic_operaciones_flamingo_practicantes_v1', () => {
   catch (e) { n = 'NO se agregaron: ' + e.message + '; Sistemas las puede escribir en «Ajustes y datos»'; } // dos nombres de una lista no pueden impedir que la app arranque
   if (!config.isTest) console.log('[db] Migracion inv24dic_operaciones_flamingo_practicantes_v1 aplicada (' + n + ').');
 });
+// 28/12/2026 (pedido de Bryan): en «Torre / Todo en uno» del Inventario todo es opcional, también el serial del tipo que creó Sistemas. No cambia ningún equipo ni código.
+runOnceMigration('inv28dic_serial_torre_opcional_v1', () => {
+  let n;
+  try { n = require('./inv-estado').serialTorreOpcional(db).join(', ') || 'no hacía falta'; }
+  catch (e) { n = 'NO se cambió: ' + e.message + '; Sistemas lo puede desmarcar en «Editar formulario»'; }
+  if (!config.isTest) console.log('[db] Migracion inv28dic_serial_torre_opcional_v1 aplicada (' + n + ').');
+});
 // 28/12/2026 (OK del usuario): el día del cierre de cada chat de WhatsApp que trae la API, para sumar los que se abren un día y se cierran
 // otro (chats-cierre.js). Solo AGREGA la columna, vacía: no cambia ninguna fila.
 runOnceMigration('chats28dic_cierre_v1', () => {

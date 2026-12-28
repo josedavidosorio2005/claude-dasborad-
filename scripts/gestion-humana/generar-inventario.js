@@ -117,7 +117,7 @@ const CSS_MARCA = `
 // obligatorios como en su HTML. Si alguien marca uno de los tres «Obligatorio» en el editor de formularios, se vuelve a
 // pedir. Esas tres llaves solo están en los grupos «Ubicación» (lo comprueba la prueba).
 const UBICACION_OPCIONAL = [
-  ["<div class=\"f ${f.t!=='chk'?'req':''} ", "<div class=\"f ${f.t!=='chk'?(f.req||!INV_OPCIONALES.includes(f.k)?'req':'opc'):''} "],
+  ["<div class=\"f ${f.t!=='chk'?'req':''} ", "<div class=\"f ${f.t!=='chk'?(f.req||!(f.opc||INV_OPCIONALES.includes(f.k))?'req':'opc'):''} "],
   ['function reqCheck(root){', "/* SinCo (Edwin, 16/12/2026): opcionales en «Ubicación». */\nconst INV_OPCIONALES=['motivo','fecharet','adicionales'];\nfunction reqCheck(root){"],
   ["if(!el||el.disabled||el.readOnly||f.offsetParent===null||f.style.display==='none')return;", "if(!el||el.disabled||el.readOnly||f.classList.contains('opc')||f.offsetParent===null||f.style.display==='none')return;"],
   ['toast(`Todos los campos son obligatorios. Falta', 'toast(`Todos los campos con * son obligatorios. Falta'],
@@ -301,6 +301,35 @@ function cell(sk,k,v,r){`],
   // Una RAM escrita como un número solo («16») son GB: salía como «RAM no registrada». Los rangos de Edwin (8 y 16) no cambian; lo que no se entiende sigue sin dato.
   ["const ramGB=v=>{const t=String(v||'');const n=parseFloat(t.replace(',','.'));return /gb/i.test(t)&&n?n:null};", "const ramGB=v=>{const t=String(v||'').trim();const n=parseFloat(t.replace(',','.'));return n&&(/gb/i.test(t)||(/^\\d+([.,]\\d+)?$/.test(t)&&n<=256))?n:null};"],
 ];
+// Pedido de Bryan (Sistemas, 28/12/2026): «Torre / Todo en uno» en UN solo registro. El serial de la torre y el de la pantalla, por separado; procesador, RAM, disco y sistema
+// operativo (los campos que ya había, y el que faltaba); y el teclado y el mouse, con marca y serial. Vale en «Torres» y en los tipos propios del rango de torres (Sistemas creó
+// «Equipos Todo en Uno (AIO)»). Todo opcional: `opc`, sin asterisco (si Sistemas marca uno «Obligatorio» en «Editar formulario», se vuelve a pedir). Lo ya
+// guardado, los códigos y los Excel de antes siguen igual. El aviso de un serial repetido está en inventario-codigos.js.
+const TODO_EN_UNO = [
+  ["const S={\n  torre:{label:'Torres'", `/* SinCo (Bryan, 28/12/2026): lo de una torre o un todo en uno, en un solo registro. Todo opcional (opc). */
+const PC=()=>[F('procesador','Procesador',{opc:1}),F('velocidad','Velocidad',{opc:1}),F('ram','RAM',{opc:1}),F('discod','Disco',{opc:1}),F('tipod','Tipo de disco',{up:1,opc:1}),F('so','Sistema operativo',{opc:1,x:['sistema operativo']})];
+const JUNTO=()=>['Pantalla, teclado y mouse',[F('serialpan','Serial de la pantalla',{opc:1,x:['serial pantalla']}),F('marcatec','Marca del teclado',{up:1,opc:1,x:['marca teclado']}),F('serialtec','Serial del teclado',{opc:1,x:['serial teclado']}),F('marcamou','Marca del mouse',{up:1,opc:1,x:['marca mouse']}),F('serialmou','Serial del mouse',{opc:1,x:['serial mouse']})]];
+const S={
+  torre:{label:'Torres'`],
+  ["['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial'),F('procesador','Procesador'),F('velocidad','Velocidad'),F('ram','RAM'),F('discod','Disco'),F('tipod','Tipo de disco',{up:1})]],COSTO()",
+    "['Torre / todo en uno',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],JUNTO(),COSTO()"],
+  ["const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];",
+    "const uno=t.rango==='torres',base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial','Serial de la torre',{opc:1}),...PC()]:[F('serial','Serial')])];/* SinCo (28/12/2026) */"],
+  ["['Datos del equipo',[...base,...cust]],COSTO()", "['Datos del equipo',[...base,...cust]],...(uno?[JUNTO()]:[]),COSTO()"],
+  // Lo ya escrito se sugiere, como en los demás.
+  ['const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod)/;', 'const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod|so$)/;'],
+  // El acta (y las listas de lo que tiene una persona): todo va en la descripción de su único renglón; en el PDF, cada parte en su línea.
+  ['function itemsEq(sk,r){const out=[', `/* SinCo (28/12/2026): lo que va con la torre o el todo en uno: «Teclado MARCA: serial X». */
+const juntoDe=r=>[['Pantalla','',r.serialpan],['Teclado',r.marcatec,r.serialtec],['Mouse',r.marcamou,r.serialmou]].filter(([,m,s])=>realV(m)||realV(s)).map(([q,m,s])=>q+(realV(m)?' '+m:'')+(realV(s)?': serial '+s:''));
+function itemsEq(sk,r){const out=[`],
+  ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,r.so,...juntoDe(r)].filter(realV).join(' · '),serial:"],
+  ["const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?", "const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(/ · (?=(Pantalla|Teclado|Mouse)\\b)/g,'\\n')+(it.comp!=='equipo'?"],
+  // El buscador al elegir un equipo mira seriales por su nombre (el de las listas ya mira todo el registro).
+  ["r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))", "r.serialdiadema,r.serial,r.serialpan,r.serialtec,r.serialmou,r.sede].join(' ')).includes(q)))"],
+  ["'CPU de escritorio: procesador, RAM y disco. Entra a Libres y se asigna al agente.'", "'Procesador, RAM, disco y sistema operativo; y, si van con el equipo, su pantalla, su teclado y su mouse. Entra a Libres y se asigna al agente.'"],
+  // Un serial que ya tiene otro equipo: se avisa antes de guardar, y la persona decide.
+  ["async function saveForm(again){if(!reqCheck($('#frm')))return;", "async function saveForm(again){if(!reqCheck($('#frm'))||!await INV_COD.seriales(FORM.sk,FORM.id))return;"],
+];
 const REVISION_GH = [
   // El Panel abre Agentes sin la búsqueda que hubiera quedado puesta (ver `sinFiltros` en inventario-app.js).
   ["const AG2={q:'',op:''};", "const AG2=window.AG2={q:'',op:''};"],
@@ -371,6 +400,8 @@ function adaptarApp(js) {
   for (const [antes, despues] of VARIOS_APP) js = una(js, antes, despues);
   // i) La revisión del 23/12/2026: ver REVISION_APP.
   js = conRevision(js, REVISION_APP);
+  // j) «Torre / Todo en uno» en un solo registro (Bryan, 28/12/2026): ver TODO_EN_UNO.
+  js = conRevision(js, TODO_EN_UNO);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -543,7 +574,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

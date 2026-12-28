@@ -9,7 +9,8 @@
 //   - los de antes con un código que no es de su rango dicen «Código anterior a los rangos»: no se renumeran;
 //   - Excel: plantilla, vista previa (filas = cargadas + rechazadas, con su motivo) y carga que se puede revertir;
 //   - la vista «Rangos de códigos»;
-//   - el número de cada acta nueva: también lo pone el servidor, y el PDF sale cuando ya quedó guardada (24/12/2026).
+//   - el número de cada acta nueva: también lo pone el servidor, y el PDF sale cuando ya quedó guardada (24/12/2026);
+//   - un serial que ya tiene otro equipo se avisa, en el formulario y en el Excel; no se impide (Bryan, 28/12/2026).
 // Los rangos están en inventario-rangos.js; las reglas, en el servidor (server/inv-codigos.js).
 /* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
    log, save, find, go, header, render, drawNav, normRow, explode, sheetTarget, rowsFor, admData, importAdmRows, importAgentRows, importAsigRows, syncAgents, eqName, title, fmtDT, today, writeWB, nowLocal, marcarNav */
@@ -39,6 +40,26 @@
     for (const sk of R.seccionesDe(DB)) for (const r of DB[sk] || []) if (r.id !== id && R.clave(r[R.llave(sk)]) === k) return `El código ${c} ya lo tiene otro equipo: ${R.nombreDe(sk, r, DB.tipos)}`;
     return '';
   }
+
+  // ── Seriales (28/12/2026) ── El de cada tipo y, en una torre o un todo en uno, los de lo que va con él.
+  const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], PARTE = { serialpan: 'pantalla', serialtec: 'teclado', serialmou: 'mouse' };
+  const NO_ES_SERIAL = /^(s[/. ]?n\.?|n[/. ]?a\.?|(sin|no)( .*)?|ningun[oa]|generic[oa]|pendiente|x+|[0\W]+)$/; // «S/N», «no tiene», «sin serial»…
+  const serialesDe = (r) => [...SERIAL, ...Object.keys(PARTE)].filter((k) => realV(r[k]) && !NO_ES_SERIAL.test(norm(r[k]))).map((k) => [k, norm(r[k])]);
+  // Los equipos que tienen cada serial, de cualquier tipo: { serial → [[tipo, equipo, campo], …] }.
+  function porSerial() {
+    const m = new Map();
+    for (const sk of R.seccionesDe(DB)) for (const r of DB[sk] || []) for (const [k, s] of serialesDe(r)) m.set(s, [...(m.get(s) || []), [sk, r, k]]);
+    return m;
+  }
+  const quien = ([sk, r, k]) => `${S[sk] ? cap(S[sk].one) : r.tipo || 'Elemento'} ${r[R.llave(sk)] || 'sin código'}${PARTE[k] ? ` (${PARTE[k]})` : ''}`;
+  // Qué otro equipo tiene ese serial, o ''. `id`: el que se está editando.
+  function otroCon(v, id) {
+    const [suyo] = serialesDe({ serial: v });
+    return suyo ? (porSerial().get(suyo[1]) || []).filter(([, r]) => r.id !== id).slice(0, 3).map(quien).join(', ') : '';
+  }
+  // Las casillas de serial del formulario abierto.
+  const casillas = (sk) => S[sk].fields.filter((f) => SERIAL.includes(f.k) || PARTE[f.k]).map((f) => [f, $('#i_' + f.k)]).filter(([, el]) => el);
+
   const porQueNo = (rg) => (!rg ? 'Este tipo todavía no tiene rango de códigos. Elígelo en «Editar formulario».' : lleno(rg) ? `El rango de ${rg.nombre} (${rg.desde} a ${rg.hasta}) está lleno.` : '');
 
   // ── Lo que usan los formularios de Edwin (ver CODIGOS en el generador) ──
@@ -74,6 +95,11 @@
       if (!x) return R.marca(nid);
       return await ask(era ? `${que} pasa de ${esc(x.propiedad)} a InConexion: deja el código del proveedor y recibe uno del sistema.${queda} ¿Confirmas el cambio?`
         : `${que} pasa a ser ${esc(sub)}, que es de otro rango (${esc(rg.nombre)}). Recibe un código nuevo; el anterior queda en el Historial y no se vuelve a usar. ¿Confirmas el cambio?`, 'Sí, cambiar') ? R.marca(id) : null;
+    },
+    // Antes de guardar: si un serial que se acaba de escribir ya lo tiene otro equipo, se pregunta. false: la persona prefirió revisarlo.
+    async seriales(sk, id) {
+      const x = id ? find(sk, id) : {}, L = casillas(sk).filter(([f, el]) => norm(el.value) !== norm(x[f.k])).map(([f, el]) => [f.l, el.value.trim(), otroCon(el.value, id)]).filter(([, , otro]) => otro);
+      return !L.length || ask(`${L.map(([l, v, otro]) => `${esc(l)}: el <b>${esc(v)}</b> ya lo tiene ${esc(otro)}.`).join('<br>')}<br><br>¿Guardar de todas formas?`, 'Guardar');
     },
     // El nombre del equipo termina en su código («equipomed-10001»): si cambia el código, cambia con él.
     nombre: (nom, viejo, cod) => (viejo && String(nom).endsWith('-' + viejo) ? String(nom).slice(0, -String(viejo).length) + cod : nom),
@@ -178,6 +204,11 @@
     el.insertAdjacentHTML('afterend', '<small class="cod-nota" id="codNota"></small>');
     el.setAttribute('aria-describedby', 'codNota');
     campoCodigo(sk, id ? find(sk, id) : null, el, $('#codNota'));
+    for (const [c, el] of casillas(sk)) {
+      el.insertAdjacentHTML('afterend', `<small class="cod-nota" id="ser_${c.k}" style="color:var(--bad)" aria-live="polite"></small>`);
+      const pon = () => { const otro = otroCon(el.value, id); $('#ser_' + c.k).textContent = otro ? `Este serial ya lo tiene ${otro}.` : ''; };
+      el.addEventListener('change', pon); pon();
+    }
     if (id && KINDS.length > 1) $('#mfoot').insertAdjacentHTML('afterbegin', `<div class="left"><button class="btn" ${A('invCambiarTipo', sk, id)}>Cambiar tipo</button></div>`);
     setTimeout(() => { const s = $$('#frm input:not([type=checkbox]),#frm select').find((x) => x !== el && !x.readOnly && !x.disabled); if (s) s.focus(); }, 40);
   };
@@ -221,7 +252,7 @@
     for (const f of S[sk].fields) {
       const v = r[f.k];
       if (f.k === S[sk].key || v === undefined || v === '' || v === null) continue;
-      const g = S[a].fields.find((x) => x.k !== S[a].key && (x.k === f.k || norm(x.l) === norm(f.l)));
+      const g = S[a].fields.find((x) => x.k !== S[a].key && (x.k === f.k || norm(x.l) === norm(f.l) || (SERIAL.includes(x.k) && SERIAL.includes(f.k))));
       if (g) nuevo[g.k] = v; else if (!f.hide) sin.push(`${f.l}: ${f.t === 'date' || f.t === 'datetime' ? fmtDT(v) : v}`);
     }
     for (const k in r) if (k !== 'id' && !S[sk].F[k] && !S[a].F[k]) nuevo[k] = r[k]; // lo que no es un campo (el último responsable)
@@ -274,7 +305,8 @@
       ['2.', 'Escribe de quién es en «Propietario / proveedor». Si lo dejas vacío, es de InConexion.'],
       ['3.', 'De InConexion: deja vacía la columna del código; el sistema pone el que sigue, en el orden de las filas. Si escribes uno, se acepta solo si está en el rango de su tipo y no está repetido, ni aquí ni en el sistema.'],
       ['4.', 'Alquilado (Alcom u otro proveedor): escribe el código que ya trae el equipo. Es obligatorio: sin él, la fila se rechaza. No se puede repetir. Pon esa columna como texto para que Excel no cambie los ceros.'],
-      ['5.', 'Súbela en «Ajustes y datos» → «Importar Excel». Verás una vista previa antes de guardar.'], [],
+      ['5.', 'Torres y todo en uno: la pantalla, el teclado y el mouse que van con el equipo se escriben en su misma fila. Es opcional.'],
+      ['6.', 'Súbela en «Ajustes y datos» → «Importar Excel». Verás una vista previa antes de guardar.'], [],
       ['Rangos (solo lo de InConexion)', ''], ...R.RANGOS.filter((r) => !r.reservado).map((r) => [r.nombre, `${r.desde} a ${r.hasta}${admDe(r) ? `: ${admDe(r)} (van en la hoja «Equipos Administrables»)` : ''}`]), [],
       uno('Sedes', L.sedes), uno('Operaciones', L.operaciones), uno('Estados', L.estados), uno('Propietarios', L.propiedades), uno('Tipos de equipo administrable', ADM_T.map((t) => t[0]))], [{ wch: 42 }, { wch: 100 }]);
     const anchos = (c) => c.map((x) => ({ wch: Math.max(14, x.length + 3) }));
@@ -365,18 +397,18 @@
     const de = (sk) => (sin[sk] = sin[sk] || DB[sk].filter((y) => !y[R.llave(sk)]).map((y) => [y.id, Object.entries((sk === 'admin' ? admData([y]) : rowsFor(sk, [y]))[0]).map(([h, v]) => [h, String(v)])]));
     for (const { n: i, p } of planas) {
       if (p.r[R.llave(p.sk)]) continue;
-      const raw = X.filas[i].raw, L = de(p.sk), j = L.findIndex(([, e]) => e.every(([h, v]) => h in raw && String(raw[h]) === v));
+      const raw = X.filas[i].raw, L = de(p.sk), j = L.findIndex(([, e]) => e.every(([h, v]) => (h in raw ? String(raw[h]) : '') === v)); // una columna que el archivo no trae (es de antes) vale como vacía
       if (j >= 0) p.id = L.splice(j, 1)[0][0];
     }
   }
-  // El serial que ya tiene otro del mismo tipo: si es el mismo elemento, quedaría dos veces. Avisa y la persona decide.
-  const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], serialDe = (r) => SERIAL.map((k) => r[k]).find(realV) || '';
-  function conSerial(filas) {
-    const por = {}, de = (sk) => (por[sk] = por[sk] || new Map(DB[sk].filter((y) => serialDe(y)).map((y) => [norm(serialDe(y)), y]).reverse())); // si se repite, el primero
-    return filas.flatMap((f) => f.piezas).filter((p) => !p.id && serialDe(p.r)).flatMap((p) => {
-      const x = de(p.sk).get(norm(serialDe(p.r)));
-      return x ? [`${tipoDe(p)} ${serialDe(p.r)} (${x[R.llave(p.sk)] || 'sin código'})`] : [];
-    });
+  // Los seriales del archivo que ya tiene otro equipo (`de`: porSerial) o que vienen dos veces. Si es el mismo elemento, quedaría dos veces: avisa y la persona decide.
+  function conSerial(filas, de) {
+    const vistos = new Map();
+    return filas.flatMap((f) => f.piezas).flatMap((p) => serialesDe(p.r).flatMap(([k, s]) => {
+      const x = (de.get(s) || []).find(([, r]) => r.id !== p.id), otra = vistos.get(s);
+      vistos.set(s, p);
+      return x || (otra && otra !== p) ? [`${tipoDe(p)} ${p.r[k]} (${x ? 'lo tiene ' + quien(x) : 'dos veces en el archivo'})`] : [];
+    }));
   }
   // «Combinar»: lo que la fila no dice queda como estaba. Sin esto, el estado volvería a «Libre», y la propiedad y el tipo a los de siempre.
   function soloLoQueDice(p, raw, ya) {
@@ -408,7 +440,7 @@
     const malas = X.filas.filter((f) => f.motivo), buenas = X.filas.filter((f) => !f.motivo);
     CARGA = { X, nombre, mode, malas, buenas };
     const otra = mode !== 'replace' && buenas.some((f) => f.piezas.some((p) => !p.id)) && cargas.find((c) => c.archivo === nombre && !c.revertidaAt); // subir dos veces el mismo archivo crearía todo dos veces
-    const seriales = mode === 'replace' ? [] : conSerial(buenas);
+    const seriales = conSerial(buenas, mode === 'replace' ? new Map() : porSerial());
     const raros = {};
     buenas.forEach(({ hoja, raw, piezas: [p] }) => {
       const e = estadoRaro(p, raw), k = e && `${hoja}: ${e} → ${mode === 'merge' && DB[p.sk].some((x) => x.id === p.id) ? 'sigue el que tenía' : p.r.estado}`;
@@ -420,7 +452,7 @@
     modal('Vista previa · ' + nombre, `<p style="margin-top:0">Todavía no se ha guardado nada.</p>${cifras(X.filas.length, buenas.length, malas.length)}
       ${mode === 'replace' ? '<div class="note w">Reemplaza todo el inventario actual por estas filas. Los códigos ya usados no se vuelven a usar.</div>' : ''}
       ${otra ? `<div class="note w">Ya se cargó un archivo con este nombre el ${esc(cuando(otra.fecha))} (${n(otra.cargadas)} ${otra.cargadas === 1 ? 'fila' : 'filas'}). Si es el mismo, las filas sin código quedarían dos veces.</div>` : ''}
-      ${seriales.length ? `<div class="note w">${seriales.length === 1 ? 'Una fila trae un serial que ya está' : `${n(seriales.length)} filas traen seriales que ya están`} en el sistema: ${esc(seriales.slice(0, 20).join(', '))}${seriales.length > 20 ? ` y ${n(seriales.length - 20)} más` : ''}. Si es el mismo elemento, quedaría dos veces: quita esa fila, o escríbele su código y usa «Combinar».</div>` : ''}
+      ${seriales.length ? `<div class="note w">${n(seriales.length)} ${seriales.length === 1 ? 'serial repetido' : 'seriales repetidos'}: ${esc(seriales.slice(0, 20).join(', '))}${seriales.length > 20 ? ` y ${n(seriales.length - 20)} más` : ''}. Si es el mismo elemento, quedaría dos veces: quita esa fila, o escríbele su código y usa «Combinar».</div>` : ''}
       ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${Object.keys(raros).length ? `<div class="note w">Estados que no se reconocen, y cómo quedan esas filas. ${esc(Object.entries(raros).map(([k, c]) => `${k} (${n(c)})`).join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
       ${nuevos.length ? `<div class="note w">Propietarios que no están en la lista de Ajustes: ${esc(nuevos.join(', '))}. Sus equipos se toman como alquilados.</div>` : ''}
       ${X.agentes.length ? `<div class="note">También trae ${n(X.agentes.length)} agentes.</div>` : ''}${tabla(malas.concat(buenas), true)}`,

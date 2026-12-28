@@ -29118,6 +29118,8 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario. Vale igual pa
 - **Los meses ya cargados:** julio a noviembre se vuelve a pedir una sola vez, con «Ejecutar ahora» y el módulo `cdr`. Es una lista cerrada, y solo corre si todo el mes vino de la API y no tiene salida. No toca el TMO y se detiene, sin
   escribir, si un día trae menos llamadas de entrada que las guardadas.
 - **Tráfico Inbound no cambia:** la prueba compara lo que recibe la pantalla antes y después de agregar la salida, y es idéntico.
+- **La salida de julio a diciembre quedó cargada el mismo 28/12,** con el OK del usuario: 29 consultas en Infondo (1.249 llamadas de salida) y 57 en Bivett (145). En producción, el Tráfico de todos los días quedó igual que antes de cargarla. El 18/12
+  se comparó con Wolkvox, 1 consulta por campaña: el número de llamadas es el mismo.
 - **Comprobado** con datos inventados: seis pruebas nuevas, la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro, sin errores en la consola ni nada que se salga.
 - **Hospital La María nuevo queda en pausa** (usuario): Edwin lo rediseña desde cero, con descarga en PDF. Molano, Yepes, Cartera y Sascha no se tocan. Anotado en `docs/pendientes.md`.
 - **Se revierte** con un PR que deshaga el merge. Las filas de salida quedarían guardadas, sin que ningún tablero las muestre.
@@ -29132,7 +29134,67 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario.
 - Las ocho tarjetas van de a cuatro por fila (`on-kpis--ocho`), y de a dos en el celular.
 - **Comprobado** con datos inventados: `orlant-servicio-graficas-21dic.test.js` (dos pruebas nuevas), la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro.
 
-## Lunes 28/12/2026 (parte 13): los chats que se abren un día y se cierran otro (v1.436.0)
+## Lunes 28/12/2026 (parte 11): Clínica Aurora nuevo, revisión de todos los filtros (v1.434.1)
+
+Pedido del usuario: Jairo pidió la vista nueva y Edwin la va a revisar. Revisar a fondo los filtros y que no falte nada del tablero actual. Sigue solo para el administrador (`soloAdmin`) y el de siempre no se quita.
+
+- **Cómo se revisó:** acciones al azar en los filtros de las diez secciones y, después de cada una, lo que se ve contra la base (SQL aparte, con datos inventados de dos años). Todas las pestañas e indicadores del actual tienen su sitio.
+- **Lo que fallaba, corregido solo en Aurora** (`filtrosDeSiempre` en su ficha; los demás tableros siguen igual y una prueba lo comprueba):
+  - El tablero abre en el último mes, y una fecha de otro mes en «Desde» o «Hasta» se cruzaba con él: «Sin datos», o cifras de solo un pedazo. Ahora manda lo último que se elige, y una fecha al revés de la otra la quita.
+  - El calendario solo dejaba elegir días del mes elegido, y escribir la fecha con el teclado la borraba a medias (se pintaba con cada cifra). Vale en todas sus secciones.
+  - Sin «Todos» en Año, en enero no se habría podido ver un rango que cruce diciembre. Sale solo con datos de varios años. La suma de WhatsApp daba por hecho un solo año: corregida.
+  - Tráfico Outbound: con varios meses elegidos, las gráficas, la tabla y el Excel traían todo el año.
+  - Las metas las traía el tablero de siempre: abriendo el nuevo directo, no salían. Ahora las pide él.
+  - «Ver datos» de Encuestas por entidad traía diez, las que muestra la lista antes de «Ver más».
+- **No se tocó:** el nivel de atención puede verse una décima más alto (86,55 se muestra 86,6), porque se redondea dos veces. El tablero de siempre hace lo mismo.
+- **En producción, solo lectura:** llamadas, WhatsApp y salida de julio a diciembre, iguales a las rutas del tablero de siempre.
+- **Pruebas:** `aurora-nuevo-filtros-28dic.test.js` (diez) y las de todos los tableros nuevos. Pantalla a 375, 768 y 1440, en claro y oscuro, sin errores ni nada que se salga.
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 12): Inventario Sistemas, «Torre / Todo en uno» en un solo registro (v1.435.0)
+
+Pedido de Bryan (Sistemas), transmitido por el usuario.
+
+- **Qué cambia:** en «Torres» y en los tipos propios del rango de torres (hoy, «Equipos Todo en Uno (AIO)») un solo registro lleva el serial de la torre y el de la pantalla por separado, procesador, RAM y disco (los campos de
+  siempre), el sistema operativo, y teclado y mouse, cada uno con marca y serial.
+- **Todo es opcional,** también el serial de la torre, que antes era obligatorio. Siguen obligatorios marca, modelo, propietario, precio, sede y departamento.
+- **Dónde sale:** la ficha, la ficha impresa, el acta (un solo renglón, con cada parte en su línea), los buscadores, la plantilla, y el Excel de exportar e importar.
+- **Serial repetido:** se avisa al escribirlo, al guardar y en la vista previa del Excel, con el código del equipo que ya lo tiene. Vale para todos los tipos y avisa sin impedir: hay equipos sin serial legible.
+- **No cambia** ningún código ni ningún equipo guardado. Un Excel de antes sigue sirviendo: con «Combinar», las columnas que no trae no borran nada.
+- **Cómo está hecho:** los cambios al HTML de Edwin son reemplazos exactos en el generador (`TODO_EN_UNO`); el aviso va en `inventario-codigos.js`. La migración `inv28dic_serial_torre_opcional_v1` solo quita la marca de obligatorio del
+  serial en los tipos propios de ese rango. Es idempotente y, si fallara, la app arranca igual.
+- **Comprobado:** ocho pruebas nuevas con datos inventados y las del Inventario que ya existían. En pantalla a 375, 768 y 1440, sin errores ni nada que se salga. El Inventario tiene un solo tema, el oscuro. En producción, solo mirando
+  la estructura, ningún campo creado a mano choca con los nuevos.
+- **Se revierte** con un PR que deshaga el merge. Lo escrito en los campos nuevos quedaría guardado, sin verse.
+
+## Lunes 28/12/2026 (parte 14): «Desde» y «Hasta» en ORLANT, MOBILIZE, Infondo y Clínica Bivett nuevos (v1.435.1)
+
+Pedido del usuario: corregir en los demás tableros nuevos la misma falla de fechas de Clínica Aurora (parte 11). Hospital La María no se toca: está en pausa.
+
+- **La falla:** el tablero abre en el último mes. Un rango de otro mes se cruzaba con el mes elegido y quedaba solo la parte en común, o nada. También pasaba al revés: con un rango puesto, cambiar o agregar un mes dejaba el rango; y al poner
+  un día con el rango puesto. El rótulo decía las dos cosas («Diciembre 2026 · desde 15/11/2026 hasta 15/12/2026»), pero la cifra era solo la de diciembre.
+- **Ahora manda lo último que se elige.** La regla pasó a su propia marca en la ficha, `fechasLibres`: la llevan ORLANT, MOBILIZE, Infondo, Bivett y Aurora. `filtrosDeSiempre` queda para lo que es solo de Aurora (metas al abrir y salida por mes).
+- **También:** el calendario deja elegir cualquier día con datos; la fecha escrita con el teclado espera a que se termine; y, con datos de dos años, «Año» trae «Todos» (Agendas e Inasistencia de ORLANT ya lo entienden).
+- **Un caso más, también en Aurora:** al pasar a un canal o sección que no tiene el mes elegido, el tablero vuelve a su último mes; el rango del otro mes se quita con él.
+- **Quién lo pudo ver:** el tablero nuevo de ORLANT lo abre también la cuenta del cliente, con el botón «Nuevo», y tiene estos filtros desde el 10/12/2026. El Historial no guarda los filtros, así que no se sabe si pasó. Los de Infondo y Bivett los ve
+  solo el equipo interno, y los de MOBILIZE y Aurora, solo el administrador. El tablero de siempre no tenía la falla: allí el mes pone las dos fechas.
+- **Sin rango no cambia nada:** con datos inventados, cada año, mes, día e indicador da la misma pantalla, letra por letra, que sin el arreglo. Con los datos de producción (solo lectura), 888 pantallas de los cuatro tableros, iguales a las publicadas; y un
+  rango de dos meses en cada uno, igual a la suma de sus datos.
+- **Pruebas:** `fechas-tableros-nuevos-28dic.test.js`, una por tablero, más las otras secciones de ORLANT, el teclado y que Hospital La María siga igual. Pantalla a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 15): repaso de Infondo, Clínica Bivett y Aurora nuevo antes de que los mire Edwin
+
+Pedido del usuario. Solo lectura: la pantalla de esta versión en un computador, con los datos de producción pedidos por la sesión del usuario.
+
+- **Recorrido:** todas las secciones de las tres, pulsando sus tarjetas, vistas y filtros, y un rango de dos meses donde hay fechas. A 1440, 768 y 375 (celular), en claro y oscuro: ningún error, texto roto, cosa que se salga ni intento de
+  escribir. Al mismo recorrido se le metieron dos fallas a propósito y las encontró.
+- **Infondo y Bivett, de julio a diciembre:** en los 12 meses, las llamadas contestadas del Tráfico son iguales a las de entrada de la Tipificación (2.353 en Infondo y 1.310 en Bivett). El 18/12, lo guardado es igual a lo que entregó Wolkvox: 14 de entrada
+  y 3 de salida en Infondo, y 12 y 1 en Bivett.
+- **Lo que Edwin va a echar de menos en Infondo y Bivett:** Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial (`docs/pendientes.md`, punto 59). Y decide si la codificación «PRUEBA» se quita (punto 5).
+- **AWS:** revisado qué sigue pendiente de verdad; quedó en `docs/pendientes.md`, punto 39. No se tocó nada.
+
+## Lunes 28/12/2026 (parte 16): los chats que se abren un día y se cierran otro (v1.436.0)
 
 Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.
 
@@ -29149,5 +29211,6 @@ Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.
   «No contestan» +25 % y contactos por asesor +4 %. En Clínica Aurora, chats +7 %. No cambian el Tráfico, el abandono, el Nivel de servicio, la Ocupación ni las líneas internas.
 - **Comprobado:** siete pruebas nuevas con datos inventados. Con una copia local de datos reales, solo en memoria y solo con conteos, un mes de ORLANT cargado día por día da exactamente las mismas filas que el mes completo; a la
   manera vieja le faltaba el 9,9 %. Repetir días, una tanda y el mes no cambia nada.
-- **Diciembre no se recuperó:** son consultas a Wolkvox y esperan OK (22 en `docs/pendientes.md`).
+- **Aprobado por Edwin el 28/12/2026** (transmitido por el usuario): los chats que cierran al día siguiente se cuentan el día en que el paciente escribió, en ORLANT y Clínica Aurora.
+- **Diciembre se recupera el 29/12,** con OK del usuario: 1 consulta por campaña, después de la corrida de las 7:00 y con un respaldo antes (22 en `docs/pendientes.md`).
 - **Se revierte** con un PR que deshaga el merge. La columna quedaría, sin uso, y los chats ya sumados se quedan en su día.

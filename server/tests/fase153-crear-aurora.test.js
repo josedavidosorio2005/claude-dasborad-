@@ -26,7 +26,7 @@ test('una base nueva termina todas las migraciones con Aurora, creada despues de
   const iAur = orden.indexOf('fase153_crear_clinica_aurora_v1');
   assert.ok(i134 !== -1 && iAur > i134, 'la creacion corre despues del borrado de la Fase 134');
   // Despues de Aurora solo pueden venir migraciones de fases posteriores que no la tocan.
-  const POSTERIORES = ['permisos28dic_asesor_oculto_cliente_v1' /* 28/12: solo la columna parametros de las campañas que no decían si su cliente ve al asesor */, 'inv23dic_codigos_existentes_v1', 'inv23dic_codigos_proveedor_v1' /* 23/12: códigos del Inventario de sistemas; no toca Aurora/HLM */, 'inv24dic_actas_mayor_v1', 'inv24dic_operaciones_flamingo_practicantes_v1' /* 24/12: solo tablas del Inventario de sistemas (inv_*); no toca Aurora/HLM */, 'fase155_pct_atencion_abandono_v1', 'fase160_crear_hospital_la_maria_v1', 'fase161_indices_v1', 'fase163_skill_por_cliente_v1',
+  const POSTERIORES = ['permisos28dic_asesor_oculto_cliente_v1' /* 28/12: solo la columna parametros de las campañas que no decían si su cliente ve al asesor */, 'inv23dic_codigos_existentes_v1', 'inv23dic_codigos_proveedor_v1' /* 23/12: códigos del Inventario de sistemas; no toca Aurora/HLM */, 'inv24dic_actas_mayor_v1', 'inv24dic_operaciones_flamingo_practicantes_v1', 'inv28dic_serial_torre_opcional_v1' /* 24/12: solo tablas del Inventario de sistemas (inv_*); no toca Aurora/HLM */, 'fase155_pct_atencion_abandono_v1', 'fase160_crear_hospital_la_maria_v1', 'fase161_indices_v1', 'fase163_skill_por_cliente_v1',
     // Fase 168: solo tocan ORLANT (mapa de skills de WhatsApp y su panel de Tipificacion).
     'fase168_skills_whatsapp_v1', 'fase168_orlant_tipificacion_dos_canales_v1',
     // Fase 170: solo crea la tabla asesor_linea (vacia).

@@ -71,10 +71,13 @@ const UBIC=(extra=[])=>['Ubicación',[F('sede','Sede',{t:'sel',o:'sedes'}),F('op
 const AGT=()=>['Agente asignado',[F('persona','Nombre del agente',{x:['persona a cargo','agente','nombre agente']}),F('identificacion','Cédula del agente',{x:['cedula agente','identificacion','cedula']}),F('fechaasig','Fecha de asignación',{t:'datetime',x:['fecha asignacion']})],'agente'];
 const COSTO=()=>['Propiedad y costo',[F('propiedad','Propietario / proveedor',{t:'sel',o:'propiedades',x:['propiedad','proveedor','propietario']}),F('precio','Precio',{t:'num',x:['precio','valor','costo']}),F('renta','Precio de renta mensual',{t:'num',x:['renta','precio de renta','valor renta']})]];
 const CEND=[['sede','Sede'],['operacion','Operación'],['persona','Agente'],['identificacion','Cédula'],['estado','Estado'],['_asig','Acciones']];
+/* SinCo (Bryan, 28/12/2026): lo de una torre o un todo en uno, en un solo registro. Todo opcional (opc). */
+const PC=()=>[F('procesador','Procesador',{opc:1}),F('velocidad','Velocidad',{opc:1}),F('ram','RAM',{opc:1}),F('discod','Disco',{opc:1}),F('tipod','Tipo de disco',{up:1,opc:1}),F('so','Sistema operativo',{opc:1,x:['sistema operativo']})];
+const JUNTO=()=>['Pantalla, teclado y mouse',[F('serialpan','Serial de la pantalla',{opc:1,x:['serial pantalla']}),F('marcatec','Marca del teclado',{up:1,opc:1,x:['marca teclado']}),F('serialtec','Serial del teclado',{opc:1,x:['serial teclado']}),F('marcamou','Marca del mouse',{up:1,opc:1,x:['marca mouse']}),F('serialmou','Serial del mouse',{opc:1,x:['serial mouse']})]];
 const S={
   torre:{label:'Torres',short:'Torres',one:'torre',nuevo:'Nueva torre',sheet:'Torres',key:'codigo',groups:[
     IDENT('codigo','Código de la torre',['codigo torre','codigo','codigom'],[F('nom','Nombre de equipo',{x:['nom equipo','nom_grupo']})]),
-    ['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial'),F('procesador','Procesador'),F('velocidad','Velocidad'),F('ram','RAM'),F('discod','Disco'),F('tipod','Tipo de disco',{up:1})]],COSTO(),UBIC(),AGT()],
+    ['Torre / todo en uno',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],JUNTO(),COSTO(),UBIC(),AGT()],
     cols:[['codigo','Código'],['nom','Nombre'],['marcat','Marca'],['modelot','Modelo'],['procesador','Procesador'],['ram','RAM'],['_rend','Rendimiento'],['discod','Disco'],...CEND]},
   monitor:{label:'Monitores',short:'Monitores',one:'monitor',nuevo:'Nuevo monitor',sheet:'Monitores',key:'codigom',groups:[
     IDENT('codigom','Código del monitor',['codigo monitor','codigom','codigo']),['Monitor',[F('marcam','Marca',{up:1}),F('modelom','Modelo'),F('serialm','Serial')]],COSTO(),UBIC(),AGT()],
@@ -121,7 +124,7 @@ const CF=tag=>S[tag].fields.filter(f=>!['novedad','fecha','sede'].includes(f.k))
 const exportName=f=>(f.x&&f.x[0])||f.k;
 for(const s of [...KINDS.map(k=>S[k]),LEG.mesa,LEG.portatil]){s.fields=s.groups.flatMap(g=>g[1]);s.F={};s.A={};
   s.fields.forEach(f=>{s.F[f.k]=f;[f.k,exportName(f),...(f.x||[]),f.l].forEach(a=>{const n=norm(a);if(!(n in s.A))s.A[n]=f.k})});}
-const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod)/;
+const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod|so$)/;
 const TAG_LABEL={torre:'Torres libres',monitor:'Monitores libres',diadema:'Diademas libres',teclado:'Teclados libres',mouse:'Mouse libres'};
 
 /* ========= Base de datos local ========= */
@@ -404,7 +407,7 @@ function openForm(sk,id,pre={}){if(!id&&CUR!=='ingreso'){toast('Los registros nu
   const body=s.groups.map(([g,fs,tag])=>{const canTake=tag&&tag!=='agente'&&(isEq(sk))&&libresOk(tag).length;
     if(tag==='agente')return '';if(tag==='agente_old')return `<fieldset><legend>${esc(g)}</legend><div class="note" style="margin-bottom:10px">Busca un agente existente o escribe nombre y cédula de uno nuevo (se crea automáticamente). Deja ambos vacíos para dejar el equipo libre.</div><div class="f" style="margin-bottom:10px"><label>Buscar agente</label><input id="fAg" list="dlAg" placeholder="Escribe nombre o cédula…" autocomplete="off">${agDatalist()}</div><div class="fg">${fs.map(f=>`<div class="f ${f.k!=='fechaasig'?'':''}"><label for="i_${f.k}">${esc(f.l)}</label>${inputFor(sk,f,v[f.k])}</div>`).join('')}</div></fieldset>`;
     return `<fieldset><legend>${esc(g)}</legend>${canTake?`<div class="take"><select data-take="${tag}"><option value="">↧ Tomar de ${esc(TAG_LABEL[tag])} (${libresOk(tag).length})</option>${takeOpts(tag)}</select></div>`:''}
-    <div class="fg">${fs.filter(f=>!f.hide).map(f=>`<div class="f ${f.t!=='chk'?(f.req||!INV_OPCIONALES.includes(f.k)?'req':'opc'):''} ${f.t==='area'?'wide':''} ${f.t==='chk'?'ckf':''}">${f.t==='chk'?inputFor(sk,f,v[f.k])+`<label for="i_${f.k}">${esc(f.l)}</label>`:`<label for="i_${f.k}">${esc(f.l)}</label>${inputFor(sk,f,v[f.k])}`}</div>`).join('')}</div></fieldset>`}).join('');
+    <div class="fg">${fs.filter(f=>!f.hide).map(f=>`<div class="f ${f.t!=='chk'?(f.req||!(f.opc||INV_OPCIONALES.includes(f.k))?'req':'opc'):''} ${f.t==='area'?'wide':''} ${f.t==='chk'?'ckf':''}">${f.t==='chk'?inputFor(sk,f,v[f.k])+`<label for="i_${f.k}">${esc(f.l)}</label>`:`<label for="i_${f.k}">${esc(f.l)}</label>${inputFor(sk,f,v[f.k])}`}</div>`).join('')}</div></fieldset>`}).join('');
   modal(r?`Editar ${s.one} ${title(sk,r)}`:(s.nuevo||`Nuevo ${s.one}`)+(COMPS.includes(sk)?' (queda en Componentes libres)':' (queda en Equipos libres)'),`<div id="frm">${body}</div>`,`<button class="btn ghost" ${A('closeModal')}>Cancelar</button>${r?'':`<button class="btn" ${A('saveForm','again')}>Guardar y registrar otro</button>`}<button class="btn pri" ${A('saveForm')}>Guardar</button>`);
   $$('[data-take]').forEach(sel=>sel.onchange=()=>applyTake(sel.dataset.take,sel.value));
   if(isEq(sk)){const es=$('#i_estado');if(!r)es.value='Libre';es.disabled=true;es.insertAdjacentHTML('afterend','<small style="color:var(--muted)">'+(r?'Se cambia con los botones Asignar y Estado':'Todo equipo nuevo entra a Equipos libres')+'</small>')}
@@ -429,7 +432,7 @@ function applyTake(tag,tid){if(!tid){delete FORM.take[tag];return}const t=DB[tag
   toast(`Datos tomados de ${TAG_LABEL[tag]}. Al guardar se retirará de esa lista.`);}
 function readForm(sk){const o={};S[sk].fields.forEach(f=>{const el=$('#i_'+f.k);if(!el)return;let v=f.t==='chk'?(el.checked?'1':''):el.value.trim();
   if(f.t==='num')v=v===''?'':Number(v);else if(f.t==='text')v=clean(v,f);else if(f.t==='area')v=clean(v);o[f.k]=v});return o}
-async function saveForm(again){if(!reqCheck($('#frm')))return;const {sk,id,take}=FORM,s=S[sk],o=readForm(sk),key=s.key,nid=id||uid(),tenia=id&&find(sk,id)[key]||'',campo=$('#i_'+key).value.trim(),cod=await INV_COD.codigo(sk,id,nid);if(cod===null)return;o[key]=cod;/* SinCo: lo pone el servidor; si es alquilado, el que ya trae el equipo */
+async function saveForm(again){if(!reqCheck($('#frm'))||!await INV_COD.seriales(FORM.sk,FORM.id))return;const {sk,id,take}=FORM,s=S[sk],o=readForm(sk),key=s.key,nid=id||uid(),tenia=id&&find(sk,id)[key]||'',campo=$('#i_'+key).value.trim(),cod=await INV_COD.codigo(sk,id,nid);if(cod===null)return;o[key]=cod;/* SinCo: lo pone el servidor; si es alquilado, el que ya trae el equipo */
   const miss=s.fields.find(f=>f.req&&f.k!==key&&(f.k in o)&&(o[f.k]===''||o[f.k]==null));if(miss){toast(`El campo “${miss.l}” es obligatorio.`,true);$('#i_'+miss.k)?.focus();return}
   if(!o.nom&&$('#i_nom')?.placeholder)o.nom=INV_COD.nombre($('#i_nom').placeholder,campo,cod);else if(o.nom&&cod!==tenia)o.nom=INV_COD.nombre(o.nom,tenia,cod);
   if(id){const r=find(sk,id);const ch=s.fields.filter(f=>(f.k in o)&&String(r[f.k]??'')!==String(o[f.k]??'')).map(f=>`${f.l}: “${r[f.k]??''}” → “${o[f.k]??''}”`);Object.assign(r,o);if(ch.length)log('Edición',sk,o[key],ch.join('; '))}
@@ -761,7 +764,7 @@ function pickerHTML(pre,cats,ask){const multi=cats.length>1;return `${multi?`<di
 function pickerWire(pre,pool,cur,label,okSel){const q$=x=>$('#'+pre+x);
   const fill=()=>{$$(`#${pre}Cats [data-cat]`).forEach(b=>b.classList.toggle('on',b.dataset.cat===cur));
     const q=norm(q$('Q').value),lib=q$('Lib').checked,key=S[cur].key;
-    const rows=pool(cur).filter(r=>(!lib||!r.agenteId)&&(!q||norm([r[key],eqName(r),r.serialt,r.serialm,r.serialp,r.serialtcd,r.serialmouse,r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))
+    const rows=pool(cur).filter(r=>(!lib||!r.agenteId)&&(!q||norm([r[key],eqName(r),r.serialt,r.serialm,r.serialp,r.serialtcd,r.serialmouse,r.serialdiadema,r.serial,r.serialpan,r.serialtec,r.serialmou,r.sede].join(' ')).includes(q)))
       .sort((x,y)=>(x.agenteId?1:0)-(y.agenteId?1:0)||String(x[key]).localeCompare(String(y[key]),'es',{numeric:true}));
     q$('Lbl').textContent=label(cur);
     q$('Sel').innerHTML=rows.length?rows.map(r=>`<option value="${cur}|${r.id}" data-asg="${r.agenteId?1:''}">${esc(r[key]||'s/c')} · ${esc(eqName(r)||'sin marca')}${r.sede?' · '+esc(r.sede):''} · ${r.agenteId?'asignado a '+esc(r.persona):'LIBRE'}</option>`).join(''):`<option value="">No hay ${esc(S[cur].label.toLowerCase())} ${lib?'libres ':''}con ese filtro</option>`;
@@ -919,7 +922,7 @@ function doEstado(sk,id){const r=find(sk,id),v=$('input[name=stSel]:checked')?.v
   save();closeModal();render();toast(`${cap(S[sk].one)} ${title(sk,r)}: ${v==='Libre'?'disponible en Equipos libres':v}.`)}
 
 /* ========= Registrar ingreso ========= */
-const ING_ITEMS=[['torre','Torre','CPU de escritorio: procesador, RAM y disco. Entra a Libres y se asigna al agente.'],['monitor','Monitor','Pantalla con serial y serial tag.'],['portatil','Portátil','Propio (InConexion) o alquilado (Alcom).'],['diadema','Diadema','Diadema o headset para el agente.'],['teclado','Teclado','Teclado con su código y serial.'],['mouse','Mouse','Mouse con su código y serial.']];
+const ING_ITEMS=[['torre','Torre','Procesador, RAM, disco y sistema operativo; y, si van con el equipo, su pantalla, su teclado y su mouse. Entra a Libres y se asigna al agente.'],['monitor','Monitor','Pantalla con serial y serial tag.'],['portatil','Portátil','Propio (InConexion) o alquilado (Alcom).'],['diadema','Diadema','Diadema o headset para el agente.'],['teclado','Teclado','Teclado con su código y serial.'],['mouse','Mouse','Mouse con su código y serial.']];
 function vIngreso(){const items=[...ING_ITEMS,...DB.tipos.map(t=>[t.key,cap(t.one),t.desc||(t.asig?'Se asigna a agentes.':'Componente de inventario.')])];const last=DB.log.filter(l=>l.accion==='Registro nuevo').slice(0,12);
   $('#view').innerHTML=header('Registrar ingreso','Paso 1 del ciclo. Registra cada elemento por separado: torre, monitor, portátil, diadema, teclado, mouse y las demás tecnologías. Todo lo que registres queda en “Libres”, listo para asignar a un agente.',
     `<button class="btn" ${A('openTipoEditor')}>${ic('plus')} Nueva tecnología</button><button class="btn" ${A('go','ajustes')}>${ic('xls')} Importar desde Excel</button>`)+
@@ -1093,10 +1096,10 @@ const FT=[['text','Texto corto'],['area','Texto largo'],['num','Número'],['date
 const ICONS=[['otro','Otros'],['cable','Cable'],['hdmi','HDMI / conector'],['usb','USB'],['cargador','Cargador'],['adaptador','Adaptador'],['memoria','Memoria / disco'],['servidor','Servidor'],['red','Red / router'],['celular','Celular'],['tablet','Tablet'],['impresora','Impresora'],['proyector','Proyector'],['camara','Cámara'],['parlante','Parlante'],['diadema','Audio'],['monitor','Pantalla'],['portatil','Portátil'],['teclado','Teclado'],['mouse','Mouse']];
 const customField=cf=>F(cf.k,cf.l,{x:[cf.l],t:cf.t,o:cf.t==='sel'?'opt_'+cf.k:undefined,req:cf.req?1:0,custom:1});
 function buildSchema(t){const code=F('codigo','Código',{req:1,code:1,x:['codigo']}),cust=t.fields.map(customField);
-  const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];
+  const uno=t.rango==='torres',base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial','Serial de la torre',{opc:1}),...PC()]:[F('serial','Serial')])];/* SinCo (28/12/2026) */
   const sch={label:t.label,short:t.label,one:t.one,nuevo:`Registrar ${t.one}`,sheet:t.label.slice(0,31),key:'codigo',icon:t.icon,custom:1,asignable:!!t.asig};
   if(t.asig){sch.groups=[['Identificación',[code,F('nom','Nombre del equipo'),F('fecha','Fecha y hora de registro',{t:'datetime'}),F('estado','Estado',{t:'sel',o:'estados'}),F('administrable','Equipo administrable',{t:'chk',hide:1}),F('fechaestado','Fecha del último cambio de estado',{t:'datetime',hide:1}),F('tecnico','Técnico / proveedor de reparación',{hide:1})]],
-      ['Datos del equipo',[...base,...cust]],COSTO(),['Ubicación',[F('sede','Sede',{t:'sel',o:'sedes'}),F('operacion','Departamento / operación',{t:'sel',o:'operaciones'}),F('motivo','Motivo / novedad'),F('adicionales','Adicionales',{t:'area'})]],
+      ['Datos del equipo',[...base,...cust]],...(uno?[JUNTO()]:[]),COSTO(),['Ubicación',[F('sede','Sede',{t:'sel',o:'sedes'}),F('operacion','Departamento / operación',{t:'sel',o:'operaciones'}),F('motivo','Motivo / novedad'),F('adicionales','Adicionales',{t:'area'})]],
       ['Agente asignado',[F('persona','Nombre del agente',{x:['persona a cargo','agente']}),F('identificacion','Cédula del agente',{x:['cedula agente','cedula']}),F('fechaasig','Fecha de asignación',{t:'datetime'})],'agente']];
     sch.cols=[['codigo','Código'],['nom','Nombre'],['marca','Marca'],['modelo','Modelo'],['serial','Serial'],...cust.slice(0,2).map(f=>[f.k,f.l]),['sede','Sede'],['persona','Agente'],['identificacion','Cédula'],['estado','Estado'],['_asig','Acciones']]}
   else{sch.groups=[[cap(t.one),[code,...base,...cust,F('fecha','Fecha de ingreso',{t:'datetime'}),F('sede','Sede',{t:'sel',o:'sedes'}),F('novedad','Novedad',{t:'area'})]],COSTO()];
@@ -1235,7 +1238,9 @@ function _fest(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b
 const ad=(x,n)=>{const z=new Date(x);z.setDate(z.getDate()+n);return z},lu=x=>{const w=x.getDay();return w===1?x:ad(x,(8-w)%7)},is=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 return new Set([new Date(y,0,1),new Date(y,4,1),new Date(y,6,20),new Date(y,7,7),new Date(y,11,8),new Date(y,11,25),lu(new Date(y,0,6)),lu(new Date(y,2,19)),lu(new Date(y,5,29)),lu(new Date(y,7,15)),lu(new Date(y,9,12)),lu(new Date(y,10,1)),lu(new Date(y,10,11)),ad(P,-3),ad(P,-2),ad(P,43),ad(P,64),ad(P,71)].map(is))}
 function habiles(from){if(!from)return 0;const d=new Date(String(from).slice(0,10)+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);let n=0,F={};while(d<t){d.setDate(d.getDate()+1);const w=d.getDay(),y=d.getFullYear();F[y]=F[y]||_fest(y);const k=y+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(w&&w!==6&&!F[y].has(k))n++}return n}
-function itemsEq(sk,r){const out=[{key:`${r.id}:equipo`,sk,eqId:r.id,comp:'equipo',elem:sk==='torre'?'Torre / CPU':tipoL(sk),eqCode:r[S[sk].key]||r.codigo,codigo:r[S[sk].key]||r.codigo,desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:[r.serialt,r.serialp,r.serial,r.serialm,r.serialtcd,r.serialmouse,r.serialdiadema].find(realV)||'',desde:r.fechaasig}];
+/* SinCo (28/12/2026): lo que va con la torre o el todo en uno: «Teclado MARCA: serial X». */
+const juntoDe=r=>[['Pantalla','',r.serialpan],['Teclado',r.marcatec,r.serialtec],['Mouse',r.marcamou,r.serialmou]].filter(([,m,s])=>realV(m)||realV(s)).map(([q,m,s])=>q+(realV(m)?' '+m:'')+(realV(s)?': serial '+s:''));
+function itemsEq(sk,r){const out=[{key:`${r.id}:equipo`,sk,eqId:r.id,comp:'equipo',elem:sk==='torre'?'Torre / CPU':tipoL(sk),eqCode:r[S[sk].key]||r.codigo,codigo:r[S[sk].key]||r.codigo,desc:[eqName(r),r.procesador,r.ram,r.discod,r.so,...juntoDe(r)].filter(realV).join(' · '),serial:[r.serialt,r.serialp,r.serial,r.serialm,r.serialtcd,r.serialmouse,r.serialdiadema].find(realV)||'',desde:r.fechaasig}];
   S[sk].groups.filter(g=>g[2]&&COMPS.includes(g[2])&&g[2]!=='torre').forEach(g=>{const tag=g[2];if(!hasComp(r,tag))return;const sf=COMP_SERIAL[tag];
     out.push({key:`${r.id}:${tag}`,sk,eqId:r.id,comp:tag,elem:cap(S[tag].one),eqCode:r.codigo,codigo:realV(r[S[tag].key])?r[S[tag].key]:'s/c',desc:CF(tag).filter(f=>f.k!==S[tag].key&&f.k!==sf).map(f=>r[f.k]).filter(realV).join(' '),serial:sf&&realV(r[sf])?r[sf]:'',desde:r.fechaasig})});
   return out}
@@ -1318,7 +1323,7 @@ function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast
   const cols=[['#',8],['Elemento',27],['Código',20],['Descripción',62],['Serial',32],['Estado',W-2*M-149]];
   const head=()=>{d.setFillColor(...teal);d.rect(M,y,W-2*M,8,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(9);let x=M;cols.forEach(([t,w])=>{d.text(t,x+2,y+5.4);x+=w});y+=8};
   const table=(title,items)=>{if(!items.length)return;if(y>235){d.addPage();y=20}d.setTextColor(...teal);d.setFont('helvetica','bold');d.setFontSize(10);d.text(title,M,y+4);y+=7;head();d.setFont('helvetica','normal');d.setFontSize(9);
-    items.forEach((it,i)=>{const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?` (equipo ${it.eqCode})`:''),it.serial||'—'];
+    items.forEach((it,i)=>{const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(/ · (?=(Pantalla|Teclado|Mouse)\b)/g,'\n')+(it.comp!=='equipo'?` (equipo ${it.eqCode})`:''),it.serial||'—'];
       const lines=vals.map((v,j)=>d.splitTextToSize(String(v||''),cols[j][1]-4));const h=Math.max(8,Math.max(...lines.map(l=>l.length))*4.2+3.5);
       if(y+h>250){d.addPage();y=20;head();d.setFont('helvetica','normal');d.setFontSize(9)}
       if(i%2){d.setFillColor(247,250,251);d.rect(M,y,W-2*M,h,'F')}d.setTextColor(30);let x=M;lines.forEach((l,j)=>{d.text(l,x+2,y+5.2);x+=cols[j][1]});

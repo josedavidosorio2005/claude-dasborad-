@@ -13,6 +13,28 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Qué se ve distinto:** en ORLANT suben los chats, el TMO de WhatsApp (son los chats más largos), las agendas por WhatsApp y los «No contestan». El Tráfico, el abandono, el Nivel de servicio y la Ocupación no cambian.
 - **El último día se completa a la mañana siguiente,** cuando se cierran los chats que quedaron abiertos. Los días de diciembre ya cargados siguen como estaban hasta que se recuperen.
 
+## 1.435.1 — 28/12/2026
+
+- **Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes.** El tablero abre en el último mes; si se ponían fechas de otro mes sin quitarlo, las cifras salían incompletas o en
+  cero. Ahora manda lo último que se elige: una fecha de otro mes abre el filtro «Mes», y elegir un mes o un día quita las fechas. Es el mismo arreglo de Clínica Aurora.
+- **El calendario deja elegir cualquier día con datos,** no solo los del mes elegido, y la fecha también se puede escribir con el teclado.
+- Cuando haya datos de dos años, «Año» traerá «Todos», para ver diciembre y enero juntos.
+- **Sin fechas, las cifras no cambian.** El tablero de siempre de cada campaña tampoco.
+
+## 1.435.0 — 28/12/2026
+
+- **Inventario Sistemas, «Torre / Todo en uno» en un solo registro.** Una torre o un todo en uno puede llevar el serial de la torre y el de la pantalla por separado, el sistema operativo, y el teclado y el mouse con su marca y su
+  serial. Todo es opcional, también el serial. Sale en la ficha, el acta, los buscadores y el Excel de importar y exportar. Los códigos y los equipos ya guardados no cambian, y un Excel viejo sigue sirviendo.
+- **Aviso de serial repetido:** si ese serial ya lo tiene otro equipo, la pantalla lo dice al escribirlo, al guardar y en la vista previa del Excel. Avisa, no impide guardar.
+
+## 1.434.1 — 28/12/2026
+
+- **Clínica Aurora nuevo, los filtros de fecha:** manda lo último que se elige. Una fecha de otro mes ya no deja el tablero en «Sin datos», y el calendario deja elegir cualquier día con datos. La fecha también se puede escribir con
+  el teclado. Cuando haya datos de dos años, «Año» traerá «Todos», para ver diciembre y enero juntos.
+- **Tráfico Outbound:** con varios meses elegidos, las gráficas, la tabla y el Excel traen solo esos. Con uno solo se sigue viendo el año, con ese mes resaltado.
+- **Las metas y sus colores** salen siempre, aunque no se haya abierto antes el tablero de siempre. «Ver datos» de Encuestas por entidad trae todas las entidades.
+- Sigue solo para el administrador. El tablero de siempre no cambia, y los de las demás campañas tampoco.
+
 ## 1.434.0 — 28/12/2026
 
 - **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada

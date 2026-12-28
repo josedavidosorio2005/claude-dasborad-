@@ -25,7 +25,7 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Bivett:** si atiende domingos y festivos | Nada | Mostrar los días tal como llegan |
 | 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
-| 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Nada | Sí, quitarla al leer, sin borrar nada |
+| 5 | **Infondo y Clínica Bivett:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? Son pocas llamadas en cada una | Nada | Sí, quitarla al leer, sin borrar nada |
 | 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
 | 12b | **Molano:** para qué son las colas de WhatsApp 4044 y 4371 | Su WhatsApp | Sin eso quedan por fuera |
 | 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. **No se tocan, ni tampoco Molano** (usuario, 28/12) |
@@ -100,13 +100,13 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 58 | **Repasar quién tiene «cargar datos»** | En Usuarios, con la lista que quedó en el equipo del usuario |
 | 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Empleados › Importar Excel, marcando «Ya existen» |
 | 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Corregirlo por la pantalla |
-| 39 | **AWS:** la segunda llave de la instancia (H-08 B), el sudo del usuario de deploy (H-08 C), el usuario `inco-cli-migracion` y el permiso para leer los logs | Empezar por la llave: falta saber dónde está configurada. Detalle en `infraestructura.md` |
+| 39 | **AWS, en este orden:** cambiar la llave del servidor (H-08 B), el sudo del usuario de deploy (H-08 C), las llaves sin uso de `inco-cli-migracion`, y confirmar que la cuenta de AWS anterior quedó cerrada (salió de esta lista el 23/12 sin anotar por qué). Opcional: el permiso para leer los registros desde GitHub, sin el que `verificar-logs-produccion.yml` falla | La llave espera una respuesta: dónde está configurada «Llamdas Televentas». Lo demás no espera a nadie. Detalle en `infraestructura.md` y `h08-parte-c-sudo.md` |
 
 ### Falta solo el OK del usuario
 
 | # | Qué es | Qué se recomienda |
 |---|---|---|
-| 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12) y solo para el administrador. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
+| 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12), con todos sus filtros revisados (v1.434.1) y solo para el administrador. Edwin lo va a revisar. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
 | 59 | **Infondo y Bivett:** la Tipificación y la salida ya están (v1.433.0). Falta lo común de los demás: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial. ¿Se construye? | Sí. No depende de Edwin (`plan-infondo-bivett-nuevo.md`, sección 5) |
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
@@ -116,7 +116,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
-| 22 | **Chats que cierran al día siguiente, los de diciembre:** desde la v1.436.0 cada corrida los suma a su día. Los días de diciembre anteriores siguen sin ellos (ORLANT y Aurora) | Cuando cierre diciembre, 1 consulta por campaña con «Ejecutar ahora»: `whatsapp` en ORLANT y `tipificacion_whatsapp` en Aurora. Son consultas a Wolkvox: necesita OK escrito |
+| 22 | **Chats que cierran al día siguiente, los de diciembre:** aprobado por Edwin el 28/12: se cuentan el día en que el paciente escribió (ORLANT y Aurora). Desde la v1.436.0 cada corrida los suma sola; a los días anteriores de diciembre todavía les faltan | Se recuperan el 29/12, con OK del usuario (ver «Con fecha») |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 
 ### Con fecha
@@ -124,7 +124,8 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | Cuándo | Qué | Quién |
 |---|---|---|
 | **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
-| Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `whatsapp` (el mes, 1 consulta), que recupera los chats del punto 22 y llena el TMO del 1 al 10; ya no hace falta `ocupacion_whatsapp`. Aurora: `tipificacion_whatsapp` (el mes, 1 consulta) | Con OK del usuario |
+| **29/12/2026** | **Recuperar los chats de diciembre (22), 2 consultas:** con la v1.436.0 publicada y la corrida de las 7:00 terminada, respaldo y después «Ejecutar ahora» sin mes (del 1 a ayer): `whatsapp` en ORLANT, que también llena el TMO del 1 al 10, y `tipificacion_whatsapp` en Aurora. Comprobar que ningún chat quede dos veces ni se pierda, y comparar antes y después: chats, TMO, agendas y agendas por cada 100 chats. Tráfico, abandono, Nivel de servicio y Ocupación no cambian | Sesión siguiente (OK del usuario, 28/12) |
+| Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |
 | Antes del 12/07/2027 | Si tumban la Ley 2578, quitar ese festivo de la Malla y de Talento humano. Si queda en firme, pasarlo a la regla | Usuario |

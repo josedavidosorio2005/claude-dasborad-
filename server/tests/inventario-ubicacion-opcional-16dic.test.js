@@ -35,7 +35,7 @@ function todos() {
 }
 // La clase de cada casilla del formulario (openForm), tal cual el archivo generado.
 const claseDe = (() => {
-  const m = /<div class="f \$\{(f\.t!=='chk'\?\(f\.req\|\|!INV_OPCIONALES\.includes\(f\.k\)\?'req':'opc'\):'')\} /.exec(app);
+  const m = /<div class="f \$\{(f\.t!=='chk'\?\(f\.req\|\|!\(f\.opc\|\|INV_OPCIONALES\.includes\(f\.k\)\)\?'req':'opc'\):'')\} /.exec(app);
   assert.ok(m, 'la clase de las casillas del formulario');
   return vm.runInNewContext(`const INV_OPCIONALES=${JSON.stringify(OPCIONALES)};(f)=>${m[1]}`);
 })();
@@ -71,11 +71,12 @@ test('esas tres llaves solo están en los grupos «Ubicación», y cada «Ubicac
   assert.ok(ubicaciones >= 9, 'torre, monitor, teclado, mouse, diadema, portátil, los 2 viejos y el tipo propio asignable: ' + ubicaciones);
 });
 
-test('fuera de «Ubicación» todo sigue obligatorio (también la «Novedad» de los tipos propios)', () => {
+// Desde el 28/12/2026 (Bryan) también es opcional lo de una torre o un todo en uno (`opc`): ver inventario-todo-en-uno-28dic.test.js.
+test('fuera de «Ubicación» todo sigue obligatorio (también la «Novedad» de los tipos propios), menos lo de una torre', () => {
   for (const [sk, s] of todos()) {
     for (const [grupo, campos] of s.groups) {
       if (grupo === 'Ubicación') continue;
-      for (const f of campos.filter((x) => !x.hide && x.t !== 'chk')) assert.equal(claseDe(f), 'req', sk + ' · ' + grupo + ' · ' + f.k);
+      for (const f of campos.filter((x) => !x.hide && x.t !== 'chk')) assert.equal(claseDe(f), f.opc && sk === 'torre' ? 'opc' : 'req', sk + ' · ' + grupo + ' · ' + f.k);
     }
   }
   assert.equal(claseDe({ k: 'administrable', t: 'chk' }), '', 'las casillas de sí/no, como antes');

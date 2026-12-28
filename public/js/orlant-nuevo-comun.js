@@ -47,7 +47,7 @@ function ocSalida(i) {
 // ── Sin datos: el botón que lleva al último mes con datos ── `cuando`: el periodo en palabras, si no son solo meses.
 function ocSinDatosHtml(que, meses, conDatos, cuando) {
   var ult = conDatos[conDatos.length - 1], per = cuando || meses.map(onMesTxt).join(', ');
-  return '<div class="on-empty" role="status"><p>Sin datos de ' + _onEsc(que) + (per ? ' para ' + _onEsc(per) : '') + '.' + (!ult ? '</p>' : ' El último mes con datos es ' + _onEsc(onMesTxt(ult)) + '.</p><button type="button" class="on-btn on-btn-sec" data-oc-mes="' + _onEsc(ult) + '">Ver ' + _onEsc(onMesTxt(ult)) + '</button>') + '</div>';
+  return '<div class="on-empty" role="status"><p>Sin datos de ' + _onEsc(que) + (per ? _onEsc(_onDelPeriodo(' para ', per)) : '') + '.' + (!ult ? '</p>' : ' El último mes con datos es ' + _onEsc(onMesTxt(ult)) + '.</p><button type="button" class="on-btn on-btn-sec" data-oc-mes="' + _onEsc(ult) + '">Ver ' + _onEsc(onMesTxt(ult)) + '</button>') + '</div>';
 }
 function ocInboundVacioHtml() {
   var f = _on.f, con = {};
@@ -121,11 +121,19 @@ function ocPonerVerDatos(raiz) {
     if (grid) c.insertAdjacentElement('afterend', b); else c.appendChild(b);
   });
 }
+// Una lista recortada («Ver más»): su tabla trae todas las filas, como en el tablero de siempre (28/12/2026).
+function _ocCajaEntera(caja) {
+  var app = _on.propias[_on.seccion], t = _ocTitulo(caja);
+  if (!app || app.estado.mas || !caja.querySelector('[data-oa-accion="mas"]')) return caja;
+  var d = document.createElement('div');
+  d.innerHTML = OA_TIPOS[_on.seccion].cuerpo(Object.assign({}, app.estado, { mas: true }));
+  return Array.prototype.filter.call(d.querySelectorAll('.on-card'), function (c) { return _ocTitulo(c) === t; })[0] || caja;
+}
 function ocVerDatos(b) {
   var caja = b.previousElementSibling && b.previousElementSibling.classList.contains('on-mot-grid') ? b.previousElementSibling : b.closest('.on-card'), t = 'Datos de ' + _ocTitulo(caja);
   _ocSalirPantallaCompleta();
   document.getElementById('modal-ver-datos-title').textContent = t;
-  document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(ocTablaDe(caja), t);
+  document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(ocTablaDe(_ocCajaEntera(caja)), t);
   openModal('modal-ver-datos');
 }
 // Las ventanas de la plataforma van fuera del tablero: en pantalla completa no se verían.
@@ -170,7 +178,7 @@ var OC_HOJAS = {
   },
   outbound: function () {
     return [['Llamadas de salida', 1], ['WhatsApp de salida', 3]].map(function (x) {
-      return { titulo: x[0], mensaje: 'Sin datos de salida.', filas: (_on.datos.salm || []).filter(function (r) { return r[0].slice(0, 4) === _on.f.anio; }).map(function (r) { return { Mes: onMesTxt(r[0]), Total: r[x[1]], Fuente: ON_SAL_FUENTE[r[x[1] + 1]] || '—' }; }) };
+      return { titulo: x[0], mensaje: 'Sin datos de salida.', filas: onSalMeses().map(function (r) { return { Mes: onMesTxt(r[0]), Total: r[x[1]], Fuente: ON_SAL_FUENTE[r[x[1] + 1]] || '—' }; }) };
     });
   },
   ttrafico: function (s) { return [{ titulo: 'Total tráfico', filas: gdFilasTotalTrafico(onCampanaActual(), _oaDelMes(s)) }]; },
@@ -227,7 +235,7 @@ function ocHojas() {
 function _ocSeccion() { return (ON_SECCIONES.filter(function (x) { return x.key === _on.seccion; })[0] || {}).label || ''; }
 function _ocMesesTxt() {
   var app = _on.propias[_on.seccion];
-  return app ? _oaMesesTxt(app.estado.f.meses) : _on.seccion === 'calidad' ? (_on.cal.vista || {}).mesDesc || '' : _on.seccion === 'outbound' ? 'Meses de ' + _on.f.anio : _onPeriodoTxt();
+  return app ? _oaMesesTxt(app.estado.f.meses) : _on.seccion === 'calidad' ? (_on.cal.vista || {}).mesDesc || '' : _on.seccion === 'outbound' ? onSalMesesTxt() : _onPeriodoTxt();
 }
 function _ocAviso(e) { showToast('No se pudo exportar: ' + (e && e.message ? e.message : 'error desconocido') + '.', 'error'); }
 function _ocListas() { var h = ocHojas(); if (!h) showToast('Espera a que terminen de cargar los datos de la sección.', 'error'); return h; }

@@ -282,8 +282,10 @@ async function onCargar(conservar) { // conservar: las secciones de Clínica Aur
       if (!vigente()) return;
       _on.eq.hay = eqHay; _onTrasHay('eq');
     });
+  // Clínica Aurora: sus metas (tabla de Umbrales) las traía el tablero de siempre; se piden aquí, para que salgan aunque ese no se haya abierto antes.
+  var metas = onFicha().filtrosDeSiempre && typeof _gdCargarUmbrales === 'function' ? _gdCargarUmbrales() : null;
   var datos = null, error = null;
-  try { datos = await apiRequest('GET', onFicha().ruta + '/datos'); } catch (e) { error = e; }
+  try { datos = await apiRequest('GET', onFicha().ruta + '/datos'); await metas; } catch (e) { error = e; }
   if (vigente()) {
     _on.error = error;
     if (datos) onIniciar(datos);
@@ -329,6 +331,8 @@ function onIniciar(d) {
 function _onAnioValido() {
   var anios = onAnios(_on.datos);
   if (!anios.length && _on.f.anio && _onPendiente()) return; // una parte pendiente, sin datos: el mes elegido sigue al volver
+  if (_on.f.anio === 'todos' && _onVariosAnios()) return _onMesesValidos();
+  if (_on.f.anio === 'todos' && anios.length) _on.f.anio = anios[0]; // el otro canal solo tiene un año
   if (!_on.f.anio || anios.indexOf(_on.f.anio) === -1) {
     _on.f.anio = anios[anios.length - 1] || String(new Date().getFullYear());
     _on.f.dia = ''; _on.f.desde = ''; _on.f.hasta = '';
@@ -343,16 +347,31 @@ function _onMesPorDefecto() { var m = onMesesDisponibles(); return m.length ? [m
 function _onMesesValidos() {
   if (!_on.f.meses.length) return;
   var disp = onMesesDisponibles(), quedan = _on.f.meses.filter(function (m) { return disp.indexOf(m) !== -1; });
-  if (quedan.length !== _on.f.meses.length) { _on.f.meses = quedan.length ? quedan : _onMesPorDefecto(); _on.f.dia = ''; }
+  if (quedan.length === _on.f.meses.length) return;
+  if (!quedan.length) _onQuitarRango(_on.f); // el rango era de un mes que aquí no está
+  _on.f.meses = quedan.length ? quedan : _onMesPorDefecto(); _on.f.dia = '';
 }
+// Con datos de varios años, «Año» trae también «Todos» (28/12/2026): hace falta para un rango que cruza diciembre y enero.
+function _onVariosAnios() { return !!onFicha().fechasLibres && onAnios(_on.datos).length > 1; }
 function onAnios(d) {
   var s = {};
   _onFilasFiltro(d).forEach(function (r) { s[r.d.slice(0, 4)] = 1; });
   return Object.keys(s).sort();
 }
+// Una fecha en «Desde» o «Hasta»: manda lo último que se eligió (`fechasLibres`, 28/12/2026). Si la fecha es de otro mes o de otro año, esos filtros se
+// abren; y si quedó al revés de la otra, la otra se quita. Así un rango nunca deja el tablero sin datos, o con parte de ellos, por lo que ya estaba elegido.
+function _onPonerFecha(f, k, v) {
+  f[k] = v;
+  if (!v || !onFicha().fechasLibres) return;
+  f.dia = '';
+  if (f.desde && f.hasta && f.desde > f.hasta) f[k === 'desde' ? 'hasta' : 'desde'] = '';
+  if (f.meses.length && f.meses.indexOf(v.slice(0, 7)) === -1) f.meses = [];
+  if (onAnioElegido(f) && v.slice(0, 4) !== f.anio && _onVariosAnios()) f.anio = 'todos';
+}
+function _onQuitarRango(f) { if (onFicha().fechasLibres) { f.desde = ''; f.hasta = ''; } } // al elegir un mes o un día
 function onMesesDisponibles() {
   var s = {};
-  _onFilasFiltro().forEach(function (r) { if (r.d.slice(0, 4) === _on.f.anio) s[r.d.slice(0, 7)] = 1; });
+  _onFilasFiltro().forEach(function (r) { if (!onAnioElegido(_on.f) || r.d.slice(0, 4) === _on.f.anio) s[r.d.slice(0, 7)] = 1; });
   return Object.keys(s).sort();
 }
 // Llamadas / WhatsApp: cada canal recuerda sus líneas, y un indicador que no existe en el otro canal se cierra (como el HTML).
@@ -576,18 +595,18 @@ function onFiltrosHtml() {
   var mesesDd = '<details class="on-dd" data-on-dd="meses"' + (_on.abiertos.meses ? ' open' : '') + '><summary><span>' + _onEsc(lblMeses) + '</span>' + flecha + '</summary><div class="on-dd-menu" role="group" aria-label="Meses">' +
     '<label class="on-check on-check-todas"><input type="checkbox" data-on-mes="__todos"' + (!f.meses.length ? ' checked' : '') + '> Todos los meses</label><div class="on-dd-sep"></div>' +
     meses.map(function (m) { return '<label class="on-check"><input type="checkbox" data-on-mes="' + _onEsc(m) + '"' + (f.meses.indexOf(m) !== -1 ? ' checked' : '') + '> ' + _onEsc(onMesTxt(m)) + '</label>'; }).join('') + '</div></details>';
-  var pool = _onFilasFiltro().filter(function (r) { return r.d.slice(0, 4) === f.anio && (!f.meses.length || f.meses.indexOf(r.d.slice(0, 7)) !== -1); });
+  var pool = _onFilasFiltro().filter(function (r) { return (!onAnioElegido(f) || r.d.slice(0, 4) === f.anio) && (!f.meses.length || f.meses.indexOf(r.d.slice(0, 7)) !== -1); });
   var opDias = f.meses.length === 1
     ? Object.keys(pool.reduce(function (o, r) { o[r.d] = 1; return o; }, {})).sort().map(function (x) { return [x, onDiaTxt(x)]; })
     : Object.keys(pool.reduce(function (o, r) { o[Number(r.d.slice(8))] = 1; return o; }, {})).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return [String(x), 'Día ' + x]; });
-  var fechas = pool.map(function (r) { return r.d; }).sort();
+  var fechas = (onFicha().fechasLibres ? _onFilasFiltro() : pool).map(function (r) { return r.d; }).sort(); // el calendario deja elegir cualquier día con datos
   var min = fechas[0] || '', max = fechas[fechas.length - 1] || '';
   // Outbound no tiene filtro de línea (como el HTML): la salida no entra por ningún skill. El básico, con una sola línea, tampoco.
   var porMes = _on.seccion === 'outbound' && !!onFicha().salidaMensual; // por mes: sin Día, Desde ni Hasta
   var sinLinea = _on.seccion === 'outbound' || (onFicha().basico && _on.skills.length < 2);
   return '<div class="on-card on-filtros on-filtros--flujo' + (sinLinea ? ' on-filtros--sin-linea' : '') + (porMes ? ' on-filtros--mes' : '') + '" role="group" aria-label="Filtros">' +
     (sinLinea ? '' : '<div class="on-campo"><span id="on-lbl-lineas">' + (T0.filtro || 'Línea / Canal') + '</span>' + lineas + '</div>') +
-    '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + _onEsc(y) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="on-campo"><span>Año</span><select id="on-anio">' + anios.slice().reverse().concat(_onVariosAnios() ? ['todos'] : []).map(function (y) { return '<option value="' + _onEsc(y) + '"' + (y === f.anio ? ' selected' : '') + '>' + (y === 'todos' ? 'Todos' : _onEsc(y)) + '</option>'; }).join('') + '</select></label>' +
     '<div class="on-campo"><span>Mes</span>' + mesesDd + '</div>' +
     (porMes ? '' : '<label class="on-campo"><span>Día</span><select id="on-dia"><option value="">Todos</option>' + opDias.map(function (x) { return '<option value="' + _onEsc(x[0]) + '"' + (x[0] === f.dia ? ' selected' : '') + '>' + _onEsc(x[1]) + '</option>'; }).join('') + '</select></label>' +
     '<label class="on-campo"><span>Desde</span><input type="date" id="on-desde" value="' + _onEsc(f.desde) + '" min="' + _onEsc(min) + '" max="' + _onEsc(max) + '"></label>' +
@@ -764,12 +783,15 @@ function _onPerTxt() { return _on.mes ? 'por mes' : 'por día'; }
 function _onPeriodo(d) { return _on.mes ? d.slice(0, 7) : d; }
 // Periodo elegido en palabras (la «ctx» del HTML): «Diciembre 2026», «Día 3 de Noviembre», «desde 01/11/2026 …».
 function _onPeriodoTxt() {
-  var f = _on.f, MS = f.meses.slice().sort(), per = 'Todo el periodo (' + f.anio + ')';
+  var f = _on.f, MS = f.meses.slice().sort(), per = 'Todo el periodo' + (onAnioElegido(f) ? ' (' + f.anio + ')' : '');
   if (f.dia) per = String(f.dia).length > 2 ? onDiaTxt(f.dia) : 'Día ' + f.dia + (MS.length ? ' de ' + MS.map(function (m) { return ON_MESES[Number(m.slice(5)) - 1]; }).join(', ') : '');
   else if (MS.length) per = MS.map(onMesTxt).join(', ');
+  if ((f.desde || f.hasta) && !f.dia && !MS.length && onFicha().fechasLibres) return (f.desde ? 'Desde ' + onFechaLarga(f.desde) + (f.hasta ? ' hasta ' : '') : 'Hasta ') + onFechaLarga(f.hasta); // solo el rango
   if (f.desde || f.hasta) per += ' · ' + (f.desde ? 'desde ' + onFechaLarga(f.desde) : '') + (f.desde && f.hasta ? ' ' : '') + (f.hasta ? 'hasta ' + onFechaLarga(f.hasta) : '');
   return per;
 }
+// «de Diciembre 2026», «para Diciembre 2026»; y un rango solo, sin preposición: «desde 10/09/2026 hasta 05/10/2026».
+function _onDelPeriodo(prep, per) { return /^(Desde|Hasta) /.test(per) ? ' ' + per.charAt(0).toLowerCase() + per.slice(1) : prep + per; }
 function _onLineasTxt() {
   var f = _on.f;
   if (f.lineas.length === _on.skills.length) return _onT().todas;
@@ -1014,10 +1036,11 @@ function _onSimCuerpo(S, porMes, controles, nota) {
 
 // ── Inasistencia y Citas asistidas (fase 3, «Ver más» de llamadas; renderIna y renderAsi del HTML) ──
 // La base de inasistencia es por mes de la cita: la gráfica va por mes (el HTML también la tiene por día).
+function _onPorMesTxt() { var a = onAnioElegido(_on.f); return 'por mes' + (a ? ' de ' + a : ''); }
 function onInaHtml(asi) {
   var I = onInasistencia(_on.datos.ina, _on.f);
   var r = { titulo: asi ? 'Citas asistidas' : 'Inasistencia de citas', sub: 'Todas las líneas · por mes de la cita' + (I && I.parcial ? ' (el día o las fechas elegidas toman el mes completo)' : '') };
-  if (!I || (asi ? !I.A.t : !I.A.prog)) { r.cuerpo = _onVacio('No hay citas' + (asi ? ' asistidas' : '') + ' de ' + _onPeriodoTxt() + ' en la base de inasistencia (se carga por mes). Elige otro mes en el filtro Mes.'); return r; }
+  if (!I || (asi ? !I.A.t : !I.A.prog)) { r.cuerpo = _onVacio('No hay citas' + (asi ? ' asistidas' : '') + _onDelPeriodo(' de ', _onPeriodoTxt()) + ' en la base de inasistencia (se carga por mes). Elige otro mes en el filtro Mes.'); return r; }
   var A = I.A, c = onSerie(asi ? 0 : 2);
   var conDato = function (x) { return asi ? x.t > 0 : x.prog > 0; };
   var serie = I.serie.filter(conDato);
@@ -1036,7 +1059,7 @@ function onInaHtml(asi) {
     var ents = items(I.ent);
     var hb = function (l) { return svHbars(l, A.t, { fmtN: onFmtN, fmtP: onFmtP }); };
     r.cuerpo = _onCifras([[onFmtN(A.t), 'Citas asistidas', _onTxtSerie(0)], [onFmtN(Math.round(prom)), 'Promedio por mes'], [onFmtN(A.prog), 'Citas programadas (sin canceladas)'], [onFmtP(A.asis), 'Asistencia (asistidas / programadas)']]) +
-      '<div class="on-ina-grid"><div class="on-card on-card2 on-ina-full">' + _onH4('Citas asistidas', 'Estado T · por mes de ' + _on.f.anio + marca) +
+      '<div class="on-ina-grid"><div class="on-card on-card2 on-ina-full">' + _onH4('Citas asistidas', 'Estado T · ' + _onPorMesTxt() + marca) +
       svLineaPeriodo(pts, { c: c, avg: prom, fmtAvg: function (v) { return onFmtN(Math.round(v)) + ' por mes (periodo)'; }, fmt: onFmtN, sel: selM, lbl: _onEtqMes, titulo: 'Citas asistidas por mes', tip: function (p) { return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>Citas asistidas: <b>' + onFmtN(p.v) + '</b><br>' + (selM.indexOf(p.k) !== -1 ? onFmtP(p.v / A.t * 100) + ' del total del periodo' : 'Fuera del periodo elegido'); } }) + '</div>' +
       '<div class="on-card on-card2">' + _onH4('Asistidas por sede', 'cantidad · % del total') + hb(items(I.sede)) + '</div>' +
       '<div class="on-card on-card2">' + _onH4('Asistidas por especialidad', 'cantidad · % del total') + '<div class="on-scroll">' + hb(items(I.esp)) + '</div></div>' +
@@ -1051,7 +1074,7 @@ function onInaHtml(asi) {
   var o = { fmtP1: onFmtP, fmtN: onFmtN };
   var entsI = barras(I.ent, _on.inaOrden);
   r.cuerpo = _onCifras([[onFmtP(A.pct), 'Inasistencia de citas', _onTxtSerie(2)], [onFmtN(A.ina), 'Citas con inasistencia (I + P)'], [onFmtN(A.prog), 'Citas programadas (sin canceladas)'], [onFmtN(A.c), 'Canceladas (no cuentan)']]) +
-    '<div class="on-ina-grid"><div class="on-card on-card2 on-ina-full">' + _onH4('Inasistencia de citas (%)', 'Inasistencias / citas programadas · por mes de ' + _on.f.anio + marca) +
+    '<div class="on-ina-grid"><div class="on-card on-card2 on-ina-full">' + _onH4('Inasistencia de citas (%)', 'Inasistencias / citas programadas · ' + _onPorMesTxt() + marca) +
     svLineaPeriodo(pts, { c: c, avg: A.pct, fmtAvg: function (v) { return onFmtP(v) + ' (periodo)'; }, sel: selM, lbl: _onEtqMes, titulo: 'Inasistencia de citas por mes', tip: function (p) {
       return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>Inasistencia: <b>' + onFmtP(p.v) + '</b> (' + onFmtN(p.a.ina) + ' citas)<br>Citas programadas: ' + onFmtN(p.a.prog) + '<br>Atendidas ' + onFmtN(p.a.t) + ' · Inasistencias ' + onFmtN(p.a.ina);
     } }) + '</div>' +
@@ -1098,8 +1121,8 @@ function _onPanelAgd(panel, titulo, chicoTxt, arr) {
 }
 // El periodo de Agendas: los meses elegidos o, sin ninguno, el año. Un mes que ya no está en los datos no filtra nada.
 function _onAgdMeses() { var hay = onMesesAgendas(_on.datos); return _on.agd.meses.filter(function (m) { return hay.indexOf(m) !== -1; }); }
-function _onAgdPer() { var m = _onAgdMeses(); return m.length ? m : _on.f.anio; }
-function _onAgdPerTxt() { var m = _onAgdMeses(); return m.length ? m.map(onMesTxt).join(', ') : _on.f.anio || ''; }
+function _onAgdPer() { var m = _onAgdMeses(); return m.length ? m : onAnioElegido(_on.f); }
+function _onAgdPerTxt() { var m = _onAgdMeses(); return m.length ? m.map(onMesTxt).join(', ') : onAnioElegido(_on.f) || 'todos los meses'; }
 // Filtro de mes de Agendas (pedido de Edwin, 21/12/2026): el mismo desplegable de Tráfico Inbound; filtra toda la sección.
 function _onAgdFiltroHtml() {
   var sel = _onAgdMeses(), lbl = !sel.length ? 'Todos' : sel.length === 1 ? onMesTxt(sel[0]) : sel.length + ' meses';
@@ -1552,6 +1575,7 @@ function _onEventos(host) {
   var espera = null;
   window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(onAjustarAncho, 150); });
   host.addEventListener('close', onAjustarAncho, true);
+  if (typeof onFechasEscritas === 'function') onFechasEscritas(host); // orlant-nuevo-siempre.js
   host.addEventListener('toggle', function (ev) {
     var t = ev.target; if (t && t.dataset && t.dataset.onDd) _on.abiertos[t.dataset.onDd] = t.open;
   }, true);
@@ -1690,6 +1714,7 @@ function _onEventos(host) {
   });
   host.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset || {};
+    if (onFicha().fechasLibres && t.type === 'date' && t.value && t.value < '2000') return; // el año a medio escribir (0002, 0020…): pintar ahora borraría lo escrito
     if (onStaCambio(t)) return; // filtros de STA
     if (ds.onGescli !== undefined) { onGesInterruptor(t); return; } // el cliente y «Ver gestiones»
     // Filtro de mes de Agendas: al cambiarlo, la gráfica vuelve a elegir sola entre día y mes.
@@ -1734,15 +1759,15 @@ function _onEventos(host) {
     if (ds.onMes !== undefined) {
       _onCambiarFiltro(function (f) {
         if (ds.onMes === '__todos') f.meses = []; else if (t.checked) f.meses = f.meses.concat([ds.onMes]).sort(); else f.meses = f.meses.filter(function (m) { return m !== ds.onMes; });
-        f.dia = '';
+        f.dia = ''; _onQuitarRango(f);
       });
       _onFocoDe(_onSel('data-on-mes', ds.onMes));
       return;
     }
-    if (t.id === 'on-anio') { _onCambiarFiltro(function (f) { f.anio = t.value; f.dia = ''; f.desde = ''; f.hasta = ''; f.meses = _onMesPorDefecto(); }); _onFocoDe('#on-anio'); }
-    else if (t.id === 'on-dia') { _onCambiarFiltro(function (f) { f.dia = t.value; }); _onFocoDe('#on-dia'); }
-    else if (t.id === 'on-desde') { _onCambiarFiltro(function (f) { f.desde = t.value; }); _onFocoDe('#on-desde'); }
-    else if (t.id === 'on-hasta') { _onCambiarFiltro(function (f) { f.hasta = t.value; }); _onFocoDe('#on-hasta'); }
+    if (t.id === 'on-anio') { _onCambiarFiltro(function (f) { f.anio = t.value; f.dia = ''; f.desde = ''; f.hasta = ''; f.meses = f.anio === 'todos' ? [] : _onMesPorDefecto(); }); _onFocoDe('#on-anio'); }
+    else if (t.id === 'on-dia') { _onCambiarFiltro(function (f) { f.dia = t.value; if (f.dia) _onQuitarRango(f); }); _onFocoDe('#on-dia'); }
+    else if (t.id === 'on-desde') { _onCambiarFiltro(function (f) { _onPonerFecha(f, 'desde', t.value); }); _onFocoDe('#on-desde'); }
+    else if (t.id === 'on-hasta') { _onCambiarFiltro(function (f) { _onPonerFecha(f, 'hasta', t.value); }); _onFocoDe('#on-hasta'); }
   });
 }
 // Selector de atributo con el valor escapado (los nombres de skill llegan de Wolkvox).

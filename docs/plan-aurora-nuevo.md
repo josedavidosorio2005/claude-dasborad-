@@ -24,8 +24,8 @@ la fuerza. Por partes, un PR por parte, sin consultas a Wolkvox, y sin seguir co
 | Aviso de error con «Reintentar» | En cada sección | Igual |
 | Aviso de sin datos, con el botón que lleva al mes que sí tiene | En cada sección | Se adapta: se agrega el botón |
 | Ayudas «?» de las tarjetas (nivel de servicio y AHT) | En las mismas tarjetas | Se adapta: con el texto de Aurora |
-| «Meses» en cada pestaña: uno, varios o salteados; abre en «Todos» | Un solo filtro arriba para todo (Año, Mes, Día, Desde, Hasta), que también deja marcar varios meses | Como el ORLANT nuevo: abre en el último mes, con «Todos» a un clic |
-| Agrupar por día, mes o año | «Por día / Por mes» | Por año no se pone: solo hay datos de 2026. Se agrega si se pide |
+| «Meses» en cada pestaña: uno, varios o salteados; abre en «Todos» | Un solo filtro arriba para todo (Año, Mes, Día, Desde, Hasta), que también deja marcar varios meses | Como el ORLANT nuevo: abre en el último mes, con «Todos» a un clic. Desde la v1.434.1 manda lo último que se elige: una fecha de otro mes abre el filtro de meses, y un mes quita el rango |
+| Agrupar por día, mes o año | «Por día / Por mes» | Por año no se pone: solo hay datos de 2026. Se agrega si se pide. En el filtro «Año», «Todos» sale solo cuando haya datos de dos años (v1.434.1) |
 | Semáforo de 3 colores: nivel de servicio 80/65, abandono 5/10, nota 90/70 | Las mismas metas, de la misma tabla (`umbrales_semaforo`) | Se adapta: el motor solo dice «Cumple» o «No cumple» |
 | «Actualizar datos» | Encabezado | Se construye |
 | Variación contra el mes anterior | En las mismas tarjetas | Se construye |
