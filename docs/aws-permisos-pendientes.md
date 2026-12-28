@@ -1,5 +1,11 @@
 # Permisos de AWS pendientes (Fase 72, aún sin aplicar)
 
+> **Al 28/12/2026, ninguno hace falta para trabajar.**
+> - **Sección 1 (leer los respaldos): ya no se pide.** La restauración se ensaya en CloudShell con la sesión del usuario ([`restaurar-respaldo.md`](restaurar-respaldo.md)), y `verificar-restore-backup-produccion.yml` abre la
+>   copia que queda en el servidor. Así la llave del servidor sigue sin poder leer los respaldos de S3.
+> - **Sección 3 (leer los registros): opcional.** `verificar-logs-produccion.yml` se volvió a usar el 14/12 y el 21/12 y falla con `AccessDenied`, porque el rol `inconexion-github-deploy` no tiene `logs:FilterLogEvents` sobre
+>   `/inconexion/prod/docker` y `/inconexion/prod/backup`. Imprime solo conteos y fechas.
+
 Este documento **no aplica ningún cambio** — es la guía para que el dueño de
 la cuenta de AWS (no Claude Code: nunca se dio ni se debe dar acceso para
 modificar políticas de IAM) haga el cambio a mano en la consola cuando

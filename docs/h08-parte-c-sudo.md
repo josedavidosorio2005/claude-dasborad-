@@ -73,8 +73,8 @@ Notas:
 
 **Antes de empezar:**
 
-- Hazlo lejos del respaldo de las 3:15 a. m., de las consultas de Wolkvox (00:05, 7:00 y 13:00, hora de
-  Colombia) y de cualquier deploy o merge en curso.
+- Hazlo lejos del respaldo de las 10:15 p. m. (03:15 UTC, la hora del servidor), de las consultas de Wolkvox (00:05, 7:00 y
+  13:00, todo en hora de Colombia) y de cualquier deploy o merge en curso.
 - Opcional, como red extra: en Lightsail → `inconexion-prod` → pestaña **Instantáneas** → **Crear instantánea**.
 
 1. En la consola de AWS → **Lightsail** → instancia `inconexion-prod` → **Conectarse mediante SSH**. Se abre la

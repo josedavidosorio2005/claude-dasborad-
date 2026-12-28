@@ -47,7 +47,7 @@ function ocSalida(i) {
 // ── Sin datos: el botón que lleva al último mes con datos ── `cuando`: el periodo en palabras, si no son solo meses.
 function ocSinDatosHtml(que, meses, conDatos, cuando) {
   var ult = conDatos[conDatos.length - 1], per = cuando || meses.map(onMesTxt).join(', ');
-  return '<div class="on-empty" role="status"><p>Sin datos de ' + _onEsc(que) + (per ? ' para ' + _onEsc(per) : '') + '.' + (!ult ? '</p>' : ' El último mes con datos es ' + _onEsc(onMesTxt(ult)) + '.</p><button type="button" class="on-btn on-btn-sec" data-oc-mes="' + _onEsc(ult) + '">Ver ' + _onEsc(onMesTxt(ult)) + '</button>') + '</div>';
+  return '<div class="on-empty" role="status"><p>Sin datos de ' + _onEsc(que) + (per ? _onEsc(_onDelPeriodo(' para ', per)) : '') + '.' + (!ult ? '</p>' : ' El último mes con datos es ' + _onEsc(onMesTxt(ult)) + '.</p><button type="button" class="on-btn on-btn-sec" data-oc-mes="' + _onEsc(ult) + '">Ver ' + _onEsc(onMesTxt(ult)) + '</button>') + '</div>';
 }
 function ocInboundVacioHtml() {
   var f = _on.f, con = {};

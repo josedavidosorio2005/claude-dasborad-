@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.435.1 — 28/12/2026
+
+- **Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes.** El tablero abre en el último mes; si se ponían fechas de otro mes sin quitarlo, las cifras salían incompletas o en
+  cero. Ahora manda lo último que se elige: una fecha de otro mes abre el filtro «Mes», y elegir un mes o un día quita las fechas. Es el mismo arreglo de Clínica Aurora.
+- **El calendario deja elegir cualquier día con datos,** no solo los del mes elegido, y la fecha también se puede escribir con el teclado.
+- Cuando haya datos de dos años, «Año» traerá «Todos», para ver diciembre y enero juntos.
+- **Sin fechas, las cifras no cambian.** El tablero de siempre de cada campaña tampoco.
+
 ## 1.435.0 — 28/12/2026
 
 - **Inventario Sistemas, «Torre / Todo en uno» en un solo registro.** Una torre o un todo en uno puede llevar el serial de la torre y el de la pantalla por separado, el sistema operativo, y el teclado y el mouse con su marca y su

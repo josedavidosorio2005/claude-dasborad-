@@ -52,7 +52,7 @@ function _omBarras(meses, elegidos, punto, nombre) {
   return svBarrasPct(meses.map(function (m) { return Object.assign({ k: m, sel: elegidos.indexOf(m) !== -1 }, punto(m)); }), { c: onSerie(0), ct: _onTxtSerie(0), etq: _onEtqMes, titulo: nombre + ' por mes' });
 }
 function _omLeyenda(nombre, meses, elegidos) {
-  return svLeyenda(elegidos.length === meses.length ? [{ t: nombre, c: onSerie(0) }] : [{ t: elegidos.length === 1 ? 'Mes elegido' : 'Meses elegidos', c: onSerie(0) }, { t: 'Otros meses del año', cls: 'on-ley-otros' }]);
+  return svLeyenda(elegidos.length === meses.length ? [{ t: nombre, c: onSerie(0) }] : [{ t: elegidos.length === 1 ? 'Mes elegido' : 'Meses elegidos', c: onSerie(0) }, { t: 'Otros meses' + (onAnioElegido(_on.f) ? ' del año' : ''), cls: 'on-ley-otros' }]);
 }
 function _omTip(m, nombre, valor, filas) {
   return '<b>' + svEsc(onMesTxt(m)) + '</b><br><span style="color:' + onSerie(0) + '">●</span> ' + nombre + ': <b>' + svEsc(valor) + '</b>' + filas.map(function (x) { return '<br>' + x[0] + ': ' + onFmtN(x[1]); }).join('');

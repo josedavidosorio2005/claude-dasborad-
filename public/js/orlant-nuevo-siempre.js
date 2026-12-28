@@ -79,8 +79,8 @@ function onSalMesHtml() {
     })) + '</div>';
 }
 
-// ── Escribir una fecha con el teclado ── La casilla cambia de valor con cada cifra, y volver a pintar en medio borra lo que se está escribiendo. En
-// Clínica Aurora (28/12/2026) se espera un segundo sin teclas; con el calendario la fecha se aplica al instante. Vale en todas sus secciones.
+// ── Escribir una fecha con el teclado ── La casilla cambia de valor con cada cifra, y volver a pintar en medio borra lo que se está escribiendo. Con
+// `fechasLibres` (28/12/2026) se espera un segundo sin teclas; con el calendario la fecha se aplica al instante. Vale en todas sus secciones.
 var ON_ESPERA_FECHA = 1000;
 function onFechasEscritas(host) {
   var tecla = 0, escritas = [], espera = null, lista = false;
@@ -102,7 +102,7 @@ function onFechasEscritas(host) {
   }, true);
   host.addEventListener('change', function (ev) {
     var t = ev.target;
-    if (lista || !t || t.type !== 'date' || !onFicha().filtrosDeSiempre || Date.now() - tecla > ON_ESPERA_FECHA) return;
+    if (lista || !t || t.type !== 'date' || !onFicha().fechasLibres || Date.now() - tecla > ON_ESPERA_FECHA) return;
     ev.stopPropagation();
     escritas = escritas.filter(function (x) { return x.t !== t; }).concat([{ t: t, v: t.value }]);
     clearTimeout(espera); espera = setTimeout(aplicar, ON_ESPERA_FECHA);
