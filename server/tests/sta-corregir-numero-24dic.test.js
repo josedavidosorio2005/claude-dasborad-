@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const CORREGIR = require('../orlant-sta-corregir');
 const ruta = require('../routes/orlant-sta');
@@ -28,7 +29,7 @@ const real = (n) => '000' + n, corto = (i) => String(7900000 + i);
 const fila = (n, mas) => Object.assign({ 'Fecha Ingreso Sta': '2026-11-10 08:00:00', Entidad: 'ENTIDAD CEROS', [COL]: n, Estado: 'En proceso', 'Descripcion Cups': 'CUPS INVENTADO',
   'Fecha Autorizacion': '2026-11-01 00:00:00', 'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO INVENTADO' }, mas);
 const excelB64 = (filas) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas, { header: STA.CAMPOS }), 'Base'); return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }); };
-const cargar = async (archivo, filas) => ok(await request(app).post(B + '/cargas').set(H(sup)).send({ archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) }), archivo);
+const cargar = async (archivo, filas) => ok(await subirCarga(B + '/cargas', H(sup), { archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) }), archivo);
 // Un caso que ya estaba en la base con otro igual sin contar los ceros: desde la v1.424.0 la carga no crea el segundo (sta-carga-numeros-24dic.test.js).
 const suelto = (n) => { db.prepare("INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES ('ORLANT', ?, ?, 1, '2026-12-01 08:00:00', 'pendiente')").run(n, JSON.stringify(fila(n))); };
 const codificar = (t, n, datos) => request(app).post(B + '/casos/' + encodeURIComponent(n) + '/codificar').set(H(t)).send(datos);

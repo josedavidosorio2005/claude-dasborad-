@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.426.0 — 28/12/2026
+
+- **STA, Inasistencia y Ordenamiento 3P: antes de guardar una base se ve un resumen.** Dice cuántos casos son nuevos, cuántos ya existen, cuántos se reactivan y cuántos se rechazan y por qué. Solo se guarda con «Guardar carga».
+- **Si otra persona cargó mientras se miraba el resumen,** no se guarda nada y la pantalla pide revisar otra vez. Así dos personas a la vez no crean casos repetidos.
+- **Inasistencia y Ordenamiento 3P también reconocen el mismo documento o el mismo examen con los ceros de adelante o sin ellos.** La STA ya lo hacía desde la 1.424.0.
+- **Un número que coincide con más de un caso queda aparte:** no se cambia ninguno y el aviso dice cuáles son.
+- **Quien tenga la página abierta desde antes** tiene que recargarla (F5) para poder cargar una base.
+
 ## 1.425.0 — 28/12/2026
 
 - **Calidad, «Carga masiva»: un monitoreo ya guardado se cambia con las mismas reglas que al editarlo.** Lo corrige quien lo calificó, dentro de sus 10 ediciones del mes, o el administrador, sin tope.

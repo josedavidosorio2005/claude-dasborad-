@@ -1348,6 +1348,49 @@ L("  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/1
 `);
 L("    if(r>hi&&real(f)) g[iN]=real(f);\n", "    if(r>hi){ const k=normClave(f[iN]), c=casoDe(k); if(c.length>k.length) g[iN]=c; }\n");
 
+// 8s) Revisar antes de guardar (pedido del usuario, 28/12/2026). El servidor hace la misma carga sin guardarla y devuelve qué pasaría; aquí se
+// muestra y solo «Guardar carga» la guarda, con la firma de lo que se revisó. Un número que es el de más de un caso queda aparte.
+L("  box.innerHTML=`<div class=\"msg warn\">Guardando ${esc(file.name)} en la plataforma…</div>`;\n  let R; try{ R=await API.cargar(file, mapa.map(m=>m[1]), objs); }catch(e){ box.innerHTML=`<div class=\"msg err\">No se pudo guardar: ${esc(e.message)}</div>`; return; }\n",
+  `  box.innerHTML=\`<div class="msg warn">Revisando \${esc(file.name)}…</div>\`;
+  const cols=mapa.map(m=>m[1]);
+  let V; try{ V=await API.revisarCarga(file, cols, objs); }catch(e){ if(cargaPendiente===esta) box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  if(cargaPendiente!==esta) return; // mientras se revisaba, eligieron otro archivo
+  Object.assign(esta,{file,cols,objs,faltan,firma:V.firma});
+  box.innerHTML=resumenCarga(V,file.name)+(faltan.length?\`<div class="msg err">Columnas que no se encontraron en el archivo: \${faltan.map(esc).join(', ')}</div>\`:'')
+    + (V.nuevos||V.dup||V.reactivados?\`<div class="fila" style="margin-top:12px"><button class="btn pri" onclick="guardarCarga()">Guardar carga</button><button class="btn" onclick="cancelarCarga()">Cancelar</button></div>\`:'<div class="msg err">No hay nada para guardar.</div>');
+}
+// Lo que haría la carga, sin haber guardado nada: cuatro cuentas y, debajo, por qué se rechaza cada grupo de filas.
+function resumenCarga(R,nombre){
+  const ya=R.dup-R.repetidas, malas=[[R.sinNum,'sin Numero Autorizacion'],[R.redondeados,'con un número que Excel redondeó'],[R.aparte,'con un número que es el de más de un caso'],[R.repetidas,R.repetidas===1?'repetida en el mismo archivo':'repetidas en el mismo archivo']].filter(x=>x[0]);
+  return \`<div class="msg warn"><b>Revisa antes de guardar.</b> Todavía no se ha guardado nada de «\${esc(nombre)}» (\${fmt(R.leidas)} \${R.leidas===1?'fila':'filas'}).</div>
+    <div class="kpis sta-rev" role="group" aria-label="Resumen de la carga">\${[['Casos nuevos',R.nuevos],['Ya existen',ya],['Se reactivan',R.reactivados],['Se rechazan',malas.reduce((s,x)=>s+x[0],0)]].map(([a,b])=>\`<div class="kpi"><small>\${a}</small><b>\${fmt(b)}</b></div>\`).join('')}</div>\`
+    + (malas.length?\`<div class="msg err">Filas que no entran: \${malas.map(([n,t])=>\`<b>\${fmt(n)}</b> \${t}\`).join(' · ')}.</div>\`:'')
+    + (R.nuevosFuera?\`<div class="msg warn"><b>\${fmt(R.nuevosFuera)}</b> de los nuevos entran fuera de gestión, por su Estado.</div>\`:'')
+    + (ya?\`<div class="msg ok">De los que ya existen, \${R.actEst?\`<b>\${fmt(R.actEst)}</b> \${R.actEst===1?'cambia':'cambian'} de Estado\`:'ninguno cambia de Estado'}\${R.salieron?\` y <b>\${fmt(R.salieron)}</b> \${R.salieron===1?'sale':'salen'} de la gestión y de la bandeja de su asesora\`:''}\${R.volvieron?\` y <b>\${fmt(R.volvieron)}</b> \${R.volvieron===1?'vuelve':'vuelven'} a quedar disponible\${R.volvieron===1?'':'s'}\`:''}. Se conservan sus gestiones y sus citas.</div>\`:'')
+    + (R.reactivados?\`<div class="msg ok">Los que se reactivan (retirados \${esc(R.retiradosEl)}) quedan así: \${partesReactivados(R.reactivadosEn)}.</div>\`:'')
+    + avisoNumeros(R,['carga','cargan']);
+}
+let cargaPendiente=null; // la carga revisada que espera el sí
+function cancelarCarga(){ cargaPendiente=null; $('cargaMsg').innerHTML='<div class="msg warn">No se guardó nada.</div>'; }
+async function guardarCarga(){
+  const p=cargaPendiente; if(!p||!p.firma) return; cargaPendiente=null; // un doble clic no la guarda dos veces
+  const {file,faltan}=p, box=$('cargaMsg');
+  box.innerHTML=\`<div class="msg warn">Guardando \${esc(file.name)} en la plataforma…</div>\`;
+  let R; try{ R=await API.cargar(file, p.cols, p.objs, p.firma); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo guardar: \${esc(e.message)}</div>\`; return; }
+`);
+L("async function procesarCarga(file){\n  const box=$('cargaMsg');", "async function procesarCarga(file){\n  const esta=cargaPendiente={}; // 28/12/2026: la que se está revisando; elegir otro archivo la reemplaza\n  const box=$('cargaMsg');");
+L("    + (R.conCeros?`<div class=\"msg warn\"><b>${fmt(R.conCeros)}</b>", "    + (R.aparte?`<div class=\"msg err\"><b>${fmt(R.aparte)}</b> ${R.aparte===1?'número queda aparte: es el':'números quedan aparte: cada uno es el'} de más de un caso de la base, con los ceros de adelante y sin ellos, y no se sabe cuál es. No se cambió ninguno de esos casos. Avísale al administrador:${lista(R.aparteLista.map(([viene,casos])=>viene+' (casos '+casos.join(' y ')+')'),R.aparte)}</div>`:'')\n    + (R.conCeros?`<div class=\"msg warn\"><b>${fmt(R.conCeros)}</b>");
+L("(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td>", "(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}${c.aparte?` <small class=\"muted\">(y ${fmt(c.aparte)} aparte)</small>`:''}</td>");
+{ // Solo en procesarCarga: el archivo que ya se reemplazó por otro no escribe nada en la pantalla.
+  const i = js.indexOf('async function procesarCarga(file){'), j = js.indexOf('\nfunction resumenCarga(', i);
+  js = js.slice(0, i) + una(js.slice(i, j), "try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=", "try{ filas=await leerArchivo(file); }catch(e){ if(cargaPendiente===esta) box.innerHTML=").replace("</div>`; return; }\n", () => "</div>`; return; }\n  if(cargaPendiente!==esta) return;\n") + js.slice(j);
+}
+css = css.replace(/\n$/, '') + `
+/* 28/12/2026: el resumen de la carga antes de guardarla */
+.sta-rev{margin:12px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.sta-rev{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso

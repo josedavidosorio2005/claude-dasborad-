@@ -15,6 +15,7 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
 const { montar, leer, APP, XLSX } = require('./sta-app-dom');
@@ -38,7 +39,7 @@ function excelB64(filas) {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas, { header: STA.CAMPOS }), 'Base');
   return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
 }
-const cargarBase = (archivo, filas) => request(app).post(B + '/cargas').set(H(sup)).send({ archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) });
+const cargarBase = (archivo, filas) => subirCarga(B + '/cargas', H(sup), { archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) });
 const retirar = (cuerpo, t) => request(app).post(B + '/retiros').set(H(t || admin)).send(Object.assign({ archivo: 'retirar-inventado.xlsx', motivo: 'Motivo inventado' }, cuerpo));
 const devolverRetiro = (id, cuerpo, t) => request(app).post(B + '/retiros/' + id + '/devolver').set(H(t || admin)).send(cuerpo || {});
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };

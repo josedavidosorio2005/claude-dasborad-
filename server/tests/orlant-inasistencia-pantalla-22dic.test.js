@@ -26,7 +26,7 @@ function crear(user, nombre, rol, perms, campana) {
 }
 const CAB = ['PACIDE', 'PACTID', 'NOMBRE_PACIENTE', 'APELLIDO1', 'APELLIDO2', 'CELULAR', 'FECHA_CITA', 'FECHA_SOL', 'Código_Examen', 'NOMBRE_EXAMEN', 'ESPNOM', 'MEDNOM', 'NOMBRE_ENTIDAD', 'CODIGO_SEDE', 'CITDUR', 'COLUMNA_AJENA'];
 const fila = (doc, cita, examen, ent = 'ENTIDAD INVENTADA') => [doc, 'CC', 'PACIENTE ' + String(doc).slice(-1), 'INVENTADO', '', 3000000000, serie(cita), serie('2026-11-03'), examen, 'EXAMEN ' + examen, 'ESPECIALIDAD', 'MÉDICO INVENTADO', ent, 1, serie(cita), 'x'];
-const subir = (P, nombre, filas) => P.app.procesarCarga({ name: nombre, datos: libro(filas) });
+const subir = (P, nombre, filas) => P.app.procesarCarga({ name: nombre, datos: libro(filas) }).then(() => P.app.guardarCarga()); // revisar y guardar
 const casos = (P) => Object.values(P.estado());
 const uno = (doc, examen) => db.prepare("SELECT * FROM inaord_casos WHERE modulo = 'ina' AND documento = ? AND json_extract(datos, '$.CODIGO_EXAMEN') = ?").get(String(doc), String(examen));
 // Lo que cada persona tiene en memoria, leído como lo lee la app.

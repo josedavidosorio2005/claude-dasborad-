@@ -8,6 +8,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -28,7 +29,7 @@ before(async () => {
   idA = crear('sta17_a', 'Asesora Inventada A17', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   idB = crear('sta17_b', 'Asesora Inventada B17', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA, tB] = await Promise.all(['sta17_sup', 'sta17_a', 'sta17_b'].map((u) => tokenFor(u, 'Clave#2026x')));
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base17.xlsx', columnas: STA.CAMPOS, filas: [fila('G17-1'), fila('G17-2')] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base17.xlsx', columnas: STA.CAMPOS, filas: [fila('G17-1'), fila('G17-2')] })).status, 200);
 });
 
 test('cada gestión queda con asesora; regresar a disponibles no borra nada y la siguiente gestión se suma', async () => {

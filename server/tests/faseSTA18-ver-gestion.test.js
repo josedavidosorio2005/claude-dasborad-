@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const RAIZ = path.join(__dirname, '..', '..');
@@ -35,7 +36,7 @@ before(async () => {
   idA = crear('sta18_a', 'Asesora Inventada A18', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   idB = crear('sta18_b', 'Asesora Inventada B18', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA, tB] = await Promise.all(['sta18_sup', 'sta18_a', 'sta18_b'].map((u) => tokenFor(u, 'Clave#2026x')));
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base18.xlsx', columnas: STA.CAMPOS, filas: [fila('G18-1'), fila('G18-2')] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base18.xlsx', columnas: STA.CAMPOS, filas: [fila('G18-1'), fila('G18-2')] })).status, 200);
 });
 
 test('el estado trae cuántas gestiones tiene cada caso y la última; la asesora, solo de sus casos', async () => {

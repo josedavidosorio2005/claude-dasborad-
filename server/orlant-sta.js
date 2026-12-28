@@ -104,6 +104,7 @@ function asegurarTablas(db) {
   if (!cols.has('revertidosAt')) db.exec('ALTER TABLE sta_cargas ADD COLUMN revertidosAt TEXT');
   if (!cols.has('revertidosPor')) db.exec('ALTER TABLE sta_cargas ADD COLUMN revertidosPor TEXT');
   if (!cols.has('redondeados')) db.exec('ALTER TABLE sta_cargas ADD COLUMN redondeados INTEGER NOT NULL DEFAULT 0'); // 24/12/2026: filas rechazadas (ver `redondeado`)
+  if (!cols.has('aparte')) db.exec('ALTER TABLE sta_cargas ADD COLUMN aparte INTEGER NOT NULL DEFAULT 0'); // 28/12/2026: su número es el de más de un caso (ver `varios`)
   asegurarCambios(db);
   asegurarRetiros(db);
 }
@@ -275,11 +276,19 @@ function _buscador(db) {
     const otros = casos.iguales(k).map((n) => leer.get(CAMPANA, n));
     return otros.find((r) => r.retiroId == null) || igual || otros[0];
   };
-  return { anotar: casos.anotar, caso, nuevo: (k) => gestiones.iguales(k)[0] || k };
+  // 28/12/2026 (pedido del usuario): si el número, sin contar los ceros de adelante, es el de más de un caso, no se adivina cuál es. Devuelve los
+  // números de esos casos, o null si es uno solo o ninguno. Con un solo caso activo no hay duda: los retirados ya salieron de la STA.
+  const varios = (k) => {
+    const son = casos.iguales(k); if (son.length < 2) return null;
+    const activos = son.filter((n) => leer.get(CAMPANA, n).retiroId == null);
+    return activos.length > 1 ? activos : activos.length === 1 ? null : son;
+  };
+  return { anotar: casos.anotar, caso, varios, nuevo: (k) => gestiones.iguales(k)[0] || k };
 }
 // Lo que se cuenta de los números de un archivo. La fila venía sin los ceros del caso (sinCeros) o los trae y el caso está guardado sin ellos (conCeros,
 // con los dos números: se arregla con «Corregir números de autorización»).
-const _cuentaNumeros = () => ({ sinCeros: 0, conCeros: 0, conCerosLista: [], redondeados: 0, redondeadosLista: [] });
+const _cuentaNumeros = () => ({ sinCeros: 0, conCeros: 0, conCerosLista: [], redondeados: 0, redondeadosLista: [], aparte: 0, aparteLista: [] });
+function _anotarAparte(res, k, casos) { res.aparte++; if (res.aparteLista.length < MAX_NO_EXISTEN) res.aparteLista.push([k, casos]); }
 function _anotarCeros(res, k, guardado) {
   if (k.length < guardado.length) res.sinCeros++;
   else if (k !== guardado) { res.conCeros++; if (res.conCerosLista.length < MAX_NO_EXISTEN) res.conCerosLista.push([k, guardado]); }
@@ -287,7 +296,8 @@ function _anotarCeros(res, k, guardado) {
 function _anotarRedondeado(res, v) { res.redondeados++; if (res.redondeadosLista.length < MAX_NO_EXISTEN) res.redondeadosLista.push(String(v).trim().slice(0, 80)); }
 function _mensajeNumeros(res, que) {
   return (res.sinCeros ? `; ${res.sinCeros} ${res.sinCeros === 1 ? 'vino sin los ceros de adelante y se reconoció' : 'vinieron sin los ceros de adelante y se reconocieron'}` : '')
-    + (res.redondeados ? `; ${res.redondeados} no se ${que[res.redondeados === 1 ? 0 : 1]}: Excel redondeó ${res.redondeados === 1 ? 'su número' : 'sus números'}` : '');
+    + (res.redondeados ? `; ${res.redondeados} no se ${que[res.redondeados === 1 ? 0 : 1]}: Excel redondeó ${res.redondeados === 1 ? 'su número' : 'sus números'}` : '')
+    + (res.aparte ? `; ${res.aparte} ${res.aparte === 1 ? 'quedó aparte porque su número es el' : 'quedaron aparte porque su número es el'} de más de un caso` : '');
 }
 function normHeader(h) { return String(h == null ? '' : h).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function esVolver(t) { return normHeader(t).includes('volver a llamar'); }
@@ -426,8 +436,19 @@ function _reactivador(db, { cargaId, hoy, por }) {
     return _parteCaso(leer.get(ex.id));
   };
 }
+// Revisar antes de guardar (28/12/2026, pedido del usuario): `dryRun` hace la MISMA carga y la deshace entera, así el resumen no puede decir algo
+// distinto de lo que se guarda. Devuelve `firma`, que amarra las filas con lo que se decidió para cada una; al guardar se manda esa firma y, si la
+// base cambió desde la revisión (otra persona cargó, por ejemplo), no se guarda nada. Las usan la STA y orlant-inaord.js.
+const REVISADA = new Error('revisión: no se guarda');
+function transaccionRevisable(db, dryRun, fn) {
+  try { db.transaction(() => { fn(); if (dryRun) throw REVISADA; })(); } catch (e) { if (e !== REVISADA) throw e; }
+}
+function firmaDe(filas, decisiones) { return crypto.createHash('sha256').update(JSON.stringify([filas, decisiones])).digest('hex'); }
+function exigirFirma(firma, esperada) {
+  if (firma !== undefined && firma !== esperada) throw new StaError(409, 'La base cambió desde la revisión: no se guardó nada. Vuelve a subir el archivo para revisarlo.');
+}
 // filas: objetos ya leídos por el navegador (claves = columnas del Excel, fechas en «AAAA-MM-DD HH:MM:SS»).
-function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
+function cargar(db, { archivo, filas, columnas, archivoB64, por, dryRun, firma }) {
   asegurarTablas(db);
   const nombre = String(archivo || '').trim().slice(0, 200);
   if (!nombre) throw new StaError(400, 'Falta el nombre del archivo');
@@ -443,9 +464,9 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
   }
   const hoy = ahora();
   const res = { leidas: 0, nuevos: 0, dup: 0, sinNum: 0, actEst: 0, cambios: {}, faltan, salieron: 0, volvieron: 0, nuevosFuera: 0,
-    reactivados: 0, reactivadosEn: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 }, comoNumero: 0, comoNumeroEn: {}, ..._cuentaNumeros() };
-  const deRetiros = new Set();
-  db.transaction(() => {
+    reactivados: 0, reactivadosEn: { sinAsignar: 0, asignadoPendiente: 0, gestionado: 0, fuera: 0 }, comoNumero: 0, comoNumeroEn: {}, repetidas: 0, dryRun: !!dryRun, ..._cuentaNumeros() };
+  const deRetiros = new Set(), decisiones = [];
+  transaccionRevisable(db, dryRun, () => {
     const c = config(db);
     for (const k of cols) if (!c.columnas.includes(k)) c.columnas.push(k);
     c.columnas = c.columnas.slice(0, MAX_COLUMNAS);
@@ -479,11 +500,18 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       const k = normClave(viene);
       if (!k || k.length > 80) { res.sinNum++; continue; }
       if (typeof viene === 'number') { const e = String(o['Entidad'] || '(vacía)'); res.comoNumero++; res.comoNumeroEn[e] = (res.comoNumeroEn[e] || 0) + 1; }
+      const dudosos = buscar.varios(k);
+      if (dudosos) {
+        decisiones.push(['aparte', dudosos]);
+        if (vistos.has(sinCeros(k))) { res.dup++; res.repetidas++; } else { vistos.add(sinCeros(k)); _anotarAparte(res, k, dudosos); }
+        continue;
+      }
       const ex = buscar.caso(k), repetido = !!ex && vistos.has(ex.id);
       const num = ex ? ex.numero : buscar.nuevo(completo.get(sinCeros(k)) || k);
       if (ex && !repetido) vistos.add(ex.id);
       if (!repetido) _anotarCeros(res, k, num);
       o[COL_NUMERO] = num;
+      decisiones.push([repetido ? 'repetida' : !ex ? 'nuevo' : ex.retiroId != null ? 'reactivar' : 'existe', num]);
       // Pedido de Edwin (22/12/2026): un número retirado que viene en la carga se reactiva (no se crea otro caso). Los
       // retirados que no vienen siguen retirados. Repetido en el archivo: la primera fila lo reactiva y las demás «ya existían».
       if (ex && ex.retiroId != null) {
@@ -494,6 +522,7 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       }
       if (ex) {
         res.dup++;
+        if (repetido) res.repetidas++;
         const nuevoEst = String(o['Estado'] == null ? '' : o['Estado']).trim();
         if (!repetido && conEstado && nuevoEst) {
           // Pedido de Edwin (25/11): también sin cambio de Estado, para que la regla se cumpla con la base del día.
@@ -514,15 +543,17 @@ function cargar(db, { archivo, filas, columnas, archivoB64, por }) {
       res.nuevos++;
       if (fuera) res.nuevosFuera++;
     }
-    db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ?, reactivados = ?, redondeados = ? WHERE id = ?')
-      .run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, res.reactivados, res.redondeados, cargaId);
+    db.prepare('UPDATE sta_cargas SET leidas = ?, nuevos = ?, dup = ?, sinNum = ?, actEst = ?, reactivados = ?, redondeados = ?, aparte = ? WHERE id = ?')
+      .run(res.leidas, res.nuevos, res.dup, res.sinNum, res.actEst, res.reactivados, res.redondeados, res.aparte, cargaId);
     // Vuelven con su id de antes: como al devolver un retiro, la próxima lectura del supervisor es la completa.
     if (res.reactivados) _marcarCompleta(db);
-    res.cargaId = Number(cargaId);
-  })();
+    res.firma = firmaDe(filas, decisiones);
+    exigirFirma(firma, res.firma);
+    if (!dryRun) res.cargaId = Number(cargaId);
+  });
   res.retiradosEl = _diasDeRetiro(db, deRetiros, hoy);
   // La pantalla le pone el punto final.
-  res.mensaje = (res.nuevos === 1 ? 'Entró 1 caso nuevo' : res.nuevos ? `Entraron ${res.nuevos} casos nuevos` : 'No entró ningún caso nuevo')
+  res.mensaje = (dryRun ? 'Revisión (no se guardó nada): ' : '') + (res.nuevos === 1 ? 'Entró 1 caso nuevo' : res.nuevos ? `Entraron ${res.nuevos} casos nuevos` : 'No entró ningún caso nuevo')
     + (res.dup ? `; ${res.dup} ya existían, ${res.actEst} actualizados` : '')
     + (res.salieron || res.nuevosFuera ? `; ${res.salieron + res.nuevosFuera} fuera de gestión (Estado distinto de «En proceso» o «Sin contacto»)` : '')
     + (res.volvieron ? `; ${res.volvieron} volvieron a quedar disponibles` : '')
@@ -556,9 +587,10 @@ function actualizarEstados(db, { archivo, filas, por }) {
       res.leidas++;
       if (!k || k.length > 80) { res.sinNum++; continue; }
       if (!est) { res.sinEstado++; continue; }
-      const r = buscar.caso(k), cual = r ? r.id : sinCeros(k);
+      const dudosos = buscar.varios(k), r = dudosos ? null : buscar.caso(k), cual = r ? r.id : sinCeros(k);
       if (vistos.has(cual)) { res.repetidos++; continue; }
       vistos.add(cual);
+      if (dudosos) { _anotarAparte(res, k, dudosos); continue; }
       if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_NO_EXISTEN) res.noExistenLista.push(k); continue; }
       _anotarCeros(res, k, r.numero);
       if (r.retiroId != null) { res.retirados++; continue; } // retirado (16/12/2026): no se toca
@@ -678,7 +710,7 @@ function cargarHistorico(db, { archivo, filas, por, dryRun }) {
 function cargas(db) {
   asegurarTablas(db);
   return db.prepare(`SELECT c.id, c.fecha, c.archivo, c.leidas, c.nuevos, c.dup, c.sinNum, c.actEst, c.eliminados, c.cargadoPorNombre, c.eliminadaAt, c.eliminadaPor,
-                            c.reactivados, c.revertidos, c.revertidosAt, c.revertidosPor, c.redondeados,
+                            c.reactivados, c.revertidos, c.revertidosAt, c.revertidosPor, c.redondeados, c.aparte,
                             (c.archivoGz IS NOT NULL) tieneArchivo, (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL) casosActuales,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NULL) sinAsignar,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.cargaId = c.id AND s.retiroId IS NULL AND s.agenteId IS NOT NULL AND s.estado = 'pendiente') pendientes,
@@ -1100,6 +1132,9 @@ function retirar(db, { archivo, numeros, motivo, conservarGestionados, por, dryR
       const r = buscar.caso(k, true), cual = r ? r.id : sinCeros(k);
       if (vistos.has(cual)) { res.repetidos++; continue; }
       vistos.add(cual);
+      // El número tal cual está señala ese caso (así se retira un doble); si ninguno lo tiene igual y es el de varios, no se retira ninguno.
+      const dudosos = r && r.numero !== k ? buscar.varios(k) : null;
+      if (dudosos) { _anotarAparte(res, k, dudosos); continue; }
       if (!r) { res.noExisten++; if (res.noExistenLista.length < MAX_LISTA_INFORME) res.noExistenLista.push(k); continue; }
       _anotarCeros(res, k, r.numero);
       if (r.retiroId != null) { res.yaRetirados++; continue; }
@@ -1378,7 +1413,7 @@ function resumen(db) {
 }
 
 module.exports = {
-  CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, normClave, sinCeros, redondeado, esVolver,
+  CAMPANA, CAMPOS, CAMPOS_FECHA, TIPIS_BASE, HIST_ASESOR, StaError, asegurarTablas, ahora, transaccionRevisable, firmaDe, exigirFirma, normClave, sinCeros, redondeado, esVolver,
   registrarGestion, migrarGestiones, gestionesDe, resumenGestiones, todasLasGestiones, // Fases STA17, STA18 y STA19
   config, cambiarTipis, asesores, esAsesorSta, cargar, cargas, archivoDeCarga, borrarCarga, disponiblesFiltrados,
   asignar, devolver, pasar, codificar, avisoRellamada, estadoSupervisor, estadoAsesor, resumen, hayCasos, estadoCliente, CAMPOS_CLIENTE, regresarGestionados,

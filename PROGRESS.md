@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.425.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.426.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
+  si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
 - **Calidad, carga masiva con las reglas de edición (v1.425.0, 28/12):** en `POST /monitoreos/bulk`, una fila que coincide con un monitoreo guardado pasa por `puedeEditarMonitoreo` y por el tope del mes (`calidad_ediciones`), igual
   que `PUT /monitoreos/:id`. Lo que no se puede se omite con su motivo (`sinPermiso`, `sinCupo`, `avisos`). Lo que cambia queda como `MONITOREO_EDIT`. Prueba: `calidad-carga-masiva-reglas-28dic.test.js`.
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
@@ -1577,3 +1579,4 @@ mismo orden):
 - STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
 - Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
 - Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).
+- STA, Inasistencia y Ordenamiento 3P: resumen antes de guardar una base, sin casos repetidos (v1.426.0, 2026-12-28).

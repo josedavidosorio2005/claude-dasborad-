@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'orlant-sta-app.js'), 'utf8');
@@ -29,7 +30,7 @@ before(async () => {
   idA = crear('e5_a', 'Asesora Inventada E5', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, tA] = await Promise.all(['e5_sup', 'e5_a'].map((u) => tokenFor(u, 'Clave#2026x')));
   const filas = [fila('E5-1', 'AUDIOLOGIA'), fila('E5-2', 'AUDIOLOGIA'), fila('E5-3', 'OTORRINO'), fila('E5-4', 'OTORRINO')];
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base-e5.xlsx', columnas: STA.CAMPOS, filas })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base-e5.xlsx', columnas: STA.CAMPOS, filas })).status, 200);
   for (const n of ['E5-1', 'E5-2', 'E5-3']) {
     asignarA(idA, n);
     const r = await request(app).post(B + '/casos/' + n + '/codificar').set(H(tA)).send({ tipi: 'No contesta', obs: 'Llamada inventada E5' });
