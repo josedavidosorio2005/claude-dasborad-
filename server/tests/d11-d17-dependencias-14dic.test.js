@@ -2,7 +2,8 @@
 // D11: tar-fs 2.1.5 (lo usa prebuild-install, de better-sqlite3, para descomprimir el binario en `npm ci`) tenía un
 // salto en la validación de enlaces simbólicos que corrige 2.1.6: un override lo deja en ^2.1.6 aunque el lock se
 // regenere. D17 (solo parches, sin versiones mayores): AWS SDK 3.1189, express-rate-limit 8.7.6 y helmet 8.3.1.
-// Esta prueba lee package.json y el lock para que no se vuelva atrás sin querer.
+// Esta prueba lee package.json y el lock para que no se vuelva atrás sin querer: son mínimos, y se suben a propósito.
+// AWS SDK a 3.1194 el 28/12/2026 (#1330, Dependabot): misma versión mayor, sin cambios incompatibles.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,7 +34,7 @@ test('D11: tar-fs ya no está (salió con prebuild-install, D12); si vuelve, que
 
 test('D17: los parches de AWS SDK, express-rate-limit y helmet, sin versiones mayores nuevas', () => {
   const minimos = {
-    '@aws-sdk/client-s3': '3.1189.0', '@aws-sdk/client-ssm': '3.1189.0',
+    '@aws-sdk/client-s3': '3.1194.0', '@aws-sdk/client-ssm': '3.1194.0',
     'express-rate-limit': '8.7.6', helmet: '8.3.1',
   };
   for (const [nombre, minimo] of Object.entries(minimos)) {
