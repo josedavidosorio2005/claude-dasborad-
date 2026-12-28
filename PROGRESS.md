@@ -204,6 +204,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Inventario Sistemas, soportes de los equipos (v1.423.0, 24/12; pedido de Jhojan):** `server/inv-soportes.js` (tabla `inv_soportes`, aparte de `inv_estado`: copias, cargas y Excel no la tocan) y
   `public/gestion-humana/inventario-soportes.js` (a mano, se carga al final). El archivo va al S3 privado de las actas, en `actas/inventario/soportes/`. Rutas: `GET/POST /inv/soportes` y `GET/DELETE /inv/soportes/:id`,
   con los permisos de siempre. Cada soporte es del equipo con su identificador o, si ya no existe, del que hoy tiene su código. Prueba: `inventario-soportes-24dic.test.js`.
+- **Inventario Sistemas, «Torre / Todo en uno» en un solo registro (v1.435.0, 28/12; pedido de Bryan):** en «Torres» y en los tipos propios de ese rango, un equipo lleva también el serial de la pantalla, el sistema operativo, y
+  teclado y mouse con marca y serial (`serialpan`, `so`, `marcatec`, `serialtec`, `marcamou`, `serialmou`). Todo opcional, también el serial de la torre. Los cambios al HTML van en el generador; el aviso de serial repetido, en
+  `inventario-codigos.js`. Migración `inv28dic_serial_torre_opcional_v1`: solo quita lo obligatorio del serial en esos tipos. Prueba: `inventario-todo-en-uno-28dic.test.js`.
 - **Inventario Sistemas, teclado y lector de pantalla (v1.428.0, 24/12):** `public/gestion-humana/inventario-teclado.js`, a mano y de último. Mira lo que se pinta (`MutationObserver`) y le pone el foco a filas, tarjetas y
   ventanas; no toca el código de Edwin ni lo que hace cada clic. Una vista o ventana nueva lo hereda sola. Prueba: `inventario-revision-soportes-24dic.test.js`, con `server/tests/inventario-pantalla.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
@@ -1622,4 +1625,5 @@ mismo orden):
 - Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
 - ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
 - Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
+- Inventario Sistemas: «Torre / Todo en uno» en un solo registro y aviso de serial repetido (v1.435.0, 2026-12-28).
 - Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes elegido (v1.435.1, 2026-12-28).
