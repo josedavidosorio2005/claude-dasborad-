@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 9): Sistemas consulta los tableros sin las observaciones
 
-Pedido del usuario del mismo día (v1.425.0). Cierra la fila 9c de `docs/pendientes.md`. No cambió ningún permiso ni dato.
+Pedido del usuario del mismo día (v1.426.0). Cierra la fila 9c de `docs/pendientes.md`. No cambió ningún permiso ni dato.
 
 - **Por qué:** desde la v1.422.0, una cuenta SISTEMAS con un cliente marcado ve su Calidad y, en Clínica Aurora, los «Errores». Las observaciones son texto libre y pueden traer datos de un paciente.
 - **Dónde se decide:** en un solo sitio, `server/privacidad-cliente.js`: `sinTextosLibres(actor)` es cierto para el rol SISTEMAS, aunque la cuenta tenga más permisos marcados. El dato no sale del servidor.

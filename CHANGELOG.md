@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.425.0 — 24/12/2026
+## 1.426.0 — 24/12/2026
 
 - **Las cuentas de Sistemas ya no reciben las observaciones.** Son textos que escribe el equipo y pueden traer datos de un paciente. Al consultar los tableros de los clientes no les llegan:
   - de Calidad: la observación de cada monitoreo, el motivo y la causa escritos a mano, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Son los mismos campos que ya no recibe la cuenta del cliente;
