@@ -8,11 +8,13 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.432.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.432.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
   - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
     ID se tapa solo lo que parece teléfono o cédula (`taparNumeroEnId`, `server/datos-paciente.js`). Se tapa al responder: lo guardado no cambia. Una ruta nueva que devuelva esos textos debe pasar por ahí.
+  - **El ID de una llamada, según quién lo lee (v1.432.2, 28/12):** SISTEMAS, sin el celular ni la cédula; GERENCIA y AUX_ADMIN, además sin el correo (Sascha lo usa como ID); la asesora, el cliente y los demás, completo (`idPara`,
+    `server/privacidad-cliente.js`). Prueba: `permisos-id-llamada-28dic.test.js`.
   - **Usuarios:** la contraseña, también en `PUT /users/:id`, pide `cambiarPassword` y deja el evento `PASSWORD` en el Historial, sin el valor. La campaña de un asesor la asigna quien la tiene entre las suyas; el auxiliar sin
     campañas marcadas, cualquiera, como siempre. `GET /users` le da a la cuenta de un cliente solo su fila.
   - **Nombres de asesores:** cada campaña dice en su registro (`parametros`) si su cliente los ve (`asesorVisibleCliente`) o no (`asesorOcultoCliente`); la prueba falla si una campaña nueva no lo dice. También vale en
@@ -1609,3 +1611,4 @@ mismo orden):
 - Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).
 - STA, Inasistencia y Ordenamiento 3P: resumen antes de guardar una base, sin casos repetidos (v1.426.0, 2026-12-28).
 - Permisos: ocho ajustes; Gerencia y Auxiliar administrativo leen los textos con los números tapados, y la contraseña en «Editar usuario» pide su permiso (v1.432.1, 2026-12-28).
+- El ID de una llamada, según quién lo lee: sin el celular ni la cédula para Sistemas, y sin el correo de Sascha para Gerencia y Auxiliar administrativo (v1.432.2, 2026-12-28).

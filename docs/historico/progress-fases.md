@@ -29006,3 +29006,16 @@ Pedido del usuario del mismo día (v1.432.1): ocho ajustes en un solo PR, y que 
 - **En la pantalla:** 150 vistas de diez cuentas (administrador, Gerencia, Auxiliar, Supervisor, Calidad, Sistemas, asesora y tres clientes), antes y después. Cambian 14, todas de Gerencia y Auxiliar, y solo por los números tapados.
   Además, la ventana «Editar usuario» y el Historial, a 1440 y 375 px.
 - **Suite completa:** 5.143 pruebas, 0 fallas.
+
+## Lunes 28/12/2026 (parte 4): el ID de una llamada, según quién lo lee
+
+Dos respuestas del usuario a las preguntas de la v1.432.1, en un PR aparte (v1.432.2).
+
+- **SISTEMAS:** si el ID de una llamada trae un celular o una cédula, le llega sin ese número («•••»), como a GERENCIA y AUX_ADMIN. La asesora y el cliente lo leen completo, y los demás roles también.
+- **SASCHA FITNESS:** usa correos como ID. A GERENCIA y AUX_ADMIN les llega «•••»; un código o un usuario se queda. SISTEMAS sí recibe ese correo: el pedido es solo para los otros dos roles.
+- **Dónde:** en el servidor, al responder (`idPara` y `monitoreoSistemas`, `server/privacidad-cliente.js`; `taparCorreoEnId`, `server/datos-paciente.js`). Vale para el ID que escribe Calidad y para el de la encuesta: la lista de
+  monitoreos, la Calidad de los tableros nuevos, «Calidad de encuestas» y los comentarios de la Encuesta. Lo guardado no cambia, y ninguno de los tres roles edita ni califica, así que un ID tapado no vuelve a la base.
+- **La fecha de la llamada** de un monitoreo que viene de una encuesta se busca con el ID completo, antes de taparlo.
+- **En producción, solo leyendo y solo conteos:** 79 de los 134 ID de Sascha son correos; ninguna otra campaña los usa. Hoy ninguna cuenta de SISTEMAS tiene clientes marcados.
+- **Comprobado contra la v1.432.1, con datos inventados:** 33.206 respuestas de 177 rutas de lectura, con 17 cuentas. Ninguna cambia de código, y el contenido cambia solo para SISTEMAS, GERENCIA y AUX_ADMIN, y solo en
+  las rutas que traen el ID de una llamada.

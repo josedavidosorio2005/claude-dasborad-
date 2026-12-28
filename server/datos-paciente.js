@@ -107,5 +107,10 @@ function taparNumeroEnId(id) {
   const out = s.replace(RE_DICE_CEDULA, TAPADO).replace(RE_TRAS_LA_HORA, TAPADO).replace(/\d+/g, (g) => (RE_TELEFONO_ID.test(g) ? TAPADO : g));
   return out === s ? id : out;
 }
+// El correo dentro de un ID: SASCHA FITNESS lo usa como ID de la conversación. Un código o un nombre de usuario se queda.
+function taparCorreoEnId(id) {
+  const s = String(id == null ? '' : id), out = s.replace(RE_CORREO, TAPADO);
+  return out === s ? id : out;
+}
 
-module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros, taparNumeroEnId, TAPADO };
+module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros, taparNumeroEnId, taparCorreoEnId, TAPADO };
