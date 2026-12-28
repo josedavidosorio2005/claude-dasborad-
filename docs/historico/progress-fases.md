@@ -29272,3 +29272,12 @@ Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fecha
   sus tablas: de esas se dice el mes.
 - **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
 - **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (diez). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 21): Cargar datos no habla de un día que no se ha preguntado (v1.438.1)
+
+Corrección de la 1.438.0, encontrada al comprobarla en producción unos minutos después de publicarla.
+
+- **Qué estaba mal:** las tarjetas de MOBILIZE decían «Del 25/12/2026 al 28/12/2026 no hubo datos en Wolkvox». El 28/12 era ese mismo día y no se había consultado: MOBILIZE corre tres veces al día, pero siempre pide «el mes en curso hasta ayer». Solo era la frase: ningún dato estaba mal ni faltaba.
+- **Por qué pasó:** `centro-cargas-estado.js` calculaba el último día pedido con una regla propia, y su prueba repetía la misma suposición. En las demás campañas la regla acertaba.
+- **Arreglo:** el último día pedido sale de `planDe` (`server/wolkvox-auto.js`), el mismo plan con el que se consulta. Una corrida anterior al primer mes de la campaña no pide nada, y ya no cuenta como día pedido.
+- **Prueba:** `centro-cargas-al-dia-28dic.test.js` (once): todas las campañas, a las 00:05, 7:00 y 13:00, y el primer día del mes. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
