@@ -28866,7 +28866,7 @@ Pedido del usuario (v1.425.0).
 
 ## Lunes 28/12/2026 (parte 2): que una base no vuelva a crear casos repetidos
 
-Pedido del usuario (v1.432.0). El 28/12 a las 7:47, antes de publicar la v1.424.0, una base de la STA que traía los números con los ceros creó 192 casos repetidos.
+Pedido del usuario (v1.426.0). El 28/12 a las 7:47, antes de publicar la v1.424.0, una base de la STA que traía los números con los ceros creó 192 casos repetidos.
 
 - **Revisar antes de guardar** (STA, Inasistencia y Ordenamiento 3P): con `dryRun` el servidor hace la misma carga dentro de una transacción y la deshace entera, así que el resumen no puede decir algo distinto de lo que se
   guarda. Devuelve una `firma` de las filas y de lo que se decidió para cada una. Guardar la exige: sin ella responde 409 (una página abierta con la versión anterior) y, si la base cambió desde la revisión, también.

@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.432.0 — 28/12/2026
+## 1.426.0 — 28/12/2026
 
 - **STA, Inasistencia y Ordenamiento 3P: antes de guardar una base se ve un resumen.** Dice cuántos casos son nuevos, cuántos ya existen, cuántos se reactivan y cuántos se rechazan y por qué. Solo se guarda con «Guardar carga».
 - **Si otra persona cargó mientras se miraba el resumen,** no se guarda nada y la pantalla pide revisar otra vez. Así dos personas a la vez no crean casos repetidos.
