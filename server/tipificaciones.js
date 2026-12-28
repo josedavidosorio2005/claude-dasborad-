@@ -443,14 +443,18 @@ function tipificacionesOpciones(db, campana, canal) {
     // Fase 277: vista de salida como ORLANT (cabecera sin Mes/Desde/Hasta y filtro
     // "Entrada o salida") aunque el cliente no reparta en General / 3P (Aurora).
     vistaSalida: salidaPorGuion(campana),
-    // Fase 267: la regla solo lee skill, skillId y tipoInteraccion, asi que se
-    // evalua sobre sus combinaciones distintas (decenas) y no fila por fila
-    // (todo el historial): el mismo resultado, sin el costo.
-    skills: canal === 'LLAMADAS'
-      ? db.prepare(`SELECT DISTINCT ${skillOpcionesSql(campana)} AS v FROM (SELECT DISTINCT skill, skillId, tipoInteraccion FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa}) ORDER BY v`)
-        .all(campana, canal).map((r) => r.v)
-      : distintos('skill'),
+    ...skillsOpciones(db, campana, canal, soloWa),
   };
+}
+// Los skills del filtro y, de cada sentido, los suyos (28/12/2026, pedido de Edwin): la misma regla de «Entrada o salida»
+// (tipificacionesWhereClausulas), así la lista nunca ofrece uno que no tenga nada en ese sentido.
+// Fase 267: las reglas solo leen skill, skillId y tipoInteraccion, asi que se evaluan sobre sus combinaciones distintas
+// (decenas) y no fila por fila (todo el historial): el mismo resultado, sin el costo.
+function skillsOpciones(db, campana, canal, soloWa) {
+  const filas = db.prepare(`SELECT DISTINCT ${canal === 'LLAMADAS' ? skillOpcionesSql(campana) : 'skill'} AS v, COALESCE((${condSalidaCanalSql(campana, canal)}), 0) AS salida
+    FROM (SELECT DISTINCT skill, skillId, tipoInteraccion FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa}) ORDER BY v`).all(campana, canal);
+  const de = (salida) => filas.filter((r) => !!r.salida === salida).map((r) => r.v);
+  return { skills: [...new Set(filas.map((r) => r.v))], skillsPorSentido: { entrada: de(false), salida: de(true) } };
 }
 
 // Fase 267: solo los meses con datos de cada canal (lo unico que necesita el
