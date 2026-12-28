@@ -9,6 +9,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const { montar: montarSta, XLSX } = require('./sta-app-dom');
 const { montar: montarIna } = require('./inaord-app-dom');
@@ -23,7 +24,7 @@ function crear(user, nombre, rol, perms, campana) {
     .run(nombre, user, rol, bcrypt.hashSync('Clave#2026x', 4), JSON.stringify(perms), campana || null, new Date().toISOString()).lastInsertRowid);
 }
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
-const post = async (t, u, cuerpo) => ok(await request(app).post('/api/orlant' + u).set(H(t)).send(cuerpo), u);
+const post = async (t, u, cuerpo) => ok(await (/\/cargas$/.test(u) ? subirCarga('/api/orlant' + u, H(t), cuerpo) : request(app).post('/api/orlant' + u).set(H(t)).send(cuerpo)), u);
 const texto = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const filas = (h) => [...h.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => texto(m[1])).slice(1);
 const responder = async (P, si) => { const t = P.responder ? await P.responder(si ? 'si' : 'no') : await P.ventana(); if (!P.responder) (si ? P.aceptar : P.cancelar)(); return texto(t); };

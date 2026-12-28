@@ -23,6 +23,9 @@ function puedeVer(actor, CAMPANA) {
   if (!db.prepare('SELECT 1 FROM dashboards_config WHERE cliente = ? AND activo = 1').get(CAMPANA)) return false;
   // Piloto (Clínica Aurora, 22/12/2026): solo el administrador completo.
   if (CAMPANAS[CAMPANA].soloAdmin) return !!isFullAdmin(actor);
+  // Los que copian su tablero de siempre (`comoSiempre`), el día que salgan del piloto (24/12/2026): los mismos que abren ese tablero
+  // (clienteAccess, routes/dashboards.js), también la cuenta del cliente y el rol Calidad. Hoy todos siguen en piloto.
+  if (CAMPANAS[CAMPANA].comoSiempre) return campaignAccess(actor, CAMPANA);
   // Tablero básico (pedido escrito del usuario, 21/12/2026): el administrador completo, GERENCIA (por su rol, sin marcarle la
   // campaña) y quien supervisa la campaña. Desde el 24/12/2026 (pedido del usuario), también una cuenta SISTEMAS con el cliente
   // marcado, solo para consultar. Nadie más, aunque tenga la campaña marcada.
@@ -35,9 +38,9 @@ function puedeVer(actor, CAMPANA) {
 // indicadores de Infondo y Bivett por su rol, pero no por eso sus monitoreos. En ORLANT es lo mismo que puedeVer.
 const puedeVerCalidad = (actor, CAMPANA) => puedeVer(actor, CAMPANA) && campaignAccess(actor, CAMPANA);
 // Los tableros básicos que esta persona abre directo desde la tarjeta de la campaña (GET /dashboard/clientes).
-const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && !CAMPANAS[c].soloAdmin && puedeVer(actor, c));
-// Los que están en piloto: su tarjeta abre el tablero de siempre, y ahí esta persona tiene el botón «Nuevo».
-const tablerosPiloto = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].soloAdmin && puedeVer(actor, c));
+const tablerosDirectos = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].basico && !CAMPANAS[c].comoSiempre && puedeVer(actor, c));
+// Los que copian su tablero de siempre (en piloto o ya abiertos): su tarjeta abre el de siempre, y ahí esta persona tiene el botón «Nuevo».
+const tablerosPiloto = (actor) => Object.keys(CAMPANAS).filter((c) => CAMPANAS[c].comoSiempre && puedeVer(actor, c));
 
 for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
   const sinAcceso = 'Sin acceso al tablero de ' + nombre;
@@ -63,8 +66,9 @@ for (const [CAMPANA, { ruta, nombre, basico }] of Object.entries(CAMPANAS)) {
     res.json(ON.datosSimultaneos(db, req.actor, CAMPANA, pedidas.filter((c) => validas.has(c))));
   }));
 
-  // Calidad (fase 4): mismas reglas que GET /monitoreos (el rol CALIDAD, solo lo suyo; sin teléfono) y, para el cliente,
-  // sin evaluador, observaciones, motivo escrito por el equipo ni ID de agente (el asesor, con su nombre real).
+  // Calidad (fase 4): mismas reglas que GET /monitoreos (sin teléfono) y, para el cliente, sin evaluador, observaciones, motivo
+  // escrito por el equipo ni ID de agente. En ORLANT, el rol CALIDAD solo lo suyo y el cliente con el nombre real del asesor; en las
+  // que copian su tablero de siempre, lo de su pestaña Calidad (24/12/2026, server/orlant-nuevo.js: _calSoloPropios y _calVeAsesores).
   router.get(ruta + '/calidad', requireActor, wrap((req, res) => {
     if (!puedeVerCalidad(req.actor, CAMPANA)) return res.status(403).json({ error: sinAcceso });
     res.set('Cache-Control', 'private, no-store');

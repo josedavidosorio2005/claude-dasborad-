@@ -28820,6 +28820,164 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
 
+## Jueves 24/12/2026 (parte 16): Hospital La María nuevo, revisión completa contra su tablero de siempre
+
+Pedido del usuario el mismo día (v1.432.0). Las dos sedes, con datos inventados, en claro y oscuro a 375, 768 y 1440 px. Sigue solo para el administrador y no se fusiona hoy.
+
+- **Primera falla, corregida:** en el celular y la tableta, los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad medían de 32 a 40 px, y «Año» quedaba más alto que los demás de su fila. Ahora miden 44 px,
+  como los de Total tráfico y Tipificación. Es una regla en `public/css/orlant-nuevo.css` (hasta 1024 px) y vale para todos los tableros nuevos,
+  también ORLANT, Infondo y Bivett, que ya están abiertos; en el computador no cambia nada.
+- **Segunda falla, corregida:** al abrir un indicador con el teclado, el foco se perdía (volvía al comienzo de la página). Ahora se queda en la misma tarjeta, como en los demás botones (`public/js/orlant-nuevo.js`).
+- **Las cifras, sin diferencias:** `hlm-nuevo-revision-24dic.test.js` compara con las funciones y las rutas del tablero de siempre lo que la prueba del 23/12 dejó sin datos: WhatsApp, sus rangos y la salida de cada sede; cada
+  línea o cola; cada mes, meses juntos y salteados y «Todos»; un día y un tramo de fechas; las tarjetas, la tabla, «Ver datos» y Exportar. Son 264 combinaciones de Inbound, 36 de los rangos y 12 de la salida.
+- **Una sede no muestra nada de la otra ni del padre:** se revisa en lo que manda el servidor y en cada pantalla dibujada.
+- **En el navegador:** nada cortado ni corrido de lado, globos, teclado, menú plegado, Exportar, la falla de red de cada sección con «Intentar de nuevo» y «Cambiar sede». Sin errores en la consola.
+
+## Jueves 24/12/2026 (parte 15): Clínica Aurora nuevo, listo para abrirse a la clínica (sin abrirlo)
+
+Pedido del usuario (24/12/2026, v1.431.0): preparar la apertura al cliente, con los nombres de los asesores ocultos y validado en el servidor, y definir qué vería el rol Calidad. **No se abrió:** `soloAdmin` sigue en `true` y los
+demás roles reciben 403. La referencia fue lo que cada rol ve hoy en el tablero de siempre.
+
+- **Lo que estaba mal:** solo una ruta mandaba de más. `/aurora/nuevo/calidad` le habría enviado al cliente los nombres reales, porque el motor seguía la regla de ORLANT. Ahora, en las fichas que copian su tablero de siempre
+  (`comoSiempre`), sigue la del registro de clientes (`asesorOcultoCliente`): van «Asesor 1, 2…», los mismos de `GET /monitoreos`. La respuesta dice si trae nombres (`asesores`) y, si no, la pantalla no dibuja filtro, gráfica, tabla,
+  columna, «Resumen por asesor» ni hoja de Exportar.
+- **Lo que ya estaba bien:** Tipificación, líneas internas y Errores ya ocultaban los nombres. No se tocaron; quedaron con prueba. En Tipificación solo se quitó el filtro «Agente», que le habría salido vacío.
+- **Rol Calidad:** el motor le mostraba solo los monitoreos que calificó. En su pestaña de siempre ve todos los de la campaña desde el 18/12, y ahora aquí también. En ORLANT sigue como estaba.
+- **Quién entraría:** `puedeVer` ya sabe qué hacer cuando se quite `soloAdmin`: los mismos que abren el tablero de siempre. Antes, la regla de Infondo y Bivett habría dejado por fuera al cliente y a Calidad. La tarjeta seguiría abriendo el de
+  siempre, con el botón «Nuevo».
+- **También vale para los otros pilotos** (las dos sedes de Hospital La María y MOBILIZE), que siguen cerrados.
+- **Pruebas:** `aurora-apertura-cliente-24dic.test.js` (7). Abre la ficha solo dentro de la prueba, pide todo lo que pide la pantalla con cada cuenta y busca un nombre marcado en toda la respuesta. Se quitó cada cambio, uno por uno, y la
+  prueba lo notó siempre.
+- **Queda por decidir** (usuario): cuándo abrirlo y a quién primero, si el rol Calidad ve el tablero completo, qué abre la tarjeta y si se iguala el ORLANT nuevo (`docs/plan-aurora-nuevo.md`, sección 6).
+
+## Jueves 24/12/2026 (parte 12): MOBILIZE nuevo, parte 2 de 3
+
+Pedido del usuario del mismo día, con el OK al plan (v1.429.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+
+- **Qué trae:** Llamadas únicas, Tráfico Outbound y Flujo por hora en el tablero nuevo de MOBILIZE, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** tres secciones más del componente que ya usa Clínica Aurora (`OA_TIPOS`), en `public/js/orlant-nuevo-mobilize-mas.js`. Los datos salen de las mismas rutas, con sus mismos permisos, y las cuentas, de los
+  mismos archivos. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM. La gráfica de barras agrupadas de Aurora (`svGrupos`) ahora puede ir sin la franja de %, y dice «Pendiente» donde falta el dato.
+- **Comparación:** una prueba corre el código de los dos tableros con los mismos datos inventados, por mes, con meses juntos y salteados y con cada filtro. Las cifras dan igual. Tres cosas se ven distintas: el detalle por asesor
+  y por día de la salida sigue los meses elegidos (en el de siempre, solo Desde y Hasta); un mes sin cargar dice que no hay datos, en vez de 0; y en el Excel y el PDF de Flujo por hora, la hora va de primera (en los de siempre
+  sale después del día 31).
+- **La prueba protege de verdad:** se hicieron 36 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las respuestas que llegan tarde y los permisos), y falló siempre.
+- **Las llamadas de salida «conectadas» no se unificaron:** sigue la pregunta para Edwin. La parte 3 (Tipificación y Encuesta) va aparte.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», una falla de red con su reintento y los demás roles. A 375, 768 y 1440 px, en claro y oscuro.
+
+## Jueves 24/12/2026 (parte 11): Inventario Sistemas, revisión de los soportes y del teclado
+
+Pedida por el usuario el mismo día (v1.428.0). Se recorrieron los soportes, 22 vistas y 10 ventanas del Inventario en la app local, con clics reales, archivos inventados y un S3 simulado, a 375, 768 y 1440 px, también con
+un inventario inventado de 1.500 equipos. Se corrigió solo lo que fallaba:
+
+- **Soportes, lo recién subido:** con el servidor lento, al cerrar la ficha y volverla a abrir, el aviso decía «Soporte guardado», pero la ficha seguía en «Todavía no tiene soportes». Lo mismo en la vista «Soportes». Ahora lo que
+  esté abierto se vuelve a pintar al terminar, sin borrar lo que la persona esté escribiendo.
+- **Dos personas y el mismo archivo:** si lo subían a la vez al mismo equipo, quedaban dos soportes iguales, porque lo repetido solo se miraba antes de mandarlo al almacén. Ahora se mira también al volver.
+  El archivo de la segunda persona queda en el almacén sin registro, como ya pasaba con el envío doble: el permiso del servidor no incluye borrar.
+- **Doble clic en «Subir soporte»** mientras una foto se convertía: quedaba un solo soporte, pero dos renglones en el Historial y dos avisos. El botón se deshabilitaba tarde; ahora una marca (`subiendo`) lo frena antes.
+- **El teclado:** al abrir una ventana el foco quedaba detrás, en la lista; las filas, las tarjetas y el recuadro del acta firmada no se podían abrir; el menú cerrado recibía el foco sin verse, y al cerrar una ventana, o el Inventario, se volvía al comienzo de la página.
+  Lo resuelve `inventario-teclado.js`, escrito a mano: mira lo que pinta el código de Edwin, sin cambiarlo. Con 1.101 torres agrega unos 15 ms.
+- **Lector de pantalla:** campos sin título (estado, administrables, recibir, «Ajustes»), y ventanas y avisos que no se anunciaban.
+- **Mensajes y textos:** archivo de 0 KB, archivo que apenas pasa de 8 MB, «1 filas» en la vista previa de un Excel, y nombres largos cortados en el Historial y en «Últimos movimientos».
+- **Se probó y estaba bien:** nombres raros o con código, sin extensión, 8 MB justos, PNG transparente, sin conexión, almacén caído, cerrar el Inventario mientras sube, dos personas que eliminan el mismo soporte y una
+  que elimina el equipo mientras la otra le sube uno. Un equipo eliminado que vuelve a entrar, por el formulario o por Excel, recupera sus soportes; también se conservan al revertir una carga, combinar, reemplazar todo, cambiar de tipo, restaurar una copia y borrar todo.
+  En todas las vistas se usaron los botones, filtros y buscadores, menos los de borrar e imprimir (678 pasos, a 375 y 1440 px), sin un error ni una vista que se corra hacia los lados.
+- **Las barras de las gráficas no reciben el foco:** son un atajo de los filtros, que sí se usan con el teclado.
+- **Pruebas:** `inventario-revision-soportes-24dic.test.js` (15). Se quitaron 61 líneas de los arreglos, una por una, y la prueba lo nota siempre. La pantalla simulada de las pruebas de soportes pasó a `server/tests/inventario-pantalla.js`,
+  para no repetirla.
+
+## Jueves 24/12/2026 (parte 9): Sistemas consulta los tableros sin las observaciones
+
+Pedido del usuario del mismo día (v1.427.0). Cierra la fila 9c de `docs/pendientes.md`. No cambió ningún permiso ni dato.
+
+- **Por qué:** desde la v1.422.0, una cuenta SISTEMAS con un cliente marcado ve su Calidad y, en Clínica Aurora, los «Errores». Las observaciones son texto libre y pueden traer datos de un paciente.
+- **Dónde se decide:** en un solo sitio, `server/privacidad-cliente.js`: `sinTextosLibres(actor)` es cierto para el rol SISTEMAS, aunque la cuenta tenga más permisos marcados. El dato no sale del servidor.
+- **Rutas que lo devolvían** (las encontró una prueba que recorre todas las rutas GET con un texto centinela en cada campo libre):
+  - `/monitoreos`: lista del Módulo de Calidad y de la pestaña Calidad de cada tablero, también Televentas de SURA;
+  - `/<campaña>/nuevo/calidad`: la Calidad de los siete tableros nuevos;
+  - `/calidad/encuestas/monitoreo`: Calidad de encuestas de MOBILIZE (solo si la cuenta tuviera ese permiso);
+  - `/calidad/errores`: «Errores» de Clínica Aurora;
+  - `/monitoreos/mios` y `/monitoreos/:id/visto`: solo si la cuenta antes fue de un asesor.
+- **Qué no sale de un monitoreo:** `observaciones` y, de `extras`, todo lo que no esté en la lista del cliente (`EXTRAS_PARA_CLIENTE`: placa, tipo de llamada e ID de agente). Quedan fuera el motivo, el motivo escrito, la
+  causa, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Es la misma función para los dos roles (`monitoreoSinTextos`). El asesor y el evaluador sí salen: son del equipo.
+- **Qué no sale de «Errores»:** la observación de cada error y el plan de acción del mes. Aquí el cliente sí los recibe, como siempre, porque son sus pacientes. El plan se revisa al guardarlo, pero esa revisión solo reconoce
+  números: un nombre pasa.
+- **En la pantalla:** la columna «Observación» no se pinta y, en «Errores», el lugar del plan dice por qué. La respuesta lleva `sinTextos` solo para SISTEMAS.
+- **Los demás roles:** la prueba compara ocho roles, ruta por ruta, con y sin el filtro: reciben exactamente lo mismo.
+- **Lo que sigue saliendo:** los comentarios de la Encuesta de MOBILIZE, que los escribe quien responde la encuesta y no son de un monitoreo. También los ve la cuenta del cliente.
+
+## Jueves 24/12/2026 (parte 8): STA de ORLANT, el mismo número con o sin los ceros
+
+Decisión del usuario del mismo día (v1.424.0): «un número sin ceros y el mismo con ceros son el mismo caso: se actualiza, no se duplica. Un número redondeado por Excel se rechaza con un aviso claro». Es la condición para aplicar la
+corrección de la parte 5, que sigue sin aplicarse.
+
+- **La regla:** se busca el caso con ese número igual y, si no hay, el que solo se diferencia en los ceros de adelante. Solo para números de puros dígitos. Si hay varios, gana el más completo. Vale en las cuatro lecturas: la carga,
+  «Actualizar estado», el histórico y «Retirar autorizaciones».
+- **Qué cambia en el caso:** lo mismo que antes al volver a venir en una base: el Estado y su historial. El número guardado no se toca, aunque el archivo lo traiga completo: para eso está «Corregir números de autorización», que
+  deja registro y se puede revertir. El aviso de la carga lista esos dos números.
+- **Un caso nuevo que viene dos veces en el archivo,** con los ceros y sin ellos, entra una vez y con el número completo.
+- **Redondeados:** Excel guarda 15 cifras. Un número más largo que viene como número, o un texto como «7,9E+15», ya perdió las últimas. Esas filas se rechazan y se listan; el resto del archivo entra. `sta_cargas` tiene la columna
+  nueva `redondeados` y el Historial también lo dice.
+- **Aviso, sin bloquear:** cuántas filas traen el número como número y de qué entidad.
+- **La pantalla** (`scripts/orlant/generar-sta.js`, sección 8r) manda el número como está en el Excel, para que el servidor lo distinga de un texto. «Descargar» encuentra el historial y quita los retirados con la misma regla.
+- **Los casos que ya estaban dos veces** no se unen: cada fila va al que tiene su número igual. Si se retira uno de los dos, la base no lo devuelve: actualiza el que quedó.
+- **Un caso gestionado cuya carga se eliminó** vuelve con su historial, venga con los ceros o sin ellos.
+- **Con internet lento,** un archivo elegido antes de que llegara la librería de Excel daba «XLSX is not defined». Las cuatro lecturas la esperan (`leerArchivo`, en el generador). La carga de Televentas de SURA tiene el mismo caso y no se tocó.
+- **«Revertir» una corrección (v1.421.0), dos fallas de la revisión del mismo día:** la asesora con la página abierta pedía el caso por el número real y recibía 409; ahora `numeroVigente` también lo traduce de vuelta. Y con 0 casos
+  para devolver respondía 200 y quedaba marcada como revertida, sin poder repetirse; ahora responde 409 y no la marca. Pruebas en `sta-corregir-numero-24dic.test.js`.
+- **Pruebas:** `sta-carga-numeros-24dic.test.js` (13), con datos inventados; la parte de la pantalla corre la app publicada con un Excel de verdad. Se quitaron 51 protecciones, una por una, y la prueba lo notó. En pantalla, a 375, 768 y 1440 px, en
+  claro y oscuro.
+
+## Jueves 24/12/2026 (parte 14): Usuarios, «cargar datos» se quitaba sola
+
+Falla de la v1.422.0, encontrada el mismo día en la revisión de lo publicado (v1.423.1).
+
+- **Qué pasaba:** `openEditModal` (`public/js/users.js`) marcaba la casilla y después llamaba a `syncCargarDatosLock`, que la desmarca si estaba bloqueada. Queda bloqueada al abrir una cuenta REPORTES, así que la siguiente
+  cuenta que se editara salía sin la marca y, al guardar cualquier otro cambio, perdía el permiso.
+- **Arreglo:** primero el candado y después la marca.
+- **Prueba:** `permisos-sistemas-clientes-24dic.test.js`: abre una REPORTES y después cuatro roles, con y sin el permiso, y mira lo que se guarda. Con el orden de antes, falla.
+- **Las cuentas ya guardadas no se tocaron.** El Historial dice quién editó una cuenta desde la v1.422.0.
+- **Al publicarla (28/12):** `faseW2-diagnostico.test.js` fallaba los días 28. Buscaba el largo del token inventado (27) en la respuesta del panel de Wolkvox, que también trae la fecha de ayer. Ahora lo busca sin las fechas. La app no cambia.
+
+## Lunes 28/12/2026 (parte 1): la carga masiva de Calidad, con las reglas de edición
+
+Pedido del usuario (v1.425.0).
+
+- **Qué cambia:** cuando una fila del archivo es de un monitoreo ya guardado, el servidor aplica las reglas de `PUT /monitoreos/:id`. El administrador, sin tope. Quien lo calificó, solo los suyos, con las plantillas que
+  permiten editar y dentro de las 10 ediciones del mes, que son las mismas del formulario. Al corregir uno propio, el evaluador no cambia.
+- **Lo que no se puede guardar se omite** y la respuesta dice la fila y el motivo; el resto del archivo entra. La lista queda en pantalla (`#cm-resultado`) y el resumen sale igual en el Centro de cargas (`cmTextoResultado`).
+- **Una fila igual a lo guardado** no escribe nada ni gasta una edición. La misma llamada dos veces en un archivo sigue valiendo por la última.
+- **Historial:** un `MONITOREO_EDIT` por cada monitoreo que cambia, con el antes y el después, sin textos libres ni teléfonos.
+- **Pruebas:** `calidad-carga-masiva-reglas-28dic.test.js` (9). Se quitaron cuatro reglas, una por una, y la prueba lo notó siempre.
+
+## Lunes 28/12/2026 (parte 2): que una base no vuelva a crear casos repetidos
+
+Pedido del usuario (v1.426.0). El 28/12 a las 7:47, antes de publicar la v1.424.0, una base de la STA que traía los números con los ceros creó 192 casos repetidos.
+
+- **Revisar antes de guardar** (STA, Inasistencia y Ordenamiento 3P): con `dryRun` el servidor hace la misma carga dentro de una transacción y la deshace entera, así que el resumen no puede decir algo distinto de lo que se
+  guarda. Devuelve una `firma` de las filas y de lo que se decidió para cada una. Guardar la exige: sin ella responde 409 (una página abierta con la versión anterior) y, si la base cambió desde la revisión, también.
+- **El mismo número con ceros o sin ellos:** en Inasistencia y Ordenamiento 3P faltaba, en el documento y en el código del examen. Cada registro se guarda como vino; la regla solo sirve para reconocerlo.
+- **Más de un caso con ese número:** queda aparte, con los números en el aviso, y no se cambia ninguno. Vale para «Cargar base», la reactivación, «Actualizar estado» y «Retirar» cuando ninguno lo tiene igual. Antes la STA elegía
+  el que lo tenía igual o el más completo; cambiaron dos pruebas de la v1.424.0. Si solo uno está activo, no hay duda: es ese. El histórico ya rechazaba todo número que existe y la corrección de números ya lo apartaba.
+- **Dos personas a la vez:** las cargas entran de a una. La segunda ve que la base cambió y no guarda; lo mismo un doble clic.
+- **Pantallas:** por los generadores (`generar-sta.js`, sección 8s; `inaord-funciones.js`). Si se eligen dos archivos seguidos, manda el último.
+- **Donde no aplica:** Inasistencia y Ordenamiento 3P no tienen retiro, reactivación ni corrección de números.
+- **Pruebas:** `sta-carga-segura-28dic.test.js` (6), con datos inventados, y las que cargan bases pasaron a revisar y guardar (`carga-revisada.js`). Se quitaron las protecciones una por una. En pantalla, a 375, 768 y 1440 px.
+
+## Jueves 24/12/2026 (parte 13): MOBILIZE nuevo, parte 3 de 3
+
+Pedido del usuario del mismo día (v1.430.0). Detalle en `docs/plan-mobilize-nuevo.md`. Con esto, el tablero nuevo de MOBILIZE tiene todas las pestañas del de siempre.
+
+- **Qué trae:** Tipificación (solo llamadas) y Encuesta, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** dos secciones más de `OA_TIPOS`, en `public/js/orlant-nuevo-mobilize-encuesta.js`. La torta y la «Distribución» son las de Clínica Aurora. Las preguntas y el «Monitoreo» abren las ventanas de
+  siempre, con los meses y los filtros que se ven. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM.
+- **Lo que se partió para no copiar cuentas:** `tipificacionTarjetasSalida`, `encuestaBloquesExport` y los filtros opcionales de `encMonAbrir`. El tablero de siempre los usa y enseña lo mismo.
+- **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Se ven distintas dos cosas en la
+  Encuesta: con un filtro sin ninguna, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero; y con meses salteados el de siempre suma también el de en medio al pulsar «Aplicar filtros», y el nuevo no.
+- **La prueba protege de verdad:** se hicieron 39 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las ventanas, Exportar y los permisos), y falló siempre.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», las dos ventanas, la pantalla completa, una falla de red con su reintento y los demás roles. A 375, 768 y
+  1440 px, en claro y oscuro.
+- **Las llamadas de salida «conectadas» siguen sin unificarse:** cada sección usa la regla de su pestaña de hoy, y una nota lo explica. Falta definir cuál va (sección 5 del plan, punto 1).
+
 ## Lunes 28/12/2026: STA de ORLANT, una carga rehecha y los números corregidos (producción, con OK escrito del usuario)
 
 Todo por la pantalla de la plataforma, sin deploys en curso y comparando cada caso antes y después.

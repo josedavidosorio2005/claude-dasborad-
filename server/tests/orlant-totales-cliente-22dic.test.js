@@ -10,6 +10,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const INA = require('../orlant-inaord');
 const CORREO = require('../orlant-correo');
 
@@ -23,7 +24,7 @@ function crear(user, nombre, rol, perms, campana) {
 }
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
 const ver = async (u, t = cli) => ok(await request(app).get(T + u).set(H(t)), u);
-const post = async (t, u, cuerpo) => ok(await request(app).post(G + u).set(H(t)).send(cuerpo || {}), u);
+const post = async (t, u, cuerpo) => ok(await (/\/cargas$/.test(u) ? subirCarga(G + u, H(t), cuerpo) : request(app).post(G + u).set(H(t)).send(cuerpo || {})), u);
 const q = (o) => '?' + new URLSearchParams(o).toString();
 const suma = (l, k) => l.reduce((t, x) => t + x[k], 0);
 

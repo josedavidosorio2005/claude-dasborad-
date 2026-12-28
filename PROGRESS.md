@@ -8,8 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.423.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.432.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
+  si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
+- **Calidad, carga masiva con las reglas de edición (v1.425.0, 28/12):** en `POST /monitoreos/bulk`, una fila que coincide con un monitoreo guardado pasa por `puedeEditarMonitoreo` y por el tope del mes (`calidad_ediciones`), igual
+  que `PUT /monitoreos/:id`. Lo que no se puede se omite con su motivo (`sinPermiso`, `sinCupo`, `avisos`). Lo que cambia queda como `MONITOREO_EDIT`. Prueba: `calidad-carga-masiva-reglas-28dic.test.js`.
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
   (la de la asesora, siempre). `openOrlantCorreo()` y `openOrlantGestion(mod)` abren su pestaña. En el ORLANT nuevo es una sola sección, `proactivas`, con las mismas pestañas
@@ -17,9 +21,15 @@ narrativo de cada fase, fase por fase, vive en
 - **Cuentas SISTEMAS, tableros de clientes solo para consultar (v1.422.0, 24/12; pedido del usuario):** «Acceso a clientes» (`cliente_<C>`) sale también para ese rol en Usuarios › Editar (`eligeClientes`,
   `public/js/users.js`) y como columnas en Permisos (`permsConClientes`, `roles-perms.js`). Es de cada cuenta: el rol no da ninguno. Con el cliente marcado abre también Infondo y Bivett (`puedeVer`,
   `server/routes/orlant-nuevo.js`); los pilotos siguen siendo solo del administrador. Cargar, editar y borrar lo decide el servidor: sin `cargarDatos`, todo da 403. Su casilla del formulario, que no se veía en ningún rol, ya se ve (`syncSupervisa`). Prueba: `permisos-sistemas-clientes-24dic.test.js`.
+  - **Sin los textos libres (v1.427.0, 24/12):** a ese rol el servidor no le manda las observaciones ni los demás textos de un monitoreo (la lista del cliente, `monitoreoSinTextos`), ni la observación y el plan de
+    acción de «Errores» (`erroresSinTextos`). Lo decide `sinTextosLibres`, en `server/privacidad-cliente.js`. La prueba recorre todas las rutas GET: una nueva que devuelva esos textos falla ahí.
+    Prueba: `sistemas-sin-observaciones-24dic.test.js`.
 - **STA de ORLANT, corregir números de autorización (v1.421.0, 24/12; pedido de Edwin):** tarjeta en «Cargar base», solo para el administrador completo (`server/orlant-sta-corregir.js`, `/orlant/sta/correcciones`, tablas
   `sta_correcciones` y `sta_correcciones_casos`). Cambia solo el número, en el caso y en sus gestiones; revisa antes, separa los que chocan con otro caso y se puede revertir. `STA.numeroVigente` traduce un número viejo al
-  real. **No se ha aplicado:** antes, la carga tiene que reconocer los números corregidos (`docs/plan-sta-numeros.md`). Prueba: `sta-corregir-numero-24dic.test.js`.
+  real. **No se ha aplicado.** Prueba: `sta-corregir-numero-24dic.test.js`.
+- **STA de ORLANT, el mismo número con o sin los ceros de adelante (v1.424.0, 24/12; decisión del usuario):** es el mismo caso en las cuatro lecturas de un archivo (carga, estados, histórico y retiros). Busca el número igual y, si
+  no hay, el que solo se diferencia en los ceros (`_buscador` y `sinCeros`, `server/orlant-sta.js`; solo puros dígitos). Un activo va antes que un retirado. Actualiza el caso sin cambiarle el número. Rechaza el que Excel redondeó (`redondeado`: más de 15 cifras
+  como número) y dice cuántos vinieron como número. La pantalla manda el número como está en el Excel. Ver `docs/plan-sta-numeros.md`. Prueba: `sta-carga-numeros-24dic.test.js`.
 - **«Gestionados» de STA, Inasistencia y 3P (v1.413.0, 23/12):** el buscador va solo, encima de la lista (`gsQ`, `pintarBuscados`), en cualquier bandeja y fecha, con «Regresar a disponibles» (`regresarUno`,
   las mismas rutas de siempre). Lo que se exporta depende solo de los filtros. Todo sale de los generadores. Prueba: `buscador-gestiones-23dic.test.js`.
 - **«Ver gestiones» del ORLANT nuevo (v1.414.0, 23/12; aprobado para el cliente por escrito):** STA, Inasistencia y 3P usan la misma ventana (`onGesAbrir`, `public/js/orlant-nuevo-sta.js`) y las mismas reglas
@@ -63,6 +73,9 @@ narrativo de cada fase, fase por fase, vive en
   - **Parte 4b (v1.409.0, 23/12): Errores, Gestión líneas internas y lo común.** `errores` y `lineasint` están en `public/js/orlant-nuevo-aurora-gestion.js`; las ventanas de Errores son las de
     `errores.js`. Lo común (variación, mes parcial, «Ver datos», «Exportar», «Actualizar datos» y el botón al mes con datos) está en `public/js/orlant-nuevo-comun.js`, solo para las fichas
     `comoSiempre`. Una sección nueva suma su hoja a `OC_HOJAS` y su base a `OC_MODULOS`. Prueba: `aurora-nuevo-parte4b-23dic.test.js`.
+  - **Lista para abrirse, sin abrir (v1.431.0, 24/12; pedido del usuario):** `soloAdmin` sigue en `true`. Al quitarlo entran los mismos que abren su tablero de siempre (`puedeVer` con `comoSiempre`). En
+    `/aurora/nuevo/calidad`, el cliente recibe «Asesor N» y `asesores: false` (la pantalla no dibuja nada por asesor), y el rol CALIDAD ve toda la campaña, como en `GET /monitoreos`
+    (`_calVeAsesores` y `_calSoloPropios`, `server/orlant-nuevo.js`). Qué ve cada uno y qué falta decidir: plan, § 6. Prueba: `aurora-apertura-cliente-24dic.test.js`.
 - **Clínica Aurora, qué cuenta (v1.417.0, 23/12; respuestas de Edwin):** en `SALIDA_POR_CLIENTE` (`server/tipificaciones.js`) y solo para Aurora. `colasDeSalida`: Confirmaciones y Recordaciones cuentan solo
   como salida; Total tráfico no las suma como entrada, y «Tráfico de WhatsApp» conserva sus tres colas. `sinCodificaciones`: «PRUEBA» no cuenta en la Tipificación, la salida ni Total tráfico. Son filtros al
   leer, sin borrar nada, y valen en los dos tableros. El nivel de servicio queda como estaba. Prueba: `aurora-respuestas-edwin-23dic.test.js`.
@@ -71,11 +84,17 @@ narrativo de cada fase, fase por fase, vive en
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
   - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
   - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.
-- **Piloto de MOBILIZE al estilo del ORLANT nuevo, parte 1 de 3 (v1.420.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, y Calidad. Solo el administrador
-  (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
+- **Piloto de MOBILIZE al estilo del ORLANT nuevo, completo (tres partes: v1.420.0, v1.429.0 y v1.430.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, Llamadas
+  únicas, Tráfico Outbound, Flujo por hora, Tipificación, Encuesta y Calidad. Solo el administrador (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
+- **Piloto de MOBILIZE al estilo del ORLANT nuevo, partes 1 y 2 de 3 (v1.420.0 y v1.429.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, Llamadas únicas, Tráfico
+  Outbound, Flujo por hora y Calidad. Solo el administrador (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
   - Lo suyo está en `public/js/orlant-nuevo-mobilize.js`. `/datos` trae además `ef` y `fcr`: los mismos conteos de siempre, por día (`eficaciaPorDia`, `encuestasFcrPorDia`).
   - Dos opciones nuevas de la ficha: `textos` (sus palabras, como «ingresadas») y `soloTitulos` (tarjetas solo con la cifra y el título, pedido de Edwin de noviembre).
-  - `mobilize-nuevo-24dic.test.js` corre el código de los dos tableros con los mismos datos y compara cada cifra (`tests/helpers/mobilize-comparar.js`).
+  - La parte 2 está en `public/js/orlant-nuevo-mobilize-mas.js` (`unicas`, `salidas` y `horas` en `OA_TIPOS`), con las rutas, los permisos y las cuentas de siempre: ninguna ruta nueva. Lo que depende de los filtros se
+    pide al pintar, y un mes ya pedido no se vuelve a pedir. «Conectada» queda como en «Llamadas Únicas y de Salida» hasta que responda Edwin.
+  - La parte 3 está en `public/js/orlant-nuevo-mobilize-encuesta.js` (`tipllam` y `encuesta`), también sin rutas nuevas. «Entrada o salida» manda `tipoInteraccion`, el filtro «Tipo» de hoy. «Preguntas de la encuesta» y
+    «Monitoreo» son las ventanas de siempre (`encuesta.js` y `encuesta-monitoreo.js`), con los filtros que se ven. Las tarjetas de la salida y las hojas de la encuesta salen de las mismas funciones que usa el de siempre.
+  - `mobilize-nuevo-24dic.test.js`, `-parte-b-24dic` y `-parte-c-24dic` corren el código de los dos tableros con los mismos datos y comparan cada cifra (`tests/helpers/mobilize-comparar.js` y `mobilize-comparar-c.js`).
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -172,6 +191,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Inventario Sistemas, soportes de los equipos (v1.423.0, 24/12; pedido de Jhojan):** `server/inv-soportes.js` (tabla `inv_soportes`, aparte de `inv_estado`: copias, cargas y Excel no la tocan) y
   `public/gestion-humana/inventario-soportes.js` (a mano, se carga al final). El archivo va al S3 privado de las actas, en `actas/inventario/soportes/`. Rutas: `GET/POST /inv/soportes` y `GET/DELETE /inv/soportes/:id`,
   con los permisos de siempre. Cada soporte es del equipo con su identificador o, si ya no existe, del que hoy tiene su código. Prueba: `inventario-soportes-24dic.test.js`.
+- **Inventario Sistemas, teclado y lector de pantalla (v1.428.0, 24/12):** `public/gestion-humana/inventario-teclado.js`, a mano y de último. Mira lo que se pinta (`MutationObserver`) y le pone el foco a filas, tarjetas y
+  ventanas; no toca el código de Edwin ni lo que hace cada clic. Una vista o ventana nueva lo hereda sola. Prueba: `inventario-revision-soportes-24dic.test.js`, con `server/tests/inventario-pantalla.js`.
 - **Inventario Sistemas, «Ubicación» con 3 campos opcionales (v1.367.0, 16/12; pedido de Edwin):** «Motivo / novedad»,
   «Fecha de retiro» y «Adicionales» (llaves `motivo`, `fecharet`, `adicionales`, que solo están en los grupos «Ubicación»)
   ya no se exigen al guardar ni llevan asterisco; Sede, Departamento y lo demás siguen obligatorios, como en el HTML de
@@ -1569,3 +1590,13 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- Hospital La María nuevo: revisión completa contra su tablero de siempre; los controles de Inbound, Outbound y Calidad, de 44 px en el celular y la tableta, y el foco del teclado al abrir un indicador (v1.432.0, 2026-12-24).
+- Clínica Aurora nuevo: listo para abrirse a la clínica, sin nombres de asesores, y con lo que vería el rol Calidad; sigue solo para el administrador (v1.431.0, 2026-12-24).
+- MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
+- MOBILIZE nuevo, parte 3 de 3: Tipificación y Encuesta, en piloto y solo para el administrador (v1.430.0, 2026-12-24).
+- Inventario Sistemas: revisión de los soportes, y se puede usar con el teclado y con lector de pantalla (v1.428.0, 2026-12-24).
+- Las cuentas de Sistemas no reciben las observaciones de Calidad ni las de «Errores» de Clínica Aurora (v1.427.0, 2026-12-24).
+- STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
+- Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
+- Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).
+- STA, Inasistencia y Ordenamiento 3P: resumen antes de guardar una base, sin casos repetidos (v1.426.0, 2026-12-28).

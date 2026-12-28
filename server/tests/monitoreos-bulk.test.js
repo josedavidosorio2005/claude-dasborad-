@@ -107,7 +107,8 @@ test('POST /api/monitoreos/bulk: idempotente por (campana, asesor, fecha, idLlam
 
   const r2 = await request(app).post('/api/monitoreos/bulk').set(auth(token)).send(body);
   assert.equal(r2.body.insertadas, 0);
-  assert.equal(r2.body.actualizadas, 3); // mismas idLlamada -> actualiza en vez de duplicar
+  assert.equal(r2.body.sinCambios, 3); // mismas idLlamada y mismas respuestas -> no duplica ni cambia nada
+  assert.equal(r2.body.actualizadas, 0);
 
   const lista = await request(app).get('/api/monitoreos?campana=' + encodeURIComponent('CARTERA INTERNA')).set(auth(token));
   const propias = lista.body.filter((m) => m.idLlamada && m.idLlamada.endsWith(sufijo));
