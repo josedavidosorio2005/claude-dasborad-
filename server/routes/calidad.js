@@ -156,10 +156,11 @@ function puedeVerPlantillasDe(actor, campana) {
 // CLIENTES_DASH, GERENCIA, el ASESOR (tambien en /monitoreos/mios, Fase 343) y el
 // resto reciben la fila SIN ese campo.
 // (la regla vive en auth.js: puedeVerTelefono, Fase 344)
+// 24/12/2026 (pedido del usuario): SISTEMAS, además, sin las observaciones ni los demás textos libres (privacidad-cliente.js).
 function monitoreoPara(actor, row) {
   const m = toMonitoreo(row);
   if (!puedeVerTelefono(actor)) delete m.telefono;
-  return m;
+  return privacidad.sinTextosLibres(actor) ? privacidad.monitoreoSinTextos(m) : m;
 }
 
 // Fase 346: agrega fechaLlamada (AAAA-MM-DD) a los monitoreos de origen encuesta, con UNA consulta
@@ -618,7 +619,7 @@ router.get(
     // cambia ningún dato.
     const desde = alertaAsesorDesdeId();
     // 16/12/2026 (ticket #8): lista cerrada de campos; con el motivo de afectación y la causa.
-    res.json(rows.map((r) => Object.assign(monitoreoParaAsesor(toMonitoreo(r)), { sinVer: !r.vistoPorAsesorAt && r.id > desde })));
+    res.json(rows.map((r) => Object.assign(monitoreoParaAsesor(monitoreoPara(req.actor, r)), { sinVer: !r.vistoPorAsesorAt && r.id > desde })));
   })
 );
 
@@ -715,7 +716,7 @@ router.put(
       logCalEvent('MONITOREO_VISTO', row.asesor, row.campana, req.actor, '');
     }
     const updated = db.prepare('SELECT * FROM monitoreos WHERE id = ?').get(row.id);
-    res.json(monitoreoParaAsesor(toMonitoreo(updated))); // Fase 343: sin telefono; 16/12/2026: lista cerrada
+    res.json(monitoreoParaAsesor(monitoreoPara(req.actor, updated))); // Fase 343: sin telefono; 16/12/2026: lista cerrada
   })
 );
 
@@ -1006,7 +1007,7 @@ router.post(
     const evaluadorUserId = req.actor.isMasterAdmin ? null : req.actor.id;
 
     const buscarExistente = db.prepare(
-      `SELECT id FROM monitoreos WHERE campana=? AND asesor=? AND fecha=? AND idLlamada=? LIMIT 1`
+      `SELECT * FROM monitoreos WHERE campana=? AND asesor=? AND fecha=? AND idLlamada=? ORDER BY id LIMIT 1`
     );
     const insertar = db.prepare(
       `INSERT INTO monitoreos
@@ -1022,7 +1023,8 @@ router.post(
          canal=@canal, canalAuditado=COALESCE(@canalAuditado, canalAuditado), telefono=@telefono, codificacion=@codificacion, evaluador=@evaluador,
          evaluadorUserId=@evaluadorUserId, answers=@answers, puntaje=@puntaje,
          clasificacion=@clasificacion, fallos=@fallos, nivelCritico=@nivelCritico,
-         observaciones=@observaciones, asesorUserId=COALESCE(asesorUserId, @asesorUserId), plantillaId=@plantillaId
+         observaciones=@observaciones, asesorUserId=COALESCE(asesorUserId, @asesorUserId), plantillaId=@plantillaId,
+         updatedAt=@updatedAt
        WHERE id=@id`
     );
 
@@ -1030,6 +1032,11 @@ router.post(
     let actualizadas = 0;
     let omitidas = 0;
     const avisos = [];
+    // 28/12/2026: un monitoreo YA guardado se cambia por aquí con las mismas reglas que al editarlo (PUT /monitoreos/:id):
+    // Reportes y el administrador, sin tope; quien lo calificó, solo los suyos y con el tope del mes. Lo demás no se guarda y se avisa.
+    const sinTope = canManageMonitoreos(req.actor, b.campana), mesEd = mesColombia();
+    const deEstaCarga = new Set(); // la misma llamada en dos filas del archivo: vale la última, como siempre
+    let sinCambios = 0, sinPermiso = 0, sinCupo = 0, ediciones = 0;
     // Fase 353: cada fila queda enlazada a su usuario si el nombre es EXACTO (un solo usuario
     // ASESOR activo de la campaña). Las que no, se avisan en la respuesta (sinUsuario).
     const idDe = new Map();
@@ -1072,12 +1079,39 @@ router.post(
           plantillaId: plantillaIdGuardado,
         };
         const existente = fila.idLlamada ? buscarExistente.get(b.campana, fila.asesor, fila.fecha, fila.idLlamada) : null;
-        if (existente) {
-          actualizar.run({ ...payload, id: existente.id });
-          actualizadas++;
-        } else {
-          insertar.run(payload);
+        if (!existente) {
+          deEstaCarga.add(Number(insertar.run(payload).lastInsertRowid));
           insertadas++;
+          return;
+        }
+        const nFila = fila.filaExcel || idx + 2, guardado = !deEstaCarga.has(existente.id), propio = req.actor.id != null && existente.evaluadorUserId === req.actor.id;
+        const omitir = (porque) => { omitidas++; avisos.push(`Fila ${nFila}: ${porque}`); };
+        if (guardado && !sinTope && !propio) {
+          sinPermiso++;
+          return omitir('ese monitoreo ya está guardado y lo calificó otra persona. No se cambió.');
+        }
+        // Al corregir uno propio, el evaluador no cambia (igual que al editarlo).
+        const nuevo = { ...payload, canalAuditado: payload.canalAuditado || existente.canalAuditado, evaluador: guardado && !sinTope ? existente.evaluador : payload.evaluador };
+        const cambios = cambiosMonitoreo(existente, nuevo, plantilla.items);
+        if (guardado && !sinTope) {
+          if (!cambios.length && existente.canal === nuevo.canal && existente.plantillaId === nuevo.plantillaId) { sinCambios++; return; }
+          if (!puedeEditarMonitoreo(req.actor, existente)) {
+            sinPermiso++;
+            return omitir('ese monitoreo ya está guardado. Con esta plantilla solo lo cambia el rol Reportes o el administrador.');
+          }
+          if (edicionesDelMes(req.actor.id, mesEd) >= MAX_EDICIONES_MES) {
+            sinCupo++;
+            return omitir(`ya usaste las ${MAX_EDICIONES_MES} ediciones de monitoreos de este mes. No se cambió.`);
+          }
+          db.prepare('INSERT INTO calidad_ediciones (userId, monitoreoId, mes, ts) VALUES (?,?,?,?)').run(req.actor.id, existente.id, mesEd, Date.now());
+          ediciones++;
+        }
+        actualizar.run({ ...nuevo, id: existente.id, updatedAt: guardado && cambios.length ? now : existente.updatedAt });
+        actualizadas++;
+        // El antes y el después de cada uno, como al editarlo (sin textos libres ni teléfonos).
+        if (guardado && cambios.length) {
+          logCalEvent('MONITOREO_EDIT', existente.asesor, b.campana, req.actor, `Monitoreo ${existente.id} · Puntaje: ${score.puntaje} · por carga masiva` +
+            (sinTope ? '' : ` · edición ${edicionesDelMes(req.actor.id, mesEd)} de ${MAX_EDICIONES_MES} del mes (quien lo calificó)`) + ' · ' + cambios.join(' · '));
         }
       });
     });
@@ -1092,10 +1126,11 @@ router.post(
       b.campana,
       b.campana,
       req.actor,
-      `Carga masiva "${b.archivoNombre || 'sin nombre'}"${b.plantillaId ? ' con la plantilla «' + (plantillaRow.nombre || plantillaRow.campana) + '»' : ''}: ${insertadas} nueva(s), ${actualizadas} actualizada(s), ${omitidas} omitida(s)`
+      `Carga masiva "${b.archivoNombre || 'sin nombre'}"${b.plantillaId ? ' con la plantilla «' + (plantillaRow.nombre || plantillaRow.campana) + '»' : ''}: ${insertadas} nueva(s), ${actualizadas} actualizada(s), ${omitidas} omitida(s)` +
+        (sinPermiso ? `, ${sinPermiso} de ellas ya guardadas por otra persona o sin permiso para editarlas` : '') + (sinCupo ? `, ${sinCupo} sin ediciones disponibles este mes` : '') + (sinCambios ? `, ${sinCambios} iguales a lo guardado` : '')
     );
     const sinUsuario = enlace.revisarNombres(db, b.campana, alias.filas.map((f) => f.asesor)); // Fase 353
-    res.status(201).json({ insertadas, actualizadas, omitidas, avisos, filasUnificadasPorAlias: alias.filasUnificadas, asesoresUnificadosPorAlias: alias.asesoresUnificados, sinUsuario });
+    res.status(201).json({ insertadas, actualizadas, omitidas, avisos, sinCambios, sinPermiso, sinCupo, ediciones: sinTope ? null : { mes: mesEd, usadas: edicionesDelMes(req.actor.id, mesEd), maximo: MAX_EDICIONES_MES, enEstaCarga: ediciones }, filasUnificadasPorAlias: alias.filasUnificadas, asesoresUnificadosPorAlias: alias.asesoresUnificados, sinUsuario });
   })
 );
 

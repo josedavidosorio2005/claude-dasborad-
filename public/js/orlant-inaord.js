@@ -26,7 +26,9 @@ function _ioApi(mod, sinAcceso) {
     sinAcceso: sinAcceso,
     // «desde» y «epoca» = los de la última lectura: el servidor manda solo lo que cambió.
     estado: function (desde, epoca) { return apiRequest('GET', B + '/estado' + (desde == null ? '' : '?desde=' + e(desde) + '&epoca=' + e(epoca))); },
-    cargar: function (archivo, columnas, filas) { return post('/cargas', { archivo: archivo, columnas: columnas, filas: filas }); },
+    // 28/12/2026: primero se revisa (dryRun, no guarda nada) y se guarda con la firma de esa revisión.
+    revisarCarga: function (archivo, columnas, filas) { return post('/cargas', { archivo: archivo, columnas: columnas, filas: filas, dryRun: true }); },
+    cargar: function (archivo, columnas, filas, firma) { return post('/cargas', { archivo: archivo, columnas: columnas, filas: filas, firma: firma }); },
     borrarCarga: function (id, conservar) { return apiRequest('DELETE', B + '/cargas/' + e(id) + (conservar ? '?conservar=1' : '')); },
     habilitar: function (id) { return post('/asesores', { id: num(id) }); },
     quitar: function (id) { return apiRequest('DELETE', B + '/asesores/' + e(id)); },

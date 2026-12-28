@@ -605,6 +605,10 @@ L("$('archivo').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) 
   + "['dragleave','drop'].forEach(e=>dropEst.addEventListener(e,ev=>{ev.preventDefault();dropEst.classList.remove('on');}));\n"
   + "dropEst.addEventListener('drop',ev=>{ const f=ev.dataTransfer.files[0]; if(f) procesarEstados(f); });\n"
   + "$('archivoEst').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) procesarEstados(f); e.target.value=''; });");
+// La librería que lee Excel se pide al abrir la STA (orlant-sta.js). Con internet lento, un archivo elegido antes de que llegara decía «XLSX is not defined».
+L("function leerArchivo(file){\n", `async function leerArchivo(file){
+  if(typeof asegurarXLSX==='function'){ try{ await asegurarXLSX(); }catch(e){ throw new Error('no se pudo cargar el lector de Excel. Revisa la conexión e inténtalo de nuevo.'); } }
+`);
 L("function exportarExcel(){", `// Pedido de Edwin (25/11): «Actualizar estado». Lee Numero Autorizacion y Estado; el resto lo hace el servidor.
 async function procesarEstados(file){
   const box=$('estadoMsg'); box.innerHTML=\`<div class="msg warn">Leyendo \${esc(file.name)}…</div>\`;
@@ -1289,6 +1293,7 @@ async function confirmarCorreccion(){
 function cancelarCorreccion(){ correccionPendiente=null; $('corMsg').innerHTML='<div class="msg warn">No se corrigió nada.</div>'; }
 async function revertirCorreccion(id){
   let R; try{ R=await API.revertirCorreccion(id,true); }catch(e){ toast('No se pudo revisar la corrección: '+e.message); return; }
+  if(!R.aRevertir){ toast('No hay ningún caso para devolver: ya no están en la base, o su número anterior ya es de otro caso.'); return; }
   if(!await confirmar(\`¿Devolver \${fmt(R.aRevertir)} \${R.aRevertir===1?'caso':'casos'} al número que \${R.aRevertir===1?'tenía':'tenían'} antes? Conservan todo lo demás, también las gestiones hechas después de corregir.\`
     + (R.chocan?\` Se quedan con el número real, porque el anterior ya es de otro caso: \${fmt(R.chocan)}.\`:'')
     + (R.yaNoEstan?\` Ya no están en la base: \${fmt(R.yaNoEstan)}.\`:''),{titulo:'Revertir corrección',ok:'Revertir',peligro:true})) return;
@@ -1305,6 +1310,85 @@ L("  return filas.map((f,r)=>{ const g=(f||[]).slice(); if(r<hi||(r>hi&&vacia(f)
 css = css.replace(/\n$/, '') + `
 /* 24/12/2026: «Corregir números de autorización» (solo el administrador) */
 .sta-cor-malas{margin:6px 0 0;padding-left:18px;overflow-wrap:anywhere}
+`;
+
+// 8r) El número con y sin los ceros de adelante (decisión del usuario, 24/12/2026; docs/plan-sta-numeros.md). Es el mismo caso: lo reconoce el
+// servidor (orlant-sta.js, _buscador). Aquí: el número viaja como está en el Excel (si es un número, como número), para que el servidor sepa cuál
+// pudo perder los ceros y cuál quedó redondeado; los avisos de cada archivo; y «Descargar» busca los casos con la misma regla.
+L("objs.push({numero:typeof n==='number'?String(n):String(n??'').trim(), estado:", "objs.push({numero:typeof n==='number'?n:String(n??'').trim(), estado:");
+L("out.push(typeof n==='number'?String(n):String(n??'').trim()); }", "out.push(typeof n==='number'?n:String(n??'').trim()); }");
+L("function normHeader(h){", `function sinCeros(k){ return /^\\d+$/.test(k)?k.replace(/^0+(?=\\d)/,''):k; } // 24/12/2026: la misma regla del servidor
+function normHeader(h){`);
+L("async function numerosRetirados(){", `// 24/12/2026: lo que hay que saber de los números de un archivo. que: lo que no se hizo con los redondeados, para una fila y para varias.
+function avisoNumeros(R,que){
+  const lista=(l,n)=>\`<br><span class="sta-no-existen">\${l.map(esc).join(', ')}\${n>l.length?' …':''}</span>\`;
+  const ent=Object.entries(R.comoNumeroEn||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>\`\${esc(k)}: \${fmt(n)}\`).join(', ');
+  return (R.redondeados?\`<div class="msg err"><b>\${fmt(R.redondeados)}</b> \${R.redondeados===1?'fila no se '+que[0]:'filas no se '+que[1]}: el número de autorización tiene más de 15 cifras y Excel le cambió las últimas, así que no es el real. Pide el archivo con la columna Numero Autorizacion como texto:\${lista(R.redondeadosLista,R.redondeados)}</div>\`:'')
+    + (R.conCeros?\`<div class="msg warn"><b>\${fmt(R.conCeros)}</b> \${R.conCeros===1?'caso ya estaba guardado':'casos ya estaban guardados'} sin los ceros de adelante que trae este archivo. No se \${R.conCeros===1?'creó':'crearon'} otra vez. El administrador \${R.conCeros===1?'le':'les'} pone el número completo en «Corregir números de autorización»:\${lista(R.conCerosLista.map(([viene,guardado])=>guardado+' → '+viene),R.conCeros)}</div>\`:'')
+    + (R.comoNumero?\`<div class="msg warn"><b>\${fmt(R.comoNumero)}</b> \${R.comoNumero===1?'fila trae':'filas traen'} el número de autorización como número y no como texto (\${ent}). Excel les pudo quitar los ceros de adelante. Pide la base con la columna Numero Autorizacion como texto.</div>\`:'');
+}
+async function numerosRetirados(){`);
+// Los avisos, en las cuatro lecturas de un archivo.
+L("filas se omitieron porque no tienen Numero Autorizacion.</div>`:'')\n", "filas se omitieron porque no tienen Numero Autorizacion.</div>`:'')\n    + avisoNumeros(R,['cargó','cargaron'])\n");
+L("${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'');", "${R.noExistenLista.map(esc).join(', ')}${R.noExisten>R.noExistenLista.length?' …':''}</span></div>`:'')\n    + avisoNumeros(R,['actualizó','actualizaron']);");
+L("${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'');", "${R.sinFecha?R.sinFecha+' sin fecha de gestión':''}.</div>`:'')\n    + avisoNumeros(R,['carga','cargan']);");
+L("R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'');", "R.repetidos?n(R.repetidos)+' repetidos en el archivo (cuenta uno)':''].filter(Boolean).join(' · ')}.</div>`:'')\n    + avisoNumeros(R,['retira','retiran']);");
+L("<td>${c.sinNum||0}</td>", "<td>${c.sinNum||0}${c.redondeados?` <small class=\"muted\">(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td>");
+// «Descargar»: la fila de un caso retirado sale del archivo aunque ahí venga sin los ceros, y las demás encuentran su historial y salen con el
+// número completo.
+L("  return filas.filter((f,i)=>i<=hi||!f||!ret.has(normClave(f[iN])));\n", `  const activos=new Map(Object.keys(S.casos).filter(k=>!ret.has(k)).map(k=>[sinCeros(k),k])), fuera=new Set([...ret].map(sinCeros).filter(k=>!activos.has(k)));
+  const vienen=new Set(filas.map((f,i)=>i>hi&&f?normClave(f[iN]):''));
+  return filas.filter((f,i)=>{ if(i<=hi||!f) return true; const k=normClave(f[iN]); return !fuera.has(sinCeros(k))&&!(ret.has(k)&&vienen.has(activos.get(sinCeros(k)))); });
+`);
+L("  const real=f=>H.corregidos&&H.corregidos.get(normClave(f[iN]))||''; // 24/12/2026\n  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(real(f)||normClave(f[iN]))||[]):[]);\n",
+  `  // 24/12/2026: el caso de cada fila es el corregido, el que tiene ese número o el que solo se diferencia en los ceros de adelante.
+  const completo=new Map(); for(const k of [...Object.keys(S.casos),...H.keys()]) if(k.length>(completo.get(sinCeros(k))||'').length) completo.set(sinCeros(k),k);
+  const casoDe=k=>(H.corregidos&&H.corregidos.get(k))||(S.casos[k]||H.has(k)?k:completo.get(sinCeros(k))||k);
+  const hist=filas.map((f,r)=>r>hi&&!vacia(f)?(H.get(casoDe(normClave(f[iN])))||[]):[]);
+`);
+L("    if(r>hi&&real(f)) g[iN]=real(f);\n", "    if(r>hi){ const k=normClave(f[iN]), c=casoDe(k); if(c.length>k.length) g[iN]=c; }\n");
+
+// 8s) Revisar antes de guardar (pedido del usuario, 28/12/2026). El servidor hace la misma carga sin guardarla y devuelve qué pasaría; aquí se
+// muestra y solo «Guardar carga» la guarda, con la firma de lo que se revisó. Un número que es el de más de un caso queda aparte.
+L("  box.innerHTML=`<div class=\"msg warn\">Guardando ${esc(file.name)} en la plataforma…</div>`;\n  let R; try{ R=await API.cargar(file, mapa.map(m=>m[1]), objs); }catch(e){ box.innerHTML=`<div class=\"msg err\">No se pudo guardar: ${esc(e.message)}</div>`; return; }\n",
+  `  box.innerHTML=\`<div class="msg warn">Revisando \${esc(file.name)}…</div>\`;
+  const cols=mapa.map(m=>m[1]);
+  let V; try{ V=await API.revisarCarga(file, cols, objs); }catch(e){ if(cargaPendiente===esta) box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  if(cargaPendiente!==esta) return; // mientras se revisaba, eligieron otro archivo
+  Object.assign(esta,{file,cols,objs,faltan,firma:V.firma});
+  box.innerHTML=resumenCarga(V,file.name)+(faltan.length?\`<div class="msg err">Columnas que no se encontraron en el archivo: \${faltan.map(esc).join(', ')}</div>\`:'')
+    + (V.nuevos||V.dup||V.reactivados?\`<div class="fila" style="margin-top:12px"><button class="btn pri" onclick="guardarCarga()">Guardar carga</button><button class="btn" onclick="cancelarCarga()">Cancelar</button></div>\`:'<div class="msg err">No hay nada para guardar.</div>');
+}
+// Lo que haría la carga, sin haber guardado nada: cuatro cuentas y, debajo, por qué se rechaza cada grupo de filas.
+function resumenCarga(R,nombre){
+  const ya=R.dup-R.repetidas, malas=[[R.sinNum,'sin Numero Autorizacion'],[R.redondeados,'con un número que Excel redondeó'],[R.aparte,'con un número que es el de más de un caso'],[R.repetidas,R.repetidas===1?'repetida en el mismo archivo':'repetidas en el mismo archivo']].filter(x=>x[0]);
+  return \`<div class="msg warn"><b>Revisa antes de guardar.</b> Todavía no se ha guardado nada de «\${esc(nombre)}» (\${fmt(R.leidas)} \${R.leidas===1?'fila':'filas'}).</div>
+    <div class="kpis sta-rev" role="group" aria-label="Resumen de la carga">\${[['Casos nuevos',R.nuevos],['Ya existen',ya],['Se reactivan',R.reactivados],['Se rechazan',malas.reduce((s,x)=>s+x[0],0)]].map(([a,b])=>\`<div class="kpi"><small>\${a}</small><b>\${fmt(b)}</b></div>\`).join('')}</div>\`
+    + (malas.length?\`<div class="msg err">Filas que no entran: \${malas.map(([n,t])=>\`<b>\${fmt(n)}</b> \${t}\`).join(' · ')}.</div>\`:'')
+    + (R.nuevosFuera?\`<div class="msg warn"><b>\${fmt(R.nuevosFuera)}</b> de los nuevos entran fuera de gestión, por su Estado.</div>\`:'')
+    + (ya?\`<div class="msg ok">De los que ya existen, \${R.actEst?\`<b>\${fmt(R.actEst)}</b> \${R.actEst===1?'cambia':'cambian'} de Estado\`:'ninguno cambia de Estado'}\${R.salieron?\` y <b>\${fmt(R.salieron)}</b> \${R.salieron===1?'sale':'salen'} de la gestión y de la bandeja de su asesora\`:''}\${R.volvieron?\` y <b>\${fmt(R.volvieron)}</b> \${R.volvieron===1?'vuelve':'vuelven'} a quedar disponible\${R.volvieron===1?'':'s'}\`:''}. Se conservan sus gestiones y sus citas.</div>\`:'')
+    + (R.reactivados?\`<div class="msg ok">Los que se reactivan (retirados \${esc(R.retiradosEl)}) quedan así: \${partesReactivados(R.reactivadosEn)}.</div>\`:'')
+    + avisoNumeros(R,['carga','cargan']);
+}
+let cargaPendiente=null; // la carga revisada que espera el sí
+function cancelarCarga(){ cargaPendiente=null; $('cargaMsg').innerHTML='<div class="msg warn">No se guardó nada.</div>'; }
+async function guardarCarga(){
+  const p=cargaPendiente; if(!p||!p.firma) return; cargaPendiente=null; // un doble clic no la guarda dos veces
+  const {file,faltan}=p, box=$('cargaMsg');
+  box.innerHTML=\`<div class="msg warn">Guardando \${esc(file.name)} en la plataforma…</div>\`;
+  let R; try{ R=await API.cargar(file, p.cols, p.objs, p.firma); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo guardar: \${esc(e.message)}</div>\`; return; }
+`);
+L("async function procesarCarga(file){\n  const box=$('cargaMsg');", "async function procesarCarga(file){\n  const esta=cargaPendiente={}; // 28/12/2026: la que se está revisando; elegir otro archivo la reemplaza\n  const box=$('cargaMsg');");
+L("    + (R.conCeros?`<div class=\"msg warn\"><b>${fmt(R.conCeros)}</b>", "    + (R.aparte?`<div class=\"msg err\"><b>${fmt(R.aparte)}</b> ${R.aparte===1?'número queda aparte: es el':'números quedan aparte: cada uno es el'} de más de un caso de la base, con los ceros de adelante y sin ellos, y no se sabe cuál es. No se cambió ninguno de esos casos. Avísale al administrador:${lista(R.aparteLista.map(([viene,casos])=>viene+' (casos '+casos.join(' y ')+')'),R.aparte)}</div>`:'')\n    + (R.conCeros?`<div class=\"msg warn\"><b>${fmt(R.conCeros)}</b>");
+L("(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}</td>", "(y ${fmt(c.redondeados)} que Excel redondeó)</small>`:''}${c.aparte?` <small class=\"muted\">(y ${fmt(c.aparte)} aparte)</small>`:''}</td>");
+{ // Solo en procesarCarga: el archivo que ya se reemplazó por otro no escribe nada en la pantalla.
+  const i = js.indexOf('async function procesarCarga(file){'), j = js.indexOf('\nfunction resumenCarga(', i);
+  js = js.slice(0, i) + una(js.slice(i, j), "try{ filas=await leerArchivo(file); }catch(e){ box.innerHTML=", "try{ filas=await leerArchivo(file); }catch(e){ if(cargaPendiente===esta) box.innerHTML=").replace("</div>`; return; }\n", () => "</div>`; return; }\n  if(cargaPendiente!==esta) return;\n") + js.slice(j);
+}
+css = css.replace(/\n$/, '') + `
+/* 28/12/2026: el resumen de la carga antes de guardarla */
+.sta-rev{margin:12px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.sta-rev{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.

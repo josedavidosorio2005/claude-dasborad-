@@ -11,6 +11,7 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -27,7 +28,7 @@ before(async () => {
   crear('sta10_sup', 'Líder Inventada', 'SUPERVISOR', { campana_ORLANT: true, cliente_ORLANT: true });
   id1 = crear('sta10_as1', 'Asesora Inventada', 'ASESOR', { campana_ORLANT: true }, 'ORLANT');
   [sup, as1] = await Promise.all(['sta10_sup', 'sta10_as1'].map((u) => tokenFor(u, 'Clave#2026x')));
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'b.xlsx', columnas: STA.CAMPOS, filas: [1, 2, 3].map(fila) })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'b.xlsx', columnas: STA.CAMPOS, filas: [1, 2, 3].map(fila) })).status, 200);
   assert.equal((await request(app).post(B + '/asignar').set(H(sup)).send({ agenteId: id1, cantidad: 3 })).status, 200);
   assert.equal((await request(app).post(B + '/casos/TR1/codificar').set(H(as1)).send({ tipi: 'No contesta', obs: 'Obs inventada' })).status, 200);
 });
@@ -44,7 +45,7 @@ test('1) «Actualizar estado» guarda en el histórico QUIÉN hizo el cambio (la
   // La gestión hecha por la asesora sigue a su nombre (TR1).
   assert.equal(caso('TR1').agenteId, id1);
   // La carga normal también deja quién fue.
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'b2.xlsx', columnas: STA.CAMPOS, filas: [Object.assign(fila(3), { Estado: 'Anulada' })] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'b2.xlsx', columnas: STA.CAMPOS, filas: [Object.assign(fila(3), { Estado: 'Anulada' })] })).status, 200);
   const h3 = JSON.parse(caso('TR3').hist).pop();
   assert.equal(h3.origen, 'carga'); assert.match(h3.por, /Líder Inventada|sta10_sup/);
 });

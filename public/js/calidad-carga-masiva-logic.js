@@ -229,6 +229,16 @@ function cmParseRows(aoa, items){
   return { filas: filas, avisos: avisos, sinCanal: sinCanal, sinColumna: sinColumna }; // 09/12/2026: el aviso de las filas sin canal lo arma la pantalla
 }
 
+// 28/12/2026: lo que quedó de una carga, en una frase. Las filas omitidas dicen por qué (el detalle, fila por fila, va en los avisos).
+function cmTextoResultado(r){
+  var t = (r.insertadas||0)+' nueva(s), '+(r.actualizadas||0)+' actualizada(s), '+(r.omitidas||0)+' omitida(s)', de = [];
+  if(r.sinPermiso) de.push(r.sinPermiso+' ya '+(r.sinPermiso===1?'guardada y calificada':'guardadas y calificadas')+' por otra persona, o que solo cambia el rol Reportes');
+  if(r.sinCupo) de.push(r.sinCupo+' porque ya no te quedan ediciones este mes');
+  if(de.length) t += ': '+de.join(' y ');
+  if(r.sinCambios) t += '; '+r.sinCambios+(r.sinCambios===1?' ya estaba igual':' ya estaban iguales');
+  return t;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     CM_COLUMNAS_FIJAS: CM_COLUMNAS_FIJAS,
@@ -244,5 +254,6 @@ if (typeof module !== 'undefined' && module.exports) {
     cmParseFecha: cmParseFecha,
     cmParseRespuesta: cmParseRespuesta,
     cmParseRows: cmParseRows,
+    cmTextoResultado: cmTextoResultado, // 28/12/2026
   };
 }
