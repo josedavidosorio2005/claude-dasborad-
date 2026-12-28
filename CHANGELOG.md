@@ -18,6 +18,57 @@ sepan que hay nuevo, que se corrigio y que falta.
   Excel y el PDF de Flujo por hora, la hora va de primera (allá sale después del día 31).
 - **Qué falta:** Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre. El tablero de siempre no cambia.
 
+## 1.428.0 — 24/12/2026
+
+- **Inventario Sistemas, revisión de los soportes y del módulo completo.** Lo que se encontró fallando:
+- **Un soporte recién subido no se veía** si se cerraba la ficha y se volvía a abrir mientras subía: decía que el equipo no tenía soportes, aunque sí había quedado. Tampoco salía en la vista «Soportes». Ya sale en las dos.
+- **Dos personas que subían el mismo archivo a la vez** dejaban el soporte repetido. Ya queda uno solo.
+- **Un doble clic en «Subir soporte»** lo anotaba dos veces en el Historial. Ya no.
+- **Con el teclado no se podía trabajar.** Las ventanas se abrían sin recibir el foco y Tab seguía por detrás; las filas y las tarjetas no se podían abrir, no se podía adjuntar el acta firmada y había que pasar por el menú cerrado. Ahora Enter abre la fila,
+  Tab se queda en la ventana, Escape la cierra y se vuelve al mismo punto de la lista. Al cerrar el Inventario se vuelve a su tarjeta. Con el mouse o en el celular todo sigue igual.
+- **Lector de pantalla:** los campos quedan unidos a su título, y las ventanas y los avisos se leen. También se puede hacer clic en el título de un campo para escribir en él.
+- **Mensajes:** un archivo de 0 KB dice que está vacío, uno que apenas pasa de 8 MB ya no dice «pesa 8 MB y el máximo es 8 MB», y un Excel de una fila dice «1 fila».
+- **Historial:** un nombre de archivo largo y sin espacios se cortaba. Ya se ve completo.
+
+## 1.427.0 — 24/12/2026
+
+- **Las cuentas de Sistemas ya no reciben las observaciones.** Son textos que escribe el equipo y pueden traer datos de un paciente. Al consultar los tableros de los clientes no les llegan:
+  - de Calidad: la observación de cada monitoreo, el motivo y la causa escritos a mano, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Son los mismos campos que ya no recibe la cuenta del cliente;
+  - de «Errores» de Clínica Aurora: la observación de cada error y el plan de acción del mes.
+- **Sigue viendo lo demás:** notas, clasificación, ítems, asesor, evaluador y cantidad de errores. En «Errores», en el lugar del plan de acción, la pantalla dice por qué no salen.
+- **Los demás usuarios siguen igual.** Ningún permiso ni dato cambió.
+
+## 1.426.0 — 28/12/2026
+
+- **STA, Inasistencia y Ordenamiento 3P: antes de guardar una base se ve un resumen.** Dice cuántos casos son nuevos, cuántos ya existen, cuántos se reactivan y cuántos se rechazan y por qué. Solo se guarda con «Guardar carga».
+- **Si otra persona cargó mientras se miraba el resumen,** no se guarda nada y la pantalla pide revisar otra vez. Así dos personas a la vez no crean casos repetidos.
+- **Inasistencia y Ordenamiento 3P también reconocen el mismo documento o el mismo examen con los ceros de adelante o sin ellos.** La STA ya lo hacía desde la 1.424.0.
+- **Un número que coincide con más de un caso queda aparte:** no se cambia ninguno y el aviso dice cuáles son.
+- **Quien tenga la página abierta desde antes** tiene que recargarla (F5) para poder cargar una base.
+
+## 1.425.0 — 28/12/2026
+
+- **Calidad, «Carga masiva»: un monitoreo ya guardado se cambia con las mismas reglas que al editarlo.** Lo corrige quien lo calificó, dentro de sus 10 ediciones del mes, o el administrador, sin tope.
+- **La pantalla dice qué filas no se guardaron y por qué.** La lista queda a la vista hasta elegir otro archivo. Las filas nuevas entran como siempre.
+- **Subir otra vez el mismo archivo no cambia nada** ni gasta ediciones.
+- **El Historial guarda el antes y el después** de cada monitoreo que cambia una carga, sin observaciones ni teléfonos.
+
+## 1.424.0 — 24/12/2026
+
+- **STA de ORLANT: el mismo número de autorización, con los ceros de adelante o sin ellos, es el mismo caso.** Cuando una base trae esa columna como número, Excel borra los ceros y antes se creaba otro caso. Ahora se actualiza
+  el que ya está. Vale para «Cargar base», «Actualizar estado de autorizaciones» y «Retirar autorizaciones».
+- **Un número de más de 15 cifras que viene como número no entra:** Excel le cambia las últimas y el real no se puede recuperar. El aviso dice cuáles son y las demás filas se cargan.
+- **La carga avisa** cuántas filas traen el número como número y de qué entidad, y qué casos están guardados sin los ceros que trae el archivo.
+- **No le cambia el número a ningún caso.** Eso se hace aparte, en «Corregir números de autorización».
+- **Si un caso está dos veces y se retira uno,** la base del día siguiente no lo devuelve: actualiza el que quedó.
+- **Con internet lento,** elegir un archivo apenas se abre la STA ya no da error: la pantalla espera a que cargue el lector de Excel.
+- **«Revertir» una corrección de números:** la asesora que tenía la página abierta puede guardar su gestión, y si no hay ningún caso para devolver, lo dice y no queda marcada como revertida.
+
+## 1.423.1 — 24/12/2026
+
+- **Administración › Usuarios: una cuenta ya no pierde «Puede cargar datos operativos» sin avisar.** Pasaba desde la 1.422.0: si se abría una cuenta de REPORTES y después se editaba otra que tenía ese permiso, la casilla
+  aparecía desmarcada y al guardar se le quitaba.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de

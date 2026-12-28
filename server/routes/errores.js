@@ -1,5 +1,6 @@
 // routes/errores.js — Fase 284: pestaña «Errores» (errores de agendamiento).
-//  - Leer (la pestaña): quien tiene acceso al cliente, tambien la cuenta del cliente.
+//  - Leer (la pestaña): quien tiene acceso al cliente, tambien la cuenta del cliente. SISTEMAS, sin las observaciones ni
+//    el plan de acción (24/12/2026, privacidad-cliente.js).
 //  - Agregar / editar / borrar errores y escribir el «Plan de acción» del mes: el
 //    administrador o el SUPERVISOR de ese cliente. Nunca la cuenta del cliente.
 //  - Solo clientes con el modulo `errores` en el registro (hoy CLINICA AURORA).
@@ -48,6 +49,7 @@ const detalleLog = (f) => `mes ${f.mes}, asesora "${f.asesor}", cantidad ${f.can
 // registró, editó o actualizó el plan sale siempre «InConexión» (Calidad tampoco le da el evaluador). Los demás roles, igual.
 const EQUIPO = 'InConexión';
 function resumenPara(actor, campana, r) {
+  if (privacidad.sinTextosLibres(actor)) return privacidad.erroresSinTextos(r); // 24/12/2026: SISTEMAS
   if (!privacidad.esCuentaCliente(actor)) return r;
   const nombres = [];
   Object.values(r.porAsesor || {}).forEach((lista) => lista.forEach((a) => nombres.push(a.asesor)));

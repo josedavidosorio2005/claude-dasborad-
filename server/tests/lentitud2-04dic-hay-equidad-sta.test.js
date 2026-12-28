@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -49,7 +50,7 @@ test('Equidad /hay: sí o no igual que «total > 0» de /estado, mismo permiso, 
 test('STA /hay: sí o no igual que «total > 0» de /resumen, mismo permiso', async () => {
   assert.equal((await request(app).get(ST + '/hay').set(H(admin))).body.hay, (await request(app).get(ST + '/resumen').set(H(admin))).body.total > 0);
   const fila = { 'Fecha Ingreso Sta': '2026-11-02 08:00:00', Entidad: 'ENTIDAD FICTICIA', 'Numero Autorizacion': 'LT2-1', Estado: 'En proceso', 'Descripcion Cups': 'CUPS FICTICIO', 'Fecha Autorizacion': '2026-10-01 00:00:00', 'Fecha Expiracion': '2027-01-01 00:00:00', Servicio: 'SERVICIO X' };
-  const c = await request(app).post(ST + '/cargas').set(H(sup)).send({ archivo: 'base-ficticia.xlsx', columnas: STA.CAMPOS.slice(), filas: [fila] });
+  const c = await subirCarga(ST + '/cargas', H(sup), { archivo: 'base-ficticia.xlsx', columnas: STA.CAMPOS.slice(), filas: [fila] });
   assert.equal(c.status, 200);
   for (const t of [admin, sup, cli]) {
     const r = await request(app).get(ST + '/hay').set(H(t));

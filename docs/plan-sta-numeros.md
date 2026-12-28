@@ -1,25 +1,30 @@
 # STA de ORLANT: que no vuelva a entrar un número sin los ceros
 
-Propuesta del 24/12/2026, por pedido del usuario. **No está construida.** La corrección de los que ya entraron es aparte (v1.421.0) y tampoco se ha aplicado.
+Propuesto y construido el 24/12/2026 (v1.424.0), con la decisión del usuario. La corrección de los que ya entraron es aparte (v1.421.0) y no se ha aplicado.
 
-## Qué pasa
+## Qué pasaba
 
 - En el Excel de la base, la columna «Numero Autorizacion» de una entidad viene como **número** y no como texto. Excel borra los ceros de adelante antes de que el archivo llegue a la plataforma.
-- El mismo caso puede llegar un día con los ceros y otro sin ellos. La plataforma los ve como dos números distintos y crea **dos casos**.
-- La base de cada día trae otra vez los casos de antes. Si se corrigen los números y la base siguiente llega igual, la carga no los reconoce y los crea de nuevo, sin gestión.
+- El mismo caso puede llegar un día con los ceros y otro sin ellos. La plataforma los veía como dos números distintos y creaba **dos casos**.
+- La base de cada día trae otra vez los casos de antes. Si se corregían los números y la base siguiente llegaba igual, la carga los creaba de nuevo, sin gestión.
 
-## Qué se propone
+## Qué hace ahora
 
-| # | Cambio | Para qué | ¿Antes de aplicar la corrección? |
-|---|---|---|---|
-| 1 | «Cargar base», «Actualizar estado», el histórico y «Retirar autorizaciones» reconocen un número ya corregido y usan el caso que existe | Que la base de mañana no duplique lo corregido | **Sí** |
-| 2 | Si un número nuevo es igual a otro sin contar los ceros de adelante, no se crea otro caso: sale aparte en el resumen de la carga, con los dos números | Que no haya más casos dobles por esto | **Sí** |
-| 3 | Aviso al cargar: cuántas filas traen el número como número y de qué entidad | Que quien carga lo sepa ese mismo día. No bloquea | No |
-| 4 | Rechazar las filas con más de 15 dígitos que vengan como número | Excel les cambia las últimas cifras por ceros, y eso no se puede recuperar. Hoy no hay ninguna | No |
-| 5 | Pedir la base con esa columna como texto | Es el arreglo de raíz: los demás son una red por si vuelve a pasar | No |
+| Lo que trae el archivo | Qué pasa |
+|---|---|
+| El número sin los ceros, y el caso guardado con ellos | Se actualiza ese caso. El resumen dice cuántos fueron |
+| El número con los ceros, y el caso guardado sin ellos | Se actualiza ese caso y sale en un aviso con los dos números. El número no cambia: se corrige en «Corregir números de autorización» |
+| El mismo número en dos filas, con los ceros y sin ellos | Es una sola autorización. Si es nueva, entra con el número completo |
+| Un número de más de 15 cifras que viene como número | Esa fila no entra, porque Excel le cambió las últimas cifras. El aviso dice cuáles son; el resto del archivo se carga |
+| La columna como número | Entra, con un aviso de cuántas filas y de qué entidad |
+| Los dos casos ya existían de antes | Cada fila va al que tiene su número igual. No se unen ni se borran |
+| Uno de los dos se retiró | La fila va al que quedó activo, y el retirado sigue retirado |
 
-## Qué se recomienda
+Vale para «Cargar base», «Actualizar estado de autorizaciones», «Retirar autorizaciones» y el histórico. Un número con letras o guiones solo coincide si es igual.
 
-1. Construir los cuatro primeros en un solo PR, con los dos primeros como condición para aplicar la corrección.
-2. Preguntarle a Edwin si los números de esa entidad tienen siempre el mismo largo. Si es así, la carga podría completar los ceros sola, y la base de cada día quedaría bien desde que entra.
-3. Mostrarle los casos que ya están dos veces, para que diga cuál queda.
+## Qué falta
+
+1. **Aplicar la corrección** de los que ya entraron: vista previa y, con el OK del usuario, «Corregir números de autorización».
+2. **Los casos que ya están dos veces:** que Edwin diga cuál queda. El otro se saca con «Retirar autorizaciones».
+3. **Pedir la base con esa columna como texto.** Es el arreglo de raíz: lo demás es una red por si vuelve a pasar.
+4. **Preguntarle a Edwin si los números de esa entidad tienen siempre el mismo largo.** Si es así, la carga podría completar los ceros sola.

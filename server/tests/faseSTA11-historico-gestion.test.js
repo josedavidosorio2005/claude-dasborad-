@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -36,7 +37,7 @@ before(async () => {
   const tipis = [...new Set(cfg.tipis.concat(['Agenda InConexion', 'No contesta', 'Paciente atendido']))];
   assert.equal((await request(app).put(B + '/config/tipis').set(H(admin)).send({ tipis, efectivas: ['Agenda InConexion'] })).status, 200);
   // Ya existe en la base actual (ganará sobre el histórico).
-  assert.equal((await request(app).post(B + '/cargas').set(H(sup)).send({ archivo: 'base.xlsx', columnas: STA.CAMPOS, filas: [Object.assign(fila('HX-EXISTE', 'En proceso'), {})] })).status, 200);
+  assert.equal((await subirCarga(B + '/cargas', H(sup), { archivo: 'base.xlsx', columnas: STA.CAMPOS, filas: [Object.assign(fila('HX-EXISTE', 'En proceso'), {})] })).status, 200);
 });
 
 test('revisar (dryRun): hace las cuentas y NO escribe nada', async () => {
