@@ -12,6 +12,7 @@
 let S = { agentes:[], candidatas:[], tipis:[], efectivas:[], casos:{}, cargas:[], festivos:[], histCuenta:[] };
 let VISTA=null, REV=null, EPOCA=null, FIRMA='', DESFASE=0;
 let supTab='asignar', codFg='', guardando=false, focoAntes=null, gsMesListo=false;
+let cargaPendiente=null; // la carga revisada que espera el sí
 
 //# FUNCIONES
 // Devuelve true si cambió algo de lo que se pinta.
@@ -221,9 +222,11 @@ async function leerArchivo(file){
     r.onerror=()=>ko(r.error); r.readAsArrayBuffer(file); });
 }
 async function procesarCarga(file){
+  const esta=cargaPendiente={}; // la que se está revisando; elegir otro archivo la reemplaza
   const box=$('cargaMsg'), decir=(tono,h)=>{ box.innerHTML=`<div class="msg ${tono}">${h}</div>`; };
   decir('warn',`Leyendo ${esc(file.name)}…`);
-  let filas; try{ filas=await leerArchivo(file); }catch(e){ return decir('err',`No se pudo leer el archivo: ${esc(e.message)}`); }
+  let filas; try{ filas=await leerArchivo(file); }catch(e){ if(cargaPendiente===esta) decir('err',`No se pudo leer el archivo: ${esc(e.message)}`); return; }
+  if(cargaPendiente!==esta) return;
   if(!filas.length) return decir('err','El archivo está vacío.');
   // ubicar encabezados (primera fila que contenga la columna del documento)
   const hi=filas.findIndex(r=>r.some(h=>normHeader(h)===MOD.claveHeader));
@@ -246,15 +249,39 @@ async function procesarCarga(file){
   }
   if(!objs.length) return decir('err','El archivo no tiene filas debajo de los encabezados.');
   const cols=[...new Set([...mapa.map(m=>m[1]),...(MOD.post?['MEDNOM']:[])])].filter(c=>!OCULTOS.includes(c));
-  decir('warn',`Guardando ${fmt(objs.length)} filas de ${esc(file.name)}…`);
-  let R; try{ R=await API.cargar(file.name,cols,objs.map(o=>cols.map(c=>o[c]??''))); }catch(e){ return decir('err',`No se guardó nada: ${esc(e.message)}`); }
+  decir('warn',`Revisando ${fmt(objs.length)} filas de ${esc(file.name)}…`);
+  // 28/12/2026 (pedido del usuario): el servidor hace la misma carga sin guardarla; se muestra qué pasaría y solo «Guardar carga» la guarda.
+  const datos=objs.map(o=>cols.map(c=>o[c]??''));
+  let V; try{ V=await API.revisarCarga(file.name,cols,datos); }catch(e){ if(cargaPendiente===esta) decir('err',`No se pudo revisar: ${esc(e.message)}`); return; }
+  if(cargaPendiente!==esta) return; // mientras se revisaba, eligieron otro archivo
+  Object.assign(esta,{nombre:file.name,cols,datos,faltan,firma:V.firma});
+  box.innerHTML=resumenCarga(V,file.name)+avisoFaltan(faltan)
+    + (V.nuevos||V.dup?`<div class="fila rev-bot"><button class="btn pri" onclick="guardarCarga()">Guardar carga</button><button class="btn" onclick="cancelarCarga()">Cancelar</button></div>`:'<div class="msg err">No hay nada para guardar.</div>');
+}
+function avisoFaltan(faltan){ return faltan.length?`<div class="msg err">Columnas que no se encontraron en el archivo: ${faltan.map(esc).join(', ')}</div>`:''; }
+// Lo que haría la carga, sin haber guardado nada: las cuentas y, debajo, por qué se rechaza cada grupo de filas.
+function resumenCarga(R,nombre){
+  const malas=[[R.sinNum,`sin documento (${MOD.claveHeader.toUpperCase()})`],[R.aparte,'que ya están en más de un registro, con los ceros de adelante y sin ellos'],[R.repetidas,R.repetidas===1?'repetida en el mismo archivo':'repetidas en el mismo archivo']].filter(x=>x[0]);
+  return `<div class="msg warn"><b>Revisa antes de guardar.</b> Todavía no se ha guardado nada de «${esc(nombre)}» (${fmt(R.leidas)} ${R.leidas===1?'fila':'filas'}).</div>
+    <div class="kpis k3 rev-kpis" role="group" aria-label="Resumen de la carga">${[['Registros nuevos',R.nuevos],['Ya existen',R.dup-R.repetidas],['Se rechazan',malas.reduce((s,x)=>s+x[0],0)]].map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${fmt(b)}</b></div>`).join('')}</div>`
+    + (malas.length?`<div class="msg err">Filas que no entran: ${malas.map(([n,t])=>`<b>${fmt(n)}</b> ${t}`).join(' · ')}.</div>`:'')
+    + (R.dup-R.repetidas?`<div class="msg ok">Los que ya existen (${T.identico}) no cambian${R.conCeros?`. De ellos, <b>${fmt(R.conCeros)}</b> solo se ${R.conCeros===1?'diferencia':'diferencian'} en los ceros de adelante`:''}.</div>`:'')
+    + (R.sinFecha?`<div class="msg warn"><b>${fmt(R.sinFecha)}</b> de los nuevos no ${R.sinFecha===1?'trae':'traen'} una fecha válida (${esc(T.fechaCita.toLowerCase())}).</div>`:'');
+}
+function cancelarCarga(){ cargaPendiente=null; $('cargaMsg').innerHTML='<div class="msg warn">No se guardó nada.</div>'; }
+async function guardarCarga(){
+  const p=cargaPendiente; if(!p||!p.firma) return; cargaPendiente=null; // un doble clic no la guarda dos veces
+  const box=$('cargaMsg'), decir=(tono,h)=>{ box.innerHTML=`<div class="msg ${tono}">${h}</div>`; };
+  decir('warn',`Guardando ${fmt(p.datos.length)} filas de ${esc(p.nombre)}…`);
+  let R; try{ R=await API.cargar(p.nombre,p.cols,p.datos,p.firma); }catch(e){ return decir('err',`No se guardó nada: ${esc(e.message)}`); }
   await refrescar(); pintarBase();
   box.innerHTML = `<div class="msg ok">Se cargaron <b>${fmt(R.nuevos)}</b> registros nuevos.</div>`
     + (R.conHist?`<div class="msg ok"><b>${fmt(R.conHist)}</b> pacientes ya tenían ${T.casos} en bases anteriores. Entraron normal y el asesor verá su histórico.</div>`:'')
     + (R.dup?`<div class="msg warn">No se cargaron <b>${fmt(R.dup)}</b> registros porque ya existen idénticos (${T.identico}).</div>`:'')
     + (R.sinNum?`<div class="msg warn"><b>${fmt(R.sinNum)}</b> filas se omitieron porque no tienen documento (${MOD.claveHeader.toUpperCase()}).</div>`:'')
     + (R.sinFecha?`<div class="msg warn"><b>${fmt(R.sinFecha)}</b> registros entraron sin una fecha válida (${esc(T.fechaCita.toLowerCase())}).</div>`:'')
-    + (faltan.length?`<div class="msg err">Columnas que no se encontraron en el archivo: ${faltan.map(esc).join(', ')}</div>`:'');
+    + (R.aparte?`<div class="msg err"><b>${fmt(R.aparte)}</b> filas quedaron aparte: ese registro ya está más de una vez en la base, con los ceros de adelante y sin ellos. No se cambió ninguno.</div>`:'')
+    + avisoFaltan(p.faltan);
 }
 async function borrarCarga(id){
   const conservar = $('conservarGes') ? $('conservarGes').checked : false;
