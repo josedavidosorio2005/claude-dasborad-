@@ -164,9 +164,10 @@ function resumenCarga(db, campana, carga, anio) {
 // Modulos del cliente (registro) en el orden del catalogo, con sus cargas y
 // sus 12 meses. `catalogo` = CATALOGO de plantillas-cliente.js. Un modulo
 // sin ninguna carga visible para el cliente (Fase 213) no sale.
-function resumenCliente(db, cliente, anio, catalogo) {
+function resumenCliente(db, cliente, anio, catalogo, ahora) {
   const reg = clientesRegistro.leerRegistro(db).find((c) => c.nombre === cliente);
   if (!reg) return null;
+  const E = require('./centro-cargas-estado'), hoy = ahora || new Date(), corridas = E.corridasDe(db, cliente, hoy); // 28/12/2026
   return catalogo
     .filter((m) => reg.modulos.includes(m.id) && CARGAS_POR_MODULO[m.id] && CARGAS_POR_MODULO[m.id].length) // Fase 284: sin cargas, sin tarjeta
     .map((m) => ({
@@ -178,6 +179,7 @@ function resumenCliente(db, cliente, anio, catalogo) {
         nombre: c.nombre,
         plantilla: c.plantilla,
         meses: resumenCarga(db, cliente, c, anio),
+        estado: E.estadoCarga(db, cliente, c, corridas, hoy), // si se carga sola o a mano, hasta qué día hay datos y si la última consulta falló
       })),
     }))
     .filter((m) => m.cargas.length > 0);

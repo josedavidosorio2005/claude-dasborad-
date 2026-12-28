@@ -156,6 +156,47 @@ function centroResumenModulo(modulo, mesActual) {
   return { mesesConDatos: hasta.length, total: total, ultimaCarga: ultima, ultimoMes: hasta.length ? hasta[hasta.length - 1] : null };
 }
 
+// ── Qué tan al día está cada carga (28/12/2026, pedido de Edwin) ──
+// «Última carga» decía la fecha de la última fila guardada: un domingo o un festivo sin llamadas la dejaba en un día anterior aunque la consulta
+// automática hubiera salido bien. Ahora se dice si se carga sola o a mano, cuándo, hasta qué día hay datos y si la última consulta falló.
+// El servidor manda `estado` (server/centro-cargas-estado.js): { hasta, auto: null | { consulta, pide, fallo, faltan } }.
+function centroDia(d) { // '2026-12-26' -> '26/12/2026'; '2026-12' -> 'diciembre de 2026'
+  var p = String(d || '').split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : p.length === 2 ? CENTRO_MESES[Number(p[1]) - 1].toLowerCase() + ' de ' + p[0] : '';
+}
+function _centroDiaSiguiente(d) { return new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); }
+// De una carga: { solo, mal, como, datos, nota }. `nota`: el día que falta, o los días consultados en los que no hubo nada (eso no es una falla).
+function centroAlDia(carga) {
+  var e = carga.estado || {}, a = e.auto || null, falta = a ? a.faltan || [] : [], u = null, L;
+  (carga.meses || []).forEach(function (m) { if (m.registros > 0 && m.ultimaCarga && (!u || m.ultimaCarga > u.ultimaCarga)) u = m; });
+  L = { solo: !!a, mal: !!a && (!!a.fallo || falta.length > 0), como: '', datos: e.hasta ? 'Datos hasta ' + (e.hasta.length === 10 ? 'el ' : '') + centroDia(e.hasta) : 'Sin datos todavía', nota: '' };
+  if (!a) { L.como = 'Se carga a mano' + (u ? ' · última carga: ' + centroFechaCorta(u.ultimaCarga) : ''); return L; }
+  L.como = 'Se carga solo · ' + (a.fallo === 'no_se_hizo' ? 'la última consulta no se hizo; la anterior: ' : a.fallo ? 'la última consulta falló: ' : 'última consulta: ') + centroFechaCorta(a.consulta);
+  if (u && a.consulta && u.ultimaCarga > a.consulta && !/autom/i.test(u.cargadoPor || '')) L.como += ' · después se cargó a mano: ' + centroFechaCorta(u.ultimaCarga);
+  if (falta.length) L.nota = (falta.length === 1 ? 'Falta traer el ' : 'Faltan por traer: ') + falta.map(centroDia).join(', ');
+  else if (!a.fallo && e.hasta && e.hasta.length === 10 && a.pide > e.hasta) {
+    var d = _centroDiaSiguiente(e.hasta);
+    L.nota = (d === a.pide ? 'El ' + centroDia(d) : 'Del ' + centroDia(d) + ' al ' + centroDia(a.pide)) + ' no hubo datos en Wolkvox';
+  }
+  return L;
+}
+// Los renglones de la tarjeta de un módulo: [{ t, mal }]. Con varios archivos, uno por archivo solo si no van igual.
+function centroAlDiaModulo(modulo) {
+  var l = (modulo.cargas || []).map(function (c) { return { c: c, x: centroAlDia(c) }; });
+  var datos = function (x) { return x.datos + (x.nota ? '. ' + x.nota : ''); };
+  var mismo = function (f) { return l.every(function (y) { return f(y.x) === f(l[0].x); }); }, out = [];
+  if (!l.length) return out;
+  if (mismo(function (x) { return x.solo; })) {
+    var peor = l.filter(function (y) { return y.x.mal; })[0] || l.slice().sort(function (p, q) { return _centroCuando(q.c) > _centroCuando(p.c) ? 1 : -1; })[0];
+    out.push({ t: peor.x.como, mal: peor.x.mal && !/última consulta: /.test(peor.x.como) });
+    if (mismo(datos)) { if (l[0].c.estado && l[0].c.estado.hasta || l[0].x.nota) out.push({ t: datos(l[0].x), mal: l[0].x.mal && !!l[0].x.nota }); } // vacío: la tarjeta ya dice que no tiene nada
+    else l.forEach(function (y) { out.push({ t: centroEtiquetaCarga(y.c) + ': ' + datos(y.x).replace(/^./, function (z) { return z.toLowerCase(); }), mal: y.x.mal && !!y.x.nota }); });
+  } else l.forEach(function (y) { out.push({ t: centroEtiquetaCarga(y.c) + ': ' + y.x.como.replace(/^./, function (z) { return z.toLowerCase(); }) + '. ' + datos(y.x), mal: y.x.mal }); });
+  return out;
+}
+function _centroCuando(c) { return (c.estado && c.estado.auto && c.estado.auto.consulta) || (c.meses || []).reduce(function (a, m) { return m.registros > 0 && m.ultimaCarga > a ? m.ultimaCarga : a; }, ''); }
+function centroModuloFalla(modulo) { return (modulo.cargas || []).some(function (c) { return centroAlDia(c).mal; }); }
+
 // Meses cerrados del ano sin datos, antes del ultimo mes con datos: huecos
 // que conviene llenar (aviso amable en la tarjeta).
 function centroHuecos(carga, mesActual) {
@@ -406,6 +447,9 @@ if (typeof module !== 'undefined' && module.exports) {
     centroTextoRegistros: centroTextoRegistros,
     centroFechaCorta: centroFechaCorta,
     centroResumenModulo: centroResumenModulo,
+    centroAlDia: centroAlDia,
+    centroAlDiaModulo: centroAlDiaModulo,
+    centroModuloFalla: centroModuloFalla,
     centroNombreArchivoDescarga: centroNombreArchivoDescarga,
     centroHuecos: centroHuecos,
     CENTRO_CARGA_PLAN: CENTRO_CARGA_PLAN,
