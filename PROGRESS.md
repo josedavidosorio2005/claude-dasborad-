@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.429.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.430.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
@@ -71,7 +71,7 @@ narrativo de cada fase, fase por fase, vive en
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
   - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
   - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.
-- **Piloto de MOBILIZE al estilo del ORLANT nuevo, completo (tres partes: v1.420.0, v1.428.0 y v1.429.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, Llamadas
+- **Piloto de MOBILIZE al estilo del ORLANT nuevo, completo (tres partes: v1.420.0, v1.429.0 y v1.430.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, Llamadas
   únicas, Tráfico Outbound, Flujo por hora, Tipificación, Encuesta y Calidad. Solo el administrador (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
   - Lo suyo está en `public/js/orlant-nuevo-mobilize.js`. `/datos` trae además `ef` y `fcr`: los mismos conteos de siempre, por día (`eficaciaPorDia`, `encuestasFcrPorDia`).
   - Dos opciones nuevas de la ficha: `textos` (sus palabras, como «ingresadas») y `soloTitulos` (tarjetas solo con la cifra y el título, pedido de Edwin de noviembre).
@@ -1573,5 +1573,5 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
-- MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.428.0, 2026-12-24).
-- MOBILIZE nuevo, parte 3 de 3: Tipificación y Encuesta, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
+- MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
+- MOBILIZE nuevo, parte 3 de 3: Tipificación y Encuesta, en piloto y solo para el administrador (v1.430.0, 2026-12-24).

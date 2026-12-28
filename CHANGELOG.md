@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.429.0 — 24/12/2026
+## 1.430.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, tercera y última parte.** El botón «Nuevo», que solo ve el administrador, ya tiene todas las pestañas del tablero de siempre, con las mismas cuentas:
   - **Tipificación:** la torta y la lista de mayor a menor, con cantidad y porcentaje, solo de llamadas. Arriba, el total de la salida, las conectadas y las no conectadas. Se filtra por agente, skill y «Entrada o salida».
@@ -17,7 +17,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Dos diferencias con el tablero de siempre, en la Encuesta:** si no hay ninguna con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero. Y al juntar meses salteados suma siempre solo los elegidos (allá, al pulsar «Aplicar filtros», entra también el mes de en medio).
 - **El tablero de siempre no cambia.**
 
-## 1.428.0 — 24/12/2026
+## 1.429.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:
   - **Llamadas únicas:** total, contestadas y abandonadas, por mes, con los filtros de skill y asesor.

@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 12): MOBILIZE nuevo, parte 2 de 3
 
-Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+Pedido del usuario del mismo día, con el OK al plan (v1.429.0). Detalle en `docs/plan-mobilize-nuevo.md`.
 
 - **Qué trae:** Llamadas únicas, Tráfico Outbound y Flujo por hora en el tablero nuevo de MOBILIZE, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
 - **Cómo está hecho:** tres secciones más del componente que ya usa Clínica Aurora (`OA_TIPOS`), en `public/js/orlant-nuevo-mobilize-mas.js`. Los datos salen de las mismas rutas, con sus mismos permisos, y las cuentas, de los
@@ -28836,7 +28836,7 @@ Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `doc
 
 ## Jueves 24/12/2026 (parte 13): MOBILIZE nuevo, parte 3 de 3
 
-Pedido del usuario del mismo día (v1.429.0). Detalle en `docs/plan-mobilize-nuevo.md`. Con esto, el tablero nuevo de MOBILIZE tiene todas las pestañas del de siempre.
+Pedido del usuario del mismo día (v1.430.0). Detalle en `docs/plan-mobilize-nuevo.md`. Con esto, el tablero nuevo de MOBILIZE tiene todas las pestañas del de siempre.
 
 - **Qué trae:** Tipificación (solo llamadas) y Encuesta, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
 - **Cómo está hecho:** dos secciones más de `OA_TIPOS`, en `public/js/orlant-nuevo-mobilize-encuesta.js`. La torta y la «Distribución» son las de Clínica Aurora. Las preguntas y el «Monitoreo» abren las ventanas de
