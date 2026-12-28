@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 16): Hospital La María nuevo, revisión completa contra su tablero de siempre
 
-Pedido del usuario el mismo día (v1.431.0). Las dos sedes, con datos inventados, en claro y oscuro a 375, 768 y 1440 px. Sigue solo para el administrador y no se fusiona hoy.
+Pedido del usuario el mismo día (v1.432.0). Las dos sedes, con datos inventados, en claro y oscuro a 375, 768 y 1440 px. Sigue solo para el administrador y no se fusiona hoy.
 
 - **Primera falla, corregida:** en el celular y la tableta, los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad medían de 32 a 40 px, y «Año» quedaba más alto que los demás de su fila. Ahora miden 44 px,
   como los de Total tráfico y Tipificación. Es una regla en `public/css/orlant-nuevo.css` (hasta 1024 px) y vale para todos los tableros nuevos,
