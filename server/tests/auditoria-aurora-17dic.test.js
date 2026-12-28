@@ -1,7 +1,8 @@
 'use strict';
 // auditoria-aurora-17dic.test.js — Auditoría del 17/12/2026. En la Aurora real, la corrida de las 7:00 borraba la Tipificación
 // de WhatsApp del día anterior al que carga: chat_1 trae también los chats abiertos un día antes y cerrados en el pedido, y
-// el día de esas pocas filas se reemplazaba entero. Ahora solo se escriben los días pedidos (como el ORLANT real).
+// el día de esas pocas filas se reemplazaba entero. Desde entonces solo se reemplazan los días pedidos; desde el 28/12/2026
+// (chats-cierre.js) esos chats, además, se suman a su día sin borrar nada.
 // Token, servidor, asesora y cifras INVENTADOS.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,9 +36,9 @@ test('la corrida del día siguiente no toca la Tipificación de WhatsApp del dí
   await corrida('2026-12-02T12:00:00Z'); // carga el 01/12
   assert.deepEqual(porDia(), { '2026-12-01': 4 });
   await corrida('2026-12-03T12:00:00Z'); // carga el 02/12; chat_1 trae también uno abierto el 01/12
-  assert.deepEqual(porDia(), { '2026-12-01': 4, '2026-12-02': 2 }, 'antes el 01/12 quedaba con 1 solo chat');
+  assert.deepEqual(porDia(), { '2026-12-01': 5, '2026-12-02': 2 }, 'antes el 01/12 quedaba con 1 solo chat; el que cerró el 02 se suma');
   const d = db.prepare("SELECT detalle FROM wolkvox_auto_corridas WHERE franja LIKE '2026-12-03 07%' ORDER BY inicio").all().map((r) => r.detalle).join(' || ');
-  assert.match(d, /tipificación: 2 chats de 1 agentes \(0 de otros agentes fuera, 1 de otro día\)/, 'el Historial lo dice');
+  assert.match(d, /tipificación: 2 chats de 1 agentes \(0 de otros agentes fuera\); 1 que se abrieron antes, sumados a su día \(2026-12-01: 1\)/, 'el Historial lo dice');
 });
 
 test('skill_1 de un día no borra lo guardado de los demás días del mes, ni toca su Tráfico de WhatsApp', () => {
@@ -70,7 +71,7 @@ test('«tipificacion_whatsapp» (Ejecutar ahora, 1 consulta) recupera los días 
   assert.deepEqual(r.log, ['chat_1 20261201-20261216'], 'una sola consulta, del 1 a ayer');
   assert.deepEqual(porDia(), { '2026-12-01': 5, '2026-12-02': 2 }, 'también el que cerró al día siguiente');
   assert.equal(otras(), antes, 'Tráfico, Nivel de servicio, líneas internas y Flujo: iguales');
-  assert.match(r.detalle, /solo Tipificación de WhatsApp, 2026-12-01 a 2026-12-16: 9 chats → 7 de 1 agentes \(1 de otros agentes y 1 de otros días fuera; reemplazó 3, con respaldo\)/);
+  assert.match(r.detalle, /solo Tipificación de WhatsApp, 2026-12-01 a 2026-12-16: 9 chats → 7 de 1 agentes \(1 de otros agentes y 0 de otros días fuera; reemplazó 3, con respaldo\); 1 de meses que la API no toca/);
   assert.equal((await ejecutar('flujo,cdr', 'tipificacion_whatsapp')).porModulo, 'whatsapp', 'con «whatsapp» apagado no corre');
   for (const k of Object.keys(D.DESTINOS)) assert.equal(D.moduloPermitido(D.DESTINOS[k], 'tipificacion_whatsapp'), k === 'aurora_real', k);
   assert.deepEqual(M.modulosDe('whatsapp,tipificacion_whatsapp'), ['whatsapp'], 'nunca en el programador');
