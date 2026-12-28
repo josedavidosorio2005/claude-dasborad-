@@ -102,7 +102,7 @@ function ocTablaDe(caja) {
   return ocTablaDeGlobos(dibujos.map(function (d) {
     var h = d.previousElementSibling;
     return { n: h && h.classList.contains('on-flujo-cola') ? h.textContent.trim() : d.getAttribute('aria-label') || '', globos: lista(d.querySelectorAll('[data-tip]')).map(function (x) { return x.getAttribute('data-tip'); }) };
-  }), /asesor/i.test(t) ? 'Asesor' : /WhatsApp de entrada$/.test(t) ? 'Área / día' : dibujos[0] && dibujos[0].tagName === 'UL' ? 'Nombre' : 'Período');
+  }), /asesor/i.test(t) ? 'Asesor' : /WhatsApp de entrada$/.test(t) ? 'Área / día' : /^Pregunta \d/.test(t) ? 'Respuesta' : dibujos[0] && dibujos[0].tagName === 'UL' ? 'Nombre' : 'Período');
 }
 // El botón, debajo de cada gráfica con datos. Corre después de cada pintada (la del tablero y la de cada sección).
 function ocPonerVerDatos(raiz) {
@@ -287,7 +287,7 @@ function ocExportar() {
 }
 
 // ── «Actualizar datos» ── El Centro de cargas, en el módulo de la sección abierta. Al cerrarlo se vuelven a leer los datos.
-var OC_MODULOS = { unicas: 'llamadas_unicas', salidas: 'llamadas_unicas', horas: 'flujo_hora', outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
+var OC_MODULOS = { unicas: 'llamadas_unicas', salidas: 'llamadas_unicas', horas: 'flujo_hora', tipllam: 'tipificacion', encuesta: 'encuesta', outbound: 'salida', agbases: 'agendas_usuaria', tipif: 'tipificacion', inaesp: 'inasistencia_au', encuestas: 'encuestas_au', calidad: 'calidad', lineasint: 'flujo_li' };
 var _ocCentro = false;
 function ocActualizar() {
   _ocSalirPantallaCompleta();

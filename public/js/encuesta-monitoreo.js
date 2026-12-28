@@ -32,8 +32,9 @@ document.addEventListener('click', function (ev) {
   if (host && host.dataset.campana) encMonAbrir(host.dataset.campana, b.getAttribute('data-q'), b);
 });
 
-function _encMonQuery(campana, pregunta) {
-  var e = (typeof _encuestaEstado !== 'undefined' && _encuestaEstado[campana]) || {};
+// filtros: los del tablero nuevo de MOBILIZE (orlant-nuevo-mobilize-encuesta.js); sin ellos, los del panel Encuesta.
+function _encMonQuery(campana, pregunta, filtros) {
+  var e = filtros || (typeof _encuestaEstado !== 'undefined' && _encuestaEstado[campana]) || {};
   return 'campana=' + encodeURIComponent(campana) + '&estado=todas&pregunta=' + encodeURIComponent(pregunta) +
     (e.desde ? '&desde=' + encodeURIComponent(e.desde) : '') +
     (e.hasta ? '&hasta=' + encodeURIComponent(e.hasta) : '') +
@@ -42,7 +43,7 @@ function _encMonQuery(campana, pregunta) {
     (e.agente ? '&agente=' + encodeURIComponent(e.agente) : '');
 }
 
-async function encMonAbrir(campana, pregunta, boton) {
+async function encMonAbrir(campana, pregunta, boton, filtros) {
   var ov = document.getElementById('modal-encuesta-monitoreo');
   var cuerpo = document.getElementById('enc-mon-cuerpo');
   var titulo = document.getElementById('modal-encuesta-monitoreo-title');
@@ -53,7 +54,7 @@ async function encMonAbrir(campana, pregunta, boton) {
   _encMon.boton = boton || null;
   ov.classList.add('show');
   var d;
-  try { d = await apiRequest('GET', '/calidad/encuestas/monitoreo?' + _encMonQuery(campana, pregunta)); }
+  try { d = await apiRequest('GET', '/calidad/encuestas/monitoreo?' + _encMonQuery(campana, pregunta, filtros)); }
   catch (e) { cuerpo.innerHTML = '<p class="cen-vacio">' + esc(e.message) + '</p>'; return; }
   _encMon.ultimo = d;
   cuerpo.innerHTML = encMonContenidoHtml(d, pregunta);

@@ -28932,3 +28932,18 @@ Pedido del usuario (v1.426.0). El 28/12 a las 7:47, antes de publicar la v1.424.
 - **Pantallas:** por los generadores (`generar-sta.js`, sección 8s; `inaord-funciones.js`). Si se eligen dos archivos seguidos, manda el último.
 - **Donde no aplica:** Inasistencia y Ordenamiento 3P no tienen retiro, reactivación ni corrección de números.
 - **Pruebas:** `sta-carga-segura-28dic.test.js` (6), con datos inventados, y las que cargan bases pasaron a revisar y guardar (`carga-revisada.js`). Se quitaron las protecciones una por una. En pantalla, a 375, 768 y 1440 px.
+
+## Jueves 24/12/2026 (parte 13): MOBILIZE nuevo, parte 3 de 3
+
+Pedido del usuario del mismo día (v1.430.0). Detalle en `docs/plan-mobilize-nuevo.md`. Con esto, el tablero nuevo de MOBILIZE tiene todas las pestañas del de siempre.
+
+- **Qué trae:** Tipificación (solo llamadas) y Encuesta, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
+- **Cómo está hecho:** dos secciones más de `OA_TIPOS`, en `public/js/orlant-nuevo-mobilize-encuesta.js`. La torta y la «Distribución» son las de Clínica Aurora. Las preguntas y el «Monitoreo» abren las ventanas de
+  siempre, con los meses y los filtros que se ven. Sin rutas nuevas, sin migraciones, sin consultas a Wolkvox y sin tocar SSM.
+- **Lo que se partió para no copiar cuentas:** `tipificacionTarjetasSalida`, `encuestaBloquesExport` y los filtros opcionales de `encMonAbrir`. El tablero de siempre los usa y enseña lo mismo.
+- **Comparación:** la prueba corre el código de los dos tableros con los mismos datos inventados. También se comparó con lo que responde producción, solo leyendo. Las cifras dan igual. Se ven distintas dos cosas en la
+  Encuesta: con un filtro sin ninguna, el nuevo lo dice, en vez de dibujar cuatro gráficas en cero; y con meses salteados el de siempre suma también el de en medio al pulsar «Aplicar filtros», y el nuevo no.
+- **La prueba protege de verdad:** se hicieron 39 cambios, uno por uno y solo en memoria (cada cuenta, cada filtro, cada aviso, las ventanas, Exportar y los permisos), y falló siempre.
+- **Se probó** con clics reales y datos inventados: filtros, teclado, «Ver datos», Exportar, «Actualizar datos», las dos ventanas, la pantalla completa, una falla de red con su reintento y los demás roles. A 375, 768 y
+  1440 px, en claro y oscuro.
+- **Las llamadas de salida «conectadas» siguen sin unificarse:** cada sección usa la regla de su pestaña de hoy, y una nota lo explica. Falta definir cuál va (sección 5 del plan, punto 1).

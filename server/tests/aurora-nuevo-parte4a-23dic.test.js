@@ -14,7 +14,7 @@ const AUR = 'CLINICA AURORA', Q = '?campana=' + encodeURIComponent(AUR);
 const leer = (...f) => fs.readFileSync(path.join(__dirname, '..', '..', 'public', ...f), 'utf8').replace(/\r\n/g, '\n');
 const COMUN = ['mes-nombre-logic.js', 'fecha-limites-logic.js', 'texto-formato-logic.js', 'duplicados-exactos-logic.js', 'trafico-logic.js', 'mes-global-logic.js', 'graficas-lineas-logic.js', 'agendas-usuaria-logic.js', 'aurora-bases-logic.js',
   'lineas-internas-logic.js', 'tipificacion-logic.js', 'total-trafico.js', 'calidad-nombre-clave.js', 'calidad-analisis-logic.js', 'calidad-equipo-logic.js', 'calidad-asesor-logic.js'].filter((f) => fs.existsSync(path.join(__dirname, '..', '..', 'public', 'js', f)));
-const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js', 'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo-mobilize.js', 'orlant-nuevo-mobilize-mas.js', 'orlant-nuevo.js'];
+const NUEVO = ['orlant-dias-habiles.js', 'orlant-nuevo-logic.js', 'orlant-nuevo-svg.js', 'orlant-nuevo-salida-logic.js', 'orlant-nuevo-salida.js', 'orlant-nuevo-siempre.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js', 'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo-mobilize.js', 'orlant-nuevo-mobilize-mas.js', 'orlant-nuevo-mobilize-encuesta.js', 'orlant-nuevo.js'];
 const plano = (x) => JSON.parse(JSON.stringify(x)), nada = () => {}, noche = '2026-12-23T00:00:00.000Z';
 let admin, monitoreos, plantillas, calNuevo;
 const pedir = (u, token = admin) => request(app).get('/api' + u).set({ Authorization: 'Bearer ' + token });

@@ -22,6 +22,9 @@ var ON_SECCIONES = [
   { key: 'unicas', label: 'Llamadas únicas', ico: '1️⃣' },
   { key: 'salidas', label: 'Tráfico Outbound', ico: '📤' },
   { key: 'horas', label: 'Flujo por hora', ico: '🕒' },
+  // Su Tipificación (solo llamadas) y su Encuesta de satisfacción (orlant-nuevo-mobilize-encuesta.js).
+  { key: 'tipllam', label: 'Tipificación', ico: '🏷️' },
+  { key: 'encuesta', label: 'Encuesta', ico: '⭐' },
   // 15/12 (Edwin): llamadas y chats de salida (orlant-nuevo-salida.js), entre Inbound y Agendas como en su HTML.
   { key: 'outbound', label: 'Tráfico Outbound', ico: '📤' },
   // 23/12/2026: las de Clínica Aurora, con sus propios datos (orlant-nuevo-aurora.js y orlant-nuevo-aurora-mas.js), en el orden de su tablero.
@@ -411,11 +414,13 @@ function onEsqueletoHtml() {
     '<div class="on-kpis on-sk-kpis' + (siempre ? ' on-kpis--siempre' : basico ? ' on-kpis--basico' : '') + '">' + kpis + '</div>' + graf + graf + '</div></div>';
 }
 // Las secciones con sus propios datos (Clínica Aurora, 23/12/2026): las dibujan orlant-nuevo-aurora.js, orlant-nuevo-aurora-mas.js y orlant-nuevo-aurora-gestion.js.
-// Las de MOBILIZE (24/12/2026), orlant-nuevo-mobilize-mas.js.
+// Las de MOBILIZE (24/12/2026), orlant-nuevo-mobilize-mas.js y orlant-nuevo-mobilize-encuesta.js.
 var ON_PROPIAS = {
   unicas: { nombre: 'Llamadas únicas', ruta: '/calidad/llamadas-unicas', vacia: 'Cuando se cargue el CDR de llamadas o el reporte de abandonadas, aquí se verán las llamadas únicas de ingreso por mes.' },
   salidas: { nombre: 'Tráfico outbound', ruta: '/calidad/llamadas-salida', vacia: 'Cuando se cargue el CDR de llamadas o el reporte de no conectadas, aquí se verán las llamadas de salida por mes, por asesor y por día.' },
   horas: { nombre: 'Flujo por hora', ruta: '/calidad/flujo-hora', vacia: 'Cuando se cargue el reporte por hora de Wolkvox, aquí se verán las llamadas de cada hora y día del mes.' },
+  tipllam: { nombre: 'Tipificación', ruta: '/calidad/tipificacion', vacia: 'Cuando se cargue el CDR de llamadas, aquí se verá cómo tipificaron los asesores cada llamada.' },
+  encuesta: { nombre: 'Encuesta', ruta: '/calidad/encuestas', vacia: 'Cuando se cargue la encuesta de satisfacción, aquí se verán las respuestas de cada pregunta y los comentarios.' },
   ttrafico: { nombre: 'Total tráfico', ruta: '/calidad/total-trafico/mensual', vacia: 'Cuando haya llamadas o WhatsApp, de entrada o de salida, aquí se verá el total por mes.' },
   agbases: { nombre: 'Agendas', ruta: '/calidad/agendas-usuaria/datos', vacia: 'Cuando se carguen las bases de citas, aquí se verán las agendas.' },
   tipif: { nombre: 'Tipificación', ruta: '/calidad/tipificacion', vacia: 'Cuando se carguen el CDR de llamadas o el de WhatsApp, aquí se verán sus tipificaciones.' },
