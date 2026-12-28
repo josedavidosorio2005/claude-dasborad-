@@ -53,6 +53,18 @@ Administración › Usuarios › **+ Nuevo Usuario**. Fase 280 (06/11/2026).
   - de «Errores» de Clínica Aurora: la observación de cada error y el plan de acción del mes.
 - Sí ve la nota, la clasificación, los ítems, el asesor, el evaluador y la cantidad de errores.
 
+## Contraseñas y campañas (28/12/2026)
+
+- **La contraseña de otra persona** la cambia el administrador o quien tenga el permiso «Cambiar contraseñas». A los demás no les sale ese campo en «Editar usuario»; al crear un usuario, sí.
+- Cada cambio queda en el **Historial**: de quién es la cuenta, quién la cambió y cuándo. La contraseña nunca se guarda ahí.
+- **La campaña de un asesor:** un Auxiliar administrativo con campañas marcadas asigna solo esas. Sin ninguna marcada, puede asignar cualquiera.
+
+## Qué leen Gerencia y Auxiliar administrativo (28/12/2026)
+
+- En Calidad, en la Encuesta de MOBILIZE y en «Errores» de Clínica Aurora leen las observaciones, con la cédula, el teléfono y el correo tapados («•••»).
+- El ID de la llamada se ve. Si alguien escribió ahí un teléfono o una cédula, se tapa solo ese número.
+- Un nombre escrito a mano en la observación no se puede reconocer, así que no se tapa.
+
 ## Regla de Edwin para los usuarios de cliente (rol Dashboard Clientes)
 
 - El **usuario** va con la **primera letra en mayúscula y el resto en minúscula**,

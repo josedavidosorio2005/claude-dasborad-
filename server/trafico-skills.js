@@ -166,6 +166,11 @@ function listarSkills(db) {
     .all(SIN_ASIGNAR);
 }
 
+// Las campañas (o SIN_ASIGNAR) que hoy tienen trafico guardado de esa skill (28/12/2026, para revisar el acceso en la ruta).
+function campanasConTrafico(db, skillName) {
+  return db.prepare('SELECT DISTINCT campana FROM calidad_nivel_servicio_diario WHERE skillName = ?').pluck().all(skillName);
+}
+
 // Cambia el mapeo de una skill (campana + sede opcional) y RE-ATRIBUYE su
 // data ya guardada (no hace falta volver a subir el archivo): mueve sus
 // filas de calidad_nivel_servicio_diario a la combinacion campana+sede
@@ -272,6 +277,7 @@ function remapearSkill(db, { skillName, campana, sede, campanaActual, nuevo }) {
 module.exports = {
   SIN_ASIGNAR,
   mapeoDeSkill,
+  campanasConTrafico,
   resolverCampanasPorSkill,
   registrarSkillsDeCliente,
   skillsNuevasDeCliente,

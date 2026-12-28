@@ -5678,6 +5678,27 @@ function agregarDetalleNoConectadas() {
 }
 runOnceMigration('orlant15dic_no_conectadas_detalle_v1', agregarDetalleNoConectadas);
 
+// 28/12/2026 (OK del usuario): cada campaña lleva escrito si la cuenta de su cliente ve los nombres de los asesores. Los ven ORLANT y
+// MOBILIZE (decisión de Edwin); no los ven Clínica Aurora ni Hospital La María (Fase 287) y, desde hoy, tampoco estas, que no lo decían:
+// salen «Asesor 1, 2…» hasta que Edwin diga otra cosa. Solo toca la columna parametros. Una campaña nueva también tiene que decirlo: lo
+// revisa permisos-28dic.test.js.
+const CAMPANAS_ASESOR_OCULTO_28DIC = ['CLINICA BIVETT', 'INFONDO', 'CONSULTORIO DR. JULIAN MOLANO', 'CONSULTORIO DR. ANDRES YEPES', 'SASCHA FITNESS', 'CARTERA', 'SURA'];
+function ocultarAsesorEnCampanasSinRegla() {
+  let n = 0;
+  for (const nombre of CAMPANAS_ASESOR_OCULTO_28DIC) {
+    const reg = db.prepare('SELECT parametros FROM clientes_registro WHERE nombre = ?').get(nombre);
+    if (!reg) continue;
+    let parametros = {};
+    try { parametros = JSON.parse(reg.parametros) || {}; } catch (e) { parametros = {}; }
+    if (parametros.asesorVisibleCliente === true || parametros.asesorOcultoCliente !== undefined) continue; // ya lo dice
+    parametros.asesorOcultoCliente = true;
+    n += db.prepare('UPDATE clientes_registro SET parametros = ?, updatedAt = ? WHERE nombre = ?').run(JSON.stringify(parametros), new Date().toISOString(), nombre).changes;
+  }
+  if (!config.isTest) console.log('[db] 28/12/2026: ' + n + ' campaña(s) con los nombres de asesor ocultos para su cliente.');
+  return n;
+}
+runOnceMigration('permisos28dic_asesor_oculto_cliente_v1', ocultarAsesorEnCampanasSinRegla);
+
 // Cierre ordenado (graceful shutdown / tests). Idempotente.
 function closeDb() {
   try {

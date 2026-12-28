@@ -126,10 +126,12 @@ test('los demás roles reciben exactamente lo mismo que antes', async () => {
     P[k].r = ahora;
   }
   // Y lo que cada uno recibe es lo de siempre: el equipo, todo; el cliente, los errores con su texto y los monitoreos sin él; el asesor, lo suyo.
+  // Desde el 28/12/2026, GERENCIA y AUX_ADMIN leen esos textos con los números tapados (permisos-28dic.test.js).
+  const llega = (k, l) => (['geren', 'auxil'].includes(k) && l !== 'idContacto' ? EXTRAS[l].replace('1.000.000', '•••') : EXTRAS[l]);
   const mon = (k, c = 'ORLANT') => P[k].r['/monitoreos?campana=' + q(c)], err = (k) => P[k].r['/calidad/errores?campana=' + q(AUR)];
   for (const k of ['admin', 'otroa', 'superv', 'calid', 'repor', 'geren', 'auxil']) for (const c of CLIENTES) {
     assert.equal(mon(k, c)[0], 200, k + ' ' + c);
-    assert.ok(mon(k, c)[1].every((m) => TEXTO.test(m.observaciones) && LIBRES.every((l) => m.extras[l] === EXTRAS[l])), k + ' ' + c);
+    assert.ok(mon(k, c)[1].every((m) => TEXTO.test(m.observaciones) && LIBRES.every((l) => m.extras[l] === llega(k, l))), k + ' ' + c);
   }
   for (const k of ['admin', 'otroa', 'superv', 'calid', 'repor', 'geren', 'auxil', 'clien']) {
     const e = err(k)[1]; assert.equal(err(k)[0], 200, k); assert.ok(!('sinTextos' in e), k); assert.match(e.planes[MES].texto, TEXTO, k);

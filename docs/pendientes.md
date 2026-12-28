@@ -45,6 +45,7 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Usuario | Corregirlo por la pantalla; es una escritura en producción |
 | 24 | **SURA:** las versiones guardadas (30 días) no tienen pantalla para restaurar | Usuario | No hacerla por ahora; si hace falta una, se restaura con soporte |
 | 25 | **SURA, diciembre:** «Ventas por día» y «Agentes» dan distinto cumplimiento (una cuenta por fecha y la otra por la base del mes) | Edwin | Que diga cuál manda. Contarle también que 13 contactos no tienen asesor y no salen en el cuadro |
+| 25b | **SURA:** ¿la cuenta de su cliente vería los nombres de los asesores? Hoy no tiene cuenta y saldrían «Asesor 1, 2…» (v1.432.1) | Edwin | Dejarlo así hasta que pidan la cuenta |
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Edwin | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
 | 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Edwin | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Edwin | Abrir en la principal |

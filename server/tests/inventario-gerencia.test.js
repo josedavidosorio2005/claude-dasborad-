@@ -29,10 +29,11 @@ test('Gerencia: LECTURA con perms.Gerencia, ESCRITURA solo con Cargar Datos (fee
   const adminToken = await tokenFor('admin', MASTER_PASSWORD);
   const gerToken = await tokenFor('jherrera', SEED.jherrera); // rol GERENCIA, perms.Gerencia: true, SIN cargarDatos
   const noGerToken = await tokenFor('crodriguez', SEED.crodriguez); // rol CALIDAD sin perms.Gerencia
-  // Un cargador de datos (rol REPORTES -> cargarDatos automatico, ver 2.1)
+  // Un cargador de datos (rol REPORTES -> cargarDatos automatico, ver 2.1) con el modulo de Gerencia: desde
+  // el 28/12/2026 escribir pide las dos cosas, como ya lo hacia la pantalla (openGerencia, public/js/gerencia.js).
   const loaderUser = 'gerload_' + Math.random().toString(36).slice(2, 8);
   await request(app).post('/api/users').set('Authorization', 'Bearer ' + adminToken)
-    .send({ nombre: 'Ger Loader', user: loaderUser, password: 'ClaveLoad123', rol: 'REPORTES', perms: {} });
+    .send({ nombre: 'Ger Loader', user: loaderUser, password: 'ClaveLoad123', rol: 'REPORTES', perms: { Gerencia: true } });
   const loaderToken = await tokenFor(loaderUser, 'ClaveLoad123');
 
   // 1. Usuario sin perms.Gerencia no puede ni leer

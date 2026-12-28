@@ -28988,3 +28988,21 @@ Todo por la pantalla de la plataforma, sin deploys en curso y comparando cada ca
 - **Comprobado:** los 896 quedaron con su número nuevo; los mismos casos, gestiones, citas, asesoras y retirados que antes; ningún otro caso cambió y no hay repetidos nuevos.
 - **Se revierte** en Cargar base › «Corregir números de autorización» › «Revertir» (solo el administrador).
 - **Queda para Edwin:** los 2 repetidos y 26 casos de EPM que no estaban en su lista (`docs/pendientes.md`, 14d).
+
+## Lunes 28/12/2026 (parte 3): ocho ajustes de permisos
+
+Pedido del usuario del mismo día (v1.432.1): ocho ajustes en un solo PR, y que cada rol conserve lo que usa hoy.
+
+- **Textos con los números tapados:** GERENCIA y AUX_ADMIN reciben las observaciones y los demás textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••». Lo hace el
+  servidor al responder (`server/privacidad-cliente.js`): lo guardado no cambia, y ninguno de los dos roles edita esos textos. En «Ver gestiones» de la STA, GERENCIA ya los leía así.
+- **El ID de la llamada se ve:** se tapa solo la parte que parece un celular, un fijo o una cédula (`taparNumeroEnId`, `server/datos-paciente.js`). Comprobada con los ID de producción, solo leyendo y solo con conteos.
+- **Usuarios:** la contraseña de otra persona pide «Cambiar contraseñas» también en «Editar usuario», donde el campo sale solo con ese permiso. El Historial anota cada cambio, con quién y cuándo, sin el valor. La campaña de un
+  asesor la asigna quien la tiene entre las suyas; el auxiliar sin campañas marcadas, cualquiera, como siempre. La cuenta de un cliente recibe de la lista de usuarios solo su fila.
+- **Nombres de los asesores:** la migración `permisos28dic_asesor_oculto_cliente_v1` escribe en el registro de siete campañas (Infondo, Clínica Bivett, SURA, Cartera, Sascha y los dos consultorios) que su cliente no los ve. Ninguna
+  tiene cuenta de cliente. ORLANT y MOBILIZE no cambian. La regla vale también en las rutas de Agendas y de Efectividad de agendamiento. La pestaña Agendas de Clínica Aurora conserva su excepción (Fase 317).
+- **Guardar:** el nivel de servicio mensual y el mapa de skills piden acceso a todas las campañas que tocan. Los indicadores de Gerencia piden «cargar datos» y el módulo Gerencia, como ya hacía la pantalla.
+- **Comprobado contra la versión anterior, con datos inventados:** 33.170 respuestas de 177 rutas de lectura y 5.430 combinaciones de las 181 rutas que escriben, con 15 cuentas. Al leer, ninguna cambia de
+  código, y el contenido cambia solo para GERENCIA, AUX_ADMIN y los clientes de las campañas que ocultan los nombres. Al escribir cambian 20 combinaciones, todas pedidas.
+- **En la pantalla:** 150 vistas de diez cuentas (administrador, Gerencia, Auxiliar, Supervisor, Calidad, Sistemas, asesora y tres clientes), antes y después. Cambian 14, todas de Gerencia y Auxiliar, y solo por los números tapados.
+  Además, la ventana «Editar usuario» y el Historial, a 1440 y 375 px.
+- **Suite completa:** 5.143 pruebas, 0 fallas.

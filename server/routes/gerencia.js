@@ -73,13 +73,19 @@ router.get(
 // Crear / actualizar un KPI individual.
 // Gerencia es SOLO LECTURA (feedback de Edwin 2.2): la escritura de KPIs
 // ejecutivos exige el permiso de carga de datos (cargarDatos / admin), igual
-// que el resto de datos que alimentan los dashboards.
+// que el resto de datos que alimentan los dashboards. Desde el 28/12/2026, además, el módulo de Gerencia: el mismo que se pide para
+// leerlos y para abrir la pantalla.
+function noPuedeEscribir(req, res, que) {
+  const error = !canLoadData(req.actor) ? 'Gerencia es de solo lectura; ' + que + ' exige el permiso Cargar Datos' : !can(req.actor, 'Gerencia') ? 'Sin acceso al modulo de Gerencia' : null;
+  if (error) res.status(403).json({ error });
+  return !!error;
+}
 router.post(
   '/gerencia/kpis',
   requireActor,
   validate(schemas.gerenciaKpiBody),
   wrap((req, res) => {
-    if (!canLoadData(req.actor)) return res.status(403).json({ error: 'Gerencia es de solo lectura; cargar KPIs exige el permiso Cargar Datos' });
+    if (noPuedeEscribir(req, res, 'cargar KPIs')) return;
     const b = req.body;
     const now = nowStr();
     const existing = db.prepare('SELECT id FROM gerencia_kpis WHERE periodo = ? AND nombre = ?').get(b.periodo, b.nombre);
@@ -108,7 +114,7 @@ router.put(
   validate(schemas.idParamSchema, 'params'),
   validate(schemas.gerenciaKpiUpdate),
   wrap((req, res) => {
-    if (!canLoadData(req.actor)) return res.status(403).json({ error: 'Gerencia es de solo lectura; editar KPIs exige el permiso Cargar Datos' });
+    if (noPuedeEscribir(req, res, 'editar KPIs')) return;
     const row = db.prepare('SELECT * FROM gerencia_kpis WHERE id = ?').get(req.params.id);
     if (!row) return res.status(404).json({ error: 'KPI no encontrado' });
     const b = req.body;
@@ -131,7 +137,7 @@ router.delete(
   requireActor,
   validate(schemas.idParamSchema, 'params'),
   wrap((req, res) => {
-    if (!canLoadData(req.actor)) return res.status(403).json({ error: 'Gerencia es de solo lectura; borrar KPIs exige el permiso Cargar Datos' });
+    if (noPuedeEscribir(req, res, 'borrar KPIs')) return;
     const row = db.prepare('SELECT * FROM gerencia_kpis WHERE id = ?').get(req.params.id);
     if (!row) return res.status(404).json({ error: 'KPI no encontrado' });
     db.prepare('DELETE FROM gerencia_kpis WHERE id = ?').run(row.id);
@@ -146,7 +152,7 @@ router.post(
   requireActor,
   validate(schemas.gerenciaCargaBody),
   wrap((req, res) => {
-    if (!canLoadData(req.actor)) return res.status(403).json({ error: 'Gerencia es de solo lectura; la carga de KPIs exige el permiso Cargar Datos' });
+    if (noPuedeEscribir(req, res, 'la carga de KPIs')) return;
     const { periodo, kpis } = req.body;
     const now = nowStr();
     let upserted = 0;

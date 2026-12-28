@@ -137,8 +137,8 @@ viendo lo mismo de hoy. Abrirlo es pasar esas líneas al primer nivel.
 - cada rol, uno por uno, en cada ruta;
 - claro y oscuro a 375, 768 y 1440, y capturas para el usuario antes de fusionar.
 
-**Vuelta atrás:** los PR 1, 2 y 5 se revierten sin dejar datos ni configuración. El 3 y el 6 llevan una migración pequeña
-(el ajuste de la sección 6 y los módulos de carga). El 4 deja filas de salida guardadas.
+**Vuelta atrás:** los PR 1, 2, 3 y 5 se revierten sin dejar datos ni configuración. El 6 lleva una migración pequeña
+(los módulos de carga). El 4 deja filas de salida guardadas.
 
 ## 6. Privacidad: qué ve hoy cada rol
 
@@ -153,8 +153,7 @@ viendo lo mismo de hoy. Abrirlo es pasar esas líneas al primer nivel.
 | Los demás | No | No | — |
 
 **Antes de darle el tablero a un cliente de Infondo o Bivett:**
-- ocultar los nombres en el servidor. Hoy lo hace un ajuste de la campaña (`asesorOcultoCliente`) que solo tienen Aurora y Hospital La María: hay que
-  ponerlo en las dos, por migración;
+- ocultar los nombres en el servidor. Lo hace un ajuste de la campaña (`asesorOcultoCliente`), que las dos tienen desde la v1.432.1;
 - que el motor lo respete en Calidad, Tipificación y Exportar. Es la misma tarea de Aurora ([sección 6 de su plan](plan-aurora-nuevo.md)); aquí se reutiliza.
 
 Bivett es una clínica: de sus llamadas no se guarda el teléfono, la identificación ni los comentarios del paciente, que se descartan en memoria. Nada de

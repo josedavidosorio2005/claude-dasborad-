@@ -148,6 +148,7 @@ function openCreateModal(){
   document.getElementById('mu-pass').value='';
   document.getElementById('mu-rol').value='CALIDAD';
   document.getElementById('mu-pass-hint').style.display='none';
+  document.getElementById('mu-pass-campo').style.display='';
   document.getElementById('mu-cargar-datos').checked=false;
   document.getElementById('modal-user').classList.add('show');
   onRolChange();
@@ -163,6 +164,7 @@ function openEditModal(id){
   document.getElementById('mu-pass').value='';
   document.getElementById('mu-rol').value=u.rol;
   document.getElementById('mu-pass-hint').style.display='block';
+  document.getElementById('mu-pass-campo').style.display=(isFullAdmin()||can('cambiarPassword'))?'':'none'; // 28/12: solo para quien puede cambiarla
   syncSupervisa(u.rol, u); // Fase 283
   syncClientesHint(u.rol);
   if (eligeClientes(u.rol)){ // 25/11: GERENCIA también elige clientes; 24/12: SISTEMAS

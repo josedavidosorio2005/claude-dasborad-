@@ -691,17 +691,17 @@ test('Fase 118 2A: /inventario/* retirado (Fase 383): 410 para todos los roles, 
   }
 });
 
-test('Fase 118 2A: POST /gerencia/kpis exige canLoadData (cargarDatos) -- GERENCIA del seed NO lo trae (solo lectura), REPORTES SI', async () => {
-  // dashboards.js / gerencia.js: cargar KPIs es canLoadData (permiso generico
-  // "Cargar Datos"), deliberadamente INDEPENDIENTE de can('Gerencia') -- quien
-  // sube datos no tiene que ser quien ve el dashboard ejecutivo. Confirmado
-  // por lectura de server/routes/gerencia.js (POST /gerencia/kpis, linea 81).
+test('Fase 118 2A: POST /gerencia/kpis exige canLoadData (cargarDatos) y el modulo Gerencia -- del seed, solo el administrador tiene los dos', async () => {
+  // Desde el 28/12/2026 cargar KPIs pide las dos cosas: el permiso generico
+  // "Cargar Datos" (GERENCIA no lo trae: solo lee) y el modulo de Gerencia,
+  // el mismo que se pide para leerlos y para abrir la pantalla (REPORTES no
+  // lo trae). Quien tiene los dos se prueba en permisos-28dic.test.js.
   const body = { periodo: '2026-09', nombre: 'KPI matriz 118', valor: 1 };
   for (const rol of TODOS_LOS_ROLES) {
     const res = await request(app).post('/api/gerencia/kpis').set(auth(rol)).send(body);
-    const deberiaPasar = quienDeberiaPasarDataLoaderGlobal(rol); // ADMIN o REPORTES (cargarDatos:true en el seed)
+    const deberiaPasar = rol === 'ADMIN';
     if (deberiaPasar) assert.notEqual(res.status, 403, `${rol}: ${JSON.stringify(res.body)}`);
-    else assert.equal(res.status, 403, `${rol} deberia dar 403 (gerencia es de solo lectura sin cargarDatos), vino ${res.status}`);
+    else assert.equal(res.status, 403, `${rol} deberia dar 403 (faltan cargarDatos o el modulo), vino ${res.status}`);
   }
   // Control explicito: GERENCIA (con acceso de VISTA al modulo) sigue sin
   // poder cargar KPIs -- es la aseveracion central de esta prueba.

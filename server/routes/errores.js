@@ -50,6 +50,7 @@ const detalleLog = (f) => `mes ${f.mes}, asesora "${f.asesor}", cantidad ${f.can
 const EQUIPO = 'InConexión';
 function resumenPara(actor, campana, r) {
   if (privacidad.sinTextosLibres(actor)) return privacidad.erroresSinTextos(r); // 24/12/2026: SISTEMAS
+  if (privacidad.sinNumeros(actor)) return privacidad.erroresSinNumeros(r); // 28/12/2026: GERENCIA y AUX_ADMIN
   if (!privacidad.esCuentaCliente(actor)) return r;
   const nombres = [];
   Object.values(r.porAsesor || {}).forEach((lista) => lista.forEach((a) => nombres.push(a.asesor)));

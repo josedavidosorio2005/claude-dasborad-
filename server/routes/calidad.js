@@ -157,10 +157,12 @@ function puedeVerPlantillasDe(actor, campana) {
 // resto reciben la fila SIN ese campo.
 // (la regla vive en auth.js: puedeVerTelefono, Fase 344)
 // 24/12/2026 (pedido del usuario): SISTEMAS, además, sin las observaciones ni los demás textos libres (privacidad-cliente.js).
+// 28/12/2026: GERENCIA y AUX_ADMIN, con los números de esos textos tapados.
 function monitoreoPara(actor, row) {
   const m = toMonitoreo(row);
   if (!puedeVerTelefono(actor)) delete m.telefono;
-  return privacidad.sinTextosLibres(actor) ? privacidad.monitoreoSinTextos(m) : m;
+  if (privacidad.sinTextosLibres(actor)) return privacidad.monitoreoSinTextos(m);
+  return privacidad.sinNumeros(actor) ? privacidad.monitoreoSinNumeros(m) : m;
 }
 
 // Fase 346: agrega fechaLlamada (AAAA-MM-DD) a los monitoreos de origen encuesta, con UNA consulta
@@ -1931,6 +1933,7 @@ router.put(
       return res.status(400).json({ error: 'Las llamadas contestadas no pueden superar el total' });
     }
     const campanaNueva = b.campana ?? row.campana;
+    if (campanaNueva !== row.campana && !canLoadCampaign(req.actor, campanaNueva)) return noPuede(); // 28/12/2026: también la de destino
     const mesNuevo = b.mes ?? row.mes;
     // Chequeo explicito en vez de confiar en el UNIQUE de la tabla: desde
     // la consolidacion HOSPITAL LA MARIA (2026-09-15) esa UNIQUE es

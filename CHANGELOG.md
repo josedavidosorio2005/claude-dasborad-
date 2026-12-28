@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.432.1 — 28/12/2026
+
+- **Gerencia y Auxiliar administrativo leen las observaciones con los números tapados.** En Calidad, en la Encuesta de MOBILIZE y en «Errores» de Clínica Aurora, la cédula, el teléfono y el correo de una persona salen como
+  «•••». El ID de la llamada se sigue viendo, porque sirve para ubicarla. Lo guardado no cambia, y los demás roles leen lo mismo de siempre.
+- **«Editar usuario»:** el campo de la contraseña sale solo para quien puede cambiar contraseñas. Cada cambio queda en el Historial, con quién lo hizo y cuándo, y nunca la contraseña. El administrador hace todo igual.
+- **Clientes de Infondo, Clínica Bivett, SURA, Cartera, Sascha y los dos consultorios:** todavía no tienen cuenta. Cuando la tengan, verán «Asesor 1», «Asesor 2»… en lugar de los nombres, como ya pasa con Clínica Aurora y
+  Hospital La María. ORLANT y MOBILIZE no cambian.
+- **Otros ajustes internos de permisos,** que no cambian lo que cada rol usa hoy.
+
 ## 1.432.0 — 24/12/2026
 
 - **Tableros nuevos, en el celular y la tableta:** los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad son un poco más altos, del mismo tamaño que en las demás secciones, para tocarlos sin equivocarse.

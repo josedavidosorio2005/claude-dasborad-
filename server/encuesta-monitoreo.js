@@ -20,7 +20,7 @@
 // Logica de base de datos sin Express.
 'use strict';
 const { clausulaSinPruebas, esCuentaPruebasEncuesta } = require('./encuestas'); // pendiente #4: sin la cuenta «Pruebas»
-const { monitoreoSinTextos } = require('./privacidad-cliente');
+const { monitoreoSinTextos, monitoreoSinNumeros } = require('./privacidad-cliente');
 
 // 15 minutos: alcanza para escuchar una llamada y calificar; el formulario
 // abierto lo renueva solo (cada RENOVAR_MS), asi que solo vence si la persona
@@ -93,19 +93,20 @@ function esDelActor(b, actor) {
   return b.userId === actor.id;
 }
 
-function monitoreoResumen(m, sinTextos) {
+function monitoreoResumen(m, sinTextos, sinNumeros) {
   const out = {
     id: m.id, fecha: m.fecha, asesor: m.asesor, evaluador: m.evaluador, // fecha = la de la calificacion
     puntaje: m.puntaje, clasificacion: m.clasificacion, observaciones: m.observaciones || '',
   };
-  return sinTextos ? monitoreoSinTextos(out) : out;
+  if (sinTextos) return monitoreoSinTextos(out);
+  return sinNumeros ? monitoreoSinNumeros(out, m.idLlamada) : out;
 }
 
 // Lista de llamadas mal calificadas. estado: 'pendientes' | 'resueltas' | 'todas'.
 // pregunta (opcional): solo las que fallaron ESA pregunta (boton "Monitoreo"
 // de la Encuesta). Devuelve { reglas, filas, conteo: { pendientes, resueltas, sinId } }.
 function listar(db, q, actor, opts) {
-  const verTelefono = !!(opts && opts.verTelefono), sinTextos = !!(opts && opts.sinTextos);
+  const { verTelefono, sinTextos, sinNumeros } = opts || {};
   const reglasTodas = reglasDe(db, q.campana);
   if (!reglasTodas.length) return { reglas: [], filas: [], conteo: { pendientes: 0, resueltas: 0, sinId: 0 } };
   const reglas = q.pregunta ? reglasTodas.filter((r) => r.pregunta === q.pregunta) : reglasTodas;
@@ -158,7 +159,7 @@ function listar(db, q, actor, opts) {
       fallas: fallasDeFila(f, reglasTodas),
       estado,
       bloqueo: b ? { nombre: b.nombre, propio: esDelActor(b, actor), expira: new Date(b.expira).toISOString() } : null,
-      monitoreo: m ? monitoreoResumen(m, sinTextos) : null,
+      monitoreo: m ? monitoreoResumen(m, sinTextos, sinNumeros) : null,
     };
     if (verTelefono) fila.telefono = f.telefono || '';
     out.push(fila);

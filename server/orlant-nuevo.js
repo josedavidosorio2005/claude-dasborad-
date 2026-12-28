@@ -409,7 +409,7 @@ function _calVeAsesores(db, actor, campana) {
 const _CAL_COLS = 'id, campana, asesor, fecha, mes, idLlamada, codificacion, canalAuditado, answers, puntaje, fallos, plantillaId, extras, evaluador, observaciones';
 const _CAL_PROPIOS = ' AND (evaluadorUserId = @uid OR (evaluadorUserId IS NULL AND nombre_clave(evaluador) = @nombre))';
 // Solo lo que pinta la sección (nunca el teléfono ni quién lo vio). Interno: también evaluador, observaciones y extras
-// (SISTEMAS, sin los textos libres: privacidad-cliente.js).
+// (SISTEMAS, sin los textos libres; GERENCIA y AUX_ADMIN, con sus números tapados: privacidad-cliente.js).
 function _monitoreoNuevo(r, actor) {
   const ex = _json(r.extras, null);
   const m = {
@@ -419,7 +419,8 @@ function _monitoreoNuevo(r, actor) {
   };
   if (priv.esCuentaCliente(actor)) { m.extras = ex && ex.tipoLlamada ? { tipoLlamada: ex.tipoLlamada } : null; return m; }
   Object.assign(m, { evaluador: r.evaluador || '', observaciones: r.observaciones || '', extras: ex });
-  return priv.sinTextosLibres(actor) ? priv.monitoreoSinTextos(m) : m;
+  if (priv.sinTextosLibres(actor)) return priv.monitoreoSinTextos(m);
+  return priv.sinNumeros(actor) ? priv.monitoreoSinNumeros(m) : m;
 }
 function monitoreosCalidad(db, actor, campana) {
   const propios = _calSoloPropios(actor, campana);

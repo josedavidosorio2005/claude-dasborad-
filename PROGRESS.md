@@ -8,8 +8,16 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.432.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.432.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
+  - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
+    ID se tapa solo lo que parece teléfono o cédula (`taparNumeroEnId`, `server/datos-paciente.js`). Se tapa al responder: lo guardado no cambia. Una ruta nueva que devuelva esos textos debe pasar por ahí.
+  - **Usuarios:** la contraseña, también en `PUT /users/:id`, pide `cambiarPassword` y deja el evento `PASSWORD` en el Historial, sin el valor. La campaña de un asesor la asigna quien la tiene entre las suyas; el auxiliar sin
+    campañas marcadas, cualquiera, como siempre. `GET /users` le da a la cuenta de un cliente solo su fila.
+  - **Nombres de asesores:** cada campaña dice en su registro (`parametros`) si su cliente los ve (`asesorVisibleCliente`) o no (`asesorOcultoCliente`); la prueba falla si una campaña nueva no lo dice. También vale en
+    `/calidad/agendas/*` y en `/calidad/efectividad-agendamiento/*`. La pestaña Agendas de Clínica Aurora sigue con su excepción (Fase 317).
+  - **Guardar:** el nivel de servicio mensual y el mapa de skills piden acceso a todas las campañas que tocan. Los indicadores de Gerencia piden «cargar datos» y el módulo Gerencia, como la pantalla.
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
 - **Calidad, carga masiva con las reglas de edición (v1.425.0, 28/12):** en `POST /monitoreos/bulk`, una fila que coincide con un monitoreo guardado pasa por `puedeEditarMonitoreo` y por el tope del mes (`calidad_ediciones`), igual
@@ -1600,3 +1608,4 @@ mismo orden):
 - Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
 - Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).
 - STA, Inasistencia y Ordenamiento 3P: resumen antes de guardar una base, sin casos repetidos (v1.426.0, 2026-12-28).
+- Permisos: ocho ajustes; Gerencia y Auxiliar administrativo leen los textos con los números tapados, y la contraseña en «Editar usuario» pide su permiso (v1.432.1, 2026-12-28).
