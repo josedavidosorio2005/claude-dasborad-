@@ -28181,6 +28181,8 @@ Docker vigilado después del deploy (memoria y `/api/health`). Todo fuera de 12:
   - Es la primera carga que trae números retirados: las del 17/12 y la del 21/12 por la mañana no traían.
   - No se cambió nada. El texto propuesto para el mensaje y la pregunta para Edwin están en `docs/pendientes.md`.
 - Se cerró el Brave de lectura y se borró su perfil (648 archivos, 143,1 MB, solo datos del navegador; sin descargas).
+- **Ensayado también con un respaldo real,** por pedido del usuario, fuera de producción y sin conexión con ella: TODO BIEN en 9 s. La base abre sana, los ocho conteos son los de ese día, la app 1.434.0 arranca con ella en 1,2 s, los seis
+  tableros abren en pantalla y ninguna tabla perdió filas. Falta la parte de AWS: traerlo de S3 en CloudShell.
 
 ## Lunes 21/12/2026 (parte 9): prueba de un día de Molano y mensaje de la carga de la STA
 
@@ -29079,6 +29081,29 @@ Pedido del usuario: leer las notas de cada versión, y fusionar si no había nad
 - **Comprobado** con los archivos reales, cambiados en una carpeta temporal: pasa con los de hoy, con el SDK en 3.1200.0 y con `helmet` en 8.4.0; falla con el SDK en 3.1189.0, con solo el lock atrás, con `express-rate-limit` 8.7.5,
   con `helmet` 9 y con `*`.
 - Solo cambia la prueba: la app y su versión (1.432.3) siguen igual. La 62 salió de `docs/pendientes.md`.
+
+## Lunes 28/12/2026 (parte 8): el ensayo de restauración, dentro de AWS, y los chats que cierran al día siguiente, medidos
+
+Sin cambios en la app. Pedido del usuario: el paso a paso para ensayar una restauración sin que los datos de pacientes salgan de un lugar seguro, y medir el punto 22 sin construir ni consultar Wolkvox.
+
+**Ensayo de restauración** (`docs/restaurar-respaldo.md`)
+
+- **Cambia el lugar.** El procedimiento pedía bajar el respaldo a un computador. Ahora se hace en CloudShell: el respaldo pasa de S3 a una máquina temporal de la misma cuenta, se prueba y se borra. No se tocó AWS ni se bajó nada.
+- **Una falsa alarma del guion, corregida.** La app borra al arrancar las versiones guardadas de las cargas que ya vencieron (30 días), y `ensayar-restauracion.js` las contaba como filas perdidas. Con un respaldo real habría
+  terminado en falla unos 13 de cada 30 días. Ahora no se cuentan. Si se pierde una que no ha vencido, sigue fallando (prueba nueva en `ensayo-restauracion-17dic`).
+- **Probado** con una base inventada y sustitutos locales de AWS y de las descargas: los pasos corren de seguido, terminan en «TODO BIEN» y no dejan nada. **Sin probar:** el espacio y los permisos de CloudShell, y un respaldo real.
+
+**Chats que cierran al día siguiente** (punto 22)
+
+- **Por qué se pierden:** `chat_1` entrega cada chat el día en que cierra. La carga de cada mañana deja solo los que se abrieron ese día, así que el que se abrió la víspera se descarta. En una carga por mes completo no pasa, salvo en el
+  cambio de mes.
+- **Desde cuándo:** ORLANT desde el 1/12, cuando empezó la carga diaria; Aurora desde el 17/12 (antes esos chats dañaban el día anterior, v1.373.4). La recarga de Aurora del 21/12 recuperó los que faltaban hasta el 20.
+- **Cuántos:** cerca del 10 % en ORLANT y del 6 % en Aurora, según lo que el Historial anotó en cada corrida. Sobre los meses completos de ORLANT, de julio a noviembre, la carga diaria habría dejado por fuera entre el 10 % y el 14 %.
+- **Qué cambia en ORLANT** (noviembre completo contra noviembre sin esos chats): la Tipificación baja 10 %; «no contestan», cerca de 20 % (julio a noviembre); las agendas por WhatsApp, 7 %; el TMO de WhatsApp, 13 %; el WhatsApp de salida, 5 %. Los chats a la vez
+  y las agendas por cada 100 chats salen más altos de lo que son. Los contactos por asesor, con los que se mide su efectividad, bajan 4 %.
+- **Qué no cambia:** el Tráfico de WhatsApp y su abandono (`skill_1`), el Nivel de servicio (`skill_10`, 0 de otro día en todas las corridas de diciembre), la Ocupación de WhatsApp y las líneas internas de Aurora (van por el día del cierre).
+- **Cómo se comprobó:** con todos los chats, el cálculo da el mismo TMO que muestra el tablero en los cinco meses.
+- **Para decidir** (`docs/pendientes.md`, 22): esos chats ya llegan en la descarga del día siguiente, así que sumarlos a su día no pide consultas nuevas. Diciembre se recupera al cerrar el mes, con 1 consulta por campaña.
 
 ## Lunes 28/12/2026 (parte 9): Infondo y Clínica Bivett, Tipificación y llamadas de salida (v1.433.0)
 

@@ -15,9 +15,9 @@ ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
 
 ## scripts/respaldos/ — ensayo de restauración
 
-- **`ensayar-restauracion.js`** (17/12/2026) — levanta la app en este equipo con una copia de un respaldo y revisa que la base esté sana,
-  que abran los tableros de los 5 clientes y que no se pierdan filas. No toca producción y solo imprime conteos. Ver
-  `docs/restaurar-respaldo.md`.
+- **`ensayar-restauracion.js`** (17/12/2026) — levanta la app con una copia de un respaldo y revisa que la base esté sana,
+  que abran los tableros de los 5 clientes y que no se pierdan filas. No toca producción y solo imprime conteos. Con un
+  respaldo real se corre dentro de AWS, no en un computador: ver `docs/restaurar-respaldo.md`.
 
 ## scripts/qa/ — auditoría local
 
