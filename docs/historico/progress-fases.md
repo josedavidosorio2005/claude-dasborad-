@@ -29118,6 +29118,8 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario. Vale igual pa
 - **Los meses ya cargados:** julio a noviembre se vuelve a pedir una sola vez, con «Ejecutar ahora» y el módulo `cdr`. Es una lista cerrada, y solo corre si todo el mes vino de la API y no tiene salida. No toca el TMO y se detiene, sin
   escribir, si un día trae menos llamadas de entrada que las guardadas.
 - **Tráfico Inbound no cambia:** la prueba compara lo que recibe la pantalla antes y después de agregar la salida, y es idéntico.
+- **La salida de julio a diciembre quedó cargada el mismo 28/12,** con el OK del usuario: 29 consultas en Infondo (1.249 llamadas de salida) y 57 en Bivett (145). En producción, el Tráfico de todos los días quedó igual que antes de cargarla. El 18/12
+  se comparó con Wolkvox, 1 consulta por campaña: el número de llamadas es el mismo.
 - **Comprobado** con datos inventados: seis pruebas nuevas, la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro, sin errores en la consola ni nada que se salga.
 - **Hospital La María nuevo queda en pausa** (usuario): Edwin lo rediseña desde cero, con descarga en PDF. Molano, Yepes, Cartera y Sascha no se tocan. Anotado en `docs/pendientes.md`.
 - **Se revierte** con un PR que deshaga el merge. Las filas de salida quedarían guardadas, sin que ningún tablero las muestre.

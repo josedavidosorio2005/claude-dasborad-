@@ -25,7 +25,7 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Bivett:** si atiende domingos y festivos | Nada | Mostrar los días tal como llegan |
 | 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
-| 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Nada | Sí, quitarla al leer, sin borrar nada |
+| 5 | **Infondo y Clínica Bivett:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? Son pocas llamadas en cada una | Nada | Sí, quitarla al leer, sin borrar nada |
 | 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
 | 12b | **Molano:** para qué son las colas de WhatsApp 4044 y 4371 | Su WhatsApp | Sin eso quedan por fuera |
 | 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. **No se tocan, ni tampoco Molano** (usuario, 28/12) |
@@ -100,7 +100,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 58 | **Repasar quién tiene «cargar datos»** | En Usuarios, con la lista que quedó en el equipo del usuario |
 | 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Empleados › Importar Excel, marcando «Ya existen» |
 | 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Corregirlo por la pantalla |
-| 39 | **AWS:** la segunda llave de la instancia (H-08 B), el sudo del usuario de deploy (H-08 C), el usuario `inco-cli-migracion` y el permiso para leer los logs | Empezar por la llave: falta saber dónde está configurada. Detalle en `infraestructura.md` |
+| 39 | **AWS, en este orden:** cambiar la llave del servidor (H-08 B), el sudo del usuario de deploy (H-08 C), las llaves sin uso de `inco-cli-migracion`, y confirmar que la cuenta de AWS anterior quedó cerrada (salió de esta lista el 23/12 sin anotar por qué). Opcional: el permiso para leer los registros desde GitHub, sin el que `verificar-logs-produccion.yml` falla | La llave espera una respuesta: dónde está configurada «Llamdas Televentas». Lo demás no espera a nadie. Detalle en `infraestructura.md` y `h08-parte-c-sudo.md` |
 
 ### Falta solo el OK del usuario
 
