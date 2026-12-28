@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 12): MOBILIZE nuevo, parte 2 de 3
 
-Pedido del usuario del mismo día, con el OK al plan (v1.428.0). Detalle en `docs/plan-mobilize-nuevo.md`.
+Pedido del usuario del mismo día, con el OK al plan (v1.429.0). Detalle en `docs/plan-mobilize-nuevo.md`.
 
 - **Qué trae:** Llamadas únicas, Tráfico Outbound y Flujo por hora en el tablero nuevo de MOBILIZE, solo para el administrador y validado en el servidor. El tablero de siempre no cambia.
 - **Cómo está hecho:** tres secciones más del componente que ya usa Clínica Aurora (`OA_TIPOS`), en `public/js/orlant-nuevo-mobilize-mas.js`. Los datos salen de las mismas rutas, con sus mismos permisos, y las cuentas, de los

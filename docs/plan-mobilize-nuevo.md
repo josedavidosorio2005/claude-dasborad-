@@ -1,6 +1,6 @@
 # Plan: MOBILIZE al estilo del ORLANT nuevo (24/12/2026)
 
-**Estado: aprobado por el usuario el 24/12/2026. Las partes 1 (v1.420.0) y 2 (v1.428.0) de 3 están construidas: solo las ve el administrador. La parte 3 espera su OK.**
+**Estado: aprobado por el usuario el 24/12/2026. Las partes 1 (v1.420.0) y 2 (v1.429.0) de 3 están construidas: solo las ve el administrador. La parte 3 espera su OK.**
 
 Pedido del usuario (24/12/2026): el plan de MOBILIZE con el estilo del ORLANT nuevo, como los de [Clínica Aurora](plan-aurora-nuevo.md) y
 [Hospital La María](plan-hlm-nuevo.md): qué indicadores hay hoy, cómo quedarían, en cuántos PR y qué depende de Edwin. Está comprobado contra
@@ -157,7 +157,7 @@ cambia la regla una sola vez, en el servidor, y vale para los dos tableros.
 | Parte | Qué trae | Qué puede cambiar con la respuesta de Edwin |
 |---|---|---|
 | 1 ✅ v1.420.0 | La ficha, el acceso, el encabezado, Tráfico Inbound con Eficacia y Solución en primer contacto, Calidad y lo común | Los puntos 2 a 5 |
-| 2 ✅ v1.428.0 | Llamadas únicas, Flujo por hora y Tráfico Outbound | Las conectadas, las no conectadas y la tasa de contacto (punto 1) |
+| 2 ✅ v1.429.0 | Llamadas únicas, Flujo por hora y Tráfico Outbound | Las conectadas, las no conectadas y la tasa de contacto (punto 1) |
 | 3 | Tipificación y Encuesta, con NPS, comentarios y «Monitoreo» | Nada: su regla de «conectada» es la recomendada |
 
 **Cómo se comprueba cada parte:**

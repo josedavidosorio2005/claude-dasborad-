@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.428.0 — 24/12/2026
+## 1.429.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:
   - **Llamadas únicas:** total, contestadas y abandonadas, por mes, con los filtros de skill y asesor.
