@@ -42,8 +42,8 @@ test('la regla de salida esta en un solo lugar: ORLANT y Aurora (provisional) co
     'HOSPITAL LA MARIA': { regla: 'guion', clasificacionAsesores: true }, // Fase 229, provisional
     'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true }, // Fase 354: cada sede, como el padre
     'HOSPITAL LA MARIA - SEDE 33': { regla: 'guion', clasificacionAsesores: true },
-    INFONDO: { regla: 'guion', clasificacionAsesores: false, sinLineas: true }, // 28/12/2026, pedido de Edwin: solo el total, sin líneas
-    'CLINICA BIVETT': { regla: 'guion', clasificacionAsesores: false, sinLineas: true },
+    INFONDO: { regla: 'guion', clasificacionAsesores: false, sinLineas: true, sinCodificaciones: ['PRUEBA'] }, // 28/12/2026, pedidos de Edwin: solo el total, sin líneas y sin «PRUEBA»
+    'CLINICA BIVETT': { regla: 'guion', clasificacionAsesores: false, sinLineas: true, sinCodificaciones: ['PRUEBA'] },
   });
   for (const c of ['ORLANT', AURORA, 'HOSPITAL LA MARIA']) { assert.equal(t.salidaPorGuion(c), true, c); assert.equal(t.usaClasificacionAsesores(c), c !== AURORA, c); } // Fase 277: Aurora sin lineas
   for (const c of ['MOBILIZE', 'SURA']) { assert.equal(t.salidaPorGuion(c), false, c); assert.equal(t.usaClasificacionAsesores(c), false, c); }

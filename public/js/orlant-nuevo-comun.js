@@ -1,10 +1,11 @@
 // orlant-nuevo-comun.js — Clínica Aurora en el tablero nuevo, parte 4b (23/12/2026, docs/plan-aurora-nuevo.md): lo que su tablero de siempre tiene en
 // todas sus pestañas. La variación contra el mes anterior y el mes parcial, el botón que lleva al último mes con datos, «Ver datos» en cada gráfica,
 // «Exportar» y «Actualizar datos». Las cuentas y los textos son los de siempre: kpi-tarjeta-logic.js, mes-global-logic.js, ver-datos-logic.js y
-// las hojas de Exportar. Solo en las campañas con `comoSiempre` en su ficha: ORLANT, Infondo y Bivett no cambian.
+// las hojas de Exportar. Solo en las campañas con `comoSiempre` en su ficha y, desde el 28/12/2026, en Infondo y Bivett (`comun`), con sus propias
+// cuentas y sin «Actualizar datos». ORLANT no cambia.
 'use strict';
 
-function ocHay() { return !!onFicha().comoSiempre; }
+function ocHay() { var F = onFicha(); return !!(F.comoSiempre || F.comun); }
 
 // ── Variación contra el mes anterior y mes parcial ── Solo si lo elegido es un mes calendario entero.
 function ocMesUnico(f) {
@@ -24,7 +25,8 @@ function ocParcialHtml(texto) {
 }
 // Las tarjetas de Inbound que se comparan y cómo: [unidad, bajar es mejor]. El nivel de servicio de WhatsApp no se compara, como siempre.
 var OC_COMPARA = { i: ['num'], a: ['num'], b: ['num', true], pa: ['pct'], pb: ['pct', true], n20: ['pct'] };
-function _ocValor(A, k) { return A[k] == null ? null : k === 'pa' || k === 'pb' ? Math.round(A[k] * 10) / 10 : A[k]; } // los % se restan con un decimal, como se ven
+// Los % se restan con un decimal, como se ven. El nivel de servicio lleva dos en las `comoSiempre` y uno en Infondo y Bivett.
+function _ocValor(A, k) { return A[k] == null ? null : k === 'pa' || k === 'pb' || (k === 'n20' && !onFicha().comoSiempre) ? Math.round(A[k] * 10) / 10 : A[k]; }
 function ocInbound() {
   var f = _on.f, mes = ocMesUnico(f), hoy = gdHoyLocal(), wa = _onWa();
   if (!mes) return null;
@@ -133,7 +135,9 @@ function ocVerDatos(b) {
   var caja = b.previousElementSibling && b.previousElementSibling.classList.contains('on-mot-grid') ? b.previousElementSibling : b.closest('.on-card'), t = 'Datos de ' + _ocTitulo(caja);
   _ocSalirPantallaCompleta();
   document.getElementById('modal-ver-datos-title').textContent = t;
-  document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(ocTablaDe(_ocCajaEntera(caja)), t);
+  var h = verDatosHtml(ocTablaDe(_ocCajaEntera(caja)), t);
+  // Infondo y Bivett: en el celular la tabla se ajusta a la ventana, para que la cifra se vea sin correrla de lado.
+  document.getElementById('ver-datos-tabla').innerHTML = onFicha().comun ? h.replace('ver-datos-tabla"', 'ver-datos-tabla on-vd-justa"') : h;
   openModal('modal-ver-datos');
 }
 // Las ventanas de la plataforma van fuera del tablero: en pantalla completa no se verían.
@@ -156,6 +160,7 @@ function _ocFilasTrafico(rows, linea) {
     o[wa ? 'Cola' : 'Skill'] = linea; o[total] = A.i; o[wa ? 'WhatsApp Contestados' : 'Llamadas Contestadas'] = A.a; o[wa ? 'WhatsApp Abandonados' : 'Llamadas Abandonadas'] = A.b;
     Object.assign(o, { '% Nivel de Atencion': _ocR2(A.pa), '% Tasa de Abandono': _ocR2(A.pb), '% Service Level 20s': _ocR2(A.n20), 'ASA (seg)': _ocR2(A.asa), 'ATA (seg)': _ocR2(A.ata) });
     if (!wa) o['AHT (seg)'] = _ocR2(A.aht);
+    if (!onFicha().comoSiempre) delete o['ATA (seg)']; // Infondo y Bivett no lo muestran
     return o;
   });
 }
@@ -312,7 +317,7 @@ function ocCentroCerrado() { // lo llama closeCentroCargas (centro-cargas.js)
 // Los botones del encabezado: solo en estas campañas; «Actualizar datos», a quien puede cargar.
 function ocPintarCabecera() {
   var ver = function (id, si) { var b = document.getElementById(id); if (b) b.classList.toggle('hidden', !si); };
-  ver('on-export-btn', ocHay()); ver('on-actualizar-btn', ocHay() && typeof canLoadAnyModule === 'function' && canLoadAnyModule());
+  ver('on-export-btn', ocHay()); ver('on-actualizar-btn', !!onFicha().comoSiempre && typeof canLoadAnyModule === 'function' && canLoadAnyModule());
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { ocMesUnico: ocMesUnico, ocLeerGlobo: ocLeerGlobo, ocTablaDeGlobos: ocTablaDeGlobos, ocVariacionHtml: ocVariacionHtml, OC_HOJAS: OC_HOJAS, OC_MODULOS: OC_MODULOS };

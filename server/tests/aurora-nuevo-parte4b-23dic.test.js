@@ -195,8 +195,8 @@ test('«Exportar»: Calidad lleva las hojas de siempre, sin la observación, el 
   assert.doesNotMatch(f, /observaci|evaluador|telefono|codificacion/i); assert.match(js, /return cmpHojasDe\(vista, c, _cmpFiltro\[camp\]\)/); assert.match(leer('js', 'orlant-nuevo-comun.js'), /return cmpHojasDe\(V, /);
 });
 
-test('lo común es solo de Clínica Aurora, y la página carga los archivos en orden', () => {
-  for (const [c, si] of [['ORLANT', false], ['INFONDO', false], ['CLINICA BIVETT', false], [AUR, true]]) { N.w.onUsarCampana(c); assert.equal(N.w._onComun(), si, c); }
+test('lo común no está en ORLANT (Infondo y Bivett lo tienen desde el 28/12/2026), y la página carga los archivos en orden', () => {
+  for (const [c, si] of [['ORLANT', false], ['INFONDO', true], ['CLINICA BIVETT', true], [AUR, true]]) { N.w.onUsarCampana(c); assert.equal(N.w._onComun(), si, c); }
   const html = leer('index.html'), pos = (f) => html.indexOf('src="js/' + f + '"'); const orden = ['orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js', 'orlant-nuevo-aurora-gestion.js', 'orlant-nuevo-comun.js', 'orlant-nuevo.js'].map(pos); assert.ok(orden[0] > 0); assert.deepEqual(orden.slice().sort((a, b) => a - b), orden);
   for (const b of ['on-actualizar-btn', 'on-export-btn']) assert.match(html, new RegExp('class="aurora-close hidden" id="' + b + '"'));
   // Cada sección con carga abre un módulo que existe en el Centro de cargas.
