@@ -28820,6 +28820,26 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
 
+## Jueves 24/12/2026 (parte 9): Sistemas consulta los tableros sin las observaciones
+
+Pedido del usuario del mismo día (v1.427.0). Cierra la fila 9c de `docs/pendientes.md`. No cambió ningún permiso ni dato.
+
+- **Por qué:** desde la v1.422.0, una cuenta SISTEMAS con un cliente marcado ve su Calidad y, en Clínica Aurora, los «Errores». Las observaciones son texto libre y pueden traer datos de un paciente.
+- **Dónde se decide:** en un solo sitio, `server/privacidad-cliente.js`: `sinTextosLibres(actor)` es cierto para el rol SISTEMAS, aunque la cuenta tenga más permisos marcados. El dato no sale del servidor.
+- **Rutas que lo devolvían** (las encontró una prueba que recorre todas las rutas GET con un texto centinela en cada campo libre):
+  - `/monitoreos`: lista del Módulo de Calidad y de la pestaña Calidad de cada tablero, también Televentas de SURA;
+  - `/<campaña>/nuevo/calidad`: la Calidad de los siete tableros nuevos;
+  - `/calidad/encuestas/monitoreo`: Calidad de encuestas de MOBILIZE (solo si la cuenta tuviera ese permiso);
+  - `/calidad/errores`: «Errores» de Clínica Aurora;
+  - `/monitoreos/mios` y `/monitoreos/:id/visto`: solo si la cuenta antes fue de un asesor.
+- **Qué no sale de un monitoreo:** `observaciones` y, de `extras`, todo lo que no esté en la lista del cliente (`EXTRAS_PARA_CLIENTE`: placa, tipo de llamada e ID de agente). Quedan fuera el motivo, el motivo escrito, la
+  causa, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Es la misma función para los dos roles (`monitoreoSinTextos`). El asesor y el evaluador sí salen: son del equipo.
+- **Qué no sale de «Errores»:** la observación de cada error y el plan de acción del mes. Aquí el cliente sí los recibe, como siempre, porque son sus pacientes. El plan se revisa al guardarlo, pero esa revisión solo reconoce
+  números: un nombre pasa.
+- **En la pantalla:** la columna «Observación» no se pinta y, en «Errores», el lugar del plan dice por qué. La respuesta lleva `sinTextos` solo para SISTEMAS.
+- **Los demás roles:** la prueba compara ocho roles, ruta por ruta, con y sin el filtro: reciben exactamente lo mismo.
+- **Lo que sigue saliendo:** los comentarios de la Encuesta de MOBILIZE, que los escribe quien responde la encuesta y no son de un monitoreo. También los ve la cuenta del cliente.
+
 ## Jueves 24/12/2026 (parte 8): STA de ORLANT, el mismo número con o sin los ceros
 
 Decisión del usuario del mismo día (v1.424.0): «un número sin ceros y el mismo con ceros son el mismo caso: se actualiza, no se duplica. Un número redondeado por Excel se rechaza con un aviso claro». Es la condición para aplicar la

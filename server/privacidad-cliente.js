@@ -1,5 +1,5 @@
 // privacidad-cliente.js — Fase 287 (revision del 07/11, hallazgo #5): lo que recibe una
-// cuenta de cliente (rol CLIENTES_DASH).
+// cuenta de cliente (rol CLIENTES_DASH) y, desde el 24/12/2026, una de SISTEMAS (abajo).
 //  - Monitoreos de Calidad: NUNCA el evaluador, las observaciones ni los textos libres
 //    del equipo (motivo, causa, estrategia, tipificación del sistema). Desde el 16/12/2026
 //    esos textos pueden traer el documento o el teléfono del paciente (ya no se rechazan al
@@ -11,13 +11,23 @@
 //    tampoco el nombre del asesor en ninguna respuesta: se cambia por "Asesor 1, 2..."
 //    (orden alfabetico del nombre real dentro de cada respuesta), asi los conteos por
 //    asesor siguen cuadrando sin decir quien es.
-// Los roles internos y el administrador reciben todo, como siempre.
+//
+// SISTEMAS (pedido del usuario, 24/12/2026): consulta los tableros de los clientes que se le marquen, pero las observaciones
+// de un monitoreo y las de «Errores» son texto libre y pueden traer datos de un paciente. No le llega ninguno de los textos
+// que tampoco le llegan al cliente en un monitoreo (monitoreoSinTextos) ni los de «Errores»: la observación y el plan de
+// acción (erroresSinTextos; el cliente sí los ve: son sus pacientes). Los nombres del asesor y del evaluador, sí.
+// Los demás roles internos y el administrador reciben todo, como siempre.
 'use strict';
 
 const clientesRegistro = require('./clientes-registro');
 
 function esCuentaCliente(actor) {
   return !!actor && !actor.isMasterAdmin && actor.rol === 'CLIENTES_DASH';
+}
+
+// ¿A este actor no le llegan los textos libres de Calidad ni de «Errores»? Va por el rol, aunque la cuenta tenga más permisos.
+function sinTextosLibres(actor) {
+  return !!actor && !actor.isMasterAdmin && actor.rol === 'SISTEMAS';
 }
 
 // ¿A este actor hay que esconderle los nombres de asesor de esta campaña?
@@ -40,20 +50,35 @@ function seudonimos(nombres) {
 // (caDetalleHtml, calidad-analisis.js). Nunca un texto libre del equipo ni la cédula (aunque vaya enmascarada, Fase 322).
 const EXTRAS_PARA_CLIENTE = ['placa', 'tipoLlamada', 'idAgente'];
 
+// Un monitoreo sin los textos libres del equipo: ni la observación ni los campos de la plantilla que no estén en la lista.
+function monitoreoSinTextos(m) {
+  const out = { ...m };
+  delete out.observaciones;
+  if (out.extras && typeof out.extras === 'object') {
+    out.extras = Object.fromEntries(EXTRAS_PARA_CLIENTE.filter((k) => m.extras[k] !== undefined).map((k) => [k, m.extras[k]]));
+  }
+  return out;
+}
+
 // Lista de monitoreos (ya sin telefono) para una cuenta de cliente.
 function monitoreosParaCliente(lista, ocultarAsesor) {
   const alias = ocultarAsesor ? seudonimos(lista.map((m) => m.asesor)) : null;
   return lista.map((m) => {
-    const out = { ...m };
+    const out = monitoreoSinTextos(m);
     delete out.evaluador;
     delete out.evaluadorUserId;
-    delete out.observaciones;
-    if (out.extras && typeof out.extras === 'object') {
-      out.extras = Object.fromEntries(EXTRAS_PARA_CLIENTE.filter((k) => m.extras[k] !== undefined).map((k) => [k, m.extras[k]]));
-    }
     if (alias) { out.asesor = alias(m.asesor); out.asesorUserId = null; }
     return out;
   });
 }
 
-module.exports = { esCuentaCliente, ocultaAsesores, seudonimos, monitoreosParaCliente, EXTRAS_PARA_CLIENTE };
+// «Errores» (errores.resumen) sin la observación de cada registro ni el plan de acción. `sinTextos` le dice a la pantalla que
+// no pinte la columna ni «Sin plan de acción»: no es que falten.
+function erroresSinTextos(r) {
+  const porAsesor = Object.fromEntries(Object.entries(r.porAsesor || {}).map(([mes, lista]) => [mes, lista.map((a) => ({
+    ...a, registros: (a.registros || []).map(({ observacion, ...f }) => f),
+  }))]));
+  return { ...r, porAsesor, planes: {}, sinTextos: true };
+}
+
+module.exports = { esCuentaCliente, sinTextosLibres, ocultaAsesores, seudonimos, monitoreoSinTextos, monitoreosParaCliente, erroresSinTextos, EXTRAS_PARA_CLIENTE };

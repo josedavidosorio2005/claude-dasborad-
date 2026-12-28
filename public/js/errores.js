@@ -7,12 +7,15 @@
 // (lista de las asesoras del cliente), cantidad (1 = un error individual) y
 // observacion; editar y borrar; y el «Plan de acción» del mes. El cliente solo mira.
 // Todo sale de /calidad/errores (server/errores.js). Sin datos de pacientes.
+// 24/12/2026: a una cuenta de Sistemas el servidor no le manda las observaciones ni el plan de acción (`sinTextos`): sin la
+// columna, y en el lugar del plan se dice por qué.
 'use strict';
 
 var _errDatos = {};   // por campaña: ultima respuesta de /calidad/errores
 var _errEstado = {};  // por campaña: { mes, clave } (mes que se mira abajo; clave = MESES aplicado)
 var _errCtx = {};     // por campaña: { p, i }
 
+var ERR_SIN_TEXTOS = 'El plan de acción y las observaciones no se muestran a las cuentas de Sistemas: pueden traer datos de un paciente.';
 function _errMesLbl(m) { return typeof mesNombreLargo === 'function' ? mesNombreLargo(m) : m; }
 function _errHoyMes() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 
@@ -71,18 +74,18 @@ function _erroresPintar(camp) {
   var filas = (d.porAsesor[mesSel] || []);
   var selMes = '<label class="ca-filtro err-mes">Mes del detalle <select data-camp="' + cs + '" data-onchange="erroresElegirMes(this.dataset.camp, this.value)">' +
     visibles.slice().reverse().map(function (m) { return '<option value="' + esc(m) + '"' + (m === mesSel ? ' selected' : '') + '>' + esc(_errMesLbl(m)) + '</option>'; }).join('') + '</select></label>';
-  var tabla = filas.length ? '<div style="overflow-x:auto"><table class="aurora-rank-table err-tabla"><tr><th>Asesora</th><th>Errores</th><th>Observación</th></tr>' + filas.map(function (a) {
+  var tabla = filas.length ? '<div style="overflow-x:auto"><table class="aurora-rank-table err-tabla"><tr><th>Asesora</th><th>Errores</th>' + (d.sinTextos ? '' : '<th>Observación</th>') + '</tr>' + filas.map(function (a) {
     var obs = a.registros.map(function (r) {
       return '<button type="button" class="btn-sm err-ver" data-camp="' + cs + '" data-id="' + r.id + '" data-onclick="erroresVerObservacion(this.dataset.camp, +this.dataset.id)"' + (r.observacion ? '' : ' disabled title="Sin observación"') + '>Ver observación' + (a.registros.length > 1 ? ' (' + r.cantidad + ')' : '') + '</button>';
     }).join(' ');
-    return '<tr><td><b>' + esc(textoFormatoNombre(a.asesor)) + '</b></td><td>' + a.errores + '</td><td class="err-obs">' + obs + '</td></tr>';
+    return '<tr><td><b>' + esc(textoFormatoNombre(a.asesor)) + '</b></td><td>' + a.errores + '</td>' + (d.sinTextos ? '' : '<td class="err-obs">' + obs + '</td>') + '</tr>';
   }).join('') + '</table></div>' : '<p class="ca-vacio">Sin errores registrados en ' + esc(_errMesLbl(mesSel)) + '.</p>';
   host.innerHTML =
     '<div class="aurora-card">' + cab + aviso + '<div class="aurora-chart-wrap err-chart"><canvas id="err-c-' + c.i + '"></canvas></div></div>' +
     '<div class="err-mes-fila">' + selMes + (visibles.length > 1 ? '<p class="ab-nota err-mes-nota">La gráfica muestra los meses marcados arriba; el plan de acción y los errores por asesor son de un solo mes: <b>' + esc(_errMesLbl(mesSel)) + '</b>.</p>' : '') + '</div>' +
     '<div class="cmp-duo">' +
       '<div class="aurora-card"><div class="aurora-card-title">Plan de acción · ' + esc(_errMesLbl(mesSel)) + '</div>' +
-        (plan && plan.texto ? '<div class="err-plan">' + esc(plan.texto) + '</div><p class="cpl-ayuda">Actualizado por ' + esc(plan.actualizadoPorNombre) + ' · ' + esc(plan.actualizadoEn) + '</p>' : '<p class="ca-vacio">Sin plan de acción para este mes.</p>') + '</div>' +
+        (d.sinTextos ? '<p class="ca-vacio">' + ERR_SIN_TEXTOS + '</p>' : plan && plan.texto ? '<div class="err-plan">' + esc(plan.texto) + '</div><p class="cpl-ayuda">Actualizado por ' + esc(plan.actualizadoPorNombre) + ' · ' + esc(plan.actualizadoEn) + '</p>' : '<p class="ca-vacio">Sin plan de acción para este mes.</p>') + '</div>' +
       '<div class="aurora-card"><div class="aurora-card-title">Errores por asesor · ' + esc(_errMesLbl(mesSel)) + '</div>' + tabla + '</div>' +
     '</div>';
   _erroresGrafica(c.i, d, visibles);

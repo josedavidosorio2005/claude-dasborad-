@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.426.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.427.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
@@ -21,6 +21,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Cuentas SISTEMAS, tableros de clientes solo para consultar (v1.422.0, 24/12; pedido del usuario):** «Acceso a clientes» (`cliente_<C>`) sale también para ese rol en Usuarios › Editar (`eligeClientes`,
   `public/js/users.js`) y como columnas en Permisos (`permsConClientes`, `roles-perms.js`). Es de cada cuenta: el rol no da ninguno. Con el cliente marcado abre también Infondo y Bivett (`puedeVer`,
   `server/routes/orlant-nuevo.js`); los pilotos siguen siendo solo del administrador. Cargar, editar y borrar lo decide el servidor: sin `cargarDatos`, todo da 403. Su casilla del formulario, que no se veía en ningún rol, ya se ve (`syncSupervisa`). Prueba: `permisos-sistemas-clientes-24dic.test.js`.
+  - **Sin los textos libres (v1.427.0, 24/12):** a ese rol el servidor no le manda las observaciones ni los demás textos de un monitoreo (la lista del cliente, `monitoreoSinTextos`), ni la observación y el plan de
+    acción de «Errores» (`erroresSinTextos`). Lo decide `sinTextosLibres`, en `server/privacidad-cliente.js`. La prueba recorre todas las rutas GET: una nueva que devuelva esos textos falla ahí.
+    Prueba: `sistemas-sin-observaciones-24dic.test.js`.
 - **STA de ORLANT, corregir números de autorización (v1.421.0, 24/12; pedido de Edwin):** tarjeta en «Cargar base», solo para el administrador completo (`server/orlant-sta-corregir.js`, `/orlant/sta/correcciones`, tablas
   `sta_correcciones` y `sta_correcciones_casos`). Cambia solo el número, en el caso y en sus gestiones; revisa antes, separa los que chocan con otro caso y se puede revertir. `STA.numeroVigente` traduce un número viejo al
   real. **No se ha aplicado.** Prueba: `sta-corregir-numero-24dic.test.js`.
@@ -1576,6 +1579,7 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- Las cuentas de Sistemas no reciben las observaciones de Calidad ni las de «Errores» de Clínica Aurora (v1.427.0, 2026-12-24).
 - STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
 - Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
 - Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).

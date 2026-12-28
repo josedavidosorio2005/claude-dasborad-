@@ -20,7 +20,6 @@ El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: 
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
 | 9b | **MOBILIZE, tablero nuevo:** la parte 1 de 3 está construida y solo la ve el administrador (`plan-mobilize-nuevo.md`) | Usuario | Mirarla y dar el OK a la parte 2: Llamadas únicas, Flujo por hora y Salida |
-| 9c | **Cuentas de Sistemas que consultan los tableros:** ven las observaciones de los monitoreos de Calidad y las de «Errores» de Clínica Aurora, que son texto libre y pueden traer datos de un paciente | Usuario | Quitárselas, como ya se hace con la cuenta del cliente. Es un cambio chico |
 | 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Usuario y Edwin | El usuario elige un día con llamadas y da el OK a 2 consultas. Edwin dice para qué son las colas 4044 y 4371 |
