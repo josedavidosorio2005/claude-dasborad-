@@ -1,5 +1,5 @@
 // infondo-bivett-carga-21dic.test.js — Infondo (skill 4157) y Clínica Bivett (4343, sin la 4398 «PRUEBA») con la API de Wolkvox, el
-// camino de HLM: Flujo (skill_1) y Tipificación de llamadas (cdr_1) a las 7:00 con el día anterior. APAGADAS mientras no exista
+// camino de HLM: Flujo (skill_1) y Tipificación de llamadas (cdr_1, desde el 28/12/2026 también la salida) a las 7:00 con el día anterior. APAGADAS mientras no exista
 // WOLKVOX_<OP>_REAL_ACTIVO=1 (lo crea el usuario). Token, servidor y datos INVENTADOS; Wolkvox es FALSO.
 'use strict';
 const { test } = require('node:test');
@@ -65,7 +65,7 @@ test('APAGADAS (REAL_ACTIVO=0): ni una consulta, ni una fila, ni rastro en las c
   assert.equal(db.prepare("SELECT COUNT(*) n FROM wolkvox_auto_corridas WHERE franja LIKE '%infondo%' OR franja LIKE '%bivett%'").get().n, 0);
 });
 
-test('ENCENDIDAS: 2 consultas cada una, con su token; solo su skill (Bivett sin PRUEBA), sin salida y sin datos del cliente', async () => {
+test('ENCENDIDAS: 2 consultas cada una, con su token; solo su skill (Bivett sin PRUEBA) y su salida, sin datos del cliente', async () => {
   const f = falso();
   await tick('2026-12-09T12:00:00Z', ENCENDIDAS, f);
   assert.deepEqual(f.log.map((x) => x.srv.slice(-3) + ' ' + x.api + ' ' + x.ini + ' ' + x.token), ['inf skill_1 20261208 TOKEN-FALSO-INF', 'inf cdr_1 20261208 TOKEN-FALSO-INF', 'biv skill_1 20261208 TOKEN-FALSO-BIV', 'biv cdr_1 20261208 TOKEN-FALSO-BIV']);
@@ -73,12 +73,12 @@ test('ENCENDIDAS: 2 consultas cada una, con su token; solo su skill (Bivett sin 
     const fl = db.prepare("SELECT skillName s, totalLlamadas t, contestadas k, waitTimeSegundos w, ahtSegundos a FROM calidad_nivel_servicio_diario WHERE campana = ? AND fecha = '2026-12-08'").all(c);
     assert.deepEqual(fl, [{ s: 'LINEA DE ENTRADA', t: 10, k: 9, w: 9, a: 150 }], c);
     const t = db.prepare("SELECT * FROM tipificaciones WHERE campana = ? AND fecha LIKE '2026-12-08%'").all(c);
-    assert.deepEqual(t.map((x) => x.canal + '|' + x.skill), ['LLAMADAS|LINEA DE ENTRADA', 'LLAMADAS|LINEA DE ENTRADA']);
+    assert.deepEqual(t.map((x) => x.canal + '|' + x.skill), ['LLAMADAS|LINEA DE ENTRADA', 'LLAMADAS|LINEA DE ENTRADA', 'LLAMADAS|LLAMADAS DE SALIDA']);
     for (const x of [TEL, CLIENTE, NOTA]) assert.ok(!JSON.stringify(t).includes(x), x);
     assert.deepEqual(filas(c).slice(2), [0, 0], 'nada de WhatsApp');
   }
   const det = db.prepare("SELECT detalle FROM wolkvox_auto_corridas WHERE franja = '2026-12-09 07 bivett real cdr'").get().detalle;
-  assert.match(det, /2 llamadas de entrada de su skill \(1 de otras skills y 1 de salida fuera/);
+  assert.match(det, /2 llamadas de entrada de su skill y 1 de salida \(fuera: 1 de otras skills y 0 de salida con otra skill\)/);
 });
 
 test('un 403 en Infondo la para ese día y no frena a Bivett (otro token)', async () => {

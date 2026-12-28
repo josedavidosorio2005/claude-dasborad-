@@ -1,7 +1,8 @@
 // tablero-basico-21dic.test.js — Tablero básico de llamadas de entrada de Infondo y Clínica Bivett (pedido escrito del usuario,
 // 21/12/2026): los indicadores de Hospital La María (recibidas, contestadas, abandonadas, % de abandono, nivel de servicio, ASA y
 // TMO) por día y por mes, solo con datos reales, metas «sin definir» y sin llamadas de salida. Lo ven el administrador, GERENCIA
-// (por su rol) y quien supervisa la campaña. Datos y nombres INVENTADOS.
+// (por su rol) y quien supervisa la campaña. Desde el 28/12/2026 «Detalle por día» es una tarjeta más y la Tipificación tiene su sección
+// (infondo-bivett-tipificacion-28dic.test.js). Datos y nombres INVENTADOS.
 'use strict';
 const { test, before, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,7 +69,7 @@ test('las dos fichas: la misma ruta en el servidor y en el navegador, básicas, 
     const s = TC.ficha(c), n = L.ON_CAMPANAS[c];
     assert.deepEqual([s.ruta, n.ruta, s.nombre, n.nombre, s.basico, n.basico], [ruta, ruta, nombre, nombre, true, true]);
     assert.deepEqual(n.metas, { n20: null, pb: null }, 'sin metas inventadas');
-    assert.deepEqual(n.secciones, ['inbound', 'calidad']);
+    assert.deepEqual(n.secciones, ['inbound', 'tipcdr', 'calidad']);
     assert.equal(s.skillEntrada('Línea de  Entrada'), true);
     for (const x of ['PRUEBA', 'LINEA DE ENTRADA 2', '-', '', null]) assert.equal(s.skillEntrada(x), false, String(x));
   }
@@ -132,14 +133,14 @@ test('una campaña retirada, o con el tablero apagado, no se abre ni para el adm
 });
 
 // ── Navegador ──
-test('siete tarjetas, en el orden del pedido y con sus cifras; las metas, «Meta sin definir» y sin semáforo', () => {
+test('siete tarjetas y «Detalle por día», en el orden del pedido y con sus cifras; las metas, «Meta sin definir» y sin semáforo', () => {
   for (const c of [INF, BIV]) {
     abrir(c);
     assert.deepEqual(ON._on.f.meses, ['2026-12'], 'abre en el último mes con datos');
     const html = ON.onKpis(), t = tarjetas(html);
-    assert.deepEqual(t.map((x) => x.met), ['i', 'a', 'b', 'pb', 'n20', 'asa', 'aht']);
+    assert.deepEqual(t.map((x) => x.met), ['i', 'a', 'b', 'pb', 'n20', 'asa', 'aht', 'det']);
     const esperado = [['Llamadas recibidas', '150'], ['Llamadas contestadas', '100', '66,7 % de las recibidas'], ['Llamadas abandonadas', '50'], ['% de abandono', '33,3 %', 'Meta sin definir'],
-      ['Nivel de servicio (20 s)', '60,0 %', 'Meta sin definir'], ['ASA', '10 s'], ['TMO / AHT (min)', '3:20']];
+      ['Nivel de servicio (20 s)', '60,0 %', 'Meta sin definir'], ['ASA', '10 s'], ['TMO / AHT (min)', '3:20'], ['Detalle por día', '|2|', 'Días con llamadas']];
     esperado.forEach((xs, j) => xs.forEach((x) => assert.ok(t[j].txt.replace(/\u00a0/g, ' ').includes(x), c + ' · ' + x + ' en ' + t[j].txt)));
     assert.doesNotMatch(html, /umple|on-kpi--(good|bad|warn)|vermas|Ver más/);
   }
@@ -148,22 +149,33 @@ test('siete tarjetas, en el orden del pedido y con sus cifras; las metas, «Meta
 test('un indicador que no viene dice «—» y «Sin dato», nunca 0; y no se puede abrir', () => {
   abrir(INF, ['2026-12']); ON._on.f.dia = '2026-12-02';
   const t = tarjetas(ON.onKpis());
-  assert.deepEqual(t.map((x) => x.met), ['i', 'a', 'b', 'pb', null, null, null]);
-  for (const x of t.slice(4)) assert.match(x.txt, /—[\s\S]*Sin dato para el periodo/);
+  assert.deepEqual(t.map((x) => x.met), ['i', 'a', 'b', 'pb', null, null, null, 'det']);
+  for (const x of t.slice(4, 7)) assert.match(x.txt, /—[\s\S]*Sin dato para el periodo/);
+  assert.match(t[7].txt, /\|1\|Detalle por día\|Día con llamadas/);
 });
 
-test('la pantalla de entrada: filtros, tarjetas, gráfica y la tabla; sin WhatsApp, salida, línea que elegir ni nada de ORLANT', () => {
+test('la pantalla de entrada: filtros, tarjetas y gráfica; la tabla, solo al pulsar «Detalle por día»; sin WhatsApp, salida, línea que elegir ni nada de ORLANT', () => {
   abrir(INF);
   const html = ON.onCanalesHtml() + ON.onInboundHtml();
-  const orden = ['on-filtros--flujo', 'on-kpis--basico', 'on-chart-card', 'on-per-tabla'].map((k) => html.indexOf(k));
+  const orden = ['on-filtros--flujo', 'on-kpis--ocho', 'on-chart-card'].map((k) => html.indexOf(k));
   orden.forEach((i, j) => assert.ok(i !== -1 && (j === 0 || i > orden[j - 1]), 'orden ' + j));
+  assert.doesNotMatch(html, /on-per-tabla/, 'al entrar, sin la tabla');
   assert.match(html, /on-filtros--sin-linea/);
   let todo = html;
   for (const m of ['i', 'a', 'b', 'pb', 'n20', 'asa', 'aht']) for (const mes of [false, true]) {
     Object.assign(ON._on, { metrica: m, mes });
     const g = ON.onGraficaHtml();
     assert.match(g, /class="on-sv"/, m); assert.match(g, /data-on-accion="volver"/); assert.match(g, new RegExp(mes ? 'por mes' : 'por día'));
+    assert.doesNotMatch(ON.onInboundHtml(), /on-per-tabla/, m + ': la tabla no va debajo de otro indicador');
     todo += g;
+  }
+  for (const mes of [false, true]) {
+    Object.assign(ON._on, { metrica: 'det', mes });
+    const h = ON.onInboundHtml(), g = ON.onGraficaHtml();
+    assert.equal(h.split('on-per-tabla').length - 1, 1, 'una sola vez, en el lugar de la gráfica'); assert.doesNotMatch(g, /class="on-sv"/);
+    assert.match(g, mes ? /Detalle por mes/ : /Detalle por día/); assert.match(g, /data-on-accion="volver"/); assert.match(g, /data-on-per="mes"/);
+    assert.match(h, /on-kpi[^"]* sel"[^>]*data-on-metrica="det"|data-on-metrica="det"[^>]*aria-pressed="true"/);
+    todo += h;
   }
   assert.doesNotMatch(todo, /WhatsApp|[Ss]alida|[Oo]utbound|ORLANT|3P|data-on-canal|umple meta|undefined|NaN/);
   assert.match(todo, /Recibidas/); assert.match(todo, /Contestadas/);
@@ -204,13 +216,13 @@ test('encabezado: sin logo se ve el nombre; el botón de Wolkvox, solo si esa pe
   assert.equal(con, INF);
 });
 
-test('Calidad en el menú: con acceso a la campaña sí; Gerencia (que entra por su rol) no', () => {
+test('Calidad y Tipificación en el menú: con acceso a la campaña sí; Gerencia (que entra por su rol) no', () => {
   L.onUsarCampana(INF);
   const claves = () => ON.onSeccionesVisibles(true, true).map((x) => x.key);
   globalThis.isFullAdmin = () => false;
   globalThis.currentUser = { perms: { cliente_ORLANT: true } }; assert.deepEqual(claves(), ['inbound']);
-  globalThis.currentUser = { perms: { campana_INFONDO: true } }; assert.deepEqual(claves(), ['inbound', 'calidad']);
-  globalThis.currentUser = null; globalThis.isFullAdmin = () => true; assert.deepEqual(claves(), ['inbound', 'calidad']);
+  globalThis.currentUser = { perms: { campana_INFONDO: true } }; assert.deepEqual(claves(), ['inbound', 'tipcdr', 'calidad']);
+  globalThis.currentUser = null; globalThis.isFullAdmin = () => true; assert.deepEqual(claves(), ['inbound', 'tipcdr', 'calidad']);
   L.onUsarCampana('ORLANT'); globalThis.isFullAdmin = () => false;
   assert.deepEqual(claves(), ['inbound', 'servicio', 'outbound', 'agendas', 'proactivas', 'equidad', 'calidad'].filter((k) => ON.ON_SECCIONES.some((s) => s.key === k)).sort((a, b) => ON.ON_SECCIONES.findIndex((s) => s.key === a) - ON.ON_SECCIONES.findIndex((s) => s.key === b)), 'ORLANT: las de siempre');
 });
