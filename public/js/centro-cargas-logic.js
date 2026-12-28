@@ -189,7 +189,7 @@ function centroAlDiaModulo(modulo) {
   if (mismo(function (x) { return x.solo; })) {
     var peor = l.filter(function (y) { return y.x.mal; })[0] || l.slice().sort(function (p, q) { return _centroCuando(q.c) > _centroCuando(p.c) ? 1 : -1; })[0];
     out.push({ t: peor.x.como, mal: peor.x.mal && !/última consulta: /.test(peor.x.como) });
-    if (mismo(datos)) out.push({ t: datos(l[0].x), mal: l[0].x.mal && !!l[0].x.nota });
+    if (mismo(datos)) { if (l[0].c.estado && l[0].c.estado.hasta || l[0].x.nota) out.push({ t: datos(l[0].x), mal: l[0].x.mal && !!l[0].x.nota }); } // vacío: la tarjeta ya dice que no tiene nada
     else l.forEach(function (y) { out.push({ t: centroEtiquetaCarga(y.c) + ': ' + datos(y.x).replace(/^./, function (z) { return z.toLowerCase(); }), mal: y.x.mal && !!y.x.nota }); });
   } else l.forEach(function (y) { out.push({ t: centroEtiquetaCarga(y.c) + ': ' + y.x.como.replace(/^./, function (z) { return z.toLowerCase(); }) + '. ' + datos(y.x), mal: y.x.mal }); });
   return out;
