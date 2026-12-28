@@ -29131,3 +29131,20 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario.
 - **Las cuentas son las mismas** (`onSiPorLinea` y `onSiOpciones`): solo cambia dónde se ven. Responden a la línea y a las fechas, como antes.
 - Las ocho tarjetas van de a cuatro por fila (`on-kpis--ocho`), y de a dos en el celular.
 - **Comprobado** con datos inventados: `orlant-servicio-graficas-21dic.test.js` (dos pruebas nuevas), la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro.
+
+## Lunes 28/12/2026 (parte 11): Clínica Aurora nuevo, revisión de todos los filtros (v1.434.1)
+
+Pedido del usuario: Jairo pidió la vista nueva y Edwin la va a revisar. Revisar a fondo los filtros y que no falte nada del tablero actual. Sigue solo para el administrador (`soloAdmin`) y el de siempre no se quita.
+
+- **Cómo se revisó:** acciones al azar en los filtros de las diez secciones y, después de cada una, lo que se ve contra la base (SQL aparte, con datos inventados de dos años). Todas las pestañas e indicadores del actual tienen su sitio.
+- **Lo que fallaba, corregido solo en Aurora** (`filtrosDeSiempre` en su ficha; los demás tableros siguen igual y una prueba lo comprueba):
+  - El tablero abre en el último mes, y una fecha de otro mes en «Desde» o «Hasta» se cruzaba con él: «Sin datos», o cifras de solo un pedazo. Ahora manda lo último que se elige, y una fecha al revés de la otra la quita.
+  - El calendario solo dejaba elegir días del mes elegido, y escribir la fecha con el teclado la borraba a medias (se pintaba con cada cifra). Vale en todas sus secciones.
+  - Sin «Todos» en Año, en enero no se habría podido ver un rango que cruce diciembre. Sale solo con datos de varios años. La suma de WhatsApp daba por hecho un solo año: corregida.
+  - Tráfico Outbound: con varios meses elegidos, las gráficas, la tabla y el Excel traían todo el año.
+  - Las metas las traía el tablero de siempre: abriendo el nuevo directo, no salían. Ahora las pide él.
+  - «Ver datos» de Encuestas por entidad traía diez, las que muestra la lista antes de «Ver más».
+- **No se tocó:** el nivel de atención puede verse una décima más alto (86,55 se muestra 86,6), porque se redondea dos veces. El tablero de siempre hace lo mismo.
+- **En producción, solo lectura:** llamadas, WhatsApp y salida de julio a diciembre, iguales a las rutas del tablero de siempre.
+- **Pruebas:** `aurora-nuevo-filtros-28dic.test.js` (diez) y las de todos los tableros nuevos. Pantalla a 375, 768 y 1440, en claro y oscuro, sin errores ni nada que se salga.
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
