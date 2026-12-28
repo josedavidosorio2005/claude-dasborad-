@@ -87,8 +87,8 @@ function _cenPintarLista() {
     // Fase 348 (C1): de a 10 (o 20) filas; Pendientes y Resueltas llevan cada una su pagina.
     var corte = clCortar(idLista, filasVis);
     html += '<div class="cen-tabla-wrap"><table class="aurora-rank-table cen-tabla"><thead><tr><th>Fecha</th><th>Hora</th><th>ID de la llamada</th>' + (d.verTelefono ? '<th>Teléfono</th>' : '') + '<th>Agente</th><th>Preguntas mal calificadas</th>' +
-      (_cen.estado === 'resueltas' ? '<th>Nota</th><th>Observación</th><th>Evaluador</th>' : '<th class="cl-acc"><span class="sr-only">Acción</span></th>') + '</tr></thead><tbody>' +
-      corte.filas.map(function (f) { return _cenFilaHtml(f, d.puedeCalificar, !!d.verTelefono); }).join('') + '</tbody></table></div>' +
+      (_cen.estado === 'resueltas' ? '<th>Nota</th>' + (d.sinTextos ? '' : '<th>Observación</th>') + '<th>Evaluador</th>' : '<th class="cl-acc"><span class="sr-only">Acción</span></th>') + '</tr></thead><tbody>' +
+      corte.filas.map(function (f) { return _cenFilaHtml(f, d.puedeCalificar, !!d.verTelefono, !!d.sinTextos); }).join('') + '</tbody></table></div>' +
       clPieHtml(idLista, corte.pg);
   }
   var avisos = [];
@@ -126,7 +126,7 @@ function _cenTelHtml(tel) {
   return '<span class="cen-id"><code>' + _cenEsc(tel) + '</code><button type="button" class="btn-sm cen-copiar" data-conn="' + _cenEsc(tel) + '" data-que="tel" aria-label="Copiar el teléfono">Copiar</button></span>';
 }
 
-function _cenFilaHtml(f, puedeCalificar, verTel) {
+function _cenFilaHtml(f, puedeCalificar, verTel, sinTextos) { // sinTextos (24/12): a Sistemas no le llega la observación
   // Fase 346: en Resueltas la fecha es la del MONITOREO (cuenta en ese mes) y al lado «Llamada del DD/MM».
   var mon = f.estado === 'resuelta' ? (f.monitoreo || {}) : null;
   var fechaCelda = mon && mon.fecha && typeof ceFechaConLlamadaHtml === 'function'
@@ -138,7 +138,7 @@ function _cenFilaHtml(f, puedeCalificar, verTel) {
   if (f.estado === 'resuelta') {
     var m = f.monitoreo || {};
     return '<tr>' + celdas + '<td class="peak">' + _cenEsc(m.puntaje != null ? m.puntaje : '—') + (m.clasificacion ? ' ' + calEstadoHtml(m.clasificacion) : '') + '</td>' +
-      '<td class="cen-obs">' + verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) + '</td><td>' + _cenEsc(m.evaluador || '—') + '</td></tr>'; // Fase 352 (B)
+      (sinTextos ? '' : '<td class="cen-obs">' + verObsBotonHtml(m.observaciones, 'Llamada del ' + cenFecha(f.fecha)) + '</td>') + '<td>' + _cenEsc(m.evaluador || '—') + '</td></tr>'; // Fase 352 (B)
   }
   var e = cenEstadoFila(f, puedeCalificar);
   var accion = e.tipo === 'calificar'

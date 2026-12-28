@@ -7,6 +7,103 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.432.2 — 28/12/2026
+
+- **El ID de una llamada, para Sistemas:** si trae escrito un celular o una cédula, ese número sale como «•••», igual que para Gerencia y Auxiliar administrativo. Un ID normal se ve completo.
+- **Sascha:** cuando el ID es un correo, Gerencia y Auxiliar administrativo ven «•••». Los códigos y los usuarios se siguen viendo.
+- La asesora, el cliente y los demás roles leen el ID completo, como siempre. Lo guardado no cambia.
+
+## 1.432.1 — 28/12/2026
+
+- **Gerencia y Auxiliar administrativo leen las observaciones con los números tapados.** En Calidad, en la Encuesta de MOBILIZE y en «Errores» de Clínica Aurora, la cédula, el teléfono y el correo de una persona salen como
+  «•••». El ID de la llamada se sigue viendo, porque sirve para ubicarla. Lo guardado no cambia, y los demás roles leen lo mismo de siempre.
+- **«Editar usuario»:** el campo de la contraseña sale solo para quien puede cambiar contraseñas. Cada cambio queda en el Historial, con quién lo hizo y cuándo, y nunca la contraseña. El administrador hace todo igual.
+- **Clientes de Infondo, Clínica Bivett, SURA, Cartera, Sascha y los dos consultorios:** todavía no tienen cuenta. Cuando la tengan, verán «Asesor 1», «Asesor 2»… en lugar de los nombres, como ya pasa con Clínica Aurora y
+  Hospital La María. ORLANT y MOBILIZE no cambian.
+- **Otros ajustes internos de permisos,** que no cambian lo que cada rol usa hoy.
+
+## 1.432.0 — 24/12/2026
+
+- **Tableros nuevos, en el celular y la tableta:** los filtros y los botones de Tráfico Inbound, Tráfico Outbound y Calidad son un poco más altos, del mismo tamaño que en las demás secciones, para tocarlos sin equivocarse.
+  Antes «Año» quedaba más alto que los otros filtros de su misma fila. También se nota en ORLANT, Infondo y Clínica Bivett, que ya están abiertos. En el computador no cambia nada.
+- **Con el teclado:** al abrir un indicador con Enter, se sigue en la misma tarjeta. Antes había que volver a empezar desde arriba.
+- **Hospital La María nuevo, revisado:** cada sede se comparó con su tablero de siempre, con datos inventados, y todas las cifras dieron lo mismo. Sigue siendo solo para el administrador.
+
+## 1.431.0 — 24/12/2026
+
+- **Clínica Aurora con el diseño nuevo, lista para abrirse a la clínica.** Todavía **no** se abre: sigue solo para el administrador. Se abre cuando el usuario lo diga.
+- **La clínica no recibiría los nombres de las asesoras,** igual que hoy en su tablero. En Calidad verá las notas, los ítems y las llamadas con fallas, sin nada por asesora. Lo decide el sistema, no solo la pantalla. En
+  Agendas sí salen los nombres, como hoy, y en Errores sí lee las observaciones, como confirmó Edwin.
+- **El rol Calidad vería el tablero completo, como hoy,** con todos los monitoreos de la campaña y no solo los que calificó.
+- **Nada más cambia:** ni el tablero de siempre ni los de los demás clientes.
+
+## 1.430.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, tercera y última parte.** El botón «Nuevo», que solo ve el administrador, ya tiene todas las pestañas del tablero de siempre, con las mismas cuentas:
+  - **Tipificación:** la torta y la lista de mayor a menor, con cantidad y porcentaje, solo de llamadas. Arriba, el total de la salida, las conectadas y las no conectadas. Se filtra por agente, skill y «Entrada o salida».
+  - **Encuesta:** las cuatro preguntas con todas las respuestas posibles, cuántos respondieron y cuántos no, y los botones «Cantidad / NPS» en la primera. Debajo, los comentarios. Se filtra por skill y asesor.
+  - **«Preguntas de la encuesta» y «Monitoreo»** abren las mismas ventanas de hoy.
+- **Una nota en Tipificación:** ahí las llamadas de salida «conectadas» se cuentan con una regla distinta a la de Tráfico Outbound, y por eso las cifras pueden ser distintas. Falta definir cuál va.
+- **Dos diferencias con el tablero de siempre, en la Encuesta:** si no hay ninguna con los filtros elegidos, el nuevo lo dice, en vez de dibujar las cuatro preguntas en cero. Y al juntar meses salteados suma siempre solo los elegidos (allá, al pulsar «Aplicar filtros», entra también el mes de en medio).
+- **El tablero de siempre no cambia.**
+
+## 1.429.0 — 24/12/2026
+
+- **MOBILIZE con el diseño nuevo, segunda parte de tres.** El botón «Nuevo», que solo ve el administrador, suma tres secciones con las mismas cuentas del tablero de siempre:
+  - **Llamadas únicas:** total, contestadas y abandonadas, por mes, con los filtros de skill y asesor.
+  - **Tráfico Outbound:** total, no conectadas, conectadas y tasa de contacto, con el detalle por asesor y por día. Si falta la base de no conectadas, dice «Pendiente».
+  - **Flujo por hora:** las tres tablas de hora por día del mes. En el celular se corren de lado y la hora queda fija.
+- **Cada sección tiene su filtro de meses:** se pueden juntar varios, también salteados. «Ver datos», Exportar y «Actualizar datos» funcionan en las tres.
+- **Tres diferencias con el tablero de siempre:** el detalle por asesor y por día de la salida ahora sigue los meses elegidos (allá solo sigue Desde y Hasta); un mes que no se ha cargado dice que no hay datos, en vez de 0; y en el
+  Excel y el PDF de Flujo por hora, la hora va de primera (allá sale después del día 31).
+- **Qué falta:** Tipificación y Encuesta siguen, por ahora, solo en el tablero de siempre. El tablero de siempre no cambia.
+
+## 1.428.0 — 24/12/2026
+
+- **Inventario Sistemas, revisión de los soportes y del módulo completo.** Lo que se encontró fallando:
+- **Un soporte recién subido no se veía** si se cerraba la ficha y se volvía a abrir mientras subía: decía que el equipo no tenía soportes, aunque sí había quedado. Tampoco salía en la vista «Soportes». Ya sale en las dos.
+- **Dos personas que subían el mismo archivo a la vez** dejaban el soporte repetido. Ya queda uno solo.
+- **Un doble clic en «Subir soporte»** lo anotaba dos veces en el Historial. Ya no.
+- **Con el teclado no se podía trabajar.** Las ventanas se abrían sin recibir el foco y Tab seguía por detrás; las filas y las tarjetas no se podían abrir, no se podía adjuntar el acta firmada y había que pasar por el menú cerrado. Ahora Enter abre la fila,
+  Tab se queda en la ventana, Escape la cierra y se vuelve al mismo punto de la lista. Al cerrar el Inventario se vuelve a su tarjeta. Con el mouse o en el celular todo sigue igual.
+- **Lector de pantalla:** los campos quedan unidos a su título, y las ventanas y los avisos se leen. También se puede hacer clic en el título de un campo para escribir en él.
+- **Mensajes:** un archivo de 0 KB dice que está vacío, uno que apenas pasa de 8 MB ya no dice «pesa 8 MB y el máximo es 8 MB», y un Excel de una fila dice «1 fila».
+- **Historial:** un nombre de archivo largo y sin espacios se cortaba. Ya se ve completo.
+
+## 1.427.0 — 24/12/2026
+
+- **Las cuentas de Sistemas ya no reciben las observaciones.** Son textos que escribe el equipo y pueden traer datos de un paciente. Al consultar los tableros de los clientes no les llegan:
+  - de Calidad: la observación de cada monitoreo, el motivo y la causa escritos a mano, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Son los mismos campos que ya no recibe la cuenta del cliente;
+  - de «Errores» de Clínica Aurora: la observación de cada error y el plan de acción del mes.
+- **Sigue viendo lo demás:** notas, clasificación, ítems, asesor, evaluador y cantidad de errores. En «Errores», en el lugar del plan de acción, la pantalla dice por qué no salen.
+- **Los demás usuarios siguen igual.** Ningún permiso ni dato cambió.
+
+## 1.426.0 — 28/12/2026
+
+- **STA, Inasistencia y Ordenamiento 3P: antes de guardar una base se ve un resumen.** Dice cuántos casos son nuevos, cuántos ya existen, cuántos se reactivan y cuántos se rechazan y por qué. Solo se guarda con «Guardar carga».
+- **Si otra persona cargó mientras se miraba el resumen,** no se guarda nada y la pantalla pide revisar otra vez. Así dos personas a la vez no crean casos repetidos.
+- **Inasistencia y Ordenamiento 3P también reconocen el mismo documento o el mismo examen con los ceros de adelante o sin ellos.** La STA ya lo hacía desde la 1.424.0.
+- **Un número que coincide con más de un caso queda aparte:** no se cambia ninguno y el aviso dice cuáles son.
+- **Quien tenga la página abierta desde antes** tiene que recargarla (F5) para poder cargar una base.
+
+## 1.425.0 — 28/12/2026
+
+- **Calidad, «Carga masiva»: un monitoreo ya guardado se cambia con las mismas reglas que al editarlo.** Lo corrige quien lo calificó, dentro de sus 10 ediciones del mes, o el administrador, sin tope.
+- **La pantalla dice qué filas no se guardaron y por qué.** La lista queda a la vista hasta elegir otro archivo. Las filas nuevas entran como siempre.
+- **Subir otra vez el mismo archivo no cambia nada** ni gasta ediciones.
+- **El Historial guarda el antes y el después** de cada monitoreo que cambia una carga, sin observaciones ni teléfonos.
+
+## 1.424.0 — 24/12/2026
+
+- **STA de ORLANT: el mismo número de autorización, con los ceros de adelante o sin ellos, es el mismo caso.** Cuando una base trae esa columna como número, Excel borra los ceros y antes se creaba otro caso. Ahora se actualiza
+  el que ya está. Vale para «Cargar base», «Actualizar estado de autorizaciones» y «Retirar autorizaciones».
+- **Un número de más de 15 cifras que viene como número no entra:** Excel le cambia las últimas y el real no se puede recuperar. El aviso dice cuáles son y las demás filas se cargan.
+- **La carga avisa** cuántas filas traen el número como número y de qué entidad, y qué casos están guardados sin los ceros que trae el archivo.
+- **No le cambia el número a ningún caso.** Eso se hace aparte, en «Corregir números de autorización».
+- **Si un caso está dos veces y se retira uno,** la base del día siguiente no lo devuelve: actualiza el que quedó.
+- **Con internet lento,** elegir un archivo apenas se abre la STA ya no da error: la pantalla espera a que cargue el lector de Excel.
+- **«Revertir» una corrección de números:** la asesora que tenía la página abierta puede guardar su gestión, y si no hay ningún caso para devolver, lo dice y no queda marcada como revertida.
+
 ## 1.423.1 — 24/12/2026
 
 - **Administración › Usuarios: una cuenta ya no pierde «Puede cargar datos operativos» sin avisar.** Pasaba desde la 1.422.0: si se abría una cuenta de REPORTES y después se editaba otra que tenía ese permiso, la casilla

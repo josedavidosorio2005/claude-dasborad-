@@ -835,7 +835,7 @@
       <div class="ig"><label for="mu-user">Usuario</label><input type="text" id="mu-user" placeholder="Ej: maria_gonzalez" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="mu-user-ayuda"><div class="hint" id="mu-user-ayuda" style="font-size:0.78rem;color:var(--c-text-muted);margin-top:4px">3 a 32 caracteres: letras sin tilde, números, punto (.), guion (-) y guion bajo (_).</div></div>
     </div>
     <div class="form-row">
-      <div class="ig">
+      <div class="ig" id="mu-pass-campo">
         <label for="mu-pass">Contraseña</label>
         <div class="pass-wrap">
           <input type="password" id="mu-pass" placeholder="••••••••">
@@ -1292,6 +1292,7 @@
           </label>
         </div>
       </div>
+      <div class="aurora-card" id="cm-resultado" role="status" style="display:none;color:var(--c-danger-dark);font-size:0.82rem"></div>
       <div class="aurora-card" id="cm-preview-card" style="display:none">
         <div class="aurora-card-title">Vista previa — <span id="cm-preview-nombre"></span></div>
         <div id="cm-avisos" style="color:var(--c-danger-dark);font-size:0.82rem;margin-bottom:8px;white-space:pre-line"></div>
@@ -2534,6 +2535,8 @@
 <script src="js/orlant-nuevo-aurora-gestion.js"></script>
 <script src="js/orlant-nuevo-comun.js"></script>
 <script src="js/orlant-nuevo-mobilize.js"></script>
+<script src="js/orlant-nuevo-mobilize-mas.js"></script>
+<script src="js/orlant-nuevo-mobilize-encuesta.js"></script>
 <script src="js/orlant-nuevo-sta-logic.js"></script>
 <script src="js/orlant-nuevo-sta.js"></script>
 <script src="js/orlant-totales.js"></script>

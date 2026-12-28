@@ -402,7 +402,7 @@
           guardarAhora: almacen.guardarAhora, recargar: almacen.recargar } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
-      return cargarApp(['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js']);
+      return cargarApp(['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-teclado.js']);
     }).catch(function (e) {
       mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });

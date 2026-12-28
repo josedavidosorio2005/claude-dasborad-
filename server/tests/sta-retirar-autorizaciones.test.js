@@ -15,6 +15,7 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
 const { montar, leer, APP, XLSX } = require('./sta-app-dom');
@@ -38,7 +39,7 @@ function excelB64(filas) {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas, { header: STA.CAMPOS }), 'Base');
   return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
 }
-const cargarBase = (archivo, filas) => request(app).post(B + '/cargas').set(H(sup)).send({ archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) });
+const cargarBase = (archivo, filas) => subirCarga(B + '/cargas', H(sup), { archivo, columnas: STA.CAMPOS, filas, archivoB64: excelB64(filas) });
 const retirar = (cuerpo, t) => request(app).post(B + '/retiros').set(H(t || admin)).send(Object.assign({ archivo: 'retirar-inventado.xlsx', motivo: 'Motivo inventado' }, cuerpo));
 const devolverRetiro = (id, cuerpo, t) => request(app).post(B + '/retiros/' + id + '/devolver').set(H(t || admin)).send(cuerpo || {});
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
@@ -307,14 +308,15 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
     "db.prepare('UPDATE sta_casos SET rell = ? WHERE id = ?').run(JSON.stringify(rell), r.id);",
     "db.prepare(\"UPDATE sta_casos SET estado = 'gestionado', tipi = ?, obs = ?, fg = ?, citas = ?, rell = ?, prev = ? WHERE id = ?\")",
     "out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id));",
-    // Leen la marca justo después (cargar, actualizarEstados y codificar).
+    // Leen la marca justo después (el buscador de casos de cargar, actualizarEstados, cargarHistorico y retirar, y codificar).
     "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
-    "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
+    "const casos = mapa('SELECT numero FROM sta_casos WHERE campana = ?'), gestiones = mapa('SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?');",
     "const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, numeroVigente(db, numero));",
     // Corregir números de autorización (24/12/2026): también cambia el de un caso retirado, que sigue retirado; y un número está ocupado
     // aunque su caso esté retirado.
     "const deCaso = db.prepare('UPDATE sta_casos SET numero = ?, datos = ? WHERE id = ? AND campana = ? AND numero = ?'); // activo o retirado: sigue como estaba",
     "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.antes) ORDER BY x.id`).all(...[CAMPANA].concat(antes === undefined ? [] : [antes]));",
+    "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.despues)`).get(CAMPANA, k);",
     // Migración del historial de gestiones (Fase STA17), ya corrida: no muestra nada.
     "for (const r of db.prepare('SELECT numero, agenteId, tipi, obs, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA)) {",
   ];

@@ -5,7 +5,8 @@ const express = require('express');
 const { hashContrasena } = require('../contrasenas');
 const db = require('../db');
 const config = require('../config');
-const { requireAuth, requirePermission, requireActor, isFullAdmin, can, esCampanaInterna } = require('../auth');
+const { requireAuth, requirePermission, requireActor, isFullAdmin, can, esCampanaInterna, campaignAccess } = require('../auth');
+const { esCuentaCliente } = require('../privacidad-cliente');
 const { validate, schemas } = require('../validation');
 const { wrap, nowStr, logEvent, actorLabel, toPublicUser, MASTER_ADMIN_USER } = require('./shared');
 
@@ -117,6 +118,16 @@ function permisosSinEscalar(actor, rol, nuevos, actuales) {
 const ERROR_ROL_DELEGADO = 'Solo puedes gestionar usuarios de los roles que tienes delegados (Gestión humana, Sistemas y Reportes, solo el administrador)';
 const ERROR_PERMISOS_PROPIOS = 'Solo puedes dar permisos que tú mismo tienes';
 
+// 28/12/2026: la campaña de un asesor (asesorCampana) sigue la regla de los accesos: quien gestiona usuarios sin ser administrador
+// completo pone solo las campañas que él mismo tiene. El Auxiliar Admin no lleva campañas (su panel de permisos no las ofrece): sin
+// ninguna marcada, asigna cualquiera, como siempre. La de la propia cuenta, igual que el rol y los permisos, la cambia otra persona.
+function puedeAsignarCampana(actor, campana) {
+  if (isFullAdmin(actor) || !campana || campaignAccess(actor, campana)) return true;
+  const propios = (actor && actor.perms) || {};
+  return actor.rol === 'AUX_ADMIN' && !Object.keys(propios).some((k) => RE_PERM_CAMPANA.test(k) && propios[k] === true);
+}
+const ERROR_CAMPANA_ASESOR = 'Solo puedes asignar un asesor a una campaña que tú tienes';
+
 router.get(
   '/users',
   requireActor,
@@ -145,8 +156,9 @@ router.get(
     // los asesores de SUS campanas (lo unico que usa la interfaz fuera del
     // panel de administracion: la lista de asesores al registrar un
     // monitoreo) -- nunca la lista completa con usuarios de otros clientes.
+    // La cuenta de un cliente, solo la suya (28/12/2026).
     const misCampanas = new Set(
-      Object.keys(req.actor.perms || {})
+      esCuentaCliente(req.actor) ? [] : Object.keys(req.actor.perms || {})
         .filter((k) => k.startsWith('campana_') && req.actor.perms[k] === true)
         .map((k) => k.slice('campana_'.length))
     );
@@ -179,6 +191,7 @@ router.post(
     if (!accesosSinEscalar(req.actor, perms, {})) return res.status(403).json({ error: ERROR_ACCESOS });
     if (!permisosSinEscalar(req.actor, rol, perms, {})) return res.status(403).json({ error: ERROR_PERMISOS_PROPIOS }); // S2
     if (accesoACampanaInterna(perms, asesorCampana, {})) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
+    if (!puedeAsignarCampana(req.actor, asesorCampana)) return res.status(403).json({ error: ERROR_CAMPANA_ASESOR });
     const exists = db.prepare('SELECT id FROM users WHERE user = ? COLLATE NOCASE').get(user); // Fase 310: sin distinguir mayusculas
     if (exists) return res.status(409).json({ error: 'Ese usuario ya existe' });
 
@@ -254,7 +267,12 @@ router.put(
       return res.status(403).json({ error: ERROR_PERMISOS_PROPIOS }); // S2
     }
     if (accesoACampanaInterna(perms, asesorCampana, JSON.parse(row.perms || '{}'))) return res.status(400).json({ error: ERROR_INTERNA }); // Fase W1
-
+    // 28/12/2026: una contraseña nueva pide el mismo permiso que PUT /users/:id/password; el administrador completo, como siempre.
+    if (password && !can(req.actor, 'cambiarPassword')) return res.status(403).json({ error: 'No tienes permiso para cambiar contraseñas. Deja ese campo en blanco para guardar lo demás.' });
+    if (asesorCampana !== undefined && (asesorCampana || null) !== (row.asesorCampana || null) && !isFullAdmin(req.actor)) {
+      if (req.actor.id === id) return res.status(403).json({ error: 'No puedes cambiar tu propia campaña' });
+      if (!puedeAsignarCampana(req.actor, asesorCampana)) return res.status(403).json({ error: ERROR_CAMPANA_ASESOR });
+    }
 
     const newHash = password ? await hashContrasena(password) : row.password_hash;
     const effectiveRol = rol ?? row.rol;
@@ -277,6 +295,7 @@ router.put(
     );
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     logEvent('EDITADO', updated, actorLabel(req.actor), 'Datos actualizados');
+    if (password) logEvent('PASSWORD', updated, actorLabel(req.actor), 'Contrasena cambiada'); // que cambió, quién y cuándo; nunca cuál es
     res.json(toPublicUser(updated));
   })
 );

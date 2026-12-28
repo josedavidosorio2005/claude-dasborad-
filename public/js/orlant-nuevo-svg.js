@@ -222,20 +222,21 @@ function svFlujo(o) {
   return _svSvg(W, H, g + bars + line + labels, o.titulo);
 }
 
-// ── Barras agrupadas con un % arriba (Gestión líneas internas de Clínica Aurora, 23/12/2026) ── Por día o, con `nombres`, por área.
+// ── Barras agrupadas con un % arriba (Gestión líneas internas de Clínica Aurora, 23/12/2026) ── Por día o, con `nombres`, por área. Desde el
+// 24/12/2026, por mes en MOBILIZE: sin `pct` no lleva la franja de arriba, y `nulo` es lo que dice una barra sin dato («Pendiente»).
 // o = { ks, series: [{ n, c, ct (tono de texto), v: [por grupo] }], pct: [% o null], cp (su color), franja, unidad, nombres, etq(k, largo), tip(j), titulo }.
 // El número de cada barra se ve siempre que quepa, girado si hace falta (pedido de Edwin, Fase 314); si ni así, queda en el globo.
 function svGrupos(o) {
-  var n = o.ks.length, W = _svAncho, chico = W < SV_CHICO, x1 = chico ? 48 : 60, x2 = W - (chico ? 48 : 60), bw = (x2 - x1) / Math.max(n, 1), giro = !!o.nombres && bw < 110;
+  var n = o.ks.length, con = !!o.pct, W = _svAncho, chico = W < SV_CHICO, x1 = chico ? 48 : 60, x2 = W - (con ? chico ? 48 : 60 : chico ? 12 : 20), bw = (x2 - x1) / Math.max(n, 1), giro = !!o.nombres && bw < 110;
   if (!n) return '';
-  var H = 470 + (giro ? 44 : 0), b = giro ? 78 : 34, lT = 44, lB = lT + 90, bT = lB + 60, bB = H - b, cx = function (i) { return x1 + bw * i + bw / 2; };
+  var H = (con ? 470 : 360) + (giro ? 44 : 0), b = giro ? 78 : 34, lT = 44, lB = lT + 90, bT = con ? lB + 60 : 62, bB = H - b, cx = function (i) { return x1 + bw * i + bw / 2; };
   _svZona(x1, x2);
-  var ps = o.pct.filter(function (v) { return v != null; }), lo = ps.length ? Math.max(0, Math.min(60, Math.floor((_svMin(ps) - 8) / 10) * 10)) : 0, yP = function (v) { return lB - (lB - lT) * (v - lo) / (100 - lo); };
+  var pct = o.pct || o.ks.map(function () { return null; }), ps = pct.filter(function (v) { return v != null; }), lo = ps.length ? Math.max(0, Math.min(60, Math.floor((_svMin(ps) - 8) / 10) * 10)) : 0, yP = function (v) { return lB - (lB - lT) * (v - lo) / (100 - lo); };
   var tope = _svMax(o.series.map(function (s) { return _svMax(s.v); })), max = svPaso(Math.max(tope * 1.06, 4) / 4) * 4, yB = function (v) { return bB - (bB - bT) * v / max; };
   var grp = Math.min(bw * 0.8, 190), sep = Math.min(grp * 0.04, 6), w = (grp - sep * (o.series.length - 1)) / o.series.length;
   var fs = w < 34 ? 10 : 12, cabe = w + sep >= svNumero(tope).length * fs * 0.6 + 2, girado = !cabe && w >= 8.5;
-  var g = '<rect class="on-sv-ns-banda" x="' + x1 + '" y="' + (lT - 14) + '" width="' + (x2 - x1) + '" height="' + (lB - lT + 28) + '" rx="10"/><text class="on-sv-ns-t" x="' + (x1 + 10) + '" y="18" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.franja) + '</text>';
-  [lo, (lo + 100) / 2, 100].forEach(function (v) {
+  var g = !con ? '' : '<rect class="on-sv-ns-banda" x="' + x1 + '" y="' + (lT - 14) + '" width="' + (x2 - x1) + '" height="' + (lB - lT + 28) + '" rx="10"/><text class="on-sv-ns-t" x="' + (x1 + 10) + '" y="18" font-size="11.5" font-weight="700" letter-spacing="1">' + svEsc(o.franja) + '</text>';
+  if (con) [lo, (lo + 100) / 2, 100].forEach(function (v) {
     g += '<line class="on-sv-ns-rej" x1="' + x1 + '" x2="' + x2 + '" y1="' + _svR(yP(v)) + '" y2="' + _svR(yP(v)) + '" stroke-dasharray="3 4"/><text class="on-sv-ns-t" x="' + (x2 + 8) + '" y="' + _svR(yP(v) + 4) + '" font-size="12">' + Math.round(v) + ' %</text>';
   });
   for (var i = 0; i <= 4; i++) g += _svRejilla(x1, x2, yB(max * i / 4), svEje(max * i / 4));
@@ -243,15 +244,16 @@ function svGrupos(o) {
   o.series.forEach(function (s, q) {
     s.v.forEach(function (v, j) {
       var x = cx(j) - grp / 2 + q * (w + sep), y = yB(v), t = svNumero(v), m = x + w / 2;
+      if (v == null && o.nulo) { if (w >= 8.5) g += '<text class="on-sv-x" transform="translate(' + _svR(m + 3.5) + ',' + _svR(bB - 6) + ') rotate(-90)" font-size="' + fs + '">' + svEsc(o.nulo) + '</text>'; return; }
       g += '<rect x="' + _svR(x) + '" y="' + _svR(y) + '" width="' + _svR(w) + '" height="' + _svR(bB - y) + '" fill="' + s.c + '" rx="' + (w > 8 ? 3 : 1) + '"/>';
       if (cabe) g += _svVal(m, y - 6, t, fs, 'on-sv-val-sin', s.ct);
       else if (girado) g += '<text class="on-sv-val on-sv-val-sin" transform="translate(' + _svR(m + 3.5) + ',' + _svR(y - 5) + ') rotate(-90)" font-size="' + fs + '" font-weight="800" style="fill:' + s.ct + '">' + svEsc(t) + '</text>';
     });
   });
   // Por áreas son grupos distintos: puntos sueltos, sin línea que los una.
-  var cada = _svCada(0, bw, o.pct.map(svPct), 12.5), ex = svEjeX(n, x2 - x1, false);
-  if (!o.nombres) g += _svLinea(o.pct.map(function (v, j) { return v == null ? null : [cx(j), yP(v)]; }), o.cp, 2.6);
-  o.pct.forEach(function (v, j) {
+  var cada = _svCada(0, bw, pct.map(svPct), 12.5), ex = svEjeX(n, x2 - x1, _svPorMes(o.ks[0]));
+  if (!o.nombres) g += _svLinea(pct.map(function (v, j) { return v == null ? null : [cx(j), yP(v)]; }), o.cp, 2.6);
+  pct.forEach(function (v, j) {
     if (v != null) g += '<circle cx="' + _svR(cx(j)) + '" cy="' + _svR(yP(v)) + '" r="' + (bw < 14 ? 3.5 : 5) + '" fill="' + o.cp + '"/>' + (j % cada === 0 ? _svVal(cx(j), yP(v) - 11, svPct(v), 12.5) : '');
     if (giro) g += '<text class="on-sv-x" transform="translate(' + _svR(cx(j) + 4) + ',' + (bB + 14) + ') rotate(-35)" text-anchor="end" font-size="11.5">' + svEsc(o.etq(o.ks[j])) + '</text>';
     else if (o.nombres || j % ex.paso === 0) g += '<text class="on-sv-x" x="' + _svR(cx(j)) + '" y="' + (bB + 20) + '" text-anchor="middle" font-size="' + ex.fs + '">' + svEsc(o.etq(o.ks[j], ex.largo)) + '</text>';
