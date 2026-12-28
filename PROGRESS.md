@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.423.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.425.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Calidad, carga masiva con las reglas de edición (v1.425.0, 28/12):** en `POST /monitoreos/bulk`, una fila que coincide con un monitoreo guardado pasa por `puedeEditarMonitoreo` y por el tope del mes (`calidad_ediciones`), igual
+  que `PUT /monitoreos/:id`. Lo que no se puede se omite con su motivo (`sinPermiso`, `sinCupo`, `avisos`). Lo que cambia queda como `MONITOREO_EDIT`. Prueba: `calidad-carga-masiva-reglas-28dic.test.js`.
 - **«STA y gestiones proactivas» de ORLANT (v1.412.0, 23/12; pedido de Edwin):** una sola ventana (`sta-overlay`, `public/js/orlant-inaord.js`) con cuatro pestañas: STA, Inasistencia,
   Ordenamiento 3P y Gestión correo. Las que ve cada quien las dice `GET /orlant/gestion/acceso` (`{ rol, sta, modulos, correo }`). La base de la STA se lee al entrar a su pestaña
   (la de la asesora, siempre). `openOrlantCorreo()` y `openOrlantGestion(mod)` abren su pestaña. En el ORLANT nuevo es una sola sección, `proactivas`, con las mismas pestañas
@@ -1570,3 +1572,4 @@ mismo orden):
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
 - Administración › Usuarios: abrir una cuenta REPORTES ya no le quita «cargar datos» a la siguiente que se edite (v1.423.1, 2026-12-24).
+- Calidad: la carga masiva cumple las mismas reglas que editar un monitoreo, y dice qué filas no guardó (v1.425.0, 2026-12-28).

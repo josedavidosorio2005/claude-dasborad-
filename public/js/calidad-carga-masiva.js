@@ -97,6 +97,7 @@ async function procesarArchivoMonitoreos(input){
 
 function _renderPreviewMonitoreos(nombre, filas, avisos){
   document.getElementById('cm-preview-nombre').textContent = nombre;
+  cmMostrarResultado(null);
   document.getElementById('cm-avisos').innerHTML = avisos.map(function(a){ return '&#9888; '+esc(a); }).join('<br>');
   var head = '<tr><th>Asesor</th><th>Fecha</th><th>Canal auditado</th><th>ID Llamada</th><th># Ítems respondidos</th></tr>';
   var body = filas.slice(0,60).map(function(f){
@@ -105,6 +106,14 @@ function _renderPreviewMonitoreos(nombre, filas, avisos){
   if(filas.length>60) body += '<tr><td colspan="5" style="text-align:center;color:var(--c-text-muted)">… y '+(filas.length-60)+' filas más</td></tr>';
   document.getElementById('cm-preview-table').innerHTML = head + body;
   document.getElementById('cm-preview-card').style.display = '';
+}
+
+// 28/12/2026: las filas que no se guardaron quedan en pantalla, con su motivo (el aviso corto se va a los 3 s), hasta elegir otro archivo.
+function cmMostrarResultado(resp){
+  var caja = document.getElementById('cm-resultado'); if(!caja) return;
+  var av = (resp && resp.omitidas && resp.avisos) || [];
+  caja.style.display = av.length ? '' : 'none';
+  caja.innerHTML = av.length ? '<strong>'+esc(cmTextoResultado(resp))+'.</strong><br>'+av.slice(0,60).map(function(a){ return '&#9888; '+esc(a); }).join('<br>')+(av.length>60 ? '<br>… y '+(av.length-60)+' más' : '') : '';
 }
 
 function cancelarPreviewMonitoreos(){
@@ -139,9 +148,10 @@ async function guardarMonitoreosMasivo(){
     showToast(e.message, 'error'); return;
   }
   var sinU = (resp.sinUsuario||[]).length; // Fase 353
-  showToast('Carga guardada: '+(resp.insertadas||0)+' nueva(s), '+(resp.actualizadas||0)+' actualizada(s), '+(resp.omitidas||0)+' omitida(s).'+
-    (sinU ? ' '+sinU+' nombre(s) de asesor sin usuario: enlázalos en Configuración.' : ''), sinU ? 'error' : undefined);
+  showToast('Carga guardada: '+cmTextoResultado(resp)+'.'+
+    (sinU ? ' '+sinU+' nombre(s) de asesor sin usuario: enlázalos en Configuración.' : ''), sinU || resp.omitidas ? 'error' : undefined);
   cancelarPreviewMonitoreos();
+  cmMostrarResultado(resp);
   await loadCalData(_ccampana, _cmesFiltro || undefined);
   renderCalKpis();
   if(_ctab==='monitoreos') renderCalMonitoreosTable();

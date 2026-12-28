@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.425.0 — 28/12/2026
+
+- **Calidad, «Carga masiva»: un monitoreo ya guardado se cambia con las mismas reglas que al editarlo.** Lo corrige quien lo calificó, dentro de sus 10 ediciones del mes, o el administrador, sin tope.
+- **La pantalla dice qué filas no se guardaron y por qué.** La lista queda a la vista hasta elegir otro archivo. Las filas nuevas entran como siempre.
+- **Subir otra vez el mismo archivo no cambia nada** ni gasta ediciones.
+- **El Historial guarda el antes y el después** de cada monitoreo que cambia una carga, sin observaciones ni teléfonos.
+
 ## 1.423.1 — 24/12/2026
 
 - **Administración › Usuarios: una cuenta ya no pierde «Puede cargar datos operativos» sin avisar.** Pasaba desde la 1.422.0: si se abría una cuenta de REPORTES y después se editaba otra que tenía ese permiso, la casilla
