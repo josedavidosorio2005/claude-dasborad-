@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.436.1 — 28/12/2026
+
+- **Inventario Sistemas, «Torre / Todo en uno»:** salen el teclado, el mouse y el sistema operativo. El teclado y el mouse se registran en su propio apartado, como siempre, y ningún tipo de equipo pide el sistema operativo: ni en el
+  formulario, la ficha, el acta y el buscador, ni en la plantilla. Quedan el serial de la torre, el de la pantalla, el procesador, la RAM y el disco.
+- **Un Excel que todavía traiga esas columnas se sube igual:** se cargan los equipos sin ellas y la vista previa lo avisa. No se borró nada de lo guardado.
+
 ## 1.436.0 — 28/12/2026
 
 - **ORLANT y Clínica Aurora: ya no se pierden los chats que se abren un día y se cierran otro.** Cada mañana se suman al día en que se abrieron. Eran cerca de 10 de cada 100 en ORLANT y 6 de cada 100 en Clínica Aurora.

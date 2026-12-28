@@ -740,10 +740,12 @@ asumir en qué quedó una fase anterior.
     (decisión del usuario, 23/12/2026). Los cambios a su HTML van en `CODIGOS` (generador);
     lo nuevo, en `inventario-codigos.js`.
   - **«Torre / Todo en uno» en un solo registro** (pedido de Bryan, 28/12/2026, v1.435.0):
-    solo en «Torres» y en los tipos propios de ese rango. Lleva también la pantalla, el
-    sistema operativo, el teclado y el mouse, con sus seriales. Todo opcional. Es la
-    excepción a «cada elemento por separado»: un teclado o un monitor suelto sigue siendo su
-    propio activo. Un serial repetido se avisa, no se impide.
+    solo en «Torres» y en los tipos propios de ese rango. Lleva el serial de la torre, el de
+    la pantalla, el procesador, la RAM y el disco. Todo opcional. **Sin teclado, mouse ni
+    sistema operativo** (corrección de Bryan, 28/12/2026, v1.436.1): el teclado y el mouse son
+    su propio activo, y ningún tipo pide el sistema operativo. La pantalla es la única
+    excepción a «cada elemento por separado»; un monitor suelto sigue siendo su propio activo.
+    Un serial repetido se avisa, no se impide.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

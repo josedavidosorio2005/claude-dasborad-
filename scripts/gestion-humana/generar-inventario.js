@@ -194,7 +194,8 @@ function conCodigos(js) {
 const REVISION_APP = [
   // El buscador miraba también los códigos internos (y «[object Object]»), y no encontraba una fecha como se ve en la lista.
   ['function filterRows(sk){const u=UI[sk]', `/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
-const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const SIN_USO=['so','marcatec','serialtec','marcamou','serialmou'];/* salieron del formulario (28/12/2026): lo que alguien haya guardado ahí no se borra, pero no se muestra ni se busca */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&!SIN_USO.includes(k)&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
 const tiene=(t,q)=>t.includes(q)||(/^\\d{1,3}(\\.\\d{3})+$/.test(q)&&t.includes(q.replace(/\\./g,'')));
 function filterRows(sk){const u=UI[sk]`],
   ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;\n    return true});", 'if(q&&!tiene(textoDe(r),q))return false;\n    return true});'],
@@ -301,32 +302,28 @@ function cell(sk,k,v,r){`],
   // Una RAM escrita como un número solo («16») son GB: salía como «RAM no registrada». Los rangos de Edwin (8 y 16) no cambian; lo que no se entiende sigue sin dato.
   ["const ramGB=v=>{const t=String(v||'');const n=parseFloat(t.replace(',','.'));return /gb/i.test(t)&&n?n:null};", "const ramGB=v=>{const t=String(v||'').trim();const n=parseFloat(t.replace(',','.'));return n&&(/gb/i.test(t)||(/^\\d+([.,]\\d+)?$/.test(t)&&n<=256))?n:null};"],
 ];
-// Pedido de Bryan (Sistemas, 28/12/2026): «Torre / Todo en uno» en UN solo registro. El serial de la torre y el de la pantalla, por separado; procesador, RAM, disco y sistema
-// operativo (los campos que ya había, y el que faltaba); y el teclado y el mouse, con marca y serial. Vale en «Torres» y en los tipos propios del rango de torres (Sistemas creó
-// «Equipos Todo en Uno (AIO)»). Todo opcional: `opc`, sin asterisco (si Sistemas marca uno «Obligatorio» en «Editar formulario», se vuelve a pedir). Lo ya
-// guardado, los códigos y los Excel de antes siguen igual. El aviso de un serial repetido está en inventario-codigos.js.
+// Pedido de Bryan (Sistemas, 28/12/2026): «Torre / Todo en uno» en UN solo registro: el serial de la torre y el de la pantalla, por separado, y procesador, RAM y disco (los campos que ya
+// había). Vale en «Torres» y en los tipos propios del rango de torres (Sistemas creó «Equipos Todo en Uno (AIO)»). Todo opcional: `opc`, sin asterisco (si Sistemas marca uno «Obligatorio» en
+// «Editar formulario», se vuelve a pedir). El sistema operativo, el teclado y el mouse salieron el mismo día (corrección de Bryan): el teclado y el mouse son su propio elemento. Si alguien alcanzó a
+// llenarlos, no se borra: deja de mostrarse y de buscarse (SIN_USO). Lo ya guardado, los códigos y los Excel de antes siguen igual. El aviso de un serial repetido está en inventario-codigos.js.
 const TODO_EN_UNO = [
   ["const S={\n  torre:{label:'Torres'", `/* SinCo (Bryan, 28/12/2026): lo de una torre o un todo en uno, en un solo registro. Todo opcional (opc). */
-const PC=()=>[F('procesador','Procesador',{opc:1}),F('velocidad','Velocidad',{opc:1}),F('ram','RAM',{opc:1}),F('discod','Disco',{opc:1}),F('tipod','Tipo de disco',{up:1,opc:1}),F('so','Sistema operativo',{opc:1,x:['sistema operativo']})];
-const JUNTO=()=>['Pantalla, teclado y mouse',[F('serialpan','Serial de la pantalla',{opc:1,x:['serial pantalla']}),F('marcatec','Marca del teclado',{up:1,opc:1,x:['marca teclado']}),F('serialtec','Serial del teclado',{opc:1,x:['serial teclado']}),F('marcamou','Marca del mouse',{up:1,opc:1,x:['marca mouse']}),F('serialmou','Serial del mouse',{opc:1,x:['serial mouse']})]];
+const PC=()=>[F('procesador','Procesador',{opc:1}),F('velocidad','Velocidad',{opc:1}),F('ram','RAM',{opc:1}),F('discod','Disco',{opc:1}),F('tipod','Tipo de disco',{up:1,opc:1})];
+const PANTALLA=()=>['Pantalla',[F('serialpan','Serial de la pantalla',{opc:1,x:['serial pantalla']})]];
 const S={
   torre:{label:'Torres'`],
   ["['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial'),F('procesador','Procesador'),F('velocidad','Velocidad'),F('ram','RAM'),F('discod','Disco'),F('tipod','Tipo de disco',{up:1})]],COSTO()",
-    "['Torre / todo en uno',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],JUNTO(),COSTO()"],
+    "['Torre / todo en uno',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],PANTALLA(),COSTO()"],
   ["const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];",
     "const uno=t.rango==='torres',base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial','Serial de la torre',{opc:1}),...PC()]:[F('serial','Serial')])];/* SinCo (28/12/2026) */"],
-  ["['Datos del equipo',[...base,...cust]],COSTO()", "['Datos del equipo',[...base,...cust]],...(uno?[JUNTO()]:[]),COSTO()"],
-  // Lo ya escrito se sugiere, como en los demás.
-  ['const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod)/;', 'const DL_RX=/^(marca|model|procesador|velocidad|ram|discod|tipod|so$)/;'],
-  // El acta (y las listas de lo que tiene una persona): todo va en la descripción de su único renglón; en el PDF, cada parte en su línea.
-  ['function itemsEq(sk,r){const out=[', `/* SinCo (28/12/2026): lo que va con la torre o el todo en uno: «Teclado MARCA: serial X». */
-const juntoDe=r=>[['Pantalla','',r.serialpan],['Teclado',r.marcatec,r.serialtec],['Mouse',r.marcamou,r.serialmou]].filter(([,m,s])=>realV(m)||realV(s)).map(([q,m,s])=>q+(realV(m)?' '+m:'')+(realV(s)?': serial '+s:''));
-function itemsEq(sk,r){const out=[`],
-  ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,r.so,...juntoDe(r)].filter(realV).join(' · '),serial:"],
-  ["const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?", "const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(/ · (?=(Pantalla|Teclado|Mouse)\\b)/g,'\\n')+(it.comp!=='equipo'?"],
+  ["['Datos del equipo',[...base,...cust]],COSTO()", "['Datos del equipo',[...base,...cust]],...(uno?[PANTALLA()]:[]),COSTO()"],
+  // El acta (y las listas de lo que tiene una persona): la pantalla va en la descripción de su único renglón; en el PDF, en su propia línea.
+  ['function itemsEq(sk,r){const out=[', "/* SinCo (28/12/2026): la pantalla que va con la torre o el todo en uno. */\nconst pantallaDe=r=>realV(r.serialpan)?['Pantalla: serial '+r.serialpan]:[];\nfunction itemsEq(sk,r){const out=["],
+  ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,...pantallaDe(r)].filter(realV).join(' · '),serial:"],
+  ["const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?", "const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(' · Pantalla: ','\\nPantalla: ')+(it.comp!=='equipo'?"],
   // El buscador al elegir un equipo mira seriales por su nombre (el de las listas ya mira todo el registro).
-  ["r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))", "r.serialdiadema,r.serial,r.serialpan,r.serialtec,r.serialmou,r.sede].join(' ')).includes(q)))"],
-  ["'CPU de escritorio: procesador, RAM y disco. Entra a Libres y se asigna al agente.'", "'Procesador, RAM, disco y sistema operativo; y, si van con el equipo, su pantalla, su teclado y su mouse. Entra a Libres y se asigna al agente.'"],
+  ["r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))", "r.serialdiadema,r.serial,r.serialpan,r.sede].join(' ')).includes(q)))"],
+  ["'CPU de escritorio: procesador, RAM y disco. Entra a Libres y se asigna al agente.'", "'Procesador, RAM y disco; y, si es un todo en uno, el serial de su pantalla. Entra a Libres y se asigna al agente.'"],
   // Un serial que ya tiene otro equipo: se avisa antes de guardar, y la persona decide.
   ["async function saveForm(again){if(!reqCheck($('#frm')))return;", "async function saveForm(again){if(!reqCheck($('#frm'))||!await INV_COD.seriales(FORM.sk,FORM.id))return;"],
 ];
