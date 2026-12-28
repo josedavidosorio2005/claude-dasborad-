@@ -20,7 +20,7 @@
 // Logica de base de datos sin Express.
 'use strict';
 const { clausulaSinPruebas, esCuentaPruebasEncuesta } = require('./encuestas'); // pendiente #4: sin la cuenta «Pruebas»
-const { monitoreoSinTextos, monitoreoSinNumeros } = require('./privacidad-cliente');
+const { monitoreoSinTextos, monitoreoSinNumeros, idPara } = require('./privacidad-cliente');
 
 // 15 minutos: alcanza para escuchar una llamada y calificar; el formulario
 // abierto lo renueva solo (cada RENOVAR_MS), asi que solo vence si la persona
@@ -150,7 +150,7 @@ function listar(db, q, actor, opts) {
     if (q.estado === 'resueltas' && !m) continue;
     const b = !m ? bloqueos.get(f.connId) : null;
     const fila = {
-      connId: f.connId,
+      connId: idPara(actor, f.connId), // 28/12/2026: completo para quien califica
       fecha: f.fecha,
       hora: f.hora || '',
       agente: f.agente,

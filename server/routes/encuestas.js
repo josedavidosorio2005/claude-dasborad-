@@ -69,7 +69,8 @@ router.get(
     const ver = puedeVerAsesores(req.actor, req.query.campana);
     if (req.query.agente && !ver) return soloInternos(res);
     const filas = encuestasComentarios(db, req.query, { incluirAgentes: ver });
-    res.json(privacidad.sinNumeros(req.actor) ? privacidad.comentariosSinNumeros(filas) : filas); // 28/12/2026
+    const textos = privacidad.sinNumeros(req.actor) ? privacidad.comentariosSinNumeros(filas) : filas; // 28/12/2026
+    res.json(textos.map((f) => ({ ...f, connId: privacidad.idPara(req.actor, f.connId) })));
   })
 );
 

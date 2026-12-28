@@ -157,22 +157,23 @@ function puedeVerPlantillasDe(actor, campana) {
 // resto reciben la fila SIN ese campo.
 // (la regla vive en auth.js: puedeVerTelefono, Fase 344)
 // 24/12/2026 (pedido del usuario): SISTEMAS, además, sin las observaciones ni los demás textos libres (privacidad-cliente.js).
-// 28/12/2026: GERENCIA y AUX_ADMIN, con los números de esos textos tapados.
+// 28/12/2026: GERENCIA y AUX_ADMIN, con los números de esos textos tapados; y los tres, sin el celular ni la cédula que traiga el ID.
 function monitoreoPara(actor, row) {
   const m = toMonitoreo(row);
   if (!puedeVerTelefono(actor)) delete m.telefono;
-  if (privacidad.sinTextosLibres(actor)) return privacidad.monitoreoSinTextos(m);
+  if (privacidad.sinTextosLibres(actor)) return privacidad.monitoreoSistemas(m);
   return privacidad.sinNumeros(actor) ? privacidad.monitoreoSinNumeros(m) : m;
 }
 
 // Fase 346: agrega fechaLlamada (AAAA-MM-DD) a los monitoreos de origen encuesta, con UNA consulta
 // por campaña. Solo informativo: el mes del monitoreo sigue siendo el de su fecha (la calificacion).
-function conFechaLlamada(lista) {
+// `filas`: las de la base, en el mismo orden (28/12/2026: el ID de la respuesta puede ir tapado).
+function conFechaLlamada(lista, filas) {
   const porCamp = {};
-  lista.forEach((m) => { if (m && m.encuestaConnId) (porCamp[m.campana] = porCamp[m.campana] || []).push(m.encuestaConnId); });
+  filas.forEach((r) => { if (r.encuestaConnId) (porCamp[r.campana] = porCamp[r.campana] || []).push(r.encuestaConnId); });
   Object.keys(porCamp).forEach((c) => {
     const f = encMon.fechasLlamada(db, c, porCamp[c]);
-    lista.forEach((m) => { if (m && m.campana === c && m.encuestaConnId && f[m.encuestaConnId]) m.fechaLlamada = f[m.encuestaConnId]; });
+    lista.forEach((m, i) => { const id = filas[i].encuestaConnId; if (filas[i].campana === c && id && f[id]) m.fechaLlamada = f[id]; });
   });
   return lista;
 }
@@ -825,7 +826,7 @@ router.get(
     const rows = db
       .prepare('SELECT * FROM monitoreos WHERE ' + cond.sql + (mes ? ' AND mes = @mes' : '') + (propios ? FILTRO_PROPIOS : '') + ' ORDER BY id DESC')
       .all({ campana, mes: mes || null, uid: (req.actor && req.actor.id) || 0, nombre: claveDeEvaluador(req.actor), ...cond.params });
-    const lista = conFechaLlamada(rows.map((r) => monitoreoPara(req.actor, r))); // Fase 346
+    const lista = conFechaLlamada(rows.map((r) => monitoreoPara(req.actor, r)), rows); // Fase 346
     // Fase 287: la cuenta de cliente, sin evaluador ni observaciones (y sin nombre de asesor si el cliente los oculta).
     // En una sede también manda el padre: si cualquiera de los dos oculta los nombres, van ocultos.
     const oculta = [campana, calidadSedes.padreDe(db, campana)].some((c) => !!c && privacidad.ocultaAsesores(db, req.actor, c));

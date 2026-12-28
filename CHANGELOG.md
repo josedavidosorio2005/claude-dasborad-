@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.432.2 — 28/12/2026
+
+- **El ID de una llamada, para Sistemas:** si trae escrito un celular o una cédula, ese número sale como «•••», igual que para Gerencia y Auxiliar administrativo. Un ID normal se ve completo.
+- **Sascha:** cuando el ID es un correo, Gerencia y Auxiliar administrativo ven «•••». Los códigos y los usuarios se siguen viendo.
+- La asesora, el cliente y los demás roles leen el ID completo, como siempre. Lo guardado no cambia.
+
 ## 1.432.1 — 28/12/2026
 
 - **Gerencia y Auxiliar administrativo leen las observaciones con los números tapados.** En Calidad, en la Encuesta de MOBILIZE y en «Errores» de Clínica Aurora, la cédula, el teléfono y el correo de una persona salen como

@@ -419,7 +419,7 @@ function _monitoreoNuevo(r, actor) {
   };
   if (priv.esCuentaCliente(actor)) { m.extras = ex && ex.tipoLlamada ? { tipoLlamada: ex.tipoLlamada } : null; return m; }
   Object.assign(m, { evaluador: r.evaluador || '', observaciones: r.observaciones || '', extras: ex });
-  if (priv.sinTextosLibres(actor)) return priv.monitoreoSinTextos(m);
+  if (priv.sinTextosLibres(actor)) return priv.monitoreoSistemas(m);
   return priv.sinNumeros(actor) ? priv.monitoreoSinNumeros(m) : m;
 }
 function monitoreosCalidad(db, actor, campana) {
