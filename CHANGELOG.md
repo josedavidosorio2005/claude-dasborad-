@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.431.0 — 24/12/2026
+
+- **Clínica Aurora con el diseño nuevo, lista para abrirse a la clínica.** Todavía **no** se abre: sigue solo para el administrador. Se abre cuando el usuario lo diga.
+- **La clínica no recibiría los nombres de las asesoras,** igual que hoy en su tablero. En Calidad verá las notas, los ítems y las llamadas con fallas, sin nada por asesora. Lo decide el sistema, no solo la pantalla. En
+  Agendas sí salen los nombres, como hoy, y en Errores sí lee las observaciones, como confirmó Edwin.
+- **El rol Calidad vería el tablero completo, como hoy,** con todos los monitoreos de la campaña y no solo los que calificó.
+- **Nada más cambia:** ni el tablero de siempre ni los de los demás clientes.
+
 ## 1.430.0 — 24/12/2026
 
 - **MOBILIZE con el diseño nuevo, tercera y última parte.** El botón «Nuevo», que solo ve el administrador, ya tiene todas las pestañas del tablero de siempre, con las mismas cuentas:

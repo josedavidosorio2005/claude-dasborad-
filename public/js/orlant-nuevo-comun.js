@@ -198,7 +198,7 @@ var OC_HOJAS = {
   calidad: function () {
     var V = _on.cal.vista;
     if (!V || !V.v.total) return [{ titulo: 'Calidad', mensaje: 'Sin monitoreos de Calidad para el filtro actual.' }];
-    return cmpHojasDe(V, { ve: _cmpVeAsesores(onCampanaActual()), pl: V.pl, plNombre: V.pl ? onCalPlantillaNombre(V.pl, V.plantillas) : '' }, { meses: V.meses, asesores: _on.cal.asesores });
+    return cmpHojasDe(V, { ve: _onCalVe() && _cmpVeAsesores(onCampanaActual()), pl: V.pl, plNombre: V.pl ? onCalPlantillaNombre(V.pl, V.plantillas) : '' }, { meses: V.meses, asesores: _on.cal.asesores });
   },
   // Errores: solo las cantidades, sin las observaciones (como siempre).
   errores: function (s) {

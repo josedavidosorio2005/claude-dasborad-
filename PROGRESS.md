@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.430.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.431.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
@@ -73,6 +73,9 @@ narrativo de cada fase, fase por fase, vive en
   - **Parte 4b (v1.409.0, 23/12): Errores, Gestión líneas internas y lo común.** `errores` y `lineasint` están en `public/js/orlant-nuevo-aurora-gestion.js`; las ventanas de Errores son las de
     `errores.js`. Lo común (variación, mes parcial, «Ver datos», «Exportar», «Actualizar datos» y el botón al mes con datos) está en `public/js/orlant-nuevo-comun.js`, solo para las fichas
     `comoSiempre`. Una sección nueva suma su hoja a `OC_HOJAS` y su base a `OC_MODULOS`. Prueba: `aurora-nuevo-parte4b-23dic.test.js`.
+  - **Lista para abrirse, sin abrir (v1.431.0, 24/12; pedido del usuario):** `soloAdmin` sigue en `true`. Al quitarlo entran los mismos que abren su tablero de siempre (`puedeVer` con `comoSiempre`). En
+    `/aurora/nuevo/calidad`, el cliente recibe «Asesor N» y `asesores: false` (la pantalla no dibuja nada por asesor), y el rol CALIDAD ve toda la campaña, como en `GET /monitoreos`
+    (`_calVeAsesores` y `_calSoloPropios`, `server/orlant-nuevo.js`). Qué ve cada uno y qué falta decidir: plan, § 6. Prueba: `aurora-apertura-cliente-24dic.test.js`.
 - **Clínica Aurora, qué cuenta (v1.417.0, 23/12; respuestas de Edwin):** en `SALIDA_POR_CLIENTE` (`server/tipificaciones.js`) y solo para Aurora. `colasDeSalida`: Confirmaciones y Recordaciones cuentan solo
   como salida; Total tráfico no las suma como entrada, y «Tráfico de WhatsApp» conserva sus tres colas. `sinCodificaciones`: «PRUEBA» no cuenta en la Tipificación, la salida ni Total tráfico. Son filtros al
   leer, sin borrar nada, y valen en los dos tableros. El nivel de servicio queda como estaba. Prueba: `aurora-respuestas-edwin-23dic.test.js`.
@@ -1587,6 +1590,7 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- Clínica Aurora nuevo: listo para abrirse a la clínica, sin nombres de asesores, y con lo que vería el rol Calidad; sigue solo para el administrador (v1.431.0, 2026-12-24).
 - MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
 - MOBILIZE nuevo, parte 3 de 3: Tipificación y Encuesta, en piloto y solo para el administrador (v1.430.0, 2026-12-24).
 - Inventario Sistemas: revisión de los soportes, y se puede usar con el teclado y con lector de pantalla (v1.428.0, 2026-12-24).
