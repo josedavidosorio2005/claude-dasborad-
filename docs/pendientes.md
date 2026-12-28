@@ -106,7 +106,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | # | Qué es | Qué se recomienda |
 |---|---|---|
-| 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12) y solo para el administrador. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
+| 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12), con todos sus filtros revisados (v1.434.1) y solo para el administrador. Edwin lo va a revisar. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
 | 59 | **Infondo y Bivett:** la Tipificación y la salida ya están (v1.433.0). Falta lo común de los demás: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial. ¿Se construye? | Sí. No depende de Edwin (`plan-infondo-bivett-nuevo.md`, sección 5) |
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
