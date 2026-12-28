@@ -18,6 +18,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Con internet lento,** elegir un archivo apenas se abre la STA ya no da error: la pantalla espera a que cargue el lector de Excel.
 - **«Revertir» una corrección de números:** la asesora que tenía la página abierta puede guardar su gestión, y si no hay ningún caso para devolver, lo dice y no queda marcada como revertida.
 
+## 1.423.1 — 24/12/2026
+
+- **Administración › Usuarios: una cuenta ya no pierde «Puede cargar datos operativos» sin avisar.** Pasaba desde la 1.422.0: si se abría una cuenta de REPORTES y después se editaba otra que tenía ese permiso, la casilla
+  aparecía desmarcada y al guardar se le quitaba.
+
 ## 1.423.0 — 24/12/2026
 
 - **Inventario Sistemas, «Soportes» de cada equipo** (pedido de Jhojan). En la ficha del equipo se guarda la hoja con la que el proveedor lo entrega o con la que se le devuelve, y cualquier otro archivo: PDF, JPG o PNG, de
