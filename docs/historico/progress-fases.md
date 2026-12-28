@@ -28819,3 +28819,14 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 - **Pruebas:** `inventario-soportes-24dic.test.js` (14). Se quitaron 48 protecciones, una por una, y la prueba lo notó siempre. Con clics reales, archivos inventados y un S3 simulado: subir, ver, descargar, repetir, dar de
   baja, recibir, editar, eliminar y el almacén caído, a 375, 768 y 1440 px; solo con teclado; y dos personas
   a la vez con el mismo soporte.
+
+## Lunes 28/12/2026: STA de ORLANT, una carga rehecha y los números corregidos (producción, con OK escrito del usuario)
+
+Todo por la pantalla de la plataforma, sin deploys en curso y comparando cada caso antes y después.
+
+- **La carga del 28/12 a las 7:47** se hizo minutos antes de publicar la v1.424.0, así que repitió casos que ya estaban con los ceros. Con 0 gestiones y 0 citas en sus 450 casos, se eliminó solo esa carga y se volvió a subir el
+  mismo archivo: 258 casos nuevos, 3.698 que ya existían y 0 repetidos por la carga. Los 19 casos nuevos que ya tenían asesora volvieron a la misma. En los demás no cambió la asesora.
+- **Corregir números de autorización:** 896 corregidos y 2 aparte, porque el número real ya es de otro caso. Antes se hizo un respaldo completo, comprobado y subido a S3, y la pantalla hizo otro.
+- **Comprobado:** los 896 quedaron con su número nuevo; los mismos casos, gestiones, citas, asesoras y retirados que antes; ningún otro caso cambió y no hay repetidos nuevos.
+- **Se revierte** en Cargar base › «Corregir números de autorización» › «Revertir» (solo el administrador).
+- **Queda para Edwin:** los 2 repetidos y 26 casos de EPM que no estaban en su lista (`docs/pendientes.md`, 14d).

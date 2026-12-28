@@ -1,6 +1,6 @@
 # STA de ORLANT: que no vuelva a entrar un número sin los ceros
 
-Propuesta del 24/12/2026, por pedido del usuario. **No está construida.** La corrección de los que ya entraron es aparte (v1.421.0) y tampoco se ha aplicado.
+Propuesta del 24/12/2026, por pedido del usuario. **Construida y en producción** desde el 28/12/2026 (v1.424.0 y v1.426.0). La corrección de los que ya habían entrado (v1.421.0) se aplicó ese mismo día.
 
 ## Qué pasa
 
