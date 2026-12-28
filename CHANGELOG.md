@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.425.0 — 28/12/2026
+
+- **Calidad, «Carga masiva»: un monitoreo ya guardado se cambia con las mismas reglas que al editarlo.** Lo corrige quien lo calificó, dentro de sus 10 ediciones del mes, o el administrador, sin tope.
+- **La pantalla dice qué filas no se guardaron y por qué.** La lista queda a la vista hasta elegir otro archivo. Las filas nuevas entran como siempre.
+- **Subir otra vez el mismo archivo no cambia nada** ni gasta ediciones.
+- **El Historial guarda el antes y el después** de cada monitoreo que cambia una carga, sin observaciones ni teléfonos.
+
 ## 1.424.0 — 24/12/2026
 
 - **STA de ORLANT: el mismo número de autorización, con los ceros de adelante o sin ellos, es el mismo caso.** Cuando una base trae esa columna como número, Excel borra los ceros y antes se creaba otro caso. Ahora se actualiza

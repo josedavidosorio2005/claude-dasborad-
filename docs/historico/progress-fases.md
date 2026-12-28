@@ -28852,3 +28852,14 @@ Falla de la v1.422.0, encontrada el mismo día en la revisión de lo publicado (
 - **Prueba:** `permisos-sistemas-clientes-24dic.test.js`: abre una REPORTES y después cuatro roles, con y sin el permiso, y mira lo que se guarda. Con el orden de antes, falla.
 - **Las cuentas ya guardadas no se tocaron.** El Historial dice quién editó una cuenta desde la v1.422.0.
 - **Al publicarla (28/12):** `faseW2-diagnostico.test.js` fallaba los días 28. Buscaba el largo del token inventado (27) en la respuesta del panel de Wolkvox, que también trae la fecha de ayer. Ahora lo busca sin las fechas. La app no cambia.
+
+## Lunes 28/12/2026 (parte 1): la carga masiva de Calidad, con las reglas de edición
+
+Pedido del usuario (v1.425.0).
+
+- **Qué cambia:** cuando una fila del archivo es de un monitoreo ya guardado, el servidor aplica las reglas de `PUT /monitoreos/:id`. El administrador, sin tope. Quien lo calificó, solo los suyos, con las plantillas que
+  permiten editar y dentro de las 10 ediciones del mes, que son las mismas del formulario. Al corregir uno propio, el evaluador no cambia.
+- **Lo que no se puede guardar se omite** y la respuesta dice la fila y el motivo; el resto del archivo entra. La lista queda en pantalla (`#cm-resultado`) y el resumen sale igual en el Centro de cargas (`cmTextoResultado`).
+- **Una fila igual a lo guardado** no escribe nada ni gasta una edición. La misma llamada dos veces en un archivo sigue valiendo por la última.
+- **Historial:** un `MONITOREO_EDIT` por cada monitoreo que cambia, con el antes y el después, sin textos libres ni teléfonos.
+- **Pruebas:** `calidad-carga-masiva-reglas-28dic.test.js` (9). Se quitaron cuatro reglas, una por una, y la prueba lo notó siempre.
