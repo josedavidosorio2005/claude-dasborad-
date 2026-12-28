@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.428.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.429.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, Inasistencia y Ordenamiento 3P, revisar antes de guardar (v1.426.0, 28/12):** `POST …/cargas` con `dryRun: true` hace la misma carga y la deshace (`transaccionRevisable`, `server/orlant-sta.js`) y devuelve `firma`; guardar exige esa firma y,
   si la base cambió, responde 409. El mismo número con ceros o sin ellos es el mismo caso en las tres; si es el de más de un caso, queda `aparte`. Prueba: `sta-carga-segura-28dic.test.js` (`carga-revisada.js` sube una base en las demás).
@@ -81,11 +81,13 @@ narrativo de cada fase, fase por fase, vive en
   - Secciones: llamadas, Total tráfico, Tipificación, Calidad y lo común de Aurora. Calidad por sede con la regla de siempre (`server/calidad-sedes.js`), en el servidor.
   - `pendiente` en la ficha: WhatsApp y salida dicen qué falta definir (Edwin), sin ninguna cifra. Con datos, se ven solos.
   - `hlm-nuevo-23dic.test.js` dibuja los dos tableros con los mismos datos y compara sus cifras.
-- **Piloto de MOBILIZE al estilo del ORLANT nuevo, parte 1 de 3 (v1.420.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, y Calidad. Solo el administrador
-  (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
+- **Piloto de MOBILIZE al estilo del ORLANT nuevo, partes 1 y 2 de 3 (v1.420.0 y v1.429.0, 24/12; OK del usuario al plan):** Tráfico Inbound, con Eficacia y Solución en primer contacto, Llamadas únicas, Tráfico
+  Outbound, Flujo por hora y Calidad. Solo el administrador (`/mobilize/nuevo`, 403 a los demás); el tablero de siempre no cambia. Plan, comparación y lo que falta: [`docs/plan-mobilize-nuevo.md`](docs/plan-mobilize-nuevo.md).
   - Lo suyo está en `public/js/orlant-nuevo-mobilize.js`. `/datos` trae además `ef` y `fcr`: los mismos conteos de siempre, por día (`eficaciaPorDia`, `encuestasFcrPorDia`).
   - Dos opciones nuevas de la ficha: `textos` (sus palabras, como «ingresadas») y `soloTitulos` (tarjetas solo con la cifra y el título, pedido de Edwin de noviembre).
-  - `mobilize-nuevo-24dic.test.js` corre el código de los dos tableros con los mismos datos y compara cada cifra (`tests/helpers/mobilize-comparar.js`).
+  - La parte 2 está en `public/js/orlant-nuevo-mobilize-mas.js` (`unicas`, `salidas` y `horas` en `OA_TIPOS`), con las rutas, los permisos y las cuentas de siempre: ninguna ruta nueva. Lo que depende de los filtros se
+    pide al pintar, y un mes ya pedido no se vuelve a pedir. «Conectada» queda como en «Llamadas Únicas y de Salida» hasta que responda Edwin.
+  - `mobilize-nuevo-24dic.test.js` y `mobilize-nuevo-parte-b-24dic.test.js` corren el código de los dos tableros con los mismos datos y comparan cada cifra (`tests/helpers/mobilize-comparar.js`).
 - **Revisión visual de tableros (v1.400.0, 22/12):** los 11 fallos de Clínica Aurora, corregidos en la pieza común de los tableros de siempre, con el mes de arriba igual al
   de adentro y «N más ›» en las pestañas del teléfono (`docs/revision-visual-tableros.md`). No se ha revisado otro tablero.
 - **STA, retirados que vuelven con una carga (v1.395.0, 22/12; pedido de Edwin):** la carga reactiva las autorizaciones retiradas que trae, con su gestión
@@ -1581,6 +1583,7 @@ mismo orden):
 - STA de ORLANT: corregir números de autorización que entraron sin los ceros de adelante; construido, sin aplicar (v1.421.0, 2026-12-24).
 - Una cuenta de Sistemas ve los tableros de los clientes que se le marquen, solo para consultar (v1.422.0, 2026-12-24).
 - Inventario Sistemas: soportes de cada equipo, la ficha de entrega o de devolución y otros archivos (v1.423.0, 2026-12-24).
+- MOBILIZE nuevo, parte 2 de 3: Llamadas únicas, Tráfico Outbound y Flujo por hora, en piloto y solo para el administrador (v1.429.0, 2026-12-24).
 - Inventario Sistemas: revisión de los soportes, y se puede usar con el teclado y con lector de pantalla (v1.428.0, 2026-12-24).
 - Las cuentas de Sistemas no reciben las observaciones de Calidad ni las de «Errores» de Clínica Aurora (v1.427.0, 2026-12-24).
 - STA de ORLANT: la carga reconoce el mismo número con o sin los ceros de adelante y rechaza el que Excel redondeó (v1.424.0, 2026-12-24).
