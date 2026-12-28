@@ -29070,3 +29070,12 @@ Pedido del usuario: leer las notas de cada versión, y fusionar si no había nad
 - **Falta comprobar:** que el respaldo del 28/12 a las 22:15 suba a S3; es el primero con los paquetes nuevos. Quedó con fecha en `docs/pendientes.md`.
 - **Se revierte** con un PR que deshaga el merge de cada uno.
 - Entró la 62 a `docs/pendientes.md`: que esa prueba acepte también una versión más nueva de la misma mayor.
+
+## Lunes 28/12/2026 (parte 7): la prueba de versiones mínimas acepta también una más nueva (62)
+
+- **Qué pasaba:** `d11-d17-dependencias-14dic` pedía el número exacto en `package.json`. Cada PR de Dependabot que subiera el SDK de AWS, `express-rate-limit` o `helmet` salía en rojo (pasó con el #1330).
+- **Ahora** acepta esa versión o una más nueva de la misma mayor, en `package.json` y en todas las copias del lock. Siguen fallando una más vieja (también si solo baja el lock), otra mayor, un rango abierto (`*`, `>=`, `latest`)
+  y una versión de prueba (`-beta`).
+- **Comprobado** con los archivos reales, cambiados en una carpeta temporal: pasa con los de hoy, con el SDK en 3.1200.0 y con `helmet` en 8.4.0; falla con el SDK en 3.1189.0, con solo el lock atrás, con `express-rate-limit` 8.7.5,
+  con `helmet` 9 y con `*`.
+- Solo cambia la prueba: la app y su versión (1.432.3) siguen igual. La 62 salió de `docs/pendientes.md`.

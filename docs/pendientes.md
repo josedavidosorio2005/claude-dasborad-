@@ -118,7 +118,6 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
-| 62 | **Dependabot:** la prueba de versiones mínimas pide el número exacto, y por eso la CI sale en rojo cada vez que propone subir una de esas librerías (pasó con el #1330) | Que acepte esa versión o una más nueva de la misma mayor. Es pequeño y no afloja la regla: sigue sin dejar volver atrás |
 
 ### Con fecha
 
