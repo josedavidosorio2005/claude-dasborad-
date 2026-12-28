@@ -29019,3 +29019,54 @@ Dos respuestas del usuario a las preguntas de la v1.432.1, en un PR aparte (v1.4
 - **En producción, solo leyendo y solo conteos:** 79 de los 134 ID de Sascha son correos; ninguna otra campaña los usa. Hoy ninguna cuenta de SISTEMAS tiene clientes marcados.
 - **Comprobado contra la v1.432.1, con datos inventados:** 33.206 respuestas de 177 rutas de lectura, con 17 cuentas. Ninguna cambia de código, y el contenido cambia solo para SISTEMAS, GERENCIA y AUX_ADMIN, y solo en
   las rutas que traen el ID de una llamada.
+
+## Lunes 28/12/2026 (parte 5): los tableros nuevos contra los de siempre, y los pendientes en orden
+
+Pedido del usuario. Solo documentos: no cambia la aplicación ni su versión.
+
+**Tableros nuevos, en producción (solo leyendo y solo conteos).** Con los datos reales y el código publicado, cada cifra del tablero nuevo contra la del de siempre, con sus filtros:
+
+| Tablero | Cifras comparadas | Distintas |
+|---|---|---|
+| Clínica Aurora (llamadas, WhatsApp, salida, Total tráfico, Tipificación, Encuestas, Agendas, Inasistencia, Calidad, Errores y líneas internas) | 35.766 | 0 |
+| Hospital La María, las dos sedes | 2.797 | 0 |
+| MOBILIZE (las tres partes) | 79.021 | 63, las ya conocidas |
+
+- **Las 63 de MOBILIZE** no son un error nuevo. 60 salen al elegir meses salteados: el tablero de siempre suma también el mes de en medio (`docs/pendientes.md`, 26b). Las otras 3 son filtros de la Encuesta sin datos: el nuevo lo
+  dice y el de siempre dibuja las preguntas en cero.
+- **Siguen solo para el administrador.** Con 17 cuentas inventadas de todos los roles sobre el mismo código, solo entran las dos de administrador; las otras 15 reciben 403. Sin sesión, 401.
+- **La migración de la v1.432.1** quedó aplicada: siete campañas más le muestran a su cliente «Asesor 1, 2…».
+
+**`docs/pendientes.md`, en tres grupos:** lo que espera a Edwin, lo que espera a otra persona y lo que ya se puede hacer. El número de cada punto no cambia. Antes de quitar o dejar una fila se comprobó en la plataforma, en el código o
+en esta bitácora. Salieron:
+
+| # | Qué era | Por qué sale |
+|---|---|---|
+| 15 | Malla del «Equipo Sistemas», vacía | Ya tiene grupos |
+| 19 | Ticket #7: que un supervisor corrija un monitoreo que ya guardó | Hecho en la v1.376.0 (18/12); el ticket está resuelto |
+| 20 | Ticket #6: 10 minutos de baño al día | El ticket está resuelto desde el 18/12 |
+| 30 | Aurora, WhatsApp de diciembre sin abandonados | Se comporta como los meses cargados a mano: de julio a diciembre, casi todos los abandonados son de domingos y festivos |
+| 40 | Nombres de asesores visibles para la cuenta cliente de ORLANT | Decidido: Edwin los aprobó el 10/12 |
+| 41 | Revisión visual de otro tablero, en espera del plan de Hospital La María | El tablero nuevo se construyó y se revisó (v1.432.0) |
+| 44 | Malla en el celular: un bloqueo ya corregido | Hecho |
+| — | ¿Se sigue pidiendo el teléfono en los monitoreos de Calidad? | El formulario ya no lo pide ni lo guarda (Fase 340) |
+
+Se partieron para que cada pregunta quede con quien la responde (9c, 12b y 59b), y entraron la 57 a la 61: lo que dejó el día.
+
+## Lunes 28/12/2026 (parte 6): los dos PR de Dependabot (v1.432.3)
+
+Pedido del usuario: leer las notas de cada versión, y fusionar si no había nada incompatible.
+
+| PR | Qué cambia | Resultado |
+|---|---|---|
+| #1329 | `aws-actions/configure-aws-credentials` 6.3.2 → 6.3.3, la acción con la que ocho flujos entran a AWS | Parche del repositorio oficial, fijado a su SHA. Fusionado a las 11:04; el deploy siguiente la usó y terminó bien |
+| #1330 | `@aws-sdk/client-s3` y `client-ssm` 3.1189 → 3.1194 (v1.432.3) | Misma versión mayor, sin paquetes nuevos y sin cambios incompatibles. Fusionado a las 11:21; deploy bien a las 11:30 |
+
+- **La prueba que frenaba el #1330** (`d11-d17-dependencias-14dic`) pedía exactamente `^3.1189.0`. Ese número se puso el 14/12 (D17) como mínimo, para no volver atrás ni pasar a una versión mayor. No había otro motivo, ni en esta
+  bitácora ni en la revisión de seguridad del 11/12, así que se subió a 3.1194.0 en el mismo PR.
+- **Comprobado con la versión nueva:** 81 de 81 pruebas de las partes que usan el SDK (arranque con SSM, respaldo, actas y soportes), contra servidores falsos locales, y la suite completa en la CI. Que producción haya arrancado confirma que lee
+  sus secretos de SSM.
+- **Memoria del servidor, a los mismos minutos del arranque:** 57 % (525 MB) con el SDK anterior y 55 % (510 MB) con el nuevo, a los 4 min 49 s y a los 4 min 46 s.
+- **Falta comprobar:** que el respaldo del 28/12 a las 22:15 suba a S3; es el primero con los paquetes nuevos. Quedó con fecha en `docs/pendientes.md`.
+- **Se revierte** con un PR que deshaga el merge de cada uno.
+- Entró la 62 a `docs/pendientes.md`: que esa prueba acepte también una versión más nueva de la misma mayor.

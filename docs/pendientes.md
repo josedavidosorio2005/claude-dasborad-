@@ -1,120 +1,157 @@
-# Pendientes (al jueves 24/12/2026)
+# Pendientes (al lunes 28/12/2026)
 
-El único lugar con lo que falta. Rehecho el 23/12/2026 por pedido del usuario: salió todo lo que ya estaba hecho y el resto quedó en tablas
-(qué es, de quién depende y qué se recomienda).
+El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del usuario: salió lo que ya estaba hecho y el resto quedó en tres grupos.
 
-- **El detalle y la historia** de cada punto, hasta esta fecha, están en
+1. [Lo que espera a Edwin](#1-espera-a-edwin)
+2. [Lo que espera a otra persona](#2-espera-a-otra-persona)
+3. [Lo que ya se puede hacer](#3-ya-se-puede-hacer)
+
+- **El número de cada punto no cambia:** otros documentos lo citan. Por eso hay saltos, y los nuevos siguen desde el 57.
+- **Lo que se cierra** se quita de aquí y queda en `historico/progress-fases.md`. Lo que salió hoy, con su razón, está en la entrada del 28/12/2026.
+- **El detalle y la historia** de cada punto, hasta el 23/12, están en
   [`historico/pendientes-hasta-2026-12-23.md`](historico/pendientes-hasta-2026-12-23.md). Los documentos que citan «§ 2» o «§ 3, punto 9» se
   refieren a ese archivo.
-- **Lo que se cierra** se quita de aquí y queda en `historico/progress-fases.md`.
 - El repositorio es público: aquí no van nombres de personas ni cifras de clientes.
 
-## 1. Lo que importa ahora
+## 1. Espera a Edwin
 
-| # | Qué es | De quién depende | Qué se recomienda |
+### Lo que hoy frena algo
+
+| # | Qué falta que diga | Qué frena | Qué se recomienda |
 |---|---|---|---|
-| 2 | **Clínica Aurora, tablero nuevo:** está completo y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | Usarlo unos días y después abrirlo. Los dos ajustes que faltaban ya están (v1.431.0): el cliente no recibe los nombres de las asesoras y el rol Calidad ve lo de hoy. Quedan cuatro preguntas cortas (`plan-aurora-nuevo.md`, sección 6). Edwin ya dijo que el cliente sí puede leer las observaciones de Errores |
-| 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Edwin | Sí, quitarla al leer, sin borrar nada |
-| 6 | **Hospital La María, tablero nuevo:** construido y solo lo ve el administrador. ¿Se abre a otros roles? | Usuario | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
-| 7 | **Hospital La María, WhatsApp:** ¿qué colas son de cada sede? | Edwin | Es lo que más falta: sin eso no hay WhatsApp en ninguna sede |
-| 8 | **Hospital La María, salida:** llega sin sede y no se guarda | Edwin | Que diga cómo se sabe la sede (¿por asesor?) y si se separa en General y 3P |
-| 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | Usuario | «Ejecutar ahora» por tandas, con OK escrito: son consultas a Wolkvox |
-| 9b | **MOBILIZE, tablero nuevo:** las tres partes están construidas y solo las ve el administrador (`plan-mobilize-nuevo.md`). ¿Se abre a otros roles? | Usuario | Mirarlo primero. Antes de abrirlo falta definir qué es una salida «conectada» y revisar la sección 7 del plan |
-| 10 | **Infondo y Bivett:** faltan las metas de abandono y de nivel de servicio, y los logos | Edwin | Pedirlas juntas; se escriben en la ficha de cada una |
-| 11 | **Infondo y Bivett:** las llamadas de salida no se guardan, y en Bivett hubo llamadas un festivo | Edwin | Que diga si quiere la salida y si atienden festivos |
-| 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Usuario y Edwin | El usuario elige un día con llamadas y da el OK a 2 consultas. Edwin dice para qué son las colas 4044 y 4371 |
-| 13 | **Yepes, Sascha y Cartera:** sin empezar | Edwin y Jhojan | Esperar. Cartera no entra por ahora |
-| 14 | **Inasistencia, 3P y Gestión correo de ORLANT:** hechos, sin datos | Supervisor de ORLANT | Montar la primera base y habilitar a las asesoras. Revisarla antes de avisar al cliente: lo ve apenas tenga datos |
-| 14b | **ORLANT, «Ver gestiones» del cliente:** un nombre escrito a mano en la observación no se puede tapar | Supervisor de ORLANT | Pedir a las asesoras que no escriban nombres. Si aparece alguno, el administrador quita la casilla «El cliente puede abrir «Ver gestiones»» mientras se corrige |
-| 14d | **STA de ORLANT:** hay 2 casos que están dos veces, uno con los ceros y otro sin ellos, y 26 de EPM sin los ceros que no venían en la lista | Edwin | Que diga cuál de los repetidos queda y el número real de los 26. No se unen, no se borran y no se corrigen solos |
-| 15 | **Malla del «Equipo Sistemas»:** empieza vacía | La persona encargada | Que arme el primer grupo |
-| 16 | **Mallas de las campañas:** hay campañas sin malla y semanas sin grupos (la del 28/12, en todas las campañas al 18/12) | Los líderes | Recordárselo esta semana |
-| 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Usuario | Hacerlo desde Empleados › Importar Excel, marcando «Ya existen» |
-| 18 | **Talento humano:** ¿«primer empleo formal» cuenta también a quien marcó solo «primer empleo»? | Jairo | Dejarlo como está (cuenta los dos) hasta que lo confirme |
+| 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces (uno con los ceros y otro sin ellos), y el número real de los 26 de EPM que no venían en su lista | Cerrar la corrección de números | No se unen, no se borran y no se corrigen solos |
+| 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes, y abrir su tablero nuevo | Es lo que más falta |
+| 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida, y abrir su tablero nuevo | Pedirlo junto con el 7 |
+| 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
+| 11 | **Infondo y Bivett:** si quiere ver la salida (hoy no se guarda), y si Bivett atiende domingos y festivos | La sección de salida | Responder pronto: lo que no se guarda solo se recupera con consultas nuevas |
+| 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
+| 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Nada | Sí, quitarla al leer, sin borrar nada |
+| 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
+| 12b | **Molano:** para qué son las colas de WhatsApp 4044 y 4371 | Su WhatsApp | Sin eso quedan por fuera |
+| 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. Cartera no entra por ahora |
+| 25 | **SURA, diciembre:** «Ventas por día» y «Agentes» dan distinto cumplimiento (una cuenta por fecha y la otra por la base del mes) | Saber cuál mirar | Que diga cuál manda. Contarle también que 13 contactos no tienen asesor y no salen en el cuadro |
+| 21 | **Ticket #9:** coaching mensual por asesor | Responderlo | Diseñarlo primero; es un módulo nuevo |
+| 21b | **Ticket #10** (ORLANT, 18/12, sin responder): un apartado de Calidad y Formación con lineamientos y procedimientos | Responderlo | Decir que se recibió y definir quién sube el contenido y quién lo mantiene |
 
-## 2. Decisiones y respuestas que pueden esperar
+Los borradores de respuesta de los dos tickets están [al final](#borradores-de-los-tickets-abiertos).
 
-| # | Qué es | De quién depende | Qué se recomienda |
+### Puede esperar
+
+| # | Qué es | Qué se recomienda |
+|---|---|---|
+| 25b | **SURA:** ¿la cuenta de su cliente vería los nombres de los asesores? Hoy no tiene cuenta y saldrían «Asesor 1, 2…» | Dejarlo así hasta que pidan la cuenta |
+| 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
+| 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
+| 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Abrir en la principal |
+| 34 | **ORLANT, salida:** codificaciones sin clasificar (la mayor, TIMEOUTCHAT) | Que diga cuáles son «contestada». «PRUEBA», afuera |
+| 36 | **AHT de WhatsApp** vacío en Aurora (julio a diciembre) y HLM (agosto) | Preguntar si su reporte lo trae. No recargar sin OK |
+| 37 | **HLM, agosto «sin sede»:** ¿de qué sede es? | Repartirlo y después apagar «Datos anteriores» |
+| 43 | **Malla, fase 3:** qué indicadores ve la asesora en su portal | Que elija tres o cuatro |
+| 44b | **Inventario Sistemas**, así lo hace su HTML: (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres, aunque el número cuente también portátiles y lo demás; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo | (c) Una ventana con cuántos hay de cada tipo, que lleve a cada lista ya filtrada. (d) y (e) Dejarlos |
+
+### Para contarle (no hay que decidir nada)
+
+| # | Qué es |
+|---|---|
+| 28 | **Calidad:** los monitoreos del formato viejo de Aurora y HLM no se deben volver a subir por Excel: se calificarían con la plantilla nueva |
+| 61 | **Gerencia:** su regla «los indicadores los guarda quien carga datos» sigue igual. Desde la v1.432.1 esa cuenta necesita también el módulo Gerencia, como ya pedía la pantalla |
+
+### Preguntas viejas (noviembre), sin respuesta escrita
+
+Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle la lista una sola vez y cerrar lo que no responda.
+
+| Cliente | Pregunta |
+|---|---|
+| ORLANT | ¿«Citas asignadas» son por fecha de solicitud o de la cita? ¿La salida suma completa en esa efectividad? ¿Reemplaza a la «Efectividad de Citas»? |
+| ORLANT | Un usuario agenda mucho más de lo que registra Wolkvox (INCO3). ¿Agenda por otro canal o lo usa más de una persona? |
+| ORLANT | ¿La lista de usuarios de Agendamiento es de 19 o de 20? |
+| ORLANT | Asistencia de citas por mes: falta el archivo y la fórmula |
+| ORLANT | Pestañas ocultas sin base: Ordenamiento Médico, Recuperación de Cancelados y Flujo Mensual. ¿Se retiran? (Ordenamiento 3P ya tiene su propio módulo) |
+| MOBILIZE | ¿Con qué base se calcula el FCR? ¿«Otros_motivos» baja la eficacia? |
+| MOBILIZE | Tablero nuevo: ¿las tarjetas solo con la cifra y el título, como pidió en noviembre, o también con la meta y la variación, como en Aurora? |
+| MOBILIZE | Salida de agosto y septiembre: faltan filas; hay que volver a subir los archivos |
+| MOBILIZE | Nivel del NPS que obliga a auditar la llamada, y los datos personales que pidió dejar para después |
+| Aurora | Agendas por usuaria: ¿cuentan las confirmaciones o las citas creadas? ¿«No contesta» cuenta? |
+| SURA | Producción de marzo a julio: ¿ese valor es mensual? ¿Las ventas con fecha de otro mes están bien en el mes de la base? |
+| Todos | Metas que faltan: FCR, inasistencia y efectividad de citas y de agendamiento |
+| Todos | Cuenta de administrador compartida: ¿se crea un usuario con nombre para quien carga datos? |
+
+## 2. Espera a otra persona
+
+| # | Quién | Qué falta | Qué se recomienda |
 |---|---|---|---|
-| 1 | **Conteo de gestiones** (hecho, v1.415.0): 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas | Usuario | Dejarlo así. Para contarlas harían falta esos tres Excel |
-| 19 | **Ticket #7:** que un supervisor corrija un monitoreo que ya guardó | Edwin | Sí, solo los que calificó, dejando en el Historial la nota de antes y la de después |
-| 20 | **Ticket #6:** 10 minutos de baño al día | Edwin | Ponerlo como informativo en la Malla. Medirlo necesita otro reporte de Wolkvox |
-| 21 | **Ticket #9:** coaching mensual por asesor | Edwin | Diseñarlo primero; es un módulo nuevo. Los borradores de respuesta de los cuatro están en la sección 5 |
-| 21b | **Ticket #10** (ORLANT, 18/12, sin responder): un apartado de Calidad y Formación con lineamientos y procedimientos, para consultarlo al agendar | Edwin | Responder que se recibió. Es un módulo nuevo: definir antes quién sube el contenido y quién lo mantiene |
-| 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Usuario | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
-| 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Usuario | Corregirlo por la pantalla; es una escritura en producción |
-| 24 | **SURA:** las versiones guardadas (30 días) no tienen pantalla para restaurar | Usuario | No hacerla por ahora; si hace falta una, se restaura con soporte |
-| 25 | **SURA, diciembre:** «Ventas por día» y «Agentes» dan distinto cumplimiento (una cuenta por fecha y la otra por la base del mes) | Edwin | Que diga cuál manda. Contarle también que 13 contactos no tienen asesor y no salen en el cuadro |
-| 25b | **SURA:** ¿la cuenta de su cliente vería los nombres de los asesores? Hoy no tiene cuenta y saldrían «Asesor 1, 2…» (v1.432.1) | Edwin | Dejarlo así hasta que pidan la cuenta |
-| 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Edwin | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
-| 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Edwin | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
-| 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Edwin | Abrir en la principal |
-| 28 | **Calidad, aviso:** los monitoreos del formato viejo de Aurora y HLM no se deben volver a subir por Excel | Usuario, a Edwin | Avisarle: se calificarían con la plantilla nueva |
-| 30 | **Aurora, WhatsApp de diciembre:** Wolkvox respondía 0 abandonados. El 21/12 se corrigieron los días sin llamadas | Usuario | Compararlo una vez con el reporte de Wolkvox |
-| 31 | **ORLANT, IVR:** ¿la opción que nombra General y 3P cuenta como General? ¿«Total enrutadas» es todo lo que entró al IVR? | Jhojan | Dejarlo así hasta que responda |
-| 32 | **ORLANT, IVR:** transferencias reales (`agent_13`), y contención y recontacto | Usuario; Jairo e Isabel | Seguir con la aproximación. El sondeo necesita OK escrito |
-| 33 | **Infondo:** ¿el permiso en el firewall de Wolkvox es permanente? | Jhojan | Confirmarlo; si no lo es, un día deja de traer datos |
-| 34 | **ORLANT, salida:** codificaciones sin clasificar (la mayor, TIMEOUTCHAT) | Edwin | Que diga cuáles son «contestada». «PRUEBA», afuera |
-| 35 | **ORLANT, salida:** intentos por registro, y si «Codificaciones» debe ser una sola para todos (hoy se guarda en cada navegador) | Usuario y Edwin | Guardarla en el servidor. Los intentos, solo si Edwin los pide |
-| 36 | **AHT de WhatsApp** vacío en Aurora (julio a noviembre) y HLM (agosto) | Edwin | Preguntar si su reporte lo trae. No recargar sin OK |
-| 37 | **HLM, agosto «sin sede»:** ¿de qué sede es? | Edwin | Repartirlo y después apagar «Datos anteriores» |
-| 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Usuario y Edwin | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
-| 39 | **AWS:** la segunda llave de la instancia (H-08 B), el sudo del usuario de deploy (H-08 C), el usuario `inco-cli-migracion` y el permiso para leer los logs | Usuario | Empezar por la llave: falta saber dónde está configurada. Detalle en `infraestructura.md` |
-| 40 | **Nombres de asesores** visibles para la cuenta cliente de ORLANT | Usuario | Dejarlo: Edwin ya aprobó los nombres reales en el tablero nuevo (10/12) |
-| 41 | **Revisión visual** de otro tablero, como la de Aurora | Usuario | Esperar: si se aprueba el plan de HLM, el tablero de siempre pierde peso |
-| 42 | **Correos y SMS** que se iban a definir para el 23/12 | Isabel | Preguntarle si sigue en pie |
-| 43 | **Malla, fase 3:** qué indicadores ve la asesora en su portal | Edwin | Que elija tres o cuatro |
-| 44 | **Malla en el celular:** ¿quien reportó el bloqueo es del equipo de Calidad? Ya está corregido | Usuario | Confirmarlo y cerrar |
-| 44b | **Inventario Sistemas**, así lo hace el HTML de Edwin: (c) en el Panel, con «Todos», el clic en una sede, una operación, la RAM o «Dados de baja» abre solo Torres, aunque el número cuente también portátiles y lo demás; (d) el Excel del Panel trae todo aunque se elija un tipo; (e) las tarjetas de Administrables solo siguen al tipo. Ya se corrigieron el número de las actas eliminadas, la tarjeta «Agentes» y la RAM sin «GB» (v1.419.0) | Edwin | (c) Una ventana con cuántos hay de cada tipo, que lleve a cada lista ya filtrada. (d) y (e) Dejarlos |
-| 44c | **Inventario Sistemas, soportes de los equipos** (v1.423.0): falta subir a mano las fichas que ya hay en papel | Sistemas | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
+| 14 | Supervisor de ORLANT | **Inasistencia, 3P y Gestión correo:** hechos y sin datos | Montar la primera base y habilitar a las asesoras. Revisarla antes de avisar al cliente: lo ve apenas tenga datos |
+| 14b | Supervisor de ORLANT | **«Ver gestiones» del cliente:** un nombre escrito a mano en la observación no se puede tapar | Pedir a las asesoras que no escriban nombres. Si aparece alguno, el administrador quita la casilla «El cliente puede abrir «Ver gestiones»» mientras se corrige |
+| 16 | Los líderes | **Mallas:** esta semana (28/12) no tienen grupos Clínica Aurora, Hospital La María, SURA, Bivett, Molano ni Yepes. La del 04/01 casi no está en ninguna campaña | Recordárselo hoy: la del 04/01 empieza el lunes |
+| 31 | Jhojan | **ORLANT, IVR:** ¿la opción que nombra General y 3P cuenta como General? ¿«Total enrutadas» es todo lo que entró al IVR? | Dejarlo así hasta que responda |
+| 33 | Jhojan o Sistemas | **Infondo:** ¿el permiso en el firewall de Wolkvox es permanente? | Confirmarlo; si no lo es, un día deja de traer datos |
+| 32 | Jairo e Isabel | **ORLANT, IVR:** contención y recontacto. Las transferencias reales (`agent_13`) necesitan además un sondeo con OK escrito | Seguir con la aproximación |
+| 18 | Jairo | **Talento humano:** ¿«primer empleo formal» cuenta también a quien marcó solo «primer empleo»? | Dejarlo como está (cuenta los dos) hasta que lo confirme |
+| 42 | Isabel | **Correos y SMS** que se iban a definir para el 23/12 | Preguntarle si sigue en pie |
+| 44c | Sistemas | **Inventario, soportes de los equipos:** falta subir a mano las fichas en papel. Todavía no hay ninguna | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
 
-## 3. Con fecha
+## 3. Ya se puede hacer
+
+### Lo hace el usuario, sin código
+
+| # | Qué es | Cómo |
+|---|---|---|
+| 57 | **Que Jhojan vea los tableros** | En Usuarios, con los pasos del informe del 28/12 |
+| 58 | **Repasar quién tiene «cargar datos»** | En Usuarios, con la lista que quedó en el equipo del usuario |
+| 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Empleados › Importar Excel, marcando «Ya existen» |
+| 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Corregirlo por la pantalla |
+| 39 | **AWS:** la segunda llave de la instancia (H-08 B), el sudo del usuario de deploy (H-08 C), el usuario `inco-cli-migracion` y el permiso para leer los logs | Empezar por la llave: falta saber dónde está configurada. Detalle en `infraestructura.md` |
+
+### Falta solo el OK del usuario
+
+| # | Qué es | Qué se recomienda |
+|---|---|---|
+| 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12) y solo para el administrador. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
+| 59 | **Infondo y Bivett, tableros completos:** el plan está en `plan-infondo-bivett-nuevo.md`. ¿Se construyen las dos primeras partes, solo para el administrador? | Sí. No dependen de Edwin; abrirlos sí (puntos 10 y 11) |
+| 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
+| 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
+| 6 | **Hospital La María, tablero nuevo:** construido, con las mismas cifras en las dos sedes y solo para el administrador. ¿Se abre? | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
+| 56 | **SURA, Televentas:** con internet lento, un archivo elegido apenas se abre da «XLSX is not defined» | Corregirlo: esperar la librería, igual que en la STA (v1.424.0). Es pequeño |
+| 55 | **Usuarios:** si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Corregirlo: que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
+| 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
+| 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
+| 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
+| 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
+| 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
+| 62 | **Dependabot:** la prueba de versiones mínimas pide el número exacto, y por eso la CI sale en rojo cada vez que propone subir una de esas librerías (pasó con el #1330) | Que acepte esa versión o una más nueva de la misma mayor. Es pequeño y no afloja la regla: sigue sin dejar volver atrás |
+
+### Con fecha
 
 | Cuándo | Qué | Quién |
 |---|---|---|
+| **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `ocupacion_whatsapp` (días 1 al 10, 1 consulta) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Ensayar la restauración con un respaldo real (`restaurar-respaldo.md`); nunca se ha hecho con uno | El usuario lo baja de S3 |
 | Antes del 12/07/2027 | Si tumban la Ley 2578, quitar ese festivo de la Malla y de Talento humano. Si queda en firme, pasarlo a la regla | Usuario |
 
-## 4. Técnico, sin dueño
+### Se puede, pero no lo recomiendo por ahora
 
 Nada de esto lo nota un usuario hoy. No se aplica sin pedirlo.
 
-| # | Qué es | Costo | Qué se recomienda |
+| # | Qué es | Costo | Por qué esperar |
 |---|---|---|---|
-| 45 | SURA baja 3,4 MB de bases al abrir | Medio | Guardar en memoria lo ya leído: es lo más simple |
-| 46 | ORLANT nuevo: achicar los datos que baja (unos 200 KB) | Medio | No, mientras abra en medio segundo |
+| 1 | **Conteo de gestiones:** 821 gestiones viejas de los Excel de septiembre a noviembre no están guardadas | Medio | Harían falta esos tres Excel |
+| 24 | **SURA:** las versiones guardadas (30 días) no tienen pantalla para restaurar | Medio | Si hace falta una, se restaura con soporte |
+| 45 | SURA baja 3,4 MB de bases al abrir | Medio | Cuando moleste: guardar en memoria lo ya leído |
+| 46 | ORLANT nuevo: achicar los datos que baja (unos 200 KB) | Medio | Abre en medio segundo |
 | 47 | `scripts/produccion/revision-final.js` no revisa el ATA ni el mes a mes | Bajo | Hacerlo cuando se vuelva a usar |
-| 48 | Pruebas con navegador de las cargas: archivos con la forma real, cortes de red y cierre a mitad | Alto | Empezar por Tipificación de WhatsApp y Agendas |
+| 48 | Pruebas con navegador de las cargas: archivos con la forma real, cortes de red y cierre a mitad | Alto | Si se hace, empezar por Tipificación de WhatsApp y Agendas |
 | 49 | Mapa de calor de Flujo por hora: el nivel se distingue solo por el color | Bajo | Agregar un signo por celda si alguien lo pide |
-| 50 | ESLint: espera una versión sin avisos de seguridad | Bajo | Esperar (`propuesta-eslint.md`) |
+| 50 | ESLint: espera una versión sin avisos de seguridad | Bajo | `propuesta-eslint.md` |
 | 51 | `dotenv` 18 y Node y Caddy fijados a mano | Bajo | Subirlos en un PR aparte, leyendo antes sus cambios |
 | 52 | Sesión del administrador maestro: no hay forma de cerrar todas a la vez | Bajo | Hacerlo solo si se sospecha de una sesión |
 | 53 | Código y estilos sin uso | Medio | Un barrido cuando se retire un tablero de siempre |
-| 54 | Sin revisar a mano: el editor de permisos, el contenido de los PDF, el tema oscuro a 768 px en los tableros de siempre, y una gráfica que una vez salió montada en el portal de la asesora a 375 px | Bajo | Hacerlo en la próxima revisión visual |
-| 55 | Administración › Usuarios: si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Medio | Que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
-| 56 | SURA, Televentas: con internet lento, un archivo elegido apenas se abre da «XLSX is not defined». En la STA ya se corrigió (v1.424.0) | Bajo | Esperar la librería, igual que en la STA |
+| 54 | Sin revisar a mano: el editor de permisos, el contenido de los PDF, el tema oscuro a 768 px en los tableros de siempre, y una gráfica que una vez salió montada en el portal de la asesora a 375 px | Bajo | En la próxima revisión visual |
 
-## 5. Borradores de respuesta de los tickets abiertos
+## Borradores de los tickets abiertos
 
 Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se ve en «Sugerencias / Tickets».
-
-**Ticket #7: corregir un monitoreo guardado**
-
-- **Preguntas para Edwin:** ¿edita solo quien calificó? ¿Hay plazo (por ejemplo, el mismo mes)? ¿Se le avisa al asesor? ¿Se
-  guarda la versión anterior?
-- **Borrador:** «Hola, [nombre], gracias por contarnos. Hoy, una vez guardado el monitoreo, desde tu usuario solo se puede
-  cambiar la fecha; lo demás lo corrige el administrador o el rol Reportes. Vamos a revisar que puedas corregir los que tú
-  calificaste, dejando registro de cada cambio. Mientras tanto, dinos cuáles son (asesor, fecha e ID de la llamada) y qué hay
-  que corregir, y los revisamos.»
-
-**Ticket #6: baño de 10 minutos al día**
-
-- **Preguntas para Edwin:** ¿informativo o medido? ¿10 minutos para todos o por campaña? ¿Se descuentan de las horas del día?
-- **Borrador:** «Hola, [nombre]. Seguimos con la revisión que te comentamos. Para dejarlo bien, ¿nos confirmas qué necesitas?
-  Puede ser que en la Malla y en «Mi malla» aparezca «Baño: 10 minutos al día», como hoy salen las pausas y el almuerzo, o que
-  la plataforma mida cuánto tiempo estuvo cada asesor en ese auxiliar. Con tu respuesta lo definimos.»
 
 **Ticket #9: coaching mensual por asesor**
 
@@ -134,24 +171,3 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 - **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para que los asesores consulten los lineamientos y procedimientos de cada servicio y entidad mientras agendan, y
   nos parece útil. Para armar bien la propuesta, cuéntanos: 1) qué es lo que más consultan hoy y dónde lo tienen (Word, PDF, Excel, chats); 2) quién lo mantendría al día y cada cuánto cambia;
   3) si nos puedes compartir un ejemplo, sin datos de pacientes. Con eso la definimos y te contamos.»
-
-## 6. Preguntas viejas (noviembre) que siguen sin respuesta escrita
-
-Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle la lista a Edwin una sola vez y cerrar lo que no responda.
-
-| Cliente | Pregunta |
-|---|---|
-| ORLANT | ¿«Citas asignadas» son por fecha de solicitud o de la cita? ¿La salida suma completa en esa efectividad? ¿Reemplaza a la «Efectividad de Citas»? |
-| ORLANT | Un usuario agenda mucho más de lo que registra Wolkvox (INCO3). ¿Agenda por otro canal o lo usa más de una persona? |
-| ORLANT | ¿La lista de usuarios de Agendamiento es de 19 o de 20? |
-| ORLANT | Asistencia de citas por mes: falta el archivo y la fórmula |
-| ORLANT | Pestañas ocultas sin base: Ordenamiento Médico, Recuperación de Cancelados y Flujo Mensual. ¿Se retiran? (Ordenamiento 3P ya tiene su propio módulo) |
-| MOBILIZE | ¿Con qué base se calcula el FCR? ¿«Otros_motivos» baja la eficacia? ¿Las salidas «Cliente_no_contesta» cuentan como conectadas? |
-| MOBILIZE | Tablero nuevo: ¿las tarjetas solo con la cifra y el título, como pidió en noviembre, o también con la meta y la variación, como en Aurora? |
-| MOBILIZE | Salida de agosto y septiembre: faltan filas; hay que volver a subir los archivos |
-| MOBILIZE | Nivel del NPS que obliga a auditar la llamada, y los datos personales que pidió dejar para después |
-| Aurora | Agendas por usuaria: ¿cuentan las confirmaciones o las citas creadas? ¿«No contesta» cuenta? |
-| SURA | Producción de marzo a julio: ¿ese valor es mensual? ¿Las ventas con fecha de otro mes están bien en el mes de la base? |
-| Todos | Metas que faltan: FCR, inasistencia y efectividad de citas y de agendamiento |
-| Todos | Teléfono en los monitoreos de Calidad: ¿se sigue pidiendo? El cliente no lo ve |
-| Todos | Cuenta de administrador compartida: ¿se crea un usuario con nombre para quien carga datos? |

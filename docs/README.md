@@ -8,9 +8,10 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
 
 ## Vigentes — se actualizan fase tras fase
 
-- **[pendientes.md](pendientes.md)** — único lugar con lo que falta, en
-  tablas: qué es, de quién depende y qué se recomienda. Lo anterior al
-  23/12/2026, en `historico/pendientes-hasta-2026-12-23.md`.
+- **[pendientes.md](pendientes.md)** — único lugar con lo que falta, en tres
+  grupos: lo que espera a Edwin, lo que espera a otra persona y lo que ya se
+  puede hacer. Lo anterior al 23/12/2026, en
+  `historico/pendientes-hasta-2026-12-23.md`.
 - **[plan-hlm-nuevo.md](plan-hlm-nuevo.md)** — plan de Hospital La María al
   estilo del ORLANT nuevo (construido el 23/12/2026, v1.411.0).
 - **[plan-mobilize-nuevo.md](plan-mobilize-nuevo.md)** — plan de MOBILIZE al
