@@ -118,6 +118,7 @@ function cmMostrarResultado(resp){
 
 function cancelarPreviewMonitoreos(){
   _cmParsed = null;
+  cmMostrarResultado(null); // lo de la carga anterior no se queda al cambiar de campaña o de pestaña
   var card = document.getElementById('cm-preview-card');
   if(card) card.style.display = 'none';
   var input = document.getElementById('cm-file');
