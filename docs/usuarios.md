@@ -48,7 +48,7 @@ Administración › Usuarios › **+ Nuevo Usuario**. Fase 280 (06/11/2026).
 - Es de esa cuenta, no del rol: las demás cuentas de Sistemas siguen igual. Un cliente nuevo se marca a mano.
 - Conserva el Inventario y las casillas de la malla del «Equipo Sistemas».
 - No ve los tableros nuevos que son solo del administrador, ni la gestión de STA, Inasistencia, 3P, correo y Equidad de ORLANT.
-- **Tampoco le llegan las observaciones** (desde la v1.426.0), porque pueden traer datos de un paciente. Lo decide el servidor, por el rol:
+- **Tampoco le llegan las observaciones** (desde la v1.427.0), porque pueden traer datos de un paciente. Lo decide el servidor, por el rol:
   - de un monitoreo de Calidad: la observación, el motivo y la causa escritos a mano, la estrategia, la tipificación del sistema, el ID de contacto y la cédula. Son los mismos que no recibe la cuenta del cliente;
   - de «Errores» de Clínica Aurora: la observación de cada error y el plan de acción del mes.
 - Sí ve la nota, la clasificación, los ítems, el asesor, el evaluador y la cantidad de errores.
