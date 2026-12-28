@@ -15,7 +15,7 @@
 const path = require('path');
 const express = require('express');
 const db = require('../db');
-const { requireActor, campaignAccess, canLoadData, canLoadModule, campanaDeCarga } = require('../auth');
+const { requireActor, campaignAccess, canLoadData, canLoadModule, campanaDeCarga, isFullAdmin } = require('../auth');
 const { validate, schemas } = require('../validation');
 const traficoSkills = require('../trafico-skills');
 const { wrap, logEvent, actorLabel } = require('./shared');
@@ -267,7 +267,10 @@ router.put(
     const skillName = req.params.skillName;
     const b = req.body;
     const actual = b.nuevo ? null : b.campanaActual !== undefined ? b.campanaActual : campanaActualDeSkill(skillName);
-    const destinos = [actual, b.campana].filter((c) => c && !campaignAccess(req.actor, c));
+    // Una skill sin mapeo se asigna con todo su tráfico guardado: se pide acceso a cada campaña que lo tiene (28/12/2026).
+    const sinMapeo = !b.nuevo && b.campanaActual === undefined && !traficoSkills.mapeoDeSkill(db, skillName);
+    const origenes = sinMapeo && !isFullAdmin(req.actor) ? traficoSkills.campanasConTrafico(db, skillName) : [actual];
+    const destinos = [...origenes, b.campana].filter((c) => !campanaVisible(req.actor, c));
     if (destinos.length) return rechazarSinAcceso(res, [...new Set(destinos)]);
     const resultado = traficoSkills.remapearSkill(db, {
       skillName,

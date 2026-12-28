@@ -68,7 +68,8 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) return sinAcceso(res);
     const ver = puedeVerAsesores(req.actor, req.query.campana);
     if (req.query.agente && !ver) return soloInternos(res);
-    res.json(encuestasComentarios(db, req.query, { incluirAgentes: ver }));
+    const filas = encuestasComentarios(db, req.query, { incluirAgentes: ver });
+    res.json(privacidad.sinNumeros(req.actor) ? privacidad.comentariosSinNumeros(filas) : filas); // 28/12/2026
   })
 );
 
@@ -145,7 +146,7 @@ router.get(
   wrap((req, res) => {
     if (!canVerCalidadEncuestas(req.actor, req.query.campana)) return sinCalidadEncuestas(res);
     const verTelefono = puedeVerTelefono(req.actor), sinTextos = privacidad.sinTextosLibres(req.actor);
-    const r = encMon.listar(db, req.query, req.actor, { verTelefono, sinTextos });
+    const r = encMon.listar(db, req.query, req.actor, { verTelefono, sinTextos, sinNumeros: privacidad.sinNumeros(req.actor) });
     if (sinTextos) r.sinTextos = true; // la pantalla no pinta la columna «Observación»
     res.json(Object.assign(r, { verTelefono, activa: r.reglas.length > 0, puedeCalificar: canEvaluateCampaign(req.actor, req.query.campana), bloqueoMinutos: encMon.BLOQUEO_MS / 60000 }));
   })

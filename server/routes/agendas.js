@@ -16,10 +16,16 @@ const { opcionesConCache } = require('../cache-opciones');
 const { requireActor, campaignAccess, canLoadModule, isFullAdmin, canLoadCampaign, campanaDeCarga } = require('../auth');
 const { validate, schemas } = require('../validation');
 const { impactoAgendas, cargarAgendas, agendasPorEspecialidad, agendasPorMes, agendasPorLinea, agendasRanking, agendasOpciones } = require('../agendas');
+const { ocultaAsesores, seudonimos } = require('../privacidad-cliente'); // 28/12/2026
 const { usaClasificacionAgendas, listarUsuarios, guardarUsuarios, listarCodigos, guardarCodigos } = require('../agendas-clasificacion');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
+
+// El cliente de una campaña que oculta los nombres de sus asesores (como en Tipificación y en Calidad): no recibe la lista ni
+// puede filtrar por uno, y en el ranking salen «Asesor 1, 2…».
+const oculta = (req) => ocultaAsesores(db, req.actor, req.query.campana);
+const filtrosPara = (req) => (oculta(req) ? { ...req.query, asesor: undefined } : req.query);
 
 // Valores distintos para cada filtro (Mes, Asesor, Sede, Especialidad,
 // Examen, Profesional, Entidad) + si hay datos (meses.length) -- lo usa
@@ -34,7 +40,8 @@ router.get(
     if (!campaignAccess(req.actor, campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(opcionesConCache(db, JSON.stringify(['agendas', campana]), () => agendasOpciones(db, campana)));
+    const op = opcionesConCache(db, JSON.stringify(['agendas', campana]), () => agendasOpciones(db, campana));
+    res.json(oculta(req) ? { ...op, asesores: [] } : op);
   })
 );
 
@@ -47,7 +54,7 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(agendasPorEspecialidad(db, req.query));
+    res.json(agendasPorEspecialidad(db, filtrosPara(req)));
   })
 );
 
@@ -61,7 +68,7 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(agendasPorMes(db, req.query));
+    res.json(agendasPorMes(db, filtrosPara(req)));
   })
 );
 
@@ -76,7 +83,7 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(agendasPorLinea(db, req.query));
+    res.json(agendasPorLinea(db, filtrosPara(req)));
   })
 );
 
@@ -94,7 +101,12 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(agendasRanking(db, req.query));
+    const r = agendasRanking(db, filtrosPara(req));
+    if (oculta(req)) {
+      const alias = seudonimos(r.filas.filter((f) => !f.sinAsesor).map((f) => f.asesor));
+      r.filas = r.filas.map((f) => (f.sinAsesor ? f : { ...f, asesor: alias(f.asesor) }));
+    }
+    res.json(r);
   })
 );
 

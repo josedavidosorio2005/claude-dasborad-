@@ -88,4 +88,24 @@ function taparNumeros(texto, propio) {
   return out + t.slice(i);
 }
 
-module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros };
+// 28/12/2026 (pedido del usuario): un ID (el de contacto o el de la llamada) con el número de la persona tapado. En un ID las cifras largas
+// son lo normal (9 cifras, o grupos como 4-4-4-10-6), así que se tapa solo lo que tiene una de estas formas y el resto se queda, porque
+// sirve para ubicar la llamada:
+//  - un celular (10 cifras que empiezan por 3, o una o dos de más) o un fijo (60 y 8 más), con o sin prefijo de marcación (57, 0057, 9,
+//    957, 90957…): el ID completo o una de sus partes;
+//  - una cédula (de 6 a 8 cifras, o 10 que empiezan por 10 a 14, con o sin ceros adelante) si es el ID completo o si el ID dice que lo es
+//    («CC 1023456789»);
+//  - el número que algunos ID llevan al final, después de la hora. La hora también tiene 10 cifras, pero empieza por 15 o más.
+const RE_TELEFONO_ID = /^(?:(?:9\d{0,3}|00|\d)?(?:57)?(?:3\d{9}|60[1-8]\d{7})|3\d{10,11})$/;
+const RE_CEDULA_ID = /^0{0,4}(?:1[0-4]\d{8}|[1-9]\d{5,7})$/;
+const RE_CON_MILES = /^\d{1,3}(?:[ .,]\d{3}){1,3}$/; // 1.023.456.789
+const RE_DICE_CEDULA = /(?<=\b(?:c\.?c|t\.?i|c\.?e|c[eé]dula|doc(?:umento)?|identificaci[oó]n)\W{0,3})(?:1[0-4]\d{8}|[1-9]\d{5,7}|\d{1,3}(?:[.,]\d{3}){1,3})(?!\d)/gi;
+const RE_TRAS_LA_HORA = /(?<=(?<!\d)1[5-9]\d{8}\D{1,3}\d{1,7}\D{1,3})\d{7,}/g;
+function taparNumeroEnId(id) {
+  const s = String(id == null ? '' : id), t = s.trim();
+  if (RE_TELEFONO_ID.test(t.replace(/[\s.()+-]/g, '')) || RE_CEDULA_ID.test(RE_CON_MILES.test(t) ? t.replace(/\D/g, '') : t)) return TAPADO;
+  const out = s.replace(RE_DICE_CEDULA, TAPADO).replace(RE_TRAS_LA_HORA, TAPADO).replace(/\d+/g, (g) => (RE_TELEFONO_ID.test(g) ? TAPADO : g));
+  return out === s ? id : out;
+}
+
+module.exports = { pareceDatoPaciente, datoPacienteEncontrado, mensajeDatoPaciente, taparNumeros, taparNumeroEnId, TAPADO };

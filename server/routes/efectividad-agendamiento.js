@@ -18,6 +18,7 @@ const {
   impactoEfectividadAgendamiento, cargarEfectividadAgendamiento,
   efectividadAgendamientoOpciones, efectividadAgendamientoRanking,
 } = require('../efectividad-agendamiento');
+const { ocultaAsesores, seudonimos } = require('../privacidad-cliente'); // 28/12/2026
 const { wrap, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -48,7 +49,13 @@ router.get(
     if (!campaignAccess(req.actor, req.query.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
-    res.json(efectividadAgendamientoRanking(db, req.query));
+    const r = efectividadAgendamientoRanking(db, req.query);
+    if (ocultaAsesores(db, req.actor, req.query.campana)) { // el cliente recibe «Asesor 1, 2…», como en Calidad
+      const aparte = r.aparte || [], alias = seudonimos([...r.filas, ...aparte].map((f) => f.asesor)), sin = (f) => ({ ...f, asesor: alias(f.asesor) });
+      r.filas = r.filas.map(sin);
+      if (r.aparte) r.aparte = aparte.map(sin);
+    }
+    res.json(r);
   })
 );
 
