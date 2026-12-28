@@ -1,6 +1,9 @@
 # Plan: Infondo y Clínica Bivett al estilo del ORLANT nuevo (24/12/2026)
 
-**Estado: solo plan, sin código. Espera el OK del usuario.**
+**Estado (28/12/2026, v1.433.0):** construidas la Tipificación (PR 2) y la salida, que ya se guarda y sale ahí como una tarjeta aparte, no en una sección
+Tráfico Outbound (parte del PR 4). «Detalle por día» pasó a ser una tarjeta más. Lo pidió Edwin en la reunión del 28/12 y se abrió a quienes ya
+abren el tablero; Gerencia no ve la Tipificación, como Calidad. Lo demás sigue como plan y espera el OK del usuario. Lo de abajo está escrito como se veía
+el 24/12.
 
 Pedido del usuario (24/12/2026): pasar Infondo y Clínica Bivett al estilo del ORLANT nuevo, como [Clínica Aurora](plan-aurora-nuevo.md),
 [Hospital La María](plan-hlm-nuevo.md) y [MOBILIZE](plan-mobilize-nuevo.md): qué indicadores hay hoy, qué se reutiliza del motor, cuántos PR y qué
@@ -51,7 +54,7 @@ Vale para las dos campañas.
 
 | Dato | Por qué |
 |---|---|
-| Llamadas de salida | Llegan en la misma descarga de `cdr_1` y se descartan, porque falta la regla de Edwin |
+| Llamadas de salida | Llegaban en la misma descarga de `cdr_1` y se descartaban. **Desde el 28/12 se guardan** |
 | WhatsApp | La revisión del 21/12 no mostró colas en ninguna de las dos |
 | No conectadas, ocupación, ACW e IVR | No se piden a Wolkvox. Cada uno necesita autorización escrita |
 | Citas e inasistencia (Bivett) | No salen de Wolkvox: harían falta en un archivo |

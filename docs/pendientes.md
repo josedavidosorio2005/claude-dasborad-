@@ -20,15 +20,15 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | # | Qué falta que diga | Qué frena | Qué se recomienda |
 |---|---|---|---|
 | 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces (uno con los ceros y otro sin ellos), y el número real de los 26 de EPM que no venían en su lista | Cerrar la corrección de números | No se unen, no se borran y no se corrigen solos |
-| 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes, y abrir su tablero nuevo | Es lo que más falta |
-| 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida, y abrir su tablero nuevo | Pedirlo junto con el 7 |
+| 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes | Es lo que más falta |
+| 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida | Pedirlo junto con el 7 |
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
-| 11 | **Infondo y Bivett:** si quiere ver la salida (hoy no se guarda), y si Bivett atiende domingos y festivos | La sección de salida | Responder pronto: lo que no se guarda solo se recupera con consultas nuevas |
+| 11 | **Bivett:** si atiende domingos y festivos | Nada | Mostrar los días tal como llegan |
 | 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
 | 5 | **Infondo:** ¿la codificación «PRUEBA» sale de la Tipificación, como ya salió en Aurora? | Nada | Sí, quitarla al leer, sin borrar nada |
 | 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
 | 12b | **Molano:** para qué son las colas de WhatsApp 4044 y 4371 | Su WhatsApp | Sin eso quedan por fuera |
-| 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. Cartera no entra por ahora |
+| 13 | **Yepes, Sascha y Cartera:** sin empezar (también depende de Jhojan) | Sus tableros | Esperar. **No se tocan, ni tampoco Molano** (usuario, 28/12) |
 | 25 | **SURA, diciembre:** «Ventas por día» y «Agentes» dan distinto cumplimiento (una cuenta por fecha y la otra por la base del mes) | Saber cuál mirar | Que diga cuál manda. Contarle también que 13 contactos no tienen asesor y no salen en el cuadro |
 | 21 | **Ticket #9:** coaching mensual por asesor | Responderlo | Diseñarlo primero; es un módulo nuevo |
 | 21b | **Ticket #10** (ORLANT, 18/12, sin responder): un apartado de Calidad y Formación con lineamientos y procedimientos | Responderlo | Decir que se recibió y definir quién sube el contenido y quién lo mantiene |
@@ -107,10 +107,10 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | # | Qué es | Qué se recomienda |
 |---|---|---|
 | 2 | **Clínica Aurora, tablero nuevo:** completo, con las mismas cifras que el de siempre (comparado otra vez el 28/12) y solo para el administrador. ¿Se abre? | Sí, primero al equipo y unos días después a la clínica. Las cuatro preguntas cortas están en `plan-aurora-nuevo.md`, sección 6 |
-| 59 | **Infondo y Bivett, tableros completos:** el plan está en `plan-infondo-bivett-nuevo.md`. ¿Se construyen las dos primeras partes, solo para el administrador? | Sí. No dependen de Edwin; abrirlos sí (puntos 10 y 11) |
+| 59 | **Infondo y Bivett:** la Tipificación y la salida ya están (v1.433.0). Falta lo común de los demás: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial. ¿Se construye? | Sí. No depende de Edwin (`plan-infondo-bivett-nuevo.md`, sección 5) |
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
-| 6 | **Hospital La María, tablero nuevo:** construido, con las mismas cifras en las dos sedes y solo para el administrador. ¿Se abre? | No todavía: primero los puntos 7 y 8, y la sección 7 de `plan-hlm-nuevo.md` |
+| 6 | **Hospital La María, tablero nuevo: EN PAUSA** (usuario, 28/12). Edwin lo va a rediseñar desde cero, con descarga en PDF. El que está construido sigue solo para el administrador | No hacerle más cambios ni abrirlo. Esperar el diseño de Edwin |
 | 56 | **SURA, Televentas:** con internet lento, un archivo elegido apenas se abre da «XLSX is not defined» | Corregirlo: esperar la librería, igual que en la STA (v1.424.0). Es pequeño |
 | 55 | **Usuarios:** si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Corregirlo: que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |

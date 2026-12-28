@@ -936,13 +936,16 @@ async function rellenarBackfill(opts) {
     const orden = ['flujo'].concat(Object.keys(M.MODULOS)).filter((n) => pedidos.includes(n));
     const conDatos = {};
     for (const n of orden) conDatos[n] = D.filasEnBackfill(db, dest, mes, n); // foto inicial: con cualquier fila, no se toca
+    // Infondo y Clínica Bivett (28/12/2026): un mes con su entrada ya guardada se vuelve a pedir una vez, y solo pidiendo `cdr`, para agregarle la salida.
+    const recargaSalida = opts.modulo === 'cdr' && conDatos.cdr > 0 && D.faltaSalida(db, dest, mes);
     const etiqueta = 'Backfill (mes ' + mes + ')';
     const franja = 'backfill ' + mes + ' ' + fechaLimitesHoyColombia(opts.ahora) + dest.sufijoFranja;
     const dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
     const out = { estado: 'ok', consultas: 0, partes: [] };
     let previo = false;
     for (const nombre of orden) {
-      if (conDatos[nombre]) {
+      const agrega = nombre === 'cdr' && recargaSalida;
+      if (conDatos[nombre] && !agrega) {
         out.partes.push({ modulo: nombre, estado: 'con_datos', consultas: 0, filas: conDatos[nombre] });
         _logHistorial(opts.logEvent, etiqueta + ' · ' + dest.campana + ' · ' + nombre + ' · ya tiene ' + conDatos[nombre] + ' filas de ' + mes + ', no se toca · 0 consultas', opts.actor);
         continue;
@@ -950,7 +953,7 @@ async function rellenarBackfill(opts) {
       if (!encendido(nombre)) { out.partes.push({ modulo: nombre, estado: 'apagado', consultas: 0 }); continue; }
       if (previo && dest.esperaEntreConsultasMs) await dormir(dest.esperaEntreConsultasMs);
       previo = true;
-      const base = { db, env, ahora: opts.ahora, reloj: opts.reloj, mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta, actor: opts.actor, destino: dest, backfill: nombre, dormir: opts.dormir };
+      const base = { db, env, ahora: opts.ahora, reloj: opts.reloj, mes, fetchImpl: opts.fetchImpl, logEvent: opts.logEvent, etiqueta: agrega ? 'Salida (mes ' + mes + ')' : etiqueta, actor: opts.actor, destino: dest, backfill: nombre, recargaSalida: agrega, dormir: opts.dormir };
       const r = nombre === 'flujo'
         ? await correrUnaVez(Object.assign({ franja: franja + ' flujo' }, base))
         : await M.correrModulo(nombre, Object.assign({ franja }, base));

@@ -254,7 +254,9 @@ salieron bien «Diagnóstico de red» y el único «Probar» de `skill_1` (18/12
 | Clínica Bivett | 4343 · LINEA DE ENTRADA y 4398 · PRUEBA (fuera) | `flujo,cdr` |
 
 **Encendidas el 21/12/2026 (v1.391.0):** destinos `infondo_real` y `bivett_real`, sobre el camino de HLM; datos de julio al 20/12. La salida no se
-guarda hasta que Edwin diga la regla: de julio al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett.
+guardaba: de julio al 20/12 hubo 1.244 llamadas en Infondo y 141 en Bivett. **Desde el 28/12/2026 (v1.433.0) sí,** separada de la entrada (pedido de
+Edwin). Llega en la misma descarga de `cdr_1`, sin consultas nuevas; los meses anteriores se vuelven a pedir una sola vez (`RECARGA_SALIDA`,
+`server/wolkvox-destinos.js`): 5 consultas por mes y campaña.
 
 **Su tablero (v1.393.0, 21/12/2026, pedido escrito del usuario): el básico.** Una ficha con `basico: true` en `ON_CAMPANAS` y en
 `server/tablero-campanas.js`:

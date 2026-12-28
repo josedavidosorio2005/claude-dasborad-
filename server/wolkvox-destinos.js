@@ -55,8 +55,10 @@ const SEDES_HLM = Object.freeze({
 const CAMPANA_INFONDO = 'INFONDO';
 const CAMPANA_BIVETT = 'CLINICA BIVETT';
 const DESDE_MES_INFONDO_BIVETT = '2026-12';
-const SKILLS_INFONDO = Object.freeze({ etiqueta: 'Infondo', codigosLlamadas: Object.freeze(['4157']), codigosWhatsapp: Object.freeze([]) });
-const SKILLS_BIVETT = Object.freeze({ etiqueta: 'Clínica Bivett', codigosLlamadas: Object.freeze(['4343']), codigosWhatsapp: Object.freeze([]) });
+// `salida` (28/12/2026, autorización escrita del usuario; pedido de Edwin): de la MISMA descarga de cdr_1 se guardan también las llamadas de salida, que
+// llegan sin skill (en el Excel, con «-»). Un skill que no es el suyo, como «PRUEBA», no entra ni de entrada ni de salida.
+const SKILLS_INFONDO = Object.freeze({ etiqueta: 'Infondo', codigosLlamadas: Object.freeze(['4157']), codigosWhatsapp: Object.freeze([]), salida: true });
+const SKILLS_BIVETT = Object.freeze({ etiqueta: 'Clínica Bivett', codigosLlamadas: Object.freeze(['4343']), codigosWhatsapp: Object.freeze([]), salida: true });
 // Consultorio Dr. Julián Molano (21/12/2026; destino autorizado por escrito, APAGADO): igual que ellas, con la skill 4054 «linea entrada».
 // Su «Probar» mostró dos colas de WhatsApp (4044 y 4371): quedan fuera hasta que el usuario las autorice (colas nuevas = OK nuevo).
 const CAMPANA_MOLANO = 'CONSULTORIO DR. JULIAN MOLANO';
@@ -183,7 +185,7 @@ const DESTINOS = Object.freeze({
 function _destinoPorSkill(op, propio) {
   return Object.freeze(Object.assign({}, _destinoHlm(propio.clave, propio.campana, propio.sufijoFranja, propio.sedeHlm), {
     operacion: op, interruptor: 'WOLKVOX_' + op + '_REAL_ACTIVO', modulos: 'WOLKVOX_' + op + '_REAL_MODULOS', pruebaDia: 'WOLKVOX_' + op + '_PRUEBA_DIA',
-    sufijo403: propio.sufijoFranja, desdeMes: DESDE_MES_INFONDO_BIVETT, modulosPermitidos: Object.freeze(['cdr']),
+    sufijo403: propio.sufijoFranja, desdeMes: DESDE_MES_INFONDO_BIVETT, modulosPermitidos: Object.freeze(['cdr']), perfilCdr: propio.sedeHlm.salida ? 'salida' : 'orlant',
   }));
 }
 function _destinoHlm(clave, campana, sufijoFranja, sede) {
@@ -303,6 +305,15 @@ function _historico(meses) {
   for (const m of meses) o[m] = Object.freeze(['flujo', 'cdr']);
   return Object.freeze(o);
 }
+// La salida de esos mismos meses (28/12/2026, autorización escrita del usuario): cuando se cargaron, la salida se descartaba. LISTA CERRADA: su cdr_1 se
+// puede volver a pedir solo si todas sus llamadas vinieron de la API y todavía no hay ninguna de salida. Una carga manual nunca se toca.
+const RECARGA_SALIDA = Object.freeze({ infondo_real: Object.freeze(Object.keys(BACKFILL.infondo_real)), bivett_real: Object.freeze(Object.keys(BACKFILL.bivett_real)) });
+function faltaSalida(db, dest, mes) {
+  const d = destino(dest);
+  if (!Object.prototype.hasOwnProperty.call(RECARGA_SALIDA, d.clave) || !RECARGA_SALIDA[d.clave].includes(mes)) return false;
+  const r = db.prepare("SELECT COUNT(*) n, SUM(COALESCE(tipoInteraccion, '') = 'outbound_ma') salida, SUM(COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%') manual FROM tipificaciones WHERE campana = ? AND canal = 'LLAMADAS' AND substr(fecha, 1, 7) = ?").get(d.campana, mes);
+  return r.n > 0 && !r.salida && !r.manual;
+}
 // Pestaña -> tablas donde se mira si la campaña ya tiene datos de ese mes (columna de fecha y filtro).
 const _T = (tabla, col, extra) => Object.freeze({ tabla, col: col || 'fecha', extra: extra || '' });
 const TABLAS_BACKFILL = Object.freeze({
@@ -342,4 +353,4 @@ function flujoManualEn(db, campana, mes) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%'").get(campana, mes).n > 0;
 }
 
-module.exports = { CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_MOLANO, BACKFILL, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+module.exports = { CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_MOLANO, BACKFILL, RECARGA_SALIDA, faltaSalida, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

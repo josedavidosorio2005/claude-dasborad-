@@ -378,7 +378,8 @@ function hojaCdr(data, perfil) {
     const salida = _SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase());
     return cols.map(([api]) => {
       const v = _v(r || {}, api);
-      if (salida && (api === 'skill_name' || api === 'skill_id') && _vacio(v)) return '-';
+      if (salida && (api === 'skill_name' || api === 'skill_id') && (pf.salidaSinSkill || _vacio(v))) return '-';
+      if (pf.sinTipificar && api === 'description_cod_act' && _vacio(v)) return pf.sinTipificar;
       if (pf.otros && api === 'description_cod_act' && (_vacio(v) || _COMO_OTROS.includes(String(v).trim().toLowerCase()))) return TIPIFICACION_OTROS;
       return v === undefined || v === null ? '' : v;
     });
@@ -435,6 +436,9 @@ function opcionesCdrMobilize() {
 const PERFILES_CDR = {
   mobilize: { opciones: opcionesCdrMobilize, otros: true, telefono: true },
   orlant: { opciones: () => undefined, otros: false, telefono: false },
+  // Infondo y Clínica Bivett (28/12/2026): como ORLANT, pero toda la salida va con «-» y la llamada sin tipificar no se pierde: entra con «-», como en el
+  // Excel de Wolkvox («Sin tipificación»). Así el total es el mismo que se ve allá.
+  salida: { opciones: () => undefined, otros: false, telefono: false, salidaSinSkill: true, sinTipificar: '-' },
 };
 function perfilCdr(dest) { return PERFILES_CDR[D.destino(dest).perfilCdr] || PERFILES_CDR.mobilize; }
 
@@ -458,20 +462,43 @@ function filtrarCdrAurora(db, dest, data) {
   return { data: out, otrasSkills, otrosAgentes: enSkill.length - out.length, aviso: out.length ? null : otrasSkills + ' de otras skills y ' + (enSkill.length - out.length) + ' de otros agentes fuera; ninguna de los agentes elegidos' };
 }
 
+// ¿La fila llegó sin skill? Vacío, «-» o el código 0: así llega siempre la salida.
+function _sinSkill(r) {
+  const n = _v(r, 'skill_name'), id = _v(r, 'skill_id');
+  return (_vacio(n) || String(n).trim() === '-') && (_vacio(id) || ['-', '0'].includes(String(id).trim()));
+}
 // HLM real (09/12/2026): las llamadas de entrada de la skill de la sede (por skill_id o por el nombre que anotó el
-// Flujo). La salida queda fuera (pendiente de Edwin). Solo cuenta filas; nada de los datos crudos se guarda aquí.
+// Flujo). La salida queda fuera (pendiente de Edwin), menos en Infondo y Clínica Bivett (28/12/2026, `salida`). Solo
+// cuenta filas; nada de los datos crudos se guarda aquí.
 function filtrarCdrHlm(db, dest, data) {
   const H = require('./wolkvox-hlm');
   const codigos = H.codigos(dest, 'llamadas');
   const nombres = H.nombresSkills(db, dest, 'llamadas', data.map((r) => _v(r || {}, 'skill_name')).filter((n) => n != null));
-  let salida = 0, otras = 0;
+  const conSalida = !!dest.sedeHlm.salida;
+  let salida = 0, otras = 0, suya = 0;
   const out = [];
   for (const r of data) {
-    if (_SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase())) { salida++; continue; }
-    if (H.filaDeSede(r, codigos, nombres)) out.push(r); else otras++;
+    const esSuya = H.filaDeSede(r, codigos, nombres);
+    if (_SALIDA.includes(String(_v(r || {}, 'type_interaction') || '').trim().toLowerCase())) {
+      if (conSalida && (esSuya || _sinSkill(r))) { out.push(r); suya++; } else salida++;
+      continue;
+    }
+    if (esSuya) out.push(r); else otras++;
+  }
+  if (conSalida) {
+    const t = (out.length - suya) + ' llamadas de entrada de su skill y ' + suya + ' de salida (fuera: ' + otras + ' de otras skills y ' + salida + ' de salida con otra skill)';
+    return { data: out, texto: out.length ? t : t + ', sin cambios' };
   }
   const texto = out.length + ' llamadas de entrada de ' + (dest.operacion === 'HLM' ? 'la sede' : 'su skill') + ' (' + otras + ' de otras skills y ' + salida + ' de salida fuera: la salida espera la regla de Edwin)';
   return { data: out, texto: out.length ? texto : texto + ', sin cambios' };
+}
+
+// Los días en que lo nuevo trae menos llamadas de entrada que lo guardado (un día que Wolkvox rechazó no se escribe: no cuenta).
+function diasConMenosEntrada(db, campana, mes, nuevas, saltados) {
+  const n = new Map();
+  for (const f of nuevas) if (f.tipoInteraccion !== 'outbound_ma') n.set(f.fecha, (n.get(f.fecha) || 0) + 1);
+  return db.prepare("SELECT fecha, COUNT(*) n FROM tipificaciones WHERE campana = ? AND canal = 'LLAMADAS' AND substr(fecha, 1, 7) = ? AND COALESCE(tipoInteraccion, '') <> 'outbound_ma' GROUP BY fecha ORDER BY fecha").all(campana, mes)
+    .filter((x) => !(saltados || []).includes(x.fecha) && (n.get(x.fecha) || 0) < x.n).map((x) => x.fecha);
 }
 
 // Fase AU3: los días del mes en tramos de `n` días seguidos (sin `n`: el mes completo en uno).
@@ -593,7 +620,8 @@ async function correrCdr(opts, partes, res) {
     // mismo cdr_1 (promedio de time_seg de las de entrada contestadas, todas las del día, sin sumar constantes),
     // antes del filtro de agentes. Solo números; el resto de los datos crudos no se guarda.
     // Backfill (14/12/2026): el AHT nunca se escribe sobre un Flujo cargado a mano.
-    if (dest.ahtDesdeCdr && opts.backfill && D.flujoManualEn(opts.db, opts.campana, mes)) partes.push(mes + ': AHT sin cambios (el Flujo del mes tiene carga manual)');
+    if (opts.recargaSalida) partes.push(mes + ': solo se agrega la salida, el AHT no se toca');
+    else if (dest.ahtDesdeCdr && opts.backfill && D.flujoManualEn(opts.db, opts.campana, mes)) partes.push(mes + ': AHT sin cambios (el Flujo del mes tiene carga manual)');
     else if (dest.ahtDesdeCdr) {
       const skillsF = (dest.filtros && dest.filtros.flujoSkills) || [];
       // Fase N12: ORLANT (ahtPorSkill), el promedio de cada día y skill va a la fila de esa skill en el Flujo.
@@ -636,6 +664,11 @@ async function correrCdr(opts, partes, res) {
     if (fuera.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera.length + ' llamadas fuera del mes, sin cambios'); return; }
     if (!filas.length) { partes.push(mes + ': ninguna llamada válida, sin cambios'); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue;
+    // Al volver a pedir un mes para agregarle la salida (28/12/2026), la entrada no puede quedar con menos llamadas que las guardadas.
+    if (opts.recargaSalida) {
+      const menos = diasConMenosEntrada(opts.db, opts.campana, mes, p.filas, diasSaltados);
+      if (menos.length) { res.estado = 'error'; res.error = 'entrada_distinta'; partes.push(mes + ': ' + menos.length + (menos.length === 1 ? ' día trae' : ' días traen') + ' menos llamadas de entrada que las guardadas (' + menos.map((d) => d.slice(8)).join(', ') + '), sin cambios'); return; }
+    }
     // Fase N20: con días saltados, se escribe por tramos SIN esos días (su tipificación manual no se borra).
     const w = { insertadas: 0, borradas: 0 };
     for (const seg of segmentosSin(rg, diasSaltados)) {
@@ -1267,7 +1300,7 @@ async function _correrModulo(nombre, opts, ctx) {
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, backfill: opts.backfill, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
+    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, backfill: opts.backfill, recargaSalida: opts.recargaSalida, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';
