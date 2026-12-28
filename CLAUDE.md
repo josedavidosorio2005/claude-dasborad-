@@ -606,6 +606,11 @@ asumir en qué quedó una fase anterior.
   **Histórico (pedido del usuario, 21/12/2026; cargarlo, con su OK escrito):** julio a noviembre de 2026, `flujo` y `cdr`, en la lista
   cerrada `BACKFILL` (`server/wolkvox-destinos.js`), con las reglas del backfill del 14/12: solo meses vacíos, respaldo, 5 s
   entre consultas, al primer 403 se para, nunca `skill_7`. Otro mes, módulo o dato = autorización nueva por escrito.
+  **Salida (autorización escrita del usuario, 28/12/2026, pedido de Edwin; v1.433.0):** de la MISMA descarga diaria de `cdr_1` se guardan también
+  las llamadas de salida, que llegan sin skill, separadas de la entrada. El skill «PRUEBA» sigue fuera, y las cifras de Tráfico Inbound no cambian.
+  Julio a noviembre de 2026 se vuelve a pedir UNA vez con «Ejecutar ahora» y `modulo: cdr` (`RECARGA_SALIDA`, lista cerrada: solo un mes que vino de
+  la API y sin salida; no toca el AHT ni deja menos entrada que la guardada); diciembre, con el mes en curso. Tope: 400 consultas por operación, después
+  de las 13:20 y sin cruzarse con las corridas. Más 1 «Probar» de `cdr_1` por campaña, para comparar un día. Otro mes o dato = autorización nueva.
 - **Excepción escrita (usuario, 21/12/2026, Consultorio Dr. Julián Molano, primera conexión; plan en `docs/plan-campanas-api.md`):**
   operación `MOLANO` (`wv0012`). El usuario ya creó en SSM `WOLKVOX_MOLANO_TOKEN`, `WOLKVOX_MOLANO_SERVIDOR` y
   `WOLKVOX_MOLANO_REAL_ACTIVO=0`, y la IP quedó permanente en el firewall. Autorizado: «Diagnóstico de red» (0 consultas), **UN
