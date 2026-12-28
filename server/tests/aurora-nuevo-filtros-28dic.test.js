@@ -2,7 +2,7 @@
 //  · Manda lo último que se elige: una fecha de otro mes o de otro año abre esos filtros en vez de dejar el tablero sin datos.
 //  · Con datos de varios años, «Año» trae «Todos», y las sumas de los dos canales cuadran con la base.
 //  · Salida por mes: con varios meses elegidos, las gráficas, la tabla y el Excel traen solo esos.
-//  · Las metas se piden al abrir. Una fecha escrita con el teclado no se borra a medias.
+//  · Las metas se piden al abrir. Una fecha escrita con el teclado no se borra a medias. «Ver datos» de una lista recortada trae todas las filas.
 // Los demás tableros (ORLANT, MOBILIZE y Hospital La María) siguen igual: se comprueba aquí mismo.
 'use strict';
 const { test, before } = require('node:test');
@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { db } = require('./helpers');
+const { pagina } = require('./dom-minimo');
 const ONS = require('../orlant-nuevo');
 
 const AUR = 'CLINICA AURORA', LE = 'LINEA DE ENTRADA', WA = 'WHATSAPP', CONF = 'CONFIRMACIONES WHATSAPP';
@@ -143,6 +144,17 @@ test('una fecha escrita con el teclado espera a que se termine; con el calendari
   assert.equal(P.f().desde, '', 'todavía se está escribiendo'); assert.equal(P.pintadas(), 0, 'y no se vuelve a pintar');
   P.correr(); assert.deepEqual([P.f().desde, P.f().meses, P.pintadas()], ['2026-10-05', [], 1]);
   tecla('0002-10-05'); P.correr(); assert.equal(P.f().desde, '2026-10-05', 'un año a medias nunca se aplica');
+});
+
+test('«Ver datos» de Encuestas por entidad trae todas, aunque la lista muestre diez y «Ver más»', () => {
+  const P = abrir({ seccion: 'encuestas' }), w = P.w, d = pagina();
+  w.document = d; for (const f of ['agendas-usuaria-logic.js', 'aurora-bases-logic.js', 'orlant-nuevo-aurora.js', 'orlant-nuevo-aurora-mas.js']) vm.runInContext(leer(f), w, { filename: f });
+  const filas = Array.from({ length: 13 }, (_, i) => ({ mes: '2026-12', fecha: '2026-12-01', entidad: 'ENTIDAD INVENTADA ' + (i + 1), n: 50 - i }));
+  const estado = Object.assign({ tipo: 'encuestas', filas, f: { meses: [] } }, w.OA_TIPOS.encuestas.estado()); P.on.propias = { encuestas: { estado } };
+  const caja = () => { const c = d.createElement('div'); c.innerHTML = w.oaEncuestasHtml(estado); return c.querySelectorAll('.on-card').find((x) => w._ocTitulo(x) === 'Encuestas por entidad'); };
+  assert.equal(caja().querySelectorAll('li').length, 10); assert.match(caja().textContent, /Ver más \(13\)/);
+  const t = plano(w.ocTablaDe(w._ocCajaEntera(caja()))); assert.equal(t.filas.length, 13); assert.deepEqual(t.filas[12].map(String), ['ENTIDAD INVENTADA 13', '38']);
+  estado.mas = true; const c = caja(); assert.equal(w._ocCajaEntera(c), c, 'si ya está completa, es la misma');
 });
 
 test('los demás tableros siguen igual: el rango se cruza con el mes, sin «Todos» en Año, y la salida trae todo el año', () => {

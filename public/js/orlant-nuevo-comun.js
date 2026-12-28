@@ -121,11 +121,19 @@ function ocPonerVerDatos(raiz) {
     if (grid) c.insertAdjacentElement('afterend', b); else c.appendChild(b);
   });
 }
+// Una lista recortada («Ver más»): su tabla trae todas las filas, como en el tablero de siempre (28/12/2026).
+function _ocCajaEntera(caja) {
+  var app = _on.propias[_on.seccion], t = _ocTitulo(caja);
+  if (!app || app.estado.mas || !caja.querySelector('[data-oa-accion="mas"]')) return caja;
+  var d = document.createElement('div');
+  d.innerHTML = OA_TIPOS[_on.seccion].cuerpo(Object.assign({}, app.estado, { mas: true }));
+  return Array.prototype.filter.call(d.querySelectorAll('.on-card'), function (c) { return _ocTitulo(c) === t; })[0] || caja;
+}
 function ocVerDatos(b) {
   var caja = b.previousElementSibling && b.previousElementSibling.classList.contains('on-mot-grid') ? b.previousElementSibling : b.closest('.on-card'), t = 'Datos de ' + _ocTitulo(caja);
   _ocSalirPantallaCompleta();
   document.getElementById('modal-ver-datos-title').textContent = t;
-  document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(ocTablaDe(caja), t);
+  document.getElementById('ver-datos-tabla').innerHTML = verDatosHtml(ocTablaDe(_ocCajaEntera(caja)), t);
   openModal('modal-ver-datos');
 }
 // Las ventanas de la plataforma van fuera del tablero: en pantalla completa no se verían.
