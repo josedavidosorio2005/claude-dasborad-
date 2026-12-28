@@ -116,7 +116,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
-| 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
+| 22 | **Chats que cierran al día siguiente, los de diciembre:** desde la v1.436.0 cada corrida los suma a su día. Los días de diciembre anteriores siguen sin ellos (ORLANT y Aurora) | Cuando cierre diciembre, 1 consulta por campaña con «Ejecutar ahora»: `whatsapp` en ORLANT y `tipificacion_whatsapp` en Aurora. Son consultas a Wolkvox: necesita OK escrito |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 
 ### Con fecha

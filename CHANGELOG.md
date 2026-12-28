@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.436.0 — 28/12/2026
+
+- **ORLANT y Clínica Aurora: ya no se pierden los chats que se abren un día y se cierran otro.** Cada mañana se suman al día en que se abrieron. Eran cerca de 10 de cada 100 en ORLANT y 6 de cada 100 en Clínica Aurora.
+- **Qué se ve distinto:** en ORLANT suben los chats, el TMO de WhatsApp (son los chats más largos), las agendas por WhatsApp y los «No contestan». El Tráfico, el abandono, el Nivel de servicio y la Ocupación no cambian.
+- **El último día se completa a la mañana siguiente,** cuando se cierran los chats que quedaron abiertos. Los días de diciembre ya cargados siguen como estaban hasta que se recuperen.
+
 ## 1.433.0 — 28/12/2026
 
 - **Infondo y Clínica Bivett, «Detalle por día» es una tarjeta más.** La tabla se ve solo al pulsarla, por día o por mes. Ya no queda fija debajo de los demás indicadores.

@@ -18,6 +18,7 @@ const ing = require('./wolkvox-ingesta');
 const { respaldarAntesDeCambiar } = require('./cargas-versiones');
 const FH = require('../public/js/flujo-hora-logic.js');
 const D = require('./wolkvox-destinos'); // Fase A24: réplica o MOBILIZE real (lista cerrada)
+const C = require('./chats-cierre'); // 28/12/2026: chats que se abren un día y se cierran otro
 
 // Fase N5: la operación de Wolkvox sale del destino (D.operacionDe), ya no de una constante.
 const QUIEN = 'Consulta automática Wolkvox';
@@ -940,11 +941,11 @@ async function correrWhatsapp(opts, partes, res) {
       if (!data.length) { partes.push(mes + ': sin chats de la sede, sin cambios'); continue; }
     }
     if (dest.chatSoloTipificacion) { // Fase N15: ORLANT real, chat_1 = solo la Tipificación de WhatsApp (todos los agentes)
-      const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO);
+      const r = tipificacionChatsOrlant(opts, data, mapa, mes, rg, ARCHIVO, dest);
       data = null;
       if (r.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(r.error).slice(0, 120) + '), sin cambios'); return; }
       res.meses.push({ mes, filas: r.insertadas });
-      partes.push(mes + ': Tipificación de WhatsApp: ' + r.llegaron + ' chats → ' + r.insertadas + ' filas' + (r.fuera ? ' (' + r.fuera + ' de otro día o mes fuera)' : '') + ' (reemplazó ' + r.borradas + ', con respaldo)');
+      partes.push(mes + ': Tipificación de WhatsApp: ' + r.llegaron + ' chats → ' + r.insertadas + ' filas' + (r.fuera ? ' (' + r.fuera + ' de otro día o mes fuera)' : '') + (r.texto || '') + ' (reemplazó ' + r.borradas + ', con respaldo)');
       continue;
     }
     const llegaron = data.length;
@@ -955,27 +956,38 @@ async function correrWhatsapp(opts, partes, res) {
       data = f.data;
       tipAu = f.tipificacion;
     }
+    // 28/12/2026 (chats-cierre.js): Aurora real, la Tipificación también lleva a su día los chats que se abrieron antes y se cerraron en
+    // los días pedidos, haya o no Tráfico que escribir (un festivo en que solo se cerró lo del día anterior).
+    const conCierre = tipAu && sumaCierres(opts, dest) ? chatsConCierre(tipAu.hoja) : null;
+    if (conCierre && conCierre.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(conCierre.error).slice(0, 120) + '), sin cambios'); return; }
+    const cierranAqui = !!conCierre && data.some((r) => { const c = _waFechaHora(_v(r || {}, 'date_close')); return !!c && c.fecha >= rg.desde && c.fecha <= rg.hasta; });
+    const cargarConCierre = () => C.cargarChats(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: conCierre.filas, desde: rg.desde, hasta: rg.hasta, desdeMes: dest.desdeMes });
+    const soloTipificacion = () => {
+      if (!conCierre || !conCierre.filas.length) return;
+      const w = cargarConCierre();
+      if (w.insertadas + w.totalSumadas) partes.push(mes + ': Tipificación de WhatsApp: ' + w.insertadas + ' chats' + C.texto(w) + '; con respaldo');
+    };
     let h = hojaWhatsapp(data, mapa);
     data = null; // datos del cliente y demás datos crudos no se guardan ni se quedan en memoria
     // Fase AU16: en la réplica de Aurora los tiempos del Nivel de servicio salen de skill_10 (módulo whatsapp_nivel), no de chat_1.
     if (dest.tiemposDesdeSkill10) h.tiempos = [];
     // Fase AU3 (26/11, OK del usuario): Wolkvox puede traer chats que empezaron en otro mes (octubre de Aurora trajo 3
     // grupos día-cola de otro mes, p. ej. abiertos el 30/09 y cerrados en octubre). Esos chats se descartan y se dicen;
-    // el mes solo se rechaza si NINGÚN chat cae en el mes pedido.
+    // el mes solo se rechaza si NINGÚN chat cae en el mes pedido (28/12/2026: ni se cerró en los días pedidos).
     const enMes = h.trafico.filter((t) => t.fechaInicio.slice(0, 7) === mes);
     const fuera = h.trafico.length - enMes.length;
     const chatsFuera = h.trafico.filter((t) => t.fechaInicio.slice(0, 7) !== mes).reduce((a, t) => a + t.totalWhatsapp, 0);
-    if (fuera && !enMes.length) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera + ' grupos de chats fuera del mes y ninguno dentro, sin cambios'); return; }
+    if (fuera && !enMes.length && !cierranAqui) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': ' + fuera + ' grupos de chats fuera del mes y ninguno dentro, sin cambios'); return; }
     if (fuera) { h.trafico = enMes; h.tiempos = h.tiempos.filter((t) => String(t[1]).slice(0, 7) === mes); }
     if (entrada.desde) { // Fase N12: día por día, solo los chats del día
       const dentro = (f) => String(f).slice(0, 10) >= rg.desde && String(f).slice(0, 10) <= rg.hasta;
       h.trafico = h.trafico.filter((t) => dentro(t.fechaInicio)); h.tiempos = h.tiempos.filter((t) => dentro(t[1]));
     }
-    if (!h.trafico.length && _traficoSoloSkill1(opts, dest, mes, entrada.desde ? rg : null, ARCHIVO, partes, res)) continue;
-    if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); continue; }
+    if (!h.trafico.length && _traficoSoloSkill1(opts, dest, mes, entrada.desde ? rg : null, ARCHIVO, partes, res)) { soloTipificacion(); continue; }
+    if (!h.trafico.length) { partes.push(mes + ': ' + llegaron + ' chats, ninguno de entrada con fecha (' + h.salida + ' de salida, ' + h.sinFecha + ' sin fecha), sin cambios'); soloTipificacion(); continue; }
     if (_huecoOcupado(opts, mes, partes, res)) continue; // Backfill (14/12/2026)
     let wT = { insertadas: 0, borradas: 0 }, wTi = { insertadas: 0, borradas: 0 }, wTip = null;
-    const tipFilas = tipAu ? tipificacionChatsMes(tipAu.hoja, mes) : null;
+    const tipFilas = tipAu && !conCierre ? tipificacionChatsMes(tipAu.hoja, mes) : null;
     if (tipFilas && tipFilas.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(tipFilas.error).slice(0, 120) + '), sin cambios'); return; }
     if (tipFilas) { // 17/12/2026: solo los días pedidos, como ORLANT. Un chat abierto el día anterior (chat_1 lo trae por su cierre)
       const n = tipFilas.filas.length; // hacía que cargarTipificaciones borrara ese día, ya completo, y dejara solo esos chats.
@@ -987,6 +999,7 @@ async function correrWhatsapp(opts, partes, res) {
     opts.db.transaction(() => {
       wT = cargarTraficoWhatsapp(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.trafico });
       if (h.tiempos.length) wTi = cargarWhatsappTiempos(opts.db, { campana: opts.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: h.tiempos });
+      if (conCierre && conCierre.filas.length) wTip = cargarConCierre();
       if (tipFilas && tipFilas.filas.length) {
         wTip = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas: tipFilas.filas, desde: rg.desde, hasta: rg.hasta });
       }
@@ -995,7 +1008,7 @@ async function correrWhatsapp(opts, partes, res) {
     res.meses.push({ mes, filas: h.trafico.length, tiempos: h.tiempos.length });
     if (completadas !== null) partes.push(mes + ': abandonadas y ATA de skill_1 en ' + completadas + ' de ' + h.trafico.length + ' filas día-cola' + (completadas ? '' : ' (corre el Flujo del mes para traerlas)'));
     partes.push(mes + ': ' + llegaron + ' chats → ' + recibidos + ' de entrada (' + contestados + ' con asesor) en ' + h.trafico.length + ' filas día-cola, ' + h.tiempos.length + ' tiempos de primera respuesta; ' + h.salida + ' de salida y ' + h.sinFecha + ' sin fecha fuera, ' + h.sinTiempo + ' sin tiempo' + (chatsFuera ? ', ' + chatsFuera + ' chats de otro mes fuera' : '') + (completadas ? '' : '; abandono sin dato (¿Edwin?)') +
-      (tipAu ? '; ' + tipAu.otrasSkills + ' de otras skills fuera; tipificación: ' + (tipAu.sinAgentes ? tipAu.vistos + ' agentes vistos y ninguno elegido, sin escribir' : (wTip ? wTip.insertadas : 0) + ' chats de ' + tipAu.agentesElegidos + ' agentes (' + tipAu.otrosAgentes + ' de otros agentes fuera' + (tipFilas && tipFilas.fuera ? ', ' + tipFilas.fuera + ' de otro mes' : '') + (tipFilas && tipFilas.otroDia ? ', ' + tipFilas.otroDia + ' de otro día' : '') + ')') : '') + '; con respaldo');
+      (tipAu ? '; ' + tipAu.otrasSkills + ' de otras skills fuera; tipificación: ' + (tipAu.sinAgentes ? tipAu.vistos + ' agentes vistos y ninguno elegido, sin escribir' : (wTip ? wTip.insertadas : 0) + ' chats de ' + tipAu.agentesElegidos + ' agentes (' + tipAu.otrosAgentes + ' de otros agentes fuera' + (tipFilas && tipFilas.fuera ? ', ' + tipFilas.fuera + ' de otro mes' : '') + (tipFilas && tipFilas.otroDia ? ', ' + tipFilas.otroDia + ' de otro día' : '') + (conCierre && wTip && wTip.fuera ? ', ' + wTip.fuera + ' de otro día' : '') + ')' + (conCierre && wTip ? C.texto(wTip) : '')) : '') + '; con respaldo');
     h = null;
   }
 }
@@ -1045,25 +1058,30 @@ async function correrTipificacionWhatsapp(opts, partes, res) {
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
     const f = filtrarChatsAurora(opts.db, dest, data, mapa);
     if (f.aviso) { partes.push(mes + ': ' + f.aviso + ', sin cambios'); continue; }
-    const t = tipificacionChatsMes(f.tipificacion.hoja, mes);
+    const t = chatsConCierre(f.tipificacion.hoja); // 28/12/2026: los que se abrieron antes, a su día (chats-cierre.js)
     if (t.error) { res.estado = 'error'; res.error = 'respuesta_invalida'; partes.push(mes + ': tipificación de WhatsApp no esperada (' + String(t.error).slice(0, 120) + '), sin cambios'); return; }
-    const filas = t.filas.filter((x) => String(x[1]).slice(0, 10) >= dias[0] && String(x[1]).slice(0, 10) <= dias[dias.length - 1]);
-    if (!filas.length) { partes.push(mes + ': ningún chat de los ' + f.tipificacion.agentesElegidos + ' agentes elegidos, sin cambios'); continue; }
-    const w = require('./tipificaciones').cargarTipificaciones(opts.db, { campana: opts.campana, canal: 'WHATSAPP', archivoNombre: 'API Wolkvox (chat_1)', cargadoPorNombre: QUIEN, filas, desde: dias[0], hasta: dias[dias.length - 1] });
+    const w = C.cargarChats(opts.db, { campana: opts.campana, archivoNombre: 'API Wolkvox (chat_1)', cargadoPorNombre: QUIEN, filas: t.filas, desde: dias[0], hasta: dias[dias.length - 1], desdeMes: dest.desdeMes });
+    if (!w.insertadas && !w.totalSumadas) { partes.push(mes + ': ningún chat de los ' + f.tipificacion.agentesElegidos + ' agentes elegidos, sin cambios'); continue; }
     res.meses.push({ mes, filas: w.insertadas });
-    partes.push(mes + ': solo Tipificación de WhatsApp, ' + dias[0] + ' a ' + dias[dias.length - 1] + ': ' + data.length + ' chats → ' + w.insertadas + ' de ' + f.tipificacion.agentesElegidos + ' agentes (' + f.tipificacion.otrosAgentes + ' de otros agentes y ' + (t.fuera + t.filas.length - filas.length) + ' de otros días fuera; reemplazó ' + w.borradas + ', con respaldo)');
+    partes.push(mes + ': solo Tipificación de WhatsApp, ' + dias[0] + ' a ' + dias[dias.length - 1] + ': ' + data.length + ' chats → ' + w.insertadas + ' de ' + f.tipificacion.agentesElegidos + ' agentes (' + f.tipificacion.otrosAgentes + ' de otros agentes y ' + w.fuera + ' de otros días fuera; reemplazó ' + w.borradas + ', con respaldo)' + C.texto(w));
   }
 }
 // Fase N15 (Edwin, 01/12/2026): ORLANT real. La Tipificación de WhatsApp sale de chat_1 («1. Chats»), todos los chats y
 // todos los agentes (en ORLANT todos son de Inconexión), solo con las columnas de la hoja (ni cliente, ni teléfono, ni
 // comentarios). Reemplaza solo los días pedidos (`rg`).
-function tipificacionChatsOrlant(opts, data, mapa, mes, rg, archivo) {
+function tipificacionChatsOrlant(opts, data, mapa, mes, rg, archivo, dest) {
   const llegaron = data.length;
   const hoja = [CHAT_TIPIF_COLUMNAS.map((c) => c[1])].concat(data.map((r) => CHAT_TIPIF_COLUMNAS.map(([api]) => {
     if (api === 'skill_name') { const sn = _v(r || {}, 'skill_name'); return !_vacio(sn) ? sn : (mapa.get(String(_v(r || {}, 'skill_id') == null ? '' : _v(r || {}, 'skill_id')).trim()) || ''); }
     const v = _v(r || {}, api);
     return v === undefined || v === null ? '' : v;
   })));
+  if (dest && sumaCierres(opts, dest)) { // 28/12/2026: los que se abrieron antes, a su día (chats-cierre.js)
+    const c = chatsConCierre(hoja);
+    if (c.error) return { error: c.error };
+    const w = C.cargarChats(opts.db, { campana: opts.campana, archivoNombre: archivo, cargadoPorNombre: QUIEN, filas: c.filas, desde: rg.desde, hasta: rg.hasta, desdeMes: dest.desdeMes });
+    return { llegaron, insertadas: w.insertadas, borradas: w.borradas, fuera: w.fuera, texto: C.texto(w) };
+  }
   const t = tipificacionChatsMes(hoja, mes);
   if (t.error) return { error: t.error };
   const filas = t.filas.filter((f) => String(f[1]).slice(0, 10) >= rg.desde && String(f[1]).slice(0, 10) <= rg.hasta);
@@ -1167,6 +1185,16 @@ async function correrOcupacionWhatsapp(opts, partes, res) {
   }
 }
 
+// 28/12/2026 (chats-cierre.js): la misma hoja, con el día en que se cerró cada chat. Solo ORLANT y Aurora reales; el backfill de un
+// mes vacío sigue escribiendo solo ese mes.
+const sumaCierres = (opts, dest) => !!dest.sumarCierres && !opts.backfill;
+function chatsConCierre(hoja) {
+  if (hoja.length < 2) return { filas: [] };
+  const i = hoja[0].indexOf('DATE_CLOSE');
+  const conDia = hoja.map((f, n) => (n ? f.map((v, c) => (c === i ? (_waFechaHora(v) || { fecha: '' }).fecha : v)) : f));
+  const p = T.tipificacionParseFilas(conDia, null, 'WHATSAPP', { conCierre: true });
+  return p.error ? { error: p.error } : { filas: p.filas.map((f) => ({ fila: T.tipificacionFilaComoArray(f), cierre: f._cierre || null })) };
+}
 // Hoja de chats → filas de Tipificación del mes (las de otro mes quedan fuera y se cuentan).
 function tipificacionChatsMes(hoja, mes) {
   if (hoja.length < 2) return { filas: [], fuera: 0 };

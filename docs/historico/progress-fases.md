@@ -29096,3 +29096,23 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario. Vale igual pa
 - **Comprobado** con datos inventados: seis pruebas nuevas, la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro, sin errores en la consola ni nada que se salga.
 - **Hospital La María nuevo queda en pausa** (usuario): Edwin lo rediseña desde cero, con descarga en PDF. Molano, Yepes, Cartera y Sascha no se tocan. Anotado en `docs/pendientes.md`.
 - **Se revierte** con un PR que deshaga el merge. Las filas de salida quedarían guardadas, sin que ningún tablero las muestre.
+
+## Lunes 28/12/2026 (parte 13): los chats que se abren un día y se cierran otro (v1.436.0)
+
+Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.
+
+- **Qué pasaba:** Wolkvox entrega `chat_1` por el día en que se CERRÓ el chat y la Tipificación de WhatsApp cuenta cada uno en el día en que se ABRIÓ. El que se abría una tarde y se cerraba a la mañana siguiente llegaba en la
+  descarga del otro día, se descartaba como «de otro día» y no quedaba en ninguno. Un mes cargado completo sí los trae; por eso solo faltaban desde que la carga es diaria.
+- **Ahora** la corrida de las 7:00 los suma al día en que se abrieron (`server/chats-cierre.js`). Cada fila guarda el día de su cierre (`tipificaciones.cierre`, una columna nueva y vacía para lo ya cargado), y con eso:
+  - repetir un día no duplica, y volver a cargar un día, una tanda o el mes conserva los que cerraron después;
+  - un chat que ya estaba, de un mes cargado completo, no se repite;
+  - un día cargado a mano no se toca, ni los meses manuales (Aurora, noviembre y antes). Una carga a mano sigue reemplazando el día entero;
+  - hay un solo respaldo por mes en cada corrida, y «Deshacer» lo deja como estaba.
+- **Sin consultas nuevas:** esos chats ya venían en la descarga. El último día siempre queda con unos por llegar, hasta la mañana siguiente.
+- **Aurora, un festivo:** si ese día solo se cerraron chats del anterior, ahora se guardan. Y el 1 de enero ya no daría error por traer solo chats abiertos en diciembre.
+- **Cuánto cambia (un mes completo de ORLANT, con ellos contra sin ellos):** chats +11 %, TMO de WhatsApp +15 %, agendas por WhatsApp +7 %, agendas por cada 100 chats −1,7 puntos, chats a la vez −15 %, salida de WhatsApp +5 %,
+  «No contestan» +25 % y contactos por asesor +4 %. En Clínica Aurora, chats +7 %. No cambian el Tráfico, el abandono, el Nivel de servicio, la Ocupación ni las líneas internas.
+- **Comprobado:** siete pruebas nuevas con datos inventados. Con una copia local de datos reales, solo en memoria y solo con conteos, un mes de ORLANT cargado día por día da exactamente las mismas filas que el mes completo; a la
+  manera vieja le faltaba el 9,9 %. Repetir días, una tanda y el mes no cambia nada.
+- **Diciembre no se recuperó:** son consultas a Wolkvox y esperan OK (22 en `docs/pendientes.md`).
+- **Se revierte** con un PR que deshaga el merge. La columna quedaría, sin uso, y los chats ya sumados se quedan en su día.

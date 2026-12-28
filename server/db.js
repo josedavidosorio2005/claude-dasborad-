@@ -6026,3 +6026,9 @@ runOnceMigration('inv24dic_operaciones_flamingo_practicantes_v1', () => {
   catch (e) { n = 'NO se agregaron: ' + e.message + '; Sistemas las puede escribir en «Ajustes y datos»'; } // dos nombres de una lista no pueden impedir que la app arranque
   if (!config.isTest) console.log('[db] Migracion inv24dic_operaciones_flamingo_practicantes_v1 aplicada (' + n + ').');
 });
+// 28/12/2026 (OK del usuario): el día del cierre de cada chat de WhatsApp que trae la API, para sumar los que se abren un día y se cierran
+// otro (chats-cierre.js). Solo AGREGA la columna, vacía: no cambia ninguna fila.
+runOnceMigration('chats28dic_cierre_v1', () => {
+  require('./chats-cierre').asegurarColumna(db);
+  if (!config.isTest) console.log('[db] Migracion chats28dic_cierre_v1 aplicada (tipificaciones.cierre).');
+});

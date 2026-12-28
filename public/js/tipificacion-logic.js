@@ -569,6 +569,10 @@ function tipificacionParseFilas(aoa, ws, canal, opciones) {
     if (idxTel !== -1 || conservarGuion) {
       Object.defineProperty(filaObj, '_skillGuion', { value: guionOriginal, configurable: true });
     }
+    // 28/12/2026 (server/chats-cierre.js): el día en que se cerró el chat, solo si se pide. Marca interna: no va en el payload.
+    if (opciones && opciones.conCierre && map.fechaCierre !== undefined) {
+      Object.defineProperty(filaObj, '_cierre', { value: tipificacionParseFecha(row[map.fechaCierre]) || null, configurable: true });
+    }
     filas.push(filaObj);
   }
 
