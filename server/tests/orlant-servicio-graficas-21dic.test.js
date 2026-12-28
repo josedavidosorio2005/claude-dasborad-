@@ -2,7 +2,8 @@
 //  - solo llamadas; sin «Contención en autoservicio», «Recontacto en 24 h» ni «Llamadas mal enrutadas»;
 //  - seis tarjetas que abren su gráfica (por día o por mes, el total o por línea); abre en «Número de llamadas»;
 //  - todo responde a la línea y a las fechas, también el IVR; la tarjeta y su gráfica dicen lo mismo;
-//  - uso del menú en %: por línea (3P, General y Regímenes Especiales) y por opción.
+//  - uso del menú en %: por línea (3P, General y Regímenes Especiales) y por opción. Desde el 28/12/2026 son dos tarjetas más, que solo se
+//    ven al pulsarlas (reunión con Edwin).
 // Datos INVENTADOS.
 'use strict';
 const { test, beforeEach } = require('node:test');
@@ -32,11 +33,12 @@ const valores = (h) => [...h.matchAll(/<span class="on-kpi-val[^"]*">([^<]*)/g)]
 const notas = (h) => [...h.matchAll(/<span class="on-kpi-hint">([^<]*)/g)].map((m) => m[1]);
 const nombres = (h) => [...h.matchAll(/<span class="on-kpi-lbl">([^<]*)/g)].map((m) => m[1].trim());
 
-test('seis tarjetas, todas se abren; sin contención, recontacto, mal enrutadas ni WhatsApp', () => {
+test('ocho tarjetas, todas se abren; sin contención, recontacto, mal enrutadas ni WhatsApp', () => {
   const h = ON.onServicioHtml();
-  assert.deepEqual(nombres(h), ['Número de llamadas', 'Volumen informativo atendido por asesor', 'Tasa de transferencia', 'Abandono en IVR', 'Enrutamiento correcto', 'Llamadas que pasan por el IVR']);
-  assert.deepEqual(valores(h), ['200', '25', '18,8 %', '4,0 %', '80,0 %', '160']);
-  assert.equal((h.match(/<button type="button" class="on-card on-kpi[^>]*data-on-si=/g) || []).length, 6);
+  assert.deepEqual(nombres(h), ['Número de llamadas', 'Volumen informativo atendido por asesor', 'Tasa de transferencia', 'Abandono en IVR', 'Enrutamiento correcto', 'Llamadas que pasan por el IVR', 'Uso del menú por línea', 'Uso del menú por opción']);
+  assert.deepEqual(valores(h), ['200', '25', '18,8 %', '4,0 %', '80,0 %', '160', '50,0 %', '46,9 %']);
+  assert.deepEqual(notas(h).slice(6), ['Más usada: Línea 3P', 'Más usada: ASIGNAR CITA']);
+  assert.equal((h.match(/<button type="button" class="on-card on-kpi[^>]*data-on-si=/g) || []).length, 8);
   assert.ok(!/contenci|recontacto|mal enrutad|whatsapp|No aplica|No disponible/i.test(h));
   assert.ok(!/<table/.test(h), 'sin tabla: gráficas');
   assert.ok(!/ on(?:click|change|input)=/.test(h));
@@ -78,9 +80,9 @@ test('la tarjeta y su gráfica salen de la misma serie: la suma de los periodos 
 
 test('las fechas cambian todas las tarjetas, también las del IVR', () => {
   _on.f.dia = D2;
-  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '5', '0,0 %', '4,0 %', '80,0 %', '60']);
+  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '5', '0,0 %', '4,0 %', '80,0 %', '60', '60,0 %', '41,7 %']);
   _on.f.dia = ''; _on.f.meses = ['2026-11'];
-  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '—', '—', '—', '—', '—']);
+  assert.deepEqual(valores(ON.onServicioKpis()), ['100', '—', '—', '—', '—', '—', '100,0 %', '—']);
   assert.match(ON.onServicioKpis(), /Sin datos del IVR para el periodo/);
 });
 
@@ -88,7 +90,7 @@ test('la línea cambia también el IVR: cuenta las opciones del menú de esa lí
   _on.f.lineas = [S3];
   let h = ON.onServicioKpis();
   // IVR 3P: 50 + 25 llamadas; abandono y enrutamiento solo del 2/12 (el 1/12 no se sabe: no es 0).
-  assert.deepEqual(valores(h), ['100', '20', '10,0 %', '4,0 %', '96,0 %', '75']);
+  assert.deepEqual(valores(h), ['100', '20', '10,0 %', '4,0 %', '96,0 %', '75', '50,0 %', '46,9 %']);
   _on.f.lineas = [SG, SR];
   h = ON.onServicioKpis();
   assert.equal(valores(h)[5], '55', 'General: también «OPC-3-GENERAL-3P-…», que entra por el menú General');
@@ -96,12 +98,12 @@ test('la línea cambia también el IVR: cuenta las opciones del menú de esa lí
   // Solo un día de antes: hay llamadas por línea, pero no su resultado.
   _on.f.dia = D1;
   h = ON.onServicioKpis();
-  assert.deepEqual(valores(h).slice(3), ['—', '—', '30']);
+  assert.deepEqual(valores(h).slice(3, 6), ['—', '—', '30']);
   assert.equal(notas(h)[3], 'Falta el resultado del IVR de esos días');
   // Regímenes Especiales: el menú no la nombra; se dice, sin inventar un número.
   _on.f.dia = ''; _on.f.lineas = [SR];
   h = ON.onServicioKpis();
-  assert.deepEqual(valores(h), ['10', '5', '0,0 %', '—', '—', '—']);
+  assert.deepEqual(valores(h), ['10', '5', '0,0 %', '—', '—', '—', '5,0 %', '—']);
   assert.equal(notas(h)[5], 'El menú del IVR no separa Regímenes Especiales');
   _on.f.lineas = [];
   assert.ok(valores(ON.onServicioHtml()).every((v) => v === '—' || v === '0'), 'ninguna línea: sin errores');
@@ -128,7 +130,28 @@ test('uso del menú por línea en %: 3P, General y Regímenes Especiales sobre t
   _on.f.lineas = [SR];
   const R = L.onSiPorLinea(DATOS.call, _on.f, _on.skills);
   assert.deepEqual([R.filas.map((x) => x.pct), R.otras, R.pctOtras], [[5], 190, 95], 'con una línea, su % sigue siendo sobre todas');
-  assert.match(ON.onServicioMenuHtml(), /Otras líneas<\/span><span class="on-mot-n">190<\/span><span class="on-mot-p">95,0 %/);
+  assert.match(ON.onServicioMenuHtml('linea'), /Otras líneas<\/span><span class="on-mot-n">190<\/span><span class="on-mot-p">95,0 %/);
+  assert.deepEqual([valores(ON.onServicioKpis())[6], notas(ON.onServicioKpis())[6]], ['5,0 %', 'Regímenes Especiales'], 'la tarjeta dice lo mismo');
+});
+
+test('el uso del menú solo se ve al pulsar su tarjeta: nunca debajo de otro indicador, ni las dos partes a la vez', () => {
+  const MENU = /on-si-torta|on-hb|Por cuál línea ingresan|Última opción elegida/;
+  for (const k of Object.keys(L.ON_SI)) for (const mes of [false, true]) { _on.si.met = k; _on.mes = mes; const h = ON.onServicioHtml(); assert.doesNotMatch(h, MENU, k); assert.equal(h.split('on-chart-card').length - 1, 1, k); }
+  for (const [k, t, si, no] of [['linea', 'Uso del menú por línea', /on-si-torta/, /Última opción elegida/], ['opcion', 'Uso del menú por opción', /Última opción elegida/, /on-si-torta/]]) {
+    _on.si.met = k; const h = ON.onServicioHtml();
+    assert.ok(h.includes('<h3>' + t + '</h3>')); assert.match(h, si); assert.doesNotMatch(h, no); assert.equal(h.split('on-chart-card').length - 1, 1);
+    assert.match(h, new RegExp('class="on-card on-kpi sel" data-on-si="' + k + '" aria-pressed="true"')); assert.equal((h.match(/aria-pressed="true" title="Ver/g) || []).length, 1);
+  }
+});
+
+test('el uso del menú sin datos: la tarjeta dice «—» y por qué; «PULSE» no es la opción más usada', () => {
+  _on.f.meses = ['2025-01'];
+  assert.deepEqual([valores(ON.onServicioKpis()).slice(6), notas(ON.onServicioKpis()).slice(6)], [['—', '—'], ['Sin llamadas para la línea o el periodo', 'Sin datos del IVR para el periodo']]);
+  for (const k of ['linea', 'opcion']) { _on.si.met = k; assert.match(ON.onServicioGraficaHtml(), /on-empty/); }
+  _on.f.meses = ['2026-12']; _on.f.lineas = [SR];
+  assert.match(notas(ON.onServicioKpis())[7], /no separa Regímenes Especiales/);
+  _on.f.lineas = []; ON.onIniciar(Object.assign({}, DATOS, { ivrOp: [[D1, 'PULSE', 90, null, null], [D1, 'MENU-OPC-1-3P-ASIGNAR CITA', 10, null, null]] })); _on.f.meses = ['2026-12'];
+  assert.deepEqual([valores(ON.onServicioKpis())[7], notas(ON.onServicioKpis())[7]], ['10,0 %', 'ASIGNAR CITA']);
 });
 
 test('uso del menú por opción en %, con su línea y sin los prefijos del menú', () => {

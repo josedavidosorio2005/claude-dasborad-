@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.432.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.434.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
   - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
@@ -124,6 +124,9 @@ narrativo de cada fase, fase por fase, vive en
   `server/tablero-campanas.js`. Llamadas de entrada con los indicadores de HLM, por día y por mes, y Calidad; sin salida ni WhatsApp; metas
   «sin definir». Se abre desde la tarjeta (`TABLEROS_DIRECTOS`). Lo ven el administrador, GERENCIA por su rol y quien supervisa la campaña
   (`puedeVer`, `server/routes/orlant-nuevo.js`). Prueba: `tablero-basico-21dic.test.js`.
+- **Infondo y Clínica Bivett, Tipificación y salida (v1.433.0, 28/12; reunión con Edwin):** «Detalle por día» es la octava tarjeta (`detalleTarjeta`) y la sección `tipcdr` (`orlant-nuevo-basico.js`) trae la torta con dos tarjetas,
+  Entrada y Salida, y filtro de skill; Gerencia no la ve. De la misma `cdr_1` se guarda la salida (`sedeHlm.salida`), que llega sin skill; «PRUEBA» sigue fuera. Julio a noviembre se vuelve a pedir una vez, con `modulo: cdr`
+  (`RECARGA_SALIDA`). Prueba: `infondo-bivett-tipificacion-28dic.test.js`.
 - **Consultorio Dr. Julián Molano (v1.394.0, 21/12):** destino `molano_real` listo y **apagado** (`flujo,cdr`, solo la skill 4054). Red y «Probar» hechos. Sus dos colas
   de WhatsApp (4044 y 4371) quedan fuera. La prueba del 18/12 salió bien, pero ese día no hubo llamadas: falta probar un día que sí tenga (OK del usuario).
   Prueba: `molano-carga-21dic.test.js`.
@@ -1615,3 +1618,5 @@ mismo orden):
 - Pendientes en tres grupos (Edwin, otra persona y lo que ya se puede hacer) y los tableros nuevos comparados con los de siempre en producción (solo documentos, 2026-12-28).
 - Mantenimiento: AWS SDK 3.1194 (#1330) y la acción de AWS de los flujos, 6.3.3 (#1329) (v1.432.3, 2026-12-28).
 - La prueba de versiones mínimas acepta una más nueva de la misma mayor, para que los PR de Dependabot no salgan en rojo (62) (sin cambios en la app, 2026-12-28).
+- Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
+- ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).

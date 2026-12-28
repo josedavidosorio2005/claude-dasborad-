@@ -51,8 +51,10 @@ var ON_CAMPANAS = {
       { k: 'WHATSAPP FONIATRIA', nombre: 'WhatsApp Foniatría' }, { k: 'CONFIRMACIONES', nombre: 'Confirmaciones' },
     ],
   },
-  INFONDO: _onFichaBasica('Infondo', '/infondo/nuevo'),
-  'CLINICA BIVETT': _onFichaBasica('Clínica Bivett', '/bivett/nuevo'),
+  // 28/12/2026 (reunión con Edwin): `detalleTarjeta`: la tabla «Detalle por día» es una tarjeta más. `tipcdr`: la Tipificación de sus llamadas, la entrada
+  // y la salida por separado (orlant-nuevo-basico.js).
+  INFONDO: Object.assign(_onFichaBasica('Infondo', '/infondo/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true }),
+  'CLINICA BIVETT': Object.assign(_onFichaBasica('Clínica Bivett', '/bivett/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true }),
   // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; desde el 23/12 tiene todo su tablero de siempre. Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {

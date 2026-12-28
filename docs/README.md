@@ -18,8 +18,9 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
   estilo del ORLANT nuevo (las tres partes construidas, v1.430.0; solo las ve
   el administrador).
 - **[plan-infondo-bivett-nuevo.md](plan-infondo-bivett-nuevo.md)** — plan de
-  Infondo y Clínica Bivett al estilo del ORLANT nuevo (24/12/2026; solo plan,
-  espera el OK del usuario).
+  Infondo y Clínica Bivett al estilo del ORLANT nuevo (24/12/2026; la
+  Tipificación y la salida, construidas en la v1.433.0; lo demás espera el OK
+  del usuario).
 - **[plan-sta-numeros.md](plan-sta-numeros.md)** — STA de ORLANT: cómo evitar
   que un número de autorización sin los ceros de adelante cree otro caso al
   cargar la base (construido el 24/12/2026, v1.424.0).

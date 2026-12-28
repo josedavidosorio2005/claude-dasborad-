@@ -29079,3 +29079,30 @@ Pedido del usuario: leer las notas de cada versión, y fusionar si no había nad
 - **Comprobado** con los archivos reales, cambiados en una carpeta temporal: pasa con los de hoy, con el SDK en 3.1200.0 y con `helmet` en 8.4.0; falla con el SDK en 3.1189.0, con solo el lock atrás, con `express-rate-limit` 8.7.5,
   con `helmet` 9 y con `*`.
 - Solo cambia la prueba: la app y su versión (1.432.3) siguen igual. La 62 salió de `docs/pendientes.md`.
+
+## Lunes 28/12/2026 (parte 9): Infondo y Clínica Bivett, Tipificación y llamadas de salida (v1.433.0)
+
+Pedido de Edwin en la reunión de hoy, transmitido por el usuario. Vale igual para las dos campañas.
+
+- **«Detalle por día» es una tarjeta más,** la octava. La tabla ocupa el lugar de la gráfica y solo se ve al pulsarla, por día o por mes. Antes salía debajo de todos los indicadores.
+- **Sección «Tipificación»:** la torta y la «Distribución» de los demás tableros. Las «dos maneras» son la entrada y la salida: dos tarjetas, y solo se ve la torta de la pulsada, así que nunca se mezclan. Filtros de mes, skill y asesor;
+  al elegir un skill se abre su tarjeta. La ve quien tiene la campaña, igual que Calidad: Gerencia entra por su rol y no la ve, porque trae nombres de asesores.
+- **La salida ya se guarda.** Wolkvox la entrega sin skill en la misma descarga de `cdr_1`, así que cada día no cuesta consultas nuevas. Queda como «LLAMADAS DE SALIDA», separada de la entrada. No entran el skill «PRUEBA» ni una salida
+  que traiga otro skill.
+- **La llamada sin tipificar tampoco se pierde:** antes se descartaba al leer; ahora sale como «Sin tipificación». Son muy pocas en las dos campañas.
+- **Los meses ya cargados:** julio a noviembre se vuelve a pedir una sola vez, con «Ejecutar ahora» y el módulo `cdr`. Es una lista cerrada, y solo corre si todo el mes vino de la API y no tiene salida. No toca el TMO y se detiene, sin
+  escribir, si un día trae menos llamadas de entrada que las guardadas.
+- **Tráfico Inbound no cambia:** la prueba compara lo que recibe la pantalla antes y después de agregar la salida, y es idéntico.
+- **Comprobado** con datos inventados: seis pruebas nuevas, la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro, sin errores en la consola ni nada que se salga.
+- **Hospital La María nuevo queda en pausa** (usuario): Edwin lo rediseña desde cero, con descarga en PDF. Molano, Yepes, Cartera y Sascha no se tocan. Anotado en `docs/pendientes.md`.
+- **Se revierte** con un PR que deshaga el merge. Las filas de salida quedarían guardadas, sin que ningún tablero las muestre.
+
+## Lunes 28/12/2026 (parte 10): ORLANT nuevo, el uso del menú en dos tarjetas (v1.434.0)
+
+Pedido de Edwin en la reunión de hoy, transmitido por el usuario.
+
+- **«Uso del menú por línea» y «Uso del menú por opción»** salían fijas debajo de cualquier indicador de Servicio Inbound. Ahora son la séptima y la octava tarjeta, y cada una ocupa el lugar de la gráfica solo al pulsarla.
+- **Qué dice la tarjeta:** el porcentaje de la línea o de la opción más usada, y su nombre. «PULSE» no cuenta como opción más usada, porque es quien no alcanzó a elegir; en la lista sigue saliendo.
+- **Las cuentas son las mismas** (`onSiPorLinea` y `onSiOpciones`): solo cambia dónde se ven. Responden a la línea y a las fechas, como antes.
+- Las ocho tarjetas van de a cuatro por fila (`on-kpis--ocho`), y de a dos en el celular.
+- **Comprobado** con datos inventados: `orlant-servicio-graficas-21dic.test.js` (dos pruebas nuevas), la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro.

@@ -102,6 +102,9 @@ const SALIDA_POR_CLIENTE = {
   // Fase 354: cada sede de Hospital La Maria, la misma regla que el padre.
   'HOSPITAL LA MARIA - CASTILLA': { regla: 'guion', clasificacionAsesores: true },
   'HOSPITAL LA MARIA - SEDE 33': { regla: 'guion', clasificacionAsesores: true },
+  // 28/12/2026 (pedido de Edwin, reunión): la misma regla, solo el total, sin líneas General / 3P.
+  INFONDO: { regla: 'guion', clasificacionAsesores: false, sinLineas: true },
+  'CLINICA BIVETT': { regla: 'guion', clasificacionAsesores: false, sinLineas: true },
 };
 const SKILLS_LLAMADAS_POR_ID = { '4070': 'CANCELACIONES Y REPROGRAMACION' };
 const SKILLS_SALIDA_SQL = SKILLS_SALIDA_EQUIVALENTES.map((s) => "'" + s + "'").join(', ');

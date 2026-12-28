@@ -8,10 +8,11 @@
 // El filtro se llama «Entrada o salida», como en las demás campañas, y manda lo mismo que el filtro «Tipo» de hoy: así da las mismas cifras.
 var OM_TIPOS_LLAMADA = [['inbound', 'Entrada', 'Llamadas de entrada'], ['outbound_ma', 'Salida', 'Llamadas de salida'], ['otro', 'Otro', 'Otras llamadas']]; // [valor, opción, nombre de su total]
 var OM_NOTA_CONECTADA = 'Aquí, una salida «no conectada» es la que el asesor tipificó como no contestada. En Tráfico Outbound se cuenta con otra regla: por eso esas cifras pueden ser distintas. Estas tres no cambian con «Entrada o salida».';
-function omTipllamRutas(s) {
+function omTipllamRutas(s) { return _omTipRutas('tipllam', s, { salida: '1', tipoInteraccion: s.f.tipo }); }
+function _omTipRutas(tipo, s, mas) { // también la de Infondo y Clínica Bivett (orlant-nuevo-basico.js)
   if (_omSinMes(s)) return [];
   var meses = s.f.meses.length ? s.f.meses : _oaMeses(s), r = gdRangoDeMeses(meses); // un mes, o el rango con su lista: el servidor no suma los del medio
-  return [_omRuta('tipllam', '/totales', Object.assign({ canal: 'LLAMADAS', salida: '1', agente: s.f.agente, skill: s.f.skill, tipoInteraccion: s.f.tipo },
+  return [_omRuta(tipo, '/totales', Object.assign({ canal: 'LLAMADAS', agente: s.f.agente, skill: s.f.skill }, mas,
     meses.length === 1 ? { mes: meses[0] } : { desde: r.desde, hasta: r.hasta, meses: meses.join(',') }))];
 }
 function omTipllamHtml(s, r) {

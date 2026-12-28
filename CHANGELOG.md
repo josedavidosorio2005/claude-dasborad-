@@ -7,6 +7,17 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.434.0 — 28/12/2026
+
+- **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada
+  y su porcentaje. Las cifras no cambian.
+
+## 1.433.0 — 28/12/2026
+
+- **Infondo y Clínica Bivett, «Detalle por día» es una tarjeta más.** La tabla se ve solo al pulsarla, por día o por mes. Ya no queda fija debajo de los demás indicadores.
+- **Infondo y Clínica Bivett, nueva sección «Tipificación»:** la torta y la lista de cómo tipificaron los asesores cada llamada, con dos tarjetas que nunca se mezclan, «Entrada» y «Salida», y con filtros de mes, skill y asesor.
+- **Las llamadas de salida de estas dos campañas ya se guardan,** aparte de las de entrada. El skill «PRUEBA» no se muestra ni suma. Las cifras de Tráfico Inbound no cambian.
+
 ## 1.432.3 — 28/12/2026
 
 - **Mantenimiento interno:** se puso al día la librería con la que la plataforma guarda en la nube los respaldos y los documentos. No cambia nada en pantalla ni en los datos.
