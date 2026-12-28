@@ -12,6 +12,7 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const dbMod = require('../db');
 
@@ -34,7 +35,7 @@ for (let i = 1; i <= 20; i++) NUMEROS.push(String(5000 + i * 7), String(90000000
 const fila = (n, estado) => ({ 'Fecha Ingreso Sta': '2026-11-0' + ((n.length % 9) + 1) + ' 08:00:00', Entidad: 'ENTIDAD INVENTADA', 'Numero Autorizacion': n,
   Estado: estado || 'En proceso', 'Descripcion Cups': 'CUPS INVENTADO ' + n.slice(-2), 'Fecha Autorizacion': '2026-11-01 00:00:00',
   'Fecha Expiracion': '2026-12-31 00:00:00', Servicio: 'SERVICIO INVENTADO ' + (n.length % 3) });
-const cargarBase = (archivo, filas) => request(app).post(B + '/cargas').set(H(sup)).send({ archivo, columnas: STA.CAMPOS, filas });
+const cargarBase = (archivo, filas) => subirCarga(B + '/cargas', H(sup), { archivo, columnas: STA.CAMPOS, filas });
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
 let carga1;
 
