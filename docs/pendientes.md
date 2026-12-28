@@ -116,7 +116,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
-| 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT y Aurora) | Repasar el día anterior en cada corrida. Son 2 consultas más al día y cambia cifras |
+| 22 | **Chats que cierran al día siguiente** no entran en ningún día (ORLANT desde el 1/12, Aurora desde el 17/12). Medido el 28/12 con lo ya guardado: faltan cerca del 10 % de los de ORLANT y del 6 % de los de Aurora. Cambian la Tipificación, el TMO, los chats a la vez y la salida; no cambian el Tráfico, el Nivel de servicio ni la Ocupación | Sumarlos al día en que se abrieron: ya llegan en la descarga del día siguiente y hoy se descartan, así que no pide consultas nuevas. La cifra de ayer se completaría al otro día. **OK del usuario (28/12) para construirlo:** queda en un PR aparte, sin fusionar hasta que Edwin sepa que esas cifras suben |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 
 ### Con fecha
@@ -124,9 +124,9 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | Cuándo | Qué | Quién |
 |---|---|---|
 | **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
-| Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `ocupacion_whatsapp` (días 1 al 10, 1 consulta) | Con OK del usuario |
+| Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) y `whatsapp` (el mes, 1 consulta), que recupera los chats del punto 22 y llena el TMO del 1 al 10; ya no hace falta `ocupacion_whatsapp`. Aurora: `tipificacion_whatsapp` (el mes, 1 consulta) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
-| Enero | Ensayar la restauración con un respaldo real (`restaurar-respaldo.md`); nunca se ha hecho con uno | El usuario lo baja de S3 |
+| Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |
 | Antes del 12/07/2027 | Si tumban la Ley 2578, quitar ese festivo de la Malla y de Talento humano. Si queda en firme, pasarlo a la regla | Usuario |
 
 ### Se puede, pero no lo recomiendo por ahora
