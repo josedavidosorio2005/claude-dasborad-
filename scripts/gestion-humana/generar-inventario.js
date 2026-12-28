@@ -194,7 +194,8 @@ function conCodigos(js) {
 const REVISION_APP = [
   // El buscador miraba también los códigos internos (y «[object Object]»), y no encontraba una fecha como se ve en la lista.
   ['function filterRows(sk){const u=UI[sk]', `/* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
-const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
+const SIN_USO=['so','marcatec','serialtec','marcamou','serialmou'];/* salieron del formulario (28/12/2026): lo que alguien haya guardado ahí no se borra, pero no se muestra ni se busca */
+const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&!SIN_USO.includes(k)&&v!=null&&typeof v!=='object').map(([,v])=>/^\\d{4}-\\d\\d-\\d\\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
 const tiene=(t,q)=>t.includes(q)||(/^\\d{1,3}(\\.\\d{3})+$/.test(q)&&t.includes(q.replace(/\\./g,'')));
 function filterRows(sk){const u=UI[sk]`],
   ["if(q&&!norm(Object.values(r).join(' ')).includes(q))return false;\n    return true});", 'if(q&&!tiene(textoDe(r),q))return false;\n    return true});'],
@@ -316,9 +317,6 @@ const S={
   ["const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];",
     "const uno=t.rango==='torres',base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial','Serial de la torre',{opc:1}),...PC()]:[F('serial','Serial')])];/* SinCo (28/12/2026) */"],
   ["['Datos del equipo',[...base,...cust]],COSTO()", "['Datos del equipo',[...base,...cust]],...(uno?[PANTALLA()]:[]),COSTO()"],
-  // Lo que ya no está en el formulario no se busca.
-  ["k!=='id'&&k!=='agenteId'&&v!=null", "k!=='id'&&k!=='agenteId'&&!SIN_USO.includes(k)&&v!=null"],
-  ['const tiene=(t,q)=>', "/* SinCo (28/12/2026): salieron del formulario; lo que alguien haya guardado ahí no se borra. */\nconst SIN_USO=['so','marcatec','serialtec','marcamou','serialmou'];\nconst tiene=(t,q)=>"],
   // El acta (y las listas de lo que tiene una persona): la pantalla va en la descripción de su único renglón; en el PDF, en su propia línea.
   ['function itemsEq(sk,r){const out=[', "/* SinCo (28/12/2026): la pantalla que va con la torre o el todo en uno. */\nconst pantallaDe=r=>realV(r.serialpan)?['Pantalla: serial '+r.serialpan]:[];\nfunction itemsEq(sk,r){const out=["],
   ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,...pantallaDe(r)].filter(realV).join(' · '),serial:"],

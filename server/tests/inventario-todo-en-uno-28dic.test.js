@@ -42,7 +42,7 @@ test('el generador: cada cambio está una sola vez en lo que se sirve; si Edwin 
   const hoy = fs.readFileSync(path.join(PUB, 'inventario-app.js'), 'utf8').replace(/\r\n/g, '\n'); let antes = hoy;
   for (const [a, b] of G.TODO_EN_UNO.slice().reverse()) { assert.equal(antes.split(b).length, 2, b.slice(0, 80)); antes = antes.replace(b, () => a); }
   assert.ok(G.conRevision(antes, G.TODO_EN_UNO) === hoy);
-  assert.doesNotMatch(antes, /serialpan|serialtec\b|serialmou\b/, 'sin la lista no queda nada de esto');
+  assert.doesNotMatch(antes, /serialpan/, 'sin la lista no queda nada de esto');
 });
 
 test('el formulario: Torres y el todo en uno que creó Sistemas piden lo mismo, y todo eso es opcional; ningún tipo pide sistema operativo, y los demás siguen igual', () => {

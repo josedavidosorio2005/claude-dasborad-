@@ -254,9 +254,8 @@ const rendPill=r=>{const k=rendOf(r);return `<span class="pill ${REND[k][3]}" ti
 const BLANKF={q:'',sede:'',estado:'',operacion:'',propiedad:'',rend:'',pend:false,dup:false};
 const UI={};KINDS.forEach(k=>UI[k]=Object.assign({sort:S[k].key,dir:1},BLANKF));
 /* SinCo (revisión 23/12/2026): por lo que se busca: lo que se ve del registro, y las fechas también como se muestran. Una cédula se encuentra con puntos o sin ellos. */
+const SIN_USO=['so','marcatec','serialtec','marcamou','serialmou'];/* salieron del formulario (28/12/2026): lo que alguien haya guardado ahí no se borra, pero no se muestra ni se busca */
 const textoDe=r=>norm(Object.entries(r).filter(([k,v])=>k!=='id'&&k!=='agenteId'&&!SIN_USO.includes(k)&&v!=null&&typeof v!=='object').map(([,v])=>/^\d{4}-\d\d-\d\d(T|$)/.test(v)?v+' '+fmtDT(v):v).join(' '));
-/* SinCo (28/12/2026): salieron del formulario; lo que alguien haya guardado ahí no se borra. */
-const SIN_USO=['so','marcatec','serialtec','marcamou','serialmou'];
 const tiene=(t,q)=>t.includes(q)||(/^\d{1,3}(\.\d{3})+$/.test(q)&&t.includes(q.replace(/\./g,'')));
 function filterRows(sk){const u=UI[sk],q=norm(u.q),dups=u.dup?dupSet(sk):null;
   let rows=DB[sk].filter(r=>{
