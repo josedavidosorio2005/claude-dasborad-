@@ -1,6 +1,6 @@
 # Restaurar un respaldo de la base
 
-Para dos casos: el **ensayo** (cada mes, en un equipo y sin tocar producción) y la **restauración de verdad** (si la base de producción
+Para dos casos: el **ensayo** (cada mes, dentro de AWS y sin tocar producción) y la **restauración de verdad** (si la base de producción
 se daña o se pierde). Reemplaza el paso «Hay que restaurar desde un backup de S3» de `docs/historico/AWS_DEPLOY_REPORT.md`, que no
 funciona: la llave del servidor solo puede **subir** respaldos, no listarlos ni bajarlos.
 
@@ -16,30 +16,82 @@ El nombre lleva la fecha y la hora en UTC: `inconexion-20261217-031512.db` son l
 
 ## Ensayo (cada mes)
 
-1. **Bajar un respaldo de S3** (lo hace el usuario): consola de AWS → S3 → el bucket `inconexion-backups-…` → `db-backups/` → el archivo →
-   **Descargar**. Guardarlo fuera del repo. Trae datos reales: no se sube a ningún lado ni se manda por chat o correo.
-2. **Correr el ensayo**, con `npm ci` ya hecho en `server/`:
+Se hace en **CloudShell**, la terminal que trae la consola de AWS en el navegador. El respaldo tiene datos de pacientes, y así **no sale de la
+cuenta de AWS**: pasa de S3 a una máquina temporal, se prueba y se borra. No se baja a ningún computador ni toca el servidor de producción. Lo
+corre el usuario.
+
+En la pantalla solo salen conteos, así que el resultado se puede copiar. Lo que no se hace: abrir la base, bajarla con «Download file» ni sacar
+enlaces.
+
+1. **Abrir CloudShell.** Consola de AWS → región **N. Virginia (us-east-1)**, arriba a la derecha → el ícono de la terminal, `>_`. Cada bloque se
+   pega entero y se espera a que termine. Si pregunta por el texto de varias líneas, «Paste».
+
+2. **Preparar**, todavía sin datos. Baja la versión de Node que usa producción, comprueba su huella y baja el código publicado.
 
    ```bash
-   node scripts/respaldos/ensayar-restauracion.js "C:/ruta/inconexion-AAAAMMDD-HHMMSS.db" --navegador
+   umask 077; mkdir -p /tmp/ensayo/tmp && cd /tmp/ensayo && export TMPDIR=/tmp/ensayo/tmp npm_config_cache=/tmp/ensayo/npm
+   uname -m; df -h /tmp/ensayo | tail -1
+   N=node-v24.24.0-linux-x64
+   curl -fsSO https://nodejs.org/dist/v24.24.0/$N.tar.gz
+   echo "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937  $N.tar.gz" | sha256sum -c && tar xf $N.tar.gz && export PATH="$PWD/$N/bin:$PATH"
+   git clone -q --depth 1 https://github.com/josedavidosorio2005/claude-dasborad-.git sinco
+   (cd sinco/server && npm ci --ignore-scripts --omit=dev --no-audit --no-fund) && node -v
    ```
 
-   - Trabaja sobre una copia temporal, que borra al final. No usa secretos, AWS ni Wolkvox, y solo imprime conteos.
-   - Revisa que la base esté sana, que la app de hoy arranque con ella, que abran los tableros de ORLANT, Aurora, HLM (2 sedes), MOBILIZE y
-     SURA, y que ninguna tabla pierda filas.
-   - Debe terminar en **`RESULTADO: TODO BIEN`**.
-3. **Comparar los conteos con producción.** El workflow «Respaldo de produccion», modo `respaldar-ahora`, imprime los de ese respaldo en su
-   registro. Con esos números en un archivo, el ensayo los exige: `--esperado conteos.json`. Para el del **16/12/2026 a las 16:58 UTC**:
+   Debe decir `x86_64`; en la línea del disco, **2G o más en la cuarta columna**, lo libre; `node-v24.24.0-linux-x64.tar.gz: OK`; y al final
+   `v24.24.0`. Si algo de eso no sale, no seguir: borrar (paso 5) y avisar.
 
-   ```json
-   {"users":90,"dashboard_cargas":6,"monitoreos":1476,"tipificaciones":272398,"agendas":50915,"inasistencias":1359,"efectividad_agendamiento":0,"efectividad_citas":0}
+3. **Traer el último respaldo**, de S3 a la máquina temporal.
+
+   ```bash
+   B=$(aws s3api list-buckets --query "Buckets[?starts_with(Name,'inconexion-backups-')].Name" --output text)
+   F=$(aws s3 ls "s3://$B/db-backups/" | awk '{print $4}' | grep '^inconexion-.*\.db$' | sort | tail -1); echo "$F"
+   aws s3 cp --only-show-errors "s3://$B/db-backups/$F" /tmp/ensayo/respaldo.db && ls -lh /tmp/ensayo/respaldo.db
    ```
-4. **Borrar el archivo descargado** (también de la papelera) y anotar el resultado abajo.
+
+   El nombre debe traer la fecha de hoy: las 22:15 de anoche son las 03:15 en UTC.
+
+4. **Ensayar.**
+
+   ```bash
+   cd /tmp/ensayo/sinco && node scripts/respaldos/ensayar-restauracion.js /tmp/ensayo/respaldo.db
+   ```
+
+   Todas las líneas deben decir `OK` y la última, **`RESULTADO: TODO BIEN`**. Revisa que la base esté sana, que la app de hoy arranque con ella, que
+   respondan los tableros de ORLANT, Aurora, HLM (2 sedes), MOBILIZE y SURA, y que ninguna tabla pierda filas. Usa una copia, que borra al final, sin
+   secretos, sin AWS y con Wolkvox apagado. Copiar el resultado antes de seguir.
+
+5. **Borrar todo**, también si algo falló.
+
+   ```bash
+   cd ~ && rm -rf /tmp/ensayo; ls -d /tmp/ensayo; find ~ /tmp -name '*.db' 2>/dev/null
+   ```
+
+   Debe decir que `/tmp/ensayo` no existe, y nada más. Después se cierra la pestaña.
+
+6. **Comparar con el servidor**, el mismo día, antes de las 22:15 y sin un deploy en curso. GitHub → Actions → «Verificacion - restauracion real de un backup (produccion, solo
+   lectura)» → Run workflow. Abre el último respaldo que quedó en el servidor, el mismo archivo que se subió a S3, e imprime ocho conteos: deben ser
+   iguales a los del paso 4.
+
+7. **Anotar el resultado** en la tabla de abajo.
+
+| Si sale | Qué hacer |
+| --- | --- |
+| `AccessDenied` en el paso 3 | Ese usuario de la consola no puede leer los respaldos. Borrar (paso 5) y avisar; no se cambian permisos sobre la marcha |
+| `MAL` en `integrity_check`, o «no abre como base de datos» | Repetir los pasos 3 y 4 con el respaldo anterior (en el paso 3, `tail -2 \| head -1` en lugar de `tail -1`) y avisar ese mismo día |
+| «la app no arrancó con el respaldo» | Copiar la línea completa (trae el código del error, sin datos), borrar y avisar |
+| La sesión se cerró: pasa a los 20 o 30 minutos sin tocarla | Lo que había en `/tmp` se borra con la sesión. Empezar otra vez en el paso 2 |
+
+**Lo que este ensayo no prueba:** los pasos dentro del servidor (parar la app, cambiar el archivo y volver a arrancar), que piden una instancia aparte, ni
+los PDF de actas y soportes, que viven en otros buckets.
+
+En un computador, el guion se corre solo con una base **inventada**. Con `--navegador` abre además los tableros en pantalla.
 
 | Fecha | Respaldo | Resultado |
 | --- | --- | --- |
 | 17/12/2026 | Base de demostración (1,7 MB), hecho con `scripts/backup.js` | TODO BIEN, 4 s |
-| ⛔ pendiente | Uno real, de S3 | Lo tiene que bajar el usuario |
+| 28/12/2026 | Base inventada (1,3 MB), en un computador, corriendo de seguido los pasos 2 a 5. AWS, las descargas y el `find` del paso 5 eran sustitutos locales: el espacio y los permisos de CloudShell siguen sin probar | TODO BIEN, 2 s |
+| ⛔ pendiente | Uno real, de S3, en CloudShell | Lo corre el usuario |
 
 ## Restauración de verdad (producción)
 

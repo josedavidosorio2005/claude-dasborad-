@@ -41,6 +41,8 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
   guía corta para quien sube un mes nuevo de datos.
 - **[infraestructura.md](infraestructura.md)** — estado vigente de la
   cuenta AWS / recursos / pipeline.
+- **[restaurar-respaldo.md](restaurar-respaldo.md)** — paso a paso para ensayar la
+  restauración de un respaldo dentro de AWS, y para hacerla de verdad.
 - **[ARQUITECTURA.md](ARQUITECTURA.md)** — foto completa del sistema tal
   como está hoy en el código.
 - **[aws-permisos-pendientes.md](aws-permisos-pendientes.md)** — guía

@@ -32,9 +32,13 @@ const huella = (f) => new Promise((ok, mal) => {
   fs.createReadStream(f).on('data', (d) => h.update(d)).on('error', mal).on('end', () => ok(h.digest('hex')));
 });
 
+// Las versiones guardadas de cada carga duran 30 días y la app borra al arrancar las que ya vencieron (cargas-versiones.js, purgar): no
+// son una pérdida, así que no se cuentan ni antes ni después. El corte va 10 minutos adelante por las que vencen durante el ensayo.
+const CORTE = new Date(Date.now() + 600000).toISOString();
+const vigentes = (t) => (t === 'cargas_versiones' ? ` WHERE expiraEn > '${CORTE}'` : '');
 function contar(db) {
   const tablas = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-  return Object.fromEntries(tablas.map(({ name }) => [name, db.prepare(`SELECT COUNT(*) AS c FROM "${name}"`).get().c]));
+  return Object.fromEntries(tablas.map(({ name }) => [name, db.prepare(`SELECT COUNT(*) AS c FROM "${name}"${vigentes(name)}`).get().c]));
 }
 // Filas con datos de cada cliente: suma de las tablas con columna `campana` o `cliente`.
 function porCliente(db) {
@@ -42,7 +46,7 @@ function porCliente(db) {
   for (const t of Object.keys(contar(db))) {
     const col = db.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name).find((c) => c === 'campana' || c === 'cliente');
     if (!col) continue;
-    for (const { k, c } of db.prepare(`SELECT "${col}" AS k, COUNT(*) AS c FROM "${t}" GROUP BY 1`).all()) if (k in total) total[k] += c;
+    for (const { k, c } of db.prepare(`SELECT "${col}" AS k, COUNT(*) AS c FROM "${t}"${vigentes(t)} GROUP BY 1`).all()) if (k in total) total[k] += c;
   }
   return total;
 }
