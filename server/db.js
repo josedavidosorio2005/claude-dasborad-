@@ -6033,3 +6033,9 @@ runOnceMigration('inv28dic_serial_torre_opcional_v1', () => {
   catch (e) { n = 'NO se cambió: ' + e.message + '; Sistemas lo puede desmarcar en «Editar formulario»'; }
   if (!config.isTest) console.log('[db] Migracion inv28dic_serial_torre_opcional_v1 aplicada (' + n + ').');
 });
+// 28/12/2026 (OK del usuario): el día del cierre de cada chat de WhatsApp que trae la API, para sumar los que se abren un día y se cierran
+// otro (chats-cierre.js). Solo AGREGA la columna, vacía: no cambia ninguna fila.
+runOnceMigration('chats28dic_cierre_v1', () => {
+  require('./chats-cierre').asegurarColumna(db);
+  if (!config.isTest) console.log('[db] Migracion chats28dic_cierre_v1 aplicada (tipificaciones.cierre).');
+});

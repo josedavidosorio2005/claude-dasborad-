@@ -346,6 +346,10 @@ asumir en qué quedó una fase anterior.
     usuario cuántas consultas son antes de pedirlas.
   - Otro cliente, otro reporte `agent_*` o la réplica = autorización
     nueva por escrito.
+- **Chats que se abren un día y se cierran otro (OK del usuario, 28/12/2026; ORLANT y Aurora reales):** `chat_1` llega por el día del CIERRE y
+  la Tipificación de WhatsApp cuenta por el de APERTURA. Cada corrida suma los de días anteriores a su día (`server/chats-cierre.js`,
+  `sumarCierres`), **sin consultas nuevas** y sin borrar lo que ese día ya tiene. No toca un día cargado a mano ni los meses que la API no
+  toca. ⛔ Recuperar los de diciembre (1 consulta por campaña) necesita OK nuevo.
 - **Excepción escrita (usuario, 18/12/2026, «Servicio Inbound» del ORLANT real; `docs/plan-orlant-servicio-inbound.md`):**
   - **1 sondeo de `diagram_1`** (ORLANT, 17/12/2026, solo columnas y número de filas, sin guardar): hecho el 18/12.
   - **IVR diario (segunda autorización escrita del usuario, 18/12/2026, definición de Jhojan):** módulo `ivr` del
@@ -736,10 +740,12 @@ asumir en qué quedó una fase anterior.
     (decisión del usuario, 23/12/2026). Los cambios a su HTML van en `CODIGOS` (generador);
     lo nuevo, en `inventario-codigos.js`.
   - **«Torre / Todo en uno» en un solo registro** (pedido de Bryan, 28/12/2026, v1.435.0):
-    solo en «Torres» y en los tipos propios de ese rango. Lleva también la pantalla, el
-    sistema operativo, el teclado y el mouse, con sus seriales. Todo opcional. Es la
-    excepción a «cada elemento por separado»: un teclado o un monitor suelto sigue siendo su
-    propio activo. Un serial repetido se avisa, no se impide.
+    solo en «Torres» y en los tipos propios de ese rango. Lleva el serial de la torre, el de
+    la pantalla, el procesador, la RAM y el disco. Todo opcional. **Sin teclado, mouse ni
+    sistema operativo** (corrección de Bryan, 28/12/2026, v1.436.1): el teclado y el mouse son
+    su propio activo, y ningún tipo pide el sistema operativo. La pantalla es la única
+    excepción a «cada elemento por separado»; un monitor suelto sigue siendo su propio activo.
+    Un serial repetido se avisa, no se impide.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

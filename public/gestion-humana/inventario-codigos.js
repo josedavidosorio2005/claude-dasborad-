@@ -41,8 +41,8 @@
     return '';
   }
 
-  // ── Seriales (28/12/2026) ── El de cada tipo y, en una torre o un todo en uno, los de lo que va con él.
-  const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], PARTE = { serialpan: 'pantalla', serialtec: 'teclado', serialmou: 'mouse' };
+  // ── Seriales (28/12/2026) ── El de cada tipo y, en una torre o un todo en uno, el de su pantalla.
+  const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], PARTE = { serialpan: 'pantalla' };
   const NO_ES_SERIAL = /^(s[/. ]?n\.?|n[/. ]?a\.?|(sin|no)( .*)?|ningun[oa]|generic[oa]|pendiente|x+|[0\W]+)$/; // «S/N», «no tiene», «sin serial»…
   const serialesDe = (r) => [...SERIAL, ...Object.keys(PARTE)].filter((k) => realV(r[k]) && !NO_ES_SERIAL.test(norm(r[k]))).map((k) => [k, norm(r[k])]);
   // Los equipos que tienen cada serial, de cualquier tipo: { serial → [[tipo, equipo, campo], …] }.
@@ -305,7 +305,7 @@
       ['2.', 'Escribe de quién es en «Propietario / proveedor». Si lo dejas vacío, es de InConexion.'],
       ['3.', 'De InConexion: deja vacía la columna del código; el sistema pone el que sigue, en el orden de las filas. Si escribes uno, se acepta solo si está en el rango de su tipo y no está repetido, ni aquí ni en el sistema.'],
       ['4.', 'Alquilado (Alcom u otro proveedor): escribe el código que ya trae el equipo. Es obligatorio: sin él, la fila se rechaza. No se puede repetir. Pon esa columna como texto para que Excel no cambie los ceros.'],
-      ['5.', 'Torres y todo en uno: la pantalla, el teclado y el mouse que van con el equipo se escriben en su misma fila. Es opcional.'],
+      ['5.', 'Torres y todo en uno: el serial de la pantalla que va con el equipo se escribe en su misma fila. Es opcional. El teclado y el mouse van en sus propias hojas.'],
       ['6.', 'Súbela en «Ajustes y datos» → «Importar Excel». Verás una vista previa antes de guardar.'], [],
       ['Rangos (solo lo de InConexion)', ''], ...R.RANGOS.filter((r) => !r.reservado).map((r) => [r.nombre, `${r.desde} a ${r.hasta}${admDe(r) ? `: ${admDe(r)} (van en la hoja «Equipos Administrables»)` : ''}`]), [],
       uno('Sedes', L.sedes), uno('Operaciones', L.operaciones), uno('Estados', L.estados), uno('Propietarios', L.propiedades), uno('Tipos de equipo administrable', ADM_T.map((t) => t[0]))], [{ wch: 42 }, { wch: 100 }]);
@@ -353,8 +353,10 @@
     // Edwin le ponía a la parte sin código el del equipo; ahora recibe el suyo.
     return [dueno(main), ...parts.map((p) => { const k = S[p.sk].key; p.r[k] = codLimpio(r0[k]); return p; })];
   }
+  // Lo que salió del formulario el 28/12/2026 (corrección de Bryan): un Excel que traiga esas columnas se sube igual, sin ellas, y se avisa.
+  const SALIERON = /^(sistema operativo|(marca|serial)( del)? (teclado|mouse))$/;
   function leer(sheets) {
-    const X = { filas: [], agentes: [], asig: [], ignoradas: [], columnas: [] };
+    const X = { filas: [], agentes: [], asig: [], ignoradas: [], columnas: [], salieron: [] };
     for (const [hoja, rows] of Object.entries(sheets)) {
       if (norm(hoja) === norm(LEEME)) continue;
       const propio = KINDS.find((k) => S[k].custom && norm(hojaDe(k)) === norm(hoja)), tg = propio ? [propio, {}] : sheetTarget(hoja);
@@ -365,7 +367,7 @@
       if (!tg) { X.ignoradas.push(hoja); continue; }
       const adm = tg === 'adm', sch = adm ? null : tg[0] === '_mesa' ? LEG.mesa : S[tg[0]];
       const raras = Object.keys(llenas[0]).filter((h) => !/^__EMPTY/.test(h) && !DUENO.includes(norm(h)) && !(adm ? ADM_COL.some((c) => norm(c) === norm(h)) || ['ip', 'obs', 'fecha de registro'].includes(norm(h)) : sch.A[norm(h)] || norm(h) === 'identif' || (tg[0] === 'portatil' && LEG.portatil.A[norm(h)])));
-      if (raras.length) X.columnas.push(`${hoja}: ${raras.join(', ')}`);
+      for (const [a, son] of [[X.salieron, true], [X.columnas, false]]) { const l = raras.filter((h) => SALIERON.test(norm(h)) === son); if (l.length) a.push(`${hoja}: ${l.join(', ')}`); }
       llenas.forEach((raw) => {
         const f = { hoja, fila: (raw.__rowNum__ || 0) + 1, raw, piezas: (adm ? deAdmin(raw) : deFila(tg[0], tg[1], raw)) || [] };
         if (f.piezas.some((p) => p.fecha)) f.motivo = 'Excel convirtió el código en una fecha: pon esa columna como texto y escríbelo otra vez';
@@ -453,7 +455,7 @@
       ${mode === 'replace' ? '<div class="note w">Reemplaza todo el inventario actual por estas filas. Los códigos ya usados no se vuelven a usar.</div>' : ''}
       ${otra ? `<div class="note w">Ya se cargó un archivo con este nombre el ${esc(cuando(otra.fecha))} (${n(otra.cargadas)} ${otra.cargadas === 1 ? 'fila' : 'filas'}). Si es el mismo, las filas sin código quedarían dos veces.</div>` : ''}
       ${seriales.length ? `<div class="note w">${n(seriales.length)} ${seriales.length === 1 ? 'serial repetido' : 'seriales repetidos'}: ${esc(seriales.slice(0, 20).join(', '))}${seriales.length > 20 ? ` y ${n(seriales.length - 20)} más` : ''}. Si es el mismo elemento, quedaría dos veces: quita esa fila, o escríbele su código y usa «Combinar».</div>` : ''}
-      ${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${Object.keys(raros).length ? `<div class="note w">Estados que no se reconocen, y cómo quedan esas filas. ${esc(Object.entries(raros).map(([k, c]) => `${k} (${n(c)})`).join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
+      ${X.salieron.length ? `<div class="note w">Columnas que el inventario ya no usa: el archivo se carga sin ellas. ${esc(X.salieron.join(' · '))}. El teclado y el mouse se registran en su propio apartado.</div>` : ''}${X.columnas.length ? `<div class="note w">Columnas que no se reconocen y no se cargan. ${esc(X.columnas.join(' · '))}</div>` : ''}${Object.keys(raros).length ? `<div class="note w">Estados que no se reconocen, y cómo quedan esas filas. ${esc(Object.entries(raros).map(([k, c]) => `${k} (${n(c)})`).join(' · '))}</div>` : ''}${X.ignoradas.length ? `<div class="note">Hojas no reconocidas: ${esc(X.ignoradas.join(', '))}</div>` : ''}
       ${nuevos.length ? `<div class="note w">Propietarios que no están en la lista de Ajustes: ${esc(nuevos.join(', '))}. Sus equipos se toman como alquilados.</div>` : ''}
       ${X.agentes.length ? `<div class="note">También trae ${n(X.agentes.length)} agentes.</div>` : ''}${tabla(malas.concat(buenas), true)}`,
       `${malas.length ? `<div class="left"><button class="btn" ${A('invRechazadas')}>Descargar rechazadas</button></div>` : ''}<button class="btn ghost" ${A('closeModal')}>Cancelar</button><button class="btn pri" ${puede ? '' : 'disabled'} ${A('invCargarYa')}>${buenas.length || X.filas.length ? `Cargar ${n(buenas.length)} ${buenas.length === 1 ? 'fila' : 'filas'}` : 'Cargar agentes'}</button>`, 'lg');

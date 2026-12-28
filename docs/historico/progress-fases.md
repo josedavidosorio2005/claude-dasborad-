@@ -29193,3 +29193,38 @@ Pedido del usuario. Solo lectura: la pantalla de esta versión en un computador,
   y 3 de salida en Infondo, y 12 y 1 en Bivett.
 - **Lo que Edwin va a echar de menos en Infondo y Bivett:** Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial (`docs/pendientes.md`, punto 59). Y decide si la codificación «PRUEBA» se quita (punto 5).
 - **AWS:** revisado qué sigue pendiente de verdad; quedó en `docs/pendientes.md`, punto 39. No se tocó nada.
+
+## Lunes 28/12/2026 (parte 16): los chats que se abren un día y se cierran otro (v1.436.0)
+
+Pendiente 22, con el OK del usuario. Vale para ORLANT y Clínica Aurora reales.
+
+- **Qué pasaba:** Wolkvox entrega `chat_1` por el día en que se CERRÓ el chat y la Tipificación de WhatsApp cuenta cada uno en el día en que se ABRIÓ. El que se abría una tarde y se cerraba a la mañana siguiente llegaba en la
+  descarga del otro día, se descartaba como «de otro día» y no quedaba en ninguno. Un mes cargado completo sí los trae; por eso solo faltaban desde que la carga es diaria.
+- **Ahora** la corrida de las 7:00 los suma al día en que se abrieron (`server/chats-cierre.js`). Cada fila guarda el día de su cierre (`tipificaciones.cierre`, una columna nueva y vacía para lo ya cargado), y con eso:
+  - repetir un día no duplica, y volver a cargar un día, una tanda o el mes conserva los que cerraron después;
+  - un chat que ya estaba, de un mes cargado completo, no se repite;
+  - un día cargado a mano no se toca, ni los meses manuales (Aurora, noviembre y antes). Una carga a mano sigue reemplazando el día entero;
+  - hay un solo respaldo por mes en cada corrida, y «Deshacer» lo deja como estaba.
+- **Sin consultas nuevas:** esos chats ya venían en la descarga. El último día siempre queda con unos por llegar, hasta la mañana siguiente.
+- **Aurora, un festivo:** si ese día solo se cerraron chats del anterior, ahora se guardan. Y el 1 de enero ya no daría error por traer solo chats abiertos en diciembre.
+- **Cuánto cambia (un mes completo de ORLANT, con ellos contra sin ellos):** chats +11 %, TMO de WhatsApp +15 %, agendas por WhatsApp +7 %, agendas por cada 100 chats −1,7 puntos, chats a la vez −15 %, salida de WhatsApp +5 %,
+  «No contestan» +25 % y contactos por asesor +4 %. En Clínica Aurora, chats +7 %. No cambian el Tráfico, el abandono, el Nivel de servicio, la Ocupación ni las líneas internas.
+- **Comprobado:** siete pruebas nuevas con datos inventados. Con una copia local de datos reales, solo en memoria y solo con conteos, un mes de ORLANT cargado día por día da exactamente las mismas filas que el mes completo; a la
+  manera vieja le faltaba el 9,9 %. Repetir días, una tanda y el mes no cambia nada.
+- **Aprobado por Edwin el 28/12/2026** (transmitido por el usuario): los chats que cierran al día siguiente se cuentan el día en que el paciente escribió, en ORLANT y Clínica Aurora.
+- **Diciembre se recupera el 29/12,** con OK del usuario: 1 consulta por campaña, después de la corrida de las 7:00 y con un respaldo antes (22 en `docs/pendientes.md`).
+- **Se revierte** con un PR que deshaga el merge. La columna quedaría, sin uso, y los chats ya sumados se quedan en su día.
+
+## Lunes 28/12/2026 (parte 17): Inventario Sistemas, sin teclado, mouse ni sistema operativo en «Torre / Todo en uno» (v1.436.1)
+
+Corrección de Bryan (Sistemas) a la parte 12, transmitida por el usuario.
+
+- **Qué sale:** la marca y el serial del teclado y del mouse, que se registran en su propio apartado, y el sistema operativo, que no lo pide ningún tipo de equipo. No están en el formulario, la ficha, la ficha impresa, el acta, los
+  buscadores, la plantilla ni el Excel que se exporta.
+- **Qué queda:** el serial de la torre, el de la pantalla, el procesador (con su velocidad), la RAM y el disco (con su tipo). La velocidad y el tipo de disco son del formulario de Edwin y ya tenían datos.
+- **Antes de quitarlos se contó en producción, solo leyendo:** de 85 equipos, ninguno tenía datos en esos campos. No hay teclados ni mouse que pasar a su apartado.
+- **No se borra nada:** si alguien alcanzó a llenarlos, el dato sigue en el equipo, también al editarlo, al combinar un Excel o al cambiarle el tipo. Solo deja de mostrarse y de buscarse (`SIN_USO`), y ese serial no cuenta como
+  repetido cuando el teclado se registre en su apartado.
+- **Un Excel que traiga esas columnas se sube igual:** los equipos se cargan sin ellas y la vista previa lo avisa, con el nombre de cada columna.
+- **Cómo está hecho:** los cambios al HTML de Edwin siguen en `TODO_EN_UNO`, en el generador; el aviso, en `inventario-codigos.js`. Prueba: `inventario-todo-en-uno-28dic.test.js` (nueve).
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

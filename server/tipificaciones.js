@@ -227,6 +227,31 @@ function impactoTipificaciones(db, { campana, canal, filas }) {
   };
 }
 
+// Guarda una fila ya leída. `conCierre`: también el día en que se cerró el chat (chats-cierre.js; en las demás cargas queda NULL).
+function insertadorFilas(db, { campana, canal, archivoNombre, cargadoPorNombre }, conCierre) {
+  const ts = nowStr();
+  const insert = db.prepare(
+    `INSERT INTO tipificaciones
+       (campana, canal, agente, fecha, hora, duracionMin, tipificacion, skill,
+        duracionSeg, codAct, tipoInteraccion, hungUp, skillId, unicaDia, archivoNombre, cargadoPorNombre, createdAt${conCierre ? ', cierre' : ''})
+     VALUES (@campana,@canal,@agente,@fecha,@hora,@duracionMin,@tipificacion,@skill,
+             @duracionSeg,@codAct,@tipoInteraccion,@hungUp,@skillId,@unicaDia,@archivoNombre,@cargadoPorNombre,@createdAt${conCierre ? ',@cierre' : ''})`
+  );
+  return (f, cierre) => insert.run(Object.assign({
+    campana, canal,
+    agente: f.agente, fecha: f.fecha, hora: f.hora == null ? null : f.hora,
+    duracionMin: f.duracionMin == null ? null : f.duracionMin,
+    tipificacion: f.tipificacion, skill: f.skill,
+    duracionSeg: f.duracionSeg == null ? null : f.duracionSeg,
+    codAct: f.codAct == null ? null : f.codAct,
+    tipoInteraccion: f.tipoInteraccion == null ? null : f.tipoInteraccion,
+    hungUp: f.hungUp == null ? null : f.hungUp,
+    skillId: f.skillId == null ? null : f.skillId,
+    unicaDia: f.unicaDia === 0 || f.unicaDia === 1 ? f.unicaDia : null,
+    archivoNombre: archivoNombre || '', cargadoPorNombre: cargadoPorNombre || '-', createdAt: ts,
+  }, conCierre ? { cierre: cierre || null } : null));
+}
+
 // Reemplaza por PERIODO Y CANAL: borra todo lo que haya de este canal en
 // [desde,hasta], despues inserta las filas nuevas -- una sola transaccion.
 // Volver a subir el MISMO archivo deja el mismo conteo total (nunca
@@ -235,7 +260,6 @@ function impactoTipificaciones(db, { campana, canal, filas }) {
 // Fase A8 (réplica con la API): `desde`/`hasta` opcionales fijan el periodo a reemplazar (el mes
 // completo), en vez de la primera y la última fecha de las filas.
 function cargarTipificaciones(db, { campana, canal, archivoNombre, cargadoPorNombre, filas, desde: desdeFijo, hasta: hastaFijo }) {
-  const ts = nowStr();
   let filasObj = filas.map(filaArrayAObjeto);
   // Fase 122: alias de nombre de asesor ANTES de guardar -- el nombre que
   // queda en la base es siempre el canonico (ver alias-asesores.js). El
@@ -247,34 +271,14 @@ function cargarTipificaciones(db, { campana, canal, archivoNombre, cargadoPorNom
   const hasta = hastaFijo && hastaFijo > r0.hasta ? hastaFijo : r0.hasta;
 
   const del = db.prepare('DELETE FROM tipificaciones WHERE campana = ? AND canal = ? AND fecha >= ? AND fecha <= ?');
-  const insert = db.prepare(
-    `INSERT INTO tipificaciones
-       (campana, canal, agente, fecha, hora, duracionMin, tipificacion, skill,
-        duracionSeg, codAct, tipoInteraccion, hungUp, skillId, unicaDia, archivoNombre, cargadoPorNombre, createdAt)
-     VALUES (@campana,@canal,@agente,@fecha,@hora,@duracionMin,@tipificacion,@skill,
-             @duracionSeg,@codAct,@tipoInteraccion,@hungUp,@skillId,@unicaDia,@archivoNombre,@cargadoPorNombre,@createdAt)`
-  );
+  const insertar = insertadorFilas(db, { campana, canal, archivoNombre, cargadoPorNombre });
 
   let borradas = 0;
   const tx = db.transaction(() => {
     // Fase 153 (Centro de cargas, PR 2): guarda el/los mes(es) completo(s) antes de cambiarlos (Deshacer 30 dias).
     respaldarAntesDeCambiar(db, 'tipificaciones', { campana, desde, hasta, filtro: { canal }, guardadoPorNombre: cargadoPorNombre });
     borradas = del.run(campana, canal, desde, hasta).changes;
-    for (const f of filasObj) {
-      insert.run({
-        campana, canal,
-        agente: f.agente, fecha: f.fecha, hora: f.hora == null ? null : f.hora,
-        duracionMin: f.duracionMin == null ? null : f.duracionMin,
-        tipificacion: f.tipificacion, skill: f.skill,
-        duracionSeg: f.duracionSeg == null ? null : f.duracionSeg,
-        codAct: f.codAct == null ? null : f.codAct,
-        tipoInteraccion: f.tipoInteraccion == null ? null : f.tipoInteraccion,
-        hungUp: f.hungUp == null ? null : f.hungUp,
-        skillId: f.skillId == null ? null : f.skillId,
-        unicaDia: f.unicaDia === 0 || f.unicaDia === 1 ? f.unicaDia : null,
-        archivoNombre: archivoNombre || '', cargadoPorNombre: cargadoPorNombre || '-', createdAt: ts,
-      });
-    }
+    for (const f of filasObj) insertar(f);
   });
   tx();
 
@@ -468,6 +472,7 @@ function tieneAlgunaTipificacion(db, campana) {
 }
 
 module.exports = {
+  filaArrayAObjeto, insertadorFilas, // chats-cierre.js
   SALIDA_POR_CLIENTE,
   CANALES,
   condSalidaLlamadasSql,

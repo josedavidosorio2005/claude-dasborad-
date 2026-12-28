@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.435.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.436.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
   - **Números tapados:** GERENCIA y AUX_ADMIN reciben los textos libres de Calidad, de la Encuesta y de «Errores» con los documentos, los teléfonos y los correos como «•••» (`sinNumeros`, `server/privacidad-cliente.js`). De un
@@ -127,6 +127,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Infondo y Clínica Bivett, Tipificación y salida (v1.433.0, 28/12; reunión con Edwin):** «Detalle por día» es la octava tarjeta (`detalleTarjeta`) y la sección `tipcdr` (`orlant-nuevo-basico.js`) trae la torta con dos tarjetas,
   Entrada y Salida, y filtro de skill; Gerencia no la ve. De la misma `cdr_1` se guarda la salida (`sedeHlm.salida`), que llega sin skill; «PRUEBA» sigue fuera. Julio a noviembre se vuelve a pedir una vez, con `modulo: cdr`
   (`RECARGA_SALIDA`). Prueba: `infondo-bivett-tipificacion-28dic.test.js`.
+- **Chats que se abren un día y se cierran otro (v1.436.0, 28/12; OK del usuario):** `chat_1` llega por el día del cierre y la Tipificación cuenta por el de apertura. En ORLANT y Aurora reales (`sumarCierres`), la corrida suma esos
+  chats a su día (`server/chats-cierre.js`, columna `tipificaciones.cierre`), sin consultas nuevas y sin borrar nada. No toca un día cargado a mano ni los meses manuales. Prueba: `chats-cierre-dia-siguiente-28dic.test.js`.
 - **Consultorio Dr. Julián Molano (v1.394.0, 21/12):** destino `molano_real` listo y **apagado** (`flujo,cdr`, solo la skill 4054). Red y «Probar» hechos. Sus dos colas
   de WhatsApp (4044 y 4371) quedan fuera. La prueba del 18/12 salió bien, pero ese día no hubo llamadas: falta probar un día que sí tenga (OK del usuario).
   Prueba: `molano-carga-21dic.test.js`.
@@ -204,8 +206,8 @@ narrativo de cada fase, fase por fase, vive en
 - **Inventario Sistemas, soportes de los equipos (v1.423.0, 24/12; pedido de Jhojan):** `server/inv-soportes.js` (tabla `inv_soportes`, aparte de `inv_estado`: copias, cargas y Excel no la tocan) y
   `public/gestion-humana/inventario-soportes.js` (a mano, se carga al final). El archivo va al S3 privado de las actas, en `actas/inventario/soportes/`. Rutas: `GET/POST /inv/soportes` y `GET/DELETE /inv/soportes/:id`,
   con los permisos de siempre. Cada soporte es del equipo con su identificador o, si ya no existe, del que hoy tiene su código. Prueba: `inventario-soportes-24dic.test.js`.
-- **Inventario Sistemas, «Torre / Todo en uno» en un solo registro (v1.435.0, 28/12; pedido de Bryan):** en «Torres» y en los tipos propios de ese rango, un equipo lleva también el serial de la pantalla, el sistema operativo, y
-  teclado y mouse con marca y serial (`serialpan`, `so`, `marcatec`, `serialtec`, `marcamou`, `serialmou`). Todo opcional, también el serial de la torre. Los cambios al HTML van en el generador; el aviso de serial repetido, en
+- **Inventario Sistemas, «Torre / Todo en uno» en un solo registro (v1.435.0, 28/12; pedido de Bryan):** en «Torres» y en los tipos propios de ese rango, un equipo lleva también el serial de la pantalla
+  (`serialpan`). Todo opcional, también el serial de la torre. Sin teclado, mouse ni sistema operativo (v1.436.1, corrección de Bryan): si un equipo alcanzó a guardarlos (`SIN_USO`), no se borran, pero no se muestran ni se buscan. Los cambios al HTML van en el generador; el aviso de serial repetido, en
   `inventario-codigos.js`. Migración `inv28dic_serial_torre_opcional_v1`: solo quita lo obligatorio del serial en esos tipos. Prueba: `inventario-todo-en-uno-28dic.test.js`.
 - **Inventario Sistemas, teclado y lector de pantalla (v1.428.0, 24/12):** `public/gestion-humana/inventario-teclado.js`, a mano y de último. Mira lo que se pinta (`MutationObserver`) y le pone el foco a filas, tarjetas y
   ventanas; no toca el código de Edwin ni lo que hace cada clic. Una vista o ventana nueva lo hereda sola. Prueba: `inventario-revision-soportes-24dic.test.js`, con `server/tests/inventario-pantalla.js`.
@@ -1624,6 +1626,8 @@ mismo orden):
 - Ensayo de restauración dentro de AWS, sin bajar el respaldo a un computador, y los chats que cierran al día siguiente, medidos (22) (solo guion de ensayo y documentos, 2026-12-28).
 - Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
 - ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
+- ORLANT y Clínica Aurora: los chats que se abren un día y se cierran otro se suman a su día (22) (v1.436.0, 2026-12-28).
+- Inventario Sistemas: el teclado, el mouse y el sistema operativo salen de «Torre / Todo en uno» (v1.436.1, 2026-12-28).
 - Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
 - Inventario Sistemas: «Torre / Todo en uno» en un solo registro y aviso de serial repetido (v1.435.0, 2026-12-28).
 - Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes elegido (v1.435.1, 2026-12-28).
