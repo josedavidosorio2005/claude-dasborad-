@@ -29019,3 +29019,36 @@ Dos respuestas del usuario a las preguntas de la v1.432.1, en un PR aparte (v1.4
 - **En producción, solo leyendo y solo conteos:** 79 de los 134 ID de Sascha son correos; ninguna otra campaña los usa. Hoy ninguna cuenta de SISTEMAS tiene clientes marcados.
 - **Comprobado contra la v1.432.1, con datos inventados:** 33.206 respuestas de 177 rutas de lectura, con 17 cuentas. Ninguna cambia de código, y el contenido cambia solo para SISTEMAS, GERENCIA y AUX_ADMIN, y solo en
   las rutas que traen el ID de una llamada.
+
+## Lunes 28/12/2026 (parte 5): los tableros nuevos contra los de siempre, y los pendientes en orden
+
+Pedido del usuario. Solo documentos: no cambia la aplicación ni su versión.
+
+**Tableros nuevos, en producción (solo leyendo y solo conteos).** Con los datos reales y el código publicado, cada cifra del tablero nuevo contra la del de siempre, con sus filtros:
+
+| Tablero | Cifras comparadas | Distintas |
+|---|---|---|
+| Clínica Aurora (llamadas, WhatsApp, salida, Total tráfico, Tipificación, Encuestas, Agendas, Inasistencia, Calidad, Errores y líneas internas) | 35.766 | 0 |
+| Hospital La María, las dos sedes | 2.797 | 0 |
+| MOBILIZE (las tres partes) | 79.021 | 63, las ya conocidas |
+
+- **Las 63 de MOBILIZE** no son un error nuevo. 60 salen al elegir meses salteados: el tablero de siempre suma también el mes de en medio (`docs/pendientes.md`, 26b). Las otras 3 son filtros de la Encuesta sin datos: el nuevo lo
+  dice y el de siempre dibuja las preguntas en cero.
+- **Siguen solo para el administrador.** Con 17 cuentas inventadas de todos los roles sobre el mismo código, solo entran las dos de administrador; las otras 15 reciben 403. Sin sesión, 401.
+- **La migración de la v1.432.1** quedó aplicada: siete campañas más le muestran a su cliente «Asesor 1, 2…».
+
+**`docs/pendientes.md`, en tres grupos:** lo que espera a Edwin, lo que espera a otra persona y lo que ya se puede hacer. El número de cada punto no cambia. Antes de quitar o dejar una fila se comprobó en la plataforma, en el código o
+en esta bitácora. Salieron:
+
+| # | Qué era | Por qué sale |
+|---|---|---|
+| 15 | Malla del «Equipo Sistemas», vacía | Ya tiene grupos |
+| 19 | Ticket #7: que un supervisor corrija un monitoreo que ya guardó | Hecho en la v1.376.0 (18/12); el ticket está resuelto |
+| 20 | Ticket #6: 10 minutos de baño al día | El ticket está resuelto desde el 18/12 |
+| 30 | Aurora, WhatsApp de diciembre sin abandonados | Se comporta como los meses cargados a mano: de julio a diciembre, casi todos los abandonados son de domingos y festivos |
+| 40 | Nombres de asesores visibles para la cuenta cliente de ORLANT | Decidido: Edwin los aprobó el 10/12 |
+| 41 | Revisión visual de otro tablero, en espera del plan de Hospital La María | El tablero nuevo se construyó y se revisó (v1.432.0) |
+| 44 | Malla en el celular: un bloqueo ya corregido | Hecho |
+| — | ¿Se sigue pidiendo el teléfono en los monitoreos de Calidad? | El formulario ya no lo pide ni lo guarda (Fase 340) |
+
+Se partieron para que cada pregunta quede con quien la responde (9c, 12b y 59b), y entraron la 57 a la 61: lo que dejó el día.
