@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.438.0 — 28/12/2026
+
+- **Cargar datos:** cada módulo dice si se carga solo o a mano, cuándo fue la última consulta o la última carga y hasta qué día hay datos.
+- Un domingo o un festivo sin llamadas ya no parece un atraso: dice qué días no hubo datos en Wolkvox.
+- Si la última consulta automática falló, no se hizo, o quedó un día sin traer, el módulo dice «Revisar» y cuál día falta.
+
+
 ## 1.437.1 — 28/12/2026
 
 - **Clínica Aurora (tablero nuevo), Tipificación:** «Entrada o salida» va de primero, y la lista de skills muestra solo los de lo que elijas. Con «Todos» salen todos.

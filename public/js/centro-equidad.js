@@ -55,7 +55,7 @@ function ccEquidadTarjetaHtml(r, anio, mesActual) {
     '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + ic + '</span><span class="cc-pill ' + (x.alDia ? 'cc-pill-ok' : 'cc-pill-falta') + '">' + (x.alDia ? 'Al día' : 'Pendiente') + '</span></span>' +
     '<span class="cc-tarjeta-nombre">Equidad profesionales</span>' +
     '<span class="cc-tarjeta-dato">' + (x.mesesConDatos ? x.mesesConDatos + (x.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + esc(String(anio)) : 'Nada cargado en ' + esc(String(anio))) + '</span>' +
-    (x.ultimaCarga ? '<span class="cc-tarjeta-sub">Última carga: ' + esc(centroFechaCorta(x.ultimaCarga)) + '</span>' : '') +
+    (x.ultimaCarga ? '<span class="cc-tarjeta-sub">Se carga a mano · última carga: ' + esc(centroFechaCorta(x.ultimaCarga)) + '</span>' : '') +
     (bases.length ? '<span class="cc-tarjeta-sub">' + bases.length + ' bases: ' + esc(bases.join(', ')) + '</span>' : '') + '</button>';
 }
 // Abre la sección (ccAbrirModulo('equidad') → _ccRender): migas y «Módulos» arriba; la sección es #cc-equidad.

@@ -29259,3 +29259,16 @@ Pedido de Edwin (reunión de las 16:10), transmitido por el usuario.
 - **Los otros tableros nuevos no se tocaron:** Hospital La María usa el mismo componente y MOBILIZE tiene los mismos tres filtros en el mismo orden; siguen igual. Infondo y Clínica Bivett ya separan la entrada de la salida.
 - **Prueba:** `aurora-tipificacion-sentido-28dic.test.js` (tres).
 - **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 20): Cargar datos dice qué tan al día está cada módulo (v1.438.0)
+
+Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fechas distintas entre módulos, unas del 24/12 y otras del 27 o 28/12, y no sabía qué estaba al día.
+
+- **Qué pasaba (revisado en producción, solo leyendo):** no faltaba ningún dato. Las corridas del 25 al 28/12 terminaron bien. «Última carga» era la fecha de la última fila guardada: la corrida del lunes pidió el domingo 27, sin llamadas, y no guardó nada;
+  por eso el Flujo de llamadas y la Tipificación seguían en el 27/12 a las 7:01 y el Flujo de WhatsApp, que sí tuvo chats, en el 28/12. Las del 24/12 son las que se cargan a mano (Agendas, Inasistencia y Encuestas).
+- **Qué dice ahora cada módulo:** si se carga solo o a mano; cuándo fue la última consulta o la última carga; hasta qué día hay datos; qué días se consultaron y no trajeron nada; y si la última consulta falló, no se hizo o dejó un día sin traer, con el día y la marca «Revisar».
+- **De dónde sale:** `server/centro-cargas-estado.js` lee el registro de las corridas programadas (`wolkvox_auto_corridas`). «Se carga solo» no se supone por la configuración: es que ese módulo corrió y consultó en las últimas 72 horas. «Ejecutar ahora» no cuenta.
+- **Días sin traer:** con una consulta al día, la siguiente no vuelve a pedir el día que falló; se avisa hasta que ese día tenga datos. MOBILIZE pide el mes entero tres veces al día, así que la siguiente cubre la anterior. Las líneas internas de Aurora solo guardan el mes en dos de
+  sus tablas: de esas se dice el mes.
+- **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
+- **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (nueve). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
