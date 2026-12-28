@@ -13,7 +13,7 @@ function caja(sel) {
   const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};
   const c = { sel, innerHTML: '', textContent: '', value: '', checked: false, disabled: false, readOnly: false, dataset: {}, options: [], files: [], style: {}, junto: '', isConnected: true, oye,
     classList: { add: (x) => clases.add(x), remove: (x) => clases.delete(x), toggle: (x, si) => (si ? clases.add(x) : clases.delete(x)), contains: (x) => clases.has(x) }, querySelector: () => null, querySelectorAll: () => [], closest: () => caja('padre'),
-    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener: (t, f) => { (oye[t] = oye[t] || []).push(f); }, focus() {}, click() {} };
+    insertAdjacentHTML(_, h) { c.junto += h; }, appendChild() {}, prepend() {}, remove() {}, setAttribute() {}, removeAttribute() {}, dispatchEvent() {}, addEventListener: (t, f) => { (oye[t] = oye[t] || []).push(f); }, focus() {}, click() {} };
   return c;
 }
 // `red`: api(método, ruta, cuerpo) → Promise. `guarda`: lo que responde el almacén al guardar ya mismo. Lo que esté en `faltan` no está en la pantalla ($ da null). La sección «Soportes» y «Adjuntar
