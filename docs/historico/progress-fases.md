@@ -29182,3 +29182,14 @@ Pedido del usuario: corregir en los demás tableros nuevos la misma falla de fec
   rango de dos meses en cada uno, igual a la suma de sus datos.
 - **Pruebas:** `fechas-tableros-nuevos-28dic.test.js`, una por tablero, más las otras secciones de ORLANT, el teclado y que Hospital La María siga igual. Pantalla a 375, 768 y 1440, en claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 15): repaso de Infondo, Clínica Bivett y Aurora nuevo antes de que los mire Edwin
+
+Pedido del usuario. Solo lectura: la pantalla de esta versión en un computador, con los datos de producción pedidos por la sesión del usuario.
+
+- **Recorrido:** todas las secciones de las tres, pulsando sus tarjetas, vistas y filtros, y un rango de dos meses donde hay fechas. A 1440, 768 y 375 (celular), en claro y oscuro: ningún error, texto roto, cosa que se salga ni intento de
+  escribir. Al mismo recorrido se le metieron dos fallas a propósito y las encontró.
+- **Infondo y Bivett, de julio a diciembre:** en los 12 meses, las llamadas contestadas del Tráfico son iguales a las de entrada de la Tipificación (2.353 en Infondo y 1.310 en Bivett). El 18/12, lo guardado es igual a lo que entregó Wolkvox: 14 de entrada
+  y 3 de salida en Infondo, y 12 y 1 en Bivett.
+- **Lo que Edwin va a echar de menos en Infondo y Bivett:** Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial (`docs/pendientes.md`, punto 59). Y decide si la codificación «PRUEBA» se quita (punto 5).
+- **AWS:** revisado qué sigue pendiente de verdad; quedó en `docs/pendientes.md`, punto 39. No se tocó nada.
