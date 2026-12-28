@@ -170,7 +170,7 @@ var OC_HOJAS = {
   },
   outbound: function () {
     return [['Llamadas de salida', 1], ['WhatsApp de salida', 3]].map(function (x) {
-      return { titulo: x[0], mensaje: 'Sin datos de salida.', filas: (_on.datos.salm || []).filter(function (r) { return r[0].slice(0, 4) === _on.f.anio; }).map(function (r) { return { Mes: onMesTxt(r[0]), Total: r[x[1]], Fuente: ON_SAL_FUENTE[r[x[1] + 1]] || '—' }; }) };
+      return { titulo: x[0], mensaje: 'Sin datos de salida.', filas: onSalMeses().map(function (r) { return { Mes: onMesTxt(r[0]), Total: r[x[1]], Fuente: ON_SAL_FUENTE[r[x[1] + 1]] || '—' }; }) };
     });
   },
   ttrafico: function (s) { return [{ titulo: 'Total tráfico', filas: gdFilasTotalTrafico(onCampanaActual(), _oaDelMes(s)) }]; },
@@ -227,7 +227,7 @@ function ocHojas() {
 function _ocSeccion() { return (ON_SECCIONES.filter(function (x) { return x.key === _on.seccion; })[0] || {}).label || ''; }
 function _ocMesesTxt() {
   var app = _on.propias[_on.seccion];
-  return app ? _oaMesesTxt(app.estado.f.meses) : _on.seccion === 'calidad' ? (_on.cal.vista || {}).mesDesc || '' : _on.seccion === 'outbound' ? 'Meses de ' + _on.f.anio : _onPeriodoTxt();
+  return app ? _oaMesesTxt(app.estado.f.meses) : _on.seccion === 'calidad' ? (_on.cal.vista || {}).mesDesc || '' : _on.seccion === 'outbound' ? onSalMesesTxt() : _onPeriodoTxt();
 }
 function _ocAviso(e) { showToast('No se pudo exportar: ' + (e && e.message ? e.message : 'error desconocido') + '.', 'error'); }
 function _ocListas() { var h = ocHojas(); if (!h) showToast('Espera a que terminen de cargar los datos de la sección.', 'error'); return h; }
