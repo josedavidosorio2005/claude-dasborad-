@@ -28822,7 +28822,7 @@ Pedido de Jhojan, transmitido por el usuario el mismo día (v1.423.0). El usuari
 
 ## Jueves 24/12/2026 (parte 15): Clínica Aurora nuevo, listo para abrirse a la clínica (sin abrirlo)
 
-Pedido del usuario (24/12/2026, v1.430.0): preparar la apertura al cliente, con los nombres de los asesores ocultos y validado en el servidor, y definir qué vería el rol Calidad. **No se abrió:** `soloAdmin` sigue en `true` y los
+Pedido del usuario (24/12/2026, v1.431.0): preparar la apertura al cliente, con los nombres de los asesores ocultos y validado en el servidor, y definir qué vería el rol Calidad. **No se abrió:** `soloAdmin` sigue en `true` y los
 demás roles reciben 403. La referencia fue lo que cada rol ve hoy en el tablero de siempre.
 
 - **Lo que estaba mal:** solo una ruta mandaba de más. `/aurora/nuevo/calidad` le habría enviado al cliente los nombres reales, porque el motor seguía la regla de ORLANT. Ahora, en las fichas que copian su tablero de siempre

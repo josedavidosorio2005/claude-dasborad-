@@ -1,7 +1,7 @@
 # Plan: Clínica Aurora al estilo del ORLANT nuevo (piloto, 22/12/2026)
 
 **Estado: el usuario dio el OK a la tabla (22/12/2026), sin agrupar por año. Parte 1 (las llamadas) construida en la v1.403.0; parte 2 (WhatsApp y salida), en la
-v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador. Desde la v1.430.0 está listo para abrirse a otros roles, sin abrir (sección 6).** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
+v1.405.0; parte 3 (Agendas e Inasistencia), en la v1.407.0, y parte 4a (Total tráfico, Tipificación, Encuestas y Calidad), en la v1.408.0, y parte 4b (Errores, Gestión líneas internas y lo común), en la v1.409.0 (23/12/2026). Están todas las partes; sigue solo para el administrador. Desde la v1.431.0 está listo para abrirse a otros roles, sin abrir (sección 6).** La tabla está comprobada contra el código (v1.401.1) y contra producción (solo lectura y
 solo conteos). Las cifras no van aquí porque el repositorio es público: las tiene el usuario.
 
 **Pedido del usuario:** pasar el tablero de Clínica Aurora al estilo del ORLANT nuevo sin perder ninguna pestaña ni indicador, sobre el mismo
@@ -203,7 +203,7 @@ La parte 3 está hecha (v1.407.0, #1302): el usuario aprobó las capturas el 23/
 | Lo común: Exportar, «Ver datos», variación contra el mes anterior, mes parcial, «Actualizar datos» y el botón que lleva al mes con datos | 4b, hecha | No |
 | Abrirlo a los demás roles | Listo, sin abrir (24/12/2026) | No. Lo decide el usuario (sección 6) |
 
-## 6. Abrirlo a la clínica y al equipo: listo, pero NO abierto (v1.430.0, 24/12/2026)
+## 6. Abrirlo a la clínica y al equipo: listo, pero NO abierto (v1.431.0, 24/12/2026)
 
 Pedido del usuario (24/12/2026): dejar listo lo que faltaba para abrirlo al cliente, sin abrirlo. **Sigue solo para el administrador** (`soloAdmin`): los demás roles
 reciben 403. La regla es una sola: cada rol ve lo mismo que hoy ve en el tablero de siempre, ni más ni menos.
