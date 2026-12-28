@@ -29106,3 +29106,19 @@ Pedido de Edwin en la reunión de hoy, transmitido por el usuario.
 - **Las cuentas son las mismas** (`onSiPorLinea` y `onSiOpciones`): solo cambia dónde se ven. Responden a la línea y a las fechas, como antes.
 - Las ocho tarjetas van de a cuatro por fila (`on-kpis--ocho`), y de a dos en el celular.
 - **Comprobado** con datos inventados: `orlant-servicio-graficas-21dic.test.js` (dos pruebas nuevas), la suite completa y la pantalla a 375, 768 y 1440, en claro y oscuro.
+
+## Lunes 28/12/2026 (parte 12): Inventario Sistemas, «Torre / Todo en uno» en un solo registro (v1.435.0)
+
+Pedido de Bryan (Sistemas), transmitido por el usuario.
+
+- **Qué cambia:** en «Torres» y en los tipos propios del rango de torres (hoy, «Equipos Todo en Uno (AIO)») un solo registro lleva el serial de la torre y el de la pantalla por separado, procesador, RAM y disco (los campos de
+  siempre), el sistema operativo, y teclado y mouse, cada uno con marca y serial.
+- **Todo es opcional,** también el serial de la torre, que antes era obligatorio. Siguen obligatorios marca, modelo, propietario, precio, sede y departamento.
+- **Dónde sale:** la ficha, la ficha impresa, el acta (un solo renglón, con cada parte en su línea), los buscadores, la plantilla, y el Excel de exportar e importar.
+- **Serial repetido:** se avisa al escribirlo, al guardar y en la vista previa del Excel, con el código del equipo que ya lo tiene. Vale para todos los tipos y avisa sin impedir: hay equipos sin serial legible.
+- **No cambia** ningún código ni ningún equipo guardado. Un Excel de antes sigue sirviendo: con «Combinar», las columnas que no trae no borran nada.
+- **Cómo está hecho:** los cambios al HTML de Edwin son reemplazos exactos en el generador (`TODO_EN_UNO`); el aviso va en `inventario-codigos.js`. La migración `inv28dic_serial_torre_opcional_v1` solo quita la marca de obligatorio del
+  serial en los tipos propios de ese rango. Es idempotente y, si fallara, la app arranca igual.
+- **Comprobado:** ocho pruebas nuevas con datos inventados y las del Inventario que ya existían. En pantalla a 375, 768 y 1440, sin errores ni nada que se salga. El Inventario tiene un solo tema, el oscuro. En producción, solo mirando
+  la estructura, ningún campo creado a mano choca con los nuevos.
+- **Se revierte** con un PR que deshaga el merge. Lo escrito en los campos nuevos quedaría guardado, sin verse.

@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.435.0 — 28/12/2026
+
+- **Inventario Sistemas, «Torre / Todo en uno» en un solo registro.** Una torre o un todo en uno puede llevar el serial de la torre y el de la pantalla por separado, el sistema operativo, y el teclado y el mouse con su marca y su
+  serial. Todo es opcional, también el serial. Sale en la ficha, el acta, los buscadores y el Excel de importar y exportar. Los códigos y los equipos ya guardados no cambian, y un Excel viejo sigue sirviendo.
+- **Aviso de serial repetido:** si ese serial ya lo tiene otro equipo, la pantalla lo dice al escribirlo, al guardar y en la vista previa del Excel. Avisa, no impide guardar.
+
 ## 1.434.0 — 28/12/2026
 
 - **ORLANT nuevo, Servicio Inbound: «Uso del menú por línea» y «Uso del menú por opción» son dos tarjetas más.** Se ven solo al pulsarlas; ya no quedan fijas debajo de los demás indicadores. Cada tarjeta dice cuál es la más usada
