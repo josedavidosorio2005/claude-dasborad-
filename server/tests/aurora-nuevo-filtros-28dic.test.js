@@ -3,7 +3,8 @@
 //  · Con datos de varios años, «Año» trae «Todos», y las sumas de los dos canales cuadran con la base.
 //  · Salida por mes: con varios meses elegidos, las gráficas, la tabla y el Excel traen solo esos.
 //  · Las metas se piden al abrir. Una fecha escrita con el teclado no se borra a medias. «Ver datos» de una lista recortada trae todas las filas.
-// Los demás tableros (ORLANT, MOBILIZE y Hospital La María) siguen igual: se comprueba aquí mismo.
+// Lo de las fechas vale también en ORLANT, MOBILIZE, Infondo y Bivett (fechas-tableros-nuevos-28dic.test.js); las metas al abrir y la salida por mes son solo
+// de Aurora, y Hospital La María sigue igual (está en pausa): se comprueba aquí mismo.
 'use strict';
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
@@ -157,12 +158,13 @@ test('«Ver datos» de Encuestas por entidad trae todas, aunque la lista muestre
   estado.mas = true; const c = caja(); assert.equal(w._ocCajaEntera(c), c, 'si ya está completa, es la misma');
 });
 
-test('los demás tableros siguen igual: el rango se cruza con el mes, sin «Todos» en Año, y la salida trae todo el año', () => {
+test('los demás tableros: su salida por mes sigue con todo el año; y Hospital La María no cambia en nada, está en pausa', () => {
   const P = abrir({ campana: 'MOBILIZE', seccion: 'outbound' });
   P.w.onIniciar(Object.assign(plano(P.on.datos), { salm: SALIDA.map((x) => [x[0], x[1], 'cdr', x[2], 'cdr']) })); // MOBILIZE saca su salida del CDR
-  assert.ok(!P.w.onFicha().filtrosDeSiempre); assert.ok(!/value="todos"/.test(P.w.onFiltrosHtml()));
+  assert.ok(!P.w.onFicha().filtrosDeSiempre);
   P.mes('2026-09'); assert.equal(P.w.onSalMeses().length, 4); assert.match(P.w.onSalMesHtml(), /Meses de 2026<\/small>/);
   for (const c of ['ORLANT', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'INFONDO', 'CLINICA BIVETT']) { P.w.onUsarCampana(c); assert.ok(!P.w.onFicha().filtrosDeSiempre, c); }
-  P.w.onUsarCampana('ORLANT'); Object.assign(P.on.f, { anio: '2026', meses: ['2026-12'], dia: '', desde: '', hasta: '' });
+  P.w.onUsarCampana('HOSPITAL LA MARIA - CASTILLA'); P.on.seccion = 'inbound'; Object.assign(P.on.f, { anio: '2026', meses: ['2026-12'], dia: '', desde: '', hasta: '' });
+  assert.ok(!P.w.onFicha().fechasLibres); assert.ok(!/value="todos"/.test(P.w.onFiltrosHtml()));
   P.cambiar('on-desde', '2026-09-10'); assert.deepEqual(P.f(), { anio: '2026', meses: ['2026-12'], dia: '', desde: '2026-09-10', hasta: '' });
 });

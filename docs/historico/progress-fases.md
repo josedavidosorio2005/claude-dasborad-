@@ -29148,3 +29148,19 @@ Pedido del usuario: Jairo pidió la vista nueva y Edwin la va a revisar. Revisar
 - **En producción, solo lectura:** llamadas, WhatsApp y salida de julio a diciembre, iguales a las rutas del tablero de siempre.
 - **Pruebas:** `aurora-nuevo-filtros-28dic.test.js` (diez) y las de todos los tableros nuevos. Pantalla a 375, 768 y 1440, en claro y oscuro, sin errores ni nada que se salga.
 - **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Lunes 28/12/2026 (parte 14): «Desde» y «Hasta» en ORLANT, MOBILIZE, Infondo y Clínica Bivett nuevos (v1.435.1)
+
+Pedido del usuario: corregir en los demás tableros nuevos la misma falla de fechas de Clínica Aurora (parte 11). Hospital La María no se toca: está en pausa.
+
+- **La falla:** el tablero abre en el último mes. Un rango de otro mes se cruzaba con el mes elegido y quedaba solo la parte en común, o nada. También pasaba al revés: con un rango puesto, cambiar o agregar un mes dejaba el rango; y al poner
+  un día con el rango puesto. El rótulo decía las dos cosas («Diciembre 2026 · desde 15/11/2026 hasta 15/12/2026»), pero la cifra era solo la de diciembre.
+- **Ahora manda lo último que se elige.** La regla pasó a su propia marca en la ficha, `fechasLibres`: la llevan ORLANT, MOBILIZE, Infondo, Bivett y Aurora. `filtrosDeSiempre` queda para lo que es solo de Aurora (metas al abrir y salida por mes).
+- **También:** el calendario deja elegir cualquier día con datos; la fecha escrita con el teclado espera a que se termine; y, con datos de dos años, «Año» trae «Todos» (Agendas e Inasistencia de ORLANT ya lo entienden).
+- **Un caso más, también en Aurora:** al pasar a un canal o sección que no tiene el mes elegido, el tablero vuelve a su último mes; el rango del otro mes se quita con él.
+- **Quién lo pudo ver:** el tablero nuevo de ORLANT lo abre también la cuenta del cliente, con el botón «Nuevo», y tiene estos filtros desde el 10/12/2026. El Historial no guarda los filtros, así que no se sabe si pasó. Los de Infondo y Bivett los ve
+  solo el equipo interno, y los de MOBILIZE y Aurora, solo el administrador. El tablero de siempre no tenía la falla: allí el mes pone las dos fechas.
+- **Sin rango no cambia nada:** con datos inventados, cada año, mes, día e indicador da la misma pantalla, letra por letra, que sin el arreglo. Con los datos de producción (solo lectura), 888 pantallas de los cuatro tableros, iguales a las publicadas; y un
+  rango de dos meses en cada uno, igual a la suma de sus datos.
+- **Pruebas:** `fechas-tableros-nuevos-28dic.test.js`, una por tablero, más las otras secciones de ORLANT, el teclado y que Hospital La María siga igual. Pantalla a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

@@ -163,7 +163,7 @@ test('Tarjetas: la variación contra el mes anterior y el mes parcial son los de
 
 test('Sin datos: el aviso lleva al último mes con datos, en el tablero y en cada sección', () => {
   const on = N.w._on; N.w.onUsarCampana(AUR); Object.assign(on, { seccion: 'inbound', canal: 'call' }); N.w.onIniciar(plano(salm)); Object.assign(on.f, { meses: [], desde: '2027-01-01', hasta: '2027-01-31' });
-  const h = N.w.onInboundHtml(); assert.match(h, /Sin datos de Tráfico de Llamadas para/); assert.match(h, /El último mes con datos es Diciembre 2026\.<\/p><button[^>]*data-oc-mes="2026-12">Ver Diciembre 2026</); assert.doesNotMatch(h, /on-kpis/);
+  const h = N.w.onInboundHtml(); assert.match(h, /Sin datos de Tráfico de Llamadas desde 01\/01\/2027 hasta 31\/01\/2027\./); assert.match(h, /El último mes con datos es Diciembre 2026\.<\/p><button[^>]*data-oc-mes="2026-12">Ver Diciembre 2026</); assert.doesNotMatch(h, /on-kpis/);
   const render = N.w.onRender, foco = N.w._onFocoDe; let n = 0; N.w.onRender = () => { n++; }; N.w._onFocoDe = nada; N.w.ocIrAMes('2026-12'); N.w.onRender = render; N.w._onFocoDe = foco;
   assert.equal(n, 1); assert.deepEqual([plano(on.f.meses), on.f.desde, on.f.hasta, on.f.anio], [['2026-12'], '', '', '2026']); assert.match(N.w.onInboundHtml(), /on-kpis/);
   assert.equal(N.w.ocSinDatosHtml('X', [], []), '<div class="on-empty" role="status"><p>Sin datos de X.</p></div>');

@@ -22,11 +22,14 @@
 // `basico` (pedido del usuario, 21/12/2026: Infondo y Clínica Bivett): solo llamadas de entrada, con los indicadores de
 // Hospital La María en 7 tarjetas y la tabla por día o por mes. Sin WhatsApp, salida ni «Ver más». Se abre directo desde la
 // tarjeta de la campaña. Sin logo se ve el nombre. Metas en null: «Meta sin definir» hasta que Edwin las dé.
+// `fechasLibres` (28/12/2026): en los filtros manda lo último que se elige. Una fecha de otro mes abre el Mes, y elegir un mes o un día quita Desde y Hasta;
+// así un rango nunca se cruza con lo que ya estaba elegido. Con datos de varios años, «Año» trae «Todos». Hospital La María no la lleva: está en pausa.
 var ON_CAMPANAS = {
   ORLANT: {
     nombre: 'ORLANT', // en los textos
     logo: { src: 'img/clientes/orlant-logo.png', src2: 'img/clientes/orlant-logo@2x.png', alt: 'Orlant', ancho: 92, alto: 28, altoMovil: 22 },
     ruta: '/orlant/nuevo', // + /datos, /simultaneos y /calidad
+    fechasLibres: true,
     secciones: ['inbound', 'servicio', 'outbound', 'agendas', 'calidad', 'proactivas', 'equidad'],
     // Nivel de servicio 20 s (mínimo), abandono (máximo) y ocupación (franja), en %.
     metas: { n20: 80, pb: 5, ocuMin: 75, ocuMax: 85 },
@@ -53,15 +56,15 @@ var ON_CAMPANAS = {
   },
   // 28/12/2026 (reunión con Edwin): `detalleTarjeta`: la tabla «Detalle por día» es una tarjeta más. `tipcdr`: la Tipificación de sus llamadas, la entrada
   // y la salida por separado (orlant-nuevo-basico.js).
-  INFONDO: Object.assign(_onFichaBasica('Infondo', '/infondo/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true }),
-  'CLINICA BIVETT': Object.assign(_onFichaBasica('Clínica Bivett', '/bivett/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true }),
+  INFONDO: Object.assign(_onFichaBasica('Infondo', '/infondo/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true, fechasLibres: true }),
+  'CLINICA BIVETT': Object.assign(_onFichaBasica('Clínica Bivett', '/bivett/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true, fechasLibres: true }),
   // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; desde el 23/12 tiene todo su tablero de siempre. Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
   'CLINICA AURORA': Object.assign(_onFichaBasica('Clínica Aurora', '/aurora/nuevo'), {
     logo: { src: 'img/clientes/aurora-logo.png', src2: 'img/clientes/aurora-logo@2x.png', alt: 'Clínica Aurora', ancho: 95, alto: 28, altoMovil: 22 },
     secciones: ['inbound', 'outbound', 'ttrafico', 'agbases', 'tipif', 'inaesp', 'encuestas', 'calidad', 'errores', 'lineasint'], soloAdmin: true, comoSiempre: true,
-    // 28/12/2026 (revisión de sus filtros): manda lo último que se elige, para que una fecha de otro mes no deje el tablero sin datos; con datos de varios
-    // años, «Todos» en Año; y las metas se piden al abrir.
+    fechasLibres: true,
+    // 28/12/2026 (revisión de sus filtros): las metas se piden al abrir, y la salida por mes trae solo los meses elegidos.
     filtrosDeSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
@@ -90,6 +93,7 @@ ON_CAMPANAS['HOSPITAL LA MARIA - SEDE 33'] = _onFichaSedeHlm('Sede 33', '/hlm-se
 ON_CAMPANAS.MOBILIZE = Object.assign(_onFichaBasica('Mobilize', '/mobilize/nuevo'), {
   logo: { src: 'img/clientes/mobilize-logo.png', src2: 'img/clientes/mobilize-logo@2x.png', alt: 'Mobilize', ancho: 140, alto: 25, altoMovil: 20 },
   secciones: ['inbound', 'unicas', 'salidas', 'horas', 'tipllam', 'encuesta', 'calidad'], soloAdmin: true, comoSiempre: true, soloTitulos: true, eficacia: true, fcrBase: 'empezaron',
+  fechasLibres: true,
   lineas: [{ k: 'SAC', nombre: 'SAC', orden: 1, serie: 0 }, { k: 'KEY ACCOUNT', nombre: 'Key Account', orden: 2, serie: 1 }],
   textos: { rec: 'Llamadas ingresadas', ent: 'Ingresadas', atencion: 'Contestadas / ingresadas', col: 'Llamadas ingresadas', filtro: 'Tipo de línea' },
 });
@@ -175,7 +179,7 @@ function onNombreMotivo(m) {
 
 // ¿La fecha entra en los filtros de fecha? (año, meses, día, desde, hasta). `dia` es «AAAA-MM-DD» (con un mes
 // elegido) o el número de día «7» (con varios meses), como el HTML.
-function onAnioElegido(f) { return f.anio && f.anio !== 'todos' ? String(f.anio) : ''; } // 'todos': Clínica Aurora, con datos de varios años
+function onAnioElegido(f) { return f.anio && f.anio !== 'todos' ? String(f.anio) : ''; } // 'todos': con datos de varios años (`fechasLibres`)
 function onFechaOk(d, f) {
   d = String(d || '').slice(0, 10);
   if (!d) return false;
