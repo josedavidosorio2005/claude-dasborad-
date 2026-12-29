@@ -251,3 +251,17 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
 /* 28/12/2026: el resumen de la carga antes de guardarla */
 .sta-rev{margin:12px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:700px){.sta-rev{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 28/12/2026: lo que se elige antes de guardar o eliminar una carga */
+.sta-op{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.sta-op input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0}
+.sta-op span{min-width:0;overflow-wrap:anywhere}
+.sta-op small{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.sta-borrar{background:var(--red);color:#fff;border-color:var(--red)}
+.sta-borrar:disabled{opacity:.55}
+.gs-exp{margin:-2px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13.5px;line-height:1.5}
+.gs-exp small{color:var(--muted)}
+/* La ventana de eliminar: baja solo el contenido; los botones quedan siempre a la vista */
+.sta-elim{display:flex;flex-direction:column;overflow:hidden}
+.sta-elim .bd{flex:1 1 auto;min-height:0;overflow:auto}
+.sta-elim footer{flex:0 0 auto}
+.sta-elim footer .btn{white-space:normal}

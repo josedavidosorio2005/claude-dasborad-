@@ -29272,3 +29272,64 @@ Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fecha
   sus tablas: de esas se dice el mes.
 - **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
 - **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (diez). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 1): los chats de diciembre y del 30 de noviembre, recuperados (ORLANT y Clínica Aurora)
+
+Pendiente 22, con el OK escrito del usuario (28 y 29/12/2026): 2 consultas a Wolkvox, una por campaña. Edwin aprobó contar cada chat el día en que el paciente escribió. Solo datos y documentos: la app no cambia.
+
+- **Antes:** la corrida de las 7:00 salió bien en todas las campañas y fue la primera que sumó sola los chats abiertos antes (en las dos, del domingo 27). Respaldo de producción a las 8:12, íntegro y subido a S3.
+- **Qué se hizo:** «Ejecutar ahora» sin mes (del 1 al 28 de diciembre), `whatsapp` en ORLANT y `tipificacion_whatsapp` en Aurora. Las dos salieron bien a la primera.
+- **Ningún chat perdido ni repetido.** Se guardó antes una huella anónima de cada chat (asesor, fecha, hora y cola) y después seguían todas. En ORLANT, las filas crecieron exactamente en el número de chats que cerraron otro día. Lo único que la descarga
+  trajo y no se guarda son los chats sin asesor o sin codificación, como siempre.
+- **ORLANT, 30 de noviembre:** se sumaron los que se abrieron ese día y cerraron en diciembre (decisión de Edwin, 28/12). El resto de noviembre no cambió. En Aurora, noviembre es manual y no se tocó.
+- **Cuánto cambió, del 1 al 27 de diciembre:**
+
+| | ORLANT | Clínica Aurora |
+|---|---|---|
+| Chats de entrada | +10,7 % | +2,7 % (el resto ya se había recuperado el 21/12) |
+| Chats de salida | +10,0 % | +0,6 % |
+| Agendas por WhatsApp | +5,4 % | +1,6 % |
+| Agendas por cada 100 chats | −1,4 puntos | −0,5 puntos |
+| TMO de WhatsApp | +10 %: los que faltaban son los más largos, y además se llenó del 1 al 10, que estaba vacío | No lo muestra |
+
+- **No cambiaron:** el Tráfico, el abandono, el Nivel de servicio y la Ocupación, comparados día por día y cola por cola. El WhatsApp de salida sí sube, porque sale de la Tipificación.
+- **Dos colas de ORLANT con otro nombre en Wolkvox:** la 4346 pasó de «WHATSAPP VESTIBULAR» a «LIBRE», y su único chat de diciembre ya no sale en pantalla. Y desde el 23/12 hay una nueva, «PACIENTES PARTICULARES» (4324), que tampoco sale porque su nombre no
+  dice «WHATSAPP». No se cambió nada: quedó como pregunta para Edwin (63 en `docs/pendientes.md`).
+- **Respaldo del 28/12 a las 22:15:** «success» y «S3: OK». Fue el primero con los paquetes nuevos de AWS (#1330), que se queda.
+
+## Martes 29/12/2026 (parte 2): Cargar datos no habla de un día que no se ha preguntado (v1.438.1)
+
+Corrección de la 1.438.0, encontrada al comprobarla en producción unos minutos después de publicarla.
+
+- **Qué estaba mal:** las tarjetas de MOBILIZE decían «Del 25/12/2026 al 28/12/2026 no hubo datos en Wolkvox». El 28/12 era ese mismo día y no se había consultado: MOBILIZE corre tres veces al día, pero siempre pide «el mes en curso hasta ayer». Solo era la frase: ningún dato estaba mal ni faltaba.
+- **Por qué pasó:** `centro-cargas-estado.js` calculaba el último día pedido con una regla propia, y su prueba repetía la misma suposición. En las demás campañas la regla acertaba.
+- **Arreglo:** el último día pedido sale de `planDe` (`server/wolkvox-auto.js`), el mismo plan con el que se consulta. Una corrida anterior al primer mes de la campaña no pide nada, y ya no cuenta como día pedido.
+- **Prueba:** `centro-cargas-al-dia-28dic.test.js` (once): todas las campañas, a las 00:05, 7:00 y 13:00, y el primer día del mes. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 3): cuatro arreglos de la STA (v1.439.0)
+
+Pedido del usuario después del informe de la tarde («¿la STA cambia casos sola?»: no). Los cuatro huecos eran de información: la plataforma hacía lo que se le pedía, pero no decía a quién afectaba ni dejaba el rastro completo.
+
+- **a) De qué asesora salió cada caso, a cuál llegó, quién y cuándo.** Tabla nueva `sta_movimientos`, solo de agregar. La llenan dos disparadores sobre `sta_casos` (cambio de `agenteId` o `retiroId`, y borrado), así que no depende de acordarse de anotarlo en cada función: asignar, pasar, devolver,
+  regresar, cargar, actualizar estado, retirar, devolver un retiro, revertir reactivados y eliminar una carga. Cada acción les pone el motivo, quién y los nombres de ese momento, en su misma transacción (`MOV.anotar`). Los disparadores no leen `users`, para que ninguna migración de esa tabla los rompa.
+  Se ve en Gestionados («Movimientos entre asesoras», por número o por fechas) y el Historial de la plataforma dice cuántos casos fueron de quién a quién. De antes de esta versión no hay de dónde sacarlo.
+- **b) Eliminar una carga se revisa antes.** El servidor hace la eliminación y la deshace (`transaccionRevisable`): por eso el aviso dice exactamente de qué bandejas salen casos. El botón se activa al marcar «Sí, sacar N casos…». Si alguien gestiona uno mientras tanto, la firma ya no vale: no se elimina
+  y se muestran las cifras nuevas. Sin firma (una página abierta con la versión anterior) tampoco.
+- **c) Subir una base deja elegir.** La revisión suma dos casillas, marcadas de entrada: reactivar los retirados que vienen (cuántos y qué día se retiraron) y sacar de las bandejas los que ya no están «En proceso» o «Sin contacto» (de quién y con qué Estado). Sin marcar, esos casos quedan tal cual,
+  también su Estado, y la próxima carga lo vuelve a preguntar. La firma incluye lo que se eligió y de qué bandeja sale cada caso.
+- **d) Qué cuenta «No contesta».** El número de «Regresar por codificación» son los casos que hoy siguen en Gestionados con ella, por la fecha de su última gestión. Ahora lo dice, con cuántas gestiones hubo, cuántas se devolvieron, qué día y quién (sale de «Gestiones anteriores»).
+- **Ninguna cifra cambia** y ningún permiso tampoco: los movimientos los lee quien gestiona la STA (supervisor de ORLANT y administrador completo).
+- **Pruebas:** `sta-movimientos-28dic.test.js` (seis) y las 556 que tocan la STA. Se ajustaron las que comparaban el texto del Historial y las que eliminaban una carga sin revisarla (`sta-eliminar.js`). En pantalla: 60 comprobaciones a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge. `sta_movimientos` y sus disparadores quedarían en la base sin estorbar; quitarlos es una migración aparte.
+
+## Martes 29/12/2026 (parte 4): MOBILIZE nuevo, la lista de skills de la Tipificación sigue a «Entrada o salida» (v1.439.1)
+
+Pedido del usuario: el mismo filtro que se publicó para Aurora el 28/12 (parte 19), reutilizando lo hecho.
+
+- **Qué cambia:** en MOBILIZE, tablero nuevo, los filtros de la Tipificación van Mes, «Entrada o salida», Agente y Skill. La lista de skills trae solo los del tipo elegido; con «Todos», todos. Si el elegido no es de ese tipo, vuelve a «Todos» antes de pedir los datos.
+- **La lista sale de la misma columna que usa el filtro.** En MOBILIZE «Entrada o salida» manda el tipo guardado de cada llamada (`inbound`, `outbound_ma` u `otro`), no la regla de salida de las demás campañas. Con la lista de Aurora (`skillsPorSentido`), un «-» de una llamada interna saldría en Entrada sin tener nada.
+  Por eso `skillsOpciones` (`server/tipificaciones.js`) agrega `skillsPorTipo` en las campañas que filtran así. La respuesta de las demás no cambia.
+- **Con el teclado,** el foco sigue en «Entrada o salida» aunque la barra de filtros se vuelva a pintar (`oaCrear`, `orlant-nuevo-aurora.js`).
+- **Las cifras no cambian:** con cada mes, tipo, skill y agente, el tablero nuevo da lo mismo que el de siempre, también en Exportar. En producción, solo leyendo: cada skill de MOBILIZE cuenta en un solo tipo.
+- **Los demás tableros no cambian,** tampoco Hospital La María.
+- **Prueba:** `mobilize-tipificacion-sentido-29dic.test.js` (cuatro). En pantalla, 115 comprobaciones a 375, 768 y 1440, en claro y oscuro, con datos inventados. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

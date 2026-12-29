@@ -453,10 +453,13 @@ function tipificacionesOpciones(db, campana, canal) {
 // Fase 267: las reglas solo leen skill, skillId y tipoInteraccion, asi que se evaluan sobre sus combinaciones distintas
 // (decenas) y no fila por fila (todo el historial): el mismo resultado, sin el costo.
 function skillsOpciones(db, campana, canal, soloWa) {
-  const filas = db.prepare(`SELECT DISTINCT ${canal === 'LLAMADAS' ? skillOpcionesSql(campana) : 'skill'} AS v, COALESCE((${condSalidaCanalSql(campana, canal)}), 0) AS salida
+  const filas = db.prepare(`SELECT DISTINCT ${canal === 'LLAMADAS' ? skillOpcionesSql(campana) : 'skill'} AS v, COALESCE((${condSalidaCanalSql(campana, canal)}), 0) AS salida, tipoInteraccion AS tipo
     FROM (SELECT DISTINCT skill, skillId, tipoInteraccion FROM tipificaciones WHERE campana = ? AND canal = ?${soloWa}) ORDER BY v`).all(campana, canal);
-  const de = (salida) => filas.filter((r) => !!r.salida === salida).map((r) => r.v);
-  return { skills: [...new Set(filas.map((r) => r.v))], skillsPorSentido: { entrada: de(false), salida: de(true) } };
+  const de = (cuales) => [...new Set(filas.filter(cuales).map((r) => r.v))];
+  const l = { skills: de(() => true), skillsPorSentido: { entrada: de((r) => !r.salida), salida: de((r) => !!r.salida) } };
+  // 29/12/2026: en MOBILIZE ese filtro manda el tipo guardado (tipoInteraccion), no la regla de salida. Su lista, con esa misma columna.
+  if (!salidaPorGuion(campana)) l.skillsPorTipo = Object.fromEntries(['inbound', 'outbound_ma', 'otro'].map((t) => [t, de((r) => r.tipo === t)]));
+  return l;
 }
 
 // Fase 267: solo los meses con datos de cada canal (lo unico que necesita el

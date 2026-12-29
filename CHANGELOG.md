@@ -7,6 +7,26 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.439.1 — 29/12/2026
+
+- **MOBILIZE (tablero nuevo), Tipificación:** «Entrada o salida» va de primero, y la lista de skills muestra solo los de lo que elijas, igual que en Clínica Aurora. Con «Todos» salen todos.
+- Si el skill que tenías elegido no es de entrada (o de salida), vuelve a «Todos» y la pantalla no queda vacía. Las cifras no cambian.
+
+
+## 1.439.0 — 29/12/2026
+
+- **Gestión STA, «Movimientos entre asesoras»** (pestaña Gestionados): de qué asesora salió cada caso, a cuál llegó, quién lo hizo y cuándo. Se busca por número o por fechas. Se registra desde esta versión.
+- **Eliminar una carga** avisa antes cuántos casos están en bandejas y de quién, y pide confirmar.
+- **Subir una base** muestra, antes de guardar, cuántos casos salen de bandejas y cuántos retirados vuelven, y deja elegir. Lo marcado es lo de siempre.
+- **«Regresar por codificación»** explica qué cuenta su número (por ejemplo, «No contesta»), cuántas gestiones se devolvieron, qué día y quién lo hizo.
+- Ninguna cifra cambia.
+
+
+## 1.438.1 — 29/12/2026
+
+- **Cargar datos, MOBILIZE:** el aviso «no hubo datos en Wolkvox» incluía el día de hoy, que todavía no se ha consultado. Ahora llega hasta ayer. Los datos estaban bien.
+
+
 ## 1.438.0 — 28/12/2026
 
 - **Cargar datos:** cada módulo dice si se carga solo o a mano, cuándo fue la última consulta o la última carga y hasta qué día hay datos.

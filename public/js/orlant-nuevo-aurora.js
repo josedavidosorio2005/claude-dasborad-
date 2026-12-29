@@ -143,11 +143,11 @@ function oaCrear(tipo) {
   function ponerFiltros() {
     if (tipo === 'agbases') oaQuitarAusentes(s);
     var html = oaFiltrosHtml(s), dd = parte('details.on-dd'), abierto = !!dd && dd.open;
-    if (html !== filtros) { // con el foco adentro (se eligió un mes), sigue abierto y en la misma casilla
-      var act = document.activeElement, m = act && el.contains(act) && act.getAttribute('data-oa-mes');
+    if (html !== filtros) { // con el foco adentro (se eligió un mes o un filtro que cambia la lista de otro), sigue abierto y en la misma casilla
+      var act = document.activeElement, de = act && el.contains(act) ? ['data-oa-mes', 'data-oa-f'].filter(function (a) { return act.getAttribute(a); })[0] : '', m = de && act.getAttribute(de);
       parte('.on-tot-filtros').innerHTML = html; filtros = html;
       parte('details.on-dd').open = abierto;
-      if (m) { var c = parte(_onSel('data-oa-mes', m)); if (c) c.focus(); }
+      if (m) { var c = parte(_onSel(de, m)); if (c) c.focus(); }
     }
     Array.prototype.forEach.call(el.querySelectorAll('[data-oa-f]'), function (x) { var v = s.f[x.getAttribute('data-oa-f')]; if (x.value !== v) x.value = v; });
     Array.prototype.forEach.call(el.querySelectorAll('[data-oa-mes]'), function (x) { var k = x.getAttribute('data-oa-mes'); x.checked = k === '__todos' ? !s.f.meses.length : s.f.meses.indexOf(k) !== -1; });

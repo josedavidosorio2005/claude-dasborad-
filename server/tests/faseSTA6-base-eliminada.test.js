@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
@@ -25,7 +26,7 @@ test('eliminar una carga sin gestionados: queda en el registro como Â«EliminadaÂ
   let cg = (await request(app).get(B + '/cargas').set(H(admin))).body.cargas.find((x) => x.archivo === 'base-a-eliminar.xlsx');
   assert.equal(cg.tieneArchivo, true);
   assert.equal(cg.eliminadaAt, null);
-  const r = await request(app).delete(B + '/cargas/' + cg.id).set(H(admin));
+  const r = await eliminarCarga(cg.id, H(admin));
   assert.equal(r.status, 200);
   assert.equal(r.body.eliminados, 2);
   cg = (await request(app).get(B + '/cargas').set(H(admin))).body.cargas.find((x) => x.id === cg.id);
@@ -37,7 +38,7 @@ test('eliminar una carga sin gestionados: queda en el registro como Â«EliminadaÂ
   assert.equal(cg.tieneArchivo, false, 'el Excel original se borra con la base');
   assert.equal((await request(app).get(B + '/cargas/' + cg.id + '/archivo').set(H(admin))).status, 404);
   // Eliminarla otra vez: 409, sin tocar nada.
-  assert.equal((await request(app).delete(B + '/cargas/' + cg.id).set(H(admin))).status, 409);
+  assert.equal((await eliminarCarga(cg.id, H(admin))).status, 409);
   assert.match(db.prepare("SELECT detalle FROM historial WHERE accion = 'STA_CARGA_ELIMINAR' ORDER BY id DESC").get().detalle, /2 casos eliminados/);
 });
 

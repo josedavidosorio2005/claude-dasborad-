@@ -50,9 +50,10 @@ const ELEGIDOS = [[], ...MESES.map((m) => [m]), ['2026-08', '2026-09'], ['2026-0
 const que = (f) => JSON.stringify(f);
 
 test('Tipificación: la torta, la «Distribución», las tres tarjetas y la hoja de Exportar son las de siempre, con cada mes y filtro', async () => {
-  let n = 0, conOtras = 0, vacias = 0;
+  let n = 0, conOtras = 0, vacias = 0; const por = (await get('/calidad/tipificacion/opciones?campana=' + C + '&canal=LLAMADAS')).skillsPorTipo;
   for (const meses of ELEGIDOS) for (const agente of ['', AS[1]]) for (const skill of ['', SK[1], 'LLAMADAS DE SALIDA']) for (const tipo of ['', 'inbound', 'outbound_ma', 'otro']) {
-    const f = { meses, agente, skill, tipo }, V = await X.viejaTipificacion(f), U = await X.nuevaTipificacion(f);
+    // Desde el 29/12/2026, un skill que no es del tipo elegido vuelve a «Todos» en el nuevo.
+    const f = { meses, agente, skill, tipo }, V = await X.viejaTipificacion({ ...f, skill: !tipo || por[tipo].includes(skill) ? skill : '' }), U = await X.nuevaTipificacion(f);
     assert.deepEqual(U.tarjetas, V.tarjetas, que(f)); assert.deepEqual(U.lista, V.lista, que(f)); assert.equal(U.total, V.total, que(f)); assert.deepEqual(U.hojas, V.hojas, que(f)); n++;
     if (/on-mot-otros"/.test(U.html)) conOtras++; if (!U.total) vacias++; else assert.equal(U.lista.reduce((s, x) => s + num(x[1]), 0), U.total, que(f));
     assert.doesNotMatch(U.html, /NaN|undefined|null|De otra campaña|Chat_que_no|Chat que no/, que(f));
@@ -93,7 +94,7 @@ test('los filtros de cada sección, el orden del menú y los avisos', async () =
   X.N.w.onUsarCampana(C); assert.deepEqual(plano(X.N.w.onSeccionesVisibles(true, true, {}).map((x) => x.label)), ['Tráfico Inbound', 'Llamadas únicas', 'Tráfico Outbound', 'Flujo por hora', 'Tipificación', 'Encuesta', 'Calidad']);
   const cuales = (h) => [...h.matchAll(/<label class="on-campo"><span>([^<]*)<\/span><select[^>]*data-oa-f="(\w+)"/g)].map((m) => [m[1], m[2]]), op = (h, k) => [...new RegExp('data-oa-f="' + k + '">([\\s\\S]*?)</select>').exec(h)[1].matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
   const t = await X.nuevaTipificacion({ meses: [] }), e = await X.nuevaEncuesta({ meses: [] });
-  assert.deepEqual(cuales(t.filtros), [['Agente', 'agente'], ['Skill', 'skill'], ['Entrada o salida', 'tipo']]); assert.deepEqual(cuales(e.filtros), [['Skill', 'skill'], ['Asesor', 'agente']]);
+  assert.deepEqual(cuales(t.filtros), [['Entrada o salida', 'tipo'], ['Agente', 'agente'], ['Skill', 'skill']]); assert.deepEqual(cuales(e.filtros), [['Skill', 'skill'], ['Asesor', 'agente']]);
   const oT = await get('/calidad/tipificacion/opciones?campana=' + C + '&canal=LLAMADAS'), oE = await get('/calidad/encuestas/opciones?campana=' + C);
   assert.deepEqual(op(t.filtros, 'tipo'), ['', 'inbound', 'outbound_ma', 'otro']); assert.deepEqual(op(t.filtros, 'agente'), ['', ...oT.agentes.filter(Boolean)]); assert.deepEqual(op(t.filtros, 'skill'), ['', ...oT.skills.filter(Boolean)]);
   assert.deepEqual(op(e.filtros, 'skill'), ['', ...oE.skills]); assert.deepEqual(op(e.filtros, 'agente'), ['', ...AS]);

@@ -12,6 +12,7 @@ const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const dbMod = require('../db');
@@ -113,7 +114,7 @@ test('después de cada acción, la app del supervisor queda igual que con el est
   await igualAlCompleto('cambiar tipificaciones', cli);
   ok(await cargarBase('base-p09-2.xlsx', NUMEROS.slice(40, 60).map((n) => fila(n, n.endsWith('1') ? 'Sin contacto' : 'En proceso'))), 'carga 2');
   await igualAlCompleto('cargar base con nuevos y repetidos', cli);
-  const borrada = ok(await request(app).delete(B + '/cargas/' + carga1 + '?conservar=1').set(H(sup)));
+  const borrada = ok(await eliminarCarga(carga1, H(sup), true));
   assert.ok(borrada.eliminados > 0);
   const tras = await igualAlCompleto('eliminar la primera base (conservando gestionados)', cli);
   assert.ok(tras.bytes < completo0.bytes);

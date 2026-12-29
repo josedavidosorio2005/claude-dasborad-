@@ -113,18 +113,21 @@ const SIN_REVISAR = 'Ahora cada carga se revisa antes de guardarla: recarga la p
 // ── Supervisor ──
 router.post(BASE + '/cargas', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const datos = { archivo: b.archivo, filas: b.filas, columnas: b.columnas, por: actorLabel(req.actor) };
+  // 28/12/2026: qué se elige en la revisión. Sin decir nada (true o ausente), lo de siempre: los retirados vuelven y los que no se gestionan salen.
+  const datos = { archivo: b.archivo, filas: b.filas, columnas: b.columnas, por: actorLabel(req.actor), reactivar: b.reactivar !== false, sacar: b.sacar !== false };
   if (b.dryRun === true) return res.json(STA.cargar(db, Object.assign({ dryRun: true }, datos)));
   if (typeof b.firma !== 'string') return res.status(409).json({ error: SIN_REVISAR });
   const r = STA.cargar(db, Object.assign({ archivoB64: b.archivoB64, firma: b.firma }, datos));
-  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.reactivados ? `, ${r.reactivados} reactivados (retirados ${r.retiradosEl})` : '') + numerosDe(r));
+  log(req, 'STA_CARGA', `${STA.CAMPANA} · ${r.leidas} filas: ${r.nuevos} nuevos, ${r.dup} ya existían, ${r.actEst} actualizados, ${r.sinNum} sin número` + (r.reactivados ? `, ${r.reactivados} reactivados (retirados ${r.retiradosEl})` : '')
+    + (!r.retirados.reactiva && r.retirados.vienen ? `, ${r.retirados.vienen} siguen retirados (se eligió no reactivar)` : '') + (!r.bandejas.saca && r.bandejas.salen ? `, ${r.bandejas.salen} se quedaron en su bandeja (se eligió no sacarlos)` : '')
+    + numerosDe(r) + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026): «Actualizar estado» (Numero Autorizacion + Estado), solo casos existentes.
 router.post(BASE + '/estados', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
   const r = STA.actualizarEstados(db, { archivo: b.archivo, filas: b.filas, por: actorLabel(req.actor) });
-  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen` + (r.retirados ? `, ${r.retirados} retirados (sin cambio)` : '') + numerosDe(r));
+  log(req, 'STA_ESTADOS', `${STA.CAMPANA} · ${r.leidas} filas: ${r.actualizados} actualizados, ${r.sinCambio} sin cambio, ${r.salieron} salieron de la gestión, ${r.volvieron} volvieron, ${r.noExisten} no existen` + (r.retirados ? `, ${r.retirados} retirados (sin cambio)` : '') + numerosDe(r) + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 // Pedido de Edwin (25/11/2026, 2:45 p. m.): histórico con gestión. dryRun = revisar sin escribir.
@@ -141,10 +144,14 @@ router.get(BASE + '/cargas/:id/archivo', requireActor, soloGestor, h((req, res) 
   res.set('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(a.nombre));
   res.send(a.contenido);
 }));
+// 28/12/2026 (pedido del usuario): eliminar se revisa antes. Dice, sin eliminar nada, cuántos casos salen y de la bandeja de quién.
+router.post(BASE + '/cargas/:id/revisar-eliminar', requireActor, soloGestor, h((req, res) => {
+  res.json(STA.borrarCarga(db, req.params.id, (req.body || {}).conservar === true, actorLabel(req.actor), { dryRun: true }));
+}));
 router.delete(BASE + '/cargas/:id', requireActor, soloGestor, h((req, res) => {
-  const r = STA.borrarCarga(db, req.params.id, req.query.conservar === '1', actorLabel(req.actor));
+  const r = STA.borrarCarga(db, req.params.id, req.query.conservar === '1', actorLabel(req.actor), { firma: typeof req.query.firma === 'string' ? req.query.firma : null });
   log(req, 'STA_CARGA_ELIMINAR', `${STA.CAMPANA} · carga ${Number(req.params.id)}: ${r.eliminados} casos eliminados, ${r.conservados} gestionados conservados`
-    + (r.vuelvenARetirados ? `, ${r.vuelvenARetirados} reactivados volvieron a quedar retirados` : '') + (r.seQuedan ? `, ${r.seQuedan} reactivados se quedaron` : ''));
+    + (r.vuelvenARetirados ? `, ${r.vuelvenARetirados} reactivados volvieron a quedar retirados` : '') + (r.seQuedan ? `, ${r.seQuedan} reactivados se quedaron` : '') + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 // Pedido de Edwin (22/12/2026): «Revertir» los casos retirados que una carga reactivó. Lo hace quien puede cargar y eliminar
@@ -154,20 +161,20 @@ router.post(BASE + '/cargas/:id/revertir-reactivados', requireActor, soloGestor,
   if (!r.dryRun && r.aRevertir) {
     log(req, 'STA_REACTIVADOS_REVERTIR', `${STA.CAMPANA} · carga ${r.cargaId}: ${r.aRevertir} reactivados volvieron a quedar retirados`
       + (r.conGestionNueva ? `, ${r.conGestionNueva} se quedaron (gestión nueva)` : '') + (r.retiroDevuelto ? `, ${r.retiroDevuelto} se quedaron (retiro devuelto)` : '')
-      + ` · STA ${r.totalAntes} → ${r.totalDespues}`);
+      + ` · STA ${r.totalAntes} → ${r.totalDespues}` + STA.textoMovimientos(r.movimientos));
   }
   res.json(r);
 }));
 router.post(BASE + '/asignar', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const r = STA.asignar(db, { agenteId: b.agenteId, cantidad: b.cantidad, filtros: b.filtros });
-  log(req, 'STA_ASIGNAR', `${STA.CAMPANA} · ${r.asignados} de ${r.pedidos} pedidos (${r.disponibles} disponibles) al asesor ${Number(b.agenteId)}`);
+  const r = STA.asignar(db, { agenteId: b.agenteId, cantidad: b.cantidad, filtros: b.filtros, por: actorLabel(req.actor) });
+  log(req, 'STA_ASIGNAR', `${STA.CAMPANA} · ${r.asignados} de ${r.pedidos} pedidos (${r.disponibles} disponibles) al asesor ${Number(b.agenteId)}` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 router.post(BASE + '/devolver', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const r = STA.devolver(db, { agenteId: b.agenteId, cantidad: b.cantidad, numeros: b.numeros });
-  log(req, 'STA_DEVOLVER', `${STA.CAMPANA} · ${r.devueltos} casos del asesor ${Number(b.agenteId)} a libres`);
+  const r = STA.devolver(db, { agenteId: b.agenteId, cantidad: b.cantidad, numeros: b.numeros, por: actorLabel(req.actor) });
+  log(req, 'STA_DEVOLVER', `${STA.CAMPANA} · ${r.devueltos} casos del asesor ${Number(b.agenteId)} a libres` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 // Pedido de Edwin (23/11/2026): regresar gestionados a disponibles (por codificación o marcados).
@@ -181,15 +188,18 @@ router.post(BASE + '/gestionados/regresar', requireActor, soloGestor, h((req, re
     : `${r.regresados} gestionados regresados a disponibles`;
   log(req, 'STA_REGRESAR', `${STA.CAMPANA} · ${que} · ` + (Array.isArray(b.numeros) ? 'marcados uno a uno' : 'codificación «' + String(b.tipi).slice(0, 80) + '»' + (b.servicio ? ' del servicio «' + String(b.servicio).slice(0, 80) + '»' : '') +
     (b.desde || b.hasta ? ' gestionados ' + (b.desde ? 'desde ' + String(b.desde).slice(0, 10) : '') + (b.desde && b.hasta ? ' ' : '') + (b.hasta ? 'hasta ' + String(b.hasta).slice(0, 10) : '') : '') +
-    (Array.isArray(b.cups) ? ` · ${b.cups.length} descripción(es) CUPS` : '')));
+    (Array.isArray(b.cups) ? ` · ${b.cups.length} descripción(es) CUPS` : '')) + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 router.post(BASE + '/pasar', requireActor, soloGestor, h((req, res) => {
   const b = req.body || {};
-  const r = STA.pasar(db, { agenteId: b.agenteId, destinoId: b.destinoId, cantidad: b.cantidad, numeros: b.numeros });
-  log(req, 'STA_PASAR', `${STA.CAMPANA} · ${r.pasados} casos del asesor ${Number(b.agenteId)} al ${Number(b.destinoId)}`);
+  const r = STA.pasar(db, { agenteId: b.agenteId, destinoId: b.destinoId, cantidad: b.cantidad, numeros: b.numeros, por: actorLabel(req.actor) });
+  log(req, 'STA_PASAR', `${STA.CAMPANA} · ${r.pasados} casos del asesor ${Number(b.agenteId)} al ${Number(b.destinoId)}` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
+// 28/12/2026 (pedido del usuario): de qué asesora salió cada caso, a cuál llegó, quién lo hizo y cuándo. Solo lee; va por POST para que el
+// número que se busca no quede en la dirección ni en los registros del servidor.
+router.post(BASE + '/movimientos', requireActor, soloGestor, h((req, res) => res.json(STA.movimientos(db, req.body))));
 router.put(BASE + '/config/tipis', requireActor, soloGestor, h((req, res) => {
   const c = STA.cambiarTipis(db, req.body);
   log(req, 'STA_TIPIS', `${STA.CAMPANA} · ${c.tipis.length} tipificaciones, ${c.efectivas.length} efectivas`);
@@ -254,12 +264,12 @@ router.post(BASE + '/retiros', requireActor, soloAdmin, h(async (req, res) => {
     return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se retiró nada' });
   }
   const r = STA.retirar(db, Object.assign({ dryRun: false, respaldo }, datos));
-  if (r.retiroId) log(req, 'STA_RETIRAR', `${STA.CAMPANA} · retiro ${r.retiroId}: ${resumenRetiro(r)} · respaldo ${respaldo}`);
+  if (r.retiroId) log(req, 'STA_RETIRAR', `${STA.CAMPANA} · retiro ${r.retiroId}: ${resumenRetiro(r)} · respaldo ${respaldo}` + STA.textoMovimientos(r.movimientos));
   res.json(Object.assign({ respaldo }, r));
 }));
 router.post(BASE + '/retiros/:id/devolver', requireActor, soloAdmin, h((req, res) => {
   const r = STA.devolverRetiro(db, { retiroId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
-  if (!r.dryRun) log(req, 'STA_RETIRO_DEVOLVER', `${STA.CAMPANA} · retiro ${r.retiroId}: ${r.aDevolver} casos volvieron · STA ${r.totalAntes} → ${r.totalDespues}`);
+  if (!r.dryRun) log(req, 'STA_RETIRO_DEVOLVER', `${STA.CAMPANA} · retiro ${r.retiroId}: ${r.aDevolver} casos volvieron · STA ${r.totalAntes} → ${r.totalDespues}` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 

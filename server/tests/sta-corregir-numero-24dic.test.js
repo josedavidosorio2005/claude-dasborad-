@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const CORREGIR = require('../orlant-sta-corregir');
@@ -234,7 +235,7 @@ test('el número real quedó de un caso que ya se eliminó: tampoco se mezclan s
   const [a] = [corto(60)], c = await cargar('elim.xlsx', [fila(real(a))]);
   db.prepare('UPDATE sta_casos SET agenteId = ? WHERE numero = ? AND retiroId IS NULL').run(idA, real(a));
   ok(await codificar(tA, real(a), { tipi: 'No contesta', obs: 'Del eliminado' }));
-  ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
+  ok(await eliminarCarga(c.cargaId, H(sup)));
   // Entró sin los ceros antes de que la carga los reconociera (v1.424.0). Hoy la base le devuelve su número y su historial, y no hay qué corregir.
   db.prepare("INSERT INTO sta_casos (campana, numero, datos, cargaId, cargaFecha, estado) VALUES ('ORLANT', ?, ?, 1, '2026-12-01 08:00:00', 'pendiente')").run(a, JSON.stringify(fila(a)));
   const r = ok(await corregir({ pares: pares([a]), dryRun: true }));
@@ -242,7 +243,7 @@ test('el número real quedó de un caso que ya se eliminó: tampoco se mezclan s
   db.prepare('DELETE FROM sta_casos WHERE numero = ? AND retiroId IS NULL').run(a);
   const otra = await cargar('elim2.xlsx', [fila(a)]); assert.deepEqual([otra.nuevos, otra.sinCeros], [1, 1]);
   assert.equal(ok(await corregir({ pares: pares([a]), dryRun: true })).yaReales, 1, 'ya tiene su número');
-  ok(await request(app).delete(B + '/cargas/' + otra.cargaId).set(H(sup)));
+  ok(await eliminarCarga(otra.cargaId, H(sup)));
 });
 
 test('después de revertir, la asesora con la página abierta codifica con el número real que ve; si ese número ya es de otro caso, no', async () => {

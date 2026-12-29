@@ -160,7 +160,7 @@ declarar(['PUT /seguridad/csp-modo'], 'skip'); // solo administrador completo: s
 // Fase STA (20/11/2026): «Gestión STA» de ORLANT (gestor = supervisor de ORLANT, ADMIN o GERENCIA; asesor
 // de ORLANT solo lo suyo; cliente de ORLANT solo /resumen). Probado rol por rol en faseSTA-orlant-gestion-sta.test.js.
 declarar(['GET /orlant/sta/estado', 'GET /orlant/sta/resumen', 'GET /orlant/sta/hay', 'POST /orlant/sta/cargas', 'GET /orlant/sta/cargas', 'GET /orlant/sta/cargas/:id/archivo',
-  'DELETE /orlant/sta/cargas/:id', 'POST /orlant/sta/asignar', 'POST /orlant/sta/devolver', 'POST /orlant/sta/pasar', 'PUT /orlant/sta/config/tipis',
+  'DELETE /orlant/sta/cargas/:id', 'POST /orlant/sta/cargas/:id/revisar-eliminar', 'POST /orlant/sta/movimientos', 'POST /orlant/sta/asignar', 'POST /orlant/sta/devolver', 'POST /orlant/sta/pasar', 'PUT /orlant/sta/config/tipis',
   'POST /orlant/sta/casos/:numero/codificar', 'POST /orlant/sta/casos/:numero/rellamada',
   'GET /orlant/sta/casos/:numero/gestiones' /* Fase STA17: gestor; asesora solo su caso; probado en faseSTA17 */,
   'GET /orlant/sta/gestiones' /* Fase STA19: soloGestor, probado en faseSTA19 */,
