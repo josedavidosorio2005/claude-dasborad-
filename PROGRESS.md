@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.438.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.439.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **STA, movimientos entre asesoras y tres avisos (v1.439.0; pedido del usuario, 28/12):** `sta_movimientos` (`server/orlant-sta-movimientos.js`, solo de agregar) la llenan dos disparadores sobre `sta_casos`: cualquier ruta que cambie la asesora de un caso, lo retire o lo borre
+  deja de quién salió, a quién llegó, el motivo, quién y cuándo. Se lee en Gestionados (`POST /orlant/sta/movimientos`) y el Historial dice cuántos fueron de quién a quién. Eliminar una carga exige la firma de su revisión (`POST …/cargas/:id/revisar-eliminar`). La carga acepta `reactivar` y `sacar`
+  (de entrada, las dos): con `false` esos casos quedan tal cual. «Regresar por codificación» explica su número. Prueba: `sta-movimientos-28dic.test.js`.
 - **Cargar datos, qué tan al día está cada módulo (v1.438.0, 28/12; pedido de Edwin):** «Última carga» era la fecha de la última fila guardada, y un domingo o un festivo sin llamadas la dejaba atrás aunque la consulta hubiera salido bien. Ahora cada carga trae
   `estado` (`server/centro-cargas-estado.js`): se carga sola (según sus corridas programadas de las últimas 72 horas) o a mano, la última consulta, si falló o no se hizo, hasta qué día hay datos y qué días quedaron sin traer. Hasta qué día pidió sale de `planDe` (v1.438.1), nunca de una regla aparte. No cambia ninguna carga. Prueba: `centro-cargas-al-dia-28dic.test.js`.
 - **Aurora nuevo, Tipificación (v1.437.1, 28/12; pedido de Edwin):** «Entrada o salida» va de primero y la lista de skills sigue al sentido elegido (`sentidoPrimero` en la ficha). De qué sentido es cada skill lo dice `/calidad/tipificacion/opciones`

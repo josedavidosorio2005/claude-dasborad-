@@ -29305,3 +29305,19 @@ Corrección de la 1.438.0, encontrada al comprobarla en producción unos minutos
 - **Por qué pasó:** `centro-cargas-estado.js` calculaba el último día pedido con una regla propia, y su prueba repetía la misma suposición. En las demás campañas la regla acertaba.
 - **Arreglo:** el último día pedido sale de `planDe` (`server/wolkvox-auto.js`), el mismo plan con el que se consulta. Una corrida anterior al primer mes de la campaña no pide nada, y ya no cuenta como día pedido.
 - **Prueba:** `centro-cargas-al-dia-28dic.test.js` (once): todas las campañas, a las 00:05, 7:00 y 13:00, y el primer día del mes. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 3): cuatro arreglos de la STA (v1.439.0)
+
+Pedido del usuario después del informe de la tarde («¿la STA cambia casos sola?»: no). Los cuatro huecos eran de información: la plataforma hacía lo que se le pedía, pero no decía a quién afectaba ni dejaba el rastro completo.
+
+- **a) De qué asesora salió cada caso, a cuál llegó, quién y cuándo.** Tabla nueva `sta_movimientos`, solo de agregar. La llenan dos disparadores sobre `sta_casos` (cambio de `agenteId` o `retiroId`, y borrado), así que no depende de acordarse de anotarlo en cada función: asignar, pasar, devolver,
+  regresar, cargar, actualizar estado, retirar, devolver un retiro, revertir reactivados y eliminar una carga. Cada acción les pone el motivo, quién y los nombres de ese momento, en su misma transacción (`MOV.anotar`). Los disparadores no leen `users`, para que ninguna migración de esa tabla los rompa.
+  Se ve en Gestionados («Movimientos entre asesoras», por número o por fechas) y el Historial de la plataforma dice cuántos casos fueron de quién a quién. De antes de esta versión no hay de dónde sacarlo.
+- **b) Eliminar una carga se revisa antes.** El servidor hace la eliminación y la deshace (`transaccionRevisable`): por eso el aviso dice exactamente de qué bandejas salen casos. El botón se activa al marcar «Sí, sacar N casos…». Si alguien gestiona uno mientras tanto, la firma ya no vale: no se elimina
+  y se muestran las cifras nuevas. Sin firma (una página abierta con la versión anterior) tampoco.
+- **c) Subir una base deja elegir.** La revisión suma dos casillas, marcadas de entrada: reactivar los retirados que vienen (cuántos y qué día se retiraron) y sacar de las bandejas los que ya no están «En proceso» o «Sin contacto» (de quién y con qué Estado). Sin marcar, esos casos quedan tal cual,
+  también su Estado, y la próxima carga lo vuelve a preguntar. La firma incluye lo que se eligió y de qué bandeja sale cada caso.
+- **d) Qué cuenta «No contesta».** El número de «Regresar por codificación» son los casos que hoy siguen en Gestionados con ella, por la fecha de su última gestión. Ahora lo dice, con cuántas gestiones hubo, cuántas se devolvieron, qué día y quién (sale de «Gestiones anteriores»).
+- **Ninguna cifra cambia** y ningún permiso tampoco: los movimientos los lee quien gestiona la STA (supervisor de ORLANT y administrador completo).
+- **Pruebas:** `sta-movimientos-28dic.test.js` (seis) y las 556 que tocan la STA. Se ajustaron las que comparaban el texto del Historial y las que eliminaban una carga sin revisarla (`sta-eliminar.js`). En pantalla: 60 comprobaciones a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge. `sta_movimientos` y sus disparadores quedarían en la base sin estorbar; quitarlos es una migración aparte.

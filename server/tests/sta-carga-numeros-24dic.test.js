@@ -11,6 +11,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
@@ -144,12 +145,12 @@ test('de dos casos con el mismo número se retira uno: la base no lo devuelve, a
 test('un caso gestionado cuya carga se eliminó vuelve con su historial, venga con los ceros o sin ellos', async () => {
   for (const [antes, viene, aviso] of [['0007900055', 7900055, [1, 0]], ['7900056', '0007900056', [0, 1]]]) {
     const c = await cargar([fila(antes)]); dar(antes); await codificar(antes, { tipi: 'No contesta', obs: 'Antes de eliminar la carga' });
-    ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup))); assert.equal(caso(antes), undefined);
+    ok(await eliminarCarga(c.cargaId, H(sup))); assert.equal(caso(antes), undefined);
     const r = await cargar([fila(viene)]); assert.deepEqual([r.nuevos, r.sinCeros, r.conCeros], [1, ...aviso], antes);
     const x = ok(await request(app).get(B + '/estado').set(H(sup))).casos.filter((q) => STA.sinCeros(String(q[COL])) === STA.sinCeros(antes)); assert.deepEqual(x.map((q) => [q[COL], q._ng]), [[antes, 1]]);
   }
   // También en el histórico.
-  const c = await cargar([fila('0007900057')]); dar('0007900057'); await codificar('0007900057', { tipi: 'No contesta', obs: 'x' }); ok(await request(app).delete(B + '/cargas/' + c.cargaId).set(H(sup)));
+  const c = await cargar([fila('0007900057')]); dar('0007900057'); await codificar('0007900057', { tipi: 'No contesta', obs: 'x' }); ok(await eliminarCarga(c.cargaId, H(sup)));
   await historico([Object.assign(fila(7900057), { codificacion: 'No contesta', fechaGestion: '2026-10-05', asesor: 'Asesora Inventada Cn', Estado: 'Facturado' })]);
   assert.deepEqual([caso('7900057'), gestiones('0007900057').length], [undefined, 2]);
 });

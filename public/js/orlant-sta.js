@@ -30,17 +30,21 @@ function _staApi(vista) {
       return apiRequest('GET', STA_BASE + '/estado' + q);
     },
     // 28/12/2026: primero se revisa (dryRun, no guarda nada) y se guarda con la firma de esa revisión.
-    revisarCarga: function (file, columnas, filas) { return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, dryRun: true }); },
-    cargar: async function (file, columnas, filas, firma) {
+    // op = lo que se eligió en la revisión: { reactivar, sacar }.
+    revisarCarga: function (file, columnas, filas, op) { return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, dryRun: true, reactivar: op.reactivar, sacar: op.sacar }); },
+    cargar: async function (file, columnas, filas, firma, op) {
       var buf = await file.arrayBuffer();
       var b64 = await _staBase64(buf);
-      return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, archivoB64: b64, firma: firma });
+      return apiRequest('POST', STA_BASE + '/cargas', { archivo: file.name, columnas: columnas, filas: filas, archivoB64: b64, firma: firma, reactivar: op.reactivar, sacar: op.sacar });
     },
     // Pedido de Edwin (25/11): «Actualizar estado» (Numero Autorizacion + Estado).
     estados: function (archivo, filas) { return apiRequest('POST', STA_BASE + '/estados', { archivo: archivo, filas: filas }); },
     // Pedido de Edwin (25/11, 2:45 p. m.): histórico con gestión; dryRun = revisar sin escribir.
     historico: function (archivo, filas, dryRun) { return apiRequest('POST', STA_BASE + '/historico', { archivo: archivo, filas: filas, dryRun: !!dryRun }); },
-    borrarCarga: function (id, conservar) { return apiRequest('DELETE', STA_BASE + '/cargas/' + encodeURIComponent(id) + (conservar ? '?conservar=1' : '')); },
+    // 28/12/2026: eliminar se revisa antes (no elimina nada) y se elimina con la firma de esa revisión.
+    revisarEliminar: function (id, conservar) { return apiRequest('POST', STA_BASE + '/cargas/' + encodeURIComponent(id) + '/revisar-eliminar', { conservar: !!conservar }); },
+    borrarCarga: function (id, conservar, firma) { return apiRequest('DELETE', STA_BASE + '/cargas/' + encodeURIComponent(id) + '?firma=' + encodeURIComponent(firma) + (conservar ? '&conservar=1' : '')); },
+    movimientos: function (filtros) { return apiRequest('POST', STA_BASE + '/movimientos', filtros); }, // 28/12/2026: solo lee
     // 22/12/2026 (pedido de Edwin): volver a retirar los casos que una carga reactivó. dryRun = revisar, sin escribir.
     revertirReactivados: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/cargas/' + encodeURIComponent(id) + '/revertir-reactivados', { dryRun: !!dryRun }); },
     descargar: async function (id) {

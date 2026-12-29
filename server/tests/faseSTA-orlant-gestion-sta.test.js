@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 
@@ -158,13 +159,13 @@ test('tipificaciones del líder y resumen del cliente (solo agregados)', async (
 test('eliminar carga: con «conservar» quedan los gestionados; sin él se borra todo lo de esa carga', async () => {
   const cg = (await request(app).get(B + '/cargas').set(H(sup))).body.cargas;
   const conGest = cg.find((x) => x.gestionados > 0);
-  const r = await request(app).delete(B + '/cargas/' + conGest.id + '?conservar=1').set(H(sup));
+  const r = await eliminarCarga(conGest.id, H(sup), true);
   assert.equal(r.status, 200);
   assert.ok(r.body.conservados >= 1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM sta_casos WHERE cargaId = ? AND estado <> 'gestionado'").get(conGest.id).n, 0);
   const otra = (await request(app).get(B + '/cargas').set(H(sup))).body.cargas.find((x) => x.gestionados === 0);
-  assert.equal((await request(app).delete(B + '/cargas/' + otra.id).set(H(as1))).status, 403);
-  await request(app).delete(B + '/cargas/' + otra.id).set(H(sup));
+  assert.equal((await eliminarCarga(otra.id, H(as1))).status, 403);
+  await eliminarCarga(otra.id, H(sup));
   assert.equal(db.prepare('SELECT COUNT(*) n FROM sta_casos WHERE cargaId = ?').get(otra.id).n, 0);
   assert.equal((await request(app).delete(B + '/cargas/999999').set(H(sup))).status, 404);
 });
