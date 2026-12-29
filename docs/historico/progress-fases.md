@@ -29296,3 +29296,12 @@ Pendiente 22, con el OK escrito del usuario (28 y 29/12/2026): 2 consultas a Wol
 - **Dos colas de ORLANT con otro nombre en Wolkvox:** la 4346 pasó de «WHATSAPP VESTIBULAR» a «LIBRE», y su único chat de diciembre ya no sale en pantalla. Y desde el 23/12 hay una nueva, «PACIENTES PARTICULARES» (4324), que tampoco sale porque su nombre no
   dice «WHATSAPP». No se cambió nada: quedó como pregunta para Edwin (63 en `docs/pendientes.md`).
 - **Respaldo del 28/12 a las 22:15:** «success» y «S3: OK». Fue el primero con los paquetes nuevos de AWS (#1330), que se queda.
+
+## Martes 29/12/2026 (parte 2): Cargar datos no habla de un día que no se ha preguntado (v1.438.1)
+
+Corrección de la 1.438.0, encontrada al comprobarla en producción unos minutos después de publicarla.
+
+- **Qué estaba mal:** las tarjetas de MOBILIZE decían «Del 25/12/2026 al 28/12/2026 no hubo datos en Wolkvox». El 28/12 era ese mismo día y no se había consultado: MOBILIZE corre tres veces al día, pero siempre pide «el mes en curso hasta ayer». Solo era la frase: ningún dato estaba mal ni faltaba.
+- **Por qué pasó:** `centro-cargas-estado.js` calculaba el último día pedido con una regla propia, y su prueba repetía la misma suposición. En las demás campañas la regla acertaba.
+- **Arreglo:** el último día pedido sale de `planDe` (`server/wolkvox-auto.js`), el mismo plan con el que se consulta. Una corrida anterior al primer mes de la campaña no pide nada, y ya no cuenta como día pedido.
+- **Prueba:** `centro-cargas-al-dia-28dic.test.js` (once): todas las campañas, a las 00:05, 7:00 y 13:00, y el primer día del mes. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

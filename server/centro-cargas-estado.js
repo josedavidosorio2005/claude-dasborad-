@@ -48,12 +48,16 @@ function corridasDe(db, campana, ahora) {
   });
 }
 
-// Lo que le toca a una campaña: [{ hora, pide }] de la más reciente hacia atrás. `pide`: el último día que esa corrida trae.
 function _destinoDe(campana) {
   const D = require('./wolkvox-destinos');
   return Object.values(D.DESTINOS).find((d) => d && d.campana === campana && !d.interna) || null;
 }
-function _pide(dest, hora) { return dest.diaAnterior || hora.slice(11, 13) === '00' ? _sumarDias(hora.slice(0, 10), -1) : hora.slice(0, 10); }
+// El último día que trae una corrida, o null si no pide ninguno. Sale del MISMO plan de la consulta automática (planDe, wolkvox-auto.js) y no de una
+// regla aparte: así la pantalla nunca dice «no hubo datos» de un día que no se ha preguntado. Hoy todas piden hasta ayer, también las de las 13:00.
+function _pide(dest, hora) {
+  const p = require('./wolkvox-auto').planDe({ destino: dest, ahora: new Date(_instante(hora)), programada: true }), u = p[p.length - 1];
+  return u ? u.dias[u.dias.length - 1] : null;
+}
 function _ultimaEsperada(dest, ahora) {
   const { HORAS_COLOMBIA, HORAS_CADA_2H } = require('./wolkvox-auto');
   const horas = (dest.horasProgramadas || (dest.cadaDosHoras ? HORAS_CADA_2H : HORAS_COLOMBIA)).slice().sort((a, b) => b - a), hoy = fechaLimitesHoyColombia(ahora);
@@ -92,7 +96,7 @@ function automatica(db, campana, carga, corridas, ahora) {
   const fallo = esperada && u.hora < esperada ? 'no_se_hizo' : u.estado === 'ok' ? null : 'error', faltan = [];
   if (dest.diaAnterior && _donde(carga).col !== 'mes') { // de una tabla sin día no se sabe cuál falta
     const bien = new Set(suyas.filter((c) => c.estado === 'ok').map((c) => _pide(dest, c.hora))), fin = _pide(dest, esperada && esperada > u.hora ? esperada : u.hora);
-    for (let d = _pide(dest, suyas[suyas.length - 1].hora); d <= fin; d = _sumarDias(d, 1)) if (!bien.has(d) && !_hayDatos(db, campana, carga, d)) faltan.push(d);
+    for (let d = suyas.map((c) => _pide(dest, c.hora)).filter(Boolean).pop(); d && fin && d <= fin; d = _sumarDias(d, 1)) if (!bien.has(d) && !_hayDatos(db, campana, carga, d)) faltan.push(d);
   }
   return { consulta: u.fin, pide: _pide(dest, u.hora), fallo, faltan };
 }

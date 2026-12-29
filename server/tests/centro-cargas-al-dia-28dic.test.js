@@ -67,8 +67,20 @@ test('MOBILIZE pide el mes entero tres veces al día: un día sin datos no falta
   borrar();
   corrida('2026-12-28 00 real', 'ok', 27); corrida('2026-12-28 07 real', 'error', 3); corrida('2026-12-28 13 real', 'ok', 27); flujo('MOBILIZE', '2026-12-24');
   const e = estado('MOBILIZE', 'flujo_llamadas');
-  assert.deepEqual(e.auto, { consulta: '2026-12-28T12:01:00.000Z', pide: '2026-12-28', fallo: null, faltan: [] });
-  assert.equal(L.centroAlDia({ estado: e }).nota, 'Del 25/12/2026 al 28/12/2026 no hubo datos en Wolkvox');
+  assert.deepEqual(e.auto, { consulta: '2026-12-28T12:01:00.000Z', pide: '2026-12-27', fallo: null, faltan: [] });
+  assert.equal(L.centroAlDia({ estado: e }).nota, 'Del 25/12/2026 al 27/12/2026 no hubo datos en Wolkvox', 'la de las 13:00 también pide hasta ayer: de hoy no se dice nada');
+});
+
+test('Nunca habla de un día que no se ha preguntado: todas las campañas piden hasta ayer, a cualquier hora y también el primer día del mes', () => {
+  const reales = Object.values(require('../wolkvox-destinos').DESTINOS).filter((d) => d && !d.interna);
+  for (const [hora, ayer, ahora] of [['2026-12-28 07', '2026-12-27', '2026-12-28T21:00:00Z'], ['2026-12-28 13', '2026-12-27', '2026-12-28T21:00:00Z'], ['2026-12-28 00', '2026-12-27', '2026-12-28T06:00:00Z'], ['2027-01-01 07', '2026-12-31', '2027-01-01T12:20:00Z']]) {
+    borrar(); for (const d of reales) corrida(hora + d.sufijoFranja, 'ok', 1);
+    for (const d of reales) assert.equal(E.automatica(db, d.campana, carga('flujo_llamadas'), E.corridasDe(db, d.campana, new Date(ahora)), new Date(ahora)).pide, ayer, d.campana + ' ' + hora);
+  }
+  // Una corrida anterior al primer mes de la campaña no pide nada, y no apaga el aviso de los días que sí faltan.
+  borrar(); const h = new Date('2026-12-03T13:00:00Z');
+  corrida('2026-12-01 07 aurora real', 'ok', 0); corrida('2026-12-02 07 aurora real', 'error', 1); corrida('2026-12-03 07 aurora real', 'ok', 1);
+  assert.deepEqual(E.automatica(db, 'CLINICA AURORA', carga('flujo_llamadas'), E.corridasDe(db, 'CLINICA AURORA', h), h).faltan, ['2026-12-01']);
 });
 
 test('A mano: lo que no tiene consulta, la que no pide nada y la que lleva tres días apagada', () => {
