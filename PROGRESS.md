@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.439.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.439.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Cambio de año (v1.439.3, 29/12; revisión pedida por el usuario):** con la fecha simulada del 31/12 al 4/1 fallaban dos pantallas. ORLANT nuevo › Agendas usa el Año de Tráfico Inbound: si ese año no tiene agendas, va el último que sí (`_onAgdAnio`).
+  Cargar datos: en enero el mes anterior es de otro año, y lo dice el servidor (`estado.diciembre`; la pastilla sale de `centroPildora`). Prueba: `cambio-de-anio-29dic.test.js`.
 - **STA, movimientos entre asesoras y tres avisos (v1.439.0; pedido del usuario, 28/12):** `sta_movimientos` (`server/orlant-sta-movimientos.js`, solo de agregar) la llenan dos disparadores sobre `sta_casos`: cualquier ruta que cambie la asesora de un caso, lo retire o lo borre
   deja de quién salió, a quién llegó, el motivo, quién y cuándo. Se lee en Gestionados (`POST /orlant/sta/movimientos`) y el Historial dice cuántos fueron de quién a quién. Eliminar una carga exige la firma de su revisión (`POST …/cargas/:id/revisar-eliminar`). La carga acepta `reactivar` y `sacar`
   (de entrada, las dos): con `false` esos casos quedan tal cual. «Regresar por codificación» explica su número. Prueba: `sta-movimientos-28dic.test.js`.
@@ -1653,3 +1655,4 @@ mismo orden):
 - STA: movimientos entre asesoras, revisar antes de eliminar una carga, elegir al subir una base y qué cuenta «No contesta» (v1.439.0, 2026-12-29).
 - MOBILIZE nuevo, Tipificación: «Entrada o salida» va de primero y la lista de skills la sigue (v1.439.1, 2026-12-29).
 - Clínica Aurora nuevo: los textos del Tráfico Outbound dicen qué cuenta cada cifra (v1.439.2, 2026-12-29).
+- Cambio de año: Agendas de ORLANT y el estado de Cargar datos en enero (v1.439.3, 2026-12-29).
