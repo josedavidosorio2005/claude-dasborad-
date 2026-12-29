@@ -95,8 +95,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | # | Qué es | Cómo |
 |---|---|---|
-| 57 | **Que Jhojan vea los tableros** | En Usuarios, con los pasos del informe del 28/12 |
-| 58 | **Repasar quién tiene «cargar datos»** | En Usuarios, con la lista que quedó en el equipo del usuario |
+| 65 | **Aviso de memoria del servidor:** hoy nadie avisa si se llena | Una alarma en la consola de AWS, en tres pasos: `infraestructura.md`, «Memoria» |
 | 17 | **Talento humano:** volver a importar la base demográfica, para guardar cabeza de hogar y primer empleo | Empleados › Importar Excel, marcando «Ya existen» |
 | 23 | **Monitoreo 1265 de HLM:** tiene un nombre en «ID/Llamada» y el cliente lo ve | Corregirlo por la pantalla |
 | 39 | **AWS, en este orden:** cambiar la llave del servidor (H-08 B), el sudo del usuario de deploy (H-08 C), las llaves sin uso de `inco-cli-migracion`, y confirmar que la cuenta de AWS anterior quedó cerrada (salió de esta lista el 23/12 sin anotar por qué). Opcional: el permiso para leer los registros desde GitHub, sin el que `verificar-logs-produccion.yml` falla | La llave espera una respuesta: dónde está configurada «Llamdas Televentas». Lo demás no espera a nadie. Detalle en `infraestructura.md` y `h08-parte-c-sudo.md` |
@@ -143,6 +142,7 @@ Nada de esto lo nota un usuario hoy. No se aplica sin pedirlo.
 | 51 | `dotenv` 18 y Node y Caddy fijados a mano | Bajo | Subirlos en un PR aparte, leyendo antes sus cambios |
 | 52 | Sesión del administrador maestro: no hay forma de cerrar todas a la vez | Bajo | Hacerlo solo si se sospecha de una sesión |
 | 53 | Código y estilos sin uso | Medio | Un barrido cuando se retire un tablero de siempre |
+| 66 | **Servidor de 2 GB:** hoy usa cerca del 62 % de 1 GB | Medio | No hace falta todavía. Son US$5 más al mes y un corte. Paso a paso y señales para decidirlo en `servidor-2gb.md` |
 | 54 | Sin revisar a mano: el editor de permisos, el contenido de los PDF, el tema oscuro a 768 px en los tableros de siempre, y una gráfica que una vez salió montada en el portal de la asesora a 375 px | Bajo | En la próxima revisión visual |
 
 ## Borradores de los tickets abiertos
