@@ -136,6 +136,7 @@ narrativo de cada fase, fase por fase, vive en
   unas pocas llamadas menos que las contestadas del Tráfico. Prueba: `infondo-bivett-comun-28dic.test.js`.
 - **Chats que se abren un día y se cierran otro (v1.436.0, 28/12; OK del usuario):** `chat_1` llega por el día del cierre y la Tipificación cuenta por el de apertura. En ORLANT y Aurora reales (`sumarCierres`), la corrida suma esos
   chats a su día (`server/chats-cierre.js`, columna `tipificaciones.cierre`), sin consultas nuevas y sin borrar nada. No toca un día cargado a mano ni los meses manuales. Prueba: `chats-cierre-dia-siguiente-28dic.test.js`.
+  **Diciembre y el 30/11 de ORLANT, recuperados el 29/12** (1 consulta por campaña): ningún chat perdido ni repetido.
 - **Consultorio Dr. Julián Molano (v1.394.0, 21/12):** destino `molano_real` listo y **apagado** (`flujo,cdr`, solo la skill 4054). Red y «Probar» hechos. Sus dos colas
   de WhatsApp (4044 y 4371) quedan fuera. La prueba del 18/12 salió bien, pero ese día no hubo llamadas: falta probar un día que sí tenga (OK del usuario).
   Prueba: `molano-carga-21dic.test.js`.
@@ -1634,6 +1635,7 @@ mismo orden):
 - Infondo y Clínica Bivett: «Detalle por día» como tarjeta, Tipificación con la entrada y la salida por separado, y la salida ya se guarda; Hospital La María nuevo, en pausa (v1.433.0, 2026-12-28).
 - ORLANT nuevo, Servicio Inbound: el uso del menú, por línea y por opción, son dos tarjetas que se abren al pulsarlas (v1.434.0, 2026-12-28).
 - ORLANT y Clínica Aurora: los chats que se abren un día y se cierran otro se suman a su día (22) (v1.436.0, 2026-12-28).
+- ORLANT y Clínica Aurora: los chats de diciembre y del 30/11, recuperados (22) (solo datos y documentos, 2026-12-29).
 - Inventario Sistemas: el teclado, el mouse y el sistema operativo salen de «Torre / Todo en uno» (v1.436.1, 2026-12-28).
 - Infondo y Clínica Bivett: Exportar, «Ver datos», variación, mes parcial y sin la codificación «PRUEBA» (v1.437.0, 2026-12-28).
 - Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
