@@ -184,6 +184,28 @@ function asegurarRetiros(db) {
       UNIQUE (correccionId, casoId)
     );
     CREATE INDEX IF NOT EXISTS idx_sta_correcciones_antes ON sta_correcciones_casos (campana, antes);
+    -- Unir autorizaciones repetidas (Edwin, 29/12/2026; orlant-sta-unir.js): cómo estaban los dos casos, cómo quedó el que se quedó y qué gestiones pasaron.
+    CREATE TABLE IF NOT EXISTS sta_uniones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campana TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      motivo TEXT NOT NULL DEFAULT '',
+      por TEXT NOT NULL DEFAULT '',
+      respaldo TEXT,
+      quedaId INTEGER NOT NULL,
+      queda TEXT NOT NULL,
+      quedaAntes TEXT NOT NULL,
+      quedaDespues TEXT NOT NULL,
+      seVaId INTEGER NOT NULL,
+      seVa TEXT NOT NULL,
+      seVaAntes TEXT NOT NULL,
+      retiroId INTEGER NOT NULL,
+      gestiones TEXT NOT NULL,
+      ultGestion INTEGER NOT NULL DEFAULT 0,
+      revertidaAt TEXT,
+      revertidaPor TEXT,
+      createdAt TEXT NOT NULL
+    );
   `);
   _conRetiros.add(db);
 }
@@ -264,14 +286,18 @@ function redondeado(v) { return typeof v === 'number' ? Math.abs(v) >= 1e15 : ty
 // varios, el más completo). Un activo va antes que un retirado: el doble que se retiró no vuelve porque la base traiga su número. Al retirar
 // (igualPrimero) manda el que tiene ese número. nuevo(k) = con qué número entra un caso nuevo: si ya tuvo gestiones (se eliminó su carga), con el
 // de ellas, para que conserve su historial. anotar(n) suma un caso que entró en el mismo archivo.
+// 29/12/2026: un caso que se unió a otro ya no cuenta: su número, con los ceros o sin ellos, es el del caso que se quedó (orlant-sta-unir.js).
+const SIN_UNIDOS = 'id NOT IN (SELECT seVaId FROM sta_uniones WHERE revertidaAt IS NULL)';
 function _buscador(db) {
-  const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');
+  const leer = db.prepare(`SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND ${SIN_UNIDOS}`);
   const mapa = (sql) => { // número sin los ceros de adelante → los que hay, el más completo primero
     const m = new Map(), anotar = (n) => { if (DIGITOS.test(n)) m.set(sinCeros(n), [...(m.get(sinCeros(n)) || []), n].sort((a, b) => b.length - a.length)); };
     for (const r of db.prepare(sql).all(CAMPANA)) anotar(r.numero);
     return { anotar, iguales: (k) => m.get(sinCeros(k)) || [] };
   };
-  const casos = mapa('SELECT numero FROM sta_casos WHERE campana = ?'), gestiones = mapa('SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?');
+  const casos = mapa(`SELECT numero FROM sta_casos WHERE campana = ? AND ${SIN_UNIDOS}`), gestiones = mapa('SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?');
+  // Si se eliminó la carga del que se quedó, entra otra vez con el número de él: el del que se unió sigue ocupado por su fila retirada.
+  const unidos = new Map(db.prepare('SELECT s.numero, u.queda FROM sta_uniones u JOIN sta_casos s ON s.id = u.seVaId WHERE u.campana = ? AND u.revertidaAt IS NULL').all(CAMPANA).map((u) => [sinCeros(u.numero), u.queda]));
   const caso = (k, igualPrimero) => {
     const igual = leer.get(CAMPANA, k);
     if (igual && (igualPrimero || igual.retiroId == null)) return igual;
@@ -285,7 +311,7 @@ function _buscador(db) {
     const activos = son.filter((n) => leer.get(CAMPANA, n).retiroId == null);
     return activos.length > 1 ? activos : activos.length === 1 ? null : son;
   };
-  return { anotar: casos.anotar, caso, varios, nuevo: (k) => gestiones.iguales(k)[0] || k };
+  return { anotar: casos.anotar, caso, varios, nuevo: (k) => gestiones.iguales(k)[0] || unidos.get(sinCeros(k)) || k };
 }
 // Lo que se cuenta de los números de un archivo. La fila venía sin los ceros del caso (sinCeros) o los trae y el caso está guardado sin ellos (conCeros,
 // con los dos números: se arregla con «Corregir números de autorización»).
@@ -1239,6 +1265,8 @@ function devolverRetiro(db, { retiroId, por, dryRun }) {
     const rt = db.prepare('SELECT id, devueltoAt FROM sta_retiros WHERE campana = ? AND id = ?').get(CAMPANA, res.retiroId);
     if (!rt) throw new StaError(404, 'Ese retiro no existe');
     if (rt.devueltoAt) throw new StaError(409, 'Ese retiro ya se devolvió');
+    // 29/12/2026: sus gestiones están en el caso al que se unió; devolver solo la fila la dejaría sin ellas.
+    if (db.prepare('SELECT 1 FROM sta_uniones WHERE retiroId = ? AND revertidaAt IS NULL').get(rt.id)) throw new StaError(409, 'Ese caso se unió a otro: se devuelve con «Revertir», en la lista de uniones');
     const filas = db.prepare('SELECT numero FROM sta_casos WHERE campana = ? AND retiroId = ?').all(CAMPANA, rt.id);
     res.totalAntes = _activos(db);
     res.aDevolver = filas.length;
@@ -1257,9 +1285,10 @@ function retiros(db) {
   asegurarTablas(db);
   return db.prepare(`SELECT r.id, r.fecha, r.archivo, r.motivo, r.por, r.conservarGestionados, r.pedidos, r.retirados, r.devueltoAt, r.devueltoPor, r.devueltos,
                             (SELECT COUNT(*) FROM sta_casos s WHERE s.retiroId = r.id) actuales,
-                            (SELECT COUNT(*) FROM sta_reactivaciones x WHERE x.retiroId = r.id AND x.revertidaAt IS NULL) reactivados
+                            (SELECT COUNT(*) FROM sta_reactivaciones x WHERE x.retiroId = r.id AND x.revertidaAt IS NULL) reactivados,
+                            EXISTS (SELECT 1 FROM sta_uniones u WHERE u.retiroId = r.id) deUnion
                      FROM sta_retiros r WHERE r.campana = ? ORDER BY r.id DESC`).all(CAMPANA)
-    .map((r) => Object.assign(r, { conservarGestionados: !!r.conservarGestionados }));
+    .map((r) => Object.assign(r, { conservarGestionados: !!r.conservarGestionados, deUnion: !!r.deUnion }));
 }
 // Números retirados: la app los quita del Excel original de una carga antes de descargarlo. De un caso al que se le corrigió el número
 // (24/12/2026) va también el que tenía: es el que trae ese Excel.
@@ -1283,6 +1312,9 @@ function numeroVigente(db, numero) {
   asegurarTablas(db);
   const k = normClave(numero), x = k ? _corregidos(db, k)[0] : null;
   if (x || !k) return x ? x.despues : k;
+  const u = db.prepare(`SELECT q.numero FROM sta_uniones u JOIN sta_casos s ON s.id = u.seVaId AND s.numero = ? JOIN sta_casos q ON q.id = u.quedaId
+                        WHERE u.campana = ? AND u.revertidaAt IS NULL`).get(k, CAMPANA); // 29/12/2026: se unió a otro caso
+  if (u) return u.numero;
   const r = db.prepare(`SELECT x.antes FROM sta_correcciones_casos x JOIN sta_casos s ON s.id = x.casoId AND s.numero = x.antes AND s.retiroId IS NULL
                         WHERE x.campana = ? AND x.despues = ? AND x.revertidoAt IS NOT NULL
                         AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.despues)`).get(CAMPANA, k);
@@ -1482,4 +1514,5 @@ module.exports = {
   retirar, devolverRetiro, retiros, numerosRetirados, estaRetirado, // 16/12/2026: retirar autorizaciones
   revertirReactivados, COLS_CASO, // 22/12/2026: una carga reactiva los retirados que trae
   numerosCorregidos, numeroVigente, conNumero, parteCaso: _parteCaso, marcarCompleta: _marcarCompleta, // 24/12/2026: corregir números (orlant-sta-corregir.js)
+  efectoEstado, nombreAsesora: _nombreAsesora, conMovimientos: _conMovimientos, // 29/12/2026: unir repetidas (orlant-sta-unir.js)
 };

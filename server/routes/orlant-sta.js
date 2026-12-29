@@ -15,6 +15,7 @@ const db = require('../db');
 const { requireActor, campaignAccess, isFullAdmin } = require('../auth');
 const STA = require('../orlant-sta');
 const CORREGIR = require('../orlant-sta-corregir');
+const UNIR = require('../orlant-sta-unir');
 const VER_GESTIONES = require('../orlant-ver-gestiones');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
@@ -236,7 +237,7 @@ router.post(BASE + '/casos/:numero/rellamada', requireActor, soloAsesor, h((req,
 // ── Retirar autorizaciones (pedido de Edwin, 16/12/2026) ── ver STA.retirar.
 // Retirar y devolver: solo el administrador completo. La lista la lee también el supervisor: la app la usa para quitar
 // los números retirados del Excel original de una carga antes de descargarlo.
-const soloAdmin = (req, res, next) => (isFullAdmin(req.actor) ? next() : res.status(403).json({ error: 'Solo el administrador puede retirar autorizaciones o corregir sus números' }));
+const soloAdmin = (req, res, next) => (isFullAdmin(req.actor) ? next() : res.status(403).json({ error: 'Solo el administrador puede retirar autorizaciones, corregirlas o unirlas' }));
 // Respaldo completo de la base justo antes de retirar (como data/antes-de-borrar/ de la Fase W10), con la copia en línea
 // de SQLite (no detiene el servidor). Si falla, no se retira nada. Las pruebas lo cambian por uno de mentira.
 router.respaldar = async function respaldar(carpeta = 'antes-de-retirar-sta') {
@@ -298,6 +299,48 @@ router.post(BASE + '/correcciones', requireActor, soloAdmin, h(async (req, res) 
 router.post(BASE + '/correcciones/:id/revertir', requireActor, soloAdmin, h((req, res) => {
   const r = CORREGIR.revertirCorreccion(db, { correccionId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
   if (!r.dryRun) log(req, 'STA_CORRECCION_REVERTIR', `${STA.CAMPANA} · corrección ${r.correccionId}: ${r.aRevertir} casos volvieron a su número anterior${r.chocan ? `, ${r.chocan} se quedan con el real` : ''}${r.yaNoEstan ? `, ${r.yaNoEstan} ya no están` : ''}`);
+  res.json(r);
+}));
+// La entidad de un solo caso (Edwin, 29/12/2026): se revisa y, con el OK, se cambia lo que se revisó, después de un respaldo.
+router.post(BASE + '/correcciones/entidad', requireActor, soloAdmin, h(async (req, res) => {
+  const b = req.body || {}, datos = { numero: b.numero, entidad: b.entidad, motivo: b.motivo };
+  const revision = CORREGIR.corregirEntidad(db, Object.assign({ dryRun: true }, datos));
+  if (b.dryRun === true) return res.json(revision);
+  if (b.firma !== revision.firma || typeof b.motivo !== 'string' || !b.motivo.trim()) return res.json(CORREGIR.corregirEntidad(db, Object.assign({ dryRun: false, firma: b.firma }, datos)));
+  let respaldo;
+  try { respaldo = await router.respaldar('antes-de-corregir-sta'); } catch (e) {
+    console.error('[sta] respaldo antes de cambiar una entidad falló:', e && e.message);
+    return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se cambió nada' });
+  }
+  const r = CORREGIR.corregirEntidad(db, Object.assign({ dryRun: false, firma: b.firma }, datos));
+  log(req, 'STA_CORREGIR_ENTIDAD', `${STA.CAMPANA} · autorización ${r.numero}: entidad «${r.antes}» → «${r.despues}» · motivo: ${b.motivo.trim()} · respaldo ${respaldo}`);
+  res.json(Object.assign({ respaldo }, r));
+}));
+
+// ── Unir autorizaciones repetidas (Edwin, 29/12/2026) ── ver orlant-sta-unir.js. Solo el administrador completo: se revisa la pareja (dryRun) y,
+// con el OK, se une lo mismo que se revisó, después de un respaldo completo de la base.
+const deA = (a, b) => (a === b ? `${a}` : `${a} → ${b}`);
+const cifrasDe = ({ antes, despues }) => ` · casos ${deA(antes.casos, despues.casos)}, gestiones guardadas ${deA(antes.guardadas, despues.guardadas)}, citas ${deA(antes.citas, despues.citas)}`;
+router.get(BASE + '/uniones', requireActor, soloAdmin, h((req, res) => { res.json({ repetidas: UNIR.repetidas(db), uniones: UNIR.uniones(db) }); }));
+router.post(BASE + '/uniones', requireActor, soloAdmin, h(async (req, res) => {
+  const b = req.body || {}, datos = { seVa: b.seVa, queda: b.queda, motivo: b.motivo, por: actorLabel(req.actor) };
+  const revision = UNIR.unir(db, Object.assign({ dryRun: true }, datos));
+  if (b.dryRun === true) return res.json(revision);
+  // Todo lo que impide unir se dice antes de hacer el respaldo.
+  if (b.firma !== revision.firma || typeof b.motivo !== 'string' || !b.motivo.trim()) return res.json(UNIR.unir(db, Object.assign({ dryRun: false, firma: b.firma }, datos)));
+  let respaldo;
+  try { respaldo = await router.respaldar('antes-de-unir-sta'); } catch (e) {
+    console.error('[sta] respaldo antes de unir falló:', e && e.message);
+    return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se unió nada' });
+  }
+  const r = UNIR.unir(db, Object.assign({ dryRun: false, respaldo, firma: b.firma }, datos));
+  log(req, 'STA_UNIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} (${r.seVa.gestiones} gestiones) se unió a ${r.queda.numero} (${r.queda.gestiones}), que quedó con ${r.unido.gestiones} gestiones, ${r.unido.citas} citas y Estado «${r.unido.estado}»`
+    + ` · motivo: ${b.motivo.trim()}${cifrasDe(r.cifras)} · respaldo ${respaldo}` + STA.textoMovimientos(r.movimientos));
+  res.json(Object.assign({ respaldo }, r));
+}));
+router.post(BASE + '/uniones/:id/revertir', requireActor, soloAdmin, h((req, res) => {
+  const r = UNIR.revertirUnion(db, { unionId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
+  if (!r.dryRun) log(req, 'STA_UNION_REVERTIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} volvió con ${r.seVa.gestiones} gestiones y ${r.queda.numero} quedó con ${r.queda.gestiones}${cifrasDe(r.cifras)}` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 
