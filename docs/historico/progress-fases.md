@@ -29439,3 +29439,23 @@ La parte 9 sumó los «LIBRE» de julio en la Tipificación. Faltaban su Tráfic
 - **Si un día falla:** se guardan los que ya llegaron, dice cuáles faltan y no insiste ese día.
 - **Se revierte** en Cargar datos → ORLANT → «Versiones guardadas», con «Deshacer» en las dos cargas de julio: «Flujo de WhatsApp» y «WhatsApp por rangos de tiempo». La versión más vieja del 29/12 deja el mes como estaba. Vence a los 30 días.
 - **Prueba:** `orlant-julio-29dic.test.js` (seis), con Wolkvox falso.
+- **Hecho en producción el 29/12, con las partes 9 y 10:** 31 consultas (7, 1 y 23), sin ninguna falla y con respaldo antes. Solo cambiaron las colas pedidas.
+
+## Martes 29/12/2026 (parte 11): STA de ORLANT, unir los casos repetidos y la entidad de un caso (v1.443.0)
+
+Edwin confirmó los dos casos que estaban dos veces: queda el que tiene los ceros. Una pantalla para eso, y otra para cambiar la entidad de un caso que la base trajo mal.
+
+| Qué | Cómo |
+|---|---|
+| Unir | Dos casos activos y gestionados con el mismo número sin contar los ceros. El de los ceros recibe las gestiones del otro; la más reciente queda como la actual y el Estado es el que cambió más tarde |
+| El que se va | No se borra: queda retirado con «Unido a …» |
+| Revisar | Hace la unión y la deshace, así que las cifras de antes y después no pueden decir otra cosa. Se une lo mismo que se revisó (firma), después de un respaldo |
+| Revertir | Vuelven las dos filas de antes y cada gestión a su caso. Lo que se hizo después se queda en el que se quedó |
+| La entidad | Cambia solo ese dato, por una que ya esté en la base. Queda en el Historial |
+
+- **Las cargas:** mientras sigan unidos, el número del que se fue es el del que se quedó. La base puede traerlo con los ceros o sin ellos, y ya no queda aparte.
+- **La entidad y una carga:** de un caso que ya existe, la carga solo actualiza el Estado, así que no la devuelve. Entraría la del archivo solo si el caso se retira y una carga lo reactiva, o si se elimina su carga y vuelve a entrar.
+- **Quién:** solo el administrador completo, en «Corregir números de autorización».
+- **Prueba:** `sta-unir-repetidas-29dic.test.js`, con datos inventados: 60 parejas al azar conservan todas las gestiones y citas, y al revertirlas en otro orden la base queda idéntica. En pantalla, a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge. Antes hay que revertir las uniones hechas: sin este código, sus gestiones se quedan en el que se quedó.
+- Salió de `pendientes.md` la fila 14d (cuál queda).

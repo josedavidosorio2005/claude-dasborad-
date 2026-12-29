@@ -310,14 +310,21 @@ test('guardiana: toda consulta de casos de la STA excluye los retirados (o está
     "db.prepare(\"UPDATE sta_casos SET estado = 'gestionado', tipi = ?, obs = ?, fg = ?, citas = ?, rell = ?, prev = ? WHERE id = ?\")",
     "out = filaCaso(db.prepare('SELECT * FROM sta_casos WHERE id = ?').get(r.id));",
     // Leen la marca justo después (el buscador de casos de cargar, actualizarEstados, cargarHistorico y retirar, y codificar).
-    "const leer = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?');",
-    "const casos = mapa('SELECT numero FROM sta_casos WHERE campana = ?'), gestiones = mapa('SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?');",
+    'const leer = db.prepare(`SELECT * FROM sta_casos WHERE campana = ? AND numero = ? AND ${SIN_UNIDOS}`);',
+    'const casos = mapa(`SELECT numero FROM sta_casos WHERE campana = ? AND ${SIN_UNIDOS}`), gestiones = mapa(\'SELECT DISTINCT numero FROM sta_gestiones WHERE campana = ?\');',
     "const r = db.prepare('SELECT * FROM sta_casos WHERE campana = ? AND numero = ?').get(CAMPANA, numeroVigente(db, numero));",
     // Corregir números de autorización (24/12/2026): también cambia el de un caso retirado, que sigue retirado; y un número está ocupado
     // aunque su caso esté retirado.
     "const deCaso = db.prepare('UPDATE sta_casos SET numero = ?, datos = ? WHERE id = ? AND campana = ? AND numero = ?'); // activo o retirado: sigue como estaba",
     "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.antes) ORDER BY x.id`).all(...[CAMPANA].concat(antes === undefined ? [] : [antes]));",
     "AND NOT EXISTS (SELECT 1 FROM sta_casos o WHERE o.campana = x.campana AND o.numero = x.despues)`).get(CAMPANA, k);",
+    // Unir autorizaciones repetidas (29/12/2026): el que se va queda retirado, y con él trabajan el buscador (su número es el del que se quedó), las
+    // cuentas (nada se pierde: cuentan todo, también los retirados) y «Revertir», que lo devuelve.
+    'const unidos = new Map(db.prepare(\'SELECT s.numero, u.queda FROM sta_uniones u JOIN sta_casos s ON s.id = u.seVaId WHERE u.campana = ? AND u.revertidaAt IS NULL\').all(CAMPANA).map((u) => [sinCeros(u.numero), u.queda]));',
+    'const u = db.prepare(`SELECT q.numero FROM sta_uniones u JOIN sta_casos s ON s.id = u.seVaId AND s.numero = ? JOIN sta_casos q ON q.id = u.quedaId',
+    'const casoPorId = (db, id) => db.prepare(\'SELECT * FROM sta_casos WHERE campana = ? AND id = ?\').get(CAMPANA, id);',
+    'const _todo = (db) => JSON.stringify([db.prepare(\'SELECT COUNT(*) n FROM sta_casos WHERE campana = ?\').get(CAMPANA), db.prepare(\'SELECT COUNT(*) n, COALESCE(SUM(citas), 0) c FROM sta_gestiones WHERE campana = ?\').get(CAMPANA)]);',
+    'const actualizar = (db, r) => db.prepare(`UPDATE sta_casos SET ${COLS_CASO.map((c) => c + \' = ?\').join(\', \')} WHERE id = ? AND campana = ?`).run(...COLS_CASO.map((c) => r[c]), r.id, CAMPANA).changes;',
     // Migración del historial de gestiones (Fase STA17), ya corrida: no muestra nada.
     "for (const r of db.prepare('SELECT numero, agenteId, tipi, obs, fg, citas, prev FROM sta_casos WHERE campana = ? ORDER BY id').all(CAMPANA)) {",
   ];

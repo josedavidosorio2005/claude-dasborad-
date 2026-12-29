@@ -1600,6 +1600,111 @@ L("  box.innerHTML=`<b>Qué cuenta «${esc(t)}»:</b>", `  const h=dondeEstan(t)
 L("    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small>';", "    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small></div>';");
 css = css.replace(/\n$/, '') + "\n.gs-hoy{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 8px;padding:0}\n.gs-exp>small{display:block}\n.gs-hoy b{font-size:15px;font-variant-numeric:tabular-nums}\n.gs-antes{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}\n#fUlt,#saUlt{width:100%;min-width:0}\n#saUlt{max-width:360px}\n@media(max-width:900px){.asig{grid-template-columns:minmax(0,1fr)}#asigPanel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#asigPanel .grid-f>*{min-width:0}}\n";
 
+// 8v) Unir casos repetidos y cambiar la entidad de un caso (decisión de Edwin, 29/12/2026; server/orlant-sta-unir.js y corregirEntidad). La misma
+// autorización en dos casos, uno con los ceros de adelante y otro sin ellos. En la misma tarjeta de «Corregir números», solo para el administrador:
+// la pareja comparada, «Revisar» (no escribe), qué gestiones quedan y qué cifras cambian, el motivo, «Unir» y las uniones hechas con «Revertir».
+M(`        <div id="corLista"></div>
+`, `        <div id="corLista"></div>
+        <h4 class="sta-sub">Unir casos repetidos</h4>
+        <p class="muted" style="margin:0 0 8px">La misma autorización en dos casos, uno con los ceros de adelante y otro sin ellos. Se queda el que tiene los ceros, con las gestiones y las citas de los dos. El otro queda retirado con «Unido a …», y «Revertir» los deja como estaban.</p>
+        <div id="uniLista"></div>
+        <div id="uniMsg" role="status" aria-live="polite"></div>
+        <div id="uniHechas"></div>
+        <h4 class="sta-sub">Cambiar la entidad de un caso</h4>
+        <p class="muted" style="margin:0 0 8px">Para un caso que la base trajo con otra entidad. Cambia solo ese dato, y una carga no lo devuelve.</p>
+        <div class="fila sta-ent">
+          <label class="f">Número de autorización<input class="inp" id="entNum" maxlength="80" autocomplete="off"></label>
+          <label class="f">Entidad correcta<select class="inp" id="entSel"></select></label>
+          <button type="button" class="btn" onclick="revisarEntidad()">Revisar</button>
+        </div>
+        <div id="entMsg" role="status" aria-live="polite"></div>
+`);
+L("  if(S.puedeRetirar) pintarCorrecciones();\n", "  if(S.puedeRetirar){ pintarCorrecciones(); pintarUniones(); pintarEntidades(); } // 29/12/2026: + unir repetidos y la entidad\n");
+L("`<button class=\"btn sm\" type=\"button\" onclick=\"devolverRetiro('${x.id}')\">Devolver</button>`", "x.deUnion?'<span class=\"muted\" style=\"font-size:12px\">Se devuelve con «Revertir» la unión</span>':`<button class=\"btn sm\" type=\"button\" onclick=\"devolverRetiro('${x.id}')\">Devolver</button>`");
+L('async function numerosRetirados(){', `// 29/12/2026 (decisión de Edwin): «Unir casos repetidos», solo el administrador.
+let repetidas=[], unionPendiente=null, entidadPendiente=null;
+async function pintarUniones(){
+  let r; try{ r=await API.uniones(); }catch(e){ $('uniLista').innerHTML=\`<div class="msg err">No se pudo leer la lista de casos repetidos: \${esc(e.message)}</div>\`; return; }
+  repetidas=(r&&r.repetidas)||[]; const l=(r&&r.uniones)||[];
+  $('uniLista').innerHTML=repetidas.length?repetidas.map((p,i)=>tablaPareja(p,i)).join(''):'<p class="muted" style="margin:0">Hoy no hay casos repetidos.</p>';
+  $('uniHechas').innerHTML=l.length?\`<h4 style="margin:14px 0 6px">Uniones hechas</h4><div class="tw" style="max-height:260px"><table><thead><tr><th>Fecha y hora</th><th>Se unió</th><th>Se quedó</th><th>Gestiones que pasaron</th><th>Motivo</th><th>Quién</th><th></th></tr></thead><tbody>\${l.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha,true)}</td><td class="nw">\${esc(x.seVa)}</td><td class="nw">\${esc(x.queda)}</td><td>\${fmt(x.gestiones)}</td><td>\${esc(x.motivo)}</td><td>\${esc(x.por)}</td><td class="nw">\${x.revertidaAt?\`<span class="tag">Revertida</span> <span class="muted" style="font-size:12px">\${verFecha(x.revertidaAt,true)}\${x.revertidaPor?' · '+esc(x.revertidaPor):''}</span>\`:\`<button class="btn sm" type="button" onclick="revertirUnion('\${x.id}')">Revertir</button>\`}</td></tr>\`).join('')}</tbody></table></div>\`:'';
+}
+const DONDE_UNION={sinAsignar:'Sin asignar',asignadoPendiente:'Pendiente',gestionado:'Gestionado',fuera:'Fuera de gestión',retirado:'Retirado'};
+function tablaPareja(p,i){
+  const filas=[['Número',c=>\`<b>\${esc(c.numero)}</b>\`],['Dónde está',c=>DONDE_UNION[c.parte]||''],['Estado',c=>esc(c.estado||'(vacío)')],['Asesora',c=>esc(c.asesora||'—')],['Gestiones',c=>fmt(c.gestiones)],['Citas',c=>fmt(c.citas)],
+    ['Última gestión',c=>c.ultima?\`\${verFecha(c.ultima.fg,true)} · \${esc(c.ultima.tipi)}\`:'—'],['Entró',c=>verFecha(c.carga)]];
+  return \`<div class="tw sta-uni"><table><thead><tr><td></td>\${p.casos.map(c=>\`<th scope="col">\${c.numero===p.queda?'Se queda':c.numero===p.seVa?'Se une':'Repetido'}</th>\`).join('')}</tr></thead><tbody>\${filas.map(([t,f])=>\`<tr><th scope="row">\${t}</th>\${p.casos.map(c=>\`<td>\${f(c)}</td>\`).join('')}</tr>\`).join('')}</tbody></table></div>\`
+    + (p.porQueNo?\`<div class="msg warn" style="margin:6px 0 14px">\${esc(p.porQueNo)}.</div>\`:\`<div class="fila" style="margin:6px 0 14px"><button type="button" class="btn" onclick="revisarUnion(\${i})">Revisar la unión</button></div>\`);
+}
+async function revisarUnion(i){
+  const p=repetidas[i], box=$('uniMsg'); if(!p) return;
+  unionPendiente=null; box.innerHTML='<div class="msg warn">Revisando (no se cambia nada)…</div>';
+  let R; try{ R=await API.unir(p.seVa,p.queda,'',true); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  unionPendiente={ seVa:p.seVa, queda:p.queda, firma:R.firma };
+  box.innerHTML=resumenUnion(R)+\`<label class="f" style="margin:10px 0">Motivo<input class="inp" id="uniMotivo" maxlength="200" placeholder="Por qué se unen (queda en el registro)"></label><div class="fila"><button type="button" class="btn pri" onclick="confirmarUnion()">Unir los dos casos</button><button type="button" class="btn" onclick="cancelarUnion()">Cancelar</button></div>\`;
+}
+function resumenUnion(R){
+  const a=R.cifras.antes, d=R.cifras.despues, de=(x,y)=>x===y?fmt(x):\`\${fmt(x)} → \${fmt(y)}\`, u=R.unido;
+  return \`<div class="msg \${R.dryRun?'warn':'ok'}">\${esc(R.mensaje)}.\${u.estadoDe==='seVa'&&R.seVa.estado!==R.queda.estado?\` El Estado es el de \${esc(R.seVa.numero)}, que cambió después (\${verFecha(R.seVa.estadoDesde,true)}).\`:''}</div>\`
+    + (R.difieren.length?\`<div class="msg warn">Estas columnas de la base no son iguales en los dos; quedan las de \${esc(R.queda.numero)}: \${R.difieren.map(x=>\`\${esc(x.columna)} («\${esc(x.seVa||'vacía')}» y «\${esc(x.queda||'vacía')}»)\`).join(', ')}.</div>\`:'')
+    + \`<h4 style="margin:14px 0 6px">\${esc(u.numero)}: \${fmt(u.gestiones)} \${u.gestiones===1?'gestión':'gestiones'} · \${esc(u.asesora||'sin asesora')}</h4><div class="tw" style="max-height:320px"><table><thead><tr><th>Fecha y hora</th><th>Codificación</th><th>Asesora</th><th>Citas</th><th>Estaba en</th></tr></thead><tbody>\${u.lista.map(g=>\`<tr><td class="nw">\${verFecha(g.fg,true)}</td><td>\${esc(g.tipi)}</td><td>\${esc(g.asesora||'sin dato')}</td><td>\${fmt(g.citas)}</td><td class="nw">\${esc(g.de==='seVa'?R.seVa.numero:R.queda.numero)}</td></tr>\`).join('')}</tbody></table></div>\`
+    + \`<h4 style="margin:14px 0 6px">Qué \${R.dryRun?'cambiaría':'cambió'} en las cifras</h4><div class="kpis sta-retirar-kpis sta-uni-cifras">\${[['Casos',de(a.casos,d.casos)],['Gestionados',de(a.gestionados,d.gestionados)],['Gestiones guardadas',de(a.guardadas,d.guardadas)],['Citas en las gráficas',de(a.citas,d.citas)]].map(([t,v])=>\`<div class="kpi"><small>\${t}</small><b>\${v}</b></div>\`).join('')}</div>\`
+    + (R.cambian.length?\`<div class="msg warn" style="font-size:13px">En las gráficas cada caso cuenta una gestión por mes, la última. Como \${R.dryRun?'serían':'son'} un solo caso: \${R.cambian.map(x=>\`\${mesTxt(x.mes)}, «\${esc(x.tipi)}» de \${esc(x.asesora)}: \${fmt(x.antes)} → \${fmt(x.despues)}\${x.citasAntes!==x.citasDespues?\` (citas \${fmt(x.citasAntes)} → \${fmt(x.citasDespues)})\`:''}\`).join('; ')}.</div>\`:'');
+}
+async function confirmarUnion(){
+  const p=unionPendiente, box=$('uniMsg'); if(!p) return;
+  const motivo=$('uniMotivo').value.trim(); if(!motivo){ toast('Escribe el motivo de la unión'); $('uniMotivo').focus(); return; }
+  if(!await confirmar(\`¿Unir \${p.seVa} a \${p.queda}? Antes se hace un respaldo completo de la base, y «Revertir» deja los dos casos como estaban.\`,{titulo:'Unir casos repetidos',ok:'Unir'})) return;
+  unionPendiente=null; box.innerHTML='<div class="msg warn">Haciendo el respaldo de la base y uniendo…</div>';
+  let R; try{ R=await API.unir(p.seVa,p.queda,motivo,false,p.firma); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo unir: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase();
+  box.innerHTML=resumenUnion(R)+(R.respaldo?\`<div class="msg ok" style="font-size:13px">Respaldo completo de la base antes de unir: \${esc(R.respaldo)}</div>\`:'');
+}
+function cancelarUnion(){ unionPendiente=null; $('uniMsg').innerHTML='<div class="msg warn">No se unió nada.</div>'; }
+async function revertirUnion(id){
+  let R; try{ R=await API.revertirUnion(id,true); }catch(e){ toast('No se pudo revisar la unión: '+e.message); return; }
+  if(!await confirmar(\`¿Revertir esta unión? \${R.seVa.numero} vuelve a ser un caso aparte, con \${fmt(R.seVa.gestiones)} \${R.seVa.gestiones===1?'gestión':'gestiones'}. \`
+    + (R.queda.noEsta?\`\${R.queda.numero} ya no está en la base.\`:\`\${R.queda.numero} queda con \${fmt(R.queda.gestiones)}.\`+(R.nuevas?\` Lo que se hizo después de unir se queda en él (\${fmt(R.nuevas)}).\`:'')),{titulo:'Revertir unión',ok:'Revertir',peligro:true})) return;
+  const r=await accion(()=>API.revertirUnion(id,false),'No se pudo revertir'); await refrescar(); pintarBase(); if(r){ $('uniMsg').innerHTML=''; toast(r.mensaje); }
+}
+// La entidad correcta se elige entre las que ya están en la base, con cuántos casos tiene cada una: dos escrituras de la misma son dos.
+function pintarEntidades(){
+  const m=new Map(), s=$('entSel'), v=s.value; Object.values(S.casos).forEach(c=>{ const e=c['Entidad']; if(e) m.set(e,(m.get(e)||0)+1); });
+  s.innerHTML='<option value="">Elige una</option>'+[...m].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([e,n])=>\`<option value="\${esc(e)}">\${esc(e)} (\${fmt(n)})</option>\`).join(''); s.value=m.has(v)?v:'';
+}
+async function revisarEntidad(){
+  const numero=$('entNum').value.trim(), entidad=$('entSel').value, box=$('entMsg'); entidadPendiente=null;
+  if(!numero||!entidad){ toast(numero?'Elige la entidad correcta':'Escribe el número de autorización'); $(numero?'entSel':'entNum').focus(); return; }
+  box.innerHTML='<div class="msg warn">Revisando (no se cambia nada)…</div>';
+  let R; try{ R=await API.corregirEntidad(numero,entidad,'',true); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  entidadPendiente={ numero:R.numero, entidad:R.despues, firma:R.firma };
+  box.innerHTML=\`<div class="msg warn">\${esc(R.mensaje)}. Servicio: \${esc(R.servicio||'(vacío)')} · Estado: \${esc(R.caso.estado||'(vacío)')} · gestiones: \${fmt(R.caso.gestiones||0)}. No cambia nada más.</div><label class="f" style="margin:10px 0">Motivo<input class="inp" id="entMotivo" maxlength="300" placeholder="Por qué se cambia (queda en el registro)"></label><div class="fila"><button type="button" class="btn pri" onclick="confirmarEntidad()">Cambiar la entidad</button><button type="button" class="btn" onclick="cancelarEntidad()">Cancelar</button></div>\`;
+}
+async function confirmarEntidad(){
+  const p=entidadPendiente, box=$('entMsg'); if(!p) return;
+  const motivo=$('entMotivo').value.trim(); if(!motivo){ toast('Escribe el motivo del cambio'); $('entMotivo').focus(); return; }
+  if(!await confirmar(\`¿Cambiar la entidad de \${p.numero} a «\${p.entidad}»? Antes se hace un respaldo completo de la base.\`,{titulo:'Cambiar la entidad',ok:'Cambiar'})) return;
+  entidadPendiente=null; box.innerHTML='<div class="msg warn">Haciendo el respaldo de la base y cambiando la entidad…</div>';
+  let R; try{ R=await API.corregirEntidad(p.numero,p.entidad,motivo,false,p.firma); }catch(e){ box.innerHTML=\`<div class="msg err">No se pudo cambiar: \${esc(e.message)}</div>\`; return; }
+  await refrescar(); pintarBase(); $('entNum').value='';
+  box.innerHTML=\`<div class="msg ok">Listo: \${esc(R.mensaje)}. Respaldo: \${esc(R.respaldo||'')}</div>\`;
+}
+function cancelarEntidad(){ entidadPendiente=null; $('entMsg').innerHTML='<div class="msg warn">No se cambió nada.</div>'; }
+async function numerosRetirados(){`);
+css = css.replace(/\n$/, '') + `
+/* 29/12/2026: «Unir casos repetidos» y «Cambiar la entidad de un caso» (solo el administrador) */
+.sta-sub{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--sta-titulo,var(--teal))}
+.sta-uni{max-height:none}
+.sta-uni table{table-layout:fixed}
+.sta-uni thead td,.sta-uni tbody th{width:27%}
+.sta-uni tbody th{position:static;white-space:normal;background:transparent;color:var(--muted);font-weight:500;padding:8px 10px;border-top:1px solid var(--sta-linea2,#eef2f4);vertical-align:top}
+.sta-uni td{overflow-wrap:anywhere}
+.sta-uni-cifras .kpi{padding:10px 12px}
+.sta-uni-cifras .kpi b{font-size:16px;font-variant-numeric:tabular-nums}
+.sta-ent{align-items:flex-end}
+.sta-ent>.f{flex:1 1 220px}
+`;
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso
