@@ -759,6 +759,9 @@ asumir en qué quedó una fase anterior.
     diadema es opcional), o torre con monitor, teclado, mouse y diadema; un «Todo en uno» vale
     por la torre y el monitor. La regla está solo en `REGLA` (`inventario-equipos.js`): si
     Sistemas pide quitar la diadema también con torre, se quita ahí.
+  - **«Descargar el acta al guardar»** (pedido de Sistemas, 29/12/2026, v1.447.0): se elige al
+    entregar, recibir o cambiar, y queda por cuenta en `inv_preferencias`. Sin marcar, el acta
+    se crea igual, con su número, y queda en «Actas pendientes»: nunca se deja de crear.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

@@ -337,8 +337,8 @@ const REVISION_GH = [
   // «Ir a Asignados de esta persona» dejaba puestos los filtros de antes: podía salir la lista vacía o a medias.
   ["try{CUI.asignados.q=a.cedula||a.nombre}catch(e){}go('asignados')};", "sinFiltros('asignados');CUI.asignados.q=a.cedula||a.nombre;go('asignados')};"],
   // Al recibir con el acta ya firmada: si el PDF no se pudo guardar, la ventana decía «guardada firmada».
-  ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
-  ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["Acta ${L.map(x=>x.numero).join(', ')} ${f?'guardada firmada':'generada'}.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
+  ["(${L.map(x=>x.numero).join(', ')})${f?', guardada firmada':''}.`)};", "(${L.map(x=>x.numero).join(', ')})${L.sinBajar?INV_COD.SIN_BAJAR:!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};"],
   ["recibido${dest==='Libre'?", "recibid${fem(sk)?'a':'o'}${dest==='Libre'?"],
   // El acta sale cuando el movimiento ya quedó guardado y con el número del servidor (ver INV_COD.numeradas). Si otra persona cambió lo mismo y guardó primero, ya no se descarga un acta de algo que no se hizo.
   ["if(obs&&!x.obs)x.obs=obs});save();\n  if(firmado)for(", "if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */\n  if(firmado)for("],
@@ -359,6 +359,22 @@ const EQUIPOS_APP = [
 ];
 // Al abrir directo en esa vista: se vuelve a pintar cuando ya se sabe lo de Gestión humana.
 const EQUIPOS_GH = [["if(CUR==='agentes')render();", "if(CUR==='agentes'||CUR==='equipos')render();"]];
+// Pedido de Sistemas (29/12/2026): al entregar, recibir o cambiar se elige si el acta se descarga. Sin la casilla se crea igual, con su número, y queda por firmar en «Actas pendientes». La
+// casilla y lo que recuerda están en inventario-codigos.js, a mano; aquí, solo dónde se usa. Los mensajes de «Recibir» que ya cambiaba REVISION_GH se completan allá.
+const DESCARGA_GH = [
+  ["async function conActa(fn,obs,firmado){const antes=new Set(", "async function conActa(fn,obs,firmado){const bajar=INV_COD.descarga(),/* SinCo (29/12/2026) */antes=new Set("],
+  ["  else nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});\n  return nuevas}", "  else if(bajar)nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});else nuevas.sinBajar=true;\n  return nuevas}"],
+  ["Acta ${n.map(x=>x.numero).join(', ')} generada: imprímala, hágala firmar y súbala en Actas.`)};", "Acta ${n.map(x=>x.numero).join(', ')} ${n.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada: imprímala, hágala firmar y súbala en Actas'}.`)};"],
+  ["Acta ${L.map(x=>x.numero).join(', ')} generada.`)};", "Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada'}.`)};"],
+  ["${ret?'':`<button class=\"btn pri\" ${A('doEntrega',aid)}>", "${ret?'':`${INV_COD.casilla()}<button class=\"btn pri\" ${A('doEntrega',aid)}>"],
+  ["<button class=\"btn pri\" ${A('doCambio',aid,sk,id)}>", "${INV_COD.casilla()}<button class=\"btn pri\" ${A('doCambio',aid,sk,id)}>"],
+  ["<button class=\"btn pri\" ${A('doRecibo',aid,sk,id)}>", "${INV_COD.casilla()}<button class=\"btn pri\" ${A('doRecibo',aid,sk,id)}>"],
+  ["<button class=\"btn pri\" ${A('doReciboTodo',aid)}>", "${INV_COD.casilla()}<button class=\"btn pri\" ${A('doReciboTodo',aid)}>"],
+  ["<span id=\"rcPdfN\">Si no la adjunta, se genera el PDF para imprimir y firmar<\\/span>", "<span id=\"rcPdfN\">Si no la adjunta, queda por firmar en «Actas pendientes»<\\/span>"],
+  ["<span id=\"rtPdfN\">Si no la adjunta, se genera el PDF para imprimir y firmar<\\/span>", "<span id=\"rtPdfN\">Si no la adjunta, queda por firmar en «Actas pendientes»<\\/span>"],
+  ["$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};", "$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};"],
+  ["$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};", "$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};"],
+];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
 function adaptarApp(js) {
@@ -505,6 +521,14 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
 }
 @media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}`;
+// 29/12/2026: la casilla «Descargar el acta al guardar» (inventario-codigos.js).
+const CSS_DESCARGA = `
+/* SinCo (29/12): «Descargar el acta al guardar», al lado del botón que guarda. */
+.bajar{display:flex;align-items:center;gap:8px;padding:0 6px;font-size:13.5px;cursor:pointer}
+.bajar input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--sky)}
+.bajar:has(:disabled){color:var(--muted);cursor:default}
+@media (max-width:768px){.bajar{min-height:44px}}
+@media (max-width:640px){.bajar{order:-1;flex:1 1 100%}}`;
 // 29/12/2026: la vista «Equipos asignados» (inventario-equipos.js).
 const CSS_EQUIPOS = `
 /* SinCo (29/12): «Equipos asignados», una persona por renglón: quién es, qué le falta y qué tiene. */
@@ -585,8 +609,8 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH]);
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH, ...DESCARGA_GH]);
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_DESCARGA.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -594,7 +618,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, CSS_EQUIPOS, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, CSS_DESCARGA, CSS_EQUIPOS, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

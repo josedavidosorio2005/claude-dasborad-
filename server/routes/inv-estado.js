@@ -31,7 +31,16 @@ router.get('/inv/estado', requireActor, wrap((req, res) => {
   if (!permitido(req, res)) return;
   const secciones = E.leerTodo(db);
   if (req.query.rev === E.revision(secciones) + '.' + V.revGH(db)) return res.json({ igual: true });
-  res.json({ secciones, gh: V.paraInventario(db), yo: req.actor.user, actasActivas: !!AR.bucket() });
+  res.json({ secciones, gh: V.paraInventario(db), yo: req.actor.user, actasActivas: !!AR.bucket(), descargarActa: E.descargaActa(db, req.actor.user) });
+}));
+
+// Lo que cada cuenta eligió en «Descargar el acta al guardar» (29/12/2026). Sale en el GET de arriba.
+router.put('/inv/preferencias', requireActor, wrap((req, res) => {
+  if (!permitido(req, res)) return;
+  const si = (req.body || {}).descargarActa;
+  if (typeof si !== 'boolean') return res.status(400).json({ error: 'Falta decir si el acta se descarga' });
+  E.elegirDescargaActa(db, req.actor.user, si);
+  res.json({ descargarActa: si });
 }));
 
 router.put('/inv/estado', requireActor, wrap((req, res) => {

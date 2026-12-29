@@ -113,6 +113,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
+| 67 | **Inventario, una sola acta con todo lo de una persona:** ya se puede (Agentes › Abrir › «Historial y actas» › «Acta de entrega»), pero no está a la vista, y las actas de cada elemento siguen en «Actas pendientes» | Un botón «Una sola acta con todo», y que al subirla firmada se cierren las que cubre. Antes, que Sistemas diga si esas quedan como firmadas o como reemplazadas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 
 ### Con fecha

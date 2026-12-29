@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.445.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.447.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
   Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
@@ -205,6 +205,9 @@ narrativo de cada fase, fase por fase, vive en
   buscaba en los eventos (`AUS`), nunca en los empleados (`DB`). Reemplazos en `scripts/gestion-humana/th-ausentismo-empleados.js`,
   que aplica el generador; el HTML de Edwin no estaba en este equipo y el archivo generado recibió esos mismos reemplazos.
   Prueba: `th-ausentismo-empleados-16dic.test.js` (el formulario generado en una VM con un DOM de mentira).
+- **Inventario Sistemas, «Descargar el acta al guardar» (v1.447.0, 29/12; pedido de Sistemas):** casilla en las ventanas de entregar, recibir, recibir todo y cambiar. Sin marcar, el acta se crea igual (número del servidor, «Por firmar») y no sale el PDF.
+  Lo último que eligió cada cuenta queda en el servidor (`inv_preferencias`, `PUT /inv/preferencias`; llega en `GET /inv/estado` como `descargarActa`). La casilla está en `inventario-codigos.js` (`INV_COD.casilla`), a mano; el generador solo pone dónde se usa (`DESCARGA_GH`).
+  «Generar acta manual», «Completar acta» y «PDF» descargan siempre. Prueba: `inventario-acta-descarga-29dic.test.js`.
 - **Inventario Sistemas, equipos completos (v1.444.0, 29/12; pedido de Sistemas):** la tarjeta «Equipos asignados» cuenta personas con el equipo completo y abre la vista del mismo nombre (`CUR='equipos'`): quiénes lo tienen completo
   y qué les falta a los demás. La regla está solo en `REGLA`, en `public/gestion-humana/inventario-equipos.js` (a mano, se carga antes de la app); el generador solo pone dónde se llama (`EQUIPOS_APP`). El menú y la lista «Asignados» siguen
   contando elementos. Solo lee. Prueba: `inventario-equipos-completos-29dic.test.js`.
@@ -1675,3 +1678,6 @@ mismo orden):
 - ORLANT: la cola «Particulares 3P» y los «LIBRE» de julio como Vestibular y Tinnitus (v1.442.0, 2026-12-29).
 - ORLANT: traer de Wolkvox el Tráfico y el Nivel de servicio de julio de Vestibular y Tinnitus (v1.442.1, 2026-12-29).
 - STA: unir los casos repetidos y cambiar la entidad de un caso (v1.443.0, 2026-12-29).
+- Inventario Sistemas: la tarjeta «Equipos asignados» cuenta equipos completos (v1.444.0, 2026-12-29).
+- Infondo: su logo en el tablero (v1.445.0, 2026-12-29).
+- Inventario Sistemas: elegir si el acta se descarga al entregar o recibir (v1.447.0, 2026-12-29).
