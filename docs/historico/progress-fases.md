@@ -29333,3 +29333,20 @@ Pedido del usuario: el mismo filtro que se publicó para Aurora el 28/12 (parte 
 - **Las cifras no cambian:** con cada mes, tipo, skill y agente, el tablero nuevo da lo mismo que el de siempre, también en Exportar. En producción, solo leyendo: cada skill de MOBILIZE cuenta en un solo tipo.
 - **Los demás tableros no cambian,** tampoco Hospital La María.
 - **Prueba:** `mobilize-tipificacion-sentido-29dic.test.js` (cuatro). En pantalla, 115 comprobaciones a 375, 768 y 1440, en claro y oscuro, con datos inventados. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 5): Aurora nuevo, los textos del Tráfico Outbound (v1.439.2)
+
+Una cifra de esa sección no se lograba cuadrar con Wolkvox. Las cifras estaban bien (iguales a las del tablero de siempre y a lo guardado, de julio a diciembre); los textos no decían qué contaban. Arreglo pedido por el usuario, sin cambiar ninguna cifra.
+
+| Dónde | Antes | Después |
+|---|---|---|
+| Tarjeta de llamadas | Solo el nombre | «Marcadas, contesten o no» |
+| Tarjeta de WhatsApp | Solo el total | También lo que suma: «Código 0 (la salida en Wolkvox)», «Confirmaciones (4062)» y «Recordaciones 3 días (4063)» |
+| Las dos, con varios meses | «Todos los meses de 2026», o los meses con comas | «Suma de todos los meses de 2026», o «Suma de octubre 2026 y noviembre 2026» |
+| Gráficas, el mes en curso | La variación contra el mes anterior completo | «En curso», y la nota dice cuál mes no se compara |
+| Al señalar un mes de la gráfica de WhatsApp, y en «Ver datos» | Solo el total | El total y sus partes |
+
+- **Las partes salen de las mismas filas del total** (`condSalidaWhatsappSql`), repartidas por código: siempre lo suman. Si un mes viene del archivo mensual no las trae, y la tarjeta muestra solo el total.
+- **Por qué confundía:** Wolkvox llama salida solo al código 0; el tablero suma además Confirmaciones y Recordaciones (decisión de Edwin, 23/12). Esas dos colas salen también en Tráfico Inbound con una cifra un poco mayor, porque allá se usa otro reporte (`skill_1`), que cuenta a todos los agentes.
+- **No cambian:** ninguna cifra, la tabla por mes, Exportar, el tablero de siempre ni Hospital La María, que usa la misma pantalla.
+- **Prueba:** `aurora-outbound-textos-29dic.test.js` (seis). En pantalla, 154 comprobaciones a 375, 768 y 1440, en claro y oscuro, con datos inventados. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.

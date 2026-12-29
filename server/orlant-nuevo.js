@@ -255,7 +255,8 @@ function whatsappRangos(db, campana, nombre) {
 // asesores: [mes, llamadas, fuente, chats, fuente].
 function salidaPorMes(db, campana) {
   const total = (f, c) => (f[c + '3p'] || 0) + (f[c + 'General'] || 0) + (f[c + 'SinAsignar'] || 0);
-  return require('./salida-cdr').salidaCombinadaPorMes(db, campana).map((f) => [f.mes, total(f, 'llamadas'), f.fuenteLlamadas, total(f, 'wpp'), f.fuenteWpp]);
+  const S = require('./salida-cdr'), partes = S.partesWhatsappSalida(db, campana); // Aurora: lo que suma su WhatsApp de salida; un mes del archivo mensual no lo trae
+  return S.salidaCombinadaPorMes(db, campana).map((f) => [f.mes, total(f, 'llamadas'), f.fuenteLlamadas, total(f, 'wpp'), f.fuenteWpp].concat(f.fuenteWpp === 'cdr' && partes[f.mes] || []));
 }
 
 const _WA_ENTRADA_SQL = "campana = ? AND canal = 'WHATSAPP' AND (tipoInteraccion IS NULL OR tipoInteraccion <> 'outbound_ma')";

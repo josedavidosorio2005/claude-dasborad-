@@ -53,6 +53,13 @@ function onSalMesesTxt() {
   var f = _on.f, anio = onAnioElegido(f), de = anio ? 'Meses de ' + anio : 'Todos los meses';
   return _onSalSolo() ? f.meses.slice().sort().map(onMesTxt).join(', ') : de;
 }
+// [nombre, cantidad] de cada parte del WhatsApp de salida, sumando esos meses. Si a alguno le faltan (salió del archivo mensual), ninguna: no sumarían.
+function _onSalPartes(filas) {
+  return !filas.length || !filas.every(function (r) { return r[5]; }) ? [] : (onFicha().salidaPartes || []).map(function (x) { return [x[1], filas.reduce(function (t, r) { return t + (r[5][x[0]] || 0); }, 0)]; });
+}
+function _onSalPartesHtml(l) {
+  return !l.length ? '' : '<ul class="on-kpi-partes" aria-label="Lo que suma">' + l.map(function (x) { return '<li><span>' + _onEsc(x[0]) + '</span><b>' + onFmtN(x[1]) + '</b></li>'; }).join('') + '</ul>';
+}
 function onSalMesHtml() {
   var f = _on.f, anio = onAnioElegido(f), hay = onFicha().filtrosDeSiempre ? _on.datos.salm || [] : onSalMeses(), todos = onSalMeses(), de = onSalMesesTxt();
   if (onFicha().filtrosDeSiempre && f.meses.length === 1) de += ' · ' + onMesTxt(f.meses[0]) + ' resaltado';
@@ -62,16 +69,22 @@ function onSalMesHtml() {
   var suma = function (i) { return del.reduce(function (t, r) { return t + r[i]; }, 0); };
   var canales = [{ n: 'Llamadas de salida', i: 1, c: onSerie(0) }, { n: 'WhatsApp de salida', i: 3, c: onSerie(0) }];
   var meses = todos.map(function (r) { return r[0]; });
+  // Clínica Aurora (29/12/2026): cada tarjeta dice qué cuenta y que suma varios meses, y el mes en curso no se compara con uno completo.
+  var claro = !!onFicha().salidaPartes, curso = claro ? meses.filter(function (m) { return gdEsMesEnCurso(m, gdHoyLocal()); })[0] : '';
+  if (claro) canales[0].que = 'Marcadas, contesten o no';
+  if (claro && del.length > 1) per = 'Suma de ' + (f.meses.length ? del.map(function (r) { return onMesTxt(r[0]).toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' y $1') : per.charAt(0).toLowerCase() + per.slice(1));
+  var partes = function (x, filas) { return x.i === 3 ? _onSalPartes(filas) : []; };
   return onFiltrosHtml() + ocParcialHtml(gdRotuloParcialMeses(f.meses.length ? del.map(function (r) { return r[0]; }) : meses, gdHoyLocal(), onMesTxt)) +
-    '<div class="on-kpis on-kpis--dos">' + canales.map(function (x) { return '<div class="on-card on-kpi"><span class="on-kpi-val">' + onFmtN(suma(x.i)) + '</span><span class="on-kpi-lbl">' + x.n + '</span><span class="on-kpi-hint">' + _onEsc(per) + '</span>' + ocVariacionHtml(ocSalida(x.i)) + '</div>'; }).join('') + '</div>' +
+    '<div class="on-kpis on-kpis--dos">' + canales.map(function (x) { return '<div class="on-card on-kpi"><span class="on-kpi-val">' + onFmtN(suma(x.i)) + '</span><span class="on-kpi-lbl">' + x.n + '</span>' + (x.que ? '<span class="on-kpi-que">' + x.que + '</span>' : '') + '<span class="on-kpi-hint">' + _onEsc(per) + '</span>' + ocVariacionHtml(ocSalida(x.i)) + _onSalPartesHtml(partes(x, del)) + '</div>'; }).join('') + '</div>' +
     canales.map(function (x) {
       // En Clínica Aurora la variación sale siempre del mes anterior, aunque no esté elegido o sea de otro año.
       var con = hay.map(function (r) { return r[0]; }), vari = variacionMesAMes(hay.map(function (r) { return r[x.i]; }), con), v = {};
-      con.forEach(function (m, j) { v[m] = _onVarTxt(vari[j]); });
+      con.forEach(function (m, j) { v[m] = m === curso ? { t: 'En curso', cls: '' } : _onVarTxt(vari[j]); });
       return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + x.n + ' por mes</h3> <small>' + _onEsc(de) + '</small></div>' +
         svLineaPeriodo(todos.map(function (r) { return { k: r[0], v: r[x.i] }; }), { c: x.c, avg: null, fmt: onFmtN, lbl: _onEtqMes, h: 300, titulo: x.n + ' por mes', sel: f.meses, debajo: function (p) { return v[p.k]; },
-          tip: function (p) { var j = con.indexOf(p.k); return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>' + x.n + ': <b>' + onFmtN(p.v) + '</b>' + (v[p.k] ? '<br>Variación contra ' + svEsc(onMesTxt(con[j - 1]).toLowerCase()) + ': ' + svEsc(variacionTexto(vari[j])) : ''); } }) +
-        '<p class="on-note">▲ ▼ = variación frente al mes anterior (no es un porcentaje del total).</p></div>';
+          tip: function (p) { var j = con.indexOf(p.k); return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>' + x.n + ': <b>' + onFmtN(p.v) + '</b>' + partes(x, todos.filter(function (r) { return r[0] === p.k; })).map(function (q) { return '<br>' + svEsc(q[0]) + ': <b>' + onFmtN(q[1]) + '</b>'; }).join('') +
+            (p.k === curso ? '<br>Variación contra ' + svEsc(onMesTxt(gdMesAnterior(p.k)).toLowerCase()) + ': sin comparar (en curso)' : v[p.k] ? '<br>Variación contra ' + svEsc(onMesTxt(con[j - 1]).toLowerCase()) + ': ' + svEsc(variacionTexto(vari[j])) : ''); } }) +
+        '<p class="on-note">▲ ▼ = variación frente al mes anterior (no es un porcentaje del total).' + (curso ? ' ' + _onEsc(onMesTxt(curso)) + ' está en curso: no se compara.' : '') + '</p></div>';
     }).join('') +
     '<div class="on-card"><div class="on-cardh"><h3>Salida por mes</h3> <small>' + _onEsc(de) + ', con la fuente de cada cifra</small></div>' +
     _onTabla('on-rg-5', ['Mes', 'Llamadas de salida', 'Fuente de llamadas', 'WhatsApp de salida', 'Fuente de WhatsApp'], todos.map(function (r) {
