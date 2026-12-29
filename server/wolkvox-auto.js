@@ -40,6 +40,7 @@ const MINUTO_MEDIANOCHE = 5;
 const ARCHIVO = 'API Wolkvox (consulta automática)';
 const QUIEN = 'Consulta automática Wolkvox';
 const ACCION_HISTORIAL = 'WOLKVOX_AUTO';
+const CN = require('./wolkvox-colas-nuevas');
 const CONSERVAR = ['ahtSegundos', 'waitTimeSegundos'];
 const MAX_CONSULTAS_POR_CORRIDA = 70; // 31 + 31 y margen: nunca mas, pase lo que pase
 
@@ -409,7 +410,9 @@ async function _correrUnaVez(opts, ctx) {
   const res = { estado: 'ok', consultas: 0, meses: [] };
   const partes = [];
 
+  const colas = []; // 29/12/2026: colas nuevas sin tablero, al final del renglón del Historial
   const terminar = () => {
+    partes.push(...colas);
     const seg = ((Date.now() - t0) / 1000).toFixed(1);
     const detalle = (opts.etiqueta ? opts.etiqueta + ' · ' : '') + CAMPANA + ' · ' + API + ' · ' + (partes.join(' · ') || 'nada que pedir') + ' · ' + res.consultas + ' consultas · ' + seg + ' s';
     db.prepare('UPDATE wolkvox_auto_corridas SET fin = ?, estado = ?, consultas = ?, detalle = ? WHERE franja = ?').run(new Date().toISOString(), res.estado, res.consultas, detalle, franja);
@@ -460,6 +463,9 @@ async function _correrUnaVez(opts, ctx) {
         const d = filasDelDia(cuerpo, dia);
         // Fase AU2: en Aurora, el mapa skill_id → nombre de la operación (chat_1 solo trae skill_id).
         if (dest.filtros || dest.sedeHlm) require('./wolkvox-agentes').registrarSkills(db, OPERACION, cuerpo && cuerpo.data); // HLM (09/12): + mapa de HLM
+        // 29/12/2026: las colas que ningún tablero muestra, con esta misma descarga (wolkvox-colas-nuevas.js).
+        const nueva = CN.anotar(db, dest, 'skill_1', () => CN.filasSkill1((cuerpo && cuerpo.data) || [], dia, (r) => { const f = convertirFila(r, dia).fila; return f ? f.totalLlamadas : 0; }), [dia]);
+        if (nueva) colas.push(nueva);
         omitidas += d.omitidas;
         sinLlamadas += d.sinLlamadas;
         filas.push(...d.filas);

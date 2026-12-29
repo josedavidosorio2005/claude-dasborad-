@@ -363,6 +363,7 @@ const CDR_DESCARTADAS = ['agent_id', 'campaign_id', 'cod_act_2', 'comment', 'con
 // export manual traen «-», que el lector ya convierte en «Llamadas de salida». Sin skill, el lector las
 // omitía como «falta un dato» (corrida del 19/11: 47 de 93 filas). Se completa con «-» SOLO si es de salida.
 const _SALIDA = ['outbound_ma', 'out_pre'];
+const CN = require('./wolkvox-colas-nuevas');
 // Fase A16 (19/11): una llamada puede llegar SIN tipificación (corrida del 19/11: 1 de 93, entrada del 04/11
 // que el manual trae como «Otros_motivos»). El lector la omitía y faltaba en Eficacia y únicas. Se completa
 // con «-», el marcador del export manual que la plataforma muestra como «Sin tipificación».
@@ -603,6 +604,9 @@ async function correrCdr(opts, partes, res) {
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC, rg); continue; }
+    // 29/12/2026: las colas que ningún tablero muestra, con esta misma descarga y antes de dejarlas por fuera (wolkvox-colas-nuevas.js).
+    const diasCdr = dias.filter((d) => !diasSaltados.includes(d)), nuevaCdr = CN.anotar(opts.db, dest, 'cdr_1', () => CN.filasCdr(data, diasCdr), diasCdr);
+    if (nuevaCdr) (res.colas = res.colas || []).push(nuevaCdr);
     // HLM real (09/12/2026, decisión del usuario): en cada sede solo las llamadas de ENTRADA de su skill (todos los
     // agentes, como ORLANT). La salida no se asigna a ninguna sede hasta que Edwin diga cómo.
     if (dest.sedeHlm) {
@@ -928,6 +932,8 @@ async function correrWhatsapp(opts, partes, res) {
     let { data } = await _pedir(opts, 'chat_1', dias[0], dias[dias.length - 1]);
     if (!data.length && _traficoSoloSkill1(opts, dest, mes, entrada.desde ? rg : null, ARCHIVO, partes, res)) continue;
     if (!data.length) { partes.push(mes + ': Wolkvox no trajo chats, sin cambios'); continue; }
+    const nuevaWa = CN.anotar(opts.db, dest, 'chat_1', () => CN.filasChat(data, dias, mapa), dias); // 29/12/2026: colas que ningún tablero muestra
+    if (nuevaWa) (res.colas = res.colas || []).push(nuevaWa);
     // Pedido de Edwin (04/12/2026): «Gestión líneas internas» › CDR WhatsApp de la Aurora real con esta MISMA descarga de
     // chat_1 (sin consultas nuevas), antes de dejar solo las 3 colas y los agentes de Inconexión: solo las líneas internas.
     if (opts.lineasInternas && dest.lineasInternas) partes.push(require('./wolkvox-lineas-internas').desdeDescarga(opts.db, dest, 'whatsapp', { mes, dias, data, quien: QUIEN }));
@@ -1309,6 +1315,7 @@ async function _correrModulo(nombre, opts, ctx) {
   const res = { estado: 'ok', consultas: 0, meses: [] };
   const partes = [];
   const terminar = () => {
+    if (res.colas) { partes.push(...res.colas); delete res.colas; } // 29/12/2026: colas nuevas sin tablero, al final
     const detalle = (opts.etiqueta ? opts.etiqueta + ' · ' : '') + CAMPANA + ' · ' + nombre + ' (' + mod.api + ') · ' + (partes.join(' · ') || 'nada que pedir') + ' · ' + res.consultas + ' consultas · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
     db.prepare('UPDATE wolkvox_auto_corridas SET fin = ?, estado = ?, consultas = ?, detalle = ? WHERE franja = ?').run(new Date().toISOString(), res.estado, res.consultas, detalle, franja);
     console.log('[wolkvox-modulos] ' + detalle);
