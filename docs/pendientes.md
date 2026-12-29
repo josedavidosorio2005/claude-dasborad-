@@ -126,6 +126,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |
+| Cuando carguen su base | **ORLANT, Inasistencia y Ordenamiento 3P** (punto 64): poner el filtro «Última codificación» al asignar, como en la STA (v1.441.0). Hoy no tienen registros y su código es aparte (`inaord-funciones.js` y `server/orlant-inaord.js`) | Pedido del usuario, 29/12/2026 |
 | Antes del 12/07/2027 | Si tumban la Ley 2578, quitar ese festivo de la Malla y de Talento humano. Si queda en firme, pasarlo a la regla | Usuario |
 
 ### Se puede, pero no lo recomiendo por ahora
