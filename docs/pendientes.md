@@ -19,7 +19,6 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 
 | # | Qué falta que diga | Qué frena | Qué se recomienda |
 |---|---|---|---|
-| 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces, uno con los ceros y otro sin ellos | Cerrar la corrección de números. Los 26 de EPM se corrigieron el 29/12 | Dejar el que tiene los ceros. No se unen ni se borran solos |
 | 14e | **STA de ORLANT, terapias:** cuáles casos se retiran. Los pedirá él, con su lista | Retirarlos | No tocar ninguno hasta tener la lista y el OK escrito del usuario |
 | 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes | Es lo que más falta |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida | Pedirlo junto con el 7 |

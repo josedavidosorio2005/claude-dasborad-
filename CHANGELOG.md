@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.443.0 — 29/12/2026
+
+- **STA de ORLANT, casos repetidos:** cuando la misma autorización está en dos casos, uno con los ceros de adelante y otro sin ellos, ahora se pueden unir. Se queda el que tiene los ceros, con todas las gestiones y las citas de los dos.
+- Antes de unir se ve qué hay en cada caso, cómo queda y qué cifras cambian. El otro no se borra: queda retirado con «Unido a …». «Revertir» deja los dos como estaban.
+- **La entidad de un caso** se puede cambiar cuando la base la trajo mal. Una carga no la devuelve.
+- Las dos cosas están en «Corregir números de autorización», solo para el administrador, y quedan en el Historial. Por sí sola, esta versión no cambia ninguna cifra.
+
+
 ## 1.442.1 — 29/12/2026
 
 - **ORLANT, julio de 2026:** se puede traer de Wolkvox el Tráfico y el Nivel de servicio de WhatsApp de Vestibular y de Tinnitus. Ese mes llegaron con el nombre «LIBRE» y no se habían cargado.
