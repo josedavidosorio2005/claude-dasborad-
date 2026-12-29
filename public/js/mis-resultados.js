@@ -56,6 +56,7 @@ async function calCargarAlertaNuevos(){
   try{
     var r = await apiRequest('GET','/monitoreos/mios/nuevos');
     _misMonitoreosNuevos = (r && r.count) || 0;
+    if(typeof notifRecibir === 'function') notifRecibir('monitoreos', { n: _misMonitoreosNuevos, ultimo: r && r.ultimo }); // 29/12/2026: campana y sonido
   }catch(e){ _misMonitoreosNuevos = 0; }
   renderAlertaNuevos();
 }

@@ -1,0 +1,27 @@
+/* notificaciones.css — 29/12/2026: la campana de la barra de arriba (public/js/notificaciones.js). Solo colores del sistema. */
+.notif{position:relative;display:inline-flex}
+.notif.hidden{display:none}
+.notif-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:4px 8px;border:none;border-radius:var(--r-sm);background:none;color:var(--c-on-brand);font-size:var(--fs-h3);line-height:1;cursor:pointer}
+.notif-btn:hover,.notif-btn[aria-expanded="true"]{background:rgba(255,255,255,0.12)}
+.notif-num{position:absolute;top:-2px;right:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);background:var(--c-danger-bg);color:var(--c-danger-text);border:1px solid var(--c-danger-text);font-size:var(--fs-note);font-weight:700;line-height:1}
+.notif-num.hidden{display:none}
+.notif-panel{position:absolute;top:calc(100% + 18px);right:0;z-index:var(--z-navbar-menu);width:384px;max-width:calc(100vw - 24px);padding:14px 16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface);color:var(--c-text);box-shadow:0 10px 30px rgba(var(--shadow-rgb),0.3)}
+.notif-panel[hidden]{display:none}
+.notif-panel :focus-visible{outline-color:var(--c-focus)}
+.notif-titulo{margin:0 0 8px;font-size:var(--fs-body-lg);font-weight:700}
+.notif-vacia,.notif-estado{margin:0;color:var(--c-text-muted);font-size:var(--fs-small)}
+.notif-estado:not(:empty){margin-top:8px}
+.notif-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 10px;border:none;border-radius:var(--r-sm);background:var(--c-surface-alt);color:var(--c-text);font:inherit;font-size:var(--fs-body);font-weight:600;text-align:left;cursor:pointer}
+.notif-item + .notif-item{margin-top:6px}
+.notif-item:hover{background:var(--c-hover-bg)}
+.notif-ver{color:var(--c-text-link);text-decoration:underline}
+.notif-sonido{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--c-border)}
+.notif-sonido-texto{display:inline-flex;align-items:center;gap:6px;margin-right:auto;font-size:var(--fs-body);font-weight:600}
+.notif-sonido .btn-sm{min-height:32px;padding:4px 12px}
+@media (max-width:768px){
+  .notif-btn{min-width:44px;min-height:44px}
+  .notif-num{top:2px;right:0}
+  .notif-panel{position:fixed;top:70px;left:12px;right:12px;width:auto;max-width:none}
+  .notif-sonido-texto{flex-basis:100%}
+  .notif-sonido .btn-sm{flex:1 1 auto;min-height:44px}
+}

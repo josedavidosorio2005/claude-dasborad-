@@ -37,7 +37,12 @@ function _tkPintarContador(n) {
 }
 async function ticketsActualizarContador() {
   if (!_tk.gestor) { _tkPintarContador(0); return; }
-  try { var r = await apiRequest('GET', '/tickets/contador'); _tkPintarContador(r.nuevos); } catch (e) { /* sin contador */ }
+  try {
+    var r = await apiRequest('GET', '/tickets/contador');
+    if (!_tk.gestor) return; // cerró sesión mientras llegaba la respuesta
+    _tkPintarContador(r.nuevos);
+    if (typeof notifRecibir === 'function') notifRecibir('tickets', { n: r.nuevos, ultimo: r.ultimo }); // 29/12/2026: campana y sonido
+  } catch (e) { /* sin contador */ }
 }
 
 async function _tkCargarCampanas() {
@@ -207,6 +212,7 @@ async function _tkEnviar(ev) {
     _tkEl('tk-adjunto').value = '';
     _tkContadores();
     showToast('Ticket #' + r.ticket.id + ' enviado', 'ok');
+    if (typeof notifPropia === 'function') notifPropia('tickets', r.ticket.id); // el suyo no le suena
     ticketsActualizarContador();
     _tkMostrarTab('mios');
   } catch (e) {
