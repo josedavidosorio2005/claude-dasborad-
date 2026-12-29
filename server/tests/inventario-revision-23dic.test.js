@@ -15,7 +15,7 @@ const G = require('../../scripts/gestion-humana/generar-inventario.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
 const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
-const GUIONES = ['inventario-rangos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
 const GH = 'inconexion_gh_empleados_v1';
 
 // La pantalla: cada selector es una caja que guarda lo que el código escribe en ella.
@@ -122,7 +122,7 @@ test('la tarjeta «Agentes» y el número del menú cuentan a las mismas persona
   // La 3 se retiró y todavía tiene un monitor: no sale en la lista. Sigue contando en «Equipos asignados» y en «Novedades de GH».
   const a = abrir({ agentes: [{ id: 'gh-e3', ghId: 'e3', nombre: 'Persona Inventada 3', cedula: '900000103', estado: 'Activo' }], monitor: [mon('m1', 1), mon('m3', 3)] }, [p(1, 'Activo'), p(2, 'Activo'), p(3, 'Retirado')]);
   a.run("go('panel')"); const t = tarjetas(a.el('#view').innerHTML);
-  assert.deepEqual([t.Agentes, t['Equipos asignados']], [['2', '1 con equipo asignado'], ['2', '2 agentes con equipo']]);
+  assert.deepEqual([t.Agentes, t['Equipos asignados']], [['2', '1 con equipo asignado'], ['0 completos', '2 personas con el equipo incompleto2 elementos asignados']]);
   assert.match(a.el('#menu').innerHTML, /Agentes<\/span><span class="n">2</, 'el menú'); assert.equal(a.run('DB.agentes.length'), 3);
   pulsar(a, '<div class="card kpi"', 'Agentes'); assert.equal(a.filas('#ag2w').length, 2, 'y la lista muestra esas dos');
 });

@@ -159,7 +159,7 @@ test('sin SinCo (suelta) no carga la app; dentro, primero lee del servidor', asy
   const suelta = ventana(); suelta.parent = suelta;
   assert.deepEqual(await abrir(suelta), { texto: 'Abre el Inventario desde SinCo (menú principal).', cargados: [] });
   const dentro = ventana((m, r) => Promise.resolve({ m, r, yo: 'admin', secciones: { torre: { valor: '[{"id":"t1"}]', version: 3 } } }));
-  assert.deepEqual((await abrir(dentro)).cargados, ['inventario-app.js?v=1'], 'primero la app; el vínculo, cuando termina de cargar');
+  assert.deepEqual((await abrir(dentro)).cargados, ['inventario-equipos.js?v=1'], 'primero lo que la app usa al pintar; la app y el vínculo, después, uno detrás de otro');
   assert.deepEqual(JSON.parse(dentro.INV_STORE.getItem(api.LLAVE)), { v: 2, torre: [{ id: 't1' }], user: '', lastBackup: '' });
   assert.ok(dentro.SINCO_INV);
   const no = await abrir(ventana(() => Promise.reject(Object.assign(new Error('x'), { status: 403 }))));

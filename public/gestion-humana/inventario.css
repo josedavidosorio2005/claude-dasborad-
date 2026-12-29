@@ -273,6 +273,15 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
 }
 @media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}
+/* SinCo (29/12): «Equipos asignados», una persona por renglón: quién es, qué le falta y qué tiene. */
+.kpi .v small{font-size:15px;font-weight:700;color:var(--muted)}
+.eqp-l{list-style:none;margin:10px 0 0;padding:0}
+.eqp-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.eqp-n,.eqp-q{min-width:0;overflow-wrap:anywhere}
+.eqp-n small,.eqp-q small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.eqp-q{grid-column:1/-1;font-size:13.5px;line-height:1.9}
+.eqp-q small{line-height:1.45}
+.two>section.card{align-self:start}
 /* SinCo (revisión, 24/12): lo que se veía mal al recorrer todas las ventanas. */
 .f .dest input{width:auto;flex:none} /* «¿A dónde pasa?»: cada opción en su renglón, no partida */
 .f:has(>.dest){grid-column:1/-1}
