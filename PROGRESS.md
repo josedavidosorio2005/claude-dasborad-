@@ -832,7 +832,9 @@ narrativo de cada fase, fase por fase, vive en
   "Usuarios del sistema → asesora" (alias por cliente, resueltos al mostrar).
   Octubre cargado y los 5 alias registrados en producción (05/11).
 - **Infraestructura**: estado vigente (cuenta AWS, recursos, pipeline,
-  respaldos) en [`docs/infraestructura.md`](docs/infraestructura.md).
+  respaldos) en [`docs/infraestructura.md`](docs/infraestructura.md), con los
+  límites de memoria desde los que hay que actuar (29/12). Pasar a 2 GB no es
+  urgente: [`docs/servidor-2gb.md`](docs/servidor-2gb.md).
 - **Pendientes**: un solo lugar, [`docs/pendientes.md`](docs/pendientes.md),
   en tres grupos: lo que espera a Edwin, lo que espera a otra persona y lo
   que ya se puede hacer (ordenado de nuevo el 28/12/2026).

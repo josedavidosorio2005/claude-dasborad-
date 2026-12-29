@@ -40,6 +40,8 @@ proyecto, ver [`PROGRESS.md`](../PROGRESS.md) en la raíz del repo.
   de la guía que ve el cliente real (`server/paginas/guia-uso.html`).
 - **[procedimiento-carga-mensual.md](procedimiento-carga-mensual.md)** —
   guía corta para quien sube un mes nuevo de datos.
+- **[servidor-2gb.md](servidor-2gb.md)** — paso a paso para pasar el servidor
+  a 2 GB (preparado el 29/12/2026, sin aplicar y sin urgencia).
 - **[infraestructura.md](infraestructura.md)** — estado vigente de la
   cuenta AWS / recursos / pipeline.
 - **[restaurar-respaldo.md](restaurar-respaldo.md)** — paso a paso para ensayar la

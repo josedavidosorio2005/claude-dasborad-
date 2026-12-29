@@ -255,6 +255,27 @@ estaba al final. Lo hace la acción del repo `.github/actions/puerto-22`, con
   healthcheck del compose de la instancia usa curl, que la imagen nueva ya no trae (el contenedor quedaría
   «unhealthy», aunque siga atendiendo).
 
+### Memoria: cuándo mirar y cuándo actuar (29/12/2026)
+
+«Salud del servidor» imprime la memoria cada mañana y con el botón, pero **no avisa por ella**: solo por los discos, el respaldo y el certificado. Tampoco mide el swap. Estos límites salen de lo medido en diciembre (entre 43 % y 67 %):
+
+| Señal | Qué hacer |
+|---|---|
+| Hasta 74 % | Nada |
+| 75 % o más, dos días seguidos | Mirar qué creció: `docker stats --no-stream` en el servidor, y si empezó con una versión nueva |
+| 85 % o más | Pasar a 2 GB: [`servidor-2gb.md`](servidor-2gb.md) |
+| La app pasa de 512 de sus 640 MB, o se reinicia sola | Lo mismo, aunque el total esté por debajo |
+
+**Para que avise sola,** sin tocar código: una alarma en la consola de CloudWatch. La crea el usuario.
+
+1. CloudWatch (`us-east-1`) › **Alarms** › **Create alarm** › **Select metric** › `InConexion/EC2` › `mem_used_percent`. Si no sale, el agente no está mandando datos: parar ahí y revisarlo.
+2. Promedio de 5 minutos, **mayor o igual a 85**, en 3 de 3 mediciones. Así no avisa por un pico corto.
+3. En la acción, crear un aviso por correo y confirmar el mensaje que llega.
+
+AWS no cobra las primeras 10 alarmas. La otra opción es que falle «Salud del servidor»: toca un workflow, así que necesita el OK del usuario, y mira solo una vez al día.
+
+**El disco de datos también crece:** pasó de 11 % a 24 % entre el 28/11 y el 29/12, porque la base subió (de 177 a 244 MB desde el 03/12) y se guardan varias copias. A ese ritmo llegaría al 80 % hacia mayo de 2027. Para eso sí hay aviso automático.
+
 ## Seguridad de la instancia (H-08)
 
 H-08 es el hallazgo L-03 de la auditoría de la Fase 151. La instancia usa una **llave fija de AWS** del usuario IAM
