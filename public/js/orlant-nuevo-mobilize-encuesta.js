@@ -95,9 +95,12 @@ function _omEncuestaClic(s, d, el) {
 Object.assign(OA_TIPOS, {
   tipllam: _omSeccion('tipllam', {
     pedir: function () { return apiRequest('GET', _omRuta('tipllam', '/opciones', { canal: 'LLAMADAS' })).then(function (r) { return r || {}; }); },
+    // Como en Clínica Aurora (29/12/2026): «Entrada o salida» va de primero y la lista de skills la sigue. Si el elegido no es de ese tipo, vuelve a «Todos».
     filtros: function (s) {
       var c = onCampanaActual(), op = function (l, nombre) { return (l || []).filter(Boolean).map(function (v) { return [v, nombre(v)]; }); };
-      return _omFiltro(s, 'agente', 'Agente', op(s.filas.agentes, textoFormatoNombre)) + _omFiltro(s, 'skill', 'Skill', op(s.filas.skills, function (v) { return tipificacionEtiquetaSkill(v, c); })) + _omFiltro(s, 'tipo', 'Entrada o salida', OM_TIPOS_LLAMADA);
+      var por = s.f.tipo ? s.filas.skillsPorTipo : null; // sin él (una respuesta de antes), la lista completa
+      return _omFiltro(s, 'tipo', 'Entrada o salida', OM_TIPOS_LLAMADA) + _omFiltro(s, 'agente', 'Agente', op(s.filas.agentes, textoFormatoNombre)) +
+        _omFiltro(s, 'skill', 'Skill', op(por ? por[s.f.tipo] : s.filas.skills, function (v) { return tipificacionEtiquetaSkill(v, c); }));
     },
     rutas: omTipllamRutas, dibujar: omTipllamHtml,
   }),

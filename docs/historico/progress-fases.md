@@ -29321,3 +29321,15 @@ Pedido del usuario después del informe de la tarde («¿la STA cambia casos sol
 - **Ninguna cifra cambia** y ningún permiso tampoco: los movimientos los lee quien gestiona la STA (supervisor de ORLANT y administrador completo).
 - **Pruebas:** `sta-movimientos-28dic.test.js` (seis) y las 556 que tocan la STA. Se ajustaron las que comparaban el texto del Historial y las que eliminaban una carga sin revisarla (`sta-eliminar.js`). En pantalla: 60 comprobaciones a 375, 768 y 1440, en claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge. `sta_movimientos` y sus disparadores quedarían en la base sin estorbar; quitarlos es una migración aparte.
+
+## Martes 29/12/2026 (parte 4): MOBILIZE nuevo, la lista de skills de la Tipificación sigue a «Entrada o salida» (v1.439.1)
+
+Pedido del usuario: el mismo filtro que se publicó para Aurora el 28/12 (parte 19), reutilizando lo hecho.
+
+- **Qué cambia:** en MOBILIZE, tablero nuevo, los filtros de la Tipificación van Mes, «Entrada o salida», Agente y Skill. La lista de skills trae solo los del tipo elegido; con «Todos», todos. Si el elegido no es de ese tipo, vuelve a «Todos» antes de pedir los datos.
+- **La lista sale de la misma columna que usa el filtro.** En MOBILIZE «Entrada o salida» manda el tipo guardado de cada llamada (`inbound`, `outbound_ma` u `otro`), no la regla de salida de las demás campañas. Con la lista de Aurora (`skillsPorSentido`), un «-» de una llamada interna saldría en Entrada sin tener nada.
+  Por eso `skillsOpciones` (`server/tipificaciones.js`) agrega `skillsPorTipo` en las campañas que filtran así. La respuesta de las demás no cambia.
+- **Con el teclado,** el foco sigue en «Entrada o salida» aunque la barra de filtros se vuelva a pintar (`oaCrear`, `orlant-nuevo-aurora.js`).
+- **Las cifras no cambian:** con cada mes, tipo, skill y agente, el tablero nuevo da lo mismo que el de siempre, también en Exportar. En producción, solo leyendo: cada skill de MOBILIZE cuenta en un solo tipo.
+- **Los demás tableros no cambian,** tampoco Hospital La María.
+- **Prueba:** `mobilize-tipificacion-sentido-29dic.test.js` (cuatro). En pantalla, 115 comprobaciones a 375, 768 y 1440, en claro y oscuro, con datos inventados. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
