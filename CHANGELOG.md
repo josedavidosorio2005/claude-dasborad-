@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.442.0 — 29/12/2026
+
+- **ORLANT, WhatsApp:** la cola de los pacientes particulares, que llega desde el 23/12, ya cuenta. Sale en la lista «Línea / canal» como **«Particulares 3P»**.
+- **ORLANT nuevo, WhatsApp:** botón rápido **«WhatsApp 3P»**, que suma 3P y Particulares 3P. Funciona igual que «Línea General» con Regímenes Especiales en Llamadas.
+- **Julio de 2026:** los chats que llegaron con el nombre «LIBRE» ahora suman en Vestibular y en Tinnitus, sus colas de verdad.
+- **Cambian estas cifras:** los chats, las agendas y el tiempo promedio de WhatsApp de ORLANT de julio y de diciembre. Las llamadas y los demás meses quedan igual.
+
+
 ## 1.441.0 — 29/12/2026
 
 - **Gestión STA, Gestionados:** al elegir una codificación en «Regresar a disponibles», ahora dice **dónde están hoy** los casos que cuenta la torta: cuántos siguen ahí, en bandejas de asesoras, disponibles y fuera de gestión. La suma da siempre el número de la torta.

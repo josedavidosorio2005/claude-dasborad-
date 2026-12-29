@@ -19,10 +19,8 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 
 | # | Qué falta que diga | Qué frena | Qué se recomienda |
 |---|---|---|---|
-| 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces (uno con los ceros y otro sin ellos), y el número real de los 26 de EPM que no venían en su lista | Cerrar la corrección de números | No se unen, no se borran y no se corrigen solos |
+| 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces, uno con los ceros y otro sin ellos | Cerrar la corrección de números. Los 26 de EPM se corrigieron el 29/12 | Dejar el que tiene los ceros. No se unen ni se borran solos |
 | 14e | **STA de ORLANT, terapias:** cuáles casos se retiran. Los pedirá él, con su lista | Retirarlos | No tocar ninguno hasta tener la lista y el OK escrito del usuario |
-| 63 | **ORLANT, una cola nueva de WhatsApp:** desde el 23/12/2026 llegan chats por «PACIENTES PARTICULARES» (código 4324). ¿Cuenta como una cola de entrada más, y es de General o de 3P? | El Tráfico de WhatsApp, el Nivel de servicio y la Tipificación no la muestran, porque su nombre no dice «WHATSAPP». La Tipificación ya guarda sus chats | Sumarla por su código. El Tráfico, el abandono y el Nivel de servicio de los días ya cargados se tendrían que volver a pedir a Wolkvox, con OK. **Consultas, contadas el 29/12: 7 para el 23 al 28/12** (6 de `skill_1`, una por día, y 1 de `skill_10` por los seis días). Cada día que pase suma 1. «Ejecutar ahora» por tandas pide un mes cerrado: desde el 1/01, para el 23 al 31/12, son 10 (9 y 1). Primero hay que agregar la cola a su tablero. La Tipificación no necesita ninguna: sus chats ya están guardados |
-| 63b | **ORLANT, dos códigos de WhatsApp con el nombre «LIBRE»** (4346 y 4345): 449 chats de julio, y uno más del 2/12. ¿Son Vestibular y Tinnitus con el nombre cambiado? | Están guardados y no salen en la Tipificación. Desde agosto esos mismos códigos llegan como «WHATSAPP VESTIBULAR» y «WHATSAPP TINNITUS», que sí salen | Sumarlos con esos nombres. No hace falta pedirle nada a Wolkvox para la Tipificación |
 | 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes | Es lo que más falta |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida | Pedirlo junto con el 7 |
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
@@ -123,6 +121,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | Cuándo | Qué | Quién |
 |---|---|---|
+| Con OK del usuario | **ORLANT, julio:** el Tráfico y el Nivel de servicio de Vestibular y Tinnitus no se cargaron, porque llegaron como «LIBRE». La Tipificación ya los suma. Son 24 consultas: 23 de `skill_1` (los días con chats) y 1 de `skill_10` | Usuario |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |

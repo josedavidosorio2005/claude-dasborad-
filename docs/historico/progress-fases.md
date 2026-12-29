@@ -29404,3 +29404,22 @@ Edwin vio muchos «No contesta» en la torta de diciembre y muy pocos en Gestion
 - **De paso:** en el celular, el panel de asignar se salía de la pantalla. Ya pasaba antes.
 - **Inasistencia y Ordenamiento 3P no entran:** su código es otro y hoy no tienen registros. Convendría solo el filtro, cuando carguen su base.
 - **Prueba:** `sta-ultima-codificacion-29dic.test.js` (cuatro). En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 9): ORLANT, la cola «Particulares 3P» y los «LIBRE» de julio (v1.442.0)
+
+Edwin decidió los puntos 63 y 63b de los pendientes. Tres colas de WhatsApp llegaban con un nombre que no dice «WHATSAPP» y ningún tablero las mostraba.
+
+| Cola de Wolkvox | Cómo cuenta | Desde y hasta |
+|---|---|---|
+| 4324 «PACIENTES PARTICULARES» | «Particulares 3P»: opción propia, y suma en 3P con el botón rápido | Desde el 23/12/2026 |
+| 4346 «LIBRE» | WhatsApp Vestibular | Solo julio de 2026 |
+| 4345 «LIBRE» | WhatsApp Tinnitus | Solo julio de 2026 |
+
+- **Un solo sitio:** `server/orlant-colas.js` cambia el nombre al guardar (API y carga manual). Desde ahí, las reglas de siempre la tratan como a las demás colas.
+- **Regímenes Especiales, revisado antes:** suma en General solo con el botón rápido «Línea General» y en las agendas de ORLANT nuevo. En la lista y en el tablero anterior sale aparte. Particulares quedó igual; Regímenes no se tocó.
+- **Llamadas:** no existe una línea de particulares, así que no hay opción. Si llega una, sale en el aviso de colas nuevas.
+- **Lo que queda por fuera:** el chat suelto «LIBRE» del 2/12 y la llamada «LIBRE» (4079) del 28/07.
+- **Julio:** la Tipificación ya los suma. El Tráfico y el Nivel de servicio de esas dos colas necesitan 24 consultas, y no se han pedido.
+- **Recuperar el 23 al 28/12:** `POST /wolkvox/recuperar-cola`, solo administrador completo, una vez, 7 consultas. Guarda solo las filas de esa cola.
+- **Prueba:** `orlant-particulares-29dic.test.js` (siete), con Wolkvox falso. En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge y una migración que devuelva los tres nombres por su código y sus fechas.

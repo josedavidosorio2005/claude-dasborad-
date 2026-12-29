@@ -350,6 +350,11 @@ asumir en qué quedó una fase anterior.
   la Tipificación de WhatsApp cuenta por el de APERTURA. Cada corrida suma los de días anteriores a su día (`server/chats-cierre.js`,
   `sumarCierres`), **sin consultas nuevas** y sin borrar lo que ese día ya tiene. No toca un día cargado a mano ni los meses que la API no
   toca. ⛔ Recuperar los de diciembre (1 consulta por campaña) necesita OK nuevo.
+- **ORLANT, colas de WhatsApp «Particulares 3P» y «LIBRE» de julio (decisión de Edwin, por escrito del usuario, 29/12/2026):** el Tráfico
+  (`skill_1`) y el Nivel de servicio (`skill_10`) del ORLANT real traen también «PACIENTES PARTICULARES» (4324), que suma en 3P. Va por su
+  nombre: si Wolkvox reutiliza el código, no entra sola. Los «LIBRE» de los códigos 4346 y 4345 son Vestibular y Tinnitus **solo en julio
+  de 2026** (`server/orlant-colas.js`). OK a **7 consultas, una sola vez**, para el 23 al 28/12 (`POST /wolkvox/recuperar-cola`, lista
+  cerrada `RECUPERAR_COLA`: solo escribe esa cola). ⛔ Pedir julio de Vestibular y Tinnitus (24 consultas) necesita OK nuevo.
 - **Excepción escrita (usuario, 18/12/2026, «Servicio Inbound» del ORLANT real; `docs/plan-orlant-servicio-inbound.md`):**
   - **1 sondeo de `diagram_1`** (ORLANT, 17/12/2026, solo columnas y número de filas, sin guardar): hecho el 18/12.
   - **IVR diario (segunda autorización escrita del usuario, 18/12/2026, definición de Jhojan):** módulo `ivr` del
