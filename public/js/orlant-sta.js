@@ -83,6 +83,13 @@ function _staApi(vista) {
       return apiRequest('POST', STA_BASE + '/correcciones', { archivo: archivo, pares: pares, motivo: motivo, dryRun: !!dryRun, firma: firma });
     },
     revertirCorreccion: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/correcciones/' + encodeURIComponent(id) + '/revertir', { dryRun: !!dryRun }); },
+    // 29/12/2026 (decisión de Edwin): unir la misma autorización que está en dos casos, y cambiar la entidad de un caso. Igual: revisar y firma.
+    uniones: function () { return apiRequest('GET', STA_BASE + '/uniones'); },
+    unir: function (seVa, queda, motivo, dryRun, firma) { return apiRequest('POST', STA_BASE + '/uniones', { seVa: seVa, queda: queda, motivo: motivo, dryRun: !!dryRun, firma: firma }); },
+    revertirUnion: function (id, dryRun) { return apiRequest('POST', STA_BASE + '/uniones/' + encodeURIComponent(id) + '/revertir', { dryRun: !!dryRun }); },
+    corregirEntidad: function (numero, entidad, motivo, dryRun, firma) {
+      return apiRequest('POST', STA_BASE + '/correcciones/entidad', { numero: numero, entidad: entidad, motivo: motivo, dryRun: !!dryRun, firma: firma });
+    },
     // Fase STA19: el archivo original de una carga, para agregarle el historial antes de guardarlo.
     archivoCarga: async function (id) {
       try {

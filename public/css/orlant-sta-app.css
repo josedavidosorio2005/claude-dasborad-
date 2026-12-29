@@ -272,3 +272,14 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
 #fUlt,#saUlt{width:100%;min-width:0}
 #saUlt{max-width:360px}
 @media(max-width:900px){.asig{grid-template-columns:minmax(0,1fr)}#asigPanel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#asigPanel .grid-f>*{min-width:0}}
+/* 29/12/2026: «Unir casos repetidos» y «Cambiar la entidad de un caso» (solo el administrador) */
+.sta-sub{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--sta-titulo,var(--teal))}
+.sta-uni{max-height:none}
+.sta-uni table{table-layout:fixed}
+.sta-uni thead td,.sta-uni tbody th{width:27%}
+.sta-uni tbody th{position:static;white-space:normal;background:transparent;color:var(--muted);font-weight:500;padding:8px 10px;border-top:1px solid var(--sta-linea2,#eef2f4);vertical-align:top}
+.sta-uni td{overflow-wrap:anywhere}
+.sta-uni-cifras .kpi{padding:10px 12px}
+.sta-uni-cifras .kpi b{font-size:16px;font-variant-numeric:tabular-nums}
+.sta-ent{align-items:flex-end}
+.sta-ent>.f{flex:1 1 220px}
