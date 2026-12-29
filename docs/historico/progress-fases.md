@@ -29489,3 +29489,27 @@ El tablero de Infondo mostraba su nombre escrito. Llegó el logo y va en el enca
 - **Prueba:** `infondo-logo-29dic.test.js`. En pantalla a 375, 768 y 1440, en claro y oscuro.
 - Falta el logo de Clínica Bivett (`pendientes.md`, fila 10).
 - **Se revierte** con un PR que deshaga el merge.
+
+## Martes 29/12/2026 (parte 14): campana y sonido en las notificaciones (v1.446.0)
+
+Pedido del usuario: un tono corto cuando llega una notificación. No había campana; había avisos sueltos.
+
+| Notificación | A quién le llega | Cada cuánto se revisa | Suena |
+|---|---|---|---|
+| Tickets nuevos | Administradores y Reportes | Al entrar y cada 5 minutos | Sí |
+| Monitoreos nuevos de calidad | Cada asesora, los suyos | Al entrar, cada 3 minutos con la pestaña a la vista y al volver a ella | Sí |
+| «Volver a llamar» (STA e Inasistencia de ORLANT) | Quien la programó | Cada 20 segundos, con esa pantalla abierta | Ya tenía su alarma; queda igual |
+| Versión nueva de SinCo | Todos | Cada 5 minutos y al volver | No: hay días con varias |
+| Encuestas mal calificadas, alertas de seguridad, colas nuevas de Wolkvox, alertas de Talento humano y del Inventario | Quien usa cada módulo | Al abrirlo | No: no llegan solas |
+
+- **Cuándo suena:** cada respuesta trae el número de la más nueva sin ver. La primera desde que se entra es el punto de partida; después suena solo un número mayor. Así no suena lo que ya estaba, lo leído ni lo propio.
+- **Varias juntas:** un solo sonido cada 5 segundos.
+- **Varias pestañas:** comparten en el navegador qué fue lo último que sonó, por usuario, y se turnan con Web Locks. Una pestaña recién abierta no calla a las otras.
+- **Si el navegador no deja sonar:** no hay error. Se borra la anotación, para que otra pestaña pueda, y suena la siguiente. Probado con el bloqueo real de Chrome. En un iPhone no se pudo probar.
+- **Silenciar:** por usuario y por navegador, como el tema claro u oscuro. En silencio también se anota lo que llega: al activarlo no suena lo viejo.
+- **Sin consultas nuevas:** `ultimo` viaja en las dos respuestas que ya existían. El tono se baja la primera vez que suena, del mismo sitio; la CSP no cambia.
+- **«Ver como»:** sin campana ni sonido, porque esas notificaciones son de otra persona.
+- **Para el chat interno:** `notifRegistrar` y `notifRecibir`. El chat no se construyó.
+- **De paso:** `sta-unir-repetidas-29dic.test.js` fallaba a veces en CI porque usaba la lista de antes de revertir. Ahora la vuelve a pedir.
+- **Prueba:** `notificaciones-sonido-29dic.test.js` (trece). En pantalla a 375, 768 y 1440, en claro y oscuro, y con dos pestañas a la vez.
+- **Se revierte** con un PR que deshaga el merge. No hay migración ni datos guardados en el servidor.

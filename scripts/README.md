@@ -19,6 +19,12 @@ ahí (`path.join(SERVER_DIR, 'node_modules', ...)`), nunca con un
   que abran los tableros de los 5 clientes y que no se pierdan filas. No toca producción y solo imprime conteos. Con un
   respaldo real se corre dentro de AWS, no en un computador: ver `docs/restaurar-respaldo.md`.
 
+## scripts/sonido/ — el tono de las notificaciones
+
+- **`generar-aviso.js`** (29/12/2026) — crea `public/audio/aviso.wav`, el tono de las notificaciones. Son dos notas hechas
+  con cuentas, sin copiar nada de nadie. Para cambiar el tono se cambian las notas o el volumen, se corre otra vez y se sube
+  el archivo nuevo: una prueba compara los dos.
+
 ## scripts/qa/ — auditoría local
 
 - **`auditoria-amplia-local.js`** — recorrido completo contra

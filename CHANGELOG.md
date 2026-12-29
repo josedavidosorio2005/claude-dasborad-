@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.446.0 — 29/12/2026
+
+- **Notificaciones con sonido:** cuando llega un ticket nuevo o un monitoreo nuevo de calidad, suena un tono corto y suave. Si llegan varios a la vez, suena una sola vez, y con varias pestañas de SinCo abiertas suena solo en una.
+- **Campana nueva en la barra de arriba:** muestra cuántas notificaciones hay sin ver y las abre. La ven quienes reciben alguna: el administrador y Reportes, los tickets; cada asesora, sus monitoreos.
+- Ahí mismo se **silencia** o se **activa** el sonido, y hay un botón para probarlo. Viene activado. Cada persona elige lo suyo y se le recuerda en ese navegador.
+- No suena por lo que ya estaba al entrar, por lo ya leído ni por lo que uno mismo envía. La campana solo muestra cantidades, sin datos de pacientes ni de clientes.
+
+
 ## 1.445.0 — 29/12/2026
 
 - **Infondo:** su tablero lleva el logo en el encabezado, en vez del nombre escrito. Va sin el fondo azul de la imagen, como los de ORLANT, Aurora y MOBILIZE.
