@@ -124,6 +124,28 @@ test('si se anula el acta única, las que cerró vuelven a pendientes; anular un
   A = actas(); assert.equal(A[N(5)], undefined); assert.equal(A[N(2)].firmada, null); assert.equal(A[N(2)].numero, N(2)); assert.deepEqual(vivos(), []);
 });
 
+test('si se genera otra acta única antes de firmar la primera, la nueva también cierra la primera, y anular la primera no borra el archivo', async () => {
+  const { s } = await conUnica(); await s.unica('e2'); // N6, con lo mismo que N5
+  assert.deepEqual(actas()[N(6)].cubre, [5, 2, 1].map((n) => actas()[N(n)].id));
+  const q = await s.subir('e2', N(6), true); assert.equal(q.boton, 'Guardar y cerrar 3 actas de entrega'); const [f] = vivos(); let A = actas();
+  for (const n of [1, 2, 5]) assert.deepEqual([A[N(n)].firmada.fileId, A[N(n)].firmada.nota], [f, 'Firmada con el acta N.º ' + N(6)]);
+  const una = await s.anular(N(5), true); assert.match(una.dice, /ese archivo no se borra/); A = actas(); assert.deepEqual(vivos(), [f]); assert.ok(A[N(1)].firmada && A[N(2)].firmada && A[N(6)].firmada);
+  await s.quitarDe('e2', 'm2', true); A = actas(); assert.deepEqual([1, 2, 6].map((n) => A[N(n)].firmada), [null, null, null]); assert.deepEqual(vivos(), []);
+});
+
+test('un acta cubierta que se firmó por aparte conserva su archivo: el acta única no la vuelve a cerrar ni la reabre', async () => {
+  const { s } = await conUnica(); assert.equal(await s.subir('e2', N(1)), null); const [suyo] = vivos(), suya = actas()[N(1)].firmada;
+  const q = await s.subir('e2', N(5), true); assert.match(q.dice, new RegExp(`esta acta de entrega queda Firmada con el mismo archivo: ${N(2)}`)); assert.equal(q.boton, 'Guardar y cerrar 1 acta de entrega');
+  assert.deepEqual(actas()[N(1)].firmada, suya); assert.equal(vivos().length, 2);
+  await s.quitarDe('e2', 'm1', true); const A = actas(); assert.deepEqual(A[N(1)].firmada, suya); assert.equal(A[N(2)].firmada, null); assert.equal(A[N(5)].firmada, null); assert.deepEqual(vivos(), [suyo]);
+});
+
+test('«Cambiar PDF» de un solo elemento, y quitarlo después, no toca el archivo del acta única', async () => {
+  const { s } = await conUnica(); await s.subir('e2', N(5), true); const [f] = vivos(), antes = actas();
+  s.run("ACT.pickFirma('gh-e2','m1:equipo')"); await s.run('onPdf')(archivo('otra.pdf', PDF)); await s.guardar(); assert.equal(vivos().length, 2); assert.deepEqual(actas(), antes);
+  const q = await s.quitarDe('e2', 'm1', true); assert.match(q.dice, /¿Quitar el acta firmada otra\.pdf de este elemento\?/); assert.deepEqual(vivos(), [f]); assert.deepEqual(actas(), antes);
+});
+
 test('las actas de siempre siguen igual: no preguntan, no cierran otras y se quitan de a un elemento', async () => {
   const s = await abrir(); await s.entregar('e2', 'm1', 'm2'); await s.entregar('e2', 'm3');
   assert.equal(await s.subir('e2', N(1)), null); let A = actas(); assert.ok(A[N(1)].firmada); assert.equal(A[N(1)].firmada.nota, undefined); assert.equal(A[N(2)].firmada, null);
