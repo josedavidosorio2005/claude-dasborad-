@@ -29549,5 +29549,5 @@ Pedido de Sistemas (29/12): entregan de a un elemento y cada persona termina con
 - **El archivo es uno solo.** Anular una de las cerradas no lo borra. Quitar la firma, desde cualquiera de sus elementos, o anular el acta única, lo borra y devuelve las demás a pendientes. «Cambiar PDF» de un elemento usa otro archivo.
 - **En el celular,** los botones de abajo de la ficha y del historial van de a tres por renglón y sin ícono. Con el botón nuevo la ficha pasaba de tres a cinco renglones; quedó en tres.
 - **No cambia:** las actas de siempre, su numeración ni las que ya estaban firmadas.
-- **Prueba:** `inventario-acta-unica-29dic.test.js` (doce, con las rutas de verdad). En pantalla a 375, 768 y 1440, de principio a fin, con datos inventados.
+- **Prueba:** `inventario-acta-unica-29dic.test.js` (trece, con las rutas de verdad). En pantalla a 375, 768 y 1440, de principio a fin, con datos inventados.
 - **Se revierte** con un PR que deshaga el merge; no hay tabla ni migración nuevas. Las actas ya cerradas siguen firmadas, pero ojo: el código de antes sí borra el archivo al anular una de ellas, y las demás lo comparten.

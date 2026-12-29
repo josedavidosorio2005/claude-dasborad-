@@ -68,6 +68,12 @@ test('sale un acta de entrega, con su número y todo lo que tiene hoy, y antes d
   assert.match(vio, new RegExp(`Elementos del acta \\(2\\).*Al subirla firmada se cierran \\(2\\) ${N(2)}.*${N(1)}.*Siguen pendientes \\(1\\) ${N(3)}`));
 });
 
+test('con doble clic sale una sola acta, y después se puede generar otra', async () => {
+  const { s } = await conUnica(); s.run("ACT.actaUnica('gh-e2')"); s.el('#auAg').value = 'gh-e2';
+  await Promise.all([s.run('ACT.generarUnica()'), s.run('ACT.generarUnica()')]); await s.guardar(); assert.deepEqual(Object.keys(actas()).sort(), [1, 2, 3, 4, 5, 6].map(N)); assert.equal(s.pdf().filter((n) => n === N(6)).length, 1);
+  await s.unica('e2'); assert.ok(actas()[N(7)]);
+});
+
 test('el botón está en la ficha, en el historial de la persona y en «Actas pendientes»; no sale si no tiene nada', async () => {
   const s = await abrir(); await s.entregar('e2', 'm1');
   s.run("ACT.openAgente('gh-e2')"); assert.match(s.pie(), BOTON);

@@ -36,14 +36,17 @@
     };
     $('#auAg').onchange = pintar; pintar();
   }
+  let generando = false; // doble clic: mientras el servidor pone el número, la ventana sigue abierta
   async function generar() {
+    if (generando) return;
     const aid = $('#auAg').value, a = aid && findAg(aid);
     if (!a) { toast('Seleccione la persona.', true); return; }
     const its = itemsDe(aid); if (!its.length) { toast('Esta persona no tiene elementos asignados.', true); return; }
     const acta = { ...INV_COD.acta(), tipo: 'entrega', todo: true, cubre: pendientes(aid, its).si.map((x) => x.id), fecha: $('#auFecha').value || today(), agenteId: aid, nombre: a.nombre, cedula: a.cedula, operacion: a.operacion || '', sede: a.sede || '',
       entrega: $('#auTec').value.trim(), obs: $('#auObs').value.trim(), motivo: MOTIVO, items: its.map(strip), creada: nowLocal(), generada: true, generadaEn: nowLocal(), firmada: null };
     DB.actas.unshift(acta); log('Acta generada', 'agente', a.cedula, `${acta.numero} · ${MOTIVO} · ${its.length} elemento(s)`); save();
-    if (!await INV_COD.numeradas([acta])) return;
+    generando = true;
+    try { if (!await INV_COD.numeradas([acta])) return; } finally { generando = false; }
     pdfActa(acta); closeModal(); render(); toast(`Acta ${acta.numero} generada con ${its.length} elemento(s). Imprímala, hágala firmar y súbala en Actas.`);
   }
 
