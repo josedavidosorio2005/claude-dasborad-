@@ -374,7 +374,7 @@ const st=document.createElement('style');st.textContent=`
 .resl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.resi{display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(10,23,30,.55);border:1px solid #1d3946}.resi svg.ic{width:20px;height:20px;flex:none;color:#64b450}.resi b{display:block;color:#fff;font-size:13px}.resi span{font-size:12px;color:#8fa9b5}
 .dest{display:flex;gap:10px;flex-wrap:wrap}.dest label{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #1d3946;border-radius:10px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:#c5d5dc}
 @media(max-width:800px){.agdat{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);
-if(CUR==='agentes')render();
+if(CUR==='agentes'||CUR==='equipos')render();
 })();
 // SinCo (S8, CSP 21/12/2026): lo que hacían los botones de «Actas» en línea.
 window.invActasModo=function(m){window.ACMODE=m;if(m==='pend')ACUI.est='pend';vActas()};

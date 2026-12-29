@@ -24,6 +24,7 @@
 //   - en «Ubicación», «Motivo / novedad», «Fecha de retiro» y «Adicionales» opcionales (pedido de Edwin, 16/12/2026);
 //   - el código de cada activo lo pone el servidor, por rangos, y el Excel pasa por una vista previa (pedido del usuario,
 //     23/12/2026; ver CODIGOS);
+//   - la tarjeta «Equipos asignados» cuenta equipos completos (pedido de Sistemas, 29/12/2026; ver EQUIPOS_APP);
 //   - seguridad: los textos que se pintaban sin pasar por su esc(), y revisar los códigos de una copia .json;
 //   - en el celular, objetivos táctiles de 44 px (como Talento humano), al final de su hoja.
 // Corre en un iframe del mismo origen. Falla si un reemplazo no encuentra su texto exacto (el HTML cambió): revisar el
@@ -349,6 +350,15 @@ const REVISION_GH = [
   ["window.actaNum=function(){const y=new Date().getFullYear(),mx=Math.max(0,...DB.actas.map(a=>{const m=String(a.numero||'').match(new RegExp('ACT-'+y+'-(\\\\d+)'));return m?+m[1]:0}));return `ACT-${y}-${String(mx+1).padStart(4,'0')}`};\ntry{const vis=new Set()", 'try{const vis=new Set()'],
   ['if(vis.has(a.numero)){a.numero=actaNum();ch=true}', 'if(vis.has(a.numero)){a.numero=INV_RANGOS.marca(a.id);ch=true}'],
 ];
+// Pedido de Sistemas (29/12/2026): la tarjeta «Equipos asignados» cuenta equipos completos (una persona, un equipo), ya no elementos, y abre la lista de quiénes lo tienen completo y
+// qué les falta a los demás. La regla, la cuenta y la vista están en inventario-equipos.js, a mano; aquí, solo dónde se llaman. Las otras tarjetas no cambian.
+const EQUIPOS_APP = [
+  ["['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`]", '/* SinCo (29/12/2026) */INV_EQUIPOS.tarjeta()'],
+  ["const VALID=['panel',", "const VALID=['panel','equipos',"],
+  ["if(CUR==='panel')vPanel();else if(MODE_F[CUR])", "if(CUR==='panel')vPanel();else if(CUR==='equipos')INV_EQUIPOS.vista();else if(MODE_F[CUR])"],
+];
+// Al abrir directo en esa vista: se vuelve a pintar cuando ya se sabe lo de Gestión humana.
+const EQUIPOS_GH = [["if(CUR==='agentes')render();", "if(CUR==='agentes'||CUR==='equipos')render();"]];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
 function adaptarApp(js) {
@@ -399,6 +409,8 @@ function adaptarApp(js) {
   js = conRevision(js, REVISION_APP);
   // j) «Torre / Todo en uno» en un solo registro (Bryan, 28/12/2026): ver TODO_EN_UNO.
   js = conRevision(js, TODO_EN_UNO);
+  // k) La tarjeta «Equipos asignados» (Sistemas, 29/12/2026): ver EQUIPOS_APP.
+  js = conRevision(js, EQUIPOS_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -493,8 +505,19 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   table.t.ent tr.has{background:rgba(100,180,80,.08);box-shadow:inset 3px 0 0 #64B450}
 }
 @media (max-width:768px){table.t.ent select{min-height:44px;box-sizing:border-box}}`;
+// 29/12/2026: la vista «Equipos asignados» (inventario-equipos.js).
+const CSS_EQUIPOS = `
+/* SinCo (29/12): «Equipos asignados», una persona por renglón: quién es, qué le falta y qué tiene. */
+.kpi .v small{font-size:15px;font-weight:700;color:var(--muted)}
+.eqp-l{list-style:none;margin:10px 0 0;padding:0}
+.eqp-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.eqp-n,.eqp-q{min-width:0;overflow-wrap:anywhere}
+.eqp-n small,.eqp-q small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.eqp-q{grid-column:1/-1;font-size:13.5px;line-height:1.9}
+.eqp-q small{line-height:1.45}
+.two>section.card{align-self:start}`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
-<!-- Carga inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
+<!-- Carga inventario-equipos.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
@@ -562,8 +585,8 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', REVISION_GH);
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH]);
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -571,7 +594,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, CSS_EQUIPOS, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

@@ -275,7 +275,7 @@ const title=(sk,r)=>r[S[sk].key]||'(sin código)';
 
 /* ========= Navegación (sin depender de enlaces #) ========= */
 const MENU=[['sec','Menú'],['panel','Panel general'],['sec','Ciclo de elementos'],['ingreso','Registrar ingreso','1'],['libres','Libres','2'],['asignados','Asignados','3'],['reparacion','En reparación','4'],['malos','Malos','5'],['sec','Gestión'],['agentes','Agentes'],['actas','Actas'],['admin','Equipos administrables'],['historial','Historial'],['ajustes','Ajustes y datos']];
-const VALID=['panel','ingreso','actas','inventario','asignados','libres','reparacion','malos',...KINDS,'agentes','admin','historial','ajustes'];
+const VALID=['panel','equipos','ingreso','actas','inventario','asignados','libres','reparacion','malos',...KINDS,'agentes','admin','historial','ajustes'];
 let CUR=(()=>{try{const h=(location.hash||'').slice(1);return VALID.includes(h)?h:'panel'}catch(e){return 'panel'}})();
 /* SinCo (revisión 23/12/2026): go('*vista') la abre completa, sin los filtros que hubieran quedado puestos: cuenta lo mismo que la tarjeta o la gráfica del Panel. */
 function sinFiltros(v){if(UI[v])Object.assign(UI[v],BLANKF);const u=CUI[v]||({admin:AUI2,actas:ACUI,agentes:window.AG2})[v];if(u)for(const k in u)if(k!=='sort'&&k!=='dir')u[k]='';if(v==='actas')window.ACMODE='pend';if(v==='historial')LOGQ=''}
@@ -294,7 +294,7 @@ function toggleMenu(force){const o=force!=null?!!force:!document.body.classList.
 const inInv=r=>r==='inventario'||String(r).startsWith('inv-')||EQK.includes(r)||COMPS.includes(r);let PREV='panel';
 function closeInv(){go(inInv(PREV)?'panel':PREV)}
 function render(){drawNav();const inv=inInv(CUR);$('#invFab').classList.toggle('on',inv);$('#invFab').title=inv?'Cerrar el inventario':'Abrir el inventario';
-  if(CUR==='panel')vPanel();else if(MODE_F[CUR])vCombo(CUR);else if(CUR==='ingreso')vIngreso();else if(CUR==='inventario')vInventario();else if(CUR==='actas')vActas();else if(CUR.startsWith('inv-'))vInv(CUR.slice(4));else if(S[CUR])vList(CUR);else if(CUR==='agentes')vAgentes();else if(CUR==='admin')vAdmin();else if(CUR==='historial')vLog();else vSettings();
+  if(CUR==='panel')vPanel();else if(CUR==='equipos')INV_EQUIPOS.vista();else if(MODE_F[CUR])vCombo(CUR);else if(CUR==='ingreso')vIngreso();else if(CUR==='inventario')vInventario();else if(CUR==='actas')vActas();else if(CUR.startsWith('inv-'))vInv(CUR.slice(4));else if(S[CUR])vList(CUR);else if(CUR==='agentes')vAgentes();else if(CUR==='admin')vAdmin();else if(CUR==='historial')vLog();else vSettings();
   if(inv)$('#view').insertAdjacentHTML('afterbegin',`<div class="invtop"><span class="t">${ic('inventario')} Inventario <small style="color:#bfe3f6;font-weight:600">· equipos, componentes y tecnologías</small></span><span class="btns"><button class="btn sm pri" ${A('closeInv')}>✕ Cerrar inventario</button></span></div>`)}
 function header(t,desc,btns,extra=''){return `<div class="card"><div class="headrow"><div style="flex:1;min-width:280px"><h2 class="htitle">${esc(t)}</h2><p class="hdesc">${esc(desc)}</p></div><div class="btns">${btns||''}</div></div>${extra}</div>`}
 
@@ -1032,7 +1032,7 @@ const PFILT={t:''};
 function setPT(t){PFILT.t=t||'';vPanel()}
 function vPanel(){
   const m=DB.torre,p=DB.portatil,cnt=(a,f)=>a.filter(f).length,all=[...m,...p],t=PFILT.t,tl=(panelTypes().find(x=>x[0]===t)||['','Todos'])[1];
-  const k=[['asignados','Equipos asignados',comboAll('asignados').length,`${DB.agentes.filter(a=>equiposDe(a.id).length).length} agentes con equipo`],['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
+  const k=[/* SinCo (29/12/2026) */INV_EQUIPOS.tarjeta(),['libres','Libres',comboAll('libres').length,'Equipos y elementos disponibles'],['reparacion','En reparación',comboAll('reparacion').length,'Pendientes por arreglo'],['malos','Malos',comboAll('malos').length,'No se pueden entregar'],['torre','Torres',m.length,`${cnt(m,isAsg)} asignados · ${cnt(m,isLibre)} libres`],
     ['portatil','Portátiles',p.length,`${cnt(p,r=>r.propiedad==='InConexion')} propios · ${cnt(p,r=>esRenta(r.propiedad))} alquilados`],['agentes','Agentes',agLista().length,`${agLista().filter(a=>equiposDe(a.id).length).length} con equipo asignado`],['actas','Actas pendientes',DB.actas.filter(a=>actaSt(a)!=='firmada').length,'Por completar o firmar']];
   const P=panelPool(t),CATS=P.some(x=>x.cat==='otro')?[...CATS_,['otro','Otro estado',CC.purple,'']]:CATS_,sub=s=>`<p class="csub">${s}</p>`,elemW=t==='admin'?'equipos administrables':t&&!isEq(t)?(S[t].short||S[t].label).toLowerCase():t?'equipos':'elementos';
   const lsk=t&&(isEq(t)||COMPS.includes(t))?t:'torre',goList='*'+(t==='admin'?'admin':t?(isEq(t)?t:'inv-'+t):'inventario');
