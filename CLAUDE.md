@@ -754,6 +754,11 @@ asumir en qué quedó una fase anterior.
     su propio activo, y ningún tipo pide el sistema operativo. La pantalla es la única
     excepción a «cada elemento por separado»; un monitor suelto sigue siendo su propio activo.
     Un serial repetido se avisa, no se impide.
+  - **La tarjeta «Equipos asignados» cuenta equipos completos**, no elementos (pedido de
+    Sistemas, 29/12/2026, v1.444.0): una persona, un equipo. Completo: portátil con mouse (la
+    diadema es opcional), o torre con monitor, teclado, mouse y diadema; un «Todo en uno» vale
+    por la torre y el monitor. La regla está solo en `REGLA` (`inventario-equipos.js`): si
+    Sistemas pide quitar la diadema también con torre, se quita ahí.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

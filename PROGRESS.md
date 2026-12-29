@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.443.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.444.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
   Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
@@ -204,6 +204,9 @@ narrativo de cada fase, fase por fase, vive en
   buscaba en los eventos (`AUS`), nunca en los empleados (`DB`). Reemplazos en `scripts/gestion-humana/th-ausentismo-empleados.js`,
   que aplica el generador; el HTML de Edwin no estaba en este equipo y el archivo generado recibió esos mismos reemplazos.
   Prueba: `th-ausentismo-empleados-16dic.test.js` (el formulario generado en una VM con un DOM de mentira).
+- **Inventario Sistemas, equipos completos (v1.444.0, 29/12; pedido de Sistemas):** la tarjeta «Equipos asignados» cuenta personas con el equipo completo y abre la vista del mismo nombre (`CUR='equipos'`): quiénes lo tienen completo
+  y qué les falta a los demás. La regla está solo en `REGLA`, en `public/gestion-humana/inventario-equipos.js` (a mano, se carga antes de la app); el generador solo pone dónde se llama (`EQUIPOS_APP`). El menú y la lista «Asignados» siguen
+  contando elementos. Solo lee. Prueba: `inventario-equipos-completos-29dic.test.js`.
 - **Inventario Sistemas, el código lo pone el servidor (v1.410.0, 23/12; pedido del usuario):** consecutivo y por rangos (`public/gestion-humana/inventario-rangos.js`, la misma tabla para
   el navegador y el servidor). `server/inv-codigos.js` lo asigna dentro de la transacción del guardado; `inv_codigos.codigo` es la llave y nunca se borra. Un activo nuevo llega con una marca
   («Por asignar (id)») que el servidor cambia por el definitivo. Un código fuera de rango, repetido o cambiado a mano: 422, y no se guarda nada.

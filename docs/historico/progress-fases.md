@@ -29459,3 +29459,22 @@ Edwin confirmó los dos casos que estaban dos veces: queda el que tiene los cero
 - **Prueba:** `sta-unir-repetidas-29dic.test.js`, con datos inventados: 60 parejas al azar conservan todas las gestiones y citas, y al revertirlas en otro orden la base queda idéntica. En pantalla, a 375, 768 y 1440, en claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge. Antes hay que revertir las uniones hechas: sin este código, sus gestiones se quedan en el que se quedó.
 - Salió de `pendientes.md` la fila 14d (cuál queda).
+
+## Martes 29/12/2026 (parte 12): Inventario Sistemas, la tarjeta «Equipos asignados» cuenta equipos completos (v1.444.0)
+
+Pedido de Sistemas. La tarjeta contaba elementos: a una persona con cinco cosas la contaba cinco veces, y no se sabía a quién le faltaba algo.
+
+| Con | Completo es | No se pide |
+|---|---|---|
+| Portátil | Portátil y mouse | La diadema: si la tiene, se ve; si no, no sale como faltante |
+| Torre | Torre, monitor, teclado, mouse y diadema | |
+| «Todo en uno» | Lo de la torre, sin el monitor | El monitor: vale por los dos |
+
+- **La regla está en un solo lugar:** `REGLA`, en `inventario-equipos.js`. La cuenta, la lista y el texto que la explica salen de ahí. Quitar la diadema con torre es quitar una palabra (hay prueba).
+- **«Todo en uno»** es el tipo que creó Sistemas, una torre con el serial de su pantalla o una que lo dice en el modelo.
+- **Casos que decide el código:** con torre y portátil basta con completar uno; sin ninguno de los dos, lo que falta es «torre o portátil»; un celular no es parte del equipo, ni suma ni hace falta; quien se retiró y aún tiene elementos sigue en la cuenta, marcado.
+- **Debajo del número:** las personas con el equipo incompleto y el total de elementos, que es el número de antes.
+- **La lista** es una vista (`equipos`), no una ventana: al entregarle algo a una persona se vuelve a la lista, ya actualizada.
+- **No cambia:** las otras siete tarjetas, el menú, «Asignados», los datos ni las actas. Comparado con el código de antes, con los mismos datos inventados.
+- **Prueba:** `inventario-equipos-completos-29dic.test.js` (siete). En pantalla a 375, 768 y 1440, también con 179 personas.
+- **Se revierte** con un PR que deshaga el merge. No hay migración.

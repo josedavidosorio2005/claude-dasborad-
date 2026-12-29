@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.444.0 — 29/12/2026
+
+- **Inventario Sistemas, tarjeta «Equipos asignados»:** ahora cuenta **equipos completos**, uno por persona, y ya no elementos sueltos. Debajo dice cuántas personas tienen el equipo incompleto y cuántos elementos hay asignados, que es el número de antes.
+- **Completo** es un portátil con mouse, o una torre con monitor, teclado, mouse y diadema. Un «Todo en uno» vale por la torre y el monitor. Con portátil, la diadema es opcional.
+- **Al pulsar la tarjeta** se ve quiénes tienen el equipo completo y qué le falta a cada uno de los demás. Desde ahí se abre a la persona para entregárselo.
+- Las otras tarjetas, los datos y las actas no cambian.
+
+
 ## 1.443.0 — 29/12/2026
 
 - **STA de ORLANT, casos repetidos:** cuando la misma autorización está en dos casos, uno con los ceros de adelante y otro sin ellos, ahora se pueden unir. Se queda el que tiene los ceros, con todas las gestiones y las citas de los dos.
