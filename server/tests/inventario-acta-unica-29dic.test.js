@@ -94,7 +94,8 @@ test('cierra solo las de entrega que cubre por completo, con la nota y el mismo 
   for (const n of [N(1), N(2)]) { assert.equal(A[n].firmada.fileId, f, 'el enlace es a ese archivo'); assert.equal(A[n].firmada.nota, 'Firmada con el acta N.º ' + N(5)); assert.equal(A[n].firmada.con, u.id); assert.equal(A[n].tipo, 'entrega'); }
   assert.deepEqual([N(3), N(4), N(6)].map((n) => [A[n].tipo, A[n].firmada]), [['entrega', null], ['devolucion', null], ['entrega', null]], 'la que tiene algo devuelto, la de devolución y la de otra persona siguen pendientes');
   assert.equal(Object.keys(A).length, 6, 'ninguna se borró'); assert.match(s.avisos.at(-1), new RegExp(`Con ella quedaron firmadas: ${N(2)}, ${N(1)}`));
-  s.run("go('actas')"); assert.equal(texto(s.el('#acw').innerHTML).split('Firmada con el acta N.º ' + N(5)).length - 1, 2); assert.equal(s.el('#acw').innerHTML.split(`data-a="${f}|firmada.pdf"`).length - 1, 3, '«Ver firmada» abre el mismo archivo en las tres');
+  s.run("go('actas')"); assert.doesNotMatch(s.el('#acw').innerHTML, new RegExp(`${N(1)}|${N(2)}|${N(5)}`), 'ya no están entre las pendientes'); assert.match(s.el('#acw').innerHTML, new RegExp(N(3)));
+  s.run("acF('firmada')"); assert.equal(texto(s.el('#acw').innerHTML).split('Firmada con el acta N.º ' + N(5)).length - 1, 2); assert.equal(s.el('#acw').innerHTML.split(`data-a="${f}|firmada.pdf"`).length - 1, 3, '«Ver firmada» abre el mismo archivo en las tres');
   s.run("ACT.verHistAg('gh-e2')"); assert.equal(texto(s.el('#mbody').innerHTML).split('Firmada con el acta N.º ' + N(5)).length - 1, 2);
 });
 
