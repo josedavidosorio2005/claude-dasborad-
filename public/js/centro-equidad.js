@@ -44,7 +44,8 @@ function ccEquidadResumenAnio(r, anio, mesActual) {
     meses[x.mes] = true; if (x.cargadoEn && x.cargadoEn > ultima) ultima = x.cargadoEn;
   }); });
   var n = Object.keys(meses).length;
-  var alDia = n > 0 && (anio !== mesActual.slice(0, 4) || (grupos.length > 0 && grupos.every(function (g) { return (g.meses || []).some(function (x) { return x.mes === anterior && x.citas > 0; }); })));
+  // 29/12/2026: del año en curso basta el mes anterior (en enero es diciembre, y todavía no hay meses de este año).
+  var alDia = anio !== mesActual.slice(0, 4) ? n > 0 : grupos.length > 0 && grupos.every(function (g) { return (g.meses || []).some(function (x) { return x.mes === anterior && x.citas > 0; }); });
   return { mesesConDatos: n, ultimaCarga: ultima, alDia: alDia };
 }
 function ccEquidadTarjetaHtml(r, anio, mesActual) {

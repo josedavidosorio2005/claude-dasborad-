@@ -7,6 +7,7 @@
 'use strict';
 
 const clientesRegistro = require('./clientes-registro');
+const { fechaLimitesHoyColombia } = require('./fecha-limites');
 
 // Por modulo del catalogo (plantillas-cliente.js): sus cargas, la tabla donde
 // quedan, la columna de fecha/mes que dice a que mes pertenece cada fila, un
@@ -168,6 +169,8 @@ function resumenCliente(db, cliente, anio, catalogo, ahora) {
   const reg = clientesRegistro.leerRegistro(db).find((c) => c.nombre === cliente);
   if (!reg) return null;
   const E = require('./centro-cargas-estado'), hoy = ahora || new Date(), corridas = E.corridasDe(db, cliente, hoy); // 28/12/2026
+  // 29/12/2026: en enero, el mes anterior es de otro año y no viene en `meses`: se dice aparte si está (`estado.diciembre`).
+  const mesHoy = fechaLimitesHoyColombia(hoy).slice(0, 7), dic = mesHoy === anio + '-01' ? anio - 1 + '-12' : null;
   return catalogo
     .filter((m) => reg.modulos.includes(m.id) && CARGAS_POR_MODULO[m.id] && CARGAS_POR_MODULO[m.id].length) // Fase 284: sin cargas, sin tarjeta
     .map((m) => ({
@@ -179,7 +182,7 @@ function resumenCliente(db, cliente, anio, catalogo, ahora) {
         nombre: c.nombre,
         plantilla: c.plantilla,
         meses: resumenCarga(db, cliente, c, anio),
-        estado: E.estadoCarga(db, cliente, c, corridas, hoy), // si se carga sola o a mano, hasta qué día hay datos y si la última consulta falló
+        estado: Object.assign(E.estadoCarga(db, cliente, c, corridas, hoy), dic ? { diciembre: E.hayMes(db, cliente, c, dic) } : null), // si se carga sola o a mano, hasta qué día hay datos y si la última consulta falló
       })),
     }))
     .filter((m) => m.cargas.length > 0);

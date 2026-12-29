@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.439.3 — 29/12/2026
+
+- **Preparación del cambio de año.** Dos pantallas iban a fallar desde enero:
+- **ORLANT (tablero nuevo), Agendas:** iba a salir vacía apenas entraran llamadas de enero. Ahora, mientras no se cargue la base de agendas de enero, sigue mostrando la de 2026.
+- **Cargar datos:** todos los módulos iban a decir «Falta diciembre» durante enero, y Equidad «Pendiente», aunque diciembre estuviera cargado. Ahora solo lo dicen si de verdad falta.
+- Lo que se ve de 2026 no cambia.
+
+
 ## 1.439.2 — 29/12/2026
 
 - **Clínica Aurora (tablero nuevo), Tráfico Outbound:** cada tarjeta dice qué cuenta. «Llamadas de salida» son las marcadas, contesten o no. «WhatsApp de salida» muestra lo que suma: el código 0 de Wolkvox, Confirmaciones y Recordaciones 3 días.
