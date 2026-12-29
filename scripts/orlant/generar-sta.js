@@ -1541,6 +1541,65 @@ css = css.replace(/\n$/, '') + `
 .sta-elim footer .btn{white-space:normal}
 `;
 
+// 8u) «No contesta»: dónde están hoy y filtro «Última codificación» (pedido de Edwin, 29/12/2026). La torta cuenta los casos de una codificación
+// aunque ya se hayan devuelto; «Regresar por codificación», solo los que siguen en Gestionados. La explicación dice dónde está hoy cada uno
+// de los que cuenta la torta (la suma da siempre su número). Y al asignar y en «Ver listado» se puede elegir la última codificación, de
+// cualquier mes: la misma de la columna «Última codificación» (_ult, sale de sta_gestiones). El servidor filtra igual (_pasaUltima).
+L("cups:null, ingD:''", "cups:null, ult:'', ingD:''");
+L("F.cups=null; pintarPanelAsig(); }", "F.cups=null; F.ult=''; pintarPanelAsig(); }");
+L("    if(sin!=='ent' && F.ent", "    if(sin!=='ult' && F.ult && !pasaUltima(c,F.ult)) return false;\n    if(sin!=='ent' && F.ent");
+L("function filtrar(sin){", `// El filtro: '' = todas, 'sin' = sin gestiones, '|codificación' = de cualquier mes, 'AAAA-MM|codificación' = de ese mes.
+function pasaUltima(c,v){ if(!v) return true; const u=c._ult; if(v==='sin') return !u; const i=v.indexOf('|'); return !!u&&u.tipi===v.slice(i+1)&&(!i||String(u.fg).slice(0,7)===v.slice(0,i)); }
+function mesUltima(m){ return (NOMBRE_MES[Number(m.slice(5,7))-1]||'').toLowerCase()+' de '+m.slice(0,4); }
+function textoUltima(v){ if(v==='sin') return 'sin gestiones'; const i=v.indexOf('|'); return 'con última codificación «'+v.slice(i+1)+'» '+(i?'de '+mesUltima(v.slice(0,i)):'de cualquier mes'); }
+function opcionesUltima(l,sel){ // cada codificación con sus casos: todos los meses y mes por mes, del más nuevo al más viejo
+  const m=new Map(); let sin=0;
+  l.forEach(c=>{ const u=c._ult; if(!u){ sin++; return; } const k=String(u.fg).slice(0,7), x=m.get(u.tipi)||new Map(); x.set(k,(x.get(k)||0)+1); m.set(u.tipi,x); });
+  if(sel&&sel!=='sin'){ const i=sel.indexOf('|'), t=sel.slice(i+1), x=m.get(t)||new Map(); if(i&&!x.has(sel.slice(0,i))) x.set(sel.slice(0,i),0); m.set(t,x); } // la elegida se queda, aunque ya no tenga casos
+  const op=(v,t,n)=>\`<option value="\${esc(v)}" \${v===sel?'selected':''}>\${esc(t)} (\${fmt(n)})</option>\`;
+  return \`<option value="">Todas</option>\${op('sin','Sin gestiones',sin)}\`
+    +[...m].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([t,x])=>\`<optgroup label="\${esc(t)}">\${op('|'+t,t+' · todos los meses',[...x.values()].reduce((a,b)=>a+b,0))}\${[...x].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,n])=>op(k+'|'+t,t+' · '+mesUltima(k),n)).join('')}</optgroup>\`).join('');
+}
+function elegirUltima(v){ F.ult=v; pintarPanelAsig(); const s=$('fUlt'); if(s) s.focus(); }
+function filtrar(sin){`);
+L("      ${rango('Fecha Ingreso Sta','ingD','ingH')}\n", "      <label class=\"f\">Última codificación<select class=\"inp\" id=\"fUlt\" onchange=\"elegirUltima(this.value)\"></select></label>\n      ${rango('Fecha Ingreso Sta','ingD','ingH')}\n");
+L("  el.textContent=n.toLocaleString('es-CO');\n  const c=parseInt(F.cant)||0, info=$('asigInfo');", "  el.textContent=n.toLocaleString('es-CO');\n  const su=$('fUlt'); if(su) su.innerHTML=opcionesUltima(filtrar('ult'),F.ult);\n  const c=parseInt(F.cant)||0, info=$('asigInfo');");
+L("casos (los más antiguos por Fecha Ingreso Sta).`;", "casos${F.ult?' '+textoUltima(F.ult):''} (los más antiguos por Fecha Ingreso Sta).`;");
+L("  if(c>disp.length) return avisoCantidad(c,disp.length);\n", `  if(c>disp.length) return avisoCantidad(c,disp.length);
+  if(F.ult && !await confirmar(\`Con estos filtros hay \${fmt(disp.length)} \${disp.length===1?'caso':'casos'} sin asignar \${textoUltima(F.ult)}. Se \${c===1?'asignará 1':'asignarán '+fmt(c)} a \${nombreAgente(agSel)}\${c<disp.length?', empezando por los más antiguos':''}. ¿Continuar?\`,{titulo:'Asignar casos',ok:'Asignar '+fmt(c)})) return;
+`);
+L("casos, pero con los filtros seleccionados solo existen <b>${existen.toLocaleString('es-CO')}</b> disponibles.</p>", "casos, pero con los filtros seleccionados solo existen <b>${existen.toLocaleString('es-CO')}</b> disponibles${F.ult?' '+esc(textoUltima(F.ult)):''}.</p>");
+L("cups:F.cups?[...F.cups]:null,ingD:", "cups:F.cups?[...F.cups]:null,ultima:F.ult||null,ingD:");
+// «Ver listado» y su Excel
+L("&&(!sv||String(c['Servicio']||'').trim()===sv)); }\nfunction verSinAsignar(){", "&&(!sv||String(c['Servicio']||'').trim()===sv)&&(sinUlt||pasaUltima(c,($('saUlt')||{}).value||''))); }\nfunction verSinAsignar(){");
+L("function sinAsignarLista(){", "function sinAsignarLista(sinUlt){ // sinUlt: sin aplicar «Última codificación» (para armar sus opciones)\n ");
+L("+opcionesServicio(servs,'')+'</select></label>'\n    +'<span style=\"flex:1\"></span><button class=\"btn pri\" type=\"button\" onclick=\"exportarSinAsignar()\"", "+opcionesServicio(servs,'')+'</select></label>'\n    +'<label class=\"f\">Última codificación<select class=\"inp\" id=\"saUlt\" onchange=\"pintarSinAsignar()\"></select></label>'\n    +'<span style=\"flex:1\"></span><button class=\"btn pri\" type=\"button\" onclick=\"exportarSinAsignar()\"");
+L("  const l=sinAsignarLista(), max=200, vis=l.slice(0,max);\n  $('saInfo').textContent=l.length.toLocaleString('es-CO')+' casos sin asignar'+", "  const su=$('saUlt'), v=su.value; su.innerHTML=opcionesUltima(sinAsignarLista(true),v);\n  const l=sinAsignarLista(), max=200, vis=l.slice(0,max);\n  $('saInfo').textContent=l.length.toLocaleString('es-CO')+' casos sin asignar'+(v?' '+textoUltima(v):'')+");
+L("<th>Descripcion Cups</th><th>Estado</th><th>Fecha Ingreso Sta</th><th>Fecha Expiracion</th></tr></thead><tbody>'\n    +vis.map(", "<th>Descripcion Cups</th><th>Estado</th><th>Última codificación</th><th>Fecha Ingreso Sta</th><th>Fecha Expiracion</th></tr></thead><tbody>'\n    +vis.map(");
+L("+'</td><td>'+esc(c['Estado']||'')+'</td><td class=\"nw\">'+verFecha(c['Fecha Ingreso Sta'],true)", "+'</td><td>'+esc(c['Estado']||'')+'</td><td>'+(c._ult?tagTipi(c._ult.tipi)+'<br><small class=\"muted nw\">'+mesUltima(String(c._ult.fg).slice(0,7))+'</small>':'<span class=\"muted\">Sin gestiones</span>')+'</td><td class=\"nw\">'+verFecha(c['Fecha Ingreso Sta'],true)");
+L("  const ws=XLSX.utils.json_to_sheet(l.map(filaExcelSTA)), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sin asignar');\n  XLSX.writeFile(wb,nombreArchivoSTA('Sin_asignar_STA_'+ahora().slice(0,10)+(sv?'_'+sv:'')));", "  const ult=($('saUlt')||{}).value||'', filas=l.map(c=>Object.assign(filaExcelSTA(c),{'Última codificación':c._ult?c._ult.tipi:'', 'Mes última codificación':c._ult?mesUltima(String(c._ult.fg).slice(0,7)):''}));\n  const ws=XLSX.utils.json_to_sheet(filas), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sin asignar');\n  XLSX.writeFile(wb,nombreArchivoSTA('Sin_asignar_STA_'+ahora().slice(0,10)+(sv?'_'+sv:'')+(ult?'_'+textoUltima(ult).replace('con última codificación ',''):'')));");
+// Dónde están hoy: los mismos casos que cuenta la torta (la gestión actual y las anteriores que cuentan, una por caso y mes)
+L("function explicarRegresar(t){", `function dondeEstan(t){
+  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), r={total:0,aqui:0,bandeja:0,libres:0,fuera:0,otra:0,repetidos:0};
+  Object.values(S.casos).forEach(c=>{
+    if((sv&&String(c['Servicio']||'').trim()!==sv)||(regCups&&!regCups.has(cupsSTA(c)))) return;
+    let n=0;
+    if(c._estado==='gestionado'&&c._tipi===t&&enRangoRegresar(c,rg)){ n++; r.aqui++; }
+    (c._prev||[]).forEach(p=>{ if(!p||!p.cuenta||!p.fg||p.tipi!==t||!enRangoRegresar({_fg:p.fg},rg)) return;
+      n++; r[c._estado==='gestionado'?'otra':c._estado==='fuera'?'fuera':c._agente?'bandeja':'libres']++; });
+    r.total+=n; if(n>1) r.repetidos++;
+  });
+  return r;
+}
+function explicarRegresar(t){`);
+L("  box.innerHTML=`<b>Qué cuenta «${esc(t)}»:</b>", `  const h=dondeEstan(t), li=(n,x)=>\`<li><b>\${fmt(n)}</b> \${x}</li>\`;
+  box.innerHTML=(h.total?\`<b>Dónde están hoy:</b> la torta de codificaciones cuenta \${v(h.total,'caso','casos')} «\${esc(t)}» con estas fechas.
+    <ul class="gs-hoy">\${li(h.aqui,h.aqui===1?'sigue aquí, en Gestionados':'siguen aquí, en Gestionados')}\${li(h.bandeja,'en bandejas de asesoras, pendientes')}\${li(h.libres,h.libres===1?'disponible, sin asignar':'disponibles, sin asignar')}\${li(h.fuera,'fuera de gestión, por su Estado')}\${h.otra?li(h.otra,'en Gestionados, con otra gestión de un mes posterior'):''}</ul>\`
+    +(h.repetidos?\`<small>\${v(h.repetidos,'caso cuenta','casos cuentan')} en más de un mes, igual que en la torta.</small>\`:'')+(h.libres?'<small>Para asignar los disponibles: «Agentes y asignación», filtro «Última codificación».</small>':''):'')
+    + \`<div\${h.total?' class="gs-antes"':''}><b>Qué cuenta «\${esc(t)}»:</b>`);
+L("    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small>';", "    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small></div>';");
+css = css.replace(/\n$/, '') + "\n.gs-hoy{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 8px;padding:0}\n.gs-exp>small{display:block}\n.gs-hoy b{font-size:15px;font-variant-numeric:tabular-nums}\n.gs-antes{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}\n#fUlt,#saUlt{width:100%;min-width:0}\n#saUlt{max-width:360px}\n@media(max-width:900px){.asig{grid-template-columns:minmax(0,1fr)}#asigPanel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#asigPanel .grid-f>*{min-width:0}}\n";
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso

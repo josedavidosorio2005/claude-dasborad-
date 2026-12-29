@@ -600,30 +600,34 @@ async function descargarBases(){
   XLSX.writeFile(wb,nombreArchivoSTA('Bases_STA_'+(d||'inicio')+'_a_'+(h||ahora().slice(0,10))+(sv?'_'+sv:'')));
   toast(l.length.toLocaleString('es-CO')+' casos descargados');
 }
-function sinAsignarLista(){ const sv=($('saServ')||{}).value||''; return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'&&(!sv||String(c['Servicio']||'').trim()===sv)); }
+function sinAsignarLista(sinUlt){ // sinUlt: sin aplicar «Última codificación» (para armar sus opciones)
+  const sv=($('saServ')||{}).value||''; return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'&&(!sv||String(c['Servicio']||'').trim()===sv)&&(sinUlt||pasaUltima(c,($('saUlt')||{}).value||''))); }
 function verSinAsignar(){
   const servs=serviciosSTA(Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'));
   $('modal').innerHTML='<div class="modal-bg" data-onclick="if(event.target===this)STAapp.cerrarModal()"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="saTit" style="width:min(1000px,100%)">'
     +'<header><h3 id="saTit">Casos sin asignar (disponibles)</h3><button class="x" type="button" aria-label="Cerrar" data-onclick="STAapp.cerrarModal()">×</button></header>'
     +'<div class="bd"><div class="fila" style="align-items:flex-end;margin-bottom:10px">'
     +'<label class="f">Servicio<select class="inp" id="saServ" data-onchange="STAapp.pintarSinAsignar()">'+opcionesServicio(servs,'')+'</select></label>'
+    +'<label class="f">Última codificación<select class="inp" id="saUlt" data-onchange="STAapp.pintarSinAsignar()"></select></label>'
     +'<span style="flex:1"></span><button class="btn pri" type="button" data-onclick="STAapp.exportarSinAsignar()">Exportar (Excel)</button></div>'
     +'<p class="muted" id="saInfo" style="margin:0 0 8px"></p><div id="saTabla"></div></div></div></div>';
   pintarSinAsignar();
   const s=$('saServ'); if(s) s.focus();
 }
 function pintarSinAsignar(){
+  const su=$('saUlt'), v=su.value; su.innerHTML=opcionesUltima(sinAsignarLista(true),v);
   const l=sinAsignarLista(), max=200, vis=l.slice(0,max);
-  $('saInfo').textContent=l.length.toLocaleString('es-CO')+' casos sin asignar'+(l.length>max?' · se muestran los primeros '+max+'; «Exportar» descarga todos.':'');
-  $('saTabla').innerHTML=l.length?'<div class="tw" style="max-height:420px"><table><thead><tr><th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Estado</th><th>Fecha Ingreso Sta</th><th>Fecha Expiracion</th></tr></thead><tbody>'
-    +vis.map(c=>'<tr><td class="nw">'+esc(c['Numero Autorizacion'])+'</td><td>'+esc(c['Entidad']||'')+'</td><td>'+esc(c['Servicio']||'')+'</td><td>'+esc(c['Descripcion Cups']||'')+'</td><td>'+esc(c['Estado']||'')+'</td><td class="nw">'+verFecha(c['Fecha Ingreso Sta'],true)+'</td><td class="nw">'+verFecha(c['Fecha Expiracion'])+'</td></tr>').join('')
+  $('saInfo').textContent=l.length.toLocaleString('es-CO')+' casos sin asignar'+(v?' '+textoUltima(v):'')+(l.length>max?' · se muestran los primeros '+max+'; «Exportar» descarga todos.':'');
+  $('saTabla').innerHTML=l.length?'<div class="tw" style="max-height:420px"><table><thead><tr><th>Numero Autorizacion</th><th>Entidad</th><th>Servicio</th><th>Descripcion Cups</th><th>Estado</th><th>Última codificación</th><th>Fecha Ingreso Sta</th><th>Fecha Expiracion</th></tr></thead><tbody>'
+    +vis.map(c=>'<tr><td class="nw">'+esc(c['Numero Autorizacion'])+'</td><td>'+esc(c['Entidad']||'')+'</td><td>'+esc(c['Servicio']||'')+'</td><td>'+esc(c['Descripcion Cups']||'')+'</td><td>'+esc(c['Estado']||'')+'</td><td>'+(c._ult?tagTipi(c._ult.tipi)+'<br><small class="muted nw">'+mesUltima(String(c._ult.fg).slice(0,7))+'</small>':'<span class="muted">Sin gestiones</span>')+'</td><td class="nw">'+verFecha(c['Fecha Ingreso Sta'],true)+'</td><td class="nw">'+verFecha(c['Fecha Expiracion'])+'</td></tr>').join('')
     +'</tbody></table></div>':'<div class="card vacio">No hay casos sin asignar con ese filtro.</div>';
 }
 async function exportarSinAsignar(){
   await refrescar(); if($('saTabla')) pintarSinAsignar(); // 16/12/2026
   const l=sinAsignarLista(), sv=($('saServ')||{}).value||''; if(!l.length) return toast('No hay casos para exportar');
-  const ws=XLSX.utils.json_to_sheet(l.map(filaExcelSTA)), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sin asignar');
-  XLSX.writeFile(wb,nombreArchivoSTA('Sin_asignar_STA_'+ahora().slice(0,10)+(sv?'_'+sv:'')));
+  const ult=($('saUlt')||{}).value||'', filas=l.map(c=>Object.assign(filaExcelSTA(c),{'Última codificación':c._ult?c._ult.tipi:'', 'Mes última codificación':c._ult?mesUltima(String(c._ult.fg).slice(0,7)):''}));
+  const ws=XLSX.utils.json_to_sheet(filas), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sin asignar');
+  XLSX.writeFile(wb,nombreArchivoSTA('Sin_asignar_STA_'+ahora().slice(0,10)+(sv?'_'+sv:'')+(ult?'_'+textoUltima(ult).replace('con última codificación ',''):'')));
 }
 // 16/12/2026 (pedido de Edwin): «Retirar autorizaciones», solo el administrador (S.puedeRetirar lo dice el servidor).
 let retiroPendiente=null;
@@ -794,7 +798,7 @@ async function exportarExcel(){
 /* ---------- Agentes y asignación ---------- */
 let agSel=null;
 const MS_CAMPO={ent:'Entidad',serv:'Servicio',cups:'Descripcion Cups'};
-const F = {cant:'', ent:null, serv:null, cups:null, ingD:'', ingH:'', autD:'', autH:'', expD:'', expH:''};
+const F = {cant:'', ent:null, serv:null, cups:null, ult:'', ingD:'', ingH:'', autD:'', autH:'', expD:'', expH:''};
 function contar(id){ let p=0,g=0; for(const c of Object.values(S.casos)) if(c._agente===id){ c._estado==='gestionado'?g++:p++; } return [p,g]; }
 function pintarAsignar(){
   const activos=S.agentes.filter(a=>a.activo!==false);
@@ -866,8 +870,22 @@ async function pasarSel(ag){
 
 function selAgente(id){ agSel=id; pintarAsignar(); }
 function disponibles(){ return Object.values(S.casos).filter(c=>!c._agente&&c._estado==='pendiente'); }
+// El filtro: '' = todas, 'sin' = sin gestiones, '|codificación' = de cualquier mes, 'AAAA-MM|codificación' = de ese mes.
+function pasaUltima(c,v){ if(!v) return true; const u=c._ult; if(v==='sin') return !u; const i=v.indexOf('|'); return !!u&&u.tipi===v.slice(i+1)&&(!i||String(u.fg).slice(0,7)===v.slice(0,i)); }
+function mesUltima(m){ return (NOMBRE_MES[Number(m.slice(5,7))-1]||'').toLowerCase()+' de '+m.slice(0,4); }
+function textoUltima(v){ if(v==='sin') return 'sin gestiones'; const i=v.indexOf('|'); return 'con última codificación «'+v.slice(i+1)+'» '+(i?'de '+mesUltima(v.slice(0,i)):'de cualquier mes'); }
+function opcionesUltima(l,sel){ // cada codificación con sus casos: todos los meses y mes por mes, del más nuevo al más viejo
+  const m=new Map(); let sin=0;
+  l.forEach(c=>{ const u=c._ult; if(!u){ sin++; return; } const k=String(u.fg).slice(0,7), x=m.get(u.tipi)||new Map(); x.set(k,(x.get(k)||0)+1); m.set(u.tipi,x); });
+  if(sel&&sel!=='sin'){ const i=sel.indexOf('|'), t=sel.slice(i+1), x=m.get(t)||new Map(); if(i&&!x.has(sel.slice(0,i))) x.set(sel.slice(0,i),0); m.set(t,x); } // la elegida se queda, aunque ya no tenga casos
+  const op=(v,t,n)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)} (${fmt(n)})</option>`;
+  return `<option value="">Todas</option>${op('sin','Sin gestiones',sin)}`
+    +[...m].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([t,x])=>`<optgroup label="${esc(t)}">${op('|'+t,t+' · todos los meses',[...x.values()].reduce((a,b)=>a+b,0))}${[...x].sort((a,b)=>a[0]<b[0]?1:-1).map(([k,n])=>op(k+'|'+t,t+' · '+mesUltima(k),n)).join('')}</optgroup>`).join('');
+}
+function elegirUltima(v){ F.ult=v; pintarPanelAsig(); const s=$('fUlt'); if(s) s.focus(); }
 function filtrar(sin){ // sin: filtro de lista que no se aplica (para armar sus propias opciones)
   return disponibles().filter(c=>{
+    if(sin!=='ult' && F.ult && !pasaUltima(c,F.ult)) return false;
     if(sin!=='ent' && F.ent && !F.ent.has(c['Entidad']||'')) return false;
     if(sin!=='serv' && F.serv && !F.serv.has(c['Servicio']||'')) return false;
     if(sin!=='cups' && F.cups && !F.cups.has(c['Descripcion Cups']||'')) return false;
@@ -911,15 +929,16 @@ function setF(k,v){ F[k]=v; actualizarConteo(); }
 function actualizarConteo(){
   const n=filtrar().length; const el=$('dispN'); if(!el) return;
   el.textContent=n.toLocaleString('es-CO');
+  const su=$('fUlt'); if(su) su.innerHTML=opcionesUltima(filtrar('ult'),F.ult);
   const c=parseInt(F.cant)||0, info=$('asigInfo');
   info.style.color = c>n ? 'var(--red)' : '';
   info.textContent = !c ? 'Indica la cantidad a asignar.'
     : !n ? 'No hay casos disponibles con estos filtros.'
     : c>n ? `Pediste ${c.toLocaleString('es-CO')} pero solo hay ${n.toLocaleString('es-CO')} disponibles con estos filtros.`
-    : `Se asignarán ${c.toLocaleString('es-CO')} casos (los más antiguos por Fecha Ingreso Sta).`;
+    : `Se asignarán ${c.toLocaleString('es-CO')} casos${F.ult?' '+textoUltima(F.ult):''} (los más antiguos por Fecha Ingreso Sta).`;
   $('btnAsig').disabled = !c || !n;
 }
-function limpiarFiltros(){ Object.assign(F,{cant:'',ingD:'',ingH:'',autD:'',autH:'',expD:'',expH:''}); F.ent=null; F.serv=null; F.cups=null; pintarPanelAsig(); }
+function limpiarFiltros(){ Object.assign(F,{cant:'',ingD:'',ingH:'',autD:'',autH:'',expD:'',expH:''}); F.ent=null; F.serv=null; F.cups=null; F.ult=''; pintarPanelAsig(); }
 function pintarPanelAsig(){
   const box=$('asigPanel');
   const a=S.agentes.find(x=>x.id===agSel);
@@ -943,6 +962,7 @@ function pintarPanelAsig(){
       ${msHTML('ent','Entidad','Entidad')}
       ${msHTML('serv','Servicio','Servicio')}
       ${msHTML('cups','Descripción CUPS','Descripcion Cups')}
+      <label class="f">Última codificación<select class="inp" id="fUlt" data-onchange="STAapp.elegirUltima(this.value)"></select></label>
       ${rango('Fecha Ingreso Sta','ingD','ingH')}
       ${rango('Fecha Autorización','autD','autH')}
       ${rango('Fecha Expiración','expD','expH')}
@@ -961,12 +981,13 @@ async function asignar(){
   await refrescar();
   const disp=filtrar(); if(!disp.length) return toast('No hay casos disponibles con esos filtros');
   if(c>disp.length) return avisoCantidad(c,disp.length);
+  if(F.ult && !await confirmar(`Con estos filtros hay ${fmt(disp.length)} ${disp.length===1?'caso':'casos'} sin asignar ${textoUltima(F.ult)}. Se ${c===1?'asignará 1':'asignarán '+fmt(c)} a ${nombreAgente(agSel)}${c<disp.length?', empezando por los más antiguos':''}. ¿Continuar?`,{titulo:'Asignar casos',ok:'Asignar '+fmt(c)})) return;
   ejecutarAsignacion(disp.slice(0,c));
 }
 function avisoCantidad(pedidos,existen){
   $('modal').innerHTML=`<div class="modal-bg"><div class="modal" style="width:min(460px,100%)">
     <header><h3>No hay suficientes casos</h3><button class="x" data-onclick="STAapp.cerrarModal()">×</button></header>
-    <div class="bd"><p style="margin-top:0">Pediste asignar <b>${pedidos.toLocaleString('es-CO')}</b> casos, pero con los filtros seleccionados solo existen <b>${existen.toLocaleString('es-CO')}</b> disponibles.</p>
+    <div class="bd"><p style="margin-top:0">Pediste asignar <b>${pedidos.toLocaleString('es-CO')}</b> casos, pero con los filtros seleccionados solo existen <b>${existen.toLocaleString('es-CO')}</b> disponibles${F.ult?' '+esc(textoUltima(F.ult)):''}.</p>
       <p style="margin-bottom:0">¿Deseas asignar solo los <b>${existen.toLocaleString('es-CO')}</b> existentes a ${esc(nombreAgente(agSel))}?</p></div>
     <footer><button class="btn" data-onclick="STAapp.cerrarModal()">No, cambiar filtros</button><button class="btn ok" data-onclick="STAapp.aceptarExistentes(${existen})">Sí, asignar ${existen.toLocaleString('es-CO')}</button></footer>
   </div></div>`;
@@ -977,7 +998,7 @@ async function aceptarExistentes(n){
 }
 async function ejecutarAsignacion(lista){
   if(!lista.length) return toast('No hay casos disponibles con esos filtros');
-  const r = await accion(()=>API.asignar(agSel, lista.length, {entidad:F.ent?[...F.ent]:null,servicio:F.serv?[...F.serv]:null,cups:F.cups?[...F.cups]:null,ingD:F.ingD,ingH:F.ingH,autD:F.autD,autH:F.autH,expD:F.expD,expH:F.expH}), 'No se pudo asignar');
+  const r = await accion(()=>API.asignar(agSel, lista.length, {entidad:F.ent?[...F.ent]:null,servicio:F.serv?[...F.serv]:null,cups:F.cups?[...F.cups]:null,ultima:F.ult||null,ingD:F.ingD,ingH:F.ingH,autD:F.autD,autH:F.autH,expD:F.expD,expH:F.expH}), 'No se pudo asignar');
   await refrescar(); if(r) toast(`${r.asignados} casos asignados a ${nombreAgente(agSel)}`); F.cant=''; pintarAsignar();
 }
 async function quitarPendientes(){
@@ -1382,14 +1403,30 @@ function cuentaRegresar(t){
   r.dias=[...dias].sort().map(([k,n])=>({dia:k.slice(0,10),por:k.slice(11),n}));
   return r;
 }
+function dondeEstan(t){
+  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), r={total:0,aqui:0,bandeja:0,libres:0,fuera:0,otra:0,repetidos:0};
+  Object.values(S.casos).forEach(c=>{
+    if((sv&&String(c['Servicio']||'').trim()!==sv)||(regCups&&!regCups.has(cupsSTA(c)))) return;
+    let n=0;
+    if(c._estado==='gestionado'&&c._tipi===t&&enRangoRegresar(c,rg)){ n++; r.aqui++; }
+    (c._prev||[]).forEach(p=>{ if(!p||!p.cuenta||!p.fg||p.tipi!==t||!enRangoRegresar({_fg:p.fg},rg)) return;
+      n++; r[c._estado==='gestionado'?'otra':c._estado==='fuera'?'fuera':c._agente?'bandeja':'libres']++; });
+    r.total+=n; if(n>1) r.repetidos++;
+  });
+  return r;
+}
 function explicarRegresar(t){
   const box=$('gsRegExp'); if(!box) return; box.classList.toggle('hidden',!t); if(!t){ box.innerHTML=''; return; }
   const r=cuentaRegresar(t), rt=rangoRegresarTxt(rangoRegresar()).replace('gestionados ',''), v=(n,a,z)=>`<b>${fmt(n)}</b> ${n===1?a:z}`;
   const partes=[v(r.siguen,'sigue ahí','siguen ahí')].concat(r.devueltas?[v(r.devueltas,'se devolvió','se devolvieron')]:[],r.otras?[v(r.otras,'es de un caso que se volvió a gestionar o venía en el Excel histórico','son de casos que se volvieron a gestionar o venían en el Excel histórico')]:[]);
-  box.innerHTML=`<b>Qué cuenta «${esc(t)}»:</b> los casos que hoy siguen en Gestionados con esa codificación, por la fecha de esa última gestión. `
+  const h=dondeEstan(t), li=(n,x)=>`<li><b>${fmt(n)}</b> ${x}</li>`;
+  box.innerHTML=(h.total?`<b>Dónde están hoy:</b> la torta de codificaciones cuenta ${v(h.total,'caso','casos')} «${esc(t)}» con estas fechas.
+    <ul class="gs-hoy">${li(h.aqui,h.aqui===1?'sigue aquí, en Gestionados':'siguen aquí, en Gestionados')}${li(h.bandeja,'en bandejas de asesoras, pendientes')}${li(h.libres,h.libres===1?'disponible, sin asignar':'disponibles, sin asignar')}${li(h.fuera,'fuera de gestión, por su Estado')}${h.otra?li(h.otra,'en Gestionados, con otra gestión de un mes posterior'):''}</ul>`
+    +(h.repetidos?`<small>${v(h.repetidos,'caso cuenta','casos cuentan')} en más de un mes, igual que en la torta.</small>`:'')+(h.libres?'<small>Para asignar los disponibles: «Agentes y asignación», filtro «Última codificación».</small>':''):'')
+    + `<div${h.total?' class="gs-antes"':''}><b>Qué cuenta «${esc(t)}»:</b> los casos que hoy siguen en Gestionados con esa codificación, por la fecha de esa última gestión. `
     + `${rt?rt.charAt(0).toUpperCase()+rt.slice(1):'En todas las fechas'} hubo ${v(r.total,'gestión','gestiones')}: ${partes.length>1?partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1]:partes[0]}.`
     + (r.dias.length?`<br><b>Quién las devolvió:</b> ${r.dias.map(x=>`${diaMes(x.dia)}, ${esc(x.por)}: <b>${fmt(x.n)}</b>`).join(' · ')}.`:'')
-    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small>';
+    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small></div>';
 }
 function marcarGest(id,on){ if(on) selGest.add(id); else selGest.delete(id); pintarGestSup(); }
 function marcarGestTodos(on){ gestSupLista().slice(0,20).filter(c=>!c._virtual).forEach(c=>{ if(on) selGest.add(c._id); else selGest.delete(c._id); }); pintarGestSup(); }
@@ -1492,7 +1529,7 @@ $('archivoCor').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) 
 
 function abrirArchivo(id){ $(id).click(); } // S8: abre el selector de archivo de una zona de carga
 
-var STAapp = { estadoVacio, normCaso, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, sinCeros, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, firmaBandeja, repintarBandeja, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, llenarMesAg, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, revisarPendiente, elegirEnCarga, opcionesCarga, resumenCarga, cancelarCarga, guardarCarga, casosDeCarga, partesReactivados, celdaReactivados, revertirReactivados, pedirBorrarCarga, revisarBorrado, cerrarBorrado, conservarAlBorrar, siBorrar, pintarBorrado, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, filaExcelSTA, nombreArchivoSTA, opcionesServicio, pintarExtrasBase, descargarBases, sinAsignarLista, verSinAsignar, pintarSinAsignar, exportarSinAsignar, pintarRetirar, pintarRetiros, numerosDelExcel, procesarRetiro, resumenRetiro, confirmarRetiro, cancelarRetiro, devolverRetiro, pintarCorregir, pintarCorrecciones, leerPares, procesarCorreccion, resumenCorreccion, confirmarCorreccion, cancelarCorreccion, revertirCorreccion, avisoNumeros, numerosRetirados, sinRetirados, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, pedirMovimientos, pagMovimientos, leerMovimientos, gestSupLista, pintarGestSup, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, serviciosSTA, rangoRegresar, enRangoRegresar, rangoRegresarTxt, gestParaRegresar, gestRegresarBase, cupsSTA, gestionableSTA, asesorRegresar, opcionesRegCups, regCupsTexto, pintarRegCupsLista, toggleRegCups, cerrarRegCups, filtrarRegCups, regCupsNormalizar, marcarRegCups, todoRegCups, cambiarRegServ, textoRegresar, resultadoRegresar, pintarRegSelBtn, pintarRegTiOpciones, pintarRegTiBtn, cuentaRegresar, explicarRegresar, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, historialPorCaso, colsHistorial, celdasHistorial, maxHistorial, hojaConHistorial, filasConHistorial, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, abrirArchivo, $: $ };
+var STAapp = { estadoVacio, normCaso, cargarEstado, accion, refrescar, isoLocal, ahora, aFecha, verFecha, verValor, normClave, sinCeros, normHeader, nombreAgente, cerrarModal, dialogo, mostrar, salir, iniciar, abrirPanelAgente, tabAgente, tagTipi, horaG, botonOjo, ultimaCod, verGestion, misPendientes, firmaBandeja, repintarBandeja, pintarBandeja, abrirCodificar, pideCitas, esVolver, cambioTipi, guardarCodificacion, misRell, pintarRellamadas, pitar, revisarRellamadas, llenarMesAg, pintarGestionados, tabSup, pintarBase, leerArchivo, procesarCarga, revisarPendiente, elegirEnCarga, opcionesCarga, resumenCarga, cancelarCarga, guardarCarga, casosDeCarga, partesReactivados, celdaReactivados, revertirReactivados, pedirBorrarCarga, revisarBorrado, cerrarBorrado, conservarAlBorrar, siBorrar, pintarBorrado, borrarCarga, descargarCarga, descargarPlantilla, procesarEstados, descargarPlantillaEstado, revisarHistorico, resumenHistorico, confirmarHistorico, cancelarHistorico, filaExcelSTA, nombreArchivoSTA, opcionesServicio, pintarExtrasBase, descargarBases, sinAsignarLista, verSinAsignar, pintarSinAsignar, exportarSinAsignar, pintarRetirar, pintarRetiros, numerosDelExcel, procesarRetiro, resumenRetiro, confirmarRetiro, cancelarRetiro, devolverRetiro, pintarCorregir, pintarCorrecciones, leerPares, procesarCorreccion, resumenCorreccion, confirmarCorreccion, cancelarCorreccion, revertirCorreccion, avisoNumeros, numerosRetirados, sinRetirados, exportarExcel, contar, pintarAsignar, togglePend, pendDe, selDe, pintarPendTodos, selUno, selCantidad, selTodos, devolverSel, pasarSel, selAgente, disponibles, pasaUltima, mesUltima, textoUltima, opcionesUltima, elegirUltima, filtrar, opciones, msHTML, toggleMs, filtrarMs, msTodos, msNormalizar, msTexto, msRefrescarTexto, marcarMs, limpiarMs, cerrarMs, todoMs, setF, actualizarConteo, limpiarFiltros, pintarPanelAsig, asignar, avisoCantidad, aceptarExistentes, ejecutarAsignacion, quitarPendientes, tipShow, mesActualSta, rangoMes, mesesConGestion, llenarMeses, ponerRango, elegirMes, llenarSelects, limpiarGr, gestHistCuenta, gestFiltradas, diasHabiles, nice, corta, leyenda, colTipi, hbarSVG, donaSVG, etiquetasDona, colTipiN, valAgendas, filasCampoGest, agrupar, lineaSVG, colSVG, pintarGraficas, cambiosEstado, pintarCambios, pedirMovimientos, pagMovimientos, leerMovimientos, gestSupLista, pintarGestSup, buscadosSup, bandejaDe, pintarBuscados, limpiarBusqueda, regresarUno, serviciosSTA, rangoRegresar, enRangoRegresar, rangoRegresarTxt, gestParaRegresar, gestRegresarBase, cupsSTA, gestionableSTA, asesorRegresar, opcionesRegCups, regCupsTexto, pintarRegCupsLista, toggleRegCups, cerrarRegCups, filtrarRegCups, regCupsNormalizar, marcarRegCups, todoRegCups, cambiarRegServ, textoRegresar, resultadoRegresar, pintarRegSelBtn, pintarRegTiOpciones, pintarRegTiBtn, cuentaRegresar, dondeEstan, explicarRegresar, marcarGest, marcarGestTodos, regresarPorTipi, regresarSel, historialPorCaso, colsHistorial, celdasHistorial, maxHistorial, hojaConHistorial, filasConHistorial, exportarGestionados, pintarTipis, marcarEfectiva, crearTipi, moverTipi, borrarTipi, abrirArchivo, $: $ };
 if (typeof window !== 'undefined') window.STAapp = STAapp;
 return { iniciar: iniciar, refrescar: refrescar, vista: function(){ return VISTA; }, activar: function(){ if (typeof window !== 'undefined') window.STAapp = STAapp; }, silenciar: function(){ clearInterval(sonando); document.title=TITULO; } };
 }
