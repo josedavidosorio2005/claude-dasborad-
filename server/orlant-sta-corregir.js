@@ -167,4 +167,34 @@ function correcciones(db) {
   return db.prepare('SELECT id, fecha, archivo, motivo, por, pedidos, corregidos, respaldo, revertidaAt, revertidaPor, revertidos FROM sta_correcciones WHERE campana = ? ORDER BY id DESC').all(CAMPANA);
 }
 
-module.exports = { corregirNumeros, revertirCorreccion, correcciones, motivoRechazo, MAX_PARES };
+// Cambiar la entidad de UN caso (Edwin, 29/12/2026): la base la trajo mal. Cambia solo ese dato, por una entidad que ya esté en la base; el número, las
+// gestiones, las citas, la asesora y el Estado no se tocan. Se revisa antes y queda en el Historial; se devuelve igual, eligiendo la entidad de antes.
+// Una carga no lo deshace: de un caso que ya existe solo actualiza el Estado (orlant-sta.js, cargar). Si se retira y una carga lo reactiva, ahí sí
+// entra con los datos del archivo.
+function corregirEntidad(db, { numero, entidad, motivo, dryRun, firma }) {
+  STA.asegurarTablas(db);
+  const k = typeof numero === 'string' ? STA.normClave(numero) : '', ent = typeof entidad === 'string' ? entidad.trim() : '', mot = typeof motivo === 'string' ? motivo.trim() : '';
+  if (!k || k.length > 80) throw new StaError(400, 'Escribe el número de autorización');
+  if (!ent) throw new StaError(400, 'Elige la entidad correcta');
+  if (mot.length > 300) throw new StaError(400, 'El motivo es muy largo (máximo 300 caracteres)');
+  if (!dryRun && !mot) throw new StaError(400, 'Escribe el motivo del cambio');
+  let res;
+  db.transaction(() => {
+    const leer = _lector(db), r = leer.caso(STA.numeroVigente(db, k));
+    if (!r || r.retiroId != null) throw new StaError(404, r ? 'Ese caso está retirado de la STA' : 'Ese número no está en la base: escríbelo completo, como aparece en la tabla');
+    const entidades = new Set(db.prepare('SELECT datos FROM sta_casos WHERE campana = ? AND retiroId IS NULL').all(CAMPANA).map((x) => String(JSON.parse(x.datos)['Entidad'] || '')));
+    if (!entidades.has(ent)) throw new StaError(400, 'Esa entidad no está en la base: elige una de la lista');
+    const d = JSON.parse(r.datos), ficha = leer.ficha(r);
+    if (ficha.entidad === ent) throw new StaError(409, `Ese caso ya tiene la entidad «${ent}»`);
+    res = { dryRun: !!dryRun, numero: r.numero, antes: ficha.entidad, despues: ent, servicio: String(d['Servicio'] || ''), caso: ficha,
+      firma: crypto.createHash('sha256').update(JSON.stringify([r.id, r.numero, r.datos, ent])).digest('hex') };
+    if (dryRun) return;
+    if (firma !== res.firma) throw new StaError(409, 'El caso cambió desde la revisión: no se cambió nada. Vuelve a revisar.');
+    d['Entidad'] = ent;
+    if (db.prepare('UPDATE sta_casos SET datos = ? WHERE id = ? AND retiroId IS NULL').run(JSON.stringify(d), r.id).changes !== 1) throw new StaError(409, 'La base cambió: no se cambió nada. Vuelve a revisar.');
+  })();
+  res.mensaje = (dryRun ? 'Revisión (no se cambió nada): ' : '') + `la entidad de ${res.numero} ${dryRun ? 'pasaría' : 'pasó'} de «${res.antes || '(vacía)'}» a «${ent}»`;
+  return res;
+}
+
+module.exports = { corregirNumeros, revertirCorreccion, correcciones, corregirEntidad, motivoRechazo, MAX_PARES };

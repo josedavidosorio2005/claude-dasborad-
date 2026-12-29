@@ -8,7 +8,8 @@
 
 const MOTIVOS = {
   asignar: 'Asignar', devolver: 'Devolver a disponibles', pasar: 'Pasar a otra asesora', regresar: 'Regresar gestionados', carga: 'Carga de la base', estado: 'Actualizar estado',
-  retirar: 'Retirar autorizaciones', devolver_retiro: 'Devolver un retiro', eliminar_carga: 'Eliminar una carga', revertir: 'Revertir reactivados', otro: 'Sin dato',
+  retirar: 'Retirar autorizaciones', devolver_retiro: 'Devolver un retiro', eliminar_carga: 'Eliminar una carga', revertir: 'Revertir reactivados',
+  unir: 'Unir autorizaciones repetidas', revertir_union: 'Revertir una unión', otro: 'Sin dato',
 };
 const PAGINA = 50;
 

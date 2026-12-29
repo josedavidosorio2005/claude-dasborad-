@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.442.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.443.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
+  Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
 - **ORLANT, julio de Vestibular y Tinnitus (v1.442.1, 29/12; OK del usuario a 24 consultas):** `POST /wolkvox/recuperar-cola` con `cola: 'julio'`, por pasos (`recuperarJulio`): «prueba» pide solo el 16/07 y lo guarda si se parece a la Tipificación; «resto» pide los demás días con chats de los códigos 4346 y 4345, y un `skill_10`. Lista cerrada (`RECUPERAR_COLA`).
 - **ORLANT, «Particulares 3P» y los «LIBRE» de julio (v1.442.0, 29/12; decisión de Edwin):** `server/orlant-colas.js` pone el nombre de la cola al guardar: «PACIENTES PARTICULARES» (4324) es `WHATSAPP PARTICULARES 3P`, y «LIBRE» con 4346 y 4345, solo en julio de 2026, es Vestibular y Tinnitus. Lo ya guardado, con la migración `orlant29dic_colas_particulares_v1`. Botón rápido de WhatsApp en la ficha (`gruposWa`). `POST /wolkvox/recuperar-cola` pide una sola vez los días del 23 al 28/12 (7 consultas, lista cerrada).
 - **STA, «Última codificación» (v1.441.0, 29/12; pedido de Edwin):** la explicación de «Regresar por codificación» dice dónde está hoy cada caso que cuenta la torta (`dondeEstan`), y «Agentes y asignación» y «Ver listado» filtran por la última codificación, de cualquier mes (`pasaUltima` en la página, `_pasaUltima` en `server/orlant-sta.js`). Todo desde el generador (`generar-sta.js`, 8u). Sin migración.
@@ -1666,3 +1668,4 @@ mismo orden):
 - STA: dónde están hoy los casos de cada codificación y filtro «Última codificación» (v1.441.0, 2026-12-29).
 - ORLANT: la cola «Particulares 3P» y los «LIBRE» de julio como Vestibular y Tinnitus (v1.442.0, 2026-12-29).
 - ORLANT: traer de Wolkvox el Tráfico y el Nivel de servicio de julio de Vestibular y Tinnitus (v1.442.1, 2026-12-29).
+- STA: unir los casos repetidos y cambiar la entidad de un caso (v1.443.0, 2026-12-29).
