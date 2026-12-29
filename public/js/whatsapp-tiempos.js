@@ -105,7 +105,7 @@ async function _wppTiemposRender(i, campana) {
         op.meses.slice().reverse().map(function (m) { return '<option value="' + esc(m) + '"' + (m === estado.mes ? ' selected' : '') + '>' + esc(_wppTiemposMesLbl(m)) + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="ig" style="min-width:200px;margin-bottom:0"><label for="wtt-f-skill-' + i + '">Cola</label><select id="wtt-f-skill-' + i + '"><option value="">Todas</option>' +
-        (op.skills || []).map(function (s) { return '<option value="' + esc(s) + '"' + (s === estado.skill ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+        (op.skills || []).map(function (s) { return '<option value="' + esc(s) + '"' + (s === estado.skill ? ' selected' : '') + '>' + esc(textoNombreCola(s)) + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="ig ig-sm"><button class="btn-sm" data-onclick="_wppTiemposAplicar(' + i + ')">Aplicar filtros</button></div>' +
     '</div>' +
@@ -253,10 +253,10 @@ function _wppTiemposResumenHtml(resumen, estado) {
   if (!resumen) return '';
   var html = '';
   if (resumen.porSkill && resumen.porSkill.length) {
-    html += _wppTiemposTablaGrupos('Por cola — ' + _wppTiemposLblEstado(estado), 'Cola', resumen.porSkill, function (g) { return g.skill; });
+    html += _wppTiemposTablaGrupos('Por cola — ' + _wppTiemposLblEstado(estado), 'Cola', resumen.porSkill, function (g) { return textoNombreCola(g.skill); });
   }
   if (resumen.porMes && resumen.porMes.length) {
-    html += _wppTiemposTablaGrupos('Por mes — ' + (estado.skill || 'todas las colas'), 'Mes', resumen.porMes, function (g) { return _wppTiemposMesLbl(g.mes); });
+    html += _wppTiemposTablaGrupos('Por mes — ' + (textoNombreCola(estado.skill || '') || 'todas las colas'), 'Mes', resumen.porMes, function (g) { return _wppTiemposMesLbl(g.mes); });
   }
   return html ? '<div style="margin-top:14px">' + html + '</div>' : '';
 }
@@ -275,7 +275,7 @@ function _wppTiemposDatosGrupos(grupos, primera, etiqueta) {
 function _wppTiemposDatosPorCola(campana) {
   var s = _wppTiemposUltimoResumen[campana];
   if (!s) return [];
-  return _wppTiemposDatosGrupos(s.porSkill, 'Cola', function (g) { return g.skill; })
+  return _wppTiemposDatosGrupos(s.porSkill, 'Cola', function (g) { return textoNombreCola(g.skill); })
     .map(function (f) { return Object.assign({ Mes: _wppTiemposMesesTexto(_wppTiemposUltimo[campana] || s) }, f); });
 }
 
@@ -283,7 +283,7 @@ function _wppTiemposDatosPorMes(campana) {
   var s = _wppTiemposUltimoResumen[campana];
   if (!s) return [];
   return _wppTiemposDatosGrupos(s.porMes, 'Mes', function (g) { return _wppTiemposMesLbl(g.mes); })
-    .map(function (f) { return Object.assign({ Cola: s.skill || 'Todas' }, f); });
+    .map(function (f) { return Object.assign({ Cola: textoNombreCola(s.skill || 'Todas') }, f); });
 }
 
 // ── Exportar (mismo estilo que _traficoWppExportExcel/_traficoWppExportPrint) ──
@@ -291,7 +291,7 @@ function _wppTiemposDatosExport(campana) {
   var r = _wppTiemposUltimo[campana];
   if (!r || !r.total) return [];
   var mes = _wppTiemposMesesTexto(r);
-  var cola = r.skill || 'Todas';
+  var cola = textoNombreCola(r.skill || 'Todas');
   return r.rangos.map(function (x) { return { Mes: mes, Cola: cola, 'Tiempo de respuesta': x.label, Conversaciones: x.cantidad, '%': x.pct }; })
     .concat(_wppTiemposTotales(r, _wppTiemposUltimoResumen[campana]).map(function (t) {
       return { Mes: t.mes ? _wppTiemposMesLbl(t.mes) : mes, Cola: cola, 'Tiempo de respuesta': t.texto, Conversaciones: t.n, '%': t.pct };

@@ -219,6 +219,7 @@ function wppTiemposParseFilas(aoa, ws) {
     if (!row || row.every(_wppTiemposVacio)) { vacias++; continue; }
     var filaNum = i + 1;
     var skill = _wppTiemposNorm(_wppTiemposSinApostrofo(row[map.skill]));
+    if (/^PACIENTES PARTICULARES$/i.test(skill)) skill = 'WHATSAPP PARTICULARES 3P'; // ORLANT, 29/12/2026 (server/orlant-colas.js)
     if (!/^WHATSAPP/i.test(skill)) { ignoradasNoWhatsapp++; continue; }
     var resultado = _wppTiemposNorm(_wppTiemposSinApostrofo(row[map.resultado])).toUpperCase();
     if (resultado !== 'ANSWER') { porMotivo.resultado.push(filaNum); continue; }
