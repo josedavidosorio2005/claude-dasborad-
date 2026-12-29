@@ -69,7 +69,7 @@ Todos los comandos van en la terminal del navegador (Lightsail › servidor › 
    ls -la /opt/inconexion/data | head
    ```
 
-   La memoria debe dar cerca de 1.900 MB, y el segundo comando debe decir `is a mountpoint`. **Si no lo dice, no seguir:** SinCo arrancaría con una base vacía.
+   La memoria debe dar cerca de 1.900 MB, y el segundo comando debe decir `is a mountpoint`. Si no lo dice, correr `sudo mount -a` y mirar otra vez. **Si sigue igual, no seguir:** SinCo arrancaría con una base vacía.
 8. **Arrancar y comprobar por dentro:**
 
    ```bash
@@ -97,7 +97,7 @@ Todos los comandos van en la terminal del navegador (Lightsail › servidor › 
 ## Si algo sale mal
 
 - **Antes de pasar la IP** (pasos 3 a 8): en el viejo, `cd /opt/inconexion && docker compose start`. Todo queda como estaba. Borrar el servidor nuevo.
-- **Después de pasar la IP:** en el nuevo, `docker compose stop`. Pasar la IP al viejo, encenderlo y correr `docker compose start`. **Se pierde lo que se haya guardado en el nuevo,** así que hay que decidirlo pronto.
+- **Después de pasar la IP,** en este orden: `docker compose stop` en el nuevo, encender el viejo, pasarle la IP y correr ahí `docker compose start`. **Se pierde lo que se haya guardado en el nuevo,** así que hay que decidirlo pronto.
 
 ## Una semana después
 
