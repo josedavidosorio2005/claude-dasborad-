@@ -29273,7 +29273,31 @@ Pedido de Edwin (reunión de las 16:10), transmitido por el usuario: veía fecha
 - **No cambia ninguna carga, ningún dato ni ningún permiso:** el servidor solo manda el resultado, nunca el detalle de la corrida.
 - **Pruebas:** `centro-cargas-al-dia-28dic.test.js` (diez). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
 
-## Lunes 28/12/2026 (parte 21): Cargar datos no habla de un día que no se ha preguntado (v1.438.1)
+## Martes 29/12/2026 (parte 1): los chats de diciembre y del 30 de noviembre, recuperados (ORLANT y Clínica Aurora)
+
+Pendiente 22, con el OK escrito del usuario (28 y 29/12/2026): 2 consultas a Wolkvox, una por campaña. Edwin aprobó contar cada chat el día en que el paciente escribió. Solo datos y documentos: la app no cambia.
+
+- **Antes:** la corrida de las 7:00 salió bien en todas las campañas y fue la primera que sumó sola los chats abiertos antes (en las dos, del domingo 27). Respaldo de producción a las 8:12, íntegro y subido a S3.
+- **Qué se hizo:** «Ejecutar ahora» sin mes (del 1 al 28 de diciembre), `whatsapp` en ORLANT y `tipificacion_whatsapp` en Aurora. Las dos salieron bien a la primera.
+- **Ningún chat perdido ni repetido.** Se guardó antes una huella anónima de cada chat (asesor, fecha, hora y cola) y después seguían todas. En ORLANT, las filas crecieron exactamente en el número de chats que cerraron otro día. Lo único que la descarga
+  trajo y no se guarda son los chats sin asesor o sin codificación, como siempre.
+- **ORLANT, 30 de noviembre:** se sumaron los que se abrieron ese día y cerraron en diciembre (decisión de Edwin, 28/12). El resto de noviembre no cambió. En Aurora, noviembre es manual y no se tocó.
+- **Cuánto cambió, del 1 al 27 de diciembre:**
+
+| | ORLANT | Clínica Aurora |
+|---|---|---|
+| Chats de entrada | +10,7 % | +2,7 % (el resto ya se había recuperado el 21/12) |
+| Chats de salida | +10,0 % | +0,6 % |
+| Agendas por WhatsApp | +5,4 % | +1,6 % |
+| Agendas por cada 100 chats | −1,4 puntos | −0,5 puntos |
+| TMO de WhatsApp | +10 %: los que faltaban son los más largos, y además se llenó del 1 al 10, que estaba vacío | No lo muestra |
+
+- **No cambiaron:** el Tráfico, el abandono, el Nivel de servicio y la Ocupación, comparados día por día y cola por cola. El WhatsApp de salida sí sube, porque sale de la Tipificación.
+- **Dos colas de ORLANT con otro nombre en Wolkvox:** la 4346 pasó de «WHATSAPP VESTIBULAR» a «LIBRE», y su único chat de diciembre ya no sale en pantalla. Y desde el 23/12 hay una nueva, «PACIENTES PARTICULARES» (4324), que tampoco sale porque su nombre no
+  dice «WHATSAPP». No se cambió nada: quedó como pregunta para Edwin (63 en `docs/pendientes.md`).
+- **Respaldo del 28/12 a las 22:15:** «success» y «S3: OK». Fue el primero con los paquetes nuevos de AWS (#1330), que se queda.
+
+## Martes 29/12/2026 (parte 2): Cargar datos no habla de un día que no se ha preguntado (v1.438.1)
 
 Corrección de la 1.438.0, encontrada al comprobarla en producción unos minutos después de publicarla.
 
