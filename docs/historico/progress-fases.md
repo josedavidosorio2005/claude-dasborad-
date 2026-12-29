@@ -29489,3 +29489,13 @@ El tablero de Infondo mostraba su nombre escrito. Llegó el logo y va en el enca
 - **Prueba:** `infondo-logo-29dic.test.js`. En pantalla a 375, 768 y 1440, en claro y oscuro.
 - Falta el logo de Clínica Bivett (`pendientes.md`, fila 10).
 - **Se revierte** con un PR que deshaga el merge.
+
+## Martes 29/12/2026 (parte 15): el servidor, aviso de memoria y paso a paso para 2 GB (solo documentos)
+
+Pedido del usuario. No se tocó el servidor, AWS ni ningún workflow, y la versión no cambia.
+
+- **Lo medido:** 45 corridas de «Salud del servidor», del 28/11 al 29/12. La memoria en uso pasó de una mediana de 52 % a 62 %, con un máximo de 67 %. El 29/12 la app llegó a 322 de sus 640 MB. **Pasar a 2 GB no es urgente.**
+- **Aviso de memoria** (`infraestructura.md`): desde cuándo mirar (75 %) y cuándo actuar (85 %), y cómo crear la alarma en CloudWatch. Los límites son una propuesta.
+- **Paso a paso para 2 GB** (`servidor-2gb.md`): Lightsail no agranda un servidor, así que se copia y se le pasa la IP. Son US$5 más al mes. Sale de la guía de AWS y no se ha ensayado.
+- **También crece el disco de datos:** de 11 % a 24 % en un mes. Tiene aviso automático al 80 %.
+- **Pendientes:** nuevos el 65 (la alarma) y el 66 (2 GB). Se cierran el 57 y el 58. El usuario pidió revisar tres cuentas y se les quitó «cargar datos», por Administración › Usuarios. La que debía ver todos los tableros ya los tenía marcados. Ya nadie tiene esa casilla, salvo los administradores. Los supervisores siguen cargando las bases de los clientes que supervisan, por su rol.
