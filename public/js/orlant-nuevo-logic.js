@@ -60,7 +60,9 @@ var ON_CAMPANAS = {
   // 28/12/2026 (reunión con Edwin): `detalleTarjeta`: la tabla «Detalle por día» es una tarjeta más. `tipcdr`: la Tipificación de sus llamadas, la entrada
   // y la salida por separado (orlant-nuevo-basico.js). `comun`: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial
   // (orlant-nuevo-comun.js), sin las cuentas ni las metas de `comoSiempre`: sus cifras no cambian.
-  INFONDO: Object.assign(_onFichaBasica('Infondo', '/infondo/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true, fechasLibres: true, comun: true }),
+  INFONDO: Object.assign(_onFichaBasica('Infondo', '/infondo/nuevo'), {
+    logo: { src: 'img/clientes/infondo-logo.png', src2: 'img/clientes/infondo-logo@2x.png', alt: 'Infondo', ancho: 140, alto: 28, altoMovil: 20 }, // 29/12/2026
+    secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true, fechasLibres: true, comun: true }),
   'CLINICA BIVETT': Object.assign(_onFichaBasica('Clínica Bivett', '/bivett/nuevo'), { secciones: ['inbound', 'tipcdr', 'calidad'], detalleTarjeta: true, fechasLibres: true, comun: true }),
   // Piloto (22/12/2026, docs/plan-aurora-nuevo.md): por partes; desde el 23/12 tiene todo su tablero de siempre. Solo el administrador (lo decide el servidor).
   // `comoSiempre`: las fórmulas y las metas de su tablero de siempre (trafico-logic.js y la tabla de Umbrales, con sus 3 colores).
