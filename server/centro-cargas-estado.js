@@ -82,6 +82,12 @@ function _hayDatos(db, campana, carga, dia) {
   return !!db.prepare(`SELECT 1 ${q.sql} AND ${q.col} >= ? AND ${q.col} < ? LIMIT 1`).get(campana, ...q.vals, dia, _sumarDias(dia, 1));
 }
 
+// ¿La carga tiene algo de ese mes ('AAAA-MM')? Vale igual para las tablas con día y las que solo guardan el mes.
+function hayMes(db, campana, carga, mes) {
+  const q = _donde(carga), sigue = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 1)).toISOString().slice(0, 7);
+  return !!db.prepare(`SELECT 1 ${q.sql} AND ${q.col} >= ? AND ${q.col} < ? LIMIT 1`).get(campana, ...q.vals, mes, sigue);
+}
+
 // Cómo va la consulta automática de una carga, o null si se carga a mano:
 //   { consulta: cuándo terminó la última (ISO), pide: el último día que pidió, fallo: null | 'error' | 'no_se_hizo', faltan: [días] }
 // `faltan`: con una consulta al día, los días cuya consulta falló o no se hizo y que siguen sin datos (la siguiente no los vuelve a pedir). Un día que
@@ -105,4 +111,4 @@ function estadoCarga(db, campana, carga, corridas, ahora) {
   return { hasta: datosHasta(db, campana, carga), auto: automatica(db, campana, carga, corridas, ahora) };
 }
 
-module.exports = { MODULO_DE_CARGA, corridasDe, automatica, datosHasta, estadoCarga };
+module.exports = { MODULO_DE_CARGA, corridasDe, automatica, datosHasta, hayMes, estadoCarga };

@@ -59,7 +59,7 @@ test('ocultar no borra: los datos siguen y se pueden descargar; el aviso "Falta 
     // el Centro calcula "Falta <mes>" solo con las cargas que recibe del servidor
     const tip = CC.resumenCliente(db, 'MOBILIZE', 2026, CATALOGO).find((m) => m.id === 'tipificacion');
     assert.ok(tip.cargas.every((c) => c.id !== 'tipificacion_whatsapp'));
-    assert.match(JS('centro-cargas.js'), /var alDia = m\.cargas\.every\(/);
+    assert.match(JS('centro-cargas-logic.js'), /cargas\.every\(esta\)/);
   } finally {
     db.prepare("DELETE FROM tipificaciones WHERE agente = 'Asesor Sintetico 251'").run();
   }

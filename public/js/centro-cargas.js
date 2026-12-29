@@ -164,14 +164,9 @@ function _ccRenderTarjetas() {
   var conCalidad = _cc.modulos.some(function (m) { return m.id === 'calidad'; });
   _cc.modulos.forEach(function (m) {
     var r = centroResumenModulo(m, mesActual);
-    var alDia = m.cargas.every(function (c) { return (c.meses.filter(function (x) { return x.mes === anterior; })[0] || {}).registros > 0; });
-    var estado, clase, esteAnio = String(_cc.anio) === mesActual.slice(0, 4);
-    if (esteAnio && centroModuloFalla(m)) { estado = 'Revisar'; clase = 'cc-pill-falta'; } // 28/12/2026: la consulta automática falló o dejó un día sin traer
-    else if (!r.mesesConDatos) { estado = 'Sin datos todavía'; clase = 'cc-pill-vacio'; }
-    else if (String(_cc.anio) !== mesActual.slice(0, 4) || alDia) { estado = 'Al día'; clase = 'cc-pill-ok'; }
-    else { estado = 'Falta ' + centroNombreMes(anterior).split(' ')[0].toLowerCase(); clase = 'cc-pill-falta'; }
+    var pil = centroPildora(m, _cc.anio, mesActual, anterior), esteAnio = String(_cc.anio) === mesActual.slice(0, 4);
     html += '<button type="button" class="cc-tarjeta" data-onclick="ccAbrirModulo(' + escArg(m.id) + ')">' +
-      '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + iconoSvg('file-spreadsheet') + '</span><span class="cc-pill ' + clase + '">' + esc(estado) + '</span></span>' +
+      '<span class="cc-tarjeta-top"><span class="cc-tarjeta-icono">' + iconoSvg('file-spreadsheet') + '</span><span class="cc-pill ' + pil.clase + '">' + esc(pil.t) + '</span></span>' +
       '<span class="cc-tarjeta-nombre">' + esc(m.nombre) + '</span>' +
       '<span class="cc-tarjeta-dato">' + (r.mesesConDatos ? r.mesesConDatos + (r.mesesConDatos === 1 ? ' mes' : ' meses') + ' con datos en ' + _cc.anio : 'Nada cargado en ' + _cc.anio) + '</span>' +
       // De otro año, solo cuándo se cargó: lo demás es de hoy.

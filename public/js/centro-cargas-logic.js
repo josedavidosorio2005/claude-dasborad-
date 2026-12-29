@@ -197,6 +197,18 @@ function centroAlDiaModulo(modulo) {
 function _centroCuando(c) { return (c.estado && c.estado.auto && c.estado.auto.consulta) || (c.meses || []).reduce(function (a, m) { return m.registros > 0 && m.ultimaCarga > a ? m.ultimaCarga : a; }, ''); }
 function centroModuloFalla(modulo) { return (modulo.cargas || []).some(function (c) { return centroAlDia(c).mal; }); }
 
+// El estado de la tarjeta de un módulo: { t, clase }. En enero el mes anterior es del año pasado y no viene en `meses`: lo dice `estado.diciembre`
+// (29/12/2026; antes todas las tarjetas decían «Falta diciembre» todo enero, aunque estuviera cargado).
+function centroPildora(modulo, anio, mesActual, anterior) {
+  var cargas = modulo.cargas || [], esteAnio = String(anio) === mesActual.slice(0, 4), enero = esteAnio && anterior.slice(0, 4) !== String(anio);
+  if (esteAnio && centroModuloFalla(modulo)) return { t: 'Revisar', clase: 'cc-pill-falta' }; // 28/12/2026: la consulta automática falló o dejó un día sin traer
+  var antes = enero && cargas.some(function (c) { return c.estado && c.estado.hasta; }); // sin nada de este año, pero con datos del pasado
+  if (!antes && !centroResumenModulo(modulo, mesActual).mesesConDatos) return { t: 'Sin datos todavía', clase: 'cc-pill-vacio' };
+  var esta = function (c) { return enero ? !!(c.estado && c.estado.diciembre) : ((c.meses || []).filter(function (x) { return x.mes === anterior; })[0] || {}).registros > 0; };
+  if (!esteAnio || cargas.every(esta)) return { t: 'Al día', clase: 'cc-pill-ok' };
+  return { t: 'Falta ' + centroNombreMes(anterior).split(' ')[0].toLowerCase(), clase: 'cc-pill-falta' };
+}
+
 // Meses cerrados del ano sin datos, antes del ultimo mes con datos: huecos
 // que conviene llenar (aviso amable en la tarjeta).
 function centroHuecos(carga, mesActual) {
@@ -450,6 +462,7 @@ if (typeof module !== 'undefined' && module.exports) {
     centroAlDia: centroAlDia,
     centroAlDiaModulo: centroAlDiaModulo,
     centroModuloFalla: centroModuloFalla,
+    centroPildora: centroPildora,
     centroNombreArchivoDescarga: centroNombreArchivoDescarga,
     centroHuecos: centroHuecos,
     CENTRO_CARGA_PLAN: CENTRO_CARGA_PLAN,
