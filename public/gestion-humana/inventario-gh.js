@@ -268,7 +268,7 @@ window.openAgente=function(aid){DESDE_AG=false;const a=findAg(aid);if(!a){toast(
     <div class="tablewrap" style="max-height:none"><table class="t ent"><thead><tr><th>Categoría<\/th><th>Código<\/th><th>Descripción<\/th><th class="act">Acciones<\/th><\/tr><\/thead><tbody>${filas}${extra}<\/tbody><\/table><\/div>
     ${ret?'':`<div class="resent" id="resEnt"><\/div>`}
     ${ret?'':`<div class="fg" style="margin-top:14px"><div class="f"><label>Fecha de entrega<\/label><input type="datetime-local" id="entF" value="${nowLocal()}"><\/div><div class="f req"><label>Observación de la entrega<\/label><input id="entObs" placeholder="Ej.: ingreso a la campaña, puesto 12…"><\/div><\/div>`}`,
-   `<button class="btn ghost" ${A('verHistAg',aid)}>Historial y actas<\/button><span style="flex:1"><\/span><button class="btn ghost" ${A('closeModal')}>Cerrar<\/button>${ret?'':`<button class="btn pri" ${A('doEntrega',aid)}>Entregar seleccionados y generar acta<\/button>`}`,'lg')
+   `<button class="btn ghost" ${A('verHistAg',aid)}>Historial y actas<\/button><span style="flex:1"><\/span><button class="btn ghost" ${A('closeModal')}>Cerrar<\/button>${ret?'':`${INV_COD.casilla()}<button class="btn pri" ${A('doEntrega',aid)}>Entregar seleccionados y generar acta<\/button>`}`,'lg')
   if(!ret){const upd=()=>{const L=$$('.entSel').filter(x=>x.value).map(x=>{const [sk,id]=x.value.split('|'),r=find(sk,id);return {sk,r}});
     $('#resEnt').innerHTML=L.length?`<h4>📦 Lo que se le va a entregar (${L.length})<\/h4><div class="resl">${L.map(({sk,r})=>`<div class="resi">${ic(sk)}<div><b>${esc(cap(S[sk].one))} · ${esc(title(sk,r))}<\/b><span>${esc(descEq(sk,r))}<\/span><\/div><\/div>`).join('')}<\/div><p>Se generará <b>una sola acta<\/b> con todos estos elementos.<\/p>`:`<p class="resv">Seleccione arriba lo que le va a entregar; aquí aparecerá el resumen antes de generar el acta.<\/p>`;
     const b=document.querySelector('#mfoot [data-act="doEntrega"]');if(b)b.textContent=L.length?`Entregar ${L.length} elemento(s) y generar acta`:'Entregar seleccionados y generar acta';
@@ -279,11 +279,11 @@ window.openAgente=function(aid){DESDE_AG=false;const a=findAg(aid);if(!a){toast(
 window.otroEnt=function(k){const s=$$(`.entSel[data-cat="${k}"]`),n=s[0].cloneNode(true);n.value='';s[s.length-1].after(n);n.dispatchEvent(new Event('change',{bubbles:true}));n.focus()};/* SinCo */
 window.verHistAg=function(aid){agDetalleOrig(aid)};
 // genera el acta (PDF) de los movimientos hechos en fn()
-async function conActa(fn,obs,firmado){const antes=new Set(DB.actas.map(x=>x.id));window._skipActaToast=Date.now();fn();save();
+async function conActa(fn,obs,firmado){const bajar=INV_COD.descarga(),/* SinCo (29/12/2026) */antes=new Set(DB.actas.map(x=>x.id));window._skipActaToast=Date.now();fn();save();
   const nuevas=DB.actas.filter(x=>!antes.has(x.id));
   nuevas.forEach(x=>{x.generada=true;x.generadaEn=nowLocal();x.entrega=x.entrega||DB.user||'';if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */
   if(firmado)for(const x of nuevas){UPL={aid:x.agenteId,keys:'',actaId:x.id};await onPdf(firmado)}
-  else nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});
+  else if(bajar)nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});else nuevas.sinBajar=true;
   return nuevas}
 window.doEntrega=async function(aid){const a=findAg(aid),e=GH.deAgente(a);
   if(!e||e.estado==='Retirado'){toast('Esta persona no está activa en Gestión Humana.',true);return}
@@ -292,7 +292,7 @@ window.doEntrega=async function(aid){const a=findAg(aid),e=GH.deAgente(a);
   const obs=$('#entObs').value.trim();if(!obs){toast('Escriba la observación de la entrega.',true);$('#entObs').focus();return}
   const f=$('#entF').value||nowLocal();
   const n=await conActa(()=>sel.forEach(([sk,id])=>{const r=find(sk,id);if(r&&isLibre(r)){if(e.centro)r.operacion=e.centro;setAgent(sk,r,a,f,obs)}}),obs);if(!n)return;
-  render();openAgente(aid);toast(`Se entregaron ${sel.length} elemento(s) a ${a.nombre}. Acta ${n.map(x=>x.numero).join(', ')} generada: imprímala, hágala firmar y súbala en Actas.`)};
+  render();openAgente(aid);toast(`Se entregaron ${sel.length} elemento(s) a ${a.nombre}. Acta ${n.map(x=>x.numero).join(', ')} ${n.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada: imprímala, hágala firmar y súbala en Actas'}.`)};
 const destHTML=`<div class="f"><label>¿A dónde pasa el elemento que devuelve?<\/label><div class="dest">${[['Libre','✅ Libre (en buen estado)'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo / dañado']].map(([v,l],i)=>`<label><input type="radio" name="dest" value="${v}" ${i?'':'checked'}> ${l}<\/label>`).join('')}<\/div><\/div>`;
 function aplicarDestino(sk,r,a,dest,mot){if(dest==='Libre')return;r.estado=dest;r.fechaestado=nowLocal();r.motivo=mot;r.ultimoAgente={nombre:a.nombre,cedula:a.cedula,hasta:nowLocal()};r.ultResp=`${a.nombre} · CC ${a.cedula} · hasta ${fmtDT(nowLocal())}`;log('Cambio de estado',sk,title(sk,r),`Libre → ${dest} · ${mot}`)}
 window.openCambio=function(aid,sk,id){const a=findAg(aid),r=find(sk,id),sks=[sk];
@@ -301,12 +301,12 @@ window.openCambio=function(aid,sk,id){const a=findAg(aid),r=find(sk,id),sks=[sk]
    <div class="note">El agente devuelve <b>${esc(cap(S[sk].one))} ${esc(title(sk,r))}<\/b> (${esc(descEq(sk,r))}) y recibe otro. Se genera un acta solo de este cambio.<\/div>
    <div class="fg"><div class="f req wide"><label>Elemento que recibe a cambio<\/label>${lib.length?`<select id="cbN"><option value="">Seleccione…<\/option>${lib.map(([k,x])=>`<option value="${k}|${x.id}">${sks.length>1?cap(S[k].one)+' · ':''}${esc(title(k,x))} · ${esc(descEq(k,x))}<\/option>`).join('')}<\/select>`:'<div style="color:var(--bad)">No hay elementos libres de esta categoría.<\/div>'}<\/div>
    <div class="f req wide"><label>Motivo del cambio<\/label><input id="cbM" placeholder="Ej.: se dañó, actualización, cambio de puesto…"><\/div>${destHTML}<\/div>`,
-   `<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button><span style="flex:1"><\/span><button class="btn pri" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\/button>`,'lg')};
+   `<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button><span style="flex:1"><\/span>${INV_COD.casilla()}<button class="btn pri" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\/button>`,'lg')};
 window.doCambio=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),v=$('#cbN')&&$('#cbN').value,mot=$('#cbM').value.trim(),dest=($('input[name=dest]:checked')||{}).value||'Libre';
   if(!v){toast('Seleccione el elemento que recibe a cambio.',true);return}if(!mot){toast('Escriba el motivo del cambio.',true);$('#cbM').focus();return}
   const [nk,nid]=v.split('|'),n=find(nk,nid),e=GH.deAgente(a);
   const L=await conActa(()=>{setAgent(sk,r,null,'',`Cambio · ${mot}`);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot);if(e&&e.centro)n.operacion=e.centro;setAgent(nk,n,a,nowLocal(),`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;
-  render();openAgente(aid);toast(`Cambio registrado: ${title(sk,r)} → ${title(nk,n)}. Acta ${L.map(x=>x.numero).join(', ')} generada.`)};
+  render();openAgente(aid);toast(`Cambio registrado: ${title(sk,r)} → ${title(nk,n)}. Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada'}.`)};
 let DESDE_AG=false;
 const volverBtn=aid=>DESDE_AG?`<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button>`:`<button class="btn ghost" ${A('closeModal')}>Cancelar<\/button>`;
 function trasRecibo(aid,txt){const a=findAg(aid);render();
@@ -320,14 +320,14 @@ window.openRecibo=function(aid,sk,id){const a=findAg(aid),r=find(sk,id);
   modal(`Recibir ${S[sk].one} ${title(sk,r)} · ${a.nombre}`,`${cabecera(a,GH.deAgente(a))}
    <div class="note">El agente entrega <b>${esc(cap(S[sk].one))} ${esc(title(sk,r))}<\/b> (${esc(descEq(sk,r))}) a Sistemas. Se genera un acta solo de este recibo.<\/div>
    <div class="fg"><div class="f req wide"><label>Motivo / observación<\/label><input id="rcM" placeholder="Ej.: retiro de la empresa, se dañó, ya no lo necesita…"><\/div>${destHTML}
-   <div class="f wide"><label>Acta firmada (opcional)<\/label><label class="ghdrop"><input type="file" id="rcPdf" accept="application/pdf,.pdf" hidden>📎 <b>Adjuntar si ya la tiene firmada<\/b><span id="rcPdfN">Si no la adjunta, se genera el PDF para imprimir y firmar<\/span><\/label><\/div><\/div>`,
-   `${volverBtn(aid)}<span style="flex:1"><\/span><button class="btn pri" ${A('doRecibo',aid,sk,id)}>Recibir y generar acta<\/button>`,'lg');
-  $('#rcPdf').onchange=()=>{const f=$('#rcPdf').files[0];$('#rcPdfN').innerHTML=f?`✓ <b>${esc(f.name)}<\/b>`:'';$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};
+   <div class="f wide"><label>Acta firmada (opcional)<\/label><label class="ghdrop"><input type="file" id="rcPdf" accept="application/pdf,.pdf" hidden>📎 <b>Adjuntar si ya la tiene firmada<\/b><span id="rcPdfN">Si no la adjunta, queda por firmar en «Actas pendientes»<\/span><\/label><\/div><\/div>`,
+   `${volverBtn(aid)}<span style="flex:1"><\/span>${INV_COD.casilla()}<button class="btn pri" ${A('doRecibo',aid,sk,id)}>Recibir y generar acta<\/button>`,'lg');
+  $('#rcPdf').onchange=()=>{const f=$('#rcPdf').files[0];$('#rcPdfN').innerHTML=f?`✓ <b>${esc(f.name)}<\/b>`:'';$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};
 window.doRecibo=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),mot=$('#rcM').value.trim(),dest=($('input[name=dest]:checked')||{}).value||'Libre',f=$('#rcPdf').files[0]||null;
   if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rcM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const L=await conActa(()=>{setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot)},mot,f);if(!L)return;
-  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibid${fem(sk)?'a':'o'}${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
+  trasRecibo(aid,`${cap(S[sk].one)} ${title(sk,r)} recibid${fem(sk)?'a':'o'}${dest==='Libre'?' y quedó en Libres':' · '+dest}. Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:!f?'generada':L.every(x=>x.firmada)?'guardada firmada':'creada, pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 // --- recibir TODO lo que tiene el agente con una sola acta (retiros)
 window.openReciboTodo=function(aid){const a=findAg(aid),eq=equiposDe(aid);if(!eq.length){toast('Este agente no tiene elementos asignados.');return}
   const op=v=>[['Libre','✅ Libre'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo']].map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}<\/option>`).join('');
@@ -336,15 +336,15 @@ window.openReciboTodo=function(aid){const a=findAg(aid),eq=equiposDe(aid);if(!eq
    <div class="tablewrap" style="max-height:none"><table class="t ent"><thead><tr><th>Recibir<\/th><th>Elemento<\/th><th>Código<\/th><th>Descripción<\/th><th>Llega<\/th><\/tr><\/thead><tbody>
    ${eq.map(x=>`<tr><td><input type="checkbox" class="rtChk" data-v="${x.sk}|${x.r.id}" checked><\/td><td><b>${ic(x.sk)} ${esc(cap(S[x.sk].one))}<\/b><\/td><td class="code">${esc(title(x.sk,x.r))}<\/td><td>${esc(descEq(x.sk,x.r))}<\/td><td><select class="rtDest" data-v="${x.sk}|${x.r.id}">${op('Libre')}<\/select><\/td><\/tr>`).join('')}<\/tbody><\/table><\/div>
    <div class="fg" style="margin-top:14px"><div class="f req wide"><label>Motivo / observación<\/label><input id="rtM" value="${GH.deAgente(a)&&GH.deAgente(a).estado==='Retirado'?'Retiro de la empresa':''}" placeholder="Ej.: retiro de la empresa"><\/div>
-   <div class="f wide"><label>Acta firmada (opcional)<\/label><label class="ghdrop"><input type="file" id="rtPdf" accept="application/pdf,.pdf" hidden>📎 <b>Adjuntar si ya la tiene firmada<\/b><span id="rtPdfN">Si no la adjunta, se genera el PDF para imprimir y firmar<\/span><\/label><\/div><\/div>`,
-   `${volverBtn(aid)}<span style="flex:1"><\/span><button class="btn pri" ${A('doReciboTodo',aid)}>Recibir y generar una sola acta<\/button>`,'lg');
-  $('#rtPdf').onchange=()=>{const f=$('#rtPdf').files[0];$('#rtPdfN').innerHTML=f?`✓ <b>${esc(f.name)}<\/b>`:'';$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};
+   <div class="f wide"><label>Acta firmada (opcional)<\/label><label class="ghdrop"><input type="file" id="rtPdf" accept="application/pdf,.pdf" hidden>📎 <b>Adjuntar si ya la tiene firmada<\/b><span id="rtPdfN">Si no la adjunta, queda por firmar en «Actas pendientes»<\/span><\/label><\/div><\/div>`,
+   `${volverBtn(aid)}<span style="flex:1"><\/span>${INV_COD.casilla()}<button class="btn pri" ${A('doReciboTodo',aid)}>Recibir y generar una sola acta<\/button>`,'lg');
+  $('#rtPdf').onchange=()=>{const f=$('#rtPdf').files[0];$('#rtPdfN').innerHTML=f?`✓ <b>${esc(f.name)}<\/b>`:'';$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};
 window.doReciboTodo=async function(aid){const a=findAg(aid),sel=$$('.rtChk').filter(c=>c.checked).map(c=>c.dataset.v),mot=$('#rtM').value.trim(),f=$('#rtPdf').files[0]||null;
   if(!sel.length){toast('Seleccione al menos un elemento.',true);return}if(!mot){toast('Escriba el motivo de la recepción.',true);$('#rtM').focus();return}
   if(f&&!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('El acta debe ser PDF.',true);return}
   const dest={};$$('.rtDest').forEach(s=>dest[s.dataset.v]=s.value);
   const L=await conActa(()=>sel.forEach(v=>{const [sk,id]=v.split('|'),r=find(sk,id);if(!r)return;setAgent(sk,r,null,'',mot);r.motivo=mot;aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);if(!L)return;
-  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
+  trasRecibo(aid,`Se recibieron ${sel.length} elemento(s) de ${a.nombre} en una sola acta (${L.map(x=>x.numero).join(', ')})${L.sinBajar?INV_COD.SIN_BAJAR:!f?'':L.every(x=>x.firmada)?', guardada firmada':', pero el PDF firmado no se guardó: súbalo en Actas'}.`)};
 window.nuevaTec=function(){closeModal();go('ingreso');setTimeout(()=>{try{openTipoEditor()}catch(e){}},150);toast('Cree el tipo de tecnología y registre sus elementos; luego aparecerán para entregar.')};
 // agentes enlazados a GH: no se editan ni se eliminan desde Sistemas
 const _agForm=window.openAgForm,_agDel=window.delAgente;

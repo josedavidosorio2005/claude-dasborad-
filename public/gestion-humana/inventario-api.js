@@ -4,6 +4,7 @@
 //   - P3: las personas de Gestión humana, que su código leía de localStorage, llegan con el Inventario (solo lectura);
 //   - SINCO_INV.archivos(): lo que guardaba en IndexedDB (los PDF firmados) va a S3 privado (/api/inv/archivos);
 //   - SINCO_INV.soportes: los archivos de cada equipo (24/12/2026, inventario-soportes.js), también en S3 privado;
+//   - SINCO_INV.descarga: lo último que eligió esta cuenta en «Descargar el acta al guardar» (29/12/2026), también en el servidor;
 //   - SINCO_INV.revisarCopia(): antes de «Restaurar», que los códigos internos de la copia .json sean códigos;
 //   - SINCO_INV.CONFIRMAR: la confirmación de más de «Restaurar» y «Reemplazar todo» (Edwin, 07/12/2026).
 // Dos personas a la vez: si la otra guardó antes (409), se juntan los cambios registro por registro y se vuelve a
@@ -399,7 +400,8 @@
         codigos: { leer: function () { return api('GET', '/inv/codigos'); }, // 23/12/2026: ver inventario-codigos.js
           revisar: function (piezas, modo) { return api('POST', '/inv/codigos/revisar', { piezas: piezas, modo: modo }); },
           revertir: function (id) { return api('POST', '/inv/cargas/' + encodeURIComponent(id) + '/revertir', {}); },
-          guardarAhora: almacen.guardarAhora, recargar: almacen.recargar } };
+          guardarAhora: almacen.guardarAhora, recargar: almacen.recargar },
+        descarga: { si: r.descargarActa !== false, guardar: function (si) { return api('PUT', '/inv/preferencias', { descargarActa: si }); } } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
       return cargarApp(['inventario-equipos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-teclado.js']);
