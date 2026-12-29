@@ -74,6 +74,7 @@ const SKILLS_MOLANO = Object.freeze({ etiqueta: 'Consultorio Dr. Julián Molano'
 //  4. Tipificación de llamadas: cdr_1. 5. Tipificación de WhatsApp: chat_1 («Interacciones y Chats, 1. Chats»).
 //  6. Sin filtro de agentes: en ORLANT todos son de Inconexión (el filtro de agentes propios es solo de Aurora).
 const CAMPANA_ORLANT = 'ORLANT';
+const { esParticulares } = require('./orlant-colas');
 // Fase N19 (usuario, 01/12/2026, por escrito): el ORLANT real con la API desde el 1 de agosto de 2026, todos los módulos
 // (antes noviembre). Enero y abril de 2026: Wolkvox rechaza el reporte 10, Chats y CDR («Validate dates entered»);
 // lo de antes de agosto se queda manual.
@@ -86,9 +87,10 @@ function _norm(v) { return String(v == null ? '' : v).normalize('NFD').replace(/
 // ¿La skill del Flujo es de las de Edwin? (contiene alguno de los nombres, sin tildes ni mayúsculas)
 function skillFlujoOrlant(nombre) { const n = _norm(nombre); return FILTROS_ORLANT.flujoContiene.some((x) => n.includes(x)); }
 // Tráfico de WhatsApp: CONFIRMACIONES y todo skill que diga WHATSAPP.
-function colaTraficoWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') || n.includes('CONFIRMACION'); }
+// 29/12/2026 (Edwin, por escrito del usuario): + «PACIENTES PARTICULARES» (4324), en las dos (orlant-colas.js).
+function colaTraficoWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') || n.includes('CONFIRMACION') || esParticulares(nombre); }
 // Nivel de servicio de WhatsApp: lo que diga WHATSAPP, sin Confirmaciones.
-function colaNivelWaOrlant(nombre) { const n = _norm(nombre); return n.includes('WHATSAPP') && !n.includes('CONFIRMACION'); }
+function colaNivelWaOrlant(nombre) { const n = _norm(nombre); return (n.includes('WHATSAPP') && !n.includes('CONFIRMACION')) || esParticulares(nombre); }
 // Fase AU16 (usuario, 01/12/2026, por escrito): la réplica de Aurora como el ORLANT real. Flujo: solo reemplaza sus
 // skills (LINEA DE ENTRADA); Nivel de servicio de WhatsApp desde skill_10 (ANSWER_TIME): los skills de WhatsApp de
 // Edwin que digan WHATSAPP, sin Confirmaciones (como ORLANT).
@@ -357,4 +359,7 @@ function flujoManualEn(db, campana, mes) {
   return db.prepare("SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ? AND COALESCE(archivoNombre, '') NOT LIKE 'API Wolkvox%'").get(campana, mes).n > 0;
 }
 
-module.exports = { CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_MOLANO, BACKFILL, RECARGA_SALIDA, faltaSalida, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };
+// Recuperar una cola (autorización escrita del usuario, 29/12/2026): los días en que «PACIENTES PARTICULARES» (4324) llegó y no se guardó su Tráfico ni su
+// Nivel de servicio. Lista CERRADA; 7 consultas (un skill_1 por día y un skill_10). Otro rango, otra cola u otra campaña = autorización nueva.
+const RECUPERAR_COLA = Object.freeze({ orlant_real: Object.freeze({ mes: '2026-12', desde: '2026-12-23', hasta: '2026-12-28', maxConsultas: 7 }) });
+module.exports = { RECUPERAR_COLA, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_MOLANO, BACKFILL, RECARGA_SALIDA, faltaSalida, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

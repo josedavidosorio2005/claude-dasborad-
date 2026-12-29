@@ -14,6 +14,7 @@ const { fechaLimitesRangoDeMes } = require('./fecha-limites');
 const { aplicarAliasAFilas } = require('./alias-asesores');
 const { respaldarAntesDeCambiar } = require('./cargas-versiones');
 const { leerRegistro } = require('./clientes-registro');
+const { nombreDeColaWa } = require('./orlant-colas');
 
 const CANALES = ['LLAMADAS', 'WHATSAPP'];
 
@@ -243,7 +244,7 @@ function insertadorFilas(db, { campana, canal, archivoNombre, cargadoPorNombre }
     campana, canal,
     agente: f.agente, fecha: f.fecha, hora: f.hora == null ? null : f.hora,
     duracionMin: f.duracionMin == null ? null : f.duracionMin,
-    tipificacion: f.tipificacion, skill: f.skill,
+    tipificacion: f.tipificacion, skill: canal === 'WHATSAPP' ? nombreDeColaWa(campana, f.skill, f.skillId, f.fecha) : f.skill, // orlant-colas.js
     duracionSeg: f.duracionSeg == null ? null : f.duracionSeg,
     codAct: f.codAct == null ? null : f.codAct,
     tipoInteraccion: f.tipoInteraccion == null ? null : f.tipoInteraccion,

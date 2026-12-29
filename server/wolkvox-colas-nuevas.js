@@ -70,7 +70,7 @@ function reconocedor(db, op) {
   const dest = D.destino(DESTINO[op]);
   if (op === 'ORLANT') {
     // Llamadas: 3P, General y Regímenes. WhatsApp: Confirmaciones y las que dicen WHATSAPP. Un chat con el nombre de una línea de llamadas ya se decidió (E10).
-    return (codigo, nombre, fuente) => D.skillFlujoOrlant(nombre) || (fuente !== 'flujo' && (D.colaTraficoWaOrlant(nombre) || /^Skill \d+$/i.test(nombre)));
+    return (codigo, nombre, fuente) => D.skillFlujoOrlant(nombre) || (fuente !== 'flujo' && ((D.colaTraficoWaOrlant(nombre) && !(fuente === 'cdr_1' && require('./orlant-colas').esParticulares(nombre))) || /^Skill \d+$/i.test(nombre)));
   }
   if (op === 'AURORA') {
     const suyas = D.FILTROS_AURORA.flujoSkills.concat(D.FILTROS_AURORA.waSkills), area = AG.norm(dest.lineasInternas.prefijoFlujo);
