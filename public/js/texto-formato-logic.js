@@ -76,12 +76,14 @@ function _textoFormatoPalabra(palabra) {
 var TEXTO_SIN_ASESOR = 'Sin asesor';
 function textoEsSinAsesor(valor) { return /^\s*invalid date\s*$/i.test(String(valor == null ? '' : valor)); }
 
+// 29/12/2026 (Edwin): la cola de WhatsApp de los pacientes particulares de ORLANT se ve como «Particulares 3P» (server/orlant-colas.js).
+function textoNombreCola(s) { return /^WHATSAPP PARTICULARES 3P$/i.test(String(s)) ? 'Particulares 3P' : s; }
 function textoFormatoNombre(valor) {
   if (valor === null || valor === undefined) return valor;
   var s = String(valor).trim();
   if (!s) return s;
   if (textoEsSinAsesor(s)) return TEXTO_SIN_ASESOR;
-  s = s.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  s = textoNombreCola(s.replace(/_/g, ' ').replace(/\s+/g, ' ').trim());
   return s.split(' ').map(_textoFormatoPalabra).join(' ');
 }
 
@@ -93,6 +95,7 @@ if (typeof module !== 'undefined' && module.exports) {
     TEXTO_SIGLAS: TEXTO_SIGLAS,
     TEXTO_ESPECIALES: TEXTO_ESPECIALES,
     textoFormatoNombre: textoFormatoNombre,
+    textoNombreCola: textoNombreCola,
     TEXTO_SIN_ASESOR: TEXTO_SIN_ASESOR, // Fase 333
     textoEsSinAsesor: textoEsSinAsesor,
   };

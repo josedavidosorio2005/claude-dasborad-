@@ -140,8 +140,9 @@ function _onSerieLinea(s) { var l = onLineaFicha(onLineaDeSkill(s)); return l ? 
 // Color de una línea del canal en pantalla: los skills por su línea; las colas de WhatsApp por su lugar fijo.
 function onColorLinea(s) {
   if (!_onWa()) return onColorSkill(s);
-  var i = onLugarCola(s);
-  return onSerie(i === -1 ? onFicha().colas.length + Math.max(0, _on.skills.indexOf(s)) : i);
+  var i = onLugarCola(s), fijas = onFicha().colas, deSiempre = function (x) { var k = onLugarCola(x); return k === -1 || fijas[k].orden == null; };
+  // Una cola agregada después (`orden`) no le cambia el color a las que no tienen lugar fijo.
+  return onSerie(i === -1 ? fijas.filter(function (q) { return q.orden == null; }).length + Math.max(0, _on.skills.filter(deSiempre).indexOf(s)) : i);
 }
 // Texto sobre una porción de la torta: oscuro o blanco según el contraste con ESA porción (como las tortas de la plataforma).
 function _onTxtSobre(c) {
@@ -614,13 +615,14 @@ function onFiltrosHtml() {
     '<div class="on-campo"><button type="button" class="on-limpiar" data-on-accion="limpiar">Limpiar</button></div>' +
     '</div>';
 }
-// Botones rápidos de línea (los del HTML). En WhatsApp no van; en Agendas sí (son las líneas de las citas).
+// Botones rápidos de línea (los del HTML); en Agendas, las líneas de las citas. En WhatsApp (29/12/2026, Edwin), los de sus colas, solo si están las
+// dos que suma el grupo.
 function onRapidosHtml(agendas) {
-  if (_onWa() && !agendas) return '';
-  var skills = agendas ? _on.skillsPor.call : _on.skills;
-  if (!skills.length || !onFicha().grupos.length) return '';
-  var g = onGrupoActivo(_on.f.lineas, skills);
-  var b = [['all', 'Todas', 'Todas las líneas', 'var(--c-text-muted)']].concat(onFicha().grupos.map(function (x) { return [x.k, x.nombre, x.detalle, onColorSkill(x.lineas[0])]; }));
+  var wa = _onWa() && !agendas, canal = wa ? 'wpp' : 'call', skills = agendas ? _on.skillsPor.call : _on.skills;
+  var grupos = onGrupos(canal).filter(function (x) { return !x.colas || onSkillsDeGrupo(x.k, skills, canal).length === x.colas.length; });
+  if (!skills.length || !grupos.length) return '';
+  var g = onGrupoActivo(_on.f.lineas, skills, canal);
+  var b = [['all', 'Todas', wa ? 'Todas las colas' : 'Todas las líneas', 'var(--c-text-muted)']].concat(grupos.map(function (x) { return [x.k, x.nombre, x.detalle, x.colas ? onColorLinea(x.colas[0]) : onColorSkill(x.lineas[0])]; }));
   return '<div class="on-quick" role="group" aria-label="Línea">' + b.map(function (x) {
     var on = g === x[0];
     return '<button type="button" class="on-qbtn' + (on ? ' on' : '') + '" style="--qc:' + x[3] + '" aria-pressed="' + on + '" data-on-grupo="' + x[0] + '"><span class="on-dot" style="background:' + x[3] + '"></span><span>' + x[1] + '<small>' + x[2] + '</small></span></button>';
@@ -1662,7 +1664,7 @@ function _onEventos(host) {
     if (ds.onCanal) { onCambiarCanal(ds.onCanal); _onFocoDe(_onSel('data-on-canal', ds.onCanal)); return; }
     if (ds.onRt) { _on.rt = ds.onRt; onRender(); _onFocoDe(_onSel('data-on-rt', ds.onRt)); return; }
     if (ds.onPer) { _on.mes = ds.onPer === 'mes'; onRender(); _onFocoDe(_onSel('data-on-per', ds.onPer)); return; } // «Por día / Por mes» de Inbound
-    if (ds.onGrupo) { _on.f.lineas = onSkillsDeGrupo(ds.onGrupo, _on.skills); _on.motSub = 'all'; onRender(); _onFocoDe(_onSel('data-on-grupo', ds.onGrupo)); return; }
+    if (ds.onGrupo) { _on.f.lineas = onSkillsDeGrupo(ds.onGrupo, _on.skills, _onWa() && _on.seccion !== 'agendas' ? 'wpp' : 'call'); _on.motSub = 'all'; onRender(); _onFocoDe(_onSel('data-on-grupo', ds.onGrupo)); return; }
     if (ds.onMetrica) {
       var dlg = document.getElementById('on-vermas-dlg'), desdeVentana = !!(dlg && dlg.open);
       if (desdeVentana) dlg.close();

@@ -201,6 +201,7 @@ async function renderVista({ meses, mesGlobal, rangos }) {
     fechaLimitesFinDeMesActual: () => '2026-10-31',
     wppTiemposMesPorDefecto: L.wppTiemposMesPorDefecto,
     canLoadData: () => true,
+    textoNombreCola: require('../../public/js/texto-formato-logic.js').textoNombreCola,
   };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'mes-global-logic.js'), 'utf8'), sandbox);

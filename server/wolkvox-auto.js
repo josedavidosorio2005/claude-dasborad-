@@ -974,6 +974,68 @@ async function rellenarBackfill(opts) {
   }
 }
 
+// ── Recuperar una cola que la carga dejaba fuera (autorización escrita del usuario, 29/12/2026) ──
+// Solo D.RECUPERAR_COLA. Vuelve a pedir esos días y guarda ÚNICAMENTE las filas de esa cola: las demás del mismo día ni se leen para escribir ni se
+// tocan. Una sola vez (si la cola ya tiene Tráfico en esos días o ya se intentó hoy, no consulta), 5 s entre consultas y sin reintentos: a la primera falla se para y no se
+// guarda nada de lo que faltó.
+async function recuperarCola(opts) {
+  if (_enCurso) return { estado: 'ocupada' };
+  _enCurso = true;
+  try {
+    const { db } = opts, env = opts.env || process.env, dest = D.destino(opts.destino), C = require('./orlant-colas');
+    const r = Object.prototype.hasOwnProperty.call(D.RECUPERAR_COLA, dest.clave) ? D.RECUPERAR_COLA[dest.clave] : null;
+    if (!r) return { estado: 'no_permitido' };
+    if (hubo403Hoy(db, dest, opts.ahora)) return { estado: 'bloqueada_403' };
+    let activo = false;
+    try { activo = (await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor)) === true; } catch (e) { return { estado: 'sin_interruptor' }; }
+    if (!activo) return { estado: 'apagada' };
+    const ya = db.prepare('SELECT COUNT(*) AS n FROM trafico_whatsapp WHERE campana = ? AND colaWhatsapp = ? AND fechaInicio >= ? AND fechaInicio <= ?').get(dest.campana, C.PARTICULARES.nombre, r.desde, r.hasta).n;
+    if (ya) return { estado: 'con_datos', filas: ya, consultas: 0 };
+    const dias = _diasDe(r.mes, Number(r.hasta.slice(8))).filter((d) => d >= r.desde);
+    const reloj = opts.reloj || (() => opts.ahora || new Date()), dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+    // Una vez por día, haya salido bien o mal.
+    const franja = 'recuperar ' + C.PARTICULARES.codigo + ' ' + fechaLimitesHoyColombia(opts.ahora) + dest.sufijoFranja;
+    if (db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)').run(franja, new Date().toISOString(), 'corriendo').changes === 0) return { estado: 'ya_corrida', consultas: 0 };
+    const out = { estado: 'ok', consultas: 0, partes: [], error: null };
+    const etiqueta = 'Recuperar cola ' + C.PARTICULARES.codigo + ' (' + r.desde + ' a ' + r.hasta + ')';
+    const pedir = async (api, d1, d2) => {
+      if (out.consultas) await dormir(5000);
+      out.consultas++;
+      try {
+        return (await wv.consultarReporte({ db, operacion: dest.operacion, api, env, ahora: reloj(), fetchImpl: opts.fetchImpl, dateIni: wv.fechaWolkvox(d1, '00:00:00'), dateEnd: wv.fechaWolkvox(d2, '23:59:59') })).cuerpo;
+      } catch (e) {
+        if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && SIN_REGISTROS.test(e.wolkvoxMsg || '')) return { data: [] };
+        throw e;
+      }
+    };
+    try {
+      const filas = [];
+      for (const dia of dias) for (const f of filasDelDia(await pedir('skill_1', dia, dia), dia).filas) if (C.esParticulares(f.skillName)) filas.push(filaTraficoWhatsapp(f));
+      if (filas.length) {
+        require('./trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: dest.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas });
+        require('./resumen-orlant-trafico').recalcularResumenOrlantDesdeTrafico(db, r.mes);
+      }
+      out.trafico = { filas: filas.length, recibidos: filas.reduce((a, f) => a + f.totalWhatsapp, 0), contestados: filas.reduce((a, f) => a + f.contestados, 0), abandonados: filas.reduce((a, f) => a + (f.abandonados || 0), 0) };
+      out.partes.push('Tráfico de WhatsApp: ' + filas.length + ' filas día-cola (' + out.trafico.recibidos + ' recibidos)');
+      const cuerpo = await pedir('skill_10', r.desde, r.hasta);
+      const t = require('./wolkvox-modulos').tiemposNivelWhatsapp(Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [], C.esParticulares).filas.filter((f) => f[1] >= r.desde && f[1] <= r.hasta);
+      if (t.length) require('./whatsapp-tiempos').cargarWhatsappTiempos(db, { campana: dest.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas: t, desde: r.desde, hasta: r.hasta, soloSkill: C.esParticulares });
+      out.tiempos = t.length;
+      out.partes.push('Nivel de servicio de WhatsApp: ' + t.length + ' contestadas');
+    } catch (e) {
+      if (!(e instanceof wv.WolkvoxError)) throw e;
+      out.estado = out.partes.length ? 'parcial' : 'error'; out.error = e.codigo;
+      out.partes.push('error ' + e.codigo + (e.httpStatus ? ' ' + e.httpStatus : '') + ', sin reintento');
+    }
+    out.detalle = etiqueta + ' · ' + dest.campana + ' · ' + out.partes.join(' · ') + ' · ' + out.consultas + ' consultas';
+    db.prepare('UPDATE wolkvox_auto_corridas SET fin = ?, estado = ?, consultas = ?, detalle = ? WHERE franja = ?').run(new Date().toISOString(), out.estado, out.consultas, out.detalle, franja);
+    _logHistorial(opts.logEvent, out.detalle, opts.actor);
+    return out;
+  } finally {
+    _enCurso = false;
+  }
+}
+
 // Para /wolkvox/estado (solo admin): horarios, interruptor al arrancar y la última corrida DEL DESTINO.
 // Fase W10: siempre de un destino (el MOBILIZE real o una réplica); sin destino, D.destino lanza.
 function estado(db, env, destino) {
@@ -995,7 +1057,7 @@ module.exports = {
   OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
-  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, correrReplicaOrlant, correrReplicaInterna,
+  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, recuperarCola, correrReplicaOrlant, correrReplicaInterna,
   cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
   relojDe, enCurso, // B6a y B6b (14/12/2026)
 };

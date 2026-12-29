@@ -508,7 +508,7 @@ function _traficoWppDatosExport(i){
   return agregado.map(function(a){
     var fila = {
       Periodo: a.periodo,
-      Cola: a.skillName || 'Todas (combinado)',
+      Cola: textoNombreCola(a.skillName || 'Todas (combinado)'),
       'Total WhatsApp': a.totalLlamadas,
       'WhatsApp Contestados': a.contestadas,
       'WhatsApp Abandonados': a.llamadasAbandonadas,

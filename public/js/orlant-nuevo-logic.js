@@ -52,7 +52,10 @@ var ON_CAMPANAS = {
       { k: 'WHATSAPP ORLANT 3P', nombre: 'WhatsApp 3P' }, { k: 'WHATSAPP ORLANT GENERAL', nombre: 'WhatsApp General' },
       { k: 'WHATSAPP AUDIFONOS', nombre: 'WhatsApp Audífonos' }, { k: 'WHATSAPP FONOAUDIOLOGIA', nombre: 'WhatsApp Fonoaudiología' },
       { k: 'WHATSAPP FONIATRIA', nombre: 'WhatsApp Foniatría' }, { k: 'CONFIRMACIONES', nombre: 'Confirmaciones' },
+      { k: 'WHATSAPP PARTICULARES 3P', nombre: 'Particulares 3P', orden: 0.5 }, // 29/12/2026 (Edwin): en la lista, al lado de 3P; los colores de las demás no cambian
     ],
+    // Botones rápidos de WhatsApp (29/12/2026, Edwin): Particulares suma en 3P igual que Regímenes Especiales en General. Cada cola sigue sola en la lista.
+    gruposWa: [{ k: '3p', nombre: 'WhatsApp 3P', detalle: '3P + Particulares 3P', colas: ['WHATSAPP ORLANT 3P', 'WHATSAPP PARTICULARES 3P'] }],
   },
   // 28/12/2026 (reunión con Edwin): `detalleTarjeta`: la tabla «Detalle por día» es una tarjeta más. `tipcdr`: la Tipificación de sus llamadas, la entrada
   // y la salida por separado (orlant-nuevo-basico.js). `comun`: Exportar, «Ver datos», la variación contra el mes anterior y el aviso de mes parcial
@@ -142,14 +145,16 @@ function onOrdenSkills(lista) {
   return lista.slice().sort(function (a, b) { return _onOrdenLinea(a) - _onOrdenLinea(b) || String(a).localeCompare(String(b)); });
 }
 // Botones rápidos: Todas y los grupos de la ficha.
-function onSkillsDeGrupo(grupo, skills) {
-  var g = onFicha().grupos.filter(function (x) { return x.k === grupo; })[0];
+function onGrupos(canal) { return (canal === 'wpp' ? onFicha().gruposWa : onFicha().grupos) || []; }
+function onSkillsDeGrupo(grupo, skills, canal) {
+  var g = onGrupos(canal).filter(function (x) { return x.k === grupo; })[0];
+  if (g && g.colas) return skills.filter(function (s) { return g.colas.indexOf(_onNorm(s)) !== -1; });
   return g ? skills.filter(function (s) { return g.lineas.indexOf(onLineaDeSkill(s)) !== -1; }) : skills.slice();
 }
-function onGrupoActivo(sel, skills) {
+function onGrupoActivo(sel, skills, canal) {
   var igual = function (a) { return a.length === sel.length && a.every(function (x) { return sel.indexOf(x) !== -1; }); };
   if (igual(skills)) return 'all';
-  var g = onFicha().grupos.filter(function (x) { return igual(onSkillsDeGrupo(x.k, skills)); })[0];
+  var g = onGrupos(canal).filter(function (x) { return igual(onSkillsDeGrupo(x.k, skills, canal)); })[0];
   return g ? g.k : null;
 }
 // Líneas de agenda que tocan los skills elegidos.
@@ -169,7 +174,7 @@ function onNombreCola(s) {
   return c ? c.nombre : String(s == null ? '' : s).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }).replace(/\bWhatsapp\b/g, 'WhatsApp');
 }
 function onOrdenColas(lista) {
-  var pos = function (s) { var i = onLugarCola(s); return i === -1 ? 99 : i; };
+  var pos = function (s) { var i = onLugarCola(s), c = onFicha().colas[i]; return i === -1 ? 99 : c.orden != null ? c.orden : i; };
   return lista.slice().sort(function (a, b) { return pos(a) - pos(b) || String(a).localeCompare(String(b)); });
 }
 function onColaEntrada(s) { var n = _onNorm(s); return n.indexOf('WHATSAPP') !== -1 && n.indexOf('CONFIRMACION') === -1 && n.indexOf('SALIDA') === -1; }
@@ -858,7 +863,7 @@ function onCalMesDialogo(meses, hoyMes) { return meses.indexOf(hoyMes) !== -1 ? 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ON_CAMPANAS: ON_CAMPANAS, onTieneTablero: onTieneTablero, onFicha: onFicha, onCampanaActual: onCampanaActual, onLineaFicha: onLineaFicha, onUsarCampana: onUsarCampana, onMetaOcu: onMetaOcu, onLugarCola: onLugarCola, ON_METRICAS: ON_METRICAS, onLineaDeSkill: onLineaDeSkill, onNombreSkill: onNombreSkill, onOrdenSkills: onOrdenSkills,
-    onSkillsDeGrupo: onSkillsDeGrupo, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onAnioElegido: onAnioElegido, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
+    onSkillsDeGrupo: onSkillsDeGrupo, onGrupos: onGrupos, onGrupoActivo: onGrupoActivo, onLineasAgenda: onLineasAgenda, onAnioElegido: onAnioElegido, onFechaOk: onFechaOk, onFiltrarFlujo: onFiltrarFlujo, onAtendidasTasa: onAtendidasTasa,
     onAgregar: onAgregar, onRangos: onRangos, onAgendasCdr: onAgendasCdr, onAsesoresAgenda: onAsesoresAgenda, onOcupacion: onOcupacion, onOcupacionEstado: onOcupacionEstado,
     onAcw: onAcw, onFiltrarCdr: onFiltrarCdr, onTalk: onTalk, onMotivos: onMotivos, onValorDia: onValorDia, onSerieMetrica: onSerieMetrica, onDetalle: onDetalle, onPorPeriodo: onPorPeriodo,
     onNombreCola: onNombreCola, onOrdenColas: onOrdenColas, onColaEntrada: onColaEntrada, onNombreLinea: onNombreLinea, onNombreMotivo: onNombreMotivo,

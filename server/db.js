@@ -6046,3 +6046,10 @@ runOnceMigration('colas29dic_avisos_v1', () => {
   catch (e) { console.error('[db] colas29dic_avisos_v1: no se anotó lo guardado:', e.message); } // un aviso no puede impedir que la app arranque
   if (!config.isTest) console.log('[db] Migracion colas29dic_avisos_v1 aplicada (aviso de colas nuevas de Wolkvox).');
 });
+// 29/12/2026 (Edwin, por escrito del usuario): ORLANT, «PACIENTES PARTICULARES» (4324) como cola de 3P, y los «LIBRE» de julio como Vestibular y Tinnitus
+// (orlant-colas.js). Solo cambia el nombre de la cola de esos chats: ninguno se agrega ni se borra.
+runOnceMigration('orlant29dic_colas_particulares_v1', () => {
+  require('./wolkvox-colas-nuevas').asegurarTablas(db);
+  const n = db.transaction(() => require('./orlant-colas').ponerNombres(db))();
+  if (!config.isTest) console.log('[db] Migracion orlant29dic_colas_particulares_v1 aplicada (Particulares 3P ' + n.particulares + ', Vestibular ' + n.vestibular + ', Tinnitus ' + n.tinnitus + ' chats).');
+});

@@ -8,8 +8,9 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.441.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.442.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **ORLANT, «Particulares 3P» y los «LIBRE» de julio (v1.442.0, 29/12; decisión de Edwin):** `server/orlant-colas.js` pone el nombre de la cola al guardar: «PACIENTES PARTICULARES» (4324) es `WHATSAPP PARTICULARES 3P`, y «LIBRE» con 4346 y 4345, solo en julio de 2026, es Vestibular y Tinnitus. Lo ya guardado, con la migración `orlant29dic_colas_particulares_v1`. Botón rápido de WhatsApp en la ficha (`gruposWa`). `POST /wolkvox/recuperar-cola` pide una sola vez los días del 23 al 28/12 (7 consultas, lista cerrada).
 - **STA, «Última codificación» (v1.441.0, 29/12; pedido de Edwin):** la explicación de «Regresar por codificación» dice dónde está hoy cada caso que cuenta la torta (`dondeEstan`), y «Agentes y asignación» y «Ver listado» filtran por la última codificación, de cualquier mes (`pasaUltima` en la página, `_pasaUltima` en `server/orlant-sta.js`). Todo desde el generador (`generar-sta.js`, 8u). Sin migración.
 - **Colas nuevas de Wolkvox (v1.440.0, 29/12; pedido del usuario):** la carga dejaba por fuera las colas que ningún tablero muestra y solo decía cuántas filas eran. Ahora `server/wolkvox-colas-nuevas.js` anota su código, nombre, día y cantidad con las mismas descargas
   (`skill_1`, `cdr_1`, `chat_1`) y Cargar datos avisa al administrador (`centro-colas.js`, `/wolkvox/colas-nuevas`). Una cola es su código y su nombre. Qué muestra cada tablero lo dice `reconocedor`: si se agrega una cola a un tablero, el aviso se va solo. Hospital La María
@@ -1662,3 +1663,4 @@ mismo orden):
 - Cambio de año: Agendas de ORLANT y el estado de Cargar datos en enero (v1.439.3, 2026-12-29).
 - Cargar datos avisa de las colas nuevas de Wolkvox que ningún tablero muestra (v1.440.0, 2026-12-29).
 - STA: dónde están hoy los casos de cada codificación y filtro «Última codificación» (v1.441.0, 2026-12-29).
+- ORLANT: la cola «Particulares 3P» y los «LIBRE» de julio como Vestibular y Tinnitus (v1.442.0, 2026-12-29).

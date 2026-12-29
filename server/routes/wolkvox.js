@@ -349,6 +349,22 @@ router.post(
   })
 );
 
+// 29/12/2026 (autorización escrita del usuario): recuperar los días de una cola que la carga dejaba fuera (lista cerrada D.RECUPERAR_COLA; hoy, la 4324 de
+// ORLANT del 23 al 28/12). Solo el administrador completo y una sola vez. Responde solo conteos y códigos.
+router.post(
+  '/wolkvox/recuperar-cola',
+  requireActor,
+  wrap(async (req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
+    const D = require('../wolkvox-destinos'), dest = D.destinoAuto((req.body || {}).campana);
+    if (!dest || !Object.prototype.hasOwnProperty.call(D.RECUPERAR_COLA, dest.clave)) return res.status(400).json({ error: 'Esa campaña no tiene una cola por recuperar', codigo: 'parametro' });
+    const r = await require('../wolkvox-auto').recuperarCola({ db, logEvent, actor: actorLabel(req.actor), destino: dest, fetchImpl: req.app.locals.wolkvoxFetch, leerInterruptor: req.app.locals.wolkvoxInterruptor, dormir: req.app.locals.wolkvoxDormir });
+    const NO = { ocupada: 'Ya hay una corrida en curso', apagada: 'La consulta automática está apagada', sin_interruptor: 'No se pudo leer el interruptor en SSM; no se consultó', bloqueada_403: 'Wolkvox rechazó una consulta hoy (403): no se insiste hasta mañana', con_datos: 'Esos días ya tienen esa cola; no se consultó', ya_corrida: 'Ya se intentó hoy; no se repite', no_permitido: 'No autorizado' };
+    if (NO[r.estado]) return res.status(409).json({ ok: false, codigo: r.estado, error: NO[r.estado] });
+    res.json({ ok: r.estado === 'ok', estado: r.estado, error: r.error, consultas: r.consultas, trafico: r.trafico || null, tiempos: r.tiempos == null ? null : r.tiempos, detalle: r.detalle, usoHoy: wv.usoDelDia(db, dest.operacion), tope: wv.topeDiario() });
+  })
+);
+
 // Fase A30 (20/11/2026): llenar a mano un HUECO del MOBILIZE real (lista cerrada HUECOS_REAL de
 // wolkvox-destinos.js; autorización escrita del usuario en CLAUDE.md). Solo el administrador; exige
 // WOLKVOX_REAL_ACTIVO=1 (leído fresco); una vez cada 10 min; cada pestaña una sola vez y solo si está

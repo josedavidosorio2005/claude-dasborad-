@@ -133,6 +133,7 @@ test('Vista: debajo de la tabla del mes, tablas "Por cola" y "Por mes" con conte
     mesNombreLargo: (m) => ({ '2026-08': 'Agosto 2026', '2026-09': 'Septiembre 2026' }[m] || m),
     fechaLimitesFinDeMesActual: () => '2026-10-31', wppTiemposMesPorDefecto: L.wppTiemposMesPorDefecto,
     WPP_TIEMPOS_RANGOS: L.WPP_TIEMPOS_RANGOS, gdGraficaHtml, canLoadData: () => true,
+    textoNombreCola: require('../../public/js/texto-formato-logic.js').textoNombreCola,
   };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, 'public', 'js', 'mes-global-logic.js'), 'utf8'), sandbox);

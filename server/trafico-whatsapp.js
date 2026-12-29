@@ -8,6 +8,7 @@
 
 const { recalcularResumenOrlantDesdeTrafico } = require('./resumen-orlant-trafico');
 const { respaldarAntesDeCambiar } = require('./cargas-versiones');
+const { nombreDeColaWa } = require('./orlant-colas');
 
 function nowStr() {
   const d = new Date();
@@ -18,7 +19,8 @@ function nowStr() {
 // Upsertea las filas de (campana, colaWhatsapp, fechaInicio, fechaFin).
 // Volver a subir la misma cola+periodo reemplaza la fila, no duplica (mismo
 // criterio que calidad_nivel_servicio_diario / dashboard_cargas).
-function cargarTraficoWhatsapp(db, { campana, archivoNombre, cargadoPorNombre, filas }) {
+function cargarTraficoWhatsapp(db, { campana, archivoNombre, cargadoPorNombre, filas: llegan }) {
+  const filas = llegan.map((f) => Object.assign({}, f, { colaWhatsapp: nombreDeColaWa(campana, f.colaWhatsapp) })); // orlant-colas.js
   const ts = nowStr();
 
   const selectFila = db.prepare(

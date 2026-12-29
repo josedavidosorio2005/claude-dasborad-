@@ -102,7 +102,7 @@ test('el día que un tablero la muestra, el aviso desaparece solo; y un código 
 test('la migración: lo ya decidido entra revisado y lo guardado sin tablero entra con su primer día; no cambia las bases', () => {
   limpiar();
   const T = db.prepare("INSERT INTO tipificaciones (campana, canal, agente, fecha, hora, tipificacion, skill, skillId, tipoInteraccion, createdAt) VALUES (?,?,'ASESORA INVENTADA C29',?,'09:00:00','CITA',?,?,?,'x')");
-  for (const d of ['2026-12-23', '2026-12-28', '2026-12-28']) T.run('ORLANT', 'WHATSAPP', d, 'PACIENTES PARTICULARES', '4324', null);
+  for (const d of ['2026-12-23', '2026-12-28', '2026-12-28']) T.run('ORLANT', 'WHATSAPP', d, 'COLA SIN TABLERO C29', '4991', null);
   T.run('ORLANT', 'WHATSAPP', '2026-07-01', 'LIBRE', '4345', null); T.run('ORLANT', 'WHATSAPP', '2026-08-01', 'WHATSAPP TINNITUS', '4345', null);
   T.run('ORLANT', 'WHATSAPP', '2026-12-01', 'WHATSAPP DE SALIDA', '0', 'outbound_ma'); T.run('ORLANT', 'LLAMADAS', '2026-12-01', 'LLAMADAS DE SALIDA', '4309', 'outbound_ma');
   T.run('ORLANT', 'WHATSAPP', '2026-10-30', 'CANCELACIONES Y REPROGRAMACION', '4070', null); T.run('ORLANT', 'WHATSAPP', '2026-09-09', 'CALL INBOUND ORLANT 3P', '4308', null);
@@ -113,7 +113,7 @@ test('la migración: lo ya decidido entra revisado y lo guardado sin tablero ent
   CN.importarGuardado(db); CN.importarGuardado(db); // repetirla da lo mismo
   assert.deepEqual(guardado(), antes);
   const r = CN.listar(db);
-  assert.deepEqual(breve(r.pendientes), [['ORLANT', '4324', 'PACIENTES PARTICULARES', '2026-12-23', { chats: 3 }], ['ORLANT', '4345', 'LIBRE', '2026-07-01', { chats: 1 }]]);
+  assert.deepEqual(breve(r.pendientes), [['ORLANT', '4991', 'COLA SIN TABLERO C29', '2026-12-23', { chats: 3 }], ['ORLANT', '4345', 'LIBRE', '2026-07-01', { chats: 1 }]]);
   assert.deepEqual(r.pendientes[1].tambien, ['WHATSAPP TINNITUS']);
   assert.deepEqual(r.revisadas.map((c) => [c.campana, c.codigo, c.nombre, c.cantidades]), [
     ['CLINICA AURORA', '4166', '', { chats: 1 }], ['CLINICA AURORA', '4009', '', {}], ['CLINICA AURORA', '4041', '', {}], ['CLINICA AURORA', '4169', '', {}], ['CLINICA AURORA', '4171', '', {}],
@@ -139,21 +139,21 @@ before(async () => {
 
 test('solo el administrador la ve y la marca; los demás reciben 403 y sin sesión, 401', async () => {
   assert.ok(Object.values(T).filter(Boolean).length === 8, Object.keys(T).join());
-  const b = { campana: 'ORLANT', codigo: '4324', nombre: 'PACIENTES PARTICULARES', revisada: true };
+  const b = { campana: 'ORLANT', codigo: '4991', nombre: 'COLA SIN TABLERO C29', revisada: true };
   for (const rol of Object.keys(T).filter((x) => x !== 'admin')) { assert.equal((await ver(T[rol])).status, 403, rol); assert.equal((await revisar(T[rol], b)).status, 403, rol); }
   assert.equal((await ver()).status, 401); assert.equal((await revisar(null, b)).status, 401);
   assert.equal((await ver(T.admin)).body.pendientes.length, 2, 'nadie más la cambió');
 });
 
 test('«Ya lo revisé, no cuenta» se deshace y las dos cosas quedan en el Historial', async () => {
-  const hist = () => db.prepare("SELECT actor, detalle FROM historial WHERE accion = 'WOLKVOX_COLA' ORDER BY id").all(), b = { campana: 'ORLANT', codigo: '4324', nombre: 'PACIENTES PARTICULARES' };
+  const hist = () => db.prepare("SELECT actor, detalle FROM historial WHERE accion = 'WOLKVOX_COLA' ORDER BY id").all(), b = { campana: 'ORLANT', codigo: '4991', nombre: 'COLA SIN TABLERO C29' };
   const si = await revisar(T.admin, Object.assign({ revisada: true }, b));
-  assert.equal(si.status, 200); assert.ok(!si.body.pendientes.some((c) => c.codigo === '4324'));
-  const x = si.body.revisadas.find((c) => c.codigo === '4324'); assert.ok(x.revisadaPor && x.revisadaEn && !x.motivo);
+  assert.equal(si.status, 200); assert.ok(!si.body.pendientes.some((c) => c.codigo === '4991'));
+  const x = si.body.revisadas.find((c) => c.codigo === '4991'); assert.ok(x.revisadaPor && x.revisadaEn && !x.motivo);
   assert.equal((await revisar(T.admin, Object.assign({ revisada: true }, b))).status, 409, 'ya estaba');
   const no = await revisar(T.admin, Object.assign({ revisada: false }, b));
-  assert.ok(no.body.pendientes.some((c) => c.codigo === '4324') && !no.body.revisadas.some((c) => c.codigo === '4324'));
-  assert.deepEqual(hist().map((h) => h.detalle), ['ORLANT · cola 4324 PACIENTES PARTICULARES · revisada: no cuenta en los tableros', 'ORLANT · cola 4324 PACIENTES PARTICULARES · se deshizo la revisión: vuelve a avisar']);
+  assert.ok(no.body.pendientes.some((c) => c.codigo === '4991') && !no.body.revisadas.some((c) => c.codigo === '4991'));
+  assert.deepEqual(hist().map((h) => h.detalle), ['ORLANT · cola 4991 COLA SIN TABLERO C29 · revisada: no cuenta en los tableros', 'ORLANT · cola 4991 COLA SIN TABLERO C29 · se deshizo la revisión: vuelve a avisar']);
   assert.ok(hist().every((h) => h.actor));
   const dec = { campana: 'CLINICA AURORA', codigo: '4166', nombre: '' }; // lo decidido antes también se deshace
   const una = (await ver(T.admin)).body.revisadas.find((c) => c.codigo === '4166'); dec.nombre = una.nombre;

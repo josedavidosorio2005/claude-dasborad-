@@ -5,6 +5,7 @@
 // y esta tabla tampoco los tiene.
 'use strict';
 const { respaldarAntesDeCambiar } = require('./cargas-versiones');
+const { nombreDeColaWa } = require('./orlant-colas');
 
 function nowStr() {
   const d = new Date();
@@ -74,7 +75,7 @@ function impactoWhatsappTiempos(db, { campana, filas }) {
 // ORLANT); sin ellos, como siempre (la carga manual reemplaza todo el rango del archivo).
 function cargarWhatsappTiempos(db, { campana, archivoNombre, cargadoPorNombre, filas, soloSkill, desde: desdeR, hasta: hastaR }) {
   const ts = nowStr();
-  const filasObj = filas.map(filaArrayAObjeto);
+  const filasObj = filas.map(filaArrayAObjeto).map((f) => Object.assign(f, { skill: nombreDeColaWa(campana, f.skill) })); // orlant-colas.js
   const r0 = rangoFechas(filasObj);
   const desde = typeof soloSkill === 'function' && desdeR ? desdeR : r0.desde, hasta = typeof soloSkill === 'function' && hastaR ? hastaR : r0.hasta;
   const del = db.prepare('DELETE FROM whatsapp_tiempos WHERE campana = ? AND fecha >= ? AND fecha <= ?');
