@@ -43,7 +43,7 @@ async function abrir() {
   for (let i = 0; i < 4000 && !w.SINCO_INV; i++) await new Promise((r) => setTimeout(r, 5));
   const listas = {}; abiertos.push(w.INV_STORE);
   const p = pantalla({}, null, null, (ctx) => { ctx.INV_STORE = w.INV_STORE; ctx.SINCO_INV = w.SINCO_INV; ctx.document.querySelectorAll = (s) => listas[s] || []; });
-  w.INV_COD = p.run('INV_COD'); p.run('var pdf=[];pdfActa=(a)=>{if(!INV_COD.sinNumero(a))pdf.push(a.numero)}');
+  p.poner('#sopTipo'); w.INV_COD = p.run('INV_COD'); p.run('var pdf=[];pdfActa=(a)=>{if(!INV_COD.sinNumero(a))pdf.push(a.numero)}');
   const guardar = () => w.INV_STORE.guardarAhora(), id = (n) => p.run(`(DB.actas.find(a=>a.numero==='${n}')||{}).id`), pie = () => p.el('#mfoot').innerHTML;
   // Contesta la pregunta que haya salido; null: no preguntó.
   const contesta = async (q, si) => { let h = null; for (let i = 0; i < 400 && h === null; i++) { await espera(2); if (!p.el('#ask').classList.contains('hide')) h = p.el('#abody').innerHTML; else if (await Promise.race([q.then(() => true), espera(1).then(() => false)])) break; }
