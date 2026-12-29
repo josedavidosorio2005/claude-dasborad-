@@ -1120,9 +1120,12 @@ function _onPanelAgd(panel, titulo, chicoTxt, arr) {
     '<div class="' + (panel === 'sede' ? 'on-sede-grid' : 'on-scroll') + '">' + lista + '</div></div>';
 }
 // El periodo de Agendas: los meses elegidos o, sin ninguno, el año. Un mes que ya no está en los datos no filtra nada.
+// 29/12/2026: el Año es el de Tráfico Inbound, que aquí no se ve. En enero, con tráfico del año nuevo y la base de agendas (que se carga a mano)
+// todavía sin él, la sección quedaba vacía: si ese año no tiene agendas, va el último que sí.
+function _onAgdAnio() { var a = onAnioElegido(_on.f), hay = onAniosAgendas(_on.datos); return !a || !hay.length || hay.indexOf(a) !== -1 ? a : hay[hay.length - 1]; }
 function _onAgdMeses() { var hay = onMesesAgendas(_on.datos); return _on.agd.meses.filter(function (m) { return hay.indexOf(m) !== -1; }); }
-function _onAgdPer() { var m = _onAgdMeses(); return m.length ? m : onAnioElegido(_on.f); }
-function _onAgdPerTxt() { var m = _onAgdMeses(); return m.length ? m.map(onMesTxt).join(', ') : onAnioElegido(_on.f) || 'todos los meses'; }
+function _onAgdPer() { var m = _onAgdMeses(); return m.length ? m : _onAgdAnio(); }
+function _onAgdPerTxt() { var m = _onAgdMeses(); return m.length ? m.map(onMesTxt).join(', ') : _onAgdAnio() || 'todos los meses'; }
 // Filtro de mes de Agendas (pedido de Edwin, 21/12/2026): el mismo desplegable de Tráfico Inbound; filtra toda la sección.
 function _onAgdFiltroHtml() {
   var sel = _onAgdMeses(), lbl = !sel.length ? 'Todos' : sel.length === 1 ? onMesTxt(sel[0]) : sel.length + ' meses';
