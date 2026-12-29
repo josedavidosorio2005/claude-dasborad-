@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.439.2 — 29/12/2026
+
+- **Clínica Aurora (tablero nuevo), Tráfico Outbound:** cada tarjeta dice qué cuenta. «Llamadas de salida» son las marcadas, contesten o no. «WhatsApp de salida» muestra lo que suma: el código 0 de Wolkvox, Confirmaciones y Recordaciones 3 días.
+- Con varios meses, las tarjetas dicen que son una suma. Las gráficas ya no comparan el mes en curso con un mes completo.
+- Ninguna cifra cambia.
+
+
 ## 1.439.1 — 29/12/2026
 
 - **MOBILIZE (tablero nuevo), Tipificación:** «Entrada o salida» va de primero, y la lista de skills muestra solo los de lo que elijas, igual que en Clínica Aurora. Con «Todos» salen todos.
