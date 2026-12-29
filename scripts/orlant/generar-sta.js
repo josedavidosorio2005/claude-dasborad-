@@ -1391,6 +1391,156 @@ css = css.replace(/\n$/, '') + `
 @media(max-width:700px){.sta-rev{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
+// 8t) Cuatro arreglos (pedido del usuario, 28/12/2026): elegir en la revisión de una carga si los retirados vuelven y si salen casos de las bandejas;
+// eliminar una carga revisa antes de qué bandejas salen casos y pide confirmar; «Movimientos entre asesoras» en Gestionados (de quién salió cada caso,
+// a quién llegó, quién lo hizo y cuándo; server/orlant-sta-movimientos.js); y «Regresar por codificación» explica qué cuenta su número.
+L("  let V; try{ V=await API.revisarCarga(file, cols, objs); }catch(e){ if(cargaPendiente===esta) box.innerHTML=`<div class=\"msg err\">No se pudo revisar: ${esc(e.message)}</div>`; return; }\n  if(cargaPendiente!==esta) return; // mientras se revisaba, eligieron otro archivo\n  Object.assign(esta,{file,cols,objs,faltan,firma:V.firma});\n",
+  "  Object.assign(esta,{file,cols,objs,faltan,reactivar:true,sacar:true});\n  await revisarPendiente();\n}\n" + `// Revisa la carga que espera el sí. También al cambiar una casilla o si la base cambió: vale solo la última revisión.
+async function revisarPendiente(aviso,foco){
+  const esta=cargaPendiente, box=$('cargaMsg'); if(!esta||!esta.file) return;
+  const {file,cols,objs,faltan}=esta, n=esta.n=(esta.n||0)+1; esta.firma='';
+  const g=$('cgGuardar'); if(g) g.disabled=true;
+  let V; try{ V=await API.revisarCarga(file, cols, objs, {reactivar:esta.reactivar,sacar:esta.sacar}); }catch(e){ if(cargaPendiente===esta&&esta.n===n) box.innerHTML=\`<div class="msg err">No se pudo revisar: \${esc(e.message)}</div>\`; return; }
+  if(cargaPendiente!==esta||esta.n!==n) return; // mientras se revisaba, eligieron otro archivo u otra casilla
+  esta.firma=V.firma;
+`);
+L("  box.innerHTML=resumenCarga(V,file.name)+(faltan.length?", "  box.innerHTML=(aviso?`<div class=\"msg err\">${esc(aviso)}</div>`:'')+resumenCarga(V,file.name)+(faltan.length?");
+L('<button class="btn pri" onclick="guardarCarga()">Guardar carga</button><button class="btn" onclick="cancelarCarga()">Cancelar</button></div>`:\'<div class="msg err">No hay nada para guardar.</div>\');\n}\n', `<button class="btn pri" id="cgGuardar" onclick="guardarCarga()">Guardar carga</button><button class="btn" onclick="cancelarCarga()">Cancelar</button></div>\`:'<div class="msg err">No hay nada para guardar.</div>');
+  if(foco) $(foco).focus();
+}
+function elegirEnCarga(cual,on){ const p=cargaPendiente; if(!p||!p.file) return; p[cual]=!!on; return revisarPendiente('',cual==='sacar'?'cgSacar':'cgReactivar'); }
+const diaMes=d=>String(d).slice(0,10).split('-').reverse().join('/');
+const listaDe=l=>l.map(x=>\`\${esc(x.nombre)} <b>\${fmt(x.n)}</b>\`).join(' · ');
+// Lo que se elige antes de guardar: los retirados que vuelven y los casos que salen de una bandeja. Marcado, lo de siempre.
+function opcionesCarga(R){
+  const r=R.retirados||{vienen:0}, b=R.bandejas||{salen:0}, uno=(n,a,z)=>n===1?a:z;
+  return (r.vienen?\`<label class="sta-op"><input type="checkbox" id="cgReactivar" \${r.reactiva?'checked':''} onchange="elegirEnCarga('reactivar',this.checked)"><span><b>Reactivar \${fmt(r.vienen)} \${uno(r.vienen,'caso retirado','casos retirados')}</b> que \${uno(r.vienen,'viene','vienen')} en esta base.<small>Se \${uno(r.vienen,'retiró','retiraron')}: \${r.porDia.map(x=>\`<b>\${fmt(x.n)}</b> el \${diaMes(x.dia)}\`).join(' · ')}.</small><small>\${r.reactiva?\`Quedan así: \${partesReactivados(R.reactivadosEn)}. Conservan la gestión que tenían.\`:\`No se \${uno(r.vienen,'reactiva: sigue retirado','reactivan: siguen retirados')} y esta carga no \${uno(r.vienen,'lo','los')} cambia.\`}</small></span></label>\`:'')
+    + (b.salen?\`<label class="sta-op"><input type="checkbox" id="cgSacar" \${b.saca?'checked':''} onchange="elegirEnCarga('sacar',this.checked)"><span><b>Sacar de las bandejas \${fmt(b.salen)} \${uno(b.salen,'caso','casos')}</b> que ya no \${uno(b.salen,'está','están')} «En proceso» o «Sin contacto».<small>De: \${listaDe(b.porAsesora)}.</small><small>Su Estado nuevo: \${listaDe(Object.entries(b.porEstado).sort((x,y)=>y[1]-x[1]).map(([nombre,n])=>({nombre,n})))}.</small><small>\${b.saca?'Quedan «Fuera de gestión».':\`No \${uno(b.salen,'sale: queda','salen: quedan')} en su bandeja, con el Estado que \${uno(b.salen,'tiene','tienen')} hoy. La próxima carga lo vuelve a preguntar.\`}</small></span></label>\`:'');
+}
+`);
+L("${R.salieron===1?'sale':'salen'} de la gestión y de la bandeja de su asesora`:''}", "${R.salieron===1?'sale':'salen'} de la gestión`:''}");
+L("    + (R.reactivados?`<div class=\"msg ok\">Los que se reactivan (retirados ${esc(R.retiradosEl)}) quedan así: ${partesReactivados(R.reactivadosEn)}.</div>`:'')\n    + avisoNumeros(R,['carga','cargan']);", "    + opcionesCarga(R)\n    + avisoNumeros(R,['carga','cargan']);");
+L("  let R; try{ R=await API.cargar(file, p.cols, p.objs, p.firma); }catch(e){ box.innerHTML=`<div class=\"msg err\">No se pudo guardar: ${esc(e.message)}</div>`; return; }\n", `  let R; try{ R=await API.cargar(file, p.cols, p.objs, p.firma, {reactivar:p.reactivar,sacar:p.sacar}); }catch(e){
+    if(e.status===409&&!cargaPendiente&&/cambió desde la revisión/.test(e.message)){ cargaPendiente=p; return revisarPendiente('La base cambió mientras revisabas: no se guardó nada. Estas son las cifras de ahora.'); }
+    box.innerHTML=\`<div class="msg err">No se pudo guardar: \${esc(e.message)}</div>\`; return; }
+`);
+L("let cargaPendiente=null; // la carga revisada que espera el sí\n", "let cargaPendiente=null; // la carga revisada que espera el sí\nlet borrando=null; // la carga que se está por eliminar, con su revisión\n");
+// ── Eliminar una carga ──
+funcion('pedirBorrarCarga', `async function pedirBorrarCarga(id){ if(!S.cargas.some(c=>c.id===id)) return; borrando={id,conservar:true}; await revisarBorrado(); }
+// El servidor la elimina de prueba y la deshace: así dice exactamente de qué bandejas salen casos.
+async function revisarBorrado(aviso){
+  const b=borrando; if(!b) return; const n=b.n=(b.n||0)+1; b.firma='';
+  let R; try{ R=await API.revisarEliminar(b.id,b.conservar); }catch(e){ if(borrando===b) cerrarBorrado(); toast('No se pudo revisar: '+e.message); return; }
+  if(borrando!==b||b.n!==n) return;
+  b.firma=R.firma; pintarBorrado(R,aviso);
+}
+function cerrarBorrado(){ borrando=null; cerrarModal(); }
+function conservarAlBorrar(on){ if(!borrando) return; borrando.conservar=!!on; return revisarBorrado(); }
+function siBorrar(on){ $('borrarSi').disabled=!on; }
+function pintarBorrado(R,aviso){
+  const cg=S.cargas.find(c=>c.id===borrando.id)||{}, p=R.porParte, en=R.bandejas.reduce((s,x)=>s+x.n,0), quienes=R.bandejas.length, casos=n=>\`\${fmt(n)} \${n===1?'caso':'casos'}\`;
+  const de=\`de la bandeja de \${quienes===1?'una asesora':fmt(quienes)+' asesoras'}\`, seVan=R.gestionadosDe.reduce((s,x)=>s+x.n,0);
+  $('modal').innerHTML = \`<div class="modal-bg" onclick="if(event.target===this)cerrarBorrado()"><div class="modal sta-elim" role="dialog" aria-modal="true" aria-label="Eliminar carga" style="width:min(560px,100%)">
+    <header><h3>Eliminar carga</h3><button class="x" aria-label="Cerrar" onclick="cerrarBorrado()">×</button></header>
+    <div class="bd">
+      <p style="margin-top:0"><b>\${esc(cg.archivo||'')}</b><br><span class="muted">Cargada el \${verFecha(cg.fecha,true)}</span></p>
+      \${aviso?\`<div class="msg err" style="margin:0 0 12px">\${esc(aviso)}</div>\`:''}
+      <div class="kpis sta-rev" style="margin:0 0 12px">\${[['Disponibles',p.sinAsignar],['En bandejas',p.asignadoPendiente],['Gestionados',p.gestionado],['Fuera de gestión',p.fuera]].map(([a,b])=>\`<div class="kpi"><small>\${a}</small><b>\${fmt(b)}</b></div>\`).join('')}</div>
+      <div class="msg \${en?'err':'ok'}" style="margin:0 0 12px">\${en?\`<b>\${en===1?'Sale':'Salen'} \${casos(en)} \${de}:</b> \${listaDe(R.bandejas)}.\`:'Ningún caso de esta carga está en la bandeja de una asesora.'}</div>
+      <p class="muted">Se borran de la base \${casos(R.eliminados)} de los que entraron con esta carga\${R.conservados?\` y se conservan \${fmt(R.conservados)} gestionados\`:''}.\${seVan?\` También se borran gestionados: \${listaDe(R.gestionadosDe)}.\`:''}</p>
+      \${R.vuelvenARetirados||R.seQuedan?\`<p class="muted">Los que esta carga reactivó no se borran: vuelven a quedar retirados <b>\${fmt(R.vuelvenARetirados)}</b>\${R.seQuedan?\` y se quedan en la STA <b>\${fmt(R.seQuedan)}</b>, porque ya tienen una gestión nueva o su retiro se devolvió\`:''}.</p>\`:''}
+      \${p.gestionado?\`<label class="sta-op"><input type="checkbox" id="conservarGes" \${borrando.conservar?'checked':''} onchange="conservarAlBorrar(this.checked)"><span>Conservar los \${fmt(p.gestionado)} casos ya gestionados (con su codificación)</span></label>\`:''}
+      \${en?\`<label class="sta-op"><input type="checkbox" id="borrarOk" onchange="siBorrar(this.checked)"><span><b>Sí, sacar \${casos(en)} \${de}</b></span></label>\`:''}
+      <p class="muted" style="font-size:12px;margin-bottom:0">Después podrás volver a montar la base correcta; los números eliminados se cargarán como nuevos.</p>
+    </div>
+    <footer><button class="btn" onclick="cerrarBorrado()">Cancelar</button><button class="btn peligro sta-borrar" id="borrarSi" \${en?'disabled':''} onclick="borrarCarga()">\${en?\`Eliminar y sacar \${casos(en)} de bandejas\`:'Eliminar'}</button></footer>
+  </div></div>\`;
+}
+`);
+funcion('borrarCarga', `async function borrarCarga(){
+  const b=borrando; if(!b||!b.firma) return; const {firma}=b; b.firma=''; // un doble clic no la elimina dos veces
+  let r; try{ r=await API.borrarCarga(b.id,b.conservar,firma); }catch(e){
+    if(e.status===409&&borrando===b&&/cambiaron desde la revisión/.test(e.message)){ await refrescar(); if(S.cargas.some(c=>c.id===b.id&&!c.eliminadaAt)) return revisarBorrado(e.message); }
+    if(borrando===b) cerrarBorrado(); toast('No se pudo eliminar: '+e.message); await refrescar(); pintarBase(); return; }
+  cerrarBorrado(); await refrescar(); pintarBase();
+  $('cargaMsg').innerHTML=\`<div class="msg ok">Se eliminaron <b>\${r.eliminados}</b> casos de la carga.\${r.conservados?\` Se conservaron <b>\${r.conservados}</b> gestionados.\`:''}\${r.vuelvenARetirados?\` Reactivados que volvieron a quedar retirados: <b>\${r.vuelvenARetirados}</b>.\`:''}\${r.seQuedan?\` Reactivados que se quedan en la STA: <b>\${r.seQuedan}</b>.\`:''}</div>\`;
+}
+`);
+// ── Movimientos entre asesoras ──
+M(`        <div id="gsCambios"></div>
+      </div>
+`, `        <div id="gsCambios"></div>
+      </div>
+      <div class="card sta-cambios" style="margin-top:16px">
+        <h3>Movimientos entre asesoras</h3>
+        <p class="muted" style="margin-top:0;font-size:12px">De qué asesora salió cada caso, a cuál llegó, quién lo hizo y cuándo. Si buscas un caso arriba, aquí quedan todos sus movimientos, de cualquier fecha; si no, los de las fechas elegidas. <span id="gsMovDesde"></span></p>
+        <div id="gsMov"></div>
+      </div>
+`);
+L("function pintarGestSup(){\n  pintarCambios();\n", "function pintarGestSup(){\n  pintarCambios(); pedirMovimientos();\n");
+L("function gestSupLista(){\n", `// Se leen aparte de la base, al dejar de escribir en el buscador. Vale solo la última respuesta.
+let movPide=0, movEspera=0, movPag=1;
+function pedirMovimientos(){ movPag=1; clearTimeout(movEspera); movEspera=setTimeout(leerMovimientos,300); }
+function pagMovimientos(d){ movPag+=d; return leerMovimientos(); }
+async function leerMovimientos(){
+  const box=$('gsMov'), yo=++movPide, q=$('gsQ').value.trim(); if(!box) return;
+  let R; try{ R=await API.movimientos(q?{buscar:q,pagina:movPag}:{desde:$('gsD').value,hasta:$('gsH').value,pagina:movPag}); }
+  catch(e){ if(yo===movPide) box.innerHTML=\`<p class="muted" style="margin:0">No se pudieron leer los movimientos: \${esc(e.message)}</p>\`; return; }
+  if(yo!==movPide) return;
+  $('gsMovDesde').textContent=R.desde?\`Se registran desde el \${diaMes(R.desde)}.\`:'Se registran desde que se instaló esta versión.';
+  if(!R.total){ box.innerHTML=\`<p class="muted" style="margin:0">\${q?'Ese caso no tiene movimientos registrados.':'No hay movimientos con estas fechas.'}</p>\`; return; }
+  const pags=Math.ceil(R.total/R.porPagina), quien=(t,es)=>es?\`<b>\${esc(t)}</b>\`:\`<span class="muted">\${esc(t)}</span>\`;
+  box.innerHTML=\`<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Numero Autorizacion</th><th>Salió de</th><th>Llegó a</th><th>Cómo</th><th>Hecho por</th></tr></thead><tbody>
+    \${R.filas.map(x=>\`<tr><td class="nw">\${verFecha(x.fecha)}</td><td class="nw">\${x.fecha.slice(11,19)}</td><td class="nw">\${esc(x.numero)}</td><td>\${quien(x.de,x.deAsesora)}\${x.gestionado?' <span class="muted">(gestionado)</span>':''}</td><td>\${quien(x.a,x.aAsesora)}</td><td>\${esc(x.motivo)}\${x.detalle?\`<br><small class="muted">\${esc(x.detalle)}</small>\`:''}</td><td>\${esc(x.por||'Sin dato')}</td></tr>\`).join('')}
+  </tbody></table></div><div class="fila" style="margin-top:8px"><span class="muted" style="font-size:12px">\${fmt(R.total)} \${R.total===1?'movimiento':'movimientos'}\${pags>1?\` · página \${fmt(R.pagina)} de \${fmt(pags)}\`:''}</span>\${pags>1?\`<button class="btn sm" type="button" \${R.pagina>1?'':'disabled'} onclick="pagMovimientos(-1)">Más nuevos</button><button class="btn sm" type="button" \${R.pagina<pags?'':'disabled'} onclick="pagMovimientos(1)">Más viejos</button>\`:''}</div>\`;
+}
+function gestSupLista(){
+`);
+// ── «Regresar por codificación»: qué cuenta el número ──
+M(`<p class="muted" style="margin:-4px 0 10px;font-size:12px">Los casos vuelven a la bolsa libre para reasignarlos;`, `<div class="gs-exp hidden" id="gsRegExp"></div>
+      <p class="muted" style="margin:-4px 0 10px;font-size:12px">Los casos vuelven a la bolsa libre para reasignarlos;`);
+L("  const info=$('gsRegInfo'); if(!info) return;\n", "  explicarRegresar(mal?'':t);\n  const info=$('gsRegInfo'); if(!info) return;\n");
+L("function marcarGest(id,on){", `// El número de «Regresar por codificación» cuenta los casos que HOY siguen en Gestionados con ella. Las demás gestiones con esos filtros ya no
+// están ahí: se devolvieron (la gestión guarda qué día y quién) o el caso se volvió a gestionar.
+function cuentaRegresar(t){
+  const sv=($('gsRegServ')||{}).value||'', rg=rangoRegresar(), dias=new Map(), r={total:0,siguen:0,devueltas:0,otras:0};
+  Object.values(S.casos).forEach(c=>{
+    if((sv&&String(c['Servicio']||'').trim()!==sv)||(regCups&&!regCups.has(cupsSTA(c)))) return;
+    if(c._estado==='gestionado'&&c._tipi===t&&enRangoRegresar(c,rg)){ r.total++; r.siguen++; }
+    (c._prev||[]).forEach(p=>{ if(!p||p.tipi!==t||!p.fg||!enRangoRegresar({_fg:p.fg},rg)) return; r.total++;
+      if(!p.regresado){ r.otras++; return; }
+      r.devueltas++; const k=String(p.regresado).slice(0,10)+'|'+(p.por||'Sin dato'); dias.set(k,(dias.get(k)||0)+1); });
+  });
+  r.dias=[...dias].sort().map(([k,n])=>({dia:k.slice(0,10),por:k.slice(11),n}));
+  return r;
+}
+function explicarRegresar(t){
+  const box=$('gsRegExp'); if(!box) return; box.classList.toggle('hidden',!t); if(!t){ box.innerHTML=''; return; }
+  const r=cuentaRegresar(t), rt=rangoRegresarTxt(rangoRegresar()).replace('gestionados ',''), v=(n,a,z)=>\`<b>\${fmt(n)}</b> \${n===1?a:z}\`;
+  const partes=[v(r.siguen,'sigue ahí','siguen ahí')].concat(r.devueltas?[v(r.devueltas,'se devolvió','se devolvieron')]:[],r.otras?[v(r.otras,'es de un caso que se volvió a gestionar o venía en el Excel histórico','son de casos que se volvieron a gestionar o venían en el Excel histórico')]:[]);
+  box.innerHTML=\`<b>Qué cuenta «\${esc(t)}»:</b> los casos que hoy siguen en Gestionados con esa codificación, por la fecha de esa última gestión. \`
+    + \`\${rt?rt.charAt(0).toUpperCase()+rt.slice(1):'En todas las fechas'} hubo \${v(r.total,'gestión','gestiones')}: \${partes.length>1?partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1]:partes[0]}.\`
+    + (r.dias.length?\`<br><b>Quién las devolvió:</b> \${r.dias.map(x=>\`\${diaMes(x.dia)}, \${esc(x.por)}: <b>\${fmt(x.n)}</b>\`).join(' · ')}.\`:'')
+    + '<br><small>No incluye los casos retirados ni los de una carga eliminada.</small>';
+}
+function marcarGest(id,on){`);
+css = css.replace(/\n$/, '') + `
+/* 28/12/2026: lo que se elige antes de guardar o eliminar una carga */
+.sta-op{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.sta-op input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0}
+.sta-op span{min-width:0;overflow-wrap:anywhere}
+.sta-op small{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.sta-borrar{background:var(--red);color:#fff;border-color:var(--red)}
+.sta-borrar:disabled{opacity:.55}
+.gs-exp{margin:-2px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13.5px;line-height:1.5}
+.gs-exp small{color:var(--muted)}
+/* La ventana de eliminar: baja solo el contenido; los botones quedan siempre a la vista */
+.sta-elim{display:flex;flex-direction:column;overflow:hidden}
+.sta-elim .bd{flex:1 1 auto;min-height:0;overflow:auto}
+.sta-elim footer{flex:0 0 auto}
+.sta-elim footer .btn{white-space:normal}
+`;
+
 // 9) Manejadores en línea (onclick, onchange, oninput, onkeydown): sus llamadas pasan a STAapp.<función>.
 // Revisión del SGSI, S8 (CSP, 21/12/2026): la CSP estricta no deja correr código en atributos. Cada manejador pasa a
 // data-on…="…" (mismo texto) y lo atiende public/js/acciones.js (sin eval: solo llamadas con valores simples). Por eso

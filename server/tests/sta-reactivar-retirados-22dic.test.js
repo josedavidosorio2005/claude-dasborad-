@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
@@ -44,7 +45,7 @@ const cargar = async (archivo, filas, columnas, t) => ok(await subirCarga(B + '/
 const retirar = async (numeros, archivo) => ok(await request(app).post(B + '/retiros').set(H(admin)).send({ archivo: archivo || 'retiro-inventado.xlsx', motivo: 'Motivo inventado', numeros }), 'retirar').retiroId;
 const devolver = async (id) => ok(await request(app).post(B + '/retiros/' + id + '/devolver').set(H(admin)).send({}), 'devolver');
 const revertir = (id, cuerpo, t) => request(app).post(B + '/cargas/' + id + '/revertir-reactivados').set(H(t || sup)).send(cuerpo || {});
-const eliminar = async (id, conservar) => ok(await request(app).delete(B + '/cargas/' + id + (conservar ? '?conservar=1' : '')).set(H(sup)), 'eliminar carga');
+const eliminar = async (id, conservar) => ok(await eliminarCarga(id, H(sup), conservar), 'eliminar carga');
 const asignar = async (agenteId, cantidad, entidad) => ok(await request(app).post(B + '/asignar').set(H(sup)).send({ agenteId, cantidad, filtros: { entidad: [entidad] } })).asignados;
 const estados = async (filas) => ok(await request(app).post(B + '/estados').set(H(sup)).send({ archivo: 'estados.xlsx', filas }));
 const codificar = async (t, n, datos) => ok(await request(app).post(B + '/casos/' + encodeURIComponent(n) + '/codificar').set(H(t)).send(datos), 'codificar ' + n);
@@ -87,7 +88,7 @@ test('como en producción: 187 filas, 56 que ya estaban y 131 retiradas → 131 
   const c = await cargar('base-terapia-inventada.xlsx', nueva);
   assert.deepEqual([c.leidas, c.nuevos, c.dup, c.actEst, c.sinNum, c.reactivados], [187, 0, 56, 0, 0, 131]);
   assert.equal(c.mensaje, `No entró ningún caso nuevo; 56 ya existían, 0 actualizados; 131 reactivados (se habían retirado el ${diaDe(retiro)})`);
-  assert.equal(historial('STA_CARGA').detalle, `ORLANT · 187 filas: 0 nuevos, 56 ya existían, 0 actualizados, 0 sin número, 131 reactivados (retirados el ${diaDe(retiro)})`);
+  assert.equal(historial('STA_CARGA').detalle, `ORLANT · 187 filas: 0 nuevos, 56 ya existían, 0 actualizados, 0 sin número, 131 reactivados (retirados el ${diaDe(retiro)}) · de retirados a «Asesora Inventada Rea A»: 21`);
 
   // Ni un caso de más: los mismos 240, uno por número, y 60 + 131 activos.
   const tras = casos();
@@ -149,7 +150,7 @@ test('como en producción: 187 filas, 56 que ya estaban y 131 retiradas → 131 
   assert.deepEqual(gestiones(), gAntes);
   assert.deepEqual(await vistas(), v0);
   const h = historial('STA_REACTIVADOS_REVERTIR');
-  assert.equal(h.detalle, `ORLANT · carga ${c.cargaId}: 131 reactivados volvieron a quedar retirados · STA 191 → 60`);
+  assert.equal(h.detalle, `ORLANT · carga ${c.cargaId}: 131 reactivados volvieron a quedar retirados · STA 191 → 60 · de «Asesora Inventada Rea A» a retirados: 21`);
   assert.match(h.actor, /Líder Inventada Rea/);
   const cg2 = laCarga(c.cargaId);
   assert.deepEqual([cg2.reactivados, cg2.revertidos, cg2.porRevertir, cg2.casosActuales], [131, 131, 0, 0]);
@@ -255,7 +256,7 @@ test('«Eliminar carga» borra solo los casos nuevos: los reactivados vuelven a 
     const conGestion = caso(N[1]);
     const r = await eliminar(c.cargaId, conservar);
     assert.deepEqual(r, { eliminados: conservar ? 2 : 3, conservados: conservar ? 1 : 0, vuelvenARetirados: 3, seQuedan: 1 });
-    assert.match(historial('STA_CARGA_ELIMINAR').detalle, /, 3 reactivados volvieron a quedar retirados, 1 reactivados se quedaron$/);
+    assert.match(historial('STA_CARGA_ELIMINAR').detalle, /, 3 reactivados volvieron a quedar retirados, 1 reactivados se quedaron · de «/);
     for (const n of [N[0], N[2], N[3]]) assert.deepEqual(caso(n), antes.find((x) => x.numero === n), n);
     assert.deepEqual(caso(N[1]), conGestion, 'no se borra ni se oculta el trabajo nuevo');
     assert.equal(caso(N[4]) !== undefined, conservar);
@@ -339,10 +340,10 @@ test('pantalla: la carga dice dónde quedaron, el historial los cuenta y «Rever
   const id = f.match(/revertirReactivados\('(\d+)'\)/)[1];
 
   // «Eliminar carga»: el aviso cuenta aparte los reactivados.
-  s.app.pedirBorrarCarga(id);
+  await s.app.pedirBorrarCarga(id);
   const modal = texto(s.$('modal').innerHTML);
-  assert.match(modal, /Sin asignar 1 Asignados pendientes 0 Gestionados 0 /);
-  assert.match(modal, /Los casos que esta carga reactivó \( 4 \) no se borran: vuelven a quedar retirados, como estaban\./);
+  assert.match(modal, /Disponibles 1 En bandejas 0 Gestionados 0 /);
+  assert.match(modal, /Los que esta carga reactivó no se borran: vuelven a quedar retirados 4 ?\./);
   assert.ok(!modal.includes('Conservar los'), 'el gestionado es de los reactivados');
 
   // «Revertir»: cancelar no cambia nada; aceptar los vuelve a retirar.
@@ -360,9 +361,9 @@ test('pantalla: la carga dice dónde quedaron, el historial los cuenta y «Rever
   assert.match(f, /<span class="tag ">4<\/span><div class="muted" style="[^"]*white-space:normal[^"]*">Revertidos · \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} · [^<]*Líder Inventada Rea[^<]*<\/div><\/td>/);
   assert.ok(!f.includes('revertirReactivados'), 'ya no hay nada por revertir');
   // Eliminarla después: un solo caso nuevo.
-  s.app.pedirBorrarCarga(id);
+  await s.app.pedirBorrarCarga(id);
   assert.ok(!texto(s.$('modal').innerHTML).includes('reactivó'));
-  await s.app.borrarCarga(id);
+  await s.app.borrarCarga();
   assert.equal(texto(s.$('cargaMsg').innerHTML), 'Se eliminaron 1 casos de la carga.');
 });
 

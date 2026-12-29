@@ -1,4 +1,4 @@
-# Pendientes (al lunes 28/12/2026)
+# Pendientes (al martes 29/12/2026)
 
 El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del usuario: salió lo que ya estaba hecho y el resto quedó en tres grupos.
 
@@ -7,7 +7,7 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 3. [Lo que ya se puede hacer](#3-ya-se-puede-hacer)
 
 - **El número de cada punto no cambia:** otros documentos lo citan. Por eso hay saltos, y los nuevos siguen desde el 57.
-- **Lo que se cierra** se quita de aquí y queda en `historico/progress-fases.md`. Lo que salió hoy, con su razón, está en la entrada del 28/12/2026.
+- **Lo que se cierra** se quita de aquí y queda en `historico/progress-fases.md`. Lo último que salió, con su razón, está en las entradas del 28 y del 29/12/2026.
 - **El detalle y la historia** de cada punto, hasta el 23/12, están en
   [`historico/pendientes-hasta-2026-12-23.md`](historico/pendientes-hasta-2026-12-23.md). Los documentos que citan «§ 2» o «§ 3, punto 9» se
   refieren a ese archivo.
@@ -20,6 +20,8 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | # | Qué falta que diga | Qué frena | Qué se recomienda |
 |---|---|---|---|
 | 14d | **STA de ORLANT:** cuál queda de los 2 casos que están dos veces (uno con los ceros y otro sin ellos), y el número real de los 26 de EPM que no venían en su lista | Cerrar la corrección de números | No se unen, no se borran y no se corrigen solos |
+| 14e | **STA de ORLANT, terapias:** cuáles casos se retiran. Los pedirá él, con su lista | Retirarlos | No tocar ninguno hasta tener la lista y el OK escrito del usuario |
+| 63 | **ORLANT, una cola nueva de WhatsApp:** desde el 23/12/2026 llegan chats por «PACIENTES PARTICULARES» (código 4324). ¿Cuenta como una cola de entrada más, y es de General o de 3P? | El Tráfico de WhatsApp, el Nivel de servicio y la Tipificación no la muestran, porque su nombre no dice «WHATSAPP». La Tipificación ya guarda sus chats | Sumarla por su código. El Tráfico y el Nivel de servicio de los días ya cargados se tendrían que volver a pedir a Wolkvox, con OK |
 | 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes | Es lo que más falta |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida | Pedirlo junto con el 7 |
 | 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
@@ -114,15 +116,12 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
-| 22 | **Chats que cierran al día siguiente, los de diciembre:** aprobado por Edwin el 28/12: se cuentan el día en que el paciente escribió (ORLANT y Aurora). Desde la v1.436.0 cada corrida los suma sola; a los días anteriores de diciembre todavía les faltan | Se recuperan el 29/12, con OK del usuario (ver «Con fecha») |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 
 ### Con fecha
 
 | Cuándo | Qué | Quién |
 |---|---|---|
-| **29/12/2026** | **Respaldo del 28/12 a las 22:15:** comprobar que subió a S3. Es el primero con los paquetes nuevos de AWS (v1.432.3). En «Salud del servidor» deben verse las tres cosas: el último respaldo local con fecha del 29/12 (03:15 UTC), «Ultima corrida: success» y «Subida a S3: OK». Si falla, la copia del servidor queda igual, y se revierte el #1330 | Sesión siguiente |
-| **29/12/2026** | **Recuperar los chats de diciembre (22), 2 consultas:** con la v1.436.0 publicada y la corrida de las 7:00 terminada, respaldo y después «Ejecutar ahora» sin mes (del 1 a ayer): `whatsapp` en ORLANT, que también llena el TMO del 1 al 10, y `tipificacion_whatsapp` en Aurora. Comprobar que ningún chat quede dos veces ni se pierda, y comparar antes y después: chats, TMO, agendas y agendas por cada 100 chats. Tráfico, abandono, Nivel de servicio y Ocupación no cambian | Sesión siguiente (OK del usuario, 28/12) |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |

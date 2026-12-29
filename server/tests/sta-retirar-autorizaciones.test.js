@@ -15,6 +15,7 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const eliminarCarga = require('./sta-eliminar');
 const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const ruta = require('../routes/orlant-sta');
@@ -229,7 +230,7 @@ test('retirar: salen de todas las lecturas; sus datos y su historial quedan en l
   assert.deepEqual([d.aDevolver, d.totalAntes, d.totalDespues], [9, 22, 31]);
   assert.deepEqual(foto(), antes);
   assert.deepEqual(await vistas(), v0);
-  assert.match(ultimoHistorial('STA_RETIRO_DEVOLVER').detalle, /^ORLANT · retiro \d+: 9 casos volvieron · STA 22 → 31$/);
+  assert.match(ultimoHistorial('STA_RETIRO_DEVOLVER').detalle, /^ORLANT · retiro \d+: 9 casos volvieron · STA 22 → 31 · de retirados a «Asesora Inventada Ret A»: 5 · de retirados a «Asesora Inventada Ret B»: 1$/);
   const fin = ok(await request(app).get(B + '/retiros').set(H(admin)));
   assert.deepEqual([fin.numeros, fin.retiros[0].actuales, fin.retiros[0].devueltos], [[], 0, 9]);
   assert.match(fin.retiros[0].devueltoPor, /admin/i);
@@ -263,7 +264,7 @@ test('un caso retirado no se puede gestionar, asignar, mover ni regresar; solo v
   assert.deepEqual([hr.nuevos, hr.existen, hr.retirados], [0, 1, 1]);
   assert.match(hr.mensaje, /1 ya existían \(rechazados; 1 de ellos están retirados\)/);
   // Eliminar la base por la que entraron borra solo los activos: los retirados se quedan, para poder devolverlos.
-  const b = ok(await request(app).delete(B + '/cargas/' + carga1).set(H(sup)));
+  const b = ok(await eliminarCarga(carga1, H(sup)));
   assert.ok(b.eliminados > 0);
   assert.deepEqual(congelado(), antes, 'nada los tocó');
   assert.equal(ok(await devolverRetiro(r.retiroId)).aDevolver, 9);

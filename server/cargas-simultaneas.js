@@ -37,7 +37,7 @@ const RUTAS_DE_CARGA = [
   { re: /^\/api\/calidad\/nivel-servicio\/carga-diaria$/, puede: adminOSupervisor }, // Fase 299
   { re: /^\/api\/admin\/borrado-rango$/, puede: (a) => isFullAdmin(a) },
   { re: /^\/api\/sura-televentas\/[^/]+\/bases\/[^/]+\/[^/]+$/, puede: adminOSupervisor }, // Fase 215; Fase 299: + supervisor
-  { re: /^\/api\/orlant\/sta\/cargas(\/\d+(\/revertir-reactivados)?)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // Fase STA (la ruta exige ORLANT); 25/11: sin GERENCIA; 22/12: + revertir reactivados
+  { re: /^\/api\/orlant\/sta\/cargas(\/\d+(\/(revertir-reactivados|revisar-eliminar))?)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // Fase STA (la ruta exige ORLANT); 25/11: sin GERENCIA; 22/12: + revertir reactivados; 28/12: + revisar antes de eliminar
   { re: /^\/api\/orlant\/gestion\/[^/]+\/cargas(\/\d+)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // 22/12: Inasistencia y Ordenamiento 3P (la ruta exige ORLANT)
   { re: /^\/api\/orlant\/equidad\/cargas\/[^/]+$/, puede: (a) => isFullAdmin(a) || canLoadData(a) || a.rol === 'SUPERVISOR' }, // Equidad (24/11; la ruta exige ORLANT)
   { re: /^\/api\/inv\/cargas\/\d+\/revertir$/, puede: (a) => isFullAdmin(a) || a.rol === 'SISTEMAS' }, // 23/12: revertir una carga de Excel del Inventario
