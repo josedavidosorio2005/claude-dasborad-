@@ -7,7 +7,8 @@
 //  - hay un interruptor (del administrador completo) que se lo quita de inmediato en las tres pestañas.
 // Datos INVENTADOS. Lo que no debe verse lleva una marca propia (PRIV…).
 'use strict';
-const { test, before } = require('node:test');
+const { test, before, mock } = require('node:test');
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-23T15:00:00Z') }); // las gestiones inventadas son de diciembre: desde enero, el mes en curso salía vacío
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
