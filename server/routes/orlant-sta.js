@@ -319,6 +319,7 @@ router.post(BASE + '/correcciones/entidad', requireActor, soloAdmin, h(async (re
 
 // ── Unir autorizaciones repetidas (Edwin, 29/12/2026) ── ver orlant-sta-unir.js. Solo el administrador completo: se revisa la pareja (dryRun) y,
 // con el OK, se une lo mismo que se revisó, después de un respaldo completo de la base.
+const gestionesDe = (n) => (n === 1 ? '1 gestión' : n + ' gestiones'), citasDe = (n) => (n === 1 ? '1 cita' : n + ' citas');
 const deA = (a, b) => (a === b ? `${a}` : `${a} → ${b}`);
 const cifrasDe = ({ antes, despues }) => ` · casos ${deA(antes.casos, despues.casos)}, gestiones guardadas ${deA(antes.guardadas, despues.guardadas)}, citas ${deA(antes.citas, despues.citas)}`;
 router.get(BASE + '/uniones', requireActor, soloAdmin, h((req, res) => { res.json({ repetidas: UNIR.repetidas(db), uniones: UNIR.uniones(db) }); }));
@@ -334,13 +335,13 @@ router.post(BASE + '/uniones', requireActor, soloAdmin, h(async (req, res) => {
     return res.status(500).json({ error: 'No se pudo hacer el respaldo de la base: no se unió nada' });
   }
   const r = UNIR.unir(db, Object.assign({ dryRun: false, respaldo, firma: b.firma }, datos));
-  log(req, 'STA_UNIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} (${r.seVa.gestiones} gestiones) se unió a ${r.queda.numero} (${r.queda.gestiones}), que quedó con ${r.unido.gestiones} gestiones, ${r.unido.citas} citas y Estado «${r.unido.estado}»`
+  log(req, 'STA_UNIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} (${gestionesDe(r.seVa.gestiones)}) se unió a ${r.queda.numero} (${gestionesDe(r.queda.gestiones)}), que quedó con ${gestionesDe(r.unido.gestiones)}, ${citasDe(r.unido.citas)} y Estado «${r.unido.estado}»`
     + ` · motivo: ${b.motivo.trim()}${cifrasDe(r.cifras)} · respaldo ${respaldo}` + STA.textoMovimientos(r.movimientos));
   res.json(Object.assign({ respaldo }, r));
 }));
 router.post(BASE + '/uniones/:id/revertir', requireActor, soloAdmin, h((req, res) => {
   const r = UNIR.revertirUnion(db, { unionId: req.params.id, por: actorLabel(req.actor), dryRun: (req.body || {}).dryRun === true });
-  if (!r.dryRun) log(req, 'STA_UNION_REVERTIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} volvió con ${r.seVa.gestiones} gestiones y ${r.queda.numero} quedó con ${r.queda.gestiones}${cifrasDe(r.cifras)}` + STA.textoMovimientos(r.movimientos));
+  if (!r.dryRun) log(req, 'STA_UNION_REVERTIR', `${STA.CAMPANA} · unión ${r.unionId}: ${r.seVa.numero} volvió con ${gestionesDe(r.seVa.gestiones)} y ${r.queda.numero} ${r.queda.noEsta ? 'ya no está en la base' : 'quedó con ' + gestionesDe(r.queda.gestiones)}${cifrasDe(r.cifras)}` + STA.textoMovimientos(r.movimientos));
   res.json(r);
 }));
 

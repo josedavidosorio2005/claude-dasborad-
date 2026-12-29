@@ -17,7 +17,7 @@ const { subirCarga } = require('./carga-revisada');
 const STA = require('../orlant-sta');
 const UNIR = require('../orlant-sta-unir');
 const ruta = require('../routes/orlant-sta');
-const { montar } = require('./sta-app-dom');
+const { montar, XLSX } = require('./sta-app-dom');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t }), B = '/api/orlant/sta', COL = 'Numero Autorizacion';
 const ok = (r, que) => { assert.equal(r.status, 200, (que || '') + ' ' + JSON.stringify(r.body).slice(0, 300)); return r.body; };
@@ -138,7 +138,7 @@ test('unir: quedan las 5 gestiones, una por una, y el otro queda retirado con «
   assert.deepEqual(Object.assign({}, s, { retiroId: null }), s0, 'el que se fue conserva todo lo suyo');
   const rt = db.prepare('SELECT * FROM sta_retiros WHERE id = ?').get(s.retiroId); assert.deepEqual([rt.motivo, rt.retirados, rt.respaldo, rt.devueltoAt], ['Unido a 0007800001. Es la misma autorización (inventado)', 1, 'respaldo-inventado.db', null]);
   const L = await lista(); assert.deepEqual(L.uniones.map((u) => [u.seVa, u.queda, u.gestiones, u.revertidaAt]), [[UNO, real(UNO), 3, null]]); assert.equal(L.repetidas.some((p) => p.seVa === UNO), false);
-  assert.match(historial('STA_UNIR').detalle, /^ORLANT · unión \d+: 7800001 \(3 gestiones\) se unió a 0007800001 \(2\), que quedó con 5 gestiones, 0 citas y Estado «En proceso» · motivo: Es la misma autorización \(inventado\) · casos (\d+) → \d+, gestiones guardadas \d+, citas \d+ · respaldo respaldo-inventado\.db/);
+  assert.match(historial('STA_UNIR').detalle, /^ORLANT · unión \d+: 7800001 \(3 gestiones\) se unió a 0007800001 \(2 gestiones\), que quedó con 5 gestiones, 0 citas y Estado «En proceso» · motivo: Es la misma autorización \(inventado\) · casos (\d+) → \d+, gestiones guardadas \d+, citas \d+ · respaldo respaldo-inventado\.db/);
   const m = db.prepare('SELECT motivo, detalle, queda FROM sta_movimientos ORDER BY id DESC').get(); assert.deepEqual([m.motivo, m.detalle, m.queda], ['unir', 'Unido a 0007800001', 'retirado']);
   // Una pantalla abierta desde antes: la lectura parcial saca el que se fue y trae el otro con sus 5; queda igual que una recién abierta.
   const p = ok(await request(app).get(B + `/estado?desde=${rev.rev}&epoca=${rev.epoca}`).set(H(sup))), todo = ok(await request(app).get(B + '/estado').set(H(sup)));
@@ -166,7 +166,7 @@ test('revertir: los dos casos y sus gestiones quedan exactamente como estaban', 
   const v = ok(await revertir(L[1].id, { dryRun: true })); assert.match(v.mensaje, /^Revisión \(no se cambió nada\): 7800001 volvería a ser un caso aparte, con 3 gestiones; 0007800001 quedaría con 2$/); assert.deepEqual(foto(), f, 'revisar no escribe');
   for (const u of L) ok(await revertir(u.id));
   assert.deepEqual(casosYGestiones(), { casos: antes.casos, gestiones: antes.gestiones });
-  assert.match(historial('STA_UNION_REVERTIR').detalle, /^ORLANT · unión \d+: 7800001 volvió con 3 gestiones y 0007800001 quedó con 2 · casos \d+ → \d+, gestiones guardadas \d+, citas \d+/);
+  assert.match(historial('STA_UNION_REVERTIR').detalle, /^ORLANT · unión \d+: 7800001 volvió con 3 gestiones y 0007800001 quedó con 2 gestiones · casos \d+ → \d+, gestiones guardadas \d+, citas \d+/);
   const D = await lista(); assert.ok(D.uniones.every((u) => u.revertidaAt && u.revertidaPor)); assert.deepEqual(D.repetidas.slice(0, 2).map((p) => p.seVa), [UNO, DOS]);
   assert.deepEqual(ok(await request(app).get(B + '/retiros').set(H(admin))).retiros.slice(0, 2).map((r) => [r.devueltos, r.actuales, !!r.devueltoAt]), [[1, 0, true], [1, 0, true]]);
   const r = await revertir(L[0].id); assert.equal(r.status, 409); assert.match(r.body.error, /ya se revirtió/); assert.equal((await revertir('999999')).status, 404); assert.equal((await revertir('abc')).status, 400);
@@ -282,6 +282,14 @@ test('pantalla del administrador: compara la pareja, revisa, une y revierte', as
   await s.app.revisarUnion((await lista()).repetidas.findIndex((x) => x.seVa === C)); cambiarEstado(C, 'Cumplida', '2026-12-12 08:00:00'); s.$('uniMotivo').value = 'x'; p = s.app.confirmarUnion(); await s.ventana(); s.aceptar(); await p;
   assert.match(s.$('uniMsg').innerHTML, /No se pudo unir: Los casos cambiaron desde la revisión: no se unió nada\. Vuelve a revisar\./); assert.equal(caso(C).retiroId, null);
   s.app.cancelarUnion(); assert.match(s.$('uniMsg').innerHTML, /No se unió nada/); await s.app.confirmarUnion(); assert.equal(caso(C).retiroId, null);
+});
+
+test('«Descargar» una carga: el caso unido sale una sola vez, con el número completo y todas sus gestiones', async () => {
+  const C = '7800008'; meter(C); meter(real(C)); gestionar(real(C), idB, '2026-12-04 10:00:00', 'Rechaza'); gestionar(C, idA, '2026-12-05 11:30:00', 'No contesta');
+  const subir = async (n) => { const filas = n.map((x) => fila(x)), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas, { header: STA.CAMPOS }), 'Base'); ok(await subirCarga(B + '/cargas', H(sup), { archivo: 'd.xlsx', columnas: STA.CAMPOS, filas, archivoB64: XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }) })); return String(db.prepare('SELECT MAX(id) n FROM sta_cargas').get().n); };
+  const una = await subir([C, '5550001']), dos = await subir([C, real(C), '5550001']); await hacer(C);
+  const s = montar(sup); await s.inst.iniciar();
+  for (const id of [una, dos]) { await s.app.descargarCarga(id); const f = XLSX.utils.sheet_to_json(s.excel.pop().wb.Sheets.Base, { defval: '' }); assert.deepEqual(f.map((x) => [String(x[COL]), x['Total gestiones'], x['Gestión 1 · Codificación'], x['Gestión 2 · Codificación']]), [[real(C), 2, 'Rechaza', 'No contesta'], ['5550001', 0, '', '']]); }
 });
 
 test('pantalla: la entidad se elige entre las que ya están en la base', async () => {
