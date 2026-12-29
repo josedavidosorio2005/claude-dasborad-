@@ -16,6 +16,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 - Ninguna cifra cambia.
 
 
+## 1.438.1 — 29/12/2026
+
+- **Cargar datos, MOBILIZE:** el aviso «no hubo datos en Wolkvox» incluía el día de hoy, que todavía no se ha consultado. Ahora llega hasta ayer. Los datos estaban bien.
+
+
 ## 1.438.0 — 28/12/2026
 
 - **Cargar datos:** cada módulo dice si se carga solo o a mano, cuándo fue la última consulta o la última carga y hasta qué día hay datos.
