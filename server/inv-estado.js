@@ -14,7 +14,7 @@ const R = require('../public/gestion-humana/inventario-rangos.js');
 const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
 const V = require('./inv-vinculo');
 
-const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor', 'inv_soportes']);
+const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor', 'inv_soportes', 'inv_preferencias']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
 const MAX_SECCIONES = 100;
 const CAMBIO_GRANDE = 20; // registros que se quitan o se cambian en un solo guardado
@@ -46,12 +46,25 @@ CREATE TABLE IF NOT EXISTS inv_actas_mayor (
   anio TEXT PRIMARY KEY,
   mayor INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS inv_preferencias (
+  usuario TEXT PRIMARY KEY,
+  descargarActa INTEGER NOT NULL
+);
 `);
   C.crearTablas(db);
 }
 
 // auth se carga aquí (no arriba): db.js carga este archivo y auth.js necesita db.js.
 function puede(actor) { return !!actor && (require('./auth').isFullAdmin(actor) || actor.rol === 'SISTEMAS'); }
+
+// «Descargar el acta al guardar» (pedido de Sistemas, 29/12/2026): lo último que eligió cada cuenta; quien no ha elegido, sí.
+function descargaActa(db, usuario) {
+  const f = db.prepare('SELECT descargarActa FROM inv_preferencias WHERE usuario = ?').get(usuario);
+  return !f || f.descargarActa === 1;
+}
+function elegirDescargaActa(db, usuario, si) {
+  db.prepare('INSERT INTO inv_preferencias (usuario, descargarActa) VALUES (?,?) ON CONFLICT(usuario) DO UPDATE SET descargarActa = excluded.descargarActa').run(usuario, si ? 1 : 0);
+}
 
 function leerTodo(db) {
   const out = {};
@@ -359,4 +372,4 @@ function respaldo(db, id) {
   return f ? JSON.parse(f.valor) : null;
 }
 
-module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, agregarOperaciones, serialTorreOpcional, cargas, revertirCarga, puede, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };
+module.exports = { TABLAS, MAX_BYTES, CAMBIO_GRANDE, crearTablas, anotarActas, agregarOperaciones, serialTorreOpcional, cargas, revertirCarga, puede, descargaActa, elegirDescargaActa, leerTodo, revision, documento, guardar, anotar, bitacora, respaldos, respaldo };

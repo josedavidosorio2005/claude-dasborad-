@@ -18,7 +18,8 @@ function caja(sel) {
 }
 // `red`: api(método, ruta, cuerpo) → Promise. `guarda`: lo que responde el almacén al guardar ya mismo. Lo que esté en `faltan` no está en la pantalla ($ da null). La sección «Soportes» y «Adjuntar
 // soporte» están si lo último que se pintó en la ventana las trae (y dejan de estar cuando la ventana muestra otra cosa).
-function abrir(datos, red, guarda) {
+// `antes(ctx)`: lo que haya que poner antes de cargar los archivos (inventario-acta-descarga-29dic: el almacén de verdad).
+function abrir(datos, red, guarda, antes) {
   const cajas = {}, avisos = [], faltan = new Set(['#sopNuevo .sop-form', '#sopTipo', '#i_fecharet', '#mbody input[name=stSel]']), nada = () => {};
   const PUESTOS = { '#sopMov': 'id="sopMov"', '#sopSec': 'id="sopSec"' };
   const el = (sel) => {
@@ -37,6 +38,7 @@ function abrir(datos, red, guarda) {
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
     SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } } });
   ctx.window = vm.runInContext('globalThis', ctx);
+  if (antes) antes(ctx);
   for (const g of GUIONES) g.runInContext(ctx);
   const run = (js) => vm.runInContext(js, ctx);
   ctx.avisar = (m) => avisos.push(m); run('toast=(m)=>avisar(m)');

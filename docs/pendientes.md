@@ -88,6 +88,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 18 | Jairo | **Talento humano:** ¿«primer empleo formal» cuenta también a quien marcó solo «primer empleo»? | Dejarlo como está (cuenta los dos) hasta que lo confirme |
 | 42 | Isabel | **Correos y SMS** que se iban a definir para el 23/12 | Preguntarle si sigue en pie |
 | 44c | Sistemas | **Inventario, soportes de los equipos:** falta subir a mano las fichas en papel. Todavía no hay ninguna | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
+| 67 | Sistemas | **Inventario, botón «Una sola acta con todo»:** ¿cómo quedan las actas de cada elemento que cubre, firmadas o reemplazadas? Hoy ya sale una sola (Agentes › Abrir › «Historial y actas» › «Acta de entrega»), pero está escondida y las otras siguen en «Actas pendientes» | **No construirlo hasta que respondan** (usuario, 29/12). Al subirla firmada, que cierre las que cubre |
 
 ## 3. Ya se puede hacer
 

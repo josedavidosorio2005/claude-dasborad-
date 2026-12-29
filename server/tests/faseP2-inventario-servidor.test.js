@@ -66,7 +66,7 @@ test('permisos: el administrador y SISTEMAS; nadie más', async () => {
 
 test('guardar: varias secciones a la vez, cada una con su versión, y sin caché', async () => {
   const vacio = await leer(tk.sis);
-  assert.deepEqual(vacio.body, { secciones: {}, gh: { rev: 0, empleados: [], vac: [], nov: [] }, yo: 'p2_sis', actasActivas: false });
+  assert.deepEqual(vacio.body, { secciones: {}, gh: { rev: 0, empleados: [], vac: [], nov: [] }, yo: 'p2_sis', actasActivas: false, descargarActa: true });
   assert.equal(vacio.headers['cache-control'], 'no-store');
   let r = await poner(tk.sis, { torre: sec(torres(2)), log: sec([{ id: 'l1' }]), lists: sec({ sedes: ['Medellin'] }) });
   assert.deepEqual([r.status, r.body], [200, { versiones: { torre: 1, log: 1, lists: 1 } }]);

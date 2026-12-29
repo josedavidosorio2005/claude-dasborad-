@@ -10,6 +10,7 @@
 //   - Excel: plantilla, vista previa (filas = cargadas + rechazadas, con su motivo) y carga que se puede revertir;
 //   - la vista «Rangos de códigos»;
 //   - el número de cada acta nueva: también lo pone el servidor, y el PDF sale cuando ya quedó guardada (24/12/2026);
+//   - la casilla «Descargar el acta al guardar» de las ventanas de entregar, recibir y cambiar (pedido de Sistemas, 29/12/2026);
 //   - un serial que ya tiene otro equipo se avisa, en el formulario y en el Excel; no se impide (Bryan, 28/12/2026).
 // Los rangos están en inventario-rangos.js; las reglas, en el servidor (server/inv-codigos.js).
 /* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
@@ -18,6 +19,9 @@
   'use strict';
   const R = INV_RANGOS, C = SINCO_INV.codigos;
   let datos = null; // lo último que dijo el servidor: { rangos, cargas }
+  // «Descargar el acta al guardar». Sin SINCO_INV.descarga (inventario-api.js puede salir de la caché hasta 5 minutos después de un deploy), como siempre: se descarga.
+  const DESCARGA = SINCO_INV.descarga || { si: true, guardar: () => Promise.resolve() };
+  let bajar = DESCARGA.si, guardando = Promise.resolve();
 
   const refrescar = () => C.leer().then((r) => { datos = r; return r; });
   const deServidor = (rg) => (datos && rg ? datos.rangos.find((x) => x.clave === rg.clave) : null);
@@ -128,6 +132,14 @@
       toast('Esta acta todavía no se ha guardado en SinCo, así que no tiene número. Cuando vuelva la conexión, descárgala otra vez.', true);
       return true;
     },
+    // ── «Descargar el acta al guardar» ── Sin marcar, el acta se crea igual, con su número, y queda por firmar en «Actas pendientes». El servidor recuerda lo último que
+    // eligió cada cuenta; la primera vez sale marcada. Si no se pudo guardar (sin red, o en «Ver como»), vale hasta que se cierre el Inventario.
+    casilla: () => `<label class="bajar"><input type="checkbox" id="bajarActa"${bajar ? ' checked' : ''}> Descargar el acta al guardar</label>`,
+    descarga: () => bajar,
+    elegirDescarga(si) { bajar = si; guardando = guardando.then(() => DESCARGA.guardar(si)).catch(() => {}); },
+    // Con el acta ya firmada adjunta no hay PDF que descargar: la casilla no aplica, sin cambiar lo que la persona eligió.
+    conFirmada(f) { const c = $('#bajarActa'); c.disabled = !!f; c.checked = bajar && !f; },
+    SIN_BAJAR: ', sin descargar: queda en «Actas pendientes»',
     // Los códigos que puso el servidor, en lo que está en pantalla y en memoria.
     tomar(cod) {
       const v = (x) => { if (typeof x === 'string') return x.includes('Por asignar (') ? R.ponerCodigos(x, cod) : x; if (x && typeof x === 'object') for (const k in x) { const y = v(x[k]); if (y !== x[k]) x[k] = y; } return x; };
@@ -537,6 +549,7 @@
     if (CUR !== 'rangos') return _render();
     drawNav(); $('#invFab').classList.remove('on'); verRangos();
   };
+  document.addEventListener('change', (e) => { if (e.target.id === 'bajarActa') INV_COD.elegirDescarga(e.target.checked); });
   Object.assign(ACT, { openForm: window.openForm, openAdmForm: window.openAdmForm, openDetail: window.openDetail, invPlantilla, invCambiarTipo, invHacerCambio, invCargarYa, invRechazadas, invRevertir });
   if (location.hash === '#rangos') go('rangos'); else drawNav();
   // Las listas dicen a qué alquilados les falta el código del proveedor: se sabe cuando contesta el servidor.

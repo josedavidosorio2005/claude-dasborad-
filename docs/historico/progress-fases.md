@@ -29490,7 +29490,7 @@ El tablero de Infondo mostraba su nombre escrito. Llegó el logo y va en el enca
 - Falta el logo de Clínica Bivett (`pendientes.md`, fila 10).
 - **Se revierte** con un PR que deshaga el merge.
 
-## Martes 29/12/2026 (parte 14): campana y sonido en las notificaciones (v1.446.0)
+## Martes 29/12/2026 (parte 14): campana y sonido en las notificaciones (v1.448.0)
 
 Pedido del usuario: un tono corto cuando llega una notificación. No había campana; había avisos sueltos.
 
@@ -29523,3 +29523,17 @@ Pedido del usuario. No se tocó el servidor, AWS ni ningún workflow, y la versi
 - **Paso a paso para 2 GB** (`servidor-2gb.md`): Lightsail no agranda un servidor, así que se copia y se le pasa la IP. Son US$5 más al mes. Sale de la guía de AWS y no se ha ensayado.
 - **También crece el disco de datos:** de 11 % a 24 % en un mes. Tiene aviso automático al 80 %.
 - **Pendientes:** nuevos el 65 (la alarma) y el 66 (2 GB). Se cierran el 57 y el 58. El usuario pidió revisar tres cuentas y se les quitó «cargar datos», por Administración › Usuarios. La que debía ver todos los tableros ya los tenía marcados. Ya nadie tiene esa casilla, salvo los administradores. Los supervisores siguen cargando las bases de los clientes que supervisan, por su rol.
+
+## Martes 29/12/2026 (parte 16): Inventario Sistemas, elegir si el acta se descarga (v1.447.0)
+
+Pedido de Sistemas. Asignan de a un elemento, y cada vez se les bajaba un PDF.
+
+- **La casilla** «Descargar el acta al guardar» va al lado del botón que guarda, en las ventanas de entregar, recibir un elemento, recibir todo y cambiar. En el celular queda en su propio renglón, encima de los botones.
+- **Marcada,** todo como antes. **Sin marcar,** el acta se crea igual, con el número que pone el servidor, y queda «Por firmar» en «Actas pendientes». El mensaje dice el número y que no se descargó. Con «PDF» baja la misma acta, con el mismo número.
+- **Lo que recuerda** está en el servidor, una fila por cuenta (`inv_preferencias`), para que valga en cualquier computador. Se guarda al pulsar la casilla. Sin conexión, o en «Ver como», vale hasta cerrar el Inventario.
+- **Con el acta ya firmada adjunta** no hay PDF que bajar: la casilla sale apagada, y vuelve a lo que la persona eligió si quita el archivo.
+- **No cambia:** la numeración, las firmas, las actas que ya existían, ni «Generar acta manual», «Completar acta» y «PDF», que descargan siempre.
+- **«Cambiar» hoy no tiene un botón que lleve a esa ventana** (se recibe uno y se entrega otro). La casilla quedó también ahí, por si vuelve.
+- **Una sola acta con todo lo de una persona:** ya existía. Agentes › Abrir › «Historial y actas» › «Acta de entrega», o Actas › «Generar acta manual»: salen todos sus elementos marcados y se crea una sola. Lo que falta quedó propuesto (`pendientes.md`, 67).
+- **Prueba:** `inventario-acta-descarga-29dic.test.js` (ocho, con las rutas de verdad). En pantalla a 375, 768 y 1440, con descargas de verdad y dos cuentas.
+- **Se revierte** con un PR que deshaga el merge. La tabla nueva queda sin uso; no hay migración.
