@@ -91,6 +91,17 @@ test('«Ver datos» trae las partes de cada mes, y la hoja de Exportar no cambia
   assert.deepEqual(plano(w.OC_HOJAS.outbound()).map((h) => [h.titulo, h.filas[2]]), [['Llamadas de salida', { Mes: 'Noviembre 2026', Total: 30, Fuente: 'CDR' }], ['WhatsApp de salida', { Mes: 'Noviembre 2026', Total: 32, Fuente: 'CDR' }]]);
 });
 
+test('la tabla de «Ver datos» con las partes usa dos renglones en sus encabezados; las demás quedan como estaban', () => {
+  const clase = (campana, columnas) => {
+    const w = abrir(campana, []), cajas = {}; w.document = { getElementById: (id) => cajas[id] || (cajas[id] = {}) }; w.openModal = () => {}; w.verDatosHtml = () => '<table class="aurora-table ver-datos-tabla">';
+    w.ocTablaDe = () => ({ columnas, filas: [] }); w._ocCajaEntera = (c) => c; w._ocTitulo = () => 'X'; w._ocSalirPantallaCompleta = () => {}; w.ocVerDatos({ previousElementSibling: null, closest: () => ({}) });
+    return cajas['ver-datos-tabla'].innerHTML.match(/class="([^"]*)"/)[1];
+  };
+  assert.equal(clase(AUR, ['Período', 'WhatsApp de salida', ...PARTES]), 'aurora-table ver-datos-tabla on-vd-partes');
+  for (const [c, cols] of [[AUR, ['Período', 'Llamadas de salida']], [HLM, ['Período', 'WhatsApp de salida']]]) assert.equal(clase(c, cols), 'aurora-table ver-datos-tabla', c);
+  assert.match(leer('../css/orlant-nuevo.css'), /\.on-vd-partes :is\(thead th,td:last-child\)\{white-space:normal;\}/);
+});
+
 test('Hospital La María, con la misma pantalla, sigue igual: sin partes, sin aclaraciones y con la misma comparación', async () => {
   const d = await get(RUTA[HLM]); assert.ok(d.salm.length && d.salm.every((r) => r.length === 5));
   const w = abrir(HLM, []), html = w.onSalMesHtml(); assert.ok(!w.onFicha().salidaPartes);

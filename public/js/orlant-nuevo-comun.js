@@ -135,9 +135,11 @@ function ocVerDatos(b) {
   var caja = b.previousElementSibling && b.previousElementSibling.classList.contains('on-mot-grid') ? b.previousElementSibling : b.closest('.on-card'), t = 'Datos de ' + _ocTitulo(caja);
   _ocSalirPantallaCompleta();
   document.getElementById('modal-ver-datos-title').textContent = t;
-  var h = verDatosHtml(ocTablaDe(_ocCajaEntera(caja)), t);
+  var tb = ocTablaDe(_ocCajaEntera(caja)), h = verDatosHtml(tb, t);
   // Infondo y Bivett: en el celular la tabla se ajusta a la ventana, para que la cifra se vea sin correrla de lado.
-  document.getElementById('ver-datos-tabla').innerHTML = onFicha().comun ? h.replace('ver-datos-tabla"', 'ver-datos-tabla on-vd-justa"') : h;
+  // Clínica Aurora (29/12/2026): la del WhatsApp de salida trae sus partes, y sus encabezados pueden usar dos renglones para que quepa entera.
+  var clase = onFicha().comun ? 'on-vd-justa' : (onFicha().salidaPartes || []).some(function (x) { return tb.columnas.indexOf(x[1]) !== -1; }) ? 'on-vd-partes' : '';
+  document.getElementById('ver-datos-tabla').innerHTML = clase ? h.replace('ver-datos-tabla"', 'ver-datos-tabla ' + clase + '"') : h;
   openModal('modal-ver-datos');
 }
 // Las ventanas de la plataforma van fuera del tablero: en pantalla completa no se verían.
