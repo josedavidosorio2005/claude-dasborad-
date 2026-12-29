@@ -361,5 +361,10 @@ function flujoManualEn(db, campana, mes) {
 
 // Recuperar una cola (autorización escrita del usuario, 29/12/2026): los días en que «PACIENTES PARTICULARES» (4324) llegó y no se guardó su Tráfico ni su
 // Nivel de servicio. Lista CERRADA; 7 consultas (un skill_1 por día y un skill_10). Otro rango, otra cola u otra campaña = autorización nueva.
-const RECUPERAR_COLA = Object.freeze({ orlant_real: Object.freeze({ mes: '2026-12', desde: '2026-12-23', hasta: '2026-12-28', maxConsultas: 7 }) });
+// + (segunda autorización escrita, el mismo día) julio de 2026 de Vestibular y Tinnitus, por sus códigos 4346 y 4345: 24 consultas, un skill_1 por cada uno de
+// los 23 días con chats de esas colas y un skill_10. Va por pasos: primero un solo día, que tiene que parecerse a la Tipificación.
+const RECUPERAR_COLA = Object.freeze({ orlant_real: Object.freeze({
+  particulares: Object.freeze({ mes: '2026-12', desde: '2026-12-23', hasta: '2026-12-28', maxConsultas: 7 }),
+  julio: Object.freeze({ mes: '2026-07', desde: '2026-07-01', hasta: '2026-07-31', maxConsultas: 24, maxDias: 23, diaPrueba: '2026-07-16' }),
+}) });
 module.exports = { RECUPERAR_COLA, CAMPANA_INFONDO, CAMPANA_BIVETT, CAMPANA_MOLANO, BACKFILL, RECARGA_SALIDA, faltaSalida, TABLAS_BACKFILL, backfillPermitido, modulosBackfill, filasEnBackfill, flujoManualEn, CAMPANA_HLM_CASTILLA, CAMPANA_HLM_SEDE33, DESDE_MES_HLM_REAL, SEDES_HLM, CAMPANA_AURORA, DESDE_MES_AURORA_REAL, DESDE_MES_ORLANT, CAMPANA_ORLANT, FILTROS_ORLANT, skillFlujoOrlant, colaTraficoWaOrlant, colaNivelWaOrlant, skillFlujoAurora, colaNivelWaAurora, DESTINOS, CAMPANAS_PERMITIDAS, flujoEnLista, CAMPANA_REPLICA_ORLANT, CAMPANA_REPLICA_AURORA, FILTROS_AURORA, CAMPANA_REAL, DESDE_MES_REAL, destino, operacionDe, moduloPermitido, destinoInterno, destinoAuto, recortarPlan, campanaLista, skillsMapeadas, HUECOS_REAL, huecoPermitido, filasEnHueco, flujoConCargaManual };

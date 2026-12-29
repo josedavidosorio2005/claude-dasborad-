@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.442.1 — 29/12/2026
+
+- **ORLANT, julio de 2026:** se puede traer de Wolkvox el Tráfico y el Nivel de servicio de WhatsApp de Vestibular y de Tinnitus. Ese mes llegaron con el nombre «LIBRE» y no se habían cargado.
+- Primero se trae un solo día y se compara con los chats que ya están guardados. Si no se parecen, no se guarda nada.
+- Las llamadas, las otras colas y los demás meses no cambian.
+
+
 ## 1.442.0 — 29/12/2026
 
 - **ORLANT, WhatsApp:** la cola de los pacientes particulares, que llega desde el 23/12, ya cuenta. Sale en la lista «Línea / canal» como **«Particulares 3P»**.

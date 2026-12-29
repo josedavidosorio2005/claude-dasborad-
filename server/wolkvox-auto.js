@@ -974,31 +974,30 @@ async function rellenarBackfill(opts) {
   }
 }
 
-// ── Recuperar una cola que la carga dejaba fuera (autorización escrita del usuario, 29/12/2026) ──
-// Solo D.RECUPERAR_COLA. Vuelve a pedir esos días y guarda ÚNICAMENTE las filas de esa cola: las demás del mismo día ni se leen para escribir ni se
-// tocan. Una sola vez (si la cola ya tiene Tráfico en esos días o ya se intentó hoy, no consulta), 5 s entre consultas y sin reintentos: a la primera falla se para y no se
-// guarda nada de lo que faltó.
-async function recuperarCola(opts) {
+// ── Recuperar colas que la carga dejaba fuera (autorizaciones escritas del usuario, 29/12/2026) ──
+// Solo D.RECUPERAR_COLA (lista cerrada). Común a las dos: exige el interruptor, 5 s entre consultas, nunca más de las autorizadas, sin reintentos (a la
+// primera falla se para) y una vez por día. Guarda ÚNICAMENTE las filas de esas colas; las demás, y las llamadas, no se tocan.
+const _propia = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+async function _recuperar(opts, cual, { paso, etiqueta, antes, hacer }) {
   if (_enCurso) return { estado: 'ocupada' };
   _enCurso = true;
   try {
-    const { db } = opts, env = opts.env || process.env, dest = D.destino(opts.destino), C = require('./orlant-colas');
-    const r = Object.prototype.hasOwnProperty.call(D.RECUPERAR_COLA, dest.clave) ? D.RECUPERAR_COLA[dest.clave] : null;
+    const { db } = opts, env = opts.env || process.env, dest = D.destino(opts.destino);
+    const r = _propia(_propia(D.RECUPERAR_COLA, dest.clave), cual);
     if (!r) return { estado: 'no_permitido' };
     if (hubo403Hoy(db, dest, opts.ahora)) return { estado: 'bloqueada_403' };
     let activo = false;
     try { activo = (await (opts.leerInterruptor || leerInterruptor)(env, dest.interruptor)) === true; } catch (e) { return { estado: 'sin_interruptor' }; }
     if (!activo) return { estado: 'apagada' };
-    const ya = db.prepare('SELECT COUNT(*) AS n FROM trafico_whatsapp WHERE campana = ? AND colaWhatsapp = ? AND fechaInicio >= ? AND fechaInicio <= ?').get(dest.campana, C.PARTICULARES.nombre, r.desde, r.hasta).n;
-    if (ya) return { estado: 'con_datos', filas: ya, consultas: 0 };
-    const dias = _diasDe(r.mes, Number(r.hasta.slice(8))).filter((d) => d >= r.desde);
+    const no = antes(db, dest, r);
+    if (no) return Object.assign({ consultas: 0 }, no);
     const reloj = opts.reloj || (() => opts.ahora || new Date()), dormir = opts.dormir || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
-    // Una vez por día, haya salido bien o mal.
-    const franja = 'recuperar ' + C.PARTICULARES.codigo + ' ' + fechaLimitesHoyColombia(opts.ahora) + dest.sufijoFranja;
+    // Una vez por día, haya salido bien o mal. «manual»: un 403 aquí también para lo demás del día (hubo403Hoy).
+    const franja = 'manual recuperar ' + cual + (paso ? ' ' + paso : '') + ' ' + fechaLimitesHoyColombia(opts.ahora) + dest.sufijoFranja;
     if (db.prepare('INSERT OR IGNORE INTO wolkvox_auto_corridas (franja, inicio, estado) VALUES (?, ?, ?)').run(franja, new Date().toISOString(), 'corriendo').changes === 0) return { estado: 'ya_corrida', consultas: 0 };
     const out = { estado: 'ok', consultas: 0, partes: [], error: null };
-    const etiqueta = 'Recuperar cola ' + C.PARTICULARES.codigo + ' (' + r.desde + ' a ' + r.hasta + ')';
     const pedir = async (api, d1, d2) => {
+      if (out.consultas >= r.maxConsultas) throw new wv.WolkvoxError('tope', 'No se piden más consultas de las autorizadas');
       if (out.consultas) await dormir(5000);
       out.consultas++;
       try {
@@ -1009,31 +1008,128 @@ async function recuperarCola(opts) {
       }
     };
     try {
-      const filas = [];
-      for (const dia of dias) for (const f of filasDelDia(await pedir('skill_1', dia, dia), dia).filas) if (C.esParticulares(f.skillName)) filas.push(filaTraficoWhatsapp(f));
-      if (filas.length) {
-        require('./trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: dest.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas });
-        require('./resumen-orlant-trafico').recalcularResumenOrlantDesdeTrafico(db, r.mes);
-      }
-      out.trafico = { filas: filas.length, recibidos: filas.reduce((a, f) => a + f.totalWhatsapp, 0), contestados: filas.reduce((a, f) => a + f.contestados, 0), abandonados: filas.reduce((a, f) => a + (f.abandonados || 0), 0) };
-      out.partes.push('Tráfico de WhatsApp: ' + filas.length + ' filas día-cola (' + out.trafico.recibidos + ' recibidos)');
-      const cuerpo = await pedir('skill_10', r.desde, r.hasta);
-      const t = require('./wolkvox-modulos').tiemposNivelWhatsapp(Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [], C.esParticulares).filas.filter((f) => f[1] >= r.desde && f[1] <= r.hasta);
-      if (t.length) require('./whatsapp-tiempos').cargarWhatsappTiempos(db, { campana: dest.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas: t, desde: r.desde, hasta: r.hasta, soloSkill: C.esParticulares });
-      out.tiempos = t.length;
-      out.partes.push('Nivel de servicio de WhatsApp: ' + t.length + ' contestadas');
+      await hacer({ db, dest, r, out, pedir });
     } catch (e) {
-      if (!(e instanceof wv.WolkvoxError)) throw e;
-      out.estado = out.partes.length ? 'parcial' : 'error'; out.error = e.codigo;
-      out.partes.push('error ' + e.codigo + (e.httpStatus ? ' ' + e.httpStatus : '') + ', sin reintento');
+      const deWolkvox = e instanceof wv.WolkvoxError;
+      if (!deWolkvox) console.error('[wolkvox-auto] recuperar ' + cual + ':', e && e.message);
+      out.estado = out.partes.length ? 'parcial' : 'error'; out.error = deWolkvox ? e.codigo : 'interno';
+      out.partes.push('error ' + out.error + (e && e.httpStatus ? ' ' + e.httpStatus : '') + ', sin reintento');
     }
-    out.detalle = etiqueta + ' · ' + dest.campana + ' · ' + out.partes.join(' · ') + ' · ' + out.consultas + ' consultas';
+    out.detalle = etiqueta(r) + ' · ' + dest.campana + ' · ' + out.partes.join(' · ') + ' · ' + out.consultas + ' consultas';
     db.prepare('UPDATE wolkvox_auto_corridas SET fin = ?, estado = ?, consultas = ?, detalle = ? WHERE franja = ?').run(new Date().toISOString(), out.estado, out.consultas, out.detalle, franja);
     _logHistorial(opts.logEvent, out.detalle, opts.actor);
     return out;
   } finally {
     _enCurso = false;
   }
+}
+const _sumas = (filas) => ({ filas: filas.length, recibidos: filas.reduce((a, f) => a + f.totalWhatsapp, 0), contestados: filas.reduce((a, f) => a + f.contestados, 0), abandonados: filas.reduce((a, f) => a + (f.abandonados || 0), 0) });
+const _guardarTraficoWa = (db, dest, filas) => require('./trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: dest.campana, archivoNombre: ARCHIVO, cargadoPorNombre: QUIEN, filas }); // con respaldo; el resumen de ORLANT lo rehace él
+const _guardarTiemposWa = (db, dest, r, filas, soloSkill) => require('./whatsapp-tiempos').cargarWhatsappTiempos(db, { campana: dest.campana, archivoNombre: 'API Wolkvox (skill_10)', cargadoPorNombre: QUIEN, filas, desde: r.desde, hasta: r.hasta, soloSkill });
+
+// «PACIENTES PARTICULARES» (4324), del 23 al 28/12: 7 consultas. El Tráfico se guarda cuando llegan los seis días.
+async function recuperarCola(opts) {
+  const C = require('./orlant-colas');
+  return _recuperar(opts, 'particulares', {
+    etiqueta: (r) => 'Recuperar cola ' + C.PARTICULARES.codigo + ' (' + r.desde + ' a ' + r.hasta + ')',
+    antes: (db, dest, r) => {
+      const ya = db.prepare('SELECT COUNT(*) AS n FROM trafico_whatsapp WHERE campana = ? AND colaWhatsapp = ? AND fechaInicio >= ? AND fechaInicio <= ?').get(dest.campana, C.PARTICULARES.nombre, r.desde, r.hasta).n;
+      return ya ? { estado: 'con_datos', filas: ya } : null;
+    },
+    hacer: async ({ db, dest, r, out, pedir }) => {
+      const filas = [];
+      for (const dia of _diasDe(r.mes, Number(r.hasta.slice(8))).filter((d) => d >= r.desde)) for (const f of filasDelDia(await pedir('skill_1', dia, dia), dia).filas) if (C.esParticulares(f.skillName)) filas.push(filaTraficoWhatsapp(f));
+      if (filas.length) _guardarTraficoWa(db, dest, filas);
+      out.trafico = _sumas(filas);
+      out.partes.push('Tráfico de WhatsApp: ' + filas.length + ' filas día-cola (' + out.trafico.recibidos + ' recibidos)');
+      const cuerpo = await pedir('skill_10', r.desde, r.hasta);
+      const t = require('./wolkvox-modulos').tiemposNivelWhatsapp(Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [], C.esParticulares).filas.filter((f) => f[1] >= r.desde && f[1] <= r.hasta);
+      if (t.length) _guardarTiemposWa(db, dest, r, t, C.esParticulares);
+      out.tiempos = t.length;
+      out.partes.push('Nivel de servicio de WhatsApp: ' + t.length + ' contestadas');
+    },
+  });
+}
+
+// Julio de 2026 de Vestibular (4346) y Tinnitus (4345), que llegaron como «LIBRE»: SIEMPRE por su código. Paso «prueba»: un solo día, que se guarda solo si
+// se parece a los chats de la Tipificación y si las demás colas de ese día siguen iguales a las guardadas (así no son chats que ya estén contados en otra).
+// Paso «resto»: los demás días con chats de esas colas y, si no falla ninguno, el skill_10 del mes. Si un día falla, quedan guardados los que ya llegaron.
+const _codigoCola = (x) => { const v = x && typeof x === 'object' ? _valor(x, ['skill_id']) : undefined; return v === undefined ? '' : String(v).trim(); };
+const _conCola = (x, cola) => Object.fromEntries(Object.entries(x).filter(([k]) => k.toLowerCase() !== 'skill_name').concat([['skill_name', cola]])); // la fila, con el nombre de su cola
+async function recuperarJulio(opts) {
+  const COD = new Map(Object.entries(require('./orlant-colas').LIBRE.codigos)), nombres = [...COD.values()], enLista = nombres.map(() => '?').join(', ');
+  const paso = opts.paso === 'resto' ? 'resto' : 'prueba';
+  const cargadas = (db, dest, r) => db.prepare(`SELECT colaWhatsapp, fechaInicio, fechaFin, totalWhatsapp, contestados, abandonados, serviceLevel10secPct, serviceLevel20secPct, serviceLevel30secPct, serviceLevel5minPct, asaSegundos, ataSegundos, ahtSegundos
+    FROM trafico_whatsapp WHERE campana = ? AND colaWhatsapp IN (${enLista}) AND fechaInicio >= ? AND fechaInicio <= ?`).all(dest.campana, ...nombres, r.desde, r.hasta);
+  const chatsPorDia = (db, dest, r) => { // día -> { código: chats de la Tipificación }
+    const m = new Map();
+    for (const x of db.prepare(`SELECT substr(fecha, 1, 10) AS dia, TRIM(skillId) AS codigo, COUNT(*) AS n FROM tipificaciones WHERE campana = ? AND canal = 'WHATSAPP' AND TRIM(skillId) IN (${enLista}) AND fecha >= ? AND fecha <= ? GROUP BY 1, 2 ORDER BY 1`)
+      .all(dest.campana, ...COD.keys(), r.desde, r.hasta)) m.set(x.dia, Object.assign(m.get(x.dia) || {}, { [x.codigo]: x.n }));
+    return m;
+  };
+  const deLasColas = (cuerpo, dia) => { // skill_1 de un día -> las filas de Tráfico de esos dos códigos, con el nombre de su cola
+    filasDelDia(cuerpo, dia); // valida la respuesta
+    const m = new Map();
+    for (const x of Array.isArray(cuerpo.data) ? cuerpo.data : []) {
+      const cola = COD.get(_codigoCola(x)), c = cola ? convertirFila(_conCola(x, cola), dia) : null;
+      if (!c || !c.fila || !c.fila.totalLlamadas) continue;
+      const f = filaTraficoWhatsapp(c.fila), a = m.get(cola);
+      // Dos filas del mismo código en un día: se suman; sus porcentajes no se pueden sumar y quedan sin dato.
+      m.set(cola, a ? Object.assign(filaTraficoWhatsapp({ skillName: cola, fecha: dia, totalLlamadas: a.totalWhatsapp + f.totalWhatsapp, contestadas: a.contestados + f.contestados }), { abandonados: (a.abandonados || 0) + (f.abandonados || 0) }) : f);
+    }
+    return [...m.values()];
+  };
+  return _recuperar(opts, 'julio', {
+    paso,
+    etiqueta: () => 'Recuperar julio de 2026 de ' + [...COD.keys()].join(' y ') + ' (' + paso + ')',
+    antes: (db, dest, r) => {
+      const dias = [...chatsPorDia(db, dest, r).keys()];
+      if (!dias.includes(r.diaPrueba) || dias.length > r.maxDias) return { estado: 'no_permitido' };
+      const ya = cargadas(db, dest, r);
+      if (paso === 'prueba') return ya.length ? { estado: 'con_datos', filas: ya.length } : null;
+      if (!ya.some((f) => f.fechaInicio === r.diaPrueba)) return { estado: 'sin_prueba' };
+      return dias.every((d) => ya.some((f) => f.fechaInicio === d)) ? { estado: 'con_datos', filas: ya.length } : null;
+    },
+    hacer: async ({ db, dest, r, out, pedir }) => {
+      const chats = chatsPorDia(db, dest, r), fmt = (d) => d.slice(8) + '/' + d.slice(5, 7);
+      const dia = (d, filas) => ({ dia: d, colas: [...COD].map(([codigo, cola]) => { const f = filas.find((x) => x.colaWhatsapp === cola); return { cola, recibidos: f ? f.totalWhatsapp : 0, contestados: f ? f.contestados : 0, abandonados: f ? f.abandonados || 0 : 0, chats: chats.get(d)[codigo] || 0 }; }) });
+      if (paso === 'prueba') {
+        const cuerpo = await pedir('skill_1', r.diaPrueba, r.diaPrueba), filas = deLasColas(cuerpo, r.diaPrueba), x = dia(r.diaPrueba, filas);
+        const guardadas = new Map(db.prepare('SELECT colaWhatsapp AS c, totalWhatsapp AS t, contestados AS k FROM trafico_whatsapp WHERE campana = ? AND fechaInicio = ? AND fechaFin = ?').all(dest.campana, r.diaPrueba, r.diaPrueba).map((f) => [f.c, f.t + '/' + f.k]));
+        const ahora = new Map(filasDelDia({ data: (cuerpo.data || []).filter((f) => !COD.has(_codigoCola(f))) }, r.diaPrueba).filas.filter((f) => dest.colaTraficoWa(f.skillName)).map(filaTraficoWhatsapp).map((f) => [f.colaWhatsapp, f.totalWhatsapp + '/' + f.contestados]));
+        const todas = [...new Set([...guardadas.keys(), ...ahora.keys()])], distintas = todas.filter((c) => guardadas.get(c) !== ahora.get(c));
+        const parecido = x.colas.every((c) => c.recibidos > 0 && Math.abs(c.contestados - c.chats) <= Math.max(4, c.chats * 0.25));
+        out.prueba = Object.assign(x, { parecido, otrasColas: todas.length, otrasDistintas: distintas.map((c) => ({ cola: c, guardada: guardadas.get(c) || null, ahora: ahora.get(c) || null })) });
+        const texto = 'prueba del ' + fmt(r.diaPrueba) + ': ' + x.colas.map((c) => c.cola + ' ' + c.recibidos + ' recibidos, ' + c.contestados + ' contestados y ' + c.chats + ' chats en la Tipificación').join('; ');
+        if (!parecido || distintas.length) { out.estado = 'no_coherente'; out.partes.push(texto + (distintas.length ? '; ' + distintas.length + ' colas de ese día no coinciden con lo guardado' : '') + '; no se guardó nada'); return; }
+        _guardarTraficoWa(db, dest, filas);
+        out.trafico = _sumas(filas);
+        out.partes.push(texto + '; las otras ' + todas.length + ' colas de ese día, iguales a lo guardado; se guardó');
+        return;
+      }
+      const ya = cargadas(db, dest, r), faltan = [...chats.keys()].filter((d) => !ya.some((f) => f.fechaInicio === d)), nuevas = [];
+      out.dias = [];
+      let falla = null;
+      for (const d of faltan) {
+        try { const f = deLasColas(await pedir('skill_1', d, d), d); nuevas.push(...f); out.dias.push(dia(d, f)); } catch (e) { falla = e; break; }
+      }
+      // Con las que ya estaban: cargarTraficoWhatsapp reemplaza todo el rango de cada cola que trae.
+      if (nuevas.length) _guardarTraficoWa(db, dest, ya.concat(nuevas));
+      out.trafico = _sumas(nuevas);
+      out.partes.push('Tráfico de WhatsApp: ' + out.dias.length + ' de ' + faltan.length + ' días, ' + nuevas.length + ' filas día-cola (' + out.trafico.recibidos + ' recibidos)');
+      if (falla) { out.pendientes = faltan.slice(out.dias.length); out.partes.push('faltan ' + out.pendientes.map(fmt).join(', ')); throw falla; }
+      const cuerpo = await pedir('skill_10', r.desde, r.hasta), data = Array.isArray(cuerpo && cuerpo.data) ? cuerpo.data : [];
+      const t = require('./wolkvox-modulos').tiemposNivelWhatsapp(data.filter((x) => COD.has(_codigoCola(x))).map((x) => _conCola(x, COD.get(_codigoCola(x)))), (n) => nombres.includes(n)).filas.filter((f) => f[1] >= r.desde && f[1] <= r.hasta);
+      out.tiempos = t.length;
+      out.tiemposPorCola = nombres.map((n) => ({ cola: n, contestadas: t.filter((f) => f[0] === n).length }));
+      if (!t.length) { // sin el código no se puede saber de qué cola es cada una: no se guarda (se dicen solo los nombres de los campos)
+        out.estado = 'parcial'; out.error = 'sin_codigo'; out.campos = data.length ? Object.keys(data[0]).slice(0, 40) : [];
+        out.partes.push('Nivel de servicio de WhatsApp: ninguna contestada con esos códigos, no se guardó'); return;
+      }
+      _guardarTiemposWa(db, dest, r, t, (n) => nombres.includes(n));
+      out.partes.push('Nivel de servicio de WhatsApp: ' + out.tiemposPorCola.map((x) => x.cola + ' ' + x.contestadas).join(', ') + ' contestadas');
+    },
+  });
 }
 
 // Para /wolkvox/estado (solo admin): horarios, interruptor al arrancar y la última corrida DEL DESTINO.
@@ -1057,7 +1153,7 @@ module.exports = {
   OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
-  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, recuperarCola, correrReplicaOrlant, correrReplicaInterna,
+  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, recuperarCola, recuperarJulio, correrReplicaOrlant, correrReplicaInterna,
   cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
   relojDe, enCurso, // B6a y B6b (14/12/2026)
 };
