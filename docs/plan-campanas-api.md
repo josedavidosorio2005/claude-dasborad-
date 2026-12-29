@@ -324,7 +324,7 @@ Ninguna mostró colas de WhatsApp en `skill_1`. CARTERA no entra por ahora (el u
 8. **Sascha:** ¿qué mide del correo (volumen, tiempo de respuesta, por asesor, motivos)? ¿El equipo **etiqueta** las conversaciones? ¿Hay meta de
    respuesta?
 9. ¿Qué **cliente** verá cada tablero, y con el nombre real de los asesores o con «Asesor N»?
-10. Los **logos**. Hoy en la plataforma están los de ORLANT, Aurora y MOBILIZE.
+10. Los **logos**. Hoy en la plataforma están los de ORLANT, Aurora, MOBILIZE e Infondo.
 
 ### Para el usuario o Gerencia
 

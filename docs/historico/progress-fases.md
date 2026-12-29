@@ -29478,3 +29478,14 @@ Pedido de Sistemas. La tarjeta contaba elementos: a una persona con cinco cosas 
 - **No cambia:** las otras siete tarjetas, el menú, «Asignados», los datos ni las actas. Comparado con el código de antes, con los mismos datos inventados.
 - **Prueba:** `inventario-equipos-completos-29dic.test.js` (siete). En pantalla a 375, 768 y 1440, también con 179 personas.
 - **Se revierte** con un PR que deshaga el merge. No hay migración.
+
+## Martes 29/12/2026 (parte 13): el logo de Infondo (v1.445.0)
+
+El tablero de Infondo mostraba su nombre escrito. Llegó el logo y va en el encabezado, igual que en ORLANT, Aurora y MOBILIZE.
+
+- **La imagen** llegó de 327 x 98, con un degradado azul de fondo. Se calculó ese degradado y se quitó: quedan las letras blancas y el ave en sus azules. Con el fondo se veía como un parche sobre el color del encabezado, y el logo salía más pequeño.
+- **Los archivos:** `infondo-logo.png` (140 x 28) y `infondo-logo@2x.png` (280 x 56) en `public/img/clientes/`. En el celular mide 100 x 20, lo que admite el encabezado.
+- **Dónde:** solo la ficha de Infondo en `orlant-nuevo-logic.js`. El nombre sigue para los lectores de pantalla.
+- **Prueba:** `infondo-logo-29dic.test.js`. En pantalla a 375, 768 y 1440, en claro y oscuro.
+- Falta el logo de Clínica Bivett (`pendientes.md`, fila 10).
+- **Se revierte** con un PR que deshaga el merge.

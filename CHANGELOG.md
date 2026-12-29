@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.445.0 — 29/12/2026
+
+- **Infondo:** su tablero lleva el logo en el encabezado, en vez del nombre escrito. Va sin el fondo azul de la imagen, como los de ORLANT, Aurora y MOBILIZE.
+- Las cifras y las demás campañas no cambian. Clínica Bivett sigue con su nombre hasta que llegue su logo.
+
+
 ## 1.444.0 — 29/12/2026
 
 - **Inventario Sistemas, tarjeta «Equipos asignados»:** ahora cuenta **equipos completos**, uno por persona, y ya no elementos sueltos. Debajo dice cuántas personas tienen el equipo incompleto y cuántos elementos hay asignados, que es el número de antes.

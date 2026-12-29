@@ -22,7 +22,7 @@ El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del
 | 14e | **STA de ORLANT, terapias:** cuáles casos se retiran. Los pedirá él, con su lista | Retirarlos | No tocar ninguno hasta tener la lista y el OK escrito del usuario |
 | 7 | **Hospital La María, WhatsApp:** qué colas son de cada sede | El WhatsApp de las dos sedes | Es lo que más falta |
 | 8 | **Hospital La María, salida:** llega sin sede y no se guarda. ¿Cómo se sabe la sede (¿por asesor?) y se separa en General y 3P? | La salida | Pedirlo junto con el 7 |
-| 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y los dos logos | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
+| 10 | **Infondo y Bivett:** las metas de abandono y de nivel de servicio, y el logo de Bivett | Abrir los tableros completos | Pedirlas juntas; se escriben en la ficha de cada una |
 | 11 | **Bivett:** si atiende domingos y festivos | Nada | Mostrar los días tal como llegan |
 | 59b | **Infondo y Bivett:** qué codificaciones son un buen resultado y cuáles son una cita agendada, y si Bivett lleva agendas e inasistencia | El indicador propio de cada una | Mandarle la lista de las que ya hay, para que marque |
 | 9c | **MOBILIZE:** qué es una salida «conectada». Tráfico Outbound y Tipificación la cuentan distinto | Abrir el tablero nuevo a otros roles | Una sola regla para las dos |
