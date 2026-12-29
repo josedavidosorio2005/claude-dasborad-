@@ -1346,7 +1346,7 @@ function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast
   download(`${acta.numero}_${ACTA_T[acta.tipo].t.replace(/\s+/g,'_')}_${(acta.nombre||acta.items[0]?.codigo||'').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.pdf`,d.output('blob'))}
 
 function dlActa(id){const a=DB.actas.find(x=>x.id===id);if(a)pdfActa(a)}
-async function delActa(id){const a=DB.actas.find(x=>x.id===id);if(!await ask(`¿Eliminar el registro del acta <b>${esc(a.numero)}</b>? Su número no se vuelve a usar.${INV_UNICA.alAnular(a)}`,'Eliminar',true))return;
+async function delActa(id){const a=DB.actas.find(x=>x.id===id);if(!await ask(`¿Eliminar el registro del acta <b>${esc(a.numero)}</b>? Su número no se vuelve a usar.${a.firmada?INV_UNICA.alAnular(a):''}`,'Eliminar',true))return;
   if(a.firmada&&!a.firmada.con){const f=a.firmada.fileId;DB.firmas=DB.firmas.filter(x=>x.fileId!==f);try{await IDB.del(f)}catch(e){}INV_UNICA.reabrir(f)}
   DB.actas=DB.actas.filter(x=>x.id!==id);log('Acta eliminada','agente',a.cedula,a.numero);save();render()}
 /* ========= Apartado Actas ========= */

@@ -76,8 +76,8 @@
     DB.firmas = DB.firmas.filter((x) => x.fileId !== f.fileId); reabrir(f.fileId);
     log('Acta firmada quitada', 'agente', u.cedula, [u.numero, ...L.map((a) => a.numero)].join(', ') + (L.length ? ' vuelven' : ' vuelve') + ' a pendientes'); save(); verHistAg(f.agenteId);
   }
-  // Lo que dice la pregunta de anular, además de lo de siempre.
-  const alAnular = (a) => (!a.firmada ? '' : a.firmada.con ? ` ${esc(a.firmada.nota)}: ese archivo no se borra.` : ' También se quitará el PDF firmado asociado.' + vuelven(cerradasCon(a)));
+  // Lo que dice la pregunta de anular un acta firmada, además de lo de siempre.
+  const alAnular = (a) => (a.firmada.con ? ` ${esc(a.firmada.nota)}: ese archivo no se borra.` : ' También se quitará el PDF firmado asociado.' + vuelven(cerradasCon(a)));
 
   window.INV_UNICA = { boton: (aid, clase = '') => `<button class="btn${clase}" ${aid ? A('actaUnica', aid) : A('actaUnica')}>${ic('pdf')} Una sola acta con todo</button>`, abrir, generar, confirmar, cerrar, unicaDe, quitar, reabrir, alAnular };
 })();
