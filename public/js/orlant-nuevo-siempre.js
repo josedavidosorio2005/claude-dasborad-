@@ -83,7 +83,7 @@ function onSalMesHtml() {
       return '<div class="on-card on-chart-card"><div class="on-cardh"><h3>' + x.n + ' por mes</h3> <small>' + _onEsc(de) + '</small></div>' +
         svLineaPeriodo(todos.map(function (r) { return { k: r[0], v: r[x.i] }; }), { c: x.c, avg: null, fmt: onFmtN, lbl: _onEtqMes, h: 300, titulo: x.n + ' por mes', sel: f.meses, debajo: function (p) { return v[p.k]; },
           tip: function (p) { var j = con.indexOf(p.k); return '<b>' + svEsc(onMesTxt(p.k)) + '</b><br>' + x.n + ': <b>' + onFmtN(p.v) + '</b>' + partes(x, todos.filter(function (r) { return r[0] === p.k; })).map(function (q) { return '<br>' + svEsc(q[0]) + ': <b>' + onFmtN(q[1]) + '</b>'; }).join('') +
-            (p.k === curso ? '<br>Variación contra ' + svEsc(onMesTxt(gdMesAnterior(p.k)).toLowerCase()) + ': sin comparación (mes en curso)' : v[p.k] ? '<br>Variación contra ' + svEsc(onMesTxt(con[j - 1]).toLowerCase()) + ': ' + svEsc(variacionTexto(vari[j])) : ''); } }) +
+            (p.k === curso ? '<br>Variación contra ' + svEsc(onMesTxt(gdMesAnterior(p.k)).toLowerCase()) + ': sin comparar (en curso)' : v[p.k] ? '<br>Variación contra ' + svEsc(onMesTxt(con[j - 1]).toLowerCase()) + ': ' + svEsc(variacionTexto(vari[j])) : ''); } }) +
         '<p class="on-note">▲ ▼ = variación frente al mes anterior (no es un porcentaje del total).' + (curso ? ' ' + _onEsc(onMesTxt(curso)) + ' está en curso: no se compara.' : '') + '</p></div>';
     }).join('') +
     '<div class="on-card"><div class="on-cardh"><h3>Salida por mes</h3> <small>' + _onEsc(de) + ', con la fuente de cada cifra</small></div>' +

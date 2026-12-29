@@ -74,7 +74,7 @@ test('las gráficas: el mes en curso no se compara, y se dice; cuando cierra, se
   const [ll, wa] = graficas(abrir(AUR, ['2026-12']).onSalMesHtml());
   for (const g of [ll, wa]) {
     assert.equal((g.match(/>En curso</g) || []).length, 1); assert.match(g, /no es un porcentaje del total\)\. Diciembre 2026 está en curso: no se compara\.<\/p>/);
-    assert.match(g, /Variación contra noviembre 2026: sin comparación \(mes en curso\)/);
+    assert.match(g, /Variación contra noviembre 2026: sin comparar \(en curso\)/);
   }
   assert.deepEqual(flechas(ll), ['▼ −25 %'], 'noviembre contra octubre; octubre no, porque no hay septiembre');
   // El 15 de enero, diciembre ya cerró.
@@ -86,7 +86,7 @@ test('las gráficas: el mes en curso no se compara, y se dice; cuando cierra, se
 test('«Ver datos» trae las partes de cada mes, y la hoja de Exportar no cambia', () => {
   const w = abrir(AUR, []), globos = [...graficas(w.onSalMesHtml())[1].matchAll(/data-tip="([^"]*)"/g)].map((m) => plano(w.ocLeerGlobo(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'))));
   assert.deepEqual(globos.find((g) => g.t === 'Noviembre 2026').v.map((x) => x[0]), ['WhatsApp de salida', ...PARTES, 'Variación contra el mes anterior']);
-  assert.deepEqual(globos.find((g) => g.t === 'Diciembre 2026').v.map((x) => x.map((y) => y.replace(/\s/g, ' '))), [['WhatsApp de salida', '8'], [PARTES[0], '2'], [PARTES[1], '6'], [PARTES[2], '0'], ['Variación contra el mes anterior', 'sin comparación (mes en curso)']]);
+  assert.deepEqual(globos.find((g) => g.t === 'Diciembre 2026').v.map((x) => x.map((y) => y.replace(/\s/g, ' '))), [['WhatsApp de salida', '8'], [PARTES[0], '2'], [PARTES[1], '6'], [PARTES[2], '0'], ['Variación contra el mes anterior', 'sin comparar (en curso)']]);
   assert.deepEqual(globos.find((g) => g.t === 'Agosto 2026').v.map((x) => x[0]), ['WhatsApp de salida'], 'del archivo mensual, solo el total');
   assert.deepEqual(plano(w.OC_HOJAS.outbound()).map((h) => [h.titulo, h.filas[2]]), [['Llamadas de salida', { Mes: 'Noviembre 2026', Total: 30, Fuente: 'CDR' }], ['WhatsApp de salida', { Mes: 'Noviembre 2026', Total: 32, Fuente: 'CDR' }]]);
 });
