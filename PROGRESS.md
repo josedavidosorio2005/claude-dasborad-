@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.439.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.440.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Colas nuevas de Wolkvox (v1.440.0, 29/12; pedido del usuario):** la carga dejaba por fuera las colas que ningún tablero muestra y solo decía cuántas filas eran. Ahora `server/wolkvox-colas-nuevas.js` anota su código, nombre, día y cantidad con las mismas descargas
+  (`skill_1`, `cdr_1`, `chat_1`) y Cargar datos avisa al administrador (`centro-colas.js`, `/wolkvox/colas-nuevas`). Una cola es su código y su nombre. Qué muestra cada tablero lo dice `reconocedor`: si se agrega una cola a un tablero, el aviso se va solo. Hospital La María
+  queda por fuera (en pausa). Prueba: `colas-nuevas-29dic.test.js`.
 - **Cambio de año (v1.439.3, 29/12; revisión pedida por el usuario):** con la fecha simulada del 31/12 al 4/1 fallaban dos pantallas. ORLANT nuevo › Agendas usa el Año de Tráfico Inbound: si ese año no tiene agendas, va el último que sí (`_onAgdAnio`).
   Cargar datos: en enero el mes anterior es de otro año, y lo dice el servidor (`estado.diciembre`; la pastilla sale de `centroPildora`). Prueba: `cambio-de-anio-29dic.test.js`.
 - **STA, movimientos entre asesoras y tres avisos (v1.439.0; pedido del usuario, 28/12):** `sta_movimientos` (`server/orlant-sta-movimientos.js`, solo de agregar) la llenan dos disparadores sobre `sta_casos`: cualquier ruta que cambie la asesora de un caso, lo retire o lo borre
@@ -1656,3 +1659,4 @@ mismo orden):
 - MOBILIZE nuevo, Tipificación: «Entrada o salida» va de primero y la lista de skills la sigue (v1.439.1, 2026-12-29).
 - Clínica Aurora nuevo: los textos del Tráfico Outbound dicen qué cuenta cada cifra (v1.439.2, 2026-12-29).
 - Cambio de año: Agendas de ORLANT y el estado de Cargar datos en enero (v1.439.3, 2026-12-29).
+- Cargar datos avisa de las colas nuevas de Wolkvox que ningún tablero muestra (v1.440.0, 2026-12-29).

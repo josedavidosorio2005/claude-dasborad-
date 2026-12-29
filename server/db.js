@@ -4123,7 +4123,7 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // (inaord_*, misma ventana y mismo uso: ninguna respuesta en caché las lee), y las de Gestión correo (correo_*; igual).
 // 24/12/2026: + sta_correcciones y sta_correcciones_casos (corregir números de autorización; igual).
 const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones', 'sta_cambios', 'sta_retiros', 'sta_reactivaciones', 'sta_correcciones', 'sta_correcciones_casos', 'sta_movimientos'].concat(require('./orlant-inaord').TABLAS, require('./orlant-correo').TABLAS);
-const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos', 'csp_infracciones' /* S8: conteos de la CSP, no son datos de tableros */].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
+const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos', 'wolkvox_colas_dia', 'wolkvox_colas_nombres', 'wolkvox_colas_revisadas', 'csp_infracciones' /* S8: conteos de la CSP, no son datos de tableros */].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
   db.prepare('INSERT OR IGNORE INTO datos_version (id, n) VALUES (1, 0)').run();
@@ -6038,4 +6038,11 @@ runOnceMigration('inv28dic_serial_torre_opcional_v1', () => {
 runOnceMigration('chats28dic_cierre_v1', () => {
   require('./chats-cierre').asegurarColumna(db);
   if (!config.isTest) console.log('[db] Migracion chats28dic_cierre_v1 aplicada (tipificaciones.cierre).');
+});
+// 29/12/2026 (pedido del usuario): el aviso de colas nuevas de Wolkvox (wolkvox-colas-nuevas.js). Crea sus tres tablas, entra como revisado lo ya
+// decidido y anota lo que ya estaba guardado sin salir en ningún tablero. Las bases de los tableros solo se leen.
+runOnceMigration('colas29dic_avisos_v1', () => {
+  try { require('./wolkvox-colas-nuevas').importarGuardado(db); }
+  catch (e) { console.error('[db] colas29dic_avisos_v1: no se anotó lo guardado:', e.message); } // un aviso no puede impedir que la app arranque
+  if (!config.isTest) console.log('[db] Migracion colas29dic_avisos_v1 aplicada (aviso de colas nuevas de Wolkvox).');
 });

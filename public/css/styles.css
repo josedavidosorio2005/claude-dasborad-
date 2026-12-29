@@ -1768,6 +1768,30 @@ html[data-motion="off"] #gd-panels .aurora-kpi,html[data-motion="off"] #gd-panel
 .cc-aviso{border-radius:var(--r-sm);padding:10px 12px;margin:0 0 12px;font-size:var(--fs-body);background:var(--c-surface-subtle);border:1px solid var(--c-border);}
 .cc-aviso-falta{background:var(--c-warning-bg);color:var(--c-warning-text);border-color:transparent;}
 .cc-aviso-error{background:var(--c-danger-bg);color:var(--c-danger-text);border-color:transparent;}
+/* 29/12/2026: colas de Wolkvox que ningún tablero muestra (centro-colas.js) */
+.cc-colas{border:1px solid var(--c-border);border-radius:var(--r-sm);margin:14px 22px 0;background:var(--c-surface);overflow:hidden;}
+.cc-colas-cab{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;background:var(--c-surface-subtle);color:var(--c-text);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer;}
+.cc-colas-hay .cc-colas-cab{background:var(--c-warning-bg);color:var(--c-warning-text);font-weight:700;}
+.cc-colas-cab span{flex:1;min-width:0;}
+.cc-colas-cab em{font-style:normal;text-decoration:underline;}
+.cc-colas-cuerpo{padding:12px;}
+.cc-colas-nota{margin:0 0 10px;font-size:var(--fs-note);color:var(--c-text-muted);}
+.cc-colas-caja{overflow-x:auto;margin:0 0 10px;}
+.cc-colas-tabla{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-note);color:var(--c-text);}
+.cc-colas-tabla th,.cc-colas-tabla td{padding:8px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--c-border);}
+.cc-colas-tabla small{display:block;font-size:inherit;color:var(--c-text-muted);}
+.cc-colas-accion{text-align:right;}
+.cc-colas-tabla .cc-btn{min-height:44px;white-space:nowrap;}
+.cc-colas-ver{min-height:44px;padding:0;border:0;background:none;color:var(--c-text);font:inherit;font-size:var(--fs-note);text-decoration:underline;cursor:pointer;}
+@media (max-width:900px){
+  .cc-colas{margin:12px 16px 0;}
+  .cc-colas-tabla,.cc-colas-tabla tbody,.cc-colas-tabla tr,.cc-colas-tabla td{display:block;}
+  .cc-colas-tabla thead{display:none;}
+  .cc-colas-tabla tr{padding:8px 0;border-bottom:1px solid var(--c-border);}
+  .cc-colas-tabla td{display:flex;gap:10px;padding:3px 0;border:0;}
+  .cc-colas-tabla td[data-l]::before{content:attr(data-l);flex:0 0 88px;color:var(--c-text-muted);}
+  .cc-colas-accion .cc-btn{width:100%;justify-content:center;margin-top:6px;}
+}
 /* Fase 374: «Alias de asesores» de SURA (Cargar Datos, solo administrador). */
 #sa-host{margin-top:16px}
 .sa-tabla{min-width:0;width:100%}

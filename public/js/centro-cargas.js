@@ -81,6 +81,7 @@ async function _ccCargar() {
   var esTablero = typeof stvEsTeleventas === 'function' && stvEsTeleventas(_cc.cliente);
   _ccOcultarTeleventas();
   document.getElementById('cc-anio').closest('.ig').hidden = esTablero;
+  if (typeof ccColasCargar === 'function') { ccColasMostrar(!_cc.modulo); ccColasCargar(); } // 29/12/2026: colas de Wolkvox sin tablero (solo administrador)
   if (typeof ccHorariosPintar === 'function') ccHorariosPintar(_cc.cliente, _cc.anio); // Fase 367: «Horarios» (también SURA)
   if (typeof ccEquidadPintar === 'function') ccEquidadPintar(_cc.cliente); // Equidad profesionales (ORLANT, 24/11)
   if (esTablero) { await _ccCargarTeleventas(body, gen); return; }
@@ -139,6 +140,7 @@ function _ccOcultarTeleventas() {
 
 function _ccRender() {
   var cm = document.getElementById('centro-modal'); if (cm) cm.scrollTop = 0;
+  if (typeof ccColasMostrar === 'function') ccColasMostrar(!_cc.modulo);
   if (typeof ccEquidadMostrar === 'function') ccEquidadMostrar(_ccEsEquidad()); // pedido de Edwin (27/11): solo abierta
   if (_ccEsEquidad()) _ccRenderEquidad(); else if (_cc.modulo) _ccRenderModulo(); else _ccRenderTarjetas();
 }

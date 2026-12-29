@@ -29366,3 +29366,23 @@ Revisión pedida por el usuario: la plataforma en local, con datos inventados y 
   los chats que abren el 31/12 y cierran el 1/1; los festivos de 2027 y las semanas de la Malla; el conteo por mes de la STA; el límite mensual de Calidad; los códigos y las actas de Inventario (la primera de 2027 es ACT-2027-0001); y la copia mensual del respaldo.
 - **No cambian:** ninguna cifra ni lo que se ve de 2026. Hospital La María no se tocó.
 - **Prueba:** `cambio-de-anio-29dic.test.js` (seis; sin el arreglo fallan cinco). **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
+
+## Martes 29/12/2026 (parte 7): el aviso de colas nuevas de Wolkvox (v1.440.0)
+
+El 28/12 apareció por casualidad una cola de WhatsApp de ORLANT que llevaba seis días sin salir en ningún tablero. La carga deja por fuera lo que no conoce, y el Historial solo decía cuántas filas eran. Pedido del usuario: que los administradores se enteren.
+
+| Qué | Cómo quedó |
+|---|---|
+| De dónde sale | De las mismas descargas de `skill_1`, `cdr_1` y `chat_1`. Ninguna consulta nueva |
+| Qué se guarda | Por cola y día: código, nombre, reporte y cantidad (`wolkvox_colas_dia`). Nada de la llamada, del chat, del asesor ni del cliente |
+| Dónde avisa | En la primera pantalla de Cargar datos, y en el Historial la primera vez, al final del renglón de esa corrida |
+| Quién lo ve | Solo el administrador completo. Los demás roles reciben 403 y su pantalla no lo pide |
+| «Ya lo revisé, no cuenta» | Se deshace en «Ya revisadas». Las dos cosas quedan en el Historial (`WOLKVOX_COLA`) |
+| Lo ya decidido | Entra revisado: Confirmaciones (llamadas), Cancelaciones y Tutelas de ORLANT, los cinco códigos de Aurora y la cola de prueba de Bivett |
+
+- **Una cola es su código y su nombre.** Wolkvox reutiliza los códigos: si uno cambia de nombre, vuelve a avisar y dice qué otros nombres ha tenido. Los códigos de Aurora se revisan sin nombre, porque la carga manual no lo traía.
+- **No se queda pegado:** qué muestra cada tablero se mira al leer. Al agregar la cola a un tablero, el aviso desaparece solo.
+- **La migración** (`colas29dic_avisos_v1`) crea tres tablas y anota lo que ya estaba guardado sin tablero, con su primer día. Las bases de los tableros solo se leen. Lo que la carga descartó antes de hoy no se puede recuperar: esas colas empiezan a contar desde la siguiente corrida.
+- **Si el aviso falla, la carga sigue:** la prueba lo rompe a propósito, y las cifras y las consultas quedan iguales.
+- **No entran:** Hospital La María (en pausa), Molano (apagado) y las réplicas.
+- **Prueba:** `colas-nuevas-29dic.test.js` (nueve). En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro. **Se revierte** con un PR que deshaga el merge; las tres tablas quedarían sin uso.

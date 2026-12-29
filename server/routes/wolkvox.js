@@ -101,6 +101,32 @@ router.get(
   })
 );
 
+// 29/12/2026 (pedido del usuario): las colas de Wolkvox que ningún tablero muestra (wolkvox-colas-nuevas.js), para el aviso de Cargar datos. Solo el
+// administrador completo. No consulta Wolkvox: lee lo que ya anotaron las corridas.
+router.get(
+  '/wolkvox/colas-nuevas',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
+    res.json(require('../wolkvox-colas-nuevas').listar(db));
+  })
+);
+// «Ya lo revisé, no cuenta» (revisada: true) y «Deshacer» (false). Queda en el Historial.
+router.post(
+  '/wolkvox/colas-nuevas/revisar',
+  requireActor,
+  wrap((req, res) => {
+    if (!isFullAdmin(req.actor)) return res.status(403).json({ error: 'Solo el administrador' });
+    const b = req.body || {}, texto = (v) => typeof v === 'string' && v.length <= 200;
+    if (!texto(b.campana) || !texto(b.codigo) || !texto(b.nombre) || typeof b.revisada !== 'boolean') return res.status(400).json({ error: 'Datos inválidos' });
+    const CN = require('../wolkvox-colas-nuevas'), c = CN.marcar(db, { campana: b.campana, codigo: b.codigo, nombre: b.nombre, revisada: b.revisada, quien: actorLabel(req.actor) });
+    if (!c) return res.status(409).json({ error: 'Esa cola ya cambió. Se actualizó la lista.' });
+    logEvent('WOLKVOX_COLA', null, actorLabel(req.actor), c.campana + ' · cola ' + [c.codigo, c.nombre || 'sin nombre'].filter(Boolean).join(' ') + ' · ' +
+      (b.revisada ? 'revisada: no cuenta en los tableros' : 'se deshizo la revisión: vuelve a avisar'));
+    res.json(CN.listar(db));
+  })
+);
+
 router.post(
   '/wolkvox/probar',
   requireActor,

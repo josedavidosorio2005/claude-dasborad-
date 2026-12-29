@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.440.0 — 29/12/2026
+
+- **Cargar datos, aviso de colas nuevas de Wolkvox** (solo administradores): si llega una cola que ningún tablero muestra, sale arriba con su código, su nombre, el primer día, el último y cuántas llamadas o chats trajo.
+- **«Ya lo revisé, no cuenta»** quita el aviso. Se puede deshacer en «Ya revisadas», y las dos cosas quedan en el Historial.
+- Si Wolkvox le cambia el nombre a un código, vuelve a avisar y dice cómo se llamaba antes.
+- Lo que ya se había decidido dejar por fuera entra como revisado.
+- Ninguna cifra cambia, y no se le pide nada nuevo a Wolkvox.
+
+
 ## 1.439.3 — 29/12/2026
 
 - **Preparación del cambio de año.** Dos pantallas iban a fallar desde enero:
