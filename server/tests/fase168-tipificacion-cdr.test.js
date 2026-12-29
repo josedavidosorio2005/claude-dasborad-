@@ -134,12 +134,12 @@ test('etiquetas: los skills de salida se ven "Llamadas de salida" / "WhatsApp de
 
 // ── Mapa en la base: migracion y API ──────────────────────────────────────
 
-test('migracion: tabla skills_whatsapp con la semilla de ORLANT (9), idempotente, sin pisar una edicion, con triggers de datos_version', () => {
+test('migracion: tabla skills_whatsapp con la semilla de ORLANT (10), idempotente, sin pisar una edicion, con triggers de datos_version', () => {
   const filas = db.prepare("SELECT codigo, nombre FROM skills_whatsapp WHERE campana = 'ORLANT' ORDER BY CAST(codigo AS INTEGER)").all();
   assert.deepEqual(filas.map((f) => [f.codigo, f.nombre]), SEMILLA_ORLANT);
   db.prepare("UPDATE skills_whatsapp SET nombre = 'EDITADO' WHERE campana = 'ORLANT' AND codigo = '4042'").run();
   db.crearSkillsWhatsapp();
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM skills_whatsapp WHERE campana = 'ORLANT'").get().n, 9);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM skills_whatsapp WHERE campana = 'ORLANT'").get().n, 10);
   assert.equal(db.prepare("SELECT nombre FROM skills_whatsapp WHERE campana = 'ORLANT' AND codigo = '4042'").get().nombre, 'EDITADO');
   db.prepare("UPDATE skills_whatsapp SET nombre = 'WHATSAPP PAUTAS' WHERE campana = 'ORLANT' AND codigo = '4042'").run();
   const triggers = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'skills_whatsapp'").all();
@@ -169,7 +169,7 @@ test('API: el admin lee y guarda el mapa; quien solo carga Tipificacion lo lee p
   const nuevo = SEMILLA_ORLANT.map(([codigo, nombre]) => ({ codigo, nombre })).concat([{ codigo: '4400', nombre: 'WHATSAPP NUEVO' }]);
   const p = await request(app).put('/api/calidad/tipificacion/skills-whatsapp').set(auth(admin)).send({ campana: 'ORLANT', skills: nuevo });
   assert.equal(p.status, 200, JSON.stringify(p.body));
-  assert.equal(p.body.skills.length, 10);
+  assert.equal(p.body.skills.length, 11);
   assert.equal((await request(app).put('/api/calidad/tipificacion/skills-whatsapp').set(auth(admin)).send({ campana: 'ORLANT', skills: [{ codigo: '1', nombre: 'A' }, { codigo: '1', nombre: 'B' }] })).status, 400);
   assert.equal((await request(app).put('/api/calidad/tipificacion/skills-whatsapp').set(auth(admin)).send({ campana: 'ORLANT', skills: [{ codigo: 'abc', nombre: 'A' }] })).status, 400);
   // Se deja como la semilla.

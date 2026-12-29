@@ -29421,5 +29421,6 @@ Edwin decidió los puntos 63 y 63b de los pendientes. Tres colas de WhatsApp lle
 - **Lo que queda por fuera:** el chat suelto «LIBRE» del 2/12 y la llamada «LIBRE» (4079) del 28/07.
 - **Julio:** la Tipificación ya los suma. El Tráfico y el Nivel de servicio de esas dos colas necesitan 24 consultas, y no se han pedido.
 - **Recuperar el 23 al 28/12:** `POST /wolkvox/recuperar-cola`, solo administrador completo, una vez, 7 consultas. Guarda solo las filas de esa cola.
-- **Prueba:** `orlant-particulares-29dic.test.js` (siete), con Wolkvox falso. En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro.
+- **«Deshacer» una carga guardada antes de hoy:** sus chats vuelven con el nombre de su cola, no con el de Wolkvox. Así no se pierden de los tableros.
+- **Prueba:** `orlant-particulares-29dic.test.js` (ocho), con Wolkvox falso. En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge y una migración que devuelva los tres nombres por su código y sus fechas.

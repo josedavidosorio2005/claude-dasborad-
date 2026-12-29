@@ -83,6 +83,23 @@ test('la corrida de las 7:00 la trae: Tráfico, Nivel de servicio y Tipificació
   assert.ok(Object.values(tt).includes(60), 'Total tráfico suma las dos colas: ' + JSON.stringify(tt));
 });
 
+test('carga a mano y «Deshacer»: repetir reemplaza (no suma), el aviso previo lo dice, y una versión de antes vuelve con el nombre de la cola', async () => {
+  limpiar();
+  const fila = (n) => ({ colaWhatsapp: 'PACIENTES PARTICULARES', fechaInicio: '2026-12-24', fechaFin: '2026-12-24', totalWhatsapp: n, contestados: n });
+  const cargar = (n) => require('../trafico-whatsapp').cargarTraficoWhatsapp(db, { campana: 'ORLANT', archivoNombre: 'x', cargadoPorNombre: 'x', filas: [fila(n)] });
+  cargar(5); cargar(7);
+  assert.deepEqual(db.prepare("SELECT colaWhatsapp c, totalWhatsapp t FROM trafico_whatsapp WHERE campana = 'ORLANT'").all().map((x) => [x.c, x.t]), [[P3, 7]]);
+  await get('/health');
+  const im = await request(app).post('/api/calidad/trafico/whatsapp/carga/impacto').set('Authorization', 'Bearer ' + token).send({ campana: 'ORLANT', archivoNombre: 'x.xlsx', filas: [fila(9)] });
+  assert.equal(im.status, 200, JSON.stringify(im.body)); assert.ok(JSON.stringify(im.body).includes(P3), 'dice que reemplaza esa cola: ' + JSON.stringify(im.body));
+  const V = require('../cargas-versiones');
+  ins.run('ORLANT', 'WHATSAPP', '2026-12-24', 'AGENDADA_INCONEXION', 'PACIENTES PARTICULARES', '4324'); ins.run('ORLANT', 'WHATSAPP', '2026-12-24', 'AGENDADA_INCONEXION', 'WHATSAPP 3P', '4306');
+  V.respaldarAntesDeCambiar(db, 'tipificaciones', { campana: 'ORLANT', meses: ['2026-12'], filtro: { canal: 'WHATSAPP' }, guardadoPorNombre: 'X' });
+  const id = db.prepare("SELECT MAX(id) id FROM cargas_versiones WHERE campana = 'ORLANT' AND tabla = 'tipificaciones'").get().id;
+  assert.equal(V.deshacer(db, id, { actorNombre: 'X' }).restauradas, 2);
+  assert.deepEqual(['PACIENTES PARTICULARES', P3, 'WHATSAPP 3P'].map(cuenta), [0, 1, 1]);
+});
+
 test('ORLANT nuevo: el botón «WhatsApp 3P» suma las dos colas; cada una sigue sola en la lista y ningún chat se cuenta dos veces', () => {
   L.onUsarCampana('ORLANT');
   const colas = L.onOrdenColas(['CONFIRMACIONES', P3, 'WHATSAPP PAUTAS', 'WHATSAPP ORLANT GENERAL', 'WHATSAPP ORLANT 3P']);

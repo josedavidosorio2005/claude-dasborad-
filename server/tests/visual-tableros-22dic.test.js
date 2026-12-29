@@ -100,6 +100,7 @@ test('subpestañas: la elegida no cambia de color al pasar el mouse por encima',
 // ── WhatsApp › Nivel de Servicio: «Total del mes» ──
 const wpp = correr(sacar(JS('whatsapp-tiempos.js'), ['_wppTiemposTotales', '_wppTiemposMesesTexto', '_wppTiemposMesesArchivo', '_wppTiemposDatosExport']), {
   _wppTiemposMesLbl: (m) => 'mes ' + m, gdMesesTexto: (l, f) => l.map(f).join(', '), _wppTiemposUltimo: {}, _wppTiemposUltimoResumen: {},
+  textoNombreCola: require('../../public/js/texto-formato-logic.js').textoNombreCola,
 });
 const plano = (x) => JSON.parse(JSON.stringify(x));
 const RESUMEN = { porMes: [{ mes: '2026-10', total: 2109 }, { mes: '2026-11', total: 2010 }, { mes: '2026-12', total: 1442 }] };

@@ -15,6 +15,7 @@ const db = require('../db');
 const { requireActor, campaignAccess, canLoadData, canLoadModule, campanaDeCarga } = require('../auth');
 const { validate, schemas } = require('../validation');
 const { cargarTraficoWhatsapp } = require('../trafico-whatsapp');
+const { nombreDeColaWa } = require('../orlant-colas');
 const { wrap, logEvent, actorLabel } = require('./shared');
 
 const router = express.Router();
@@ -131,6 +132,7 @@ router.post(
     if (!campaignAccess(req.actor, b.campana)) {
       return res.status(403).json({ error: 'Sin acceso a los datos de esta campana' });
     }
+    b.filas.forEach((f) => { f.colaWhatsapp = nombreDeColaWa(b.campana, f.colaWhatsapp); }); // el nombre con el que se guarda (orlant-colas.js)
     const pares = new Map(); // "cola|inicio|fin" -> { colaWhatsapp, fechaInicio, fechaFin, filasNuevas }
     b.filas.forEach((f) => {
       const clave = f.colaWhatsapp + '|' + f.fechaInicio + '|' + f.fechaFin;

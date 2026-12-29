@@ -177,7 +177,10 @@ function deshacer(db, id, { actorNombre, ahora } = {}) {
     if (filas.length) {
       const cols = Object.keys(filas[0]).filter((c) => c !== 'id');
       const ins = db.prepare(`INSERT INTO ${carga.tabla} (${cols.join(', ')}) VALUES (${cols.map((c) => '@' + c).join(', ')})`);
-      filas.forEach((f) => { const r = {}; cols.forEach((c) => { r[c] = f[c] === undefined ? null : f[c]; }); ins.run(r); });
+      filas.forEach((f) => { const r = {}; cols.forEach((c) => { r[c] = f[c] === undefined ? null : f[c]; });
+        if (carga.tabla === 'tipificaciones' && r.canal === 'WHATSAPP') r.skill = require('./orlant-colas').nombreDeColaWa(v.campana, r.skill, r.skillId, r.fecha); // una versión de antes del 29/12/2026
+        ins.run(r);
+      });
     }
     recalcularDerivados(db, carga, v.campana, v.mes);
     db.prepare('UPDATE cargas_versiones SET restauradoEn = ?, restauradoPorNombre = ? WHERE id = ?').run(t.toISOString(), actorNombre || null, v.id);
