@@ -160,8 +160,8 @@ test('sin Tráfico pero con tiempos de respuesta (septiembre): las tarjetas dice
 test('la salida por mes: las cifras, la fuente y la variación de su pestaña de siempre', async () => {
   const V = await get('/calidad/salida/mensual' + Q), FUENTE = { cdr: 'CDR', archivo: 'Archivo mensual' }, tot = (f, c) => SL.salidaValorLinea(f, c, 'TOTAL');
   assert.deepEqual(V.map((f) => [f.mes, tot(f, 'llamadas'), f.fuenteLlamadas, tot(f, 'wpp'), f.fuenteWpp]), [['2026-08', 123, 'archivo', 47, 'archivo'], ['2026-10', 7, 'cdr', 8, 'cdr'], ['2026-11', 5, 'cdr', 4, 'cdr'], ['2026-12', 7, 'cdr', 61, 'archivo']]);
-  const w = abrir('outbound', []);
-  assert.deepEqual(plano(w._on.datos.salm), V.map((f) => [f.mes, tot(f, 'llamadas'), f.fuenteLlamadas, tot(f, 'wpp'), f.fuenteWpp]));
+  const w = abrir('outbound', []); w.gdHoyLocal = () => '2027-01-15'; // con diciembre cerrado: el mes en curso no se compara (aurora-outbound-textos-29dic.test.js)
+  assert.deepEqual(plano(w._on.datos.salm).map((r) => r.slice(0, 5)), V.map((f) => [f.mes, tot(f, 'llamadas'), f.fuenteLlamadas, tot(f, 'wpp'), f.fuenteWpp]));
   assert.deepEqual(plano(w.onMesesDisponibles()), V.map((f) => f.mes));
   const html = w.onSalMesHtml();
   assert.deepEqual(tablas(html)[0].slice(1), V.map((f) => [w.onMesTxt(f.mes), String(tot(f, 'llamadas')), FUENTE[f.fuenteLlamadas], String(tot(f, 'wpp')), FUENTE[f.fuenteWpp]]));

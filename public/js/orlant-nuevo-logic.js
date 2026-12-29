@@ -69,6 +69,8 @@ var ON_CAMPANAS = {
     filtrosDeSiempre: true,
     whatsapp: true, // Tráfico Inbound con el canal WhatsApp: las tres colas de su Tráfico
     salidaMensual: true, // Tráfico Outbound por mes, con las dos cantidades juntas (no hay detalle por día)
+    // 29/12/2026: sus tarjetas dicen qué cuentan. Lo que suma el WhatsApp de salida, por su código en Wolkvox, y las gráficas no comparan el mes en curso.
+    salidaPartes: [['0', 'Código 0 (la salida en Wolkvox)'], ['4062', 'Confirmaciones (4062)'], ['4063', 'Recordaciones 3 días (4063)']],
     sentidoPrimero: true, // Tipificación (28/12/2026, pedido de Edwin): «Entrada o salida» va de primero y la lista de skills la sigue
     colas: [{ k: 'WHATSAPP', nombre: 'WhatsApp' }, { k: 'CONFIRMACIONES WHATSAPP', nombre: 'Confirmaciones WhatsApp' }, { k: 'RECORDACIONES 3 DIAS', nombre: 'Recordaciones 3 días' }],
   }),

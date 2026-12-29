@@ -135,6 +135,20 @@ function salidaCombinadaPorMes(db, campana) {
   }).filter((f) => f.fuenteLlamadas || f.fuenteWpp);
 }
 
+// 29/12/2026 (Clínica Aurora): las partes del WhatsApp de salida de cada mes, por código: { 'AAAA-MM': { '0': n, '4062': n, '4063': n } }. Son las mismas
+// filas del total (condSalidaWhatsappSql) repartidas: la que no es de una de esas colas es del código 0. Por eso siempre lo suman. {} si no suma otras colas.
+function partesWhatsappSalida(db, campana) {
+  const ids = require('./tipificaciones').whatsappSalidaIds(campana), fuera = sinCodificacionesSql(campana), out = {};
+  if (!ids.length) return out;
+  const parte = 'CASE ' + ids.map((id) => `WHEN TRIM(COALESCE(skillId, '')) = '${id}' OR TRIM(skill) = 'Skill ${id}' THEN '${id}'`).join(' ') + " ELSE '0' END";
+  for (const f of db.prepare(`SELECT substr(fecha,1,7) AS mes, ${parte} AS parte, COUNT(*) AS n FROM tipificaciones
+    WHERE campana = ? AND canal = 'WHATSAPP' AND ${condSalidaWhatsappSql(campana)}${fuera && ' AND ' + fuera} GROUP BY mes, parte`).all(campana)) {
+    if (!out[f.mes]) out[f.mes] = Object.fromEntries(['0', ...ids].map((id) => [id, 0]));
+    out[f.mes][f.parte] = f.n;
+  }
+  return out;
+}
+
 // Para el editor: los asesores con salidas en ese mes, con su linea (o null).
 function asesoresSalidaDelMes(db, campana, mes) {
   const lineas = lineasPorMes(db, campana, mes)[mes] || {};
@@ -201,6 +215,7 @@ module.exports = {
   salidasPorAsesor,
   salidaCdrPorMes,
   salidaCombinadaPorMes,
+  partesWhatsappSalida,
   asesoresSalidaDelMes,
   guardarLineasDelMes,
 };

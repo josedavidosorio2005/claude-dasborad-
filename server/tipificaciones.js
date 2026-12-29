@@ -127,9 +127,11 @@ function condSalidaLlamadasSql(campana) { return salidaPorGuion(campana) ? COND_
 // cuando faltaba SKILL_NAME (HistChat): desde la carga por API, el WhatsApp de salida de ORLANT salía en 0 en todos
 // los meses. Cada chat guarda su SKILL_ID, así que esto corrige también los meses ya cargados, sin recargar nada.
 const SALIDA_WA_SKILL_ID_0_SQL = "TRIM(COALESCE(skillId, '')) = '0'";
+// Los códigos que ese cliente cuenta como WhatsApp de salida además del 0 (Aurora: 4062 y 4063).
+function whatsappSalidaIds(campana) { return ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaSkillIds || []).map((x) => String(x).replace(/[^0-9]/g, '')).filter((x) => x && x !== '0'); }
 function condSalidaWhatsappSql(campana) {
   if ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaPendiente) return '(1 = 0)'; // Fase AU13: 0 hasta definir colas
-  const ids = ((SALIDA_POR_CLIENTE[campana] || {}).whatsappSalidaSkillIds || []).map((x) => String(x).replace(/[^0-9]/g, '')).filter((x) => x && x !== '0');
+  const ids = whatsappSalidaIds(campana);
   if (!ids.length) return `(tipoInteraccion = 'outbound_ma' OR ${SALIDA_WA_SKILL_ID_0_SQL})`;
   const lista = ids.map((x) => "'" + x + "'").join(', ');
   const nombres = ids.map((x) => "'Skill " + x + "'").join(', ');
@@ -482,6 +484,7 @@ module.exports = {
   condSalidaLlamadasSql,
   condSalidaCanalSql,
   condSalidaWhatsappSql,
+  whatsappSalidaIds,
   salidaSinLineas,
   usaClasificacionAsesores,
   tipificacionesWhereClausulas,
