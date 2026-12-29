@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.449.0 — 30/12/2026
+
+- **Inventario Sistemas, «Una sola acta con todo»:** un botón nuevo en la ficha de la persona, en su historial y en «Actas pendientes». Saca una sola acta de entrega con todo lo que la persona tiene asignado hoy.
+- **Al subirla firmada, se cierran las actas de entrega pendientes que cubre.** Quedan «Firmada», con la nota «Firmada con el acta N.º …» y el mismo archivo. No se borran ni cambian de número. Antes de guardar se ve cuáles se van a cerrar.
+- **Siguen pendientes** las de devolución, las de cambio y las de lo que se entregó después.
+- **Si se quita la firma o se anula esa acta,** las que cerró vuelven a pendientes.
+
+
 ## 1.448.0 — 30/12/2026
 
 - **Notificaciones con sonido:** cuando llega un ticket nuevo o un monitoreo nuevo de calidad, suena un tono corto y suave. Si llegan varios a la vez, suena una sola vez, y con varias pestañas de SinCo abiertas suena solo en una.
