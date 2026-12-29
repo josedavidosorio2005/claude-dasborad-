@@ -8,8 +8,9 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.440.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.441.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **STA, «Última codificación» (v1.441.0, 29/12; pedido de Edwin):** la explicación de «Regresar por codificación» dice dónde está hoy cada caso que cuenta la torta (`dondeEstan`), y «Agentes y asignación» y «Ver listado» filtran por la última codificación, de cualquier mes (`pasaUltima` en la página, `_pasaUltima` en `server/orlant-sta.js`). Todo desde el generador (`generar-sta.js`, 8u). Sin migración.
 - **Colas nuevas de Wolkvox (v1.440.0, 29/12; pedido del usuario):** la carga dejaba por fuera las colas que ningún tablero muestra y solo decía cuántas filas eran. Ahora `server/wolkvox-colas-nuevas.js` anota su código, nombre, día y cantidad con las mismas descargas
   (`skill_1`, `cdr_1`, `chat_1`) y Cargar datos avisa al administrador (`centro-colas.js`, `/wolkvox/colas-nuevas`). Una cola es su código y su nombre. Qué muestra cada tablero lo dice `reconocedor`: si se agrega una cola a un tablero, el aviso se va solo. Hospital La María
   queda por fuera (en pausa). Prueba: `colas-nuevas-29dic.test.js`.
@@ -1660,3 +1661,4 @@ mismo orden):
 - Clínica Aurora nuevo: los textos del Tráfico Outbound dicen qué cuenta cada cifra (v1.439.2, 2026-12-29).
 - Cambio de año: Agendas de ORLANT y el estado de Cargar datos en enero (v1.439.3, 2026-12-29).
 - Cargar datos avisa de las colas nuevas de Wolkvox que ningún tablero muestra (v1.440.0, 2026-12-29).
+- STA: dónde están hoy los casos de cada codificación y filtro «Última codificación» (v1.441.0, 2026-12-29).

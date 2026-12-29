@@ -29386,3 +29386,21 @@ El 28/12 apareció por casualidad una cola de WhatsApp de ORLANT que llevaba sei
 - **Si el aviso falla, la carga sigue:** la prueba lo rompe a propósito, y las cifras y las consultas quedan iguales.
 - **No entran:** Hospital La María (en pausa), Molano (apagado) y las réplicas.
 - **Prueba:** `colas-nuevas-29dic.test.js` (nueve). En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro. **Se revierte** con un PR que deshaga el merge; las tres tablas quedarían sin uso.
+
+## Martes 29/12/2026 (parte 8): STA, dónde están hoy los casos y filtro «Última codificación» (v1.441.0)
+
+Edwin vio muchos «No contesta» en la torta de diciembre y muy pocos en Gestionados, y quería volver a lanzarlos. No faltaba ninguno: casi todos ya se habían devuelto. La torta cuenta el caso aunque se devuelva; Gestionados, solo los que siguen ahí. Y no se podía elegir, entre los disponibles, los que antes fueron «No contesta».
+
+| Qué | Cómo quedó |
+|---|---|
+| «Dónde están hoy» | En Gestionados, al elegir una codificación: siguen aquí, en bandejas, disponibles y fuera de gestión. Con la misma regla de la torta (una gestión por caso y mes), sus fechas, su servicio y su Descripción CUPS |
+| Un mes ya cerrado | Aparece una quinta parte cuando hace falta: los que están en Gestionados con otra gestión de un mes posterior |
+| Filtro «Última codificación» | En «Agentes y asignación» y en «Ver listado»: todas, sin gestiones, o una codificación (todos los meses o uno). Es la misma de la columna «Última codificación» de Gestionados |
+| Al asignar | Toma solo los filtrados, los más antiguos primero. Con este filtro pide confirmar y dice cuántos hay |
+| Excel de «Ver listado» | Dos columnas al final: última codificación y su mes. Los demás Excel no cambian |
+
+- **La página y el servidor filtran igual** (`pasaUltima` y `_pasaUltima`): la prueba compara las dos listas. Un filtro mal escrito responde 400.
+- **Comprobado en producción, solo leyendo:** 38 combinaciones de codificación y periodo; en todas la suma da el número de la torta.
+- **De paso:** en el celular, el panel de asignar se salía de la pantalla. Ya pasaba antes.
+- **Inasistencia y Ordenamiento 3P no entran:** su código es otro y hoy no tienen registros. Convendría solo el filtro, cuando carguen su base.
+- **Prueba:** `sta-ultima-codificacion-29dic.test.js` (cuatro). En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro. **Se revierte** con un PR que deshaga el merge. No hay migraciones ni datos nuevos.
