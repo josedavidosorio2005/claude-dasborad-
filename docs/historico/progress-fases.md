@@ -29353,14 +29353,14 @@ Una cifra de esa sección no se lograba cuadrar con Wolkvox. Las cifras estaban 
 
 ## Martes 29/12/2026 (parte 6): el cambio de año (v1.439.3)
 
-Revisión pedida por el usuario: la plataforma en local, con datos inventados y la fecha simulada del 31/12/2026 al 4/1/2027. Fallaban dos pantallas y una prueba.
+Revisión pedida por el usuario: la plataforma en local, con datos inventados y la fecha simulada del 31/12/2026 al 4/1/2027. Fallaban dos pantallas y dos pruebas.
 
 | Dónde | Qué pasaba en enero | Ahora |
 |---|---|---|
 | ORLANT nuevo, Agendas | Usa el Año de Tráfico Inbound, que en Agendas no se ve. Con la primera llamada de enero pasaba a 2027 y decía «No hay citas agendadas», aunque hubiera agendas de 2026 (esa base se carga a mano) | Si el año elegido no tiene agendas, muestra el último que sí tiene, y lo dice |
 | Cargar datos, tarjetas | Buscaba diciembre entre los meses de 2027: todos los módulos decían «Falta diciembre» todo enero. El 1/1, «Sin datos todavía» | El servidor dice si diciembre está cargado (`estado.diciembre`, solo en enero) |
 | Cargar datos, Equidad | «Pendiente» hasta que hubiera un mes de 2027, aunque diciembre estuviera completo | «Al día» si cada base tiene diciembre |
-| Prueba `ver-gestiones-cliente-23dic` | Sus gestiones inventadas son de diciembre: desde el 1/1 fallaba y dejaba el CI en rojo | Corre siempre con la fecha del 23/12 |
+| Pruebas `ver-gestiones-cliente-23dic` y `aurora-nuevo-filtros-28dic` | Dependían de la fecha de hoy: desde el 1/1 fallaban y dejaban el CI en rojo. La plataforma estaba bien | Llevan su propia fecha |
 
 - **Lo demás salió bien:** los filtros de mes y año, el mes en curso, la variación de enero contra diciembre y los rangos que cruzan de año (ORLANT, Aurora, MOBILIZE e Infondo); la corrida del 1/1, que trae el 31/12;
   los chats que abren el 31/12 y cierran el 1/1; los festivos de 2027 y las semanas de la Malla; el conteo por mes de la STA; el límite mensual de Calidad; los códigos y las actas de Inventario (la primera de 2027 es ACT-2027-0001); y la copia mensual del respaldo.

@@ -161,6 +161,7 @@ test('«Ver datos» de Encuestas por entidad trae todas, aunque la lista muestre
 test('los demás tableros: su salida por mes sigue con todo el año; y Hospital La María no cambia en nada, está en pausa', () => {
   const P = abrir({ campana: 'MOBILIZE', seccion: 'outbound' });
   P.w.onIniciar(Object.assign(plano(P.on.datos), { salm: SALIDA.map((x) => [x[0], x[1], 'cdr', x[2], 'cdr']) })); // MOBILIZE saca su salida del CDR
+  P.on.f.anio = '2026'; // aquí no hay llamadas de entrada, y sin ellas abre en el año de hoy: desde enero sería 2027
   assert.ok(!P.w.onFicha().filtrosDeSiempre);
   P.mes('2026-09'); assert.equal(P.w.onSalMeses().length, 4); assert.match(P.w.onSalMesHtml(), /Meses de 2026<\/small>/);
   for (const c of ['ORLANT', 'HOSPITAL LA MARIA - CASTILLA', 'HOSPITAL LA MARIA - SEDE 33', 'INFONDO', 'CLINICA BIVETT']) { P.w.onUsarCampana(c); assert.ok(!P.w.onFicha().filtrosDeSiempre, c); }
