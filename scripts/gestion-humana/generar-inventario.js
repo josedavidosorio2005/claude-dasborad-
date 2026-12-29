@@ -565,7 +565,17 @@ const CSS_UNICA = `
 .aunica li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .aunica li:first-child{border-top:0}
 .aunica small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.aunica-n{margin:4px 0;color:var(--muted);font-size:13px}`;
+.aunica-n{margin:4px 0;color:var(--muted);font-size:13px}
+/* En el celular, los botones de abajo de la ficha y del historial van de a tres por renglón; «Entregar», en el suyo. */
+@media (max-width:640px){
+  .mfoot:has([data-act=actaUnica])>span{display:none}
+  .mfoot:has([data-act=actaUnica]) .left{flex:1 1 72px;margin:0}
+  .mfoot:has([data-act=actaUnica]) .btn{flex:1 1 66px;min-height:44px;justify-content:center;text-align:center;white-space:normal;line-height:1.25;padding:6px 8px}
+  .mfoot:has([data-act=actaUnica]) .btn svg{display:none}
+  .mfoot .btn[data-act=actaUnica]{flex-basis:108px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=openActaGen]{flex-basis:90px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=doEntrega]{flex-basis:100%}
+}`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
 <!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
