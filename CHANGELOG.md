@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.447.0 — 29/12/2026
+
+- **Inventario Sistemas, casilla «Descargar el acta al guardar»:** está al lado del botón que guarda, al entregar un elemento y al recibirlo. Marcada, el acta se descarga como siempre. Sin marcar, solo se guarda el movimiento.
+- **Sin descargarla, el acta se crea igual,** con su número, y queda en «Actas pendientes». Se baja después con el botón «PDF».
+- **Recuerda lo último que eligió cada usuario,** en cualquier computador. La primera vez sale marcada.
+- Las firmas, la numeración y las actas que ya existían no cambian.
+
+
 ## 1.445.0 — 29/12/2026
 
 - **Infondo:** su tablero lleva el logo en el encabezado, en vez del nombre escrito. Va sin el fondo azul de la imagen, como los de ORLANT, Aurora y MOBILIZE.
