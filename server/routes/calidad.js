@@ -635,16 +635,16 @@ router.get(
   wrap((req, res) => {
     const nombre = enlace.claveNombre(req.actor.nombre); // Fase 353b
     const campana = (req.actor.asesorCampana || '').trim();
-    if (!req.actor.id && !nombre) return res.json({ count: 0 });
+    if (!req.actor.id && !nombre) return res.json({ count: 0, ultimo: 0 });
     const row = db
       .prepare(
-        `SELECT COUNT(*) AS n FROM monitoreos
+        `SELECT COUNT(*) AS n, COALESCE(MAX(id), 0) AS ultimo FROM monitoreos
          WHERE ((asesorUserId = @id) OR (asesorUserId IS NULL AND campana = @campana AND nombre_clave(asesor) = @nombre))
            AND vistoPorAsesorAt IS NULL
            AND id > @desde`
       )
       .get({ id: req.actor.id || 0, nombre, campana, desde: alertaAsesorDesdeId() });
-    res.json({ count: row.n });
+    res.json({ count: row.n, ultimo: row.ultimo }); // ultimo: el más nuevo sin ver (campana y sonido, 29/12/2026)
   })
 );
 
