@@ -29424,3 +29424,18 @@ Edwin decidió los puntos 63 y 63b de los pendientes. Tres colas de WhatsApp lle
 - **«Deshacer» una carga guardada antes de hoy:** sus chats vuelven con el nombre de su cola, no con el de Wolkvox. Así no se pierden de los tableros.
 - **Prueba:** `orlant-particulares-29dic.test.js` (ocho), con Wolkvox falso. En pantalla, con datos inventados, a 375, 768 y 1440, en claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge y una migración que devuelva los tres nombres por su código y sus fechas.
+
+## Martes 29/12/2026 (parte 10): ORLANT, el Tráfico de julio de Vestibular y Tinnitus (v1.442.1)
+
+La parte 9 sumó los «LIBRE» de julio en la Tipificación. Faltaban su Tráfico y su Nivel de servicio, que nunca se guardaron. El usuario autorizó 24 consultas, solo para los códigos 4346 y 4345.
+
+| Paso | Consultas | Qué hace |
+|---|---|---|
+| `prueba` | 1 de `skill_1` | Pide el 16/07 (jueves, con chats de las dos colas). Lo guarda solo si se parece a la Tipificación y si las demás colas de ese día siguen iguales a lo guardado |
+| `resto` | 22 de `skill_1` y 1 de `skill_10` | Los demás días con chats de esas colas y, si ninguno falla, el Nivel de servicio del mes |
+
+- **«Se parece»:** los contestados y los chats difieren en 4 o menos, o en un 25 %. En colas de ese tamaño, el 98 % de los días de martes a jueves cabe ahí (medido de julio a diciembre).
+- **Siempre por el código,** no por el nombre: el 28/07 hay una llamada de otra cola, la 4079, que también se llama «LIBRE».
+- **Si un día falla:** se guardan los que ya llegaron, dice cuáles faltan y no insiste ese día.
+- **Se revierte** en Cargar datos, con «Deshacer», en las dos cargas de julio: Tráfico de WhatsApp y Nivel de servicio de WhatsApp. La versión más vieja de hoy deja el mes como estaba.
+- **Prueba:** `orlant-julio-29dic.test.js` (seis), con Wolkvox falso.

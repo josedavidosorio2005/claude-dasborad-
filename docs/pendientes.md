@@ -121,7 +121,6 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | Cuándo | Qué | Quién |
 |---|---|---|
-| Con OK del usuario | **ORLANT, julio:** el Tráfico y el Nivel de servicio de Vestibular y Tinnitus no se cargaron, porque llegaron como «LIBRE». La Tipificación ya los suma. Son 24 consultas: 23 de `skill_1` (los días con chats) y 1 de `skill_10` | Usuario |
 | Cuando cierre diciembre | ORLANT, «Ejecutar ahora» de diciembre: `no_conectadas` (días 1 al 15) | Con OK del usuario |
 | 01/01/2027 | Revisar que «Salud del servidor» diga S3 OK y que exista la primera copia mensual de enero | Sesión siguiente |
 | Enero | Repetir el ensayo de restauración dentro de AWS (CloudShell), trayendo el respaldo de S3: es la parte que falta probar. El 28/12 se ensayó con un respaldo real, fuera de producción, y salió todo bien. Paso a paso en `restaurar-respaldo.md` | El usuario |
