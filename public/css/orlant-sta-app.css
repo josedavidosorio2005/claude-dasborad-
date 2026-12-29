@@ -265,3 +265,10 @@ svg.ch .eje{stroke:var(--sta-eje,#c9d3d9);stroke-width:1}
 .sta-elim .bd{flex:1 1 auto;min-height:0;overflow:auto}
 .sta-elim footer{flex:0 0 auto}
 .sta-elim footer .btn{white-space:normal}
+.gs-hoy{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 8px;padding:0}
+.gs-exp>small{display:block}
+.gs-hoy b{font-size:15px;font-variant-numeric:tabular-nums}
+.gs-antes{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#fUlt,#saUlt{width:100%;min-width:0}
+#saUlt{max-width:360px}
+@media(max-width:900px){.asig{grid-template-columns:minmax(0,1fr)}#asigPanel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#asigPanel .grid-f>*{min-width:0}}

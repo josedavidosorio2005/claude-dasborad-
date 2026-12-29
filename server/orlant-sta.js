@@ -870,13 +870,22 @@ function _lista(v) {
 }
 const RE_DIA = /^\d{4}-\d{2}-\d{2}$/;
 function _dia(v) { if (v === undefined || v === null || v === '') return ''; if (!RE_DIA.test(String(v))) throw new StaError(400, 'Fecha inválida'); return String(v); }
+// «Última codificación» (pedido de Edwin, 29/12/2026): la misma de la columna (_ult), de cualquier mes. 'sin' = sin gestiones,
+// '|codificación' = de cualquier mes, 'AAAA-MM|codificación' = de ese mes. Igual que pasaUltima (generar-sta.js).
+function _pasaUltima(db, v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string' || v.length > 220 || !/^(sin|(\d{4}-\d{2})?\|[^]+)$/.test(v)) throw new StaError(400, 'Filtro inválido');
+  const m = resumenGestiones(db), i = v.indexOf('|'), tipi = v.slice(i + 1), mes = v.slice(0, Math.max(i, 0));
+  return (numero) => { const u = m.get(numero); return v === 'sin' ? !u : !!u && u.tipi === tipi && (!mes || String(u.fg).slice(0, 7) === mes); };
+}
 function disponiblesFiltrados(db, filtros) {
-  const f = filtros || {};
+  const f = filtros || {}, pasaUltima = _pasaUltima(db, f.ultima);
   const ent = _lista(f.entidad), serv = _lista(f.servicio), cups = _lista(f.cups);
   const rangos = [['Fecha Ingreso Sta', _dia(f.ingD), _dia(f.ingH)], ['Fecha Autorizacion', _dia(f.autD), _dia(f.autH)], ['Fecha Expiracion', _dia(f.expD), _dia(f.expH)]];
   return db.prepare("SELECT numero, datos FROM sta_casos WHERE campana = ? AND retiroId IS NULL AND agenteId IS NULL AND estado = 'pendiente'").all(CAMPANA)
     .map((r) => ({ numero: r.numero, d: JSON.parse(r.datos) }))
-    .filter(({ d }) => {
+    .filter(({ numero, d }) => {
+      if (pasaUltima && !pasaUltima(numero)) return false;
       if (ent && !ent.has(String(d['Entidad'] || ''))) return false;
       if (serv && !serv.has(String(d['Servicio'] || ''))) return false;
       if (cups && !cups.has(String(d['Descripcion Cups'] || ''))) return false;

@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.441.0 — 29/12/2026
+
+- **Gestión STA, Gestionados:** al elegir una codificación en «Regresar a disponibles», ahora dice **dónde están hoy** los casos que cuenta la torta: cuántos siguen ahí, en bandejas de asesoras, disponibles y fuera de gestión. La suma da siempre el número de la torta.
+- **Agentes y asignación:** filtro nuevo **«Última codificación»**, de todos los meses o de uno. Sirve para volver a lanzar, por ejemplo, solo los «No contesta». Antes de asignar dice cuántos hay y pide confirmar.
+- **Sin asignar, «Ver listado»:** el mismo filtro, y la última codificación con su mes en la tabla y en el Excel.
+- En el celular, el panel de asignar ya no se sale de la pantalla.
+- Ninguna cifra cambia.
+
+
 ## 1.440.0 — 29/12/2026
 
 - **Cargar datos, aviso de colas nuevas de Wolkvox** (solo administradores): si llega una cola que ningún tablero muestra, sale arriba con su código, su nombre, el primer día, el último y cuántas llamadas o chats trajo.
