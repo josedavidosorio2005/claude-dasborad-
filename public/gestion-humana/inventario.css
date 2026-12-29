@@ -288,6 +288,12 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
 .eqp-q{grid-column:1/-1;font-size:13.5px;line-height:1.9}
 .eqp-q small{line-height:1.45}
 .two>section.card{align-self:start}
+/* SinCo (29/12): «Una sola acta con todo»: las actas que se cierran, una por renglón. */
+.aunica{list-style:none;margin:8px 0;padding:0}
+.aunica li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.aunica li:first-child{border-top:0}
+.aunica small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.aunica-n{margin:4px 0;color:var(--muted);font-size:13px}
 /* SinCo (revisión, 24/12): lo que se veía mal al recorrer todas las ventanas. */
 .f .dest input{width:auto;flex:none} /* «¿A dónde pasa?»: cada opción en su renglón, no partida */
 .f:has(>.dest){grid-column:1/-1}
