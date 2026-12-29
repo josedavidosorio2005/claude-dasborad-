@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.447.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.448.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
   Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
@@ -148,6 +148,9 @@ narrativo de cada fase, fase por fase, vive en
 - **Infondo y Clínica Bivett, Tipificación y salida (v1.433.0, 28/12; reunión con Edwin):** «Detalle por día» es la octava tarjeta (`detalleTarjeta`) y la sección `tipcdr` (`orlant-nuevo-basico.js`) trae la torta con dos tarjetas,
   Entrada y Salida, y filtro de skill; Gerencia no la ve. De la misma `cdr_1` se guarda la salida (`sedeHlm.salida`), que llega sin skill; «PRUEBA» sigue fuera. Julio a noviembre se vuelve a pedir una vez, con `modulo: cdr`
   (`RECARGA_SALIDA`). Prueba: `infondo-bivett-tipificacion-28dic.test.js`.
+- **Notificaciones: campana y sonido (v1.448.0, 30/12; pedido del usuario):** `notificaciones.js` pone la campana en las cuatro barras y toca `audio/aviso.wav` (propio, 19 KB, lo hace `scripts/sonido/generar-aviso.js`). Las reglas
+  están en `notificaciones-logic.js`. Usa las consultas de siempre: `/tickets/contador` y `/monitoreos/mios/nuevos` traen también `ultimo`, el número de la más nueva sin ver. No hay consultas nuevas ni cambios en la CSP. Las pestañas del
+  mismo usuario comparten en `localStorage` lo último que sonó. Otra fuente, como el chat interno, se conecta con `notifRegistrar` y `notifRecibir`, sin tocar ese archivo. Prueba: `notificaciones-sonido-29dic.test.js`.
 - **Infondo, su logo (v1.445.0, 29/12; pedido del usuario):** en la ficha de `orlant-nuevo-logic.js`, con `img/clientes/infondo-logo.png` y su `@2x`, sin el fondo azul con que llegó. Bivett sigue con su nombre. Prueba: `infondo-logo-29dic.test.js`.
 - **Infondo y Clínica Bivett, lo común (v1.437.0, 28/12; pedido del usuario y de Edwin):** Exportar, «Ver datos», variación contra el mes anterior y mes parcial, con `orlant-nuevo-comun.js`. En la ficha es `comun`, aparte de `comoSiempre`: no
   les cambia las cuentas, no les pone metas y no les da «Actualizar datos». La codificación «PRUEBA» sale de la Tipificación al leer (`sinCodificaciones`, `server/tipificaciones.js`); en la base sigue. Por eso la entrada de la Tipificación tiene
@@ -1681,3 +1684,4 @@ mismo orden):
 - Inventario Sistemas: la tarjeta «Equipos asignados» cuenta equipos completos (v1.444.0, 2026-12-29).
 - Infondo: su logo en el tablero (v1.445.0, 2026-12-29).
 - Inventario Sistemas: elegir si el acta se descarga al entregar o recibir (v1.447.0, 2026-12-29).
+- Notificaciones: campana y sonido (v1.448.0, 2026-12-30).

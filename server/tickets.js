@@ -199,8 +199,9 @@ function borrar(db, ticket) {
   })();
 }
 
+// Cuántos hay en «Nuevo» y el número del más reciente (29/12/2026: con él la campana sabe si llegó uno, sin otra consulta).
 function contarNuevos(db) {
-  return db.prepare("SELECT COUNT(*) AS n FROM tickets WHERE estado = 'NUEVO'").get().n;
+  return db.prepare("SELECT COUNT(*) AS nuevos, COALESCE(MAX(id), 0) AS ultimo FROM tickets WHERE estado = 'NUEVO'").get();
 }
 
 // Lo que sale al navegador: sin autorId ni autorUser (no hacen falta para mostrar).

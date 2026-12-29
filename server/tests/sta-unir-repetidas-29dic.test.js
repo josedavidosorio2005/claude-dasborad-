@@ -279,7 +279,8 @@ test('pantalla del administrador: compara la pareja, revisa, une y revierte', as
   await s.app.pintarRetiros(); assert.match(s.$('retLista').innerHTML, /Unir autorizaciones repetidas<\/td><td>Unido a 0007800007\. Es la misma \(inventado\)[\s\S]*?Se devuelve con «Revertir» la unión/);
   p = s.app.revertirUnion(id); assert.match(await s.ventana(), /¿Revertir esta unión\? 7800007 vuelve a ser un caso aparte, con 1 gestión\. 0007800007 queda con 1\./); s.aceptar(); await p; assert.deepEqual(casosYGestiones(), f);
   // Dos pantallas a la vez: si algo cambió desde la revisión, no se une y lo dice.
-  await s.app.revisarUnion((await lista()).repetidas.findIndex((x) => x.seVa === C)); cambiarEstado(C, 'Cumplida', '2026-12-12 08:00:00'); s.$('uniMotivo').value = 'x'; p = s.app.confirmarUnion(); await s.ventana(); s.aceptar(); await p;
+  // Tras revertir, la app vuelve a pedir su lista por su cuenta: se espera, para no revisar con la de antes (falló en la CI el 29/12).
+  await s.app.pintarUniones(); await s.app.revisarUnion((await lista()).repetidas.findIndex((x) => x.seVa === C)); cambiarEstado(C, 'Cumplida', '2026-12-12 08:00:00'); s.$('uniMotivo').value = 'x'; p = s.app.confirmarUnion(); await s.ventana(); s.aceptar(); await p;
   assert.match(s.$('uniMsg').innerHTML, /No se pudo unir: Los casos cambiaron desde la revisión: no se unió nada\. Vuelve a revisar\./); assert.equal(caso(C).retiroId, null);
   s.app.cancelarUnion(); assert.match(s.$('uniMsg').innerHTML, /No se unió nada/); await s.app.confirmarUnion(); assert.equal(caso(C).retiroId, null);
 });

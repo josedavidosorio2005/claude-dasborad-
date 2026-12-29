@@ -61,7 +61,7 @@ router.put('/tickets/tipos/:codigo', requireActor, wrap((req, res) => {
 
 router.get('/tickets/contador', requireActor, wrap((req, res) => {
   if (!T.esGestor(req.actor)) return res.status(403).json({ error: 'Solo el administrador o Reportes' });
-  res.json({ nuevos: T.contarNuevos(db) });
+  res.json(T.contarNuevos(db)); // { nuevos, ultimo }
 }));
 
 router.get('/tickets', requireActor, validate(schemas.ticketsListaQuery, 'query'), wrap((req, res) => {
