@@ -7,6 +7,12 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.439.1 — 29/12/2026
+
+- **MOBILIZE (tablero nuevo), Tipificación:** «Entrada o salida» va de primero, y la lista de skills muestra solo los de lo que elijas, igual que en Clínica Aurora. Con «Todos» salen todos.
+- Si el skill que tenías elegido no es de entrada (o de salida), vuelve a «Todos» y la pantalla no queda vacía. Las cifras no cambian.
+
+
 ## 1.439.0 — 29/12/2026
 
 - **Gestión STA, «Movimientos entre asesoras»** (pestaña Gestionados): de qué asesora salió cada caso, a cuál llegó, quién lo hizo y cuándo. Se busca por número o por fechas. Se registra desde esta versión.

@@ -8,13 +8,15 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.439.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.439.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, movimientos entre asesoras y tres avisos (v1.439.0; pedido del usuario, 28/12):** `sta_movimientos` (`server/orlant-sta-movimientos.js`, solo de agregar) la llenan dos disparadores sobre `sta_casos`: cualquier ruta que cambie la asesora de un caso, lo retire o lo borre
   deja de quién salió, a quién llegó, el motivo, quién y cuándo. Se lee en Gestionados (`POST /orlant/sta/movimientos`) y el Historial dice cuántos fueron de quién a quién. Eliminar una carga exige la firma de su revisión (`POST …/cargas/:id/revisar-eliminar`). La carga acepta `reactivar` y `sacar`
   (de entrada, las dos): con `false` esos casos quedan tal cual. «Regresar por codificación» explica su número. Prueba: `sta-movimientos-28dic.test.js`.
 - **Cargar datos, qué tan al día está cada módulo (v1.438.0, 28/12; pedido de Edwin):** «Última carga» era la fecha de la última fila guardada, y un domingo o un festivo sin llamadas la dejaba atrás aunque la consulta hubiera salido bien. Ahora cada carga trae
   `estado` (`server/centro-cargas-estado.js`): se carga sola (según sus corridas programadas de las últimas 72 horas) o a mano, la última consulta, si falló o no se hizo, hasta qué día hay datos y qué días quedaron sin traer. Hasta qué día pidió sale de `planDe` (v1.438.1), nunca de una regla aparte. No cambia ninguna carga. Prueba: `centro-cargas-al-dia-28dic.test.js`.
+- **MOBILIZE nuevo, Tipificación (v1.439.1, 29/12; pedido del usuario):** igual que en Aurora, «Entrada o salida» va de primero y la lista de skills la sigue. Ese filtro manda el tipo guardado (`tipoInteraccion`), no la regla de salida: por eso
+  `/calidad/tipificacion/opciones` trae aquí `skillsPorTipo`, sacado de esa misma columna. Prueba: `mobilize-tipificacion-sentido-29dic.test.js`.
 - **Aurora nuevo, Tipificación (v1.437.1, 28/12; pedido de Edwin):** «Entrada o salida» va de primero y la lista de skills sigue al sentido elegido (`sentidoPrimero` en la ficha). De qué sentido es cada skill lo dice `/calidad/tipificacion/opciones`
   (`skillsPorSentido`) con la misma regla del filtro. Hospital La María usa el mismo componente y no cambió. Prueba: `aurora-tipificacion-sentido-28dic.test.js`.
 - **Permisos, ocho ajustes (v1.432.1, 28/12; OK del usuario):** cada rol conserva lo que usa. Prueba: `permisos-28dic.test.js`, una por ajuste y otra con lo que cada rol sigue leyendo y guardando.
@@ -1644,3 +1646,7 @@ mismo orden):
 - Clínica Aurora nuevo: revisión de todos los filtros; manda lo último que se elige, «Todos» en Año, la salida con los meses elegidos y las metas al abrir (v1.434.1, 2026-12-28).
 - Inventario Sistemas: «Torre / Todo en uno» en un solo registro y aviso de serial repetido (v1.435.0, 2026-12-28).
 - Tableros nuevos de ORLANT, MOBILIZE, Infondo y Clínica Bivett: «Desde» y «Hasta» ya no se cruzan con el mes elegido (v1.435.1, 2026-12-28).
+- Clínica Aurora nuevo, Tipificación: «Entrada o salida» va de primero y la lista de skills la sigue (v1.437.1, 2026-12-28).
+- Cargar datos: cada módulo dice si se carga solo o a mano, hasta qué día hay datos y si la última consulta falló; sin hablar de un día que no se ha preguntado (v1.438.0 y v1.438.1, 2026-12-28 y 29).
+- STA: movimientos entre asesoras, revisar antes de eliminar una carga, elegir al subir una base y qué cuenta «No contesta» (v1.439.0, 2026-12-29).
+- MOBILIZE nuevo, Tipificación: «Entrada o salida» va de primero y la lista de skills la sigue (v1.439.1, 2026-12-29).
