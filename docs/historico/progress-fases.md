@@ -29437,5 +29437,5 @@ La parte 9 sumó los «LIBRE» de julio en la Tipificación. Faltaban su Tráfic
 - **«Se parece»:** los contestados y los chats difieren en 4 o menos, o en un 25 %. En colas de ese tamaño, el 98 % de los días de martes a jueves cabe ahí (medido de julio a diciembre).
 - **Siempre por el código,** no por el nombre: el 28/07 hay una llamada de otra cola, la 4079, que también se llama «LIBRE».
 - **Si un día falla:** se guardan los que ya llegaron, dice cuáles faltan y no insiste ese día.
-- **Se revierte** en Cargar datos, con «Deshacer», en las dos cargas de julio: Tráfico de WhatsApp y Nivel de servicio de WhatsApp. La versión más vieja de hoy deja el mes como estaba.
+- **Se revierte** en Cargar datos → ORLANT → «Versiones guardadas», con «Deshacer» en las dos cargas de julio: «Flujo de WhatsApp» y «WhatsApp por rangos de tiempo». La versión más vieja del 29/12 deja el mes como estaba. Vence a los 30 días.
 - **Prueba:** `orlant-julio-29dic.test.js` (seis), con Wolkvox falso.
