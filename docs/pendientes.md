@@ -108,7 +108,6 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
 | 6 | **Hospital La María, tablero nuevo: EN PAUSA** (usuario, 28/12). Edwin lo va a rediseñar desde cero, con descarga en PDF. El que está construido sigue solo para el administrador | No hacerle más cambios ni abrirlo. Esperar el diseño de Edwin |
-| 56 | **SURA, Televentas:** con internet lento, un archivo elegido apenas se abre da «XLSX is not defined» | Corregirlo: esperar la librería, igual que en la STA (v1.424.0). Es pequeño |
 | 55 | **Usuarios:** si dos administradores editan la misma cuenta a la vez, el segundo que guarda pisa los permisos que dio el primero | Corregirlo: que la pantalla mande los permisos que vio, y el servidor avise si ya cambiaron |
 | 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |

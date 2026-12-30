@@ -18,16 +18,21 @@ var _calPlantillasLoaded = false;
 
 async function calLoadPlantillas(force){
   if(_calPlantillasLoaded && !force) return;
+  var yo = currentUser; // 30/12/2026: si mientras llegan entra otra persona, estas no son las suyas
   try{
     var rows = await apiRequest('GET','/calidad/plantillas');
+    if(yo !== currentUser) return;
     CAL_PLANTILLAS = {};
     (rows||[]).forEach(function(p){ CAL_PLANTILLAS[p.campana] = { items:p.items||[], engine:p.engine||'standard' }; });
     // Fase 237: todas las plantillas (varias por campaña, con `usable`).
     // Fase 254: con las versiones inactivas (para ver/editar monitoreos viejos; nunca son usables).
-    try{ CAL_PLANTILLAS_TODAS = (await apiRequest('GET','/calidad/plantillas/todas?inactivas=1')) || []; }catch(e2){ CAL_PLANTILLAS_TODAS = []; }
+    var todas = [];
+    try{ todas = (await apiRequest('GET','/calidad/plantillas/todas?inactivas=1')) || []; }catch(e2){}
+    if(yo !== currentUser) return;
+    CAL_PLANTILLAS_TODAS = todas;
     _calPlantillasLoaded = true;
   }catch(e){
-    if(!_calPlantillasLoaded) showToast('No se pudieron cargar las plantillas de Calidad: '+e.message);
+    if(!_calPlantillasLoaded && yo === currentUser) showToast('No se pudieron cargar las plantillas de Calidad: '+e.message);
   }
 }
 

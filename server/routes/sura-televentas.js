@@ -56,6 +56,11 @@ router.get(BASE + '/resumen', requireActor, conAcceso('leer'), wrap((req, res) =
   });
 }));
 
+// 30/12/2026 (internet lento): las ventas de todos los meses, sin la lista de clientes, para dibujar de una vez las primeras pestanas.
+router.get(BASE + '/ventas-livianas', requireActor, conAcceso('leer'), wrap((req, res) => {
+  res.json(sura.leerLivianas(db, req.sura.cliente));
+}));
+
 router.get(BASE + '/bases/:tipo/:mes', requireActor, conAcceso('leer'), wrap((req, res) => {
   const tm = tipoYMes(req, res);
   if (!tm) return;
@@ -84,10 +89,13 @@ router.post(BASE + '/bases/:tipo/:mes', requireActor, conAcceso('cargar'), wrap(
   if (v.error) return res.status(400).json({ error: v.error });
   const vacia = sura.cargaVacia(db, { cliente: req.sura.cliente, ...tm, datos: v.datos });
   if (vacia) return res.status(400).json({ error: vacia });
-  const r = sura.guardarBase(db, {
+  const carga = {
     cliente: req.sura.cliente, ...tm, archivoNombre: v.archivoNombre, datos: v.datos, archivo: v.archivo,
     actorNombre: req.actor.nombre || '-',
-  });
+  };
+  const ya = sura.cargaRepetida(db, carga);
+  if (ya) return res.json(ya); // 30/12/2026: ya quedo guardada; ni otra version ni otro registro en el Historial
+  const r = sura.guardarBase(db, carga);
   logEvent('SURA_BASE_CARGADA', { nombre: `${r.registros} registro(s)`, user: '-', rol: req.sura.cliente }, actorLabel(req.actor),
     `${NOMBRE_TIPO[tm.tipo]} de ${tm.mes}`);
   res.status(201).json(r);

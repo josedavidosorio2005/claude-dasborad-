@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.450.3 — 30/12/2026
+
+- **SURA, Televentas con internet lento:** el tablero se puede usar casi de inmediato. Cumplimiento, Agentes y Tipificaciones salen primero, con sus cifras completas. Mientras llegan Detalle ventas, Estrategias y Bases, dice que las está cargando.
+- **Si se corta la conexión,** sale un aviso con el botón «Reintentar». Lo que se está viendo no cambia: nunca quedan cifras a medias, ni en cero, ni una pantalla vacía o sin diseño.
+- **Al subir un Excel:** ya no sale «XLSX is not defined» si se elige apenas abre. Uno grande tiene casi cinco minutos para subir (antes, uno). Mientras sube no se puede elegir otro, y si se cae la conexión el archivo sigue elegido.
+- **Al descargar un Excel original** sin conexión ya no dice que «no está guardado»: ofrece «Reintentar».
+- **Nada se guarda dos veces:** si la misma carga llega repetida, la plataforma la reconoce y deja una sola.
+- **Metas y códigos:** lo que se está escribiendo ya no se borra cuando termina de guardarse lo anterior. Sin conexión, lo escrito se queda y se guarda con «Reintentar».
+- **La pantalla de la asesora, en todas las campañas:** «Mis resultados» y «Mi malla» dicen que están cargando y, si se corta la conexión, ofrecen «Reintentar». Antes «Mis resultados» podía quedar en cero.
+- **En un equipo compartido:** al cerrar sesión, la pantalla de la asesora y el tablero de Televentas quedan como recién abiertos para quien entre después.
+- **Las cifras no cambian.** Para el supervisor y el cliente, el código que sale en vez de la cédula es más corto: son las mismas primeras letras de antes.
+
+
 ## 1.450.2 — 30/12/2026
 
 - **Inventario Sistemas, el formulario de Torres:** el título decía «Torre / todo en uno», pero el todo en uno ya tiene su propio apartado. Ahora en Torres dice solo «Torre», y en Todo en uno, solo «Todo en uno».

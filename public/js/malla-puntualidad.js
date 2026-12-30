@@ -239,8 +239,10 @@ function mpMiaDia(f, tipos) {
 async function mpMiaRender() {
   var c = _mpEl('malla-mia-punt');
   if (!c) return;
-  var r;
-  try { r = await apiRequest('GET', '/malla/mi-puntualidad'); } catch (e) { c.innerHTML = ''; return; }
+  var r, yo = currentUser;
+  try { r = await apiRequest('GET', '/malla/mi-puntualidad'); } catch (e) { r = null; }
+  if (yo !== currentUser) return; // 30/12/2026: entró otra persona antes de que llegara
+  if (!r) { c.innerHTML = ''; return; }
   // Esta semana: en la misma tabla de «Mi malla». La semana anterior: abajo, aparte.
   var usadas = {};
   ((r && r.semanas) || []).forEach(function (s) {

@@ -78,7 +78,7 @@ test('una base inicial con nombre, telefono, correo y direccion no los guarda ni
   assert.equal(cli.status, 200);
   assert.deepEqual(sinPersonales(cli.body, 'el cliente'), USADAS);
   assert.equal(cli.body.ids.length, 30);
-  assert.ok(cli.body.ids.every((x) => /^c[\w-]{18}$/.test(x)), 'cedulas seudonimizadas');
+  assert.ok(cli.body.ids.every((x) => /^c[\w-]{10}$/.test(x)), 'cedulas seudonimizadas');
 
   // Tampoco quedaron guardadas: el administrador recibe las mismas 10.
   const adm = await request(app).get(`${API}/bases/inicial/2026-05`).set(auth(tAdmin));

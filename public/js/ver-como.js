@@ -73,6 +73,8 @@ function _verComoLimpiarPantalla() {
   if (typeof notifAlSalir === 'function') notifAlSalir(); // 29/12/2026: campana y sonido
   if (typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: STA y gestiones proactivas
   if (typeof cerrarVentanasAbiertas === 'function') cerrarVentanasAbiertas(); // Fase 362: toda ventana abierta (Calidad, etc.)
+  if (typeof mrAlSalir === 'function') mrAlSalir(); // 30/12/2026: portal de la asesora
+  if (typeof stvAlSalir === 'function') stvAlSalir(); // 30/12/2026: Televentas (SURA)
   if (typeof hideAllPages === 'function') hideAllPages();
 }
 

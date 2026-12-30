@@ -15,13 +15,18 @@
 //      exacto (campana, modulo...).
 //   2. Maximo 1 turno por persona a la vez.
 //   3. El cuerpo tiene que terminar de llegar en `tiempoCuerpoMs`: una
-//      subida que no termina se corta (408) y libera el turno.
+//      subida que no termina se corta (408) y libera el turno. Una ruta con
+//      archivos grandes puede pedir mas (su propio `tiempoCuerpoMs`).
 'use strict';
 
 const { actorDeLaPeticion, isFullAdmin, can, canLoadData, canLoadAnyModule, supervisorCarga, identidadParaLimiteDeTasa } = require('./auth');
 // Fase 299: filtro previo de las cargas de una campana (admin o SUPERVISOR con
 // clientes); la ruta revisa despues que sea SU campana (canLoadCampaign).
 const adminOSupervisor = (a) => isFullAdmin(a) || supervisorCarga(a);
+
+// 30/12/2026 (internet lento): un Excel de ventas de SURA pesa de 5 a 7,5 MB y viaja en base64 (7 a 11 MB). En 60 s solo entraba con mas de
+// 1,5 Mb/s de subida; con menos, no habia forma de montarlo. Va por debajo de los 5 min que Node le da a toda la peticion.
+const TIEMPO_CUERPO_SURA_MS = 290 * 1000;
 
 const CODIGO = 'CARGAS_EN_CURSO';
 const ESPERA_SUGERIDA_S = 3;
@@ -36,7 +41,7 @@ const RUTAS_DE_CARGA = [
   { re: /^\/api\/calidad\/codificaciones\/bulk$/, puede: adminOSupervisor }, // Fase 299
   { re: /^\/api\/calidad\/nivel-servicio\/carga-diaria$/, puede: adminOSupervisor }, // Fase 299
   { re: /^\/api\/admin\/borrado-rango$/, puede: (a) => isFullAdmin(a) },
-  { re: /^\/api\/sura-televentas\/[^/]+\/bases\/[^/]+\/[^/]+$/, puede: adminOSupervisor }, // Fase 215; Fase 299: + supervisor
+  { re: /^\/api\/sura-televentas\/[^/]+\/bases\/[^/]+\/[^/]+$/, puede: adminOSupervisor, tiempoCuerpoMs: TIEMPO_CUERPO_SURA_MS }, // Fase 215; Fase 299: + supervisor
   { re: /^\/api\/orlant\/sta\/cargas(\/\d+(\/(revertir-reactivados|revisar-eliminar))?)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // Fase STA (la ruta exige ORLANT); 25/11: sin GERENCIA; 22/12: + revertir reactivados; 28/12: + revisar antes de eliminar
   { re: /^\/api\/orlant\/gestion\/[^/]+\/cargas(\/\d+)?$/, puede: (a) => isFullAdmin(a) || a.rol === 'SUPERVISOR' }, // 22/12: Inasistencia y Ordenamiento 3P (la ruta exige ORLANT)
   { re: /^\/api\/orlant\/equidad\/cargas\/[^/]+$/, puede: (a) => isFullAdmin(a) || canLoadData(a) || a.rol === 'SUPERVISOR' }, // Equidad (24/11; la ruta exige ORLANT)
@@ -109,7 +114,7 @@ function crearTopeCargas({ max, tiempoCuerpoMs, responderSinLeerCuerpo }) {
       res.status(408).json({ error: 'La subida del archivo tardó demasiado. Revisa tu conexión e intenta de nuevo.' });
       req.destroy();
       liberar();
-    }, tiempoCuerpoMs);
+    }, Math.max(tiempoCuerpoMs, regla.tiempoCuerpoMs || 0));
     reloj.unref();
     res.on('finish', liberar);
     res.on('close', liberar);

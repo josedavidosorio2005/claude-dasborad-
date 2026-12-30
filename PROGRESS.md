@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.450.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.450.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
   Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
@@ -208,6 +208,9 @@ narrativo de cada fase, fase por fase, vive en
   buscaba en los eventos (`AUS`), nunca en los empleados (`DB`). Reemplazos en `scripts/gestion-humana/th-ausentismo-empleados.js`,
   que aplica el generador; el HTML de Edwin no estaba en este equipo y el archivo generado recibió esos mismos reemplazos.
   Prueba: `th-ausentismo-empleados-16dic.test.js` (el formulario generado en una VM con un DOM de mentira).
+- **SURA, Televentas con internet lento (v1.450.3, 30/12; pedido del usuario, punto 56):** `cargar()` va por etapas. Primero `GET …/ventas-livianas` (las ventas de todos los meses sin la lista de clientes ni su identificación, unos 90 KB), con lo que ya sirven Cumplimiento, Agentes y Tipificaciones; las bases completas se arman aparte y reemplazan lo que se ve solo cuando están todas.
+  El tablero ya no pide SheetJS al abrir (`API.excel` lo espera quien lo usa) y el código que reemplaza la cédula pasó de 18 a 10 letras: era dos tercios de la descarga. `_stvInsistir` y `_stvAviso` (`sura-televentas.js`) dan «Reintentar»; la hoja de estilos (`_stvHoja`) es parte de la carga y, mientras no se haya visto nada, cada intento arma el tablero de cero; `cargaRepetida` no guarda dos veces lo mismo; la ruta de SURA tiene 290 s para recibir el Excel. Lo del tablero va en el generador. Prueba: `sura-internet-lento-30dic.test.js`.
+  «Mis resultados» (todas las campañas) dibuja en `#mr-cuerpo` solo cuando ya llegó y avisa en `#mr-aviso`. Cerrar sesión no recarga la página: `mrAlSalir()` y `stvAlSalir()` (desde `doLogout` y «Ver como») dejan el portal y el tablero como recién abiertos, y una respuesta pedida con otra cuenta se descarta (`yo !== currentUser`). Lo nuevo que pida datos en esas pantallas lleva la misma revisión.
 - **Inventario, cada formulario se nombra solo a sí mismo (v1.450.2, 30/12; pedido del usuario):** el de «Torres» se titulaba «Torre / todo en uno» (así se pidió el 28/12), pero el todo en uno tiene su propio tipo. Torre dice «Torre»; el tipo que se llama «Todo en uno» (`INV_EQUIPOS.esTodoEnUno`, por su nombre) dice «Todo en uno» y «Serial del todo en uno». El rango de códigos, la regla del equipo completo y la ayuda del Excel siguen hablando de los dos. La llave del serial no cambia y «Serial de la torre» queda como otro nombre de esa columna. Lo aplica el generador (`TODO_EN_UNO`). Prueba: `inventario-torre-30dic.test.js`.
 - **Inventario, los nombres completos en el PDF del acta (v1.450.1, 30/12; pedido del usuario):** el cuadro «Datos del agente» (`block`, en `pdfActa`) dibujaba solo el primer renglón. Un dato que no cabe en uno va en dos de 8,5 puntos en la misma fila; la fila solo crece con tres o más. Con datos cortos el PDF es idéntico. Lo aplica el generador (`DATOS_APP`). Prueba: `inventario-nombres-pdf-30dic.test.js`.
 - **Inventario, «Cambiar» un elemento (v1.450.0, 30/12; pedido del usuario):** `openCambio` y `doCambio` (`inventario-gh.js`) ya existían en el HTML de Edwin sin un botón que los llamara. Ahora salen en la ficha y en «Asignados»: por otro libre de la misma categoría, con motivo, en un solo guardado y con UNA acta de cambio. Lo aplica el generador (`CAMBIO_APP`, `CAMBIO_GH`, `CSS_CAMBIO`). Prueba: `inventario-cambio-30dic.test.js`.
@@ -1694,3 +1697,4 @@ mismo orden):
 - Inventario Sistemas: «Cambiar» un elemento en un solo paso, con una sola acta (v1.450.0, 2026-12-30).
 - Inventario Sistemas: los nombres largos salen completos en el PDF del acta (v1.450.1, 2026-12-30).
 - Inventario Sistemas: Torre dice solo «Torre» y Todo en uno, solo «Todo en uno» (v1.450.2, 2026-12-30).
+- SURA: Televentas con internet lento se usa casi de inmediato, con «Reintentar» si se corta (v1.450.3, 2026-12-30).

@@ -134,9 +134,9 @@ test('admin monta las 3 bases de un mes, se leen igual del servidor y el Excel o
 test('reemplazar y eliminar guardan la version anterior; eliminar deja el mes sin base', async () => {
   const v = baseVentas({ mes: '2026-07', n: 20, semilla: 7 });
   const datos = leer.parseBook(u8(v.buf));
-  const enviar = () => request(app).post(`${API}/bases/ventas/2026-07`).set(auth(tAdmin)).send(cargaDe('ventas', 'julio.xlsx', v.buf, datos));
-  assert.equal((await enviar()).status, 201);
-  assert.equal((await enviar()).status, 201);
+  const enviar = (nombre) => request(app).post(`${API}/bases/ventas/2026-07`).set(auth(tAdmin)).send(cargaDe('ventas', nombre, v.buf, datos));
+  assert.equal((await enviar('julio.xlsx')).status, 201);
+  assert.equal((await enviar('julio_corregido.xlsx')).status, 201); // 30/12/2026: la MISMA carga repetida no cuenta (sura-internet-lento)
   const versiones = () => db.prepare("SELECT motivo FROM sura_versiones WHERE cliente='SURA' AND tipo='ventas' AND mes='2026-07' ORDER BY id").all().map((r) => r.motivo);
   assert.deepEqual(versiones(), ['reemplazo']);
   assert.equal((await request(app).delete(`${API}/bases/ventas/2026-07`).set(auth(tAdmin))).status, 200);

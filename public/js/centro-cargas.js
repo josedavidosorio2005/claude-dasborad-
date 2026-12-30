@@ -115,8 +115,11 @@ async function _ccCargarTeleventas(body, gen) {
   var host = document.getElementById('cc-stv-host');
   document.getElementById('cc-migas').innerHTML = '<span aria-current="page">' + esc(_cc.cliente) + '</span>';
   try {
-    var perm = await stvMontarCarga(host, _cc.cliente);
-    if (gen !== undefined && gen !== _ccGeneracion) return; // Fase 241: llego tarde, otro cliente ya esta elegido
+    var perm = await stvMontarCarga(host, _cc.cliente, function (n, total) { // 30/12/2026 (internet lento): cuánto va
+      var c = gen === _ccGeneracion && body.querySelector('.cc-cargando');
+      if (c) c.textContent = 'Cargando… ' + n + ' de ' + total;
+    });
+    if (!perm || (gen !== undefined && gen !== _ccGeneracion)) return; // Fase 241: llego tarde, otro cliente ya esta elegido
     if (!perm.puedeEditar) {
       stvDesmontarCarga();
       body.innerHTML = '<div class="cc-aviso">Las bases, metas y códigos de ' + esc(_cc.cliente) + ' solo los carga el administrador o un supervisor de este cliente.</div>';
@@ -127,7 +130,7 @@ async function _ccCargarTeleventas(body, gen) {
     if (typeof ccSuraAlias === 'function') ccSuraAlias(host.parentNode, _cc.cliente); // Fase 374: solo administrador
   } catch (e) {
     if (gen !== undefined && gen !== _ccGeneracion) return;
-    body.innerHTML = '<div class="cc-aviso cc-aviso-error">' + esc(e.message) + '</div>';
+    body.innerHTML = '<div class="gd-aviso-error" role="alert"><span>' + esc(e.message) + '</span><button type="button" class="btn-sm gd-reintentar" data-onclick="_ccCargar()">Reintentar</button></div>';
   }
 }
 

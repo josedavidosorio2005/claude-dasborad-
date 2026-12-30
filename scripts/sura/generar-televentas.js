@@ -387,6 +387,64 @@ X('if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("me
 X('if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("metasI",METAI());renderMetaA();',
   'const old=c[t.dataset.mf];if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;\n  try{await API.config("metasI",METAI())}catch(err){if(old===undefined)delete c[t.dataset.mf];else c[t.dataset.mf]=old;renderMetaA();$("mamsg").textContent="No se guardó, queda la meta anterior: "+err.message;return}\n  renderMetaA();', 1);
 
+// ── 30/12/2026 (pendiente 56: internet lento). No cambia ninguna cifra, fórmula, permiso ni diseño:
+//  1) cargar(): lo que llega se arma aparte (N) y reemplaza lo que se ve solo cuando está completo. Antes la base se vaciaba al empezar y, con
+//     la descarga a medias, tocar un filtro daba cifras parciales. Si se vuelve a cargar antes de terminar, vale la última vez (la otra
+//     devuelve null). La configuración es la misma en las dos etapas, así un cambio hecho mientras tanto no se pierde.
+//       al.primero(R): con las ventas livianas (sin datos de los clientes) ya están Cumplimiento, Agentes y Tipificaciones.
+//       al.avance(n, total): llegó la base n de total.
+//  2) Los 3 Excel se leen cuando el lector (SheetJS) ya está (API.leer; antes: «XLSX is not defined»), y al exportar se espera (API.excel).
+//  3) Al terminar de guardar una meta o un código, la tabla se pone al día sin borrar lo que se está escribiendo (pintarTabla). Al agregar o
+//     quitar una fila, esa tabla espera a que se guarde (conFilas): antes se borraba lo escrito, o quedaba en otra fila.
+//  4) Dos clics seguidos en «Quitar» o «Agregar» un asesor cuentan una vez.
+//  5) Al cerrar sesión el tablero se desarma (stvAlSalir): sus dos escuchas del teclado se sueltan con API.fin y no queda en memoria.
+X(['async function cargar(){ // Fase 215: todo sale de la API (resumen + cada base por mes)',
+  '  PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;',
+  '  DB={};if(cfg.metas)DB.__metas=cfg.metas;if(cfg.metasI)DB.__metasI=cfg.metasI;if(cfg.agc)DB.__agc=cfg.agc;if(cfg.dic)DB.__dic=cfg.dic;if(cfg.tip)DB.__tip=cfg.tip;AGALIAS=cfg.agalias||{};',
+  '  const L=R.bases.slice();',
+  '  await Promise.all([0,1,2,3].map(async()=>{while(L.length){const b=L.shift(),d=stvLimpiarTexto(await API.base(b.tipo,b.mes));if(b.tipo==="ventas")DB[b.mes]=d;else if(b.tipo==="inicial")INI()[b.mes]=d;else EST()[b.mes]=d}}));',
+  '  agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR; // 09/12/2026: año con el que quedó dibujado',
+  '  return R;',
+  '}'].join('\n'),
+[ '// 30/12/2026: al salir de una casilla lo escrito ya va a guardarse, y pintarTabla la puede cambiar (las filas para agregar no: esperan su ＋).',
+  '["mtab","matab","dicbox","tipbox"].forEach(id=>$(id).addEventListener("change",e=>{const i=e.target;if(!i.matches("[data-nk],[data-nv],[data-tn]"))i.defaultValue=i.value},true));',
+  'let CARGA=0;',
+  'async function cargar(al){ // Fase 215: todo sale de la API (resumen + cada base por mes); 30/12/2026: por etapas y sin cifras a medias',
+  '  al=al||{};const yo=++CARGA,liv=al.primero?API.livianas():null;if(liv)liv.catch(()=>{}); // las dos a la vez; si falla, se sabe al esperarla',
+  '  const R=stvLimpiarTexto(await API.resumen()),V=stvLimpiarTexto(await liv);if(yo!==CARGA)return null;',
+  '  const cfg=R.config||{},N={__agc:cfg.agc||{},__ini:{},__est:{}},L=R.bases.slice(),T=L.length;let n=0;',
+  '  ["metas","metasI","dic","tip"].forEach(c=>{if(cfg[c])N["__"+c]=cfg[c]});',
+  '  const poner=D=>{PINTADO=null;PERM=R;AGALIAS=cfg.agalias||{};DB=D;agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR;}; // 09/12/2026: año con el que quedó dibujado',
+  '  if(V){poner({...N,...V,__ini:{},__est:{}});al.primero(R)}else DB.__agc=N.__agc;',
+  '  try{await Promise.all([0,1,2,3].map(async()=>{while(L.length&&yo===CARGA){const b=L.shift(),d=stvLimpiarTexto(await API.base(b.tipo,b.mes));',
+  '    (b.tipo==="ventas"?N:b.tipo==="inicial"?N.__ini:N.__est)[b.mes]=d;if(al.avance&&yo===CARGA)al.avance(++n,T)}}))}catch(e){if(yo===CARGA)CARGA++;throw e} // con la primera que falla se acaba: lo que siga llegando no cuenta',
+  '  if(yo!==CARGA)return null;',
+  '  poner(N);return R;',
+  '}'].join('\n'), 1);
+X('buf=await f.arrayBuffer(),r=', 'buf=await API.leer(f),r=', 3);
+X('function bajarAOA(name,aoa,hoja){const wb=', 'async function bajarAOA(name,aoa,hoja){await API.excel();const wb=', 1);
+X('  bajarAOA(`ventas_${', '  await bajarAOA(`ventas_${', 1);
+X('const METAS=()=>DB.__metas||(DB.__metas={});', [
+  '// 30/12/2026 (internet lento): guardar tarda y al terminar se vuelve a dibujar la tabla. Solo se cambian las casillas que quedaron distintas y',
+  '// nunca una con algo escrito sin guardar: antes se borraba lo escrito y se perdía el cursor. Con más o menos filas, se dibuja entera.',
+  'function pintarTabla(el,html){const t=document.createElement("div");t.innerHTML=html;',
+  '  const A=[...el.querySelectorAll("td,th")],B=[...t.querySelectorAll("td,th")],a=ROOT.activeElement,sin=a&&a.value!==a.defaultValue?a:null;',
+  '  if(!A.length||A.length!==B.length){el.innerHTML=html;return}',
+  '  A.forEach((x,i)=>{if(x.innerHTML!==B[i].innerHTML&&!(sin&&x.contains(sin)))x.replaceWith(B[i])})}',
+  'const TABLA=id=>({set html(h){pintarTabla($(id),h)}});',
+  '// Agregar o quitar una fila mueve las demás: esa tabla no recibe nada hasta que quede guardado.',
+  'const conFilas=async(id,p,pinta)=>{$(id).inert=true;try{await p;pinta()}finally{$(id).inert=false}};',
+  'const METAS=()=>DB.__metas||(DB.__metas={});'].join('\n'), 1);
+for (const id of ['mtab', 'matab', 'dicbox', 'tipbox']) X(`$("${id}").innerHTML=`, `TABLA("${id}").html=`, 1);
+X('delete m[b.dataset.dc];dicSave(k,m).then(renderDic)}', 'delete m[b.dataset.dc];conFilas("dicbox",dicSave(k,m),renderDic)}', 1);
+X('m[c]=v;dicSave(k,m).then(renderDic)}});', 'm[c]=v;conFilas("dicbox",dicSave(k,m),renderDic)}});', 1);
+X('T.splice(+b.dataset.tx,1);tipSave(T).then(renderTip)}', 'T.splice(+b.dataset.tx,1);conFilas("tipbox",tipSave(T),renderTip)}', 1);
+X('T.push(v);tipSave(T).then(renderTip)}});', 'T.push(v);conFilas("tipbox",tipSave(T),renderTip)}});', 1);
+X('if(g==="out")o.out.push(a);', 'if(g==="out"&&!o.out.includes(a))o.out.push(a);', 1);
+X('if(g==="in")o.in.push(a);', 'if(g==="in"&&!o.in.includes(a))o.in.push(a);', 1);
+X('if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()});', 'if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()},{signal:API.fin});', 1);
+X('else if(G4V){G4V="";draw4()}});', 'else if(G4V){G4V="";draw4()}},{signal:API.fin});', 1);
+
 {
   // sin imprimir contexto (podria traer datos): solo cual quedo
   const m = js.match(/SEED|save\(\)|idb\(|origPut|origDel|load\(\)|document\.body\.classList/i);

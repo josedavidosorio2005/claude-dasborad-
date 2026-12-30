@@ -27,11 +27,14 @@ test('index.html ya no descarga SheetJS al abrir; el cargador usa el mismo archi
 test('Cada función que exporta existe tal cual (global) y usa SheetJS', () => {
   const js = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(PUB, 'js', f), 'utf8')).join('\n');
   for (const n of P.GD_XLSX_EXPORTAN) assert.match(js, new RegExp('^(async )?function ' + n.replace('$', '\\$') + '\\(', 'm'), n);
-  // STA y Televentas (Shadow DOM): sus envoltorios lo piden al abrirse.
-  for (const f of ['orlant-sta.js', 'sura-televentas.js']) {
+  // STA (Shadow DOM): su envoltorio lo pide al abrirse. Televentas (30/12/2026, internet lento): solo «Cargar información» lo adelanta; el
+  // tablero no lo pide al abrir (290 KB que ahí solo hacen falta al exportar) y todo lo que lo usa lo espera (API.excel).
+  for (const [f, n] of [['orlant-sta.js', 2], ['sura-televentas.js', 1]]) {
     const s = fs.readFileSync(path.join(PUB, 'js', f), 'utf8');
-    assert.equal((s.match(/if \(typeof asegurarXLSX === 'function'\) asegurarXLSX\(\)\.catch\(function \(\) \{\}\);/g) || []).length, 2, f);
+    assert.equal((s.match(/if \(typeof asegurarXLSX === 'function'\) asegurarXLSX\(\)\.catch\(function \(\) \{\}\);/g) || []).length, n, f);
   }
+  const marco = fs.readFileSync(path.join(PUB, 'js', 'sura-televentas.js'), 'utf8');
+  assert.ok(marco.indexOf('asegurarXLSX().catch(') > marco.indexOf('async function stvMontarCarga('), 'el que queda es el del Centro de cargas');
 });
 
 function entorno() {
