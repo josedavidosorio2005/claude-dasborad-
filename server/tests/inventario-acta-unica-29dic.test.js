@@ -1,5 +1,5 @@
 // inventario-acta-unica-29dic.test.js — pedido de Sistemas (29/12/2026): «Una sola acta con todo». Un acta de entrega con todo lo que la persona tiene asignado hoy; al subirla firmada, las actas de ENTREGA
-// pendientes que cubre por completo quedan «Firmada con el acta N.º X», con el mismo archivo. Si se quita o se anula, vuelven a pendientes. Los archivos que se sirven, con una pantalla simulada
+// pendientes que cubre por completo quedan «Firmada con el acta N.º X», con el mismo archivo. Si se quita o se anula, vuelven a pendientes. El PDF lista las que reúne (30/12). Los archivos que se sirven, con una pantalla simulada
 // (inventario-pantalla.js), contra las rutas de verdad. Personas, elementos y PDF INVENTADOS; S3 falso.
 'use strict';
 const { test, before, after, beforeEach, afterEach } = require('node:test');
@@ -11,6 +11,7 @@ const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const { PUB, espera, abrir: pantalla, archivo } = require('./inventario-pantalla.js');
 const E = require('../inv-estado');
 const G = require('../../scripts/gestion-humana/generar-inventario.js');
+const { jsPDF } = require('../../public/js/vendor/jspdf-4.2.1.umd.min.js');
 
 const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8').replace(/\r\n/g, '\n');
 const Y = new Date().getFullYear(), N = (n) => `ACT-${Y}-${String(n).padStart(4, '0')}`;
@@ -43,12 +44,17 @@ async function abrir() {
   for (let i = 0; i < 4000 && !w.SINCO_INV; i++) await new Promise((r) => setTimeout(r, 5));
   const listas = {}; abiertos.push(w.INV_STORE);
   const p = pantalla({}, null, null, (ctx) => { ctx.INV_STORE = w.INV_STORE; ctx.SINCO_INV = w.SINCO_INV; ctx.document.querySelectorAll = (s) => listas[s] || []; });
-  p.poner('#sopTipo'); w.INV_COD = p.run('INV_COD'); p.run('var pdf=[];pdfActa=(a)=>{if(!INV_COD.sinNumero(a))pdf.push(a.numero)}');
+  p.poner('#sopTipo'); w.INV_COD = p.run('INV_COD'); p.run('var pdfReal=pdfActa,pdf=[];pdfActa=(a)=>{if(!INV_COD.sinNumero(a))pdf.push(a.numero)};download=()=>{}');
   const guardar = () => w.INV_STORE.guardarAhora(), id = (n) => p.run(`(DB.actas.find(a=>a.numero==='${n}')||{}).id`), pie = () => p.el('#mfoot').innerHTML;
   // Contesta la pregunta que haya salido; null: no preguntó.
   const contesta = async (q, si) => { let h = null; for (let i = 0; i < 400 && h === null; i++) { await espera(2); if (!p.el('#ask').classList.contains('hide')) h = p.el('#abody').innerHTML; else if (await Promise.race([q.then(() => true), espera(1).then(() => false)])) break; }
     const boton = p.el('#ayes').textContent; if (h !== null) p.el(si ? '#ayes' : '#ano').onclick(); await q; await guardar(); return h === null ? null : { dice: texto(h), boton }; };
-  return { ...p, pedidos, guardar, pie, id, pdf: () => [...p.run('pdf')],
+  // La hoja de verdad: pdfActa con la librería que se sirve. Anota cada texto: en qué página, dónde empieza y a qué altura termina.
+  const hoja = (n) => {
+    const T = []; p.run('window').jspdf = { jsPDF: function (o) { const d = new jsPDF(o), poner = d.text; d.text = (t, x, y, ...z) => { const L = [].concat(t); T.push({ pag: d.getCurrentPageInfo().pageNumber, x, y, fin: y + (L.length - 1) * d.getFontSize() * 0.4057, t: L.join(' ') }); return poner.call(d, t, x, y, ...z); }; return d; } };
+    p.run(`pdfReal(DB.actas.find(a=>a.numero==='${n}'))`); return T;
+  };
+  return { ...p, pedidos, guardar, pie, id, hoja, pdf: () => [...p.run('pdf')],
     entregar: async (g, ...m) => { p.run(`ACT.openAgente('gh-${g}')`); listas['.entSel'] = m.map((x) => ({ value: 'monitor|' + x })); p.el('#entObs').value = 'Puesto 12'; p.el('#entF').value = ''; await p.run(`ACT.doEntrega('gh-${g}')`); },
     recibir: async (g, m) => { p.run(`ACT.openRecibo('gh-${g}','monitor','${m}')`); p.el('#rcM').value = 'Ya no lo necesita'; p.el('#rcPdf').files = []; await p.run(`ACT.doRecibo('gh-${g}','monitor','${m}')`); },
     cambiar: async (g, sale, entra) => { p.run(`ACT.openCambio('gh-${g}','monitor','${sale}')`); p.el('#cbN').value = 'monitor|' + entra; p.el('#cbM').value = 'Se dañó'; await p.run(`ACT.doCambio('gh-${g}','monitor','${sale}')`); },
@@ -150,6 +156,27 @@ test('«Cambiar PDF» de un solo elemento, y quitarlo después, no toca el archi
   const { s } = await conUnica(); await s.subir('e2', N(5), true); const [f] = vivos(), antes = actas();
   s.run("ACT.pickFirma('gh-e2','m1:equipo')"); await s.run('onPdf')(archivo('otra.pdf', PDF)); await s.guardar(); assert.equal(vivos().length, 2); assert.deepEqual(actas(), antes);
   const q = await s.quitarDe('e2', 'm1', true); assert.match(q.dice, /¿Quitar el acta firmada otra\.pdf de este elemento\?/); assert.deepEqual(vivos(), [f]); assert.deepEqual(actas(), antes);
+});
+
+// Lo que dice el PDF entre los elementos y las observaciones.
+const REUNE = 'ACTAS DE ENTREGA QUE REÚNE', entre = (T) => { const L = T.map((x) => x.t), i = L.indexOf(REUNE); return i < 0 ? null : L.slice(i + 1, L.indexOf('OBSERVACIONES')); };
+test('el PDF lista las actas que reúne, con su número y su fecha, y dice lo mismo después de firmada; un acta de siempre no trae nada de esto', async () => {
+  const { s } = await conUnica(), hoy = new Date().toLocaleDateString('en-GB', { timeZone: 'America/Bogota' }), dos = ['Con la firma de esta acta quedan firmadas también estas:', `${N(1)} · ${hoy}`, `${N(2)} · ${hoy}`];
+  s.run("DB.actas.forEach(a=>{a.fecha=today()})"); s.run(`ACT.actaUnica('gh-e2')`); assert.match(texto(s.el('#auLo').innerHTML), /El PDF también las lista\./); s.run('ACT.closeModal()');
+  const T = s.hoja(N(5)), L = T.map((x) => x.t); assert.deepEqual(entre(T), dos); assert.ok(L.indexOf('ELEMENTOS ENTREGADOS') < L.indexOf(REUNE)); assert.ok(!L.some((x) => x.includes(N(3))), 'la que sigue pendiente no sale');
+  await s.subir('e2', N(5), true); assert.deepEqual(entre(s.hoja(N(5))), dos, 'firmada, la hoja es la misma');
+  await s.anular(N(1), true); assert.deepEqual(entre(s.hoja(N(5))), ['Con la firma de esta acta queda firmada también esta:', `${N(2)} · ${hoy}`]);
+  for (const n of [N(2), N(4)]) assert.equal(entre(s.hoja(n)), null); assert.deepEqual(['entrega', 'devolucion', 'cambio', 'baja'].map((t) => s.run(`INV_UNICA.hasta(null,{tipo:'${t}'})`)), [222, 222, 222, 222], 'lo demás de su hoja sigue en su lugar');
+});
+
+test('con un puesto completo (cinco elementos y cinco actas) sale en una hoja; con más, las firmas van con su texto; con muchas actas no se pierde ninguna ni se sale de la hoja', async () => {
+  const { s } = await conUnica(), con = (n) => { s.run(`var u=DB.actas.find(a=>a.numero==='${N(5)}'),b=u.items[0];DB.actas=DB.actas.filter(a=>!/^z/.test(a.id));u.items=[];u.cubre=[];for(let i=0;i<${n};i++){const x={...b,key:'z'+i,desc:i?b.desc:'LENOVO THINKCENTRE M720 · Core i5 · 8 GB · 256 GB'};u.items.push(x);DB.actas.push({id:'z'+i,tipo:'entrega',numero:'ACT-2025-'+String(i+1).padStart(4,'0'),fecha:'2025-12-30',items:[x],firmada:null});u.cubre.push('z'+i)}`); return s.hoja(N(5)); };
+  const uno = con(5); assert.ok(uno.every((x) => x.pag === 1), 'una sola hoja'); assert.equal(uno.filter((x) => /^ACT-2025-/.test(x.t)).length, 5);
+  for (const n of [1, 6, 7, 8, 9, 12, 20, 90]) {
+    const T = con(n), num = T.filter((x) => /^ACT-2025-/.test(x.t)), dice = T.find((x) => x.t.startsWith('El agente')), firmas = T.filter((x) => x.t.startsWith('Nombre: '));
+    assert.deepEqual(num.map((x) => x.t.slice(0, 13)), [...Array(n).keys()].map((k) => 'ACT-2025-' + String(k + 1).padStart(4, '0')), n + ': todas, en orden'); assert.equal(new Set(num.map((x) => [x.pag, x.x, x.y].join())).size, n, n + ': ninguna encima de otra');
+    assert.ok(firmas.length === 2 && firmas.every((x) => x.pag === dice.pag && x.y > dice.fin + 18), n + ': las firmas, en la hoja de su texto y con espacio para firmar'); assert.ok(T.every((x) => x.y === 272 || x.fin < 268), n + ': nada encima del pie ni por fuera de la hoja');
+  }
 });
 
 test('las actas de siempre siguen igual: no preguntan, no cierran otras y se quitan de a un elemento', async () => {

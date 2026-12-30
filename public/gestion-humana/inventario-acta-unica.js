@@ -2,9 +2,10 @@
 //   - «Una sola acta con todo», en la ficha de la persona y en «Actas pendientes»: el acta de entrega de siempre, con todo lo que la persona tiene asignado hoy;
 //   - al subirla firmada, las actas de ENTREGA pendientes que cubre por completo quedan firmadas con ese mismo archivo («Firmada con el acta N.º X»). Antes de guardar se ve cuáles.
 //     No se borran ni cambian de número. Las de devolución y las de cambio no se cierran con ella;
-//   - si se quita ese archivo, o se anula el acta, las que cerró vuelven a pendientes.
+//   - si se quita ese archivo, o se anula el acta, las que cerró vuelven a pendientes;
+//   - el PDF lista las actas que reúne, para que quien firma las vea (pedido del usuario, 30/12/2026).
 // Las que cubre se anotan al generarla (`cubre`): un acta de después nunca se cierra con ella, aunque sea del mismo elemento.
-/* global $, A, DB, IDB, INV_COD, ask, closeModal, esc, findAg, fmtDT, ic, itemsDe, log, modal, nowLocal, pdfActa, render, save, strip, toast, today, verHistAg */
+/* global $, A, ACTA_TXT, DB, IDB, INV_COD, ask, closeModal, esc, findAg, fmtDT, ic, itemsDe, log, modal, nowLocal, pdfActa, render, save, strip, toast, today, verHistAg */
 (function () {
   'use strict';
   const MOTIVO = 'Una sola acta con todo lo asignado';
@@ -31,7 +32,7 @@
     const pintar = () => {
       const id = aid || $('#auAg').value, its = id ? itemsDe(id) : [], C = pendientes(id, its);
       $('#auLo').innerHTML = !id ? '' : `<fieldset><legend>Elementos del acta (${its.length})</legend><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Elemento</th><th>Código</th><th>Descripción</th><th>Serial</th></tr></thead><tbody>${its.map((i) => `<tr style="cursor:default"><td><b>${esc(i.elem)}</b></td><td class="code">${esc(i.codigo)}</td><td style="white-space:normal">${esc(i.desc)}</td><td>${esc(i.serial || '')}</td></tr>`).join('')}</tbody></table></div></fieldset>
-        <fieldset><legend>Al subirla firmada se cierran (${C.si.length})</legend>${C.si.length ? lista(C.si) : '<p class="aunica-n">Esta persona no tiene actas de entrega pendientes con estos elementos.</p>'}</fieldset>
+        <fieldset><legend>Al subirla firmada se cierran (${C.si.length})</legend>${C.si.length ? lista(C.si) + '<p class="aunica-n">El PDF también las lista.</p>' : '<p class="aunica-n">Esta persona no tiene actas de entrega pendientes con estos elementos.</p>'}</fieldset>
         ${C.no.length ? `<fieldset><legend>Siguen pendientes (${C.no.length})</legend>${lista(C.no)}<p class="aunica-n">${C.no.length === 1 ? 'Tiene' : 'Tienen'} algo que la persona ya no tiene asignado.</p></fieldset>` : ''}`;
     };
     $('#auAg').onchange = pintar; pintar();
@@ -50,8 +51,23 @@
     pdfActa(acta); closeModal(); render(); toast(`Acta ${acta.numero} generada con ${its.length} elemento(s). Imprímala, hágala firmar y súbala en Actas.`);
   }
 
+  // ── En el PDF ── Debajo de los elementos: las actas de entrega que reúne, con su número y su fecha. Son las que se anotaron al generarla, estén o no firmadas: la hoja dice lo mismo cada vez que
+  // se descarga (una que se anuló ya no existe y no sale). En un acta de las de siempre no hay nada de esto. Devuelve a qué altura sigue la hoja.
+  const reune = (u) => (u.cubre || []).map((id) => DB.actas.find((a) => a.id === id)).filter(Boolean);
+  function enPdf(d, u, y) {
+    const L = reune(u).sort((a, b) => String(a.numero).localeCompare(String(b.numero))); if (!L.length) return y;
+    const letra = (peso, tam, ...color) => { d.setFont('helvetica', peso); d.setFontSize(tam); d.setTextColor(...color); };
+    if (y > 235) { d.addPage(); y = 20; }
+    letra('bold', 10, 0, 60, 80); d.text('ACTAS DE ENTREGA QUE REÚNE', 16, y + 4);
+    letra('normal', 9, 40); d.text(`Con la firma de esta acta ${L.length === 1 ? 'queda firmada también esta' : 'quedan firmadas también estas'}:`, 16, y + 8.6); y += 13.2;
+    L.forEach((a, n) => { if (n && n % 4 === 0) { y += 4.6; if (y > 262) { d.addPage(); y = 20; } } d.text(`${a.numero} · ${fmtDT(a.fecha)}`, 16 + (n % 4) * 46, y); });
+    return y + 7;
+  }
+  // Hasta dónde puede empezar el texto que se firma. En la única, hasta donde quepa con sus firmas: así no quedan solas en otra hoja, y lo de un puesto completo sale en una. En las demás, como siempre.
+  const hasta = (d, a) => (a.todo ? 224 - d.splitTextToSize(ACTA_TXT.entrega(a), 183.9).length * 4.6 : 222);
+
   // ── Al subirla firmada ──
-  const cubiertas = (u) => (u.cubre || []).map((id) => DB.actas.find((a) => a.id === id)).filter((a) => a && pendiente(a));
+  const cubiertas = (u) => reune(u).filter(pendiente);
   // Antes de guardar: cuáles se van a cerrar. Devuelve sus id, o null si la persona se devuelve (no se sube nada). Un acta de las de siempre no cierra otras: no pregunta.
   async function confirmar(u) {
     const L = u && u.todo ? cubiertas(u) : []; if (!L.length) return [];
@@ -82,5 +98,5 @@
   // Lo que dice la pregunta de anular un acta firmada, además de lo de siempre.
   const alAnular = (a) => (a.firmada.con ? ` ${esc(a.firmada.nota)}: ese archivo no se borra.` : ' También se quitará el PDF firmado asociado.' + vuelven(cerradasCon(a)));
 
-  window.INV_UNICA = { boton: (aid, clase = '') => `<button class="btn${clase}" ${aid ? A('actaUnica', aid) : A('actaUnica')}>${ic('pdf')} Una sola acta con todo</button>`, abrir, generar, confirmar, cerrar, unicaDe, quitar, reabrir, alAnular };
+  window.INV_UNICA = { boton: (aid, clase = '') => `<button class="btn${clase}" ${aid ? A('actaUnica', aid) : A('actaUnica')}>${ic('pdf')} Una sola acta con todo</button>`, abrir, generar, enPdf, hasta, confirmar, cerrar, unicaDe, quitar, reabrir, alAnular };
 })();

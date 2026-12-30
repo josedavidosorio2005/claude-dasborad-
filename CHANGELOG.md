@@ -11,6 +11,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 - **Inventario Sistemas, «Una sola acta con todo»:** un botón nuevo en la ficha de la persona, en su historial y en «Actas pendientes». Saca una sola acta de entrega con todo lo que la persona tiene asignado hoy.
 - **Al subirla firmada, se cierran las actas de entrega pendientes que cubre.** Quedan «Firmada», con la nota «Firmada con el acta N.º …» y el mismo archivo. No se borran ni cambian de número. Antes de guardar se ve cuáles se van a cerrar.
+- **El PDF lista las actas que reúne,** con su número y su fecha, para que quien firma las vea. Un puesto completo sale en una sola hoja, y las firmas nunca quedan solas en otra.
 - **Siguen pendientes** las de devolución, las de cambio y las de lo que se entregó después.
 - **Si se quita la firma o se anula esa acta,** las que cerró vuelven a pendientes.
 

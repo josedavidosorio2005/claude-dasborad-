@@ -386,6 +386,10 @@ const UNICA_APP = [
   ["`<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,", "`${INV_UNICA.boton()}<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,"],
   ["${st==='firmada'?'Cerrada '+esc(fmtDT(a.firmada.fecha)):", "${st==='firmada'?(a.firmada.nota?esc(a.firmada.nota)+'<br>':'Cerrada ')+esc(fmtDT(a.firmada.fecha)):"],
   ["<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span></td>", "<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span>${x.firmada&&x.firmada.nota?`<br><small style=\"color:var(--muted)\">${esc(x.firmada.nota)}</small>`:''}</td>"],
+  // 30/12/2026 (pedido del usuario): el PDF lista también las actas que reúne, debajo de los elementos, y sus firmas nunca quedan solas en otra hoja.
+  ["else table(T.sec,acta.items);\n  if(y>215){d.addPage();y=20}", "else table(T.sec,acta.items);\n  y=INV_UNICA.enPdf(d,acta,y);/* SinCo (30/12/2026): las actas que reúne */\n  if(y>215){d.addPage();y=20}"],
+  ["  if(y>222){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl=", "  if(y>INV_UNICA.hasta(d,acta)){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl="],
+  ["if(y+needH>262){d.addPage();y=40}", "if(y+needH>(acta.todo?278:262)){d.addPage();y=40}"],
   ["<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>`:''}", "<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>${INV_UNICA.boton(id)}`:''}"],
 ];
 const UNICA_GH = [

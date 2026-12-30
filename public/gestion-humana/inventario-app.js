@@ -1332,14 +1332,15 @@ function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast
       d.setDrawColor(150);d.setFontSize(8);d.rect(x+2,y+h/2-2,3.2,3.2);d.text('Bueno',x+6.5,y+h/2+.8);d.rect(x+18,y+h/2-2,3.2,3.2);d.text('Malo',x+22.5,y+h/2+.8);d.setFontSize(9);
       d.setDrawColor(220,228,233);d.line(M,y+h,W-M,y+h);y+=h});y+=6};
   if(acta.tipo==='cambio'){table('ELEMENTOS QUE DEVUELVE',acta.items.filter(i=>i.dir==='devuelve'));table('ELEMENTOS QUE RECIBE',acta.items.filter(i=>i.dir!=='devuelve'))}else table(T.sec,acta.items);
+  y=INV_UNICA.enPdf(d,acta,y);/* SinCo (30/12/2026): las actas que reúne */
   if(y>215){d.addPage();y=20}
   d.setTextColor(...teal);d.setFont('helvetica','bold');d.setFontSize(10);d.text('OBSERVACIONES',M,y);y+=3;
   const ob=d.splitTextToSize(acta.obs||'Sin observaciones.',W-2*M-6);const oh=Math.max(22,ob.length*4.6+8);box(M,y,W-2*M,oh);d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(30);d.text(ob,M+3,y+6);y+=oh+8;
-  if(y>222){d.addPage();y=20}
+  if(y>INV_UNICA.hasta(d,acta)){d.addPage();y=20}
   d.setFontSize(9.5);d.setTextColor(40);const tl=d.splitTextToSize((ACTA_TXT[acta.tipo]||ACTA_TXT.entrega)(acta),W-2*M);d.text(tl,M,y);y+=tl.length*4.6+20;
   const sigs=T.f.slice();if(acta.nombre&&!sigs.some(s=>s[1]==='ag'))sigs.push(['ENTREGA EL EQUIPO (AGENTE)','ag']);
   const who=k=>k==='ag'?[acta.nombre,acta.cedula]:k==='tec'?[acta.entrega,'']:k==='tecn'?[acta.tecnico,'']:['',''];
-  const sw=(W-2*M-20)/2,needH=Math.ceil(sigs.length/2)*34;if(y+needH>262){d.addPage();y=40}sigs.forEach(([t,k],i)=>{if(i===2)y+=34;const x=i%2?M+sw+20:M,[n,c]=who(k);
+  const sw=(W-2*M-20)/2,needH=Math.ceil(sigs.length/2)*34;if(y+needH>(acta.todo?278:262)){d.addPage();y=40}sigs.forEach(([t,k],i)=>{if(i===2)y+=34;const x=i%2?M+sw+20:M,[n,c]=who(k);
     d.setDrawColor(40);d.setLineWidth(.4);d.line(x,y,x+sw,y);d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...teal);d.text(t,x,y+5);
     d.setFont('helvetica','normal');d.setTextColor(40);d.text('Nombre: '+(n||''),x,y+10.5);d.text('C.C.: '+(c||''),x,y+15.5);d.text('Fecha: ____ / ____ / ________',x,y+20.5)});
   const pages=d.getNumberOfPages();for(let i=1;i<=pages;i++){d.setPage(i);d.setFontSize(7.5);d.setTextColor(140);d.text(`${acta.numero} · Generado por el Inventario de Activos Tecnológicos de InConexion el ${fmtDT(acta.generadaEn||acta.creada)}`,M,272);d.text(`Página ${i} de ${pages}`,W-M,272,{align:'right'})}
