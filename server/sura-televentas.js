@@ -298,6 +298,17 @@ function eliminarBase(db, { cliente, tipo, mes, actorNombre }) {
   return borrada;
 }
 
+// 30/12/2026 (internet lento): la misma carga que vuelve a llegar (se perdio la respuesta, o el navegador la mando otra vez) no se guarda dos
+// veces: misma persona, mismo archivo y mismos datos que la base de ese mes, guardada hace menos de 10 minutos. Devuelve esa base, o null.
+const MISMA_CARGA_MS = 10 * 60 * 1000;
+function cargaRepetida(db, { cliente, tipo, mes, archivoNombre, datos, archivo, actorNombre }) {
+  const b = db.prepare('SELECT * FROM sura_bases WHERE cliente = ? AND tipo = ? AND mes = ?').get(cliente, tipo, mes);
+  if (!b || b.cargadoPorNombre !== actorNombre || b.archivoNombre !== archivoNombre || Date.now() - Date.parse(b.cargadoEn) > MISMA_CARGA_MS) return null;
+  const a = leerArchivo(db, { cliente, tipo, mes });
+  if (!a || !archivo.equals(a.archivo) || !gz(datos).equals(b.datos)) return null;
+  return { tipo, mes, archivoNombre, registros: b.registros, cargadoEn: b.cargadoEn, cargadoPorNombre: b.cargadoPorNombre };
+}
+
 function listarBases(db, cliente) {
   return db.prepare(
     `SELECT b.tipo, b.mes, b.archivoNombre, b.registros, b.cargadoEn, b.cargadoPorNombre,
@@ -311,6 +322,9 @@ function listarBases(db, cliente) {
 // HMAC-SHA256 con una llave derivada del secreto del servidor: la misma
 // cedula da siempre el mismo valor (los cruces por cedula funcionan igual),
 // pero no se puede volver a la cedula sin la llave.
+// 30/12/2026 (internet lento): 10 letras (60 bits) y no 18. Van unos 400.000 y, al ser al azar, no se comprimen: eran dos tercios
+// de lo que bajaba la supervisora. Con 60 bits, que dos clientes distintos coincidan es menos de uno en un millon.
+const LARGO_SEUDONIMO = 10;
 function crearSeudonimo(secreto) {
   const llave = crypto.createHmac('sha256', String(secreto)).update('sura-televentas:cedulas:v1').digest();
   const memo = new Map();
@@ -319,7 +333,7 @@ function crearSeudonimo(secreto) {
     const s = String(id);
     let h = memo.get(s);
     if (!h) {
-      h = 'c' + crypto.createHmac('sha256', llave).update(s).digest('base64url').slice(0, 18);
+      h = 'c' + crypto.createHmac('sha256', llave).update(s).digest('base64url').slice(0, LARGO_SEUDONIMO);
       memo.set(s, h);
     }
     return h;
@@ -351,6 +365,29 @@ function leerBase(db, { cliente, tipo, mes, seudonimo }) {
   // recibe las columnas que no usa el tablero.
   if (tipo === 'inicial' && esArr(datos.cols)) datos.cols = datos.cols.filter(columnaInicialPermitida);
   return seudonimizar(tipo, datos, seudonimo);
+}
+
+// 30/12/2026 (internet lento): lo que necesitan Cumplimiento, Asesores y Tipificaciones, de todos los meses en una sola respuesta:
+// unos 90 KB en vez de varios MB. El tablero lo pide primero y se ve de una vez; las bases completas llegan despues.
+// Sin la lista de clientes (`pr`) y con la identificacion de cada venta vacia: ninguna cedula ni codigo, para nadie.
+// Cada mes se arma una vez por carga y queda en memoria (abrir las bases de 10 meses toma unos 100 ms).
+const CLAVES_LIVIANAS = ['rows', 'strat', 'ag', 'ct', 'sh', 'x12', 'mixta', 'v'];
+const LIVIANAS = new Map(); // cliente/mes -> lo liviano de la ultima carga
+function leerLivianas(db, cliente) {
+  const meses = {};
+  for (const { mes, cargadoEn } of db.prepare("SELECT mes, cargadoEn FROM sura_bases WHERE cliente = ? AND tipo = 'ventas' ORDER BY mes").all(cliente)) {
+    let m = LIVIANAS.get(cliente + '/' + mes);
+    if (!m || m.at !== cargadoEn) {
+      const b = db.prepare("SELECT archivoNombre, datos FROM sura_bases WHERE cliente = ? AND tipo = 'ventas' AND mes = ?").get(cliente, mes);
+      const datos = ungz(b.datos);
+      m = { file: b.archivoNombre, at: cargadoEn };
+      for (const k of CLAVES_LIVIANAS) if (datos[k] !== undefined) m[k] = datos[k];
+      m.rows = datos.rows.map((r) => r.slice(0, 11).concat(''));
+      LIVIANAS.set(cliente + '/' + mes, m);
+    }
+    meses[mes] = m;
+  }
+  return meses;
 }
 
 function leerArchivo(db, { cliente, tipo, mes }) {
@@ -453,8 +490,10 @@ module.exports = {
   cargaVacia,
   guardarBase,
   eliminarBase,
+  cargaRepetida,
   listarBases,
   leerBase,
+  leerLivianas,
   leerArchivo,
   crearSeudonimo,
   validarConfig,

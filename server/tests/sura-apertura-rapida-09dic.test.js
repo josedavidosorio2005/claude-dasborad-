@@ -18,7 +18,7 @@ test('el tablero publicado trae los tres cambios', () => {
   assert.ok(!APP.includes('$("cf").value&&camp.get(id)!==$("cf").value'), 'drawDvIni ya no lee el filtro por registro');
   assert.ok(!APP.includes('$("cf").value&&cp!==$("cf").value'), 'drawIni ya no lee el filtro por registro');
   assert.equal(APP.split('const CFV=$("cf").value;').length - 1, 2, 'el filtro se lee una vez en drawDvIni y en drawIni');
-  assert.ok(APP.includes('PINTADO=null;const R=stvLimpiarTexto(await API.resumen())'), 'cargar() empieza sin año dibujado');
+  assert.ok(APP.includes('const poner=D=>{PINTADO=null;'), 'cargar() empieza a dibujar sin año dibujado'); // 30/12/2026: justo antes de cambiar lo que se ve
   assert.ok(APP.includes('agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR;'), 'cargar() anota el año dibujado');
   assert.ok(APP.includes('let PINTADO = null;'));
 });

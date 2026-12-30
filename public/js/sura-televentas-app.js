@@ -124,7 +124,7 @@ $("file").addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f||!pending)return;
   $("msg").textContent="Procesando "+f.name+"…";
   try{
-    const k=pending,buf=await f.arrayBuffer(),r=stvLimpiarTexto(parseBook(buf));
+    const k=pending,buf=await API.leer(f),r=stvLimpiarTexto(parseBook(buf));
     const bad=r.rows.filter(x=>x[1].slice(0,7)!==k).length;
     const nuevo={rows:r.rows,total:r.total,sheet:r.sheet,strat:r.strat,ag:r.ag,geo:r.geo,pr:r.pr,ct:r.ct,sh:r.sh,x12:r.x12,mixta:r.mixta};
     $("msg").textContent="Guardando "+f.name+" en la plataforma…";
@@ -266,12 +266,12 @@ const SH=d=>d.sh||(d.rows[0]&&d.rows[0][5]?d.rows[0][5].map((_,i)=>"estrategia "
 const ORIGT={v:"ventas",e:"estrategias",i:"inicial"};
 async function origGet(t,k){return await API.archivo(ORIGT[t],k)}
 function bajar(name,buf){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf]));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function bajarAOA(name,aoa,hoja){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),hoja);XLSX.writeFile(wb,name)}
+async function bajarAOA(name,aoa,hoja){await API.excel();const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),hoja);XLSX.writeFile(wb,name)}
 async function descargarVentas(k){
   const o=await origGet("v",k);if(o){bajar(o.name,o.buf);return}
   if(!confirm(`El Excel original de ${mname(k)} no está guardado en la plataforma.\n\nPara poder descargarlo tal cual, usa «Reemplazar» en ${mname(k)} con ese mismo Excel una sola vez.\n\n¿Quieres descargar por ahora solo las ventas que tiene la plataforma?`))return;
   const d=DB[k];
-  bajarAOA(`ventas_${mname(k).toLowerCase()}_${k.slice(0,4)}.xlsx`,[["identificacion","agente","fecha_venta","cantidad_poliza","produccion_anualizada","producto","resultado_validacion","campaña","departamento","ciudad","edad"],
+  await bajarAOA(`ventas_${mname(k).toLowerCase()}_${k.slice(0,4)}.xlsx`,[["identificacion","agente","fecha_venta","cantidad_poliza","produccion_anualizada","producto","resultado_validacion","campaña","departamento","ciudad","edad"],
     ...d.rows.map(r=>[r[11]||"",r[0],r[1],r[2],r[3],r[4],r[6],r[7],r[8],r[9],r[10]])],"Ventas");
   $("msg").textContent=`${mname(k)}: se descargaron las ${fmt(d.rows.length)} ventas que tiene la plataforma (el Excel original completo solo se guarda cuando lo montas desde este navegador).`;
 }
@@ -315,7 +315,7 @@ $("emonths").addEventListener("click",async e=>{
 });
 $("efile").addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f||!epending)return;const k=epending;epending=null;$("emsg").textContent="Procesando "+f.name+"…";
-  try{const buf=await f.arrayBuffer(),r=stvLimpiarTexto(parseEst(buf));$("emsg").textContent="Guardando "+f.name+" en la plataforma…";const meta=await API.guardar("estrategias",k,f.name,buf,r);EST()[k]=Object.assign({file:meta.archivoNombre,at:meta.cargadoEn},r);renderEst();draw3();
+  try{const buf=await API.leer(f),r=stvLimpiarTexto(parseEst(buf));$("emsg").textContent="Guardando "+f.name+" en la plataforma…";const meta=await API.guardar("estrategias",k,f.name,buf,r);EST()[k]=Object.assign({file:meta.archivoNombre,at:meta.cargadoEn},r);renderEst();draw3();
     const vs=DB[k]?new Set(DB[k].rows.map(x=>x[11])):null,ids=new Set(r.ids),cr=vs?[...vs].filter(x=>ids.has(x)).length:0;
     $("emsg").textContent=`${mname(k)}: ${fmt(r.ids.length)} registros y ${r.cols.length} columnas de estrategia (hoja «${r.sheet}»).`+(vs?` ${fmt(cr)} de ${fmt(vs.size)} ventas del mes cruzaron por cédula.`:" Aún no hay base de ventas de este mes para cruzar.");}
   catch(err){$("emsg").textContent=(err.guardando?"No se pudo guardar: ":"No pude leer el archivo: ")+err.message}
@@ -546,12 +546,21 @@ $("gk").addEventListener("mousemove",e=>{const g=e.target.closest(".hovk"),m=$("
 $("gk").addEventListener("mouseleave",()=>$("mtip").hidden=true);
 
 /* ---------- Metas (Cargar información › Metas del mes) ---------- */
+// 30/12/2026 (internet lento): guardar tarda y al terminar se vuelve a dibujar la tabla. Solo se cambian las casillas que quedaron distintas y
+// nunca una con algo escrito sin guardar: antes se borraba lo escrito y se perdía el cursor. Con más o menos filas, se dibuja entera.
+function pintarTabla(el,html){const t=document.createElement("div");t.innerHTML=html;
+  const A=[...el.querySelectorAll("td,th")],B=[...t.querySelectorAll("td,th")],a=ROOT.activeElement,sin=a&&a.value!==a.defaultValue?a:null;
+  if(!A.length||A.length!==B.length){el.innerHTML=html;return}
+  A.forEach((x,i)=>{if(x.innerHTML!==B[i].innerHTML&&!(sin&&x.contains(sin)))x.replaceWith(B[i])})}
+const TABLA=id=>({set html(h){pintarTabla($(id),h)}});
+// Agregar o quitar una fila mueve las demás: esa tabla no recibe nada hasta que quede guardado.
+const conFilas=async(id,p,pinta)=>{$(id).inert=true;try{await p;pinta()}finally{$(id).inert=false}};
 const METAS=()=>DB.__metas||(DB.__metas={});
 const CAMPS=[["odontologico","Odontológico"],["salud_para_ti","Salud para ti"]];
 const numIn=v=>{const n=parseFloat(String(v||"").replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."));return isNaN(n)?null:n};
 function renderMetas(){
   const M=METAS();
-  $("mtab").innerHTML=`<table><tr><th>Mes</th>${CAMPS.map(([c,n])=>`<th>${n}<br><small>Meta producción ($)</small></th><th>${n}<br><small>Meta ventas (pólizas)</small></th>`).join("")}<th>Total meta producción</th><th>Total meta ventas</th></tr>`+
+  TABLA("mtab").html=`<table><tr><th>Mes</th>${CAMPS.map(([c,n])=>`<th>${n}<br><small>Meta producción ($)</small></th><th>${n}<br><small>Meta ventas (pólizas)</small></th>`).join("")}<th>Total meta producción</th><th>Total meta ventas</th></tr>`+
     MESES.map((nm,i)=>{const k=`${YEAR}-${String(i+1).padStart(2,"0")}`,m=M[k]||{};let tp=0,tv=0,any=false;
       return `<tr><td><b>${nm}</b></td>`+CAMPS.map(([c])=>{const x=m[c]||{};if(x.p!=null){tp+=x.p;any=true}if(x.v!=null){tv+=x.v;any=true}
         return `<td><input aria-label="Meta de producción ${nm} ${esc(cName(c))}" data-mk="${k}" data-mc="${c}" data-mf="p" inputmode="numeric" placeholder="$0" value="${x.p!=null?fmt(x.p):""}"></td><td><input aria-label="Meta de ventas ${nm} ${esc(cName(c))}" data-mk="${k}" data-mc="${c}" data-mf="v" inputmode="numeric" placeholder="0" value="${x.v!=null?fmt(x.v):""}"></td>`}).join("")+
@@ -796,7 +805,7 @@ $("c1ag").addEventListener("click",()=>{AGCC=$("cf").value;drawAgc()});
 $("mbody").addEventListener("click",async e=>{const t=e.target.closest("[data-gc]");if(t){AGCC=t.dataset.gc;drawAgc();return}
   const b=e.target.closest("[data-ga]");if(!b)return;const c=AGCC,o=AGC()[c]||(AGC()[c]={out:[],in:[]});o.out=o.out||[];o.in=o.in||[];const g=b.dataset.ga;
   if(g==="reset"){o.out=[];o.in=[]}else{const a=b.closest("tr").dataset.a;
-    if(g==="out")o.out.push(a);if(g==="back")o.out=o.out.filter(x=>x!==a);if(g==="in")o.in.push(a);if(g==="unin")o.in=o.in.filter(x=>x!==a)}
+    if(g==="out"&&!o.out.includes(a))o.out.push(a);if(g==="back")o.out=o.out.filter(x=>x!==a);if(g==="in"&&!o.in.includes(a))o.in.push(a);if(g==="unin")o.in=o.in.filter(x=>x!==a)}
   await API.config("agc",AGC());drawAgc();draw()});
 let C1M="v";$("c1m").addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;if(x.dataset.m==="c"){CUMK="";drawCumA();return}C1M=x.dataset.m;$("c1m").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));draw()});
 /* ---------- Página 7: Geografía y edad ---------- */
@@ -991,7 +1000,7 @@ $("imonths").addEventListener("click",async e=>{const u=e.target.dataset.iup,d=e
   if(dl)descargarIni(dl);
   if(d&&confirm("¿Eliminar la base inicial de "+mname(d)+"?")){if(!await API.eliminar("inicial",d,$("imsg")))return;delete INI()[d];renderIni();drawIni();$("imsg").textContent="Base inicial eliminada."}});
 $("ifile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!ipending)return;const k=ipending;ipending=null;$("imsg").textContent="Procesando "+f.name+"…";
-  try{const buf=await f.arrayBuffer(),r=stvLimpiarTexto(parseIni(buf));$("imsg").textContent="Guardando "+f.name+" en la plataforma…";const meta=await API.guardar("inicial",k,f.name,buf,r);INI()[k]=Object.assign({file:meta.archivoNombre,at:meta.cargadoEn},r);renderIni();drawIni();
+  try{const buf=await API.leer(f),r=stvLimpiarTexto(parseIni(buf));$("imsg").textContent="Guardando "+f.name+" en la plataforma…";const meta=await API.guardar("inicial",k,f.name,buf,r);INI()[k]=Object.assign({file:meta.archivoNombre,at:meta.cargadoEn},r);renderIni();drawIni();
     $("imsg").textContent=`${mname(k)}: ${fmt(r.ids.length)} registros y ${r.cols.length} columnas (hoja «${r.sheet}»).`}
   catch(err){$("imsg").textContent=(err.guardando?"No se pudo guardar: ":"No pude leer el archivo: ")+err.message}});
 /* qué columna es qué y cómo se muestra */
@@ -1076,7 +1085,7 @@ const DICS=()=>{const u=DB.__dic||{},o={};for(const k in DIC0)o[k]={t:DIC0[k].t,
 const dicCode=v=>v==null?"":String(v).trim().toUpperCase();
 const dicName=(k,c)=>{if(!c)return "(sin dato)";const m=DICS()[k].m;if(m[c]!=null)return m[c];const v=Object.values(m).find(x=>String(x).toUpperCase()===c);return v!=null?v:c+" (código sin significado)"};
 function renderDic(){const D=DICS();
-  $("dicbox").innerHTML=Object.entries(D).map(([k,d])=>`<div class="sbox" style="--mc:${k==="ec"?"#a05cd6":k==="oc"?"#2aa6c9":"#e5833b"}"><h4>${d.t}</h4>
+  TABLA("dicbox").html=Object.entries(D).map(([k,d])=>`<div class="sbox" style="--mc:${k==="ec"?"#a05cd6":k==="oc"?"#2aa6c9":"#e5833b"}"><h4>${d.t}</h4>
     <div class="msg" style="margin:0 0 6px">Columna de la base: ${d.cols.slice(0,2).join(" o ")}</div>
     <div class="tbl"><table><tr><th>Código</th><th style="text-align:left">Significado</th><th></th></tr>`+
     Object.entries(d.m).map(([c,v])=>`<tr><td><b>${c}</b></td><td style="text-align:left"><input aria-label="Significado del código ${c}" data-dk="${k}" data-dc="${c}" value="${String(v).replace(/"/g,"&quot;")}" style="width:100%"></td><td><button class="btn del" data-dx="${k}" data-dc="${c}" type="button" style="width:auto;margin:0;padding:3px 8px" title="Quitar código">✕</button></td></tr>`).join("")+
@@ -1085,9 +1094,9 @@ function renderDic(){const D=DICS();
 async function dicSave(k,m){DB.__dic=DB.__dic||{};DB.__dic[k]=stvLimpiarTexto(m);await API.config("dic",DB.__dic);$("dicmsg").textContent="Guardado.";draw7r()}
 $("dicbox").addEventListener("change",e=>{const i=e.target;if(!i.dataset.dk)return;const k=i.dataset.dk,m={...DICS()[k].m};m[i.dataset.dc]=i.value.trim();dicSave(k,m)});
 $("dicbox").addEventListener("click",e=>{const b=e.target;
-  if(b.dataset.dx){const k=b.dataset.dx,m={...DICS()[k].m};delete m[b.dataset.dc];dicSave(k,m).then(renderDic)}
+  if(b.dataset.dx){const k=b.dataset.dx,m={...DICS()[k].m};delete m[b.dataset.dc];conFilas("dicbox",dicSave(k,m),renderDic)}
   if(b.dataset.da){const k=b.dataset.da,c=dicCode($("dicbox").querySelector(`[data-nk="${k}"]`).value),v=$("dicbox").querySelector(`[data-nv="${k}"]`).value.trim();if(!c||!v){$("dicmsg").textContent="Escribe el código y su significado.";return}
-    const m={...DICS()[k].m};m[c]=v;dicSave(k,m).then(renderDic)}});
+    const m={...DICS()[k].m};m[c]=v;conFilas("dicbox",dicSave(k,m),renderDic)}});
 $("dicreset").addEventListener("click",async()=>{if(!confirm("¿Volver a los códigos originales? Se pierden los cambios que hiciste."))return;delete DB.__dic;delete DB.__tip;renderTip();await API.config("dic",null);await API.config("tip",null);renderDic();draw7r();$("dicmsg").textContent="Códigos originales restaurados."});
 
 /* ---------- Tabla de tipificaciones ---------- */
@@ -1097,13 +1106,13 @@ const TIPS=()=>DB.__tip||TIP0,tipKey=t=>String(t||"").replace(/[\s ]+/g,"_").to
 let APS=null,APSsrc=null;function prApto(pr,j){if(!pr.r)return false;const T=TIPS();if(APSsrc!==T){APS=new Set(T.filter(r=>String(r[5])==="1").map(r=>tipKey(r[1])));APSsrc=T}return APS.has(tipKey(pr.R[pr.r[j]]))}
 function tipOf(res){const k=tipKey(res);return TIPS().filter(r=>tipKey(r[1])===k)}
 function renderTip(){const T=TIPS();
-  $("tipbox").innerHTML=`<table class="tiptab"><tr>${TIPH.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>`+T.map((r,i)=>`<tr>${r.map((v,j)=>`<td><input aria-label="${TIPH[j]}, fila ${i+1}" data-ti="${i}" data-tj="${j}" value="${String(v).replace(/"/g,"&quot;")}" class="${j===2?"ind ind-"+v:""}"></td>`).join("")}<td><button class="btn del" data-tx="${i}" type="button" style="width:auto;margin:0;padding:3px 8px" title="Quitar fila">✕</button></td></tr>`).join("")+
+  TABLA("tipbox").html=`<table class="tiptab"><tr>${TIPH.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>`+T.map((r,i)=>`<tr>${r.map((v,j)=>`<td><input aria-label="${TIPH[j]}, fila ${i+1}" data-ti="${i}" data-tj="${j}" value="${String(v).replace(/"/g,"&quot;")}" class="${j===2?"ind ind-"+v:""}"></td>`).join("")}<td><button class="btn del" data-tx="${i}" type="button" style="width:auto;margin:0;padding:3px 8px" title="Quitar fila">✕</button></td></tr>`).join("")+
     `<tr>${TIPH.map((h,j)=>`<td><input aria-label="${h}, fila nueva" data-tn="${j}" placeholder="${j<3?h:""}"></td>`).join("")}<td><button class="btn pri" id="tipadd" type="button" style="width:auto;margin:0;padding:3px 8px">＋</button></td></tr></table>`;
 }
 async function tipSave(T){DB.__tip=T=stvLimpiarTexto(T);await API.config("tip",T);$("dicmsg").textContent="Tipificaciones guardadas.";draw5()}
 $("tipbox").addEventListener("change",e=>{const i=e.target;if(i.dataset.ti==null)return;const T=TIPS().map(r=>r.slice());T[+i.dataset.ti][+i.dataset.tj]=i.value.trim();tipSave(T).then(renderTip)});
-$("tipbox").addEventListener("click",e=>{const b=e.target;if(b.dataset.tx!=null){const T=TIPS().map(r=>r.slice());T.splice(+b.dataset.tx,1);tipSave(T).then(renderTip)}
-  if(b.id==="tipadd"){const v=[...$("tipbox").querySelectorAll("[data-tn]")].map(x=>x.value.trim());if(!v[0]||!v[1]){$("dicmsg").textContent="Escribe al menos el código y la descripción.";return}const T=TIPS().map(r=>r.slice());T.push(v);tipSave(T).then(renderTip)}});
+$("tipbox").addEventListener("click",e=>{const b=e.target;if(b.dataset.tx!=null){const T=TIPS().map(r=>r.slice());T.splice(+b.dataset.tx,1);conFilas("tipbox",tipSave(T),renderTip)}
+  if(b.id==="tipadd"){const v=[...$("tipbox").querySelectorAll("[data-tn]")].map(x=>x.value.trim());if(!v[0]||!v[1]){$("dicmsg").textContent="Escribe al menos el código y la descripción.";return}const T=TIPS().map(r=>r.slice());T.push(v);conFilas("tipbox",tipSave(T),renderTip)}});
 
 /* ---------- Tipificaciones › contactos, aptos y efectividad por asesor ---------- */
 function aptosAsesor(){
@@ -1125,7 +1134,7 @@ $("apbtn").addEventListener("click",aptosAsesor);
 /* ---------- Meta individual por mes ---------- */
 const METAI=()=>DB.__metasI||(DB.__metasI={});
 function renderMetaA(){const M=METAI();
-  $("matab").innerHTML=`<table><tr><th>Mes</th><th>Meta individual Odontológico<br><small>(ventas por asesor)</small></th><th>Meta producción Odontológico<br><small>($ por asesor)</small></th><th>Meta individual Salud para ti<br><small>(ventas por asesor)</small></th><th>Meta producción Salud para ti<br><small>($ por asesor)</small></th></tr>`+
+  TABLA("matab").html=`<table><tr><th>Mes</th><th>Meta individual Odontológico<br><small>(ventas por asesor)</small></th><th>Meta producción Odontológico<br><small>($ por asesor)</small></th><th>Meta individual Salud para ti<br><small>(ventas por asesor)</small></th><th>Meta producción Salud para ti<br><small>($ por asesor)</small></th></tr>`+
     MESES.map((nm,i)=>{const k=`${YEAR}-${String(i+1).padStart(2,"0")}`,m=M[k]||{};
       return `<tr><td><b>${nm}</b></td>`+CAMPS.map(([c])=>{const x=m[c]||{};return `<td><input aria-label="Meta individual de ventas ${nm} ${esc(cName(c))}" data-mi="${k}" data-mc="${c}" data-mf="v" inputmode="numeric" placeholder="0" value="${x.v!=null?fmt(x.v):""}"></td><td><input aria-label="Meta individual de producción ${nm} ${esc(cName(c))}" data-mi="${k}" data-mc="${c}" data-mf="p" inputmode="numeric" placeholder="$0" value="${x.p!=null?fmt(x.p):""}"></td>`}).join("")+`</tr>`}).join("")+`</table>`;
 }
@@ -1325,13 +1334,20 @@ ROOT.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{CURTAB=
   {const bar=$("dhbar"),h=bar.querySelector("h2");if(t.dataset.p==="p2"){$("dhslot").appendChild(bar);h.textContent="📅 Comparar a la misma fecha (días hábiles) · aplica a Asesores por mes"}else if(t.dataset.p==="p9"){$("dhpop4").appendChild(bar);$("dhpop4").hidden=true;h.textContent="📅 Comparar a la misma fecha (días hábiles)"}else{if(!DHHOME.contains(bar))DHHOME.parentNode.insertBefore(bar,DHHOME.nextSibling);h.textContent="📅 Comparar a la misma fecha (días hábiles) · aplica a esta pestaña"}}
 }));
 
-async function cargar(){ // Fase 215: todo sale de la API (resumen + cada base por mes)
-  PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;
-  DB={};if(cfg.metas)DB.__metas=cfg.metas;if(cfg.metasI)DB.__metasI=cfg.metasI;if(cfg.agc)DB.__agc=cfg.agc;if(cfg.dic)DB.__dic=cfg.dic;if(cfg.tip)DB.__tip=cfg.tip;AGALIAS=cfg.agalias||{};
-  const L=R.bases.slice();
-  await Promise.all([0,1,2,3].map(async()=>{while(L.length){const b=L.shift(),d=stvLimpiarTexto(await API.base(b.tipo,b.mes));if(b.tipo==="ventas")DB[b.mes]=d;else if(b.tipo==="inicial")INI()[b.mes]=d;else EST()[b.mes]=d}}));
-  agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR; // 09/12/2026: año con el que quedó dibujado
-  return R;
+// 30/12/2026: al salir de una casilla lo escrito ya va a guardarse, y pintarTabla la puede cambiar (las filas para agregar no: esperan su ＋).
+["mtab","matab","dicbox","tipbox"].forEach(id=>$(id).addEventListener("change",e=>{const i=e.target;if(!i.matches("[data-nk],[data-nv],[data-tn]"))i.defaultValue=i.value},true));
+let CARGA=0;
+async function cargar(al){ // Fase 215: todo sale de la API (resumen + cada base por mes); 30/12/2026: por etapas y sin cifras a medias
+  al=al||{};const yo=++CARGA,liv=al.primero?API.livianas():null;if(liv)liv.catch(()=>{}); // las dos a la vez; si falla, se sabe al esperarla
+  const R=stvLimpiarTexto(await API.resumen()),V=stvLimpiarTexto(await liv);if(yo!==CARGA)return null;
+  const cfg=R.config||{},N={__agc:cfg.agc||{},__ini:{},__est:{}},L=R.bases.slice(),T=L.length;let n=0;
+  ["metas","metasI","dic","tip"].forEach(c=>{if(cfg[c])N["__"+c]=cfg[c]});
+  const poner=D=>{PINTADO=null;PERM=R;AGALIAS=cfg.agalias||{};DB=D;agFixDB();renderMonths();renderEst();renderIni();refresh();PINTADO=YEAR;}; // 09/12/2026: año con el que quedó dibujado
+  if(V){poner({...N,...V,__ini:{},__est:{}});al.primero(R)}else DB.__agc=N.__agc;
+  try{await Promise.all([0,1,2,3].map(async()=>{while(L.length&&yo===CARGA){const b=L.shift(),d=stvLimpiarTexto(await API.base(b.tipo,b.mes));
+    (b.tipo==="ventas"?N:b.tipo==="inicial"?N.__ini:N.__est)[b.mes]=d;if(al.avance&&yo===CARGA)al.avance(++n,T)}}))}catch(e){if(yo===CARGA)CARGA++;throw e} // con la primera que falla se acaba: lo que siga llegando no cuenta
+  if(yo!==CARGA)return null;
+  poner(N);return R;
 }
 
 /* ocultar / mostrar menú lateral */

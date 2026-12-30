@@ -79,7 +79,7 @@ test('un solo esc en el tablero, y todo lo que entra pasa por stvLimpiarTexto', 
   const src = fs.readFileSync(APP, 'utf8');
   assert.equal((src.match(/const esc=/g) || []).length, 1);
   assert.match(src, /const esc=t=>String\(t\?\?""\)\.replace\(\/&\/g,"&amp;"\)\.replace\(\/<\/g,"&lt;"\)\.replace\(\/>\/g,"&gt;"\)\.replace\(\/"\/g,"&quot;"\)\.replace\(\/'\/g,"&#39;"\)/);
-  for (const t of ['stvLimpiarTexto(await API.resumen())', 'stvLimpiarTexto(await API.base(', 'stvLimpiarTexto(parseBook(buf))', 'stvLimpiarTexto(parseEst(buf))', 'stvLimpiarTexto(parseIni(buf))']) {
+  for (const t of ['stvLimpiarTexto(await API.resumen())', 'liv=al.primero?API.livianas():null', 'V=stvLimpiarTexto(await liv)', 'stvLimpiarTexto(await API.base(', 'stvLimpiarTexto(parseBook(buf))', 'stvLimpiarTexto(parseEst(buf))', 'stvLimpiarTexto(parseIni(buf))']) {
     assert.ok(src.includes(t), t);
   }
   for (const t of ['${d.file}', '${x.n}', '${o.n}', '${s.n}', '${pretty(k)}']) assert.ok(!src.includes(t), 'sin escapar: ' + t);

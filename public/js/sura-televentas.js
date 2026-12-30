@@ -33,16 +33,68 @@ function _stvBase64(buf) {
   });
 }
 
-function _stvApi(cliente) {
+// 30/12/2026 (internet lento): hace algo contra el servidor y, si se cae la conexión, deja un aviso con «Reintentar» y espera: ni el archivo
+// elegido ni lo escrito se pierden. Si el servidor responde que no (400, 403…), falla como siempre.
+async function _stvInsistir(root, clave, haciendo, fallo, hacer) {
+  for (;;) {
+    var reloj = setTimeout(function () { _stvAviso(root, clave, haciendo); }, 400); // si es rápido, ni se alcanza a ver
+    try { return await hacer(); } catch (e) {
+      if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) throw e;
+      clearTimeout(reloj);
+      await new Promise(function (otraVez) { _stvAviso(root, clave, fallo + ' ' + e.message, otraVez); });
+    } finally { clearTimeout(reloj); _stvAviso(root, clave, null); }
+  }
+}
+
+function _stvApi(cliente, root) {
   var base = '/sura-televentas/' + encodeURIComponent(cliente);
+  var cargadas = {}; // tipo/mes -> cuándo se cargó la base que ya se conoce
+  var cola = {}, cambios = 0; // configuración: lo último que se cambió de cada clave
+  var esperaExcel = null;
   function ruta(tipo, mes) { return base + '/bases/' + tipo + '/' + mes; }
+  // Mientras se lee o se sube un Excel no se puede elegir otro: una base, una sola carga.
+  function quieto(si) { root.querySelectorAll('#months,#emonths,#imonths').forEach(function (x) { x.inert = si; }); }
+  // El lector de Excel (SheetJS). Quien lo pida mientras se está esperando, espera lo mismo.
+  function excel() {
+    esperaExcel = esperaExcel || _stvInsistir(root, 'excel', 'Cargando el lector de Excel…', 'No se pudo cargar el lector de Excel.', async function () {
+      try { if (typeof asegurarXLSX === 'function') await asegurarXLSX(); } catch (e) { throw new Error('Revisa tu conexión e inténtalo de nuevo.'); }
+    }).finally(function () { esperaExcel = null; });
+    return esperaExcel;
+  }
   return {
-    resumen: function () { return apiRequest('GET', base + '/resumen'); },
+    // Lo que se cambió mientras llegaba la respuesta, o que sigue sin guardarse, manda sobre lo que trae.
+    resumen: async function () {
+      var desde = cambios, r = await apiRequest('GET', base + '/resumen');
+      (r.bases || []).forEach(function (b) { cargadas[b.tipo + '/' + b.mes] = b.cargadoEn; });
+      Object.keys(cola).forEach(function (k) { if (cola[k].abiertos || cola[k].n > desde) (r.config = r.config || {})[k] = cola[k].valor; });
+      return r;
+    },
+    livianas: function () { return apiRequest('GET', base + '/ventas-livianas'); },
     base: function (tipo, mes) { return apiRequest('GET', ruta(tipo, mes)); },
+    // El lector (SheetJS) tiene que estar antes de leer: con internet lento salía «XLSX is not defined».
+    excel: excel,
+    leer: async function (f) {
+      quieto(true);
+      try { await excel(); return await f.arrayBuffer(); } finally { quieto(false); }
+    },
     guardar: async function (tipo, mes, nombre, buf, datos) {
+      var id = tipo + '/' + mes, archivo = null, vez = 0;
+      var msg = root.querySelector({ ventas: '#msg', inicial: '#imsg', estrategias: '#emsg' }[tipo]);
       try {
-        var archivo = await _stvBase64(buf);
-        return await apiRequest('POST', ruta(tipo, mes), { archivoNombre: nombre, datos: datos, archivo: archivo });
+        return await _stvInsistir(root, 'subir-' + tipo, 'Guardando ' + nombre + '… Con internet lento puede tardar unos minutos.', 'No se guardó ' + nombre + '.', async function () {
+          quieto(true);
+          msg.textContent = 'Guardando ' + nombre + ' en la plataforma…';
+          try {
+            // La respuesta pudo perderse con la base ya guardada: se mira antes de volver a mandarla.
+            var ya = vez++ ? (await apiRequest('GET', base + '/resumen')).bases.find(function (b) { return b.tipo === tipo && b.mes === mes; }) : null;
+            if (!ya || ya.archivoNombre !== nombre || ya.cargadoEn === cargadas[id]) {
+              archivo = archivo || await _stvBase64(buf);
+              ya = await apiRequest('POST', ruta(tipo, mes), { archivoNombre: nombre, datos: datos, archivo: archivo });
+            }
+            cargadas[id] = ya.cargadoEn;
+            return ya;
+          } catch (e) { msg.textContent = 'No se guardó ' + nombre + '. El archivo sigue elegido: usa «Reintentar».'; throw e; } finally { quieto(false); }
+        });
       } catch (e) { e.guardando = true; throw e; }
     },
     // Pide confirmacion antes (el HTML ya lo hace); devuelve true si se borro.
@@ -52,21 +104,41 @@ function _stvApi(cliente) {
         return false;
       }
     },
-    // Excel original para "Descargar" (solo administrador): { name, buf } o null.
-    archivo: async function (tipo, mes) {
-      try {
-        var r = await fetch(API_BASE + ruta(tipo, mes) + '/archivo', { headers: apiHeaders(false) });
-        if (!r.ok) return null;
-        var cd = r.headers.get('Content-Disposition') || '';
-        var m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
-        return { name: m ? decodeURIComponent(m[1]) : (tipo + '_' + mes + '.xlsx'), buf: await r.arrayBuffer() };
-      } catch (e) { return null; }
+    // Excel original para "Descargar" (solo administrador): { name, buf }, o null si no está guardado. Si se cae la conexión, «Reintentar»
+    // (30/12/2026: antes decía que no estaba guardado).
+    archivo: function (tipo, mes) {
+      return _stvInsistir(root, 'bajar-' + tipo + mes, 'Descargando el Excel original…', 'No se descargó el Excel original.', async function () {
+        var r;
+        try {
+          r = await fetch(API_BASE + ruta(tipo, mes) + '/archivo', { headers: apiHeaders(false) });
+          if (r.ok) {
+            var cd = r.headers.get('Content-Disposition') || '';
+            var m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
+            return { name: m ? decodeURIComponent(m[1]) : (tipo + '_' + mes + '.xlsx'), buf: await r.arrayBuffer() };
+          }
+        } catch (e) { r = null; }
+        if (r && r.status < 500) return null;
+        throw new Error('Revisa tu conexión e inténtalo de nuevo.');
+      });
     },
-    config: async function (clave, valor) {
-      try { await apiRequest('PUT', base + '/config/' + clave, { valor: valor }); } catch (e) {
+    // De a un guardado por clave y siempre con lo último escrito: dos seguidos podían llegar cruzados y perder uno.
+    config: function (clave, valor) {
+      var q = cola[clave] = cola[clave] || { turno: Promise.resolve(), abiertos: 0, guardado: 0 };
+      var mio = q.n = ++cambios;
+      q.valor = valor;
+      q.abiertos++;
+      q.turno = q.turno.catch(function () {}).then(function () {
+        if (q.guardado >= mio) return null; // ya se fue con uno más nuevo
+        return _stvInsistir(root, 'config-' + clave, 'Guardando…', 'No se ha guardado lo último que cambiaste.', async function () {
+          var va = q.n;
+          await apiRequest('PUT', base + '/config/' + clave, { valor: q.valor });
+          q.guardado = va;
+        });
+      }).catch(function (e) {
         if (typeof showToast === 'function') showToast('No se pudo guardar: ' + e.message);
         throw e;
-      }
+      }).finally(function () { q.abiertos--; });
+      return q.turno;
     }
   };
 }
@@ -86,7 +158,23 @@ var STV_CSS_CARGANDO =
   '.stv-cargando-ind.stv-error .stv-spin{display:none}' +
   '@keyframes stv-giro{to{transform:rotate(360deg)}}' +
   '@media (prefers-reduced-motion:reduce){.stv-cargando-ind .stv-spin{animation:none}}' +
-  ':host-context([data-motion="off"]) .stv-cargando-ind .stv-spin{animation:none}';
+  ':host-context([data-motion="off"]) .stv-cargando-ind .stv-spin{animation:none}' +
+  // 30/12/2026 (internet lento): mientras faltan bases (.stv-parcial), Detalle ventas, Estrategias y Bases dicen que están cargando: nunca
+  // vacías ni en cero. Los avisos (.stv-avisos) van abajo, siempre a la vista, y no mueven el tablero.
+  '.wrap.stv-parcial>:is(#p3,#p7,#p10)>*{display:none!important}' +
+  '.wrap.stv-parcial>:is(#p3,#p7,#p10)::before{content:"Cargando esta pestaña…";display:block;padding:72px 16px;text-align:center;color:var(--c-text-muted,#5b6b73)}' +
+  '.wrap.stv-parcial.stv-fallo>:is(#p3,#p7,#p10)::before{content:"Esta pestaña no alcanzó a cargar. Usa «Reintentar»."}' +
+  ':is(#months,#emonths,#imonths,#dicbox,#tipbox)[inert]{opacity:.55}' +
+  '.stv-avisos{position:sticky;bottom:12px;z-index:60;display:grid;gap:8px;justify-items:center;padding:0 12px;pointer-events:none}' +
+  '.stv-aviso{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;max-width:min(720px,100%);box-sizing:border-box;padding:10px 16px;' +
+    'border:1px solid var(--c-border,#d6dee2);border-radius:var(--r-md,12px);background:var(--c-surface,#fff);color:var(--c-text,#16232a);box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:0.9rem;text-align:center;overflow-wrap:anywhere}' +
+  '.stv-aviso .stv-spin{width:16px;height:16px;flex:none;border:2.5px solid var(--c-border,#d6dee2);border-top-color:var(--c-primary-mid,#0f6f8a);border-radius:50%;animation:stv-giro .8s linear infinite}' +
+  '.stv-aviso.stv-error{background:var(--c-danger-bg,#fdecea);color:var(--c-danger-text,#8f1d14);border-color:transparent}' +
+  '.stv-aviso.stv-error .stv-spin{display:none}' +
+  '.stv-reintentar{min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}' +
+  '.stv-cargando-ind.stv-error{flex-wrap:wrap}' +
+  '@media (prefers-reduced-motion:reduce){.stv-aviso .stv-spin{animation:none}}' +
+  ':host-context([data-motion="off"]) .stv-aviso .stv-spin{animation:none}';
 
 // 16/12/2026: el aviso de versión nueva va abajo (version-nueva.css). Su alto entra al Shadow DOM por la variable
 // --version-nueva-alto (se hereda; sin aviso vale 0): la ventana y el menú lateral del tablero terminan encima de él.
@@ -104,9 +192,45 @@ function _stvHojaCss() {
     '<style>' + STV_CSS_AVISO_VERSION + '</style>';
 }
 
+function _stvBotonReintentar(alPulsar) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'stv-reintentar';
+  b.textContent = 'Reintentar';
+  b.addEventListener('click', function () { alPulsar(); });
+  return b;
+}
+
+// 30/12/2026 (internet lento): aviso fijo abajo del tablero, uno por `clave`: qué se está haciendo o, con `reintentar`, qué falló y el botón.
+// Sin texto, se quita. `cuenta` («5 de 16») no la lee en voz alta el lector de pantalla cada vez que cambia.
+function _stvAviso(root, clave, texto, reintentar, cuenta) {
+  var caja = root.querySelector('.stv-avisos');
+  var a = caja && caja.querySelector('[data-aviso="' + clave + '"]');
+  if (!texto) { if (a) a.remove(); return; }
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.className = 'stv-avisos';
+    root.appendChild(caja);
+  }
+  if (!a) {
+    a = document.createElement('div');
+    a.className = 'stv-aviso';
+    a.setAttribute('data-aviso', clave);
+    a.innerHTML = '<span class="stv-spin" aria-hidden="true"></span><span></span><span aria-hidden="true"></span>';
+    caja.appendChild(a);
+  }
+  a.classList.toggle('stv-error', !!reintentar);
+  a.setAttribute('role', reintentar ? 'alert' : 'status');
+  if (a.children[1].textContent !== texto) a.children[1].textContent = texto;
+  a.children[2].textContent = cuenta || '';
+  a.children[2].hidden = !cuenta;
+  if (a.children[3]) a.children[3].remove();
+  if (reintentar) a.appendChild(_stvBotonReintentar(reintentar));
+}
+
 // Fase 273: estado de carga del tablero. estado: 'cargando' (indicador),
-// 'error' (mensaje, sin pestañas: nunca «Cargar información») o null (tablero).
-function _stvEstadoCarga(root, estado, texto) {
+// 'error' (mensaje y «Reintentar», sin pestañas: nunca «Cargar información») o null (tablero).
+function _stvEstadoCarga(root, estado, texto, reintentar) {
   var wrap = root && root.querySelector('.wrap');
   if (!wrap) return;
   var ind = wrap.querySelector('.stv-cargando-ind');
@@ -121,6 +245,7 @@ function _stvEstadoCarga(root, estado, texto) {
   ind.classList.toggle('stv-error', estado === 'error');
   ind.innerHTML = estado ? '<span class="stv-spin" aria-hidden="true"></span><span></span>' : '';
   if (estado) ind.lastChild.textContent = texto || 'Cargando el tablero…';
+  if (reintentar) ind.appendChild(_stvBotonReintentar(reintentar));
 }
 
 function _stvSincronizarTema() {
@@ -163,7 +288,8 @@ var STV_PESTANAS_SOLO_CENTRO = ['p1'];
 function _stvAplicarPermisos(perm) {
   var root = _stv.root;
   var permitidas = (perm.pestanas || []).filter(function (p) { return STV_PESTANAS_SOLO_CENTRO.indexOf(p) === -1; });
-  root.querySelectorAll('.tab').forEach(function (t) { t.hidden = permitidas.indexOf(t.dataset.p) === -1; });
+  // «Calidad» tiene su propio permiso (_stvCalidadPermiso): aquí no se esconde, para no sacar de ella a quien ya la está mirando.
+  root.querySelectorAll('.tab').forEach(function (t) { if (t.dataset.p !== 'pcal') t.hidden = permitidas.indexOf(t.dataset.p) === -1; });
   root.querySelector('.wrap').classList.toggle('stv-lectura', !perm.puedeEditar);
   var actual = root.querySelector('.tab.on');
   if (!actual || actual.hidden) {
@@ -262,31 +388,66 @@ async function openSuraTeleventas(cliente) {
     _stv.root.innerHTML = _stvHojaCss() + STV_MARKUP;
     _stv.cliente = cliente;
     _stv.listo = false;
-    if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2): SheetJS para subir y exportar
-    _stv.app = stvCrearApp(_stv.root, _stvApi(cliente), function () { return _stv.abierto; });
+    // 30/12/2026: SheetJS (290 KB) ya no se pide al abrir: aquí solo hace falta al exportar, y ahí se espera (API.excel).
+    _stv.app = stvCrearApp(_stv.root, _stvApi(cliente, _stv.root), function () { return _stv.abierto; });
   }
-  // Fase 273: hasta que el servidor diga que pestañas van (y con que datos),
-  // solo el indicador. Al volver a abrir, el tablero ya armado se queda a la
-  // vista mientras recarga (como antes).
-  if (!_stv.listo) _stvEstadoCarga(_stv.root, 'cargando');
-  try {
-    var perm = await _stv.app.cargar();
+  await _stvCargarTablero();
+}
+
+// 30/12/2026 (internet lento): carga, o vuelve a cargar, el tablero abierto.
+//  - Primera vez: solo el indicador (Fase 273) hasta tener las ventas livianas; con ellas ya se usan Cumplimiento, Agentes y Tipificaciones,
+//    y las otras tres pestañas dicen que están cargando hasta tener todas las bases.
+//  - Al volver a abrir: sigue a la vista lo de antes, completo, hasta que lo nuevo esté completo.
+//  - Si falla: aviso con «Reintentar», nunca una pantalla vacía ni cifras a medias. Si la conexión se queda quieta no llega ningún error: al
+//    minuto sin que llegue nada también lo ofrece, sin cortar lo que venga bajando.
+var STV_QUIETA_MS = 60000;
+async function _stvCargarTablero() {
+  var root = _stv.root, app = _stv.app, cliente = _stv.cliente;
+  var wrap = root.querySelector('.wrap'), sub = document.getElementById('stv-sub');
+  var turno = _stv.turno = (_stv.turno || 0) + 1, puesto = false, reloj = null; // si se vuelve a abrir antes de terminar, vale la última vez
+  var parcial = function () { return wrap.classList.contains('stv-parcial'); };
+  var vigilar = function () {
+    clearTimeout(reloj);
+    reloj = setTimeout(function () {
+      var t = 'La conexión está muy lenta o se cortó.';
+      if (turno !== _stv.turno) return;
+      if (_stv.listo) _stvAviso(root, 'carga', t + (parcial() ? ' Faltan Detalle ventas, Estrategias y Bases.' : ' Ves los datos de la última vez que cargaron.'), _stvCargarTablero);
+      else _stvEstadoCarga(root, 'error', t, _stvCargarTablero);
+    }, STV_QUIETA_MS);
+  };
+  var avisar = function (cuenta) {
+    vigilar();
+    _stvAviso(root, 'carga', parcial() ? 'Cargando las demás pestañas…' : 'Actualizando los datos…', null, cuenta);
+  };
+  var poner = function (perm) {
     _stvCalidadMontar(_stv.root, cliente); // Fase 335: pestaña Calidad (antes de elegir la primera)
     if (typeof stvTodosMontar === 'function') stvTodosMontar(_stv.root); // Fase 348 (F): «Quitar todos / Agregar todos» en Mes y Validación
     _stvAplicarPermisos(perm);
     // Fase 359: año (por defecto el más reciente con datos) en el encabezado.
     if (typeof stvAnioPreparar === 'function') stvAnioPreparar(_stv.app, document.getElementById('stv-anio'), document.getElementById('stv-anio-wrap'));
-    await _stvCalidadPermiso(_stv.root, cliente);
-    _stv.listo = true;
-    _stvEstadoCarga(_stv.root, null);
-    document.getElementById('stv-sub').textContent = perm.puedeEditar
-      ? 'Ventas, metas y estrategias por mes'
-      : 'Ventas por mes';
+    _stvCalidadPermiso(root, cliente); // sin esperarla: esa pestaña sale cuando el servidor responde
+    _stv.listo = puesto = true;
+    _stvEstadoCarga(root, null);
+    sub.textContent = _stv.sub = perm.puedeEditar ? 'Ventas, metas y estrategias por mes' : 'Ventas por mes';
+  };
+  wrap.classList.remove('stv-fallo');
+  if (_stv.listo) avisar(); else { vigilar(); _stvEstadoCarga(root, 'cargando'); }
+  try {
+    var perm = await app.cargar({
+      primero: _stv.listo ? null : function (p) { if (turno === _stv.turno) { wrap.classList.add('stv-parcial'); poner(p); avisar(); } },
+      avance: function (n, total) { if (turno === _stv.turno && _stv.listo) avisar(n + ' de ' + total); }
+    });
+    if (!perm || turno !== _stv.turno) return;
+    wrap.classList.remove('stv-parcial');
+    if (!puesto) poner(perm);
+    _stvAviso(root, 'carga', null);
   } catch (e) {
-    document.getElementById('stv-sub').textContent = '';
-    if (!_stv.listo) _stvEstadoCarga(_stv.root, 'error', 'No se pudo cargar el tablero. Ciérralo y vuelve a abrirlo.');
-    if (typeof showToast === 'function') showToast('No se pudo abrir el tablero: ' + e.message);
-  }
+    if (turno !== _stv.turno) return;
+    sub.textContent = _stv.sub || '';
+    if (!_stv.listo) { _stvEstadoCarga(root, 'error', 'No se pudo cargar el tablero. ' + e.message, _stvCargarTablero); return; }
+    wrap.classList.toggle('stv-fallo', parcial());
+    _stvAviso(root, 'carga', (parcial() ? 'No se pudieron cargar Detalle ventas, Estrategias y Bases. ' : 'No se pudieron actualizar los datos: ves los de la última vez que cargaron. ') + e.message, _stvCargarTablero);
+  } finally { clearTimeout(reloj); }
 }
 
 // Fase 359: cambiar el año del tablero (todas las pestañas lo usan).
@@ -298,7 +459,7 @@ function stvCambiarAnio(v) {
 // misma app (stvCrearApp, misma API y mismo CSS) con la clase stv-solo-carga,
 // que deja solo ese panel. Se crea una vez y en cada apertura vuelve a leer
 // del servidor; devuelve el resumen (puedeEditar dice si es administrador).
-async function stvMontarCarga(host, cliente) {
+async function stvMontarCarga(host, cliente, avance) {
   _stvCarga.abierto = true;
   if (_stvCarga.host !== host) {
     _stvCarga.host = host;
@@ -311,9 +472,10 @@ async function stvMontarCarga(host, cliente) {
     _stvCarga.root.querySelector('.wrap').classList.add('stv-solo-carga');
     _stvCarga.cliente = cliente;
     if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
-    _stvCarga.app = stvCrearApp(_stvCarga.root, _stvApi(cliente), function () { return _stvCarga.abierto; });
+    _stvCarga.app = stvCrearApp(_stvCarga.root, _stvApi(cliente, _stvCarga.root), function () { return _stvCarga.abierto; });
   }
-  var r = await _stvCarga.app.cargar();
+  var r = await _stvCarga.app.cargar({ avance: avance });
+  if (!r) return null; // se volvió a abrir: vale la última
   // Fase 359: en el Centro de cargas también se elige el año de los meses a montar.
   var wrap = _stvAnioCargaWrap(host);
   if (typeof stvAnioPreparar === 'function') stvAnioPreparar(_stvCarga.app, wrap.querySelector('select'), wrap);

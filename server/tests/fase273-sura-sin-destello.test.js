@@ -27,7 +27,8 @@ function clases(inicial) {
 function el(tag, props) {
   return Object.assign({ tag, hidden: false, children: [], classList: clases(), dataset: {}, attrs: {}, textContent: '', innerHTML: '',
     setAttribute(k, v) { this.attrs[k] = v; }, set className(v) { this.classList = clases(String(v).split(/\s+/)); },
-    get lastChild() { return { set textContent(v) { this._t = v; } }; } }, props);
+    get lastChild() { return { set textContent(v) { this._t = v; } }; },
+    appendChild(n) { this.children.push(n); return n; }, addEventListener(t, f) { this['al_' + t] = f; } }, props);
 }
 
 // DOM minimo del tablero: lo que importa es que p1 nace visible y «on».
@@ -68,8 +69,9 @@ function sandbox({ perm, falla }) {
     querySelectorAll(sel) { return sel === '.tab' ? this._tabs : []; },
   };
   const pedidos = [];
+  const red = { falla }; // se puede arreglar a mitad de la prueba (30/12/2026: «Reintentar»)
   const ctx = {
-    console, setTimeout,
+    console, setTimeout, clearTimeout,
     window: {},
     document: {
       body: { style: {} },
@@ -81,7 +83,7 @@ function sandbox({ perm, falla }) {
     // API lenta con datos inventados (resumen + 2 bases de ventas).
     apiRequest: (metodo, ruta) => new Promise((res, rej) => setTimeout(() => {
       pedidos.push(metodo + ' ' + ruta);
-      if (falla) return rej(new Error('sin red'));
+      if (red.falla) return rej(new Error('sin red'));
       res(/resumen$/.test(ruta) ? Object.assign({ bases: [{ tipo: 'ventas', mes: '2026-09' }, { tipo: 'ventas', mes: '2026-10' }], config: {} }, perm) : { filas: [['Asesor 1', 3]] });
     }, LENTO_MS)),
     // La app real necesita el DOM completo; aqui solo su cargar(): resumen y bases por la API.
@@ -90,7 +92,9 @@ function sandbox({ perm, falla }) {
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx, { filename: 'sura-televentas.js' });
   ctx._stv.host = {}; ctx._stv.root = root; // como si _stvCrearHost ya hubiera corrido
-  return { ctx, root, textos, pedidos };
+  ctx.avisos = []; // 30/12/2026: el aviso de abajo (su DOM se prueba en sura-internet-lento-30dic)
+  ctx._stvAviso = (r, clave, texto, reintentar) => { ctx.avisos.push([clave, texto, !!reintentar]); };
+  return { ctx, root, textos, pedidos, red };
 }
 
 const ROLES = {
@@ -124,13 +128,40 @@ for (const [rol, perm] of Object.entries(ROLES)) {
   });
 }
 
-test('si la carga falla: mensaje de error, sin pestañas y sin «Cargar información»', async () => {
-  const { ctx, root } = sandbox({ perm: ROLES.administrador, falla: true });
+test('si la carga falla: mensaje de error con «Reintentar», sin pestañas y sin «Cargar información»', async () => {
+  const { ctx, root, red } = sandbox({ perm: ROLES.administrador, falla: true });
   await ctx.openSuraTeleventas('SURA');
   const v = visibles(root);
   assert.deepEqual(v.secciones, []);
   assert.equal(v.pestanaOn, null);
-  assert.ok(root._wrap.children[0].classList.contains('stv-error'), 'indicador en modo error (sin spinner)');
+  const ind = root._wrap.children[0];
+  assert.ok(ind.classList.contains('stv-error'), 'indicador en modo error (sin spinner)');
+  const boton = ind.children.find((n) => n.tag === 'button');
+  assert.equal(boton && boton.textContent, 'Reintentar');
+  red.falla = false; // vuelve internet
+  boton.al_click();
+  await new Promise((r) => setTimeout(r, LENTO_MS / 2));
+  assert.ok(visibles(root).cargando && !ind.classList.contains('stv-error'), 'al reintentar vuelve a decir que está cargando');
+  await new Promise((r) => setTimeout(r, LENTO_MS * 3));
+  assert.deepEqual(visibles(root).secciones, ['p9'], 'y sale el tablero');
+});
+
+test('si la conexión se queda quieta (sin error), ofrece «Reintentar» y lo que llegue después sigue sirviendo', async () => {
+  const { ctx, root } = sandbox({ perm: ROLES.administrador });
+  assert.equal(ctx.STV_QUIETA_MS, 60000);
+  ctx.STV_QUIETA_MS = LENTO_MS / 3;
+  const carga = ctx.openSuraTeleventas('SURA'), ind = () => root._wrap.children[0];
+  await new Promise((r) => setTimeout(r, LENTO_MS / 1.5));
+  assert.ok(ind().classList.contains('stv-error') && ind().children.some((n) => n.textContent === 'Reintentar'), 'primera vez: en el indicador');
+  await carga;
+  assert.deepEqual(visibles(root).secciones, ['p9'], 'lo que venía bajando no se cortó');
+  const otra = ctx.openSuraTeleventas('SURA');
+  await new Promise((r) => setTimeout(r, LENTO_MS / 1.5));
+  assert.deepEqual(ctx.avisos.at(-1), ['carga', 'La conexión está muy lenta o se cortó. Ves los datos de la última vez que cargaron.', true], 'al volver a abrir: en el aviso');
+  await otra;
+  assert.deepEqual(ctx.avisos.at(-1), ['carga', null, false]);
+  await new Promise((r) => setTimeout(r, LENTO_MS));
+  assert.deepEqual(ctx.avisos.at(-1), ['carga', null, false], 'ya cargado, no vuelve a salir');
 });
 
 test('al volver a abrir, el tablero ya armado se queda a la vista mientras recarga (sin indicador)', async () => {
@@ -140,7 +171,9 @@ test('al volver a abrir, el tablero ya armado se queda a la vista mientras recar
   await new Promise((r) => setTimeout(r, LENTO_MS / 2));
   assert.deepEqual(visibles(root).secciones, ['p9']);
   assert.equal(visibles(root).cargando, false);
+  assert.deepEqual(ctx.avisos.at(-1), ['carga', 'Actualizando los datos…', false], 'y abajo dice que está actualizando (30/12/2026)');
   await otra;
+  assert.deepEqual(ctx.avisos.at(-1), ['carga', null, false], 'al terminar, el aviso se quita');
 });
 
 test('la regla de carga va en un <style> en linea del Shadow DOM, antes de la hoja externa', () => {

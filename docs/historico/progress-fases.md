@@ -29598,3 +29598,22 @@ Pedido del usuario (30/12): el formulario de Torres se titulaba «Torre / todo e
 - **«Cambiar tipo»** entre los dos sigue pasando todo, también el serial, en los dos sentidos. Se compararon los 20 cambios posibles entre torre, todo en uno, servidores, portátil y monitor contra la versión anterior: salen iguales.
 - **Prueba:** `inventario-torre-30dic.test.js` (ocho), con los títulos de los Excel de antes copiados de esos archivos. Se dañó el código a propósito de catorce maneras y alguna prueba notó cada una. En pantalla a 375, 768 y 1440, con equipos inventados: registrar uno de cada tipo e importar un Excel de antes.
 - **Se revierte** con un PR que deshaga el merge.
+
+## 30/12/2026 (parte 5): SURA, Televentas con internet lento (v1.450.3)
+
+Pedido del usuario (30/12): el punto 56 de `pendientes.md`. Primero se midió en local, con datos inventados del tamaño real (16 bases), simulando internet lento.
+
+- **Causa principal:** el tablero no mostraba nada hasta tener las 16 bases completas, y a quien no es administrador le bajaba el doble que al administrador (8,3 MB contra 4,2). La cédula de cada cliente se cambia por un código al azar de 18 letras, que no se comprime: unos 400.000 códigos eran dos tercios de la descarga. Además se bajaba la librería de Excel, que ahí no se usa.
+- **Tiempos (supervisor y cliente), hasta poder usarlo:** con internet normal, de 2,1 s a 0,3 s; lento (1,6 Mb/s), de 43,5 s a 0,8 s; muy lento (0,4 Mb/s), de 171 s a 2,2 s. Hasta tener todas las pestañas: 2,0 s, 30 s y 118 s.
+- **Ahora carga por etapas:** `GET …/ventas-livianas` trae las ventas de todos los meses en una sola respuesta de unos 90 KB, sin la lista de clientes y con la identificación vacía, con el mismo permiso que las bases. Con eso ya están Cumplimiento, Agentes y Tipificaciones. Las otras tres pestañas dicen «Cargando esta pestaña…» hasta que llegan todas las bases.
+- **Nunca cifras a medias:** lo que llega se arma aparte y reemplaza lo que se ve solo cuando está completo. Antes, al volver a abrir y cortarse, tocar un filtro mostraba menos de una décima parte de la producción sin decirlo.
+- **Código más corto:** 10 letras (60 bits) en vez de 18. Son las primeras del mismo código, así que los cruces no cambian. Se ve en los Excel de lotes que descargan el supervisor y el cliente.
+- **«Reintentar»** al abrir, al volver a abrir, en Cargar datos, al subir o descargar un Excel, y al guardar metas y códigos. Si la conexión se queda quieta sin dar error, sale al minuto, sin cortar lo que venga bajando.
+- **Subir un Excel:** espera la librería (era el «XLSX is not defined» del punto 56), bloquea los otros meses mientras sube y tiene 290 s. Antes el servidor lo cortaba a los 60 s, y uno de 5,4 MB necesitaba más de 1,1 Mb/s de subida.
+- **Una sola vez:** al reintentar, el navegador mira primero si ya quedó guardado. El servidor, además, reconoce la misma carga repetida en los 10 minutos siguientes (misma persona, mismo archivo y mismos datos) y no crea otra versión ni otro registro en el Historial.
+- **Metas y códigos:** se guarda de a uno y siempre lo último. Antes, dos seguidos podían llegar cruzados y perderse uno. La tabla ya no borra lo que se está escribiendo; al agregar o quitar un código, espera a que se guarde.
+- **Comparado con la versión anterior:** 1.185 vistas (tres cuentas, siete combinaciones de filtros, todas las pestañas y sus controles; también con alias, asesores quitados y códigos cambiados) y los Excel que se descargan: 0 diferencias.
+- **No cambia:** cifras, fórmulas, permisos, diseño ni la CSP. No se guarda nada nuevo en el navegador. No hay migración.
+- **El HTML de Edwin no se tocó:** los cambios del tablero van en `generar-televentas.js` y el archivo servido recibió esos mismos reemplazos (una prueba los compara).
+- **Prueba:** `sura-internet-lento-30dic.test.js`. En pantalla a 375, 768 y 1440.
+- **Se revierte** con un PR que deshaga el merge. Los códigos vuelven a salir largos y los cruces siguen iguales.

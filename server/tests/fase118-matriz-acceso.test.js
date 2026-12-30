@@ -397,7 +397,7 @@ declarar(['GET /centro-cargas-plantillas/:archivo'], 'cargaGlobalModulo'); // Fa
 // cliente tenga ese tablero, 404 si no); el archivo original = solo administrador; escribir = administrador o, desde la
 // Fase 299, el SUPERVISOR de ese cliente (fase299-supervisor-carga.test.js). Matriz propia (cliente, REPORTES con
 // cargarDatos, cliente ajeno, sin sesion) en fase215-sura-televentas.test.js.
-declarar(['GET /sura-televentas/:cliente/resumen', 'GET /sura-televentas/:cliente/bases/:tipo/:mes'], 'televentasLectura');
+declarar(['GET /sura-televentas/:cliente/resumen', 'GET /sura-televentas/:cliente/ventas-livianas', 'GET /sura-televentas/:cliente/bases/:tipo/:mes'], 'televentasLectura'); // livianas: 30/12/2026
 declarar(['GET /sura-televentas/:cliente/bases/:tipo/:mes/archivo', 'POST /sura-televentas/:cliente/bases/:tipo/:mes',
   'DELETE /sura-televentas/:cliente/bases/:tipo/:mes', 'PUT /sura-televentas/:cliente/config/:clave'], 'televentasAdmin'); // escritura: + supervisor (Fase 299)
 declarar(['GET /dashboards/config', 'GET /dashboards/config/:cliente', 'POST /dashboards/config', 'PUT /dashboards/config/:cliente', 'DELETE /dashboards/config/:cliente'], 'admin');
