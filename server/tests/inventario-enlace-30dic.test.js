@@ -167,3 +167,15 @@ test('pantalla: la ficha muestra el usuario, y quitarlo pide el motivo', async (
   await p.corre("ACT.enlaceQuitar('g3')"); p.el('#enMot').value = '  '; await p.corre("ACT.enlaceQuitarYa('g3')"); assert.equal(p.avisos.at(-1), 'Escriba por qué se quita.');
   p.el('#enMot').value = 'Era otra Carla'; await p.corre("ACT.enlaceQuitarYa('g3')"); assert.deepEqual(p.pedidos.filter((x) => x !== 'lee'), ['quita g3 Era otra Carla']);
 });
+
+test('pantalla, con internet lento: dice «Abriendo…» y «Guardando…», y no abre nada encima de lo que la persona haga mientras tanto', async () => {
+  const p = pagina(), modal = p.el('#modal').classList, B = p.el('#enBoton'), ok = p.run('SINCO_INV.enlaces.leer'); let llega; const lenta = () => { p.run('SINCO_INV.enlaces').leer = () => new Promise((si, no) => { llega = { si: () => ok().then(si), no }; }); };
+  lenta(); let q = p.run('ACT.enlaces()'); await espera(); assert.deepEqual([B.disabled, B.textContent, modal.contains('hide')], [true, 'Abriendo…', true]);
+  llega.si(); await q; assert.deepEqual([B.disabled, B.textContent, modal.contains('hide')], [false, 'Usuarios de SinCo · 1 sin confirmar', false]); assert.match(p.el('#mtitle').textContent, /^Usuarios de SinCo$/);
+  // Mientras llegaba, abrió otra ventana: no se la cambia. Si falla, se dice y el botón vuelve.
+  p.run('closeModal()'); q = p.run('ACT.enlaces()'); await espera(); p.run("modal('Otra ventana','','')"); llega.si(); await q; assert.equal(p.el('#mtitle').textContent, 'Otra ventana');
+  p.run('closeModal()'); q = p.run('ACT.enlaces()'); await espera(); llega.no(new Error('Sin conexión')); await q; assert.deepEqual([p.avisos.at(-1), B.disabled, modal.contains('hide')], ['Sin conexión', false, true]);
+  // Guardar: el botón queda apagado; si cierra la ventana, el aviso sale igual y no se le abre otra vez.
+  p.run('SINCO_INV.enlaces').leer = ok; await p.corre('ACT.enlaces()'); await p.corre("ACT.enlaceElegir('g1')"); p.el('#enCta').value = '7'; q = p.run("ACT.enlaceConfirmar('g1')"); await espera(); p.el('#ayes').onclick(); await espera();
+  const G = p.el('#mfoot [data-act=enlaceConfirmar]'); assert.deepEqual([G.disabled, G.textContent], [true, 'Guardando…']); p.run('closeModal()'); p.soltar(); await q; assert.deepEqual([p.avisos.at(-1), modal.contains('hide')], ['Listo: Ana Inventada (@ana) es de Ana ' + XSS + '.', true]);
+});

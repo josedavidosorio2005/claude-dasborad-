@@ -27,16 +27,22 @@
   function detalle(p) {
     const e = p.enlace;
     if (listo(p)) return `${esc(quien(e))} · Lo confirmó ${esc(e.por)} el ${esc(hora(e.cuando))}`;
-    if (e) return `Era ${esc(quien(e))}. ${e.activa ? 'Cambió el nombre de la cuenta o el documento de la persona.' : 'La cuenta está inactiva.'}`;
+    if (e) return `Era ${esc(quien(e))}. ${e.activa ? 'Cambió algo de la cuenta o de la persona.' : 'La cuenta está inactiva.'}`;
     return p.parecidas.length ? (p.parecidas.length === 1 ? 'Hay una cuenta con un nombre parecido' : `Hay ${p.parecidas.length} cuentas con un nombre parecido`) : 'Ninguna cuenta se parece por el nombre';
   }
-  const boton = (p) => (listo(p) ? (p.enlace.mia ? '<span style="color:var(--muted);font-size:12.5px">El suyo lo cambia otra persona</span>' : `<button class="btn sm" ${A('enlaceQuitar', p.id)} aria-label="Quitar el usuario de ${esc(p.nombre)}">Quitar</button>`)
+  const boton = (p) => (p.enlace && p.enlace.mia ? '<span style="color:var(--muted);font-size:12.5px">El suyo lo cambia otra persona</span>' : listo(p) ? `<button class="btn sm" ${A('enlaceQuitar', p.id)} aria-label="Quitar el usuario de ${esc(p.nombre)}">Quitar</button>`
     : `<button class="btn sm pri" ${A('enlaceElegir', p.id)} aria-label="Elegir el usuario de ${esc(p.nombre)}">Elegir usuario</button>`);
 
   // ── La lista ──
+  // Con internet lento el botón dice «Abriendo…». Si mientras tanto la persona se fue a otra parte, no se abre encima.
   async function abrir() {
+    const b = $('#enBoton'), poner = (si, t) => { if (b) { b.disabled = si; b.textContent = t; } };
+    poner(true, 'Abriendo…');
+    try { await refrescar(); } catch (e) { return falla(e); } finally { poner(false, rotulo()); }
+    if ((!b || b.isConnected) && $('#modal').classList.contains('hide')) lista();
+  }
+  function lista() {
     ficha = '';
-    try { await refrescar(); } catch (e) { return falla(e); }
     const t = gente(), op = (v, txt, n) => `<option value="${v}" ${UI.ver === v ? 'selected' : ''}>${txt} (${n})</option>`;
     modal('Usuarios de SinCo', `<div class="note">Diga qué usuario de SinCo es de cada persona. Se confirma <b>una sola vez</b>. Con él, la persona puede elegir su equipo al pedir soporte. Más adelante servirá para firmar sus actas en SinCo; por ahora se siguen firmando en papel.</div>
       <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="enQ" placeholder="Nombre, cédula o usuario…" value="${esc(UI.q)}"></label>
@@ -56,8 +62,8 @@
 
   // ── Elegir y confirmar ── Ninguna cuenta sale elegida, tampoco la que se llama igual.
   const de = (aid) => datos.personas.find((p) => p.id === aid);
-  const volver = () => (ficha ? A('openAgente', ficha) : A('enlaces'));
-  const regresar = () => { if (ficha) window.openAgente(ficha); else abrir(); };
+  const volver = () => (ficha ? A('openAgente', ficha) : A('enlaceLista'));
+  const regresar = () => { if (ficha) window.openAgente(ficha); else lista(); };
   function elegir(aid) {
     const p = de(aid), a = findAg(aid) || {}; if (!p) return;
     const op = (c) => `<option value="${c.id}" ${c.mia ? 'disabled' : ''}>${esc(quien(c))} · ${esc(ROL[c.rol] || cap(c.rol.toLowerCase()))}${c.campana ? ' · ' + esc(c.campana) : ''}${c.mia ? ' (es la suya: la confirma otra persona)' : ''}</option>`;
@@ -68,19 +74,22 @@
     `<button class="btn ghost" ${volver()}>← Volver</button><button class="btn pri" ${A('enlaceConfirmar', aid)}>Confirmar usuario</button>`, true);
   }
   let guardando = false; // doble clic
-  async function enviar(pedir, aviso) {
+  async function enviar(accion, pedir, aviso) {
     if (guardando) return;
     guardando = true;
-    try { tomar(await pedir()); toast(aviso); regresar(); } catch (e) {
-      falla(e);
-      if (e.status === 409 || e.status === 404) await refrescar().then(regresar, () => {}); // alguien más lo cambió: se muestra lo último
+    const b = $(`#mfoot [data-act=${accion}]`), decia = b && b.textContent, poner = (si, t) => { if (b) { b.disabled = si; b.textContent = t; } };
+    const sigue = () => { if ((!b || b.isConnected) && !$('#modal').classList.contains('hide')) regresar(); }; // si la cerró o abrió otra, no se le cambia
+    poner(true, 'Guardando…');
+    try { tomar(await pedir()); toast(aviso); sigue(); } catch (e) {
+      falla(e); poner(false, decia);
+      if (e.status === 409 || e.status === 404) await refrescar().then(sigue, () => {}); // alguien más lo cambió: se muestra lo último
     } finally { guardando = false; }
   }
   async function confirmar(aid) {
     const p = de(aid), c = datos.cuentas.find((x) => String(x.id) === $('#enCta').value);
     if (!c) { toast('Seleccione la cuenta.', true); return; }
     if (!await ask(`¿El usuario <b>${esc(quien(c))}</b> es de <b>${esc(p.nombre)}</b>${p.cedula ? ', CC ' + esc(p.cedula) : ''}?`, 'Sí, es de esta persona')) return;
-    await enviar(() => C.confirmar(aid, c.id), `Listo: ${quien(c)} es de ${p.nombre}.`);
+    await enviar('enlaceConfirmar', () => C.confirmar(aid, c.id), `Listo: ${quien(c)} es de ${p.nombre}.`);
   }
   function quitar(aid) {
     const p = de(aid); if (!p || !p.enlace) return;
@@ -91,7 +100,7 @@
   async function quitarYa(aid) {
     const motivo = $('#enMot').value.trim(), p = de(aid);
     if (!motivo) { toast('Escriba por qué se quita.', true); return; }
-    await enviar(() => C.quitar(aid, motivo), `${p.nombre} quedó sin usuario confirmado.`);
+    await enviar('enlaceQuitarYa', () => C.quitar(aid, motivo), `${p.nombre} quedó sin usuario confirmado.`);
   }
 
   // ── En «Agentes» y en la ficha ──
@@ -110,5 +119,5 @@
     if (datos && de(aid)) linea(); else refrescar().then(linea, () => {});
   };
   window.openAgDetail = window.openAgente; // la misma ficha, con los dos nombres que usa la app
-  Object.assign(ACT, { enlaces: abrir, enlaceElegir: elegir, enlaceConfirmar: confirmar, enlaceQuitar: quitar, enlaceQuitarYa: quitarYa, openAgente: window.openAgente, openAgDetail: window.openAgente });
+  Object.assign(ACT, { enlaces: abrir, enlaceLista: lista, enlaceElegir: elegir, enlaceConfirmar: confirmar, enlaceQuitar: quitar, enlaceQuitarYa: quitarYa, openAgente: window.openAgente, openAgDetail: window.openAgente });
 })();

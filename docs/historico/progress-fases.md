@@ -29664,6 +29664,6 @@ Primera parte de la firma de actas (punto 68 de `docs/pendientes.md`). El usuari
 - **En pantalla:** el botón «Usuarios de SinCo» en «Agentes» (dice a cuántas personas con elementos les falta), con buscador, y una línea en la ficha de cada persona. Dice qué cuentas se parecen por el nombre; ninguna sale elegida, y pregunta antes de confirmar. Archivo a mano, `inventario-enlace.js`, con los estilos que ya había.
 - **Soporte:** `equiposDe` lee ese enlace. Quien lo tenga ya puede elegir cuál de sus equipos falló.
 - **Consultas:** una al abrir «Agentes» o la primera ficha, y una al abrir la lista. Al entrar a SinCo, ninguna.
-- **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas: 23 comprobaciones en cada ancho, también con dos personas de Sistemas confirmando la misma cuenta a la vez.
-- **Prueba:** `inventario-enlace-30dic.test.js` (10). **Se revierte** con un PR que deshaga el merge: la tabla queda sin uso y la pregunta de Soporte vuelve a no salir.
+- **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas: 23 comprobaciones en cada ancho, también con dos personas de Sistemas confirmando la misma cuenta a la vez. Con internet lento el botón dice «Abriendo…» o «Guardando…», y no abre nada encima de lo que la persona haga mientras tanto.
+- **Prueba:** `inventario-enlace-30dic.test.js` (11). **Se revierte** con un PR que deshaga el merge: la tabla queda sin uso y la pregunta de Soporte vuelve a no salir.
 - **Aclaración:** en el CHANGELOG, la 1.451.0 quedó con fecha 31/12/2026. Salió a producción el 30/12/2026, a las 4:29 p. m.

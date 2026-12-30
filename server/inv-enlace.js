@@ -32,6 +32,7 @@ function huella(persona, cuenta) {
   return crypto.createHash('sha256').update(JSON.stringify([persona.id, quien, cuenta.id, palabras(cuenta.nombre).join(' ')])).digest('hex');
 }
 
+const NADIE = { nombre: 'alguien que ya no está en el Inventario' };
 const personas = (db) => paraTalentoHumano(db).agentes;
 const cuentaDe = (db, id) => db.prepare('SELECT id, nombre, user, rol, active, asesorCampana FROM users WHERE id = ?').get(id);
 const sirve = (c) => !!c && !!c.active && EMPLEADOS.has(c.rol);
@@ -82,7 +83,7 @@ function confirmar(db, actor, personaId, cuentaId, quien, ahora) {
     db.prepare('INSERT INTO inv_enlaces (personaId, cuentaId, huella, confirmadoPor, confirmadoAt) VALUES (?,?,?,?,?)').run(personaId, cuentaId, huella(persona, cuenta), quien, ahora);
   })();
   // Lo que se reemplazó porque ya no valía: la cuenta que tenía esta persona, o la persona que tenía esta cuenta.
-  return { status: 201, persona, cuenta, antes: suyo && suyo.cuentaId !== cuentaId ? cuentaDe(db, suyo.cuentaId) : null, soltada: ajeno ? otra || { nombre: 'alguien que ya no está en el Inventario' } : null };
+  return { status: 201, persona, cuenta, antes: suyo && suyo.cuentaId !== cuentaId ? cuentaDe(db, suyo.cuentaId) : null, soltada: ajeno ? otra || NADIE : null };
 }
 
 function quitar(db, actor, personaId, motivo) {
@@ -91,7 +92,7 @@ function quitar(db, actor, personaId, motivo) {
   if (mia(actor, e.cuentaId)) return { status: 403, error: 'El tuyo lo quita otra persona de Sistemas o el administrador' };
   if (!motivo) return { status: 400, error: 'Escribe por qué se quita' };
   db.prepare('DELETE FROM inv_enlaces WHERE personaId = ?').run(personaId);
-  return { status: 200, persona: personas(db).find((p) => p.id === personaId) || { id: personaId, nombre: 'ya no está en el Inventario' }, cuenta: cuentaDe(db, e.cuentaId) };
+  return { status: 200, persona: personas(db).find((p) => p.id === personaId) || NADIE, cuenta: cuentaDe(db, e.cuentaId) };
 }
 
 module.exports = { crearTablas, personaDe, listar, confirmar, quitar };
