@@ -167,8 +167,18 @@ test('si no llega la hoja de estilos no sale sin diseño, y «Reintentar» arma 
   assert.deepEqual([visibles(root).secciones, root._wrap.classList.contains('stv-parcial')], [['p9'], true], 'llega la hoja y se ve lo que ya había');
   await pausa(LENTO_MS);
   assert.deepEqual([visibles(root).secciones, root._wrap.classList.contains('stv-parcial'), ctx.avisos.at(-1)], [['p9'], false, ['carga', null, false]]);
-  await ctx.openSuraTeleventas('SURA');
+  const otra = ctx.openSuraTeleventas('SURA');
   assert.equal(hojas.length, 2, 'ya visto una vez, al volver a abrir no se arma otra vez');
+  await otra;
+});
+
+test('si la hoja de estilos llega de última, el tablero sale completo de una vez', async () => {
+  const { ctx, root } = sandbox({ perm: ROLES.administrador }), hojas = root._hojas = [], abierto = ctx.openSuraTeleventas('SURA');
+  await new Promise((r) => setTimeout(r, LENTO_MS * 2.5));
+  assert.ok(visibles(root).cargando);
+  hojas[0].pasa('load');
+  await abierto;
+  assert.deepEqual([visibles(root).secciones, visibles(root).cargando, root._wrap.classList.contains('stv-parcial'), ctx.avisos.at(-1)], [['p9'], false, false, ['carga', null, false]]);
 });
 
 test('Cargar datos: si no llega la hoja de estilos lo dice, y al reintentar se arma de cero', async () => {
@@ -181,8 +191,9 @@ test('Cargar datos: si no llega la hoja de estilos lo dice, y al reintentar se a
   assert.deepEqual([hojas.length, apis.length, apis[0].fin.aborted, apis[1].fin.aborted], [2, 2, true, false]);
   hojas[1].pasa('load');
   assert.ok(await segunda);
-  assert.ok(await ctx.stvMontarCarga(host, 'SURA'));
+  const tercera = ctx.stvMontarCarga(host, 'SURA');
   assert.equal(hojas.length, 2, 'ya cargado una vez, no se arma otra vez');
+  assert.ok(await tercera);
 });
 
 test('si la conexión se queda quieta (sin error), ofrece «Reintentar» y lo que llegue después sigue sirviendo', async () => {
