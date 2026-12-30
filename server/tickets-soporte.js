@@ -5,7 +5,8 @@
 //   - lo atienden SISTEMAS y el administrador, como el Inventario. Reportes no: sigue con los tickets de siempre;
 //   - la prioridad la calcula prioridadDe con lo que contestó la persona, que la ve y no la cambia. Sistemas sí, con un motivo;
 //   - cada cambio queda en tickets_soporte_eventos: de ahí sale el historial y también los avisos (el número del evento siempre crece);
-//   - el equipo que falló se elige entre los que esa persona tiene en el Inventario; solo se lee: aquí nada lo cambia.
+//   - el equipo que falló se elige entre los que esa persona tiene en el Inventario; solo se lee: aquí nada lo cambia. Qué persona es cada cuenta
+//     lo confirma Sistemas, nunca el nombre.
 'use strict';
 
 const { isFullAdmin } = require('./auth');
@@ -89,15 +90,15 @@ function personas(db, actor, q) {
 }
 
 // ── Los equipos de quien pide ──
-// SinCo no guarda qué cuenta es de qué persona del Inventario. Se reconoce por el nombre completo (las mismas palabras, 3 o más) y solo si no hay
-// otra persona ni otra cuenta con ese nombre; ante la duda, no se ofrece ninguno. Solo el tipo y el código.
+// Qué persona del Inventario es cada cuenta lo confirma Sistemas, una sola vez por persona; nunca sale solo del nombre (decisión del usuario,
+// 30/12/2026). Ese enlace viene con la firma de actas (docs/pendientes.md, punto 68). Hasta entonces nadie está enlazado y la pregunta no sale.
+const enlace = { personaDe: () => null }; // (db, actor) → el id de esa persona en el Inventario
 const _TIPO_EQUIPO = { portatil: 'Portátil', torre: 'Torre', monitor: 'Monitor', diadema: 'Diadema', teclado: 'Teclado', mouse: 'Mouse' };
 function equiposDe(db, actor) {
-  const palabras = (n) => L.soporteNormal(n).split(' ').filter(Boolean).sort().join(' '), yo = palabras(actor.nombre);
-  if (yo.split(' ').length < 3 || db.prepare('SELECT nombre FROM users WHERE active = 1').all().filter((u) => palabras(u.nombre) === yo).length !== 1) return [];
-  const inv = paraTalentoHumano(db), a = inv.agentes.filter((x) => palabras(x.nombre) === yo);
-  if (a.length !== 1) return [];
-  return Object.keys(inv).filter((k) => k !== 'agentes').flatMap((k) => inv[k].filter((r) => r.agenteId === a[0].id).map((r) => ((_TIPO_EQUIPO[k] || k) + ' ' + r.codigo).trim()));
+  const persona = enlace.personaDe(db, actor);
+  if (!persona) return [];
+  const inv = paraTalentoHumano(db);
+  return Object.keys(inv).filter((k) => k !== 'agentes').flatMap((k) => inv[k].filter((r) => r.agenteId === persona).map((r) => ((_TIPO_EQUIPO[k] || k) + ' ' + r.codigo).trim()));
 }
 
 // ── Escribir ──
@@ -221,6 +222,6 @@ function marcarVisto(db, actor, f) {
 }
 
 module.exports = {
-  EMPLEADOS, puedePedir, atiende, clave, esSuyo, puedeVer, prioridadDe, equiposDe, puedeFoto, anotarFoto,
+  EMPLEADOS, puedePedir, atiende, clave, esSuyo, puedeVer, prioridadDe, equiposDe, puedeFoto, anotarFoto, enlace,
   obtener, bandeja, suyos, publico, eventosDe, responsables, personas, crear, comentar, cambiar, reabrir, esSoporte, avisos, marcarVisto,
 };

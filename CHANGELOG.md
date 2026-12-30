@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.451.0 — 30/12/2026
+## 1.451.0 — 31/12/2026
 
 - **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.
 - **El formulario es corto:** qué pasa (equipo, monitor, diadema, internet, Wolkvox, SinCo, claves…), si puedes seguir trabajando, si le pasa a más personas, qué ocurre y, si quieres, una foto.
@@ -16,7 +16,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Sistemas y el administrador** ven todos en una bandeja: primero los urgentes y, en cada prioridad, el más antiguo. Cada pedido tiene responsable, comentarios y estado: Nuevo, En proceso, Esperando a la persona, Resuelto o Cerrado.
 - **Avisos:** los de siempre, en la campana y con su sonido. A Sistemas, cuando llega uno; a quien lo pidió, cuando cambia. Si no quedó bien, lo puede reabrir.
 - **La foto y la descripción** solo las ven quien lo pidió (o para quien es) y Sistemas. El formulario recuerda no escribir contraseñas ni datos de pacientes.
-- **Si tienes equipos en el Inventario** y tu nombre completo está igual en los dos lados, puedes elegir cuál falló. Pedir soporte no cambia nada en el Inventario.
+- **Pedir soporte no cambia nada en el Inventario.** Más adelante se podrá elegir cuál de tus equipos falló: saldrá cuando Sistemas confirme qué usuario es de cada persona.
 - **Los tickets de siempre no cambian,** ni quién los ve.
 
 

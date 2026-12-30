@@ -291,27 +291,33 @@ test('la foto: en S3 privado, solo la ven quien lo pidió y Sistemas, y se revis
 });
 
 // ── Los equipos ──
-test('el equipo que falló: cada quien ve solo los suyos, tipo y código; el pedido no cambia el Inventario', async () => {
+test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada quien solo los suyos; el Inventario no cambia', async () => {
   limpia();
   const pon = (seccion, valor) => db.prepare('INSERT OR REPLACE INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,?,?)').run(seccion, JSON.stringify(valor), 'prueba', '2026-12-30T00:00:00Z');
-  const guardadas = db.prepare('SELECT * FROM inv_estado').all();
-  pon('agentes', [{ id: 'a1', cedula: '1000000001', nombre: 'PEREZ PRUEBA ANA' }, { id: 'a2', cedula: '1000000002', nombre: 'Beatriz Pérez Prueba' }, { id: 'a3', cedula: '3', nombre: 'Supervisora Prueba' }]);
-  pon('portatil', [{ id: 'p1', codigo: '10001', agenteId: 'a1', serial: 'SERIAL-SECRETO' }, { id: 'p2', codigo: '10002', agenteId: 'a2' }, { id: 'p3', codigo: '10003' }, { id: 'p4', codigo: '10004', agenteId: 'a3' }]);
+  const guardadas = db.prepare('SELECT * FROM inv_estado').all(), sinEnlace = S.enlace.personaDe;
+  pon('agentes', [{ id: 'a1', cedula: '1000000001', nombre: 'Ana Pérez Prueba' }, { id: 'a2', cedula: '1000000002', nombre: 'Beatriz Pérez Prueba' }]);
+  pon('portatil', [{ id: 'p1', codigo: '10001', agenteId: 'a1', serial: 'SERIAL-SECRETO' }, { id: 'p2', codigo: '10002', agenteId: 'a2' }, { id: 'p3', codigo: '10003' }]);
   pon('diadema', [{ id: 'd1', codigodiadema: '40001', agenteId: 'a1' }]);
   const eq = async (u) => (await ve(u, '/equipos')).body, foto = JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all());
-  assert.deepEqual(await eq('ase'), { equipos: ['Portátil 10001', 'Diadema 40001'] }, 'las mismas palabras, en otro orden y sin tildes');
-  assert.deepEqual([await eq('ase2'), await eq('cal'), await eq('sup'), (await ve('cli', '/equipos')).status], [{ equipos: ['Portátil 10002'] }, { equipos: [] }, { equipos: [] }, 403], 'con solo dos palabras no se adivina');
-  const r = await pide('ase', { equipo: 'Diadema 40001' });
-  assert.deepEqual([r.status, r.body.ticket.equipo], [201, 'Diadema 40001']);
-  assert.equal((await ve('sis', '/' + r.body.ticket.id)).body.ticket.equipo, 'Diadema 40001');
-  for (const [u, x] of [['ase', { equipo: 'Portátil 10002' }], ['cal', { equipo: 'Portátil 10001' }], ['sup', { equipo: 'Portátil 10001', paraId: ids.ase }]]) assert.match((await pide(u, x)).body.error, /tus equipos/, 'los de otra persona, no');
-  // Dos personas (o dos cuentas) con el mismo nombre: no se adivina de quién es.
-  pon('agentes', [{ id: 'a1', cedula: '1', nombre: 'Ana Pérez Prueba' }, { id: 'a9', cedula: '9', nombre: 'ANA PEREZ PRUEBA' }]); assert.deepEqual(await eq('ase'), { equipos: [] });
-  pon('agentes', [{ id: 'a2', cedula: '2', nombre: 'Beatriz Pérez Prueba' }]); cuenta('homonima', 'Beatriz Perez Prueba', 'CALIDAD'); assert.deepEqual(await eq('ase2'), { equipos: [] });
-  pon('agentes', JSON.parse(JSON.parse(foto).find((f) => f.seccion === 'agentes').valor));
-  await cambia('sis', r.body.ticket.id, { version: 1, responsable: 'YO', estado: 'RESUELTO' });
-  assert.equal(JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all()), foto, 'el Inventario queda igual');
-  db.exec('DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
+  try {
+    // La cuenta y la persona del Inventario se llaman igual: no basta. Sin el enlace que confirma Sistemas no se ofrece ni se acepta ninguno.
+    assert.equal(db.prepare('SELECT nombre FROM users WHERE id = ?').get(ids.ase).nombre, 'Ana Pérez Prueba');
+    for (const u of ['ase', 'ase2', 'cal', 'sup', 'sis']) assert.deepEqual(await eq(u), { equipos: [] }, u);
+    assert.match((await pide('ase', { equipo: 'Diadema 40001' })).body.error, /tus equipos/);
+    assert.equal((await ve('cli', '/equipos')).status, 403);
+    // Con el enlace confirmado: los suyos, tipo y código.
+    S.enlace.personaDe = (_db, actor) => ({ [ids.ase]: 'a1', [ids.ase2]: 'a2' })[actor.id] || null;
+    assert.deepEqual([await eq('ase'), await eq('ase2'), await eq('cal')], [{ equipos: ['Portátil 10001', 'Diadema 40001'] }, { equipos: ['Portátil 10002'] }, { equipos: [] }]);
+    const r = await pide('ase', { equipo: 'Diadema 40001' });
+    assert.deepEqual([r.status, r.body.ticket.equipo], [201, 'Diadema 40001']);
+    assert.equal((await ve('sis', '/' + r.body.ticket.id)).body.ticket.equipo, 'Diadema 40001');
+    for (const [u, x] of [['ase', { equipo: 'Portátil 10002' }], ['cal', { equipo: 'Portátil 10001' }], ['sup', { equipo: 'Portátil 10001', paraId: ids.ase }]]) assert.match((await pide(u, x)).body.error, /tus equipos/, 'los de otra persona, no');
+    await cambia('sis', r.body.ticket.id, { version: 1, responsable: 'YO', estado: 'RESUELTO' });
+    assert.equal(JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all()), foto, 'el Inventario queda igual');
+  } finally {
+    S.enlace.personaDe = sinEnlace;
+    db.exec('DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
+  }
 });
 
 test('la foto se achica en el navegador sin deformarla', () => {
