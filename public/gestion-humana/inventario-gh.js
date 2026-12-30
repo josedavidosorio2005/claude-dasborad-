@@ -255,7 +255,7 @@ function cabecera(a,e){const st=GH.estadoHoy(e);
 window.openAgente=function(aid){DESDE_AG=false;const a=findAg(aid);if(!a){toast('Agente no encontrado.',true);return}
   const e=GH.deAgente(a),ret=!e||e.estado==='Retirado',eq=equiposDe(aid),C=cats();
   const filas=C.map(([k,l,sks])=>{const it=eq.filter(x=>CATL(x.sk)===k),tiene=/* SinCo (23/12/2026): lo que ya tiene y, debajo, lo que se le suma */it.map(x=>`<tr class="has"><td><b>${ic(x.sk)} ${esc(l)}<\/b><\/td><td class="code">${esc(title(x.sk,x.r))}<\/td><td>${esc(descEq(x.sk,x.r))}<div style="font-size:12px;color:var(--muted)">Entregado ${esc(fmtDT(x.r.fechaasig)||'')}<\/div><\/td>
-      <td class="act"><span class="lkchip" title="Para cambiarlo, primero recíbalo en Asignados">🔒 Entregado<\/span><\/td><\/tr>`).join('');
+      <td class="act">${ret?`<span class="lkchip" title="Para recibirlo, vaya a Asignados">🔒 Entregado<\/span>`:`<button class="btn sm" ${A('openCambio',aid,x.sk,x.r.id)} aria-label="Cambiar ${esc(l)} ${esc(title(x.sk,x.r))}">🔁 Cambiar<\/button>`}<\/td><\/tr>`).join('');
     if(ret)return tiene||`<tr><td><b>${ic(sks[0])} ${esc(l)}<\/b><\/td><td colspan="3" style="color:var(--muted)">—<\/td><\/tr>`;
     const lib=sks.flatMap(sk=>(DB[sk]||[]).filter(isLibre).map(r=>[sk,r])).sort((p,q)=>String(title(p[0],p[1])).localeCompare(String(title(q[0],q[1])),'es',{numeric:true}));
     if(it.length&&!lib.length)return tiene;
@@ -264,7 +264,7 @@ window.openAgente=function(aid){DESDE_AG=false;const a=findAg(aid);if(!a){toast(
   const usados=new Set(C.flatMap(([k])=>[k,S[k]&&S[k].icon,norm(S[k]&&(S[k].one||''))]));
   const extra=ret?'':ICONS.filter(([ik,l])=>!['otro','diadema','monitor','portatil','teclado','mouse'].includes(ik)&&!usados.has(ik)&&!usados.has(norm(l))).map(([ik,l])=>`<tr class="ph"><td><b>${ic(ik)} ${esc(l)}<\/b><\/td><td colspan="2"><span>No hay elementos de este tipo registrados.<\/span><\/td><td class="act"><button class="btn sm ghost" ${A('nuevaTec')}>＋ Registrar tipo<\/button><\/td><\/tr>`).join('');
   modal(`Agente · ${a.nombre}`,`${cabecera(a,e)}
-    <h3 class="enth">Elementos por categoría<\/h3><p class="enthp">${ret?'Esta persona está retirada: solo puede <b>recibir<\/b> los elementos que tenga.':'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'}<\/p>${eq.length&&!ret?`<div class="note lknote">🔒 Lo que ya tiene entregado no se modifica aquí. Si un elemento se dañó o se lo va a cambiar: <b>1)<\/b> vaya a <b>Asignados<\/b> y dele <b>📥 Recibir<\/b> (allí elige si queda libre, en reparación o malo); <b>2)<\/b> vuelva a este agente y entréguele el nuevo. Se genera un acta solo de lo nuevo que le entregue. <button class="btn sm" ${A('irAsignados',aid)}>Ir a Asignados de esta persona →<\/button><\/div>`:''}
+    <h3 class="enth">Elementos por categoría<\/h3><p class="enthp">${ret?'Esta persona está retirada: solo puede <b>recibir<\/b> los elementos que tenga.':'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'}<\/p>${eq.length&&!ret?`<div class="note lknote">Si le va a cambiar algo que ya tiene por otro del mismo tipo, dele <b>🔁 Cambiar<\/b>: devuelve uno, recibe el otro y sale una sola acta. Si solo lo devuelve, dele <b>📥 Recibir<\/b> en <b>Asignados<\/b>. <button class="btn sm" ${A('irAsignados',aid)}>Ir a Asignados de esta persona →<\/button><\/div>`:''}
     <div class="tablewrap" style="max-height:none"><table class="t ent"><thead><tr><th>Categoría<\/th><th>Código<\/th><th>Descripción<\/th><th class="act">Acciones<\/th><\/tr><\/thead><tbody>${filas}${extra}<\/tbody><\/table><\/div>
     ${ret?'':`<div class="resent" id="resEnt"><\/div>`}
     ${ret?'':`<div class="fg" style="margin-top:14px"><div class="f"><label>Fecha de entrega<\/label><input type="datetime-local" id="entF" value="${nowLocal()}"><\/div><div class="f req"><label>Observación de la entrega<\/label><input id="entObs" placeholder="Ej.: ingreso a la campaña, puesto 12…"><\/div><\/div>`}`,
@@ -295,18 +295,23 @@ window.doEntrega=async function(aid){const a=findAg(aid),e=GH.deAgente(a);
   render();openAgente(aid);toast(`Se entregaron ${sel.length} elemento(s) a ${a.nombre}. Acta ${n.map(x=>x.numero).join(', ')} ${n.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada: imprímala, hágala firmar y súbala en Actas'}.`)};
 const destHTML=`<div class="f"><label>¿A dónde pasa el elemento que devuelve?<\/label><div class="dest">${[['Libre','✅ Libre (en buen estado)'],['En reparación','🔧 En reparación'],['Malo','⛔ Malo / dañado']].map(([v,l],i)=>`<label><input type="radio" name="dest" value="${v}" ${i?'':'checked'}> ${l}<\/label>`).join('')}<\/div><\/div>`;
 function aplicarDestino(sk,r,a,dest,mot){if(dest==='Libre')return;r.estado=dest;r.fechaestado=nowLocal();r.motivo=mot;r.ultimoAgente={nombre:a.nombre,cedula:a.cedula,hasta:nowLocal()};r.ultResp=`${a.nombre} · CC ${a.cedula} · hasta ${fmtDT(nowLocal())}`;log('Cambio de estado',sk,title(sk,r),`Libre → ${dest} · ${mot}`)}
-window.openCambio=function(aid,sk,id){const a=findAg(aid),r=find(sk,id),sks=[sk];
-  const lib=sks.flatMap(k=>(DB[k]||[]).filter(isLibre).map(x=>[k,x]));
+let DE_LISTA=false;/* SinCo (30/12/2026): se abrió desde una lista, no desde la ficha */
+window.openCambio=function(aid,sk,id,de){const a=findAg(aid),r=find(sk,id),sks=[sk],e=a&&GH.deAgente(a);DE_LISTA=de==='lista';
+  const no=!e||e.estado==='Retirado'?'Esta persona no está activa en Gestión Humana: solo puede devolver lo que tiene.':!r||r.agenteId!==aid?'Esta persona ya no tiene ese elemento.':'';if(no){toast(no,true);return}
+  const lib=sks.flatMap(k=>(DB[k]||[]).filter(isLibre).map(x=>[k,x])).sort((p,q)=>String(title(p[0],p[1])).localeCompare(String(title(q[0],q[1])),'es',{numeric:true}));
   modal(`Cambiar ${S[sk].one} ${title(sk,r)} · ${a.nombre}`,`${cabecera(a,GH.deAgente(a))}
    <div class="note">El agente devuelve <b>${esc(cap(S[sk].one))} ${esc(title(sk,r))}<\/b> (${esc(descEq(sk,r))}) y recibe otro. Se genera un acta solo de este cambio.<\/div>
-   <div class="fg"><div class="f req wide"><label>Elemento que recibe a cambio<\/label>${lib.length?`<select id="cbN"><option value="">Seleccione…<\/option>${lib.map(([k,x])=>`<option value="${k}|${x.id}">${sks.length>1?cap(S[k].one)+' · ':''}${esc(title(k,x))} · ${esc(descEq(k,x))}<\/option>`).join('')}<\/select>`:'<div style="color:var(--bad)">No hay elementos libres de esta categoría.<\/div>'}<\/div>
-   <div class="f req wide"><label>Motivo del cambio<\/label><input id="cbM" placeholder="Ej.: se dañó, actualización, cambio de puesto…"><\/div>${destHTML}<\/div>`,
-   `<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button><span style="flex:1"><\/span>${INV_COD.casilla()}<button class="btn pri" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\/button>`,'lg')};
+   <div class="fg"><div class="f req wide"><label for="cbN">Elemento que recibe a cambio<\/label>${lib.length?`<select id="cbN"><option value="">Seleccione…<\/option>${lib.map(([k,x])=>`<option value="${k}|${x.id}">${sks.length>1?cap(S[k].one)+' · ':''}${esc(title(k,x))} · ${esc(descEq(k,x))}<\/option>`).join('')}<\/select>`:'<div style="color:var(--bad)">No hay elementos libres de esta categoría. Regístrelos en “Registrar ingreso”.<\/div>'}<\/div>
+   <div class="f req wide"><label for="cbM">Motivo del cambio<\/label><input id="cbM" placeholder="Ej.: se dañó, actualización, cambio de puesto…"><\/div>${destHTML}<\/div>`,
+   `${DE_LISTA?volverBtn(aid):`<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button>`}<span style="flex:1"><\/span>${lib.length?`${INV_COD.casilla()}<button class="btn pri" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\/button>`:''}`,'lg')};
 window.doCambio=async function(aid,sk,id){const a=findAg(aid),r=find(sk,id),v=$('#cbN')&&$('#cbN').value,mot=$('#cbM').value.trim(),dest=($('input[name=dest]:checked')||{}).value||'Libre';
   if(!v){toast('Seleccione el elemento que recibe a cambio.',true);return}if(!mot){toast('Escriba el motivo del cambio.',true);$('#cbM').focus();return}
-  const [nk,nid]=v.split('|'),n=find(nk,nid),e=GH.deAgente(a);
-  const L=await conActa(()=>{setAgent(sk,r,null,'',`Cambio · ${mot}`);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot);if(e&&e.centro)n.operacion=e.centro;setAgent(nk,n,a,nowLocal(),`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;
-  render();openAgente(aid);toast(`Cambio registrado: ${title(sk,r)} → ${title(nk,n)}. Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada'}.`)};
+  const [nk,nid]=v.split('|'),n=find(nk,nid),e=a&&GH.deAgente(a);
+  /* SinCo (30/12/2026): se mira todo antes de tocar nada. Los dos movimientos y el acta van en un solo guardado: queda el cambio completo o no queda nada. */
+  const no=!e||e.estado==='Retirado'?'Esta persona no está activa en Gestión Humana.':!r||r.agenteId!==aid?'Esta persona ya no tiene ese elemento.':!n||!isLibre(n)?'El elemento que recibe ya no está libre: elija otro.':'';
+  if(no){toast(no+' No se guardó nada.',true);return}
+  const L=await conActa(()=>{setAgent(sk,r,null,'',`Cambio por ${title(nk,n)} · ${mot}`);r.motivo=mot;aplicarDestino(sk,r,a,dest,mot);if(e&&e.centro)n.operacion=e.centro;setAgent(nk,n,a,nowLocal(),`Cambio de equipo: reemplaza ${title(sk,r)} · ${mot}`)},`Motivo del cambio: ${mot}`);if(!L)return;
+  render();if(DE_LISTA)closeModal();else openAgente(aid);toast(`Cambio registrado: ${title(sk,r)} → ${title(nk,n)}. Acta ${L.map(x=>x.numero).join(', ')} ${L.sinBajar?'creada'+INV_COD.SIN_BAJAR:'generada'}.`)};
 let DESDE_AG=false;
 const volverBtn=aid=>DESDE_AG?`<button class="btn ghost" ${A('openAgente',aid)}>← Volver<\/button>`:`<button class="btn ghost" ${A('closeModal')}>Cancelar<\/button>`;
 function trasRecibo(aid,txt){const a=findAg(aid);render();

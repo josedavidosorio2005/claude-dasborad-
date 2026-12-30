@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.450.0 — 30/12/2026
+
+- **Inventario Sistemas, «Cambiar»:** para cambiarle un elemento a una persona ya no hay que recibir uno y después entregar otro. Se elige el que recibe, se escribe el motivo y se guarda. El botón está al lado de cada elemento, en la ficha de la persona y en «Asignados».
+- **Sale una sola acta,** solo de ese cambio: el que devuelve, el que recibe y el motivo. Se cambia por otro del mismo tipo que esté libre.
+- **El que devuelve** queda libre, en reparación o malo, según lo que se marque.
+- **Si algo falla, no queda nada a medias.** Si otra persona entregó primero ese elemento, avisa y todo sigue como estaba.
+- Ahí también se elige si el acta se descarga al guardar. Las actas que ya existían, firmadas o no, no cambian.
+
+
 ## 1.449.0 — 30/12/2026
 
 - **Inventario Sistemas, «Una sola acta con todo»:** un botón nuevo en la ficha de la persona, en su historial y en «Actas pendientes». Saca una sola acta de entrega con todo lo que la persona tiene asignado hoy.

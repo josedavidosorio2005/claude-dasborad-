@@ -169,7 +169,7 @@ const CODIGOS = [
 // recibir uno solo. VARIOS: la ventana del agente (la pieza de entrega); VARIOS_APP: el texto de la ficha.
 const VARIOS = [
   ["const it=eq.filter(x=>CATL(x.sk)===k);\n    if(it.length)return it.map(x=>`<tr class=\"has\">", "const it=eq.filter(x=>CATL(x.sk)===k),tiene=/* SinCo (23/12/2026): lo que ya tiene y, debajo, lo que se le suma */it.map(x=>`<tr class=\"has\">"],
-  ["🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return `<tr><td>", "🔒 Entregado<\\/span><\\/td><\\/tr>`).join('');\n    if(ret)return tiene||`<tr><td>"],
+  ["<\\/td><\\/tr>`).join('');\n    if(ret)return `<tr><td>", "<\\/td><\\/tr>`).join('');\n    if(ret)return tiene||`<tr><td>"],
   ["return `<tr><td><b>${ic(sks[0])} ${esc(l)}<\\/b><\\/td><td colspan=\"2\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\"><option value=\"\">— No entregar —<\\/option>", "if(it.length&&!lib.length)return tiene;\n    return tiene+`<tr><td><b>${ic(sks[0])} ${it.length?'Sumarle: ':''}${esc(l)}<\\/b><\\/td><td colspan=\"2\" class=\"entC\">${lib.length?`<select class=\"entSel\" data-cat=\"${k}\" aria-label=\"${esc(l)} a entregar\"><option value=\"\">— ${it.length?'No sumarle otro':'No entregar'} —<\\/option>"],
   ["<\\/option>`).join('')}<\\/select>`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo.", "<\\/option>`).join('')}<\\/select>${lib.length>1?`<button class=\"btn sm ghost entMas\" ${A('otroEnt',k)} hidden>＋ Otro del mismo tipo<\\/button>`:''}`:'<span style=\"color:var(--muted);font-size:12.5px\">No hay elementos libres de este tipo."],
   ['Seleccione en cada categoría lo que le va a entregar. Solo puede tener un elemento por categoría.', 'Seleccione todo lo que le va a entregar: varios elementos, también del mismo tipo. Salen en una sola acta.'],
@@ -182,7 +182,8 @@ const VARIOS = [
   ["const chips=C.map(([k,l])=>{const it=eq.find(x=>CATL(x.sk)===k);return it?`", "const chips=C.map(([k,l])=>eq.filter(x=>CATL(x.sk)===k).map(it=>`"],
   ["${esc(title(it.sk,it.r))}<\\/span>`:''}).join('');", "${esc(title(it.sk,it.r))}<\\/span>`).join('')).join('');"],
 ];
-const VARIOS_APP = [['y luego entréguele el nuevo desde <b>Agentes</b> (solo un elemento por categoría).', 'y luego entréguele el nuevo desde <b>Agentes</b>.']];
+// 30/12/2026: ya se cambia en un solo paso (ver CAMBIO_GH).
+const VARIOS_APP = [['Para cambiar un elemento: recíbalo en <b>Asignados</b> y luego entréguele el nuevo desde <b>Agentes</b> (solo un elemento por categoría).', 'Para cambiar un elemento por otro del mismo tipo, use <b>🔁 Cambiar</b> en <b>Agentes</b> o en <b>Asignados</b>.']];
 // Desde que el Excel ya está leído hasta que termina su importación: la hace inventario-codigos.js, con vista previa.
 const EXCEL = ['    const res=importSheets(sheets,mode),tot=', "  }catch(err){toast('No se pudo leer el Excel: '", '    await INV_COD.cargar(f.name,sheets,mode);/* SinCo: vista previa, códigos por rango y reversible */\n'];
 function conCodigos(js) {
@@ -343,7 +344,7 @@ const REVISION_GH = [
   // El acta sale cuando el movimiento ya quedó guardado y con el número del servidor (ver INV_COD.numeradas). Si otra persona cambió lo mismo y guardó primero, ya no se descarga un acta de algo que no se hizo.
   ["if(obs&&!x.obs)x.obs=obs});save();\n  if(firmado)for(", "if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */\n  if(firmado)for("],
   ["setAgent(sk,r,a,f,obs)}}),obs);\n  render();", "setAgent(sk,r,a,f,obs)}}),obs);if(!n)return;\n  render();"],
-  ["`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);\n  render();", "`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);if(!L)return;\n  render();"],
+  ["`Cambio: reemplaza ${title(sk,r)} · ${mot}`)},mot);\n  render();", "`Cambio de equipo: reemplaza ${title(sk,r)} · ${mot}`)},`Motivo del cambio: ${mot}`);if(!L)return;\n  render();"],
   ["aplicarDestino(sk,r,a,dest,mot)},mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest,mot)},mot,f);if(!L)return;\n  trasRecibo("],
   ["aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);\n  trasRecibo(", "aplicarDestino(sk,r,a,dest[v],mot)}),mot,f);if(!L)return;\n  trasRecibo("],
   // Dos actas con el mismo número (solo en copias de antes): a la más nueva le ponía el mayor de las que hay más uno, que podía ser el de una eliminada. Ahora se lo pone el servidor (24/12/2026).
@@ -394,6 +395,23 @@ const UNICA_APP = [
 ];
 const UNICA_GH = [
   ["<button class=\"btn ghost\" ${A('verHistAg',aid)}>Historial y actas<\\/button><span style=\"flex:1\"><\\/span><button class=\"btn ghost\" ${A('closeModal')}>Cerrar<\\/button>", "<button class=\"btn ghost\" ${A('verHistAg',aid)}>Historial y actas<\\/button>${eq.length&&!ret?INV_UNICA.boton(aid,' ghost'):''}<span style=\"flex:1\"><\\/span><button class=\"btn ghost\" ${A('closeModal')}>Cerrar<\\/button>"],
+];
+// Pedido del usuario (30/12/2026): «Cambiar» en un solo paso: el que devuelve, el que recibe (de la misma categoría) y el motivo, con una sola acta. La ventana ya venía en su HTML (openCambio y
+// doCambio), pero ningún botón llevaba a ella: había que recibir uno en Asignados y volver a entregar el otro. El motivo que va en el acta y en el Historial lo completa REVISION_GH.
+const CAMBIO_APP = [
+  ["asg?`<button class=\"btn sm\" ${A('openGestion',sk,r.id)}>📥 Recibir</button>`:'';", "asg?`<button class=\"btn sm\" ${A('openGestion',sk,r.id)}>📥 Recibir</button>${r.agenteId?`<button class=\"btn sm\" ${A('openCambio',r.agenteId,sk,r.id,'lista')}>🔁 Cambiar</button>`:''}`:'';"],
+];
+const CAMBIO_GH = [
+  ["<span class=\"lkchip\" title=\"Para cambiarlo, primero recíbalo en Asignados\">🔒 Entregado<\\/span><\\/td>", "${ret?`<span class=\"lkchip\" title=\"Para recibirlo, vaya a Asignados\">🔒 Entregado<\\/span>`:`<button class=\"btn sm\" ${A('openCambio',aid,x.sk,x.r.id)} aria-label=\"Cambiar ${esc(l)} ${esc(title(x.sk,x.r))}\">🔁 Cambiar<\\/button>`}<\\/td>"],
+  ["🔒 Lo que ya tiene entregado no se modifica aquí. Si un elemento se dañó o se lo va a cambiar: <b>1)<\\/b> vaya a <b>Asignados<\\/b> y dele <b>📥 Recibir<\\/b> (allí elige si queda libre, en reparación o malo); <b>2)<\\/b> vuelva a este agente y entréguele el nuevo. Se genera un acta solo de lo nuevo que le entregue. ", "Si le va a cambiar algo que ya tiene por otro del mismo tipo, dele <b>🔁 Cambiar<\\/b>: devuelve uno, recibe el otro y sale una sola acta. Si solo lo devuelve, dele <b>📥 Recibir<\\/b> en <b>Asignados<\\/b>. "],
+  ["window.openCambio=function(aid,sk,id){const a=findAg(aid),r=find(sk,id),sks=[sk];\n  const lib=sks.flatMap(k=>(DB[k]||[]).filter(isLibre).map(x=>[k,x]));\n", "let DE_LISTA=false;/* SinCo (30/12/2026): se abrió desde una lista, no desde la ficha */\nwindow.openCambio=function(aid,sk,id,de){const a=findAg(aid),r=find(sk,id),sks=[sk],e=a&&GH.deAgente(a);DE_LISTA=de==='lista';\n  const no=!e||e.estado==='Retirado'?'Esta persona no está activa en Gestión Humana: solo puede devolver lo que tiene.':!r||r.agenteId!==aid?'Esta persona ya no tiene ese elemento.':'';if(no){toast(no,true);return}\n  const lib=sks.flatMap(k=>(DB[k]||[]).filter(isLibre).map(x=>[k,x])).sort((p,q)=>String(title(p[0],p[1])).localeCompare(String(title(q[0],q[1])),'es',{numeric:true}));\n"],
+  ["<label>Elemento que recibe a cambio<\\/label>", "<label for=\"cbN\">Elemento que recibe a cambio<\\/label>"],
+  ["No hay elementos libres de esta categoría.<\\/div>'}", "No hay elementos libres de esta categoría. Regístrelos en “Registrar ingreso”.<\\/div>'}"],
+  ["<label>Motivo del cambio<\\/label>", "<label for=\"cbM\">Motivo del cambio<\\/label>"],
+  ["`<button class=\"btn ghost\" ${A('openAgente',aid)}>← Volver<\\/button><span style=\"flex:1\"><\\/span>${INV_COD.casilla()}<button class=\"btn pri\" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\\/button>`", "`${DE_LISTA?volverBtn(aid):`<button class=\"btn ghost\" ${A('openAgente',aid)}>← Volver<\\/button>`}<span style=\"flex:1\"><\\/span>${lib.length?`${INV_COD.casilla()}<button class=\"btn pri\" ${A('doCambio',aid,sk,id)}>Cambiar y generar acta<\\/button>`:''}`"],
+  ["  const [nk,nid]=v.split('|'),n=find(nk,nid),e=GH.deAgente(a);\n", "  const [nk,nid]=v.split('|'),n=find(nk,nid),e=a&&GH.deAgente(a);\n  /* SinCo (30/12/2026): se mira todo antes de tocar nada. Los dos movimientos y el acta van en un solo guardado: queda el cambio completo o no queda nada. */\n  const no=!e||e.estado==='Retirado'?'Esta persona no está activa en Gestión Humana.':!r||r.agenteId!==aid?'Esta persona ya no tiene ese elemento.':!n||!isLibre(n)?'El elemento que recibe ya no está libre: elija otro.':'';\n  if(no){toast(no+' No se guardó nada.',true);return}\n"],
+  ["setAgent(sk,r,null,'',`Cambio · ${mot}`)", "setAgent(sk,r,null,'',`Cambio por ${title(nk,n)} · ${mot}`)"],
+  ["render();openAgente(aid);toast(`Cambio registrado:", "render();if(DE_LISTA)closeModal();else openAgente(aid);toast(`Cambio registrado:"],
 ];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
@@ -449,6 +467,8 @@ function adaptarApp(js) {
   js = conRevision(js, EQUIPOS_APP);
   // l) «Una sola acta con todo» (Sistemas, 29/12/2026): ver UNICA_APP.
   js = conRevision(js, UNICA_APP);
+  // m) «Cambiar» en un solo paso (30/12/2026): ver CAMBIO_APP.
+  js = conRevision(js, CAMBIO_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -580,6 +600,12 @@ const CSS_UNICA = `
   .mfoot:has([data-act=actaUnica]) .btn[data-act=openActaGen]{flex-basis:90px}
   .mfoot:has([data-act=actaUnica]) .btn[data-act=doEntrega]{flex-basis:100%}
 }`;
+// «Cambiar elemento» (30/12/2026).
+const CSS_CAMBIO = `
+/* «Cambiar» (30/12): con tres botones, la columna de «Acciones» no se corta. */
+#cw td.act,#tw td.act{max-width:none}
+@media (max-width:768px){.f .dest label{min-height:44px;box-sizing:border-box}} /* «¿A dónde pasa?», para el dedo */
+`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
 <!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
@@ -649,8 +675,8 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH, ...DESCARGA_GH, ...UNICA_GH]);
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_DESCARGA.trim() + '\n' + CSS_UNICA.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH, ...DESCARGA_GH, ...UNICA_GH, ...CAMBIO_GH]);
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_DESCARGA.trim() + '\n' + CSS_UNICA.trim() + '\n' + CSS_CAMBIO.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -658,7 +684,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CAMBIO_APP, CAMBIO_GH, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, CSS_CAMBIO, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;
