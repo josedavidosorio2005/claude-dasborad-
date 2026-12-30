@@ -1889,6 +1889,8 @@
         <div class="page-title">Mis Resultados de Calidad</div>
         <div class="page-subtitle">Consulta en tiempo real tus monitoreos de calidad. Más adelante se agregarán aquí otras secciones (novedades, reportes, etc.).</div>
 
+        <div id="mr-aviso"></div><!-- 30/12/2026: «Cargando…» o «Reintentar» -->
+        <div id="mr-cuerpo" hidden>
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px;background:var(--c-surface-alt);border-radius:8px;padding:6px 12px">
             <label for="mr-mes-sel" style="color:var(--c-primary);font-size:0.75rem;font-weight:700;white-space:nowrap">MES:</label>
@@ -1926,6 +1928,7 @@
           <!-- Pedido de Edwin (23/11/2026): cuántos le faltan por abrir con «Ver detalle». -->
           <p class="mr-sin-ver-resumen hidden" id="mr-sin-ver" role="status"></p>
           <div style="overflow-x:auto"><table class="aurora-rank-table" id="mr-table"></table></div>
+        </div>
         </div>
       </div>
 

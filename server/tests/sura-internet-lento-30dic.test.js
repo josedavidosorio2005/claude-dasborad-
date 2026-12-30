@@ -8,7 +8,7 @@
 'use strict';
 process.env.CARGAS_TIEMPO_CUERPO_MS = '300'; // solo en este proceso de prueba
 const http = require('http');
-const { test, before, after } = require('node:test');
+const { test: prueba, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +18,7 @@ const { app, db, request, tokenFor, cleanup, MASTER_PASSWORD } = require('./help
 const sura = require('../sura-televentas');
 const { XLSX, baseVentas, baseInicial, baseEstrategias } = require('./helpers/sura-sinteticos');
 
+const test = (nombre, f) => prueba(nombre, { timeout: 60000 }, f); // con tope: si algo se queda esperando, falla en vez de colgar la suite
 const RAIZ = path.join(__dirname, '..', '..');
 const lee = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const APP = lee('public/js/sura-televentas-app.js');
@@ -328,7 +329,7 @@ test('metas y códigos: de a un guardado, siempre con lo último, y sin internet
   const t = api(async (m, ruta, c) => { maximo = Math.max(maximo, ++abiertos); await pausa(10); abiertos--; if (cae) throw conexion(); llegaron.push(c.valor.v); });
   await Promise.all([t.a.config('metas', { v: 1 }), t.a.config('metas', { v: 2 }), t.a.config('metas', { v: 3 })]);
   assert.equal(maximo, 1, 'nunca dos a la vez: podían llegar cruzados');
-  assert.equal(llegaron.at(-1), 3);
+  assert.deepEqual(llegaron, [3], 'tres cambios seguidos: un solo envío, con lo último');
   cae = true;
   const fin = t.a.config('metas', { v: 4 });
   await espera(() => t.avisos.some((x) => x.reintentar));
@@ -350,6 +351,73 @@ test('metas: si el servidor dice que no, avisa y no frena las siguientes', async
   no = false;
   await t.a.config('metas', 7);
   assert.deepEqual(llegaron, [7]);
+});
+
+test('la asesora de SURA: «Mis resultados» dice que está cargando y, si falla, ofrece «Reintentar»; nunca en blanco ni en cero', async () => {
+  const nodos = {}, nodo = (id) => (nodos[id] = nodos[id] || { id, innerHTML: '', hidden: true, addEventListener() {} }), dibujos = [], red = [];
+  const ctx = {
+    console, setTimeout, clearTimeout, Promise, document: { getElementById: nodo }, esc: String, currentUser: { id: 5 }, _calPlantillasLoaded: false, plantillasCaen: false,
+    apiRequest: (m, ruta) => { assert.equal(m + ' ' + ruta, 'GET /monitoreos/mios'); return new Promise((si, no) => red.push({ si, no })); },
+  };
+  ctx.calLoadPlantillas = async () => { ctx._calPlantillasLoaded = !ctx.plantillasCaen; };
+  vm.createContext(ctx);
+  vm.runInContext(lee('public/js/mis-resultados.js'), ctx);
+  ctx.mrDibujar = () => dibujos.push(ctx.calMisMonitoreos().map((x) => x.fecha).join());
+  const aviso = nodo('mr-aviso'), cuerpo = nodo('mr-cuerpo'), con = (n) => espera(() => red.length === n);
+  const sinRed = () => new Error('No se pudo conectar con el servidor.');
+
+  let v = ctx.renderMisResultados(); await con(1); // primera vez
+  assert.match(aviso.innerHTML, /role="status".*Cargando tus resultados…/);
+  assert.equal(cuerpo.hidden, true, 'nada de tarjetas vacías mientras carga');
+  red[0].no(sinRed()); await v;
+  assert.match(aviso.innerHTML, /role="alert".*No se pudieron cargar tus resultados\. No se pudo conectar.*data-onclick="renderMisResultados\(\)">Reintentar</);
+  assert.equal(cuerpo.hidden, true, 'antes: 0 monitoreos y «Aún no tienes monitoreos»');
+  v = ctx.renderMisResultados(); await con(2);
+  red[1].si([{ fecha: '2026-12-09' }, { fecha: '2026-12-03' }]); await v;
+  assert.deepEqual([aviso.innerHTML, cuerpo.hidden, dibujos], ['', false, ['2026-12-03,2026-12-09']]);
+
+  v = ctx.renderMisResultados(); await con(3); // ya abierto: se actualiza y se corta
+  assert.deepEqual([aviso.innerHTML, cuerpo.hidden], ['', false]);
+  red[2].no(sinRed()); await v;
+  assert.match(aviso.innerHTML, /Ves los resultados de la última vez que cargaron\..*Reintentar</);
+  assert.deepEqual([cuerpo.hidden, dibujos.length, ctx.calMisMonitoreos().length], [false, 1, 2], 'lo que ya veía no se cambia por ceros');
+
+  nodo('mr-mes-sel').value = '2026-12'; ctx.onMrMesChange(); // cambiar de mes no necesita internet
+  assert.deepEqual([red.length, dibujos.length], [3, 2]);
+
+  const vieja = ctx.renderMisResultados(); await con(4); // otra asesora entra en el mismo equipo antes de que llegue lo de la primera
+  ctx.currentUser = { id: 8 }; v = ctx.renderMisResultados(); await con(5);
+  assert.equal(cuerpo.hidden, true, 'no ve los resultados de la anterior');
+  red[4].si([{ fecha: '2026-12-20' }]); await v;
+  red[3].si([{ fecha: 'de la otra' }]); await vieja;
+  assert.deepEqual([dibujos.at(-1), ctx.calMisMonitoreos().length, ctx.calMisMonitoreos()[0].fecha], ['2026-12-20', 1, '2026-12-20']);
+
+  ctx.plantillasCaen = true; await ctx.renderMisResultados(); // sin plantillas saldrían otras tarjetas
+  assert.match(aviso.innerHTML, /Reintentar</);
+  ctx.plantillasCaen = false; ctx.MR_QUIETA_MS = 20; // la conexión se queda quieta, sin dar error
+  v = ctx.renderMisResultados(); await con(6);
+  await espera(() => /La conexión está muy lenta o se cortó\..*Reintentar</.test(aviso.innerHTML));
+  red[5].si([]); await v;
+  assert.equal(aviso.innerHTML, '', 'si al final llega, sirve igual');
+  await pausa(60);
+  assert.equal(aviso.innerHTML, '', 'y ya cargado no vuelve a salir');
+
+  const html = lee('public/index.html'), i = html.indexOf('<div id="mr-cuerpo" hidden>'), seccion = html.slice(i, html.indexOf('</main>', i));
+  assert.ok(i > html.indexOf('<div id="mr-aviso"></div>'));
+  for (const id of ['mr-mes-sel', 'mr-kpis', 'mr-ch-clasif', 'mr-ch-tendencia', 'mr-por-mes', 'mr-reforzar', 'mr-table']) assert.ok(seccion.includes(`id="${id}"`), id);
+});
+
+test('la asesora: «Mi malla» sin conexión ofrece «Reintentar» en la misma vista', async () => {
+  const nodos = {}, ctx = { esc: String, _mlEl: (id) => (nodos[id] = nodos[id] || { innerHTML: '' }), mallaMiaHtml: () => 'su horario', apiRequest: async () => { throw conexion(); } };
+  vm.createContext(ctx);
+  vm.runInContext(trozo(lee('public/js/malla.js'), 'async function mallaMiaRender('), ctx);
+  await ctx.mallaMiaRender();
+  assert.match(nodos['malla-mia'].innerHTML, /role="alert".*No se pudo conectar.*data-onclick="mallaMiaRender\(\)">Reintentar</);
+  await ctx.mallaMiaRender('malla-mia-calidad');
+  assert.match(nodos['malla-mia-calidad'].innerHTML, /data-onclick="mallaMiaRender\('malla-mia-calidad'\)">Reintentar</);
+  ctx.apiRequest = async () => ({});
+  await ctx.mallaMiaRender();
+  assert.equal(nodos['malla-mia'].innerHTML, 'su horario');
 });
 
 test('actualizar el tablero no borra una meta que sigue sin guardarse', async () => {

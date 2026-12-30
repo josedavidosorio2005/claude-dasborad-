@@ -36,12 +36,6 @@ function mrMostrarSinDatosOCanvas(canvasId, hayDatos, etiqueta){
 // Los monitoreos del asesor logueado — MIGRADO A SERVIDOR: GET /api/monitoreos/mios
 // (el servidor empareja por nombre y devuelve solo los del usuario autenticado).
 var _misMonitoreosAll = [];
-async function loadMisMonitoreos(){
-  try{
-    _misMonitoreosAll = (await apiRequest('GET','/monitoreos/mios')) || [];
-  }catch(e){ _misMonitoreosAll = []; showToast('No se pudieron cargar tus resultados: '+e.message); }
-  _misMonitoreosAll.sort(function(a,b){ return (a.fecha||'').localeCompare(b.fecha||''); });
-}
 function calMisMonitoreos(){ return _misMonitoreosAll; }
 
 // ═══════════════════════════════════════════════════════════
@@ -90,11 +84,34 @@ async function marcarMonitoreoVisto(id, idx){
 var _mrMesFiltro = '';
 function onMrMesChange(){
   _mrMesFiltro = document.getElementById('mr-mes-sel').value;
-  renderMisResultados();
+  mrDibujar(); // con lo que ya está cargado
 }
+// 30/12/2026 (internet lento): mientras llega dice que está cargando y, si falla, ofrece «Reintentar». Antes quedaba en blanco y, sin conexión,
+// todo en cero («Aún no tienes monitoreos»), también encima de lo que ya se veía. `_mrDe`: de quién es lo dibujado.
+var _mrVez = 0, _mrDe, MR_QUIETA_MS = 30000;
 async function renderMisResultados(){
-  await calLoadPlantillas();
-  await loadMisMonitoreos();
+  var vez = ++_mrVez, yo = currentUser && currentUser.id, cuerpo = document.getElementById('mr-cuerpo');
+  function aviso(html){ document.getElementById('mr-aviso').innerHTML = html; }
+  function fallo(texto){
+    if(vez !== _mrVez) return;
+    aviso('<div class="gd-aviso-error" role="alert"><span>'+esc(texto)+(cuerpo.hidden ? '' : ' Ves los resultados de la última vez que cargaron.')+
+      '</span><button type="button" class="btn-sm gd-reintentar" data-onclick="renderMisResultados()">Reintentar</button></div>');
+  }
+  cuerpo.hidden = _mrDe !== yo;
+  aviso(cuerpo.hidden ? '<div class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>Cargando tus resultados…</div>' : '');
+  var reloj = setTimeout(function(){ fallo('La conexión está muy lenta o se cortó.'); }, MR_QUIETA_MS); // si después llega, sirve igual
+  var lista;
+  try{
+    await calLoadPlantillas(); // de ellas depende qué tarjetas salen (SURA califica por descuento)
+    if(!_calPlantillasLoaded) throw new Error('Revisa tu conexión e inténtalo de nuevo.');
+    lista = (await apiRequest('GET','/monitoreos/mios')) || [];
+  }catch(e){ return fallo('No se pudieron cargar tus resultados. '+e.message); }finally{ clearTimeout(reloj); }
+  if(vez !== _mrVez) return;
+  _misMonitoreosAll = lista.sort(function(a,b){ return (a.fecha||'').localeCompare(b.fecha||''); });
+  _mrDe = yo; cuerpo.hidden = false; aviso('');
+  mrDibujar();
+}
+function mrDibujar(){
   var allArr = calMisMonitoreos();
   var mesSel = document.getElementById('mr-mes-sel');
   if(mesSel){
