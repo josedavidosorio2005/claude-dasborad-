@@ -367,6 +367,7 @@ body{font-family:var(--font-sans);background:var(--c-bg);min-height:100vh;}
 .btn-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--c-text-muted);font-size:var(--fs-body-lg);padding:0;line-height:1;}
 .btn-login{width:100%;padding:13px;background:var(--grad-btn);color:var(--c-on-brand);border:none;border-radius:8px;font-size:var(--fs-body-lg);font-weight:700;cursor:pointer;margin-top:8px;transition:opacity 0.2s;}
 .btn-login:hover{background:var(--c-primary-darker);}
+.btn-login:disabled{opacity:.75;cursor:default;}
 .login-error{color:var(--c-danger-dark);font-size:var(--fs-small);margin-top:10px;display:none;}
 
 /* ── NAVBAR ── */

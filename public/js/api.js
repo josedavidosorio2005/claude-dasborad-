@@ -38,27 +38,45 @@ function friendlyHttpError(status){
   return 'Error ' + status;
 }
 
+// 30/12/2026: cada petición es de la sesión que la hizo. Al cerrarla, y al entrar o salir de «Ver como», lo que siga en camino ya no le llega a
+// nadie: no dibuja, no avisa ni se repite con la cuenta que entre después. Las lecturas se cortan, para dejarle libre la conexión a quien entra;
+// lo que se estaba guardando no se corta (_apiGuardando: doLogout lo espera antes de recargar la página).
+var _apiSesion = 0, _apiCorte = null, _apiGuardando = new Set();
+function apiSesionNueva(){
+  _apiSesion++;
+  if (_apiCorte) _apiCorte.abort();
+  _apiCorte = null;
+}
+
 async function apiRequest(method, path, body){
-  var res, data;
+  var res, data, red, sesion = _apiSesion, lee = method === 'GET', nadie = function(){ return new Promise(function(){}); };
+  if (lee && !_apiCorte && typeof AbortController === 'function') _apiCorte = new AbortController();
+  var corte = lee && _apiCorte ? _apiCorte.signal : undefined, listo = function(){ _apiGuardando.delete(red); };
   // Fase 154: si el servidor ya tiene el tope de cargas simultaneas lleno,
   // la carga espera su turno y se reintenta sola (cargas-turno-logic.js).
   for (var intento = 0; ; intento++) {
     try {
-      res = await fetch(API_BASE + path, {
+      red = Promise.resolve(fetch(API_BASE + path, {
         method: method,
         headers: apiHeaders(!!body),
-        body: body ? JSON.stringify(body) : undefined
-      });
+        body: body ? JSON.stringify(body) : undefined,
+        signal: corte
+      }));
+      if (!lee) { _apiGuardando.add(red); red.then(listo, listo); }
+      res = await red;
     } catch(e){
+      if (sesion !== _apiSesion) return nadie();
       // fetch solo rechaza por fallo de red / CORS / servidor caído
       throw new Error('No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.');
     }
     data = null;
     try { data = await res.json(); } catch(e){}
+    if (sesion !== _apiSesion) return nadie();
     var espera = (typeof cargasTurnoEspera === 'function') ? cargasTurnoEspera(res.status, data, intento, res.headers.get('Retry-After')) : null;
     if (espera === null) break;
     if (intento === 0 && typeof showToast === 'function') showToast(data.error);
     await new Promise(function(r){ setTimeout(r, espera); });
+    if (sesion !== _apiSesion) return nadie();
   }
   if (!res.ok) {
     var msg = (data && data.error) ? data.error : friendlyHttpError(res.status);

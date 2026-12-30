@@ -29621,3 +29621,17 @@ Pedido del usuario (30/12): el punto 56 de `pendientes.md`. Primero se midió en
 - **El HTML de Edwin no se tocó:** los cambios del tablero van en `generar-televentas.js` y el archivo servido recibió esos mismos reemplazos (una prueba los compara).
 - **Prueba:** `sura-internet-lento-30dic.test.js` y seis más en `fase273-sura-sin-destello.test.js`. Se dañó el código a propósito de 67 maneras y alguna prueba notó cada una; las que antes se quedaban esperando, ahora fallan enseguida. En pantalla a 375, 768 y 1440, también con dos asesoras inventadas en el mismo equipo.
 - **Se revierte** con un PR que deshaga el merge. Los códigos vuelven a salir largos y los cruces siguen iguales.
+
+## 30/12/2026 (parte 6): al cerrar sesión, la página queda como recién abierta (v1.450.4)
+
+Pedido del usuario: revisar si en Tickets y en los demás módulos puede quedar a la vista algo de la persona anterior cuando entra otra sin recargar, y arreglarlo en un solo lugar.
+
+- **Cómo se revisó:** un solo navegador, personas inventadas de nueve roles y las respuestas frenadas a propósito. Sale una persona y entra otra en 22 pantallas (Tickets, Calidad, Malla, Inventario, Talento humano, STA, los tableros, el panel del administrador…). Se miró lo que se ve y lo que queda escrito en la página, aunque esté oculto.
+- **La causa era una sola:** cerrar sesión seguía en la misma página, y cada módulo tenía que acordarse de borrar lo suyo. En la 1.450.3 se hizo para dos; los demás seguían igual.
+- **El arreglo, en un solo lugar:** al salir, la página se recarga (`_salirPaginaNueva`, en `session.js`). Cuesta una consulta pequeña: los archivos ya están en el navegador. Con eso ningún módulo, ni los que vengan, necesita una limpieza propia.
+- **Tres cuidados:** (1) lo que se estaba guardando termina primero, con su sesión todavía abierta; (2) se recarga cuando contesta el servidor, porque sin conexión saldría la pantalla de error del navegador: dice «Sin conexión. Reintentando…» y sigue sola cuando vuelve; (3) mientras tanto no se puede escribir en el ingreso, porque se perdería.
+- **Lo que venía en camino:** cada petición es de la sesión que la hizo (`api.js`). Al cerrarla, y al entrar o salir de «Ver como», las lecturas se cortan y lo que llegue tarde no se dibuja ni avisa. Una carga que esperaba su turno ya no se manda con la cuenta de quien entra.
+- **Al entrar:** el botón viene apagado («Cargando…») y se prende cuando llegaron todos los archivos. Antes, con internet lento, pulsarlo muy pronto no hacía nada o fallaba.
+- **No cambia:** permisos, cifras, el registro del cierre en el Historial ni lo que se guarda en el navegador. No hay migración.
+- **Comprobado en pantalla** a 375, 768 y 1440: las 22 pantallas quedan sin textos ni casillas de la persona anterior; sin conexión; con un envío en curso; y con el botón «Atrás».
+- **Prueba:** `cierre-sesion-30dic.test.js` (10). **Se revierte** con un PR que deshaga el merge.

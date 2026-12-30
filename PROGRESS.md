@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.450.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.450.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Cerrar sesión recarga la página (v1.450.4, 30/12; pedido del usuario):** `doLogout` termina en `_salirPaginaNueva` (`public/js/session.js`), el único lugar que asegura que quien entra después la encuentre como recién abierta, también en los módulos que vengan. Espera lo que se
+  estaba guardando (`_apiGuardando`), cierra la sesión en el servidor y recarga; sin conexión, reintenta y no recarga. En `api.js`, cada petición es de la sesión que la hizo: `apiSesionNueva()` (al salir y en «Ver como») corta las lecturas y descarta lo que llegue tarde. El botón de ingreso viene
+  apagado en `index.html` y se prende al terminar de cargar. Un módulo nuevo no necesita su propia limpieza para el cierre de sesión; para «Ver como», sí (`_verComoLimpiarPantalla`). Prueba: `cierre-sesion-30dic.test.js`.
 - **STA, unir casos repetidos y la entidad de un caso (v1.443.0, 29/12; decisión de Edwin):** `server/orlant-sta-unir.js` une dos casos activos y gestionados con el mismo número sin contar los ceros. Se queda el que los tiene, con las gestiones de los dos; el otro queda retirado y guardado en `sta_uniones` con cómo estaba, para «Revertir».
   Mientras sigan unidos, para las cargas el número del que se fue es el del que se quedó (`_buscador`, `numeroVigente`). `corregirEntidad` cambia solo la entidad de un caso, por una que ya esté en la base. Pantalla: `generar-sta.js`, 8v. Sin migración de datos. Prueba: `sta-unir-repetidas-29dic.test.js`.
 - **ORLANT, julio de Vestibular y Tinnitus (v1.442.1, 29/12; OK del usuario a 24 consultas):** `POST /wolkvox/recuperar-cola` con `cola: 'julio'`, por pasos (`recuperarJulio`): «prueba» pide solo el 16/07 y lo guarda si se parece a la Tipificación; «resto» pide los demás días con chats de los códigos 4346 y 4345, y un `skill_10`. Lista cerrada (`RECUPERAR_COLA`).
@@ -1698,3 +1701,4 @@ mismo orden):
 - Inventario Sistemas: los nombres largos salen completos en el PDF del acta (v1.450.1, 2026-12-30).
 - Inventario Sistemas: Torre dice solo «Torre» y Todo en uno, solo «Todo en uno» (v1.450.2, 2026-12-30).
 - SURA: Televentas con internet lento se usa casi de inmediato, con «Reintentar» si se corta (v1.450.3, 2026-12-30).
+- Al cerrar sesión la página queda como recién abierta, en todos los módulos (v1.450.4, 2026-12-30).
