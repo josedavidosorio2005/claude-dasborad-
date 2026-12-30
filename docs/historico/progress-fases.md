@@ -29667,3 +29667,9 @@ Primera parte de la firma de actas (punto 68 de `docs/pendientes.md`). El usuari
 - **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas: 23 comprobaciones en cada ancho, también con dos personas de Sistemas confirmando la misma cuenta a la vez. Con internet lento el botón dice «Abriendo…» o «Guardando…», y no abre nada encima de lo que la persona haga mientras tanto.
 - **Prueba:** `inventario-enlace-30dic.test.js` (11). **Se revierte** con un PR que deshaga el merge: la tabla queda sin uso y la pregunta de Soporte vuelve a no salir.
 - **Aclaración:** en el CHANGELOG, la 1.451.0 quedó con fecha 31/12/2026. Salió a producción el 30/12/2026, a las 4:29 p. m.
+
+## 30/12/2026 (parte 9): Soporte, el cupo de la foto (v1.451.1)
+
+- **Qué cambia:** al llegar una foto, el servidor aparta su cupo antes de subirla a S3 (`subiendo`, en `server/tickets-soporte-foto.js`). Mientras sube, otra para el mismo pedido recibe 409, y las que van subiendo cuentan para el tope de 20 en 24 horas. El cupo se suelta al terminar, también si falla; si S3 no contesta nunca, a los dos minutos.
+- **No cambia:** quién puede subirla y verla, el tamaño, los tipos ni dónde se guarda.
+- **Prueba:** una nueva en `tickets-soporte-30dic.test.js`, con un S3 de mentira que contesta cuando se le dice; con el código de antes falla. **Se revierte** con un PR que deshaga el merge.
