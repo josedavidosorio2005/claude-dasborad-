@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.450.1 — 30/12/2026
+
+- **Inventario Sistemas, el acta en PDF:** en «Datos del agente», los nombres largos salían cortados. Ahora salen completos. Si un nombre no cabe en un renglón, va en dos, un poco más pequeños, dentro del mismo cuadro.
+- Lo demás de la hoja queda igual, y el acta ocupa las mismas hojas que antes.
+- **Las actas guardadas no cambian:** ni sus datos, ni su número, ni los PDF ya firmados. Si se vuelve a descargar una que ya existía, el nombre también sale completo.
+
+
 ## 1.450.0 — 30/12/2026
 
 - **Inventario Sistemas, «Cambiar»:** para cambiarle un elemento a una persona ya no hay que recibir uno y después entregar otro. Se elige el que recibe, se escribe el motivo y se guarda. El botón está al lado de cada elemento, en la ficha de la persona y en «Asignados».
