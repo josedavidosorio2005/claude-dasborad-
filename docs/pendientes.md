@@ -1,4 +1,4 @@
-# Pendientes (al martes 29/12/2026)
+# Pendientes (al miércoles 30/12/2026)
 
 El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del usuario: salió lo que ya estaba hecho y el resto quedó en tres grupos.
 
@@ -39,6 +39,7 @@ Los borradores de respuesta de los dos tickets están [al final](#borradores-de-
 | # | Qué es | Qué se recomienda |
 |---|---|---|
 | 25b | **SURA:** ¿la cuenta de su cliente vería los nombres de los asesores? Hoy no tiene cuenta y saldrían «Asesor 1, 2…» | Dejarlo así hasta que pidan la cuenta |
+| 25c | **SURA, noviembre y diciembre:** la identificación de los tres archivos del mes no es la cédula, sino un número corrido o al azar. Dentro del mes todo cruza bien. De un mes a otro no: en Bases, «repetidos» y «ya son clientes» no sirven desde noviembre | Pedirle a SURA los tres archivos de cada mes con la cédula y reemplazarlos juntos. No cargar nada sin el OK del usuario |
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
 | 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Abrir en la principal |
@@ -90,6 +91,12 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 44c | Sistemas | **Inventario, soportes de los equipos:** falta subir a mano las fichas en papel. Todavía no hay ninguna | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
 
 ## 3. Ya se puede hacer
+
+### Va de primero (jueves 31/12)
+
+| # | Qué es | Cómo |
+|---|---|---|
+| 68 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-68). En su propia rama y PR, sin publicar sin su OK |
 
 ### Lo hace el usuario, sin código
 
@@ -166,3 +173,29 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 - **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para que los asesores consulten los lineamientos y procedimientos de cada servicio y entidad mientras agendan, y
   nos parece útil. Para armar bien la propuesta, cuéntanos: 1) qué es lo que más consultan hoy y dónde lo tienen (Word, PDF, Excel, chats); 2) quién lo mantendría al día y cada cuánto cambia;
   3) si nos puedes compartir un ejemplo, sin datos de pacientes. Con eso la definimos y te contamos.»
+
+## Plan: firmar las actas dentro de SinCo (punto 68)
+
+Nada de esto está construido. Subir a mano el PDF firmado sigue igual, para quien no tenga usuario.
+
+**Lo primero: saber qué cuenta es de qué persona.** SinCo no guarda ese enlace. Sin él, nadie podría estar seguro de que firma quien es.
+
+- **Decidido por el usuario (30/12):** lo confirma Sistemas, una sola vez por persona, y nunca se enlaza solo por el nombre. SinCo le puede proponer una cuenta; hasta que Sistemas la confirme, no hay enlace.
+- Una persona, una cuenta. Queda quién lo confirmó y cuándo. Cambiarlo anula los pedidos que estén sin firmar.
+- **El mismo enlace le sirve a «¿Cuál de tus equipos?» de Tickets › Soporte** (decidido el 30/12). Allá la pregunta ya está hecha y no sale mientras no haya enlace: basta con que `enlace.personaDe`, en `server/tickets-soporte.js`, lo lea.
+- **Quien tiene equipos y no tiene usuario sigue firmando en papel, como hoy** (decidido el 30/12).
+
+**Cómo se arma**
+
+| Parte | Decisión |
+|---|---|
+| La firma, pieza aparte | `server/firmas.js`: pedido, persona, huella, estado y archivo, sin saber nada del Inventario. Lo del Inventario va en otro archivo. Así sirve después en Gestión Humana |
+| Lo que se firma | Al pedir la firma, el servidor guarda una copia del acta con su huella. Si el acta cambia o se anula, el pedido deja de servir en ese mismo guardado |
+| El PDF | Lo arma el servidor con el mismo código que hoy lo dibuja en el navegador (sale a un archivo que usan los dos) y la misma librería del repo. Probado el 30/12: funciona en el servidor. Sin librerías nuevas |
+| La firma en la hoja | Viaja como trazos, no como imagen. El servidor revisa que no esté en blanco, la dibuja en el PDF y no la guarda aparte: no hay cómo ponerla en otra acta |
+| Al quedar firmada | La misma regla de hoy (`cerrar`, en `inventario-acta-unica.js`), que pasa a un archivo que usan los dos. El PDF va al S3 privado de las actas, con su huella |
+| El código QR | Solo lleva la dirección de SinCo y un número al azar. Pide iniciar sesión y abre el acta únicamente a su dueño. Se dibuja con código propio: sin páginas externas y sin tocar la CSP |
+| Si se corta el internet | Cada firma lleva un número de un solo uso. Lo dibujado sigue en la pantalla; al reintentar, si ya había llegado, el servidor contesta lo mismo y no firma dos veces |
+| Avisos | La campana y el sonido de siempre: a la persona, «Mis actas por firmar»; a Sistemas, cuando firma o escribe «No estoy de acuerdo». Sin consultas nuevas al entrar |
+
+**En este orden:** (1) el enlace, el pedido y «Mis actas por firmar»; (2) firmar y el PDF del servidor; (3) «No estoy de acuerdo», cambios y anulaciones; (4) el QR; (5) pruebas de permisos por rol, suite completa y capturas a 375, 768 y 1440, y el celular acostado.
