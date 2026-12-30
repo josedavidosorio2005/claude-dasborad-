@@ -617,7 +617,7 @@ const CSS_CAMBIO = `
 @media (max-width:768px){.f .dest label{min-height:44px;box-sizing:border-box}} /* «¿A dónde pasa?», para el dedo */
 `;
 const GUIONES = `<script src="inventario-rangos.js"></script>
-<!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
+<!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js, inventario-enlace.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario

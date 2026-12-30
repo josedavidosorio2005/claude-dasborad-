@@ -139,7 +139,7 @@ router.get('/inv/enlaces', requireActor, sistemas, wrap((req, res) => { enlaces(
 router.put('/inv/enlaces/:id', requireActor, sistemas, validate(schemas.invEnlaceBody), wrap((req, res) => {
   const r = EN.confirmar(db, req.actor, String(req.params.id), req.body.cuentaId, actorLabel(req.actor), new Date().toISOString());
   if (r.error) return res.status(r.status).json({ error: r.error });
-  if (!r.repetido) anotarEnlace(req, r.cuenta, 'Inventario: esta cuenta es de «' + r.persona.nombre + '»' + (r.soltada ? ' (antes, de «' + r.soltada.nombre + '»)' : ''));
+  if (!r.repetido) anotarEnlace(req, r.cuenta, 'Inventario: esta cuenta es de «' + r.persona.nombre + '»' + (r.soltada ? ' (antes, de «' + r.soltada.nombre + '»)' : '') + (r.antes ? '. Reemplaza a @' + r.antes.user : ''));
   enlaces(req, res, r.status);
 }));
 router.post('/inv/enlaces/:id/quitar', requireActor, sistemas, validate(schemas.invEnlaceQuitarBody), wrap((req, res) => {

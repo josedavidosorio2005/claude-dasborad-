@@ -401,10 +401,13 @@
           revisar: function (piezas, modo) { return api('POST', '/inv/codigos/revisar', { piezas: piezas, modo: modo }); },
           revertir: function (id) { return api('POST', '/inv/cargas/' + encodeURIComponent(id) + '/revertir', {}); },
           guardarAhora: almacen.guardarAhora, recargar: almacen.recargar },
+        enlaces: { leer: function () { return almacen.guardarAhora().then(function () { return api('GET', '/inv/enlaces'); }); }, // 30/12/2026: ver inventario-enlace.js
+          confirmar: function (id, cuentaId) { return api('PUT', '/inv/enlaces/' + encodeURIComponent(id), { cuentaId: cuentaId }); },
+          quitar: function (id, motivo) { return api('POST', '/inv/enlaces/' + encodeURIComponent(id) + '/quitar', { motivo: motivo }); } },
         descarga: { si: r.descargarActa !== false, guardar: function (si) { return api('PUT', '/inv/preferencias', { descargarActa: si }); } } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
-      return cargarApp(['inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-teclado.js']);
+      return cargarApp(['inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js', 'inventario-teclado.js']);
     }).catch(function (e) {
       mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });

@@ -11,7 +11,19 @@ const crypto = require('crypto');
 const EMPLEADOS = require('./empleados');
 const { paraTalentoHumano } = require('./inv-vinculo');
 
-const MOTIVO_MAX = 300;
+// Si se borra la cuenta, su enlace se va con ella.
+function crearTablas(db) {
+  db.exec(`
+CREATE TABLE IF NOT EXISTS inv_enlaces (
+  personaId TEXT PRIMARY KEY,
+  cuentaId INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  huella TEXT NOT NULL,
+  confirmadoPor TEXT NOT NULL,
+  confirmadoAt TEXT NOT NULL
+);
+`);
+}
+
 // Las palabras de un nombre: sin tildes, sin mayúsculas y sin importar el orden («PEREZ ANA» y «Ana Pérez»).
 const palabras = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort();
 const documento = (c) => String(c || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
@@ -54,7 +66,7 @@ function listar(db, actor) {
   };
 }
 
-// → { status, error } o { status, persona, cuenta, soltada }. `soltada`: la persona que tenía esa cuenta con un enlace que ya no valía.
+// → { status, error } o { status, persona, cuenta, antes, soltada }.
 function confirmar(db, actor, personaId, cuentaId, quien, ahora) {
   const P = personas(db), persona = P.find((p) => p.id === personaId), cuenta = cuentaDe(db, cuentaId);
   if (!persona) return { status: 404, error: 'Esa persona no está en el Inventario' };
@@ -62,13 +74,15 @@ function confirmar(db, actor, personaId, cuentaId, quien, ahora) {
   if (mia(actor, cuentaId)) return { status: 403, error: 'Tu propia cuenta la confirma otra persona de Sistemas o el administrador' };
   const suyo = db.prepare('SELECT * FROM inv_enlaces WHERE personaId = ?').get(personaId), ajeno = db.prepare('SELECT * FROM inv_enlaces WHERE cuentaId = ? AND personaId != ?').get(cuentaId, personaId);
   if (suyo && vale(suyo, persona, cuentaDe(db, suyo.cuentaId))) return suyo.cuentaId === cuentaId ? { status: 200, repetido: true, persona, cuenta } : { status: 409, error: 'Esta persona ya tiene su usuario confirmado. Para cambiarlo, primero quítalo.' };
+  if (suyo && mia(actor, suyo.cuentaId)) return { status: 403, error: 'El tuyo lo cambia otra persona de Sistemas o el administrador' };
   const otra = ajeno && P.find((p) => p.id === ajeno.personaId);
   if (ajeno && vale(ajeno, otra, cuenta)) return { status: 409, error: 'Esa cuenta ya es de otra persona: ' + otra.nombre };
   db.transaction(() => {
     db.prepare('DELETE FROM inv_enlaces WHERE personaId = ? OR cuentaId = ?').run(personaId, cuentaId);
     db.prepare('INSERT INTO inv_enlaces (personaId, cuentaId, huella, confirmadoPor, confirmadoAt) VALUES (?,?,?,?,?)').run(personaId, cuentaId, huella(persona, cuenta), quien, ahora);
   })();
-  return { status: 201, persona, cuenta, soltada: otra || null };
+  // Lo que se reemplazó porque ya no valía: la cuenta que tenía esta persona, o la persona que tenía esta cuenta.
+  return { status: 201, persona, cuenta, antes: suyo && suyo.cuentaId !== cuentaId ? cuentaDe(db, suyo.cuentaId) : null, soltada: ajeno ? otra || { nombre: 'alguien que ya no está en el Inventario' } : null };
 }
 
 function quitar(db, actor, personaId, motivo) {
@@ -80,4 +94,4 @@ function quitar(db, actor, personaId, motivo) {
   return { status: 200, persona: personas(db).find((p) => p.id === personaId) || { id: personaId, nombre: 'ya no está en el Inventario' }, cuenta: cuentaDe(db, e.cuentaId) };
 }
 
-module.exports = { MOTIVO_MAX, personaDe, listar, confirmar, quitar };
+module.exports = { crearTablas, personaDe, listar, confirmar, quitar };

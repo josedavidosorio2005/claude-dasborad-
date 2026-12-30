@@ -3,12 +3,14 @@
 //  - nunca sale del nombre: llamarse igual no enlaza a nadie, y sin enlace no se ofrece ningún equipo;
 //  - una persona, una cuenta; una cuenta, una persona; solo cuentas activas de empleados;
 //  - si cambia de quién es la cuenta o el documento de la persona, deja de valer hasta confirmarlo otra vez;
-//  - confirmar y quitar (con motivo) quedan en el Historial, sin el documento.
+//  - confirmar y quitar (con motivo) quedan en el Historial, sin el documento;
+//  - en pantalla, ninguna cuenta sale elegida y se pregunta antes de confirmar.
 'use strict';
 const { test, before, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { espera, abrir } = require('./inventario-pantalla.js');
 const EN = require('../inv-enlace');
 const S = require('../tickets-soporte');
 
@@ -79,6 +81,12 @@ test('nadie confirma ni quita la suya: lo hace otra persona de Sistemas o el adm
   assert.equal((await confirma('sis', 'a3', 'sis')).status, 403); assert.equal((await confirma('sis', 'a2', 'sis')).status, 403, 'tampoco con otra persona, para firmar por ella');
   assert.equal(de('sis'), null); assert.equal((await confirma('sis2', 'a3', 'sis')).status, 201); assert.equal(de('sis'), 'a3');
   assert.equal((await quita('sis', 'a3', 'me equivoqué')).status, 403); assert.equal(de('sis'), 'a3');
+  // Tampoco si el suyo ya no vale: reemplazarlo es cambiarlo.
+  db.prepare("UPDATE users SET nombre = 'Simón Otro Apellido' WHERE id = ?").run(ids.sis);
+  try {
+    const r = await confirma('sis', 'a3', 'ana'); assert.deepEqual([r.status, r.body.error], [403, 'El tuyo lo cambia otra persona de Sistemas o el administrador']); assert.equal(de('ana'), null);
+    assert.equal((await confirma('sis2', 'a3', 'ana')).status, 201); assert.match(historial().at(-1).detalle, /esta cuenta es de «Simón Inventado Paz»\. Reemplaza a @en_sis$/);
+  } finally { db.prepare("UPDATE users SET nombre = 'Simón Inventado Paz' WHERE id = ?").run(ids.sis); }
   assert.equal((await confirma('maestro', 'a2', 'adm')).status, 201); assert.equal((await quita('adm', 'a2', 'x')).status, 403); assert.equal((await quita('maestro', 'a2', 'Era de otra persona')).status, 200);
   assert.equal(EN.personaDe(db, { id: null, isMasterAdmin: true, rol: 'ADMIN' }), null, 'el administrador maestro no tiene cuenta');
 });
@@ -121,4 +129,41 @@ test('no toca el Inventario, y los roles de empleados son los mismos de Soporte'
   await confirma('sis', 'a1', 'ana'); await lee('sis'); await quita('sis', 'a1', 'prueba'); assert.equal(foto(), antes);
   assert.equal(S.EMPLEADOS, require('../empleados')); assert.ok(!S.EMPLEADOS.has('CLIENTES_DASH')); assert.equal(S.EMPLEADOS.size, 10);
   assert.equal((await lee('sis')).headers['cache-control'], 'no-store');
+});
+
+// ── En pantalla: el archivo que se sirve, con una página simulada ──
+const XSS = '<img src=x onerror=alert(1)>';
+function pagina() {
+  const pedidos = [], R = {
+    personas: [{ id: 'g1', nombre: 'Ana ' + XSS, cedula: '900001', elementos: 2, parecidas: [7], enlace: null }, { id: 'g2', nombre: 'Beto Inventado', cedula: '900002', elementos: 0, parecidas: [], enlace: null },
+      { id: 'g3', nombre: 'Carla Inventada', cedula: '900003', elementos: 1, parecidas: [], enlace: { cuentaId: 9, usuario: 'carla', nombre: 'Carla Inventada', vale: true, activa: true, por: 'Simón (@sis)', cuando: '2026-12-30T21:05:00.000Z', mia: false } }],
+    cuentas: [{ id: 7, usuario: 'ana', nombre: 'Ana Inventada', rol: 'ASESOR', campana: 'MOBILIZE', mia: false }, { id: 8, usuario: 'yo', nombre: 'Yo Inventado', rol: 'SISTEMAS', campana: '', mia: true }],
+  };
+  let suelta; const p = abrir({ agentes: R.personas.map((x) => ({ id: x.id, nombre: x.nombre, cedula: x.cedula, estado: x.id === 'g2' ? 'Retirado' : 'Activo' })) }, async () => ({}), null, (ctx) => {
+    ctx.SINCO_INV.enlaces = { leer: async () => { pedidos.push('lee'); return R; }, confirmar: (id, c) => { pedidos.push('confirma ' + id + ' ' + c); return new Promise((ok) => { suelta = () => ok(R); }); }, quitar: async (id, m) => { pedidos.push('quita ' + id + ' ' + m); return R; } };
+  });
+  return { ...p, pedidos, soltar: () => suelta(), corre: async (js) => { const x = p.run(js); await espera(); return x; } };
+}
+
+test('pantalla: la lista escapa los nombres, no muestra a los retirados sin usuario y dice quién confirmó, en hora de Colombia', async () => {
+  const p = pagina(); await p.corre('ACT.enlaces()');
+  assert.match(p.el('#mbody').innerHTML, /Sin confirmar \(1\).*Confirmados \(1\).*Todos \(2\)/s);
+  assert.ok(p.el('#enL').innerHTML.includes('Ana &lt;img src=x onerror=alert(1)&gt;') && !p.el('#enL').innerHTML.includes('<img')); assert.ok(!p.el('#enL').innerHTML.includes('Beto'));
+  p.el('#enVer').onchange({ target: { value: 'si' } }); assert.match(p.el('#enL').innerHTML, /Carla Inventada \(@carla\) · Lo confirmó Simón \(@sis\) el 30\/12\/2026 16:05/);
+});
+
+test('pantalla: ninguna cuenta sale elegida, la propia no se puede; se pregunta antes y el doble clic manda una sola', async () => {
+  const p = pagina(); await p.corre('ACT.enlaces()'); await p.corre("ACT.enlaceElegir('g1')");
+  const h = p.el('#mbody').innerHTML; assert.ok(h.includes('<optgroup label="Se parecen por el nombre"><option value="7" >Ana Inventada (@ana) · Asesor · MOBILIZE</option>')); assert.ok(!/<option[^>]*selected/.test(h)); assert.match(h, /<option value="8" disabled>/);
+  await p.corre("ACT.enlaceConfirmar('g1')"); assert.equal(p.avisos.at(-1), 'Seleccione la cuenta.');
+  p.el('#enCta').value = '7'; let q = p.run("ACT.enlaceConfirmar('g1')"); await espera(); assert.match(p.el('#abody').innerHTML, /¿El usuario <b>Ana Inventada \(@ana\)<\/b> es de/); p.el('#ano').onclick(); await q; assert.deepEqual(p.pedidos, ['lee'], 'dijo que no: no se manda nada');
+  q = p.run("ACT.enlaceConfirmar('g1')"); await espera(); p.el('#ayes').onclick(); await espera(); const q2 = p.run("ACT.enlaceConfirmar('g1')"); await espera(); p.el('#ayes').onclick(); await espera(); await q2; p.soltar(); await q;
+  assert.deepEqual(p.pedidos.filter((x) => x !== 'lee'), ['confirma g1 7']);
+});
+
+test('pantalla: la ficha muestra el usuario, y quitarlo pide el motivo', async () => {
+  const p = pagina(); await p.corre("ACT.openAgDetail('g3')");
+  assert.match(p.el('#mbody .agdat').junto, /Usuario de SinCo<\/b> <span class="pill g">Confirmado.*data-act="enlaceQuitar" data-a="g3"/s);
+  await p.corre("ACT.enlaceQuitar('g3')"); p.el('#enMot').value = '  '; await p.corre("ACT.enlaceQuitarYa('g3')"); assert.equal(p.avisos.at(-1), 'Escriba por qué se quita.');
+  p.el('#enMot').value = 'Era otra Carla'; await p.corre("ACT.enlaceQuitarYa('g3')"); assert.deepEqual(p.pedidos.filter((x) => x !== 'lee'), ['quita g3 Era otra Carla']);
 });

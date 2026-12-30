@@ -792,7 +792,6 @@ CREATE TABLE IF NOT EXISTS tickets_adjuntos (
 // 30/12/2026 (pedido del usuario): los pedidos de soporte a Sistemas son un ticket más, con lo suyo aparte (server/tickets-soporte.js). Tres
 // tablas nuevas: no cambian ningún ticket. `creoClave`, `paraClave` y `respClave`: 'u' + el id de la cuenta, o 'm:' + el usuario del
 // administrador maestro, que no tiene cuenta. Los eventos nunca reutilizan un número: con él se sabe si llegó algo nuevo.
-// inv_enlaces: qué cuenta es de cada persona del Inventario, confirmado por Sistemas (server/inv-enlace.js). Si se borra la cuenta, se va con ella.
 db.exec(`
 CREATE TABLE IF NOT EXISTS tickets_soporte (
   ticketId INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
@@ -830,13 +829,6 @@ CREATE TABLE IF NOT EXISTS tickets_soporte_eventos (
 );
 CREATE INDEX IF NOT EXISTS idx_tks_eventos ON tickets_soporte_eventos(ticketId, id);
 CREATE INDEX IF NOT EXISTS idx_tks_eventos_sis ON tickets_soporte_eventos(paraSistemas, id);
-CREATE TABLE IF NOT EXISTS inv_enlaces (
-  personaId TEXT PRIMARY KEY,
-  cuentaId INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-  huella TEXT NOT NULL,
-  confirmadoPor TEXT NOT NULL,
-  confirmadoAt TEXT NOT NULL
-);
 CREATE TABLE IF NOT EXISTS tickets_soporte_fotos (
   ticketId INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
   nombre TEXT NOT NULL,
@@ -871,6 +863,7 @@ require('./gh-archivos').crearTablas(db); // Fase GH3: soportes de Talento human
 require('./inv-estado').crearTablas(db); // P2 (07/12/2026): el Inventario de Edwin en el servidor
 require('./inv-archivos').crearTablas(db); // y sus actas firmadas (el PDF va a S3)
 require('./inv-soportes').crearTablas(db); // 24/12/2026: y los soportes de cada equipo (el archivo va a S3)
+require('./inv-enlace').crearTablas(db); // 30/12/2026: y qué cuenta de SinCo es de cada persona
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
 require('./malla-casos').crearTablas(db); // Fase M1: casos especiales de la malla (tipos de excepción, festivos)
 {
