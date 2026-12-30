@@ -17,12 +17,17 @@ function _tkError(msg) {
 }
 
 // ── Contador de «Nuevo» (solo ADMIN y REPORTES) ──
-function _tkPintarContador(n) {
-  var txt = ticketsBadgeTexto(n);
-  document.querySelectorAll('[data-tk-badge]').forEach(function (b) {
+// 30/12/2026: la tarjeta y el menú suman los pedidos de soporte; dentro de la ventana, cada pestaña muestra los suyos. Sin número, repinta.
+function _tkPintarContador(nuevos) {
+  if (nuevos !== undefined) _tk.nuevos = Number(nuevos) || 0;
+  var soporte = typeof soportePendientes === 'function' ? soportePendientes() : 0, n = (_tk.nuevos || 0) + soporte;
+  function poner(b, x) {
+    var txt = ticketsBadgeTexto(x);
     b.textContent = b.classList.contains('tk-badge-punto') ? '' : txt;
     b.classList.toggle('hidden', !txt);
-  });
+  }
+  document.querySelectorAll('[data-tk-badge]').forEach(function (b) { poner(b, b.closest && b.closest('[data-tk-tab]') ? _tk.nuevos || 0 : n); });
+  document.querySelectorAll('[data-tks-badge]').forEach(function (b) { poner(b, soporte); });
   var lbl = ticketsBotonEtiqueta(n);
   // 25/11 (axe, label-content-name-mismatch): la tarjeta del menú (.dash-btn) ya muestra su nombre y su
   // descripción; un aria-label los tapaba. Ahí los nuevos van en un texto solo para el lector de pantalla.
@@ -50,7 +55,9 @@ async function _tkCargarCampanas() {
   _tk.campanas = r.campanas || [];
   _tk.gestor = !!r.gestor;
   _tk.borrar = !!r.puedeBorrar;
+  _tk.soporte = !!r.soporte;
   _tk.cargado = true;
+  return r;
 }
 
 // Al entrar (session.js) y al salir (doLogout).
@@ -63,7 +70,7 @@ function ticketsUsuarioSinTickets(u) {
 async function ticketsAlEntrar() {
   ticketsAlSalir();
   if (typeof currentUser !== 'undefined' && ticketsUsuarioSinTickets(currentUser)) return;
-  try { await _tkCargarCampanas(); } catch (e) { return; }
+  try { soporteAlEntrar(await _tkCargarCampanas()); } catch (e) { return; }
   if (_tk.gestor) {
     ticketsActualizarContador();
     _tk.timer = setInterval(ticketsActualizarContador, TK_INTERVALO_CONTADOR_MS);
@@ -71,6 +78,7 @@ async function ticketsAlEntrar() {
 }
 function ticketsAlSalir() {
   if (_tk.timer) clearInterval(_tk.timer);
+  if (typeof soporteAlSalir === 'function') soporteAlSalir();
   _tk = { campanas: [], gestor: false, borrar: false, tab: 'nuevo', detalle: null, cargado: false, timer: null, tipos: [], editaTipos: false };
   _tkPintarContador(0);
   var m = _tkEl('modal-tickets');
@@ -120,11 +128,11 @@ async function _tkAgregarTipo(ev) {
 }
 
 // ── Abrir / cerrar ──
-async function ticketsAbrir() {
+async function ticketsAbrir(pestana) {
   if (typeof closeNavbarProfile === 'function') closeNavbarProfile();
   _tkError('');
   if (!_tk.cargado) {
-    try { await _tkCargarCampanas(); } catch (e) { showToast('No se pudo abrir Sugerencias / Tickets: ' + (e.message || 'error'), 'error'); return; }
+    try { soporteAlEntrar(await _tkCargarCampanas()); } catch (e) { showToast('No se pudo abrir Sugerencias / Tickets: ' + (e.message || 'error'), 'error'); return; }
   }
   await _tkCargarTipos(); // Fase 364: lista editable
   _tkEl('tk-tipo').innerHTML = ticketsOpcionesHtml(_tk.tipos.filter(function (t) { return t.activo; }), null, false);
@@ -136,10 +144,11 @@ async function ticketsAbrir() {
   _tkEl('tk-f-campana').innerHTML = ticketsOpcionesHtml(_tk.campanas, null, true);
   _tkEl('tk-det-estado').innerHTML = ticketsOpcionesHtml(TICKETS_ESTADOS, null, false);
   document.querySelector('[data-tk-tab="todos"]').classList.toggle('hidden', !_tk.gestor);
+  document.querySelector('[data-tk-tab="soporte"]').classList.toggle('hidden', !_tk.soporte);
   document.querySelector('[data-tk-tab="tipos"]').classList.toggle('hidden', !_tk.editaTipos);
   _tkContadores();
   openModal('modal-tickets');
-  _tkMostrarTab(_tk.gestor ? 'todos' : 'nuevo');
+  _tkMostrarTab(pestana === 'soporte' && _tk.soporte ? 'soporte' : _tk.gestor ? 'todos' : _tk.soporte ? 'soporte' : 'nuevo');
 }
 function ticketsCerrar() {
   closeModal('modal-tickets');
@@ -154,8 +163,10 @@ function _tkMostrarTab(tab) {
   _tkError('');
   document.querySelectorAll('[data-tk-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tkTab === tab); });
   _tkEl('tk-panel-nuevo').classList.toggle('hidden', tab !== 'nuevo');
-  _tkEl('tk-panel-lista').classList.toggle('hidden', tab === 'nuevo' || tab === 'tipos');
+  _tkEl('tk-panel-lista').classList.toggle('hidden', tab === 'nuevo' || tab === 'tipos' || tab === 'soporte');
   _tkEl('tk-panel-tipos').classList.toggle('hidden', tab !== 'tipos');
+  _tkEl('tk-panel-soporte').classList.toggle('hidden', tab !== 'soporte');
+  if (tab === 'soporte') { _tkEl('tk-panel-detalle').classList.add('hidden'); soporteMostrar(); return; }
   if (tab === 'tipos') { _tkEl('tk-filtros').classList.add('hidden'); _tkPintarTipos(); return; }
   _tkEl('tk-panel-detalle').classList.add('hidden');
   _tkEl('tk-filtros').classList.toggle('hidden', tab !== 'todos');

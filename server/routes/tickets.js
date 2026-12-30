@@ -6,6 +6,8 @@ const db = require('../db');
 const { requireActor } = require('../auth');
 const { validate, schemas } = require('../validation');
 const T = require('../tickets');
+const S = require('../tickets-soporte');
+const F = require('../tickets-soporte-foto');
 const { wrap, actorLabel, logEvent } = require('./shared');
 
 const router = express.Router();
@@ -18,16 +20,96 @@ const ahoraIso = () => new Date().toISOString();
 const idValido = (v) => /^[1-9]\d{0,9}$/.test(String(v));
 const TIPO_LBL = { SUGERENCIA: 'Sugerencia', PROBLEMA: 'Problema', PREGUNTA: 'Pregunta' };
 
-// Busca el ticket y aplica la regla de ver: 404 si no existe o no es suyo (ni gestor).
-function ticketVisible(req, res) {
+// Busca el ticket y aplica la regla de ver: 404 si no existe o no es suyo (ni gestor). Un pedido de soporte tiene sus propias rutas y sus
+// propias reglas; aquí solo lo encuentra quien borra (`paraBorrar`).
+function ticketVisible(req, res, paraBorrar) {
   if (!idValido(req.params.id)) { res.status(404).json({ error: 'Ticket no encontrado' }); return null; }
   const t = T.obtener(db, Number(req.params.id));
-  if (!t || !T.puedeVer(req.actor, t)) { res.status(404).json({ error: 'Ticket no encontrado' }); return null; }
-  return t;
+  const soporte = !!t && S.esSoporte(db, t.id);
+  if (!t || !T.puedeVer(req.actor, t) || (soporte && !(paraBorrar && T.puedeBorrar(req.actor)))) { res.status(404).json({ error: 'Ticket no encontrado' }); return null; }
+  return Object.assign(t, { soporte });
 }
 
 router.get('/tickets/campanas', requireActor, wrap((req, res) => {
-  res.json({ campanas: T.campanasDe(db, req.actor), gestor: T.esGestor(req.actor), puedeBorrar: T.puedeBorrar(req.actor) });
+  const soporte = S.puedePedir(req.actor);
+  res.json({ campanas: T.campanasDe(db, req.actor), gestor: T.esGestor(req.actor), puedeBorrar: T.puedeBorrar(req.actor),
+    // 30/12/2026: con esto, al entrar no hace falta otra consulta para el soporte.
+    soporte, ...(soporte ? { atiende: S.atiende(req.actor), avisos: S.avisos(db, req.actor) } : {}) });
+}));
+
+// ── 30/12/2026 (pedido del usuario): soporte a Sistemas (reglas en ../tickets-soporte.js) ──
+// Un cliente recibe 403 en todas; un pedido ajeno, 404.
+function empleado(req, res, next) { return S.puedePedir(req.actor) ? next() : res.status(403).json({ error: 'El soporte es solo para el equipo de InConexión' }); }
+function pedido(req, res) {
+  const f = idValido(req.params.id) ? S.obtener(db, Number(req.params.id), req.actor) : null;
+  if (f && S.puedeVer(req.actor, f)) return f;
+  res.status(404).json({ error: 'Pedido no encontrado' });
+  return null;
+}
+function detalle(req, id) {
+  const sis = S.atiende(req.actor);
+  return {
+    ticket: S.publico(S.obtener(db, id, req.actor), req.actor), comentarios: T.respuestasDe(db, id).map((r) => T.respuestaPublica(r, req.actor)),
+    atiende: sis, puedeBorrar: T.puedeBorrar(req.actor), ...(sis ? { historial: S.eventosDe(db, id), responsables: S.responsables(db) } : {}),
+  };
+}
+const contesta = (req, res, id, r) => (r.error ? res.status(r.status).json({ error: r.error }) : res.status(r.status).json(detalle(req, id)));
+
+router.get('/tickets/soporte', requireActor, empleado, validate(schemas.soporteListaQuery, 'query'), wrap((req, res) => {
+  const todos = S.atiende(req.actor) && req.query.alcance !== 'mios';
+  res.json({ atiende: S.atiende(req.actor), tickets: (todos ? S.bandeja(db, req.actor, req.query) : S.suyos(db, req.actor)).map((f) => S.publico(f, req.actor)) });
+}));
+router.get('/tickets/soporte/avisos', requireActor, empleado, wrap((req, res) => { res.json(S.avisos(db, req.actor)); }));
+router.get('/tickets/soporte/personas', requireActor, empleado, validate(schemas.soportePersonasQuery, 'query'), wrap((req, res) => {
+  res.json({ personas: S.personas(db, req.actor, req.query.q) });
+}));
+router.get('/tickets/soporte/equipos', requireActor, empleado, wrap((req, res) => { res.json({ equipos: S.equiposDe(db, req.actor) }); }));
+router.get('/tickets/soporte/:id', requireActor, empleado, wrap((req, res) => {
+  const f = pedido(req, res);
+  if (!f) return;
+  if (!(req.auth && req.auth.soloLectura)) S.marcarVisto(db, req.actor, f); // con «Ver como» no lo vio esa persona
+  res.json(detalle(req, f.id));
+}));
+router.post('/tickets/soporte', requireActor, empleado, validate(schemas.soporteCrearBody), wrap((req, res) => {
+  const r = S.crear(db, req.actor, req.body, ahoraIso());
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.status(r.status).json({ ticket: S.publico(S.obtener(db, r.id, req.actor), req.actor), repetido: !!r.repetido });
+}));
+router.post('/tickets/soporte/:id/comentarios', requireActor, empleado, validate(schemas.ticketRespuestaBody), wrap((req, res) => {
+  const f = pedido(req, res);
+  if (f) contesta(req, res, f.id, S.comentar(db, req.actor, f, req.body.texto, ahoraIso()));
+}));
+router.post('/tickets/soporte/:id/reabrir', requireActor, empleado, validate(schemas.ticketRespuestaBody), wrap((req, res) => {
+  const f = pedido(req, res);
+  if (f) contesta(req, res, f.id, S.reabrir(db, req.actor, f, req.body.texto, ahoraIso()));
+}));
+// La foto (tickets-soporte-foto.js). El cliente S3 de pruebas lo pone solo el test (app.locals.soporteS3Cliente); en producción es el real.
+const s3 = (req) => ({ cliente: req.app.locals.soporteS3Cliente });
+const fallaS3 = (res, que, e) => { console.error('[soporte] no se pudo ' + que + ' en S3: ' + (e && e.name)); res.status(502).json({ error: 'No se pudo ' + que + ' la foto. Intenta de nuevo.' }); };
+router.post('/tickets/soporte/:id/foto', requireActor, empleado, validate(schemas.soporteFotoBody), wrap(async (req, res) => {
+  const f = pedido(req, res);
+  if (!f) return;
+  const no = S.puedeFoto(req.actor, f);
+  if (no) return res.status(no.status).json({ error: no.error });
+  let r;
+  try { r = await F.subir(db, f.id, req.body, S.clave(req.actor), () => S.anotarFoto(db, req.actor, f, ahoraIso()), s3(req)); } catch (e) { return fallaS3(res, 'guardar', e); }
+  contesta(req, res, f.id, r);
+}));
+router.get('/tickets/soporte/:id/foto', requireActor, empleado, wrap(async (req, res) => {
+  const f = pedido(req, res);
+  if (!f) return;
+  let r;
+  try { r = await F.entregar(db, f.id, s3(req)); } catch (e) { return fallaS3(res, 'leer', e); }
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  // Como el adjunto de siempre: con su tipo real y nunca como una página.
+  res.set({ 'Content-Type': r.mime, 'Content-Disposition': 'attachment; filename="soporte-' + f.id + '.' + r.ext + '"', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+  res.send(r.buf);
+}));
+router.put('/tickets/soporte/:id', requireActor, empleado, validate(schemas.soporteCambiarBody), wrap((req, res) => {
+  const f = pedido(req, res);
+  if (!f) return;
+  if (!S.atiende(req.actor)) return res.status(403).json({ error: 'Solo Sistemas cambia el estado, el responsable y la prioridad' });
+  contesta(req, res, f.id, S.cambiar(db, req.actor, f, req.body, ahoraIso()));
 }));
 
 // Fase 364 (B2): tipos de ticket. Cualquiera con sesión ve los activos; ADMIN ve todos y los edita.
@@ -127,13 +209,13 @@ router.put('/tickets/:id/estado', requireActor, validate(schemas.ticketEstadoBod
 }));
 
 router.delete('/tickets/:id', requireActor, wrap((req, res) => {
-  const t = ticketVisible(req, res);
+  const t = ticketVisible(req, res, true);
   if (!t) return;
   if (!T.puedeBorrar(req.actor)) return res.status(403).json({ error: 'Solo el administrador borra tickets' });
   T.borrar(db, t);
   // Historial: quién, cuándo y el número; nunca la descripción ni las respuestas.
   logEvent('TICKET_BORRADO', { nombre: 'Ticket #' + t.id, user: '-', rol: t.campana }, actorLabel(req.actor),
-    'ticket #' + t.id + ' (' + (TIPO_LBL[t.tipo] || t.tipo) + ', ' + (t.campana === T.GENERAL ? T.ETIQUETA_GENERAL : t.campana) + ') borrado');
+    'ticket #' + t.id + ' (' + (t.soporte ? 'Soporte a Sistemas' : (TIPO_LBL[t.tipo] || t.tipo) + ', ' + (t.campana === T.GENERAL ? T.ETIQUETA_GENERAL : t.campana)) + ') borrado');
   res.json({ ok: true });
 }));
 

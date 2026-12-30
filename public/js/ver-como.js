@@ -62,6 +62,7 @@ async function verComoVolver(aviso) {
 
 // Cierra tableros y ventanas abiertas antes de cambiar de usuario (como al cerrar sesión).
 function _verComoLimpiarPantalla() {
+  if (typeof apiSesionNueva === 'function') apiSesionNueva(); // 30/12/2026: lo que pidió la cuenta anterior ya no llega aquí (api.js)
   try { if (typeof closeGenericDashboard === 'function' && typeof _gd !== 'undefined' && _gd && _gd.cliente) closeGenericDashboard(); } catch (e) {}
   try { if (typeof closeCargas === 'function') closeCargas(); } catch (e) {}
   try { if (typeof closeCentroCargas === 'function') closeCentroCargas(); } catch (e) {}

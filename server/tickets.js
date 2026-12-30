@@ -8,6 +8,7 @@
 //    y responden. Solo ADMIN borra (borrado definitivo; el Historial guarda quién, cuándo y el
 //    número, nunca la descripción).
 //  - El autor no edita ni cancela.
+// 30/12/2026: los pedidos de soporte a Sistemas (tickets-soporte.js) también son filas de `tickets`, pero no salen en estas listas ni en el contador.
 'use strict';
 const { isFullAdmin, campaignAccess } = require('./auth');
 const { leerRegistro } = require('./clientes-registro');
@@ -152,8 +153,9 @@ function adjuntosRecientes(db, actor, desdeIso) {
 }
 
 // Lista: el autor solo lo suyo; el gestor, «mios» o «todos» con filtros.
+const SIN_SOPORTE = 'NOT EXISTS (SELECT 1 FROM tickets_soporte s WHERE s.ticketId = t.id)';
 function listar(db, actor, q) {
-  const where = [];
+  const where = [SIN_SOPORTE];
   const params = [];
   const todos = esGestor(actor) && (q.alcance || 'todos') === 'todos';
   if (!todos) {
@@ -165,7 +167,7 @@ function listar(db, actor, q) {
   if (q.campana) { where.push('t.campana = ?'); params.push(q.campana); }
   const sql = `${_SELECT_TICKET}, (SELECT COUNT(*) FROM tickets_respuestas r WHERE r.ticketId = t.id) AS respuestas,
                (SELECT a.tipo FROM tickets_adjuntos a WHERE a.ticketId = t.id) AS adjTipo
-               FROM tickets t ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+               FROM tickets t WHERE ${where.join(' AND ')}
                ORDER BY t.id DESC LIMIT 500`;
   return db.prepare(sql).all(...params);
 }
@@ -195,13 +197,16 @@ function borrar(db, ticket) {
   db.transaction(() => {
     db.prepare('DELETE FROM tickets_respuestas WHERE ticketId = ?').run(ticket.id);
     db.prepare('DELETE FROM tickets_adjuntos WHERE ticketId = ?').run(ticket.id); // pedido 7 (23/11)
+    db.prepare('DELETE FROM tickets_soporte_eventos WHERE ticketId = ?').run(ticket.id); // 30/12: soporte
+    db.prepare('DELETE FROM tickets_soporte_fotos WHERE ticketId = ?').run(ticket.id);
+    db.prepare('DELETE FROM tickets_soporte WHERE ticketId = ?').run(ticket.id);
     db.prepare('DELETE FROM tickets WHERE id = ?').run(ticket.id);
   })();
 }
 
 // Cuántos hay en «Nuevo» y el número del más reciente (29/12/2026: con él la campana sabe si llegó uno, sin otra consulta).
 function contarNuevos(db) {
-  return db.prepare("SELECT COUNT(*) AS nuevos, COALESCE(MAX(id), 0) AS ultimo FROM tickets WHERE estado = 'NUEVO'").get();
+  return db.prepare("SELECT COUNT(*) AS nuevos, COALESCE(MAX(t.id), 0) AS ultimo FROM tickets t WHERE t.estado = 'NUEVO' AND " + SIN_SOPORTE).get();
 }
 
 // Lo que sale al navegador: sin autorId ni autorUser (no hacen falta para mostrar).

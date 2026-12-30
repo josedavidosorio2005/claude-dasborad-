@@ -7,6 +7,27 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.451.0 — 31/12/2026
+
+- **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.
+- **El formulario es corto:** qué pasa (equipo, monitor, diadema, internet, Wolkvox, SinCo, claves…), si puedes seguir trabajando, si le pasa a más personas, qué ocurre y, si quieres, una foto.
+- **Si a un compañero se le dañó el equipo,** lo puedes pedir a su nombre. Queda escrito quién lo pidió, y los dos lo ven.
+- **La prioridad sale sola:** Urgente si no puede trabajar o les pasa a varios; Alta si trabaja a medias; Normal si puede trabajar; Baja si es una consulta o una idea. Quien pide la ve. Sistemas la puede cambiar, escribiendo por qué, y queda en el historial.
+- **Sistemas y el administrador** ven todos en una bandeja: primero los urgentes y, en cada prioridad, el más antiguo. Cada pedido tiene responsable, comentarios y estado: Nuevo, En proceso, Esperando a la persona, Resuelto o Cerrado.
+- **Avisos:** los de siempre, en la campana y con su sonido. A Sistemas, cuando llega uno; a quien lo pidió, cuando cambia. Si no quedó bien, lo puede reabrir.
+- **La foto y la descripción** solo las ven quien lo pidió (o para quien es) y Sistemas. El formulario recuerda no escribir contraseñas ni datos de pacientes.
+- **Pedir soporte no cambia nada en el Inventario.** Más adelante se podrá elegir cuál de tus equipos falló: saldrá cuando Sistemas confirme qué usuario es de cada persona.
+- **Los tickets de siempre no cambian,** ni quién los ve.
+
+
+## 1.450.4 — 30/12/2026
+
+- **En un equipo compartido:** al cerrar sesión, la página se recarga sola y queda como recién abierta para quien entre después, en todos los módulos: sin textos a medio escribir, sin archivos elegidos y sin nada de lo que la otra persona tenía a la vista.
+- **Con internet lento** el botón dice «Cerrando la sesión…» un momento. Si se cayó la conexión, dice «Sin conexión. Reintentando…» y sigue solo cuando vuelve.
+- **Lo que se estaba guardando** al salir termina de guardarse primero.
+- **Al entrar:** el botón «Ingresar» se prende cuando la página terminó de cargar. Antes, con internet lento, a veces se pulsaba y no pasaba nada.
+
+
 ## 1.450.3 — 30/12/2026
 
 - **SURA, Televentas con internet lento:** el tablero se puede usar casi de inmediato. Cumplimiento, Agentes y Tipificaciones salen primero, con sus cifras completas. Mientras llegan Detalle ventas, Estrategias y Bases, dice que las está cargando.

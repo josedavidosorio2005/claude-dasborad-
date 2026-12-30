@@ -789,6 +789,58 @@ CREATE TABLE IF NOT EXISTS tickets_adjuntos (
 );
 `);
 
+// 30/12/2026 (pedido del usuario): los pedidos de soporte a Sistemas son un ticket más, con lo suyo aparte (server/tickets-soporte.js). Tres
+// tablas nuevas: no cambian ningún ticket. `creoClave`, `paraClave` y `respClave`: 'u' + el id de la cuenta, o 'm:' + el usuario del
+// administrador maestro, que no tiene cuenta. Los eventos nunca reutilizan un número: con él se sabe si llegó algo nuevo.
+db.exec(`
+CREATE TABLE IF NOT EXISTS tickets_soporte (
+  ticketId INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+  problema TEXT NOT NULL,
+  puede TEXT NOT NULL,
+  varios INTEGER NOT NULL DEFAULT 0,
+  prioridad TEXT NOT NULL,
+  prioridadAuto TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'NUEVO',
+  creoClave TEXT NOT NULL,
+  paraClave TEXT NOT NULL,
+  paraNombre TEXT NOT NULL,
+  respClave TEXT,
+  respNombre TEXT,
+  equipo TEXT,
+  porAtender INTEGER NOT NULL DEFAULT 1,
+  version INTEGER NOT NULL DEFAULT 1,
+  vistoCreo INTEGER NOT NULL DEFAULT 0,
+  vistoPara INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_tks_estado ON tickets_soporte(estado);
+CREATE INDEX IF NOT EXISTS idx_tks_creo ON tickets_soporte(creoClave);
+CREATE INDEX IF NOT EXISTS idx_tks_para ON tickets_soporte(paraClave);
+CREATE TABLE IF NOT EXISTS tickets_soporte_eventos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticketId INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL,
+  antes TEXT,
+  despues TEXT,
+  motivo TEXT,
+  paraSistemas INTEGER NOT NULL DEFAULT 0,
+  autorClave TEXT NOT NULL,
+  autorNombre TEXT NOT NULL,
+  createdAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tks_eventos ON tickets_soporte_eventos(ticketId, id);
+CREATE INDEX IF NOT EXISTS idx_tks_eventos_sis ON tickets_soporte_eventos(paraSistemas, id);
+CREATE TABLE IF NOT EXISTS tickets_soporte_fotos (
+  ticketId INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+  nombre TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  s3Key TEXT NOT NULL,
+  subidoPor TEXT NOT NULL,
+  subidoAt TEXT NOT NULL
+);
+`);
+
 // Fase 153 (Paso 1): registro de clientes. La semilla (ORLANT y MOBILIZE tal
 // como estaban en las listas fijas) corre una sola vez; despues el registro
 // es la unica fuente de CLIENTES_LIST y CAMPANAS_CALIDAD.

@@ -29621,3 +29621,34 @@ Pedido del usuario (30/12): el punto 56 de `pendientes.md`. Primero se midió en
 - **El HTML de Edwin no se tocó:** los cambios del tablero van en `generar-televentas.js` y el archivo servido recibió esos mismos reemplazos (una prueba los compara).
 - **Prueba:** `sura-internet-lento-30dic.test.js` y seis más en `fase273-sura-sin-destello.test.js`. Se dañó el código a propósito de 67 maneras y alguna prueba notó cada una; las que antes se quedaban esperando, ahora fallan enseguida. En pantalla a 375, 768 y 1440, también con dos asesoras inventadas en el mismo equipo.
 - **Se revierte** con un PR que deshaga el merge. Los códigos vuelven a salir largos y los cruces siguen iguales.
+
+## 30/12/2026 (parte 6): al cerrar sesión, la página queda como recién abierta (v1.450.4)
+
+Pedido del usuario: revisar si en Tickets y en los demás módulos puede quedar a la vista algo de la persona anterior cuando entra otra sin recargar, y arreglarlo en un solo lugar.
+
+- **Cómo se revisó:** un solo navegador, personas inventadas de nueve roles y las respuestas frenadas a propósito. Sale una persona y entra otra en 22 pantallas (Tickets, Calidad, Malla, Inventario, Talento humano, STA, los tableros, el panel del administrador…). Se miró lo que se ve y lo que queda escrito en la página, aunque esté oculto.
+- **La causa era una sola:** cerrar sesión seguía en la misma página, y cada módulo tenía que acordarse de borrar lo suyo. En la 1.450.3 se hizo para dos; los demás seguían igual.
+- **El arreglo, en un solo lugar:** al salir, la página se recarga (`_salirPaginaNueva`, en `session.js`). Cuesta una consulta pequeña: los archivos ya están en el navegador. Con eso ningún módulo, ni los que vengan, necesita una limpieza propia.
+- **Tres cuidados:** (1) lo que se estaba guardando termina primero, con su sesión todavía abierta; (2) se recarga cuando contesta el servidor, porque sin conexión saldría la pantalla de error del navegador: dice «Sin conexión. Reintentando…» y sigue sola cuando vuelve; (3) mientras tanto no se puede escribir en el ingreso, porque se perdería.
+- **Lo que venía en camino:** cada petición es de la sesión que la hizo (`api.js`). Al cerrarla, y al entrar o salir de «Ver como», las lecturas se cortan y lo que llegue tarde no se dibuja ni avisa. Una carga que esperaba su turno ya no se manda con la cuenta de quien entra.
+- **Al entrar:** el botón viene apagado («Cargando…») y se prende cuando llegaron todos los archivos. Antes, con internet lento, pulsarlo muy pronto no hacía nada o fallaba.
+- **No cambia:** permisos, cifras, el registro del cierre en el Historial ni lo que se guarda en el navegador. No hay migración.
+- **Comprobado en pantalla** a 375, 768 y 1440: las 22 pantallas quedan sin textos ni casillas de la persona anterior; sin conexión; con un envío en curso; y con el botón «Atrás».
+- **Prueba:** `cierre-sesion-30dic.test.js` (10). **Se revierte** con un PR que deshaga el merge.
+
+## 30/12/2026 (parte 7): pedir soporte a Sistemas, dentro de Tickets (v1.451.0)
+
+Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el módulo de Tickets sin hacer otro ni dañar los tickets actuales.
+
+- **Qué se reutiliza de Tickets:** la ventana, el número, la descripción (hasta 2.000 caracteres), los comentarios, el borrado del administrador con su registro en el Historial, la campana con su sonido y la forma de revisar un adjunto por su contenido. **Qué no servía:** los tres estados, la campaña obligatoria, que los clientes también crean, y que lo gestionan el administrador y Reportes. Por eso lo propio del soporte va en tablas aparte y un ticket de siempre queda igual.
+- **Quién lo pide:** cualquier empleado con usuario. Es una lista cerrada de roles, y la revisa el servidor en todas las rutas: el cliente recibe 403.
+- **A nombre de un compañero:** se busca por su nombre (tres letras o más; salen hasta ocho, y solo empleados activos). Quedan los dos, quien lo creó y para quién es, y los dos lo ven.
+- **Prioridad, en el servidor:** Urgente si no puede trabajar o les pasa a varios, aunque sea una consulta; Alta si trabaja a medias; Baja si es «Consulta o idea de mejora»; Normal lo demás. Esa opción se agregó a la lista para poder distinguir la Baja. Si la petición trae una prioridad, se rechaza.
+- **Sistemas y el administrador** ven la bandeja (Reportes no: sigue con los tickets de siempre). «Tomar este pedido» lo pone a su nombre y en proceso. Dos personas a la vez: el segundo guardado avisa que cambió y muestra lo último.
+- **Avisos por eventos:** cada movimiento es una fila con un número que nunca se repite. Con eso la campana sabe si llegó algo nuevo, y se apaga al abrir el pedido. Lo que hace una persona no le suena a ella misma. Al reabrir vuelve a la bandeja, con el mismo responsable.
+- **La foto** se achica en el navegador (hasta 1.920 píxeles) y se va sin los datos que guarda la cámara, como el lugar. Va al bucket privado de las actas, en `actas/soporte/`, con el mismo parámetro y el mismo permiso: no hay nada que crear en AWS. JPG, PNG o WEBP de hasta 5 MB, revisados por su contenido; una por pedido. Si la foto no pasa, el pedido ya le llegó a Sistemas y se agrega después.
+- **El equipo que falló:** SinCo no guarda qué cuenta es de qué persona del Inventario. Primero se reconocía por el nombre completo; el usuario decidió (30/12) que nunca se enlace solo por el nombre: lo confirma Sistemas, una sola vez por persona, y el mismo enlace sirve para la firma de actas (punto 68 de pendientes). La lista, la validación y el dato del pedido ya están (`equiposDe`, `enlace.personaDe`); mientras no exista el enlace, la pregunta no sale.
+- **Consultas al servidor:** al entrar no hay ninguna nueva. Después, una pequeña cada 2 minutos solo para quien atiende, y cada 5 para quien tenga un pedido abierto.
+- **No cambia:** los tickets de siempre, su contador, sus rutas y sus permisos; el Inventario; la CSP. Tres tablas nuevas (`CREATE TABLE IF NOT EXISTS`), sin migración de datos. Sin correos ni páginas externas.
+- **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
+- **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (9). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.
