@@ -1,4 +1,4 @@
-# Pendientes (al martes 29/12/2026)
+# Pendientes (al miércoles 30/12/2026)
 
 El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del usuario: salió lo que ya estaba hecho y el resto quedó en tres grupos.
 
@@ -91,6 +91,12 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 ## 3. Ya se puede hacer
 
+### Va de primero (jueves 31/12)
+
+| # | Qué es | Cómo |
+|---|---|---|
+| 67 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-67). En su propia rama y PR, sin publicar sin su OK |
+
 ### Lo hace el usuario, sin código
 
 | # | Qué es | Cómo |
@@ -166,3 +172,33 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 - **Borrador:** «Hola, [nombre], gracias por la sugerencia. Hoy SinCo no tiene un espacio para que los asesores consulten los lineamientos y procedimientos de cada servicio y entidad mientras agendan, y
   nos parece útil. Para armar bien la propuesta, cuéntanos: 1) qué es lo que más consultan hoy y dónde lo tienen (Word, PDF, Excel, chats); 2) quién lo mantendría al día y cada cuánto cambia;
   3) si nos puedes compartir un ejemplo, sin datos de pacientes. Con eso la definimos y te contamos.»
+
+## Plan: firmar las actas dentro de SinCo (punto 67)
+
+Nada de esto está construido. Subir a mano el PDF firmado sigue igual, para quien no tenga usuario.
+
+**Lo primero: saber qué cuenta es de qué persona.** SinCo no guarda ese enlace. Sin él, nadie podría estar seguro de que firma quien es.
+
+- Sistemas lo confirma una sola vez por persona, al pedirle la primera firma. SinCo propone la cuenta que se llame igual; nunca la enlaza sola.
+- Una persona, una cuenta. Queda quién lo confirmó y cuándo. Cambiarlo anula los pedidos que estén sin firmar.
+- El mismo enlace le sirve a «¿Cuál de tus equipos?» de Tickets › Soporte, que hoy reconoce a la persona solo por el nombre completo.
+
+**Cómo se arma**
+
+| Parte | Decisión |
+|---|---|
+| La firma, pieza aparte | `server/firmas.js`: pedido, persona, huella, estado y archivo, sin saber nada del Inventario. Lo del Inventario va en otro archivo. Así sirve después en Gestión Humana |
+| Lo que se firma | Al pedir la firma, el servidor guarda una copia del acta con su huella. Si el acta cambia o se anula, el pedido deja de servir en ese mismo guardado |
+| El PDF | Lo arma el servidor con el mismo código que hoy lo dibuja en el navegador (sale a un archivo que usan los dos) y la misma librería del repo. Probado el 30/12: funciona en el servidor. Sin librerías nuevas |
+| La firma en la hoja | Viaja como trazos, no como imagen. El servidor revisa que no esté en blanco, la dibuja en el PDF y no la guarda aparte: no hay cómo ponerla en otra acta |
+| Al quedar firmada | La misma regla de hoy (`cerrar`, en `inventario-acta-unica.js`), que pasa a un archivo que usan los dos. El PDF va al S3 privado de las actas, con su huella |
+| El código QR | Solo lleva la dirección de SinCo y un número al azar. Pide iniciar sesión y abre el acta únicamente a su dueño. Se dibuja con código propio: sin páginas externas y sin tocar la CSP |
+| Si se corta el internet | Cada firma lleva un número de un solo uso. Lo dibujado sigue en la pantalla; al reintentar, si ya había llegado, el servidor contesta lo mismo y no firma dos veces |
+| Avisos | La campana y el sonido de siempre: a la persona, «Mis actas por firmar»; a Sistemas, cuando firma o escribe «No estoy de acuerdo». Sin consultas nuevas al entrar |
+
+**En este orden:** (1) el enlace, el pedido y «Mis actas por firmar»; (2) firmar y el PDF del servidor; (3) «No estoy de acuerdo», cambios y anulaciones; (4) el QR; (5) pruebas de permisos por rol, suite completa y capturas a 375, 768 y 1440, y el celular acostado.
+
+**Para confirmar con el usuario antes de empezar**
+
+1. Que el enlace lo confirme Sistemas, persona por persona. Se recomienda sí.
+2. Qué hacer con quien tiene equipos y no tiene usuario: seguir en papel o crearle uno. Se recomienda papel, y crear la cuenta solo a quien ya la necesite para trabajar.
