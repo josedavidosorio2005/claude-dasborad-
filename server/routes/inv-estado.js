@@ -12,6 +12,7 @@ const SO = require('../inv-soportes');
 const V = require('../inv-vinculo');
 const C = require('../inv-codigos');
 const EN = require('../inv-enlace');
+const FI = require('../inv-firmas');
 const { validate, schemas } = require('../validation');
 const { esSeccion } = require('../../public/gestion-humana/inventario-api.js');
 const { wrap, actorLabel, logEvent } = require('./shared');
@@ -147,6 +148,22 @@ router.post('/inv/enlaces/:id/quitar', requireActor, sistemas, validate(schemas.
   if (r.error) return res.status(r.status).json({ error: r.error });
   anotarEnlace(req, r.cuenta, 'Inventario: esta cuenta ya no es de «' + r.persona.nombre + '». Motivo: ' + req.body.motivo);
   enlaces(req, res, 200);
+}));
+
+// ── Pedirle la firma de un acta a su persona (30/12/2026, inv-firmas.js) ── Los mismos dos roles. Leerla y firmarla es solo de ella (routes/firmas.js).
+const anotarFirma = (req, p, texto) => logEvent('INVENTARIO_FIRMA', { nombre: p.firmante, user: '-', rol: 'inventario' }, actorLabel(req.actor), texto + ': ' + p.titulo);
+router.get('/inv/firmas', requireActor, sistemas, wrap((req, res) => { res.json({ firmas: FI.estados(db) }); }));
+router.post('/inv/actas/:id/firma', requireActor, sistemas, wrap((req, res) => {
+  const r = FI.pedir(db, String(req.params.id), actorLabel(req.actor), new Date().toISOString());
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  if (r.status === 201) anotarFirma(req, r.pedido, 'Se pidió la firma');
+  res.status(r.status).json({ firmas: FI.estados(db) });
+}));
+router.post('/inv/actas/:id/firma/anular', requireActor, sistemas, validate(schemas.firmaAnularBody), wrap((req, res) => {
+  const r = FI.anular(db, String(req.params.id), req.body.motivo, actorLabel(req.actor), new Date().toISOString());
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  anotarFirma(req, r.pedido, 'Se anuló el pedido de firma');
+  res.json({ firmas: FI.estados(db) });
 }));
 
 // Quién guardó y cuándo (sin contenido), y las copias de antes de un cambio grande. Solo el administrador.

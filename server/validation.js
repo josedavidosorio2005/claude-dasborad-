@@ -1810,6 +1810,9 @@ const soporteCrearBody = z.strictObject({
 });
 // 30/12/2026: qué cuenta es de cada persona del Inventario (server/inv-enlace.js).
 const invEnlaceBody = z.strictObject({ cuentaId: z.number({ message: 'Elige una cuenta' }).int().positive() });
+const motivoDe = (falta) => z.strictObject({ motivo: z.string({ message: falta }).trim().min(1, falta).max(500, 'El motivo puede tener hasta 500 caracteres') });
+const firmaDesacuerdoBody = motivoDe('Escribe por qué no estás de acuerdo');
+const firmaAnularBody = motivoDe('Escribe por qué se anula');
 const invEnlaceQuitarBody = z.strictObject({ motivo: z.string({ message: 'Escribe por qué se quita' }).trim().min(1, 'Escribe por qué se quita').max(300, 'El motivo puede tener hasta 300 caracteres') });
 const soporteFotoBody = z.strictObject({ // el contenido lo revisa tickets-soporte-foto.js: JPG, PNG o WEBP, hasta 5 MB
   nombre: z.string().trim().min(1).max(200),
@@ -1859,7 +1862,7 @@ module.exports = {
   TICKET_TEXTO_MAX, TICKET_TIPOS, TICKET_ESTADOS, // Fase 356
   schemas: {
     ticketCrearBody, ticketRespuestaBody, ticketEstadoBody, ticketsListaQuery, // Fase 356
-    invEnlaceBody, invEnlaceQuitarBody, soporteCrearBody, soporteFotoBody, soporteCambiarBody, soporteListaQuery, soportePersonasQuery, // 30/12/2026
+    invEnlaceBody, invEnlaceQuitarBody, firmaDesacuerdoBody, firmaAnularBody, soporteCrearBody, soporteFotoBody, soporteCambiarBody, soporteListaQuery, soportePersonasQuery, // 30/12/2026
     erroresQuery,
     errorCrearBody,
     errorEditarBody,

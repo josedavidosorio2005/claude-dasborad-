@@ -864,6 +864,7 @@ require('./inv-estado').crearTablas(db); // P2 (07/12/2026): el Inventario de Ed
 require('./inv-archivos').crearTablas(db); // y sus actas firmadas (el PDF va a S3)
 require('./inv-soportes').crearTablas(db); // 24/12/2026: y los soportes de cada equipo (el archivo va a S3)
 require('./inv-enlace').crearTablas(db); // 30/12/2026: y qué cuenta de SinCo es de cada persona
+require('./firmas').crearTablas(db); // 30/12/2026: los documentos que se le pide firmar a alguien
 require('./malla-extra').crearTablas(db); // Fase 373: novedades y horario especial en la malla
 require('./malla-casos').crearTablas(db); // Fase M1: casos especiales de la malla (tipos de excepción, festivos)
 {
@@ -4176,7 +4177,7 @@ runOnceMigration('fase161_indices_v1', crearIndicesFase161);
 // (inaord_*, misma ventana y mismo uso: ninguna respuesta en caché las lee), y las de Gestión correo (correo_*; igual).
 // 24/12/2026: + sta_correcciones y sta_correcciones_casos (corregir números de autorización; igual). 29/12/2026: + sta_uniones (unir repetidas; igual).
 const TABLAS_STA_SIN_VERSION = ['sta_cargas', 'sta_casos', 'sta_config', 'sta_gestiones', 'sta_cambios', 'sta_retiros', 'sta_reactivaciones', 'sta_correcciones', 'sta_correcciones_casos', 'sta_movimientos', 'sta_uniones'].concat(require('./orlant-inaord').TABLAS, require('./orlant-correo').TABLAS);
-const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos', 'wolkvox_colas_dia', 'wolkvox_colas_nombres', 'wolkvox_colas_revisadas', 'csp_infracciones' /* S8: conteos de la CSP, no son datos de tableros */].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */);
+const TABLAS_SIN_VERSION_DATOS = ['users', 'historial', 'tokens_revocados', 'schema_migrations', 'seed_demo_marcas', 'datos_version', 'encuesta_monitoreo_bloqueos', 'wolkvox_colas_dia', 'wolkvox_colas_nombres', 'wolkvox_colas_revisadas', 'csp_infracciones' /* S8: conteos de la CSP, no son datos de tableros */].concat(TABLAS_STA_SIN_VERSION, require('./inv-estado').TABLAS /* el Inventario no cambia los tableros */, require('./firmas').TABLAS);
 function asegurarDatosVersion() {
   db.exec('CREATE TABLE IF NOT EXISTS datos_version (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)');
   db.prepare('INSERT OR IGNORE INTO datos_version (id, n) VALUES (1, 0)').run();

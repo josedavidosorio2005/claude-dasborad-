@@ -27,10 +27,8 @@ CREATE TABLE IF NOT EXISTS inv_enlaces (
 // Las palabras de un nombre: sin tildes, sin mayúsculas y sin importar el orden («PEREZ ANA» y «Ana Pérez»).
 const palabras = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort();
 const documento = (c) => String(c || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-function huella(persona, cuenta) {
-  const quien = documento(persona.cedula) ? 'd:' + documento(persona.cedula) : 'n:' + palabras(persona.nombre).join(' ');
-  return crypto.createHash('sha256').update(JSON.stringify([persona.id, quien, cuenta.id, palabras(cuenta.nombre).join(' ')])).digest('hex');
-}
+const quienEs = (p) => (documento(p.cedula) ? 'd:' + documento(p.cedula) : 'n:' + palabras(p.nombre).join(' '));
+const huella = (persona, cuenta) => crypto.createHash('sha256').update(JSON.stringify([persona.id, quienEs(persona), cuenta.id, palabras(cuenta.nombre).join(' ')])).digest('hex');
 
 const NADIE = { nombre: 'alguien que ya no está en el Inventario' };
 const personas = (db) => paraTalentoHumano(db).agentes;
@@ -46,6 +44,15 @@ function personaDe(db, actor) {
   const e = db.prepare('SELECT * FROM inv_enlaces WHERE cuentaId = ?').get(actor.id);
   if (!e) return null;
   return vale(e, personas(db).find((p) => p.id === e.personaId), cuentaDe(db, actor.id)) ? e.personaId : null;
+}
+
+// La cuenta de una persona del Inventario, o null si nadie la ha confirmado o dejó de valer. `enActa` (su nombre y su documento, como quedaron en el
+// acta) tiene que ser la misma persona.
+function cuentaDePersona(db, personaId, enActa, P) {
+  const e = db.prepare('SELECT * FROM inv_enlaces WHERE personaId = ?').get(personaId);
+  if (!e) return null;
+  const persona = (P || personas(db)).find((p) => p.id === personaId), c = cuentaDe(db, e.cuentaId);
+  return vale(e, persona, c) && quienEs(persona) === quienEs(enActa) ? c : null;
 }
 
 // Lo que ve quien confirma. `parecidas`: las cuentas libres que comparten con la persona dos palabras o más y ninguna sobra; es una ayuda para buscar.
@@ -95,4 +102,4 @@ function quitar(db, actor, personaId, motivo) {
   return { status: 200, persona: personas(db).find((p) => p.id === personaId) || NADIE, cuenta: cuentaDe(db, e.cuentaId) };
 }
 
-module.exports = { crearTablas, personaDe, listar, confirmar, quitar };
+module.exports = { crearTablas, personas, personaDe, cuentaDePersona, listar, confirmar, quitar };
