@@ -65,8 +65,9 @@ function sandbox({ perm, falla }) {
   const textos = { 'stv-title': el('h2'), 'stv-sub': el('p') };
   const overlay = el('div'); overlay.classList = clases();
   const root = {
-    set innerHTML(v) { montarMarcado(this); },
-    querySelector(sel) { return sel === '.wrap' ? this._wrap : sel === '.tab.on' ? this._tabs.find((t) => t.classList.contains('on')) : sel === '.tab:not([hidden])' ? this._tabs.find((t) => !t.hidden) : null; },
+    // Con `_hojas` (30/12/2026), cada vez que se arma hay una hoja de estilos nueva y la prueba dice cuándo llega o falla.
+    set innerHTML(v) { montarMarcado(this); if (this._hojas) this._hojas.push(this._hoja = { oye: {}, addEventListener(t, f) { (this.oye[t] = this.oye[t] || []).push(f); }, pasa(t) { (this.oye[t] || []).forEach((f) => f()); } }); },
+    querySelector(sel) { return sel === 'link' ? this._hoja || null : sel === '.wrap' ? this._wrap : sel === '.tab.on' ? this._tabs.find((t) => t.classList.contains('on')) : sel === '.tab:not([hidden])' ? this._tabs.find((t) => !t.hidden) : null; },
     querySelectorAll(sel) { return sel === '.tab' ? this._tabs : []; },
   };
   const pedidos = [];
@@ -142,9 +143,46 @@ test('si la carga falla: mensaje de error con «Reintentar», sin pestañas y si
   red.falla = false; // vuelve internet
   boton.al_click();
   await new Promise((r) => setTimeout(r, LENTO_MS / 2));
-  assert.ok(visibles(root).cargando && !ind.classList.contains('stv-error'), 'al reintentar vuelve a decir que está cargando');
+  assert.ok(visibles(root).cargando && !root._wrap.children[0].classList.contains('stv-error'), 'al reintentar vuelve a decir que está cargando');
   await new Promise((r) => setTimeout(r, LENTO_MS * 3));
   assert.deepEqual(visibles(root).secciones, ['p9'], 'y sale el tablero');
+});
+
+// 30/12/2026: sin conexión al abrir, «Reintentar» traía los datos, pero no la hoja de estilos ni los íconos: el navegador no los vuelve a pedir.
+test('si no llega la hoja de estilos no sale sin diseño, y «Reintentar» arma todo de cero', async () => {
+  const { ctx, root } = sandbox({ perm: ROLES.administrador }), hojas = root._hojas = [], apis = [], pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  ctx.stvCrearApp = (r, api) => { apis.push(api); return { cargar: async (al) => { const R = await api.resumen(); if (al.primero) al.primero(R); await Promise.all(R.bases.map((b) => api.base(b.tipo, b.mes))); return R; } }; };
+  const abierto = ctx.openSuraTeleventas('SURA'), ind = () => root._wrap.children[0];
+  await pausa(LENTO_MS * 2.5);
+  assert.deepEqual([visibles(root).secciones, visibles(root).cargando], [[], true], 'con todos los datos y sin la hoja, sigue cargando');
+  hojas[0].pasa('error');
+  await abierto;
+  assert.ok(visibles(root).cargando && ind().classList.contains('stv-error'));
+  ind().children.find((n) => n.textContent === 'Reintentar').al_click();
+  assert.deepEqual([hojas.length, apis.length, apis[0].fin.aborted, apis[1].fin.aborted], [2, 2, true, false], 'otra hoja y otro tablero; el de antes se cierra');
+  await pausa(LENTO_MS * 1.5);
+  assert.deepEqual(visibles(root).secciones, [], 'ya están las ventas livianas, pero la hoja no');
+  hojas[1].pasa('load');
+  await pausa(5);
+  assert.deepEqual([visibles(root).secciones, root._wrap.classList.contains('stv-parcial')], [['p9'], true], 'llega la hoja y se ve lo que ya había');
+  await pausa(LENTO_MS);
+  assert.deepEqual([visibles(root).secciones, root._wrap.classList.contains('stv-parcial'), ctx.avisos.at(-1)], [['p9'], false, ['carga', null, false]]);
+  await ctx.openSuraTeleventas('SURA');
+  assert.equal(hojas.length, 2, 'ya visto una vez, al volver a abrir no se arma otra vez');
+});
+
+test('Cargar datos: si no llega la hoja de estilos lo dice, y al reintentar se arma de cero', async () => {
+  const { ctx, root } = sandbox({ perm: ROLES.administrador }), hojas = root._hojas = [], apis = [], crea = ctx.stvCrearApp, host = {};
+  Object.assign(ctx, { _stvPrepararHost: () => root, _stvSincronizarTema() {}, _stvAnioCargaWrap: () => ({ querySelector: () => null }), stvCrearApp: (r, api, abierto) => { apis.push(api); return crea(r, api, abierto); } });
+  const primera = ctx.stvMontarCarga(host, 'SURA');
+  hojas[0].pasa('error');
+  await assert.rejects(primera, /No se pudo conectar con el servidor/);
+  const segunda = ctx.stvMontarCarga(host, 'SURA');
+  assert.deepEqual([hojas.length, apis.length, apis[0].fin.aborted, apis[1].fin.aborted], [2, 2, true, false]);
+  hojas[1].pasa('load');
+  assert.ok(await segunda);
+  assert.ok(await ctx.stvMontarCarga(host, 'SURA'));
+  assert.equal(hojas.length, 2, 'ya cargado una vez, no se arma otra vez');
 });
 
 test('si la conexión se queda quieta (sin error), ofrece «Reintentar» y lo que llegue después sigue sirviendo', async () => {
@@ -186,7 +224,7 @@ test('al cerrar sesión el tablero se desarma: quien entra después lo arma de c
   ctx.stvCrearApp = (r, api, abierto) => { apis.push(api); return crea(r, api, abierto); };
   ctx._stv.host = H;
   let llega;
-  Object.assign(ctx._stvCarga, { host: C, root, cliente: 'SURA', api: { cerrar() { apis.push('cerrada'); } }, app: { cargar: () => new Promise((r) => { llega = r; }) } });
+  Object.assign(ctx._stvCarga, { host: C, root, cliente: 'SURA', listo: true, api: { cerrar() { apis.push('cerrada'); } }, app: { cargar: () => new Promise((r) => { llega = r; }) } });
   await ctx.openSuraTeleventas('SURA');
   assert.deepEqual(visibles(root).secciones, ['p9']);
   const enCamino = ctx.openSuraTeleventas('SURA'), enCargar = ctx.stvMontarCarga(C, 'SURA'); // los vuelve a abrir y sale antes de que terminen
@@ -194,7 +232,7 @@ test('al cerrar sesión el tablero se desarma: quien entra después lo arma de c
   ctx.stvAlSalir();
   assert.deepEqual([H.queda.n, C.queda.n], ['tablero, vacío', 'Cargar datos, vacío'], 'lo que quede andando escribe en algo que ya no está en la página');
   for (const t of [ctx._stv, ctx._stvCarga]) assert.deepEqual([t.host, t.root, t.app, t.api, t.cliente], [null, null, null, null, null]);
-  assert.deepEqual([ctx._stv.listo, anio.innerHTML, apis[1]], [false, '', 'cerrada'], 'tampoco el año elegido');
+  assert.deepEqual([ctx._stv.listo, ctx._stvCarga.listo, anio.innerHTML, apis[1]], [false, false, '', 'cerrada'], 'tampoco el año elegido');
   const estado = ctx._stvEstadoCarga; let dice = 0;
   ctx._stvEstadoCarga = (...a) => { dice++; return estado(...a); };
   ctx.avisos.length = 0;

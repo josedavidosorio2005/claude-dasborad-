@@ -10,7 +10,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 ## 1.450.3 — 30/12/2026
 
 - **SURA, Televentas con internet lento:** el tablero se puede usar casi de inmediato. Cumplimiento, Agentes y Tipificaciones salen primero, con sus cifras completas. Mientras llegan Detalle ventas, Estrategias y Bases, dice que las está cargando.
-- **Si se corta la conexión,** sale un aviso con el botón «Reintentar». Lo que se está viendo no cambia: nunca quedan cifras a medias, ni en cero, ni una pantalla vacía.
+- **Si se corta la conexión,** sale un aviso con el botón «Reintentar». Lo que se está viendo no cambia: nunca quedan cifras a medias, ni en cero, ni una pantalla vacía o sin diseño.
 - **Al subir un Excel:** ya no sale «XLSX is not defined» si se elige apenas abre. Uno grande tiene casi cinco minutos para subir (antes, uno). Mientras sube no se puede elegir otro, y si se cae la conexión el archivo sigue elegido.
 - **Al descargar un Excel original** sin conexión ya no dice que «no está guardado»: ofrece «Reintentar».
 - **Nada se guarda dos veces:** si la misma carga llega repetida, la plataforma la reconoce y deja una sola.

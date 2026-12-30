@@ -12,7 +12,7 @@
 // («Cargar Datos»), solo con «Cargar información» (stvMontarCarga).
 
 var _stv = { cliente: null, host: null, root: null, app: null, abierto: false, observador: null, listo: false };
-var _stvCarga = { cliente: null, host: null, root: null, app: null, abierto: false };
+var _stvCarga = { cliente: null, host: null, root: null, app: null, abierto: false, listo: false };
 
 // Cliente con este tablero (registro de clientes: parametros.especificos).
 function stvEsTeleventas(cliente) {
@@ -237,6 +237,21 @@ function _stvAviso(root, clave, texto, reintentar, cuenta) {
 
 // Fase 273: estado de carga del tablero. estado: 'cargando' (indicador),
 // 'error' (mensaje y «Reintentar», sin pestañas: nunca «Cargar información») o null (tablero).
+// 30/12/2026: cuándo llega (o falla) la hoja de estilos del tablero. Es parte de la carga: con los datos y sin ella, salía sin diseño.
+// (`l.sheet` no sirve para saberlo: si falla, el navegador deja una vacía.)
+function _stvHoja(root) {
+  var l = root.querySelector('link');
+  if (!l) return Promise.resolve();
+  if (!l.stvLlega) {
+    l.stvLlega = new Promise(function (si, no) {
+      l.addEventListener('load', si);
+      l.addEventListener('error', function () { no(new Error('No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.')); });
+    });
+    l.stvLlega.catch(function () {}); // se mira al esperarla
+  }
+  return l.stvLlega;
+}
+
 function _stvEstadoCarga(root, estado, texto, reintentar) {
   var wrap = root && root.querySelector('.wrap');
   if (!wrap) return;
@@ -391,14 +406,7 @@ async function openSuraTeleventas(cliente) {
   document.getElementById('stv-title').textContent = 'Televentas ' + cliente;
   document.getElementById('stv-sub').textContent = 'Cargando…';
   if (!_stv.host) _stvCrearHost();
-  if (!_stv.app || _stv.cliente !== cliente) {
-    _stv.root.innerHTML = _stvHojaCss() + STV_MARKUP;
-    _stv.cliente = cliente;
-    _stv.listo = false;
-    // 30/12/2026: SheetJS (290 KB) ya no se pide al abrir: aquí solo hace falta al exportar, y ahí se espera (API.excel).
-    _stv.api = _stvApi(cliente, _stv.root);
-    _stv.app = stvCrearApp(_stv.root, _stv.api, function () { return _stv.abierto; });
-  }
+  if (_stv.cliente !== cliente) { _stv.cliente = cliente; _stv.listo = false; }
   await _stvCargarTablero();
 }
 
@@ -410,6 +418,14 @@ async function openSuraTeleventas(cliente) {
 //    minuto sin que llegue nada también lo ofrece, sin cortar lo que venga bajando.
 var STV_QUIETA_MS = 60000;
 async function _stvCargarTablero() {
+  // Mientras no se haya visto nada, se arma de cero, también al reintentar: la hoja de estilos y los íconos que no llegaron no se vuelven a pedir solos.
+  if (!_stv.listo) {
+    if (_stv.api) _stv.api.cerrar();
+    _stv.root.innerHTML = _stvHojaCss() + STV_MARKUP;
+    // 30/12/2026: SheetJS (290 KB) ya no se pide al abrir: aquí solo hace falta al exportar, y ahí se espera (API.excel).
+    _stv.api = _stvApi(_stv.cliente, _stv.root);
+    _stv.app = stvCrearApp(_stv.root, _stv.api, function () { return _stv.abierto; });
+  }
   var root = _stv.root, app = _stv.app, cliente = _stv.cliente;
   var wrap = root.querySelector('.wrap'), sub = document.getElementById('stv-sub');
   var turno = _stv.turno = (_stv.turno || 0) + 1, puesto = false, reloj = null; // si se vuelve a abrir antes de terminar, vale la última vez
@@ -440,11 +456,12 @@ async function _stvCargarTablero() {
   };
   wrap.classList.remove('stv-fallo');
   if (_stv.listo) avisar(); else { vigilar(); _stvEstadoCarga(root, 'cargando'); }
+  var hoja = _stvHoja(root);
   try {
-    var perm = await app.cargar({
-      primero: _stv.listo ? null : function (p) { if (turno === _stv.turno) { wrap.classList.add('stv-parcial'); poner(p); avisar(); } },
+    var perm = (await Promise.all([app.cargar({
+      primero: _stv.listo ? null : function (p) { hoja.then(function () { if (turno === _stv.turno) { wrap.classList.add('stv-parcial'); poner(p); avisar(); } }, function () {}); },
       avance: function (n, total) { if (turno === _stv.turno && _stv.listo) avisar(n + ' de ' + total); }
-    });
+    }), hoja]))[0];
     if (!perm || turno !== _stv.turno) return;
     wrap.classList.remove('stv-parcial');
     if (!puesto) poner(perm);
@@ -472,10 +489,12 @@ async function stvMontarCarga(host, cliente, avance) {
   if (_stvCarga.host !== host) {
     _stvCarga.host = host;
     _stvCarga.root = _stvPrepararHost(host);
-    _stvCarga.app = null;
+    _stvCarga.listo = false;
     _stvSincronizarTema();
   }
-  if (!_stvCarga.app || _stvCarga.cliente !== cliente) {
+  if (!_stvCarga.listo || _stvCarga.cliente !== cliente) { // de cero hasta que cargue una vez, como en _stvCargarTablero
+    if (_stvCarga.api) _stvCarga.api.cerrar();
+    _stvCarga.listo = false;
     _stvCarga.root.innerHTML = _stvHojaCss() + STV_MARKUP;
     _stvCarga.root.querySelector('.wrap').classList.add('stv-solo-carga');
     _stvCarga.cliente = cliente;
@@ -483,8 +502,9 @@ async function stvMontarCarga(host, cliente, avance) {
     _stvCarga.api = _stvApi(cliente, _stvCarga.root);
     _stvCarga.app = stvCrearApp(_stvCarga.root, _stvCarga.api, function () { return _stvCarga.abierto; });
   }
-  var app = _stvCarga.app, r = await app.cargar({ avance: avance });
+  var app = _stvCarga.app, r = (await Promise.all([app.cargar({ avance: avance }), _stvHoja(_stvCarga.root)]))[0];
   if (!r || app !== _stvCarga.app) return null; // se volvió a abrir (vale la última) o se cerró la sesión
+  _stvCarga.listo = true;
   // Fase 359: en el Centro de cargas también se elige el año de los meses a montar.
   var wrap = _stvAnioCargaWrap(host);
   if (typeof stvAnioPreparar === 'function') stvAnioPreparar(_stvCarga.app, wrap.querySelector('select'), wrap);
@@ -523,8 +543,8 @@ function stvAlSalir() {
     if (t.api) t.api.cerrar();
     if (t.host) t.host.replaceWith(t.host.cloneNode(false));
     t.host = t.root = t.app = t.api = t.cliente = null;
+    t.listo = false;
   });
-  _stv.listo = false;
   _stv.sub = '';
   document.querySelectorAll('.stv-anio select').forEach(function (s) { s.innerHTML = ''; }); // el año vuelve al más reciente
 }
