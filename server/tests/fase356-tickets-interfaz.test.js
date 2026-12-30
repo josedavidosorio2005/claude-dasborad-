@@ -87,10 +87,10 @@ test('página: (Fase 364) ya no está en los menús de cuenta: tarjeta del menú
   // Clase propia: el CI de pantallas recorre todos los .gd-subtab-btn de la página.
   const dialogo = INDEX.slice(INDEX.indexOf('id="modal-tickets"'), INDEX.indexOf('<!-- Fase 355: «Exportar PDF»'));
   assert.doesNotMatch(dialogo, /gd-subtab/);
-  assert.equal((dialogo.match(/class="tk-tab-btn[^"]*" data-tk-tab=/g) || []).length, 4); // Fase 364: + «Tipos»
+  assert.equal((dialogo.match(/class="tk-tab-btn[^"]*" data-tk-tab=/g) || []).length, 5); // Fase 364: + «Tipos»; 30/12/2026: + «Soporte»
   assert.match(fs.readFileSync(path.join(PUB, 'js', 'a11y-teclado.js'), 'utf8'), /SEL_TAB = '[^']*\.tk-tab-btn'/);
   // Pedido 7 de Edwin (23/11/2026): ahora hay UN solo campo de adjunto (imagen o PDF), opcional.
-  const archivos = INDEX.slice(INDEX.indexOf('id="modal-tickets"'), INDEX.indexOf('<!-- Fase 355: «Exportar PDF»')).match(/<input type="file"[^>]*>/g) || [];
+  const archivos = (INDEX.slice(INDEX.indexOf('id="modal-tickets"'), INDEX.indexOf('<!-- Fase 355: «Exportar PDF»')).match(/<input type="file"[^>]*>/g) || []).filter((x) => !/id="tks-/.test(x)); // 30/12/2026: la foto de Soporte va aparte
   assert.equal(archivos.length, 1);
   assert.match(archivos[0], /id="tk-adjunto"/);
   assert.doesNotMatch(archivos[0], /\brequired\b|\bmultiple\b/);

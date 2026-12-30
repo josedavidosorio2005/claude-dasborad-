@@ -9,6 +9,10 @@
 > el mismo permiso, así que no hay nada que crear en AWS. La clave no lleva el nombre del archivo ni el código del equipo. Eliminar uno lo
 > marca en la base y ya no se entrega; el objeto queda en S3.
 
+> **Desde el 30/12/2026 (v1.451.0)** en el mismo bucket van las **fotos de los pedidos de soporte** (Tickets › Soporte): JPG, PNG o WEBP de
+> hasta 5 MB, en `actas/soporte/` (`server/tickets-soporte-foto.js`), con el mismo parámetro y el mismo permiso. Solo las ven quien lo pidió,
+> para quien es, Sistemas y el administrador. Al borrar el pedido la foto deja de entregarse; el objeto queda en S3.
+
 Las actas de entrega y devolución del **Inventario de sistemas** se imprimen desde la plataforma
 («Imprimir / PDF»). La versión **firmada** (escaneada en PDF, hasta 5 MB) se sube en
 Inventario de sistemas → Agentes → (agente) → Actas, y la plataforma la guarda en un bucket S3

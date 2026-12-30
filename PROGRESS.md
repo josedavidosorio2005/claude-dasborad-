@@ -8,8 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.450.4` (ver `server/package.json`, expuesta en
+- **Versión**: `1.451.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Soporte a Sistemas, en Tickets (v1.451.0, 30/12; pedido del usuario):** pestaña «Soporte» de «Sugerencias / Tickets». Un pedido es una fila de `tickets` más lo suyo en `tickets_soporte` (`server/tickets-soporte.js`); sus comentarios van en `tickets_respuestas`. Lo pide cualquier empleado
+  (`EMPLEADOS`, lista cerrada: un rol nuevo no entra solo; el cliente recibe 403), también a nombre de un compañero, y lo atienden SISTEMAS y el administrador. La prioridad la calcula `prioridadDe` en el servidor; cambiarla pide motivo. Todo queda en `tickets_soporte_eventos`, de donde salen el historial y los
+  avisos. La foto (`tickets-soporte-foto.js`) va al S3 privado de las actas, en `actas/soporte/`. El equipo que falló se ofrece por nombre completo idéntico y único (`equiposDe`); solo se lee. Consultas: ninguna nueva al entrar; después, cada 2 minutos a quien atiende y cada 5 a quien tenga un pedido abierto.
+  Los tickets de siempre no cambian (`SIN_SOPORTE`). Pruebas: `tickets-soporte-30dic.test.js` y `tickets-soporte-pantalla-30dic.test.js`.
 - **Cerrar sesión recarga la página (v1.450.4, 30/12; pedido del usuario):** `doLogout` termina en `_salirPaginaNueva` (`public/js/session.js`), el único lugar que asegura que quien entra después la encuentre como recién abierta, también en los módulos que vengan. Espera lo que se
   estaba guardando (`_apiGuardando`), cierra la sesión en el servidor y recarga; sin conexión, reintenta y no recarga. En `api.js`, cada petición es de la sesión que la hizo: `apiSesionNueva()` (al salir y en «Ver como») corta las lecturas y descarta lo que llegue tarde. El botón de ingreso viene
   apagado en `index.html` y se prende al terminar de cargar. Un módulo nuevo no necesita su propia limpieza para el cierre de sesión; para «Ver como», sí (`_verComoLimpiarPantalla`). Prueba: `cierre-sesion-30dic.test.js`.
@@ -1702,3 +1706,4 @@ mismo orden):
 - Inventario Sistemas: Torre dice solo «Torre» y Todo en uno, solo «Todo en uno» (v1.450.2, 2026-12-30).
 - SURA: Televentas con internet lento se usa casi de inmediato, con «Reintentar» si se corta (v1.450.3, 2026-12-30).
 - Al cerrar sesión la página queda como recién abierta, en todos los módulos (v1.450.4, 2026-12-30).
+- Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).

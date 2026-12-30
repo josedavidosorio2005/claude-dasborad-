@@ -29635,3 +29635,20 @@ Pedido del usuario: revisar si en Tickets y en los demás módulos puede quedar 
 - **No cambia:** permisos, cifras, el registro del cierre en el Historial ni lo que se guarda en el navegador. No hay migración.
 - **Comprobado en pantalla** a 375, 768 y 1440: las 22 pantallas quedan sin textos ni casillas de la persona anterior; sin conexión; con un envío en curso; y con el botón «Atrás».
 - **Prueba:** `cierre-sesion-30dic.test.js` (10). **Se revierte** con un PR que deshaga el merge.
+
+## 30/12/2026 (parte 7): pedir soporte a Sistemas, dentro de Tickets (v1.451.0)
+
+Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el módulo de Tickets sin hacer otro ni dañar los tickets actuales.
+
+- **Qué se reutiliza de Tickets:** la ventana, el número, la descripción (hasta 2.000 caracteres), los comentarios, el borrado del administrador con su registro en el Historial, la campana con su sonido y la forma de revisar un adjunto por su contenido. **Qué no servía:** los tres estados, la campaña obligatoria, que los clientes también crean, y que lo gestionan el administrador y Reportes. Por eso lo propio del soporte va en tablas aparte y un ticket de siempre queda igual.
+- **Quién lo pide:** cualquier empleado con usuario. Es una lista cerrada de roles, y la revisa el servidor en todas las rutas: el cliente recibe 403.
+- **A nombre de un compañero:** se busca por su nombre (tres letras o más; salen hasta ocho, y solo empleados activos). Quedan los dos, quien lo creó y para quién es, y los dos lo ven.
+- **Prioridad, en el servidor:** Urgente si no puede trabajar o les pasa a varios, aunque sea una consulta; Alta si trabaja a medias; Baja si es «Consulta o idea de mejora»; Normal lo demás. Esa opción se agregó a la lista para poder distinguir la Baja. Si la petición trae una prioridad, se rechaza.
+- **Sistemas y el administrador** ven la bandeja (Reportes no: sigue con los tickets de siempre). «Tomar este pedido» lo pone a su nombre y en proceso. Dos personas a la vez: el segundo guardado avisa que cambió y muestra lo último.
+- **Avisos por eventos:** cada movimiento es una fila con un número que nunca se repite. Con eso la campana sabe si llegó algo nuevo, y se apaga al abrir el pedido. Al reabrir vuelve a la bandeja, con el mismo responsable.
+- **La foto** se achica en el navegador (hasta 1.920 píxeles) y se va sin los datos que guarda la cámara, como el lugar. Va al bucket privado de las actas, en `actas/soporte/`, con el mismo parámetro y el mismo permiso: no hay nada que crear en AWS. JPG, PNG o WEBP de hasta 5 MB, revisados por su contenido; una por pedido. Si la foto no pasa, el pedido ya le llegó a Sistemas y se agrega después.
+- **El equipo que falló:** SinCo no guarda qué cuenta es de qué persona del Inventario. Se ofrece solo si el nombre completo (tres palabras o más) es el mismo en los dos lados y no hay otra persona ni otra cuenta con ese nombre. Un enlace hecho por Sistemas lo resolvería para los demás; va con la firma de actas.
+- **Consultas al servidor:** al entrar no hay ninguna nueva. Después, una pequeña cada 2 minutos solo para quien atiende, y cada 5 para quien tenga un pedido abierto.
+- **No cambia:** los tickets de siempre, su contador, sus rutas y sus permisos; el Inventario; la CSP. Tres tablas nuevas (`CREATE TABLE IF NOT EXISTS`), sin migración de datos. Sin correos ni páginas externas.
+- **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
+- **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (7). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.

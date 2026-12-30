@@ -1797,6 +1797,36 @@ const ticketsListaQuery = z.strictObject({
   campana: z.string().trim().min(1).max(120).optional(),
 });
 
+// 30/12/2026: pedidos de soporte a Sistemas (server/tickets-soporte.js). Las listas son las mismas del navegador. Al crear no se acepta una prioridad.
+const SOPORTE = require('../public/js/tickets-soporte-logic.js');
+const _valores = (l) => l.map((x) => x.valor);
+const soporteCrearBody = z.strictObject({
+  problema: z.enum(_valores(SOPORTE.SOPORTE_PROBLEMAS), { message: 'Elige qué pasa' }),
+  puede: z.enum(_valores(SOPORTE.SOPORTE_PUEDE), { message: 'Contesta si puedes seguir trabajando' }),
+  varios: z.boolean({ message: 'Contesta si le pasa a más personas' }),
+  descripcion: ticketTexto,
+  paraId: z.number().int().positive().optional(),
+  equipo: z.string().trim().min(1).max(200).optional(), // lo revisa tickets-soporte.js (equiposDe)
+});
+const soporteFotoBody = z.strictObject({ // el contenido lo revisa tickets-soporte-foto.js: JPG, PNG o WEBP, hasta 5 MB
+  nombre: z.string().trim().min(1).max(200),
+  datos: z.string().min(1).max(Math.ceil((5 * 1024 * 1024) / 3) * 4 + 4, 'La foto pesa más de 5 MB'),
+});
+const soporteCambiarBody = z.strictObject({
+  version: z.number().int().positive(),
+  estado: z.enum(_valores(SOPORTE.SOPORTE_ESTADOS), { message: 'Estado no válido' }).optional(),
+  responsable: z.union([z.literal('YO'), z.number().int().positive(), z.null()], { message: 'Responsable no válido' }).optional(),
+  prioridad: z.enum(_valores(SOPORTE.SOPORTE_PRIORIDADES), { message: 'Prioridad no válida' }).optional(),
+  motivo: z.string().trim().max(SOPORTE.SOPORTE_MOTIVO_MAX, 'El motivo puede tener hasta ' + SOPORTE.SOPORTE_MOTIVO_MAX + ' caracteres').optional(),
+});
+const soporteListaQuery = z.strictObject({
+  alcance: z.enum(['mios']).optional(),
+  estado: z.enum(['ABIERTOS', 'TODOS'].concat(_valores(SOPORTE.SOPORTE_ESTADOS))).optional(),
+  prioridad: z.enum(_valores(SOPORTE.SOPORTE_PRIORIDADES)).optional(),
+  responsable: z.enum(['YO', 'NADIE']).optional(),
+});
+const soportePersonasQuery = z.strictObject({ q: z.string().trim().max(60) });
+
 function validate(schema, part = 'body') {
   return (req, res, next) => {
     const result = schema.safeParse(req[part]);
@@ -1826,6 +1856,7 @@ module.exports = {
   TICKET_TEXTO_MAX, TICKET_TIPOS, TICKET_ESTADOS, // Fase 356
   schemas: {
     ticketCrearBody, ticketRespuestaBody, ticketEstadoBody, ticketsListaQuery, // Fase 356
+    soporteCrearBody, soporteFotoBody, soporteCambiarBody, soporteListaQuery, soportePersonasQuery, // 30/12/2026
     erroresQuery,
     errorCrearBody,
     errorEditarBody,
