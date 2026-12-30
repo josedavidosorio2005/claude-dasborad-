@@ -1319,7 +1319,9 @@ function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast
   d.setFont('helvetica','bold');d.setFontSize(10);d.text(acta.numero,W-M,12,{align:'right'});d.setFont('helvetica','normal');d.setFontSize(9);d.text('Fecha: '+fd(acta.fecha),W-M,18,{align:'right'});
   y=44;d.setTextColor(...teal);d.setFont('helvetica','bold');d.setFontSize(13.5);d.text(T.T,W/2,y,{align:'center'});y+=9;
   const block=(title,kv)=>{d.setFillColor(234,245,252);d.rect(M,y,W-2*M,7,'F');d.setTextColor(...teal);d.setFont('helvetica','bold');d.setFontSize(10);d.text(title,M+3,y+4.9);y+=7;const cw=(W-2*M)/2;
-    kv.forEach((p,i)=>{const x=M+(i%2)*cw,yy=y+Math.floor(i/2)*8;box(x,yy,cw,8);d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...gray);d.text(p[0].toUpperCase(),x+3,yy+5.2);d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(20);d.text(d.splitTextToSize(String(p[1]||''),cw-32)[0]||'',x+30,yy+5.3)});y+=Math.ceil(kv.length/2)*8+6};
+    /* SinCo (30/12/2026): el dato sale completo. Si no cabe en un renglón, va en dos más pequeños en la misma fila; solo crece con tres o más. */
+    const parte=t=>{d.setFont('helvetica','normal');d.setFontSize(10);const l=d.splitTextToSize(String(t||''),cw-32);if(l.length<2)return{l,s:10};d.setFontSize(8.5);return{l:d.splitTextToSize(String(t),cw-32),s:8.5}},rs=kv.map(p=>parte(p[1]));
+    kv.forEach((p,i)=>{const x=M+(i%2)*cw,{l,s}=rs[i],h=Math.max(8,...rs.slice(i-i%2,i-i%2+2).map(r=>r.l.length*3.45+1.1)),c=y+h/2;box(x,y,cw,h);d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...gray);d.text(p[0].toUpperCase(),x+3,c+1.2);d.setFont('helvetica','normal');d.setFontSize(s);d.setTextColor(20);d.text(l,x+30,c+s*.13-(l.length-1)*s*.203);if(i%2||i===kv.length-1)y+=h});y+=6};
   if(acta.nombre)block('DATOS DEL AGENTE',[['Nombre',acta.nombre],['Cédula',acta.cedula],['Operación',acta.operacion],['Sede',acta.sede]]);
   if(['reparacion','retorno'].includes(acta.tipo))block('REPARACIÓN',[['Técnico',acta.tecnico],['Motivo',acta.motivo]]);
   const cols=[['#',8],['Elemento',27],['Código',20],['Descripción',62],['Serial',32],['Estado',W-2*M-149]];

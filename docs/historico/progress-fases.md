@@ -29569,3 +29569,16 @@ Pedido del usuario (30/12). Antes tocaba recibir uno, buscar otra vez a la perso
 - **La columna «Acciones»** ya no corta los botones: con tres, «Estado» quedaba a medias.
 - **Prueba:** `inventario-cambio-30dic.test.js` (trece, con las rutas y la librería de PDF de verdad). Se dañó el código a propósito de doce maneras y alguna prueba notó cada una. En pantalla a 375, 768 y 1440, de principio a fin (también firmarla y quitar la firma), con datos inventados.
 - **Se revierte** con un PR que deshaga el merge; no hay tabla ni migración nuevas. Las actas de cambio que se hayan hecho quedan igual.
+
+## 30/12/2026 (parte 3): Inventario Sistemas, los nombres completos en el PDF del acta (v1.450.1)
+
+Pedido del usuario (30/12), al ver las capturas de «Una sola acta con todo»: en «Datos del agente» el nombre salía cortado.
+
+- **Qué pasaba:** el cuadro dibujaba solo el primer renglón de cada dato, en todas las actas. A 10 puntos caben unas 27 letras. En producción les pasaba a 15 de las 81 personas (el nombre más largo tiene 32 letras) y a 2 de las 24 actas guardadas. En el texto que se firma y en la firma el nombre ya salía completo.
+- **Ahora:** lo que no cabe en un renglón va en dos, de 8,5 puntos, dentro de la misma fila de 8 mm. Caben nombres de unas 55 letras sin mover nada más. Con tres renglones o más, la fila crece y lo de abajo baja.
+- **Por qué no una fila más alta desde el principio:** con dos renglones a 10 puntos, el puesto completo de «Una sola acta con todo» (cinco elementos y cinco actas) pasaba de una a dos hojas.
+- **Comprobado con 94 actas** de todos los tipos, de 1 a 30 elementos: con un nombre corto el PDF es idéntico al de antes; con uno largo solo cambia ese dato y ninguna cambia de número de hojas.
+- **El cuadro «Reparación»** usa el mismo dibujo, así que también queda completo. Hoy no sale en ningún acta: esas actas ya no se generan.
+- **Las actas guardadas no se tocan:** el PDF se dibuja al descargarlo y no escribe nada. Las firmadas son el archivo que se subió.
+- **Prueba:** `inventario-nombres-pdf-30dic.test.js` (seis, con la librería de PDF de verdad, comparando contra el dibujo de antes). Se dañó el código a propósito de once maneras y alguna prueba notó cada una.
+- **Se revierte** con un PR que deshaga el merge.

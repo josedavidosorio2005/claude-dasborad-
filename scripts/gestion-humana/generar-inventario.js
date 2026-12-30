@@ -413,6 +413,13 @@ const CAMBIO_GH = [
   ["setAgent(sk,r,null,'',`Cambio · ${mot}`)", "setAgent(sk,r,null,'',`Cambio por ${title(nk,n)} · ${mot}`)"],
   ["render();openAgente(aid);toast(`Cambio registrado:", "render();if(DE_LISTA)closeModal();else openAgente(aid);toast(`Cambio registrado:"],
 ];
+// Pedido del usuario (30/12/2026): en el PDF de un acta, los datos del agente salen completos. Solo se dibujaba el primer renglón y un nombre de más de unas 27 letras quedaba cortado. Van en dos renglones
+// más pequeños dentro de la misma fila: así el acta ocupa las mismas hojas. Con datos cortos, el PDF es idéntico al de antes.
+const DATOS_APP = [
+  ["    kv.forEach((p,i)=>{const x=M+(i%2)*cw,yy=y+Math.floor(i/2)*8;box(x,yy,cw,8);", "    /* SinCo (30/12/2026): el dato sale completo. Si no cabe en un renglón, va en dos más pequeños en la misma fila; solo crece con tres o más. */\n    const parte=t=>{d.setFont('helvetica','normal');d.setFontSize(10);const l=d.splitTextToSize(String(t||''),cw-32);if(l.length<2)return{l,s:10};d.setFontSize(8.5);return{l:d.splitTextToSize(String(t),cw-32),s:8.5}},rs=kv.map(p=>parte(p[1]));\n    kv.forEach((p,i)=>{const x=M+(i%2)*cw,{l,s}=rs[i],h=Math.max(8,...rs.slice(i-i%2,i-i%2+2).map(r=>r.l.length*3.45+1.1)),c=y+h/2;box(x,y,cw,h);"],
+  ["d.text(p[0].toUpperCase(),x+3,yy+5.2);d.setFont('helvetica','normal');d.setFontSize(10);", "d.text(p[0].toUpperCase(),x+3,c+1.2);d.setFont('helvetica','normal');d.setFontSize(s);"],
+  ["d.text(d.splitTextToSize(String(p[1]||''),cw-32)[0]||'',x+30,yy+5.3)});y+=Math.ceil(kv.length/2)*8+6};", "d.text(l,x+30,c+s*.13-(l.length-1)*s*.203);if(i%2||i===kv.length-1)y+=h});y+=6};"],
+];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
 function adaptarApp(js) {
@@ -469,6 +476,8 @@ function adaptarApp(js) {
   js = conRevision(js, UNICA_APP);
   // m) «Cambiar» en un solo paso (30/12/2026): ver CAMBIO_APP.
   js = conRevision(js, CAMBIO_APP);
+  // n) Los datos del agente, completos en el PDF (30/12/2026): ver DATOS_APP.
+  js = conRevision(js, DATOS_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -684,7 +693,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CAMBIO_APP, CAMBIO_GH, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, CSS_CAMBIO, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CAMBIO_APP, CAMBIO_GH, DATOS_APP, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, CSS_CAMBIO, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;
