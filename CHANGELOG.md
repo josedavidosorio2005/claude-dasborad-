@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.450.2 — 30/12/2026
+
+- **Inventario Sistemas, el formulario de Torres:** el título decía «Torre / todo en uno», pero el todo en uno ya tiene su propio apartado. Ahora en Torres dice solo «Torre», y en Todo en uno, solo «Todo en uno».
+- También se corrigió en la ficha, en su impresión, en la tarjeta de «Registrar ingreso», debajo del código y en el nombre del serial: en el todo en uno dice «Serial del todo en uno».
+- **No cambia nada más:** ni los códigos, ni lo que ya está guardado, ni las actas, ni la cuenta de equipos completos. Un Excel hecho antes se importa igual.
+
+
 ## 1.450.1 — 30/12/2026
 
 - **Inventario Sistemas, el acta en PDF:** en «Datos del agente», los nombres largos salían cortados. Ahora salen completos. Si un nombre no cabe en un renglón, va en dos, un poco más pequeños, dentro del mismo cuadro.

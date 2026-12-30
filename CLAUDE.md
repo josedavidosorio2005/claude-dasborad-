@@ -754,6 +754,9 @@ asumir en qué quedó una fase anterior.
     su propio activo, y ningún tipo pide el sistema operativo. La pantalla es la única
     excepción a «cada elemento por separado»; un monitor suelto sigue siendo su propio activo.
     Un serial repetido se avisa, no se impide.
+    **Cada tipo tiene su formulario y se nombra solo a sí mismo** (pedido del usuario, 30/12/2026,
+    v1.450.2): Torres dice «Torre» y el tipo «Todo en uno», «Todo en uno». El rango de códigos, la
+    regla del equipo completo y la ayuda del Excel siguen hablando de los dos.
   - **La tarjeta «Equipos asignados» cuenta equipos completos**, no elementos (pedido de
     Sistemas, 29/12/2026, v1.444.0): una persona, un equipo. Completo: portátil con mouse (la
     diadema es opcional), o torre con monitor, teclado, mouse y diadema; un «Todo en uno» vale

@@ -77,7 +77,7 @@ const PANTALLA=()=>['Pantalla',[F('serialpan','Serial de la pantalla',{opc:1,x:[
 const S={
   torre:{label:'Torres',short:'Torres',one:'torre',nuevo:'Nueva torre',sheet:'Torres',key:'codigo',groups:[
     IDENT('codigo','Código de la torre',['codigo torre','codigo','codigom'],[F('nom','Nombre de equipo',{x:['nom equipo','nom_grupo']})]),
-    ['Torre / todo en uno',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],PANTALLA(),COSTO(),UBIC(),AGT()],
+    ['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],PANTALLA(),COSTO(),UBIC(),AGT()],
     cols:[['codigo','Código'],['nom','Nombre'],['marcat','Marca'],['modelot','Modelo'],['procesador','Procesador'],['ram','RAM'],['_rend','Rendimiento'],['discod','Disco'],...CEND]},
   monitor:{label:'Monitores',short:'Monitores',one:'monitor',nuevo:'Nuevo monitor',sheet:'Monitores',key:'codigom',groups:[
     IDENT('codigom','Código del monitor',['codigo monitor','codigom','codigo']),['Monitor',[F('marcam','Marca',{up:1}),F('modelom','Modelo'),F('serialm','Serial')]],COSTO(),UBIC(),AGT()],
@@ -923,7 +923,7 @@ function doEstado(sk,id){const r=find(sk,id),v=$('input[name=stSel]:checked')?.v
   save();closeModal();render();toast(`${cap(S[sk].one)} ${title(sk,r)}: ${v==='Libre'?'disponible en Equipos libres':v}.`)}
 
 /* ========= Registrar ingreso ========= */
-const ING_ITEMS=[['torre','Torre','Procesador, RAM y disco; y, si es un todo en uno, el serial de su pantalla. Entra a Libres y se asigna al agente.'],['monitor','Monitor','Pantalla con serial y serial tag.'],['portatil','Portátil','Propio (InConexion) o alquilado (Alcom).'],['diadema','Diadema','Diadema o headset para el agente.'],['teclado','Teclado','Teclado con su código y serial.'],['mouse','Mouse','Mouse con su código y serial.']];
+const ING_ITEMS=[['torre','Torre','CPU de escritorio: procesador, RAM y disco. Entra a Libres y se asigna al agente.'],['monitor','Monitor','Pantalla con serial y serial tag.'],['portatil','Portátil','Propio (InConexion) o alquilado (Alcom).'],['diadema','Diadema','Diadema o headset para el agente.'],['teclado','Teclado','Teclado con su código y serial.'],['mouse','Mouse','Mouse con su código y serial.']];
 function vIngreso(){const items=[...ING_ITEMS,...DB.tipos.map(t=>[t.key,cap(t.one),t.desc||(t.asig?'Se asigna a agentes.':'Componente de inventario.')])];const last=DB.log.filter(l=>l.accion==='Registro nuevo').slice(0,12);
   $('#view').innerHTML=header('Registrar ingreso','Paso 1 del ciclo. Registra cada elemento por separado: torre, monitor, portátil, diadema, teclado, mouse y las demás tecnologías. Todo lo que registres queda en “Libres”, listo para asignar a un agente.',
     `<button class="btn" ${A('openTipoEditor')}>${ic('plus')} Nueva tecnología</button><button class="btn" ${A('go','ajustes')}>${ic('xls')} Importar desde Excel</button>`)+
@@ -1097,10 +1097,10 @@ const FT=[['text','Texto corto'],['area','Texto largo'],['num','Número'],['date
 const ICONS=[['otro','Otros'],['cable','Cable'],['hdmi','HDMI / conector'],['usb','USB'],['cargador','Cargador'],['adaptador','Adaptador'],['memoria','Memoria / disco'],['servidor','Servidor'],['red','Red / router'],['celular','Celular'],['tablet','Tablet'],['impresora','Impresora'],['proyector','Proyector'],['camara','Cámara'],['parlante','Parlante'],['diadema','Audio'],['monitor','Pantalla'],['portatil','Portátil'],['teclado','Teclado'],['mouse','Mouse']];
 const customField=cf=>F(cf.k,cf.l,{x:[cf.l],t:cf.t,o:cf.t==='sel'?'opt_'+cf.k:undefined,req:cf.req?1:0,custom:1});
 function buildSchema(t){const code=F('codigo','Código',{req:1,code:1,x:['codigo']}),cust=t.fields.map(customField);
-  const uno=t.rango==='torres',base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial','Serial de la torre',{opc:1}),...PC()]:[F('serial','Serial')])];/* SinCo (28/12/2026) */
+  const uno=t.rango==='torres',aio=uno&&INV_EQUIPOS.esTodoEnUno(t),base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial',aio?'Serial del todo en uno':'Serial de la torre',{opc:1,x:['serial','serial de la torre']}),...PC()]:[F('serial','Serial')])];/* SinCo (28 y 30/12/2026) */
   const sch={label:t.label,short:t.label,one:t.one,nuevo:`Registrar ${t.one}`,sheet:t.label.slice(0,31),key:'codigo',icon:t.icon,custom:1,asignable:!!t.asig};
   if(t.asig){sch.groups=[['Identificación',[code,F('nom','Nombre del equipo'),F('fecha','Fecha y hora de registro',{t:'datetime'}),F('estado','Estado',{t:'sel',o:'estados'}),F('administrable','Equipo administrable',{t:'chk',hide:1}),F('fechaestado','Fecha del último cambio de estado',{t:'datetime',hide:1}),F('tecnico','Técnico / proveedor de reparación',{hide:1})]],
-      ['Datos del equipo',[...base,...cust]],...(uno?[PANTALLA()]:[]),COSTO(),['Ubicación',[F('sede','Sede',{t:'sel',o:'sedes'}),F('operacion','Departamento / operación',{t:'sel',o:'operaciones'}),F('motivo','Motivo / novedad'),F('adicionales','Adicionales',{t:'area'})]],
+      [aio?'Todo en uno':'Datos del equipo',[...base,...cust]],...(uno?[PANTALLA()]:[]),COSTO(),['Ubicación',[F('sede','Sede',{t:'sel',o:'sedes'}),F('operacion','Departamento / operación',{t:'sel',o:'operaciones'}),F('motivo','Motivo / novedad'),F('adicionales','Adicionales',{t:'area'})]],
       ['Agente asignado',[F('persona','Nombre del agente',{x:['persona a cargo','agente']}),F('identificacion','Cédula del agente',{x:['cedula agente','cedula']}),F('fechaasig','Fecha de asignación',{t:'datetime'})],'agente']];
     sch.cols=[['codigo','Código'],['nom','Nombre'],['marca','Marca'],['modelo','Modelo'],['serial','Serial'],...cust.slice(0,2).map(f=>[f.k,f.l]),['sede','Sede'],['persona','Agente'],['identificacion','Cédula'],['estado','Estado'],['_asig','Acciones']]}
   else{sch.groups=[[cap(t.one),[code,...base,...cust,F('fecha','Fecha de ingreso',{t:'datetime'}),F('sede','Sede',{t:'sel',o:'sedes'}),F('novedad','Novedad',{t:'area'})]],COSTO()];

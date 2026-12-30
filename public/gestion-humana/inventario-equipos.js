@@ -75,5 +75,8 @@
       `<div class="grid two">${lista('Equipo incompleto', mal, 'Nadie tiene el equipo incompleto.')}${lista('Equipo completo', bien, 'Todavía nadie tiene el equipo completo.')}</div>`;
   }
 
-  window.INV_EQUIPOS = { REGLA, vale, falta, personas, tarjeta, vista };
+  // ¿Es el tipo «Todo en uno» que creó Sistemas? Lo usa su formulario para decir «Todo en uno» y no «torre» (30/12/2026).
+  const esTodoEnUno = (t) => TODO_EN_UNO.test([t.label, t.one].join(' '));
+
+  window.INV_EQUIPOS = { REGLA, vale, falta, personas, tarjeta, vista, esTodoEnUno };
 })();

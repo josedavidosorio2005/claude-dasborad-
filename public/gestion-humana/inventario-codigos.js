@@ -13,7 +13,7 @@
 //   - la casilla «Descargar el acta al guardar» de las ventanas de entregar, recibir y cambiar (pedido de Sistemas, 29/12/2026);
 //   - un serial que ya tiene otro equipo se avisa, en el formulario y en el Excel; no se impide (Bryan, 28/12/2026).
 // Los rangos están en inventario-rangos.js; las reglas, en el servidor (server/inv-codigos.js).
-/* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
+/* global DB:writable, S, ACT, A, $, $$, KINDS, EQK, LEG, SPLIT, FORM, CUR, MENU, VALID, IC, ADM_T, INV_RANGOS, INV_EQUIPOS, SINCO_INV, XLSX, esc, ic, cap, norm, uid, clean, realV, toast, modal, closeModal, ask,
    log, save, find, go, header, render, drawNav, normRow, explode, sheetTarget, rowsFor, admData, importAdmRows, importAgentRows, importAsigRows, syncAgents, eqName, title, fmtDT, today, writeWB, nowLocal, marcarNav */
 (function () {
   'use strict';
@@ -164,11 +164,13 @@
   window.admNext = (t) => { const d = deServidor(rangoDe('admin', t)); return (d && d.siguiente) || ''; };
 
   // ── Los formularios: el código que sigue, sin poder escribirlo; si es alquilado, se escribe ──
+  // El rango de torres lo comparten dos tipos. En el formulario, cada uno dice solo lo suyo (pedido del usuario, 30/12/2026).
+  const rangoEn = (sk, rg) => (rg.clave !== 'torres' ? rg.nombre : INV_EQUIPOS.esTodoEnUno(S[sk]) ? 'Todo en uno' : S[sk].label);
   // Lo que dice debajo del código de uno nuevo.
-  function notaNuevo(el, nota, rg) {
+  function notaNuevo(el, nota, rg, sk) {
     const d = deServidor(rg), no = porQueNo(rg);
     el.value = (d && d.siguiente) || '';
-    nota.textContent = no || (d ? `Es el que sigue (${rg.nombre}). Queda en firme al guardar.${d.aviso ? ` Solo quedan ${n(d.disponibles)} códigos en este rango.` : ''}` : 'Buscando el que sigue…');
+    nota.textContent = no || (d ? `Es el que sigue (${rangoEn(sk, rg)}). Queda en firme al guardar.${d.aviso ? ` Solo quedan ${n(d.disponibles)} códigos en este rango.` : ''}` : 'Buscando el que sigue…');
     nota.style.color = no || (d && d.aviso) ? 'var(--bad)' : '';
   }
   // El campo del código, según «Propietario / proveedor» y, en un administrable, su tipo (`sub()`). `x`: el que se edita.
@@ -191,7 +193,7 @@
       else if (si && x && !era && c && c === viejo && !delSistema(sk, x)) t = `Ahora es de ${prop}. Si el equipo trae otro código, cámbialo.`;
       else if (si && x && !era) { t = `Ahora es de ${prop}: escribe el código que ya trae el equipo.${viejo ? ` El ${viejo} queda en el Historial.` : ''}`; ojo = !c || c === viejo; }
       else if (si) { t = `El que ya trae el equipo de ${prop}. No se puede repetir.`; ojo = false; }
-      else if (!x) notaNuevo(el, nota, rg);
+      else if (!x) notaNuevo(el, nota, rg, sk);
       else if (era && !(porCorregir(x) && R.enRango(viejo, rg))) {
         const d = deServidor(rg); el.value = (d && d.siguiente) || '';
         t = porQueNo(rg) || `Ahora es de InConexion: al guardar ${viejo ? `deja el ${viejo} y ` : ''}recibe uno del sistema.`;
