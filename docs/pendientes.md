@@ -180,9 +180,10 @@ Nada de esto está construido. Subir a mano el PDF firmado sigue igual, para qui
 
 **Lo primero: saber qué cuenta es de qué persona.** SinCo no guarda ese enlace. Sin él, nadie podría estar seguro de que firma quien es.
 
-- Sistemas lo confirma una sola vez por persona, al pedirle la primera firma. SinCo propone la cuenta que se llame igual; nunca la enlaza sola.
+- **Decidido por el usuario (30/12):** lo confirma Sistemas, una sola vez por persona, y nunca se enlaza solo por el nombre. SinCo le puede proponer una cuenta; hasta que Sistemas la confirme, no hay enlace.
 - Una persona, una cuenta. Queda quién lo confirmó y cuándo. Cambiarlo anula los pedidos que estén sin firmar.
-- El mismo enlace le sirve a «¿Cuál de tus equipos?» de Tickets › Soporte, que hoy reconoce a la persona solo por el nombre completo.
+- **El mismo enlace le sirve a «¿Cuál de tus equipos?» de Tickets › Soporte** (decidido el 30/12). Allá la pregunta ya está hecha y no sale mientras no haya enlace: basta con que `enlace.personaDe`, en `server/tickets-soporte.js`, lo lea.
+- **Quien tiene equipos y no tiene usuario sigue firmando en papel, como hoy** (decidido el 30/12).
 
 **Cómo se arma**
 
@@ -198,8 +199,3 @@ Nada de esto está construido. Subir a mano el PDF firmado sigue igual, para qui
 | Avisos | La campana y el sonido de siempre: a la persona, «Mis actas por firmar»; a Sistemas, cuando firma o escribe «No estoy de acuerdo». Sin consultas nuevas al entrar |
 
 **En este orden:** (1) el enlace, el pedido y «Mis actas por firmar»; (2) firmar y el PDF del servidor; (3) «No estoy de acuerdo», cambios y anulaciones; (4) el QR; (5) pruebas de permisos por rol, suite completa y capturas a 375, 768 y 1440, y el celular acostado.
-
-**Para confirmar con el usuario antes de empezar**
-
-1. Que el enlace lo confirme Sistemas, persona por persona. Se recomienda sí.
-2. Qué hacer con quien tiene equipos y no tiene usuario: seguir en papel o crearle uno. Se recomienda papel, y crear la cuenta solo a quien ya la necesite para trabajar.
