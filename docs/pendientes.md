@@ -39,6 +39,7 @@ Los borradores de respuesta de los dos tickets están [al final](#borradores-de-
 | # | Qué es | Qué se recomienda |
 |---|---|---|
 | 25b | **SURA:** ¿la cuenta de su cliente vería los nombres de los asesores? Hoy no tiene cuenta y saldrían «Asesor 1, 2…» | Dejarlo así hasta que pidan la cuenta |
+| 25c | **SURA, noviembre y diciembre:** la identificación de los tres archivos del mes no es la cédula, sino un número corrido o al azar. Dentro del mes todo cruza bien. De un mes a otro no: en Bases, «repetidos» y «ya son clientes» no sirven desde noviembre | Pedirle a SURA los tres archivos de cada mes con la cédula y reemplazarlos juntos. No cargar nada sin el OK del usuario |
 | 26 | **MOBILIZE:** Eficacia y FCR no cambian con el filtro de línea | Dejarlo así. El tablero nuevo ya lo dice en las tarjetas |
 | 26b | **MOBILIZE, tablero de siempre:** al elegir meses salteados, el AHT, el ASA y el ATA «promedio del periodo» suman también el mes de en medio, y la hoja «Eficacia» de su Excel lo trae. En la Encuesta pasa al pulsar «Aplicar filtros» | Que sumen solo los meses elegidos, como sus otras tarjetas y el tablero nuevo. Cambia cifras que ya ven: va con su tabla de antes y después |
 | 27 | **Calidad:** la pestaña abre en la plantilla con más monitoreos, no en la nueva (Aurora y HLM Castilla) | Abrir en la principal |
@@ -95,7 +96,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | # | Qué es | Cómo |
 |---|---|---|
-| 67 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-67). En su propia rama y PR, sin publicar sin su OK |
+| 68 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-68). En su propia rama y PR, sin publicar sin su OK |
 
 ### Lo hace el usuario, sin código
 
@@ -173,7 +174,7 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
   nos parece útil. Para armar bien la propuesta, cuéntanos: 1) qué es lo que más consultan hoy y dónde lo tienen (Word, PDF, Excel, chats); 2) quién lo mantendría al día y cada cuánto cambia;
   3) si nos puedes compartir un ejemplo, sin datos de pacientes. Con eso la definimos y te contamos.»
 
-## Plan: firmar las actas dentro de SinCo (punto 67)
+## Plan: firmar las actas dentro de SinCo (punto 68)
 
 Nada de esto está construido. Subir a mano el PDF firmado sigue igual, para quien no tenga usuario.
 
