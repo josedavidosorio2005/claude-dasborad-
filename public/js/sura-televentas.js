@@ -396,7 +396,6 @@ async function openSuraTeleventas(cliente) {
     _stv.cliente = cliente;
     _stv.listo = false;
     // 30/12/2026: SheetJS (290 KB) ya no se pide al abrir: aquí solo hace falta al exportar, y ahí se espera (API.excel).
-    if (_stv.api) _stv.api.cerrar();
     _stv.api = _stvApi(cliente, _stv.root);
     _stv.app = stvCrearApp(_stv.root, _stv.api, function () { return _stv.abierto; });
   }
@@ -481,7 +480,6 @@ async function stvMontarCarga(host, cliente, avance) {
     _stvCarga.root.querySelector('.wrap').classList.add('stv-solo-carga');
     _stvCarga.cliente = cliente;
     if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
-    if (_stvCarga.api) _stvCarga.api.cerrar();
     _stvCarga.api = _stvApi(cliente, _stvCarga.root);
     _stvCarga.app = stvCrearApp(_stvCarga.root, _stvCarga.api, function () { return _stvCarga.abierto; });
   }

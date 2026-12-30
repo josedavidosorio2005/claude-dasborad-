@@ -184,16 +184,19 @@ test('al cerrar sesión el tablero se desarma: quien entra después lo arma de c
   ctx.document.querySelectorAll = (s) => { assert.equal(s, '.stv-anio select'); return [anio]; };
   ctx.stvCrearApp = (r, api, abierto) => { apis.push(api); return crea(r, api, abierto); };
   ctx._stv.host = H;
-  Object.assign(ctx._stvCarga, { host: C, root, cliente: 'SURA', api: { cerrar() { apis.push('cerrada'); } }, app: {} });
+  let llega;
+  Object.assign(ctx._stvCarga, { host: C, root, cliente: 'SURA', api: { cerrar() { apis.push('cerrada'); } }, app: { cargar: () => new Promise((r) => { llega = r; }) } });
   await ctx.openSuraTeleventas('SURA');
   assert.deepEqual(visibles(root).secciones, ['p9']);
-  const enCamino = ctx.openSuraTeleventas('SURA'); // lo vuelve a abrir y sale antes de que termine
+  const enCamino = ctx.openSuraTeleventas('SURA'), enCargar = ctx.stvMontarCarga(C, 'SURA'); // los vuelve a abrir y sale antes de que terminen
   await pausa(LENTO_MS / 3);
   ctx.stvAlSalir();
   assert.deepEqual([H.queda.n, C.queda.n], ['tablero, vacío', 'Cargar datos, vacío'], 'lo que quede andando escribe en algo que ya no está en la página');
   for (const t of [ctx._stv, ctx._stvCarga]) assert.deepEqual([t.host, t.root, t.app, t.api, t.cliente], [null, null, null, null, null]);
   assert.deepEqual([ctx._stv.listo, anio.innerHTML, apis[1]], [false, '', 'cerrada'], 'tampoco el año elegido');
   ctx.avisos.length = 0;
+  llega({});
+  assert.equal(await enCargar, null, 'Cargar datos tampoco sigue');
   await enCamino;
   assert.deepEqual(ctx.avisos, []);
   assert.deepEqual(pedidos.slice(-1), ['GET /sura-televentas/SURA/resumen'], 'lo que faltaba bajar ya no se pide');

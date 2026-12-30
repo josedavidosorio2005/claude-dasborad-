@@ -370,6 +370,10 @@ test('al cerrar sesión, lo que quedó sin guardar no se manda con la cuenta que
   assert.deepEqual(t.toasts, []);
   for (const f of ['resumen', 'livianas', 'base']) await assert.rejects(t.a[f]('ventas', '2026-12'), /Se cerró la sesión/, f);
   assert.equal(t.a.fin.aborted, true);
+  const oyen = [], d = global.document; // las escuchas del teclado que el tablero deja en el documento se sueltan con la misma señal
+  global.document = { addEventListener: (que, f, o) => oyen.push([que, o && o.signal]) };
+  try { stvCrearApp(stub(), { fin: 'la señal' }, () => false); } finally { global.document = d; }
+  assert.deepEqual(oyen, [['keydown', 'la señal'], ['keydown', 'la señal']]);
 });
 
 test('la asesora de SURA: «Mis resultados» dice que está cargando y, si falla, ofrece «Reintentar»; nunca en blanco ni en cero', async () => {
@@ -448,25 +452,26 @@ test('la asesora: al cerrar sesión no queda nada suyo, y lo que venía en camin
   nodo('malla-mia').innerHTML = nodo('malla-mia-punt').innerHTML = nodo('#malla-mia').textContent = nodo('#dm-items-wrap').textContent = 'suyo';
   assert.deepEqual([dibujos, nodo('mr-cuerpo').hidden, nodo('asesor-alerta-nuevos').classList.contains('hidden'), ctx._calPlantillasLoaded], [['71'], false, false, true]);
 
-  // vuelve a pedir todo y cierra sesión antes de que llegue
+  // vuelve a pedir todo y cierra sesión antes de que llegue: unas van por la primera petición, otra por la segunda y otras van a fallar
   ctx._calPlantillasLoaded = false;
-  const tarde = [ctx.calLoadPlantillas(), ctx.calCargarAlertaNuevos(), ctx.marcarMonitoreoVisto(71, 0), ctx.mallaMiaRender(), ctx.mpMiaRender()];
+  const tarde = [ctx.calLoadPlantillas()]; await llega('/calidad/plantillas', []);
+  tarde.push(ctx.calLoadPlantillas(), ctx.calLoadPlantillas(), ctx.calCargarAlertaNuevos(), ctx.calCargarAlertaNuevos(), ctx.marcarMonitoreoVisto(71, 0), ctx.mallaMiaRender(), ctx.mpMiaRender());
   ctx._calPlantillasLoaded = true; tarde.push(ctx.renderMisResultados()); await pausa(2); ctx._calPlantillasLoaded = false;
   const pedido = red.splice(0);
-  assert.equal(pedido.length, 6);
+  assert.equal(pedido.length, 9);
   ctx.mrAlSalir(); ctx.currentUser = null;
   assert.deepEqual([nodo('mr-cuerpo').hidden, nodo('mr-cuerpo').innerHTML], [true, 'como viene en la página']);
   assert.deepEqual([ctx._misMonitoreosAll.length, ctx._misMonitoreosList.length, ctx._misMonitoreosNuevos, ctx._mrMesFiltro, Object.keys(ctx._mrc).length], [0, 0, 0, '', 0]);
   assert.ok(nodo('asesor-alerta-nuevos').classList.contains('hidden') && nodo('asesor-menu-calidad-badge').classList.contains('hidden'), 'ni el aviso «Tienes 14 monitoreos nuevos»');
   assert.deepEqual([nodo('#malla-mia').textContent, nodo('#dm-items-wrap').textContent], ['', '']);
 
-  // entra otra y a ella nada le ha llegado; lo de la primera llega ahora
-  ctx.currentUser = { id: 8 }; dibujos.length = campana.length = 0;
+  // entra otra, con 3 nuevos, y nada más le ha llegado; lo de la primera llega (o falla) ahora
+  ctx.currentUser = { id: 8 }; ctx._misMonitoreosNuevos = 3; dibujos.length = campana.length = 0;
   nodo('malla-mia').innerHTML = nodo('malla-mia-punt').innerHTML = '';
-  for (const x of pedido) x.si({ '/monitoreos/mios': [{ id: 71 }], '/monitoreos/mios/nuevos': { count: 14 }, '/malla/mia': { de: 'la primera' }, '/malla/mi-puntualidad': { semanas: [] } }[x.ruta] || []);
+  for (const x of pedido) if (pedido.find((y) => y.ruta === x.ruta) !== x) x.no(new Error('sin red')); else x.si({ '/monitoreos/mios': [{ id: 71 }], '/monitoreos/mios/nuevos': { count: 14 }, '/malla/mia': { de: 'la primera' }, '/malla/mi-puntualidad': { semanas: [] } }[x.ruta] || []);
   await pronto(Promise.all(tarde), 'lo que venía en camino');
   assert.deepEqual([dibujos, campana, red], [[], [], []], 'nada se dibuja, ni la campana, ni se pide más');
-  assert.deepEqual([ctx._misMonitoreosNuevos, nodo('mr-cuerpo').hidden, nodo('malla-mia').innerHTML, nodo('malla-mia-punt').innerHTML], [0, true, '', '']);
+  assert.deepEqual([ctx._misMonitoreosNuevos, nodo('mr-cuerpo').hidden, nodo('malla-mia').innerHTML, nodo('malla-mia-punt').innerHTML], [3, true, '', '']);
   assert.deepEqual([ctx._calPlantillasLoaded, ctx.CAL_PLANTILLAS_TODAS], [false, [{ id: 1, campana: 'SURA' }]], 'las plantillas de la primera no cuentan como las suyas');
   v = ctx.renderMisResultados(); await llega('/calidad/plantillas', []); await llega('/calidad/plantillas/todas', []); await llega('/monitoreos/mios', [{ id: 90 }]); await v;
   assert.deepEqual([dibujos, nodo('mr-cuerpo').hidden], [['90'], false], 'y lo suyo sale normal');
