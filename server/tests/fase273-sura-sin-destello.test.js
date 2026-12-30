@@ -71,7 +71,7 @@ function sandbox({ perm, falla }) {
   const pedidos = [];
   const red = { falla }; // se puede arreglar a mitad de la prueba (30/12/2026: «Reintentar»)
   const ctx = {
-    console, setTimeout, clearTimeout,
+    console, setTimeout, clearTimeout, AbortController,
     window: {},
     document: {
       body: { style: {} },
@@ -162,6 +162,50 @@ test('si la conexión se queda quieta (sin error), ofrece «Reintentar» y lo qu
   assert.deepEqual(ctx.avisos.at(-1), ['carga', null, false]);
   await new Promise((r) => setTimeout(r, LENTO_MS));
   assert.deepEqual(ctx.avisos.at(-1), ['carga', null, false], 'ya cargado, no vuelve a salir');
+});
+
+test('si carga a tiempo, el aviso de conexión lenta no sale después (el vigilante se apaga al terminar)', async () => {
+  const { ctx, root } = sandbox({ perm: ROLES.administrador });
+  ctx.STV_QUIETA_MS = LENTO_MS * 3; // más de lo que tarda la carga (dos pedidos): al terminar, todavía no ha sonado
+  for (const vez of ['la primera vez', 'al volver a abrir']) {
+    await ctx.openSuraTeleventas('SURA');
+    ctx.avisos.length = 0;
+    await new Promise((r) => setTimeout(r, LENTO_MS * 2.5));
+    assert.deepEqual(ctx.avisos, [], vez);
+    assert.ok(!root._wrap.children[0].classList.contains('stv-error'), vez);
+    assert.deepEqual(visibles(root).secciones, ['p9'], vez);
+  }
+});
+
+test('al cerrar sesión el tablero se desarma: quien entra después lo arma de cero, y lo que venía en camino no cuenta', async () => {
+  const { ctx, root, pedidos } = sandbox({ perm: ROLES.administrador }), apis = [], crea = ctx.stvCrearApp, pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  const host = (n) => ({ n, cloneNode(hijos) { assert.equal(hijos, false); return { n: n + ', vacío' }; }, replaceWith(x) { this.queda = x; } }), H = host('tablero'), C = host('Cargar datos');
+  const anio = { innerHTML: '<option>2025</option>' };
+  ctx.document.querySelectorAll = (s) => { assert.equal(s, '.stv-anio select'); return [anio]; };
+  ctx.stvCrearApp = (r, api, abierto) => { apis.push(api); return crea(r, api, abierto); };
+  ctx._stv.host = H;
+  Object.assign(ctx._stvCarga, { host: C, root, cliente: 'SURA', api: { cerrar() { apis.push('cerrada'); } }, app: {} });
+  await ctx.openSuraTeleventas('SURA');
+  assert.deepEqual(visibles(root).secciones, ['p9']);
+  const enCamino = ctx.openSuraTeleventas('SURA'); // lo vuelve a abrir y sale antes de que termine
+  await pausa(LENTO_MS / 3);
+  ctx.stvAlSalir();
+  assert.deepEqual([H.queda.n, C.queda.n], ['tablero, vacío', 'Cargar datos, vacío'], 'lo que quede andando escribe en algo que ya no está en la página');
+  for (const t of [ctx._stv, ctx._stvCarga]) assert.deepEqual([t.host, t.root, t.app, t.api, t.cliente], [null, null, null, null, null]);
+  assert.deepEqual([ctx._stv.listo, anio.innerHTML, apis[1]], [false, '', 'cerrada'], 'tampoco el año elegido');
+  ctx.avisos.length = 0;
+  await enCamino;
+  assert.deepEqual(ctx.avisos, []);
+  assert.deepEqual(pedidos.slice(-1), ['GET /sura-televentas/SURA/resumen'], 'lo que faltaba bajar ya no se pide');
+  assert.equal(apis[0].fin.aborted, true, 'y suelta el teclado');
+
+  ctx._stvCrearHost = () => { ctx._stv.host = host('nuevo'); ctx._stv.root = root; };
+  const nueva = ctx.openSuraTeleventas('SURA'); // entra otra persona
+  await pausa(LENTO_MS / 2);
+  assert.deepEqual([visibles(root).secciones, visibles(root).cargando], [[], true], 'solo el indicador, no lo de antes');
+  await nueva;
+  assert.deepEqual(visibles(root).secciones, ['p9']);
+  assert.equal(apis.length, 3, 'otra app, no la de la persona anterior');
 });
 
 test('al volver a abrir, el tablero ya armado se queda a la vista mientras recarga (sin indicador)', async () => {

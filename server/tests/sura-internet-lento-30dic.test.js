@@ -25,6 +25,8 @@ const APP = lee('public/js/sura-televentas-app.js');
 const API = '/api/sura-televentas/SURA';
 const auth = (t) => ({ Authorization: 'Bearer ' + t });
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+// Lo que debe terminar solo: si el código se queda en «Reintentar», la prueba falla enseguida y lo dice, en vez de quedarse colgada.
+const pronto = (p, que) => { let t; return Promise.race([p, new Promise((si, no) => { t = setTimeout(() => no(new Error('se quedó esperando: ' + que)), 5000); })]).finally(() => clearTimeout(t)); };
 
 // DOM de mentira que acepta todo (como en la Fase 215): aquí importa qué se pide y en qué orden.
 function stub() {
@@ -232,7 +234,7 @@ const rechazo = (status, m) => Object.assign(new Error(m), { status });
 function api(red) {
   const avisos = [], pedidos = [], toasts = [], msgs = { '#msg': { textContent: '' }, '#imsg': {}, '#emsg': {} }, meses = [{ inert: false }], excel = { falla: 0, veces: 0 };
   const ctx = {
-    console, setTimeout, clearTimeout, Promise, Object, API_BASE: '', apiHeaders: () => ({}),
+    console, setTimeout, clearTimeout, Promise, Object, AbortController, API_BASE: '', apiHeaders: () => ({}),
     asegurarXLSX: async () => { excel.veces++; if (excel.falla-- > 0) throw new Error('no llegó'); },
     showToast: (m) => toasts.push(m),
     _stvBase64: async () => 'QUJD',
@@ -257,7 +259,7 @@ test('subir: si se cae la conexión queda «Reintentar» con el archivo elegido,
   assert.equal(t.meses[0].inert, false);
   cae = false;
   await t.reintenta();
-  assert.equal((await fin).cargadoEn, 'T1');
+  assert.equal((await pronto(fin, 'no terminó de subir')).cargadoEn, 'T1');
   assert.deepEqual(t.pedidos, ['POST /bases/ventas/2026-12', 'GET /resumen', 'POST /bases/ventas/2026-12'], 'antes de repetir mira si ya quedó');
   assert.deepEqual(t.avisos, []);
 });
@@ -268,8 +270,8 @@ test('subir: si el servidor sí guardó y se perdió la respuesta, no se manda o
   const fin = t.a.guardar('ventas', '2026-12', 'dic.xlsx', 'buf', {});
   await espera(() => t.avisos.some((x) => x.reintentar));
   await t.reintenta();
-  assert.equal(await fin, guardada);
-  assert.deepEqual(t.pedidos, ['POST /bases/ventas/2026-12', 'GET /resumen'], 'un solo envío');
+  assert.deepEqual(t.pedidos, ['POST /bases/ventas/2026-12', 'GET /resumen'], 'un solo envío: al reintentar mira primero si ya quedó');
+  assert.equal(await pronto(fin, 'no vio que ya estaba guardada'), guardada);
 });
 
 test('subir: la base que ya estaba (con el mismo nombre) no se confunde con la que se está subiendo', async () => {
@@ -280,13 +282,13 @@ test('subir: la base que ya estaba (con el mismo nombre) no se confunde con la q
   const fin = t.a.guardar('ventas', '2026-12', 'dic.xlsx', 'buf', {});
   await espera(() => t.avisos.some((x) => x.reintentar));
   await t.reintenta();
-  assert.equal((await fin).cargadoEn, 'NUEVA');
+  assert.equal((await pronto(fin, 'no terminó de subir')).cargadoEn, 'NUEVA');
   assert.equal(n, 2);
 });
 
 test('subir: lo que el servidor rechaza (400) falla de una vez, sin «Reintentar»', async () => {
   const t = api(() => { throw rechazo(400, 'Archivo no válido'); });
-  await assert.rejects(t.a.guardar('ventas', '2026-12', 'x.xlsx', 'buf', {}), (e) => e.guardando === true && e.message === 'Archivo no válido');
+  await assert.rejects(pronto(t.a.guardar('ventas', '2026-12', 'x.xlsx', 'buf', {}), 'ofreció «Reintentar» para un rechazo'), (e) => e.guardando === true && e.message === 'Archivo no válido');
   assert.deepEqual(t.avisos, []);
   assert.equal(t.meses[0].inert, false);
 });
@@ -345,12 +347,29 @@ test('metas y códigos: de a un guardado, siempre con lo último, y sin internet
 test('metas: si el servidor dice que no, avisa y no frena las siguientes', async () => {
   let no = true; const llegaron = [];
   const t = api(async (m, ruta, c) => { if (no) throw rechazo(400, 'Meta inválida'); llegaron.push(c.valor); });
-  await assert.rejects(t.a.config('metas', -1), /Meta inválida/);
+  await assert.rejects(pronto(t.a.config('metas', -1), 'ofreció «Reintentar» para un rechazo'), /Meta inválida/);
   assert.deepEqual(t.toasts, ['No se pudo guardar: Meta inválida']);
   assert.deepEqual(t.avisos, []);
   no = false;
   await t.a.config('metas', 7);
   assert.deepEqual(llegaron, [7]);
+});
+
+test('al cerrar sesión, lo que quedó sin guardar no se manda con la cuenta que entre después', async () => {
+  let cae = true;
+  const t = api(() => { if (cae) throw conexion(); return { bases: [], cargadoEn: 'T1' }; }), botones = () => t.avisos.filter((x) => x.reintentar);
+  t.a.guardar('ventas', '2026-12', 'dic.xlsx', 'buf', {});
+  t.a.config('metas', { v: 1 });
+  await espera(() => botones().length === 2);
+  const antes = t.pedidos.length;
+  t.a.cerrar();
+  cae = false;
+  for (const x of botones()) x.reintentar();
+  await pausa(40);
+  assert.equal(t.pedidos.length, antes, 'ni una petición más');
+  assert.deepEqual(t.toasts, []);
+  for (const f of ['resumen', 'livianas', 'base']) await assert.rejects(t.a[f]('ventas', '2026-12'), /Se cerró la sesión/, f);
+  assert.equal(t.a.fin.aborted, true);
 });
 
 test('la asesora de SURA: «Mis resultados» dice que está cargando y, si falla, ofrece «Reintentar»; nunca en blanco ni en cero', async () => {
@@ -407,8 +426,66 @@ test('la asesora de SURA: «Mis resultados» dice que está cargando y, si falla
   for (const id of ['mr-mes-sel', 'mr-kpis', 'mr-ch-clasif', 'mr-ch-tendencia', 'mr-por-mes', 'mr-reforzar', 'mr-table']) assert.ok(seccion.includes(`id="${id}"`), id);
 });
 
+test('la asesora: al cerrar sesión no queda nada suyo, y lo que venía en camino no le sale a la que entra después', async () => {
+  const nodos = {}, red = [], dibujos = [], campana = [], clases = () => { const s = new Set(['hidden']); return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c) }; };
+  const nodo = (id) => (nodos[id] = nodos[id] || { id, innerHTML: '', textContent: '', hidden: true, classList: clases(), addEventListener() {} });
+  const ctx = {
+    console, setTimeout, clearTimeout, Promise, esc: String, currentUser: { id: 5 }, CAL_PLANTILLAS: {}, CAL_PLANTILLAS_TODAS: [], _calPlantillasLoaded: false, showToast: (m) => dibujos.push('toast ' + m),
+    document: { getElementById: nodo, querySelector: () => null, querySelectorAll: (s) => s.split(',').map((x) => nodo(x.trim())) }, notifRecibir: (que, d) => campana.push(d.n), _mlEl: nodo, _mpEl: nodo,
+    mallaMiaHtml: (r) => 'malla de ' + r.de, mpMiaHtml: () => 'puntualidad', apiRequest: (m, ruta) => new Promise((si, no) => red.push({ ruta: ruta.replace(/\?.*/, ''), si, no })),
+  };
+  vm.createContext(ctx);
+  nodo('mr-cuerpo').innerHTML = 'como viene en la página';
+  vm.runInContext([lee('public/js/mis-resultados.js'), trozo(lee('public/js/calidad.js'), 'async function calLoadPlantillas('), trozo(lee('public/js/malla.js'), 'async function mallaMiaRender('), trozo(lee('public/js/malla-puntualidad.js'), 'async function mpMiaRender(')].join('\n'), ctx);
+  ctx.mrDibujar = () => { nodo('mr-cuerpo').innerHTML = 'dibujado'; dibujos.push(ctx.calMisMonitoreos().map((x) => x.id).join()); };
+  const llega = async (ruta, r) => { await espera(() => red.some((x) => x.ruta === ruta)); red.splice(red.findIndex((x) => x.ruta === ruta), 1)[0].si(r); await pausa(2); };
+
+  let v = ctx.renderMisResultados(); // la primera asesora, con todo a la vista
+  await llega('/calidad/plantillas', [{ campana: 'SURA', items: [1] }]); await llega('/calidad/plantillas/todas', [{ id: 1, campana: 'SURA' }]); await llega('/monitoreos/mios', [{ id: 71, fecha: '2026-12-03', sinVer: true }]);
+  await v;
+  v = ctx.calCargarAlertaNuevos(); await llega('/monitoreos/mios/nuevos', { count: 14 }); await v;
+  ctx._mrMesFiltro = '2026-12'; ctx._misMonitoreosList = ctx._misMonitoreosAll; ctx._mrc.una = { destroy: () => dibujos.push('gráfica fuera') };
+  nodo('malla-mia').innerHTML = nodo('malla-mia-punt').innerHTML = nodo('#malla-mia').textContent = nodo('#dm-items-wrap').textContent = 'suyo';
+  assert.deepEqual([dibujos, nodo('mr-cuerpo').hidden, nodo('asesor-alerta-nuevos').classList.contains('hidden'), ctx._calPlantillasLoaded], [['71'], false, false, true]);
+
+  // vuelve a pedir todo y cierra sesión antes de que llegue
+  ctx._calPlantillasLoaded = false;
+  const tarde = [ctx.calLoadPlantillas(), ctx.calCargarAlertaNuevos(), ctx.marcarMonitoreoVisto(71, 0), ctx.mallaMiaRender(), ctx.mpMiaRender()];
+  ctx._calPlantillasLoaded = true; tarde.push(ctx.renderMisResultados()); await pausa(2); ctx._calPlantillasLoaded = false;
+  const pedido = red.splice(0);
+  assert.equal(pedido.length, 6);
+  ctx.mrAlSalir(); ctx.currentUser = null;
+  assert.deepEqual([nodo('mr-cuerpo').hidden, nodo('mr-cuerpo').innerHTML], [true, 'como viene en la página']);
+  assert.deepEqual([ctx._misMonitoreosAll.length, ctx._misMonitoreosList.length, ctx._misMonitoreosNuevos, ctx._mrMesFiltro, Object.keys(ctx._mrc).length], [0, 0, 0, '', 0]);
+  assert.ok(nodo('asesor-alerta-nuevos').classList.contains('hidden') && nodo('asesor-menu-calidad-badge').classList.contains('hidden'), 'ni el aviso «Tienes 14 monitoreos nuevos»');
+  assert.deepEqual([nodo('#malla-mia').textContent, nodo('#dm-items-wrap').textContent], ['', '']);
+
+  // entra otra y a ella nada le ha llegado; lo de la primera llega ahora
+  ctx.currentUser = { id: 8 }; dibujos.length = campana.length = 0;
+  nodo('malla-mia').innerHTML = nodo('malla-mia-punt').innerHTML = '';
+  for (const x of pedido) x.si({ '/monitoreos/mios': [{ id: 71 }], '/monitoreos/mios/nuevos': { count: 14 }, '/malla/mia': { de: 'la primera' }, '/malla/mi-puntualidad': { semanas: [] } }[x.ruta] || []);
+  await pronto(Promise.all(tarde), 'lo que venía en camino');
+  assert.deepEqual([dibujos, campana, red], [[], [], []], 'nada se dibuja, ni la campana, ni se pide más');
+  assert.deepEqual([ctx._misMonitoreosNuevos, nodo('mr-cuerpo').hidden, nodo('malla-mia').innerHTML, nodo('malla-mia-punt').innerHTML], [0, true, '', '']);
+  assert.deepEqual([ctx._calPlantillasLoaded, ctx.CAL_PLANTILLAS_TODAS], [false, [{ id: 1, campana: 'SURA' }]], 'las plantillas de la primera no cuentan como las suyas');
+  v = ctx.renderMisResultados(); await llega('/calidad/plantillas', []); await llega('/calidad/plantillas/todas', []); await llega('/monitoreos/mios', [{ id: 90 }]); await v;
+  assert.deepEqual([dibujos, nodo('mr-cuerpo').hidden], [['90'], false], 'y lo suyo sale normal');
+});
+
+test('el portal y el tablero se vacían al cerrar sesión y al entrar o salir de «Ver como»', () => {
+  const cuerpo = (f, firma) => { const s = lee('public/js/' + f), i = s.indexOf(firma); assert.ok(i >= 0, firma); return s.slice(i, s.indexOf('\n}', i)); };
+  const salir = cuerpo('session.js', 'function doLogout('), ver = cuerpo('ver-como.js', 'function _verComoLimpiarPantalla(');
+  for (const f of ['mrAlSalir()', 'stvAlSalir()']) {
+    assert.ok(ver.includes(f), f);
+    assert.ok(salir.indexOf('cerrarVentanasAbiertas()') < salir.indexOf(f) && salir.indexOf(f) < salir.indexOf('currentUser=null'), f + ': con las ventanas cerradas y antes de soltar la cuenta');
+  }
+  const lista = cuerpo('mis-resultados.js', 'function mrAlSalir(').match(/querySelectorAll\('([^']+)'\)/)[1].split(', '), html = lee('public/index.html');
+  assert.equal(lista.length, 10);
+  for (const s of lista) for (const x of s.split(' ')) assert.ok(html.includes(x[0] === '#' ? `id="${x.slice(1)}"` : `class="${x.slice(1)}"`), x);
+});
+
 test('la asesora: «Mi malla» sin conexión ofrece «Reintentar» en la misma vista', async () => {
-  const nodos = {}, ctx = { esc: String, _mlEl: (id) => (nodos[id] = nodos[id] || { innerHTML: '' }), mallaMiaHtml: () => 'su horario', apiRequest: async () => { throw conexion(); } };
+  const nodos = {}, ctx = { esc: String, currentUser: { id: 5 }, _mlEl: (id) => (nodos[id] = nodos[id] || { innerHTML: '' }), mallaMiaHtml: () => 'su horario', apiRequest: async () => { throw conexion(); } };
   vm.createContext(ctx);
   vm.runInContext(trozo(lee('public/js/malla.js'), 'async function mallaMiaRender('), ctx);
   await ctx.mallaMiaRender();
@@ -499,5 +576,5 @@ test('el generador lleva el mismo bloque que lo publicado (regenerar desde el HT
   const X = (a, b, n) => { assert.equal(APP.split(b).length - 1, n, 'publicado: ' + b.slice(0, 70)); if (!b.includes(a)) assert.ok(!APP.includes(a), 'sigue lo de antes: ' + a.slice(0, 70)); };
   let veces = 0;
   vm.runInNewContext(g.slice(i, fin), { X: (...x) => { veces++; X(...x); } });
-  assert.equal(veces, 15);
+  assert.equal(veces, 17);
 });

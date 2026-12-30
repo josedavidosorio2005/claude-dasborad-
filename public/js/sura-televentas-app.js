@@ -428,7 +428,7 @@ $("mdl").addEventListener("mousemove",e=>{const t=e.target.closest(".hov"),m=$("
   m.innerHTML=t.dataset.tip;m.hidden=false;const w=m.offsetWidth,h=m.offsetHeight;let x=e.clientX+16,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);tipPos(m,x,y)});
 $("mdl").addEventListener("mouseleave",()=>$("mtip").hidden=true);
 function cerrarM(){$("mtip").hidden=true;$("mdl").hidden=true;$("mdl").querySelector(".mbox").classList.remove("wide");BLOQUEO.overflow=""}
-$("mdlx").onclick=cerrarM;$("mdl").addEventListener("click",e=>{if(e.target.id==="mdl")cerrarM()});document.addEventListener("keydown",e=>{if(!ABIERTO())return;if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()});
+$("mdlx").onclick=cerrarM;$("mdl").addEventListener("click",e=>{if(e.target.id==="mdl")cerrarM()});document.addEventListener("keydown",e=>{if(!ABIERTO())return;if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()},{signal:API.fin});
 
 /* ---------- Asesores por estrategia / lote ---------- */
 function asesores(gid,lote){
@@ -748,7 +748,7 @@ function draw6(){
   m.hidden=false;const w=m.offsetWidth,hh=m.offsetHeight;let X=e.clientX+16,Y=e.clientY+16;if(X+w>innerWidth-8)X=e.clientX-w-16;if(Y+hh>innerHeight-8)Y=Math.max(8,e.clientY-hh-16);tipPos(m,X,Y)});
 $(id).addEventListener("mouseleave",()=>$("mtip").hidden=true)});
 $("dhclose4").addEventListener("click",()=>{$("dhpop4").hidden=true;$("dhbtn4").classList.remove("on");$("dhbtn4").scrollIntoView({block:"nearest"})});
-document.addEventListener("keydown",e=>{if(!ABIERTO())return;if(e.key!=="Escape"||!$("mdl").hidden)return;if(!$("dhpop4").hidden)$("dhclose4").click();else if(G4V){G4V="";draw4()}});
+document.addEventListener("keydown",e=>{if(!ABIERTO())return;if(e.key!=="Escape"||!$("mdl").hidden)return;if(!$("dhpop4").hidden)$("dhclose4").click();else if(G4V){G4V="";draw4()}},{signal:API.fin});
 $("dhbtn4").addEventListener("click",()=>{$("dhpop4").hidden=!$("dhpop4").hidden;$("dhbtn4").classList.toggle("on",!$("dhpop4").hidden)});
 
 /* ---------- Agentes › cumplimiento de la meta individual ---------- */

@@ -48,6 +48,11 @@ async function _stvInsistir(root, clave, haciendo, fallo, hacer) {
 
 function _stvApi(cliente, root) {
   var base = '/sura-televentas/' + encodeURIComponent(cliente);
+  // Al cerrar sesión (stvAlSalir) esto se acaba: lo que siga andando ya no pide ni guarda nada con la cuenta que entre después.
+  var fin = new AbortController();
+  function pedir(metodo, camino, cuerpo) {
+    return fin.signal.aborted ? Promise.reject(new Error('Se cerró la sesión.')) : apiRequest(metodo, camino, cuerpo);
+  }
   var cargadas = {}; // tipo/mes -> cuándo se cargó la base que ya se conoce
   var cola = {}, cambios = 0; // configuración: lo último que se cambió de cada clave
   var esperaExcel = null;
@@ -62,15 +67,17 @@ function _stvApi(cliente, root) {
     return esperaExcel;
   }
   return {
+    fin: fin.signal, // también suelta las dos escuchas del teclado que la app deja en el documento
+    cerrar: function () { fin.abort(); },
     // Lo que se cambió mientras llegaba la respuesta, o que sigue sin guardarse, manda sobre lo que trae.
     resumen: async function () {
-      var desde = cambios, r = await apiRequest('GET', base + '/resumen');
+      var desde = cambios, r = await pedir('GET', base + '/resumen');
       (r.bases || []).forEach(function (b) { cargadas[b.tipo + '/' + b.mes] = b.cargadoEn; });
       Object.keys(cola).forEach(function (k) { if (cola[k].abiertos || cola[k].n > desde) (r.config = r.config || {})[k] = cola[k].valor; });
       return r;
     },
-    livianas: function () { return apiRequest('GET', base + '/ventas-livianas'); },
-    base: function (tipo, mes) { return apiRequest('GET', ruta(tipo, mes)); },
+    livianas: function () { return pedir('GET', base + '/ventas-livianas'); },
+    base: function (tipo, mes) { return pedir('GET', ruta(tipo, mes)); },
     // El lector (SheetJS) tiene que estar antes de leer: con internet lento salía «XLSX is not defined».
     excel: excel,
     leer: async function (f) {
@@ -86,10 +93,10 @@ function _stvApi(cliente, root) {
           msg.textContent = 'Guardando ' + nombre + ' en la plataforma…';
           try {
             // La respuesta pudo perderse con la base ya guardada: se mira antes de volver a mandarla.
-            var ya = vez++ ? (await apiRequest('GET', base + '/resumen')).bases.find(function (b) { return b.tipo === tipo && b.mes === mes; }) : null;
+            var ya = vez++ ? (await pedir('GET', base + '/resumen')).bases.find(function (b) { return b.tipo === tipo && b.mes === mes; }) : null;
             if (!ya || ya.archivoNombre !== nombre || ya.cargadoEn === cargadas[id]) {
               archivo = archivo || await _stvBase64(buf);
-              ya = await apiRequest('POST', ruta(tipo, mes), { archivoNombre: nombre, datos: datos, archivo: archivo });
+              ya = await pedir('POST', ruta(tipo, mes), { archivoNombre: nombre, datos: datos, archivo: archivo });
             }
             cargadas[id] = ya.cargadoEn;
             return ya;
@@ -99,7 +106,7 @@ function _stvApi(cliente, root) {
     },
     // Pide confirmacion antes (el HTML ya lo hace); devuelve true si se borro.
     eliminar: async function (tipo, mes, msgEl) {
-      try { await apiRequest('DELETE', ruta(tipo, mes)); return true; } catch (e) {
+      try { await pedir('DELETE', ruta(tipo, mes)); return true; } catch (e) {
         if (msgEl) msgEl.textContent = 'No se pudo eliminar: ' + e.message;
         return false;
       }
@@ -110,7 +117,7 @@ function _stvApi(cliente, root) {
       return _stvInsistir(root, 'bajar-' + tipo + mes, 'Descargando el Excel original…', 'No se descargó el Excel original.', async function () {
         var r;
         try {
-          r = await fetch(API_BASE + ruta(tipo, mes) + '/archivo', { headers: apiHeaders(false) });
+          r = await fetch(API_BASE + ruta(tipo, mes) + '/archivo', { headers: apiHeaders(false), signal: fin.signal });
           if (r.ok) {
             var cd = r.headers.get('Content-Disposition') || '';
             var m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
@@ -131,11 +138,11 @@ function _stvApi(cliente, root) {
         if (q.guardado >= mio) return null; // ya se fue con uno más nuevo
         return _stvInsistir(root, 'config-' + clave, 'Guardando…', 'No se ha guardado lo último que cambiaste.', async function () {
           var va = q.n;
-          await apiRequest('PUT', base + '/config/' + clave, { valor: q.valor });
+          await pedir('PUT', base + '/config/' + clave, { valor: q.valor });
           q.guardado = va;
         });
       }).catch(function (e) {
-        if (typeof showToast === 'function') showToast('No se pudo guardar: ' + e.message);
+        if (typeof showToast === 'function' && !fin.signal.aborted) showToast('No se pudo guardar: ' + e.message);
         throw e;
       }).finally(function () { q.abiertos--; });
       return q.turno;
@@ -274,9 +281,9 @@ function _stvCrearHost() {
   _stvSincronizarTema();
   var modal = document.getElementById('stv-modal');
   var head = modal.querySelector('.aurora-header');
-  var fijar = function () { host.style.setProperty('--stv-header-h', head.offsetHeight + 'px'); };
+  var fijar = function () { if (_stv.host) _stv.host.style.setProperty('--stv-header-h', head.offsetHeight + 'px'); };
   fijar();
-  if (typeof ResizeObserver === 'function') new ResizeObserver(fijar).observe(head);
+  if (typeof ResizeObserver === 'function' && !_stv.medidor) (_stv.medidor = new ResizeObserver(fijar)).observe(head); // uno solo: tras stvAlSalir el host es otro
 }
 
 // Pestanas y botones segun lo que devuelve el servidor (PERM.pestanas,
@@ -389,7 +396,9 @@ async function openSuraTeleventas(cliente) {
     _stv.cliente = cliente;
     _stv.listo = false;
     // 30/12/2026: SheetJS (290 KB) ya no se pide al abrir: aquí solo hace falta al exportar, y ahí se espera (API.excel).
-    _stv.app = stvCrearApp(_stv.root, _stvApi(cliente, _stv.root), function () { return _stv.abierto; });
+    if (_stv.api) _stv.api.cerrar();
+    _stv.api = _stvApi(cliente, _stv.root);
+    _stv.app = stvCrearApp(_stv.root, _stv.api, function () { return _stv.abierto; });
   }
   await _stvCargarTablero();
 }
@@ -472,10 +481,12 @@ async function stvMontarCarga(host, cliente, avance) {
     _stvCarga.root.querySelector('.wrap').classList.add('stv-solo-carga');
     _stvCarga.cliente = cliente;
     if (typeof asegurarXLSX === 'function') asegurarXLSX().catch(function () {}); // Lentitud 04/12 (parte 2)
-    _stvCarga.app = stvCrearApp(_stvCarga.root, _stvApi(cliente, _stvCarga.root), function () { return _stvCarga.abierto; });
+    if (_stvCarga.api) _stvCarga.api.cerrar();
+    _stvCarga.api = _stvApi(cliente, _stvCarga.root);
+    _stvCarga.app = stvCrearApp(_stvCarga.root, _stvCarga.api, function () { return _stvCarga.abierto; });
   }
-  var r = await _stvCarga.app.cargar({ avance: avance });
-  if (!r) return null; // se volvió a abrir: vale la última
+  var app = _stvCarga.app, r = await app.cargar({ avance: avance });
+  if (!r || app !== _stvCarga.app) return null; // se volvió a abrir (vale la última) o se cerró la sesión
   // Fase 359: en el Centro de cargas también se elige el año de los meses a montar.
   var wrap = _stvAnioCargaWrap(host);
   if (typeof stvAnioPreparar === 'function') stvAnioPreparar(_stvCarga.app, wrap.querySelector('select'), wrap);
@@ -504,6 +515,20 @@ function closeSuraTeleventas() {
   overlay.classList.remove('show');
   if (typeof motionCerrarDialogo === 'function') motionCerrarDialogo(overlay);
   document.body.style.overflow = '';
+}
+
+// 30/12/2026: cerrar sesión no recarga la página. El tablero y el de Cargar datos se desarman, y quien entre después los arma de cero, con lo
+// suyo y sin los filtros, avisos ni ventanas de quien salió. Lo que estuviera en camino termina en una sombra que ya no está en la página.
+function stvAlSalir() {
+  _stv.turno = (_stv.turno || 0) + 1;
+  [_stv, _stvCarga].forEach(function (t) {
+    if (t.api) t.api.cerrar();
+    if (t.host) t.host.replaceWith(t.host.cloneNode(false));
+    t.host = t.root = t.app = t.api = t.cliente = null;
+  });
+  _stv.listo = false;
+  _stv.sub = '';
+  document.querySelectorAll('.stv-anio select').forEach(function (s) { s.innerHTML = ''; }); // el año vuelve al más reciente
 }
 
 if (typeof module !== 'undefined' && module.exports) {

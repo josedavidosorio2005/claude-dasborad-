@@ -254,12 +254,15 @@ async function mallaMiaAbrir() {
 async function mallaMiaRender(idContenedor) {
   var c = _mlEl(idContenedor || 'malla-mia');
   if (!c) return;
+  var yo = currentUser, html;
   c.innerHTML = '<p class="vis-vacio">Cargando…</p>';
-  try { c.innerHTML = mallaMiaHtml(await apiRequest('GET', '/malla/mia')); }
+  try { html = mallaMiaHtml(await apiRequest('GET', '/malla/mia')); }
   catch (e) { // 30/12/2026: con «Reintentar»
-    c.innerHTML = '<div class="gd-aviso-error" role="alert"><span>' + esc(e.message || 'No se pudo cargar tu malla') + '</span><button type="button" class="btn-sm gd-reintentar" data-onclick="mallaMiaRender(' +
+    html = '<div class="gd-aviso-error" role="alert"><span>' + esc(e.message || 'No se pudo cargar tu malla') + '</span><button type="button" class="btn-sm gd-reintentar" data-onclick="mallaMiaRender(' +
       (idContenedor ? "'" + idContenedor + "'" : '') + ')">Reintentar</button></div>';
   }
+  if (yo !== currentUser) return; // entró otra persona antes de que llegara
+  c.innerHTML = html;
   if (!idContenedor && typeof mpMiaRender === 'function') mpMiaRender(); // Fase 363: «Mi puntualidad» (solo la asesora)
 }
 

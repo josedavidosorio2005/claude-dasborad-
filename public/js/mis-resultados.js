@@ -47,11 +47,13 @@ function calMisMonitoreos(){ return _misMonitoreosAll; }
 // ═══════════════════════════════════════════════════════════
 var _misMonitoreosNuevos = 0;
 async function calCargarAlertaNuevos(){
+  var yo = currentUser; // 30/12/2026: si mientras llega entra otra persona, esto ya no es suyo
   try{
     var r = await apiRequest('GET','/monitoreos/mios/nuevos');
+    if(yo !== currentUser) return;
     _misMonitoreosNuevos = (r && r.count) || 0;
     if(typeof notifRecibir === 'function') notifRecibir('monitoreos', { n: _misMonitoreosNuevos, ultimo: r && r.ultimo }); // 29/12/2026: campana y sonido
-  }catch(e){ _misMonitoreosNuevos = 0; }
+  }catch(e){ if(yo !== currentUser) return; _misMonitoreosNuevos = 0; }
   renderAlertaNuevos();
 }
 function renderAlertaNuevos(){
@@ -76,7 +78,9 @@ function asesorVerAlertaNuevos(){
 // Si ya estaba marcado, el servidor no hace nada (idempotente) -- igual se
 // vuelve a pedir el contador por si este era el ultimo nuevo pendiente.
 async function marcarMonitoreoVisto(id, idx){
+  var yo = currentUser;
   try{ await apiRequest('PUT','/monitoreos/'+id+'/visto'); }catch(e){ return; }
+  if(yo !== currentUser) return;
   if(idx !== undefined && typeof mrQuitarSinVer === 'function') mrQuitarSinVer(idx); // pedido de Edwin (23/11)
   await calCargarAlertaNuevos();
 }
@@ -88,9 +92,10 @@ function onMrMesChange(){
 }
 // 30/12/2026 (internet lento): mientras llega dice que está cargando y, si falla, ofrece «Reintentar». Antes quedaba en blanco y, sin conexión,
 // todo en cero («Aún no tienes monitoreos»), también encima de lo que ya se veía. `_mrDe`: de quién es lo dibujado.
-var _mrVez = 0, _mrDe, MR_QUIETA_MS = 30000;
+var _mrVez = 0, _mrDe, _mrVacio = null, MR_QUIETA_MS = 30000;
 async function renderMisResultados(){
   var vez = ++_mrVez, yo = currentUser && currentUser.id, cuerpo = document.getElementById('mr-cuerpo');
+  if(_mrVacio === null) _mrVacio = cuerpo.innerHTML; // como viene en la página, para dejarlo igual al salir
   function aviso(html){ document.getElementById('mr-aviso').innerHTML = html; }
   function fallo(texto){
     if(vez !== _mrVez) return;
@@ -110,6 +115,20 @@ async function renderMisResultados(){
   _misMonitoreosAll = lista.sort(function(a,b){ return (a.fecha||'').localeCompare(b.fecha||''); });
   _mrDe = yo; cuerpo.hidden = false; aviso('');
   mrDibujar();
+}
+// 30/12/2026: cerrar sesión no recarga la página. Al salir, y al entrar o salir de «Ver como», el portal queda como recién abierto: sin los
+// monitoreos, el mes elegido, el aviso de nuevos, el detalle, la malla ni la puntualidad de quien sale. Lo que había pedido y llegue después no
+// se dibuja (aquí por `_mrVez`; en lo demás, porque `currentUser` ya es otro).
+function mrAlSalir(){
+  _mrVez++; _mrDe = undefined; _mrMesFiltro = '';
+  _misMonitoreosAll = []; _misMonitoreosList = []; _misMonitoreosNuevos = 0;
+  Object.keys(_mrc).forEach(function(id){ try{ _mrc[id].destroy(); }catch(e){} delete _mrc[id]; });
+  var cuerpo = document.getElementById('mr-cuerpo');
+  cuerpo.hidden = true;
+  if(_mrVacio !== null) cuerpo.innerHTML = _mrVacio;
+  renderAlertaNuevos();
+  document.querySelectorAll('#mr-aviso, #nb-user-asesor, #asesor-alerta-nuevos-texto, #asesor-menu-calidad-badge, #detalle-monitoreo-modal .dm-readonly, #dm-preview, #dm-items-wrap, #malla-mia, #malla-mia-punt, #malla-mia-calidad')
+    .forEach(function(x){ x.textContent = ''; });
 }
 function mrDibujar(){
   var allArr = calMisMonitoreos();

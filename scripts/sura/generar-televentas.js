@@ -397,6 +397,7 @@ X('if(n==null)delete c[t.dataset.mf];else c[t.dataset.mf]=n;await API.config("me
 //  3) Al terminar de guardar una meta o un código, la tabla se pone al día sin borrar lo que se está escribiendo (pintarTabla). Al agregar o
 //     quitar una fila, esa tabla espera a que se guarde (conFilas): antes se borraba lo escrito, o quedaba en otra fila.
 //  4) Dos clics seguidos en «Quitar» o «Agregar» un asesor cuentan una vez.
+//  5) Al cerrar sesión el tablero se desarma (stvAlSalir): sus dos escuchas del teclado se sueltan con API.fin y no queda en memoria.
 X(['async function cargar(){ // Fase 215: todo sale de la API (resumen + cada base por mes)',
   '  PINTADO=null;const R=stvLimpiarTexto(await API.resumen()),cfg=R.config||{};PERM=R;',
   '  DB={};if(cfg.metas)DB.__metas=cfg.metas;if(cfg.metasI)DB.__metasI=cfg.metasI;if(cfg.agc)DB.__agc=cfg.agc;if(cfg.dic)DB.__dic=cfg.dic;if(cfg.tip)DB.__tip=cfg.tip;AGALIAS=cfg.agalias||{};',
@@ -441,6 +442,8 @@ X('T.splice(+b.dataset.tx,1);tipSave(T).then(renderTip)}', 'T.splice(+b.dataset.
 X('T.push(v);tipSave(T).then(renderTip)}});', 'T.push(v);conFilas("tipbox",tipSave(T),renderTip)}});', 1);
 X('if(g==="out")o.out.push(a);', 'if(g==="out"&&!o.out.includes(a))o.out.push(a);', 1);
 X('if(g==="in")o.in.push(a);', 'if(g==="in"&&!o.in.includes(a))o.in.push(a);', 1);
+X('if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()});', 'if(e.key==="Escape"&&!$("mdl").hidden)cerrarM()},{signal:API.fin});', 1);
+X('else if(G4V){G4V="";draw4()}});', 'else if(G4V){G4V="";draw4()}},{signal:API.fin});', 1);
 
 {
   // sin imprimir contexto (podria traer datos): solo cual quedo

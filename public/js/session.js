@@ -319,6 +319,8 @@ function doLogout(){
   if(typeof notifAlSalir === 'function') notifAlSalir(); // 29/12/2026: campana y sonido
   if(typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: STA y gestiones proactivas (datos de pacientes)
   if(typeof cerrarVentanasAbiertas === 'function') cerrarVentanasAbiertas(); // Fase 362: toda ventana abierta (Calidad, etc.)
+  if(typeof mrAlSalir === 'function') mrAlSalir(); // 30/12/2026: portal de la asesora
+  if(typeof stvAlSalir === 'function') stvAlSalir(); // 30/12/2026: Televentas (SURA)
   currentUser=null; authToken=null; users=[]; historial=[]; historialTotal=null; historialInfo={ total: 0, totalFiltrado: 0, limite: 1000, recortado: false };
   seedDemoActivo=false; renderSeedDemoBanner();
   hideAllPages();
