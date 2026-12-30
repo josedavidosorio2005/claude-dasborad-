@@ -9,7 +9,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## 1.451.0 — 30/12/2026
 
-- **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte». La puede usar cualquier empleado con usuario. Los clientes no la ven.
+- **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.
 - **El formulario es corto:** qué pasa (equipo, monitor, diadema, internet, Wolkvox, SinCo, claves…), si puedes seguir trabajando, si le pasa a más personas, qué ocurre y, si quieres, una foto.
 - **Si a un compañero se le dañó el equipo,** lo puedes pedir a su nombre. Queda escrito quién lo pidió, y los dos lo ven.
 - **La prioridad sale sola:** Urgente si no puede trabajar o les pasa a varios; Alta si trabaja a medias; Normal si puede trabajar; Baja si es una consulta o una idea. Quien pide la ve. Sistemas la puede cambiar, escribiendo por qué, y queda en el historial.

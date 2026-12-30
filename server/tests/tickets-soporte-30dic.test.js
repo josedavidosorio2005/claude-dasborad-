@@ -207,8 +207,11 @@ test('avisos: a Sistemas lo que falta atender; a quien lo pidió, lo que cambió
   assert.ok(como); assert.equal((await request(app).get('/api/tickets/soporte/' + id).set(H(como))).status, 200);
   assert.ok((await av('sup')).mios.n === 1);
   assert.equal((await request(app).post('/api/tickets/soporte').set(H(como)).send(vale())).status, 403);
+  // Lo que alguien de Sistemas pide para sí le queda en la bandeja, y le suena a los demás, no a esa persona.
+  const antes = [(await av('sis')).bandeja, (await av('adm')).bandeja]; await pide('sis', { descripcion: 'para mí' });
+  const luego = [(await av('sis')).bandeja, (await av('adm')).bandeja]; assert.deepEqual([luego[0].n - antes[0].n, luego[0].ultimo - antes[0].ultimo, luego[1].ultimo > antes[1].ultimo], [1, 0, true]);
   const entra = (await request(app).get('/api/tickets/campanas').set(H(tk.sis))).body;
-  assert.deepEqual([entra.soporte, entra.atiende, entra.gestor, entra.avisos.bandeja.n], [true, true, false, 1], 'al entrar no hace falta otra consulta');
+  assert.deepEqual([entra.soporte, entra.atiende, entra.gestor, entra.avisos.bandeja.n], [true, true, false, 2], 'al entrar no hace falta otra consulta');
 });
 
 test('un segundo intento con internet lento no crea otro pedido', async () => {

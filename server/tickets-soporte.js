@@ -200,12 +200,12 @@ function puedeFoto(actor, f) { return !esSuyo(actor, f) ? { status: 403, error: 
 function anotarFoto(db, actor, f, ahora) { anotar(db, f.id, 'FOTO', actor, ahora, { paraSistemas: false }); }
 const esSoporte = (db, id) => !!db.prepare('SELECT 1 FROM tickets_soporte WHERE ticketId = ?').get(id);
 
-// ── Avisos ── n: cuántos faltan (por atender o por ver); ultimo: el evento más nuevo, para saber si llegó algo.
+// ── Avisos ── n: cuántos faltan (por atender o por ver); ultimo: el evento más nuevo de otra persona, para saber si llegó algo (lo propio no suena).
 function avisos(db, actor) {
   const yo = clave(actor), r = {};
   if (atiende(actor)) {
     const b = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(prioridad = 'URGENTE'), 0) urgentes FROM tickets_soporte WHERE porAtender = 1 AND estado != 'CERRADO'").get();
-    r.bandeja = { n: b.n, urgentes: b.urgentes, ultimo: db.prepare('SELECT COALESCE(MAX(id), 0) u FROM tickets_soporte_eventos WHERE paraSistemas = 1').get().u };
+    r.bandeja = { n: b.n, urgentes: b.urgentes, ultimo: db.prepare('SELECT COALESCE(MAX(id), 0) u FROM tickets_soporte_eventos WHERE paraSistemas = 1 AND autorClave != ?').get(yo).u };
   }
   const m = db.prepare(`SELECT COUNT(DISTINCT s.ticketId) n, COALESCE(MAX(e.id), 0) ultimo FROM tickets_soporte s JOIN tickets_soporte_eventos e ON e.ticketId = s.ticketId
     WHERE e.autorClave != @yo AND ((s.paraClave = @yo AND e.id > s.vistoPara) OR (s.creoClave = @yo AND s.paraClave != @yo AND e.id > s.vistoCreo))`).get({ yo });

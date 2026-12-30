@@ -8,7 +8,7 @@
 
 var TKS_BANDEJA_MS = 2 * 60 * 1000;
 var TKS_MIOS_MS = 5 * 60 * 1000;
-var _tks = { ve: false, atiende: false, n: 0, ultimo: 0, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
+var _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
 
 function _tksEl(id) { return document.getElementById('tks-' + id); }
 function _tksVer(id, si) { _tksEl(id).classList.toggle('hidden', !si); }
@@ -29,7 +29,7 @@ function soporteAlEntrar(r) {
 function soporteAlSalir() {
   clearTimeout(_tks.timer);
   clearTimeout(_tks.buscar);
-  _tks = { ve: false, atiende: false, n: 0, ultimo: 0, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
+  _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
   if (!_tksEl('form')) return;
   _tksFormLimpio();
   _tksEl('lista').textContent = '';
@@ -39,7 +39,7 @@ function soporteAlSalir() {
 }
 function _tksAvisos(a) {
   a = a || {};
-  var b = a.bandeja, m = a.mios || { n: 0, ultimo: 0, abiertos: 0 }, llego = !!b && b.ultimo > _tks.ultimo && _tks.ultimo > 0;
+  var b = a.bandeja, m = a.mios || { n: 0, ultimo: 0, abiertos: 0 }, llego = !!b && _tks.ultimo >= 0 && b.ultimo > _tks.ultimo;
   _tks.n = (b ? b.n : 0) + m.n;
   if (b) _tks.ultimo = b.ultimo;
   if (typeof notifRecibir === 'function') {

@@ -105,6 +105,20 @@ test('la foto es del pedido que está abierto, y al salir no queda', async () =>
   assert.deepEqual([p.e('foto-img').src, p.ctx._tks.foto, p.ctx._tks.detalle, p.e('det-desc').textContent, p.e('g-responsable').textContent], [undefined, null, null, '', '']);
 });
 
+test('la tarjeta del menú: el equipo encuentra el soporte; a un cliente no se le nombra', () => {
+  const D = require('../../public/js/dashboards-logic.js'), sub = (rol, admin, sin) => (D.dashTarjetasEntrada(rol, admin, false, sin).find((t) => t.key === 'tickets') || {}).sub;
+  for (const r of ['ASESOR', 'SUPERVISOR', 'CALIDAD', 'REPORTES', 'GERENCIA', 'GESTION_HUMANA', 'SISTEMAS', 'INVENTARIO', 'AUX_ADMIN']) assert.match(sub(r, false), /soporte a Sistemas/, r);
+  assert.match(sub(null, true), /soporte a Sistemas/);
+  assert.deepEqual([sub('CLIENTES_DASH', false), sub(undefined, false), sub('CLIENTES_DASH', false, true)], ['Reporta un problema, una pregunta o una idea', 'Reporta un problema, una pregunta o una idea', undefined]);
+});
+
+test('la bandeja abierta se pone al día sola cuando llega uno', async () => {
+  const p = pagina(() => ({ tickets: [], atiende: true })); p.nodos['modal-tickets'].classList.add('show');
+  const b = (ultimo) => ({ bandeja: { n: 1, ultimo }, ...mios(0, 0) });
+  p.ctx.soporteAlEntrar({ soporte: true, atiende: true, avisos: b(0) }); assert.equal(p.pedidos.length, 0, 'al entrar, nada');
+  p.ctx._tksAvisos(b(0)); assert.equal(p.pedidos.length, 0); p.ctx._tksAvisos(b(8)); assert.deepEqual(p.pedidos.map((x) => x[1]), ['/tickets/soporte']);
+});
+
 test('la pestaña y el formulario: qué se pregunta, y el aviso', () => {
   const panel = INDEX.slice(INDEX.indexOf('id="tk-panel-soporte"'), INDEX.indexOf('id="tks-v-detalle"'));
   for (const id of ['tks-problema', 'tks-desc', 'tks-foto', 'tks-equipo', 'tks-buscar']) assert.match(panel, new RegExp('<label[^>]*for="' + id + '"'), id);

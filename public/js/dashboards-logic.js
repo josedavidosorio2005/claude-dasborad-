@@ -107,7 +107,8 @@ function dashTarjetasEntrada(rol, esFullAdmin, puedeCargar, sinTickets, malla) {
   if (esFullAdmin) t.push({ key: 'talento', label: 'Talento humano', sub: 'Empleados, ausentismos y vacaciones', icon: 'i-contact', accion: 'talentoHumanoAbrir' });
   // Fase 364 (pedido de Edwin 18/11, B2): «Sugerencias / Tickets» como tarjeta propia (antes en la barra superior).
   // Fase STA (usuario, 20/11/2026): el cliente de ORLANT no ve Tickets (sinTickets).
-  if (!sinTickets) t.push({ key: 'tickets', label: 'Sugerencias / Tickets', sub: 'Reporta un problema, una pregunta o una idea', icon: 'i-message-circle', accion: 'ticketsAbrir' });
+  // 30/12/2026: el equipo pide ahí el soporte a Sistemas (tickets-soporte.js); un cliente no, y su tarjeta sigue igual.
+  if (!sinTickets) t.push({ key: 'tickets', label: 'Sugerencias / Tickets', sub: esFullAdmin || (rol && rol !== 'CLIENTES_DASH') ? 'Pide soporte a Sistemas, pregunta o envía una idea' : 'Reporta un problema, una pregunta o una idea', icon: 'i-message-circle', accion: 'ticketsAbrir' });
   return t;
 }
 
