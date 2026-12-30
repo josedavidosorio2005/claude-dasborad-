@@ -15,6 +15,8 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Al descargar un Excel original** sin conexión ya no dice que «no está guardado»: ofrece «Reintentar».
 - **Nada se guarda dos veces:** si la misma carga llega repetida, la plataforma la reconoce y deja una sola.
 - **Metas y códigos:** lo que se está escribiendo ya no se borra cuando termina de guardarse lo anterior. Sin conexión, lo escrito se queda y se guarda con «Reintentar».
+- **La pantalla de la asesora, en todas las campañas:** «Mis resultados» y «Mi malla» dicen que están cargando y, si se corta la conexión, ofrecen «Reintentar». Antes «Mis resultados» podía quedar en cero.
+- **En un equipo compartido:** al cerrar sesión, la pantalla de la asesora y el tablero de Televentas quedan como recién abiertos para quien entre después.
 - **Las cifras no cambian.** Para el supervisor y el cliente, el código que sale en vez de la cédula es más corto: son las mismas primeras letras de antes.
 
 
