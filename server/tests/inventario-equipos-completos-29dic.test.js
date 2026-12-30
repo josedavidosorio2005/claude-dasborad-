@@ -64,7 +64,7 @@ test('la regla está en un solo lugar: si la diadema deja de pedirse con torre, 
   assert.match(l.dice, /Completo es un portátil con mouse, o una torre con monitor, teclado y mouse\. /); assert.doesNotMatch(l.html, /iadema\s*<\/span>|diadema \(/);
   // Y no está repetida en otro archivo.
   const otros = ['inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js'].map((f) => fs.readFileSync(path.join(PUB, f), 'utf8')).join('\n');
-  assert.doesNotMatch(otros, /REGLA|equipo incompleto|INV_EQUIPOS\.(vale|falta)/); assert.equal(otros.split('INV_EQUIPOS.').length - 1, 2, 'la app solo pide la tarjeta y la vista');
+  assert.doesNotMatch(otros, /REGLA|equipo incompleto|INV_EQUIPOS\.(vale|falta)/); assert.deepEqual([...new Set(otros.match(/INV_EQUIPOS\.\w+/g))].sort(), ['INV_EQUIPOS.esTodoEnUno', 'INV_EQUIPOS.tarjeta', 'INV_EQUIPOS.vista'], 'la app solo pide la tarjeta, la vista y si un tipo es «Todo en uno» (30/12/2026)');
 });
 
 const GENTE = { 'Ana Inventada': 'torre monitor monitor teclado mouse diadema', 'Beto Inventado': 'portatil', 'Caro Inventada': 'portatil mouse diadema', 'Dora Inventada': 'taio1 teclado', 'Eva Inventada': 'tcel1' };

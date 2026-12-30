@@ -29582,3 +29582,18 @@ Pedido del usuario (30/12), al ver las capturas de «Una sola acta con todo»: e
 - **Las actas guardadas no se tocan:** el PDF se dibuja al descargarlo y no escribe nada. Las firmadas son el archivo que se subió.
 - **Prueba:** `inventario-nombres-pdf-30dic.test.js` (seis, con la librería de PDF de verdad, comparando contra el dibujo de antes). Se dañó el código a propósito de once maneras y alguna prueba notó cada una.
 - **Se revierte** con un PR que deshaga el merge.
+
+## 30/12/2026 (parte 4): Inventario Sistemas, Torre dice solo «Torre» y Todo en uno, solo «Todo en uno» (v1.450.2)
+
+Pedido del usuario (30/12): el formulario de Torres se titulaba «Torre / todo en uno», pero el todo en uno ya tiene su propio apartado.
+
+- **Por qué quedó así:** el 28/12 Bryan pidió «Torre / Todo en uno» en un solo registro, con el serial de la pantalla. Se cambió el título de Torres y se dieron los mismos campos al tipo «Equipos Todo en Uno (AIO)», que había creado Sistemas.
+- **No comparten el formulario:** cada tipo tiene el suyo y guarda en su propia lista. Comparten la forma: procesador, RAM, disco y pantalla.
+- **En Torre dice «Torre»:** el título de esa parte (formulario, ficha e impresión) y la tarjeta de «Registrar ingreso», que vuelve al texto de Edwin.
+- **En Todo en uno dice «Todo en uno»:** el título de esa parte (antes, «Datos del equipo») y «Serial del todo en uno» (antes, «Serial de la torre»). Se reconoce por el nombre del tipo, con la misma regla del equipo completo. Otro tipo de ese rango, si lo crean, queda como antes.
+- **Debajo del código** dice el tipo del que sigue («Torres» o «Todo en uno»), no el nombre del rango que comparten.
+- **Se dejó donde de verdad junta los dos:** el rango 20001 a 29999 («Torres / todo en uno») en «Rangos de códigos», en la plantilla y al elegir el rango de un tipo; la ayuda de la plantilla sobre el serial de la pantalla; y el texto de la regla del equipo completo. «Torre / CPU», en las actas, es el nombre que le puso Edwin y no cambia.
+- **Excel:** lo que se exporta no cambia ni un título. En la plantilla solo cambia el del serial del todo en uno. Un archivo de antes, con «Serial de la torre» o «serial», se importa igual.
+- **No cambia:** códigos, rangos, datos guardados, actas ni la regla del equipo completo. No hay migración.
+- **Prueba:** `inventario-torre-30dic.test.js` (siete), con los títulos de los Excel de antes copiados de esos archivos.
+- **Se revierte** con un PR que deshaga el merge.

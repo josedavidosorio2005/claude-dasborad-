@@ -46,10 +46,10 @@ test('el generador: cada cambio está una sola vez en lo que se sirve; si Edwin 
 });
 
 test('el formulario: Torres y el todo en uno que creó Sistemas piden lo mismo, y todo eso es opcional; ningún tipo pide sistema operativo, y los demás siguen igual', () => {
-  const a = abrir(DATOS()), PC = ['Serial de la torre', 'Procesador', 'Velocidad', 'RAM', 'Disco', 'Tipo de disco'];
+  const a = abrir(DATOS()), PC = ['Procesador', 'Velocidad', 'RAM', 'Disco', 'Tipo de disco'], SERIAL = { torre: 'Serial de la torre', taio1: 'Serial del todo en uno' };
   for (const sk of ['torre', 'taio1']) {
     const f = a.formulario(sk), n = Object.keys(f);
-    assert.deepEqual(n.filter((k) => f[k] === 'opc'), [...PC, 'Serial de la pantalla', 'Motivo / novedad', 'Adicionales'], sk); assert.equal(n.filter((k) => /serial/i.test(k)).length, 2, 'el de la torre y el de la pantalla');
+    assert.deepEqual(n.filter((k) => f[k] === 'opc'), [SERIAL[sk], ...PC, 'Serial de la pantalla', 'Motivo / novedad', 'Adicionales'], sk); assert.equal(n.filter((k) => /serial/i.test(k)).length, 2, 'el del equipo y el de la pantalla');
     for (const k of ['Marca', 'Modelo', 'Sede', 'Departamento / operación', 'Precio']) assert.equal(f[k], 'req', sk + ' · ' + k);
     assert.ok(!n.some((k) => QUITADO.test(k)), sk + ': ' + n);
   }
@@ -67,7 +67,7 @@ test('lo ya guardado no cambia; la pantalla sale en la ficha, en el buscador, en
   const v = abrir(DATOS()); assert.equal(v.run('JSON.stringify(DB.torre)'), JSON.stringify(DATOS().torre), 'abrir el Inventario no toca los equipos');
   assert.equal(v.run("itemsEq('torre',DB.torre[0])[0].desc"), 'UNO M1 · i5 · 8 GB · 256 GB', 'el acta de una torre de antes dice lo mismo');
   const a = abrir({ ...DATOS(), torre: [torre({ ...NUEVOS, ...SALIO })], taio1: [{ id: 'u1', codigo: '20002', marca: 'TRES', modelo: 'M3', serial: 'TOR-2', ram: '16 GB', so: 'Windows 10', serialpan: 'PAN-2', estado: 'Libre', propiedad: 'InConexion' }] });
-  for (const [sk, id, dice] of [['torre', 't1', ['Torre / todo en uno', 'Serial de la torre TOR-1', 'Serial de la pantalla PAN-1']], ['taio1', 'u1', ['Serial de la torre TOR-2', 'RAM 16 GB', 'Serial de la pantalla PAN-2']]]) {
+  for (const [sk, id, dice] of [['torre', 't1', ['Torre Marca UNO', 'Serial de la torre TOR-1', 'Serial de la pantalla PAN-1']], ['taio1', 'u1', ['Todo en uno Marca TRES', 'Serial del todo en uno TOR-2', 'RAM 16 GB', 'Serial de la pantalla PAN-2']]]) {
     a.run(`openDetail('${sk}','${id}')`); const f = texto(a.el('#mbody').innerHTML); a.run(`printFicha('${sk}','${id}')`); const p = texto(a.el('#print').innerHTML);
     for (const d of dice) { assert.ok(f.includes(d), 'ficha: ' + d); assert.ok(p.includes(d), 'ficha impresa: ' + d); }
     assert.doesNotMatch(f, QUITADO); assert.doesNotMatch(p, QUITADO);
@@ -96,8 +96,8 @@ test('Excel: el serial de la pantalla se exporta y se vuelve a importar; la plan
   for (const k of ['serialpan', 'serialt', 'procesador', 'ram', 'discod']) assert.equal(b.run('DB.torre[0]')[k], a.run('DB.torre[0]')[k], k);
   assert.deepEqual([b.run('DB.taio1[0]').serial, b.run('DB.taio1[0]').serialpan], ['TOR-2', 'PAN-2']);
   // La plantilla: los nombres que se ven en el formulario, y cada uno se reconoce.
-  a.run('ACT.invPlantilla()'); const titulos = (h) => XLSX.utils.sheet_to_json(a.libro.Sheets[h], { header: 1 })[0], COL = ['Serial de la torre', 'Procesador', 'RAM', 'Disco', 'Serial de la pantalla'];
-  for (const h of ['Torres', 'Todo en Uno (AIO)']) { assert.deepEqual(COL.filter((c) => !titulos(h).includes(c)), [], h); assert.ok(!titulos(h).some((x) => QUITADO.test(x)), h); }
+  a.run('ACT.invPlantilla()'); const titulos = (h) => XLSX.utils.sheet_to_json(a.libro.Sheets[h], { header: 1 })[0], COL = ['Procesador', 'RAM', 'Disco', 'Serial de la pantalla'], SERIAL = { Torres: 'Serial de la torre', 'Todo en Uno (AIO)': 'Serial del todo en uno' };
+  for (const h of ['Torres', 'Todo en Uno (AIO)']) { assert.deepEqual([SERIAL[h], ...COL].filter((c) => !titulos(h).includes(c)), [], h); assert.ok(!titulos(h).some((x) => QUITADO.test(x)), h); }
   assert.ok(!a.libro.SheetNames.some((h) => titulos(h).some((x) => /sistema operativo/i.test(x))), 'en ninguna hoja');
   const c = abrir(DATOS()), dice = await c.importar({ Torres: [Object.fromEntries(titulos('Torres').map((t) => [t, /serial/i.test(t) ? 'Z-' + t : '']))] });
   assert.doesNotMatch(dice, /no se reconocen|ya no usa/); assert.deepEqual(['serialt', 'serialpan'].map((k) => c.run('DB.torre[1]')[k]), ['Z-Serial de la torre', 'Z-Serial de la pantalla']);
