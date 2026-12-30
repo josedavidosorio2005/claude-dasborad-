@@ -172,6 +172,8 @@ test('pantalla, con internet lento: dice «Abriendo…» y «Guardando…», y n
   const p = pagina(), modal = p.el('#modal').classList, B = p.el('#enBoton'), ok = p.run('SINCO_INV.enlaces.leer'); let llega; const lenta = () => { p.run('SINCO_INV.enlaces').leer = () => new Promise((si, no) => { llega = { si: () => ok().then(si), no }; }); };
   lenta(); let q = p.run('ACT.enlaces()'); await espera(); assert.deepEqual([B.disabled, B.textContent, modal.contains('hide')], [true, 'Abriendo…', true]);
   llega.si(); await q; assert.deepEqual([B.disabled, B.textContent, modal.contains('hide')], [false, 'Usuarios de SinCo · 1 sin confirmar', false]); assert.match(p.el('#mtitle').textContent, /^Usuarios de SinCo$/);
+  // Si mientras tanto «Agentes» se volvió a pintar, abre igual.
+  p.run('closeModal()'); q = p.run('ACT.enlaces()'); await espera(); B.isConnected = false; llega.si(); await q; assert.ok(!modal.contains('hide')); B.isConnected = true;
   // Mientras llegaba, abrió otra ventana: no se la cambia. Si falla, se dice y el botón vuelve.
   p.run('closeModal()'); q = p.run('ACT.enlaces()'); await espera(); p.run("modal('Otra ventana','','')"); llega.si(); await q; assert.equal(p.el('#mtitle').textContent, 'Otra ventana');
   p.run('closeModal()'); q = p.run('ACT.enlaces()'); await espera(); llega.no(new Error('Sin conexión')); await q; assert.deepEqual([p.avisos.at(-1), B.disabled, modal.contains('hide')], ['Sin conexión', false, true]);

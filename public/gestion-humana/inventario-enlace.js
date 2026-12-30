@@ -39,7 +39,7 @@
     const b = $('#enBoton'), poner = (si, t) => { if (b) { b.disabled = si; b.textContent = t; } };
     poner(true, 'Abriendo…');
     try { await refrescar(); } catch (e) { return falla(e); } finally { poner(false, rotulo()); }
-    if ((!b || b.isConnected) && $('#modal').classList.contains('hide')) lista();
+    if ($('#enBoton') && $('#modal').classList.contains('hide')) lista(); // el botón puede ser otro: la vista se pinta de nuevo si llega algo de otra persona
   }
   function lista() {
     ficha = '';
