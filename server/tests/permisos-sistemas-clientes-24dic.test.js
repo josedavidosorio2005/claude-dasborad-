@@ -75,8 +75,8 @@ function escrituras() {
   });
   andar((app.router || app._router).stack); return [...out];
 }
-// Lo único que escribe esta cuenta: su sesión, los tickets de todos, el Inventario (por su rol) y la malla de su equipo (abajo).
-const SUYAS = [/^POST \/api\/csp-informe$/, /^(POST|PUT) \/auth\//, /^POST \/admin\/ver-como\/fin$/, /^POST \/monitoreos\/mios\/abierto$/, /^PUT \/monitoreos\/:id\/visto$/, /\/tickets\b/, /\/inv\//, /\/malla\//];
+// Lo único que escribe esta cuenta: su sesión, los tickets de todos, el Inventario (por su rol), la malla de su equipo (abajo) y lo que ella misma tiene por firmar (lo ajeno es 404: firmas-30dic.test.js).
+const SUYAS = [/^POST \/api\/csp-informe$/, /^(POST|PUT) \/auth\//, /^POST \/admin\/ver-como\/fin$/, /^POST \/monitoreos\/mios\/abierto$/, /^PUT \/monitoreos\/:id\/visto$/, /\/tickets\b/, /\/inv\//, /\/malla\//, /^POST \/firmas\//];
 const TABLAS = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").pluck().all().filter((t) => !['tokens_revocados', 'historial', 'login_intentos'].includes(t));
 const cuentas = () => Object.fromEntries(TABLAS.map((t) => [t, db.prepare(`SELECT COUNT(*) FROM "${t}"`).pluck().get()]));
 
