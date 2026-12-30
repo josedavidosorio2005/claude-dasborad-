@@ -2271,6 +2271,7 @@
     <button class="tk-cerrar" type="button" data-onclick="ticketsCerrar()" aria-label="Cerrar">×</button>
     <!-- 09/12 (Edwin): logo de InConexion en todos los módulos --><span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img/marca/logo-horizontal-color.png" srcset="img/marca/logo-horizontal-color.png 1x, img/marca/logo-horizontal-color@2x.png 2x" alt="InConexion" width="130" height="26"><img class="mod-logo mod-logo-tema-oscuro" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="" width="130" height="26"></span><h3 id="modal-tickets-title">Sugerencias / Tickets</h3>
     <div class="tk-tabs" aria-label="Sugerencias y tickets">
+      <button type="button" class="tk-tab-btn hidden" data-tk-tab="soporte" aria-controls="tk-panel-soporte">Soporte<span class="tk-badge hidden" data-tks-badge aria-hidden="true"></span></button><!-- 30/12/2026: solo empleados -->
       <button type="button" class="tk-tab-btn on" data-tk-tab="nuevo" aria-controls="tk-panel-nuevo">Nuevo</button>
       <button type="button" class="tk-tab-btn" data-tk-tab="mios" aria-controls="tk-panel-lista">Mis tickets</button>
       <button type="button" class="tk-tab-btn hidden" data-tk-tab="todos" aria-controls="tk-panel-lista">Todos<span class="tk-badge hidden" data-tk-badge aria-hidden="true"></span></button>
@@ -2295,6 +2296,75 @@
         </div>
         <div class="modal-btns"><button class="btn-primary" type="submit" id="tk-enviar-btn">Enviar</button></div>
       </form>
+    </section>
+    <!-- 30/12/2026 (pedido del usuario): soporte a Sistemas (tickets-soporte.js). La persona pide y ve lo suyo; Sistemas ve la bandeja. -->
+    <section id="tk-panel-soporte" class="tk-panel hidden" role="tabpanel" aria-label="Soporte de Sistemas">
+      <div id="tks-v-lista">
+        <div class="tks-barra"><p class="tk-ayuda-txt" id="tks-intro"></p><button type="button" class="btn-primary" data-onclick="soportePedir()">Pedir soporte</button></div>
+        <div class="tk-filtros hidden" id="tks-filtros">
+          <div class="ig"><label for="tks-f-estado">Estado</label><select id="tks-f-estado"></select></div>
+          <div class="ig"><label for="tks-f-prioridad">Prioridad</label><select id="tks-f-prioridad"></select></div>
+          <div class="ig"><label for="tks-f-responsable">Responsable</label><select id="tks-f-responsable"></select></div>
+        </div>
+        <div id="tks-lista" aria-live="polite"></div>
+      </div>
+      <div id="tks-v-form" class="hidden">
+        <button type="button" class="btn-cancel tk-volver" id="tks-form-volver" data-onclick="soporteVolver()">← Volver a la lista</button>
+        <form id="tks-form" novalidate>
+          <fieldset class="tks-preg"><legend>¿Para quién es?</legend>
+            <div class="tks-ops"><label><input type="radio" name="tks-para" value="mi" checked>Para mí</label><label><input type="radio" name="tks-para" value="otro">Para un compañero</label></div>
+          </fieldset>
+          <div class="ig hidden" id="tks-buscar-caja"><label for="tks-buscar">Nombre del compañero</label><input type="search" id="tks-buscar" maxlength="60" autocomplete="off" aria-describedby="tks-buscar-ayuda"><span class="tk-ayuda-txt" id="tks-buscar-ayuda">Escribe 3 letras o más y elígelo.</span><div class="tks-personas" id="tks-personas" aria-live="polite"></div></div>
+          <p class="tks-elegido hidden" id="tks-elegido"><span>Para: <strong id="tks-elegido-nombre"></strong></span><button type="button" class="btn-cancel" id="tks-cambiar" data-onclick="soporteCambiarPersona()">Cambiar</button></p>
+          <div class="ig"><label for="tks-problema">¿Qué pasa?</label><select id="tks-problema" required></select></div>
+          <div class="ig hidden" id="tks-equipo-caja"><label for="tks-equipo">¿Cuál de tus equipos? <span class="tk-opcional">(opcional)</span></label><select id="tks-equipo"></select></div>
+          <fieldset class="tks-preg"><legend id="tks-puede-lbl">¿Puedes seguir trabajando?</legend>
+            <div class="tks-ops"><label><input type="radio" name="tks-puede" id="tks-puede-SI" value="SI">Sí</label><label><input type="radio" name="tks-puede" value="A_MEDIAS">A medias</label><label><input type="radio" name="tks-puede" value="NO">No</label></div>
+          </fieldset>
+          <fieldset class="tks-preg"><legend>¿Le pasa a más personas?</legend>
+            <div class="tks-ops"><label><input type="radio" name="tks-varios" id="tks-varios-no" value="no">No</label><label><input type="radio" name="tks-varios" value="si">Sí</label></div>
+          </fieldset>
+          <div class="ig">
+            <label for="tks-desc">Descripción</label>
+            <textarea id="tks-desc" rows="4" maxlength="2000" required aria-describedby="tks-aviso tks-desc-cont"></textarea>
+            <div class="tk-ayuda"><span id="tks-aviso" class="tk-aviso"></span><span id="tks-desc-cont" class="tk-cont" aria-live="polite"></span></div>
+          </div>
+          <div class="ig"><label for="tks-foto">Foto <span class="tk-opcional">(opcional)</span></label><input type="file" id="tks-foto" accept="image/jpeg,image/png,image/webp" aria-describedby="tks-foto-ayuda"><span id="tks-foto-ayuda" class="tk-ayuda-txt">Solo la ven Sistemas, quien lo pide y para quien es.</span></div>
+          <div class="modal-btns"><button class="btn-primary" type="submit" id="tks-enviar">Enviar a Sistemas</button></div>
+        </form>
+      </div>
+      <div id="tks-v-detalle" class="hidden">
+        <button type="button" class="btn-cancel tk-volver" data-onclick="soporteVolver()">← Volver a la lista</button>
+        <h4 id="tks-det-titulo" class="tk-det-titulo" tabindex="-1"></h4>
+        <p class="tks-pills" id="tks-det-pills"></p>
+        <p class="tk-meta" id="tks-det-meta"></p>
+        <p class="tk-texto tk-det-desc" id="tks-det-desc"></p>
+        <p class="tk-meta" id="tks-det-pide"></p>
+        <div class="tk-adjunto hidden" id="tks-det-foto">
+          <span id="tks-foto-estado" role="status"></span>
+          <button type="button" class="btn-cancel" id="tks-foto-bajar" data-onclick="soporteBajarFoto()">Descargar la foto</button>
+          <label class="btn-cancel tks-foto-agregar" id="tks-foto-agregar">Agregar una foto<input type="file" id="tks-foto2" class="sr-only" accept="image/jpeg,image/png,image/webp"></label>
+          <img id="tks-foto-img" class="tk-adj-img hidden" alt="Foto del pedido de soporte">
+        </div>
+        <div class="tks-gestion hidden" id="tks-gestion">
+          <button type="button" class="btn-primary" id="tks-tomar" data-onclick="soporteTomar()">Tomar este pedido</button>
+          <div class="tk-filtros">
+            <div class="ig"><label for="tks-g-estado">Estado</label><select id="tks-g-estado"></select></div>
+            <div class="ig"><label for="tks-g-responsable">Responsable</label><select id="tks-g-responsable"></select></div>
+            <div class="ig"><label for="tks-g-prioridad">Prioridad</label><select id="tks-g-prioridad"></select></div>
+          </div>
+          <div class="ig hidden" id="tks-motivo-caja"><label for="tks-g-motivo">¿Por qué cambias la prioridad?</label><input type="text" id="tks-g-motivo" maxlength="300" autocomplete="off"></div>
+          <button type="button" class="btn-cancel" id="tks-guardar" data-onclick="soporteGuardar()">Guardar cambios</button>
+        </div>
+        <h4 class="tk-sub">Comentarios</h4>
+        <div id="tks-hilo"></div>
+        <div id="tks-resp-caja">
+          <div class="ig"><label for="tks-resp" id="tks-resp-lbl">Escribir un comentario</label><textarea id="tks-resp" rows="3" maxlength="2000" aria-describedby="tks-aviso-resp"></textarea><div class="tk-ayuda"><span class="tk-aviso" id="tks-aviso-resp"></span></div></div>
+          <div class="modal-btns"><button type="button" class="btn-cancel" id="tks-comentar" data-onclick="soporteComentar()">Enviar comentario</button><button type="button" class="btn-primary" id="tks-reabrir" data-onclick="soporteReabrir()">Reabrir el pedido</button></div>
+        </div>
+        <details class="tks-historial-caja" id="tks-historial-caja"><summary>Historial</summary><div id="tks-historial"></div></details>
+        <button type="button" class="btn-cancel tk-borrar" id="tks-borrar" data-onclick="soporteBorrar()">Borrar pedido</button>
+      </div>
     </section>
     <!-- Fase 364 (B2): tipos de ticket editables por ADMIN. -->
     <section id="tk-panel-tipos" class="tk-panel hidden" role="tabpanel" aria-label="Tipos de ticket">
@@ -2506,6 +2576,8 @@
 <script src="js/notificaciones.js"></script>
 <script src="js/tickets-logic.js"></script>
 <script src="js/tickets.js"></script>
+<script src="js/tickets-soporte-logic.js"></script>
+<script src="js/tickets-soporte.js"></script>
 <script src="js/ver-como.js"></script>
 <script src="js/vistos-logic.js"></script>
 <script src="js/vistos.js"></script>
