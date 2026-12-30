@@ -762,6 +762,10 @@ asumir en qué quedó una fase anterior.
   - **«Descargar el acta al guardar»** (pedido de Sistemas, 29/12/2026, v1.447.0): se elige al
     entregar, recibir o cambiar, y queda por cuenta en `inv_preferencias`. Sin marcar, el acta
     se crea igual, con su número, y queda en «Actas pendientes»: nunca se deja de crear.
+  - **«Una sola acta con todo»** (pedido de Sistemas, 29/12/2026, v1.449.0): firmada, cierra las
+    actas de ENTREGA pendientes que cubre por completo, con el mismo archivo. Nunca las de
+    devolución, las de cambio ni las posteriores. Anular una de las cerradas no borra ese
+    archivo; quitar la firma de la única las devuelve a pendientes.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

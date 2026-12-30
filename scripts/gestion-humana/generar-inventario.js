@@ -257,7 +257,7 @@ function cell(sk,k,v,r){`],
   ["observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})))}", "observacion:[h.obs,h.obsDev].filter(Boolean).join(' · ')})),{header:['tipo','codigo','equipo','agente','cedula','entregado','devuelto','observacion']})}"],
   ['XLSX.utils.json_to_sheet(data),MODE_T[mode][0])', "XLSX.utils.json_to_sheet(data,{header:[...new Set([...cols.map(c=>c[1]),'Serial'])]}),MODE_T[mode][0])"],
   // Actas: el buscador no encontraba lo que se ve en el renglón (la observación, la fecha, el tipo) ni el serial.
-  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
+  ["return !q||norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.tecnico,...a.items.map(i=>i.codigo+' '+i.elem+' '+i.eqCode)].join(' ')).includes(q)});", "return !q||tiene(norm([a.numero,a.nombre,a.cedula,a.operacion,a.motivo,a.obs,a.tecnico,fmtDT(a.creada),(ACTA_T[a.tipo]||ACTA_T.entrega).t,ACTA_ST[st][0],a.firmada?fmtDT(a.firmada.fecha)+' '+(a.firmada.nota||''):'',...a.items.map(i=>[i.codigo,i.elem,i.eqCode,i.desc,i.serial].join(' '))].join(' ')),q)});"],
   // «los sillas»: el género de un tipo propio no se guarda; sale de su nombre en singular.
   ["const fem=tag=>/^Nueva/.test(S[tag].nuevo||'');", "const fem=tag=>/^Nueva/.test(S[tag].nuevo||'')||(!!S[tag].custom&&/a$/.test(norm(S[tag].one).split(' ')[0]));"],
   // «Otro estado» en el Panel abre la lista con esos: el filtro «Estado» lo dice.
@@ -375,6 +375,26 @@ const DESCARGA_GH = [
   ["$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};", "$('#rcPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};"],
   ["$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f)}};", "$('#rtPdf').closest('.ghdrop').classList.toggle('ok',!!f);INV_COD.conFirmada(f)}};"],
 ];
+// Pedido de Sistemas (29/12/2026): «Una sola acta con todo». Al subirla firmada cierra las actas de entrega pendientes que cubre por completo; si se quita o se anula, vuelven a pendientes. La ventana,
+// la regla y los textos están en inventario-acta-unica.js, a mano; aquí, solo dónde se llaman. Ojo: un acta cerrada con otra usa el archivo de la otra, y anularla no lo borra.
+const UNICA_APP = [
+  ["const ACT={limpiar,setPT,", "const ACT={limpiar,setPT,/* SinCo (29/12/2026) */actaUnica:aid=>INV_UNICA.abrir(aid),generarUnica:()=>INV_UNICA.generar(),"],
+  ["if(acta)keys=acta.items.map(i=>i.key);\n", "if(acta)keys=acta.items.map(i=>i.key);\n  const cierra=await INV_UNICA.confirmar(acta);if(!cierra)return;/* SinCo (29/12/2026): ver inventario-acta-unica.js */\n"],
+  ["  if(acta){acta.firmada={fileId,fileName:file.name,size:file.size,fecha:nowLocal()}}\n  log('Acta firmada subida','agente',a?a.cedula:'',`${file.name} · ${keys.length} elemento(s)${acta?' · '+acta.numero:''}`);save();\n  toast('Acta firmada guardada.');", "  const hoy=acta&&DB.actas.find(x=>x.id===acta.id);let L=[];if(hoy){hoy.firmada={fileId,fileName:file.name,size:file.size,fecha:nowLocal()};L=INV_UNICA.cerrar(hoy,cierra)}\n  log('Acta firmada subida','agente',a?a.cedula:'',`${file.name} · ${keys.length} elemento(s)${acta?' · '+acta.numero:''}${L.length?' · cierra '+L.map(x=>x.numero).join(', '):''}`);save();\n  toast('Acta firmada guardada.'+(L.length?` Con ella quedaron firmadas: ${L.map(x=>x.numero).join(', ')}.`:''));"],
+  ["async function delFirma(fid){const f=DB.firmas.find(x=>x.id===fid);", "async function delFirma(fid){const f=DB.firmas.find(x=>x.id===fid);if(INV_UNICA.unicaDe(f))return INV_UNICA.quitar(f);"],
+  ["' También se quitará el PDF firmado asociado.':''}`,'Eliminar',true))return;\n  if(a.firmada){DB.firmas=DB.firmas.filter(f=>f.fileId!==a.firmada.fileId);try{await IDB.del(a.firmada.fileId)}catch(e){}}", "INV_UNICA.alAnular(a):''}`,'Eliminar',true))return;\n  if(a.firmada&&!a.firmada.con){const f=a.firmada.fileId;DB.firmas=DB.firmas.filter(x=>x.fileId!==f);try{await IDB.del(f)}catch(e){}INV_UNICA.reabrir(f)}"],
+  ["`<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,", "`${INV_UNICA.boton()}<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,"],
+  ["${st==='firmada'?'Cerrada '+esc(fmtDT(a.firmada.fecha)):", "${st==='firmada'?(a.firmada.nota?esc(a.firmada.nota)+'<br>':'Cerrada ')+esc(fmtDT(a.firmada.fecha)):"],
+  ["<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span></td>", "<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span>${x.firmada&&x.firmada.nota?`<br><small style=\"color:var(--muted)\">${esc(x.firmada.nota)}</small>`:''}</td>"],
+  // 30/12/2026 (pedido del usuario): el PDF lista también las actas que reúne, debajo de los elementos, y sus firmas nunca quedan solas en otra hoja.
+  ["else table(T.sec,acta.items);\n  if(y>215){d.addPage();y=20}", "else table(T.sec,acta.items);\n  y=INV_UNICA.enPdf(d,acta,y);/* SinCo (30/12/2026): las actas que reúne */\n  if(y>215){d.addPage();y=20}"],
+  ["  if(y>222){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl=", "  if(y>INV_UNICA.hasta(d,acta)){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl="],
+  ["if(y+needH>262){d.addPage();y=40}", "if(y+needH>(acta.todo?278:262)){d.addPage();y=40}"],
+  ["<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>`:''}", "<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>${INV_UNICA.boton(id)}`:''}"],
+];
+const UNICA_GH = [
+  ["<button class=\"btn ghost\" ${A('verHistAg',aid)}>Historial y actas<\\/button><span style=\"flex:1\"><\\/span><button class=\"btn ghost\" ${A('closeModal')}>Cerrar<\\/button>", "<button class=\"btn ghost\" ${A('verHistAg',aid)}>Historial y actas<\\/button>${eq.length&&!ret?INV_UNICA.boton(aid,' ghost'):''}<span style=\"flex:1\"><\\/span><button class=\"btn ghost\" ${A('closeModal')}>Cerrar<\\/button>"],
+];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
 
 function adaptarApp(js) {
@@ -427,6 +447,8 @@ function adaptarApp(js) {
   js = conRevision(js, TODO_EN_UNO);
   // k) La tarjeta «Equipos asignados» (Sistemas, 29/12/2026): ver EQUIPOS_APP.
   js = conRevision(js, EQUIPOS_APP);
+  // l) «Una sola acta con todo» (Sistemas, 29/12/2026): ver UNICA_APP.
+  js = conRevision(js, UNICA_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -540,8 +562,26 @@ const CSS_EQUIPOS = `
 .eqp-q{grid-column:1/-1;font-size:13.5px;line-height:1.9}
 .eqp-q small{line-height:1.45}
 .two>section.card{align-self:start}`;
+// 29/12/2026: «Una sola acta con todo» (inventario-acta-unica.js).
+const CSS_UNICA = `
+/* SinCo (29/12): «Una sola acta con todo»: las actas que se cierran, una por renglón. */
+.aunica{list-style:none;margin:8px 0;padding:0}
+.aunica li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.aunica li:first-child{border-top:0}
+.aunica small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.aunica-n{margin:4px 0;color:var(--muted);font-size:13px}
+/* En el celular, los botones de abajo de la ficha y del historial van de a tres por renglón; «Entregar», en el suyo. */
+@media (max-width:640px){
+  .mfoot:has([data-act=actaUnica])>span{display:none}
+  .mfoot:has([data-act=actaUnica]) .left{flex:1 1 72px;margin:0}
+  .mfoot:has([data-act=actaUnica]) .btn{flex:1 1 66px;min-height:44px;justify-content:center;text-align:center;white-space:normal;line-height:1.25;padding:6px 8px}
+  .mfoot:has([data-act=actaUnica]) .btn svg{display:none}
+  .mfoot .btn[data-act=actaUnica]{flex-basis:108px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=openActaGen]{flex-basis:90px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=doEntrega]{flex-basis:100%}
+}`;
 const GUIONES = `<script src="inventario-rangos.js"></script>
-<!-- Carga inventario-equipos.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
+<!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
@@ -609,8 +649,8 @@ ${GUIONES}
   // Scripts clásicos, no módulos: el vínculo reemplaza funciones globales de la app (window.render = …).
   const app = CABEZA('inventario-app.js', 'su lógica') + adaptarApp(p.app).trim() + '\n';
   const vinculo = CABEZA('inventario-gh.js', 'su integración con Gestión humana y su entrega desde Agentes') +
-    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH, ...DESCARGA_GH]);
-  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_DESCARGA.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
+    conRevision(adaptarVinculo(p.vinculo).trim() + '\n' + adaptarEntrega(p.entrega).trim() + '\n', [...REVISION_GH, ...EQUIPOS_GH, ...DESCARGA_GH, ...UNICA_GH]);
+  const archivos = cspInventario({ 'inventario.html': pagina, 'inventario.css': p.css.trim() + '\n' + CSS_CELULAR.trim() + '\n' + CSS_MARCA.trim() + '\n' + CSS_CODIGOS.trim() + '\n' + CSS_DESCARGA.trim() + '\n' + CSS_UNICA.trim() + '\n' + CSS_EQUIPOS.trim() + '\n' + CSS_REVISION.trim() + '\n', 'inventario-app.js': app, 'inventario-gh.js': vinculo });
   // Último seguro: nada con forma de dato de persona en lo que se publica (el repo es público).
   for (const [nombre, t] of Object.entries(archivos)) {
     if (/['"`]\d{7,10}['"`]|\b3\d{9}\b|[\w.+-]+@[\w-]+\.(?:com|co|net|org)\b/i.test(t)) throw new Error(`${nombre}: hay algo con forma de cédula, celular o correo`);
@@ -618,7 +658,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, CSS_DESCARGA, CSS_EQUIPOS, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

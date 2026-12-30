@@ -279,6 +279,22 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
 .bajar:has(:disabled){color:var(--muted);cursor:default}
 @media (max-width:768px){.bajar{min-height:44px}}
 @media (max-width:640px){.bajar{order:-1;flex:1 1 100%}}
+/* SinCo (29/12): «Una sola acta con todo»: las actas que se cierran, una por renglón. */
+.aunica{list-style:none;margin:8px 0;padding:0}
+.aunica li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.aunica li:first-child{border-top:0}
+.aunica small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.aunica-n{margin:4px 0;color:var(--muted);font-size:13px}
+/* En el celular, los botones de abajo de la ficha y del historial van de a tres por renglón; «Entregar», en el suyo. */
+@media (max-width:640px){
+  .mfoot:has([data-act=actaUnica])>span{display:none}
+  .mfoot:has([data-act=actaUnica]) .left{flex:1 1 72px;margin:0}
+  .mfoot:has([data-act=actaUnica]) .btn{flex:1 1 66px;min-height:44px;justify-content:center;text-align:center;white-space:normal;line-height:1.25;padding:6px 8px}
+  .mfoot:has([data-act=actaUnica]) .btn svg{display:none}
+  .mfoot .btn[data-act=actaUnica]{flex-basis:108px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=openActaGen]{flex-basis:90px}
+  .mfoot:has([data-act=actaUnica]) .btn[data-act=doEntrega]{flex-basis:100%}
+}
 /* SinCo (29/12): «Equipos asignados», una persona por renglón: quién es, qué le falta y qué tiene. */
 .kpi .v small{font-size:15px;font-weight:700;color:var(--muted)}
 .eqp-l{list-style:none;margin:10px 0 0;padding:0}

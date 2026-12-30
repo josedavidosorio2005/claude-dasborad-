@@ -7,7 +7,7 @@ const vm = require('vm');
 const API = require('../../public/gestion-humana/inventario-api.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
 const espera = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 function caja(sel) {
   const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};

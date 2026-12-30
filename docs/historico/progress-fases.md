@@ -29537,3 +29537,18 @@ Pedido de Sistemas. Asignan de a un elemento, y cada vez se les bajaba un PDF.
 - **Una sola acta con todo lo de una persona:** ya existía. Agentes › Abrir › «Historial y actas» › «Acta de entrega», o Actas › «Generar acta manual»: salen todos sus elementos marcados y se crea una sola. Lo que falta quedó propuesto (`pendientes.md`, 67).
 - **Prueba:** `inventario-acta-descarga-29dic.test.js` (ocho, con las rutas de verdad). En pantalla a 375, 768 y 1440, con descargas de verdad y dos cuentas.
 - **Se revierte** con un PR que deshaga el merge. La tabla nueva queda sin uso; no hay migración.
+
+## 30/12/2026: Inventario Sistemas, «Una sola acta con todo» (v1.449.0)
+
+Pedido de Sistemas (29/12): entregan de a un elemento y cada persona termina con varias actas por firmar.
+
+- **El botón** está en la ficha de la persona, en su historial y en «Actas pendientes». Usa el acta de entrega de siempre, con todo lo que la persona tiene asignado hoy. No sale si no tiene nada.
+- **Qué actas cubre** se anota al generarla: las de ENTREGA, pendientes, cuyos elementos están todos en ella. Por eso una posterior nunca se cierra con ella, aunque sea del mismo elemento.
+- **Al subirla firmada** se muestra primero cuáles se cierran y cuáles siguen pendientes. Al aceptar quedan «Firmada», con la nota «Firmada con el acta N.º …», la misma fecha y el mismo archivo. Conservan su número.
+- **No se cierran** las de devolución, las de cambio, las de otra persona ni las que tienen algo que ya se devolvió. Una que se firmó por aparte conserva su archivo.
+- **El archivo es uno solo.** Anular una de las cerradas no lo borra. Quitar la firma, desde cualquiera de sus elementos, o anular el acta única, lo borra y devuelve las demás a pendientes. «Cambiar PDF» de un elemento usa otro archivo.
+- **El PDF lista las actas que reúne** (pedido del usuario, 30/12), debajo de los elementos, con su número y su fecha. Dice lo mismo antes y después de firmada; una que se anuló no sale. Un puesto completo (cinco elementos y cinco actas) cabe en una hoja. Si no cabe, el texto que se firma pasa a la otra junto con las firmas. El PDF de las demás actas sale idéntico: comparados 84, de todos los tipos y de 1 a 30 elementos.
+- **En el celular,** los botones de abajo de la ficha y del historial van de a tres por renglón y sin ícono. Con el botón nuevo la ficha pasaba de tres a cinco renglones; quedó en tres.
+- **No cambia:** las actas de siempre, su numeración ni las que ya estaban firmadas.
+- **Prueba:** `inventario-acta-unica-29dic.test.js` (quince, con las rutas y la librería de PDF de verdad). En pantalla a 375, 768 y 1440, de principio a fin, con datos inventados.
+- **Se revierte** con un PR que deshaga el merge; no hay tabla ni migración nuevas. Las actas ya cerradas siguen firmadas, pero ojo: el código de antes sí borra el archivo al anular una de ellas, y las demás lo comparten.

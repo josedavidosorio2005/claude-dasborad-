@@ -15,7 +15,7 @@ const G = require('../../scripts/gestion-humana/generar-inventario.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
 const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
 const GH = 'inconexion_gh_empleados_v1';
 
 // La pantalla: cada selector es una caja que guarda lo que el código escribe en ella.
