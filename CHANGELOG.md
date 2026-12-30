@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.450.4 — 30/12/2026
+
+- **En un equipo compartido:** al cerrar sesión, la página se recarga sola y queda como recién abierta para quien entre después, en todos los módulos: sin textos a medio escribir, sin archivos elegidos y sin nada de lo que la otra persona tenía a la vista.
+- **Con internet lento** el botón dice «Cerrando la sesión…» un momento. Si se cayó la conexión, dice «Sin conexión. Reintentando…» y sigue solo cuando vuelve.
+- **Lo que se estaba guardando** al salir termina de guardarse primero.
+- **Al entrar:** el botón «Ingresar» se prende cuando la página terminó de cargar. Antes, con internet lento, a veces se pulsaba y no pasaba nada.
+
+
 ## 1.450.3 — 30/12/2026
 
 - **SURA, Televentas con internet lento:** el tablero se puede usar casi de inmediato. Cumplimiento, Agentes y Tipificaciones salen primero, con sus cifras completas. Mientras llegan Detalle ventas, Estrategias y Bases, dice que las está cargando.

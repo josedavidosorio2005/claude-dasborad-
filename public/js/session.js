@@ -28,6 +28,8 @@ async function doLogin() {
   if(btn){ btn.disabled=true; btn.textContent='Ingresando...'; }
 
   try {
+    // 30/12/2026: con Enter se alcanza a entrar antes de que lleguen todos los archivos de la página, y fallaba.
+    if(document.readyState==='loading') await new Promise(function(r){ document.addEventListener('DOMContentLoaded', r, {once:true}); });
     var data = await apiRequest('POST', '/auth/login', { user: u, password: p });
     authToken = data.token;
     _loginDatos = data; // Fase 357 (D): para volver de «ver como» a esta sesión (solo en memoria)
@@ -93,6 +95,11 @@ async function _entrarTrasLogin(data) {
   if (typeof ticketsAlEntrar === 'function') ticketsAlEntrar(); // Fase 356
 }
 document.getElementById('password').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+// 30/12/2026: el botón viene apagado en la página, y se prende cuando llegaron todos los archivos. Antes, con internet lento, pulsarlo no hacía nada.
+document.addEventListener('DOMContentLoaded', function(){
+  var btn=document.querySelector('.btn-login');
+  if(btn && btn.textContent==='Cargando…'){ btn.disabled=false; btn.textContent='Ingresar'; }
+});
 
 function hideAllPages(){
   ['login-page','admin-page','user-page','asesor-page','supervisor-page'].forEach(function(id){
@@ -303,10 +310,8 @@ function doLogout(){
   // Fase 357 (D): si se estaba viendo como otro usuario, se termina y se cierra la sesión del administrador.
   if(typeof verComoAntesDeSalir === 'function') verComoAntesDeSalir();
   _loginDatos = null;
-  // Fase 113 (tema A): registra el cierre de sesion en el Historial antes de
-  // limpiar el token -- "fire and forget" (no se espera la respuesta, nunca
-  // debe frenar ni poder fallar el cierre de sesion visible para el usuario).
-  if(authToken){ apiRequest('POST','/auth/logout').catch(function(){}); }
+  var token = authToken; // con él, _salirPaginaNueva cierra la sesión en el servidor y queda en el Historial (Fase 113)
+  if(typeof apiSesionNueva === 'function') apiSesionNueva(); // lo que esta sesión pidió y no ha llegado ya no le llega a nadie
   // Fase 171: el tablero vuelve a arrancar sin filtros para la proxima persona.
   try{ if(typeof closeGenericDashboard === 'function' && _gd && _gd.cliente) closeGenericDashboard(); }catch(e){}
   // Y cualquier ventana de carga que haya quedado abierta (el Centro se reabre solo tras guardar).
@@ -327,6 +332,34 @@ function doLogout(){
   document.getElementById('login-page').style.display='flex';
   ['username','password'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('login-error').style.display='none';
+  _salirPaginaNueva(token);
+}
+
+// 30/12/2026 (pedido del usuario): al cerrar sesión la página se recarga, y quien entra después la encuentra como recién abierta. Antes seguía siendo la
+// misma página: lo que un módulo no borrara (un texto a medio escribir, la foto elegida, una lista que llegara tarde) lo veía la persona siguiente. Este
+// es el único lugar que lo asegura, para todos los módulos y para los que vengan; lo de arriba solo hace que se vea limpia de una vez.
+//  - Recargar cuesta una consulta pequeña: los archivos ya están en el navegador (server.js, ?v= del deploy).
+//  - Primero contesta el servidor (es el mismo aviso que cierra la sesión): sin conexión, recargar dejaría la pantalla de error del navegador. Mientras
+//    tanto el ingreso no recibe nada: lo escrito se perdería y, sin conexión, tampoco serviría.
+//  - Antes se deja terminar lo que se estaba guardando (hasta SALIR_GUARDANDO_MS), con su sesión todavía abierta.
+// location.replace, y no reload: el navegador no repone lo que había escrito en las casillas, ni se vuelve a la página anterior con «Atrás».
+var SALIR_ESPERA_MS = 10000, SALIR_GUARDANDO_MS = 15000;
+async function _salirPaginaNueva(token){
+  var btn = document.querySelector('.btn-login'), guardando = typeof _apiGuardando !== 'undefined' ? Array.from(_apiGuardando) : [];
+  var pausa = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  [btn, document.getElementById('username'), document.getElementById('password')].forEach(function(x){ x.disabled = true; });
+  btn.textContent = 'Cerrando la sesión…';
+  await Promise.race([Promise.allSettled(guardando), pausa(SALIR_GUARDANDO_MS)]);
+  for(var i = 1; ; i++){
+    var corte = new AbortController(), reloj = setTimeout(corte.abort.bind(corte), SALIR_ESPERA_MS);
+    try {
+      var r = await fetch(API_BASE + '/auth/logout', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, keepalive: true, signal: corte.signal });
+      if(r.status < 500) break; // también 401: si la respuesta anterior se perdió, esa sesión ya quedó cerrada
+    } catch(e) { /* sin conexión, o demasiado lenta */ } finally { clearTimeout(reloj); }
+    btn.textContent = 'Sin conexión. Reintentando…';
+    await pausa(Math.min(i * 1000, 5000));
+  }
+  location.replace(location.pathname + location.search);
 }
 
 // ═══════════════════════════════════════════════════════════
