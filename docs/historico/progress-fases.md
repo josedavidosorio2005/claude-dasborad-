@@ -29552,3 +29552,20 @@ Pedido de Sistemas (29/12): entregan de a un elemento y cada persona termina con
 - **No cambia:** las actas de siempre, su numeración ni las que ya estaban firmadas.
 - **Prueba:** `inventario-acta-unica-29dic.test.js` (quince, con las rutas y la librería de PDF de verdad). En pantalla a 375, 768 y 1440, de principio a fin, con datos inventados.
 - **Se revierte** con un PR que deshaga el merge; no hay tabla ni migración nuevas. Las actas ya cerradas siguen firmadas, pero ojo: el código de antes sí borra el archivo al anular una de ellas, y las demás lo comparten.
+
+## 30/12/2026 (parte 2): Inventario Sistemas, «Cambiar» un elemento en un solo paso (v1.450.0)
+
+Pedido del usuario (30/12). Antes tocaba recibir uno, buscar otra vez a la persona y entregarle el otro: dos movimientos y dos actas.
+
+- **El botón «🔁 Cambiar»** está al lado de cada elemento que la persona ya tiene: en su ficha, en «Asignados» y en la lista de cada tipo. A quien ya no está activo en Gestión Humana solo se le recibe: en su ficha no sale el botón y, desde las listas, avisa y no abre la ventana.
+- **La ventana ya existía** en el HTML de Edwin, pero ningún botón llevaba a ella. Se elige el que recibe y se escribe el motivo; los dos son obligatorios. El que devuelve queda libre, en reparación o malo.
+- **Solo por otro de la misma categoría** (decisión del usuario, 30/12) que esté libre. Salen por código. Si no hay ninguno, lo dice y no hay qué guardar.
+- **Una sola acta, de tipo «Cambio»,** con el que devuelve, el que recibe y «Motivo del cambio: …» en las observaciones. Usa la casilla «Descargar el acta al guardar».
+- **Todo o nada:** los dos movimientos, el acta y el historial van en un solo guardado. Antes de tocar nada se mira que la persona siga activa, que todavía tenga el que devuelve y que el otro siga libre.
+- **Si otra persona guardó primero,** queda lo de ella completo, sale el aviso de siempre y no se genera acta. Sin red no se guarda nada en el servidor; cuando vuelve, se guarda completo y una sola vez.
+- **No cambia:** las actas ya creadas, firmadas o por firmar, ni «Recibir» y «Entregar». Las de cambio siguen sin entrar en «Una sola acta con todo».
+- **El motivo queda como se escribió.** Uno que empezara por «Cambio por…», como «Cambio por daño», salía en blanco en la lista de actas: ese comienzo era solo para los textos automáticos. Se corrigió para entregar, recibir y cambiar. En producción no había pasado: 24 actas, todas con su motivo.
+- **La firma de un acta de cambio** queda solo en el elemento que recibe. Antes quedaba también en el que devolvió, que la persona ya no tiene: no había cómo quitarla y el acta no podía volver a pendientes. Además, si ese elemento volvía a la misma persona, salía como firmado.
+- **La columna «Acciones»** ya no corta los botones: con tres, «Estado» quedaba a medias.
+- **Prueba:** `inventario-cambio-30dic.test.js` (trece, con las rutas y la librería de PDF de verdad). Se dañó el código a propósito de doce maneras y alguna prueba notó cada una. En pantalla a 375, 768 y 1440, de principio a fin (también firmarla y quitar la firma), con datos inventados.
+- **Se revierte** con un PR que deshaga el merge; no hay tabla ni migración nuevas. Las actas de cambio que se hayan hecho quedan igual.

@@ -295,6 +295,9 @@ table.t.cod-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
   .mfoot:has([data-act=actaUnica]) .btn[data-act=openActaGen]{flex-basis:90px}
   .mfoot:has([data-act=actaUnica]) .btn[data-act=doEntrega]{flex-basis:100%}
 }
+/* «Cambiar» (30/12): con tres botones, la columna de «Acciones» no se corta. */
+#cw td.act,#tw td.act{max-width:none}
+@media (max-width:768px){.f .dest label{min-height:44px;box-sizing:border-box}} /* «¿A dónde pasa?», para el dedo */
 /* SinCo (29/12): «Equipos asignados», una persona por renglón: quién es, qué le falta y qué tiene. */
 .kpi .v small{font-size:15px;font-weight:700;color:var(--muted)}
 .eqp-l{list-style:none;margin:10px 0 0;padding:0}

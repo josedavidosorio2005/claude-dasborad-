@@ -766,6 +766,9 @@ asumir en qué quedó una fase anterior.
     actas de ENTREGA pendientes que cubre por completo, con el mismo archivo. Nunca las de
     devolución, las de cambio ni las posteriores. Anular una de las cerradas no borra ese
     archivo; quitar la firma de la única las devuelve a pendientes.
+  - **«Cambiar» un elemento** (pedido del usuario, 30/12/2026, v1.450.0): un solo paso y un solo
+    guardado, todo o nada, por otro libre de la misma categoría y con el motivo. Sale UNA acta de
+    cambio y las ya creadas no se tocan. A quien no está activo en Gestión Humana solo se le recibe.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una
