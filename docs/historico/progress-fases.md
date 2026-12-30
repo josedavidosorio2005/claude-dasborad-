@@ -29557,7 +29557,7 @@ Pedido de Sistemas (29/12): entregan de a un elemento y cada persona termina con
 
 Pedido del usuario (30/12). Antes tocaba recibir uno, buscar otra vez a la persona y entregarle el otro: dos movimientos y dos actas.
 
-- **El botón «🔁 Cambiar»** está al lado de cada elemento que la persona ya tiene: en su ficha, en «Asignados» y en la lista de cada tipo. No sale para quien ya no está activo en Gestión Humana: a esa persona solo se le recibe.
+- **El botón «🔁 Cambiar»** está al lado de cada elemento que la persona ya tiene: en su ficha, en «Asignados» y en la lista de cada tipo. A quien ya no está activo en Gestión Humana solo se le recibe: en su ficha no sale el botón y, desde las listas, avisa y no abre la ventana.
 - **La ventana ya existía** en el HTML de Edwin, pero ningún botón llevaba a ella. Se elige el que recibe y se escribe el motivo; los dos son obligatorios. El que devuelve queda libre, en reparación o malo.
 - **Solo por otro de la misma categoría** (decisión del usuario, 30/12) que esté libre. Salen por código. Si no hay ninguno, lo dice y no hay qué guardar.
 - **Una sola acta, de tipo «Cambio»,** con el que devuelve, el que recibe y «Motivo del cambio: …» en las observaciones. Usa la casilla «Descargar el acta al guardar».
