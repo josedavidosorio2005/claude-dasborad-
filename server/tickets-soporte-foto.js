@@ -14,6 +14,10 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const PREFIJO = 'actas/soporte/';
 const EXT = ['jpg', 'png', 'webp'];
 const POR_DIA = 20;
+const UN_RATO = 2 * 60 * 1000;
+// El cupo se aparta antes de subir (el servidor es un solo proceso): con varias a la vez nadie se pasa del tope ni quedan archivos sueltos en S3. Se
+// suelta al terminar, también si falla; si S3 no contesta nunca, a los dos minutos.
+const subiendo = new Map(); // pedido → { quien, hasta }
 
 function leer(b) {
   const b64 = b.datos;
@@ -35,19 +39,25 @@ async function subir(db, id, cuerpo, quien, alGuardar, opts) {
   const sha = crypto.createHash('sha256').update(r.buf).digest('hex');
   const ya = () => { const f = deTicket(db, id); return !f ? null : f.sha256 === sha ? { status: 200 } : { status: 409, error: 'Este pedido ya tiene una foto' }; }; // el mismo envío, tras un corte
   if (ya()) return ya();
+  for (const [k, x] of subiendo) if (x.hasta <= Date.now()) subiendo.delete(k);
+  if (subiendo.has(id)) return { status: 409, error: 'Ya se está subiendo una foto a este pedido. Espera un momento.' };
   const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  if (db.prepare('SELECT COUNT(*) n FROM tickets_soporte_fotos WHERE subidoPor = ? AND subidoAt >= ?').get(quien, desde).n >= POR_DIA) return { status: 429, error: 'Llegaste al máximo de ' + POR_DIA + ' fotos en 24 horas' };
-  const key = PREFIJO + id + '-' + crypto.randomBytes(12).toString('hex') + '.' + r.tipo.ext;
-  const { PutObjectCommand } = require('@aws-sdk/client-s3');
-  await ((opts && opts.cliente) || cliente(env)).send(new PutObjectCommand({ Bucket: b, Key: key, Body: r.buf, ContentType: r.tipo.mime, ServerSideEncryption: 'AES256' }));
-  if (ya()) return ya(); // mientras subía llegó otra
-  if (!db.prepare('SELECT 1 FROM tickets_soporte WHERE ticketId = ?').get(id)) return { status: 404, error: 'Pedido no encontrado' }; // o lo borraron
-  db.transaction(() => {
-    db.prepare('INSERT INTO tickets_soporte_fotos (ticketId, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) VALUES (?,?,?,?,?,?,?,?)')
-      .run(id, limpiarNombre(cuerpo.nombre), r.tipo.mime, r.buf.length, sha, key, quien, new Date().toISOString());
-    alGuardar();
-  })();
-  return { status: 201 };
+  if (db.prepare('SELECT COUNT(*) n FROM tickets_soporte_fotos WHERE subidoPor = ? AND subidoAt >= ?').get(quien, desde).n + [...subiendo.values()].filter((x) => x.quien === quien).length >= POR_DIA) return { status: 429, error: 'Llegaste al máximo de ' + POR_DIA + ' fotos en 24 horas' };
+  const cupo = { quien, hasta: Date.now() + UN_RATO };
+  subiendo.set(id, cupo);
+  try {
+    const key = PREFIJO + id + '-' + crypto.randomBytes(12).toString('hex') + '.' + r.tipo.ext;
+    const { PutObjectCommand } = require('@aws-sdk/client-s3');
+    await ((opts && opts.cliente) || cliente(env)).send(new PutObjectCommand({ Bucket: b, Key: key, Body: r.buf, ContentType: r.tipo.mime, ServerSideEncryption: 'AES256' }));
+    if (ya()) return ya();
+    if (!db.prepare('SELECT 1 FROM tickets_soporte WHERE ticketId = ?').get(id)) return { status: 404, error: 'Pedido no encontrado' }; // o lo borraron
+    db.transaction(() => {
+      db.prepare('INSERT INTO tickets_soporte_fotos (ticketId, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) VALUES (?,?,?,?,?,?,?,?)')
+        .run(id, limpiarNombre(cuerpo.nombre), r.tipo.mime, r.buf.length, sha, key, quien, new Date().toISOString());
+      alGuardar();
+    })();
+    return { status: 201 };
+  } finally { if (subiendo.get(id) === cupo) subiendo.delete(id); }
 }
 
 async function entregar(db, id, opts) {

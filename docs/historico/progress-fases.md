@@ -29652,3 +29652,9 @@ Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el
 - **No cambia:** los tickets de siempre, su contador, sus rutas y sus permisos; el Inventario; la CSP. Tres tablas nuevas (`CREATE TABLE IF NOT EXISTS`), sin migración de datos. Sin correos ni páginas externas.
 - **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
 - **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (9). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.
+
+## 30/12/2026 (parte 9): Soporte, el cupo de la foto (v1.451.1)
+
+- **Qué cambia:** al llegar una foto, el servidor aparta su cupo antes de subirla a S3 (`subiendo`, en `server/tickets-soporte-foto.js`). Mientras sube, otra para el mismo pedido recibe 409, y las que van subiendo cuentan para el tope de 20 en 24 horas. El cupo se suelta al terminar, también si falla; si S3 no contesta nunca, a los dos minutos.
+- **No cambia:** quién puede subirla y verla, el tamaño, los tipos ni dónde se guarda.
+- **Prueba:** una nueva en `tickets-soporte-30dic.test.js`, con un S3 de mentira que contesta cuando se le dice; con el código de antes falla. **Se revierte** con un PR que deshaga el merge.
