@@ -25,6 +25,7 @@ const APP = lee('public/js/sura-televentas-app.js');
 const API = '/api/sura-televentas/SURA';
 const auth = (t) => ({ Authorization: 'Bearer ' + t });
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+const plazo = (f, ms) => { const t = setTimeout(f, ms); if (ms > 20000) t.unref(); return t; }; // los vigilantes largos no dejan el archivo esperando si una prueba falla
 // Lo que debe terminar solo: si el código se queda en «Reintentar», la prueba falla enseguida y lo dice, en vez de quedarse colgada.
 const pronto = (p, que) => { let t; return Promise.race([p, new Promise((si, no) => { t = setTimeout(() => no(new Error('se quedó esperando: ' + que)), 5000); })]).finally(() => clearTimeout(t)); };
 
@@ -370,6 +371,13 @@ test('al cerrar sesión, lo que quedó sin guardar no se manda con la cuenta que
   assert.deepEqual(t.toasts, []);
   for (const f of ['resumen', 'livianas', 'base']) await assert.rejects(t.a[f]('ventas', '2026-12'), /Se cerró la sesión/, f);
   assert.equal(t.a.fin.aborted, true);
+  let no; // un rechazo que llega cuando ya se cerró: sin aviso a quien entra después
+  const u = api(() => new Promise((si, n) => { no = n; })), c = u.a.config('metas', -1);
+  await espera(() => no);
+  u.a.cerrar();
+  no(rechazo(400, 'Meta inválida'));
+  await assert.rejects(pronto(c, 'no terminó de guardar'), /Meta inválida/);
+  assert.deepEqual(u.toasts, []);
   const oyen = [], d = global.document; // las escuchas del teclado que el tablero deja en el documento se sueltan con la misma señal
   global.document = { addEventListener: (que, f, o) => oyen.push([que, o && o.signal]) };
   try { stvCrearApp(stub(), { fin: 'la señal' }, () => false); } finally { global.document = d; }
@@ -434,7 +442,7 @@ test('la asesora: al cerrar sesión no queda nada suyo, y lo que venía en camin
   const nodos = {}, red = [], dibujos = [], campana = [], clases = () => { const s = new Set(['hidden']); return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c) }; };
   const nodo = (id) => (nodos[id] = nodos[id] || { id, innerHTML: '', textContent: '', hidden: true, classList: clases(), addEventListener() {} });
   const ctx = {
-    console, setTimeout, clearTimeout, Promise, esc: String, currentUser: { id: 5 }, CAL_PLANTILLAS: {}, CAL_PLANTILLAS_TODAS: [], _calPlantillasLoaded: false, showToast: (m) => dibujos.push('toast ' + m),
+    console, setTimeout: plazo, clearTimeout, Promise, esc: String, currentUser: { id: 5 }, CAL_PLANTILLAS: {}, CAL_PLANTILLAS_TODAS: [], _calPlantillasLoaded: false, showToast: (m) => dibujos.push('toast ' + m),
     document: { getElementById: nodo, querySelector: () => null, querySelectorAll: (s) => s.split(',').map((x) => nodo(x.trim())) }, notifRecibir: (que, d) => campana.push(d.n), _mlEl: nodo, _mpEl: nodo,
     mallaMiaHtml: (r) => 'malla de ' + r.de, mpMiaHtml: () => 'puntualidad', apiRequest: (m, ruta) => new Promise((si, no) => red.push({ ruta: ruta.replace(/\?.*/, ''), si, no })),
   };

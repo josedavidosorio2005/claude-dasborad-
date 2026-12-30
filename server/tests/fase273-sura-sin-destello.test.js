@@ -19,6 +19,7 @@ const vm = require('vm');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'js', 'sura-televentas.js'), 'utf8');
 const LENTO_MS = 300;
+const plazo = (f, ms) => { const t = setTimeout(f, ms); if (ms > 20000) t.unref(); return t; }; // el vigilante de un minuto no deja el archivo esperando si una prueba falla
 
 function clases(inicial) {
   const s = new Set(inicial || []);
@@ -71,7 +72,7 @@ function sandbox({ perm, falla }) {
   const pedidos = [];
   const red = { falla }; // se puede arreglar a mitad de la prueba (30/12/2026: «Reintentar»)
   const ctx = {
-    console, setTimeout, clearTimeout, AbortController,
+    console, setTimeout: plazo, clearTimeout, AbortController,
     window: {},
     document: {
       body: { style: {} },
@@ -194,11 +195,13 @@ test('al cerrar sesión el tablero se desarma: quien entra después lo arma de c
   assert.deepEqual([H.queda.n, C.queda.n], ['tablero, vacío', 'Cargar datos, vacío'], 'lo que quede andando escribe en algo que ya no está en la página');
   for (const t of [ctx._stv, ctx._stvCarga]) assert.deepEqual([t.host, t.root, t.app, t.api, t.cliente], [null, null, null, null, null]);
   assert.deepEqual([ctx._stv.listo, anio.innerHTML, apis[1]], [false, '', 'cerrada'], 'tampoco el año elegido');
+  const estado = ctx._stvEstadoCarga; let dice = 0;
+  ctx._stvEstadoCarga = (...a) => { dice++; return estado(...a); };
   ctx.avisos.length = 0;
   llega({});
   assert.equal(await enCargar, null, 'Cargar datos tampoco sigue');
   await enCamino;
-  assert.deepEqual(ctx.avisos, []);
+  assert.deepEqual([ctx.avisos, dice], [[], 0], 'la carga vieja ya no dice nada');
   assert.deepEqual(pedidos.slice(-1), ['GET /sura-televentas/SURA/resumen'], 'lo que faltaba bajar ya no se pide');
   assert.equal(apis[0].fin.aborted, true, 'y suelta el teclado');
 
