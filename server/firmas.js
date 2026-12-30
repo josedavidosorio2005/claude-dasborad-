@@ -90,20 +90,20 @@ function mias(db, actor) {
 }
 const mio = (db, actor, id) => (conCuenta(actor) ? db.prepare('SELECT * FROM firmas_pedidos WHERE id = ? AND cuentaId = ?').get(String(id), actor.id) : null);
 const NO_EXISTE = { status: 404, error: 'No tienes ese documento por firmar' };
+const YA_NO = 'Este documento cambió o se anuló, y ya no se firma aquí. Si hace falta, te lo vuelven a pedir.'; // el porqué lo ve quien lo pidió
 
-// Uno que ya no sirve se abre para decir por qué, sin el contenido.
+// Uno que ya no sirve se abre para decirlo, sin el contenido.
 function abrir(db, actor, id) {
   const p = mio(db, actor, id);
   if (!p) return NO_EXISTE;
   const no = p.estado === 'pendiente' ? porque(db, p) : '';
-  return { status: 200, pedido: { ...corto(p), estado: no ? 'anulada' : p.estado, motivo: no || p.motivo || '', cerradoAt: p.cerradoAt, contenido: no || p.estado === 'anulada' ? null : JSON.parse(p.contenido) } };
+  return { status: 200, pedido: { ...corto(p), estado: no ? 'anulada' : p.estado, motivo: no || p.estado === 'anulada' ? YA_NO : p.motivo || '', cerradoAt: p.cerradoAt, contenido: no || p.estado === 'anulada' ? null : JSON.parse(p.contenido) } };
 }
 
 function enDesacuerdo(db, actor, id, motivo, quien, ahora) {
   const p = mio(db, actor, id);
   if (!p) return NO_EXISTE;
-  const no = p.estado === 'pendiente' ? porque(db, p) : 'Este pedido ya se cerró';
-  if (no) return { status: 409, error: no };
+  if (p.estado === 'pendiente' ? porque(db, p) : p.estado === 'anulada') return { status: 409, error: YA_NO };
   return cerrar(db, p.id, 'desacuerdo', motivo, quien, ahora) ? { status: 200, pedido: p } : { status: 409, error: 'Este pedido ya se cerró' };
 }
 

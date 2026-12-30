@@ -9,6 +9,7 @@ const { test, before, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { espera, abrir } = require('./inventario-pantalla.js');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t }), ids = {}, tk = {};
 function cuenta(user, nombre, rol) {
@@ -59,7 +60,7 @@ test('se pide solo a quien tiene su usuario confirmado, y solo de un acta que fi
   const r = await pide('sis', 'ac1'); assert.equal(r.status, 201);
   const p = r.body.firmas.ac1; assert.deepEqual([p.estado, p.firmante, p.motivo], ['pendiente', 'Ana Pérez Prueba', '']); assert.match(p.id, /^[A-Za-z0-9_-]{22}$/, 'al azar, sin datos de nadie');
   assert.equal((await pide('sis', 'ac1')).body.firmas.ac1.id, p.id, 'pedirla dos veces es el mismo pedido'); assert.equal(abiertos(), 1);
-  for (const [id, status, dice] of [['ac3', 409, /no tiene su usuario de SinCo confirmado.*papel/], ['ac5', 409, /no la firma una persona/], ['ac6', 409, /Primero genera/], ['ac7', 409, /ya está firmada/], ['ac8', 409, /papel/], ['no-existe', 404, /ya no está/]]) {
+  for (const [id, status, dice] of [['ac3', 409, /no tiene su usuario de SinCo confirmado.*«Usuarios de SinCo».*papel/], ['ac5', 409, /no la firma una persona/], ['ac6', 409, /Primero genera/], ['ac7', 409, /ya está firmada/], ['ac8', 409, /papel/], ['no-existe', 404, /ya no está/]]) {
     const x = await pide('sis', id); assert.equal(x.status, status, id); assert.match(x.body.error, dice);
   }
   assert.equal(abiertos(), 1);
@@ -88,8 +89,8 @@ test('si el acta cambia, se elimina, se firma en papel o cambia el usuario de la
     db.exec('DELETE FROM firmas_pedidos; DELETE FROM inv_enlaces'); pon('agentes', PERSONAS); pon('actas', ACTAS()); await enlaza('a1', 'ana'); await enlaza('a2', 'bea');
     await pide('sis', 'ac1'); const id = (await mias('ana'))[0].id; await cambia();
     assert.deepEqual(await mias('ana'), [], caso); const r = await abre('ana', id);
-    assert.deepEqual([r.status, r.body.estado, r.body.contenido], [200, 'anulada', null], caso); assert.match(r.body.motivo, dice, caso);
-    const x = await no('ana', id, 'no'); assert.equal(x.status, 409, caso); assert.match(x.body.error, dice, caso); assert.equal((await estados('sis')).ac1.estado, 'anulada', caso);
+    assert.deepEqual([r.status, r.body.estado, r.body.contenido], [200, 'anulada', null], caso); assert.match(r.body.motivo, /cambió o se anuló/, caso);
+    const x = await no('ana', id, 'no'); assert.equal(x.status, 409, caso); assert.match(x.body.error, /cambió o se anuló/, caso); const s = (await estados('sis')).ac1; assert.equal(s.estado, 'anulada', caso); assert.match(s.motivo, dice, 'a Sistemas se le dice por qué: ' + caso);
   }
   // Cambió: se pide otra vez, y el de antes queda cerrado.
   db.exec('DELETE FROM firmas_pedidos'); pon('agentes', PERSONAS); pon('actas', ACTAS()); await enlaza('a1', 'ana'); await pide('sis', 'ac1'); const viejo = (await mias('ana'))[0].id; con({ obs: 'con cargador' })();
@@ -115,4 +116,25 @@ test('pedir una firma no vacía la caché de los tableros ni cambia el Inventari
   const antes = db.prepare('SELECT n FROM datos_version WHERE id = 1').get().n, doc = JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all());
   await pide('sis', 'ac1'); await no('ana', (await mias('ana'))[0].id, 'no');
   assert.equal(db.prepare('SELECT n FROM datos_version WHERE id = 1').get().n, antes); assert.equal(JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all()), doc);
+});
+
+// ── En pantalla: «Pedir firma» en «Actas», con una página simulada ──
+function pagina(firmas) {
+  const pedidos = [], lentas = [], p = abrir({ agentes: PERSONAS.map((x) => ({ ...x, estado: 'Activo' })), actas: ACTAS() }, async () => ({}), null, (ctx) => {
+    ctx.SINCO_INV.firmas = { leer: async () => { pedidos.push('lee'); return { firmas }; }, pedir: (id) => { pedidos.push('pide ' + id); return new Promise((si, mal) => lentas.push({ si: (f) => si({ firmas: f }), mal })); }, anular: async (id, m) => { pedidos.push('anula ' + id + ' ' + m); return { firmas: {} }; } };
+  });
+  return { ...p, pedidos, lentas, fila: (id) => p.run(`INV_FIRMA.fila(DB.actas.find((x) => x.id === '${id}'))`) };
+}
+test('pantalla: «Pedir firma» sale solo en las actas de una persona sin firmar; dice cómo va, escapado y en hora de Colombia', async () => {
+  const p = pagina({ ac2: { estado: 'pendiente', pedidoAt: '2026-12-30T21:05:00.000Z', firmante: 'Beatriz' }, ac4: { estado: 'desacuerdo', motivo: '<img src=x onerror=alert(1)>' } }); p.run('vActas()'); await espera();
+  assert.deepEqual(['ac1', 'ac2', 'ac3', 'ac4', 'ac5', 'ac6', 'ac7'].map((id) => { const f = p.fila(id); return f && f.boton.replace(/<[^>]+>/g, ''); }), ['Pedir firma', 'Anular pedido', 'Pedir firma', 'Pedir firma', null, null, null]);
+  assert.match(p.fila('ac2').dice, /Firma pedida el 30\/12\/2026 16:05/); assert.equal(p.fila('ac1').dice, ''); assert.match(p.fila('ac4').dice, /No está de acuerdo: &lt;img/); assert.ok(!p.fila('ac4').dice.includes('<img'));
+  p.run('vActas()'); p.run('vActas()'); await espera(); assert.deepEqual(p.pedidos, ['lee'], 'al volver a pintar no pregunta otra vez');
+});
+test('pantalla: el doble clic pide una sola vez; si el servidor dice que no, se ve por qué; anular pide el motivo', async () => {
+  const p = pagina({}); const a = p.run("ACT.firmaPedir('ac1')"); p.run("ACT.firmaPedir('ac1')"); await espera(); assert.deepEqual(p.pedidos, ['pide ac1']);
+  p.lentas[0].si({ ac1: { estado: 'pendiente', pedidoAt: '2026-12-30T21:05:00.000Z', firmante: 'Ana Pérez Prueba' } }); await a; assert.equal(p.avisos.at(-1), 'Listo: se le pidió la firma a Ana Pérez Prueba.');
+  const b = p.run("ACT.firmaPedir('ac3')"); await espera(); p.lentas[1].mal(new Error('Esta persona no tiene su usuario')); await b; assert.equal(p.avisos.at(-1), 'Esta persona no tiene su usuario');
+  p.run("ACT.firmaAnular('ac1')"); p.el('#fiMot').value = ' '; await p.run("ACT.firmaAnularYa('ac1')"); assert.equal(p.avisos.at(-1), 'Escriba por qué se anula.'); assert.equal(p.pedidos.length, 2);
+  p.el('#fiMot').value = 'La firma en papel'; await p.run("ACT.firmaAnularYa('ac1')"); assert.equal(p.pedidos.at(-1), 'anula ac1 La firma en papel'); assert.match(p.fila('ac1').boton, /Pedir firma/);
 });

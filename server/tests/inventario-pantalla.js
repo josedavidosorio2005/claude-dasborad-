@@ -7,7 +7,7 @@ const vm = require('vm');
 const API = require('../../public/gestion-humana/inventario-api.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js', 'inventario-firma.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
 const espera = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 function caja(sel) {
   const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};
@@ -36,7 +36,7 @@ function abrir(datos, red, guarda, antes) {
     open: () => ({ close() { orden.push('cierra la pestaña'); } }),
     document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: () => [], createElement: () => caja('nuevo') },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
-    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) }, enlaces: { leer: async () => ({ personas: [], cuentas: [] }) } } });
+    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) }, enlaces: { leer: async () => ({ personas: [], cuentas: [] }) }, firmas: { leer: async () => ({ firmas: {} }) } } });
   ctx.window = vm.runInContext('globalThis', ctx);
   if (antes) antes(ctx);
   for (const g of GUIONES) g.runInContext(ctx);

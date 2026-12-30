@@ -24,7 +24,7 @@ function actual(db, ref, memo) {
   if (!TITULO[a.tipo] || !a.agenteId) return { no: 'Esta acta no la firma una persona en SinCo' };
   if (a.generada === false || !a.numero || !(a.items || []).length) return { no: 'Primero genera el acta' };
   const cuenta = EN.cuentaDePersona(db, a.agenteId, a, memo.personas || (memo.personas = EN.personas(db)));
-  if (!cuenta) return { no: 'Esta persona no tiene su usuario de SinCo confirmado. Esta acta se firma en papel.' };
+  if (!cuenta) return { no: 'Esta persona no tiene su usuario de SinCo confirmado. Confírmelo en «Agentes», «Usuarios de SinCo», o hágale firmar el acta en papel.' };
   return { cuenta, titulo: TITULO[a.tipo] + ' ' + a.numero, contenido: copia(a) };
 }
 F.registrar(MODULO, actual);
