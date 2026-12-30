@@ -322,7 +322,7 @@ function listarBases(db, cliente) {
 // HMAC-SHA256 con una llave derivada del secreto del servidor: la misma
 // cedula da siempre el mismo valor (los cruces por cedula funcionan igual),
 // pero no se puede volver a la cedula sin la llave.
-// 30/12/2026 (internet lento): 10 letras (60 bits) y no 18. Van unos 400.000 y, al ser al azar, no se comprimen: eran dos tercios
+// 30/12/2026 (internet lento): 10 letras (60 bits) y no 18. Van cientos de miles y, al ser al azar, no se comprimen: eran dos tercios
 // de lo que bajaba la supervisora. Con 60 bits, que dos clientes distintos coincidan es menos de uno en un millon.
 const LARGO_SEUDONIMO = 10;
 function crearSeudonimo(secreto) {
