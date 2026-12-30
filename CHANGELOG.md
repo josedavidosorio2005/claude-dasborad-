@@ -7,7 +7,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
-## 1.451.1 — 30/12/2026
+## 1.451.1 — 31/12/2026
 
 - **Soporte, la foto:** mientras una foto está subiendo, no se recibe otra para el mismo pedido, y las que van subiendo cuentan para el máximo de 20 al día.
 

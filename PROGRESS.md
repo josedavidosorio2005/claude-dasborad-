@@ -1707,4 +1707,4 @@ mismo orden):
 - SURA: Televentas con internet lento se usa casi de inmediato, con «Reintentar» si se corta (v1.450.3, 2026-12-30).
 - Al cerrar sesión la página queda como recién abierta, en todos los módulos (v1.450.4, 2026-12-30).
 - Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).
-- Soporte: el cupo de la foto se aparta antes de subirla (v1.451.1, 2026-12-30).
+- Soporte: el cupo de la foto se aparta antes de subirla (v1.451.1, 2026-12-31).
