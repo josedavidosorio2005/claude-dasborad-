@@ -2,14 +2,14 @@
 // ese cambio. Si algo falla, no se guarda nada a medias; las actas de antes no cambian. Los archivos que se sirven, con una pantalla simulada (inventario-pantalla.js), contra las rutas de verdad.
 // Personas y elementos INVENTADOS.
 'use strict';
-const { test, before, beforeEach, afterEach } = require('node:test');
+const { test, before, after, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
-const { PUB, espera, abrir: pantalla } = require('./inventario-pantalla.js');
+const { PUB, espera, abrir: pantalla, archivo } = require('./inventario-pantalla.js');
 const E = require('../inv-estado');
 const G = require('../../scripts/gestion-humana/generar-inventario.js');
 const { jsPDF } = require('../../public/js/vendor/jspdf-4.2.1.umd.min.js');
@@ -32,8 +32,11 @@ const hay = () => Object.fromEntries(Object.entries(E.leerTodo(db)).map(([k, v])
 const quien = () => Object.fromEntries(Object.entries(monitores()).map(([k, m]) => [k, m.persona || m.estado]));
 const ASI = { a1: 'Ana Inventada', a2: 'Ana Inventada', c1: 'Caro Inventada', l1: 'Libre', l2: 'Libre', l3: 'Libre', r1: 'En reparación', b1: 'Malo' };
 const foto = () => JSON.stringify(db.prepare('SELECT seccion, valor, version FROM inv_estado ORDER BY seccion').all());
+const vivos = () => db.prepare('SELECT COUNT(*) n FROM inv_archivos WHERE borradoAt IS NULL').get().n, PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(300, 32), Buffer.from('\n%%EOF')]);
 const tk = {}, abiertos = [];
+after(() => { delete process.env.ACTAS_S3_BUCKET; delete app.locals.invS3Cliente; });
 before(async () => {
+  process.env.ACTAS_S3_BUCKET = 'prueba'; app.locals.invS3Cliente = { send: async () => ({}) };
   tk.uno = await tokenFor('admin', MASTER_PASSWORD);
   db.prepare("INSERT INTO users (nombre, user, rol, active, password_hash, perms, createdAt, debe_cambiar_password) VALUES ('Persona dos','cambio_dos','SISTEMAS',1,?,'{}',?,0)").run(bcrypt.hashSync('Clave#2026x', 4), new Date().toISOString()); tk.dos = await tokenFor('cambio_dos', 'Clave#2026x');
 });
@@ -47,20 +50,20 @@ beforeEach(datos);
 
 // Abre el Inventario con esa cuenta, como el navegador. `red.falla`: lo que contesta el servidor (o el error de no tener red) a lo que se manda a guardar.
 async function abrir(token = tk.uno) {
-  const red = { falla: null, puts: [] }, avisos = [], oye = {}; let p = null;
+  const red = { falla: null, puts: [] }, avisos = [], oye = {}, eligio = []; let p = null;
   const api = async (m, ruta, cuerpo) => { if (m === 'PUT') { if (red.falla) throw red.falla; red.puts.push(Object.keys(cuerpo.cambios || {}).sort()); } const r = await request(app)[m.toLowerCase()]('/api' + ruta).set('Authorization', 'Bearer ' + token).send(cuerpo); if (r.status >= 400) throw Object.assign(new Error(r.body.error), { status: r.status, data: r.body }); return r.body; };
   // Lo que guardó otra persona llega como en el navegador: con el evento que ya oye la app.
   const w = { localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, dispatchEvent: (e) => oye.storage(e), modal: () => {}, parent: { apiRequest: api }, INV_RANGOS: require('../../public/gestion-humana/inventario-rangos.js') };
   const aviso = { style: {}, setAttribute() {}, set textContent(t) { if (t) avisos.push(t); } };
-  vm.runInNewContext(lee('inventario-api.js'), { window: w, console, setTimeout, clearTimeout, Blob, StorageEvent: class { constructor(t, o) { Object.assign(this, o); } }, location: { search: '' }, document: { getElementById: (id) => (p && id !== 'inv-aviso' ? p.el('#' + id) : aviso), querySelector: () => aviso, createElement: () => ({}), body: { appendChild() {} } } });
+  vm.runInNewContext(lee('inventario-api.js'), { window: w, console, setTimeout, clearTimeout, Blob, FileReader: class { readAsDataURL(b) { b.arrayBuffer().then((x) => { this.result = 'data:;base64,' + Buffer.from(x).toString('base64'); this.onload(); }); } }, StorageEvent: class { constructor(t, o) { Object.assign(this, o); } }, location: { search: '' }, document: { getElementById: (id) => (p && id !== 'inv-aviso' ? p.el('#' + id) : aviso), querySelector: () => aviso, createElement: () => ({}), body: { appendChild() {} } } });
   for (let i = 0; i < 4000 && !w.SINCO_INV; i++) await new Promise((r) => setTimeout(r, 5));
-  p = pantalla({}, null, null, (ctx) => { ctx.INV_STORE = w.INV_STORE; ctx.SINCO_INV = w.SINCO_INV; ctx.addEventListener = (t, f) => { oye[t] = f; }; });
+  p = pantalla({}, null, null, (ctx) => { ctx.INV_STORE = w.INV_STORE; ctx.SINCO_INV = w.SINCO_INV; ctx.addEventListener = (t, f) => { oye[t] = f; }; ctx.document.querySelectorAll = (sel) => (sel === '.entSel' ? eligio : []); });
   p.poner('#sopTipo'); w.INV_COD = p.run('INV_COD'); p.run('var pdfReal=pdfActa,pdf=[];pdfActa=(a)=>{if(!INV_COD.sinNumero(a))pdf.push(a.numero)};download=()=>{}');
   const s = { ...p, red, avisos: p.avisos, choques: avisos, guardar: () => w.INV_STORE.guardarAhora(), pie: () => texto(p.el('#mfoot').innerHTML), cuerpo: () => texto(p.el('#mbody').innerHTML), titulo: () => p.el('#mtitle').textContent, abierta: () => !p.el('#modal').classList.contains('hide'), pdf: () => [...p.run('pdf')],
     // Pulsa un botón que esté de verdad en lo que se ve: `donde` es la ventana o una lista.
     pulsar: (html, accion) => { const m = new RegExp(`data-act="${accion}"(?: data-a="([^"]*)")?`).exec(html); assert.ok(m, 'no está el botón ' + accion); return p.run(`ACT.${accion}(${(m[1] === undefined ? [] : m[1].split('|')).map((x) => JSON.stringify(x)).join(',')})`); },
     llenar: (entra, motivo, pasa) => { p.el('#cbN').value = entra ? 'monitor|' + entra : ''; p.el('#cbM').value = motivo; p.el('input[name=dest]:checked').value = pasa || 'Libre'; },
-    ventana: (sale) => p.run(`ACT.openCambio('${ANA}','monitor','${sale}')`), cambiar: async (sale, entra, motivo = 'Se dañó', pasa) => { s.ventana(sale); s.llenar(entra, motivo, pasa); await s.pulsar(p.el('#mfoot').innerHTML, 'doCambio'); },
+    entregar: (ids) => eligio.splice(0, eligio.length, ...ids.map((id) => ({ value: 'monitor|' + id }))), ventana: (sale) => p.run(`ACT.openCambio('${ANA}','monitor','${sale}')`), cambiar: async (sale, entra, motivo = 'Se dañó', pasa) => { s.ventana(sale); s.llenar(entra, motivo, pasa); await s.pulsar(p.el('#mfoot').innerHTML, 'doCambio'); },
     hoja: (n) => { const T = []; p.run('window').jspdf = { jsPDF: function (o) { const d = new jsPDF(o), poner = d.text; d.text = (t, ...z) => { T.push([].concat(t).join(' ')); return poner.call(d, t, ...z); }; T.hojas = () => d.getNumberOfPages(); return d; } }; p.run(`pdfReal(DB.actas.find(a=>a.numero==='${n}'))`); return T; } };
   s.run('save()'); await s.guardar(); red.puts.length = 0; // la primera vez también guarda sus listas: que no se mezcle con el cambio
   abiertos.push(s); return s;
@@ -107,6 +110,13 @@ test('el que devuelve queda donde se diga, y sigue saliendo una sola acta', asyn
   s.ventana('l1'); assert.match(s.cuerpo(), /Seleccione… \| 30012 · MARCA Motivo/);
 });
 
+test('el motivo queda en el acta tal como se escribió, también si empieza por «Cambio por…»', async () => {
+  const s = await abrir(), motivo = 'Cambio por daño · urgente'; await s.cambiar('a1', 'l1', motivo); let [a] = hay().actas; assert.deepEqual([a.motivo, a.obs, monitores().a1.motivo], [motivo, 'Motivo del cambio: ' + motivo, motivo]);
+  // Lo mismo al recibir y al entregar, con las ventanas de siempre.
+  s.run(`ACT.openRecibo('${ANA}','monitor','a2')`); s.el('#rcM').value = 'Cambio por daño'; s.el('#rcPdf').files = []; await s.pulsar(s.el('#mfoot').innerHTML, 'doRecibo'); [a] = hay().actas; assert.deepEqual([a.tipo, a.motivo, a.obs], ['devolucion', 'Cambio por daño', 'Cambio por daño']);
+  s.run(`ACT.openAgente('${BETO}')`); s.entregar(['l3']); s.el('#entObs').value = 'Cambio por el del puesto 3'; await s.pulsar(s.el('#mfoot').innerHTML, 'doEntrega'); [a] = hay().actas; assert.deepEqual([a.tipo, a.motivo, a.obs], ['entrega', 'Cambio por el del puesto 3', 'Cambio por el del puesto 3']);
+});
+
 test('el elemento que recibe y el motivo son obligatorios', async () => {
   const s = await abrir(), f = foto(); for (const [entra, motivo, dice] of [['', 'Se dañó', 'Seleccione el elemento que recibe a cambio.'], ['l1', '   ', 'Escriba el motivo del cambio.']]) { await s.cambiar('a1', entra, motivo); assert.equal(s.avisos.at(-1), dice); assert.ok(s.abierta()); }
   await s.guardar(); assert.equal(foto(), f); assert.deepEqual(s.pdf(), []);
@@ -142,6 +152,15 @@ test('si algo cambió con la ventana abierta, avisa y no toca nada; con doble cl
   s.run('closeModal()'); for (const [g, id, dice] of [[CARO, 'c1', 'Esta persona no está activa en Gestión Humana: solo puede devolver lo que tiene.'], [BETO, 'a1', 'Esta persona ya no tiene ese elemento.'], [ANA, 'noexiste', 'Esta persona ya no tiene ese elemento.']]) { s.run(`ACT.openCambio('${g}','monitor','${id}')`); assert.equal(s.avisos.at(-1), dice); assert.ok(!s.abierta()); }
   s.ventana('a1'); s.llenar('l1', 'Se dañó'); const pie = s.el('#mfoot').innerHTML; await Promise.all([s.pulsar(pie, 'doCambio'), s.pulsar(pie, 'doCambio')]); await s.guardar();
   assert.deepEqual(quien(), { ...ASI, a1: 'Libre', l1: 'Ana Inventada' }); assert.equal(hay().actas.length, 3); assert.deepEqual(s.pdf(), [N(3)]);
+});
+
+test('el acta de cambio se firma como las demás; si se quita la firma, vuelve a pendientes', async () => {
+  const s = await abrir(), antes = hay(); await s.cambiar('a1', 'l1'); const id = hay().actas[0].id, firma = () => s.run(`firmaDe('${ANA}','l1:equipo')`), otras = () => { const D = hay(); return [D.actas.slice(1), D.firmas.filter((f) => f.id === 'k1')]; };
+  s.run(`ACT.pickFirma('${ANA}','','${id}')`); await s.run('onPdf')(archivo('firmada.pdf', PDF)); await s.guardar(); let D = hay(); assert.equal(D.actas[0].firmada.fileName, 'firmada.pdf'); assert.equal(vivos(), 1);
+  // La firma es del que recibe: si el que devolvió vuelve a la persona, no sale firmado con un acta que era de devolverlo.
+  assert.deepEqual(D.firmas.filter((f) => f.actaId === id).map((f) => [f.agenteId, f.itemKey]), [[ANA, 'l1:equipo']]); assert.deepEqual(otras(), [antes.actas, antes.firmas]);
+  const q = s.run(`ACT.delFirma('${firma().id}')`); await espera(); assert.match(texto(s.el('#abody').innerHTML), /¿Quitar el acta firmada firmada\.pdf de este elemento\?/); s.el('#ayes').onclick(); await q; await s.guardar();
+  D = hay(); assert.deepEqual([D.actas[0].id, D.actas[0].firmada, firma(), vivos()], [id, null, undefined, 0]); assert.deepEqual(otras(), [antes.actas, antes.firmas]);
 });
 
 test('sin la casilla «Descargar el acta al guardar» el acta queda por firmar; desde «Asignados» se vuelve a la lista', async () => {

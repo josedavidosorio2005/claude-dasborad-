@@ -281,7 +281,7 @@ window.verHistAg=function(aid){agDetalleOrig(aid)};
 // genera el acta (PDF) de los movimientos hechos en fn()
 async function conActa(fn,obs,firmado){const bajar=INV_COD.descarga(),/* SinCo (29/12/2026) */antes=new Set(DB.actas.map(x=>x.id));window._skipActaToast=Date.now();fn();save();
   const nuevas=DB.actas.filter(x=>!antes.has(x.id));
-  nuevas.forEach(x=>{x.generada=true;x.generadaEn=nowLocal();x.entrega=x.entrega||DB.user||'';if(obs&&!x.obs)x.obs=obs});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */
+  nuevas.forEach(x=>{x.generada=true;x.generadaEn=nowLocal();x.entrega=x.entrega||DB.user||'';if(obs){x.obs=x.obs||obs;x.motivo=obs.replace(/^Motivo del cambio: /,'')}/* SinCo (30/12/2026): el motivo, tal como lo escribieron */});save();if(!await INV_COD.numeradas(nuevas))return null;/* SinCo (24/12/2026) */
   if(firmado)for(const x of nuevas){UPL={aid:x.agenteId,keys:'',actaId:x.id};await onPdf(firmado)}
   else if(bajar)nuevas.forEach(x=>{try{pdfActa(x)}catch(err){console.error(err)}});else nuevas.sinBajar=true;
   return nuevas}

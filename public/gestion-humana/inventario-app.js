@@ -1278,7 +1278,7 @@ function pickFirma(aid,keys,actaId){UPL={aid,keys:String(keys||'').split(',').fi
 async function onPdf(file){if(!file||!UPL)return;const {aid,actaId}=UPL;let keys=UPL.keys;UPL=null;
   if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name)){toast('Solo se permiten archivos PDF.',true);return}
   if(file.size>8*1024*1024){toast('El PDF pesa más de 8 MB. Escanéalo con menor resolución.',true);return}
-  const acta=actaId?DB.actas.find(x=>x.id===actaId):null;if(acta)keys=acta.items.map(i=>i.key);
+  const acta=actaId?DB.actas.find(x=>x.id===actaId):null;if(acta)keys=acta.items.filter(i=>acta.tipo!=='cambio'||i.dir!=='devuelve')/* SinCo (30/12/2026): en un cambio, la firma es del que recibe */.map(i=>i.key);
   const cierra=await INV_UNICA.confirmar(acta);if(!cierra)return;/* SinCo (29/12/2026): ver inventario-acta-unica.js */
   const fileId='f'+uid();try{await IDB.put(fileId,file)}catch(e){toast('No se pudo guardar el acta firmada: '+e.message,true);return}
   const a=findAg(aid);keys.forEach(k=>DB.firmas.push({id:uid(),agenteId:aid,itemKey:k,fileId,fileName:file.name,size:file.size,fecha:nowLocal(),actaId:actaId||''}));
