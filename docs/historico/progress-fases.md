@@ -29595,5 +29595,6 @@ Pedido del usuario (30/12): el formulario de Torres se titulaba «Torre / todo e
 - **Se dejó donde de verdad junta los dos:** el rango 20001 a 29999 («Torres / todo en uno») en «Rangos de códigos», en la plantilla y al elegir el rango de un tipo; la ayuda de la plantilla sobre el serial de la pantalla; y el texto de la regla del equipo completo. «Torre / CPU», en las actas, es el nombre que le puso Edwin y no cambia.
 - **Excel:** lo que se exporta no cambia ni un título. En la plantilla solo cambia el del serial del todo en uno. Un archivo de antes, con «Serial de la torre» o «serial», se importa igual.
 - **No cambia:** códigos, rangos, datos guardados, actas ni la regla del equipo completo. No hay migración.
-- **Prueba:** `inventario-torre-30dic.test.js` (siete), con los títulos de los Excel de antes copiados de esos archivos.
+- **«Cambiar tipo»** entre los dos sigue pasando todo, también el serial, en los dos sentidos. Se compararon los 20 cambios posibles entre torre, todo en uno, servidores, portátil y monitor contra la versión anterior: salen iguales.
+- **Prueba:** `inventario-torre-30dic.test.js` (ocho), con los títulos de los Excel de antes copiados de esos archivos. Se dañó el código a propósito de catorce maneras y alguna prueba notó cada una. En pantalla a 375, 768 y 1440, con equipos inventados: registrar uno de cada tipo e importar un Excel de antes.
 - **Se revierte** con un PR que deshaga el merge.

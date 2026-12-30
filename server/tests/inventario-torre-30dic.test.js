@@ -81,6 +81,13 @@ test('lo que no se toca: los datos y las actas guardadas, los códigos y su rang
   assert.deepEqual(JSON.parse(a.run("JSON.stringify([itemsEq('torre',DB.torre[0])[0],itemsEq('taio1',DB.taio1[0])[0]].map((x)=>[x.elem,x.serial,x.desc]))")), [['Torre / CPU', 'TOR-1', 'UNO M1 · i5 · 8 GB · 256 GB'], ['Equipo Todo en Uno (AIO)', 'AIO-1', 'TRES M3 · i7 · 16 GB · Pantalla: serial PAN-2']]);
 });
 
+test('«Cambiar tipo» entre los dos sigue pasando todo, también el serial, en los dos sentidos y con el mismo código', async () => {
+  const a = abrir(), pasa = async (de, id, a_) => { a.el('#ctA').value = a_; await a.run(`ACT.invHacerCambio('${de}','${id}')`); return a.run(`DB.${a_}[DB.${a_}.length-1]`); };
+  const t = await pasa('taio1', 'u1', 'torre'); assert.deepEqual([t.codigo, t.marcat, t.modelot, t.serialt, t.procesador, t.ram, t.serialpan], ['20002', 'TRES', 'M3', 'AIO-1', 'i7', '16 GB', 'PAN-2']);
+  const u = await pasa('torre', 't1', 'taio1'); assert.deepEqual([u.codigo, u.marca, u.modelo, u.serial, u.procesador, u.ram], ['20001', 'UNO', 'M1', 'TOR-1', 'i5', '8 GB']); assert.deepEqual([a.run('DB.torre.length'), a.run('DB.taio1.length')], [1, 1]);
+  assert.doesNotMatch(a.run('DB.log.map((l)=>l.detalle).join()'), /Datos del tipo anterior/, 'ningún dato se quedó sin lugar');
+});
+
 test('en lo que se sirve no queda «Torre / todo en uno», y el generador tampoco lo vuelve a poner', () => {
   const lee = (f) => fs.readFileSync(f, 'utf8'), app = lee(path.join(PUB, 'inventario-app.js'));
   for (const f of fs.readdirSync(PUB).filter((x) => /^inventario.*\.(js|html|css)$/.test(x))) assert.doesNotMatch(lee(path.join(PUB, f)), /Torre \/ todo en uno/i, f);
