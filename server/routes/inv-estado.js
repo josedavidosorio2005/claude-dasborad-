@@ -11,6 +11,8 @@ const AR = require('../inv-archivos');
 const SO = require('../inv-soportes');
 const V = require('../inv-vinculo');
 const C = require('../inv-codigos');
+const EN = require('../inv-enlace');
+const { validate, schemas } = require('../validation');
 const { esSeccion } = require('../../public/gestion-humana/inventario-api.js');
 const { wrap, actorLabel, logEvent } = require('./shared');
 
@@ -127,6 +129,24 @@ router.delete('/inv/soportes/:id', requireActor, wrap((req, res) => {
   const r = SO.borrar(db, String(req.params.id || ''), actorLabel(req.actor));
   if (r.error) return res.status(r.status).json({ error: r.error });
   res.json({ borrado: r.borrado });
+}));
+
+// ── Qué cuenta de SinCo es de cada persona (30/12/2026, inv-enlace.js) ── Los mismos dos roles. En el Historial, sin el documento de la persona.
+const sistemas = (req, res, next) => { if (permitido(req, res)) next(); };
+const enlaces = (req, res, status) => res.status(status).json(EN.listar(db, req.actor));
+const anotarEnlace = (req, cuenta, texto) => logEvent('INVENTARIO_ENLACE', { nombre: cuenta.nombre, user: cuenta.user, rol: cuenta.rol }, actorLabel(req.actor), texto);
+router.get('/inv/enlaces', requireActor, sistemas, wrap((req, res) => { enlaces(req, res, 200); }));
+router.put('/inv/enlaces/:id', requireActor, sistemas, validate(schemas.invEnlaceBody), wrap((req, res) => {
+  const r = EN.confirmar(db, req.actor, String(req.params.id), req.body.cuentaId, actorLabel(req.actor), new Date().toISOString());
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  if (!r.repetido) anotarEnlace(req, r.cuenta, 'Inventario: esta cuenta es de «' + r.persona.nombre + '»' + (r.soltada ? ' (antes, de «' + r.soltada.nombre + '»)' : ''));
+  enlaces(req, res, r.status);
+}));
+router.post('/inv/enlaces/:id/quitar', requireActor, sistemas, validate(schemas.invEnlaceQuitarBody), wrap((req, res) => {
+  const r = EN.quitar(db, req.actor, String(req.params.id), req.body.motivo);
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  anotarEnlace(req, r.cuenta, 'Inventario: esta cuenta ya no es de «' + r.persona.nombre + '». Motivo: ' + req.body.motivo);
+  enlaces(req, res, 200);
 }));
 
 // Quién guardó y cuándo (sin contenido), y las copias de antes de un cambio grande. Solo el administrador.

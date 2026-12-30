@@ -1,0 +1,83 @@
+// inv-enlace.js — 30/12/2026 (decisión del usuario; docs/pendientes.md, punto 68): qué cuenta de SinCo es de cada persona del Inventario. Reglas:
+//   - lo confirma Sistemas o el administrador, una sola vez por persona. NUNCA sale del nombre: aquí se dice qué cuentas se parecen, y nada más;
+//   - una persona, una cuenta; una cuenta, una persona. Nadie confirma ni quita la suya: lo hace otra persona de Sistemas o el administrador;
+//   - se guarda con la huella de los dos lados: el documento de la persona (o su nombre, si no lo tiene) y el nombre de la cuenta. Si uno cambia, el
+//     enlace deja de valer hasta que lo confirmen otra vez: una cuenta que pasa a otra persona no hereda lo de la anterior;
+//   - quitarlo pide un motivo. Confirmar y quitar quedan en el Historial (routes/inv-estado.js).
+// Lo usan «¿Cuál de tus equipos?» de Soporte (tickets-soporte.js) y la firma de actas. Se resuelve siempre aquí: el navegador nunca dice quién es alguien.
+'use strict';
+
+const crypto = require('crypto');
+const EMPLEADOS = require('./empleados');
+const { paraTalentoHumano } = require('./inv-vinculo');
+
+const MOTIVO_MAX = 300;
+// Las palabras de un nombre: sin tildes, sin mayúsculas y sin importar el orden («PEREZ ANA» y «Ana Pérez»).
+const palabras = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort();
+const documento = (c) => String(c || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+function huella(persona, cuenta) {
+  const quien = documento(persona.cedula) ? 'd:' + documento(persona.cedula) : 'n:' + palabras(persona.nombre).join(' ');
+  return crypto.createHash('sha256').update(JSON.stringify([persona.id, quien, cuenta.id, palabras(cuenta.nombre).join(' ')])).digest('hex');
+}
+
+const personas = (db) => paraTalentoHumano(db).agentes;
+const cuentaDe = (db, id) => db.prepare('SELECT id, nombre, user, rol, active, asesorCampana FROM users WHERE id = ?').get(id);
+const sirve = (c) => !!c && !!c.active && EMPLEADOS.has(c.rol);
+// ¿Sigue valiendo? La persona y la cuenta existen, y son las mismas que se confirmaron.
+const vale = (e, persona, cuenta) => !!e && !!persona && sirve(cuenta) && e.huella === huella(persona, cuenta);
+const mia = (actor, cuentaId) => actor.id !== null && actor.id !== undefined && actor.id === cuentaId;
+
+// La persona del Inventario que es esta cuenta, o null. El administrador maestro no tiene cuenta y no es ninguna.
+function personaDe(db, actor) {
+  if (!actor || actor.id === null || actor.id === undefined) return null;
+  const e = db.prepare('SELECT * FROM inv_enlaces WHERE cuentaId = ?').get(actor.id);
+  if (!e) return null;
+  return vale(e, personas(db).find((p) => p.id === e.personaId), cuentaDe(db, actor.id)) ? e.personaId : null;
+}
+
+// Lo que ve quien confirma. `parecidas`: las cuentas libres que comparten con la persona dos palabras o más y ninguna sobra; es una ayuda para buscar.
+function listar(db, actor) {
+  const { agentes, ...equipos } = paraTalentoHumano(db), n = {};
+  for (const l of Object.values(equipos)) for (const r of l) n[r.agenteId] = (n[r.agenteId] || 0) + 1;
+  const todas = db.prepare('SELECT id, nombre, user, rol, active, asesorCampana FROM users ORDER BY nombre COLLATE NOCASE').all(), C = new Map(todas.map((c) => [c.id, c]));
+  const E = new Map(db.prepare('SELECT * FROM inv_enlaces').all().map((e) => [e.personaId, e])), P = new Map(agentes.map((a) => [a.id, a]));
+  const ocupadas = new Set([...E.values()].filter((e) => vale(e, P.get(e.personaId), C.get(e.cuentaId))).map((e) => e.cuentaId));
+  const libres = todas.filter((c) => sirve(c) && !ocupadas.has(c.id)).map((c) => ({ c, w: palabras(c.nombre) }));
+  const parecidas = (a) => { const w = palabras(a.nombre); return libres.filter((x) => { const [corta, larga] = x.w.length < w.length ? [x.w, w] : [w, x.w]; return corta.length > 1 && corta.every((p) => larga.includes(p)); }).map((x) => x.c.id); };
+  return {
+    personas: agentes.map((a) => {
+      const e = E.get(a.id), c = e && C.get(e.cuentaId), ok = vale(e, a, c);
+      return { id: a.id, nombre: a.nombre, cedula: a.cedula, elementos: n[a.id] || 0, parecidas: ok ? [] : parecidas(a),
+        enlace: e ? { cuentaId: e.cuentaId, usuario: c.user, nombre: c.nombre, vale: ok, activa: !!c.active, por: e.confirmadoPor, cuando: e.confirmadoAt, mia: mia(actor, e.cuentaId) } : null };
+    }),
+    cuentas: libres.map(({ c }) => ({ id: c.id, usuario: c.user, nombre: c.nombre, rol: c.rol, campana: c.rol === 'ASESOR' ? c.asesorCampana || '' : '', mia: mia(actor, c.id) })),
+  };
+}
+
+// → { status, error } o { status, persona, cuenta, soltada }. `soltada`: la persona que tenía esa cuenta con un enlace que ya no valía.
+function confirmar(db, actor, personaId, cuentaId, quien, ahora) {
+  const P = personas(db), persona = P.find((p) => p.id === personaId), cuenta = cuentaDe(db, cuentaId);
+  if (!persona) return { status: 404, error: 'Esa persona no está en el Inventario' };
+  if (!sirve(cuenta)) return { status: 400, error: 'Elige la cuenta activa de un empleado' };
+  if (mia(actor, cuentaId)) return { status: 403, error: 'Tu propia cuenta la confirma otra persona de Sistemas o el administrador' };
+  const suyo = db.prepare('SELECT * FROM inv_enlaces WHERE personaId = ?').get(personaId), ajeno = db.prepare('SELECT * FROM inv_enlaces WHERE cuentaId = ? AND personaId != ?').get(cuentaId, personaId);
+  if (suyo && vale(suyo, persona, cuentaDe(db, suyo.cuentaId))) return suyo.cuentaId === cuentaId ? { status: 200, repetido: true, persona, cuenta } : { status: 409, error: 'Esta persona ya tiene su usuario confirmado. Para cambiarlo, primero quítalo.' };
+  const otra = ajeno && P.find((p) => p.id === ajeno.personaId);
+  if (ajeno && vale(ajeno, otra, cuenta)) return { status: 409, error: 'Esa cuenta ya es de otra persona: ' + otra.nombre };
+  db.transaction(() => {
+    db.prepare('DELETE FROM inv_enlaces WHERE personaId = ? OR cuentaId = ?').run(personaId, cuentaId);
+    db.prepare('INSERT INTO inv_enlaces (personaId, cuentaId, huella, confirmadoPor, confirmadoAt) VALUES (?,?,?,?,?)').run(personaId, cuentaId, huella(persona, cuenta), quien, ahora);
+  })();
+  return { status: 201, persona, cuenta, soltada: otra || null };
+}
+
+function quitar(db, actor, personaId, motivo) {
+  const e = db.prepare('SELECT * FROM inv_enlaces WHERE personaId = ?').get(personaId);
+  if (!e) return { status: 404, error: 'Esta persona no tiene un usuario confirmado' };
+  if (mia(actor, e.cuentaId)) return { status: 403, error: 'El tuyo lo quita otra persona de Sistemas o el administrador' };
+  if (!motivo) return { status: 400, error: 'Escribe por qué se quita' };
+  db.prepare('DELETE FROM inv_enlaces WHERE personaId = ?').run(personaId);
+  return { status: 200, persona: personas(db).find((p) => p.id === personaId) || { id: personaId, nombre: 'ya no está en el Inventario' }, cuenta: cuentaDe(db, e.cuentaId) };
+}
+
+module.exports = { MOTIVO_MAX, personaDe, listar, confirmar, quitar };
