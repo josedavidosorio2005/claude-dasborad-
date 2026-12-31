@@ -239,6 +239,8 @@ function filaTraficoWhatsapp(f) {
   };
 }
 
+// 31/12/2026 (OK del usuario): lo que dice el Historial del MOBILIZE real cuando el mes en curso todavía no tiene ninguna llamada (empieza en festivo o fin de semana).
+const AUN_SIN_DATOS = 'todavía no hay datos: el mes no tiene llamadas';
 // Mensaje de Wolkvox que dice «sin registros» (en 200 sin `data`, o en un 404).
 const SIN_REGISTROS = /no\s+(records|data|results)|0\s+records|sin\s+(registros|datos)/i;
 // Respuesta de un dia -> { filas, omitidas, sinLlamadas } o lanza WolkvoxError('respuesta_invalida').
@@ -540,8 +542,10 @@ async function _correrUnaVez(opts, ctx) {
     const v = ing.validarCuerpo({ reporte: 'flujo', mes, filas });
     if (v.error) {
       const soloWa = !filas.length && !opts.huecoReal && !opts.backfill && !!((filasWa && filasWa.length) || (traficoWa && traficoWa.length)); // 21/12
-      res.meses.push({ mes, estado: filas.length ? 'invalido' : 'sin_filas' });
-      partes.push(mes + ': ' + (filas.length ? 'no pasó la validación (' + v.error + ')' : 'Wolkvox no trajo filas con llamadas' + (sinLlamadas ? ' (' + sinLlamadas + ' en cero)' : '') + (sinMapeo ? ' de skills mapeadas (' + sinMapeo + ' filas de skills sin mapear fuera)' : '')) + ', ' + (soloWa ? 'Flujo' : 'mes') + ' sin cambios');
+      // 31/12/2026: MOBILIZE pide el mes entero. ¿El mes en curso vino bien, sin una sola llamada (tampoco en skills sin mapear) y sin nada guardado? Lo usa correrReal.
+      const aunSinDatos = dest.clave === 'real' && !filas.length && !sinMapeo && mes === fechaLimitesHoyColombia(ahora).slice(0, 7) && !D.filasEnHueco(db, mes, 'flujo');
+      res.meses.push({ mes, estado: filas.length ? 'invalido' : 'sin_filas', ...(aunSinDatos ? { aunSinDatos } : {}) });
+      partes.push(mes + ': ' + (filas.length ? 'no pasó la validación (' + v.error + ')' : (aunSinDatos ? AUN_SIN_DATOS : 'Wolkvox no trajo filas con llamadas') + (sinLlamadas ? ' (' + sinLlamadas + ' en cero)' : '') + (sinMapeo ? ' de skills mapeadas (' + sinMapeo + ' filas de skills sin mapear fuera)' : '')) + ', ' + (soloWa ? 'Flujo' : 'mes') + ' sin cambios');
       if (filas.length) res.estado = 'error';
       else if (soloWa) guardarWa();
       continue;
@@ -811,10 +815,11 @@ async function correrReal({ db, env, ahora, reloj, franja, deps, leer }) {
   const fr = franja + real.sufijoFranja;
   const r = await correrUnaVez({ db, env, ahora, reloj, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
   const M = require('./wolkvox-modulos');
+  const nuevo = (r.meses || []).find((m) => m.aunSinDatos); // 31/12/2026: el mes en curso, todavía sin llamadas (_pedir, wolkvox-modulos.js)
   let mods = [];
   try { mods = M.modulosDe(await (deps.leerValor || leerValor)(env, real.modulos)); } catch (e) { mods = []; }
   for (const m of Object.keys(M.MODULOS).filter((n) => mods.includes(n))) {
-    await M.correrModulo(m, { db, env, ahora, reloj, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent });
+    await M.correrModulo(m, { db, env, ahora, reloj, franja: fr, destino: real, fetchImpl: deps.fetchImpl, logEvent: deps.logEvent, mesSinDatos: nuevo ? nuevo.mes : null });
   }
   return r;
 }
@@ -1153,7 +1158,7 @@ module.exports = {
   OPERACION, API, HORAS_COLOMBIA, HORAS_CADA_2H, planDia, planTanda, planDiaPrueba, hubo403Hoy, filaTraficoWhatsapp, rangoEscritura, ARCHIVO, QUIEN, ACCION_HISTORIAL, MAX_CONSULTAS_POR_CORRIDA,
   horaColombia, franjaActual, plan, convertirFila, filasDelDia, aPorcentaje, aSegundos, aEntero,
   asegurarTablas, franjaYaCorrida, ultimaCorrida, planMes, planDe, MESES_ATRAS_MAX, leerInterruptor, correrUnaVez, iniciar, estado, ejecutarAhora,
-  leerValor, SIN_REGISTROS, correrReal, rellenarHuecoReal, rellenarBackfill, recuperarCola, recuperarJulio, correrReplicaOrlant, correrReplicaInterna,
+  leerValor, SIN_REGISTROS, AUN_SIN_DATOS, correrReal, rellenarHuecoReal, rellenarBackfill, recuperarCola, recuperarJulio, correrReplicaOrlant, correrReplicaInterna,
   cerrarCorridaCaida, cerrarHuerfanas, campanaDeFranja, // B2 (14/12/2026)
   relojDe, enCurso, // B6a y B6b (14/12/2026)
 };
