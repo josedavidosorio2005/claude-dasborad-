@@ -17,6 +17,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **Si no está de acuerdo,** lo dice y escribe por qué. El acta no queda firmada y a Sistemas le llega el aviso.
 - **Si el acta cambia o se anula** antes de que la firmen, hay que pedir la firma otra vez. Una firmada no se edita: se abre solo para leerla.
 - **Quien no tenga usuario sigue igual:** el acta se imprime, se firma en papel y se sube.
+- **La ventana de la campana** ya no se sale de la pantalla con el celular acostado.
 
 
 

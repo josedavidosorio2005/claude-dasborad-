@@ -152,7 +152,7 @@ function _firPintarDoc(p) {
   _firEl('meta').textContent = _firPidio(p);
   var puede = p.estado === 'pendiente', d = p.documento;
   _firEl('estado').className = 'fir-estado fir-estado-' + p.estado;
-  _firEl('estado').textContent = p.estado === 'firmada' ? 'La firmaste el ' + ticketsFecha(p.cerradoAt) + '. Quedó guardada en SinCo.'
+  _firEl('estado').textContent = p.estado === 'firmada' ? 'La firmaste el ' + ticketsFecha(p.cerradoAt) + ', y quedó guardada en SinCo.'
     : p.estado === 'desacuerdo' ? 'Dijiste que no estás de acuerdo: ' + p.motivo : p.estado === 'anulada' ? p.motivo
       : puede && _firAjeno() ? 'Estás viendo como otra persona: solo ella puede firmar.' : '';
   _firVer('estado', _firEl('estado').textContent !== '');
@@ -333,6 +333,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
     if (typeof ResizeObserver === 'function') new ResizeObserver(_firAjustar).observe(c); else window.addEventListener('resize', _firAjustar);
     _firEl('form').addEventListener('submit', _firFirmar);
     _firEl('no-form').addEventListener('submit', _firMandarMotivo);
+    _firEl('leido').addEventListener('change', function () { _firError('', 'form-error'); }); // al corregirlo, el aviso se quita
+    _firEl('motivo').addEventListener('input', function () { _firError('', 'no-error'); });
     // El código QR: se toma el número y se quita de la dirección (los tableros usan la suya, y no queda en el historial del navegador).
     var q = firmaDelEnlace(location.search);
     if (!q.id) return;

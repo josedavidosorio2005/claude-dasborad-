@@ -114,9 +114,9 @@ test('persona: con el código QR se quita el número de la dirección, se pide i
 });
 test('persona: sin leer, en blanco o con un punto no firma; el doble clic manda una sola vez', async () => {
   let listo; const p = await abierta(RED({ ['POST /firmas/' + ID + '/firmar']: () => new Promise((si) => { listo = () => si({ firmas: [], firmadas: [{ id: ID, titulo: 'x', cerradoAt: '2026-12-31T14:00:00.000Z' }] }); }) })), posts = () => p.pide.filter((x) => x.startsWith('POST')).length;
-  await p.manda(); assert.match(p.e('form-error').textContent, /Marca primero «Leí y recibí/); p.e('leido').checked = true; await p.manda(); assert.match(p.e('form-error').textContent, /Falta tu firma/); p.dedo('down', 50, 50); p.dedo('up', 50, 50); await p.manda(); assert.match(p.e('form-error').textContent, /solo un punto/); assert.equal(posts(), 0);
+  await p.manda(); assert.match(p.e('form-error').textContent, /Marca primero «Leí y recibí/); p.e('leido').checked = true; p.e('leido').oye.change.forEach((f) => f()); assert.ok(!p.ve('form-error')); await p.manda(); assert.match(p.e('form-error').textContent, /Falta tu firma/); p.dedo('down', 50, 50); p.dedo('up', 50, 50); await p.manda(); assert.match(p.e('form-error').textContent, /solo un punto/); assert.equal(posts(), 0);
   p.ctx.firmasBorrar(); assert.deepEqual(p.trazos(), []); p.dibuja(); assert.deepEqual(p.trazos(), FIRMA); const uno = p.manda(); p.manda(); await espera(); assert.equal(posts(), 1); assert.ok(p.e('firmar').disabled); p.ctx.firmasBorrar(); assert.deepEqual(p.trazos(), FIRMA, 'mientras se guarda no se borra');
-  listo(); await uno; assert.ok(!p.ve('form') && p.ve('copia')); assert.match(p.e('estado').textContent, /^La firmaste el/); assert.deepEqual(p.trazos(), [], 'ya guardada, no queda en la página'); assert.deepEqual(p.suena.at(-1), ['firmas', 0, true]);
+  listo(); await uno; assert.ok(!p.ve('form') && p.ve('copia')); assert.match(p.e('estado').textContent, /^La firmaste el fecha 2026-12-31, y quedó guardada en SinCo\.$/); assert.deepEqual(p.trazos(), [], 'ya guardada, no queda en la página'); assert.deepEqual(p.suena.at(-1), ['firmas', 0, true]);
 });
 test('persona: si se corta el internet o el servidor no contesta, la firma sigue y se manda la misma; si el acta cambió, lo dice', async () => {
   const cuerpos = []; let r = 'corte'; const red = RED(), falla = async (m, ruta, c) => { if (m !== 'POST') return red(m, ruta); cuerpos.push(c); if (r === 'corte') throw new Error('Failed to fetch'); if (r === 'nada') return new Promise(() => {}); if (r === 'cambio') throw Object.assign(new Error('Este documento cambió'), { status: 409 }); return { firmas: [], firmadas: [] }; };
@@ -131,7 +131,7 @@ test('persona: con lápiz, la mano apoyada no dibuja; lo que se sale queda en el
 });
 test('persona: «No estoy de acuerdo» pide el motivo y, si se corta el internet, no lo pierde', async () => {
   let r = 'corte'; const p = await abierta(RED({ ['POST /firmas/' + ID + '/desacuerdo']: async () => { if (r === 'corte') throw new Error('Failed to fetch'); return { firmas: [], firmadas: [] }; } })); p.dibuja(); p.ctx.firmasNoDeAcuerdo(); assert.ok(p.ve('v-no'));
-  await p.manda('no-form'); assert.match(p.e('no-error').textContent, /Escribe por qué/); p.e('motivo').value = 'Es otro mouse'; await p.manda('no-form'); assert.match(p.e('no-error').textContent, /Lo que escribiste sigue aquí/); assert.equal(p.e('motivo').value, 'Es otro mouse'); p.ctx.firmasSeguir(); assert.deepEqual(p.trazos(), FIRMA, 'volver al acta no borra lo dibujado');
+  await p.manda('no-form'); assert.match(p.e('no-error').textContent, /Escribe por qué/); p.e('motivo').value = 'Es otro mouse'; p.e('motivo').oye.input.forEach((f) => f()); assert.ok(!p.ve('no-error'), 'al escribir se quita el aviso'); await p.manda('no-form'); assert.match(p.e('no-error').textContent, /Lo que escribiste sigue aquí/); assert.equal(p.e('motivo').value, 'Es otro mouse'); p.ctx.firmasSeguir(); assert.deepEqual(p.trazos(), FIRMA, 'volver al acta no borra lo dibujado');
   r = 'bien'; p.ctx.firmasNoDeAcuerdo(); await p.manda('no-form'); assert.ok(p.ve('v-lista')); assert.match(p.e('lista').textContent, /No tienes actas por firmar/); assert.deepEqual(p.trazos(), []);
 });
 test('persona: con «Ver como» se lee y no se firma; un cliente no pregunta nada; al cerrar no queda nada, y una respuesta tardía no abre otra', async () => {
@@ -145,6 +145,13 @@ test('la campana de una fuente «callada» no sale hasta que llega algo, y lo pr
   vm.runInContext(leer('public/js/notificaciones-logic.js') + '\n' + leer('public/js/notificaciones.js'), ctx); const sale = () => vm.runInContext('Object.values(_notif.fuentes).some((f) => f.sale)', ctx);
   ctx.notifRegistrar('firmas', { texto: L.firmasTexto, abrir() {} });
   return ctx.notifRecibir('firmas', { n: 0, ultimo: 0, callada: true }).then(() => { assert.equal(sale(), false); return ctx.notifRecibir('firmas', { n: 1, ultimo: 50, callada: true }); }).then((s) => { assert.equal(s, true, 'suena la primera'); assert.equal(sale(), true); return ctx.notifRecibir('firmas', { n: 0, ultimo: 50, callada: true }); }).then(() => { assert.equal(sale(), true, 'ya firmada, la campana sigue ahí'); assert.equal(ctx.tocados.length, 1); });
+});
+
+test('la campana: si su ventana se sale por la izquierda (celular acostado), se corre lo justo; si cabe, no se mueve', () => {
+  const ctx = vm.createContext({}); vm.runInContext(leer('public/js/notificaciones-logic.js') + '\n' + leer('public/js/notificaciones.js'), ctx);
+  const corre = (derecha) => { let v; ctx._notifUbicar({ offsetWidth: 384, parentNode: { getBoundingClientRect: () => ({ right: derecha }) }, style: { setProperty: (k, x) => { v = [k, x]; } } }); return v; };
+  assert.deepEqual([corre(1200), corre(396), corre(320)], [['--notif-corre', '0px'], ['--notif-corre', '0px'], ['--notif-corre', '-76px']]);
+  const css = leer('public/css/notificaciones.css'); assert.match(css, /\.notif-panel\{position:absolute;[^}]*right:var\(--notif-corre,0\)/); assert.match(css, /@media \(max-width:768px\)\{[^@]*\.notif-panel\{position:fixed;top:70px;left:12px;right:12px;/, 'en el celular parado sigue de lado a lado');
 });
 
 // ── La pantalla de Sistemas ──
