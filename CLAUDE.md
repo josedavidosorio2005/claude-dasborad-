@@ -748,8 +748,8 @@ asumir en qué quedó una fase anterior.
     (decisión del usuario, 23/12/2026). Los cambios a su HTML van en `CODIGOS` (generador);
     lo nuevo, en `inventario-codigos.js`.
   - **«Torre / Todo en uno» en un solo registro** (pedido de Bryan, 28/12/2026, v1.435.0):
-    solo en «Torres» y en los tipos propios de ese rango. Lleva el serial de la torre, el de
-    la pantalla, el procesador, la RAM y el disco. Todo opcional. **Sin teclado, mouse ni
+    solo en «Torres» y en los tipos propios de ese rango. Lleva el serial del equipo, el
+    procesador, la RAM y el disco; el «Todo en uno», también el serial de su pantalla. Todo opcional. **Sin teclado, mouse ni
     sistema operativo** (corrección de Bryan, 28/12/2026, v1.436.1): el teclado y el mouse son
     su propio activo, y ningún tipo pide el sistema operativo. La pantalla es la única
     excepción a «cada elemento por separado»; un monitor suelto sigue siendo su propio activo.
@@ -757,7 +757,9 @@ asumir en qué quedó una fase anterior.
     **Cada tipo tiene su formulario y se nombra solo a sí mismo** (pedido del usuario, 30/12/2026,
     v1.450.2): Torres dice «Torre» y el tipo «Todo en uno», «Todo en uno». El rango de códigos, la
     regla del equipo completo y la ayuda del Excel siguen hablando de los dos.
-  - **La tarjeta «Equipos asignados» cuenta equipos completos**, no elementos (pedido de
+    **Torre no pide el serial de la pantalla** (pedido del usuario, 31/12/2026, v1.452.1): su monitor
+    es un elemento aparte. Lo que una torre ya tenga guardado, o traiga un Excel de antes, se
+    conserva y se ve (`PANTALLA_ANTES`, en el generador).  - **La tarjeta «Equipos asignados» cuenta equipos completos**, no elementos (pedido de
     Sistemas, 29/12/2026, v1.444.0): una persona, un equipo. Completo: portátil con mouse (la
     diadema es opcional), o torre con monitor, teclado, mouse y diadema; un «Todo en uno» vale
     por la torre y el monitor. La regla está solo en `REGLA` (`inventario-equipos.js`): si

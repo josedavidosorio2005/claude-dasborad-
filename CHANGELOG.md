@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.452.1 — 31/12/2026
+
+- **Inventario, Torre:** el formulario ya no pide «Serial de la pantalla». El monitor de una torre se registra aparte, en «Monitores». En «Todo en uno» sigue igual.
+- **No se borra nada:** si una torre ya lo tenía guardado, se sigue viendo en su ficha, en el buscador, en el acta y en el Excel que se descarga.
+- **Un Excel hecho antes se puede subir igual,** aunque traiga esa columna. La plantilla nueva ya no la trae en la hoja de Torres.
+
+
 ## 1.451.0 — 31/12/2026
 
 - **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.

@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.451.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.452.1` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Inventario, Torre sin «Serial de la pantalla» (v1.452.1, 31/12; pedido del usuario):** sale del formulario de Torre, de «Editar formulario» y de la plantilla; en los «Todo en uno» se queda. El campo sigue definido con `antes:1` (`PANTALLA_ANTES`, en el generador): no se pide,
+  pero se reconoce al importar un Excel de antes y se ve donde alguna torre ya lo tenga (`conDato`: ficha, impresa, buscador, acta y Excel). No se borró ningún dato y no hay migración. La regla del equipo completo no cambió. Prueba: `inventario-torre-sin-pantalla-31dic.test.js`.
 - **Soporte a Sistemas, en Tickets (v1.451.0, 30/12; pedido del usuario):** pestaña «Soporte» de «Sugerencias / Tickets». Un pedido es una fila de `tickets` más lo suyo en `tickets_soporte` (`server/tickets-soporte.js`); sus comentarios van en `tickets_respuestas`. Lo pide cualquier empleado
   (`EMPLEADOS`, lista cerrada: un rol nuevo no entra solo; el cliente recibe 403), también a nombre de un compañero, y lo atienden SISTEMAS y el administrador. La prioridad la calcula `prioridadDe` en el servidor; cambiarla pide motivo. Todo queda en `tickets_soporte_eventos`, de donde salen el historial y los
   avisos. La foto (`tickets-soporte-foto.js`) va al S3 privado de las actas, en `actas/soporte/`. El equipo que falló (`equiposDe`) saldrá con el enlace cuenta–persona que confirma Sistemas (`enlace.personaDe`, punto 68 de pendientes), nunca por el nombre; hasta entonces la pregunta no aparece. Consultas: ninguna nueva al entrar; después, cada 2 minutos a quien atiende y cada 5 a quien tenga un pedido abierto.
@@ -1707,3 +1709,4 @@ mismo orden):
 - SURA: Televentas con internet lento se usa casi de inmediato, con «Reintentar» si se corta (v1.450.3, 2026-12-30).
 - Al cerrar sesión la página queda como recién abierta, en todos los módulos (v1.450.4, 2026-12-30).
 - Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).
+- Inventario Sistemas: el formulario de Torre ya no pide el serial de la pantalla; lo guardado y los Excel de antes se conservan (v1.452.1, 2026-12-31).

@@ -29652,3 +29652,18 @@ Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el
 - **No cambia:** los tickets de siempre, su contador, sus rutas y sus permisos; el Inventario; la CSP. Tres tablas nuevas (`CREATE TABLE IF NOT EXISTS`), sin migración de datos. Sin correos ni páginas externas.
 - **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
 - **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (9). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.
+
+## 31/12/2026: Inventario, el formulario de Torre ya no pide el serial de la pantalla (v1.452.1)
+
+Pedido del usuario: quitar «Serial de la pantalla» del formulario de Torre. En «Todo en uno» se queda. No borrar datos guardados, y que un Excel anterior se pueda importar igual.
+
+- **Por qué:** el 28/12 se pidió para los dos. El monitor de una torre es otro elemento, con su código en «Monitores»; el del todo en uno es parte del equipo.
+- **Dónde salió:** el formulario de Torre (al registrar y al editar), «Editar formulario» y la hoja Torres de la plantilla. También en un tipo propio de ese rango que no sea un todo en uno.
+- **Lo guardado se conserva:** el campo sigue definido, marcado como «de antes» (`PANTALLA_ANTES`). No se pide, pero si una torre lo tiene se ve en su ficha, en la impresa, en el buscador y en el acta, y sigue ahí al editarla.
+- **Excel:** la columna de un archivo de antes se reconoce, sin avisos, en los tres modos (agregar, combinar y reemplazar). Lo que se exporta la trae solo si alguna torre tiene el dato.
+- **«Cambiar tipo»:** de todo en uno a torre lo conserva; si de ahí pasa a un tipo sin ese campo, queda escrito en el Historial, como los demás.
+- **El equipo completo se cuenta igual:** una torre que tenga ese serial sigue valiendo por la torre y el monitor. El texto que lo explica la nombra solo si hay alguna.
+- **No cambia:** los códigos, las actas ya creadas ni los permisos. No hay migración.
+- **El HTML de Edwin no se tocó:** el cambio va en `generar-inventario.js` y el archivo servido recibió el mismo reemplazo (una prueba los compara).
+- **Comprobado en pantalla** a 375, 768 y 1440: 19 comprobaciones en cada ancho con equipos inventados, también guardando y subiendo un Excel de antes.
+- **Prueba:** `inventario-torre-sin-pantalla-31dic.test.js` (6); se ajustaron las del 28/12 y del 30/12 que esperaban el campo en Torre. **Se revierte** con un PR que deshaga el merge: el campo vuelve a pedirse con lo que esté guardado.
