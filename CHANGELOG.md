@@ -7,6 +7,11 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.451.1 — 31/12/2026
+
+- **Soporte, la foto:** mientras una foto está subiendo, no se recibe otra para el mismo pedido, y las que van subiendo cuentan para el máximo de 20 al día.
+
+
 ## 1.451.0 — 31/12/2026
 
 - **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.

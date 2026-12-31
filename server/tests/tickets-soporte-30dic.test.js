@@ -290,6 +290,24 @@ test('la foto: en S3 privado, solo la ven quien lo pidió y Sistemas, y se revis
   } finally { delete process.env.ACTAS_S3_BUCKET; delete app.locals.soporteS3Cliente; }
 });
 
+test('la foto: varias a la vez no se pasan del tope ni dejan archivos sueltos en S3', async () => {
+  limpia(); process.env.ACTAS_S3_BUCKET = 'bucket-de-prueba'; const F = require('../tickets-soporte-foto');
+  // S3 contesta cuando se le diga: así se cruzan de verdad.
+  const espera = [], subidas = []; app.locals.soporteS3Cliente = { send: (c) => { subidas.push(c.input.Key); return new Promise((ok, no) => espera.push({ ok: () => ok({}), no: () => no(new Error('x')) })); } };
+  const llega = async (n) => { for (let i = 0; i < 400 && espera.length < n; i++) await new Promise((r) => setTimeout(r, 5)); assert.equal(espera.length, n); }, manda = (id, d) => { const q = sube('ase', id, d); q.then(() => {}); return q; };
+  try {
+    const id = (await pide('ase')).body.ticket.id, primera = manda(id, JPG()); await llega(1);
+    for (const d of [JPG(), PNG]) { const r = await sube('ase', id, d); assert.deepEqual([r.status, r.body.error], [409, 'Ya se está subiendo una foto a este pedido. Espera un momento.']); }
+    espera[0].no(); assert.equal((await primera).status, 502); const otra = manda(id, PNG); await llega(2); espera[1].ok(); assert.equal((await otra).status, 201, 'si falla, suelta el cupo'); assert.equal(subidas.length, 2);
+    // Con 18 de hoy y dos subiendo, la siguiente ya no cabe.
+    const pon = db.prepare('INSERT INTO tickets_soporte_fotos (ticketId, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) SELECT ?, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt FROM tickets_soporte_fotos WHERE ticketId = ?');
+    for (let i = 0; i < F.POR_DIA - 3; i++) pon.run((await pide('ase', { descripcion: 'de hoy ' + i })).body.ticket.id, id);
+    const mas = []; for (let i = 0; i < 3; i++) mas.push((await pide('ase', { descripcion: 'a la vez ' + i })).body.ticket.id);
+    const a = manda(mas[0], JPG()), b = manda(mas[1], JPG()); await llega(4); const c = await sube('ase', mas[2], JPG()); assert.equal(c.status, 429, JSON.stringify(c.body)); espera[2].ok(); espera[3].ok();
+    assert.deepEqual([(await a).status, (await b).status, subidas.length], [201, 201, 4]); assert.equal((await sube('ase', mas[2], JPG())).status, 429);
+  } finally { delete process.env.ACTAS_S3_BUCKET; delete app.locals.soporteS3Cliente; limpia(); }
+});
+
 // ── Los equipos ──
 test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada quien solo los suyos; el Inventario no cambia', async () => {
   limpia();
