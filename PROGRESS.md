@@ -8,11 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.451.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.452.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Inventario Sistemas, qué usuario es de cada persona (v1.452.0, 30/12; decisión del usuario):** primera parte de la firma de actas (punto 68 de pendientes). `server/inv-enlace.js`, tabla `inv_enlaces`: una persona, una cuenta, confirmado por SISTEMAS o el administrador; nunca sale del nombre y nadie confirma ni quita la suya. Se guarda con la huella del documento de la persona y del nombre de la cuenta: si uno cambia, deja de valer hasta confirmarlo otra vez. `personaDe` lo resuelve siempre el servidor. Pantalla: «Usuarios de SinCo» en «Agentes» y la ficha (`inventario-enlace.js`, a mano). Prueba: `inventario-enlace-30dic.test.js`.
 - **Soporte a Sistemas, en Tickets (v1.451.0, 30/12; pedido del usuario):** pestaña «Soporte» de «Sugerencias / Tickets». Un pedido es una fila de `tickets` más lo suyo en `tickets_soporte` (`server/tickets-soporte.js`); sus comentarios van en `tickets_respuestas`. Lo pide cualquier empleado
   (`EMPLEADOS`, lista cerrada: un rol nuevo no entra solo; el cliente recibe 403), también a nombre de un compañero, y lo atienden SISTEMAS y el administrador. La prioridad la calcula `prioridadDe` en el servidor; cambiarla pide motivo. Todo queda en `tickets_soporte_eventos`, de donde salen el historial y los
-  avisos. La foto (`tickets-soporte-foto.js`) va al S3 privado de las actas, en `actas/soporte/`; el cupo se aparta antes de subir (v1.451.1). El equipo que falló (`equiposDe`) saldrá con el enlace cuenta–persona que confirma Sistemas (`enlace.personaDe`, punto 68 de pendientes), nunca por el nombre; hasta entonces la pregunta no aparece. Consultas: ninguna nueva al entrar; después, cada 2 minutos a quien atiende y cada 5 a quien tenga un pedido abierto.
+  avisos. La foto (`tickets-soporte-foto.js`) va al S3 privado de las actas, en `actas/soporte/`; el cupo se aparta antes de subir (v1.451.1). El equipo que falló (`equiposDe`) sale con el enlace cuenta–persona que confirma Sistemas (`personaDe`, `server/inv-enlace.js`), nunca por el nombre; sin él la pregunta no aparece. Consultas: ninguna nueva al entrar; después, cada 2 minutos a quien atiende y cada 5 a quien tenga un pedido abierto.
   Los tickets de siempre no cambian (`SIN_SOPORTE`). Pruebas: `tickets-soporte-30dic.test.js` y `tickets-soporte-pantalla-30dic.test.js`.
 - **Cerrar sesión recarga la página (v1.450.4, 30/12; pedido del usuario):** `doLogout` termina en `_salirPaginaNueva` (`public/js/session.js`), el único lugar que asegura que quien entra después la encuentre como recién abierta, también en los módulos que vengan. Espera lo que se
   estaba guardando (`_apiGuardando`), cierra la sesión en el servidor y recarga; sin conexión, reintenta y no recarga. En `api.js`, cada petición es de la sesión que la hizo: `apiSesionNueva()` (al salir y en «Ver como») corta las lecturas y descarta lo que llegue tarde. El botón de ingreso viene
@@ -1708,3 +1709,4 @@ mismo orden):
 - Al cerrar sesión la página queda como recién abierta, en todos los módulos (v1.450.4, 2026-12-30).
 - Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).
 - Soporte: el cupo de la foto se aparta antes de subirla (v1.451.1, 2026-12-31).
+- Inventario Sistemas: Sistemas confirma qué usuario de SinCo es de cada persona (v1.452.0, 2026-12-31).

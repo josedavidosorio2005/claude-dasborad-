@@ -312,7 +312,7 @@ test('la foto: varias a la vez no se pasan del tope ni dejan archivos sueltos en
 test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada quien solo los suyos; el Inventario no cambia', async () => {
   limpia();
   const pon = (seccion, valor) => db.prepare('INSERT OR REPLACE INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,?,?)').run(seccion, JSON.stringify(valor), 'prueba', '2026-12-30T00:00:00Z');
-  const guardadas = db.prepare('SELECT * FROM inv_estado').all(), sinEnlace = S.enlace.personaDe;
+  const guardadas = db.prepare('SELECT * FROM inv_estado').all();
   pon('agentes', [{ id: 'a1', cedula: '1000000001', nombre: 'Ana Pérez Prueba' }, { id: 'a2', cedula: '1000000002', nombre: 'Beatriz Pérez Prueba' }]);
   pon('portatil', [{ id: 'p1', codigo: '10001', agenteId: 'a1', serial: 'SERIAL-SECRETO' }, { id: 'p2', codigo: '10002', agenteId: 'a2' }, { id: 'p3', codigo: '10003' }]);
   pon('diadema', [{ id: 'd1', codigodiadema: '40001', agenteId: 'a1' }]);
@@ -324,7 +324,7 @@ test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada 
     assert.match((await pide('ase', { equipo: 'Diadema 40001' })).body.error, /tus equipos/);
     assert.equal((await ve('cli', '/equipos')).status, 403);
     // Con el enlace confirmado: los suyos, tipo y código.
-    S.enlace.personaDe = (_db, actor) => ({ [ids.ase]: 'a1', [ids.ase2]: 'a2' })[actor.id] || null;
+    for (const [persona, u] of [['a1', 'ase'], ['a2', 'ase2']]) assert.equal((await request(app).put('/api/inv/enlaces/' + persona).set(H(tk.sis)).send({ cuentaId: Number(ids[u]) })).status, 201);
     assert.deepEqual([await eq('ase'), await eq('ase2'), await eq('cal')], [{ equipos: ['Portátil 10001', 'Diadema 40001'] }, { equipos: ['Portátil 10002'] }, { equipos: [] }]);
     const r = await pide('ase', { equipo: 'Diadema 40001' });
     assert.deepEqual([r.status, r.body.ticket.equipo], [201, 'Diadema 40001']);
@@ -333,8 +333,7 @@ test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada 
     await cambia('sis', r.body.ticket.id, { version: 1, responsable: 'YO', estado: 'RESUELTO' });
     assert.equal(JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all()), foto, 'el Inventario queda igual');
   } finally {
-    S.enlace.personaDe = sinEnlace;
-    db.exec('DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
+    db.exec('DELETE FROM inv_enlaces; DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
   }
 });
 

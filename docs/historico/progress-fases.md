@@ -29653,6 +29653,21 @@ Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el
 - **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
 - **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (9). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.
 
+## 30/12/2026 (parte 8): Inventario, qué usuario de SinCo es de cada persona (v1.452.0)
+
+Primera parte de la firma de actas (punto 68 de `docs/pendientes.md`). El usuario decidió que lo confirma Sistemas, una sola vez por persona, nunca solo por el nombre, y que el mismo enlace sirva para «¿Cuál de tus equipos?» de Soporte.
+
+- **Dónde queda:** tabla nueva `inv_enlaces` (`CREATE TABLE IF NOT EXISTS`, sin migración de datos): la persona del Inventario, la cuenta, una huella, quién lo confirmó y cuándo. No va en el documento del Inventario: no cambia con sus copias ni con «Restaurar».
+- **Quién:** SISTEMAS y el administrador completo. Los demás roles reciben 403, y con «Ver como» no se puede. Nadie confirma ni quita la suya, tampoco reemplazando una que ya no valía.
+- **Reglas, en el servidor:** una persona, una cuenta; una cuenta, una persona (409 si ya es de otra); solo cuentas activas de empleados (`server/empleados.js`, la misma lista de Soporte). Quitarlo pide el motivo. Confirmar, reemplazar y quitar quedan en el Historial, sin el documento de la persona.
+- **La huella:** el documento de la persona (o su nombre, si no tiene) y el nombre de la cuenta, sin tildes, mayúsculas ni orden. Si uno cambia, el enlace deja de valer hasta que lo confirmen otra vez: una cuenta que pasa a otra persona no hereda equipos ni actas.
+- **En pantalla:** el botón «Usuarios de SinCo» en «Agentes» (dice a cuántas personas con elementos les falta), con buscador, y una línea en la ficha de cada persona. Dice qué cuentas se parecen por el nombre; ninguna sale elegida, y pregunta antes de confirmar. Archivo a mano, `inventario-enlace.js`, con los estilos que ya había.
+- **Soporte:** `equiposDe` lee ese enlace. Quien lo tenga ya puede elegir cuál de sus equipos falló.
+- **Consultas:** una al abrir «Agentes» o la primera ficha, y una al abrir la lista. Al entrar a SinCo, ninguna.
+- **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas: 23 comprobaciones en cada ancho, también con dos personas de Sistemas confirmando la misma cuenta a la vez. Con internet lento el botón dice «Abriendo…» o «Guardando…», y no abre nada encima de lo que la persona haga mientras tanto.
+- **Prueba:** `inventario-enlace-30dic.test.js` (11). **Se revierte** con un PR que deshaga el merge: la tabla queda sin uso y la pregunta de Soporte vuelve a no salir.
+- **Aclaración:** en el CHANGELOG, la 1.451.0 quedó con fecha 31/12/2026. Salió a producción el 30/12/2026, a las 4:29 p. m.
+
 ## 30/12/2026 (parte 9): Soporte, el cupo de la foto (v1.451.1)
 
 - **Qué cambia:** al llegar una foto, el servidor aparta su cupo antes de subirla a S3 (`subiendo`, en `server/tickets-soporte-foto.js`). Mientras sube, otra para el mismo pedido recibe 409, y las que van subiendo cuentan para el tope de 20 en 24 horas. El cupo se suelta al terminar, también si falla; si S3 no contesta nunca, a los dos minutos.
