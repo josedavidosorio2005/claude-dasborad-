@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.0 — 31/12/2026
+
+- **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.
+- **La falla, más exacta:** «Office o su licencia», «Contraseña» y «Correo» ya son opciones aparte. Antes las dos últimas iban juntas.
+- **Si la persona eligió mal la falla,** Sistemas la puede corregir en el pedido. Queda en el historial.
+- **La bandeja se puede filtrar por falla.**
+
+
 ## 1.451.0 — 31/12/2026
 
 - **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.

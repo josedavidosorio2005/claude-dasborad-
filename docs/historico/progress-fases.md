@@ -29652,3 +29652,17 @@ Pedido del usuario: que cualquier empleado pida soporte a Sistemas, ampliando el
 - **No cambia:** los tickets de siempre, su contador, sus rutas y sus permisos; el Inventario; la CSP. Tres tablas nuevas (`CREATE TABLE IF NOT EXISTS`), sin migración de datos. Sin correos ni páginas externas.
 - **Comprobado en pantalla** a 375, 768 y 1440 con personas inventadas de seis roles: 31 comprobaciones en cada ancho, también con la foto cortada a propósito, dos personas en el mismo pedido y «Ver como».
 - **Prueba:** `tickets-soporte-30dic.test.js` (16) y `tickets-soporte-pantalla-30dic.test.js` (9). **Se revierte** con un PR que deshaga el merge: las tablas nuevas quedan sin uso, y los pedidos de soporte que ya existan se verían en la lista de tickets de siempre.
+
+## 31/12/2026: Soporte, un tablero para Sistemas y fallas más exactas (v1.453.0)
+
+Pedido del usuario: la categoría por tipo de falla, quién lo pidió y quién lo atiende, y un tablero solo para Sistemas y administradores con los tickets por mes, los resueltos, los pendientes y las fallas más comunes. Mirar primero qué ya existía y agregar solo lo que faltaba.
+
+- **Ya existía (v1.451.0):** «¿Qué pasa?» con doce opciones, quién lo pidió, para quién es, quién lo atiende, la prioridad, los estados y el historial. No se tocó.
+- **Fallas:** faltaba la licencia de Office, y la contraseña iba junto con el correo. Ahora son tres: «Office o su licencia», «Contraseña» y «Correo». «Correo o claves» ya no se ofrece; si llega de una página que estaba abierta desde antes, se recibe y se ve con su nombre.
+- **Corregir la falla:** la elige quien pide, y se puede equivocar. Sistemas la cambia en el mismo cuadro del estado y el responsable. Queda en el historial con lo que decía antes. No le suena a la persona ni cambia la prioridad. Sin esto, el tablero contaría mal.
+- **El tablero:** una sola consulta de conteos por mes y falla. Elegir un mes no vuelve a preguntar. Cada pedido cuenta en el mes en que se hizo, en hora de Colombia; «resueltos» son los que hoy están en Resuelto o Cerrado, y «pendientes», los demás. Si uno se reabre, vuelve a pendiente. Los borrados no cuentan.
+- **Quién lo ve:** SISTEMAS y el administrador. Lo revisa el servidor; los demás roles y el cliente reciben 403. No trae descripciones ni nombres.
+- **En pantalla:** tres cifras, columnas por mes (resueltos y pendientes), fallas de mayor a menor y los mismos datos en una tabla. Los colores son los dos primeros de la paleta de gráficas, probados para daltonismo en claro y en oscuro.
+- **No cambia:** los tickets de siempre, sus permisos, los avisos ni las consultas al entrar. Sin tablas nuevas ni migración.
+- **Comprobado en pantalla** a 375, 768 y 1440, en claro y en oscuro, con 238 pedidos inventados en doce meses: 16 comprobaciones en cada ancho.
+- **Prueba:** `tickets-soporte-tablero-31dic.test.js` (9). Con 18 daños puestos a propósito, las pruebas notan los 18. **Se revierte** con un PR que deshaga el merge; antes, mirar si hay pedidos con las tres fallas nuevas: se seguirían viendo, con su código en vez del nombre.

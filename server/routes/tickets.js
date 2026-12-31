@@ -60,6 +60,11 @@ router.get('/tickets/soporte', requireActor, empleado, validate(schemas.soporteL
   res.json({ atiende: S.atiende(req.actor), tickets: (todos ? S.bandeja(db, req.actor, req.query) : S.suyos(db, req.actor)).map((f) => S.publico(f, req.actor)) });
 }));
 router.get('/tickets/soporte/avisos', requireActor, empleado, wrap((req, res) => { res.json(S.avisos(db, req.actor)); }));
+// 31/12/2026: el tablero de Sistemas, antes de /:id. Los demás empleados reciben 403.
+router.get('/tickets/soporte/tablero', requireActor, empleado, wrap((req, res) => {
+  if (!S.atiende(req.actor)) return res.status(403).json({ error: 'El tablero es solo para Sistemas y el administrador' });
+  res.json(S.tablero(db, ahoraIso()));
+}));
 router.get('/tickets/soporte/personas', requireActor, empleado, validate(schemas.soportePersonasQuery, 'query'), wrap((req, res) => {
   res.json({ personas: S.personas(db, req.actor, req.query.q) });
 }));
@@ -108,7 +113,7 @@ router.get('/tickets/soporte/:id/foto', requireActor, empleado, wrap(async (req,
 router.put('/tickets/soporte/:id', requireActor, empleado, validate(schemas.soporteCambiarBody), wrap((req, res) => {
   const f = pedido(req, res);
   if (!f) return;
-  if (!S.atiende(req.actor)) return res.status(403).json({ error: 'Solo Sistemas cambia el estado, el responsable y la prioridad' });
+  if (!S.atiende(req.actor)) return res.status(403).json({ error: 'Solo Sistemas cambia el estado, el responsable, la prioridad y la falla' });
   contesta(req, res, f.id, S.cambiar(db, req.actor, f, req.body, ahoraIso()));
 }));
 
