@@ -52,7 +52,7 @@ test('lo pide cualquier empleado con usuario; un cliente recibe 403 en todas las
   }
   const id = (await ve('ase')).body.tickets[0].id;
   for (const u of ['cli', 'cliO']) {
-    for (const [m, ruta, b] of [['get', ''], ['get', '/avisos'], ['get', '/personas?q=ana'], ['get', '/equipos'], ['get', '/' + id], ['get', '/' + id + '/foto'], ['post', '/' + id + '/foto', { nombre: 'a.jpg', datos: 'aaaa' }], ['post', '', vale()], ['post', '/' + id + '/comentarios', { texto: 'x' }], ['post', '/' + id + '/reabrir', { texto: 'x' }], ['put', '/' + id, { version: 1, estado: 'CERRADO' }]]) {
+    for (const [m, ruta, b] of [['get', ''], ['get', '/avisos'], ['get', '/personas?q=ana'], ['get', '/equipos'], ['get', '/tablero'], ['get', '/' + id], ['get', '/' + id + '/foto'], ['post', '/' + id + '/foto', { nombre: 'a.jpg', datos: 'aaaa' }], ['post', '', vale()], ['post', '/' + id + '/comentarios', { texto: 'x' }], ['post', '/' + id + '/reabrir', { texto: 'x' }], ['put', '/' + id, { version: 1, estado: 'CERRADO' }]]) {
       const r = await request(app)[m]('/api/tickets/soporte' + ruta).set(H(tk[u])).send(b);
       assert.equal(r.status, 403, u + ' ' + m + ' ' + ruta);
       assert.ok(!JSON.stringify(r.body).includes('Pedido de'));

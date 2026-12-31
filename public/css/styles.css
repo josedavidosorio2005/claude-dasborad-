@@ -3146,7 +3146,9 @@ html.ver-como-activo body{padding-bottom:84px}
 /* 30/12/2026: pedidos de soporte a Sistemas (pestaña «Soporte»). */
 .tks-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:14px}
 .tks-barra .tk-ayuda-txt{margin:0}
-.tks-barra .btn-primary,.tks-gestion .btn-primary,.tks-gestion .btn-cancel,.tks-elegido .btn-cancel,#tks-borrar{min-height:44px}
+.tks-barra .btn-primary,.tks-barra .btn-cancel,.tks-gestion .btn-primary,.tks-gestion .btn-cancel,.tks-elegido .btn-cancel,#tks-borrar{min-height:44px}
+#tks-intro{flex:1 1 220px}
+#tks-filtros,.tks-gestion .tk-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tks-pri{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font-size:var(--fs-small);font-weight:700}
 .tks-pri-urgente{background:var(--c-danger-bg);color:var(--c-danger-text)}
 .tks-pri-alta{background:var(--c-warning-bg);color:var(--c-warning-text)}
@@ -3178,7 +3180,39 @@ html.ver-como-activo body{padding-bottom:84px}
 #tks-foto-estado:empty{display:none}
 .tks-foto-agregar:not(.hidden){display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
 .tks-foto-agregar:focus-within{outline:3px solid var(--c-primary-mid);outline-offset:2px}
-@media (max-width:600px){#tks-filtros{grid-template-columns:1fr 1fr}#tks-filtros .ig:first-child{grid-column:1/-1}.tks-barra .btn-primary,.tks-gestion .btn-primary,.tks-gestion .btn-cancel{width:100%}.tks-ops label{flex:1 1 auto;justify-content:center}}
+/* 31/12/2026: el tablero de Sistemas (soporteTableroHtml). Resueltos y pendientes llevan los colores 1 y 2 de la paleta, con su nombre al lado. */
+.tks-t-mes{margin:0;min-width:200px}
+.tks-c-resueltos{background:var(--serie-1)}
+.tks-c-pendientes{background:var(--serie-2)}
+.tks-clave{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px}
+.tks-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.tks-cifra{padding:12px 14px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface)}
+.tks-cifra dt{font-size:var(--fs-small);color:var(--c-text-2)}
+.tks-cifra dd{margin:2px 0 0;font-size:var(--fs-kpi);font-weight:700;color:var(--c-text)}
+.tks-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 4px;font-size:var(--fs-small);color:var(--c-text-2)}
+.tks-meses{display:flex}
+.tks-graficas{display:grid;grid-template-columns:minmax(0,1fr);gap:0 40px}
+@media (min-width:1000px){.tks-graficas{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.tks-mes{flex:1 1 0;min-width:0;max-width:80px;padding:0 0 4px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--c-text-2);font:inherit;font-size:var(--fs-note);line-height:1.3;cursor:pointer}
+.tks-mes:hover{background:var(--c-surface-subtle)}
+.tks-mes[aria-pressed="true"]{background:var(--c-info-bg);color:var(--c-text);font-weight:700}
+.tks-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:160px;padding-top:24px;box-sizing:border-box;border-bottom:1px solid var(--c-border-control)}
+.tks-parte{flex:none;width:70%;max-width:24px;min-height:2px}
+.tks-n+.tks-parte{border-radius:4px 4px 0 0}
+.tks-n{color:var(--c-text);font-weight:700;font-variant-numeric:tabular-nums}
+.tks-mes-lbl{display:block;margin-top:4px;white-space:nowrap}
+.tks-fallas{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:var(--fs-body);color:var(--c-text)}
+.tks-fallas li{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 32px 48px;align-items:center;gap:10px;min-height:30px}
+.tks-falla{overflow-wrap:anywhere}
+.tks-barra-n{display:block;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--serie-1)}
+.tks-fallas .tks-n,.tks-pct{text-align:right}
+.tks-pct{font-size:var(--fs-small);color:var(--c-text-muted);font-variant-numeric:tabular-nums}
+.tks-tabla{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-small);color:var(--c-text);font-variant-numeric:tabular-nums}
+.tks-tabla th,.tks-tabla td{padding:8px;border-bottom:1px solid var(--c-border-soft);text-align:right}
+.tks-tabla th:first-child{text-align:left}
+.tks-tabla tbody th{font-weight:600}
+@media (max-width:600px){.tks-t-mes{width:100%}.tks-cifra{padding:10px}.tks-fallas li{grid-template-columns:minmax(0,120px) minmax(0,1fr) 28px 42px;gap:8px}}
+@media (max-width:600px){#tks-filtros .ig:nth-child(-n+2){grid-column:1/-1}.tks-gestion .tk-filtros{grid-template-columns:minmax(0,1fr)}.tks-barra .btn-primary,.tks-barra .btn-cancel,.tks-gestion .btn-primary,.tks-gestion .btn-cancel{width:100%}.tks-ops label{flex:1 1 auto;justify-content:center}}
 /* Fase 355: «Exportar PDF» del mes (Hospital La María). */
 .modal-reporte-pdf{position:relative}
 .modal-reporte-pdf .rp-cerrar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:var(--r-md);background:transparent;color:var(--c-text-2);font-size:var(--fs-h2);line-height:1;cursor:pointer}
