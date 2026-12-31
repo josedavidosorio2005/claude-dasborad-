@@ -310,23 +310,31 @@ function cell(sk,k,v,r){`],
 // llenarlos, no se borra: deja de mostrarse y de buscarse (SIN_USO). Lo ya guardado, los códigos y los Excel de antes siguen igual. El aviso de un serial repetido está en inventario-codigos.js.
 // Pedido del usuario (30/12/2026): el título de «Torres» decía «Torre / todo en uno», pero el todo en uno tiene su propio tipo. Los campos son los mismos y cada formulario se nombra solo a sí mismo. En el del
 // todo en uno, `serial de la torre` queda como otro nombre de su columna: un Excel de antes entra igual.
+// Pedido del usuario (31/12/2026): el serial de la pantalla solo lo pide el todo en uno (`PANTALLA`). En una torre ya no está en el formulario ni en la plantilla (`PANTALLA_ANTES`), pero no se borra nada y un Excel de antes se importa igual.
 const TODO_EN_UNO = [
   ["const S={\n  torre:{label:'Torres'", `/* SinCo (Bryan, 28/12/2026): lo de una torre o un todo en uno, en un solo registro. Todo opcional (opc). */
 const PC=()=>[F('procesador','Procesador',{opc:1}),F('velocidad','Velocidad',{opc:1}),F('ram','RAM',{opc:1}),F('discod','Disco',{opc:1}),F('tipod','Tipo de disco',{up:1,opc:1})];
 const PANTALLA=()=>['Pantalla',[F('serialpan','Serial de la pantalla',{opc:1,x:['serial pantalla']})]];
+/* SinCo (31/12/2026): la torre ya no la pide: su monitor es un elemento aparte. Si una la tenía guardada, o la trae un Excel de antes, se conserva y se ve en su ficha (antes). */
+const PANTALLA_ANTES=()=>F('serialpan','Serial de la pantalla',{hide:1,antes:1,x:['serial pantalla']}),conDato=(f,r)=>!f.antes||realV(r[f.k]);
 const S={
   torre:{label:'Torres'`],
   ["['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial'),F('procesador','Procesador'),F('velocidad','Velocidad'),F('ram','RAM'),F('discod','Disco'),F('tipod','Tipo de disco',{up:1})]],COSTO()",
-    "['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC()]],PANTALLA(),COSTO()"],
+    "['Torre',[F('marcat','Marca',{up:1}),F('modelot','Modelo'),F('serialt','Serial de la torre',{opc:1,x:['serialt','serial']}),...PC(),PANTALLA_ANTES()]],COSTO()"],
   ["const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];",
     "const uno=t.rango==='torres',aio=uno&&INV_EQUIPOS.esTodoEnUno(t),base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial',aio?'Serial del todo en uno':'Serial de la torre',{opc:1,x:['serial','serial de la torre']}),...PC()]:[F('serial','Serial')])];/* SinCo (28 y 30/12/2026) */"],
-  ["['Datos del equipo',[...base,...cust]],COSTO()", "[aio?'Todo en uno':'Datos del equipo',[...base,...cust]],...(uno?[PANTALLA()]:[]),COSTO()"],
+  ["['Datos del equipo',[...base,...cust]],COSTO()", "[aio?'Todo en uno':'Datos del equipo',[...base,...cust,...(uno&&!aio?[PANTALLA_ANTES()]:[])]],...(aio?[PANTALLA()]:[]),COSTO()"],
   // El acta (y las listas de lo que tiene una persona): la pantalla va en la descripción de su único renglón; en el PDF, en su propia línea.
   ['function itemsEq(sk,r){const out=[', "/* SinCo (28/12/2026): la pantalla que va con la torre o el todo en uno. */\nconst pantallaDe=r=>realV(r.serialpan)?['Pantalla: serial '+r.serialpan]:[];\nfunction itemsEq(sk,r){const out=["],
   ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,...pantallaDe(r)].filter(realV).join(' · '),serial:"],
   ["const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?", "const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(' · Pantalla: ','\\nPantalla: ')+(it.comp!=='equipo'?"],
   // El buscador al elegir un equipo mira seriales por su nombre (el de las listas ya mira todo el registro).
   ["r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))", "r.serialdiadema,r.serial,r.serialpan,r.sede].join(' ')).includes(q)))"],
+  // 31/12/2026 (pedido del usuario): el serial de la pantalla que alguna torre ya tuviera guardado sale en la ficha, en la impresa y en el Excel; si no hay ninguno, no se nombra.
+  ["&&!(f.k==='precio'&&esRenta(r.propiedad))).map(f=>{let v=r[f.k];", "&&!(f.k==='precio'&&esRenta(r.propiedad))&&conDato(f,r)).map(f=>{let v=r[f.k];"],
+  ["const cells=fs.filter(f=>f.t!=='chk').map(f=>{", "const cells=fs.filter(f=>f.t!=='chk'&&conDato(f,r)).map(f=>{"],
+  ["function rowsFor(sk,list){const s=S[sk];return list.map(r=>{const o={};s.fields.forEach(f=>{", "function rowsFor(sk,list,L=S[sk].fields){return list.map(r=>{const o={};L.forEach(f=>{"],
+  ["function sheetOf(sk,list){const s=S[sk],ws=XLSX.utils.json_to_sheet(rowsFor(sk,list),{header:s.fields.map(exportName)});ws['!cols']=s.fields.map(f=>({", "function sheetOf(sk,list){const L=S[sk].fields.filter(f=>!f.antes||list.some(r=>conDato(f,r))),ws=XLSX.utils.json_to_sheet(rowsFor(sk,list,L),{header:L.map(exportName)});ws['!cols']=L.map(f=>({"],
   // Un serial que ya tiene otro equipo: se avisa antes de guardar, y la persona decide.
   ["async function saveForm(again){if(!reqCheck($('#frm')))return;", "async function saveForm(again){if(!reqCheck($('#frm'))||!await INV_COD.seriales(FORM.sk,FORM.id))return;"],
 ];
