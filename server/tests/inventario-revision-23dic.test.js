@@ -15,7 +15,7 @@ const G = require('../../scripts/gestion-humana/generar-inventario.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
 const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js'].map((f) => new vm.Script(lee(f), { filename: f }));
 const GH = 'inconexion_gh_empleados_v1';
 
 // La pantalla: cada selector es una caja que guarda lo que el código escribe en ella.
@@ -36,6 +36,7 @@ function abrir(datos, personas = [], ausencias = {}, servidor = null) {
     location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob: class { constructor(p) { this.partes = p; } }, URL: { createObjectURL: (b) => { blob = b; return 'blob:x'; }, revokeObjectURL: nada }, Event: class {},
     document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: (t, fn) => { (oyentes[t] = oyentes[t] || []).push(fn); }, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: (s) => listas[s] || [], createElement: (t) => { const c = caja(t); c.click = () => descargas.push({ nombre: c.download, blob }); return c; } },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
+    INV_FIRMA: { qr: () => null }, // inventario-firma.js no se carga aquí
     SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), codigos: { leer: async () => ({ rangos: [], cargas: [] }),
       // El servidor le pone su número a cada acta nueva.
       guardarAhora: async () => { const c = {}; vm.runInContext('DB.actas', ctx).forEach((x) => { if (/^Por asignar/.test(x.numero)) c[x.id] = 'ACT-DE-PRUEBA'; }); ctx.INV_COD.tomar(c); return { ok: true }; } } },

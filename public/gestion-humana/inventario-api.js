@@ -410,7 +410,7 @@
         descarga: { si: r.descargarActa !== false, guardar: function (si) { return api('PUT', '/inv/preferencias', { descargarActa: si }); } } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });
-      return cargarApp(['inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js', 'inventario-firma.js', 'inventario-teclado.js']);
+      return cargarApp(['inventario-equipos.js', 'inventario-acta.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js', '../js/qr.js', 'inventario-firma.js', 'inventario-teclado.js']);
     }).catch(function (e) {
       mensaje(e && e.status === 403 ? 'No tienes acceso al Inventario.' : 'No se pudo abrir el Inventario: ' + ((e && e.message) || 'error de conexión') + '. Cierra y vuelve a intentarlo.');
     });

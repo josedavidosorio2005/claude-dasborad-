@@ -56,6 +56,10 @@
     ocupado = true; if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
     try { tomar(await C.anular(id, motivo)); toast('Pedido de firma anulado.'); if ((!b || b.isConnected) && !$('#modal').classList.contains('hide')) closeModal(); } catch (e) { falla(e); if (b) { b.disabled = false; b.textContent = 'Anular el pedido'; } } finally { ocupado = false; if ($('#acw')) window.drawActas(); }
   }
-  window.INV_FIRMA = { fila };
+  // El código QR de un acta con la firma pedida, o null. Lleva la dirección de SinCo y el número del pedido, que es al azar: nada de la persona ni del acta. Sin iniciar sesión no abre nada.
+  const abierto = (a) => { const p = a && !a.firmada && datos[a.id]; return p && p.estado === 'pendiente' ? p : null; };
+  const enlace = (p) => new URL('../?firma=' + p.id, location.href).href;
+  const qr = (a) => (abierto(a) ? qrMatriz(enlace(abierto(a))) : null);
+  window.INV_FIRMA = { fila, qr };
   Object.assign(ACT, { firmaPedir: pedir, firmaAnular: anular, firmaAnularYa: anularYa });
 })();

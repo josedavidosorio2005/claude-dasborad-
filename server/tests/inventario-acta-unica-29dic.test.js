@@ -166,7 +166,7 @@ test('el PDF lista las actas que reúne, con su número y su fecha, y dice lo mi
   const T = s.hoja(N(5)), L = T.map((x) => x.t); assert.deepEqual(entre(T), dos); assert.ok(L.indexOf('ELEMENTOS ENTREGADOS') < L.indexOf(REUNE)); assert.ok(!L.some((x) => x.includes(N(3))), 'la que sigue pendiente no sale');
   await s.subir('e2', N(5), true); assert.deepEqual(entre(s.hoja(N(5))), dos, 'firmada, la hoja es la misma');
   await s.anular(N(1), true); assert.deepEqual(entre(s.hoja(N(5))), ['Con la firma de esta acta queda firmada también esta:', `${N(2)} · ${hoy}`]);
-  for (const n of [N(2), N(4)]) assert.equal(entre(s.hoja(n)), null); assert.deepEqual(['entrega', 'devolucion', 'cambio', 'baja'].map((t) => s.run(`INV_UNICA.hasta(null,{tipo:'${t}'})`)), [222, 222, 222, 222], 'lo demás de su hoja sigue en su lugar');
+  for (const n of [N(2), N(4)]) assert.equal(entre(s.hoja(n)), null); assert.deepEqual(['entrega', 'devolucion', 'cambio', 'baja'].map((t) => s.run(`INV_ACTA.hasta(null,{tipo:'${t}'})`)), [222, 222, 222, 222], 'lo demás de su hoja sigue en su lugar');
 });
 
 test('con un puesto completo (cinco elementos y cinco actas) sale en una hoja; con más, las firmas van con su texto; con muchas actas no se pierde ninguna ni se sale de la hoja', async () => {
