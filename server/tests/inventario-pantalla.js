@@ -42,7 +42,7 @@ function abrir(datos, red, guarda, antes) {
   for (const g of GUIONES) g.runInContext(ctx);
   const run = (js) => vm.runInContext(js, ctx);
   ctx.avisar = (m) => avisos.push(m); run('toast=(m)=>avisar(m)');
-  return { run, el, avisos, orden, poner: (...s) => s.forEach((x) => faltan.delete(x)), dato: () => JSON.parse(guardado.inventario_activos_inconexion_v1),
+  return { run, el, avisos, orden, poner: (...s) => s.forEach((x) => faltan.delete(x)), quitar: (...s) => s.forEach((x) => faltan.add(x)), dato: () => JSON.parse(guardado.inventario_activos_inconexion_v1),
     // Abre «Adjuntar soporte» en la ventana que esté abierta y elige archivos.
     async elegir(...fs_) { el('#sopFile').onchange({ target: { files: fs_, value: 'x' } }); await espera(); } };
 }
