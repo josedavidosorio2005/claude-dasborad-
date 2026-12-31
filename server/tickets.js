@@ -199,6 +199,7 @@ function borrar(db, ticket) {
     db.prepare('DELETE FROM tickets_adjuntos WHERE ticketId = ?').run(ticket.id); // pedido 7 (23/11)
     db.prepare('DELETE FROM tickets_soporte_eventos WHERE ticketId = ?').run(ticket.id); // 30/12: soporte
     db.prepare('DELETE FROM tickets_soporte_fotos WHERE ticketId = ?').run(ticket.id);
+    db.prepare('DELETE FROM soporte_correos WHERE ticketId = ?').run(ticket.id); // 31/12: sus avisos por correo
     db.prepare('DELETE FROM tickets_soporte WHERE ticketId = ?').run(ticket.id);
     db.prepare('DELETE FROM tickets WHERE id = ?').run(ticket.id);
   })();

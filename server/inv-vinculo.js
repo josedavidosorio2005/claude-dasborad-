@@ -86,4 +86,13 @@ function paraTalentoHumano(db) {
   return out;
 }
 
-module.exports = { CLAVES_GH, paraInventario, paraTalentoHumano, revGH };
+// 31/12/2026: el correo de la ficha de una persona del Inventario, si sigue en la empresa. SOLO para que el servidor le envíe el aviso de su solicitud
+// (soporte-correo.js): no sale al navegador ni al Inventario. Se llega por el vínculo guardado (ghId), nunca por el nombre.
+function correoDePersona(db, personaId) {
+  const inv = db.prepare("SELECT valor FROM inv_estado WHERE seccion = 'agentes'").get(), gh = db.prepare('SELECT valor FROM gh_estado WHERE clave = ?').get(EMPLEADOS);
+  const a = lista(inv && inv.valor).find((x) => codigo(x.id) === personaId), id = a && codigo(a.ghId);
+  const e = id ? lista(gh && gh.valor).find((x) => codigo(x.id) === id) : null;
+  return e && texto(e.estado, 40) !== 'Retirado' ? texto(e.correo, 254).trim() || null : null;
+}
+
+module.exports = { CLAVES_GH, paraInventario, paraTalentoHumano, revGH, correoDePersona };
