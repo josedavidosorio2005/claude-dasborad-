@@ -241,6 +241,7 @@ function filaTraficoWhatsapp(f) {
 
 // 31/12/2026 (OK del usuario): lo que dice el Historial del MOBILIZE real cuando el mes en curso todavía no tiene ninguna llamada (empieza en festivo o fin de semana).
 const AUN_SIN_DATOS = 'todavía no hay datos: el mes no tiene llamadas';
+const _filasFlujoMes = (db, campana, mes) => db.prepare('SELECT COUNT(*) n FROM calidad_nivel_servicio_diario WHERE campana = ? AND substr(fecha, 1, 7) = ?').get(campana, mes).n;
 // Mensaje de Wolkvox que dice «sin registros» (en 200 sin `data`, o en un 404).
 const SIN_REGISTROS = /no\s+(records|data|results)|0\s+records|sin\s+(registros|datos)/i;
 // Respuesta de un dia -> { filas, omitidas, sinLlamadas } o lanza WolkvoxError('respuesta_invalida').
@@ -543,7 +544,7 @@ async function _correrUnaVez(opts, ctx) {
     if (v.error) {
       const soloWa = !filas.length && !opts.huecoReal && !opts.backfill && !!((filasWa && filasWa.length) || (traficoWa && traficoWa.length)); // 21/12
       // 31/12/2026: MOBILIZE pide el mes entero. ¿El mes en curso vino bien, sin una sola llamada (tampoco en skills sin mapear) y sin nada guardado? Lo usa correrReal.
-      const aunSinDatos = dest.clave === 'real' && !filas.length && !sinMapeo && mes === fechaLimitesHoyColombia(ahora).slice(0, 7) && !D.filasEnHueco(db, mes, 'flujo');
+      const aunSinDatos = dest.clave === 'real' && !filas.length && !sinMapeo && mes === fechaLimitesHoyColombia(ahora).slice(0, 7) && !_filasFlujoMes(db, CAMPANA, mes);
       res.meses.push({ mes, estado: filas.length ? 'invalido' : 'sin_filas', ...(aunSinDatos ? { aunSinDatos } : {}) });
       partes.push(mes + ': ' + (filas.length ? 'no pasó la validación (' + v.error + ')' : (aunSinDatos ? AUN_SIN_DATOS : 'Wolkvox no trajo filas con llamadas') + (sinLlamadas ? ' (' + sinLlamadas + ' en cero)' : '') + (sinMapeo ? ' de skills mapeadas (' + sinMapeo + ' filas de skills sin mapear fuera)' : '')) + ', ' + (soloWa ? 'Flujo' : 'mes') + ' sin cambios');
       if (filas.length) res.estado = 'error';
