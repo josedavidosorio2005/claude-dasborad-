@@ -11,10 +11,11 @@
 
 const { isFullAdmin } = require('./auth');
 const T = require('./tickets');
+const EMPLEADOS = require('./empleados');
 const { paraTalentoHumano } = require('./inv-vinculo');
+const { personaDe } = require('./inv-enlace');
 const L = require('../public/js/tickets-soporte-logic.js');
 
-const EMPLEADOS = new Set(['ADMIN', 'AUX_ADMIN', 'SUPERVISOR', 'CALIDAD', 'REPORTES', 'GERENCIA', 'GESTION_HUMANA', 'SISTEMAS', 'INVENTARIO', 'ASESOR']);
 const REPETIDO_MIN = 10;
 
 // ── Quién ──
@@ -102,12 +103,11 @@ function personas(db, actor, q) {
 }
 
 // ── Los equipos de quien pide ──
-// Qué persona del Inventario es cada cuenta lo confirma Sistemas, una sola vez por persona; nunca sale solo del nombre (decisión del usuario,
-// 30/12/2026). Ese enlace viene con la firma de actas (docs/pendientes.md, punto 68). Hasta entonces nadie está enlazado y la pregunta no sale.
-const enlace = { personaDe: () => null }; // (db, actor) → el id de esa persona en el Inventario
+// Qué persona del Inventario es cada cuenta lo confirma Sistemas, una sola vez por persona (inv-enlace.js); nunca sale del nombre. Sin ese enlace no
+// se ofrece ninguno y la pregunta no sale.
 const _TIPO_EQUIPO = { portatil: 'Portátil', torre: 'Torre', monitor: 'Monitor', diadema: 'Diadema', teclado: 'Teclado', mouse: 'Mouse' };
 function equiposDe(db, actor) {
-  const persona = enlace.personaDe(db, actor);
+  const persona = personaDe(db, actor);
   if (!persona) return [];
   const inv = paraTalentoHumano(db);
   return Object.keys(inv).filter((k) => k !== 'agentes').flatMap((k) => inv[k].filter((r) => r.agenteId === persona).map((r) => ((_TIPO_EQUIPO[k] || k) + ' ' + r.codigo).trim()));
@@ -235,6 +235,6 @@ function marcarVisto(db, actor, f) {
 }
 
 module.exports = {
-  EMPLEADOS, puedePedir, atiende, clave, esSuyo, puedeVer, prioridadDe, equiposDe, puedeFoto, anotarFoto, enlace,
+  EMPLEADOS, puedePedir, atiende, clave, esSuyo, puedeVer, prioridadDe, equiposDe, puedeFoto, anotarFoto,
   obtener, bandeja, tablero, suyos, publico, eventosDe, responsables, personas, crear, comentar, cambiar, reabrir, esSoporte, avisos, marcarVisto,
 };
