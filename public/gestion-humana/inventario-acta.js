@@ -34,6 +34,10 @@ function cerrar(actas, u, ids) {
   L.forEach((a) => { a.firmada = { ...u.firmada, con: u.id, nota: 'Firmada con el acta N.º ' + u.numero }; });
   return L;
 }
+// Lo que dice un acta, siempre en el mismo orden: es lo que se firma en SinCo (de aquí sale su huella) y lo que ya no cambia en una firmada (server/inv-estado.js).
+const CAMPOS = ['id', 'numero', 'tipo', 'todo', 'fecha', 'nombre', 'cedula', 'operacion', 'sede', 'entrega', 'motivo', 'obs', 'cubre', 'generadaEn'], DE_CADA_UNO = ['elem', 'codigo', 'desc', 'serial', 'eqCode', 'comp', 'dir'];
+const tomar = (o, campos) => campos.map((c) => [c, o[c] === undefined ? null : o[c]]);
+const dice = (a) => Object.fromEntries([...tomar(a, CAMPOS), ['items', (a.items || []).map((i) => Object.fromEntries(tomar(i, DE_CADA_UNO)))]]);
 // Los elementos que la persona recibe con su firma: en un cambio, los que recibe.
 const firmados = (a) => a.items.filter((i) => a.tipo !== 'cambio' || i.dir !== 'devuelve');
 
@@ -65,10 +69,10 @@ function enSinCo(d, firma, k, x, y, ancho) {
   d.setFontSize(7.5); d.setFontSize(Math.min(7.5, 7.5 * ancho / d.getTextWidth(nota))); d.setTextColor(90, 100, 110); d.text(nota, x, y + 24.3);
   if (suya) trazar(d, firma.trazos, x, y, ancho);
 }
-// Lo que dibujó, centrado sobre la línea y sin deformarlo: cabe en 64 × 16 mm, y una firma pequeña no se agranda más de lo que se vio en la pantalla.
+// Lo que dibujó, centrado sobre la línea y sin deformarlo: cabe en 64 × 16 mm, y una firma pequeña sale del tamaño con que se vio en el celular (0,16 mm por píxel).
 function trazar(d, trazos, x, y, ancho) {
   const X = trazos.flatMap((t) => t.filter((_, i) => i % 2 === 0)), Y = trazos.flatMap((t) => t.filter((_, i) => i % 2)), x0 = Math.min(...X), y0 = Math.min(...Y), w = Math.max(...X) - x0, h = Math.max(...Y) - y0;
-  const e = Math.min(64 / (w || 1), 16 / (h || 1), 0.08), px = (v) => x + (ancho - w * e) / 2 + (v - x0) * e, py = (v) => y - 1.5 - (h - (v - y0)) * e;
+  const e = Math.min(64 / (w || 1), 16 / (h || 1), 0.16), px = (v) => x + (ancho - w * e) / 2 + (v - x0) * e, py = (v) => y - 1.5 - (h - (v - y0)) * e;
   d.setDrawColor(15, 30, 70); d.setFillColor(15, 30, 70); d.setLineWidth(0.45); d.setLineCap('round'); d.setLineJoin('round');
   for (const t of trazos) {
     if (t.length < 4) { d.circle(px(t[0]), py(t[1]), 0.3, 'F'); continue; } // un punto
@@ -117,6 +121,6 @@ function dibujar(jsPDF,acta,{reune:juntas=[],qr,firma}={}){
   return d}
 const nombre=acta=>`${acta.numero}_${TIPOS[acta.tipo].t.replace(/\s+/g,'_')}_${(acta.nombre||acta.items[0]?.codigo||'').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.pdf`;
 
-const INV_ACTA = { TIPOS, TEXTOS, fmtDT, pendiente, reune, cubiertas, cerrar, firmados, hasta, dibujar, nombre };
+const INV_ACTA = { TIPOS, TEXTOS, fmtDT, pendiente, reune, cubiertas, cerrar, firmados, dice, hasta, dibujar, nombre };
 if (typeof module !== 'undefined' && module.exports) module.exports = INV_ACTA; else raiz.INV_ACTA = INV_ACTA;
 })(typeof window !== 'undefined' ? window : globalThis);

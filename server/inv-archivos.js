@@ -11,6 +11,7 @@
 
 const { limpiarNombre, MAX_BYTES } = require('./gh-archivos');
 const { anotar } = require('./inv-estado');
+const { alterado } = require('./firmas');
 
 const PREFIJO = 'actas/inventario/';
 
@@ -87,6 +88,8 @@ async function leerArchivo(db, id, opts) {
   const cliente = (opts && opts.cliente) || _cliente(env);
   const out = await cliente.send(new GetObjectCommand({ Bucket: b, Key: f.s3Key }));
   const buf = Buffer.from(await out.Body.transformToByteArray());
+  const no = alterado(db, id, buf); // las firmadas en SinCo (31/12/2026)
+  if (no) return { status: 409, error: no };
   return { status: 200, archivo: Object.assign(meta(f), { base64: buf.toString('base64') }) };
 }
 

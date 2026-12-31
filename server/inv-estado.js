@@ -13,6 +13,7 @@ const { esSeccion, esObjeto, vacio, revisarCopia } = require('../public/gestion-
 const R = require('../public/gestion-humana/inventario-rangos.js');
 const C = require('./inv-codigos'); // 23/12/2026: el código de cada activo lo pone el servidor
 const V = require('./inv-vinculo');
+const { dice } = require('../public/gestion-humana/inventario-acta.js');
 
 const TABLAS = Object.freeze(['inv_estado', 'inv_bitacora', 'inv_respaldo', 'inv_archivos', 'inv_codigos', 'inv_codigos_previos', 'inv_codigos_proveedor', 'inv_cargas', 'inv_actas_mayor', 'inv_soportes', 'inv_preferencias', 'inv_enlaces']);
 const MAX_BYTES = 6 * 1024 * 1024; // por sección (el cuerpo de esta ruta admite 8 MB)
@@ -146,6 +147,7 @@ function guardarYa(db, r, quien) {
     }
     if (Object.keys(choques).length) return { status: 409, error: 'Otra persona guardó cambios antes', secciones: choques };
     revisarEntregas(db, r);
+    revisarFirmadas(r);
     const asignados = ponerCodigos(db, r, quien, ahora);
 
     const anterior = {};
@@ -196,6 +198,13 @@ function revisarEntregas(db, r) {
       : g && g.agenteId ? 'ya lo tiene otra persona: primero recíbelo' : g && NO_SE_ENTREGA[g.estado] ? NO_SE_ENTREGA[g.estado] : '';
     if (no) throw C.fallo('No se puede entregar ' + que + ': ' + no + '. Si acabas de generar un acta, no la uses.');
   }
+}
+
+// 31/12/2026: un acta firmada en SinCo no se edita: ni lo que dice ni su archivo firmado. Quitarle la firma o eliminarla sigue igual, y «Restaurar copia» vuelve a lo que había.
+function revisarFirmadas(r) {
+  const c = r.lista.find((x) => x.k === 'actas'); if (!c || r.copia) return;
+  const hoy = new Map(c.dato.filter(Boolean).map((a) => [a.id, a])), todo = (a) => JSON.stringify([dice(a), a.agenteId, a.firmada]);
+  for (const a of JSON.parse(c.fila.valor)) if (a && a.firmada && a.firmada.sinco && hoy.has(a.id) && hoy.get(a.id).firmada && todo(a) !== todo(hoy.get(a.id))) throw C.fallo('El acta ' + a.numero + ' ya está firmada en SinCo y no se puede cambiar.');
 }
 
 // 23/12/2026: los códigos de los activos nuevos (inv-codigos.js) y el número de las actas, en esta misma transacción. Cambia la marca

@@ -71,7 +71,7 @@ test('se pide solo a quien tiene su usuario confirmado, y solo de un acta que fi
 test('cada quien lo suyo: el pedido de otra persona no existe, ni para Sistemas ni para el administrador, y la que se llama igual tampoco lo ve', async () => {
   await pide('sis', 'ac1'); const id = (await mias('ana'))[0].id;
   const r = await abre('ana', id); assert.equal(r.status, 200); assert.equal(r.headers['cache-control'], 'no-store');
-  assert.deepEqual([r.body.estado, r.body.contenido.numero, r.body.contenido.nombre, r.body.contenido.items.map((i) => i.codigo)], ['pendiente', 'ACT-2026-0001', 'PEREZ PRUEBA ANA', ['10001']]);
+  assert.deepEqual([r.body.estado, r.body.titulo, r.body.documento.datos[0], r.body.documento.secciones.map((s) => s.filas.map((f) => f.titulo))], ['pendiente', 'Acta de entrega ACT-2026-0001', ['Nombre', 'PEREZ PRUEBA ANA'], [['Portátil · 10001']]]);
   for (const u of ['bea', 'otra', 'sis', 'adm', 'maestro', 'gh']) { for (const x of [await abre(u, id), await no(u, id, 'no es mía')]) { assert.equal(x.status, 404, u); assert.ok(!JSON.stringify(x.body).includes('ACT-')); } assert.deepEqual(await mias(u), [], u); }
   assert.equal((await abre('ana', 'no-existe')).status, 404); assert.equal(abiertos(), 1);
   // Lo que ve Sistemas no trae lo que dice el acta.
@@ -89,12 +89,12 @@ test('si el acta cambia, se elimina, se firma en papel o cambia el usuario de la
     db.exec('DELETE FROM firmas_pedidos; DELETE FROM inv_enlaces'); pon('agentes', PERSONAS); pon('actas', ACTAS()); await enlaza('a1', 'ana'); await enlaza('a2', 'bea');
     await pide('sis', 'ac1'); const id = (await mias('ana'))[0].id; await cambia();
     assert.deepEqual(await mias('ana'), [], caso); const r = await abre('ana', id);
-    assert.deepEqual([r.status, r.body.estado, r.body.contenido], [200, 'anulada', null], caso); assert.match(r.body.motivo, /cambió o se anuló/, caso);
+    assert.deepEqual([r.status, r.body.estado, r.body.documento], [200, 'anulada', null], caso); assert.match(r.body.motivo, /cambió o se anuló/, caso);
     const x = await no('ana', id, 'no'); assert.equal(x.status, 409, caso); assert.match(x.body.error, /cambió o se anuló/, caso); const s = (await estados('sis')).ac1; assert.equal(s.estado, 'anulada', caso); assert.match(s.motivo, dice, 'a Sistemas se le dice por qué: ' + caso);
   }
   // Cambió: se pide otra vez, y el de antes queda cerrado.
   db.exec('DELETE FROM firmas_pedidos'); pon('agentes', PERSONAS); pon('actas', ACTAS()); await enlaza('a1', 'ana'); await pide('sis', 'ac1'); const viejo = (await mias('ana'))[0].id; con({ obs: 'con cargador' })();
-  assert.equal((await pide('sis', 'ac1')).status, 201); const [nuevo] = await mias('ana'); assert.notEqual(nuevo.id, viejo); assert.equal((await abre('ana', nuevo.id)).body.contenido.obs, 'con cargador');
+  assert.equal((await pide('sis', 'ac1')).status, 201); const [nuevo] = await mias('ana'); assert.notEqual(nuevo.id, viejo); assert.equal((await abre('ana', nuevo.id)).body.documento.observaciones, 'con cargador');
   assert.equal((await abre('ana', viejo)).body.estado, 'anulada'); assert.equal(abiertos(), 1);
   // Lo que no dice el acta no la cambia: cuándo se creó o su lugar en la lista.
   pon('actas', ACTAS().reverse().map((a) => (a.id === 'ac1' ? { ...a, obs: 'con cargador', creada: '2026-12-31T08:00' } : a))); assert.equal((await mias('ana')).length, 1);
