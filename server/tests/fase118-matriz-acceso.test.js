@@ -243,8 +243,8 @@ declarar(['GET /tickets/contador', 'PUT /tickets/:id/estado', 'DELETE /tickets/:
 declarar(['GET /tickets/tipos'], 'skip'); // Fase STA: antes 'open' (ver arriba) // Fase 364: tipos activos (cualquiera con sesión)
 declarar(['POST /tickets/tipos', 'PUT /tickets/tipos/:codigo'], 'admin'); // Fase 364: solo ADMIN edita los tipos
 // 30/12/2026: soporte a Sistemas. Todo empleado con sesión, cada quien lo suyo; el cliente, 403 en todas; cambiarlo, solo Sistemas y el
-// administrador. Se prueba rol por rol en tickets-soporte-30dic.test.js.
-declarar(['GET /tickets/soporte', 'GET /tickets/soporte/avisos', 'GET /tickets/soporte/personas', 'GET /tickets/soporte/equipos', 'GET /tickets/soporte/:id', 'GET /tickets/soporte/:id/foto', 'POST /tickets/soporte/:id/foto', 'POST /tickets/soporte', 'POST /tickets/soporte/:id/comentarios',
+// administrador. Se prueba rol por rol en tickets-soporte-30dic.test.js; el tablero (31/12), en tickets-soporte-tablero-31dic.test.js.
+declarar(['GET /tickets/soporte', 'GET /tickets/soporte/avisos', 'GET /tickets/soporte/personas', 'GET /tickets/soporte/equipos', 'GET /tickets/soporte/tablero', 'GET /tickets/soporte/:id', 'GET /tickets/soporte/:id/foto', 'POST /tickets/soporte/:id/foto', 'POST /tickets/soporte', 'POST /tickets/soporte/:id/comentarios',
   'POST /tickets/soporte/:id/reabrir', 'PUT /tickets/soporte/:id'], 'skip');
 // Fase 358: «Malla de turnos». /malla/campanas y /malla/mia son auto-scoped (cualquier autenticado
 // recibe solo lo suyo); el resto exige supervisor de la campaña o ADMIN (leer: también REPORTES),

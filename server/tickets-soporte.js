@@ -37,10 +37,12 @@ function prioridadDe(b) {
 }
 
 // ── Leer ──
+// Lo que hizo otra persona y le importa a quien lo pidió. Que Sistemas corrija la falla no le suena.
+const _AJENO = "e.autorClave != @yo AND e.tipo != 'PROBLEMA'";
 const _SQL = `SELECT t.id, t.descripcion, t.autorNombre AS creoNombre, t.createdAt, t.updatedAt, s.*,
   (SELECT COUNT(*) FROM tickets_respuestas r WHERE r.ticketId = t.id) AS comentarios,
   (SELECT f.mime FROM tickets_soporte_fotos f WHERE f.ticketId = t.id) AS foto,
-  (SELECT COALESCE(MAX(e.id), 0) FROM tickets_soporte_eventos e WHERE e.ticketId = t.id AND e.autorClave != @yo) AS ultimoAjeno
+  (SELECT COALESCE(MAX(e.id), 0) FROM tickets_soporte_eventos e WHERE e.ticketId = t.id AND ${_AJENO}) AS ultimoAjeno
   FROM tickets_soporte s JOIN tickets t ON t.id = s.ticketId`;
 function obtener(db, id, actor) { return db.prepare(_SQL + ' WHERE s.ticketId = @id').get({ id, yo: clave(actor) }) || null; }
 
@@ -50,12 +52,22 @@ function bandeja(db, actor, q) {
   if (estado === 'ABIERTOS') donde.push("s.estado IN ('" + L.SOPORTE_ABIERTOS.join("','") + "')");
   else if (estado !== 'TODOS') { donde.push('s.estado = @estado'); p.estado = estado; }
   if (q.prioridad) { donde.push('s.prioridad = @prioridad'); p.prioridad = q.prioridad; }
+  if (q.problema) { donde.push('s.problema = @problema'); p.problema = q.problema; }
   if (q.responsable === 'YO') donde.push('s.respClave = @yo');
   if (q.responsable === 'NADIE') donde.push('s.respClave IS NULL');
   const abierto = "s.estado IN ('" + L.SOPORTE_ABIERTOS.join("','") + "')";
   return db.prepare(`${_SQL} ${donde.length ? 'WHERE ' + donde.join(' AND ') : ''} ORDER BY ${abierto} DESC,
     CASE WHEN ${abierto} THEN CASE s.prioridad WHEN 'URGENTE' THEN 0 WHEN 'ALTA' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END END,
     CASE WHEN ${abierto} THEN t.id ELSE -t.id END LIMIT 500`).all(p);
+}
+// ── Tablero (31/12/2026, pedido del usuario) ── Cuántos pedidos hubo por mes y por falla, y cuántos siguen abiertos; solo cantidades. Un pedido
+// cuenta en el mes en que se hizo, en hora de Colombia: los de los últimos 12 meses. Las sumas las hace la pantalla (soporteResumen).
+const TABLERO_MESES = 12;
+function tablero(db, ahora) {
+  const mes = (d) => new Date(d - 5 * 3600000).toISOString().slice(0, 7), actual = mes(Date.parse(ahora)), [a, m] = actual.split('-').map(Number);
+  const desde = new Date(Date.UTC(a, m - TABLERO_MESES, 1, 5)).toISOString();
+  return { actual, filas: db.prepare(`SELECT strftime('%Y-%m', t.createdAt, '-5 hours') AS mes, s.problema, COUNT(*) AS pedidos, SUM(s.estado IN ('${L.SOPORTE_ABIERTOS.join("','")}')) AS pendientes
+    FROM tickets_soporte s JOIN tickets t ON t.id = s.ticketId WHERE t.createdAt >= ? GROUP BY mes, s.problema ORDER BY mes, s.problema`).all(desde) };
 }
 function suyos(db, actor) {
   return db.prepare(_SQL + ' WHERE s.creoClave = @yo OR s.paraClave = @yo ORDER BY t.id DESC LIMIT 200').all({ yo: clave(actor) });
@@ -151,7 +163,7 @@ function comentar(db, actor, f, texto, ahora) {
   return { status: 201 };
 }
 
-// Sistemas: estado, responsable y prioridad en un solo guardado, todo o nada.
+// Sistemas: estado, responsable, prioridad y falla (si la persona eligió otra) en un solo guardado, todo o nada.
 function cambiar(db, actor, f, b, ahora) {
   if (b.version !== f.version) return { status: 409, error: 'Este pedido cambió mientras lo tenías abierto. Revisa lo último y vuelve a guardar.' };
   let estado = f.estado, resp = { clave: f.respClave, nombre: f.respNombre }, prioridad = f.prioridad;
@@ -167,16 +179,17 @@ function cambiar(db, actor, f, b, ahora) {
   if (b.estado !== undefined) estado = b.estado;
   else if (b.responsable === 'YO' && f.estado === 'NUEVO') estado = 'EN_PROCESO'; // tomarlo es empezar
   if (b.prioridad !== undefined) prioridad = b.prioridad;
-  const motivo = b.motivo || '';
+  const problema = b.problema === undefined ? f.problema : b.problema, motivo = b.motivo || '';
   if (prioridad !== f.prioridad && !motivo) return { status: 400, error: 'Escribe por qué cambias la prioridad' };
-  const cambia = { estado: estado !== f.estado, resp: resp.clave !== f.respClave, prioridad: prioridad !== f.prioridad };
-  if (!cambia.estado && !cambia.resp && !cambia.prioridad) return { status: 400, error: 'No hay nada que cambiar' };
+  const cambia = { estado: estado !== f.estado, resp: resp.clave !== f.respClave, prioridad: prioridad !== f.prioridad, problema: problema !== f.problema };
+  if (!cambia.estado && !cambia.resp && !cambia.prioridad && !cambia.problema) return { status: 400, error: 'No hay nada que cambiar' };
   db.transaction(() => {
     if (cambia.resp) anotar(db, f.id, 'RESPONSABLE', actor, ahora, { antes: f.respNombre, despues: resp.nombre });
     if (cambia.estado) anotar(db, f.id, 'ESTADO', actor, ahora, { antes: f.estado, despues: estado });
     if (cambia.prioridad) anotar(db, f.id, 'PRIORIDAD', actor, ahora, { antes: f.prioridad, despues: prioridad, motivo });
-    db.prepare('UPDATE tickets_soporte SET estado = ?, respClave = ?, respNombre = ?, prioridad = ?, porAtender = ?, version = version + 1 WHERE ticketId = ?')
-      .run(estado, resp.clave, resp.nombre, prioridad, estado === 'NUEVO' ? 1 : 0, f.id);
+    if (cambia.problema) anotar(db, f.id, 'PROBLEMA', actor, ahora, { antes: f.problema, despues: problema });
+    db.prepare('UPDATE tickets_soporte SET estado = ?, respClave = ?, respNombre = ?, prioridad = ?, problema = ?, porAtender = ?, version = version + 1 WHERE ticketId = ?')
+      .run(estado, resp.clave, resp.nombre, prioridad, problema, estado === 'NUEVO' ? 1 : 0, f.id);
     _tocar(db, f.id, estado, ahora);
   })();
   return { status: 200 };
@@ -209,7 +222,7 @@ function avisos(db, actor) {
     r.bandeja = { n: b.n, urgentes: b.urgentes, ultimo: db.prepare('SELECT COALESCE(MAX(id), 0) u FROM tickets_soporte_eventos WHERE paraSistemas = 1 AND autorClave != ?').get(yo).u };
   }
   const m = db.prepare(`SELECT COUNT(DISTINCT s.ticketId) n, COALESCE(MAX(e.id), 0) ultimo FROM tickets_soporte s JOIN tickets_soporte_eventos e ON e.ticketId = s.ticketId
-    WHERE e.autorClave != @yo AND ((s.paraClave = @yo AND e.id > s.vistoPara) OR (s.creoClave = @yo AND s.paraClave != @yo AND e.id > s.vistoCreo))`).get({ yo });
+    WHERE ${_AJENO} AND ((s.paraClave = @yo AND e.id > s.vistoPara) OR (s.creoClave = @yo AND s.paraClave != @yo AND e.id > s.vistoCreo))`).get({ yo });
   const a = db.prepare("SELECT COUNT(*) n FROM tickets_soporte WHERE (creoClave = @yo OR paraClave = @yo) AND estado IN ('" + L.SOPORTE_ABIERTOS.join("','") + "')").get({ yo });
   r.mios = { n: m.n, ultimo: m.ultimo, abiertos: a.n };
   return r;
@@ -223,5 +236,5 @@ function marcarVisto(db, actor, f) {
 
 module.exports = {
   EMPLEADOS, puedePedir, atiende, clave, esSuyo, puedeVer, prioridadDe, equiposDe, puedeFoto, anotarFoto,
-  obtener, bandeja, suyos, publico, eventosDe, responsables, personas, crear, comentar, cambiar, reabrir, esSoporte, avisos, marcarVisto,
+  obtener, bandeja, tablero, suyos, publico, eventosDe, responsables, personas, crear, comentar, cambiar, reabrir, esSoporte, avisos, marcarVisto,
 };

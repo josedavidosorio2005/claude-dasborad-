@@ -8,8 +8,13 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.452.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.453.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Soporte, tablero y fallas (v1.453.0, 31/12; pedido del usuario):** `GET /tickets/soporte/tablero` (solo SISTEMAS y el administrador; los demás, 403) devuelve conteos por mes y falla de los últimos 12 meses, en hora de Colombia (`tablero`, en `server/tickets-soporte.js`): ni textos ni nombres. Cada pedido cuenta en el mes en que se hizo; resuelto es
+  Resuelto o Cerrado. El dibujo es `soporteTableroHtml` (`tickets-soporte-logic.js`). Fallas nuevas: Office o su licencia, Contraseña y Correo; «Correo o claves» ya no se ofrece, pero se sigue recibiendo y viendo (`SOPORTE_PROBLEMAS_ANTES`). Sistemas puede corregir la falla (movimiento `PROBLEMA`; a la persona no le suena) y la bandeja se
+  filtra por ella. Sin tablas ni migración. Prueba: `tickets-soporte-tablero-31dic.test.js`.
+- **Inventario, Torre sin «Serial de la pantalla» (v1.452.1, 31/12; pedido del usuario):** sale del formulario de Torre, de «Editar formulario» y de la plantilla; en los «Todo en uno» se queda. El campo sigue definido con `antes:1` (`PANTALLA_ANTES`, en el generador): no se pide,
+  pero se reconoce al importar un Excel de antes y se ve donde alguna torre ya lo tenga (`conDato`: ficha, impresa, buscador, acta y Excel). No se borró ningún dato y no hay migración. La regla del equipo completo no cambió. Prueba: `inventario-torre-sin-pantalla-31dic.test.js`.
 - **Inventario Sistemas, qué usuario es de cada persona (v1.452.0, 30/12; decisión del usuario):** primera parte de la firma de actas (punto 68 de pendientes). `server/inv-enlace.js`, tabla `inv_enlaces`: una persona, una cuenta, confirmado por SISTEMAS o el administrador; nunca sale del nombre y nadie confirma ni quita la suya. Se guarda con la huella del documento de la persona y del nombre de la cuenta: si uno cambia, deja de valer hasta confirmarlo otra vez. `personaDe` lo resuelve siempre el servidor. Pantalla: «Usuarios de SinCo» en «Agentes» y la ficha (`inventario-enlace.js`, a mano). Prueba: `inventario-enlace-30dic.test.js`.
 - **Soporte a Sistemas, en Tickets (v1.451.0, 30/12; pedido del usuario):** pestaña «Soporte» de «Sugerencias / Tickets». Un pedido es una fila de `tickets` más lo suyo en `tickets_soporte` (`server/tickets-soporte.js`); sus comentarios van en `tickets_respuestas`. Lo pide cualquier empleado
   (`EMPLEADOS`, lista cerrada: un rol nuevo no entra solo; el cliente recibe 403), también a nombre de un compañero, y lo atienden SISTEMAS y el administrador. La prioridad la calcula `prioridadDe` en el servidor; cambiarla pide motivo. Todo queda en `tickets_soporte_eventos`, de donde salen el historial y los
@@ -1710,3 +1715,5 @@ mismo orden):
 - Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).
 - Soporte: el cupo de la foto se aparta antes de subirla (v1.451.1, 2026-12-31).
 - Inventario Sistemas: Sistemas confirma qué usuario de SinCo es de cada persona (v1.452.0, 2026-12-31).
+- Inventario Sistemas: el formulario de Torre ya no pide el serial de la pantalla; lo guardado y los Excel de antes se conservan (v1.452.1, 2026-12-31).
+- Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).

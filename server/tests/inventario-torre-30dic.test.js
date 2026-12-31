@@ -29,7 +29,7 @@ test('Torre solo dice «Torre» y Todo en uno solo dice «Todo en uno»: el form
   for (const [sk, id] of [['torre', 't1'], ['taio1', 'u1']]) {
     const ve = {}; a.run(`CUR='ingreso';openForm('${sk}','')`); ve.nuevo = a.ventana(); a.run(`openForm('${sk}','${id}')`); ve.editar = a.ventana(); a.run(`openDetail('${sk}','${id}')`); ve.ficha = a.ventana(); a.run(`printFicha('${sk}','${id}')`); ve.impresa = texto(a.el('#print').innerHTML);
     for (const k in ve) { assert.doesNotMatch(ve[k], NO[sk], sk + ' · ' + k); for (const s of [...SI[sk], 'Marca', 'Modelo', 'Procesador', 'RAM']) assert.ok(ve[k].includes(s), `${sk} · ${k}: ${s}`); }
-    for (const k of ['nuevo', 'editar']) assert.ok(ve[k].includes('Serial de la pantalla'), 'la pantalla sigue en los dos');
+    for (const k of ['nuevo', 'editar']) assert.equal(ve[k].includes('Serial de la pantalla'), sk === 'taio1', 'desde el 31/12/2026, la pantalla solo la pide el todo en uno');
     assert.equal(a.run(`S.${sk}.groups[1][0]`), SI[sk][0], 'el título de esa parte');
   }
   a.run("go('ingreso')"); const t = texto(a.el('#view').innerHTML); assert.match(t, /CPU de escritorio: procesador, RAM y disco\. Entra a Libres y se asigna al agente\./); assert.doesNotMatch(t, /si es un todo en uno/);
@@ -66,7 +66,7 @@ test('Excel: lo que se exporta no cambia ni un título, y en la plantilla solo c
   const hojas = Object.fromEntries(['Torres', HOJA].map((h) => [h, XLSX.utils.sheet_to_json(a.libro.Sheets[h], { defval: '' })])), b = abrir({ tipos: TIPOS, torre: [], taio1: [], tserv1: [] }); await b.importar(hojas);
   for (const [sk, ks] of [['torre', ['codigo', 'marcat', 'modelot', 'serialt', 'procesador', 'ram', 'discod']], ['taio1', ['codigo', 'marca', 'modelo', 'serial', 'procesador', 'ram', 'serialpan']]]) assert.deepEqual(ks.map((k) => b.run(`DB.${sk}[0]`)[k]), ks.map((k) => a.run(`DB.${sk}[0]`)[k]), sk);
   a.run('ACT.invPlantilla()'); assert.deepEqual(a.titulos(HOJA), PLANTILLA.map((t) => (t === 'Serial de la torre' ? 'Serial del todo en uno' : t))); assert.ok(a.titulos('Torres').includes('Serial de la torre'));
-  assert.ok(XLSX.utils.sheet_to_csv(a.libro.Sheets.Instrucciones).includes('Torres y todo en uno: el serial de la pantalla'), 'la ayuda habla de los dos');
+  assert.ok(XLSX.utils.sheet_to_csv(a.libro.Sheets.Instrucciones).includes('Todo en uno: el serial de su pantalla'), 'la ayuda dice quién lo lleva');
 });
 
 test('lo que no se toca: los datos y las actas guardadas, los códigos y su rango, y la regla del equipo completo', () => {

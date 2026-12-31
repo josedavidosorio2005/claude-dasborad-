@@ -45,7 +45,7 @@
     return '';
   }
 
-  // ── Seriales (28/12/2026) ── El de cada tipo y, en una torre o un todo en uno, el de su pantalla.
+  // ── Seriales (28/12/2026) ── El de cada tipo y, en un todo en uno, el de su pantalla (una torre solo lo trae si lo tenía de antes).
   const SERIAL = ['serialt', 'serialp', 'serialm', 'serialtcd', 'serialmouse', 'serialdiadema', 'serial'], PARTE = { serialpan: 'pantalla' };
   const NO_ES_SERIAL = /^(s[/. ]?n\.?|n[/. ]?a\.?|(sin|no)( .*)?|ningun[oa]|generic[oa]|pendiente|x+|[0\W]+)$/; // «S/N», «no tiene», «sin serial»…
   const serialesDe = (r) => [...SERIAL, ...Object.keys(PARTE)].filter((k) => realV(r[k]) && !NO_ES_SERIAL.test(norm(r[k]))).map((k) => [k, norm(r[k])]);
@@ -267,7 +267,7 @@
       const v = r[f.k];
       if (f.k === S[sk].key || v === undefined || v === '' || v === null) continue;
       const g = S[a].fields.find((x) => x.k !== S[a].key && (x.k === f.k || norm(x.l) === norm(f.l) || (SERIAL.includes(x.k) && SERIAL.includes(f.k))));
-      if (g) nuevo[g.k] = v; else if (!f.hide) sin.push(`${f.l}: ${f.t === 'date' || f.t === 'datetime' ? fmtDT(v) : v}`);
+      if (g) nuevo[g.k] = v; else if (!f.hide || f.antes) sin.push(`${f.l}: ${f.t === 'date' || f.t === 'datetime' ? fmtDT(v) : v}`);
     }
     for (const k in r) if (k !== 'id' && !S[sk].F[k] && !S[a].F[k]) nuevo[k] = r[k]; // lo que no es un campo (el último responsable)
     if (S[a].F.estado && !nuevo.estado) nuevo.estado = 'Libre';
@@ -319,7 +319,7 @@
       ['2.', 'Escribe de quién es en «Propietario / proveedor». Si lo dejas vacío, es de InConexion.'],
       ['3.', 'De InConexion: deja vacía la columna del código; el sistema pone el que sigue, en el orden de las filas. Si escribes uno, se acepta solo si está en el rango de su tipo y no está repetido, ni aquí ni en el sistema.'],
       ['4.', 'Alquilado (Alcom u otro proveedor): escribe el código que ya trae el equipo. Es obligatorio: sin él, la fila se rechaza. No se puede repetir. Pon esa columna como texto para que Excel no cambie los ceros.'],
-      ['5.', 'Torres y todo en uno: el serial de la pantalla que va con el equipo se escribe en su misma fila. Es opcional. El teclado y el mouse van en sus propias hojas.'],
+      ['5.', 'Todo en uno: el serial de su pantalla va en la misma fila y es opcional. Una torre no lo lleva: su monitor se registra en la hoja «Monitores». El teclado y el mouse también van en sus propias hojas.'],
       ['6.', 'Súbela en «Ajustes y datos» → «Importar Excel». Verás una vista previa antes de guardar.'], [],
       ['Rangos (solo lo de InConexion)', ''], ...R.RANGOS.filter((r) => !r.reservado).map((r) => [r.nombre, `${r.desde} a ${r.hasta}${admDe(r) ? `: ${admDe(r)} (van en la hoja «Equipos Administrables»)` : ''}`]), [],
       uno('Sedes', L.sedes), uno('Operaciones', L.operaciones), uno('Estados', L.estados), uno('Propietarios', L.propiedades), uno('Tipos de equipo administrable', ADM_T.map((t) => t[0]))], [{ wch: 42 }, { wch: 100 }]);

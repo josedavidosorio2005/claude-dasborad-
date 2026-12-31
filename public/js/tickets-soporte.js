@@ -8,7 +8,7 @@
 
 var TKS_BANDEJA_MS = 2 * 60 * 1000;
 var TKS_MIOS_MS = 5 * 60 * 1000;
-var _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
+var _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false, tablero: null };
 
 function _tksEl(id) { return document.getElementById('tks-' + id); }
 function _tksVer(id, si) { _tksEl(id).classList.toggle('hidden', !si); }
@@ -29,10 +29,10 @@ function soporteAlEntrar(r) {
 function soporteAlSalir() {
   clearTimeout(_tks.timer);
   clearTimeout(_tks.buscar);
-  _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false };
+  _tks = { ve: false, atiende: false, n: 0, ultimo: -1, timer: null, detalle: null, para: null, equipos: null, foto: null, buscar: null, borrar: false, mios: false, tablero: null };
   if (!_tksEl('form')) return;
   _tksFormLimpio();
-  _tksEl('lista').textContent = '';
+  ['lista', 'tablero', 't-mes'].forEach(function (id) { _tksEl(id).textContent = ''; });
   ['det-titulo', 'det-pills', 'det-meta', 'det-desc', 'det-pide', 'g-responsable', 'hilo', 'historial'].forEach(function (id) { _tksEl(id).textContent = ''; });
   _tksSinFoto();
   _tksEl('resp').value = '';
@@ -63,16 +63,18 @@ function _tksEnLista() { var m = document.getElementById('modal-tickets'); retur
 // ── Vistas ──
 function soporteAbrir() { return ticketsAbrir('soporte'); }
 function _tksVista(v) {
-  ['lista', 'form', 'detalle'].forEach(function (x) { _tksVer('v-' + x, x === v); });
+  ['lista', 'tablero', 'form', 'detalle'].forEach(function (x) { _tksVer('v-' + x, x === v); });
   _tkError('');
 }
 function soporteMostrar() {
   _tks.detalle = null;
   _tksSinFoto();
   _tksEl('f-estado').innerHTML = soporteOpciones([{ valor: 'ABIERTOS', etiqueta: 'Abiertos' }].concat(SOPORTE_ESTADOS, [{ valor: 'TODOS', etiqueta: 'Todos' }]), _tksEl('f-estado').value || 'ABIERTOS');
+  _tksEl('f-problema').innerHTML = soporteOpciones(SOPORTE_PROBLEMAS, _tksEl('f-problema').value, 'Todas');
   _tksEl('f-prioridad').innerHTML = soporteOpciones(SOPORTE_PRIORIDADES, _tksEl('f-prioridad').value, 'Todas');
   _tksEl('f-responsable').innerHTML = soporteOpciones([{ valor: 'NADIE', etiqueta: 'Sin responsable' }, { valor: 'YO', etiqueta: 'Los míos' }], _tksEl('f-responsable').value, 'Todos');
   _tksVer('filtros', _tks.atiende);
+  _tksVer('ver-tablero', _tks.atiende);
   _tksEl('intro').textContent = _tks.atiende ? 'Primero los urgentes y, en cada prioridad, el más antiguo.' : 'Aquí ves lo que le has pedido a Sistemas.';
   _tksVista('lista');
   _tksCargar();
@@ -80,7 +82,7 @@ function soporteMostrar() {
 async function _tksCargar(callada) {
   var c = _tksEl('lista'), q = [];
   if (!callada) c.innerHTML = '<p class="tk-vacio">Cargando…</p>';
-  if (_tks.atiende) ['estado', 'prioridad', 'responsable'].forEach(function (k) { var v = _tksEl('f-' + k).value; if (v) q.push(k + '=' + encodeURIComponent(v)); });
+  if (_tks.atiende) ['estado', 'problema', 'prioridad', 'responsable'].forEach(function (k) { var v = _tksEl('f-' + k).value; if (v) q.push(k + '=' + encodeURIComponent(v)); });
   try {
     var r = await apiRequest('GET', '/tickets/soporte' + (q.length ? '?' + q.join('&') : ''));
     c.innerHTML = soporteListaHtml(r.tickets, r.atiende);
@@ -94,6 +96,35 @@ async function _tksCargar(callada) {
   }
 }
 function soporteVolver() { soporteMostrar(); }
+
+// ── Tablero (31/12/2026) ── Solo Sistemas y el administrador. Se pide cada vez que se abre; elegir otro mes no pregunta nada.
+async function soporteTablero() {
+  _tks.tablero = null;
+  _tksEl('t-mes').innerHTML = '';
+  _tksEl('tablero').innerHTML = '<p class="tk-vacio">Cargando…</p>';
+  _tksVista('tablero');
+  _tksEl('t-titulo').focus();
+  try {
+    var r = await apiRequest('GET', '/tickets/soporte/tablero');
+    _tks.tablero = r;
+    _tksEl('t-mes').innerHTML = soporteOpciones(soporteMeses(r.filas, r.actual).reverse().map(function (m) { return { valor: m, etiqueta: soporteMesLbl(m) }; }), '', 'Todos');
+    _tksPintarTablero();
+  } catch (e) { _tksEl('tablero').innerHTML = ''; _tkError(e.message || 'No se pudo cargar el tablero'); }
+}
+function _tksPintarTablero() {
+  var c = _tksEl('tablero');
+  if (!_tks.tablero) return;
+  c.innerHTML = soporteTableroHtml(_tks.tablero.filas, _tks.tablero.actual, _tksEl('t-mes').value);
+  c.querySelectorAll('[data-tks-alto]').forEach(function (e) { e.style.height = e.dataset.tksAlto + '%'; });
+  c.querySelectorAll('[data-tks-ancho]').forEach(function (e) { e.style.width = e.dataset.tksAncho + '%'; });
+}
+// Pulsar la columna de un mes lo elige; otra vez, vuelve a todos.
+function _tksElegirMes(mes) {
+  _tksEl('t-mes').value = _tksEl('t-mes').value === mes ? '' : mes;
+  _tksPintarTablero();
+  var b = _tksEl('tablero').querySelector('[data-tks-mes="' + mes + '"]');
+  if (b) b.focus();
+}
 
 // ── Pedir soporte ──
 function _tksFormLimpio() {
@@ -276,6 +307,7 @@ function _tksPintar(r) {
     _tksEl('g-responsable').innerHTML = soporteOpciones(resp, actual, 'Sin responsable');
     _tksEl('g-responsable').dataset.antes = actual;
     _tksEl('g-prioridad').innerHTML = soporteOpciones(SOPORTE_PRIORIDADES, t.prioridad);
+    _tksEl('g-problema').innerHTML = soporteOpciones(SOPORTE_PROBLEMAS.concat(SOPORTE_PROBLEMAS_ANTES.filter(function (x) { return x.valor === t.problema; })), t.problema);
     _tksEl('g-motivo').value = '';
     _tksMotivo();
     _tksEl('historial').innerHTML = soporteHistorialHtml(r.historial, ticketsFecha);
@@ -313,6 +345,7 @@ function soporteTomar() { return _tksHacer('tomar', 'Guardando…', 'PUT', '', {
 function soporteGuardar() {
   var t = _tks.detalle, b = { version: t.version }, r = _tksEl('g-responsable'), estado = _tksEl('g-estado').value, prioridad = _tksEl('g-prioridad').value;
   if (estado !== t.estado) b.estado = estado;
+  if (_tksEl('g-problema').value !== t.problema) b.problema = _tksEl('g-problema').value;
   if (r.value !== r.dataset.antes) b.responsable = r.value ? Number(r.value) : null;
   if (prioridad !== t.prioridad) {
     b.prioridad = prioridad;
@@ -351,6 +384,8 @@ async function soporteBorrar() {
   _tksEl('buscar').addEventListener('input', _tksBuscar);
   _tksEl('g-prioridad').addEventListener('change', _tksMotivo);
   _tksEl('foto2').addEventListener('change', _tksAgregarFoto);
-  ['estado', 'prioridad', 'responsable'].forEach(function (k) { _tksEl('f-' + k).addEventListener('change', function () { _tksCargar(); }); });
+  ['estado', 'problema', 'prioridad', 'responsable'].forEach(function (k) { _tksEl('f-' + k).addEventListener('change', function () { _tksCargar(); }); });
   _tksEl('lista').addEventListener('click', function (e) { var b = e.target.closest('[data-tks-id]'); if (b) soporteAbrirDetalle(b.dataset.tksId); });
+  _tksEl('t-mes').addEventListener('change', _tksPintarTablero);
+  _tksEl('tablero').addEventListener('click', function (e) { var b = e.target.closest('[data-tks-mes]'); if (b) _tksElegirMes(b.dataset.tksMes); });
 })();
