@@ -59,7 +59,7 @@ test('equipo compartido: al volver a abrir la pestaña cerrada, o al abrirla de 
   }
 });
 
-test('si el pase no sirve, no hay conexión o tarda demasiado, se pide la contraseña', async () => {
+test('si el pase no sirve, no hay conexión o tarda demasiado, se pide la contraseña', { timeout: 5000 }, async () => {
   const casos = { 'no sirve': (x) => x.pedidos[0].contesta(401, { error: 'No autenticado' }), suspendida: (x) => x.pedidos[0].contesta(403, { error: 'Usuario suspendido' }), 'sin conexión': (x) => x.pedidos[0].corta(), 'tarda demasiado': (x) => { assert.equal(x.relojes[0].ms, 10000); x.relojes[0].f(); } };
   for (const [caso, pasa] of Object.entries(casos)) {
     const p = pestana({ guardado: 'el-pase' });
@@ -95,9 +95,9 @@ test('«Recargar ahora» pide un pase, lo deja para la página nueva y recarga; 
   assert.deepEqual([p.paso, [...p.caja]], [['guarda', 'recarga'], [['sinco_pase', 'el-pase']]]);
   assert.doesNotMatch(JSON.stringify([...p.caja]), /su-sesion/);
   // Si la recarga no llega a pasar (una ventana preguntó y se quedó en la página), el botón vuelve y el pase se borra a los 30 segundos.
+  p.relojes.find((r) => r.ms === 5000).f();
   assert.deepEqual([p.btn.disabled, p.btn.textContent], [false, 'Recargar ahora']);
-  const reloj = p.relojes.find((r) => r.ms === 30000);
-  reloj.f();
+  p.relojes.find((r) => r.ms === 30000).f();
   assert.equal(p.caja.size, 0);
 });
 
@@ -108,6 +108,7 @@ test('sin conexión, o con la plataforma reiniciándose, no recarga: la página 
     await vueltas();
     pasa(p.pedidos[0]);
     await vueltas();
+    p.relojes.find((r) => r.ms === 0).f();
     assert.deepEqual([p.paso, p.caja.size, p.btn.disabled, p.btn.textContent], [[], 0, false, 'Recargar ahora']);
     assert.match(p.texto.textContent, /^No se pudo recargar: no hay conexión con la plataforma\. Tu sesión sigue abierta/);
     p.ctx.versionNuevaRecargar(p.btn, p.texto); // y al volver la conexión, sirve
@@ -243,5 +244,5 @@ test('la página lee el pase apenas llega, y muestra «Volviendo a tu sesión…
   assert.match(html, /<p class="login-retomando" role="status">Volviendo a tu sesión…<\/p>/);
   assert.match(css, /\.login-retomando\{display:none;/);
   assert.match(css, /\.sesion-retomando \.login-retomando\{display:block\}/);
-  assert.match(css, /\.sesion-retomando :is\(\.login-box \.ig,\.btn-login\)\{display:none\}/);
+  assert.match(css, /\.sesion-retomando \.login-box > :not\(\.marca-sinco,\.login-retomando\)\{display:none\}/);
 });

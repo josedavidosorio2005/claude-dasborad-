@@ -31,7 +31,8 @@ async function _sesionPaseUsar(pase) {
   var corte = new AbortController(), reloj = setTimeout(function () { corte.abort(); }, SESION_PASE_ESPERA_MS);
   try {
     var r = await fetch('/api/auth/retomar', { method: 'POST', headers: { Authorization: 'Pase ' + pase }, signal: corte.signal });
-    return r.ok ? await r.json() : null;
+    var data = await r.json();
+    return r.ok ? data : null;
   } catch (e) { return null; } finally { clearTimeout(reloj); }
 }
 

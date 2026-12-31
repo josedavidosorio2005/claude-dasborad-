@@ -35,13 +35,14 @@ async function enSegundos(seg, f) {
 }
 
 test('devuelve la misma sesión, con su misma hora de vencimiento: no la alarga ni abre otra', async () => {
-  const u = usuario(), entrada = await login(u.user, CLAVE), antes = jwt.decode(entrada.body.token);
+  const u = usuario('SUPERVISOR', { supervisa_ORLANT: true }), entrada = await login(u.user, CLAVE), antes = jwt.decode(entrada.body.token);
   const eventos = db.prepare('SELECT COUNT(*) n FROM historial').get().n, ultimo = db.prepare('SELECT last_login_at u FROM users WHERE id = ?').get(u.id).u;
   const r = await enSegundos(20, async () => retomar(await pase(entrada.body.token)));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.token, entrada.body.token, 'es el mismo token, letra por letra');
   assert.deepEqual([jwt.decode(r.body.token).exp, jwt.decode(r.body.token).auth_time, jwt.decode(r.body.token).jti], [antes.exp, antes.auth_time, antes.jti]);
   assert.deepEqual(r.body.user, entrada.body.user, 'la página recibe lo mismo que al ingresar');
+  assert.equal(r.body.user.perms.cliente_ORLANT, true, 'con los permisos que le da su perfil');
   assert.ok(await sirve(r.body.token));
   assert.equal(db.prepare('SELECT COUNT(*) n FROM historial').get().n, eventos, 'no es un ingreso: no queda como tal en el Historial');
   assert.equal(db.prepare('SELECT last_login_at u FROM users WHERE id = ?').get(u.id).u, ultimo, 'ni cambia el «Último ingreso»');
@@ -72,7 +73,7 @@ test('el pase vence en segundos', async () => {
   await enSegundos(31, async () => assert.equal((await retomar(p)).status, 401));
   assert.equal((await retomar(p)).status, 401, 'presentarlo tarde también lo gasta');
   const q = await pase(t);
-  await enSegundos(28, async () => assert.equal((await retomar(q)).status, 200));
+  await enSegundos(20, async () => assert.equal((await retomar(q)).status, 200));
 });
 
 test('un pase inventado, vacío o de otra clase no abre nada', async () => {

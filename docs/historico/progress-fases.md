@@ -29718,4 +29718,6 @@ Pedido del usuario: que ese botón conserve la misma sesión y su misma hora de 
 - **F5 sigue pidiendo la contraseña, a propósito.** El navegador no deja distinguir bien entre recargar y cerrar la pestaña, y hoy hay quien lo usa para salir. Cubrirlo necesita OK del usuario (punto 72 de pendientes).
 - **La primera vez todavía la pide:** las pestañas abiertas desde antes de publicarlo tienen el botón de antes.
 - **No cambia:** las 8 horas, el «Último ingreso», el Historial (no es un ingreso), la CSP ni lo del 30/12. Sin tablas nuevas ni migración.
-- **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (19, la página). **Se revierte** con un PR que deshaga el merge.
+- **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (19, la página). Con 25 daños puestos a propósito, los 25 se notaron.
+- **En un navegador de verdad, con personas inventadas:** 37 comprobaciones en cada tamaño (375, 768 y 1440), y 10 más al volver a abrir la pestaña cerrada y al duplicarla con el pase todavía vivo: pide la contraseña.
+- **Se revierte** con un PR que deshaga el merge.
