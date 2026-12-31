@@ -51,7 +51,9 @@
   }
 
   // ── La vista ──
-  const explica = () => `Completo es ${Object.keys(REGLA).map((c) => `${CON[c]} con ${junta(REGLA[c])}`).join(', o ')}. Un «Todo en uno» (o una torre con el serial de su pantalla) vale por la torre y el monitor. Dos de lo mismo cuentan una vez.`;
+  // Una torre que todavía tiene guardado el serial de su pantalla (dejó de pedirse el 31/12/2026) vale también por el monitor. Si no hay ninguna, no se nombra.
+  const conPantalla = () => allEq().some(({ sk, r }) => (S[sk].F.serialpan || {}).antes && lleno(r.serialpan));
+  const explica = () => `Completo es ${Object.keys(REGLA).map((c) => `${CON[c]} con ${junta(REGLA[c])}`).join(', o ')}. Un «Todo en uno»${conPantalla() ? ' (o una torre con el serial de su pantalla)' : ''} vale por la torre y el monitor. Dos de lo mismo cuentan una vez.`;
   // Lo que tiene, con el computador de primero y sin repetir: «portátil, monitor (2)».
   function tieneTxt(eq) {
     const n = new Map(), pc = (x) => (vale(x.sk, x.r).some((v) => REGLA[v]) ? 0 : 1);

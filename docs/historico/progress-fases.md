@@ -29674,6 +29674,35 @@ Primera parte de la firma de actas (punto 68 de `docs/pendientes.md`). El usuari
 - **No cambia:** quién puede subirla y verla, el tamaño, los tipos ni dónde se guarda.
 - **Prueba:** una nueva en `tickets-soporte-30dic.test.js`, con un S3 de mentira que contesta cuando se le dice; con el código de antes falla. **Se revierte** con un PR que deshaga el merge.
 
+## 31/12/2026: Inventario, el formulario de Torre ya no pide el serial de la pantalla (v1.452.1)
+
+Pedido del usuario: quitar «Serial de la pantalla» del formulario de Torre. En «Todo en uno» se queda. No borrar datos guardados, y que un Excel anterior se pueda importar igual.
+
+- **Por qué:** el 28/12 se pidió para los dos. El monitor de una torre es otro elemento, con su código en «Monitores»; el del todo en uno es parte del equipo.
+- **Dónde salió:** el formulario de Torre (al registrar y al editar), «Editar formulario» y la hoja Torres de la plantilla. También en un tipo propio de ese rango que no sea un todo en uno.
+- **Lo guardado se conserva:** el campo sigue definido, marcado como «de antes» (`PANTALLA_ANTES`). No se pide, pero si una torre lo tiene se ve en su ficha, en la impresa, en el buscador y en el acta, y sigue ahí al editarla.
+- **Excel:** la columna de un archivo de antes se reconoce, sin avisos, en los tres modos (agregar, combinar y reemplazar). Lo que se exporta la trae solo si alguna torre tiene el dato.
+- **«Cambiar tipo»:** de todo en uno a torre lo conserva; si de ahí pasa a un tipo sin ese campo, queda escrito en el Historial, como los demás.
+- **El equipo completo se cuenta igual:** una torre que tenga ese serial sigue valiendo por la torre y el monitor. El texto que lo explica la nombra solo si hay alguna.
+- **No cambia:** los códigos, las actas ya creadas ni los permisos. No hay migración.
+- **El HTML de Edwin no se tocó:** el cambio va en `generar-inventario.js` y el archivo servido recibió el mismo reemplazo (una prueba los compara).
+- **Comprobado en pantalla** a 375, 768 y 1440: 19 comprobaciones en cada ancho con equipos inventados, también guardando y subiendo un Excel de antes.
+- **Prueba:** `inventario-torre-sin-pantalla-31dic.test.js` (6); se ajustaron las del 28/12 y del 30/12 que esperaban el campo en Torre. **Se revierte** con un PR que deshaga el merge: el campo vuelve a pedirse con lo que esté guardado.
+
+## 31/12/2026: Soporte, un tablero para Sistemas y fallas más exactas (v1.453.0)
+
+Pedido del usuario: la categoría por tipo de falla, quién lo pidió y quién lo atiende, y un tablero solo para Sistemas y administradores con los tickets por mes, los resueltos, los pendientes y las fallas más comunes. Mirar primero qué ya existía y agregar solo lo que faltaba.
+
+- **Ya existía (v1.451.0):** «¿Qué pasa?» con doce opciones, quién lo pidió, para quién es, quién lo atiende, la prioridad, los estados y el historial. No se tocó.
+- **Fallas:** faltaba la licencia de Office, y la contraseña iba junto con el correo. Ahora son tres: «Office o su licencia», «Contraseña» y «Correo». «Correo o claves» ya no se ofrece; si llega de una página que estaba abierta desde antes, se recibe y se ve con su nombre.
+- **Corregir la falla:** la elige quien pide, y se puede equivocar. Sistemas la cambia en el mismo cuadro del estado y el responsable. Queda en el historial con lo que decía antes. No le suena a la persona ni cambia la prioridad. Sin esto, el tablero contaría mal.
+- **El tablero:** una sola consulta de conteos por mes y falla. Elegir un mes no vuelve a preguntar. Cada pedido cuenta en el mes en que se hizo, en hora de Colombia; «resueltos» son los que hoy están en Resuelto o Cerrado, y «pendientes», los demás. Si uno se reabre, vuelve a pendiente. Los borrados no cuentan.
+- **Quién lo ve:** SISTEMAS y el administrador. Lo revisa el servidor; los demás roles y el cliente reciben 403. No trae descripciones ni nombres.
+- **En pantalla:** tres cifras, columnas por mes (resueltos y pendientes), fallas de mayor a menor y los mismos datos en una tabla. Los colores son los dos primeros de la paleta de gráficas, probados para daltonismo en claro y en oscuro.
+- **No cambia:** los tickets de siempre, sus permisos, los avisos ni las consultas al entrar. Sin tablas nuevas ni migración.
+- **Comprobado en pantalla** a 375, 768 y 1440, en claro y en oscuro, con 238 pedidos inventados en doce meses: 16 comprobaciones en cada ancho.
+- **Prueba:** `tickets-soporte-tablero-31dic.test.js` (9). Con 18 daños puestos a propósito, las pruebas notan los 18. **Se revierte** con un PR que deshaga el merge; antes, mirar si hay pedidos con las tres fallas nuevas: se seguirían viendo, con su código en vez del nombre.
+
 ## 31/12/2026: Inventario, firmar las actas dentro de SinCo (v1.454.0)
 
 Pedido del usuario (30/12, punto 68 de `docs/pendientes.md`). Va encima de «Usuarios de SinCo» (v1.452.0): solo firma la cuenta que Sistemas confirmó.

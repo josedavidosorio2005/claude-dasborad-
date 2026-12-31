@@ -2352,13 +2352,21 @@
     <!-- 30/12/2026 (pedido del usuario): soporte a Sistemas (tickets-soporte.js). La persona pide y ve lo suyo; Sistemas ve la bandeja. -->
     <section id="tk-panel-soporte" class="tk-panel hidden" role="tabpanel" aria-label="Soporte de Sistemas">
       <div id="tks-v-lista">
-        <div class="tks-barra"><p class="tk-ayuda-txt" id="tks-intro"></p><button type="button" class="btn-primary" data-onclick="soportePedir()">Pedir soporte</button></div>
+        <div class="tks-barra"><p class="tk-ayuda-txt" id="tks-intro"></p><button type="button" class="btn-cancel hidden" id="tks-ver-tablero" data-onclick="soporteTablero()">Tablero</button><button type="button" class="btn-primary" data-onclick="soportePedir()">Pedir soporte</button></div>
         <div class="tk-filtros hidden" id="tks-filtros">
           <div class="ig"><label for="tks-f-estado">Estado</label><select id="tks-f-estado"></select></div>
+          <div class="ig"><label for="tks-f-problema">Falla</label><select id="tks-f-problema"></select></div>
           <div class="ig"><label for="tks-f-prioridad">Prioridad</label><select id="tks-f-prioridad"></select></div>
           <div class="ig"><label for="tks-f-responsable">Responsable</label><select id="tks-f-responsable"></select></div>
         </div>
         <div id="tks-lista" aria-live="polite"></div>
+      </div>
+      <!-- 31/12/2026: solo Sistemas y el administrador (el servidor le contesta 403 a los demás). -->
+      <div id="tks-v-tablero" class="hidden">
+        <button type="button" class="btn-cancel tk-volver" data-onclick="soporteVolver()">← Volver a la lista</button>
+        <div class="tks-barra"><h4 class="tk-det-titulo" id="tks-t-titulo" tabindex="-1">Tablero de soporte</h4><div class="ig tks-t-mes"><label for="tks-t-mes">Mes</label><select id="tks-t-mes"></select></div></div>
+        <div id="tks-tablero"></div>
+        <p class="tk-ayuda-txt">Cada pedido cuenta en el mes en que se hizo. Resueltos son los que hoy están en Resuelto o Cerrado. Se ven los últimos 12 meses.</p>
       </div>
       <div id="tks-v-form" class="hidden">
         <button type="button" class="btn-cancel tk-volver" id="tks-form-volver" data-onclick="soporteVolver()">← Volver a la lista</button>
@@ -2404,6 +2412,7 @@
             <div class="ig"><label for="tks-g-estado">Estado</label><select id="tks-g-estado"></select></div>
             <div class="ig"><label for="tks-g-responsable">Responsable</label><select id="tks-g-responsable"></select></div>
             <div class="ig"><label for="tks-g-prioridad">Prioridad</label><select id="tks-g-prioridad"></select></div>
+            <div class="ig"><label for="tks-g-problema">Falla</label><select id="tks-g-problema"></select></div>
           </div>
           <div class="ig hidden" id="tks-motivo-caja"><label for="tks-g-motivo">¿Por qué cambias la prioridad?</label><input type="text" id="tks-g-motivo" maxlength="300" autocomplete="off"></div>
           <button type="button" class="btn-cancel" id="tks-guardar" data-onclick="soporteGuardar()">Guardar cambios</button>

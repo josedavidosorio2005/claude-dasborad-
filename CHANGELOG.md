@@ -21,6 +21,23 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.0 — 31/12/2026
+
+- **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.
+- **La falla, más exacta:** «Office o su licencia», «Contraseña» y «Correo» ya son opciones aparte. Antes las dos últimas iban juntas.
+- **Si la persona eligió mal la falla,** Sistemas la puede corregir en el pedido. Queda en el historial.
+- **La bandeja se puede filtrar por falla.**
+
+
+
+## 1.452.1 — 31/12/2026
+
+- **Inventario, Torre:** el formulario ya no pide «Serial de la pantalla». El monitor de una torre se registra aparte, en «Monitores». En «Todo en uno» sigue igual.
+- **No se borra nada:** si una torre ya lo tenía guardado, se sigue viendo en su ficha, en el buscador, en el acta y en el Excel que se descarga.
+- **Un Excel hecho antes se puede subir igual,** aunque traiga esa columna. La plantilla nueva ya no la trae en la hoja de Torres.
+
+
+
 ## 1.452.0 — 31/12/2026
 
 - **Inventario Sistemas, «Usuarios de SinCo»:** en «Agentes» hay un botón nuevo para decir qué usuario de SinCo es de cada persona. Lo confirma Sistemas, una sola vez por persona. También sale en la ficha de cada una.

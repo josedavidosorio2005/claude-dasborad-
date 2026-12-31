@@ -1801,8 +1801,9 @@ const ticketsListaQuery = z.strictObject({
 const SOPORTE = require('../public/js/tickets-soporte-logic.js');
 const { firmaProblema } = require('../public/js/firmas-logic.js'); // 31/12/2026
 const _valores = (l) => l.map((x) => x.valor);
+const _fallas = _valores(SOPORTE.SOPORTE_PROBLEMAS), _fallasConAntes = _fallas.concat(_valores(SOPORTE.SOPORTE_PROBLEMAS_ANTES));
 const soporteCrearBody = z.strictObject({
-  problema: z.enum(_valores(SOPORTE.SOPORTE_PROBLEMAS), { message: 'Elige qué pasa' }),
+  problema: z.enum(_fallasConAntes, { message: 'Elige qué pasa' }), // las de antes, por las páginas que ya estaban abiertas
   puede: z.enum(_valores(SOPORTE.SOPORTE_PUEDE), { message: 'Contesta si puedes seguir trabajando' }),
   varios: z.boolean({ message: 'Contesta si le pasa a más personas' }),
   descripcion: ticketTexto,
@@ -1829,12 +1830,14 @@ const soporteCambiarBody = z.strictObject({
   estado: z.enum(_valores(SOPORTE.SOPORTE_ESTADOS), { message: 'Estado no válido' }).optional(),
   responsable: z.union([z.literal('YO'), z.number().int().positive(), z.null()], { message: 'Responsable no válido' }).optional(),
   prioridad: z.enum(_valores(SOPORTE.SOPORTE_PRIORIDADES), { message: 'Prioridad no válida' }).optional(),
+  problema: z.enum(_fallas, { message: 'Falla no válida' }).optional(),
   motivo: z.string().trim().max(SOPORTE.SOPORTE_MOTIVO_MAX, 'El motivo puede tener hasta ' + SOPORTE.SOPORTE_MOTIVO_MAX + ' caracteres').optional(),
 });
 const soporteListaQuery = z.strictObject({
   alcance: z.enum(['mios']).optional(),
   estado: z.enum(['ABIERTOS', 'TODOS'].concat(_valores(SOPORTE.SOPORTE_ESTADOS))).optional(),
   prioridad: z.enum(_valores(SOPORTE.SOPORTE_PRIORIDADES)).optional(),
+  problema: z.enum(_fallasConAntes).optional(),
   responsable: z.enum(['YO', 'NADIE']).optional(),
 });
 const soportePersonasQuery = z.strictObject({ q: z.string().trim().max(60) });

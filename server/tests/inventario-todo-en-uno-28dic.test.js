@@ -45,11 +45,11 @@ test('el generador: cada cambio está una sola vez en lo que se sirve; si Edwin 
   assert.doesNotMatch(antes, /serialpan/, 'sin la lista no queda nada de esto');
 });
 
-test('el formulario: Torres y el todo en uno que creó Sistemas piden lo mismo, y todo eso es opcional; ningún tipo pide sistema operativo, y los demás siguen igual', () => {
+test('el formulario: Torres y el todo en uno que creó Sistemas piden lo mismo (la pantalla, solo el todo en uno desde el 31/12/2026), y todo eso es opcional; ningún tipo pide sistema operativo, y los demás siguen igual', () => {
   const a = abrir(DATOS()), PC = ['Procesador', 'Velocidad', 'RAM', 'Disco', 'Tipo de disco'], SERIAL = { torre: 'Serial de la torre', taio1: 'Serial del todo en uno' };
   for (const sk of ['torre', 'taio1']) {
     const f = a.formulario(sk), n = Object.keys(f);
-    assert.deepEqual(n.filter((k) => f[k] === 'opc'), [SERIAL[sk], ...PC, 'Serial de la pantalla', 'Motivo / novedad', 'Adicionales'], sk); assert.equal(n.filter((k) => /serial/i.test(k)).length, 2, 'el del equipo y el de la pantalla');
+    assert.deepEqual(n.filter((k) => f[k] === 'opc'), [SERIAL[sk], ...PC, ...(sk === 'taio1' ? ['Serial de la pantalla'] : []), 'Motivo / novedad', 'Adicionales'], sk);
     for (const k of ['Marca', 'Modelo', 'Sede', 'Departamento / operación', 'Precio']) assert.equal(f[k], 'req', sk + ' · ' + k);
     assert.ok(!n.some((k) => QUITADO.test(k)), sk + ': ' + n);
   }
@@ -87,7 +87,7 @@ test('lo ya guardado no cambia; la pantalla sale en la ficha, en el buscador, en
   a.formulario('torre', 't1'); a.escribir({ marcat: 'CAMBIO' }); await a.run('saveForm()'); assert.equal(a.run('DB.torre[0].marcat'), 'CAMBIO'); assert.deepEqual(guardado(a.run('DB.torre[0]')), SALIO);
 });
 
-test('Excel: el serial de la pantalla se exporta y se vuelve a importar; la plantilla lo trae; y un archivo de antes sigue sirviendo sin borrar nada', async () => {
+test('Excel: el serial de la pantalla se exporta y se vuelve a importar; la plantilla lo trae en el todo en uno; y un archivo de antes sigue sirviendo sin borrar nada', async () => {
   const a = abrir({ ...DATOS(), torre: [torre({ ...NUEVOS, ...SALIO }), torre({ id: 't2', codigo: '', serialt: 'TOR-9', serialpan: '' })], taio1: [{ id: 'u1', codigo: '20002', marca: 'TRES', modelo: 'M3', serial: 'TOR-2', so: 'Windows 10', serialpan: 'PAN-2', estado: 'Libre', propiedad: 'InConexion' }] });
   a.run('exportAll()'); const hojas = a.hojas(), [f] = hojas.Torres, [u] = hojas['Todo en Uno (AIO)'];
   assert.deepEqual([f['serial pantalla'], f.serialt, u.serial, u['serial pantalla']], ['PAN-1', 'TOR-1', 'TOR-2', 'PAN-2']); for (const x of [f, u]) assert.doesNotMatch(JSON.stringify(x), QUITADO);
@@ -96,11 +96,11 @@ test('Excel: el serial de la pantalla se exporta y se vuelve a importar; la plan
   for (const k of ['serialpan', 'serialt', 'procesador', 'ram', 'discod']) assert.equal(b.run('DB.torre[0]')[k], a.run('DB.torre[0]')[k], k);
   assert.deepEqual([b.run('DB.taio1[0]').serial, b.run('DB.taio1[0]').serialpan], ['TOR-2', 'PAN-2']);
   // La plantilla: los nombres que se ven en el formulario, y cada uno se reconoce.
-  a.run('ACT.invPlantilla()'); const titulos = (h) => XLSX.utils.sheet_to_json(a.libro.Sheets[h], { header: 1 })[0], COL = ['Procesador', 'RAM', 'Disco', 'Serial de la pantalla'], SERIAL = { Torres: 'Serial de la torre', 'Todo en Uno (AIO)': 'Serial del todo en uno' };
-  for (const h of ['Torres', 'Todo en Uno (AIO)']) { assert.deepEqual([SERIAL[h], ...COL].filter((c) => !titulos(h).includes(c)), [], h); assert.ok(!titulos(h).some((x) => QUITADO.test(x)), h); }
+  a.run('ACT.invPlantilla()'); const titulos = (h) => XLSX.utils.sheet_to_json(a.libro.Sheets[h], { header: 1 })[0], COL = ['Procesador', 'RAM', 'Disco'], SERIAL = { Torres: 'Serial de la torre', 'Todo en Uno (AIO)': 'Serial del todo en uno' };
+  for (const h of ['Torres', 'Todo en Uno (AIO)']) { assert.deepEqual([SERIAL[h], ...COL].filter((c) => !titulos(h).includes(c)), [], h); assert.ok(!titulos(h).some((x) => QUITADO.test(x)), h); assert.equal(titulos(h).includes('Serial de la pantalla'), h !== 'Torres', h); }
   assert.ok(!a.libro.SheetNames.some((h) => titulos(h).some((x) => /sistema operativo/i.test(x))), 'en ninguna hoja');
-  const c = abrir(DATOS()), dice = await c.importar({ Torres: [Object.fromEntries(titulos('Torres').map((t) => [t, /serial/i.test(t) ? 'Z-' + t : '']))] });
-  assert.doesNotMatch(dice, /no se reconocen|ya no usa/); assert.deepEqual(['serialt', 'serialpan'].map((k) => c.run('DB.torre[1]')[k]), ['Z-Serial de la torre', 'Z-Serial de la pantalla']);
+  const c = abrir(DATOS()), dice = await c.importar({ 'Todo en Uno (AIO)': [Object.fromEntries(titulos('Todo en Uno (AIO)').map((t) => [t, /serial/i.test(t) ? 'Z-' + t : '']))] });
+  assert.doesNotMatch(dice, /no se reconocen|ya no usa/); assert.deepEqual(['serial', 'serialpan'].map((k) => c.run('DB.taio1[0]')[k]), ['Z-Serial del todo en uno', 'Z-Serial de la pantalla']);
   // Un Excel de antes, sin esa columna y con «Serial» o «serialt»: carga igual; con «Combinar» no borra nada, y una fila sin código sigue siendo la misma.
   const viejas = hojas.Torres.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'serial pantalla'))), antes = a.run('JSON.stringify(DB.torre)');
   const previa = await a.importar({ Torres: viejas }, 'merge');
@@ -120,25 +120,25 @@ test('Excel con las columnas que salieron (sistema operativo, teclado y mouse): 
 });
 
 test('un serial que ya tiene otro equipo se avisa al escribirlo y antes de guardar; la persona decide', async () => {
-  const nuevo = { nom: 'x', marcat: 'NUEVA', modelot: 'M9', propiedad: 'InConexion' };
+  const nuevo = { nom: 'x', marcat: 'NUEVA', modelot: 'M9', marca: 'NUEVA', modelo: 'M9', propiedad: 'InConexion' };
   const guardar = async (v, responde, sk = 'torre', id) => {
     const a = abrir({ ...DATOS(), torre: [torre({ ...NUEVOS, ...SALIO })] }); a.responde = responde; a.formulario(sk, id); a.escribir({ ...nuevo, ...v }); await a.run('saveForm()'); return a;
   };
-  // El serial de la pantalla es el de un monitor; el de la torre, el de otra torre.
-  const no = await guardar({ serialpan: ' mon-1 ', serialt: 'TOR-1' }, false);
-  assert.deepEqual(no.preguntas, ['Serial de la torre: el TOR-1 ya lo tiene Torre 20001. Serial de la pantalla: el mon-1 ya lo tiene Monitor 30001. ¿Guardar de todas formas?']); assert.equal(no.run('DB.torre.length'), 1, 'no se guardó');
-  const si = await guardar({ serialpan: 'MON-1' }, true); assert.equal(si.run('DB.torre.length'), 2, 'dijo que sí: se guarda');
+  // El serial de la pantalla es el de un monitor; el del todo en uno, el de una torre.
+  const no = await guardar({ serialpan: ' mon-1 ', serial: 'TOR-1' }, false, 'taio1');
+  assert.deepEqual(no.preguntas, ['Serial del todo en uno: el TOR-1 ya lo tiene Torre 20001. Serial de la pantalla: el mon-1 ya lo tiene Monitor 30001. ¿Guardar de todas formas?']); assert.equal(no.run('DB.taio1.length'), 0, 'no se guardó');
+  const si = await guardar({ serialpan: 'MON-1' }, true, 'taio1'); assert.equal(si.run('DB.taio1.length'), 1, 'dijo que sí: se guarda');
   // Vale para todos los tipos: un monitor con el serial de la pantalla de un todo en uno.
   const mon = await guardar({ codigom: '', marcam: 'X', modelom: 'Y', serialm: 'PAN-1' }, false, 'monitor'); assert.match(mon.preguntas[0], /^Serial: el PAN-1 ya lo tiene Torre 20001 \(pantalla\)\./);
   // Sin nada repetido, o con lo que no es un serial, no pregunta. Tampoco al editar algo que ya estaba así.
-  for (const v of [{ serialpan: 'OTRO-1' }, { serialpan: '' }, { serialpan: 'N/A' }, { serialpan: 'no tiene', serialt: 'S/N' }]) { const a = await guardar(v, false); assert.deepEqual(a.preguntas, [], JSON.stringify(v)); assert.equal(a.run('DB.torre.length'), 2); }
+  for (const v of [{ serialpan: 'OTRO-1' }, { serialpan: '' }, { serialpan: 'N/A' }, { serialpan: 'no tiene', serial: 'S/N' }]) { const a = await guardar(v, false, 'taio1'); assert.deepEqual(a.preguntas, [], JSON.stringify(v)); assert.equal(a.run('DB.taio1.length'), 1); }
   // Al pasar a su apartado un teclado que había quedado anotado en una torre, no dice que ese serial ya lo tiene la torre: ahí ya no se ve.
   const tec = await guardar({ codigotcd: '', marcatcd: 'LOGITECH', modelotcd: 'K1', serialtcd: 'TEC-1' }, false, 'teclado'); assert.deepEqual(tec.preguntas, []); assert.equal(tec.run('DB.teclado.length'), 1);
   const doble = { ...DATOS(), torre: [torre(NUEVOS), torre({ id: 't2', codigo: '20002', serialt: 'TOR-1' })] }, b = abrir(doble);
   b.escribir({ serialt: 'TOR-1' }); b.formulario('torre', 't2'); assert.equal(b.el('#ser_serialt').textContent, 'Este serial ya lo tiene Torre 20001.', 'se ve al abrirlo'); b.escribir({ marcat: 'CAMBIO' }); await b.run('saveForm()');
   assert.deepEqual([b.preguntas.length, b.run('DB.torre[1].marcat')], [0, 'CAMBIO']);
   // Al escribirlo.
-  b.formulario('torre', 't2'); b.el('#i_serialpan').value = 'PAN-1'; b.el('#i_serialpan').oye.change.forEach((f) => f()); assert.equal(b.el('#ser_serialpan').textContent, 'Este serial ya lo tiene Torre 20001 (pantalla).');
+  b.formulario('taio1'); b.el('#i_serialpan').value = 'PAN-1'; b.el('#i_serialpan').oye.change.forEach((f) => f()); assert.equal(b.el('#ser_serialpan').textContent, 'Este serial ya lo tiene Torre 20001 (pantalla).');
   b.el('#i_serialpan').value = 'PAN-7'; b.el('#i_serialpan').oye.change.forEach((f) => f()); assert.equal(b.el('#ser_serialpan').textContent, '');
 });
 
