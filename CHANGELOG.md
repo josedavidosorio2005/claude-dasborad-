@@ -7,6 +7,21 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.452.0 — 31/12/2026
+
+- **Inventario Sistemas, «Usuarios de SinCo»:** en «Agentes» hay un botón nuevo para decir qué usuario de SinCo es de cada persona. Lo confirma Sistemas, una sola vez por persona. También sale en la ficha de cada una.
+- **Nunca se decide por el nombre.** SinCo dice qué cuentas se parecen, pero ninguna sale elegida: la elige Sistemas y se pregunta antes de guardar.
+- **Una persona, una cuenta.** Nadie confirma la suya: lo hace otra persona de Sistemas o el administrador. Quitarla pide el motivo, y todo queda en el Historial.
+- **Si la cuenta pasa a otra persona,** deja de valer hasta que Sistemas la confirme otra vez.
+- **Para qué sirve ya:** al pedir soporte, la persona puede elegir cuál de sus equipos falló. Más adelante servirá para firmar las actas dentro de SinCo; por ahora se siguen firmando en papel.
+
+
+
+## 1.451.1 — 31/12/2026
+
+- **Soporte, la foto:** mientras una foto está subiendo, no se recibe otra para el mismo pedido, y las que van subiendo cuentan para el máximo de 20 al día.
+
+
 ## 1.451.0 — 31/12/2026
 
 - **Pedir soporte a Sistemas:** en «Sugerencias / Tickets» hay una pestaña nueva, «Soporte», y la tarjeta del menú lo dice. La puede usar cualquier empleado con usuario. Los clientes no la ven.

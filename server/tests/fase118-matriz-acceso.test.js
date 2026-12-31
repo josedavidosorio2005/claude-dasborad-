@@ -437,6 +437,8 @@ declarar(['GET /inv/codigos', 'POST /inv/codigos/revisar', 'POST /inv/cargas/:id
 declarar(['GET /inv/soportes', 'POST /inv/soportes', 'GET /inv/soportes/:id', 'DELETE /inv/soportes/:id'], 'skip');
 // 29/12/2026: «Descargar el acta al guardar», por cuenta; los mismos dos roles, probado en inventario-acta-descarga-29dic.test.js.
 declarar(['PUT /inv/preferencias'], 'skip');
+// 30/12/2026: qué cuenta es de cada persona del Inventario; los mismos dos roles, probado en inventario-enlace-30dic.test.js.
+declarar(['GET /inv/enlaces', 'PUT /inv/enlaces/:id', 'POST /inv/enlaces/:id/quitar'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 
