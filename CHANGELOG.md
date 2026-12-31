@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.1 — 31/12/2026
+
+- **«Recargar ahora» ya no cierra la sesión.** Cuando sale el aviso de una versión nueva, ese botón recarga la página y sigues adentro, sin escribir la contraseña. La sesión se vence a la misma hora de antes: no se alarga.
+- **En un computador compartido, nadie hereda la sesión de otro.** Al cerrar sesión, al cerrar la pestaña o cuando se vence el tiempo se sigue pidiendo la contraseña. Con F5, también.
+- **Sin internet, el botón no recarga y lo dice.** Antes salía la pantalla de error del navegador y se perdía la página.
+- **La primera vez todavía la pide:** las pestañas abiertas desde antes tienen el botón de antes.
+
+
+
 ## 1.453.0 — 31/12/2026
 
 - **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.

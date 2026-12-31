@@ -101,6 +101,22 @@ document.addEventListener('DOMContentLoaded', function(){
   if(btn && btn.textContent==='Cargando…'){ btn.disabled=false; btn.textContent='Ingresar'; }
 });
 
+// 31/12/2026 (pedido del usuario): si la página viene de «Recargar ahora», entra con la misma sesión (sesion-pase.js). Si esa sesión ya no vale, pide la
+// contraseña, como siempre.
+async function _sesionRetomar(enCamino){
+  var data = await enCamino, err = document.getElementById('login-error');
+  if(data){
+    authToken = data.token;
+    _loginDatos = data;
+    try{ await _entrarTrasLogin(data); }catch(e){ doLogout(); } // si la entrada falla a la mitad, la sesión no queda abierta
+  } else {
+    err.textContent = 'No se pudo conservar tu sesión al recargar. Ingresa de nuevo.';
+    err.style.display = 'block';
+  }
+  document.documentElement.classList.remove('sesion-retomando');
+}
+document.addEventListener('DOMContentLoaded', function(){ if(_sesionRetomando) _sesionRetomar(_sesionRetomando); });
+
 function hideAllPages(){
   ['login-page','admin-page','user-page','asesor-page','supervisor-page'].forEach(function(id){
     document.getElementById(id).style.display='none';
@@ -310,6 +326,7 @@ function doLogout(){
   // Fase 357 (D): si se estaba viendo como otro usuario, se termina y se cierra la sesión del administrador.
   if(typeof verComoAntesDeSalir === 'function') verComoAntesDeSalir();
   _loginDatos = null;
+  if(typeof sesionPaseBorrar === 'function') sesionPaseBorrar(); // 31/12/2026: el de «Recargar ahora», si quedó sin usar
   var token = authToken; // con él, _salirPaginaNueva cierra la sesión en el servidor y queda en el Historial (Fase 113)
   if(typeof apiSesionNueva === 'function') apiSesionNueva(); // lo que esta sesión pidió y no ha llegado ya no le llega a nadie
   // Fase 171: el tablero vuelve a arrancar sin filtros para la proxima persona.

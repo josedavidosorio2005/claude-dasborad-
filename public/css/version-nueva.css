@@ -12,6 +12,11 @@
 .version-nueva-btn{min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--c-warning-dark);background:var(--c-surface);color:var(--c-warning-dark);font-weight:600;cursor:pointer}
 .version-nueva-btn:focus-visible{outline:3px solid var(--c-warning-dark);outline-offset:2px}
 
+/* 31/12/2026: al volver de «Recargar ahora» se entra con la misma sesión (sesion-pase.js). Mientras llega, esto en vez del ingreso. */
+.login-retomando{display:none;margin:0;color:var(--c-text);font-size:var(--fs-body-lg)}
+.sesion-retomando .login-retomando{display:block}
+.sesion-retomando :is(.login-box .ig,.btn-login){display:none}
+
 /* Espacio para el aviso. Las páginas que se desplazan solas (inicio, administración) ganan ese espacio al final. */
 html.version-nueva-visible body{padding-bottom:var(--version-nueva-alto,0px)}
 /* Capas fijas de pantalla completa (ventanas de módulo, tableros, diálogos, menú del celular): terminan encima. */
