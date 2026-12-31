@@ -406,7 +406,8 @@
           quitar: function (id, motivo) { return api('POST', '/inv/enlaces/' + encodeURIComponent(id) + '/quitar', { motivo: motivo }); } },
         firmas: { leer: function () { return api('GET', '/inv/firmas'); }, // 30/12/2026: ver inventario-firma.js
           pedir: function (id) { return almacen.guardarAhora().then(function () { return api('POST', '/inv/actas/' + encodeURIComponent(id) + '/firma', {}); }); },
-          anular: function (id, motivo) { return api('POST', '/inv/actas/' + encodeURIComponent(id) + '/firma/anular', { motivo: motivo }); } },
+          anular: function (id, motivo) { return api('POST', '/inv/actas/' + encodeURIComponent(id) + '/firma/anular', { motivo: motivo }); },
+          traer: function () { return almacen.guardarAhora().then(almacen.recargar); } }, // alguien firmó: el acta ya cambió en el servidor
         descarga: { si: r.descargarActa !== false, guardar: function (si) { return api('PUT', '/inv/preferencias', { descargarActa: si }); } } };
       window.addEventListener('focus', almacen.revisar);
       window.addEventListener('beforeunload', function (e) { if (almacen.hayPendientes()) { almacen.vaciar(); e.preventDefault(); e.returnValue = ''; } });

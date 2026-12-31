@@ -13,7 +13,7 @@ var FIRMAS_ESPERA_MS = 45 * 1000;       // sin respuesta en este tiempo cuenta c
 var FIRMAS_TINTA = 'rgb(15,30,70)';     // la misma del PDF (inventario-acta.js)
 var _firEnlace = '';                    // el pedido del código QR, hasta que la persona inicie sesión
 var _fir = _firNuevo();
-function _firNuevo() { return { timer: null, porFirmar: 0, hay: false, doc: null, trazos: [], puntero: null, lapiz: false, enviando: false, intento: '' }; }
+function _firNuevo() { return { timer: null, porFirmar: 0, hay: false, abre: '', doc: null, trazos: [], puntero: null, lapiz: false, enviando: false, intento: '' }; }
 
 function _firEl(id) { return document.getElementById('fir-' + id); }
 function _firVer(id, si) { _firEl(id).classList.toggle('hidden', !si); }
@@ -126,17 +126,19 @@ function _firPidio(p) { return 'La pidió ' + String(p.pedidoPor || '').replace(
 
 // ── Un documento ──
 async function _firAbrirDoc(id) {
-  var p;
+  var p, yo = _fir;
   _firError('');
-  try { p = await apiRequest('GET', '/firmas/' + encodeURIComponent(id)); }
+  yo.abre = id; // con internet lento, si mientras llega se fue a otra parte, no se abre encima
+  try { p = await apiRequest('GET', '/firmas/' + encodeURIComponent(id)); if (yo !== _fir || yo.abre !== id) return; }
   catch (e) {
+    if (yo !== _fir || yo.abre !== id) return;
     // Con el código de otra persona, o uno viejo: se dice, y queda en lo suyo.
     return _firCargar(e.status === 404 ? 'Esa acta no es tuya o ya no está. Revisa que hayas entrado con tu usuario.' : e.message || 'No se pudo abrir el acta');
   }
   _firPintarDoc(p);
 }
 function _firSinDoc() {
-  _fir.doc = null; _fir.intento = '';
+  _fir.doc = null; _fir.abre = ''; _fir.intento = '';
   firmasBorrar();
   ['titulo', 'meta', 'estado', 'doc', 'casilla'].forEach(function (id) { _firEl(id).textContent = ''; });
   _firEl('leido').checked = false;

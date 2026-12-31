@@ -127,7 +127,7 @@ function pagina(firmas) {
 }
 test('pantalla: «Pedir firma» sale solo en las actas de una persona sin firmar; dice cómo va, escapado y en hora de Colombia', async () => {
   const p = pagina({ ac2: { estado: 'pendiente', pedidoAt: '2026-12-30T21:05:00.000Z', firmante: 'Beatriz' }, ac4: { estado: 'desacuerdo', motivo: '<img src=x onerror=alert(1)>' } }); p.run('vActas()'); await espera();
-  assert.deepEqual(['ac1', 'ac2', 'ac3', 'ac4', 'ac5', 'ac6', 'ac7'].map((id) => { const f = p.fila(id); return f && f.boton.replace(/<[^>]+>/g, ''); }), ['Pedir firma', 'Anular pedido', 'Pedir firma', 'Pedir firma', null, null, null]);
+  assert.deepEqual(['ac1', 'ac2', 'ac3', 'ac4', 'ac5', 'ac6', 'ac7'].map((id) => { const f = p.fila(id); return f && f.boton.replace(/<[^>]+>/g, ''); }), ['Pedir firma', 'Ver código', 'Pedir firma', 'Pedir firma', null, null, null]);
   assert.match(p.fila('ac2').dice, /Firma pedida el 30\/12\/2026 16:05/); assert.equal(p.fila('ac1').dice, ''); assert.match(p.fila('ac4').dice, /No está de acuerdo: &lt;img/); assert.ok(!p.fila('ac4').dice.includes('<img'));
   p.run('vActas()'); p.run('vActas()'); await espera(); assert.deepEqual(p.pedidos, ['lee'], 'al volver a pintar no pregunta otra vez');
 });

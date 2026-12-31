@@ -152,18 +152,20 @@ router.post('/inv/enlaces/:id/quitar', requireActor, sistemas, validate(schemas.
 
 // ── Pedirle la firma de un acta a su persona (30/12/2026, inv-firmas.js) ── Los mismos dos roles. Leerla y firmarla es solo de ella (routes/firmas.js).
 const anotarFirma = (req, p, texto) => logEvent('INVENTARIO_FIRMA', { nombre: p.firmante, user: '-', rol: 'inventario' }, actorLabel(req.actor), texto + ': ' + p.titulo);
-router.get('/inv/firmas', requireActor, sistemas, wrap((req, res) => { res.json({ firmas: FI.estados(db) }); }));
+// `pueden`: las personas con su usuario confirmado, para no ofrecerla a quien firma en papel.
+const firmas = (res, status) => { res.status(status).json({ firmas: FI.estados(db), pueden: EN.confirmadas(db) }); };
+router.get('/inv/firmas', requireActor, sistemas, wrap((req, res) => { firmas(res, 200); }));
 router.post('/inv/actas/:id/firma', requireActor, sistemas, wrap((req, res) => {
   const r = FI.pedir(db, String(req.params.id), actorLabel(req.actor), new Date().toISOString());
   if (r.error) return res.status(r.status).json({ error: r.error });
   if (r.status === 201) anotarFirma(req, r.pedido, 'Se pidió la firma');
-  res.status(r.status).json({ firmas: FI.estados(db) });
+  firmas(res, r.status);
 }));
 router.post('/inv/actas/:id/firma/anular', requireActor, sistemas, validate(schemas.firmaAnularBody), wrap((req, res) => {
   const r = FI.anular(db, String(req.params.id), req.body.motivo, actorLabel(req.actor), new Date().toISOString());
   if (r.error) return res.status(r.status).json({ error: r.error });
   anotarFirma(req, r.pedido, 'Se anuló el pedido de firma');
-  res.json({ firmas: FI.estados(db) });
+  firmas(res, 200);
 }));
 
 // Quién guardó y cuándo (sin contenido), y las copias de antes de un cambio grande. Solo el administrador.

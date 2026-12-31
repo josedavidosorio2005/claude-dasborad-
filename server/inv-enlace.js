@@ -55,6 +55,12 @@ function cuentaDePersona(db, personaId, enActa, P) {
   return vale(e, persona, c) && quienEs(persona) === quienEs(enActa) ? c : null;
 }
 
+// Las personas que hoy tienen su usuario confirmado: a ellas se les puede pedir una firma.
+function confirmadas(db) {
+  const P = new Map(personas(db).map((p) => [p.id, p]));
+  return db.prepare('SELECT * FROM inv_enlaces').all().filter((e) => vale(e, P.get(e.personaId), cuentaDe(db, e.cuentaId))).map((e) => e.personaId);
+}
+
 // Lo que ve quien confirma. `parecidas`: las cuentas libres que comparten con la persona dos palabras o más y ninguna sobra; es una ayuda para buscar.
 function listar(db, actor) {
   const { agentes, ...equipos } = paraTalentoHumano(db), n = {};
@@ -102,4 +108,4 @@ function quitar(db, actor, personaId, motivo) {
   return { status: 200, persona: personas(db).find((p) => p.id === personaId) || NADIE, cuenta: cuentaDe(db, e.cuentaId) };
 }
 
-module.exports = { crearTablas, personas, personaDe, cuentaDePersona, listar, confirmar, quitar };
+module.exports = { crearTablas, personas, personaDe, cuentaDePersona, confirmadas, listar, confirmar, quitar };

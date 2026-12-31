@@ -44,7 +44,7 @@
   function lista() {
     ficha = '';
     const t = gente(), op = (v, txt, n) => `<option value="${v}" ${UI.ver === v ? 'selected' : ''}>${txt} (${n})</option>`;
-    modal('Usuarios de SinCo', `<div class="note">Diga qué usuario de SinCo es de cada persona. Se confirma <b>una sola vez</b>. Con él, la persona puede elegir su equipo al pedir soporte. Más adelante servirá para firmar sus actas en SinCo; por ahora se siguen firmando en papel.</div>
+    modal('Usuarios de SinCo', `<div class="note">Diga qué usuario de SinCo es de cada persona. Se confirma <b>una sola vez</b>. Con él, la persona puede firmar sus actas en SinCo y elegir su equipo al pedir soporte. Quien no tenga usuario sigue firmando en papel.</div>
       <div class="filters"><label class="fl grow"><span>Buscar</span><input type="search" id="enQ" placeholder="Nombre, cédula o usuario…" value="${esc(UI.q)}"></label>
       <label class="fl"><span>Ver</span><select id="enVer">${op('falta', 'Sin confirmar', t.filter((p) => !listo(p)).length)}${op('si', 'Confirmados', t.filter(listo).length)}${op('', 'Todos', t.length)}</select></label></div>
       <div class="countline" id="enC" role="status"></div><ul class="aunica" id="enL"></ul>`, `<button class="btn ghost" ${A('closeModal')}>Cerrar</button>`);
@@ -70,7 +70,7 @@
     const si = datos.cuentas.filter((c) => p.parecidas.includes(c.id)), no = datos.cuentas.filter((c) => !si.includes(c));
     modal('Usuario de SinCo · ' + p.nombre, `<p style="margin:0 0 12px"><b>${esc(p.nombre)}</b>${cc(p)}<br><span style="color:var(--muted)">${esc([a.cargo, a.operacion, a.sede, elementos(p.elementos)].filter(Boolean).join(' · '))}</span></p>
       <div class="f wide req"><label for="enCta">¿Con qué usuario entra a SinCo?</label><select id="enCta"><option value="">Seleccione la cuenta…</option>${si.length ? `<optgroup label="Se parecen por el nombre">${si.map(op).join('')}</optgroup><optgroup label="Las demás">${no.map(op).join('')}</optgroup>` : no.map(op).join('')}</select></div>
-      <p class="aunica-n">Confírmelo con la persona: dos se pueden llamar parecido, y ese usuario servirá para firmar sus actas. Solo salen cuentas activas de empleados que nadie más tenga.</p>`,
+      <p class="aunica-n">Confírmelo con la persona: dos se pueden llamar parecido, y con ese usuario va a firmar sus actas. Solo salen cuentas activas de empleados que nadie más tenga.</p>`,
     `<button class="btn ghost" ${volver()}>← Volver</button><button class="btn pri" ${A('enlaceConfirmar', aid)}>Confirmar usuario</button>`, true);
   }
   let guardando = false; // doble clic

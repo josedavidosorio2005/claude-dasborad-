@@ -71,7 +71,7 @@ test('sale un acta de entrega, con su número y todo lo que tiene hoy, y antes d
   assert.deepEqual([u.tipo, u.todo, u.nombre, u.entrega, u.obs, u.generada, u.firmada], ['entrega', true, 'Beto Inventado', 'Sistemas', 'Todo a la fecha', true, null]);
   assert.deepEqual(u.items.map((i) => i.codigo), ['30001', '30002']);
   assert.deepEqual(u.cubre, [A[N(2)].id, A[N(1)].id]); assert.equal(s.pdf().at(-1), N(5), 'el PDF sale con el número que puso el servidor');
-  assert.match(vio, new RegExp(`Elementos del acta \\(2\\).*Al subirla firmada se cierran \\(2\\) ${N(2)}.*${N(1)}.*Siguen pendientes \\(1\\) ${N(3)}`));
+  assert.match(vio, new RegExp(`Elementos del acta \\(2\\).*Al quedar firmada se cierran \\(2\\) ${N(2)}.*${N(1)}.*Siguen pendientes \\(1\\) ${N(3)}`));
 });
 
 test('con doble clic sale una sola acta, y después se puede generar otra', async () => {

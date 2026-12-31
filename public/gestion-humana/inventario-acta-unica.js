@@ -24,7 +24,7 @@
     const P = (aid ? [findAg(aid)] : DB.agentes.slice().sort((x, y) => String(x.nombre).localeCompare(String(y.nombre), 'es'))).filter((a) => a && itemsDe(a.id).length);
     if (!P.length) { toast(aid ? 'Esta persona no tiene elementos asignados.' : 'Nadie tiene elementos asignados.', true); return; }
     const n = (a) => { const k = pendientes(a.id, []).no.length; return k ? ` · ${actas(k)} por firmar` : ''; };
-    modal('Una sola acta con todo', `<div class="note">Reúne en una sola acta de entrega <b>todo lo que la persona tiene asignado hoy</b>. Al subirla firmada, sus actas de entrega pendientes que cubre por completo quedan firmadas con ese mismo archivo.</div>
+    modal('Una sola acta con todo', `<div class="note">Reúne en una sola acta de entrega <b>todo lo que la persona tiene asignado hoy</b>. Cuando la persona la firme en SinCo, o al subirla firmada, sus actas de entrega pendientes que cubre por completo quedan firmadas con ese mismo archivo.</div>
       <div class="fg"><div class="f wide req"><label for="auAg">Persona</label><select id="auAg"${aid ? ' disabled' : ''}>${aid ? '' : '<option value="">Seleccione la persona…</option>'}${P.map((a) => `<option value="${esc(a.id)}"${a.id === aid ? ' selected' : ''}>${esc(a.nombre || 'Sin nombre')} · CC ${esc(a.cedula || 'sin cédula')}${n(a)}</option>`).join('')}</select></div>
       <div class="f"><label for="auFecha">Fecha</label><input type="date" id="auFecha" value="${today()}"></div><div class="f"><label for="auTec">Entrega (Tecnología)</label><input id="auTec" value="${esc(DB.user || '')}"></div></div>
       <div id="auLo" style="margin-top:14px"></div>
@@ -33,7 +33,7 @@
     const pintar = () => {
       const id = aid || $('#auAg').value, its = id ? itemsDe(id) : [], C = pendientes(id, its);
       $('#auLo').innerHTML = !id ? '' : `<fieldset><legend>Elementos del acta (${its.length})</legend><div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>Elemento</th><th>Código</th><th>Descripción</th><th>Serial</th></tr></thead><tbody>${its.map((i) => `<tr style="cursor:default"><td><b>${esc(i.elem)}</b></td><td class="code">${esc(i.codigo)}</td><td style="white-space:normal">${esc(i.desc)}</td><td>${esc(i.serial || '')}</td></tr>`).join('')}</tbody></table></div></fieldset>
-        <fieldset><legend>Al subirla firmada se cierran (${C.si.length})</legend>${C.si.length ? lista(C.si) + '<p class="aunica-n">El PDF también las lista.</p>' : '<p class="aunica-n">Esta persona no tiene actas de entrega pendientes con estos elementos.</p>'}</fieldset>
+        <fieldset><legend>Al quedar firmada se cierran (${C.si.length})</legend>${C.si.length ? lista(C.si) + '<p class="aunica-n">El PDF también las lista.</p>' : '<p class="aunica-n">Esta persona no tiene actas de entrega pendientes con estos elementos.</p>'}</fieldset>
         ${C.no.length ? `<fieldset><legend>Siguen pendientes (${C.no.length})</legend>${lista(C.no)}<p class="aunica-n">${C.no.length === 1 ? 'Tiene' : 'Tienen'} algo que la persona ya no tiene asignado.</p></fieldset>` : ''}`;
     };
     $('#auAg').onchange = pintar; pintar();
