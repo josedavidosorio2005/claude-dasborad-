@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.453.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **MOBILIZE, el mes que apenas empieza (v1.453.2, 31/12; pedido del usuario):** MOBILIZE pide el mes entero. Si el Flujo del mes en curso llegó bien, en cero y sin nada guardado (`aunSinDatos`, `wolkvox-auto.js`), un 404 de Wolkvox a los demás reportes de ESE mes en ESA corrida cuenta como «sin registros»
+  (`mesSinDatos`, `_pedir` en `wolkvox-modulos.js`). Clave, conexión, límite, otro error, el mes cerrado o un mes con llamadas siguen saliendo como falla. Cargar datos dice «enero de 2027 todavía no tiene datos», en todas las campañas (`centroAlDia`). Prueba: `mobilize-mes-que-empieza-31dic.test.js`.
 - **Soporte, tablero y fallas (v1.453.0, 31/12; pedido del usuario):** `GET /tickets/soporte/tablero` (solo SISTEMAS y el administrador; los demás, 403) devuelve conteos por mes y falla de los últimos 12 meses, en hora de Colombia (`tablero`, en `server/tickets-soporte.js`): ni textos ni nombres. Cada pedido cuenta en el mes en que se hizo; resuelto es
   Resuelto o Cerrado. El dibujo es `soporteTableroHtml` (`tickets-soporte-logic.js`). Fallas nuevas: Office o su licencia, Contraseña y Correo; «Correo o claves» ya no se ofrece, pero se sigue recibiendo y viendo (`SOPORTE_PROBLEMAS_ANTES`). Sistemas puede corregir la falla (movimiento `PROBLEMA`; a la persona no le suena) y la bandeja se
   filtra por ella. Sin tablas ni migración. Prueba: `tickets-soporte-tablero-31dic.test.js`.
@@ -1717,3 +1719,4 @@ mismo orden):
 - Inventario Sistemas: Sistemas confirma qué usuario de SinCo es de cada persona (v1.452.0, 2026-12-31).
 - Inventario Sistemas: el formulario de Torre ya no pide el serial de la pantalla; lo guardado y los Excel de antes se conservan (v1.452.1, 2026-12-31).
 - Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).
+- MOBILIZE: un mes que empieza sin llamadas ya no sale como falla en Cargar datos (v1.453.2, 2026-12-31).

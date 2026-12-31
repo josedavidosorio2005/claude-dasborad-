@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.2 — 31/12/2026
+
+- **Cargar datos, MOBILIZE:** cuando un mes empieza en festivo o fin de semana, los primeros días podía decir «la última consulta falló» sin que nada fallara: el mes todavía no tenía llamadas. Ahora dice que ese mes todavía no tiene datos.
+- **Una falla de verdad se sigue avisando igual:** la clave, la conexión, el límite de consultas o un reporte que no llega cuando sí hay llamadas.
+
+
+
 ## 1.453.0 — 31/12/2026
 
 - **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.
