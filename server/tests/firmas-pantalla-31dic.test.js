@@ -10,7 +10,7 @@ const vm = require('vm');
 const bcrypt = require('bcryptjs');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const { espera, abrir } = require('./inventario-pantalla.js');
-const { qrMatriz } = require('../../public/js/qr.js');
+const { qrMatriz, qrSvg } = require('../../public/js/qr.js');
 const L = require('../../public/js/firmas-logic.js');
 
 const RAIZ = path.join(__dirname, '..', '..'), leer = (r) => fs.readFileSync(path.join(RAIZ, r), 'utf8');
@@ -28,6 +28,12 @@ test('el código QR solo trae el número del pedido, y se quita de la dirección
   assert.deepEqual(L.firmaDelEnlace('?firma=' + ID), { id: ID, resto: '' }); assert.deepEqual(L.firmaDelEnlace('?a=1&firma=' + ID + '&b=2'), { id: ID, resto: '?a=1&b=2' }); assert.deepEqual(L.firmaDelEnlace(''), { id: '', resto: '' });
   for (const malo of ['corto', '../usuarios', ID + 'x', '<img>']) assert.deepEqual(L.firmaDelEnlace('?firma=' + encodeURIComponent(malo)), { id: '', resto: '' }, malo);
   assert.deepEqual([L.firmasTexto(1), L.firmasTexto(3), L.firmasTextoNo(1), L.firmasTextoNo(2)], ['1 acta por firmar', '3 actas por firmar', '1 acta que no quisieron firmar', '2 actas que no quisieron firmar'], 'solo cantidades');
+});
+// Estas cuatro huellas son de códigos que leyó un lector de verdad (jsQR, 31/12/2026: esos y todos los largos de 1 a 213). Si una cambia, hay que volver a leerlos.
+test('el código QR es el que leyó un lector de verdad, y dice cuando el texto no cabe', () => {
+  const huella = (t) => require('crypto').createHash('sha256').update(qrMatriz(t).map((l) => l.join('')).join('\n')).digest('hex').slice(0, 16);
+  for (const [t, version, h] of [['A', 1, 'bc9009ae87ca68f1'], ['https://sinco.inconexion.com.co/?firma=AbCdEfGhIjKlMnOpQrStUv', 4, 'd0eb05ba7ab0077d'], ['x'.repeat(120), 7, 'b91b7e904d3e58a9'], ['ñ'.repeat(106), 10, '6cbebed2b701a178']]) { assert.equal(qrMatriz(t).length, 17 + 4 * version, t); assert.equal(huella(t), h, t); }
+  assert.throws(() => qrMatriz('x'.repeat(214)), /demasiado largo/); assert.match(qrSvg('A', 'a<b"'), /viewBox="0 0 29 29".*aria-label="a&#60;b&#34;"/, 'con su margen blanco, y el título escapado');
 });
 
 // ── El servidor: la campana y a quién se le puede pedir ──
